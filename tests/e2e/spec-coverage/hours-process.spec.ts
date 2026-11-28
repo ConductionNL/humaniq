@@ -148,7 +148,7 @@ test.describe("hours process — booking, aggregation, approval lifecycle", () =
 	const cleanup: Array<{ schema: string; id: string }> = [];
 
 	test.beforeAll(async () => {
-		api = await request.newContext({ httpCredentials: AUTH });
+		api = await request.newContext({ httpCredentials: { ...AUTH, send: 'always' } });
 
 		// Resolve the three seeded timesheets by their seeded facts. The
 		// listing shape is probed the way ci-seed.sh probes it.

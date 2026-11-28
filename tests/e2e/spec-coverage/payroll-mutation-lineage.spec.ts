@@ -169,7 +169,7 @@ test.describe.serial("payroll mutation lineage", () => {
 	}
 
 	test.beforeAll(async () => {
-		api = await request.newContext({ httpCredentials: AUTH });
+		api = await request.newContext({ httpCredentials: { ...AUTH, send: 'always' } });
 
 		ids.empA = await create("Employee", employee("a", "Verhoging", 3800));
 		ids.empB = await create("Employee", employee("b", "Bewerking", 4000));

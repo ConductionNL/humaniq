@@ -79,7 +79,7 @@ test.describe.serial("leave approval posts to the balance", () => {
 	}
 
 	test.beforeAll(async () => {
-		api = await request.newContext({ httpCredentials: AUTH });
+		api = await request.newContext({ httpCredentials: { ...AUTH, send: 'always' } });
 
 		const emp = await api.post(`${OR_BASE}/${REGISTER}/Employee`, {
 			headers: HEADERS,
