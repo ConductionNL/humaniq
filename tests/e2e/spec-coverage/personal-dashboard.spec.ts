@@ -237,7 +237,7 @@ test.describe("personal dashboard — Mijn HR routes to a caller-scoped dashboar
 	test("the leave-balance widget lists only the caller-linked balance", async ({
 		page,
 	}) => {
-		const api = await request.newContext({ httpCredentials: AUTH });
+		const api = await request.newContext({ httpCredentials: { ...AUTH, send: 'always' } });
 		try {
 			const res = await api.get(
 				`${OR_BASE}/${REGISTER}/LeaveBalance?_limit=200&year=2026`,

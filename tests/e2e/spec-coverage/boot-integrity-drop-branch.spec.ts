@@ -61,7 +61,7 @@ test.describe('an HR user with no administratie selected', () => {
 		const everyone = Number(((await all.json()) as Record<string, unknown>).total)
 		expect(everyone, 'the register holds employees (load the example data first)').toBeGreaterThan(0)
 
-		const context = await browser.newContext({ httpCredentials: { username: HR_USER, password: HR_PASS }, storageState: { cookies: [], origins: [] } })
+		const context = await browser.newContext({ httpCredentials: { username: HR_USER, password: HR_PASS, send: 'always' }, storageState: { cookies: [], origins: [] } })
 		const page = await context.newPage()
 		const listed = page.waitForResponse((res) => /\/openregister\/api\/objects\/[^/]+\/employee(\?|$)/i.test(res.url()) && res.request().method() === 'GET', { timeout: 60000 })
 		await page.goto(`${NC_URL}/index.php/apps/humaniq/employees`, { waitUntil: 'domcontentloaded' })

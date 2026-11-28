@@ -76,7 +76,7 @@ test.describe('booking time that is not for a project', () => {
 		cleanup.push({ schema: 'Employee', id: employeeId })
 
 		employee = await request.newContext({
-			httpCredentials: { username: EMPLOYEE_USER, password: EMPLOYEE_PASS },
+			httpCredentials: { username: EMPLOYEE_USER, password: EMPLOYEE_PASS, send: 'always' },
 			storageState: { cookies: [], origins: [] },
 		})
 	})
