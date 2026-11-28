@@ -4687,10 +4687,10 @@
             "title": "Receipt file",
             "type": "file",
             "nullable": true,
-            "accept": "image/*,application/pdf",
-            "capture": "environment",
+            "allowedTypes": ["image/jpeg", "image/png", "image/heic", "image/webp", "application/pdf"],
+            "x-capture": "environment",
             "description": "The attached receipt.",
-            "x-notes": "The attached receipt / bon: an OpenRegister file of this Expense (stored as its file id, rendered as the file object). A Files path string from before self-service-mobile is kept as sent. `capture: environment` opens the rear camera on a phone (self-service-mobile D4); `accept` offers photos and PDFs."
+            "x-notes": "The attached receipt / bon: an OpenRegister file of this Expense (stored as its file id, rendered as the file object). A Files path string from before self-service-mobile is kept as sent. `x-capture: environment` opens the rear camera on a phone (self-service-mobile D4); `allowedTypes` offers photos and PDFs. Both were `capture` and `accept` until OpenRegister refused keys outside its property vocabulary and skipped the whole Expense schema on import."
           },
           "vendor": {
             "title": "Vendor",
