@@ -53,7 +53,7 @@ class OfferHrAssistantListenerTest extends TestCase {
 
 	public function testTheListenerIsRegisteredForHermiqsEventByName(): void {
 		self::assertSame('OCA\\Hermiq\\Event\\CollectAgentTemplatesEvent', OfferHrAssistantListener::EVENT);
-		$source = (string)file_get_contents(__DIR__ . '/../../../lib/AppInfo/Application.php');
+		$source = (string)file_get_contents(__DIR__ . '/../../../lib/AppInfo/CommandRegistrations.php');
 		self::assertStringContainsString('registerEventListener(OfferHrAssistantListener::EVENT, OfferHrAssistantListener::class)', $source);
 	}
 }

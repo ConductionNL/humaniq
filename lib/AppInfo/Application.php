@@ -65,7 +65,6 @@ use OCA\Humaniq\Listener\FrequentAbsenceListener;
 use OCA\Humaniq\Listener\HandoffIntakeListener;
 use OCA\Humaniq\Listener\HrLifecycleEventListener;
 use OCA\Humaniq\Listener\LearniqCredentialListener;
-use OCA\Humaniq\Listener\OfferHrAssistantListener;
 use OCA\Humaniq\Listener\LeaveApprovalListener;
 use OCA\Humaniq\Listener\FilteredObjectSubscriptions;
 use OCA\Humaniq\Listener\ManagerDeputyListener;
@@ -175,14 +174,8 @@ class Application extends App implements IBootstrap {
 		// link and the store controller behind the Marketplace and the Sjablonen step.
 		(new ShellRegistrations())->register(context: $context);
 
-		// self-service-policy-assistant D2: offer Hermiq the HR-vraagbaak template.
-		// The event is named by string, so humaniq installs without Hermiq.
-		$context->registerEventListener(OfferHrAssistantListener::EVENT, OfferHrAssistantListener::class);
-
-		// REQ-TEC-010/011: the typed time-entry commands sibling apps dispatch to
-		// book hours in humaniq and read them back, so hours live once, here.
-		$context->registerEventListener(\OCA\Humaniq\Event\TimeEntryRequestedEvent::class, \OCA\Humaniq\Listener\TimeEntryRequestListener::class);
-		$context->registerEventListener(\OCA\Humaniq\Event\TimeEntriesRequestedEvent::class, \OCA\Humaniq\Listener\TimeEntryRequestListener::class);
+		// Cross-app commands: the Hermiq template offer and the time-entry seams.
+		(new CommandRegistrations())->register(context: $context);
 		$context->registerService(RulesAuditCommand::class, static fn ($c): RulesAuditCommand => new RulesAuditCommand($c->get(\OCA\Humaniq\Kernel\Contracts\RuleAuditServiceInterface::class)));
 		$context->registerService(RulesSeedTestDataCommand::class, static fn ($c): RulesSeedTestDataCommand => new RulesSeedTestDataCommand($c->get(\OCA\Humaniq\Service\RuleTestDataSeeder::class)));
 		(new ContractBindings())->register(context: $context);
