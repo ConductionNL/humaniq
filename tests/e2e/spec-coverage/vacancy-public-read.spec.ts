@@ -17,8 +17,14 @@
  * along. The published vacancy is the seeded `vacancy-vue-developer` (or any
  * other published one the admin can see); the concept vacancy is created here.
  *
- * Base URL and admin credentials from the environment (base-url.ts). Not run
- * when written.
+ * THE ADMIN SENDS ITS CREDENTIALS AT ONCE. Playwright sends `httpCredentials`
+ * only after a 401 challenge, and OpenRegister answers an anonymous create with
+ * 403, so without `send: 'always'` the seed ran as Anonymous and was refused.
+ *
+ * Base URL and admin credentials from the environment (base-url.ts). Run live
+ * 28 Nov 2026 (NC 34.0.6 + MariaDB, OpenRegister main, humaniq development):
+ * 1 passed; with the public rule removed from the Vacancy schema it fails on
+ * "the published vacancy is listed".
  */
 
 import type { APIRequestContext } from '@playwright/test'
@@ -59,7 +65,7 @@ test.describe('a published vacancy without signing in', () => {
 	let conceptId = ''
 
 	test.beforeAll(async () => {
-		admin = await request.newContext({ httpCredentials: ADMIN_CREDENTIALS, storageState: { cookies: [], origins: [] } })
+		admin = await request.newContext({ httpCredentials: { ...ADMIN_CREDENTIALS, send: 'always' }, storageState: { cookies: [], origins: [] } })
 		const made = await admin.post(VACANCIES, { headers: HEADERS, data: { title: `Concept ${RUN_ID}`, status: 'concept' } })
 		expect(made.ok(), `seed the concept vacancy: ${made.status()} ${await made.text()}`).toBeTruthy()
 		conceptId = idOf(await made.json())
