@@ -6,7 +6,7 @@
                 "slug": "Expense",
                 "authorization": {"read": ["humaniq-hr", "humaniq-payroll", {"group": "authenticated", "match": {"userId": "$userId"}}, {"group": "authenticated", "match": {"managerUserId": "$userId"}}], "create": ["humaniq-hr", "authenticated"], "update": ["humaniq-hr", "humaniq-payroll", {"group": "authenticated", "match": {"userId": "$userId"}}, {"group": "authenticated", "match": {"managerUserId": "$userId"}}], "delete": ["humaniq-hr", {"group": "authenticated", "match": {"userId": "$userId"}}]},
                 "icon": "ReceiptOutline",
-                "version": "0.11.0",
+                "version": "0.11.1",
                 "title": "Expense",
                 "description": "An employee expense-reimbursement claim (onkostendeclaratie / declaratie). An employee submits a claim (amount, category, date, receipt), a manager approves or rejects it, and once approved the amount is reimbursed to the employee. The submit → approve → reimburse lifecycle is owned here in humaniq, the HR/labour app: re-homing the Expenses feature that previously lived in pipelinq. The pipelinq-specific Shillinq accounts-payable sync coupling is intentionally NOT ported: reimbursement here is the HR-side claim workflow; any downstream AP/GL posting is a separate integration concern that OpenConnector/shillinq own.",
                 "type": "object",
@@ -265,9 +265,9 @@
                     "receiptFile": {"title": "Receipt file", 
                         "type": "file",
                         "nullable": true,
-                        "accept": "image/*,application/pdf",
-                        "capture": "environment",
-                        "description": "The attached receipt.", "x-notes": "The attached receipt / bon: an OpenRegister file of this Expense (stored as its file id, rendered as the file object). A Files path string from before self-service-mobile is kept as sent. `capture: environment` opens the rear camera on a phone (self-service-mobile D4); `accept` offers photos and PDFs."
+                        "allowedTypes": ["image/jpeg", "image/png", "image/heic", "image/webp", "application/pdf"],
+                        "x-capture": "environment",
+                        "description": "The attached receipt.", "x-notes": "The attached receipt / bon: an OpenRegister file of this Expense (stored as its file id, rendered as the file object). A Files path string from before self-service-mobile is kept as sent. `x-capture: environment` opens the rear camera on a phone (self-service-mobile D4); `allowedTypes` offers photos and PDFs. Both were `capture` and `accept` until OpenRegister refused keys outside its property vocabulary and skipped the whole Expense schema on import."
                     },
                     "vendor": {"title": "Vendor", 
                         "type": "string",
