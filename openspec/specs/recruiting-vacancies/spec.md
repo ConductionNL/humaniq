@@ -88,8 +88,7 @@ data owner declares what is public; no consumer reads vacancies in system contex
 `concept` or `gesloten` stays HR-only. (Decision Ruben, 25 Nov 2026.)
 
 #### Scenario: An anonymous feed lists only published vacancies
+@e2e tests/e2e/spec-coverage/vacancy-public-read.spec.ts
 - **GIVEN** a vacancy with status `gepubliceerd` and one with status `concept`
 - **WHEN** an anonymous caller lists `Vacancy` objects
 - **THEN** only the published vacancy is returned
-
-@e2e tests/e2e/spec-coverage/vacancy-public-read.spec.ts
