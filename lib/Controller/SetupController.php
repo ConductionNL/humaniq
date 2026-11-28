@@ -146,9 +146,9 @@ class SetupController extends Controller {
 	 *       additionally admit delegated settings admins.
 	 *
 	 * @spec openspec/changes/wizard-dataset-card-load/specs/first-time-setup/spec.md
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-a-failed-health-check-is-shown-as-failed
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-the-status-names-every-step
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-an-answered-step-stays-closed
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-a-failed-health-check-is-shown-as-failed
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-the-status-names-every-step
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-an-answered-step-stays-closed
 	 * @spec openspec/specs/first-time-setup/spec.md#scenario-a-skipped-step-stays-closed
 	 */
 	#[AuthorizedAdminSetting(HumaniqAdmin::class)]
@@ -278,7 +278,7 @@ class SetupController extends Controller {
 	 *
 	 * @return JSONResponse|null
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-an-unknown-mode-is-not-stored
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-an-unknown-mode-is-not-stored
 	 */
 	private function refuseStoredChoices(): ?JSONResponse {
 		// 🔴 THE DATASET IS VALIDATED BEFORE IT IS STORED. Everything else is
@@ -317,7 +317,7 @@ class SetupController extends Controller {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-an-answered-step-stays-closed
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-an-answered-step-stays-closed
 	 */
 	private function isAnswered(string $key): bool {
 		return $this->appConfig->getValueString(Application::APP_ID, $key, '') !== '';
@@ -350,7 +350,7 @@ class SetupController extends Controller {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-werkwijze-step-shall-set-the-mode-of-the-wizards-administrations-req-fts-009
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-werkwijze-step-shall-set-the-mode-of-the-wizards-administrations-req-fts-009
 	 */
 	private function applyWorkingMode(): void {
 		$mode = $this->request->getParam('working_mode');
@@ -366,7 +366,7 @@ class SetupController extends Controller {
 	 *
 	 * @return JSONResponse|null
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-administraties-step-shall-create-the-administrations-humaniq-starts-with-req-fts-008
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-administraties-step-shall-create-the-administrations-humaniq-starts-with-req-fts-008
 	 */
 	private function administrationsAction(string $actionId): ?JSONResponse {
 		if ($actionId === 'create-administrations') {
@@ -421,7 +421,7 @@ class SetupController extends Controller {
 	 *
 	 * @return JSONResponse|null
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-an-unknown-mode-is-not-stored
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-an-unknown-mode-is-not-stored
 	 */
 	private function refuseChoice(string $key, array $known): ?JSONResponse {
 		$value = $this->request->getParam($key);
@@ -448,7 +448,7 @@ class SetupController extends Controller {
 	 *
 	 * @return JSONResponse `{ success, message, administrations }`.
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-administraties-step-shall-create-the-administrations-humaniq-starts-with-req-fts-008
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-administraties-step-shall-create-the-administrations-humaniq-starts-with-req-fts-008
 	 */
 	private function createAdministrations(): JSONResponse {
 		$entries = $this->request->getParam('administrations');

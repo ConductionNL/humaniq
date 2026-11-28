@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-taal-step-shall-set-humaniqs-fallback-language-req-fts-010
+ * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-taal-step-shall-set-humaniqs-fallback-language-req-fts-010
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ use OCP\L10N\IFactory;
 /**
  * Resolves an employee's language: their own, else humaniq's fallback, else Dutch.
  *
- * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-taal-step-shall-set-humaniqs-fallback-language-req-fts-010
+ * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-taal-step-shall-set-humaniqs-fallback-language-req-fts-010
  */
 class LanguageResolver {
 
@@ -69,7 +69,7 @@ class LanguageResolver {
 	 * @param IAppConfig $appConfig Holds the Taal step's fallback language.
 	 * @param IFactory   $l10n      Serves humaniq's catalogue in a given language.
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-taal-step-shall-set-humaniqs-fallback-language-req-fts-010
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-taal-step-shall-set-humaniqs-fallback-language-req-fts-010
 	 */
 	public function __construct(
 		private readonly IConfig $config,
@@ -85,7 +85,7 @@ class LanguageResolver {
 	 *
 	 * @return string A language code such as `nl` or `en`.
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-the-employees-own-language-wins
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-the-employees-own-language-wins
 	 */
 	public function languageFor(string $userId): string {
 		if ($userId !== '') {
@@ -105,7 +105,7 @@ class LanguageResolver {
 	 *
 	 * @return IL10N
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-an-employee-without-a-language-gets-the-fallback
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-an-employee-without-a-language-gets-the-fallback
 	 */
 	public function l10nFor(string $userId): IL10N {
 		return $this->l10n->get(Application::APP_ID, $this->languageFor(userId: $userId));
@@ -116,7 +116,7 @@ class LanguageResolver {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-an-employee-without-a-language-gets-the-fallback
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-an-employee-without-a-language-gets-the-fallback
 	 */
 	public function fallback(): string {
 		$stored = $this->appConfig->getValueString(Application::APP_ID, self::DEFAULT_LANGUAGE_KEY, '');

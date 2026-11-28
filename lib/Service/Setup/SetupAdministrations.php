@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-administraties-step-shall-create-the-administrations-humaniq-starts-with-req-fts-008
+ * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-administraties-step-shall-create-the-administrations-humaniq-starts-with-req-fts-008
  */
 
 declare(strict_types=1);
@@ -41,7 +41,7 @@ use RuntimeException;
 /**
  * Creates the wizard's administrations and writes the chosen working mode onto them.
  *
- * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-administraties-step-shall-create-the-administrations-humaniq-starts-with-req-fts-008
+ * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-administraties-step-shall-create-the-administrations-humaniq-starts-with-req-fts-008
  */
 class SetupAdministrations {
 
@@ -74,7 +74,7 @@ class SetupAdministrations {
 	 * @param AdministrationService $administrations Sets the administrator's active administration.
 	 * @param IAppConfig            $appConfig       Remembers the step's answer and ids.
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-administraties-step-shall-create-the-administrations-humaniq-starts-with-req-fts-008
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-administraties-step-shall-create-the-administrations-humaniq-starts-with-req-fts-008
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -94,7 +94,7 @@ class SetupAdministrations {
 	 *
 	 * @return string|null
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-an-entry-without-a-loonheffingennummer-is-refused
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-an-entry-without-a-loonheffingennummer-is-refused
 	 */
 	public static function refusal(mixed $entries): ?string {
 		if (is_array($entries) === false || $entries === []) {
@@ -119,7 +119,7 @@ class SetupAdministrations {
 	 *
 	 * @return string|null
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-an-entry-without-a-loonheffingennummer-is-refused
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-an-entry-without-a-loonheffingennummer-is-refused
 	 */
 	private static function entryRefusal(mixed $entry, int $row): ?string {
 		if (is_array($entry) === false) {
@@ -145,7 +145,7 @@ class SetupAdministrations {
 	 *
 	 * @return array<int,string> The business keys (`administrationId`) of the administrations, in order.
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-administraties-step-shall-create-the-administrations-humaniq-starts-with-req-fts-008
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-administraties-step-shall-create-the-administrations-humaniq-starts-with-req-fts-008
 	 */
 	public function create(array $entries, string $userId): array {
 		$existing  = $this->rows(schema: 'hrAdministration');
@@ -180,7 +180,7 @@ class SetupAdministrations {
 	 *
 	 * @return array<string,mixed>|null The saved administration.
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-administraties-step-shall-create-the-administrations-humaniq-starts-with-req-fts-008
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-administraties-step-shall-create-the-administrations-humaniq-starts-with-req-fts-008
 	 */
 	private function createOne(array $entry, string $number): ?array {
 		$kvkNumber = self::text(value: ($entry['kvkNumber'] ?? null));
@@ -222,7 +222,7 @@ class SetupAdministrations {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-administraties-step-shall-create-the-administrations-humaniq-starts-with-req-fts-008
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-administraties-step-shall-create-the-administrations-humaniq-starts-with-req-fts-008
 	 */
 	public function skip(): void {
 		$this->appConfig->setValueString(Application::APP_ID, self::DECIDED_KEY, 'skipped');
@@ -235,7 +235,7 @@ class SetupAdministrations {
 	 *
 	 * @return int How many administrations were written.
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-werkwijze-step-shall-set-the-mode-of-the-wizards-administrations-req-fts-009
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-werkwijze-step-shall-set-the-mode-of-the-wizards-administrations-req-fts-009
 	 */
 	public function applyMode(string $mode): int {
 		if (in_array($mode, self::MODES, true) === false) {

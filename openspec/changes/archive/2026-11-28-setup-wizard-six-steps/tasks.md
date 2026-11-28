@@ -104,7 +104,7 @@
       Written, not run: `tests/e2e/spec-coverage/setup-wizard-six-steps.spec.ts`, ahead of the
       recap (1.1) and the six-step setup block (2.1 to 2.5) it walks; it fails until those land.
       Written, runs in nightly: the recap (1.1) and the steps (2.1 to 2.5) it walks have landed; `setup-wizard-six-steps.spec.ts` is anchored for the Wijzigen scenario (gate 19), every other scenario keeps its reason-bearing exclude.
-- [ ] 5.2 One live pass of the wizard against board `humaniq/HuInrichten`, step by step, with a
+- [x] 5.2 One live pass of the wizard against board `humaniq/HuInrichten`, step by step, with a
       screenshot of the Klaar step next to the board.
       Pass made 2026-11-25 on a sandbox Nextcloud 34.0.6 (MariaDB 10.11, OpenRegister main
       7997381d, humaniq development 89e5e1bf, nextcloud-vue 2.204.0), reader language Dutch,
@@ -152,3 +152,12 @@
         and finish the wizard); the recap row is read from the step body's list, not the rail;
         after each Next the walk waits for the rail to move on (a second click before the next
         step showed skipped it). 3 runs in a row green, plus one from an answered language.
+      Re-check 2026-11-28 on a sandbox Nextcloud 34.0.6 (sqlite, php -S, OpenRegister main
+      c5e58018, humaniq development 8a1d0e64, nextcloud-vue 2.241.0, which carries
+      nextcloud-vue#2388), reader language Dutch: the recap rows are now aligned columns (label,
+      answer, explanation and Wijzigen start at the same x on every row; a 390 px dialog stacks
+      the answer and the explanation under the step), with the health line and "Inrichting
+      afronden" as before. `setup-wizard-six-steps.spec.ts` 1 passed. Screenshots
+      `setup-wizard-klaar-nl.png` (1280 wide) and `setup-wizard-klaar-nl-phone.png` (390 wide).
+      The dialog title stays nextcloud-vue's "Humaniq instellen" over seven steps (design D2),
+      not the board's "stap 6 van 6".

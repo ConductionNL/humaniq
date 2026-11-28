@@ -61,7 +61,7 @@ final class ShellRegistrations {
 		// head of humaniq's own pages, so a phone browser offers to install Mijn HR.
 		$context->registerEventListener(BeforeTemplateRenderedEvent::class, PwaHeadListener::class);
 		// ADR-124: an administrator's page carries the setup status, so the
-		// shell asks no endpoint for it (REQ-FTS-008).
+		// shell asks no endpoint for it (REQ-FTS-012).
 		$context->registerEventListener(BeforeTemplateRenderedEvent::class, SetupStatusInitialStateListener::class);
 
 		$this->bindStoreController(context: $context);

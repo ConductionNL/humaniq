@@ -6,7 +6,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-a-failed-health-check-is-shown-as-failed
+ * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-a-failed-health-check-is-shown-as-failed
  */
 
 declare(strict_types=1);
@@ -136,7 +136,7 @@ class SetupHealthCheckTest extends TestCase {
 	/**
 	 * The rows the wizard's health line names carry the failing wording for what failed.
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/tasks.md#task-5.2
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/tasks.md#task-5.2
 	 *
 	 * @return void
 	 */
@@ -154,7 +154,7 @@ class SetupHealthCheckTest extends TestCase {
 	/**
 	 * A Dutch reader reads the board's wording.
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/tasks.md#task-5.2
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/tasks.md#task-5.2
 	 *
 	 * @return void
 	 */

@@ -4,7 +4,7 @@
 /**
  * Changing an answer from the Klaar recap (setup-wizard-six-steps 5.1).
  *
- * openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md
+ * openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md
  *   Scenario: The administrator changes the language from the recap
  *
  * WRITTEN AHEAD OF THE FEATURE. The recap rows and their Wijzigen button come
