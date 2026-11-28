@@ -217,11 +217,13 @@ test.describe.serial("payroll mutation lineage", () => {
 			});
 		}
 
-		// D: a company car, issued before the period and still out.
+		// D: a company car, issued before the period and still out. A new asset
+		// starts in `available` (its lifecycle refuses `issued` on create), so it
+		// is issued through the lifecycle's `issue` transition.
 		const car = await create("Asset", {
 			name: `Leaseauto ${RUN_ID}`,
 			category: "vehicle",
-			status: "issued",
+			status: "available",
 			licencePlate: `E2-${RUN_ID.slice(0, 3)}`,
 			listPrice: 45000,
 			fuelType: "gasoline",
@@ -229,6 +231,8 @@ test.describe.serial("payroll mutation lineage", () => {
 			firstAdmissionDate: "2025-01-01",
 			administrationId: ADMINISTRATION,
 		});
+		const issued = await api.post(`${OR_BASE}/${car}/transition`, { headers: HEADERS, data: { action: "issue" } });
+		expect(issued.ok(), `issue the car (${issued.status()}): ${await issued.text()}`).toBeTruthy();
 		ids.assignment = await create("AssetAssignment", {
 			assetId: car,
 			employeeId: ids.empD,
