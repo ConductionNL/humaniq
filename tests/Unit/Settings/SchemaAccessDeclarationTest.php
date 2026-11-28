@@ -152,6 +152,39 @@ class SchemaAccessDeclarationTest extends TestCase {
 	}//end testEmployeesAndManagersReadTheirOwnRecords()
 
 	/**
+	 * A published vacancy is public through a status match, and the
+	 * public group reaches no other schema or verb without a match.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/recruiting-vacancies/spec.md#Requirement:-A-published-vacancy-SHALL-be-readable-without-signing-in-(REQ-RCV-005)
+	 */
+	public function testAPublishedVacancyIsPublicAndNothingElseIs(): void {
+		$schemas = self::config()['components']['schemas'];
+		$published = ['status' => 'gepubliceerd'];
+
+		self::assertContains(['group' => 'public', 'match' => $published], $schemas['Vacancy']['authorization']['read']);
+		self::assertContains(['group' => 'authenticated', 'match' => $published], $schemas['Vacancy']['authorization']['read']);
+		foreach (['create', 'update', 'delete'] as $verb) {
+			self::assertSame([HumaniqRoles::HR_GROUP], $schemas['Vacancy']['authorization'][$verb], $verb);
+		}
+
+		foreach ($schemas as $name => $schema) {
+			foreach (($schema['authorization'] ?? []) as $verb => $rules) {
+				foreach ($rules as $rule) {
+					$isPublic = ($rule === 'public') || (is_array($rule) === true && ($rule['group'] ?? null) === 'public');
+					if ($isPublic === false) {
+						continue;
+					}
+
+					self::assertSame(['Vacancy', 'read'], [$name, $verb], $name . ' opens ' . $verb . ' to the public');
+					self::assertSame($published, ($rule['match'] ?? null), 'the public read is gated on the published status');
+				}
+			}
+		}
+	}//end testAPublishedVacancyIsPublicAndNothingElseIs()
+
+	/**
 	 * The manager and the deputies stamped on a team member's employee
 	 * record, sickness case, leave trade and pay adjustment read it, and
 	 * decide the leave trade; nobody else outside HR gains a verb.
