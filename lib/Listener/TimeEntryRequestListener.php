@@ -32,6 +32,7 @@ use OCA\Humaniq\Event\TimeEntryRequestedEvent;
 use OCA\Humaniq\Service\TimeEntryRequestService;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 
 /**
  * Answers the time-entry commands of sibling apps.
@@ -62,7 +63,7 @@ class TimeEntryRequestListener implements IEventListener {
 	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-010
 	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-011
 	 */
-	#[\Override]
+	#[Override]
 	public function handle(Event $event): void {
 		if ($event instanceof TimeEntryRequestedEvent) {
 			$this->requests->book($event);
