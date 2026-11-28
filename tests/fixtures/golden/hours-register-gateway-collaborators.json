@@ -120,6 +120,8 @@
     "OCA\\Humaniq\\Service\\TimeActivityCatalog::$store",
     "OCA\\Humaniq\\Service\\TimeEntryApprovalStamper::$gateway",
     "OCA\\Humaniq\\Service\\TimeEntryEventService::$store",
+    "OCA\\Humaniq\\Service\\TimeEntryRequestService::$people",
+    "OCA\\Humaniq\\Service\\TimeEntryRequestService::$store",
     "OCA\\Humaniq\\Service\\TimesheetWeekService::$store",
     "OCA\\Humaniq\\Service\\TrainingCompetenceWriter::$gateway",
     "OCA\\Humaniq\\Service\\TransitionPaymentService::$gateway",
