@@ -294,3 +294,70 @@ Rows: `tim-billable-rates` (humaniq matrix).
 @e2e exclude Rate stamp rule; verified by TimeEntryBillableRateTest::testANonBillableBookingHasNoRate.
 - **WHEN** an employee books hours with `billable: false`
 - **THEN** the entry carries no `hourlyRate`
+
+### Requirement: A sibling app SHALL book hours through a typed command, never into humaniq's register (REQ-TEC-010)
+
+Hours live once, on humaniq's `TimeEntry`. An app that bills, plans or reports on hours (pipelinq's
+billing lines, for one) SHALL book them by dispatching `OCA\Humaniq\Event\TimeEntryRequestedEvent`
+with `user`, `date` (Y-m-d), `hours` (more than 0, at most 24), an optional `description`, the
+object the hours were worked on (`domainObjectType` as `<app>:<schema>` and `domainObjectRef`,
+both or neither) and an `origin` of `import` (default) or `migration`. Humaniq SHALL save the entry
+through the same save as a booking typed by hand, so the stamping listener resolves the timesheet,
+refuses a closed period and stamps the user and administration. Humaniq SHALL answer on the same
+event with the stored entry and `created`, or refuse with a `code` (`invalid-request`,
+`not-allowed`, `no-employee`, `refused`, `unavailable`) and a `reason`. A request whose object
+already has an entry SHALL be answered with that entry and `created: false`, so a migration that
+runs twice does not double the hours. A signed-in caller SHALL book only their own hours unless
+they are HR; a call without a signed-in user (a background job or a repair step of the asking app)
+is not narrowed, as TimeEntry's create rule already admits any authenticated writer.
+
+Decision: FINISH-ORDER.md DECISIONS, 28 Nov 2026 (pipelinq billing-hours-live-in-humaniq,
+option (a)): humaniq offers the write and read seams first.
+
+#### Scenario: A billing line's hours are booked in humaniq
+
+@e2e exclude Server-side typed event between apps; no UI. Verified by TimeEntryRequestServiceTest::testABookingIsSavedForTheUsersEmployee.
+- **GIVEN** a user with an Employee record
+- **WHEN** pipelinq dispatches TimeEntryRequestedEvent for 2.5 hours on 2026-11-20 on its
+  `pipelinq:billingTimeEntry` line
+- **THEN** humaniq saves a TimeEntry for that Employee with origin `import` and the line as host object
+- **AND** the event's answer carries the stored entry and `created: true`
+
+#### Scenario: Booking the same object twice keeps one entry
+
+@e2e exclude Server-side typed event; verified by TimeEntryRequestServiceTest::testTheSameObjectIsBookedOnce.
+- **GIVEN** the line already has its humaniq entry
+- **WHEN** the migration asks again for that line
+- **THEN** humaniq saves nothing and answers with the stored entry and `created: false`
+
+#### Scenario: A booking humaniq cannot take is refused with a reason
+
+@e2e exclude Server-side typed event; verified by TimeEntryRequestServiceTest refusal tests.
+- **WHEN** the request names no user, an impossible day, 0 or more than 24 hours, a user without an
+  Employee, or a period whose timesheet is approved
+- **THEN** the event carries a refusal with its code and reason and no entry is saved
+- **AND** a signed-in non-HR caller booking for another user is refused `not-allowed`
+
+### Requirement: A sibling app SHALL read hours through a typed query (REQ-TEC-011)
+
+An app that keeps only a reference to a humaniq `TimeEntry` SHALL read its `date`, `hours`,
+`userId`, `employeeId`, `description`, `approvalState`, `domainObjectType` and `domainObjectRef`
+by dispatching `OCA\Humaniq\Event\TimeEntriesRequestedEvent` with the ids. Humaniq SHALL answer
+with `entries` keyed by id. An id that does not exist is absent. A signed-in caller who is not HR,
+payroll or an administrator SHALL get only their own entries, TimeEntry's read rule; a call
+without a signed-in user is not narrowed. An event nobody answered (`isHandled()` false) means
+humaniq is not listening, which the asking app SHALL NOT read as zero hours.
+
+#### Scenario: Billing reads the hours of its lines
+
+@e2e exclude Server-side typed event; verified by TimeEntryRequestServiceTest::testARepairStepReadsEveryRequestedEntry.
+- **GIVEN** three billing lines pointing at two humaniq entries and one removed entry
+- **WHEN** pipelinq dispatches TimeEntriesRequestedEvent with the three ids
+- **THEN** the answer carries the two entries with their hours and the removed id is absent
+
+#### Scenario: An employee reads only their own entries
+
+@e2e exclude Server-side typed event; verified by TimeEntryRequestServiceTest::testAnEmployeeReadsOnlyTheirOwnEntries.
+- **GIVEN** a signed-in employee outside HR and payroll
+- **WHEN** the query names their entry and a colleague's
+- **THEN** only their own entry is answered
