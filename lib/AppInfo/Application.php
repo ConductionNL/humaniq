@@ -178,6 +178,11 @@ class Application extends App implements IBootstrap {
 		// self-service-policy-assistant D2: offer Hermiq the HR-vraagbaak template.
 		// The event is named by string, so humaniq installs without Hermiq.
 		$context->registerEventListener(OfferHrAssistantListener::EVENT, OfferHrAssistantListener::class);
+
+		// REQ-TEC-010/011: the typed time-entry commands sibling apps dispatch to
+		// book hours in humaniq and read them back, so hours live once, here.
+		$context->registerEventListener(\OCA\Humaniq\Event\TimeEntryRequestedEvent::class, \OCA\Humaniq\Listener\TimeEntryRequestListener::class);
+		$context->registerEventListener(\OCA\Humaniq\Event\TimeEntriesRequestedEvent::class, \OCA\Humaniq\Listener\TimeEntryRequestListener::class);
 		$context->registerService(RulesAuditCommand::class, static fn ($c): RulesAuditCommand => new RulesAuditCommand($c->get(\OCA\Humaniq\Kernel\Contracts\RuleAuditServiceInterface::class)));
 		$context->registerService(RulesSeedTestDataCommand::class, static fn ($c): RulesSeedTestDataCommand => new RulesSeedTestDataCommand($c->get(\OCA\Humaniq\Service\RuleTestDataSeeder::class)));
 		(new ContractBindings())->register(context: $context);
