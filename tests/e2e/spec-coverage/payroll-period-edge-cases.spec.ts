@@ -37,7 +37,7 @@ test.describe('period 13 with week 53, and a statement with an opening balance',
 	const created: Created = []
 
 	test.beforeAll(async () => {
-		api = await request.newContext({ httpCredentials: ADMIN_CREDENTIALS, storageState: { cookies: [], origins: [] } })
+		api = await request.newContext({ httpCredentials: { ...ADMIN_CREDENTIALS, send: 'always' }, storageState: { cookies: [], origins: [] } })
 	})
 
 	test.afterAll(async () => {

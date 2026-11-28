@@ -36,7 +36,7 @@ test.describe('an HR user with no administratie selected', () => {
 	let admin: APIRequestContext
 
 	test.beforeAll(async () => {
-		admin = await request.newContext({ httpCredentials: ADMIN_CREDENTIALS, storageState: { cookies: [], origins: [] } })
+		admin = await request.newContext({ httpCredentials: { ...ADMIN_CREDENTIALS, send: 'always' }, storageState: { cookies: [], origins: [] } })
 		const made = await admin.post(`${NC_URL}/ocs/v2.php/cloud/users?format=json`, {
 			headers: OCS,
 			form: { userid: HR_USER, password: HR_PASS, displayName: HR_USER },

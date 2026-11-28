@@ -89,7 +89,7 @@ test.describe('the Integrations page', () => {
 	let installed = false
 
 	test.beforeAll(async () => {
-		admin = await request.newContext({ httpCredentials: ADMIN_CREDENTIALS, storageState: { cookies: [], origins: [] } })
+		admin = await request.newContext({ httpCredentials: { ...ADMIN_CREDENTIALS, send: 'always' }, storageState: { cookies: [], origins: [] } })
 		installed = await integriqInstalled(admin)
 	})
 

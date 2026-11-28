@@ -67,7 +67,7 @@ test.describe('checking a pension filing', () => {
 	const created: Created = []
 
 	test.beforeAll(async () => {
-		api = await request.newContext({ httpCredentials: ADMIN_CREDENTIALS, storageState: { cookies: [], origins: [] } })
+		api = await request.newContext({ httpCredentials: { ...ADMIN_CREDENTIALS, send: 'always' }, storageState: { cookies: [], origins: [] } })
 		const runs = await list(api, 'PayrollRun', { administrationId: 'ADM-001', period: '2026-06' })
 		expect(runs.length, 'the seeded approved 2026-06 run of ADM-001 (load the example data first)').toBeGreaterThan(0)
 		runId = idOf(runs[0])

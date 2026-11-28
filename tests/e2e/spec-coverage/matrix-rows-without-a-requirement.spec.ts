@@ -81,7 +81,7 @@ test.describe("matrix-rows-without-a-requirement", () => {
 	test.beforeAll(async () => {
 		api = await request.newContext({
 			baseURL: resolveBaseURL(),
-			httpCredentials: ADMIN_CREDENTIALS,
+			httpCredentials: { ...ADMIN_CREDENTIALS, send: 'always' },
 		});
 	});
 

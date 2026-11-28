@@ -91,7 +91,7 @@ test.describe.serial("every humaniq record shows who viewed or changed it", () =
 	let employeeId = "";
 
 	test.beforeAll(async () => {
-		api = await request.newContext({ extraHTTPHeaders: HEADERS, httpCredentials: ADMIN_CREDENTIALS });
+		api = await request.newContext({ extraHTTPHeaders: HEADERS, httpCredentials: { ...ADMIN_CREDENTIALS, send: 'always' } });
 
 		const user = await api.post(`${OCS_USERS}?format=json`, {
 			form: { userid: ADVISER.username, password: ADVISER.password, displayName: ADVISER.displayName, "groups[]": HR_GROUP },
