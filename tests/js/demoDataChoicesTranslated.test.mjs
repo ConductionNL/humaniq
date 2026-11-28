@@ -7,7 +7,7 @@
  * so every one of them needs a Dutch entry or a Dutch administrator reads English
  * (found on the live pass of setup-wizard-six-steps 5.2).
  *
- * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#REQ-FTS-001
+ * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#REQ-FTS-001
  */
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'

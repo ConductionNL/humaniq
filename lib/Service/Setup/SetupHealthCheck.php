@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-klaar-step-shall-recap-every-answer-with-a-way-back-to-change-it-req-fts-011
+ * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-klaar-step-shall-recap-every-answer-with-a-way-back-to-change-it-req-fts-011
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ use Throwable;
 /**
  * Reports the register import, the background jobs and the payroll tables as one pass/fail line.
  *
- * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-a-failed-health-check-is-shown-as-failed
+ * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-a-failed-health-check-is-shown-as-failed
  */
 class SetupHealthCheck {
 
@@ -67,7 +67,7 @@ class SetupHealthCheck {
 	 * @param IAppConfig         $appConfig Holds Nextcloud's last background job run.
 	 * @param ITimeFactory       $time      The current time.
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-a-failed-health-check-is-shown-as-failed
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-a-failed-health-check-is-shown-as-failed
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -84,7 +84,7 @@ class SetupHealthCheck {
 	 *
 	 * @return array{passed:bool,ok:bool,schemas:int,backgroundJobs:bool,payrollTablesYear:int|null,failures:array<int,string>,checks:array<int,array{id:string,ok:bool,label:string}>,message:string}
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-a-failed-health-check-is-shown-as-failed
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-a-failed-health-check-is-shown-as-failed
 	 */
 	public function check(IL10N $l10n): array {
 		$schemas = $this->schemaCount();
@@ -109,8 +109,8 @@ class SetupHealthCheck {
 	 *
 	 * @return array{passed:bool,ok:bool,schemas:int,backgroundJobs:bool,payrollTablesYear:int|null,failures:array<int,string>,checks:array<int,array{id:string,ok:bool,label:string}>,message:string}
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-a-failed-health-check-is-shown-as-failed
-	 * @spec openspec/changes/setup-wizard-six-steps/tasks.md#task-5.2
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-a-failed-health-check-is-shown-as-failed
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/tasks.md#task-5.2
 	 */
 	public static function report(int $schemas, bool $backgroundJobs, ?int $payrollTablesYear, ?callable $translate=null): array {
 		$failures = [];
@@ -162,7 +162,7 @@ class SetupHealthCheck {
 	 *
 	 * @return array<int,array{id:string,ok:bool,label:string}>
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/tasks.md#task-5.2
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/tasks.md#task-5.2
 	 */
 	private static function checks(int $schemas, bool $backgroundJobs, ?int $payrollTablesYear, callable $translate): array {
 		$register = ($schemas > 0) ? $translate('register imported with %1$s schemas', [$schemas]) : $translate('the register was not imported', []);
@@ -183,7 +183,7 @@ class SetupHealthCheck {
 	 *
 	 * @return integer|null
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-a-failed-health-check-is-shown-as-failed
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-a-failed-health-check-is-shown-as-failed
 	 */
 	public static function latestYear(array $ids): ?int {
 		$latest = null;
@@ -206,7 +206,7 @@ class SetupHealthCheck {
 	 *
 	 * @return integer
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-a-failed-health-check-is-shown-as-failed
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-a-failed-health-check-is-shown-as-failed
 	 */
 	private function schemaCount(): int {
 		if ($this->settings->isOpenRegisterAvailable() === false || class_exists(self::REGISTER_MAPPER) === false) {
@@ -232,7 +232,7 @@ class SetupHealthCheck {
 	 *
 	 * @return boolean
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-a-failed-health-check-is-shown-as-failed
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-a-failed-health-check-is-shown-as-failed
 	 */
 	private function backgroundJobsRun(): bool {
 		$last = $this->appConfig->getValueInt('core', 'lastcron', 0);

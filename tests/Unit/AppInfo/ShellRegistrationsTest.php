@@ -28,7 +28,7 @@ use PHPUnit\Framework\TestCase;
 final class ShellRegistrationsTest extends TestCase {
 
 	/**
-	 * The head link and the setup-status carry (REQ-FTS-008) are registered,
+	 * The head link and the setup-status carry (REQ-FTS-012) are registered,
 	 * and without a reachable OpenRegister the store stays unbound instead of
 	 * aborting the app's registration.
 	 *

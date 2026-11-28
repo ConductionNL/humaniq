@@ -507,7 +507,7 @@ class SetupControllerTest extends TestCase {
 	/**
 	 * A fresh install: Werkwijze and Taal are reported and read not done.
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-the-status-names-every-step
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-the-status-names-every-step
 	 *
 	 * @return void
 	 */
@@ -523,7 +523,7 @@ class SetupControllerTest extends TestCase {
 	/**
 	 * An answered Werkwijze or Taal step reads done; the other stays open.
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-an-answered-step-stays-closed
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-an-answered-step-stays-closed
 	 *
 	 * @return void
 	 */
@@ -550,7 +550,7 @@ class SetupControllerTest extends TestCase {
 	 * the example data first (hydra ADR-111 rule 4), then the board's steps
 	 * in the board's order; none is required, so the wizard never gates.
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-humaniq-shall-declare-a-seven-step-setup-wizard-that-never-gates-the-app-req-fts-001
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-humaniq-shall-declare-a-seven-step-setup-wizard-that-never-gates-the-app-req-fts-001
 	 *
 	 * @return void
 	 */
@@ -570,8 +570,8 @@ class SetupControllerTest extends TestCase {
 	 * The manifest's Werkwijze step offers exactly the modes the server
 	 * accepts, and Taal exactly nl and en; neither is required.
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-werkwijze-step-shall-set-the-mode-of-the-wizards-administrations-req-fts-009
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-taal-step-shall-set-humaniqs-fallback-language-req-fts-010
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-werkwijze-step-shall-set-the-mode-of-the-wizards-administrations-req-fts-009
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-taal-step-shall-set-humaniqs-fallback-language-req-fts-010
 	 *
 	 * @return void
 	 */
@@ -607,8 +607,8 @@ class SetupControllerTest extends TestCase {
 	 * Administraties reads not done until administrations were created or
 	 * the step was skipped; either answer closes it.
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-the-status-names-every-step
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-an-answered-step-stays-closed
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-the-status-names-every-step
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-an-answered-step-stays-closed
 	 *
 	 * @return void
 	 */
@@ -635,7 +635,7 @@ class SetupControllerTest extends TestCase {
 	 * the fields SetupAdministrations reads, and sits between the example
 	 * data offer and Werkwijze, which writes the mode on what it created.
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-administraties-step-shall-create-the-administrations-humaniq-starts-with-req-fts-008
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-administraties-step-shall-create-the-administrations-humaniq-starts-with-req-fts-008
 	 *
 	 * @return void
 	 */
@@ -670,7 +670,7 @@ class SetupControllerTest extends TestCase {
 	 * every step a reader answers carries one line of explanation for its
 	 * recap row. The info step is not an answer, so it has neither.
 	 *
-	 * @spec openspec/changes/setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-klaar-step-shall-recap-every-answer-with-a-way-back-to-change-it-req-fts-011
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-klaar-step-shall-recap-every-answer-with-a-way-back-to-change-it-req-fts-011
 	 *
 	 * @return void
 	 */
