@@ -62,12 +62,12 @@ class TimeEntriesRequestedEvent extends Event {
 		$clean = [];
 		foreach ($ids as $id) {
 			$id = (is_scalar($id) === true ? trim((string)$id) : '');
-			if ($id !== '') {
-				$clean[$id] = true;
+			if ($id !== '' && in_array($id, $clean, true) === false) {
+				$clean[] = $id;
 			}
 		}
 
-		$this->ids = array_keys($clean);
+		$this->ids = $clean;
 	}//end __construct()
 
 	/**

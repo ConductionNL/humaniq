@@ -117,6 +117,30 @@ class TimeEntryRequestServiceTest extends TestCase {
 	}//end booking()
 
 	/**
+	 * A saved object as OpenRegister returns it: a serialisable entity.
+	 *
+	 * @param array<string, mixed> $data The serialised row.
+	 *
+	 * @return object
+	 */
+	private function entity(array $data): object {
+		return new class($data) implements \JsonSerializable {
+			/**
+			 * @param array<string, mixed> $data The row.
+			 */
+			public function __construct(private readonly array $data) {
+			}
+
+			/**
+			 * @return array<string, mixed>
+			 */
+			public function jsonSerialize(): array {
+				return $this->data;
+			}
+		};
+	}//end entity()
+
+	/**
 	 * Sign a user in.
 	 *
 	 * @param string $uid The uid.
@@ -151,7 +175,7 @@ class TimeEntryRequestServiceTest extends TestCase {
 				],
 				'TimeEntry'
 			)
-			->willReturn(['id' => 'te-1', 'date' => '2026-11-20', 'hours' => 2.5, 'userId' => 'alice']);
+			->willReturn($this->entity(['id' => 'te-1', 'date' => '2026-11-20', 'hours' => 2.5, 'userId' => 'alice']));
 
 		$event = $this->booking();
 		$this->service->book($event);
@@ -174,7 +198,7 @@ class TimeEntryRequestServiceTest extends TestCase {
 		$this->store->expects($this->never())->method('findFiltered');
 		$this->store->expects($this->once())->method('save')
 			->with($this->callback(static fn (array $p): bool => $p['origin'] === 'migration' && isset($p['domainObjectRef']) === false && isset($p['description']) === false))
-			->willReturn(['id' => 'te-2']);
+			->willReturn($this->entity(['id' => 'te-2']));
 
 		$event = $this->booking(['domainObjectType' => null, 'domainObjectRef' => '', 'description' => null, 'origin' => 'migration']);
 		$this->service->book($event);
@@ -255,7 +279,7 @@ class TimeEntryRequestServiceTest extends TestCase {
 		$this->roles->method('isHr')->willReturnOnConsecutiveCalls(false, true);
 		$this->people->method('findEmployeeByUserId')->willReturn(['id' => 'emp-1']);
 		$this->store->method('findFiltered')->willReturn([]);
-		$this->store->method('save')->willReturn(['id' => 'te-1']);
+		$this->store->method('save')->willReturn($this->entity(['id' => 'te-1']));
 
 		$refused = $this->booking();
 		$this->service->book($refused);
