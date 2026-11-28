@@ -39,6 +39,8 @@
  * nothing about apps whose translations differ.
  */
 
+import type { Page } from "@playwright/test";
+
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -122,6 +124,33 @@ test.describe(`l10n browser catalogue (${APP_ID})`, () => {
 	test("the running app has the catalogue registered, and t() resolves through it", async ({
 		page,
 	}) => {
+		// Probed in Dutch. The English browser catalogue is empty by design:
+		// scripts/build-l10n-js.js drops every entry that maps a string to
+		// itself (ADR-124 speed budget), so under an English account an empty
+		// registered bundle is the correct state and proves nothing.
+		const ocs = { "OCS-APIRequest": "true", Accept: "application/json" };
+		const me = await page.request.get("/ocs/v2.php/cloud/user?format=json", { headers: ocs });
+		expect(me.ok(), "the signed-in account must be readable").toBeTruthy();
+		const account = (await me.json()).ocs.data as { id: string; language?: string };
+		const setLanguage = (language: string) =>
+			page.request.put(`/ocs/v2.php/cloud/users/${encodeURIComponent(account.id)}?format=json`, {
+				headers: ocs,
+				form: { key: "language", value: language },
+			});
+		expect((await setLanguage("nl")).ok(), "the account's language must switch to Dutch").toBeTruthy();
+		try {
+			await probeTheCatalogue(page);
+		} finally {
+			await setLanguage(account.language || "en");
+		}
+	});
+
+	/**
+	 * Open the app and check that its catalogue is registered and t() resolves through it.
+	 *
+	 * @param page The signed-in page, in Dutch.
+	 */
+	async function probeTheCatalogue(page: Page): Promise<void> {
 		await page.goto(`/index.php/apps/${APP_ID}/`, {
 			waitUntil: "domcontentloaded",
 		});
@@ -186,5 +215,5 @@ test.describe(`l10n browser catalogue (${APP_ID})`, () => {
 				"and must not fall back to returning the key",
 			).not.toBe(probe.sampleKey);
 		}
-	});
+	}
 });
