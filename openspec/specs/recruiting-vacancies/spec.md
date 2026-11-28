@@ -92,4 +92,4 @@ data owner declares what is public; no consumer reads vacancies in system contex
 - **WHEN** an anonymous caller lists `Vacancy` objects
 - **THEN** only the published vacancy is returned
 
-@e2e exclude access rules are evaluated by OpenRegister; humaniq's half is the declaration, covered by SchemaAccessDeclarationTest::testAPublishedVacancyIsPublicAndNothingElseIs; the anonymous round runs in integriq's job-board Newman collection
+@e2e tests/e2e/spec-coverage/vacancy-public-read.spec.ts
