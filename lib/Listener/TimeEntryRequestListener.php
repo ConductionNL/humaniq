@@ -62,6 +62,7 @@ class TimeEntryRequestListener implements IEventListener {
 	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-010
 	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-011
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if ($event instanceof TimeEntryRequestedEvent) {
 			$this->requests->book($event);
