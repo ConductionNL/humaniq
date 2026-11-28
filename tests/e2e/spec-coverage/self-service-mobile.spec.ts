@@ -58,7 +58,7 @@ function idOf(row: Row | undefined): string {
 // The browser of a phone, signed in as the employee.
 test.use({
 	...devices['Pixel 7'],
-	httpCredentials: { username: EMPLOYEE_USER, password: EMPLOYEE_PASS },
+	httpCredentials: { username: EMPLOYEE_USER, password: EMPLOYEE_PASS, send: 'always' },
 	storageState: { cookies: [], origins: [] },
 })
 
@@ -94,7 +94,7 @@ test.describe('Mijn HR on a phone', () => {
 		cleanup.push({ schema: 'Employee', id: employeeId })
 
 		employee = await request.newContext({
-			httpCredentials: { username: EMPLOYEE_USER, password: EMPLOYEE_PASS },
+			httpCredentials: { username: EMPLOYEE_USER, password: EMPLOYEE_PASS, send: 'always' },
 			storageState: { cookies: [], origins: [] },
 		})
 	})

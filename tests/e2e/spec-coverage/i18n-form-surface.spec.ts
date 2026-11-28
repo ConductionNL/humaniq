@@ -162,8 +162,15 @@ async function openCreateForm(page: Page, route: string): Promise<void> {
 
 let api: APIRequestContext;
 
+/** The admin's interface language before this spec, restored afterwards. */
+let foundLanguage = "en";
+
 test.beforeAll(async () => {
-	api = await request.newContext({ httpCredentials: AUTH });
+	api = await request.newContext({ httpCredentials: { ...AUTH, send: 'always' } });
+	const user = await api.get(`${NC_URL}/ocs/v2.php/cloud/users/${AUTH.username}?format=json`, { headers: OCS_HEADERS });
+	if (user.ok()) {
+		foundLanguage = String((await user.json()).ocs?.data?.language || "en");
+	}
 });
 
 test.afterAll(async () => {
@@ -186,7 +193,7 @@ test.afterAll(async () => {
 	// Leave the instance in the language it was found in. A spec that changes a
 	// global setting and does not put it back turns every later failure into a
 	// mystery.
-	await setLanguage(api, "nl");
+	await setLanguage(api, foundLanguage);
 	await api.dispose();
 });
 

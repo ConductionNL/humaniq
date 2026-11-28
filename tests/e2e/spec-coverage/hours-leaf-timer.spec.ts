@@ -65,7 +65,7 @@ test.describe("hours leaf — the bundle, and a timer that survives the page", (
 	const cleanup: string[] = [];
 
 	test.beforeAll(async () => {
-		api = await request.newContext({ httpCredentials: AUTH });
+		api = await request.newContext({ httpCredentials: { ...AUTH, send: 'always' } });
 
 		// Leave nothing running from an earlier run: the one-timer rule is
 		// per USER, and the acting admin is shared across this whole file.
@@ -196,7 +196,7 @@ test.describe("hours leaf — the bundle, and a timer that survives the page", (
 		// closest an api test gets to closing the tab and coming back, and it is
 		// the only version of the promise worth testing. A timer kept in a
 		// variable passes every check but this one.
-		const fresh = await request.newContext({ httpCredentials: AUTH });
+		const fresh = await request.newContext({ httpCredentials: { ...AUTH, send: 'always' } });
 		try {
 			const res = await fresh.get(`${HUMANIQ_API}/time-entries/timer`, {
 				headers: HEADERS,

@@ -274,7 +274,7 @@ test.describe("core journeys — seeded employee detail", () => {
 	};
 
 	test.beforeAll(async () => {
-		api = await request.newContext({ httpCredentials: AUTH });
+		api = await request.newContext({ httpCredentials: { ...AUTH, send: 'always' } });
 		schemaSlug = await resolveEmployeeSchema(api);
 		const res = await api.post(`${OR_BASE}/${REGISTER}/${schemaSlug}`, {
 			headers: HEADERS,
