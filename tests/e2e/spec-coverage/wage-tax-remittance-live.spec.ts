@@ -88,7 +88,7 @@ test.describe('a confirmed wage tax return becomes a draft payable in shillinq',
 	}
 
 	test.beforeAll(async () => {
-		api = await request.newContext({ httpCredentials: ADMIN_CREDENTIALS, storageState: { cookies: [], origins: [] } })
+		api = await request.newContext({ httpCredentials: { ...ADMIN_CREDENTIALS, send: 'always' }, storageState: { cookies: [], origins: [] } })
 
 		const apps = occ(['app:list', '--output=json'])
 		expect(apps.status, `occ app:list: ${apps.out}`).toBe(0)

@@ -156,7 +156,7 @@ test.describe('ready-made and own reports', () => {
 	}
 
 	test.beforeAll(async () => {
-		admin = await request.newContext({ httpCredentials: ADMIN_CREDENTIALS, storageState: { cookies: [], origins: [] } })
+		admin = await request.newContext({ httpCredentials: { ...ADMIN_CREDENTIALS, send: 'always' }, storageState: { cookies: [], origins: [] } })
 		for (const account of [COLLEAGUE, MANAGER]) {
 			const made = await admin.post(`${NC_URL}/ocs/v2.php/cloud/users?format=json`, {
 				headers: { 'OCS-APIRequest': 'true' },

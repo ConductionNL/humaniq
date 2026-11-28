@@ -137,7 +137,7 @@ test.describe('the setup recap', () => {
 
 	// @e2e first-time-setup::the-administrator-changes-the-language-from-the-recap
 	test('Wijzigen on the Taal row reopens the step and the row follows the new answer @spec REQ-FTS-011', async ({ browser }) => {
-		const context = await browser.newContext({ storageState: { cookies: [], origins: [] }, baseURL: NC_URL, httpCredentials: ADMIN_CREDENTIALS })
+		const context = await browser.newContext({ storageState: { cookies: [], origins: [] }, baseURL: NC_URL, httpCredentials: { ...ADMIN_CREDENTIALS, send: 'always' } })
 		const page = await context.newPage()
 		await page.goto('/index.php/login', { waitUntil: 'domcontentloaded' })
 		await page.locator('input#user, input[name="user"]').first().fill(ADMIN_CREDENTIALS.username)

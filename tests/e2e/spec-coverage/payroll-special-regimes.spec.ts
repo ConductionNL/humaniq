@@ -54,7 +54,7 @@ test.describe('a run with an RVU benefit and an alderman', () => {
 	const created: Created = []
 
 	test.beforeAll(async () => {
-		api = await request.newContext({ httpCredentials: ADMIN_CREDENTIALS, storageState: { cookies: [], origins: [] } })
+		api = await request.newContext({ httpCredentials: { ...ADMIN_CREDENTIALS, send: 'always' }, storageState: { cookies: [], origins: [] } })
 		runId = await calculatedRun(api, 'ADM-001', '2026-07', created)
 	})
 

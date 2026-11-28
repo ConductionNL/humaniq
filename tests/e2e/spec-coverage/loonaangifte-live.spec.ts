@@ -86,7 +86,7 @@ test.describe('a wage tax return made, set ready, sent and corrected', () => {
 	}
 
 	test.beforeAll(async () => {
-		api = await request.newContext({ httpCredentials: ADMIN_CREDENTIALS, storageState: { cookies: [], origins: [] } })
+		api = await request.newContext({ httpCredentials: { ...ADMIN_CREDENTIALS, send: 'always' }, storageState: { cookies: [], origins: [] } })
 		const made = await api.post(`${OR_BASE}/LoonaangifteFiling`, {
 			headers: HEADERS,
 			data: {

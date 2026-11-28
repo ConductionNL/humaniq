@@ -52,7 +52,7 @@ test.describe('booking time that is not for a project', () => {
 	const cleanup: Array<{ schema: string; id: string }> = []
 
 	test.beforeAll(async () => {
-		admin = await request.newContext({ httpCredentials: ADMIN_CREDENTIALS, storageState: { cookies: [], origins: [] } })
+		admin = await request.newContext({ httpCredentials: { ...ADMIN_CREDENTIALS, send: 'always' }, storageState: { cookies: [], origins: [] } })
 		const made = await admin.post(`${NC_URL}/ocs/v2.php/cloud/users?format=json`, {
 			headers: { 'OCS-APIRequest': 'true' },
 			form: { userid: EMPLOYEE_USER, password: EMPLOYEE_PASS, displayName: EMPLOYEE_USER },

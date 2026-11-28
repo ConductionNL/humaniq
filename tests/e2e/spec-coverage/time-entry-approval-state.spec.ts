@@ -59,7 +59,7 @@ test.describe('approved billable hours per project and period', () => {
 	const cleanup: Array<{ schema: string; id: string }> = []
 
 	test.beforeAll(async () => {
-		admin = await request.newContext({ httpCredentials: ADMIN_CREDENTIALS, storageState: { cookies: [], origins: [] } })
+		admin = await request.newContext({ httpCredentials: { ...ADMIN_CREDENTIALS, send: 'always' }, storageState: { cookies: [], origins: [] } })
 
 		const emp = await admin.post(`${OR_BASE}/Employee`, {
 			headers: HEADERS,

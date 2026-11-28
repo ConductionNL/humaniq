@@ -105,7 +105,7 @@ test.describe('published configuration sets', () => {
 	let outcome = ''
 
 	test.beforeAll(async () => {
-		admin = await request.newContext({ httpCredentials: ADMIN_CREDENTIALS, storageState: { cookies: [], origins: [] } })
+		admin = await request.newContext({ httpCredentials: { ...ADMIN_CREDENTIALS, send: 'always' }, storageState: { cookies: [], origins: [] } })
 		outcome = (await storeSearch(admin)).outcome
 	})
 
