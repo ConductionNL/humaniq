@@ -78,3 +78,18 @@ The manifest SHALL add, under the group: `Vacancies` (index over `Vacancy`, rout
 #### Scenario: Idempotent seed
 - **WHEN** the register Repair import runs twice
 - **THEN** the vacancy exists exactly once
+
+### Requirement: A published vacancy SHALL be readable without signing in (REQ-RCV-005)
+
+The `Vacancy` read rule SHALL admit the `public` group only through a match on `status`
+`gepubliceerd`, next to HR and the signed-in match, so an anonymous job-board feed (integriq,
+ADR-091 decision 5) and the public careers page list published vacancies on every read path. The
+data owner declares what is public; no consumer reads vacancies in system context. A vacancy in
+`concept` or `gesloten` stays HR-only. (Decision Ruben, 25 Nov 2026.)
+
+#### Scenario: An anonymous feed lists only published vacancies
+- **GIVEN** a vacancy with status `gepubliceerd` and one with status `concept`
+- **WHEN** an anonymous caller lists `Vacancy` objects
+- **THEN** only the published vacancy is returned
+
+@e2e exclude access rules are evaluated by OpenRegister; humaniq's half is the declaration, covered by SchemaAccessDeclarationTest::testAPublishedVacancyIsPublicAndNothingElseIs; the anonymous round runs in integriq's job-board Newman collection

@@ -17483,6 +17483,12 @@
               "match": {
                 "status": "gepubliceerd"
               }
+            },
+            {
+              "group": "public",
+              "match": {
+                "status": "gepubliceerd"
+              }
             }
           ],
           "create": [
@@ -17496,7 +17502,7 @@
           ]
         },
         "icon": "AccountBoxOutline",
-        "version": "0.6.0",
+        "version": "0.6.1",
         "title": "Vacancy",
         "description": "A job vacancy (vacature) published by the employer. Models the ADR-001 menu-6 'Onboarding & ATS' recruiting surface (recruiting-ats-basic): a declarative concept -> gepubliceerd -> gesloten publish lifecycle. HR ticks the job boards in channels; the shipped flows Vacature plaatsen and Vacature intrekken post the vacancy to each board through integriq when it is published and withdraw it when it closes, one VacancyPosting per board (hiring-multiposting). portaliq publishes the vacancies with status gepubliceerd on a public careers page through humaniq's candidate audience (hiring-portal-audiences). Applications reference this Vacancy via Application.vacancyId.",
         "type": "object",
