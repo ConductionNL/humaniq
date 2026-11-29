@@ -293,6 +293,11 @@ test.describe.serial("payroll mutation lineage", () => {
 		await page.goto(`/index.php/apps/humaniq/payslips/${idOf(slip)}`, {
 			waitUntil: "domcontentloaded",
 		});
+		// The lines widget sits below the breakdown and renders only once it
+		// scrolls into view (an empty group until then), so scroll to it first.
+		const linesWidget = page.getByRole("group", { name: "payslip-lines", exact: true });
+		await expect(linesWidget).toBeAttached({ timeout: 30_000 });
+		await linesWidget.scrollIntoViewIfNeeded();
 		await expect(page.getByText("Where each amount comes from").first()).toBeVisible({
 			timeout: 30_000,
 		});
