@@ -8,7 +8,7 @@
  * mounted, the open tab is in the fragment, and every section the page had
  * sits in the panel of its tab.
  *
- * @spec openspec/changes/admin-settings-tabs/specs/admin-settings/spec.md#requirement-the-admin-page-splits-into-tabs
+ * @spec openspec/specs/admin-settings/spec.md#requirement-the-admin-page-splits-into-tabs
  */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'

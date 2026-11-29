@@ -265,7 +265,7 @@ export default defineComponent({
 		 * The tab strip: General, Roles and rights, Expense categories, Audit trail.
 		 *
 		 * @return {Array<{id: string, label: string}>} The tabs
-		 * @spec openspec/changes/admin-settings-tabs/specs/admin-settings/spec.md#requirement-the-admin-page-splits-into-tabs
+		 * @spec openspec/specs/admin-settings/spec.md#requirement-the-admin-page-splits-into-tabs
 		 */
 		adminTabs() {
 			return adminTabs(t)
