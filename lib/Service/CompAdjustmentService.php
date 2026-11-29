@@ -252,7 +252,8 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 			return $this->contractChange->describe($outcome, $contractChange);
 		}
 
-		$salaryError = $this->writeSalary(employee: $employee, employeeId: $employeeId, newGrossMonthlySalary: $newGrossMonthlySalary);
+		$employee['grossMonthlySalary'] = $newGrossMonthlySalary;
+		$salaryError = $this->writeSalary(employee: $employee, employeeId: $employeeId);
 		if ($salaryError !== null) {
 			return $this->outcome($adjustmentId, 'failed', 'Bijwerken van het brutomaandsalaris is mislukt: ' . $salaryError);
 		}
@@ -308,17 +309,15 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 	 * through. The marker is the app's shared instance, taken from the
 	 * container like the ObjectService.
 	 *
-	 * @param array<string, mixed> $employee              The stored employee.
-	 * @param string               $employeeId            The employee id.
-	 * @param float                $newGrossMonthlySalary The new salary in euros.
+	 * @param array<string, mixed> $employee   The employee carrying its new salary.
+	 * @param string               $employeeId The employee id.
 	 *
 	 * @return string|null The error message, or null when written.
 	 *
 	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-004
 	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-002
 	 */
-	private function writeSalary(array $employee, string $employeeId, float $newGrossMonthlySalary): ?string {
-		$employee['grossMonthlySalary'] = $newGrossMonthlySalary;
+	private function writeSalary(array $employee, string $employeeId): ?string {
 		unset($employee['@self']);
 
 		try {

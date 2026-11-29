@@ -54,13 +54,11 @@ class CompApproverRoleGuard implements LifecycleGuardInterface {
 	/**
 	 * Constructor.
 	 *
-	 * @param NoSelfApprovalGuard          $noSelf  The two-person rule.
 	 * @param ChangeApproverRoleGuard      $role    Who holds an approver role in an administration.
 	 * @param ChangeApprovalRulesInterface $rules   The rule per kind of change.
 	 * @param RecordStoreInterface         $records Loads the employee the adjustment is for.
 	 */
 	public function __construct(
-		private readonly NoSelfApprovalGuard $noSelf,
 		private readonly ChangeApproverRoleGuard $role,
 		private readonly ChangeApprovalRulesInterface $rules,
 		private readonly RecordStoreInterface $records,
@@ -83,7 +81,7 @@ class CompApproverRoleGuard implements LifecycleGuardInterface {
 	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-004
 	 */
 	public function check(array $object, string $action, string $userId): GuardResult {
-		$twoPerson = $this->noSelf->check($object, $action, $userId);
+		$twoPerson = (new NoSelfApprovalGuard())->check($object, $action, $userId);
 		if ($twoPerson->isAllowed() === false) {
 			return $twoPerson;
 		}

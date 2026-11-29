@@ -31,7 +31,6 @@ namespace OCA\Humaniq\Tests\Unit\Lifecycle;
 use OCA\Humaniq\Kernel\Contracts\ChangeApprovalRulesInterface;
 use OCA\Humaniq\Lifecycle\ChangeApproverRoleGuard;
 use OCA\Humaniq\Lifecycle\CompApproverRoleGuard;
-use OCA\Humaniq\Lifecycle\NoSelfApprovalGuard;
 use OCA\Humaniq\Service\AdministrationService;
 use OCA\Humaniq\Service\ChangeApprovalRules;
 use OCA\Humaniq\Service\RecordStoreInterface;
@@ -80,7 +79,6 @@ class CompApproverRoleGuardTest extends TestCase {
 		$groups->method('isAdmin')->willReturnCallback(static fn (string $uid): bool => $uid === 'root');
 
 		return new CompApproverRoleGuard(
-			noSelf: new NoSelfApprovalGuard(),
 			role: new ChangeApproverRoleGuard(administrations: $administrations, groupManager: $groups),
 			rules: new ChangeApprovalRules(gateway: $records),
 			records: $records
