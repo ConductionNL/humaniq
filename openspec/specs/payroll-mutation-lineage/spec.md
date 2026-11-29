@@ -43,7 +43,8 @@ Rows: `dm-mutation-lineage` (humaniq matrix), changelog https://loket.nl/roadmap
 - **THEN** the salary line of 3876.00 links to that raise
 
 #### Scenario: A direct edit explains the salary
-- **GIVEN** an HR adviser who edited an employee's salary directly on 3 July 2026
+- **GIVEN** an administration whose `salaris` rule names no approver, and an HR adviser who
+  edited an employee's salary directly on 3 July 2026
 - **WHEN** the 2026-07 run is calculated
 - **THEN** the salary line names the employee record, the audit entry of that edit, the HR
   adviser and the time of the edit
