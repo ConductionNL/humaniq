@@ -35,6 +35,7 @@ use OCA\Humaniq\Kernel\Contracts\HrLifecycleEventServiceInterface;
 use OCA\Humaniq\Kernel\Contracts\ManagerDeputiesInterface;
 use OCA\Humaniq\Kernel\Contracts\TimeEntryEventServiceInterface;
 use OCA\Humaniq\Lifecycle\ChangeApproverRoleGuard;
+use OCA\Humaniq\Lifecycle\CompApproverRoleGuard;
 use OCA\Humaniq\Lifecycle\CompEffectiveDateGuard;
 use OCA\Humaniq\Lifecycle\DecisionReasonGuard;
 use OCA\Humaniq\Lifecycle\HandoffCloseGuard;
@@ -391,6 +392,10 @@ class Application extends App implements IBootstrap {
 	private function registerRecordStoreGuards(IRegistrationContext $context): void {
 		$context->registerService(HrReopenGuard::class, static fn ($c): HrReopenGuard => new HrReopenGuard($c->get(\OCA\Humaniq\Service\HumaniqRoles::class), $c->get(\OCA\Humaniq\Service\RecordStoreInterface::class)));
 		$context->registerService(IkbSpendApprovalGuard::class, static fn ($c): IkbSpendApprovalGuard => new IkbSpendApprovalGuard(records: $c->get(\OCA\Humaniq\Service\RecordStoreInterface::class)));
+		// An approved CompAdjustment counts as the salary approval, so its
+		// approve transition needs the salary rule's approver role (decision
+		// 29 Nov 2026 option c, comp-cycles REQ-COMP-004).
+		$context->registerService(CompApproverRoleGuard::class, static fn ($c): CompApproverRoleGuard => new CompApproverRoleGuard(role: $c->get(ChangeApproverRoleGuard::class), rules: $c->get(\OCA\Humaniq\Kernel\Contracts\ChangeApprovalRulesInterface::class), records: $c->get(RecordStoreInterface::class)));
 		$context->registerService(PensionMessageGuard::class, static fn ($c): PensionMessageGuard => new PensionMessageGuard(runApproved: $c->get(PayrollRunApprovedGuard::class), messages: new PensionMessageService(gateway: $c->get(RecordStoreInterface::class))));
 	}//end registerRecordStoreGuards()
 

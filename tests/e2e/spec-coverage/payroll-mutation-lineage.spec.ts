@@ -355,7 +355,18 @@ test.describe.serial("payroll mutation lineage", () => {
 		expect(effectuate.ok(), `applying the raise (${effectuate.status()}): ${await effectuate.text()}`).toBeTruthy();
 		expect(Number((await read("Employee", ids.empA)).grossMonthlySalary)).toBe(3876);
 
-		// B: an adviser edits the salary directly, before the 2026-07 run.
+		// B: an adviser edits the salary directly, before the 2026-07 run. A
+		// stock install guards the salary behind a change request (the
+		// `salaris` rule names the accountant, REQ-ECR-002), which the raise
+		// above passed through: its approval is the salary approval. A direct
+		// edit needs an administration whose own `salaris` rule names no
+		// approver, so this run's administration gets one, after the raise.
+		await create("ChangeApprovalRule", {
+			changeKind: "salaris",
+			fields: ["grossMonthlySalary"],
+			approverRole: "none",
+			administrationId: ADMINISTRATION,
+		});
 		await update("Employee", ids.empB, { grossMonthlySalary: 4100 });
 
 		await calculate(ids.run07);

@@ -44,8 +44,10 @@ https://www.tenderned.nl/aankondigingen/overzicht/415705.
 
 A direct update of `Employee` that changes a field covered by a rule with an approver SHALL
 be refused for every caller, on every page and API, with a message naming the kind of
-change. humaniq's own apply step SHALL be the only exempt write. When the rules cannot be
-read, the update SHALL be refused.
+change. humaniq's own apply steps SHALL be the only exempt writes: applying an approved change
+request, and effectuating an approved CompAdjustment, whose `approve` transition requires the
+salary rule's approver role (comp-cycles REQ-COMP-004), so that approval is the salary approval.
+When the rules cannot be read, the update SHALL be refused.
 
 Rows: `td-mutation-approval` (humaniq matrix).
 
@@ -56,6 +58,13 @@ Rows: `td-mutation-approval` (humaniq matrix).
   and the stored salary is unchanged
 
 @e2e exclude the rule is enforced server-side in the object events; covered by EmployeeChangeRequestFlowTest::testAGuardedFieldCannotBeSavedAroundTheRequest
+
+#### Scenario: An approved raise takes effect without a second approval
+- **GIVEN** the rule for `salaris` names approver `accountant`, and the accountant approved a CompAdjustment
+- **WHEN** it is effectuated on or after its effective date
+- **THEN** the employee's `grossMonthlySalary` is written, and no change request is asked for
+
+@e2e exclude the exemption is the server-side apply step; covered by CompAdjustmentServiceTest::testTheSalaryWriteRunsAsTheInternalApplyStep
 
 #### Scenario: An unguarded field saves directly
 - **GIVEN** no rule covers `a1CertificateNumber`

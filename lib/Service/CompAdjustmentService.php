@@ -176,6 +176,8 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 	 *
 	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-006
 	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-007
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-004
+	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-002
 	 */
 	private function effectuate(array $adjustment, ?string $asOf, bool $dryRun): array {
 		$adjustmentId = (string)($adjustment['id'] ?? $adjustment['@self']['id'] ?? '');
@@ -250,23 +252,10 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 			return $this->contractChange->describe($outcome, $contractChange);
 		}
 
-		try {
-			$employeeUpdate = $employee;
-			$employeeUpdate['grossMonthlySalary'] = $newGrossMonthlySalary;
-			unset($employeeUpdate['@self']);
-
-			$this->objectService()->saveObject(
-				object: $employeeUpdate,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $this->register(), schema: 'Employee'),
-					uuid: $employeeId
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (\Throwable $e) {
-			$this->logger->error('CompAdjustmentService: kon grossMonthlySalary niet bijwerken voor ' . $employeeId . ': ' . $e->getMessage());
-			return $this->outcome($adjustmentId, 'failed', 'Bijwerken van het brutomaandsalaris is mislukt: ' . $e->getMessage());
+		$employee['grossMonthlySalary'] = $newGrossMonthlySalary;
+		$salaryError = $this->writeSalary(employee: $employee, employeeId: $employeeId);
+		if ($salaryError !== null) {
+			return $this->outcome($adjustmentId, 'failed', 'Bijwerken van het brutomaandsalaris is mislukt: ' . $salaryError);
 		}
 
 		if ($contractChange !== null) {
@@ -312,6 +301,44 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 
 		return $this->contractChange->describe($outcome, $contractChange);
 	}//end effectuate()
+
+	/**
+	 * Write the new salary onto the employee as humaniq's own apply step: the
+	 * approved adjustment is the salary approval (its approve transition needs
+	 * the salary rule's approver role), so the guarded-field check lets it
+	 * through. The marker is the app's shared instance, taken from the
+	 * container like the ObjectService.
+	 *
+	 * @param array<string, mixed> $employee   The employee carrying its new salary.
+	 * @param string               $employeeId The employee id.
+	 *
+	 * @return string|null The error message, or null when written.
+	 *
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-004
+	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-002
+	 */
+	private function writeSalary(array $employee, string $employeeId): ?string {
+		unset($employee['@self']);
+
+		try {
+			$this->container->get(InternalWriteMarker::class)->runInternal(
+				fn () => $this->objectService()->saveObject(
+					object: $employee,
+					options: new ObjectSaveOptions(
+						target: new ObjectFindTarget(register: $this->register(), schema: 'Employee'),
+						uuid: $employeeId
+					),
+					_rbac: false,
+					_multitenancy: false
+				)
+			);
+		} catch (\Throwable $e) {
+			$this->logger->error('CompAdjustmentService: kon grossMonthlySalary niet bijwerken voor ' . $employeeId . ': ' . $e->getMessage());
+			return $e->getMessage();
+		}
+
+		return null;
+	}//end writeSalary()
 
 	/**
 	 * The contract write a step or hourly adjustment carries: the contract

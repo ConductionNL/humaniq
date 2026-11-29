@@ -250,9 +250,9 @@
                 "slug": "CompAdjustment",
                 "authorization": {"read": ["humaniq-hr", "humaniq-payroll", {"group": "authenticated", "match": {"employeeUserId": "$userId"}}, {"group": "authenticated", "match": {"managerUserId": "$userId"}}, {"group": "authenticated", "match": {"deputyUserIds": {"$contains": "$userId"}}}], "create": ["humaniq-hr"], "update": ["humaniq-hr"], "delete": ["humaniq-hr"]},
                 "icon": "CashPlus",
-                "version": "0.3.0",
+                "version": "0.3.1",
                 "title": "Compensation adjustment",
-                "description": "One manager-proposed compensation adjustment for one employee within one CompReviewCycle (comp-cycles), carrying the review-round lifecycle draft → proposed → approved → effective. Separation of duties on approve/reject is enforced by the reused NoSelfApprovalGuard; the approved→effective transition is gated by the read-only, fail-closed CompEffectiveDateGuard. The effective-dated write onto the employee's compensation is a separate imperative step (CompAdjustmentService), never performed by the declarative transition alone.",
+                "description": "One manager-proposed compensation adjustment for one employee within one CompReviewCycle (comp-cycles), carrying the review-round lifecycle draft → proposed → approved → effective. Separation of duties on approve/reject is enforced by the reused NoSelfApprovalGuard, and approve also needs the salary rule's approver role (CompApproverRoleGuard), so an approved adjustment is the salary approval; the approved→effective transition is gated by the read-only, fail-closed CompEffectiveDateGuard. The effective-dated write onto the employee's compensation is a separate imperative step (CompAdjustmentService), never performed by the declarative transition alone.",
                 "type": "object",
                 "x-schema-org": "schema:Action",
                 "required": [
@@ -286,7 +286,7 @@
                                     "proposed"
                                 ],
                                 "to": "approved",
-                                "requires": "OCA\\Humaniq\\Lifecycle\\NoSelfApprovalGuard",
+                                "requires": "OCA\\Humaniq\\Lifecycle\\CompApproverRoleGuard",
                                 "inputs": [
                                     {
                                         "field": "decisionReason",
@@ -297,7 +297,7 @@
                                         "required": false
                                     }
                                 ],
-                                "description": "A different manager approves the proposal. NoSelfApprovalGuard rejects self-approval (the approver may not be the proposer). An optional decisionReason reaches the employee in the approval notification."
+                                "description": "A second person approves the proposal. CompApproverRoleGuard rejects self-approval (the approver may not be the proposer or the employee) and, when a ChangeApprovalRule with an approver covers grossMonthlySalary, requires that rule's approver role in the employee's administration: this approval is the salary approval, so effectuating it needs no separate change request. An optional decisionReason reaches the employee in the approval notification."
                             },
                             "reject": {
                                 "from": [
