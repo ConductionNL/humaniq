@@ -76,8 +76,6 @@ class CompApproverRoleGuard implements LifecycleGuardInterface {
 	 *
 	 * @return GuardResult
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) GuardResult exposes only the static allow()/deny() factories.
-	 *
 	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-004
 	 */
 	public function check(array $object, string $action, string $userId): GuardResult {
@@ -86,6 +84,22 @@ class CompApproverRoleGuard implements LifecycleGuardInterface {
 			return $twoPerson;
 		}
 
+		return $this->roleDecision(object: $object, userId: $userId);
+	}//end check()
+
+	/**
+	 * The salary rule's approver role decides, for a second person.
+	 *
+	 * @param array<string, mixed> $object The CompAdjustment.
+	 * @param string               $userId The acting user.
+	 *
+	 * @return GuardResult
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) GuardResult exposes only the static allow()/deny() factories.
+	 *
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-004
+	 */
+	private function roleDecision(array $object, string $userId): GuardResult {
 		$employeeId = trim((string)($object['employeeId'] ?? ''));
 		try {
 			$employee = $employeeId === '' ? null : $this->records->findObjectData($employeeId, 'Employee');
@@ -113,7 +127,7 @@ class CompApproverRoleGuard implements LifecycleGuardInterface {
 				'userId' => $object['employeeUserId'] ?? null,
 				'requestedBy' => $object['proposedBy'] ?? null,
 			],
-			$action,
+			'approve',
 			$userId
 		);
 		if ($decision->isAllowed() === true) {
@@ -125,6 +139,6 @@ class CompApproverRoleGuard implements LifecycleGuardInterface {
 		}
 
 		return GuardResult::deny(sprintf('Een wijziging van %s moet worden goedgekeurd door iemand met de rol %s in deze administratie.', $kind, $approverRole));
-	}//end check()
+	}//end roleDecision()
 
 }//end class
