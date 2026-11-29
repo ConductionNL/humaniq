@@ -198,7 +198,10 @@ class CompAdjustmentServiceTest extends TestCase {
 		$fake = $this->fakeObjectService($rowsBySchema);
 
 		$container = $this->createMock(ContainerInterface::class);
-		$container->method('get')->with('OCA\OpenRegister\Service\ObjectService')->willReturn($fake);
+		$fake->marker = new InternalWriteMarker();
+		$container->method('get')->willReturnCallback(
+			static fn (string $id): object => $id === InternalWriteMarker::class ? $fake->marker : $fake
+		);
 
 		$settings = $this->createMock(SettingsService::class);
 		$settings->method('getRegisterSlug')->willReturn('humaniq');
@@ -209,9 +212,7 @@ class CompAdjustmentServiceTest extends TestCase {
 
 		$logger = $this->createMock(LoggerInterface::class);
 
-		$fake->marker = new InternalWriteMarker();
-
-		return [new CompAdjustmentService($container, $settings, $logger, new CompBandValidator(), $fake->marker), $fake];
+		return [new CompAdjustmentService($container, $settings, $logger, new CompBandValidator()), $fake];
 	}//end service()
 
 	/**

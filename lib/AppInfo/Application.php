@@ -191,6 +191,7 @@ class Application extends App implements IBootstrap {
 		$context->registerService(NoSelfApprovalGuard::class, static fn ($c): NoSelfApprovalGuard => new NoSelfApprovalGuard());
 
 		$this->registerRecordStoreGuards(context: $context);
+		$this->registerCompApprovalGuard(context: $context);
 
 		// OpenRegister lifecycle guard for the PensionFiling `controleren` transition
 		// (pension-filing-upa-mvp) — denies review unless the referenced PayrollRun is
@@ -206,21 +207,6 @@ class Application extends App implements IBootstrap {
 				return new ChangeApproverRoleGuard(
 					administrations: $c->get(\OCA\Humaniq\Service\AdministrationService::class),
 					groupManager: $c->get(\OCP\IGroupManager::class)
-				);
-			}
-		);
-
-		// An approved CompAdjustment counts as the salary approval, so its
-		// approve transition needs the salary rule's approver role (decision
-		// 29 Nov 2026 option c). Keyed by its FQCN for the `requires` tag.
-		$context->registerService(
-			CompApproverRoleGuard::class,
-			static function ($c): CompApproverRoleGuard {
-				return new CompApproverRoleGuard(
-					noSelf: $c->get(NoSelfApprovalGuard::class),
-					role: $c->get(ChangeApproverRoleGuard::class),
-					rules: $c->get(\OCA\Humaniq\Kernel\Contracts\ChangeApprovalRulesInterface::class),
-					records: $c->get(\OCA\Humaniq\Service\RecordStoreInterface::class)
 				);
 			}
 		);
@@ -390,6 +376,31 @@ class Application extends App implements IBootstrap {
 		// recurse). When OpenRegister is absent the lazy get() throws and fails soft.
 
 	}//end register()
+
+	/**
+	 * An approved CompAdjustment counts as the salary approval, so its
+	 * approve transition needs the salary rule's approver role (decision
+	 * 29 Nov 2026 option c). Keyed by its FQCN for the `requires` tag.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-004
+	 */
+	private function registerCompApprovalGuard(IRegistrationContext $context): void {
+		$context->registerService(
+			CompApproverRoleGuard::class,
+			static function ($c): CompApproverRoleGuard {
+				return new CompApproverRoleGuard(
+					noSelf: $c->get(NoSelfApprovalGuard::class),
+					role: $c->get(ChangeApproverRoleGuard::class),
+					rules: $c->get(\OCA\Humaniq\Kernel\Contracts\ChangeApprovalRulesInterface::class),
+					records: $c->get(\OCA\Humaniq\Service\RecordStoreInterface::class)
+				);
+			}
+		);
+	}//end registerCompApprovalGuard()
 
 	/**
 	 * Register the lifecycle guards that read the register through the record store.

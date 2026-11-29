@@ -93,7 +93,6 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 	 * @param SettingsService $settingsService Register slug source.
 	 * @param LoggerInterface $logger Logger.
 	 * @param CompBandValidator $bandValidator The within-band predicate over a resolved SalaryBand.
-	 * @param InternalWriteMarker $marker Marks the salary write as humaniq's own apply step.
 	 * @param CompContractChange $contractChange The hourly wage and step a change writes onto its contract.
 	 */
 	public function __construct(
@@ -101,7 +100,6 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 		private readonly SettingsService $settingsService,
 		private readonly LoggerInterface $logger,
 		private readonly CompBandValidator $bandValidator,
-		private readonly InternalWriteMarker $marker,
 		private readonly CompContractChange $contractChange = new CompContractChange(),
 	) {
 
@@ -254,28 +252,9 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 			return $this->contractChange->describe($outcome, $contractChange);
 		}
 
-		try {
-			$employeeUpdate = $employee;
-			$employeeUpdate['grossMonthlySalary'] = $newGrossMonthlySalary;
-			unset($employeeUpdate['@self']);
-
-			// The approved adjustment is the salary approval (its approve
-			// transition needs the salary rule's approver role), so this write
-			// is humaniq's own apply step, exempt from the guarded-field check.
-			$this->marker->runInternal(
-				fn () => $this->objectService()->saveObject(
-					object: $employeeUpdate,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: $this->register(), schema: 'Employee'),
-						uuid: $employeeId
-					),
-					_rbac: false,
-					_multitenancy: false
-				)
-			);
-		} catch (\Throwable $e) {
-			$this->logger->error('CompAdjustmentService: kon grossMonthlySalary niet bijwerken voor ' . $employeeId . ': ' . $e->getMessage());
-			return $this->outcome($adjustmentId, 'failed', 'Bijwerken van het brutomaandsalaris is mislukt: ' . $e->getMessage());
+		$salaryError = $this->writeSalary(employee: $employee, employeeId: $employeeId, newGrossMonthlySalary: $newGrossMonthlySalary);
+		if ($salaryError !== null) {
+			return $this->outcome($adjustmentId, 'failed', 'Bijwerken van het brutomaandsalaris is mislukt: ' . $salaryError);
 		}
 
 		if ($contractChange !== null) {
@@ -321,6 +300,46 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 
 		return $this->contractChange->describe($outcome, $contractChange);
 	}//end effectuate()
+
+	/**
+	 * Write the new salary onto the employee as humaniq's own apply step: the
+	 * approved adjustment is the salary approval (its approve transition needs
+	 * the salary rule's approver role), so the guarded-field check lets it
+	 * through. The marker is the app's shared instance, taken from the
+	 * container like the ObjectService.
+	 *
+	 * @param array<string, mixed> $employee              The stored employee.
+	 * @param string               $employeeId            The employee id.
+	 * @param float                $newGrossMonthlySalary The new salary in euros.
+	 *
+	 * @return string|null The error message, or null when written.
+	 *
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-004
+	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-002
+	 */
+	private function writeSalary(array $employee, string $employeeId, float $newGrossMonthlySalary): ?string {
+		$employee['grossMonthlySalary'] = $newGrossMonthlySalary;
+		unset($employee['@self']);
+
+		try {
+			$this->container->get(InternalWriteMarker::class)->runInternal(
+				fn () => $this->objectService()->saveObject(
+					object: $employee,
+					options: new ObjectSaveOptions(
+						target: new ObjectFindTarget(register: $this->register(), schema: 'Employee'),
+						uuid: $employeeId
+					),
+					_rbac: false,
+					_multitenancy: false
+				)
+			);
+		} catch (\Throwable $e) {
+			$this->logger->error('CompAdjustmentService: kon grossMonthlySalary niet bijwerken voor ' . $employeeId . ': ' . $e->getMessage());
+			return $e->getMessage();
+		}
+
+		return null;
+	}//end writeSalary()
 
 	/**
 	 * The contract write a step or hourly adjustment carries: the contract
