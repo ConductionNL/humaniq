@@ -206,13 +206,17 @@ test.describe('a wage tax return made, set ready, sent and corrected', () => {
 		expect(correction.corrects).toBe(filingId)
 		expect((await filing(filingId)).status, 'the sent return is never reopened').toBe('verzonden')
 
+		// Nothing changed since the return was sent, so making the correction
+		// is refused (REQ-LHC-002 "A correction with no difference SHALL be
+		// refused", scenario "Nothing changed") and no line is stored.
 		const made = await api.post(`${APP_API}/loonaangifte/filings/${correctionId}/message`, { headers: HEADERS })
-		const prepared = (await made.json()) as Row
-		expect(made.ok(), `make the correction (${made.status()}): ${JSON.stringify(prepared)}`).toBeTruthy()
-		expect(prepared.status).toBe('prepared')
+		const refused = (await made.json()) as Row
+		expect(made.status(), `make the correction: ${JSON.stringify(refused)}`).toBe(409)
+		expect(refused.status).toBe('blocked')
 
 		const after = await filing(correctionId)
+		const kinds = ((after.messageFindings as Row[] | undefined) ?? []).map((finding) => String(finding.kind))
+		expect(kinds, 'refused because there is nothing to correct').toEqual(['nothing-to-correct'])
 		expect((after.correctionLines as Row[] | undefined) ?? [], 'nothing changed since the return was sent').toEqual([])
-		expect(Number(after.correctionSaldo || 0)).toBe(0)
 	})
 })
