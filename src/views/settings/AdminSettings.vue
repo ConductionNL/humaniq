@@ -16,6 +16,11 @@
  @spec openspec/changes/sign-in-and-hosting-are-the-platforms/specs/irma-digid-auth/spec.md#REQ-AUTH-006
 -->
 <template>
+	<!-- Board HuInstellingen (hydra admin-settings-tabs): the library admin
+	     shell draws the title, the path and a tab strip. General holds the
+	     version card and sign-in; each other tab holds one section. `lazyTabs`
+	     mounts only the open tab, and `tabInFragment` keeps it in the address
+	     (#audit). -->
 	<div class="humaniq-admin">
 		<CnAdminSettingsShell
 			appId="humaniq"
@@ -25,97 +30,11 @@
 			docUrl="https://humaniq.conduction.nl"
 			:breadcrumbs="breadcrumbs"
 			:breadcrumbNote="t('humaniq', 'visible to Humaniq administrators')"
-			:showVersionCard="false">
+			:tabs="adminTabs"
+			tabsVariant="underline"
+			lazyTabs
+			tabInFragment>
 			<div class="humaniq-admin__sections">
-				<!-- Board section "Rollen en rechten". The groups are fixed in code
-				     (HumaniqRoles): OpenRegister's property authorization names them
-				     literally, so the table reads and does not save. -->
-				<CnSettingsSection
-					:name="t('humaniq', 'Roles and rights')"
-					:description="t('humaniq', 'Each role hangs on a Nextcloud group. Whoever is in the group gets the role.')"
-					wide
-					data-testid="humaniq-admin-roles">
-					<table class="humaniq-admin__table">
-						<thead>
-							<tr>
-								<th scope="col">
-									{{ t('humaniq', 'Role') }}
-								</th>
-								<th scope="col">
-									{{ t('humaniq', 'Nextcloud group') }}
-								</th>
-								<th scope="col">
-									{{ t('humaniq', 'Allowed to') }}
-								</th>
-								<th scope="col" class="humaniq-admin__num">
-									{{ t('humaniq', 'Members') }}
-								</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr v-for="role in roles" :key="role.id" :data-role="role.id">
-								<td class="humaniq-admin__role">
-									{{ role.label }}
-								</td>
-								<td>{{ role.group }}</td>
-								<td>{{ role.may }}</td>
-								<td class="humaniq-admin__num">
-									{{ role.members }}
-								</td>
-							</tr>
-						</tbody>
-					</table>
-					<p class="humaniq-admin__note">
-						{{ t('humaniq', 'The groups are fixed: OpenRegister guards the sensitive fields by these group names. Add people to a group under Users and groups.') }}
-					</p>
-				</CnSettingsSection>
-
-				<!-- Which expense categories employees may claim. The server refuses
-				     a claim in a category that is off. -->
-				<CnSettingsSection
-					:name="t('humaniq', 'Expense categories')"
-					:description="t('humaniq', 'Choose what employees may claim. A claim in a category that is off cannot be made or submitted.')"
-					data-testid="humaniq-admin-expense-categories">
-					<NcCheckboxRadioSwitch
-						v-for="category in expenseCategories"
-						:key="category.id"
-						type="switch"
-						:modelValue="category.allowed"
-						:disabled="savingCategories"
-						:data-category="category.id"
-						@update:modelValue="toggleCategory(category.id, $event)">
-						{{ categoryLabel(category.id) }}
-					</NcCheckboxRadioSwitch>
-					<p v-if="categoryError" class="humaniq-admin__note" role="alert">
-						{{ categoryError }}
-					</p>
-				</CnSettingsSection>
-
-				<!-- Board section "Audittrail" (REQ-RAH-003): the ten newest
-				     entries of OpenRegister's readable audit list, narrowed to the
-				     humaniq register, each as one sentence. humaniq writes none. -->
-				<CnSettingsSection
-					:name="t('humaniq', 'Audit trail')"
-					:description="t('humaniq', 'The newest views and changes of Humaniq records. Entries cannot be changed or removed.')"
-					wide
-					data-testid="humaniq-admin-audit-trail">
-					<ol v-if="auditEntries.length > 0" class="humaniq-admin__audit">
-						<li v-for="(entry, index) in auditEntries" :key="entry.uuid || index">
-							{{ auditLine(entry) }}
-						</li>
-					</ol>
-					<p v-else-if="auditLoaded && !auditError" class="humaniq-admin__note">
-						{{ t('humaniq', 'No audit entries yet.') }}
-					</p>
-					<p v-if="auditError" class="humaniq-admin__note" role="alert">
-						{{ auditError }}
-					</p>
-					<p v-if="auditLinks" class="humaniq-admin__links">
-						<a :href="auditLinks.full">{{ t('humaniq', 'Full audit trail') }}</a>
-						<a :href="auditLinks.download">{{ t('humaniq', 'Download') }}</a>
-					</p>
-				</CnSettingsSection>
-
 				<!-- Board tab "Inloggen". Sign-in is Nextcloud's: the methods come
 				     from user_saml / user_oidc (read only), the password rules and
 				     the lock after failed attempts are password_policy's own
@@ -190,6 +109,107 @@
 					</p>
 				</CnSettingsSection>
 			</div>
+
+			<template #tab-roles>
+				<div class="humaniq-admin__sections">
+					<!-- Board section "Rollen en rechten". The groups are fixed in code
+					     (HumaniqRoles): OpenRegister's property authorization names them
+					     literally, so the table reads and does not save. -->
+					<CnSettingsSection
+						:name="t('humaniq', 'Roles and rights')"
+						:description="t('humaniq', 'Each role hangs on a Nextcloud group. Whoever is in the group gets the role.')"
+						wide
+						data-testid="humaniq-admin-roles">
+						<table class="humaniq-admin__table">
+							<thead>
+								<tr>
+									<th scope="col">
+										{{ t('humaniq', 'Role') }}
+									</th>
+									<th scope="col">
+										{{ t('humaniq', 'Nextcloud group') }}
+									</th>
+									<th scope="col">
+										{{ t('humaniq', 'Allowed to') }}
+									</th>
+									<th scope="col" class="humaniq-admin__num">
+										{{ t('humaniq', 'Members') }}
+									</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr v-for="role in roles" :key="role.id" :data-role="role.id">
+									<td class="humaniq-admin__role">
+										{{ role.label }}
+									</td>
+									<td>{{ role.group }}</td>
+									<td>{{ role.may }}</td>
+									<td class="humaniq-admin__num">
+										{{ role.members }}
+									</td>
+								</tr>
+							</tbody>
+						</table>
+						<p class="humaniq-admin__note">
+							{{ t('humaniq', 'The groups are fixed: OpenRegister guards the sensitive fields by these group names. Add people to a group under Users and groups.') }}
+						</p>
+					</CnSettingsSection>
+				</div>
+			</template>
+
+			<template #tab-expenses>
+				<div class="humaniq-admin__sections">
+					<!-- Which expense categories employees may claim. The server refuses
+					     a claim in a category that is off. -->
+					<CnSettingsSection
+						:name="t('humaniq', 'Expense categories')"
+						:description="t('humaniq', 'Choose what employees may claim. A claim in a category that is off cannot be made or submitted.')"
+						data-testid="humaniq-admin-expense-categories">
+						<NcCheckboxRadioSwitch
+							v-for="category in expenseCategories"
+							:key="category.id"
+							type="switch"
+							:modelValue="category.allowed"
+							:disabled="savingCategories"
+							:data-category="category.id"
+							@update:modelValue="toggleCategory(category.id, $event)">
+							{{ categoryLabel(category.id) }}
+						</NcCheckboxRadioSwitch>
+						<p v-if="categoryError" class="humaniq-admin__note" role="alert">
+							{{ categoryError }}
+						</p>
+					</CnSettingsSection>
+				</div>
+			</template>
+
+			<template #tab-audit>
+				<div class="humaniq-admin__sections">
+					<!-- Board section "Audittrail" (REQ-RAH-003): the ten newest
+					     entries of OpenRegister's readable audit list, narrowed to the
+					     humaniq register, each as one sentence. humaniq writes none. -->
+					<CnSettingsSection
+						:name="t('humaniq', 'Audit trail')"
+						:description="t('humaniq', 'The newest views and changes of Humaniq records. Entries cannot be changed or removed.')"
+						wide
+						data-testid="humaniq-admin-audit-trail">
+						<ol v-if="auditEntries.length > 0" class="humaniq-admin__audit">
+							<li v-for="(entry, index) in auditEntries" :key="entry.uuid || index">
+								{{ auditLine(entry) }}
+							</li>
+						</ol>
+						<p v-else-if="auditLoaded && !auditError" class="humaniq-admin__note">
+							{{ t('humaniq', 'No audit entries yet.') }}
+						</p>
+						<p v-if="auditError" class="humaniq-admin__note" role="alert">
+							{{ auditError }}
+						</p>
+						<p v-if="auditLinks" class="humaniq-admin__links">
+							<a :href="auditLinks.full">{{ t('humaniq', 'Full audit trail') }}</a>
+							<a :href="auditLinks.download">{{ t('humaniq', 'Download') }}</a>
+						</p>
+					</CnSettingsSection>
+				</div>
+			</template>
 		</CnAdminSettingsShell>
 	</div>
 </template>
@@ -202,6 +222,7 @@ import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcCheckboxRadioSwitch, NcTextField } from '@nextcloud/vue'
 import { defineComponent } from 'vue'
+import { adminTabs } from './adminTabs.js'
 import { auditLinks, auditSentence, auditUrls, loadAuditEntries } from './auditTrail.js'
 import { allowedAfterToggle, loadCategories, saveCategories } from './expenseCategories.js'
 import { emptySignIn, loadSignIn, saveRefusal, saveSignIn } from './signInSettings.js'
@@ -240,6 +261,16 @@ export default defineComponent({
 	},
 
 	computed: {
+		/**
+		 * The tab strip: General, Roles and rights, Expense categories, Audit trail.
+		 *
+		 * @return {Array<{id: string, label: string}>} The tabs
+		 * @spec openspec/changes/admin-settings-tabs/specs/admin-settings/spec.md#requirement-the-admin-page-splits-into-tabs
+		 */
+		adminTabs() {
+			return adminTabs(t)
+		},
+
 		/**
 		 * The path line under the title: the administration settings, the app,
 		 * then this page.

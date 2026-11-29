@@ -30,6 +30,7 @@ export const CnSettingsSection = {}
 export const NcButton = {}
 export const NcCheckboxRadioSwitch = {}
 export const NcTextField = {}
+export const adminTabs = () => []
 export const auditLinks = () => null
 export const auditSentence = () => ''
 export const auditUrls = () => ({})
