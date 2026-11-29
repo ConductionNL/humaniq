@@ -24,6 +24,7 @@
     "check:l10n": "node tests/validate-l10n-parity.js",
     "l10n:build": "node scripts/build-l10n-js.js",
     "check:l10n-js": "node scripts/build-l10n-js.js --check",
+    "check:backend-l10n": "node scripts/backend-l10n-keys.js --check",
     "check:deps-drift": "node scripts/check-node-deps-drift.js",
     "check:composer-drift": "node scripts/check-composer-deps-drift.js",
     "check:manifest-sentinels": "node scripts/check-manifest-sentinels.mjs",
