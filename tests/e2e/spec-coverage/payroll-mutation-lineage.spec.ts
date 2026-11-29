@@ -210,7 +210,11 @@ test.describe.serial("payroll mutation lineage", () => {
 				originalPeriod: "2026-05",
 				correctionRef: `${RUN_ID}-${amount}`,
 				correctionType: "salary",
+				// The payslip's retroAdjustment is the summed NET delta
+				// (PayrollRunService::appliedRetroAdjustmentsByEmployeeId), as
+				// RetroAdjustmentService stores it; a gross-only row settles 0.
 				deltaGross: amount,
+				deltaNet: amount,
 				settlementPeriod: "2026-06",
 				settlementLine: "nabetaling",
 				status: "applied",
