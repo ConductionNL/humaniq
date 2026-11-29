@@ -4338,7 +4338,8 @@
         "background jobs running": "background jobs running",
         "background jobs are not running": "background jobs are not running",
         "payroll tables %1$s loaded": "payroll tables %1$s loaded",
-        "no payroll tables are loaded": "no payroll tables are loaded"
+        "no payroll tables are loaded": "no payroll tables are loaded",
+        "General": "General"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

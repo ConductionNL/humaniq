@@ -4339,7 +4339,8 @@ OC.L10N.register(
         "background jobs running": "achtergrondtaken draaien",
         "background jobs are not running": "achtergrondtaken draaien niet",
         "payroll tables %1$s loaded": "loonpakket %1$s geladen",
-        "no payroll tables are loaded": "geen loonpakket geladen"
+        "no payroll tables are loaded": "geen loonpakket geladen",
+        "General": "Algemeen"
     },
     "nplurals=2; plural=(n != 1);"
 )
