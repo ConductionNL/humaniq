@@ -78,6 +78,8 @@ class CompApproverRoleGuard implements LifecycleGuardInterface {
 	 *
 	 * @return GuardResult
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) GuardResult exposes only the static allow()/deny() factories.
+	 *
 	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-004
 	 */
 	public function check(array $object, string $action, string $userId): GuardResult {
