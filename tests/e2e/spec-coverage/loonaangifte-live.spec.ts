@@ -39,6 +39,11 @@ const APP_API = `${NC_URL}/index.php/apps/humaniq/api`
 const OBJECTS = `${NC_URL}/index.php/apps/openregister/api/objects`
 const OR_BASE = `${OBJECTS}/humaniq`
 const HEADERS = { 'OCS-APIRequest': 'true', 'Content-Type': 'application/json' }
+/** A loonheffingennummer that passes the elfproef (the seed carries the placeholder 000000000L01). */
+const TAX_NUMBER = '123456782L01'
+/** The software supplier's Belastingdienst relation number: eight characters, kept in app config. */
+const RELNR = 'E2ETEST1'
+const APP_CONFIG = `${NC_URL}/ocs/v2.php/apps/provisioning_api/api/v1/config/apps/humaniq/ubd_relnr`
 const XSD = join(__dirname, '../../../lib/Standards/loonaangifte/Loonaangifte2026v2.0.xsd')
 
 type Row = Record<string, unknown>
@@ -60,6 +65,8 @@ test.describe('a wage tax return made, set ready, sent and corrected', () => {
 	let api: APIRequestContext
 	let filingId = ''
 	let correctionId = ''
+	let administration: Row | null = null
+	let relNrBefore = ''
 
 	/**
 	 * Read one filing.
@@ -100,12 +107,57 @@ test.describe('a wage tax return made, set ready, sent and corrected', () => {
 		})
 		expect(made.ok(), `create the concept return (${made.status()}): ${await made.text()}`).toBeTruthy()
 		filingId = idOf((await made.json()) as Row)
+
+		// The header needs what an administrator configures before a first
+		// return: a valid loonheffingennummer on the administration and the
+		// software relation number. Both are set here and restored afterwards.
+		const admins = await api.get(`${OR_BASE}/hrAdministration?administrationId=ADM-001`, { headers: HEADERS })
+		expect(admins.ok(), `read administration ADM-001 (${admins.status()})`).toBeTruthy()
+		administration = (((await admins.json()) as Row).results as Row[] | undefined)?.[0] ?? null
+		expect(administration, 'administration ADM-001 is seeded').not.toBeNull()
+		await saveAdministration({ loonheffingennummer: TAX_NUMBER })
+
+		const before = await api.get(APP_CONFIG, { headers: { 'OCS-APIRequest': 'true', Accept: 'application/json' } })
+		const config = before.ok() ? ((await before.json()) as { ocs?: { data?: { data?: string } } }) : {}
+		relNrBefore = String(config.ocs?.data?.data ?? '')
+		await setRelNr(RELNR)
 	})
+
+	/**
+	 * Save fields onto the seeded administration.
+	 *
+	 * @param fields The fields to set.
+	 * @return Nothing.
+	 */
+	async function saveAdministration(fields: Row): Promise<void> {
+		const current = { ...(administration as Row) }
+		const id = idOf(current)
+		delete current['@self']
+		const res = await api.put(`${OR_BASE}/hrAdministration/${id}`, { headers: HEADERS, data: { ...current, ...fields } })
+		expect(res.ok(), `update administration (${res.status()}): ${await res.text()}`).toBeTruthy()
+	}
+
+	/**
+	 * Set the software relation number in humaniq's app config.
+	 *
+	 * @param value The relation number, empty to clear it.
+	 * @return Nothing.
+	 */
+	async function setRelNr(value: string): Promise<void> {
+		const res = value === ''
+			? await api.delete(APP_CONFIG, { headers: { 'OCS-APIRequest': 'true' } })
+			: await api.post(APP_CONFIG, { headers: { 'OCS-APIRequest': 'true' }, form: { value } })
+		expect(res.ok(), `set ubd_relnr (${res.status()}): ${await res.text()}`).toBeTruthy()
+	}
 
 	test.afterAll(async () => {
 		for (const id of [correctionId, filingId].filter((value) => value !== '')) {
 			await api.delete(`${OR_BASE}/LoonaangifteFiling/${id}`, { headers: HEADERS })
 		}
+		if (administration !== null) {
+			await saveAdministration({ loonheffingennummer: administration.loonheffingennummer ?? null }).catch(() => {})
+		}
+		await setRelNr(relNrBefore).catch(() => {})
 		await api.dispose()
 	})
 
@@ -154,13 +206,17 @@ test.describe('a wage tax return made, set ready, sent and corrected', () => {
 		expect(correction.corrects).toBe(filingId)
 		expect((await filing(filingId)).status, 'the sent return is never reopened').toBe('verzonden')
 
+		// Nothing changed since the return was sent, so making the correction
+		// is refused (REQ-LHC-002 "A correction with no difference SHALL be
+		// refused", scenario "Nothing changed") and no line is stored.
 		const made = await api.post(`${APP_API}/loonaangifte/filings/${correctionId}/message`, { headers: HEADERS })
-		const prepared = (await made.json()) as Row
-		expect(made.ok(), `make the correction (${made.status()}): ${JSON.stringify(prepared)}`).toBeTruthy()
-		expect(prepared.status).toBe('prepared')
+		const refused = (await made.json()) as Row
+		expect(made.status(), `make the correction: ${JSON.stringify(refused)}`).toBe(409)
+		expect(refused.status).toBe('blocked')
 
 		const after = await filing(correctionId)
+		const kinds = ((after.messageFindings as Row[] | undefined) ?? []).map((finding) => String(finding.kind))
+		expect(kinds, 'refused because there is nothing to correct').toEqual(['nothing-to-correct'])
 		expect((after.correctionLines as Row[] | undefined) ?? [], 'nothing changed since the return was sent').toEqual([])
-		expect(Number(after.correctionSaldo || 0)).toBe(0)
 	})
 })
