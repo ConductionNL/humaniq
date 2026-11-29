@@ -35,6 +35,7 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\CompAdjustmentService;
 use OCA\Humaniq\Service\CompBandValidator;
+use OCA\Humaniq\Service\InternalWriteMarker;
 use OCA\Humaniq\Service\SettingsService;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -72,6 +73,14 @@ class CompAdjustmentServiceTest extends TestCase {
 			 * @var array<int, array<string, mixed>>
 			 */
 			public array $saved = [];
+
+			/**
+			 * The marker the service writes under, to record whether a save
+			 * ran as humaniq's own apply step.
+			 *
+			 * @var InternalWriteMarker|null
+			 */
+			public ?InternalWriteMarker $marker = null;
 
 			/**
 			 * @param array<string, array<int, array<string, mixed>>> $rowsBySchema Seed rows keyed by schema.
@@ -152,7 +161,7 @@ class CompAdjustmentServiceTest extends TestCase {
 				$id = ($uuid ?? (string)($object['id'] ?? ''));
 				$saved = array_merge($object, ['id' => $id]);
 
-				$this->saved[] = ['schema' => $targetSchema, 'object' => $saved];
+				$this->saved[] = ['schema' => $targetSchema, 'object' => $saved, 'internal' => $this->marker?->isInternal() === true];
 
 				$rows = ($this->rowsBySchema[$targetSchema] ?? []);
 				$replaced = false;
@@ -200,7 +209,9 @@ class CompAdjustmentServiceTest extends TestCase {
 
 		$logger = $this->createMock(LoggerInterface::class);
 
-		return [new CompAdjustmentService($container, $settings, $logger, new CompBandValidator()), $fake];
+		$fake->marker = new InternalWriteMarker();
+
+		return [new CompAdjustmentService($container, $settings, $logger, new CompBandValidator(), $fake->marker), $fake];
 	}//end service()
 
 	/**
@@ -272,6 +283,32 @@ class CompAdjustmentServiceTest extends TestCase {
 		$this->assertNotNull($adjustmentSaves[0]['object']['appliedAt']);
 
 	}//end testApprovedDueWithinBandWritesSalaryAndBecomesEffective()
+
+	/**
+	 * The salary write runs as humaniq's own apply step, so the guarded-field
+	 * listener lets it through: the approved adjustment is the salary
+	 * approval. The adjustment's own save is an ordinary write.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-004
+	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-002
+	 */
+	public function testTheSalaryWriteRunsAsTheInternalApplyStep(): void {
+		[$service, $fake] = $this->service($this->fixture());
+
+		$this->assertSame('applied', $service->effectuateOne('adj-1')['status']);
+
+		$bySchema = [];
+		foreach ($fake->saved as $save) {
+			$bySchema[$save['schema']] = $save['internal'];
+		}
+
+		$this->assertTrue($bySchema['Employee']);
+		$this->assertFalse($bySchema['CompAdjustment']);
+		$this->assertFalse($fake->marker->isInternal());
+
+	}//end testTheSalaryWriteRunsAsTheInternalApplyStep()
 
 	/**
 	 * A step effectuation sets the contract's salaryStep to toStep and moves

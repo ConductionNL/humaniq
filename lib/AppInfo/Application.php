@@ -35,6 +35,7 @@ use OCA\Humaniq\Kernel\Contracts\HrLifecycleEventServiceInterface;
 use OCA\Humaniq\Kernel\Contracts\ManagerDeputiesInterface;
 use OCA\Humaniq\Kernel\Contracts\TimeEntryEventServiceInterface;
 use OCA\Humaniq\Lifecycle\ChangeApproverRoleGuard;
+use OCA\Humaniq\Lifecycle\CompApproverRoleGuard;
 use OCA\Humaniq\Lifecycle\CompEffectiveDateGuard;
 use OCA\Humaniq\Lifecycle\DecisionReasonGuard;
 use OCA\Humaniq\Lifecycle\HandoffCloseGuard;
@@ -205,6 +206,21 @@ class Application extends App implements IBootstrap {
 				return new ChangeApproverRoleGuard(
 					administrations: $c->get(\OCA\Humaniq\Service\AdministrationService::class),
 					groupManager: $c->get(\OCP\IGroupManager::class)
+				);
+			}
+		);
+
+		// An approved CompAdjustment counts as the salary approval, so its
+		// approve transition needs the salary rule's approver role (decision
+		// 29 Nov 2026 option c). Keyed by its FQCN for the `requires` tag.
+		$context->registerService(
+			CompApproverRoleGuard::class,
+			static function ($c): CompApproverRoleGuard {
+				return new CompApproverRoleGuard(
+					noSelf: $c->get(NoSelfApprovalGuard::class),
+					role: $c->get(ChangeApproverRoleGuard::class),
+					rules: $c->get(\OCA\Humaniq\Kernel\Contracts\ChangeApprovalRulesInterface::class),
+					records: $c->get(\OCA\Humaniq\Service\RecordStoreInterface::class)
 				);
 			}
 		);

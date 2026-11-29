@@ -105,21 +105,38 @@ bespoke Vue view or PHP status-writing SHALL implement these state changes.
 - **WHEN** `reject` is executed
 - **THEN** the status returns to `draft` and the proposal may be corrected and re-proposed
 
-### Requirement: The approve transition SHALL enforce separation of duties via the reused NoSelfApprovalGuard (REQ-COMP-004)
+### Requirement: The approve transition SHALL enforce separation of duties and the salary rule's approver role (REQ-COMP-004)
 
-The `approve` transition SHALL declare `requires: "OCA\\Humaniq\\Lifecycle\\NoSelfApprovalGuard"` so the
-approver may not be the proposer, reusing the guard already shipped for LeaveRequest / Timesheet /
-Expense. This change SHALL NOT add duplicate approver-not-equal-proposer logic.
+The `approve` transition SHALL declare `requires: "OCA\\Humaniq\\Lifecycle\\CompApproverRoleGuard"`. The
+guard SHALL first apply the reused NoSelfApprovalGuard, so the approver may not be the proposer or the
+employee the adjustment is for. An approved CompAdjustment counts as the approval of the salary change
+(decision 29 Nov 2026, option c), so when a ChangeApprovalRule with an approver covers
+`grossMonthlySalary` in the employee's administration (the `salaris` kind on a stock install), the
+guard SHALL allow `approve` only for a user holding that rule's approver role in that administration
+(the employee's manager for a `manager` rule; a Nextcloud administrator always), reusing
+ChangeApproverRoleGuard's role check. Without such a rule any second person approves. When the
+employee or the rules cannot be read, the approval SHALL be refused. This change SHALL NOT add
+duplicate approver-not-equal-proposer logic.
 
 #### Scenario: The proposer cannot approve their own adjustment
 - **GIVEN** a CompAdjustment `proposed` by uid `alice`
 - **WHEN** `alice` attempts the `approve` transition
-- **THEN** the NoSelfApprovalGuard denies it and the status stays `proposed`
+- **THEN** the guard denies it and the status stays `proposed`
 
-#### Scenario: A different manager may approve
-- **GIVEN** a CompAdjustment `proposed` by uid `alice`
+#### Scenario: A different manager may approve when no rule guards the salary
+- **GIVEN** a CompAdjustment `proposed` by uid `alice` and no ChangeApprovalRule with an approver covering `grossMonthlySalary`
 - **WHEN** uid `bob` executes `approve`
 - **THEN** the guard allows it and the status becomes `approved`
+
+@e2e exclude enforced server-side in the lifecycle guard; covered by CompApproverRoleGuardTest
+
+#### Scenario: Only the salary rule's approver role approves
+- **GIVEN** the rule for `salaris` names approver `accountant` and a CompAdjustment `proposed` by uid `alice`
+- **WHEN** an HR adviser without the accountant role executes `approve`
+- **THEN** the guard denies it with a message naming `salaris` and the role `accountant`, and the status stays `proposed`
+- **AND WHEN** the administration's accountant executes `approve`, the status becomes `approved`
+
+@e2e exclude enforced server-side in the lifecycle guard; covered by CompApproverRoleGuardTest
 
 ### Requirement: The effectuate transition SHALL be gated by a read-only, fail-closed effective-date guard (REQ-COMP-005)
 
@@ -146,7 +163,9 @@ effective-dated write: for an `approved` adjustment whose `effectiveDate` has ar
 `proposedSalary` is within the target band (REQ-COMP-007), write `grossMonthlySalary = proposedSalary`
 onto the **Employee** (verified: the field the payroll engine reads — `EmploymentContract` carries only
 `hourlyWage`), stamp `appliedAt`, and drive the `effectuate` transition (re-running the date guard). It
-SHALL refuse non-approved, not-yet-due or out-of-band adjustments and SHALL be idempotent per
+SHALL write the salary as humaniq's own apply step (InternalWriteMarker::runInternal), since the
+approval of REQ-COMP-004 is the salary approval, so the guarded-field check of REQ-ECR-002 lets it
+through. It SHALL refuse non-approved, not-yet-due or out-of-band adjustments and SHALL be idempotent per
 adjustment (an already-`effective` adjustment is a no-op). `occ humaniq:comp:effectuate --cycle CYCLE
 [--date YYYY-MM-DD] [--dry-run]` SHALL batch-effectuate a cycle's due adjustments with a per-employee
 outcome, registered in `appinfo/info.xml`. `POST /api/comp/effectuate` (`CompController::effectuate`,
