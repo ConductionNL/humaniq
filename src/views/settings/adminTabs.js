@@ -17,7 +17,7 @@ export const ADMIN_TAB_IDS = Object.freeze(['general', 'roles', 'expenses', 'aud
  *
  * @param {function(string, string): string} t - the Nextcloud translate function
  * @return {Array<{id: string, label: string}>} the tabs, General first
- * @spec openspec/changes/admin-settings-tabs/specs/admin-settings/spec.md#requirement-the-admin-page-splits-into-tabs
+ * @spec openspec/specs/admin-settings/spec.md#requirement-the-admin-page-splits-into-tabs
  */
 export function adminTabs(t) {
 	return [
