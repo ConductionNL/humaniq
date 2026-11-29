@@ -72,7 +72,7 @@ test.describe('checking a pension filing', () => {
 		expect(runs.length, 'the seeded approved 2026-06 run of ADM-001 (load the example data first)').toBeGreaterThan(0)
 		runId = idOf(runs[0])
 		employeeId = await seededEmployee(api, 'EMP-0032')
-		await make(api, 'Payslip', { payrollRunId: runId, employeeId, period: '2026-06', grossPay: 900, administrationId: 'ADM-001' }, created)
+		await make(api, 'Payslip', { payrollRunId: runId, employeeId, period: '2026-06', grossPay: 900, nettoPay: 760, administrationId: 'ADM-001' }, created)
 	})
 
 	test.afterAll(async () => {
