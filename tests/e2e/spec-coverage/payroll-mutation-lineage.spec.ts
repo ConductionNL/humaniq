@@ -103,6 +103,7 @@ test.describe.serial("payroll mutation lineage", () => {
 		retro50: "",
 		raise: "",
 		assignment: "",
+		contractA: "",
 	};
 
 	/** Create one object and queue it for the teardown. */
@@ -177,7 +178,7 @@ test.describe.serial("payroll mutation lineage", () => {
 		ids.empD = await create("Employee", employee("d", "Leaseauto", 4200));
 
 		for (const employeeId of [ids.empA, ids.empB, ids.empC, ids.empD]) {
-			await create("EmploymentContract", {
+			const contractId = await create("EmploymentContract", {
 				employeeId,
 				type: "permanent",
 				writtenContract: true,
@@ -185,6 +186,7 @@ test.describe.serial("payroll mutation lineage", () => {
 				hoursPerWeek: 40,
 				administrationId: ADMINISTRATION,
 			});
+			if (employeeId === ids.empA) ids.contractA = contractId;
 		}
 
 		ids.run06 = await create("PayrollRun", {
@@ -328,9 +330,12 @@ test.describe.serial("payroll mutation lineage", () => {
 	test("a raise explains the salary", async () => {
 		// 2026-06 was calculated at 3800.00 above; now the raise takes effect.
 		ids.raise = await create("CompAdjustment", {
-			cycleId: `cycle-${RUN_ID}`,
+			// Both are uuid references: the employee's real contract, and a
+			// cycle id the raise only groups by (effectuating one raise reads
+			// no cycle).
+			cycleId: randomUUID(),
 			employeeId: ids.empA,
-			contractId: `contract-${RUN_ID}`,
+			contractId: ids.contractA,
 			currentSalary: 380000,
 			proposedSalary: 387600,
 			effectiveDate: "2026-07-01",
