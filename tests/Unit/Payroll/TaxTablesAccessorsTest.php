@@ -317,7 +317,7 @@ class TaxTablesAccessorsTest extends TestCase {
 	 * top, and the 2026 leaf, transcribed from the published table, is usable.
 	 *
 	 * @return void
-	 * @spec openspec/changes/payroll-reservation-payouts/tasks.md
+	 * @spec openspec/changes/archive/2026-11-30-payroll-reservation-payouts/tasks.md
 	 */
 	public function testTheSpecialRateBandsAreReadPerColumnAndUsableOnceVerified(): void {
 		$raw = $this->v('bijzondereBeloningen', 'wit', 'value', 'belowAow', 'metKorting');
@@ -341,7 +341,7 @@ class TaxTablesAccessorsTest extends TestCase {
 	 * at a band edge (a band starts at its whole-euro lower bound).
 	 *
 	 * @return void
-	 * @spec openspec/changes/payroll-reservation-payouts/tasks.md
+	 * @spec openspec/changes/archive/2026-11-30-payroll-reservation-payouts/tasks.md
 	 */
 	public function testThe2026SpecialRatesFollowThePublishedTables(): void {
 		$rate = function (string $colour, bool $aow, bool $korting, float $annualWage): float {

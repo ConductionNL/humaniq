@@ -140,7 +140,7 @@ class PayrollRunApprovedListener implements IEventListener {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/payroll-reservation-payouts/specs/payroll-reservation-payouts/spec.md#requirement-holiday-allowance-shall-be-paid-out-on-the-administrations-schedule-and-on-leaving-req-rsp-002
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-holiday-allowance-shall-be-paid-out-on-the-administrations-schedule-and-on-leaving-req-rsp-002
 	 */
 	private function settleReservations(string $runId): void {
 		if ($this->reservations === null) {

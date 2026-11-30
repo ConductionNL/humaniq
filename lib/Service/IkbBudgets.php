@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/payroll-reservation-payouts/specs/payroll-reservation-payouts/spec.md#requirement-the-individual-choice-budget-shall-accrue-and-be-spent-by-approved-request-req-rsp-004
+ * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-individual-choice-budget-shall-accrue-and-be-spent-by-approved-request-req-rsp-004
  */
 
 declare(strict_types=1);
@@ -31,7 +31,7 @@ namespace OCA\Humaniq\Service;
 /**
  * Accrue and spend IKB budgets by employee and year.
  *
- * @spec openspec/changes/payroll-reservation-payouts/specs/payroll-reservation-payouts/spec.md#requirement-the-individual-choice-budget-shall-accrue-and-be-spent-by-approved-request-req-rsp-004
+ * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-individual-choice-budget-shall-accrue-and-be-spent-by-approved-request-req-rsp-004
  */
 final class IkbBudgets {
 
@@ -52,7 +52,7 @@ final class IkbBudgets {
 	/**
 	 * @param list<array<string, mixed>> $rows The stored IkbBudget rows.
 	 *
-	 * @spec openspec/changes/payroll-reservation-payouts/specs/payroll-reservation-payouts/spec.md#requirement-the-individual-choice-budget-shall-accrue-and-be-spent-by-approved-request-req-rsp-004
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-individual-choice-budget-shall-accrue-and-be-spent-by-approved-request-req-rsp-004
 	 */
 	public function __construct(array $rows) {
 		foreach ($rows as $row) {
@@ -72,7 +72,7 @@ final class IkbBudgets {
 	 *
 	 * @return bool Whether it was added; false when the run was already added.
 	 *
-	 * @spec openspec/changes/payroll-reservation-payouts/specs/payroll-reservation-payouts/spec.md#requirement-the-individual-choice-budget-shall-accrue-and-be-spent-by-approved-request-req-rsp-004
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-individual-choice-budget-shall-accrue-and-be-spent-by-approved-request-req-rsp-004
 	 */
 	public function accrue(array $payslip, string $runId): bool {
 		$employeeId = (string)($payslip['employeeId'] ?? '');
@@ -105,7 +105,7 @@ final class IkbBudgets {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/payroll-reservation-payouts/specs/payroll-reservation-payouts/spec.md#requirement-the-individual-choice-budget-shall-accrue-and-be-spent-by-approved-request-req-rsp-004
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-individual-choice-budget-shall-accrue-and-be-spent-by-approved-request-req-rsp-004
 	 */
 	public function spend(array $request): void {
 		$employeeId = (string)($request['employeeId'] ?? '');
@@ -129,7 +129,7 @@ final class IkbBudgets {
 	 *
 	 * @return array<string, mixed>|null
 	 *
-	 * @spec openspec/changes/payroll-reservation-payouts/specs/payroll-reservation-payouts/spec.md#requirement-the-individual-choice-budget-shall-accrue-and-be-spent-by-approved-request-req-rsp-004
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-individual-choice-budget-shall-accrue-and-be-spent-by-approved-request-req-rsp-004
 	 */
 	public function get(string $employeeId, int $year): ?array {
 		return ($this->byKey[$employeeId . '|' . $year]['row'] ?? null);
@@ -140,7 +140,7 @@ final class IkbBudgets {
 	 *
 	 * @return array<string, array<string, mixed>>
 	 *
-	 * @spec openspec/changes/payroll-reservation-payouts/specs/payroll-reservation-payouts/spec.md#requirement-the-individual-choice-budget-shall-accrue-and-be-spent-by-approved-request-req-rsp-004
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-individual-choice-budget-shall-accrue-and-be-spent-by-approved-request-req-rsp-004
 	 */
 	public function changed(): array {
 		$out = [];

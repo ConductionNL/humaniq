@@ -473,7 +473,7 @@ final class TaxTables {
 	 *
 	 * @throws RuntimeException When the group, the colour or the column is missing.
 	 *
-	 * @spec openspec/changes/payroll-reservation-payouts/specs/payroll-reservation-payouts/spec.md#requirement-the-engine-shall-tax-a-special-payment-at-the-special-rate-req-rsp-001
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-engine-shall-tax-a-special-payment-at-the-special-rate-req-rsp-001
 	 */
 	public function bijzondereBeloningen(string $colour, bool $aow, bool $withKorting): array {
 		$leaf = $this->resolveLeaf(segments: ['bijzondereBeloningen', $colour, ($aow === true ? 'aowAge' : 'belowAow'), ($withKorting === true ? 'metKorting' : 'zonderKorting')]);
