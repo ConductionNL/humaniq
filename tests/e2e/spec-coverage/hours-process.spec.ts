@@ -351,7 +351,7 @@ test.describe("hours process — booking, aggregation, approval lifecycle", () =
 	// (humaniq-timesheet-approval + employer-hourly-cost-rate — the MijnUren
 	// create dialog shows EXACTLY the six self-service fields; identity,
 	// process and ledger fields are asserted ABSENT, not merely unexpected.)
-	test("MijnUren create dialog shows exactly the six booking fields", async ({
+	test("MijnUren create dialog shows exactly the seven booking fields", async ({
 		page,
 	}) => {
 		await gotoRoute(page, "/mijn/uren");
@@ -384,12 +384,14 @@ test.describe("hours process — booking, aggregation, approval lifecycle", () =
 				),
 			);
 
-		// Expected: the six allowlisted fields, by their schema titles.
+		// Expected: the seven allowlisted fields, by their schema titles
+		// (Activity books non-project time: time-non-project-activities 1.3).
 		for (const label of [
 			"Start",
 			"End",
 			"Break (minutes)",
 			"Description",
+			"Activity",
 			"Project",
 			"Billable",
 		]) {
@@ -398,11 +400,11 @@ test.describe("hours process — booking, aggregation, approval lifecycle", () =
 				`field "${label}" must be on the form`,
 			).toBeVisible({ timeout: 5_000 });
 		}
-		// Exactly six fields — not six-plus-something.
+		// Exactly seven fields — not seven-plus-something.
 		await expect(
 			dialog.locator(".cn-form-dialog__field"),
-			"the form must render EXACTLY 6 fields",
-		).toHaveCount(6);
+			"the form must render EXACTLY 7 fields",
+		).toHaveCount(7);
 		// Forbidden: identity, process, derived and ledger fields.
 		for (const label of [
 			"Employee",
