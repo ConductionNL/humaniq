@@ -26367,6 +26367,93 @@
         "endDate": "2026-03-03",
         "participationFactor": 1,
         "administrationId": "Voorbeeld Administrationid 3"
+      },
+      {
+        "@self": {
+          "register": "humaniq",
+          "schema": "BenefitEntitlement",
+          "slug": "benefitentitlement-benefitentitlement-1-1"
+        },
+        "employeeId": "00000000-0000-4000-8000-000000000000",
+        "kind": "rvu",
+        "startDate": "2026-03-01",
+        "paymentMode": "periodic",
+        "status": "draft",
+        "userId": "Voorbeeld Userid 1",
+        "wageKind": "former-employment",
+        "decisionReference": "Voorbeeld Decisionreference 1",
+        "endDate": "2026-03-01",
+        "monthlyAmount": 0.0,
+        "referenceSalary": 0.0,
+        "schedule": [
+          {
+            "fromMonth": 1,
+            "toMonth": 1,
+            "percentage": 0.0
+          }
+        ],
+        "offsetIncomeMonthly": 0.0,
+        "lumpSumAmount": 0.0,
+        "lumpSumPeriod": "0123-01",
+        "administrationId": "Voorbeeld Administrationid 1"
+      },
+      {
+        "@self": {
+          "register": "humaniq",
+          "schema": "BenefitEntitlement",
+          "slug": "benefitentitlement-benefitentitlement-2-2"
+        },
+        "employeeId": "00000000-0000-4000-8000-000000000001",
+        "kind": "wachtgeld",
+        "startDate": "2026-03-02",
+        "paymentMode": "lump-sum",
+        "status": "active",
+        "userId": "Voorbeeld Userid 2",
+        "wageKind": "current-employment",
+        "decisionReference": "Voorbeeld Decisionreference 2",
+        "endDate": "2026-03-02",
+        "monthlyAmount": 1.0,
+        "referenceSalary": 1.0,
+        "schedule": [
+          {
+            "fromMonth": 2,
+            "toMonth": 2,
+            "percentage": 1.0
+          }
+        ],
+        "offsetIncomeMonthly": 1.0,
+        "lumpSumAmount": 1.0,
+        "lumpSumPeriod": "1234-02",
+        "administrationId": "Voorbeeld Administrationid 2"
+      },
+      {
+        "@self": {
+          "register": "humaniq",
+          "schema": "BenefitEntitlement",
+          "slug": "benefitentitlement-benefitentitlement-3-3"
+        },
+        "employeeId": "00000000-0000-4000-8000-000000000002",
+        "kind": "rvu",
+        "startDate": "2026-03-03",
+        "paymentMode": "periodic",
+        "status": "ended",
+        "userId": "Voorbeeld Userid 3",
+        "wageKind": "former-employment",
+        "decisionReference": "Voorbeeld Decisionreference 3",
+        "endDate": "2026-03-03",
+        "monthlyAmount": 2.0,
+        "referenceSalary": 2.0,
+        "schedule": [
+          {
+            "fromMonth": 3,
+            "toMonth": 3,
+            "percentage": 2.0
+          }
+        ],
+        "offsetIncomeMonthly": 2.0,
+        "lumpSumAmount": 2.0,
+        "lumpSumPeriod": "2345-03",
+        "administrationId": "Voorbeeld Administrationid 3"
       }
     ]
   }
