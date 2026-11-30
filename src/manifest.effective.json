@@ -1302,6 +1302,7 @@
 					"extend": "{{extend}}",
 					"filter": "{{filter}}",
 					"filters": "{{filters}}",
+					"headerActions": "{{headerActions}}",
 					"register": "{{register}}",
 					"schema": "{{schema}}",
 					"sort": "{{sort}}"
@@ -1378,6 +1379,10 @@
 				},
 				{
 					"name": "bulkActions",
+					"required": false
+				},
+				{
+					"name": "headerActions",
 					"required": false
 				},
 				{
@@ -15399,32 +15404,6 @@
 			"type": "detail"
 		},
 		{
-			"actions": [
-				{
-					"confirm": false,
-					"errorMessage": "Clocking in failed. A day may already be open, or your account is not linked to an employee.",
-					"icon": "ClockPlusOutline",
-					"id": "clock-in",
-					"label": "Clock in",
-					"method": "POST",
-					"params": {},
-					"successMessage": "You are clocked in. Your day is open until you clock out.",
-					"type": "api-call",
-					"url": "/apps/humaniq/api/attendance/clock-in"
-				},
-				{
-					"confirm": true,
-					"errorMessage": "Clocking out failed. You may have no open day.",
-					"icon": "ClockCheckOutline",
-					"id": "clock-out",
-					"label": "Clock out",
-					"method": "POST",
-					"params": {},
-					"successMessage": "You are clocked out. Your worked hours are recorded.",
-					"type": "api-call",
-					"url": "/apps/humaniq/api/attendance/clock-out"
-				}
-			],
 			"config": {
 				"allowExport": true,
 				"columns": [
@@ -15442,6 +15421,32 @@
 				"filters": [
 					"status",
 					"location"
+				],
+				"headerActions": [
+					{
+						"confirm": false,
+						"errorMessage": "Clocking in failed. A day may already be open, or your account is not linked to an employee.",
+						"icon": "ClockPlusOutline",
+						"id": "clock-in",
+						"label": "Clock in",
+						"method": "POST",
+						"params": {},
+						"successMessage": "You are clocked in. Your day is open until you clock out.",
+						"type": "api-call",
+						"url": "/apps/humaniq/api/attendance/clock-in"
+					},
+					{
+						"confirm": true,
+						"errorMessage": "Clocking out failed. You may have no open day.",
+						"icon": "ClockCheckOutline",
+						"id": "clock-out",
+						"label": "Clock out",
+						"method": "POST",
+						"params": {},
+						"successMessage": "You are clocked out. Your worked hours are recorded.",
+						"type": "api-call",
+						"url": "/apps/humaniq/api/attendance/clock-out"
+					}
 				],
 				"register": "humaniq",
 				"schema": "AttendanceRecord",
@@ -16498,20 +16503,6 @@
 			"type": "detail"
 		},
 		{
-			"actions": [
-				{
-					"confirm": true,
-					"errorMessage": "Queueing last year's annual statements failed.",
-					"icon": "FileDocumentPlusOutline",
-					"id": "generate-last-year-statements",
-					"label": "Generate last year's statements",
-					"method": "POST",
-					"params": {},
-					"successMessage": "Last year's annual statements are queued. They appear under Documents as each one is generated.",
-					"type": "api-call",
-					"url": "/apps/humaniq/api/documents/jaaropgaven"
-				}
-			],
 			"config": {
 				"_note": "payroll-annual-statement-action (2026-09-29): the header action queues last year's statements for every employee with payslips in that year (POST /api/documents/jaaropgaven, HR or payroll only, design D2/D3). It carries no year: another year goes through occ humaniq:documents:generate or the endpoint's year parameter.",
 				"allowExport": true,
@@ -16525,6 +16516,20 @@
 				"description": "Annual wage statements per employee, aggregated from that year's payslips (payslip-pdf-docudesk).",
 				"filters": [
 					"year"
+				],
+				"headerActions": [
+					{
+						"confirm": true,
+						"errorMessage": "Queueing last year's annual statements failed.",
+						"icon": "FileDocumentPlusOutline",
+						"id": "generate-last-year-statements",
+						"label": "Generate last year's statements",
+						"method": "POST",
+						"params": {},
+						"successMessage": "Last year's annual statements are queued. They appear under Documents as each one is generated.",
+						"type": "api-call",
+						"url": "/apps/humaniq/api/documents/jaaropgaven"
+					}
 				],
 				"register": "humaniq",
 				"schema": "Jaaropgaaf",

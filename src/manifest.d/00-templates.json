@@ -73,6 +73,10 @@
 					"required": false
 				},
 				{
+					"name": "headerActions",
+					"required": false
+				},
+				{
 					"name": "allowSavedViews"
 				},
 				{
@@ -99,6 +103,7 @@
 					"allowCreate": "{{allowCreate}}",
 					"actionToggles": "{{actionToggles}}",
 					"bulkActions": "{{bulkActions}}",
+					"headerActions": "{{headerActions}}",
 					"allowSavedViews": "{{allowSavedViews}}",
 					"allowExport": true
 				}

@@ -172,7 +172,7 @@
 					"administrationId": "@workspace.activeAdministrationId?"
 				},
 				"description": "Clock records per employee per working day, with the Working Hours Act compliance checks on rest time, maximum shift length and breaks. Clock in and Clock out record the signed-in employee's own day: the server stamps the employee, the user and the worked hours.",
-				"actions": [
+				"headerActions": [
 					{
 						"id": "clock-in",
 						"label": "Clock in",
