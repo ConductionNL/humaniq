@@ -4,7 +4,7 @@
  *
  * The "Humaniq" entry in the Nextcloud administration settings navigation,
  * under which HumaniqAdminSettings renders the admin page (board
- * HuInstellingen).
+ * HuSettings).
  *
  * @category Sections
  * @package  OCA\Humaniq\Sections

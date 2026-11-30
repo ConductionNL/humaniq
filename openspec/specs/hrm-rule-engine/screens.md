@@ -1,3 +1,3 @@
 # Screens
 
-- HuToetsing https://identity.conduction.nl/screens/board?id=humaniq/HuToetsing
+- HuComplianceCheck https://identity.conduction.nl/screens/board?id=humaniq/HuComplianceCheck

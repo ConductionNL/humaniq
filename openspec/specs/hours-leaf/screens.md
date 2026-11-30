@@ -1,4 +1,4 @@
 # Screens
 
-- HuProjecturen https://identity.conduction.nl/screens/board?id=humaniq/HuProjecturen
-- HuUrenstaat https://identity.conduction.nl/screens/board?id=humaniq/HuUrenstaat
+- HuProjectHours https://identity.conduction.nl/screens/board?id=humaniq/HuProjectHours
+- HuTimesheet https://identity.conduction.nl/screens/board?id=humaniq/HuTimesheet

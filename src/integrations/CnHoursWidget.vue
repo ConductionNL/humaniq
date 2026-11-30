@@ -200,7 +200,7 @@
 
 		<!-- Idle: the week on this object, one row per person with a bar
 		     against the week's largest share, beside a form that books hours
-		     without opening a dialog (board DqZaakMeer, "Uren registreren"). -->
+		     without opening a dialog (board DqCaseMore, "Uren registreren"). -->
 		<div v-else class="hq-hours__week-body">
 			<div class="hq-hours__people-column">
 				<p v-if="weekUnread" class="hq-hours__sub" data-testid="hq-hours-week-unread">
@@ -267,7 +267,7 @@
 					{{ t('humaniq', 'Record hours') }}
 				</button>
 				<!-- With the header's stopwatch in the menu, the timer is also a
-				     button of its own under the form (board DqZaakMeer). -->
+				     button of its own under the form (board DqCaseMore). -->
 				<button
 					v-if="compactHeader"
 					type="button"
@@ -421,7 +421,7 @@ export default {
 		/**
 		 * A header with only the title, the week and the Actions menu: the
 		 * stopwatch moves into the menu and under the form as "Start timer",
-		 * the clock icon is left out (board DqZaakMeer, "Uren registreren").
+		 * the clock icon is left out (board DqCaseMore, "Uren registreren").
 		 */
 		compactHeader: {
 			type: Boolean,
@@ -545,7 +545,7 @@ export default {
 		},
 
 		/**
-		 * The week line in parts, the hours on the object strong (board DqZaak
+		 * The week line in parts, the hours on the object strong (board DqCase
 		 * "Uren registreren": "... · **11,5 uur** op deze zaak").
 		 *
 		 * @return {Array<{text: string, strong: boolean}>} The parts.
@@ -1171,7 +1171,7 @@ export default {
 
 <style scoped>
 /* On a host's row: the label over a narrow field, as the host's own note
-   field beside it (dossiq DqDagAfsluiten "Uren"). The card chrome below is
+   field beside it (dossiq DqCloseDay "Uren"). The card chrome below is
    for the leaf on its own; on a row only the field has an edge. */
 .hq-hours[data-surface='row'] {
 	display: block;
@@ -1392,7 +1392,7 @@ export default {
 	margin: 0;
 }
 
-/* The week (board DqZaakMeer, "Uren registreren"): the people with their bars
+/* The week (board DqCaseMore, "Uren registreren"): the people with their bars
    beside the booking form, the form under them where the card is narrow. */
 .hq-hours__week {
 	color: var(--color-text-maxcontrast);
@@ -1536,12 +1536,12 @@ export default {
 	opacity: 0.5;
 }
 
-/* On a host's board look (dossiq DqZaak and DqZaakMeer "Uren registreren")
+/* On a host's board look (dossiq DqCase and DqCaseMore "Uren registreren")
    the fields and the two buttons are the board's 40px controls: fields with a
    1px edge on an 8px radius, the buttons 14px. Elsewhere they keep the
    Nextcloud clickable area. The whole selector sits in :global(): a scoped
    `:global(.x) .y` compiles to `.x` alone, which styled the host's page. */
-/* The booking form and the week line as board DqZaak "Uren registreren"
+/* The booking form and the week line as board DqCase "Uren registreren"
    draws them (r39: the form's first row 13.5 under the title against 16, the
    labels 15px at 700 on a 22.5 line): labels 14px at 600 on the normal line,
    6px above their field, the fields 12px apart, the week line 14px. */
@@ -1583,7 +1583,7 @@ export default {
 	min-height: 40px;
 }
 
-/* The board's frame and buttons on a host's board look (DqZaak "Uren
+/* The board's frame and buttons on a host's board look (DqCase "Uren
    registreren", r34): the title on the normal line (20.4 against 25.5), the
    content 22px in and 20px above the foot (16 and 12), "Record hours" primary also while it
    waits for the form (a disabled button's grey ground arrives with
@@ -1620,7 +1620,7 @@ export default {
 	padding: 0 14px;
 }
 
-/* On the board look the week's people are the board's ruled rows (DqZaak
+/* On the board look the week's people are the board's ruled rows (DqCase
    "Uren registreren": "Pieter Jansen Woo en informatie 6,5 u"): 14px, the
    name and hours at 600, 9px above and below with a hairline over each, the
    bar 6px on a 3px radius; the Actions trigger at 600 like every other card's
@@ -1653,7 +1653,7 @@ export default {
 }
 
 /* Nextcloud's global button margin (3px) put the header row 3px and the form
-   6px lower than board DqZaak "Uren registreren" draws them; the week rows
+   6px lower than board DqCase "Uren registreren" draws them; the week rows
    touch, one hairline between them; the source note stands 14px under the
    last row (the body's 8px gap and 6px). */
 :global(.cn-look-board .hq-hours--compact .hq-hours__action),

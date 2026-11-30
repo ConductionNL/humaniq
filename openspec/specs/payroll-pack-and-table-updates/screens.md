@@ -1,5 +1,5 @@
 # Screens
 
-- HuSalarisrun https://identity.conduction.nl/screens/board?id=humaniq/HuSalarisrun
+- HuPayrollRun https://identity.conduction.nl/screens/board?id=humaniq/HuPayrollRun
 - HuCao https://identity.conduction.nl/screens/board?id=humaniq/HuCao
-- HuLoonpakketten https://identity.conduction.nl/screens/board?id=humaniq/HuLoonpakketten
+- HuPayPackages https://identity.conduction.nl/screens/board?id=humaniq/HuPayPackages

@@ -1,4 +1,4 @@
 # Screens
 
-- HuGebruikelijkLoon https://identity.conduction.nl/screens/board?id=humaniq/HuGebruikelijkLoon
-- HuInrichten https://identity.conduction.nl/screens/board?id=humaniq/HuInrichten
+- HuCustomarySalary https://identity.conduction.nl/screens/board?id=humaniq/HuCustomarySalary
+- HuSetUp https://identity.conduction.nl/screens/board?id=humaniq/HuSetUp

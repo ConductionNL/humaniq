@@ -472,7 +472,7 @@ timer or estimate up front. When the host dispatches the document event `cn-reco
 comma read as a point), the leaf SHALL book those hours on the object for today with `detail.note` as the
 description, and clear the field. An event for another object, or an empty or invalid field, SHALL book nothing.
 
-#### Scenario: DqDagAfsluiten Uren
+#### Scenario: DqCloseDay Uren
 
 - **GIVEN** the "Advies boomdeskundige beoordelen" row with "1" in Uren and a note
 - **WHEN** the reader presses Vastleggen
@@ -482,7 +482,7 @@ description, and clear the field. An event for another object, or an empty or in
 
 The hours card's week line SHALL draw the hours booked on the object in bold, in the place the translated sentence puts them.
 
-#### Scenario: DqZaak "Uren registreren"
+#### Scenario: DqCase "Uren registreren"
 - GIVEN 11,5 hours are booked on the case in week 41
 - THEN the week line reads "Week 41 · 5 okt tot en met 11 okt · 11,5 uur op deze zaak" with "11,5 uur" in bold
 
@@ -490,7 +490,7 @@ The hours card's week line SHALL draw the hours booked on the object in bold, in
 
 On a host's board look the week line SHALL be 14px, and the booking form's labels 14px at 600 on the normal line, 6px above their field, with 12px between the fields.
 
-#### Scenario: DqZaakMeer "Uren registreren"
+#### Scenario: DqCaseMore "Uren registreren"
 - GIVEN dossiq shows the hours card on its board look
 - THEN the label "Datum" is 14px at 600 and the form's first row sits 16px under the card's title
 
@@ -498,7 +498,7 @@ On a host's board look the week line SHALL be 14px, and the booking form's label
 
 On a host's board look the compact hours card SHALL set its title, week line and Actions button on one baseline, with the Actions button 34px high and the card's content 14px under the header row.
 
-#### Scenario: DqZaak "Uren registreren"
+#### Scenario: DqCase "Uren registreren"
 - GIVEN dossiq shows the hours card on its board look
 - THEN the title's top is 32px under the card's edge and the form's first row stands 16px under the title, as drawn
 

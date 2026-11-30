@@ -1,3 +1,3 @@
 # Screens
 
-- HuBedrijfsmiddelen https://identity.conduction.nl/screens/board?id=humaniq/HuBedrijfsmiddelen
+- HuCompanyAssets https://identity.conduction.nl/screens/board?id=humaniq/HuCompanyAssets

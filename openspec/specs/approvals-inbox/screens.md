@@ -1,3 +1,3 @@
 # Screens
 
-- HuMijnGoedkeuringen https://identity.conduction.nl/screens/board?id=humaniq/HuMijnGoedkeuringen
+- HuMyApprovals https://identity.conduction.nl/screens/board?id=humaniq/HuMyApprovals

@@ -1,4 +1,4 @@
 # Screens
 
-- HuVerlofaanvraag https://identity.conduction.nl/screens/board?id=humaniq/HuVerlofaanvraag
-- HuAgenda https://identity.conduction.nl/screens/board?id=humaniq/HuAgenda
+- HuLeaveRequest https://identity.conduction.nl/screens/board?id=humaniq/HuLeaveRequest
+- HuCalendar https://identity.conduction.nl/screens/board?id=humaniq/HuCalendar

@@ -35,7 +35,7 @@ everyone who may read the record, and the read entries to those OpenRegister let
 (administrators and the groups an administrator names). humaniq SHALL add no rule of its own on
 top of OpenRegister's.
 
-Rows: `cmp-audit-trail` (humaniq matrix). Board: `humaniq/HuMedewerker`.
+Rows: `cmp-audit-trail` (humaniq matrix). Board: `humaniq/HuEmployee`.
 
 #### Scenario: A changed IBAN shows in the history
 - **GIVEN** an HR adviser changed the IBAN of employee Johan Mulder
@@ -57,7 +57,7 @@ humaniq records the administrator may read, each as one sentence with who, what 
 section SHALL say entries cannot be changed or removed, SHALL link to the full audit trail in
 OpenRegister filtered to the humaniq register, and SHALL offer a download of that trail.
 
-Rows: `cmp-audit-trail` (humaniq matrix). Board: `humaniq/HuInstellingen`, tab Audittrail.
+Rows: `cmp-audit-trail` (humaniq matrix). Board: `humaniq/HuSettings`, tab Audittrail.
 
 #### Scenario: The newest entries read as sentences
 - **GIVEN** Ruud Visser opened the salary data of Femke van Dijk at 10:12

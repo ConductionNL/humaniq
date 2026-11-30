@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * The admin page splits into the tabs of board HuInstellingen (hydra
+ * The admin page splits into the tabs of board HuSettings (hydra
  * admin-settings-tabs): General with the version card and sign-in, then
  * Roles and rights, Expense categories and Audit trail. Only the open tab is
  * mounted, the open tab is in the fragment, and every section the page had

@@ -1,4 +1,4 @@
 # Screens
 
-- HuOrganogram https://identity.conduction.nl/screens/board?id=humaniq/HuOrganogram
-- HuFormatie https://identity.conduction.nl/screens/board?id=humaniq/HuFormatie
+- HuOrgChart https://identity.conduction.nl/screens/board?id=humaniq/HuOrgChart
+- HuEstablishment https://identity.conduction.nl/screens/board?id=humaniq/HuEstablishment

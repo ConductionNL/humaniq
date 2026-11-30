@@ -1,3 +1,3 @@
 # Screens
 
-- HuWerkenBij https://identity.conduction.nl/screens/board?id=humaniq/HuWerkenBij
+- HuWorkingAt https://identity.conduction.nl/screens/board?id=humaniq/HuWorkingAt
