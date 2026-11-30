@@ -77,9 +77,15 @@ ordered by `tot`, the last band with `tot: null` (the open top band). The pack's
 annual wage. The columns follow the AOW status and whether the
 loonheffingskorting is applied, as the regular chain does.
 
-While a leaf is `verified: false` (the 2026 bands are derived from the
-regular brackets and credits, not yet transcribed from the published table) or
-`placeholder: true`, the run does not pay a
+The 2026 bands are transcribed from the published witte and groene tabel
+bijzondere beloning (Standaard, uitgave januari 2026): each percentage is the
+column's standaardtarief plus its verrekeningspercentage loonheffingskorting,
+and each `tot` is the next band's whole-euro lower bound minus one cent.
+`aowAge` follows the column for employees born in 1946 or later, without the
+alleenstaande-ouderenkorting; the columns for those born in 1945 or earlier and
+with the alleenstaande-ouderenkorting are not modelled.
+
+While a leaf is `verified: false` or `placeholder: true`, the run does not pay a
 special payment from it: the employee is listed with `special-rate-unverified`
 and nothing is taxed with a guessed percentage.
 

@@ -11,7 +11,9 @@
     {"doc": "Belastingdienst — Bijtelling privégebruik auto 2026", "url": "https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/winst/inkomstenbelasting/veranderingen-inkomstenbelasting-2026/bijtelling-privegebruik-auto-2026"},
     {"doc": "Belastingdienst — Loon en aanmerkelijk belang (gebruikelijkloonregeling, Wet LB 1964 art. 12a)", "url": "https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/vermogen_en_aanmerkelijk_belang/aanmerkelijk_belang/loon_en_aanmerkelijk_belang/loon_en_aanmerkelijk_belang"},
     {"doc": "Belastingdienst — Nieuwsbrief Loonheffingen 2026 (30%-regeling / expatregeling salarisnormen)", "url": "https://www.belastingdienst.nl/wps/wcm/connect/nl/personeel-en-loon/content/nieuwsbrief-loonheffingen"},
-    {"doc": "Belastingdienst — Beschikking 30%-regeling: geldigheid en toetsen voorwaarden (Wet LB 1964 art. 31a)", "url": "https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/internationaal/personeel/u_bent_niet_in_nederland_gevestigd_loonheffingen_inhouden/als_u_loonheffingen_gaat_inhouden/extraterritoriale_kosten_en_de_30procentregeling/voorwaarden_voor_de_30procentregeling1/beschikking_geldigheid_en_toetsen_voorwaarden"}
+    {"doc": "Belastingdienst — Beschikking 30%-regeling: geldigheid en toetsen voorwaarden (Wet LB 1964 art. 31a)", "url": "https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/internationaal/personeel/u_bent_niet_in_nederland_gevestigd_loonheffingen_inhouden/als_u_loonheffingen_gaat_inhouden/extraterritoriale_kosten_en_de_30procentregeling/voorwaarden_voor_de_30procentregeling1/beschikking_geldigheid_en_toetsen_voorwaarden"},
+    {"doc": "Belastingdienst - Witte tabel bijzondere beloning Nederland, Standaard (uitgave januari 2026)", "url": "https://download.belastingdienst.nl/belastingdienst/dl/rekenhulpen/loonheffing/2026/v01/pdf/wit_bb_nl_std_20260101.pdf"},
+    {"doc": "Belastingdienst - Groene tabel bijzondere beloning Nederland, Standaard (uitgave januari 2026)", "url": "https://download.belastingdienst.nl/belastingdienst/dl/rekenhulpen/loonheffing/2026/v01/pdf/groen_bb_nl_std_20260101.pdf"}
   ],
   "parameters": {
     "loonheffing": {
@@ -232,81 +234,82 @@
         "value": {
           "belowAow": {
             "metKorting": [
-              {"tot": 11965, "percentage": 27.43},
-              {"tot": 25845, "percentage": 4.74},
-              {"tot": 29736, "percentage": 33.80},
-              {"tot": 38883, "percentage": 40.20},
-              {"tot": 45592, "percentage": 42.01},
-              {"tot": 78426, "percentage": 50.47},
-              {"tot": 132920, "percentage": 56.01},
+              {"tot": 11357.99, "percentage": 0.00},
+              {"tot": 12922.99, "percentage": 27.43},
+              {"tot": 23930.99, "percentage": 4.74},
+              {"tot": 29736.99, "percentage": 33.80},
+              {"tot": 38883.99, "percentage": 40.20},
+              {"tot": 45592.99, "percentage": 42.01},
+              {"tot": 78426.99, "percentage": 50.47},
+              {"tot": 143554.99, "percentage": 56.01},
               {"tot": null, "percentage": 49.50}
             ],
             "zonderKorting": [
-              {"tot": 38883, "percentage": 35.75},
-              {"tot": 78426, "percentage": 37.56},
+              {"tot": 38883.99, "percentage": 35.75},
+              {"tot": 78426.99, "percentage": 37.56},
               {"tot": null, "percentage": 49.50}
             ]
           },
           "aowAge": {
             "metKorting": [
-              {"tot": 11965, "percentage": 13.69},
-              {"tot": 25845, "percentage": 2.37},
-              {"tot": 29736, "percentage": 16.88},
-              {"tot": 38883, "percentage": 20.07},
-              {"tot": 45592, "percentage": 39.78},
-              {"tot": 46002, "percentage": 44.01},
-              {"tot": 59782, "percentage": 59.01},
-              {"tot": 78426, "percentage": 44.01},
-              {"tot": 132920, "percentage": 52.75},
+              {"tot": 34718.99, "percentage": 0.00},
+              {"tot": 38883.99, "percentage": 20.07},
+              {"tot": 45592.99, "percentage": 39.78},
+              {"tot": 46002.99, "percentage": 44.01},
+              {"tot": 59782.99, "percentage": 59.01},
+              {"tot": 78426.99, "percentage": 44.01},
+              {"tot": 143554.99, "percentage": 52.75},
               {"tot": null, "percentage": 49.50}
             ],
             "zonderKorting": [
-              {"tot": 38883, "percentage": 17.85},
-              {"tot": 78426, "percentage": 37.56},
+              {"tot": 38883.99, "percentage": 17.85},
+              {"tot": 78426.99, "percentage": 37.56},
               {"tot": null, "percentage": 49.50}
             ]
           }
         },
-        "source": "Derived from RV2026 tabel 2 (schijven), tabel 3 (AHK afbouw) and tabel 6 (ARK opbouw/afbouw) as the marginal rate per jaarloon band; NOT transcribed from the published tabel bijzondere beloningen",
-        "verified": false,
+        "source": "Belastingdienst, Witte tabel bijzondere beloning Nederland, Standaard (uitgave januari 2026), https://download.belastingdienst.nl/belastingdienst/dl/rekenhulpen/loonheffing/2026/v01/pdf/wit_bb_nl_std_20260101.pdf; transcribed 2026-11-30. Each percentage is the column's standaardtarief plus its verrekeningspercentage loonheffingskorting, as the table's footnote prescribes (Handboek Loonheffingen 2026 par. 9.3.6). aowAge is the column 'AOW-leeftijd en ouder, geboren in 1946 of later', met loonheffingskorting excl. alleenstaande-ouderenkorting (the regular chain applies no alleenstaande-ouderenkorting either).",
+        "verified": true,
         "checkAgainst": "Belastingdienst - Tabel voor bijzondere beloningen 2026 (witte en groene tabel), per kolom met/zonder loonheffingskorting en jonger/AOW-leeftijd",
-        "note": "Bands over the annual wage (jaarloon, euro): the percentage of the first band whose tot reaches the annual wage; tot null is the open top band. Selected by the pack's band op (payroll-reservation-payouts D1/D2). Columns: belowAow/aowAge x metKorting/zonderKorting."
+        "note": "Bands over the annual wage (jaarloon, euro): the percentage of the first band whose tot reaches the annual wage; tot null is the open top band. The published table lists each band by its lower bound in whole euros, so each tot is the next lower bound minus one cent, and neighbouring rows with the same percentage are merged. Not modelled: the columns for employees born in 1945 or earlier and the incl. alleenstaande-ouderenkorting columns. Selected by the pack's band op (payroll-reservation-payouts D1/D2). Columns: belowAow/aowAge x metKorting/zonderKorting."
       },
       "groen": {
         "value": {
           "belowAow": {
             "metKorting": [
-              {"tot": 29736, "percentage": 35.75},
-              {"tot": 38883, "percentage": 42.15},
-              {"tot": 78426, "percentage": 43.96},
+              {"tot": 8713.99, "percentage": 0.00},
+              {"tot": 29736.99, "percentage": 35.75},
+              {"tot": 38883.99, "percentage": 42.15},
+              {"tot": 78426.99, "percentage": 43.96},
               {"tot": null, "percentage": 49.50}
             ],
             "zonderKorting": [
-              {"tot": 38883, "percentage": 35.75},
-              {"tot": 78426, "percentage": 37.56},
+              {"tot": 38883.99, "percentage": 35.75},
+              {"tot": 78426.99, "percentage": 37.56},
               {"tot": null, "percentage": 49.50}
             ]
           },
           "aowAge": {
             "metKorting": [
-              {"tot": 29736, "percentage": 17.85},
-              {"tot": 38883, "percentage": 21.05},
-              {"tot": 46002, "percentage": 40.76},
-              {"tot": 59782, "percentage": 55.76},
-              {"tot": 78426, "percentage": 40.76},
+              {"tot": 20296.99, "percentage": 0.00},
+              {"tot": 29736.99, "percentage": 17.85},
+              {"tot": 38883.99, "percentage": 21.05},
+              {"tot": 46002.99, "percentage": 40.76},
+              {"tot": 59782.99, "percentage": 55.76},
+              {"tot": 78426.99, "percentage": 40.76},
               {"tot": null, "percentage": 49.50}
             ],
             "zonderKorting": [
-              {"tot": 38883, "percentage": 17.85},
-              {"tot": 78426, "percentage": 37.56},
+              {"tot": 38883.99, "percentage": 17.85},
+              {"tot": 78426.99, "percentage": 37.56},
               {"tot": null, "percentage": 49.50}
             ]
           }
         },
-        "source": "Derived from RV2026 tabel 2 (schijven), tabel 3 (AHK afbouw) and tabel 6 (ARK opbouw/afbouw) as the marginal rate per jaarloon band; NOT transcribed from the published tabel bijzondere beloningen",
-        "verified": false,
+        "source": "Belastingdienst, Groene tabel bijzondere beloning Nederland, Standaard (uitgave januari 2026), https://download.belastingdienst.nl/belastingdienst/dl/rekenhulpen/loonheffing/2026/v01/pdf/groen_bb_nl_std_20260101.pdf; transcribed 2026-11-30. Each percentage is the column's standaardtarief plus its verrekeningspercentage loonheffingskorting, as the table's footnote prescribes (Handboek Loonheffingen 2026 par. 9.3.6). aowAge is the column 'AOW-leeftijd en ouder, geboren in 1946 of later', met loonheffingskorting excl. alleenstaande-ouderenkorting (the regular chain applies no alleenstaande-ouderenkorting either).",
+        "verified": true,
         "checkAgainst": "Belastingdienst - Tabel voor bijzondere beloningen 2026 (witte en groene tabel), per kolom met/zonder loonheffingskorting en jonger/AOW-leeftijd",
-        "note": "Bands over the annual wage (jaarloon, euro): the percentage of the first band whose tot reaches the annual wage; tot null is the open top band. Selected by the pack's band op (payroll-reservation-payouts D1/D2). Columns: belowAow/aowAge x metKorting/zonderKorting."
+        "note": "Bands over the annual wage (jaarloon, euro): the percentage of the first band whose tot reaches the annual wage; tot null is the open top band. The published table lists each band by its lower bound in whole euros, so each tot is the next lower bound minus one cent, and neighbouring rows with the same percentage are merged. Not modelled: the columns for employees born in 1945 or earlier and the incl. alleenstaande-ouderenkorting columns. Selected by the pack's band op (payroll-reservation-payouts D1/D2). Columns: belowAow/aowAge x metKorting/zonderKorting."
       }
     },
     "specialRegimes": {

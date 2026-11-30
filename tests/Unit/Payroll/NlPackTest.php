@@ -66,14 +66,13 @@ class NlPackTest extends TestCase {
 
 		$provenance = (new PackValidator())->validate($pack, TaxTables::load($pack->tablesId()), $repository);
 
-		// Only the special-rate vectors reach an unverified leaf: the 2026
-		// bijzondereBeloningen bands, until they are transcribed from the
-		// published table (payroll-reservation-payouts D3). The regular chain
-		// stays fully verified.
+		// No vector reaches an unverified leaf: the 2026 bijzondereBeloningen
+		// bands are transcribed from the published tables
+		// (payroll-reservation-payouts D3), and the regular chain is verified.
 		$this->assertSame(
-			['bijzondereBeloningen.wit'],
+			[],
 			array_values(array_unique(array_column($provenance, 'path'))),
-			'the NL pack resolves no unverified or placeholder leaf outside the special rate'
+			'the NL pack resolves no unverified or placeholder leaf'
 		);
 
 	}//end testTheBundledNlPackPassesEveryUploadGateIncludingItsNineGoldenVectors()

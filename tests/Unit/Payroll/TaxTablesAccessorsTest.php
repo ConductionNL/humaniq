@@ -314,11 +314,12 @@ class TaxTablesAccessorsTest extends TestCase {
 
 	/**
 	 * The special-rate bands come per colour and column in cents, open at the
-	 * top, and the unverified 2026 leaf is not usable to tax a payment.
+	 * top, and the 2026 leaf, transcribed from the published table, is usable.
 	 *
 	 * @return void
+	 * @spec openspec/changes/payroll-reservation-payouts/tasks.md
 	 */
-	public function testTheSpecialRateBandsAreReadPerColumnAndRefusedWhileUnverified(): void {
+	public function testTheSpecialRateBandsAreReadPerColumnAndUsableOnceVerified(): void {
 		$raw = $this->v('bijzondereBeloningen', 'wit', 'value', 'belowAow', 'metKorting');
 		$read = $this->tables->bijzondereBeloningen('wit', false, true);
 
@@ -326,12 +327,57 @@ class TaxTablesAccessorsTest extends TestCase {
 		self::assertSame((int)round($raw[0]['tot'] * 100), $read['bands'][0]['totCents']);
 		self::assertSame((float)$raw[3]['percentage'], $read['bands'][3]['percentage']);
 		self::assertNull($read['bands'][(count($raw) - 1)]['totCents'], 'the top band is open');
-		self::assertFalse($read['usable'], 'an unverified leaf must not tax a payment');
+		self::assertTrue($read['usable'], 'the transcribed 2026 leaf taxes a payment');
 
 		$aow = $this->tables->bijzondereBeloningen('groen', true, false);
 		$rawAow = $this->v('bijzondereBeloningen', 'groen', 'value', 'aowAge', 'zonderKorting');
 		self::assertSame((float)$rawAow[0]['percentage'], $aow['bands'][0]['percentage']);
-	}//end testTheSpecialRateBandsAreReadPerColumnAndRefusedWhileUnverified()
+	}//end testTheSpecialRateBandsAreReadPerColumnAndUsableOnceVerified()
+
+	/**
+	 * The 2026 bands are the published tables bijzondere beloning (witte and
+	 * groene tabel, Standaard, uitgave januari 2026): spot checks per column,
+	 * each the standaardtarief plus the verrekeningspercentage loonheffingskorting,
+	 * at a band edge (a band starts at its whole-euro lower bound).
+	 *
+	 * @return void
+	 * @spec openspec/changes/payroll-reservation-payouts/tasks.md
+	 */
+	public function testThe2026SpecialRatesFollowThePublishedTables(): void {
+		$rate = function (string $colour, bool $aow, bool $korting, float $annualWage): float {
+			foreach ($this->tables->bijzondereBeloningen($colour, $aow, $korting)['bands'] as $band) {
+				if ($band['totCents'] === null || (int)round($annualWage * 100) <= $band['totCents']) {
+					return $band['percentage'];
+				}
+			}
+
+			self::fail('no open top band');
+		};
+
+		// Witte tabel, jonger dan AOW-leeftijd, met loonheffingskorting.
+		self::assertSame(0.0, $rate('wit', false, true, 11357.99));
+		self::assertSame(27.43, $rate('wit', false, true, 11358.0));
+		self::assertSame(4.74, $rate('wit', false, true, 12923.0));
+		self::assertSame(50.47, $rate('wit', false, true, 45600.0));
+		self::assertSame(56.01, $rate('wit', false, true, 143554.99));
+		self::assertSame(49.5, $rate('wit', false, true, 143555.0));
+		// Witte tabel, zonder loonheffingskorting.
+		self::assertSame(35.75, $rate('wit', false, false, 38883.99));
+		self::assertSame(37.56, $rate('wit', false, false, 38884.0));
+		// Witte tabel, AOW-leeftijd (geboren 1946 of later), met korting excl. alleenstaande-ouderenkorting.
+		self::assertSame(0.0, $rate('wit', true, true, 34718.99));
+		self::assertSame(20.07, $rate('wit', true, true, 34719.0));
+		self::assertSame(59.01, $rate('wit', true, true, 50000.0));
+		self::assertSame(17.85, $rate('wit', true, false, 30000.0));
+		// Groene tabel.
+		self::assertSame(0.0, $rate('groen', false, true, 8713.99));
+		self::assertSame(35.75, $rate('groen', false, true, 8714.0));
+		self::assertSame(43.96, $rate('groen', false, true, 40000.0));
+		self::assertSame(0.0, $rate('groen', true, true, 20296.99));
+		self::assertSame(17.85, $rate('groen', true, true, 20297.0));
+		self::assertSame(55.76, $rate('groen', true, true, 50000.0));
+		self::assertSame(49.5, $rate('groen', true, false, 90000.0));
+	}//end testThe2026SpecialRatesFollowThePublishedTables()
 
 	/**
 	 * A verified special-rate leaf is usable.
