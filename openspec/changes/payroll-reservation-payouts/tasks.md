@@ -44,6 +44,14 @@
 
 - [x] 5.1 e2e test or a reason-bearing `@e2e exclude` per scenario (gate 19), and `@spec` tags
       on every new method (gate 16).
-- [ ] 5.2 One live check on a dev instance: calculate a May run with a holiday allowance payout
+- [x] 5.2 One live check on a dev instance: calculate a May run with a holiday allowance payout
       and read the special-rate line; record screenshots in the PR.
-      Written: `tests/e2e/spec-coverage/payroll-reservation-payouts.spec.ts` calculates ADM-001's 2026-05 run and reads the special-rate line. It skipped while nl-2026's `bijzondereBeloningen` table was `verified: false`. The table is transcribed from the published 2026 witte and groene tabel bijzondere beloning and verified (2026-11-30), so the payout is paid and the check runs; stays open until it passes on a live instance.
+      Done 2026-11-30 on a sandbox instance (Nextcloud 34, MariaDB, OpenRegister main, humaniq with
+      the transcribed 2026 special-rate table): `tests/e2e/spec-coverage/payroll-reservation-payouts.spec.ts`
+      passes. Its own employee (3,800.00 a month, wit, BSN and verified identity) in a run-scoped
+      administration gets a 2026-05 payslip with Special payment 304.00, Special rate 50.47 (annual
+      wage 49,248), Wage tax on the special payment 153.43, gross 4,104.00 and net 3,231.74 (3,081.17 +
+      304.00 - 153.43), the special-rate figures of
+      `PayrollRunServiceTest::testReservePayoutsArePaidAtTheSpecialRate`. Screenshots:
+      `docs/static/img/screenshots/payroll-reservation-payouts-may-payslip.png` and
+      `payroll-reservation-payouts-special-rate-line.png`.
