@@ -100,12 +100,13 @@ test.describe.serial("estimate, spent and remaining on the hours leaf", () => {
 	}
 
 	test.beforeAll(async () => {
-		api = await request.newContext({ extraHTTPHeaders: { ...HEADERS, ...AUTH } });
+		api = await request.newContext({ extraHTTPHeaders: HEADERS, httpCredentials: { ...AUTH, send: "always" } });
 
 		employeeId = await create("Employee", {
 			firstName: "Schatting",
 			lastName: `Fixture ${RUN_ID}`,
 			email: `schatting.${RUN_ID}@example.invalid`,
+			startDate: "2026-01-01",
 		});
 	});
 
@@ -255,7 +256,7 @@ test.describe.serial("estimate, spent and remaining on the hours leaf", () => {
 	test("an anonymous reader cannot read what a case was estimated at", async () => {
 		/* The least privileged principal that should be refused: how long a case
 		   is expected to take, and how much of it is used up, is not public. */
-		const anonymous = await request.newContext({ extraHTTPHeaders: HEADERS });
+		const anonymous = await request.newContext({ extraHTTPHeaders: HEADERS, storageState: { cookies: [], origins: [] } });
 		const response = await anonymous.get(
 			`${ESTIMATE_URL}?domainObjectType=${encodeURIComponent(OBJECT_TYPE)}&domainObjectRef=${encodeURIComponent(OBJECT_REF)}`,
 		);
