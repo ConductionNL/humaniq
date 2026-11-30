@@ -35,6 +35,7 @@ use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use OCP\IGroupManager;
 use OCP\IUserSession;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -92,6 +93,7 @@ class SetupStatusInitialStateListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/first-time-setup/spec.md#requirement-the-page-carries-the-setup-status-for-an-administrator-req-fts-008
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		if ($event instanceof BeforeTemplateRenderedEvent === false || $event->isLoggedIn() === false) {
 			return;
