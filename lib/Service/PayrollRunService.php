@@ -1024,7 +1024,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @return SpecialPayment|null
 	 *
-	 * @spec openspec/changes/payroll-reservation-payouts/specs/payroll-reservation-payouts/spec.md#requirement-the-engine-shall-tax-a-special-payment-at-the-special-rate-req-rsp-001
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-engine-shall-tax-a-special-payment-at-the-special-rate-req-rsp-001
 	 */
 	private static function specialPaymentOf(?array $fold): ?SpecialPayment {
 		if ($fold === null) {
@@ -1968,7 +1968,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @return array<string, float>
 	 *
-	 * @spec openspec/changes/payroll-reservation-payouts/specs/payroll-reservation-payouts/spec.md#requirement-the-individual-choice-budget-shall-accrue-and-be-spent-by-approved-request-req-rsp-004
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-individual-choice-budget-shall-accrue-and-be-spent-by-approved-request-req-rsp-004
 	 */
 	private function reserveNetFields(array $slip): array {
 		if ((int)($slip['reservations']['untaxedCents'] ?? 0) <= 0) {
@@ -1986,7 +1986,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/payroll-reservation-payouts/specs/payroll-reservation-payouts/spec.md#requirement-the-individual-choice-budget-shall-accrue-and-be-spent-by-approved-request-req-rsp-004
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-individual-choice-budget-shall-accrue-and-be-spent-by-approved-request-req-rsp-004
 	 */
 	private static function reserveFoldFields(?array $fold): array {
 		$fields = [];
@@ -2008,7 +2008,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/payroll-reservation-payouts/specs/payroll-reservation-payouts/spec.md#requirement-the-engine-shall-tax-a-special-payment-at-the-special-rate-req-rsp-001
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-engine-shall-tax-a-special-payment-at-the-special-rate-req-rsp-001
 	 */
 	private static function reservationFields(CalculationResult $result): array {
 		$fields = [];

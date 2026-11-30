@@ -129,7 +129,7 @@ final class PayrollCalculator {
 	 * @spec openspec/specs/dga-payroll-mode/spec.md#REQ-DGA-001
 	 * @spec openspec/specs/dga-payroll-mode/spec.md#REQ-DGA-002
 	 * @spec openspec/specs/jurisdiction-packs/spec.md#REQ-JP-007
-	 * @spec openspec/changes/payroll-reservation-payouts/specs/payroll-reservation-payouts/spec.md#requirement-the-engine-shall-tax-a-special-payment-at-the-special-rate-req-rsp-001
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-engine-shall-tax-a-special-payment-at-the-special-rate-req-rsp-001
 	 *
 	 * @throws DslException When the input carries a special payment the pack cannot tax.
 	 */

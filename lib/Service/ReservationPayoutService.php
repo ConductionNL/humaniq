@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/payroll-reservation-payouts/specs/payroll-reservation-payouts/spec.md#requirement-holiday-allowance-shall-be-paid-out-on-the-administrations-schedule-and-on-leaving-req-rsp-002
+ * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-holiday-allowance-shall-be-paid-out-on-the-administrations-schedule-and-on-leaving-req-rsp-002
  */
 
 declare(strict_types=1);
@@ -38,7 +38,7 @@ use OCA\Humaniq\Support\RoundsToCents;
  * Amounts in cents. Payslip amounts are stored in euros (`grossPay`,
  * `vakantiegeldReserved`) and read here into cents.
  *
- * @spec openspec/changes/payroll-reservation-payouts/specs/payroll-reservation-payouts/spec.md#requirement-holiday-allowance-shall-be-paid-out-on-the-administrations-schedule-and-on-leaving-req-rsp-002
+ * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-holiday-allowance-shall-be-paid-out-on-the-administrations-schedule-and-on-leaving-req-rsp-002
  */
 class ReservationPayoutService {
 
@@ -81,7 +81,7 @@ class ReservationPayoutService {
 	 *
 	 * @return int The annual wage in cents.
 	 *
-	 * @spec openspec/changes/payroll-reservation-payouts/specs/payroll-reservation-payouts/spec.md#requirement-the-engine-shall-tax-a-special-payment-at-the-special-rate-req-rsp-001
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-engine-shall-tax-a-special-payment-at-the-special-rate-req-rsp-001
 	 */
 	public function annualWageReference(array $payslips, array $wage): int {
 		['period' => $period, 'regularWageCents' => $regularWageCents, 'holidayRatePercent' => $holidayRatePercent] = $wage;
@@ -119,7 +119,7 @@ class ReservationPayoutService {
 	 *
 	 * @throws InvalidArgumentException For an unknown kind or a malformed period.
 	 *
-	 * @spec openspec/changes/payroll-reservation-payouts/specs/payroll-reservation-payouts/spec.md#requirement-holiday-allowance-shall-be-paid-out-on-the-administrations-schedule-and-on-leaving-req-rsp-002
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-holiday-allowance-shall-be-paid-out-on-the-administrations-schedule-and-on-leaving-req-rsp-002
 	 */
 	public function basisPeriod(string $kind, string $period): array {
 		$year = self::year(period: $period);
@@ -152,7 +152,7 @@ class ReservationPayoutService {
 	 *
 	 * @throws InvalidArgumentException For an unknown kind.
 	 *
-	 * @spec openspec/changes/payroll-reservation-payouts/specs/payroll-reservation-payouts/spec.md#requirement-holiday-allowance-shall-be-paid-out-on-the-administrations-schedule-and-on-leaving-req-rsp-002
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-holiday-allowance-shall-be-paid-out-on-the-administrations-schedule-and-on-leaving-req-rsp-002
 	 */
 	public function openBalance(string $kind, array $basis): int {
 		['payslips' => $payslips, 'payouts' => $payouts] = $basis;
