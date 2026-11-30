@@ -674,14 +674,17 @@ class PayrollRunServiceTest extends TestCase {
 	}//end testCreatesDraftRunAndAnchorPayslip()
 
 	/**
-	 * payroll-reservation-payouts: in May the holiday allowance is due, but
-	 * the bundled special-rate table is unverified, so it is held and the
-	 * employee listed; the regular payslip is unchanged. The IKB accrues on
-	 * the payslip and an exempt goal is paid on net.
+	 * payroll-reservation-payouts: in May the holiday allowance is due and is
+	 * taxed at the bundled special rate (the published 2026 witte tabel,
+	 * 50.47% at an annual wage of 49,248 with loonheffingskorting); the
+	 * regular wage tax is unchanged. The IKB accrues on the payslip and an
+	 * exempt goal is paid on net. The held path for an unverified table is
+	 * ReservationPayoutRunServiceTest's.
 	 *
 	 * @return void
+	 * @spec openspec/changes/payroll-reservation-payouts/specs/payroll-reservation-payouts/spec.md#requirement-the-engine-shall-tax-a-special-payment-at-the-special-rate-req-rsp-001
 	 */
-	public function testReservePayoutsAreHeldWhileTheSpecialRateIsUnverified(): void {
+	public function testReservePayoutsArePaidAtTheSpecialRate(): void {
 		$records = $this->createMock(HoursRegisterGateway::class);
 		$records->method('loadAll')->willReturnCallback(static fn (string $schema): array => match ($schema) {
 			'IkbSpendRequest' => [['id' => 'req-fee', 'employeeId' => 'emp-1', 'year' => 2026, 'goal' => 'goal', 'ikbGoalId' => 'goal-union', 'amount' => 120.0, 'status' => 'approved', 'settlementPeriod' => '2026-05']],
@@ -700,16 +703,20 @@ class PayrollRunServiceTest extends TestCase {
 
 		$result = $service->runFor('2026-05');
 
-		$this->assertSame([['employeeId' => 'emp-1', 'reason' => 'special-rate-unverified', 'amountCents' => 30400, 'employee' => $result['computed'][0]['employee']]], $result['heldPayouts']);
+		$this->assertArrayNotHasKey('heldPayouts', $result, 'a verified table holds nothing');
 		$payslip = $this->savedFor($fake, 'Payslip')[0];
-		$this->assertArrayNotHasKey('specialPayment', $payslip);
-		$this->assertSame(3800.00, $payslip['grossPay']);
-		$this->assertSame(718.83, $payslip['loonheffing']);
+		$this->assertSame(304.00, $payslip['specialPayment']);
+		$this->assertSame(49248.00, $payslip['annualWageReference']);
+		$this->assertSame(50.47, $payslip['specialTaxRate']);
+		$this->assertSame(153.43, $payslip['specialLoonheffing']);
+		$this->assertSame(4104.00, $payslip['grossPay']);
+		$this->assertSame(718.83, $payslip['loonheffing'], 'the regular chain never sees the special payment');
 		$this->assertSame(380.00, $payslip['ikbAccrued']);
 		$this->assertSame(120.00, $payslip['ikbUntaxedPayment']);
-		$this->assertSame(round(3081.17 + 120.00, 2), $payslip['nettoPay']);
-		$this->assertSame(['ReservationPayout', 'WkrDeclaration'], $saved, 'the exempt goal is paid and recorded; nothing special-rate is');
-	}//end testReservePayoutsAreHeldWhileTheSpecialRateIsUnverified()
+		$this->assertSame(round(3081.17 + 304.00 - 153.43 + 120.00, 2), $payslip['nettoPay']);
+		$this->assertContains('ReservationPayout', $saved);
+		$this->assertContains('WkrDeclaration', $saved);
+	}//end testReservePayoutsArePaidAtTheSpecialRate()
 
 	/**
 	 * 30-procent-regeling (design.md D4/D5): a granted-ruling employee's
