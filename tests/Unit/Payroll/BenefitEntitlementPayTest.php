@@ -155,13 +155,11 @@ class BenefitEntitlementPayTest extends TestCase {
 	 */
 	public function testReadingARegime(): void {
 		$raw = PackFixtures::tables('nl-2026');
-		$bundled = BenefitEntitlementPay::readRegime(TaxTables::fromDocument($raw, 'test'), 'politiek-ambt');
+		$bundled = BenefitEntitlementPay::readRegime(TaxTables::fromDocument($raw, 'test'), 'rvu');
 		self::assertNull($bundled['regime']);
-		self::assertStringStartsWith('regime-unverified (niet bevestigd: specialRegimes.politiek-ambt.taxTableColor', (string)$bundled['reason']);
+		self::assertStringStartsWith('regime-unverified (niet bevestigd: specialRegimes.rvu.taxTableColor', (string)$bundled['reason']);
 
-		foreach (array_keys($raw['parameters']['specialRegimes']['politiek-ambt']) as $key) {
-			$raw['parameters']['specialRegimes']['politiek-ambt'][$key]['verified'] = true;
-		}
+		// The bundled political-office leaves are verified against the Handboek Loonheffingen 2026.
 
 		$verified = BenefitEntitlementPay::readRegime(TaxTables::fromDocument($raw, 'test'), 'politiek-ambt');
 		self::assertNull($verified['reason']);

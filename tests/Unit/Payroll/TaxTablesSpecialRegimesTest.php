@@ -110,7 +110,8 @@ class TaxTablesSpecialRegimesTest extends TestCase {
 
 		self::assertSame(['specialRegimes.wachtgeld.zvwMode'], $tables->specialRegime('wachtgeld')['unverified']);
 		self::assertSame([], $tables->specialRegime('politiek-ambt')['unverified']);
-		self::assertContains('specialRegimes.rvu.thresholdPerMonth', $tables->specialRegime('rvu')['unverified']);
+		self::assertContains('specialRegimes.rvu.zvwMode', $tables->specialRegime('rvu')['unverified']);
+		self::assertNotContains('specialRegimes.rvu.thresholdPerMonth', $tables->specialRegime('rvu')['unverified'], 'the 2026 threshold is verified');
 	}//end testUnverifiedLeavesAreListed()
 
 	/**
