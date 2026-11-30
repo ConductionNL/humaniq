@@ -51,7 +51,7 @@
  * markers; parallel spec files only render seeded state.
  */
 
-import type { APIRequestContext, Page } from "@playwright/test";
+import type { APIRequestContext, Locator, Page } from "@playwright/test";
 
 import { appDialog } from "@conduction/nextcloud-vue/testing/playwright";
 import { expect, request, test } from "@playwright/test";
@@ -125,9 +125,33 @@ function dataCell(page: Page, label: string) {
 		.first();
 }
 
-/** The lifecycle transition button for an action (CnLifecycleActions). */
-function lifecycleButton(page: Page, action: string) {
-	return page.getByTestId(`cn-lifecycle-action-${action}`);
+/**
+ * The lifecycle transition entry for an action (CnLifecycleActions).
+ *
+ * CnDetailPage hands the transitions to its header Actions menu (display
+ * "menu"), so the entry exists only while that menu is open: open it first
+ * when the entry is not on screen yet. The entry keeps its
+ * `cn-lifecycle-action-<action>` testid inside the menu.
+ *
+ * @param page The page.
+ * @param action The transition action id.
+ */
+async function lifecycleButton(page: Page, action: string): Promise<Locator> {
+	const entry = page.getByTestId(`cn-lifecycle-action-${action}`);
+	const menu = page.getByTestId("cn-detail-page-actions");
+	if (!(await entry.isVisible()) && (await menu.count()) > 0) {
+		await menu.first().getByRole("button").first().click();
+		await expect(
+			page.getByTestId("cn-lifecycle-action-submit")
+				.or(page.getByTestId("cn-lifecycle-action-approve"))
+				.or(page.getByTestId("cn-lifecycle-action-reject"))
+				.or(page.getByTestId("cn-lifecycle-action-reopen"))
+				.first(),
+			"the Actions menu lists the record's transitions",
+		).toBeVisible({ timeout: 20_000 });
+	}
+
+	return entry;
 }
 
 test.describe.configure({ mode: "serial" });
@@ -608,10 +632,10 @@ test.describe("hours process — booking, aggregation, approval lifecycle", () =
 		);
 
 		await expect(
-			lifecycleButton(page, "submit"),
+			await lifecycleButton(page, "submit"),
 			"a draft timesheet offers Submit",
 		).toBeVisible({ timeout: 20_000 });
-		await lifecycleButton(page, "submit").click();
+		await (await lifecycleButton(page, "submit")).click();
 
 		await expect(
 			dataCell(page, "Status"),
@@ -653,10 +677,10 @@ test.describe("hours process — booking, aggregation, approval lifecycle", () =
 		page,
 	}) => {
 		await gotoRoute(page, `/timesheets/${jansenTimesheetId}`);
-		await expect(lifecycleButton(page, "approve")).toBeVisible({
+		await expect(await lifecycleButton(page, "approve")).toBeVisible({
 			timeout: 20_000,
 		});
-		await lifecycleButton(page, "approve").click();
+		await (await lifecycleButton(page, "approve")).click();
 		await expect(
 			page.getByTestId("cn-lifecycle-actions-error"),
 			"the guard refusal must surface inline",
@@ -685,10 +709,10 @@ test.describe("hours process — booking, aggregation, approval lifecycle", () =
 			timeout: 15_000,
 		});
 
-		await expect(lifecycleButton(page, "approve")).toBeVisible({
+		await expect(await lifecycleButton(page, "approve")).toBeVisible({
 			timeout: 20_000,
 		});
-		await lifecycleButton(page, "approve").click();
+		await (await lifecycleButton(page, "approve")).click();
 
 		await expect(
 			dataCell(page, "Status"),
@@ -714,15 +738,15 @@ test.describe("hours process — booking, aggregation, approval lifecycle", () =
 		page,
 	}) => {
 		await gotoRoute(page, `/timesheets/${emptyTimesheetId}`);
-		await expect(lifecycleButton(page, "submit")).toBeVisible({
+		await expect(await lifecycleButton(page, "submit")).toBeVisible({
 			timeout: 20_000,
 		});
 		await expect(
-			lifecycleButton(page, "approve"),
+			await lifecycleButton(page, "approve"),
 			"draft offers no approve transition",
 		).toHaveCount(0);
 
-		await lifecycleButton(page, "submit").click();
+		await (await lifecycleButton(page, "submit")).click();
 		await expect(
 			page.getByTestId("cn-lifecycle-actions-error"),
 			"the empty-timesheet refusal must surface with the Dutch guard message",
@@ -831,10 +855,10 @@ test.describe("hours process — booking, aggregation, approval lifecycle", () =
 		).toContainText("komt niet overeen", { timeout: 15_000 });
 
 		await expect(
-			lifecycleButton(page, "submit"),
+			await lifecycleButton(page, "submit"),
 			"rejected offers Submit",
 		).toBeVisible({ timeout: 15_000 });
-		await lifecycleButton(page, "submit").click();
+		await (await lifecycleButton(page, "submit")).click();
 
 		await expect(
 			dataCell(page, "Status"),
