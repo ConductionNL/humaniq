@@ -20,7 +20,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/payroll-special-regimes
+ * @spec openspec/specs/payroll-special-regimes/spec.md
  */
 
 declare(strict_types=1);
@@ -125,7 +125,7 @@ class TaxTablesSpecialRegimesTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	public function testTheEarlyRetirementTreatmentFollowsTheWageKind(): void {
 		$tables = TaxTables::fromDocument(PackFixtures::tables('nl-2026'), 'test');

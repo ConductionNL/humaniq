@@ -39,7 +39,7 @@ final class InsuranceTariffs {
 	 * @param bool $verzekeringsplichtig Whether the employee is verzekeringsplichtig for the werknemersverzekeringen (dga-payroll-mode). `false` for a DGA — zeroes Awf/Aof/Wko/Whk; every other component is unaffected.
 	 * @param string $zvwMode `werkgeversheffing` (the employer's levy, default) or `inhouding` (the contribution withheld from net pay, payroll-special-regimes D3).
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	public function __construct(
 		public readonly string $awfTariff,

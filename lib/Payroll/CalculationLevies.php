@@ -38,7 +38,7 @@ final class CalculationLevies {
 	 * @param int $rvuThresholdCents The early-retirement final-levy threshold for the period, in cents; 0 when the wage is no early-retirement benefit (payroll-special-regimes D4).
 	 * @param float $rvuFinalLevyRate The early-retirement final-levy rate on the percentage scale (0-100), read from the regime's tables leaf.
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	public function __construct(
 		public readonly WageTaxElection $wageTax,

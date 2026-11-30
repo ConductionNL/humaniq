@@ -24,7 +24,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/payroll-special-regimes
+ * @spec openspec/specs/payroll-special-regimes/spec.md
  */
 
 declare(strict_types=1);
@@ -530,7 +530,7 @@ class PayrollRunServiceSpecialRegimesTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	public function testTheWageKindPicksTheEarlyRetirementTreatment(): void {
 		[$service, $fake] = $this->service(['Employee' => [$this->person()], 'BenefitEntitlement' => [$this->entitlement(['wageKind' => 'former-employment'])]], verified: false);
@@ -614,7 +614,7 @@ class PayrollRunServiceSpecialRegimesTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/payroll-special-regimes/specs/payroll-special-regimes/spec.md#scenario-a-lump-sum-at-the-special-rate
+	 * @spec openspec/specs/payroll-special-regimes/spec.md#scenario-a-lump-sum-at-the-special-rate
 	 */
 	public function testALumpSumAtTheSpecialRate(): void {
 		$rows = [
@@ -646,7 +646,7 @@ class PayrollRunServiceSpecialRegimesTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/payroll-special-regimes/specs/payroll-special-regimes/spec.md#scenario-a-lump-sum-at-the-special-rate
+	 * @spec openspec/specs/payroll-special-regimes/spec.md#scenario-a-lump-sum-at-the-special-rate
 	 */
 	public function testALumpSumWithoutAnAnnualWageIsNotPaid(): void {
 		$rows = [

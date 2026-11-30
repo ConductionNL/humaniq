@@ -7,7 +7,7 @@
  * @category Test
  * @package  OCA\Humaniq\Tests\Unit\Settings
  *
- * @spec openspec/changes/payroll-special-regimes/tasks.md
+ * @spec openspec/changes/archive/2026-11-30-payroll-special-regimes/tasks.md
  */
 
 declare(strict_types=1);

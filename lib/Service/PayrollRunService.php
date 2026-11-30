@@ -155,7 +155,7 @@
  * @spec openspec/specs/fleet-bijtelling/spec.md#REQ-FLEET-003
  * @spec openspec/specs/dga-payroll-mode/spec.md#REQ-DGA-001
  * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-001
- * @spec openspec/changes/payroll-special-regimes
+ * @spec openspec/specs/payroll-special-regimes/spec.md
  */
 
 declare(strict_types=1);
@@ -676,7 +676,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @return array<string, mixed> The slip with `regimeKey`, `regime` and, when unverified, `skip`.
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	private function withContractRegime(array $state, array $slip): array {
 		$slip['regimeKey'] = BenefitEntitlementPay::regimeOfContract($slip['contract']);
@@ -1048,7 +1048,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @return array{0: string, 1: bool, 2: string}
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	private static function regimeElection(array $slip, bool $insured): array {
 		$regime = ($slip['regime'] ?? null);
@@ -2151,7 +2151,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @return array<string, array<string, mixed>>
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	private function benefitPayslipsByEntitlementId(string $runId): array {
 		$out = [];
@@ -2179,7 +2179,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @return array<string, mixed>|null A failed outcome, or null.
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	private function payBenefits(array &$state, array $employees): ?array {
 		$byKey = $this->employeesByKey(employees: $employees);
@@ -2211,7 +2211,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @return array<string, array<string, mixed>>
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	private function employeesByKey(array $employees): array {
 		$byKey = [];
@@ -2234,7 +2234,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	private function benefitSlip(array $state, array $entitlement, ?array $employee): array {
 		$slip = [
@@ -2281,7 +2281,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @return string|null
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	private function benefitSkipReason(array $state, array $slip): ?string {
 		return ($this->benefitKindSkipReason(slip: $slip) ?? $this->benefitPaySkipReason(state: $state, slip: $slip));
@@ -2295,7 +2295,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @return string|null The reason, or null.
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	private function benefitKindSkipReason(array $slip): ?string {
 		$entitlement = $slip['entitlement'];
@@ -2325,7 +2325,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @return string|null The reason, or null.
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	private function benefitPaySkipReason(array $state, array $slip): ?string {
 		$amount = BenefitEntitlementPay::grossFor(entitlement: $slip['entitlement'], period: $state['period']);
@@ -2357,8 +2357,8 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @return CalculationInput
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
-	 * @spec openspec/changes/payroll-special-regimes/specs/payroll-special-regimes/spec.md#scenario-a-lump-sum-at-the-special-rate
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
+	 * @spec openspec/specs/payroll-special-regimes/spec.md#scenario-a-lump-sum-at-the-special-rate
 	 */
 	private function benefitInput(array $state, array $slip): CalculationInput {
 		$employee = $slip['employee'];
@@ -2389,7 +2389,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @return SpecialPayment|null
 	 *
-	 * @spec openspec/changes/payroll-special-regimes/specs/payroll-special-regimes/spec.md#scenario-a-lump-sum-at-the-special-rate
+	 * @spec openspec/specs/payroll-special-regimes/spec.md#scenario-a-lump-sum-at-the-special-rate
 	 */
 	private function lumpSumPayment(array $state, array $slip): ?SpecialPayment {
 		$employeeId = (string)$slip['employeeId'];
@@ -2422,7 +2422,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @return array<string, mixed>|null A failed outcome, or null.
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	private function recordBenefitSlip(array &$state, array $slip): ?array {
 		$payload = array_merge(
@@ -2460,7 +2460,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	private function regimeFields(?string $regimeKey, CalculationResult $result): array {
 		if ($regimeKey === null) {
