@@ -682,7 +682,7 @@ class PayrollRunServiceTest extends TestCase {
 	 * ReservationPayoutRunServiceTest's.
 	 *
 	 * @return void
-	 * @spec openspec/changes/payroll-reservation-payouts/specs/payroll-reservation-payouts/spec.md#requirement-the-engine-shall-tax-a-special-payment-at-the-special-rate-req-rsp-001
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-engine-shall-tax-a-special-payment-at-the-special-rate-req-rsp-001
 	 */
 	public function testReservePayoutsArePaidAtTheSpecialRate(): void {
 		$records = $this->createMock(HoursRegisterGateway::class);

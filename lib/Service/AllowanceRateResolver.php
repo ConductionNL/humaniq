@@ -22,7 +22,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/payroll-reservation-payouts/specs/payroll-reservation-payouts/spec.md#requirement-an-end-of-year-payment-shall-be-reserved-and-paid-when-a-rate-applies-req-rsp-003
+ * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-an-end-of-year-payment-shall-be-reserved-and-paid-when-a-rate-applies-req-rsp-003
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ use OCA\Humaniq\Standards\CaoRegistry;
 /**
  * Contract rate first, confirmed CAO rate second.
  *
- * @spec openspec/changes/payroll-reservation-payouts/specs/payroll-reservation-payouts/spec.md#requirement-an-end-of-year-payment-shall-be-reserved-and-paid-when-a-rate-applies-req-rsp-003
+ * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-an-end-of-year-payment-shall-be-reserved-and-paid-when-a-rate-applies-req-rsp-003
  *
  * @SuppressWarnings(PHPMD.StaticAccess) CaoRegistry is the static corpus reader the terms resolver uses too.
  */
@@ -61,7 +61,7 @@ class AllowanceRateResolver {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) CaoRegistry is the static corpus reader the terms resolver uses too.
 	 *
-	 * @spec openspec/changes/payroll-reservation-payouts/specs/payroll-reservation-payouts/spec.md#requirement-an-end-of-year-payment-shall-be-reserved-and-paid-when-a-rate-applies-req-rsp-003
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-an-end-of-year-payment-shall-be-reserved-and-paid-when-a-rate-applies-req-rsp-003
 	 */
 	public function rate(array $contract, string $allowance): ?float {
 		if (isset(self::ALLOWANCES[$allowance]) === false) {
