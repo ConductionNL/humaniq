@@ -20,7 +20,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/payroll-special-regimes
+ * @spec openspec/specs/payroll-special-regimes/spec.md
  */
 
 declare(strict_types=1);

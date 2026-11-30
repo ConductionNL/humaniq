@@ -435,7 +435,7 @@ final class CalculationResult {
 	 *
 	 * @return int
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	private static function optionalStepCents(PackRunResult $out, string $id): int {
 		try {
@@ -453,7 +453,7 @@ final class CalculationResult {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	private static function zvwModeOf(PackRunResult $out): string {
 		try {

@@ -19,7 +19,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/payroll-special-regimes
+ * @spec openspec/specs/payroll-special-regimes/spec.md
  */
 
 declare(strict_types=1);
@@ -80,7 +80,7 @@ class BenefitEntitlementPayTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/payroll-special-regimes/specs/payroll-special-regimes/spec.md#scenario-a-lump-sum-at-the-special-rate
+	 * @spec openspec/specs/payroll-special-regimes/spec.md#scenario-a-lump-sum-at-the-special-rate
 	 */
 	public function testTheMonthsALumpSumCovers(): void {
 		$lumpSum = ['paymentMode' => 'lump-sum', 'startDate' => '2024-10-01', 'endDate' => '2026-09-30'];

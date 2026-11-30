@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/payroll-special-regimes
+ * @spec openspec/specs/payroll-special-regimes/spec.md
  */
 
 declare(strict_types=1);
@@ -64,7 +64,7 @@ final class BenefitEntitlementPay {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	public static function paysIn(array $entitlement, string $period, string $administrationId): bool {
 		if ((string)($entitlement['status'] ?? '') !== 'active') {
@@ -91,7 +91,7 @@ final class BenefitEntitlementPay {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	private static function inAdministration(array $entitlement, string $administrationId): bool {
 		$own = trim((string)($entitlement['administrationId'] ?? ''));
@@ -107,7 +107,7 @@ final class BenefitEntitlementPay {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	private static function coversMonth(array $entitlement, string $period): bool {
 		$first = self::monthOf((string)($entitlement['startDate'] ?? ''));
@@ -127,7 +127,7 @@ final class BenefitEntitlementPay {
 	 *
 	 * @return string|null
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	public static function regimeOfEntitlement(array $entitlement): ?string {
 		return (self::KIND_REGIMES[(string)($entitlement['kind'] ?? '')] ?? null);
@@ -142,7 +142,7 @@ final class BenefitEntitlementPay {
 	 *
 	 * @return string|null
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	public static function wageKindOf(array $entitlement): ?string {
 		$kind = trim((string)($entitlement['wageKind'] ?? ''));
@@ -157,7 +157,7 @@ final class BenefitEntitlementPay {
 	 *
 	 * @return string|null
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	public static function regimeOfContract(?array $contract): ?string {
 		if ($contract === null) {
@@ -180,7 +180,7 @@ final class BenefitEntitlementPay {
 	 *
 	 * @return array{regime: array<string, mixed>|null, reason: string|null}
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	public static function readRegime(TaxTables $tables, string $regime, ?string $wageKind=null): array {
 		try {
@@ -209,7 +209,7 @@ final class BenefitEntitlementPay {
 	 *
 	 * @return array{cents: int, reason: string|null}
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	public static function grossFor(array $entitlement, string $period): array {
 		if ((string)($entitlement['paymentMode'] ?? '') === 'lump-sum') {
@@ -244,7 +244,7 @@ final class BenefitEntitlementPay {
 	 *
 	 * @return float|null
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	private static function scheduledPercentage(array $schedule, int $month): ?float {
 		foreach ($schedule as $stretch) {
@@ -280,7 +280,7 @@ final class BenefitEntitlementPay {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/payroll-special-regimes/specs/payroll-special-regimes/spec.md#scenario-a-lump-sum-at-the-special-rate
+	 * @spec openspec/specs/payroll-special-regimes/spec.md#scenario-a-lump-sum-at-the-special-rate
 	 */
 	public static function isLumpSum(array $entitlement): bool {
 		return (string)($entitlement['paymentMode'] ?? '') === 'lump-sum';
@@ -295,7 +295,7 @@ final class BenefitEntitlementPay {
 	 *
 	 * @return int|null
 	 *
-	 * @spec openspec/changes/payroll-special-regimes/specs/payroll-special-regimes/spec.md#scenario-a-lump-sum-at-the-special-rate
+	 * @spec openspec/specs/payroll-special-regimes/spec.md#scenario-a-lump-sum-at-the-special-rate
 	 */
 	public static function monthsCovered(array $entitlement): ?int {
 		$last = self::monthOf((string)($entitlement['endDate'] ?? ''));

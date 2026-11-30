@@ -59,7 +59,7 @@ final class CalculationInputMapper {
 	 * @spec openspec/specs/jurisdiction-packs/spec.md#REQ-JP-007
 	 * @spec openspec/specs/30-procent-regeling/spec.md#REQ-30P-003
 	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-engine-shall-tax-a-special-payment-at-the-special-rate-req-rsp-001
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 * @spec openspec/specs/payroll-pension-premium/spec.md#REQ-PPP-001
 	 */
 	public function toPackInputs(CalculationInput $input): array {

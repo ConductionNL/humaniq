@@ -636,7 +636,7 @@ final class TaxTables {
 	 *
 	 * @throws \RuntimeException When the tables carry no such regime or it lacks a required leaf.
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	public function specialRegime(string $regime, ?string $wageKind=null): array {
 		$node = $this->leaf(['specialRegimes', $regime]);
@@ -676,7 +676,7 @@ final class TaxTables {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	private static function wageKindOrDefault(?string $wageKind): string {
 		$kind = trim((string)$wageKind);
@@ -692,7 +692,7 @@ final class TaxTables {
 	 *
 	 * @return list<string>
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	private static function unverifiedLeaves(array $node, string $path): array {
 		$unverified = [];
@@ -717,7 +717,7 @@ final class TaxTables {
 	 *
 	 * @return array{0: int, 1: float}
 	 *
-	 * @spec openspec/changes/payroll-special-regimes
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	private function finalLevyOf(array $node, string $regime): array {
 		if (array_key_exists('thresholdPerMonth', $node) === false && array_key_exists('finalLevyRate', $node) === false) {
