@@ -110,9 +110,53 @@ class TaxTablesSpecialRegimesTest extends TestCase {
 
 		self::assertSame(['specialRegimes.wachtgeld.zvwMode'], $tables->specialRegime('wachtgeld')['unverified']);
 		self::assertSame([], $tables->specialRegime('politiek-ambt')['unverified']);
-		self::assertContains('specialRegimes.rvu.zvwMode', $tables->specialRegime('rvu')['unverified']);
-		self::assertNotContains('specialRegimes.rvu.thresholdPerMonth', $tables->specialRegime('rvu')['unverified'], 'the 2026 threshold is verified');
+		self::assertSame([], $tables->specialRegime('rvu')['unverified'], 'the 2026 RVU leaves of a former employment are verified');
+		self::assertSame(
+			['specialRegimes.rvu.wageKinds.current-employment.werknemersverzekeringen'],
+			$tables->specialRegime('rvu', 'current-employment')['unverified']
+		);
 	}//end testUnverifiedLeavesAreListed()
+
+	/**
+	 * The early-retirement treatment follows the wage kind: a former employment
+	 * reads the green table and the withheld Zvw contribution, a current one the
+	 * white table and the employer's levy; no wage kind reads a former employment,
+	 * and both share the threshold and levy rate.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/payroll-special-regimes
+	 */
+	public function testTheEarlyRetirementTreatmentFollowsTheWageKind(): void {
+		$tables = TaxTables::fromDocument(PackFixtures::tables('nl-2026'), 'test');
+
+		$former = $tables->specialRegime('rvu', 'former-employment');
+		self::assertSame('groen', $former['taxTableColor']);
+		self::assertSame('inhouding', $former['zvwMode']);
+		self::assertFalse($former['werknemersverzekeringen']);
+		self::assertSame($former, $tables->specialRegime('rvu'));
+
+		$current = $tables->specialRegime('rvu', 'current-employment');
+		self::assertSame('wit', $current['taxTableColor']);
+		self::assertSame('werkgeversheffing', $current['zvwMode']);
+		self::assertSame($former['thresholdPerMonthCents'], $current['thresholdPerMonthCents']);
+		self::assertSame($former['finalLevyRate'], $current['finalLevyRate']);
+
+		// A regime without wage kinds ignores the one given.
+		self::assertSame($tables->specialRegime('politiek-ambt'), $tables->specialRegime('politiek-ambt', 'current-employment'));
+	}//end testTheEarlyRetirementTreatmentFollowsTheWageKind()
+
+	/**
+	 * A wage kind the regime does not carry is refused with its path.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownWageKindIsNamed(): void {
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('specialRegimes.rvu.wageKinds.onbekend');
+
+		TaxTables::fromDocument(PackFixtures::tables('nl-2026'), 'test')->specialRegime('rvu', 'onbekend');
+	}//end testAnUnknownWageKindIsNamed()
 
 	/**
 	 * An unknown regime is refused with its name.

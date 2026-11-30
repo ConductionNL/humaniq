@@ -66,6 +66,15 @@ regime of an entitlement (its `kind`) or of a contract of type `political-office
 values as inputs. When any leaf the regime needs is unverified or a placeholder, the payslip is
 not calculated and the run lists the person with `regime-unverified`.
 
+Where the treatment depends on how the pay qualifies, the regime carries a `wageKinds` object
+with one `taxTableColor` / `werknemersverzekeringen` / `zvwMode` set per wage kind, and the
+regime's other leaves (the RVU threshold and levy rate) apply to every kind. `rvu` has
+`former-employment` (green table, no employee insurance, withheld Zvw; par. 9.3.3 and 8.2.2) and
+`current-employment` (white table, werkgeversheffing; par. 9.3.2 and 8.2.1). The entitlement
+carries `wageKind`; without one the run reads `former-employment`, which is how an RVU paid after
+the employment ends qualifies (coordinator decision 2026-11-30 05:15Z, option b, on the
+Handboek's own dependency on how the benefit qualifies).
+
 Alternative considered: hardcode each regime's treatment in the run service. Rejected: the
 treatment is law that changes by year, which is exactly what the tables corpus is for.
 

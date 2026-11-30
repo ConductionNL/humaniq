@@ -261,6 +261,30 @@ class PayrollRunServiceSpecialRegimesTest extends TestCase {
 	}//end fakeObjectService()
 
 	/**
+	 * Every value leaf under a table node marked verified, wage-kind sets included.
+	 *
+	 * @param array<string, mixed> $node The table node.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function allVerified(array $node): array {
+		foreach ($node as $key => $child) {
+			if (is_array($child) === false) {
+				continue;
+			}
+
+			if (array_key_exists('value', $child) === true) {
+				$node[$key]['verified'] = true;
+				continue;
+			}
+
+			$node[$key] = self::allVerified($child);
+		}
+
+		return $node;
+	}//end allVerified()
+
+	/**
 	 * The service, with the bundled pack pointed at verified regime tables
 	 * unless the bundled ones are asked for.
 	 *
@@ -283,15 +307,7 @@ class PayrollRunServiceSpecialRegimesTest extends TestCase {
 		if ($verified === true) {
 			$tables = PackFixtures::tables(self::VERIFIED);
 			$tables['year'] = 2026;
-			foreach ($tables['parameters']['specialRegimes'] as $regime => $leaves) {
-				if (is_array($leaves) === false) {
-					continue;
-				}
-
-				foreach ($leaves as $key => $leaf) {
-					$tables['parameters']['specialRegimes'][$regime][$key]['verified'] = true;
-				}
-			}
+			$tables['parameters']['specialRegimes'] = self::allVerified($tables['parameters']['specialRegimes']);
 
 			TaxTables::useSource(
 				static fn (): TaxTableSourceInterface => new class($tables) implements TaxTableSourceInterface {
@@ -506,6 +522,36 @@ class PayrollRunServiceSpecialRegimesTest extends TestCase {
 		self::assertStringStartsWith('regime-unverified', $result['skipped'][0]['reason']);
 		self::assertStringContainsString('specialRegimes.wachtgeld.zvwMode', $result['skipped'][0]['reason']);
 	}//end testAnUnverifiedRegimePaysNothing()
+
+	/**
+	 * On the bundled tables the RVU of a former employment is paid on the green
+	 * table with the withheld Zvw contribution, and one of a current employment
+	 * stops on the leaf a maintainer has not confirmed yet.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/payroll-special-regimes
+	 */
+	public function testTheWageKindPicksTheEarlyRetirementTreatment(): void {
+		[$service, $fake] = $this->service(['Employee' => [$this->person()], 'BenefitEntitlement' => [$this->entitlement(['wageKind' => 'former-employment'])]], verified: false);
+
+		$result = $service->runFor('2026-07');
+
+		self::assertSame([], $result['skipped']);
+		$payslips = $this->savedFor($fake, 'Payslip');
+		self::assertCount(1, $payslips);
+		self::assertSame('groen', $payslips[0]['engineInputSnapshot']['taxTableColor']);
+		self::assertSame('inhouding', $payslips[0]['zvwMode']);
+		self::assertSame(0.0, $payslips[0]['werknemersverzekeringen']);
+
+		[$service, $fake] = $this->service(['Employee' => [$this->person()], 'BenefitEntitlement' => [$this->entitlement(['wageKind' => 'current-employment'])]], verified: false);
+
+		$result = $service->runFor('2026-07');
+
+		self::assertSame([], $this->savedFor($fake, 'Payslip'));
+		self::assertCount(1, $result['skipped']);
+		self::assertStringContainsString('specialRegimes.rvu.wageKinds.current-employment.werknemersverzekeringen', $result['skipped'][0]['reason']);
+	}//end testTheWageKindPicksTheEarlyRetirementTreatment()
 
 	/**
 	 * An alderman is paid under the political-office regime without employee insurance premiums.

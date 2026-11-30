@@ -622,7 +622,15 @@ final class TaxTables {
 	 * unverified or a placeholder; the run refuses to pay under a regime while
 	 * that list is not empty.
 	 *
-	 * @param string $regime The regime key (`rvu`, `wachtgeld`, `politiek-ambt`).
+	 * A regime whose treatment depends on how the pay qualifies carries a
+	 * `wageKinds` object: one set of `taxTableColor`, `werknemersverzekeringen`
+	 * and `zvwMode` leaves per wage kind (`former-employment`,
+	 * `current-employment`). The wage kind picks that set; without one, the
+	 * regime reads `former-employment`. A wage kind the regime does not carry
+	 * is refused like a missing regime.
+	 *
+	 * @param string      $regime   The regime key (`rvu`, `wachtgeld`, `politiek-ambt`).
+	 * @param string|null $wageKind The wage kind of the pay, or null for the default.
 	 *
 	 * @return array{taxTableColor: string, werknemersverzekeringen: bool, zvwMode: string, thresholdPerMonthCents: int, finalLevyRate: float, unverified: list<string>}
 	 *
@@ -630,36 +638,63 @@ final class TaxTables {
 	 *
 	 * @spec openspec/changes/payroll-special-regimes
 	 */
-	public function specialRegime(string $regime): array {
+	public function specialRegime(string $regime, ?string $wageKind=null): array {
 		$node = $this->leaf(['specialRegimes', $regime]);
 		if (is_array($node) === false) {
 			throw new RuntimeException('TaxTables (' . $this->id . '): ontbrekende parameter "specialRegimes.' . $regime . '".');
 		}
 
 		[$threshold, $rate] = $this->finalLevyOf(node: $node, regime: $regime);
+		$treatment = ['specialRegimes', $regime];
+		$unverified = self::unverifiedLeaves(node: $node, path: 'specialRegimes.' . $regime);
+		if (array_key_exists('wageKinds', $node) === true) {
+			$kind = self::wageKindOrDefault($wageKind);
+			$treatment = ['specialRegimes', $regime, 'wageKinds', $kind];
+			$kindNode = $this->leaf($treatment);
+			$unverified = array_merge(
+				$unverified,
+				self::unverifiedLeaves(node: (is_array($kindNode) === true ? $kindNode : []), path: implode('.', $treatment))
+			);
+		}
 
 		return [
-			'taxTableColor' => (string)$this->leaf(['specialRegimes', $regime, 'taxTableColor', 'value']),
-			'werknemersverzekeringen' => (bool)$this->leaf(['specialRegimes', $regime, 'werknemersverzekeringen', 'value']),
-			'zvwMode' => (string)$this->leaf(['specialRegimes', $regime, 'zvwMode', 'value']),
+			'taxTableColor' => (string)$this->leaf([...$treatment, 'taxTableColor', 'value']),
+			'werknemersverzekeringen' => (bool)$this->leaf([...$treatment, 'werknemersverzekeringen', 'value']),
+			'zvwMode' => (string)$this->leaf([...$treatment, 'zvwMode', 'value']),
 			'thresholdPerMonthCents' => $threshold,
 			'finalLevyRate' => $rate,
-			'unverified' => self::unverifiedLeaves(node: $node, regime: $regime),
+			'unverified' => $unverified,
 		];
 
 	}//end specialRegime()
 
 	/**
+	 * The wage kind a regime with `wageKinds` reads: the given one, or
+	 * `former-employment` when none is given.
+	 *
+	 * @param string|null $wageKind The wage kind of the pay, or null.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/payroll-special-regimes
+	 */
+	private static function wageKindOrDefault(?string $wageKind): string {
+		$kind = trim((string)$wageKind);
+
+		return $kind === '' ? 'former-employment' : $kind;
+	}//end wageKindOrDefault()
+
+	/**
 	 * The paths of a regime's value leaves that are not verified, or still a placeholder.
 	 *
-	 * @param array<string, mixed> $node   The regime's node.
-	 * @param string               $regime The regime key.
+	 * @param array<string, mixed> $node The regime's node, or one wage kind's node of it.
+	 * @param string               $path The node's dotted path.
 	 *
 	 * @return list<string>
 	 *
 	 * @spec openspec/changes/payroll-special-regimes
 	 */
-	private static function unverifiedLeaves(array $node, string $regime): array {
+	private static function unverifiedLeaves(array $node, string $path): array {
 		$unverified = [];
 		foreach ($node as $key => $leaf) {
 			if (is_array($leaf) === false || array_key_exists('value', $leaf) === false) {
@@ -667,7 +702,7 @@ final class TaxTables {
 			}
 
 			if (($leaf['verified'] ?? false) !== true || ($leaf['placeholder'] ?? false) === true) {
-				$unverified[] = 'specialRegimes.' . $regime . '.' . $key;
+				$unverified[] = $path . '.' . $key;
 			}
 		}
 

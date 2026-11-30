@@ -3858,6 +3858,7 @@
                 },
                 "employeeId": "@ref:employee-degroot",
                 "kind": "rvu",
+                "wageKind": "former-employment",
                 "decisionReference": "RVU-2026-0006",
                 "startDate": "2026-07-01",
                 "paymentMode": "periodic",

@@ -134,6 +134,23 @@ final class BenefitEntitlementPay {
 	}//end regimeOfEntitlement()
 
 	/**
+	 * The wage kind an entitlement records (`former-employment` or
+	 * `current-employment`), or null when it records none, so the regime
+	 * reads its default.
+	 *
+	 * @param array<string, mixed> $entitlement The BenefitEntitlement row.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/changes/payroll-special-regimes
+	 */
+	public static function wageKindOf(array $entitlement): ?string {
+		$kind = trim((string)($entitlement['wageKind'] ?? ''));
+
+		return $kind === '' ? null : $kind;
+	}//end wageKindOf()
+
+	/**
 	 * The regime key a contract's type selects, or null for an ordinary contract.
 	 *
 	 * @param array<string, mixed>|null $contract The EmploymentContract row.
@@ -154,18 +171,23 @@ final class BenefitEntitlementPay {
 	 * Read a regime from the tables, or the reason it may not be paid under:
 	 * the tables carry no such regime, or one of its leaves is unverified.
 	 *
-	 * @param TaxTables $tables The run's tables.
-	 * @param string    $regime The regime key.
+	 * A regime whose treatment depends on the wage kind reads the set for the
+	 * given one (an entitlement's `wageKind`); null reads the default.
+	 *
+	 * @param TaxTables   $tables   The run's tables.
+	 * @param string      $regime   The regime key.
+	 * @param string|null $wageKind The wage kind of the pay, or null.
 	 *
 	 * @return array{regime: array<string, mixed>|null, reason: string|null}
 	 *
 	 * @spec openspec/changes/payroll-special-regimes
 	 */
-	public static function readRegime(TaxTables $tables, string $regime): array {
+	public static function readRegime(TaxTables $tables, string $regime, ?string $wageKind=null): array {
 		try {
-			$values = $tables->specialRegime($regime);
+			$values = $tables->specialRegime(regime: $regime, wageKind: $wageKind);
 		} catch (RuntimeException $e) {
-			return ['regime' => null, 'reason' => 'regime-unverified (de tabellen ' . $tables->id() . ' kennen het regime ' . $regime . ' niet)'];
+			$what = ($wageKind === null ? $regime : $regime . ' (' . $wageKind . ')');
+			return ['regime' => null, 'reason' => 'regime-unverified (de tabellen ' . $tables->id() . ' kennen het regime ' . $what . ' niet)'];
 		}
 
 		if ($values['unverified'] !== []) {

@@ -126,8 +126,14 @@ one object per regime key: `rvu` (early-retirement benefit), `wachtgeld`
 Each regime has the leaves `taxTableColor` (`wit` or `groen`),
 `werknemersverzekeringen` (boolean) and `zvwMode` (`werkgeversheffing` or
 `inhouding`); `rvu` also has `thresholdPerMonth` (euro) and `finalLevyRate`
-(percentage). `TaxTables::specialRegime()` reads a regime and lists every leaf
-that is unverified or a placeholder; the payroll run pays nothing under a regime
+(percentage). A regime whose treatment depends on how the pay qualifies holds
+those three leaves per wage kind under `wageKinds` (`former-employment`,
+`current-employment`) instead of directly; `rvu` does, because the Handboek
+Loonheffingen treats an RVU benefit as wage from a former or a current
+employment depending on how it qualifies. `TaxTables::specialRegime()` reads a
+regime, for a regime with `wageKinds` the set of the given wage kind (the
+BenefitEntitlement's `wageKind`, default `former-employment`), and lists every
+leaf it read that is unverified or a placeholder; the payroll run pays nothing under a regime
 while that list is not empty and reports the person as `regime-unverified`.
 The group is not a required group, so an uploaded table set without it still
 loads; a run that needs a regime it lacks refuses that payslip.

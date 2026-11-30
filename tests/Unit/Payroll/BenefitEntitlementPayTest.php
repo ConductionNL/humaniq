@@ -146,6 +146,9 @@ class BenefitEntitlementPayTest extends TestCase {
 		self::assertSame('politiek-ambt', BenefitEntitlementPay::regimeOfContract(['type' => 'political-office']));
 		self::assertNull(BenefitEntitlementPay::regimeOfContract(['type' => 'permanent']));
 		self::assertNull(BenefitEntitlementPay::regimeOfContract(null));
+		self::assertSame('current-employment', BenefitEntitlementPay::wageKindOf(['wageKind' => 'current-employment']));
+		self::assertNull(BenefitEntitlementPay::wageKindOf(['wageKind' => ' ']));
+		self::assertNull(BenefitEntitlementPay::wageKindOf([]));
 	}//end testTheRegimeKeys()
 
 	/**
@@ -155,9 +158,24 @@ class BenefitEntitlementPayTest extends TestCase {
 	 */
 	public function testReadingARegime(): void {
 		$raw = PackFixtures::tables('nl-2026');
-		$bundled = BenefitEntitlementPay::readRegime(TaxTables::fromDocument($raw, 'test'), 'rvu');
-		self::assertNull($bundled['regime']);
-		self::assertStringStartsWith('regime-unverified (niet bevestigd: specialRegimes.rvu.taxTableColor', (string)$bundled['reason']);
+		// The bundled RVU leaves of a former employment are verified (coordinator
+		// decision 2026-11-30, option b); those of a current employment are not all.
+		$former = BenefitEntitlementPay::readRegime(TaxTables::fromDocument($raw, 'test'), 'rvu', 'former-employment');
+		self::assertNull($former['reason']);
+		self::assertSame('groen', $former['regime']['taxTableColor']);
+
+		$current = BenefitEntitlementPay::readRegime(TaxTables::fromDocument($raw, 'test'), 'rvu', 'current-employment');
+		self::assertNull($current['regime']);
+		self::assertSame('regime-unverified (niet bevestigd: specialRegimes.rvu.wageKinds.current-employment.werknemersverzekeringen)', $current['reason']);
+
+		$unknown = BenefitEntitlementPay::readRegime(TaxTables::fromDocument($raw, 'test'), 'rvu', 'onbekend');
+		self::assertStringContainsString('kennen het regime rvu (onbekend) niet', (string)$unknown['reason']);
+
+		// A record whose kind's leaves are unverified is still refused with their paths.
+		$raw['parameters']['specialRegimes']['wachtgeld']['zvwMode']['verified'] = false;
+		$wachtgeld = BenefitEntitlementPay::readRegime(TaxTables::fromDocument($raw, 'test'), 'wachtgeld');
+		self::assertNull($wachtgeld['regime']);
+		self::assertStringContainsString('specialRegimes.wachtgeld.zvwMode', (string)$wachtgeld['reason']);
 
 		// The bundled political-office leaves are verified against the Handboek Loonheffingen 2026.
 
