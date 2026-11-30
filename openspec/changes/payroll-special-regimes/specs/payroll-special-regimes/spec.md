@@ -34,7 +34,11 @@ https://www.tenderned.nl/aankondigingen/overzicht/415227.
 The tax table colour, whether employee insurances apply, the Zvw mode and, for early retirement,
 the monthly threshold and final-levy rate SHALL come from the regime's leaves in the tables
 corpus. When a leaf the regime needs is unverified or a placeholder, the run SHALL NOT compute
-that payslip and SHALL list the person with the reason.
+that payslip and SHALL list the person with the reason. Where the treatment depends on how the
+benefit qualifies (an RVU benefit as wage from a former or a current employment, Handboek
+Loonheffingen 2026 par. 8.2.1, 8.2.2, 9.3.2 and 9.3.3), the entitlement SHALL record its
+`wageKind` and the run SHALL read the leaves of that wage kind; an entitlement without one reads
+`former-employment`.
 
 Rows: `dm-rvu`, `td-political-office-holders` (humaniq matrix).
 
@@ -44,6 +48,18 @@ Rows: `dm-rvu`, `td-political-office-holders` (humaniq matrix).
 - **GIVEN** the wachtgeld regime's Zvw leaf marked as a placeholder
 - **WHEN** the run reaches an active wachtgeld entitlement
 - **THEN** no payslip is written for it and the run lists the person as `regime-unverified`
+
+#### Scenario: The wage kind picks the RVU treatment
+
+@e2e exclude Payroll-run outcome with no screen of its own; verified by PayrollRunServiceSpecialRegimesTest::testTheWageKindPicksTheEarlyRetirementTreatment and TaxTablesSpecialRegimesTest::testTheEarlyRetirementTreatmentFollowsTheWageKind
+- **GIVEN** an active RVU entitlement with `wageKind` `former-employment` (the default), and one
+  with `wageKind` `current-employment`
+- **WHEN** the run reaches them
+- **THEN** the first is paid on the green table with the withheld Zvw contribution and no
+  employee insurance premiums, read from `specialRegimes.rvu.wageKinds.former-employment`
+- **AND** the second reads `specialRegimes.rvu.wageKinds.current-employment` (white table,
+  werkgeversheffing) and, while a leaf of that set is unverified, is listed as
+  `regime-unverified` naming that leaf
 
 ### Requirement: The engine SHALL withhold Zvw when the regime says so and SHALL compute the RVU final levy (REQ-PSR-003)
 

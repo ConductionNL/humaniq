@@ -2251,7 +2251,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 			return $slip;
 		}
 
-		$slip['regime'] = BenefitEntitlementPay::readRegime(tables: $state['tables'], regime: (string)$slip['regimeKey'])['regime'];
+		$slip['regime'] = BenefitEntitlementPay::readRegime(tables: $state['tables'], regime: (string)$slip['regimeKey'], wageKind: BenefitEntitlementPay::wageKindOf($slip['entitlement']))['regime'];
 		$slip['grossCents'] = BenefitEntitlementPay::grossFor(entitlement: $entitlement, period: $state['period'])['cents'];
 		$slip['special'] = null;
 		if (BenefitEntitlementPay::isLumpSum(entitlement: $entitlement) === true) {
@@ -2333,7 +2333,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 			return $amount['reason'];
 		}
 
-		$reason = BenefitEntitlementPay::readRegime(tables: $state['tables'], regime: (string)$slip['regimeKey'])['reason'];
+		$reason = BenefitEntitlementPay::readRegime(tables: $state['tables'], regime: (string)$slip['regimeKey'], wageKind: BenefitEntitlementPay::wageKindOf($slip['entitlement']))['reason'];
 		if ($reason !== null) {
 			return $reason;
 		}

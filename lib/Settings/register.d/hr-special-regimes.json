@@ -27,7 +27,7 @@
                     ]
                 },
                 "icon": "CashClock",
-                "version": "0.1.0",
+                "version": "0.2.0",
                 "title": "Benefit entitlement",
                 "description": "A benefit the organisation pays a person under a decision, such as an early-retirement benefit or a former office holder's benefit. Paid as its own payslip.",
                 "type": "object",
@@ -92,6 +92,20 @@
                         },
                         "title": "Kind",
                         "description": "Which benefit this is. It selects the tax treatment."
+                    },
+                    "wageKind": {
+                        "type": "string",
+                        "enum": [
+                            "former-employment",
+                            "current-employment"
+                        ],
+                        "default": "former-employment",
+                        "x-enum-labels": {
+                            "former-employment": "Wage from a former employment",
+                            "current-employment": "Wage from a current employment"
+                        },
+                        "title": "Wage kind",
+                        "description": "Whether the benefit counts as wage from a former or a current employment. It selects the tax table colour, employee insurance and the Zvw contribution of the benefit's kind. Most early-retirement benefits are paid after the employment ends: former employment."
                     },
                     "decisionReference": {
                         "type": "string",

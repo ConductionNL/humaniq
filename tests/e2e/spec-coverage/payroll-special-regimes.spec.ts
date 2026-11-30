@@ -12,8 +12,11 @@
  * `employee-wethouder` (EMP-0040) on `contract-wethouder-ambt`. The screenshots
  * of both payslips are attached to the report.
  *
- * Until a maintainer verifies the `specialRegimes` leaves of nl-2026 the run
- * skips both people as regime-unverified, and so do these tests, naming that.
+ * The political-office leaves and the RVU leaves of a former employment (the
+ * seeded benefit's `wageKind`) are verified against the Handboek Loonheffingen
+ * 2026, so both payslips are calculated. Should a leaf a person needs be
+ * unverified again, the run skips that person as regime-unverified, and so do
+ * these tests, naming that.
  *
  * WHAT THE UNIT TESTS CANNOT SHOW. PayrollRunServiceTest writes the benefit
  * payslip and the alderman's insurance-free payslip over a gateway double;
@@ -33,17 +36,17 @@ import { calculatedRun, idOf, payslipsOf, removeCreated, screenshotOf, seededEmp
 
 /**
  * Skip while the run refuses the person because the regime's table leaves
- * are unverified (payroll-special-regimes D2): every `specialRegimes` leaf of
- * nl-2026 is `verified: false` until a maintainer confirms the figures, and
- * the run then pays nothing rather than a guess. Once they are verified the
- * assertions below run.
+ * are unverified (payroll-special-regimes D2): a `specialRegimes` leaf of
+ * nl-2026 that is `verified: false` makes the run pay nothing rather than a
+ * guess. While the leaves the person needs are verified the assertions below
+ * run.
  *
  * @param employeeId The employee.
  * @return Nothing.
  */
 function skipWhileUnverified(employeeId: string): void {
 	const reason = skippedBy.get(employeeId) || ''
-	test.skip(reason.includes('unverified'), `the run skipped this person: ${reason} (nl-2026 specialRegimes leaves are not verified yet)`)
+	test.skip(reason.includes('unverified'), `the run skipped this person: ${reason} (an nl-2026 specialRegimes leaf is not verified)`)
 }
 
 test.describe.configure({ mode: 'serial' })
