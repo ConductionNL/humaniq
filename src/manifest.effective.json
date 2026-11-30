@@ -14428,6 +14428,7 @@
 				"actionToggles": {
 					"showAdd": false
 				},
+				"allowExport": true,
 				"columns": [
 					{
 						"key": "title",
