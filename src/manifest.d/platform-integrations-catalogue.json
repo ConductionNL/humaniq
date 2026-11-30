@@ -35,6 +35,7 @@
 				"filter": {
 					"app": "humaniq"
 				},
+				"allowExport": true,
 				"showViewAction": false,
 				"actionToggles": {
 					"showAdd": false

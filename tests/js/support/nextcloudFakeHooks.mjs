@@ -10,7 +10,10 @@
  * @spec exclude test support, not product behaviour
  */
 
-const SRC = /\/src\//
+// This app's own src/ only: a library under node_modules ships a src/ folder
+// of its own (@conduction/nextcloud-vue/src/...), and its imports must reach
+// the real packages.
+const SRC = /^(?!.*\/node_modules\/).*\/src\//
 const FAKED = ['@nextcloud/axios', '@nextcloud/dialogs', '@nextcloud/router']
 
 /**

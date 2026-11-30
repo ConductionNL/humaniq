@@ -42,6 +42,7 @@ use OCA\Humaniq\Service\ShippedFlowAdoption;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -91,6 +92,7 @@ class PayrollRunApprovalGuard implements IEventListener {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) PreSaveEvents::entityOf and ::refuse are the shared reader and refusal every pre-save guard uses.
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		if ($this->marker->isInternal() === true || $this->marker->isShippedImport() === true) {
 			return;
