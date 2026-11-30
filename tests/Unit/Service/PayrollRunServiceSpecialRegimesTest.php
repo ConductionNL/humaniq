@@ -529,10 +529,12 @@ class PayrollRunServiceSpecialRegimesTest extends TestCase {
 		self::assertFalse($slip['engineInputSnapshot']['verzekeringsplichtig']);
 		self::assertArrayNotHasKey('benefitEntitlementId', $slip);
 
+		// The bundled political-office leaves are verified (Handboek Loonheffingen
+		// 2026 par. 1.2.5, 8.2.1 and 9.3.2), so the bundled tables pay the alderman too.
 		[$bundled] = $this->service($rows, verified: false);
-		$refused = $bundled->runFor('2026-05');
-		self::assertSame([], $refused['computed']);
-		self::assertStringStartsWith('regime-unverified', $refused['skipped'][0]['reason']);
+		$paid = $bundled->runFor('2026-05');
+		self::assertSame([], $paid['skipped']);
+		self::assertCount(1, $paid['computed']);
 	}//end testAnAldermansPayslip()
 
 	/**
@@ -555,7 +557,7 @@ class PayrollRunServiceSpecialRegimesTest extends TestCase {
 
 		$payslips = $this->savedFor($fake, 'Payslip');
 		self::assertCount(1, $payslips);
-		self::assertSame(round((3000.00 - 2286.00) * 0.52, 2), $payslips[0]['rvuEindheffing']);
+		self::assertSame(round((3000.00 - 2657.00) * 0.577, 2), $payslips[0]['rvuEindheffing']);
 		self::assertCount(1, $result['skipped']);
 		self::assertStringStartsWith('lump-sum-no-term', $result['skipped'][0]['reason']);
 	}//end testTheFinalLevyAndWhatIsNotPaid()
@@ -583,14 +585,14 @@ class PayrollRunServiceSpecialRegimesTest extends TestCase {
 		$payslips = $this->savedFor($fake, 'Payslip');
 		self::assertCount(1, $payslips);
 		self::assertSame(80000.00, $payslips[0]['specialPayment']);
-		self::assertSame(round((80000.00 - (2286.00 * 24)) * 0.52, 2), $payslips[0]['rvuEindheffing'], 'the threshold counts once per month covered');
+		self::assertSame(round((80000.00 - (2657.00 * 24)) * 0.577, 2), $payslips[0]['rvuEindheffing'], 'the threshold counts once per month covered');
 		self::assertGreaterThan(0.0, (float)$payslips[0]['annualWageReference']);
 		self::assertLessThan(80000.00, (float)$payslips[0]['nettoPay'], 'the special rate withholds wage tax on the sum');
 
 		$snapshot = $payslips[0]['engineInputSnapshot'];
 		self::assertSame(0, $snapshot['grossMonthlySalaryCents'], 'never paid as a monthly wage');
 		self::assertSame(8000000, $snapshot['specialPaymentCents']);
-		self::assertSame(228600 * 24, $snapshot['rvuThresholdCents']);
+		self::assertSame(265700 * 24, $snapshot['rvuThresholdCents']);
 	}//end testALumpSumAtTheSpecialRate()
 
 	/**
