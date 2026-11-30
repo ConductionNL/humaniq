@@ -131,6 +131,16 @@ export async function screenshotOf(page: Page, testInfo: TestInfo, path: string,
 	await page.goto(`${APP_URL}${path}`, { waitUntil: 'domcontentloaded' })
 	// Never networkidle: Nextcloud keeps polling, so it never settles (ADR-074 rule 4).
 	await page.locator('main.app-content').first().waitFor({ timeout: 30000 })
+	// The setup wizard opens as a modal over every page while an optional step
+	// is not done, even on a completed setup; close it so the screenshot shows
+	// the page. Closing records nothing.
+	const wizard = page.getByRole('dialog', { name: /Set up Humaniq/ })
+	if (await wizard.waitFor({ timeout: 5000 }).then(() => true, () => false)) {
+		await page.keyboard.press('Escape')
+		await wizard.waitFor({ state: 'hidden', timeout: 5000 }).catch(() => undefined)
+	}
+	// Wait for the detail page to leave its loading state before the capture.
+	await page.getByText(/Still loading/).first().waitFor({ state: 'hidden', timeout: 30000 }).catch(() => undefined)
 	await testInfo.attach(name, { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' })
 }
 
