@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * The week line names the hours on the object in bold, as board DqZaak
+ * The week line names the hours on the object in bold, as board DqCase
  * "Uren registreren" draws "Week 41 · 5 tot en met 11 okt · **11,5 uur** op deze zaak".
  *
  * @spec openspec/specs/hours-leaf/spec.md#requirement-the-week-line-names-the-objects-hours-in-bold

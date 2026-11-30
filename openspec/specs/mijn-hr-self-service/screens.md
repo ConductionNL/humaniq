@@ -1,3 +1,3 @@
 # Screens
 
-- HuMijnHr https://identity.conduction.nl/screens/board?id=humaniq/HuMijnHr
+- HuMyHr https://identity.conduction.nl/screens/board?id=humaniq/HuMyHr

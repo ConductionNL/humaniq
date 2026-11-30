@@ -107,7 +107,7 @@ class ZuiddrechtCaseHoursTest extends TestCase {
 	}//end testEveryTimeEntryNamesTheEmployeeOfItsAccount()
 
 	/**
-	 * Pieter books 2,75 hours today, the Uren figure of DqDagAfsluiten: 2 on the Lindelaan case,
+	 * Pieter books 2,75 hours today, the Uren figure of DqCloseDay: 2 on the Lindelaan case,
 	 * 0,5 on the hearing task of Bezwaar parkeerboete Havenstraat (booked on its case) and
 	 * 0,25 on Parkeervergunningen binnenstad, each with the note he recorded there.
 	 *

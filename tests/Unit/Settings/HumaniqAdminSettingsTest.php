@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Tests for the humaniq admin page (board HuInstellingen).
+ * Tests for the humaniq admin page (board HuSettings).
  *
  * Two things are worth pinning. First the auth posture: the page is a plain
  * ISettings and `appinfo/info.xml` registers it, while the delegated

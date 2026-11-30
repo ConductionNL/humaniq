@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * On a host's board look the compact header is drawn as board DqZaak "Uren
+ * On a host's board look the compact header is drawn as board DqCase "Uren
  * registreren": title, week line and a 34px Actions button on one baseline,
  * the body 14px under that row, so the form's first row stands 16px under the
  * title (r41: 11.5 under a 40px centred row).

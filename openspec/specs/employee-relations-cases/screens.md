@@ -1,3 +1,3 @@
 # Screens
 
-- HuRelatiezaak https://identity.conduction.nl/screens/board?id=humaniq/HuRelatiezaak
+- HuEmployeeRelationsCase https://identity.conduction.nl/screens/board?id=humaniq/HuEmployeeRelationsCase

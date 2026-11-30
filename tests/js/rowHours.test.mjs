@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * The hours leaf on a host's row reads the typed hours and books them when
- * the host records that row's note (DqDagAfsluiten "Uren").
+ * the host records that row's note (DqCloseDay "Uren").
  *
  * @spec openspec/specs/hours-leaf/spec.md#requirement-the-hours-leaf-on-a-row-is-one-hours-field-booked-with-the-rows-note
  */

@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * On a host's board look the hours card stands where board DqZaak "Uren
+ * On a host's board look the hours card stands where board DqCase "Uren
  * registreren" draws it: its three buttons carry none of Nextcloud's 3px
  * button margin (which put the header 3px low and the form 6px low), the week
  * rows touch (one hairline between them, 47px apart), and the source note

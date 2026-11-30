@@ -1,3 +1,3 @@
 # Screens
 
-- HuLoonpakketten https://identity.conduction.nl/screens/board?id=humaniq/HuLoonpakketten
+- HuPayPackages https://identity.conduction.nl/screens/board?id=humaniq/HuPayPackages

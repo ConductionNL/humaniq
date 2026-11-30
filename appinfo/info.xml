@@ -533,7 +533,7 @@ Vrij en open source onder de EUPL-1.2-licentie.
         <command>OCA\Humaniq\Command\InterviewCalendarSyncCommand</command>
     </commands>
 
-    <!-- The admin page, /settings/admin/humaniq (board HuInstellingen). A plain
+    <!-- The admin page, /settings/admin/humaniq (board HuSettings). A plain
          ISettings: the delegated HumaniqAdmin marker stays unregistered. -->
     <settings>
         <admin>OCA\Humaniq\Settings\HumaniqAdminSettings</admin>

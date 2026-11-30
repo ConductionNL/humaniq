@@ -1,3 +1,3 @@
 # Screens
 
-- HuDeclaratie https://identity.conduction.nl/screens/board?id=humaniq/HuDeclaratie
+- HuExpenseClaim https://identity.conduction.nl/screens/board?id=humaniq/HuExpenseClaim

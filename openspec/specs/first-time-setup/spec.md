@@ -18,7 +18,7 @@ step. They are not repeated here.
 
 An administrator who installs humaniq gets a short guided first run: a welcome, a choice to load
 example data or start empty, the administrations, working mode, language and templates it
-starts with (board `humaniq/HuInrichten`), and a closing recap with a health check. The wizard shell is nextcloud-vue's
+starts with (board `humaniq/HuSetUp`), and a closing recap with a health check. The wizard shell is nextcloud-vue's
 `CnSetupWizard` (ADR-042); humaniq owns the declaration in `src/manifest.json:7-36`, the three
 setup endpoints in `lib/Controller/SetupController.php` and the example dataset served by
 `lib/Service/DemoDataService.php`.
@@ -31,7 +31,7 @@ setup endpoints in `lib/Controller/SetupController.php` and the example dataset 
 order: `welcome` (orientation), `demo-data` (Voorbeelddata, a cards choice, options from the
 server's `datasets`), `administrations` (Administraties), `working-mode` (Werkwijze),
 `language` (Taal), `templates` (Sjablonen, REQ-FTS-007) and `done` (Klaar, summary with a health
-check). The steps of board `humaniq/HuInrichten` follow the first two in the board's order;
+check). The steps of board `humaniq/HuSetUp` follow the first two in the board's order;
 `welcome` and `demo-data` lead because hydra ADR-111 rule 4 (gate 100) requires every fleet
 setup wizard to open with `welcome` and then the example-data offer. No
 step SHALL be required, so `GET /api/setup/status` (`appinfo/routes.php:17`) SHALL report
@@ -39,7 +39,7 @@ step SHALL be required, so `GET /api/setup/status` (`appinfo/routes.php:17`) SHA
 once the administrator has answered or skipped it, and the status SHALL report exactly the ids of
 the manifest's steps.
 
-Rows: `plt-setup-wizard` (humaniq matrix). Board: `humaniq/HuInrichten`.
+Rows: `plt-setup-wizard` (humaniq matrix). Board: `humaniq/HuSetUp`.
 
 #### Scenario: The wizard declares its seven steps
 @e2e exclude manifest shape, covered by SetupControllerTest::testTheWizardDeclaresItsSevenStepsInOrder, which reads both manifests and compares the step ids and their order
@@ -197,7 +197,7 @@ the instance trusts, such as a leave policy or an onboarding flow, and SHALL ins
 set through OpenRegister's store. humaniq SHALL hold no store code of its own. With no registry
 configured, the page SHALL list humaniq's own items only and make no network call.
 
-Rows: `plt-template-store` (humaniq matrix). Board: `humaniq/HuInrichten`.
+Rows: `plt-template-store` (humaniq matrix). Board: `humaniq/HuSetUp`.
 
 #### Scenario: An administrator installs a published leave policy
 - **GIVEN** a trusted registry that publishes a leave policy set for humaniq
@@ -216,7 +216,7 @@ the Marketplace page. Sets the administrator picks SHALL be installed through Op
 and the closing step SHALL name them. Skipping the step SHALL be recorded as an answer, and the
 step SHALL never block access to the app.
 
-Rows: `plt-template-store` (humaniq matrix). Board: `humaniq/HuInrichten`, step Sjablonen.
+Rows: `plt-template-store` (humaniq matrix). Board: `humaniq/HuSetUp`, step Sjablonen.
 
 #### Scenario: Picked templates show in the summary
 - **GIVEN** an administrator in the setup wizard
@@ -267,7 +267,7 @@ active administration (REQ-MULTI-003). An entry whose loonheffingennummer matche
 loonheffingennummer SHALL be refused with 400 before anything is created. Skipping the step
 SHALL be recorded as an answer and SHALL create nothing.
 
-Rows: `plt-setup-wizard`, `plt-multi-administration` (humaniq matrix). Board: `humaniq/HuInrichten`,
+Rows: `plt-setup-wizard`, `plt-multi-administration` (humaniq matrix). Board: `humaniq/HuSetUp`,
 step Administraties.
 
 #### Scenario: Two administrations are created side by side
@@ -299,7 +299,7 @@ Directeur-grootaandeelhouder zonder HR-structuur. The server SHALL store the pic
 administration the Administraties step created or reused. An unknown value SHALL be refused with
 400 before it is stored. Skipping the step SHALL leave every mode at `standard`.
 
-Rows: `plt-setup-wizard` (humaniq matrix). Board: `humaniq/HuInrichten`, step Werkwijze.
+Rows: `plt-setup-wizard` (humaniq matrix). Board: `humaniq/HuSetUp`, step Werkwijze.
 
 #### Scenario: A DGA sets up humaniq for themselves
 @e2e exclude covered by SetupControllerTest
@@ -323,7 +323,7 @@ generates for an employee who chose no language in Nextcloud; an employee's own 
 language SHALL always win. An unknown value SHALL be refused with 400. Skipping the step SHALL
 store `nl`.
 
-Rows: `plt-setup-wizard`, `plt-multilingual` (humaniq matrix). Board: `humaniq/HuInrichten`, step
+Rows: `plt-setup-wizard`, `plt-multilingual` (humaniq matrix). Board: `humaniq/HuSetUp`, step
 Taal.
 
 #### Scenario: An employee without a language gets the fallback
@@ -347,7 +347,7 @@ payroll tables year. It SHALL say that every choice can be changed later and tha
 be reopened from the app menu. Inrichting afronden SHALL store `setup_completed_version`; Terug
 SHALL open the previous step and Annuleren SHALL close the wizard without storing it.
 
-Rows: `plt-setup-wizard` (humaniq matrix). Board: `humaniq/HuInrichten`, step Klaar.
+Rows: `plt-setup-wizard` (humaniq matrix). Board: `humaniq/HuSetUp`, step Klaar.
 
 #### Scenario: The administrator changes the language from the recap
 @e2e tests/e2e/spec-coverage/setup-wizard-six-steps.spec.ts

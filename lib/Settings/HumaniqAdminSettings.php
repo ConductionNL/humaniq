@@ -2,7 +2,7 @@
 /**
  * Humaniq admin settings page.
  *
- * Renders /settings/admin/humaniq (board HuInstellingen). Deliberately a plain
+ * Renders /settings/admin/humaniq (board HuSettings). Deliberately a plain
  * ISettings and NOT the delegated HumaniqAdmin marker: registering that class
  * would let Nextcloud's admin delegation hand a group the setup endpoints it
  * guards. This page only reads, so it needs no delegation.

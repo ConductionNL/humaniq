@@ -1,4 +1,4 @@
 # Screens
 
-- HuWerkenBij https://identity.conduction.nl/screens/board?id=humaniq/HuWerkenBij
-- HuInwerken https://identity.conduction.nl/screens/board?id=humaniq/HuInwerken
+- HuWorkingAt https://identity.conduction.nl/screens/board?id=humaniq/HuWorkingAt
+- HuOnboarding https://identity.conduction.nl/screens/board?id=humaniq/HuOnboarding
