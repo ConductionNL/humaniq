@@ -78,6 +78,15 @@ test.describe.serial("leave approval posts to the balance", () => {
 		return (await res.json()) as Record<string, unknown>;
 	}
 
+	/** Move the request through a lifecycle transition, as the approve button does. */
+	async function transition(action: string): Promise<void> {
+		const res = await api.post(`${NC_URL}/index.php/apps/openregister/api/objects/${requestId}/transition`, {
+			headers: HEADERS,
+			data: { action },
+		});
+		expect(res.ok(), `the '${action}' transition must succeed (${res.status()})`).toBeTruthy();
+	}
+
 	test.beforeAll(async () => {
 		api = await request.newContext({ httpCredentials: { ...AUTH, send: 'always' } });
 
@@ -135,12 +144,15 @@ test.describe.serial("leave approval posts to the balance", () => {
 				leaveType: "holiday",
 				startDate: "2026-03-02",
 				endDate: "2026-03-06",
-				status: "submitted",
+				status: "draft",
 			},
 		});
 		expect(res.ok(), `request fixture (${res.status()})`).toBeTruthy();
 		requestId = idOf(await res.json());
 		cleanup.push({ schema: "LeaveRequest", id: requestId });
+		// A new request starts in draft (x-openregister-lifecycle); it is
+		// submitted through its transition.
+		await transition("submit");
 
 		const balance = await readBalance();
 		expect(
@@ -150,18 +162,7 @@ test.describe.serial("leave approval posts to the balance", () => {
 	});
 
 	test("approving it posts the derived hours onto the balance", async () => {
-		const res = await api.put(`${OR_BASE}/${REGISTER}/LeaveRequest/${requestId}`, {
-			headers: HEADERS,
-			data: {
-				employeeId,
-				leaveType: "holiday",
-				startDate: "2026-03-02",
-				endDate: "2026-03-06",
-				status: "approved",
-				approvedBy: "admin",
-			},
-		});
-		expect(res.ok(), `approval must succeed (${res.status()})`).toBeTruthy();
+		await transition("approve");
 
 		// Monday to Friday at a 40-hour week. A wrong derivation lands on 48
 		// (calendar days) or 0 (no writer at all), so the number discriminates.
@@ -199,8 +200,8 @@ test.describe.serial("leave approval posts to the balance", () => {
 			row,
 			"the balance this run created must be listed",
 		).toBeVisible({ timeout: 30_000 });
-		// Entitled 160, bovenwettelijk 0, used 40, remaining 120, in column
-		// order. Pinning all four keeps the assertion from passing on a stray
+		// Entitled 160, bovenwettelijk 0, used 40, lapsed 0, remaining 120, in
+		// column order (the page lists expiredHours before remainingHours). Pinning all four keeps the assertion from passing on a stray
 		// 40 elsewhere, and pins the calculated column too.
 		//
 		// remainingHours is a VIRTUAL calculation (`materialise: false`):
@@ -211,7 +212,7 @@ test.describe.serial("leave approval posts to the balance", () => {
 		await expect(
 			row,
 			"the page must show used 40 and the calculated remaining 120",
-		).toHaveAccessibleName(/160\s+0\s+40\s+120/);
+		).toHaveAccessibleName(/160\s+0\s+40\s+0\s+120/);
 	});
 
 	test("a second identical projection writes nothing new", async () => {
