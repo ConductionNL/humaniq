@@ -1,6 +1,6 @@
 {
 	"set": "zuidwaard",
-	"$comment": "humaniq's part of the Zuidwaard example set: the ten people of Zuidwaard Installatietechniek, a fictitious installer of heat pumps and solar panels in the Zuiddrecht region. Each has an employee record linked to their account, a contract (apprentice Niek van Doorn on a bbl contract with Zuiddrecht College, Bram Oosterhof on a fixed-term contract that ends in about two and a half months), this year's holiday balance, and the organisation in six units with the field crew's minimum staffing. Leave: Kees Rozendaal's Christmas request waits for planner Ilse de Wit, Niek asks a day for his practical exam, one request was turned down because the maintenance round is full. Certificates: F-gassen for the heat pump technicians, VCA and a planned working-at-height course for Bram, BHV for office manager Ellen Vink. No BSN, no IBAN; days are offsets.",
+	"$comment": "humaniq's part of the Zuidwaard example set: the ten people of Zuidwaard Installatietechniek, a fictitious installer of heat pumps and solar panels in the Zuiddrecht region. Each has an employee record linked to their account, a contract (apprentice Niek van Doorn on a bbl contract with Zuiddrecht College, Bram Oosterhof on a fixed-term contract that ends in about two and a half months), this year's holiday balance, and the organisation in six units with the field crew's minimum staffing. Leave: Kees Rozendaal's Christmas request waits for planner Ilse de Wit, Niek asks a day for his practical exam, one request was turned down because the maintenance round is full. Certificates: F-gassen for the heat pump technicians, VCA and a planned working-at-height course for Bram, BHV for office manager Ellen Vink. No BSN, no IBAN; days are offsets. A request starts in humaniq as a draft and humaniq stamps who decided and when, so the set moves each request to its state with a change: submission and decision carry the day the set is installed, and the managers come from the units.",
 	"objects": [
 		{
 			"key": "zw-medewerker-marloes",
@@ -33,8 +33,7 @@
 				"woonplaats": "Westerdrecht",
 				"land": "NL",
 				"privateEmail": "joost.prive@mail.example",
-				"shareBirthday": false,
-				"managerUserId": "{{cast:marloes.uid}}"
+				"shareBirthday": false
 			}
 		},
 		{
@@ -51,8 +50,7 @@
 				"woonplaats": "Zuiddrecht",
 				"land": "NL",
 				"privateEmail": "lotte.prive@mail.example",
-				"shareBirthday": true,
-				"managerUserId": "{{cast:marloes.uid}}"
+				"shareBirthday": true
 			}
 		},
 		{
@@ -69,8 +67,7 @@
 				"woonplaats": "Zuiddrecht",
 				"land": "NL",
 				"privateEmail": "ilse.prive@mail.example",
-				"shareBirthday": false,
-				"managerUserId": "{{cast:marloes.uid}}"
+				"shareBirthday": false
 			}
 		},
 		{
@@ -87,8 +84,7 @@
 				"woonplaats": "Zuiddrecht",
 				"land": "NL",
 				"privateEmail": "kees.prive@mail.example",
-				"shareBirthday": true,
-				"managerUserId": "{{cast:ilse.uid}}"
+				"shareBirthday": true
 			}
 		},
 		{
@@ -105,8 +101,7 @@
 				"woonplaats": "Westerdrecht",
 				"land": "NL",
 				"privateEmail": "bram.prive@mail.example",
-				"shareBirthday": false,
-				"managerUserId": "{{cast:ilse.uid}}"
+				"shareBirthday": false
 			}
 		},
 		{
@@ -123,8 +118,7 @@
 				"woonplaats": "Zuiddrecht",
 				"land": "NL",
 				"privateEmail": "youssef.prive@mail.example",
-				"shareBirthday": false,
-				"managerUserId": "{{cast:ilse.uid}}"
+				"shareBirthday": false
 			}
 		},
 		{
@@ -141,8 +135,7 @@
 				"woonplaats": "Zuiddrecht",
 				"land": "NL",
 				"privateEmail": "niek.prive@mail.example",
-				"shareBirthday": true,
-				"managerUserId": "{{cast:kees.uid}}"
+				"shareBirthday": true
 			}
 		},
 		{
@@ -159,8 +152,7 @@
 				"woonplaats": "Zuiddrecht",
 				"land": "NL",
 				"privateEmail": "femke.prive@mail.example",
-				"shareBirthday": false,
-				"managerUserId": "{{cast:marloes.uid}}"
+				"shareBirthday": false
 			}
 		},
 		{
@@ -177,8 +169,7 @@
 				"woonplaats": "Zuiddrecht",
 				"land": "NL",
 				"privateEmail": "ellen.prive@mail.example",
-				"shareBirthday": false,
-				"managerUserId": "{{cast:marloes.uid}}"
+				"shareBirthday": false
 			}
 		},
 		{
@@ -579,8 +570,6 @@
 				"startDate": "{{date:21}}",
 				"endDate": "{{date:24}}",
 				"hours": 32,
-				"status": "submitted",
-				"submittedAt": "{{datetime:-3 09:00}}",
 				"reason": "Kerstvakantie met de kinderen."
 			}
 		},
@@ -595,11 +584,7 @@
 				"leaveType": "holiday",
 				"startDate": "{{date:3}}",
 				"endDate": "{{date:3}}",
-				"hours": 8,
-				"status": "approved",
-				"submittedAt": "{{datetime:-3 09:00}}",
-				"approvedBy": "{{cast:marloes.uid}}",
-				"approvedAt": "{{datetime:-2 14:00}}"
+				"hours": 8
 			}
 		},
 		{
@@ -613,11 +598,7 @@
 				"leaveType": "holiday",
 				"startDate": "{{date:-12}}",
 				"endDate": "{{date:-10}}",
-				"hours": 24,
-				"status": "approved",
-				"submittedAt": "{{datetime:-30 09:00}}",
-				"approvedBy": "{{cast:ilse.uid}}",
-				"approvedAt": "{{datetime:-28 14:00}}"
+				"hours": 24
 			}
 		},
 		{
@@ -632,8 +613,6 @@
 				"startDate": "{{date:9}}",
 				"endDate": "{{date:9}}",
 				"hours": 8,
-				"status": "submitted",
-				"submittedAt": "{{datetime:-3 09:00}}",
 				"reason": "Praktijkexamen bij Zuiddrecht College."
 			}
 		},
@@ -648,12 +627,7 @@
 				"leaveType": "holiday",
 				"startDate": "{{date:1}}",
 				"endDate": "{{date:1}}",
-				"hours": 8,
-				"status": "rejected",
-				"submittedAt": "{{datetime:-3 09:00}}",
-				"approvedBy": "{{cast:ilse.uid}}",
-				"approvedAt": "{{datetime:-2 14:00}}",
-				"rejectionReason": "Dinsdag staat de onderhoudsronde vol. Kies je een dag volgende week?"
+				"hours": 8
 			}
 		},
 		{
@@ -754,6 +728,54 @@
 				"competenceCode": "bhv",
 				"source": "hr",
 				"costEur": 175
+			}
+		}
+	],
+	"changes": [
+		{
+			"key": "zw-verlof-kees-kerst",
+			"register": "humaniq",
+			"schema": "LeaveRequest",
+			"object": "zw-verlofaanvraag-kees-kerst",
+			"set": {
+				"status": "submitted"
+			}
+		},
+		{
+			"key": "zw-verlof-ellen-vrijdag",
+			"register": "humaniq",
+			"schema": "LeaveRequest",
+			"object": "zw-verlofaanvraag-ellen-vrijdag",
+			"set": {
+				"status": "approved"
+			}
+		},
+		{
+			"key": "zw-verlof-bram-herfst",
+			"register": "humaniq",
+			"schema": "LeaveRequest",
+			"object": "zw-verlofaanvraag-bram-herfst",
+			"set": {
+				"status": "approved"
+			}
+		},
+		{
+			"key": "zw-verlof-niek-examen",
+			"register": "humaniq",
+			"schema": "LeaveRequest",
+			"object": "zw-verlofaanvraag-niek-examen",
+			"set": {
+				"status": "submitted"
+			}
+		},
+		{
+			"key": "zw-verlof-youssef-dinsdag",
+			"register": "humaniq",
+			"schema": "LeaveRequest",
+			"object": "zw-verlofaanvraag-youssef-dinsdag",
+			"set": {
+				"status": "rejected",
+				"rejectionReason": "Dinsdag staat de onderhoudsronde vol. Kies je een dag volgende week?"
 			}
 		}
 	]

@@ -98,26 +98,49 @@ class ZuidwaardStaffTest extends TestCase {
 	}//end testContractsAreComplete()
 
 	/**
-	 * A decided leave request was decided by the employee's own manager.
+	 * The set leaves the fields humaniq stamps itself to humaniq.
+	 *
+	 * A leave request is created as a draft and its process fields are written by
+	 * the server; an employee's managerUserId follows from the units. Declaring
+	 * them only makes the install report them as written but not kept.
 	 *
 	 * @return void
 	 */
-	public function testLeaveIsDecidedByTheManager(): void {
+	public function testServerStampedFieldsAreNotDeclared(): void {
 		$objects = $this->objects();
-		$decided = 0;
 		foreach (self::of(objects: $objects, schema: 'LeaveRequest') as $key => $request) {
-			$data = $request['data'];
-			if (isset($data['approvedBy']) === false) {
-				$this->assertSame(expected: 'submitted', actual: $data['status'], message: $key);
-				continue;
+			foreach (['status', 'submittedAt', 'approvedBy', 'approvedAt', 'rejectionReason', 'decisions'] as $field) {
+				$this->assertArrayNotHasKey(key: $field, array: $request['data'], message: $key.' '.$field);
 			}
-
-			$decided++;
-			$this->assertSame(expected: $data['managerUserId'], actual: $data['approvedBy'], message: $key);
-			$employeeKey = substr($data['employeeId'], strlen('{{object:'), -strlen('.id}}'));
-			$this->assertSame(expected: $objects[$employeeKey]['data']['managerUserId'], actual: $data['managerUserId'], message: $key);
 		}
 
-		$this->assertSame(expected: 3, actual: $decided);
-	}//end testLeaveIsDecidedByTheManager()
+		foreach (self::of(objects: $objects, schema: 'Employee') as $key => $employee) {
+			$this->assertArrayNotHasKey(key: 'managerUserId', array: $employee['data'], message: $key);
+		}
+	}//end testServerStampedFieldsAreNotDeclared()
+
+	/**
+	 * Every leave request is moved to its state by one change of its own.
+	 *
+	 * @return void
+	 */
+	public function testEveryLeaveRequestReachesItsStateByAChange(): void {
+		$set      = json_decode((string) file_get_contents(__DIR__.'/../../../lib/Settings/example-sets/zuidwaard.json'), true);
+		$requests = self::of(objects: $this->objects(), schema: 'LeaveRequest');
+		$states   = [];
+		foreach (($set['changes'] ?? []) as $change) {
+			$this->assertSame(expected: 'LeaveRequest', actual: $change['schema'], message: $change['key']);
+			$this->assertArrayHasKey(key: $change['object'], array: $requests, message: $change['key']);
+			$this->assertArrayNotHasKey(key: $change['object'], array: $states, message: $change['key']);
+			$states[$change['object']] = $change['set']['status'];
+			if ($change['set']['status'] === 'rejected') {
+				$this->assertNotEmpty(actual: ($change['set']['rejectionReason'] ?? ''), message: $change['key']);
+			}
+		}
+
+		$this->assertSame(expected: array_keys($requests), actual: array_keys($states));
+		$counts = array_count_values($states);
+		ksort($counts);
+		$this->assertSame(expected: ['approved' => 2, 'rejected' => 1, 'submitted' => 2], actual: $counts);
+	}//end testEveryLeaveRequestReachesItsStateByAChange()
 }//end class
