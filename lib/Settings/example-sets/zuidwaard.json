@@ -1,0 +1,760 @@
+{
+	"set": "zuidwaard",
+	"$comment": "humaniq's part of the Zuidwaard example set: the ten people of Zuidwaard Installatietechniek, a fictitious installer of heat pumps and solar panels in the Zuiddrecht region. Each has an employee record linked to their account, a contract (apprentice Niek van Doorn on a bbl contract with Zuiddrecht College, Bram Oosterhof on a fixed-term contract that ends in about two and a half months), this year's holiday balance, and the organisation in six units with the field crew's minimum staffing. Leave: Kees Rozendaal's Christmas request waits for planner Ilse de Wit, Niek asks a day for his practical exam, one request was turned down because the maintenance round is full. Certificates: F-gassen for the heat pump technicians, VCA and a planned working-at-height course for Bram, BHV for office manager Ellen Vink. No BSN, no IBAN; days are offsets.",
+	"objects": [
+		{
+			"key": "zw-medewerker-marloes",
+			"register": "humaniq",
+			"schema": "Employee",
+			"data": {
+				"employeeNumber": "ZW-001",
+				"firstName": "Marloes",
+				"lastName": "Verbrugge",
+				"startDate": "2011-04-01",
+				"nextcloudUserId": "{{cast:marloes.uid}}",
+				"gender": "woman",
+				"woonplaats": "Zuiddrecht",
+				"land": "NL",
+				"privateEmail": "marloes.prive@mail.example",
+				"shareBirthday": false
+			}
+		},
+		{
+			"key": "zw-medewerker-joost",
+			"register": "humaniq",
+			"schema": "Employee",
+			"data": {
+				"employeeNumber": "ZW-004",
+				"firstName": "Joost",
+				"lastName": "Hermans",
+				"startDate": "2016-09-01",
+				"nextcloudUserId": "{{cast:joost.uid}}",
+				"gender": "man",
+				"woonplaats": "Westerdrecht",
+				"land": "NL",
+				"privateEmail": "joost.prive@mail.example",
+				"shareBirthday": false,
+				"managerUserId": "{{cast:marloes.uid}}"
+			}
+		},
+		{
+			"key": "zw-medewerker-lotte",
+			"register": "humaniq",
+			"schema": "Employee",
+			"data": {
+				"employeeNumber": "ZW-009",
+				"firstName": "Lotte",
+				"lastName": "Bakkum",
+				"startDate": "2021-02-01",
+				"nextcloudUserId": "{{cast:lotte.uid}}",
+				"gender": "woman",
+				"woonplaats": "Zuiddrecht",
+				"land": "NL",
+				"privateEmail": "lotte.prive@mail.example",
+				"shareBirthday": true,
+				"managerUserId": "{{cast:marloes.uid}}"
+			}
+		},
+		{
+			"key": "zw-medewerker-ilse",
+			"register": "humaniq",
+			"schema": "Employee",
+			"data": {
+				"employeeNumber": "ZW-006",
+				"firstName": "Ilse",
+				"lastName": "de Wit",
+				"startDate": "2018-05-14",
+				"nextcloudUserId": "{{cast:ilse.uid}}",
+				"gender": "woman",
+				"woonplaats": "Zuiddrecht",
+				"land": "NL",
+				"privateEmail": "ilse.prive@mail.example",
+				"shareBirthday": false,
+				"managerUserId": "{{cast:marloes.uid}}"
+			}
+		},
+		{
+			"key": "zw-medewerker-kees",
+			"register": "humaniq",
+			"schema": "Employee",
+			"data": {
+				"employeeNumber": "ZW-002",
+				"firstName": "Kees",
+				"lastName": "Rozendaal",
+				"startDate": "2012-08-20",
+				"nextcloudUserId": "{{cast:kees.uid}}",
+				"gender": "man",
+				"woonplaats": "Zuiddrecht",
+				"land": "NL",
+				"privateEmail": "kees.prive@mail.example",
+				"shareBirthday": true,
+				"managerUserId": "{{cast:ilse.uid}}"
+			}
+		},
+		{
+			"key": "zw-medewerker-bram",
+			"register": "humaniq",
+			"schema": "Employee",
+			"data": {
+				"employeeNumber": "ZW-011",
+				"firstName": "Bram",
+				"lastName": "Oosterhof",
+				"startDate": "2025-03-01",
+				"nextcloudUserId": "{{cast:bram.uid}}",
+				"gender": "man",
+				"woonplaats": "Westerdrecht",
+				"land": "NL",
+				"privateEmail": "bram.prive@mail.example",
+				"shareBirthday": false,
+				"managerUserId": "{{cast:ilse.uid}}"
+			}
+		},
+		{
+			"key": "zw-medewerker-youssef",
+			"register": "humaniq",
+			"schema": "Employee",
+			"data": {
+				"employeeNumber": "ZW-007",
+				"firstName": "Youssef",
+				"lastName": "Haddaoui",
+				"startDate": "2019-10-01",
+				"nextcloudUserId": "{{cast:youssef.uid}}",
+				"gender": "man",
+				"woonplaats": "Zuiddrecht",
+				"land": "NL",
+				"privateEmail": "youssef.prive@mail.example",
+				"shareBirthday": false,
+				"managerUserId": "{{cast:ilse.uid}}"
+			}
+		},
+		{
+			"key": "zw-medewerker-niek",
+			"register": "humaniq",
+			"schema": "Employee",
+			"data": {
+				"employeeNumber": "ZW-012",
+				"firstName": "Niek",
+				"lastName": "van Doorn",
+				"startDate": "2025-09-01",
+				"nextcloudUserId": "{{cast:niek.uid}}",
+				"gender": "man",
+				"woonplaats": "Zuiddrecht",
+				"land": "NL",
+				"privateEmail": "niek.prive@mail.example",
+				"shareBirthday": true,
+				"managerUserId": "{{cast:kees.uid}}"
+			}
+		},
+		{
+			"key": "zw-medewerker-femke",
+			"register": "humaniq",
+			"schema": "Employee",
+			"data": {
+				"employeeNumber": "ZW-008",
+				"firstName": "Femke",
+				"lastName": "Stam",
+				"startDate": "2020-01-06",
+				"nextcloudUserId": "{{cast:femke.uid}}",
+				"gender": "woman",
+				"woonplaats": "Zuiddrecht",
+				"land": "NL",
+				"privateEmail": "femke.prive@mail.example",
+				"shareBirthday": false,
+				"managerUserId": "{{cast:marloes.uid}}"
+			}
+		},
+		{
+			"key": "zw-medewerker-ellen",
+			"register": "humaniq",
+			"schema": "Employee",
+			"data": {
+				"employeeNumber": "ZW-005",
+				"firstName": "Ellen",
+				"lastName": "Vink",
+				"startDate": "2017-03-01",
+				"nextcloudUserId": "{{cast:ellen.uid}}",
+				"gender": "woman",
+				"woonplaats": "Zuiddrecht",
+				"land": "NL",
+				"privateEmail": "ellen.prive@mail.example",
+				"shareBirthday": false,
+				"managerUserId": "{{cast:marloes.uid}}"
+			}
+		},
+		{
+			"key": "zw-eenheid-bedrijf",
+			"register": "humaniq",
+			"schema": "OrgUnit",
+			"data": {
+				"name": "Zuidwaard Installatietechniek",
+				"type": "afdeling",
+				"costCenter": "CC-100",
+				"managerId": "{{object:zw-medewerker-marloes.id}}",
+				"active": true
+			}
+		},
+		{
+			"key": "zw-eenheid-directie",
+			"register": "humaniq",
+			"schema": "OrgUnit",
+			"data": {
+				"name": "Directie",
+				"type": "team",
+				"costCenter": "CC-110",
+				"managerId": "{{object:zw-medewerker-marloes.id}}",
+				"active": true,
+				"parentUnitId": "{{object:zw-eenheid-bedrijf.id}}"
+			}
+		},
+		{
+			"key": "zw-eenheid-verkoop",
+			"register": "humaniq",
+			"schema": "OrgUnit",
+			"data": {
+				"name": "Verkoop",
+				"type": "team",
+				"costCenter": "CC-200",
+				"managerId": "{{object:zw-medewerker-joost.id}}",
+				"active": true,
+				"parentUnitId": "{{object:zw-eenheid-bedrijf.id}}"
+			}
+		},
+		{
+			"key": "zw-eenheid-planning",
+			"register": "humaniq",
+			"schema": "OrgUnit",
+			"data": {
+				"name": "Planning en werkvoorbereiding",
+				"type": "team",
+				"costCenter": "CC-300",
+				"managerId": "{{object:zw-medewerker-ilse.id}}",
+				"active": true,
+				"parentUnitId": "{{object:zw-eenheid-bedrijf.id}}"
+			}
+		},
+		{
+			"key": "zw-eenheid-buitendienst",
+			"register": "humaniq",
+			"schema": "OrgUnit",
+			"data": {
+				"name": "Buitendienst",
+				"type": "team",
+				"costCenter": "CC-310",
+				"managerId": "{{object:zw-medewerker-kees.id}}",
+				"active": true,
+				"parentUnitId": "{{object:zw-eenheid-bedrijf.id}}",
+				"minimumPresentMonday": 2,
+				"minimumPresentTuesday": 2,
+				"minimumPresentWednesday": 2,
+				"minimumPresentThursday": 2,
+				"minimumPresentFriday": 2
+			}
+		},
+		{
+			"key": "zw-eenheid-kantoor",
+			"register": "humaniq",
+			"schema": "OrgUnit",
+			"data": {
+				"name": "Financiën en kantoor",
+				"type": "team",
+				"costCenter": "CC-400",
+				"managerId": "{{object:zw-medewerker-femke.id}}",
+				"active": true,
+				"parentUnitId": "{{object:zw-eenheid-bedrijf.id}}"
+			}
+		},
+		{
+			"key": "zw-contract-marloes",
+			"register": "humaniq",
+			"schema": "EmploymentContract",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-marloes.id}}",
+				"userId": "{{cast:marloes.uid}}",
+				"type": "permanent",
+				"writtenContract": true,
+				"startDate": "2011-04-01",
+				"hoursPerWeek": 40,
+				"hourlyWage": 38.5,
+				"endOfYearRate": 8.33
+			}
+		},
+		{
+			"key": "zw-contract-joost",
+			"register": "humaniq",
+			"schema": "EmploymentContract",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-joost.id}}",
+				"userId": "{{cast:joost.uid}}",
+				"type": "permanent",
+				"writtenContract": true,
+				"startDate": "2016-09-01",
+				"hoursPerWeek": 40,
+				"hourlyWage": 27.4,
+				"endOfYearRate": 8.33
+			}
+		},
+		{
+			"key": "zw-contract-lotte",
+			"register": "humaniq",
+			"schema": "EmploymentContract",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-lotte.id}}",
+				"userId": "{{cast:lotte.uid}}",
+				"type": "permanent",
+				"writtenContract": true,
+				"startDate": "2021-02-01",
+				"hoursPerWeek": 32,
+				"hourlyWage": 21.8,
+				"endOfYearRate": 8.33
+			}
+		},
+		{
+			"key": "zw-contract-ilse",
+			"register": "humaniq",
+			"schema": "EmploymentContract",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-ilse.id}}",
+				"userId": "{{cast:ilse.uid}}",
+				"type": "permanent",
+				"writtenContract": true,
+				"startDate": "2018-05-14",
+				"hoursPerWeek": 36,
+				"hourlyWage": 25.1,
+				"endOfYearRate": 8.33
+			}
+		},
+		{
+			"key": "zw-contract-kees",
+			"register": "humaniq",
+			"schema": "EmploymentContract",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-kees.id}}",
+				"userId": "{{cast:kees.uid}}",
+				"type": "permanent",
+				"writtenContract": true,
+				"startDate": "2012-08-20",
+				"hoursPerWeek": 40,
+				"hourlyWage": 26.9,
+				"endOfYearRate": 8.33
+			}
+		},
+		{
+			"key": "zw-contract-bram",
+			"register": "humaniq",
+			"schema": "EmploymentContract",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-bram.id}}",
+				"userId": "{{cast:bram.uid}}",
+				"type": "temporary",
+				"writtenContract": true,
+				"startDate": "2025-03-01",
+				"hoursPerWeek": 40,
+				"hourlyWage": 22.3,
+				"endOfYearRate": 8.33,
+				"endDate": "{{date:75}}"
+			}
+		},
+		{
+			"key": "zw-contract-youssef",
+			"register": "humaniq",
+			"schema": "EmploymentContract",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-youssef.id}}",
+				"userId": "{{cast:youssef.uid}}",
+				"type": "permanent",
+				"writtenContract": true,
+				"startDate": "2019-10-01",
+				"hoursPerWeek": 40,
+				"hourlyWage": 24.6,
+				"endOfYearRate": 8.33
+			}
+		},
+		{
+			"key": "zw-contract-niek",
+			"register": "humaniq",
+			"schema": "EmploymentContract",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-niek.id}}",
+				"userId": "{{cast:niek.uid}}",
+				"type": "bbl",
+				"writtenContract": true,
+				"startDate": "2025-09-01",
+				"hoursPerWeek": 32,
+				"hourlyWage": 15.2,
+				"endOfYearRate": 8.33,
+				"endDate": "{{date:270}}",
+				"bpvOvereenkomstOndertekend": true,
+				"bpvSchoolNaam": "Zuiddrecht College"
+			}
+		},
+		{
+			"key": "zw-contract-femke",
+			"register": "humaniq",
+			"schema": "EmploymentContract",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-femke.id}}",
+				"userId": "{{cast:femke.uid}}",
+				"type": "permanent",
+				"writtenContract": true,
+				"startDate": "2020-01-06",
+				"hoursPerWeek": 24,
+				"hourlyWage": 26.2,
+				"endOfYearRate": 8.33
+			}
+		},
+		{
+			"key": "zw-contract-ellen",
+			"register": "humaniq",
+			"schema": "EmploymentContract",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-ellen.id}}",
+				"userId": "{{cast:ellen.uid}}",
+				"type": "permanent",
+				"writtenContract": true,
+				"startDate": "2017-03-01",
+				"hoursPerWeek": 32,
+				"hourlyWage": 24.0,
+				"endOfYearRate": 8.33
+			}
+		},
+		{
+			"key": "zw-verlof-marloes",
+			"register": "humaniq",
+			"schema": "LeaveBalance",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-marloes.id}}",
+				"userId": "{{cast:marloes.uid}}",
+				"year": 2026,
+				"leaveType": "holiday",
+				"entitledHours": 160,
+				"bovenwettelijkHours": 40,
+				"usedHours": 112,
+				"contractHoursPerWeek": 40
+			}
+		},
+		{
+			"key": "zw-verlof-joost",
+			"register": "humaniq",
+			"schema": "LeaveBalance",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-joost.id}}",
+				"userId": "{{cast:joost.uid}}",
+				"year": 2026,
+				"leaveType": "holiday",
+				"entitledHours": 160,
+				"bovenwettelijkHours": 40,
+				"usedHours": 136,
+				"contractHoursPerWeek": 40
+			}
+		},
+		{
+			"key": "zw-verlof-lotte",
+			"register": "humaniq",
+			"schema": "LeaveBalance",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-lotte.id}}",
+				"userId": "{{cast:lotte.uid}}",
+				"year": 2026,
+				"leaveType": "holiday",
+				"entitledHours": 128,
+				"bovenwettelijkHours": 32,
+				"usedHours": 104,
+				"contractHoursPerWeek": 32
+			}
+		},
+		{
+			"key": "zw-verlof-ilse",
+			"register": "humaniq",
+			"schema": "LeaveBalance",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-ilse.id}}",
+				"userId": "{{cast:ilse.uid}}",
+				"year": 2026,
+				"leaveType": "holiday",
+				"entitledHours": 144,
+				"bovenwettelijkHours": 36,
+				"usedHours": 116,
+				"contractHoursPerWeek": 36
+			}
+		},
+		{
+			"key": "zw-verlof-kees",
+			"register": "humaniq",
+			"schema": "LeaveBalance",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-kees.id}}",
+				"userId": "{{cast:kees.uid}}",
+				"year": 2026,
+				"leaveType": "holiday",
+				"entitledHours": 160,
+				"bovenwettelijkHours": 40,
+				"usedHours": 128,
+				"contractHoursPerWeek": 40
+			}
+		},
+		{
+			"key": "zw-verlof-bram",
+			"register": "humaniq",
+			"schema": "LeaveBalance",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-bram.id}}",
+				"userId": "{{cast:bram.uid}}",
+				"year": 2026,
+				"leaveType": "holiday",
+				"entitledHours": 160,
+				"bovenwettelijkHours": 40,
+				"usedHours": 96,
+				"contractHoursPerWeek": 40
+			}
+		},
+		{
+			"key": "zw-verlof-youssef",
+			"register": "humaniq",
+			"schema": "LeaveBalance",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-youssef.id}}",
+				"userId": "{{cast:youssef.uid}}",
+				"year": 2026,
+				"leaveType": "holiday",
+				"entitledHours": 160,
+				"bovenwettelijkHours": 40,
+				"usedHours": 152,
+				"contractHoursPerWeek": 40
+			}
+		},
+		{
+			"key": "zw-verlof-niek",
+			"register": "humaniq",
+			"schema": "LeaveBalance",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-niek.id}}",
+				"userId": "{{cast:niek.uid}}",
+				"year": 2026,
+				"leaveType": "holiday",
+				"entitledHours": 128,
+				"bovenwettelijkHours": 32,
+				"usedHours": 40,
+				"contractHoursPerWeek": 32
+			}
+		},
+		{
+			"key": "zw-verlof-femke",
+			"register": "humaniq",
+			"schema": "LeaveBalance",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-femke.id}}",
+				"userId": "{{cast:femke.uid}}",
+				"year": 2026,
+				"leaveType": "holiday",
+				"entitledHours": 96,
+				"bovenwettelijkHours": 24,
+				"usedHours": 80,
+				"contractHoursPerWeek": 24
+			}
+		},
+		{
+			"key": "zw-verlof-ellen",
+			"register": "humaniq",
+			"schema": "LeaveBalance",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-ellen.id}}",
+				"userId": "{{cast:ellen.uid}}",
+				"year": 2026,
+				"leaveType": "holiday",
+				"entitledHours": 128,
+				"bovenwettelijkHours": 32,
+				"usedHours": 100,
+				"contractHoursPerWeek": 32
+			}
+		},
+		{
+			"key": "zw-verlofaanvraag-kees-kerst",
+			"register": "humaniq",
+			"schema": "LeaveRequest",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-kees.id}}",
+				"userId": "{{cast:kees.uid}}",
+				"managerUserId": "{{cast:ilse.uid}}",
+				"leaveType": "holiday",
+				"startDate": "{{date:21}}",
+				"endDate": "{{date:24}}",
+				"hours": 32,
+				"status": "submitted",
+				"submittedAt": "{{datetime:-3 09:00}}",
+				"reason": "Kerstvakantie met de kinderen."
+			}
+		},
+		{
+			"key": "zw-verlofaanvraag-ellen-vrijdag",
+			"register": "humaniq",
+			"schema": "LeaveRequest",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-ellen.id}}",
+				"userId": "{{cast:ellen.uid}}",
+				"managerUserId": "{{cast:marloes.uid}}",
+				"leaveType": "holiday",
+				"startDate": "{{date:3}}",
+				"endDate": "{{date:3}}",
+				"hours": 8,
+				"status": "approved",
+				"submittedAt": "{{datetime:-3 09:00}}",
+				"approvedBy": "{{cast:marloes.uid}}",
+				"approvedAt": "{{datetime:-2 14:00}}"
+			}
+		},
+		{
+			"key": "zw-verlofaanvraag-bram-herfst",
+			"register": "humaniq",
+			"schema": "LeaveRequest",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-bram.id}}",
+				"userId": "{{cast:bram.uid}}",
+				"managerUserId": "{{cast:ilse.uid}}",
+				"leaveType": "holiday",
+				"startDate": "{{date:-12}}",
+				"endDate": "{{date:-10}}",
+				"hours": 24,
+				"status": "approved",
+				"submittedAt": "{{datetime:-30 09:00}}",
+				"approvedBy": "{{cast:ilse.uid}}",
+				"approvedAt": "{{datetime:-28 14:00}}"
+			}
+		},
+		{
+			"key": "zw-verlofaanvraag-niek-examen",
+			"register": "humaniq",
+			"schema": "LeaveRequest",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-niek.id}}",
+				"userId": "{{cast:niek.uid}}",
+				"managerUserId": "{{cast:kees.uid}}",
+				"leaveType": "special",
+				"startDate": "{{date:9}}",
+				"endDate": "{{date:9}}",
+				"hours": 8,
+				"status": "submitted",
+				"submittedAt": "{{datetime:-3 09:00}}",
+				"reason": "Praktijkexamen bij Zuiddrecht College."
+			}
+		},
+		{
+			"key": "zw-verlofaanvraag-youssef-dinsdag",
+			"register": "humaniq",
+			"schema": "LeaveRequest",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-youssef.id}}",
+				"userId": "{{cast:youssef.uid}}",
+				"managerUserId": "{{cast:ilse.uid}}",
+				"leaveType": "holiday",
+				"startDate": "{{date:1}}",
+				"endDate": "{{date:1}}",
+				"hours": 8,
+				"status": "rejected",
+				"submittedAt": "{{datetime:-3 09:00}}",
+				"approvedBy": "{{cast:ilse.uid}}",
+				"approvedAt": "{{datetime:-2 14:00}}",
+				"rejectionReason": "Dinsdag staat de onderhoudsronde vol. Kies je een dag volgende week?"
+			}
+		},
+		{
+			"key": "zw-opleiding-kees-fgassen",
+			"register": "humaniq",
+			"schema": "TrainingRecord",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-kees.id}}",
+				"title": "F-gassen certificaat warmtepompen",
+				"provider": "Opleidingscentrum Installatie (demo)",
+				"plannedOn": "{{date:-400}}",
+				"status": "gevolgd",
+				"validityMonths": 60,
+				"competenceCode": "f-gassen",
+				"source": "hr",
+				"costEur": 1450,
+				"completedOn": "{{date:-400}}"
+			}
+		},
+		{
+			"key": "zw-opleiding-youssef-fgassen",
+			"register": "humaniq",
+			"schema": "TrainingRecord",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-youssef.id}}",
+				"title": "F-gassen certificaat warmtepompen",
+				"provider": "Opleidingscentrum Installatie (demo)",
+				"plannedOn": "{{date:-700}}",
+				"status": "gevolgd",
+				"validityMonths": 60,
+				"competenceCode": "f-gassen",
+				"source": "hr",
+				"costEur": 1450,
+				"completedOn": "{{date:-700}}"
+			}
+		},
+		{
+			"key": "zw-opleiding-bram-vca",
+			"register": "humaniq",
+			"schema": "TrainingRecord",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-bram.id}}",
+				"title": "VCA basisveiligheid",
+				"provider": "Opleidingscentrum Installatie (demo)",
+				"plannedOn": "{{date:-1060}}",
+				"status": "gevolgd",
+				"validityMonths": 36,
+				"competenceCode": "vca",
+				"source": "hr",
+				"costEur": 260,
+				"completedOn": "{{date:-1060}}"
+			}
+		},
+		{
+			"key": "zw-opleiding-bram-hoogte",
+			"register": "humaniq",
+			"schema": "TrainingRecord",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-bram.id}}",
+				"title": "Werken op hoogte",
+				"provider": "Opleidingscentrum Installatie (demo)",
+				"plannedOn": "{{date:18}}",
+				"status": "gepland",
+				"validityMonths": 36,
+				"competenceCode": "werken-op-hoogte",
+				"source": "hr",
+				"costEur": 395
+			}
+		},
+		{
+			"key": "zw-opleiding-niek-vca",
+			"register": "humaniq",
+			"schema": "TrainingRecord",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-niek.id}}",
+				"title": "VCA basisveiligheid",
+				"provider": "Opleidingscentrum Installatie (demo)",
+				"plannedOn": "{{date:-60}}",
+				"status": "gevolgd",
+				"validityMonths": 120,
+				"competenceCode": "vca",
+				"source": "hr",
+				"costEur": 260,
+				"completedOn": "{{date:-60}}"
+			}
+		},
+		{
+			"key": "zw-opleiding-ellen-bhv",
+			"register": "humaniq",
+			"schema": "TrainingRecord",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-ellen.id}}",
+				"title": "BHV herhaling",
+				"provider": "Opleidingscentrum Installatie (demo)",
+				"plannedOn": "{{date:11}}",
+				"status": "gepland",
+				"validityMonths": 12,
+				"competenceCode": "bhv",
+				"source": "hr",
+				"costEur": 175
+			}
+		}
+	]
+}
