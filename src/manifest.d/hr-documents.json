@@ -115,7 +115,7 @@
 					"year"
 				],
 				"description": "Annual wage statements per employee, aggregated from that year's payslips (payslip-pdf-docudesk).",
-				"actions": [
+				"headerActions": [
 					{
 						"id": "generate-last-year-statements",
 						"label": "Generate last year's statements",

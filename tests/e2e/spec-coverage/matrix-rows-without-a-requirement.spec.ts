@@ -114,10 +114,14 @@ test.describe("matrix-rows-without-a-requirement", () => {
 		expect(second.status()).toBe(409);
 		expect(String((await second.json()).error)).toContain("already open");
 
-		// The day shows on My attendance, which offers Clock in and Clock out.
+		// The day shows on My attendance, which offers Clock in and Clock out
+		// as header actions, in the page's Actions menu. (A bare button-name
+		// match also hits the table's "Clock in" column sort and filter.)
 		await gotoRoute(page, "/attendance?userId=@me");
-		await expect(page.getByRole("button", { name: /Clock in|Inklokken/ })).toBeVisible({ timeout: 30_000 });
-		await expect(page.getByRole("button", { name: /Clock out|Uitklokken/ })).toBeVisible();
+		await page.getByRole("button", { name: /^(Actions|Acties)$/ }).first().click({ timeout: 30_000 });
+		await expect(page.getByRole("menuitem", { name: /Clock in|Inklokken/ })).toBeVisible({ timeout: 15_000 });
+		await expect(page.getByRole("menuitem", { name: /Clock out|Uitklokken/ })).toBeVisible();
+		await page.keyboard.press("Escape");
 
 		// Clocking out closes the day with server-computed worked hours.
 		const out = await api.post(`${HUMANIQ_API}/attendance/clock-out`, { headers: HEADERS, data: { breakMinutes: 0 } });
@@ -185,7 +189,14 @@ test.describe("matrix-rows-without-a-requirement, signed out", () => {
 	test("Scenario: An account without the role gets nothing", async () => {
 		const anonymous = await request.newContext({ baseURL: resolveBaseURL(), storageState: { cookies: [], origins: [] } });
 		const employees = await anonymous.get(`${OR_OBJECTS}/Employee`, { headers: HEADERS });
-		expect([401, 403]).toContain(employees.status());
+		// OpenRegister answers a list the caller may not read with a refusal or
+		// with an empty page (its RBAC filter drops every row): no row either way.
+		if (employees.status() === 200) {
+			const body = await employees.json();
+			expect(body.results ?? [], "a signed-out caller reads no employee").toEqual([]);
+		} else {
+			expect([401, 403]).toContain(employees.status());
+		}
 		for (const path of ["compliance/check", "attendance/today", "expenses/vat", "analytics/billable-share"]) {
 			const res = await anonymous.get(`${HUMANIQ_API}/${path}`, { headers: HEADERS });
 			expect([401, 403], path).toContain(res.status());
