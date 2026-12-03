@@ -112,7 +112,8 @@ change's design.md Decision 8.
 - GIVEN the `MijnUren` page
 - WHEN the employee opens the create dialog
 - THEN the form MUST show exactly `startedAt`, `endedAt`, `breakMinutes`, `description`,
-  `projectId`, `billable`
+  `activityCode`, `projectId`, `billable` (`activityCode` books non-project time,
+  time-non-project-activities 1.3)
 - AND MUST NOT show `status`, `submittedAt`, `approvedBy`, `approvedAt`, `rejectionReason`,
   `employeeId`, `userId`, `managerUserId`, `administrationId`, `costCenter`, `hours` or
   `allocationKey`

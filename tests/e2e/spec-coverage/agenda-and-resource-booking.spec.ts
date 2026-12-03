@@ -86,12 +86,13 @@ test.describe.serial("agenda, rostering and resource booking", () => {
 	}
 
 	test.beforeAll(async () => {
-		api = await request.newContext({ extraHTTPHeaders: { ...HEADERS, ...AUTH } });
+		api = await request.newContext({ extraHTTPHeaders: HEADERS, httpCredentials: { ...AUTH, send: "always" } });
 
 		employeeId = await create("Employee", {
 			firstName: "Agenda",
 			lastName: `Fixture ${RUN_ID}`,
 			email: `agenda.${RUN_ID}@example.invalid`,
+			startDate: "2026-01-01",
 		});
 		roomId = await create("HrResource", {
 			name: `Hoorzittingzaal ${RUN_ID}`,
@@ -248,8 +249,16 @@ test.describe.serial("agenda, rostering and resource booking", () => {
 			startDate: "2026-08-05",
 			endDate: "2026-08-05",
 			hours: 8,
-			status: "approved",
+			status: "draft",
 		});
+		/* A new request starts in draft (x-openregister-lifecycle); it reaches
+		   approved only through its transitions, never by a write. */
+		for (const action of ["submit", "approve"]) {
+			const moved = await api.post(`${NC_URL}/index.php/apps/openregister/api/objects/${leaveId}/transition`, {
+				data: { action },
+			});
+			expect(moved.ok(), `the leave fixture must take '${action}'`).toBeTruthy();
+		}
 
 		const week = `subjectType=employee&subjectId=${encodeURIComponent(employeeId)}&from=2026-08-03&to=2026-08-09`;
 		const withLeave = await api.get(`${APP_BASE}/agenda?${week}`);
@@ -262,17 +271,10 @@ test.describe.serial("agenda, rostering and resource booking", () => {
 		expect(kinds).toContain("booking");
 
 		/* Withdraw the leave: the next read no longer has it, with no sync in
-		   between, because the agenda IS the objects. */
-		await api.put(`${OR_BASE}/${REGISTER}/LeaveRequest/${leaveId}`, {
-			data: {
-				employeeId,
-				leaveType: "holiday",
-				startDate: "2026-08-05",
-				endDate: "2026-08-05",
-				hours: 8,
-				status: "draft",
-			},
-		});
+		   between, because the agenda IS the objects. The lifecycle has no way
+		   back from approved, so the request is withdrawn by removing it. */
+		const withdrawn = await api.delete(`${OR_BASE}/${REGISTER}/LeaveRequest/${leaveId}`);
+		expect(withdrawn.ok(), "the approved leave must be removable").toBeTruthy();
 
 		const afterWithdrawal = await api.get(`${APP_BASE}/agenda?${week}`);
 		const afterBody = (await afterWithdrawal.json()) as { entries?: Array<Record<string, unknown>> };
@@ -294,7 +296,7 @@ test.describe.serial("agenda, rostering and resource booking", () => {
 
 		/* The least privileged principal that should be refused: who is free
 		   when, and who is absent, is not public. */
-		const anonymous = await request.newContext({ extraHTTPHeaders: HEADERS });
+		const anonymous = await request.newContext({ extraHTTPHeaders: HEADERS, storageState: { cookies: [], origins: [] } });
 		const refused = await anonymous.get(`${APP_BASE}/availability?from=2026-08-03&to=2026-08-09`);
 		const agendaRefused = await anonymous.get(
 			`${APP_BASE}/agenda?subjectType=employee&subjectId=${encodeURIComponent(employeeId)}&from=2026-08-03&to=2026-08-09`,
