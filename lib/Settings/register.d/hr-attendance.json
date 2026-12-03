@@ -26,7 +26,12 @@
                             "sluiten": {
                                 "from": ["open"],
                                 "to": "gesloten",
-                                "description": "The employee closes the day once clocked out. The carrying write supplies clockOut and workedHours (writer-maintained, not a declarative calculation: see workedHours description)."
+                                "description": "The employee closes the day once clocked out. The carrying write supplies clockOut and workedHours (writer-maintained, not a declarative calculation: see workedHours description).",
+                                "inputs": [
+                                    {"field": "clockOut", "required": true},
+                                    {"field": "breakMinutes", "required": false},
+                                    {"field": "workedHours", "required": true}
+                                ]
                             },
                             "heropenen": {
                                 "from": ["gesloten"],

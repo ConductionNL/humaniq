@@ -854,3 +854,24 @@ DEMO_CODE="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 300 \
 	-H 'Content-Type: application/json' -H 'OCS-APIRequest: true' --data '{}' \
 	"${DEMO_BASE}/index.php/apps/humaniq/api/setup/action/skip-demo-data" || echo 000)"
 echo "[ci-seed] POST setup/action/skip-demo-data -> HTTP ${DEMO_CODE}"
+
+# The other optional steps, answered the way a finished install answers them.
+# With setup 'completed' but a step the status reports as {done: false},
+# CnAppRoot still auto-opens the wizard (optionalSetupPending), and its modal
+# then intercepts every click of a spec that does not dismiss it first
+# (core-journeys, hours-process, i18n-form-surface: 20 s click timeouts that
+# read like broken buttons). The answers change nothing the app reads:
+# 'standard' is the full working mode, and 'nl' is the language
+# LanguageResolver already falls back to when the step is unanswered.
+# The setup specs reopen the wizard themselves (?setup=open).
+ADM_CODE="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 120 \
+	-u "${ADMIN_USER:-admin}:${ADMIN_PASSWORD:-admin}" -X POST \
+	-H 'Content-Type: application/json' -H 'OCS-APIRequest: true' --data '{}' \
+	"${DEMO_BASE}/index.php/apps/humaniq/api/setup/action/skip-administrations" || echo 000)"
+echo "[ci-seed] POST setup/action/skip-administrations -> HTTP ${ADM_CODE}"
+CFG_CODE="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 120 \
+	-u "${ADMIN_USER:-admin}:${ADMIN_PASSWORD:-admin}" -X POST \
+	-H 'Content-Type: application/json' -H 'OCS-APIRequest: true' \
+	--data '{"working_mode":"standard","default_language":"nl"}' \
+	"${DEMO_BASE}/index.php/apps/humaniq/api/setup/config" || echo 000)"
+echo "[ci-seed] POST setup/config working_mode + default_language -> HTTP ${CFG_CODE}"
