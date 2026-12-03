@@ -70,13 +70,14 @@ test.describe.serial("a working calendar per person", () => {
 	const cleanup: Array<{ schema: string; id: string }> = [];
 
 	test.beforeAll(async () => {
-		api = await request.newContext({ extraHTTPHeaders: { ...HEADERS, ...AUTH } });
+		api = await request.newContext({ extraHTTPHeaders: HEADERS, httpCredentials: { ...AUTH, send: "always" } });
 
 		const employee = await api.post(`${OR_BASE}/${REGISTER}/Employee`, {
 			data: {
 				firstName: "Werkpatroon",
 				lastName: `Fixture ${RUN_ID}`,
 				email: `werkpatroon.${RUN_ID}@example.invalid`,
+				startDate: "2026-01-01",
 			},
 		});
 		expect(employee.ok(), "the fixture employee must be created").toBeTruthy();
@@ -194,13 +195,23 @@ test.describe.serial("a working calendar per person", () => {
 	test("an anonymous reader cannot read anybody's working pattern", async () => {
 		/* The least privileged principal that should be refused. An admin
 		   success proves almost nothing about access control; this does. */
-		const anonymous = await request.newContext({ extraHTTPHeaders: HEADERS });
+		const anonymous = await request.newContext({ extraHTTPHeaders: HEADERS, storageState: { cookies: [], origins: [] } });
 		const response = await anonymous.get(`${OR_BASE}/${REGISTER}/WorkingPattern?_limit=1`);
 
-		expect(
-			response.status(),
-			"a working pattern says what hours somebody is contracted for, which is not public",
-		).not.toBe(200);
+		/* OpenRegister answers a list the caller may not read either with a
+		   refusal or with an empty page (the RBAC filter drops every row), so
+		   the claim is about the rows: not one comes back, while the fixture
+		   pattern exists. */
+		if (response.status() === 200) {
+			const body = (await response.json()) as { results?: unknown[]; total?: number };
+			expect(
+				body.results ?? [],
+				"a working pattern says what hours somebody is contracted for, which is not public",
+			).toEqual([]);
+			expect(body.total ?? 0).toBe(0);
+		} else {
+			expect(response.status()).toBeGreaterThanOrEqual(400);
+		}
 
 		await anonymous.dispose();
 	});
