@@ -42,6 +42,8 @@ import type { APIRequestContext } from "@playwright/test";
 
 import { expect, request, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { ADMIN_CREDENTIALS, resolveBaseURL } from "../base-url.ts";
 
 const NC_URL = resolveBaseURL();
@@ -83,15 +85,17 @@ test.describe.serial("leave against a department schedule", () => {
 	}
 
 	test.beforeAll(async () => {
-		api = await request.newContext({ extraHTTPHeaders: { ...HEADERS, ...AUTH } });
+		api = await request.newContext({ extraHTTPHeaders: HEADERS, httpCredentials: { ...AUTH, send: "always" } });
 
 		employeeId = await create("Employee", {
 			firstName: "Verlofrooster",
 			lastName: `Fixture ${RUN_ID}`,
 			email: `verlofrooster.${RUN_ID}@example.invalid`,
+			startDate: "2026-01-01",
 		});
 		orgUnitId = await create("OrgUnit", {
 			name: `Verlofrooster ${RUN_ID}`,
+			type: "afdeling",
 			minimumPresentMonday: 2,
 		});
 		await create("OrgAssignment", {
@@ -183,19 +187,11 @@ test.describe.serial("leave against a department schedule", () => {
 			"the unit's submitted request stands on its month",
 		).toContain(requestId);
 
-		/* Withdraw it back to draft: the next read no longer has it, with no
-		   sync in between, because the schedule IS the requests. */
-		await api.put(`${OR_BASE}/${REGISTER}/LeaveRequest/${requestId}`, {
-			data: {
-				employeeId,
-				leaveType: `zorgverlof-${RUN_ID}`,
-				startDate: "2026-08-03",
-				endDate: "2026-08-03",
-				hours: 8,
-				reason: "Mantelzorg",
-				status: "draft",
-			},
-		});
+		/* Withdraw it: the next read no longer has it, with no sync in between,
+		   because the schedule IS the requests. The lifecycle has no way back
+		   from submitted to draft, so the request is withdrawn by removing it. */
+		const withdrawn = await api.delete(`${OR_BASE}/${REGISTER}/LeaveRequest/${requestId}`);
+		expect(withdrawn.ok(), "the submitted request must be removable").toBeTruthy();
 
 		const afterWithdrawal = await api.get(
 			`${APP_BASE}/schedule?orgUnitId=${encodeURIComponent(orgUnitId)}&from=2026-08-01&to=2026-08-31`,
@@ -213,7 +209,7 @@ test.describe.serial("leave against a department schedule", () => {
 	test("an anonymous reader reaches neither the schedule nor the coverage warning", async () => {
 		/* The least privileged principal that should be refused. Both endpoints
 		   say who is away and who is thin on the ground, which is not public. */
-		const anonymous = await request.newContext({ extraHTTPHeaders: HEADERS });
+		const anonymous = await request.newContext({ extraHTTPHeaders: HEADERS, storageState: { cookies: [], origins: [] } });
 
 		const schedule = await anonymous.get(
 			`${APP_BASE}/schedule?orgUnitId=${encodeURIComponent(orgUnitId)}&from=2026-08-01&to=2026-08-31`,
@@ -244,8 +240,19 @@ test.describe.serial("leave against a department schedule", () => {
 		const lifecycle = (configuration["x-openregister-lifecycle"] || {}) as Record<string, unknown>;
 		const transitions = Object.keys((lifecycle.transitions || {}) as Record<string, unknown>).sort();
 
-		expect(transitions, "no edge is invented for the schedule").toEqual(
-			["approve", "reject", "submit"].sort(),
+		/* The edges the shipped register declares (hr-leave.json), so a step the
+		   leave process itself gains, such as approve-manager, is not taken for
+		   one the schedule invented. */
+		const shipped = JSON.parse(
+			readFileSync(resolve(__dirname, "../../../lib/Settings/register.d/hr-leave.json"), "utf8"),
+		) as { components: { schemas: { LeaveRequest: { configuration: Record<string, { transitions: Record<string, unknown> }> } } } };
+		const declared = Object.keys(
+			shipped.components.schemas.LeaveRequest.configuration["x-openregister-lifecycle"].transitions,
+		).sort();
+
+		expect(declared, "the shipped lifecycle keeps its own edges").toEqual(
+			expect.arrayContaining(["approve", "reject", "submit"]),
 		);
+		expect(transitions, "no edge is invented for the schedule").toEqual(declared);
 	});
 });

@@ -323,7 +323,7 @@ test.describe("i18n form surface — a form reads in the session language", () =
 			timeout: 10_000,
 		});
 		await dropdownOptions(page)
-			.filter({ hasText: /^Concept$/i })
+			.filter({ hasText: /^\s*Concept\s*$/i })
 			.first()
 			.click();
 
