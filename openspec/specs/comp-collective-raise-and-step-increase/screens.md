@@ -1,5 +1,5 @@
 # Screens
 
-- HuBeloningsronde https://identity.conduction.nl/screens/board?id=humaniq/HuBeloningsronde
-- HuMedewerkers https://identity.conduction.nl/screens/board?id=humaniq/HuMedewerkers
+- HuPayReviewRound https://identity.conduction.nl/screens/board?id=humaniq/HuPayReviewRound
+- HuEmployees https://identity.conduction.nl/screens/board?id=humaniq/HuEmployees
 - HuCao https://identity.conduction.nl/screens/board?id=humaniq/HuCao

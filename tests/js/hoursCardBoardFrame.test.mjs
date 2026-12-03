@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * On a host's board look the compact hours card has the board's frame and
- * buttons (dossiq DqZaak "Uren registreren", r34): the title on the normal
+ * buttons (dossiq DqCase "Uren registreren", r34): the title on the normal
  * line, the content 22px in and 20px above the card's foot, "Record hours"
  * primary even while it waits for the form, "Start timer" 14px in.
  *

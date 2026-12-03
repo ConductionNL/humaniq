@@ -2,7 +2,7 @@
 <!-- Copyright (C) 2026 Conduction B.V. -->
 
 <!--
- The humaniq admin page, /settings/admin/humaniq (board HuInstellingen).
+ The humaniq admin page, /settings/admin/humaniq (board HuSettings).
 
  An app component, not manifest config, because the admin page lives outside
  the app: Nextcloud renders it on its own settings page, where no CnAppRoot or
@@ -16,7 +16,7 @@
  @spec openspec/changes/sign-in-and-hosting-are-the-platforms/specs/irma-digid-auth/spec.md#REQ-AUTH-006
 -->
 <template>
-	<!-- Board HuInstellingen (hydra admin-settings-tabs): the library admin
+	<!-- Board HuSettings (hydra admin-settings-tabs): the library admin
 	     shell draws the title, the path and a tab strip. General holds the
 	     version card and sign-in; each other tab holds one section. `lazyTabs`
 	     mounts only the open tab, and `tabInFragment` keeps it in the address

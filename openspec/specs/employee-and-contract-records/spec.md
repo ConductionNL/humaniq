@@ -153,7 +153,7 @@ The card SHALL show only properties humaniq does not ship. An app update SHALL k
 property and its values. Administrators SHALL see a Velden beheren link that opens the Employee
 schema in OpenRegister.
 
-Rows: `ppl-custom-fields` (humaniq matrix). Board: `humaniq/HuMedewerker`, card Eigen velden.
+Rows: `ppl-custom-fields` (humaniq matrix). Board: `humaniq/HuEmployee`, card Eigen velden.
 
 #### Scenario: An added field shows and saves
 - **GIVEN** an administrator added a text property "Rijbewijs" to the Employee schema

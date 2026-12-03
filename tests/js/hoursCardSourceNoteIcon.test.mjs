@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * The hours card's source note is an information note as DqZaak "Uren
+ * The hours card's source note is an information note as DqCase "Uren
  * registreren" draws it (r36): an information icon before the text, in the
  * light primary ink of the card's other light-filled controls.
  *

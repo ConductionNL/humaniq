@@ -1,3 +1,3 @@
 # Screens
 
-- HuOpleidingen https://identity.conduction.nl/screens/board?id=humaniq/HuOpleidingen
+- HuTraining https://identity.conduction.nl/screens/board?id=humaniq/HuTraining

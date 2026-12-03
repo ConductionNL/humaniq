@@ -1,5 +1,5 @@
 # Screens
 
-- HuAgenda https://identity.conduction.nl/screens/board?id=humaniq/HuAgenda
-- HuRooster https://identity.conduction.nl/screens/board?id=humaniq/HuRooster
-- HuOpleidingen https://identity.conduction.nl/screens/board?id=humaniq/HuOpleidingen
+- HuCalendar https://identity.conduction.nl/screens/board?id=humaniq/HuCalendar
+- HuRoster https://identity.conduction.nl/screens/board?id=humaniq/HuRoster
+- HuTraining https://identity.conduction.nl/screens/board?id=humaniq/HuTraining

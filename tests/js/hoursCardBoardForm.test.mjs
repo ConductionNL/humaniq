@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * On a host's board look the booking form and the week line are drawn as board
- * DqZaak "Uren registreren": labels 14px at 600 on the normal line, 6px above
+ * DqCase "Uren registreren": labels 14px at 600 on the normal line, 6px above
  * their field, 12px between the fields; the week line 14px.
  *
  * @spec openspec/specs/hours-leaf/spec.md#requirement-the-board-look-booking-form-reads-as-drawn

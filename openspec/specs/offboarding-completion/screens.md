@@ -1,3 +1,3 @@
 # Screens
 
-- HuUitdienst https://identity.conduction.nl/screens/board?id=humaniq/HuUitdienst
+- HuOffboarding https://identity.conduction.nl/screens/board?id=humaniq/HuOffboarding

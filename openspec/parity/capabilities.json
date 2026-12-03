@@ -898,169 +898,169 @@
  ],
  "specScreens": {
   "abp-aansluiting": {
-   "board": "HuAangiften"
+   "board": "HuTaxReturns"
   },
   "absence-rate": {
-   "board": "HuVerzuimdossier"
+   "board": "HuAbsenceFile"
   },
   "announcements-and-digest": {
-   "board": "HuMijnHr"
+   "board": "HuMyHr"
   },
   "approvals-inbox": {
-   "board": "HuMijnGoedkeuringen"
+   "board": "HuMyApprovals"
   },
   "asset-management": {
-   "board": "HuBedrijfsmiddelen"
+   "board": "HuCompanyAssets"
   },
   "awf-premium-review": {
-   "board": "HuAangiften"
+   "board": "HuTaxReturns"
   },
   "bhv-organisatie": {
-   "board": "HuOpleidingen"
+   "board": "HuTraining"
   },
   "candidate-assessment": {
-   "board": "HuSollicitatie"
+   "board": "HuJobApplication"
   },
   "department-figures": {
-   "board": "HuMijnAfdeling"
+   "board": "HuMyDepartment"
   },
   "dossier-completeness": {
-   "board": "HuMedewerkerDossier"
+   "board": "HuEmployeeFile"
   },
   "employee-change-approval": {
-   "board": "HuMedewerker"
+   "board": "HuEmployee"
   },
   "employee-history": {
-   "board": "HuMedewerker"
+   "board": "HuEmployee"
   },
   "employee-relations-cases": {
-   "board": "HuRelatiezaak"
+   "board": "HuEmployeeRelationsCase"
   },
   "employer-hourly-cost-rate": {
-   "board": "HuProjecturen"
+   "board": "HuProjectHours"
   },
   "flex-contract-rules": {
-   "board": "HuMedewerker"
+   "board": "HuEmployee"
   },
   "formation-positions": {
-   "board": "HuFormatie"
+   "board": "HuEstablishment"
   },
   "functiehuis-hr21": {
-   "board": "HuFormatie"
+   "board": "HuEstablishment"
   },
   "hire-to-employee": {
-   "board": "HuSollicitatie"
+   "board": "HuJobApplication"
   },
   "hours-leaf": {
-   "board": "HuProjecturen"
+   "board": "HuProjectHours"
   },
   "hr-document-signing": {
-   "board": "HuMedewerkerDossier"
+   "board": "HuEmployeeFile"
   },
   "hr-lifecycle-events": {
-   "board": "HuKoppelingen"
+   "board": "HuConnections"
   },
   "humaniq-dashboard-steering-indicators": {
    "board": "HuDashboard"
   },
   "humaniq-docudesk-documents": {
-   "board": "HuMedewerkerDossier"
+   "board": "HuEmployeeFile"
   },
   "humaniq-employee-relations": {
-   "board": "HuMedewerker"
+   "board": "HuEmployee"
   },
   "humaniq-expenses": {
-   "board": "HuDeclaratie"
+   "board": "HuExpenseClaim"
   },
   "humaniq-i18n-form-surface": {
-   "board": "HuInrichten"
+   "board": "HuSetUp"
   },
   "humaniq-notifications": {
-   "board": "HuInstellingen"
+   "board": "HuSettings"
   },
   "humaniq-roles-and-field-access": {
-   "board": "HuInstellingen"
+   "board": "HuSettings"
   },
   "humaniq-timesheet-approval": {
-   "board": "HuMijnGoedkeuringen"
+   "board": "HuMyApprovals"
   },
   "jurisdiction-packs": {
-   "board": "HuLoonpakketten"
+   "board": "HuPayPackages"
   },
   "leave-hours-from-pattern": {
-   "board": "HuVerlofaanvraag"
+   "board": "HuLeaveRequest"
   },
   "loonaangifte-filing-lifecycle": {
-   "board": "HuAangiften"
+   "board": "HuTaxReturns"
   },
   "mileage-rules": {
-   "board": "HuDeclaratie"
+   "board": "HuExpenseClaim"
   },
   "offboarding-completion": {
-   "board": "HuUitdienst"
+   "board": "HuOffboarding"
   },
   "offboarding-wizard": {
-   "board": "HuUitdienst"
+   "board": "HuOffboarding"
   },
   "onboarding-wizard": {
-   "board": "HuInwerken"
+   "board": "HuOnboarding"
   },
   "org-chart-view": {
-   "board": "HuOrganogram"
+   "board": "HuOrgChart"
   },
   "pay-transparency": {
-   "board": "HuBeloningsronde"
+   "board": "HuPayReviewRound"
   },
   "payroll-core-schema": {
-   "board": "HuSalarisrun"
+   "board": "HuPayrollRun"
   },
   "payroll-pack-and-table-updates": {
-   "board": "HuLoonpakketten"
+   "board": "HuPayPackages"
   },
   "pension-filing-upa-mvp": {
-   "board": "HuAangiften"
+   "board": "HuTaxReturns"
   },
   "performance-review-cycles": {
-   "board": "HuGesprekscyclus"
+   "board": "HuReviewCycle"
   },
   "personnel-retention-expiry": {
-   "board": "HuAvgVerzoek"
+   "board": "HuGdprRequest"
   },
   "portal-audiences": {
-   "board": "HuWerkenBij"
+   "board": "HuWorkingAt"
   },
   "portal-contribution": {
-   "board": "HuWerkenBij"
+   "board": "HuWorkingAt"
   },
   "recruiting-applications": {
-   "board": "HuSollicitatie"
+   "board": "HuJobApplication"
   },
   "recruiting-vacancies": {
-   "board": "HuVacature"
+   "board": "HuVacancy"
   },
   "register-prefill": {
    "board": [
-    "HuBedrijfsmiddelen",
-    "HuMedewerker"
+    "HuCompanyAssets",
+    "HuEmployee"
    ]
   },
   "secondment-and-side-activities": {
-   "board": "HuMedewerker"
+   "board": "HuEmployee"
   },
   "third-party-payments": {
-   "board": "HuSalarisBetalen"
+   "board": "HuPaySalaries"
   },
   "training-and-lms-sync": {
-   "board": "HuOpleidingen"
+   "board": "HuTraining"
   },
   "vacancy-multiposting": {
-   "board": "HuVacature"
+   "board": "HuVacancy"
   },
   "verzuim-wvp": {
-   "board": "HuVerzuimdossier"
+   "board": "HuAbsenceFile"
   },
   "working-hours-per-person": {
-   "board": "HuAgenda"
+   "board": "HuCalendar"
   }
  },
  "providers": [
@@ -1156,8 +1156,8 @@
    "screen": {
     "canvas": "design-system",
     "board": [
-     "HuMedewerker",
-     "HuMedewerkers"
+     "HuEmployee",
+     "HuEmployees"
     ]
    }
   },
@@ -1196,7 +1196,7 @@
    "note": "Reworded on 13 Nov to the deliberate spec (decision 407, REQ-ECR-003): a format check only. The IBAN is checked against its shape, not a mod-97 checksum, and the date of birth must be a valid ISO date. The BSN is stored as entered, with no length or eleven test (elfproef). A missing BSN makes payroll apply the anonymous rate. Competitor columns were read against the earlier wording, validity checks.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMedewerker"
+    "board": "HuEmployee"
    }
   },
   {
@@ -1233,7 +1233,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMedewerker"
+    "board": "HuEmployee"
    }
   },
   {
@@ -1272,7 +1272,7 @@
    "note": "hr-signals' design.md and proposal.md both name ketenregeling (Wab 3x3) chain counting as a deliberate non-goal/follow-up. The successor check that does exist (nl-signaal-contract-verloopt) only looks for one later contract, not a legal 3-contract/3-year chain, so it cannot substitute.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMedewerker"
+    "board": "HuEmployee"
    }
   },
   {
@@ -1311,7 +1311,7 @@
    "note": "The row asks the system to calculate the statutory amount. The code only requires HR to type a number in manually before offboarding can close (BW 7:673 presence check); no formula exists anywhere in the codebase.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuUitdienst"
+    "board": "HuOffboarding"
    }
   },
   {
@@ -1422,7 +1422,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuOrganogram"
+    "board": "HuOrgChart"
    }
   },
   {
@@ -1461,7 +1461,7 @@
    "note": "You can walk the hierarchy one click at a time via parent/child links and see who manages a unit, but there is no visual org chart; the spec explicitly names the D3 tree visualization as a descoped follow-up, not something built.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuOrganogram"
+    "board": "HuOrgChart"
    }
   },
   {
@@ -1498,7 +1498,7 @@
    "source": "own",
    "screen": {
     "canvas": "design-system",
-    "board": "HuOrganogram"
+    "board": "HuOrgChart"
    }
   },
   {
@@ -1536,7 +1536,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuOrganogram"
+    "board": "HuOrgChart"
    }
   },
   {
@@ -1575,7 +1575,7 @@
    "note": "Works as a lookup and grading link, but the schema's own description says the seeded HR21 library is an illustrative subset, not claimed-complete, and allowCreate is false everywhere so nobody can add a missing normfunctie through the app.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuFormatie"
+    "board": "HuEstablishment"
    }
   },
   {
@@ -1690,7 +1690,7 @@
     "canvas": "design-system",
     "board": [
      "HuCao",
-     "HuLoonpakketten"
+     "HuPayPackages"
     ]
    }
   },
@@ -1728,7 +1728,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMedewerkerDossier"
+    "board": "HuEmployeeFile"
    }
   },
   {
@@ -1766,7 +1766,7 @@
    "note": "Correcting an earlier fact passed down for this row: the lookup is NOT a bare isInstalled('docudesk')/OCA\\\\DocuDesk class reference that would silently no-op against a renamed filinq. HrDocumentService and OfferEsignService both go through FleetAppId, whose candidate lists try the new name ('filinq', 'OCA\\\\Filinq') first and the old one second, so this resolves correctly against a current filinq install. Depends on filinq (or docudesk) actually being installed; with neither installed the command/action degrades to a logged no-op rather than an error.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMedewerkerDossier"
+    "board": "HuEmployeeFile"
    }
   },
   {
@@ -1805,7 +1805,7 @@
    "note": "The only e-signature path in the whole codebase is offer-esign, scoped to a recruiting Application at the aanbod stage. An HR document about an existing employee (contract, getuigschrift, werkgeversverklaring) can be GENERATED but never sent for e-signature; this row and hir-offer-letter are the same underlying capability.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMedewerkerDossier"
+    "board": "HuEmployeeFile"
    }
   },
   {
@@ -1844,7 +1844,7 @@
    "note": "The hint's EmployeeTimeline service is a false lead: it exists, but it powers the Dashboard's fleet-wide headcount/turnover trend, not a per-employee history view. EmployeeDetail shows every related record type in its own separate panel; nothing merges them onto one timeline.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMedewerker"
+    "board": "HuEmployee"
    }
   },
   {
@@ -1881,7 +1881,7 @@
    "source": "own",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMedewerkers"
+    "board": "HuEmployees"
    }
   },
   {
@@ -1919,7 +1919,7 @@
    "note": "humaniq models the uitzendkracht as the agency's OWN Employee (it serves the uitzendbureau, not a client 'inlener' tracking someone else's flex worker), openspec/specs/uitzend-flexpool/spec.md states this design choice explicitly.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMedewerkers"
+    "board": "HuEmployees"
    }
   },
   {
@@ -1959,8 +1959,8 @@
    "screen": {
     "canvas": "design-system",
     "board": [
-     "HuBeloningsronde",
-     "HuMedewerkers"
+     "HuPayReviewRound",
+     "HuEmployees"
     ]
    }
   },
@@ -1999,7 +1999,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMedewerker"
+    "board": "HuEmployee"
    }
   },
   {
@@ -2037,7 +2037,7 @@
    "note": "This is a platform capability inherited from OpenRegister's schema editor, not something humaniq built itself; an HR admin would leave the humaniq app to use it.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMedewerker"
+    "board": "HuEmployee"
    }
   },
   {
@@ -2076,7 +2076,7 @@
    "note": "The spec name is misleading: it is about a schema $ref resolving correctly (an OpenRegister relations fix), not about recording grievances or disciplinary cases. No schema for that exists in the app at all.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuRelatiezaak"
+    "board": "HuEmployeeRelationsCase"
    }
   },
   {
@@ -2113,7 +2113,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuVacature"
+    "board": "HuVacancy"
    }
   },
   {
@@ -2152,7 +2152,7 @@
    "note": "This is planned to live in portaliq per ADR-046, but the shipped PortalContributionProvider carries no candidate audience yet, there is no public page a candidate can reach today.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuWerkenBij"
+    "board": "HuWorkingAt"
    }
   },
   {
@@ -2191,7 +2191,7 @@
    "note": "Posting runs through integriq (one source and mapping per board); the flows ship disabled per the engine adoption contract.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuVacature"
+    "board": "HuVacancy"
    }
   },
   {
@@ -2228,7 +2228,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuVacature"
+    "board": "HuVacancy"
    }
   },
   {
@@ -2266,7 +2266,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuSollicitatie"
+    "board": "HuJobApplication"
    }
   },
   {
@@ -2305,7 +2305,7 @@
    "note": "The row's own hint ('Interview schema scorecard') is a false lead: the Interview schema has no scorecard field at all, only scheduling/status fields.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuSollicitatie"
+    "board": "HuJobApplication"
    }
   },
   {
@@ -2343,7 +2343,7 @@
    "note": "Candidate self-service signing completion, webhook-driven status updates and auto-hire on completion are explicitly out of scope per openspec/specs/offer-esign/spec.md purpose section, HR still runs OfferSyncSignatureCommand (occ) to poll status.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuSollicitatie"
+    "board": "HuJobApplication"
    }
   },
   {
@@ -2382,7 +2382,7 @@
    "note": "The row specifically asks for no retyping. The manifest's own note documents that retyping is exactly what happens today; the aannemen transition is a status flip, not a data hand-off.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuSollicitatie"
+    "board": "HuJobApplication"
    }
   },
   {
@@ -2420,7 +2420,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuVacature"
+    "board": "HuVacancy"
    }
   },
   {
@@ -2459,7 +2459,7 @@
    "note": "No distinct manager-owned task is modelled separately from the HR/IT gates, but the checklist genuinely spans HR and IT.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuInwerken"
+    "board": "HuOnboarding"
    }
   },
   {
@@ -2497,7 +2497,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuInwerken"
+    "board": "HuOnboarding"
    }
   },
   {
@@ -2534,7 +2534,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuUitdienst"
+    "board": "HuOffboarding"
    }
   },
   {
@@ -2573,7 +2573,7 @@
    "note": "exitGesprekDone is a plain checkbox that an exit interview happened, not a record of what was discussed; the reason for leaving IS captured as a real field. Anything about the interview's content would have to go in the generic freeform notes field.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuUitdienst"
+    "board": "HuOffboarding"
    }
   },
   {
@@ -2612,7 +2612,7 @@
    "note": "Nothing in humaniq actually revokes a Nextcloud account or any other access; HR manually ticks a box attesting it was done elsewhere. The field isn't even read by any audit rule.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuUitdienst"
+    "board": "HuOffboarding"
    }
   },
   {
@@ -2649,7 +2649,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuVerlofaanvraag"
+    "board": "HuLeaveRequest"
    }
   },
   {
@@ -2687,7 +2687,7 @@
    "note": "No competitor feature row names separation-of-duties as a distinct capability; it is presumably bundled inside their approval workflows.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMijnGoedkeuringen"
+    "board": "HuMyApprovals"
    }
   },
   {
@@ -2725,7 +2725,7 @@
    "note": "remainingHours is declarative but is fed by real write logic (LeaveBalanceProjectionService, LeaveAccrualJob), so this is not a pending rating.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuVerlofsaldi"
+    "board": "HuLeaveBalances"
    }
   },
   {
@@ -2762,7 +2762,7 @@
    "source": "own",
    "screen": {
     "canvas": "design-system",
-    "board": "HuVerlofsaldi"
+    "board": "HuLeaveBalances"
    }
   },
   {
@@ -2801,7 +2801,7 @@
    "note": "The expiry date is correctly computed and stored, but nothing acts on it: the balance does not shrink after 1 July and no one is warned beforehand.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuVerlofsaldi"
+    "board": "HuLeaveBalances"
    }
   },
   {
@@ -2838,7 +2838,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuVerlofsaldi"
+    "board": "HuLeaveBalances"
    }
   },
   {
@@ -2877,7 +2877,7 @@
    "note": "The calculation is a flat contractHoursPerWeek/5 per working day, not the employee's actual working pattern, and ignores public holidays.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuVerlofaanvraag"
+    "board": "HuLeaveRequest"
    }
   },
   {
@@ -2915,7 +2915,7 @@
    "note": "Own rating yes to partial (corrections round 8, 2026-09-28): leave is bought and sold through the approved lifecycle and settled, but pay folds the gross amount into net without wage tax, humaniq#513.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuVerlofsaldi"
+    "board": "HuLeaveBalances"
    }
   },
   {
@@ -2953,7 +2953,7 @@
    "note": "It is a sortable list of requests, not a calendar grid. The page's own manifest note says the org-unit composition and RBAC redaction live in GET /api/leave/schedule and GET /api/leave/coverage, but the page is a plain indexScaffold and does not call either endpoint (see lve-department-coverage): what a user actually gets is an unfiltered-by-RBAC list of LeaveRequest rows for the active administration.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuVerlofkalender"
+    "board": "HuLeaveCalendar"
    }
   },
   {
@@ -2992,7 +2992,7 @@
    "note": "Live-defect candidate: a real controller and service exist for this capability but have no caller anywhere in the app.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuVerlofkalender"
+    "board": "HuLeaveCalendar"
    }
   },
   {
@@ -3030,7 +3030,7 @@
    "note": "A Nextcloud-shared-calendar sync has no equivalent in the competitor set, which are not built on Nextcloud.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuVerlofkalender"
+    "board": "HuLeaveCalendar"
    }
   },
   {
@@ -3068,7 +3068,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuVerlofsaldi"
+    "board": "HuLeaveBalances"
    }
   },
   {
@@ -3107,7 +3107,7 @@
    "note": "The hint's NonWorkingTime schema is a real page but is the wrong schema for this capability: it is individual per-employee non-working time, not a shared public-holiday list, and leave calculations explicitly do not subtract holidays.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuVerlofaanvraag"
+    "board": "HuLeaveRequest"
    }
   },
   {
@@ -3149,7 +3149,7 @@
    "note": "HR can tick that the leave balance was paid out and it is audited against the real balance, but nothing computes the payout amount or posts it to a payslip.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuVerlofsaldi"
+    "board": "HuLeaveBalances"
    }
   },
   {
@@ -3187,7 +3187,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuVerzuimdossier"
+    "board": "HuAbsenceFile"
    }
   },
   {
@@ -3224,7 +3224,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuVerzuimdossier"
+    "board": "HuAbsenceFile"
    }
   },
   {
@@ -3262,7 +3262,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuVerzuimdossier"
+    "board": "HuAbsenceFile"
    }
   },
   {
@@ -3300,7 +3300,7 @@
    "note": "There is no medical field to leak by design, which is real protection, but nothing stops an uploaded file from containing medical detail beyond a description label, and there is no role-based restriction on who can open the case.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuVerzuimdossier"
+    "board": "HuAbsenceFile"
    }
   },
   {
@@ -3337,7 +3337,7 @@
    "source": "own",
    "screen": {
     "canvas": "design-system",
-    "board": "HuVerzuimdossier"
+    "board": "HuAbsenceFile"
    }
   },
   {
@@ -3405,7 +3405,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuVerzuimdossier"
+    "board": "HuAbsenceFile"
    }
   },
   {
@@ -3520,7 +3520,7 @@
    "note": "Deadline tracking is real; the notification itself is filed outside humaniq and only the fact/date of filing is recorded by hand.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuVerzuimdossier"
+    "board": "HuAbsenceFile"
    }
   },
   {
@@ -3559,7 +3559,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuUrenstaat"
+    "board": "HuTimesheet"
    }
   },
   {
@@ -3597,7 +3597,7 @@
    "note": "openspec/changes/archive/2026-11-25-hours-leaf-loads-on-a-consuming-page documents this leaf as previously dark on every host page (no leaves webpack entry existed, so OpenRegister's LeafScriptListener silently skipped humaniq). The entry and src/leaves.js now exist and dossiq's CaseDetail already places and tests the leaf, even though that change's own tasks.md is still all unchecked: code and consumer are both confirmed live, the tasks file is just stale.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuUrenstaat"
+    "board": "HuTimesheet"
    }
   },
   {
@@ -3634,7 +3634,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuUrenstaat"
+    "board": "HuTimesheet"
    }
   },
   {
@@ -3671,7 +3671,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuUrenstaat"
+    "board": "HuTimesheet"
    }
   },
   {
@@ -3709,7 +3709,7 @@
    "note": "shillinq's ppl-timesheet-approval row (decided-no there) moves this capability to humaniq per openspec/changes/hours-to-humaniq; humaniq's own implementation is a real working approval path.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMijnGoedkeuringen"
+    "board": "HuMyApprovals"
    }
   },
   {
@@ -3746,7 +3746,7 @@
    "source": "own",
    "screen": {
     "canvas": "design-system",
-    "board": "HuUrenstaat"
+    "board": "HuTimesheet"
    }
   },
   {
@@ -3785,7 +3785,7 @@
    "note": "The reopen transition works and clears the approval stamps, but carries no requires guard at all, unlike submit/approve/reject. That is harmless today because approved hours never flow into payroll yet (see tim-hours-to-payroll), but the row's own 'before payroll uses it' framing has no enforcement if that changes.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuUrenstaat"
+    "board": "HuTimesheet"
    }
   },
   {
@@ -3824,7 +3824,7 @@
    "note": "shillinq's ppl-time row moved here with provider humaniq (openspec/changes/hours-to-humaniq). An entry can be tagged to a project and flagged billable, but no rate lives on TimeEntry itself; EmployeeCostRateService gives an employer cost rate consumed by shillinq (see tim-cost-rate), not a client billing rate on the entry.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuProjecturen"
+    "board": "HuProjectHours"
    }
   },
   {
@@ -3861,7 +3861,7 @@
    "source": "own",
    "screen": {
     "canvas": "design-system",
-    "board": "HuProjecturen"
+    "board": "HuProjectHours"
    }
   },
   {
@@ -3898,7 +3898,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuProjecturen"
+    "board": "HuProjectHours"
    }
   },
   {
@@ -3940,7 +3940,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuAanwezigheid"
+    "board": "HuAttendance"
    }
   },
   {
@@ -3979,7 +3979,7 @@
    "note": "A user can filter the AttendanceRecord list by status/location to approximate today's picture, but there is no dedicated present/absent/late summary view.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuAanwezigheid"
+    "board": "HuAttendance"
    }
   },
   {
@@ -4017,7 +4017,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuAanwezigheid"
+    "board": "HuAttendance"
    }
   },
   {
@@ -4055,7 +4055,7 @@
    "note": "Rostered-hours warnings are a real button; logged-hours ATW violations are visible only through the occ compliance audit, not on the screens where a user actually logs or clocks hours.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuAanwezigheid"
+    "board": "HuAttendance"
    }
   },
   {
@@ -4093,7 +4093,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuUrenstaat"
+    "board": "HuTimesheet"
    }
   },
   {
@@ -4130,7 +4130,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuProjecturen"
+    "board": "HuProjectHours"
    }
   },
   {
@@ -4229,7 +4229,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuRooster"
+    "board": "HuRoster"
    }
   },
   {
@@ -4266,7 +4266,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuRooster"
+    "board": "HuRoster"
    }
   },
   {
@@ -4304,7 +4304,7 @@
    "note": "A roster violation does not hard-block publishing (design.md documents this as a non-goal); the check is advisory.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuRooster"
+    "board": "HuRoster"
    }
   },
   {
@@ -4342,7 +4342,7 @@
    "note": "Certificate/competence tracking with expiry exists in humaniq and in these competitors; none is confirmed to actually gate a roster assignment, only to track and alert on expiry, so all are rated partial rather than yes. Corrections round 8 (2026-09-28): REQ-ROST-C02 is titled as a refusal, but the check only reports and a roster with an unqualified person can still be published, humaniq#512; rating kept because partial already records a report without a block.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuRooster"
+    "board": "HuRoster"
    }
   },
   {
@@ -4379,7 +4379,7 @@
    "source": "own",
    "screen": {
     "canvas": "design-system",
-    "board": "HuAgenda"
+    "board": "HuCalendar"
    }
   },
   {
@@ -4419,7 +4419,7 @@
    "source": "own",
    "screen": {
     "canvas": "design-system",
-    "board": "HuAgenda"
+    "board": "HuCalendar"
    }
   },
   {
@@ -4457,7 +4457,7 @@
    "note": "AgendaController's own docblock frames availability as 'the one call a consuming app actually makes', but no app in this workspace calls it yet.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuAgenda"
+    "board": "HuCalendar"
    }
   },
   {
@@ -4494,7 +4494,7 @@
    "source": "own",
    "screen": {
     "canvas": "design-system",
-    "board": "HuAgenda"
+    "board": "HuCalendar"
    }
   },
   {
@@ -4531,7 +4531,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuAgenda"
+    "board": "HuCalendar"
    }
   },
   {
@@ -4568,7 +4568,7 @@
    "source": "own",
    "screen": {
     "canvas": "design-system",
-    "board": "HuAgenda"
+    "board": "HuCalendar"
    }
   },
   {
@@ -4605,7 +4605,7 @@
    "source": "own",
    "screen": {
     "canvas": "design-system",
-    "board": "HuAgenda"
+    "board": "HuCalendar"
    }
   },
   {
@@ -4675,7 +4675,7 @@
    "note": "The input hint pointed at RosterAssignmentProjectionService, but that class only projects a Shift's start/end times onto an assignment; it has nothing to do with leave.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuRooster"
+    "board": "HuRoster"
    }
   },
   {
@@ -4713,7 +4713,7 @@
    "note": "This is humaniq's own Expense schema (re-homed from pipelinq), distinct from shillinq's separate ExpenseClaimEntry, which sits unregistered/hard-failing in shillinq itself.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuDeclaratie"
+    "board": "HuExpenseClaim"
    }
   },
   {
@@ -4752,7 +4752,7 @@
    "note": "Owner is ConductionNL/docudesk (its GitHub repo has not been renamed to filinq even though its <id>/<namespace> already are); the humaniq call site correctly resolves the fleet rename via FleetAppId, so this is not a live defect.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuDeclaratie"
+    "board": "HuExpenseClaim"
    }
   },
   {
@@ -4791,7 +4791,7 @@
    "note": "Distance and travel type are recorded but the payable amount is hand-entered, not computed at the tax-free rate; only an occ audit catches an over-the-rate claim after the fact.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuDeclaratie"
+    "board": "HuExpenseClaim"
    }
   },
   {
@@ -4860,7 +4860,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuDeclaratie"
+    "board": "HuExpenseClaim"
    }
   },
   {
@@ -4897,7 +4897,7 @@
    "source": "own",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMijnGoedkeuringen"
+    "board": "HuMyApprovals"
    }
   },
   {
@@ -4934,7 +4934,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuBedrijfsmiddelen"
+    "board": "HuCompanyAssets"
    }
   },
   {
@@ -4971,7 +4971,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuBedrijfsmiddelen"
+    "board": "HuCompanyAssets"
    }
   },
   {
@@ -5079,7 +5079,7 @@
    "note": "humaniq computes its own NL bruto-netto chain rather than integrating an external processor, closer to loket/afas/hr2day/visma-raet's own-engine shape than personio's integration shape.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuSalarisrun"
+    "board": "HuPayrollRun"
    }
   },
   {
@@ -5119,7 +5119,7 @@
    "note": "Re-rated by the lead from the reader's partial: the reader held that detail-page action buttons never render, which the code at the locked nextcloud-vue 2.40.0 does not bear out (see built.evidence). Needs a live check.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuSalarisrun"
+    "board": "HuPayrollRun"
    }
   },
   {
@@ -5157,7 +5157,7 @@
    "note": "Approving a run only works if HR builds a flow containing this step first; there is no one-click approve on the run itself.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuSalarisrun"
+    "board": "HuPayrollRun"
    }
   },
   {
@@ -5195,7 +5195,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuSalarisrun"
+    "board": "HuPayrollRun"
    }
   },
   {
@@ -5235,7 +5235,7 @@
    "note": "Re-rated by the lead from the reader's partial: the reader held that detail-page action buttons never render, which the code at the locked nextcloud-vue 2.40.0 does not bear out (see built.evidence). Needs a live check.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMijnHr"
+    "board": "HuMyHr"
    }
   },
   {
@@ -5275,7 +5275,7 @@
    "note": "Re-rated by the lead from the reader's partial: the reader held that detail-page action buttons never render, which the code at the locked nextcloud-vue 2.40.0 does not bear out (see built.evidence). Needs a live check.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMijnHr"
+    "board": "HuMyHr"
    }
   },
   {
@@ -5314,7 +5314,7 @@
    "note": "The annual statement can be viewed once it exists, but nothing in the UI can produce a new one; that is occ-only.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMijnHr"
+    "board": "HuMyHr"
    }
   },
   {
@@ -5352,7 +5352,7 @@
    "note": "Vakantiegeld is reserved and tracked per payslip, but never actually paid out as a lump sum, and there is no thirteenth-month component at all; afas and visma-raet explicitly do both.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuProformaLoonstrook"
+    "board": "HuProformaPayslip"
    }
   },
   {
@@ -5389,7 +5389,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuProformaLoonstrook"
+    "board": "HuProformaPayslip"
    }
   },
   {
@@ -5429,7 +5429,7 @@
    "note": "Re-rated by the lead from the reader's partial: the reader held that detail-page action buttons never render, which the code at the locked nextcloud-vue 2.40.0 does not bear out (see built.evidence). Needs a live check.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuSalarisrun"
+    "board": "HuPayrollRun"
    }
   },
   {
@@ -5469,7 +5469,7 @@
    "note": "Re-rated by the lead from the reader's partial: the reader held that detail-page action buttons never render, which the code at the locked nextcloud-vue 2.40.0 does not bear out (see built.evidence). Needs a live check.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuSalarisrun"
+    "board": "HuPayrollRun"
    }
   },
   {
@@ -5507,7 +5507,7 @@
    "note": "A genuine audit tool for accountants/auditors, CLI-only by design; there is no reason to expect a page for it.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuSalarisrun"
+    "board": "HuPayrollRun"
    }
   },
   {
@@ -5582,7 +5582,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuProformaLoonstrook"
+    "board": "HuProformaPayslip"
    }
   },
   {
@@ -5619,7 +5619,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuGebruikelijkLoon"
+    "board": "HuCustomarySalary"
    }
   },
   {
@@ -5659,7 +5659,7 @@
    "note": "Re-rated by the lead from the reader's partial: the reader held that detail-page action buttons never render, which the code at the locked nextcloud-vue 2.40.0 does not bear out (see built.evidence). Needs a live check.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMedewerkerSalaris"
+    "board": "HuEmployeeSalary"
    }
   },
   {
@@ -5728,7 +5728,7 @@
    "note": "humaniq computes and hands off the payment lines; the actual SEPA export and payment execution is shillinq's PaymentRun lifecycle, not humaniq's. This is a different, real path from shillinq's own matrix row ppl-payroll, whose PayrollService/berekenLoonStrook is separate, unreached code with no caller.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuSalarisBetalen"
+    "board": "HuPaySalaries"
    }
   },
   {
@@ -5766,7 +5766,7 @@
    "note": "humaniq computes the balanced journal entry, but the actual ledger it posts into is shillinq's JournalEntry register; shillinq's own matrix row ppl-payroll-journal describes a SEPARATE, unreached journal builder inside shillinq itself (bouwLoonjournaalpost, no caller), which this handoff bypasses entirely. Corrections round 8 (2026-09-28): a run that carries retro pay or a leave payout posts a journal that leaves that money out of wage costs, and a large enough fold stops the post, humaniq#514; rating kept at partial because a run without those folds still posts a balanced journal.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuSalarisBetalen"
+    "board": "HuPaySalaries"
    }
   },
   {
@@ -5804,7 +5804,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuSalarisBetalen"
+    "board": "HuPaySalaries"
    }
   },
   {
@@ -5843,7 +5843,7 @@
    "note": "The architecture genuinely makes a year transition config-only, which is the real claim behind this row, but it has only been proven for one year, and nothing automates authoring the next year's pack.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuSalarisrun"
+    "board": "HuPayrollRun"
    }
   },
   {
@@ -5881,7 +5881,7 @@
    "note": "The flow engine itself belongs to OpenRegister, but the four payroll steps are real, humaniq-specific adapters over the same services occ uses, so building a flow genuinely orchestrates the payroll cycle end to end.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuSalarisrun"
+    "board": "HuPayrollRun"
    }
   },
   {
@@ -5952,7 +5952,7 @@
    "note": "humaniq is built to be the alternative to outsourcing; payroll-external-bureau-handoff (2026-10-01) adds the handoff for an employer who keeps an outside bureau: humaniq compiles and checks, integriq carries.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuSalarisBetalen"
+    "board": "HuPaySalaries"
    }
   },
   {
@@ -5992,7 +5992,7 @@
    "note": "Re-rated by the lead from the reader's partial: the reader held that detail-page action buttons never render, which the code at the locked nextcloud-vue 2.40.0 does not bear out (see built.evidence). Needs a live check.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuAangiften"
+    "board": "HuTaxReturns"
    }
   },
   {
@@ -6063,7 +6063,7 @@
    "note": "The schema's own maintainer note calls this a placeholder, not a real correction message; rating no rather than pending because it is a declaration the maintainers themselves say is a stand-in, not a thin-but-real capability.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuAangiften"
+    "board": "HuTaxReturns"
    }
   },
   {
@@ -6103,7 +6103,7 @@
    "note": "Re-rated by the lead from the reader's partial: the reader held that detail-page action buttons never render, which the code at the locked nextcloud-vue 2.40.0 does not bear out (see built.evidence). Needs a live check.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuAangiften"
+    "board": "HuTaxReturns"
    }
   },
   {
@@ -6141,7 +6141,7 @@
    "note": "afas/hr2day only claim 'alle grote NL pensioenfondsen' without naming ABP, so left unknown rather than inferred yes; humaniq has no real ABP connection, only a generic filing record plus an audit check that something exists.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuAangiften"
+    "board": "HuTaxReturns"
    }
   },
   {
@@ -6328,7 +6328,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuAangiften"
+    "board": "HuTaxReturns"
    }
   },
   {
@@ -6366,7 +6366,7 @@
    "note": "The rendering itself is filinq's (docudesk's), humaniq only has an occ trigger and a viewer; no page can request one for a specific employee.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMedewerkerDossier"
+    "board": "HuEmployeeFile"
    }
   },
   {
@@ -6403,7 +6403,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuGesprekscyclus"
+    "board": "HuReviewCycle"
    }
   },
   {
@@ -6445,7 +6445,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuGesprekscyclus"
+    "board": "HuReviewCycle"
    }
   },
   {
@@ -6514,7 +6514,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuGesprekscyclus"
+    "board": "HuReviewCycle"
    }
   },
   {
@@ -6556,7 +6556,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuBeloningsronde"
+    "board": "HuPayReviewRound"
    }
   },
   {
@@ -6593,7 +6593,7 @@
    "source": "own",
    "screen": {
     "canvas": "design-system",
-    "board": "HuBeloningsronde"
+    "board": "HuPayReviewRound"
    }
   },
   {
@@ -6633,7 +6633,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuOpleidingen"
+    "board": "HuTraining"
    }
   },
   {
@@ -6704,7 +6704,7 @@
    "note": "learniq is a resolvable sibling id in FleetAppId but nothing in humaniq calls it; no training capability exists on either side of that integration today.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuOpleidingen"
+    "board": "HuTraining"
    }
   },
   {
@@ -6804,7 +6804,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuEnquete"
+    "board": "HuSurvey"
    }
   },
   {
@@ -6872,7 +6872,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMijnHr"
+    "board": "HuMyHr"
    }
   },
   {
@@ -6910,7 +6910,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMijnHr"
+    "board": "HuMyHr"
    }
   },
   {
@@ -6951,7 +6951,7 @@
    "note": "Timesheet's manager stamp is tamper-proof (server-derived); Expense and LeaveRequest's manager stamp is HR-entered and only audited at recommended (non-blocking) severity, so it can drift from the real org chart.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMijnAfdeling"
+    "board": "HuMyDepartment"
    }
   },
   {
@@ -6989,7 +6989,7 @@
    "note": "No competitor feature row is specific enough to distinguish a personal to-do dashboard from a general self-service portal, so these are left unknown rather than inferred from the portal rows.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMijnHr"
+    "board": "HuMyHr"
    }
   },
   {
@@ -7026,7 +7026,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMijnHrMobiel"
+    "board": "HuMyHrMobile"
    }
   },
   {
@@ -7064,7 +7064,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMijnHr"
+    "board": "HuMyHr"
    }
   },
   {
@@ -7133,7 +7133,7 @@
    "note": "This covers employees with an NC account. The spec's own REQ-AUTH-003 records that applicants have no self-service surface at all yet, so DigiD/IRMA sign-in for an applicant specifically is not established.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuInstellingen"
+    "board": "HuSettings"
    }
   },
   {
@@ -7172,7 +7172,7 @@
    "note": "Real and working for active payroll externals and billing clients, but not for job applicants or former employees as the capability names them, and it is inert unless the separate portaliq app is installed.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuWerkenBij"
+    "board": "HuWorkingAt"
    }
   },
   {
@@ -7210,7 +7210,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMijnHr"
+    "board": "HuMyHr"
    }
   },
   {
@@ -7247,7 +7247,7 @@
    "source": "own",
    "screen": {
     "canvas": "design-system",
-    "board": "HuGebruikelijkLoon"
+    "board": "HuCustomarySalary"
    }
   },
   {
@@ -7402,7 +7402,7 @@
    "note": "afas/hr2day/orangehrm's dashboard/analytics rows name dashboards, not a report builder, so per the matrix's own rule (a dashboard row does not support a report-builder row) they are left unknown rather than inferred yes.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuRapportages"
+    "board": "HuReports"
    }
   },
   {
@@ -7439,7 +7439,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuRapportages"
+    "board": "HuReports"
    }
   },
   {
@@ -7477,7 +7477,7 @@
    "note": "Only the fetched or selected rows can be exported as a blob; humaniq never opts into the library's full filtered-list export (allowExport + schema exportable:true), so 'export any list' is only partly true.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuRapportages"
+    "board": "HuReports"
    }
   },
   {
@@ -7555,7 +7555,7 @@
    "note": "Only one aggregate ratio for the whole administration is shown; there is no per-person or per-team breakdown. Corrected 2026-09-26: the chart is scoped per administration, no leak; the missing per-person or per-team breakdown is why the row stays partial.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuProjecturen"
+    "board": "HuProjectHours"
    }
   },
   {
@@ -7628,7 +7628,7 @@
    "source": "own",
    "screen": {
     "canvas": "design-system",
-    "board": "HuToetsing"
+    "board": "HuComplianceCheck"
    }
   },
   {
@@ -7669,7 +7669,7 @@
    "source": "own",
    "screen": {
     "canvas": "design-system",
-    "board": "HuToetsing"
+    "board": "HuComplianceCheck"
    }
   },
   {
@@ -7706,7 +7706,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuAvgVerzoek"
+    "board": "HuGdprRequest"
    }
   },
   {
@@ -7743,7 +7743,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuAvgVerzoek"
+    "board": "HuGdprRequest"
    }
   },
   {
@@ -7782,7 +7782,7 @@
    "note": "Live-defect candidate: the wired Rectify button in the UI can never succeed since it never collects the changes payload the controller requires. The backend logic itself is sound (confirmed working via the occ command); only the manifest UI wiring is broken.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuAvgVerzoek"
+    "board": "HuGdprRequest"
    }
   },
   {
@@ -7821,7 +7821,7 @@
    "note": "Built 2026-09-28 by compliance-retention-expiry. Deletion itself stays OpenRegister's, behind an archivist's approval of the destruction list; humaniq's part is off by default.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuAvgVerzoek"
+    "board": "HuGdprRequest"
    }
   },
   {
@@ -7859,7 +7859,7 @@
    "note": "Covers who changed a record and when, on every object; did not verify from humaniq's own code whether OpenRegister's audit trail also logs read/view access, only writes, so rated partial against the row's 'viewed or changed' wording. Open Register's half shipped in ConductionNL/openregister openspec/changes/archive/2026-03-21-audit-trail-immutable; the missing half is humaniq's own work, so the owner moved to ConductionNL/humaniq (openregister lane, OpenSpec pass 2026-09-27; owner was ConductionNL/openregister).",
    "screen": {
     "canvas": "design-system",
-    "board": "HuInstellingen"
+    "board": "HuSettings"
    }
   },
   {
@@ -7898,7 +7898,7 @@
    "note": "Only a coarse admin/non-admin split plus data-scoped manager and self-service views; no distinct 'HR' vs 'payroll' vs 'manager' Nextcloud groups exist (grep for isInGroup/dedicated group constants found none).",
    "screen": {
     "canvas": "design-system",
-    "board": "HuInstellingen"
+    "board": "HuSettings"
    }
   },
   {
@@ -7936,7 +7936,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuInstellingen"
+    "board": "HuSettings"
    }
   },
   {
@@ -8107,7 +8107,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuInrichten"
+    "board": "HuSetUp"
    }
   },
   {
@@ -8144,7 +8144,7 @@
    "source": "own",
    "screen": {
     "canvas": "design-system",
-    "board": "HuInrichten"
+    "board": "HuSetUp"
    }
   },
   {
@@ -8186,7 +8186,7 @@
    "note": "Open Register's half shipped in ConductionNL/openregister openspec/changes/archive/2026-06-14-openapi-generation; the missing half is humaniq's own work, so the owner moved to ConductionNL/humaniq (openregister lane, OpenSpec pass 2026-09-27; owner was ConductionNL/openregister).",
    "screen": {
     "canvas": "design-system",
-    "board": "HuKoppelingen"
+    "board": "HuConnections"
    }
   },
   {
@@ -8224,7 +8224,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuSalarisBetalen"
+    "board": "HuPaySalaries"
    }
   },
   {
@@ -8262,7 +8262,7 @@
    "note": "The page only catalogues which external systems are said to have access; it configures no actual connection, credential, or data exchange with a pension fund or health service, unlike the competitor rows cited, which are real working connectors.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuKoppelingen"
+    "board": "HuConnections"
    }
   },
   {
@@ -8299,7 +8299,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuKoppelingen"
+    "board": "HuConnections"
    }
   },
   {
@@ -8337,7 +8337,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuInstellingen"
+    "board": "HuSettings"
    }
   },
   {
@@ -8374,7 +8374,7 @@
    "source": "own",
    "screen": {
     "canvas": "design-system",
-    "board": "HuInrichten"
+    "board": "HuSetUp"
    }
   },
   {
@@ -8411,7 +8411,7 @@
    "source": "own",
    "screen": {
     "canvas": "design-system",
-    "board": "HuInrichten"
+    "board": "HuSetUp"
    }
   },
   {
@@ -8451,7 +8451,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuInrichten"
+    "board": "HuSetUp"
    }
   },
   {
@@ -8488,7 +8488,7 @@
    "source": "own",
    "screen": {
     "canvas": "design-system",
-    "board": "HuInrichten"
+    "board": "HuSetUp"
    }
   },
   {
@@ -8525,7 +8525,7 @@
    "source": "own",
    "screen": {
     "canvas": "design-system",
-    "board": "HuProjecturen"
+    "board": "HuProjectHours"
    }
   },
   {
@@ -8562,7 +8562,7 @@
    "source": "own",
    "screen": {
     "canvas": "design-system",
-    "board": "HuAgenda"
+    "board": "HuCalendar"
    }
   },
   {
@@ -8599,7 +8599,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuInstellingen"
+    "board": "HuSettings"
    }
   },
   {
@@ -8636,7 +8636,7 @@
    "source": "competitor",
    "screen": {
     "canvas": "design-system",
-    "board": "HuKoppelingen"
+    "board": "HuConnections"
    }
   },
   {
@@ -8677,8 +8677,8 @@
    "screen": {
     "canvas": "design-system",
     "board": [
-     "HuMedewerker",
-     "HuMijnGoedkeuringen"
+     "HuEmployee",
+     "HuMyApprovals"
     ]
    }
   },
@@ -8719,7 +8719,7 @@
    "note": "Tender requirement: Delft Support eis 1.2 E14 (dossiervalidatie: identiteitsbewijs, arbeidsovereenkomst, VOG, SKJ, BIG).",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMedewerkerDossier"
+    "board": "HuEmployeeFile"
    }
   },
   {
@@ -8759,7 +8759,7 @@
    "note": "Tender requirement: Sudwest-Fryslan E5.12 and E23.05 (meerdere gelijktijdige dienstverbanden) and W0.5 (een verlofoverzicht); Delft Support E16.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMedewerker"
+    "board": "HuEmployee"
    }
   },
   {
@@ -8799,7 +8799,7 @@
    "note": "Tender requirement: Sudwest-Fryslan E6.10 (extern gedetacheerde medewerkers registreren).",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMedewerker"
+    "board": "HuEmployee"
    }
   },
   {
@@ -8839,7 +8839,7 @@
    "note": "Tender requirement: Sudwest-Fryslan E6.8 (nevenactiviteiten registreren bij instroom en gedurende loopbaan).",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMedewerker"
+    "board": "HuEmployee"
    }
   },
   {
@@ -8879,7 +8879,7 @@
    "note": "Tender requirement: Delft Support E12 (personeelsbegroting per medewerker, functie, team, kostenplaats); Sudwest-Fryslan E8.14.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuFormatie"
+    "board": "HuEstablishment"
    }
   },
   {
@@ -8919,7 +8919,7 @@
    "note": "Tender requirement: Sudwest-Fryslan E12.10 (formatieplanningstool met scenario's).",
    "screen": {
     "canvas": "design-system",
-    "board": "HuFormatie"
+    "board": "HuEstablishment"
    }
   },
   {
@@ -8959,7 +8959,7 @@
    "note": "Tender requirement: Sudwest-Fryslan E12.9 and W0.14 (netto bezetting in FTE).",
    "screen": {
     "canvas": "design-system",
-    "board": "HuFormatie"
+    "board": "HuEstablishment"
    }
   },
   {
@@ -8999,7 +8999,7 @@
    "note": "Tender requirement: Sudwest-Fryslan E10.9 and E13.3 (managersdashboard, rolgebaseerde dashboards).",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMijnAfdeling"
+    "board": "HuMyDepartment"
    }
   },
   {
@@ -9039,7 +9039,7 @@
    "note": "Tender requirement: Delft Support usability E14 (melding bij frequent verzuim, drempel instelbaar); Sudwest-Fryslan E8.12.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuVerzuimdossier"
+    "board": "HuAbsenceFile"
    }
   },
   {
@@ -9079,7 +9079,7 @@
    "note": "Tender requirement: Delft Support MSS E2 (leidinggevenden kunnen elkaar tijdelijk vervangen).",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMijnGoedkeuringen"
+    "board": "HuMyApprovals"
    }
   },
   {
@@ -9159,7 +9159,7 @@
    "note": "Tender requirement: Delft Support E33 (voortgang beoordelingsgesprekken bewaken zonder de inhoud te zien).",
    "screen": {
     "canvas": "design-system",
-    "board": "HuGesprekscyclus"
+    "board": "HuReviewCycle"
    }
   },
   {
@@ -9199,7 +9199,7 @@
    "note": "Tender requirement: Delft Support E17 (fiscale rekenregels woon-werkverkeer) and E8 (reiskostenberekening via routeplanner of OV-API).",
    "screen": {
     "canvas": "design-system",
-    "board": "HuBedrijfsmiddelen"
+    "board": "HuCompanyAssets"
    }
   },
   {
@@ -9239,7 +9239,7 @@
    "note": "Tender requirement: Sudwest-Fryslan E10.5 (CO2-registratieplicht, vervoersmiddel en brandstof) and E10.3; Delft Support data E4 (WPM).",
    "screen": {
     "canvas": "design-system",
-    "board": "HuBedrijfsmiddelen"
+    "board": "HuCompanyAssets"
    }
   },
   {
@@ -9278,7 +9278,7 @@
    "note": "Tender requirement: Sudwest-Fryslan E5.38 (Individueel Keuzebudget volgens CAO Gemeenten).",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMedewerkerSalaris"
+    "board": "HuEmployeeSalary"
    }
   },
   {
@@ -9317,7 +9317,7 @@
    "note": "Tender requirement: Sudwest-Fryslan E5.39 and W0.1 (politieke ambtsdragers, wachtgeld of pensioen).",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMedewerkers"
+    "board": "HuEmployees"
    }
   },
   {
@@ -9358,7 +9358,7 @@
    "note": "Tender requirement: Delft Support E4 and E1 (koppeling met Power BI, real-time of geplande verversing); Sudwest-Fryslan W0.9. Spec round 2 (2026-10-07): verdict sibling-has. OpenRegister ships the scheduled feed (GraphQL plus scheduled report renders) and humaniq consumes it; humaniq stays partial because OData was put out of scope and a Power BI refresh needs a third-party GraphQL connector.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuRapportages"
+    "board": "HuReports"
    }
   },
   {
@@ -9402,7 +9402,7 @@
    "note": "Tender requirement: Delft Support E4 and E22 (koppeling met het DMS, STUF-ZDS of NEN-ISO 16175).",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMedewerkerDossier"
+    "board": "HuEmployeeFile"
    }
   },
   {
@@ -9442,7 +9442,7 @@
    "note": "Tender requirement: Sudwest-Fryslan W0.21 (signalen via events of webhooks bij indienst, uitdienst, functiewijziging, verlof, verzuim).",
    "screen": {
     "canvas": "design-system",
-    "board": "HuKoppelingen"
+    "board": "HuConnections"
    }
   },
   {
@@ -9482,7 +9482,7 @@
    "note": "Tender requirement: Sudwest-Fryslan E17.1 and E17.2 (koppeling met LMS zoals Studytube, automatische synchronisatie).",
    "screen": {
     "canvas": "design-system",
-    "board": "HuOpleidingen"
+    "board": "HuTraining"
    }
   },
   {
@@ -9521,7 +9521,7 @@
    "originUrl": "https://github.com/orangehrm/orangehrm/releases/tag/v5.9",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMijnHr"
+    "board": "HuMyHr"
    }
   },
   {
@@ -9559,7 +9559,7 @@
    "originUrl": "https://github.com/orangehrm/orangehrm/issues/1676",
    "screen": {
     "canvas": "design-system",
-    "board": "HuVerlofaanvraag"
+    "board": "HuLeaveRequest"
    }
   },
   {
@@ -9597,7 +9597,7 @@
    "originUrl": "https://github.com/orangehrm/orangehrm/issues/1770",
    "screen": {
     "canvas": "design-system",
-    "board": "HuVerlofaanvraag"
+    "board": "HuLeaveRequest"
    }
   },
   {
@@ -9635,7 +9635,7 @@
    "originUrl": "https://github.com/orangehrm/orangehrm/issues/1169",
    "screen": {
     "canvas": "design-system",
-    "board": "HuInstellingen"
+    "board": "HuSettings"
    }
   },
   {
@@ -9673,7 +9673,7 @@
    "originUrl": "https://github.com/orangehrm/orangehrm/issues/453",
    "screen": {
     "canvas": "design-system",
-    "board": "HuInstellingen"
+    "board": "HuSettings"
    }
   },
   {
@@ -9712,7 +9712,7 @@
    "originUrl": "https://github.com/orangehrm/orangehrm/issues/484",
    "screen": {
     "canvas": "design-system",
-    "board": "HuWerkenBij"
+    "board": "HuWorkingAt"
    }
   },
   {
@@ -9752,7 +9752,7 @@
    "note": "Also named by AFAS (job categories for equal work, https://klant.afas.nl/update/profit-8/payroll) and by Visma Raet as work in progress (https://youforce.nl/richtlijn-loontransparantie-kenjijjeloonkloof).",
    "screen": {
     "canvas": "design-system",
-    "board": "HuBeloningsronde"
+    "board": "HuPayReviewRound"
    }
   },
   {
@@ -9792,7 +9792,7 @@
    "note": "Personio ships a talent screening agent that ranks applications against the job requirements (https://support.personio.de/hc/en-us/articles/37951608749981-Set-up-the-Talent-Screening-Agent).",
    "screen": {
     "canvas": "design-system",
-    "board": "HuVacature"
+    "board": "HuVacancy"
    }
   },
   {
@@ -9831,7 +9831,7 @@
    "originUrl": "https://klant.afas.nl/update/profit-8/hrm",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMedewerkerDossier"
+    "board": "HuEmployeeFile"
    }
   },
   {
@@ -9933,7 +9933,7 @@
    "originUrl": "https://klant.afas.nl/update/profit-7/hrm",
    "screen": {
     "canvas": "design-system",
-    "board": "HuProformaLoonstrook"
+    "board": "HuProformaPayslip"
    }
   },
   {
@@ -9973,7 +9973,7 @@
    "note": "AFAS lists the same on its Profit 9 roadmap (https://www.afas.nl/roadmap).",
    "screen": {
     "canvas": "design-system",
-    "board": "HuDeclaratie"
+    "board": "HuExpenseClaim"
    }
   },
   {
@@ -10011,7 +10011,7 @@
    "originUrl": "https://community.visma.com/t5/Releases-YouServe/tkb-p/nl_ys_vismayouserve_releases/page/3",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMedewerkerSalaris"
+    "board": "HuEmployeeSalary"
    }
   },
   {
@@ -10054,8 +10054,8 @@
    "screen": {
     "canvas": "design-system",
     "board": [
-   "HuDeclaratie",
-   "HuBtwOverzicht"
+   "HuExpenseClaim",
+   "HuVatOverview"
   ]
    }
   },
@@ -10095,7 +10095,7 @@
    "note": "Visma Raet ships the same in the Youforce app (https://apps.apple.com/nl/app/youforce/id1541134359) and Loket a voice-driven HR buddy that also acts (https://loket.nl/nieuws/loket-brengt-hr-van-morgen-dichterbij-met-spraakgestuurde-hr-buddy/); Personio answers from company knowledge sources (https://www.personio.com/whats-new-q2-26/). Differs from the pending rep-ai-assistant row, which asks questions about HR data.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMijnHr"
+    "board": "HuMyHr"
    }
   },
   {
@@ -10198,7 +10198,7 @@
    "originUrl": "https://data.maglr.com/1697/issues/68666/820322/index.html",
    "screen": {
     "canvas": "design-system",
-    "board": "HuSalarisrun"
+    "board": "HuPayrollRun"
    }
   },
   {
@@ -10237,7 +10237,7 @@
    "originUrl": "https://data.maglr.com/1697/issues/66612/785293/index.html",
    "screen": {
     "canvas": "design-system",
-    "board": "HuInwerken"
+    "board": "HuOnboarding"
    }
   },
   {
@@ -10340,7 +10340,7 @@
    "originUrl": "https://data.maglr.com/1697/issues/66612/785296/index.html",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMedewerkers"
+    "board": "HuEmployees"
    }
   },
   {
@@ -10379,7 +10379,7 @@
    "originUrl": "https://loket.nl/roadmap/",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMedewerker"
+    "board": "HuEmployee"
    }
   },
   {
@@ -10404,7 +10404,7 @@
    "source": "spec-round-2026-10-07",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMedewerker"
+    "board": "HuEmployee"
    }
   },
   {
@@ -10442,7 +10442,7 @@
    "originUrl": "https://loket.nl/roadmap/",
    "screen": {
     "canvas": "design-system",
-    "board": "HuProformaLoonstrook"
+    "board": "HuProformaPayslip"
    }
   },
   {
@@ -10512,7 +10512,7 @@
    "originUrl": "https://loket.nl/roadmap/",
    "screen": {
     "canvas": "design-system",
-    "board": "HuSalarisrun"
+    "board": "HuPayrollRun"
    }
   },
   {
@@ -10538,7 +10538,7 @@
    "note": "Ported from shillinq's dormant payroll engine (decision 65 b), rebuilt with a franchise. Open: which schemes and where their parameters live (design O1).",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMedewerkerSalaris"
+    "board": "HuEmployeeSalary"
    }
   },
   {
@@ -10564,7 +10564,7 @@
    "note": "Ported from shillinq proRataBruto (decision 65 b). Open: calendar days or working days (design O2).",
    "screen": {
     "canvas": "design-system",
-    "board": "HuProformaLoonstrook"
+    "board": "HuProformaPayslip"
    }
   },
   {
@@ -10590,7 +10590,7 @@
    "note": "DECISIONS 65 c. Sits next to the payroll journal (pay-gl-journal) and the net pay batch (pay-sepa).",
    "screen": {
     "canvas": "design-system",
-    "board": "HuSalarisBetalen"
+    "board": "HuPaySalaries"
    }
   },
   {
@@ -10629,7 +10629,7 @@
    "originUrl": "https://loket.nl/roadmap/",
    "screen": {
     "canvas": "design-system",
-    "board": "HuInwerken"
+    "board": "HuOnboarding"
    }
   },
   {
@@ -10790,7 +10790,7 @@
    "note": "Split from dm-mcp-server (spec round 2, 2026-10-07): that row stays decided-no for write tools such as starting a time-off request; this row is the read-only surface humaniq ships.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuKoppelingen"
+    "board": "HuConnections"
    }
   },
   {
@@ -10829,7 +10829,7 @@
    "originUrl": "https://support.personio.de/hc/en-us/articles/36278272594077-Approvals-dashboard-Beta-access-overview",
    "screen": {
     "canvas": "design-system",
-    "board": "HuMijnGoedkeuringen"
+    "board": "HuMyApprovals"
    }
   },
   {
@@ -10899,10 +10899,10 @@
    "source": "tender",
    "origin": "tender",
    "originUrl": "https://www.tenderned.nl/aankondigingen/overzicht/271977",
-   "note": "planninq matrix row tt-staff-deployment, also seen in https://www.tenderned.nl/aankondigingen/overzicht/414807. Drawn on the planninq board PlRoosterwensen.",
+   "note": "planninq matrix row tt-staff-deployment, also seen in https://www.tenderned.nl/aankondigingen/overzicht/414807. Drawn on the planninq board PlTimetableWishes.",
    "screen": {
     "canvas": "design-system",
-    "board": "planninq/PlRoosterwensen"
+    "board": "planninq/PlTimetableWishes"
    }
   },
   {
@@ -10937,10 +10937,10 @@
    "source": "competitor-derived",
    "origin": "competitor-derived",
    "originUrl": "https://support.zermelo.nl/guides/applicatiebeheerder/ipto-exportbestand",
-   "note": "planninq matrix row tt-staff-count-export (Integrale Personeelstelling Onderwijs). Drawn on the planninq board PlRoosterwensen.",
+   "note": "planninq matrix row tt-staff-count-export (Integrale Personeelstelling Onderwijs). Drawn on the planninq board PlTimetableWishes.",
    "screen": {
     "canvas": "design-system",
-    "board": "planninq/PlRoosterwensen"
+    "board": "planninq/PlTimetableWishes"
    }
   },
   {
@@ -10978,10 +10978,10 @@
    "source": "tender",
    "origin": "tender",
    "originUrl": "https://www.tenderned.nl/aankondigingen/overzicht/365739",
-   "note": "planninq matrix row tim-non-project (TenderNed 365739, gemeente Sittard-Geleen). Drawn on the planninq board PlTijdregistratie.",
+   "note": "planninq matrix row tim-non-project (TenderNed 365739, gemeente Sittard-Geleen). Drawn on the planninq board PlTimeTracking.",
    "screen": {
     "canvas": "design-system",
-    "board": "planninq/PlTijdregistratie"
+    "board": "planninq/PlTimeTracking"
    }
   },
   {
@@ -11019,10 +11019,10 @@
    "source": "featureRequest",
    "origin": "featureRequest",
    "originUrl": "https://github.com/ConductionNL/shillinq/tree/development/openspec/changes/sales-time-and-expense-billing",
-   "note": "shillinq matrix row sales-time-and-expense-billing, build half only (humaniq side of shillinq's hours-to-humaniq). The entry's state is read by shillinq; on screen it is the timesheet state on HuUrenstaat.",
+   "note": "shillinq matrix row sales-time-and-expense-billing, build half only (humaniq side of shillinq's hours-to-humaniq). The entry's state is read by shillinq; on screen it is the timesheet state on HuTimesheet.",
    "screen": {
     "canvas": "design-system",
-    "board": "HuUrenstaat"
+    "board": "HuTimesheet"
    }
   }
  ],

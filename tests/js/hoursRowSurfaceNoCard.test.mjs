@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * On a host's row (dossiq DqDagAfsluiten, per-row "Uren") the hours leaf is
+ * On a host's row (dossiq DqCloseDay, per-row "Uren") the hours leaf is
  * the label over one field. The card chrome the leaf draws for itself (a
  * hairline edge, a 12px corner, its own ground, clipping) does not apply
  * there: it drew a box around the label and the field.

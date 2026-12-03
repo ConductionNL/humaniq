@@ -1,3 +1,3 @@
 # Screens
 
-- HuMedewerkerSalaris https://identity.conduction.nl/screens/board?id=humaniq/HuMedewerkerSalaris
+- HuEmployeeSalary https://identity.conduction.nl/screens/board?id=humaniq/HuEmployeeSalary

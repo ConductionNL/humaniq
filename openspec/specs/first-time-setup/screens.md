@@ -1,3 +1,3 @@
 # Screens
 
-- HuInrichten https://identity.conduction.nl/screens/board?id=humaniq/HuInrichten
+- HuSetUp https://identity.conduction.nl/screens/board?id=humaniq/HuSetUp

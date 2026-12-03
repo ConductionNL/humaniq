@@ -1,4 +1,4 @@
 # Screens
 
-- HuMijnHr https://identity.conduction.nl/screens/board?id=humaniq/HuMijnHr
-- HuInstellingen https://identity.conduction.nl/screens/board?id=humaniq/HuInstellingen
+- HuMyHr https://identity.conduction.nl/screens/board?id=humaniq/HuMyHr
+- HuSettings https://identity.conduction.nl/screens/board?id=humaniq/HuSettings

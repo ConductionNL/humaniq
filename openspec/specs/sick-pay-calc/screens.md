@@ -1,3 +1,3 @@
 # Screens
 
-- HuVerzuimdossier https://identity.conduction.nl/screens/board?id=humaniq/HuVerzuimdossier
+- HuAbsenceFile https://identity.conduction.nl/screens/board?id=humaniq/HuAbsenceFile

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * On a host's board look the hours card's fields and buttons are the board's
- * 40px controls (dossiq DqZaak "Uren registreren", r32: 34px fields with a
+ * 40px controls (dossiq DqCase "Uren registreren", r32: 34px fields with a
  * 2px edge, 15px buttons).
  *
  * @spec openspec/specs/hours-leaf/spec.md#requirement-the-hours-leaf-on-a-row-is-one-hours-field-booked-with-the-rows-note

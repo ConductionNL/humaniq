@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * The tabs of the humaniq admin page (board HuInstellingen, hydra
+ * The tabs of the humaniq admin page (board HuSettings, hydra
  * admin-settings-tabs). The shell keeps the open tab in the fragment
  * (`#<id>`), so these ids are also the addresses other screens link to.
  */

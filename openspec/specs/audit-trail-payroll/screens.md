@@ -1,3 +1,3 @@
 # Screens
 
-- HuSalarisrun https://identity.conduction.nl/screens/board?id=humaniq/HuSalarisrun
+- HuPayrollRun https://identity.conduction.nl/screens/board?id=humaniq/HuPayrollRun
