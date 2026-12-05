@@ -89,6 +89,7 @@
     "OCA\\Humaniq\\Service\\HrDocumentSigningService::$register",
     "OCA\\Humaniq\\Service\\HrLifecycleEventService::$gateway",
     "OCA\\Humaniq\\Service\\HrLifecycleMoments::$gateway",
+    "OCA\\Humaniq\\Service\\HumaniqWorkingPatternProvider::$store",
     "OCA\\Humaniq\\Service\\JurisdictionPackService::$gateway",
     "OCA\\Humaniq\\Service\\LearningPeopleFeed::$gateway",
     "OCA\\Humaniq\\Service\\LeaveCostService::$gateway",
