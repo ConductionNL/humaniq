@@ -25,6 +25,7 @@
         <!-- OpenRegister's lifecycle transition guard contract, the same stub phpstan loads. -->
         <file name="tests/stubs/OpenRegisterLifecycleTransitionStub.php" />
         <file name="tests/stubs/OpenRegisterWorkingPatternProviderStub.php" />
+        <file name="tests/stubs/OpenRegisterPrincipalResolverStub.php" />
     </stubs>
     <issueHandlers>
         <UndefinedDocblockClass errorLevel="suppress"/>
