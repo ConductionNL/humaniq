@@ -23,6 +23,7 @@ parameters:
     scanFiles:
         - tests/stubs/OpenRegisterLifecycleStub.php
         - tests/stubs/OpenRegisterLifecycleTransitionStub.php
+        - tests/stubs/OpenRegisterWorkingPatternProviderStub.php
 
     excludePaths:
         # These classes implement an OpenRegister interface that only exists at
