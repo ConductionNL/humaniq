@@ -112,4 +112,16 @@ class LeaveApprovalStepGuardTransitionTest extends TestCase {
 
 		$this->assertFalse($this->guard()->checkTransition(self::transition($stored, ['status' => 'approved'] + $stored, 'approve', 'anna'))->isAllowed());
 	}
+
+	/**
+	 * The applicant cannot rename the request's owner in the approving write.
+	 *
+	 * @return void
+	 */
+	public function testTheApplicantCannotRenameTheRequestsOwner(): void {
+		$stored = self::request('special', 'submitted');
+		$incoming = ['status' => 'approved', 'employeeId' => 'emp-2', 'userId' => 'bob'] + $stored;
+
+		$this->assertFalse($this->guard()->checkTransition(self::transition($stored, $incoming, 'approve', 'anna'))->isAllowed());
+	}
 }

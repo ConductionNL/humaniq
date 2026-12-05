@@ -91,7 +91,8 @@ final class LeaveApprovalStepGuard implements LifecycleTransitionGuardInterface 
 	 * OpenRegister hands a guard the incoming data, whose status is already the
 	 * transition's target, so the step is read from the stored object: its
 	 * status and its earlier decisions. The rest (leave type, hours) is the
-	 * stored request with the incoming data over it.
+	 * stored request with the incoming data over it, except who the request
+	 * belongs to and who proposed it, which also come from the stored request.
 	 *
 	 * @param LifecycleGuardContext $context The incoming data, the stored request, the action and the caller.
 	 *
@@ -104,6 +105,12 @@ final class LeaveApprovalStepGuard implements LifecycleTransitionGuardInterface 
 		$request = array_merge($stored, $context->object);
 		$request['status']    = ($stored['status'] ?? '');
 		$request['decisions'] = ($stored['decisions'] ?? []);
+		foreach (['employeeId', 'userId', 'employeeUserId', 'proposedBy'] as $field) {
+			unset($request[$field]);
+			if (array_key_exists($field, $stored) === true) {
+				$request[$field] = $stored[$field];
+			}
+		}
 
 		return $this->check(object: $request, action: $context->action, userId: $context->userId);
 	}//end checkTransition()

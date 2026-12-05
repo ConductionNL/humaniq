@@ -56,7 +56,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Lifecycle;
 
 use OCA\OpenRegister\Lifecycle\GuardResult;
-use OCA\OpenRegister\Lifecycle\LifecycleGuardInterface;
+use OCA\OpenRegister\Lifecycle\LifecycleTransitionGuardInterface;
 
 /**
  * Denies self-approval / self-rejection of a timesheet or expense claim.
@@ -66,7 +66,17 @@ use OCA\OpenRegister\Lifecycle\LifecycleGuardInterface;
  *
  * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md#REQ-CRS-002
  */
-class NoSelfApprovalGuard implements LifecycleGuardInterface {
+class NoSelfApprovalGuard implements LifecycleTransitionGuardInterface {
+	use DecidesOnStoredOwnership;
+
+	/**
+	 * The fields that say whose object this is; read from the stored object, not the payload.
+	 *
+	 * @return array<int, string>
+	 */
+	protected function storedOwnershipFields(): array {
+		return ['employeeId', 'userId', 'employeeUserId', 'proposedBy'];
+	}//end storedOwnershipFields()
 
 	/**
 	 * Authorise an approve/reject transition by enforcing separation of duties.
