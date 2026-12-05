@@ -342,10 +342,11 @@ function collectSchemaStrings(node, file, sink) {
  * @return {object|null} the translations, or null when the catalogue is unusable
  */
 function loadCatalogue(locale, failures) {
-	const file = path.join(L10N_DIR, `${locale}.json`);
+	// The edited catalogue; l10n/<locale>.json is the server slice npm run l10n:build writes.
+	const file = path.join(L10N_DIR, "source", `${locale}.json`);
 	if (fs.existsSync(file) === false) {
 		failures.push(
-			`l10n/${locale}.json is missing — ADR-007 requires both en and nl in every app with a UI.`,
+			`l10n/source/${locale}.json is missing — ADR-007 requires both en and nl in every app with a UI.`,
 		);
 		return null;
 	}
@@ -354,7 +355,7 @@ function loadCatalogue(locale, failures) {
 		doc = loadJson(file);
 	} catch (error) {
 		failures.push(
-			`l10n/${locale}.json does not parse as JSON: ${error.message}`,
+			`l10n/source/${locale}.json does not parse as JSON: ${error.message}`,
 		);
 		return null;
 	}
@@ -364,13 +365,13 @@ function loadCatalogue(locale, failures) {
 		Array.isArray(doc.translations)
 	) {
 		failures.push(
-			`l10n/${locale}.json has no "translations" object — @nextcloud/l10n cannot read it.`,
+			`l10n/source/${locale}.json has no "translations" object — @nextcloud/l10n cannot read it.`,
 		);
 		return null;
 	}
 	if (typeof doc.pluralForm !== "string" || doc.pluralForm.length === 0) {
 		failures.push(
-			`l10n/${locale}.json has no "pluralForm" string (Nextcloud core catalogue shape).`,
+			`l10n/source/${locale}.json has no "pluralForm" string (Nextcloud core catalogue shape).`,
 		);
 	}
 	checkJsCatalogue(locale, doc.translations, failures);
@@ -590,7 +591,7 @@ function checkJsCatalogue(locale, translations, failures) {
 		const onlyJson = jsonKeys.filter((k) => jsKeys.includes(k) === false);
 		const onlyJs = jsKeys.filter((k) => jsonKeys.includes(k) === false);
 		failures.push(
-			`l10n/${locale}.js and l10n/${locale}.json have drifted:` +
+			`l10n/${locale}.js and l10n/source/${locale}.json have drifted:` +
 				` ${onlyJson.length} key(s) only in JSON, ${onlyJs.length} only in JS.`,
 		);
 		return;
