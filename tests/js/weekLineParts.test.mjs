@@ -27,7 +27,7 @@ test('keeps a line without the mark as one plain part, and an empty line as none
 
 test('the Dutch catalogue writes the hours as "uur", as the board and the spec read', async () => {
 	const { readFile } = await import('node:fs/promises')
-	const nl = JSON.parse(await readFile(new URL('../../l10n/nl.json', import.meta.url), 'utf8'))
+	const nl = JSON.parse(await readFile(new URL('../../l10n/source/nl.json', import.meta.url), 'utf8'))
 	assert.equal(nl.translations['{hours} h'], '{hours} uur')
 	assert.equal(
 		nl.translations['Week {week} · {from} to {to} · {hours} on {object}'].endsWith('{hours} op {object}'),
