@@ -46,7 +46,7 @@ namespace OCA\Humaniq\Lifecycle;
 use OCA\Humaniq\Support\RegisterSlugLookup;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Lifecycle\GuardResult;
-use OCA\OpenRegister\Lifecycle\LifecycleGuardInterface;
+use OCA\OpenRegister\Lifecycle\LifecycleTransitionGuardInterface;
 use OCP\IAppConfig;
 use Psr\Container\ContainerInterface;
 use OCA\Humaniq\Support\ResolvesObjectServiceByClass;
@@ -58,7 +58,17 @@ use OCA\Humaniq\Support\ResolvesObjectServiceByClass;
  * Fails closed: when the reference is empty, dangling, or the run cannot be
  * loaded, the transition is denied rather than allowed on a guess.
  */
-final class PayrollRunApprovedGuard implements LifecycleGuardInterface {
+final class PayrollRunApprovedGuard implements LifecycleTransitionGuardInterface {
+	use DecidesOnStoredOwnership;
+
+	/**
+	 * The fields that say whose object this is; read from the stored object, not the payload.
+	 *
+	 * @return array<int, string>
+	 */
+	protected function storedOwnershipFields(): array {
+		return ['payrollRunId'];
+	}//end storedOwnershipFields()
 
 	use ResolvesObjectServiceByClass;
 

@@ -25,14 +25,24 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Lifecycle;
 
 use OCA\OpenRegister\Lifecycle\GuardResult;
-use OCA\OpenRegister\Lifecycle\LifecycleGuardInterface;
+use OCA\OpenRegister\Lifecycle\LifecycleTransitionGuardInterface;
 
 /**
  * Four eyes before a payroll handoff leaves: the person who compiled it cannot set it ready (payroll-external-bureau-handoff D3).
  *
  * @spec openspec/specs/payroll-external-bureau-handoff/spec.md#REQ-PXB-003
  */
-class HandoffReleaseGuard implements LifecycleGuardInterface {
+class HandoffReleaseGuard implements LifecycleTransitionGuardInterface {
+	use DecidesOnStoredOwnership;
+
+	/**
+	 * The fields that say whose object this is; read from the stored object, not the payload.
+	 *
+	 * @return array<int, string>
+	 */
+	protected function storedOwnershipFields(): array {
+		return ['compiledBy'];
+	}//end storedOwnershipFields()
 
 	/**
 	 * Decide the transition.
