@@ -229,6 +229,12 @@ if (interface_exists('OCA\\OpenRegister\\Service\\Flow\\Timer\\WorkingPatternPro
 	require __DIR__ . '/stubs/OpenRegisterWorkingPatternProviderStub.php';
 }
 
+// FunctionPrincipalResolver implements openregister's principal resolver
+// interface (flow-typed-principals 8.1).
+if (interface_exists('OCA\\OpenRegister\\Service\\Flow\\Principal\\IPrincipalResolver') === false) {
+	require __DIR__ . '/stubs/OpenRegisterPrincipalResolverStub.php';
+}
+
 // Same rule, different class: AssetDialectMigrationService::schemaMapper()
 // establishes availability with class_exists('OCA\OpenRegister\Db\SchemaMapper')
 // (hrmq-asset-fleet-merge tasks.md section 13's withAssetHardValidationDisabled()
