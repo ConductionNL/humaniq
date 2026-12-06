@@ -4,7 +4,7 @@
 -->
 
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('humaniq', 'Create employee')"
 		:open="true"
 		size="normal"
@@ -91,14 +91,15 @@
 				{{ matches.length > 0 ? t('humaniq', 'Create a new record') : t('humaniq', 'Create employee') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcDialog, NcLoadingIcon, NcNoteCard, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcNoteCard, NcTextField } from '@nextcloud/vue'
 
 /**
  * HireApplicationDialog: turn a hired application into an employee.
@@ -115,7 +116,7 @@ import { NcButton, NcDialog, NcLoadingIcon, NcNoteCard, NcTextField } from '@nex
 export default {
 	name: 'HireApplicationDialog',
 
-	components: { NcButton, NcDialog, NcLoadingIcon, NcNoteCard, NcTextField },
+	components: { NcButton, CnDialog, NcLoadingIcon, NcNoteCard, NcTextField },
 
 	props: {
 		/** The application; empty on the application page (read from the route). */

@@ -35,7 +35,7 @@ export const translate = (_app, text, vars = {}) => text.replace(/{(\\w+)}/g, (_
 export const generateUrl = (path) => '/index.php' + path
 export const dispatchAction = async () => ({ ok: true })
 export const NcButton = {}
-export const NcDialog = {}
+export const CnDialog = {}
 export const NcLoadingIcon = {}
 export const NcNoteCard = {}
 export const NcSelect = {}
