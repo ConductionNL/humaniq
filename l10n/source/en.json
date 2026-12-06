@@ -2494,7 +2494,10 @@
         "vs. prior period": "vs. prior period",
         "{estimated} estimated, {remaining} remaining": "{estimated} estimated, {remaining} remaining",
         "{hours} booked by you": "{hours} booked by you",
-        "{hours} hours will be booked": "{hours} hours will be booked",
+        "_{hours} hour will be booked_::_{hours} hours will be booked_": [
+            "{hours} hour will be booked",
+            "{hours} hours will be booked"
+        ],
         "{start} to {end}": "{start} to {end}",
         "{type}: {left} of {entitled} hours left": "{type}: {left} of {entitled} hours left",
         "Attended": "Attended",

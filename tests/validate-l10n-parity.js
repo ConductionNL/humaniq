@@ -28,7 +28,8 @@
 //   1. l10n/en.json and l10n/nl.json exist, parse, and carry `translations`
 //      plus a `pluralForm` (Nextcloud core's catalogue shape).
 //   2. IDENTICAL KEY SETS, zero gaps in either direction (ADR-007).
-//   3. en.json is IDENTITY-MAPPED (key === value) — it is the source
+//   3. en.json is IDENTITY-MAPPED (key === value; a `_singular_::_plural_`
+//      key maps to [singular, plural]) — it is the source
 //      catalogue, so any divergence means a key was edited on one side only.
 //   4. Every nl.json value is a non-empty string (an empty translation renders
 //      as an empty menu label, not as a fallback).
@@ -396,15 +397,26 @@ function checkCataloguePair(en, nl, failures) {
 		failures.push(
 			`key present in nl.json but MISSING from en.json: ${JSON.stringify(key)}`,
 		);
+	// A plural entry (`_<singular>_::_<plural>_`, what translatePlural looks
+	// up) maps to an array of forms: in en exactly [singular, plural].
+	const pluralOf = (key) => /^_(.*)_::_(.*)_$/s.exec(key);
 	for (const key of enKeys) {
-		if (en[key] !== key) {
+		const plural = pluralOf(key);
+		const identity = plural === null
+			? en[key] === key
+			: JSON.stringify(en[key]) === JSON.stringify([plural[1], plural[2]]);
+		if (identity === false) {
 			failures.push(
 				`en.json is not identity-mapped: ${JSON.stringify(key)} -> ${JSON.stringify(en[key])}`,
 			);
 		}
 	}
 	for (const key of nlKeys) {
-		if (typeof nl[key] !== "string" || nl[key].trim() === "") {
+		const forms = pluralOf(key) === null ? [nl[key]] : nl[key];
+		const filled = Array.isArray(forms)
+			&& forms.length === (pluralOf(key) === null ? 1 : 2)
+			&& forms.every((form) => typeof form === "string" && form.trim() !== "");
+		if (filled === false) {
 			failures.push(
 				`nl.json has an empty translation for ${JSON.stringify(key)} — it would render as blank, not as a fallback.`,
 			);
@@ -598,7 +610,8 @@ function checkJsCatalogue(locale, translations, failures) {
 	}
 
 	for (const key of jsonKeys) {
-		if (registered.pairs[key] !== expected[key]) {
+		// A plural entry is an array of forms: compare by value, not identity.
+		if (JSON.stringify(registered.pairs[key]) !== JSON.stringify(expected[key])) {
 			failures.push(
 				`l10n/${locale}: "${key}" differs between the JS and JSON catalogues.`,
 			);
