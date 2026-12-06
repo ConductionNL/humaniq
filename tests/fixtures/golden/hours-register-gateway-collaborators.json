@@ -14,6 +14,7 @@
     "OCA\\Humaniq\\Controller\\TimeEntryController::$gateway",
     "OCA\\Humaniq\\Controller\\TimesheetWeekController::$store",
     "OCA\\Humaniq\\Controller\\TravelController::$gateway",
+    "OCA\\Humaniq\\Flow\\FunctionPrincipalResolver::$store",
     "OCA\\Humaniq\\Lifecycle\\CompApproverRoleGuard::$records",
     "OCA\\Humaniq\\Lifecycle\\HrReopenGuard::$store",
     "OCA\\Humaniq\\Lifecycle\\IkbSpendApprovalGuard::$records",
