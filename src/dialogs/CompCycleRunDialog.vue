@@ -4,7 +4,7 @@
 -->
 
 <template>
-	<NcDialog
+	<CnDialog
 		:name="title"
 		:open="true"
 		size="normal"
@@ -112,15 +112,15 @@
 				{{ confirmLabel }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { dispatchAction } from '@conduction/nextcloud-vue'
+import { CnDialog, dispatchAction } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcDialog, NcLoadingIcon, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
 
 /**
  * What a confirmed step did, per step; propose is the fallback.
@@ -153,7 +153,7 @@ const DONE_TEXT = {
 export default {
 	name: 'CompCycleRunDialog',
 
-	components: { NcButton, NcDialog, NcLoadingIcon, NcNoteCard, NcSelect, NcTextField },
+	components: { NcButton, CnDialog, NcLoadingIcon, NcNoteCard, NcSelect, NcTextField },
 
 	props: {
 		/** Which step: 'propose', 'approve' or 'effectuate'. */
