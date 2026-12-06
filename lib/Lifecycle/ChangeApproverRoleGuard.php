@@ -32,7 +32,7 @@ namespace OCA\Humaniq\Lifecycle;
 
 use OCA\Humaniq\Service\AdministrationService;
 use OCA\OpenRegister\Lifecycle\GuardResult;
-use OCA\OpenRegister\Lifecycle\LifecycleGuardInterface;
+use OCA\OpenRegister\Lifecycle\LifecycleTransitionGuardInterface;
 use OCP\IGroupManager;
 
 /**
@@ -40,7 +40,17 @@ use OCP\IGroupManager;
  *
  * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-001
  */
-class ChangeApproverRoleGuard implements LifecycleGuardInterface {
+class ChangeApproverRoleGuard implements LifecycleTransitionGuardInterface {
+	use DecidesOnStoredOwnership;
+
+	/**
+	 * The fields that say whose object this is; read from the stored object, not the payload.
+	 *
+	 * @return array<int, string>
+	 */
+	protected function storedOwnershipFields(): array {
+		return ['approverRole', 'userId', 'requestedBy', 'managerUserId', 'administrationId'];
+	}//end storedOwnershipFields()
 
 	/**
 	 * Constructor.

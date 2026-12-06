@@ -5,7 +5,7 @@
 		"stderr": "",
 		"files": {
 			"l10n/.schema-l10n-baseline.json": "{\n  \"uncovered\": 10\n}",
-			"l10n/en.json": "{\n  \"translations\": {\n    \"Employee\": \"Employee\",\n    \"Name\": \"Name\",\n    \"Tag A\": \"Tag A\"\n  }\n}",
+			"l10n/source/en.json": "{\n  \"translations\": {\n    \"Employee\": \"Employee\",\n    \"Name\": \"Name\",\n    \"Tag A\": \"Tag A\"\n  }\n}",
 			"lib/Settings/humaniq_register.json": "{\n  \"components\": {\n    \"schemas\": {\n      \"Employee\": {\n        \"title\": \"Employee\",\n        \"properties\": {\n          \"name\": {\n            \"title\": \"Name\",\n            \"description\": \"Full name\"\n          },\n          \"status\": {\n            \"title\": \"Status\",\n            \"description\": \"Full name\",\n            \"x-enum-labels\": {\n              \"active\": \"Active\",\n              \"left\": \"Left\"\n            }\n          },\n          \"tags\": {\n            \"items\": {\n              \"x-enum-labels\": {\n                \"a\": \"Tag A\",\n                \"b\": \" \"\n              }\n            }\n          },\n          \"broken\": null,\n          \"count\": 3,\n          \"blank\": {\n            \"title\": \"\",\n            \"description\": 42\n          }\n        }\n      },\n      \"List\": [\n        {\n          \"properties\": {\n            \"item\": {\n              \"title\": \"Item title\"\n            }\n          }\n        },\n        \"text\"\n      ]\n    }\n  }\n}",
 			"lib/Settings/register.d/bad.json": "{ broken",
 			"lib/Settings/register.d/leave.json": "{\n  \"title\": \"Leave\",\n  \"properties\": {\n    \"days\": {\n      \"title\": \"Days\",\n      \"description\": \"Name\"\n    }\n  },\n  \"nested\": {\n    \"properties\": \"not an object\",\n    \"other\": {\n      \"properties\": []\n    },\n    \"listed\": {\n      \"title\": \"Array props\",\n      \"properties\": [\n        {\n          \"title\": \"Array item\"\n        }\n      ]\n    }\n  }\n}",
@@ -18,7 +18,7 @@
 		"stderr": "",
 		"files": {
 			"l10n/.schema-l10n-baseline.json": "{\n  \"uncovered\": 10\n}",
-			"l10n/en.json": "{\n  \"translations\": {\n    \"Employee\": \"Employee\",\n    \"Name\": \"Name\",\n    \"Tag A\": \"Tag A\"\n  }\n}",
+			"l10n/source/en.json": "{\n  \"translations\": {\n    \"Employee\": \"Employee\",\n    \"Name\": \"Name\",\n    \"Tag A\": \"Tag A\"\n  }\n}",
 			"lib/Settings/humaniq_register.json": "{\n  \"components\": {\n    \"schemas\": {\n      \"Employee\": {\n        \"title\": \"Employee\",\n        \"properties\": {\n          \"name\": {\n            \"title\": \"Name\",\n            \"description\": \"Full name\"\n          },\n          \"status\": {\n            \"title\": \"Status\",\n            \"description\": \"Full name\",\n            \"x-enum-labels\": {\n              \"active\": \"Active\",\n              \"left\": \"Left\"\n            }\n          },\n          \"tags\": {\n            \"items\": {\n              \"x-enum-labels\": {\n                \"a\": \"Tag A\",\n                \"b\": \" \"\n              }\n            }\n          },\n          \"broken\": null,\n          \"count\": 3,\n          \"blank\": {\n            \"title\": \"\",\n            \"description\": 42\n          }\n        }\n      },\n      \"List\": [\n        {\n          \"properties\": {\n            \"item\": {\n              \"title\": \"Item title\"\n            }\n          }\n        },\n        \"text\"\n      ]\n    }\n  }\n}",
 			"lib/Settings/register.d/bad.json": "{ broken",
 			"lib/Settings/register.d/leave.json": "{\n  \"title\": \"Leave\",\n  \"properties\": {\n    \"days\": {\n      \"title\": \"Days\",\n      \"description\": \"Name\"\n    }\n  },\n  \"nested\": {\n    \"properties\": \"not an object\",\n    \"other\": {\n      \"properties\": []\n    },\n    \"listed\": {\n      \"title\": \"Array props\",\n      \"properties\": [\n        {\n          \"title\": \"Array item\"\n        }\n      ]\n    }\n  }\n}",
@@ -31,7 +31,7 @@
 		"stderr": "",
 		"files": {
 			"l10n/.schema-l10n-baseline.json": "{\n  \"uncovered\": 7\n}\n",
-			"l10n/en.json": "{\n  \"translations\": {\n    \"Employee\": \"Employee\",\n    \"Name\": \"Name\",\n    \"Tag A\": \"Tag A\"\n  }\n}",
+			"l10n/source/en.json": "{\n  \"translations\": {\n    \"Employee\": \"Employee\",\n    \"Name\": \"Name\",\n    \"Tag A\": \"Tag A\"\n  }\n}",
 			"lib/Settings/humaniq_register.json": "{\n  \"components\": {\n    \"schemas\": {\n      \"Employee\": {\n        \"title\": \"Employee\",\n        \"properties\": {\n          \"name\": {\n            \"title\": \"Name\",\n            \"description\": \"Full name\"\n          },\n          \"status\": {\n            \"title\": \"Status\",\n            \"description\": \"Full name\",\n            \"x-enum-labels\": {\n              \"active\": \"Active\",\n              \"left\": \"Left\"\n            }\n          },\n          \"tags\": {\n            \"items\": {\n              \"x-enum-labels\": {\n                \"a\": \"Tag A\",\n                \"b\": \" \"\n              }\n            }\n          },\n          \"broken\": null,\n          \"count\": 3,\n          \"blank\": {\n            \"title\": \"\",\n            \"description\": 42\n          }\n        }\n      },\n      \"List\": [\n        {\n          \"properties\": {\n            \"item\": {\n              \"title\": \"Item title\"\n            }\n          }\n        },\n        \"text\"\n      ]\n    }\n  }\n}",
 			"lib/Settings/register.d/bad.json": "{ broken",
 			"lib/Settings/register.d/leave.json": "{\n  \"title\": \"Leave\",\n  \"properties\": {\n    \"days\": {\n      \"title\": \"Days\",\n      \"description\": \"Name\"\n    }\n  },\n  \"nested\": {\n    \"properties\": \"not an object\",\n    \"other\": {\n      \"properties\": []\n    },\n    \"listed\": {\n      \"title\": \"Array props\",\n      \"properties\": [\n        {\n          \"title\": \"Array item\"\n        }\n      ]\n    }\n  }\n}",
@@ -44,7 +44,7 @@
 		"stderr": "",
 		"files": {
 			"l10n/.schema-l10n-baseline.json": "{\n  \"uncovered\": 7\n}\n",
-			"l10n/en.json": "{\n  \"translations\": {\n    \"Employee\": \"Employee\",\n    \"Name\": \"Name\",\n    \"Tag A\": \"Tag A\"\n  }\n}",
+			"l10n/source/en.json": "{\n  \"translations\": {\n    \"Employee\": \"Employee\",\n    \"Name\": \"Name\",\n    \"Tag A\": \"Tag A\"\n  }\n}",
 			"lib/Settings/humaniq_register.json": "{\n  \"components\": {\n    \"schemas\": {\n      \"Employee\": {\n        \"title\": \"Employee\",\n        \"properties\": {\n          \"name\": {\n            \"title\": \"Name\",\n            \"description\": \"Full name\"\n          },\n          \"status\": {\n            \"title\": \"Status\",\n            \"description\": \"Full name\",\n            \"x-enum-labels\": {\n              \"active\": \"Active\",\n              \"left\": \"Left\"\n            }\n          },\n          \"tags\": {\n            \"items\": {\n              \"x-enum-labels\": {\n                \"a\": \"Tag A\",\n                \"b\": \" \"\n              }\n            }\n          },\n          \"broken\": null,\n          \"count\": 3,\n          \"blank\": {\n            \"title\": \"\",\n            \"description\": 42\n          }\n        }\n      },\n      \"List\": [\n        {\n          \"properties\": {\n            \"item\": {\n              \"title\": \"Item title\"\n            }\n          }\n        },\n        \"text\"\n      ]\n    }\n  }\n}",
 			"lib/Settings/register.d/bad.json": "{ broken",
 			"lib/Settings/register.d/leave.json": "{\n  \"title\": \"Leave\",\n  \"properties\": {\n    \"days\": {\n      \"title\": \"Days\",\n      \"description\": \"Name\"\n    }\n  },\n  \"nested\": {\n    \"properties\": \"not an object\",\n    \"other\": {\n      \"properties\": []\n    },\n    \"listed\": {\n      \"title\": \"Array props\",\n      \"properties\": [\n        {\n          \"title\": \"Array item\"\n        }\n      ]\n    }\n  }\n}",
@@ -56,7 +56,7 @@
 		"stdout": "",
 		"stderr": "No baseline. Run `npm run check:schema-l10n -- --update` and commit it.\n",
 		"files": {
-			"l10n/en.json": "{\n  \"translations\": {\n    \"Employee\": \"Employee\",\n    \"Name\": \"Name\",\n    \"Tag A\": \"Tag A\"\n  }\n}",
+			"l10n/source/en.json": "{\n  \"translations\": {\n    \"Employee\": \"Employee\",\n    \"Name\": \"Name\",\n    \"Tag A\": \"Tag A\"\n  }\n}",
 			"lib/Settings/humaniq_register.json": "{\n  \"components\": {\n    \"schemas\": {\n      \"Employee\": {\n        \"title\": \"Employee\",\n        \"properties\": {\n          \"name\": {\n            \"title\": \"Name\",\n            \"description\": \"Full name\"\n          },\n          \"status\": {\n            \"title\": \"Status\",\n            \"description\": \"Full name\",\n            \"x-enum-labels\": {\n              \"active\": \"Active\",\n              \"left\": \"Left\"\n            }\n          },\n          \"tags\": {\n            \"items\": {\n              \"x-enum-labels\": {\n                \"a\": \"Tag A\",\n                \"b\": \" \"\n              }\n            }\n          },\n          \"broken\": null,\n          \"count\": 3,\n          \"blank\": {\n            \"title\": \"\",\n            \"description\": 42\n          }\n        }\n      },\n      \"List\": [\n        {\n          \"properties\": {\n            \"item\": {\n              \"title\": \"Item title\"\n            }\n          }\n        },\n        \"text\"\n      ]\n    }\n  }\n}",
 			"lib/Settings/register.d/bad.json": "{ broken",
 			"lib/Settings/register.d/leave.json": "{\n  \"title\": \"Leave\",\n  \"properties\": {\n    \"days\": {\n      \"title\": \"Days\",\n      \"description\": \"Name\"\n    }\n  },\n  \"nested\": {\n    \"properties\": \"not an object\",\n    \"other\": {\n      \"properties\": []\n    },\n    \"listed\": {\n      \"title\": \"Array props\",\n      \"properties\": [\n        {\n          \"title\": \"Array item\"\n        }\n      ]\n    }\n  }\n}",
@@ -66,10 +66,10 @@
 	"schema-l10n: grew past the baseline": {
 		"status": 1,
 		"stdout": "10 schema string(s); 7 uncovered, baseline 5\n",
-		"stderr": "\n2 schema string(s) added with no catalogue key — they will render\nin English inside an otherwise translated form.\n\nAdd them to l10n/en.json (identity) and l10n/nl.json (translated), then\nrun `npm run l10n:build`. See what is uncovered with:\n  node scripts/check-schema-l10n.js --list\n",
+		"stderr": "\n2 schema string(s) added with no catalogue key — they will render\nin English inside an otherwise translated form.\n\nAdd them to l10n/source/en.json (identity) and l10n/source/nl.json (translated), then\nrun `npm run l10n:build`. See what is uncovered with:\n  node scripts/check-schema-l10n.js --list\n",
 		"files": {
 			"l10n/.schema-l10n-baseline.json": "{\n  \"uncovered\": 5\n}",
-			"l10n/en.json": "{\n  \"translations\": {\n    \"Employee\": \"Employee\",\n    \"Name\": \"Name\",\n    \"Tag A\": \"Tag A\"\n  }\n}",
+			"l10n/source/en.json": "{\n  \"translations\": {\n    \"Employee\": \"Employee\",\n    \"Name\": \"Name\",\n    \"Tag A\": \"Tag A\"\n  }\n}",
 			"lib/Settings/humaniq_register.json": "{\n  \"components\": {\n    \"schemas\": {\n      \"Employee\": {\n        \"title\": \"Employee\",\n        \"properties\": {\n          \"name\": {\n            \"title\": \"Name\",\n            \"description\": \"Full name\"\n          },\n          \"status\": {\n            \"title\": \"Status\",\n            \"description\": \"Full name\",\n            \"x-enum-labels\": {\n              \"active\": \"Active\",\n              \"left\": \"Left\"\n            }\n          },\n          \"tags\": {\n            \"items\": {\n              \"x-enum-labels\": {\n                \"a\": \"Tag A\",\n                \"b\": \" \"\n              }\n            }\n          },\n          \"broken\": null,\n          \"count\": 3,\n          \"blank\": {\n            \"title\": \"\",\n            \"description\": 42\n          }\n        }\n      },\n      \"List\": [\n        {\n          \"properties\": {\n            \"item\": {\n              \"title\": \"Item title\"\n            }\n          }\n        },\n        \"text\"\n      ]\n    }\n  }\n}",
 			"lib/Settings/register.d/bad.json": "{ broken",
 			"lib/Settings/register.d/leave.json": "{\n  \"title\": \"Leave\",\n  \"properties\": {\n    \"days\": {\n      \"title\": \"Days\",\n      \"description\": \"Name\"\n    }\n  },\n  \"nested\": {\n    \"properties\": \"not an object\",\n    \"other\": {\n      \"properties\": []\n    },\n    \"listed\": {\n      \"title\": \"Array props\",\n      \"properties\": [\n        {\n          \"title\": \"Array item\"\n        }\n      ]\n    }\n  }\n}",
@@ -82,7 +82,7 @@
 		"stderr": "",
 		"files": {
 			"l10n/.schema-l10n-baseline.json": "{\n  \"uncovered\": 12\n}",
-			"l10n/en.json": "{\n  \"translations\": {\n    \"Employee\": \"Employee\",\n    \"Name\": \"Name\",\n    \"Tag A\": \"Tag A\"\n  }\n}",
+			"l10n/source/en.json": "{\n  \"translations\": {\n    \"Employee\": \"Employee\",\n    \"Name\": \"Name\",\n    \"Tag A\": \"Tag A\"\n  }\n}",
 			"lib/Settings/humaniq_register.json": "{\n  \"components\": {\n    \"schemas\": {\n      \"Employee\": {\n        \"title\": \"Employee\",\n        \"properties\": {\n          \"name\": {\n            \"title\": \"Name\",\n            \"description\": \"Full name\"\n          },\n          \"status\": {\n            \"title\": \"Status\",\n            \"description\": \"Full name\",\n            \"x-enum-labels\": {\n              \"active\": \"Active\",\n              \"left\": \"Left\"\n            }\n          },\n          \"tags\": {\n            \"items\": {\n              \"x-enum-labels\": {\n                \"a\": \"Tag A\",\n                \"b\": \" \"\n              }\n            }\n          },\n          \"broken\": null,\n          \"count\": 3,\n          \"blank\": {\n            \"title\": \"\",\n            \"description\": 42\n          }\n        }\n      },\n      \"List\": [\n        {\n          \"properties\": {\n            \"item\": {\n              \"title\": \"Item title\"\n            }\n          }\n        },\n        \"text\"\n      ]\n    }\n  }\n}",
 			"lib/Settings/register.d/bad.json": "{ broken",
 			"lib/Settings/register.d/leave.json": "{\n  \"title\": \"Leave\",\n  \"properties\": {\n    \"days\": {\n      \"title\": \"Days\",\n      \"description\": \"Name\"\n    }\n  },\n  \"nested\": {\n    \"properties\": \"not an object\",\n    \"other\": {\n      \"properties\": []\n    },\n    \"listed\": {\n      \"title\": \"Array props\",\n      \"properties\": [\n        {\n          \"title\": \"Array item\"\n        }\n      ]\n    }\n  }\n}",
@@ -107,7 +107,7 @@
 		"stderr": "",
 		"files": {
 			"l10n/.schema-l10n-baseline.json": "{\n  \"uncovered\": 13\n}",
-			"l10n/en.json": "{}",
+			"l10n/source/en.json": "{}",
 			"lib/Settings/humaniq_register.json": "{\n  \"components\": {\n    \"schemas\": {\n      \"Employee\": {\n        \"title\": \"Employee\",\n        \"properties\": {\n          \"name\": {\n            \"title\": \"Name\",\n            \"description\": \"Full name\"\n          },\n          \"status\": {\n            \"title\": \"Status\",\n            \"description\": \"Full name\",\n            \"x-enum-labels\": {\n              \"active\": \"Active\",\n              \"left\": \"Left\"\n            }\n          },\n          \"tags\": {\n            \"items\": {\n              \"x-enum-labels\": {\n                \"a\": \"Tag A\",\n                \"b\": \" \"\n              }\n            }\n          },\n          \"broken\": null,\n          \"count\": 3,\n          \"blank\": {\n            \"title\": \"\",\n            \"description\": 42\n          }\n        }\n      },\n      \"List\": [\n        {\n          \"properties\": {\n            \"item\": {\n              \"title\": \"Item title\"\n            }\n          }\n        },\n        \"text\"\n      ]\n    }\n  }\n}",
 			"lib/Settings/register.d/bad.json": "{ broken",
 			"lib/Settings/register.d/leave.json": "{\n  \"title\": \"Leave\",\n  \"properties\": {\n    \"days\": {\n      \"title\": \"Days\",\n      \"description\": \"Name\"\n    }\n  },\n  \"nested\": {\n    \"properties\": \"not an object\",\n    \"other\": {\n      \"properties\": []\n    },\n    \"listed\": {\n      \"title\": \"Array props\",\n      \"properties\": [\n        {\n          \"title\": \"Array item\"\n        }\n      ]\n    }\n  }\n}",
@@ -124,101 +124,116 @@
 	},
 	"l10n-js: writes every catalogue": {
 		"status": 0,
-		"stdout": "  ✎ l10n/en.js written (2 keys)\n  ✎ l10n/nl.js written (1 keys)\n",
+		"stdout": "  ✎ l10n/en.json written (0 keys)\n  ✎ l10n/en.js written (2 keys)\n  ✎ l10n/nl.json written (1 keys)\n  ✎ l10n/nl.js written (1 keys)\n",
 		"stderr": "",
 		"files": {
 			"appinfo/info.xml": "<info>\n\t<id> humaniq </id>\n</info>\n",
 			"l10n/.schema-l10n-baseline.json": "{\n  \"uncovered\": 3\n}",
 			"l10n/en.js": "OC.L10N.register(\n    \"humaniq\",\n    {\n    },\n    \"nplurals=2; plural=(n != 1);\"\n)\n",
-			"l10n/en.json": "{\n  \"translations\": {\n    \"Hello\": \"Hello\",\n    \"Say \\\"hi\\\"\": \"Say \\\"hi\\\"\"\n  }\n}",
+			"l10n/en.json": "{\n    \"translations\": {}\n}\n",
 			"l10n/nl.js": "OC.L10N.register(\n    \"humaniq\",\n    {\n        \"Hello\": \"Hallo\"\n    },\n    \"nplurals=2; plural=(n > 1);\"\n)\n",
-			"l10n/nl.json": "{\n  \"translations\": {\n    \"Hello\": \"Hallo\"\n  },\n  \"pluralForm\": \"nplurals=2; plural=(n > 1);\"\n}",
-			"l10n/README.md": "not a catalogue"
+			"l10n/nl.json": "{\n    \"translations\": {\n        \"Hello\": \"Hallo\"\n    },\n    \"pluralForm\": \"nplurals=2; plural=(n > 1);\"\n}\n",
+			"l10n/source/en.json": "{\n  \"translations\": {\n    \"Hello\": \"Hello\",\n    \"Say \\\"hi\\\"\": \"Say \\\"hi\\\"\"\n  }\n}",
+			"l10n/source/nl.json": "{\n  \"translations\": {\n    \"Hello\": \"Hallo\"\n  },\n  \"pluralForm\": \"nplurals=2; plural=(n > 1);\"\n}",
+			"l10n/source/README.md": "not a catalogue",
+			"lib/Greeting.php": "<?php\n$this->l10n->t('Hello');\n"
 		}
 	},
 	"l10n-js: English keeps only what changes a string": {
 		"status": 0,
-		"stdout": "  ✎ l10n/en.js written (2 keys)\n  ✎ l10n/nl.js written (1 keys)\n",
+		"stdout": "  ✎ l10n/en.json written (0 keys)\n  ✎ l10n/en.js written (2 keys)\n  ✎ l10n/nl.json written (1 keys)\n  ✎ l10n/nl.js written (1 keys)\n",
 		"stderr": "",
 		"files": {
 			"appinfo/info.xml": "<info>\n\t<id> humaniq </id>\n</info>\n",
 			"l10n/.schema-l10n-baseline.json": "{\n  \"uncovered\": 3\n}",
 			"l10n/en.js": "OC.L10N.register(\n    \"humaniq\",\n    {\n        \"share_expired\": \"This share has expired\"\n    },\n    \"nplurals=2; plural=(n != 1);\"\n)\n",
-			"l10n/en.json": "{\n  \"translations\": {\n    \"Hello\": \"Hello\",\n    \"share_expired\": \"This share has expired\"\n  }\n}",
+			"l10n/en.json": "{\n    \"translations\": {}\n}\n",
 			"l10n/nl.js": "OC.L10N.register(\n    \"humaniq\",\n    {\n        \"Hello\": \"Hallo\"\n    },\n    \"nplurals=2; plural=(n > 1);\"\n)\n",
-			"l10n/nl.json": "{\n  \"translations\": {\n    \"Hello\": \"Hallo\"\n  },\n  \"pluralForm\": \"nplurals=2; plural=(n > 1);\"\n}",
-			"l10n/README.md": "not a catalogue"
+			"l10n/nl.json": "{\n    \"translations\": {\n        \"Hello\": \"Hallo\"\n    },\n    \"pluralForm\": \"nplurals=2; plural=(n > 1);\"\n}\n",
+			"l10n/source/en.json": "{\n  \"translations\": {\n    \"Hello\": \"Hello\",\n    \"share_expired\": \"This share has expired\"\n  }\n}",
+			"l10n/source/nl.json": "{\n  \"translations\": {\n    \"Hello\": \"Hallo\"\n  },\n  \"pluralForm\": \"nplurals=2; plural=(n > 1);\"\n}",
+			"l10n/source/README.md": "not a catalogue",
+			"lib/Greeting.php": "<?php\n$this->l10n->t('Hello');\n"
 		}
 	},
 	"l10n-js: --check when current": {
 		"status": 0,
-		"stdout": "  ✓ l10n/en.js up to date (2 keys)\n  ✓ l10n/nl.js up to date (1 keys)\n",
+		"stdout": "  ✓ l10n/en.json up to date (0 keys)\n  ✓ l10n/en.js up to date (2 keys)\n  ✓ l10n/nl.json up to date (1 keys)\n  ✓ l10n/nl.js up to date (1 keys)\n",
 		"stderr": "",
 		"files": {
 			"appinfo/info.xml": "<info>\n\t<id> humaniq </id>\n</info>\n",
 			"l10n/.schema-l10n-baseline.json": "{\n  \"uncovered\": 3\n}",
 			"l10n/en.js": "OC.L10N.register(\n    \"humaniq\",\n    {\n    },\n    \"nplurals=2; plural=(n != 1);\"\n)\n",
-			"l10n/en.json": "{\n  \"translations\": {\n    \"Hello\": \"Hello\",\n    \"Say \\\"hi\\\"\": \"Say \\\"hi\\\"\"\n  }\n}",
+			"l10n/en.json": "{\n    \"translations\": {}\n}\n",
 			"l10n/nl.js": "OC.L10N.register(\n    \"humaniq\",\n    {\n        \"Hello\": \"Hallo\"\n    },\n    \"nplurals=2; plural=(n > 1);\"\n)\n",
-			"l10n/nl.json": "{\n  \"translations\": {\n    \"Hello\": \"Hallo\"\n  },\n  \"pluralForm\": \"nplurals=2; plural=(n > 1);\"\n}",
-			"l10n/README.md": "not a catalogue"
+			"l10n/nl.json": "{\n    \"translations\": {\n        \"Hello\": \"Hallo\"\n    },\n    \"pluralForm\": \"nplurals=2; plural=(n > 1);\"\n}\n",
+			"l10n/source/en.json": "{\n  \"translations\": {\n    \"Hello\": \"Hello\",\n    \"Say \\\"hi\\\"\": \"Say \\\"hi\\\"\"\n  }\n}",
+			"l10n/source/nl.json": "{\n  \"translations\": {\n    \"Hello\": \"Hallo\"\n  },\n  \"pluralForm\": \"nplurals=2; plural=(n > 1);\"\n}",
+			"l10n/source/README.md": "not a catalogue",
+			"lib/Greeting.php": "<?php\n$this->l10n->t('Hello');\n"
 		}
 	},
 	"l10n-js: --check when stale": {
 		"status": 1,
 		"stdout": "",
-		"stderr": "\nStale browser catalogue: l10n/en.js, l10n/nl.js\nRun `npm run l10n:build` and commit the result.\n",
+		"stderr": "\nStale generated catalogue: l10n/en.json, l10n/en.js, l10n/nl.json, l10n/nl.js\nEdit l10n/source/<locale>.json only, then run `npm run l10n:build` and commit the result.\n",
 		"files": {
 			"appinfo/info.xml": "<info>\n\t<id> humaniq </id>\n</info>\n",
 			"l10n/.schema-l10n-baseline.json": "{\n  \"uncovered\": 3\n}",
 			"l10n/en.js": "old\n",
-			"l10n/en.json": "{\n  \"translations\": {\n    \"Hello\": \"Hello\",\n    \"Say \\\"hi\\\"\": \"Say \\\"hi\\\"\"\n  }\n}",
-			"l10n/nl.json": "{\n  \"translations\": {\n    \"Hello\": \"Hallo\"\n  },\n  \"pluralForm\": \"nplurals=2; plural=(n > 1);\"\n}",
-			"l10n/README.md": "not a catalogue"
+			"l10n/source/en.json": "{\n  \"translations\": {\n    \"Hello\": \"Hello\",\n    \"Say \\\"hi\\\"\": \"Say \\\"hi\\\"\"\n  }\n}",
+			"l10n/source/nl.json": "{\n  \"translations\": {\n    \"Hello\": \"Hallo\"\n  },\n  \"pluralForm\": \"nplurals=2; plural=(n > 1);\"\n}",
+			"l10n/source/README.md": "not a catalogue",
+			"lib/Greeting.php": "<?php\n$this->l10n->t('Hello');\n"
 		}
 	},
 	"l10n-js: rewrites only the stale one": {
 		"status": 0,
-		"stdout": "  ✎ l10n/en.js written (2 keys)\n  ✓ l10n/nl.js up to date (1 keys)\n",
+		"stdout": "  ✎ l10n/en.json written (0 keys)\n  ✎ l10n/en.js written (2 keys)\n  ✎ l10n/nl.json written (1 keys)\n  ✓ l10n/nl.js up to date (1 keys)\n",
 		"stderr": "",
 		"files": {
 			"appinfo/info.xml": "<info>\n\t<id> humaniq </id>\n</info>\n",
 			"l10n/.schema-l10n-baseline.json": "{\n  \"uncovered\": 3\n}",
 			"l10n/en.js": "OC.L10N.register(\n    \"humaniq\",\n    {\n    },\n    \"nplurals=2; plural=(n != 1);\"\n)\n",
-			"l10n/en.json": "{\n  \"translations\": {\n    \"Hello\": \"Hello\",\n    \"Say \\\"hi\\\"\": \"Say \\\"hi\\\"\"\n  }\n}",
+			"l10n/en.json": "{\n    \"translations\": {}\n}\n",
 			"l10n/nl.js": "OC.L10N.register(\n    \"humaniq\",\n    {\n        \"Hello\": \"Hallo\"\n    },\n    \"nplurals=2; plural=(n > 1);\"\n)\n",
-			"l10n/nl.json": "{\n  \"translations\": {\n    \"Hello\": \"Hallo\"\n  },\n  \"pluralForm\": \"nplurals=2; plural=(n > 1);\"\n}",
-			"l10n/README.md": "not a catalogue"
+			"l10n/nl.json": "{\n    \"translations\": {\n        \"Hello\": \"Hallo\"\n    },\n    \"pluralForm\": \"nplurals=2; plural=(n > 1);\"\n}\n",
+			"l10n/source/en.json": "{\n  \"translations\": {\n    \"Hello\": \"Hello\",\n    \"Say \\\"hi\\\"\": \"Say \\\"hi\\\"\"\n  }\n}",
+			"l10n/source/nl.json": "{\n  \"translations\": {\n    \"Hello\": \"Hallo\"\n  },\n  \"pluralForm\": \"nplurals=2; plural=(n > 1);\"\n}",
+			"l10n/source/README.md": "not a catalogue",
+			"lib/Greeting.php": "<?php\n$this->l10n->t('Hello');\n"
 		}
 	},
 	"l10n-js: --check with one stale": {
 		"status": 1,
 		"stdout": "  ✓ l10n/nl.js up to date (1 keys)\n",
-		"stderr": "\nStale browser catalogue: l10n/en.js\nRun `npm run l10n:build` and commit the result.\n",
+		"stderr": "\nStale generated catalogue: l10n/en.json, l10n/en.js, l10n/nl.json\nEdit l10n/source/<locale>.json only, then run `npm run l10n:build` and commit the result.\n",
 		"files": {
 			"appinfo/info.xml": "<info>\n\t<id> humaniq </id>\n</info>\n",
 			"l10n/.schema-l10n-baseline.json": "{\n  \"uncovered\": 3\n}",
 			"l10n/en.js": "old\n",
-			"l10n/en.json": "{\n  \"translations\": {\n    \"Hello\": \"Hello\",\n    \"Say \\\"hi\\\"\": \"Say \\\"hi\\\"\"\n  }\n}",
 			"l10n/nl.js": "OC.L10N.register(\n    \"humaniq\",\n    {\n        \"Hello\": \"Hallo\"\n    },\n    \"nplurals=2; plural=(n > 1);\"\n)\n",
-			"l10n/nl.json": "{\n  \"translations\": {\n    \"Hello\": \"Hallo\"\n  },\n  \"pluralForm\": \"nplurals=2; plural=(n > 1);\"\n}",
-			"l10n/README.md": "not a catalogue"
+			"l10n/source/en.json": "{\n  \"translations\": {\n    \"Hello\": \"Hello\",\n    \"Say \\\"hi\\\"\": \"Say \\\"hi\\\"\"\n  }\n}",
+			"l10n/source/nl.json": "{\n  \"translations\": {\n    \"Hello\": \"Hallo\"\n  },\n  \"pluralForm\": \"nplurals=2; plural=(n > 1);\"\n}",
+			"l10n/source/README.md": "not a catalogue",
+			"lib/Greeting.php": "<?php\n$this->l10n->t('Hello');\n"
 		}
 	},
 	"l10n-js: empty translations": {
 		"status": 0,
-		"stdout": "  ✎ l10n/de.js written (0 keys)\n",
+		"stdout": "  ✎ l10n/de.json written (0 keys)\n  ✎ l10n/de.js written (0 keys)\n",
 		"stderr": "",
 		"files": {
 			"appinfo/info.xml": "<id>humaniq</id>",
 			"l10n/de.js": "OC.L10N.register(\n    \"humaniq\",\n    {\n    },\n    \"nplurals=2; plural=(n != 1);\"\n)\n",
-			"l10n/de.json": "{\n  \"translations\": {}\n}"
+			"l10n/de.json": "{\n    \"translations\": {}\n}\n",
+			"l10n/source/de.json": "{\n  \"translations\": {}\n}"
 		}
 	},
 	"l10n-js: no catalogue": {
 		"status": 1,
 		"stdout": "",
-		"stderr": "l10n/ holds no <locale>.json catalogue to generate from\n",
+		"stderr": "l10n/source/ holds no <locale>.json catalogue to generate from\n",
 		"files": {
 			"appinfo/info.xml": "<id>humaniq</id>",
 			"l10n/.schema-l10n-baseline.json": "{}"
@@ -226,28 +241,32 @@
 	},
 	"l10n-js: catalogue does not parse": {
 		"status": 1,
-		"stdout": "  ✎ l10n/en.js written (2 keys)\n",
-		"stderr": "l10n/nl.json does not parse: <message>\n",
+		"stdout": "  ✎ l10n/en.json written (0 keys)\n  ✎ l10n/en.js written (2 keys)\n",
+		"stderr": "l10n/source/nl.json does not parse: <message>\n",
 		"files": {
 			"appinfo/info.xml": "<info>\n\t<id> humaniq </id>\n</info>\n",
 			"l10n/.schema-l10n-baseline.json": "{\n  \"uncovered\": 3\n}",
 			"l10n/en.js": "OC.L10N.register(\n    \"humaniq\",\n    {\n    },\n    \"nplurals=2; plural=(n != 1);\"\n)\n",
-			"l10n/en.json": "{\n  \"translations\": {\n    \"Hello\": \"Hello\",\n    \"Say \\\"hi\\\"\": \"Say \\\"hi\\\"\"\n  }\n}",
-			"l10n/nl.json": "{ nope",
-			"l10n/README.md": "not a catalogue"
+			"l10n/en.json": "{\n    \"translations\": {}\n}\n",
+			"l10n/source/en.json": "{\n  \"translations\": {\n    \"Hello\": \"Hello\",\n    \"Say \\\"hi\\\"\": \"Say \\\"hi\\\"\"\n  }\n}",
+			"l10n/source/nl.json": "{ nope",
+			"l10n/source/README.md": "not a catalogue",
+			"lib/Greeting.php": "<?php\n$this->l10n->t('Hello');\n"
 		}
 	},
 	"l10n-js: catalogue without translations": {
 		"status": 1,
-		"stdout": "  ✎ l10n/en.js written (2 keys)\n",
-		"stderr": "l10n/nl.json is missing \"translations\"\n",
+		"stdout": "  ✎ l10n/en.json written (0 keys)\n  ✎ l10n/en.js written (2 keys)\n",
+		"stderr": "l10n/source/nl.json is missing \"translations\"\n",
 		"files": {
 			"appinfo/info.xml": "<info>\n\t<id> humaniq </id>\n</info>\n",
 			"l10n/.schema-l10n-baseline.json": "{\n  \"uncovered\": 3\n}",
 			"l10n/en.js": "OC.L10N.register(\n    \"humaniq\",\n    {\n    },\n    \"nplurals=2; plural=(n != 1);\"\n)\n",
-			"l10n/en.json": "{\n  \"translations\": {\n    \"Hello\": \"Hello\",\n    \"Say \\\"hi\\\"\": \"Say \\\"hi\\\"\"\n  }\n}",
-			"l10n/nl.json": "{\n  \"pluralForm\": \"x\"\n}",
-			"l10n/README.md": "not a catalogue"
+			"l10n/en.json": "{\n    \"translations\": {}\n}\n",
+			"l10n/source/en.json": "{\n  \"translations\": {\n    \"Hello\": \"Hello\",\n    \"Say \\\"hi\\\"\": \"Say \\\"hi\\\"\"\n  }\n}",
+			"l10n/source/nl.json": "{\n  \"pluralForm\": \"x\"\n}",
+			"l10n/source/README.md": "not a catalogue",
+			"lib/Greeting.php": "<?php\n$this->l10n->t('Hello');\n"
 		}
 	},
 	"l10n-js: info.xml without an id": {
@@ -257,9 +276,10 @@
 		"files": {
 			"appinfo/info.xml": "<info></info>",
 			"l10n/.schema-l10n-baseline.json": "{\n  \"uncovered\": 3\n}",
-			"l10n/en.json": "{\n  \"translations\": {\n    \"Hello\": \"Hello\",\n    \"Say \\\"hi\\\"\": \"Say \\\"hi\\\"\"\n  }\n}",
-			"l10n/nl.json": "{\n  \"translations\": {\n    \"Hello\": \"Hallo\"\n  },\n  \"pluralForm\": \"nplurals=2; plural=(n > 1);\"\n}",
-			"l10n/README.md": "not a catalogue"
+			"l10n/source/en.json": "{\n  \"translations\": {\n    \"Hello\": \"Hello\",\n    \"Say \\\"hi\\\"\": \"Say \\\"hi\\\"\"\n  }\n}",
+			"l10n/source/nl.json": "{\n  \"translations\": {\n    \"Hello\": \"Hallo\"\n  },\n  \"pluralForm\": \"nplurals=2; plural=(n > 1);\"\n}",
+			"l10n/source/README.md": "not a catalogue",
+			"lib/Greeting.php": "<?php\n$this->l10n->t('Hello');\n"
 		}
 	},
 	"composer drift: matches": {

@@ -33,8 +33,8 @@ function choiceStrings(php) {
 
 test('every example-data card string has a Dutch translation', async () => {
 	const strings = choiceStrings(await read('lib/Service/DemoDataService.php'))
-	const nl = JSON.parse(await read('l10n/nl.json')).translations
-	const en = JSON.parse(await read('l10n/en.json')).translations
+	const nl = JSON.parse(await read('l10n/source/nl.json')).translations
+	const en = JSON.parse(await read('l10n/source/en.json')).translations
 
 	assert.equal(strings.length, 4, 'two cards, a label and a description each')
 	for (const text of strings) {

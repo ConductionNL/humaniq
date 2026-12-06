@@ -505,6 +505,27 @@ class Application extends App implements IBootstrap {
 			);
 		}
 
+		// openregister working-calendar-admin REQ-WCA-006 (decision D19): a
+		// person's working hours and absence are humaniq's, so OpenRegister's
+		// term engine reads them from this provider. Same boot()-time guard as
+		// the flow nodes below, for the same autoloader-ordering reason.
+		if (class_exists(\OCA\OpenRegister\Service\Flow\Timer\RegisterWorkingPatternProvidersEvent::class) === true) {
+			$dispatcher->addServiceListener(
+				\OCA\OpenRegister\Service\Flow\Timer\RegisterWorkingPatternProvidersEvent::class,
+				\OCA\Humaniq\Listener\RegisterWorkingPatternProviderListener::class
+			);
+		}
+
+		// openregister flow-typed-principals 8.1: job functions are humaniq's,
+		// so the flow engine's `function` principal type resolves here. Same
+		// boot()-time guard as the working-pattern provider above.
+		if (class_exists(\OCA\OpenRegister\Service\Flow\Principal\RegisterPrincipalResolversEvent::class) === true) {
+			$dispatcher->addServiceListener(
+				\OCA\OpenRegister\Service\Flow\Principal\RegisterPrincipalResolversEvent::class,
+				\OCA\Humaniq\Listener\RegisterPrincipalResolverListener::class
+			);
+		}
+
 		// payroll-run-as-a-flow (REQ-PRF-001): contribute the four payroll
 		// orchestration nodes to OpenRegister's flow catalogue. Registered
 		// here in boot() — never register() — for the same autoloader-ordering

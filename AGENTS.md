@@ -66,6 +66,10 @@ ADRs for this app live in `openspec/architecture/` (`adr-001-information-archite
   `x-openregister-lifecycle` in the register schemas, and the payroll calculation chain is a
   declarative jurisdiction pack (`lib/Standards/packs/nl-2026.pack.json`) run by the
   interpreter in `lib/Payroll/Dsl/`. A new tax year is a data change.
+- Translations: add and translate strings in `l10n/source/<lang>.json` only (`en` and `nl`), then run
+  `npm run l10n:build`: it writes the browser catalogue `l10n/<lang>.js` and the server catalogue
+  `l10n/<lang>.json`, which holds only the keys PHP translates (`scripts/backend-l10n-keys.js`).
+  Never edit `l10n/<lang>.json` by hand; `npm run check:l10n-js` fails when it is stale.
 - Pages are manifest config: `src/manifest.json` plus the fragments in `src/manifest.d/`
   (merge rules in `src/manifest.d/README.md`). Prefer a declarative page over a bespoke Vue view.
 

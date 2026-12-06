@@ -60,7 +60,7 @@ namespace OCA\Humaniq\Lifecycle;
 use OCA\Humaniq\Support\ConvertsRowsToArrays;
 use OCA\Humaniq\Support\RegisterSlugLookup;
 use OCA\OpenRegister\Lifecycle\GuardResult;
-use OCA\OpenRegister\Lifecycle\LifecycleGuardInterface;
+use OCA\OpenRegister\Lifecycle\LifecycleTransitionGuardInterface;
 use OCP\IAppConfig;
 use Psr\Container\ContainerInterface;
 use OCA\Humaniq\Support\ResolvesObjectServiceByClass;
@@ -73,7 +73,17 @@ use OCA\Humaniq\Support\ResolvesObjectServiceByClass;
  * Fails closed: an unresolvable balance on a sell denies rather than allows
  * on a guess.
  */
-final class LeaveBuySellApprovalGuard implements LifecycleGuardInterface {
+final class LeaveBuySellApprovalGuard implements LifecycleTransitionGuardInterface {
+	use DecidesOnStoredOwnership;
+
+	/**
+	 * The fields that say whose object this is; read from the stored object, not the payload.
+	 *
+	 * @return array<int, string>
+	 */
+	protected function storedOwnershipFields(): array {
+		return ['employeeId'];
+	}//end storedOwnershipFields()
 
 	use ConvertsRowsToArrays;
 	use ResolvesObjectServiceByClass;

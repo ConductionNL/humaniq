@@ -59,15 +59,17 @@ const SCHEMAS = {
 }
 
 const CATALOGUE = {
-	'l10n/en.json': json({ translations: { Employee: 'Employee', Name: 'Name', 'Tag A': 'Tag A' } }),
+	'l10n/source/en.json': json({ translations: { Employee: 'Employee', Name: 'Name', 'Tag A': 'Tag A' } }),
 }
 
 const L10N = {
 	'appinfo/info.xml': '<info>\n\t<id> humaniq </id>\n</info>\n',
-	'l10n/en.json': json({ translations: { Hello: 'Hello', 'Say "hi"': 'Say "hi"' } }),
-	'l10n/nl.json': json({ translations: { Hello: 'Hallo' }, pluralForm: 'nplurals=2; plural=(n > 1);' }),
+	'l10n/source/en.json': json({ translations: { Hello: 'Hello', 'Say "hi"': 'Say "hi"' } }),
+	'l10n/source/nl.json': json({ translations: { Hello: 'Hallo' }, pluralForm: 'nplurals=2; plural=(n > 1);' }),
 	'l10n/.schema-l10n-baseline.json': json({ uncovered: 3 }),
-	'l10n/README.md': 'not a catalogue',
+	'l10n/source/README.md': 'not a catalogue',
+	// One server string, so the server catalogue l10n/<locale>.json carries it.
+	'lib/Greeting.php': "<?php\n$this->l10n->t('Hello');\n",
 }
 
 const SRC = {
@@ -121,6 +123,10 @@ function runCase(spec) {
 	try {
 		writeFiles(root, { [`scripts/${spec.script}`]: fs.readFileSync(path.join(REPO, 'scripts', spec.script), 'utf8') })
 		fs.cpSync(path.join(REPO, 'scripts', 'lib'), path.join(root, 'scripts', 'lib'), { recursive: true })
+		if (spec.script === 'build-l10n-js.js') {
+			// It reads the server keys through backend-l10n-keys.js.
+			writeFiles(root, { 'scripts/backend-l10n-keys.js': fs.readFileSync(path.join(REPO, 'scripts', 'backend-l10n-keys.js'), 'utf8') })
+		}
 		writeFiles(root, spec.files)
 		const env = { ...process.env, GIT_CEILING_DIRECTORIES: os.tmpdir() }
 		delete env.CI
@@ -165,20 +171,20 @@ const CASES = {
 	'schema-l10n: grew past the baseline': { script: 'check-schema-l10n.js', files: { ...SCHEMAS, ...CATALOGUE, 'l10n/.schema-l10n-baseline.json': json({ uncovered: 5 }) } },
 	'schema-l10n: fell below the baseline': { script: 'check-schema-l10n.js', files: { ...SCHEMAS, ...CATALOGUE, 'l10n/.schema-l10n-baseline.json': json({ uncovered: 12 }) } },
 	'schema-l10n: no catalogue': { script: 'check-schema-l10n.js', files: { ...SCHEMAS, 'l10n/.schema-l10n-baseline.json': json({ uncovered: 13 }) } },
-	'schema-l10n: catalogue without translations': { script: 'check-schema-l10n.js', files: { ...SCHEMAS, 'l10n/en.json': json({}), 'l10n/.schema-l10n-baseline.json': json({ uncovered: 13 }) } },
+	'schema-l10n: catalogue without translations': { script: 'check-schema-l10n.js', files: { ...SCHEMAS, 'l10n/source/en.json': json({}), 'l10n/.schema-l10n-baseline.json': json({ uncovered: 13 }) } },
 	'schema-l10n: no lib/Settings': { script: 'check-schema-l10n.js', files: { 'l10n/.schema-l10n-baseline.json': json({ uncovered: 0 }) } },
 
 	'l10n-js: writes every catalogue': { script: 'build-l10n-js.js', files: L10N },
 	// English keeps only the entries that differ from their key: a renamed message id stays, Hello goes.
-	'l10n-js: English keeps only what changes a string': { script: 'build-l10n-js.js', files: { ...L10N, 'l10n/en.json': json({ translations: { Hello: 'Hello', share_expired: 'This share has expired' } }) } },
-	'l10n-js: --check when current': { script: 'build-l10n-js.js', args: ['--check'], files: { ...L10N, 'l10n/en.js': 'OC.L10N.register(\n    "humaniq",\n    {\n    },\n    "nplurals=2; plural=(n != 1);"\n)\n', 'l10n/nl.js': 'OC.L10N.register(\n    "humaniq",\n    {\n        "Hello": "Hallo"\n    },\n    "nplurals=2; plural=(n > 1);"\n)\n' } },
+	'l10n-js: English keeps only what changes a string': { script: 'build-l10n-js.js', files: { ...L10N, 'l10n/source/en.json': json({ translations: { Hello: 'Hello', share_expired: 'This share has expired' } }) } },
+	'l10n-js: --check when current': { script: 'build-l10n-js.js', args: ['--check'], files: { ...L10N, 'l10n/en.json': '{\n    "translations": {}\n}\n', 'l10n/nl.json': '{\n    "translations": {\n        "Hello": "Hallo"\n    },\n    "pluralForm": "nplurals=2; plural=(n > 1);"\n}\n', 'l10n/en.js': 'OC.L10N.register(\n    "humaniq",\n    {\n    },\n    "nplurals=2; plural=(n != 1);"\n)\n', 'l10n/nl.js': 'OC.L10N.register(\n    "humaniq",\n    {\n        "Hello": "Hallo"\n    },\n    "nplurals=2; plural=(n > 1);"\n)\n' } },
 	'l10n-js: --check when stale': { script: 'build-l10n-js.js', args: ['--check'], files: { ...L10N, 'l10n/en.js': 'old\n' } },
 	'l10n-js: rewrites only the stale one': { script: 'build-l10n-js.js', files: { ...L10N, 'l10n/nl.js': 'OC.L10N.register(\n    "humaniq",\n    {\n        "Hello": "Hallo"\n    },\n    "nplurals=2; plural=(n > 1);"\n)\n', 'l10n/en.js': 'old\n' } },
 	'l10n-js: --check with one stale': { script: 'build-l10n-js.js', args: ['--check'], files: { ...L10N, 'l10n/nl.js': 'OC.L10N.register(\n    "humaniq",\n    {\n        "Hello": "Hallo"\n    },\n    "nplurals=2; plural=(n > 1);"\n)\n', 'l10n/en.js': 'old\n' } },
-	'l10n-js: empty translations': { script: 'build-l10n-js.js', files: { 'appinfo/info.xml': '<id>humaniq</id>', 'l10n/de.json': json({ translations: {} }) } },
+	'l10n-js: empty translations': { script: 'build-l10n-js.js', files: { 'appinfo/info.xml': '<id>humaniq</id>', 'l10n/source/de.json': json({ translations: {} }) } },
 	'l10n-js: no catalogue': { script: 'build-l10n-js.js', files: { 'appinfo/info.xml': '<id>humaniq</id>', 'l10n/.schema-l10n-baseline.json': '{}' } },
-	'l10n-js: catalogue does not parse': { script: 'build-l10n-js.js', files: { ...L10N, 'l10n/nl.json': '{ nope' } },
-	'l10n-js: catalogue without translations': { script: 'build-l10n-js.js', files: { ...L10N, 'l10n/nl.json': json({ pluralForm: 'x' }) } },
+	'l10n-js: catalogue does not parse': { script: 'build-l10n-js.js', files: { ...L10N, 'l10n/source/nl.json': '{ nope' } },
+	'l10n-js: catalogue without translations': { script: 'build-l10n-js.js', files: { ...L10N, 'l10n/source/nl.json': json({ pluralForm: 'x' }) } },
 	'l10n-js: info.xml without an id': { script: 'build-l10n-js.js', files: { ...L10N, 'appinfo/info.xml': '<info></info>' } },
 
 	'composer drift: matches': { script: 'check-composer-deps-drift.js', files: { ...LOCK('v1.19.0'), ...INSTALLED('v1.19.0') } },

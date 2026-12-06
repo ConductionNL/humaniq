@@ -210,3 +210,29 @@ Rows: `ppl-job-framework` (humaniq matrix).
 - **THEN** the contract is flagged under `nl-hr21-vervallen-functie`
 
 @e2e exclude the flag is a rule predicate; covered by NlHr21ChecksTest::testALiveContractOnARetiredFunctionIsFlagged and RuleAuditServiceTest::testAContractOnARetiredFunctionIsFlaggedThroughTheAudit
+
+### Requirement: A flow step can name a job function (REQ-JFM-003)
+
+humaniq SHALL offer OpenRegister's flow engine the `function` principal type. A step that
+names `{type: 'function', id}` is answerable by the people who hold that job function
+today: a `Normfunctie` named by its object id, its `functiecode` or its `naam` (code and
+name without regard to case), held through an employment contract on it that has started
+and not yet ended. The holder is the contract's `userId`, else its employee's
+`nextcloudUserId`. Nothing is cached. Without OpenRegister the type is simply not offered.
+
+Rows: openregister `flow-typed-principals` 8.1.
+
+#### Scenario: Today's holders answer
+- **GIVEN** "Senior Beleidsmedewerker" held by Sanne on a running contract and by Pieter on
+  a contract that ended yesterday
+- **WHEN** a flow step names `function:Senior Beleidsmedewerker`
+- **THEN** Sanne may answer it and Pieter may not
+
+@e2e exclude a server-side resolver with no screen; covered by FunctionPrincipalResolverTest::testOnlyTodaysHoldersAnswer
+
+#### Scenario: Code and name are one function
+- **GIVEN** the function with code `HR21-014`
+- **WHEN** a step names `function:hr21-014` or the function's name in lower case
+- **THEN** both resolve to the same people
+
+@e2e exclude a server-side resolver with no screen; covered by FunctionPrincipalResolverTest::testCodeAndNameMatchWithoutCase
