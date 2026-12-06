@@ -135,7 +135,7 @@
  * in any `includeFields` allowlist. Offering them for editing would invite an
  * employee to correct a reference they have no way to verify.
  */
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { bookHours } from '../integrations/hoursApi.js'
 
 /** Counter behind the generated label id, so two open dialogs cannot collide. */
@@ -247,7 +247,7 @@ export default {
 			if (this.derivedHours === null) {
 				return t('humaniq', 'The end has to be after the start.')
 			}
-			return t('humaniq', '{hours} hours will be booked', { hours: String(this.derivedHours) })
+			return n('humaniq', '{hours} hour will be booked', '{hours} hours will be booked', this.derivedHours, { hours: String(this.derivedHours) })
 		},
 	},
 

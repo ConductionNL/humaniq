@@ -2498,7 +2498,7 @@ OC.L10N.register(
         "vs. prior period": "t.o.v. vorige periode",
         "{estimated} estimated, {remaining} remaining": "{estimated} geschat, {remaining} over",
         "{hours} booked by you": "{hours} door jou geboekt",
-        "{hours} hours will be booked": "{hours} uur wordt geboekt",
+        "_{hours} hour will be booked_::_{hours} hours will be booked_": ["{hours} uur wordt geboekt","{hours} uur wordt geboekt"],
         "{start} to {end}": "{start} tot en met {end}",
         "{type}: {left} of {entitled} hours left": "{type}: {left} van {entitled} uur over",
         "Attended": "Gevolgd",
