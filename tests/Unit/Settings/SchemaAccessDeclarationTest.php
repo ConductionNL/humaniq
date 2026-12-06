@@ -152,8 +152,9 @@ class SchemaAccessDeclarationTest extends TestCase {
 	}//end testEmployeesAndManagersReadTheirOwnRecords()
 
 	/**
-	 * A published vacancy is public through a status match, and the
-	 * public group reaches no other schema or verb without a match.
+	 * A published vacancy is public through a status match and reads across
+	 * organisations (a visitor has none), and the public group reaches no
+	 * other schema or verb without a match.
 	 *
 	 * @return void
 	 *
@@ -163,7 +164,7 @@ class SchemaAccessDeclarationTest extends TestCase {
 		$schemas = self::config()['components']['schemas'];
 		$published = ['status' => 'gepubliceerd'];
 
-		self::assertContains(['group' => 'public', 'match' => $published], $schemas['Vacancy']['authorization']['read']);
+		self::assertContains(['group' => 'public', 'match' => $published, 'crossOrganisation' => true], $schemas['Vacancy']['authorization']['read']);
 		self::assertContains(['group' => 'authenticated', 'match' => $published], $schemas['Vacancy']['authorization']['read']);
 		foreach (['create', 'update', 'delete'] as $verb) {
 			self::assertSame([HumaniqRoles::HR_GROUP], $schemas['Vacancy']['authorization'][$verb], $verb);
