@@ -39,10 +39,26 @@ Every POST, PUT and DELETE route. It never calls a write that could succeed:
 A write without an id is not called as admin: with an empty body it could
 change settings or start a payroll run for real.
 
+## humaniq-api-flows.postman_collection.json
+
+Seeded success paths. `10` creates an Employee linked to `newman-reach-user`;
+as that employee the collection clocks in and out (`20`), runs a time-entry
+timer on the employee (`30`) and confirms an announcement (`50`); as admin it
+reads history, dossier status, employments, the cost of a submitted leave
+request (`40`) and who confirmed (`50`). Every write is read back, and the
+anonymous, non-HR and state refusals (409 already open / already running /
+already confirmed, 400 negative break, 404 concept) are asserted on the real
+objects. `90 cleanup` deletes what it created, so it runs again on the same
+instance. 51 requests, 85 assertions.
+
+It found a bug, fixed with it: stopping a timer within the second it started
+answered an HTML 500 (the hours hook refuses an end that is not after the
+start); the stop now ends one second after the start.
+
 ## What is left
 
-- Success paths per resource (a seeded employee, contract, leave request) with
-  body assertions on the created object.
+- Success paths for contracts, payroll runs, expenses and sick leave (needs an
+  administration and jurisdiction pack seeded per run).
 - `GET /service-worker.js` answers 404 for everyone on a clean instance
   (asserted as it behaves today): the route is declared but no file is served.
 
