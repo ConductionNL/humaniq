@@ -57,6 +57,9 @@ test.describe('period 13 with week 53, and a statement with an opening balance',
 		expect(Number(slip.grossPay), 'four weeks plus one week of 3250 x 12 / 13').toBeGreaterThan(3000)
 
 		await screenshotOf(page, testInfo, `/payslips/${idOf(slip)}`, 'payslip-2026-P13')
+		// The page renders the stored fields only, and folds all but the first
+		// ones behind 'Show all N fields'; the period is past the fold.
+		await page.getByRole('button', { name: /^Show all \d+ fields$/ }).first().click()
 		await expect(page.getByText('2026-P13').first()).toBeVisible()
 	})
 
