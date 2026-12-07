@@ -133,14 +133,25 @@ function dataCell(page: Page, label: string) {
  * when the entry is not on screen yet. The entry keeps its
  * `cn-lifecycle-action-<action>` testid inside the menu.
  *
+ * Waits for the entry or the menu first: right after navigation the header
+ * may not be drawn yet, and deciding then left the menu closed (the red
+ * "a draft timesheet offers Submit" on a slow instance).
+ *
  * @param page The page.
  * @param action The transition action id.
  */
 async function lifecycleButton(page: Page, action: string): Promise<Locator> {
 	const entry = page.getByTestId(`cn-lifecycle-action-${action}`);
 	const menu = page.getByTestId("cn-detail-page-actions");
-	if (!(await entry.isVisible()) && (await menu.count()) > 0) {
-		await menu.first().getByRole("button").first().click();
+	await expect(
+		entry.or(menu).first(),
+		"the page draws its Actions menu",
+	).toBeVisible({ timeout: 20_000 });
+	const toggle = menu.first().getByRole("button").first();
+	// Open the menu only when it is closed: asking for an action the record
+	// does not offer (approve on a draft) must not toggle an open menu shut.
+	if (!(await entry.isVisible()) && (await toggle.getAttribute("aria-expanded")) !== "true") {
+		await toggle.click();
 		await expect(
 			page.getByTestId("cn-lifecycle-action-submit")
 				.or(page.getByTestId("cn-lifecycle-action-approve"))
@@ -820,7 +831,11 @@ test.describe("hours process — booking, aggregation, approval lifecycle", () =
 		page,
 	}) => {
 		await gotoRoute(page, `/timesheets/${devriesTimesheetId}`);
-		const bookings = page.locator(".cn-object-list-widget").first();
+		// A detail-grid cell mounts its widget only once it nears the viewport
+		// (CnDetailGridCell), and the bookings list sits below the fold.
+		const cell = page.getByRole("group", { name: "object-list" }).first();
+		await cell.scrollIntoViewIfNeeded();
+		const bookings = cell.locator(".cn-object-list-widget").first();
 		await expect(
 			bookings,
 			"the Urenboekingen list must render the seeded entries",
@@ -849,6 +864,14 @@ test.describe("hours process — booking, aggregation, approval lifecycle", () =
 			/Rejected|Afgekeurd/,
 			{ timeout: 20_000 },
 		);
+		// The Approval panel shows the fields that fit and folds the rest
+		// (the rejection reason is its fifth) behind "Show all N fields".
+		const showAll = page
+			.getByRole("region", { name: "Approval" })
+			.getByRole("button", { name: /^(Show all|Toon alle) \d+/i });
+		if ((await showAll.count()) > 0) {
+			await showAll.first().click();
+		}
 		await expect(
 			dataCell(page, "Rejection reason"),
 			"the seeded reason must render read-only",

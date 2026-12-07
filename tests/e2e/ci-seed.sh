@@ -869,6 +869,13 @@ ADM_CODE="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 120 \
 	-H 'Content-Type: application/json' -H 'OCS-APIRequest: true' --data '{}' \
 	"${DEMO_BASE}/index.php/apps/humaniq/api/setup/action/skip-administrations" || echo 000)"
 echo "[ci-seed] POST setup/action/skip-administrations -> HTTP ${ADM_CODE}"
+# The Sjablonen step (configuration-store) is optional too, and unanswered it
+# reopens the wizard over every page the same way. Skipping it installs nothing.
+TPL_CODE="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 120 \
+	-u "${ADMIN_USER:-admin}:${ADMIN_PASSWORD:-admin}" -X POST \
+	-H 'Content-Type: application/json' -H 'OCS-APIRequest: true' --data '{}' \
+	"${DEMO_BASE}/index.php/apps/humaniq/api/setup/action/skip-templates" || echo 000)"
+echo "[ci-seed] POST setup/action/skip-templates -> HTTP ${TPL_CODE}"
 CFG_CODE="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 120 \
 	-u "${ADMIN_USER:-admin}:${ADMIN_PASSWORD:-admin}" -X POST \
 	-H 'Content-Type: application/json' -H 'OCS-APIRequest: true' \
