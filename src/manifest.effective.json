@@ -1232,8 +1232,7 @@
 			"icon": "CogOutline",
 			"id": "ConfiguratieGroup",
 			"label": "Configuration",
-			"order": 200,
-			"section": "settings"
+			"order": 200
 		},
 		{
 			"icon": "Sitemap",

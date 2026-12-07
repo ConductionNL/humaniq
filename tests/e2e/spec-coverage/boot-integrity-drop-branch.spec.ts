@@ -16,7 +16,7 @@
  *
  * The user is provisioned fresh, in `humaniq-hr`, so no earlier switch can
  * have left a selection behind. Base URL and admin credentials from the
- * environment (base-url.ts). Not run when written.
+ * environment (base-url.ts).
  */
 
 import type { APIRequestContext } from '@playwright/test'
@@ -61,8 +61,17 @@ test.describe('an HR user with no administratie selected', () => {
 		const everyone = Number(((await all.json()) as Record<string, unknown>).total)
 		expect(everyone, 'the register holds employees (load the example data first)').toBeGreaterThan(0)
 
-		const context = await browser.newContext({ httpCredentials: { username: HR_USER, password: HR_PASS, send: 'always' }, storageState: { cookies: [], origins: [] } })
+		// A page load does not log in with basic auth: Nextcloud answers it with the
+		// login form. Sign the HR user in through that form, as a person would.
+		const context = await browser.newContext({ storageState: { cookies: [], origins: [] } })
 		const page = await context.newPage()
+		await page.goto(`${NC_URL}/index.php/login`, { waitUntil: 'domcontentloaded' })
+		await page.locator('input#user, input[name="user"]').first().fill(HR_USER)
+		await page.locator('input#password, input[name="password"]').first().fill(HR_PASS)
+		await Promise.all([
+			page.waitForURL((url) => !url.pathname.endsWith('/login'), { timeout: 60000 }),
+			page.locator('button[type="submit"]').first().click({ noWaitAfter: true }),
+		])
 		const listed = page.waitForResponse((res) => /\/openregister\/api\/objects\/[^/]+\/employee(\?|$)/i.test(res.url()) && res.request().method() === 'GET', { timeout: 60000 })
 		await page.goto(`${NC_URL}/index.php/apps/humaniq/employees`, { waitUntil: 'domcontentloaded' })
 		const res = await listed
