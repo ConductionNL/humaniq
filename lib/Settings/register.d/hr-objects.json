@@ -3,11 +3,11 @@
     "components": {
         "schemas": {
             "Employee": {
-                "configuration": {"exportable": true},
+                "configuration": {"exportable": true, "objectNameField": "{{ firstName }} {{ lastName }}"},
                 "slug": "Employee",
                 "authorization": {"read": ["humaniq-hr", "humaniq-payroll", {"group": "authenticated", "match": {"nextcloudUserId": "$userId"}}, {"group": "authenticated", "match": {"managerUserId": "$userId"}}, {"group": "authenticated", "match": {"deputyUserIds": {"$contains": "$userId"}}}], "create": ["humaniq-hr"], "update": ["humaniq-hr", "humaniq-payroll"], "delete": ["humaniq-hr"]},
                 "icon": "AccountTieOutline",
-                "version": "0.16.0",
+                "version": "0.17.0",
                 "title": "Employee",
                 "description": "A natural person employed by the organisation. Carries the identity, payroll, and wage-tax attributes the payroll/wage-tax compliance checks read (BSN, tax table colour, ID-document retention, 30%-ruling, A1 posting, minimum-wage basis).",
                 "type": "object",

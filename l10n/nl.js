@@ -3861,6 +3861,7 @@ OC.L10N.register(
         "Download": "Downloaden",
         "{person} viewed {what} at {time}": "{person} bekeek {what} om {time}",
         "{person} changed {what} at {time}": "{person} wijzigde {what} om {time}",
+        "{person} changed {what} of {name} at {time}": "{person} wijzigde {what} van {name} om {time}",
         "{person} created {what} at {time}": "{person} maakte {what} aan om {time}",
         "{person} deleted {what} at {time}": "{person} verwijderde {what} om {time}",
         "{person}: {action} on {what} at {time}": "{person}: {action} op {what} om {time}",

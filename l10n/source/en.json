@@ -3863,6 +3863,7 @@
         "Download": "Download",
         "{person} viewed {what} at {time}": "{person} viewed {what} at {time}",
         "{person} changed {what} at {time}": "{person} changed {what} at {time}",
+        "{person} changed {what} of {name} at {time}": "{person} changed {what} of {name} at {time}",
         "{person} created {what} at {time}": "{person} created {what} at {time}",
         "{person} deleted {what} at {time}": "{person} deleted {what} at {time}",
         "{person}: {action} on {what} at {time}": "{person}: {action} on {what} at {time}",
