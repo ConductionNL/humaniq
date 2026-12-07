@@ -62,6 +62,35 @@ class AwfHoursReviewTest extends TestCase {
 	}
 
 	/**
+	 * A four-weekly administration: the year runs from the Monday of ISO week
+	 * 1, each period counts four contracted weeks, and a period 13 that takes
+	 * in week 53 runs to the Sunday of week 53 (2026 has one: 53 weeks).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/payroll-period-edge-cases/spec.md#REQ-PPE-002
+	 */
+	public function testTheFiguresOfAFourWeeklyYear(): void {
+		$contracts = [['hoursPerWeek' => 36, 'startDate' => '2025-01-06']];
+
+		self::assertSame(
+			['paid' => 144.0, 'contract' => 1872.0, 'averageHoursPerWeek' => 3, 'overrunPercent' => -93],
+			AwfHoursReview::figures(contracts: $contracts, slips: [['period' => '2026-P13', 'hours' => 144.0, 'low' => true]], lastPeriod: '2026-P13')
+		);
+
+		// 2025 has no week 53. P01 starts on Monday 30 December 2024, P03 ends
+		// on Sunday 23 March 2025; the contract runs from 15 January: 68 days.
+		$slips = [
+			['period' => '2025-P02', 'hours' => 90.0, 'low' => true],
+			['period' => '2025-P03', 'hours' => 85.0, 'low' => true],
+		];
+		self::assertSame(
+			['paid' => 175.0, 'contract' => 240.0, 'averageHoursPerWeek' => 17, 'overrunPercent' => -28],
+			AwfHoursReview::figures(contracts: [['hoursPerWeek' => 20, 'startDate' => '2025-01-15']], slips: $slips, lastPeriod: '2025-P03')
+		);
+	}
+
+	/**
 	 * The days a contract runs in a range, inclusive, open ends running on.
 	 *
 	 * @return void
