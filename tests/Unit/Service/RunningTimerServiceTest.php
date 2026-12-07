@@ -273,6 +273,19 @@ class RunningTimerServiceTest extends TestCase {
 	}//end testStopWritesTheEndOntoTheSameRow()
 
 	/**
+	 * A timer stopped within the second it started ends one second after its
+	 * start, so the hours deriver (end must be after start) accepts the stop.
+	 *
+	 * @return void
+	 */
+	public function testAStopInTheStartSecondEndsOneSecondLater(): void {
+		$this->assertSame('2026-09-10T09:00:01+00:00', RunningTimerService::endAfter('2026-09-10T09:00:00+00:00', strtotime('2026-09-10T09:00:00+00:00')));
+		$this->assertSame('2026-09-10T09:00:01+00:00', RunningTimerService::endAfter('2026-09-10T09:00:00+00:00', strtotime('2026-09-10T08:59:59+00:00')));
+		$this->assertSame('2026-09-10T09:05:00+00:00', RunningTimerService::endAfter('2026-09-10T09:00:00+00:00', strtotime('2026-09-10T09:05:00+00:00')));
+		$this->assertSame('2026-09-10T09:05:00+00:00', RunningTimerService::endAfter('not a date', strtotime('2026-09-10T09:05:00+00:00')));
+	}//end testAStopInTheStartSecondEndsOneSecondLater()
+
+	/**
 	 * Stopping with nothing running writes nothing and says so.
 	 *
 	 * @return void

@@ -228,12 +228,34 @@ class RunningTimerService implements RunningTimerServiceInterface {
 
 		$payload = $running;
 		unset($payload['id'], $payload['@self']);
-		$payload['endedAt'] = gmdate('c');
+		$payload['endedAt'] = self::endAfter(startedAt: (string)($running['startedAt'] ?? ''), now: time());
 
 		$saved = $this->gateway->save($payload, self::TIMEENTRY_SLUG, $uuid);
 
 		return ['status' => self::STATUS_STOPPED, 'entry' => $this->toArray($saved)];
 	}//end stop()
+
+	/**
+	 * The end to write for a timer stopped now: now, or one second after the
+	 * start when the timer is stopped within the second it started. The hours
+	 * deriver refuses an end that is not after the start, so a quick
+	 * start-and-stop would otherwise leave a timer that cannot be stopped.
+	 *
+	 * @param string $startedAt The stored start.
+	 * @param int    $now       The current timestamp.
+	 *
+	 * @return string The end, ISO 8601 in UTC.
+	 *
+	 * @spec openspec/specs/hours-leaf/spec.md#requirement-a-user-has-at-most-one-running-timer
+	 */
+	public static function endAfter(string $startedAt, int $now): string {
+		$start = strtotime($startedAt);
+		if ($start !== false && $now <= $start) {
+			$now = ($start + 1);
+		}
+
+		return gmdate('c', $now);
+	}//end endAfter()
 
 	/**
 	 * The uuid of a register row, wherever it carries it.

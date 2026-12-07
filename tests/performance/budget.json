@@ -299,9 +299,9 @@
 		},
 		{
 			"request": "POST /index.php/apps/humaniq/api/announcements/*/confirm",
-			"budgetMs": 120,
+			"budgetMs": 170,
 			"expires": "2027-03-01",
-			"reason": "Measured 272 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; an unknown id is resolved through OpenRegister before the 404. Needs a speed pass."
+			"reason": "Measured 272 ms for an unknown id (resolved through OpenRegister before the 404) and 214-268 ms, once over 360 ms, for a real confirmation that stores a confirmation object (humaniq-api-flows), on a clean NC34+PG16 php -S stack, 7 Dec 2026. Needs a speed pass."
 		},
 		{
 			"request": "DELETE /ocs/v2.php/core/apppassword",
@@ -326,6 +326,96 @@
 			"budgetMs": 110,
 			"expires": "2027-03-01",
 			"reason": "Measured 254 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; the answer is computed over the register per call. Needs a speed pass."
+		},
+		{
+			"request": "DELETE /index.php/apps/openregister/api/objects/humaniq/Announcement/*",
+			"budgetMs": 130,
+			"reason": "Newman seed/cleanup only: OpenRegister writes the object the flows collection walks; not a humaniq route; measured 170-242 ms at the 300 ms PR budget (humaniq-api-flows, 7 runs, 7 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "DELETE /index.php/apps/openregister/api/objects/humaniq/AttendanceRecord/*",
+			"budgetMs": 130,
+			"reason": "Newman seed/cleanup only: OpenRegister writes the object the flows collection walks; not a humaniq route; measured 161-235 ms at the 300 ms PR budget (humaniq-api-flows, 7 runs, 7 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "DELETE /index.php/apps/openregister/api/objects/humaniq/Employee/*",
+			"budgetMs": 150,
+			"reason": "Newman seed/cleanup only: OpenRegister writes the object the flows collection walks; not a humaniq route; measured 197-281 ms at the 300 ms PR budget (humaniq-api-flows, 7 runs, 7 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "DELETE /index.php/apps/openregister/api/objects/humaniq/LeaveRequest/*",
+			"budgetMs": 200,
+			"reason": "Newman seed/cleanup only: OpenRegister writes the object the flows collection walks; not a humaniq route; measured 217-364 ms at the 300 ms PR budget (humaniq-api-flows, 7 runs, 7 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "DELETE /index.php/apps/openregister/api/objects/humaniq/TimeEntry/*",
+			"budgetMs": 240,
+			"reason": "Newman seed/cleanup only: OpenRegister writes the object the flows collection walks; not a humaniq route; measured 346-436 ms at the 300 ms PR budget (humaniq-api-flows, 7 runs, 7 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "GET /index.php/apps/humaniq/api/announcements/confirmations",
+			"budgetMs": 120,
+			"reason": "The write stores an OpenRegister object and runs its lifecycle and hours hooks; measured 59-212 ms at the 300 ms PR budget (humaniq-api-flows, 21 runs, 7 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "PATCH /index.php/apps/openregister/api/objects/humaniq/Announcement/*",
+			"budgetMs": 150,
+			"reason": "Newman seed/cleanup only: OpenRegister writes the object the flows collection walks; not a humaniq route; measured 213-277 ms at the 300 ms PR budget (humaniq-api-flows, 7 runs, 7 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "PATCH /index.php/apps/openregister/api/objects/humaniq/LeaveRequest/*",
+			"budgetMs": 170,
+			"reason": "Newman seed/cleanup only: OpenRegister writes the object the flows collection walks; not a humaniq route; measured 259-310 ms at the 300 ms PR budget (humaniq-api-flows, 7 runs, 7 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "POST /index.php/apps/humaniq/api/attendance/clock-in",
+			"budgetMs": 130,
+			"reason": "The write stores an OpenRegister object and runs its lifecycle and hours hooks; measured 48-242 ms at the 300 ms PR budget (humaniq-api-flows, 28 runs, 7 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "POST /index.php/apps/humaniq/api/attendance/clock-out",
+			"budgetMs": 200,
+			"reason": "The write stores an OpenRegister object and runs its lifecycle and hours hooks; measured 62-372 ms at the 300 ms PR budget (humaniq-api-flows, 28 runs, 7 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "POST /index.php/apps/humaniq/api/time-entries/timer/start",
+			"budgetMs": 220,
+			"reason": "The write stores an OpenRegister object and runs its lifecycle and hours hooks; measured 44-409 ms at the 300 ms PR budget (humaniq-api-flows, 28 runs, 7 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "POST /index.php/apps/humaniq/api/time-entries/timer/stop",
+			"budgetMs": 190,
+			"reason": "The write stores an OpenRegister object and runs its lifecycle and hours hooks; measured 81-345 ms at the 300 ms PR budget (humaniq-api-flows, 14 runs, 7 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "POST /index.php/apps/openregister/api/objects/humaniq/Announcement",
+			"budgetMs": 140,
+			"reason": "Newman seed/cleanup only: OpenRegister writes the object the flows collection walks; not a humaniq route; measured 165-256 ms at the 300 ms PR budget (humaniq-api-flows, 7 runs, 7 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "POST /index.php/apps/openregister/api/objects/humaniq/Employee",
+			"budgetMs": 150,
+			"reason": "Newman seed/cleanup only: OpenRegister writes the object the flows collection walks; not a humaniq route; measured 194-272 ms at the 300 ms PR budget (humaniq-api-flows, 7 runs, 7 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "POST /index.php/apps/openregister/api/objects/humaniq/LeaveRequest",
+			"budgetMs": 180,
+			"reason": "Newman seed/cleanup only: OpenRegister writes the object the flows collection walks; not a humaniq route; measured 224-329 ms at the 300 ms PR budget (humaniq-api-flows, 7 runs, 7 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
+			"expires": "2027-03-01"
 		}
 	]
 }
