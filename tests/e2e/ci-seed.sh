@@ -875,3 +875,10 @@ CFG_CODE="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 120 \
 	--data '{"working_mode":"standard","default_language":"nl"}' \
 	"${DEMO_BASE}/index.php/apps/humaniq/api/setup/config" || echo 000)"
 echo "[ci-seed] POST setup/config working_mode + default_language -> HTTP ${CFG_CODE}"
+# The templates step (configuration-store) is optional too: skipped, as an
+# install that starts without a published set answers it.
+TPL_CODE="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 120 \
+	-u "${ADMIN_USER:-admin}:${ADMIN_PASSWORD:-admin}" -X POST \
+	-H 'Content-Type: application/json' -H 'OCS-APIRequest: true' --data '{}' \
+	"${DEMO_BASE}/index.php/apps/humaniq/api/setup/action/skip-templates" || echo 000)"
+echo "[ci-seed] POST setup/action/skip-templates -> HTTP ${TPL_CODE}"

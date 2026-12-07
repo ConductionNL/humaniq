@@ -139,6 +139,14 @@ function dataCell(page: Page, label: string) {
 async function lifecycleButton(page: Page, action: string): Promise<Locator> {
 	const entry = page.getByTestId(`cn-lifecycle-action-${action}`);
 	const menu = page.getByTestId("cn-detail-page-actions");
+	// Right after navigation the header has not rendered yet: counting the
+	// menu then reads 0 and the menu is never opened. Wait for the header's
+	// Actions menu (or the entry itself) before deciding.
+	await entry
+		.or(menu.first())
+		.first()
+		.waitFor({ timeout: 20_000 })
+		.catch(() => undefined);
 	if (!(await entry.isVisible()) && (await menu.count()) > 0) {
 		await menu.first().getByRole("button").first().click();
 		await expect(
