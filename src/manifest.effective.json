@@ -8613,7 +8613,7 @@
 						"params": {
 							"runId": "@objectId"
 						},
-						"successMessage": "Payroll run (re)calculated — payslips and totals have been updated.",
+						"successMessage": "Payroll run (re)calculated. Payslips and totals have been updated.",
 						"type": "api-call",
 						"url": "/apps/humaniq/api/payroll/calculate"
 					},
@@ -8641,7 +8641,7 @@
 						"params": {
 							"toRunId": "@objectId"
 						},
-						"successMessage": "Mutation report generated — compared with the previous period.",
+						"successMessage": "Mutation report generated, compared with the previous period.",
 						"type": "api-call",
 						"url": "/apps/humaniq/api/payroll/mutations"
 					},
@@ -8652,7 +8652,7 @@
 						"onSuccessRoute": "PayrollAdjustmentDetail",
 						"register": "humaniq",
 						"schema": "PayrollAdjustment",
-						"successMessage": "Draft correction created — use Recompute to calculate the delta.",
+						"successMessage": "Draft correction created. Use Recompute to calculate the delta.",
 						"type": "open-form"
 					}
 				],
@@ -12399,7 +12399,7 @@
 						"params": {
 							"adjustmentId": "@objectId"
 						},
-						"successMessage": "Correction recomputed — the delta has been updated.",
+						"successMessage": "Correction recomputed. The delta has been updated.",
 						"type": "api-call",
 						"url": "/apps/humaniq/api/payroll/adjust"
 					}
@@ -12508,7 +12508,7 @@
 						"params": {
 							"rosterId": "@objectId"
 						},
-						"successMessage": "Working hours check completed — review the outcome per roster assignment.",
+						"successMessage": "Working hours check completed. Review the outcome per roster assignment.",
 						"type": "api-call",
 						"url": "/apps/humaniq/api/roster/check"
 					}
@@ -16967,7 +16967,7 @@
 					},
 					{
 						"confirm": true,
-						"errorMessage": "The erasure failed or was refused — run Preview erasure first.",
+						"errorMessage": "The erasure failed or was refused. Run Preview erasure first.",
 						"icon": "DeleteAlertOutline",
 						"id": "dsr-erase-confirm",
 						"label": "Confirm erasure",

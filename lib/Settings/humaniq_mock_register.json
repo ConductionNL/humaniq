@@ -2665,7 +2665,7 @@
           "steuerklasse": {
             "title": "Steuerklasse",
             "type": "string",
-            "description": "Germany: the wage-tax class (I–VI) taken from ELStAM.",
+            "description": "Germany: the wage-tax class (I to VI) taken from ELStAM.",
             "x-notes": "DE: Lohnsteuer tax class (Steuerklasse I-VI) applied from ELStAM (de-elstam-abruf)."
           },
           "w4OnFile": {

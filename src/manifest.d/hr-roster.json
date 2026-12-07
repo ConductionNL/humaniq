@@ -182,7 +182,7 @@
 							"rosterId": "@objectId"
 						},
 						"confirm": true,
-						"successMessage": "Working hours check completed — review the outcome per roster assignment.",
+						"successMessage": "Working hours check completed. Review the outcome per roster assignment.",
 						"errorMessage": "The working hours check of the roster failed."
 					}
 				]
