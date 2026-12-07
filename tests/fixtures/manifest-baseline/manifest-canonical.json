@@ -13211,7 +13211,7 @@
 		},
 		{
 			"config": {
-				"_note": "HR/labour approval record (urenstaat). hrmq-hours-process-redesign (design.md Decision 8): the Timesheet is now the period AGGREGATE of TimeEntry bookings, so (1) the total-hours KPI stat sums the TRUTH — TimeEntry.hours filtered on timesheetId = @objectId — not the cached Timesheet.hours field; (2) the 'Urenstaat' data widget shows the aggregate facts (period/hours/entryCount/description/billable) with everything but the timesheet-level description read-only (hours/entryCount are server-recomputed aggregates, REQ-TEC-004). description is the ONLY page-editable field: the design's page-level includeFields [description] edit allowlist is expressed through this widget's editable overrides, because CnDetailPage has no page-level includeFields prop — a config key no component reads is a comment, so none is declared; (3) the 'Goedkeuring' panel (status/submittedAt/approvedBy/approvedAt/rejectionReason) is fully read-only — process fields are lifecycle-stamped server-side and inert to client input; (4) the new 'Urenboekingen' object-list lists the TimeEntry bookings (timesheetId = @objectId), rowRoute to TimeEntryDetail — entry mutability is governed server-side by the parent's state (REQ-TEC-005). Related resolves the claiming Employee (employeeId excluded from data widgets). Files keeps approval evidence full-width on the body. NO email/calendar/talk widgets — the Timesheet schema declares no comms linkedTypes; any communication is with the person (Employee), not the record. lifecycleActions expose the schema's own submit/approve/reject/reopen transitions (guarded server-side by NoSelfApprovalGuard, and TimesheetNotEmptyGuard on submit). Audit history stays a sidebar tab as a rarely-scanned surface.",
+				"_note": "HR/labour approval record (urenstaat). hrmq-hours-process-redesign (design.md Decision 8): the Timesheet is now the period AGGREGATE of TimeEntry bookings, so (1) the total-hours KPI stat sums the TRUTH — TimeEntry.hours filtered on timesheetId = @objectId — not the cached Timesheet.hours field; (2) the 'Urenstaat' data widget shows the aggregate facts (period/hours/entryCount/description/billable) with everything but the timesheet-level description read-only (hours/entryCount are server-recomputed aggregates, REQ-TEC-004). description is the ONLY page-editable field: the design's page-level includeFields [description] edit allowlist is expressed through this widget's editable overrides, because CnDetailPage has no page-level includeFields prop — a config key no component reads is a comment, so none is declared; (3) the 'Goedkeuring' panel (status/submittedAt/approvedBy/approvedAt/rejectionReason) is fully read-only — process fields are lifecycle-stamped server-side and inert to client input; (4) the new 'Urenboekingen' object-list lists the TimeEntry bookings (timesheetId = @objectId), rowRoute to TimeEntryDetail — entry mutability is governed server-side by the parent's state (REQ-TEC-005). Related resolves the claiming Employee (employeeId excluded from data widgets). Files keeps approval evidence full-width on the body. NO email/calendar/talk widgets — the Timesheet schema declares no comms linkedTypes; any communication is with the person (Employee), not the record. lifecycleActions expose the schema's own submit/approve/reject/reopen transitions (guarded server-side by NoSelfApprovalGuard, and TimesheetNotEmptyGuard on submit). Audit history stays a sidebar tab as a rarely-scanned surface. Both data widgets declare `order` per field in their `include` order: the data widget sorts by `overrides[key].order`, then alphabetically, and folds what does not fit behind 'Show all N fields', so without it the Approval panel led with Approved at/Approved by and hid Status and Submitted at, and the Timesheet panel hid Period and Hours.",
 				"_weekNote": "time-non-project-activities D2/D3: 'Week by week' and 'Hours and absence by day' read GET /api/timesheets/week (endpoint-table): the booked entries beside read-only lines for approved leave and sickness, in hours from the working pattern, and per ISO week the project, non-project and absence hours against the contract hours, so an under- or over-booked week shows before submitting. Leave and sickness are composed from their own records, never booked twice. The contract hours are the working pattern's (the working calendar is not read there).",
 				"layout": [
 					{
@@ -13365,25 +13365,38 @@
 							],
 							"overrides": {
 								"absenceHours": {
-									"editable": false
+									"editable": false,
+									"order": 60
 								},
 								"billable": {
-									"editable": false
+									"editable": false,
+									"order": 90
+								},
+								"description": {
+									"order": 80
 								},
 								"entryCount": {
-									"editable": false
+									"editable": false,
+									"order": 70
 								},
 								"hours": {
-									"editable": false
+									"editable": false,
+									"order": 20
 								},
 								"nonProjectHours": {
-									"editable": false
+									"editable": false,
+									"order": 50
+								},
+								"overtimeHours": {
+									"order": 30
 								},
 								"period": {
-									"editable": false
+									"editable": false,
+									"order": 10
 								},
 								"projectHours": {
-									"editable": false
+									"editable": false,
+									"order": 40
 								}
 							},
 							"title": "Timesheet"
@@ -13408,19 +13421,33 @@
 							],
 							"overrides": {
 								"approvedAt": {
-									"editable": false
+									"editable": false,
+									"order": 40
 								},
 								"approvedBy": {
-									"editable": false
+									"editable": false,
+									"order": 30
+								},
+								"overtimeCreditHours": {
+									"order": 70
+								},
+								"overtimeCreditedAt": {
+									"order": 80
+								},
+								"paidInPeriod": {
+									"order": 60
 								},
 								"rejectionReason": {
-									"editable": false
+									"editable": false,
+									"order": 50
 								},
 								"status": {
-									"editable": false
+									"editable": false,
+									"order": 10
 								},
 								"submittedAt": {
-									"editable": false
+									"editable": false,
+									"order": 20
 								}
 							},
 							"title": "Approval"
