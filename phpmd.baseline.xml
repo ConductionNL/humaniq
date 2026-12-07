@@ -44,7 +44,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Listener/ExpensePayoutFieldsListener.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Listener/InterviewInterviewersListener.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Listener/PayrollAdjustmentLineGuard.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Listener/PwaHeadListener.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Listener/ResourceBookingOverlapListener.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Listener/TimeEntryStampListener.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Listener/TimeEstimateListener.php"/>

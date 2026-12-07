@@ -16,7 +16,7 @@ Rows: `ess-mobile` (humaniq matrix).
 
 #### Scenario: An employee adds Mijn HR to their home screen
 
-@e2e exclude Installing to a phone's home screen is a browser and OS gesture a headless run cannot make; the web manifest, its start URL, scope and icons and the worker's scope header are verified by PwaControllerTest, the install itself by the live check of task 3.2
+@e2e exclude Installing to a phone's home screen is a browser and OS gesture a headless run cannot make; the shipped img/manifest.json (start URL, scope and icons from any apps directory) is verified by StaticManifestTest and the worker's scope header by PwaControllerTest, the install itself by the live check of task 3.2
 - **GIVEN** an employee signed in to Nextcloud in a phone browser on `/apps/humaniq/mijn`
 - **WHEN** they choose "add to home screen"
 - **THEN** a "Mijn HR" icon appears, and tapping it opens `Mijn HR` full-screen

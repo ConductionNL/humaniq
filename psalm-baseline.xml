@@ -399,11 +399,6 @@
       <code><![CDATA[public function handle(Event $event): void {]]></code>
     </MissingOverrideAttribute>
   </file>
-  <file src="lib/Listener/PwaHeadListener.php">
-    <MissingOverrideAttribute>
-      <code><![CDATA[public function handle(Event $event): void {]]></code>
-    </MissingOverrideAttribute>
-  </file>
   <file src="lib/Listener/RecurringAllowanceStampListener.php">
     <MissingOverrideAttribute>
       <code><![CDATA[public function handle(Event $event): void {]]></code>

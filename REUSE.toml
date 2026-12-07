@@ -14,3 +14,10 @@ path = ["l10n/**.js", "l10n/**.json"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Conduction B.V. <info@conduction.nl>"
 SPDX-License-Identifier = "EUPL-1.2"
+
+# The static web manifest Nextcloud core links on humaniq's pages (JSON has no comments).
+[[annotations]]
+path = ["img/manifest.json"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Conduction B.V. <info@conduction.nl>"
+SPDX-License-Identifier = "EUPL-1.2"
