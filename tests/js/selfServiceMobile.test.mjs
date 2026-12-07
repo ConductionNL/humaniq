@@ -12,7 +12,7 @@
  */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { registerServiceWorker } from '../../src/pwa/registerServiceWorker.js'
+import { registerServiceWorker, registerServiceWorkers } from '../../src/pwa/registerServiceWorker.js'
 import { classifyRequest, handleFetch, notificationFromPayload, shellCacheName } from '../../src/pwa/swStrategy.js'
 
 const origin = 'https://cloud.example.org'
@@ -155,4 +155,18 @@ test('registering the worker scopes it to the app and asks for no permission', a
 test('a browser without service workers, or one that refuses, is no error', async () => {
 	assert.equal(await registerServiceWorker('/apps/humaniq', {}), null)
 	assert.equal(await registerServiceWorker('/apps/humaniq', { serviceWorker: { register: () => Promise.reject(new Error('insecure')) } }), null)
+})
+
+test('the worker is registered on the rewritten and the index.php root, once each', async () => {
+	const calls = []
+	const nav = { serviceWorker: { register: async (url, options) => { calls.push([url, options]); return options } } }
+	await registerServiceWorkers(['/apps/humaniq', '/index.php/apps/humaniq/'], nav)
+	assert.deepEqual(calls, [
+		['/apps/humaniq/service-worker.js', { scope: '/apps/humaniq/' }],
+		['/index.php/apps/humaniq/service-worker.js', { scope: '/index.php/apps/humaniq/' }],
+	])
+
+	calls.length = 0
+	await registerServiceWorkers(['/index.php/apps/humaniq', '/index.php/apps/humaniq'], nav)
+	assert.equal(calls.length, 1, 'an instance without URL rewriting registers one worker')
 })

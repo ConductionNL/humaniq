@@ -26,3 +26,21 @@ export function registerServiceWorker(appRoot, nav = (typeof navigator !== 'unde
 		.register(root + '/service-worker.js', { scope: root + '/' })
 		.catch(() => null)
 }
+
+/**
+ * Register the worker on every URL root a page of the app can be served from.
+ *
+ * Nextcloud serves the app both on its rewritten root (`/apps/humaniq`) and on
+ * `/index.php/apps/humaniq`; the home screen start URL in img/manifest.json is
+ * the `index.php` form, because a static manifest cannot know whether the
+ * instance rewrites URLs. A worker only controls pages under its own scope, so
+ * it is registered on each distinct root.
+ *
+ * @param {Array<string>} appRoots The app's URL roots.
+ * @param {object} [nav] The navigator (injectable for tests).
+ * @return {Promise<Array<object|null>>} One registration (or null) per distinct root.
+ */
+export function registerServiceWorkers(appRoots, nav = (typeof navigator !== 'undefined' ? navigator : undefined)) {
+	const roots = [...new Set(appRoots.map((root) => String(root).replace(/\/+$/, '')))]
+	return Promise.all(roots.map((root) => registerServiceWorker(root, nav)))
+}

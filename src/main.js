@@ -21,7 +21,7 @@ import { registerHoursLeaf } from './integrations/registerHoursLeaf.js'
 import bundledManifest from './manifest.json'
 import menuLayout from './menu-layout.json'
 import pinia from './pinia.js'
-import { registerServiceWorker } from './pwa/registerServiceWorker.js'
+import { registerServiceWorkers } from './pwa/registerServiceWorker.js'
 import registry from './registry.js'
 
 // Library CSS — must be explicit import (webpack tree-shakes side-effect imports from aliased packages)
@@ -226,4 +226,5 @@ app.mount('#humaniq-app')
 
 // self-service-mobile (design.md D1): the installable Mijn HR. Registering asks
 // nothing of the employee; notification permission is only ever asked on a tap.
-registerServiceWorker(generateUrl('/apps/humaniq'))
+// Both roots: the page's own, and the `index.php` one the home screen opens.
+registerServiceWorkers([generateUrl('/apps/humaniq'), generateUrl('/apps/humaniq', {}, { noRewrite: true })])
