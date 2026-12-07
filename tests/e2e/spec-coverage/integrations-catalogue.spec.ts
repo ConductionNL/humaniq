@@ -153,7 +153,8 @@ test.describe('the Integrations page', () => {
 		test.skip(installed, 'needs an instance without integriq; this instance has it')
 
 		await page.goto(`${APP_URL}/`, { waitUntil: 'domcontentloaded' })
-		const navigation = page.getByRole('navigation').first()
+		// The app's own menu; Nextcloud's header app menu is a navigation landmark too.
+		const navigation = page.getByRole('navigation', { name: 'Main navigation' })
 		await expect(navigation, 'the app menu is shown').toBeVisible({ timeout: 30_000 })
 
 		const configuratie = navigation.getByText('Configuration', { exact: true }).first()

@@ -125,7 +125,8 @@ async function exportAs(page: Page, format: 'csv' | 'excel'): Promise<Download> 
  */
 async function openReportCard(page: Page, label: string, route: string): Promise<void> {
 	await page.goto(`${APP_URL}/reports`, { waitUntil: 'domcontentloaded' })
-	const card = page.getByText(label, { exact: true }).first()
+	// The page's own card: the app menu carries a (folded) entry with the same name.
+	const card = page.getByRole('main').getByText(label, { exact: true }).first()
 	await expect(card, `the Reports page offers "${label}"`).toBeVisible({ timeout: 30_000 })
 	await Promise.all([
 		page.waitForURL((url) => url.pathname.endsWith(route), { timeout: 30_000 }),
@@ -228,7 +229,7 @@ test.describe('ready-made and own reports', () => {
 		await seed('EmploymentContract', {
 			employeeId,
 			title: `Contract ending ${RUN_ID}`,
-			contractType: 'fixed-term',
+			type: 'temporary',
 			startDate: '2025-01-01',
 			endDate: isoDay(30),
 			administrationId: 'ADM-001',

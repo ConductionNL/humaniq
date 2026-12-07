@@ -218,6 +218,9 @@ test.describe('exporting a humaniq list', () => {
 	// @e2e hr-list-export::hr-exports-all-active-employees
 	test('the export holds every row the Employees list is filtered to, not only the fetched page @spec REQ-HLE-001', async ({ page }) => {
 		await page.goto('/index.php/apps/humaniq/employees?taxTableColor=wit', { waitUntil: 'domcontentloaded' })
+		// The list's search field lives in the index sidebar's Search tab, which
+		// opens from the toolbar's "Search and columns" button.
+		await page.getByRole('button', { name: /search and columns|zoeken en kolommen/i }).first().click()
 		const search = page.getByRole('searchbox').or(page.getByPlaceholder(/search|zoek/i)).first()
 		await search.fill(RUN_ID)
 		await expect(page.getByText(`Wit-${RUN_ID}-0`).first(), 'the table shows the run\'s rows').toBeVisible({ timeout: 30_000 })

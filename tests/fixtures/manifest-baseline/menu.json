@@ -973,7 +973,6 @@
 		"id": "ConfiguratieGroup",
 		"label": "Configuration",
 		"icon": "CogOutline",
-		"section": "settings",
 		"order": 200,
 		"children": [
 			{
