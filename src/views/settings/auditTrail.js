@@ -125,8 +125,10 @@ export function auditTime(created, now) {
  */
 export function auditSentence(entry, translate, now) {
 	const person = String(entry.userName || entry.user || '') || translate('someone')
+	// OpenRegister also records its own metadata (`@self`) and the id in
+	// `changed`; those are not fields a person changed.
 	const fields = (entry.changed !== null && typeof entry.changed === 'object' && !Array.isArray(entry.changed))
-		? Object.keys(entry.changed)
+		? Object.keys(entry.changed).filter((field) => field !== 'id' && !field.startsWith('@'))
 		: []
 	const what = fields.length > 0 ? fields.join(', ') : translate('a record')
 	const time = auditTime(entry.created, now)
