@@ -126,6 +126,23 @@ function dataCell(page: Page, label: string) {
 }
 
 /**
+ * Open every 'Show all N fields' fold of the detail page's data widgets.
+ *
+ * The widgets show their first fields only; Status, Submitted at and the
+ * approval fields sit past the fold, so a cell lookup finds nothing until
+ * the fold is open.
+ *
+ * @param page The page.
+ */
+async function showAllFields(page: Page): Promise<void> {
+	const fold = page.getByRole("button", { name: /^Show all \d+ fields$/ });
+	await fold.first().waitFor({ timeout: 15_000 }).catch(() => undefined);
+	for (let i = 0; i < 6 && (await fold.count()) > 0; i++) {
+		await fold.first().click();
+	}
+}
+
+/**
  * The lifecycle transition entry for an action (CnLifecycleActions).
  *
  * CnDetailPage hands the transitions to its header Actions menu (display
@@ -645,6 +662,7 @@ test.describe("hours process — booking, aggregation, approval lifecycle", () =
 		).toBeVisible({ timeout: 20_000 });
 		await (await lifecycleButton(page, "submit")).click();
 
+		await showAllFields(page);
 		await expect(
 			dataCell(page, "Status"),
 			"status must move to submitted",
@@ -693,6 +711,7 @@ test.describe("hours process — booking, aggregation, approval lifecycle", () =
 			page.getByTestId("cn-lifecycle-actions-error"),
 			"the guard refusal must surface inline",
 		).toContainText(/eigen urenstaat/i, { timeout: 20_000 });
+		await showAllFields(page);
 		await expect(
 			dataCell(page, "Status"),
 			"the state must not change",
@@ -722,6 +741,7 @@ test.describe("hours process — booking, aggregation, approval lifecycle", () =
 		});
 		await (await lifecycleButton(page, "approve")).click();
 
+		await showAllFields(page);
 		await expect(
 			dataCell(page, "Status"),
 			"status must move to approved",
@@ -761,6 +781,7 @@ test.describe("hours process — booking, aggregation, approval lifecycle", () =
 		).toContainText(/bevat geen urenboekingen|telt op tot nul uren/, {
 			timeout: 20_000,
 		});
+		await showAllFields(page);
 		await expect(
 			dataCell(page, "Status"),
 			"the timesheet must remain draft",
@@ -853,6 +874,7 @@ test.describe("hours process — booking, aggregation, approval lifecycle", () =
 		page,
 	}) => {
 		await gotoRoute(page, `/timesheets/${bakkerTimesheetId}`);
+		await showAllFields(page);
 		await expect(dataCell(page, "Status")).toContainText(
 			/Rejected|Afgekeurd/,
 			{ timeout: 20_000 },
@@ -868,6 +890,7 @@ test.describe("hours process — booking, aggregation, approval lifecycle", () =
 		).toBeVisible({ timeout: 15_000 });
 		await (await lifecycleButton(page, "submit")).click();
 
+		await showAllFields(page);
 		await expect(
 			dataCell(page, "Status"),
 			"status must move to submitted",
