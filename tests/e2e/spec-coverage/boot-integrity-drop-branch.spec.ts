@@ -72,7 +72,7 @@ test.describe('an HR user with no administratie selected', () => {
 			page.waitForURL((url) => !url.pathname.endsWith('/login'), { timeout: 60000 }),
 			page.locator('button[type="submit"]').first().click({ noWaitAfter: true }),
 		])
-		const listed = page.waitForResponse((res) => /\/openregister\/api\/objects\/[^/]+\/employee(\?|$)/i.test(res.url()) && res.request().method() === 'GET', { timeout: 60000 })
+		const listed = page.waitForResponse((res) => /\/openregister\/api\/(?:v1\/)?objects\/[^/]+\/employee(\?|$)/i.test(res.url()) && res.request().method() === 'GET', { timeout: 60000 })
 		await page.goto(`${NC_URL}/index.php/apps/humaniq/employees`, { waitUntil: 'domcontentloaded' })
 		const res = await listed
 
