@@ -857,6 +857,11 @@ test.describe("hours process — booking, aggregation, approval lifecycle", () =
 		page,
 	}) => {
 		await gotoRoute(page, `/timesheets/${devriesTimesheetId}`);
+		// The detail grid mounts a widget below the fold only once it scrolls
+		// into view (a pending cell until then): bring the list into view.
+		await page
+			.getByRole("group", { name: "object-list" })
+			.scrollIntoViewIfNeeded();
 		const bookings = page.locator(".cn-object-list-widget").first();
 		await expect(
 			bookings,
