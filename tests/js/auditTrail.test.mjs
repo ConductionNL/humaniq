@@ -27,6 +27,13 @@ test('a change entry names the changed fields', () => {
 	assert.equal(auditSentence(entry, translate, now), 'ruud changed salary, iban at 13-11-2026 09:05')
 })
 
+test('a change entry leaves out the metadata OpenRegister records beside the fields', () => {
+	const entry = { action: 'update', userName: 'admin', created: '2026-11-14T10:12:00', changed: { '@self': { old: {}, new: {} }, id: { old: null, new: 'u-1' }, iban: { old: 'NL91', new: 'NL02' } } }
+	assert.equal(auditSentence(entry, translate, now), 'admin changed iban at 10:12')
+	const onlyMetadata = { action: 'update', userName: 'admin', created: '2026-11-14T10:12:00', changed: { '@self': { old: {}, new: {} } } }
+	assert.equal(auditSentence(onlyMetadata, translate, now), 'admin changed a record at 10:12')
+})
+
 test('create, delete and an unknown action read too, and nobody reads as someone', () => {
 	const at = new Date(2026, 10, 14, 8, 0).toISOString()
 	assert.equal(auditSentence({ action: 'create', userName: 'Femke', created: at }, translate, now), 'Femke created a record at 08:00')
