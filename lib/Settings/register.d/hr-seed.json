@@ -3755,10 +3755,12 @@
                 "startDate": "2025-01-06",
                 "grossMonthlySalary": 3250.0,
                 "taxTableColor": "wit",
+                "bsn": "999990706",
                 "identityDocumentVerified": true,
                 "loonheffingenVerklaringOnFile": true,
+                "land": "NL",
                 "administrationId": "ADM-007",
-                "_note": "payroll-period-edge-cases: the one employee of the four-weekly ADM-007; her monthly salary is paid as 3250 x 12 / 13 per four weeks."
+                "_note": "payroll-period-edge-cases: the one employee of the four-weekly ADM-007; her monthly salary is paid as 3250 x 12 / 13 per four weeks. She carries a test BSN (999990706, 11-proef valid) so payroll's anoniementarief precondition lets her 2026-P13 slip through; without it the run skips her and the live check of REQ-PPE-002 has no payslip."
             },
             {
                 "@self": {

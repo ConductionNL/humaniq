@@ -123,8 +123,7 @@ final class AwfHoursReview {
 	 * @return array{paid: float, contract: float, averageHoursPerWeek: int, overrunPercent: int}
 	 */
 	private static function figuresOf(AwfReviewYear $year): array {
-		$first = new DateTimeImmutable(substr($year->lastPeriod, 0, 4) . '-01-01');
-		$last  = (new DateTimeImmutable($year->lastPeriod . '-01'))->modify('last day of this month');
+		[$first, $last] = self::yearRange(lastPeriod: $year->lastPeriod);
 		$weeks = round(self::employedDays(contracts: $year->contracts, range: AwfDayRange::between(from: $first, until: $last)) / 7, 2);
 		$paid  = round($year->paid, 2);
 		$contractAll = round($year->contractAll, 2);
@@ -296,18 +295,51 @@ final class AwfHoursReview {
 	}//end hoursRow()
 
 	/**
-	 * The months of the year up to and including the last period.
+	 * The first and the last day the year so far spans: 1 January to the end
+	 * of the last month for a monthly administration; the Monday of ISO week 1
+	 * to the end of the last period for a four-weekly one, a period 13 that
+	 * takes in week 53 running to the Sunday of week 53.
 	 *
-	 * @param string $lastPeriod The last period (`YYYY-MM`).
+	 * @param string $lastPeriod The last period (`YYYY-MM` or `YYYY-Pnn`).
+	 *
+	 * @return array{0: DateTimeImmutable, 1: DateTimeImmutable}
+	 *
+	 * @spec openspec/specs/payroll-period-edge-cases/spec.md#REQ-PPE-002
+	 */
+	private static function yearRange(string $lastPeriod): array {
+		$period = PayPeriod::parse(id: $lastPeriod);
+		if ($period->tijdvak === PayPeriod::TIJDVAK_MAAND) {
+			return [new DateTimeImmutable(substr($lastPeriod, 0, 4) . '-01-01'), $period->lastDay];
+		}
+
+		$first = PayPeriod::parse(id: substr($lastPeriod, 0, 4) . '-P01')->firstDay;
+		$last  = ($period->week53 === true && $period->tijdvak === PayPeriod::TIJDVAK_VIERWEKEN) ? $period->lastDay->modify('+7 days') : $period->lastDay;
+
+		return [$first, $last];
+
+	}//end yearRange()
+
+	/**
+	 * The periods of the year up to and including the last one: the months
+	 * of a monthly administration, the four-week periods of a four-weekly one.
+	 *
+	 * @param string $lastPeriod The last period (`YYYY-MM` or `YYYY-Pnn`).
 	 *
 	 * @return array<int, string>
+	 *
+	 * @spec openspec/specs/payroll-period-edge-cases/spec.md#REQ-PPE-002
 	 */
 	private static function periods(string $lastPeriod): array {
-		$year  = substr($lastPeriod, 0, 4);
-		$until = (int)substr($lastPeriod, 5, 2);
-		$out   = [];
-		for ($month = 1; $month <= $until; $month++) {
-			$out[] = sprintf('%s-%02d', $year, $month);
+		if (preg_match('/^\d{4}-(\d{2}|P\d{2})$/', $lastPeriod) !== 1) {
+			return [];
+		}
+
+		$year   = substr($lastPeriod, 0, 4);
+		$format = (str_contains($lastPeriod, '-P') === true) ? '%s-P%02d' : '%s-%02d';
+		$until  = (int)substr($lastPeriod, -2);
+		$out    = [];
+		for ($index = 1; $index <= $until; $index++) {
+			$out[] = sprintf($format, $year, $index);
 		}
 
 		return $out;

@@ -57,6 +57,9 @@ test.describe('period 13 with week 53, and a statement with an opening balance',
 		expect(Number(slip.grossPay), 'four weeks plus one week of 3250 x 12 / 13').toBeGreaterThan(3000)
 
 		await screenshotOf(page, testInfo, `/payslips/${idOf(slip)}`, 'payslip-2026-P13')
+		// The page renders the stored fields only, and folds all but the first
+		// ones behind 'Show all N fields'; the period is past the fold.
+		await page.getByRole('button', { name: /^Show all \d+ fields$/ }).first().click()
 		await expect(page.getByText('2026-P13').first()).toBeVisible()
 	})
 
@@ -68,7 +71,9 @@ test.describe('period 13 with week 53, and a statement with an opening balance',
 		const existing = await list(api, 'Jaaropgaaf', { employeeId: employee, year: '2026' })
 		let statementId = existing.length > 0 ? idOf(existing[0]) : ''
 		if (statementId === '') {
-			const made = await api.post(`${OR_BASE}/Jaaropgaaf`, { headers: HEADERS, data: { employeeId: employee, year: 2026 } })
+			// The schema requires the two totals; generate below re-aggregates
+			// the statement from the payslips and the opening balance.
+			const made = await api.post(`${OR_BASE}/Jaaropgaaf`, { headers: HEADERS, data: { employeeId: employee, year: 2026, totalGrossPay: 0, totalLoonheffing: 0 } })
 			expect(made.ok(), `create the 2026 statement (${made.status()}): ${await made.text()}`).toBeTruthy()
 			statementId = idOf((await made.json()) as Row)
 			created.push({ schema: 'Jaaropgaaf', id: statementId })
