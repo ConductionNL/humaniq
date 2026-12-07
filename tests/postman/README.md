@@ -1,0 +1,55 @@
+# tests/postman: the collections CI runs
+
+The Code Quality caller runs every `*.postman_collection.json` in this folder
+(`enable-newman: true`, `newman-collection-path: tests/postman`) against a clean
+Nextcloud with openregister main. `newman-seed-command` runs
+`tests/e2e/ci-seed.sh` first (the same seed as Playwright). Nothing here depends
+on demo data.
+
+Both collections cover every route in `appinfo/routes.php` except the SPA page
+routes (`/` and `/{path}`): 115 of 115 `/api` routes, plus
+`/manifest.webmanifest` and `/service-worker.js` (measured 7 Dec 2026).
+`00 setup` creates the non-admin user `newman-reach-user` and an app password per
+user; `99 teardown` revokes them. Basic auth with the login password costs a slow
+password hash per request, an app password does not.
+
+## humaniq-api-read.postman_collection.json
+
+Every GET route:
+
+- the admin call: status and body shape. Routes with an id are called with a
+  made-up id, so they assert the error path (404); routes that need a query
+  parameter assert their 400 without it.
+- an anonymous call that must be refused (401/403) and return no data. The
+  public routes (`/api/openapi.json`, `/manifest.webmanifest`) assert their
+  anonymous answer instead.
+- a non-admin call: 403 where the route is admin-only, otherwise its answer.
+
+## humaniq-api-write-guards.postman_collection.json
+
+Every POST, PUT and DELETE route. It never calls a write that could succeed:
+
+- an anonymous call with an empty JSON body that must be refused (401/403);
+- a non-admin call with an empty body: 403 where the route is admin-only,
+  otherwise its 400/404/409 error path (the test user has no employee record);
+- where the route takes an id: the admin call with a made-up id, asserting the
+  error path (404). Each admin call was made twice on the same instance and
+  answered the same.
+
+A write without an id is not called as admin: with an empty body it could
+change settings or start a payroll run for real.
+
+## What is left
+
+- Success paths per resource (a seeded employee, contract, leave request) with
+  body assertions on the created object.
+- `GET /service-worker.js` answers 404 for everyone on a clean instance
+  (asserted as it behaves today): the route is declared but no file is served.
+
+## Request budget
+
+`tests/performance/budget.json` lists every request measured at or over 250 ms
+on a clean NC34 + PG16 `php -S` stack (max of four runs). Most are made-up-id
+lookups that resolve through OpenRegister before answering 404 (300-380 ms);
+`/api/dossier/incomplete`, `/api/learning/people`, `/api/store/items`,
+`/api/setup/status` and `/api/compliance/check` take 1.3-2 s and need a speed pass.
