@@ -2,7 +2,7 @@
 /**
  * Humaniq ShellRegistrations.
  *
- * What the app shell serves beside its pages: the web-manifest link in the
+ * What the app shell serves beside its pages: the setup-status carry in the
  * page head, and the store controller behind the Marketplace page and the
  * setup wizard's Sjablonen step.
  *
@@ -25,7 +25,6 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\AppInfo;
 
-use OCA\Humaniq\Listener\PwaHeadListener;
 use OCA\Humaniq\Listener\SetupStatusInitialStateListener;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
@@ -33,7 +32,7 @@ use OCP\AppFramework\Http\Events\BeforeTemplateRenderedEvent;
 use OCP\Server;
 
 /**
- * Registers the head link and the store controller binding.
+ * Registers the setup-status carry and the store controller binding.
  *
  * @spec openspec/specs/first-time-setup/spec.md#requirement-the-store-page-shall-install-published-configuration-sets-through-openregister-req-fts-006
  */
@@ -47,7 +46,7 @@ final class ShellRegistrations {
 	private const APPHOST_BOOTSTRAP = 'OCA\\OpenRegister\\AppHost\\Bootstrap';
 
 	/**
-	 * Register the head link and the setup-status carry, and bind the store controller.
+	 * Register the setup-status carry, and bind the store controller.
 	 *
 	 * @param IRegistrationContext $context The registration context.
 	 *
@@ -57,9 +56,9 @@ final class ShellRegistrations {
 	 * @spec openspec/specs/first-time-setup/spec.md#requirement-the-page-carries-the-setup-status-for-an-administrator-req-fts-012
 	 */
 	public function register(IRegistrationContext $context): void {
-		// self-service-mobile (design.md D1): link the web manifest from the
-		// head of humaniq's own pages, so a phone browser offers to install Mijn HR.
-		$context->registerEventListener(BeforeTemplateRenderedEvent::class, PwaHeadListener::class);
+		// self-service-mobile (design.md D1): the web manifest is NOT linked here.
+		// Core's layout links image_path(<app>, 'manifest.json') before any app
+		// header, so humaniq ships img/manifest.json and core links Mijn HR's.
 		// ADR-124: an administrator's page carries the setup status, so the
 		// shell asks no endpoint for it (REQ-FTS-012).
 		$context->registerEventListener(BeforeTemplateRenderedEvent::class, SetupStatusInitialStateListener::class);

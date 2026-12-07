@@ -14,27 +14,26 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\AppInfo;
 
 use OCA\Humaniq\AppInfo\ShellRegistrations;
-use OCA\Humaniq\Listener\PwaHeadListener;
 use OCA\Humaniq\Listener\SetupStatusInitialStateListener;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\AppFramework\Http\Events\BeforeTemplateRenderedEvent;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The head link and the store binding.
+ * The setup-status carry and the store binding.
  *
  * @covers \OCA\Humaniq\AppInfo\ShellRegistrations
  */
 final class ShellRegistrationsTest extends TestCase {
 
 	/**
-	 * The head link and the setup-status carry (REQ-FTS-012) are registered,
+	 * The setup-status carry (REQ-FTS-012) is registered,
 	 * and without a reachable OpenRegister the store stays unbound instead of
 	 * aborting the app's registration.
 	 *
 	 * @return void
 	 */
-	public function testRegistersTheHeadLinkAndSurvivesAMissingOpenRegister(): void {
+	public function testRegistersTheSetupStatusAndSurvivesAMissingOpenRegister(): void {
 		$listeners = [];
 		$context = $this->createMock(IRegistrationContext::class);
 		$context->method('registerEventListener')->willReturnCallback(
@@ -48,7 +47,6 @@ final class ShellRegistrationsTest extends TestCase {
 
 		self::assertSame(
 			[
-				[BeforeTemplateRenderedEvent::class, PwaHeadListener::class],
 				[BeforeTemplateRenderedEvent::class, SetupStatusInitialStateListener::class],
 			],
 			$listeners

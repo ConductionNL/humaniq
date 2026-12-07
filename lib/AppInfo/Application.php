@@ -171,8 +171,8 @@ class Application extends App implements IBootstrap {
 		// reverse order, so it sees the final response of every other middleware.
 		$context->registerMiddleware(class: ApiContractMiddleware::class);
 
-		// self-service-mobile D1 and configuration-store D1: the web-manifest head
-		// link and the store controller behind the Marketplace and the Sjablonen step.
+		// first-time-setup and configuration-store D1: the setup-status carry and
+		// the store controller behind the Marketplace and the Sjablonen step.
 		(new ShellRegistrations())->register(context: $context);
 
 		// Cross-app commands: the Hermiq template offer and the time-entry seams.
