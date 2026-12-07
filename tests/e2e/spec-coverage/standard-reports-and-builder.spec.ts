@@ -226,9 +226,11 @@ test.describe('ready-made and own reports', () => {
 			startDate: '2025-01-01',
 			administrationId: 'ADM-001',
 		})
+		// EmploymentContract has no title or name, and the list's free-text search
+		// does not match an id: the run's contract is found through the list's
+		// employee filter, and its row shows the start of the employee's id.
 		await seed('EmploymentContract', {
 			employeeId,
-			title: `Contract ending ${RUN_ID}`,
 			type: 'temporary',
 			startDate: '2025-01-01',
 			endDate: isoDay(30),
@@ -246,8 +248,7 @@ test.describe('ready-made and own reports', () => {
 				query: {
 					registers: ['humaniq'],
 					schemas: ['EmploymentContract'],
-					filters: { 'endDate[gte]': isoDay(0), 'endDate[lte]': isoDay(91) },
-					search: RUN_ID,
+					filters: { employeeId, 'endDate[gte]': isoDay(0), 'endDate[lte]': isoDay(91) },
 					sort: [{ key: 'endDate', order: 'asc' }],
 				},
 			},
@@ -258,8 +259,10 @@ test.describe('ready-made and own reports', () => {
 		expect(viewId, 'the view has an id').not.toBe('')
 
 		// The export from the filtered list holds the contract.
-		await page.goto(`${APP_URL}/contracts?search=${encodeURIComponent(RUN_ID)}`, { waitUntil: 'domcontentloaded' })
-		await expect(page.getByText(`Contract ending ${RUN_ID}`).first(), 'the list shows the contract').toBeVisible({ timeout: 30_000 })
+		await page.goto(`${APP_URL}/contracts?employeeId=${encodeURIComponent(employeeId)}`, { waitUntil: 'domcontentloaded' })
+		const row = page.getByRole('row').filter({ hasText: employeeId.slice(0, 8) })
+		await expect(row.first(), 'the list shows the contract').toBeVisible({ timeout: 30_000 })
+		await expect(row.first(), 'the row is the fixed-term contract').toContainText('Fixed-term')
 		const download = await exportAs(page, 'excel')
 		expect(download.suggestedFilename(), 'the export is an Excel file').toMatch(/\.xlsx$/)
 		const file = await readFile(String(await download.path()))
