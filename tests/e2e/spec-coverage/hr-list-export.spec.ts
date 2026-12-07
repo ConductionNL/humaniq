@@ -194,8 +194,19 @@ test.describe('exporting a humaniq list', () => {
 				administrationId: 'ADM-001',
 			})
 		}
+		// humaniq derives a claim's userId from its employee, so someone else's
+		// claim is filed on someone else's employee record.
+		const otherEmployeeId = await seed('Employee', {
+			employeeNumber: `${RUN_ID}-other`,
+			firstName: 'Collega',
+			lastName: `Ander-${RUN_ID}`,
+			startDate: '2026-01-01',
+			taxTableColor: 'groen',
+			nextcloudUserId: ADMIN_CREDENTIALS.username,
+			administrationId: 'ADM-001',
+		})
 		await seed('Expense', {
-			employeeId,
+			employeeId: otherEmployeeId,
 			userId: ADMIN_CREDENTIALS.username,
 			title: `Other claim ${RUN_ID}`,
 			status: 'draft',
