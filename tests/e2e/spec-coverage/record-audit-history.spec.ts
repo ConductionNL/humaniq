@@ -86,6 +86,16 @@ async function loginAs(browser: Browser, account: { username: string; password: 
 	return page;
 }
 
+/** Open humaniq's admin settings on its Audit trail tab and return the section. */
+async function openAuditTrailTab(page: Page) {
+	await page.goto("/index.php/settings/admin/humaniq", { waitUntil: "domcontentloaded" });
+	const tab = page.getByRole("tab", { name: /^(audit trail|audittrail)$/i }).first();
+	await expect(tab, "the admin settings offer an Audit trail tab").toBeVisible({ timeout: 30_000 });
+	await tab.click();
+
+	return page.getByTestId("humaniq-admin-audit-trail");
+}
+
 test.describe.serial("every humaniq record shows who viewed or changed it", () => {
 	let api: APIRequestContext;
 	let employeeId = "";
@@ -142,13 +152,31 @@ test.describe.serial("every humaniq record shows who viewed or changed it", () =
 	 */
 	// @e2e record-audit-history::a-changed-iban-shows-in-the-history
 	test("a changed IBAN shows in the record's history @spec REQ-RAH-002", async ({ page }) => {
-		const read = await api.get(`${OR_API}/objects/${REGISTER}/Employee/${employeeId}`);
-		const current = (await read.json()) as Record<string, unknown>;
-		delete current["@self"];
-		const changed = await api.put(`${OR_API}/objects/${REGISTER}/Employee/${employeeId}`, {
-			data: { ...current, iban: "NL02RABO0123456789" },
+		// The IBAN is a guarded field (employee-change-approval REQ-ECR-002): a
+		// direct PUT is refused, so it changes the way a real one does. The
+		// adviser asks for it, the admin (a second person) approves it, and
+		// humaniq's own apply step writes it to the employee.
+		// An empty storage state: the config's admin session would otherwise
+		// ride along and file the request as the admin.
+		const adviser = await request.newContext({
+			storageState: { cookies: [], origins: [] },
+			extraHTTPHeaders: HEADERS,
+			httpCredentials: { username: ADVISER.username, password: ADVISER.password, send: "always" },
 		});
-		expect(changed.ok(), "the IBAN change must be saved").toBeTruthy();
+		const asked = await adviser.post(`${OR_API}/objects/${REGISTER}/EmployeeChangeRequest`, {
+			data: { employeeId, changeKind: "bankrekening", iban: "NL02RABO0123456789" },
+		});
+		const askedBody = await asked.text();
+		await adviser.dispose();
+		expect(asked.ok(), `the adviser's bank account change request must be filed (${asked.status()} ${askedBody.slice(0, 200)})`).toBeTruthy();
+		const requestId = idOf(JSON.parse(askedBody) as Record<string, unknown>);
+		expect(requestId, "the change request must have an id").not.toBe("");
+
+		const approved = await api.post(`${OR_API}/objects/${requestId}/transition`, { data: { action: "goedkeuren" } });
+		expect(approved.ok(), `the admin's approval must land (${approved.status()} ${(await approved.text()).slice(0, 200)})`).toBeTruthy();
+
+		const read = await api.get(`${OR_API}/objects/${REGISTER}/Employee/${employeeId}`);
+		expect(((await read.json()) as Record<string, unknown>).iban, "the approved IBAN is on the employee").toBe("NL02RABO0123456789");
 
 		const updates = (await trailOf(api, employeeId)).filter((entry) => entry.action === "update");
 		expect(
@@ -159,18 +187,35 @@ test.describe.serial("every humaniq record shows who viewed or changed it", () =
 		await page.goto(`/index.php/apps/humaniq/employees/${employeeId}`, { waitUntil: "domcontentloaded" });
 		await expect(page.getByText(`Fixture ${RUN_ID}`).first()).toBeVisible({ timeout: 30_000 });
 		const historyTab = page.getByRole("tab", { name: /audit|history|geschiedenis/i }).first();
+		// The sidebar can start collapsed; open it the way a person does.
+		const openSidebar = page.getByRole("button", { name: /open sidebar|zijbalk openen/i }).first();
+		await expect(historyTab.or(openSidebar).first()).toBeVisible({ timeout: 30_000 });
+		if (await historyTab.isVisible() === false) {
+			await openSidebar.click();
+		}
 		await expect(historyTab, "the detail page's sidebar offers the record's history").toBeVisible({ timeout: 30_000 });
 		await historyTab.click();
-		await expect(page.getByText(/iban/i).first(), "the history lists the IBAN change").toBeVisible({ timeout: 30_000 });
+		// Each entry reads as when, who and what; opening the update shows the fields it changed.
+		const panel = page.getByRole("tabpanel", { name: /audit|history|geschiedenis/i }).first();
+		const update = panel.getByRole("link", { name: /update|bijgewerkt|gewijzigd/i }).first();
+		await expect(update, "the history lists the change with who made it and when").toBeVisible({ timeout: 30_000 });
+		await update.click();
+		await expect(page.getByText(/iban/i).first(), "the opened change names the IBAN").toBeVisible({ timeout: 30_000 });
 	});
 
 	/**
 	 * @spec openspec/specs/record-audit-history/spec.md#scenario-the-newest-entries-read-as-sentences
 	 */
 	// @e2e record-audit-history::the-newest-entries-read-as-sentences
-	test("the Audittrail section shows the newest entries as sentences @spec REQ-RAH-003", async ({ page }) => {
-		await page.goto("/index.php/settings/admin/humaniq", { waitUntil: "domcontentloaded" });
-		const section = page.getByTestId("humaniq-admin-audit-trail");
+	test("the Audittrail section shows the newest entries as sentences @spec REQ-RAH-003", async ({ browser, page }) => {
+		// GIVEN the adviser opened the record just now: the earlier tests'
+		// admin page views would otherwise push that read out of the newest ten.
+		const adviserPage = await loginAs(browser, ADVISER);
+		await adviserPage.goto(`/index.php/apps/humaniq/employees/${employeeId}`, { waitUntil: "domcontentloaded" });
+		await expect(adviserPage.getByText(`Fixture ${RUN_ID}`).first()).toBeVisible({ timeout: 30_000 });
+		await adviserPage.context().close();
+
+		const section = await openAuditTrailTab(page);
 		await expect(section).toBeVisible({ timeout: 30_000 });
 		await section.scrollIntoViewIfNeeded();
 
@@ -193,8 +238,7 @@ test.describe.serial("every humaniq record shows who viewed or changed it", () =
 		const registerId = String(((await register.json()) as Record<string, unknown>).id ?? "");
 		expect(registerId).not.toBe("");
 
-		await page.goto("/index.php/settings/admin/humaniq", { waitUntil: "domcontentloaded" });
-		const section = page.getByTestId("humaniq-admin-audit-trail");
+		const section = await openAuditTrailTab(page);
 		await expect(section).toBeVisible({ timeout: 30_000 });
 
 		const full = section.getByRole("link", { name: /full audit trail|volledige audittrail/i });
