@@ -28,7 +28,8 @@
 								"dateOfBirth",
 								"bsn"
 							],
-							"title": "Person"
+							"title": "Person",
+							"overrides": {}
 						}
 					},
 					{
@@ -186,7 +187,165 @@
 								"privateEmail",
 								"phone"
 							],
-							"title": "Employment & compliance"
+							"title": "Employment & compliance",
+							"overrides": {
+								"hourlyCostRateOverrideCents": {
+									"order": 10
+								},
+								"hourlyCostRateOverrideReason": {
+									"order": 20
+								},
+								"hourlyCostRateOverrideBy": {
+									"order": 30
+								},
+								"hourlyCostRateOverrideAt": {
+									"order": 40
+								},
+								"hourlyCostAdditions": {
+									"order": 50
+								},
+								"managerUserId": {
+									"order": 60
+								},
+								"deputyUserIds": {
+									"order": 70
+								},
+								"shareBirthday": {
+									"order": 80
+								},
+								"startDate": {
+									"order": 90
+								},
+								"endDate": {
+									"order": 100
+								},
+								"incomeRelationshipNumber": {
+									"order": 110
+								},
+								"endReason": {
+									"order": 120
+								},
+								"grossMonthlySalary": {
+									"order": 130
+								},
+								"taxTableColor": {
+									"order": 140
+								},
+								"identityDocumentVerified": {
+									"order": 150
+								},
+								"identityDocumentRetainedUntil": {
+									"order": 160
+								},
+								"loonheffingenVerklaringRetainedUntil": {
+									"order": 170
+								},
+								"loonheffingenVerklaringOnFile": {
+									"order": 180
+								},
+								"elstamRetrieved": {
+									"order": 190
+								},
+								"steuerklasse": {
+									"order": 200
+								},
+								"w4OnFile": {
+									"order": 210
+								},
+								"i9VerifiedWithinThreeDays": {
+									"order": 220
+								},
+								"newHireReportedDate": {
+									"order": 230
+								},
+								"a1CertificateNumber": {
+									"order": 240
+								},
+								"a1ValidUntil": {
+									"order": 250
+								},
+								"postedWorker": {
+									"order": 260
+								},
+								"thirtyPercentRulingGranted": {
+									"order": 270
+								},
+								"thirtyPercentRulingRate": {
+									"order": 280
+								},
+								"thirtyPercentCappedAtWntNorm": {
+									"order": 290
+								},
+								"thirtyPercentRulingStartDate": {
+									"order": 300
+								},
+								"thirtyPercentRulingEndDate": {
+									"order": 310
+								},
+								"thirtyPercentRulingReducedNormApplies": {
+									"order": 320
+								},
+								"nextcloudUserId": {
+									"order": 330
+								},
+								"iban": {
+									"order": 340
+								},
+								"tenaamstelling": {
+									"order": 350
+								},
+								"loonheffingskortingToegepast": {
+									"order": 360
+								},
+								"administrationId": {
+									"order": 370
+								},
+								"isDga": {
+									"order": 380
+								},
+								"gebruikelijkloonJustification": {
+									"order": 390
+								},
+								"publicSectorRegime": {
+									"order": 400
+								},
+								"ambtseedAfgelegdOp": {
+									"order": 410
+								},
+								"nevenwerkzaamhedenGemeld": {
+									"order": 420
+								},
+								"wntTopfunctionaris": {
+									"order": 430
+								},
+								"wntUitzonderingReden": {
+									"order": 440
+								},
+								"gender": {
+									"order": 450
+								},
+								"straat": {
+									"order": 460
+								},
+								"huisnummer": {
+									"order": 470
+								},
+								"postcode": {
+									"order": 480
+								},
+								"woonplaats": {
+									"order": 490
+								},
+								"land": {
+									"order": 500
+								},
+								"privateEmail": {
+									"order": 510
+								},
+								"phone": {
+									"order": 520
+								}
+							}
 						}
 					},
 					{
@@ -2018,7 +2177,23 @@
 							"title": "Status & deadline",
 							"overrides": {
 								"status": {
-									"editable": false
+									"editable": false,
+									"order": 10
+								},
+								"tijdvakcode": {
+									"order": 20
+								},
+								"deadline": {
+									"order": 30
+								},
+								"submittedDate": {
+									"order": 40
+								},
+								"responseStatus": {
+									"order": 50
+								},
+								"responseMessage": {
+									"order": 60
 								}
 							}
 						}
@@ -2075,31 +2250,40 @@
 							],
 							"overrides": {
 								"messageXml": {
-									"editable": false
+									"editable": false,
+									"order": 90
 								},
 								"messageFileName": {
-									"editable": false
+									"editable": false,
+									"order": 10
 								},
 								"messageVersion": {
-									"editable": false
+									"editable": false,
+									"order": 20
 								},
 								"collectiveTotals": {
-									"editable": false
+									"editable": false,
+									"order": 80
 								},
 								"messageFindings": {
-									"editable": false
+									"editable": false,
+									"order": 70
 								},
 								"blockingFindings": {
-									"editable": false
+									"editable": false,
+									"order": 50
 								},
 								"warningFindings": {
-									"editable": false
+									"editable": false,
+									"order": 60
 								},
 								"messageRenderedAt": {
-									"editable": false
+									"editable": false,
+									"order": 30
 								},
 								"messageRenderedBy": {
-									"editable": false
+									"editable": false,
+									"order": 40
 								},
 								"messageRunId": {
 									"editable": false
@@ -2111,25 +2295,31 @@
 									"editable": false
 								},
 								"corrects": {
-									"editable": false
+									"editable": false,
+									"order": 100
 								},
 								"correctionRoute": {
-									"editable": false
+									"editable": false,
+									"order": 110
 								},
 								"correctionLines": {
-									"editable": false
+									"editable": false,
+									"order": 130
 								},
 								"correctionTree": {
 									"editable": false
 								},
 								"correctionSaldo": {
-									"editable": false
+									"editable": false,
+									"order": 120
 								},
 								"carriedBy": {
-									"editable": false
+									"editable": false,
+									"order": 140
 								},
 								"carriedCorrectionIds": {
-									"editable": false
+									"editable": false,
+									"order": 150
 								}
 							}
 						}

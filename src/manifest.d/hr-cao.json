@@ -32,7 +32,33 @@
 								"leaveEntitlementVerified",
 								"source"
 							],
-							"title": "Collective agreement"
+							"title": "Collective agreement",
+							"overrides": {
+								"caoId": {
+									"order": 10
+								},
+								"name": {
+									"order": 20
+								},
+								"sector": {
+									"order": 30
+								},
+								"version": {
+									"order": 40
+								},
+								"effectiveDate": {
+									"order": 50
+								},
+								"payScalesVerified": {
+									"order": 60
+								},
+								"leaveEntitlementVerified": {
+									"order": 70
+								},
+								"source": {
+									"order": 80
+								}
+							}
 						}
 					},
 					{

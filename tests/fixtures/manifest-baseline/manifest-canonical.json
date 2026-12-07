@@ -3580,20 +3580,49 @@
 								"domainObjectRef"
 							],
 							"overrides": {
+								"billable": {
+									"order": 90
+								},
+								"breakMinutes": {
+									"order": 30
+								},
 								"costCenter": {
-									"editable": false
+									"editable": false,
+									"order": 100
+								},
+								"description": {
+									"order": 70
 								},
 								"domainObjectRef": {
-									"editable": false
+									"editable": false,
+									"order": 130
 								},
 								"domainObjectType": {
-									"editable": false
+									"editable": false,
+									"order": 120
+								},
+								"endedAt": {
+									"order": 20
 								},
 								"hours": {
-									"editable": false
+									"editable": false,
+									"order": 40
+								},
+								"overtime": {
+									"order": 50
+								},
+								"overtimeCompensation": {
+									"order": 60
+								},
+								"projectId": {
+									"order": 80
+								},
+								"startedAt": {
+									"order": 10
 								},
 								"userId": {
-									"editable": false
+									"editable": false,
+									"order": 110
 								}
 							},
 							"title": "Time entry"
@@ -3915,8 +3944,48 @@
 								"companyCarTaxCategory"
 							],
 							"overrides": {
+								"active": {
+									"order": 110
+								},
+								"category": {
+									"order": 20
+								},
+								"companyCarTaxCategory": {
+									"order": 140
+								},
+								"firstAdmissionDate": {
+									"order": 70
+								},
+								"fuelType": {
+									"order": 130
+								},
+								"licencePlate": {
+									"order": 40
+								},
+								"listPrice": {
+									"order": 120
+								},
+								"make": {
+									"order": 50
+								},
+								"model": {
+									"order": 60
+								},
+								"name": {
+									"order": 10
+								},
+								"purchaseDate": {
+									"order": 80
+								},
+								"purchaseValue": {
+									"order": 90
+								},
+								"serialNumber": {
+									"order": 30
+								},
 								"status": {
-									"editable": false
+									"editable": false,
+									"order": 100
 								}
 							},
 							"title": "Asset"
@@ -4428,8 +4497,42 @@
 								"preferredCompetences"
 							],
 							"overrides": {
+								"channels": {
+									"order": 70
+								},
+								"closingDate": {
+									"order": 60
+								},
+								"department": {
+									"order": 30
+								},
+								"description": {
+									"order": 20
+								},
+								"evaluationCriteria": {
+									"order": 80
+								},
+								"minEducationLevel": {
+									"order": 90
+								},
+								"minExperienceYears": {
+									"order": 100
+								},
+								"preferredCompetences": {
+									"order": 120
+								},
+								"publishedDate": {
+									"order": 50
+								},
+								"requiredCompetences": {
+									"order": 110
+								},
 								"status": {
-									"editable": false
+									"editable": false,
+									"order": 40
+								},
+								"title": {
+									"order": 10
 								}
 							},
 							"title": "Vacancy"
@@ -4775,6 +4878,32 @@
 								"leaveEntitlementVerified",
 								"source"
 							],
+							"overrides": {
+								"caoId": {
+									"order": 10
+								},
+								"effectiveDate": {
+									"order": 50
+								},
+								"leaveEntitlementVerified": {
+									"order": 70
+								},
+								"name": {
+									"order": 20
+								},
+								"payScalesVerified": {
+									"order": 60
+								},
+								"sector": {
+									"order": 30
+								},
+								"source": {
+									"order": 80
+								},
+								"version": {
+									"order": 40
+								}
+							},
 							"title": "Collective agreement"
 						},
 						"icon": "FileDocumentMultipleOutline",
@@ -5456,6 +5585,35 @@
 								"vendor",
 								"vatAmount"
 							],
+							"overrides": {
+								"amount": {
+									"order": 30
+								},
+								"category": {
+									"order": 50
+								},
+								"currency": {
+									"order": 40
+								},
+								"description": {
+									"order": 20
+								},
+								"expenseDate": {
+									"order": 60
+								},
+								"receiptFile": {
+									"order": 70
+								},
+								"title": {
+									"order": 10
+								},
+								"vatAmount": {
+									"order": 90
+								},
+								"vendor": {
+									"order": 80
+								}
+							},
 							"title": "Claim"
 						},
 						"icon": "ClipboardList",
@@ -5478,16 +5636,32 @@
 							],
 							"overrides": {
 								"amountSource": {
-									"editable": false
+									"editable": false,
+									"order": 80
+								},
+								"distanceKm": {
+									"order": 20
+								},
+								"fuelType": {
+									"order": 40
 								},
 								"ratePerKm": {
-									"editable": false
+									"editable": false,
+									"order": 50
 								},
 								"taxFreeAmount": {
-									"editable": false
+									"editable": false,
+									"order": 60
 								},
 								"taxableAmount": {
-									"editable": false
+									"editable": false,
+									"order": 70
+								},
+								"transportMode": {
+									"order": 30
+								},
+								"travelType": {
+									"order": 10
 								}
 							},
 							"title": "Travel"
@@ -5513,25 +5687,38 @@
 							],
 							"overrides": {
 								"approvedAt": {
-									"editable": false
+									"editable": false,
+									"order": 40
 								},
 								"approvedBy": {
-									"editable": false
+									"editable": false,
+									"order": 30
 								},
 								"paidInPeriod": {
-									"editable": false
+									"editable": false,
+									"order": 90
 								},
 								"payrollRunId": {
-									"editable": false
+									"editable": false,
+									"order": 80
 								},
 								"reimbursedAt": {
-									"editable": false
+									"editable": false,
+									"order": 60
+								},
+								"reimbursementRoute": {
+									"order": 70
+								},
+								"rejectionReason": {
+									"order": 50
 								},
 								"status": {
-									"editable": false
+									"editable": false,
+									"order": 10
 								},
 								"submittedAt": {
-									"editable": false
+									"editable": false,
+									"order": 20
 								}
 							},
 							"title": "Approval"
@@ -6503,6 +6690,38 @@
 								"salaryBandId",
 								"status"
 							],
+							"overrides": {
+								"bron": {
+									"order": 80
+								},
+								"caoSchaal": {
+									"order": 50
+								},
+								"caoSchaalSource": {
+									"order": 70
+								},
+								"caoSchaalVerified": {
+									"order": 60
+								},
+								"functiecode": {
+									"order": 10
+								},
+								"functiefamilie": {
+									"order": 40
+								},
+								"functiegroep": {
+									"order": 30
+								},
+								"naam": {
+									"order": 20
+								},
+								"salaryBandId": {
+									"order": 90
+								},
+								"status": {
+									"order": 100
+								}
+							},
 							"title": "Job profile"
 						},
 						"icon": "BriefcaseOutline",
@@ -6659,19 +6878,27 @@
 							],
 							"overrides": {
 								"approvedAt": {
-									"editable": false
+									"editable": false,
+									"order": 40
 								},
 								"approvedBy": {
-									"editable": false
+									"editable": false,
+									"order": 30
 								},
 								"coverageWarningAccepted": {
-									"editable": false
+									"editable": false,
+									"order": 60
+								},
+								"rejectionReason": {
+									"order": 50
 								},
 								"status": {
-									"editable": false
+									"editable": false,
+									"order": 10
 								},
 								"submittedAt": {
-									"editable": false
+									"editable": false,
+									"order": 20
 								}
 							},
 							"title": "Approval"
@@ -7289,6 +7516,7 @@
 								"dateOfBirth",
 								"bsn"
 							],
+							"overrides": {},
 							"title": "Person"
 						},
 						"icon": "Account",
@@ -7447,6 +7675,164 @@
 								"privateEmail",
 								"phone"
 							],
+							"overrides": {
+								"a1CertificateNumber": {
+									"order": 240
+								},
+								"a1ValidUntil": {
+									"order": 250
+								},
+								"administrationId": {
+									"order": 370
+								},
+								"ambtseedAfgelegdOp": {
+									"order": 410
+								},
+								"deputyUserIds": {
+									"order": 70
+								},
+								"elstamRetrieved": {
+									"order": 190
+								},
+								"endDate": {
+									"order": 100
+								},
+								"endReason": {
+									"order": 120
+								},
+								"gebruikelijkloonJustification": {
+									"order": 390
+								},
+								"gender": {
+									"order": 450
+								},
+								"grossMonthlySalary": {
+									"order": 130
+								},
+								"hourlyCostAdditions": {
+									"order": 50
+								},
+								"hourlyCostRateOverrideAt": {
+									"order": 40
+								},
+								"hourlyCostRateOverrideBy": {
+									"order": 30
+								},
+								"hourlyCostRateOverrideCents": {
+									"order": 10
+								},
+								"hourlyCostRateOverrideReason": {
+									"order": 20
+								},
+								"huisnummer": {
+									"order": 470
+								},
+								"i9VerifiedWithinThreeDays": {
+									"order": 220
+								},
+								"iban": {
+									"order": 340
+								},
+								"identityDocumentRetainedUntil": {
+									"order": 160
+								},
+								"identityDocumentVerified": {
+									"order": 150
+								},
+								"incomeRelationshipNumber": {
+									"order": 110
+								},
+								"isDga": {
+									"order": 380
+								},
+								"land": {
+									"order": 500
+								},
+								"loonheffingenVerklaringOnFile": {
+									"order": 180
+								},
+								"loonheffingenVerklaringRetainedUntil": {
+									"order": 170
+								},
+								"loonheffingskortingToegepast": {
+									"order": 360
+								},
+								"managerUserId": {
+									"order": 60
+								},
+								"nevenwerkzaamhedenGemeld": {
+									"order": 420
+								},
+								"newHireReportedDate": {
+									"order": 230
+								},
+								"nextcloudUserId": {
+									"order": 330
+								},
+								"phone": {
+									"order": 520
+								},
+								"postcode": {
+									"order": 480
+								},
+								"postedWorker": {
+									"order": 260
+								},
+								"privateEmail": {
+									"order": 510
+								},
+								"publicSectorRegime": {
+									"order": 400
+								},
+								"shareBirthday": {
+									"order": 80
+								},
+								"startDate": {
+									"order": 90
+								},
+								"steuerklasse": {
+									"order": 200
+								},
+								"straat": {
+									"order": 460
+								},
+								"taxTableColor": {
+									"order": 140
+								},
+								"tenaamstelling": {
+									"order": 350
+								},
+								"thirtyPercentCappedAtWntNorm": {
+									"order": 290
+								},
+								"thirtyPercentRulingEndDate": {
+									"order": 310
+								},
+								"thirtyPercentRulingGranted": {
+									"order": 270
+								},
+								"thirtyPercentRulingRate": {
+									"order": 280
+								},
+								"thirtyPercentRulingReducedNormApplies": {
+									"order": 320
+								},
+								"thirtyPercentRulingStartDate": {
+									"order": 300
+								},
+								"w4OnFile": {
+									"order": 210
+								},
+								"wntTopfunctionaris": {
+									"order": 430
+								},
+								"wntUitzonderingReden": {
+									"order": 440
+								},
+								"woonplaats": {
+									"order": 490
+								}
+							},
 							"title": "Employment & compliance"
 						},
 						"icon": "ShieldCheckOutline",
@@ -9123,8 +9509,24 @@
 								"responseMessage"
 							],
 							"overrides": {
+								"deadline": {
+									"order": 30
+								},
+								"responseMessage": {
+									"order": 60
+								},
+								"responseStatus": {
+									"order": 50
+								},
 								"status": {
-									"editable": false
+									"editable": false,
+									"order": 10
+								},
+								"submittedDate": {
+									"order": 40
+								},
+								"tijdvakcode": {
+									"order": 20
 								}
 							},
 							"title": "Status & deadline"
@@ -9181,43 +9583,55 @@
 							],
 							"overrides": {
 								"blockingFindings": {
-									"editable": false
+									"editable": false,
+									"order": 50
 								},
 								"carriedBy": {
-									"editable": false
+									"editable": false,
+									"order": 140
 								},
 								"carriedCorrectionIds": {
-									"editable": false
+									"editable": false,
+									"order": 150
 								},
 								"collectiveTotals": {
-									"editable": false
+									"editable": false,
+									"order": 80
 								},
 								"correctionLines": {
-									"editable": false
+									"editable": false,
+									"order": 130
 								},
 								"correctionRoute": {
-									"editable": false
+									"editable": false,
+									"order": 110
 								},
 								"correctionSaldo": {
-									"editable": false
+									"editable": false,
+									"order": 120
 								},
 								"correctionTree": {
 									"editable": false
 								},
 								"corrects": {
-									"editable": false
+									"editable": false,
+									"order": 100
 								},
 								"messageFileName": {
-									"editable": false
+									"editable": false,
+									"order": 10
 								},
 								"messageFindings": {
-									"editable": false
+									"editable": false,
+									"order": 70
 								},
 								"messageRenderedAt": {
-									"editable": false
+									"editable": false,
+									"order": 30
 								},
 								"messageRenderedBy": {
-									"editable": false
+									"editable": false,
+									"order": 40
 								},
 								"messageRunCalculatedAt": {
 									"editable": false
@@ -9229,13 +9643,16 @@
 									"editable": false
 								},
 								"messageVersion": {
-									"editable": false
+									"editable": false,
+									"order": 20
 								},
 								"messageXml": {
-									"editable": false
+									"editable": false,
+									"order": 90
 								},
 								"warningFindings": {
-									"editable": false
+									"editable": false,
+									"order": 60
 								}
 							},
 							"title": "Wage tax return message"
@@ -10227,6 +10644,29 @@
 								"pensioenAangemeld",
 								"notes"
 							],
+							"overrides": {
+								"bsnValidated": {
+									"order": 40
+								},
+								"contractSigned": {
+									"order": 10
+								},
+								"ibanVerified": {
+									"order": 50
+								},
+								"notes": {
+									"order": 70
+								},
+								"pensioenAangemeld": {
+									"order": 60
+								},
+								"widCheckDate": {
+									"order": 30
+								},
+								"widCheckDone": {
+									"order": 20
+								}
+							},
 							"title": "HR"
 						},
 						"icon": "CheckDecagramOutline",
@@ -10533,6 +10973,26 @@
 								"toegangIngetrokkenOp",
 								"toegangIngetrokkenToelichting"
 							],
+							"overrides": {
+								"assetsIngeleverd": {
+									"order": 20
+								},
+								"exitGesprekDone": {
+									"order": 10
+								},
+								"toegangIngetrokken": {
+									"order": 30
+								},
+								"toegangIngetrokkenDoor": {
+									"order": 40
+								},
+								"toegangIngetrokkenOp": {
+									"order": 50
+								},
+								"toegangIngetrokkenToelichting": {
+									"order": 60
+								}
+							},
 							"title": "Checklist"
 						},
 						"icon": "CheckDecagramOutline",
@@ -10551,6 +11011,26 @@
 								"getuigschriftVerstrekt",
 								"notes"
 							],
+							"overrides": {
+								"getuigschriftVerstrekt": {
+									"order": 50
+								},
+								"notes": {
+									"order": 60
+								},
+								"transitievergoedingBedrag": {
+									"order": 30
+								},
+								"transitievergoedingBerekening": {
+									"order": 40
+								},
+								"vakantiegeldAfgerekend": {
+									"order": 20
+								},
+								"verlofsaldoUitbetaald": {
+									"order": 10
+								}
+							},
 							"title": "Final settlement"
 						},
 						"icon": "ReceiptTextOutline",
@@ -13843,6 +14323,44 @@
 								"eerstejaarsevaluatieDaysLeft",
 								"eerstejaarsevaluatieDone"
 							],
+							"overrides": {
+								"eerstejaarsevaluatieDaysLeft": {
+									"order": 110
+								},
+								"eerstejaarsevaluatieDone": {
+									"order": 120
+								},
+								"eerstejaarsevaluatieDue": {
+									"order": 100
+								},
+								"planVanAanpakDaysLeft": {
+									"order": 50
+								},
+								"planVanAanpakDone": {
+									"order": 60
+								},
+								"planVanAanpakDue": {
+									"order": 40
+								},
+								"probleemanalyseDaysLeft": {
+									"order": 20
+								},
+								"probleemanalyseDone": {
+									"order": 30
+								},
+								"probleemanalyseDue": {
+									"order": 10
+								},
+								"uwv42WeekMeldingDaysLeft": {
+									"order": 80
+								},
+								"uwv42WeekMeldingDone": {
+									"order": 90
+								},
+								"uwv42WeekMeldingDue": {
+									"order": 70
+								}
+							},
 							"title": "Poortwachter milestones"
 						},
 						"icon": "CalendarClock",
@@ -16475,17 +16993,24 @@
 								"signingCompletedAt"
 							],
 							"overrides": {
+								"errorMessage": {
+									"order": 30
+								},
 								"generatedAt": {
-									"editable": false
+									"editable": false,
+									"order": 20
 								},
 								"signingCompletedAt": {
-									"editable": false
+									"editable": false,
+									"order": 50
 								},
 								"signingStatus": {
-									"editable": false
+									"editable": false,
+									"order": 40
 								},
 								"status": {
-									"editable": false
+									"editable": false,
+									"order": 10
 								}
 							},
 							"title": "Status"
@@ -19921,8 +20446,21 @@
 								"submittedDate"
 							],
 							"overrides": {
+								"deadline": {
+									"order": 20
+								},
+								"responseMessage": {
+									"order": 40
+								},
+								"responseStatus": {
+									"order": 30
+								},
 								"status": {
-									"editable": false
+									"editable": false,
+									"order": 10
+								},
+								"submittedDate": {
+									"order": 50
 								}
 							},
 							"title": "Status & deadline"

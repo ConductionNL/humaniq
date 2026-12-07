@@ -84,19 +84,48 @@
 							"title": "Time entry",
 							"overrides": {
 								"hours": {
-									"editable": false
+									"editable": false,
+									"order": 40
 								},
 								"costCenter": {
-									"editable": false
+									"editable": false,
+									"order": 100
 								},
 								"userId": {
-									"editable": false
+									"editable": false,
+									"order": 110
 								},
 								"domainObjectType": {
-									"editable": false
+									"editable": false,
+									"order": 120
 								},
 								"domainObjectRef": {
-									"editable": false
+									"editable": false,
+									"order": 130
+								},
+								"startedAt": {
+									"order": 10
+								},
+								"endedAt": {
+									"order": 20
+								},
+								"breakMinutes": {
+									"order": 30
+								},
+								"overtime": {
+									"order": 50
+								},
+								"overtimeCompensation": {
+									"order": 60
+								},
+								"description": {
+									"order": 70
+								},
+								"projectId": {
+									"order": 80
+								},
+								"billable": {
+									"order": 90
 								}
 							}
 						}

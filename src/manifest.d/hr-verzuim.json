@@ -62,7 +62,45 @@
 								"eerstejaarsevaluatieDaysLeft",
 								"eerstejaarsevaluatieDone"
 							],
-							"title": "Poortwachter milestones"
+							"title": "Poortwachter milestones",
+							"overrides": {
+								"probleemanalyseDue": {
+									"order": 10
+								},
+								"probleemanalyseDaysLeft": {
+									"order": 20
+								},
+								"probleemanalyseDone": {
+									"order": 30
+								},
+								"planVanAanpakDue": {
+									"order": 40
+								},
+								"planVanAanpakDaysLeft": {
+									"order": 50
+								},
+								"planVanAanpakDone": {
+									"order": 60
+								},
+								"uwv42WeekMeldingDue": {
+									"order": 70
+								},
+								"uwv42WeekMeldingDaysLeft": {
+									"order": 80
+								},
+								"uwv42WeekMeldingDone": {
+									"order": 90
+								},
+								"eerstejaarsevaluatieDue": {
+									"order": 100
+								},
+								"eerstejaarsevaluatieDaysLeft": {
+									"order": 110
+								},
+								"eerstejaarsevaluatieDone": {
+									"order": 120
+								}
+							}
 						}
 					},
 					{
