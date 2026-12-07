@@ -48,7 +48,20 @@
 				],
 				"statusOverrides": {
 					"status": {
-						"editable": false
+						"editable": false,
+						"order": 10
+					},
+					"deadline": {
+						"order": 20
+					},
+					"responseStatus": {
+						"order": 30
+					},
+					"responseMessage": {
+						"order": 40
+					},
+					"submittedDate": {
+						"order": 50
 					}
 				},
 				"dataTitle": "Filing",

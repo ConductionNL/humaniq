@@ -45,19 +45,27 @@
 							"title": "Approval",
 							"overrides": {
 								"status": {
-									"editable": false
+									"editable": false,
+									"order": 10
 								},
 								"submittedAt": {
-									"editable": false
+									"editable": false,
+									"order": 20
 								},
 								"approvedBy": {
-									"editable": false
+									"editable": false,
+									"order": 30
 								},
 								"approvedAt": {
-									"editable": false
+									"editable": false,
+									"order": 40
 								},
 								"coverageWarningAccepted": {
-									"editable": false
+									"editable": false,
+									"order": 60
+								},
+								"rejectionReason": {
+									"order": 50
 								}
 							}
 						}

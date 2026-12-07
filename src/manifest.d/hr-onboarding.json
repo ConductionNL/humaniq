@@ -54,7 +54,30 @@
 								"pensioenAangemeld",
 								"notes"
 							],
-							"title": "HR"
+							"title": "HR",
+							"overrides": {
+								"contractSigned": {
+									"order": 10
+								},
+								"widCheckDone": {
+									"order": 20
+								},
+								"widCheckDate": {
+									"order": 30
+								},
+								"bsnValidated": {
+									"order": 40
+								},
+								"ibanVerified": {
+									"order": 50
+								},
+								"pensioenAangemeld": {
+									"order": 60
+								},
+								"notes": {
+									"order": 70
+								}
+							}
 						}
 					},
 					{
@@ -398,7 +421,27 @@
 								"toegangIngetrokkenOp",
 								"toegangIngetrokkenToelichting"
 							],
-							"title": "Checklist"
+							"title": "Checklist",
+							"overrides": {
+								"exitGesprekDone": {
+									"order": 10
+								},
+								"assetsIngeleverd": {
+									"order": 20
+								},
+								"toegangIngetrokken": {
+									"order": 30
+								},
+								"toegangIngetrokkenDoor": {
+									"order": 40
+								},
+								"toegangIngetrokkenOp": {
+									"order": 50
+								},
+								"toegangIngetrokkenToelichting": {
+									"order": 60
+								}
+							}
 						}
 					},
 					{
@@ -416,7 +459,27 @@
 								"getuigschriftVerstrekt",
 								"notes"
 							],
-							"title": "Final settlement"
+							"title": "Final settlement",
+							"overrides": {
+								"verlofsaldoUitbetaald": {
+									"order": 10
+								},
+								"vakantiegeldAfgerekend": {
+									"order": 20
+								},
+								"transitievergoedingBedrag": {
+									"order": 30
+								},
+								"transitievergoedingBerekening": {
+									"order": 40
+								},
+								"getuigschriftVerstrekt": {
+									"order": 50
+								},
+								"notes": {
+									"order": 60
+								}
+							}
 						}
 					},
 					{

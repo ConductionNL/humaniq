@@ -36,7 +36,39 @@
 								"salaryBandId",
 								"status"
 							],
-							"title": "Job profile"
+							"title": "Job profile",
+							"overrides": {
+								"functiecode": {
+									"order": 10
+								},
+								"naam": {
+									"order": 20
+								},
+								"functiegroep": {
+									"order": 30
+								},
+								"functiefamilie": {
+									"order": 40
+								},
+								"caoSchaal": {
+									"order": 50
+								},
+								"caoSchaalVerified": {
+									"order": 60
+								},
+								"caoSchaalSource": {
+									"order": 70
+								},
+								"bron": {
+									"order": 80
+								},
+								"salaryBandId": {
+									"order": 90
+								},
+								"status": {
+									"order": 100
+								}
+							}
 						},
 						"icon": "BriefcaseOutline",
 						"id": "data",

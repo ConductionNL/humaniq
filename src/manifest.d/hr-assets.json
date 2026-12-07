@@ -41,7 +41,47 @@
 							"title": "Asset",
 							"overrides": {
 								"status": {
-									"editable": false
+									"editable": false,
+									"order": 100
+								},
+								"name": {
+									"order": 10
+								},
+								"category": {
+									"order": 20
+								},
+								"serialNumber": {
+									"order": 30
+								},
+								"licencePlate": {
+									"order": 40
+								},
+								"make": {
+									"order": 50
+								},
+								"model": {
+									"order": 60
+								},
+								"firstAdmissionDate": {
+									"order": 70
+								},
+								"purchaseDate": {
+									"order": 80
+								},
+								"purchaseValue": {
+									"order": 90
+								},
+								"active": {
+									"order": 110
+								},
+								"listPrice": {
+									"order": 120
+								},
+								"fuelType": {
+									"order": 130
+								},
+								"companyCarTaxCategory": {
+									"order": 140
 								}
 							}
 						}

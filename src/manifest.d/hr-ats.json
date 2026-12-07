@@ -439,7 +439,41 @@
 							],
 							"overrides": {
 								"status": {
-									"editable": false
+									"editable": false,
+									"order": 40
+								},
+								"title": {
+									"order": 10
+								},
+								"description": {
+									"order": 20
+								},
+								"department": {
+									"order": 30
+								},
+								"publishedDate": {
+									"order": 50
+								},
+								"closingDate": {
+									"order": 60
+								},
+								"channels": {
+									"order": 70
+								},
+								"evaluationCriteria": {
+									"order": 80
+								},
+								"minEducationLevel": {
+									"order": 90
+								},
+								"minExperienceYears": {
+									"order": 100
+								},
+								"requiredCompetences": {
+									"order": 110
+								},
+								"preferredCompetences": {
+									"order": 120
 								}
 							},
 							"title": "Vacancy"

@@ -44,16 +44,23 @@
 				],
 				"statusOverrides": {
 					"status": {
-						"editable": false
+						"editable": false,
+						"order": 10
 					},
 					"generatedAt": {
-						"editable": false
+						"editable": false,
+						"order": 20
 					},
 					"signingStatus": {
-						"editable": false
+						"editable": false,
+						"order": 40
 					},
 					"signingCompletedAt": {
-						"editable": false
+						"editable": false,
+						"order": 50
+					},
+					"errorMessage": {
+						"order": 30
 					}
 				},
 				"dataTitle": "Document",

@@ -64,7 +64,36 @@
 								"vendor",
 								"vatAmount"
 							],
-							"title": "Claim"
+							"title": "Claim",
+							"overrides": {
+								"title": {
+									"order": 10
+								},
+								"description": {
+									"order": 20
+								},
+								"amount": {
+									"order": 30
+								},
+								"currency": {
+									"order": 40
+								},
+								"category": {
+									"order": 50
+								},
+								"expenseDate": {
+									"order": 60
+								},
+								"receiptFile": {
+									"order": 70
+								},
+								"vendor": {
+									"order": 80
+								},
+								"vatAmount": {
+									"order": 90
+								}
+							}
 						}
 					},
 					{
@@ -87,16 +116,32 @@
 							"title": "Travel",
 							"overrides": {
 								"ratePerKm": {
-									"editable": false
+									"editable": false,
+									"order": 50
 								},
 								"taxFreeAmount": {
-									"editable": false
+									"editable": false,
+									"order": 60
 								},
 								"taxableAmount": {
-									"editable": false
+									"editable": false,
+									"order": 70
 								},
 								"amountSource": {
-									"editable": false
+									"editable": false,
+									"order": 80
+								},
+								"travelType": {
+									"order": 10
+								},
+								"distanceKm": {
+									"order": 20
+								},
+								"transportMode": {
+									"order": 30
+								},
+								"fuelType": {
+									"order": 40
 								}
 							}
 						}
@@ -122,25 +167,38 @@
 							"title": "Approval",
 							"overrides": {
 								"status": {
-									"editable": false
+									"editable": false,
+									"order": 10
 								},
 								"submittedAt": {
-									"editable": false
+									"editable": false,
+									"order": 20
 								},
 								"approvedBy": {
-									"editable": false
+									"editable": false,
+									"order": 30
 								},
 								"approvedAt": {
-									"editable": false
+									"editable": false,
+									"order": 40
 								},
 								"reimbursedAt": {
-									"editable": false
+									"editable": false,
+									"order": 60
 								},
 								"payrollRunId": {
-									"editable": false
+									"editable": false,
+									"order": 80
 								},
 								"paidInPeriod": {
-									"editable": false
+									"editable": false,
+									"order": 90
+								},
+								"rejectionReason": {
+									"order": 50
+								},
+								"reimbursementRoute": {
+									"order": 70
 								}
 							}
 						}
