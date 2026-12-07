@@ -87,7 +87,7 @@
 						},
 						"confirm": true,
 						"successMessage": "Erasure completed (retained objects excluded, statutory retention obligation).",
-						"errorMessage": "The erasure failed or was refused — run Preview erasure first."
+						"errorMessage": "The erasure failed or was refused. Run Preview erasure first."
 					},
 					{
 						"id": "dsr-rectify",

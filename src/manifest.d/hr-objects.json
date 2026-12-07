@@ -1942,7 +1942,7 @@
 							"runId": "@objectId"
 						},
 						"confirm": true,
-						"successMessage": "Payroll run (re)calculated — payslips and totals have been updated.",
+						"successMessage": "Payroll run (re)calculated. Payslips and totals have been updated.",
 						"errorMessage": "(Re)calculating the payroll run failed."
 					},
 					{
@@ -1970,7 +1970,7 @@
 						},
 						"confirm": true,
 						"onSuccessRoute": "PayrollMutationReportDetail",
-						"successMessage": "Mutation report generated — compared with the previous period.",
+						"successMessage": "Mutation report generated, compared with the previous period.",
 						"errorMessage": "Generating the mutation report failed."
 					},
 					{
@@ -1981,7 +1981,7 @@
 						"register": "humaniq",
 						"schema": "PayrollAdjustment",
 						"onSuccessRoute": "PayrollAdjustmentDetail",
-						"successMessage": "Draft correction created — use Recompute to calculate the delta."
+						"successMessage": "Draft correction created. Use Recompute to calculate the delta."
 					}
 				]
 			}

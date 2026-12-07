@@ -41,7 +41,7 @@
 		</p>
 
 		<NcNoteCard type="warning" class="administration-switcher__note">
-			{{ t('humaniq', 'Scoping is a convenience, not a security boundary — a determined user could still read another administration\'s data through the raw OpenRegister API. True per-tenant isolation (mapping each administration onto an OpenRegister organisation) is a named hardening follow-up.') }}
+			{{ t('humaniq', 'Scoping is a convenience, not a security boundary: a determined user could still read another administration\'s data through the raw OpenRegister API. True per-tenant isolation (mapping each administration onto an OpenRegister organisation) is a named hardening follow-up.') }}
 		</NcNoteCard>
 
 		<NcLoadingIcon v-if="loading" :size="32" class="administration-switcher__loading" />
