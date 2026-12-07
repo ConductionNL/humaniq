@@ -25,5 +25,307 @@
 			"name": "Expenses",
 			"path": "/index.php/apps/humaniq/expenses"
 		}
+	],
+	"exceptions": [
+		{
+			"request": "GET /index.php/apps/humaniq/api/dossier/incomplete",
+			"budgetMs": 850,
+			"expires": "2027-03-01",
+			"reason": "Measured 2038 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; the answer is computed over the register per call. Needs a speed pass."
+		},
+		{
+			"request": "GET /ocs/v2.php/core/getapppassword",
+			"budgetMs": 1000,
+			"expires": "2027-03-01",
+			"reason": "Newman setup only: Nextcloud core verifies the login password (a deliberate slow hash) once to issue the app password every later request uses."
+		},
+		{
+			"request": "GET /index.php/apps/humaniq/api/learning/people",
+			"budgetMs": 750,
+			"expires": "2027-03-01",
+			"reason": "Measured 1796 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; the answer is computed over the register per call. Needs a speed pass."
+		},
+		{
+			"request": "POST /index.php/apps/humaniq/api/store/items/*/install",
+			"budgetMs": 660,
+			"expires": "2027-03-01",
+			"reason": "Measured 1574 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; an unknown id is resolved through OpenRegister before the 404. Needs a speed pass."
+		},
+		{
+			"request": "GET /index.php/apps/humaniq/api/store/items",
+			"budgetMs": 640,
+			"expires": "2027-03-01",
+			"reason": "Measured 1531 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; the answer is computed over the register per call. Needs a speed pass."
+		},
+		{
+			"request": "GET /index.php/apps/humaniq/api/setup/status",
+			"budgetMs": 620,
+			"expires": "2027-03-01",
+			"reason": "Measured 1486 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; the answer is computed over the register per call. Needs a speed pass."
+		},
+		{
+			"request": "GET /index.php/apps/humaniq/api/compliance/check",
+			"budgetMs": 590,
+			"expires": "2027-03-01",
+			"reason": "Measured 1393 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; the answer is computed over the register per call. Needs a speed pass."
+		},
+		{
+			"request": "POST /ocs/v2.php/cloud/users",
+			"budgetMs": 600,
+			"expires": "2027-03-01",
+			"reason": "Newman setup only: Nextcloud core hashes the new test user's password; not a humaniq route and not on any page."
+		},
+		{
+			"request": "GET /index.php/apps/humaniq/api/availability",
+			"budgetMs": 200,
+			"expires": "2027-03-01",
+			"reason": "Measured 459 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; the answer is computed over the register per call. Needs a speed pass."
+		},
+		{
+			"request": "GET /index.php/apps/humaniq/api/capacity",
+			"budgetMs": 190,
+			"expires": "2027-03-01",
+			"reason": "Measured 450 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; the answer is computed over the register per call. Needs a speed pass."
+		},
+		{
+			"request": "GET /index.php/apps/humaniq/api/approvals",
+			"budgetMs": 170,
+			"expires": "2027-03-01",
+			"reason": "Measured 387 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; the answer is computed over the register per call. Needs a speed pass."
+		},
+		{
+			"request": "GET /index.php/apps/humaniq/api/contracts/*/chain",
+			"budgetMs": 160,
+			"expires": "2027-03-01",
+			"reason": "Measured 382 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; an unknown id is resolved through OpenRegister before the 404. Needs a speed pass."
+		},
+		{
+			"request": "GET /index.php/apps/humaniq/api/attendance/today",
+			"budgetMs": 160,
+			"expires": "2027-03-01",
+			"reason": "Measured 382 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; the answer is computed over the register per call. Needs a speed pass."
+		},
+		{
+			"request": "GET /index.php/apps/humaniq/api/analytics/units",
+			"budgetMs": 160,
+			"expires": "2027-03-01",
+			"reason": "Measured 382 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; the answer is computed over the register per call. Needs a speed pass."
+		},
+		{
+			"request": "GET /index.php/apps/humaniq/api/deployment/org-units/*",
+			"budgetMs": 160,
+			"expires": "2027-03-01",
+			"reason": "Measured 380 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; an unknown id is resolved through OpenRegister before the 404. Needs a speed pass."
+		},
+		{
+			"request": "POST /index.php/apps/humaniq/api/offboarding/*/transition-payment",
+			"budgetMs": 160,
+			"expires": "2027-03-01",
+			"reason": "Measured 376 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; an unknown id is resolved through OpenRegister before the 404. Needs a speed pass."
+		},
+		{
+			"request": "GET /index.php/apps/humaniq/api/analytics/my-units",
+			"budgetMs": 160,
+			"expires": "2027-03-01",
+			"reason": "Measured 371 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; the answer is computed over the register per call. Needs a speed pass."
+		},
+		{
+			"request": "GET /index.php/apps/humaniq/api/vacancies/*/matches",
+			"budgetMs": 160,
+			"expires": "2027-03-01",
+			"reason": "Measured 368 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; an unknown id is resolved through OpenRegister before the 404. Needs a speed pass."
+		},
+		{
+			"request": "POST /index.php/apps/humaniq/api/applications/*/read-cv",
+			"budgetMs": 160,
+			"expires": "2027-03-01",
+			"reason": "Measured 361 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; an unknown id is resolved through OpenRegister before the 404. Needs a speed pass."
+		},
+		{
+			"request": "GET /index.php/apps/humaniq/api/applications/*/evaluation-summary",
+			"budgetMs": 160,
+			"expires": "2027-03-01",
+			"reason": "Measured 361 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; an unknown id is resolved through OpenRegister before the 404. Needs a speed pass."
+		},
+		{
+			"request": "POST /index.php/apps/humaniq/api/offboarding/*/revoke-access",
+			"budgetMs": 150,
+			"expires": "2027-03-01",
+			"reason": "Measured 351 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; an unknown id is resolved through OpenRegister before the 404. Needs a speed pass."
+		},
+		{
+			"request": "GET /index.php/apps/humaniq/api/applications/*/hire-matches",
+			"budgetMs": 150,
+			"expires": "2027-03-01",
+			"reason": "Measured 349 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; an unknown id is resolved through OpenRegister before the 404. Needs a speed pass."
+		},
+		{
+			"request": "POST /index.php/apps/humaniq/api/documents/*/request-signature",
+			"budgetMs": 150,
+			"expires": "2027-03-01",
+			"reason": "Measured 343 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; an unknown id is resolved through OpenRegister before the 404. Needs a speed pass."
+		},
+		{
+			"request": "POST /index.php/apps/humaniq/api/loonaangifte/filings/*/correction",
+			"budgetMs": 150,
+			"expires": "2027-03-01",
+			"reason": "Measured 340 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; an unknown id is resolved through OpenRegister before the 404. Needs a speed pass."
+		},
+		{
+			"request": "POST /index.php/apps/humaniq/api/onboarding/*/contract-from-document",
+			"budgetMs": 150,
+			"expires": "2027-03-01",
+			"reason": "Measured 339 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; an unknown id is resolved through OpenRegister before the 404. Needs a speed pass."
+		},
+		{
+			"request": "POST /index.php/apps/humaniq/api/surveys/*/responses",
+			"budgetMs": 150,
+			"expires": "2027-03-01",
+			"reason": "Measured 338 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; an unknown id is resolved through OpenRegister before the 404. Needs a speed pass."
+		},
+		{
+			"request": "POST /index.php/apps/humaniq/api/prefill/vehicle/*",
+			"budgetMs": 150,
+			"expires": "2027-03-01",
+			"reason": "Measured 337 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; an unknown id is resolved through OpenRegister before the 404. Needs a speed pass."
+		},
+		{
+			"request": "GET /index.php/apps/humaniq/api/reports/pay-transparency",
+			"budgetMs": 140,
+			"expires": "2027-03-01",
+			"reason": "Measured 336 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; the answer is computed over the register per call. Needs a speed pass."
+		},
+		{
+			"request": "GET /index.php/apps/humaniq/api/leave/requests/*/cost",
+			"budgetMs": 140,
+			"expires": "2027-03-01",
+			"reason": "Measured 336 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; an unknown id is resolved through OpenRegister before the 404. Needs a speed pass."
+		},
+		{
+			"request": "POST /index.php/apps/humaniq/api/payroll/packs/*/deactivate",
+			"budgetMs": 140,
+			"expires": "2027-03-01",
+			"reason": "Measured 333 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; an unknown id is resolved through OpenRegister before the 404. Needs a speed pass."
+		},
+		{
+			"request": "GET /index.php/apps/humaniq/api/roster/*/leave",
+			"budgetMs": 140,
+			"expires": "2027-03-01",
+			"reason": "Measured 330 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; an unknown id is resolved through OpenRegister before the 404. Needs a speed pass."
+		},
+		{
+			"request": "GET /index.php/apps/humaniq/api/employees/*/dossier-status",
+			"budgetMs": 140,
+			"expires": "2027-03-01",
+			"reason": "Measured 330 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; an unknown id is resolved through OpenRegister before the 404. Needs a speed pass."
+		},
+		{
+			"request": "GET /index.php/apps/humaniq/api/analytics/billable-share",
+			"budgetMs": 140,
+			"expires": "2027-03-01",
+			"reason": "Measured 329 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; the answer is computed over the register per call. Needs a speed pass."
+		},
+		{
+			"request": "POST /index.php/apps/humaniq/api/third-party/reports/*/statements",
+			"budgetMs": 140,
+			"expires": "2027-03-01",
+			"reason": "Measured 328 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; an unknown id is resolved through OpenRegister before the 404. Needs a speed pass."
+		},
+		{
+			"request": "GET /index.php/apps/humaniq/api/analytics/obligations",
+			"budgetMs": 140,
+			"expires": "2027-03-01",
+			"reason": "Measured 328 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; the answer is computed over the register per call. Needs a speed pass."
+		},
+		{
+			"request": "POST /index.php/apps/humaniq/api/prefill/employee/*",
+			"budgetMs": 140,
+			"expires": "2027-03-01",
+			"reason": "Measured 325 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; an unknown id is resolved through OpenRegister before the 404. Needs a speed pass."
+		},
+		{
+			"request": "POST /index.php/apps/humaniq/api/onboarding/*/read-document",
+			"budgetMs": 140,
+			"expires": "2027-03-01",
+			"reason": "Measured 324 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; an unknown id is resolved through OpenRegister before the 404. Needs a speed pass."
+		},
+		{
+			"request": "POST /index.php/apps/humaniq/api/loonaangifte/filings/*/message",
+			"budgetMs": 140,
+			"expires": "2027-03-01",
+			"reason": "Measured 318 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; an unknown id is resolved through OpenRegister before the 404. Needs a speed pass."
+		},
+		{
+			"request": "POST /index.php/apps/humaniq/api/applications/*/hire",
+			"budgetMs": 140,
+			"expires": "2027-03-01",
+			"reason": "Measured 316 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; an unknown id is resolved through OpenRegister before the 404. Needs a speed pass."
+		},
+		{
+			"request": "POST /index.php/apps/humaniq/api/surveys/*/open",
+			"budgetMs": 140,
+			"expires": "2027-03-01",
+			"reason": "Measured 313 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; an unknown id is resolved through OpenRegister before the 404. Needs a speed pass."
+		},
+		{
+			"request": "POST /index.php/apps/humaniq/api/sick-leave/*/uwv-notification",
+			"budgetMs": 140,
+			"expires": "2027-03-01",
+			"reason": "Measured 313 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; an unknown id is resolved through OpenRegister before the 404. Needs a speed pass."
+		},
+		{
+			"request": "GET /index.php/apps/humaniq/api/employees/*/history",
+			"budgetMs": 130,
+			"expires": "2027-03-01",
+			"reason": "Measured 312 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; an unknown id is resolved through OpenRegister before the 404. Needs a speed pass."
+		},
+		{
+			"request": "GET /index.php/apps/humaniq/api/employees/*/employments",
+			"budgetMs": 130,
+			"expires": "2027-03-01",
+			"reason": "Measured 304 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; an unknown id is resolved through OpenRegister before the 404. Needs a speed pass."
+		},
+		{
+			"request": "GET /index.php/apps/humaniq/api/announcements/mine",
+			"budgetMs": 130,
+			"expires": "2027-03-01",
+			"reason": "Measured 291 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; the answer is computed over the register per call. Needs a speed pass."
+		},
+		{
+			"request": "GET /index.php/apps/humaniq/api/contracts/on-call-averages",
+			"budgetMs": 120,
+			"expires": "2027-03-01",
+			"reason": "Measured 288 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; the answer is computed over the register per call. Needs a speed pass."
+		},
+		{
+			"request": "POST /index.php/apps/humaniq/api/announcements/*/confirm",
+			"budgetMs": 120,
+			"expires": "2027-03-01",
+			"reason": "Measured 272 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; an unknown id is resolved through OpenRegister before the 404. Needs a speed pass."
+		},
+		{
+			"request": "DELETE /ocs/v2.php/core/apppassword",
+			"budgetMs": 120,
+			"expires": "2027-03-01",
+			"reason": "Newman teardown only: Nextcloud core revokes the app password; measured 263 ms, not a humaniq route."
+		},
+		{
+			"request": "GET /index.php/apps/humaniq/api/org/chart",
+			"budgetMs": 110,
+			"expires": "2027-03-01",
+			"reason": "Measured 258 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; the answer is computed over the register per call. Needs a speed pass."
+		},
+		{
+			"request": "POST /index.php/apps/humaniq/api/expenses/extract-receipt",
+			"budgetMs": 110,
+			"expires": "2027-03-01",
+			"reason": "Measured 255 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; the answer is computed over the register per call. Needs a speed pass."
+		},
+		{
+			"request": "GET /index.php/apps/humaniq/api/expenses/vat",
+			"budgetMs": 110,
+			"expires": "2027-03-01",
+			"reason": "Measured 254 ms on a clean NC34+PG16 php -S stack (7 Dec 2026, max of four Newman runs as admin, non-admin and anonymous), at or near the 300 ms PR budget; the answer is computed over the register per call. Needs a speed pass."
+		}
 	]
 }

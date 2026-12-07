@@ -217,6 +217,15 @@ jobs:
       #
       # cwd for this step is the Nextcloud server root, hence the apps/ prefix.
       playwright-seed-command: 'bash apps/humaniq/tests/e2e/ci-seed.sh'
+
+      # ── API tests (Newman) ───────────────────────────────────────────────
+      # On since 7 Dec 2026: the collections in tests/postman/ call every route
+      # in appinfo/routes.php as admin, as a non-admin and anonymously, and
+      # create their own test user (tests/postman/README.md). Seeded by the same
+      # ci-seed.sh as Playwright; cwd is the server root.
+      enable-newman: true
+      newman-collection-path: "tests/postman"
+      newman-seed-command: 'bash apps/humaniq/tests/e2e/ci-seed.sh'
       # src/manifest.json declares `"dependencies": ["openregister"]`, and
       # nc-vue's CnAppRoot honours that at runtime: with the dependency absent
       # it renders the "Required apps are missing" gate INSTEAD of the router
@@ -317,12 +326,6 @@ jobs:
       enable-maintainability-floor: true
 
       # ── Deliberately NOT enabled ─────────────────────────────────────────
-      # enable-newman: there is no tests/integration/ and no Postman
-      #   collection anywhere in the repo. The Newman job's own validation step
-      #   hard-fails on a missing collection directory, so switching it on buys
-      #   a guaranteed red job and zero assertions.
-      #
-      #
       # enable-axe: requires enable-hydra-gates to be consumed at all (gate-33
       #   reads tests/axe/report.json), so it would produce an artifact nothing
       #   reads. Also measured red against vanilla NC34 before any app is
