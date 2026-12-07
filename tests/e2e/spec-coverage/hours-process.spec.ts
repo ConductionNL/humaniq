@@ -164,7 +164,15 @@ async function lifecycleButton(page: Page, action: string): Promise<Locator> {
 		.first()
 		.waitFor({ timeout: 20_000 })
 		.catch(() => undefined);
-	if (!(await entry.isVisible()) && (await menu.count()) > 0) {
+	// Open the menu only while it is closed: when it already lists other
+	// transitions, the asked one is simply not offered, and clicking the
+	// toggle again would close the menu under the next click.
+	const anyEntry = page.locator('[data-testid^="cn-lifecycle-action-"]');
+	if (
+		!(await entry.isVisible()) &&
+		!(await anyEntry.first().isVisible()) &&
+		(await menu.count()) > 0
+	) {
 		await menu.first().getByRole("button").first().click();
 		await expect(
 			page.getByTestId("cn-lifecycle-action-submit")
