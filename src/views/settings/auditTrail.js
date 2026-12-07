@@ -30,6 +30,13 @@ const SENTENCES = {
 }
 
 /**
+ * The sentence of a change to a named record; `{name}` is the record.
+ *
+ * @type {string}
+ */
+const NAMED_UPDATE = '{person} changed {what} of {name} at {time}'
+
+/**
  * The OpenRegister addresses the section reads and links to.
  *
  * @param {(path: string) => string} url Nextcloud's generateUrl.
@@ -43,6 +50,7 @@ export function auditUrls(url, registerSlug) {
 		readable: url('/apps/openregister/api/audit-trails/readable'),
 		page: url('/apps/openregister/audit-trails'),
 		export: url('/apps/openregister/api/audit-trails/export'),
+		objects: url('/apps/openregister/api/objects'),
 	}
 }
 
@@ -79,7 +87,46 @@ export async function loadAuditEntries(http, urls) {
 
 	const page = await http.get(urls.readable, { params: { register: registerId, limit: AUDIT_ENTRY_COUNT } })
 	const entries = Array.isArray(page.data?.results) ? page.data.results : []
-	return { registerId, entries: entries.slice(0, AUDIT_ENTRY_COUNT) }
+	const newest = entries.slice(0, AUDIT_ENTRY_COUNT)
+	const names = await recordNames(http, urls, registerId, newest)
+	return { registerId, entries: newest.map((entry) => (names.has(entry.objectUuid) ? { ...entry, objectName: names.get(entry.objectUuid) } : entry)) }
+}
+
+/**
+ * The name of each record the entries are about, as OpenRegister names it
+ * (the schema's objectNameField). A record without a name of its own (its
+ * name is its uuid), one that is gone, or one the reader may not open is
+ * left out, so its sentence says "a record".
+ *
+ * @param {{get: (url: string, config?: object) => Promise<{data: object}>}} http An axios-like client.
+ * @param {{objects?: string}} urls From {@link auditUrls}.
+ * @param {number|string} registerId The register's id.
+ * @param {Array<object>} entries The entries.
+ * @return {Promise<Map<string, string>>} Name per object uuid.
+ * @spec openspec/specs/record-audit-history/spec.md#scenario-the-newest-entries-read-as-sentences
+ */
+async function recordNames(http, urls, registerId, entries) {
+	const records = new Map()
+	for (const entry of entries) {
+		if (urls.objects && entry.objectUuid && entry.schema !== undefined && entry.schema !== null) {
+			records.set(entry.objectUuid, entry.schema)
+		}
+	}
+
+	const names = new Map()
+	await Promise.all([...records].map(async ([uuid, schema]) => {
+		try {
+			const response = await http.get(urls.objects + '/' + encodeURIComponent(String(registerId)) + '/' + encodeURIComponent(String(schema)) + '/' + encodeURIComponent(uuid))
+			const name = String(response.data?.['@self']?.name ?? '').trim()
+			if (name !== '' && name !== uuid) {
+				names.set(uuid, name)
+			}
+		} catch {
+			// Gone or not readable: the sentence says "a record".
+		}
+	}))
+
+	return names
 }
 
 /**
@@ -124,19 +171,63 @@ export function auditTime(created, now) {
  * @spec openspec/specs/record-audit-history/spec.md#scenario-the-newest-entries-read-as-sentences
  */
 export function auditSentence(entry, translate, now) {
-	const person = String(entry.userName || entry.user || '') || translate('someone')
-	// OpenRegister also records its own metadata (`@self`) and the id in
-	// `changed`; those are not fields a person changed.
-	const fields = (entry.changed !== null && typeof entry.changed === 'object' && !Array.isArray(entry.changed))
-		? Object.keys(entry.changed).filter((field) => field !== 'id' && !field.startsWith('@'))
-		: []
-	const what = fields.length > 0 ? fields.join(', ') : translate('a record')
+	const person = personOf(entry, translate)
+	const fields = changedFields(entry)
+	const name = String(entry.objectName ?? '').trim()
 	const time = auditTime(entry.created, now)
-	const sentence = SENTENCES[entry.action]
 
-	if (sentence === undefined) {
-		return translate('{person}: {action} on {what} at {time}', { person, action: String(entry.action ?? ''), what, time })
+	if (entry.action === 'update' && fields.length > 0) {
+		return changeSentence({ person, what: fields.join(', '), name, time }, translate)
 	}
 
-	return translate(sentence, { person, what, time })
+	// Viewed, created and deleted name the record, not its fields.
+	const record = name || translate('a record')
+	const sentence = SENTENCES[entry.action]
+	if (sentence === undefined) {
+		return translate('{person}: {action} on {what} at {time}', { person, action: String(entry.action ?? ''), what: record, time })
+	}
+
+	return translate(sentence, { person, what: record, time })
+}
+
+/**
+ * The fields an entry changed. OpenRegister also records its own metadata
+ * (`@self`) and the id in `changed`; those are not fields a person changed.
+ *
+ * @param {object} entry A readable audit entry.
+ * @return {Array<string>}
+ * @spec openspec/specs/record-audit-history/spec.md#scenario-the-newest-entries-read-as-sentences
+ */
+function changedFields(entry) {
+	if (entry.changed === null || typeof entry.changed !== 'object' || Array.isArray(entry.changed)) {
+		return []
+	}
+
+	return Object.keys(entry.changed).filter((field) => field !== 'id' && !field.startsWith('@'))
+}
+
+/**
+ * Who wrote an entry; nobody reads as someone.
+ *
+ * @param {object} entry A readable audit entry.
+ * @param {(text: string, vars?: object) => string} translate Translates an English source string.
+ * @return {string}
+ */
+function personOf(entry, translate) {
+	return String(entry.userName || entry.user || '') || translate('someone')
+}
+
+/**
+ * A change as a sentence, naming the record when it has a name.
+ *
+ * @param {{person: string, what: string, name: string, time: string}} parts The sentence's parts.
+ * @param {(text: string, vars?: object) => string} translate Translates an English source string.
+ * @return {string}
+ * @spec openspec/specs/record-audit-history/spec.md#scenario-the-newest-entries-read-as-sentences
+ */
+function changeSentence(parts, translate) {
+	const { person, what, name, time } = parts
+	return name !== ''
+		? translate(NAMED_UPDATE, { person, what, name, time })
+		: translate(SENTENCES.update, { person, what, time })
 }
