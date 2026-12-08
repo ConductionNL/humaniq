@@ -37,6 +37,7 @@ use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
@@ -262,4 +263,40 @@ class CalendarSubscriptionPollerTest extends TestCase {
 			);
 		}
 	}//end testOnlyReadsAreIssuedAgainstTheFeed()
+
+	/**
+	 * An inactive subscription is not polled and not counted.
+	 *
+	 * @return void
+	 */
+	public function testAnInactiveSubscriptionIsNotPolled(): void {
+		$gateway = $this->getMockBuilder(HoursRegisterGateway::class)->disableOriginalConstructor()->onlyMethods(['loadAll', 'save'])->getMock();
+		$gateway->method('loadAll')->willReturn([array_merge($this->subscription(), ['active' => false])]);
+		$gateway->expects(self::never())->method('save');
+		$clientService = $this->createMock(IClientService::class);
+		$clientService->expects(self::never())->method('newClient');
+
+		$report = (new CalendarSubscriptionPoller($gateway, $clientService, new IcalBusyParser(), new NullLogger()))->pollAll();
+
+		self::assertSame(['polled' => 0, 'ok' => 0, 'degraded' => 0], $report);
+	}//end testAnInactiveSubscriptionIsNotPolled()
+
+	/**
+	 * A degradation that cannot be recorded is logged as a warning and still answers false.
+	 *
+	 * @return void
+	 */
+	public function testAnUnrecordableDegradationIsLogged(): void {
+		$gateway = $this->getMockBuilder(HoursRegisterGateway::class)->disableOriginalConstructor()->onlyMethods(['loadAll', 'save'])->getMock();
+		$gateway->expects(self::once())->method('save')->willThrowException(new RuntimeException('register read-only'));
+		$client = $this->createMock(IClient::class);
+		$client->method('get')->willThrowException(new RuntimeException('could not connect'));
+		$clientService = $this->createMock(IClientService::class);
+		$clientService->method('newClient')->willReturn($client);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::once())->method('info')->with(self::stringContains('sub-1 kon niet worden gelezen (unreachable): could not connect'));
+		$logger->expects(self::once())->method('warning')->with('humaniq: the degradation of calendar subscription sub-1 could not be recorded: register read-only');
+
+		self::assertFalse((new CalendarSubscriptionPoller($gateway, $clientService, new IcalBusyParser(), $logger))->poll($this->subscription()));
+	}//end testAnUnrecordableDegradationIsLogged()
 }//end class
