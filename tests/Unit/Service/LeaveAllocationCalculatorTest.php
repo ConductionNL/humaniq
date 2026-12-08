@@ -28,6 +28,7 @@ use PHPUnit\Framework\TestCase;
  * type's rule, and lapses on the date.
  *
  * @covers \OCA\Humaniq\Service\LeaveAllocationCalculator
+ * @uses   \OCA\Humaniq\Service\LeaveHoursCalculator
  */
 class LeaveAllocationCalculatorTest extends TestCase {
 
@@ -229,5 +230,39 @@ class LeaveAllocationCalculatorTest extends TestCase {
 		foreach ($first as $row) {
 			self::assertSame($row['usedHours'], round($row['usedStatutoryHours'] + $row['usedBovenwettelijkHours'], 2));
 		}
+	}
+	/**
+	 * A request whose hours cannot be derived (no hours, no contract hours, no
+	 * working time) is reported by id, never booked as zero.
+	 *
+	 * @return void
+	 */
+	public function testUnderivableRequestsAreReportedById(): void {
+		$base = ['status' => 'approved', 'employeeId' => 'emp-1', 'leaveType' => 'vakantie', 'startDate' => '2026-03-02', 'endDate' => '2026-03-03'];
+		$requests = [
+			['id' => 'lr-1'] + $base,
+			['@self' => ['id' => 'lr-2']] + $base,
+			$base,
+			['id' => 'lr-4', 'hours' => 8.0] + $base,
+			['id' => 'lr-5', 'status' => 'pending'] + $base,
+		];
+
+		$result = (new LeaveAllocationCalculator())->usesFrom($requests, [], 'emp-1', 'vakantie');
+
+		self::assertSame(['lr-1', 'lr-2', 'unknown'], $result['underivable']);
+		self::assertSame([['date' => '2026-03-02', 'year' => 2026, 'hours' => 8.0]], $result['uses']);
+	}
+
+	/**
+	 * A negative expiry term on the leave type falls back to the default term.
+	 *
+	 * @return void
+	 */
+	public function testANegativeExpiryTermFallsBackToTheDefault(): void {
+		$calc = new LeaveAllocationCalculator();
+
+		self::assertSame('2030-12-31', $calc->bovenwettelijkExpiry(['year' => 2025], ['bovenwettelijkExpiryYears' => -1]));
+		self::assertSame('2027-12-31', $calc->bovenwettelijkExpiry(['year' => 2025], ['bovenwettelijkExpiryYears' => 2]));
+		self::assertSame('2028-06-30', $calc->bovenwettelijkExpiry(['year' => 2025, 'bovenwettelijkExpiryDate' => ' 2028-06-30T00:00:00Z'], null));
 	}
 }

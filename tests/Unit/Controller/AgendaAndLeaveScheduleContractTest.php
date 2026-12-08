@@ -305,4 +305,62 @@ class AgendaAndLeaveScheduleContractTest extends TestCase {
 		$this->assertSame('no-org-unit', $response->getData()['reason']);
 		$this->assertFalse($response->getData()['belowMinimum']);
 	}//end testCoverageNamesTheMissingOrgUnitRatherThanAnsweringFine()
+	/**
+	 * `GET /api/leave/coverage` refuses a blank request id with 400.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S02
+	 */
+	public function testCoverageRefusesWithoutARequestId(): void {
+		$response = $this->leaveController(['id' => 'request-1'])->coverage(leaveRequestId: '  ');
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(['error' => 'leaveRequestId is verplicht.'], $response->getData());
+	}//end testCoverageRefusesWithoutARequestId()
+
+	/**
+	 * The schedule hands the composer only the request ids the caller's own RBAC resolves; id-less requests are skipped.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S01
+	 */
+	public function testTheScheduleRedactsTheRequestsTheCallerMayNotSee(): void {
+		$requests = [
+			['id' => 'lr-visible', 'employeeId' => 'employee-1'],
+			['id' => 'lr-hidden', 'employeeId' => 'employee-2'],
+			['id' => ' ', 'employeeId' => 'employee-3'],
+			['employeeId' => 'employee-4'],
+		];
+		$gateway = $this->createMock(HoursRegisterGateway::class);
+		$gateway->method('loadAll')->with('LeaveRequest')->willReturn($requests);
+
+		$rbac = $this->createMock(RbacObjectReader::class);
+		$rbac->expects($this->exactly(2))
+			->method('findOrNull')
+			->willReturnCallback(static fn (string $id, string $schema): ?array => ($id === 'lr-visible' && $schema === 'LeaveRequest') ? ['id' => $id] : null);
+
+		$schedule = $this->createMock(DepartmentLeaveScheduleService::class);
+		$schedule->expects($this->once())
+			->method('compose')
+			->with($requests, ['employee-1'], $this->anything(), $this->anything(), ['lr-visible'])
+			->willReturn([['requestId' => 'lr-visible']]);
+
+		$access = $this->createMock(AgendaReadAccess::class);
+		$access->method('employeeScope')->willReturn(['ids' => ['employee-1'], 'all' => true, 'full' => []]);
+
+		$controller = new LeaveScheduleController(
+			$this->createMock(IRequest::class),
+			$gateway,
+			$schedule,
+			$this->createMock(LeaveCoverageWarning::class),
+			$rbac,
+			$access
+		);
+
+		$response = $controller->schedule(orgUnitId: 'unit-1', from: '2026-09-01', to: '2026-09-07');
+
+		$this->assertSame([['requestId' => 'lr-visible']], $response->getData()['entries']);
+	}//end testTheScheduleRedactsTheRequestsTheCallerMayNotSee()
 }//end class

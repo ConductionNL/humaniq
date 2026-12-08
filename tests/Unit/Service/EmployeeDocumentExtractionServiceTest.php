@@ -72,9 +72,9 @@ class EmployeeDocumentExtractionServiceTest extends TestCase {
 	/**
 	 * The employee, as stored.
 	 *
-	 * @var array<string, mixed>
+	 * @var array<string, mixed>|null
 	 */
-	private array $employee = ['id' => 'emp-1', 'firstName' => 'Anna', 'lastName' => 'de Boer', 'dateOfBirth' => null, 'bsn' => '', 'startDate' => '2026-07-01'];
+	private ?array $employee = ['id' => 'emp-1', 'firstName' => 'Anna', 'lastName' => 'de Boer', 'dateOfBirth' => null, 'bsn' => '', 'startDate' => '2026-07-01'];
 
 	/**
 	 * The service, with filinq present, absent, or throwing.
@@ -290,4 +290,56 @@ class EmployeeDocumentExtractionServiceTest extends TestCase {
 		$this->assertSame('no-document', $this->service()->contractFrom(onboarding: $this->onboarding(), userId: 'hr-demo')['status']);
 		$this->assertSame([], $this->saved);
 	}//end testNoReadContractMakesNoContract()
+	/**
+	 * A document without a file, and a file filinq cannot read, are recorded unreadable.
+	 *
+	 * @return void
+	 */
+	public function testAMissingOrUnreadableFileIsRecordedUnreadable(): void {
+		$this->documents = [
+			['id' => 'doc-1', 'onboardingId' => 'onb-1', 'docType' => 'identity-document', 'status' => 'pending'],
+			['id' => 'doc-2', 'onboardingId' => 'onb-1', 'docType' => 'identity-document', 'documentFile' => 99, 'status' => 'pending'],
+		];
+
+		$answer = $this->service()->read(onboarding: $this->onboarding(), userId: 'hr-demo');
+
+		$this->assertSame(['unreadable', 'unreadable'], array_column($answer['documents'], 'status'));
+		$this->assertSame('No document is attached. Attach the file and read it again.', $answer['documents'][0]['message']);
+		$this->assertNotSame('', $answer['documents'][1]['message']);
+		$this->assertSame([], $this->savedTo('Employee'));
+	}//end testAMissingOrUnreadableFileIsRecordedUnreadable()
+
+	/**
+	 * A read document for an employee that no longer exists applies nothing.
+	 *
+	 * @return void
+	 */
+	public function testAReadDocumentForAMissingEmployeeAppliesNothing(): void {
+		$this->employee = null;
+		$this->documents = [['id' => 'doc-1', 'onboardingId' => 'onb-1', 'docType' => 'identity-document', 'documentFile' => 11, 'status' => 'pending']];
+
+		$this->service()->read(onboarding: $this->onboarding(), userId: 'hr-demo');
+
+		[$record] = $this->savedTo('EmployeeDocumentExtraction');
+		$this->assertSame('extracted', $record['status']);
+		$this->assertSame([], $record['appliedFields']);
+		$this->assertSame([], $record['notAppliedFields']);
+		$this->assertSame([], $this->savedTo('Employee'));
+	}//end testAReadDocumentForAMissingEmployeeAppliesNothing()
+
+	/**
+	 * A read contract without a start date, on a case without one, makes no contract.
+	 *
+	 * @return void
+	 */
+	public function testAContractWithoutAStartDateIsNotMade(): void {
+		$this->documents = [['id' => 'doc-2', 'onboardingId' => 'onb-1', 'docType' => 'employment-contract', 'status' => 'extracted', 'extractedFields' => ['hoursPerWeek' => ['value' => 32]]]];
+		$onboarding = $this->onboarding();
+		unset($onboarding['startDate']);
+
+		$answer = $this->service()->contractFrom(onboarding: $onboarding, userId: 'hr-demo');
+
+		$this->assertSame(['status' => 'no-document', 'message' => 'The contract needs an employee and a start date. Fill them on the case first.', 'contractId' => null], $answer);
+		$this->assertSame([], $this->saved);
+	}//end testAContractWithoutAStartDateIsNotMade()
 }//end class

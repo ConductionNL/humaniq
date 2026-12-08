@@ -262,6 +262,174 @@ class RetentionExpiryTest extends TestCase {
 	}//end testTheDailyJobIsRegisteredAndRunsTheWalk()
 
 	/**
+	 * A non-object, an unreadable retention block or one without an active hold is not eligible for release.
+	 *
+	 * @return void
+	 */
+	public function testNothingToReleaseWithoutAReadableActiveHold(): void {
+		[, $retention, $mapper, $expiry] = $this->guard();
+		$today = new DateTimeImmutable(self::TODAY);
+		$none = ['eligible' => false, 'released' => false, 'floor' => null];
+
+		$this->assertSame($none, $expiry->releaseLapsedFloorHold(['not' => 'an object'], 'Payslip', $today, true));
+		$this->assertSame($none, $expiry->releaseLapsedFloorHold($this->brokenEntity(), 'Payslip', $today, true));
+		$this->assertSame($none, $expiry->releaseLapsedFloorHold($this->entity([], ['legalHold' => ['active' => false, 'reason' => 'x']]), 'Payslip', $today, true));
+		$this->assertSame($none, $expiry->releaseLapsedFloorHold($this->entity([], ['legalHold' => 'corrupt']), 'Payslip', $today, true));
+		$this->assertSame([], $retention->releaseCalls);
+		$this->assertSame([], $mapper->saved);
+
+	}//end testNothingToReleaseWithoutAReadableActiveHold()
+
+	/**
+	 * A non-object, an unreadable payload or an unreadable retention block is never marked.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableEmployeeIsNotMarked(): void {
+		[, , $mapper, $expiry] = $this->guard();
+		$today = new DateTimeImmutable(self::TODAY);
+		$none = ['eligible' => false, 'marked' => false, 'floor' => null];
+
+		$this->assertSame($none, $expiry->markEndedEmployee(null, $today, true));
+		$this->assertSame($none, $expiry->markEndedEmployee($this->brokenEntity(), $today, true));
+		$this->assertSame($none, $expiry->markEndedEmployee($this->brokenEntity(['endDate' => '2015-06-30']), $today, true), 'an unreadable retention block counts as already appraised');
+		$this->assertSame([], $mapper->saved);
+
+	}//end testAnUnreadableEmployeeIsNotMarked()
+
+	/**
+	 * A failed persist is logged and reported as not marked.
+	 *
+	 * @return void
+	 */
+	public function testAFailedPersistIsLoggedAndReportedAsNotMarked(): void {
+		$mapper = new class {
+			/**
+			 * @param object $object The entity.
+			 *
+			 * @return object
+			 */
+			public function update(object $object): object {
+				throw new \RuntimeException('disk full');
+			}//end update()
+		};
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())
+			->method('warning')
+			->with('RetentionExpiryService: kon Employee niet opslaan: disk full');
+		$service = new RetentionExpiryService($this->container($this->retentionService(), $mapper, null), $this->settings(true), $logger);
+
+		$result = $service->markEndedEmployee($this->entity(['endDate' => '2017-05-31'], []), new DateTimeImmutable(self::TODAY), true);
+
+		$this->assertSame(['eligible' => true, 'marked' => false, 'floor' => '2024-12-31'], $result);
+
+	}//end testAFailedPersistIsLoggedAndReportedAsNotMarked()
+
+	/**
+	 * A schema that cannot be loaded is logged and skipped; ineligible records are not counted.
+	 *
+	 * @return void
+	 */
+	public function testAnUnloadableSchemaIsSkippedAndIneligibleRecordsAreNotCounted(): void {
+		$employee = $this->entity(['startDate' => '2010-01-01'], []);
+		$objects = new class($employee) {
+			/**
+			 * @var string
+			 */
+			private string $schema = '';
+
+			/**
+			 * @param object $employee The one employee.
+			 */
+			public function __construct(private readonly object $employee) {
+
+			}//end __construct()
+
+			/**
+			 * @param string $register Register slug.
+			 *
+			 * @return static
+			 */
+			public function setRegister(string $register): static {
+				return $this;
+			}//end setRegister()
+
+			/**
+			 * @param string $schema Schema slug.
+			 *
+			 * @return static
+			 */
+			public function setSchema(string $schema): static {
+				$this->schema = $schema;
+				return $this;
+			}//end setSchema()
+
+			/**
+			 * @param array<string, mixed> $config        Query config.
+			 * @param bool                 $_rbac         RBAC flag.
+			 * @param bool                 $_multitenancy Multitenancy flag.
+			 *
+			 * @return array<int, mixed>
+			 */
+			public function findAll(array $config=[], bool $_rbac=true, bool $_multitenancy=true): array {
+				if ($this->schema === 'Employee') {
+					return [$this->employee, 'not-an-object'];
+				}
+
+				throw new \RuntimeException('no schema ' . $this->schema);
+			}//end findAll()
+		};
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->atLeastOnce())
+			->method('warning')
+			->with($this->stringStartsWith('RetentionExpiryService: kon '));
+		$service = new RetentionExpiryService($this->container($this->retentionService(), $this->mapper(), $objects), $this->settings(true), $logger);
+
+		$this->assertSame(
+			['enabled' => true, 'released' => 0, 'marked' => 0, 'wouldRelease' => 0, 'wouldMark' => 0],
+			$service->run(new DateTimeImmutable(self::TODAY))
+		);
+
+	}//end testAnUnloadableSchemaIsSkippedAndIneligibleRecordsAreNotCounted()
+
+	/**
+	 * An ObjectEntity double whose retention block cannot be read, and whose payload can only when given.
+	 *
+	 * @param array<string, mixed>|null $data Payload, or null for an unreadable payload.
+	 *
+	 * @return object
+	 */
+	private function brokenEntity(?array $data=null): object {
+		return new class($data) {
+			/**
+			 * @param array<string, mixed>|null $data Payload.
+			 */
+			public function __construct(private readonly ?array $data) {
+
+			}//end __construct()
+
+			/**
+			 * @return array<string, mixed>
+			 */
+			public function getObject(): array {
+				if ($this->data === null) {
+					throw new \RuntimeException('payload unreadable');
+				}
+
+				return $this->data;
+			}//end getObject()
+
+			/**
+			 * @return array<string, mixed>
+			 */
+			public function getRetention(): array {
+				throw new \RuntimeException('retention unreadable');
+			}//end getRetention()
+		};
+
+	}//end brokenEntity()
+
+	/**
 	 * Build a walk over one lapsed payslip and one long-ended employee.
 	 *
 	 * @param bool $enabled The admin switch.
