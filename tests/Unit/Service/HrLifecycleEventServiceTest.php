@@ -39,6 +39,7 @@ use OCA\Humaniq\Tests\Unit\Support\FakeContainer;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventDispatcher;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
 class HrLifecycleEventServiceTest extends TestCase {
@@ -182,6 +183,30 @@ class HrLifecycleEventServiceTest extends TestCase {
 		self::assertSame(1, $this->service()->emit('sickleavecase', null, $case));
 		self::assertCount(1, $this->sent);
 	}//end testATypedDispatchFailureDoesNotStopTheWebhook()
+
+	/**
+	 * Without a webhook service the moment is still dispatched typed, the send is logged and not counted.
+	 *
+	 * @return void
+	 */
+	public function testAWebhookThatCannotBeSentIsLoggedAndNotCounted(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::once())->method('warning')->with(
+			'humaniq: HR lifecycle CloudEvent not sent (no subscriber or OpenRegister unavailable)',
+			self::callback(static fn (array $context): bool => $context['eventName'] === 'nl.conduction.hrmq.sickness.reported' && str_contains((string)$context['exception'], 'WebhookService'))
+		);
+		$dispatcher = $this->createMock(IEventDispatcher::class);
+		$dispatcher->expects(self::once())->method('dispatchTyped')->with(self::isInstanceOf(SicknessReportedEvent::class));
+		$service = new HrLifecycleEventService(
+			moments: new HrLifecycleMoments($this->gateway()),
+			gateway: $this->gateway(),
+			container: new FakeContainer([]),
+			eventDispatcher: $dispatcher,
+			logger: $logger
+		);
+
+		self::assertSame(0, $service->emit('sickleavecase', null, ['id' => 'sick-1', 'employeeId' => 'emp-sam', 'firstSickDay' => '2026-09-21', 'status' => 'gemeld']));
+	}//end testAWebhookThatCannotBeSentIsLoggedAndNotCounted()
 
 	/**
 	 * The service over the store, with a webhook spy and a recording dispatcher.
