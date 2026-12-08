@@ -575,6 +575,27 @@ class LeaveBalanceProjectionServiceTest extends TestCase {
 	}//end testOnlyTheBalancesOwnApprovedRequestsCount()
 
 	/**
+	 * A request without a start date never counts; one without an end date counts in its start year only.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/leave-management/spec.md#REQ-LEAVE-POST-001
+	 */
+	public function testARequestCountsByItsStartYearWhenItHasNoEnd(): void {
+		$request = ['employeeId' => 'emp-1', 'leaveType' => 'holiday', 'status' => 'approved', 'hours' => 4];
+		$projection = LeaveHoursCalculator::usedHoursFor(
+			[
+				['id' => 'r-undated', 'endDate' => '2026-03-02'] + $request,
+				['id' => 'r-open', 'startDate' => '2026-03-02'] + $request,
+				['id' => 'r-open-2025', 'startDate' => '2025-12-30'] + $request,
+			],
+			$this->balance()
+		);
+
+		$this->assertSame(['usedHours' => 4.0, 'underivable' => []], $projection);
+	}//end testARequestCountsByItsStartYearWhenItHasNoEnd()
+
+	/**
 	 * A derived request spanning New Year splits across both years.
 	 *
 	 * @return void
