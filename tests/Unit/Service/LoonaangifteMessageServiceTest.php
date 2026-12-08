@@ -528,4 +528,26 @@ class LoonaangifteMessageServiceTest extends TestCase {
 		return $this->store->findAll();
 	}//end rowsOf()
 
+	/**
+	 * A tree the XSD refuses gives no message and a blocking finding per
+	 * schema error, after the findings already made.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/loonaangifte-correction/spec.md#REQ-LHC-002
+	 */
+	public function testAnInvalidTreeIsABlockingFinding(): void {
+		$year = \OCA\Humaniq\Payroll\Loonaangifte\LoonaangifteYear::forYear(2026);
+		$earlier = ['kind' => 'missing-bsn', 'severity' => 'blocking', 'employeeId' => 'emp-1', 'element' => 'SofiNr', 'problem' => 'x'];
+
+		[$message, $findings] = $this->serviceWithRelNr('12345')->validated([], $year, 'leeg.xml', [$earlier]);
+
+		self::assertNull($message);
+		self::assertSame($earlier, $findings[0]);
+		self::assertGreaterThan(1, count($findings));
+		self::assertSame('schema-invalid', $findings[1]['kind']);
+		self::assertSame('blocking', $findings[1]['severity']);
+		self::assertStringStartsWith('Het bericht voldoet niet aan het XSD van de Belastingdienst: ', $findings[1]['problem']);
+	}//end testAnInvalidTreeIsABlockingFinding()
+
 }//end class

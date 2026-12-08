@@ -132,4 +132,22 @@ class CompCycleBudgetTest extends TestCase {
 		$this->assertNull($result['euro']['budget']);
 		$this->assertNull($result['euro']['left']);
 	}//end testACycleWithoutABudget()
+
+	/**
+	 * A float amount is rounded to whole cents; a budget that is no number is no budget.
+	 *
+	 * @return void
+	 */
+	public function testFloatAmountsRoundAndTextIsNoBudget(): void {
+		$result = $this->budget(
+			[['status' => 'proposed', 'currentSalary' => 100000.4, 'proposedSalary' => 110000.6]]
+		)->forCycle(['id' => 'cycle-1', 'budgetAmount' => 20000.5]);
+
+		$this->assertSame(20001, $result['budgetAmount']);
+		$this->assertSame(10001, $result['used']);
+		$this->assertSame(10000, $result['left']);
+
+		$none = $this->budget([])->forCycle(['id' => 'cycle-1', 'budgetAmount' => 'tienduizend']);
+		$this->assertNull($none['budgetAmount']);
+	}//end testFloatAmountsRoundAndTextIsNoBudget()
 }//end class
