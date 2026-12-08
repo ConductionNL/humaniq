@@ -48,6 +48,20 @@ class TeamDigestNodeTest extends FlowNodeTestCase {
 	private FakeObjectStore $store;
 
 	/**
+	 * The node names itself, says what it does and shows the app icon.
+	 *
+	 * @return void
+	 */
+	public function testTheNodeDescribesItself(): void {
+		$node = $this->node();
+
+		self::assertSame('humaniq.team-digest', $node->getId());
+		self::assertSame('Compose the daily team message', $node->getDisplayName());
+		self::assertSame('Say who in a department is away today and until when, and whose birthday it is, without a leave type, reason or age.', $node->getDescription());
+		self::assertSame('/apps/humaniq/img/app-dark.svg', $node->getIcon());
+	}//end testTheNodeDescribesItself()
+
+	/**
 	 * Team Burgerzaken with a sub-team, one member on leave until Friday, one
 	 * off sick, one with a shared birthday, one with a birthday not shared.
 	 *
