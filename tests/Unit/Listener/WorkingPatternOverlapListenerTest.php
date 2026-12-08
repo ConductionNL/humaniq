@@ -38,6 +38,7 @@ use OCA\Humaniq\Service\WorkingHoursService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
+use OCP\EventDispatcher\Event;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
@@ -195,4 +196,49 @@ class WorkingPatternOverlapListenerTest extends TestCase {
 
 		$this->assertTrue($event->isPropagationStopped(), 'An unchecked pattern is refused, not accepted');
 	}//end testAFailedLookupFailsClosed()
+	/**
+	 * Writes of another schema, and events that are no write at all, are never looked up or refused.
+	 *
+	 * @return void
+	 */
+	public function testOtherSchemasAndOtherEventsAreUntouched(): void {
+		$gateway = $this->getMockBuilder(HoursRegisterGateway::class)
+			->disableOriginalConstructor()
+			->onlyMethods(['findFiltered', 'resolveSchemaSlug'])
+			->getMock();
+		$gateway->method('resolveSchemaSlug')->willReturnArgument(0);
+		$gateway->expects($this->never())->method('findFiltered');
+		$listener = new WorkingPatternOverlapListener(gateway: $gateway, workingHours: new WorkingHoursService(), logger: new NullLogger());
+
+		$entity = new ObjectEntity();
+		$entity->setSchema('LeaveRequest');
+		$entity->setObject(['employeeId' => 'employee-jansen', 'validFrom' => '2026-03-01']);
+		$events = [new ObjectCreatingEvent($entity), new ObjectUpdatingEvent($entity, null), new Event()];
+
+		foreach ($events as $event) {
+			$listener->handle($event);
+			$this->assertFalse($event->isPropagationStopped());
+		}
+	}//end testOtherSchemasAndOtherEventsAreUntouched()
+
+	/**
+	 * A pattern without an employee or a start date cannot overlap and is not looked up.
+	 *
+	 * @return void
+	 */
+	public function testAPatternWithoutEmployeeOrStartIsNotLookedUp(): void {
+		$gateway = $this->getMockBuilder(HoursRegisterGateway::class)
+			->disableOriginalConstructor()
+			->onlyMethods(['findFiltered', 'resolveSchemaSlug'])
+			->getMock();
+		$gateway->method('resolveSchemaSlug')->willReturn('WorkingPattern');
+		$gateway->expects($this->never())->method('findFiltered');
+		$listener = new WorkingPatternOverlapListener(gateway: $gateway, workingHours: new WorkingHoursService(), logger: new NullLogger());
+
+		foreach ([['employeeId' => ' ', 'validFrom' => '2026-03-01'], ['employeeId' => 'employee-jansen', 'validFrom' => '']] as $payload) {
+			$event = $this->createEvent($payload);
+			$listener->handle($event);
+			$this->assertFalse($event->isPropagationStopped());
+		}
+	}//end testAPatternWithoutEmployeeOrStartIsNotLookedUp()
 }//end class

@@ -32,6 +32,7 @@ use OCA\Humaniq\Payroll\TaxTables;
 use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCA\Humaniq\Service\JurisdictionPackService;
 use OCA\Humaniq\Service\OrgResolutionService;
+use OCA\Humaniq\Service\RecordStoreInterface;
 use OCA\Humaniq\Service\SettingsService;
 use OCA\Humaniq\Service\TaxTableSetService;
 use OCA\Humaniq\Service\YearTransitionService;
@@ -41,7 +42,10 @@ use OCA\Humaniq\Tests\Unit\Support\FakeSchemaMapper;
 use OCA\Humaniq\Tests\Unit\Support\PackFixtures;
 use OCA\Humaniq\Tests\Unit\Support\RegisterSchemaValidator;
 use PHPUnit\Framework\TestCase;
+use OutOfBoundsException;
+use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use RuntimeException;
 
 /**
  * The upload, deactivation and year resolution of payroll packs and tables.
@@ -294,6 +298,171 @@ class PackUploadServiceTest extends TestCase {
 		self::assertFalse($answer['resolves']);
 		self::assertStringContainsString('NL 2028', $answer['message']);
 	}//end testAYearWithoutAPackSaysSo()
+
+	/**
+	 * REQ-JP-006 An unverified table leaf the pack resolves is stamped on the stored pack, not blocked.
+	 *
+	 * @return void
+	 */
+	public function testAnUnverifiedLeafIsStampedAsProvenance(): void {
+		$tables = PackFixtures::tables();
+		$tables['parameters']['zvw']['inhouding']['verified'] = false;
+		$tables['parameters']['zvw']['inhouding']['checkAgainst'] = 'Belastingdienst nieuwsbrief';
+
+		$stored = $this->packs->upload(PackFixtures::pack(), false, $tables);
+
+		self::assertTrue($stored['active']);
+		self::assertSame('zvw.inhouding (onbevestigd)', $stored['provenance']);
+	}//end testAnUnverifiedLeafIsStampedAsProvenance()
+
+	/**
+	 * REQ-JP-006 A placeholder table leaf is stamped as a placeholder.
+	 *
+	 * @return void
+	 */
+	public function testAPlaceholderLeafIsStampedAsPlaceholder(): void {
+		$tables = PackFixtures::tables();
+		$tables['parameters']['zvw']['inhouding']['placeholder'] = true;
+
+		$stored = $this->packs->upload(PackFixtures::pack(), false, $tables);
+
+		self::assertSame('zvw.inhouding (placeholder)', $stored['provenance']);
+	}//end testAPlaceholderLeafIsStampedAsPlaceholder()
+
+	/**
+	 * A pack uploaded without tables whose declared tables do not exist is refused.
+	 *
+	 * @return void
+	 */
+	public function testAPackWhoseDeclaredTablesDoNotExistIsRefused(): void {
+		try {
+			$this->packs->upload(PackFixtures::pack(95150, 'nl-2031'));
+			self::fail('a pack without its tables must be refused');
+		} catch (DslException $e) {
+			self::assertStringContainsString('"nl-2031" bestaat niet', $e->getMessage());
+			self::assertNotNull($e->getPrevious());
+		}
+
+		self::assertSame([], $this->store->state->saves);
+	}//end testAPackWhoseDeclaredTablesDoNotExistIsRefused()
+
+	/**
+	 * REQ-PKU-003 Deactivating an unknown pack id is refused.
+	 *
+	 * @return void
+	 */
+	public function testDeactivatingAnUnknownPackIsRefused(): void {
+		$this->expectException(OutOfBoundsException::class);
+		$this->expectExceptionMessage('Geen geüpload pack met id missing.');
+		$this->packs->deactivate('missing');
+	}//end testDeactivatingAnUnknownPackIsRefused()
+
+	/**
+	 * REQ-PKU-001 The list drops the documents, stamps origin and engine version, newest year first.
+	 *
+	 * @return void
+	 */
+	public function testListSortsNewestYearAndVersionFirstWithoutDocuments(): void {
+		$gateway = $this->createMock(RecordStoreInterface::class);
+		$gateway->expects(self::once())
+			->method('loadAll')
+			->with('JurisdictionPack')
+			->willReturn(
+				[
+					['packId' => 'nl-2026', 'taxYear' => 2026, 'packVersion' => '1.0.0', 'document' => '{}'],
+					['packId' => 'nl-2027', 'taxYear' => 2027, 'packVersion' => '1.0.0', 'document' => '{}'],
+					['packId' => 'nl-2027', 'taxYear' => 2027, 'packVersion' => '1.0.1'],
+					['taxYear' => 2025],
+				]
+			);
+		$packs = new JurisdictionPackService(gateway: $gateway, validator: new PackValidator(), tableSets: $this->tableSets, logger: new NullLogger());
+
+		self::assertSame(
+			[
+				['packId' => 'nl-2027', 'taxYear' => 2027, 'packVersion' => '1.0.1', 'origin' => 'uploaded', 'engineVersion' => 'nl-2027@1.0.1'],
+				['packId' => 'nl-2027', 'taxYear' => 2027, 'packVersion' => '1.0.0', 'origin' => 'uploaded', 'engineVersion' => 'nl-2027@1.0.0'],
+				['packId' => 'nl-2026', 'taxYear' => 2026, 'packVersion' => '1.0.0', 'origin' => 'uploaded', 'engineVersion' => 'nl-2026@1.0.0'],
+				['taxYear' => 2025, 'origin' => 'uploaded', 'engineVersion' => '@'],
+			],
+			$packs->list()
+		);
+	}//end testListSortsNewestYearAndVersionFirstWithoutDocuments()
+
+	/**
+	 * REQ-JP-006 An unreadable pack store never falls through to "no uploaded pack".
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadablePackStoreIsLoggedAndRefused(): void {
+		$gateway = $this->createMock(RecordStoreInterface::class);
+		$gateway->expects(self::once())
+			->method('findFiltered')
+			->with('JurisdictionPack', ['jurisdiction' => 'NL', 'taxYear' => 2027, 'active' => true])
+			->willThrowException(new RuntimeException('db down'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::once())
+			->method('error')
+			->with('humaniq: kon geüploade jurisdictiepacks niet lezen: db down', self::arrayHasKey('exception'));
+		$packs = new JurisdictionPackService(gateway: $gateway, validator: new PackValidator(), tableSets: $this->tableSets, logger: $logger);
+
+		$this->expectException(DslException::class);
+		$this->expectExceptionMessageMatches('/niet stilzwijgend terugvallen/');
+		$packs->activePack('nl', 2027);
+	}//end testAnUnreadablePackStoreIsLoggedAndRefused()
+
+	/**
+	 * REQ-PKU-002 A pack whose tables were withdrawn resolves, but says its tables are not available.
+	 *
+	 * @return void
+	 */
+	public function testAPackWhoseTablesWereWithdrawnSaysTheTablesAreMissing(): void {
+		$this->packs->upload(PackFixtures::pack(), false, PackFixtures::tables());
+		$this->tableSets->deactivate('nl-2027');
+
+		$answer = $this->years()->resolution(' nl ', 2027);
+
+		self::assertTrue($answer['resolves']);
+		self::assertSame('NL', $answer['jurisdiction']);
+		self::assertSame('uploaded', $answer['tablesOrigin']);
+		self::assertSame(['passed' => false, 'message' => 'The tables nl-2027 this pack uses are not available.'], $answer['selfTest']);
+		self::assertSame([], $answer['provenance']);
+	}//end testAPackWhoseTablesWereWithdrawnSaysTheTablesAreMissing()
+
+	/**
+	 * REQ-PKU-002 Tables replaced afterwards with a rate that breaks the golden vector fail the self-test.
+	 *
+	 * @return void
+	 */
+	public function testReplacedTablesThatBreakTheGoldenVectorFailTheSelfTest(): void {
+		$this->packs->upload(PackFixtures::pack(), false, PackFixtures::tables());
+		$broken = PackFixtures::tables();
+		$broken['parameters']['zvw']['inhouding']['value'] = 48.5;
+		$this->tableSets->store($broken);
+
+		$answer = $this->years()->resolution('NL', 2027);
+
+		self::assertTrue($answer['resolves']);
+		self::assertFalse($answer['selfTest']['passed']);
+		self::assertStringContainsString('selfTest', $answer['selfTest']['message']);
+		self::assertSame([], $answer['provenance']);
+	}//end testReplacedTablesThatBreakTheGoldenVectorFailTheSelfTest()
+
+	/**
+	 * REQ-PKU-002 The self-test lists each unconfirmed leaf the pack resolves once.
+	 *
+	 * @return void
+	 */
+	public function testTheResolutionListsUnconfirmedLeaves(): void {
+		$tables = PackFixtures::tables();
+		$tables['parameters']['zvw']['inhouding']['verified'] = false;
+		$tables['parameters']['zvw']['inhouding']['checkAgainst'] = 'Belastingdienst nieuwsbrief';
+		$this->packs->upload(PackFixtures::pack(), false, $tables);
+
+		$answer = $this->years()->resolution('NL', 2027);
+
+		self::assertTrue($answer['selfTest']['passed']);
+		self::assertSame(['zvw.inhouding (unconfirmed)'], $answer['provenance']);
+	}//end testTheResolutionListsUnconfirmedLeaves()
 
 	/**
 	 * The year-transition service over the same two homes.

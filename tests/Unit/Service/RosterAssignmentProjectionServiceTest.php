@@ -106,4 +106,65 @@ class RosterAssignmentProjectionServiceTest extends TestCase {
 
 	}//end testUnparseableTimeYieldsNullPlannedClock()
 
+	/**
+	 * A non-numeric break and a time strtotime cannot read yield nulls.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableBreakOrTimeYieldsNull(): void {
+		$result = RosterAssignmentProjectionService::project(
+			['startTime' => '25:99', 'endTime' => '15:30', 'breakMinutes' => 'half uur'],
+			'2026-07-13'
+		);
+
+		$this->assertSame(['plannedStart' => null, 'plannedEnd' => null, 'plannedBreakMinutes' => null], $result);
+
+	}//end testAnUnreadableBreakOrTimeYieldsNull()
+
+	/**
+	 * withProjection fills only missing planned fields, and leaves an
+	 * assignment alone without a known shift or a date.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-003
+	 */
+	public function testWithProjectionFillsOnlyWhatIsMissing(): void {
+		$shifts = ['s-day' => ['startTime' => '07:00', 'endTime' => '15:30', 'breakMinutes' => 30]];
+
+		$projected = ['shiftId' => 's-day', 'date' => '2026-07-13', 'plannedStart' => '2026-07-13T08:00:00', 'plannedEnd' => '2026-07-13T16:00:00'];
+		$this->assertSame($projected, RosterAssignmentProjectionService::withProjection($projected, $shifts));
+
+		$unknownShift = ['shiftId' => 's-night', 'date' => '2026-07-13'];
+		$this->assertSame($unknownShift, RosterAssignmentProjectionService::withProjection($unknownShift, $shifts));
+
+		$undated = ['shiftId' => 's-day', 'date' => ''];
+		$this->assertSame($undated, RosterAssignmentProjectionService::withProjection($undated, $shifts));
+
+		$this->assertSame(
+			['shiftId' => 's-day', 'date' => '2026-07-13', 'plannedStart' => '2026-07-13T06:30:00', 'plannedEnd' => '2026-07-13T15:30:00', 'plannedBreakMinutes' => 30.0],
+			RosterAssignmentProjectionService::withProjection(['shiftId' => 's-day', 'date' => '2026-07-13', 'plannedStart' => '2026-07-13T06:30:00'], $shifts)
+		);
+
+	}//end testWithProjectionFillsOnlyWhatIsMissing()
+
+	/**
+	 * The planned clock index skips assignments without an employee or a date.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-004
+	 */
+	public function testPlannedClockIndexSkipsIncompleteAssignments(): void {
+		$index = RosterAssignmentProjectionService::plannedClockIndex(
+			[
+				['employeeId' => 'e1', 'date' => '2026-07-13', 'plannedStart' => '2026-07-13T07:00:00', 'plannedEnd' => '2026-07-13T15:30:00'],
+				['employeeId' => '', 'date' => '2026-07-13', 'plannedStart' => 'x'],
+				['employeeId' => 'e2', 'plannedStart' => 'x'],
+			]
+		);
+
+		$this->assertSame(['e1' => ['2026-07-13' => ['clockIn' => '2026-07-13T07:00:00', 'clockOut' => '2026-07-13T15:30:00']]], $index);
+
+	}//end testPlannedClockIndexSkipsIncompleteAssignments()
 }//end class

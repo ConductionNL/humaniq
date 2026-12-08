@@ -512,4 +512,84 @@ class WkrServiceTest extends TestCase {
 
 	}//end testAggregateSumsPayslipsAndDeclarationsPerAdministrationYear()
 
+	/**
+	 * An opening balance without an administration or a year is not added to any wage bill.
+	 *
+	 * @return void
+	 */
+	public function testAnOpeningBalanceWithoutAdministrationOrYearIsIgnored(): void {
+		[$service] = $this->service(
+			[
+				'PayrollRun' => [['id' => 'run-1', 'administrationId' => 'ADM-001']],
+				'Payslip' => [['id' => 'ps-1', 'payrollRunId' => 'run-1', 'period' => '2026-07', 'grossPay' => 100000.00, 'wkrUsed' => 0.00]],
+				'PayrollOpeningBalance' => [
+					['id' => 'ob-1', 'administrationId' => ' ', 'year' => 2026, 'grossWage' => 50000.00],
+					['id' => 'ob-2', 'administrationId' => 'ADM-001', 'grossWage' => 50000.00],
+				],
+				'WkrDeclaration' => [],
+			]
+		);
+
+		self::assertSame(100000.00, $service->assess('ADM-001', 2026)['assessment']['fiscaleLoonsom']);
+	}//end testAnOpeningBalanceWithoutAdministrationOrYearIsIgnored()
+
+	/**
+	 * A failed save is logged and reported as failed.
+	 *
+	 * @return void
+	 */
+	public function testAFailedSaveIsLoggedAndReported(): void {
+		$objects = new class {
+			/**
+			 * @param string $register Register slug.
+			 *
+			 * @return self
+			 */
+			public function setRegister(string $register): self {
+				return $this;
+			}//end setRegister()
+
+			/**
+			 * @param string $schema Schema name.
+			 *
+			 * @return self
+			 */
+			public function setSchema(string $schema): self {
+				return $this;
+			}//end setSchema()
+
+			/**
+			 * @param array<string, mixed> $options Query options.
+			 *
+			 * @return array<int, array<string, mixed>>
+			 */
+			public function findAll(array $options = []): array {
+				return [];
+			}//end findAll()
+
+			/**
+			 * @param mixed ...$args The call's arguments.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function saveObject(mixed ...$args): array {
+				throw new \RuntimeException('register read-only');
+			}//end saveObject()
+		};
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($objects);
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('getRegisterSlug')->willReturn('humaniq');
+		$settings->method('isOpenRegisterAvailable')->willReturn(true);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::once())
+			->method('error')
+			->with('WkrService: kon WkrAssessment niet opslaan: register read-only');
+
+		$outcome = (new WkrService($container, $settings, $logger))->assess('ADM-001', 2026);
+
+		self::assertSame('failed', $outcome['status']);
+		self::assertSame('Opslaan van de WKR-beoordeling is mislukt: register read-only', $outcome['message']);
+		self::assertNull($outcome['assessment']);
+	}//end testAFailedSaveIsLoggedAndReported()
 }//end class
