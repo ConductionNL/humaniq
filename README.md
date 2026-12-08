@@ -1,5 +1,7 @@
 # humaniq
 
+Mirror: https://codeberg.org/Conduction/humaniq (read-only; work and issues on GitHub)
+
 ConductionNL — Human Resources & Payroll administration for Dutch SMBs.
 
 Status: specs pending. See [openspec/](openspec/) for the change log.
