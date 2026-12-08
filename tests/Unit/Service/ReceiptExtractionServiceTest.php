@@ -798,16 +798,22 @@ class ReceiptExtractionServiceTest extends TestCase {
 	}//end testAFieldTheReceiptDoesNotCarryIsNotWritten()
 
 	/**
-	 * A backlog expense without an id is skipped.
+	 * A backlog row without an id is skipped without an attempt; a row whose
+	 * id is only under `@self` is attempted.
 	 *
 	 * @return void
 	 */
 	public function testBacklogSkipsAnExpenseWithoutId(): void {
-		[$service] = $this->service(['Expense' => [$this->emptyExpense(['id' => '']), $this->emptyExpense(['id' => 'expense-2'])]]);
+		$repository = $this->createMock(ReceiptExtractionRepository::class);
+		$repository->method('eligibleBacklogExpenses')->willReturn([['id' => ''], ['@self' => ['id' => 'expense-9']]]);
+		$repository->expects($this->once())->method('findExpense')->with('expense-9')->willReturn(null);
+		$container = $this->createMock(ContainerInterface::class);
+		$appManager = $this->createMock(IAppManager::class);
 
-		$results = $service->backlog(null, null);
+		$results = (new ReceiptExtractionService($container, $appManager, $repository))->backlog(null, null);
 
-		$this->assertSame(['expense-2'], array_column($results, 'expenseId'));
+		$this->assertSame(['expense-9'], array_column($results, 'expenseId'));
+		$this->assertSame('failed', $results[0]['status']);
 	}//end testBacklogSkipsAnExpenseWithoutId()
 
 }//end class
