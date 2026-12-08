@@ -150,4 +150,19 @@ class CalculationInputGoldenTest extends TestCase {
 
 	}//end inputs()
 
+	/**
+	 * A snapshot that is not a JSON object is refused, naming the decoder's reason.
+	 *
+	 * @return void
+	 */
+	public function testASnapshotThatIsNotAJsonObjectIsRefused(): void {
+		foreach (['{"grossMonthlySalaryCents":', '"just a string"'] as $json) {
+			try {
+				CalculationInput::fromCanonicalJson($json);
+				self::fail('A non-object snapshot must be refused: ' . $json);
+			} catch (\InvalidArgumentException $e) {
+				self::assertStringStartsWith('CalculationInput: engineInputSnapshot is not valid JSON (', $e->getMessage());
+			}
+		}
+	}//end testASnapshotThatIsNotAJsonObjectIsRefused()
 }//end class
