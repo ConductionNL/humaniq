@@ -79,7 +79,7 @@ class TimeEntryControllerTest extends TestCase {
 	 *
 	 * @return TimeEntryController The subject.
 	 */
-	private function controller(?string $uid, ?LoggerInterface $logger = null): TimeEntryController {
+	private function controller(?string $uid, ?LoggerInterface $logger = null, ?TimeEstimateService $estimates = null): TimeEntryController {
 		$session = $this->createMock(IUserSession::class);
 		if ($uid === null) {
 			$session->method('getUser')->willReturn(null);
@@ -95,7 +95,7 @@ class TimeEntryControllerTest extends TestCase {
 			$this->timers,
 			($logger ?? new NullLogger()),
 			$this->gateway,
-			$this->createMock(TimeEstimateService::class)
+			($estimates ?? $this->createMock(TimeEstimateService::class))
 		);
 	}//end controller()
 
@@ -400,5 +400,104 @@ class TimeEntryControllerTest extends TestCase {
 		$response = $this->controller('alice')->summary(' 2026-10-07 ');
 		$this->assertSame(['date' => '2026-10-07', 'hours' => 3.25, 'entries' => 2], $response->getData());
 	}//end testSummaryLogsAFailedReadAndSkipsEntriesWithoutHours()
+
+	/**
+	 * The estimate needs both halves of the object reference, and answers 400
+	 * before anything is read when either is blank.
+	 *
+	 * @return void
+	 */
+	public function testEstimateRefusesAnUnnamedObject(): void {
+		$this->gateway->expects($this->never())->method('findFiltered');
+
+		$controller = $this->controller('alice');
+		$response   = $controller->estimate(' ', 'case-uuid');
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(['error' => 'domainObjectType en domainObjectRef zijn verplicht.'], $response->getData());
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $controller->estimate('dossiq:case', null)->getStatus());
+	}//end testEstimateRefusesAnUnnamedObject()
+
+	/**
+	 * Without a session the estimate is 401 and nothing is read.
+	 *
+	 * @return void
+	 */
+	public function testEstimateRefusesWithoutASession(): void {
+		$this->gateway->expects($this->never())->method('findFiltered');
+
+		$response = $this->controller(null)->estimate('dossiq:case', 'case-uuid');
+
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+		$this->assertSame(['error' => 'Log in om de uren te bekijken.'], $response->getData());
+	}//end testEstimateRefusesWithoutASession()
+
+	/**
+	 * The estimate reads the estimates and entries of the trimmed object ref
+	 * and hands both to the estimate service, answering its summary.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/hours-leaf/spec.md#REQ-HL-EST-002
+	 */
+	public function testEstimateSummarisesTheObjectsEstimatesAndEntries(): void {
+		$this->gateway->expects($this->exactly(2))
+			->method('findFiltered')
+			->willReturnCallback(
+				static function (string $schema, array $filters): array {
+					TestCase::assertSame(['domainObjectRef' => 'case-uuid'], $filters);
+
+					return [['schema' => $schema]];
+				}
+			);
+		$estimates = $this->createMock(TimeEstimateService::class);
+		$estimates->expects($this->once())
+			->method('summary')
+			->with(
+				[['schema' => 'TimeEstimate']],
+				[['schema' => 'TimeEntry']],
+				'dossiq:case',
+				'case-uuid'
+			)
+			->willReturn(['remaining' => 4.5]);
+
+		$response = $this->controller('alice', null, $estimates)->estimate(' dossiq:case ', ' case-uuid ');
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame(['remaining' => 4.5], $response->getData());
+	}//end testEstimateSummarisesTheObjectsEstimatesAndEntries()
+
+	/**
+	 * A failed read is a 500, logged with the exception class only.
+	 *
+	 * @return void
+	 */
+	public function testEstimateFailsClosedAndLogsTheClass(): void {
+		$this->gateway->method('findFiltered')->willThrowException(new \RuntimeException('register down'));
+		$logger = new RecordingLogger();
+
+		$response = $this->controller('alice', $logger)->estimate('dossiq:case', 'case-uuid');
+
+		$this->assertSame(Http::STATUS_INTERNAL_SERVER_ERROR, $response->getStatus());
+		$this->assertSame(['error' => 'De schatting kon niet worden gelezen.'], $response->getData());
+		$this->assertSame([['error', 'TimeEntryController: the estimate of an object could not be read.', ['exceptionClass' => \RuntimeException::class]]], $logger->records);
+	}//end testEstimateFailsClosedAndLogsTheClass()
+
+	/**
+	 * A refused start or stop answers 400 with the refusal's own sentence.
+	 *
+	 * @return void
+	 */
+	public function testARefusedStartOrStopKeepsItsMessage(): void {
+		$this->timers->method('start')->willThrowException(new HoursWriteRefusedException('Start geweigerd.'));
+		$this->timers->method('stop')->willThrowException(new HoursWriteRefusedException('Stop geweigerd.'));
+
+		$start = $this->controller('alice')->startTimer('dossiq:case', 'case-uuid');
+		$stop  = $this->controller('alice')->stopTimer();
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $start->getStatus());
+		$this->assertSame('Start geweigerd.', $start->getData()['error']);
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $stop->getStatus());
+		$this->assertSame('Stop geweigerd.', $stop->getData()['error']);
+	}//end testARefusedStartOrStopKeepsItsMessage()
 
 }//end class
