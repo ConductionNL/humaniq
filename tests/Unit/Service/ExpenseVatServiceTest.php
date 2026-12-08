@@ -120,4 +120,36 @@ final class ExpenseVatServiceTest extends TestCase {
 		self::assertSame(403, $controller('employee', ['period' => '2026-05'], false)->overview()->getStatus());
 		self::assertSame(30.0, $controller('finance', ['period' => '2026-05'])->overview()->getData()['totalVat']);
 	}//end testTheControllerAnswers()
+
+	/**
+	 * Without a period the controller reads last month; a failing read is a
+	 * 500 logged with the exception class only.
+	 *
+	 * @return void
+	 */
+	public function testTheControllerDefaultsToLastMonthAndFailsClosed(): void {
+		$session = $this->createMock(IUserSession::class);
+		$user    = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn('finance');
+		$session->method('getUser')->willReturn($user);
+		$request = $this->createMock(IRequest::class);
+		$request->method('getParam')->willReturnCallback(static fn (string $key, mixed $default = null): mixed => $default);
+
+		$lastMonth = (new \DateTimeImmutable('first day of last month'))->format('Y-m');
+		$answer    = (new ExpenseVatController($request, $this->service(), $session, $this->createMock(LoggerInterface::class)))->overview();
+		self::assertSame(200, $answer->getStatus());
+		self::assertSame($lastMonth, $answer->getData()['period']);
+
+		$access = $this->createMock(AnalyticsAccess::class);
+		$access->method('fullReaderAdministration')->willThrowException(new \RuntimeException('register down'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('error')
+			->with('ExpenseVatController: the VAT overview could not be read.', ['exceptionClass' => \RuntimeException::class]);
+		$failing = new ExpenseVatService($this->createMock(AnalyticsService::class), $access);
+
+		$response = (new ExpenseVatController($request, $failing, $session, $logger))->overview();
+
+		self::assertSame(500, $response->getStatus());
+		self::assertSame(['message' => 'VAT overview unavailable'], $response->getData());
+	}//end testTheControllerDefaultsToLastMonthAndFailsClosed()
 }//end class
