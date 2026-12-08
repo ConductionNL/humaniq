@@ -451,6 +451,20 @@ class EmployeeChangeRequestFlowTest extends TestCase {
 	}//end testAFieldTheWriterWasNotShownIsNoChange()
 
 	/**
+	 * A save that keeps the status, or moves it anywhere but a decision, is no decision: no stamps, no error.
+	 *
+	 * @return void
+	 */
+	public function testOnlyADecisionIsStamped(): void {
+		$none = ['stamps' => [], 'error' => null];
+
+		self::assertSame($none, $this->service->decide(['status' => 'ingediend'], ['status' => 'ingediend', 'toelichting' => 'typo']));
+		self::assertSame($none, $this->service->decide(['status' => 'goedgekeurd'], ['status' => 'goedgekeurd']));
+		self::assertSame($none, $this->service->decide(['status' => 'ingediend'], ['status' => 'ingetrokken']));
+		self::assertNotSame([], $this->service->decide(['status' => 'ingediend'], ['status' => 'goedgekeurd'])['stamps']);
+	}//end testOnlyADecisionIsStamped()
+
+	/**
 	 * The guard reads only employees: a salary field on another schema passes, and so does a create.
 	 *
 	 * @return void
