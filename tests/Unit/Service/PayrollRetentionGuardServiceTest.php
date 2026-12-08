@@ -367,7 +367,7 @@ class PayrollRetentionGuardServiceTest extends TestCase {
 	 *
 	 * @return PayrollRetentionGuardService
 	 */
-	private function buildService(object $retentionService, object $objectMapper): PayrollRetentionGuardService {
+	private function buildService(object $retentionService, object $objectMapper, ?LoggerInterface $logger = null): PayrollRetentionGuardService {
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			static function (string $id) use ($retentionService, $objectMapper) {
@@ -383,7 +383,7 @@ class PayrollRetentionGuardServiceTest extends TestCase {
 			}
 		);
 
-		return new PayrollRetentionGuardService($container, $this->createMock(LoggerInterface::class));
+		return new PayrollRetentionGuardService($container, ($logger ?? $this->createMock(LoggerInterface::class)));
 	}//end buildService()
 
 	/**
@@ -564,4 +564,95 @@ class PayrollRetentionGuardServiceTest extends TestCase {
 		$this->assertSame($entity, $place->invoke($service, $entity, 'AWR art. 52 lid 4'));
 		$this->assertEquals([new \OCA\OpenRegister\Service\HoldOrder(reason: 'AWR art. 52 lid 4')], $retention->orders);
 	}//end testAHoldIsPlacedThroughPlaceHoldWhenOffered()
+
+	/**
+	 * A non-object is never held, never under retention and never inherits.
+	 *
+	 * @return void
+	 */
+	public function testANonObjectIsNeverHeld(): void {
+		$retentionService = $this->fakeRetentionService(hasActiveLegalHold: true);
+		$objectMapper     = $this->fakeObjectMapper();
+		$service          = $this->buildService($retentionService, $objectMapper);
+
+		$this->assertSame(['held' => false, 'ceiling' => null, 'source' => null], $service->syncLegalHold(['retainedUntil' => '2999-01-01'], 'Payslip'));
+		$this->assertFalse($service->isUnderActiveRetention('payslip-uuid'));
+		$this->assertFalse($service->inheritLegalHold(null, 'GeneratedDocument', 'Payslip x'));
+		$this->assertSame([], $objectMapper->saved);
+	}//end testANonObjectIsNeverHeld()
+
+	/**
+	 * A hold that cannot be persisted is logged and reported as not held,
+	 * with the ceiling it would have had.
+	 *
+	 * @return void
+	 */
+	public function testAFailedPersistReportsNotHeldAndLogs(): void {
+		$future = date('Y-m-d', strtotime('+2 years'));
+		$mapper = new class {
+			/**
+			 * @param object $object The entity.
+			 *
+			 * @return object
+			 */
+			public function update(object $object): object {
+				throw new \RuntimeException('db locked');
+			}//end update()
+		};
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('PayrollRetentionGuardService: kon legal hold niet opslaan voor Payslip: db locked');
+		$retentionService = $this->fakeRetentionService(hasActiveLegalHold: false);
+
+		$result = $this->buildService($retentionService, $mapper, $logger)->syncLegalHold($this->fakeEntity(['retainedUntil' => $future], []), 'Payslip');
+
+		$this->assertSame(['held' => false, 'ceiling' => $future, 'source' => 'retainedUntil'], $result);
+		$this->assertCount(1, $retentionService->placeLegalHoldCalls);
+	}//end testAFailedPersistReportsNotHeldAndLogs()
+
+	/**
+	 * An entity whose getters throw has no ceiling and no period year, so
+	 * nothing is held.
+	 *
+	 * @return void
+	 */
+	public function testAnEntityWhoseGettersThrowIsNeitherHeldNorRetained(): void {
+		$entity = new class {
+			/**
+			 * @return array<string, mixed>
+			 */
+			public function getObject(): array {
+				throw new \RuntimeException('no payload');
+			}//end getObject()
+
+			/**
+			 * @return array<string, mixed>
+			 */
+			public function getRetention(): array {
+				throw new \RuntimeException('no retention');
+			}//end getRetention()
+		};
+		$retentionService = $this->fakeRetentionService(hasActiveLegalHold: false);
+		$objectMapper     = $this->fakeObjectMapper();
+		$service          = $this->buildService($retentionService, $objectMapper);
+
+		$this->assertSame(['held' => false, 'ceiling' => null, 'source' => null], $service->syncLegalHold($entity, 'Payslip'));
+		$this->assertSame(['held' => false, 'ceiling' => null], $service->placeStatutoryFloorHold($entity, 'Payslip', 'period', 7, 'AWR'));
+		$this->assertFalse($service->isUnderActiveRetention($entity));
+		$this->assertSame([], $retentionService->placeLegalHoldCalls);
+		$this->assertSame([], $objectMapper->saved);
+	}//end testAnEntityWhoseGettersThrowIsNeitherHeldNorRetained()
+
+	/**
+	 * Without a hold or immutable status, an open ceiling still counts as
+	 * active retention and a passed one does not.
+	 *
+	 * @return void
+	 */
+	public function testIsUnderActiveRetentionFollowsTheCeiling(): void {
+		$service = $this->buildService($this->fakeRetentionService(hasActiveLegalHold: false), $this->fakeObjectMapper());
+
+		$this->assertTrue($service->isUnderActiveRetention($this->fakeEntity(['retainedUntil' => date('Y-m-d', strtotime('+1 year'))], [])));
+		$this->assertFalse($service->isUnderActiveRetention($this->fakeEntity([], ['archiefactiedatum' => date('Y-m-d', strtotime('-1 year'))])));
+	}//end testIsUnderActiveRetentionFollowsTheCeiling()
 }//end class
