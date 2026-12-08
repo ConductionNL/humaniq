@@ -401,4 +401,199 @@ class InterviewSchedulingSyncTest extends TestCase {
 		$this->assertSame('failed', $run->results[0]['status']);
 		$this->assertSame($stored, $backend->objects[self::OBJECT]);
 	}//end testAFailedCancellationPutsTheEventBackSoTheNextSyncRetries()
+
+	/**
+	 * An engine without attendees or a scheduling calendar, over a backend.
+	 *
+	 * @param object $backend The backend double.
+	 *
+	 * @return array{0: InterviewSyncEngine, 1: InterviewSyncRun}
+	 */
+	private function plainEngine(object $backend): array {
+		$repository = $this->createMock(InterviewRepository::class);
+		$repository->method('resolveSummary')->willReturn('Sollicitatiegesprek — Beleidsmedewerker');
+
+		return [new InterviewSyncEngine($repository, new InterviewIcsRenderer()), new InterviewSyncRun(new InterviewCalendarTarget($backend, 7, self::PRINCIPAL, self::URI), [], [])];
+	}//end plainEngine()
+
+	/**
+	 * Without attendees the interviewers' ids go into the event as text.
+	 *
+	 * @return void
+	 */
+	public function testWithoutAttendeesTheInterviewersAreText(): void {
+		$backend = $this->backend();
+		[$engine, $run] = $this->plainEngine($backend);
+
+		$engine->syncInterview($run, $this->interview(), 'intv-1');
+
+		$this->assertSame('created', $run->results[0]['status']);
+		$this->assertSame(['create:' . self::OBJECT], $this->log);
+		$this->assertStringContainsString('DESCRIPTION:els\\, jan', $backend->objects[self::OBJECT]);
+		$this->assertStringNotContainsString('ATTENDEE', $backend->objects[self::OBJECT]);
+	}//end testWithoutAttendeesTheInterviewersAreText()
+
+	/**
+	 * A failing lookup of the existing event fails the interview and writes nothing.
+	 *
+	 * @return void
+	 */
+	public function testAFailingLookupFailsTheInterview(): void {
+		$backend = new class {
+			/**
+			 * Backend double: the lookup fails.
+			 *
+			 * @return mixed
+			 */
+			public function getCalendarObjectByUID($principal, $uid, $uri = null) {
+				throw new \RuntimeException('caldav down');
+			}
+		};
+		[$engine, $run] = $this->plainEngine($backend);
+
+		$engine->syncInterview($run, $this->interview(), 'intv-1');
+
+		$this->assertSame('failed', $run->results[0]['status']);
+		$this->assertSame('Kon bestaand kalenderobject niet opzoeken: caldav down', $run->results[0]['message']);
+	}//end testAFailingLookupFailsTheInterview()
+
+	/**
+	 * A backend that cannot create, update or delete fails each write with the
+	 * missing method named.
+	 *
+	 * @return void
+	 */
+	public function testABackendWithoutWriteMethodsFailsEachWrite(): void {
+		[$engine, $run] = $this->plainEngine(new class {
+		});
+		$engine->syncInterview($run, $this->interview(), 'intv-1');
+		$this->assertSame('failed', $run->results[0]['status']);
+		$this->assertSame('Aanmaken kalenderafspraak mislukt: CalDavBackend::createCalendarObject is not available.', $run->results[0]['message']);
+
+		$found = new class {
+			/**
+			 * Backend double: the event exists.
+			 *
+			 * @return mixed
+			 */
+			public function getCalendarObjectByUID($principal, $uid, $uri = null) {
+				return 'interviews/' . $uid . '.ics';
+			}
+		};
+		[$engine, $run] = $this->plainEngine($found);
+		$engine->syncInterview($run, $this->interview(), 'intv-1');
+		$this->assertSame('failed', $run->results[0]['status']);
+		$this->assertSame('Bijwerken kalenderafspraak mislukt: CalDavBackend::updateCalendarObject is not available.', $run->results[0]['message']);
+	}//end testABackendWithoutWriteMethodsFailsEachWrite()
+
+	/**
+	 * A reschedule on a backend that cannot delete fails and leaves the
+	 * stored copy, which is still there, untouched.
+	 *
+	 * @return void
+	 */
+	public function testARescheduleOnABackendThatCannotDeleteFails(): void {
+		$stored = $this->stored(['els@gemeente.example', 'jan@gemeente.example'], '20260801T090000Z');
+		$backend = new class([self::OBJECT => $stored]) {
+			/**
+			 * @param array<string, string> $objects Stored objects by URI.
+			 */
+			public function __construct(public array $objects) {
+			}
+
+			/**
+			 * Backend double: getCalendarObjectByUID.
+			 *
+			 * @return mixed
+			 */
+			public function getCalendarObjectByUID($principal, $uid, $uri = null) {
+				return 'interviews/' . $uid . '.ics';
+			}
+
+			/**
+			 * Backend double: getCalendarObject.
+			 *
+			 * @return mixed
+			 */
+			public function getCalendarObject($calendarId, $objectUri) {
+				return ['calendardata' => $this->objects[$objectUri]];
+			}
+		};
+		[$engine, $run] = $this->engine($backend);
+
+		$engine->syncInterview($run, $this->interview(), 'intv-1');
+
+		$this->assertSame('failed', $run->results[0]['status']);
+		$this->assertStringContainsString('CalDavBackend::deleteCalendarObject is not available.', $run->results[0]['message']);
+		$this->assertSame($stored, $backend->objects[self::OBJECT]);
+		$this->assertSame([], $this->sent);
+	}//end testARescheduleOnABackendThatCannotDeleteFails()
+
+	/**
+	 * When putting the stored copy back fails too, the reschedule still
+	 * reports its own failure.
+	 *
+	 * @return void
+	 */
+	public function testAFailedRestoreStillReportsTheRescheduleFailure(): void {
+		$stored = $this->stored(['els@gemeente.example', 'jan@gemeente.example'], '20260801T090000Z');
+		$backend = $this->backend([self::OBJECT => $stored]);
+		$failingBackend = new class($backend) {
+			/**
+			 * @param object $inner The backend that stores.
+			 */
+			public function __construct(private object $inner) {
+				$this->objects = &$inner->objects;
+			}
+
+			/**
+			 * @var array<string, string>
+			 */
+			public array $objects;
+
+			/**
+			 * Backend double: getCalendarObjectByUID.
+			 *
+			 * @return mixed
+			 */
+			public function getCalendarObjectByUID($principal, $uid, $uri = null) {
+				return $this->inner->getCalendarObjectByUID($principal, $uid, $uri);
+			}
+
+			/**
+			 * Backend double: getCalendarObject.
+			 *
+			 * @return mixed
+			 */
+			public function getCalendarObject($calendarId, $objectUri) {
+				return $this->inner->getCalendarObject($calendarId, $objectUri);
+			}
+
+			/**
+			 * Backend double: deleteCalendarObject.
+			 *
+			 * @return mixed
+			 */
+			public function deleteCalendarObject($calendarId, $objectUri) {
+				$this->inner->deleteCalendarObject($calendarId, $objectUri);
+			}
+
+			/**
+			 * Backend double: the restore write fails.
+			 *
+			 * @return mixed
+			 */
+			public function createCalendarObject($calendarId, $objectUri, $data) {
+				throw new \RuntimeException('disk full');
+			}
+		};
+		[$engine, $run] = $this->engine($failingBackend, failOn: 'DTSTART:20260803T100000Z');
+
+		$engine->syncInterview($run, $this->interview(), 'intv-1');
+
+		$this->assertSame('failed', $run->results[0]['status']);
+		$this->assertStringContainsString('refused', $run->results[0]['message']);
+		$this->assertSame(['delete:' . self::OBJECT], $this->log);
+		$this->assertArrayNotHasKey(self::OBJECT, $backend->objects);
+	}//end testAFailedRestoreStillReportsTheRescheduleFailure()
 }//end class
