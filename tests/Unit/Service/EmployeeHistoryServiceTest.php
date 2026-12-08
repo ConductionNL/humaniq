@@ -229,6 +229,26 @@ class EmployeeHistoryServiceTest extends TestCase {
 	}//end testTheEmploymentsAnswerNamesItsBasisAndThisYearsLeave()
 
 	/**
+	 * An ended contract adds its end event; a pay change stamped applied
+	 * without any readable date adds nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnEndedContractEndsAndAnUndatedPayChangeIsDropped(): void {
+		$rows = [
+			'EmploymentContract' => [['id' => 'c-1', 'employeeId' => 'emp-1', 'type' => 'temporary', 'startDate' => '2024-01-01', 'endDate' => '2024-12-31']],
+			'CompAdjustment' => [['id' => 'ca-9', 'employeeId' => 'emp-1', 'effectiveDate' => 'onbekend', 'appliedAt' => 'ja', 'status' => 'effective']],
+		];
+
+		$events = $this->service()->historyFor('emp-1', $rows);
+
+		$this->assertSame(['contract-end@2024-12-31', 'contract-start@2024-01-01'], array_map(static fn (array $e): string => $e['kind'] . '@' . $e['start'], $events));
+		$this->assertSame('temporary', $events[0]['detail']);
+		$this->assertNotContains('ca-9', array_column($events, 'id'));
+
+	}//end testAnEndedContractEndsAndAnUndatedPayChangeIsDropped()
+
+	/**
 	 * The service under test.
 	 *
 	 * @return EmployeeHistoryService
