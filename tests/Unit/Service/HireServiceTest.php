@@ -281,6 +281,8 @@ class HireServiceTest extends TestCase {
 		self::assertSame('not-found', $this->service()->hire('app-none', ['startDate' => '2026-11-01', 'lastName' => 'X'])['outcome']);
 		self::assertSame('invalid', $this->service()->hire('app-sanne', ['startDate' => '1 november', 'lastName' => 'de Boer'])['outcome']);
 		self::assertSame('invalid', $this->service()->hire('app-sanne', ['startDate' => '2026-11-01', 'lastName' => ' '])['outcome']);
+		$birth = $this->service()->hire('app-sanne', ['startDate' => '2026-11-01', 'lastName' => 'de Boer', 'dateOfBirth' => '12-07-1994']);
+		self::assertSame(['invalid', 'The date of birth must be a date, as YYYY-MM-DD.'], [$birth['outcome'], $birth['message'] ?? null]);
 		self::assertSame('invalid', $this->service()->hire('app-sanne', ['startDate' => '2026-11-01', 'lastName' => 'X', 'attachToEmployeeId' => 'emp-none'])['outcome']);
 		self::assertSame([], $this->saved);
 	}//end testRefusals()

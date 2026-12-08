@@ -106,6 +106,7 @@ class LeaveTypeAndScheduleTest extends TestCase {
 		$this->assertSame('Vakantie', ($byCode['label'] ?? null), 'The stored enum value must still find its type');
 		$this->assertSame('Vakantie', ($byUuid['label'] ?? null), 'A uuid reference resolves too');
 		$this->assertNull($this->resolver->resolve(request: ['leaveType' => 'zorgverlof'], types: $this->types()));
+		$this->assertNull($this->resolver->resolve(request: ['leaveType' => '  '], types: [['id' => '', 'code' => '']]), 'A request without a leave type resolves none, not a type without an id.');
 	}//end testAnOldRequestResolvesItsTypeByCode()
 
 	/**

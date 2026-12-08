@@ -309,6 +309,17 @@ class SettleShippedExampleClaimTest extends TestCase {
 	}//end testTheUnchangedExampleClaimIsSettled()
 
 	/**
+	 * The step names what it does in the upgrade log.
+	 *
+	 * @return void
+	 */
+	public function testTheStepNamesItself(): void {
+		$step = new SettleShippedExampleClaim($this->createMock(RecordStoreInterface::class), new InternalWriteMarker(), $this->createMock(\OCA\Humaniq\Kernel\Contracts\OpenRegisterAvailabilityInterface::class), $this->createMock(LoggerInterface::class));
+
+		self::assertSame('Settle the shipped example expense claim', $step->getName());
+	}//end testTheStepNamesItself()
+
+	/**
 	 * A changed field, another employee, a payroll run or a missing employee
 	 * leaves the claim alone.
 	 *
