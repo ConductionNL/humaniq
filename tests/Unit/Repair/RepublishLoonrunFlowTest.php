@@ -22,6 +22,8 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Repair;
 
+use OCA\Humaniq\Kernel\Contracts\LoonrunFlowRepairServiceInterface;
+use OCA\Humaniq\Kernel\Contracts\ShippedFlowPublisherInterface;
 use OCA\Humaniq\Repair\RepublishLoonrunFlow;
 use OCA\Humaniq\Service\FlowGraphKeypaths;
 use OCA\Humaniq\Service\LoonrunFlowRepairService;
@@ -197,5 +199,25 @@ class RepublishLoonrunFlowTest extends TestCase {
 		);
 
 	}//end testTheShippedFlowsAreReportedAfterTheLoonrunRepair()
+
+	/**
+	 * A publisher that throws warns the operator and logs, after the repair's own line.
+	 *
+	 * @return void
+	 */
+	public function testAFailingPublisherWarnsAndLogs(): void {
+		$repair = $this->createMock(LoonrunFlowRepairServiceInterface::class);
+		$repair->method('repair')->willReturn(['status' => 'repaired', 'detail' => 'The exit now follows the decision.']);
+		$publisher = $this->createMock(ShippedFlowPublisherInterface::class);
+		$publisher->expects(self::once())->method('publishAll')->willThrowException(new \RuntimeException('flow store locked'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::once())->method('error')->with('Humaniq: shipped flow publishing failed', ['exception' => 'flow store locked']);
+		$output = $this->createMock(IOutput::class);
+		$output->expects(self::once())->method('info')->with('Loonrun flow repair: repaired. The exit now follows the decision.');
+		$output->expects(self::once())->method('warning')->with('Could not publish the shipped flows: flow store locked');
+
+		(new RepublishLoonrunFlow($repair, $logger, $publisher))->run($output);
+
+	}//end testAFailingPublisherWarnsAndLogs()
 
 }//end class
