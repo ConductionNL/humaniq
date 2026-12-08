@@ -44,6 +44,9 @@ use OCA\Humaniq\Service\InterviewRepository;
 use OCA\Humaniq\Service\SettingsService;
 use OCA\Humaniq\Tests\Unit\Support\AppConfigValues;
 use OCP\AppFramework\Services\IAppConfig;
+use OCP\Calendar\IManager;
+use OCP\IUser;
+use OCP\IUserManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -466,6 +469,8 @@ class InterviewCalendarServiceTest extends TestCase {
 	 * @param bool $calendarExists Whether the fake calendar resolves.
 	 * @param object|null $backendOverride A CalDavBackend double to use instead of InterviewFakeCalDavBackend.
 	 * @param object|null $objectServiceOverride A fake ObjectService to reuse instead of building a fresh one (carries persisted writes forward across two sync() calls).
+	 * @param IUserManager|null $users Names the interviewers as attendees.
+	 * @param IManager|null $calendarManager Delivers an event to its attendees' own calendars.
 	 *
 	 * @return array{0: InterviewCalendarService, 1: InterviewFakeCalDavBackend|object, 2: object}
 	 */
@@ -476,6 +481,8 @@ class InterviewCalendarServiceTest extends TestCase {
 		bool $calendarExists = true,
 		?object $backendOverride = null,
 		?object $objectServiceOverride = null,
+		?IUserManager $users = null,
+		?IManager $calendarManager = null,
 	): array {
 		$fakeObjects = ($objectServiceOverride ?? $this->fakeObjectService($rowsBySchema));
 		$fakeBackend = ($backendOverride ?? new InterviewFakeCalDavBackend($principal, $calendarUri, 1, $calendarExists));
@@ -505,7 +512,7 @@ class InterviewCalendarServiceTest extends TestCase {
 
 		$logger = $this->createMock(LoggerInterface::class);
 
-		return [new InterviewCalendarService($container, $calendars, new InterviewRepository($container, $settings, $logger), $logger), $fakeBackend, $fakeObjects];
+		return [new InterviewCalendarService($container, $calendars, new InterviewRepository($container, $settings, $logger), $logger, $users, $calendarManager), $fakeBackend, $fakeObjects];
 	}//end service()
 
 	/**
@@ -681,6 +688,36 @@ class InterviewCalendarServiceTest extends TestCase {
 		$this->assertSame('scheduled', $saved['object']['status']);
 
 	}//end testFirstSyncCreatesAndStampsTheUid()
+
+	/**
+	 * REQ-INTV-010: with the user and calendar managers wired in, the
+	 * interviewers become attendees; without a scheduling calendar for the
+	 * target the event is still written through the backend.
+	 *
+	 * @return void
+	 */
+	public function testWiredManagersNameTheInterviewersAsAttendees(): void {
+		$user = $this->createMock(IUser::class);
+		$user->method('getDisplayName')->willReturn('Els Bakker');
+		$user->method('getEMailAddress')->willReturn('els@example.nl');
+		$users = $this->createMock(IUserManager::class);
+		$users->method('get')->willReturnCallback(static fn (string $uid): ?IUser => ($uid === 'els' ? $user : null));
+		$calendarManager = $this->createMock(IManager::class);
+		$calendarManager->expects($this->once())->method('getCalendarsForPrincipal')->willReturn([]);
+
+		[$service, $backend] = $this->service(
+			[
+				'Interview' => [$this->scheduledInterview(['interviewers' => ['els']])],
+				'job-application' => [$this->application()],
+				'Vacancy' => [$this->vacancy()],
+			],
+			users: $users,
+			calendarManager: $calendarManager
+		);
+
+		$this->assertSame('created', $this->findOutcome($service->sync(), 'intv-1')['status']);
+		$this->assertStringContainsString('mailto:els@example.nl', $backend->calendarData('hrmq-interview-intv-1.ics'));
+	}//end testWiredManagersNameTheInterviewersAsAttendees()
 
 	/**
 	 * REQ-INTV-003 Scenario "Second consecutive sync with no changes is a
