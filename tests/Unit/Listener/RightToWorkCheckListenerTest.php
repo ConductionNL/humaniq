@@ -309,4 +309,22 @@ class RightToWorkCheckListenerTest extends TestCase {
 		$this->listenerOver($recorder, new InternalWriteMarker(), $logger)->handle(new ObjectCreatedEvent($this->entity(['employeeId' => self::EMPLOYEE, 'result' => 'geslaagd'])));
 	}//end testAFailingFollowUpIsLogged()
 
+	/**
+	 * A check naming an onboarding that does not exist is decided on the
+	 * employee's own start date, and ticks no onboarding.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownOnboardingFallsBackToTheEmployee(): void {
+		$check = ['onboardingId' => 'onb-gone', 'employeeId' => self::EMPLOYEE, 'documentType' => 'paspoort', 'nationality' => 'NLD', 'documentExpiry' => '2031-03-09'];
+		$stamped = $this->create($check);
+
+		self::assertSame(self::EMPLOYEE, $stamped['employeeId']);
+		self::assertSame('geslaagd', $stamped['result']);
+
+		$this->created(array_merge($check, $stamped));
+		self::assertFalse($this->store->state->objects['Onboarding'][self::ONBOARDING]['widCheckDone']);
+		self::assertArrayNotHasKey('onb-gone', $this->store->state->objects['Onboarding']);
+	}//end testAnUnknownOnboardingFallsBackToTheEmployee()
+
 }//end class
