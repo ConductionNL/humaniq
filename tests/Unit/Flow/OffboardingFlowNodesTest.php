@@ -114,6 +114,21 @@ class OffboardingFlowNodesTest extends TestCase {
 	}//end testEveryItemCarriesTheOutcomeAndTheStepsAreAdminOnly()
 
 	/**
+	 * The revoke step names and describes itself through l10n.
+	 *
+	 * @return void
+	 */
+	public function testTheRevokeStepNamesItselfThroughL10n(): void {
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->expects(self::exactly(2))->method('t')->willReturnCallback(static fn (string $text): string => 'NL:' . $text);
+		$node = new RevokeAccessNode($l10n, $this->createMock(IURLGenerator::class), $this->createMock(AccessRevocationService::class), '2026-09-29');
+
+		self::assertSame('humaniq.revoke-access', $node->getId());
+		self::assertSame('NL:Revoke the access of leavers', $node->getDisplayName());
+		self::assertStringStartsWith('NL:Disable the Nextcloud account of every leaver', $node->getDescription());
+	}//end testTheRevokeStepNamesItselfThroughL10n()
+
+	/**
 	 * Without a pinned day the step runs on today, stamped with the current time.
 	 *
 	 * @return void
