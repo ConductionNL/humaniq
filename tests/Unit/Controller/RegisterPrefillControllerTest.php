@@ -217,6 +217,24 @@ class RegisterPrefillControllerTest extends TestCase {
 	}//end testARefusedSaveAnswersConflict()
 
 	/**
+	 * An unreadable employee is 404; one without an administration has no basis and nothing is looked up.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableOrUnplacedEmployeeIsNotFilled(): void {
+		$controller = $this->controller(true);
+		$this->rbac->method('findOrNull')->willReturnOnConsecutiveCalls(null, ['bsn' => '999993653', 'administrationId' => '']);
+		$this->gateway->expects(self::never())->method('findFiltered');
+		$this->prefill->expects(self::never())->method('employee');
+
+		$missing = $controller->employee('gone');
+		self::assertSame([Http::STATUS_NOT_FOUND, ['message' => 'Medewerker niet gevonden.']], [$missing->getStatus(), $missing->getData()]);
+		$unplaced = $controller->employee('emp-1');
+		self::assertSame(Http::STATUS_FORBIDDEN, $unplaced->getStatus());
+		self::assertSame('no-legal-basis', $unplaced->getData()['reason']);
+	}//end testAnUnreadableOrUnplacedEmployeeIsNotFilled()
+
+	/**
 	 * Fill from BRP is offered to HR whose active administration records a basis, to nobody else.
 	 *
 	 * @return void

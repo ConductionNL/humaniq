@@ -160,6 +160,25 @@ class AdministrationControllerTest extends TestCase {
 	}//end testContextReturnsTheCallersResolvedContext()
 
 	/**
+	 * A session without a user activates nothing (404) and reads an empty context.
+	 *
+	 * @return void
+	 */
+	public function testASignedOutCallerActivatesNothingAndHasNoContext(): void {
+		$service = $this->createMock(AdministrationService::class);
+		$service->expects($this->never())->method('hasAccess');
+		$service->expects($this->never())->method('setActiveAdministrationId');
+		$service->expects($this->never())->method('context');
+		$session = $this->createMock(IUserSession::class);
+		$session->method('getUser')->willReturn(null);
+		$controller = new AdministrationController($this->createMock(IRequest::class), $service, $session);
+
+		$response = $controller->setActive('ADM-001');
+		$this->assertSame([404, ['error' => 'Niet ingelogd.']], [$response->getStatus(), $response->getData()]);
+		$this->assertSame(['activeAdministrationId' => null, 'administrations' => []], $controller->context()->getData());
+	}//end testASignedOutCallerActivatesNothingAndHasNoContext()
+
+	/**
 	 * Build an `AdministrationController` with the given (mocked)
 	 * `AdministrationService` and a session resolving to `$userId`.
 	 *
