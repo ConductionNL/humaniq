@@ -32,6 +32,7 @@ use OCA\Humaniq\Tests\Unit\Support\FakeObjectStore;
 use OCA\Humaniq\Tests\Unit\Support\FakeSchemaMapper;
 use OCA\Humaniq\Tests\Unit\Support\RegisterSchemaValidator;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 
@@ -266,5 +267,66 @@ class SalaryBureauExchangeServiceTest extends TestCase {
 		$this->store->setSchema($schema);
 		return $this->store->findAll();
 	}//end rowsOf()
+
+	/**
+	 * Compiling a concept handoff again deletes its earlier mutations before
+	 * writing the new ones, so they are never doubled.
+	 *
+	 * @return void
+	 */
+	public function testARecompileDeletesTheEarlierMutations(): void {
+		$first = $this->service->compile(administrationId: 'ADM-006', period: '2026-04', userId: 'hr-1');
+		$again = $this->service->compile(administrationId: 'ADM-006', period: '2026-04', userId: 'hr-1');
+
+		self::assertSame($first['handoffId'], $again['handoffId']);
+		self::assertSame(2, $again['mutationCount']);
+		self::assertCount(2, $this->rowsOf('PayrollHandoffMutation'));
+	}//end testARecompileDeletesTheEarlierMutations()
+
+	/**
+	 * A payslip already carrying its account and source is not written
+	 * again; one that cannot be stamped is logged and the intake still
+	 * answers.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/payroll-external-bureau-handoff/spec.md#REQ-PXB-004
+	 */
+	public function testAStampedPayslipIsLeftAndAFailedStampIsLogged(): void {
+		$gateway = $this->createMock(HoursRegisterGateway::class);
+		$gateway->method('findObjectData')->willReturn(['id' => 'h-1', 'administrationId' => 'ADM-006', 'period' => '2026-04']);
+		$gateway->method('findFiltered')->willReturnCallback(
+			static fn (string $schema): array => match ($schema) {
+				'Employee' => [
+					['id' => 'emp-a', 'nextcloudUserId' => 'anna', 'startDate' => '2025-01-01'],
+					['id' => 'emp-b', 'startDate' => '2025-01-01'],
+				],
+				'Payslip' => [
+					['id' => 'slip-a', 'employeeId' => 'emp-a', 'userId' => 'anna', 'externalSource' => 'external-bureau'],
+					['id' => 'slip-b', 'employeeId' => 'emp-b'],
+				],
+				default => [],
+			}
+		);
+		$saved = [];
+		$gateway->method('save')->willReturnCallback(
+			static function (array $payload, string $schema, ?string $uuid = null) use (&$saved): object {
+				$saved[] = $schema . ':' . $uuid;
+				if ($schema === 'Payslip') {
+					throw new \RuntimeException('payslip locked');
+				}
+
+				return new \stdClass();
+			}
+		);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('SalaryBureauExchangeService: could not stamp payslip slip-b: payslip locked');
+
+		$findings = (new SalaryBureauExchangeService(gateway: $gateway, logger: $logger))->checkIntake('h-1');
+
+		self::assertSame(['blocking' => 0, 'findings' => []], $findings);
+		self::assertSame(['Payslip:slip-b', 'PayrollHandoff:h-1'], $saved);
+	}//end testAStampedPayslipIsLeftAndAFailedStampIsLogged()
 
 }//end class
