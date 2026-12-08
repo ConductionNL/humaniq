@@ -124,6 +124,13 @@ class PayrollRunServiceTest extends TestCase {
 			public array $found = [];
 
 			/**
+			 * Schemas whose saveObject() throws, to drive the save-failure paths.
+			 *
+			 * @var array<int, string>
+			 */
+			public array $failOn = [];
+
+			/**
 			 * @param array<string, array<int, array<string, mixed>>> $rowsBySchema Seed rows keyed by schema.
 			 */
 			public function __construct(
@@ -180,6 +187,9 @@ class PayrollRunServiceTest extends TestCase {
 				$schema = $options->target->schema;
 				$uuid = $options->uuid;
 				$targetSchema = ($schema ?? $this->schema);
+				if (in_array($targetSchema, $this->failOn, true) === true) {
+					throw new \RuntimeException('register unavailable');
+				}
 
 				$id = ($uuid ?? ('generated-' . $targetSchema . '-' . $this->nextId++));
 				$saved = array_merge($object, ['id' => $id]);
@@ -2757,5 +2767,256 @@ class PayrollRunServiceTest extends TestCase {
 		$this->assertSame([883.98, 624.0, 25, 41], [$payslip['awfPaidHoursYearToDate'], $payslip['awfContractHoursYearToDate'], $payslip['awfAverageContractHoursPerWeek'], $payslip['awfOverrunPercentYearToDate']]);
 
 	}//end testTheReviewSettlesInTheRunAndThePayslipCarriesTheYearToDateHours()
+
+	/**
+	 * Invoke one of the service's private helpers.
+	 *
+	 * @param PayrollRunService $service The service.
+	 * @param string            $method  The private method.
+	 * @param array<int|string, mixed> $args The arguments.
+	 *
+	 * @return mixed
+	 */
+	private function invokePrivate(PayrollRunService $service, string $method, array $args): mixed {
+		$reflection = new \ReflectionMethod(PayrollRunService::class, $method);
+
+		return $reflection->invokeArgs($service, $args);
+	}//end invokePrivate()
+
+	/**
+	 * A run that cannot be created fails with the register's reason and writes no payslip.
+	 *
+	 * @return void
+	 */
+	public function testARunThatCannotBeCreatedFails(): void {
+		[$service, $fake] = $this->service(['Employee' => [$this->employee()], 'EmploymentContract' => [$this->contract()], 'PayrollRun' => [], 'Payslip' => []]);
+		$fake->failOn = ['PayrollRun'];
+
+		$result = $service->runFor('2026-02');
+
+		$this->assertSame('failed', $result['status']);
+		$this->assertNull($result['runId']);
+		$this->assertSame('Aanmaken van de loonrun is mislukt: register unavailable', $result['message']);
+		$this->assertSame([], $fake->saved);
+	}//end testARunThatCannotBeCreatedFails()
+
+	/**
+	 * Recalculating an unknown run fails without writing anything.
+	 *
+	 * @return void
+	 */
+	public function testRecalculatingAnUnknownRunFails(): void {
+		[$service, $fake] = $this->service(['PayrollRun' => [['id' => 'run-1', 'period' => '2026-02', 'status' => 'draft']]]);
+
+		$result = $service->recalculateRun('run-nope');
+
+		$this->assertSame('failed', $result['status']);
+		$this->assertSame('run-nope', $result['runId']);
+		$this->assertSame('Loonrun niet gevonden.', $result['message']);
+		$this->assertSame([], $fake->saved);
+	}//end testRecalculatingAnUnknownRunFails()
+
+	/**
+	 * A payslip that cannot be saved fails the run, naming the employee.
+	 *
+	 * @return void
+	 */
+	public function testAPayslipThatCannotBeSavedFailsTheRun(): void {
+		[$service, $fake] = $this->service(['Employee' => [$this->employee()], 'EmploymentContract' => [$this->contract()], 'PayrollRun' => [], 'Payslip' => []]);
+		$fake->failOn = ['Payslip'];
+
+		$result = $service->runFor('2026-02');
+
+		$this->assertSame('failed', $result['status']);
+		$this->assertStringStartsWith('Opslaan van de loonstrook voor', $result['message']);
+		$this->assertCount(1, $this->savedFor($fake, 'PayrollRun'), 'no totals are written after the failure');
+	}//end testAPayslipThatCannotBeSavedFailsTheRun()
+
+	/**
+	 * Special-rate money the reservation fold holds is listed on the outcome
+	 * with the employee's name, and an end-of-year rate reserves the
+	 * thirteenth month on the payslip.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-engine-shall-tax-a-special-payment-at-the-special-rate-req-rsp-001
+	 */
+	public function testHeldPayoutsAreListedAndTheEndOfYearReserveIsStamped(): void {
+		$reservations = $this->createMock(ReservationPayoutRunService::class);
+		$reservations->method('inputs')->willReturn(['period' => '2026-02']);
+		$reservations->expects($this->once())->method('foldFor')->willReturn(
+			[
+				'specialCents' => 0,
+				'annualWageReferenceCents' => 0,
+				'endOfYearRate' => 0.08,
+				'ikbAccruedCents' => 0,
+				'untaxedCents' => 0,
+				'lines' => [],
+				'wkr' => [],
+				'held' => [['employeeId' => 'emp-1', 'reason' => 'special-rate-unverified', 'amountCents' => 30400]],
+			]
+		);
+		$reservations->expects($this->once())->method('write')->with(
+			['period' => '2026-02'],
+			$this->callback(static fn (array $paid): bool => count($paid) === 1 && $paid[0]['employeeId'] === 'emp-1')
+		);
+		[$service, $fake] = $this->service(
+			['Employee' => [$this->employee()], 'EmploymentContract' => [$this->contract()], 'PayrollRun' => [], 'Payslip' => []],
+			reservations: $reservations
+		);
+
+		$result = $service->runFor('2026-02');
+
+		$this->assertSame('calculated', $result['status']);
+		$this->assertSame([['employeeId' => 'emp-1', 'reason' => 'special-rate-unverified', 'amountCents' => 30400, 'employee' => 'Sanne de Vries']], $result['heldPayouts']);
+		$payslip = $this->savedFor($fake, 'Payslip')[0];
+		$this->assertArrayNotHasKey('specialPayment', $payslip);
+		$this->assertGreaterThan(0.0, $payslip['eindejaarsuitkeringReserved']);
+	}//end testHeldPayoutsAreListedAndTheEndOfYearReserveIsStamped()
+
+	/**
+	 * The period helpers fall back when a period is no pay period id.
+	 *
+	 * @return void
+	 */
+	public function testThePeriodHelpersFallBackOnAnUnparseablePeriod(): void {
+		[$service] = $this->service();
+
+		$this->assertFalse($this->invokePrivate($service, 'extendsWithWeek53', ['2026-2', 'ADM-001']));
+		$this->assertSame(12, $this->invokePrivate($service, 'periodsPerYearOf', ['2026-2']));
+		$this->assertSame('2026-02-28', $this->invokePrivate($service, 'lastDayOf', ['2026-2'])->format('Y-m-d'));
+		$factor = $this->invokePrivate($service, 'periodFactorFor', [$this->employee(['startDate' => '2026-02-15']), '2026-2']);
+		$this->assertSame(14, $factor->daysEmployed);
+		$this->assertSame(28, $factor->daysInPeriod);
+		$this->assertFalse($this->invokePrivate($service, 'isYearOne', ['not a date', '2026-02']));
+		$this->assertFalse($this->invokePrivate($service, 'isYearOne', ['2026-01-01', 'garbage']));
+		$this->assertTrue($this->invokePrivate($service, 'isYearOne', ['2026-01-01', '2026-02']));
+	}//end testThePeriodHelpersFallBackOnAnUnparseablePeriod()
+
+	/**
+	 * Small private lookups: the time credit of one timesheet, no payslips for
+	 * a run without id, no pension premium without pension inputs, and no
+	 * bijtelling for a dangling asset.
+	 *
+	 * @return void
+	 */
+	public function testThePrivateLookupsAnswerTheirEmptyCases(): void {
+		[$service] = $this->service(['Payslip' => [['id' => 'ps-1', 'payrollRunId' => '', 'employeeId' => 'emp-1', 'benefitEntitlementId' => 'ben-1']]]);
+
+		$hoursPay = ['timeCredits' => [['timesheetId' => 'ts-1', 'hours' => 2.0], ['timesheetId' => 'ts-2', 'hours' => 3.5]]];
+		$this->assertSame(3.5, $this->invokePrivate($service, 'creditFor', [$hoursPay, 'ts-2']));
+		$this->assertSame(0.0, $this->invokePrivate($service, 'creditFor', [$hoursPay, 'ts-9']));
+		$this->assertSame([], $this->invokePrivate($service, 'enginePayslipsByEmployeeId', ['']));
+		$this->assertSame([], $this->invokePrivate($service, 'benefitPayslipsByEntitlementId', ['']));
+		$this->assertNull($this->invokePrivate($service, 'pensionPremiumOf', [['period' => '2026-02'], ['employeeId' => 'emp-1', 'grossCents' => 100]]));
+		$tables = \OCA\Humaniq\Payroll\TaxTables::load('nl-2026');
+		$this->assertSame(0, $this->invokePrivate($service, 'bijtellingCentsFor', [null, $this->vehicleAssignment(), $tables, '2026-02']));
+	}//end testThePrivateLookupsAnswerTheirEmptyCases()
+
+	/**
+	 * A vehicle Asset without a numeric list price adds no bijtelling, but the
+	 * covering assignment is still recorded on the payslip.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/fleet-bijtelling/spec.md#REQ-FLEET-003
+	 */
+	public function testAVehicleWithoutAListPriceAddsNoBijtelling(): void {
+		[$service, $fake] = $this->service(
+			[
+				'Employee' => [$this->employee()],
+				'EmploymentContract' => [$this->contract()],
+				'PayrollRun' => [],
+				'Payslip' => [],
+				'Asset' => [$this->vehicleAsset(['listPrice' => 'onbekend'])],
+				'AssetAssignment' => [$this->vehicleAssignment()],
+			]
+		);
+
+		$service->runFor('2026-02');
+
+		$payslip = $this->savedFor($fake, 'Payslip')[0];
+		$this->assertSame(0.0, $payslip['bijtelling']);
+		$this->assertSame('ca-1', $payslip['assetAssignmentId']);
+		$this->assertSame(3800.00, $payslip['grossPay']);
+	}//end testAVehicleWithoutAListPriceAddsNoBijtelling()
+
+	/**
+	 * A granted ruling with a rate that is not a positive number gives no exemption.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/30-procent-regeling/spec.md#REQ-30P-003
+	 */
+	public function testAGrantedRulingWithoutAUsableRateGivesNoExemption(): void {
+		[$service, $fake] = $this->service(
+			[
+				'Employee' => [$this->employee(['thirtyPercentRulingGranted' => true, 'thirtyPercentRulingRate' => 'n.v.t.'])],
+				'EmploymentContract' => [$this->contract()],
+				'PayrollRun' => [],
+				'Payslip' => [],
+			]
+		);
+
+		$service->runFor('2026-02');
+
+		$payslip = $this->savedFor($fake, 'Payslip')[0];
+		$this->assertNull($payslip['thirtyPercentRulingExemption']);
+		$this->assertSame(3081.17, $payslip['nettoPay']);
+	}//end testAGrantedRulingWithoutAUsableRateGivesNoExemption()
+
+	/**
+	 * Applied adjustments and settled leave transactions of another period,
+	 * or naming no employee, do not fold into the payslip.
+	 *
+	 * @return void
+	 */
+	public function testFoldsIgnoreOtherPeriodsAndRowsWithoutAnEmployee(): void {
+		[$service, $fake] = $this->service(
+			[
+				'Employee' => [$this->employee()],
+				'EmploymentContract' => [$this->contract()],
+				'PayrollRun' => [],
+				'Payslip' => [],
+				'PayrollAdjustment' => [
+					['id' => 'adj-1', 'employeeId' => 'emp-1', 'status' => 'applied', 'settlementPeriod' => '2026-03', 'deltaNet' => 100.00],
+					['id' => 'adj-2', 'employeeId' => '  ', 'status' => 'applied', 'settlementPeriod' => '2026-02', 'deltaNet' => 100.00],
+				],
+				'LeaveTransaction' => [
+					['id' => 'txn-1', 'employeeId' => '', 'transactionType' => 'sell', 'status' => 'settled', 'settlementPeriod' => '2026-02', 'settledAmount' => 200.00],
+				],
+			]
+		);
+
+		$service->runFor('2026-02');
+
+		$payslip = $this->savedFor($fake, 'Payslip')[0];
+		$this->assertNull($payslip['retroAdjustment']);
+		$this->assertNull($payslip['leaveBuySell']);
+		$this->assertSame(3081.17, $payslip['nettoPay']);
+	}//end testFoldsIgnoreOtherPeriodsAndRowsWithoutAnEmployee()
+
+	/**
+	 * The same Loonbeslag reached through two keys counts once, and of two
+	 * covering orders the one with the earliest effectiveFrom wins.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-005
+	 */
+	public function testTheEarliestCoveringLoonbeslagWinsAndDuplicatesCountOnce(): void {
+		[$service] = $this->service();
+		$later = $this->loonbeslag(['id' => 'lb-later', 'effectiveFrom' => '2026-02-01']);
+		$earlier = $this->loonbeslag(['id' => 'lb-early', 'effectiveFrom' => '2025-06-01']);
+		$index = [
+			'emp-1' => [$later],
+			'EMP-NL-0001' => [$later, $earlier],
+		];
+
+		$match = $this->invokePrivate($service, 'activeLoonbeslagFor', [$this->employee(), $index, '2026-02']);
+
+		$this->assertSame('lb-early', $match['id']);
+		$this->assertNull($this->invokePrivate($service, 'activeLoonbeslagFor', [$this->employee(), $index, '2025-01']));
+	}//end testTheEarliestCoveringLoonbeslagWinsAndDuplicatesCountOnce()
 
 }//end class

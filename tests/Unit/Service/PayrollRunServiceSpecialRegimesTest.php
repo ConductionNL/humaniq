@@ -161,6 +161,13 @@ class PayrollRunServiceSpecialRegimesTest extends TestCase {
 			public array $found = [];
 
 			/**
+			 * Schemas whose saveObject() throws, to drive the save-failure paths.
+			 *
+			 * @var array<int, string>
+			 */
+			public array $failOn = [];
+
+			/**
 			 * @param array<string, array<int, array<string, mixed>>> $rowsBySchema Seed rows keyed by schema.
 			 */
 			public function __construct(
@@ -217,6 +224,9 @@ class PayrollRunServiceSpecialRegimesTest extends TestCase {
 				$schema = $options->target->schema;
 				$uuid = $options->uuid;
 				$targetSchema = ($schema ?? $this->schema);
+				if (in_array($targetSchema, $this->failOn, true) === true) {
+					throw new \RuntimeException('register unavailable');
+				}
 
 				$id = ($uuid ?? ('generated-' . $targetSchema . '-' . $this->nextId++));
 				$saved = array_merge($object, ['id' => $id]);
@@ -334,10 +344,11 @@ class PayrollRunServiceSpecialRegimesTest extends TestCase {
 	 *
 	 * @param array<string, array<int, array<string, mixed>>> $rowsBySchema Rows per schema.
 	 * @param bool                                            $verified     Whether the regimes are verified.
+	 * @param \Closure|null                                   $tweak        Changes the verified tables document before use.
 	 *
 	 * @return array{0: PayrollRunService, 1: object}
 	 */
-	private function service(array $rowsBySchema, bool $verified = true): array {
+	private function service(array $rowsBySchema, bool $verified = true, ?\Closure $tweak = null): array {
 		$fake = $this->fakeObjectService(array_merge(['PayrollRun' => [], 'Payslip' => [], 'EmploymentContract' => [], 'BenefitEntitlement' => []], $rowsBySchema));
 
 		$container = $this->createMock(ContainerInterface::class);
@@ -352,6 +363,9 @@ class PayrollRunServiceSpecialRegimesTest extends TestCase {
 			$tables = PackFixtures::tables(self::VERIFIED);
 			$tables['year'] = 2026;
 			$tables['parameters']['specialRegimes'] = self::allVerified($tables['parameters']['specialRegimes']);
+			if ($tweak !== null) {
+				$tables = $tweak($tables);
+			}
 
 			TaxTables::useSource(
 				static fn (): TaxTableSourceInterface => new class($tables) implements TaxTableSourceInterface {
@@ -723,5 +737,94 @@ class PayrollRunServiceSpecialRegimesTest extends TestCase {
 
 		self::assertSame([$payslipId], $fake->deleted);
 	}//end testAnEndedEntitlementsPayslipIsRemoved()
+
+	/**
+	 * A political-office contract whose regime the tables do not carry is not
+	 * paid: the person is skipped as regime-unverified and no payslip is written.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
+	 */
+	public function testAnOfficeHolderWithoutARegimeInTheTablesIsNotPaid(): void {
+		$rows = [
+			'Employee' => [$this->person(['id' => 'emp-w', 'endDate' => null])],
+			'EmploymentContract' => [['id' => 'ct-w', 'employeeId' => 'emp-w', 'type' => 'political-office', 'officeRole' => 'wethouder', 'writtenContract' => true, 'startDate' => '2026-01-01', 'endDate' => null, 'hoursPerWeek' => 36.0, 'awfTariff' => 'low']],
+		];
+		$withoutRegime = static function (array $tables): array {
+			unset($tables['parameters']['specialRegimes']['politiek-ambt']);
+			return $tables;
+		};
+		[$service, $fake] = $this->service($rows, tweak: $withoutRegime);
+
+		$result = $service->runFor('2026-05');
+
+		self::assertSame('calculated', $result['status']);
+		self::assertSame([], $this->savedFor($fake, 'Payslip'));
+		self::assertCount(1, $result['skipped']);
+		self::assertSame('emp-w', $result['skipped'][0]['employeeId']);
+		self::assertStringStartsWith('regime-unverified', $result['skipped'][0]['reason']);
+		self::assertStringContainsString('politiek-ambt', $result['skipped'][0]['reason']);
+	}//end testAnOfficeHolderWithoutARegimeInTheTablesIsNotPaid()
+
+	/**
+	 * Each reason a benefit is not paid is reported per entitlement: no known
+	 * person, an unknown kind, no amount, and a person without verified identity.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
+	 */
+	public function testEveryBenefitSkipReasonIsReported(): void {
+		$rows = [
+			'Employee' => [
+				$this->person(),
+				$this->person(['id' => 'emp-2', 'employeeNumber' => 'EMP-NL-0002', 'bsn' => '', 'nextcloudUserId' => 'piet']),
+			],
+			'BenefitEntitlement' => [
+				$this->entitlement(['id' => 'ben-ghost', 'employeeId' => 'nobody']),
+				$this->entitlement(['id' => 'ben-kind', 'kind' => 'lottery']),
+				$this->entitlement(['id' => 'ben-none', 'monthlyAmount' => null]),
+				$this->entitlement(['id' => 'ben-anon', 'employeeId' => 'emp-2']),
+			],
+		];
+		[$service, $fake] = $this->service($rows);
+
+		$result = $service->runFor('2026-07');
+
+		self::assertSame('calculated', $result['status']);
+		self::assertSame([], $this->savedFor($fake, 'Payslip'));
+		$reasons = array_column($result['skipped'], 'reason');
+		self::assertCount(4, $reasons);
+		self::assertStringStartsWith('no-person', $reasons[0]);
+		self::assertSame('uitkering ben-ghost', $result['skipped'][0]['employee']);
+		self::assertSame('nobody', $result['skipped'][0]['employeeId']);
+		self::assertStringStartsWith('unknown-benefit', $reasons[1]);
+		self::assertStringStartsWith('no-amount', $reasons[2]);
+		self::assertStringStartsWith('anoniementarief-precondition', $reasons[3]);
+		self::assertSame('emp-2', $result['skipped'][3]['employeeId']);
+	}//end testEveryBenefitSkipReasonIsReported()
+
+	/**
+	 * A benefit payslip that cannot be saved fails the run with the person
+	 * named, and the run totals are never written.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
+	 */
+	public function testABenefitPayslipThatCannotBeSavedFailsTheRun(): void {
+		[$service, $fake] = $this->service(['Employee' => [$this->person()], 'BenefitEntitlement' => [$this->entitlement()]]);
+		$fake->failOn = ['Payslip'];
+
+		$result = $service->runFor('2026-07');
+
+		self::assertSame('failed', $result['status']);
+		self::assertStringContainsString('Opslaan van de uitkeringsstrook voor', $result['message']);
+		self::assertStringContainsString('register unavailable', $result['message']);
+		self::assertSame('2026-07', $result['period']);
+		// Only the draft run itself was created; no totals update followed.
+		self::assertCount(1, $this->savedFor($fake, 'PayrollRun'));
+	}//end testABenefitPayslipThatCannotBeSavedFailsTheRun()
 
 }//end class
