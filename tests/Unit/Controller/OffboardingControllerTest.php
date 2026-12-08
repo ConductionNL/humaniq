@@ -41,6 +41,7 @@ class OffboardingControllerTest extends TestCase {
 
 	private AccessRevocationService&MockObject $revocation;
 	private TransitionPaymentService&MockObject $payments;
+	private ExitInterviewService&MockObject $interviews;
 
 	/**
 	 * The controller for a caller.
@@ -63,8 +64,9 @@ class OffboardingControllerTest extends TestCase {
 		$session->method('getUser')->willReturn($user);
 		$this->revocation = $this->createMock(AccessRevocationService::class);
 		$this->payments = $this->createMock(TransitionPaymentService::class);
+		$this->interviews = $this->createMock(ExitInterviewService::class);
 
-		return new OffboardingController($this->createMock(IRequest::class), $rbac, $roles, $this->revocation, $this->payments, $this->createMock(ExitInterviewService::class), $session);
+		return new OffboardingController($this->createMock(IRequest::class), $rbac, $roles, $this->revocation, $this->payments, $this->interviews, $session);
 	}//end controller()
 
 	/**
@@ -126,5 +128,55 @@ class OffboardingControllerTest extends TestCase {
 		self::assertSame(200, $response->getStatus());
 		self::assertSame(0.00, $response->getData()['amountEur']);
 	}//end testPayrollCalculatesThePayment()
+
+	/**
+	 * A successful revoke answers the message and the updated case.
+	 *
+	 * @return void
+	 */
+	public function testASuccessfulRevokeAnswersTheCase(): void {
+		$controller = $this->controller(readable: true, hr: true);
+		$this->revocation->expects(self::once())->method('revoke')->willReturn(['status' => 200, 'message' => 'Access revoked.', 'offboarding' => ['id' => 'case-1', 'accessRevoked' => true]]);
+
+		$response = $controller->revokeAccess('case-1');
+
+		self::assertSame(200, $response->getStatus());
+		self::assertSame(['message' => 'Access revoked.', 'offboarding' => ['id' => 'case-1', 'accessRevoked' => true]], $response->getData());
+	}//end testASuccessfulRevokeAnswersTheCase()
+
+	/**
+	 * A case the payment cannot be computed for is 409 with the reason; a case that vanished is 404.
+	 *
+	 * @return void
+	 */
+	public function testAnUncomputablePaymentIs409AndAVanishedCase404(): void {
+		$controller = $this->controller(readable: true, hr: true);
+		$this->payments->method('calculateFor')->willThrowException(new \InvalidArgumentException('The case has no end date.'));
+		$response = $controller->transitionPayment('case-1');
+		self::assertSame([409, ['message' => 'The case has no end date.']], [$response->getStatus(), $response->getData()]);
+
+		$controller = $this->controller(readable: true, hr: true);
+		$this->payments->method('calculateFor')->willReturn(null);
+		$response = $controller->transitionPayment('case-1');
+		self::assertSame([404, ['message' => 'Offboarding case not found.']], [$response->getStatus(), $response->getData()]);
+	}//end testAnUncomputablePaymentIs409AndAVanishedCase404()
+
+	/**
+	 * The exit reasons are HR's, over a window clamped to 1..60 months.
+	 *
+	 * @return void
+	 */
+	public function testTheExitReasonsAreHrsOverAClampedWindow(): void {
+		$controller = $this->controller(readable: true, hr: false, payroll: true);
+		$this->interviews->expects(self::never())->method('reasonCounts');
+		self::assertSame(403, $controller->exitReasons()->getStatus());
+
+		foreach ([[12, 12], [0, 1], [240, 60]] as [$asked, $used]) {
+			$controller = $this->controller(readable: true, hr: true);
+			$this->interviews->expects(self::once())->method('reasonCounts')->with(gmdate('Y-m-d'), $used)->willReturn(['salary' => 2]);
+			$response = $controller->exitReasons($asked);
+			self::assertSame([200, ['salary' => 2]], [$response->getStatus(), $response->getData()], (string)$asked);
+		}
+	}//end testTheExitReasonsAreHrsOverAClampedWindow()
 
 }//end class
