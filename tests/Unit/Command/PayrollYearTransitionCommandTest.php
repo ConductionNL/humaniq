@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Command;
 
 use OCA\Humaniq\Command\PayrollYearTransitionCommand;
+use OCA\Humaniq\Kernel\Contracts\YearTransitionServiceInterface;
 use OCA\Humaniq\Payroll\PackRepository;
 use OCA\Humaniq\Payroll\PackValidator;
 use OCA\Humaniq\Service\YearTransitionService;
@@ -69,5 +70,45 @@ class PayrollYearTransitionCommandTest extends TestCase {
 	private function tester(): CommandTester {
 		return new CommandTester(new PayrollYearTransitionCommand(new YearTransitionService(new PackRepository(), new PackValidator())));
 	}//end tester()
+
+	/**
+	 * A missing or malformed year is refused before anything resolves.
+	 *
+	 * @return void
+	 */
+	public function testAMalformedYearIsRefused(): void {
+		$service = $this->createMock(YearTransitionServiceInterface::class);
+		$service->expects(self::never())->method('resolution');
+		$tester = new CommandTester(new PayrollYearTransitionCommand($service));
+
+		self::assertSame(1, $tester->execute(['--year' => '26']));
+		self::assertStringContainsString('--year is verplicht (JJJJ).', $tester->getDisplay());
+	}//end testAMalformedYearIsRefused()
+
+	/**
+	 * Every unconfirmed leaf is listed, and a failing self-test exits 1.
+	 *
+	 * @return void
+	 */
+	public function testUnconfirmedLeavesAreListedAndAFailedSelfTestFails(): void {
+		$service = $this->createMock(YearTransitionServiceInterface::class);
+		$service->expects(self::once())->method('resolution')->with('BE', 2027)->willReturn(
+			[
+				'resolves' => true,
+				'engineVersion' => 'be-2027@1',
+				'packOrigin' => 'uploaded',
+				'tablesId' => 'be-2027',
+				'tablesOrigin' => 'uploaded',
+				'selfTest' => ['passed' => false, 'message' => 'vector 3 off by 1 cent'],
+				'provenance' => ['zvw.inhouding', 'awf.laag'],
+			]
+		);
+		$tester = new CommandTester(new PayrollYearTransitionCommand($service));
+
+		self::assertSame(1, $tester->execute(['--year' => '2027', '--jurisdiction' => 'BE']));
+		$out = $tester->getDisplay();
+		self::assertStringContainsString('FAILED: vector 3 off by 1 cent', $out);
+		self::assertMatchesRegularExpression('/unconfirmed\s+: zvw\.inhouding\n.*unconfirmed\s+: awf\.laag/', $out);
+	}//end testUnconfirmedLeavesAreListedAndAFailedSelfTestFails()
 
 }//end class

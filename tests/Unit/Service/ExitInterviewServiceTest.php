@@ -279,4 +279,35 @@ class ExitInterviewServiceTest extends TestCase {
 		);
 	}//end testWhatTheListenerDoesWithEveryEvent()
 
+	/**
+	 * Without a leaver nothing is filled in; a day before every placement
+	 * leaves the department out.
+	 *
+	 * @return void
+	 */
+	public function testFillInWithoutALeaverOrAPlacement(): void {
+		$service = $this->service();
+
+		self::assertSame([], $service->fillIn(['offboardingId' => 'no-such-case', 'heldOn' => '2026-09-30']));
+		self::assertSame(
+			['employeeId' => self::EMP, 'administrationId' => 'ADM-001'],
+			$service->fillIn(['employeeId' => self::EMP, 'heldOn' => '2023-06-01'])
+		);
+	}//end testFillInWithoutALeaverOrAPlacement()
+
+	/**
+	 * The case is not stamped again for the same date, nor without a date or a case.
+	 *
+	 * @return void
+	 */
+	public function testStampCaseOnlyWritesANewDate(): void {
+		$service = $this->service();
+
+		self::assertFalse($service->stampCase(['offboardingId' => self::CASE, 'heldOn' => ' ']));
+		self::assertFalse($service->stampCase(['offboardingId' => 'no-such-case', 'heldOn' => '2026-09-30']));
+		self::assertTrue($service->stampCase(['offboardingId' => self::CASE, 'heldOn' => '2026-09-30']));
+		$saves = count($this->store->state->saves);
+		self::assertFalse($service->stampCase(['offboardingId' => self::CASE, 'heldOn' => '2026-09-30']));
+		self::assertSame($saves, count($this->store->state->saves));
+	}//end testStampCaseOnlyWritesANewDate()
 }//end class

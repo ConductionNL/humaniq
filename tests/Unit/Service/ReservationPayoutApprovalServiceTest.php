@@ -285,4 +285,26 @@ class ReservationPayoutApprovalServiceTest extends TestCase {
 		$listener->handle(new ObjectUpdatedEvent($run('approved'), $run('draft')));
 		self::assertSame('paid', $this->row('ReservationPayout', 'rp-1')['status']);
 	}//end testTheApprovalListenerSettlesTheReservesOnApprovalOnly()
+
+	/**
+	 * Reserves that cannot be settled are logged and do not break the approval.
+	 *
+	 * @return void
+	 */
+	public function testAFailedSettlementIsLogged(): void {
+		$reservations = $this->createMock(ReservationPayoutApprovalService::class);
+		$reservations->expects(self::once())->method('onRunApproved')->with('run-sep')->willThrowException(new \RuntimeException('register offline'));
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects(self::once())->method('error')->with('humaniq: settling the reserves of payroll run run-sep failed: register offline');
+		$listener = new PayrollRunApprovedListener($this->createMock(OvertimeCreditService::class), $logger, null, $reservations);
+		$run = static function (string $status): ObjectEntity {
+			$entity = new ObjectEntity();
+			$entity->setUuid('run-sep');
+			$entity->setSchema('PayrollRun');
+			$entity->setObject(['period' => '2026-09', 'status' => $status]);
+			return $entity;
+		};
+
+		$listener->handle(new ObjectUpdatedEvent($run('approved'), $run('draft')));
+	}//end testAFailedSettlementIsLogged()
 }//end class

@@ -530,4 +530,53 @@ class RosterCheckServiceTest extends TestCase {
 
 	}//end testAFailingCompetenceCheckCostsOnlyItsFindings()
 
+	/**
+	 * A schema that cannot be read is logged and checks nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableSchemaIsLoggedAndChecksNothing(): void {
+		$objectService = new class {
+
+			/**
+			 * @param string $register The register.
+			 *
+			 * @return self
+			 */
+			public function setRegister(string $register): self {
+				return $this;
+			}//end setRegister()
+
+			/**
+			 * @param string $schema The schema.
+			 *
+			 * @return self
+			 */
+			public function setSchema(string $schema): self {
+				return $this;
+			}//end setSchema()
+
+			/**
+			 * @param array<string, mixed> $options Ignored.
+			 *
+			 * @return list<array<string, mixed>>
+			 */
+			public function findAll(array $options = []): array {
+				throw new \RuntimeException('register offline');
+			}//end findAll()
+		};
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($objectService);
+		$appConfig = $this->createMock(IAppConfig::class);
+		$appConfig->method('getValueString')->willReturn('humaniq');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->atLeastOnce())->method('warning')->with('RosterCheckService: could not load Roster: register offline');
+
+		$report = (new RosterCheckService($container, $appConfig, $logger))->checkRoster('roster-w28');
+
+		$this->assertSame(0, $report['rostersChecked']);
+		$this->assertSame([], $report['violations']);
+
+	}//end testAnUnreadableSchemaIsLoggedAndChecksNothing()
+
 }//end class

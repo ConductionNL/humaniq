@@ -371,4 +371,15 @@ class MigrateUserPreferencesTest extends TestCase {
 		$this->assertStringContainsString('left in place', $output->warnings[0]);
 	}//end testUnusableUserEnumerationWarnsRatherThanThrows()
 
+	/**
+	 * The repair step names what it does.
+	 *
+	 * @return void
+	 */
+	public function testTheStepNamesWhatItDoes(): void {
+		$step = new MigrateUserPreferences($this->createMock(IConfig::class), $this->createMock(IUserManager::class), $this->createMock(LoggerInterface::class));
+
+		$this->assertSame('Copy Humaniq per-user preferences from the hrmq app id', $step->getName());
+	}//end testTheStepNamesWhatItDoes()
+
 }//end class

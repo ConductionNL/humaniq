@@ -155,4 +155,19 @@ final class AttendanceTodayServiceTest extends TestCase {
 		self::assertSame(403, (new AttendanceClockController($this->createMock(IRequest::class), $clock, $session('boss')))->today()->getStatus());
 		self::assertCount(4, (new AttendanceClockController($this->createMock(IRequest::class), $clock, $session('boss'), $this->service()))->today()->getData()['people']);
 	}//end testTheControllerAnswers()
+
+	/**
+	 * Without an active administration there is no attendance to show.
+	 *
+	 * @return void
+	 */
+	public function testNoAdministrationShowsNothing(): void {
+		$access = $this->createMock(AnalyticsAccess::class);
+		$access->method('activeAdministration')->willReturn(null);
+		$store = $this->createMock(RecordStoreInterface::class);
+		$store->expects(self::never())->method('findFiltered');
+
+		self::assertNull((new AttendanceTodayService($this->createMock(AnalyticsService::class), new UnitMembership(), $access, $store, $this->createMock(ITimeFactory::class)))->today('boss'));
+	}//end testNoAdministrationShowsNothing()
+
 }//end class

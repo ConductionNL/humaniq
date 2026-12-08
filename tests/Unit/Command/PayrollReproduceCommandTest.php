@@ -33,6 +33,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Command;
 
 use OCA\Humaniq\Command\PayrollReproduceCommand;
+use OCA\Humaniq\Kernel\Contracts\PayrollReproduceServiceInterface;
 use OCA\Humaniq\Payroll\PayrollCalculator;
 use OCA\Humaniq\Service\PayrollReproduceService;
 use OCA\Humaniq\Service\SettingsService;
@@ -199,5 +200,41 @@ class PayrollReproduceCommandTest extends TestCase {
 	private function runCommand(PayrollReproduceCommand $command, array $options): int {
 		return $command->run(new ArrayInput($options, $command->getDefinition()), new BufferedOutput());
 	}//end runCommand()
+
+	/**
+	 * A mismatch prints one error line per differing component and exits 1;
+	 * a reproduced payslip exits 0.
+	 *
+	 * @return void
+	 */
+	public function testMismatchListsEveryComponentAndExitsOne(): void {
+		$service = $this->createMock(PayrollReproduceServiceInterface::class);
+		$service->expects($this->exactly(2))->method('reproduce')->with('ps-1')->willReturnOnConsecutiveCalls(
+			[
+				'payslipId' => 'ps-1',
+				'status' => 'mismatch',
+				'message' => 'afwijking',
+				'mismatches' => [
+					['component' => 'grossSalary', 'stored' => 300000, 'recomputed' => 300001],
+					['component' => 'wageTax', 'stored' => '12.50', 'recomputed' => null],
+				],
+			],
+			['payslipId' => 'ps-1', 'status' => 'reproduced', 'message' => 'ok', 'mismatches' => []]
+		);
+		$command = new PayrollReproduceCommand($service);
+
+		$output = new BufferedOutput();
+		$exit   = $command->run(new ArrayInput(['--payslip' => ' ps-1 '], $command->getDefinition()), $output);
+		$text   = $output->fetch();
+
+		$this->assertSame(1, $exit);
+		$this->assertStringContainsString('grossSalary: gearchiveerd=300000, herberekend=300001', $text);
+		$this->assertStringContainsString('wageTax: gearchiveerd="12.50", herberekend=null', $text);
+
+		$output = new BufferedOutput();
+		$this->assertSame(0, $command->run(new ArrayInput(['--payslip' => 'ps-1'], $command->getDefinition()), $output));
+		$this->assertStringNotContainsString('gearchiveerd', $output->fetch());
+
+	}//end testMismatchListsEveryComponentAndExitsOne()
 
 }//end class

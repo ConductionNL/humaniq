@@ -276,4 +276,41 @@ final class AttendanceClockServiceTest extends TestCase {
 		self::assertSame(0.0, AttendanceClockService::workedHours('not a time', $out, 0));
 		self::assertSame(0.5, AttendanceClockService::workedHours('2026-03-02T08:30:00+01:00', $out, 0));
 	}//end testWorkedHoursFloorsAtZero()
+
+	/**
+	 * A blank account has no open day; a saved record without a uuid answers an empty id.
+	 *
+	 * @return void
+	 */
+	public function testABlankAccountHasNoOpenDayAndAnIdlessSaveAnswersNoId(): void {
+		$service = $this->service('2026-03-02T08:30:00+01:00', ['Employee' => [self::employee()]]);
+		self::assertSame(409, $service->clockOut('  ')['status']);
+
+		$this->store->expects(self::once())->method('save')->willReturn(new \stdClass());
+		$answer = $service->clockIn('sanne');
+
+		self::assertSame(201, $answer['status']);
+		self::assertSame('', $answer['body']['record']['id']);
+	}//end testABlankAccountHasNoOpenDayAndAnIdlessSaveAnswersNoId()
+
+	/**
+	 * Without OpenRegister the clock-out fails with a 502 and the engine is never resolved.
+	 *
+	 * @return void
+	 */
+	public function testClockOutWithoutOpenRegisterFails(): void {
+		$store = $this->createMock(RecordStoreInterface::class);
+		$store->method('findFiltered')->willReturn([['id' => 'att-1', 'userId' => 'sanne', 'status' => 'open', 'clockIn' => '2026-03-02T08:30:00+01:00']]);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects(self::never())->method('get');
+		$openRegister = $this->createMock(OpenRegisterAvailabilityInterface::class);
+		$openRegister->method('isAvailable')->willReturn(false);
+		$time = $this->createMock(ITimeFactory::class);
+		$time->method('now')->willReturn(new DateTimeImmutable('2026-03-02T17:00:00+01:00'));
+
+		$answer = (new AttendanceClockService($store, $container, $openRegister, $time, $this->createMock(LoggerInterface::class)))->clockOut('sanne');
+
+		self::assertSame(502, $answer['status']);
+		self::assertSame('Clocking out failed: humaniq requires the OpenRegister app, which is not installed on this instance.', $answer['body']['error']);
+	}//end testClockOutWithoutOpenRegisterFails()
 }//end class

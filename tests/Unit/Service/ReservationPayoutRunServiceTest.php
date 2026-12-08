@@ -374,4 +374,60 @@ class ReservationPayoutRunServiceTest extends TestCase {
 		self::assertSame(['holidayAllowancePayout' => 'yearly', 'holidayAllowanceMonth' => 5, 'endOfYearMonth' => 12, 'ikbPayOutRemainder' => false], \OCA\Humaniq\Service\ReservationPeriods::schedule($rows, 'ADM-001'));
 		self::assertSame(['holidayAllowancePayout' => 'per-period', 'holidayAllowanceMonth' => 6, 'endOfYearMonth' => 11, 'ikbPayOutRemainder' => true], \OCA\Humaniq\Service\ReservationPeriods::schedule($rows, 'ADM-002'));
 	}//end testTheScheduleReadsOnlyTheAdministrationsOwnRow()
+
+	/**
+	 * A special-rate leaf that is not a band list cannot tax the payment, so
+	 * the payment is held like an unverified one.
+	 *
+	 * @return void
+	 */
+	public function testAMalformedSpecialRateLeafHoldsThePayment(): void {
+		$raw = PackFixtures::tables('nl-2026');
+		$raw['parameters']['bijzondereBeloningen']['groen']['value']['belowAow']['metKorting'] = 'broken';
+		$tables = TaxTables::fromDocument($raw, 'test');
+		$service = $this->service(['Payslip' => $this->payslips(self::periods('2025-06', '2026-04'), ['vakantiegeldReserved' => 304.0])]);
+		$slip = array_merge($this->slip(), ['taxTableColor' => 'groen']);
+
+		$fold = $service->foldFor(inputs: array_merge($service->inputs(run: ['period' => '2026-05', 'administrationId' => 'ADM-001', 'runId' => 'run-may']), ['tables' => $tables]), slip: $slip);
+
+		self::assertSame(0, $fold['specialCents']);
+		self::assertSame([['employeeId' => 'emp-1', 'reason' => 'special-rate-unverified', 'amountCents' => 364800]], $fold['held']);
+	}//end testAMalformedSpecialRateLeafHoldsThePayment()
+
+	/**
+	 * The IKB WKR rows already written are indexed by their reference; other
+	 * WKR rows are not.
+	 *
+	 * @return void
+	 */
+	public function testInputsIndexTheIkbWkrRowsByReference(): void {
+		$service = $this->service([
+			'WkrDeclaration' => [
+				['id' => 'wkr-1', 'sourceReference' => 'ikb:req-fee'],
+				['id' => 'wkr-2', 'sourceReference' => 'expense:ex-1'],
+				['@self' => ['id' => 'wkr-3'], 'sourceReference' => 'ikb:req-gym'],
+			],
+		]);
+
+		$inputs = $service->inputs(run: ['period' => '2026-06', 'administrationId' => 'ADM-001', 'runId' => 'run-jun']);
+
+		self::assertSame(['ikb:req-fee' => 'wkr-1', 'ikb:req-gym' => 'wkr-3'], $inputs['wkrByReference']);
+	}//end testInputsIndexTheIkbWkrRowsByReference()
+
+	/**
+	 * A schema the register cannot read yields no rows rather than an error.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableSchemaYieldsNoRows(): void {
+		$gateway = $this->createMock(HoursRegisterGateway::class);
+		$gateway->expects(self::atLeastOnce())->method('loadAll')->willThrowException(new \RuntimeException('schema missing'));
+		$service = new ReservationPayoutRunService($gateway, new InternalWriteMarker());
+
+		$inputs = $service->inputs(run: ['period' => '2026-06', 'administrationId' => 'ADM-001', 'runId' => 'run-jun']);
+
+		self::assertSame([], $inputs['payslips']);
+		self::assertSame([], $inputs['requests']);
+		self::assertSame([], $inputs['wkrByReference']);
+	}//end testAnUnreadableSchemaYieldsNoRows()
 }//end class

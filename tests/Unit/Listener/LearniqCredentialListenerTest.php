@@ -42,6 +42,8 @@ use OCA\Humaniq\Tests\Unit\Support\FakeSchemaMapper;
 use OCA\Humaniq\Tests\Unit\Support\RegisterSchemaValidator;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatedEvent;
+use OCA\OpenRegister\Event\ObjectUpdatedEvent;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 
@@ -89,6 +91,13 @@ class LearniqCredentialListenerTest extends TestCase {
 	private LearniqCredentialListener $listener;
 
 	/**
+	 * The container the listener resolves OpenRegister services from.
+	 *
+	 * @var FakeContainer
+	 */
+	private FakeContainer $container;
+
+	/**
 	 * Seed an employee a.visser, their learner profile, a course and a stranger.
 	 *
 	 * @return void
@@ -103,7 +112,7 @@ class LearniqCredentialListenerTest extends TestCase {
 
 		$settings = $this->createMock(SettingsService::class);
 		$settings->method('getRegisterSlug')->willReturn('humaniq');
-		$container = new FakeContainer([
+		$container = $this->container = new FakeContainer([
 			'OCA\OpenRegister\Service\ObjectService' => $this->store,
 			'OCA\OpenRegister\Db\SchemaMapper' => new FakeSchemaMapper(),
 			'OCA\OpenRegister\Db\RegisterMapper' => new FakeRegisterMapper(['learniq']),
@@ -240,5 +249,99 @@ class LearniqCredentialListenerTest extends TestCase {
 			$records[0]
 		);
 	}//end testTheFallbackTitleAndAnotherSourcesRecord()
+
+	/**
+	 * Another event, or a created object of another schema, is ignored.
+	 *
+	 * @return void
+	 */
+	public function testOtherEventsAndSchemasAreIgnored(): void {
+		$this->listener->handle(new ObjectUpdatedEvent($this->credential(self::CREDENTIAL, self::LEARNER), $this->credential(self::CREDENTIAL, self::LEARNER)));
+		$other = $this->credential(self::CREDENTIAL, self::LEARNER);
+		$other->setSchema('learner-profile');
+		$this->listener->handle(new ObjectCreatedEvent($other));
+
+		self::assertSame([], $this->records());
+		self::assertSame([], $this->logged);
+	}//end testOtherEventsAndSchemasAreIgnored()
+
+	/**
+	 * A credential without a register, or without a learner, writes nothing.
+	 *
+	 * @return void
+	 */
+	public function testACredentialWithoutRegisterOrLearnerWritesNothing(): void {
+		$this->listener->handle(new ObjectCreatedEvent($this->credential(self::CREDENTIAL, self::LEARNER, null)));
+		self::assertSame([], $this->records());
+
+		$entity = $this->credential(self::CREDENTIAL, self::LEARNER);
+		$entity->setObject(['courseId' => self::COURSE]);
+		$this->listener->handle(new ObjectCreatedEvent($entity));
+
+		self::assertSame([], $this->records());
+		self::assertSame(['humaniq: learniq credential ' . self::CREDENTIAL . ' skipped, account "" belongs to no employee'], $this->logged);
+	}//end testACredentialWithoutRegisterOrLearnerWritesNothing()
+
+	/**
+	 * A learner profile that cannot be read leaves the credential without an employee.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableLearnerProfileIsSkipped(): void {
+		$failing = new class extends FakeObjectStore {
+
+			/**
+			 * Learner profiles cannot be read.
+			 *
+			 * @param int|string             $id            Id.
+			 * @param ObjectFindOptions|null $options       Options.
+			 * @param bool                   $_rbac         Unused.
+			 * @param bool                   $_multitenancy Unused.
+			 *
+			 * @return ObjectEntity|null
+			 */
+			public function find(int|string $id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true): ?ObjectEntity {
+				if ($options?->schema === 'learner-profile') {
+					throw new \RuntimeException('denied');
+				}
+
+				return parent::find($id, $options, $_rbac, $_multitenancy);
+			}//end find()
+		};
+		$failing->state = $this->store->state;
+		$this->container->set('OCA\OpenRegister\Service\ObjectService', $failing);
+
+		$this->listener->handle(new ObjectCreatedEvent($this->credential(self::CREDENTIAL, self::LEARNER)));
+
+		self::assertSame([], $this->records());
+		self::assertSame(['humaniq: learniq credential ' . self::CREDENTIAL . ' skipped, account "" belongs to no employee'], $this->logged);
+	}//end testAnUnreadableLearnerProfileIsSkipped()
+
+	/**
+	 * A failure while taking a credential over is logged, never thrown.
+	 *
+	 * @return void
+	 */
+	public function testAFailureIsLoggedNotThrown(): void {
+		$this->container->set(
+			'OCA\OpenRegister\Db\RegisterMapper',
+			new class {
+
+				/**
+				 * @param array<int, string> $slugs Slugs.
+				 *
+				 * @return array<string, array<int, string>>
+				 */
+				public function findIdsBySlugs(array $slugs): array {
+					throw new \RuntimeException('mapper down');
+				}//end findIdsBySlugs()
+			}
+		);
+
+		$this->listener->handle(new ObjectCreatedEvent($this->credential(self::CREDENTIAL, self::LEARNER)));
+
+		self::assertSame([], $this->records());
+		self::assertSame(['humaniq: LearniqCredentialListener could not take over a learniq credential'], $this->logged);
+	}//end testAFailureIsLoggedNotThrown()
 
 }//end class

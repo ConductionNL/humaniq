@@ -239,4 +239,33 @@ class CompCycleControllerTest extends TestCase {
 		self::assertSame(Http::STATUS_BAD_REQUEST, $controller->budget(null)->getStatus());
 	}//end testABudgetReadWithoutACycleIs400()
 
+	/**
+	 * Without a signed-in user every endpoint is 401 and nothing is read.
+	 *
+	 * @return void
+	 */
+	public function testAnAnonymousCallerIs401(): void {
+		$rbac = $this->createMock(RbacObjectReader::class);
+		$rbac->expects($this->never())->method('findOrNull');
+		$session = $this->createMock(IUserSession::class);
+		$session->method('getUser')->willReturn(null);
+		$controller = new CompCycleController(
+			$this->createMock(IRequest::class),
+			$this->createMock(CompCollectiveService::class),
+			$this->createMock(CompCycleApprover::class),
+			$this->createMock(CompAdjustmentService::class),
+			$rbac,
+			$this->createMock(AdministrationService::class),
+			$this->createMock(IGroupManager::class),
+			$session,
+			$this->createMock(CompCycleBudget::class),
+		);
+
+		$response = $controller->proposeCollective('cycle-1');
+
+		self::assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+		self::assertSame(['error' => 'Niet ingelogd.'], $response->getData());
+		self::assertSame(Http::STATUS_UNAUTHORIZED, $controller->budget('cycle-1')->getStatus());
+	}//end testAnAnonymousCallerIs401()
+
 }//end class

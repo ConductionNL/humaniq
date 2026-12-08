@@ -129,4 +129,17 @@ class PeriodFactorTest extends TestCase {
 		$this->assertSame(0.0, $factor->factor);
 		$this->assertSame(0, $factor->scale(300000));
 	}//end testAnEmploymentOutsideThePeriodIsZero()
+
+	/**
+	 * A date shaped like a day but not on the calendar counts as the period edge.
+	 *
+	 * @return void
+	 */
+	public function testAnImpossibleDayCountsAsThePeriodEdge(): void {
+		$factor = $this->factor('2026-13-45', '', '2026-02');
+
+		$this->assertFalse($factor->isPartial());
+		$this->assertSame('2026-02-01', $factor->employedFrom);
+	}//end testAnImpossibleDayCountsAsThePeriodEdge()
+
 }//end class

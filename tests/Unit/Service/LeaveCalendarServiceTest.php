@@ -999,4 +999,98 @@ class LeaveCalendarServiceTest extends TestCase {
 
 	}//end testMissingDatesFailClosedInsteadOfCrashing()
 
+	/**
+	 * A backend that cannot read an existing object back cannot prove it
+	 * unchanged, so the existing event is rewritten rather than skipped.
+	 *
+	 * @return void
+	 */
+	public function testABackendWithoutObjectReadsUpdatesTheExistingEvent(): void {
+		$rows = [
+			'LeaveRequest' => [$this->approvedLeave()],
+			'Employee' => [$this->employee()],
+		];
+		[$service, $inner] = $this->service($rows);
+		$service->sync();
+
+		$backend = new class($inner) {
+
+			/**
+			 * @param FakeCalDavBackend $inner The backend every call goes to.
+			 */
+			public function __construct(public FakeCalDavBackend $inner) {
+			}//end __construct()
+
+			/**
+			 * @param mixed $principal Principal.
+			 * @param mixed $uri       Uri.
+			 *
+			 * @return mixed
+			 */
+			public function getCalendarByUri($principal, $uri) {
+				return $this->inner->getCalendarByUri($principal, $uri);
+			}//end getCalendarByUri()
+
+			/**
+			 * @param mixed $principalUri Principal.
+			 * @param mixed $uid          Uid.
+			 * @param mixed $calendarUri  Calendar.
+			 *
+			 * @return mixed
+			 */
+			public function getCalendarObjectByUID($principalUri, $uid, $calendarUri = null) {
+				return $this->inner->getCalendarObjectByUID($principalUri, $uid, $calendarUri);
+			}//end getCalendarObjectByUID()
+
+			/**
+			 * @param mixed $calendarId   Calendar.
+			 * @param mixed $objectUri    Object.
+			 * @param mixed $calendarData Data.
+			 *
+			 * @return mixed
+			 */
+			public function createCalendarObject($calendarId, $objectUri, $calendarData) {
+				return $this->inner->createCalendarObject($calendarId, $objectUri, $calendarData);
+			}//end createCalendarObject()
+
+			/**
+			 * @param mixed $calendarId   Calendar.
+			 * @param mixed $objectUri    Object.
+			 * @param mixed $calendarData Data.
+			 *
+			 * @return mixed
+			 */
+			public function updateCalendarObject($calendarId, $objectUri, $calendarData) {
+				return $this->inner->updateCalendarObject($calendarId, $objectUri, $calendarData);
+			}//end updateCalendarObject()
+
+			/**
+			 * @param mixed $calendarId Calendar.
+			 * @param mixed $objectUri  Object.
+			 *
+			 * @return mixed
+			 */
+			public function deleteCalendarObject($calendarId, $objectUri) {
+				return $this->inner->deleteCalendarObject($calendarId, $objectUri);
+			}//end deleteCalendarObject()
+
+			/**
+			 * @param mixed $calendarId Calendar.
+			 *
+			 * @return mixed
+			 */
+			public function getCalendarObjects($calendarId) {
+				return $this->inner->getCalendarObjects($calendarId);
+			}//end getCalendarObjects()
+		};
+
+		[$service2, ] = $this->service($rows, backendOverride: $backend);
+		$results = $service2->sync();
+
+		$this->assertSame('updated', $this->findOutcome($results, 'leave', 'leave-1')['status']);
+		$this->assertCount(1, $inner->created);
+		$this->assertCount(1, $inner->updated);
+
+	}//end testABackendWithoutObjectReadsUpdatesTheExistingEvent()
+
 }//end class

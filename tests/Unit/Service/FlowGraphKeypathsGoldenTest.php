@@ -58,4 +58,20 @@ class FlowGraphKeypathsGoldenTest extends TestCase {
 
 		$this->assertSame((string)file_get_contents(dirname(__DIR__, 2) . '/fixtures/golden/flow-graph-keypaths.json'), json_encode($got, (JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) . "\n");
 	}//end testTheRewriteOfEveryShapeOfCondition()
+
+	/**
+	 * Nodes and exits that are not documents carry no keypaths.
+	 *
+	 * @return void
+	 */
+	public function testNonDocumentNodesAndExitsCarryNoKeypaths(): void {
+		$nodes = [
+			'not a node',
+			['exits' => ['not an exit', ['condition' => ['==' => [['var' => 'json.status'], 'calculated']]]]],
+			['exits' => [['condition' => ['var' => ['review.outcome', 'none']]]]],
+		];
+
+		self::assertSame(['json.status', 'review.outcome'], (new FlowGraphKeypaths())->conditionVarPaths($nodes));
+	}//end testNonDocumentNodesAndExitsCarryNoKeypaths()
+
 }//end class

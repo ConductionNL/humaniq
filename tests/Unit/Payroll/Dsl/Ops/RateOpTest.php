@@ -38,7 +38,7 @@ use PHPUnit\Framework\TestCase;
  * `rate(base, rate)` = `base * rate / 100`.
  *
  * @covers \OCA\Humaniq\Payroll\Dsl\Ops\RateOp
- * @uses   \OCA\Humaniq\Payroll\Dsl\Ops\AbstractOp
+ * @covers \OCA\Humaniq\Payroll\Dsl\Ops\AbstractOp
  * @uses   \OCA\Humaniq\Payroll\Dsl\RefResolver
  * @uses   \OCA\Humaniq\Payroll\Dsl\ParsedRef
  * @uses   \OCA\Humaniq\Payroll\Dsl\StepContext

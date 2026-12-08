@@ -408,4 +408,22 @@ class LeaveBuySellApprovalGuardTest extends TestCase {
 		}
 
 	}//end testUnreadableBalancesDeny()
+
+	/**
+	 * A transition decides on the stored employee, not on one the payload names.
+	 *
+	 * @return void
+	 */
+	public function testATransitionDecidesOnTheStoredEmployee(): void {
+		$guard = $this->guardWithBalances([$this->balance(['bovenwettelijkHours' => 20])]);
+		$incoming = $this->transaction(['employeeId' => 'emp-elsewhere', 'hours' => 8]);
+		$entity = new \OCA\OpenRegister\Db\ObjectEntity();
+		$entity->setUuid('txn-1');
+		$entity->setObject($this->transaction(['hours' => 8]));
+
+		$this->assertFalse($guard->check($incoming, 'approve', 'manager-1')->isAllowed(), 'the payload alone names a balance-less employee');
+		$this->assertTrue($guard->checkTransition(new \OCA\OpenRegister\Lifecycle\LifecycleGuardContext(object: $incoming, stored: $entity, action: 'approve', userId: 'manager-1'))->isAllowed());
+
+	}//end testATransitionDecidesOnTheStoredEmployee()
+
 }//end class

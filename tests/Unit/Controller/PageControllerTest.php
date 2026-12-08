@@ -40,6 +40,7 @@ namespace OCA\Humaniq\Tests\Unit\Controller;
 
 use OCA\Humaniq\Controller\PageController;
 use OCA\Humaniq\Service\AdministrationService;
+use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\AppFramework\Services\IInitialState;
 use OCP\IRequest;
@@ -310,5 +311,63 @@ class PageControllerTest extends TestCase {
 			$this->createMock(LoggerInterface::class)
 		);
 	}//end buildController()
+
+	/**
+	 * ADR-083 rule 3: when the AdministrationService cannot be resolved the shell
+	 * still renders, unscoped, and the failure is logged at debug level.
+	 *
+	 * @return void
+	 */
+	public function testIndexRendersUnscopedWhenAdministrationServiceIsUnavailable(): void {
+		$initialState = $this->createMock(IInitialState::class);
+		$initialState->expects($this->never())->method('provideInitialState');
+
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn('admin');
+		$userSession = $this->createMock(IUserSession::class);
+		$userSession->method('getUser')->willReturn($user);
+
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects($this->once())->method('get')->with(AdministrationService::class)
+			->willThrowException(new \RuntimeException('OpenRegister missing'));
+
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('debug')->with(
+			'humaniq: active-administratie state not stamped; rendering the shell unscoped.',
+			['exceptionClass' => \RuntimeException::class]
+		);
+
+		$controller = new PageController($this->createMock(IRequest::class), $userSession, $initialState, $container, $logger);
+
+		$response = $controller->index();
+
+		$this->assertInstanceOf(TemplateResponse::class, $response);
+		$this->assertSame('index', $response->getTemplateName());
+
+	}//end testIndexRendersUnscopedWhenAdministrationServiceIsUnavailable()
+
+	/**
+	 * The manifest endpoint refuses an anonymous caller with a 401.
+	 *
+	 * @return void
+	 */
+	public function testTheManifestEndpointRefusesAnAnonymousCaller(): void {
+		$userSession = $this->createMock(IUserSession::class);
+		$userSession->method('getUser')->willReturn(null);
+
+		$controller = new PageController(
+			$this->createMock(IRequest::class),
+			$userSession,
+			$this->createMock(IInitialState::class),
+			$this->createMock(ContainerInterface::class),
+			$this->createMock(LoggerInterface::class)
+		);
+
+		$response = $controller->manifest();
+
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+		$this->assertSame(['error' => 'Not authenticated'], $response->getData());
+
+	}//end testTheManifestEndpointRefusesAnAnonymousCaller()
 
 }//end class

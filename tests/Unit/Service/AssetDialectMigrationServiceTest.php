@@ -763,4 +763,165 @@ class AssetDialectMigrationServiceTest extends TestCase {
 
 	}//end testReportShapeCoversBothSchemasEvenWhenEmpty()
 
+	/**
+	 * The service over an ObjectService double whose reads and/or writes fail.
+	 *
+	 * @param array<string, array<int, array<string, mixed>>> $rowsBySchema Seed rows keyed by schema.
+	 * @param string|null                                     $loadError    When set, findAll() throws this message.
+	 * @param LoggerInterface|null                            $logger       The logger.
+	 *
+	 * @return array{0: AssetDialectMigrationService, 1: object}
+	 */
+	private function failingService(array $rowsBySchema, ?string $loadError=null, ?LoggerInterface $logger=null): array {
+		$fake = new class($rowsBySchema, $loadError) {
+
+			/**
+			 * @var string
+			 */
+			private string $schema = '';
+
+			/**
+			 * @var array<int, string>
+			 */
+			public array $attempts = [];
+
+			/**
+			 * @param array<string, array<int, array<string, mixed>>> $rowsBySchema Seed rows.
+			 * @param string|null                                     $loadError    Read failure message.
+			 */
+			public function __construct(private array $rowsBySchema, private ?string $loadError) {
+			}//end __construct()
+
+			/**
+			 * @param string $register Register slug.
+			 *
+			 * @return self
+			 */
+			public function setRegister(string $register): self {
+				return $this;
+			}//end setRegister()
+
+			/**
+			 * @param string $schema Schema name.
+			 *
+			 * @return self
+			 */
+			public function setSchema(string $schema): self {
+				$this->schema = $schema;
+				return $this;
+			}//end setSchema()
+
+			/**
+			 * @param array<string, mixed> $options Query options.
+			 * @param bool                 $_rbac   Unused.
+			 * @param bool                 $_mt     Unused.
+			 *
+			 * @return array<int, array<string, mixed>>
+			 */
+			public function findAll(array $options = [], bool $_rbac = true, bool $_mt = true): array {
+				if ($this->loadError !== null) {
+					throw new \RuntimeException($this->loadError);
+				}
+
+				return $this->rowsBySchema[$this->schema] ?? [];
+			}//end findAll()
+
+			/**
+			 * Every write fails.
+			 *
+			 * @param array<string, mixed> $object  The object.
+			 * @param ObjectSaveOptions    $options The options.
+			 * @param bool                 $_rbac   Unused.
+			 * @param bool                 $_multitenancy Unused.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function saveObject(array $object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true, bool $_multitenancy = true): array {
+				$this->attempts[] = $options->target->schema . ':' . $options->uuid . ':' . (array_key_exists('@self', $object) ? 'self' : 'noself');
+				throw new \RuntimeException('write refused');
+			}//end saveObject()
+		};
+
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($fake);
+		$appConfig = $this->createMock(IAppConfig::class);
+		$appConfig->method('getValueString')->willReturn('humaniq');
+
+		return [new AssetDialectMigrationService($container, $appConfig, ($logger ?? $this->createMock(LoggerInterface::class))), $fake];
+	}//end failingService()
+
+	/**
+	 * Rows without a resolvable id are skipped with a reason in both schemas.
+	 *
+	 * @return void
+	 */
+	public function testRowsWithoutAnIdAreSkipped(): void {
+		[$service, $fake] = $this->failingService(['Asset' => [['name' => 'x']], 'AssetAssignment' => [['assetId' => 'a']]]);
+
+		$report = $service->migrate();
+
+		foreach (['Asset', 'AssetAssignment'] as $schema) {
+			self::assertSame(1, $report[$schema]['inspected']);
+			self::assertSame(1, $report[$schema]['skipped']);
+			self::assertSame([['id' => '', 'reason' => 'row has no resolvable id/@self.id, skipped']], $report[$schema]['skipReasons']);
+		}
+
+		self::assertSame([], $fake->attempts);
+	}//end testRowsWithoutAnIdAreSkipped()
+
+	/**
+	 * A failing write is recorded as a skip carrying the status move and the error; the id is
+	 * taken from @self and @self is stripped from the payload.
+	 *
+	 * @return void
+	 */
+	public function testFailedWritesAreSkippedWithTheError(): void {
+		$bus = $this->oldDialectBus();
+		unset($bus['id']);
+		$bus['@self'] = ['id' => 'bus-1'];
+		$assignment = ['id' => 'assignment-3', 'assetId' => 'bus-1', 'employeeId' => 'emp-3', 'uitgifteDatum' => '2025-01-06'];
+		[$service, $fake] = $this->failingService(['Asset' => [$bus], 'AssetAssignment' => [$assignment]]);
+
+		$report = $service->migrate();
+
+		self::assertSame(0, $report['Asset']['rewritten']);
+		self::assertSame(1, $report['Asset']['skipped']);
+		self::assertSame(
+			[['id' => 'bus-1', 'reason' => 'dialect rewrite failed (status uitgegeven -> issued): write refused']],
+			$report['Asset']['skipReasons']
+		);
+		self::assertSame(0, $report['AssetAssignment']['rewritten']);
+		self::assertSame(1, $report['AssetAssignment']['skipped']);
+		self::assertSame([['id' => 'assignment-3', 'reason' => 'field rewrite failed: write refused']], $report['AssetAssignment']['skipReasons']);
+		self::assertSame(['Asset:bus-1:noself', 'AssetAssignment:assignment-3:noself'], $fake->attempts);
+	}//end testFailedWritesAreSkippedWithTheError()
+
+	/**
+	 * A failing read is logged per schema and yields an empty report.
+	 *
+	 * @return void
+	 */
+	public function testAFailedReadIsLoggedAndInspectsNothing(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$warnings = [];
+		$logger->expects(self::exactly(2))->method('warning')->willReturnCallback(
+			static function (string $message) use (&$warnings): void {
+				$warnings[] = $message;
+			}
+		);
+		[$service] = $this->failingService([], 'db gone', $logger);
+
+		$report = $service->migrate();
+
+		self::assertSame(0, $report['Asset']['inspected']);
+		self::assertSame(0, $report['AssetAssignment']['inspected']);
+		self::assertSame(
+			[
+				'AssetDialectMigrationService: could not load Asset: db gone',
+				'AssetDialectMigrationService: could not load AssetAssignment: db gone',
+			],
+			$warnings
+		);
+	}//end testAFailedReadIsLoggedAndInspectsNothing()
+
 }//end class
