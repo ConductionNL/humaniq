@@ -101,6 +101,24 @@ class NlFlexContractSignalsTest extends TestCase {
 	}//end testAChainPassingThirtySixMonthsWithinTheWindowIsFlagged()
 
 	/**
+	 * A live contract outside the chain types (a permanent one, after two
+	 * temporary ones) holds no chain position and is not flagged.
+	 *
+	 * @return void
+	 */
+	public function testALiveContractOutsideTheChainIsNotFlagged(): void {
+		$permanent = ['id' => 'c3', 'employeeId' => 'emp-1', 'type' => 'permanent', 'startDate' => $this->day('-2 months'), 'endDate' => $this->day('+8 months')];
+		$siblings = [
+			['id' => 'c1', 'type' => 'temporary', 'startDate' => $this->day('-26 months'), 'endDate' => $this->day('-16 months')],
+			['id' => 'c2', 'type' => 'temporary', 'startDate' => $this->day('-15 months'), 'endDate' => $this->day('-3 months')],
+			$permanent,
+		];
+
+		self::assertTrue($this->chainSatisfied($permanent, $siblings));
+		self::assertFalse($this->chainSatisfied(array_merge($permanent, ['type' => 'temporary']), [$siblings[0], $siblings[1], array_merge($permanent, ['type' => 'temporary'])]), 'the same contract as a temporary one is the third link');
+	}//end testALiveContractOutsideTheChainIsNotFlagged()
+
+	/**
 	 * A third contract that has already ended is not flagged again.
 	 *
 	 * @return void
