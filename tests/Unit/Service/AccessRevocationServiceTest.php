@@ -275,4 +275,22 @@ class AccessRevocationServiceTest extends TestCase {
 		self::assertSame('humaniq', $this->saved[0]['payload']['toegangIngetrokkenDoor']);
 	}//end testTheDailyRunTakesOnlyDueOpenCases()
 
+	/**
+	 * A due case the revocation refuses is logged and left out of the run's result.
+	 *
+	 * @return void
+	 */
+	public function testTheDailyRunLogsAndSkipsARefusedCase(): void {
+		$this->store['case-1']['employeeId'] = 'emp-admin';
+		$this->gateway->method('loadAll')->willReturn([['id' => 'case-1'] + $this->store['case-1']]);
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects(self::once())->method('warning')->with(self::stringStartsWith('humaniq: offboarding case case-1 was not revoked: The account boss is an administrator'));
+
+		$done = (new AccessRevocationService($this->gateway, $this->users, $this->groups, $logger))->revokeDue(today: '2026-09-30', now: self::NOW);
+
+		self::assertSame([], $done);
+		self::assertSame([], $this->saved);
+		self::assertTrue($this->enabled['boss']);
+	}//end testTheDailyRunLogsAndSkipsARefusedCase()
+
 }//end class
