@@ -451,6 +451,24 @@ class EmployeeChangeRequestFlowTest extends TestCase {
 	}//end testAFieldTheWriterWasNotShownIsNoChange()
 
 	/**
+	 * The guard reads only employees: a salary field on another schema passes, and so does a create.
+	 *
+	 * @return void
+	 */
+	public function testTheGuardReadsOnlyEmployeeUpdates(): void {
+		$old = $this->employee();
+
+		$other = new ObjectUpdatingEvent($this->entity('req-x', array_merge($old, ['grossMonthlySalary' => 9000.0])), $this->entity('req-x', $old));
+		$this->guard->handle($other);
+		self::assertFalse($other->isPropagationStopped());
+		self::assertSame([], $other->getErrors());
+
+		$create = new ObjectCreatingEvent($this->entity(self::EMPLOYEE, array_merge($old, ['grossMonthlySalary' => 9000.0]), 'Employee'));
+		$this->guard->handle($create);
+		self::assertFalse($create->isPropagationStopped());
+	}//end testTheGuardReadsOnlyEmployeeUpdates()
+
+	/**
 	 * When the rules cannot be read, a change to an employee is refused.
 	 *
 	 * @return void
