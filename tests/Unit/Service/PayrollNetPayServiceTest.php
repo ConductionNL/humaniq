@@ -91,6 +91,20 @@ class PayrollNetPayServiceTest extends TestCase {
 			public array $lookupFails = [];
 
 			/**
+			 * Filter fields whose filtered lookups fail, whatever the schema.
+			 *
+			 * @var array<int, string>
+			 */
+			public array $lookupFailsOnField = [];
+
+			/**
+			 * Schemas whose unfiltered listing fails.
+			 *
+			 * @var array<int, string>
+			 */
+			public array $listFails = [];
+
+			/**
 			 * Schemas whose save throws, as a store that refuses the write.
 			 *
 			 * @var array<int, string>
@@ -141,6 +155,14 @@ class PayrollNetPayServiceTest extends TestCase {
 
 				if (isset($options['filters']) === true && in_array($this->schema, $this->lookupFails, true) === true) {
 					throw new \RuntimeException('lookup failed');
+				}
+
+				if (isset($options['filters']) === true && array_intersect(array_keys($options['filters']), $this->lookupFailsOnField) !== []) {
+					throw new \RuntimeException('lookup failed');
+				}
+
+				if (isset($options['filters']) === false && in_array($this->schema, $this->listFails, true) === true) {
+					throw new \RuntimeException('listing failed');
 				}
 
 				return $this->rowsBySchema[$this->schema] ?? [];
@@ -212,10 +234,12 @@ class PayrollNetPayServiceTest extends TestCase {
 	 * @param bool $shillinqThrows Whether PaymentRun access throws.
 	 * @param bool $shillinqInstalled Whether IAppManager::isInstalled('shillinq') returns true.
 	 * @param string $debtorIban The configured netpay_debtor_iban.
+	 * @param ConnectionReporter|null $connections The connection reporter.
+	 * @param LoggerInterface|null $logger The logger.
 	 *
 	 * @return array{0: PayrollNetPayService, 1: object}
 	 */
-	private function service(array $rowsBySchema = [], bool $shillinqThrows = false, bool $shillinqInstalled = true, string $debtorIban = '', ?ConnectionReporter $connections = null): array {
+	private function service(array $rowsBySchema = [], bool $shillinqThrows = false, bool $shillinqInstalled = true, string $debtorIban = '', ?ConnectionReporter $connections = null, ?LoggerInterface $logger = null): array {
 		$fake = $this->fakeObjectService($rowsBySchema, $shillinqThrows);
 
 		$container = $this->createMock(ContainerInterface::class);
@@ -237,7 +261,7 @@ class PayrollNetPayServiceTest extends TestCase {
 		$settings->method('getNetPayExecutionDay')->willReturn(25);
 		$settings->method('getNetPayDebtorIban')->willReturn($debtorIban);
 
-		$logger = $this->createMock(LoggerInterface::class);
+		$logger ??= $this->createMock(LoggerInterface::class);
 
 		return [new PayrollNetPayService($container, $appManager, $settings, $logger, $connections), $fake];
 	}//end service()
@@ -962,4 +986,135 @@ class PayrollNetPayServiceTest extends TestCase {
 
 		$this->assertSame('failed', $service->processRun($this->payrollRun())['status']);
 	}//end testAMissingIbanReportsNothing()
+
+	/**
+	 * A stale pending batch while shillinq is not installed is left for a later attempt: skipped, no PaymentRun.
+	 *
+	 * @return void
+	 */
+	public function testAStalePendingBatchWithoutShillinqIsSkipped(): void {
+		$rows = [
+			'Employee' => [$this->employee()],
+			'Payslip' => [$this->payslip()],
+			'PayrollPaymentBatch' => [['id' => 'pb-1', 'payrollRunId' => 'run-1', 'period' => '2026-05', 'status' => 'pending']],
+		];
+		[$service, $fake] = $this->service(rowsBySchema: $rows, shillinqInstalled: false);
+
+		$result = $service->processRun($this->payrollRun());
+
+		$this->assertSame('skipped-no-shillinq', $result['status']);
+		$this->assertCount(0, $this->savedFor($fake, 'PaymentRun'));
+		$batches = $this->savedFor($fake, 'PayrollPaymentBatch');
+		$this->assertCount(1, $batches);
+		$this->assertSame('skipped-no-shillinq', $batches[0]['status']);
+		$this->assertNotSame('pb-1', $batches[0]['id']);
+	}//end testAStalePendingBatchWithoutShillinqIsSkipped()
+
+	/**
+	 * A stale claim whose run has no payslips any more does not adopt the PaymentRun shillinq already holds.
+	 *
+	 * @return void
+	 */
+	public function testAStaleClaimWithoutPayslipsDoesNotAdoptThePaymentRun(): void {
+		[$service, $fake] = $this->service(
+			[
+				'PaymentRun' => [['id' => 'pr-1', 'runNumber' => 'HRMQ-NETPAY-2026-05-ADM-001', 'totalAmount' => 2698.0]],
+				'PayrollPaymentBatch' => [['id' => 'pb-1', 'payrollRunId' => 'run-1', 'period' => '2026-05', 'status' => 'pending']],
+			]
+		);
+
+		$result = $service->processRun($this->payrollRun());
+
+		$this->assertSame('failed', $result['status']);
+		$this->assertSame('Geen loonstroken gevonden voor periode 2026-05. Shillinq heeft al PaymentRun HRMQ-NETPAY-2026-05-ADM-001 van een eerdere poging; controleer die met de hand.', $result['message']);
+		$batches = $this->savedFor($fake, 'PayrollPaymentBatch');
+		$this->assertSame('pb-1', $batches[0]['id']);
+		$this->assertSame('failed', $batches[0]['status']);
+		$this->assertCount(0, $this->savedFor($fake, 'PaymentRun'));
+	}//end testAStaleClaimWithoutPayslipsDoesNotAdoptThePaymentRun()
+
+	/**
+	 * A failed run-number lookup after the claim is written withdraws the claim and stays pending.
+	 *
+	 * @return void
+	 */
+	public function testAFailedRunNumberLookupWithdrawsTheClaim(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('PayrollNetPayService: the PayrollPaymentBatch lookup failed.', ['exceptionClass' => \RuntimeException::class]);
+		[$service, $fake] = $this->service(rowsBySchema: ['Employee' => [$this->employee()], 'Payslip' => [$this->payslip()]], logger: $logger);
+		$fake->lookupFailsOnField = ['runNumber'];
+
+		$result = $service->processRun($this->payrollRun());
+
+		$this->assertSame('pending', $result['status']);
+		$this->assertSame('Een opzoeking is mislukt; de loonrun wordt later opnieuw geprobeerd.', $result['message']);
+		$this->assertCount(0, $this->savedFor($fake, 'PaymentRun'));
+		$batches = $this->savedFor($fake, 'PayrollPaymentBatch');
+		$this->assertCount(2, $batches);
+		$this->assertSame('pending', $batches[0]['status']);
+		$this->assertSame($batches[0]['id'], $batches[1]['id']);
+		$this->assertSame('failed', $batches[1]['status']);
+		$this->assertSame('Ingetrokken: Een opzoeking is mislukt; de loonrun wordt later opnieuw geprobeerd.', $batches[1]['errorMessage']);
+	}//end testAFailedRunNumberLookupWithdrawsTheClaim()
+
+	/**
+	 * A PayrollRun listing that fails is logged and processes nothing.
+	 *
+	 * @return void
+	 */
+	public function testAFailedRunListingProcessesNothing(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('PayrollNetPayService: kon PayrollRun niet laden: listing failed');
+		[$service, $fake] = $this->service(rowsBySchema: ['PayrollRun' => [$this->payrollRun()]], logger: $logger);
+		$fake->listFails = ['PayrollRun'];
+
+		$this->assertSame([], $service->processPayableRuns('2026-05'));
+		$this->assertSame([], $fake->saved);
+	}//end testAFailedRunListingProcessesNothing()
+
+	/**
+	 * A Payslip listing that fails is logged and reads as no payslips.
+	 *
+	 * @return void
+	 */
+	public function testAFailedPayslipListingIsNoPayslips(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('PayrollNetPayService: kon Payslip niet laden: listing failed');
+		[$service, $fake] = $this->service(rowsBySchema: ['Employee' => [$this->employee()], 'Payslip' => [$this->payslip()]], logger: $logger);
+		$fake->listFails = ['Payslip'];
+
+		$result = $service->collectLines($this->payrollRun());
+
+		$this->assertSame('Geen loonstroken gevonden voor periode 2026-05.', $result['error']);
+		$this->assertSame([], $result['lines']);
+	}//end testAFailedPayslipListingIsNoPayslips()
+
+	/**
+	 * An Employee listing that fails is logged and no payslip resolves its employee.
+	 *
+	 * @return void
+	 */
+	public function testAFailedEmployeeListingResolvesNoEmployee(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('PayrollNetPayService: kon Employee niet laden: listing failed');
+		[$service, $fake] = $this->service(rowsBySchema: ['Employee' => [$this->employee()], 'Payslip' => [$this->payslip()]], logger: $logger);
+		$fake->listFails = ['Employee'];
+
+		$result = $service->collectLines($this->payrollRun());
+
+		$this->assertSame('Loonstrook payslip-1: werknemer "employee-jansen" niet gevonden.', $result['error']);
+	}//end testAFailedEmployeeListingResolvesNoEmployee()
+
+	/**
+	 * A payslip without an employeeId resolves no employee.
+	 *
+	 * @return void
+	 */
+	public function testAPayslipWithoutEmployeeIdResolvesNoEmployee(): void {
+		[$service] = $this->service(['Employee' => [$this->employee()], 'Payslip' => [$this->payslip(['employeeId' => '  '])]]);
+
+		$result = $service->collectLines($this->payrollRun());
+
+		$this->assertSame('Loonstrook payslip-1: werknemer "" niet gevonden.', $result['error']);
+	}//end testAPayslipWithoutEmployeeIdResolvesNoEmployee()
 }//end class
