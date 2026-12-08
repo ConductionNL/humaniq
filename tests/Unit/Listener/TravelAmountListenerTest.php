@@ -43,6 +43,7 @@ use OCA\OpenRegister\Event\ObjectDeletedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\AppFramework\Services\IAppConfig;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
 /**
@@ -283,5 +284,57 @@ class TravelAmountListenerTest extends TestCase {
 		self::assertArrayHasKey('managerUserId', $unknown->getModifiedData());
 		self::assertNull($unknown->getModifiedData()['managerUserId']);
 	}//end testAClientManagerIsNotKeptWhenNoneResolves()
+
+	/**
+	 * Humaniq's own writes are left alone: nothing is resolved or stamped.
+	 *
+	 * @return void
+	 */
+	public function testAnInternalWriteIsNotStamped(): void {
+		$gateway = $this->createMock(HoursRegisterGateway::class);
+		$gateway->expects(self::never())->method('resolveSchemaSlug');
+		$marker = new InternalWriteMarker();
+		$listener = new TravelAmountListener(
+			gateway: $gateway,
+			calculator: new TravelAllowanceCalculator(),
+			settings: new ExpenseSettings($this->createMock(IAppConfig::class)),
+			marker: $marker,
+			logger: new NullLogger()
+		);
+		$event = new ObjectCreatingEvent($this->entity('Expense', $this->mileageClaim()));
+
+		$marker->runInternal(static fn () => $listener->handle($event));
+
+		self::assertSame([], $event->getModifiedData());
+		self::assertFalse($event->isPropagationStopped());
+	}//end testAnInternalWriteIsNotStamped()
+
+	/**
+	 * A failure while calculating is logged and the write passes unstamped.
+	 *
+	 * @return void
+	 */
+	public function testAFailureIsLoggedAndTheWritePasses(): void {
+		$gateway = $this->createMock(HoursRegisterGateway::class);
+		$gateway->method('resolveSchemaSlug')->willThrowException(new \RuntimeException('mapper down'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::once())->method('warning')->with(
+			'humaniq: TravelAmountListener could not calculate a travel amount',
+			['exception' => 'mapper down']
+		);
+		$listener = new TravelAmountListener(
+			gateway: $gateway,
+			calculator: new TravelAllowanceCalculator(),
+			settings: new ExpenseSettings($this->createMock(IAppConfig::class)),
+			marker: new InternalWriteMarker(),
+			logger: $logger
+		);
+		$event = new ObjectCreatingEvent($this->entity('Expense', $this->mileageClaim()));
+
+		$listener->handle($event);
+
+		self::assertSame([], $event->getModifiedData());
+		self::assertFalse($event->isPropagationStopped());
+	}//end testAFailureIsLoggedAndTheWritePasses()
 
 }//end class
