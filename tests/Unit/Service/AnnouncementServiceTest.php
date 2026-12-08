@@ -238,6 +238,44 @@ class AnnouncementServiceTest extends TestCase {
 	}//end testTheListenerRefusesASecondConfirmation()
 
 	/**
+	 * A confirmation for a caller without an employee record, or naming an
+	 * employee that does not exist, is refused.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-002
+	 */
+	public function testAConfirmationWithoutAnEmployeeIsRefused(): void {
+		$refused = ['stamps' => [], 'error' => 'There is no employee record for this confirmation.'];
+
+		self::assertSame($refused, $this->service()->place(['announcementId' => 'ann-all'], 'nobody'));
+		self::assertSame($refused, $this->service()->place(['announcementId' => 'ann-all', 'employeeId' => 'emp-ghost'], 'anna'));
+	}//end testAConfirmationWithoutAnEmployeeIsRefused()
+
+	/**
+	 * A row the store hands back although it is not published is still
+	 * never shown.
+	 *
+	 * @return void
+	 */
+	public function testAnUnpublishedRowTheStoreHandsBackIsNotShown(): void {
+		$gateway = $this->createMock(HoursRegisterGateway::class);
+		$gateway->method('findEmployeeByUserId')->willReturn(['id' => 'emp-anna', 'administrationId' => 'ADM-001']);
+		$gateway->method('findFiltered')->willReturnCallback(
+			static fn (string $schema): array => ($schema === 'Announcement'
+				? [
+					['id' => 'ann-draft', 'title' => 'Concept', 'status' => 'concept'],
+					['id' => 'ann-open', 'title' => 'Open', 'status' => 'gepubliceerd'],
+				]
+				: [])
+		);
+
+		$service = new AnnouncementService(gateway: $gateway, membership: new UnitMembership(), orgResolution: new OrgResolutionService());
+
+		self::assertSame(['ann-open'], $this->ids($service->mine('anna', self::TODAY)));
+	}//end testAnUnpublishedRowTheStoreHandsBackIsNotShown()
+
+	/**
 	 * Seed an employee with an assignment active today.
 	 *
 	 * @param string $id     The employee id.
