@@ -169,7 +169,7 @@ class LeaveBalanceProjectionServiceTest extends TestCase {
 	 *
 	 * @return array{0: LeaveBalanceProjectionService, 1: object}
 	 */
-	private function service(array $rowsBySchema = []): array {
+	private function service(array $rowsBySchema = [], ?LoggerInterface $logger = null): array {
 		$fake = $this->fakeObjectService($rowsBySchema);
 
 		$container = $this->createMock(ContainerInterface::class);
@@ -181,7 +181,7 @@ class LeaveBalanceProjectionServiceTest extends TestCase {
 		// createMock() answers a bool method with false.
 		$settings->method('isOpenRegisterAvailable')->willReturn(true);
 
-		$logger = $this->createMock(LoggerInterface::class);
+		$logger = ($logger ?? $this->createMock(LoggerInterface::class));
 
 		return [new LeaveBalanceProjectionService($container, $settings, $logger), $fake];
 
@@ -294,6 +294,46 @@ class LeaveBalanceProjectionServiceTest extends TestCase {
 
 		$this->assertNull($this->writtenUsedHours($fake), 'An unpaid approval must not move a balance');
 	}//end testATypeThatDrawsNoBalancePostsNothing()
+
+	/**
+	 * Unreadable leave types (a row that cannot be serialised) are logged and
+	 * the request projects as before, drawing from the balance, so a register
+	 * hiccup never stops counting.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-T01
+	 */
+	public function testUnreadableLeaveTypesProjectAsBefore(): void {
+		$request = [
+			'id' => 'req-1',
+			'employeeId' => 'emp-1',
+			'leaveType' => 'holiday',
+			'startDate' => '2026-03-02',
+			'endDate' => '2026-03-06',
+			'hours' => 40,
+			'status' => 'approved',
+		];
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->atLeastOnce())->method('info')
+			->with('humaniq: the leave types could not be read, so the balance projection ran as before: LeaveType unreadable');
+		$rows = $this->fixture([$request]);
+		$rows['LeaveType'] = [
+			new class implements \JsonSerializable {
+				/**
+				 * @return array<string, mixed>
+				 */
+				public function jsonSerialize(): array {
+					throw new \RuntimeException('LeaveType unreadable');
+				}//end jsonSerialize()
+			},
+		];
+
+		[$service, $fake] = $this->service($rows, $logger);
+		$service->projectForRequest($request);
+
+		$this->assertSame(40.0, $this->writtenUsedHours($fake));
+	}//end testUnreadableLeaveTypesProjectAsBefore()
 
 	/**
 	 * A request that is not approved contributes nothing.
