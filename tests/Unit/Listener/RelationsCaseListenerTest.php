@@ -40,6 +40,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
 /**
@@ -140,6 +141,46 @@ class RelationsCaseListenerTest extends TestCase {
 	}//end testOtherSchemasAndInternalWritesAreLeftAlone()
 
 	/**
+	 * A case without an employee and still open gets no stamps at all.
+	 *
+	 * @return void
+	 */
+	public function testACaseWithoutAnEmployeeGetsNoStamps(): void {
+		$event = new ObjectCreatingEvent($this->entity(['kind' => 'klacht', 'openedOn' => '2026-03-02', 'userId' => 'someone']));
+		$this->listener()->handle($event);
+
+		self::assertSame([], $event->getModifiedData());
+	}//end testACaseWithoutAnEmployeeGetsNoStamps()
+
+	/**
+	 * A closing date that is not ISO sets no retention date; the accounts are still stamped.
+	 *
+	 * @return void
+	 */
+	public function testANonIsoClosingDateSetsNoRetention(): void {
+		$closed = ['employeeId' => '6b1f7c2e-3d4a-4e5b-8c6d-7e8f9a0b1c2d', 'kind' => 'klacht', 'openedOn' => '2026-03-02', 'status' => 'afgesloten', 'closedOn' => '20-03-2026'];
+		$event = new ObjectUpdatingEvent($this->entity($closed), $this->entity($closed));
+		$this->listener()->handle($event);
+
+		self::assertSame(['userId' => 'noa', 'managerUserId' => 'kees', 'administrationId' => 'ADM-001'], $event->getModifiedData());
+	}//end testANonIsoClosingDateSetsNoRetention()
+
+	/**
+	 * A closing date that looks ISO but is no date is logged and stamps nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnImpossibleClosingDateIsLoggedAndStampsNothing(): void {
+		$closed = ['employeeId' => '6b1f7c2e-3d4a-4e5b-8c6d-7e8f9a0b1c2d', 'kind' => 'klacht', 'openedOn' => '2026-03-02', 'status' => 'afgesloten', 'closedOn' => '2026-13-45'];
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::once())->method('warning')->with('humaniq: a relations case could not be stamped', self::callback(static fn (array $context): bool => str_contains((string)$context['exception'], '2026-13-45')));
+		$event = new ObjectUpdatingEvent($this->entity($closed), $this->entity($closed));
+		$this->listener(null, $logger)->handle($event);
+
+		self::assertSame([], $event->getModifiedData());
+	}//end testAnImpossibleClosingDateIsLoggedAndStampsNothing()
+
+	/**
 	 * A relations case entity.
 	 *
 	 * @param array<string, mixed> $data The payload.
@@ -158,10 +199,11 @@ class RelationsCaseListenerTest extends TestCase {
 	 * The listener with its real gateway.
 	 *
 	 * @param InternalWriteMarker|null $marker The marker to share.
+	 * @param LoggerInterface|null     $logger The logger.
 	 *
 	 * @return RelationsCaseListener
 	 */
-	private function listener(?InternalWriteMarker $marker=null): RelationsCaseListener {
+	private function listener(?InternalWriteMarker $marker=null, ?LoggerInterface $logger=null): RelationsCaseListener {
 		$settings = $this->createMock(SettingsService::class);
 		$settings->method('getRegisterSlug')->willReturn('humaniq');
 
@@ -175,7 +217,7 @@ class RelationsCaseListenerTest extends TestCase {
 				orgResolution: new OrgResolutionService()
 			),
 			marker: ($marker ?? new InternalWriteMarker()),
-			logger: new NullLogger()
+			logger: ($logger ?? new NullLogger())
 		);
 	}//end listener()
 
