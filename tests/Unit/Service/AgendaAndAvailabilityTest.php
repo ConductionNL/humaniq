@@ -612,4 +612,25 @@ class AgendaAndAvailabilityTest extends TestCase {
 		$this->assertStringContainsString('2026-06-04', $periods[0]['start']);
 		$this->assertStringNotContainsString('Tandarts', json_encode($periods) ?: '');
 	}//end testTheIcalParserKeepsPeriodsAndDropsEverythingElse()
+
+	/**
+	 * Only committing kinds take free hours: an agenda entry of another kind, or with an unreadable span, takes none.
+	 *
+	 * @return void
+	 */
+	public function testOnlyCommittingAgendaKindsTakeFreeHours(): void {
+		$agenda = $this->createMock(AgendaComposer::class);
+		$agenda->method('compose')->willReturn(
+			[
+				['kind' => 'note', 'start' => '2026-06-04T09:00:00+02:00', 'end' => '2026-06-04T17:00:00+02:00'],
+				['kind' => 'busy', 'start' => 'whenever', 'end' => '2026-06-04T17:00:00+02:00'],
+				['kind' => 'busy', 'start' => '2026-06-04T13:00:00+02:00', 'end' => '2026-06-04T15:00:00+02:00'],
+			]
+		);
+		$availability = new AvailabilityService(agenda: $agenda, competences: new CompetenceCheckService());
+
+		$answer = $availability->availability(employeeIds: ['emp-1'], from: new DateTimeImmutable('2026-06-04'), to: new DateTimeImmutable('2026-06-04'), sources: ['workingPatterns' => [$this->pattern('emp-1')], 'nonWorkingDates' => []]);
+
+		$this->assertSame(6.0, $answer[0]['freeHours'], 'Only the two-hour busy span is deducted.');
+	}//end testOnlyCommittingAgendaKindsTakeFreeHours()
 }//end class
