@@ -73,4 +73,42 @@ class CompetenceCheckFindingsTest extends TestCase {
 			(new CompetenceCheckService())->findings(assignments: $assignments, shiftsById: $shifts, competences: $competences)
 		);
 	}//end testTheWholeFindings()
+
+	/**
+	 * The codes held on a date: each valid code once, a blank code, an
+	 * expired one and another employee's never.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-C01
+	 */
+	public function testHeldOnListsEachValidCodeOnce(): void {
+		$competences = [
+			['employeeId' => 'emp-1', 'competenceCode' => ' BHV ', 'issuedOn' => '2026-01-01'],
+			['employeeId' => 'emp-1', 'competenceCode' => 'BHV', 'validUntil' => '2027-01-01'],
+			['employeeId' => 'emp-1', 'competenceCode' => ''],
+			['employeeId' => 'emp-1', 'competenceCode' => 'EHBO', 'validUntil' => '2026-05-31'],
+			['employeeId' => 'emp-2', 'competenceCode' => 'VCA'],
+			['employeeId' => 'emp-1', 'competenceCode' => 'VOG'],
+		];
+
+		self::assertSame(['BHV', 'VOG'], (new CompetenceCheckService())->heldOn(competences: $competences, employeeId: 'emp-1', date: '2026-06-01'));
+		self::assertSame([], (new CompetenceCheckService())->heldOn(competences: [], employeeId: 'emp-1', date: '2026-06-01'));
+	}//end testHeldOnListsEachValidCodeOnce()
+
+	/**
+	 * A shift's required codes are trimmed and de-duplicated; a non-list or
+	 * a blank or non-string entry contributes nothing.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-C01
+	 */
+	public function testRequiredCompetencesAreTrimmedAndDeduplicated(): void {
+		$service = new CompetenceCheckService();
+
+		self::assertSame(['BHV', 'EHBO'], $service->requiredCompetences(['requiredCompetences' => [' BHV', 'EHBO', 'BHV ', '', '  ', 7, null]]));
+		self::assertSame([], $service->requiredCompetences(['requiredCompetences' => 'BHV']));
+		self::assertSame([], $service->requiredCompetences([]));
+	}//end testRequiredCompetencesAreTrimmedAndDeduplicated()
 }//end class
