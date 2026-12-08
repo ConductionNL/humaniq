@@ -33,6 +33,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Event\TimesheetApprovedEvent;
+use OCA\Humaniq\Service\RecordStoreInterface;
 use OCA\Humaniq\Service\TimeEntryEventService;
 use OCP\EventDispatcher\IEventDispatcher;
 use PHPUnit\Framework\TestCase;
@@ -535,4 +536,62 @@ class TimeEntryEventServiceTest extends TestCase {
 
 	}//end testStampedApprovalWriteEmitsPopulatedProvenance()
 
+	/**
+	 * A failed read of the bookings gives no project amounts and logs the exception class.
+	 *
+	 * @return void
+	 */
+	public function testProjectAmountsDegradeToEmptyWhenTheBookingsCannotBeRead(): void {
+		$store = $this->createMock(RecordStoreInterface::class);
+		$store->expects($this->once())
+			->method('findFiltered')
+			->with('TimeEntry', ['timesheetId' => 'ts-0001'])
+			->willThrowException(new \RuntimeException('db down'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())
+			->method('warning')
+			->with('humaniq: the bookings of an approved timesheet could not be read for its project amounts (RuntimeException)');
+
+		$service = new TimeEntryEventService(
+			container: $this->createMock(ContainerInterface::class),
+			eventDispatcher: $this->createMock(IEventDispatcher::class),
+			logger: $logger,
+			store: $store
+		);
+
+		$this->assertSame([], $service->projectAmounts('ts-0001'));
+
+	}//end testProjectAmountsDegradeToEmptyWhenTheBookingsCannotBeRead()
+
+	/**
+	 * Without OpenRegister's WebhookService the approval is not reported as dispatched, and is logged.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-002
+	 */
+	public function testAMissingWebhookServiceIsLoggedAndReportedAsNotDispatched(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects($this->once())
+			->method('get')
+			->with('OCA\OpenRegister\Service\WebhookService')
+			->willThrowException(new \RuntimeException('not installed'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())
+			->method('warning')
+			->with(
+				'humaniq: approved-time-entry CloudEvent not dispatched (no consumer or OpenRegister unavailable)',
+				['exception' => 'not installed', 'eventName' => TimeEntryEventService::EVENT_TYPE]
+			);
+
+		$service = new TimeEntryEventService(
+			container: $container,
+			eventDispatcher: $this->createMock(IEventDispatcher::class),
+			logger: $logger
+		);
+
+		$this->assertFalse($service->maybeDispatchApproved('Timesheet', ['status' => 'submitted'], $this->approvedTimesheet()));
+		$this->assertSame([], $service->projectAmounts('ts-0001'), 'without a store there are no project amounts');
+
+	}//end testAMissingWebhookServiceIsLoggedAndReportedAsNotDispatched()
 }//end class

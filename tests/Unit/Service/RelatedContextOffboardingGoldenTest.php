@@ -57,4 +57,57 @@ class RelatedContextOffboardingGoldenTest extends TestCase {
 			$indexer->build()['Offboarding']
 		);
 	}//end testThePlannedCompletionOfEveryEmployee()
+	/**
+	 * Rows without the key an index is keyed on are left out of every index.
+	 *
+	 * @return void
+	 */
+	public function testRowsWithoutTheirKeyAreLeftOutOfEveryIndex(): void {
+		$rows = [
+			'hrAdministration' => [
+				['administrationId' => 'ADM-1', 'abpAansluitingsplichtig' => true],
+				['administrationId' => '', 'abpAansluitingsplichtig' => true],
+			],
+			'OrgUnit' => [
+				['@self' => ['id' => 'ou-1'], 'parentUnitId' => 'ou-0', 'active' => false],
+				['name' => 'No id'],
+			],
+			'OrgAssignment' => [
+				['employeeId' => ' emp-1 ', 'orgUnitId' => 'ou-1'],
+				['employeeId' => '  ', 'orgUnitId' => 'ou-2'],
+			],
+			'LeaveBalance' => [
+				['employeeId' => 'emp-1', 'leaveType' => 'wettelijk', 'year' => '2026', 'entitledHours' => '160', 'usedHours' => 8],
+				['leaveType' => 'wettelijk'],
+			],
+			'Asset' => [
+				['id' => 'as-1', 'category' => 'auto', 'listPrice' => 40000],
+				['id' => '', 'category' => 'laptop'],
+			],
+			'AssetAssignment' => [
+				['@self' => ['id' => 'aa-1'], 'assetId' => 'as-1', 'employeeId' => 'emp-1', 'issuedOn' => '2026-01-01'],
+				['assetId' => 'as-2'],
+			],
+		];
+		$context = (new RelatedContextIndexer(static fn (string $schema): array => ($rows[$schema] ?? [])))->build();
+
+		$this->assertSame(['abpPlichtigByAdministrationId' => ['ADM-1' => true]], $context['Administration']);
+		$this->assertSame(
+			['byId' => ['ou-1' => ['id' => 'ou-1', 'parentUnitId' => 'ou-0', 'active' => false, 'managerId' => '', 'administrationId' => '']]],
+			$context['OrgUnit']
+		);
+		$this->assertSame(['byEmployeeId' => ['emp-1' => [['orgUnitId' => 'ou-1', 'endDate' => '']]]], $context['OrgAssignment']);
+		$this->assertSame(
+			['byEmployeeId' => ['emp-1' => [['leaveType' => 'wettelijk', 'year' => 2026, 'entitledHours' => 160.0, 'bovenwettelijkHours' => 0.0, 'usedHours' => 8.0]]]],
+			$context['LeaveBalance']
+		);
+		$this->assertSame(
+			['byId' => ['as-1' => ['id' => 'as-1', 'status' => '', 'active' => true, 'category' => 'auto', 'listPrice' => 40000, 'fuelType' => null, 'companyCarTaxCategory' => null]]],
+			$context['Asset']
+		);
+		$this->assertSame(
+			['byId' => ['aa-1' => ['id' => 'aa-1', 'assetId' => 'as-1', 'employeeId' => 'emp-1', 'issuedOn' => '2026-01-01', 'returnedOn' => null, 'employeeContribution' => 0]]],
+			$context['AssetAssignment']
+		);
+	}//end testRowsWithoutTheirKeyAreLeftOutOfEveryIndex()
 }//end class

@@ -36,6 +36,8 @@ use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCA\Humaniq\Service\TimeEstimateService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
+use OCA\OpenRegister\Event\ObjectUpdatingEvent;
+use OCP\EventDispatcher\Event;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
@@ -238,4 +240,72 @@ class TimeEstimateListenerTest extends TestCase {
 
 		$this->assertFalse($event->isPropagationStopped());
 	}//end testAnUnreadableRegisterDoesNotBlockABooking()
+	/**
+	 * Correcting a stored estimate is not read as its own duplicate: the update carries its uuid as id.
+	 *
+	 * @return void
+	 */
+	public function testCorrectingAStoredEstimateIsNotItsOwnDuplicate(): void {
+		$stored = [
+			[
+				'id' => 'est-jur',
+				'domainObjectType' => self::TYPE,
+				'domainObjectRef' => self::REF,
+				'estimatedHours' => 6.0,
+				'role' => 'juridisch',
+			],
+		];
+		$payload = [
+			'domainObjectType' => self::TYPE,
+			'domainObjectRef' => self::REF,
+			'estimatedHours' => 8.0,
+			'role' => 'juridisch',
+		];
+
+		$correction = $this->updateEvent('timeestimate', $payload, 'est-jur');
+		$this->listener(estimates: $stored, entries: [])->handle($correction);
+		$this->assertFalse($correction->isPropagationStopped(), 'the row being corrected is not its own duplicate');
+
+		$anonymous = $this->updateEvent('timeestimate', $payload, ' ');
+		$this->listener(estimates: $stored, entries: [])->handle($anonymous);
+		$this->assertTrue($anonymous->isPropagationStopped(), 'without a uuid the update is a second estimate');
+	}//end testCorrectingAStoredEstimateIsNotItsOwnDuplicate()
+
+	/**
+	 * An event that is neither a create nor an update is ignored without reading the register.
+	 *
+	 * @return void
+	 */
+	public function testAnUnrelatedEventIsIgnored(): void {
+		$gateway = $this->getMockBuilder(HoursRegisterGateway::class)
+			->disableOriginalConstructor()
+			->onlyMethods(['loadAll', 'findFiltered', 'resolveSchemaSlug'])
+			->getMock();
+		$gateway->expects($this->never())->method('resolveSchemaSlug');
+		$gateway->expects($this->never())->method('loadAll');
+
+		$listener = new TimeEstimateListener(gateway: $gateway, estimates: new TimeEstimateService(), logger: new NullLogger());
+		$event = new Event();
+		$listener->handle($event);
+
+		$this->assertFalse($event->isPropagationStopped());
+	}//end testAnUnrelatedEventIsIgnored()
+
+	/**
+	 * An update event carrying one payload of one schema.
+	 *
+	 * @param string $schema The schema slug.
+	 * @param array<string, mixed> $payload The incoming object.
+	 * @param string $uuid The stored object's uuid.
+	 *
+	 * @return ObjectUpdatingEvent The event.
+	 */
+	private function updateEvent(string $schema, array $payload, string $uuid): ObjectUpdatingEvent {
+		$entity = new ObjectEntity();
+		$entity->setSchema($schema);
+		$entity->setObject($payload);
+		$entity->setUuid($uuid);
+
+		return new ObjectUpdatingEvent($entity);
+	}//end updateEvent()
 }//end class
