@@ -461,4 +461,167 @@ class PackValidatorTest extends TestCase {
 		return new JurisdictionPack($data, JurisdictionPack::ORIGIN_UPLOADED);
 	}//end pack()
 
+	/**
+	 * Gate 1 — a missing required field, empty steps, a non-reference
+	 * grossRef and each malformed identity leaf are refused, naming it.
+	 *
+	 * @param array<string, mixed> $overrides The pack overrides.
+	 * @param string|null          $drop      A required field to drop.
+	 * @param string               $message   The expected message pattern.
+	 *
+	 * @return void
+	 *
+	 * @dataProvider malformedEnvelopeProvider
+	 */
+	public function testAMalformedEnvelopeIsRefused(array $overrides, ?string $drop, string $message): void {
+		$data = $this->pack($overrides)->raw();
+		if ($drop !== null) {
+			unset($data[$drop]);
+		}
+
+		$this->expectException(DslException::class);
+		$this->expectExceptionMessageMatches($message);
+
+		$this->validate(new JurisdictionPack($data, JurisdictionPack::ORIGIN_UPLOADED));
+
+	}//end testAMalformedEnvelopeIsRefused()
+
+	/**
+	 * The malformed envelopes.
+	 *
+	 * @return array<string, array{0: array<string, mixed>, 1: string|null, 2: string}>
+	 */
+	public static function malformedEnvelopeProvider(): array {
+		return [
+			'missing currency' => [[], 'currency', '/verplicht veld "currency" ontbreekt/'],
+			'empty steps' => [['steps' => []], null, '/"steps" mag niet leeg zijn/'],
+			'bare grossRef' => [['grossRef' => 'gross'], null, '/"grossRef" moet een verwijzing zijn.*kreeg "gross"/'],
+			'three-letter jurisdiction' => [['jurisdiction' => 'nld'], null, '/"jurisdiction" moet een ISO 3166-1 alpha-2 code zijn, kreeg "NLD"/'],
+			'tax year out of range' => [['taxYear' => 1800], null, '/"taxYear" moet een jaartal zijn, kreeg "1800"/'],
+			'non-semver version' => [['packVersion' => '1.0'], null, '/"packVersion" moet semver zijn, kreeg "1.0"/'],
+			'unsupported dsl' => [['dslVersion' => '2.0'], null, '/"dslVersion" 2.0 wordt niet ondersteund door deze interpreter \(1.0\)/'],
+		];
+
+	}//end malformedEnvelopeProvider()
+
+	/**
+	 * Gate 8 — a pack over the binding bound is refused, naming the bound.
+	 *
+	 * @return void
+	 */
+	public function testAPackOverTheBindingBoundIsRejected(): void {
+		$bindings = [];
+		for ($i = 0; $i <= PackValidator::MAX_BINDINGS; $i++) {
+			$bindings[] = ['id' => 'b' . $i, 'op' => 'derive', 'using' => ['op' => 'expr', 'expression' => '1']];
+		}
+
+		$this->expectException(DslException::class);
+		$this->expectExceptionMessageMatches('/' . (PackValidator::MAX_BINDINGS + 1) . ' bindings overschrijdt de bovengrens van ' . PackValidator::MAX_BINDINGS . '/');
+
+		$this->validate($this->pack(['bindings' => $bindings]));
+
+	}//end testAPackOverTheBindingBoundIsRejected()
+
+	/**
+	 * A step whose id is not alphanumeric is refused, naming the id.
+	 *
+	 * @return void
+	 */
+	public function testAStepWithANonAlphanumericIdIsRejected(): void {
+		$this->expectException(DslException::class);
+		$this->expectExceptionMessageMatches('/elke step heeft een alfanumerieke "id" nodig, kreeg "1x"/');
+
+		$this->validate($this->pack(['steps' => [$this->exprStep('1x', 'informative', '1')]]));
+
+	}//end testAStepWithANonAlphanumericIdIsRejected()
+
+	/**
+	 * An inline vector without a period is refused, naming its position.
+	 *
+	 * @return void
+	 */
+	public function testAVectorWithoutAPeriodIsRejected(): void {
+		$this->expectException(DslException::class);
+		$this->expectExceptionMessageMatches('/golden vector #0 mist "period"/');
+
+		$this->validate($this->pack(['selfTest' => ['vectors' => [['input' => ['gross' => 1], 'expected' => []]]]]));
+
+	}//end testAVectorWithoutAPeriodIsRejected()
+
+	/**
+	 * A vector may assert a binding by `@binding.<id>`; a wrong expectation
+	 * on it is refused like any other.
+	 *
+	 * @return void
+	 */
+	public function testAVectorCanAssertABinding(): void {
+		$bindings = [['id' => 'half', 'op' => 'derive', 'using' => ['op' => 'expr', 'expression' => '@input.gross / 2']]];
+		$vector   = $this->vector(90000);
+		$vector['expected']['@binding.half'] = 50000;
+
+		$this->assertSame([], $this->validate($this->pack(['bindings' => $bindings, 'selfTest' => ['vectors' => [$vector]]])));
+
+		$vector['expected']['@binding.half'] = 1;
+		$this->expectException(DslException::class);
+		$this->expectExceptionMessageMatches('/faalt op "@binding.half": verwacht 1 cent, berekend 50000 cent/');
+		$this->validate($this->pack(['bindings' => $bindings, 'selfTest' => ['vectors' => [$vector]]]));
+
+	}//end testAVectorCanAssertABinding()
+
+	/**
+	 * A vector asserting a reference outside the result vocabulary is refused.
+	 *
+	 * @return void
+	 */
+	public function testAVectorAssertingAnUnknownReferenceIsRejected(): void {
+		$vector = $this->vector(90000);
+		$vector['expected'] = ['@input.gross' => 100000];
+
+		$this->expectException(DslException::class);
+		$this->expectExceptionMessageMatches('/onbekende selfTest-verwijzing "@input.gross"/');
+
+		$this->validate($this->pack(['selfTest' => ['vectors' => [$vector]]]));
+
+	}//end testAVectorAssertingAnUnknownReferenceIsRejected()
+
+	/**
+	 * The bundled-only `$fixture` form refuses an absent fixture map, an
+	 * unmapped component, an unsafe or unknown path and a fixture without
+	 * its input and expected blocks.
+	 *
+	 * @param array<string, string> $map     The fixture map.
+	 * @param string                $name    The fixture reference.
+	 * @param string                $message The expected message pattern.
+	 *
+	 * @return void
+	 *
+	 * @dataProvider badFixtureProvider
+	 */
+	public function testABundledFixtureVectorIsGuarded(array $map, string $name, string $message): void {
+		$data = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Standards/packs/nl-2026.pack.json'), true);
+		$data['selfTest'] = ['fixtureMap' => $map, 'vectors' => [['$fixture' => $name]]];
+
+		$this->expectException(DslException::class);
+		$this->expectExceptionMessageMatches($message);
+
+		(new PackValidator())->validate(new JurisdictionPack($data, JurisdictionPack::ORIGIN_BUNDLED), TaxTables::load('nl-2026'));
+
+	}//end testABundledFixtureVectorIsGuarded()
+
+	/**
+	 * The guarded fixture vectors.
+	 *
+	 * @return array<string, array{0: array<string, string>, 1: string, 2: string}>
+	 */
+	public static function badFixtureProvider(): array {
+		return [
+			'no fixture map' => [[], 'payroll-2026/anchor.json', '/vereist een "selfTest.fixtureMap"/'],
+			'unmapped component' => [['nettoPay' => '@net'], 'payroll-2026/anchor.json', '/beeldt de component "loonheffing" niet af \(fixture payroll-2026\/anchor.json\)/'],
+			'path traversal' => [['nettoPay' => '@net'], '../payroll-2026/anchor.json', '/ongeldige fixtureverwijzing "\.\.\/payroll-2026\/anchor.json"/'],
+			'unknown fixture' => [['nettoPay' => '@net'], 'payroll-2026/does-not-exist.json', '/fixture "payroll-2026\/does-not-exist.json" niet gevonden/'],
+			'no input block' => [['nettoPay' => '@net'], 'golden/absence-rate.json', '/fixture "golden\/absence-rate.json" mist een "input"- of "expected"-blok/'],
+		];
+
+	}//end badFixtureProvider()
+
 }//end class
