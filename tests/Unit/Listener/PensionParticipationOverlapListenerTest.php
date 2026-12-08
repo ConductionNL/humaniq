@@ -32,6 +32,7 @@ use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
+use OCP\EventDispatcher\Event;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
@@ -203,4 +204,38 @@ class PensionParticipationOverlapListenerTest extends TestCase {
 		$this->assertStringContainsString('zonder einddatum', PensionParticipationOverlapListener::refusal(self::STORED));
 		$this->assertStringContainsString('tot en met 2026-05-31', PensionParticipationOverlapListener::refusal(array_merge(self::STORED, ['endDate' => '2026-05-31'])));
 	}//end testTheRefusalNamesAnOpenEnd()
+	/**
+	 * Another schema's write, and an event that is no write, are never looked up or refused.
+	 *
+	 * @return void
+	 */
+	public function testOtherSchemasAndOtherEventsAreUntouched(): void {
+		$gateway = $this->getMockBuilder(HoursRegisterGateway::class)
+			->disableOriginalConstructor()
+			->onlyMethods(['findFiltered', 'resolveSchemaSlug'])
+			->getMock();
+		$gateway->method('resolveSchemaSlug')->willReturnArgument(0);
+		$gateway->expects($this->never())->method('findFiltered');
+		$listener = new PensionParticipationOverlapListener(gateway: $gateway, logger: new NullLogger());
+
+		$entity = new ObjectEntity();
+		$entity->setSchema('WorkingPattern');
+		$entity->setObject(['employeeId' => 'employee-jansen', 'startDate' => '2026-03-01']);
+
+		foreach ([new ObjectCreatingEvent($entity), new Event()] as $event) {
+			$listener->handle($event);
+			$this->assertFalse($event->isPropagationStopped());
+		}
+	}//end testOtherSchemasAndOtherEventsAreUntouched()
+
+	/**
+	 * A participation without an employee or a start overlaps nothing.
+	 *
+	 * @return void
+	 */
+	public function testAParticipationWithoutEmployeeOrStartOverlapsNothing(): void {
+		$this->assertNull(PensionParticipationOverlapListener::firstOverlap(['employeeId' => 'employee-jansen', 'startDate' => ' '], [self::STORED]));
+		$this->assertNull(PensionParticipationOverlapListener::firstOverlap(['startDate' => '2026-03-01'], [self::STORED]));
+		$this->assertSame(self::STORED, PensionParticipationOverlapListener::firstOverlap(['employeeId' => 'employee-jansen', 'startDate' => '2026-03-01'], [['startDate' => '2026-01-01'], self::STORED]));
+	}//end testAParticipationWithoutEmployeeOrStartOverlapsNothing()
 }//end class

@@ -299,6 +299,56 @@ class LoonaangifteCorrectionServiceTest extends TestCase {
 	}//end testTheEdgesOfMakingACorrection()
 
 	/**
+	 * A second correction compares against the return as already corrected,
+	 * reached through the chain of corrections it names.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/loonaangifte-correction/spec.md#REQ-LHC-002
+	 */
+	public function testASecondCorrectionStartsFromTheSentCorrection(): void {
+		$service = $this->service('2026-05-15');
+		$firstId = $service->open($this->row('filing-03'), 'payroll-1')['filingId'];
+		$this->seedSlip('slip-bakker-03', 'run-03', 'emp-bakker', '2026-03', 2600.00, false);
+		self::assertSame('prepared', $service->render($this->row($firstId), 'payroll-1')['status']);
+		$first = $this->row($firstId);
+		unset($first['id']);
+		$this->store->seed('LoonaangifteFiling', $firstId, array_merge($first, ['status' => 'verzonden']));
+
+		$secondId = $service->open($this->row('filing-03'), 'payroll-1')['filingId'];
+		self::assertNotSame($firstId, $secondId);
+		$this->seedSlip('slip-bakker-03', 'run-03', 'emp-bakker', '2026-03', 2800.00, false);
+
+		// Named through the first correction, the baseline walks back to the return.
+		$outcome = $service->render(array_merge($this->row($secondId), ['corrects' => $firstId]), 'payroll-1');
+
+		self::assertSame('prepared', $outcome['status']);
+		$line = $this->row($secondId)['correctionLines'][0];
+		self::assertSame(['emp-bakker', 'changed'], [$line['employeeId'], $line['kind']]);
+		self::assertSame(['2600.00', '2800.00'], [$line['changes']['LnLbPh']['old'], $line['changes']['LnLbPh']['new']]);
+	}//end testASecondCorrectionStartsFromTheSentCorrection()
+
+	/**
+	 * A closed-year correction whose header is incomplete is blocked before any message is made.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/loonaangifte-correction/spec.md#REQ-LHC-002
+	 */
+	public function testAClosedYearCorrectionWithAnIncompleteHeaderIsBlocked(): void {
+		$service = $this->service('2027-02-01');
+		$correctionId = $service->open($this->row('filing-03'), 'payroll-1')['filingId'];
+		$this->seedSlip('slip-bakker-03', 'run-03', 'emp-bakker', '2026-03', 2600.00, false);
+		$this->store->seed('hrAdministration', 'adm-1', ['administrationId' => 'ADM-001', 'name' => 'Conduction Demo B.V.', 'loonheffingennummer' => '111222333L01']);
+
+		$outcome = $service->render($this->row($correctionId), 'payroll-1');
+
+		self::assertSame('blocked', $outcome['status']);
+		self::assertGreaterThan(0, $outcome['blockingFindings']);
+		self::assertArrayNotHasKey('messageXml', array_filter($this->row($correctionId)));
+	}//end testAClosedYearCorrectionWithAnIncompleteHeaderIsBlocked()
+
+	/**
 	 * The correction service on a given day.
 	 *
 	 * @param string $today The day.
