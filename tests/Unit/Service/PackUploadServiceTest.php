@@ -411,6 +411,60 @@ class PackUploadServiceTest extends TestCase {
 	}//end testAnUnreadablePackStoreIsLoggedAndRefused()
 
 	/**
+	 * REQ-PKU-002 A pack whose tables were withdrawn resolves, but says its tables are not available.
+	 *
+	 * @return void
+	 */
+	public function testAPackWhoseTablesWereWithdrawnSaysTheTablesAreMissing(): void {
+		$this->packs->upload(PackFixtures::pack(), false, PackFixtures::tables());
+		$this->tableSets->deactivate('nl-2027');
+
+		$answer = $this->years()->resolution(' nl ', 2027);
+
+		self::assertTrue($answer['resolves']);
+		self::assertSame('NL', $answer['jurisdiction']);
+		self::assertSame('uploaded', $answer['tablesOrigin']);
+		self::assertSame(['passed' => false, 'message' => 'The tables nl-2027 this pack uses are not available.'], $answer['selfTest']);
+		self::assertSame([], $answer['provenance']);
+	}//end testAPackWhoseTablesWereWithdrawnSaysTheTablesAreMissing()
+
+	/**
+	 * REQ-PKU-002 Tables replaced afterwards with a rate that breaks the golden vector fail the self-test.
+	 *
+	 * @return void
+	 */
+	public function testReplacedTablesThatBreakTheGoldenVectorFailTheSelfTest(): void {
+		$this->packs->upload(PackFixtures::pack(), false, PackFixtures::tables());
+		$broken = PackFixtures::tables();
+		$broken['parameters']['zvw']['inhouding']['value'] = 48.5;
+		$this->tableSets->store($broken);
+
+		$answer = $this->years()->resolution('NL', 2027);
+
+		self::assertTrue($answer['resolves']);
+		self::assertFalse($answer['selfTest']['passed']);
+		self::assertStringContainsString('selfTest', $answer['selfTest']['message']);
+		self::assertSame([], $answer['provenance']);
+	}//end testReplacedTablesThatBreakTheGoldenVectorFailTheSelfTest()
+
+	/**
+	 * REQ-PKU-002 The self-test lists each unconfirmed leaf the pack resolves once.
+	 *
+	 * @return void
+	 */
+	public function testTheResolutionListsUnconfirmedLeaves(): void {
+		$tables = PackFixtures::tables();
+		$tables['parameters']['zvw']['inhouding']['verified'] = false;
+		$tables['parameters']['zvw']['inhouding']['checkAgainst'] = 'Belastingdienst nieuwsbrief';
+		$this->packs->upload(PackFixtures::pack(), false, $tables);
+
+		$answer = $this->years()->resolution('NL', 2027);
+
+		self::assertTrue($answer['selfTest']['passed']);
+		self::assertSame(['zvw.inhouding (unconfirmed)'], $answer['provenance']);
+	}//end testTheResolutionListsUnconfirmedLeaves()
+
+	/**
 	 * The year-transition service over the same two homes.
 	 *
 	 * @return YearTransitionService
