@@ -425,4 +425,14 @@ class LeaveTypeAndScheduleTest extends TestCase {
 			$this->coverage->minimumOn(orgUnit: ['minimumPresentMonday' => 2], date: new DateTimeImmutable('2026-08-03'))
 		);
 	}//end testAZeroMinimumIsNoMinimum()
+
+	/**
+	 * A request without a start date is not measured against a notice period.
+	 *
+	 * @return void
+	 */
+	public function testARequestWithoutAStartIsNotMeasuredAgainstNotice(): void {
+		self::assertNull($this->conditions->refusal(['leaveType' => 'holiday'], ['code' => 'holiday', 'maxNoticeDays' => 30], new \DateTimeImmutable('2026-06-01')));
+	}//end testARequestWithoutAStartIsNotMeasuredAgainstNotice()
+
 }//end class

@@ -326,4 +326,23 @@ class PayrollExpenseFoldServiceTest extends TestCase {
 		$this->assertNull($service->normFrom(TaxTables::fromDocument($document, 'without')));
 	}//end testTheNormIsReadFromTheTables()
 
+	/**
+	 * The commute arrangements are indexed by id for the allowances that name them.
+	 *
+	 * @return void
+	 */
+	public function testCommuteArrangementsAreIndexedById(): void {
+		$service = $this->service([
+			'CommuteArrangement' => [
+				['id' => 'ca-1', 'employeeId' => 'emp-1', 'distanceKmOneWay' => 12],
+				['@self' => ['id' => 'ca-2'], 'employeeId' => 'emp-2', 'distanceKmOneWay' => 30],
+			],
+		]);
+
+		$inputs = $service->inputs(norm: null);
+
+		$this->assertSame(['ca-1', 'ca-2'], array_keys($inputs['arrangementsById']));
+		$this->assertSame(30, $inputs['arrangementsById']['ca-2']['distanceKmOneWay']);
+	}//end testCommuteArrangementsAreIndexedById()
+
 }//end class
