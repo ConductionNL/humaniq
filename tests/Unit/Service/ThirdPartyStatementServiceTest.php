@@ -31,6 +31,7 @@ use OCA\Humaniq\Tests\Unit\Support\FakeContainer;
 use OCA\Humaniq\Tests\Unit\Support\FakeObjectStore;
 use OCA\Humaniq\Tests\Unit\Support\FakeSchemaMapper;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
 /**
@@ -258,5 +259,42 @@ class ThirdPartyStatementServiceTest extends TestCase {
 		self::assertSame(['payee-lecturer', 'payee-member'], array_column($outcome['results'], 'payeeId'));
 		self::assertSame(['skipped-no-filinq', 'skipped-no-filinq'], array_column($outcome['results'], 'status'));
 	}//end testGenerationForAReport()
+
+	/**
+	 * A filinq that answers no content, or throws, fails the statement; the throw is logged.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyOrFailingRenderFailsTheStatement(): void {
+		$templates = new class {
+			public function getTemplatesByNamespace(string $namespace): array {
+				return [['id' => 'tpl-1', 'category' => 'ubd-jaaropgaaf']];
+			}
+		};
+		$documents = new class {
+			public ?string $content = '';
+			public function generateDocument(string $templateId, array $dataRefs, array $options): array {
+				if ($this->content === null) {
+					throw new \RuntimeException('renderer crashed');
+				}
+
+				return ['content' => $this->content];
+			}
+		};
+		$files = $this->createMock(\stdClass::class);
+		$this->container->set('OCA\Filinq\Service\TemplateService', $templates);
+		$this->container->set('OCA\Filinq\Service\DocumentService', $documents);
+		$this->container->set('OCA\OpenRegister\Service\FileService', $files);
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('getRegisterSlug')->willReturn('humaniq');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::once())->method('warning')->with('ThirdPartyStatementService: statement for payee-lecturer failed: renderer crashed');
+		$service = new ThirdPartyStatementService(gateway: new HoursRegisterGateway(container: $this->container, settingsService: $settings, orgResolution: new OrgResolutionService()), container: $this->container, settings: $settings, logger: $logger);
+
+		self::assertSame(['status' => 'failed', 'message' => 'filinq leverde geen documentinhoud terug.'], $service->generate(payeeId: 'payee-lecturer', year: 2026, userId: 'payroll-1'));
+
+		$documents->content = null;
+		self::assertSame(['status' => 'failed', 'message' => 'De jaaropgaaf kon niet worden gemaakt: renderer crashed'], $service->generate(payeeId: 'payee-lecturer', year: 2026, userId: 'payroll-1'));
+	}//end testAnEmptyOrFailingRenderFailsTheStatement()
 
 }//end class
