@@ -284,4 +284,52 @@ class PayrollRunCheckServiceTest extends TestCase {
 		$this->assertSame([], RegisterSchemaValidator::errors('PayrollRunFinding', array_merge($cao[0], ['payrollRunId' => 'run-5', 'status' => 'open'])));
 	}//end testAnUnresolvedCaoComponentIsAWarning()
 
+	/**
+	 * A raise applied in the run's period explains the deviation; a raise of
+	 * another period does not.
+	 *
+	 * @return void
+	 */
+	public function testARaiseInThePeriodExplainsTheDeviation(): void {
+		$rows = $this->rows();
+		$rows['PayrollRun'][] = ['id' => 'run-old', 'status' => 'paid', 'period' => '2026-01'];
+		$rows['Payslip'][0]['nettoPay'] = 5600.0;
+		foreach (['2026-01', '2026-02', '2026-03'] as $period) {
+			$rows['Payslip'][] = ['id' => 'h-' . $period, 'payrollRunId' => null, 'employeeId' => 'emp-1', 'period' => $period, 'grossPay' => 3800.0, 'nettoPay' => 2800.0];
+		}
+
+		$rows['CompAdjustment'] = [
+			['id' => 'ca-1', 'employeeId' => 'emp-1', 'appliedAt' => '2026-05-01T00:00:00Z'],
+			['id' => 'ca-2', 'employeeId' => 'emp-2', 'appliedAt' => '2026-04-01T00:00:00Z'],
+		];
+
+		$this->service($rows)->check('run-5');
+
+		$deviations = array_values(array_filter($this->findings(), static fn (array $f): bool => $f['kind'] === 'deviation'));
+		$this->assertSame('Verklaard door een doorgevoerde loonsverhoging.', $deviations[0]['explanation']);
+	}//end testARaiseInThePeriodExplainsTheDeviation()
+
+	/**
+	 * A register that cannot be read checks nothing rather than failing.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableRegisterChecksNothing(): void {
+		$gateway = $this->createMock(HoursRegisterGateway::class);
+		$gateway->method('loadAll')->willThrowException(new \RuntimeException('register offline'));
+		$gateway->method('findObjectData')->willReturn(['id' => 'run-5', 'period' => '2026-05', 'status' => 'draft']);
+		$saved = [];
+		$gateway->method('save')->willReturnCallback(static function (array $payload, string $schema) use (&$saved): object {
+			$saved[] = $schema;
+			return new \stdClass();
+		});
+		$config = $this->createMock(IAppConfig::class);
+		$service = new PayrollRunCheckService($gateway, $this->createMock(RuleAuditService::class), new PayAnomalyDetector(), new PayrollUnpaidInputs(), new InternalWriteMarker(), $config, new NullLogger());
+
+		$summary = $service->check('run-5');
+
+		$this->assertSame(0, $summary['blocking']);
+		$this->assertNotContains('PayrollRunFinding', $saved);
+	}//end testAnUnreadableRegisterChecksNothing()
+
 }//end class
