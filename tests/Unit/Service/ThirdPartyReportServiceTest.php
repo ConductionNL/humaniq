@@ -35,6 +35,7 @@ use OCA\Humaniq\Tests\Unit\Support\FakeSchemaMapper;
 use OCA\Humaniq\Tests\Unit\Support\RegisterSchemaValidator;
 use OCP\IAppConfig;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 
@@ -259,13 +260,100 @@ class ThirdPartyReportServiceTest extends TestCase {
 	}//end testLongInitialsAreCut()
 
 	/**
+	 * Overwrite fields of a seeded payee.
+	 *
+	 * @param string               $id     The payee id.
+	 * @param array<string, mixed> $fields The fields to set; null removes one.
+	 *
+	 * @return void
+	 */
+	private function amendPayee(string $id, array $fields): void {
+		$payee = $this->store->find($id, new ObjectFindOptions(schema: 'ThirdPartyPayee'))->getObject();
+		$payee = array_filter(array_merge($payee, $fields), static fn ($v): bool => $v !== null);
+		$this->store->seed('ThirdPartyPayee', $id, $payee);
+	}//end amendPayee()
+
+	/**
+	 * The blocking findings of the stored report, as kind => message.
+	 *
+	 * @return array<string, string>
+	 */
+	private function findingMessages(): array {
+		$out = [];
+		foreach ($this->rowsOf('ThirdPartyReport')[0]['findings'] as $finding) {
+			$out[$finding['kind']] = $finding['message'];
+		}
+
+		return $out;
+	}//end findingMessages()
+
+	/**
+	 * A payee without initials is not reportable, and one without an address is named for it.
+	 *
+	 * @return void
+	 */
+	public function testAPayeeWithoutInitialsOrAddressBlocks(): void {
+		$this->amendPayee('payee-member', ['initials' => null]);
+		$this->amendPayee('payee-lecturer', ['street' => '  ', 'city' => null]);
+
+		$outcome = $this->service->assemble(administrationId: 'ADM-001', year: 2026, userId: 'payroll-1');
+
+		self::assertSame([0, 2], [$outcome['lineCount'], $outcome['blockingFindings']]);
+		self::assertSame(
+			[
+				'payee-without-address' => 'J.P. Dijk heeft geen volledig adres (straat, huisnummer, postcode, plaats).',
+				'payee-not-found' => 'Ontvanger Bos is niet gevonden of mist naam of voorletters.',
+			],
+			$this->findingMessages()
+		);
+		self::assertArrayNotHasKey('messageXml', $this->rowsOf('ThirdPartyReport')[0]);
+	}//end testAPayeeWithoutInitialsOrAddressBlocks()
+
+	/**
+	 * A payee total beyond the format's nine digits blocks; nine digits exactly still fits.
+	 *
+	 * @return void
+	 */
+	public function testATotalBeyondTheFormatBlocks(): void {
+		$this->store->seed('ThirdPartyPayment', 'pay-huge', ['payeeId' => 'payee-member', 'paidOn' => '2026-08-01', 'amount' => 9999706.00, 'administrationId' => 'ADM-001']);
+
+		$outcome = $this->service->assemble(administrationId: 'ADM-001', year: 2026, userId: 'payroll-1');
+
+		self::assertSame([1, 1], [$outcome['lineCount'], $outcome['blockingFindings']]);
+		self::assertSame(['amount-too-large' => 'Het totaal van A. Bos past niet in het formaat (meer dan 9.999.999 euro).'], $this->findingMessages());
+
+		$this->store->seed('ThirdPartyPayment', 'pay-huge', ['payeeId' => 'payee-member', 'paidOn' => '2026-08-01', 'amount' => 9999705.00, 'administrationId' => 'ADM-001']);
+		self::assertSame(0, $this->service->assemble(administrationId: 'ADM-001', year: 2026, userId: 'payroll-1')['blockingFindings']);
+	}//end testATotalBeyondTheFormatBlocks()
+
+	/**
+	 * A message the XSD refuses is not stored; the refusal is a blocking finding and a warning.
+	 *
+	 * @return void
+	 */
+	public function testAMessageTheXsdRefusesIsNotStored(): void {
+		$this->amendPayee('payee-member', ['bsn' => '12345678X']);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::once())->method('warning')->with(self::stringStartsWith('ThirdPartyReportService: the UBD message does not validate: '));
+
+		$outcome = $this->serviceWithRelNr('SWO12345', $logger)->assemble(administrationId: 'ADM-001', year: 2026, userId: 'payroll-1');
+
+		self::assertSame([2, 1], [$outcome['lineCount'], $outcome['blockingFindings']]);
+		$report = $this->rowsOf('ThirdPartyReport')[0];
+		self::assertArrayNotHasKey('messageXml', $report);
+		self::assertSame('message-invalid', $report['findings'][0]['kind']);
+		self::assertStringStartsWith('Het bericht voldoet niet aan het XSD van de Belastingdienst: ', $report['findings'][0]['message']);
+	}//end testAMessageTheXsdRefusesIsNotStored()
+
+	/**
 	 * A subject whose software relation number setting is the given value.
 	 *
-	 * @param string $relNr The ubd_relnr app config value.
+	 * @param string               $relNr  The ubd_relnr app config value.
+	 * @param LoggerInterface|null $logger The logger.
 	 *
 	 * @return ThirdPartyReportService
 	 */
-	private function serviceWithRelNr(string $relNr): ThirdPartyReportService {
+	private function serviceWithRelNr(string $relNr, ?LoggerInterface $logger = null): ThirdPartyReportService {
 		$settings = $this->createMock(SettingsService::class);
 		$settings->method('getRegisterSlug')->willReturn('humaniq');
 		$gateway = new HoursRegisterGateway(
@@ -279,7 +367,7 @@ class ThirdPartyReportServiceTest extends TestCase {
 		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturn($relNr);
 
-		return new ThirdPartyReportService(gateway: $gateway, appConfig: $appConfig, logger: new NullLogger());
+		return new ThirdPartyReportService(gateway: $gateway, appConfig: $appConfig, logger: ($logger ?? new NullLogger()));
 	}//end serviceWithRelNr()
 
 	/**
