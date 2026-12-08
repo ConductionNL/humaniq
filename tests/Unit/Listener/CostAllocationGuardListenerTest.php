@@ -200,4 +200,22 @@ class CostAllocationGuardListenerTest extends TestCase {
 		self::assertFalse($event->isPropagationStopped());
 	}//end testAnotherSchemaIsIgnored()
 
+	/**
+	 * An event that is neither a create nor an update is not checked.
+	 *
+	 * @return void
+	 */
+	public function testAnotherEventIsNotChecked(): void {
+		$gateway = $this->getMockBuilder(HoursRegisterGateway::class)->disableOriginalConstructor()->onlyMethods(['findFiltered', 'resolveSchemaSlug'])->getMock();
+		$gateway->expects(self::never())->method('resolveSchemaSlug');
+		$gateway->expects(self::never())->method('findFiltered');
+		$entity = new ObjectEntity();
+		$entity->setSchema('CostAllocation');
+		$entity->setObject(['splits' => [['costCenter' => 'X', 'percentage' => 1]]]);
+		$event = new \OCA\OpenRegister\Event\ObjectCreatedEvent($entity);
+
+		(new CostAllocationGuardListener(gateway: $gateway, logger: new NullLogger()))->handle($event);
+
+		self::assertFalse($event->isPropagationStopped());
+	}//end testAnotherEventIsNotChecked()
 }//end class

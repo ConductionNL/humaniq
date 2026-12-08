@@ -281,4 +281,21 @@ class PayrollCalculateNodeTest extends FlowNodeTestCase {
 		$this->assertNull($unreadable[0]['json']['payroll']['payDate']);
 	}//end testWithoutAPayDayTheRunHasNoPayDateAndStillCalculates()
 
+	/**
+	 * When no administration row carries the run's administration, there is no pay date.
+	 *
+	 * @spec openspec/specs/payroll-run-pay-date-and-schedule/spec.md#REQ-PRD-001
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownAdministrationHasNoPayDate(): void {
+		$service = $this->createMock(PayrollRunService::class);
+		$service->method('runFor')->willReturn($this->outcome('calculated'));
+		$objects = $this->fakeObjectService(['hrAdministration' => [['id' => 'a-2', 'administrationId' => 'ADM-002', 'paymentDayOfMonth' => 15]]]);
+
+		$out = $this->node($service, $objects)->execute(new FlowNodeCall(items: [$this->item([])], config: ['period' => '2026-05'], context: []));
+
+		$this->assertNull($out[0]['json']['payroll']['payDate']);
+	}//end testAnUnknownAdministrationHasNoPayDate()
+
 }//end class

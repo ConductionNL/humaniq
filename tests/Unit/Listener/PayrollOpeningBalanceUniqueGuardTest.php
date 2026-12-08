@@ -153,4 +153,20 @@ class PayrollOpeningBalanceUniqueGuardTest extends TestCase {
 
 		return new ObjectCreatingEvent($entity);
 	}//end create()
+
+	/**
+	 * A balance without its full key has nothing to repeat and is not looked up.
+	 *
+	 * @return void
+	 */
+	public function testABalanceWithoutItsKeyIsNotLookedUp(): void {
+		$gateway = $this->getMockBuilder(HoursRegisterGateway::class)->disableOriginalConstructor()->onlyMethods(['findFiltered', 'resolveSchemaSlug'])->getMock();
+		$gateway->method('resolveSchemaSlug')->willReturn('PayrollOpeningBalance');
+		$gateway->expects(self::never())->method('findFiltered');
+		$event = $this->create(['employeeId' => 'employee-degroot', 'administrationId' => 'ADM-001', 'year' => 'dit jaar']);
+
+		(new PayrollOpeningBalanceUniqueGuard(gateway: $gateway, logger: new NullLogger()))->handle($event);
+
+		self::assertFalse($event->isPropagationStopped());
+	}//end testABalanceWithoutItsKeyIsNotLookedUp()
 }//end class
