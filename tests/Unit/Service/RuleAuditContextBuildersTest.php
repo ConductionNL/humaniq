@@ -245,15 +245,250 @@ class RuleAuditContextBuildersTest extends TestCase {
 	}//end testAuditReportShapeAndTotals()
 
 	/**
+	 * The GL-post context counts only pending/posted posts that name a run.
+	 *
+	 * @return void
+	 */
+	public function testGlPostContext(): void {
+		$rows = [
+			'PayrollGLPost' => [
+				['status' => 'pending', 'payrollRunId' => 'run-1'],
+				['status' => 'posted', 'payrollRunId' => 'run-1'],
+				['status' => 'posted', 'payrollRunId' => 'run-2'],
+				['status' => 'failed', 'payrollRunId' => 'run-1'],
+				['payrollRunId' => 'run-3'],
+				['status' => 'pending', 'payrollRunId' => ''],
+				['status' => 'pending'],
+			],
+		];
+
+		$this->assertSame(
+			['activeCountByRun' => ['run-1' => 2, 'run-2' => 1]],
+			$this->build('buildGlPostContext', [], $rows)
+		);
+
+	}//end testGlPostContext()
+
+	/**
+	 * The payroll context indexes runs, loonbeslagen and employees by id or @self id.
+	 *
+	 * @return void
+	 */
+	public function testPayrollContext(): void {
+		$rows = [
+			'PayrollRun' => [['id' => 'run-1']],
+			'Loonbeslag' => [
+				['id' => 'lb-1', 'amount' => 10],
+				['@self' => ['id' => 'lb-2'], 'amount' => 20],
+				['id' => '', 'amount' => 30],
+				['amount' => 40],
+			],
+			'Employee' => [],
+		];
+
+		$this->assertSame(
+			[
+				'runsById' => ['run-1' => ['id' => 'run-1']],
+				'loonbeslagenById' => [
+					'lb-1' => ['id' => 'lb-1', 'amount' => 10],
+					'lb-2' => ['@self' => ['id' => 'lb-2'], 'amount' => 20],
+				],
+				'employeesById' => [],
+			],
+			$this->build('buildPayrollContext', [], $rows)
+		);
+
+	}//end testPayrollContext()
+
+	/**
+	 * The comp context indexes salary bands by id with min/max, skipping id-less rows.
+	 *
+	 * @return void
+	 */
+	public function testCompContext(): void {
+		$rows = [
+			'SalaryBand' => [
+				['id' => 'sb-1', 'minSalary' => 2000, 'maxSalary' => 3000, 'name' => 'A'],
+				['@self' => ['id' => 'sb-2'], 'minSalary' => 2500],
+				['id' => '', 'minSalary' => 1],
+			],
+		];
+
+		$this->assertSame(
+			[
+				'salaryBandsById' => [
+					'sb-1' => ['minSalary' => 2000, 'maxSalary' => 3000],
+					'sb-2' => ['minSalary' => 2500, 'maxSalary' => null],
+				],
+			],
+			$this->build('buildCompContext', [], $rows)
+		);
+
+	}//end testCompContext()
+
+	/**
+	 * The HR21 context skips Normfuncties without an id and defaults the fields.
+	 *
+	 * @return void
+	 */
+	public function testHr21Context(): void {
+		$rows = [
+			'Normfunctie' => [
+				['id' => 'nf-1', 'caoSchaal' => '8', 'caoSchaalVerified' => true, 'status' => 'actief'],
+				['@self' => ['id' => 'nf-2']],
+				['id' => '', 'caoSchaal' => '9'],
+			],
+		];
+
+		$this->assertSame(
+			[
+				'normfunctiesById' => [
+					'nf-1' => ['caoSchaal' => '8', 'caoSchaalVerified' => true, 'status' => 'actief'],
+					'nf-2' => ['caoSchaal' => null, 'caoSchaalVerified' => false, 'status' => null],
+				],
+			],
+			$this->build('buildHr21Context', [], $rows)
+		);
+
+	}//end testHr21Context()
+
+	/**
+	 * The third-party context keys sent reports by administration|year and collects paid payees.
+	 *
+	 * @return void
+	 */
+	public function testThirdPartyContext(): void {
+		$rows = [
+			'ThirdPartyReport' => [
+				['status' => 'verzonden', 'administrationId' => ' ADM-1 ', 'year' => '2026'],
+				['status' => 'concept', 'administrationId' => 'ADM-2', 'year' => 2026],
+				['status' => 'verzonden'],
+			],
+			'ThirdPartyPayment' => [
+				['payeeId' => ' p-1 '],
+				['payeeId' => 'p-2'],
+				['payeeId' => '  '],
+				[],
+			],
+		];
+
+		$this->assertSame(
+			[
+				'sent' => ['ADM-1|2026' => true, '|0' => true],
+				'paidPayees' => ['p-1' => true, 'p-2' => true],
+			],
+			$this->build('buildThirdPartyContext', [], $rows)
+		);
+
+	}//end testThirdPartyContext()
+
+	/**
+	 * The attendance context skips records without an employee or a date.
+	 *
+	 * @return void
+	 */
+	public function testAttendanceContext(): void {
+		$rows = [
+			'AttendanceRecord' => [
+				['employeeId' => 'e1', 'date' => '2026-01-01', 'clockIn' => '08:00', 'clockOut' => '17:00'],
+				['employeeId' => '', 'date' => '2026-01-02', 'clockIn' => '08:00'],
+				['employeeId' => 'e1', 'clockIn' => '08:00'],
+			],
+		];
+
+		$this->assertSame(
+			['clockByEmployeeDate' => ['e1' => ['2026-01-01' => ['clockIn' => '08:00', 'clockOut' => '17:00']]]],
+			$this->build('buildAttendanceContext', [], $rows)
+		);
+
+	}//end testAttendanceContext()
+
+	/**
+	 * The net-pay context keys IBAN presence by id, slug and employee number.
+	 *
+	 * @return void
+	 */
+	public function testNetPayContext(): void {
+		$rows = [
+			'Employee' => [
+				['id' => 'e1', '@self' => ['slug' => 'jan'], 'employeeNumber' => ' 1001 ', 'iban' => 'NL01BANK0123456789'],
+				['@self' => ['id' => 'e2', 'slug' => 'piet'], 'iban' => '  '],
+				['employeeNumber' => '1003'],
+			],
+			'PayrollRun' => [
+				['period' => '2026-01', 'status' => 'approved'],
+				['period' => '2026-02', 'status' => 'posted'],
+				['period' => '2026-01', 'status' => 'posted'],
+				['period' => '2026-03', 'status' => 'draft'],
+				['status' => 'approved'],
+			],
+		];
+
+		$this->assertSame(
+			[
+				'ibanByEmployeeKey' => ['e1' => true, 'jan' => true, '1001' => true, 'e2' => false, 'piet' => false, '1003' => false],
+				'payablePeriods' => ['2026-01', '2026-02'],
+			],
+			$this->build('buildNetPayContext', [], $rows)
+		);
+
+	}//end testNetPayContext()
+
+	/**
+	 * The documents context indexes generated contracts and payslips only.
+	 *
+	 * @return void
+	 */
+	public function testDocumentsContext(): void {
+		$rows = [
+			'HrGeneratedDocument' => [
+				['status' => 'generated', 'documentType' => 'arbeidsovereenkomst', 'contractId' => ' c-1 '],
+				['status' => 'generated', 'documentType' => 'arbeidsovereenkomst', 'contractId' => ''],
+				['status' => 'concept', 'documentType' => 'arbeidsovereenkomst', 'contractId' => 'c-2'],
+				['status' => 'generated', 'documentType' => 'loonstrook', 'payslipId' => 'ps-1', 'contractId' => 'c-3'],
+				['status' => 'generated', 'documentType' => 'loonstrook'],
+				['status' => 'generated', 'documentType' => 'other', 'contractId' => 'c-4', 'payslipId' => 'ps-4'],
+			],
+		];
+
+		$this->assertSame(
+			[
+				'generatedArbeidsovereenkomstByContract' => ['c-1' => true],
+				'generatedLoonstrookByPayslip' => ['ps-1' => true],
+			],
+			$this->build('buildDocumentsContext', [], $rows)
+		);
+
+	}//end testDocumentsContext()
+
+	/**
+	 * A schema whose read throws degrades to an empty list with a warning.
+	 *
+	 * @return void
+	 */
+	public function testLoadAllDegradesToEmptyListOnReadFailure(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())
+			->method('warning')
+			->with('RuleAuditService: could not load Exploding: schema missing');
+
+		$service = $this->service([], [], $logger);
+
+		$this->assertSame([], (new ReflectionMethod($service, 'loadAll'))->invoke($service, 'Exploding'));
+
+	}//end testLoadAllDegradesToEmptyListOnReadFailure()
+
+	/**
 	 * Call one private context builder on a service backed by the fixed rows.
 	 *
-	 * @param string                $builder The builder method.
-	 * @param array<string, string> $config  App config values by key.
+	 * @param string                                         $builder The builder method.
+	 * @param array<string, string>                          $config  App config values by key.
+	 * @param array<string, list<array<string, mixed>>>|null $rows    Rows by schema; null for the fixed rows.
 	 *
 	 * @return array<mixed>
 	 */
-	private function build(string $builder, array $config): array {
-		$service = $this->service($config);
+	private function build(string $builder, array $config, ?array $rows=null): array {
+		$service = $this->service($config, $rows);
 
 		return (new ReflectionMethod($service, $builder))->invoke($service);
 
@@ -262,12 +497,14 @@ class RuleAuditContextBuildersTest extends TestCase {
 	/**
 	 * A service backed by the fixed rows.
 	 *
-	 * @param array<string, string> $config App config values by key.
+	 * @param array<string, string>                          $config App config values by key.
+	 * @param array<string, list<array<string, mixed>>>|null $rows   Rows by schema; null for the fixed rows.
+	 * @param LoggerInterface|null                           $logger The logger; null for a plain mock.
 	 *
 	 * @return RuleAuditService
 	 */
-	private function service(array $config): RuleAuditService {
-		$objectService = new class(self::rows()) {
+	private function service(array $config, ?array $rows=null, ?LoggerInterface $logger=null): RuleAuditService {
+		$objectService = new class($rows ?? self::rows()) {
 
 			/**
 			 * The schema of the next findAll().
@@ -310,6 +547,10 @@ class RuleAuditContextBuildersTest extends TestCase {
 			 * @return list<array<string, mixed>>
 			 */
 			public function findAll(array $options = []): array {
+				if ($this->schema === 'Exploding') {
+					throw new \RuntimeException('schema missing');
+				}
+
 				return $this->rowsBySchema[$this->schema] ?? [];
 			}//end findAll()
 		};
@@ -322,7 +563,7 @@ class RuleAuditContextBuildersTest extends TestCase {
 			static fn (string $app, string $key, string $default = ''): string => ($config[$key] ?? 'humaniq')
 		);
 
-		return new RuleAuditService($container, $appConfig, $this->createMock(LoggerInterface::class));
+		return new RuleAuditService($container, $appConfig, ($logger ?? $this->createMock(LoggerInterface::class)));
 
 	}//end service()
 }//end class

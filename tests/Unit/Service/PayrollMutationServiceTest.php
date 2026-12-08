@@ -685,4 +685,122 @@ class PayrollMutationServiceTest extends TestCase {
 
 	}//end testPriorRunIsTheFirstLatestEarlierRunOfTheAdministration()
 
+	/**
+	 * A blank toRunId, or a toRunId or fromRunId the register does not hold, fails with a message.
+	 *
+	 * @return void
+	 */
+	public function testMissingOrUnknownRunIdsFail(): void {
+		[$service] = $this->service(
+			[
+				'PayrollRun' => [['id' => 'run-1', 'period' => '2026-01', 'administrationId' => 'ADM-001']],
+				'Payslip' => [],
+			]
+		);
+
+		$this->assertSame(['status' => 'failed', 'message' => 'toRunId is verplicht.', 'report' => null], $service->diff('  '));
+		$this->assertSame(['status' => 'failed', 'message' => 'Loonrun "run-9" niet gevonden.', 'report' => null], $service->diff(' run-9 '));
+		$this->assertSame(['status' => 'failed', 'message' => 'Loonrun "run-0" niet gevonden.', 'report' => null], $service->diff('run-1', ' run-0 '));
+
+	}//end testMissingOrUnknownRunIdsFail()
+
+	/**
+	 * A failed save is logged and reported, without a report id.
+	 *
+	 * @return void
+	 */
+	public function testAFailedSaveIsLoggedAndReportedWithoutAnId(): void {
+		$objects = new class {
+			/**
+			 * @param string $register Register slug.
+			 *
+			 * @return self
+			 */
+			public function setRegister(string $register): self {
+				return $this;
+			}//end setRegister()
+
+			/**
+			 * @param string $schema Schema name.
+			 *
+			 * @return self
+			 */
+			public function setSchema(string $schema): self {
+				return $this;
+			}//end setSchema()
+
+			/**
+			 * @param array<string, mixed> $options Query options.
+			 *
+			 * @return array<int, array<string, mixed>>
+			 */
+			public function findAll(array $options = []): array {
+				return [];
+			}//end findAll()
+
+			/**
+			 * @param mixed ...$args The call's arguments.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function saveObject(mixed ...$args): array {
+				throw new \RuntimeException('register read-only');
+			}//end saveObject()
+		};
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($objects);
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('getRegisterSlug')->willReturn('humaniq');
+		$settings->method('isOpenRegisterAvailable')->willReturn(true);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())
+			->method('error')
+			->with('PayrollMutationService: kon PayrollMutationReport niet opslaan: register read-only');
+
+		$outcome = (new PayrollMutationService($container, $settings, $logger))->persist(['fromRunId' => null, 'toRunId' => 'run-1']);
+
+		$this->assertSame(
+			['status' => 'failed', 'message' => 'Opslaan van het mutatierapport is mislukt: register read-only', 'reportId' => null],
+			$outcome
+		);
+
+	}//end testAFailedSaveIsLoggedAndReportedWithoutAnId()
+
+	/**
+	 * A payslip without an employee is left out of the diff.
+	 *
+	 * @return void
+	 */
+	public function testAPayslipWithoutAnEmployeeIsLeftOut(): void {
+		$orphan = $this->payslip('run-1', 'emp-x', 999.0, 1.0, 1.0, 1.0, 1.0);
+		$orphan['employeeId'] = '';
+		[$service] = $this->service(
+			[
+				'PayrollRun' => [['id' => 'run-1', 'period' => '2026-01', 'administrationId' => 'ADM-001']],
+				'Payslip' => [
+					$this->payslip('run-1', 'emp-1', 3000.0, 2100.0, 600.0, 200.0, 100.0),
+					$orphan,
+				],
+			]
+		);
+
+		$report = $service->diff('run-1')['report'];
+
+		$this->assertSame(1, $report['enteredCount']);
+		$this->assertSame(['emp-1'], array_column($report['lines'], 'employeeId'));
+
+	}//end testAPayslipWithoutAnEmployeeIsLeftOut()
+
+	/**
+	 * The per-employee lookups answer nothing for a blank run id, without reading payslips.
+	 *
+	 * @return void
+	 */
+	public function testPerEmployeeLookupsAreEmptyForABlankRunId(): void {
+		[$service] = $this->service(['Payslip' => [$this->payslip('', 'emp-1', 1.0, 1.0, 1.0, 1.0, 1.0)]]);
+
+		$this->assertSame([], (new \ReflectionMethod($service, 'payslipIdsByEmployee'))->invoke($service, ''));
+		$this->assertSame([], (new \ReflectionMethod($service, 'payslipCentsByEmployee'))->invoke($service, ''));
+
+	}//end testPerEmployeeLookupsAreEmptyForABlankRunId()
 }//end class
