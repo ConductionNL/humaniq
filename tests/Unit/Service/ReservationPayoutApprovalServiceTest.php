@@ -64,13 +64,22 @@ class ReservationPayoutApprovalServiceTest extends TestCase {
 	private array $saves = [];
 
 	/**
+	 * Schemas the register does not carry: loadAll() throws for them.
+	 *
+	 * @var list<string>
+	 */
+	private array $missing = [];
+
+	/**
 	 * A service over $this->rows, whose saves write back into them.
 	 *
 	 * @return ReservationPayoutApprovalService
 	 */
 	private function service(): ReservationPayoutApprovalService {
 		$gateway = $this->createMock(HoursRegisterGateway::class);
-		$gateway->method('loadAll')->willReturnCallback(fn (string $schema): array => ($this->rows[$schema] ?? []));
+		$gateway->method('loadAll')->willReturnCallback(
+			fn (string $schema): array => (in_array($schema, $this->missing, true) === true ? throw new \RuntimeException('no schema ' . $schema) : ($this->rows[$schema] ?? []))
+		);
 		$gateway->method('save')->willReturnCallback(function (array $payload, string $schema, ?string $uuid = null): object {
 			$this->saves[] = ['schema' => $schema, 'uuid' => $uuid, 'payload' => $payload];
 			$this->store(schema: $schema, uuid: $uuid, payload: $payload);
@@ -173,6 +182,25 @@ class ReservationPayoutApprovalServiceTest extends TestCase {
 		self::assertSame(1347.0, $budget['balance']);
 		self::assertSame(['run-sep'], $budget['accruedRunIds']);
 	}//end testApprovalPaysTicksAccruesAndSettles()
+
+	/**
+	 * A schema the register does not carry yet reads as no rows, and a leave
+	 * request without hours settles without crediting the balance.
+	 *
+	 * @return void
+	 */
+	public function testAMissingSchemaAndAnHourlessLeaveRequest(): void {
+		$this->missing = ['Offboarding'];
+		$this->rows['IkbSpendRequest'][1]['hours'] = 0;
+
+		$done = $this->service()->onRunApproved('run-sep');
+
+		self::assertSame(0, $done['offboarding']);
+		self::assertSame(2, $done['settled']);
+		self::assertFalse($this->row('Offboarding', 'off-1')['vakantiegeldAfgerekend']);
+		self::assertSame(8.0, $this->row('LeaveBalance', 'lb-1')['bovenwettelijkHours']);
+		self::assertSame([], array_values(array_filter($this->saves, static fn (array $save): bool => in_array($save['schema'], ['Offboarding', 'LeaveBalance'], true))));
+	}//end testAMissingSchemaAndAnHourlessLeaveRequest()
 
 	/**
 	 * A replayed approval writes nothing twice.
