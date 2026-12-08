@@ -67,6 +67,18 @@ class PayrollApproveNodeTest extends FlowNodeTestCase {
 	}//end draftRun()
 
 	/**
+	 * The palette names the step and says what it refuses, through l10n.
+	 *
+	 * @return void
+	 */
+	public function testThePaletteNameAndDescription(): void {
+		$node = $this->node($this->fakeObjectService());
+
+		$this->assertSame('Approve payroll run', $node->getDisplayName());
+		$this->assertSame('Set a reviewed draft payroll run to approved. Refuses runs in any other status.', $node->getDescription());
+	}//end testThePaletteNameAndDescription()
+
+	/**
 	 * A draft run named by `payroll.runId` is flipped to approved with a
 	 * status-only change, `@self` stripped, saved under its own uuid.
 	 *

@@ -83,4 +83,19 @@ class ManagerDeputiesTest extends TestCase {
 		self::assertSame(['dirk'], $deputies->approversOf(['employeeId' => 'emp-mila', 'userId' => 'mila', 'managerUserId' => 'mila'], '2026-07-20'));
 	}//end testTheApproversAreTheManagerAndTheActiveDeputyNeverTheRequester()
 
+	public function testARecordWithoutBothPeopleOrRealDaysIsRefused(): void {
+		$deputies = $this->deputies();
+
+		self::assertSame('Name both the manager and the deputy.', $deputies->refusal(['managerUserId' => 'mila', 'deputyUserId' => ' ', 'from' => '2026-07-14', 'until' => '2026-08-01']));
+		self::assertSame('Name both the manager and the deputy.', $deputies->refusal(['deputyUserId' => 'dirk']));
+		self::assertSame('Give the first and the last day the deputy stands in.', $deputies->refusal(['managerUserId' => 'mila', 'deputyUserId' => 'dirk', 'from' => 'next week', 'until' => '2026-08-01']));
+		self::assertSame('Give the first and the last day the deputy stands in.', $deputies->refusal(['managerUserId' => 'mila', 'deputyUserId' => 'dirk', 'from' => '2026-07-14']));
+	}//end testARecordWithoutBothPeopleOrRealDaysIsRefused()
+
+	public function testARequestWithoutStampOrEmployeeHasNoManager(): void {
+		$deputies = $this->deputies();
+
+		self::assertSame([], $deputies->managersOf(['employeeId' => '  '], '2026-07-20'));
+		self::assertSame([], $deputies->approversOf(['userId' => 'sam'], '2026-07-20'));
+	}//end testARequestWithoutStampOrEmployeeHasNoManager()
 }//end class

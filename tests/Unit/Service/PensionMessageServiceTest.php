@@ -273,4 +273,25 @@ class PensionMessageServiceTest extends TestCase {
 		$this->assertSame(['period'], array_column($outcome['findings'], 'kind'));
 		$this->assertNull($outcome['scheme']);
 	}
+
+	/**
+	 * A filing without a run makes no lines, and an employee without a
+	 * record is named by their id.
+	 *
+	 * @return void
+	 */
+	public function testAFilingWithoutARunAndAnEmployeeWithoutARecord(): void {
+		$outcome = $this->service($this->register())->lines(array_merge(self::FILING, ['payrollRunId' => ' ']));
+		$this->assertSame([], $outcome['lines']);
+		$this->assertSame(['run-not-approved'], array_column($outcome['findings'], 'kind'));
+
+		$register = $this->register();
+		$register['Employee'] = [$register['Employee'][0]];
+		$register['EmploymentContract'] = [$register['EmploymentContract'][1]];
+
+		$named = $this->service($register)->lines(self::FILING);
+
+		$this->assertSame('no-contract', $named['findings'][0]['kind']);
+		$this->assertStringStartsWith('e-2 heeft geen arbeidsovereenkomst', $named['findings'][0]['problem']);
+	}
 }//end class

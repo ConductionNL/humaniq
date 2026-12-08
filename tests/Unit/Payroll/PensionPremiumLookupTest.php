@@ -154,6 +154,24 @@ class PensionPremiumLookupTest extends TestCase {
 	}//end testAFourWeeklyPeriodSpreadsTheFranchiseOverThirteen()
 
 	/**
+	 * Without hours on the contract the full franchise applies, and a
+	 * participation without a factor counts as full participation.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/payroll-pension-premium/spec.md#REQ-PPP-001
+	 */
+	public function testNoHoursMeansTheFullFranchiseAndNoFactorMeansFull(): void {
+		$objects = $this->register();
+		unset($objects['PensionParticipation'][0]['participationFactor']);
+
+		$this->assertSame(250000, $this->premium(objects: $objects, slip: ['contract' => null])?->pensionBaseCents);
+		$this->assertSame(250000, $this->premium(objects: $objects, slip: ['contract' => ['hoursPerWeek' => 0]])?->pensionBaseCents);
+		// Half the hours would halve the franchise: 4,000 - 750 = 3,250.00.
+		$this->assertSame(325000, $this->premium(objects: $objects, slip: ['contract' => ['hoursPerWeek' => 18.0]])?->pensionBaseCents);
+	}//end testNoHoursMeansTheFullFranchiseAndNoFactorMeansFull()
+
+	/**
 	 * The premium of one slip, over a register of the given objects.
 	 *
 	 * @param array<string, list<array<string, mixed>>> $objects The objects per schema.

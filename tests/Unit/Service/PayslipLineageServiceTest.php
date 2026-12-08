@@ -64,6 +64,13 @@ final class PayslipLineageServiceTest extends TestCase {
 	private int $auditReads = 0;
 
 	/**
+	 * The logger the next service() gets, a plain mock when null.
+	 *
+	 * @var LoggerInterface|null
+	 */
+	private ?LoggerInterface $logger = null;
+
+	/**
 	 * A service over the given rows.
 	 *
 	 * @param array<string, array<int, array<string, mixed>>> $rowsBySchema Seed rows keyed by schema.
@@ -86,6 +93,20 @@ final class PayslipLineageServiceTest extends TestCase {
 			 * @var array<int, string>
 			 */
 			public array $deleted = [];
+
+			/**
+			 * Components whose save throws.
+			 *
+			 * @var array<int, string>
+			 */
+			public array $failSave = [];
+
+			/**
+			 * Line ids whose delete throws.
+			 *
+			 * @var array<int, string>
+			 */
+			public array $failDelete = [];
 
 			/**
 			 * @param array<string, array<int, array<string, mixed>>> $rowsBySchema Rows.
@@ -131,6 +152,10 @@ final class PayslipLineageServiceTest extends TestCase {
 			 */
 			public function saveObject(array $object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true, bool $_multitenancy = true): array {
 				$schema = (string)$options->target->schema;
+				if (in_array(($object['component'] ?? ''), $this->failSave, true) === true) {
+					throw new \RuntimeException('save refused');
+				}
+
 				$saved = array_merge($object, ['id' => 'line-new-' . $this->nextId++]);
 				$this->rowsBySchema[$schema][] = $saved;
 				return $saved;
@@ -145,6 +170,10 @@ final class PayslipLineageServiceTest extends TestCase {
 			 */
 			public function deleteObject(ObjectDeletion $deletion, bool $_rbac = true, bool $_multitenancy = true): bool {
 				$uuid = $deletion->uuid;
+				if (in_array($uuid, $this->failDelete, true) === true) {
+					throw new \RuntimeException('delete refused');
+				}
+
 				$schema = (string)$deletion->target->schema;
 				$this->deleted[] = $uuid;
 				$this->rowsBySchema[$schema] = array_values(array_filter(($this->rowsBySchema[$schema] ?? []), static fn (array $row): bool => $row['id'] !== $uuid));
@@ -180,7 +209,7 @@ final class PayslipLineageServiceTest extends TestCase {
 		$settings->method('getRegisterSlug')->willReturn('humaniq');
 		$settings->method('isOpenRegisterAvailable')->willReturn(true);
 
-		return new PayslipLineageService($container, $settings, $this->createMock(LoggerInterface::class));
+		return new PayslipLineageService($container, $settings, ($this->logger ?? $this->createMock(LoggerInterface::class)));
 	}//end service()
 
 	/**
@@ -362,4 +391,100 @@ final class PayslipLineageServiceTest extends TestCase {
 		$service->replaceLines(payslip: ['id' => 'slip-1', 'employeeId' => 'emp-1'], sources: [$bijtelling], calculatedAt: '2026-07-25T10:00:00Z');
 		self::assertSame(2, $this->auditReads);
 	}//end testReplacingDeletesOnlyThisPayslipsPreviousLines()
+
+	/**
+	 * A payslip without an id gets no lines and nothing is read or written.
+	 *
+	 * @return void
+	 */
+	public function testAPayslipWithoutAnIdGetsNoLines(): void {
+		$service = $this->service(['PayslipLine' => [['id' => 'old-1', 'payslipId' => '']]]);
+
+		self::assertSame([], $service->replaceLines(payslip: ['employeeId' => 'emp-1'], sources: [['component' => 'salary']], calculatedAt: '2026-07-25T10:00:00Z'));
+		self::assertSame([], $this->objects->deleted);
+		self::assertSame([], $service->linesByPayslip(['', '']));
+	}//end testAPayslipWithoutAnIdGetsNoLines()
+
+	/**
+	 * A line that cannot be saved is logged and left out; the others are kept.
+	 * An old line without an id is skipped and one that cannot be deleted is
+	 * logged without stopping the run.
+	 *
+	 * @return void
+	 */
+	public function testFailedSavesAndDeletesAreLoggedAndDoNotStopTheRun(): void {
+		$this->logger = $this->createMock(LoggerInterface::class);
+		$warnings     = [];
+		$this->logger->expects($this->exactly(2))->method('warning')->willReturnCallback(
+			static function (string $message) use (&$warnings): void {
+				$warnings[] = $message;
+			}
+		);
+		$service = $this->service(
+			[
+				'PayslipLine' => [
+					['payslipId' => 'slip-1', 'component' => 'idless'],
+					['id' => 'stuck', 'payslipId' => 'slip-1', 'component' => 'salary'],
+				],
+			]
+		);
+		$this->objects->failSave   = ['bijtelling'];
+		$this->objects->failDelete = ['stuck'];
+
+		$lines = $service->replaceLines(
+			payslip: ['id' => 'slip-1', 'employeeId' => 'emp-1'],
+			sources: [
+				['component' => 'bijtelling', 'amountCents' => 100],
+				['component' => 'retroAdjustment', 'amountCents' => 250, 'sourceSchema' => 'PayrollAdjustment'],
+			],
+			calculatedAt: '2026-07-25T10:00:00Z'
+		);
+
+		self::assertSame(['retroAdjustment'], array_column($lines, 'component'));
+		self::assertNull($lines[0]['sourceId']);
+		self::assertNull($lines[0]['sourceAuditTrailId']);
+		self::assertSame(0, $this->auditReads, 'A source without an id reads no audit trail.');
+		self::assertSame([], $this->objects->deleted);
+		self::assertSame(
+			[
+				'PayslipLineageService: kon oude regel stuck niet verwijderen: delete refused',
+				'PayslipLineageService: kon regel bijtelling van loonstrook slip-1 niet opslaan: save refused',
+			],
+			$warnings
+		);
+	}//end testFailedSavesAndDeletesAreLoggedAndDoNotStopTheRun()
+
+	/**
+	 * An employee without an id has no raise; a raise without a numeric
+	 * proposed salary or an applied time never matches. The salary then
+	 * falls back to the record edit, read from array-shaped audit rows, the
+	 * later of two rows at the same moment winning by id.
+	 *
+	 * @return void
+	 */
+	public function testUnmatchableRaisesFallBackToTheLatestArrayAuditRow(): void {
+		$this->auditRows = [
+			'emp-1' => [
+				['id' => 20, 'created' => '2026-07-03T14:30:00Z', 'userName' => 'first', 'changed' => ['grossMonthlySalary' => []]],
+				['id' => 21, 'created' => '2026-07-03T14:30:00Z', 'userName' => 'second', 'changed' => ['grossMonthlySalary' => []]],
+				['id' => 19, 'created' => '2026-07-03T14:30:00Z', 'userName' => 'older', 'changed' => ['grossMonthlySalary' => []]],
+			],
+		];
+		$service = $this->service(
+			[
+				'CompAdjustment' => [
+					['id' => 'raise-text', 'employeeId' => 'emp-1', 'proposedSalary' => 'veel', 'appliedAt' => '2026-07-01T09:00:00Z'],
+					['id' => 'raise-unapplied', 'employeeId' => 'emp-1', 'proposedSalary' => 390000],
+				],
+			]
+		);
+
+		$noId = $service->salarySource(employee: [], salaryCents: 390000, calculatedAt: '2026-07-25T10:00:00Z');
+		self::assertSame('Employee', $noId['sourceSchema']);
+		self::assertSame('', $noId['sourceId']);
+
+		$source = $service->salarySource(employee: ['id' => 'emp-1'], salaryCents: 390000, calculatedAt: '2026-07-25T10:00:00Z');
+		self::assertSame('record-edit', $source['sourceKind']);
+		self::assertSame(['id' => 21, 'user' => 'second', 'at' => strtotime('2026-07-03T14:30:00Z')], $source['audit']);
+	}//end testUnmatchableRaisesFallBackToTheLatestArrayAuditRow()
 }//end class

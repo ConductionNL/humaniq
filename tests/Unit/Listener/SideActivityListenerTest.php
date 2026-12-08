@@ -46,10 +46,13 @@ use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectDeletedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
+use OCA\Humaniq\Kernel\Contracts\SideActivityRegisterInterface;
+use OCP\EventDispatcher\Event;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
 /**
@@ -300,5 +303,42 @@ class SideActivityListenerTest extends TestCase {
 			logger: new NullLogger()
 		);
 	}//end listener()
+
+	/**
+	 * A write made by humaniq itself and an event that carries no object are
+	 * left alone; nothing is routed to the register.
+	 *
+	 * @return void
+	 */
+	public function testInternalWritesAndOtherEventsAreIgnored(): void {
+		$register = $this->createMock(SideActivityRegisterInterface::class);
+		$register->expects($this->never())->method('slugOf');
+		$marker   = new InternalWriteMarker();
+		$listener = new SideActivityListener(register: $register, userSession: $this->createMock(IUserSession::class), marker: $marker, logger: new NullLogger());
+
+		$listener->handle(new Event());
+		$event = new ObjectCreatedEvent($this->entity(['noneToReport' => true]));
+		$marker->runInternal(static fn () => $listener->handle($event));
+
+		self::assertFalse($marker->isInternal());
+	}//end testInternalWritesAndOtherEventsAreIgnored()
+
+	/**
+	 * A failing attestation update after a save is logged and never thrown.
+	 *
+	 * @return void
+	 */
+	public function testAFailingAttestationIsLoggedAndSwallowed(): void {
+		$register = $this->createMock(SideActivityRegisterInterface::class);
+		$register->method('slugOf')->willReturn(SideActivityRegisterInterface::ACTIVITY_SLUG);
+		$register->expects($this->once())->method('attest')->with(self::INGRID)
+			->willThrowException(new \RuntimeException('employee locked'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('humaniq: the side activity attestation could not be updated', ['exception' => 'employee locked']);
+		$listener = new SideActivityListener(register: $register, userSession: $this->createMock(IUserSession::class), marker: new InternalWriteMarker(), logger: $logger);
+
+		$listener->handle(new ObjectCreatedEvent($this->entity(['employeeId' => self::INGRID, 'noneToReport' => true])));
+	}//end testAFailingAttestationIsLoggedAndSwallowed()
 
 }//end class

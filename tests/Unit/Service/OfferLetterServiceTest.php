@@ -171,8 +171,8 @@ class OfferLetterServiceTest extends TestCase {
 	 *
 	 * @return OfferLetterService
 	 */
-	private function service(?object $documents, ?object $templates, string $configured = ''): OfferLetterService {
-		$file = new class {
+	private function service(?object $documents, ?object $templates, string $configured = '', ?object $fileService = null): OfferLetterService {
+		$file = $fileService ?? new class {
 			/**
 			 * @param mixed  $objectId The object the file is attached to.
 			 * @param string $fileName The file name.
@@ -284,5 +284,77 @@ class OfferLetterServiceTest extends TestCase {
 		};
 
 	}//end fakeTemplateService()
+
+	/**
+	 * A render that throws, an empty render, a store that throws and a store
+	 * without a usable file id each fail with their own sentence.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/offer-esign/spec.md#REQ-OFFR-002
+	 */
+	public function testRenderAndStoreFailuresAreReported(): void {
+		$documents = static fn (?array $answer): object => new class($answer) {
+			/**
+			 * @param array<string, mixed>|null $answer The render answer, null to throw.
+			 */
+			public function __construct(private ?array $answer) {
+			}
+
+			/**
+			 * @param string               $templateId The template id.
+			 * @param array<int, mixed>    $dataRefs   The data refs.
+			 * @param array<string, mixed> $options    The render options.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function generateDocument(string $templateId, array $dataRefs, array $options): array {
+				return $this->answer ?? throw new \RuntimeException('renderer down');
+			}
+		};
+		$files = static fn (mixed $answer): object => new class($answer) {
+			/**
+			 * @param mixed $answer What addFile() answers; a Throwable is thrown.
+			 */
+			public function __construct(private mixed $answer) {
+			}
+
+			/**
+			 * @param mixed  $objectId The object.
+			 * @param string $fileName The name.
+			 * @param string $content  The content.
+			 *
+			 * @return mixed
+			 */
+			public function addFile(mixed $objectId, string $fileName, string $content): mixed {
+				if ($this->answer instanceof \Throwable) {
+					throw $this->answer;
+				}
+
+				return $this->answer;
+			}
+		};
+		$templates = $this->fakeTemplateService([]);
+		$pdf       = ['content' => '%PDF'];
+		$failure   = static fn (string $error): array => ['success' => false, 'fileId' => 0, 'fileName' => '', 'error' => $error];
+
+		$this->assertSame(
+			$failure('Genereren van de aanbiedingsbrief via docudesk is mislukt: renderer down'),
+			$this->service($documents(null), $templates, 'T9')->generateAndStore('app-1', '', 'hr-1')
+		);
+		$this->assertSame(
+			$failure('Docudesk leverde geen documentinhoud terug.'),
+			$this->service($documents(['content' => '']), $templates, 'T9')->generateAndStore('app-1', 'vac-1', 'hr-1')
+		);
+		$this->assertSame(
+			$failure('Opslaan van de aanbiedingsbrief is mislukt: disk full'),
+			$this->service($documents($pdf), $templates, 'T9', $files(new \RuntimeException('disk full')))->generateAndStore('app-1', 'vac-1', 'hr-1')
+		);
+		$this->assertSame(
+			$failure('Het opgeslagen bestand heeft geen geldig Nextcloud file-id.'),
+			$this->service($documents($pdf), $templates, 'T9', $files('not a file'))->generateAndStore('app-1', 'vac-1', 'hr-1')
+		);
+
+	}//end testRenderAndStoreFailuresAreReported()
 
 }//end class

@@ -26,6 +26,7 @@ use OCA\Humaniq\Listener\InterviewInterviewersListener;
 use OCA\Humaniq\Service\InterviewAttendees;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
+use OCP\EventDispatcher\Event;
 use OCP\IUserManager;
 use PHPUnit\Framework\TestCase;
 
@@ -80,4 +81,17 @@ class InterviewInterviewersListenerTest extends TestCase {
 
 		$this->assertFalse($this->save(interviewers: null)->isPropagationStopped());
 	}//end testFreeTextIsRefusedAndKnownUsersPass()
+
+	/**
+	 * Any event other than a create or an update is ignored and no user is
+	 * looked up.
+	 *
+	 * @return void
+	 */
+	public function testOtherEventsAreIgnored(): void {
+		$users = $this->createMock(IUserManager::class);
+		$users->expects($this->never())->method('userExists');
+
+		(new InterviewInterviewersListener(attendees: new InterviewAttendees(users: $users)))->handle(new Event());
+	}//end testOtherEventsAreIgnored()
 }//end class

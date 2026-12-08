@@ -260,6 +260,26 @@ class LoonbeslagControllerTest extends TestCase {
 	}//end testWithdrawRequiresANonEmptyReason()
 
 	/**
+	 * withdraw() without an id is refused 400 before any resolve, and a
+	 * session whose user has no uid is never HR.
+	 *
+	 * @return void
+	 */
+	public function testWithdrawWithoutAnIdOrAUidIsRefused(): void {
+		[$controller, $fake] = $this->buildController(isAdmin: true, loonbeslagRow: $this->loonbeslag(['status' => 'actief']));
+
+		$response = $controller->withdraw('  ', 'Schikking getroffen.');
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(['error' => 'loonbeslagId is verplicht.'], $response->getData());
+
+		[$anonymous, $fake2] = $this->buildController(isAdmin: true, loonbeslagRow: $this->loonbeslag(['status' => 'actief']), actingUid: '');
+		$this->assertSame(Http::STATUS_FORBIDDEN, $anonymous->withdraw('lb-1', 'Schikking getroffen.')->getStatus());
+
+		$this->assertFalse($fake->findCalled);
+		$this->assertFalse($fake2->findCalled);
+	}//end testWithdrawWithoutAnIdOrAUidIsRefused()
+
+	/**
 	 * withdraw() refuses an already-terminal (voldaan) Loonbeslag (400).
 	 *
 	 * @return void

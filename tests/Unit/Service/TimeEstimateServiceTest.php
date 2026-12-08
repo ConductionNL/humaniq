@@ -224,7 +224,8 @@ class TimeEstimateServiceTest extends TestCase {
 	}//end testTheSummaryAnswersPerRole()
 
 	/**
-	 * Another object's entries and estimates are not counted against this one.
+	 * Another object's entries and estimates are not counted against this one,
+	 * nor those of another app's object that happens to share the uuid.
 	 *
 	 * @return void
 	 */
@@ -234,6 +235,7 @@ class TimeEstimateServiceTest extends TestCase {
 			entries: [
 				$this->entry(3.0),
 				['id' => 'other', 'domainObjectType' => self::TYPE, 'domainObjectRef' => 'zaak-2', 'hours' => 40.0],
+				['id' => 'same-ref-other-app', 'domainObjectType' => 'otherapp:case', 'domainObjectRef' => self::REF, 'hours' => 20.0],
 			],
 			domainObjectType: self::TYPE,
 			domainObjectRef: self::REF
