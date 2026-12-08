@@ -166,4 +166,19 @@ class WorkingPatternProviderTest extends TestCase {
 		$this->assertSame(expected: [$provider], actual: $registry->providers);
 		$this->assertSame(expected: 'humaniq', actual: $provider->appId());
 	}//end testTheListenerRegistersTheProvider()
+
+	/**
+	 * Another event registers nothing.
+	 *
+	 * @return void
+	 */
+	public function testTheListenerIgnoresOtherEvents(): void {
+		$provider = $this->provider(rows: []);
+		$registry = new WorkingPatternProviders();
+		$listener = new RegisterWorkingPatternProviderListener(provider: $provider);
+
+		$listener->handle(event: new \OCP\EventDispatcher\Event());
+
+		$this->assertSame(expected: [], actual: $registry->providers);
+	}//end testTheListenerIgnoresOtherEvents()
 }//end class
