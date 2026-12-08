@@ -75,4 +75,32 @@ class ReceiptExtractionRepositoryReferenceTest extends TestCase {
 		);
 		$this->assertSame($expected, $repository->receiptReference($value));
 	}//end testReadsTheReference()
+	/**
+	 * Without OpenRegister every lookup degrades to nothing, with a warning naming the schema.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableRegisterDegradesToNothing(): void {
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('isOpenRegisterAvailable')->willReturn(false);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects($this->never())->method('get');
+		$logger = $this->createMock(LoggerInterface::class);
+		$warnings = [];
+		$logger->expects($this->exactly(3))
+			->method('warning')
+			->willReturnCallback(
+				static function (string $message) use (&$warnings): void {
+					$warnings[] = $message;
+				}
+			);
+		$repository = new ReceiptExtractionRepository($container, $settings, $logger);
+
+		$this->assertNull($repository->findExpense('exp-1'));
+		$this->assertNull($repository->activeExtractionFor('exp-1'));
+		$this->assertSame([], $repository->eligibleBacklogExpenses());
+		$this->assertCount(3, $warnings);
+		$this->assertStringStartsWith('ReceiptExtractionRepository: kon ', $warnings[0]);
+		$this->assertStringEndsWith('niet laden: humaniq requires the OpenRegister app, which is not installed on this instance.', $warnings[0]);
+	}//end testAnUnreadableRegisterDegradesToNothing()
 }//end class
