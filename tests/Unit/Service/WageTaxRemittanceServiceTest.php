@@ -348,4 +348,135 @@ class WageTaxRemittanceServiceTest extends TestCase {
 	private function rowsOf(string $schema): array {
 		return array_values(array_map(static fn (mixed $row): array => (array)(is_array($row) === true ? $row : $row->jsonSerialize()), $this->store->setSchema($schema)->findAll()));
 	}//end rowsOf()
+
+	/**
+	 * A store that refuses the writes and reads of the given schemas.
+	 *
+	 * @param array<int, string> $failSave Schemas whose saves fail.
+	 * @param array<int, string> $failFind Schemas whose reads fail.
+	 *
+	 * @return FakeObjectStore
+	 */
+	private function failingStore(array $failSave, array $failFind): FakeObjectStore {
+		$store = new class($failSave, $failFind) extends FakeObjectStore {
+			/**
+			 * The schema of the next read.
+			 *
+			 * @var string
+			 */
+			private string $readSchema = '';
+
+			/**
+			 * @param array<int, string> $failSave Schemas whose saves fail.
+			 * @param array<int, string> $failFind Schemas whose reads fail.
+			 */
+			public function __construct(
+				private readonly array $failSave,
+				private readonly array $failFind,
+			) {
+				parent::__construct();
+			}//end __construct()
+
+			/**
+			 * {@inheritDoc}
+			 *
+			 * @param mixed $schema The schema slug.
+			 *
+			 * @return self
+			 */
+			public function setSchema(mixed $schema): self {
+				$this->readSchema = (string)$schema;
+				return parent::setSchema($schema);
+			}//end setSchema()
+
+			/**
+			 * {@inheritDoc}
+			 *
+			 * @param array<string, mixed> $config The query config.
+			 * @param bool $_rbac RBAC flag.
+			 * @param bool $_multitenancy Multitenancy flag.
+			 *
+			 * @return array<int, array<string, mixed>>
+			 */
+			public function findAll(array $config = [], bool $_rbac = true, bool $_multitenancy = true): array {
+				if (in_array($this->readSchema, $this->failFind, true) === true) {
+					throw new \RuntimeException('read refused');
+				}
+
+				return parent::findAll($config, $_rbac, $_multitenancy);
+			}//end findAll()
+
+			/**
+			 * {@inheritDoc}
+			 *
+			 * @param array<string, mixed>|object $object The object.
+			 * @param \OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions $options The options.
+			 * @param bool $_rbac RBAC flag.
+			 * @param bool $_multitenancy Multitenancy flag.
+			 *
+			 * @return \OCA\OpenRegister\Db\ObjectEntity
+			 */
+			public function saveObject(
+				array|object $object,
+				\OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions $options = new \OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions(),
+				bool $_rbac = true,
+				bool $_multitenancy = true
+			): \OCA\OpenRegister\Db\ObjectEntity {
+				if (in_array((string)$options->target->schema, $this->failSave, true) === true) {
+					throw new \RuntimeException('write refused');
+				}
+
+				return parent::saveObject($object, $options, $_rbac, $_multitenancy);
+			}//end saveObject()
+		};
+		self::seedMay($store);
+
+		return $store;
+	}//end failingStore()
+
+	/**
+	 * A payable shillinq refuses fails the hand-off and is logged as failed.
+	 *
+	 * @return void
+	 */
+	public function testAPayableShillinqRefusesFailsTheHandOff(): void {
+		$store = $this->failingStore(['APTransaction'], []);
+		$this->store = $store;
+
+		$outcome = $this->serviceOn($store)->processPayableRuns('2026-05');
+
+		self::assertSame('failed', $outcome[0]['status']);
+		self::assertSame([], $this->rowsOf('APTransaction'));
+		$record = $this->rowsOf('WageTaxRemittance')[0];
+		self::assertSame('failed', $record['status']);
+		self::assertSame('Writing the payable into shillinq failed: write refused', $record['errorMessage']);
+	}//end testAPayableShillinqRefusesFailsTheHandOff()
+
+	/**
+	 * Only payable runs of the asked period are handed off.
+	 *
+	 * @return void
+	 */
+	public function testOnlyPayableRunsOfThePeriodAreHandedOff(): void {
+		$this->store->seed('PayrollRun', 'run-draft', ['period' => '2026-05', 'status' => 'draft']);
+		$this->store->seed('PayrollRun', 'run-june', ['period' => '2026-06', 'status' => 'approved']);
+
+		$outcome = $this->serviceOn($this->store)->processPayableRuns('2026-05');
+
+		self::assertCount(1, $outcome);
+		self::assertSame(self::RUN_ID, $outcome[0]['runId']);
+	}//end testOnlyPayableRunsOfThePeriodAreHandedOff()
+
+	/**
+	 * When the runs cannot be read nothing is handed off.
+	 *
+	 * @return void
+	 */
+	public function testUnreadableRunsHandOffNothing(): void {
+		$store = $this->failingStore([], ['PayrollRun']);
+		$this->store = $store;
+
+		self::assertSame([], $this->serviceOn($store)->processPayableRuns('2026-05'));
+		self::assertSame([], $this->rowsOf('APTransaction'));
+	}//end testUnreadableRunsHandOffNothing()
 }//end class

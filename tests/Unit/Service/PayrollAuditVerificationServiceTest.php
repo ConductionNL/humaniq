@@ -103,6 +103,10 @@ class PayrollAuditVerificationServiceTest extends TestCase {
 			 * @return array<int, object>
 			 */
 			public function getLogs(string $uuid, array $filters = []): array {
+				if (($this->logsByUuid[$uuid] ?? null) instanceof \Throwable) {
+					throw $this->logsByUuid[$uuid];
+				}
+
 				return $this->logsByUuid[$uuid] ?? [];
 			}//end getLogs()
 		};
@@ -360,5 +364,56 @@ class PayrollAuditVerificationServiceTest extends TestCase {
 		$this->assertStringContainsString('AuditHashService', $source);
 
 	}//end testNoBespokeHashComputationExistsInThisService()
+
+	/**
+	 * String row ids count, entries without a numeric id are ignored, a
+	 * payslip without id is skipped, and an object whose audit logs cannot be
+	 * read contributes nothing instead of aborting the range.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-003
+	 */
+	public function testTheRangeToleratesOddEntriesAndUnreadableLogs(): void {
+		$stringId = new class {
+			/**
+			 * @return string
+			 */
+			public function getId(): string {
+				return '7';
+			}//end getId()
+		};
+		$wordId = new class {
+			/**
+			 * @return string
+			 */
+			public function getId(): string {
+				return 'abc';
+			}//end getId()
+		};
+		[$service, $auditHashService] = $this->service(
+			[
+				'PayrollRun' => [['id' => 'run-1', 'period' => '2026-02']],
+				'Payslip' => [
+					['id' => 'ps-1', 'payrollRunId' => 'run-1'],
+					['id' => '', 'payrollRunId' => 'run-1'],
+					['id' => 'ps-broken', 'payrollRunId' => 'run-1'],
+				],
+			],
+			[
+				'run-1' => [$this->fakeEntry(20), $stringId, $wordId, new \stdClass()],
+				'ps-1' => [$this->fakeEntry(30)],
+				'' => [$this->fakeEntry(1)],
+				'ps-broken' => new \RuntimeException('audit table locked'),
+			],
+			['valid' => true, 'entriesVerified' => 3, 'brokenAt' => null]
+		);
+
+		$result = $service->verifyRun('run-1');
+
+		$this->assertSame([[7, 30]], $auditHashService->calls, 'the string id 7 counts; the id-less payslip row 1 does not');
+		$this->assertTrue($result['valid']);
+		$this->assertSame('run-1', $result['runId']);
+	}//end testTheRangeToleratesOddEntriesAndUnreadableLogs()
 
 }//end class

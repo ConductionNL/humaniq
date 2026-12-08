@@ -130,12 +130,14 @@ class DepartmentFiguresControllerTest extends TestCase {
 	 * @param DepartmentFiguresService $figures The (mocked) figures service.
 	 * @param string                   $userId  The caller.
 	 * @param array<string, string>    $params  Request params.
+	 * @param string|null              $administrationId The caller's active administration.
+	 * @param bool                     $loggedIn Whether a user is logged in.
 	 *
 	 * @return DepartmentFiguresController
 	 */
-	private function buildController(string $role, DepartmentFiguresService $figures, string $userId, array $params): DepartmentFiguresController {
+	private function buildController(string $role, DepartmentFiguresService $figures, string $userId, array $params, ?string $administrationId = 'ADM-001', bool $loggedIn = true): DepartmentFiguresController {
 		$administrationService = $this->createMock(AdministrationService::class);
-		$administrationService->method('getActiveAdministrationId')->willReturn('ADM-001');
+		$administrationService->method('getActiveAdministrationId')->willReturn($administrationId);
 		$administrationService->method('getActiveAdministrationRole')->willReturn($role);
 
 		$request = $this->createMock(IRequest::class);
@@ -146,7 +148,7 @@ class DepartmentFiguresControllerTest extends TestCase {
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn($userId);
 		$userSession = $this->createMock(IUserSession::class);
-		$userSession->method('getUser')->willReturn($user);
+		$userSession->method('getUser')->willReturn($loggedIn === true ? $user : null);
 
 		return new DepartmentFiguresController(
 			$request,
@@ -156,5 +158,53 @@ class DepartmentFiguresControllerTest extends TestCase {
 			$this->createMock(LoggerInterface::class)
 		);
 	}//end buildController()
+
+	/**
+	 * Without a logged-in user every endpoint answers 401 and reads nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnAnonymousCallerIsUnauthorized(): void {
+		$figures = $this->createMock(DepartmentFiguresService::class);
+		$figures->expects($this->never())->method('compare');
+		$figures->expects($this->never())->method('managedUnits');
+		$figures->expects($this->never())->method('unitFigures');
+		$controller = $this->buildController('hr', $figures, 'hr-devries', ['orgUnitId' => 'burgerzaken'], loggedIn: false);
+
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $controller->units()->getStatus());
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $controller->myUnits()->getStatus());
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $controller->unitFigures()->getStatus());
+	}//end testAnAnonymousCallerIsUnauthorized()
+
+	/**
+	 * A caller without an active administration is refused the comparison and their own units.
+	 *
+	 * @return void
+	 */
+	public function testACallerWithoutAnAdministrationIsForbidden(): void {
+		$figures = $this->createMock(DepartmentFiguresService::class);
+		$figures->expects($this->never())->method('compare');
+		$figures->expects($this->never())->method('managedUnits');
+		$controller = $this->buildController('hr', $figures, 'hr-devries', [], administrationId: null);
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $controller->units()->getStatus());
+		$this->assertSame(Http::STATUS_FORBIDDEN, $controller->myUnits()->getStatus());
+	}//end testACallerWithoutAnAdministrationIsForbidden()
+
+	/**
+	 * A failure computing the figures answers 500 and is logged without its message.
+	 *
+	 * @return void
+	 */
+	public function testAFailureComputingTheFiguresIs500(): void {
+		$figures = $this->createMock(DepartmentFiguresService::class);
+		$figures->method('compare')->willThrowException(new \RuntimeException('sql exploded'));
+		$controller = $this->buildController('hr', $figures, 'hr-devries', []);
+
+		$response = $controller->units();
+
+		$this->assertSame(Http::STATUS_INTERNAL_SERVER_ERROR, $response->getStatus());
+		$this->assertSame(['message' => 'Analytics unavailable'], $response->getData());
+	}//end testAFailureComputingTheFiguresIs500()
 
 }//end class
