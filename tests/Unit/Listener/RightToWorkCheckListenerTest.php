@@ -252,4 +252,61 @@ class RightToWorkCheckListenerTest extends TestCase {
 		);
 	}//end listener()
 
+	/**
+	 * The listener over a mocked recorder.
+	 *
+	 * @param \OCA\Humaniq\Kernel\Contracts\RightToWorkRecorderInterface $recorder The recorder.
+	 * @param InternalWriteMarker                                        $marker   The write marker.
+	 * @param \Psr\Log\LoggerInterface|null                              $logger   The logger.
+	 *
+	 * @return RightToWorkCheckListener
+	 */
+	private function listenerOver(\OCA\Humaniq\Kernel\Contracts\RightToWorkRecorderInterface $recorder, InternalWriteMarker $marker, ?\Psr\Log\LoggerInterface $logger = null): RightToWorkCheckListener {
+		return new RightToWorkCheckListener(
+			recorder: $recorder,
+			userSession: $this->createMock(IUserSession::class),
+			marker: $marker,
+			logger: ($logger ?? new NullLogger())
+		);
+	}//end listenerOver()
+
+	/**
+	 * humaniq's own writes, other events and other schemas are not decided.
+	 *
+	 * @return void
+	 */
+	public function testOwnWritesOtherEventsAndOtherSchemasAreIgnored(): void {
+		$recorder = $this->createMock(\OCA\Humaniq\Kernel\Contracts\RightToWorkRecorderInterface::class);
+		$recorder->method('isCheckSchema')->willReturnCallback(static fn (string $schema): bool => $schema === 'RightToWorkCheck');
+		$recorder->expects(self::never())->method('stamp');
+		$recorder->expects(self::never())->method('recordPass');
+		$marker = new InternalWriteMarker();
+		$listener = $this->listenerOver($recorder, $marker);
+
+		$own = new ObjectCreatingEvent($this->entity(['employeeId' => self::EMPLOYEE]));
+		$marker->runInternal(static fn () => $listener->handle($own));
+		self::assertSame([], $own->getModifiedData());
+
+		$listener->handle(new \OCP\EventDispatcher\Event());
+
+		$other = $this->entity(['employeeId' => self::EMPLOYEE]);
+		$other->setSchema('Employee');
+		$listener->handle(new ObjectCreatedEvent($other));
+	}//end testOwnWritesOtherEventsAndOtherSchemasAreIgnored()
+
+	/**
+	 * A follow-up that fails is logged, not thrown into the save.
+	 *
+	 * @return void
+	 */
+	public function testAFailingFollowUpIsLogged(): void {
+		$recorder = $this->createMock(\OCA\Humaniq\Kernel\Contracts\RightToWorkRecorderInterface::class);
+		$recorder->method('isCheckSchema')->willReturn(true);
+		$recorder->expects(self::once())->method('recordPass')->willThrowException(new \RuntimeException('onboarding locked'));
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects(self::once())->method('warning')->with(self::stringContains('could not be carried onto its onboarding case'), ['exception' => 'onboarding locked']);
+
+		$this->listenerOver($recorder, new InternalWriteMarker(), $logger)->handle(new ObjectCreatedEvent($this->entity(['employeeId' => self::EMPLOYEE, 'result' => 'geslaagd'])));
+	}//end testAFailingFollowUpIsLogged()
+
 }//end class
