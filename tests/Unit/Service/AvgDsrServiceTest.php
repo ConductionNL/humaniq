@@ -779,4 +779,52 @@ class AvgDsrServiceTest extends TestCase {
 		$this->assertFalse($marker->isInternal());
 	}//end testRectificationWritesAsHumaniqsOwnWrite()
 
+	/**
+	 * An unknown DsrRequest is refused before anything else is read.
+	 *
+	 * @return void
+	 */
+	public function testEraseSubjectRefusesAnUnknownRequest(): void {
+		$objectService = $this->fakeObjectService([]);
+		$guarded = $this->fakeGuardedService(erased: [], held: [], failed: []);
+
+		$outcome = $this->buildService($objectService, $guarded)->eraseSubject('emp-1', 'dsr-404');
+
+		$this->assertSame(['status' => 'refused', 'message' => 'DsrRequest niet gevonden.'], $outcome);
+		$this->assertSame([], $guarded->eraseCalls);
+		$this->assertSame([], $objectService->saved);
+
+	}//end testEraseSubjectRefusesAnUnknownRequest()
+
+	/**
+	 * An unknown employee resolves to no subject; a failing read is logged and
+	 * resolves to no subject too.
+	 *
+	 * @return void
+	 */
+	public function testResolveSubjectFallsBackToEmpty(): void {
+		$guarded = $this->fakeGuardedService(erased: [], held: [], failed: []);
+		$this->assertSame('', $this->buildService($this->fakeObjectService([]), $guarded)->resolveSubject('emp-404'));
+
+		$failing = new class {
+
+			/**
+			 * @param string                 $id            Id.
+			 * @param ObjectFindOptions|null $options       Options.
+			 * @param bool                   $_rbac         Unused.
+			 * @param bool                   $_multitenancy Unused.
+			 *
+			 * @return object|null
+			 */
+			public function find(string $id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true): ?object {
+				throw new \RuntimeException('register offline');
+			}//end find()
+		};
+		$logger = $this->spyLogger();
+
+		$this->assertSame('', $this->buildService($failing, $guarded, 'admin', $logger)->resolveSubject('emp-1'));
+		$this->assertSame(['AvgDsrService: werknemer emp-1 kon niet worden opgehaald: register offline []'], $logger->messages);
+
+	}//end testResolveSubjectFallsBackToEmpty()
+
 }//end class
