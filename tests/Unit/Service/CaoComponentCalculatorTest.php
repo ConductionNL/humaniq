@@ -139,6 +139,27 @@ class CaoComponentCalculatorTest extends TestCase {
 	}//end testFixedAmountsMinimumsAndNoRate()
 
 	/**
+	 * A window without days or bounds earns nothing; an unparsable time is listed as no-times.
+	 *
+	 * @return void
+	 */
+	public function testMalformedWindowsAndTimesEarnNoPremium(): void {
+		$component = self::night();
+		$component['windows'][] = ['from' => '00:00', 'to' => '23:59', 'pct' => 90.0];
+		$component['windows'][] = ['days' => self::WEEKDAYS, 'pct' => 95.0];
+		$entries = [
+			['startedAt' => '2026-05-13T01:00:00+02:00', 'endedAt' => '2026-05-13T03:00:00+02:00', 'hours' => 2],
+			['startedAt' => 'yesterday-ish', 'endedAt' => '2026-05-13T03:00:00+02:00', 'hours' => 3],
+		];
+
+		$result = (new CaoComponentCalculator())->compute(components: [$component], basis: self::basis(regularWageCents: 0, hourlyRate: 20.0, entries: $entries));
+
+		$this->assertSame([[40.0, 2.0, 1600], [null, 3.0, 0]], array_map(static fn (array $l): array => [$l['pct'], $l['hours'], $l['amountCents']], $result['lines']));
+		$this->assertSame('no-times', $result['lines'][1]['basis']);
+		$this->assertSame(1600, $result['totalCents']);
+	}//end testMalformedWindowsAndTimesEarnNoPremium()
+
+	/**
 	 * The pay a computation reads.
 	 *
 	 * @param int                        $regularWageCents The regular wage.
