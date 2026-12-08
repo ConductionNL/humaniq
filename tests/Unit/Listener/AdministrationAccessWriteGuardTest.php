@@ -61,15 +61,16 @@ class AdministrationAccessWriteGuardTest extends TestCase {
 	 * @param string|null          $uid    The acting user, or null for no session.
 	 * @param bool                 $throws Whether reading the rows fails.
 	 * @param InternalWriteMarker|null $marker The write marker.
+	 * @param string                   $slug   The schema slug the gateway resolves.
 	 *
 	 * @return AdministrationAccessWriteGuard
 	 */
-	private function guard(?string $uid, bool $throws = false, ?InternalWriteMarker $marker = null): AdministrationAccessWriteGuard {
+	private function guard(?string $uid, bool $throws = false, ?InternalWriteMarker $marker = null, string $slug = 'AdministrationAccess'): AdministrationAccessWriteGuard {
 		$gateway = $this->getMockBuilder(HoursRegisterGateway::class)
 			->disableOriginalConstructor()
 			->onlyMethods(['loadAll', 'resolveSchemaSlug'])
 			->getMock();
-		$gateway->method('resolveSchemaSlug')->willReturn('AdministrationAccess');
+		$gateway->method('resolveSchemaSlug')->willReturn($slug);
 		if ($throws === true) {
 			$gateway->method('loadAll')->willThrowException(new RuntimeException('register unavailable'));
 		} else {
@@ -207,4 +208,19 @@ class AdministrationAccessWriteGuardTest extends TestCase {
 
 		self::assertFalse($event->isPropagationStopped());
 	}//end testInternalWritesPass()
+
+	/**
+	 * Another schema, and an event that carries no object, pass untouched.
+	 *
+	 * @return void
+	 */
+	public function testOtherSchemasAndEventsPass(): void {
+		$event = new ObjectCreatingEvent(self::entity(['userId' => 'employee', 'administrationId' => 'ADM-002', 'role' => 'hr']));
+		$this->guard('employee', slug: 'Employee')->handle($event);
+		self::assertFalse($event->isPropagationStopped());
+
+		$other = new \OCP\EventDispatcher\Event();
+		$this->guard('employee', throws: true)->handle($other);
+		self::assertFalse($other->isPropagationStopped());
+	}//end testOtherSchemasAndEventsPass()
 }//end class
