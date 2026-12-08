@@ -41,6 +41,23 @@ class DossierCompletenessServiceTest extends TestCase {
 	private const DATE = '2026-09-29';
 
 	/**
+	 * A dossier has a gap when any row is not present, and none when every
+	 * row is (or there are none).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/dossier-completeness/spec.md#REQ-DCP-002
+	 */
+	public function testAGapIsAnyRowThatIsNotPresent(): void {
+		$service = $this->service();
+
+		$this->assertFalse($service->hasGap([]));
+		$this->assertFalse($service->hasGap([['status' => DossierCompletenessService::PRESENT], ['status' => DossierCompletenessService::PRESENT]]));
+		$this->assertTrue($service->hasGap([['status' => DossierCompletenessService::PRESENT], ['status' => 'ontbreekt']]));
+		$this->assertTrue($service->hasGap([['requirementId' => 'r-1']]));
+	}//end testAGapIsAnyRowThatIsNotPresent()
+
+	/**
 	 * Every row shape the tests use is a payload the register accepts.
 	 *
 	 * @return void
