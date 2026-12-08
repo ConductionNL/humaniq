@@ -247,10 +247,11 @@ class AvgDsrControllerTest extends TestCase {
 	 *
 	 * @param bool $isAdmin Whether the fake caller is an admin.
 	 * @param array<string, mixed>|null $employeeRow The row `find()` should return.
+	 * @param bool $loggedIn Whether a user is logged in.
 	 *
 	 * @return array{0: AvgDsrController, 1: object, 2: AvgDsrService&\PHPUnit\Framework\MockObject\MockObject}
 	 */
-	private function buildController(bool $isAdmin, ?array $employeeRow): array {
+	private function buildController(bool $isAdmin, ?array $employeeRow, bool $loggedIn = true): array {
 		$request = $this->createMock(IRequest::class);
 
 		$fake = new class($employeeRow) {
@@ -264,6 +265,13 @@ class AvgDsrControllerTest extends TestCase {
 			 * @var bool
 			 */
 			public bool $findCalled = false;
+
+			/**
+			 * Whether find() throws, as a register that is down.
+			 *
+			 * @var bool
+			 */
+			public bool $throws = false;
 
 			/**
 			 * @param array<string, mixed>|null $row The row find() should return.
@@ -284,6 +292,10 @@ class AvgDsrControllerTest extends TestCase {
 				$register = $options?->register;
 				$schema = $options?->schema;
 				$this->findCalled = true;
+				if ($this->throws === true) {
+					throw new \RuntimeException('register down');
+				}
+
 				return $this->row;
 			}//end find()
 		};
@@ -304,7 +316,7 @@ class AvgDsrControllerTest extends TestCase {
 		$user->method('getUID')->willReturn('hr-admin');
 
 		$userSession = $this->createMock(IUserSession::class);
-		$userSession->method('getUser')->willReturn($user);
+		$userSession->method('getUser')->willReturn($loggedIn === true ? $user : null);
 
 		$groupManager = $this->createMock(IGroupManager::class);
 		// Only the session user can be the administrator, so a check for any
@@ -315,5 +327,99 @@ class AvgDsrControllerTest extends TestCase {
 
 		return [$controller, $fake, $avgDsrService];
 	}//end buildController()
+
+	/**
+	 * Without a logged-in user the caller is no administrator: 403 before any resolve.
+	 *
+	 * @return void
+	 */
+	public function testAnAnonymousCallerIsRefused(): void {
+		[$controller, $fake, ] = $this->buildController(isAdmin: true, employeeRow: ['id' => 'emp-1'], loggedIn: false);
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $controller->export('emp-1')->getStatus());
+		$this->assertFalse($fake->findCalled);
+	}//end testAnAnonymousCallerIsRefused()
+
+	/**
+	 * An employee lookup that fails collapses to 404, like an unknown one.
+	 *
+	 * @return void
+	 */
+	public function testAFailingEmployeeLookupReturns404(): void {
+		[$controller, $fake, $service] = $this->buildController(isAdmin: true, employeeRow: ['id' => 'emp-1']);
+		$fake->throws = true;
+		$service->expects($this->never())->method('exportForSubject');
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $controller->export('emp-1')->getStatus());
+	}//end testAFailingEmployeeLookupReturns404()
+
+	/**
+	 * An export for a right other than inzage or portabiliteit is refused 400.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownRightIsRefused(): void {
+		[$controller, , $service] = $this->buildController(isAdmin: true, employeeRow: ['id' => 'emp-1']);
+		$service->expects($this->never())->method('exportForSubject');
+
+		$response = $controller->export('emp-1', 'vergetelheid');
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame('right moet "inzage" of "portabiliteit" zijn.', $response->getData()['error']);
+	}//end testAnUnknownRightIsRefused()
+
+	/**
+	 * erasePreview() translates a RuntimeException into 403 and passes the
+	 * DsrRequest id on the happy path.
+	 *
+	 * @return void
+	 */
+	public function testErasePreviewTranslatesARuntimeExceptionTo403(): void {
+		[$controller, , $service] = $this->buildController(isAdmin: true, employeeRow: ['id' => 'emp-1']);
+		$service->expects($this->once())->method('previewErasure')->with('emp-1', 'dsr-1')->willThrowException(new \RuntimeException('denied'));
+
+		$response = $controller->erasePreview('emp-1', 'dsr-1');
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		$this->assertSame('denied', $response->getData()['error']);
+	}//end testErasePreviewTranslatesARuntimeExceptionTo403()
+
+	/**
+	 * eraseConfirm() needs a DsrRequest id, and translates a RuntimeException into 403.
+	 *
+	 * @return void
+	 */
+	public function testEraseConfirmNeedsADsrRequestAndTranslatesExceptions(): void {
+		[$controller, , $service] = $this->buildController(isAdmin: true, employeeRow: ['id' => 'emp-1']);
+		$service->expects($this->once())->method('eraseSubject')->with('emp-1', 'dsr-1')->willThrowException(new \RuntimeException('denied'));
+
+		$missing = $controller->eraseConfirm('emp-1', '  ');
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $missing->getStatus());
+		$this->assertSame('dsrRequestId is verplicht.', $missing->getData()['error']);
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $controller->eraseConfirm('emp-1', 'dsr-1')->getStatus());
+	}//end testEraseConfirmNeedsADsrRequestAndTranslatesExceptions()
+
+	/**
+	 * rectify() refuses missing ids, translates a RuntimeException into 403,
+	 * and answers 400 when the rectification yields nothing.
+	 *
+	 * @return void
+	 */
+	public function testRectifyRefusalsAndFailures(): void {
+		[$controller, , $service] = $this->buildController(isAdmin: true, employeeRow: ['id' => 'emp-1']);
+		$service->expects($this->exactly(2))->method('rectifySubjectObject')->with('emp-1', ['lastName' => 'X'], 'dsr-1')
+			->willReturnOnConsecutiveCalls($this->throwException(new \RuntimeException('denied')), null);
+
+		$missing = $controller->rectify('emp-1', ['lastName' => 'X'], '');
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $missing->getStatus());
+		$this->assertSame('employeeId en dsrRequestId zijn verplicht.', $missing->getData()['error']);
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $controller->rectify('emp-1', ['lastName' => 'X'], 'dsr-1')->getStatus());
+
+		$failed = $controller->rectify('emp-1', ['lastName' => 'X'], 'dsr-1');
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $failed->getStatus());
+		$this->assertSame('Rectificatie mislukt.', $failed->getData()['error']);
+	}//end testRectifyRefusalsAndFailures()
 
 }//end class
