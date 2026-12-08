@@ -90,6 +90,27 @@ class HrDocumentServiceTest extends TestCase {
 			public array $saved = [];
 
 			/**
+			 * Schemas whose findAll() throws.
+			 *
+			 * @var array<int, string>
+			 */
+			public array $findAllFails = [];
+
+			/**
+			 * Schemas whose find() answers null, as an object that vanished.
+			 *
+			 * @var array<int, string>
+			 */
+			public array $findMisses = [];
+
+			/**
+			 * Schemas whose find() throws.
+			 *
+			 * @var array<int, string>
+			 */
+			public array $findFails = [];
+
+			/**
 			 * @param array<string, array<int, array<string, mixed>>> $rowsBySchema Seed rows keyed by schema.
 			 */
 			public function __construct(
@@ -123,6 +144,10 @@ class HrDocumentServiceTest extends TestCase {
 			 * @return array<int, array<string, mixed>>
 			 */
 			public function findAll(array $options = []): array {
+				if (in_array($this->schema, $this->findAllFails, true) === true) {
+					throw new \RuntimeException('register unavailable');
+				}
+
 				return $this->rowsBySchema[$this->schema] ?? [];
 			}//end findAll()
 
@@ -145,6 +170,14 @@ class HrDocumentServiceTest extends TestCase {
 			public function find(string $id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true): ?object {
 				$register = $options?->register;
 				$schema = $options?->schema;
+				if (in_array($schema, $this->findFails, true) === true) {
+					throw new \RuntimeException('find failed');
+				}
+
+				if (in_array($schema, $this->findMisses, true) === true) {
+					return null;
+				}
+
 				foreach (($this->rowsBySchema[$schema] ?? []) as $row) {
 					if ((string)($row['id'] ?? '') === $id) {
 						return new class($row) {
@@ -1378,5 +1411,118 @@ class HrDocumentServiceTest extends TestCase {
 		$this->assertSame('usage-error', $results[0]['status']);
 
 	}//end testGenerateBacklogRefusesYearWithANonJaaropgaafType()
+
+	/**
+	 * The contract backlog skips unwritten contracts, other employees'
+	 * contracts and contracts without an id.
+	 *
+	 * @return void
+	 */
+	public function testGenerateBacklogSkipsUnwrittenForeignAndIdlessContracts(): void {
+		$rows = [
+			'Employee' => [$this->employee(), $this->employee(['id' => 'emp-2', 'employeeNumber' => 'EMP-0002'])],
+			'EmploymentContract' => [
+				$this->contract(['id' => 'contract-1']),
+				$this->contract(['id' => 'contract-unwritten', 'writtenContract' => false]),
+				$this->contract(['id' => 'contract-2', 'employeeId' => 'emp-2']),
+				$this->contract(['id' => '']),
+			],
+		];
+		[$service] = $this->service($rows, configuredTemplateId: 'T1');
+
+		$forOne = $service->generateBacklog(null, 'emp-1');
+		$this->assertSame(['contract-1'], array_column($forOne, 'contractId'));
+
+		$all = $service->generateBacklog();
+		$this->assertSame(['contract-1', 'contract-2'], array_column($all, 'contractId'));
+	}//end testGenerateBacklogSkipsUnwrittenForeignAndIdlessContracts()
+
+	/**
+	 * The loonstrook backlog narrowed to one employee skips other employees'
+	 * payslips and payslips without an id.
+	 *
+	 * @return void
+	 */
+	public function testGenerateBacklogLoonstrookSkipsOtherEmployeesAndIdlessPayslips(): void {
+		$rows = [
+			'Employee' => [$this->employee(), $this->employee(['id' => 'emp-2', 'employeeNumber' => 'EMP-0002'])],
+			'Payslip' => [
+				$this->payslip(['id' => 'ps-1']),
+				$this->payslip(['id' => 'ps-2', 'employeeId' => 'emp-2']),
+				$this->payslip(['id' => '']),
+			],
+		];
+		[$service] = $this->service($rows, configuredTemplateId: 'T1');
+
+		$results = $service->generateBacklog('loonstrook', 'emp-1');
+
+		$this->assertCount(1, $results);
+		$this->assertSame('generated', $results[0]['status']);
+	}//end testGenerateBacklogLoonstrookSkipsOtherEmployeesAndIdlessPayslips()
+
+	/**
+	 * A backlog whose payslips cannot be read generates nothing.
+	 *
+	 * @return void
+	 */
+	public function testGenerateBacklogLoonstrookWithAnUnreadableRegisterGeneratesNothing(): void {
+		[$service, $fake] = $this->service(['Payslip' => [$this->payslip()]], configuredTemplateId: 'T1');
+		$fake->findAllFails = ['Payslip'];
+
+		$this->assertSame([], $service->generateBacklog('loonstrook'));
+		$this->assertSame([], $fake->saved);
+	}//end testGenerateBacklogLoonstrookWithAnUnreadableRegisterGeneratesNothing()
+
+
+	/**
+	 * When the generated document cannot be re-read as an entity, no hold
+	 * is inherited even though the source payslip is retained.
+	 *
+	 * @return void
+	 */
+	public function testAVanishedGeneratedDocumentInheritsNoHold(): void {
+		$retentionGuard = $this->createMock(PayrollRetentionGuardService::class);
+		$retentionGuard->method('isUnderActiveRetention')->willReturn(true);
+		$retentionGuard->expects($this->never())->method('inheritLegalHold');
+		[$service, $fake] = $this->service(['Employee' => [$this->employee()], 'Payslip' => [$this->payslip(['id' => 'ps-1', 'period' => '2026-01'])]], configuredTemplateId: 'T1', retentionGuard: $retentionGuard);
+		$fake->findMisses = ['HrGeneratedDocument'];
+
+		$this->assertSame('generated', $service->generateLoonstrook('ps-1')['status']);
+		$this->assertSame('generated', $service->generateJaaropgaaf('emp-1', 2026)['status']);
+	}//end testAVanishedGeneratedDocumentInheritsNoHold()
+
+	/**
+	 * A failing entity read is treated as not found: no retention is checked.
+	 *
+	 * @return void
+	 */
+	public function testAFailingEntityReadInheritsNoHold(): void {
+		$retentionGuard = $this->createMock(PayrollRetentionGuardService::class);
+		$retentionGuard->expects($this->never())->method('isUnderActiveRetention');
+		$retentionGuard->expects($this->never())->method('inheritLegalHold');
+		[$service, $fake] = $this->service(['Employee' => [$this->employee()], 'Payslip' => [$this->payslip()]], configuredTemplateId: 'T1', retentionGuard: $retentionGuard);
+		$fake->findFails = ['Payslip'];
+
+		$this->assertSame('generated', $service->generateLoonstrook('payslip-1')['status']);
+	}//end testAFailingEntityReadInheritsNoHold()
+
+	/**
+	 * An outcome without a generated document has nothing to hold, so
+	 * retention is never consulted for it.
+	 *
+	 * @return void
+	 */
+	public function testAnOutcomeWithoutADocumentInheritsNoHold(): void {
+		$retentionGuard = $this->createMock(PayrollRetentionGuardService::class);
+		$retentionGuard->expects($this->never())->method('isUnderActiveRetention');
+		$retentionGuard->expects($this->never())->method('inheritLegalHold');
+		[$service, $fake] = $this->service(['Payslip' => [$this->payslip()]], retentionGuard: $retentionGuard);
+		$outcome = ['status' => 'failed', 'generatedDocumentId' => null];
+
+		(new \ReflectionMethod(HrDocumentService::class, 'inheritRetentionIfSourceHeld'))->invoke($service, $outcome, 'Payslip', 'payslip-1', 'Payslip payslip-1');
+		(new \ReflectionMethod(HrDocumentService::class, 'inheritRetentionIfAnyPayslipHeld'))->invoke($service, $outcome, 'emp-1', 2026);
+
+		$this->assertSame([], $fake->saved);
+	}//end testAnOutcomeWithoutADocumentInheritsNoHold()
 
 }//end class

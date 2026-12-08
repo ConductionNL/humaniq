@@ -128,6 +128,21 @@ class OfferApplicationRepositoryLoadAllTest extends TestCase {
 
 				return $this->answer;
 			}//end findAll()
+
+			/**
+			 * @param mixed ...$args The lookup.
+			 *
+			 * @return mixed The first row of the answer, or null.
+			 *
+			 * @throws \RuntimeException When the test makes the lookup fail.
+			 */
+			public function find(mixed ...$args): mixed {
+				if ($this->answer === null) {
+					throw new \RuntimeException('register down');
+				}
+
+				return (is_array($this->answer) === true ? ($this->answer[0] ?? null) : null);
+			}//end find()
 		};
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn($objects);
@@ -138,5 +153,19 @@ class OfferApplicationRepositoryLoadAllTest extends TestCase {
 		return new OfferApplicationRepository($container, $settings, ($logger ?? $this->createMock(LoggerInterface::class)));
 
 	}//end repository()
+
+	/**
+	 * One application is found as a plain array; a failed lookup is logged and finds nothing.
+	 *
+	 * @return void
+	 */
+	public function testFindOneApplication(): void {
+		$this->assertSame(['id' => 'app-1'], $this->repository([['id' => 'app-1']])->find('app-1'));
+		$this->assertNull($this->repository([])->find('app-9'));
+
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('info')->with('OfferApplicationRepository: kon Application app-1 niet laden: register down');
+		$this->assertNull($this->repository(null, $logger)->find('app-1'));
+	}//end testFindOneApplication()
 
 }//end class

@@ -199,4 +199,21 @@ class RightToWorkGuardTest extends TestCase {
 		}
 	}//end testAnOnboardingWithoutEmployeeOrValidStartDateIsRefused()
 
+	/**
+	 * The transition is judged on the stored object's employee, not the
+	 * payload's: a payload naming another employee cannot borrow their check.
+	 *
+	 * @return void
+	 */
+	public function testTheTransitionIsJudgedOnTheStoredEmployee(): void {
+		$guard = $this->guard([$this->check('geslaagd', 'NLD', null, '2026-09-20')]);
+		$entity = new \OCA\OpenRegister\Db\ObjectEntity();
+		$entity->setUuid('onb-2');
+		$entity->setObject(array_merge($this->onboarding(), ['employeeId' => 'someone-else']));
+		$context = new \OCA\OpenRegister\Lifecycle\LifecycleGuardContext(object: $this->onboarding(), stored: $entity, action: 'starten', userId: 'hr');
+
+		$this->assertTrue($guard->check($this->onboarding(), 'starten', 'hr')->isAllowed(), 'the payload alone would pass');
+		$this->assertFalse($guard->checkTransition($context)->isAllowed());
+	}//end testTheTransitionIsJudgedOnTheStoredEmployee()
+
 }//end class

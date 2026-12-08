@@ -442,4 +442,36 @@ class ShippedFlowPublisherTest extends TestCase {
 
 	}//end testTheShippedFragmentsDeclareTheHrFlows()
 
+	/**
+	 * On an OpenRegister without the shipped-update publish, a published flow
+	 * is reported as published and left as it is.
+	 *
+	 * @return void
+	 */
+	public function testAPublishedFlowOnAnOlderOpenRegisterIsLeftPublished(): void {
+		$versions = new class {
+			/** @var list<string> */
+			public array $published = [];
+
+			/**
+			 * @param object $flow The flow.
+			 *
+			 * @return object
+			 */
+			public function publish(object $flow): object {
+				$this->published[] = (string)$flow->getName();
+				return $flow;
+			}
+		};
+
+		$reports = $this->publisher(
+			[$this->flow('Uitdiensttreding', 'Offboarding')],
+			$versions,
+			['uuid-Uitdiensttreding' => ['nodes' => []]]
+		)->publishAll();
+
+		self::assertSame(['flow' => 'Uitdiensttreding', 'status' => 'ok', 'detail' => 'Published.'], $reports[0]);
+		self::assertSame([], $versions->published);
+	}//end testAPublishedFlowOnAnOlderOpenRegisterIsLeftPublished()
+
 }//end class

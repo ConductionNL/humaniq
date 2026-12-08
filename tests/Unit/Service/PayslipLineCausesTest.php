@@ -94,4 +94,25 @@ final class PayslipLineCausesTest extends TestCase {
 		self::assertNull(PayslipLineCauses::between(fromLines: [self::line('salary', 3800.00, 'Employee', 'emp-1')], toLines: []));
 		self::assertSame([], PayslipLineCauses::between(fromLines: [self::line('salary', 3800.00, 'Employee', 'emp-1')], toLines: [self::line('salary', 3800.00, 'Employee', 'emp-1')]));
 	}//end testAnOldPayslipWithoutLinesYieldsNull()
+
+	/**
+	 * Two lines of one component and source count as one: their sum is compared.
+	 *
+	 * @return void
+	 */
+	public function testLinesOfOneSourceAreSummed(): void {
+		$same = PayslipLineCauses::between(
+			fromLines: [self::line('retro', 100.00, 'PayrollAdjustment', 'adj-1'), self::line('retro', 50.00, 'PayrollAdjustment', 'adj-1')],
+			toLines: [self::line('retro', 150.00, 'PayrollAdjustment', 'adj-1')]
+		);
+		self::assertSame([], $same);
+
+		$changed = PayslipLineCauses::between(
+			fromLines: [self::line('retro', 150.00, 'PayrollAdjustment', 'adj-1')],
+			toLines: [self::line('retro', 100.10, 'PayrollAdjustment', 'adj-1'), self::line('retro', 0.20, 'PayrollAdjustment', 'adj-1')]
+		);
+		self::assertCount(1, $changed);
+		self::assertSame(150.0, $changed[0]['amountBefore']);
+		self::assertSame(100.3, $changed[0]['amountAfter']);
+	}//end testLinesOfOneSourceAreSummed()
 }//end class

@@ -46,10 +46,11 @@ class OrgChartControllerTest extends TestCase {
 	 * Build the controller.
 	 *
 	 * @param string|null $administration The caller's active administration.
+	 * @param bool        $loggedIn       Whether a user is logged in.
 	 *
 	 * @return OrgChartController
 	 */
-	private function controller(?string $administration = 'ADM-001'): OrgChartController {
+	private function controller(?string $administration = 'ADM-001', bool $loggedIn = true): OrgChartController {
 		$rows = [
 			'OrgUnit'       => [
 				['id' => 'u-root', 'name' => 'Organisatie', 'active' => true, 'managerId' => 'e-1', 'administrationId' => 'ADM-001'],
@@ -74,7 +75,7 @@ class OrgChartControllerTest extends TestCase {
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('manager');
 		$session = $this->createMock(IUserSession::class);
-		$session->method('getUser')->willReturn($user);
+		$session->method('getUser')->willReturn($loggedIn === true ? $user : null);
 
 		return new OrgChartController(
 			$this->createMock(IRequest::class),
@@ -122,4 +123,13 @@ class OrgChartControllerTest extends TestCase {
 		self::assertSame(Http::STATUS_BAD_REQUEST, $this->controller()->chart(null, 'soon')->getStatus());
 		self::assertSame(Http::STATUS_FORBIDDEN, $this->controller(null)->chart()->getStatus());
 	}//end testABadDateAndNoAdministrationAreRefused()
+
+	/**
+	 * Without a logged-in user there is no administration, so no chart.
+	 *
+	 * @return void
+	 */
+	public function testAnAnonymousCallerIsRefused(): void {
+		self::assertSame(Http::STATUS_FORBIDDEN, $this->controller(loggedIn: false)->chart()->getStatus());
+	}//end testAnAnonymousCallerIsRefused()
 }//end class

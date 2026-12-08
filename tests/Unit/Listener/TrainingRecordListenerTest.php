@@ -277,4 +277,20 @@ class TrainingRecordListenerTest extends TestCase {
 		self::assertSame([], $this->competences(self::EMPLOYEE_B));
 	}//end testARecordCreatedAsAttendedGrantsItsCompetence()
 
+	/**
+	 * A grant that fails is logged, never thrown into the save.
+	 *
+	 * @return void
+	 */
+	public function testAFailingGrantIsLogged(): void {
+		$gateway = $this->createMock(\OCA\Humaniq\Service\OrgLookupInterface::class);
+		$gateway->method('resolveSchemaSlug')->willReturn('TrainingRecord');
+		$writer = $this->createMock(\OCA\Humaniq\Kernel\Contracts\TrainingCompetenceWriterInterface::class);
+		$writer->expects(self::once())->method('apply')->willThrowException(new \RuntimeException('register down'));
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects(self::once())->method('warning')->with('humaniq: TrainingRecordListener could not process a training record', ['exception' => 'register down']);
+
+		(new TrainingRecordListener(gateway: $gateway, writer: $writer, logger: $logger))->handle(new ObjectCreatedEvent($this->entity('tr-a', ['status' => 'gevolgd'])));
+	}//end testAFailingGrantIsLogged()
+
 }//end class

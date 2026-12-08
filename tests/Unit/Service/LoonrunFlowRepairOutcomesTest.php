@@ -250,4 +250,70 @@ class LoonrunFlowRepairOutcomesTest extends TestCase {
 		self::assertSame(['findAllFlows:humaniq:500', 'graphOf:flow-1', 'createDraft', 'update', 'publish'], $this->calls);
 		self::assertSame($shipped['nodes'], $stale->nodes);
 	}//end testAnUntouchedV1IsRepublished()
+
+	/**
+	 * A head the rewrite does not take is never published: the repair
+	 * throws after the update, before publish.
+	 *
+	 * @return void
+	 */
+	public function testAHeadThatKeepsTheV1KeypathIsNotPublished(): void {
+		$stuck = new class(self::v1Nodes()) {
+			/**
+			 * @param array<int, mixed> $nodes The head nodes.
+			 */
+			public function __construct(public array $nodes) {
+			}
+
+			public function getUuid(): string {
+				return 'flow-1';
+			}
+
+			public function getName(): string {
+				return LoonrunFlowRepairService::FLOW_NAME;
+			}
+
+			public function getTriggerSchema(): string {
+				return LoonrunFlowRepairService::FLOW_TRIGGER_SCHEMA;
+			}
+
+			public function getLifecycleStatus(): string {
+				return 'published';
+			}
+
+			public function getVersion(): int {
+				return 3;
+			}
+
+			public function getNodes(): array {
+				return $this->nodes;
+			}
+
+			public function setNodes(array $nodes): void {
+				// The store ignores the write.
+			}
+		};
+
+		try {
+			$this->service(true, $stuck, self::v1Graph())->repair();
+			self::fail('The repair should refuse to publish a head that still reads the v1 keypath.');
+		} catch (\RuntimeException $e) {
+			self::assertSame('The Loonrun head still reads an outcome beside the record after the rewrite.', $e->getMessage());
+		}
+
+		self::assertSame(['findAllFlows:humaniq:500', 'graphOf:flow-1', 'createDraft', 'update'], $this->calls);
+	}//end testAHeadThatKeepsTheV1KeypathIsNotPublished()
+
+	/**
+	 * The Loonrun declaration is found only in a list of flows that names it.
+	 *
+	 * @return void
+	 */
+	public function testTheDeclarationIsOnlyFoundByName(): void {
+		$loonrunIn = new \ReflectionMethod(LoonrunFlowRepairService::class, 'loonrunIn');
+
+		self::assertNull($loonrunIn->invoke(null, 'not a list'));
+		self::assertNull($loonrunIn->invoke(null, [['name' => 'Iets anders'], 'not a declaration']));
+		self::assertSame(['name' => LoonrunFlowRepairService::FLOW_NAME], $loonrunIn->invoke(null, ['x', ['name' => LoonrunFlowRepairService::FLOW_NAME]]));
+	}//end testTheDeclarationIsOnlyFoundByName()
 }//end class

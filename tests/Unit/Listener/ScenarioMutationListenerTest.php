@@ -141,4 +141,19 @@ class ScenarioMutationListenerTest extends TestCase {
 		);
 	}//end listener()
 
+	/**
+	 * A save of another schema is never judged, even when it names a fixed scenario.
+	 *
+	 * @return void
+	 */
+	public function testAnotherSchemaIsNotJudged(): void {
+		$entity = $this->entity(['scenarioId' => self::FIXED]);
+		$entity->setSchema('FormationScenario');
+		$event = new ObjectCreatingEvent($entity);
+		$this->listener()->handle($event);
+
+		self::assertSame([], $event->getErrors());
+		self::assertSame([], $event->getModifiedData());
+	}//end testAnotherSchemaIsNotJudged()
+
 }//end class

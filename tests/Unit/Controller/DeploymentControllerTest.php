@@ -61,10 +61,11 @@ class DeploymentControllerTest extends TestCase {
 	 * @param bool        $hr             Whether the caller is HR or an administrator.
 	 * @param string|null $brin           The administration's BRIN number.
 	 * @param string|null $administration The caller's active administration.
+	 * @param array<int, array<string, mixed>> $extraAssignments Further placements at the school.
 	 *
 	 * @return DeploymentController
 	 */
-	private function controller(bool $hr = true, ?string $brin = '12AB', ?string $administration = 'adm-1'): DeploymentController {
+	private function controller(bool $hr = true, ?string $brin = '12AB', ?string $administration = 'adm-1', array $extraAssignments = []): DeploymentController {
 		$rows = [
 			'OrgAssignment'  => [
 				['employeeId' => 'e-1', 'orgUnitId' => 'u-school', 'startDate' => '2020-01-01'],
@@ -80,6 +81,7 @@ class DeploymentControllerTest extends TestCase {
 			],
 			'OrgUnit'        => [['id' => 'u-school', 'administrationId' => 'adm-1']],
 		];
+		$rows['OrgAssignment'] = array_merge($rows['OrgAssignment'], $extraAssignments);
 		$this->calls = [];
 		$gateway = $this->createMock(HoursRegisterGateway::class);
 		$gateway->method('loadAll')->willReturnCallback(static fn (string $schema): array => ($rows[$schema] ?? []));
@@ -252,4 +254,33 @@ class DeploymentControllerTest extends TestCase {
 		$this->assertSame([['employeeId' => 'e-1', 'employeeNumber' => null, 'name' => 'E-1 Docent', 'subject' => '', 'educationLevel' => '', 'hoursPerWeek' => 25.0]], $data['rows']);
 		$this->assertSame(['e-2', 'e-4'], array_column($data['notConfirmed'], 'employeeId'));
 	}//end testIptoExportsOnlyConfirmedPlansOfTheAdministration()
+
+	/**
+	 * A teacher placed twice is listed once, and a placement without an employee not at all.
+	 *
+	 * @return void
+	 */
+	public function testATeacherPlacedTwiceIsListedOnce(): void {
+		$extra = [
+			['employeeId' => 'e-1', 'orgUnitId' => 'u-school', 'startDate' => '2024-01-01'],
+			['employeeId' => '', 'orgUnitId' => 'u-school', 'startDate' => '2024-01-01'],
+		];
+
+		$data = $this->controller(extraAssignments: $extra)->orgUnit('u-school', '2026-2027')->getData();
+
+		$this->assertSame(['e-1', 'e-2', 'e-3'], array_column($data['teachers'], 'employeeId'));
+	}//end testATeacherPlacedTwiceIsListedOnce()
+
+	/**
+	 * An active administration without its record is refused like none.
+	 *
+	 * @return void
+	 */
+	public function testIptoExportRefusesAnAdministrationWithoutItsRecord(): void {
+		$response = $this->controller(administration: 'adm-unknown')->iptoExport('2026-W46');
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		$this->assertSame(['filters' => ['administrationId' => 'adm-unknown'], 'asCaller' => false], $this->calls['hrAdministration']);
+	}//end testIptoExportRefusesAnAdministrationWithoutItsRecord()
+
 }//end class
