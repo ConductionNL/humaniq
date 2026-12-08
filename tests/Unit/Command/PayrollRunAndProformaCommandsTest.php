@@ -42,6 +42,7 @@ use Symfony\Component\Console\Tester\CommandTester;
  * @covers \OCA\Humaniq\Command\PayrollRunCommand
  * @covers \OCA\Humaniq\Command\ProformaPayslipCommand
  * @uses \OCA\Humaniq\Command\CommandOptions
+ * @uses \OCA\Humaniq\Command\PrivilegedSessionResolver
  */
 class PayrollRunAndProformaCommandsTest extends TestCase {
 

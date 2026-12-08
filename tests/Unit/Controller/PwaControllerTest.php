@@ -34,6 +34,8 @@ use ReflectionProperty;
  * Pins what /manifest.webmanifest and /service-worker.js serve.
  *
  * @covers \OCA\Humaniq\Controller\PwaController
+ * @uses \OCA\Humaniq\Middleware\Support\ApiPathAliases
+ * @uses \OCA\Humaniq\Middleware\Support\StandardProtocolPaths
  */
 class PwaControllerTest extends TestCase {
 
