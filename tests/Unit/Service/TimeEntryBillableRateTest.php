@@ -53,6 +53,7 @@ use RuntimeException;
 #[CoversClass(ProjectRateReader::class)]
 #[CoversClass(TimeEntryRateListener::class)]
 #[CoversClass(TimeEntryEventService::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Humaniq\Service\CloudEventEnvelope::class)]
 final class TimeEntryBillableRateTest extends TestCase {
 
 	/**

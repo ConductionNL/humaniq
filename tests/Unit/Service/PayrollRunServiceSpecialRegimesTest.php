@@ -56,6 +56,50 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  *
  * @covers \OCA\Humaniq\Service\PayrollRunService
  * @uses   \OCA\Humaniq\Payroll\BenefitEntitlementPay
+ * @uses \OCA\Humaniq\Payroll\AwfDayRange
+ * @uses \OCA\Humaniq\Payroll\AwfHoursReview
+ * @uses \OCA\Humaniq\Payroll\AwfTariffResolver
+ * @uses \OCA\Humaniq\Payroll\CalculationInput
+ * @uses \OCA\Humaniq\Payroll\CalculationInputMapper
+ * @uses \OCA\Humaniq\Payroll\CalculationLevies
+ * @uses \OCA\Humaniq\Payroll\CalculationResult
+ * @uses \OCA\Humaniq\Payroll\CalculationWage
+ * @uses \OCA\Humaniq\Payroll\Dsl\ExprEvaluator
+ * @uses \OCA\Humaniq\Payroll\Dsl\Ops\AbstractOp
+ * @uses \OCA\Humaniq\Payroll\Dsl\Ops\BandOp
+ * @uses \OCA\Humaniq\Payroll\Dsl\Ops\BracketOp
+ * @uses \OCA\Humaniq\Payroll\Dsl\Ops\CappedRateOp
+ * @uses \OCA\Humaniq\Payroll\Dsl\Ops\ClampOp
+ * @uses \OCA\Humaniq\Payroll\Dsl\Ops\ExprOp
+ * @uses \OCA\Humaniq\Payroll\Dsl\Ops\MatchOp
+ * @uses \OCA\Humaniq\Payroll\Dsl\Ops\OpRegistry
+ * @uses \OCA\Humaniq\Payroll\Dsl\Ops\PhpStepOp
+ * @uses \OCA\Humaniq\Payroll\Dsl\Ops\PiecewiseAccrueOp
+ * @uses \OCA\Humaniq\Payroll\Dsl\Ops\QuantizeOp
+ * @uses \OCA\Humaniq\Payroll\Dsl\Ops\RateOp
+ * @uses \OCA\Humaniq\Payroll\Dsl\Ops\TaperOp
+ * @uses \OCA\Humaniq\Payroll\Dsl\PackInterpreter
+ * @uses \OCA\Humaniq\Payroll\Dsl\PackRunResult
+ * @uses \OCA\Humaniq\Payroll\Dsl\PredicateEvaluator
+ * @uses \OCA\Humaniq\Payroll\Dsl\RefResolver
+ * @uses \OCA\Humaniq\Payroll\Dsl\Rounder
+ * @uses \OCA\Humaniq\Payroll\Dsl\StepContext
+ * @uses \OCA\Humaniq\Payroll\Dsl\Vocabulary
+ * @uses \OCA\Humaniq\Payroll\InsuranceTariffs
+ * @uses \OCA\Humaniq\Payroll\JurisdictionPack
+ * @uses \OCA\Humaniq\Payroll\PackRepository
+ * @uses \OCA\Humaniq\Payroll\PayPeriod
+ * @uses \OCA\Humaniq\Payroll\PayrollCalculator
+ * @uses \OCA\Humaniq\Payroll\PayrollDate
+ * @uses \OCA\Humaniq\Payroll\PensionPremium
+ * @uses \OCA\Humaniq\Payroll\Pension\PensionPremiumLookup
+ * @uses \OCA\Humaniq\Payroll\PeriodFactor
+ * @uses \OCA\Humaniq\Payroll\SpecialPayment
+ * @uses \OCA\Humaniq\Payroll\StepHandlerRegistry
+ * @uses \OCA\Humaniq\Payroll\TaxTables
+ * @uses \OCA\Humaniq\Payroll\WageTaxElection
+ * @uses \OCA\Humaniq\Service\EmployerPremiumSettings
+ * @uses \OCA\Humaniq\Service\ReservationPayoutService
  */
 class PayrollRunServiceSpecialRegimesTest extends TestCase {
 

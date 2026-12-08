@@ -31,6 +31,10 @@ use Psr\Log\LoggerInterface;
  * @covers \OCA\Humaniq\Service\HumaniqWorkingPatternProvider
  * @covers \OCA\Humaniq\Service\WorkingPatternAnswer
  * @covers \OCA\Humaniq\Listener\RegisterWorkingPatternProviderListener
+ * @uses \OCA\Humaniq\Service\EmployeeWorkingTime
+ * @uses \OCA\Humaniq\Service\WorkingDay
+ * @uses \OCA\Humaniq\Service\WorkingHoursService
+ * @uses \OCA\Humaniq\Service\WorkingTimeSources
  */
 class WorkingPatternProviderTest extends TestCase {
 

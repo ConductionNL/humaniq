@@ -41,6 +41,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @uses   \OCA\Humaniq\Support\ReadsEmployeeKeys
  * @uses   \OCA\Humaniq\Support\FindsCoveringContract
  * @uses   \OCA\Humaniq\BackgroundJob\LeaveAccrualPass
+ * @uses \OCA\Humaniq\Payroll\PayPeriod
  */
 class LeaveAccrualGoldenTest extends TestCase {
 

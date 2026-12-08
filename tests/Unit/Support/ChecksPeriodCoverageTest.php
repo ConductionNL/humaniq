@@ -32,6 +32,7 @@ use PHPUnit\Framework\TestCase;
  * Period coverage of a start/end date range.
  *
  * @covers \OCA\Humaniq\Support\ChecksPeriodCoverage
+ * @uses \OCA\Humaniq\Payroll\PayPeriod
  */
 class ChecksPeriodCoverageTest extends TestCase {
 

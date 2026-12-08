@@ -36,6 +36,7 @@ use PHPUnit\Framework\TestCase;
  * @covers \OCA\Humaniq\Lifecycle\LeaveApprovalStepGuard
  * @uses   \OCA\Humaniq\Lifecycle\NoSelfApprovalGuard
  * @uses   \OCA\Humaniq\Service\LeaveTypeResolver
+ * @uses \OCA\Humaniq\Service\HumaniqRoles
  */
 class LeaveApprovalStepGuardTransitionTest extends TestCase {
 

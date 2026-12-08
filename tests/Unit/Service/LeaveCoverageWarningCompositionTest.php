@@ -43,6 +43,7 @@ use PHPUnit\Framework\TestCase;
  * @uses \OCA\Humaniq\Service\LeaveCoverageService
  * @uses \OCA\Humaniq\Service\DepartmentLeaveScheduleService
  * @uses \OCA\Humaniq\Service\OrgResolutionService
+ * @uses \OCA\Humaniq\Service\DateValues
  */
 class LeaveCoverageWarningCompositionTest extends TestCase {
 

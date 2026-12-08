@@ -68,6 +68,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @uses   \OCA\Humaniq\Service\CalendarSettings
  *
  * @spec openspec/changes/interview-scheduling/specs/interview-scheduling/spec.md#REQ-INTV-003
+ * @uses \OCA\Humaniq\Service\SchedulingCalendarWriter
  */
 class InterviewSyncGoldenTest extends TestCase {
 
