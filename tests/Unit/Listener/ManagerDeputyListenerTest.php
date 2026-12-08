@@ -27,6 +27,7 @@ use OCA\Humaniq\Tests\Unit\Support\ApprovalsFixture;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
+use OCP\EventDispatcher\Event;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
@@ -70,6 +71,16 @@ class ManagerDeputyListenerTest extends TestCase {
 
 		self::assertNotSame([], $event->getErrors());
 	}//end testSomeoneCannotMakeThemselvesAnotherManagersDeputy()
+
+	public function testAnEventThatIsNotASaveIsIgnored(): void {
+		$session = $this->createMock(IUserSession::class);
+		$session->expects($this->never())->method('getUser');
+		$event = new Event();
+
+		(new ManagerDeputyListener(deputies: $this->deputies(), userSession: $session))->handle($event);
+
+		self::assertFalse($event->isPropagationStopped());
+	}//end testAnEventThatIsNotASaveIsIgnored()
 
 	private function entity(array $data): ObjectEntity {
 		$entity = new ObjectEntity();

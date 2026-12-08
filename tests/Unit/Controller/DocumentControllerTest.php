@@ -61,6 +61,13 @@ class DocumentControllerTest extends TestCase {
 	private object $store;
 
 	/**
+	 * The logger handed to the caller context.
+	 *
+	 * @var LoggerInterface&MockObject
+	 */
+	private LoggerInterface $logger;
+
+	/**
 	 * Build the controller.
 	 *
 	 * @param array<string, mixed>|null $row    The row find() answers, null for unreadable.
@@ -74,6 +81,13 @@ class DocumentControllerTest extends TestCase {
 			 * @var array<int, array{id: string, schema: string|null}>
 			 */
 			public array $finds = [];
+
+			/**
+			 * When set, find() throws it.
+			 *
+			 * @var \Throwable|null
+			 */
+			public ?\Throwable $fail = null;
 
 			/**
 			 * @param array<string, mixed>|null $row The row find() answers.
@@ -92,6 +106,10 @@ class DocumentControllerTest extends TestCase {
 				$register = $options?->register;
 				$schema = $options?->schema;
 				$this->finds[] = ['id' => $id, 'schema' => $schema];
+				if ($this->fail !== null) {
+					throw $this->fail;
+				}
+
 				return $this->row;
 			}//end find()
 
@@ -110,12 +128,13 @@ class DocumentControllerTest extends TestCase {
 		$session->method('getUser')->willReturn($user);
 
 		$this->service = $this->createMock(HrDocumentService::class);
+		$this->logger  = $this->createMock(LoggerInterface::class);
 
 		return new DocumentController(
 			$this->createMock(IRequest::class),
 			$this->service,
 			$settings,
-			new CallerContext($session, $this->createMock(HumaniqRoles::class), $container, $this->createMock(LoggerInterface::class)),
+			new CallerContext($session, $this->createMock(HumaniqRoles::class), $container, $this->logger),
 		);
 	}//end controller()
 
@@ -209,5 +228,48 @@ class DocumentControllerTest extends TestCase {
 		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
 		$this->assertCount(1, $this->store->finds);
 	}//end testAnUnreadableContractGivesNoEmployerStatement()
+
+	/**
+	 * A subject lookup that throws is answered as not found, logged with the
+	 * exception class only, and nothing is rendered.
+	 *
+	 * @param array<string, string> $args    The generate() arguments.
+	 * @param string                $schema  The schema looked up.
+	 * @param string                $message The warning logged.
+	 * @param string                $error   The 404 error.
+	 *
+	 * @return void
+	 *
+	 * @dataProvider failingLookupProvider
+	 *
+	 * @spec openspec/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-002
+	 */
+	public function testAFailingLookupIs404AndLogsTheClassOnly(array $args, string $schema, string $message, string $error): void {
+		$controller        = $this->controller(row: ['id' => 'x', 'employeeId' => 'emp-1', 'year' => 2026]);
+		$this->store->fail = new \RuntimeException('secret detail');
+		$this->logger->expects($this->once())->method('warning')->with($message, ['exceptionClass' => \RuntimeException::class]);
+		$this->service->expects($this->never())->method('generate');
+		$this->service->expects($this->never())->method('generateLoonstrook');
+		$this->service->expects($this->never())->method('generateJaaropgaaf');
+
+		$response = $controller->generate(...$args);
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+		$this->assertSame(['error' => $error], $response->getData());
+		$this->assertSame($schema, $this->store->finds[0]['schema']);
+	}//end testAFailingLookupIs404AndLogsTheClassOnly()
+
+	/**
+	 * The three subject lookups.
+	 *
+	 * @return array<string, array{0: array<string, string>, 1: string, 2: string, 3: string}>
+	 */
+	public static function failingLookupProvider(): array {
+		return [
+			'jaaropgaaf' => [['documentType' => 'jaaropgaaf', 'jaaropgaafId' => 'jo-1'], 'Jaaropgaaf', 'DocumentController: a document subject lookup failed and is answered as not found.', 'Jaaropgaaf niet gevonden.'],
+			'contract' => [['documentType' => 'arbeidsovereenkomst', 'contractId' => 'c-1'], 'EmploymentContract', 'DocumentController: a contract lookup failed and is answered as not found.', 'Contract niet gevonden.'],
+			'payslip' => [['documentType' => 'loonstrook', 'payslipId' => 'p-1'], 'Payslip', 'DocumentController: a payslip lookup failed and is answered as not found.', 'Loonstrook niet gevonden.'],
+		];
+	}//end failingLookupProvider()
 
 }//end class

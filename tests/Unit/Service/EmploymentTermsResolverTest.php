@@ -486,4 +486,32 @@ class EmploymentTermsResolverTest extends TestCase {
 
 	}//end testOverridesWithoutACao()
 
+	/**
+	 * An override of only non-numeric percentages is no override at all.
+	 *
+	 * @return void
+	 */
+	public function testNonNumericOvertimePercentagesAreNoOverride(): void {
+		$this->assertNull($this->resolver->resolveOvertimeToeslag(['overtimeToeslagPercentages' => ['zondag' => 'veel']]));
+
+	}//end testNonNumericOvertimePercentagesAreNoOverride()
+
+	/**
+	 * A negative leave entitlement is refused.
+	 *
+	 * @return void
+	 */
+	public function testNegativeLeaveDaysAreRefused(): void {
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage('a leave entitlement must not be negative, got: -2');
+
+		$this->resolver->resolveLeaveEntitlementDays(
+			[
+				'leaveEntitlementOverrideDays' => ['vakantiedagenWettelijk' => 20, 'vakantiedagenBovenwettelijk' => -2],
+				'leaveTermsOverrideReason' => 'Typfout',
+			]
+		);
+
+	}//end testNegativeLeaveDaysAreRefused()
+
 }//end class

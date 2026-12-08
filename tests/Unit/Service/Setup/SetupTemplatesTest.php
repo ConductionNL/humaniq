@@ -322,6 +322,38 @@ class SetupTemplatesTest extends TestCase {
 	}
 
 	/**
+	 * A store answer that is no JSON response, or whose data is no array, offers only none.
+	 *
+	 * @return void
+	 */
+	public function testChoicesWithAMalformedStoreAnswerOfferOnlyNone(): void {
+		$plain = new class {
+			public function search(): array {
+				return ['cards' => [['slug' => 'review-cycle', 'title' => 'Review cycle']]];
+			}
+		};
+		$scalar = new class {
+			public function search(): JSONResponse {
+				return new JSONResponse('not a list');
+			}
+		};
+
+		$this->assertSame(['none'], array_column($this->templates($plain)->choices(), 'id'));
+		$this->assertSame(['none'], array_column($this->templates($scalar)->choices(), 'id'));
+	}
+
+	/**
+	 * A built-in list that is no list is ignored; the published cards still show.
+	 *
+	 * @return void
+	 */
+	public function testABuiltInListThatIsNoListIsIgnored(): void {
+		$store = $this->store(['builtIn' => 'leave-policy', 'cards' => [['slug' => 'review-cycle', 'title' => 'Review cycle']]]);
+
+		$this->assertSame(['none', 'review-cycle'], array_column($this->templates($store)->choices(), 'id'));
+	}
+
+	/**
 	 * A fresh step is not answered.
 	 *
 	 * @return void

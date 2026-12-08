@@ -42,4 +42,17 @@ class AssetDialectRowsGoldenTest extends TestCase {
 			);
 		}
 	}//end testRowsMatchTheGolden()
+
+	/**
+	 * A number and a plate string under the two names are a conflict, never
+	 * the same calendar day, so the row is skipped rather than guessed.
+	 *
+	 * @return void
+	 */
+	public function testANonStringPairIsAConflictNotADay(): void {
+		$result = (new AssetDialectMapper())->mapAssetRow(['id' => 'a9', 'category' => 'vehicle', 'status' => 'issued', 'kenteken' => 5, 'licencePlate' => 'AB-12-CD']);
+
+		self::assertSame('both \'kenteken\' (5) and \'licencePlate\' ("AB-12-CD") present with different values, refusing to guess', $result['hardSkipReason']);
+		self::assertFalse($result['nonStatusChanged']);
+	}//end testANonStringPairIsAConflictNotADay()
 }//end class

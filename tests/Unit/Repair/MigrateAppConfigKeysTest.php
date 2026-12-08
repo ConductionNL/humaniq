@@ -169,6 +169,20 @@ class MigrateAppConfigKeysTest extends TestCase {
 	}//end appConfig()
 
 	/**
+	 * The repair step names what it does.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/app-identity/spec.md#REQ-AID-001
+	 */
+	public function testTheStepNamesWhatItDoes(): void {
+		$writes = [];
+		$step   = new MigrateAppConfigKeys($this->appConfig([], [], $writes), $this->createMock(LoggerInterface::class));
+
+		$this->assertSame('Copy Humaniq app configuration from the hrmq namespace to humaniq', $step->getName());
+	}//end testTheStepNamesWhatItDoes()
+
+	/**
 	 * An empty old namespace reports "nothing to do" and writes nothing.
 	 *
 	 * @return void

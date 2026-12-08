@@ -66,6 +66,8 @@ class LeaveRequestProcessStampListenerTest extends TestCase {
 
 	private ?LoggerInterface $logger = null;
 
+	private ?FakeObjectStore $store = null;
+
 	private function listener(string $uid = 'manager1'): LeaveRequestProcessStampListener {
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn($uid);
@@ -76,7 +78,7 @@ class LeaveRequestProcessStampListenerTest extends TestCase {
 
 		return new LeaveRequestProcessStampListener(
 			gateway: new HoursRegisterGateway(
-				container: new FakeContainer(['OCA\OpenRegister\Service\ObjectService' => new FakeObjectStore(), 'OCA\OpenRegister\Db\SchemaMapper' => new FakeSchemaMapper()]),
+				container: new FakeContainer(['OCA\OpenRegister\Service\ObjectService' => ($this->store ?? new FakeObjectStore()), 'OCA\OpenRegister\Db\SchemaMapper' => new FakeSchemaMapper()]),
 				settingsService: $settings,
 				orgResolution: new OrgResolutionService()
 			),
@@ -235,5 +237,35 @@ class LeaveRequestProcessStampListenerTest extends TestCase {
 
 		$this->assertNull($modified['coverageWarningAccepted']);
 		$this->assertSame('manager1', $modified['approvedBy']);
+	}
+
+	public function testAnUpdateOfAnotherSchemaIsLeftAlone(): void {
+		$event = new ObjectUpdatingEvent(self::entity(['status' => 'approved'], 'Timesheet'), self::entity(['status' => 'draft'], 'Timesheet'));
+		$this->listener()->handle($event);
+
+		$this->assertSame([], $event->getModifiedData());
+		$this->assertFalse($event->isPropagationStopped());
+	}
+
+	public function testWithoutTheOldObjectTheStoredRequestIsRead(): void {
+		$this->store = new FakeObjectStore();
+		$this->store->seed('LeaveRequest', 'lr-1', ['status' => 'approved', 'approvedBy' => 'manager1', 'decisions' => [self::EARLIER]]);
+		$event = new ObjectUpdatingEvent(self::entity(['status' => 'approved', 'approvedBy' => 'attacker', 'decisions' => []]));
+
+		$this->listener()->handle($event);
+
+		$this->assertFalse($event->isPropagationStopped());
+		$this->assertSame('manager1', $event->getModifiedData()['approvedBy']);
+		$this->assertSame([self::EARLIER], $event->getModifiedData()['decisions']);
+	}
+
+	public function testAnUpdateWhoseStoredRequestCannotBeLoadedIsRefused(): void {
+		$event = new ObjectUpdatingEvent(self::entity(['status' => 'approved']));
+
+		$this->listener()->handle($event);
+
+		$this->assertTrue($event->isPropagationStopped());
+		$this->assertSame(['message' => 'De verlofaanvraag kon niet worden geladen; de wijziging is niet opgeslagen.'], $event->getErrors());
+		$this->assertSame([], $event->getModifiedData());
 	}
 }

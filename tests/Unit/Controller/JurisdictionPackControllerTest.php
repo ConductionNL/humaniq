@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Controller;
 
 use OCA\Humaniq\Controller\JurisdictionPackController;
+use OCA\Humaniq\Payroll\Dsl\DslException;
 use OCA\Humaniq\Service\JurisdictionPackService;
 use OCA\Humaniq\Service\YearTransitionService;
 use OCA\Humaniq\Tests\Unit\Support\PackFixtures;
@@ -171,6 +172,84 @@ class JurisdictionPackControllerTest extends TestCase {
 		self::assertSame([['error', 'JurisdictionPackController: the packs could not be read.', ['exceptionClass' => \RuntimeException::class]]], $logger->records);
 		self::assertStringNotContainsString('employee 42', (string)json_encode($response->getData()));
 	}//end testAFailingPackReadLogsOnlyTheExceptionClass()
+
+	/**
+	 * A non-administrator cannot upload; the service is never asked.
+	 *
+	 * @return void
+	 */
+	public function testANonAdministratorCannotUpload(): void {
+		$this->packs->expects(self::never())->method('upload');
+
+		$response = $this->controller(false)->upload(PackFixtures::pack());
+
+		self::assertSame(403, $response->getStatus());
+		self::assertSame(['error' => 'Alleen beheerders mogen jurisdictiepacks uploaden.'], $response->getData());
+	}//end testANonAdministratorCannotUpload()
+
+	/**
+	 * A session without a user is no administrator.
+	 *
+	 * @return void
+	 */
+	public function testASessionWithoutAUserIsNoAdministrator(): void {
+		$session = $this->createMock(IUserSession::class);
+		$session->method('getUser')->willReturn(null);
+		$groups = $this->createMock(IGroupManager::class);
+		$groups->expects(self::never())->method('isAdmin');
+		$this->packs->expects(self::never())->method('list');
+		$controller = new JurisdictionPackController($this->createMock(IRequest::class), $this->packs, $this->years, $session, $groups, new NullLogger());
+
+		self::assertSame(403, $controller->index()->getStatus());
+	}//end testASessionWithoutAUserIsNoAdministrator()
+
+	/**
+	 * A pack the DSL rejects answers 400 with the rejection message, not logged.
+	 *
+	 * @return void
+	 */
+	public function testARejectedPackAnswersTheRejection(): void {
+		$this->packs->method('upload')->willThrowException(new DslException('Unknown op "frobnicate" at step 3.'));
+		$logger = new RecordingLogger();
+
+		$response = $this->controller(true, $logger)->upload(PackFixtures::pack(), true);
+
+		self::assertSame(400, $response->getStatus());
+		self::assertSame(['error' => 'Unknown op "frobnicate" at step 3.'], $response->getData());
+		self::assertSame([], $logger->records);
+	}//end testARejectedPackAnswersTheRejection()
+
+	/**
+	 * A failing upload is logged with the exception class only and answered without its text.
+	 *
+	 * @return void
+	 */
+	public function testAFailingUploadLogsOnlyTheExceptionClass(): void {
+		$this->packs->method('upload')->willThrowException(new \RuntimeException('disk full at /secret'));
+		$logger = new RecordingLogger();
+
+		$response = $this->controller(true, $logger)->upload(PackFixtures::pack());
+
+		self::assertSame(500, $response->getStatus());
+		self::assertSame(['error' => 'Pack-upload mislukt.'], $response->getData());
+		self::assertSame([['error', 'JurisdictionPackController: a pack upload failed.', ['exceptionClass' => \RuntimeException::class]]], $logger->records);
+	}//end testAFailingUploadLogsOnlyTheExceptionClass()
+
+	/**
+	 * A failing revoke is logged with the exception class only and answered 500.
+	 *
+	 * @return void
+	 */
+	public function testAFailingDeactivateLogsOnlyTheExceptionClass(): void {
+		$this->packs->method('deactivate')->willThrowException(new \RuntimeException('row 42'));
+		$logger = new RecordingLogger();
+
+		$response = $this->controller(true, $logger)->deactivate('pack-1');
+
+		self::assertSame(500, $response->getStatus());
+		self::assertSame(['error' => 'Het pack kon niet worden ingetrokken.'], $response->getData());
+		self::assertSame([['error', 'JurisdictionPackController: a pack could not be revoked.', ['exceptionClass' => \RuntimeException::class]]], $logger->records);
+	}//end testAFailingDeactivateLogsOnlyTheExceptionClass()
 
 	/**
 	 * The controller for an admin or a non-admin caller.

@@ -161,4 +161,45 @@ class FunctionPrincipalResolverTest extends TestCase {
 		$this->assertInstanceOf(IPrincipalResolver::class, $event->resolvers['function']);
 		$this->assertSame($resolver, $event->resolvers['function']);
 	}//end testTheListenerRegistersTheTypeOnce()
+
+	/**
+	 * A function row without an id is never matched, and a running contract
+	 * whose holder has neither a user id nor an employee answers nobody.
+	 *
+	 * @return void
+	 */
+	public function testAnIdlessFunctionAndAnAccountlessHolderAnswerNobody(): void {
+		$rows = [
+			'Normfunctie'        => [
+				['functiecode' => 'HR21-099', 'naam' => 'Zonder id'],
+				['id' => self::FN_OTHER, 'functiecode' => 'HR21-020', 'naam' => 'Teamleider'],
+			],
+			'EmploymentContract' => [
+				['normfunctieId' => self::FN_OTHER, 'startDate' => '2020-01-01'],
+			],
+		];
+		$resolver = $this->resolver(rows: $rows);
+
+		$this->assertSame([], $resolver->resolve(id: 'HR21-099'));
+		$this->assertSame([], $resolver->resolve(id: 'Teamleider'));
+	}//end testAnIdlessFunctionAndAnAccountlessHolderAnswerNobody()
+
+	/**
+	 * A failing store read resolves to nobody and is logged, never thrown.
+	 *
+	 * @return void
+	 */
+	public function testAFailingReadResolvesToNobodyAndIsLogged(): void {
+		$store = $this->createMock(originalClassName: RecordStoreInterface::class);
+		$store->method('loadAll')->willThrowException(new \RuntimeException('register down'));
+		$clock = $this->createMock(originalClassName: ITimeFactory::class);
+		$clock->method('getTime')->willReturn(0);
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('humaniq: function principal Teamleider not resolved: register down');
+
+		$resolver = new FunctionPrincipalResolver(store: $store, timeFactory: $clock, logger: $logger);
+
+		$this->assertSame([], $resolver->resolve(id: ' Teamleider '));
+	}//end testAFailingReadResolvesToNobodyAndIsLogged()
 }//end class

@@ -260,6 +260,7 @@ class ReceiptExtractionServiceTest extends TestCase {
 	 * @param array<string, array<int, array<string, mixed>>> $rowsBySchema Seed rows keyed by schema.
 	 * @param bool $docudeskInstalled Whether IAppManager::isInstalled('docudesk') returns true.
 	 * @param object|null $financialExtraction A fake FinancialExtractionService, or null for the default success double.
+	 * @param bool $financialResolvable Whether the container resolves the FinancialExtractionService.
 	 *
 	 * @return array{0: ReceiptExtractionService, 1: object, 2: object}
 	 */
@@ -267,6 +268,7 @@ class ReceiptExtractionServiceTest extends TestCase {
 		array $rowsBySchema = [],
 		bool $docudeskInstalled = true,
 		?object $financialExtraction = null,
+		bool $financialResolvable = true,
 	): array {
 		$fakeObjects = $this->fakeObjectService($rowsBySchema);
 		$fakeFin = $financialExtraction ?? $this->fakeFinancialExtractionService();
@@ -275,7 +277,7 @@ class ReceiptExtractionServiceTest extends TestCase {
 		$container->method('get')->willReturnMap(
 			[
 				['OCA\OpenRegister\Service\ObjectService', $fakeObjects],
-				['OCA\DocuDesk\Service\FinancialExtractionService', $fakeFin],
+				['OCA\DocuDesk\Service\FinancialExtractionService', ($financialResolvable === true ? $fakeFin : null)],
 			]
 		);
 
@@ -760,5 +762,58 @@ class ReceiptExtractionServiceTest extends TestCase {
 		$this->assertSame('failed', $results[0]['status']);
 
 	}//end testBacklogNarrowedToOneExpenseIdIgnoresBacklogScope()
+
+	/**
+	 * With docudesk installed but its extraction service unresolvable the
+	 * extraction is skipped, never attempted.
+	 *
+	 * @return void
+	 */
+	public function testAnUnresolvableExtractionServiceIsSkipped(): void {
+		[$service, $fake, $fin] = $this->service(['Expense' => [$this->emptyExpense()]], financialResolvable: false);
+
+		$result = $service->extractForExpense('expense-1', 'admin');
+
+		$this->assertSame('skipped-no-docudesk', $result['status']);
+		$this->assertCount(0, $fin->calls);
+		$this->assertCount(0, $this->savedFor($fake, 'Expense'));
+	}//end testAnUnresolvableExtractionServiceIsSkipped()
+
+	/**
+	 * A field the receipt does not carry is left empty and recorded as not found.
+	 *
+	 * @return void
+	 */
+	public function testAFieldTheReceiptDoesNotCarryIsNotWritten(): void {
+		$fin = $this->fakeFinancialExtractionService(fields: $this->extractedFields(['supplierName' => '', 'totalVat' => null]));
+		[$service, $fake] = $this->service(['Expense' => [$this->emptyExpense()]], financialExtraction: $fin);
+
+		$result = $service->extractForExpense('expense-1', 'admin');
+
+		$this->assertSame('extracted', $result['status']);
+		$expense = $this->lastSavedFor($fake, 'Expense');
+		$this->assertSame(32.75, $expense['amount']);
+		$this->assertNull($expense['vendor']);
+		$this->assertNull($expense['vatAmount']);
+	}//end testAFieldTheReceiptDoesNotCarryIsNotWritten()
+
+	/**
+	 * A backlog row without an id is skipped without an attempt; a row whose
+	 * id is only under `@self` is attempted.
+	 *
+	 * @return void
+	 */
+	public function testBacklogSkipsAnExpenseWithoutId(): void {
+		$repository = $this->createMock(ReceiptExtractionRepository::class);
+		$repository->method('eligibleBacklogExpenses')->willReturn([['id' => ''], ['@self' => ['id' => 'expense-9']]]);
+		$repository->expects($this->once())->method('findExpense')->with('expense-9')->willReturn(null);
+		$container = $this->createMock(ContainerInterface::class);
+		$appManager = $this->createMock(IAppManager::class);
+
+		$results = (new ReceiptExtractionService($container, $appManager, $repository))->backlog(null, null);
+
+		$this->assertSame(['expense-9'], array_column($results, 'expenseId'));
+		$this->assertSame('failed', $results[0]['status']);
+	}//end testBacklogSkipsAnExpenseWithoutId()
 
 }//end class

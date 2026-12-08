@@ -1198,4 +1198,152 @@ class OfferEsignServiceTest extends TestCase {
 
 	}//end testSyncGetRequestNotFoundLeavesFieldsUnchanged()
 
+	/**
+	 * A blank or unknown application id is a usage error and saves nothing.
+	 *
+	 * @return void
+	 */
+	public function testBlankOrUnknownApplicationIdIsAUsageError(): void {
+		[$service, $fake] = $this->service(['job-application' => [$this->application()]]);
+
+		$blank = $service->requestSignature('   ');
+		$this->assertSame('usage-error', $blank['status']);
+		$this->assertSame('', $blank['applicationId']);
+		$this->assertSame('Geen applicationId opgegeven; aanvragen is geweigerd.', $blank['message']);
+
+		$unknown = $service->requestSignature(' app-404 ');
+		$this->assertSame('usage-error', $unknown['status']);
+		$this->assertSame('app-404', $unknown['applicationId']);
+		$this->assertSame('Application niet gevonden: app-404', $unknown['message']);
+		$this->assertSame([], $fake->saved);
+
+	}//end testBlankOrUnknownApplicationIdIsAUsageError()
+
+	/**
+	 * A failed letter generation stamps `failed` and returns the error, without
+	 * reaching docudesk's signing service.
+	 *
+	 * @return void
+	 */
+	public function testFailedLetterGenerationStampsFailed(): void {
+		$signingService = $this->fakeSigningService();
+		[$service, $fake] = $this->service(
+			['job-application' => [$this->application()]],
+			documentService: $this->fakeDocumentService(throws: true),
+			signingService: $signingService
+		);
+
+		$result = $service->requestSignature('app-1', 'admin');
+
+		$this->assertSame('failed', $result['status']);
+		$this->assertNotSame('', $result['message']);
+		$saves = $this->savedFor($fake, 'job-application');
+		$this->assertSame('failed', end($saves)['offerSigningStatus']);
+		$this->assertSame([], $signingService->createCalls);
+
+	}//end testFailedLetterGenerationStampsFailed()
+
+	/**
+	 * A PENDING attempt without a recorded request id, or with docudesk absent,
+	 * is superseded without any cancel call.
+	 *
+	 * @return void
+	 */
+	public function testSupersedeIsSkippedWithoutARequestIdOrDocudesk(): void {
+		$signingService = $this->fakeSigningService();
+		[$service] = $this->service(
+			['job-application' => [$this->application(['offerSigningStatus' => 'PENDING', 'offerSigningRequestId' => 'req-old'])]],
+			docudeskInstalled: false,
+			signingService: $signingService
+		);
+		$this->assertSame('skipped-no-docudesk', $service->requestSignature('app-1')['status']);
+		$this->assertSame([], $signingService->cancelCalls);
+
+		$signingService = $this->fakeSigningService();
+		[$service] = $this->service(
+			['job-application' => [$this->application(['offerSigningStatus' => 'IN_PROGRESS', 'offerSigningRequestId' => '  '])]],
+			signingService: $signingService
+		);
+		$service->requestSignature('app-1', 'admin');
+		$this->assertSame([], $signingService->cancelCalls);
+		$this->assertCount(1, $signingService->createCalls);
+
+	}//end testSupersedeIsSkippedWithoutARequestIdOrDocudesk()
+
+	/**
+	 * Syncing an explicit unknown id is a usage error.
+	 *
+	 * @return void
+	 */
+	public function testSyncUnknownApplicationIsAUsageError(): void {
+		[$service, $fake] = $this->service(['job-application' => []]);
+
+		$results = $service->syncSignatureStatus(' app-404 ');
+
+		$this->assertCount(1, $results);
+		$this->assertSame('usage-error', $results[0]['status']);
+		$this->assertSame('Application niet gevonden: app-404', $results[0]['message']);
+		$this->assertSame([], $fake->saved);
+
+	}//end testSyncUnknownApplicationIsAUsageError()
+
+	/**
+	 * With docudesk absent every target is reported skipped and nothing is written.
+	 *
+	 * @return void
+	 */
+	public function testSyncWithoutDocudeskSkipsEveryTarget(): void {
+		$app = $this->application(['offerSigningStatus' => 'PENDING', 'offerSigningRequestId' => 'req-1']);
+		unset($app['id']);
+		$app['@self'] = ['id' => 'app-self'];
+		[$service, $fake] = $this->service(['job-application' => [$app]], docudeskInstalled: false);
+
+		$results = $service->syncSignatureStatus();
+
+		$this->assertCount(1, $results);
+		$this->assertSame('app-self', $results[0]['applicationId']);
+		$this->assertSame('skipped-no-docudesk', $results[0]['status']);
+		$this->assertSame('Docudesk is niet beschikbaar; status kan niet worden gesynchroniseerd.', $results[0]['message']);
+		$this->assertSame([], $fake->saved);
+
+	}//end testSyncWithoutDocudeskSkipsEveryTarget()
+
+	/**
+	 * An Application without a request id, a request that reads as null, and a
+	 * request without a status all leave the Application unchanged.
+	 *
+	 * @return void
+	 */
+	public function testSyncLeavesFieldsUnchangedForUnusableRequests(): void {
+		$signingService = $this->fakeSigningService(
+			requestsById: ['req-null' => null, 'req-blank' => ['id' => 'req-blank']]
+		);
+		[$service, $fake] = $this->service(
+			[
+				'job-application' => [
+					$this->application(['id' => 'app-none']),
+					$this->application(['id' => 'app-null', 'offerSigningStatus' => 'PENDING', 'offerSigningRequestId' => 'req-null']),
+					$this->application(['id' => 'app-blank', 'offerSigningStatus' => 'PENDING', 'offerSigningRequestId' => 'req-blank']),
+				],
+			],
+			signingService: $signingService
+		);
+
+		$none = $service->syncSignatureStatus('app-none')[0];
+		$this->assertSame('usage-error', $none['status']);
+		$this->assertSame('Application heeft geen offerSigningRequestId; niets te synchroniseren.', $none['message']);
+
+		$null = $service->syncSignatureStatus('app-null')[0];
+		$this->assertSame('not-found', $null['status']);
+		$this->assertSame('Signing-request niet toegankelijk: req-null; status blijft ongewijzigd.', $null['message']);
+
+		$blank = $service->syncSignatureStatus('app-blank')[0];
+		$this->assertSame('not-found', $blank['status']);
+		$this->assertSame('Signing-request bevat geen status; status blijft ongewijzigd.', $blank['message']);
+		$this->assertSame('PENDING', $blank['offerSigningStatus']);
+
+		$this->assertSame([], $fake->saved);
+
+	}//end testSyncLeavesFieldsUnchangedForUnusableRequests()
+
 }//end class

@@ -54,16 +54,17 @@ class UwvNotificationControllerTest extends TestCase {
 	 * @param bool $readable Whether the caller's RBAC reads the case.
 	 * @param bool $admin Whether the caller is an admin.
 	 * @param string|null $role The caller's role in the active administration.
+	 * @param bool $loggedIn Whether a user is logged in.
 	 *
 	 * @return UwvNotificationController
 	 */
-	private function controller(bool $readable, bool $admin, ?string $role): UwvNotificationController {
+	private function controller(bool $readable, bool $admin, ?string $role, bool $loggedIn = true): UwvNotificationController {
 		$rbac = $this->createMock(RbacObjectReader::class);
 		$rbac->method('findOrNull')->willReturn($readable === true ? ['id' => 'case-1', 'status' => 'gemeld'] : null);
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('hr-adviseur');
 		$session = $this->createMock(IUserSession::class);
-		$session->method('getUser')->willReturn($user);
+		$session->method('getUser')->willReturn($loggedIn === true ? $user : null);
 		$groups = $this->createMock(IGroupManager::class);
 		$groups->method('isAdmin')->willReturn($admin);
 		$administrations = $this->createMock(AdministrationService::class);
@@ -112,5 +113,32 @@ class UwvNotificationControllerTest extends TestCase {
 		self::assertSame(Http::STATUS_OK, $controller->generate('case-1')->getStatus());
 		self::assertSame(Http::STATUS_BAD_REQUEST, $controller->generate('case-1')->getStatus());
 	}//end testHrGeneratesAndARefusalIs400()
+
+	/**
+	 * Without a logged-in user the answer is 401 and nothing is generated.
+	 *
+	 * @return void
+	 */
+	public function testAnAnonymousCallerIs401(): void {
+		$controller = $this->controller(true, true, 'hr', loggedIn: false);
+		$this->documents->expects($this->never())->method('generateUwvNotification');
+
+		self::assertSame(Http::STATUS_UNAUTHORIZED, $controller->generate('case-1')->getStatus());
+	}//end testAnAnonymousCallerIs401()
+
+	/**
+	 * A failed generation is a 500 carrying the outcome.
+	 *
+	 * @return void
+	 */
+	public function testAFailedGenerationIs500(): void {
+		$controller = $this->controller(true, true, null);
+		$this->documents->expects($this->once())->method('generateUwvNotification')->willReturn(['status' => 'failed', 'message' => 'docudesk down']);
+
+		$response = $controller->generate('case-1');
+
+		self::assertSame(Http::STATUS_INTERNAL_SERVER_ERROR, $response->getStatus());
+		self::assertSame('docudesk down', $response->getData()['message']);
+	}//end testAFailedGenerationIs500()
 
 }//end class

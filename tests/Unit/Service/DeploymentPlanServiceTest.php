@@ -236,6 +236,36 @@ class DeploymentPlanServiceTest extends TestCase {
 	}//end testSchoolViewSortsAPlanWithoutANormAfterThoseWithOne()
 
 	/**
+	 * A contract without a start date covers nothing and is left out of the norm.
+	 *
+	 * @return void
+	 */
+	public function testAContractWithoutAStartDateCoversNothing(): void {
+		$undated = ['hoursPerWeek' => 40.0, 'cao' => 'cao-onderwijs-po'];
+
+		$this->assertNull($this->service()->normFor([$undated], '2026-2027'));
+		$this->assertSame(1659.0, $this->service()->normFor([$undated, self::contract(40.0, '2019-08-01')], '2026-2027')['hours']);
+	}//end testAContractWithoutAStartDateCoversNothing()
+
+	/**
+	 * Plans with the same difference sort by name.
+	 *
+	 * @return void
+	 */
+	public function testSchoolViewSortsAnEqualDifferenceByName(): void {
+		$assignments = [['employeeId' => 'y', 'startDate' => '2020-01-01'], ['employeeId' => 'z', 'startDate' => '2020-01-01']];
+		$plans = [
+			['employeeId' => 'y', 'schoolYear' => '2026-2027', 'normHours' => 300, 'lines' => [['hours' => 200]]],
+			['employeeId' => 'z', 'schoolYear' => '2026-2027', 'normHours' => 500, 'lines' => [['hours' => 400]]],
+		];
+
+		$rows = $this->service()->schoolView($assignments, $plans, ['z' => ['name' => 'Anouk'], 'y' => ['name' => 'Bart']], '2026-2027');
+
+		$this->assertSame(['z', 'y'], array_column($rows, 'employeeId'));
+		$this->assertSame([-100.0, -100.0], array_column($rows, 'differenceHours'));
+	}//end testSchoolViewSortsAnEqualDifferenceByName()
+
+	/**
 	 * A day in July belongs to the school year that started the August before; 1 August starts the next.
 	 *
 	 * @return void

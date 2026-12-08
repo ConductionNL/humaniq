@@ -104,6 +104,20 @@ class AnnouncementControllerTest extends TestCase {
 	}//end testOnlyHrSeesTheConfirmations()
 
 	/**
+	 * Confirming without a session is 401 and nothing is confirmed.
+	 *
+	 * @return void
+	 */
+	public function testConfirmWithoutASessionIs401(): void {
+		$this->service->expects(self::never())->method('confirm');
+
+		$response = $this->controller(null)->confirm('ann-all');
+
+		self::assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+		self::assertSame(['message' => 'Not logged in.'], $response->getData());
+	}//end testConfirmWithoutASessionIs401()
+
+	/**
 	 * An announcement that does not exist is 404 for HR too.
 	 *
 	 * @return void

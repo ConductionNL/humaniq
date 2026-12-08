@@ -125,4 +125,48 @@ class InterviewIcsRendererGoldenTest extends TestCase {
 
 	}//end unchangedArgs()
 
+	/**
+	 * An attendee name holding a separator is quoted, quotes and line breaks
+	 * are dropped, and a plain name is left bare.
+	 *
+	 * @return void
+	 */
+	public function testAttendeeNamesAreQuotedOnlyWhenTheyHoldASeparator(): void {
+		$ics = (new InterviewIcsRenderer())->render(
+			'uid-1',
+			[
+				'dtstart' => '20260801T080000Z',
+				'dtend' => '20260801T090000Z',
+				'summary' => 'Gesprek',
+				'location' => '',
+				'interviewers' => '',
+				'organizer' => 'mailto:hr@example.org',
+				'attendees' => [
+					['name' => "Vries, \"Els\" de\r\n", 'email' => 'els@example.org'],
+					['name' => 'Jan Smit', 'email' => 'jan@example.org'],
+				],
+			]
+		);
+
+		self::assertStringContainsString("\r\nATTENDEE;CN=\"Vries, Els de\";CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:els@example.org\r\n", $ics);
+		self::assertStringContainsString("\r\nATTENDEE;CN=Jan Smit;CUTYPE=", $ics);
+		self::assertStringContainsString("\r\nORGANIZER:mailto:hr@example.org\r\n", $ics);
+	}//end testAttendeeNamesAreQuotedOnlyWhenTheyHoldASeparator()
+
+	/**
+	 * Unparseable date-times are null when compacted and never drop an
+	 * interview from the bound.
+	 *
+	 * @return void
+	 */
+	public function testUnparseableDateTimes(): void {
+		$renderer = new InterviewIcsRenderer();
+
+		self::assertNull($renderer->compactDateTime('geen datum'));
+		self::assertSame('20260801T080000Z', $renderer->compactDateTime('2026-08-01T10:00:00+02:00'));
+		self::assertTrue($renderer->scheduledStartOnOrAfter('geen datum', '2026-08-01'));
+		self::assertTrue($renderer->scheduledStartOnOrAfter('2026-07-01T10:00:00Z', 'ook geen datum'));
+		self::assertFalse($renderer->scheduledStartOnOrAfter('2026-07-01T10:00:00Z', '2026-08-01'));
+	}//end testUnparseableDateTimes()
+
 }//end class

@@ -461,6 +461,18 @@ class SetupControllerTest extends TestCase {
 		$this->assertSame(401, $res->getStatus());
 	}
 
+	public function testAFailedAdministrationCreateIsReportedAndLogged(): void {
+		$entries = [['name' => 'Gemeente Zuiddrecht', 'loonheffingennummer' => '123456789L01']];
+		$setup = $this->createMock(\OCA\Humaniq\Service\Setup\SetupAdministrations::class);
+		$setup->expects($this->once())->method('create')->willThrowException(new \DomainException('register down'));
+		$this->logger->expects($this->once())->method('error')->with('Setup: creating the administrations failed: DomainException');
+
+		$res = $this->wizard(['administrations' => $entries], $setup)->runAction('create-administrations');
+
+		$this->assertSame(500, $res->getStatus());
+		$this->assertSame(['success' => false, 'message' => 'The administrations could not be created.'], $res->getData());
+	}
+
 	public function testSkippingAdministrationsIsAnAnswer(): void {
 		$setup = $this->createMock(\OCA\Humaniq\Service\Setup\SetupAdministrations::class);
 		$setup->expects($this->once())->method('skip');

@@ -255,10 +255,11 @@ class PayrollReproduceServiceTest extends TestCase {
 	 * ObjectService fake.
 	 *
 	 * @param object $fake The seeded ObjectService fake.
+	 * @param \OCA\Humaniq\Payroll\PackRepository|null $packs The pack repository, or null for the bundled packs.
 	 *
 	 * @return PayrollReproduceService
 	 */
-	private function reproduceService(object $fake): PayrollReproduceService {
+	private function reproduceService(object $fake, ?\OCA\Humaniq\Payroll\PackRepository $packs = null): PayrollReproduceService {
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->with('OCA\OpenRegister\Service\ObjectService')->willReturn($fake);
 
@@ -271,7 +272,11 @@ class PayrollReproduceServiceTest extends TestCase {
 
 		$logger = $this->createMock(LoggerInterface::class);
 
-		return new PayrollReproduceService($container, $settings, new PayrollCalculator(), $logger);
+		if ($packs === null) {
+			return new PayrollReproduceService($container, $settings, new PayrollCalculator(), $logger);
+		}
+
+		return new PayrollReproduceService($container, $settings, new PayrollCalculator(), $logger, $packs);
 	}//end reproduceService()
 
 	/**
@@ -411,5 +416,159 @@ class PayrollReproduceServiceTest extends TestCase {
 		$this->assertSame('refused', $result['status']);
 
 	}//end testAnUnknownPayslipIsRefused()
+
+	/**
+	 * Overwrite one field of the generated run or payslip in the fake.
+	 *
+	 * @param object $fake   The fake ObjectService.
+	 * @param string $schema The schema.
+	 * @param string $field  The field.
+	 * @param mixed  $value  The new value.
+	 *
+	 * @return void
+	 */
+	private function tamper(object $fake, string $schema, string $field, mixed $value): void {
+		$fake->rowsBySchema[$schema][0][$field] = $value;
+	}//end tamper()
+
+	/**
+	 * A run with a legacy engineVersion without a pack version is refused.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
+	 */
+	public function testALegacyEngineVersionIsRefused(): void {
+		[$fake, , $payslip] = $this->generateAnchorRunAndPayslip();
+		$this->tamper($fake, 'PayrollRun', 'engineVersion', 'nl-2026');
+
+		$result = $this->reproduceService($fake)->reproduce((string)$payslip['id']);
+
+		$this->assertSame('refused', $result['status']);
+		$this->assertStringContainsString('legacy, pre-jurisdiction-packs) engineVersion "nl-2026"', $result['message']);
+	}//end testALegacyEngineVersionIsRefused()
+
+	/**
+	 * A run computed with another pack version than the one available now is refused as drifted.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
+	 */
+	public function testADriftedArtefactIsRefused(): void {
+		[$fake, , $payslip] = $this->generateAnchorRunAndPayslip();
+		$this->tamper($fake, 'PayrollRun', 'engineVersion', 'nl-2026@0.0.1');
+
+		$result = $this->reproduceService($fake)->reproduce((string)$payslip['id']);
+
+		$this->assertSame('refused', $result['status']);
+		$this->assertStringStartsWith('Het artefact is gedreven: de run is berekend met "nl-2026@0.0.1"', $result['message']);
+	}//end testADriftedArtefactIsRefused()
+
+	/**
+	 * A snapshot that does not decode is refused with the reason.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
+	 */
+	public function testAnUndecodableSnapshotIsRefused(): void {
+		[$fake, , $payslip] = $this->generateAnchorRunAndPayslip();
+		$this->tamper($fake, 'Payslip', 'engineInputSnapshot', '{not json');
+
+		$result = $this->reproduceService($fake)->reproduce((string)$payslip['id']);
+
+		$this->assertSame('refused', $result['status']);
+		$this->assertStringStartsWith('engineInputSnapshot kon niet gedecodeerd worden: ', $result['message']);
+	}//end testAnUndecodableSnapshotIsRefused()
+
+	/**
+	 * A snapshot naming a jurisdiction without a pack is refused.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
+	 */
+	public function testASnapshotWithoutAPackIsRefused(): void {
+		[$fake, , $payslip] = $this->generateAnchorRunAndPayslip();
+		$snapshot = $payslip['engineInputSnapshot'];
+		$snapshot['jurisdiction'] = 'XX';
+		$this->tamper($fake, 'Payslip', 'engineInputSnapshot', $snapshot);
+
+		$result = $this->reproduceService($fake)->reproduce((string)$payslip['id']);
+
+		$this->assertSame('refused', $result['status']);
+		$this->assertStringStartsWith('Geen jurisdictiepack beschikbaar voor XX 2026-02', $result['message']);
+	}//end testASnapshotWithoutAPackIsRefused()
+
+	/**
+	 * A pack whose tax tables cannot be loaded is refused, naming the tables.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
+	 */
+	public function testAPackWithoutItsTablesIsRefused(): void {
+		[$fake, , $payslip] = $this->generateAnchorRunAndPayslip();
+		$pack = json_decode((string)file_get_contents(dirname(__DIR__, 3) . '/lib/Standards/packs/nl-2026.pack.json'), true);
+		$pack['tables'] = 'nl-2026-missing';
+		$packs = new \OCA\Humaniq\Payroll\PackRepository(
+			new class(new \OCA\Humaniq\Payroll\JurisdictionPack($pack)) implements \OCA\Humaniq\Payroll\PackSourceInterface {
+				/**
+				 * The source.
+				 *
+				 * @param \OCA\Humaniq\Payroll\JurisdictionPack $pack The pack.
+				 */
+				public function __construct(
+					private readonly \OCA\Humaniq\Payroll\JurisdictionPack $pack,
+				) {
+				}//end __construct()
+
+				/**
+				 * The active pack.
+				 *
+				 * @param string $jurisdiction The jurisdiction.
+				 * @param int    $taxYear      The tax year.
+				 *
+				 * @return \OCA\Humaniq\Payroll\JurisdictionPack|null
+				 */
+				public function activePack(string $jurisdiction, int $taxYear): ?\OCA\Humaniq\Payroll\JurisdictionPack {
+					return $this->pack;
+				}//end activePack()
+			}
+		);
+
+		$result = $this->reproduceService($fake, $packs)->reproduce((string)$payslip['id']);
+
+		$this->assertSame('refused', $result['status']);
+		$this->assertStringStartsWith('Belastingtabellen "nl-2026-missing" konden niet geladen worden: ', $result['message']);
+	}//end testAPackWithoutItsTablesIsRefused()
+
+	/**
+	 * A settled retro adjustment is added to the recomputed net, so a payslip
+	 * carrying one still reproduces exactly.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
+	 */
+	public function testAPayslipWithARetroAdjustmentReproducesExactly(): void {
+		[$fake, , $payslip] = $this->generateAnchorRunAndPayslip(
+			[
+				'PayrollAdjustment' => [
+					['id' => 'adj-1', 'employeeId' => 'emp-1', 'originalPeriod' => '2026-01', 'status' => 'applied', 'settlementPeriod' => '2026-02', 'deltaNet' => 201.17],
+				],
+			]
+		);
+		$this->assertSame(201.17, $payslip['retroAdjustment']);
+
+		$result = $this->reproduceService($fake)->reproduce((string)$payslip['id']);
+
+		$this->assertSame('reproduced', $result['status']);
+
+		$this->tamper($fake, 'Payslip', 'retroAdjustment', 1.00);
+		$tampered = $this->reproduceService($fake)->reproduce((string)$payslip['id']);
+		$this->assertSame('mismatch', $tampered['status']);
+	}//end testAPayslipWithARetroAdjustmentReproducesExactly()
 
 }//end class

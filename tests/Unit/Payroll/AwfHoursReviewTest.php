@@ -103,4 +103,47 @@ class AwfHoursReviewTest extends TestCase {
 		self::assertSame(12, AwfHoursReview::overlapDays(contract: ['startDate' => '2026-05-20'], range: AwfDayRange::between(from: $from, until: $until)));
 		self::assertSame(0, AwfHoursReview::overlapDays(contract: ['endDate' => '2026-04-30'], range: AwfDayRange::between(from: $from, until: $until)));
 	}
-}
+
+	/**
+	 * A period that is not a calendar month has no contract hours and covers nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnImpossibleMonthHasNoHours(): void {
+		$contract = ['startDate' => '2026-01-01', 'hoursPerWeek' => 24];
+
+		self::assertSame(0.0, AwfHoursReview::contractHoursIn($contract, '2026-13'));
+		self::assertFalse(AwfHoursReview::coversPeriod($contract, '2026-13'));
+		self::assertTrue(AwfHoursReview::coversPeriod($contract, '2026-01'));
+	}//end testAnImpossibleMonthHasNoHours()
+
+	/**
+	 * A weekly year counts no contract periods, so its figures carry no contract hours.
+	 *
+	 * @return void
+	 */
+	public function testAWeeklyYearCountsNoContractPeriods(): void {
+		$figures = AwfHoursReview::figures(
+			[['startDate' => '2026-01-01', 'hoursPerWeek' => 24]],
+			[['period' => '2026-W10', 'hours' => 40.0, 'low' => true]],
+			'2026-W10'
+		);
+
+		self::assertSame(40.0, $figures['paid']);
+		self::assertSame(0.0, $figures['contract']);
+		self::assertSame(0, $figures['overrunPercent']);
+		self::assertFalse(AwfHoursReview::exceeds($figures));
+	}//end testAWeeklyYearCountsNoContractPeriods()
+
+	/**
+	 * Without a recorded basis a slip is reviewable when its engine snapshot ran the low tariff.
+	 *
+	 * @return void
+	 */
+	public function testReviewableFallsBackToTheSnapshot(): void {
+		self::assertTrue(AwfHoursReview::reviewable(['engineInputSnapshot' => ['awfTariff' => 'low']]));
+		self::assertFalse(AwfHoursReview::reviewable(['engineInputSnapshot' => ['awfTariff' => 'high']]));
+		self::assertFalse(AwfHoursReview::reviewable(['engineInputSnapshot' => '{"awfTariff":"low"}']));
+		self::assertFalse(AwfHoursReview::reviewable([]));
+	}//end testReviewableFallsBackToTheSnapshot()
+}//end class

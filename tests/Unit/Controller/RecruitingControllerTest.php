@@ -128,4 +128,21 @@ class RecruitingControllerTest extends TestCase {
 		);
 	}//end controller()
 
+	/**
+	 * An unreadable application is 404 and no evaluation is read; scores
+	 * without a criterion or a number are not averaged.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableApplicationIs404AndUnusableScoresAreSkipped(): void {
+		$gateway = $this->createMock(HoursRegisterGateway::class);
+		$gateway->expects(self::never())->method('findFiltered');
+		self::assertSame(404, $this->controller(readable: false, hr: true, gateway: $gateway)->evaluationSummary('app-1')->getStatus());
+
+		self::assertSame(
+			[['criterion' => 'Teamwork', 'average' => 4.0, 'count' => 1]],
+			RecruitingController::averages([['scores' => [['criterion' => ' ', 'score' => 5], ['criterion' => 'Teamwork', 'score' => 'n/a'], ['criterion' => 'Teamwork', 'score' => 4]]]])
+		);
+	}//end testAnUnreadableApplicationIs404AndUnusableScoresAreSkipped()
+
 }//end class

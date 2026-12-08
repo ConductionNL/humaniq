@@ -166,4 +166,41 @@ class WorkingPatternProviderTest extends TestCase {
 		$this->assertSame(expected: [$provider], actual: $registry->providers);
 		$this->assertSame(expected: 'humaniq', actual: $provider->appId());
 	}//end testTheListenerRegistersTheProvider()
+
+	/**
+	 * Another event registers nothing.
+	 *
+	 * @return void
+	 */
+	public function testTheListenerIgnoresOtherEvents(): void {
+		$provider = $this->provider(rows: []);
+		$registry = new WorkingPatternProviders();
+		$listener = new RegisterWorkingPatternProviderListener(provider: $provider);
+
+		$listener->handle(event: new \OCP\EventDispatcher\Event());
+
+		$this->assertSame(expected: [], actual: $registry->providers);
+	}//end testTheListenerIgnoresOtherEvents()
+
+	/**
+	 * A blank user id is no answer without a lookup, and a store that fails
+	 * is no answer, logged.
+	 *
+	 * @return void
+	 */
+	public function testABlankUserOrAFailingStoreIsNoAnswer(): void {
+		$store = $this->createMock(originalClassName: RecordStoreInterface::class);
+		$store->expects($this->once())->method('findFiltered')->willThrowException(new \RuntimeException('register down'));
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('humaniq: no working pattern for sanne: register down');
+		$provider = new HumaniqWorkingPatternProvider(
+			store: $store,
+			answer: new WorkingPatternAnswer(workingHours: new WorkingHoursService()),
+			timeFactory: $this->createMock(originalClassName: ITimeFactory::class),
+			logger: $logger
+		);
+
+		$this->assertNull(actual: $provider->patternFor(userId: '  '));
+		$this->assertNull(actual: $provider->patternFor(userId: 'sanne'));
+	}//end testABlankUserOrAFailingStoreIsNoAnswer()
 }//end class

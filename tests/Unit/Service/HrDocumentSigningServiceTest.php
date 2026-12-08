@@ -103,6 +103,20 @@ class HrDocumentSigningServiceTest extends TestCase {
 			public string $status = 'PENDING';
 
 			/**
+			 * The message createRequest() throws with, if any.
+			 *
+			 * @var string|null
+			 */
+			public ?string $createFails = null;
+
+			/**
+			 * Whether getRequest() throws.
+			 *
+			 * @var bool
+			 */
+			public bool $readFails = false;
+
+			/**
 			 * Mirror of filinq's SigningService::createRequest().
 			 *
 			 * @param array<string, mixed> $data The request.
@@ -110,6 +124,10 @@ class HrDocumentSigningServiceTest extends TestCase {
 			 * @return array<string, mixed>
 			 */
 			public function createRequest(array $data): array {
+				if ($this->createFails !== null) {
+					throw new \RuntimeException($this->createFails);
+				}
+
 				$this->created[] = $data;
 				return ['id' => 'req-' . count($this->created), 'status' => 'PENDING'];
 			}//end createRequest()
@@ -122,8 +140,24 @@ class HrDocumentSigningServiceTest extends TestCase {
 			 * @return array<string, mixed>
 			 */
 			public function getRequest(string $requestId): array {
+				if ($this->readFails === true) {
+					throw new \RuntimeException('filinq unreachable');
+				}
+
 				return ['id' => $requestId, 'status' => $this->status];
 			}//end getRequest()
+
+			/**
+			 * Mirror of filinq's SigningService::listRequests(): no orphan to recover.
+			 *
+			 * @param string $status   The status filter.
+			 * @param bool   $includeAll Whether to include every request.
+			 *
+			 * @return array<int, array<string, mixed>>
+			 */
+			public function listRequests(string $status = '', bool $includeAll = false): array {
+				return [];
+			}//end listRequests()
 
 		};
 	}//end setUp()
@@ -166,6 +200,10 @@ class HrDocumentSigningServiceTest extends TestCase {
 			 * @return object|null
 			 */
 			public function getFile(mixed $object=null, string|int $file=''): ?object {
+				if ($file === 'unreadable.pdf') {
+					throw new \RuntimeException('storage offline');
+				}
+
 				return ($object === 'doc-1' && str_ends_with((string)$file, '.pdf') === true) ? new class {
 
 					/**
@@ -370,5 +408,93 @@ class HrDocumentSigningServiceTest extends TestCase {
 		self::assertSame('DECLINED', $this->store->state->objects['HrGeneratedDocument']['doc-1']['signingStatus']);
 		self::assertNull($this->store->state->objects['HrGeneratedDocument']['doc-1']['signingCompletedAt'] ?? null);
 	}//end testADeclinedContractChangesNothing()
+
+	/**
+	 * A request filinq refuses is recorded as failed with filinq's reason.
+	 *
+	 * @return void
+	 */
+	public function testARefusedRequestIsRecordedAsFailed(): void {
+		$this->signing->createFails = 'quota exceeded';
+
+		$outcome = $this->service()->requestSignature($this->document('getuigschrift'), 'hr.adviseur');
+
+		self::assertSame('failed', $outcome['status']);
+		self::assertSame('Het ondertekenverzoek is mislukt: quota exceeded', $outcome['message']);
+		$stored = $this->store->state->objects['HrGeneratedDocument']['doc-1'];
+		self::assertSame('failed', $stored['signingStatus']);
+		self::assertNull($stored['signingRequestId']);
+	}//end testARefusedRequestIsRecordedAsFailed()
+
+	/**
+	 * A stored file that cannot be read is answered as a missing PDF; nothing is raised.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableFileIsAMissingPdf(): void {
+		$outcome = $this->service()->requestSignature($this->document('getuigschrift', ['filePath' => 'humaniq/doc-1/unreadable.pdf']), 'hr.adviseur');
+
+		self::assertSame('failed', $outcome['status']);
+		self::assertSame('Het opgeslagen PDF-bestand van dit document is niet gevonden. Genereer het document opnieuw.', $outcome['message']);
+		self::assertSame([], $this->signing->created);
+	}//end testAnUnreadableFileIsAMissingPdf()
+
+	/**
+	 * A sync skips a document without a request id, and every document while filinq is missing.
+	 *
+	 * @return void
+	 */
+	public function testASyncWithoutRequestOrFilinqIsSkipped(): void {
+		$this->document('getuigschrift', ['signingStatus' => 'PENDING']);
+		$results = $this->service()->syncSignatures('doc-1');
+		self::assertSame('skipped', $results[0]['status']);
+		self::assertSame('Geen ondertekenverzoek om te lezen, of de documentenapp is niet beschikbaar.', $results[0]['message']);
+
+		$this->document('getuigschrift', ['signingStatus' => 'PENDING', 'signingRequestId' => 'req-9']);
+		self::assertSame('skipped', $this->service(false)->syncSignatures('doc-1')[0]['status']);
+		self::assertSame('PENDING', $this->store->state->objects['HrGeneratedDocument']['doc-1']['signingStatus']);
+	}//end testASyncWithoutRequestOrFilinqIsSkipped()
+
+	/**
+	 * A request filinq cannot read or does not know leaves the status unchanged.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableOrUnknownRequestLeavesTheStatus(): void {
+		$this->document('getuigschrift', ['signingStatus' => 'PENDING', 'signingRequestId' => 'req-9']);
+		$this->signing->readFails = true;
+		$results = $this->service()->syncSignatures(null);
+		self::assertSame('not-found', $results[0]['status']);
+		self::assertSame('Het ondertekenverzoek req-9 is niet gevonden; de status blijft ongewijzigd.', $results[0]['message']);
+
+		$this->signing->readFails = false;
+		$this->signing->status = '';
+		self::assertSame('not-found', $this->service()->syncSignatures('doc-1')[0]['status']);
+		self::assertSame('PENDING', $this->store->state->objects['HrGeneratedDocument']['doc-1']['signingStatus']);
+	}//end testAnUnreadableOrUnknownRequestLeavesTheStatus()
+
+	/**
+	 * A completed non-contract document, a missing contract and an already-written contract write no contract.
+	 *
+	 * @return void
+	 */
+	public function testACompletedSignatureWritesNoContractWhenThereIsNoneToMark(): void {
+		$this->signing->status = 'COMPLETED';
+		$before = $this->store->state->objects['EmploymentContract'][self::CONTRACT];
+
+		$this->document('getuigschrift', ['signingStatus' => 'PENDING', 'signingRequestId' => 'req-9']);
+		self::assertSame('synced', $this->service()->syncSignatures('doc-1')[0]['status']);
+		self::assertSame($before, $this->store->state->objects['EmploymentContract'][self::CONTRACT]);
+
+		$this->document('arbeidsovereenkomst', ['signingStatus' => 'PENDING', 'signingRequestId' => 'req-9', 'contractId' => '7c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f']);
+		self::assertSame('synced', $this->service()->syncSignatures('doc-1')[0]['status']);
+		self::assertArrayNotHasKey('7c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f', $this->store->state->objects['EmploymentContract']);
+
+		$this->store->seed('EmploymentContract', self::CONTRACT, ['employeeId' => self::EMPLOYEE, 'writtenContract' => true, 'hoursPerWeek' => 20]);
+		$written = $this->store->state->objects['EmploymentContract'][self::CONTRACT];
+		$this->document('arbeidsovereenkomst', ['signingStatus' => 'PENDING', 'signingRequestId' => 'req-9']);
+		self::assertSame('synced', $this->service()->syncSignatures('doc-1')[0]['status']);
+		self::assertSame($written, $this->store->state->objects['EmploymentContract'][self::CONTRACT]);
+	}//end testACompletedSignatureWritesNoContractWhenThereIsNoneToMark()
 
 }//end class

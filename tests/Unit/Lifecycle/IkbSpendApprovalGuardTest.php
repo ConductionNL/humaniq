@@ -115,4 +115,23 @@ class IkbSpendApprovalGuardTest extends TestCase {
 		self::assertFalse($this->guard(1500.0, throws: true)->check(self::request(10.0), 'approve', 'manager')->isAllowed());
 		self::assertFalse($this->guard(1500.0)->check(self::request(0.0), 'approve', 'manager')->isAllowed());
 	}//end testNoBudgetOrNoAmountRefuses()
+
+	/**
+	 * An unreadable employee does not block a manager's approval; a request
+	 * without a year has no budget and nothing is read.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableEmployeeAndAMissingYear(): void {
+		$records = $this->createMock(RecordStoreInterface::class);
+		$records->method('findObjectData')->willThrowException(new \RuntimeException('down'));
+		$records->expects(self::once())->method('findFiltered')->willReturn([['employeeId' => 'emp-1', 'year' => 2026, 'balance' => 100.0]]);
+		$guard = new IkbSpendApprovalGuard($records);
+
+		self::assertTrue($guard->check(self::request(50.0), 'approve', 'manager')->isAllowed());
+
+		$noYear = self::request(50.0);
+		unset($noYear['year']);
+		self::assertSame(IkbSpendApprovalGuard::NO_BUDGET, $guard->check($noYear, 'approve', 'manager')->getMessage());
+	}//end testAnUnreadableEmployeeAndAMissingYear()
 }//end class

@@ -75,16 +75,17 @@ class TravelControllerTest extends TestCase {
 	 * @param array<string, mixed>|null $arrangement What the caller can read.
 	 * @param bool                      $admin       Whether the caller is an administrator.
 	 * @param string|null               $role        The caller's role in the active administration.
+	 * @param bool                      $loggedIn    Whether a user is logged in.
 	 *
 	 * @return TravelController
 	 */
-	private function controller(?array $arrangement, bool $admin=false, ?string $role=null): TravelController {
+	private function controller(?array $arrangement, bool $admin=false, ?string $role=null, bool $loggedIn=true): TravelController {
 		$rbac = $this->createMock(RbacObjectReader::class);
 		$rbac->method('findOrNull')->willReturn($arrangement);
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('pjansen');
 		$session = $this->createMock(IUserSession::class);
-		$session->method('getUser')->willReturn($user);
+		$session->method('getUser')->willReturn($loggedIn === true ? $user : null);
 		$groups = $this->createMock(IGroupManager::class);
 		$groups->method('isAdmin')->willReturn($admin);
 		$administrations = $this->createMock(AdministrationService::class);
@@ -241,4 +242,45 @@ class TravelControllerTest extends TestCase {
 		self::assertSame(150.0, $response->getData()['totalBusinessKm']);
 	}//end testOnlyHrCompilesTheMobilityReport()
 
+	/**
+	 * Without a logged-in user both endpoints answer 401 and do nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnAnonymousCallerIsUnauthorized(): void {
+		$controller = $this->controller($this->ownArrangement(), true, 'hr', loggedIn: false);
+		$this->routes->expects(self::never())->method('lookup');
+		$this->reports->expects(self::never())->method('compile');
+
+		self::assertSame(Http::STATUS_UNAUTHORIZED, $controller->routeDistance('arr-1')->getStatus());
+		self::assertSame(Http::STATUS_UNAUTHORIZED, $controller->wpmReport('ADM-001', 2026)->getStatus());
+	}//end testAnAnonymousCallerIsUnauthorized()
+
+	/**
+	 * An ended arrangement is changed by nobody, not even HR.
+	 *
+	 * @return void
+	 */
+	public function testAnEndedArrangementIsRefusedEvenToHr(): void {
+		$controller = $this->controller(array_merge($this->ownArrangement(), ['status' => 'ended']), true, 'hr');
+		$this->routes->expects(self::never())->method('lookup');
+
+		self::assertSame(Http::STATUS_FORBIDDEN, $controller->routeDistance('arr-1')->getStatus());
+	}//end testAnEndedArrangementIsRefusedEvenToHr()
+
+	/**
+	 * An administrator compiles the report of any named administration, and a
+	 * year out of range falls back to the current year.
+	 *
+	 * @return void
+	 */
+	public function testAnAdministratorCompilesAnyAdministrationForTheCurrentYear(): void {
+		$controller = $this->controller(null, true);
+		$this->reports->expects(self::once())->method('compile')->with('ADM-002', (int)gmdate('Y'), 'pjansen')->willReturn(['rows' => []]);
+
+		$response = $controller->wpmReport('ADM-002', 1999);
+
+		self::assertSame(Http::STATUS_OK, $response->getStatus());
+		self::assertSame(['rows' => []], $response->getData());
+	}//end testAnAdministratorCompilesAnyAdministrationForTheCurrentYear()
 }//end class

@@ -113,4 +113,18 @@ class LeaveApprovalStepGuardTest extends TestCase {
 		$this->assertFalse($guard->check(self::request('unpaid'), 'approve-manager', 'manager1')->isAllowed());
 		$this->assertTrue($guard->check(self::request('special'), 'reject', 'manager1')->isAllowed(), 'a rejection needs no type');
 	}
+
+	public function testAnUnknownTypeNeedsNoHrStep(): void {
+		$guard = $this->guard();
+
+		$this->assertTrue($guard->check(self::request('no-such-type'), 'approve', 'manager1')->isAllowed());
+		$this->assertFalse($guard->check(self::request('no-such-type'), 'approve-manager', 'manager1')->isAllowed());
+	}
+
+	public function testUnreadableDecisionsNameNoApprovingManager(): void {
+		$waiting = self::request('unpaid', 'manager-approved');
+		$waiting['decisions'] = 'garbled';
+
+		$this->assertTrue($this->guard()->check($waiting, 'approve', 'manager-hr')->isAllowed());
+	}
 }

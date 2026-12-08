@@ -111,6 +111,7 @@ class HumaniqAdminSettingsTest extends TestCase {
 		$this->assertSame(['id' => 'humaniq-payroll', 'exists' => false, 'members' => null], $provided['roleGroups']['payroll']);
 		$this->assertSame('humaniq-test', $provided['registerSlug']);
 		$this->assertSame(Application::APP_ID, $settings->getSection());
+		$this->assertSame(10, $settings->getPriority());
 	}//end testTheFormProvidesTheRoleGroups()
 
 	/**

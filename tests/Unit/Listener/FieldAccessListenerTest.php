@@ -260,4 +260,20 @@ class FieldAccessListenerTest extends TestCase {
 		self::assertSame(['vastgesteldDoor' => 'hr.demo', 'afspraken' => 'Cursus plannen', 'rating' => 'goed', 'reviewerUserId' => 'k.deboer'], $event->getModifiedData());
 	}//end testHrSavingAReviewKeepsItsContent()
 
+	/**
+	 * Other events, and updates of a schema outside the governed ones, are left alone.
+	 *
+	 * @return void
+	 */
+	public function testOtherEventsAndSchemasAreLeftAlone(): void {
+		$listener = $this->listener(['bsn']);
+		$listener->handle(new \OCA\OpenRegister\Event\ObjectCreatedEvent($this->entity('Employee', ['bsn' => null])));
+
+		$old = ['title' => 'Werklunch', 'bsn' => '123456782'];
+		$event = new ObjectUpdatingEvent($this->entity('Expense', ['title' => 'Werklunch', 'bsn' => null]), $this->entity('Expense', $old));
+		$listener->handle($event);
+
+		self::assertSame([], $event->getModifiedData());
+	}//end testOtherEventsAndSchemasAreLeftAlone()
+
 }//end class

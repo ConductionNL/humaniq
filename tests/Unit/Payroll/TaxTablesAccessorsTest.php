@@ -406,4 +406,32 @@ class TaxTablesAccessorsTest extends TestCase {
 		$this->expectException(RuntimeException::class);
 		TaxTables::fromDocument($raw, 'test')->bijzondereBeloningen('wit', false, true);
 	}//end testMissingSpecialRateGroupIsRefused()
+
+	/**
+	 * A special-rate leaf that is not a band list is refused.
+	 *
+	 * @return void
+	 */
+	public function testASpecialRateLeafThatIsNoBandListIsRefused(): void {
+		$raw = $this->raw;
+		$raw['parameters']['bijzondereBeloningen']['wit']['value']['belowAow']['metKorting'] = 12.5;
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('bijzondereBeloningen.wit is geen bandenlijst.');
+		TaxTables::fromDocument($raw, 'test')->bijzondereBeloningen('wit', false, true);
+	}//end testASpecialRateLeafThatIsNoBandListIsRefused()
+
+	/**
+	 * A special regime that is a bare value rather than a group is refused.
+	 *
+	 * @return void
+	 */
+	public function testASpecialRegimeThatIsNoGroupIsRefused(): void {
+		$raw = $this->raw;
+		$raw['parameters']['specialRegimes']['bogus'] = 'x';
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('ontbrekende parameter "specialRegimes.bogus".');
+		TaxTables::fromDocument($raw, 'test')->specialRegime('bogus');
+	}//end testASpecialRegimeThatIsNoGroupIsRefused()
 }//end class

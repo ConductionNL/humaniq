@@ -60,15 +60,16 @@ class CvProfileReaderTest extends TestCase {
 	 *
 	 * @param bool $filinq Whether filinq is installed.
 	 * @param bool $hr     Whether the caller is HR.
+	 * @param object|null $service A profile service double in place of filinq's.
 	 *
 	 * @return CvProfileReader
 	 */
-	private function reader(bool $filinq = true, bool $hr = true): CvProfileReader {
+	private function reader(bool $filinq = true, bool $hr = true, ?object $service = null): CvProfileReader {
 		$source = new DocumentTextSource();
 		$source->texts[501] = self::CV;
 		$time = $this->createMock(ITimeFactory::class);
 		$time->method('now')->willReturn(new DateTimeImmutable('2026-11-15'));
-		$profiles = new ProfileExtractionService(textSource: $source, parser: new CvProfileParser(), time: $time);
+		$profiles = ($service ?? new ProfileExtractionService(textSource: $source, parser: new CvProfileParser(), time: $time));
 
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
@@ -199,4 +200,64 @@ class CvProfileReaderTest extends TestCase {
 		$this->assertSame('no-cv', $answer['status']);
 		$this->assertSame([], $this->saved);
 	}//end testAnApplicationWithoutACvIsRefused()
+
+	/**
+	 * A failing read is answered as failed, with the reason, and writes nothing.
+	 *
+	 * @return void
+	 */
+	public function testAFailingReadWritesNothing(): void {
+		$failing = new class {
+			/**
+			 * @param array<string, mixed> $request The request.
+			 * @param string               $userId  The caller.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function extractProfile(array $request, string $userId): array {
+				throw new \RuntimeException('ocr offline');
+			}//end extractProfile()
+		};
+
+		$answer = $this->reader(service: $failing)->read(application: $this->application(), userId: 'hr-demo');
+
+		$this->assertSame('failed', $answer['status']);
+		$this->assertSame('The CV could not be read (ocr offline). Type the profile instead.', $answer['message']);
+		$this->assertSame([], $this->saved);
+	}//end testAFailingReadWritesNothing()
+
+	/**
+	 * A read that finds no level, years or competence writes nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyReadWritesNothing(): void {
+		$empty = new class {
+			/**
+			 * The last request.
+			 *
+			 * @var array<string, mixed>
+			 */
+			public array $request = [];
+
+			/**
+			 * @param array<string, mixed> $request The request.
+			 * @param string               $userId  The caller.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function extractProfile(array $request, string $userId): array {
+				$this->request = $request;
+				return ['status' => 'extracted', 'educationLevel' => '7', 'experienceYears' => 'veel', 'competenceCodes' => []];
+			}//end extractProfile()
+		};
+
+		$answer = $this->reader(service: $empty)->read(application: $this->application(['cvFile' => 'cv/app-1.pdf']), userId: 'hr-demo');
+
+		$this->assertSame('unreadable', $answer['status']);
+		$this->assertStringStartsWith('The CV names no education level', $answer['message']);
+		$this->assertSame('cv/app-1.pdf', $empty->request['documentUri']);
+		$this->assertSame([], $this->saved);
+	}//end testAnEmptyReadWritesNothing()
+
 }//end class

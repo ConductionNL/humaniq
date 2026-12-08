@@ -297,4 +297,28 @@ class RunningTimerServiceTest extends TestCase {
 		$this->assertSame(RunningTimerService::STATUS_NONE, $this->timers->stop('alice')['status']);
 	}//end testStopWithNothingRunningWritesNothing()
 
+	/**
+	 * A blank caller cannot start a timer; nothing is read or written.
+	 *
+	 * @return void
+	 */
+	public function testABlankCallerCannotStart(): void {
+		$this->gateway->expects($this->never())->method('findFiltered');
+		$this->gateway->expects($this->never())->method('save');
+
+		$this->assertSame(['status' => RunningTimerService::STATUS_INVALID, 'error' => 'Log in om een timer te starten.'], $this->timers->start('  ', 'dossiq:case', 'case-1'));
+	}//end testABlankCallerCannotStart()
+
+	/**
+	 * A running row without an id cannot be stopped in place, so nothing is written.
+	 *
+	 * @return void
+	 */
+	public function testARunningRowWithoutAnIdIsNotStopped(): void {
+		$this->gateway->method('findFiltered')->willReturn([['startedAt' => '2026-06-01T09:00:00+00:00', '@self' => ['id' => ' ']]]);
+		$this->gateway->expects($this->never())->method('save');
+
+		$this->assertSame(['status' => RunningTimerService::STATUS_NONE], $this->timers->stop('alice'));
+	}//end testARunningRowWithoutAnIdIsNotStopped()
+
 }//end class

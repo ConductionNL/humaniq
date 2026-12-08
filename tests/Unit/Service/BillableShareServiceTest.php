@@ -172,4 +172,22 @@ final class BillableShareServiceTest extends TestCase {
 		$this->expectException(InvalidArgumentException::class);
 		$this->service(false)->perUnit('boss', '2026-13');
 	}//end testAnotherTeamStaysClosedAndNoHoursIsNotZero()
+
+	/**
+	 * Without an active administration there is nothing to compare; a unit the
+	 * register does not carry is named by its id and has nobody in it.
+	 *
+	 * @return void
+	 */
+	public function testNoAdministrationAndAnUnknownUnit(): void {
+		$analytics = $this->createMock(AnalyticsService::class);
+		$analytics->expects(self::never())->method('rowsFor');
+		$access = $this->createMock(AnalyticsAccess::class);
+		$access->method('activeAdministration')->willReturn(null);
+		self::assertNull((new BillableShareService($analytics, new UnitMembership(), $access))->perUnit('boss', '2026-10'));
+
+		$result = $this->service(false, ['administrationId' => 'adm-1', 'minimumMembers' => 0])->perEmployee('boss', 'u-gone', '2026-10');
+		self::assertSame('u-gone', $result['name']);
+		self::assertSame([], $result['people']);
+	}//end testNoAdministrationAndAnUnknownUnit()
 }//end class

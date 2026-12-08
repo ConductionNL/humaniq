@@ -82,6 +82,19 @@ class PayrollFlowNodeServicesTest extends TestCase {
 	}//end testTheIconAndNameComeFromTheServices()
 
 	/**
+	 * The base accepts every authored configuration without touching OpenRegister.
+	 *
+	 * @return void
+	 */
+	public function testTheBaseAcceptsEveryConfig(): void {
+		$node = $this->node(false, new stdClass());
+
+		foreach ([[], ['period' => '2026-05'], ['unexpected' => ['nested' => true]]] as $config) {
+			$this->assertNull($node->validateConfig($config));
+		}
+	}//end testTheBaseAcceptsEveryConfig()
+
+	/**
 	 * The register slug and the ObjectService come from the services.
 	 *
 	 * @return void

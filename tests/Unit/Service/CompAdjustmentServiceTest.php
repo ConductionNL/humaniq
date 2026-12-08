@@ -83,6 +83,20 @@ class CompAdjustmentServiceTest extends TestCase {
 			public ?InternalWriteMarker $marker = null;
 
 			/**
+			 * Schemas whose saveObject() throws, keyed to the message.
+			 *
+			 * @var array<string, string>
+			 */
+			public array $failSave = [];
+
+			/**
+			 * Schemas whose find() throws, keyed to the message.
+			 *
+			 * @var array<string, string>
+			 */
+			public array $failFind = [];
+
+			/**
 			 * @param array<string, array<int, array<string, mixed>>> $rowsBySchema Seed rows keyed by schema.
 			 */
 			public function __construct(
@@ -129,6 +143,10 @@ class CompAdjustmentServiceTest extends TestCase {
 			public function find(string $id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true): ?array {
 				$register = $options?->register;
 				$schema = $options?->schema;
+				if (isset($this->failFind[$schema]) === true) {
+					throw new \RuntimeException($this->failFind[$schema]);
+				}
+
 				foreach (($this->rowsBySchema[$schema] ?? []) as $row) {
 					if ((string)($row['id'] ?? '') === $id) {
 						return $row;
@@ -158,6 +176,10 @@ class CompAdjustmentServiceTest extends TestCase {
 				$schema = $options->target->schema;
 				$uuid = $options->uuid;
 				$targetSchema = ($schema ?? $this->schema);
+				if (isset($this->failSave[$targetSchema]) === true) {
+					throw new \RuntimeException($this->failSave[$targetSchema]);
+				}
+
 				$id = ($uuid ?? (string)($object['id'] ?? ''));
 				$saved = array_merge($object, ['id' => $id]);
 
@@ -194,7 +216,7 @@ class CompAdjustmentServiceTest extends TestCase {
 	 *
 	 * @return array{0: CompAdjustmentService, 1: object}
 	 */
-	private function service(array $rowsBySchema = []): array {
+	private function service(array $rowsBySchema = [], ?LoggerInterface $logger = null): array {
 		$fake = $this->fakeObjectService($rowsBySchema);
 
 		$container = $this->createMock(ContainerInterface::class);
@@ -210,7 +232,7 @@ class CompAdjustmentServiceTest extends TestCase {
 		// guard trips and the test fails on a missing app, not on its subject.
 		$settings->method('isOpenRegisterAvailable')->willReturn(true);
 
-		$logger = $this->createMock(LoggerInterface::class);
+		$logger = ($logger ?? $this->createMock(LoggerInterface::class));
 
 		return [new CompAdjustmentService($container, $settings, $logger, new CompBandValidator()), $fake];
 	}//end service()
@@ -530,5 +552,208 @@ class CompAdjustmentServiceTest extends TestCase {
 		$this->assertSame('refused-not-due', $byId['adj-2']);
 
 	}//end testEffectuateCycleBatchesEveryAdjustmentInTheCycle()
+
+	/**
+	 * A blank id and an id that does not resolve both fail without a write.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-006
+	 */
+	public function testABlankOrUnknownIdFails(): void {
+		[$service, $fake] = $this->service($this->fixture());
+
+		$this->assertSame(
+			['adjustmentId' => null, 'status' => 'failed', 'message' => 'Geen adjustmentId opgegeven.'],
+			$service->effectuateOne('  ')
+		);
+		$this->assertSame(
+			['adjustmentId' => 'adj-missing', 'status' => 'failed', 'message' => 'Aanpassing niet gevonden.'],
+			$service->effectuateOne(' adj-missing ')
+		);
+		$this->assertSame([], $fake->saved);
+
+	}//end testABlankOrUnknownIdFails()
+
+	/**
+	 * A find that throws is logged at info and treated as not found.
+	 *
+	 * @return void
+	 */
+	public function testAFailingFindIsLoggedAndReadsAsNotFound(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('info')
+			->with('CompAdjustmentService: kon CompAdjustment adj-1 niet laden: store down');
+		[$service, $fake] = $this->service($this->fixture(), $logger);
+		$fake->failFind = ['CompAdjustment' => 'store down'];
+
+		$this->assertSame('Aanpassing niet gevonden.', $service->effectuateOne('adj-1')['message']);
+
+	}//end testAFailingFindIsLoggedAndReadsAsNotFound()
+
+	/**
+	 * A blank cycle id yields no outcomes, and adjustments of another cycle
+	 * are skipped.
+	 *
+	 * @return void
+	 */
+	public function testEffectuateCycleSkipsOtherCyclesAndABlankId(): void {
+		[$service, $fake] = $this->service($this->fixture(['cycleId' => 'cycle-2']));
+
+		$this->assertSame([], $service->effectuateCycle(' '));
+		$this->assertSame([], $service->effectuateCycle('cycle-1'));
+		$this->assertSame([], $fake->saved);
+
+	}//end testEffectuateCycleSkipsOtherCyclesAndABlankId()
+
+	/**
+	 * A missing or unparsable effective date is refused as not due.
+	 *
+	 * @return void
+	 */
+	public function testAnInvalidEffectiveDateIsRefused(): void {
+		foreach (['', 'not a date'] as $date) {
+			[$service, $fake] = $this->service($this->fixture(['effectiveDate' => $date]));
+
+			$result = $service->effectuateOne('adj-1');
+
+			$this->assertSame('refused-not-due', $result['status']);
+			$this->assertSame('Aanpassing heeft geen (geldige) ingangsdatum; effectueren is geweigerd.', $result['message']);
+			$this->assertSame([], $fake->saved);
+		}
+
+	}//end testAnInvalidEffectiveDateIsRefused()
+
+	/**
+	 * An unparsable asOf falls back to today: a past-dated adjustment still
+	 * applies, a future-dated one is still refused.
+	 *
+	 * @return void
+	 */
+	public function testAnUnparsableAsOfFallsBackToToday(): void {
+		[$service] = $this->service($this->fixture(['effectiveDate' => '2020-01-01']));
+		$this->assertSame('would-apply', $service->effectuateCycle('cycle-1', 'garbage', true)[0]['status']);
+
+		[$future] = $this->service($this->fixture(['effectiveDate' => '2999-01-01']));
+		$this->assertSame('refused-not-due', $future->effectuateCycle('cycle-1', 'garbage', true)[0]['status']);
+
+	}//end testAnUnparsableAsOfFallsBackToToday()
+
+	/**
+	 * A non-numeric proposed salary is refused.
+	 *
+	 * @return void
+	 */
+	public function testANonNumericProposedSalaryIsRefused(): void {
+		[$service, $fake] = $this->service($this->fixture(['proposedSalary' => 'veel']));
+
+		$result = $service->effectuateOne('adj-1');
+
+		$this->assertSame('refused-not-due', $result['status']);
+		$this->assertSame('Aanpassing heeft geen geldig voorgesteld salaris.', $result['message']);
+		$this->assertSame([], $fake->saved);
+
+	}//end testANonNumericProposedSalaryIsRefused()
+
+	/**
+	 * Without an employee reference, or with one that does not load, the
+	 * adjustment is refused as employee-unresolvable.
+	 *
+	 * @return void
+	 */
+	public function testAnUnresolvableEmployeeIsRefused(): void {
+		[$service, $fake] = $this->service($this->fixture(['employeeId' => ' ']));
+		$result = $service->effectuateOne('adj-1');
+		$this->assertSame('refused-employee-unresolvable', $result['status']);
+		$this->assertSame('Aanpassing verwijst niet naar een medewerker.', $result['message']);
+
+		[$missing, $fake2] = $this->service($this->fixture(['employeeId' => 'emp-gone']));
+		$result = $missing->effectuateOne('adj-1');
+		$this->assertSame('refused-employee-unresolvable', $result['status']);
+		$this->assertSame('De gekoppelde medewerker kon niet worden geladen.', $result['message']);
+		$this->assertSame([], $fake->saved);
+		$this->assertSame([], $fake2->saved);
+
+	}//end testAnUnresolvableEmployeeIsRefused()
+
+	/**
+	 * A step change whose contract cannot be loaded is refused before any write.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md#REQ-CRS-003
+	 */
+	public function testAStepChangeWithoutItsContractIsRefused(): void {
+		[$service, $fake] = $this->service($this->fixture(['toStep' => 3]));
+
+		$result = $service->effectuateOne('adj-1');
+
+		$this->assertSame('refused-contract-unresolvable', $result['status']);
+		$this->assertSame([], $fake->saved);
+
+	}//end testAStepChangeWithoutItsContractIsRefused()
+
+	/**
+	 * A failing salary write fails the adjustment with the cause and logs it.
+	 *
+	 * @return void
+	 */
+	public function testAFailingSalaryWriteFailsAndIsLogged(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('error')
+			->with('CompAdjustmentService: kon grossMonthlySalary niet bijwerken voor emp-1: locked');
+		[$service, $fake] = $this->service($this->fixture(), $logger);
+		$fake->failSave = ['Employee' => 'locked'];
+
+		$result = $service->effectuateOne('adj-1');
+
+		$this->assertSame('failed', $result['status']);
+		$this->assertSame('Bijwerken van het brutomaandsalaris is mislukt: locked', $result['message']);
+		$this->assertSame([], $fake->saved);
+
+	}//end testAFailingSalaryWriteFailsAndIsLogged()
+
+	/**
+	 * A failing contract write after the salary write fails the adjustment
+	 * and leaves it un-effective.
+	 *
+	 * @return void
+	 */
+	public function testAFailingContractWriteFailsAfterTheSalary(): void {
+		$rows = $this->fixture(['toStep' => 3]);
+		$rows['EmploymentContract'] = [['id' => 'contract-1', 'salaryStep' => 2, 'stepDate' => '2026-03-01']];
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('error')
+			->with('CompAdjustmentService: kon contract contract-1 niet bijwerken: contract locked');
+		[$service, $fake] = $this->service($rows, $logger);
+		$fake->failSave = ['EmploymentContract' => 'contract locked'];
+
+		$result = $service->effectuateOne('adj-1');
+
+		$this->assertSame('failed', $result['status']);
+		$this->assertSame('Salaris is bijgewerkt, maar het uurloon of de trede op het contract niet: contract locked', $result['message']);
+		$this->assertSame(['Employee'], array_column($fake->saved, 'schema'));
+
+	}//end testAFailingContractWriteFailsAfterTheSalary()
+
+	/**
+	 * A failing effectuate save after the salary write fails with the cause.
+	 *
+	 * @return void
+	 */
+	public function testAFailingAdjustmentSaveFailsAfterTheSalary(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('error')
+			->with('CompAdjustmentService: kon aanpassing adj-1 niet effectief maken na het bijwerken van het salaris: adj locked');
+		[$service, $fake] = $this->service($this->fixture(), $logger);
+		$fake->failSave = ['CompAdjustment' => 'adj locked'];
+
+		$result = $service->effectuateOne('adj-1');
+
+		$this->assertSame('failed', $result['status']);
+		$this->assertSame('Salaris is bijgewerkt, maar de aanpassing kon niet effectief worden gemaakt: adj locked', $result['message']);
+		$this->assertSame(['Employee'], array_column($fake->saved, 'schema'));
+
+	}//end testAFailingAdjustmentSaveFailsAfterTheSalary()
 
 }//end class

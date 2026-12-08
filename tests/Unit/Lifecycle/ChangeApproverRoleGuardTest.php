@@ -30,6 +30,8 @@ namespace OCA\Humaniq\Tests\Unit\Lifecycle;
 
 use OCA\Humaniq\Lifecycle\ChangeApproverRoleGuard;
 use OCA\Humaniq\Service\AdministrationService;
+use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Lifecycle\LifecycleGuardContext;
 use OCP\IGroupManager;
 use PHPUnit\Framework\TestCase;
 
@@ -163,4 +165,20 @@ class ChangeApproverRoleGuardTest extends TestCase {
 		self::assertFalse($guard->check($noRole, 'goedkeuren', 'hr.loose')->isAllowed());
 	}//end testARequestWithoutRoleOrAdministrationIsRefusedToRoleHolders()
 
+	/**
+	 * A transition decides on the stored approver role and administration,
+	 * so a payload that relabels the request to the caller's role is refused.
+	 *
+	 * @return void
+	 */
+	public function testATransitionDecidesOnTheStoredRole(): void {
+		$stored = new ObjectEntity();
+		$stored->setUuid('req-1');
+		$stored->setObject($this->request('accountant'));
+		$relabelled = array_merge($this->request('accountant'), ['approverRole' => 'hr']);
+
+		self::assertTrue($this->guard->check($relabelled, 'goedkeuren', 'hr.user')->isAllowed(), 'the payload alone would pass');
+		self::assertFalse($this->guard->checkTransition(new LifecycleGuardContext(object: $relabelled, stored: $stored, action: 'goedkeuren', userId: 'hr.user'))->isAllowed());
+		self::assertTrue($this->guard->checkTransition(new LifecycleGuardContext(object: $relabelled, stored: $stored, action: 'goedkeuren', userId: 'acc.user'))->isAllowed());
+	}//end testATransitionDecidesOnTheStoredRole()
 }//end class

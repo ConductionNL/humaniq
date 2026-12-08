@@ -110,4 +110,17 @@ class FormationControllerTest extends TestCase {
 		self::assertSame(['fte' => 1.5, 'from' => '2026-06-01', 'to' => '2026-06-01', 'longTermSickWeeks' => 6], $place->getData());
 		self::assertSame(['fp-1'], $this->asked[1]['places']);
 	}//end testTheOccupancyAnswers()
+
+	/**
+	 * A date that is no date is a 400, and nothing is counted.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableDateIs400(): void {
+		$response = $this->controller(['unit-1'])->occupancy(orgUnitId: 'unit-1', from: 'gisteren-ish', to: '2026-06-30');
+
+		self::assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		self::assertSame([], $this->asked);
+		self::assertSame([], $this->loaded);
+	}//end testAnUnreadableDateIs400()
 }//end class

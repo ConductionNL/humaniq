@@ -320,4 +320,18 @@ class CostAllocationServiceTest extends TestCase {
 		return $this->store->findAll();
 	}//end rowsOf()
 
+	/**
+	 * A period's bounds are its calendar month; a period that is no month
+	 * falls back to the current month.
+	 *
+	 * @return void
+	 */
+	public function testThePeriodBoundsFallBackToTheCurrentMonth(): void {
+		$bounds = new \ReflectionMethod(\OCA\Humaniq\Service\CostAllocationService::class, 'periodBounds');
+
+		$this->assertSame(['2026-02-01', '2026-02-28'], $bounds->invoke($this->service, '2026-02'));
+		$now = new \DateTimeImmutable('first day of this month');
+		$this->assertSame([$now->format('Y-m-d'), $now->modify('last day of this month')->format('Y-m-d')], $bounds->invoke($this->service, 'geen-periode'));
+	}//end testThePeriodBoundsFallBackToTheCurrentMonth()
+
 }//end class

@@ -162,6 +162,20 @@ class NlWntChecksNormSourceTest extends TestCase {
 	}//end testNoAvailableTableMakesTheCheckVacuous()
 
 	/**
+	 * The legacy oracle degrades the same way: no table, no norm, a vacuous pass.
+	 *
+	 * @return void
+	 */
+	public function testTheLegacyOracleIsVacuousWithoutATable(): void {
+		$legacy = NlWntChecks::legacyChecks()['WntDisclosure']['nl-wnt-norm-overschrijding'];
+		[$disclosure, $context] = $this->disclosureAndContext(1000000);
+		self::assertFalse($legacy($disclosure, $context), 'Sanity: against the bundled table this is a violation.');
+
+		$this->availableIds([]);
+		self::assertTrue($legacy($disclosure, $context));
+	}//end testTheLegacyOracleIsVacuousWithoutATable()
+
+	/**
 	 * When the latest available table id cannot be loaded (no bundled file,
 	 * no uploaded source) the norm is unknown and the check passes vacuously.
 	 *

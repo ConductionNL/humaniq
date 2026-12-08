@@ -325,4 +325,42 @@ class TimesheetWeekServiceTest extends TestCase {
 		self::assertSame(12.0, $this->service->absenceHoursFor($this->timesheets['ts-week'], []));
 	}//end testAbsenceHoursFor()
 
+	/**
+	 * An entry without a date takes its start's day; one with neither, or with
+	 * a date that is no date, is listed but counts in no week.
+	 *
+	 * @return void
+	 */
+	public function testEntriesWithoutAUsableDate(): void {
+		$this->book('', 3, ['projectId' => 'P-1', 'startedAt' => '2026-11-03T09:00:00Z']);
+		$this->book('', 2, ['projectId' => 'P-1']);
+		$this->book('2026-02-30', 1, ['projectId' => 'P-1']);
+
+		$view = $this->service->weekFor('ts-week');
+
+		$dates = array_column($view['lines'], 'date');
+		self::assertContains('2026-11-03', $dates);
+		self::assertContains('', $dates);
+		self::assertContains('2026-02-30', $dates);
+		self::assertSame(['2026-W45'], array_column($view['weeks'], 'week'));
+		self::assertSame(3.0, $view['weeks'][0]['projectHours']);
+		self::assertSame(6.0, $view['totals']['projectHours'], 'the total still counts every booked hour');
+	}//end testEntriesWithoutAUsableDate()
+
+	/**
+	 * A timesheet without an employee has no contracted hours and no absence.
+	 *
+	 * @return void
+	 */
+	public function testATimesheetWithoutAnEmployee(): void {
+		$this->timesheets['ts-anon'] = ['id' => 'ts-anon', 'employeeId' => '', 'period' => '2026-W45'];
+		$this->rows['LeaveRequest'][] = ['employeeId' => '', 'status' => 'approved', 'startDate' => '2026-11-02', 'endDate' => '2026-11-02'];
+
+		$view = $this->service->weekFor('ts-anon');
+
+		self::assertSame(0.0, $view['totals']['contractHours']);
+		self::assertSame(0.0, $view['totals']['absenceHours']);
+		self::assertSame([], $view['lines']);
+	}//end testATimesheetWithoutAnEmployee()
+
 }//end class

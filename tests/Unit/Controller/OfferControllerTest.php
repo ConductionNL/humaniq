@@ -272,4 +272,29 @@ class OfferControllerTest extends TestCase {
 
 	}//end buildController()
 
+	/**
+	 * Without a signed-in user the caller is neither admin nor HR.
+	 *
+	 * @return void
+	 */
+	public function testAnAnonymousCallerIsRefused(): void {
+		$userSession = $this->createMock(IUserSession::class);
+		$userSession->method('getUser')->willReturn(null);
+		$groupManager = $this->createMock(IGroupManager::class);
+		$groupManager->expects($this->never())->method('isAdmin');
+		$offerEsignService = $this->createMock(OfferEsignService::class);
+		$offerEsignService->expects($this->never())->method('requestSignature');
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects($this->never())->method('get');
+		$controller = new OfferController(
+			$this->createMock(IRequest::class),
+			$offerEsignService,
+			$this->createMock(SettingsService::class),
+			new CallerContext($userSession, new HumaniqRoles($groupManager), $container, $this->createMock(LoggerInterface::class))
+		);
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $controller->requestSignature('app-1')->getStatus());
+
+	}//end testAnAnonymousCallerIsRefused()
+
 }//end class

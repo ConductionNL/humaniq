@@ -89,6 +89,21 @@ class InterviewControllerTest extends TestCase {
 	}//end testNonAdminCallerIsRefusedBeforeAnyResolveOrServiceCall()
 
 	/**
+	 * Without a signed-in user the caller is never HR: refused before any
+	 * resolve, even where the group check would say yes.
+	 *
+	 * @return void
+	 */
+	public function testNoSessionIsRefusedBeforeAnyResolve(): void {
+		[$controller, $fake, $service] = $this->buildController(isAdmin: true, interviewRow: $this->interview(), signedIn: false);
+		$service->expects($this->never())->method('syncOne');
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $controller->sync('intv-1')->getStatus());
+		$this->assertFalse($fake->findCalled);
+
+	}//end testNoSessionIsRefusedBeforeAnyResolve()
+
+	/**
 	 * An unknown/unauthorized interviewId collapses to 404 before any
 	 * calendar write.
 	 *
@@ -180,10 +195,12 @@ class InterviewControllerTest extends TestCase {
 	 *
 	 * @param bool $isAdmin Whether the fake caller is an admin/HR principal.
 	 * @param array<string, mixed>|null $interviewRow The row `find()` should return.
+	 * @param bool $openRegisterAvailable Whether OpenRegister is installed.
+	 * @param bool $signedIn Whether a user is signed in.
 	 *
 	 * @return array{0: InterviewController, 1: object, 2: InterviewCalendarService&\PHPUnit\Framework\MockObject\MockObject}
 	 */
-	private function buildController(bool $isAdmin, ?array $interviewRow, bool $openRegisterAvailable = true): array {
+	private function buildController(bool $isAdmin, ?array $interviewRow, bool $openRegisterAvailable = true, bool $signedIn = true): array {
 		$request = $this->createMock(IRequest::class);
 
 		$fake = new class($interviewRow) {
@@ -238,7 +255,7 @@ class InterviewControllerTest extends TestCase {
 		$user->method('getUID')->willReturn('hr-admin');
 
 		$userSession = $this->createMock(IUserSession::class);
-		$userSession->method('getUser')->willReturn($user);
+		$userSession->method('getUser')->willReturn($signedIn === true ? $user : null);
 
 		$groupManager = $this->createMock(IGroupManager::class);
 		$groupManager->method('isAdmin')->willReturn($isAdmin);

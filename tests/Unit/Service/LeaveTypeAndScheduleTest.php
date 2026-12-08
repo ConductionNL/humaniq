@@ -106,6 +106,7 @@ class LeaveTypeAndScheduleTest extends TestCase {
 		$this->assertSame('Vakantie', ($byCode['label'] ?? null), 'The stored enum value must still find its type');
 		$this->assertSame('Vakantie', ($byUuid['label'] ?? null), 'A uuid reference resolves too');
 		$this->assertNull($this->resolver->resolve(request: ['leaveType' => 'zorgverlof'], types: $this->types()));
+		$this->assertNull($this->resolver->resolve(request: ['leaveType' => '  '], types: [['id' => '', 'code' => '']]), 'A request without a leave type resolves none, not a type without an id.');
 	}//end testAnOldRequestResolvesItsTypeByCode()
 
 	/**
@@ -425,4 +426,14 @@ class LeaveTypeAndScheduleTest extends TestCase {
 			$this->coverage->minimumOn(orgUnit: ['minimumPresentMonday' => 2], date: new DateTimeImmutable('2026-08-03'))
 		);
 	}//end testAZeroMinimumIsNoMinimum()
+
+	/**
+	 * A request without a start date is not measured against a notice period.
+	 *
+	 * @return void
+	 */
+	public function testARequestWithoutAStartIsNotMeasuredAgainstNotice(): void {
+		self::assertNull($this->conditions->refusal(['leaveType' => 'holiday'], ['code' => 'holiday', 'maxNoticeDays' => 30], new \DateTimeImmutable('2026-06-01')));
+	}//end testARequestWithoutAStartIsNotMeasuredAgainstNotice()
+
 }//end class

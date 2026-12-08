@@ -451,6 +451,38 @@ class EmployeeChangeRequestFlowTest extends TestCase {
 	}//end testAFieldTheWriterWasNotShownIsNoChange()
 
 	/**
+	 * A save that keeps the status, or moves it anywhere but a decision, is no decision: no stamps, no error.
+	 *
+	 * @return void
+	 */
+	public function testOnlyADecisionIsStamped(): void {
+		$none = ['stamps' => [], 'error' => null];
+
+		self::assertSame($none, $this->service->decide(['status' => 'ingediend'], ['status' => 'ingediend', 'toelichting' => 'typo']));
+		self::assertSame($none, $this->service->decide(['status' => 'goedgekeurd'], ['status' => 'goedgekeurd']));
+		self::assertSame($none, $this->service->decide(['status' => 'ingediend'], ['status' => 'ingetrokken']));
+		self::assertNotSame([], $this->service->decide(['status' => 'ingediend'], ['status' => 'goedgekeurd'])['stamps']);
+	}//end testOnlyADecisionIsStamped()
+
+	/**
+	 * The guard reads only employees: a salary field on another schema passes, and so does a create.
+	 *
+	 * @return void
+	 */
+	public function testTheGuardReadsOnlyEmployeeUpdates(): void {
+		$old = $this->employee();
+
+		$other = new ObjectUpdatingEvent($this->entity('req-x', array_merge($old, ['grossMonthlySalary' => 9000.0])), $this->entity('req-x', $old));
+		$this->guard->handle($other);
+		self::assertFalse($other->isPropagationStopped());
+		self::assertSame([], $other->getErrors());
+
+		$create = new ObjectCreatingEvent($this->entity(self::EMPLOYEE, array_merge($old, ['grossMonthlySalary' => 9000.0]), 'Employee'));
+		$this->guard->handle($create);
+		self::assertFalse($create->isPropagationStopped());
+	}//end testTheGuardReadsOnlyEmployeeUpdates()
+
+	/**
 	 * When the rules cannot be read, a change to an employee is refused.
 	 *
 	 * @return void

@@ -169,7 +169,7 @@ class LeaveBalanceProjectionServiceTest extends TestCase {
 	 *
 	 * @return array{0: LeaveBalanceProjectionService, 1: object}
 	 */
-	private function service(array $rowsBySchema = []): array {
+	private function service(array $rowsBySchema = [], ?LoggerInterface $logger = null): array {
 		$fake = $this->fakeObjectService($rowsBySchema);
 
 		$container = $this->createMock(ContainerInterface::class);
@@ -181,7 +181,7 @@ class LeaveBalanceProjectionServiceTest extends TestCase {
 		// createMock() answers a bool method with false.
 		$settings->method('isOpenRegisterAvailable')->willReturn(true);
 
-		$logger = $this->createMock(LoggerInterface::class);
+		$logger = ($logger ?? $this->createMock(LoggerInterface::class));
 
 		return [new LeaveBalanceProjectionService($container, $settings, $logger), $fake];
 
@@ -294,6 +294,46 @@ class LeaveBalanceProjectionServiceTest extends TestCase {
 
 		$this->assertNull($this->writtenUsedHours($fake), 'An unpaid approval must not move a balance');
 	}//end testATypeThatDrawsNoBalancePostsNothing()
+
+	/**
+	 * Unreadable leave types (a row that cannot be serialised) are logged and
+	 * the request projects as before, drawing from the balance, so a register
+	 * hiccup never stops counting.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-T01
+	 */
+	public function testUnreadableLeaveTypesProjectAsBefore(): void {
+		$request = [
+			'id' => 'req-1',
+			'employeeId' => 'emp-1',
+			'leaveType' => 'holiday',
+			'startDate' => '2026-03-02',
+			'endDate' => '2026-03-06',
+			'hours' => 40,
+			'status' => 'approved',
+		];
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->atLeastOnce())->method('info')
+			->with('humaniq: the leave types could not be read, so the balance projection ran as before: LeaveType unreadable');
+		$rows = $this->fixture([$request]);
+		$rows['LeaveType'] = [
+			new class implements \JsonSerializable {
+				/**
+				 * @return array<string, mixed>
+				 */
+				public function jsonSerialize(): array {
+					throw new \RuntimeException('LeaveType unreadable');
+				}//end jsonSerialize()
+			},
+		];
+
+		[$service, $fake] = $this->service($rows, $logger);
+		$service->projectForRequest($request);
+
+		$this->assertSame(40.0, $this->writtenUsedHours($fake));
+	}//end testUnreadableLeaveTypesProjectAsBefore()
 
 	/**
 	 * A request that is not approved contributes nothing.
@@ -573,6 +613,27 @@ class LeaveBalanceProjectionServiceTest extends TestCase {
 		$this->assertSame(['usedHours' => 3.44, 'underivable' => ['unknown']], $projection);
 
 	}//end testOnlyTheBalancesOwnApprovedRequestsCount()
+
+	/**
+	 * A request without a start date never counts; one without an end date counts in its start year only.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/leave-management/spec.md#REQ-LEAVE-POST-001
+	 */
+	public function testARequestCountsByItsStartYearWhenItHasNoEnd(): void {
+		$request = ['employeeId' => 'emp-1', 'leaveType' => 'holiday', 'status' => 'approved', 'hours' => 4];
+		$projection = LeaveHoursCalculator::usedHoursFor(
+			[
+				['id' => 'r-undated', 'endDate' => '2026-03-02'] + $request,
+				['id' => 'r-open', 'startDate' => '2026-03-02'] + $request,
+				['id' => 'r-open-2025', 'startDate' => '2025-12-30'] + $request,
+			],
+			$this->balance()
+		);
+
+		$this->assertSame(['usedHours' => 4.0, 'underivable' => []], $projection);
+	}//end testARequestCountsByItsStartYearWhenItHasNoEnd()
 
 	/**
 	 * A derived request spanning New Year splits across both years.

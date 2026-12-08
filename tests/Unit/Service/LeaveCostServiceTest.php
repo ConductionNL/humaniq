@@ -167,4 +167,41 @@ class LeaveCostServiceTest extends TestCase {
 		self::assertSame(16.0, $response->getData()['hours']);
 	}//end testAReadableRequestAnswersItsCost()
 
+	/**
+	 * Hours typed on the request are taken as entered and said so.
+	 *
+	 * @return void
+	 */
+	public function testHoursEnteredOnTheRequestAreLabelled(): void {
+		$cost = $this->service(['dates' => [], 'resolved' => true, 'reason' => null])->costOf(
+			['id' => 'lr-3', 'employeeId' => 'emp-part', 'leaveType' => 'holiday', 'startDate' => '2026-04-06', 'endDate' => '2026-04-06', 'hours' => 4]
+		);
+
+		self::assertSame('explicit', $cost['basis']);
+		self::assertSame('Hours entered on the request', $cost['years'][0]['basisLabel']);
+	}//end testHoursEnteredOnTheRequestAreLabelled()
+
+	/**
+	 * Without a working pattern each weekday is the contract average.
+	 *
+	 * @return void
+	 */
+	public function testWithoutAPatternEachDayIsTheContractAverage(): void {
+		$gateway = $this->createMock(HoursRegisterGateway::class);
+		$gateway->method('findFiltered')->willReturnCallback(static function (string $schema): array {
+			return ($schema === 'LeaveBalance' ? [['employeeId' => 'emp-full', 'leaveType' => 'holiday', 'year' => 2026, 'contractHoursPerWeek' => 40]] : []);
+		});
+		$calendar = $this->createMock(WorkingCalendarReader::class);
+		$calendar->method('nonWorkingDates')->willReturn(['dates' => [], 'resolved' => true, 'reason' => null]);
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->method('t')->willReturnArgument(0);
+
+		$cost = (new LeaveCostService($gateway, $calendar, $l10n))->costOf(
+			['id' => 'lr-4', 'employeeId' => 'emp-full', 'leaveType' => 'holiday', 'startDate' => '2026-04-07', 'endDate' => '2026-04-08']
+		);
+
+		self::assertSame(16.0, $cost['hours']);
+		self::assertSame('Contract hours, spread over five days', $cost['years'][0]['basisLabel']);
+		self::assertSame(['Working day, contract average', 'Working day, contract average'], array_column($cost['days'], 'label'));
+	}//end testWithoutAPatternEachDayIsTheContractAverage()
 }//end class

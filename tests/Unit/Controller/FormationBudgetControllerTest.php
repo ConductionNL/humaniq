@@ -94,13 +94,36 @@ class FormationBudgetControllerTest extends TestCase {
 	}//end testTheComparisonAnswersPerUnit()
 
 	/**
+	 * A comparison with a scenario of another administration is not found.
+	 *
+	 * @return void
+	 */
+	public function testAComparisonWithAForeignScenarioIsNotFound(): void {
+		$response = $this->controller('hr')->compare('sc-1', 'sc-other');
+
+		self::assertSame([404, ['message' => 'Scenario not found.']], [$response->getStatus(), $response->getData()]);
+		self::assertSame(404, $this->controller('hr')->compare('sc-gone', 'sc-1')->getStatus());
+	}//end testAComparisonWithAForeignScenarioIsNotFound()
+
+	/**
+	 * A signed-out caller reads no budget.
+	 *
+	 * @return void
+	 */
+	public function testASignedOutCallerReadsNoBudget(): void {
+		self::assertSame(403, $this->controller('hr', false)->budget('sc-1')->getStatus());
+		self::assertSame(403, $this->controller('hr', false)->compare('sc-1', 'sc-1')->getStatus());
+	}//end testASignedOutCallerReadsNoBudget()
+
+	/**
 	 * The controller for a caller with a role in ADM-001.
 	 *
-	 * @param string $role The caller's role.
+	 * @param string $role     The caller's role.
+	 * @param bool   $signedIn Whether a user is signed in.
 	 *
 	 * @return FormationBudgetController
 	 */
-	private function controller(string $role): FormationBudgetController {
+	private function controller(string $role, bool $signedIn = true): FormationBudgetController {
 		$rows = [
 			'FormationScenario' => [
 				['id' => 'sc-1', 'name' => 'Begroting 2027', 'year' => 2027, 'caoRaisePercentage' => 0, 'status' => 'concept', 'administrationId' => 'ADM-001'],
@@ -119,7 +142,7 @@ class FormationBudgetControllerTest extends TestCase {
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('caller');
 		$session = $this->createMock(IUserSession::class);
-		$session->method('getUser')->willReturn($user);
+		$session->method('getUser')->willReturn($signedIn === true ? $user : null);
 
 		return new FormationBudgetController(
 			$this->createMock(IRequest::class),

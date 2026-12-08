@@ -99,6 +99,20 @@ class PayrollGLPostServiceTest extends TestCase {
 			public array $saveFails = [];
 
 			/**
+			 * Filter fields whose lookups fail, whatever the schema.
+			 *
+			 * @var array<int, string>
+			 */
+			public array $filterFails = [];
+
+			/**
+			 * Schemas whose every lookup fails, filtered or not.
+			 *
+			 * @var array<int, string>
+			 */
+			public array $findFails = [];
+
+			/**
 			 * @param array<string, array<int, array<string, mixed>>> $rowsBySchema Seed rows keyed by schema.
 			 * @param bool $shillinqThrows Whether JournalEntry access throws.
 			 */
@@ -138,6 +152,10 @@ class PayrollGLPostServiceTest extends TestCase {
 			public function findAll(array $options = []): array {
 				if ($this->schema === 'JournalEntry' && $this->shillinqThrows === true) {
 					throw new \RuntimeException('shillinq register unavailable');
+				}
+
+				if (in_array($this->schema, $this->findFails, true) === true || array_intersect(array_keys((array)($options['filters'] ?? [])), $this->filterFails) !== []) {
+					throw new \RuntimeException('lookup failed');
 				}
 
 				if (isset($options['filters']) === true && in_array($this->schema, $this->lookupFails, true) === true) {
@@ -1095,4 +1113,169 @@ class PayrollGLPostServiceTest extends TestCase {
 		$this->assertContains('1730', array_column($entries[0]['lines'], 'accountNumber'));
 
 	}//end testARunWithPremiumsPostsThePensionLine()
+
+	/**
+	 * A stale pending GL post while shillinq is absent is left as it is and
+	 * the run is recorded as skipped for a later attempt.
+	 *
+	 * @return void
+	 */
+	public function testAStalePendingGlPostWithoutShillinqIsSkipped(): void {
+		[$service, $fake] = $this->service(['PayrollGLPost' => [['id' => 'gp-1', 'payrollRunId' => 'run-1', 'period' => '2026-05', 'status' => 'pending']]], shillinqInstalled: false);
+
+		$result = $service->postRun($this->payrollRun());
+
+		$this->assertSame('skipped-no-shillinq', $result['status']);
+		$saved = $this->savedFor($fake, 'PayrollGLPost');
+		$this->assertCount(1, $saved);
+		$this->assertNotSame('gp-1', $saved[0]['id'], 'the stale record is not superseded without shillinq');
+		$this->assertSame('skipped-no-shillinq', $saved[0]['status']);
+	}//end testAStalePendingGlPostWithoutShillinqIsSkipped()
+
+	/**
+	 * A stale pending GL post whose JournalEntry shillinq already holds is
+	 * not adopted when the run's totals can no longer make a journal: the
+	 * record fails and asks for a manual check of that entry.
+	 *
+	 * @return void
+	 */
+	public function testAStalePendingGlPostWithUnpostableTotalsFailsForAManualCheck(): void {
+		$rows = [
+			'PayrollGLPost' => [['id' => 'gp-1', 'payrollRunId' => 'run-1', 'period' => '2026-05', 'status' => 'pending']],
+			'JournalEntry' => [['id' => 'je-1', 'journalNumber' => 'HRMQ-LOON-2026-05-ADM-001']],
+		];
+		[$service, $fake] = $this->service($rows);
+
+		$result = $service->postRun($this->payrollRun(['totalNet' => 99999.00]));
+
+		$this->assertSame('failed', $result['status']);
+		$this->assertStringContainsString('Shillinq heeft al journaalpost HRMQ-LOON-2026-05-ADM-001 van een eerdere poging', $result['message']);
+		$saved = $this->savedFor($fake, 'PayrollGLPost');
+		$this->assertSame('gp-1', $saved[0]['id']);
+		$this->assertSame('failed', $saved[0]['status']);
+		$this->assertCount(0, $this->savedFor($fake, 'JournalEntry'));
+	}//end testAStalePendingGlPostWithUnpostableTotalsFailsForAManualCheck()
+
+	/**
+	 * When the journal-number lookup fails after the claim is written, the
+	 * claim is withdrawn and no JournalEntry is created.
+	 *
+	 * @return void
+	 */
+	public function testAFailedJournalNumberLookupWithdrawsTheClaim(): void {
+		[$service, $fake] = $this->service();
+		$fake->filterFails = ['journalNumber'];
+
+		$result = $service->postRun($this->payrollRun());
+
+		$this->assertSame('pending', $result['status']);
+		$saved = $this->savedFor($fake, 'PayrollGLPost');
+		$this->assertCount(2, $saved);
+		$this->assertSame('pending', $saved[0]['status']);
+		$this->assertSame('failed', $saved[1]['status']);
+		$this->assertStringStartsWith('Withdrawn: ', $saved[1]['errorMessage']);
+		$this->assertCount(0, $this->savedFor($fake, 'JournalEntry'));
+	}//end testAFailedJournalNumberLookupWithdrawsTheClaim()
+
+	/**
+	 * When the cost allocation and the claims' VAT cannot be read the run is
+	 * still posted, uncoded and without a VAT line, and both failures are logged.
+	 *
+	 * @return void
+	 */
+	public function testUnreadableAllocationsAndVatPostTheRunUncoded(): void {
+		[$service, $fake] = $this->service(['WageCostAllocation' => $this->allocationRows()]);
+		$fake->findFails = ['WageCostAllocation', 'Expense'];
+
+		$result = $service->postRun($this->payrollRun());
+
+		$this->assertSame('posted', $result['status']);
+		$lines = $this->savedFor($fake, 'JournalEntry')[0]['lines'];
+		$this->assertCount(4, $lines);
+		foreach ($lines as $line) {
+			$this->assertArrayNotHasKey('costCentre', $line);
+		}
+	}//end testUnreadableAllocationsAndVatPostTheRunUncoded()
+
+	/**
+	 * A stale pending GL post whose JournalEntry in shillinq carries other
+	 * totals than the run is not adopted: the record fails with both totals.
+	 *
+	 * @return void
+	 */
+	public function testAStalePendingGlPostIsNotAdoptedOntoAnEntryWithOtherTotals(): void {
+		$rows = [
+			'PayrollGLPost' => [['id' => 'gp-1', 'payrollRunId' => 'run-1', 'period' => '2026-05', 'status' => 'pending']],
+			'JournalEntry' => [['id' => 'je-1', 'journalNumber' => 'HRMQ-LOON-2026-05-ADM-001', 'lines' => [['side' => 'debit', 'amount' => 1.00], ['side' => 'credit', 'amount' => 1.00]]]],
+		];
+		[$service, $fake] = $this->service($rows);
+
+		$result = $service->postRun($this->payrollRun());
+
+		$this->assertSame('failed', $result['status']);
+		$this->assertStringStartsWith('Shillinq-journaalpost HRMQ-LOON-2026-05-ADM-001 heeft debet 1.00 en credit 1.00', $result['message']);
+		$saved = $this->savedFor($fake, 'PayrollGLPost');
+		$this->assertCount(1, $saved);
+		$this->assertSame(['gp-1', 'failed'], [$saved[0]['id'], $saved[0]['status']]);
+		$this->assertCount(0, $this->savedFor($fake, 'PayrollRun'));
+	}//end testAStalePendingGlPostIsNotAdoptedOntoAnEntryWithOtherTotals()
+
+	/**
+	 * The entry date of a period that is not a month cannot be derived.
+	 *
+	 * @return void
+	 */
+	public function testThePeriodEndDateOfANonMonthIsRefused(): void {
+		[$service] = $this->service();
+		$method = new \ReflectionMethod(PayrollGLPostService::class, 'periodEndDate');
+
+		$this->assertSame('2026-02-28', $method->invoke($service, '2026-02'));
+		$this->expectException(\InvalidArgumentException::class);
+		$method->invoke($service, '2026-P05');
+	}//end testThePeriodEndDateOfANonMonthIsRefused()
+
+	/**
+	 * A run that cannot be updated after posting is still reported posted;
+	 * the failure is logged.
+	 *
+	 * @return void
+	 */
+	public function testAPostedRunThatCannotBeUpdatedIsStillPosted(): void {
+		[$service, $fake] = $this->service();
+		$fake->saveFails = ['PayrollRun'];
+
+		$result = $service->postRun($this->payrollRun());
+
+		$this->assertSame('posted', $result['status']);
+		$this->assertCount(1, $this->savedFor($fake, 'JournalEntry'));
+		$this->assertCount(0, $this->savedFor($fake, 'PayrollRun'));
+	}//end testAPostedRunThatCannotBeUpdatedIsStillPosted()
+
+	/**
+	 * A run without an id is never written back.
+	 *
+	 * @return void
+	 */
+	public function testARunWithoutAnIdIsNotUpdated(): void {
+		[$service, $fake] = $this->service();
+
+		$method = new \ReflectionMethod(PayrollGLPostService::class, 'applySuccessToRun');
+		$method->invoke($service, ['period' => '2026-05'], 10.0, 5.0);
+
+		$this->assertSame([], $fake->saved);
+	}//end testARunWithoutAnIdIsNotUpdated()
+
+	/**
+	 * When the runs cannot be read, there is nothing to post.
+	 *
+	 * @return void
+	 */
+	public function testUnreadableRunsPostNothing(): void {
+		[$service, $fake] = $this->service(['PayrollRun' => [$this->payrollRun()]]);
+		$fake->findFails = ['PayrollRun'];
+
+		$this->assertSame([], $service->postApprovedRuns('2026-05'));
+		$this->assertSame([], $fake->saved);
+	}//end testUnreadableRunsPostNothing()
+
 }//end class

@@ -29,6 +29,8 @@ namespace OCA\Humaniq\Tests\Unit\Lifecycle;
 
 use OCA\Humaniq\Lifecycle\PayrollRunApprovedGuard;
 use OCA\Humaniq\Tests\Unit\Support\FakeSlugResolver;
+use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Lifecycle\LifecycleGuardContext;
 use OCP\IAppConfig;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -332,5 +334,24 @@ class PayrollRunApprovedGuardTest extends TestCase {
 
 		$this->assertFalse($this->guardWithRun(new \stdClass())->check(['payrollRunId' => 'run-1'], 'controleren', 'alice')->isAllowed());
 	}//end testAnEntityIsReadAndAnUnreadableShapeIsRefused()
+
+	/**
+	 * A transition decides on the stored run reference, never on one the payload swaps in.
+	 *
+	 * @return void
+	 */
+	public function testATransitionDecidesOnTheStoredRunReference(): void {
+		$guard = $this->guardWithRun(['id' => 'run-1', 'status' => 'approved']);
+		$context = static function (array $stored, array $incoming): LifecycleGuardContext {
+			$entity = new ObjectEntity();
+			$entity->setUuid('filing-1');
+			$entity->setObject($stored);
+
+			return new LifecycleGuardContext(object: $incoming, stored: $entity, action: 'controleren', userId: 'alice');
+		};
+
+		$this->assertFalse($guard->checkTransition($context(['payrollRunId' => ''], ['payrollRunId' => 'run-1']))->isAllowed(), 'a payload cannot supply the missing run');
+		$this->assertTrue($guard->checkTransition($context(['payrollRunId' => 'run-1'], ['payrollRunId' => '']))->isAllowed(), 'a payload cannot blank the stored run');
+	}//end testATransitionDecidesOnTheStoredRunReference()
 
 }//end class

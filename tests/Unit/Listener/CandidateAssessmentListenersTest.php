@@ -87,6 +87,19 @@ class CandidateAssessmentListenersTest extends TestCase {
 	}//end testAnEvaluationIsStampedWithTheSignedInUser()
 
 	/**
+	 * A create of anything other than an evaluation is not stamped.
+	 *
+	 * @return void
+	 */
+	public function testAnotherSchemaIsNotStamped(): void {
+		$event = new ObjectCreatingEvent($this->entity('Vacancy', ['title' => 'Payroll specialist']));
+
+		$this->evaluationListener('manager.one')->handle($event);
+
+		self::assertSame([], $event->getModifiedData());
+	}//end testAnotherSchemaIsNotStamped()
+
+	/**
 	 * An edit cannot move an evaluation to another evaluator.
 	 *
 	 * @return void

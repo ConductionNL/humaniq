@@ -112,4 +112,81 @@ final class AnalyticsBillableShareControllerTest extends TestCase {
 		self::assertSame(200, $people->getStatus());
 		self::assertSame((new \DateTimeImmutable('first day of last month'))->format('Y-m'), $people->getData()['period'], 'The previous month by default.');
 	}//end testTheReadsAreGuarded()
+
+	/**
+	 * A controller whose access lookup and obligations are the given doubles.
+	 *
+	 * @param string|null                 $uid         The signed-in user.
+	 * @param AnalyticsAccess             $access      The access double.
+	 * @param ObligationsServiceInterface $obligations The obligations double.
+	 * @param LoggerInterface             $logger      The logger double.
+	 *
+	 * @return AnalyticsController
+	 */
+	private function failing(?string $uid, AnalyticsAccess $access, ObligationsServiceInterface $obligations, LoggerInterface $logger): AnalyticsController {
+		$session = $this->createMock(IUserSession::class);
+		$user = null;
+		if ($uid !== null) {
+			$user = $this->createMock(IUser::class);
+			$user->method('getUID')->willReturn($uid);
+		}
+
+		$session->method('getUser')->willReturn($user);
+
+		return new AnalyticsController(
+			$this->createMock(IRequest::class),
+			$this->createMock(AnalyticsServiceInterface::class),
+			$obligations,
+			$access,
+			$this->createMock(SeriesLatestInterface::class),
+			$session,
+			$logger,
+			new BillableShareService($this->createMock(AnalyticsService::class), new UnitMembership(), $access)
+		);
+	}//end failing()
+
+	/**
+	 * A billable share that fails unexpectedly is logged by exception class and answered 500.
+	 *
+	 * @return void
+	 */
+	public function testAFailingBillableShareIs500(): void {
+		$access = $this->createMock(AnalyticsAccess::class);
+		$access->method('activeAdministration')->willThrowException(new \RuntimeException('db: secret'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::once())->method('error')->with('AnalyticsController: the billable share could not be computed.', ['exceptionClass' => \RuntimeException::class]);
+
+		$response = $this->failing('boss', $access, $this->createMock(ObligationsServiceInterface::class), $logger)->billableShare();
+
+		self::assertSame([500, ['message' => 'Analytics unavailable']], [$response->getStatus(), $response->getData()]);
+	}//end testAFailingBillableShareIs500()
+
+	/**
+	 * The obligations: signed out 401, no administration 403, a failure 500, else the administration's list.
+	 *
+	 * @return void
+	 */
+	public function testTheObligationsAreGuarded(): void {
+		$access = $this->createMock(AnalyticsAccess::class);
+		$access->method('fullReaderAdministration')->willReturnCallback(static fn (string $uid): ?string => ($uid === 'hr' ? 'adm-1' : null));
+		$quiet = $this->createMock(LoggerInterface::class);
+		$quiet->expects(self::never())->method('error');
+
+		$never = $this->createMock(ObligationsServiceInterface::class);
+		$never->expects(self::never())->method('getObligations');
+		self::assertSame([401, ['message' => 'Unauthorized']], [($r = $this->failing(null, $access, $never, $quiet)->obligations())->getStatus(), $r->getData()]);
+		self::assertSame(403, $this->failing('clerk', $access, $never, $quiet)->obligations()->getStatus());
+
+		$listed = $this->createMock(ObligationsServiceInterface::class);
+		$listed->expects(self::once())->method('getObligations')->with('adm-1')->willReturn([['id' => 'ob-1']]);
+		$ok = $this->failing('hr', $access, $listed, $quiet)->obligations();
+		self::assertSame([200, ['obligations' => [['id' => 'ob-1']]]], [$ok->getStatus(), $ok->getData()]);
+
+		$broken = $this->createMock(ObligationsServiceInterface::class);
+		$broken->method('getObligations')->willThrowException(new \RuntimeException('db: secret'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::once())->method('error')->with('AnalyticsController: the obligations could not be computed.', ['exceptionClass' => \RuntimeException::class]);
+		$failed = $this->failing('hr', $access, $broken, $logger)->obligations();
+		self::assertSame([500, ['message' => 'Analytics unavailable']], [$failed->getStatus(), $failed->getData()]);
+	}//end testTheObligationsAreGuarded()
 }//end class

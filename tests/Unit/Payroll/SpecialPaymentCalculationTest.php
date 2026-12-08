@@ -197,6 +197,29 @@ class SpecialPaymentCalculationTest extends TestCase {
 	}//end testAPackWithoutTheSpecialInputRefusesASpecialPayment()
 
 	/**
+	 * A pack that cannot withhold a pension premium refuses it rather than dropping it.
+	 *
+	 * @return void
+	 */
+	public function testAPackWithoutThePensionInputRefusesAPensionPremium(): void {
+		$source = $this->createMock(PackSourceInterface::class);
+		$source->method('activePack')->willReturn(new JurisdictionPack(PackFixtures::pack(tables: 'nl-2026')));
+		$calculator = new PayrollCalculator(packs: new PackRepository($source));
+		$input = new CalculationInput(
+			wage: new CalculationWage(grossMonthlySalaryCents: 380000, dateOfBirth: '1990-04-12', period: '2026-05'),
+			levies: new CalculationLevies(
+				wageTax: new WageTaxElection(taxTableColor: 'wit', loonheffingskortingToegepast: true),
+				insurance: new InsuranceTariffs(awfTariff: 'low', aofTariff: 'laag', whkPercentage: 1.52)
+			),
+			pension: new \OCA\Humaniq\Payroll\PensionPremium(pensionBaseCents: 250000, employeePercentage: 5.0, employerPercentage: 10.0)
+		);
+
+		$this->expectException(DslException::class);
+		$this->expectExceptionMessage('declareert geen invoer "pensionBase"; een pensioenpremie kan er niet mee worden berekend.');
+		$calculator->calculate($input, TaxTables::load('nl-2026'));
+	}//end testAPackWithoutThePensionInputRefusesAPensionPremium()
+
+	/**
 	 * Negative amounts are refused.
 	 *
 	 * @return void

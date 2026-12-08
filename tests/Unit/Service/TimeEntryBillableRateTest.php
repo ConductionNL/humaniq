@@ -221,4 +221,27 @@ final class TimeEntryBillableRateTest extends TestCase {
 		$without = new TimeEntryEventService($this->createMock(ContainerInterface::class), $this->createMock(IEventDispatcher::class), $this->createMock(LoggerInterface::class));
 		self::assertArrayNotHasKey('projects', $without->buildApprovedEvent(['id' => 'ts-1'])['data'], 'Without a store the envelope keeps its earlier shape.');
 	}//end testTheApprovedEventCarriesHoursAndAmountPerProject()
+
+	/**
+	 * humaniq's own write and an event that is no save pass without a stamp or a lookup.
+	 *
+	 * @return void
+	 */
+	public function testInternalWritesAndOtherEventsAreLeftAlone(): void {
+		$gateway = $this->createMock(HoursRegisterGateway::class);
+		$gateway->expects(self::never())->method('resolveSchemaSlug');
+		$entity = new ObjectEntity();
+		$entity->setSchema('TimeEntry');
+		$entity->setObject(['billable' => true, 'projectId' => 'p-95', 'hours' => 3]);
+
+		$internal = $this->createMock(InternalWriteMarker::class);
+		$internal->method('isInternal')->willReturn(true);
+		$event = new ObjectCreatingEvent($entity);
+		(new TimeEntryRateListener($gateway, $this->reader(['p-95' => ['hourlyRate' => 95]]), $internal))->handle($event);
+		self::assertSame([], $event->getModifiedData());
+
+		$other = new \OCA\OpenRegister\Event\ObjectDeletingEvent($entity);
+		(new TimeEntryRateListener($gateway, $this->reader(['p-95' => ['hourlyRate' => 95]]), $this->createMock(InternalWriteMarker::class)))->handle($other);
+		self::assertFalse($other->isPropagationStopped());
+	}//end testInternalWritesAndOtherEventsAreLeftAlone()
 }//end class

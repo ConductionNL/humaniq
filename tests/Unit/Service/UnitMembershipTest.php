@@ -163,6 +163,22 @@ class UnitMembershipTest extends TestCase {
 	}//end testTheWindowCountsWholeDays()
 
 	/**
+	 * A date that cannot be read bounds nothing: the range covers the window on that side.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableDateBoundsNothing(): void {
+		$contracts = [
+			['employeeId' => 'emp-1', 'startDate' => 'begin of time', 'endDate' => '2026-06-15'],
+			['employeeId' => 'emp-2', 'startDate' => '2026-06-16', 'endDate' => '2026-13-45'],
+		];
+
+		$shares = (new UnitMembership())->contractShares($contracts, new DateTimeImmutable('2026-06-01'), new DateTimeImmutable('2026-06-30'));
+
+		$this->assertSame(['emp-1' => 0.5, 'emp-2' => 0.5], $shares);
+	}//end testAnUnreadableDateBoundsNothing()
+
+	/**
 	 * A manager leads the units whose manager is their employee record; a
 	 * user who manages nothing leads nothing.
 	 *

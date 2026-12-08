@@ -594,6 +594,48 @@ class AnalyticsServiceTest extends TestCase {
 	}//end buildService()
 
 	/**
+	 * A failing read is logged and reads as no rows, never as an error.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableSchemaIsLoggedAndReadsAsNoRows(): void {
+		$objects = new class {
+			/**
+			 * @param string $register Ignored.
+			 *
+			 * @return self
+			 */
+			public function setRegister(string $register): self {
+				return $this;
+			}
+
+			/**
+			 * @param string $schema Ignored.
+			 *
+			 * @return self
+			 */
+			public function setSchema(string $schema): self {
+				return $this;
+			}
+
+			/**
+			 * @param array<string, mixed> $config Ignored.
+			 * @param bool                 $rbac   Ignored.
+			 *
+			 * @return array<int, mixed>
+			 */
+			public function findAll(array $config = [], bool $rbac = true): array {
+				throw new \RuntimeException('schema Payslip not found');
+			}
+		};
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('AnalyticsService: could not load Payslip: schema Payslip not found');
+
+		$this->assertSame([], $this->buildServiceWithObjectService($objects, $logger)->rowsFor('Payslip', 'ADM-001'));
+	}//end testAnUnreadableSchemaIsLoggedAndReadsAsNoRows()
+
+	/**
 	 * REQ-RFA-002: payslip amounts a team leader may not read one by one
 	 * still feed the unit's wage cost, so the figures read the register past
 	 * the per-field strip.
@@ -614,11 +656,12 @@ class AnalyticsServiceTest extends TestCase {
 	 * (so a test can inspect the fake afterwards — e.g. which schemas were
 	 * queried).
 	 *
-	 * @param object $objectService The fake ObjectService.
+	 * @param object               $objectService The fake ObjectService.
+	 * @param LoggerInterface|null $logger        The logger, a plain mock when null.
 	 *
 	 * @return AnalyticsService
 	 */
-	private function buildServiceWithObjectService(object $objectService): AnalyticsService {
+	private function buildServiceWithObjectService(object $objectService, ?LoggerInterface $logger = null): AnalyticsService {
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->with('OCA\OpenRegister\Service\ObjectService')->willReturn($objectService);
 
@@ -626,7 +669,7 @@ class AnalyticsServiceTest extends TestCase {
 		$settings->method('getRegisterSlug')->willReturn('humaniq');
 		$settings->method('isOpenRegisterAvailable')->willReturn(true);
 
-		$logger = $this->createMock(LoggerInterface::class);
+		$logger = ($logger ?? $this->createMock(LoggerInterface::class));
 
 		return new AnalyticsService($container, $settings, $logger, new AnalyticsCalculators(new AbsenceRateService(), new Percentile()));
 	}//end buildServiceWithObjectService()

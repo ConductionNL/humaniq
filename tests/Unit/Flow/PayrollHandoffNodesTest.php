@@ -94,6 +94,8 @@ class PayrollHandoffNodesTest extends FlowNodeTestCase {
 
 		$this->assertSame('humaniq.payroll-glpost', $glpost->getId());
 		$this->assertSame('humaniq.payroll-netpay', $netpay->getId());
+		$this->assertSame('Post the approved payroll run as a balanced journal entry in the bookkeeping app.', $glpost->getDescription());
+		$this->assertSame('Prepare the SEPA payment batch that pays each employee the net wage of the payroll run.', $netpay->getDescription());
 	}//end testIdentities()
 
 	/**
