@@ -358,4 +358,20 @@ class ReservationPayoutRunServiceTest extends TestCase {
 		self::assertEquals(['status' => 'calculated', 'payslipId' => 'ps-own', 'payrollRunId' => 'run-may', 'period' => '2026-05', 'userId' => 'jansen'], array_intersect_key($this->saves[0]['payload'], array_flip(['status', 'payslipId', 'payrollRunId', 'period', 'userId'])));
 		self::assertSame([['rp-stale', 'ReservationPayout']], $this->deletes);
 	}//end testARecalculationUpsertsAndRemovesStalePayouts()
+
+	/**
+	 * The schedule reads only the administration's own row; another administration's leaves the defaults.
+	 *
+	 * @return void
+	 */
+	public function testTheScheduleReadsOnlyTheAdministrationsOwnRow(): void {
+		$rows = [
+			['administrationId' => 'ADM-002', 'holidayAllowancePayout' => 'per-period', 'holidayAllowanceMonth' => 6, 'endOfYearMonth' => 11, 'ikbPayOutRemainder' => true],
+			['administrationId' => 'ADM-001', 'holidayAllowanceMonth' => 13],
+		];
+
+		self::assertSame(ReservationPayoutRunService::DEFAULT_SCHEDULE, \OCA\Humaniq\Service\ReservationPeriods::schedule($rows, 'ADM-003'));
+		self::assertSame(['holidayAllowancePayout' => 'yearly', 'holidayAllowanceMonth' => 5, 'endOfYearMonth' => 12, 'ikbPayOutRemainder' => false], \OCA\Humaniq\Service\ReservationPeriods::schedule($rows, 'ADM-001'));
+		self::assertSame(['holidayAllowancePayout' => 'per-period', 'holidayAllowanceMonth' => 6, 'endOfYearMonth' => 11, 'ikbPayOutRemainder' => true], \OCA\Humaniq\Service\ReservationPeriods::schedule($rows, 'ADM-002'));
+	}//end testTheScheduleReadsOnlyTheAdministrationsOwnRow()
 }//end class
