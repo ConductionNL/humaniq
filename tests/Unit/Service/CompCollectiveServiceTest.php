@@ -556,4 +556,72 @@ class CompCollectiveServiceTest extends TestCase {
 		);
 		self::assertSame([['id' => $ids[self::id('emp-bakker')], 'action' => 'approve', 'data' => ['approvedBy' => 'sjansen', 'decisionReason' => 'Goed werk']]], $this->transitions);
 	}//end testTheWholeApprovalOutcome()
+
+	/**
+	 * Replace fields of the collective cycle fixture.
+	 *
+	 * @param array<string, mixed> $fields The fields to set.
+	 *
+	 * @return void
+	 */
+	private function amendCollective(array $fields): void {
+		$this->rows['CompReviewCycle'][0] = array_merge($this->rows['CompReviewCycle'][0], $fields);
+	}//end amendCollective()
+
+	/**
+	 * A closed, raise-less or undated collective cycle is refused before any employee is read.
+	 *
+	 * @return void
+	 */
+	public function testAnUnusableCollectiveCycleIsRefused(): void {
+		$cases = [
+			'refused-cycle-closed' => [['status' => 'closed'], 'Deze beloningsronde is gesloten.'],
+			'refused-no-raise' => [['raisePercentage' => 0, 'raiseAmountCents' => null], 'Deze collectieve ronde heeft geen percentage of bedrag.'],
+			'refused-no-effective-date' => [['effectiveDate' => '  '], 'Deze ronde heeft geen ingangsdatum.'],
+		];
+		$original = $this->rows['CompReviewCycle'][0];
+		foreach ($cases as $status => [$fields, $message]) {
+			$this->rows['CompReviewCycle'][0] = array_merge($original, $fields);
+			$result = $this->service()->proposeForCycle(self::id('cycle-collective'), 'salarisadmin');
+
+			self::assertSame(['status' => $status, 'message' => $message], $result, $status);
+		}
+
+		self::assertSame([], $this->saved);
+	}//end testAnUnusableCollectiveCycleIsRefused()
+
+	/**
+	 * An org-unit scope keeps only the employees placed in that unit on the effective date.
+	 *
+	 * @return void
+	 */
+	public function testAnOrgUnitScopeKeepsOnlyThePlacedEmployees(): void {
+		$this->amendCollective(['scope' => ['administrationId' => 'ADM-001', 'orgUnitId' => 'unit-1']]);
+		$this->rows['OrgAssignment'] = [
+			['id' => 'oa-1', 'employeeId' => self::id('emp-jansen'), 'orgUnitId' => 'unit-1', 'startDate' => '2025-01-01', 'endDate' => null],
+			['id' => 'oa-2', 'employeeId' => self::id('emp-devries'), 'orgUnitId' => 'unit-1', 'startDate' => '2025-01-01', 'endDate' => '2026-03-31'],
+			['id' => 'oa-3', 'employeeId' => self::id('emp-bakker'), 'orgUnitId' => 'unit-2', 'startDate' => '2025-01-01', 'endDate' => null],
+		];
+
+		$result = $this->service()->proposeForCycle(self::id('cycle-collective'), 'salarisadmin', true);
+
+		self::assertSame(1, $result['wouldCreate']);
+		self::assertSame([self::id('emp-jansen')], array_column($result['rows'], 'employeeId'));
+		self::assertSame([], $this->saved);
+	}//end testAnOrgUnitScopeKeepsOnlyThePlacedEmployees()
+
+	/**
+	 * A CAO scope keeps only the employees whose covering contract carries that CAO.
+	 *
+	 * @return void
+	 */
+	public function testACaoScopeKeepsOnlyTheCoveredEmployees(): void {
+		$this->amendCollective(['scope' => ['administrationId' => 'ADM-001', 'cao' => 'CAO-X']]);
+		$this->rows['EmploymentContract'][0]['cao'] = 'CAO-X';
+		$this->rows['EmploymentContract'][1]['cao'] = 'CAO-Y';
+
+		$result = $this->service()->proposeForCycle(self::id('cycle-collective'), 'salarisadmin', true);
+
+		self::assertSame([self::id('emp-jansen')], array_column($result['rows'], 'employeeId'));
+	}//end testACaoScopeKeepsOnlyTheCoveredEmployees()
 }//end class
