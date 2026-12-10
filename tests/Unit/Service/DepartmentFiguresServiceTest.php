@@ -327,4 +327,21 @@ class DepartmentFiguresServiceTest extends TestCase {
 		return new DepartmentFiguresService($analytics, new UnitMembership(), new WorkforceReportSettings(AppConfigValues::answer($this->createMock(IAppConfig::class), ['department_figures_minimum_members' => $minimum])), new DepartmentFigureCalculators(new DepartmentFigures(), new AbsenceRateService()));
 	}//end buildService()
 
+	/**
+	 * A unit outside the administration answers null, and a period that is
+	 * neither a month nor a known window is refused.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownUnitIsNullAndAnUnknownPeriodIsRefused(): void {
+		$service = $this->buildService($this->organisation(), 0);
+
+		$this->assertNull($service->unitFigures('ADM-001', 'nowhere', '2026-06', 0));
+		$this->assertSame('burgerzaken', $service->unitFigures('ADM-001', 'burgerzaken', '2026-06', 0)['id']);
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('Invalid period');
+		$service->unitFigures('ADM-001', 'burgerzaken', 'fortnight', 0);
+	}//end testAnUnknownUnitIsNullAndAnUnknownPeriodIsRefused()
+
 }//end class

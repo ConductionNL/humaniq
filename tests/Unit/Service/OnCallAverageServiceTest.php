@@ -91,4 +91,18 @@ class OnCallAverageServiceTest extends TestCase {
 		self::assertFalse($rows[0]['offerDue']);
 		self::assertSame('2026-01-05', $rows[0]['countedFrom']);
 	}//end testTheWindowIsCutToTheContract()
+
+	/**
+	 * The window: a year back from `to` by default, and null for a `to` that
+	 * is not a day or a `from` after it.
+	 *
+	 * @return void
+	 */
+	public function testTheWindowDefaultsAndRefusesWhatIsNotADay(): void {
+		$service = new OnCallAverageService();
+
+		self::assertSame(['2025-07-01', '2026-06-30'], $service->window(null, '2026-06-30'));
+		self::assertNull($service->window('2026-01-01', '30-06-2026'));
+		self::assertNull($service->window('2026-07-01', '2026-06-30'));
+	}//end testTheWindowDefaultsAndRefusesWhatIsNotADay()
 }//end class

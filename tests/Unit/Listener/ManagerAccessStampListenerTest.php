@@ -170,4 +170,19 @@ class ManagerAccessStampListenerTest extends TestCase {
 		self::assertSame([RefreshManagerAccessNowJob::class, RefreshManagerAccessNowJob::class], $queued);
 	}//end testAnOrgOrDeputyChangeQueuesOneRefresh()
 
+	/**
+	 * A pre-save event is not an org change: nothing is resolved or queued.
+	 *
+	 * @return void
+	 */
+	public function testAPreSaveEventQueuesNothing(): void {
+		$jobs = $this->createMock(IJobList::class);
+		$jobs->expects($this->never())->method('add');
+		$gateway = $this->createMock(\OCA\Humaniq\Service\HoursRegisterGateway::class);
+		$gateway->expects($this->never())->method('resolveSchemaSlug');
+		$listener = new ManagerAccessOrgChangeListener(jobList: $jobs, gateway: $gateway);
+
+		$listener->handle(new ObjectCreatingEvent($this->entity('ManagerDeputy', 'dep-1', [])));
+	}//end testAPreSaveEventQueuesNothing()
+
 }//end class

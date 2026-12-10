@@ -338,6 +338,32 @@ class AnnouncementServiceTest extends TestCase {
 	}//end service()
 
 	/**
+	 * Only a create is checked, and humaniq's own writes pass unstamped.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-002
+	 */
+	public function testTheListenerIgnoresOtherEventsAndInternalWrites(): void {
+		$announcements = $this->createMock(\OCA\Humaniq\Kernel\Contracts\AnnouncementServiceInterface::class);
+		$announcements->expects($this->never())->method('place');
+		$marker = new InternalWriteMarker();
+		$listener = new AnnouncementConfirmationListener(
+			announcements: $announcements,
+			userSession: $this->createMock(IUserSession::class),
+			marker: $marker,
+			logger: new NullLogger()
+		);
+
+		$listener->handle(new \OCP\EventDispatcher\Event());
+
+		$own = new ObjectCreatingEvent($this->confirmation(['announcementId' => 'ann-all']));
+		$marker->runInternal(fn () => $listener->handle($own));
+		self::assertSame([], $own->getModifiedData());
+		self::assertSame([], $own->getErrors());
+	}//end testTheListenerIgnoresOtherEventsAndInternalWrites()
+
+	/**
 	 * The listener for a caller.
 	 *
 	 * @param string $uid The caller.
