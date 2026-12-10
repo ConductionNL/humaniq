@@ -71,10 +71,8 @@ class InterviewInterviewersListener implements IEventListener {
 			return;
 		}
 
-		$entity = $event->getObject();
-		if ($event instanceof ObjectUpdatingEvent) {
-			$entity = $event->getNewObject();
-		}
+		// ObjectUpdatingEvent has no getObject(); calling it first fatals every update.
+		$entity = ($event instanceof ObjectUpdatingEvent) ? $event->getNewObject() : $event->getObject();
 
 		$record = ($entity->getObject() ?? []);
 		if (array_key_exists('interviewers', $record) === false || $record['interviewers'] === null) {

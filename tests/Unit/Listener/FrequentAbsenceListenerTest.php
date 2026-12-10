@@ -226,4 +226,30 @@ class FrequentAbsenceListenerTest extends TestCase {
 		self::assertTrue($this->stored('case-oct')['frequentAbsence']);
 	}//end testTheDefaultsAreThreeInTwelveMonths()
 
+	/**
+	 * A count that fails is logged as a warning and never breaks the save.
+	 *
+	 * @return void
+	 */
+	public function testAFailingCountIsOnlyAWarning(): void {
+		$service = $this->createMock(FrequentAbsenceService::class);
+		$service->expects(self::once())->method('stamp')->willThrowException(new \RuntimeException('register down'));
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects(self::once())->method('warning')
+			->with('humaniq: FrequentAbsenceListener could not count a sickness case', ['exception' => 'register down']);
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('getRegisterSlug')->willReturn('humaniq');
+		$gateway = new HoursRegisterGateway(
+			container: new FakeContainer([
+				'OCA\OpenRegister\Service\ObjectService' => $this->store,
+				'OCA\OpenRegister\Db\SchemaMapper' => new FakeSchemaMapper(),
+			]),
+			settingsService: $settings,
+			orgResolution: new OrgResolutionService()
+		);
+		$listener = new FrequentAbsenceListener(service: $service, marker: $this->marker, gateway: $gateway, logger: $logger);
+
+		$listener->handle(new ObjectCreatedEvent($this->entity('case-apr', $this->stored('case-apr'))));
+	}//end testAFailingCountIsOnlyAWarning()
+
 }//end class
