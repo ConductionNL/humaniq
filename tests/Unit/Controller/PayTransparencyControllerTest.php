@@ -51,11 +51,12 @@ class PayTransparencyControllerTest extends TestCase {
 	/**
 	 * Build the controller for a caller with the given administration role.
 	 *
-	 * @param string $role The role in ADM-001.
+	 * @param string $role         The role in ADM-001.
+	 * @param int    $minimumGroup The fewest women and men a group needs.
 	 *
 	 * @return PayTransparencyController
 	 */
-	private function controller(string $role): PayTransparencyController {
+	private function controller(string $role, int $minimumGroup = 2): PayTransparencyController {
 		$rows = ['Employee' => [], 'EmploymentContract' => [], 'Payslip' => [], 'Normfunctie' => [['id' => 'nf-1', 'payCategory' => 'Uitvoerend']]];
 		foreach (['w1' => 'woman', 'w2' => 'woman', 'm1' => 'man', 'm2' => 'man', 'x1' => 'woman'] as $id => $gender) {
 			$administration = $id === 'x1' ? 'ADM-002' : 'ADM-001';
@@ -73,7 +74,7 @@ class PayTransparencyControllerTest extends TestCase {
 		$user->method('getUID')->willReturn('caller');
 		$session = $this->createMock(IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$settings = new PayTransparencySettings(AppConfigValues::answer($this->createMock(IAppConfig::class), ['pay_transparency_minimum_group' => 2]));
+		$settings = new PayTransparencySettings(AppConfigValues::answer($this->createMock(IAppConfig::class), ['pay_transparency_minimum_group' => $minimumGroup]));
 		$time = $this->createMock(ITimeFactory::class);
 		$time->method('now')->willReturn(new DateTimeImmutable('2027-02-01T10:00:00Z'));
 		$l10n = $this->createMock(IL10N::class);
@@ -149,5 +150,18 @@ class PayTransparencyControllerTest extends TestCase {
 		$this->assertStringContainsString('"All employees","2","2","","10.0","10.0"', $lines[1]);
 		$this->assertStringStartsWith('"Uitvoerend"', $lines[2]);
 	}//end testTheExportIsACsv()
+
+	/**
+	 * A group below the minimum size is exported without any figure.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/pay-transparency/spec.md#REQ-PTR-002
+	 */
+	public function testATooSmallGroupIsExportedWithoutFigures(): void {
+		$lines = explode("\n", trim($this->controller(role: 'hr', minimumGroup: 3)->export(year: '2026')->render()));
+
+		$this->assertSame('"All employees","","","Too small to report","","","","","",""', $lines[1]);
+	}//end testATooSmallGroupIsExportedWithoutFigures()
 
 }//end class
