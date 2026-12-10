@@ -49,10 +49,12 @@ class LoonaangifteMessageControllerTest extends TestCase {
 	 * @param array<string, list<array<string, mixed>>>     $readable The rows per schema the caller may read.
 	 * @param LoonaangifteMessageService|null               $service  The service.
 	 * @param LoonaangifteCorrectionService|null            $corrections The correction service.
+	 * @param bool                                          $hrOnly   Whether the caller is HR outside payroll.
+	 * @param bool                                          $openRegister Whether OpenRegister is available.
 	 *
 	 * @return LoonaangifteMessageController
 	 */
-	private function controller(bool $payroll, array $readable, ?LoonaangifteMessageService $service = null, ?LoonaangifteCorrectionService $corrections = null, bool $hrOnly = false): LoonaangifteMessageController {
+	private function controller(bool $payroll, array $readable, ?LoonaangifteMessageService $service = null, ?LoonaangifteCorrectionService $corrections = null, bool $hrOnly = false, bool $openRegister = true): LoonaangifteMessageController {
 		$objects = new class($readable) {
 
 			/**
@@ -79,6 +81,10 @@ class LoonaangifteMessageControllerTest extends TestCase {
 					throw new \RuntimeException('Forbidden');
 				}
 
+				if ($id === 'no-id') {
+					return ['period' => '2026-06', 'status' => 'concept'];
+				}
+
 				foreach (($this->readable[$schema] ?? []) as $row) {
 					if (($row['id'] ?? '') === $id) {
 						return $row;
@@ -92,7 +98,7 @@ class LoonaangifteMessageControllerTest extends TestCase {
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn($objects);
 		$settings = $this->createMock(SettingsService::class);
-		$settings->method('isOpenRegisterAvailable')->willReturn(true);
+		$settings->method('isOpenRegisterAvailable')->willReturn($openRegister);
 		$settings->method('getRegisterSlug')->willReturn('humaniq');
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('payroll-1');
@@ -135,6 +141,23 @@ class LoonaangifteMessageControllerTest extends TestCase {
 		$this->assertSame(404, $controller->render('f-x')->getStatus());
 		$this->assertSame(400, $controller->render(' ')->getStatus());
 	}//end testAnUnreadableFilingIs404()
+
+	/**
+	 * Without OpenRegister no filing is readable, and a stored filing that
+	 * does not echo its id is handed on under the id it was asked by.
+	 *
+	 * @return void
+	 */
+	public function testWithoutOpenRegisterIs404AndAMissingIdIsFilledIn(): void {
+		$this->assertSame(404, $this->controller(true, ['LoonaangifteFiling' => [['id' => 'f-1']]], openRegister: false)->render('f-1')->getStatus());
+
+		$service = $this->createMock(LoonaangifteMessageService::class);
+		$service->expects($this->once())->method('render')
+			->with(['period' => '2026-06', 'status' => 'concept', 'id' => 'no-id'], 'payroll-1')
+			->willReturn(['status' => 'rendered', 'filingId' => 'no-id', 'blockingFindings' => 0, 'warningFindings' => 0]);
+
+		$this->assertSame(200, $this->controller(true, [], $service)->render('no-id')->getStatus());
+	}//end testWithoutOpenRegisterIs404AndAMissingIdIsFilledIn()
 
 	/**
 	 * Payroll renders a readable filing: 200 when rendered, 409 when blocked
