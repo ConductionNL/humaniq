@@ -75,7 +75,7 @@
     "@nextcloud/stylelint-config": "^3.2.2",
     "@nextcloud/webpack-vue-config": "^7.1.0",
     "@playwright/test": "^1.65.1",
-    "@typescript-eslint/parser": "^8.71.0",
+    "@typescript-eslint/parser": "^8.74.0",
     "@vue/compiler-sfc": "^3.5.45",
     "axe-core": "^4.14.1",
     "css-loader": "~7.1.5",
