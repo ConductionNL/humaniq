@@ -87,4 +87,28 @@ final class PayslipLineSourcesTest extends TestCase {
 		self::assertSame(100001, array_sum(array_column($sources, 'amountCents')));
 		self::assertSame([], PayslipLineSources::fromSlip(slip: ['loonbeslag' => ['id' => 'lb-1'], 'loonbeslagDeductionCents' => 0], salarySource: null));
 	}//end testHourlyPayIsSplitOverTimesheetsAndAddsUp()
+
+	/**
+	 * Hours pay without paid timesheets is one unattributed line, and a
+	 * malformed fold entry gives no line.
+	 *
+	 * @return void
+	 */
+	public function testHoursPayWithoutTimesheetsAndMalformedEntries(): void {
+		$sources = PayslipLineSources::fromSlip(
+			slip: [
+				'hoursPay' => ['hourlyCents' => 4200, 'timeCredits' => []],
+				'leaveSources' => ['not-an-entry', ['sourceId' => 'txn-1', 'cents' => 700]],
+			],
+			salarySource: null
+		);
+
+		self::assertSame(
+			[
+				['hourlyPay', 4200, null, null, null],
+				['leaveBuySell', 700, 'LeaveTransaction', 'txn-1', 'leave-transaction'],
+			],
+			array_map(static fn (array $s): array => [$s['component'], $s['amountCents'], $s['sourceSchema'], $s['sourceId'], $s['sourceKind']], $sources)
+		);
+	}//end testHoursPayWithoutTimesheetsAndMalformedEntries()
 }//end class

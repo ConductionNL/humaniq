@@ -280,4 +280,17 @@ class SignInSettingsServiceTest extends TestCase {
 		);
 	}//end testTheKeyListIsThePolicyAppsKeys()
 
+	/**
+	 * An app manager that cannot answer reads as the app being off, not as a crash.
+	 *
+	 * @return void
+	 */
+	public function testAnAppManagerThatThrowsReadsAsDisabled(): void {
+		$appManager = $this->createMock(IAppManager::class);
+		$appManager->method('isEnabledForAnyone')->willThrowException(new \RuntimeException('app store down'));
+		$service = new SignInSettingsService($this->createMock(IAppConfig::class), $appManager, $this->createMock(SignInProviderNames::class));
+
+		self::assertSame(['available' => false, 'values' => null], $service->read()['passwordPolicy']);
+	}//end testAnAppManagerThatThrowsReadsAsDisabled()
+
 }//end class

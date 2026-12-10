@@ -129,6 +129,20 @@ class OffboardingFlowNodesTest extends TestCase {
 	}//end testTheRevokeStepNamesItselfThroughL10n()
 
 	/**
+	 * The anonymise step names and describes itself through l10n.
+	 *
+	 * @return void
+	 */
+	public function testTheAnonymiseStepNamesItselfThroughL10n(): void {
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->expects(self::exactly(2))->method('t')->willReturnCallback(static fn (string $text): string => 'NL:' . $text);
+		$node = new AnonymiseExitInterviewsNode($l10n, $this->createMock(IURLGenerator::class), $this->createMock(ExitInterviewService::class), '2026-09-29');
+
+		self::assertSame('NL:Anonymise old exit interviews', $node->getDisplayName());
+		self::assertStringStartsWith('NL:Clear the leaver, the case, who held it and the free text', $node->getDescription());
+	}//end testTheAnonymiseStepNamesItselfThroughL10n()
+
+	/**
 	 * Without a pinned day the step runs on today, stamped with the current time.
 	 *
 	 * @return void

@@ -106,6 +106,18 @@ class ApprovalsInboxServiceTest extends TestCase {
 	/**
 	 * Two leave requests, three timesheets and one expense claim waiting for Mila.
 	 */
+	/**
+	 * A request without a readable submission moment has no waiting time.
+	 */
+	public function testARequestWithoutASubmissionMomentHasNoWaitingDays(): void {
+		$this->request('Timesheet', 'ts-undated', ['employeeId' => 'emp-sam', 'userId' => 'sam', 'managerUserId' => 'mila', 'period' => '2026-06', 'hours' => 8, 'status' => 'submitted']);
+
+		$open = $this->inbox()->open('mila', '2026-07-10');
+
+		self::assertSame(['ts-undated'], array_column($open, 'id'));
+		self::assertNull($open[0]['waitingDays']);
+	}//end testARequestWithoutASubmissionMomentHasNoWaitingDays()
+
 	private function seedWeek(): void {
 		$this->request('Timesheet', 'ts-1', ['employeeId' => 'emp-sam', 'userId' => 'sam', 'managerUserId' => 'mila', 'period' => '2026-06', 'hours' => 152, 'status' => 'submitted', 'submittedAt' => '2026-07-01T08:00:00Z']);
 		$this->request('LeaveRequest', 'lv-1', ['employeeId' => 'emp-sam', 'userId' => 'sam', 'managerUserId' => 'mila', 'leaveType' => 'holiday', 'startDate' => '2026-07-20', 'endDate' => '2026-07-24', 'hours' => 40, 'status' => 'submitted', 'submittedAt' => '2026-07-02T08:00:00Z']);

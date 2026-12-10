@@ -257,6 +257,22 @@ class EmployerCostRateControllerTest extends TestCase {
 	}
 
 	/**
+	 * A project manager of an employee with no wage base gets the same 409,
+	 * after both the caller's and the managed read found no rate.
+	 *
+	 * @return void
+	 */
+	public function testAProjectManagerOfAnEmployeeWithoutAWageBaseKeepsTheConflict(): void {
+		$rates = $this->createMock(EmployeeCostRateService::class);
+		$rates->expects(self::exactly(2))->method('resolve')->willReturn(null);
+
+		$res = $this->controller(['id' => 'emp-1'], $rates, [], ['id' => 'emp-1'], ['id' => 'c-1'])->show(employeeId: 'emp-1');
+
+		self::assertSame(Http::STATUS_CONFLICT, $res->getStatus());
+		self::assertArrayNotHasKey('access', $res->getData());
+	}
+
+	/**
 	 * A resolvable employee yields the rate, echoing the identifying context.
 	 *
 	 * @return void

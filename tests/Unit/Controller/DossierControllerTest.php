@@ -156,6 +156,21 @@ class DossierControllerTest extends TestCase {
 	}//end testABadDateIsRefused()
 
 	/**
+	 * One file's status refuses a bad date and is judged on today without one.
+	 *
+	 * @return void
+	 */
+	public function testOneFilesStatusRefusesABadDateAndDefaultsToToday(): void {
+		$controller = $this->controller(readable: ['emp-1', 'doc-1']);
+
+		$this->assertSame(400, $controller->status('emp-1', '2026-02-30')->getStatus());
+
+		$response = $controller->status('emp-1');
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame((new \DateTimeImmutable('today'))->format('Y-m-d'), $response->getData()['date']);
+	}//end testOneFilesStatusRefusesABadDateAndDefaultsToToday()
+
+	/**
 	 * The controller over these rows, with only the named ids readable to the caller.
 	 *
 	 * @param array<int, string> $readable The ids the caller may read.

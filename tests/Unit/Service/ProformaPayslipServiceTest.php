@@ -326,4 +326,22 @@ class ProformaPayslipServiceTest extends TestCase {
 
 	}//end testAPeriodWithoutTablesIsRefused()
 
+	/**
+	 * Without a period the current month is simulated: it is echoed back, or,
+	 * in a year whose tables have not shipped yet, named in the refusal.
+	 *
+	 * @return void
+	 */
+	public function testAMissingPeriodDefaultsToTheCurrentMonth(): void {
+		$month = (new \DateTimeImmutable())->format('Y-m');
+		try {
+			$result = $this->buildService()->simulate(['gross' => 3800, 'aof' => 'laag', 'whk' => 1.52]);
+		} catch (\InvalidArgumentException $e) {
+			$this->assertStringStartsWith('Belastingtabel voor periode ' . $month . ' ', $e->getMessage());
+			return;
+		}
+
+		$this->assertSame($month, $result['input']['period']);
+	}//end testAMissingPeriodDefaultsToTheCurrentMonth()
+
 }//end class
