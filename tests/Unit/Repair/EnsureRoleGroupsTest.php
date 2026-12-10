@@ -79,4 +79,15 @@ class EnsureRoleGroupsTest extends TestCase {
 		$this->assertSame(['humaniq-payroll'], $created);
 	}//end testAnExistingGroupIsLeftAlone()
 
+	/**
+	 * The step names itself in the repair output.
+	 *
+	 * @return void
+	 */
+	public function testTheStepNamesWhatItCreates(): void {
+		$step = new EnsureRoleGroups($this->createMock(IGroupManager::class));
+
+		$this->assertSame('Create the humaniq HR and payroll groups', $step->getName());
+	}//end testTheStepNamesWhatItCreates()
+
 }//end class

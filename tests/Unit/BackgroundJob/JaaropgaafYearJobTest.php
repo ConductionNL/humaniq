@@ -65,4 +65,21 @@ class JaaropgaafYearJobTest extends TestCase {
 		$job->runForYear(['year' => 'x']);
 	}//end testAJobWithoutAYearDoesNothing()
 
+	/**
+	 * The cron entry point hands its argument to the same year run.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/payroll-annual-statement-action/spec.md#REQ-JAO-002
+	 */
+	public function testTheCronEntryPointRunsTheQueuedYear(): void {
+		$service = $this->createMock(HrDocumentService::class);
+		$service->expects($this->once())->method('generateBacklog')
+			->with('jaaropgaaf', null, null, '2025')
+			->willReturn([]);
+
+		$job = new JaaropgaafYearJob($this->createMock(ITimeFactory::class), $service, $this->createMock(LoggerInterface::class));
+		(new \ReflectionMethod($job, 'run'))->invoke($job, ['year' => 2025, 'userId' => 'hr-1']);
+	}//end testTheCronEntryPointRunsTheQueuedYear()
+
 }//end class
