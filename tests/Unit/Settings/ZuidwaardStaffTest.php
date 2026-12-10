@@ -143,4 +143,27 @@ class ZuidwaardStaffTest extends TestCase {
 		ksort($counts);
 		$this->assertSame(expected: ['approved' => 2, 'rejected' => 1, 'submitted' => 2], actual: $counts);
 	}//end testEveryLeaveRequestReachesItsStateByAChange()
+
+	/**
+	 * Kees Rozendaal's F-gassen certificate runs out in about five weeks and his
+	 * recertification is booked before that day, as the start pages and the
+	 * employee file board say.
+	 *
+	 * @return void
+	 */
+	public function testKeesFgasCertificateRunsOutAfterItsBookedRecertification(): void {
+		$objects  = $this->objects();
+		$current  = $objects['zw-opleiding-kees-fgassen']['data'];
+		$renewal  = $objects['zw-opleiding-kees-fgassen-herhaling']['data'];
+		$dayOf    = static fn (string $value): int => (int) preg_replace(pattern: '/^\{\{date:(-?\d+)\}\}$/', replacement: '$1', subject: $value);
+		$validEnd = $dayOf($current['validUntil']);
+
+		$this->assertSame(expected: 'gevolgd', actual: $current['status']);
+		$this->assertGreaterThan(expected: 0, actual: $validEnd);
+		$this->assertLessThanOrEqual(expected: 42, actual: $validEnd);
+		$this->assertSame(expected: $current['employeeId'], actual: $renewal['employeeId']);
+		$this->assertSame(expected: 'gepland', actual: $renewal['status']);
+		$this->assertSame(expected: $current['competenceCode'], actual: $renewal['competenceCode']);
+		$this->assertLessThan(expected: $validEnd, actual: $dayOf($renewal['plannedOn']));
+	}//end testKeesFgasCertificateRunsOutAfterItsBookedRecertification()
 }//end class
