@@ -1,6 +1,6 @@
 {
 	"set": "zuidwaard",
-	"$comment": "humaniq's part of the Zuidwaard example set: the ten people of Zuidwaard Installatietechniek, a fictitious installer of heat pumps and solar panels in the Zuiddrecht region. Each has an employee record linked to their account, a contract (apprentice Niek van Doorn on a bbl contract with Zuiddrecht College, Bram Oosterhof on a fixed-term contract that ends in about two and a half months), this year's holiday balance, and the organisation in six units with the field crew's minimum staffing. Leave: Kees Rozendaal's Christmas request waits for planner Ilse de Wit, Niek asks a day for his practical exam, one request was turned down because the maintenance round is full. Certificates: F-gassen for the heat pump technicians, VCA and a planned working-at-height course for Bram, BHV for office manager Ellen Vink. No BSN, no IBAN; days are offsets. A request starts in humaniq as a draft and humaniq stamps who decided and when, so the set moves each request to its state with a change: submission and decision carry the day the set is installed, and the managers come from the units.",
+	"$comment": "humaniq's part of the Zuidwaard example set: the ten people of Zuidwaard Installatietechniek, a fictitious installer of heat pumps and solar panels in the Zuiddrecht region. Each has an employee record linked to their account, a contract (apprentice Niek van Doorn on a bbl contract with Zuiddrecht College, Bram Oosterhof on a fixed-term contract that ends in about two and a half months), this year's holiday balance, and the organisation in six units with the field crew's minimum staffing. Leave: Kees Rozendaal's Christmas request waits for planner Ilse de Wit, Niek asks a day for his practical exam, one request was turned down because the maintenance round is full. Certificates: F-gassen for the heat pump technicians (Kees Rozendaal's runs out in about five weeks, his recertification is booked a week before), VCA and a planned working-at-height course for Bram, BHV for office manager Ellen Vink. No BSN, no IBAN; days are offsets. A request starts in humaniq as a draft and humaniq stamps who decided and when, so the set moves each request to its state with a change: submission and decision carry the day the set is installed, and the managers come from the units.",
 	"objects": [
 		{
 			"key": "zw-medewerker-marloes",
@@ -638,13 +638,30 @@
 				"employeeId": "{{object:zw-medewerker-kees.id}}",
 				"title": "F-gassen certificaat warmtepompen",
 				"provider": "Opleidingscentrum Installatie (demo)",
-				"plannedOn": "{{date:-400}}",
+				"plannedOn": "{{date:-1790}}",
 				"status": "gevolgd",
 				"validityMonths": 60,
 				"competenceCode": "f-gassen",
 				"source": "hr",
 				"costEur": 1450,
-				"completedOn": "{{date:-400}}"
+				"completedOn": "{{date:-1790}}",
+				"validUntil": "{{date:36}}"
+			}
+		},
+		{
+			"key": "zw-opleiding-kees-fgassen-herhaling",
+			"register": "humaniq",
+			"schema": "TrainingRecord",
+			"data": {
+				"employeeId": "{{object:zw-medewerker-kees.id}}",
+				"title": "F-gassen certificaat warmtepompen, hercertificering",
+				"provider": "Warmtepompacademie (demo)",
+				"plannedOn": "{{date:29}}",
+				"status": "gepland",
+				"validityMonths": 60,
+				"competenceCode": "f-gassen",
+				"source": "hr",
+				"costEur": 650
 			}
 		},
 		{
