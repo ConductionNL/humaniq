@@ -199,6 +199,24 @@ class VacancyMatchServiceTest extends TestCase {
 	}//end testTheRowsBelowTheMinimumAndWithoutRequirements()
 
 	/**
+	 * An unknown vacancy matches nobody, a hired applicant is never proposed
+	 * again, and a competence list that is not a list counts as none.
+	 *
+	 * @return void
+	 */
+	public function testUnknownVacancyHiredApplicantAndMalformedCompetences(): void {
+		$this->store->seed('job-application', 'a-1', ['candidateName' => 'Aangenomen', 'status' => 'aangenomen', 'educationLevel' => 6, 'experienceYears' => 5, 'competenceCodes' => ['loonheffing']]);
+		$this->store->seed('job-application', 'a-2', ['candidateName' => 'Tekst', 'status' => 'nieuw', 'educationLevel' => 6, 'experienceYears' => 5, 'competenceCodes' => 'loonheffing, afas']);
+
+		self::assertSame([], $this->service()->matchesFor(vacancyId: 'vac-missing', today: '2026-09-30'));
+
+		$rows = $this->service()->matchesFor(vacancyId: self::VACANCY, today: '2026-09-30');
+		self::assertSame(['Tekst'], array_column($rows, 'name'));
+		self::assertSame(0.0, $rows[0]['requiredPoints']);
+		self::assertSame(0.0, $rows[0]['preferredPoints']);
+	}//end testUnknownVacancyHiredApplicantAndMalformedCompetences()
+
+	/**
 	 * A candidate with a profile to score.
 	 *
 	 * @param int          $educationLevel  The education level.
