@@ -26,6 +26,7 @@ use OCA\Humaniq\Listener\InterviewInterviewersListener;
 use OCA\Humaniq\Service\InterviewAttendees;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
+use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\IUserManager;
 use PHPUnit\Framework\TestCase;
@@ -94,4 +95,25 @@ class InterviewInterviewersListenerTest extends TestCase {
 
 		(new InterviewInterviewersListener(attendees: new InterviewAttendees(users: $users)))->handle(new Event());
 	}//end testOtherEventsAreIgnored()
+
+	/**
+	 * An update checks the interviewers of the NEW state, not the old one.
+	 *
+	 * @return void
+	 */
+	public function testAnUpdateIsCheckedOnItsNewState(): void {
+		$users = $this->createMock(IUserManager::class);
+		$users->method('userExists')->willReturnCallback(static fn (string $id): bool => $id === 'els');
+
+		$old = new ObjectEntity();
+		$old->setObject(['applicationId' => 'app-1', 'interviewers' => ['els']]);
+		$new = new ObjectEntity();
+		$new->setObject(['applicationId' => 'app-1', 'interviewers' => ['els', 'ghost']]);
+		$event = new ObjectUpdatingEvent($new, $old);
+
+		(new InterviewInterviewersListener(attendees: new InterviewAttendees(users: $users)))->handle($event);
+
+		$this->assertTrue($event->isPropagationStopped());
+		$this->assertSame(['message' => 'Deze interviewers zijn geen Nextcloud-gebruikers: ghost.'], $event->getErrors());
+	}//end testAnUpdateIsCheckedOnItsNewState()
 }//end class
