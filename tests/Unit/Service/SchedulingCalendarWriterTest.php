@@ -204,4 +204,14 @@ class SchedulingCalendarWriterTest extends TestCase {
 		$this->assertStringNotContainsString('STATUS:CONFIRMED', $ics);
 		$this->assertSame(1, substr_count($ics, 'STATUS:'));
 	}//end testCancelledReplacesAnEarlierStatus()
+
+	/**
+	 * Text without an END:VEVENT gets the sequence appended at the end.
+	 *
+	 * @return void
+	 */
+	public function testWithSequenceAppendsWhenThereIsNoEventEnd(): void {
+		$this->assertSame("BEGIN:VEVENT\r\nUID:x\r\nSEQUENCE:2\r\n", SchedulingCalendarWriter::withSequence("BEGIN:VEVENT\r\nUID:x\r\nSEQUENCE:1", 2));
+	}//end testWithSequenceAppendsWhenThereIsNoEventEnd()
+
 }//end class
