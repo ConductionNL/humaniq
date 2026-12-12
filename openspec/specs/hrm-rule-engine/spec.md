@@ -257,7 +257,6 @@ Rows: `cmp-rule-engine` (humaniq matrix).
 
 #### Scenario: A manager sees only their own people
 
-@e2e exclude Needs a second, manager-only account; the caller-scoped filter is verified by ComplianceCheckServiceTest::testAManagerSeesOnlyRecordsTheyMayRead.
 - **GIVEN** a manager of one team
 - **WHEN** they open `Compliance check`
 - **THEN** no violation about an employee outside their team is listed
