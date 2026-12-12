@@ -53,13 +53,11 @@ reported back as refused for self-approval.
 Rows: `ppl-bulk-mutations` (humaniq matrix).
 
 #### Scenario: The proposer cannot approve their own batch
-@e2e exclude needs a second Nextcloud account on the test instance; covered by CompCollectiveServiceTest::testTheProposerCannotApproveTheirOwnBatch and DecisionReasonGuardTest::testTheProposerCannotApprove
 - **GIVEN** a collective cycle whose proposals were all created by an HR adviser
 - **WHEN** the same HR adviser runs "Approve all proposed"
 - **THEN** no adjustment changes status and every row is reported as `refused-self-approval`
 
 #### Scenario: A second person approves the batch
-@e2e exclude needs a second Nextcloud account on the test instance; covered by CompCollectiveServiceTest::testASecondPersonApprovesEachThroughItsOwnTransition
 - **GIVEN** the same cycle
 - **WHEN** a payroll officer who proposed none of them runs "Approve all proposed"
 - **THEN** every adjustment is `approved` with that officer as `approvedBy`
@@ -122,7 +120,6 @@ https://www.tenderned.nl/aankondigingen/overzicht/415705.
 - **THEN** the transition is refused and the proposal stays `proposed`
 
 #### Scenario: The employee reads why their step was refused
-@e2e exclude needs a second Nextcloud account and the notifications app on the test instance; covered by DecisionReasonGuardTest::testARefusalWithAReasonByAnotherPersonIsAllowed and CompDecisionNotificationTest::testApprovalAndRefusalReachTheEmployeeWithTheReason
 - **GIVEN** a proposed step increase for an employee with a Nextcloud account
 - **WHEN** a manager refuses it with the reason "Beoordeling onvoldoende, zie gesprek 12 mei"
 - **THEN** the proposal is `refused` and the employee receives a notification carrying that
