@@ -44,6 +44,7 @@ Rows: `cmp-audit-trail` (humaniq matrix). Board: `humaniq/HuEmployee`.
 
 #### Scenario: A detail page without history fails the manifest check
 
+@e2e exclude a build-time check of the manifest files, not a browser journey; covered by `npm run check:manifest` and its failing-page test
 
 - **GIVEN** a `type: "detail"` page in the manifest without `sidebar.showMetadata: true`
 - **WHEN** the manifest check runs
