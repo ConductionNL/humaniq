@@ -121,7 +121,6 @@ owned by the access-control change later in this programme; naming it here stops
 citing this requirement as evidence that unscoped listing was intended.
 
 #### Scenario: An active administratie resolves into the request and scopes the result
-@e2e exclude no e2e suite exists yet (tracked by humaniq-test-coverage-baseline); asserted at apply time against the rebuilt bundle as the positive control in tasks.md, since a negative-only assertion ("not the literal token") is also satisfied by the clause being dropped entirely — which is a different, unscoped outcome
 - **GIVEN** a session whose active administratie is `ADM-001` (initial state seeded, as measured 2026-08-19)
 - **WHEN** `/employees` fetches its list against the rebuilt bundle
 - **THEN** the request carries `administrationId=ADM-001` and the result is that administratie's

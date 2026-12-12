@@ -136,7 +136,6 @@ driven passers glpi (`src/Planning.php:1693-1989`) and otobo
 - **THEN** the period shows as busy and the title is absent from the answer
 
 #### Scenario: An unreachable feed does not empty an agenda
-@e2e exclude covered by CalendarSubscriptionPollerTest::testAnUnreachableFeedKeepsThePreviousCache
 - **GIVEN** a subscribed feed that has been polled successfully before
 - **WHEN** the next poll fails
 - **THEN** the cached busy periods stay in the agenda and a degradation is recorded

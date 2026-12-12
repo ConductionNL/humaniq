@@ -20,8 +20,6 @@ Give every `Expense` with an attached `receiptFile` an automatic prefill of its 
 
 ## Requirements
 
-@e2e exclude backend service/controller/command change plus a declarative manifest action; humaniq has no app-level e2e suite yet (tracked by active change humaniq-test-coverage-baseline)
-
 ### Requirement: The `Expense` schema SHALL gain additive vendor/VAT fields and a `ReceiptExtraction` attempt log SHALL exist (REQ-RCPT-001)
 
 `lib/Settings/register.d/hr-expense.json` SHALL bump `Expense` from v0.5.0 to v0.6.0 with two additive, non-breaking, nullable fields — `vendor` (string) and `vatAmount` (number, `minimum: 0`) — without changing `required`, and SHALL declare a new `ReceiptExtraction` v0.1.0 schema (`icon: TextRecognition`, `x-schema-org: schema:Action`), required `[expenseId, status]`: `expenseId` (string, uuid, `$ref` Expense), `status` (string, enum `pending|extracted|failed|skipped-no-docudesk`), `overallConfidence` (number, nullable, `minimum: 0`, `maximum: 1`), `extractedAmount`/`extractedDate`/`extractedVendor`/`extractedVatAmount` (the raw extracted values, nullable), `appliedFields` (string, nullable — comma-separated Expense field names this attempt actually wrote), `requestedBy` (string, nullable), `errorMessage` (string, nullable), `extractedAt` (string, date-time, nullable).
@@ -66,11 +64,15 @@ For an `Expense` with a non-empty `receiptFile`, `ReceiptExtractionService` SHAL
 
 #### Scenario: docudesk not installed
 
+@e2e exclude pure data rule: what the register stores (schema, seed, import, version), no screen of its own
+
 - **GIVEN** the docudesk app is not installed
 - **WHEN** extraction is requested for an Expense with a receiptFile
 - **THEN** the outcome is `skipped-no-docudesk`, no exception propagates, and no Expense field is written
 
 #### Scenario: docudesk installed but the service cannot be resolved
+
+@e2e exclude pure data rule: what the register stores (schema, seed, import, version), no screen of its own
 
 - **GIVEN** docudesk is installed but `FinancialExtractionService` cannot be resolved from the container (e.g. a broken DI registration)
 - **WHEN** extraction is requested
@@ -135,6 +137,8 @@ For an `Expense` with a non-empty `receiptFile`, `ReceiptExtractionService` SHAL
 - **THEN** the request is authorized and `ReceiptExtractionService::extractForExpense()` runs
 
 #### Scenario: An unrelated employee is rejected
+
+@e2e exclude API-only: an HTTP endpoint contract (status, body, refusal) that no screen exposes; belongs to Newman
 
 - **GIVEN** an Expense whose `userId` does NOT equal the calling user's Nextcloud user id, and the caller is not an admin
 - **WHEN** that user calls `POST /api/expenses/extract-receipt` with the Expense's id

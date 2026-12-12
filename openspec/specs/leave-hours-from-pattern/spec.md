@@ -26,8 +26,6 @@ Rows: `lve-hours-from-pattern` (humaniq matrix).
 - **WHEN** leave for a Thursday and Friday is approved
 - **THEN** it costs 0 hours
 
-@e2e exclude covered by LeaveHoursFromPatternTest::testThePatternDecidesTheHours
-
 ### Requirement: Public holidays SHALL come from openregister's working calendar and nowhere else (REQ-LHP-002)
 
 Leave calculations SHALL treat as non-working exactly the dates openregister's working

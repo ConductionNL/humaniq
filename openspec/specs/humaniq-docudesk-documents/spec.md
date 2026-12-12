@@ -18,8 +18,6 @@ Generate the standard Dutch HR documents (arbeidsovereenkomst, aanbiedingsbrief,
 
 ## Requirements
 
-@e2e exclude backend occ/service change plus declarative manifest pages; humaniq has no app-level e2e suite yet (tracked by active change humaniq-test-coverage-baseline)
-
 ### Requirement: A `HrGeneratedDocument` schema SHALL record every generation attempt in a new register fragment (REQ-HDD-001)
 
 The schema is named `HrGeneratedDocument`, and its slug MUST be
@@ -46,6 +44,8 @@ Everything else about the schema — its properties, their types, the enums, the
 `$ref`s, the version — is unchanged.
 
 #### Scenario: The schema exists under its namespaced slug
+
+@e2e exclude pure data rule: what the register stores (schema, seed, import, version), no screen of its own
 
 - **WHEN** the register is imported
 - **THEN** a schema with slug `HrGeneratedDocument` exists in the humaniq
@@ -121,6 +121,9 @@ Availability is duck-typed (the `PayrollGLPostService` precedent): `IAppManager:
 - **THEN** the command exits 0 and each attempt is recorded `skipped-no-docudesk` with no exception
 
 #### Scenario: docudesk installed later
+
+@e2e exclude pure data rule: what the register stores (schema, seed, import, version), no screen of its own
+
 - **GIVEN** a contract whose latest `GeneratedDocument` is `skipped-no-docudesk`
 - **WHEN** docudesk is installed and the command runs again
 - **THEN** a new attempt renders and ends `generated` (the skip is superseded, not permanent)
@@ -171,6 +174,9 @@ At most one `GeneratedDocument` in `{pending, generated}` SHALL exist per idempo
 - **THEN** the endpoint returns the created `GeneratedDocument` outcome, a success toast shows, and the page refreshes
 
 #### Scenario: Unknown contract is rejected before rendering
+
+@e2e exclude API-only: an HTTP endpoint contract (status, body, refusal) that no screen exposes; belongs to Newman
+
 - **WHEN** `POST /api/documents/generate` is called with a non-existent `contractId`
 - **THEN** the response is 404 and no docudesk call or `GeneratedDocument` write happens
 
@@ -180,6 +186,9 @@ At most one `GeneratedDocument` in `{pending, generated}` SHALL exist per idempo
 - **THEN** `POST /api/documents/generate` receives `{payslipId, documentType: "loonstrook"}`, the payslip resolves under the caller's RBAC, and the outcome names the created loonstrook `GeneratedDocument`
 
 #### Scenario: Unknown payslip is rejected before rendering
+
+@e2e exclude API-only: an HTTP endpoint contract (status, body, refusal) that no screen exposes; belongs to Newman
+
 - **WHEN** `POST /api/documents/generate` is called with `documentType: "loonstrook"` and a non-existent `payslipId`
 - **THEN** the response is 404 and no docudesk call or `GeneratedDocument` write happens
 
@@ -206,6 +215,9 @@ At most one `GeneratedDocument` in `{pending, generated}` SHALL exist per idempo
 - **THEN** it exits 0 and both new pages, the menu entry, and the contract-detail action are present
 
 #### Scenario: Idempotent seed
+
+@e2e exclude pure data rule: what the register stores (schema, seed, import, version), no screen of its own
+
 - **WHEN** the register import (Repair step) runs twice
 - **THEN** the seeded contract and both seeded documents exist exactly once
 
@@ -237,6 +249,8 @@ data rather than a migration.
 
 #### Scenario: An existing install is renamed in place
 
+@e2e exclude pure data rule: what the register stores (schema, seed, import, version), no screen of its own
+
 - **GIVEN** a schema row with slug `GeneratedDocument` under application `humaniq`
 - **WHEN** the repair step runs
 - **THEN** that row's slug is `HrGeneratedDocument`, and the UPDATE named the
@@ -255,6 +269,8 @@ data rather than a migration.
 - **THEN** no row is written and the refusal is logged.
 
 #### Scenario: An unreadable schemas table does nothing
+
+@e2e exclude pure data rule: what the register stores (schema, seed, import, version), no screen of its own
 
 - **GIVEN** a schemas table that cannot be read
 - **WHEN** the repair step runs

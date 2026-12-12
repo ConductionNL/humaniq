@@ -17,8 +17,6 @@ Close the gap `recruiting-ats-basic`'s `uitnodigen` transition docblock states p
 
 ## Requirements
 
-@e2e exclude backend occ/service/controller integration with the Nextcloud CalDAV store; no e2e suite exists yet for humaniq's manifest surfaces (tracked by active change humaniq-test-coverage-baseline)
-
 ### Requirement: Interview is a scheduling record tied to one Application (REQ-INTV-001)
 
 An Interview SHALL be a scheduling record tied to exactly one Application.
@@ -59,6 +57,9 @@ For each Interview with `status: scheduled`, `InterviewCalendarService` upserts 
 - **THEN** the calendar contains one VEVENT with UID `hrmq-interview-{uuid}` and the Interview's `calendarEventUid` is persisted as that same value
 
 #### Scenario: Rescheduling updates the same event, never duplicates
+
+@e2e exclude background job or trigger: it runs server-side on a schedule or an event, with no page to drive
+
 - **GIVEN** the Interview above already has `calendarEventUid` set and its event exists
 - **WHEN** `scheduledStart`/`scheduledEnd` are changed and the sync runs again
 - **THEN** the same UID's event now reflects the new DTSTART/DTEND and the calendar still contains exactly one `hrmq-interview-{uuid}` object
@@ -149,6 +150,9 @@ A guarded manifest action SHALL trigger a single-Interview sync.
 - **THEN** the endpoint upserts that Interview's event and the action reports success
 
 #### Scenario: Non-admin, non-HR user is rejected
+
+@e2e exclude API-only: an HTTP endpoint contract (status, body, refusal) that no screen exposes; belongs to Newman
+
 - **GIVEN** a user who is neither an admin nor in the HR role viewing an Interview's detail page
 - **WHEN** they call the sync endpoint directly
 - **THEN** the request is rejected and no calendar object is created or modified

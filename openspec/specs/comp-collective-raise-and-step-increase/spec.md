@@ -41,7 +41,6 @@ Rows: `ppl-bulk-mutations` (humaniq matrix).
   2652.00, each linked to the cycle
 
 #### Scenario: Running the proposal twice changes nothing
-@e2e exclude covered by CompCollectiveServiceTest::testRunningTheProposalTwiceCreatesNothing
 - **GIVEN** the same cycle after the first run
 - **WHEN** the payroll officer runs the propose action again
 - **THEN** the response reports 0 created and 3 already present
@@ -106,7 +105,6 @@ https://www.tenderned.nl/aankondigingen/overzicht/415705.
 - **THEN** one proposal from step 2 to step 3 exists at step 3's salary
 
 #### Scenario: An employee at the top of the band gets no proposal
-@e2e exclude covered by CompCollectiveServiceTest::testADueStepIsProposedAndTheTopAndNotDueAreNot
 - **GIVEN** an employee on the highest step of band A with a step date in 2026
 - **WHEN** the same action runs
 - **THEN** no proposal is created for that employee

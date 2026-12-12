@@ -56,8 +56,6 @@ Rows: `dm-vacancy-matching` (humaniq matrix), changelog https://klant.afas.nl/up
 - **WHEN** the matches are read
 - **THEN** that applicant does not appear
 
-@e2e exclude covered by VacancyMatchServiceTest::testARejectedApplicantWithoutConsentIsNotProposed
-
 ### Requirement: Employees SHALL refer candidates and follow only their status (REQ-CAS-003)
 
 An employee SHALL be able to refer a candidate to a published vacancy from Mijn HR. The

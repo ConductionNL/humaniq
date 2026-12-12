@@ -39,7 +39,6 @@ Rows: `ppl-employee-timeline` (humaniq matrix).
   and the first contract start in that order, each linking to its record
 
 #### Scenario: Proposals and rejected requests do not count as history
-@e2e exclude covered by EmployeeHistoryServiceTest::testProposalsAndRejectedRequestsDoNotCount
 - **GIVEN** the same employee with a compensation proposal not yet applied and a rejected
   leave request
 - **WHEN** the history is read through `GET /api/employees/{id}/history`
@@ -79,7 +78,6 @@ https://www.tenderned.nl/aankondigingen/overzicht/415227.
   of 36 hours per week, and the person's leave balance once
 
 #### Scenario: An ended contract is not concurrent
-@e2e exclude covered by EmployeeHistoryServiceTest::testAnEndedContractIsNotConcurrent
 - **GIVEN** an employee whose first contract ended last month and whose second is active
 - **WHEN** `GET /api/employees/{id}/employments` is called for today
 - **THEN** only the active contract is returned and `concurrent` is false

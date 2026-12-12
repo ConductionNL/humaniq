@@ -98,7 +98,6 @@ value changed for an existing id.
 - **THEN** the two sets of `(id, route)` pairs are equal — same 113 members, none added, none
   removed, none changed
 
-@e2e exclude no e2e suite exists yet; this is exactly the kind of invariant a Node script (added by
 this change, see tasks.md) proves directly and repeatably against both git revisions, which is a
 stronger check than any single e2e click-path would give for 113 pages.
 
@@ -113,7 +112,6 @@ stronger check than any single e2e click-path would give for 113 pages.
   manifest (`/timesheets/approval`, `/timesheets/team-approval`, `/expenses/approval`,
   `/expenses/team-approval`, `/leave-requests/approval`, `/leave-requests/team-approval`)
 
-@e2e exclude no e2e suite exists yet; covered by a route-resolution assertion in the Node
 verification script this change adds (construct the router, resolve each of the six paths, assert
 `route.name`), which exercises the actual vue-router matcher without a browser.
 
@@ -134,7 +132,6 @@ structurally unchanged, not merely non-regressed.
 - **THEN** the effective `menu[]` has the same 11 top-level group ids in the same order, and each
   group's `children[]` contains the same leaf ids in the same order as before
 
-@e2e exclude no e2e suite exists yet; covered by a before/after menu-tree dump comparison in the
 Node verification script this change adds.
 
 ### Requirement: Widget-duplicate page shapes are expressed as pageTemplates, not repeated JSON
@@ -157,7 +154,6 @@ hand-written concrete page.
 - **THEN** `expandPageTemplates()` produces 60 concrete pages whose `id`, `route`, and `config`
   content are identical to the pre-change monolith's 60 index pages
 
-@e2e exclude no e2e suite exists yet; covered by the same (id, route) and full-page-content
 before/after comparison the Node verification script performs (see the byte-identical requirement
 above).
 
