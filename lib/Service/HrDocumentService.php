@@ -3,6 +3,9 @@
 /**
  * HR Document Service
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Generates the standard Dutch HR documents (arbeidsovereenkomst,
  * aanbiedingsbrief, werkgeversverklaring, getuigschrift) plus, since
  * payslip-pdf-docudesk, the loonstrook (per-Payslip) and jaaropgaaf
@@ -48,9 +51,6 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @link https://conduction.nl
  *
  * hrmq#99 (consume-not-rebuild correction, hole #1): a generated loonstrook/
@@ -67,7 +67,7 @@
  * `document-dossier-avg` proposal's shape).
  *
  * @spec openspec/changes/archive/2026-07-13-hrmq-docudesk-documents/specs/hrmq-docudesk-documents/spec.md
- * @spec openspec/changes/payslip-pdf-docudesk/specs/payslip-pdf-docudesk/spec.md
+ * @spec openspec/specs/payslip-pdf-docudesk/spec.md
  * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-005
  */
 
@@ -75,37 +75,36 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Service;
 
+use OCA\Humaniq\Kernel\Contracts\HrDocumentServiceInterface;
+use OCA\Humaniq\Support\ConvertsRowsToArrays;
+use OCA\Humaniq\Support\FleetAppId;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\App\IAppManager;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
+use OCA\Humaniq\Support\ResolvesObjectService;
+use OCA\Humaniq\Support\NormalisesRows;
 
 /**
  * Renders standard HR documents via docudesk and stores the result.
+ *
+ * @spec openspec/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-002
+ * @spec openspec/specs/absence-deadlines-and-signals/spec.md#REQ-ADS-002
  */
-class HrDocumentService {
+class HrDocumentService implements HrDocumentServiceInterface {
+
+	use ConvertsRowsToArrays;
+	use ResolvesObjectService;
+	use NormalisesRows;
 
 	/**
 	 * The app id docudesk registers under (IAppManager::isInstalled probe).
 	 *
 	 * @var string
 	 */
-	private const DOCUDESK_APP_ID = 'docudesk';
-
-	/**
-	 * docudesk's rendering service, resolved by string FQCN only (no
-	 * compile-time import -- design.md D2).
-	 *
-	 * @var string
-	 */
-	private const DOCUMENT_SERVICE_FQCN = 'OCA\DocuDesk\Service\DocumentService';
-
-	/**
-	 * docudesk's template lookup service, resolved by string FQCN only.
-	 *
-	 * @var string
-	 */
-	private const TEMPLATE_SERVICE_FQCN = 'OCA\DocuDesk\Service\TemplateService';
+	private const DOCUMENT_APP = 'filinq';
 
 	/**
 	 * OpenRegister's file-storage service (read-only reuse, not docudesk).
@@ -115,28 +114,36 @@ class HrDocumentService {
 	private const OBJECT_FILE_SERVICE_FQCN = 'OCA\OpenRegister\Service\FileService';
 
 	/**
-	 * The docudesk template namespace humaniq's own templates live under
-	 * (design.md Context: TemplateService validates it as a lowercase NC app
-	 * id; "multiple apps maintain their own template collections").
-	 *
-	 * @var string
-	 */
-	// FROZEN at the old app id: docudesk stores this app's templates under this
-	// namespace. Renaming it would make every existing HR-document template
-	// unreachable and generation would silently produce nothing.
-	private const TEMPLATE_NAMESPACE = 'hrmq';
-
-	/**
 	 * This app's own generation-log schema.
 	 *
 	 * @var string
 	 */
-	private const GENERATED_DOCUMENT_SCHEMA = 'GeneratedDocument';
+	// `Hr`-prefixed because a schema slug is global per organisation and filinq
+	// ships a `generatedDocument` too: `SchemaMapper::find()` matches
+	// `LOWER(slug)`, so whichever row it reached first answered for both. The
+	// two are different records — filinq's is the rendered document
+	// (templateId, format, dataRefs), this one is the HR log of what was
+	// rendered for whom (employeeId, contractId, payslipId, jaaropgaafId).
+	private const GENERATED_DOCUMENT_SCHEMA = 'HrGeneratedDocument';
 
 	/**
 	 * @var string
 	 */
 	private const EMPLOYEE_SCHEMA = 'Employee';
+
+	/**
+	 * The statement totals an opening balance adds to, by the balance field
+	 * that carries each (payroll-period-edge-cases D6).
+	 *
+	 * @var array<string, string>
+	 */
+	private const OPENING_BALANCE_TOTALS = [
+		'totalGrossPay' => 'grossWage',
+		'totalLoonheffing' => 'loonheffing',
+		'totalZvwWithheld' => 'zvwWithheld',
+		'totalPensionContribution' => 'pensionContribution',
+		'totalVakantiegeldReserved' => 'vakantiegeldReserved',
+	];
 
 	/**
 	 * @var string
@@ -187,6 +194,18 @@ class HrDocumentService {
 	private const ACTIVE_STATUSES = ['pending', 'generated'];
 
 	/**
+	 * Document types that are never deduplicated: each confirmed request makes
+	 * a new GeneratedDocument and earlier ones stay. An employer statement is
+	 * dated and each application needs a fresh one
+	 * (documents-employer-statement-from-the-contract D2).
+	 *
+	 * @var string[]
+	 *
+	 * @spec openspec/specs/humaniq-docudesk-documents/spec.md#REQ-HDD-012
+	 */
+	private const NEVER_DEDUPLICATED = ['werkgeversverklaring'];
+
+	/**
 	 * Max rows loaded per register scan.
 	 *
 	 * @var int
@@ -199,6 +218,8 @@ class HrDocumentService {
 	 * @param SettingsService $settingsService Register slug, template config, and employer block.
 	 * @param PayrollRetentionGuardService $retentionGuard Reads a source's already-known retention ceiling and inherits a legal hold onto a generated PDF (hrmq#99 hole #1).
 	 * @param LoggerInterface $logger Logger.
+	 * @param DocudeskTemplates $docudesk docudesk service resolution, template selection and render options.
+	 * @param UwvNotificationData $uwvData The 42-week notification's fields.
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -206,6 +227,8 @@ class HrDocumentService {
 		private readonly SettingsService $settingsService,
 		private readonly PayrollRetentionGuardService $retentionGuard,
 		private readonly LoggerInterface $logger,
+		private readonly DocudeskTemplates $docudesk,
+		private readonly UwvNotificationData $uwvData = new UwvNotificationData(),
 	) {
 
 	}//end __construct()
@@ -234,7 +257,7 @@ class HrDocumentService {
 	 * @return array<int, array<string, mixed>> One outcome array per attempt.
 	 *
 	 * @spec openspec/changes/archive/2026-07-13-hrmq-docudesk-documents/specs/hrmq-docudesk-documents/spec.md#REQ-HDD-007
-	 * @spec openspec/changes/payslip-pdf-docudesk/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-003
+	 * @spec openspec/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-003
 	 */
 	public function generateBacklog(
 		?string $documentType = null,
@@ -248,15 +271,15 @@ class HrDocumentService {
 		$yearInt = ($year !== null && trim($year) !== '') ? (int)trim($year) : null;
 
 		if ($period !== null && $type !== self::LOONSTROOK_DOCUMENT_TYPE) {
-			return [$this->outcome('', null, $type, 'usage-error', '--period is alleen geldig bij --type loonstrook.')];
+			return [$this->outcome(['documentType' => $type], ['status' => 'usage-error', 'message' => '--period is alleen geldig bij --type loonstrook.'])];
 		}
 
 		if ($yearInt !== null && $type !== self::JAAROPGAAF_DOCUMENT_TYPE) {
-			return [$this->outcome('', null, $type, 'usage-error', '--year is alleen geldig bij --type jaaropgaaf.')];
+			return [$this->outcome(['documentType' => $type], ['status' => 'usage-error', 'message' => '--year is alleen geldig bij --type jaaropgaaf.'])];
 		}
 
 		if ($type === self::JAAROPGAAF_DOCUMENT_TYPE && $yearInt === null) {
-			return [$this->outcome('', null, $type, 'usage-error', 'Documenttype "jaaropgaaf" vereist --year.')];
+			return [$this->outcome(['documentType' => $type], ['status' => 'usage-error', 'message' => 'Documenttype "jaaropgaaf" vereist --year.'])];
 		}
 
 		if ($type === self::LOONSTROOK_DOCUMENT_TYPE) {
@@ -269,13 +292,7 @@ class HrDocumentService {
 
 		if ($type !== self::BACKLOG_DOCUMENT_TYPE && $employeeId === null) {
 			return [
-				$this->outcome(
-					'',
-					null,
-					$type,
-					'usage-error',
-					sprintf('Documenttype "%s" heeft geen backlog-semantiek en vereist --employee.', $type)
-				),
+				$this->outcome(['documentType' => $type], ['status' => 'usage-error', 'message' => sprintf('Documenttype "%s" heeft geen backlog-semantiek en vereist --employee.', $type)]),
 			];
 		}
 
@@ -343,26 +360,13 @@ class HrDocumentService {
 	 * @return array<int, array<string, mixed>>
 	 */
 	private function jaaropgaafBacklog(?string $employeeId, int $year): array {
-		$employeeIds = [];
-		foreach ($this->loadAll(self::PAYSLIP_SCHEMA) as $payslip) {
-			$payslipEmployeeId = trim((string)($payslip['employeeId'] ?? ''));
-			if ($payslipEmployeeId === '') {
-				continue;
-			}
-
-			if ($employeeId !== null && $payslipEmployeeId !== $employeeId) {
-				continue;
-			}
-
-			if (str_starts_with((string)($payslip['period'] ?? ''), $year . '-') === false) {
-				continue;
-			}
-
-			$employeeIds[$payslipEmployeeId] = true;
+		$employeeIds = $this->jaaropgaafEmployeeIds($year);
+		if ($employeeId !== null) {
+			$employeeIds = array_values(array_intersect($employeeIds, [$employeeId]));
 		}
 
 		$results = [];
-		foreach (array_keys($employeeIds) as $eachEmployeeId) {
+		foreach ($employeeIds as $eachEmployeeId) {
 			$results[] = $this->generateJaaropgaaf($eachEmployeeId, $year, null);
 		}
 
@@ -390,7 +394,7 @@ class HrDocumentService {
 	 * @spec openspec/changes/archive/2026-07-13-hrmq-docudesk-documents/specs/hrmq-docudesk-documents/spec.md#REQ-HDD-006
 	 */
 	public function generate(string $employeeId, ?string $contractId, string $documentType, ?string $userId = null): array {
-		return $this->generateInternal($employeeId, $contractId, null, null, $documentType, $userId);
+		return $this->generateInternal(new HrDocumentRequest(subject: new HrDocumentSubject(employeeId: $employeeId, contractId: $contractId), documentType: $documentType, userId: $userId));
 	}//end generate()
 
 	/**
@@ -405,29 +409,53 @@ class HrDocumentService {
 	 *
 	 * @return array<string, mixed> Outcome: {employeeId, contractId, documentType, status, message, generatedDocumentId}.
 	 *
-	 * @spec openspec/changes/payslip-pdf-docudesk/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-002
+	 * @spec openspec/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-002
 	 */
 	public function generateLoonstrook(string $payslipId, ?string $userId = null): array {
 		$payslipId = trim($payslipId);
 		if ($payslipId === '') {
-			return $this->outcome('', null, self::LOONSTROOK_DOCUMENT_TYPE, 'failed', 'Geen payslipId opgegeven; genereren is geweigerd.');
+			return $this->outcome(['documentType' => self::LOONSTROOK_DOCUMENT_TYPE], ['status' => 'failed', 'message' => 'Geen payslipId opgegeven; genereren is geweigerd.']);
 		}
 
 		$payslip = $this->findPayslip($payslipId);
 		if ($payslip === null) {
-			return $this->outcome('', null, self::LOONSTROOK_DOCUMENT_TYPE, 'failed', 'Payslip niet gevonden: ' . $payslipId);
+			return $this->outcome(['documentType' => self::LOONSTROOK_DOCUMENT_TYPE], ['status' => 'failed', 'message' => 'Payslip niet gevonden: ' . $payslipId]);
 		}
 
 		$employeeId = trim((string)($payslip['employeeId'] ?? ''));
 		if ($employeeId === '') {
-			return $this->outcome('', null, self::LOONSTROOK_DOCUMENT_TYPE, 'failed', 'Payslip heeft geen gekoppelde medewerker: ' . $payslipId);
+			return $this->outcome(['documentType' => self::LOONSTROOK_DOCUMENT_TYPE], ['status' => 'failed', 'message' => 'Payslip heeft geen gekoppelde medewerker: ' . $payslipId]);
 		}
 
-		$outcome = $this->generateInternal($employeeId, null, $payslipId, null, self::LOONSTROOK_DOCUMENT_TYPE, $userId);
+		$outcome = $this->generateInternal(new HrDocumentRequest(subject: new HrDocumentSubject(employeeId: $employeeId, payslipId: $payslipId), documentType: self::LOONSTROOK_DOCUMENT_TYPE, userId: $userId));
 		$this->inheritRetentionIfSourceHeld($outcome, self::PAYSLIP_SCHEMA, $payslipId, 'Payslip ' . $payslipId);
 
 		return $outcome;
 	}//end generateLoonstrook()
+
+	/**
+	 * The employees with at least one payslip in the year: the ones a year's
+	 * annual statements cover (payroll-annual-statement-action D2).
+	 *
+	 * @param int $year The year.
+	 *
+	 * @return array<int, string> Employee ids, each once.
+	 *
+	 * @spec openspec/specs/payroll-annual-statement-action/spec.md#REQ-JAO-002
+	 */
+	public function jaaropgaafEmployeeIds(int $year): array {
+		$employeeIds = [];
+		foreach ($this->loadAll(self::PAYSLIP_SCHEMA) as $payslip) {
+			$payslipEmployeeId = trim((string)($payslip['employeeId'] ?? ''));
+			if ($payslipEmployeeId === '' || str_starts_with((string)($payslip['period'] ?? ''), $year . '-') === false) {
+				continue;
+			}
+
+			$employeeIds[$payslipEmployeeId] = true;
+		}
+
+		return array_map('strval', array_keys($employeeIds));
+	}//end jaaropgaafEmployeeIds()
 
 	/**
 	 * Generate a `documentType: jaaropgaaf` document for one employee-year
@@ -443,35 +471,71 @@ class HrDocumentService {
 	 *
 	 * @return array<string, mixed> Outcome: {employeeId, contractId, documentType, status, message, generatedDocumentId}.
 	 *
-	 * @spec openspec/changes/payslip-pdf-docudesk/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-003
+	 * @spec openspec/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-003
 	 */
 	public function generateJaaropgaaf(string $employeeId, int $year, ?string $userId = null): array {
 		$employeeId = trim($employeeId);
 		if ($employeeId === '') {
-			return $this->outcome('', null, self::JAAROPGAAF_DOCUMENT_TYPE, 'failed', 'Geen employeeId opgegeven; genereren is geweigerd.');
+			return $this->outcome(['documentType' => self::JAAROPGAAF_DOCUMENT_TYPE], ['status' => 'failed', 'message' => 'Geen employeeId opgegeven; genereren is geweigerd.']);
 		}
 
 		$aggregate = $this->upsertJaaropgaaf($employeeId, $year);
 		if ($aggregate === null) {
-			return $this->outcome(
-				$employeeId,
-				null,
-				self::JAAROPGAAF_DOCUMENT_TYPE,
-				'failed',
-				sprintf('Geen payslips gevonden voor medewerker %s in %d; jaaropgaaf is niet aangemaakt.', $employeeId, $year)
-			);
+			return $this->outcome(['documentType' => self::JAAROPGAAF_DOCUMENT_TYPE, 'employeeId' => $employeeId], ['status' => 'failed', 'message' => sprintf('Geen payslips gevonden voor medewerker %s in %d; jaaropgaaf is niet aangemaakt.', $employeeId, $year)]);
 		}
 
 		$jaaropgaafId = (string)($aggregate['id'] ?? $aggregate['@self']['id'] ?? '');
 		if ($jaaropgaafId === '') {
-			return $this->outcome($employeeId, null, self::JAAROPGAAF_DOCUMENT_TYPE, 'failed', 'De aangemaakte jaaropgaaf heeft geen id.');
+			return $this->outcome(['documentType' => self::JAAROPGAAF_DOCUMENT_TYPE, 'employeeId' => $employeeId], ['status' => 'failed', 'message' => 'De aangemaakte jaaropgaaf heeft geen id.']);
 		}
 
-		$outcome = $this->generateInternal($employeeId, null, null, $jaaropgaafId, self::JAAROPGAAF_DOCUMENT_TYPE, $userId);
+		$outcome = $this->generateInternal(new HrDocumentRequest(subject: new HrDocumentSubject(employeeId: $employeeId, jaaropgaafId: $jaaropgaafId), documentType: self::JAAROPGAAF_DOCUMENT_TYPE, userId: $userId));
 		$this->inheritRetentionIfAnyPayslipHeld($outcome, $employeeId, $year);
 
 		return $outcome;
 	}//end generateJaaropgaaf()
+
+	/**
+	 * Generate the 42-week notification to UWV for one sickness case
+	 * (absence-deadlines-and-signals design.md D3): the case, the employee,
+	 * the contract covering the first sick day and the administration are
+	 * reduced to the notification's fields by UwvNotificationData and handed
+	 * to the renderer as ad-hoc data; the document is filed as an
+	 * HrGeneratedDocument linked to the case. A recovered case, or one whose
+	 * notification is already done, is refused and nothing is created.
+	 * Nothing is transmitted.
+	 *
+	 * @param string $caseId The SickLeaveCase id; the caller has resolved it under its own RBAC.
+	 * @param string|null $userId The acting Nextcloud user id.
+	 *
+	 * @return array<string, mixed> The outcome.
+	 *
+	 * @spec openspec/specs/absence-deadlines-and-signals/spec.md#REQ-ADS-002
+	 */
+	public function generateUwvNotification(string $caseId, ?string $userId = null): array {
+		$type = UwvNotificationData::DOCUMENT_TYPE;
+		$case = ($this->rowById('SickLeaveCase', $caseId) ?? []);
+		$refusal = $this->uwvData->refusal($case);
+		if ($refusal !== null) {
+			return $this->outcome(['documentType' => $type, 'employeeId' => (string)($case['employeeId'] ?? '')], $refusal);
+		}
+
+		$employeeId = trim((string)$case['employeeId']);
+		$contracts = array_values(array_filter($this->loadAll(self::CONTRACT_SCHEMA), static fn (array $row): bool => trim((string)($row['employeeId'] ?? '')) === $employeeId));
+		$contract = $this->uwvData->coveringContract($contracts, (string)$case['firstSickDay']);
+		$administration = [];
+		foreach ($this->loadAll('hrAdministration') as $row) {
+			if ((string)($row['administrationId'] ?? '') === trim((string)($case['administrationId'] ?? ''))) {
+				$administration = $row;
+			}
+		}
+
+		$data = $this->uwvData->build($case, ($this->rowById(self::EMPLOYEE_SCHEMA, $employeeId) ?? []), $contract, $administration);
+		$contractId = ($contract === null ? null : (string)($contract['id'] ?? ''));
+
+		$subject = new HrDocumentSubject(employeeId: $employeeId, contractId: $contractId);
+		return $this->generateInternal(new HrDocumentRequest(subject: $subject, documentType: $type, userId: $userId, extra: ['sickLeaveCaseId' => $caseId, 'adHocData' => ['uwvMelding' => $data]]));
+	}//end generateUwvNotification()
 
 	/**
 	 * The shared generation pipeline for every documentType (design.md
@@ -482,12 +546,7 @@ class HrDocumentService {
 	 * OpenRegister's FileService -- recording the outcome on a
 	 * `GeneratedDocument` at every step.
 	 *
-	 * @param string $employeeId The Employee this document is for.
-	 * @param string|null $contractId The EmploymentContract it evidences, or null.
-	 * @param string|null $payslipId The Payslip a loonstrook renders, or null.
-	 * @param string|null $jaaropgaafId The Jaaropgaaf a jaaropgaaf renders, or null.
-	 * @param string $documentType The document type.
-	 * @param string|null $userId The acting Nextcloud user id, or null for 'system' (occ context).
+	 * @param HrDocumentRequest $request The document to generate.
 	 *
 	 * @return array<string, mixed> Outcome: {employeeId, contractId, documentType, status, message, generatedDocumentId}.
 	 *
@@ -496,35 +555,40 @@ class HrDocumentService {
 	 * @spec openspec/changes/archive/2026-07-13-hrmq-docudesk-documents/specs/hrmq-docudesk-documents/spec.md#REQ-HDD-004
 	 * @spec openspec/changes/archive/2026-07-13-hrmq-docudesk-documents/specs/hrmq-docudesk-documents/spec.md#REQ-HDD-005
 	 * @spec openspec/changes/archive/2026-07-13-hrmq-docudesk-documents/specs/hrmq-docudesk-documents/spec.md#REQ-HDD-006
-	 * @spec openspec/changes/payslip-pdf-docudesk/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-002
-	 * @spec openspec/changes/payslip-pdf-docudesk/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-003
+	 * @spec openspec/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-002
+	 * @spec openspec/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-003
+	 * @spec openspec/specs/absence-deadlines-and-signals/spec.md#REQ-ADS-002
 	 */
-	private function generateInternal(
-		string $employeeId,
-		?string $contractId,
-		?string $payslipId,
-		?string $jaaropgaafId,
-		string $documentType,
-		?string $userId,
-	): array {
-		$employeeId = trim($employeeId);
-		$contractId = ($contractId !== null && trim($contractId) !== '') ? trim($contractId) : null;
+	private function generateInternal(HrDocumentRequest $request): array {
+		$request = new HrDocumentRequest(subject: $request->subject->normalised(), documentType: $request->documentType, userId: $request->userId, extra: $request->extra);
+		$result = $this->runGeneration($request);
+		$subject = $request->subject;
 
-		if ($employeeId === '') {
-			return $this->outcome($employeeId, $contractId, $documentType, 'failed', 'Geen employeeId opgegeven; genereren is geweigerd.');
+		return $this->outcome(['documentType' => $request->documentType, 'employeeId' => $subject->employeeId, 'contractId' => $subject->contractId], $result);
+	}//end generateInternal()
+
+	/**
+	 * The generation steps of one request, up to the first exit.
+	 *
+	 * @param HrDocumentRequest $request The normalised request.
+	 *
+	 * @return array{status: string, message: string, document: array<string, mixed>|null}
+	 *
+	 * @spec openspec/specs/humaniq-docudesk-documents/spec.md#REQ-HDD-012
+	 */
+	private function runGeneration(HrDocumentRequest $request): array {
+		if ($request->subject->employeeId === '') {
+			return ['status' => 'failed', 'message' => 'Geen employeeId opgegeven; genereren is geweigerd.', 'document' => null];
 		}
 
-		$active = $this->activeDocumentFor($employeeId, $contractId, $payslipId, $jaaropgaafId, $documentType);
+		$active = null;
+		if (in_array($request->documentType, self::NEVER_DEDUPLICATED, true) === false) {
+			$active = $this->activeDocumentFor($request);
+		}
+
 		if ($active !== null) {
 			if ((string)($active['status'] ?? '') === 'generated') {
-				return $this->outcome(
-					$employeeId,
-					$contractId,
-					$documentType,
-					'already-generated',
-					'Er bestaat al een gegenereerd document; geen nieuwe poging nodig.',
-					$active
-				);
+				return ['status' => 'already-generated', 'message' => 'Er bestaat al een gegenereerd document; geen nieuwe poging nodig.', 'document' => $active];
 			}
 
 			// Stale pending -- supersede, then fall through to a fresh attempt (design.md D6).
@@ -536,74 +600,62 @@ class HrDocumentService {
 
 		if ($this->docudeskAvailable() === false) {
 			$doc = $this->createGeneratedDocument(
-				[
-					'documentType' => $documentType,
-					'employeeId' => $employeeId,
-					'contractId' => $contractId,
-					'payslipId' => $payslipId,
-					'jaaropgaafId' => $jaaropgaafId,
-					'status' => 'skipped-no-docudesk',
-					'errorMessage' => 'Docudesk is niet geïnstalleerd of de renderer kon niet worden geladen; deze poging kan later opnieuw worden uitgevoerd.',
-				]
+				array_merge(
+					$request->documentFields(),
+					[
+						'status' => 'skipped-no-docudesk',
+						'errorMessage' => 'Docudesk is niet geïnstalleerd of de renderer kon niet worden geladen; deze poging kan later opnieuw worden uitgevoerd.',
+					]
+				)
 			);
 
-			return $this->outcome($employeeId, $contractId, $documentType, 'skipped-no-docudesk', (string)$doc['errorMessage'], $doc);
+			return ['status' => 'skipped-no-docudesk', 'message' => (string)$doc['errorMessage'], 'document' => $doc];
 		}
 
-		$selected = $this->selectTemplate($documentType);
+		$selected = $this->selectTemplate($request->documentType);
 		if ($selected['error'] !== null) {
-			$doc = $this->createGeneratedDocument(
-				[
-					'documentType' => $documentType,
-					'employeeId' => $employeeId,
-					'contractId' => $contractId,
-					'payslipId' => $payslipId,
-					'jaaropgaafId' => $jaaropgaafId,
-					'status' => 'failed',
-					'errorMessage' => $selected['error'],
-				]
-			);
-
-			return $this->outcome($employeeId, $contractId, $documentType, 'failed', (string)$selected['error'], $doc);
+			$doc = $this->createGeneratedDocument(array_merge($request->documentFields(), ['status' => 'failed', 'errorMessage' => $selected['error']]));
+			return ['status' => 'failed', 'message' => (string)$selected['error'], 'document' => $doc];
 		}
 
-		$doc = $this->createGeneratedDocument(
-			[
-				'documentType' => $documentType,
-				'employeeId' => $employeeId,
-				'contractId' => $contractId,
-				'payslipId' => $payslipId,
-				'jaaropgaafId' => $jaaropgaafId,
-				'templateRef' => $selected['templateId'],
-				'status' => 'pending',
-			]
-		);
+		$doc = $this->createGeneratedDocument(array_merge($request->documentFields(), ['templateRef' => $selected['templateId'], 'status' => 'pending']));
 
-		$dataRefs = $this->buildDataRefs($employeeId, $contractId, $payslipId, $jaaropgaafId);
-		$options = $this->buildOptions($documentType, $userId);
+		return $this->renderAndStore($request, ['doc' => $doc, 'templateId' => $selected['templateId']]);
+	}//end runGeneration()
+
+	/**
+	 * Render a pending GeneratedDocument through docudesk and store the PDF on it.
+	 *
+	 * @param HrDocumentRequest $request The normalised request.
+	 * @param array{doc: array<string, mixed>, templateId: mixed} $pending The pending GeneratedDocument and the selected template.
+	 *
+	 * @return array{status: string, message: string, document: array<string, mixed>|null}
+	 */
+	private function renderAndStore(HrDocumentRequest $request, array $pending): array {
+		$doc = $pending['doc'];
+		$dataRefs = $this->buildDataRefs($request->subject);
+		$options = $this->buildOptions($request->documentType, $request->userId);
+		$options['adHocData'] = array_merge($options['adHocData'], ($request->extra['adHocData'] ?? []));
 
 		try {
-			$rendered = $this->documentService()->generateDocument($selected['templateId'], $dataRefs, $options);
+			$rendered = $this->documentService()->generateDocument($pending['templateId'], $dataRefs, $options);
 		} catch (\Throwable $e) {
-			$doc = $this->saveGeneratedDocument($doc, ['status' => 'failed', 'errorMessage' => 'Genereren via docudesk is mislukt: ' . $e->getMessage()]);
-			return $this->outcome($employeeId, $contractId, $documentType, 'failed', (string)$doc['errorMessage'], $doc);
+			return $this->failGeneration($doc, 'Genereren via docudesk is mislukt: ' . $e->getMessage());
 		}
 
 		$content = (string)($rendered['content'] ?? '');
 		if ($content === '') {
-			$doc = $this->saveGeneratedDocument($doc, ['status' => 'failed', 'errorMessage' => 'Docudesk leverde geen documentinhoud terug.']);
-			return $this->outcome($employeeId, $contractId, $documentType, 'failed', (string)$doc['errorMessage'], $doc);
+			return $this->failGeneration($doc, 'Docudesk leverde geen documentinhoud terug.');
 		}
 
-		$fileName = $this->fileName($documentType, $employeeId);
+		$fileName = $this->fileName($request->documentType, $request->subject->employeeId);
 		$docId = (string)($doc['id'] ?? $doc['@self']['id'] ?? '');
 
 		try {
 			$file = $this->fileService()->addFile($docId, $fileName, $content);
 			$filePath = (is_object($file) === true && method_exists($file, 'getPath') === true) ? (string)$file->getPath() : $fileName;
 		} catch (\Throwable $e) {
-			$doc = $this->saveGeneratedDocument($doc, ['status' => 'failed', 'errorMessage' => 'Opslaan van het gegenereerde bestand is mislukt: ' . $e->getMessage()]);
-			return $this->outcome($employeeId, $contractId, $documentType, 'failed', (string)$doc['errorMessage'], $doc);
+			return $this->failGeneration($doc, 'Opslaan van het gegenereerde bestand is mislukt: ' . $e->getMessage());
 		}
 
 		$doc = $this->saveGeneratedDocument(
@@ -616,8 +668,21 @@ class HrDocumentService {
 			]
 		);
 
-		return $this->outcome($employeeId, $contractId, $documentType, 'generated', 'Document gegenereerd en opgeslagen.', $doc);
-	}//end generateInternal()
+		return ['status' => 'generated', 'message' => 'Document gegenereerd en opgeslagen.', 'document' => $doc];
+	}//end renderAndStore()
+
+	/**
+	 * Record a failed attempt on its GeneratedDocument.
+	 *
+	 * @param array<string, mixed> $doc The GeneratedDocument.
+	 * @param string $message The error message.
+	 *
+	 * @return array{status: string, message: string, document: array<string, mixed>|null}
+	 */
+	private function failGeneration(array $doc, string $message): array {
+		$doc = $this->saveGeneratedDocument($doc, ['status' => 'failed', 'errorMessage' => $message]);
+		return ['status' => 'failed', 'message' => (string)$doc['errorMessage'], 'document' => $doc];
+	}//end failGeneration()
 
 	/**
 	 * The permanent, written EmploymentContracts eligible for the default
@@ -659,15 +724,26 @@ class HrDocumentService {
 	 * @return array<string, mixed>|null
 	 */
 	private function findPayslip(string $payslipId): ?array {
-		foreach ($this->loadAll(self::PAYSLIP_SCHEMA) as $payslip) {
-			$id = (string)($payslip['id'] ?? $payslip['@self']['id'] ?? '');
-			if ($id === $payslipId) {
-				return $payslip;
+		return $this->rowById(self::PAYSLIP_SCHEMA, $payslipId);
+	}//end findPayslip()
+
+	/**
+	 * One row of a schema by id, as a plain array, or null.
+	 *
+	 * @param string $schema The schema.
+	 * @param string $id The object id.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function rowById(string $schema, string $id): ?array {
+		foreach ($this->loadAll($schema) as $row) {
+			if ((string)($row['id'] ?? $row['@self']['id'] ?? '') === $id) {
+				return $row;
 			}
 		}
 
 		return null;
-	}//end findPayslip()
+	}//end rowById()
 
 	/**
 	 * hrmq#99 hole #1: when the single named source object (a Payslip) is
@@ -808,7 +884,12 @@ class HrDocumentService {
 	 */
 	private function findEntity(string $schema, string $id): mixed {
 		try {
-			return $this->objectService()->find(id: $id, register: $this->register(), schema: $schema, _rbac: false, _multitenancy: false);
+			return $this->objectService()->find(
+				id: $id,
+				options: new ObjectFindOptions(register: $this->register(), schema: $schema),
+				_rbac: false,
+				_multitenancy: false
+			);
 		} catch (\Throwable $e) {
 			$this->logger->debug('HrDocumentService: kon ' . $schema . ' ' . $id . ' niet opnieuw ophalen als entity: ' . $e->getMessage());
 			return null;
@@ -850,8 +931,8 @@ class HrDocumentService {
 	 *
 	 * @return array<string, mixed>|null The upserted Jaaropgaaf, or null when there is nothing to aggregate.
 	 *
-	 * @spec openspec/changes/payslip-pdf-docudesk/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-001
-	 * @spec openspec/changes/payslip-pdf-docudesk/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-003
+	 * @spec openspec/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-001
+	 * @spec openspec/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-003
 	 */
 	private function upsertJaaropgaaf(string $employeeId, int $year): ?array {
 		$totalGrossPay = 0.0;
@@ -884,10 +965,6 @@ class HrDocumentService {
 			$payPeriodCount++;
 		}//end foreach
 
-		if ($payPeriodCount === 0) {
-			return null;
-		}
-
 		$fields = [
 			'employeeId' => $employeeId,
 			'year' => $year,
@@ -905,6 +982,13 @@ class HrDocumentService {
 			'aggregatedAt' => gmdate('Y-m-d\TH:i:s\Z'),
 		];
 
+		// payroll-period-edge-cases D6: the year-to-date figures a previous
+		// package paid before humaniq took over count towards the statement.
+		$fields = $this->withOpeningBalance(fields: $fields, opening: $this->openingBalanceOf(employeeId: $employeeId, year: $year));
+		if ($fields['payPeriodCount'] === 0) {
+			return null;
+		}
+
 		$existing = $this->findJaaropgaaf($employeeId, $year);
 		if ($existing !== null) {
 			return $this->saveJaaropgaaf($existing, $fields);
@@ -914,33 +998,74 @@ class HrDocumentService {
 	}//end upsertJaaropgaaf()
 
 	/**
+	 * Add an imported opening balance to the statement's totals, and mark the
+	 * statement as including it.
+	 *
+	 * @param array<string, mixed>      $fields  The statement fields from humaniq's own payslips.
+	 * @param array<string, mixed>|null $opening The opening balance, null when none was imported.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/payroll-period-edge-cases/spec.md#REQ-PPE-003
+	 */
+	private function withOpeningBalance(array $fields, ?array $opening): array {
+		if ($opening === null) {
+			return $fields;
+		}
+
+		foreach (self::OPENING_BALANCE_TOTALS as $field => $source) {
+			$fields[$field] += (float)($opening[$source] ?? 0);
+		}
+
+		$fields['payPeriodCount'] += (int)($opening['payPeriodCount'] ?? 0);
+		$fields['includesOpeningBalance'] = true;
+		$fields['openingBalanceSource'] = (string)($opening['source'] ?? '');
+
+		return $fields;
+	}//end withOpeningBalance()
+
+	/**
+	 * The employee's opening balance for the year, if one was imported.
+	 *
+	 * @param string $employeeId The Employee id.
+	 * @param int    $year       The kalenderjaar.
+	 *
+	 * @return array<string, mixed>|null
+	 *
+	 * @spec openspec/specs/payroll-period-edge-cases/spec.md#REQ-PPE-003
+	 */
+	private function openingBalanceOf(string $employeeId, int $year): ?array {
+		foreach ($this->loadAll('PayrollOpeningBalance') as $balance) {
+			if (trim((string)($balance['employeeId'] ?? '')) === $employeeId && (int)($balance['year'] ?? 0) === $year) {
+				return $balance;
+			}
+		}
+
+		return null;
+	}//end openingBalanceOf()
+
+	/**
 	 * The active (pending/generated) GeneratedDocument for one idempotency
 	 * key, if any -- the at-most-one-active invariant (design.md D6, widened
 	 * by payslip-pdf-docudesk design.md D4): the four letter types key on
 	 * (contractId|employeeId, documentType); loonstrook keys on (payslipId,
 	 * documentType); jaaropgaaf keys on (jaaropgaafId, documentType).
 	 *
-	 * @param string $employeeId The Employee id.
-	 * @param string|null $contractId The EmploymentContract id, or null.
-	 * @param string|null $payslipId The Payslip id (loonstrook key), or null.
-	 * @param string|null $jaaropgaafId The Jaaropgaaf id (jaaropgaaf key), or null.
-	 * @param string $documentType The document type.
+	 * @param HrDocumentRequest $request The request; its sickness case (the 42-week notification's key) wins over its subject.
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private function activeDocumentFor(
-		string $employeeId,
-		?string $contractId,
-		?string $payslipId,
-		?string $jaaropgaafId,
-		string $documentType,
-	): ?array {
+	private function activeDocumentFor(HrDocumentRequest $request): ?array {
+		$sickLeaveCaseId = $request->sickLeaveCaseId();
 		foreach ($this->loadAll(self::GENERATED_DOCUMENT_SCHEMA) as $row) {
-			if ((string)($row['documentType'] ?? '') !== $documentType) {
+			if ((string)($row['documentType'] ?? '') !== $request->documentType) {
 				continue;
 			}
 
-			if ($this->rowMatchesKey($row, $employeeId, $contractId, $payslipId, $jaaropgaafId) === false) {
+			$matches = ($sickLeaveCaseId !== null)
+				? trim((string)($row['sickLeaveCaseId'] ?? '')) === $sickLeaveCaseId
+				: $this->rowMatchesKey($row, $request->subject);
+			if ($matches === false) {
 				continue;
 			}
 
@@ -961,34 +1086,25 @@ class HrDocumentService {
 	 * sequence of guards instead of nested if/else branches.
 	 *
 	 * @param array<string, mixed> $row The GeneratedDocument row.
-	 * @param string $employeeId The Employee id.
-	 * @param string|null $contractId The EmploymentContract id, or null.
-	 * @param string|null $payslipId The Payslip id (loonstrook key), or null.
-	 * @param string|null $jaaropgaafId The Jaaropgaaf id (jaaropgaaf key), or null.
+	 * @param HrDocumentSubject $subject The document's subject.
 	 *
 	 * @return bool
 	 */
-	private function rowMatchesKey(
-		array $row,
-		string $employeeId,
-		?string $contractId,
-		?string $payslipId,
-		?string $jaaropgaafId,
-	): bool {
-		if ($payslipId !== null) {
-			return trim((string)($row['payslipId'] ?? '')) === $payslipId;
+	private function rowMatchesKey(array $row, HrDocumentSubject $subject): bool {
+		if ($subject->payslipId !== null) {
+			return trim((string)($row['payslipId'] ?? '')) === $subject->payslipId;
 		}
 
-		if ($jaaropgaafId !== null) {
-			return trim((string)($row['jaaropgaafId'] ?? '')) === $jaaropgaafId;
+		if ($subject->jaaropgaafId !== null) {
+			return trim((string)($row['jaaropgaafId'] ?? '')) === $subject->jaaropgaafId;
 		}
 
 		$rowContractId = trim((string)($row['contractId'] ?? ''));
-		if ($contractId !== null) {
-			return $rowContractId === $contractId;
+		if ($subject->contractId !== null) {
+			return $rowContractId === $subject->contractId;
 		}
 
-		return $rowContractId === '' && trim((string)($row['employeeId'] ?? '')) === $employeeId;
+		return $rowContractId === '' && trim((string)($row['employeeId'] ?? '')) === $subject->employeeId;
 	}//end rowMatchesKey()
 
 	/**
@@ -998,80 +1114,42 @@ class HrDocumentService {
 	 * @return bool
 	 */
 	private function docudeskAvailable(): bool {
-		if ($this->appManager->isInstalled(self::DOCUDESK_APP_ID) === false) {
+		if (FleetAppId::isInstalled($this->appManager, self::DOCUMENT_APP) === false) {
 			return false;
 		}
 
-		try {
-			$this->documentService();
-			$this->templateService();
-		} catch (\Throwable $e) {
-			return false;
-		}
-
-		return true;
+		return $this->docudesk->available();
 	}//end docudeskAvailable()
 
 	/**
-	 * Template selection: config-UUID first, then namespace/category
-	 * discovery, fail closed on zero/multiple matches (design.md D3).
+	 * Template selection, shared with `OfferLetterService` (design.md D3).
 	 *
 	 * @param string $documentType The document type.
 	 *
 	 * @return array{templateId: string|null, error: string|null}
 	 */
 	private function selectTemplate(string $documentType): array {
-		$configured = trim($this->settingsService->getDocumentsTemplateId($documentType));
-		if ($configured !== '') {
-			return ['templateId' => $configured, 'error' => null];
-		}
-
-		try {
-			$templates = $this->templateService()->getTemplatesByNamespace(self::TEMPLATE_NAMESPACE);
-		} catch (\Throwable $e) {
-			return ['templateId' => null, 'error' => 'Kon docudesk-sjablonen niet opzoeken: ' . $e->getMessage()];
-		}
-
-		$matches = [];
-		foreach ($this->normaliseRows($templates) as $template) {
-			if ((string)($template['category'] ?? '') === $documentType) {
-				$matches[] = $template;
-			}
-		}
-
-		if (count($matches) === 0) {
-			return [
-				'templateId' => null,
-				'error' => sprintf(
-					'Geen docudesk-sjabloon gevonden voor "%s" in namespace "hrmq"; genereren is geweigerd.',
-					$documentType
-				),
-			];
-		}
-
-		if (count($matches) > 1) {
-			$names = array_map(
-				static fn (array $t): string => (string)($t['name'] ?? ($t['id'] ?? ($t['@self']['id'] ?? '?'))),
-				$matches
-			);
-
-			return [
-				'templateId' => null,
-				'error' => sprintf(
-					'Meerdere docudesk-sjablonen (%s) voor "%s" in namespace "hrmq"; genereren is geweigerd (nooit gokken tussen sjablonen die officiële documenten opleveren).',
-					implode(', ', $names),
-					$documentType
-				),
-			];
-		}
-
-		$id = (string)($matches[0]['id'] ?? $matches[0]['@self']['id'] ?? '');
-		if ($id === '') {
-			return ['templateId' => null, 'error' => 'Het gevonden docudesk-sjabloon heeft geen id.'];
-		}
-
-		return ['templateId' => $id, 'error' => null];
+		return $this->docudesk->selectTemplate($documentType);
 	}//end selectTemplate()
+
+	/**
+	 * The `options` payload for the docudesk render call (design.md D2).
+	 *
+	 * @param string $documentType The document type.
+	 * @param string|null $userId The acting user id, or null for 'system'.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function buildOptions(string $documentType, ?string $userId): array {
+		return $this->docudesk->renderOptions($documentType, $userId);
+	}//end buildOptions()
+
+	/**
+	 * @return mixed docudesk's DocumentService, resolved by string FQCN only (design.md D2).
+	 */
+	private function documentService(): mixed {
+		return $this->docudesk->documentService();
+	}//end documentService()
 
 	/**
 	 * The `dataRefs` payload for the docudesk render call (design.md D2,
@@ -1081,57 +1159,29 @@ class HrDocumentService {
 	 * ever set) -- docudesk re-resolves the objects itself via OpenRegister,
 	 * so no object field values are copied here.
 	 *
-	 * @param string $employeeId The Employee id.
-	 * @param string|null $contractId The EmploymentContract id, or null.
-	 * @param string|null $payslipId The Payslip id, or null.
-	 * @param string|null $jaaropgaafId The Jaaropgaaf id, or null.
+	 * @param HrDocumentSubject $subject The document's subject.
 	 *
 	 * @return array<int, array<string, string>>
 	 */
-	private function buildDataRefs(string $employeeId, ?string $contractId, ?string $payslipId = null, ?string $jaaropgaafId = null): array {
+	private function buildDataRefs(HrDocumentSubject $subject): array {
 		$refs = [
-			['register' => $this->register(), 'schema' => self::EMPLOYEE_SCHEMA, 'id' => $employeeId],
+			['register' => $this->register(), 'schema' => self::EMPLOYEE_SCHEMA, 'id' => $subject->employeeId],
 		];
 
-		if ($contractId !== null) {
-			$refs[] = ['register' => $this->register(), 'schema' => self::CONTRACT_SCHEMA, 'id' => $contractId];
+		if ($subject->contractId !== null) {
+			$refs[] = ['register' => $this->register(), 'schema' => self::CONTRACT_SCHEMA, 'id' => $subject->contractId];
 		}
 
-		if ($payslipId !== null) {
-			$refs[] = ['register' => $this->register(), 'schema' => self::PAYSLIP_SCHEMA, 'id' => $payslipId];
+		if ($subject->payslipId !== null) {
+			$refs[] = ['register' => $this->register(), 'schema' => self::PAYSLIP_SCHEMA, 'id' => $subject->payslipId];
 		}
 
-		if ($jaaropgaafId !== null) {
-			$refs[] = ['register' => $this->register(), 'schema' => self::JAAROPGAAF_SCHEMA, 'id' => $jaaropgaafId];
+		if ($subject->jaaropgaafId !== null) {
+			$refs[] = ['register' => $this->register(), 'schema' => self::JAAROPGAAF_SCHEMA, 'id' => $subject->jaaropgaafId];
 		}
 
 		return $refs;
 	}//end buildDataRefs()
-
-	/**
-	 * The `options` payload for the docudesk render call (design.md D2):
-	 * `adHocData` carries only the configured employer block and generation
-	 * metadata -- never flattened Employee/Contract field values.
-	 *
-	 * @param string $documentType The document type.
-	 * @param string|null $userId The acting user id, or null for 'system'.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function buildOptions(string $documentType, ?string $userId): array {
-		return [
-			'format' => 'pdf',
-			'userId' => ($userId !== null && trim($userId) !== '') ? $userId : 'system',
-			'adHocData' => [
-				'employer' => $this->settingsService->getDocumentsEmployerBlock(),
-				'document' => [
-					'type' => $documentType,
-					'requestedAt' => gmdate('Y-m-d\TH:i:s\Z'),
-				],
-			],
-		];
-
-	}//end buildOptions()
 
 	/**
 	 * The stored PDF's file name (design.md D4): `{documentType}-{employeeNumber}-{YYYY-MM-DD}.pdf`.
@@ -1176,8 +1226,7 @@ class HrDocumentService {
 	private function createGeneratedDocument(array $fields): array {
 		$created = $this->objectService()->saveObject(
 			object: $fields,
-			register: $this->register(),
-			schema: self::GENERATED_DOCUMENT_SCHEMA,
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $this->register(), schema: self::GENERATED_DOCUMENT_SCHEMA)),
 			_rbac: false,
 			_multitenancy: false
 		);
@@ -1201,9 +1250,10 @@ class HrDocumentService {
 
 		$saved = $this->objectService()->saveObject(
 			object: $payload,
-			register: $this->register(),
-			schema: self::GENERATED_DOCUMENT_SCHEMA,
-			uuid: ($id === '' ? null : $id),
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: $this->register(), schema: self::GENERATED_DOCUMENT_SCHEMA),
+				uuid: $id === '' ? null : $id
+			),
 			_rbac: false,
 			_multitenancy: false
 		);
@@ -1221,8 +1271,7 @@ class HrDocumentService {
 	private function createJaaropgaaf(array $fields): array {
 		$created = $this->objectService()->saveObject(
 			object: $fields,
-			register: $this->register(),
-			schema: self::JAAROPGAAF_SCHEMA,
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $this->register(), schema: self::JAAROPGAAF_SCHEMA)),
 			_rbac: false,
 			_multitenancy: false
 		);
@@ -1247,9 +1296,10 @@ class HrDocumentService {
 
 		$saved = $this->objectService()->saveObject(
 			object: $payload,
-			register: $this->register(),
-			schema: self::JAAROPGAAF_SCHEMA,
-			uuid: ($id === '' ? null : $id),
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: $this->register(), schema: self::JAAROPGAAF_SCHEMA),
+				uuid: $id === '' ? null : $id
+			),
 			_rbac: false,
 			_multitenancy: false
 		);
@@ -1258,37 +1308,27 @@ class HrDocumentService {
 	}//end saveJaaropgaaf()
 
 	/**
-	 * Build the outcome array returned by generate()/generateBacklog().
+	 * Build one outcome row.
 	 *
-	 * @param string $employeeId The Employee id.
-	 * @param string|null $contractId The EmploymentContract id, or null.
-	 * @param string $documentType The document type.
-	 * @param string $status The outcome status.
-	 * @param string $message A human-readable outcome message.
-	 * @param array<string, mixed>|null $document The GeneratedDocument record, if any.
+	 * @param array<string, mixed> $about  The `documentType`, and the `employeeId` ('' when none) and `contractId` (null when none) it concerns.
+	 * @param array<string, mixed> $result The `status`, `message` and, when one was saved, the `document`.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function outcome(
-		string $employeeId,
-		?string $contractId,
-		string $documentType,
-		string $status,
-		string $message,
-		?array $document = null,
-	): array {
+	private function outcome(array $about, array $result): array {
 		$documentId = null;
+		$document = ($result['document'] ?? null);
 		if ($document !== null) {
 			$documentId = (string)($document['id'] ?? $document['@self']['id'] ?? '');
 			$documentId = ($documentId === '' ? null : $documentId);
 		}
 
 		return [
-			'employeeId' => $employeeId,
-			'contractId' => $contractId,
-			'documentType' => $documentType,
-			'status' => $status,
-			'message' => $message,
+			'employeeId' => (string)($about['employeeId'] ?? ''),
+			'contractId' => ($about['contractId'] ?? null),
+			'documentType' => (string)$about['documentType'],
+			'status' => (string)$result['status'],
+			'message' => (string)$result['message'],
 			'generatedDocumentId' => $documentId,
 		];
 
@@ -1313,59 +1353,6 @@ class HrDocumentService {
 	}//end loadAll()
 
 	/**
-	 * Normalise a list of ObjectService/docudesk rows (entities or arrays) to arrays.
-	 *
-	 * @param mixed $rows Raw rows.
-	 *
-	 * @return array<int, array<string, mixed>>
-	 */
-	private function normaliseRows(mixed $rows): array {
-		$out = [];
-		foreach ((is_array($rows) === true ? $rows : []) as $row) {
-			$out[] = $this->toArray($row);
-		}
-
-		return $out;
-	}//end normaliseRows()
-
-	/**
-	 * Normalise a single ObjectService/docudesk row (entity or array) to an array.
-	 *
-	 * @param mixed $row The row.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function toArray(mixed $row): array {
-		if (is_array($row) === true) {
-			return $row;
-		}
-
-		if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
-			return (array)$row->jsonSerialize();
-		}
-
-		return [];
-	}//end toArray()
-
-	/**
-	 * @return mixed The OpenRegister ObjectService.
-	 */
-	private function objectService(): mixed {
-		// ADR-083: establish availability before reaching. Unguarded, an
-		// instance without OpenRegister gets a container exception naming a
-		// class the admin has never heard of; guarded, it is told which app to
-		// install — which is rule 3's promise that the app still explains
-		// itself.
-		if ($this->settingsService->isOpenRegisterAvailable() === false) {
-			throw new RuntimeException(
-				'humaniq requires the OpenRegister app, which is not installed on this instance.'
-			);
-		}
-
-		return $this->container->get('OCA\OpenRegister\Service\ObjectService');
-	}//end objectService()
-
-	/**
 	 * @return mixed The OpenRegister FileService (read-only reuse -- never docudesk).
 	 */
 	private function fileService(): mixed {
@@ -1373,24 +1360,9 @@ class HrDocumentService {
 	}//end fileService()
 
 	/**
-	 * @return mixed docudesk's DocumentService, resolved by string FQCN only (design.md D2).
-	 */
-	private function documentService(): mixed {
-		return $this->container->get(self::DOCUMENT_SERVICE_FQCN);
-	}//end documentService()
-
-	/**
-	 * @return mixed docudesk's TemplateService, resolved by string FQCN only (design.md D2).
-	 */
-	private function templateService(): mixed {
-		return $this->container->get(self::TEMPLATE_SERVICE_FQCN);
-	}//end templateService()
-
-	/**
 	 * @return string The configured humaniq register slug.
 	 */
 	private function register(): string {
 		return $this->settingsService->getRegisterSlug();
 	}//end register()
-
 }//end class

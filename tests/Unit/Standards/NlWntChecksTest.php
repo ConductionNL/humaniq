@@ -28,7 +28,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/wnt-disclosure/specs/wnt-disclosure/spec.md#REQ-WNT-003
+ * @spec openspec/specs/wnt-disclosure/spec.md#REQ-WNT-003
  */
 
 declare(strict_types=1);
@@ -36,13 +36,14 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Standards;
 
 use OCA\Humaniq\Standards\Checks\NlWntChecks;
+use OCA\Humaniq\Standards\TableCheckRegistry;
 use OCA\Humaniq\Standards\RuleEngine;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for NlWntChecks (raw predicate + through the REAL RuleEngine).
  *
- * @spec openspec/changes/wnt-disclosure/specs/wnt-disclosure/spec.md#REQ-WNT-003
+ * @spec openspec/specs/wnt-disclosure/spec.md#REQ-WNT-003
  */
 class NlWntChecksTest extends TestCase {
 
@@ -67,7 +68,7 @@ class NlWntChecksTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		RuleEngine::reset();
-		$this->checks = NlWntChecks::checks();
+		$this->checks = TableCheckRegistry::checks([NlWntChecks::class]);
 
 	}//end setUp()
 

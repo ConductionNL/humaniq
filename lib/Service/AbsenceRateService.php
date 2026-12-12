@@ -3,6 +3,9 @@
 /**
  * Absence Rate Service
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Computes the verzuimpercentage over a period from `SickLeaveCase`
  * absence progressions and `EmploymentContract` availability.
  *
@@ -58,12 +61,9 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/absence-rate-partial-recovery/specs/absence-rate/spec.md
+ * @spec openspec/specs/absence-rate/spec.md
  */
 
 declare(strict_types=1);
@@ -81,7 +81,7 @@ use DateTimeImmutable;
  * makes every branch below reachable from a unit test without a Nextcloud
  * bootstrap.
  *
- * @spec openspec/changes/absence-rate-partial-recovery/specs/absence-rate/spec.md
+ * @spec openspec/specs/absence-rate/spec.md
  */
 class AbsenceRateService {
 
@@ -101,11 +101,13 @@ class AbsenceRateService {
 
 	/**
 	 * @param AbsenceProgression $progression The step-function half of the calculation.
+	 * @param WorkingHoursService $workingHours The one definition of a working day (working-hours-per-person, design D6).
 	 *
-	 * @spec openspec/changes/absence-rate-partial-recovery/specs/absence-rate/spec.md#REQ-ABSRATE-002
+	 * @spec openspec/specs/absence-rate/spec.md#REQ-ABSRATE-002
 	 */
 	public function __construct(
 		private readonly AbsenceProgression $progression = new AbsenceProgression(),
+		private readonly WorkingHoursService $workingHours = new WorkingHoursService(),
 	) {
 
 	}//end __construct()
@@ -115,71 +117,212 @@ class AbsenceRateService {
 	 *
 	 * @param array<array<string, mixed>> $cases SickLeaveCase objects (plain arrays), any status.
 	 * @param array<array<string, mixed>> $contracts EmploymentContract objects (plain arrays).
-	 * @param DateTimeImmutable $periodStart First day of the period, inclusive.
-	 * @param DateTimeImmutable $periodEnd Last day of the period, inclusive.
-	 * @param float $fullTimeHoursWeek Hours per week a 1.0 FTE works.
+	 * @param AbsencePeriod $period The period, inclusive, and the hours a 1.0 FTE works per week.
+	 * @param WorkingTimeSources $workingTime WorkingPattern and NonWorkingTime objects and the working calendar's non-working dates, when the caller has them.
 	 *
-	 * @return array{absentDayEquivalents: float, availableDayEquivalents: float, percentage: float|null, casesWithoutContract: int}
-	 *                                                                                                                               `percentage` is null when availability is zero -- see the class docblock.
+	 * @return array{absentDayEquivalents: float, availableDayEquivalents: float, percentage: float|null, casesWithoutContract: int, employeesMeasuredOnPattern: int}
+	 *                                                                                                                                                                `percentage` is null when availability is zero -- see the class docblock.
 	 *
-	 * @spec openspec/changes/absence-rate-partial-recovery/specs/absence-rate/spec.md#REQ-ABSRATE-001
+	 * @spec openspec/specs/absence-rate/spec.md#REQ-ABSRATE-001
+	 * @spec openspec/specs/working-hours-per-person/spec.md#REQ-WHP-003
 	 */
 	public function absenceRate(
 		array $cases,
 		array $contracts,
-		DateTimeImmutable $periodStart,
-		DateTimeImmutable $periodEnd,
-		float $fullTimeHoursWeek = self::DEFAULT_FULL_TIME_HOURS_PER_WEEK,
+		AbsencePeriod $period,
+		WorkingTimeSources $workingTime = new WorkingTimeSources(),
 	): array {
-		$ftePerEmployee = $this->fteByEmployee(
-			contracts: $contracts,
-			periodStart: $periodStart,
-			periodEnd: $periodEnd,
-			fullTimeHoursWeek: $fullTimeHoursWeek
+		$ftePerEmployee = $this->fteByEmployee(contracts: $contracts, period: $period);
+
+		// Availability comes from the working pattern wherever the employee has
+		// one, so an absence percentage and a capacity percentage divide by the
+		// same definition of a working day (working-hours-per-person, D6). An
+		// employee with no pattern keeps the contract-and-fte path, which is
+		// what every instance had before patterns existed.
+		$onPattern = $this->employeesOnPattern(
+			workingPatterns: $workingTime->workingPatterns,
+			ftePerEmployee: $ftePerEmployee
 		);
 
+		// The pattern path measures both sides in pattern working hours, so an
+		// absent day the pattern does not contract counts on neither side.
+		$basis = new PatternDayEquivalents(workingHours: $this->workingHours, sources: $workingTime, period: $period);
+		$byPath = $this->recordsByPath(records: $cases, onPattern: $onPattern);
+
+		$measured = $this->absentDayEquivalents(cases: $byPath['contract'], ftePerEmployee: $ftePerEmployee, period: $period);
+		$measured['absent'] += $this->patternAbsence(cases: $byPath['pattern'], basis: $basis);
+		$measured['available'] = ($this->contractAvailability(
+			contracts: $this->recordsByPath(records: $contracts, onPattern: $onPattern)['contract'],
+			period: $period
+		) + $basis->total(employeeIds: array_map('strval', array_keys($onPattern))));
+		$measured['onPattern'] = count($onPattern);
+
+		return $this->rateResult(measured: $measured);
+	}//end absenceRate()
+
+	/**
+	 * The rate's result array from its measured totals.
+	 *
+	 * Refusal 2: no availability means no rate, not a rate of zero.
+	 *
+	 * @param array{absent: float, unmeasured: int, available: float, onPattern: int} $measured The totals.
+	 *
+	 * @return array{absentDayEquivalents: float, availableDayEquivalents: float, percentage: float|null, casesWithoutContract: int, employeesMeasuredOnPattern: int}
+	 *
+	 * @spec openspec/specs/absence-rate/spec.md#REQ-ABSRATE-001
+	 */
+	private function rateResult(array $measured): array {
+		$percentage = null;
+		if ($measured['available'] > 0.0) {
+			$percentage = round(num: (($measured['absent'] / $measured['available']) * 100.0), precision: 2);
+		}
+
+		return [
+			'absentDayEquivalents' => round(num: $measured['absent'], precision: 4),
+			'availableDayEquivalents' => round(num: $measured['available'], precision: 4),
+			'percentage' => $percentage,
+			'casesWithoutContract' => $measured['unmeasured'],
+			'employeesMeasuredOnPattern' => $measured['onPattern'],
+		];
+	}//end rateResult()
+
+	/**
+	 * The employees whose availability comes from a working pattern.
+	 *
+	 * An employee is only on the pattern path when a contract also covers the
+	 * period, so a pattern for somebody nobody employs cannot add availability.
+	 *
+	 * @param array<array<string, mixed>> $workingPatterns WorkingPattern objects.
+	 * @param array<string, float> $ftePerEmployee FTE over the period, per employee.
+	 *
+	 * @return array<string, bool> The employee ids, keyed.
+	 *
+	 * @spec openspec/specs/working-hours-per-person/spec.md#REQ-WHP-003
+	 */
+	private function employeesOnPattern(array $workingPatterns, array $ftePerEmployee): array {
+		$onPattern = [];
+		foreach ($workingPatterns as $pattern) {
+			$patternEmployee = $this->stringOrNull(value: ($pattern['employeeId'] ?? null));
+			if ($patternEmployee !== null && isset($ftePerEmployee[$patternEmployee]) === true) {
+				$onPattern[$patternEmployee] = true;
+			}
+		}
+
+		return $onPattern;
+	}//end employeesOnPattern()
+
+	/**
+	 * Available day-equivalents a set of contracts contributes to a period.
+	 *
+	 * @param array<array<string, mixed>> $contracts EmploymentContract objects.
+	 * @param AbsencePeriod $period The period and its full-time week.
+	 *
+	 * @return float Day-equivalents.
+	 *
+	 * @spec openspec/specs/absence-rate/spec.md#REQ-ABSRATE-001
+	 */
+	private function contractAvailability(array $contracts, AbsencePeriod $period): float {
 		$available = 0.0;
 		foreach ($contracts as $contract) {
-			$available += $this->contractAvailability(
-				contract: $contract,
-				periodStart: $periodStart,
-				periodEnd: $periodEnd,
-				fullTimeHoursWeek: $fullTimeHoursWeek
+			$available += $this->oneContractAvailability(contract: $contract, period: $period);
+		}
+
+		return $available;
+	}//end contractAvailability()
+
+	/**
+	 * Split records by the path that measures their employee.
+	 *
+	 * A record whose employee has no working pattern, or no usable employee
+	 * id, takes the contract-and-fte path every instance used before
+	 * patterns existed.
+	 *
+	 * @param array<array<string, mixed>> $records SickLeaveCase or EmploymentContract objects.
+	 * @param array<string, bool> $onPattern The employees the pattern path owns.
+	 *
+	 * @return array{pattern: list<array<string, mixed>>, contract: list<array<string, mixed>>}
+	 *
+	 * @spec openspec/specs/working-hours-per-person/spec.md#REQ-WHP-003
+	 */
+	private function recordsByPath(array $records, array $onPattern): array {
+		$byPath = ['pattern' => [], 'contract' => []];
+		foreach ($records as $record) {
+			$employeeId = $this->stringOrNull(value: ($record['employeeId'] ?? null));
+			$path = ($employeeId !== null && isset($onPattern[$employeeId]) === true) ? 'pattern' : 'contract';
+			$byPath[$path][] = $record;
+		}
+
+		return $byPath;
+	}//end recordsByPath()
+
+	/**
+	 * Absent day-equivalents of the cases on the pattern path.
+	 *
+	 * Each progression segment counts the pattern working hours it covers,
+	 * net of non-working time and calendar days off, at the segment's
+	 * percentage: the same hours the availability counts.
+	 *
+	 * @param array<array<string, mixed>> $cases SickLeaveCase objects of employees on a pattern.
+	 * @param PatternDayEquivalents $basis Contracted pattern hours over the period.
+	 *
+	 * @return float Day-equivalents.
+	 *
+	 * @spec openspec/specs/working-hours-per-person/spec.md#REQ-WHP-003
+	 */
+	private function patternAbsence(array $cases, PatternDayEquivalents $basis): float {
+		$absent = 0.0;
+		foreach ($cases as $case) {
+			$span = $this->caseSpan(case: $case, period: $basis->period);
+			if ($span === null) {
+				continue;
+			}
+
+			$absent += $basis->absent(
+				employeeId: (string)$case['employeeId'],
+				segments: $this->progression->segments(steps: $span['steps'], window: $span['window'])
 			);
 		}
 
+		return $absent;
+	}//end patternAbsence()
+
+	/**
+	 * Absent day-equivalents over the period, and the cases nothing measured.
+	 *
+	 * Refusal 1: an absence with no contract covering the period is not
+	 * measured, and is counted so the caller can say so.
+	 *
+	 * @param array<array<string, mixed>> $cases SickLeaveCase objects.
+	 * @param array<string, float> $ftePerEmployee FTE over the period, per employee.
+	 * @param AbsencePeriod $period The period.
+	 *
+	 * @return array{absent: float, unmeasured: int} The total and the count of unmeasured cases.
+	 *
+	 * @spec openspec/specs/absence-rate/spec.md#REQ-ABSRATE-002
+	 */
+	private function absentDayEquivalents(array $cases, array $ftePerEmployee, AbsencePeriod $period): array {
 		$absent = 0.0;
 		$unmeasured = 0;
 		foreach ($cases as $case) {
 			$employeeId = $this->stringOrNull(value: ($case['employeeId'] ?? null));
 			if ($employeeId === null || isset($ftePerEmployee[$employeeId]) === false) {
-				// Refusal 1: an absence with no contract covering the period is
-				// not measured, and is counted so the caller can say so.
 				++$unmeasured;
 				continue;
 			}
 
 			$absent += $this->caseAbsenceDayEquivalents(
 				case: $case,
-				periodStart: $periodStart,
-				periodEnd: $periodEnd,
+				periodStart: $period->start,
+				periodEnd: $period->end,
 				fte: $ftePerEmployee[$employeeId]
 			);
 		}
 
-		// Refusal 2: no availability means no rate, not a rate of zero.
-		$percentage = null;
-		if ($available > 0.0) {
-			$percentage = round(num: (($absent / $available) * 100.0), precision: 2);
-		}
-
 		return [
-			'absentDayEquivalents' => round(num: $absent, precision: 4),
-			'availableDayEquivalents' => round(num: $available, precision: 4),
-			'percentage' => $percentage,
-			'casesWithoutContract' => $unmeasured,
+			'absent' => $absent,
+			'unmeasured' => $unmeasured,
 		];
-	}//end absenceRate()
+	}//end absentDayEquivalents()
 
 	/**
 	 * Absent day-equivalents one case contributes to one period.
@@ -197,7 +340,7 @@ class AbsenceRateService {
 	 *
 	 * @return float Day-equivalents, already FTE-weighted.
 	 *
-	 * @spec openspec/changes/absence-rate-partial-recovery/specs/absence-rate/spec.md#REQ-ABSRATE-002
+	 * @spec openspec/specs/absence-rate/spec.md#REQ-ABSRATE-002
 	 */
 	public function caseAbsenceDayEquivalents(
 		array $case,
@@ -205,63 +348,64 @@ class AbsenceRateService {
 		DateTimeImmutable $periodEnd,
 		float $fte,
 	): float {
-		$firstSickDay = $this->progression->date(value: ($case['firstSickDay'] ?? null));
-		if ($firstSickDay === null) {
-			// firstSickDay is a required property; a case missing it is
-			// unmeasurable rather than zero-length, but there is no channel to
-			// report it from here, so the caller's own validation owns that.
-			return 0.0;
-		}
-
-		$window = $this->caseWindow(
-			case: $case,
-			firstSickDay: $firstSickDay,
-			periodStart: $periodStart,
-			periodEnd: $periodEnd
-		);
-		if ($window === null) {
+		$span = $this->caseSpan(case: $case, period: new AbsencePeriod(start: $periodStart, end: $periodEnd));
+		if ($span === null) {
 			return 0.0;
 		}
 
 		return $this->progression->sum(
-			steps: $this->progression->steps(case: $case, firstSickDay: $firstSickDay),
-			windowStart: $window[0],
-			windowEnd: $window[1],
+			steps: $span['steps'],
+			windowStart: $span['window'][0],
+			windowEnd: $span['window'][1],
 			fte: $fte
 		);
 	}//end caseAbsenceDayEquivalents()
 
 	/**
-	 * The intersection of one case's own window with the reporting period.
-	 *
-	 * The case window closes on `recoveredDate` ONLY when the case actually
-	 * recovered. A reopened case (`heropenen` clears `recoveredDate`) is open
-	 * again, and a stale `recoveredDate` left on a `gemeld` case must not
-	 * truncate it -- the lifecycle status is the authority, not the date field.
+	 * One case's progression steps and its window inside the period.
 	 *
 	 * @param array<string, mixed> $case The SickLeaveCase.
-	 * @param DateTimeImmutable $firstSickDay The case anchor date.
-	 * @param DateTimeImmutable $periodStart First day of the period, inclusive.
-	 * @param DateTimeImmutable $periodEnd Last day of the period, inclusive.
+	 * @param AbsencePeriod $period The period.
+	 *
+	 * @return array{steps: list<array{from: DateTimeImmutable, percentage: float}>, window: array{0: DateTimeImmutable, 1: DateTimeImmutable}}|null
+	 *     Null when the case has no first sick day or does not overlap the period.
+	 *
+	 * @spec openspec/specs/absence-rate/spec.md#REQ-ABSRATE-002
+	 */
+	private function caseSpan(array $case, AbsencePeriod $period): ?array {
+		$firstSickDay = $this->progression->date(value: ($case['firstSickDay'] ?? null));
+		if ($firstSickDay === null) {
+			// firstSickDay is a required property; a case missing it is
+			// unmeasurable rather than zero-length, but there is no channel to
+			// report it from here, so the caller's own validation owns that.
+			return null;
+		}
+
+		$window = $this->caseWindow(sickCase: $case, period: $period);
+		if ($window === null) {
+			return null;
+		}
+
+		return ['steps' => $this->progression->steps(case: $case, firstSickDay: $firstSickDay), 'window' => $window];
+	}//end caseSpan()
+
+	/**
+	 * The intersection of one case's own window with the reporting period.
+	 *
+	 * @param array<string, mixed> $sickCase The SickLeaveCase, with a first sick day.
+	 * @param AbsencePeriod        $period   The period, inclusive.
 	 *
 	 * @return array{0: DateTimeImmutable, 1: DateTimeImmutable}|null Clipped window, or null when the case does not overlap the period at all.
 	 *
-	 * @spec openspec/changes/absence-rate-partial-recovery/specs/absence-rate/spec.md#REQ-ABSRATE-002
+	 * @spec openspec/specs/absence-rate/spec.md#REQ-ABSRATE-002
 	 */
-	private function caseWindow(
-		array $case,
-		DateTimeImmutable $firstSickDay,
-		DateTimeImmutable $periodStart,
-		DateTimeImmutable $periodEnd,
-	): ?array {
-		$caseEnd = $periodEnd;
-		$recovered = $this->progression->date(value: ($case['recoveredDate'] ?? null));
-		if ($recovered !== null && ($case['status'] ?? null) === 'hersteld') {
-			$caseEnd = $recovered;
-		}
+	private function caseWindow(array $sickCase, AbsencePeriod $period): ?array {
+		$firstSickDay = $this->progression->date(value: ($sickCase['firstSickDay'] ?? null));
+		$caseEnd = $this->caseEnd(sickCase: $sickCase, period: $period);
 
-		$windowStart = ($firstSickDay > $periodStart) ? $firstSickDay : $periodStart;
-		$windowEnd = ($caseEnd < $periodEnd) ? $caseEnd : $periodEnd;
+		// The later start and the earlier end; on a tie the period's own day.
+		$windowStart = max($period->start, $firstSickDay);
+		$windowEnd = min($period->end, $caseEnd);
 		if ($windowStart > $windowEnd) {
 			return null;
 		}
@@ -270,39 +414,56 @@ class AbsenceRateService {
 	}//end caseWindow()
 
 	/**
+	 * The last day of a case inside the reporting period's reach.
+	 *
+	 * The case window closes on `recoveredDate` ONLY when the case actually
+	 * recovered. A reopened case (`heropenen` clears `recoveredDate`) is open
+	 * again, and a stale `recoveredDate` left on a `gemeld` case must not
+	 * truncate it -- the lifecycle status is the authority, not the date field.
+	 *
+	 * @param array<string, mixed> $sickCase The SickLeaveCase.
+	 * @param AbsencePeriod        $period   The period, inclusive.
+	 *
+	 * @return DateTimeImmutable The recovered date of a recovered case, else the period's end.
+	 *
+	 * @spec openspec/specs/absence-rate/spec.md#REQ-ABSRATE-002
+	 */
+	private function caseEnd(array $sickCase, AbsencePeriod $period): DateTimeImmutable {
+		$recovered = $this->progression->date(value: ($sickCase['recoveredDate'] ?? null));
+		if ($recovered !== null && ($sickCase['status'] ?? null) === 'hersteld') {
+			return $recovered;
+		}
+
+		return $period->end;
+	}//end caseEnd()
+
+	/**
 	 * Available day-equivalents one contract contributes to a period.
 	 *
 	 * @param array<string, mixed> $contract The EmploymentContract.
-	 * @param DateTimeImmutable $periodStart First day of the period, inclusive.
-	 * @param DateTimeImmutable $periodEnd Last day of the period, inclusive.
-	 * @param float $fullTimeHoursWeek Hours per week a 1.0 FTE works.
+	 * @param AbsencePeriod $period The period and its full-time week.
 	 *
 	 * @return float Day-equivalents.
 	 *
-	 * @spec openspec/changes/absence-rate-partial-recovery/specs/absence-rate/spec.md#REQ-ABSRATE-002
+	 * @spec openspec/specs/absence-rate/spec.md#REQ-ABSRATE-002
 	 */
-	private function contractAvailability(
-		array $contract,
-		DateTimeImmutable $periodStart,
-		DateTimeImmutable $periodEnd,
-		float $fullTimeHoursWeek,
-	): float {
-		$fte = $this->contractFte(contract: $contract, fullTimeHoursWeek: $fullTimeHoursWeek);
+	private function oneContractAvailability(array $contract, AbsencePeriod $period): float {
+		$fte = $this->contractFte(contract: $contract, fullTimeHoursWeek: $period->fullTimeHoursWeek);
 		if ($fte <= 0.0) {
 			return 0.0;
 		}
 
-		$start = ($this->progression->date(value: ($contract['startDate'] ?? null)) ?? $periodStart);
-		$end = ($this->progression->date(value: ($contract['endDate'] ?? null)) ?? $periodEnd);
+		$start = ($this->progression->date(value: ($contract['startDate'] ?? null)) ?? $period->start);
+		$end = ($this->progression->date(value: ($contract['endDate'] ?? null)) ?? $period->end);
 
-		$from = ($start > $periodStart) ? $start : $periodStart;
-		$to = ($end < $periodEnd) ? $end : $periodEnd;
+		$from = ($start > $period->start) ? $start : $period->start;
+		$to = ($end < $period->end) ? $end : $period->end;
 		if ($from > $to) {
 			return 0.0;
 		}
 
 		return ($this->progression->inclusiveDays(from: $from, to: $to) * $fte);
-	}//end contractAvailability()
+	}//end oneContractAvailability()
 
 	/**
 	 * Map each employee to the FTE their contracts give them over the period.
@@ -312,20 +473,13 @@ class AbsenceRateService {
 	 * denominator stay on the same basis even where the contract data is odd.
 	 *
 	 * @param array<array<string, mixed>> $contracts The EmploymentContracts.
-	 * @param DateTimeImmutable $periodStart First day of the period, inclusive.
-	 * @param DateTimeImmutable $periodEnd Last day of the period, inclusive.
-	 * @param float $fullTimeHoursWeek Hours per week a 1.0 FTE works.
+	 * @param AbsencePeriod $period The period and its full-time week.
 	 *
 	 * @return array<string, float> Employee id to FTE, only for employees with a contract overlapping the period.
 	 *
-	 * @spec openspec/changes/absence-rate-partial-recovery/specs/absence-rate/spec.md#REQ-ABSRATE-002
+	 * @spec openspec/specs/absence-rate/spec.md#REQ-ABSRATE-002
 	 */
-	private function fteByEmployee(
-		array $contracts,
-		DateTimeImmutable $periodStart,
-		DateTimeImmutable $periodEnd,
-		float $fullTimeHoursWeek,
-	): array {
+	private function fteByEmployee(array $contracts, AbsencePeriod $period): array {
 		$out = [];
 		foreach ($contracts as $contract) {
 			$employeeId = $this->stringOrNull(value: ($contract['employeeId'] ?? null));
@@ -333,14 +487,14 @@ class AbsenceRateService {
 				continue;
 			}
 
-			$fte = $this->contractFte(contract: $contract, fullTimeHoursWeek: $fullTimeHoursWeek);
+			$fte = $this->contractFte(contract: $contract, fullTimeHoursWeek: $period->fullTimeHoursWeek);
 			if ($fte <= 0.0) {
 				continue;
 			}
 
-			$start = ($this->progression->date(value: ($contract['startDate'] ?? null)) ?? $periodStart);
-			$end = ($this->progression->date(value: ($contract['endDate'] ?? null)) ?? $periodEnd);
-			if ($start > $periodEnd || $end < $periodStart) {
+			$start = ($this->progression->date(value: ($contract['startDate'] ?? null)) ?? $period->start);
+			$end = ($this->progression->date(value: ($contract['endDate'] ?? null)) ?? $period->end);
+			if ($start > $period->end || $end < $period->start) {
 				continue;
 			}
 
@@ -358,7 +512,7 @@ class AbsenceRateService {
 	 *
 	 * @return float FTE, or 0.0 when hoursPerWeek is absent or unusable.
 	 *
-	 * @spec openspec/changes/absence-rate-partial-recovery/specs/absence-rate/spec.md#REQ-ABSRATE-002
+	 * @spec openspec/specs/absence-rate/spec.md#REQ-ABSRATE-002
 	 */
 	private function contractFte(array $contract, float $fullTimeHoursWeek): float {
 		$hours = ($contract['hoursPerWeek'] ?? null);
@@ -376,7 +530,7 @@ class AbsenceRateService {
 	 *
 	 * @return string|null Null when absent, not a string, or blank.
 	 *
-	 * @spec openspec/changes/absence-rate-partial-recovery/specs/absence-rate/spec.md#REQ-ABSRATE-002
+	 * @spec openspec/specs/absence-rate/spec.md#REQ-ABSRATE-002
 	 */
 	private function stringOrNull(mixed $value): ?string {
 		if (is_string($value) === false || trim($value) === '') {

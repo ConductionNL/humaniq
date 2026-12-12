@@ -28,15 +28,18 @@
  *
  * @spec openspec/changes/multi-administratie/specs/multi-administratie/spec.md#REQ-MULTI-002
  * @spec openspec/changes/multi-administratie/specs/multi-administratie/spec.md#REQ-MULTI-003
- * @spec openspec/changes/single-person-modes/specs/single-person-modes/spec.md#REQ-SPM-002
+ * @spec openspec/specs/single-person-modes/spec.md#REQ-SPM-002
  */
 
 declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Service;
 
+use OCA\Humaniq\Service\AdministrationAccessTrust;
 use OCA\Humaniq\Service\AdministrationService;
+use OCA\Humaniq\Service\HumaniqRoles;
 use OCA\Humaniq\Service\SettingsService;
+use OCP\IAppConfig;
 use OCP\IConfig;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -47,7 +50,7 @@ use Psr\Log\LoggerInterface;
  *
  * @spec openspec/changes/multi-administratie/specs/multi-administratie/spec.md#REQ-MULTI-002
  * @spec openspec/changes/multi-administratie/specs/multi-administratie/spec.md#REQ-MULTI-003
- * @spec openspec/changes/single-person-modes/specs/single-person-modes/spec.md#REQ-SPM-002
+ * @spec openspec/specs/single-person-modes/spec.md#REQ-SPM-002
  */
 class AdministrationServiceTest extends TestCase {
 
@@ -180,6 +183,30 @@ class AdministrationServiceTest extends TestCase {
 	}//end testHasAccessReflectsMembershipRowsOnly()
 
 	/**
+	 * A row a user wrote for themselves grants nothing: the self-granted
+	 * `hr` role on ADM-002 is neither access nor a role, while the row HR
+	 * of ADM-001 granted them still counts.
+	 *
+	 * @return void
+	 */
+	public function testSelfGrantedRowGrantsNoAccessOrRole(): void {
+		$store = ['medewerker' => ['active_administration_id' => 'ADM-002']];
+		$config = $this->createMock(IConfig::class);
+		$config->method('getUserValue')
+			->willReturnCallback(static function (string $userId, string $appName, string $key, string $default) use (&$store): string {
+				return $store[$userId][$key] ?? $default;
+			});
+
+		$service = $this->buildService($config);
+
+		$this->assertFalse($service->hasAccess('medewerker', 'ADM-002'));
+		$this->assertNull($service->getActiveAdministrationRole('medewerker'));
+		$this->assertTrue($service->hasAccess('medewerker', 'ADM-001'));
+		$this->assertTrue($service->hasAccess('hr-devries', 'ADM-001'));
+
+	}//end testSelfGrantedRowGrantsNoAccessOrRole()
+
+	/**
 	 * The active-administration pointer round-trips through the per-user
 	 * `IConfig` value (design.md D4): unset resolves to null, then a set
 	 * value is read back exactly.
@@ -233,6 +260,94 @@ class AdministrationServiceTest extends TestCase {
 	}//end testContextCombinesActivePointerAndAccessibleSet()
 
 	/**
+	 * REQ-DSI-005 The active administratie's role: the access row's role, or
+	 * null with no active administratie or a blank role.
+	 *
+	 * @return void
+	 */
+	public function testActiveAdministrationRoleResolvesFromTheAccessRow(): void {
+		$store = [
+			'admin' => ['active_administration_id' => 'ADM-002'],
+			'stagiair' => ['active_administration_id' => 'ADM-001'],
+		];
+		$config = $this->createMock(IConfig::class);
+		$config->method('getUserValue')
+			->willReturnCallback(static function (string $userId, string $appName, string $key, string $default) use (&$store): string {
+				return $store[$userId][$key] ?? $default;
+			});
+
+		$service = $this->buildService($config);
+
+		$this->assertSame('accountant', $service->getActiveAdministrationRole('admin'));
+		$this->assertNull($service->getActiveAdministrationRole('stagiair'), 'a blank role is no role');
+		$this->assertNull($service->getActiveAdministrationRole('hr-devries'), 'no active administratie, no role');
+
+	}//end testActiveAdministrationRoleResolvesFromTheAccessRow()
+
+	/**
+	 * An unreadable register degrades to no access, with a warning per schema read.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableRegisterDegradesToNoAccess(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willThrowException(new \RuntimeException('register gone'));
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('isOpenRegisterAvailable')->willReturn(true);
+		$logger = $this->createMock(LoggerInterface::class);
+		$warnings = [];
+		$logger->expects($this->exactly(2))
+			->method('warning')
+			->willReturnCallback(
+				static function (string $message) use (&$warnings): void {
+					$warnings[] = $message;
+				}
+			);
+		$roles = $this->createMock(HumaniqRoles::class);
+		$appConfig = $this->createMock(IAppConfig::class);
+		$service = new AdministrationService($container, $this->createMock(IConfig::class), $settings, $logger, new AdministrationAccessTrust($roles, $appConfig));
+
+		$this->assertSame([], $service->accessibleAdministrations('admin'));
+		$this->assertSame(
+			[
+				'AdministrationService: could not load hrAdministration: register gone',
+				'AdministrationService: could not load AdministrationAccess: register gone',
+			],
+			$warnings
+		);
+
+	}//end testAnUnreadableRegisterDegradesToNoAccess()
+
+	/**
+	 * A believed access row without an administratie names nothing to switch to and is skipped.
+	 *
+	 * @return void
+	 */
+	public function testAnAccessRowWithoutAnAdministratieIsSkipped(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willThrowException(new \RuntimeException('register gone'));
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('isOpenRegisterAvailable')->willReturn(true);
+		$trust = $this->createMock(AdministrationAccessTrust::class);
+		$trust->expects($this->once())
+			->method('trusted')
+			->with([])
+			->willReturn(
+				[
+					['userId' => 'admin', 'administrationId' => '', 'role' => 'accountant'],
+					['userId' => 'admin', 'administrationId' => 'ADM-009', 'role' => 'hr'],
+				]
+			);
+		$service = new AdministrationService($container, $this->createMock(IConfig::class), $settings, $this->createMock(LoggerInterface::class), $trust);
+
+		$this->assertSame(
+			[['administrationId' => 'ADM-009', 'name' => 'ADM-009', 'role' => 'hr', 'mode' => 'standard']],
+			$service->accessibleAdministrations('admin')
+		);
+
+	}//end testAnAccessRowWithoutAnAdministratieIsSkipped()
+
+	/**
 	 * Build an `AdministrationService` with a fake container-resolved
 	 * ObjectService pre-loaded with two Administration rows and three
 	 * AdministrationAccess rows (admin -> ADM-001/ADM-002 accountant,
@@ -251,9 +366,14 @@ class AdministrationServiceTest extends TestCase {
 		];
 
 		$access = [
-			['userId' => 'admin', 'administrationId' => 'ADM-001', 'role' => 'accountant'],
-			['userId' => 'admin', 'administrationId' => 'ADM-002', 'role' => 'accountant'],
-			['userId' => 'hr-devries', 'administrationId' => 'ADM-001', 'role' => 'hr'],
+			['userId' => 'admin', 'administrationId' => 'ADM-001', 'role' => 'accountant', '@self' => ['owner' => '__system__']],
+			['userId' => 'admin', 'administrationId' => 'ADM-002', 'role' => 'accountant', '@self' => ['owner' => '__system__']],
+			['userId' => 'hr-devries', 'administrationId' => 'ADM-001', 'role' => 'hr', '@self' => ['owner' => 'admin']],
+			['userId' => 'medewerker', 'administrationId' => 'ADM-001', 'role' => 'employee', '@self' => ['owner' => 'hr-devries']],
+			// Granted with standing, but without a role.
+			['userId' => 'stagiair', 'administrationId' => 'ADM-001', 'role' => ' ', '@self' => ['owner' => '__system__']],
+			// Written by the user for themselves, with no standing in ADM-002.
+			['userId' => 'medewerker', 'administrationId' => 'ADM-002', 'role' => 'hr', '@self' => ['owner' => 'medewerker']],
 		];
 
 		$objectService = new class($administrations, $access) {
@@ -299,7 +419,7 @@ class AdministrationServiceTest extends TestCase {
 			 */
 			public function findAll(array $options): array {
 				return match ($this->schema) {
-					'Administration' => $this->administrations,
+					'hrAdministration' => $this->administrations,
 					'AdministrationAccess' => $this->access,
 					default => [],
 				};
@@ -322,7 +442,12 @@ class AdministrationServiceTest extends TestCase {
 		$config ??= $this->createMock(IConfig::class);
 		$logger = $this->createMock(LoggerInterface::class);
 
-		return new AdministrationService($container, $config, $settings, $logger);
+		$roles = $this->createMock(HumaniqRoles::class);
+		$roles->method('isAdmin')->willReturnCallback(static fn (?string $uid): bool => $uid === 'admin');
+		$appConfig = $this->createMock(IAppConfig::class);
+		$appConfig->method('getValueString')->willReturn('');
+
+		return new AdministrationService($container, $config, $settings, $logger, new AdministrationAccessTrust($roles, $appConfig));
 	}//end buildService()
 
 }//end class

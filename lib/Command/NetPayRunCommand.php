@@ -31,7 +31,7 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Command;
 
-use OCA\Humaniq\Service\PayrollNetPayService;
+use OCA\Humaniq\Kernel\Contracts\PayrollNetPayServiceInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -44,10 +44,10 @@ use Symfony\Component\Console\Output\OutputInterface;
 class NetPayRunCommand extends Command {
 
 	/**
-	 * @param PayrollNetPayService $service The net-pay service.
+	 * @param PayrollNetPayServiceInterface $service The net-pay service.
 	 */
 	public function __construct(
-		private readonly PayrollNetPayService $service,
+		private readonly PayrollNetPayServiceInterface $service,
 	) {
 		parent::__construct();
 
@@ -76,8 +76,7 @@ class NetPayRunCommand extends Command {
 	 * @spec openspec/changes/payroll-sepa-netpay-shillinq/specs/payroll-sepa-netpay-shillinq/spec.md#REQ-PNP-007
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
-		$periodOption = $input->getOption('period');
-		$period = (is_string($periodOption) === true && trim($periodOption) !== '') ? trim($periodOption) : null;
+		$period = CommandOptions::trimmed($input, 'period');
 
 		$results = $this->service->processPayableRuns($period);
 
@@ -88,23 +87,20 @@ class NetPayRunCommand extends Command {
 			return 0;
 		}
 
-		$failed = 0;
-		foreach ($results as $result) {
-			$status = (string)$result['status'];
-			$line = sprintf('  run %s: %s — %s', (string)$result['runId'], $status, (string)$result['message']);
-
-			if ($status === 'failed') {
-				$failed++;
-				$output->writeln('<error>' . $line . '</error>');
-				continue;
-			}
-
-			$output->writeln($line);
-		}
-
-		$output->writeln(sprintf('  %d run(s) verwerkt, %d mislukt.', count($results), $failed));
-
-		return $failed > 0 ? 1 : 0;
+		return (new OutcomeReport($output, '  %d run(s) verwerkt, %d mislukt.'))->exitCode($results, self::describeOutcome(...));
 	}//end execute()
+
+	/**
+	 * The report line for one run's outcome.
+	 *
+	 * @param array<string, mixed> $result The outcome.
+	 * @param string               $status The outcome's status.
+	 *
+	 * @return string
+	 */
+	private static function describeOutcome(array $result, string $status): string {
+		return sprintf('  run %s: %s — %s', (string)$result['runId'], $status, (string)$result['message']);
+
+	}//end describeOutcome()
 
 }//end class

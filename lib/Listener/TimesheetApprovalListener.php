@@ -23,38 +23,41 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/time-entry-capture/specs/time-entry-capture/spec.md#REQ-TEC-002
+ * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-002
  */
 
 declare(strict_types=1);
 
 namespace OCA\Humaniq\Listener;
 
-use OCA\Humaniq\Service\TimeEntryEventService;
+use OCA\Humaniq\Kernel\Contracts\TimeEntryEventServiceInterface;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\Humaniq\Support\ResolvesSchemaSlug;
 
 /**
  * Listener that emits the approved-time-entry CloudEvent on Timesheet approval.
  *
  * @implements IEventListener<Event>
  *
- * @spec openspec/changes/time-entry-capture/specs/time-entry-capture/spec.md#REQ-TEC-002
+ * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-002
  */
 class TimesheetApprovalListener implements IEventListener {
+
+	use ResolvesSchemaSlug;
 
 	/**
 	 * Constructor.
 	 *
-	 * @param TimeEntryEventService $eventService The approved-time-entry emitter.
+	 * @param TimeEntryEventServiceInterface $eventService The approved-time-entry emitter.
 	 * @param ContainerInterface $container The DI container (lazy OpenRegister SchemaMapper lookup).
 	 * @param LoggerInterface $logger The logger.
 	 */
 	public function __construct(
-		private readonly TimeEntryEventService $eventService,
+		private readonly TimeEntryEventServiceInterface $eventService,
 		private readonly ContainerInterface $container,
 		private readonly LoggerInterface $logger,
 	) {
@@ -68,7 +71,7 @@ class TimesheetApprovalListener implements IEventListener {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/time-entry-capture/specs/time-entry-capture/spec.md#REQ-TEC-002
+	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-002
 	 */
 	public function handle(Event $event): void {
 		if (($event instanceof ObjectUpdatedEvent) === false) {
@@ -104,30 +107,4 @@ class TimesheetApprovalListener implements IEventListener {
 		}//end try
 
 	}//end handle()
-
-	/**
-	 * Resolve a schema id to its slug via OpenRegister's SchemaMapper.
-	 *
-	 * Returns an empty string when OpenRegister is absent or the schema cannot
-	 * be resolved, so the listener no-ops safely.
-	 *
-	 * @param string $schemaId The OpenRegister schema id/uuid carried by the object.
-	 *
-	 * @return string The lower-caseable schema slug, or '' when unresolvable.
-	 */
-	private function resolveSchemaSlug(string $schemaId): string {
-		if ($schemaId === '') {
-			return '';
-		}
-
-		try {
-			$schemaMapper = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
-			$schema = $schemaMapper->find($schemaId);
-			return (string)$schema->getSlug();
-		} catch (\Throwable $e) {
-			return '';
-		}
-
-	}//end resolveSchemaSlug()
-
 }//end class

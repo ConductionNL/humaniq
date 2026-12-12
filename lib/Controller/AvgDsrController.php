@@ -3,6 +3,9 @@
 /**
  * AVG DSR Controller
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Backs the `DsrRequestDetail` manifest page actions "Exporteer"/"Voorbeeld
  * verwijdering"/"Bevestig verwijdering"/"Rectificeer": every method is
  * `#[NoAdminRequired]` + a manual admin-only 403 gate BEFORE any resolve (the
@@ -37,9 +40,6 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @link https://conduction.nl
  *
  * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-004
@@ -53,38 +53,46 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Controller;
 
 use OCA\Humaniq\AppInfo\Application;
-use OCA\Humaniq\Service\AvgDsrService;
+use OCA\Humaniq\Kernel\Contracts\AvgDsrServiceInterface;
+use OCA\Humaniq\Service\CallerContext;
 use OCA\Humaniq\Service\SettingsService;
+use OCA\Humaniq\Support\ConvertsRowsToArrays;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IGroupManager;
 use OCP\IRequest;
-use OCP\IUserSession;
-use Psr\Container\ContainerInterface;
 use RuntimeException;
+use OCA\Humaniq\Support\ResolvesObjectServiceThroughCaller;
 
 /**
  * Guarded endpoints for AVG data-subject-rights export/erase/rectify.
  */
 class AvgDsrController extends Controller {
 
+	use ConvertsRowsToArrays;
+	use ResolvesObjectServiceThroughCaller;
+
+	/**
+	 * The Employee fields a data subject may have corrected through a
+	 * rectification request (compliance-dsr-rectify-form D1). The same list is
+	 * the enum of DsrRequest.requestedChanges[].field.
+	 */
+	public const RECTIFIABLE_FIELDS = ['firstName', 'lastName', 'dateOfBirth', 'iban', 'tenaamstelling', 'straat', 'huisnummer', 'postcode', 'woonplaats', 'land'];
+
 	/**
 	 * @param IRequest $request The request object.
-	 * @param ContainerInterface $container DI container for the RBAC-guarded ObjectService resolve.
-	 * @param AvgDsrService $avgDsrService The DSR orchestration service.
+	 * @param AvgDsrServiceInterface $avgDsrService The DSR orchestration service.
 	 * @param SettingsService $settingsService The register-slug source.
-	 * @param IUserSession $userSession The current user session (admin gate; ambient session for the guarded OpenRegister service).
-	 * @param IGroupManager $groupManager To check the caller's admin membership (admin gate).
+	 * @param CallerContext $caller The signed-in caller (admin gate; ambient session for the guarded OpenRegister service), their roles and the container.
 	 */
 	public function __construct(
 		IRequest $request,
-		private readonly ContainerInterface $container,
-		private readonly AvgDsrService $avgDsrService,
+		private readonly AvgDsrServiceInterface $avgDsrService,
 		private readonly SettingsService $settingsService,
-		private readonly IUserSession $userSession,
-		private readonly IGroupManager $groupManager,
+		private readonly CallerContext $caller,
 	) {
 		parent::__construct(appName: Application::APP_ID, request: $request);
 
@@ -195,18 +203,19 @@ class AvgDsrController extends Controller {
 	 * retention guard (REQ-DSR-007).
 	 *
 	 * @param string|null $employeeId The Employee id.
-	 * @param array<string,mixed>|null $changes Property -> new value map.
+	 * @param mixed $changes A list of {field, value} pairs (the page sends DsrRequest.requestedChanges) or a property -> new value map.
 	 * @param string|null $dsrRequestId The DsrRequest id this rectification is recorded against.
 	 *
-	 * @return JSONResponse The updated object, 400 on missing/invalid input or a failed rectification, 403 for a non-admin caller or a RuntimeException, 404 when the employee does not resolve.
+	 * @return JSONResponse The updated object, 400 on missing/invalid input, a field outside RECTIFIABLE_FIELDS or a failed rectification, 403 for a non-admin caller or a RuntimeException, 404 when the employee does not resolve.
 	 *
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-007
+	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-R01
 	 */
 	#[NoAdminRequired]
 	public function rectify(?string $employeeId = null, mixed $changes = null, ?string $dsrRequestId = null): JSONResponse {
-		$validationError = $this->validateRectifyInput($employeeId, $changes, $dsrRequestId);
-		if ($validationError !== null) {
-			return $validationError;
+		$changeMap = $this->validateRectifyInput($employeeId, $changes, $dsrRequestId);
+		if ($changeMap instanceof JSONResponse) {
+			return $changeMap;
 		}
 
 		// guardAdminAndEmployee() IS the admin gate + no-admin-idor guard
@@ -222,7 +231,7 @@ class AvgDsrController extends Controller {
 		}
 
 		try {
-			$result = $this->avgDsrService->rectifySubjectObject($guard, $changes, trim((string)$dsrRequestId));
+			$result = $this->avgDsrService->rectifySubjectObject($guard, $changeMap, trim((string)$dsrRequestId));
 		} catch (\RuntimeException $e) {
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_FORBIDDEN);
 		}
@@ -235,29 +244,70 @@ class AvgDsrController extends Controller {
 	}//end rectify()
 
 	/**
-	 * Input validation for `rectify()` -- extracted to keep `rectify()`
-	 * itself simple: employeeId/dsrRequestId required, `changes` a non-empty
-	 * array.
+	 * Input validation for `rectify()`: employeeId and dsrRequestId required,
+	 * `changes` a non-empty correction. The page sends the request's
+	 * `requestedChanges` as a list of `{field, value}` pairs, an API caller may
+	 * send a property to value map; both become one map. A field outside
+	 * RECTIFIABLE_FIELDS is refused (compliance-dsr-rectify-form D2).
 	 *
 	 * @param string|null $employeeId The Employee id.
-	 * @param mixed $changes Property -> new value map.
+	 * @param mixed $changes A list of {field, value} pairs, or a property to value map.
 	 * @param string|null $dsrRequestId The DsrRequest id.
 	 *
-	 * @return JSONResponse|null A 400 response on invalid input, or null when valid.
+	 * @return array<string, mixed>|JSONResponse The change map, or a 400 response.
+	 *
+	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-R01
 	 */
-	private function validateRectifyInput(?string $employeeId, mixed $changes, ?string $dsrRequestId): ?JSONResponse {
+	private function validateRectifyInput(?string $employeeId, mixed $changes, ?string $dsrRequestId): array|JSONResponse {
 		$employeeId = trim((string)$employeeId);
 		$dsrRequestId = trim((string)$dsrRequestId);
 		if ($employeeId === '' || $dsrRequestId === '') {
 			return new JSONResponse(['error' => 'employeeId en dsrRequestId zijn verplicht.'], Http::STATUS_BAD_REQUEST);
 		}
 
-		if (is_array($changes) === false || $changes === []) {
+		$map = $this->changeMap(changes: $changes);
+		if ($map === []) {
 			return new JSONResponse(['error' => 'changes is verplicht en moet een niet-lege object zijn.'], Http::STATUS_BAD_REQUEST);
 		}
 
-		return null;
+		$refused = array_diff(array_keys($map), self::RECTIFIABLE_FIELDS);
+		if ($refused !== []) {
+			return new JSONResponse(['error' => 'Deze velden kunnen niet via een rectificatieverzoek worden gewijzigd: ' . implode(', ', $refused) . '.'], Http::STATUS_BAD_REQUEST);
+		}
+
+		return $map;
 	}//end validateRectifyInput()
+
+	/**
+	 * One property to value map from either input shape; [] when there is none.
+	 *
+	 * @param mixed $changes A list of {field, value} pairs, or a map.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-R01
+	 */
+	private function changeMap(mixed $changes): array {
+		if (is_array($changes) === false || $changes === []) {
+			return [];
+		}
+
+		if (array_is_list($changes) === false) {
+			return $changes;
+		}
+
+		$map = [];
+		foreach ($changes as $pair) {
+			$field = trim((string)(is_array($pair) === true ? ($pair['field'] ?? '') : ''));
+			if ($field === '') {
+				return [];
+			}
+
+			$map[$field] = $pair['value'] ?? null;
+		}
+
+		return $map;
+	}//end changeMap()
 
 	/**
 	 * Whether the current caller is a Nextcloud admin -- the gate for every
@@ -272,12 +322,12 @@ class AvgDsrController extends Controller {
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-004
 	 */
 	private function isAdmin(): bool {
-		$uid = $this->userSession->getUser()?->getUID();
+		$uid = $this->caller->userSession->getUser()?->getUID();
 		if ($uid === null || $uid === '') {
 			return false;
 		}
 
-		return $this->groupManager->isAdmin($uid);
+		return $this->caller->roles->isAdmin($uid);
 	}//end isAdmin()
 
 	/**
@@ -333,8 +383,7 @@ class AvgDsrController extends Controller {
 		try {
 			$employee = $this->objectService()->find(
 				id: $employeeId,
-				register: $this->settingsService->getRegisterSlug(),
-				schema: 'Employee'
+				options: new ObjectFindOptions(register: $this->settingsService->getRegisterSlug(), schema: 'Employee')
 			);
 		} catch (\Throwable $e) {
 			return null;
@@ -348,24 +397,6 @@ class AvgDsrController extends Controller {
 	}//end authorizeEmployee()
 
 	/**
-	 * @return mixed The OpenRegister ObjectService, resolved with the caller's ambient RBAC (default $_rbac=true).
-	 */
-	private function objectService(): mixed {
-		// ADR-083: establish availability before reaching. Unguarded, an
-		// instance without OpenRegister gets a container exception naming a
-		// class the admin has never heard of; guarded, it is told which app to
-		// install — which is rule 3's promise that the app still explains
-		// itself.
-		if ($this->settingsService->isOpenRegisterAvailable() === false) {
-			throw new RuntimeException(
-				'humaniq requires the OpenRegister app, which is not installed on this instance.'
-			);
-		}
-
-		return $this->container->get('OCA\OpenRegister\Service\ObjectService');
-	}//end objectService()
-
-	/**
 	 * A trimmed, non-empty string, or null.
 	 *
 	 * @param string|null $value The raw value.
@@ -376,24 +407,4 @@ class AvgDsrController extends Controller {
 		$value = trim((string)$value);
 		return $value === '' ? null : $value;
 	}//end nullableId()
-
-	/**
-	 * Normalise an ObjectService row (entity or array) to an array.
-	 *
-	 * @param mixed $row The row.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function toArray(mixed $row): array {
-		if (is_array($row) === true) {
-			return $row;
-		}
-
-		if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
-			return (array)$row->jsonSerialize();
-		}
-
-		return [];
-	}//end toArray()
-
 }//end class

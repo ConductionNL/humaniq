@@ -19,17 +19,31 @@ parameters:
     # App-specific only.
     treatPhpDocTypesAsCertain: false
 
+    # OpenRegister's lifecycle guard contract, the same stub the tests load.
+    scanFiles:
+        - tests/stubs/OpenRegisterLifecycleStub.php
+        - tests/stubs/OpenRegisterLifecycleTransitionStub.php
+        - tests/stubs/OpenRegisterWorkingPatternProviderStub.php
+        - tests/stubs/OpenRegisterPrincipalResolverStub.php
+
     excludePaths:
-        # These guards implement OCA\OpenRegister\Lifecycle\LifecycleGuardInterface,
-        # which only exists at runtime once OpenRegister is installed alongside
-        # humaniq. PHPStan cannot baseline "implements unknown interface" errors —
-        # exclusion is required, not preferred.
-        - lib/Lifecycle/CompEffectiveDateGuard.php
-        - lib/Lifecycle/LeaveBuySellApprovalGuard.php
-        - lib/Lifecycle/LeaveSettlementPeriodGuard.php
-        - lib/Lifecycle/NoSelfApprovalGuard.php
-        - lib/Lifecycle/PayrollRunApprovedGuard.php
-        - lib/Lifecycle/TimesheetNotEmptyGuard.php
+        # These classes implement an OpenRegister interface that only exists at
+        # runtime once OpenRegister is installed alongside humaniq: the payroll
+        # flow nodes implement OCA\OpenRegister\Service\Flow\IFlowNode
+        # (payroll-run-as-a-flow), the resolvers OpenRegister's recipient
+        # resolver. PHPStan cannot baseline "implements unknown interface"
+        # errors, so they are excluded. The lifecycle guards are analysed
+        # against tests/stubs/OpenRegisterLifecycleStub.php (scanFiles above).
+        - lib/Flow/PayrollFlowNodeBase.php
+        - lib/Flow/PayrollCalculateNode.php
+        - lib/Flow/PayrollApproveNode.php
+        - lib/Flow/PayrollGlPostNode.php
+        - lib/Flow/PayrollNetPayNode.php
+        - lib/Flow/RevokeAccessNode.php
+        - lib/Flow/AnonymiseExitInterviewsNode.php
+        - lib/Flow/TeamDigestNode.php
+        - lib/Notification/CaseManagerResolver.php
+        - lib/Notification/ManagerOrDeputyRecipientResolver.php
 
     ignoreErrors:
         # AuthorizedAdminSetting's constructor is typed
@@ -49,6 +63,17 @@ parameters:
         -
             message: '#Parameter \#1 \$settings of attribute class OCP\\AppFramework\\Http\\Attribute\\AuthorizedAdminSetting constructor expects class-string<OCP\\Settings\\IDelegatedSettings>, string given#'
             path: lib/Controller/JurisdictionPackController.php
+
+        # WorkingCalendarReader asks for an OpenRegister service by name and
+        # falls back when it is absent. PHPStan cannot see OpenRegister, so it
+        # reads the probe as settled and calls the branch dead. The call is the
+        # point: the reader must keep working on an instance without
+        # OpenRegister, and the two candidate names cover the service before
+        # and after its namespace move. Scoped to the one file and the one
+        # rule, so any other impossible comparison still fails.
+        -
+            message: '#Call to function class_exists\(\) with .OCA\\\\OpenRegister.* will always evaluate to false#'
+            path: lib/Service/WorkingCalendarReader.php
 
         # DocuDesk is an optional runtime companion app — humaniq's document
         # generation and receipt-OCR commands duck-type against it and no-op

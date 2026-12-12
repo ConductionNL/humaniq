@@ -26,7 +26,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/receipt-ocr/specs/receipt-ocr/spec.md#REQ-RCPT-007
+ * @spec openspec/specs/receipt-ocr/spec.md#REQ-RCPT-007
  */
 
 declare(strict_types=1);
@@ -34,6 +34,8 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Controller;
 
 use OCA\Humaniq\Controller\ExpenseController;
+use OCA\Humaniq\Service\CallerContext;
+use OCA\Humaniq\Service\HumaniqRoles;
 use OCA\Humaniq\Service\ReceiptExtractionService;
 use OCA\Humaniq\Service\SettingsService;
 use OCP\AppFramework\Http;
@@ -44,6 +46,7 @@ use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 
 /**
  * The extract-receipt endpoint's guards.
@@ -73,7 +76,7 @@ class ExpenseControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/receipt-ocr/specs/receipt-ocr/spec.md#REQ-RCPT-007
+	 * @spec openspec/specs/receipt-ocr/spec.md#REQ-RCPT-007
 	 */
 	public function testBlankExpenseIdReturns400BeforeAnyResolve(): void {
 		[$controller, $fake, $service] = $this->buildController(isAdmin: true, uid: 'hr-admin', expenseRow: $this->expense());
@@ -91,7 +94,7 @@ class ExpenseControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/receipt-ocr/specs/receipt-ocr/spec.md#REQ-RCPT-007
+	 * @spec openspec/specs/receipt-ocr/spec.md#REQ-RCPT-007
 	 */
 	public function testUnresolvableExpenseReturns404(): void {
 		[$controller, , $service] = $this->buildController(isAdmin: true, uid: 'hr-admin', expenseRow: null);
@@ -114,7 +117,7 @@ class ExpenseControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/receipt-ocr/specs/receipt-ocr/spec.md#REQ-RCPT-007
+	 * @spec openspec/specs/receipt-ocr/spec.md#REQ-RCPT-007
 	 */
 	public function testMissingOpenRegisterReturns404WithoutReachingTheStore(): void {
 		[$controller, $fake, $service] = $this->buildController(
@@ -139,7 +142,7 @@ class ExpenseControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/receipt-ocr/specs/receipt-ocr/spec.md#REQ-RCPT-007
+	 * @spec openspec/specs/receipt-ocr/spec.md#REQ-RCPT-007
 	 */
 	public function testForeignClaimIsRefused403(): void {
 		[$controller, $fake, $service] = $this->buildController(isAdmin: false, uid: 'someone-else', expenseRow: $this->expense());
@@ -157,7 +160,7 @@ class ExpenseControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/receipt-ocr/specs/receipt-ocr/spec.md#REQ-RCPT-007
+	 * @spec openspec/specs/receipt-ocr/spec.md#REQ-RCPT-007
 	 */
 	public function testOwnerMayExtractTheirOwnClaim(): void {
 		[$controller, , $service] = $this->buildController(isAdmin: false, uid: 'employee-1', expenseRow: $this->expense());
@@ -176,19 +179,59 @@ class ExpenseControllerTest extends TestCase {
 	}//end testOwnerMayExtractTheirOwnClaim()
 
 	/**
+	 * A lookup that throws (refused under RBAC, or gone) is logged by class only and answered 404.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/receipt-ocr/spec.md#REQ-RCPT-007
+	 */
+	public function testAFailingLookupIsLoggedAndAnswered404(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())
+			->method('warning')
+			->with('ExpenseController: an expense lookup failed and is answered as not found.', ['exceptionClass' => \RuntimeException::class]);
+		[$controller, , $service] = $this->buildController(isAdmin: true, uid: 'hr-admin', expenseRow: $this->expense(), logger: $logger, findThrows: true);
+		$service->expects($this->never())->method('extractForExpense');
+
+		$response = $controller->extractReceipt('exp-1');
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+
+	}//end testAFailingLookupIsLoggedAndAnswered404()
+
+	/**
+	 * A caller without a user id is never the owner, and is refused 403.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/receipt-ocr/spec.md#REQ-RCPT-007
+	 */
+	public function testACallerWithoutAUserIdIsRefused403(): void {
+		[$controller, , $service] = $this->buildController(isAdmin: true, uid: '', expenseRow: $this->expense(['userId' => '']));
+		$service->expects($this->never())->method('extractForExpense');
+
+		$response = $controller->extractReceipt('exp-1');
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+
+	}//end testACallerWithoutAUserIdIsRefused403()
+
+	/**
 	 * Build the controller over a fake ObjectService.
 	 *
 	 * @param bool $isAdmin Whether the caller is a Nextcloud admin.
 	 * @param string $uid The caller's user id.
 	 * @param array<string, mixed>|null $expenseRow The row `find()` should return.
 	 * @param bool $openRegisterAvailable Whether OpenRegister is installed.
+	 * @param LoggerInterface|null $logger The logger; null for a plain mock.
+	 * @param bool $findThrows Whether `find()` throws instead of answering.
 	 *
 	 * @return array{0: ExpenseController, 1: object, 2: ReceiptExtractionService&\PHPUnit\Framework\MockObject\MockObject}
 	 */
-	private function buildController(bool $isAdmin, string $uid, ?array $expenseRow, bool $openRegisterAvailable = true): array {
+	private function buildController(bool $isAdmin, string $uid, ?array $expenseRow, bool $openRegisterAvailable = true, ?LoggerInterface $logger = null, bool $findThrows = false): array {
 		$request = $this->createMock(IRequest::class);
 
-		$fake = new class($expenseRow) {
+		$fake = new class($expenseRow, $findThrows) {
 
 			/**
 			 * @var array<string, mixed>|null
@@ -202,8 +245,9 @@ class ExpenseControllerTest extends TestCase {
 
 			/**
 			 * @param array<string, mixed>|null $row The row find() should return.
+			 * @param bool $throws Whether find() throws.
 			 */
-			public function __construct(?array $row) {
+			public function __construct(?array $row, private readonly bool $throws = false) {
 				$this->row = $row;
 
 			}//end __construct()
@@ -215,8 +259,14 @@ class ExpenseControllerTest extends TestCase {
 			 *
 			 * @return array<string, mixed>|null
 			 */
-			public function find(string $id, ?string $register = null, ?string $schema = null): ?array {
+			public function find(string $id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true): ?array {
+				$register = $options?->register;
+				$schema = $options?->schema;
 				$this->findCalled = true;
+				if ($this->throws === true) {
+					throw new \RuntimeException('Object not found or not permitted');
+				}
+
 				return $this->row;
 			}//end find()
 
@@ -242,10 +292,10 @@ class ExpenseControllerTest extends TestCase {
 		$groupManager = $this->createMock(IGroupManager::class);
 		$groupManager->method('isAdmin')->willReturn($isAdmin);
 
-		$logger = $this->createMock(LoggerInterface::class);
+		$logger ??= $this->createMock(LoggerInterface::class);
 
 		return [
-			new ExpenseController($request, $container, $receiptExtractionService, $settings, $userSession, $groupManager, $logger),
+			new ExpenseController($request, $receiptExtractionService, $settings, new CallerContext($userSession, new HumaniqRoles($groupManager), $container, $logger)),
 			$fake,
 			$receiptExtractionService,
 		];

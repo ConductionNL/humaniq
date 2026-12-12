@@ -24,7 +24,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/rostering/specs/rostering/spec.md#REQ-ROST-005
+ * @spec openspec/specs/rostering/spec.md#REQ-ROST-005
  */
 
 declare(strict_types=1);
@@ -55,7 +55,7 @@ class RosterCheckCommand extends Command {
 	/**
 	 * @return void
 	 *
-	 * @spec openspec/changes/rostering/specs/rostering/spec.md#REQ-ROST-005
+	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-005
 	 */
 	protected function configure(): void {
 		$this->setName('humaniq:roster:check')
@@ -73,14 +73,11 @@ class RosterCheckCommand extends Command {
 	 *
 	 * @return int 0 when no mandatory violation exists, 1 otherwise (or on invalid input / no roster found).
 	 *
-	 * @spec openspec/changes/rostering/specs/rostering/spec.md#REQ-ROST-005
+	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-005
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
-		$rosterOption = $input->getOption('roster');
-		$rosterId = (is_string($rosterOption) === true) ? trim($rosterOption) : '';
-
-		$periodOption = $input->getOption('period');
-		$period = (is_string($periodOption) === true) ? trim($periodOption) : '';
+		$rosterId = self::trimmedOption(input: $input, name: 'roster');
+		$period = self::trimmedOption(input: $input, name: 'period');
 
 		if ($rosterId === '' && $period === '') {
 			$output->writeln('<error>--roster of --period is verplicht.</error>');
@@ -92,6 +89,48 @@ class RosterCheckCommand extends Command {
 		$report = $this->runCheck($input, $rosterId, $period, $jurisdiction);
 
 		$output->writeln('<info>Humaniq roster check</info>');
+
+		return $this->printReport(output: $output, report: $report);
+	}//end execute()
+
+	/**
+	 * A string option, trimmed; '' when it is absent or not a string.
+	 *
+	 * @param InputInterface $input Console input.
+	 * @param string $name The option name.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-005
+	 */
+	private static function trimmedOption(InputInterface $input, string $name): string {
+		$value = $input->getOption($name);
+
+		return (is_string($value) === true) ? trim($value) : '';
+	}//end trimmedOption()
+
+	/**
+	 * Print a check report and answer the exit code: 1 when nothing could be
+	 * checked or a mandatory rule is broken, 0 otherwise.
+	 *
+	 * @param OutputInterface $output Console output.
+	 * @param array<string, mixed> $report The check report.
+	 *
+	 * @return int
+	 *
+	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-005
+	 */
+	private function printReport(OutputInterface $output, array $report): int {
+		// A check that could not read anything is NOT a check that found
+		// nothing. Without this branch both print "rosters gecontroleerd: 0"
+		// and the operator reads a compliant estate off a register that is not
+		// on the instance (ConductionNL/openregister#3579).
+		if (($report['registerResolved'] ?? true) === false) {
+			$output->writeln('  <error>' . (string)($report['error'] ?? 'Het humaniq-register is niet gevonden op deze instance.') . '</error>');
+			$output->writeln('  <error>Er is NIETS gecontroleerd; dit is geen goedkeuring.</error>');
+			return 1;
+		}
+
 		$output->writeln(sprintf('  rosters gecontroleerd    : %d', $report['rostersChecked']));
 		$output->writeln(sprintf('  assignments gecontroleerd: %d', $report['assignmentsChecked']));
 
@@ -106,27 +145,34 @@ class RosterCheckCommand extends Command {
 		}
 
 		foreach ($report['violations'] as $violation) {
-			$line = sprintf(
-				'    %s %s [%s] %s: %s',
-				(string)$violation['objectType'],
-				(string)$violation['objectId'],
-				(string)$violation['severity'],
-				(string)$violation['ruleId'],
-				(string)$violation['statement']
-			);
-
-			if ((string)$violation['severity'] === 'mandatory') {
-				$output->writeln('<error>' . $line . '</error>');
-				continue;
-			}
-
-			$output->writeln('<comment>' . $line . '</comment>');
+			self::printViolation(output: $output, violation: $violation);
 		}
 
 		$output->writeln(sprintf('  %d overtreding(en), waarvan %d verplicht.', count($report['violations']), $report['mandatoryViolations']));
 
 		return $report['mandatoryViolations'] > 0 ? 1 : 0;
-	}//end execute()
+	}//end printReport()
+
+	/**
+	 * Print one violation, mandatory ones as errors.
+	 *
+	 * @param OutputInterface $output Console output.
+	 * @param array<string, mixed> $violation The violation.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-005
+	 */
+	private static function printViolation(OutputInterface $output, array $violation): void {
+		$severity = (string)$violation['severity'];
+		$line = sprintf('    %s %s [%s] %s: %s', (string)$violation['objectType'], (string)$violation['objectId'], $severity, (string)$violation['ruleId'], (string)$violation['statement']);
+		if ($severity === 'mandatory') {
+			$output->writeln('<error>' . $line . '</error>');
+			return;
+		}
+
+		$output->writeln('<comment>' . $line . '</comment>');
+	}//end printViolation()
 
 	/**
 	 * Run the roster check for whichever selector the caller supplied.
@@ -141,7 +187,7 @@ class RosterCheckCommand extends Command {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/rostering/specs/rostering/spec.md#REQ-ROST-005
+	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-005
 	 */
 	private function runCheck(InputInterface $input, string $rosterId, string $period, array $jurisdiction): array {
 		if ($rosterId !== '') {

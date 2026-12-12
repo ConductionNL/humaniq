@@ -22,7 +22,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/cao-library/specs/cao-library/spec.md#REQ-CAO-006
+ * @spec openspec/specs/cao-library/spec.md#REQ-CAO-006
  */
 
 declare(strict_types=1);
@@ -39,11 +39,12 @@ use OCP\IUserManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests the Cao seed upsert idempotency + convergence.
  *
- * @spec openspec/changes/cao-library/specs/cao-library/spec.md#REQ-CAO-006
+ * @spec openspec/specs/cao-library/spec.md#REQ-CAO-006
  */
 class RuleTestDataSeederCaoTest extends TestCase {
 
@@ -138,7 +139,11 @@ class RuleTestDataSeederCaoTest extends TestCase {
 			 *
 			 * @return array<string, mixed>
 			 */
-			public function saveObject(mixed $object = [], string $register = '', string $schema = '', ?string $uuid = null, bool $_rbac = true, bool $_multitenancy = true, mixed $currentUser = null): array {
+			public function saveObject(mixed $object = [], ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true, bool $_multitenancy = true): array {
+				$register = $options->target->register ?? '';
+				$schema = $options->target->schema ?? '';
+				$uuid = $options->uuid;
+				$currentUser = $options->actor->currentUser;
 				$object = (array)$object;
 
 				if ($uuid !== null && $uuid !== '') {
@@ -199,7 +204,7 @@ class RuleTestDataSeederCaoTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/cao-library/specs/cao-library/spec.md#REQ-CAO-006
+	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-006
 	 */
 	public function testSeedUpsertsCaoObjectsWithoutDuplicating(): void {
 		$expected = count(CaoRegistry::availableCaos());
@@ -243,7 +248,7 @@ class RuleTestDataSeederCaoTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/cao-library/specs/cao-library/spec.md#REQ-CAO-006
+	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-006
 	 */
 	public function testCaoUpsertKeyIsRegistered(): void {
 		$this->assertSame('caoId', (RuleEngine::providerUpsertKeys()['Cao'] ?? null));

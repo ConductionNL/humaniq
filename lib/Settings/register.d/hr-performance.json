@@ -17,6 +17,7 @@
                     "status"
                 ],
                 "configuration": {
+                    "exportable": true,
                     "x-openregister-lifecycle": {
                         "field": "status",
                         "initial": "concept",
@@ -36,7 +37,7 @@
                                     "open"
                                 ],
                                 "to": "gesloten",
-                                "description": "Close the cycle. A closed cycle is history and is not reopened (the Vacancy no-resurrection precedent) -- a correction means starting a new cycle."
+                                "description": "Close the cycle. A closed cycle is history and is not reopened (the Vacancy no-resurrection precedent): a correction means starting a new cycle."
                             }
                         }
                     }
@@ -99,10 +100,11 @@
             },
             "PerformanceReview": {
                 "slug": "PerformanceReview",
+                "authorization": {"read": ["humaniq-hr", {"group": "authenticated", "match": {"userId": "$userId"}}, {"group": "authenticated", "match": {"reviewerUserId": "$userId"}}], "create": ["humaniq-hr"], "update": ["humaniq-hr", {"group": "authenticated", "match": {"userId": "$userId"}}, {"group": "authenticated", "match": {"reviewerUserId": "$userId"}}], "delete": ["humaniq-hr"]},
                 "icon": "ClipboardAccountOutline",
-                "version": "0.2.0",
+                "version": "0.5.0",
                 "title": "Performance Review",
-                "description": "A single employee's beoordelingsdossier for one review cycle: rating, sterktes/ontwikkelpunten/afspraken and goals, on a concept -> ingediend -> besproken -> vastgesteld lifecycle with a heropenen correction edge. Under BW 7:669 lid 3 sub d a documented, vastgestelde beoordeling with a rating and concrete afspraken is the precondition for any underperformance dismissal -- this object is that dossier. Goals are recorded INSIDE the review (no separate Goal entity, design D2): they freeze with the dossier under one lifecycle, one audit trail and one retention context.",
+                "description": "A single employee's beoordelingsdossier for one review cycle: rating, sterktes/ontwikkelpunten/afspraken and goals, on a concept -> ingediend -> besproken -> vastgesteld lifecycle with a heropenen correction edge. Under BW 7:669 lid 3 sub d a documented, vastgestelde beoordeling with a rating and concrete afspraken is the precondition for any underperformance dismissal. This object is that dossier. Goals are recorded INSIDE the review (no separate Goal entity, design D2): they freeze with the dossier under one lifecycle, one audit trail and one retention context.",
                 "type": "object",
                 "x-schema-org": "schema:Review",
                 "required": [
@@ -111,6 +113,35 @@
                     "status"
                 ],
                 "configuration": {
+                    "exportable": true,
+                    "x-openregister-notifications": {
+                        "review-finalised": {
+                            "trigger": {
+                                "type": "transition",
+                                "action": "vaststellen"
+                            },
+                            "enabled": true,
+                            "originApp": "humaniq",
+                            "channels": [
+                                "nc-notification"
+                            ],
+                            "recipients": [
+                                {
+                                    "kind": "field",
+                                    "field": "userId"
+                                }
+                            ],
+                            "subject": {
+                                "nl": "Je beoordeling is vastgesteld",
+                                "en": "Your review was finalised"
+                            },
+                            "message": {
+                                "nl": "Je vindt het verslag bij Mijn HR.",
+                                "en": "You find the report under My HR."
+                            },
+                            "_note": "platform-notifications D1/D2: the requester in userId hears the decision; a record without userId notifies nobody (nl-mss-manager-consistency audits the uid fields). Each user can switch it off in the humaniq user settings."
+                        }
+                    },
                     "x-openregister-lifecycle": {
                         "field": "status",
                         "initial": "concept",
@@ -136,14 +167,23 @@
                                 ],
                                 "to": "vastgesteld",
                                 "requires": "OCA\\Humaniq\\Lifecycle\\NoSelfApprovalGuard",
-                                "description": "The beoordeling is vastgesteld. NoSelfApprovalGuard denies the transition when the acting user equals employeeId -- the employee under review may not vaststellen their own beoordeling. vastgesteldDoor is stamped on the carrying write."
+                                "description": "The beoordeling is vastgesteld. NoSelfApprovalGuard denies the transition when the acting user equals employeeId: the employee under review may not vaststellen their own beoordeling. VastgesteldDoor is stamped on the carrying write."
                             },
                             "heropenen": {
                                 "from": [
-                                    "vastgesteld"
+                                    "vastgesteld",
+                                    "ondertekend"
                                 ],
                                 "to": "besproken",
-                                "description": "Correction edge: a vastgesteld verslag that turns out wrong is reopened to besproken for correction. Every path back to vastgesteld passes the NoSelfApprovalGuard again."
+                                "description": "Correction edge: a vastgesteld verslag that turns out wrong is reopened to besproken for correction. Every path back to vastgesteld passes the NoSelfApprovalGuard again. Reopening a signed review clears the employee's sign-off, so the corrected review is signed again."
+                            },
+                            "ondertekenen": {
+                                "from": [
+                                    "vastgesteld"
+                                ],
+                                "to": "ondertekend",
+                                "requires": "OCA\\Humaniq\\Lifecycle\\ReviewSignOffGuard",
+                                "description": "The employee confirms they have read the set review, with an optional comment (REQ-PRV-007). ReviewSignOffGuard allows only the review's own employee (userId). ReviewSignOffStampListener stamps who signed and when, and keeps the rating, strengths, development points, agreements and goals as they were."
                             }
                         }
                     }
@@ -154,7 +194,7 @@
                         "format": "uuid",
                         "$ref": "Employee",
                         "title": "Employee",
-                        "description": "The employee under review. Drives the self-approval guard on vaststellen -- the acting user may not equal this employee."
+                        "description": "The employee under review. Drives the self-approval guard on vaststellen: the acting user may not equal this employee."
                     },
                     "cycleId": {
                         "type": "string",
@@ -171,20 +211,28 @@
                         "title": "Reviewer",
                         "description": "The manager holding the review conversation.", "x-notes": "Optional reference to the manager/Employee conducting the beoordelingsgesprek."
                     },
+                    "reviewerUserId": {
+                        "type": "string",
+                        "nullable": true,
+                        "title": "Reviewer account",
+                        "description": "The reviewer's Nextcloud account. Filled in automatically from the reviewer.", "x-notes": "Denormalized Nextcloud user id of the reviewer, stamped from the reviewer Employee's nextcloudUserId by FieldAccessListener on every save (compliance-roles-and-field-access D4). The content authorization matches on it; never a $ref."
+                    },
                     "status": {
                         "type": "string",
                         "title": "Status",
-                        "description": "Where this review has got to: draft, submitted, discussed or finalised.", "x-notes": "Review workflow status. Governed by the x-openregister-lifecycle state machine.",
-                        "x-enum-labels": {"concept": "Draft", "ingediend": "Submitted", "besproken": "Discussed", "vastgesteld": "Finalised"},
+                        "description": "Where this review has got to: draft, submitted, discussed, finalised or signed by the employee.", "x-notes": "Review workflow status. Governed by the x-openregister-lifecycle state machine.",
+                        "x-enum-labels": {"concept": "Draft", "ingediend": "Submitted", "besproken": "Discussed", "vastgesteld": "Finalised", "ondertekend": "Signed"},
                         "enum": [
                             "concept",
                             "ingediend",
                             "besproken",
-                            "vastgesteld"
+                            "vastgesteld",
+                            "ondertekend"
                         ],
                         "default": "concept"
                     },
                     "rating": {
+                        "authorization": {"read": [{"group": "authenticated", "match": {"userId": "$userId"}}, {"group": "authenticated", "match": {"reviewerUserId": "$userId"}}], "update": [{"group": "authenticated", "match": {"userId": "$userId"}}, {"group": "authenticated", "match": {"reviewerUserId": "$userId"}}]},
                         "type": "string",
                         "nullable": true,
                         "title": "Rating",
@@ -199,6 +247,7 @@
                         ]
                     },
                     "sterktes": {
+                        "authorization": {"read": [{"group": "authenticated", "match": {"userId": "$userId"}}, {"group": "authenticated", "match": {"reviewerUserId": "$userId"}}], "update": [{"group": "authenticated", "match": {"userId": "$userId"}}, {"group": "authenticated", "match": {"reviewerUserId": "$userId"}}]},
                         "type": "string",
                         "nullable": true,
                         "title": "Strengths",
@@ -206,6 +255,7 @@
                         "maxLength": 4000
                     },
                     "ontwikkelpunten": {
+                        "authorization": {"read": [{"group": "authenticated", "match": {"userId": "$userId"}}, {"group": "authenticated", "match": {"reviewerUserId": "$userId"}}], "update": [{"group": "authenticated", "match": {"userId": "$userId"}}, {"group": "authenticated", "match": {"reviewerUserId": "$userId"}}]},
                         "type": "string",
                         "nullable": true,
                         "title": "Development areas",
@@ -213,6 +263,7 @@
                         "maxLength": 4000
                     },
                     "afspraken": {
+                        "authorization": {"read": [{"group": "authenticated", "match": {"userId": "$userId"}}, {"group": "authenticated", "match": {"reviewerUserId": "$userId"}}], "update": [{"group": "authenticated", "match": {"userId": "$userId"}}, {"group": "authenticated", "match": {"reviewerUserId": "$userId"}}]},
                         "type": "string",
                         "nullable": true,
                         "title": "Agreed actions",
@@ -220,6 +271,7 @@
                         "maxLength": 4000
                     },
                     "goals": {
+                        "authorization": {"read": [{"group": "authenticated", "match": {"userId": "$userId"}}, {"group": "authenticated", "match": {"reviewerUserId": "$userId"}}], "update": [{"group": "authenticated", "match": {"userId": "$userId"}}, {"group": "authenticated", "match": {"reviewerUserId": "$userId"}}]},
                         "type": "array",
                         "title": "Goals",
                         "description": "Goals agreed as part of this review. They stay with the review; carry one over by entering it again in the next one.", "x-notes": "Goals agreed as part of this review, recorded INSIDE the review rather than as a separate Goal entity (design D2) -- they freeze with the dossier under the same lifecycle, audit trail and retention context. A carried-over goal is re-entered in the next review; goals are not tracked across cycles in this MVP.",
@@ -268,6 +320,32 @@
                         "nullable": true,
                         "title": "Finalised by",
                         "description": "The manager who finalised the review. It cannot be the employee being reviewed.", "x-notes": "Nextcloud user id of the manager who vaststelde the beoordeling -- an NC user id, not an object FK (the approvedBy convention), never a $ref. Stamped on the carrying write of the vaststellen transition. Must differ from the reviewed employee (no self-approval)."
+                    },
+                    "vastgesteldOp": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "title": "Finalised on",
+                        "description": "When the reviewer finalised the review.", "x-notes": "Stamped by ReviewSignOffStampListener on the vaststellen edge; client input is ignored (REQ-PRV-007)."
+                    },
+                    "medewerkerOndertekendDoor": {
+                        "type": "string",
+                        "nullable": true,
+                        "title": "Signed by employee",
+                        "description": "The employee's account that signed the review.", "x-notes": "Nextcloud user id stamped by ReviewSignOffStampListener on the ondertekenen edge; client input is ignored and a reopen clears it (REQ-PRV-007)."
+                    },
+                    "medewerkerOndertekendOp": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "title": "Signed by employee on",
+                        "description": "When the employee signed the review.", "x-notes": "Stamped by ReviewSignOffStampListener on the ondertekenen edge (REQ-PRV-007)."
+                    },
+                    "medewerkerOpmerking": {
+                        "type": "string",
+                        "nullable": true,
+                        "title": "Employee's comment",
+                        "description": "What the employee added when signing the review.", "x-notes": "Carried on the ondertekenen write and kept by ReviewSignOffStampListener; any other write leaves it as it was (REQ-PRV-007)."
                     },
                     "userId": {
                         "type": "string",

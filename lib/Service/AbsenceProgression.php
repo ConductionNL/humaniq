@@ -30,7 +30,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/absence-rate-partial-recovery/specs/absence-rate/spec.md#REQ-ABSRATE-002
+ * @spec openspec/specs/absence-rate/spec.md#REQ-ABSRATE-002
  */
 
 declare(strict_types=1);
@@ -42,7 +42,7 @@ use DateTimeImmutable;
 /**
  * Pure step-function helpers over a case's `absenceProgression`.
  *
- * @spec openspec/changes/absence-rate-partial-recovery/specs/absence-rate/spec.md#REQ-ABSRATE-002
+ * @spec openspec/specs/absence-rate/spec.md#REQ-ABSRATE-002
  */
 class AbsenceProgression {
 
@@ -65,7 +65,7 @@ class AbsenceProgression {
 	 *
 	 * @return list<array{from: DateTimeImmutable, percentage: float}> Ordered by `from`, ascending.
 	 *
-	 * @spec openspec/changes/absence-rate-partial-recovery/specs/absence-rate/spec.md#REQ-ABSRATE-002
+	 * @spec openspec/specs/absence-rate/spec.md#REQ-ABSRATE-002
 	 */
 	public function steps(array $case, DateTimeImmutable $firstSickDay): array {
 		$raw = ($case['absenceProgression'] ?? null);
@@ -103,10 +103,6 @@ class AbsenceProgression {
 	/**
 	 * Sum an ordered step list into FTE-weighted day-equivalents.
 	 *
-	 * Each step holds its percentage until the day before the next begins; the
-	 * last runs to the end of the window. Every segment is clipped to the
-	 * window before it counts.
-	 *
 	 * @param list<array{from: DateTimeImmutable, percentage: float}> $steps Ordered ascending by `from`.
 	 * @param DateTimeImmutable $windowStart First day counted, inclusive.
 	 * @param DateTimeImmutable $windowEnd Last day counted, inclusive.
@@ -114,7 +110,7 @@ class AbsenceProgression {
 	 *
 	 * @return float Day-equivalents, already FTE-weighted.
 	 *
-	 * @spec openspec/changes/absence-rate-partial-recovery/specs/absence-rate/spec.md#REQ-ABSRATE-002
+	 * @spec openspec/specs/absence-rate/spec.md#REQ-ABSRATE-002
 	 */
 	public function sum(
 		array $steps,
@@ -123,25 +119,46 @@ class AbsenceProgression {
 		float $fte,
 	): float {
 		$total = 0.0;
-		$count = count($steps);
-		for ($i = 0; $i < $count; $i++) {
-			$segmentEnd = $windowEnd;
-			if (isset($steps[($i + 1)]) === true) {
-				$segmentEnd = $steps[($i + 1)]['from']->modify('-1 day');
-			}
-
-			$clippedStart = ($steps[$i]['from'] > $windowStart) ? $steps[$i]['from'] : $windowStart;
-			$clippedEnd = ($segmentEnd < $windowEnd) ? $segmentEnd : $windowEnd;
-			if ($clippedStart > $clippedEnd) {
-				continue;
-			}
-
-			$days = $this->inclusiveDays(from: $clippedStart, to: $clippedEnd);
-			$total += ($days * ($steps[$i]['percentage'] / 100.0) * $fte);
+		foreach ($this->segments(steps: $steps, window: [$windowStart, $windowEnd]) as $segment) {
+			$days = $this->inclusiveDays(from: $segment['from'], to: $segment['to']);
+			$total += ($days * ($segment['percentage'] / 100.0) * $fte);
 		}
 
 		return $total;
 	}//end sum()
+
+	/**
+	 * Clip an ordered step list to a window, one segment per step.
+	 *
+	 * Each step holds its percentage until the day before the next begins; the
+	 * last runs to the end of the window. A step that falls outside the window
+	 * yields no segment.
+	 *
+	 * @param list<array{from: DateTimeImmutable, percentage: float}> $steps Ordered ascending by `from`.
+	 * @param array{0: DateTimeImmutable, 1: DateTimeImmutable} $window First and last day counted, inclusive.
+	 *
+	 * @return list<array{from: DateTimeImmutable, to: DateTimeImmutable, percentage: float}>
+	 *
+	 * @spec openspec/specs/absence-rate/spec.md#REQ-ABSRATE-002
+	 */
+	public function segments(array $steps, array $window): array {
+		$segments = [];
+		$count = count($steps);
+		for ($i = 0; $i < $count; $i++) {
+			$segmentEnd = $window[1];
+			if (isset($steps[($i + 1)]) === true) {
+				$segmentEnd = $steps[($i + 1)]['from']->modify('-1 day');
+			}
+
+			$clippedStart = ($steps[$i]['from'] > $window[0]) ? $steps[$i]['from'] : $window[0];
+			$clippedEnd = ($segmentEnd < $window[1]) ? $segmentEnd : $window[1];
+			if ($clippedStart <= $clippedEnd) {
+				$segments[] = ['from' => $clippedStart, 'to' => $clippedEnd, 'percentage' => $steps[$i]['percentage']];
+			}
+		}
+
+		return $segments;
+	}//end segments()
 
 	/**
 	 * Inclusive day count between two dates.
@@ -151,7 +168,7 @@ class AbsenceProgression {
 	 *
 	 * @return int Number of days, at least 1 when from <= to.
 	 *
-	 * @spec openspec/changes/absence-rate-partial-recovery/specs/absence-rate/spec.md#REQ-ABSRATE-002
+	 * @spec openspec/specs/absence-rate/spec.md#REQ-ABSRATE-002
 	 */
 	public function inclusiveDays(DateTimeImmutable $from, DateTimeImmutable $to): int {
 		return ((int)$from->diff($to)->days + 1);
@@ -168,7 +185,7 @@ class AbsenceProgression {
 	 *
 	 * @return DateTimeImmutable|null Null when absent, blank, or unparseable.
 	 *
-	 * @spec openspec/changes/absence-rate-partial-recovery/specs/absence-rate/spec.md#REQ-ABSRATE-002
+	 * @spec openspec/specs/absence-rate/spec.md#REQ-ABSRATE-002
 	 */
 	public function date(mixed $value): ?DateTimeImmutable {
 		if (is_string($value) === false || trim($value) === '') {
@@ -189,7 +206,7 @@ class AbsenceProgression {
 	 *
 	 * @return array{from: DateTimeImmutable, percentage: float}
 	 *
-	 * @spec openspec/changes/absence-rate-partial-recovery/specs/absence-rate/spec.md#REQ-ABSRATE-002
+	 * @spec openspec/specs/absence-rate/spec.md#REQ-ABSRATE-002
 	 */
 	private function fullAbsenceFrom(DateTimeImmutable $day): array {
 		return [
@@ -212,7 +229,7 @@ class AbsenceProgression {
 	 *
 	 * @return array{from: DateTimeImmutable, percentage: float}|null Null when the entry is malformed.
 	 *
-	 * @spec openspec/changes/absence-rate-partial-recovery/specs/absence-rate/spec.md#REQ-ABSRATE-002
+	 * @spec openspec/specs/absence-rate/spec.md#REQ-ABSRATE-002
 	 */
 	private function parseStep(mixed $entry, DateTimeImmutable $firstSickDay): ?array {
 		if (is_array($entry) === false) {

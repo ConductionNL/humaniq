@@ -31,8 +31,11 @@ namespace OCA\Humaniq\Tests\Unit\Controller;
 
 use OCA\Humaniq\Controller\AnalyticsController;
 use OCA\Humaniq\Service\AdministrationService;
+use OCA\Humaniq\Service\AnalyticsAccess;
 use OCA\Humaniq\Service\AnalyticsService;
+use OCA\Humaniq\Service\DepartmentFiguresService;
 use OCA\Humaniq\Service\ObligationsService;
+use OCA\Humaniq\Service\SeriesLatest;
 use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUser;
@@ -107,9 +110,14 @@ class AnalyticsControllerTest extends TestCase {
 		$administrationService->method('getActiveAdministrationId')->with('hr-devries')->willReturn('ADM-001');
 		$administrationService->method('getActiveAdministrationRole')->with('hr-devries')->willReturn('hr');
 
-		$expected = ['metric' => 'absence-rate', 'period' => 'quarter', 'series' => [['date' => '2026-08', 'value' => 12.5]]];
+		$trends = ['metric' => 'absence-rate', 'period' => 'quarter', 'series' => [['date' => '2026-08', 'value' => 12.5]]];
 		$analyticsService = $this->createMock(AnalyticsService::class);
-		$analyticsService->method('getTrends')->with('absence-rate', 'quarter', 'ADM-001')->willReturn($expected);
+		$analyticsService->method('getTrends')->with('absence-rate', 'quarter', 'ADM-001')->willReturn($trends);
+
+		// The service's series, plus the `latest` block the controller composes
+		// for the Dashboard's KPI tiles — they read their headline from this
+		// same response so a tile cannot disagree with the chart beneath it.
+		$expected = ($trends + ['latest' => ['date' => '2026-08', 'value' => 12.5, 'previous' => null]]);
 
 		$controller = $this->buildController(
 			$analyticsService,
@@ -201,7 +209,8 @@ class AnalyticsControllerTest extends TestCase {
 			$request,
 			$analyticsService,
 			$this->createMock(ObligationsService::class),
-			$administrationService,
+			new AnalyticsAccess($administrationService, $this->createMock(DepartmentFiguresService::class)),
+			new SeriesLatest(),
 			$userSession,
 			$logger
 		);
@@ -258,6 +267,127 @@ class AnalyticsControllerTest extends TestCase {
 	}//end testUnsupportedMetricReturns400()
 
 	/**
+	 * An invalid period and an unexpected failure keep their static labels.
+	 *
+	 * @return void
+	 */
+	public function testAnInvalidPeriodAndAFailureKeepTheirLabels(): void {
+		foreach ([[new \InvalidArgumentException('Invalid period'), Http::STATUS_BAD_REQUEST, 'Invalid period'], [new \RuntimeException('db: secret detail'), Http::STATUS_INTERNAL_SERVER_ERROR, 'Analytics unavailable']] as [$thrown, $status, $label]) {
+			$administrationService = $this->createMock(AdministrationService::class);
+			$administrationService->method('getActiveAdministrationId')->willReturn('ADM-001');
+			$administrationService->method('getActiveAdministrationRole')->willReturn('hr');
+			$analyticsService = $this->createMock(AnalyticsService::class);
+			$analyticsService->method('getTrends')->willThrowException($thrown);
+
+			$response = $this->buildController($analyticsService, $this->createMock(ObligationsService::class), $administrationService, 'hr-devries', ['metric' => 'headcount', 'period' => 'x'])->trends();
+
+			$this->assertSame([$status, ['message' => $label]], [$response->getStatus(), $response->getData()]);
+		}
+	}//end testAnInvalidPeriodAndAFailureKeepTheirLabels()
+
+	/**
+	 * department-figures: HR and accountants read any unit, without the
+	 * small-unit rule.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/department-figures/spec.md#REQ-DPF-001
+	 */
+	public function testHrAndAccountantReadAnyUnitWithoutTheSmallUnitRule(): void {
+		foreach (['hr', 'accountant'] as $role) {
+			$administrationService = $this->createMock(AdministrationService::class);
+			$administrationService->method('getActiveAdministrationId')->willReturn('ADM-001');
+			$administrationService->method('getActiveAdministrationRole')->willReturn($role);
+
+			$analyticsService = $this->createMock(AnalyticsService::class);
+			$analyticsService->expects($this->once())->method('getTrends')
+				->with('absence-rate', 'quarter', 'ADM-001', ['id' => 'belastingen', 'minimumMembers' => 0])
+				->willReturn(['metric' => 'absence-rate', 'period' => 'quarter', 'series' => []]);
+
+			$figures = $this->createMock(DepartmentFiguresService::class);
+			$figures->expects($this->never())->method('managesUnit');
+
+			$controller = $this->buildController(
+				$analyticsService,
+				$this->createMock(ObligationsService::class),
+				$administrationService,
+				'staff',
+				['metric' => 'absence-rate', 'period' => 'quarter', 'orgUnitId' => 'belastingen'],
+				$figures
+			);
+
+			$this->assertSame(Http::STATUS_OK, $controller->trends()->getStatus());
+		}
+	}//end testHrAndAccountantReadAnyUnitWithoutTheSmallUnitRule()
+
+	/**
+	 * department-figures "A team leader reads their department": the unit's
+	 * manager is admitted for that unit, with the small-unit threshold.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/department-figures/spec.md#REQ-DPF-002
+	 */
+	public function testAManagerReadsTheirOwnUnitWithTheSmallUnitRule(): void {
+		$administrationService = $this->createMock(AdministrationService::class);
+		$administrationService->method('getActiveAdministrationId')->willReturn('ADM-001');
+		$administrationService->method('getActiveAdministrationRole')->willReturn('employee');
+
+		$figures = $this->createMock(DepartmentFiguresService::class);
+		$figures->method('managesUnit')->with('lead', 'ADM-001', 'burgerzaken')->willReturn(true);
+		$figures->method('minimumMembers')->willReturn(5);
+
+		$analyticsService = $this->createMock(AnalyticsService::class);
+		$analyticsService->expects($this->once())->method('getTrends')
+			->with('absence-rate', 'quarter', 'ADM-001', ['id' => 'burgerzaken', 'minimumMembers' => 5])
+			->willReturn(['metric' => 'absence-rate', 'period' => 'quarter', 'series' => []]);
+
+		$controller = $this->buildController(
+			$analyticsService,
+			$this->createMock(ObligationsService::class),
+			$administrationService,
+			'lead',
+			['metric' => 'absence-rate', 'period' => 'quarter', 'orgUnitId' => 'burgerzaken'],
+			$figures
+		);
+
+		$this->assertSame(Http::STATUS_OK, $controller->trends()->getStatus());
+	}//end testAManagerReadsTheirOwnUnitWithTheSmallUnitRule()
+
+	/**
+	 * department-figures "Another team stays closed": a manager asking for a
+	 * unit they do not lead, or for the whole administration, is refused.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/department-figures/spec.md#REQ-DPF-002
+	 */
+	public function testAManagerIsRefusedAnotherUnitAndTheWholeAdministration(): void {
+		foreach (['belastingen', ''] as $unit) {
+			$administrationService = $this->createMock(AdministrationService::class);
+			$administrationService->method('getActiveAdministrationId')->willReturn('ADM-001');
+			$administrationService->method('getActiveAdministrationRole')->willReturn('employee');
+
+			$figures = $this->createMock(DepartmentFiguresService::class);
+			$figures->method('managesUnit')->willReturn(false);
+
+			$analyticsService = $this->createMock(AnalyticsService::class);
+			$analyticsService->expects($this->never())->method('getTrends');
+
+			$controller = $this->buildController(
+				$analyticsService,
+				$this->createMock(ObligationsService::class),
+				$administrationService,
+				'lead',
+				['metric' => 'absence-rate', 'orgUnitId' => $unit],
+				$figures
+			);
+
+			$this->assertSame(Http::STATUS_FORBIDDEN, $controller->trends()->getStatus());
+		}
+	}//end testAManagerIsRefusedAnotherUnitAndTheWholeAdministration()
+
+	/**
 	 * Build an `AnalyticsController` with mocked collaborators and a session
 	 * resolving to `$userId` (null = no session).
 	 *
@@ -275,6 +405,7 @@ class AnalyticsControllerTest extends TestCase {
 		AdministrationService $administrationService,
 		?string $userId,
 		array $params = [],
+		?DepartmentFiguresService $departmentFigures = null,
 	): AnalyticsController {
 		$request = $this->createMock(IRequest::class);
 		$request->method('getParam')->willReturnCallback(
@@ -292,7 +423,9 @@ class AnalyticsControllerTest extends TestCase {
 
 		$logger = $this->createMock(LoggerInterface::class);
 
-		return new AnalyticsController($request, $analyticsService, $obligationsService, $administrationService, $userSession, $logger);
+		$access = new AnalyticsAccess($administrationService, ($departmentFigures ?? $this->createMock(DepartmentFiguresService::class)));
+
+		return new AnalyticsController($request, $analyticsService, $obligationsService, $access, new SeriesLatest(), $userSession, $logger);
 	}//end buildController()
 
 }//end class

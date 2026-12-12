@@ -3,6 +3,9 @@
 /**
  * Roster Check Service
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * The pre-publish (and standing) Arbeidstijdenwet verdict for a roster
  * (rostering MVP design D5, REQ-ROST-005): resolves a `Roster` and its
  * `RosterAssignment`s through OpenRegister's `ObjectService` (the
@@ -33,29 +36,32 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/rostering/specs/rostering/spec.md#REQ-ROST-005
+ * @spec openspec/specs/rostering/spec.md#REQ-ROST-005
  */
 
 declare(strict_types=1);
 
 namespace OCA\Humaniq\Service;
 
-use OCA\Humaniq\AppInfo\Application;
 use OCA\Humaniq\Standards\RuleEngine;
+use OCA\Humaniq\Support\RegisterSlugLookup;
 use OCP\IAppConfig;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
+use OCA\Humaniq\Support\KeepsReadableRows;
+use OCA\Humaniq\Support\ResolvesObjectServiceByClass;
 
 /**
  * On-demand Arbeidstijdenwet cross-check over one roster's RosterAssignments.
+ *
+ * @spec openspec/specs/rostering/spec.md#REQ-ROST-C05
  */
 class RosterCheckService {
+
+	use KeepsReadableRows;
+	use ResolvesObjectServiceByClass;
 
 	/**
 	 * Max objects loaded per type for a check run.
@@ -68,11 +74,13 @@ class RosterCheckService {
 	 * @param ContainerInterface $container DI container for lazy ObjectService resolution.
 	 * @param IAppConfig $appConfig App config for the register slug.
 	 * @param LoggerInterface $logger Logger.
+	 * @param RosterCrossChecks $crossChecks The competence (design D3) and leave (design D10) cross-checks.
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
 		private readonly IAppConfig $appConfig,
 		private readonly LoggerInterface $logger,
+		private readonly RosterCrossChecks $crossChecks = new RosterCrossChecks(),
 	) {
 
 	}//end __construct()
@@ -86,7 +94,7 @@ class RosterCheckService {
 	 *
 	 * @return array<string, mixed> {rostersChecked, assignmentsChecked, violations: [{objectType, objectId, ruleId, severity, statement}], mandatoryViolations}.
 	 *
-	 * @spec openspec/changes/rostering/specs/rostering/spec.md#REQ-ROST-005
+	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-005
 	 */
 	public function checkRoster(string $rosterId, array $context = []): array {
 		$rosterId = trim($rosterId);
@@ -94,16 +102,32 @@ class RosterCheckService {
 			return $this->emptyReport();
 		}
 
-		$rosters = [];
-		foreach ($this->loadAll('Roster') as $roster) {
-			if ((string)($roster['id'] ?? $roster['@self']['id'] ?? '') === $rosterId) {
-				$rosters[] = $roster;
-				break;
+		$register = $this->registerSlug();
+		if ($register === null) {
+			return $this->unresolvedRegisterReport();
+		}
+
+		return $this->evaluateRosters(self::firstWithId($this->loadAll('Roster', $register), $rosterId), $context, $register);
+	}//end checkRoster()
+
+	/**
+	 * The first row with the id, as a one-row list, or an empty list.
+	 *
+	 * @param array<int, array<string, mixed>> $rows The rows.
+	 * @param string                           $id   The id.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function firstWithId(array $rows, string $id): array {
+		foreach ($rows as $row) {
+			if ((string)($row['id'] ?? $row['@self']['id'] ?? '') === $id) {
+				return [$row];
 			}
 		}
 
-		return $this->evaluateRosters($rosters, $context);
-	}//end checkRoster()
+		return [];
+
+	}//end firstWithId()
 
 	/**
 	 * Check every Roster of a planning period (optionally scoped to one
@@ -116,7 +140,7 @@ class RosterCheckService {
 	 *
 	 * @return array<string, mixed> {rostersChecked, assignmentsChecked, violations, mandatoryViolations}.
 	 *
-	 * @spec openspec/changes/rostering/specs/rostering/spec.md#REQ-ROST-005
+	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-005
 	 */
 	public function checkPeriod(string $period, ?string $administrationId = null, array $context = []): array {
 		$period = trim($period);
@@ -124,23 +148,34 @@ class RosterCheckService {
 			return $this->emptyReport();
 		}
 
-		$rosters = [];
-		foreach ($this->loadAll('Roster') as $roster) {
-			if ((string)($roster['period'] ?? '') !== $period) {
-				continue;
-			}
-
-			if ($administrationId !== null && $administrationId !== ''
-				&& (string)($roster['administrationId'] ?? '') !== $administrationId
-			) {
-				continue;
-			}
-
-			$rosters[] = $roster;
+		$register = $this->registerSlug();
+		if ($register === null) {
+			return $this->unresolvedRegisterReport();
 		}
 
-		return $this->evaluateRosters($rosters, $context);
+		$rosters = array_values(
+			array_filter(
+				$this->loadAll('Roster', $register),
+				static fn (array $roster): bool => (string)($roster['period'] ?? '') === $period && self::inAdministration($roster, $administrationId)
+			)
+		);
+
+		return $this->evaluateRosters($rosters, $context, $register);
 	}//end checkPeriod()
+
+	/**
+	 * Whether a roster belongs to the administration filter (no filter admits every roster).
+	 *
+	 * @param array<string, mixed> $roster           The Roster row.
+	 * @param string|null          $administrationId The administration filter.
+	 *
+	 * @return bool
+	 */
+	private static function inAdministration(array $roster, ?string $administrationId): bool {
+		return $administrationId === null || $administrationId === ''
+			|| (string)($roster['administrationId'] ?? '') === $administrationId;
+
+	}//end inAdministration()
 
 	/**
 	 * Load the RosterAssignments of the given rosters, fill any missing
@@ -150,143 +185,260 @@ class RosterCheckService {
 	 *
 	 * @param array<int, array<string, mixed>> $rosters The resolved Roster row(s).
 	 * @param array<string, mixed> $context Evaluation context (e.g. jurisdiction).
+	 * @param string $register The slug this instance's humaniq register answers
+	 *                         to, already resolved by the caller.
 	 *
-	 * @return array<string, mixed> {rostersChecked, assignmentsChecked, violations, mandatoryViolations}.
+	 * @return array<string, mixed> {rostersChecked, assignmentsChecked, violations, mandatoryViolations, registerResolved}.
 	 */
-	private function evaluateRosters(array $rosters, array $context): array {
+	private function evaluateRosters(array $rosters, array $context, string $register): array {
 		if ($rosters === []) {
 			return $this->emptyReport();
 		}
 
-		$rosterIds = [];
-		foreach ($rosters as $roster) {
-			$id = (string)($roster['id'] ?? $roster['@self']['id'] ?? '');
+		$assignments = $this->assignmentsOf(rosters: $rosters, register: $register);
+		$shiftsById = self::rowsById($this->loadAll('Shift', $register));
+		$projected = self::projected($assignments, $shiftsById);
+
+		$context['rostering'] = self::rosteringIndex($projected);
+
+		$report = ['rostersChecked' => count($rosters)] + self::workingTimeReport($projected, $context);
+
+		// The competence cross-check runs in the SAME act as the working-time
+		// rules (REQ-ROST-C02), so `occ humaniq:roster:check` and
+		// POST /api/roster/check still answer the whole question in one call.
+		// It keeps the never-throw posture: a competence list that cannot be
+		// read costs its own findings and nothing else.
+		$competenceFindings = $this->crossCheck(
+			fn (): array => $this->crossChecks->competences->findings(
+				assignments: $projected,
+				shiftsById: $shiftsById,
+				competences: $this->loadAll('EmployeeCompetence', $register)
+			),
+			'competence'
+		);
+
+		$report = $this->withFindings(report: $report, findings: $competenceFindings, counter: 'competenceFindings');
+
+		return $this->withFindings(report: $report, findings: $this->leaveFindings(assignments: $projected, register: $register), counter: 'leaveFindings');
+	}//end evaluateRosters()
+
+	/**
+	 * Every row with an id, keyed by that id (a later row wins).
+	 *
+	 * @param array<int, array<string, mixed>> $rows The rows.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private static function rowsById(array $rows): array {
+		$byId = [];
+		foreach ($rows as $row) {
+			$id = (string)($row['id'] ?? $row['@self']['id'] ?? '');
 			if ($id !== '') {
-				$rosterIds[$id] = true;
+				$byId[$id] = $row;
 			}
 		}
 
-		$assignments = [];
-		foreach ($this->loadAll('RosterAssignment') as $assignment) {
-			$rosterId = (string)($assignment['rosterId'] ?? '');
-			if ($rosterId !== '' && isset($rosterIds[$rosterId]) === true) {
-				$assignments[] = $assignment;
-			}
-		}
+		return $byId;
 
-		$shiftsById = [];
-		foreach ($this->loadAll('Shift') as $shift) {
-			$id = (string)($shift['id'] ?? $shift['@self']['id'] ?? '');
-			if ($id !== '') {
-				$shiftsById[$id] = $shift;
-			}
-		}
+	}//end rowsById()
 
-		$projected = [];
-		foreach ($assignments as $assignment) {
-			$projected[] = $this->withProjection($assignment, $shiftsById);
-		}
-
-		$context['rostering'] = ['plannedClockByEmployeeDate' => $this->buildLocalIndex($projected)];
-
-		$report = [
-			'rostersChecked' => count($rosters),
-			'assignmentsChecked' => count($projected),
-			'violations' => [],
-			'mandatoryViolations' => 0,
+	/**
+	 * The local daily-rest sibling index of the projected assignments.
+	 *
+	 * @param array<int, array<string, mixed>> $projected The projected assignments.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function rosteringIndex(array $projected): array {
+		return [
+			'plannedClockByEmployeeDate' => RosterAssignmentProjectionService::plannedClockIndex($projected),
 		];
 
+	}//end rosteringIndex()
+
+	/**
+	 * The assignments with any missing planned-clock fields filled from their Shift.
+	 *
+	 * @param array<int, array<string, mixed>>    $assignments The RosterAssignments.
+	 * @param array<string, array<string, mixed>> $shiftsById  The Shifts by id.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function projected(array $assignments, array $shiftsById): array {
+		$projected = [];
+		foreach ($assignments as $assignment) {
+			$projected[] = RosterAssignmentProjectionService::withProjection($assignment, $shiftsById);
+		}
+
+		return $projected;
+
+	}//end projected()
+
+	/**
+	 * The report counts and the working-time violations of the projected assignments.
+	 *
+	 * @param array<int, array<string, mixed>> $projected The projected assignments.
+	 * @param array<string, mixed>             $context   Evaluation context, with the rostering index.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function workingTimeReport(array $projected, array $context): array {
+		$violations = self::workingTimeViolations($projected, $context);
+
+		return [
+			'assignmentsChecked' => count($projected),
+			'violations' => $violations,
+			'mandatoryViolations' => count(array_filter($violations, static fn (array $row): bool => $row['severity'] === 'mandatory')),
+			'competenceFindings' => 0,
+			'leaveFindings' => 0,
+			'registerResolved' => true,
+		];
+
+	}//end workingTimeReport()
+
+	/**
+	 * One report row per working-time rule an assignment violates.
+	 *
+	 * @param array<int, array<string, mixed>> $projected The projected assignments.
+	 * @param array<string, mixed>             $context   Evaluation context, with the rostering index.
+	 *
+	 * @return array<int, array<string, string>>
+	 */
+	private static function workingTimeViolations(array $projected, array $context): array {
+		$rows = [];
 		foreach ($projected as $assignment) {
 			foreach (RuleEngine::evaluate('RosterAssignment', $assignment, $context) as $violation) {
-				$report['violations'][] = [
+				$rows[] = [
+					'kind' => CompetenceCheckService::WORKING_TIME_KIND,
 					'objectType' => 'RosterAssignment',
 					'objectId' => (string)($assignment['id'] ?? $assignment['@self']['id'] ?? ''),
 					'ruleId' => $violation->ruleId,
 					'severity' => $violation->severity,
 					'statement' => $violation->statement,
 				];
+			}
+		}
 
-				if ($violation->severity === 'mandatory') {
-					$report['mandatoryViolations']++;
-				}
+		return $rows;
+
+	}//end workingTimeViolations()
+
+	/**
+	 * Run one cross-check; a cross-check that throws costs its own findings and is logged.
+	 *
+	 * @param \Closure(): array<int, array<string, mixed>> $check The cross-check.
+	 * @param string                                       $name  The cross-check's name, for the log line.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function crossCheck(\Closure $check, string $name): array {
+		try {
+			return $check();
+		} catch (\Throwable $e) {
+			$this->logger->warning('humaniq: the ' . $name . ' cross-check could not run: ' . $e->getMessage());
+			return [];
+		}
+
+	}//end crossCheck()
+
+	/**
+	 * The leave findings of one roster: who is planned on a day of approved
+	 * leave or absence (REQ-ROST-C05).
+	 *
+	 * @param string $rosterId The Roster id.
+	 *
+	 * @return array<int, array<string, mixed>> The leave findings.
+	 *
+	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-C05
+	 */
+	public function leaveFindingsOf(string $rosterId): array {
+		$violations = (array)($this->checkRoster($rosterId)['violations'] ?? []);
+
+		return array_values(array_filter($violations, static fn (array $finding): bool => (string)($finding['kind'] ?? '') === LeaveConflictCheckService::FINDING_KIND));
+	}//end leaveFindingsOf()
+
+	/**
+	 * The assignments that belong to the given rosters.
+	 *
+	 * @param array<int, array<string, mixed>> $rosters  The rosters.
+	 * @param string                           $register The resolved register slug.
+	 *
+	 * @return array<int, array<string, mixed>> The assignments.
+	 *
+	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-C02
+	 */
+	private function assignmentsOf(array $rosters, string $register): array {
+		$rosterIds = array_map(static fn (): bool => true, self::rowsById($rosters));
+
+		$assignments = [];
+		foreach ($this->loadAll('RosterAssignment', $register) as $assignment) {
+			$rosterId = (string)($assignment['rosterId'] ?? '');
+			if ($rosterId !== '' && isset($rosterIds[$rosterId]) === true) {
+				$assignments[] = $assignment;
+			}
+		}
+
+		return $assignments;
+	}//end assignmentsOf()
+
+	/**
+	 * Add cross-check findings to the report, counting them and their
+	 * mandatory ones.
+	 *
+	 * @param array<string, mixed>             $report   The report so far.
+	 * @param array<int, array<string, mixed>> $findings The findings.
+	 * @param string                           $counter  The report key that counts them.
+	 *
+	 * @return array<string, mixed> The report.
+	 *
+	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-C05
+	 */
+	private function withFindings(array $report, array $findings, string $counter): array {
+		foreach ($findings as $finding) {
+			$report['violations'][] = $finding;
+			++$report[$counter];
+			if (($finding['severity'] ?? '') === 'mandatory') {
+				$report['mandatoryViolations']++;
 			}
 		}
 
 		return $report;
-	}//end evaluateRosters()
+	}//end withFindings()
 
 	/**
-	 * Fill an assignment's `plannedStart`/`plannedEnd`/`plannedBreakMinutes`
-	 * from its referenced Shift ONLY when they are missing — an
-	 * already-projected assignment is returned unchanged (design D2
-	 * stability: never re-derive a value the write path already stored).
+	 * The leave cross-check (REQ-ROST-C05), in the same act as the other two.
 	 *
-	 * @param array<string, mixed> $assignment The RosterAssignment.
-	 * @param array<string, array<string, mixed>> $shiftsById Shift rows keyed by id.
+	 * Never-throw: leave that cannot be read costs its own findings and
+	 * nothing else, like the competence cross-check.
 	 *
-	 * @return array<string, mixed>
+	 * @param array<int, array<string, mixed>> $assignments The projected assignments.
+	 * @param string $register The resolved register slug.
+	 *
+	 * @return array<int, array<string, mixed>> The leave findings.
+	 *
+	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-C05
 	 */
-	private function withProjection(array $assignment, array $shiftsById): array {
-		$hasPlannedStart = (trim((string)($assignment['plannedStart'] ?? '')) !== '');
-		$hasPlannedEnd = (trim((string)($assignment['plannedEnd'] ?? '')) !== '');
-		if ($hasPlannedStart === true && $hasPlannedEnd === true) {
-			return $assignment;
-		}
-
-		$shiftId = (string)($assignment['shiftId'] ?? '');
-		$shift = ($shiftsById[$shiftId] ?? null);
-		if (is_array($shift) === false) {
-			return $assignment;
-		}
-
-		$date = (string)($assignment['date'] ?? '');
-		if ($date === '') {
-			return $assignment;
-		}
-
-		$planned = RosterAssignmentProjectionService::project($shift, $date);
-
-		return array_merge(
-			$assignment,
-			[
-				'plannedStart' => $assignment['plannedStart'] ?? $planned['plannedStart'],
-				'plannedEnd' => $assignment['plannedEnd'] ?? $planned['plannedEnd'],
-				'plannedBreakMinutes' => $assignment['plannedBreakMinutes'] ?? $planned['plannedBreakMinutes'],
-			]
+	private function leaveFindings(array $assignments, string $register): array {
+		return $this->crossCheck(
+			fn (): array => $this->crossChecks->leave->findings(
+				assignments: $assignments,
+				leaveRequests: $this->loadAll('LeaveRequest', $register),
+				sickLeaveCases: $this->loadAll('SickLeaveCase', $register)
+			),
+			'leave'
 		);
-
-	}//end withProjection()
-
-	/**
-	 * Build the `employeeId => [date => ['clockIn' => plannedStart, 'clockOut' => plannedEnd]]`
-	 * sibling index from exactly the given (already-projected) assignment
-	 * set — the `RuleAuditService::buildRosterContext()` shape, scoped to
-	 * this check's own assignments only.
-	 *
-	 * @param array<int, array<string, mixed>> $assignments The (projected) RosterAssignment rows.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function buildLocalIndex(array $assignments): array {
-		$index = [];
-		foreach ($assignments as $assignment) {
-			$employeeId = (string)($assignment['employeeId'] ?? '');
-			$date = (string)($assignment['date'] ?? '');
-			if ($employeeId === '' || $date === '') {
-				continue;
-			}
-
-			$index[$employeeId][$date] = [
-				'clockIn' => ($assignment['plannedStart'] ?? null),
-				'clockOut' => ($assignment['plannedEnd'] ?? null),
-			];
-		}
-
-		return $index;
-	}//end buildLocalIndex()
+	}//end leaveFindings()
 
 	/**
-	 * The zero-result report shape.
+	 * The zero-result report shape: the register WAS read, and it held no
+	 * matching roster.
+	 *
+	 * `registerResolved` is what tells this apart from
+	 * {@see unresolvedRegisterReport()}, whose zeros mean nothing was read at
+	 * all. Both used to be this one shape, and a caller could not tell "no
+	 * roster matched" from "this instance has no humaniq register" — which is
+	 * the defect ConductionNL/openregister#3579 describes: a panel of zeros
+	 * that reads as a clean result.
 	 *
 	 * @return array<string, mixed>
 	 */
@@ -296,9 +448,42 @@ class RosterCheckService {
 			'assignmentsChecked' => 0,
 			'violations' => [],
 			'mandatoryViolations' => 0,
+			'competenceFindings' => 0,
+			'leaveFindings' => 0,
+			'registerResolved' => true,
 		];
 
 	}//end emptyReport()
+
+	/**
+	 * The report for an instance that carries no humaniq register.
+	 *
+	 * Nothing was read, so nothing can be said about compliance. This is NOT
+	 * the same answer as "checked, and clean": it carries
+	 * `registerResolved => false` and an `error` naming the cause, so a caller
+	 * (and `occ humaniq:roster:check`) reports an unanswerable check rather
+	 * than a passing one.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function unresolvedRegisterReport(): array {
+		$message = 'Het humaniq-register is niet gevonden op deze instance, dus er is niets gecontroleerd. '
+			. 'Voer de humaniq-reparatiestap uit of stel het register in bij de humaniq-instellingen.';
+
+		$this->logger->error('RosterCheckService: ' . $message);
+
+		return [
+			'rostersChecked' => 0,
+			'assignmentsChecked' => 0,
+			'violations' => [],
+			'mandatoryViolations' => 0,
+			'competenceFindings' => 0,
+			'leaveFindings' => 0,
+			'registerResolved' => false,
+			'error' => $message,
+		];
+
+	}//end unresolvedRegisterReport()
 
 	/**
 	 * Load all objects of a schema (capped), as plain arrays. Never throws —
@@ -306,13 +491,17 @@ class RosterCheckService {
 	 * idiom).
 	 *
 	 * @param string $schema The schema name.
+	 * @param string $register The slug this instance's humaniq register answers
+	 *                         to, already resolved by the caller — so an empty
+	 *                         result here means an empty schema, never an
+	 *                         unreachable register.
 	 *
 	 * @return array<int, array<string, mixed>>
 	 */
-	private function loadAll(string $schema): array {
+	private function loadAll(string $schema, string $register): array {
 		try {
 			$rows = $this->objectService()
-				->setRegister($this->register())
+				->setRegister($register)
 				->setSchema($schema)
 				->findAll(['limit' => self::LIMIT]);
 		} catch (\Throwable $e) {
@@ -324,58 +513,29 @@ class RosterCheckService {
 	}//end loadAll()
 
 	/**
-	 * Normalise a list of ObjectService rows (entities or arrays) to arrays.
+	 * The slug this instance's humaniq register answers to, or null when absent.
 	 *
-	 * @param mixed $rows Raw rows.
+	 * This used to end `return $register === '' ? 'hrmq' : $register;` under a
+	 * note saying the `hrmq` fallback was frozen across the rename — while the
+	 * `getValueString()` default beside it already said `humaniq`. So the frozen
+	 * branch was reachable only for a config value stored as the empty string,
+	 * and every ordinary instance took the canonical default instead. On an
+	 * instance that has not yet run `MigrateRegisterSlug` the register is still
+	 * `hrmq`, every load below matched nothing, and the check reported zero
+	 * rosters and zero violations — indistinguishable from a compliant roster.
+	 * See ConductionNL/openregister#3579.
 	 *
-	 * @return array<int, array<string, mixed>>
-	 */
-	private function normaliseRows(mixed $rows): array {
-		$out = [];
-		foreach ((is_array($rows) === true ? $rows : []) as $row) {
-			if (is_array($row) === true) {
-				$out[] = $row;
-				continue;
-			}
-
-			if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
-				$out[] = (array)$row->jsonSerialize();
-			}
-		}
-
-		return $out;
-	}//end normaliseRows()
-
-	/**
-	 * @return mixed The OpenRegister ObjectService.
-	 */
-	private function objectService(): mixed {
-		// ADR-083: establish availability before reaching. class_exists() rather
-		// than SettingsService::isOpenRegisterAvailable(), because this class
-		// does not inject SettingsService and adding a constructor dependency
-		// purely to ask a yes/no question is the wrong trade. It answers the
-		// same question the container would otherwise have answered fatally,
-		// with a message that names the app the admin has to install.
-		if (class_exists('OCA\OpenRegister\Service\ObjectService') === false) {
-			throw new RuntimeException(
-				'humaniq requires the OpenRegister app, which is not installed on this instance.'
-			);
-		}
-
-		return $this->container->get('OCA\OpenRegister\Service\ObjectService');
-	}//end objectService()
-
-	/**
-	 * @return string The configured register slug.
+	 * NOTE for the HTTP path: `RosterController::check()` still resolves its
+	 * RBAC probe through `SettingsService::getRegisterSlug()`, which carries the
+	 * same unresolved-canonical shape across 57 call sites and is tracked
+	 * separately on that issue. On an unmigrated instance the endpoint
+	 * therefore still answers 404 before reaching this service; `occ
+	 * humaniq:roster:check` shows the resolved answer today.
 	 *
-	 * The 'hrmq' fallback is FROZEN across the Humaniq rename: OpenRegister's
-	 * ImportHandler resolves the register BY SLUG. Renaming it would create a
-	 * second, empty register and orphan every employee, contract, payslip and
-	 * payroll run already stored under the 'hrmq' slug.
+	 * @return string|null The slug, or null when this instance carries no
+	 *                     humaniq register under any of its known slugs.
 	 */
-	private function register(): string {
-		$register = $this->appConfig->getValueString(Application::APP_ID, 'register', 'humaniq');
-		return $register === '' ? 'hrmq' : $register;
-	}//end register()
-
+	private function registerSlug(): ?string {
+		return (new RegisterSlugLookup($this->container, $this->appConfig))->slugOrNull();
+	}//end registerSlug()
 }//end class

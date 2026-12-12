@@ -41,7 +41,7 @@ Vrij en open source onder de EUPL-1.2-licentie.
 
 **Ondersteuning:** Voor ondersteuning, neem contact op via support@conduction.nl.
     ]]></description>
-    <version>0.2.2-unstable.20260830074355</version>
+    <version>0.3.0-dev.0</version>
     <licence>EUPL-1.2</licence>
     <author mail="info@conduction.nl" homepage="https://www.conduction.nl/">Conduction</author>
     <namespace>Humaniq</namespace>
@@ -66,7 +66,7 @@ Vrij en open source onder de EUPL-1.2-licentie.
              is one of ( architecture, backend )" — the elements are both
              valid, only their order was not. -->
         <php min-version="8.3"/>
-        <nextcloud min-version="32" max-version="34"/>
+        <nextcloud min-version="32" max-version="35"/>
         <!-- App dependency (not expressible in app-info.xsd): OpenRegister.
              Humaniq owns no database tables — Employee / EmploymentContract /
              PayrollRun / Payslip / WageTaxFiling / Timesheet / Expense objects
@@ -102,6 +102,29 @@ Vrij en open source onder de EUPL-1.2-licentie.
              the per-balance lastAccruedPeriod marker — not the interval —
              defines "once a month". Gated by the leave_accrual_enabled toggle. -->
         <job>OCA\Humaniq\BackgroundJob\LeaveAccrualJob</job>
+        <!--
+            agenda-rostering-and-resource-booking REQ-AGD-005: refreshes the
+            cached busy time of every active CalendarSubscription. Reads each
+            feed and never writes to one; a failed poll records the degradation
+            and LEAVES the previous cache, so a calendar server that is briefly
+            down does not make somebody look free all week.
+        -->
+        <job>OCA\Humaniq\BackgroundJob\PollCalendarSubscriptionsJob</job>
+        <!--
+            compliance-retention-expiry: releases humaniq's lapsed statutory
+            floor holds and marks expired records for OpenRegister's
+            destruction list, where an archivist approves every deletion.
+            Off until retention_expiry_enabled is set.
+        -->
+        <job>OCA\Humaniq\BackgroundJob\RetentionExpiryJob</job>
+        <!-- mss-team-scope REQ-MSS-009: every six hours, restamps the manager and
+             deputy access fields, so a deputy period that starts or ends reaches
+             the read rules without a save of the record. -->
+        <job>OCA\Humaniq\BackgroundJob\RefreshManagerAccessJob</job>
+        <!-- talent-engagement-surveys REQ-SRV-002: releases held survey answers
+             as responses in shuffled batches, so a response does not carry the
+             moment its invitation was answered. -->
+        <job>OCA\Humaniq\BackgroundJob\ReleaseSurveyResponsesJob</job>
     </background-jobs>
 
     <repair-steps>
@@ -171,6 +194,35 @@ Vrij en open source onder de EUPL-1.2-licentie.
                  <install>, where an escaping exception aborts the install and
                  the app never enables. -->
             <step>OCA\Humaniq\Repair\MigrateSchemaApplicationId</step>
+            <!-- ONE LEVEL DOWN FROM MigrateRegisterSlug, AND THE SAME TRAP.
+                 A schema slug is global per organisation, and two apps declared
+                 a generated-document schema: filinq's `generatedDocument` (the
+                 rendered document — templateId, format, dataRefs) and this
+                 app's `GeneratedDocument` (the HR log of what was rendered for
+                 whom — employeeId, contractId, payslipId, jaaropgaafId).
+                 `SchemaMapper::find()` matches `LOWER(slug)`, so whichever row
+                 it reached first answered for both apps.
+
+                 They are not the same entity and neither is retired. This app
+                 already delegates the RENDERING to filinq (OfferLetterService
+                 resolves `OCA\DocuDesk\Service\DocumentService` by FQCN), so
+                 only the NAME collided. It is namespaced here, the way larpinq
+                 namespaced `skill`/`item`/`event` to `larping_*`.
+
+                 MUST run AFTER MigrateSchemaApplicationId, which puts this
+                 app's schemas on the `humaniq` application id that this step
+                 scopes its UPDATE to — before it, the UPDATE would match
+                 nothing. MUST run BEFORE InitializeRegister, because the import
+                 is the thing that forks: its not-found branch CREATES a second,
+                 empty schema and every stored object stays on the old row,
+                 reachable by nothing, with no error.
+
+                 Moves no data: an object is bound to its schema by NUMERIC id
+                 (`_schema`, and the shard tables are named
+                 `oc_openregister_table_<registerId>_<schemaId>`). Idempotent,
+                 non-destructive, and it refuses rather than merges when both
+                 slugs already exist. -->
+            <step>OCA\Humaniq\Repair\MigrateSchemaSlug</step>
             <!-- Import the hrmq register (lib/Settings/humaniq_register.json +
                  register.d/*.json fragments) into OpenRegister. Idempotent;
                  fails soft when OpenRegister is not installed. -->
@@ -198,6 +250,39 @@ Vrij en open source onder de EUPL-1.2-licentie.
                  create nothing); one summary line per run; fails soft when
                  OpenRegister is not installed. -->
             <step>OCA\Humaniq\Repair\MigrateHoursProcess</step>
+            <!-- mss-team-scope (REQ-MSS-007): rewrite an outdated managerUserId
+                 stamp on open records after the manager resolution changed.
+                 Runs AFTER MigrateHoursProcess. Idempotent: only a stamp that
+                 differs from the shared resolution is written. -->
+            <step>OCA\Humaniq\Repair\RestampOpenManagerRecords</step>
+            <!-- mss-team-scope (REQ-MSS-009): stamp managerUserId and deputyUserIds
+                 on Employee, SickLeaveCase, LeaveTransaction and CompAdjustment
+                 records stored before the fields existed. Runs AFTER
+                 InitializeRegister, which imports the fields. -->
+            <step>OCA\Humaniq\Repair\StampManagerAccess</step>
+            <!-- time-entry-approval-state D3: stamp each timesheet's status on its
+                 time entries (approvalState, approvedAt). Runs AFTER
+                 InitializeRegister, which imports the fields. Idempotent: only a
+                 drifted entry is written, so a missed edge heals on every repair. -->
+            <step>OCA\Humaniq\Repair\RestampTimeEntryApprovalState</step>
+            <!-- settle-the-shipped-example-claim: the old seed shipped the example
+                 travel claim approved on the payroll route without a run. Marks it
+                 reimbursed on the direct route, once, only while it still holds the
+                 shipped content. Runs AFTER InitializeRegister. -->
+            <step>OCA\Humaniq\Repair\SettleShippedExampleClaim</step>
+            <!-- payroll-run-as-a-flow (design.md D8): the v1 Loonrun gate read
+                 review.outcome where the engine writes json.review.outcome, so
+                 every approval took the rejected exit. The schema re-import
+                 corrects the flow's editable HEAD but never republishes, so an
+                 instance that imported v1 keeps the broken published version.
+                 Runs AFTER InitializeRegister (the re-import) and republishes
+                 the corrected head, only when the published graph is the
+                 unmodified v1 import; open drafts and edited graphs are
+                 reported and left alone. Idempotent; fails soft. -->
+            <step>OCA\Humaniq\Repair\RepublishLoonrunFlow</step>
+            <!-- compliance-roles-and-field-access D1: the HR and payroll groups
+                 the register's property authorization names. Idempotent. -->
+            <step>OCA\Humaniq\Repair\EnsureRoleGroups</step>
         </post-migration>
         <install>
             <!-- SAME steps as post-migration, and that duplication is the point.
@@ -274,6 +359,8 @@ Vrij en open source onder de EUPL-1.2-licentie.
                  <install>, where an escaping exception aborts the install and
                  the app never enables. -->
             <step>OCA\Humaniq\Repair\MigrateSchemaApplicationId</step>
+            <!-- See the note in <post-migration>. -->
+            <step>OCA\Humaniq\Repair\MigrateSchemaSlug</step>
             <step>OCA\Humaniq\Repair\InitializeRegister</step>
             <!-- hours-process-redesign: <install> is the ONLY hook that runs
                  unconditionally on a fresh install (see above) — without this
@@ -281,10 +368,43 @@ Vrij en open source onder de EUPL-1.2-licentie.
                  never migrate them. Runs AFTER InitializeRegister; on fresh
                  installs it finds the seed rows and behaves identically. -->
             <step>OCA\Humaniq\Repair\MigrateHoursProcess</step>
+            <!-- mss-team-scope (REQ-MSS-007): rewrite an outdated managerUserId
+                 stamp on open records after the manager resolution changed.
+                 Runs AFTER MigrateHoursProcess. Idempotent: only a stamp that
+                 differs from the shared resolution is written. -->
+            <step>OCA\Humaniq\Repair\RestampOpenManagerRecords</step>
+            <!-- mss-team-scope (REQ-MSS-009): stamp managerUserId and deputyUserIds
+                 on Employee, SickLeaveCase, LeaveTransaction and CompAdjustment
+                 records stored before the fields existed. Runs AFTER
+                 InitializeRegister, which imports the fields. -->
+            <step>OCA\Humaniq\Repair\StampManagerAccess</step>
+            <!-- time-entry-approval-state D3: stamp each timesheet's status on its
+                 time entries (approvalState, approvedAt). Runs AFTER
+                 InitializeRegister, which imports the fields. Idempotent: only a
+                 drifted entry is written, so a missed edge heals on every repair. -->
+            <step>OCA\Humaniq\Repair\RestampTimeEntryApprovalState</step>
+            <!-- settle-the-shipped-example-claim: the old seed shipped the example
+                 travel claim approved on the payroll route without a run. Marks it
+                 reimbursed on the direct route, once, only while it still holds the
+                 shipped content. Runs AFTER InitializeRegister. -->
+            <step>OCA\Humaniq\Repair\SettleShippedExampleClaim</step>
+            <!-- payroll-run-as-a-flow (design.md D8): on a fresh install the
+                 flow imports already corrected and freshly published, so this
+                 reports a no-op — it exists here for the rename path, where
+                 enabling the new app id IS the fresh install that upgrades an
+                 instance whose flow store still carries the v1 publish. -->
+            <step>OCA\Humaniq\Repair\RepublishLoonrunFlow</step>
+            <step>OCA\Humaniq\Repair\EnsureRoleGroups</step>
         </install>
     </repair-steps>
 
     <commands>
+        <!-- Audit, and on request backfill, the hrAdministration to
+             shillinq Administration uuid reference. Read-only unless the
+             write option is given, and it fills in only an unambiguous
+             single match on the shared `kvkNumber`: a wrong cross-app link
+             is worse than an empty one. -->
+        <command>OCA\Humaniq\Command\ReferencesAuditCommand</command>
         <!-- Audit the register's HR/labour objects against the machine-checkable
              rule corpus (lib/Standards/RuleCatalogue + RuleEngine). Read-only. -->
         <command>OCA\Humaniq\Command\RulesAuditCommand</command>
@@ -297,6 +417,9 @@ Vrij en open source onder de EUPL-1.2-licentie.
              Idempotent; prints per-schema inspected/rewritten/alreadyCurrent/
              skipped counts and every skip reason. -->
         <command>OCA\Humaniq\Command\AssetsMigrateDialectCommand</command>
+        <!-- mss-team-scope (REQ-MSS-007): the same restamp pass as the
+             RestampOpenManagerRecords repair step, with dry-run. -->
+        <command>OCA\Humaniq\Command\ManagerRestampCommand</command>
         <!-- Post each approved PayrollRun as a balanced loonjournaalpost into
              shillinq's JournalEntry register (payroll-glpost-shillinq MVP
              trigger). Duck-typed no-op when shillinq is absent. -->
@@ -306,6 +429,11 @@ Vrij en open source onder de EUPL-1.2-licentie.
              (payroll-sepa-netpay-shillinq MVP trigger). Duck-typed no-op when
              shillinq is absent. -->
         <command>OCA\Humaniq\Command\NetPayRunCommand</command>
+        <!-- Put the confirmed wage tax return of each payable PayrollRun into
+             shillinq as a draft payable to the Belastingdienst
+             (payroll-wage-tax-remittance-shillinq). Duck-typed no-op when
+             shillinq is absent. -->
+        <command>OCA\Humaniq\Command\WageTaxRemitCommand</command>
         <!-- Generate standard HR documents (arbeidsovereenkomst, aanbiedingsbrief,
              werkgeversverklaring, getuigschrift) via docudesk's template/rendering
              engine (humaniq-docudesk-documents MVP trigger). Duck-typed no-op
@@ -396,6 +524,7 @@ Vrij en open source onder de EUPL-1.2-licentie.
              session guard, so this genuinely works from CLI). Never writes
              Application.status or invokes the aannemen transition. -->
         <command>OCA\Humaniq\Command\OfferSyncSignatureCommand</command>
+        <command>OCA\Humaniq\Command\DocumentsSyncSignaturesCommand</command>
         <!-- interview-scheduling: sync scheduled recruiting Interviews onto
              the configured shared Nextcloud calendar (fork of
              CalendarSyncCommand for a second, separately-configured shared
@@ -403,6 +532,13 @@ Vrij en open source onder de EUPL-1.2-licentie.
              calendar is not configured or cannot be resolved. -->
         <command>OCA\Humaniq\Command\InterviewCalendarSyncCommand</command>
     </commands>
+
+    <!-- The admin page, /settings/admin/humaniq (board HuSettings). A plain
+         ISettings: the delegated HumaniqAdmin marker stays unregistered. -->
+    <settings>
+        <admin>OCA\Humaniq\Settings\HumaniqAdminSettings</admin>
+        <admin-section>OCA\Humaniq\Sections\HumaniqAdminSection</admin-section>
+    </settings>
 
     <navigations>
         <navigation>

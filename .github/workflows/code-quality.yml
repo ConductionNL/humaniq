@@ -39,21 +39,18 @@ on:
     # The default branches STAY: their push runs are not duplicates, they are
     # the only carrier of Coverage Baseline Check, SBOM and Features Extract,
     # none of which run on a pull_request event.
-    branches: [main, development]
+    branches: [main, 'stable*']
   pull_request:
-    branches: [main, master, development, beta]
+    branches: [main, 'stable*']
   workflow_dispatch:
 
-# Explicit permissions rather than the broad default token. A caller CAPS what
-# the reusable workflow can request, so these match what shared quality.yml
-# declares for its jobs: contents to read the tree, actions to manage its own
-# runs (cache/artifact cleanup).
+# Read-only by default; the write grants sit on the job that needs them.
 permissions:
-  contents: write
-  actions: write
+  contents: read
 
 jobs:
   quality:
+    if: (github.event_name != 'pull_request')
     # humaniq's FIRST repo-level workflow. Before this, `.github/workflows/` did
     # not exist at all — the only things running were GitHub's two DYNAMIC
     # workflows (`dynamic/github-code-scanning/codeql` and
@@ -63,6 +60,17 @@ jobs:
     # trigger. They are semantic-analysis runs, not a quality pipeline — no
     # PHPCS, no PHPStan, no Psalm, no PHPUnit, no ESLint, no license or SBOM
     # check has ever run against this repo.
+    # Explicit permissions rather than the broad default token. A caller CAPS what
+    # the reusable workflow can request, so these match what shared quality.yml
+    # declares for its jobs: contents to read the tree, actions to manage its own
+    # runs (cache/artifact cleanup).
+    #
+    # The shared workflow's sig-floor-raise job opens a pull request with the
+    # raised SIG score floor after a push to development (gate 123).
+    permissions:
+      contents: write
+      actions: write
+      pull-requests: write
     uses: ConductionNL/.github/.github/workflows/quality.yml@main
     with:
       app-name: humaniq
@@ -72,7 +80,7 @@ jobs:
       php-version: "8.3"
       php-test-versions: '["8.3", "8.4"]'
       # nextcloud-test-refs is DELIBERATELY ABSENT. appinfo/info.xml declares
-      # <nextcloud min-version="32" max-version="34"/>, and with no explicit
+      # <nextcloud min-version="32" max-version="35"/>, and with no explicit
       # list the shared workflow derives the matrix from that same manifest —
       # so the versions advertised to the App Store and the versions actually
       # exercised cannot drift apart again.
@@ -165,7 +173,10 @@ jobs:
       # renders the English source inside an otherwise translated form, silently.
       # The fleet had 30,459 such strings, so this records the current count and
       # fails only when it GROWS — burning it down stays an ordinary PR.
-      frontend-checks: '["check:manifest", "check:widget-keys", "check:seed-refs", "check:l10n", "check:l10n-js", "check:schema-l10n"]'
+      # `check:backend-l10n` fails on a t()/n() call in lib/ whose key is not a
+      # literal and is not declared in scripts/backend-l10n-dynamic-sites.json,
+      # so the server's catalogue can later hold only the keys PHP translates.
+      frontend-checks: '["check:manifest", "check:manifest-parity", "check:widget-keys", "check:seed-refs", "check:l10n", "check:l10n-js", "check:backend-l10n", "check:schema-l10n"]'
 
       # ── E2E browser tests ────────────────────────────────────────────────
       # tests/e2e has existed and been maintained for a while — a parametrised
@@ -206,6 +217,15 @@ jobs:
       #
       # cwd for this step is the Nextcloud server root, hence the apps/ prefix.
       playwright-seed-command: 'bash apps/humaniq/tests/e2e/ci-seed.sh'
+
+      # ── API tests (Newman) ───────────────────────────────────────────────
+      # On since 7 Dec 2026: the collections in tests/postman/ call every route
+      # in appinfo/routes.php as admin, as a non-admin and anonymously, and
+      # create their own test user (tests/postman/README.md). Seeded by the same
+      # ci-seed.sh as Playwright; cwd is the server root.
+      enable-newman: true
+      newman-collection-path: "tests/postman"
+      newman-seed-command: 'bash apps/humaniq/tests/e2e/ci-seed.sh'
       # src/manifest.json declares `"dependencies": ["openregister"]`, and
       # nc-vue's CnAppRoot honours that at runtime: with the dependency absent
       # it renders the "Required apps are missing" gate INSTEAD of the router
@@ -237,7 +257,7 @@ jobs:
       #
       # So this pin made humaniq's CI test the app against a foundation it is not
       # built on, and reported the difference as an application bug.
-      additional-apps: '[{"repo":"ConductionNL/openregister","app":"openregister","ref":"development"}]'
+      additional-apps: '[{"repo":"ConductionNL/openregister","app":"openregister","ref":"main"}]'
 
       # ── Hydra mechanical gates ───────────────────────────────────────────
       # Enabled here for the FIRST time. This repo previously left
@@ -295,14 +315,17 @@ jobs:
       # diff-scoped to composer files so it reports NOT APPLICABLE on this PR,
       # but the gap is real and is filed separately.
       enable-hydra-gates: true
+      # Gate 122 (SIG unit ratchet) blocks: a unit this change adds or makes
+      # worse must stay at NLOC 60, McCabe 10 and at most 4 parameters, and a
+      # new duplicated fragment of 6+ lines fails. Units the change does not
+      # touch, or touches without making worse, are inherited and do not count.
+      hydra-gates-sig-blocking: true
+      # Maintainability floor: no rating in .maintainability-floor.json may drop
+      # more than 0.01 against the merge base (pull request) or below the
+      # committed floor (push). The floor is raised after improving merges.
+      enable-maintainability-floor: true
 
       # ── Deliberately NOT enabled ─────────────────────────────────────────
-      # enable-newman: there is no tests/integration/ and no Postman
-      #   collection anywhere in the repo. The Newman job's own validation step
-      #   hard-fails on a missing collection directory, so switching it on buys
-      #   a guaranteed red job and zero assertions.
-      #
-      #
       # enable-axe: requires enable-hydra-gates to be consumed at all (gate-33
       #   reads tests/axe/report.json), so it would produce an artifact nothing
       #   reads. Also measured red against vanilla NC34 before any app is
@@ -323,3 +346,14 @@ jobs:
       #     is already in require-dev) · enable-features-extract (docs/features.json
       #     is generated from the 55 specs under openspec/specs/ and committed
       #     in this same change — without it that gate is stale on arrival).
+      # ── Cost controls (see ConductionNL/.github#596, #599) ───────────────
+      # Run PHPUnit and Playwright only when the diff could change their
+      # verdict. Fails safe TOWARDS running: an unreadable diff, a force-push,
+      # a branch creation or a dispatch all run everything, and a filtered
+      # skip is a declared state in the Quality Report, not a missing one.
+      enable-path-filtering: true
+      # PR-time PHPUnit runs the primary PHP against the newest declared
+      # Nextcloud; the full matrix still runs on every push to a default
+      # branch and on the release PR into beta. Breadth moves from
+      # per-commit to per-merge, it is not dropped.
+      reduce-pr-matrix: true

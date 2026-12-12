@@ -30,7 +30,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/audit-trail-payroll/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
+ * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
  */
 
 declare(strict_types=1);
@@ -39,18 +39,22 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Payroll\PayrollCalculator;
 use OCA\Humaniq\Payroll\SickPayCalculator;
+use OCA\Humaniq\Service\EmployerPremiumSettings;
 use OCA\Humaniq\Service\PayrollReproduceService;
 use OCA\Humaniq\Service\PayrollRetentionGuardService;
 use OCA\Humaniq\Service\PayrollRunService;
 use OCA\Humaniq\Service\SettingsService;
+use OCP\AppFramework\Services\IAppConfig;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests for PayrollReproduceService.
  *
- * @spec openspec/changes/audit-trail-payroll/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
+ * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
  */
 class PayrollReproduceServiceTest extends TestCase {
 
@@ -124,12 +128,13 @@ class PayrollReproduceServiceTest extends TestCase {
 			 */
 			public function saveObject(
 				array $object,
-				?string $register = null,
-				?string $schema = null,
-				?string $uuid = null,
+				ObjectSaveOptions $options = new ObjectSaveOptions(),
 				bool $_rbac = true,
-				bool $_multitenancy = true,
+				bool $_multitenancy = true
 			): array {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$targetSchema = ($schema ?? $this->schema);
 				$id = ($uuid ?? ('generated-' . $targetSchema . '-' . $this->nextId++));
 				$saved = array_merge($object, ['id' => $id]);
@@ -163,12 +168,14 @@ class PayrollReproduceServiceTest extends TestCase {
 			 * @return bool
 			 */
 			public function deleteObject(
-				string $uuid,
-				?string $register = null,
-				?string $schema = null,
+				ObjectDeletion $deletion,
 				bool $_rbac = true,
 				bool $_multitenancy = true,
+				bool $_retentionSweep = false
 			): bool {
+				$uuid = $deletion->uuid;
+				$register = $deletion->target->register;
+				$schema = $deletion->target->schema;
 				return true;
 			}//end deleteObject()
 		};
@@ -181,11 +188,13 @@ class PayrollReproduceServiceTest extends TestCase {
 	 * figures are the genuine engine output, not hand-typed golden values),
 	 * seeded into a fresh ObjectService fake.
 	 *
+	 * @param array<string, array<int, array<string, mixed>>> $extraRows Extra seed rows keyed by schema (for example a settled LeaveTransaction).
+	 *
 	 * @return array{0: object, 1: array<string, mixed>, 2: array<string, mixed>} `[fake ObjectService, saved PayrollRun, saved Payslip]`.
 	 */
-	private function generateAnchorRunAndPayslip(): array {
+	private function generateAnchorRunAndPayslip(array $extraRows = []): array {
 		$fake = $this->fakeObjectService(
-			[
+			$extraRows + [
 				'Employee' => [
 					[
 						'id' => 'emp-1',
@@ -227,14 +236,12 @@ class PayrollReproduceServiceTest extends TestCase {
 		// createMock() answers a bool method with false, so without this the
 		// guard trips and the test fails on a missing app, not on its subject.
 		$settings->method('isOpenRegisterAvailable')->willReturn(true);
-		$settings->method('getPayrollAofTariff')->willReturn('laag');
-		$settings->method('getPayrollWhkPercentage')->willReturnArgument(0);
 
 		$logger = $this->createMock(LoggerInterface::class);
 
 		$retentionGuard = $this->createMock(PayrollRetentionGuardService::class);
 
-		$runService = new PayrollRunService($container, $settings, new PayrollCalculator(), new SickPayCalculator(), $retentionGuard, $logger);
+		$runService = new PayrollRunService($container, $settings, new EmployerPremiumSettings($this->createMock(IAppConfig::class)), new PayrollCalculator(), new SickPayCalculator(), $retentionGuard, $logger);
 		$runService->runFor('2026-02');
 
 		$run = $fake->rowsBySchema['PayrollRun'][0];
@@ -248,10 +255,11 @@ class PayrollReproduceServiceTest extends TestCase {
 	 * ObjectService fake.
 	 *
 	 * @param object $fake The seeded ObjectService fake.
+	 * @param \OCA\Humaniq\Payroll\PackRepository|null $packs The pack repository, or null for the bundled packs.
 	 *
 	 * @return PayrollReproduceService
 	 */
-	private function reproduceService(object $fake): PayrollReproduceService {
+	private function reproduceService(object $fake, ?\OCA\Humaniq\Payroll\PackRepository $packs = null): PayrollReproduceService {
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->with('OCA\OpenRegister\Service\ObjectService')->willReturn($fake);
 
@@ -264,13 +272,17 @@ class PayrollReproduceServiceTest extends TestCase {
 
 		$logger = $this->createMock(LoggerInterface::class);
 
-		return new PayrollReproduceService($container, $settings, new PayrollCalculator(), $logger);
+		if ($packs === null) {
+			return new PayrollReproduceService($container, $settings, new PayrollCalculator(), $logger);
+		}
+
+		return new PayrollReproduceService($container, $settings, new PayrollCalculator(), $logger, $packs);
 	}//end reproduceService()
 
 	/**
 	 * @return void
 	 *
-	 * @spec openspec/changes/audit-trail-payroll/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
+	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
 	 */
 	public function testACleanPayslipReproducesExactlyFromItsStoredSnapshot(): void {
 		[$fake, , $payslip] = $this->generateAnchorRunAndPayslip();
@@ -284,13 +296,42 @@ class PayrollReproduceServiceTest extends TestCase {
 	}//end testACleanPayslipReproducesExactlyFromItsStoredSnapshot()
 
 	/**
+	 * humaniq#513: a settled leave sale is part of the engine input, so the
+	 * stored snapshot already carries it. Reproduction must not add
+	 * `leaveBuySell` onto the recomputed net a second time.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
+	 * @spec openspec/specs/leave-buy-sell/spec.md#REQ-BUYSELL-005
+	 */
+	public function testAPayslipWithASettledLeaveSaleReproducesExactly(): void {
+		[$fake, , $payslip] = $this->generateAnchorRunAndPayslip(
+			[
+				'LeaveTransaction' => [
+					['id' => 'txn-1', 'employeeId' => 'emp-1', 'transactionType' => 'sell', 'status' => 'settled', 'settlementPeriod' => '2026-02', 'settledAmount' => 200.00],
+				],
+			]
+		);
+
+		$this->assertSame(200.00, $payslip['leaveBuySell']);
+
+		$service = $this->reproduceService($fake);
+		$result = $service->reproduce((string)$payslip['id']);
+
+		$this->assertSame([], $result['mismatches']);
+		$this->assertSame('reproduced', $result['status']);
+
+	}//end testAPayslipWithASettledLeaveSaleReproducesExactly()
+
+	/**
 	 * fixing hrmq#98: reproduction reads ONLY the stored snapshot — editing
 	 * the source Employee afterwards must not change the outcome, because
 	 * the reproduce path never re-reads Employee/EmploymentContract at all.
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/audit-trail-payroll/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
+	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
 	 */
 	public function testReproductionIsUnaffectedByALaterEmployeeEdit(): void {
 		[$fake, , $payslip] = $this->generateAnchorRunAndPayslip();
@@ -312,7 +353,7 @@ class PayrollReproduceServiceTest extends TestCase {
 	/**
 	 * @return void
 	 *
-	 * @spec openspec/changes/audit-trail-payroll/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
+	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
 	 */
 	public function testATamperedNettoPayIsCaughtAndNamed(): void {
 		[$fake, , $payslip] = $this->generateAnchorRunAndPayslip();
@@ -336,7 +377,7 @@ class PayrollReproduceServiceTest extends TestCase {
 	/**
 	 * @return void
 	 *
-	 * @spec openspec/changes/audit-trail-payroll/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
+	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
 	 */
 	public function testAHandEnteredPayslipWithNoSnapshotIsRefused(): void {
 		$fake = $this->fakeObjectService(
@@ -364,7 +405,7 @@ class PayrollReproduceServiceTest extends TestCase {
 	/**
 	 * @return void
 	 *
-	 * @spec openspec/changes/audit-trail-payroll/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
+	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
 	 */
 	public function testAnUnknownPayslipIsRefused(): void {
 		$fake = $this->fakeObjectService(['PayrollRun' => [], 'Payslip' => []]);
@@ -375,5 +416,159 @@ class PayrollReproduceServiceTest extends TestCase {
 		$this->assertSame('refused', $result['status']);
 
 	}//end testAnUnknownPayslipIsRefused()
+
+	/**
+	 * Overwrite one field of the generated run or payslip in the fake.
+	 *
+	 * @param object $fake   The fake ObjectService.
+	 * @param string $schema The schema.
+	 * @param string $field  The field.
+	 * @param mixed  $value  The new value.
+	 *
+	 * @return void
+	 */
+	private function tamper(object $fake, string $schema, string $field, mixed $value): void {
+		$fake->rowsBySchema[$schema][0][$field] = $value;
+	}//end tamper()
+
+	/**
+	 * A run with a legacy engineVersion without a pack version is refused.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
+	 */
+	public function testALegacyEngineVersionIsRefused(): void {
+		[$fake, , $payslip] = $this->generateAnchorRunAndPayslip();
+		$this->tamper($fake, 'PayrollRun', 'engineVersion', 'nl-2026');
+
+		$result = $this->reproduceService($fake)->reproduce((string)$payslip['id']);
+
+		$this->assertSame('refused', $result['status']);
+		$this->assertStringContainsString('legacy, pre-jurisdiction-packs) engineVersion "nl-2026"', $result['message']);
+	}//end testALegacyEngineVersionIsRefused()
+
+	/**
+	 * A run computed with another pack version than the one available now is refused as drifted.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
+	 */
+	public function testADriftedArtefactIsRefused(): void {
+		[$fake, , $payslip] = $this->generateAnchorRunAndPayslip();
+		$this->tamper($fake, 'PayrollRun', 'engineVersion', 'nl-2026@0.0.1');
+
+		$result = $this->reproduceService($fake)->reproduce((string)$payslip['id']);
+
+		$this->assertSame('refused', $result['status']);
+		$this->assertStringStartsWith('Het artefact is gedreven: de run is berekend met "nl-2026@0.0.1"', $result['message']);
+	}//end testADriftedArtefactIsRefused()
+
+	/**
+	 * A snapshot that does not decode is refused with the reason.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
+	 */
+	public function testAnUndecodableSnapshotIsRefused(): void {
+		[$fake, , $payslip] = $this->generateAnchorRunAndPayslip();
+		$this->tamper($fake, 'Payslip', 'engineInputSnapshot', '{not json');
+
+		$result = $this->reproduceService($fake)->reproduce((string)$payslip['id']);
+
+		$this->assertSame('refused', $result['status']);
+		$this->assertStringStartsWith('engineInputSnapshot kon niet gedecodeerd worden: ', $result['message']);
+	}//end testAnUndecodableSnapshotIsRefused()
+
+	/**
+	 * A snapshot naming a jurisdiction without a pack is refused.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
+	 */
+	public function testASnapshotWithoutAPackIsRefused(): void {
+		[$fake, , $payslip] = $this->generateAnchorRunAndPayslip();
+		$snapshot = $payslip['engineInputSnapshot'];
+		$snapshot['jurisdiction'] = 'XX';
+		$this->tamper($fake, 'Payslip', 'engineInputSnapshot', $snapshot);
+
+		$result = $this->reproduceService($fake)->reproduce((string)$payslip['id']);
+
+		$this->assertSame('refused', $result['status']);
+		$this->assertStringStartsWith('Geen jurisdictiepack beschikbaar voor XX 2026-02', $result['message']);
+	}//end testASnapshotWithoutAPackIsRefused()
+
+	/**
+	 * A pack whose tax tables cannot be loaded is refused, naming the tables.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
+	 */
+	public function testAPackWithoutItsTablesIsRefused(): void {
+		[$fake, , $payslip] = $this->generateAnchorRunAndPayslip();
+		$pack = json_decode((string)file_get_contents(dirname(__DIR__, 3) . '/lib/Standards/packs/nl-2026.pack.json'), true);
+		$pack['tables'] = 'nl-2026-missing';
+		$packs = new \OCA\Humaniq\Payroll\PackRepository(
+			new class(new \OCA\Humaniq\Payroll\JurisdictionPack($pack)) implements \OCA\Humaniq\Payroll\PackSourceInterface {
+				/**
+				 * The source.
+				 *
+				 * @param \OCA\Humaniq\Payroll\JurisdictionPack $pack The pack.
+				 */
+				public function __construct(
+					private readonly \OCA\Humaniq\Payroll\JurisdictionPack $pack,
+				) {
+				}//end __construct()
+
+				/**
+				 * The active pack.
+				 *
+				 * @param string $jurisdiction The jurisdiction.
+				 * @param int    $taxYear      The tax year.
+				 *
+				 * @return \OCA\Humaniq\Payroll\JurisdictionPack|null
+				 */
+				public function activePack(string $jurisdiction, int $taxYear): ?\OCA\Humaniq\Payroll\JurisdictionPack {
+					return $this->pack;
+				}//end activePack()
+			}
+		);
+
+		$result = $this->reproduceService($fake, $packs)->reproduce((string)$payslip['id']);
+
+		$this->assertSame('refused', $result['status']);
+		$this->assertStringStartsWith('Belastingtabellen "nl-2026-missing" konden niet geladen worden: ', $result['message']);
+	}//end testAPackWithoutItsTablesIsRefused()
+
+	/**
+	 * A settled retro adjustment is added to the recomputed net, so a payslip
+	 * carrying one still reproduces exactly.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
+	 */
+	public function testAPayslipWithARetroAdjustmentReproducesExactly(): void {
+		[$fake, , $payslip] = $this->generateAnchorRunAndPayslip(
+			[
+				'PayrollAdjustment' => [
+					['id' => 'adj-1', 'employeeId' => 'emp-1', 'originalPeriod' => '2026-01', 'status' => 'applied', 'settlementPeriod' => '2026-02', 'deltaNet' => 201.17],
+				],
+			]
+		);
+		$this->assertSame(201.17, $payslip['retroAdjustment']);
+
+		$result = $this->reproduceService($fake)->reproduce((string)$payslip['id']);
+
+		$this->assertSame('reproduced', $result['status']);
+
+		$this->tamper($fake, 'Payslip', 'retroAdjustment', 1.00);
+		$tampered = $this->reproduceService($fake)->reproduce((string)$payslip['id']);
+		$this->assertSame('mismatch', $tampered['status']);
+	}//end testAPayslipWithARetroAdjustmentReproducesExactly()
 
 }//end class

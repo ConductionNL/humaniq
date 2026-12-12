@@ -14,7 +14,7 @@
 	<div class="proforma-payslip">
 		<h2>{{ t('humaniq', 'Simulate payslip') }}</h2>
 		<p class="proforma-payslip__intro">
-			{{ t('humaniq', 'Enter a hypothetical gross salary to see the full net breakdown. Nothing is saved — no employee, contract, payroll run or payslip is created.') }}
+			{{ t('humaniq', 'Enter a hypothetical gross salary to see the full net breakdown. Nothing is saved: no employee, contract, payroll run or payslip is created.') }}
 		</p>
 
 		<form class="proforma-payslip__form" @submit.prevent="simulate">
@@ -46,7 +46,7 @@
 			</NcCheckboxRadioSwitch>
 
 			<NcTextField v-model="form.dateOfBirth"
-				:label="t('humaniq', 'Date of birth (optional — unknown is treated as below AOW age)')"
+				:label="t('humaniq', 'Date of birth (optional; unknown is treated as below AOW age)')"
 				type="date" />
 
 			<NcTextField v-model="form.parttime"
@@ -232,7 +232,7 @@ export default {
 
 	&__radio-label {
 		color: var(--color-text-maxcontrast);
-		margin-right: 4px;
+		margin-inline-end: 4px;
 	}
 
 	&__note {
@@ -256,7 +256,7 @@ export default {
 
 		dd {
 			margin: 0;
-			text-align: right;
+			text-align: end;
 			font-variant-numeric: tabular-nums;
 		}
 	}

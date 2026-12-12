@@ -3,6 +3,9 @@
 /**
  * Analytics Service
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Backs the Dashboard's three `endpointSource` trend widgets' metrics
  * (`absence-rate` / `payroll-cost` / `approval-lead-time`,
  * humaniq-dashboard-steering-indicators): every method here is called ONLY
@@ -37,9 +40,6 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @link https://conduction.nl
  *
  * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md
@@ -49,16 +49,22 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Service;
 
-use DateTimeImmutable;
 use InvalidArgumentException;
+use OCA\Humaniq\Kernel\Contracts\AnalyticsServiceInterface;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
+use OCA\Humaniq\Support\KeepsReadableRows;
+use OCA\Humaniq\Support\ResolvesObjectServiceWithReload;
 
 /**
  * Server-side aggregation for the Dashboard's guarded trend endpoint.
+ *
+ * @spec openspec/specs/department-figures/spec.md#REQ-DPF-001
  */
-class AnalyticsService {
+class AnalyticsService implements AnalyticsServiceInterface {
+
+	use KeepsReadableRows;
+	use ResolvesObjectServiceWithReload;
 
 	/**
 	 * Trend metric identifiers `GET /api/analytics/trends?metric=` accepts.
@@ -71,25 +77,23 @@ class AnalyticsService {
 		'approval-lead-time',
 		'billable-ratio',
 		'headcount',
+		'absence-frequency',
 	];
 
 	/**
-	 * Trailing-window period selectors, mirroring pipelinq's
-	 * `AnalyticsService::ALLOWED_PERIODS` shape (a window name, not a single
-	 * bucket): each resolves to a number of trailing CALENDAR-MONTH buckets
-	 * ending at the current month, since every metric here is bucketed
-	 * monthly (`PayrollRun.period`/`Timesheet.period`'s own `YYYY-MM` grain).
+	 * The schemas each metric reads (department-figures: loaded once, then
+	 * restricted per period to a unit's people).
 	 *
-	 * @var array<string, int>
+	 * @var array<string, array<int, string>>
 	 */
-	private const PERIOD_MONTHS = ['quarter' => 3, 'half-year' => 6, 'year' => 12];
-
-	/**
-	 * Default period window when the caller supplies none.
-	 *
-	 * @var string
-	 */
-	public const DEFAULT_PERIOD = 'year';
+	private const METRIC_SCHEMAS = [
+		'absence-rate' => ['SickLeaveCase', 'EmploymentContract'],
+		'absence-frequency' => ['SickLeaveCase', 'EmploymentContract'],
+		'payroll-cost' => ['PayrollRun'],
+		'approval-lead-time' => self::APPROVAL_LEAD_TIME_SCHEMAS,
+		'billable-ratio' => ['Timesheet'],
+		'headcount' => ['Employee'],
+	];
 
 	/**
 	 * `PayrollRun.status` values whose totals are finalised and therefore
@@ -119,20 +123,16 @@ class AnalyticsService {
 	/**
 	 * @param ContainerInterface $container DI container for the ObjectService resolve.
 	 * @param SettingsService $settingsService The register-slug source.
-	 * @param AbsenceRateService $absenceRateService The FTE-weighted verzuimpercentage calculator (absence-rate, landed on this branch).
-	 * @param Percentile $percentile The median/p90 calculator (injected, never called statically — the phpmd StaticAccess fix).
 	 * @param LoggerInterface $logger Logger.
-	 * @param EmployeeTimeline $timeline Places employees on a timeline and counts them per period (the AbsenceProgression split precedent — see that class for why).
+	 * @param AnalyticsCalculators $calculators The absence rate, percentile, per-unit series, month windows and employee timeline.
 	 *
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
 		private readonly SettingsService $settingsService,
-		private readonly AbsenceRateService $absenceRateService,
-		private readonly Percentile $percentile,
 		private readonly LoggerInterface $logger,
-		private readonly EmployeeTimeline $timeline = new EmployeeTimeline(),
+		private readonly AnalyticsCalculators $calculators,
 	) {
 
 	}//end __construct()
@@ -142,38 +142,90 @@ class AnalyticsService {
 	 * charts.
 	 *
 	 * @param string $metric One of ALLOWED_TREND_METRICS.
-	 * @param string $period One of PERIOD_MONTHS' keys.
+	 * @param string $period One of TrendPeriods::PERIOD_MONTHS' keys.
 	 * @param string $administrationId The caller's ALREADY-AUTHORIZED active administration (REQ-DSI-005) — never resolved here.
+	 * @param array{id: string, minimumMembers: int}|null $unit department-figures: restrict to the people placed in this unit and its children, and withhold a period with fewer people than minimumMembers (0 for none); null or an empty id for the whole administration.
 	 *
 	 * @return array{metric: string, period: string, series: array<int, array<string, mixed>>}
 	 *
 	 * @throws InvalidArgumentException When metric or period is not recognised.
 	 *
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md#REQ-DSI-004
+	 * @spec openspec/specs/department-figures/spec.md#REQ-DPF-001
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md#REQ-DSI-006
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md#REQ-DSI-007
 	 */
-	public function getTrends(string $metric, string $period, string $administrationId): array {
+	public function getTrends(
+		string $metric,
+		string $period,
+		string $administrationId,
+		?array $unit=null,
+	): array {
 		if (in_array($metric, self::ALLOWED_TREND_METRICS, true) === false) {
 			throw new InvalidArgumentException('Unsupported metric');
 		}
 
-		if (isset(self::PERIOD_MONTHS[$period]) === false) {
-			throw new InvalidArgumentException('Invalid period');
+		$periodKeys = $this->calculators->periods->keys($period);
+		$rows = [];
+		foreach (self::METRIC_SCHEMAS[$metric] as $schema) {
+			$rows[$schema] = $this->loadFiltered($schema, $administrationId);
 		}
 
-		$periodKeys = $this->trailingPeriodKeys(self::PERIOD_MONTHS[$period]);
+		if ($unit === null || $unit['id'] === '') {
+			return ['metric' => $metric, 'period' => $period, 'series' => $this->seriesFor($metric, $periodKeys, $rows, null)];
+		}
 
-		$series = match ($metric) {
-			'absence-rate' => $this->absenceRateSeries($periodKeys, $administrationId),
-			'payroll-cost' => $this->payrollCostSeries($periodKeys, $administrationId),
-			'approval-lead-time' => $this->approvalLeadTimeSeries($periodKeys, $administrationId),
-			'billable-ratio' => $this->billableRatioSeries($periodKeys, $administrationId),
-			'headcount' => $this->headcountSeries($periodKeys, $administrationId),
-		};
+		$series = $this->calculators->unitTrends->series(
+			unit: ['id' => $unit['id'], 'minimumMembers' => $unit['minimumMembers'], 'metric' => $metric],
+			sources: new UnitTrendSources(
+				periodKeys: $periodKeys,
+				rows: $rows,
+				load: fn (string $schema): array => $this->loadFiltered($schema, $administrationId),
+				seriesFor: fn (array $keys, array $unitRows, array $shares): array => $this->seriesFor($metric, $keys, $unitRows, $shares)
+			)
+		);
 
 		return ['metric' => $metric, 'period' => $period, 'series' => $series];
 	}//end getTrends()
+
+	/**
+	 * The rows of a schema in the caller's (already authorised)
+	 * administration.
+	 *
+	 * @param string $schema           The schema name.
+	 * @param string $administrationId The authorised administration.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 *
+	 * @spec openspec/specs/department-figures/spec.md#REQ-DPF-001
+	 */
+	public function rowsFor(string $schema, string $administrationId): array {
+		return $this->loadFiltered($schema, $administrationId);
+	}//end rowsFor()
+
+	/**
+	 * One metric's series over rows already loaded. With `$shares` the rows
+	 * are one unit's people for one period ({@see UnitTrends}).
+	 *
+	 * @param string                                          $metric     The metric.
+	 * @param array<int, string>                              $periodKeys `YYYY-MM` buckets.
+	 * @param array<string, array<int, array<string, mixed>>> $rows       Rows per schema.
+	 * @param array<string, float>|null                       $shares     A unit's people, or null for the administration.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 *
+	 * @spec openspec/specs/department-figures/spec.md#REQ-DPF-001
+	 */
+	private function seriesFor(string $metric, array $periodKeys, array $rows, ?array $shares): array {
+		return match ($metric) {
+			'absence-rate' => $this->absenceRateSeries($periodKeys, $rows['SickLeaveCase'], $rows['EmploymentContract']),
+			'absence-frequency' => $this->calculators->unitTrends->frequencySeries($periodKeys, $rows['SickLeaveCase'], $rows['EmploymentContract'], $shares),
+			'payroll-cost' => $this->payrollCostSeries($periodKeys, $rows['PayrollRun']),
+			'approval-lead-time' => $this->approvalLeadTimeSeries($periodKeys, $rows),
+			'billable-ratio' => $this->billableRatioSeries($periodKeys, $rows['Timesheet']),
+			default => $this->headcountSeries($periodKeys, $rows['Employee']),
+		};
+	}//end seriesFor()
 
 	/**
 	 * Absence-rate series (REQ-DSI-004): `AbsenceRateService::absenceRate()`
@@ -181,20 +233,18 @@ class AnalyticsService {
 	 * unmodified — `null` stays `null`.
 	 *
 	 * @param array<int, string> $periodKeys `YYYY-MM` buckets, oldest first.
-	 * @param string $administrationId The caller's active administration.
+	 * @param array<int, array<string, mixed>> $cases SickLeaveCase rows of the administration (or of a unit's people).
+	 * @param array<int, array<string, mixed>> $contracts EmploymentContract rows, likewise.
 	 *
 	 * @return array<int, array{date: string, value: float|null}>
 	 *
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md
 	 */
-	private function absenceRateSeries(array $periodKeys, string $administrationId): array {
-		$cases = $this->loadFiltered('SickLeaveCase', $administrationId);
-		$contracts = $this->loadFiltered('EmploymentContract', $administrationId);
+	private function absenceRateSeries(array $periodKeys, array $cases, array $contracts): array {
 
 		$series = [];
 		foreach ($periodKeys as $period) {
-			[$start, $end] = $this->periodBounds($period);
-			$result = $this->absenceRateService->absenceRate($cases, $contracts, $start, $end);
+			$result = $this->calculators->absenceRate->absenceRate($cases, $contracts, $this->calculators->periods->absencePeriod($period));
 			$series[] = ['date' => $period, 'value' => $result['percentage']];
 		}
 
@@ -210,16 +260,16 @@ class AnalyticsService {
 	 * period does not read as a good (zero-cost) one.
 	 *
 	 * @param array<int, string> $periodKeys `YYYY-MM` buckets, oldest first.
-	 * @param string $administrationId The caller's active administration.
+	 * @param array<int, array<string, mixed>> $runs PayrollRun rows of the administration.
 	 *
 	 * @return array<int, array{date: string, value: float|null}>
 	 *
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md
 	 */
-	private function payrollCostSeries(array $periodKeys, string $administrationId): array {
+	private function payrollCostSeries(array $periodKeys, array $runs): array {
 		$sums = array_fill_keys($periodKeys, null);
 
-		foreach ($this->loadFiltered('PayrollRun', $administrationId) as $run) {
+		foreach ($runs as $run) {
 			$period = (string)($run['period'] ?? '');
 			if (array_key_exists($period, $sums) === false) {
 				continue;
@@ -265,17 +315,17 @@ class AnalyticsService {
 	 * ratio is a catastrophic reading — the two must not look alike.
 	 *
 	 * @param array<int, string> $periodKeys `YYYY-MM` buckets, oldest first.
-	 * @param string $administrationId The caller's active administration.
+	 * @param array<int, array<string, mixed>> $timesheets Timesheet rows of the administration (or of a unit's people).
 	 *
 	 * @return array<int, array{date: string, value: float|null}>
 	 *
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md#REQ-DSI-002
 	 */
-	private function billableRatioSeries(array $periodKeys, string $administrationId): array {
+	private function billableRatioSeries(array $periodKeys, array $timesheets): array {
 		$billable = array_fill_keys($periodKeys, 0.0);
 		$total = array_fill_keys($periodKeys, 0.0);
 
-		foreach ($this->loadFiltered('Timesheet', $administrationId) as $row) {
+		foreach ($timesheets as $row) {
 			$period = (string)($row['period'] ?? '');
 			if (array_key_exists($period, $total) === false) {
 				continue;
@@ -316,14 +366,14 @@ class AnalyticsService {
 	 * headcount line that is real-looking and wrong.
 	 *
 	 * @param array<int, string> $periodKeys `YYYY-MM` buckets, oldest first.
-	 * @param string $administrationId The caller's active administration.
+	 * @param array<int, array<string, mixed>> $employees Employee rows of the administration (or of a unit's people).
 	 *
 	 * @return array<int, array{date: string, headcount: int, starters: int, leavers: int}>
 	 *
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md#REQ-DSI-003
 	 */
-	private function headcountSeries(array $periodKeys, string $administrationId): array {
-		$timeline = $this->timeline->place($this->loadFiltered('Employee', $administrationId));
+	private function headcountSeries(array $periodKeys, array $employees): array {
+		$timeline = $this->calculators->timeline->place($employees);
 
 		if ($timeline['excluded'] > 0) {
 			$this->logger->warning(
@@ -333,8 +383,8 @@ class AnalyticsService {
 
 		$series = [];
 		foreach ($periodKeys as $period) {
-			[$start, $end] = $this->periodBounds($period);
-			$series[] = (['date' => $period] + $this->timeline->countOver($timeline['placed'], $start, $end));
+			[$start, $end] = $this->calculators->periods->bounds($period);
+			$series[] = (['date' => $period] + $this->calculators->timeline->countOver($timeline['placed'], $start, $end));
 		}
 
 		return $series;
@@ -349,17 +399,17 @@ class AnalyticsService {
 	 * time. An empty bucket yields `{median: null, p90: null}`.
 	 *
 	 * @param array<int, string> $periodKeys `YYYY-MM` buckets, oldest first.
-	 * @param string $administrationId The caller's active administration.
+	 * @param array<string, array<int, array<string, mixed>>> $rows Timesheet/Expense/LeaveRequest rows per schema.
 	 *
 	 * @return array<int, array{date: string, median: float|null, p90: float|null}>
 	 *
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md
 	 */
-	private function approvalLeadTimeSeries(array $periodKeys, string $administrationId): array {
+	private function approvalLeadTimeSeries(array $periodKeys, array $rows): array {
 		$durationsByPeriod = array_fill_keys($periodKeys, []);
 
 		foreach (self::APPROVAL_LEAD_TIME_SCHEMAS as $schema) {
-			foreach ($this->loadFiltered($schema, $administrationId) as $record) {
+			foreach (($rows[$schema] ?? []) as $record) {
 				$this->collectApprovalDuration($record, $durationsByPeriod);
 			}
 		}
@@ -370,8 +420,8 @@ class AnalyticsService {
 			sort($durations);
 			$series[] = [
 				'date' => $period,
-				'median' => $this->percentile->value($durations, 50.0),
-				'p90' => $this->percentile->value($durations, 90.0),
+				'median' => $this->calculators->percentile->value($durations, 50.0),
+				'p90' => $this->calculators->percentile->value($durations, 90.0),
 			];
 		}
 
@@ -393,8 +443,8 @@ class AnalyticsService {
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md
 	 */
 	private function collectApprovalDuration(array $record, array &$durationsByPeriod): void {
-		$approvedAt = $this->parseDate($record['approvedAt'] ?? null);
-		$submittedAt = $this->parseDate($record['submittedAt'] ?? null);
+		$approvedAt = $this->calculators->periods->parseDate($record['approvedAt'] ?? null);
+		$submittedAt = $this->calculators->periods->parseDate($record['submittedAt'] ?? null);
 		if ($approvedAt === null || $submittedAt === null) {
 			return;
 		}
@@ -406,64 +456,6 @@ class AnalyticsService {
 
 		$durationsByPeriod[$period][] = (float)$approvedAt->diff($submittedAt)->days;
 	}//end collectApprovalDuration()
-
-	/**
-	 * The trailing `$months` calendar-month `YYYY-MM` buckets ending at (and
-	 * including) the current month, oldest first.
-	 *
-	 * @param int $months Number of trailing monthly buckets.
-	 *
-	 * @return array<int, string>
-	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md
-	 */
-	private function trailingPeriodKeys(int $months): array {
-		$keys = [];
-		$currentMonth = new DateTimeImmutable('first day of this month');
-		for ($offset = ($months - 1); $offset >= 0; $offset--) {
-			$keys[] = $currentMonth->modify(sprintf('-%d months', $offset))->format('Y-m');
-		}
-
-		return $keys;
-	}//end trailingPeriodKeys()
-
-	/**
-	 * First/last day of a `YYYY-MM` period, both at midnight. Built via the
-	 * constructor (`new DateTimeImmutable(...)`), not the static
-	 * `createFromFormat()` factory — PHP parses a bare `YYYY-MM-01` string
-	 * natively, and the constructor form is not a phpmd `StaticAccess` call.
-	 *
-	 * @param string $period `YYYY-MM`.
-	 *
-	 * @return array{0: DateTimeImmutable, 1: DateTimeImmutable}
-	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md
-	 */
-	private function periodBounds(string $period): array {
-		$start = new DateTimeImmutable($period . '-01');
-		return [$start, $start->modify('last day of this month')];
-	}//end periodBounds()
-
-	/**
-	 * Parse a stored date/date-time value.
-	 *
-	 * @param mixed $value The raw value.
-	 *
-	 * @return DateTimeImmutable|null Null when absent, blank, or unparseable.
-	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md
-	 */
-	private function parseDate(mixed $value): ?DateTimeImmutable {
-		if (is_string($value) === false || trim($value) === '') {
-			return null;
-		}
-
-		try {
-			return new DateTimeImmutable($value);
-		} catch (\Exception) {
-			return null;
-		}
-	}//end parseDate()
 
 	/**
 	 * Load all objects of a schema, filtered to those denormalized-scoped
@@ -479,14 +471,7 @@ class AnalyticsService {
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md
 	 */
 	private function loadFiltered(string $schema, string $administrationId): array {
-		$rows = [];
-		foreach ($this->loadAll($schema) as $row) {
-			if ((string)($row['administrationId'] ?? '') === $administrationId) {
-				$rows[] = $row;
-			}
-		}
-
-		return $rows;
+		return AdministrationRows::scopedTo($this->loadAll($schema), $administrationId);
 	}//end loadFiltered()
 
 	/**
@@ -501,10 +486,16 @@ class AnalyticsService {
 	 */
 	private function loadAll(string $schema): array {
 		try {
+			// Read past the per-field strip (compliance-roles-and-field-access
+			// D6): a team leader is authorised for the unit's figures by
+			// AnalyticsAccess and is shown aggregates only, which the payslip
+			// amounts they may not read individually still have to feed. Rows
+			// are unaffected: no humaniq schema declares object-level
+			// authorization.
 			$rows = $this->objectService()
 				->setRegister($this->settingsService->getRegisterSlug())
 				->setSchema($schema)
-				->findAll(['limit' => self::LOAD_LIMIT]);
+				->findAll(['limit' => self::LOAD_LIMIT], false);
 		} catch (\Throwable $e) {
 			$this->logger->warning('AnalyticsService: could not load ' . $schema . ': ' . $e->getMessage());
 			return [];
@@ -512,51 +503,4 @@ class AnalyticsService {
 
 		return $this->normaliseRows($rows);
 	}//end loadAll()
-
-	/**
-	 * Normalise a list of ObjectService rows (entities or arrays) to arrays.
-	 *
-	 * @param mixed $rows Raw rows.
-	 *
-	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md
-	 */
-	private function normaliseRows(mixed $rows): array {
-		$out = [];
-		foreach ((is_array($rows) === true ? $rows : []) as $row) {
-			if (is_array($row) === true) {
-				$out[] = $row;
-				continue;
-			}
-
-			if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
-				$out[] = (array)$row->jsonSerialize();
-			}
-		}
-
-		return $out;
-	}//end normaliseRows()
-
-	/**
-	 * The OpenRegister ObjectService, once availability has been
-	 * established (ADR-083 — the AdministrationService precedent).
-	 *
-	 * @return mixed The OpenRegister ObjectService.
-	 *
-	 * @throws \RuntimeException When OpenRegister is not installed.
-	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md
-	 */
-	private function objectService(): mixed {
-		if ($this->settingsService->isOpenRegisterAvailable() === false) {
-			throw new RuntimeException(
-				'humaniq requires the OpenRegister app, which is not installed on this instance. '
-				. 'Install and enable it, then reload.'
-			);
-		}
-
-		return $this->container->get('OCA\OpenRegister\Service\ObjectService');
-	}//end objectService()
-
 }//end class

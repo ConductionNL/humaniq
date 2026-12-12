@@ -8,7 +8,7 @@
 			"config": {
 				"register": "humaniq",
 				"schema": "Timesheet",
-				"_note": "HR/labour approval record (urenstaat). hrmq-hours-process-redesign (design.md Decision 8): the Timesheet is now the period AGGREGATE of TimeEntry bookings, so (1) the total-hours KPI stat sums the TRUTH — TimeEntry.hours filtered on timesheetId = @objectId — not the cached Timesheet.hours field; (2) the 'Urenstaat' data widget shows the aggregate facts (period/hours/entryCount/description/billable) with everything but the timesheet-level description read-only (hours/entryCount are server-recomputed aggregates, REQ-TEC-004). description is the ONLY page-editable field: the design's page-level includeFields [description] edit allowlist is expressed through this widget's editable overrides, because CnDetailPage has no page-level includeFields prop — a config key no component reads is a comment, so none is declared; (3) the 'Goedkeuring' panel (status/submittedAt/approvedBy/approvedAt/rejectionReason) is fully read-only — process fields are lifecycle-stamped server-side and inert to client input; (4) the new 'Urenboekingen' object-list lists the TimeEntry bookings (timesheetId = @objectId), rowRoute to TimeEntryDetail — entry mutability is governed server-side by the parent's state (REQ-TEC-005). Related resolves the claiming Employee (employeeId excluded from data widgets). Files keeps approval evidence full-width on the body. NO email/calendar/talk widgets — the Timesheet schema declares no comms linkedTypes; any communication is with the person (Employee), not the record. lifecycleActions expose the schema's own submit/approve/reject/reopen transitions (guarded server-side by NoSelfApprovalGuard, and TimesheetNotEmptyGuard on submit). Audit history stays a sidebar tab as a rarely-scanned surface.",
+				"_note": "HR/labour approval record (urenstaat). hrmq-hours-process-redesign (design.md Decision 8): the Timesheet is now the period AGGREGATE of TimeEntry bookings, so (1) the total-hours KPI stat sums the TRUTH — TimeEntry.hours filtered on timesheetId = @objectId — not the cached Timesheet.hours field; (2) the 'Urenstaat' data widget shows the aggregate facts (period/hours/entryCount/description/billable) with everything but the timesheet-level description read-only (hours/entryCount are server-recomputed aggregates, REQ-TEC-004). description is the ONLY page-editable field: the design's page-level includeFields [description] edit allowlist is expressed through this widget's editable overrides, because CnDetailPage has no page-level includeFields prop — a config key no component reads is a comment, so none is declared; (3) the 'Goedkeuring' panel (status/submittedAt/approvedBy/approvedAt/rejectionReason) is fully read-only — process fields are lifecycle-stamped server-side and inert to client input; (4) the new 'Urenboekingen' object-list lists the TimeEntry bookings (timesheetId = @objectId), rowRoute to TimeEntryDetail — entry mutability is governed server-side by the parent's state (REQ-TEC-005). Related resolves the claiming Employee (employeeId excluded from data widgets). Files keeps approval evidence full-width on the body. NO email/calendar/talk widgets — the Timesheet schema declares no comms linkedTypes; any communication is with the person (Employee), not the record. lifecycleActions expose the schema's own submit/approve/reject/reopen transitions (guarded server-side by NoSelfApprovalGuard, and TimesheetNotEmptyGuard on submit). Audit history stays a sidebar tab as a rarely-scanned surface. Both data widgets declare `order` per field in their `include` order: the data widget sorts by `overrides[key].order`, then alphabetically, and folds what does not fit behind 'Show all N fields', so without it the Approval panel led with Approved at/Approved by and hid Status and Submitted at, and the Timesheet panel hid Period and Hours.",
 				"sidebar": {
 					"enabled": true,
 					"showMetadata": true
@@ -49,6 +49,10 @@
 							"include": [
 								"period",
 								"hours",
+								"overtimeHours",
+								"projectHours",
+								"nonProjectHours",
+								"absenceHours",
 								"entryCount",
 								"description",
 								"billable"
@@ -56,16 +60,38 @@
 							"title": "Timesheet",
 							"overrides": {
 								"period": {
-									"editable": false
+									"editable": false,
+									"order": 10
 								},
 								"hours": {
-									"editable": false
+									"editable": false,
+									"order": 20
 								},
 								"entryCount": {
-									"editable": false
+									"editable": false,
+									"order": 70
 								},
 								"billable": {
-									"editable": false
+									"editable": false,
+									"order": 90
+								},
+								"projectHours": {
+									"editable": false,
+									"order": 40
+								},
+								"nonProjectHours": {
+									"editable": false,
+									"order": 50
+								},
+								"absenceHours": {
+									"editable": false,
+									"order": 60
+								},
+								"overtimeHours": {
+									"order": 30
+								},
+								"description": {
+									"order": 80
 								}
 							}
 						}
@@ -82,24 +108,41 @@
 								"submittedAt",
 								"approvedBy",
 								"approvedAt",
-								"rejectionReason"
+								"rejectionReason",
+								"paidInPeriod",
+								"overtimeCreditHours",
+								"overtimeCreditedAt"
 							],
 							"title": "Approval",
 							"overrides": {
 								"status": {
-									"editable": false
+									"editable": false,
+									"order": 10
 								},
 								"submittedAt": {
-									"editable": false
+									"editable": false,
+									"order": 20
 								},
 								"approvedBy": {
-									"editable": false
+									"editable": false,
+									"order": 30
 								},
 								"approvedAt": {
-									"editable": false
+									"editable": false,
+									"order": 40
 								},
 								"rejectionReason": {
-									"editable": false
+									"editable": false,
+									"order": 50
+								},
+								"paidInPeriod": {
+									"order": 60
+								},
+								"overtimeCreditHours": {
+									"order": 70
+								},
+								"overtimeCreditedAt": {
+									"order": 80
 								}
 							}
 						}
@@ -165,6 +208,91 @@
 						"type": "files",
 						"title": "Approval documents",
 						"icon": "FolderOutline"
+					},
+					{
+						"id": "week-totals",
+						"type": "endpoint-table",
+						"title": "Week by week",
+						"icon": "CalendarWeek",
+						"content": {
+							"endpointSource": {
+								"url": "/apps/humaniq/api/timesheets/week",
+								"params": {
+									"id": "@objectId"
+								},
+								"responsePath": "weeks"
+							},
+							"columns": [
+								{
+									"key": "week",
+									"label": "Week",
+									"cellClass": "cn-cell--strong"
+								},
+								{
+									"key": "projectHours",
+									"label": "Project"
+								},
+								{
+									"key": "nonProjectHours",
+									"label": "Non-project"
+								},
+								{
+									"key": "absenceHours",
+									"label": "Absence"
+								},
+								{
+									"key": "bookedHours",
+									"label": "Total"
+								},
+								{
+									"key": "contractHours",
+									"label": "Contract hours"
+								}
+							],
+							"emptyText": "No hours or contract hours in this period"
+						}
+					},
+					{
+						"id": "week-lines",
+						"type": "endpoint-table",
+						"title": "Hours and absence by day",
+						"icon": "CalendarMonthOutline",
+						"content": {
+							"endpointSource": {
+								"url": "/apps/humaniq/api/timesheets/week",
+								"params": {
+									"id": "@objectId"
+								},
+								"responsePath": "lines"
+							},
+							"columns": [
+								{
+									"key": "date",
+									"label": "Date"
+								},
+								{
+									"key": "kind",
+									"label": "Kind"
+								},
+								{
+									"key": "activityCode",
+									"label": "Activity"
+								},
+								{
+									"key": "projectId",
+									"label": "Project"
+								},
+								{
+									"key": "hours",
+									"label": "Hours"
+								},
+								{
+									"key": "source",
+									"label": "From"
+								}
+							],
+							"emptyText": "No bookings, leave or sickness in this period"
+						}
 					}
 				],
 				"layout": [
@@ -212,9 +340,25 @@
 						"id": 6,
 						"widgetId": "files",
 						"gridX": 0,
+						"gridY": 25,
+						"gridWidth": 12,
+						"gridHeight": 4
+					},
+					{
+						"id": 7,
+						"widgetId": "week-totals",
+						"gridX": 0,
 						"gridY": 15,
 						"gridWidth": 12,
 						"gridHeight": 4
+					},
+					{
+						"id": 8,
+						"widgetId": "week-lines",
+						"gridX": 0,
+						"gridY": 19,
+						"gridWidth": 12,
+						"gridHeight": 6
 					}
 				],
 				"lifecycleActions": {
@@ -254,7 +398,8 @@
 							"label": "Reopen"
 						}
 					]
-				}
+				},
+				"_weekNote": "time-non-project-activities D2/D3: 'Week by week' and 'Hours and absence by day' read GET /api/timesheets/week (endpoint-table): the booked entries beside read-only lines for approved leave and sickness, in hours from the working pattern, and per ISO week the project, non-project and absence hours against the contract hours, so an under- or over-booked week shows before submitting. Leave and sickness are composed from their own records, never booked twice. The contract hours are the working pattern's (the working calendar is not read there)."
 			}
 		},
 		{
@@ -276,6 +421,7 @@
 					"endedAt",
 					"hours",
 					"description",
+					"activityCode",
 					"projectId",
 					"billable"
 				],
@@ -291,10 +437,71 @@
 					"endedAt",
 					"breakMinutes",
 					"description",
+					"activityCode",
 					"projectId",
 					"billable"
 				],
-				"_fieldOrderNote": "Field order is declared once on the TimeEntry SCHEMA (property `order`: start 10, end 20, break 30, description 40, project 50, billable 60), not per page — fieldsFromSchema sorts by overrides.order > prop.order > ALPHABETICAL, so a schema with no order renders every form as an alphabetical wall. That is exactly what happened here: the booking form showed End before Start (breakMinutes, description, endedAt, projectId, startedAt), which the e2e caught by filling the two datetime inputs positionally and getting a span the server correctly refused. Declaring order on the schema fixes every surface at once; no page-level override is needed."
+				"_fieldOrderNote": "Field order is declared once on the TimeEntry SCHEMA (property `order`: start 10, end 20, break 30, description 40, project 50, billable 60), not per page — fieldsFromSchema sorts by overrides.order > prop.order > ALPHABETICAL, so a schema with no order renders every form as an alphabetical wall. That is exactly what happened here: the booking form showed End before Start (breakMinutes, description, endedAt, projectId, startedAt), which the e2e caught by filling the two datetime inputs positionally and getting a span the server correctly refused. Declaring order on the schema fixes every surface at once; no page-level override is needed.",
+				"_activityNote": "time-non-project-activities D1/D2: activityCode lets a booking say it was training, an internal meeting or overhead instead of naming a project. An activity of kind absence (leave, sickness) is refused by TimeEntryStampListener: those hours come from the leave request or sick report and show on the timesheet's week view.",
+				"allowExport": true
+			}
+		},
+		{
+			"id": "BillableHours",
+			"route": "/billable-hours",
+			"type": "dashboard",
+			"title": "Billable hours per team",
+			"config": {
+				"description": "The billable share of last month's approved hours per team you may read: HR and accountants see every team, a manager the teams they lead. Open a team to see the share per person.",
+				"_note": "matrix-rows-without-a-requirement REQ-DSI-010: next to the administration-wide billable ratio of the Dashboard (REQ-DSI-002), the share per org unit from GET /api/analytics/billable-share (AnalyticsController over BillableShareService, which reads through AnalyticsService::rowsFor and guards like the unit figures). A row opens the unit, whose 'Billable share per person' table reads GET /api/analytics/billable-share/people for that unit; a unit the caller does not lead answers 403. The default month is the previous one; the endpoints take period=YYYY-MM.",
+				"widgets": [
+					{
+						"id": "billable-per-team",
+						"type": "object-table",
+						"title": "Billable share per team",
+						"content": {
+							"endpointSource": {
+								"url": "/apps/humaniq/api/analytics/billable-share",
+								"responsePath": "units"
+							},
+							"columns": [
+								{
+									"key": "name",
+									"label": "Team",
+									"cellClass": "cn-cell--strong"
+								},
+								{
+									"key": "people",
+									"label": "People"
+								},
+								{
+									"key": "approvedHours",
+									"label": "Approved hours"
+								},
+								{
+									"key": "billableHours",
+									"label": "Billable hours"
+								},
+								{
+									"key": "billableShare",
+									"label": "Billable share (%)"
+								}
+							],
+							"rowRoute": "OrgUnitDetail",
+							"emptyText": "No teams you may read"
+						}
+					}
+				],
+				"layout": [
+					{
+						"id": 1,
+						"widgetId": "billable-per-team",
+						"gridX": 0,
+						"gridY": 0,
+						"gridWidth": 12,
+						"gridHeight": 8
+					}
+				]
 			}
 		}
 	],

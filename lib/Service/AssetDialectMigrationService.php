@@ -3,6 +3,9 @@
 /**
  * Asset Dialect Migration Service
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * humaniq-asset-fleet-merge (tasks.md section 13, blocking defect): rewrites
  * pre-existing `Asset`/`AssetAssignment` objects from the retired Dutch
  * dialect to the renamed one. OpenRegister's register-config seed import is
@@ -69,29 +72,36 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/asset-management/spec.md#REQ-AST-008
+ * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
  */
 
 declare(strict_types=1);
 
 namespace OCA\Humaniq\Service;
 
-use OCA\Humaniq\AppInfo\Application;
+use OCA\Humaniq\Kernel\Contracts\AssetDialectMigrationServiceInterface;
+use OCA\Humaniq\Support\RegisterSlugLookup;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\IAppConfig;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+use OCA\Humaniq\Support\ResolvesObjectServiceByClass;
+use OCA\Humaniq\Support\KeepsReadableRows;
 
 /**
  * Rewrites existing Asset/AssetAssignment objects from the old Dutch dialect
  * to the renamed one (idempotent; never deletes; skips rather than guesses).
+ *
+ * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
  */
-class AssetDialectMigrationService {
+class AssetDialectMigrationService implements AssetDialectMigrationServiceInterface {
+
+	use ResolvesObjectServiceByClass;
+	use KeepsReadableRows;
 
 	/**
 	 * Max objects loaded per schema for the migration (RuleAuditService::LIMIT precedent).
@@ -106,7 +116,7 @@ class AssetDialectMigrationService {
 	 * @param LoggerInterface $logger Logger.
 	 * @param AssetDialectMapper $mapper Pure old->new dialect row mapping.
 	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/asset-management/spec.md#REQ-AST-008
+	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -128,12 +138,21 @@ class AssetDialectMigrationService {
 	 *                                             row can have its category/fields rewritten AND have its status
 	 *                                             skipped-with-reason on the same run (Asset.status, see class docblock).
 	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/asset-management/spec.md#REQ-AST-008
+	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
 	 */
 	public function migrate(): array {
+		// Resolved ONCE, here, and deliberately OUTSIDE every try below.
+		// `register()` raises when this instance carries no humaniq register,
+		// and `loadAll()` plus both write paths wrap their work in
+		// `catch (\Throwable)` — so calling it inside one of those turned the
+		// raise into a logged warning and a per-row "skipped" reason, and the
+		// migration reported a completed run that had moved nothing. Caught by
+		// AbsentRegisterFailureDirectionTest before this shipped.
+		$register = $this->register();
+
 		return [
-			'Asset' => $this->migrateAssets(),
-			'AssetAssignment' => $this->migrateAssignments(),
+			'Asset' => $this->migrateAssets($register),
+			'AssetAssignment' => $this->migrateAssignments($register),
 		];
 
 	}//end migrate()
@@ -141,14 +160,16 @@ class AssetDialectMigrationService {
 	/**
 	 * Migrate every `Asset` row.
 	 *
+	 * @param string $register The resolved register slug, from migrate().
+	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/asset-management/spec.md#REQ-AST-008
+	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
 	 */
-	private function migrateAssets(): array {
+	private function migrateAssets(string $register): array {
 		$report = $this->emptyReport();
 
-		foreach ($this->loadAll('Asset') as $row) {
+		foreach ($this->loadAll('Asset', $register) as $row) {
 			$report['inspected']++;
 			$id = $this->idOf($row);
 			if ($id === '') {
@@ -165,7 +186,7 @@ class AssetDialectMigrationService {
 				continue;
 			}
 
-			$this->writeAssetRow(id: $id, row: $row, mapped: $mapped, report: $report);
+			$this->writeAssetRow(candidate: ['id' => $id, 'row' => $row, 'mapped' => $mapped, 'register' => $register], report: $report);
 		}//end foreach
 
 		return $report;
@@ -193,16 +214,15 @@ class AssetDialectMigrationService {
 	 * writer of Asset while it was off, and which a fatal between toggle and
 	 * restore would have left off permanently and silently.
 	 *
-	 * @param string $id The object uuid.
-	 * @param array<string, mixed> $row The row as read.
-	 * @param array<string, mixed> $mapped The mapper's result for that row.
+	 * @param array{id: string, row: array<string, mixed>, mapped: array<string, mixed>, register: string} $candidate The object uuid, the row as read, the mapper's result for it and the register slug.
 	 * @param array<string, mixed> $report The report, mutated in place.
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/asset-management/spec.md#REQ-AST-008
+	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
 	 */
-	private function writeAssetRow(string $id, array $row, array $mapped, array &$report): void {
+	private function writeAssetRow(array $candidate, array &$report): void {
+		['id' => $id, 'row' => $row, 'mapped' => $mapped, 'register' => $register] = $candidate;
 		if ($mapped['nonStatusChanged'] === false && $mapped['statusChanged'] === false) {
 			$report['alreadyCurrent']++;
 			return;
@@ -211,9 +231,10 @@ class AssetDialectMigrationService {
 		try {
 			$this->objectService()->saveObject(
 				object: $this->stripSelf($mapped['final']),
-				register: $this->register(),
-				schema: 'Asset',
-				uuid: $id,
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: $register, schema: 'Asset'),
+					uuid: $id
+				),
 				_rbac: false,
 				_multitenancy: false
 			);
@@ -239,12 +260,12 @@ class AssetDialectMigrationService {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/asset-management/spec.md#REQ-AST-008
+	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
 	 */
-	private function migrateAssignments(): array {
+	private function migrateAssignments(string $register): array {
 		$report = $this->emptyReport();
 
-		foreach ($this->loadAll('AssetAssignment') as $row) {
+		foreach ($this->loadAll('AssetAssignment', $register) as $row) {
 			$report['inspected']++;
 			$id = $this->idOf($row);
 			if ($id === '') {
@@ -269,9 +290,10 @@ class AssetDialectMigrationService {
 			try {
 				$this->objectService()->saveObject(
 					object: $this->stripSelf($mapped['row']),
-					register: $this->register(),
-					schema: 'AssetAssignment',
-					uuid: $id,
+					options: new ObjectSaveOptions(
+						target: new ObjectFindTarget(register: $register, schema: 'AssetAssignment'),
+						uuid: $id
+					),
 					_rbac: false,
 					_multitenancy: false
 				);
@@ -288,7 +310,7 @@ class AssetDialectMigrationService {
 	/**
 	 * @return array<string, mixed> An empty per-schema report shape.
 	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/asset-management/spec.md#REQ-AST-008
+	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
 	 */
 	private function emptyReport(): array {
 		return [
@@ -308,7 +330,7 @@ class AssetDialectMigrationService {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/asset-management/spec.md#REQ-AST-008
+	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
 	 */
 	private function stripSelf(array $row): array {
 		unset($row['@self']);
@@ -320,7 +342,7 @@ class AssetDialectMigrationService {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/asset-management/spec.md#REQ-AST-008
+	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
 	 */
 	private function idOf(array $row): string {
 		return (string)($row['id'] ?? $row['@self']['id'] ?? '');
@@ -335,12 +357,12 @@ class AssetDialectMigrationService {
 	 *
 	 * @return array<int, array<string, mixed>>
 	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/asset-management/spec.md#REQ-AST-008
+	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
 	 */
-	private function loadAll(string $schema): array {
+	private function loadAll(string $schema, string $register): array {
 		try {
 			$rows = $this->objectService()
-				->setRegister($this->register())
+				->setRegister($register)
 				->setSchema($schema)
 				->findAll(['limit' => self::LIMIT], false, false);
 		} catch (\Throwable $e) {
@@ -348,54 +370,41 @@ class AssetDialectMigrationService {
 			return [];
 		}
 
-		$out = [];
-		foreach ((is_array($rows) === true ? $rows : []) as $row) {
-			if (is_array($row) === true) {
-				$out[] = $row;
-				continue;
-			}
-
-			if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
-				$out[] = (array)$row->jsonSerialize();
-			}
-		}
-
-		return $out;
+		return $this->normaliseRows($rows);
 	}//end loadAll()
 
 	/**
-	 * @return mixed The OpenRegister ObjectService.
+	 * The slug this instance's humaniq register answers to.
 	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/asset-management/spec.md#REQ-AST-008
-	 */
-	private function objectService(): mixed {
-		// ADR-083: establish availability before reaching. class_exists() rather
-		// than SettingsService::isOpenRegisterAvailable(), because this class
-		// does not inject SettingsService and adding a constructor dependency
-		// purely to ask a yes/no question is the wrong trade. It answers the
-		// same question the container would otherwise have answered fatally.
-		if (class_exists('OCA\OpenRegister\Service\ObjectService') === false) {
-			throw new RuntimeException(
-				'humaniq requires the OpenRegister app, which is not installed on this instance.'
-			);
-		}
-
-		return $this->container->get('OCA\OpenRegister\Service\ObjectService');
-	}//end objectService()
-
-	/**
-	 * @return string The configured register slug.
+	 * This used to end `return $register === '' ? 'hrmq' : $register;` under a
+	 * note saying the `hrmq` fallback was frozen across the rename — while the
+	 * `getValueString()` default beside it already said `humaniq`. So the frozen
+	 * branch was reachable only for a config value stored as the empty string,
+	 * and every ordinary instance took the canonical default instead. On an
+	 * instance that has not yet run `MigrateRegisterSlug` the register is still
+	 * `hrmq`, and OpenRegister does not raise for a register that is not there.
+	 * See ConductionNL/openregister#3579.
 	 *
-	 * The 'hrmq' fallback is FROZEN across the Humaniq rename: OpenRegister's
-	 * ImportHandler resolves the register BY SLUG. Renaming it would create a
-	 * second, empty register and orphan every employee, contract, payslip and
-	 * payroll run already stored under the 'hrmq' slug.
+	 * This one WRITES, with `_rbac: false` and `_multitenancy: false`. A slug
+	 * nothing answers to would point a privileged migration at a register that
+	 * is not there, and a migration that reports success having moved nothing is
+	 * worse than one that stops. It raises instead.
 	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/asset-management/spec.md#REQ-AST-008
+	 * @return string The slug to use.
+	 *
+	 * @throws RuntimeException When this instance carries no humaniq register
+	 *                          under any of its known slugs.
+	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
 	 */
 	private function register(): string {
-		$register = $this->appConfig->getValueString(Application::APP_ID, 'register', 'humaniq');
-		return $register === '' ? 'hrmq' : $register;
-	}//end register()
+		$slug = (new RegisterSlugLookup($this->container, $this->appConfig))->slugOrNull();
+		if ($slug === null) {
+			$message = 'Het humaniq-register is niet gevonden op deze instance. Voer de humaniq-reparatiestap '
+				. 'uit of stel het register in bij de humaniq-instellingen.';
+			$this->logger->error(static::class . ': ' . $message);
+			throw new RuntimeException($message);
+		}
 
+		return $slug;
+	}//end register()
 }//end class

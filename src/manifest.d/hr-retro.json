@@ -97,13 +97,13 @@
 						"label": "Recompute",
 						"type": "api-call",
 						"icon": "Calculator",
-						"url": "/api/payroll/adjust",
+						"url": "/apps/humaniq/api/payroll/adjust",
 						"method": "POST",
 						"params": {
 							"adjustmentId": "@objectId"
 						},
 						"confirm": true,
-						"successMessage": "Correction recomputed — the delta has been updated.",
+						"successMessage": "Correction recomputed. The delta has been updated.",
 						"errorMessage": "Recomputing the correction failed."
 					}
 				]

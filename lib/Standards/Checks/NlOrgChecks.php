@@ -3,6 +3,9 @@
 /**
  * NL Organisational Structure Check Provider
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Executable checks for the two hr-org-core organisational-integrity rules of
  * the labour corpus (lib/Standards/rules/labour.json), mapped onto the
  * OrgUnit / OrgAssignment object types (org-chart-basic):
@@ -37,6 +40,16 @@
  * `recommended` severity, the deliberate inverse posture of the two
  * `mandatory` predicates above.
  *
+ * Converted in part to the table-backed check form
+ * (rules-onto-or-decision-tables, next conversion wave):
+ * `nl-org-assignment-consistency` is declared as an OpenRegister decision
+ * table via the ProvidesTables capability, the date and unit lookups staying
+ * here as its derivation; its closure stays as legacyChecks(), the oracle
+ * NlOrgTableParityTest compares with, never registered in the engine.
+ * `nl-org-unit-cycle` (a walk up the parent chain) and
+ * `nl-mss-manager-consistency` (OrgResolutionService's manager-chain
+ * resolution) are graph algorithms, not tables, and stay closures.
+ *
  * @category Standards
  * @package  OCA\Humaniq\Standards\Checks
  *
@@ -44,13 +57,10 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @link https://conduction.nl
  *
  * @spec openspec/changes/org-chart-basic/specs/org-chart-basic/spec.md#REQ-ORG-005
- * @spec openspec/changes/mss-team-scope/specs/mss-team-scope/spec.md#REQ-MSS-005
+ * @spec openspec/specs/mss-team-scope/spec.md#REQ-MSS-005
  */
 
 declare(strict_types=1);
@@ -65,9 +75,11 @@ use OCA\Humaniq\Service\OrgResolutionService;
  * consistency + unit-cycle freedom).
  *
  * @spec openspec/changes/org-chart-basic/specs/org-chart-basic/spec.md#REQ-ORG-005
- * @spec openspec/changes/mss-team-scope/specs/mss-team-scope/spec.md#REQ-MSS-005
+ * @spec openspec/specs/mss-team-scope/spec.md#REQ-MSS-005
  */
-final class NlOrgChecks implements CheckProvider {
+final class NlOrgChecks implements CheckProvider, ProvidesTables {
+
+	use BuildsSatisfiedTables;
 
 	/**
 	 * {@inheritDoc}
@@ -75,16 +87,10 @@ final class NlOrgChecks implements CheckProvider {
 	 * @return array<string, array<string, callable>>
 	 *
 	 * @spec openspec/changes/org-chart-basic/specs/org-chart-basic/spec.md#REQ-ORG-005
-	 * @spec openspec/changes/mss-team-scope/specs/mss-team-scope/spec.md#REQ-MSS-005
+	 * @spec openspec/specs/mss-team-scope/spec.md#REQ-MSS-005
 	 */
 	public static function checks(): array {
 		return [
-			'OrgAssignment' => [
-				// Administration-integrity control — coherent dates + the
-				// placement must resolve to an active unit while it is itself
-				// active.
-				'nl-org-assignment-consistency' => static fn (array $o, array $c): bool => self::assignmentConsistent($o, $c),
-			],
 			'OrgUnit' => [
 				// Administration-integrity control — the parentUnitId chain
 				// must never re-enter a unit already walked.
@@ -108,6 +114,58 @@ final class NlOrgChecks implements CheckProvider {
 		];
 
 	}//end checks()
+
+	/**
+	 * {@inheritDoc}
+	 *
+	 * `nl-org-assignment-consistency`: a placement ending before it starts
+	 * fails; a placement still active today fails unless it resolves to an
+	 * active unit. An ended, coherently dated placement passes.
+	 *
+	 * @return array<string, array<string, array{derive: callable, table: array<string, mixed>}>>
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	public static function tables(): array {
+		return [
+			'OrgAssignment' => [
+				'nl-org-assignment-consistency' => [
+					'derive' => static fn (array $o, array $c): array => self::placementInputs(o: $o, c: $c),
+					'table' => self::satisfiedTable(
+						[['name' => 'endsBeforeStart', 'type' => 'boolean'], ['name' => 'active', 'type' => 'boolean'], ['name' => 'inActiveUnit', 'type' => 'boolean']],
+						[
+							['id' => 'ends-before-start', 'inputEntries' => ['true', '-', '-'], 'outputEntries' => [false]],
+							['id' => 'active-outside-an-active-unit', 'inputEntries' => ['false', 'true', 'false'], 'outputEntries' => [false]],
+						]
+					),
+				],
+			],
+		];
+
+	}//end tables()
+
+	/**
+	 * The placement table's inputs: whether the end date (when given) lies
+	 * before the start, whether the placement is still active today, and
+	 * whether it resolves to an active unit.
+	 *
+	 * @param array<string, mixed> $o The OrgAssignment.
+	 * @param array<string, mixed> $c Evaluation context; reads `related.OrgUnit.byId`.
+	 *
+	 * @return array{endsBeforeStart: bool, active: bool, inActiveUnit: bool}
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function placementInputs(array $o, array $c): array {
+		$endDate = trim((string)($o['endDate'] ?? ''));
+
+		return [
+			'endsBeforeStart' => ($endDate !== '' && self::endsBeforeStart(startDate: trim((string)($o['startDate'] ?? '')), endDate: $endDate) === true),
+			'active' => self::isCurrentlyActive($endDate),
+			'inActiveUnit' => self::placedInActiveUnit(o: $o, c: $c),
+		];
+
+	}//end placementInputs()
 
 	/**
 	 * {@inheritDoc}
@@ -138,12 +196,8 @@ final class NlOrgChecks implements CheckProvider {
 		$startDate = trim((string)($o['startDate'] ?? ''));
 		$endDate = trim((string)($o['endDate'] ?? ''));
 
-		if ($endDate !== '') {
-			$start = strtotime($startDate);
-			$end = strtotime($endDate);
-			if ($start !== false && $end !== false && $end < $start) {
-				return false;
-			}
+		if ($endDate !== '' && self::endsBeforeStart(startDate: $startDate, endDate: $endDate) === true) {
+			return false;
 		}
 
 		if (self::isCurrentlyActive($endDate) === false) {
@@ -152,18 +206,42 @@ final class NlOrgChecks implements CheckProvider {
 			return true;
 		}
 
+		return self::placedInActiveUnit(o: $o, c: $c);
+	}//end assignmentConsistent()
+
+	/**
+	 * Whether a placement ends before it starts; an unreadable date never does.
+	 *
+	 * @param string $startDate The first day.
+	 * @param string $endDate The last day.
+	 *
+	 * @return bool
+	 */
+	private static function endsBeforeStart(string $startDate, string $endDate): bool {
+		$start = strtotime($startDate);
+		$end = strtotime($endDate);
+
+		return $start !== false && $end !== false && $end < $start;
+	}//end endsBeforeStart()
+
+	/**
+	 * Whether a placement names a known, active unit.
+	 *
+	 * @param array<string, mixed> $o The placement.
+	 * @param array<string, mixed> $c The evaluation context.
+	 *
+	 * @return bool
+	 */
+	private static function placedInActiveUnit(array $o, array $c): bool {
 		$orgUnitId = trim((string)($o['orgUnitId'] ?? ''));
 		if ($orgUnitId === '') {
 			return false;
 		}
 
 		$unit = (self::relatedOrgUnitsById($c)[$orgUnitId] ?? null);
-		if (is_array($unit) === false) {
-			return false;
-		}
 
-		return ($unit['active'] ?? false) === true;
-	}//end assignmentConsistent()
+		return is_array($unit) === true && ($unit['active'] ?? false) === true;
+	}//end placedInActiveUnit()
 
 	/**
 	 * True when the placement is current — no `endDate`, or an `endDate` on
@@ -270,7 +348,7 @@ final class NlOrgChecks implements CheckProvider {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/mss-team-scope/spec.md#Requirement:-The-approval-carrying-schemas-SHALL-gain-an-optional-denormalized-managerUserId-scoping-property-(REQ-MSS-001)
+	 * @spec openspec/specs/mss-team-scope/spec.md#Requirement:-The-approval-carrying-schemas-SHALL-gain-an-optional-denormalized-managerUserId-scoping-property-(REQ-MSS-001)
 	 */
 	private static function managerConsistent(array $o, array $c): bool {
 		$managerUserId = trim((string)($o['managerUserId'] ?? ''));
@@ -331,5 +409,22 @@ final class NlOrgChecks implements CheckProvider {
 		$byId = ($c['related']['Employee']['byId'] ?? []);
 		return is_array($byId) === true ? $byId : [];
 	}//end relatedEmployeesById()
+
+	/**
+	 * The placement closure the engine ran before tables() declared the rule;
+	 * NlOrgTableParityTest holds the table to it. Not registered.
+	 *
+	 * @return array<string, array<string, callable>>
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-009
+	 */
+	public static function legacyChecks(): array {
+		return [
+			'OrgAssignment' => [
+				'nl-org-assignment-consistency' => static fn (array $o, array $c): bool => self::assignmentConsistent($o, $c),
+			],
+		];
+
+	}//end legacyChecks()
 
 }//end class

@@ -31,7 +31,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/cao-library/specs/cao-library/spec.md#REQ-CAO-001
+ * @spec openspec/specs/cao-library/spec.md#REQ-CAO-001
  */
 
 declare(strict_types=1);
@@ -48,7 +48,7 @@ final class CaoRegistry {
 	 *
 	 * @var string
 	 */
-	public const VERSION = '2026-08.19';
+	public const VERSION = '2026-09.20';
 
 	/**
 	 * Required top-level keys on every well-formed CAO file.
@@ -94,7 +94,7 @@ final class CaoRegistry {
 	 *
 	 * @return array<string, array{name: string, sector: string, version: string, effectiveDate: string}>
 	 *
-	 * @spec openspec/changes/cao-library/specs/cao-library/spec.md#REQ-CAO-001
+	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-001
 	 */
 	public static function availableCaos(): array {
 		$out = [];
@@ -117,7 +117,7 @@ final class CaoRegistry {
 	 *
 	 * @return array<string, mixed>|null
 	 *
-	 * @spec openspec/changes/cao-library/specs/cao-library/spec.md#REQ-CAO-001
+	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-001
 	 */
 	public static function get(string $caoId): ?array {
 		return (self::all()[$caoId] ?? null);
@@ -134,8 +134,8 @@ final class CaoRegistry {
 	 *
 	 * @return int|null
 	 *
-	 * @spec openspec/changes/cao-library/specs/cao-library/spec.md#REQ-CAO-001
-	 * @spec openspec/changes/cao-library/specs/cao-library/spec.md#REQ-CAO-003
+	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-001
+	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-003
 	 */
 	public static function minMaandloonCents(string $caoId, string $schaal): ?int {
 		$cao = self::get($caoId);
@@ -174,8 +174,8 @@ final class CaoRegistry {
 	 *
 	 * @return int|null
 	 *
-	 * @spec openspec/changes/cao-library/specs/cao-library/spec.md#REQ-CAO-001
-	 * @spec openspec/changes/cao-library/specs/cao-library/spec.md#REQ-CAO-004
+	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-001
+	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-004
 	 */
 	public static function minLeaveHours(string $caoId, float $contractHoursPerWeek): ?int {
 		if ($contractHoursPerWeek <= 0.0) {
@@ -221,36 +221,110 @@ final class CaoRegistry {
 	 * @return array<string, float>|null Category to surcharge percentage, or null when unresolvable.
 	 */
 	public static function overtimeToeslagPercentages(string $caoId): ?array {
-		$cao = self::get($caoId);
-		if ($cao === null) {
+		$percentages = self::declaredToeslagPercentages(caoId: $caoId);
+		if ($percentages === null) {
 			return null;
 		}
 
-		$leaf = ($cao['overtime'] ?? null);
+		$out = self::numericPercentages(percentages: $percentages);
+
+		return ($out === []) ? null : $out;
+	}//end overtimeToeslagPercentages()
+
+	/**
+	 * The surcharge list a CAO's usable overtime leaf declares, or null when there is none or it is empty.
+	 *
+	 * @param string $caoId The CAO id.
+	 *
+	 * @return array<int|string, mixed>|null
+	 */
+	private static function declaredToeslagPercentages(string $caoId): array|null {
+		$leaf = (self::get($caoId)['overtime'] ?? null);
 		if (self::isUsableLeaf($leaf) === false) {
 			return null;
 		}
 
 		$percentages = ((array)$leaf['value'])['toeslagPercentages'] ?? null;
-		if (is_array($percentages) === false || $percentages === []) {
+
+		return (is_array($percentages) === true && $percentages !== []) ? $percentages : null;
+	}//end declaredToeslagPercentages()
+
+	/**
+	 * The numeric surcharges, by category.
+	 *
+	 * @param array<int|string, mixed> $percentages The declared surcharges.
+	 *
+	 * @return array<array-key, float>
+	 */
+	private static function numericPercentages(array $percentages): array {
+		return array_map('floatval', array_filter($percentages, 'is_numeric'));
+	}//end numericPercentages()
+
+	/**
+	 * The CAO's default settlement of overtime, `tijd-voor-tijd` or another
+	 * value, from a confirmed overtime leaf only; null otherwise
+	 * (time-hours-and-overtime-to-payroll D3).
+	 *
+	 * @param string $caoId The CAO id.
+	 *
+	 * @return string|null The preference, or null when unresolvable.
+	 *
+	 * @spec openspec/specs/time-hours-and-overtime-to-payroll/spec.md#REQ-HTP-003
+	 */
+	public static function overtimeCompensationPreference(string $caoId): ?string {
+		$leaf = (self::get($caoId)['overtime'] ?? null);
+		if (self::isUsableLeaf($leaf) === false) {
 			return null;
 		}
 
-		$out = [];
-		foreach ($percentages as $category => $percentage) {
-			if (is_numeric($percentage) === false) {
-				continue;
-			}
+		$preference = trim((string)(((array)$leaf['value'])['compensationPreference'] ?? ''));
+		return ($preference === '' ? null : $preference);
+	}//end overtimeCompensationPreference()
 
-			$out[(string)$category] = (float)$percentage;
-		}
-
-		if ($out === []) {
+	/**
+	 * The CAO's annual norm of working hours for a full-time contract (the
+	 * normjaartaak in CAO PO), or `null` when the CAO is unknown, its
+	 * `workingTime` leaf is `verified: false` / `placeholder: true`, or the
+	 * leaf names no annual norm (design.md D5: an unverified figure is never
+	 * used as if it were verified).
+	 *
+	 * @param string $caoId The CAO id.
+	 *
+	 * @return float|null Hours per year for a full-time contract.
+	 *
+	 * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#requirement-each-teacher-shall-have-a-yearly-deployment-plan-against-the-norm-for-their-contract-req-edu-001
+	 */
+	public static function annualNormHours(string $caoId): ?float {
+		$cao = self::get($caoId);
+		if ($cao === null) {
 			return null;
 		}
 
-		return $out;
-	}//end overtimeToeslagPercentages()
+		return self::annualNormHoursOf(leaf: ($cao['workingTime'] ?? null));
+	}//end annualNormHours()
+
+	/**
+	 * The annual norm a `workingTime` leaf declares, or `null` when the leaf is
+	 * not usable or holds no positive `normjaartaakUrenPerJaar`.
+	 *
+	 * @param mixed $leaf A `workingTime` leaf.
+	 *
+	 * @return float|null
+	 *
+	 * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#requirement-each-teacher-shall-have-a-yearly-deployment-plan-against-the-norm-for-their-contract-req-edu-001
+	 */
+	public static function annualNormHoursOf(mixed $leaf): ?float {
+		if (self::isUsableLeaf($leaf) === false || is_array($leaf['value']) === false) {
+			return null;
+		}
+
+		$norm = ($leaf['value']['normjaartaakUrenPerJaar'] ?? null);
+		if (is_numeric($norm) === false || (float)$norm <= 0.0) {
+			return null;
+		}
+
+		return (float)$norm;
+	}//end annualNormHoursOf()
 
 	/**
 	 * Reset the memoised cache (test hook).
@@ -299,7 +373,7 @@ final class CaoRegistry {
 	 *
 	 * @return bool
 	 */
-	private static function isUsableLeaf(mixed $leaf): bool {
+	public static function isUsableLeaf(mixed $leaf): bool {
 		if (is_array($leaf) === false || array_key_exists('value', $leaf) === false) {
 			return false;
 		}
@@ -320,14 +394,8 @@ final class CaoRegistry {
 	 * @return bool
 	 */
 	private static function isWellFormed(mixed $decoded): bool {
-		if (is_array($decoded) === false) {
+		if (is_array($decoded) === false || self::hasRequiredKeys(decoded: $decoded) === false) {
 			return false;
-		}
-
-		foreach (self::REQUIRED_KEYS as $key) {
-			if (array_key_exists($key, $decoded) === false) {
-				return false;
-			}
 		}
 
 		if (is_string($decoded['id']) === false || trim($decoded['id']) === '') {
@@ -335,19 +403,45 @@ final class CaoRegistry {
 		}
 
 		foreach (self::LEAF_GROUPS as $group) {
-			$leaf = $decoded[$group];
-			if (is_array($leaf) === false
-				|| array_key_exists('value', $leaf) === false
-				|| array_key_exists('source', $leaf) === false
-				|| array_key_exists('verified', $leaf) === false
-				|| is_bool($leaf['verified']) === false
-			) {
+			if (self::isLeaf(leaf: $decoded[$group]) === false) {
 				return false;
 			}
 		}
 
 		return true;
 	}//end isWellFormed()
+
+	/**
+	 * Whether a decoded CAO carries every required top-level key (a null value counts).
+	 *
+	 * @param array<string, mixed> $decoded The decoded CAO.
+	 *
+	 * @return bool
+	 */
+	private static function hasRequiredKeys(array $decoded): bool {
+		foreach (self::REQUIRED_KEYS as $key) {
+			if (array_key_exists($key, $decoded) === false) {
+				return false;
+			}
+		}
+
+		return true;
+	}//end hasRequiredKeys()
+
+	/**
+	 * Whether a leaf group carries value, source and a boolean verified.
+	 *
+	 * @param mixed $leaf The leaf group.
+	 *
+	 * @return bool
+	 */
+	private static function isLeaf(mixed $leaf): bool {
+		return is_array($leaf) === true
+			&& array_key_exists('value', $leaf) === true
+			&& array_key_exists('source', $leaf) === true
+			&& array_key_exists('verified', $leaf) === true
+			&& is_bool($leaf['verified']) === true;
+	}//end isLeaf()
 
 	/**
 	 * The absolute path to `lib/Standards/cao/`.

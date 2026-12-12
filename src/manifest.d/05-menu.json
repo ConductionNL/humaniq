@@ -4,6 +4,12 @@
 			"id": "MijnHrGroup",
 			"children": [
 				{
+					"id": "MijnMededelingen",
+					"label": "My announcements",
+					"icon": "BullhornOutline",
+					"route": "MijnMededelingen"
+				},
+				{
 					"id": "MijnUren",
 					"label": "My hours",
 					"icon": "ClockCheckOutline",
@@ -19,13 +25,19 @@
 					"id": "MijnDeclaraties",
 					"label": "My expenses",
 					"icon": "ReceiptOutline",
-					"route": "MijnDeclaraties"
+					"route": "Expenses",
+					"query": {
+						"userId": "@me"
+					}
 				},
 				{
 					"id": "MijnVerlof",
 					"label": "My leave",
 					"icon": "CalendarWeekendOutline",
-					"route": "MijnVerlof"
+					"route": "LeaveRequests",
+					"query": {
+						"userId": "@me"
+					}
 				},
 				{
 					"id": "MijnLoonstroken",
@@ -34,10 +46,49 @@
 					"route": "MijnLoonstroken"
 				},
 				{
+					"id": "MijnGegevens",
+					"label": "My details",
+					"icon": "AccountBoxOutline",
+					"route": "Employees",
+					"query": {
+						"nextcloudUserId": "@me"
+					}
+				},
+				{
+					"id": "MijnWijzigingsverzoeken",
+					"label": "My change requests",
+					"icon": "PencilOutline",
+					"route": "ChangeRequests",
+					"query": {
+						"userId": "@me"
+					}
+				},
+				{
+					"id": "MijnNevenwerkzaamheden",
+					"label": "My side activities",
+					"icon": "BriefcaseOutline",
+					"route": "SideActivities",
+					"query": {
+						"userId": "@me"
+					}
+				},
+				{
+					"id": "MijnMaatregelen",
+					"label": "My warnings and measures",
+					"icon": "ScaleBalance",
+					"route": "RelationsCases",
+					"query": {
+						"userId": "@me"
+					}
+				},
+				{
 					"id": "MijnAanwezigheid",
 					"label": "My attendance",
 					"icon": "ClockOutline",
-					"route": "MijnAanwezigheid"
+					"route": "AttendanceRecords",
+					"query": {
+						"userId": "@me"
+					}
 				},
 				{
 					"id": "MijnBeoordelingen",
@@ -52,10 +103,28 @@
 					"route": "MijnDoelen"
 				},
 				{
+					"id": "MijnEnquetes",
+					"label": "My surveys",
+					"icon": "ClipboardTextOutline",
+					"route": "SurveyInvitations",
+					"query": {
+						"userId": "@me"
+					}
+				},
+				{
 					"id": "MijnVerlofKopenVerkopen",
 					"label": "Buy/sell leave",
 					"icon": "CalendarWeekendOutline",
 					"route": "MijnVerlofKopenVerkopen"
+				},
+				{
+					"id": "MijnKeuzebudget",
+					"label": "My choice budget",
+					"icon": "PiggyBankOutline",
+					"route": "IkbSpendRequests",
+					"query": {
+						"userId": "@me"
+					}
 				},
 				{
 					"id": "MijnGebruikelijkLoon",
@@ -67,6 +136,42 @@
 							"eq": "dga_single_person"
 						}
 					}
+				},
+				{
+					"id": "MijnAfdeling",
+					"label": "My department",
+					"icon": "SitemapOutline",
+					"route": "MijnAfdeling"
+				},
+				{
+					"id": "MijnGoedkeuringen",
+					"label": "My approvals",
+					"icon": "ClipboardCheckOutline",
+					"route": "MijnGoedkeuringen"
+				},
+				{
+					"id": "MijnVervangers",
+					"label": "My deputies",
+					"icon": "AccountKeyOutline",
+					"route": "ManagerDeputies",
+					"query": {
+						"managerUserId": "@me"
+					}
+				},
+				{
+					"id": "MijnVacatures",
+					"label": "Open vacancies",
+					"icon": "BriefcaseSearchOutline",
+					"route": "Vacancies",
+					"query": {
+						"status": "gepubliceerd"
+					}
+				},
+				{
+					"id": "MijnAanbevelingen",
+					"label": "My referrals",
+					"icon": "AccountArrowRightOutline",
+					"route": "MijnAanbevelingen"
 				}
 			]
 		},
@@ -80,10 +185,28 @@
 					"route": "Employees"
 				},
 				{
+					"id": "ChangeRequests",
+					"label": "Change requests",
+					"icon": "PencilOutline",
+					"route": "ChangeRequests"
+				},
+				{
+					"id": "ChangeApprovalRules",
+					"label": "Change approval rules",
+					"icon": "ShieldAccountOutline",
+					"route": "ChangeApprovalRules"
+				},
+				{
 					"id": "EmploymentContracts",
 					"label": "Contracts",
 					"icon": "FileSign",
 					"route": "EmploymentContracts"
+				},
+				{
+					"id": "OnCallAverages",
+					"label": "On-call hours",
+					"icon": "CalendarClock",
+					"route": "OnCallAverages"
 				},
 				{
 					"id": "Stagiairs",
@@ -127,6 +250,29 @@
 					}
 				},
 				{
+					"id": "Organogram",
+					"label": "Organisation chart",
+					"icon": "SitemapOutline",
+					"route": "Organogram"
+				},
+				{
+					"id": "Formatieplaatsen",
+					"label": "Formation places",
+					"icon": "AccountGroupOutline",
+					"route": "Formatieplaatsen",
+					"visibleIf": {
+						"user.administrationMode": {
+							"eq": "standard"
+						}
+					}
+				},
+				{
+					"id": "FormationScenarios",
+					"label": "Formation scenarios",
+					"icon": "ChartBoxOutline",
+					"route": "FormationScenarios"
+				},
+				{
 					"id": "OrgAssignments",
 					"label": "Placements",
 					"icon": "AccountArrowRightOutline",
@@ -138,10 +284,58 @@
 					}
 				},
 				{
+					"id": "Secondments",
+					"label": "Secondments",
+					"icon": "AccountArrowRightOutline",
+					"route": "Secondments"
+				},
+				{
+					"id": "SideActivities",
+					"label": "Side activities",
+					"icon": "BriefcaseOutline",
+					"route": "SideActivities"
+				},
+				{
+					"id": "RelationsCases",
+					"label": "Relations cases",
+					"icon": "ScaleBalance",
+					"route": "RelationsCases"
+				},
+				{
+					"id": "Announcements",
+					"label": "Announcements",
+					"icon": "BullhornOutline",
+					"route": "Announcements"
+				},
+				{
 					"id": "GeneratedDocuments",
 					"label": "Generated documents",
 					"icon": "FileDocumentMultipleOutline",
 					"route": "GeneratedDocuments"
+				},
+				{
+					"id": "IncompleteDossiers",
+					"label": "Incomplete personnel files",
+					"icon": "ClipboardCheckOutline",
+					"route": "IncompleteDossiers"
+				},
+				{
+					"id": "ComplianceCheck",
+					"label": "Compliance check",
+					"icon": "ShieldCheckOutline",
+					"route": "ComplianceCheck"
+				},
+				{
+					"id": "PersonnelDocuments",
+					"label": "Personnel documents",
+					"icon": "FileAccountOutline",
+					"route": "PersonnelDocuments"
+				},
+				{
+					"id": "DossierRequirements",
+					"label": "Dossier requirements",
+					"icon": "ClipboardCheckOutline",
+					"route": "DossierRequirements"
 				},
 				{
 					"id": "ReviewCycles",
@@ -150,10 +344,22 @@
 					"route": "ReviewCycles"
 				},
 				{
+					"id": "Surveys",
+					"label": "Surveys",
+					"icon": "ClipboardTextOutline",
+					"route": "Surveys"
+				},
+				{
 					"id": "Onboardings",
 					"label": "Onboardings",
 					"icon": "AccountPlusOutline",
 					"route": "Onboardings"
+				},
+				{
+					"id": "RightToWorkChecks",
+					"label": "Right-to-work checks",
+					"icon": "ShieldCheckOutline",
+					"route": "RightToWorkChecks"
 				},
 				{
 					"id": "Vacancies",
@@ -178,6 +384,24 @@
 					"label": "Offboardings",
 					"icon": "AccountMinusOutline",
 					"route": "Offboardings"
+				},
+				{
+					"id": "ExitInterviews",
+					"label": "Exit interviews",
+					"icon": "CommentAccountOutline",
+					"route": "ExitInterviews"
+				},
+				{
+					"id": "WorkingPatterns",
+					"label": "Working patterns",
+					"icon": "CalendarAccountOutline",
+					"route": "WorkingPatterns"
+				},
+				{
+					"id": "NonWorkingTimes",
+					"label": "Non-working times",
+					"icon": "CalendarRemoveOutline",
+					"route": "NonWorkingTimes"
 				}
 			]
 		},
@@ -188,13 +412,29 @@
 					"id": "TimeEntries",
 					"label": "Time entries",
 					"icon": "ClockPlusOutline",
-					"route": "TimeEntries"
+					"route": "TimeEntries",
+					"order": 10
+				},
+				{
+					"id": "TimeEstimates",
+					"label": "Time estimates",
+					"icon": "ClockPlusOutline",
+					"route": "TimeEstimates",
+					"order": 15
 				},
 				{
 					"id": "Timesheets",
 					"label": "Timesheets",
 					"icon": "ClockCheckOutline",
-					"route": "Timesheets"
+					"route": "Timesheets",
+					"order": 20
+				},
+				{
+					"id": "BillableHours",
+					"label": "Billable hours per team",
+					"icon": "ClockCheckOutline",
+					"route": "BillableHours",
+					"order": 21
 				},
 				{
 					"id": "TimesheetApproval",
@@ -205,7 +445,8 @@
 						"user.administrationMode": {
 							"eq": "standard"
 						}
-					}
+					},
+					"order": 30
 				},
 				{
 					"id": "TeamUrengoedkeuring",
@@ -216,7 +457,8 @@
 						"user.administrationMode": {
 							"eq": "standard"
 						}
-					}
+					},
+					"order": 40
 				},
 				{
 					"id": "LeaveRequests",
@@ -225,25 +467,61 @@
 					"route": "LeaveRequests"
 				},
 				{
+					"id": "LeaveSchedule",
+					"label": "Department leave schedule",
+					"icon": "CalendarMultiselectOutline",
+					"route": "LeaveSchedule"
+				},
+				{
+					"id": "LeaveTypes",
+					"label": "Leave types",
+					"icon": "CalendarStarOutline",
+					"route": "LeaveTypes"
+				},
+				{
 					"id": "LeaveApproval",
 					"label": "Leave approval",
 					"icon": "CheckDecagramOutline",
-					"route": "LeaveApproval",
+					"route": "LeaveRequests",
 					"visibleIf": {
 						"user.administrationMode": {
 							"eq": "standard"
 						}
+					},
+					"query": {
+						"_order": "[{\"key\":\"submittedAt\",\"order\":\"asc\"}]",
+						"status": "submitted"
 					}
 				},
 				{
 					"id": "TeamVerlofgoedkeuring",
 					"label": "Team leave approval",
 					"icon": "CheckDecagramOutline",
-					"route": "TeamVerlofgoedkeuring",
+					"route": "LeaveRequests",
 					"visibleIf": {
 						"user.administrationMode": {
 							"eq": "standard"
 						}
+					},
+					"query": {
+						"_order": "[{\"key\":\"submittedAt\",\"order\":\"asc\"}]",
+						"managerUserId": "@me",
+						"status": "submitted"
+					}
+				},
+				{
+					"id": "HrVerlofgoedkeuring",
+					"label": "HR leave approval",
+					"icon": "CheckDecagramOutline",
+					"route": "LeaveRequests",
+					"visibleIf": {
+						"user.administrationMode": {
+							"eq": "standard"
+						}
+					},
+					"query": {
+						"_order": "[{\"key\":\"submittedAt\",\"order\":\"asc\"}]",
+						"status": "manager-approved"
 					}
 				},
 				{
@@ -251,6 +529,34 @@
 					"label": "Leave balances",
 					"icon": "CalendarWeekendOutline",
 					"route": "LeaveBalances"
+				},
+				{
+					"id": "IkbSpendRequests",
+					"label": "Choice budget requests",
+					"icon": "CashPlus",
+					"route": "IkbSpendRequests"
+				},
+				{
+					"id": "IkbBudgets",
+					"label": "Choice budgets",
+					"icon": "PiggyBankOutline",
+					"route": "IkbBudgets"
+				},
+				{
+					"id": "IkbGoals",
+					"label": "Choice budget goals",
+					"icon": "TargetVariant",
+					"route": "IkbGoals"
+				},
+				{
+					"id": "VerlofVervaltBinnenkort",
+					"label": "Leave that lapses soon",
+					"icon": "CalendarRemoveOutline",
+					"route": "LeaveBalances",
+					"query": {
+						"_order": "[{\"key\":\"expiryDate\",\"order\":\"asc\"}]",
+						"statutoryExpiresSoon": "true"
+					}
 				},
 				{
 					"id": "SickLeaveCases",
@@ -262,13 +568,35 @@
 					"id": "VerzuimOverzicht",
 					"label": "Absence overview",
 					"icon": "ClipboardPulseOutline",
-					"route": "VerzuimOverzicht"
+					"route": "SickLeaveCases",
+					"query": {
+						"_order": "[{\"key\":\"uwv42WeekMeldingDue\",\"order\":\"asc\"}]",
+						"status": "gemeld"
+					}
 				},
 				{
 					"id": "AttendanceRecords",
 					"label": "Attendance",
 					"icon": "ClockOutline",
 					"route": "AttendanceRecords"
+				},
+				{
+					"id": "AttendanceToday",
+					"label": "Attendance today",
+					"icon": "AccountClockOutline",
+					"route": "AttendanceToday"
+				},
+				{
+					"id": "EmployeeCompetences",
+					"label": "Competences",
+					"icon": "CertificateOutline",
+					"route": "EmployeeCompetences"
+				},
+				{
+					"id": "TrainingRecords",
+					"label": "Trainings",
+					"icon": "SchoolOutline",
+					"route": "TrainingRecords"
 				},
 				{
 					"id": "BhvCertificeringen",
@@ -288,10 +616,10 @@
 					"route": "Expenses"
 				},
 				{
-					"id": "ExpenseApproval",
-					"label": "Expense approval",
-					"icon": "CheckDecagramOutline",
-					"route": "ExpenseApproval",
+					"id": "CommuteArrangements",
+					"label": "Commuting arrangements",
+					"icon": "CarOutline",
+					"route": "CommuteArrangements",
 					"visibleIf": {
 						"user.administrationMode": {
 							"eq": "standard"
@@ -299,14 +627,62 @@
 					}
 				},
 				{
-					"id": "TeamDeclaratiegoedkeuring",
-					"label": "Team expense approval",
-					"icon": "CheckDecagramOutline",
-					"route": "TeamDeclaratiegoedkeuring",
+					"id": "RecurringAllowances",
+					"label": "Recurring allowances",
+					"icon": "CashSync",
+					"route": "RecurringAllowances",
 					"visibleIf": {
 						"user.administrationMode": {
 							"eq": "standard"
 						}
+					}
+				},
+				{
+					"id": "WpmReports",
+					"label": "Mobility reports",
+					"icon": "ChartBar",
+					"route": "WpmReports",
+					"visibleIf": {
+						"user.administrationMode": {
+							"eq": "standard"
+						}
+					}
+				},
+				{
+					"id": "VatToReclaim",
+					"label": "VAT to reclaim",
+					"icon": "CurrencyEur",
+					"route": "VatToReclaim"
+				},
+				{
+					"id": "ExpenseApproval",
+					"label": "Expense approval",
+					"icon": "CheckDecagramOutline",
+					"route": "Expenses",
+					"visibleIf": {
+						"user.administrationMode": {
+							"eq": "standard"
+						}
+					},
+					"query": {
+						"_order": "[{\"key\":\"submittedAt\",\"order\":\"asc\"}]",
+						"status": "submitted"
+					}
+				},
+				{
+					"id": "TeamDeclaratiegoedkeuring",
+					"label": "Team expense approval",
+					"icon": "CheckDecagramOutline",
+					"route": "Expenses",
+					"visibleIf": {
+						"user.administrationMode": {
+							"eq": "standard"
+						}
+					},
+					"query": {
+						"_order": "[{\"key\":\"submittedAt\",\"order\":\"asc\"}]",
+						"managerUserId": "@me",
+						"status": "submitted"
 					}
 				},
 				{
@@ -333,6 +709,12 @@
 					"route": "Payslips"
 				},
 				{
+					"id": "ReservationPayouts",
+					"label": "Reserve payouts",
+					"icon": "CashMultiple",
+					"route": "ReservationPayouts"
+				},
+				{
 					"id": "Jaaropgaven",
 					"label": "Annual statements",
 					"icon": "FileCertificateOutline",
@@ -345,6 +727,42 @@
 					"route": "PayrollRuns"
 				},
 				{
+					"id": "WageCosts",
+					"label": "Wage costs",
+					"icon": "ChartBar",
+					"route": "WageCosts"
+				},
+				{
+					"id": "CostAllocations",
+					"label": "Cost allocations",
+					"icon": "ScaleBalance",
+					"route": "CostAllocations"
+				},
+				{
+					"id": "PayrollHandoffs",
+					"label": "Bureau handoffs",
+					"icon": "SwapHorizontal",
+					"route": "PayrollHandoffs"
+				},
+				{
+					"id": "ThirdPartyPayees",
+					"label": "Third-party payees",
+					"icon": "AccountArrowRightOutline",
+					"route": "ThirdPartyPayees"
+				},
+				{
+					"id": "ThirdPartyPayments",
+					"label": "Third-party payments",
+					"icon": "CashMultiple",
+					"route": "ThirdPartyPayments"
+				},
+				{
+					"id": "ThirdPartyReports",
+					"label": "Third-party reports",
+					"icon": "FileSendOutline",
+					"route": "ThirdPartyReports"
+				},
+				{
 					"id": "LoonaangifteFilings",
 					"label": "Wage tax filings",
 					"icon": "FileSendOutline",
@@ -355,6 +773,18 @@
 					"label": "Pension filings",
 					"icon": "PiggyBankOutline",
 					"route": "PensionFilings"
+				},
+				{
+					"id": "PensionSchemes",
+					"label": "Pension schemes",
+					"icon": "PiggyBank",
+					"route": "PensionSchemes"
+				},
+				{
+					"id": "PensionParticipations",
+					"label": "Pension participations",
+					"icon": "AccountClockOutline",
+					"route": "PensionParticipations"
 				},
 				{
 					"id": "WntDisclosures",
@@ -375,6 +805,12 @@
 					"route": "PayrollAdjustments"
 				},
 				{
+					"id": "OpeningBalances",
+					"label": "Opening balances",
+					"icon": "ScaleBalance",
+					"route": "OpeningBalances"
+				},
+				{
 					"id": "PayrollGLPosts",
 					"label": "Payroll GL posts",
 					"icon": "BookEditOutline",
@@ -385,6 +821,12 @@
 					"label": "Payment batches",
 					"icon": "CreditCardOutline",
 					"route": "PayrollPaymentBatches"
+				},
+				{
+					"id": "WageTaxRemittances",
+					"label": "Wage tax payments",
+					"icon": "BankTransfer",
+					"route": "WageTaxRemittances"
 				},
 				{
 					"id": "WkrDeclarations",
@@ -432,19 +874,43 @@
 					"id": "Rosters",
 					"label": "Rosters",
 					"icon": "TableClock",
-					"route": "Rosters"
+					"route": "Rosters",
+					"order": 50
 				},
 				{
 					"id": "RosterAssignments",
 					"label": "Roster assignments",
 					"icon": "TableClock",
-					"route": "RosterAssignments"
+					"route": "RosterAssignments",
+					"order": 60
 				},
 				{
 					"id": "Shifts",
 					"label": "Shifts",
 					"icon": "TimelineClockOutline",
-					"route": "Shifts"
+					"route": "Shifts",
+					"order": 70
+				},
+				{
+					"id": "Resources",
+					"label": "Resources",
+					"icon": "DoorOpen",
+					"route": "Resources",
+					"order": 80
+				},
+				{
+					"id": "ResourceBookings",
+					"label": "Resource bookings",
+					"icon": "CalendarCheck",
+					"route": "ResourceBookings",
+					"order": 90
+				},
+				{
+					"id": "CalendarSubscriptions",
+					"label": "Calendar subscriptions",
+					"icon": "CalendarSyncOutline",
+					"route": "CalendarSubscriptions",
+					"order": 100
 				}
 			]
 		},
@@ -459,11 +925,24 @@
 				},
 				{
 					"id": "Integraties",
-					"label": "Integrations",
+					"label": "Access grants",
 					"icon": "PowerPlugOutline",
 					"route": "IntegrationAccounts"
+				},
+				{
+					"id": "Loonpakketten",
+					"label": "Payroll packs",
+					"icon": "PackageVariantClosed",
+					"route": "PayrollPacks"
 				}
 			]
+		},
+		{
+			"id": "MySettings",
+			"label": "My settings",
+			"icon": "CogOutline",
+			"section": "settings",
+			"action": "user-settings"
 		}
 	]
 }

@@ -3,6 +3,9 @@
 /**
  * Unit tests for the ambtenarenrecht (AOR) presence checks (NlAorChecks).
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Pins the two `ambtenarenwet-2017` predicates (spec.md REQ-AOR-002 /
  * REQ-AOR-003), both anchored on `Employee` and both presence-only (the
  * `nl-gebruikelijkloon-norm` MVP precedent):
@@ -27,12 +30,9 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/aor-ambtenarenrecht/specs/aor-ambtenarenrecht/spec.md
+ * @spec openspec/specs/aor-ambtenarenrecht/spec.md
  */
 
 declare(strict_types=1);
@@ -41,12 +41,13 @@ namespace OCA\Humaniq\Tests\Unit\Standards\Checks;
 
 use OCA\Humaniq\Standards\Checks\NlAorChecks;
 use OCA\Humaniq\Standards\RuleEngine;
+use OCA\Humaniq\Standards\TableCheckRegistry;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for NlAorChecks (raw predicates + through the REAL RuleEngine).
  *
- * @spec openspec/changes/aor-ambtenarenrecht/specs/aor-ambtenarenrecht/spec.md
+ * @spec openspec/specs/aor-ambtenarenrecht/spec.md
  */
 class NlAorChecksTest extends TestCase {
 
@@ -62,7 +63,11 @@ class NlAorChecksTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		RuleEngine::reset();
-		$this->checks = NlAorChecks::checks()['Employee'];
+		// The engine's table path: derive, then the shared Dmn evaluator.
+		$this->checks = array_map(
+			static fn (callable $predicate): callable => static fn (array $o): bool => $predicate($o, ['jurisdiction' => 'NL']),
+			TableCheckRegistry::checks([NlAorChecks::class])['Employee']
+		);
 
 	}//end setUp()
 

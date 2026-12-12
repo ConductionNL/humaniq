@@ -25,7 +25,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/rostering/specs/rostering/spec.md#REQ-ROST-005
+ * @spec openspec/specs/rostering/spec.md#REQ-ROST-005
  */
 
 declare(strict_types=1);
@@ -35,19 +35,27 @@ namespace OCA\Humaniq\Controller;
 use OCA\Humaniq\AppInfo\Application;
 use OCA\Humaniq\Service\RosterCheckService;
 use OCA\Humaniq\Service\SettingsService;
+use OCA\Humaniq\Support\ConvertsRowsToArrays;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
+use OCP\IL10N;
 use OCP\IRequest;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
+use OCA\Humaniq\Support\ResolvesObjectService;
 
 /**
  * Guarded endpoint that runs the on-demand ATW cross-check for one roster.
+ *
+ * @spec openspec/specs/rostering/spec.md#REQ-ROST-C05
  */
 class RosterController extends Controller {
+
+	use ConvertsRowsToArrays;
+	use ResolvesObjectService;
 
 	/**
 	 * @param IRequest $request The request object.
@@ -55,6 +63,7 @@ class RosterController extends Controller {
 	 * @param RosterCheckService $rosterCheckService The on-demand roster ATW auditor.
 	 * @param SettingsService $settingsService The register-slug source.
 	 * @param LoggerInterface $logger Logger.
+	 * @param IL10N $l10n Translations for the leave row labels.
 	 */
 	public function __construct(
 		IRequest $request,
@@ -62,6 +71,7 @@ class RosterController extends Controller {
 		private readonly RosterCheckService $rosterCheckService,
 		private readonly SettingsService $settingsService,
 		private readonly LoggerInterface $logger,
+		private readonly IL10N $l10n,
 	) {
 		parent::__construct(appName: Application::APP_ID, request: $request);
 
@@ -77,7 +87,7 @@ class RosterController extends Controller {
 	 *
 	 * @return JSONResponse The check report, 400 on a missing rosterId, 404 when the roster does not resolve.
 	 *
-	 * @spec openspec/changes/rostering/specs/rostering/spec.md#REQ-ROST-005
+	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-005
 	 */
 	#[NoAdminRequired]
 	public function check(?string $rosterId = null): JSONResponse {
@@ -99,6 +109,45 @@ class RosterController extends Controller {
 	}//end check()
 
 	/**
+	 * `GET /api/roster/{rosterId}/leave`: who on this roster is planned on a
+	 * day they are away (row pln-leave-in-roster, REQ-ROST-C05). One row per
+	 * assignment: the date, the employee, whether they are on approved leave
+	 * (blocks publishing) or absent (reported), never why. Resolve-first like
+	 * `check()`: an unknown or unreadable roster answers 404.
+	 *
+	 * @param string $rosterId The Roster id.
+	 *
+	 * @return JSONResponse {rows: [{assignmentId, date, employeeId, absence, effect}]}, 400 on a blank id, 404 when the roster does not resolve.
+	 *
+	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-C05
+	 */
+	#[NoAdminRequired]
+	public function leave(string $rosterId): JSONResponse {
+		$rosterId = trim($rosterId);
+		if ($rosterId === '') {
+			return new JSONResponse(['error' => 'rosterId is verplicht.'], Http::STATUS_BAD_REQUEST);
+		}
+
+		if ($this->authorizeRoster($rosterId) === null) {
+			return new JSONResponse(['error' => 'Roster niet gevonden.'], Http::STATUS_NOT_FOUND);
+		}
+
+		$rows = [];
+		foreach ($this->rosterCheckService->leaveFindingsOf($rosterId) as $finding) {
+			$onLeave = (($finding['absence'] ?? '') === 'leave');
+			$rows[] = [
+				'assignmentId' => (string)($finding['objectId'] ?? ''),
+				'date' => (string)($finding['date'] ?? ''),
+				'employeeId' => (string)($finding['employeeId'] ?? ''),
+				'absence' => ($onLeave === true ? $this->l10n->t('On approved leave') : $this->l10n->t('Absent')),
+				'effect' => ($onLeave === true ? $this->l10n->t('Blocks publishing') : $this->l10n->t('Reported')),
+			];
+		}
+
+		return new JSONResponse(['rows' => $rows]);
+	}//end leave()
+
+	/**
 	 * Resolve the posted rosterId through OpenRegister's ObjectService under
 	 * the caller's ambient RBAC (default $_rbac=true) — the no-admin-idor
 	 * guard for this endpoint. Returns null when the roster does not exist
@@ -109,17 +158,16 @@ class RosterController extends Controller {
 	 *
 	 * @return array<string, mixed>|null
 	 *
-	 * @spec openspec/changes/rostering/specs/rostering/spec.md#REQ-ROST-005
+	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-005
 	 */
 	private function authorizeRoster(string $rosterId): ?array {
 		try {
 			$roster = $this->objectService()->find(
 				id: $rosterId,
-				register: $this->settingsService->getRegisterSlug(),
-				schema: 'Roster'
+				options: new ObjectFindOptions(register: $this->settingsService->getRegisterSlug(), schema: 'Roster')
 			);
 		} catch (\Throwable $e) {
-			$this->logger->info('RosterController: roster ' . $rosterId . ' kon niet worden opgehaald: ' . $e->getMessage());
+			$this->logger->warning('RosterController: a roster lookup failed and is answered as not found.', ['exceptionClass' => $e::class]);
 			return null;
 		}
 
@@ -129,42 +177,4 @@ class RosterController extends Controller {
 
 		return $this->toArray($roster);
 	}//end authorizeRoster()
-
-	/**
-	 * @return mixed The OpenRegister ObjectService, resolved with the caller's ambient RBAC (default $_rbac=true).
-	 */
-	private function objectService(): mixed {
-		// ADR-083: establish availability before reaching. Unguarded, an
-		// instance without OpenRegister gets a container exception naming a
-		// class the admin has never heard of; guarded, it is told which app to
-		// install — which is rule 3's promise that the app still explains
-		// itself.
-		if ($this->settingsService->isOpenRegisterAvailable() === false) {
-			throw new RuntimeException(
-				'humaniq requires the OpenRegister app, which is not installed on this instance.'
-			);
-		}
-
-		return $this->container->get('OCA\OpenRegister\Service\ObjectService');
-	}//end objectService()
-
-	/**
-	 * Normalise an ObjectService row (entity or array) to an array.
-	 *
-	 * @param mixed $row The row.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function toArray(mixed $row): array {
-		if (is_array($row) === true) {
-			return $row;
-		}
-
-		if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
-			return (array)$row->jsonSerialize();
-		}
-
-		return [];
-	}//end toArray()
-
 }//end class

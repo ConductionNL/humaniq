@@ -27,6 +27,9 @@
 								"category",
 								"serialNumber",
 								"licencePlate",
+								"make",
+								"model",
+								"firstAdmissionDate",
 								"purchaseDate",
 								"purchaseValue",
 								"status",
@@ -38,7 +41,47 @@
 							"title": "Asset",
 							"overrides": {
 								"status": {
-									"editable": false
+									"editable": false,
+									"order": 100
+								},
+								"name": {
+									"order": 10
+								},
+								"category": {
+									"order": 20
+								},
+								"serialNumber": {
+									"order": 30
+								},
+								"licencePlate": {
+									"order": 40
+								},
+								"make": {
+									"order": 50
+								},
+								"model": {
+									"order": 60
+								},
+								"firstAdmissionDate": {
+									"order": 70
+								},
+								"purchaseDate": {
+									"order": 80
+								},
+								"purchaseValue": {
+									"order": 90
+								},
+								"active": {
+									"order": 110
+								},
+								"listPrice": {
+									"order": 120
+								},
+								"fuelType": {
+									"order": 130
+								},
+								"companyCarTaxCategory": {
+									"order": 140
 								}
 							}
 						}
@@ -172,7 +215,24 @@
 							"label": "Write off"
 						}
 					]
-				}
+				},
+				"headerActions": [
+					{
+						"id": "prefill-rdw",
+						"label": "Fill from RDW",
+						"type": "api-call",
+						"icon": "CarOutline",
+						"url": "/apps/humaniq/api/prefill/vehicle/@objectId",
+						"method": "POST",
+						"visibleWhen": {
+							"field": "category",
+							"op": "eq",
+							"value": "vehicle"
+						},
+						"confirm": false,
+						"successMessage": "Filled the empty fields from the vehicle register. Fields you had already filled were kept."
+					}
+				]
 			}
 		}
 	],

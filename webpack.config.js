@@ -36,6 +36,40 @@ webpackConfig.entry = {
 		import: path.join(__dirname, 'src', 'main.js'),
 		filename: appId + '-main.js',
 	},
+	// The CLIENT half of this app's OpenRegister leaves, as its own entry.
+	//
+	// OpenRegister's LeafScriptListener enqueues `humaniq-leaves` on the pages of
+	// OTHER apps that consume OpenRegister, so a dossiq case page can render the
+	// hours booked against that case without dossiq reading humaniq's register.
+	//
+	// The entry name matters, and it is load-bearing. The listener looks for
+	// `js/humaniq-leaves.js` and SKIPS the app when it is absent, silently,
+	// because enqueuing a script that does not exist is a 404 in someone else's
+	// page. That skip is exactly why `humaniq-hours` rendered nowhere for as long
+	// as it shipped: both halves of the descriptor were registered, the parity
+	// gate compared them to each other and passed, and neither was ever on the
+	// page. Renaming this turns the leaf off everywhere with nothing reported.
+	//
+	// It must stay SMALL. `main` carries the whole SPA, and putting that on
+	// another app's page would trade a feature for a performance regression on
+	// every page of every consuming app.
+	leaves: {
+		import: path.join(__dirname, 'src', 'leaves.js'),
+		filename: appId + '-leaves.js',
+	},
+	// The admin page, /settings/admin/humaniq. A bundle of its own because the
+	// admin page has no CnAppRoot and must not load the whole SPA.
+	settings: {
+		import: path.join(__dirname, 'src', 'settings.js'),
+		filename: appId + '-settings.js',
+	},
+	// self-service-mobile (design.md D2): the Mijn HR service worker. Served by
+	// PwaController from js/humaniq-service-worker.js; the name is what the
+	// controller reads, so renaming it turns the installable app off.
+	'service-worker': {
+		import: path.join(__dirname, 'src', 'service-worker.js'),
+		filename: appId + '-service-worker.js',
+	},
 }
 
 // Build against the DECLARED dependency unless a developer deliberately asks
@@ -90,10 +124,10 @@ webpackConfig.resolve = {
 		// previous directory alias produced 232 `Can't resolve '@nextcloud/vue'`
 		// errors, one per importing module, including from inside
 		// @conduction/nextcloud-vue's own dist. Point singleton aliases at a
-		// concrete entry FILE. (`vue` and `pinia` still declare `main`, so a
-		// directory alias resolves for them.)
+		// concrete entry FILE. (`vue` still declares `main`, so a
+		// directory alias resolves for it; `pinia@4` has no `main` either.)
 		vue$: path.resolve(__dirname, 'node_modules/vue'),
-		pinia$: path.resolve(__dirname, 'node_modules/pinia'),
+		pinia$: path.resolve(__dirname, 'node_modules/pinia/dist/pinia.js'),
 		// vue-demi resolves to a DIFFERENT FILE depending on which Vue was
 		// installed alongside it — its postinstall rewrites lib/index.mjs in
 		// place. A nested copy inside a sibling checkout can therefore be the
@@ -147,4 +181,16 @@ webpackConfig.resolve.fallback = {
 	path: false,
 }
 
-module.exports = webpackConfig
+// css-loader follows `devtool`, so the production `source-map` embedded every
+// stylesheet's map (sourcesContent included) in the JavaScript that
+// style-loader runs, nextcloud-vue's sheet among them. withLeanBundles turns
+// those CSS maps off (JavaScript maps stay) and keeps lazy library chunks
+// lazy (nextcloud-vue#2363; speed budget, hydra ADR-124).
+const { LibraryStylesheetCopy, withLeanBundles } = require('@conduction/nextcloud-vue/webpack')
+
+// nextcloud-vue's stylesheet goes to css/nextcloud-vue.css, which the app's
+// pages link (templates/index.php, templates/settings/admin.php) instead of a
+// bundle inserting ~1.1 MB of CSS text on every load.
+webpackConfig.plugins.push(new LibraryStylesheetCopy())
+
+module.exports = withLeanBundles(webpackConfig)

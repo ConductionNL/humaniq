@@ -8,7 +8,7 @@
 			"config": {
 				"register": "humaniq",
 				"schema": "Onboarding",
-				"_note": "onboarding-wizard-mvp (2026-07-13): the 'Case' widget excludes employeeId (Related resolves the hired Employee) and the six checklist gate fields, leaving startDate/proeftijdEndDate/status; the 'Checklist' widget groups exactly the six gate booleans plus widCheckDate and notes -- the SickLeaveCaseDetail grouped-data pattern. lifecycleActions expose exactly the REQ-OBW-002 edges (contract_bevestigen/gegevens_valideren/gereed_melden/starten/afronden/annuleren) -- no invented edges. Checklist gates are audit-enforced (lib/Standards/Checks/NlOnboardingChecks.php), NOT write-time guards: no transition here blocks on an unmet checklist field -- guard wiring for compliance-checked schemas is owned by the active humaniq-rule-compliance-enforcement change (design.md D2). Audit history is a sidebar tab.",
+				"_note": "onboarding-wizard-mvp (2026-07-13): the 'Case' widget excludes employeeId (Related resolves the hired Employee) and the six checklist gate fields, leaving startDate/proeftijdEndDate/status; the 'Checklist' widget groups exactly the six gate booleans plus widCheckDate and notes -- the SickLeaveCaseDetail grouped-data pattern. lifecycleActions expose exactly the REQ-OBW-002 edges (contract_bevestigen/gegevens_valideren/gereed_melden/starten/afronden/annuleren) -- no invented edges. Checklist gates are audit-enforced (lib/Standards/Checks/NlOnboardingChecks.php), except the right-to-work check: people-dossier-completeness (2026-09-29) adds RightToWorkGuard on gereed_melden and starten (REQ-DCP-004) and a Right-to-work checks object-list (RightToWorkCheck.onboardingId = @objectId) where HR records the check; a pass ticks widCheckDone. Audit history is a sidebar tab. platform-hr-workflows 1.1a (2026-11-14): the checklist is split per owner, as HuOnboarding draws it: HR (contract, identity, BSN, IBAN, pension, notes), IT (itProvisioned) and Manager (workplace and buddy, first month's programme, probation talk), each ticked by its task in the Indiensttreding flow.",
 				"sidebar": {
 					"enabled": true,
 					"showMetadata": true
@@ -30,7 +30,10 @@
 								"ibanVerified",
 								"itProvisioned",
 								"pensioenAangemeld",
-								"notes"
+								"notes",
+								"werkplekEnBuddyGeregeld",
+								"eersteMaandProgrammaGedeeld",
+								"proeftijdgesprekGepland"
 							],
 							"title": "Case"
 						}
@@ -38,7 +41,7 @@
 					{
 						"id": "data-2",
 						"type": "data",
-						"title": "Checklist",
+						"title": "HR",
 						"icon": "CheckDecagramOutline",
 						"content": {
 							"columns": 2,
@@ -48,11 +51,61 @@
 								"widCheckDate",
 								"bsnValidated",
 								"ibanVerified",
-								"itProvisioned",
 								"pensioenAangemeld",
 								"notes"
 							],
-							"title": "Checklist"
+							"title": "HR",
+							"overrides": {
+								"contractSigned": {
+									"order": 10
+								},
+								"widCheckDone": {
+									"order": 20
+								},
+								"widCheckDate": {
+									"order": 30
+								},
+								"bsnValidated": {
+									"order": 40
+								},
+								"ibanVerified": {
+									"order": 50
+								},
+								"pensioenAangemeld": {
+									"order": 60
+								},
+								"notes": {
+									"order": 70
+								}
+							}
+						}
+					},
+					{
+						"id": "data-it",
+						"type": "data",
+						"title": "IT",
+						"icon": "AccountKeyOutline",
+						"content": {
+							"columns": 2,
+							"include": [
+								"itProvisioned"
+							],
+							"title": "IT"
+						}
+					},
+					{
+						"id": "data-manager",
+						"type": "data",
+						"title": "Manager",
+						"icon": "AccountTieOutline",
+						"content": {
+							"columns": 2,
+							"include": [
+								"werkplekEnBuddyGeregeld",
+								"eersteMaandProgrammaGedeeld",
+								"proeftijdgesprekGepland"
+							],
+							"title": "Manager"
 						}
 					},
 					{
@@ -69,6 +122,100 @@
 						"type": "files",
 						"title": "Contract & ID documents",
 						"icon": "FolderOutline"
+					},
+					{
+						"id": "object-list",
+						"type": "object-list",
+						"title": "Right-to-work checks",
+						"icon": "ShieldCheckOutline",
+						"content": {
+							"register": "humaniq",
+							"schema": "RightToWorkCheck",
+							"filter": {
+								"onboardingId": "@objectId"
+							},
+							"sort": {
+								"field": "checkedOn",
+								"dir": "desc"
+							},
+							"columns": [
+								{
+									"key": "documentType",
+									"label": "Document"
+								},
+								{
+									"key": "result",
+									"label": "Result"
+								},
+								{
+									"key": "reason",
+									"label": "Reason"
+								},
+								{
+									"key": "checkedOn",
+									"label": "Checked on"
+								}
+							],
+							"limit": 10,
+							"rowRoute": "RightToWorkCheckDetail",
+							"viewAllRoute": "RightToWorkChecks",
+							"viewAllQuery": {
+								"onboardingId": "@objectId"
+							},
+							"emptyText": "No right-to-work check yet. Mark ready is refused until one passes."
+						}
+					},
+					{
+						"id": "documents-read",
+						"type": "object-list",
+						"title": "Documents read",
+						"icon": "FileAccountOutline",
+						"content": {
+							"register": "humaniq",
+							"schema": "EmployeeDocumentExtraction",
+							"filter": {
+								"onboardingId": "@objectId"
+							},
+							"sort": {
+								"field": "readAt",
+								"dir": "desc"
+							},
+							"columns": [
+								{
+									"key": "docType",
+									"label": "Document type"
+								},
+								{
+									"key": "status",
+									"label": "Status"
+								},
+								{
+									"key": "appliedFields",
+									"label": "Fields filled"
+								},
+								{
+									"key": "notAppliedFields",
+									"label": "Read but not applied"
+								},
+								{
+									"key": "message",
+									"label": "Message"
+								}
+							],
+							"formExcludeFields": [
+								"employeeId",
+								"status",
+								"extractedFields",
+								"appliedFields",
+								"notAppliedFields",
+								"contractId",
+								"message",
+								"readAt",
+								"readBy"
+							],
+							"limit": 10,
+							"emptyText": "No document to read yet. Add the signed contract or the identity document, then press Read document."
+						}
 					}
 				],
 				"layout": [
@@ -94,15 +241,71 @@
 						"gridX": 8,
 						"gridY": 0,
 						"gridWidth": 4,
-						"gridHeight": 13
+						"gridHeight": 20
 					},
 					{
 						"id": 4,
 						"widgetId": "files",
 						"gridX": 0,
-						"gridY": 13,
+						"gridY": 28,
 						"gridWidth": 12,
 						"gridHeight": 4
+					},
+					{
+						"id": 8,
+						"widgetId": "documents-read",
+						"gridX": 0,
+						"gridY": 24,
+						"gridWidth": 12,
+						"gridHeight": 4
+					},
+					{
+						"id": 5,
+						"widgetId": "object-list",
+						"gridX": 0,
+						"gridY": 20,
+						"gridWidth": 12,
+						"gridHeight": 4
+					},
+					{
+						"id": 6,
+						"widgetId": "data-it",
+						"gridX": 0,
+						"gridY": 13,
+						"gridWidth": 8,
+						"gridHeight": 3
+					},
+					{
+						"id": 7,
+						"widgetId": "data-manager",
+						"gridX": 0,
+						"gridY": 16,
+						"gridWidth": 8,
+						"gridHeight": 4
+					}
+				],
+				"headerActions": [
+					{
+						"id": "read-document",
+						"label": "Read document",
+						"type": "api-call",
+						"icon": "FileAccountOutline",
+						"url": "/apps/humaniq/api/onboarding/@objectId/read-document",
+						"method": "POST",
+						"params": {},
+						"confirm": false,
+						"successMessage": "The documents were read. Check every value before the checklist moves on."
+					},
+					{
+						"id": "contract-from-document",
+						"label": "Create contract from document",
+						"type": "api-call",
+						"icon": "FileDocumentPlusOutline",
+						"url": "/apps/humaniq/api/onboarding/@objectId/contract-from-document",
+						"method": "POST",
+						"params": {},
+						"confirm": true,
+						"successMessage": "The contract was made from the document. Check it before it is signed."
 					}
 				],
 				"lifecycleActions": {
@@ -172,7 +375,7 @@
 			"config": {
 				"register": "humaniq",
 				"schema": "Offboarding",
-				"_note": "offboarding-wizard-mvp (2026-07-13): the 'Case' widget excludes employeeId (Related resolves the departing Employee), the checklist/eindafrekening fields and notes, leaving reason/status/lastWorkingDay; the 'Checklist' widget groups exitGesprekDone/assetsIngeleverd/toegangIngetrokken; the 'Eindafrekening' widget groups verlofsaldoUitbetaald/vakantiegeldAfgerekend/transitievergoedingBedrag/getuigschriftVerstrekt/notes -- the OnboardingDetail grouped-data pattern. lifecycleActions expose exactly the REQ-OFB-002 edges (afronding_plannen/eindafrekening_gereedmelden/afronden/annuleren) -- no invented edges. Checklist/eindafrekening gates are audit-enforced (lib/Standards/Checks/NlOffboardingChecks.php), NOT write-time guards: no transition here blocks on an unmet gate field -- guard wiring for compliance-checked schemas is owned by the active humaniq-rule-compliance-enforcement change (design.md D2). Audit history is a sidebar tab.",
+				"_note": "offboarding-wizard-mvp (2026-07-13): the 'Case' widget excludes employeeId (Related resolves the departing Employee), the checklist/eindafrekening fields and notes, leaving reason/status/lastWorkingDay; the 'Checklist' widget groups exitGesprekDone/assetsIngeleverd/toegangIngetrokken; the 'Eindafrekening' widget groups verlofsaldoUitbetaald/vakantiegeldAfgerekend/transitievergoedingBedrag/getuigschriftVerstrekt/notes -- the OnboardingDetail grouped-data pattern. lifecycleActions expose exactly the REQ-OFB-002 edges (afronding_plannen/eindafrekening_gereedmelden/afronden/annuleren) -- no invented edges. Checklist/eindafrekening gates are audit-enforced (lib/Standards/Checks/NlOffboardingChecks.php), NOT write-time guards: no transition here blocks on an unmet gate field -- guard wiring for compliance-checked schemas is owned by the active humaniq-rule-compliance-enforcement change (design.md D2). Audit history is a sidebar tab. hiring-offboarding-completion (2026-09-30): Revoke access disables the leaver's Nextcloud account (Employee.nextcloudUserId) through Nextcloud's user manager, refuses an administrator or the caller's own account, and stamps who and when (HR or admin; 404 before 403). Calculate transition payment (HR, payroll or admin) writes transitievergoedingBedrag and the breakdown from the contract chain, the monthly wage and the 2026 cap in the nl-offboarding-transitievergoeding rule; the amount stays editable. Exit interview lists the case's ExitInterview; recording one fills in exitGesprekDone.",
 				"sidebar": {
 					"enabled": true,
 					"showMetadata": true
@@ -194,7 +397,11 @@
 								"vakantiegeldAfgerekend",
 								"transitievergoedingBedrag",
 								"getuigschriftVerstrekt",
-								"notes"
+								"notes",
+								"toegangIngetrokkenDoor",
+								"toegangIngetrokkenOp",
+								"toegangIngetrokkenToelichting",
+								"transitievergoedingBerekening"
 							],
 							"title": "Case"
 						}
@@ -209,9 +416,32 @@
 							"include": [
 								"exitGesprekDone",
 								"assetsIngeleverd",
-								"toegangIngetrokken"
+								"toegangIngetrokken",
+								"toegangIngetrokkenDoor",
+								"toegangIngetrokkenOp",
+								"toegangIngetrokkenToelichting"
 							],
-							"title": "Checklist"
+							"title": "Checklist",
+							"overrides": {
+								"exitGesprekDone": {
+									"order": 10
+								},
+								"assetsIngeleverd": {
+									"order": 20
+								},
+								"toegangIngetrokken": {
+									"order": 30
+								},
+								"toegangIngetrokkenDoor": {
+									"order": 40
+								},
+								"toegangIngetrokkenOp": {
+									"order": 50
+								},
+								"toegangIngetrokkenToelichting": {
+									"order": 60
+								}
+							}
 						}
 					},
 					{
@@ -225,10 +455,70 @@
 								"verlofsaldoUitbetaald",
 								"vakantiegeldAfgerekend",
 								"transitievergoedingBedrag",
+								"transitievergoedingBerekening",
 								"getuigschriftVerstrekt",
 								"notes"
 							],
-							"title": "Final settlement"
+							"title": "Final settlement",
+							"overrides": {
+								"verlofsaldoUitbetaald": {
+									"order": 10
+								},
+								"vakantiegeldAfgerekend": {
+									"order": 20
+								},
+								"transitievergoedingBedrag": {
+									"order": 30
+								},
+								"transitievergoedingBerekening": {
+									"order": 40
+								},
+								"getuigschriftVerstrekt": {
+									"order": 50
+								},
+								"notes": {
+									"order": 60
+								}
+							}
+						}
+					},
+					{
+						"id": "exit-interviews",
+						"type": "object-list",
+						"title": "Exit interview",
+						"icon": "CommentAccountOutline",
+						"content": {
+							"register": "humaniq",
+							"schema": "ExitInterview",
+							"filter": {
+								"offboardingId": "@objectId"
+							},
+							"sort": {
+								"field": "heldOn",
+								"dir": "desc"
+							},
+							"columns": [
+								{
+									"key": "heldOn",
+									"label": "Held on"
+								},
+								{
+									"key": "mainReason",
+									"label": "Main reason"
+								},
+								{
+									"key": "wouldRecommend",
+									"label": "Would recommend"
+								},
+								{
+									"key": "wouldReturn",
+									"label": "Would come back"
+								}
+							],
+							"limit": 5,
+							"rowRoute": "ExitInterviewDetail",
+							"viewAllRoute": "ExitInterviews",
+							"emptyText": "No exit interview recorded yet"
 						}
 					},
 					{
@@ -273,18 +563,26 @@
 						"gridHeight": 8
 					},
 					{
+						"id": 6,
+						"widgetId": "exit-interviews",
+						"gridX": 0,
+						"gridY": 19,
+						"gridWidth": 8,
+						"gridHeight": 4
+					},
+					{
 						"id": 4,
 						"widgetId": "related",
 						"gridX": 8,
 						"gridY": 0,
 						"gridWidth": 4,
-						"gridHeight": 19
+						"gridHeight": 23
 					},
 					{
 						"id": 5,
 						"widgetId": "files",
 						"gridX": 0,
-						"gridY": 19,
+						"gridY": 23,
 						"gridWidth": 12,
 						"gridHeight": 4
 					}
@@ -327,7 +625,108 @@
 							"label": "Cancel"
 						}
 					]
-				}
+				},
+				"headerActions": [
+					{
+						"id": "revoke-access",
+						"label": "Revoke access",
+						"type": "api-call",
+						"icon": "AccountCancelOutline",
+						"url": "/apps/humaniq/api/offboarding/@objectId/revoke-access",
+						"method": "POST",
+						"confirm": true
+					},
+					{
+						"id": "transition-payment",
+						"label": "Calculate transition payment",
+						"type": "api-call",
+						"icon": "Calculator",
+						"url": "/apps/humaniq/api/offboarding/@objectId/transition-payment",
+						"method": "POST",
+						"confirm": true
+					}
+				]
+			}
+		},
+		{
+			"id": "ExitInterviews",
+			"route": "/exit-interviews",
+			"type": "dashboard",
+			"title": "Exit interviews",
+			"config": {
+				"description": "What leavers said when they left, and their reasons counted over the last twelve months.",
+				"_note": "hiring-offboarding-completion (2026-09-30): REQ-OFC-001/002. The reason count reads GET /api/offboarding/exit-reasons (HR only; anonymised interviews count too, they keep reason, department and date). The list reads the ExitInterview objects; OpenRegister lets only humaniq-hr read them. The disabled flow Exit interviews anonymiseren clears the person link and free text after 90 days once an administrator enables it.",
+				"widgets": [
+					{
+						"id": "exit-reasons",
+						"type": "chart",
+						"title": "Reasons for leaving, last twelve months",
+						"content": {
+							"type": "bar",
+							"height": "100%",
+							"endpointSource": {
+								"url": "/apps/humaniq/api/offboarding/exit-reasons",
+								"params": {
+									"months": 12
+								},
+								"responsePath": "reasons"
+							},
+							"labelsPath": "label",
+							"seriesFields": [
+								{
+									"name": "Leavers",
+									"path": "count"
+								}
+							],
+							"emptyLabel": "No exit interviews in the last twelve months"
+						}
+					},
+					{
+						"id": "exit-list",
+						"type": "object-table",
+						"title": "Exit interviews",
+						"content": {
+							"register": "humaniq",
+							"schema": "ExitInterview",
+							"filter": {
+								"administrationId": "@workspace.activeAdministrationId?"
+							},
+							"sort": {
+								"field": "heldOn",
+								"dir": "desc"
+							},
+							"limit": 50,
+							"columns": [
+								"heldOn",
+								"mainReason",
+								"wouldRecommend",
+								"wouldReturn",
+								"orgUnitId",
+								"anonymisedAt"
+							],
+							"rowRoute": "ExitInterviewDetail",
+							"emptyText": "No exit interviews yet"
+						}
+					}
+				],
+				"layout": [
+					{
+						"id": 1,
+						"widgetId": "exit-reasons",
+						"gridX": 0,
+						"gridY": 0,
+						"gridWidth": 12,
+						"gridHeight": 5
+					},
+					{
+						"id": 2,
+						"widgetId": "exit-list",
+						"gridX": 0,
+						"gridY": 5,
+						"gridWidth": 12,
+						"gridHeight": 7
+					}
+				]
 			}
 		}
 	],
@@ -382,6 +781,29 @@
 					"reason"
 				],
 				"description": "Offboarding cases per departing employee: exit interview, return of company property, access revocation and the final settlement (leave balance, holiday allowance, transition payment, reference letter), with the last working day as the clock."
+			}
+		},
+		{
+			"templateRef": "simpleDetailScaffold",
+			"register": "humaniq",
+			"schema": "ExitInterview",
+			"params": {
+				"id": "ExitInterviewDetail",
+				"route": "/exit-interviews/:id",
+				"title": "Exit interview",
+				"dataTitle": "Exit interview",
+				"dataIcon": "CommentAccountOutline",
+				"relatedTitle": "Related",
+				"gridHeight": 8,
+				"overrides": {
+					"anonymisedAt": {
+						"editable": false
+					},
+					"administrationId": {
+						"editable": false
+					}
+				},
+				"note": "hiring-offboarding-completion (2026-09-30): D1. Recording the interview fills in the case's exit interview date, the leaver and the department (ExitInterviewListener). After 90 days the flow clears the leaver, the case, who held it and the free text."
 			}
 		}
 	]

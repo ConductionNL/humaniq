@@ -3,6 +3,9 @@
 /**
  * Calculation Input Mapper
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * The boundary between humaniq's `CalculationInput` DTO and a pack's own declared
  * input vocabulary (jurisdiction-packs design.md D6/D10).
  *
@@ -32,9 +35,6 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @link https://conduction.nl
  *
  * @spec openspec/specs/jurisdiction-packs/spec.md#REQ-JP-007
@@ -57,10 +57,13 @@ final class CalculationInputMapper {
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/specs/jurisdiction-packs/spec.md#REQ-JP-007
-	 * @spec openspec/changes/30-procent-regeling/specs/30-procent-regeling/spec.md#REQ-30P-003
+	 * @spec openspec/specs/30-procent-regeling/spec.md#REQ-30P-003
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-engine-shall-tax-a-special-payment-at-the-special-rate-req-rsp-001
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
+	 * @spec openspec/specs/payroll-pension-premium/spec.md#REQ-PPP-001
 	 */
 	public function toPackInputs(CalculationInput $input): array {
-		return [
+		$inputs = [
 			'gross' => $input->grossMonthlySalaryCents,
 			'taxTableColor' => ($input->taxTableColor === 'groen' ? 'groen' : 'wit'),
 			'loonheffingskortingToegepast' => $input->loonheffingskortingToegepast,
@@ -70,7 +73,25 @@ final class CalculationInputMapper {
 			'whkPercentage' => $input->whkPercentage,
 			'verzekeringsplichtig' => $input->verzekeringsplichtig,
 			'thirtyPercentRulingRate' => $input->thirtyPercentRulingRate,
+			'zvwMode' => $input->zvwMode,
+			'rvuThreshold' => $input->rvuThresholdCents,
+			'rvuFinalLevyRate' => $input->rvuFinalLevyRate,
 		];
+		// Only when there is something to carry, so a pack without these
+		// inputs (a third-party one) still receives exactly what it declares.
+		if ($input->special->isEmpty() === false) {
+			$inputs['specialPayment'] = $input->special->specialPaymentCents;
+			$inputs['annualWageReference'] = $input->special->annualWageReferenceCents;
+			$inputs['endOfYearRate'] = $input->special->endOfYearRate;
+		}
+
+		if ($input->pension->isEmpty() === false) {
+			$inputs['pensionBase'] = $input->pension->pensionBaseCents;
+			$inputs['pensionEmployeePercentage'] = $input->pension->employeePercentage;
+			$inputs['pensionEmployerPercentage'] = $input->pension->employerPercentage;
+		}
+
+		return $inputs;
 
 	}//end toPackInputs()
 

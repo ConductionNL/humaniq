@@ -3,6 +3,9 @@
 /**
  * Humaniq NoSelfApprovalGuard
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * OpenRegister lifecycle guard shared by the Timesheet and Expense `approve`
  * and `reject` transitions, and by the PerformanceReview `vaststellen`
  * transition (performance-reviews-mvp). It enforces the one approval rule
@@ -42,12 +45,10 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @link https://conduction.nl
  *
  * @spec openspec/changes/archive/2026-06-22-hrmq-timesheet-approval/specs/hrmq-timesheet-approval/spec.md
+ * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md#REQ-CRS-002
  */
 
 declare(strict_types=1);
@@ -55,15 +56,27 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Lifecycle;
 
 use OCA\OpenRegister\Lifecycle\GuardResult;
-use OCA\OpenRegister\Lifecycle\LifecycleGuardInterface;
+use OCA\OpenRegister\Lifecycle\LifecycleTransitionGuardInterface;
 
 /**
  * Denies self-approval / self-rejection of a timesheet or expense claim.
  *
  * Fails closed: when the acting user cannot be identified, or the claiming
  * employee is unknown, the transition is denied rather than allowed on a guess.
+ *
+ * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md#REQ-CRS-002
  */
-class NoSelfApprovalGuard implements LifecycleGuardInterface {
+class NoSelfApprovalGuard implements LifecycleTransitionGuardInterface {
+	use DecidesOnStoredOwnership;
+
+	/**
+	 * The fields that say whose object this is; read from the stored object, not the payload.
+	 *
+	 * @return array<int, string>
+	 */
+	protected function storedOwnershipFields(): array {
+		return ['employeeId', 'userId', 'employeeUserId', 'proposedBy'];
+	}//end storedOwnershipFields()
 
 	/**
 	 * Authorise an approve/reject transition by enforcing separation of duties.
@@ -82,6 +95,7 @@ class NoSelfApprovalGuard implements LifecycleGuardInterface {
 	 *  applies to both approve and reject.
 	 *
 	 * @spec openspec/changes/archive/2026-06-22-hrmq-timesheet-approval/specs/hrmq-timesheet-approval/spec.md
+	 * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md#REQ-CRS-002
 	 */
 	public function check(array $object, string $action, string $userId): GuardResult {
 		if ($userId === '') {
@@ -101,6 +115,23 @@ class NoSelfApprovalGuard implements LifecycleGuardInterface {
 			return GuardResult::deny(
 				'U mag uw eigen urenstaat of declaratie niet goedkeuren of afkeuren. '
 				. 'Een andere medewerker (manager) moet dit doen.'
+			);
+		}
+
+		// A pay change (CompAdjustment) carries no `userId`: its subject's
+		// account is `employeeUserId` and its author is `proposedBy`, both
+		// Nextcloud uids. Neither may decide on it. Without these two checks
+		// the rule the CompAdjustment schema promised ("the approver may not
+		// be the proposer") never fired, because `userId` is always empty there.
+		$subjectUserId = trim((string)($object['employeeUserId'] ?? ''));
+		if ($subjectUserId !== '' && $subjectUserId === $userId) {
+			return GuardResult::deny('U mag geen besluit nemen over uw eigen salarisaanpassing.');
+		}
+
+		$proposedBy = trim((string)($object['proposedBy'] ?? ''));
+		if ($proposedBy !== '' && $proposedBy === $userId) {
+			return GuardResult::deny(
+				'U heeft dit voorstel zelf gedaan en mag het niet goedkeuren of afwijzen. Een tweede persoon moet dit doen.'
 			);
 		}
 

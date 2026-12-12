@@ -3,6 +3,9 @@
 /**
  * Analytics Controller
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Backs the Dashboard's five trend widgets and the Obligations list
  * (humaniq-dashboard-steering-indicators): `GET /api/analytics/trends` and
  * `GET /api/analytics/obligations`, mirroring pipelinq's `AnalyticsController`
@@ -28,9 +31,6 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @link https://conduction.nl
  *
  * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md#REQ-DSI-005
@@ -40,11 +40,14 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Controller;
 
+use DateTimeImmutable;
 use InvalidArgumentException;
 use OCA\Humaniq\AppInfo\Application;
-use OCA\Humaniq\Service\AdministrationService;
-use OCA\Humaniq\Service\AnalyticsService;
-use OCA\Humaniq\Service\ObligationsService;
+use OCA\Humaniq\Kernel\Contracts\AnalyticsServiceInterface;
+use OCA\Humaniq\Kernel\Contracts\ObligationsServiceInterface;
+use OCA\Humaniq\Kernel\Contracts\SeriesLatestInterface;
+use OCA\Humaniq\Service\AnalyticsAccess;
+use OCA\Humaniq\Service\BillableShareService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -57,35 +60,33 @@ use Psr\Log\LoggerInterface;
  * Guarded read-only analytics endpoints for the Dashboard's steering
  * indicators.
  *
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) one controller serves every steering
+ * indicator endpoint; its collaborators are the readers behind those figures.
+ *
  * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md#REQ-DSI-005
  */
 class AnalyticsController extends Controller {
 
 	/**
-	 * `AdministrationAccess.role` values this endpoint admits
-	 * (REQ-DSI-005) — `employee` is refused.
-	 *
-	 * @var array<int, string>
-	 */
-	private const ALLOWED_ROLES = ['hr', 'accountant'];
-
-	/**
 	 * @param IRequest $request The request object.
-	 * @param AnalyticsService $analyticsService The trends aggregation service.
-	 * @param ObligationsService $obligationsService The cross-schema obligations merge service.
-	 * @param AdministrationService $administrationService Resolves the caller's active administration + role.
+	 * @param AnalyticsServiceInterface $analyticsService The trends aggregation service.
+	 * @param ObligationsServiceInterface $obligationsService The cross-schema obligations merge service.
+	 * @param AnalyticsAccess $access Resolves the caller's active administration, role and managed units.
 	 * @param IUserSession $userSession The current user session (acting userId).
 	 * @param LoggerInterface $logger Logger.
+	 * @param BillableShareService|null $billableShare The billable share per team and per person (REQ-DSI-010); null answers 403.
 	 *
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md
 	 */
 	public function __construct(
 		IRequest $request,
-		private readonly AnalyticsService $analyticsService,
-		private readonly ObligationsService $obligationsService,
-		private readonly AdministrationService $administrationService,
+		private readonly AnalyticsServiceInterface $analyticsService,
+		private readonly ObligationsServiceInterface $obligationsService,
+		private readonly AnalyticsAccess $access,
+		private readonly SeriesLatestInterface $seriesLatest,
 		private readonly IUserSession $userSession,
 		private readonly LoggerInterface $logger,
+		private readonly ?BillableShareService $billableShare = null,
 	) {
 		parent::__construct(appName: Application::APP_ID, request: $request);
 
@@ -101,6 +102,8 @@ class AnalyticsController extends Controller {
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md#REQ-DSI-005
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md#REQ-DSI-006
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md#REQ-DSI-007
+	 * @spec openspec/specs/department-figures/spec.md#REQ-DPF-001
+	 * @spec openspec/specs/department-figures/spec.md#REQ-DPF-002
 	 */
 	#[NoAdminRequired]
 	public function trends(): JSONResponse {
@@ -109,16 +112,111 @@ class AnalyticsController extends Controller {
 			return new JSONResponse(['message' => 'Unauthorized'], Http::STATUS_UNAUTHORIZED);
 		}
 
-		$administrationId = $this->authorizeCaller($userId);
-		if ($administrationId === null) {
+		$orgUnitId = trim((string)$this->request->getParam('orgUnitId', ''));
+		$access = $this->access->unitReader($userId, $orgUnitId);
+		if ($access === null) {
 			return new JSONResponse(['message' => 'Forbidden'], Http::STATUS_FORBIDDEN);
 		}
 
-		$metric = (string)$this->request->getParam('metric', '');
-		$period = (string)$this->request->getParam('period', AnalyticsService::DEFAULT_PERIOD);
+		return $this->trendsWithin(access: $access, orgUnitId: $orgUnitId);
+	}//end trends()
+
+	/**
+	 * `GET /api/analytics/billable-share?period=YYYY-MM`: the billable share
+	 * of approved hours per unit the caller may read. HR and accountants read
+	 * every unit of the administration; anyone else the units they lead.
+	 *
+	 * @return JSONResponse 200 {period, units}, 400 for a bad period, 401 signed out, 403 without an administration.
+	 *
+	 * @spec openspec/specs/humaniq-dashboard-steering-indicators/spec.md#requirement-the-billable-share-shall-be-readable-per-team-and-per-person-req-dsi-010
+	 */
+	#[NoAdminRequired]
+	public function billableShare(): JSONResponse {
+		return $this->billableShareRead(read: fn (string $userId, string $period): ?array => $this->billableShare?->perUnit(userId: $userId, period: $period));
+	}//end billableShare()
+
+	/**
+	 * `GET /api/analytics/billable-share/people?orgUnitId=&period=YYYY-MM`:
+	 * the billable share per person placed in one unit. Refused (403) for a
+	 * unit the caller does not lead, unless they are HR or an accountant.
+	 *
+	 * @return JSONResponse 200 {period, orgUnitId, name, people}, 400 for a bad period, 401 signed out, 403 for a unit the caller may not read.
+	 *
+	 * @spec openspec/specs/humaniq-dashboard-steering-indicators/spec.md#requirement-the-billable-share-shall-be-readable-per-team-and-per-person-req-dsi-010
+	 */
+	#[NoAdminRequired]
+	public function billableSharePeople(): JSONResponse {
+		$orgUnitId = trim((string)$this->request->getParam('orgUnitId', ''));
+
+		return $this->billableShareRead(read: fn (string $userId, string $period): ?array => $this->billableShare?->perEmployee(userId: $userId, orgUnitId: $orgUnitId, period: $period));
+	}//end billableSharePeople()
+
+	/**
+	 * Run a billable-share read for the caller and the requested month (the
+	 * previous month by default) and map refusals and failures onto static
+	 * messages.
+	 *
+	 * @param callable(string, string): (array<string, mixed>|null) $read The read; null means refused.
+	 *
+	 * @return JSONResponse
+	 */
+	private function billableShareRead(callable $read): JSONResponse {
+		$userId = $this->userSession->getUser()?->getUID();
+		if ($userId === null || $userId === '') {
+			return new JSONResponse(['message' => 'Unauthorized'], Http::STATUS_UNAUTHORIZED);
+		}
+
+		$period = trim((string)$this->request->getParam('period', ''));
+		if ($period === '') {
+			$period = (new DateTimeImmutable('first day of last month'))->format('Y-m');
+		}
 
 		try {
-			return new JSONResponse($this->analyticsService->getTrends($metric, $period, $administrationId));
+			$figures = $read($userId, $period);
+		} catch (InvalidArgumentException $e) {
+			return new JSONResponse(['message' => 'Invalid period'], Http::STATUS_BAD_REQUEST);
+		} catch (\Throwable $e) {
+			$this->logger->error('AnalyticsController: the billable share could not be computed.', ['exceptionClass' => $e::class]);
+			return new JSONResponse(['message' => 'Analytics unavailable'], Http::STATUS_INTERNAL_SERVER_ERROR);
+		}
+
+		if ($figures === null) {
+			return new JSONResponse(['message' => 'Forbidden'], Http::STATUS_FORBIDDEN);
+		}
+
+		return new JSONResponse($figures);
+	}//end billableShareRead()
+
+	/**
+	 * The trend the caller asked for, inside the administration and unit
+	 * their access allows; service refusals and failures answer a static label.
+	 *
+	 * @param array{administrationId: string, minimumMembers: int} $access    The caller's administration and the small-unit rule.
+	 * @param string                                                $orgUnitId The unit asked about, or ''.
+	 *
+	 * @return JSONResponse
+	 */
+	private function trendsWithin(array $access, string $orgUnitId): JSONResponse {
+		$metric = (string)$this->request->getParam('metric', '');
+		$period = (string)$this->request->getParam('period', AnalyticsServiceInterface::DEFAULT_PERIOD);
+
+		try {
+			$trends = $this->analyticsService->getTrends(
+				$metric,
+				$period,
+				$access['administrationId'],
+				($orgUnitId === '') ? null : ['id' => $orgUnitId, 'minimumMembers' => $access['minimumMembers']]
+			);
+
+			// The Dashboard's KPI tiles read a headline number from this same
+			// response rather than from an endpoint of their own, so a tile can
+			// never disagree with the chart drawn underneath it. Composed here
+			// because the envelope is the controller's, and because folding it
+			// into AnalyticsService took that class past phpmd's complexity
+			// ceiling and then its coupling one.
+			$trends['latest'] = $this->seriesLatest->fromSeries($trends['series']);
+
+			return new JSONResponse($trends);
 		} catch (InvalidArgumentException $e) {
 			// Map the (static) service exception text onto a controller-owned
 			// static label so the response envelope never carries through any
@@ -126,13 +224,10 @@ class AnalyticsController extends Controller {
 			$label = ($e->getMessage() === 'Invalid period') ? 'Invalid period' : 'Unsupported metric';
 			return new JSONResponse(['message' => $label], Http::STATUS_BAD_REQUEST);
 		} catch (\Throwable $e) {
-			$this->logger->warning(
-				message: '[AnalyticsController] trends failed',
-				context: ['error' => $e->getMessage()]
-			);
+			$this->logger->error('AnalyticsController: the trends could not be computed.', ['exceptionClass' => $e::class]);
 			return new JSONResponse(['message' => 'Analytics unavailable'], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}//end try
-	}//end trends()
+	}//end trendsWithin()
 
 	/**
 	 * `GET /api/analytics/obligations` — the merged, rule-badged Obligations
@@ -159,10 +254,7 @@ class AnalyticsController extends Controller {
 		try {
 			return new JSONResponse(['obligations' => $this->obligationsService->getObligations($administrationId)]);
 		} catch (\Throwable $e) {
-			$this->logger->warning(
-				message: '[AnalyticsController] obligations failed',
-				context: ['error' => $e->getMessage()]
-			);
+			$this->logger->error('AnalyticsController: the obligations could not be computed.', ['exceptionClass' => $e::class]);
 			return new JSONResponse(['message' => 'Analytics unavailable'], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 	}//end obligations()
@@ -181,17 +273,7 @@ class AnalyticsController extends Controller {
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md
 	 */
 	private function authorizeCaller(string $userId): ?string {
-		$administrationId = $this->administrationService->getActiveAdministrationId($userId);
-		if ($administrationId === null) {
-			return null;
-		}
-
-		$role = $this->administrationService->getActiveAdministrationRole($userId);
-		if (in_array($role, self::ALLOWED_ROLES, true) === false) {
-			return null;
-		}
-
-		return $administrationId;
+		return $this->access->fullReaderAdministration($userId);
 	}//end authorizeCaller()
 
 }//end class

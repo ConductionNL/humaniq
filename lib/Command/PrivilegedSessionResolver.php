@@ -3,6 +3,9 @@
 /**
  * Privileged Session Resolver
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * The shared `--as-user` privileged-session establishment mechanism
  * (avg-dsr design.md D3) every `occ humaniq:avg:*` command uses BEFORE calling
  * `AvgDsrService`/OpenRegister's `DsarService`: there is no ambient
@@ -16,6 +19,11 @@
  * uncaught throw, and `DsarService` is never invoked before this succeeds
  * (REQ-DSR-004).
  *
+ * `occ humaniq:payroll:run` establishes its session the same way: the
+ * field authorization on Employee.grossMonthlySalary hides the salary from a
+ * process without a user, so the run must read as an administrator
+ * (REQ-PCE-006).
+ *
  * `grep -rn IUserSession lib/Command/` (design.md Context) confirmed no
  * existing humaniq command established a user session -- this mechanism is
  * genuinely new to this codebase, not a reused pattern.
@@ -26,9 +34,6 @@
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
  *
  * @link https://conduction.nl
  *
@@ -42,6 +47,8 @@ namespace OCA\Humaniq\Command;
 use OCP\IGroupManager;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Output\OutputInterface;
 
 /**
  * Resolves, validates, and establishes the `--as-user` privileged session
@@ -83,12 +90,34 @@ final class PrivilegedSessionResolver {
 		}
 
 		if ($this->groupManager->isAdmin($uid) === false) {
-			return '\'' . $uid . '\' is geen Nextcloud-beheerder; AVG data-subject-rights-bewerkingen vereisen een beheerderssessie.';
+			return '\'' . $uid . '\' is geen Nextcloud-beheerder; deze opdracht vereist een beheerderssessie.';
 		}
 
 		$this->userSession->setUser($user);
 
 		return null;
 	}//end establish()
+
+	/**
+	 * Establish the session for the command's `--as-user`; write the
+	 * controlled error and answer true when it is refused.
+	 *
+	 * @param InputInterface  $input  Console input, with an `as-user` option.
+	 * @param OutputInterface $output Console output.
+	 *
+	 * @return bool True when the session was refused.
+	 *
+	 * @spec openspec/changes/avg-dsr/specs/avg-dsr/spec.md#REQ-DSR-004
+	 */
+	public function refuses(InputInterface $input, OutputInterface $output): bool {
+		$sessionError = $this->establish((string)$input->getOption('as-user'));
+		if ($sessionError === null) {
+			return false;
+		}
+
+		$output->writeln('<error>' . $sessionError . '</error>');
+
+		return true;
+	}//end refuses()
 
 }//end class

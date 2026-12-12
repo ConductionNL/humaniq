@@ -3,6 +3,9 @@
 /**
  * Unit tests for the stagiair/BBL BPV-overeenkomst check (NlStagiairChecks).
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Pins the single `hr-stagiair` predicate `nl-bpv-overeenkomst-vereist`
  * (spec.md REQ-STAG-005), registered under BOTH object types:
  *
@@ -27,12 +30,9 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/stagiair-bbl-admin/specs/stagiair-bbl-admin/spec.md
+ * @spec openspec/specs/stagiair-bbl-admin/spec.md
  */
 
 declare(strict_types=1);
@@ -41,12 +41,13 @@ namespace OCA\Humaniq\Tests\Unit\Standards\Checks;
 
 use OCA\Humaniq\Standards\Checks\NlStagiairChecks;
 use OCA\Humaniq\Standards\RuleEngine;
+use OCA\Humaniq\Standards\TableCheckRegistry;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for NlStagiairChecks (raw predicates + through the REAL RuleEngine).
  *
- * @spec openspec/changes/stagiair-bbl-admin/specs/stagiair-bbl-admin/spec.md
+ * @spec openspec/specs/stagiair-bbl-admin/spec.md
  */
 class NlStagiairChecksTest extends TestCase {
 
@@ -69,8 +70,10 @@ class NlStagiairChecksTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		RuleEngine::reset();
-		$this->stagiairChecks = NlStagiairChecks::checks()['Stagiair'];
-		$this->contractChecks = NlStagiairChecks::checks()['EmploymentContract'];
+		// The engine's table path: derive, then the shared Dmn evaluator.
+		$registered = TableCheckRegistry::checks([NlStagiairChecks::class]);
+		$this->stagiairChecks = array_map(static fn (callable $predicate): callable => static fn (array $o): bool => $predicate($o, ['jurisdiction' => 'NL']), $registered['Stagiair']);
+		$this->contractChecks = array_map(static fn (callable $predicate): callable => static fn (array $o): bool => $predicate($o, ['jurisdiction' => 'NL']), $registered['EmploymentContract']);
 
 	}//end setUp()
 

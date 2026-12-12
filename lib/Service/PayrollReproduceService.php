@@ -3,6 +3,9 @@
 /**
  * Payroll Reproduce Service
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * `occ humaniq:payroll:reproduce --payslip <uuid>` (audit-trail-payroll
  * design.md D1, REQ-AUDP-002, fixing hrmq#98): reloads a sealed Payslip's
  * stored `engineInputSnapshot` — NEVER the live Employee/EmploymentContract
@@ -15,11 +18,14 @@
  *
  * `PayrollCalculator` is never modified and stays pure (design.md, this
  * service only calls its existing public `calculate()`); post-tax folds this
- * service is not the engine's business (`retroAdjustment`/`leaveBuySell`/
- * `loonbeslag`) are read back from the SEALED payslip itself — they are
+ * service is not the engine's business (`retroAdjustment`/`loonbeslag`) are
+ * read back from the SEALED payslip itself — they are
  * independently-settled figures the engine never computed and an Employee/
  * Contract edit cannot affect, so folding them back onto the recomputed
- * engine net is the correct like-for-like comparison, not a shortcut.
+ * engine net is the correct like-for-like comparison, not a shortcut. A
+ * settled leave buy/sell (`leaveBuySell`) is NOT a post-tax fold: it entered
+ * the engine's gross (humaniq#513), so the stored snapshot already carries it
+ * and adding it onto net again would double it.
  *
  * @category Service
  * @package  OCA\Humaniq\Service
@@ -28,18 +34,16 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/audit-trail-payroll/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
+ * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
  */
 
 declare(strict_types=1);
 
 namespace OCA\Humaniq\Service;
 
+use OCA\Humaniq\Kernel\Contracts\PayrollReproduceServiceInterface;
 use OCA\Humaniq\Payroll\CalculationInput;
 use OCA\Humaniq\Payroll\CalculationResult;
 use OCA\Humaniq\Payroll\PackRepository;
@@ -47,13 +51,15 @@ use OCA\Humaniq\Payroll\PayrollCalculator;
 use OCA\Humaniq\Payroll\TaxTables;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
+use OCA\Humaniq\Support\ResolvesObjectService;
 
 /**
  * Recomputes a sealed Payslip from its own stored `engineInputSnapshot` and
  * compares the result cents-exact against the stored figures.
  */
-final class PayrollReproduceService {
+final class PayrollReproduceService implements PayrollReproduceServiceInterface {
+
+	use ResolvesObjectService;
 
 	/**
 	 * @var string
@@ -114,7 +120,7 @@ final class PayrollReproduceService {
 	 *
 	 * @return array<string, mixed> `{payslipId, status: reproduced|mismatch|refused, message, mismatches}`.
 	 *
-	 * @spec openspec/changes/audit-trail-payroll/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
+	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
 	 */
 	public function reproduce(string $payslipId): array {
 		$payslipId = trim($payslipId);
@@ -294,12 +300,13 @@ final class PayrollReproduceService {
 	 * `nettoPay` included.
 	 *
 	 * `nettoPay` folds the already-sealed, engine-independent post-tax
-	 * components (`retroAdjustment`/`leaveBuySell`/`loonbeslag`) back onto
-	 * the recomputed engine net — those deltas are settled elsewhere
-	 * (PayrollAdjustment/LeaveTransaction/Loonbeslag), never affected by an
+	 * components (`retroAdjustment`/`loonbeslag`) back onto the recomputed
+	 * engine net — those deltas are settled elsewhere
+	 * (PayrollAdjustment/Loonbeslag), never affected by an
 	 * Employee/Contract edit, so re-adding the SAME stored deltas is the
 	 * correct like-for-like comparison, not a shortcut around the
-	 * reproducibility check.
+	 * reproducibility check. `leaveBuySell` is not re-added: it is part of
+	 * the snapshot's gross (humaniq#513), so the recomputed net carries it.
 	 *
 	 * @param array<string, mixed> $payslip The Payslip row (for the post-tax fold amounts).
 	 * @param CalculationResult $result The freshly recomputed result.
@@ -315,7 +322,6 @@ final class PayrollReproduceService {
 		$expected['nettoPay'] = $this->euros(
 			$result->nettoPayCents
 				+ $this->centsOf($payslip['retroAdjustment'] ?? null)
-				+ $this->centsOf($payslip['leaveBuySell'] ?? null)
 				- $this->centsOf($payslip['loonbeslag'] ?? null)
 		);
 
@@ -343,7 +349,7 @@ final class PayrollReproduceService {
 	/**
 	 * A stored euro amount as integer cents, treating null/non-numeric as 0
 	 * (the payslip's own null-means-not-applicable convention for
-	 * retroAdjustment/leaveBuySell/loonbeslag).
+	 * retroAdjustment/loonbeslag).
 	 *
 	 * @param mixed $value The stored field value.
 	 *
@@ -391,13 +397,7 @@ final class PayrollReproduceService {
 			return null;
 		}
 
-		foreach ($this->loadAll($schema) as $row) {
-			if ($this->idOf($row) === $id) {
-				return $row;
-			}
-		}
-
-		return null;
+		return RegisterRows::byId($this->loadAll($schema), $id);
 	}//end findById()
 
 	/**
@@ -409,73 +409,19 @@ final class PayrollReproduceService {
 	 */
 	private function loadAll(string $schema): array {
 		try {
-			$rows = $this->objectService()->setRegister($this->register())->setSchema($schema)->findAll(['limit' => self::LIMIT]);
+			// Read past the per-field strip (compliance-roles-and-field-access
+			// D6): an audit that is shown no BSN, salary or payslip amount would
+			// report them all missing, and under occ there is no user to show
+			// them to. Rows are unaffected: no humaniq schema declares
+			// object-level authorization.
+			$rows = $this->objectService()->setRegister($this->register())->setSchema($schema)->findAll(['limit' => self::LIMIT], false);
 		} catch (\Throwable $e) {
 			$this->logger->warning('PayrollReproduceService: kon ' . $schema . ' niet laden: ' . $e->getMessage());
 			return [];
 		}
 
-		$out = [];
-		foreach ((is_array($rows) === true ? $rows : []) as $row) {
-			$out[] = $this->toArray($row);
-		}
-
-		return $out;
+		return RegisterRows::fromRows($rows);
 	}//end loadAll()
-
-	/**
-	 * Normalise an ObjectService row (entity or array) to a plain array.
-	 *
-	 * @param mixed $row The row.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function toArray(mixed $row): array {
-		if (is_array($row) === true) {
-			return $row;
-		}
-
-		if (is_object($row) === false) {
-			return [];
-		}
-
-		if (method_exists($row, 'jsonSerialize') === true) {
-			return (array)$row->jsonSerialize();
-		}
-
-		if (method_exists($row, 'getObject') === true) {
-			return (array)$row->getObject();
-		}
-
-		return [];
-	}//end toArray()
-
-	/**
-	 * @param array<string, mixed> $row The row.
-	 *
-	 * @return string
-	 */
-	private function idOf(array $row): string {
-		return (string)($row['id'] ?? $row['@self']['id'] ?? '');
-	}//end idOf()
-
-	/**
-	 * @return mixed The OpenRegister ObjectService.
-	 */
-	private function objectService(): mixed {
-		// ADR-083: establish availability before reaching. Unguarded, an
-		// instance without OpenRegister gets a container exception naming a
-		// class the admin has never heard of; guarded, it is told which app to
-		// install — which is rule 3's promise that the app still explains
-		// itself.
-		if ($this->settingsService->isOpenRegisterAvailable() === false) {
-			throw new RuntimeException(
-				'humaniq requires the OpenRegister app, which is not installed on this instance.'
-			);
-		}
-
-		return $this->container->get('OCA\OpenRegister\Service\ObjectService');
-	}//end objectService()
 
 	/**
 	 * @return string The configured humaniq register slug.
@@ -483,5 +429,4 @@ final class PayrollReproduceService {
 	private function register(): string {
 		return $this->settingsService->getRegisterSlug();
 	}//end register()
-
 }//end class

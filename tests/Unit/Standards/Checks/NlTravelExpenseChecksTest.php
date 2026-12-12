@@ -33,6 +33,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Standards\Checks;
 
 use OCA\Humaniq\Standards\Checks\NlTravelExpenseChecks;
+use OCA\Humaniq\Standards\TableCheckRegistry;
 use OCA\Humaniq\Standards\RuleCatalogue;
 use OCA\Humaniq\Standards\RuleEngine;
 use PHPUnit\Framework\TestCase;
@@ -46,6 +47,19 @@ class NlTravelExpenseChecksTest extends TestCase {
 
 	private const RULE_ID = 'nl-reiskosten-onbelast-tarief';
 
+
+	/**
+	 * The rule as the engine runs it (the table path), with the context
+	 * optional as it was for the object-local closure.
+	 *
+	 * @return callable
+	 */
+	private static function tablePredicate(): callable {
+		$predicate = TableCheckRegistry::checks([NlTravelExpenseChecks::class])['Expense'][self::RULE_ID];
+
+		return static fn (array $o, array $c = []): bool => $predicate($o, $c);
+
+	}//end tablePredicate()
 	/**
 	 * Reset every statically-memoised layer so each test loads the real
 	 * catalogue/corpus fresh.
@@ -66,6 +80,58 @@ class NlTravelExpenseChecksTest extends TestCase {
 		RuleCatalogue::reset();
 
 	}//end tearDown()
+
+	/**
+	 * The check's verdict for every shape of expense, around the rate.
+	 *
+	 * @return void
+	 */
+	public function testTheVerdictForEveryShapeOfExpense(): void {
+		$check = self::tablePredicate();
+		$trip = ['category' => 'travel', 'travelType' => 'business', 'distanceKm' => 100, 'amount' => 23];
+		$cases = [
+			'at-rate' => $trip,
+			'over-rate' => array_merge($trip, ['amount' => 23.5]),
+			'commute-over' => array_merge($trip, ['travelType' => 'commute', 'amount' => '40']),
+			'other-category' => array_merge($trip, ['category' => 'meal', 'amount' => 999]),
+			'private-trip' => array_merge($trip, ['travelType' => 'private', 'amount' => 999]),
+			'no-type' => array_merge($trip, ['travelType' => null, 'amount' => 999]),
+			'zero-distance' => array_merge($trip, ['distanceKm' => 0, 'amount' => 999]),
+			'text-distance' => array_merge($trip, ['distanceKm' => 'ver', 'amount' => 999]),
+			'no-amount' => array_merge($trip, ['amount' => null]),
+			'taxable-part' => array_merge($trip, ['amount' => 40, 'taxableAmount' => 17]),
+			'taxable-short' => array_merge($trip, ['amount' => 40, 'taxableAmount' => '16.5']),
+			'taxable-zero' => array_merge($trip, ['amount' => 40, 'taxableAmount' => 0]),
+			'taxable-text' => array_merge($trip, ['amount' => 40, 'taxableAmount' => 'x']),
+			'taxable-negative' => array_merge($trip, ['amount' => 20, 'taxableAmount' => -5]),
+			'empty' => [],
+		];
+		$got = [];
+		foreach ($cases as $name => $expense) {
+			$got[$name] = $check($expense);
+		}
+
+		$this->assertSame(
+			[
+				'at-rate' => true,
+				'over-rate' => false,
+				'commute-over' => false,
+				'other-category' => true,
+				'private-trip' => true,
+				'no-type' => true,
+				'zero-distance' => true,
+				'text-distance' => true,
+				'no-amount' => true,
+				'taxable-part' => true,
+				'taxable-short' => false,
+				'taxable-zero' => false,
+				'taxable-text' => false,
+				'taxable-negative' => true,
+				'empty' => true,
+			],
+			$got
+		);
+	}//end testTheVerdictForEveryShapeOfExpense()
 
 	/**
 	 * Whether the evaluated violations contain a given rule id.
@@ -114,7 +180,7 @@ class NlTravelExpenseChecksTest extends TestCase {
 	 * @spec openspec/changes/mileage-rules/specs/mileage-rules/spec.md#REQ-MILE-003
 	 */
 	public function testRuleIsReachableFromTheEngine(): void {
-		$this->assertArrayHasKey(self::RULE_ID, (NlTravelExpenseChecks::checks()['Expense'] ?? []));
+		$this->assertArrayHasKey(self::RULE_ID, (NlTravelExpenseChecks::tables()['Expense'] ?? []));
 		$this->assertContains(self::RULE_ID, RuleEngine::checkedRuleIds());
 		$this->assertContains('Expense', RuleEngine::supportedTypes());
 
@@ -168,6 +234,32 @@ class NlTravelExpenseChecksTest extends TestCase {
 		$this->assertSame('mandatory', $violation->severity);
 
 	}//end testOverRateMileageClaimViolates()
+
+	/**
+	 * expenses-travel-calculation: an employer may pay above the tax-free
+	 * rate when the excess is recorded as taxable. The claim humaniq computed
+	 * at 0,30/km carries a taxable part of 7,00 and passes; a taxable part that
+	 * does not cover the excess still violates.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/expenses-travel-calculation/spec.md#REQ-TRV-001
+	 */
+	public function testAnOverRateClaimWhoseExcessIsTaxedPasses(): void {
+		$expense = [
+			'category' => 'travel',
+			'travelType' => 'business',
+			'distanceKm' => 100,
+			'amount' => 30.00,
+			'taxFreeAmount' => 23.00,
+			'taxableAmount' => 7.00,
+		];
+		$this->assertFalse($this->hasViolation(RuleEngine::evaluate('Expense', $expense, ['jurisdiction' => 'NL']), self::RULE_ID));
+
+		$expense['taxableAmount'] = 2.00;
+		$this->assertTrue($this->hasViolation(RuleEngine::evaluate('Expense', $expense, ['jurisdiction' => 'NL']), self::RULE_ID));
+
+	}//end testAnOverRateClaimWhoseExcessIsTaxedPasses()
 
 	/**
 	 * REQ-MILE-003 "At-or-under-rate mileage claim passes": the same claim at
@@ -319,7 +411,7 @@ class NlTravelExpenseChecksTest extends TestCase {
 	 * @spec openspec/changes/mileage-rules/specs/mileage-rules/spec.md#REQ-MILE-003
 	 */
 	public function testPredicateContractToleratesMissingContext(): void {
-		$checks = NlTravelExpenseChecks::checks()['Expense'][self::RULE_ID];
+		$checks = self::tablePredicate();
 		$expense = [
 			'category' => 'travel',
 			'travelType' => 'business',
@@ -331,5 +423,62 @@ class NlTravelExpenseChecksTest extends TestCase {
 		$this->assertFalse($checks($expense, []), 'EUR 0,30/km still violates when $context is empty -- the predicate does not depend on context.');
 
 	}//end testPredicateContractToleratesMissingContext()
+	/**
+	 * The rate is read from the corpus on every call: taxFreeRatePerKm()
+	 * returns it, and a corpus that raises it to EUR 0,30/km clears a claim
+	 * the shipped EUR 0,23/km flags.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/expenses-travel-calculation/spec.md#REQ-TRV-001
+	 */
+	public function testTheRateIsReadFromTheCorpusOnEveryCall(): void {
+		$check = self::tablePredicate();
+		$claim = ['category' => 'travel', 'travelType' => 'business', 'distanceKm' => 100, 'amount' => 30];
+
+		$this->assertSame(0.23, NlTravelExpenseChecks::taxFreeRatePerKm());
+		$this->assertFalse($check($claim));
+
+		CatalogueOverride::rewrite(
+			self::RULE_ID,
+			static function (array $rule): array {
+				$rule['parameters']['rateEurPerKm'] = '0.30';
+				return $rule;
+			}
+		);
+		$this->assertSame(0.30, NlTravelExpenseChecks::taxFreeRatePerKm());
+		$this->assertTrue($check($claim));
+		$this->assertFalse($check(array_merge($claim, ['amount' => 31])));
+
+	}//end testTheRateIsReadFromTheCorpusOnEveryCall()
+
+	/**
+	 * Without a readable corpus rate (rule missing, parameters not an object,
+	 * or a non-numeric rate) there is no rate to hold a claim to: the rate is
+	 * null and even a far over-rate claim passes vacuously.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableCorpusRateMakesTheCheckVacuous(): void {
+		$check = self::tablePredicate();
+		$overRate = ['category' => 'travel', 'travelType' => 'commute', 'distanceKm' => 10, 'amount' => 50];
+		$shapes = [
+			'missing' => null,
+			'no-parameters' => static fn (array $rule): array => array_merge($rule, ['parameters' => null]),
+			'text-rate' => static fn (array $rule): array => array_merge($rule, ['parameters' => ['rateEurPerKm' => 'zie besluit']]),
+		];
+
+		foreach ($shapes as $shape => $rewrite) {
+			if ($rewrite === null) {
+				CatalogueOverride::without(self::RULE_ID);
+			} else {
+				CatalogueOverride::rewrite(self::RULE_ID, $rewrite);
+			}
+
+			$this->assertNull(NlTravelExpenseChecks::taxFreeRatePerKm(), $shape);
+			$this->assertTrue($check($overRate), $shape);
+		}
+
+	}//end testAnUnreadableCorpusRateMakesTheCheckVacuous()
 
 }//end class

@@ -29,7 +29,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/receipt-ocr/specs/receipt-ocr/spec.md#REQ-RCPT-006
+ * @spec openspec/specs/receipt-ocr/spec.md#REQ-RCPT-006
  */
 
 declare(strict_types=1);
@@ -50,7 +50,7 @@ use Symfony\Component\Console\Output\BufferedOutput;
 /**
  * Tests for ExpenseExtractReceiptCommand.
  *
- * @spec openspec/changes/receipt-ocr/specs/receipt-ocr/spec.md#REQ-RCPT-006
+ * @spec openspec/specs/receipt-ocr/spec.md#REQ-RCPT-006
  */
 class ExpenseExtractReceiptCommandTest extends TestCase {
 
@@ -135,6 +135,51 @@ class ExpenseExtractReceiptCommandTest extends TestCase {
 		$this->assertSame(1, $exit, 'A failed outcome still exits 1, even though the session was established fine.');
 
 	}//end testExpenseOptionNarrowsBacklogCall()
+
+	/**
+	 * Every outcome is reported on its own line, failures as errors, followed by the totals.
+	 *
+	 * @return void
+	 */
+	public function testOutcomesReportedWithTotals(): void {
+		$service = $this->createMock(ReceiptExtractionService::class);
+		$service->method('backlog')->willReturn([
+			['expenseId' => 'exp-1', 'status' => 'extracted', 'message' => 'ok', 'receiptExtractionId' => 're-1'],
+			['expenseId' => 'exp-2', 'status' => 'failed', 'message' => 'kapot', 'receiptExtractionId' => 're-2'],
+		]);
+
+		$command = new ExpenseExtractReceiptCommand($service, $this->succeedingSessionResolver());
+		$output  = new BufferedOutput();
+		$exit    = $command->run(new ArrayInput(['--as-user' => 'admin', '--expense' => '  '], $command->getDefinition()), $output);
+
+		$this->assertSame(1, $exit);
+		$this->assertSame(
+			"Humaniq receipt-extractie\n"
+			."  expense exp-1: extracted — ok\n"
+			."  expense exp-2: failed — kapot\n"
+			."  2 poging(en) verwerkt, 1 mislukt.\n",
+			$output->fetch()
+		);
+
+	}//end testOutcomesReportedWithTotals()
+
+	/**
+	 * An empty backlog is reported and exits 0.
+	 *
+	 * @return void
+	 */
+	public function testEmptyBacklogReportedAndExitsZero(): void {
+		$service = $this->createMock(ReceiptExtractionService::class);
+		$service->expects($this->once())->method('backlog')->with(null, 'admin')->willReturn([]);
+
+		$command = new ExpenseExtractReceiptCommand($service, $this->succeedingSessionResolver());
+		$output  = new BufferedOutput();
+		$exit    = $command->run(new ArrayInput(['--as-user' => 'admin'], $command->getDefinition()), $output);
+
+		$this->assertSame(0, $exit);
+		$this->assertSame("Humaniq receipt-extractie\n  geen declaraties geselecteerd voor de backlog.\n", $output->fetch());
+
+	}//end testEmptyBacklogReportedAndExitsZero()
 
 	/**
 	 * A REAL PrivilegedSessionResolver whose establish() always fails

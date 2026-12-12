@@ -34,40 +34,35 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Controller;
 
 use OCA\Humaniq\AppInfo\Application;
-use OCA\Humaniq\Service\InterviewCalendarService;
+use OCA\Humaniq\Kernel\Contracts\InterviewCalendarServiceInterface;
+use OCA\Humaniq\Service\CallerContext;
 use OCA\Humaniq\Service\SettingsService;
+use OCA\Humaniq\Support\ConvertsRowsToArrays;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
-use OCP\IGroupManager;
 use OCP\IRequest;
-use OCP\IUserSession;
-use Psr\Container\ContainerInterface;
-use Psr\Log\LoggerInterface;
 
 /**
  * Guarded endpoint that triggers a single Interview-to-calendar sync attempt.
  */
 class InterviewController extends Controller {
 
+	use ConvertsRowsToArrays;
+
 	/**
 	 * @param IRequest $request The request object.
-	 * @param ContainerInterface $container DI container for the RBAC-guarded ObjectService resolve.
-	 * @param InterviewCalendarService $interviewCalendarService The interview-calendar-sync service.
+	 * @param InterviewCalendarServiceInterface $interviewCalendarService The interview-calendar-sync service.
 	 * @param SettingsService $settingsService The register-slug source.
-	 * @param IUserSession $userSession The current user session (admin/HR check).
-	 * @param IGroupManager $groupManager To check the caller's admin membership (admin/HR gate).
-	 * @param LoggerInterface $logger Logger.
+	 * @param CallerContext $caller The signed-in caller, their roles, the container and the logger.
 	 */
 	public function __construct(
 		IRequest $request,
-		private readonly ContainerInterface $container,
-		private readonly InterviewCalendarService $interviewCalendarService,
+		private readonly InterviewCalendarServiceInterface $interviewCalendarService,
 		private readonly SettingsService $settingsService,
-		private readonly IUserSession $userSession,
-		private readonly IGroupManager $groupManager,
-		private readonly LoggerInterface $logger,
+		private readonly CallerContext $caller,
 	) {
 		parent::__construct(appName: Application::APP_ID, request: $request);
 
@@ -88,7 +83,7 @@ class InterviewController extends Controller {
 	#[NoAdminRequired]
 	public function sync(?string $interviewId = null): JSONResponse {
 		if ($this->isAdminOrHr() === false) {
-			return new JSONResponse(['error' => 'Alleen beheerders/HR mogen een gesprek naar de agenda synchroniseren.'], Http::STATUS_FORBIDDEN);
+			return new JSONResponse(['error' => 'Alleen HR en beheerders mogen een gesprek naar de agenda synchroniseren.'], Http::STATUS_FORBIDDEN);
 		}
 
 		$interviewId = trim((string)$interviewId);
@@ -111,19 +106,20 @@ class InterviewController extends Controller {
 	}//end sync()
 
 	/**
-	 * Whether the current caller is a Nextcloud admin -- the admin/HR gate
-	 * (the `PayrollController::isAdminOrHr()` precedent; no dedicated "HR"
-	 * Nextcloud group exists yet).
+	 * Whether the caller may take HR actions: a member of the `humaniq-hr`
+	 * group or a Nextcloud administrator (compliance-roles-and-field-access D2).
 	 *
 	 * @return bool
+	 *
+	 * @spec openspec/specs/humaniq-roles-and-field-access/spec.md#REQ-RFA-001
 	 */
 	private function isAdminOrHr(): bool {
-		$uid = $this->userSession->getUser()?->getUID();
+		$uid = $this->caller->userSession->getUser()?->getUID();
 		if ($uid === null || $uid === '') {
 			return false;
 		}
 
-		return $this->groupManager->isAdmin($uid);
+		return $this->caller->roles->isHr($uid);
 	}//end isAdminOrHr()
 
 	/**
@@ -148,18 +144,20 @@ class InterviewController extends Controller {
 		// endpoint cannot install anything, and "cannot be resolved" is exactly
 		// the outcome the catch below already collapses to.
 		if ($this->settingsService->isOpenRegisterAvailable() === false) {
-			$this->logger->info('InterviewController: OpenRegister is niet beschikbaar; interview ' . $interviewId . ' kan niet worden opgehaald.');
+			$this->caller->logger->info('InterviewController: OpenRegister is niet beschikbaar; een interview kan niet worden opgehaald.');
 			return null;
 		}
 
 		try {
 			$interview = $this->objectService()->find(
 				id: $interviewId,
-				register: $this->settingsService->getRegisterSlug(),
-				schema: 'Interview'
+				options: new ObjectFindOptions(
+					register: $this->settingsService->getRegisterSlug(),
+					schema: 'Interview'
+				)
 			);
 		} catch (\Throwable $e) {
-			$this->logger->info('InterviewController: interview ' . $interviewId . ' kon niet worden opgehaald: ' . $e->getMessage());
+			$this->caller->logger->warning('InterviewController: an interview lookup failed and is answered as not found.', ['exceptionClass' => $e::class]);
 			return null;
 		}
 
@@ -176,26 +174,7 @@ class InterviewController extends Controller {
 	private function objectService(): mixed {
 		// Availability is established by the sole caller, authorizeInterview(),
 		// before it reaches here (ADR-083).
-		return $this->container->get('OCA\OpenRegister\Service\ObjectService');
+		return $this->caller->container->get('OCA\OpenRegister\Service\ObjectService');
 	}//end objectService()
-
-	/**
-	 * Normalise an ObjectService row (entity or array) to an array.
-	 *
-	 * @param mixed $row The row.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function toArray(mixed $row): array {
-		if (is_array($row) === true) {
-			return $row;
-		}
-
-		if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
-			return (array)$row->jsonSerialize();
-		}
-
-		return [];
-	}//end toArray()
 
 }//end class

@@ -30,14 +30,14 @@
  * @link https://conduction.nl
  *
  * @spec openspec/changes/archive/2026-07-13-hrmq-docudesk-documents/specs/hrmq-docudesk-documents/spec.md#REQ-HDD-007
- * @spec openspec/changes/payslip-pdf-docudesk/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-003
+ * @spec openspec/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-003
  */
 
 declare(strict_types=1);
 
 namespace OCA\Humaniq\Command;
 
-use OCA\Humaniq\Service\HrDocumentService;
+use OCA\Humaniq\Kernel\Contracts\HrDocumentServiceInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -70,10 +70,12 @@ class DocumentsGenerateCommand extends Command {
 	private const FAILURE_STATUSES = ['failed', 'usage-error'];
 
 	/**
-	 * @param HrDocumentService $service The document-generation service.
+	 * @param HrDocumentServiceInterface $service         The document-generation service.
+	 * @param PrivilegedSessionResolver  $sessionResolver Establishes the --as-user session the run renders as.
 	 */
 	public function __construct(
-		private readonly HrDocumentService $service,
+		private readonly HrDocumentServiceInterface $service,
+		private readonly PrivilegedSessionResolver $sessionResolver,
 	) {
 		parent::__construct();
 
@@ -92,7 +94,8 @@ class DocumentsGenerateCommand extends Command {
 			->addOption('type', null, InputOption::VALUE_REQUIRED, 'Document type (arbeidsovereenkomst|aanbiedingsbrief|werkgeversverklaring|getuigschrift|loonstrook|jaaropgaaf).')
 			->addOption('employee', null, InputOption::VALUE_REQUIRED, 'Restrict to one Employee id (required for employee-level letter types).')
 			->addOption('period', null, InputOption::VALUE_REQUIRED, 'Restrict the loonstrook backlog to one YYYY-MM period (--type loonstrook only).')
-			->addOption('year', null, InputOption::VALUE_REQUIRED, 'The year to aggregate/render (--type jaaropgaaf only; required for that type).');
+			->addOption('year', null, InputOption::VALUE_REQUIRED, 'The year to aggregate/render (--type jaaropgaaf only; required for that type).')
+			->addOption('as-user', null, InputOption::VALUE_REQUIRED, 'The Nextcloud administrator uid the run renders as. A console process has no user, and docudesk\'s templates are readable only by a signed-in user.');
 
 	}//end configure()
 
@@ -103,27 +106,29 @@ class DocumentsGenerateCommand extends Command {
 	 * @return int 0 when every attempt ends generated/already-generated/skipped-no-docudesk, 1 when any ends failed/usage-error.
 	 *
 	 * @spec openspec/changes/archive/2026-07-13-hrmq-docudesk-documents/specs/hrmq-docudesk-documents/spec.md#REQ-HDD-007
-	 * @spec openspec/changes/payslip-pdf-docudesk/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-003
+	 * @spec openspec/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-003
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
-		$typeOption = $input->getOption('type');
-		$type = (is_string($typeOption) === true && trim($typeOption) !== '') ? trim($typeOption) : null;
+		$type = CommandOptions::trimmed($input, 'type');
 
 		if ($type !== null && in_array($type, self::DOCUMENT_TYPES, true) === false) {
 			$output->writeln('<error>Onbekend documenttype "' . $type . '".</error>');
 			return 1;
 		}
 
-		$employeeOption = $input->getOption('employee');
-		$employeeId = (is_string($employeeOption) === true && trim($employeeOption) !== '') ? trim($employeeOption) : null;
+		// A console process has no user, and docudesk refuses its templates to
+		// an anonymous reader: without a session every attempt fails. The
+		// option stays optional so the command line REQ-HDD-007 names still runs.
+		if ($input->getOption('as-user') !== null && $this->sessionResolver->refuses($input, $output) === true) {
+			return 1;
+		}
 
-		$periodOption = $input->getOption('period');
-		$period = (is_string($periodOption) === true && trim($periodOption) !== '') ? trim($periodOption) : null;
-
-		$yearOption = $input->getOption('year');
-		$year = (is_string($yearOption) === true && trim($yearOption) !== '') ? trim($yearOption) : null;
-
-		$results = $this->service->generateBacklog($type, $employeeId, $period, $year);
+		$results = $this->service->generateBacklog(
+			$type,
+			CommandOptions::trimmed($input, 'employee'),
+			CommandOptions::trimmed($input, 'period'),
+			CommandOptions::trimmed($input, 'year')
+		);
 
 		$output->writeln('<info>Humaniq documentgeneratie</info>');
 
@@ -132,31 +137,29 @@ class DocumentsGenerateCommand extends Command {
 			return 0;
 		}
 
-		$failed = 0;
-		foreach ($results as $result) {
-			$status = (string)$result['status'];
-			$contractBit = $result['contractId'] !== null ? (' / contract ' . $result['contractId']) : '';
-			$line = sprintf(
-				'  employee %s%s (%s): %s — %s',
-				(string)$result['employeeId'],
-				$contractBit,
-				(string)$result['documentType'],
-				$status,
-				(string)$result['message']
-			);
-
-			if (in_array($status, self::FAILURE_STATUSES, true) === true) {
-				$failed++;
-				$output->writeln('<error>' . $line . '</error>');
-				continue;
-			}
-
-			$output->writeln($line);
-		}
-
-		$output->writeln(sprintf('  %d poging(en) verwerkt, %d mislukt.', count($results), $failed));
-
-		return $failed > 0 ? 1 : 0;
+		return (new BacklogReport($output, self::FAILURE_STATUSES))->exitCode($results, self::describeAttempt(...));
 	}//end execute()
+
+	/**
+	 * The report line for one generation attempt.
+	 *
+	 * @param array<string, mixed> $result The attempt.
+	 * @param string               $status The attempt's status.
+	 *
+	 * @return string
+	 */
+	private static function describeAttempt(array $result, string $status): string {
+		$contractBit = $result['contractId'] !== null ? (' / contract ' . $result['contractId']) : '';
+
+		return sprintf(
+			'  employee %s%s (%s): %s — %s',
+			(string)$result['employeeId'],
+			$contractBit,
+			(string)$result['documentType'],
+			$status,
+			(string)$result['message']
+		);
+
+	}//end describeAttempt()
 
 }//end class

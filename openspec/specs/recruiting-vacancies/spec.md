@@ -21,8 +21,9 @@ candidate list via the related panel, and a seeded published vacancy.
 Grounded in the 2026-07-12 market deep-research (Spectr
 `hrmq-insight-ranked-buildlist`, rank 6): Personio and BambooHR ship an ATS
 as a core SMB-suite module; Krip — the only generic Nextcloud HR app — has
-none. External multiposting (werk.nl/LinkedIn via OpenConnector) and the
-public career page (portaliq per ADR-046) are explicitly out of scope.
+none. External multiposting (werk.nl/LinkedIn via OpenConnector) was out of
+scope here. The public career page is served by portaliq from humaniq's
+candidate audience (portal-audiences, hiring-portal-audiences 2026-09-30).
 
 ## Requirements
 
@@ -61,7 +62,6 @@ A new fragment `lib/Settings/register.d/hr-ats.json` (`x-humaniq-fragment: hr-at
 The manifest SHALL add, under the group: `Vacancies` (index over `Vacancy`, route `/vacancies`: columns `title`, `department`, `status`, `publishedDate`, `closingDate`; filters `status`, `department`; sort `publishedDate` desc) and `VacancyDetail` (detail over `Vacancy`, route `/vacancies/:id`) carrying: a "Vacancy" data widget (all fields), a related widget "Sollicitaties" (incoming `Application.vacancyId` references resolve here — the per-vacancy candidate list), `lifecycleActions` exposing **exactly** `publiceren` ("Publiceren", from `concept`) and `sluiten` ("Sluiten", from `gepubliceerd`) — no invented edges — and an audit-history sidebar tab.
 
 #### Scenario: Detail page walks the publish workflow
-@e2e exclude declarative widget wiring is covered by the shared CnPageRenderer library tests; app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 - **GIVEN** a Vacancy in status `concept` opened on `VacancyDetail`
 - **WHEN** the user executes Publiceren
 - **THEN** the page reflects status `gepubliceerd` and offers Sluiten
@@ -77,3 +77,17 @@ The manifest SHALL add, under the group: `Vacancies` (index over `Vacancy`, rout
 #### Scenario: Idempotent seed
 - **WHEN** the register Repair import runs twice
 - **THEN** the vacancy exists exactly once
+
+### Requirement: A published vacancy SHALL be readable without signing in (REQ-RCV-005)
+
+The `Vacancy` read rule SHALL admit the `public` group only through a match on `status`
+`gepubliceerd`, next to HR and the signed-in match, so an anonymous job-board feed (integriq,
+ADR-091 decision 5) and the public careers page list published vacancies on every read path. The
+data owner declares what is public; no consumer reads vacancies in system context. A vacancy in
+`concept` or `gesloten` stays HR-only. (Decision Ruben, 25 Nov 2026.)
+
+#### Scenario: An anonymous feed lists only published vacancies
+@e2e tests/e2e/spec-coverage/vacancy-public-read.spec.ts
+- **GIVEN** a vacancy with status `gepubliceerd` and one with status `concept`
+- **WHEN** an anonymous caller lists `Vacancy` objects
+- **THEN** only the published vacancy is returned

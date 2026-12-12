@@ -22,7 +22,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/asset-management-mvp/specs/asset-management/spec.md#REQ-AST-005
+ * @spec openspec/specs/asset-management/spec.md#REQ-AST-005
  */
 
 declare(strict_types=1);
@@ -30,12 +30,13 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Standards\Checks;
 
 use OCA\Humaniq\Standards\Checks\NlAssetChecks;
+use OCA\Humaniq\Standards\TableCheckRegistry;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for NlAssetChecks.
  *
- * @spec openspec/changes/asset-management-mvp/specs/asset-management/spec.md#REQ-AST-005
+ * @spec openspec/specs/asset-management/spec.md#REQ-AST-005
  */
 class NlAssetChecksTest extends TestCase {
 
@@ -50,7 +51,10 @@ class NlAssetChecksTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->checks = NlAssetChecks::checks()['AssetAssignment'];
+		$this->checks = array_map(
+			static fn (callable $predicate): callable => static fn (array $o, array $c = []): bool => $predicate($o, $c),
+			TableCheckRegistry::checks([NlAssetChecks::class])['AssetAssignment']
+		);
 
 	}//end setUp()
 
@@ -291,5 +295,32 @@ class NlAssetChecksTest extends TestCase {
 		$this->assertTrue(($this->checks['nl-asset-inname-bij-offboarding'])($assignment, $context));
 
 	}//end testClosedAssignmentNeverChecksOffboardingCompletion()
+	/**
+	 * An open assignment with no employeeId cannot be matched to an
+	 * offboarding case: not an inname violation, whatever the index holds.
+	 *
+	 * @return void
+	 */
+	public function testOpenAssignmentWithoutAnEmployeeIdSkipsTheOffboardingCheck(): void {
+		$assignment = $this->assignment(['employeeId' => '  ', 'returnedOn' => null]);
+		$context = $this->context([], [], ['' => date('Y-m-d', strtotime('-1 day')), '  ' => date('Y-m-d', strtotime('-1 day'))]);
+
+		$this->assertTrue(($this->checks['nl-asset-inname-bij-offboarding'])($assignment, $context));
+
+	}//end testOpenAssignmentWithoutAnEmployeeIdSkipsTheOffboardingCheck()
+
+	/**
+	 * An offboarding planned-completion date that is not a date cannot have
+	 * passed: not an inname violation.
+	 *
+	 * @return void
+	 */
+	public function testOpenAssignmentWithAnUnparseableOffboardingCompletionSatisfied(): void {
+		$assignment = $this->assignment(['employeeId' => 'employee-jansen', 'returnedOn' => null]);
+		$context = $this->context([], [], ['employee-jansen' => 'onbekend']);
+
+		$this->assertTrue(($this->checks['nl-asset-inname-bij-offboarding'])($assignment, $context));
+
+	}//end testOpenAssignmentWithAnUnparseableOffboardingCompletionSatisfied()
 
 }//end class

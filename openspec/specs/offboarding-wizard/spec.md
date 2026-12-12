@@ -139,7 +139,6 @@ New auto-discovered provider `lib/Standards/Checks/NlOffboardingChecks.php` (imp
 - **THEN** it exits 0
 
 #### Scenario: Detail page drives the lifecycle
-@e2e exclude declarative widget wiring is covered by the shared CnPageRenderer library tests; app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 - **GIVEN** a case in status `aangekondigd` opened on `OffboardingDetail`
 - **WHEN** the user executes Afronding plannen
 - **THEN** the page reflects status `afronding_gepland` and offers Eindafrekening gereedmelden

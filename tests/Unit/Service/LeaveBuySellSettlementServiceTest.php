@@ -38,6 +38,8 @@ use OCA\Humaniq\Service\SettingsService;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests for LeaveBuySellSettlementService.
@@ -114,7 +116,9 @@ class LeaveBuySellSettlementServiceTest extends TestCase {
 			 *
 			 * @return array<string, mixed>|null
 			 */
-			public function find(string $id, string $register, string $schema): ?array {
+			public function find(string $id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true): ?array {
+				$register = $options?->register;
+				$schema = $options?->schema;
 				foreach (($this->rowsBySchema[$schema] ?? []) as $row) {
 					if ((string)($row['id'] ?? '') === $id) {
 						return $row;
@@ -136,12 +140,13 @@ class LeaveBuySellSettlementServiceTest extends TestCase {
 			 */
 			public function saveObject(
 				array $object,
-				?string $register = null,
-				?string $schema = null,
-				?string $uuid = null,
+				ObjectSaveOptions $options = new ObjectSaveOptions(),
 				bool $_rbac = true,
-				bool $_multitenancy = true,
+				bool $_multitenancy = true
 			): array {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$targetSchema = ($schema ?? $this->schema);
 				$id = ($uuid ?? (string)($object['id'] ?? ''));
 				$saved = array_merge($object, ['id' => $id]);
@@ -303,7 +308,7 @@ class LeaveBuySellSettlementServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/humaniq-personal-dashboard/specs/leave-accrual-job/spec.md#REQ-ACCR-006
+	 * @spec openspec/specs/leave-accrual-job/spec.md#REQ-ACCR-006
 	 */
 	public function testSettlementNeitherInventsNorDropsTheAccountLink(): void {
 		[$service, $fake] = $this->service($this->fixture([], ['userId' => 'admin']));
@@ -444,5 +449,186 @@ class LeaveBuySellSettlementServiceTest extends TestCase {
 		$this->assertSame('run-2026-06', $transactionSaves[0]['object']['settlementPayrollRunId']);
 
 	}//end testSettlementStampsMatchingPayrollRunId()
+
+	/**
+	 * The service over a fake whose writes to one schema (and/or every find) fail.
+	 *
+	 * @param array<string, array<int, array<string, mixed>>> $rowsBySchema Seed rows keyed by schema.
+	 * @param string|null                                     $failSchema   Schema whose saveObject() throws.
+	 * @param bool                                            $findThrows   Whether find() throws.
+	 * @param LoggerInterface|null                            $logger       The logger.
+	 *
+	 * @return array{0: LeaveBuySellSettlementService, 1: object}
+	 */
+	private function failingService(array $rowsBySchema, ?string $failSchema, bool $findThrows=false, ?LoggerInterface $logger=null): array {
+		$inner = $this->fakeObjectService($rowsBySchema);
+		$fake  = new class($inner, $failSchema, $findThrows) {
+
+			/**
+			 * @param object      $inner      The recording fake.
+			 * @param string|null $failSchema Schema whose writes fail.
+			 * @param bool        $findThrows Whether find() throws.
+			 */
+			public function __construct(public object $inner, private ?string $failSchema, private bool $findThrows) {
+			}//end __construct()
+
+			/**
+			 * @param string $register Register.
+			 *
+			 * @return self
+			 */
+			public function setRegister(string $register): self {
+				$this->inner->setRegister($register);
+				return $this;
+			}//end setRegister()
+
+			/**
+			 * @param string $schema Schema.
+			 *
+			 * @return self
+			 */
+			public function setSchema(string $schema): self {
+				$this->inner->setSchema($schema);
+				return $this;
+			}//end setSchema()
+
+			/**
+			 * @param array<string, mixed> $options Options.
+			 *
+			 * @return array<int, array<string, mixed>>
+			 */
+			public function findAll(array $options = []): array {
+				return $this->inner->findAll($options);
+			}//end findAll()
+
+			/**
+			 * @param string                 $id            Id.
+			 * @param ObjectFindOptions|null $options       Options.
+			 * @param bool                   $_rbac         Unused.
+			 * @param bool                   $_multitenancy Unused.
+			 *
+			 * @return array<string, mixed>|null
+			 */
+			public function find(string $id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true): ?array {
+				if ($this->findThrows === true) {
+					throw new \RuntimeException('register offline');
+				}
+
+				return $this->inner->find($id, $options);
+			}//end find()
+
+			/**
+			 * @param array<string, mixed> $object        Object.
+			 * @param ObjectSaveOptions    $options       Options.
+			 * @param bool                 $_rbac         Unused.
+			 * @param bool                 $_multitenancy Unused.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function saveObject(array $object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true, bool $_multitenancy = true): array {
+				if ($options->target->schema === $this->failSchema) {
+					throw new \RuntimeException('write refused');
+				}
+
+				return $this->inner->saveObject($object, $options);
+			}//end saveObject()
+		};
+
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($fake);
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('getRegisterSlug')->willReturn('humaniq');
+		$settings->method('isOpenRegisterAvailable')->willReturn(true);
+
+		return [new LeaveBuySellSettlementService($container, $settings, ($logger ?? $this->createMock(LoggerInterface::class))), $inner];
+	}//end failingService()
+
+	/**
+	 * A blank transaction id fails without any lookup.
+	 *
+	 * @return void
+	 */
+	public function testBlankTransactionIdFails(): void {
+		[$service, $fake] = $this->service($this->fixture());
+
+		$result = $service->settle('  ');
+
+		$this->assertSame('failed', $result['status']);
+		$this->assertSame('Geen transactionId opgegeven.', $result['message']);
+		$this->assertSame([], $fake->saved);
+
+	}//end testBlankTransactionIdFails()
+
+	/**
+	 * A failing lookup is logged and reads as not found.
+	 *
+	 * @return void
+	 */
+	public function testAFailingLookupReadsAsNotFound(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('info')
+			->with('LeaveBuySellSettlementService: kon LeaveTransaction txn-1 niet laden: register offline');
+		[$service] = $this->failingService($this->fixture(), null, true, $logger);
+
+		$result = $service->settle('txn-1');
+
+		$this->assertSame('failed', $result['status']);
+		$this->assertSame('Transactie niet gevonden.', $result['message']);
+
+	}//end testAFailingLookupReadsAsNotFound()
+
+	/**
+	 * A transaction without an employee is refused as an unresolvable balance.
+	 *
+	 * @return void
+	 */
+	public function testATransactionWithoutAnEmployeeHasNoBalance(): void {
+		[$service, $fake] = $this->service($this->fixture(['employeeId' => '']));
+
+		$result = $service->settle('txn-1');
+
+		$this->assertSame('refused-balance-unresolvable', $result['status']);
+		$this->assertSame([], $fake->saved);
+
+	}//end testATransactionWithoutAnEmployeeHasNoBalance()
+
+	/**
+	 * A failed balance write fails the settlement before the transaction is touched.
+	 *
+	 * @return void
+	 */
+	public function testAFailedBalanceWriteFailsTheSettlement(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('error')
+			->with('LeaveBuySellSettlementService: kon bovenwettelijkHours niet bijwerken voor transactie txn-1: write refused');
+		[$service, $fake] = $this->failingService($this->fixture(), 'LeaveBalance', false, $logger);
+
+		$result = $service->settle('txn-1');
+
+		$this->assertSame('failed', $result['status']);
+		$this->assertSame('Bijwerken van het verlofsaldo is mislukt: write refused', $result['message']);
+		$this->assertSame([], $fake->saved);
+
+	}//end testAFailedBalanceWriteFailsTheSettlement()
+
+	/**
+	 * A failed transaction write after the balance write is reported as such.
+	 *
+	 * @return void
+	 */
+	public function testAFailedTransactionWriteIsReportedAfterTheBalanceWrite(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('error')
+			->with('LeaveBuySellSettlementService: saldo bijgewerkt, maar transactie txn-1 kon niet verrekend worden gemarkeerd: write refused');
+		[$service, $fake] = $this->failingService($this->fixture(), 'LeaveTransaction', false, $logger);
+
+		$result = $service->settle('txn-1');
+
+		$this->assertSame('failed', $result['status']);
+		$this->assertSame('Verlofsaldo is bijgewerkt, maar de transactie kon niet als verrekend worden gemarkeerd: write refused', $result['message']);
+		$this->assertCount(1, $fake->saved);
+		$this->assertSame('LeaveBalance', $fake->saved[0]['schema']);
+
+	}//end testAFailedTransactionWriteIsReportedAfterTheBalanceWrite()
 
 }//end class

@@ -26,7 +26,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/single-person-modes/specs/single-person-modes/spec.md#REQ-SPM-005
+ * @spec openspec/specs/single-person-modes/spec.md#REQ-SPM-005
  */
 
 declare(strict_types=1);
@@ -34,13 +34,14 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Standards\Checks;
 
 use OCA\Humaniq\Standards\Checks\NlSinglePersonChecks;
+use OCA\Humaniq\Standards\TableCheckRegistry;
 use OCA\Humaniq\Standards\RuleEngine;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for NlSinglePersonChecks (raw predicate + through the REAL RuleEngine).
  *
- * @spec openspec/changes/single-person-modes/specs/single-person-modes/spec.md#REQ-SPM-005
+ * @spec openspec/specs/single-person-modes/spec.md#REQ-SPM-005
  */
 class NlSinglePersonChecksTest extends TestCase {
 
@@ -56,7 +57,7 @@ class NlSinglePersonChecksTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		RuleEngine::reset();
-		$this->checks = NlSinglePersonChecks::checks();
+		$this->checks = TableCheckRegistry::checks([NlSinglePersonChecks::class]);
 
 	}//end setUp()
 
@@ -263,5 +264,19 @@ class NlSinglePersonChecksTest extends TestCase {
 		$this->assertNotContains('nl-single-person-mode-employee-count', $ruleIds);
 
 	}//end testRealRuleEngineIsSilentForStandardMode()
+	/**
+	 * A dga_single_person administratie without an administrationId has no
+	 * business key to count employees by: vacuous, even with no employees.
+	 *
+	 * @return void
+	 */
+	public function testSinglePersonModeWithoutAnAdministrationIdIsVacuous(): void {
+		$check = $this->checks['Administration']['nl-single-person-mode-employee-count'];
+
+		self::assertTrue($check(['mode' => 'dga_single_person', 'administrationId' => '  '], $this->context([])));
+		self::assertTrue($check(['mode' => 'dga_single_person'], $this->context([['id' => 'e1', 'administrationId' => '', 'isDga' => false]])));
+		self::assertFalse($check(['mode' => 'dga_single_person', 'administrationId' => 'ADM-001'], $this->context([])), 'Sanity: with a key, zero employees is flagged.');
+
+	}//end testSinglePersonModeWithoutAnAdministrationIdIsVacuous()
 
 }//end class

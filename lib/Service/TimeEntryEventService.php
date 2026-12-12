@@ -3,6 +3,9 @@
 /**
  * Humaniq TimeEntryEventService.
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Emits the `nl.conduction.hrmq.timeentry.approved` CloudEvent when a Timesheet
  * (humaniq's per-employee, per-period time-entry record) transitions into the
  * `approved` state. The event carries the approved hours, project / cost centre
@@ -35,13 +38,10 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/time-entry-capture/specs/time-entry-capture/spec.md
- * @spec openspec/changes/humaniq-timesheet-approved-typed-event/specs/humaniq-timesheet-approved-typed-event/spec.md#Requirement:-A-typed-cross-app-event-SHALL-accompany-the-approved-timesheet-webhook
+ * @spec openspec/specs/time-entry-capture/spec.md
+ * @spec openspec/specs/humaniq-timesheet-approved-typed-event/spec.md#Requirement:-A-typed-cross-app-event-SHALL-accompany-the-approved-timesheet-webhook
  */
 
 declare(strict_types=1);
@@ -51,6 +51,7 @@ namespace OCA\Humaniq\Service;
 use DateTimeImmutable;
 use DateTimeZone;
 use OCA\Humaniq\Event\TimesheetApprovedEvent;
+use OCA\Humaniq\Kernel\Contracts\TimeEntryEventServiceInterface;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventDispatcher;
 use Psr\Container\ContainerInterface;
@@ -59,9 +60,9 @@ use Psr\Log\LoggerInterface;
 /**
  * Builds and dispatches the humaniq approved-time-entry CloudEvent.
  *
- * @spec openspec/changes/time-entry-capture/specs/time-entry-capture/spec.md
+ * @spec openspec/specs/time-entry-capture/spec.md
  */
-class TimeEntryEventService {
+class TimeEntryEventService implements TimeEntryEventServiceInterface {
 
 	/**
 	 * CloudEvents `type` for an approved time entry (Timesheet).
@@ -85,14 +86,6 @@ class TimeEntryEventService {
 	public const EVENT_SOURCE = '/apps/humaniq/timesheets';
 
 	/**
-	 * Slug of the schema whose approval emits the event (lower-cased for a
-	 * case-insensitive compare against the resolved schema slug).
-	 *
-	 * @var string
-	 */
-	public const TIMESHEET_SLUG = 'timesheet';
-
-	/**
 	 * The lifecycle status that represents an approved timesheet.
 	 *
 	 * @var string
@@ -105,11 +98,13 @@ class TimeEntryEventService {
 	 * @param ContainerInterface $container The DI container (lazy OpenRegister WebhookService lookup).
 	 * @param IEventDispatcher $eventDispatcher Nextcloud's typed event dispatcher (ADR-041 cross-app event).
 	 * @param LoggerInterface $logger The logger.
+	 * @param RecordStoreInterface|null $store Reads the timesheet's bookings for the amount per project (REQ-TEC-009); null leaves `projects` out.
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
 		private readonly IEventDispatcher $eventDispatcher,
 		private readonly LoggerInterface $logger,
+		private readonly ?RecordStoreInterface $store = null,
 	) {
 
 	}//end __construct()
@@ -132,8 +127,8 @@ class TimeEntryEventService {
 	 *              success/failure does not affect this return value, mirroring
 	 *              the fire-and-forget contract of the webhook dispatch itself.
 	 *
-	 * @spec openspec/changes/time-entry-capture/specs/time-entry-capture/spec.md#REQ-TEC-002
-	 * @spec openspec/changes/humaniq-timesheet-approved-typed-event/specs/humaniq-timesheet-approved-typed-event/spec.md#Requirement:-A-typed-cross-app-event-SHALL-accompany-the-approved-timesheet-webhook
+	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-002
+	 * @spec openspec/specs/humaniq-timesheet-approved-typed-event/spec.md#Requirement:-A-typed-cross-app-event-SHALL-accompany-the-approved-timesheet-webhook
 	 */
 	public function maybeDispatchApproved(string $schemaSlug, ?array $oldData, array $newData): bool {
 		if (strtolower($schemaSlug) !== self::TIMESHEET_SLUG) {
@@ -161,7 +156,7 @@ class TimeEntryEventService {
 	 *
 	 * @return bool True on the approval edge.
 	 *
-	 * @spec openspec/changes/time-entry-capture/specs/time-entry-capture/spec.md#REQ-TEC-002
+	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-002
 	 */
 	public function isApprovalTransition(?array $oldData, array $newData): bool {
 		$newStatus = (string)($newData['status'] ?? '');
@@ -186,7 +181,7 @@ class TimeEntryEventService {
 	 *
 	 * @return array<string, mixed> The CloudEvent envelope.
 	 *
-	 * @spec openspec/changes/time-entry-capture/specs/time-entry-capture/spec.md#REQ-TEC-003
+	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-003
 	 */
 	public function buildApprovedEvent(array $timeEntry): array {
 		$uuid = (string)($timeEntry['id'] ?? $timeEntry['uuid'] ?? '');
@@ -196,29 +191,86 @@ class TimeEntryEventService {
 			$time = $this->now();
 		}
 
-		return [
-			'specversion' => '1.0',
-			'type' => self::EVENT_TYPE,
-			'source' => self::EVENT_SOURCE,
-			'id' => $uuid,
-			'time' => $time,
-			'datacontenttype' => 'application/json',
-			'data' => [
-				'timesheetId' => $uuid,
-				'employeeId' => (string)($timeEntry['employeeId'] ?? ''),
-				'period' => (string)($timeEntry['period'] ?? ''),
-				'hours' => (float)($timeEntry['hours'] ?? 0),
-				'billable' => (bool)($timeEntry['billable'] ?? false),
-				'projectId' => (string)($timeEntry['projectId'] ?? ''),
-				'costCenter' => (string)($timeEntry['costCenter'] ?? ''),
-				'clientRef' => (string)($timeEntry['clientRef'] ?? ''),
-				'description' => (string)($timeEntry['description'] ?? ''),
-				'approvedBy' => (string)($timeEntry['approvedBy'] ?? ''),
-				'approvedAt' => $approvedAt,
-			],
-		];
+		$header = new CloudEventHeader();
+		$header->type = self::EVENT_TYPE;
+		$header->source = self::EVENT_SOURCE;
+		$header->eventId = $uuid;
+		$header->time = $time;
+
+		$data = self::approvedData(timeEntry: $timeEntry, approvedAt: $approvedAt);
+		if ($this->store !== null) {
+			$data['projects'] = $this->projectAmounts(timesheetId: (string)$data['timesheetId']);
+		}
+
+		return (new CloudEventEnvelope())->build(header: $header, data: $data);
 
 	}//end buildApprovedEvent()
+
+	/**
+	 * The billable hours and their amount (hours times each booking's
+	 * `hourlyRate`) per project of the timesheet's bookings (REQ-TEC-009).
+	 * A booking without a rate counts its hours and adds no amount. A failed
+	 * read gives an empty list: the event is never held back for it.
+	 *
+	 * @param string $timesheetId The approved timesheet.
+	 *
+	 * @return list<array{projectId: string, hours: float, amount: float}>
+	 *
+	 * @spec openspec/specs/time-entry-capture/spec.md#requirement-a-billable-booking-shall-carry-the-rate-it-is-billed-at-req-tec-009
+	 */
+	public function projectAmounts(string $timesheetId): array {
+		if ($this->store === null || $timesheetId === '') {
+			return [];
+		}
+
+		try {
+			$entries = $this->store->findFiltered(schema: 'TimeEntry', filters: ['timesheetId' => $timesheetId]);
+		} catch (\Throwable $e) {
+			$this->logger->warning('humaniq: the bookings of an approved timesheet could not be read for its project amounts (' . $e::class . ')');
+			return [];
+		}
+
+		$projects = [];
+		foreach ($entries as $entry) {
+			$projectId = trim((string)($entry['projectId'] ?? ''));
+			if ($projectId === '' || ($entry['billable'] ?? false) !== true) {
+				continue;
+			}
+
+			$hours = (float)($entry['hours'] ?? 0);
+			$projects[$projectId] ??= ['projectId' => $projectId, 'hours' => 0.0, 'cents' => 0];
+			$projects[$projectId]['hours'] += $hours;
+			$projects[$projectId]['cents'] += (int)round($hours * (int)($entry['hourlyRate'] ?? 0));
+		}
+
+		return array_values(array_map(static fn (array $row): array => ['projectId' => $row['projectId'], 'hours' => round($row['hours'], 2), 'amount' => round(($row['cents'] / 100), 2)], $projects));
+	}//end projectAmounts()
+
+	/**
+	 * The approved event's data: the timesheet's figures and references.
+	 *
+	 * @param array<string, mixed> $timeEntry  The approved timesheet.
+	 * @param string               $approvedAt When it was approved, or ''.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function approvedData(array $timeEntry, string $approvedAt): array {
+		$uuid = (string)($timeEntry['id'] ?? $timeEntry['uuid'] ?? '');
+
+		return [
+			'timesheetId' => $uuid,
+			'employeeId' => (string)($timeEntry['employeeId'] ?? ''),
+			'period' => (string)($timeEntry['period'] ?? ''),
+			'hours' => (float)($timeEntry['hours'] ?? 0),
+			'billable' => (bool)($timeEntry['billable'] ?? false),
+			'projectId' => (string)($timeEntry['projectId'] ?? ''),
+			'costCenter' => (string)($timeEntry['costCenter'] ?? ''),
+			'clientRef' => (string)($timeEntry['clientRef'] ?? ''),
+			'description' => (string)($timeEntry['description'] ?? ''),
+			'approvedBy' => (string)($timeEntry['approvedBy'] ?? ''),
+			'approvedAt' => $approvedAt,
+		];
+	}//end approvedData()
 
 	/**
 	 * Build the typed {@see TimesheetApprovedEvent} for an approved timesheet.
@@ -234,37 +286,20 @@ class TimeEntryEventService {
 	 *
 	 * @return TimesheetApprovedEvent The typed cross-app event.
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) TimesheetApprovedEvent::classifyPeriodGrain()
-	 *  is a pure, side-effect-free classifier — the same "pure value-object
+	 * @SuppressWarnings(PHPMD.StaticAccess) TimesheetApprovedEvent::forTimesheet()
+	 *  is a pure, side-effect-free named constructor — the same "pure value-object
 	 *  factory method" precedent already used unguarded in PayrollReproduceService.
 	 *
-	 * @spec openspec/changes/humaniq-timesheet-approved-typed-event/specs/humaniq-timesheet-approved-typed-event/spec.md#Requirement:-A-typed-cross-app-event-SHALL-accompany-the-approved-timesheet-webhook
+	 * @spec openspec/specs/humaniq-timesheet-approved-typed-event/spec.md#Requirement:-A-typed-cross-app-event-SHALL-accompany-the-approved-timesheet-webhook
 	 */
 	public function buildTypedEvent(array $timeEntry): TimesheetApprovedEvent {
-		$uuid = (string)($timeEntry['id'] ?? $timeEntry['uuid'] ?? '');
 		$approvedAt = (string)($timeEntry['approvedAt'] ?? '');
 		$time = $approvedAt;
 		if ($time === '') {
 			$time = $this->now();
 		}
 
-		$period = (string)($timeEntry['period'] ?? '');
-
-		return new TimesheetApprovedEvent(
-			eventId: $uuid,
-			timesheetId: $uuid,
-			employeeId: (string)($timeEntry['employeeId'] ?? ''),
-			period: $period,
-			periodGrain: TimesheetApprovedEvent::classifyPeriodGrain($period),
-			hours: (float)($timeEntry['hours'] ?? 0),
-			projectId: (string)($timeEntry['projectId'] ?? ''),
-			costCenter: (string)($timeEntry['costCenter'] ?? ''),
-			billable: (bool)($timeEntry['billable'] ?? false),
-			clientRef: (string)($timeEntry['clientRef'] ?? ''),
-			administrationId: (string)($timeEntry['administrationId'] ?? ''),
-			approvedBy: (string)($timeEntry['approvedBy'] ?? ''),
-			approvedAt: $time,
-		);
+		return TimesheetApprovedEvent::forTimesheet(timeEntry: $timeEntry, approvedAt: $time);
 
 	}//end buildTypedEvent()
 
@@ -279,7 +314,7 @@ class TimeEntryEventService {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/humaniq-timesheet-approved-typed-event/specs/humaniq-timesheet-approved-typed-event/spec.md#Requirement:-A-typed-cross-app-event-SHALL-accompany-the-approved-timesheet-webhook
+	 * @spec openspec/specs/humaniq-timesheet-approved-typed-event/spec.md#Requirement:-A-typed-cross-app-event-SHALL-accompany-the-approved-timesheet-webhook
 	 */
 	private function dispatchTypedEvent(array $timeEntry): void {
 		try {
@@ -331,7 +366,7 @@ class TimeEntryEventService {
 	 *
 	 * @return string The ISO 8601 timestamp.
 	 *
-	 * @spec openspec/changes/time-entry-capture/specs/time-entry-capture/spec.md#REQ-TEC-003
+	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-003
 	 */
 	public function now(): string {
 		return (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d\TH:i:s\Z');

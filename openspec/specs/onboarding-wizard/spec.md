@@ -123,7 +123,6 @@ New auto-discovered provider `lib/Standards/Checks/NlOnboardingChecks.php` (impl
 - **THEN** it exits 0
 
 #### Scenario: Detail page drives the lifecycle
-@e2e exclude declarative widget wiring is covered by the shared CnPageRenderer library tests; app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 - **GIVEN** a case in status `aangenomen` opened on `OnboardingDetail`
 - **WHEN** the user executes Contract bevestigen
 - **THEN** the page reflects status `contract_getekend` and offers Gegevens valideren

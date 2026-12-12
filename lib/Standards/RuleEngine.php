@@ -3,6 +3,9 @@
 /**
  * Rule Engine
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Evaluates an HR/labour object against the machine-checkable rules that apply to
  * it, returning structured Violations. This is the executable layer over the
  * static RuleCatalogue: each registered check is a pure predicate over an object
@@ -16,8 +19,18 @@
  * contributed by an auto-discovered per-domain CheckProvider under
  * lib/Standards/Checks/. Only rules with a registered predicate are enforced
  * today; the rest of the corpus is catalogued and grows an executable check per
- * wave. The predicates are side-effect free and unit-tested; the lifecycle wiring
- * + object loading live in OCA\Humaniq\Lifecycle\RuleComplianceGuard.
+ * wave. The predicates are side-effect free and unit-tested.
+ *
+ * The engine is ADVISORY today, not enforcing. Nothing blocks a write on a
+ * violation: its one consumer is `occ humaniq:rules:audit`, which reports and
+ * now exits non-zero when a mandatory violation is found, so CI and ops can
+ * gate on it. Write-time enforcement is a design decision recorded in
+ * openspec/changes/archive/2026-09-07-humaniq-rule-compliance-enforcement/design.md,
+ * not something this class does.
+ *
+ * This docblock used to say the lifecycle wiring lived in
+ * `OCA\Humaniq\Lifecycle\RuleComplianceGuard`. No such class has ever
+ * existed, which made the engine read as enforcing when it is not.
  *
  * @category Standards
  * @package  OCA\Humaniq\Standards
@@ -25,9 +38,6 @@
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
  *
  * @link https://conduction.nl
  *
@@ -90,6 +100,14 @@ final class RuleEngine {
 			}
 		}
 
+		// Table-declared checks (ProvidesTables) join the same registry wrapped
+		// as predicates, so evaluate() and every consumer are unaffected by a
+		// check's representation; matching is OpenRegister's shared
+		// decision-table evaluator's job (rules-onto-or-decision-tables).
+		foreach (TableCheckRegistry::checks(self::providers()) as $objectType => $ruleChecks) {
+			$merged[$objectType] = array_merge(($merged[$objectType] ?? []), $ruleChecks);
+		}
+
 		return $merged;
 	}//end checks()
 
@@ -140,7 +158,7 @@ final class RuleEngine {
 	 *
 	 * @return array<string, string>
 	 *
-	 * @spec openspec/changes/cao-library/specs/cao-library/spec.md#REQ-CAO-006
+	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-006
 	 */
 	public static function providerUpsertKeys(): array {
 		$keys = [];

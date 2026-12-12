@@ -25,7 +25,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/offer-esign/specs/offer-esign/spec.md#REQ-OFFR-007
+ * @spec openspec/specs/offer-esign/spec.md#REQ-OFFR-007
  */
 
 declare(strict_types=1);
@@ -33,6 +33,8 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Controller;
 
 use OCA\Humaniq\Controller\OfferController;
+use OCA\Humaniq\Service\CallerContext;
+use OCA\Humaniq\Service\HumaniqRoles;
 use OCA\Humaniq\Service\OfferEsignService;
 use OCA\Humaniq\Service\SettingsService;
 use OCP\AppFramework\Http;
@@ -43,11 +45,12 @@ use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 
 /**
  * Tests for OfferController.
  *
- * @spec openspec/changes/offer-esign/specs/offer-esign/spec.md#REQ-OFFR-007
+ * @spec openspec/specs/offer-esign/spec.md#REQ-OFFR-007
  */
 class OfferControllerTest extends TestCase {
 
@@ -114,7 +117,7 @@ class OfferControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/offer-esign/specs/offer-esign/spec.md#REQ-OFFR-007
+	 * @spec openspec/specs/offer-esign/spec.md#REQ-OFFR-007
 	 */
 	public function testMissingOpenRegisterReturns404WithoutReachingTheStore(): void {
 		[$controller, $fake, $offerEsignService] = $this->buildController(isAdmin: true, applicationRow: $this->application(), openRegisterAvailable: false);
@@ -229,7 +232,9 @@ class OfferControllerTest extends TestCase {
 			 *
 			 * @return array<string, mixed>|null
 			 */
-			public function find(string $id, ?string $register = null, ?string $schema = null): ?array {
+			public function find(string $id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true): ?array {
+				$register = $options?->register;
+				$schema = $options?->schema;
 				$this->findCalled = true;
 				return $this->row;
 			}//end find()
@@ -260,11 +265,36 @@ class OfferControllerTest extends TestCase {
 		$logger = $this->createMock(LoggerInterface::class);
 
 		return [
-			new OfferController($request, $container, $offerEsignService, $settings, $userSession, $groupManager, $logger),
+			new OfferController($request, $offerEsignService, $settings, new CallerContext($userSession, new HumaniqRoles($groupManager), $container, $logger)),
 			$fake,
 			$offerEsignService,
 		];
 
 	}//end buildController()
+
+	/**
+	 * Without a signed-in user the caller is neither admin nor HR.
+	 *
+	 * @return void
+	 */
+	public function testAnAnonymousCallerIsRefused(): void {
+		$userSession = $this->createMock(IUserSession::class);
+		$userSession->method('getUser')->willReturn(null);
+		$groupManager = $this->createMock(IGroupManager::class);
+		$groupManager->expects($this->never())->method('isAdmin');
+		$offerEsignService = $this->createMock(OfferEsignService::class);
+		$offerEsignService->expects($this->never())->method('requestSignature');
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects($this->never())->method('get');
+		$controller = new OfferController(
+			$this->createMock(IRequest::class),
+			$offerEsignService,
+			$this->createMock(SettingsService::class),
+			new CallerContext($userSession, new HumaniqRoles($groupManager), $container, $this->createMock(LoggerInterface::class))
+		);
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $controller->requestSignature('app-1')->getStatus());
+
+	}//end testAnAnonymousCallerIsRefused()
 
 }//end class

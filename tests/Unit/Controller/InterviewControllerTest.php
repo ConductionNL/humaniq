@@ -33,6 +33,8 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Controller;
 
 use OCA\Humaniq\Controller\InterviewController;
+use OCA\Humaniq\Service\CallerContext;
+use OCA\Humaniq\Service\HumaniqRoles;
 use OCA\Humaniq\Service\InterviewCalendarService;
 use OCA\Humaniq\Service\SettingsService;
 use OCP\AppFramework\Http;
@@ -43,6 +45,7 @@ use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 
 /**
  * Tests for InterviewController.
@@ -84,6 +87,21 @@ class InterviewControllerTest extends TestCase {
 		$this->assertFalse($fake->findCalled, 'No ObjectService resolve occurs for a non-admin/HR caller.');
 
 	}//end testNonAdminCallerIsRefusedBeforeAnyResolveOrServiceCall()
+
+	/**
+	 * Without a signed-in user the caller is never HR: refused before any
+	 * resolve, even where the group check would say yes.
+	 *
+	 * @return void
+	 */
+	public function testNoSessionIsRefusedBeforeAnyResolve(): void {
+		[$controller, $fake, $service] = $this->buildController(isAdmin: true, interviewRow: $this->interview(), signedIn: false);
+		$service->expects($this->never())->method('syncOne');
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $controller->sync('intv-1')->getStatus());
+		$this->assertFalse($fake->findCalled);
+
+	}//end testNoSessionIsRefusedBeforeAnyResolve()
 
 	/**
 	 * An unknown/unauthorized interviewId collapses to 404 before any
@@ -177,10 +195,12 @@ class InterviewControllerTest extends TestCase {
 	 *
 	 * @param bool $isAdmin Whether the fake caller is an admin/HR principal.
 	 * @param array<string, mixed>|null $interviewRow The row `find()` should return.
+	 * @param bool $openRegisterAvailable Whether OpenRegister is installed.
+	 * @param bool $signedIn Whether a user is signed in.
 	 *
 	 * @return array{0: InterviewController, 1: object, 2: InterviewCalendarService&\PHPUnit\Framework\MockObject\MockObject}
 	 */
-	private function buildController(bool $isAdmin, ?array $interviewRow, bool $openRegisterAvailable = true): array {
+	private function buildController(bool $isAdmin, ?array $interviewRow, bool $openRegisterAvailable = true, bool $signedIn = true): array {
 		$request = $this->createMock(IRequest::class);
 
 		$fake = new class($interviewRow) {
@@ -210,7 +230,9 @@ class InterviewControllerTest extends TestCase {
 			 *
 			 * @return array<string, mixed>|null
 			 */
-			public function find(string $id, ?string $register = null, ?string $schema = null): ?array {
+			public function find(string $id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true): ?array {
+				$register = $options?->register;
+				$schema = $options?->schema;
 				$this->findCalled = true;
 				return $this->row;
 			}//end find()
@@ -233,7 +255,7 @@ class InterviewControllerTest extends TestCase {
 		$user->method('getUID')->willReturn('hr-admin');
 
 		$userSession = $this->createMock(IUserSession::class);
-		$userSession->method('getUser')->willReturn($user);
+		$userSession->method('getUser')->willReturn($signedIn === true ? $user : null);
 
 		$groupManager = $this->createMock(IGroupManager::class);
 		$groupManager->method('isAdmin')->willReturn($isAdmin);
@@ -241,7 +263,7 @@ class InterviewControllerTest extends TestCase {
 		$logger = $this->createMock(LoggerInterface::class);
 
 		return [
-			new InterviewController($request, $container, $interviewCalendarService, $settings, $userSession, $groupManager, $logger),
+			new InterviewController($request, $interviewCalendarService, $settings, new CallerContext($userSession, new HumaniqRoles($groupManager), $container, $logger)),
 			$fake,
 			$interviewCalendarService,
 		];

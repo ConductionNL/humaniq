@@ -633,7 +633,7 @@ ADM_ID="E2E-ADM-001"
 # analytics guard independent of that seed's shape).
 ACTIVE_ADM_ID="ADM-001"
 for payload in \
-	"{\"administrationId\":\"${ADM_ID}\",\"name\":\"E2E Administration\",\"active\":true,\"mode\":\"standard\"}|Administration" \
+	"{\"administrationId\":\"${ADM_ID}\",\"name\":\"E2E Administration\",\"active\":true,\"mode\":\"standard\"}|hrAdministration" \
 	"{\"userId\":\"${USER_NAME}\",\"administrationId\":\"${ADM_ID}\",\"role\":\"hr\"}|AdministrationAccess" \
 	"{\"userId\":\"${USER_NAME}\",\"administrationId\":\"${ACTIVE_ADM_ID}\",\"role\":\"hr\"}|AdministrationAccess"
 do
@@ -848,9 +848,37 @@ echo "[ci-seed] done — humaniq register, schemas and object collections provis
 #
 # Tolerant on purpose: an app whose wizard has no demo-data step answers 400
 # here, and that is not a seeding failure.
-DEMO_BASE="${BASE_URL:-${NEXTCLOUD_URL:-http://localhost:8080}}"
+DEMO_BASE="${BASE}"
 DEMO_CODE="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 300 \
 	-u "${ADMIN_USER:-admin}:${ADMIN_PASSWORD:-admin}" -X POST \
 	-H 'Content-Type: application/json' -H 'OCS-APIRequest: true' --data '{}' \
 	"${DEMO_BASE}/index.php/apps/humaniq/api/setup/action/skip-demo-data" || echo 000)"
 echo "[ci-seed] POST setup/action/skip-demo-data -> HTTP ${DEMO_CODE}"
+
+# The other optional steps, answered the way a finished install answers them.
+# With setup 'completed' but a step the status reports as {done: false},
+# CnAppRoot still auto-opens the wizard (optionalSetupPending), and its modal
+# then intercepts every click of a spec that does not dismiss it first
+# (core-journeys, hours-process, i18n-form-surface: 20 s click timeouts that
+# read like broken buttons). The answers change nothing the app reads:
+# 'standard' is the full working mode, and 'nl' is the language
+# LanguageResolver already falls back to when the step is unanswered.
+# The setup specs reopen the wizard themselves (?setup=open).
+ADM_CODE="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 120 \
+	-u "${ADMIN_USER:-admin}:${ADMIN_PASSWORD:-admin}" -X POST \
+	-H 'Content-Type: application/json' -H 'OCS-APIRequest: true' --data '{}' \
+	"${DEMO_BASE}/index.php/apps/humaniq/api/setup/action/skip-administrations" || echo 000)"
+echo "[ci-seed] POST setup/action/skip-administrations -> HTTP ${ADM_CODE}"
+# The Sjablonen step (configuration-store) is optional too, and unanswered it
+# reopens the wizard over every page the same way. Skipping it installs nothing.
+TPL_CODE="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 120 \
+	-u "${ADMIN_USER:-admin}:${ADMIN_PASSWORD:-admin}" -X POST \
+	-H 'Content-Type: application/json' -H 'OCS-APIRequest: true' --data '{}' \
+	"${DEMO_BASE}/index.php/apps/humaniq/api/setup/action/skip-templates" || echo 000)"
+echo "[ci-seed] POST setup/action/skip-templates -> HTTP ${TPL_CODE}"
+CFG_CODE="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 120 \
+	-u "${ADMIN_USER:-admin}:${ADMIN_PASSWORD:-admin}" -X POST \
+	-H 'Content-Type: application/json' -H 'OCS-APIRequest: true' \
+	--data '{"working_mode":"standard","default_language":"nl"}' \
+	"${DEMO_BASE}/index.php/apps/humaniq/api/setup/config" || echo 000)"
+echo "[ci-seed] POST setup/config working_mode + default_language -> HTTP ${CFG_CODE}"

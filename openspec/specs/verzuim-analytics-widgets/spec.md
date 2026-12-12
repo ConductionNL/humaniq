@@ -43,13 +43,11 @@ The existing `Dashboard` page in `src/manifest.json` SHALL gain one new row of f
 All four keep the proven `content.source` contract (`register: "hrmq"`, `metric`, token-resolved `filter`, `format: { "style": "number", "decimals": 0 }`); no chart, delta, or endpoint-bound widget is used.
 
 #### Scenario: Long-term widget counts only open cases past the 42-weken horizon
-@e2e exclude declarative widget wiring is covered by the shared CnStatWidget/resolveFilterTokens library tests; app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 - **GIVEN** the seeded data including `sickcase-degroot-wvp42` (firstSickDay 2025-06-02, gemeld) and `sickcase-devries-week7` (firstSickDay 2026-05-25, gemeld)
 - **WHEN** the Dashboard renders
 - **THEN** `dash-verzuim-langdurig` shows 1 (only the degroot case satisfies `firstSickDay <= @today-294d`) while `dash-verzuim-open` counts every gemeld case
 
 #### Scenario: Monthly sum aggregates approved hours only
-@e2e exclude declarative widget wiring is covered by the shared CnStatWidget library tests; app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 - **GIVEN** the seeded `leave-jansen-juli` (approved, 16 hours, startDate 2026-07-16) and `leave-jansen-zomer` (submitted, 80 hours, startDate 2026-08-03)
 - **WHEN** the Dashboard renders during July 2026
 - **THEN** `dash-leave-hours-month` shows 16 (the submitted request and out-of-window dates are excluded by the filter)
@@ -59,7 +57,6 @@ All four keep the proven `content.source` contract (`register: "hrmq"`, `metric`
 `src/manifest.json` SHALL gain an index page `VerzuimOverzicht` (route `/verzuim`, register `hrmq`, schema `SickLeaveCase`) with fixed base `filter: { "status": "gemeld" }` (the `MijnUren` base-filter mechanism — the unfiltered `SickLeaveCases` index stays byte-identical as the full-history surface), columns `employeeId`, `firstSickDay`, `probleemanalyseDue`, `planVanAanpakDue`, `uwv42WeekMeldingDue`, `eerstejaarsevaluatieDue`, and default sort `uwv42WeekMeldingDue` ascending (the `LoonaangifteFilings` deadline-asc werkvoorraad pattern; ZW art. 38 makes the 42-wekenmelding the most consequential open-case deadline). Rows navigate to the existing `SickLeaveCaseDetail`. The page `description` SHALL repeat the administrative-only stance (no medical data). Menu: a `VerlofVerzuimGroup` child after `SickLeaveCases`, label `Verzuimoverzicht`, icon `ClipboardPulseOutline`. No new detail page, no deepLinks change. The manifest MUST validate (`npm run check:manifest`).
 
 #### Scenario: Werkvoorraad lists open cases deadline-first
-@e2e exclude declarative page filtering/sorting is covered by the shared CnIndexPage library tests; app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 - **GIVEN** the seeded open cases and the recovered `sickcase-jansen-flu`
 - **WHEN** `VerzuimOverzicht` renders
 - **THEN** only gemeld cases are listed, ordered by `uwv42WeekMeldingDue` ascending, and the recovered case is absent

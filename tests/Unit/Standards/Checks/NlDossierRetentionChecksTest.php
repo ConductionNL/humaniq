@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Standards\Checks;
 
 use OCA\Humaniq\Standards\Checks\NlDossierRetentionChecks;
+use OCA\Humaniq\Standards\TableCheckRegistry;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -56,9 +57,9 @@ class NlDossierRetentionChecksTest extends TestCase {
 	 * @return void
 	 */
 	public function testRuleIsRegisteredForThePayrollFamilyAndGeneratedDocument(): void {
-		$checks = NlDossierRetentionChecks::checks();
+		$checks = TableCheckRegistry::checks([NlDossierRetentionChecks::class]);
 
-		foreach (['Payslip', 'PayrollRun', 'LoonaangifteFiling', 'PayrollMutationReport', 'WkrDeclaration', 'WkrAssessment', 'PensionFiling', 'GeneratedDocument'] as $schema) {
+		foreach (['Payslip', 'PayrollRun', 'LoonaangifteFiling', 'PayrollMutationReport', 'WkrDeclaration', 'WkrAssessment', 'PensionFiling', 'HrGeneratedDocument'] as $schema) {
 			$this->assertArrayHasKey($schema, $checks);
 			$this->assertArrayHasKey(self::RULE_ID, $checks[$schema]);
 		}
@@ -71,7 +72,7 @@ class NlDossierRetentionChecksTest extends TestCase {
 	 * @return void
 	 */
 	public function testVacuousWhenArchiefactiedatumIsUnpopulated(): void {
-		$check = $this->checkFor('GeneratedDocument');
+		$check = $this->checkFor('HrGeneratedDocument');
 
 		$this->assertTrue($check(['@self' => ['retention' => []]]));
 		$this->assertTrue($check([]));
@@ -117,7 +118,7 @@ class NlDossierRetentionChecksTest extends TestCase {
 	 * @return void
 	 */
 	public function testSatisfiedWhenArchiefstatusIsVernietigd(): void {
-		$check = $this->checkFor('GeneratedDocument');
+		$check = $this->checkFor('HrGeneratedDocument');
 		$past = date('Y-m-d', strtotime('-1 year'));
 
 		$object = ['@self' => ['retention' => ['archiefactiedatum' => $past, 'archiefstatus' => 'vernietigd']]];
@@ -152,6 +153,143 @@ class NlDossierRetentionChecksTest extends TestCase {
 	}//end testSeedSpecIsEmpty()
 
 	/**
+	 * `Employee` carries the same rule, scoped to its own two retention dates.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-005
+	 */
+	public function testTheRuleIsAlsoRegisteredForEmployee(): void {
+		$checks = TableCheckRegistry::checks([NlDossierRetentionChecks::class]);
+
+		$this->assertArrayHasKey('Employee', $checks);
+		$this->assertArrayHasKey(self::RULE_ID, $checks['Employee']);
+
+	}//end testTheRuleIsAlsoRegisteredForEmployee()
+
+	/**
+	 * Vacuous when neither document is on file, or when neither carries a date.
+	 *
+	 * An unpopulated retention field must not read as a breach: the employee
+	 * whose ID copy was never taken has nothing to have destroyed late.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-005
+	 */
+	public function testEmployeeIsVacuousWithoutADocumentOrADate(): void {
+		$check = $this->checkFor('Employee');
+		$past = date('Y-m-d', strtotime('-1 day'));
+
+		$this->assertTrue($check([]), 'an empty Employee has no document to hold');
+		$this->assertTrue(
+			$check(['identityDocumentRetainedUntil' => $past, 'loonheffingenVerklaringRetainedUntil' => $past]),
+			'a lapsed date on a document that is not on file is not a breach'
+		);
+		$this->assertTrue(
+			$check(['identityDocumentVerified' => true, 'loonheffingenVerklaringOnFile' => true]),
+			'a document held with no recorded ceiling has no ceiling to breach'
+		);
+
+	}//end testEmployeeIsVacuousWithoutADocumentOrADate()
+
+	/**
+	 * Violated when a held document is past its recorded retention date.
+	 *
+	 * Each document is checked independently, so one lapsed date is enough even
+	 * while the other is still in date.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-005
+	 */
+	public function testEmployeeIsViolatedWhenAHeldDocumentIsPastItsCeiling(): void {
+		$check = $this->checkFor('Employee');
+		$past = date('Y-m-d', strtotime('-1 day'));
+		$future = date('Y-m-d', strtotime('+1 year'));
+
+		$this->assertFalse(
+			$check([
+				'identityDocumentVerified' => true,
+				'identityDocumentRetainedUntil' => $past,
+			]),
+			'an ID copy still on file past its retention date is a storage-limitation breach'
+		);
+
+		$this->assertFalse(
+			$check([
+				'identityDocumentVerified' => true,
+				'identityDocumentRetainedUntil' => $future,
+				'loonheffingenVerklaringOnFile' => true,
+				'loonheffingenVerklaringRetainedUntil' => $past,
+			]),
+			'the loonheffingenverklaring is checked independently of the ID copy'
+		);
+
+	}//end testEmployeeIsViolatedWhenAHeldDocumentIsPastItsCeiling()
+
+	/**
+	 * Satisfied while both held documents are still within their retention date.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-005
+	 */
+	public function testEmployeeIsSatisfiedWhileBothDatesAreInTheFuture(): void {
+		$check = $this->checkFor('Employee');
+		$future = date('Y-m-d', strtotime('+1 year'));
+
+		$this->assertTrue($check([
+			'identityDocumentVerified' => true,
+			'identityDocumentRetainedUntil' => $future,
+			'loonheffingenVerklaringOnFile' => true,
+			'loonheffingenVerklaringRetainedUntil' => $future,
+		]));
+
+	}//end testEmployeeIsSatisfiedWhileBothDatesAreInTheFuture()
+
+	/**
+	 * An unparseable date is vacuous, not a breach.
+	 *
+	 * Reading a malformed date as "past its ceiling" would report a data-quality
+	 * problem as an AVG finding, which is the wrong finding on the wrong report.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-005
+	 */
+	public function testEmployeeIsVacuousOnAnUnparseableDate(): void {
+		$check = $this->checkFor('Employee');
+
+		$this->assertTrue($check([
+			'identityDocumentVerified' => true,
+			'identityDocumentRetainedUntil' => 'not-a-date',
+		]));
+
+	}//end testEmployeeIsVacuousOnAnUnparseableDate()
+
+	/**
+	 * Scenario: an old warning is flagged for removal. A closed relations case
+	 * kept past its retention date violates; an open one, one without a date
+	 * or one still inside it does not.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/employee-relations-cases/spec.md#REQ-ERC-003
+	 */
+	public function testAClosedRelationsCaseKeptPastItsDateIsFlagged(): void {
+		$check = $this->checkFor('EmployeeRelationsCase');
+		$past = (new \DateTimeImmutable('today'))->modify('-1 day')->format('Y-m-d');
+		$future = (new \DateTimeImmutable('today'))->modify('+1 day')->format('Y-m-d');
+
+		$this->assertFalse($check(['status' => 'afgesloten', 'retainedUntil' => $past]));
+		$this->assertTrue($check(['status' => 'afgesloten', 'retainedUntil' => $future]));
+		$this->assertTrue($check(['status' => 'in-behandeling', 'retainedUntil' => $past]));
+		$this->assertTrue($check(['status' => 'afgesloten']));
+		$this->assertTrue($check(['status' => 'afgesloten', 'retainedUntil' => 'not-a-date']));
+	}//end testAClosedRelationsCaseKeptPastItsDateIsFlagged()
+
+	/**
 	 * Resolve the `nl-bewaartermijn-verstreken` predicate for one schema.
 	 *
 	 * @param string $schema The schema name.
@@ -159,7 +297,22 @@ class NlDossierRetentionChecksTest extends TestCase {
 	 * @return callable
 	 */
 	private function checkFor(string $schema): callable {
-		return NlDossierRetentionChecks::checks()[$schema][self::RULE_ID];
+		$predicate = TableCheckRegistry::checks([NlDossierRetentionChecks::class])[$schema][self::RULE_ID];
+
+		// The engine's table path; the context stays optional, as before.
+		return static fn (array $o, array $c = []): bool => $predicate($o, $c);
 	}//end checkFor()
+	/**
+	 * Vacuous (satisfied) when `retention.archiefactiedatum` is not a date --
+	 * no ceiling can have passed.
+	 *
+	 * @return void
+	 */
+	public function testVacuousWhenArchiefactiedatumIsUnparseable(): void {
+		$check = $this->checkFor('Payslip');
+
+		$this->assertTrue($check(['@self' => ['retention' => ['archiefactiedatum' => 'onbekend', 'archiefstatus' => 'nog_te_archiveren']]]));
+
+	}//end testVacuousWhenArchiefactiedatumIsUnparseable()
 
 }//end class

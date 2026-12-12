@@ -20,7 +20,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/pension-filing-upa-mvp/specs/pension-filing-upa-mvp/spec.md
+ * @spec openspec/specs/pension-filing-upa-mvp/spec.md
  */
 
 declare(strict_types=1);
@@ -28,12 +28,13 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Standards\Checks;
 
 use OCA\Humaniq\Standards\Checks\NlPensionFilingChecks;
+use OCA\Humaniq\Standards\TableCheckRegistry;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for NlPensionFilingChecks.
  *
- * @spec openspec/changes/pension-filing-upa-mvp/specs/pension-filing-upa-mvp/spec.md
+ * @spec openspec/specs/pension-filing-upa-mvp/spec.md
  */
 class NlPensionFilingChecksTest extends TestCase {
 
@@ -56,9 +57,10 @@ class NlPensionFilingChecksTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$checks = NlPensionFilingChecks::checks();
-		$this->filingChecks = $checks['PensionFiling'];
-		$this->runChecks = $checks['PayrollRun'];
+		// Closure and table-declared checks together, as the engine merges them.
+		$tables = TableCheckRegistry::checks([NlPensionFilingChecks::class]);
+		$this->filingChecks = array_merge(NlPensionFilingChecks::checks()['PensionFiling'], $tables['PensionFiling']);
+		$this->runChecks = $tables['PayrollRun'];
 
 	}//end setUp()
 
@@ -263,5 +265,18 @@ class NlPensionFilingChecksTest extends TestCase {
 		$this->assertTrue(($this->filingChecks['nl-upa-deadline-alert'])($filing, []));
 
 	}//end testDeadlineAlertNeverFiresOnceSent()
+	/**
+	 * An approved NL run without a period cannot be matched to a filing: out
+	 * of scope, even with no filings at all.
+	 *
+	 * @return void
+	 */
+	public function testMonthlyCompletenessOutOfScopeForRunWithoutPeriod(): void {
+		$run = $this->payrollRun(['period' => '', 'status' => 'approved']);
+
+		$this->assertTrue(($this->runChecks['nl-upa-monthly-completeness'])($run, $this->context([], [])));
+		$this->assertFalse(($this->runChecks['nl-upa-monthly-completeness'])($this->payrollRun(), $this->context([], [])), 'Sanity: the same run with a period is a violation.');
+
+	}//end testMonthlyCompletenessOutOfScopeForRunWithoutPeriod()
 
 }//end class

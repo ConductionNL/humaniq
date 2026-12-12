@@ -66,21 +66,45 @@ class NlPackTest extends TestCase {
 
 		$provenance = (new PackValidator())->validate($pack, TaxTables::load($pack->tablesId()), $repository);
 
-		$this->assertSame([], $provenance, 'the NL pack resolves no unverified or placeholder leaf');
+		// No vector reaches an unverified leaf: the 2026 bijzondereBeloningen
+		// bands are transcribed from the published tables
+		// (payroll-reservation-payouts D3), and the regular chain is verified.
+		$this->assertSame(
+			[],
+			array_values(array_unique(array_column($provenance, 'path'))),
+			'the NL pack resolves no unverified or placeholder leaf'
+		);
 
 	}//end testTheBundledNlPackPassesEveryUploadGateIncludingItsNineGoldenVectors()
 
 	/**
-	 * REQ-JP-006 / 30-procent-regeling: the NL pack's self-test block is the 10
-	 * existing fixtures (the original 9 plus the 30%-ruling anchor) —
+	 * REQ-JP-006 / 30-procent-regeling / payroll-special-regimes: the NL pack's
+	 * self-test block is the 12 existing fixtures (the original 9, the
+	 * 30%-ruling anchor, the withheld Zvw and the RVU final levy) —
 	 * referenced, never copied. If a fixture is added, it belongs here too.
+	 * Every fixture is monthly; the four-weekly and weekly periods are the
+	 * inline vectors after them (payroll-period-edge-cases 2.2).
 	 *
 	 * @return void
 	 */
 	public function testTheNlPackDeclaresAllTenGoldenFixturesAsItsOwnVectors(): void {
 		$vectors = $this->pack()->selfTest()['vectors'];
+		$fixtures = array_values(array_filter($vectors, static fn (array $vector): bool => array_key_exists('$fixture', $vector)));
 
-		$this->assertCount(10, $vectors);
+		// The twelve fixtures, the four four-weekly and weekly inline vectors
+		// (payroll-period-edge-cases 2.2), then the three inline special-rate
+		// and end-of-year vectors (payroll-reservation-payouts), then the three
+		// pension premium vectors (payroll-engine-port-from-shillinq 2.1).
+		$this->assertCount(22, $vectors);
+		$this->assertCount(12, $fixtures);
+		$this->assertSame(['2026-P05', '2026-W20', '2026-P05', '2026-W20'], array_column(array_slice($vectors, 12, 4), 'period'));
+		$special = array_slice($vectors, 16, 3);
+		$this->assertCount(3, $special);
+		$this->assertSame(184115, $special[0]['expected']['@step.loonheffingBijzonder']);
+		$this->assertSame(24990, $special[2]['expected']['@step.eindejaarsuitkering']);
+		$pension = array_slice($vectors, 19);
+		$this->assertSame([18750, 0, 0], array_map(static fn (array $vector): int => $vector['expected']['@step.pensionEmployee'], $pension));
+		$this->assertSame([37500, 0, 0], array_map(static fn (array $vector): int => $vector['expected']['@step.pensionEmployer'], $pension));
 		$this->assertSame(
 			[
 				'payroll-2026/anchor.json',
@@ -93,8 +117,10 @@ class NlPackTest extends TestCase {
 				'payroll-2026/bijtelling-anchor.json',
 				'payroll-2026/dga-anchor.json',
 				'payroll-2026/thirty-percent-ruling-anchor.json',
+				'payroll-2026/zvw-inhouding.json',
+				'payroll-2026/rvu-final-levy.json',
 			],
-			array_column($vectors, '$fixture')
+			array_column($fixtures, '$fixture')
 		);
 
 	}//end testTheNlPackDeclaresAllTenGoldenFixturesAsItsOwnVectors()
@@ -116,11 +142,17 @@ class NlPackTest extends TestCase {
 
 	/**
 	 * REQ-JP-003: no pack declares a net step — net is the interpreter's fold.
-	 * NL's only `reduces-net` step is loonheffing, which is exactly why the
-	 * fold reproduces `tvl - loonheffing` without the interpreter knowing
-	 * anything about the Netherlands.
+	 * NL's `reduces-net` steps are loonheffing, on a special payment
+	 * loonheffingBijzonder, and the withheld Zvw contribution, which runs
+	 * only in `inhouding` mode (payroll-special-regimes D3), which is exactly
+	 * why the fold reproduces `tvl + specialPayment - loonheffing -
+	 * loonheffingBijzonder` without the interpreter knowing anything about
+	 * the Netherlands. The employee pension premium reduces net too, and is
+	 * zero without a participation (payroll-engine-port-from-shillinq D1).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/payroll-pension-premium/spec.md#REQ-PPP-001
 	 */
 	public function testLoonheffingIsTheOnlyStepThatReducesNet(): void {
 		$reducers = [];
@@ -131,7 +163,9 @@ class NlPackTest extends TestCase {
 			}
 		}
 
-		$this->assertSame(['loonheffing'], $reducers);
+		// payroll-engine-port-from-shillinq D1: the employee pension premium,
+		// zero without a participation.
+		$this->assertSame(['loonheffing', 'loonheffingBijzonder', 'zvwInhouding', 'pensionEmployee'], $reducers);
 
 	}//end testLoonheffingIsTheOnlyStepThatReducesNet()
 
@@ -182,7 +216,7 @@ class NlPackTest extends TestCase {
 
 		$this->assertSame('NL', $pack->jurisdiction());
 		$this->assertSame(2026, $pack->taxYear());
-		$this->assertSame('nl-2026@1.1.0', $pack->engineVersion());
+		$this->assertSame('nl-2026@1.3.0', $pack->engineVersion());
 		$this->assertTrue($pack->isBundled());
 
 	}//end testThePackIsResolvedByItsDeclaredJurisdictionAndTaxYear()

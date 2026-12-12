@@ -71,7 +71,6 @@ A new fragment `lib/Settings/register.d/hr-performance.json` (`x-humaniq-fragmen
 - **THEN** it exits 0; **AND** `src/manifest.json` contains no new menu group — `ReviewCycles` is a child of the pre-existing `EmployeesGroup` and the top-level menu count is unchanged
 
 #### Scenario: Detail page walks the cycle workflow
-@e2e exclude declarative widget wiring is covered by the shared CnPageRenderer library tests; app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 - **GIVEN** a ReviewCycle in status `concept` opened on `ReviewCycleDetail`
 - **WHEN** the user executes Openen
 - **THEN** the page reflects status `open` and offers Sluiten; the "Beoordelingen in deze cyclus" list shows the reviews referencing this cycle

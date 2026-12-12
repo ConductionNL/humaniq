@@ -27,7 +27,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/receipt-ocr/specs/receipt-ocr/spec.md#REQ-RCPT-007
+ * @spec openspec/specs/receipt-ocr/spec.md#REQ-RCPT-007
  */
 
 declare(strict_types=1);
@@ -35,40 +35,36 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Controller;
 
 use OCA\Humaniq\AppInfo\Application;
-use OCA\Humaniq\Service\ReceiptExtractionService;
+use OCA\Humaniq\Kernel\Contracts\ReceiptExtractionServiceInterface;
+use OCA\Humaniq\Service\CallerContext;
+use OCA\Humaniq\Service\HumaniqRoles;
 use OCA\Humaniq\Service\SettingsService;
+use OCA\Humaniq\Support\ConvertsRowsToArrays;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
-use OCP\IGroupManager;
 use OCP\IRequest;
-use OCP\IUserSession;
-use Psr\Container\ContainerInterface;
-use Psr\Log\LoggerInterface;
 
 /**
  * Guarded endpoint that triggers a single receipt-extraction attempt.
  */
 class ExpenseController extends Controller {
 
+	use ConvertsRowsToArrays;
+
 	/**
 	 * @param IRequest $request The request object.
-	 * @param ContainerInterface $container DI container for the RBAC-guarded ObjectService resolve.
-	 * @param ReceiptExtractionService $receiptExtractionService The receipt-extraction service.
+	 * @param ReceiptExtractionServiceInterface $receiptExtractionService The receipt-extraction service.
 	 * @param SettingsService $settingsService The register-slug source.
-	 * @param IUserSession $userSession The current user session (acting/owning userId).
-	 * @param IGroupManager $groupManager To check the admin group (isAdminOrHr precedent).
-	 * @param LoggerInterface $logger Logger.
+	 * @param CallerContext $caller The signed-in caller, their roles, the container and the logger.
 	 */
 	public function __construct(
 		IRequest $request,
-		private readonly ContainerInterface $container,
-		private readonly ReceiptExtractionService $receiptExtractionService,
+		private readonly ReceiptExtractionServiceInterface $receiptExtractionService,
 		private readonly SettingsService $settingsService,
-		private readonly IUserSession $userSession,
-		private readonly IGroupManager $groupManager,
-		private readonly LoggerInterface $logger,
+		private readonly CallerContext $caller,
 	) {
 		parent::__construct(appName: Application::APP_ID, request: $request);
 
@@ -84,7 +80,7 @@ class ExpenseController extends Controller {
 	 *
 	 * @return JSONResponse The extraction outcome, 404 when the Expense does not resolve, or 403 when the caller is neither admin nor owner.
 	 *
-	 * @spec openspec/changes/receipt-ocr/specs/receipt-ocr/spec.md#REQ-RCPT-007
+	 * @spec openspec/specs/receipt-ocr/spec.md#REQ-RCPT-007
 	 */
 	#[NoAdminRequired]
 	public function extractReceipt(string $expenseId): JSONResponse {
@@ -102,10 +98,10 @@ class ExpenseController extends Controller {
 			return new JSONResponse(['error' => 'Declaratie niet gevonden.'], Http::STATUS_NOT_FOUND);
 		}
 
-		$uid = $this->userSession->getUser()?->getUID();
+		$uid = $this->caller->userSession->getUser()?->getUID();
 		if ($this->isAdminOrOwner($uid, $expense) === false) {
 			return new JSONResponse(
-				['error' => 'Alleen beheerders/HR of de indiener mogen de receipt-extractie starten.'],
+				['error' => 'Alleen HR, beheerders of de indiener mogen de receipt-extractie starten.'],
 				Http::STATUS_FORBIDDEN
 			);
 		}
@@ -127,7 +123,7 @@ class ExpenseController extends Controller {
 	 *
 	 * @return array<string, mixed>|null
 	 *
-	 * @spec openspec/changes/receipt-ocr/specs/receipt-ocr/spec.md#REQ-RCPT-007
+	 * @spec openspec/specs/receipt-ocr/spec.md#REQ-RCPT-007
 	 */
 	private function authorizeExpense(string $expenseId): ?array {
 		// ADR-083: establish availability before reaching, and degrade into the
@@ -136,18 +132,17 @@ class ExpenseController extends Controller {
 		// endpoint cannot install anything, and "cannot be resolved" is exactly
 		// the outcome the catch below already collapses to.
 		if ($this->settingsService->isOpenRegisterAvailable() === false) {
-			$this->logger->info('ExpenseController: OpenRegister is niet beschikbaar; expense ' . $expenseId . ' kan niet worden opgehaald.');
+			$this->caller->logger->info('ExpenseController: OpenRegister is niet beschikbaar; een expense kan niet worden opgehaald.');
 			return null;
 		}
 
 		try {
 			$expense = $this->objectService()->find(
 				id: $expenseId,
-				register: $this->settingsService->getRegisterSlug(),
-				schema: 'Expense'
+				options: new ObjectFindOptions(register: $this->settingsService->getRegisterSlug(), schema: 'Expense')
 			);
 		} catch (\Throwable $e) {
-			$this->logger->info('ExpenseController: expense ' . $expenseId . ' kon niet worden opgehaald: ' . $e->getMessage());
+			$this->caller->logger->warning('ExpenseController: an expense lookup failed and is answered as not found.', ['exceptionClass' => $e::class]);
 			return null;
 		}
 
@@ -160,8 +155,8 @@ class ExpenseController extends Controller {
 
 	/**
 	 * The explicit ownership check applied AFTER the object is confirmed to
-	 * exist and resolve under the caller's RBAC: a Nextcloud admin (the
-	 * `PayrollController::isAdminOrHr()` "no dedicated HR group yet" gate) OR
+	 * exist and resolve under the caller's RBAC: HR or a Nextcloud
+	 * administrator (`HumaniqRoles::isHr()`) OR
 	 * the caller's own claim (`Expense.userId` equals the caller's Nextcloud
 	 * user id, the `MijnDeclaraties` self-service convention).
 	 *
@@ -175,7 +170,7 @@ class ExpenseController extends Controller {
 			return false;
 		}
 
-		if ($this->groupManager->isAdmin($uid) === true) {
+		if ($this->caller->roles->isHr($uid) === true) {
 			return true;
 		}
 
@@ -188,26 +183,7 @@ class ExpenseController extends Controller {
 	private function objectService(): mixed {
 		// Availability is established by the sole caller, authorizeExpense(),
 		// before it reaches here (ADR-083).
-		return $this->container->get('OCA\OpenRegister\Service\ObjectService');
+		return $this->caller->container->get('OCA\OpenRegister\Service\ObjectService');
 	}//end objectService()
-
-	/**
-	 * Normalise an ObjectService row (entity or array) to an array.
-	 *
-	 * @param mixed $row The row.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function toArray(mixed $row): array {
-		if (is_array($row) === true) {
-			return $row;
-		}
-
-		if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
-			return (array)$row->jsonSerialize();
-		}
-
-		return [];
-	}//end toArray()
 
 }//end class

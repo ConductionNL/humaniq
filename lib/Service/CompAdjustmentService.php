@@ -3,6 +3,9 @@
 /**
  * Comp Adjustment Service
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * The imperative effective-dating write for compensation review cycles
  * (comp-cycles design.md D5): lifecycle guards are read-only per
  * OpenRegister's contract, so `CompEffectiveDateGuard` alone cannot stamp the
@@ -44,29 +47,39 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/comp-cycles/specs/comp-cycles/spec.md#REQ-COMP-006
- * @spec openspec/changes/comp-cycles/specs/comp-cycles/spec.md#REQ-COMP-007
+ * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-006
+ * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-007
+ * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md#REQ-CRS-003
  */
 
 declare(strict_types=1);
 
 namespace OCA\Humaniq\Service;
 
+use OCA\Humaniq\Kernel\Contracts\CompAdjustmentServiceInterface;
+use OCA\Humaniq\Support\ConvertsRowsToArrays;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
+use OCA\Humaniq\Support\ResolvesObjectService;
+use OCA\Humaniq\Support\LoadsAllRows;
 
 /**
  * Effectuates approved, due CompAdjustments: within-band validation, the
  * cents-to-euros Employee.grossMonthlySalary write, and driving the
  * effectuate transition.
+ *
+ * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-006
  */
-class CompAdjustmentService {
+class CompAdjustmentService implements CompAdjustmentServiceInterface {
+
+	use ConvertsRowsToArrays;
+	use ResolvesObjectService;
+	use LoadsAllRows;
 
 	/**
 	 * Max objects loaded per type.
@@ -80,12 +93,14 @@ class CompAdjustmentService {
 	 * @param SettingsService $settingsService Register slug source.
 	 * @param LoggerInterface $logger Logger.
 	 * @param CompBandValidator $bandValidator The within-band predicate over a resolved SalaryBand.
+	 * @param CompContractChange $contractChange The hourly wage and step a change writes onto its contract.
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
 		private readonly SettingsService $settingsService,
 		private readonly LoggerInterface $logger,
 		private readonly CompBandValidator $bandValidator,
+		private readonly CompContractChange $contractChange = new CompContractChange(),
 	) {
 
 	}//end __construct()
@@ -101,7 +116,7 @@ class CompAdjustmentService {
 	 *
 	 * @return array<string, mixed> Outcome: {adjustmentId, status, message, employeeId, newGrossMonthlySalary}.
 	 *
-	 * @spec openspec/changes/comp-cycles/specs/comp-cycles/spec.md#REQ-COMP-006
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-006
 	 */
 	public function effectuateOne(string $adjustmentId, ?string $asOf = null): array {
 		$adjustmentId = trim($adjustmentId);
@@ -128,7 +143,7 @@ class CompAdjustmentService {
 	 *
 	 * @return array<int, array<string, mixed>> One outcome per CompAdjustment in the cycle.
 	 *
-	 * @spec openspec/changes/comp-cycles/specs/comp-cycles/spec.md#REQ-COMP-006
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-006
 	 */
 	public function effectuateCycle(string $cycleId, ?string $asOf = null, bool $dryRun = false): array {
 		$cycleId = trim($cycleId);
@@ -159,11 +174,13 @@ class CompAdjustmentService {
 	 *
 	 * @return array<string, mixed> Outcome.
 	 *
-	 * @spec openspec/changes/comp-cycles/specs/comp-cycles/spec.md#REQ-COMP-006
-	 * @spec openspec/changes/comp-cycles/specs/comp-cycles/spec.md#REQ-COMP-007
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-006
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-007
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-004
+	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-002
 	 */
 	private function effectuate(array $adjustment, ?string $asOf, bool $dryRun): array {
-		$adjustmentId = $this->idOf($adjustment);
+		$adjustmentId = (string)($adjustment['id'] ?? $adjustment['@self']['id'] ?? '');
 		$status = (string)($adjustment['status'] ?? '');
 
 		if ($status === 'effective') {
@@ -219,31 +236,43 @@ class CompAdjustmentService {
 			return $this->outcome($adjustmentId, 'refused-employee-unresolvable', 'De gekoppelde medewerker kon niet worden geladen.');
 		}
 
-		$newGrossMonthlySalary = $this->euros($proposedSalaryCents);
+		// Employee.grossMonthlySalary stores euros (seeded as 3800.00), not
+		// cents: the PayrollRunService::euros() conversion, rounded to 2 decimals.
+		$newGrossMonthlySalary = round(($proposedSalaryCents / 100), 2);
+
+		$contractChange = $this->contractChange($adjustment);
+		if ($contractChange === false) {
+			return $this->outcome($adjustmentId, 'refused-contract-unresolvable', 'Het gekoppelde contract kon niet worden geladen; het uurloon of de trede kan niet worden bijgewerkt.');
+		}
 
 		if ($dryRun === true) {
 			$outcome = $this->outcome($adjustmentId, 'would-apply', 'Zou grossMonthlySalary bijwerken naar ' . $newGrossMonthlySalary . ' en de aanpassing effectief maken (dry-run: niets geschreven).');
 			$outcome['employeeId'] = $employeeId;
 			$outcome['newGrossMonthlySalary'] = $newGrossMonthlySalary;
-			return $outcome;
+			return $this->contractChange->describe($outcome, $contractChange);
 		}
 
-		try {
-			$employeeUpdate = $employee;
-			$employeeUpdate['grossMonthlySalary'] = $newGrossMonthlySalary;
-			unset($employeeUpdate['@self']);
+		$employee['grossMonthlySalary'] = $newGrossMonthlySalary;
+		$salaryError = $this->writeSalary(employee: $employee, employeeId: $employeeId);
+		if ($salaryError !== null) {
+			return $this->outcome($adjustmentId, 'failed', 'Bijwerken van het brutomaandsalaris is mislukt: ' . $salaryError);
+		}
 
-			$this->objectService()->saveObject(
-				object: $employeeUpdate,
-				register: $this->register(),
-				schema: 'Employee',
-				uuid: $employeeId,
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (\Throwable $e) {
-			$this->logger->error('CompAdjustmentService: kon grossMonthlySalary niet bijwerken voor ' . $employeeId . ': ' . $e->getMessage());
-			return $this->outcome($adjustmentId, 'failed', 'Bijwerken van het brutomaandsalaris is mislukt: ' . $e->getMessage());
+		if ($contractChange !== null) {
+			try {
+				$this->objectService()->saveObject(
+					object: $contractChange['contract'],
+					options: new ObjectSaveOptions(
+						target: new ObjectFindTarget(register: $this->register(), schema: 'EmploymentContract'),
+						uuid: (string)$contractChange['contractId']
+					),
+					_rbac: false,
+					_multitenancy: false
+				);
+			} catch (\Throwable $e) {
+				$this->logger->error('CompAdjustmentService: kon contract ' . (string)$contractChange['contractId'] . ' niet bijwerken: ' . $e->getMessage());
+				return $this->outcome($adjustmentId, 'failed', 'Salaris is bijgewerkt, maar het uurloon of de trede op het contract niet: ' . $e->getMessage());
+			}
 		}
 
 		try {
@@ -254,9 +283,10 @@ class CompAdjustmentService {
 
 			$this->objectService()->saveObject(
 				object: $adjustmentUpdate,
-				register: $this->register(),
-				schema: 'CompAdjustment',
-				uuid: $adjustmentId,
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: $this->register(), schema: 'CompAdjustment'),
+					uuid: $adjustmentId
+				),
 				_rbac: false,
 				_multitenancy: false
 			);
@@ -269,8 +299,78 @@ class CompAdjustmentService {
 		$outcome['employeeId'] = $employeeId;
 		$outcome['newGrossMonthlySalary'] = $newGrossMonthlySalary;
 
-		return $outcome;
+		return $this->contractChange->describe($outcome, $contractChange);
 	}//end effectuate()
+
+	/**
+	 * Write the new salary onto the employee as humaniq's own apply step: the
+	 * approved adjustment is the salary approval (its approve transition needs
+	 * the salary rule's approver role), so the guarded-field check lets it
+	 * through. The marker is the app's shared instance, taken from the
+	 * container like the ObjectService.
+	 *
+	 * @param array<string, mixed> $employee   The employee carrying its new salary.
+	 * @param string               $employeeId The employee id.
+	 *
+	 * @return string|null The error message, or null when written.
+	 *
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-004
+	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-002
+	 */
+	private function writeSalary(array $employee, string $employeeId): ?string {
+		unset($employee['@self']);
+
+		try {
+			$this->container->get(InternalWriteMarker::class)->runInternal(
+				fn () => $this->objectService()->saveObject(
+					object: $employee,
+					options: new ObjectSaveOptions(
+						target: new ObjectFindTarget(register: $this->register(), schema: 'Employee'),
+						uuid: $employeeId
+					),
+					_rbac: false,
+					_multitenancy: false
+				)
+			);
+		} catch (\Throwable $e) {
+			$this->logger->error('CompAdjustmentService: kon grossMonthlySalary niet bijwerken voor ' . $employeeId . ': ' . $e->getMessage());
+			return $e->getMessage();
+		}
+
+		return null;
+	}//end writeSalary()
+
+	/**
+	 * The contract write a step or hourly adjustment carries: the contract
+	 * with `hourlyWage` from `proposedHourlyWage`, and `salaryStep` from
+	 * `toStep` with `stepDate` one year on. Null when the adjustment carries
+	 * neither; false when it does but the contract cannot be loaded.
+	 *
+	 * @param array<string, mixed> $adjustment The CompAdjustment.
+	 *
+	 * @return array{contractId: string, contract: array<string, mixed>, hourlyWage: float|null, salaryStep: int|null}|false|null
+	 *
+	 * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md#REQ-CRS-003
+	 * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md#REQ-CRS-004
+	 */
+	private function contractChange(array $adjustment): array|false|null {
+		if ($this->contractChange->touchesContract($adjustment) === false) {
+			return null;
+		}
+
+		$contractId = trim((string)($adjustment['contractId'] ?? ''));
+		$contract = $this->findById('EmploymentContract', $contractId);
+		if ($contract === null) {
+			return false;
+		}
+
+		return [
+			'contractId' => $contractId,
+			'contract' => $this->contractChange->apply($adjustment, $contract),
+			'hourlyWage' => $this->contractChange->hourlyWage($adjustment),
+			'salaryStep' => $this->contractChange->toStep($adjustment),
+		];
+	}//end contractChange()
 
 	/**
 	 * The comp-adjustment-within-band predicate, evaluated inline (belt and
@@ -285,7 +385,7 @@ class CompAdjustmentService {
 	 *
 	 * @return array{status: string, message: string}|null Null when within band (or vacuous); an outcome fragment otherwise.
 	 *
-	 * @spec openspec/changes/comp-cycles/specs/comp-cycles/spec.md#REQ-COMP-007
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-007
 	 */
 	private function withinBand(array $adjustment, int $proposedSalaryCents): ?array {
 		$targetBandId = trim((string)($adjustment['targetBandId'] ?? ''));
@@ -300,20 +400,6 @@ class CompAdjustmentService {
 	}//end withinBand()
 
 	/**
-	 * Convert integer cents to a euro float rounded to 2 decimals — the unit
-	 * `Employee.grossMonthlySalary` actually stores (verified: a plain number
-	 * field, e.g. seeded as `3800.00`, NOT integer cents), mirroring
-	 * `PayrollRunService::euros()`.
-	 *
-	 * @param int $cents The cents amount.
-	 *
-	 * @return float
-	 */
-	private function euros(int $cents): float {
-		return round(($cents / 100), 2);
-	}//end euros()
-
-	/**
 	 * Find one object by id, or null when it cannot be loaded/does not exist.
 	 *
 	 * @param string $schema The schema name.
@@ -323,7 +409,7 @@ class CompAdjustmentService {
 	 */
 	private function findById(string $schema, string $id): ?array {
 		try {
-			$row = $this->objectService()->find(id: $id, register: $this->register(), schema: $schema);
+			$row = $this->objectService()->find(id: $id, options: new ObjectFindOptions(register: $this->register(), schema: $schema));
 		} catch (\Throwable $e) {
 			$this->logger->info('CompAdjustmentService: kon ' . $schema . ' ' . $id . ' niet laden: ' . $e->getMessage());
 			return null;
@@ -335,29 +421,6 @@ class CompAdjustmentService {
 
 		return $this->toArray($row);
 	}//end findById()
-
-	/**
-	 * Load all objects of a schema (capped), as plain arrays.
-	 *
-	 * @param string $schema The schema name.
-	 *
-	 * @return array<int, array<string, mixed>>
-	 */
-	private function loadAll(string $schema): array {
-		try {
-			$rows = $this->objectService()->setRegister($this->register())->setSchema($schema)->findAll(['limit' => self::LIMIT]);
-		} catch (\Throwable $e) {
-			$this->logger->warning('CompAdjustmentService: kon ' . $schema . ' niet laden: ' . $e->getMessage());
-			return [];
-		}
-
-		$out = [];
-		foreach ((is_array($rows) === true ? $rows : []) as $row) {
-			$out[] = $this->toArray($row);
-		}
-
-		return $out;
-	}//end loadAll()
 
 	/**
 	 * Build the base outcome array.
@@ -378,58 +441,9 @@ class CompAdjustmentService {
 	}//end outcome()
 
 	/**
-	 * Normalise an ObjectService row (entity or array) to an array.
-	 *
-	 * @param mixed $row The row.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function toArray(mixed $row): array {
-		if (is_array($row) === true) {
-			return $row;
-		}
-
-		if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
-			return (array)$row->jsonSerialize();
-		}
-
-		return [];
-	}//end toArray()
-
-	/**
-	 * The object id of a row, falling back to `@self.id`.
-	 *
-	 * @param array<string, mixed> $row The row.
-	 *
-	 * @return string
-	 */
-	private function idOf(array $row): string {
-		return (string)($row['id'] ?? $row['@self']['id'] ?? '');
-	}//end idOf()
-
-	/**
-	 * @return mixed The OpenRegister ObjectService.
-	 */
-	private function objectService(): mixed {
-		// ADR-083: establish availability before reaching. Unguarded, an
-		// instance without OpenRegister gets a container exception naming a
-		// class the admin has never heard of; guarded, it is told which app to
-		// install — which is rule 3's promise that the app still explains
-		// itself.
-		if ($this->settingsService->isOpenRegisterAvailable() === false) {
-			throw new RuntimeException(
-				'humaniq requires the OpenRegister app, which is not installed on this instance.'
-			);
-		}
-
-		return $this->container->get('OCA\OpenRegister\Service\ObjectService');
-	}//end objectService()
-
-	/**
 	 * @return string The configured humaniq register slug.
 	 */
 	private function register(): string {
 		return $this->settingsService->getRegisterSlug();
 	}//end register()
-
 }//end class

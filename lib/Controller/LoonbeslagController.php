@@ -31,7 +31,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/loonbeslag/specs/loonbeslag/spec.md#REQ-BESLAG-006
+ * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-006
  */
 
 declare(strict_types=1);
@@ -39,38 +39,38 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Controller;
 
 use OCA\Humaniq\AppInfo\Application;
+use OCA\Humaniq\Service\CallerContext;
 use OCA\Humaniq\Service\SettingsService;
+use OCA\Humaniq\Support\ConvertsRowsToArrays;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
-use OCP\IGroupManager;
 use OCP\IRequest;
-use OCP\IUserSession;
-use Psr\Container\ContainerInterface;
-use Psr\Log\LoggerInterface;
-use RuntimeException;
+use OCA\Humaniq\Support\ResolvesObjectServiceThroughCaller;
 
 /**
  * Guarded endpoint that activates/settles/withdraws one Loonbeslag.
+ *
+ * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-006
  */
 class LoonbeslagController extends Controller {
 
+	use ConvertsRowsToArrays;
+	use ResolvesObjectServiceThroughCaller;
+
 	/**
 	 * @param IRequest $request The request object.
-	 * @param ContainerInterface $container DI container for the RBAC-guarded ObjectService resolve.
 	 * @param SettingsService $settingsService The register-slug source.
-	 * @param IUserSession $userSession The current user session (admin/HR check + stamped by/at fields).
-	 * @param IGroupManager $groupManager To check the caller's admin membership (admin/HR gate).
-	 * @param LoggerInterface $logger Logger.
+	 * @param CallerContext $caller The signed-in caller, their roles, the container and the logger.
 	 */
 	public function __construct(
 		IRequest $request,
-		private readonly ContainerInterface $container,
 		private readonly SettingsService $settingsService,
-		private readonly IUserSession $userSession,
-		private readonly IGroupManager $groupManager,
-		private readonly LoggerInterface $logger,
+		private readonly CallerContext $caller,
 	) {
 		parent::__construct(appName: Application::APP_ID, request: $request);
 
@@ -85,17 +85,19 @@ class LoonbeslagController extends Controller {
 	 *
 	 * @return JSONResponse The updated Loonbeslag, 400 on a missing id or non-`concept` status, 403 for a non-admin/HR caller, 404 when it does not resolve.
 	 *
-	 * @spec openspec/changes/loonbeslag/specs/loonbeslag/spec.md#REQ-BESLAG-006
+	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-006
 	 */
 	#[NoAdminRequired]
 	public function activate(?string $loonbeslagId = null): JSONResponse {
 		return $this->transition(
-			$loonbeslagId,
-			expectedStatus: 'concept',
-			newStatus: 'actief',
-			wrongStatusMessage: 'alleen concept-loonbeslagen kunnen worden geactiveerd',
-			stampFields: static fn (string $uid, string $now): array => ['activatedBy' => $uid, 'activatedAt' => $now],
-			successMessage: 'Loonbeslag geverifieerd en geactiveerd.'
+			loonbeslagId: $loonbeslagId,
+			step: [
+				'from' => 'concept',
+				'to' => 'actief',
+				'refusal' => 'alleen concept-loonbeslagen kunnen worden geactiveerd',
+				'stamp' => static fn (string $uid, string $now): array => ['activatedBy' => $uid, 'activatedAt' => $now],
+				'done' => 'Loonbeslag geverifieerd en geactiveerd.',
+			]
 		);
 
 	}//end activate()
@@ -108,17 +110,19 @@ class LoonbeslagController extends Controller {
 	 *
 	 * @return JSONResponse The updated Loonbeslag, 400 on a missing id or non-`actief` status, 403 for a non-admin/HR caller, 404 when it does not resolve.
 	 *
-	 * @spec openspec/changes/loonbeslag/specs/loonbeslag/spec.md#REQ-BESLAG-006
+	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-006
 	 */
 	#[NoAdminRequired]
 	public function settle(?string $loonbeslagId = null): JSONResponse {
 		return $this->transition(
-			$loonbeslagId,
-			expectedStatus: 'actief',
-			newStatus: 'voldaan',
-			wrongStatusMessage: 'alleen actieve loonbeslagen kunnen als voldaan worden gemarkeerd',
-			stampFields: static fn (string $uid, string $now): array => ['settledBy' => $uid, 'settledAt' => $now],
-			successMessage: 'Loonbeslag gemarkeerd als voldaan.'
+			loonbeslagId: $loonbeslagId,
+			step: [
+				'from' => 'actief',
+				'to' => 'voldaan',
+				'refusal' => 'alleen actieve loonbeslagen kunnen als voldaan worden gemarkeerd',
+				'stamp' => static fn (string $uid, string $now): array => ['settledBy' => $uid, 'settledAt' => $now],
+				'done' => 'Loonbeslag gemarkeerd als voldaan.',
+			]
 		);
 
 	}//end settle()
@@ -133,12 +137,12 @@ class LoonbeslagController extends Controller {
 	 *
 	 * @return JSONResponse The updated Loonbeslag, 400 on a missing id/reason or an already-terminal status, 403 for a non-admin/HR caller, 404 when it does not resolve.
 	 *
-	 * @spec openspec/changes/loonbeslag/specs/loonbeslag/spec.md#REQ-BESLAG-006
+	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-006
 	 */
 	#[NoAdminRequired]
 	public function withdraw(?string $loonbeslagId = null, ?string $reason = null): JSONResponse {
 		if ($this->isAdminOrHr() === false) {
-			return new JSONResponse(['error' => 'Alleen beheerders/HR mogen loonbeslagen intrekken.'], Http::STATUS_FORBIDDEN);
+			return new JSONResponse(['error' => 'Alleen HR en beheerders mogen loonbeslagen intrekken.'], Http::STATUS_FORBIDDEN);
 		}
 
 		$loonbeslagId = trim((string)$loonbeslagId);
@@ -188,26 +192,15 @@ class LoonbeslagController extends Controller {
 	 * status-precondition check (400) and the stamped write.
 	 *
 	 * @param string|null $loonbeslagId The Loonbeslag id.
-	 * @param string $expectedStatus The required current status.
-	 * @param string $newStatus The status to write.
-	 * @param string $wrongStatusMessage Human-readable precondition failure reason.
-	 * @param callable $stampFields `fn(string $uid, string $nowIso): array<string, mixed>` -- the transition-specific stamp fields.
-	 * @param string $successMessage Human-readable success message.
+	 * @param array{from: string, to: string, refusal: string, stamp: callable(string, string): array<string, mixed>, done: string} $step The required current status, the status to write, the human-readable precondition failure reason, the stamp fields as `fn(string $uid, string $nowIso)` and the success message.
 	 *
 	 * @return JSONResponse
 	 *
-	 * @spec openspec/changes/loonbeslag/specs/loonbeslag/spec.md#REQ-BESLAG-006
+	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-006
 	 */
-	private function transition(
-		?string $loonbeslagId,
-		string $expectedStatus,
-		string $newStatus,
-		string $wrongStatusMessage,
-		callable $stampFields,
-		string $successMessage,
-	): JSONResponse {
+	private function transition(?string $loonbeslagId, array $step): JSONResponse {
 		if ($this->isAdminOrHr() === false) {
-			return new JSONResponse(['error' => 'Alleen beheerders/HR mogen loonbeslagen wijzigen.'], Http::STATUS_FORBIDDEN);
+			return new JSONResponse(['error' => 'Alleen HR en beheerders mogen loonbeslagen wijzigen.'], Http::STATUS_FORBIDDEN);
 		}
 
 		$loonbeslagId = trim((string)$loonbeslagId);
@@ -224,41 +217,40 @@ class LoonbeslagController extends Controller {
 		}
 
 		$status = (string)($loonbeslag['status'] ?? '');
-		if ($status !== $expectedStatus) {
+		if ($status !== $step['from']) {
 			return new JSONResponse(
-				['error' => 'Loonbeslag heeft status "' . $status . '" — ' . $wrongStatusMessage . '.'],
+				['error' => 'Loonbeslag heeft status "' . $status . '" — ' . $step['refusal'] . '.'],
 				Http::STATUS_BAD_REQUEST
 			);
 		}
 
 		$uid = $this->currentUserId();
+		$stamp = $step['stamp'];
 
 		$saved = $this->save(
 			$loonbeslag,
-			array_merge(['status' => $newStatus], $stampFields($uid, gmdate('Y-m-d\TH:i:s\Z')))
+			array_merge(['status' => $step['to']], $stamp($uid, gmdate('Y-m-d\TH:i:s\Z')))
 		);
 
-		return new JSONResponse(['status' => 'ok', 'message' => $successMessage, 'loonbeslag' => $saved]);
+		return new JSONResponse(['status' => 'ok', 'message' => $step['done'], 'loonbeslag' => $saved]);
 	}//end transition()
 
 	/**
-	 * Whether the current caller is a Nextcloud admin -- the admin/HR gate
-	 * (the `PayrollController::isAdminOrHr()` precedent). No dedicated "HR"
-	 * Nextcloud group exists in this app yet, so the gate is the standard
-	 * admin-group check; introducing a separate HR group is a named
-	 * fast-follow shared across every admin/HR-gated endpoint in this app.
+	 * Whether the caller may take HR actions: a member of the `humaniq-hr`
+	 * group or a Nextcloud administrator (compliance-roles-and-field-access D2).
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/loonbeslag/specs/loonbeslag/spec.md#REQ-BESLAG-006
+	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-006
+	 * @spec openspec/specs/humaniq-roles-and-field-access/spec.md#REQ-RFA-001
 	 */
 	private function isAdminOrHr(): bool {
-		$uid = $this->userSession->getUser()?->getUID();
+		$uid = $this->caller->userSession->getUser()?->getUID();
 		if ($uid === null || $uid === '') {
 			return false;
 		}
 
-		return $this->groupManager->isAdmin($uid);
+		return $this->caller->roles->isHr($uid);
 	}//end isAdminOrHr()
 
 	/**
@@ -267,7 +259,7 @@ class LoonbeslagController extends Controller {
 	 * @return string
 	 */
 	private function currentUserId(): string {
-		return (string)($this->userSession->getUser()?->getUID() ?? '');
+		return (string)($this->caller->userSession->getUser()?->getUID() ?? '');
 	}//end currentUserId()
 
 	/**
@@ -287,9 +279,13 @@ class LoonbeslagController extends Controller {
 
 		$saved = $this->objectService()->saveObject(
 			object: $object,
-			register: $this->settingsService->getRegisterSlug(),
-			schema: 'Loonbeslag',
-			uuid: ($id === '' ? null : $id)
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(
+						register: $this->settingsService->getRegisterSlug(),
+						schema: 'Loonbeslag'
+					),
+				uuid: $id === '' ? null : $id
+			)
 		);
 
 		return $this->toArray($saved);
@@ -307,17 +303,24 @@ class LoonbeslagController extends Controller {
 	 *
 	 * @return array<string, mixed>|null
 	 *
-	 * @spec openspec/changes/loonbeslag/specs/loonbeslag/spec.md#REQ-BESLAG-006
+	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-006
 	 */
 	private function authorizeLoonbeslag(string $loonbeslagId): ?array {
 		try {
 			$loonbeslag = $this->objectService()->find(
 				id: $loonbeslagId,
-				register: $this->settingsService->getRegisterSlug(),
-				schema: 'Loonbeslag'
+				options: new ObjectFindOptions(
+					register: $this->settingsService->getRegisterSlug(),
+					schema: 'Loonbeslag'
+				)
 			);
 		} catch (\Throwable $e) {
-			$this->logger->info('LoonbeslagController: loonbeslag ' . $loonbeslagId . ' kon niet worden opgehaald: ' . $e->getMessage());
+			// The id is caller input and the exception text can carry row
+			// content, so neither is logged: only the exception class.
+			$this->caller->logger->warning(
+				'LoonbeslagController: a loonbeslag lookup failed and is answered as not found.',
+				['exceptionClass' => $e::class]
+			);
 			return null;
 		}
 
@@ -329,43 +332,6 @@ class LoonbeslagController extends Controller {
 	}//end authorizeLoonbeslag()
 
 	/**
-	 * @return mixed The OpenRegister ObjectService, resolved with the caller's ambient RBAC (default $_rbac=true).
-	 */
-	private function objectService(): mixed {
-		// ADR-083: establish availability before reaching. Unguarded, an
-		// instance without OpenRegister gets a container exception naming a
-		// class the admin has never heard of; guarded, it is told which app to
-		// install — which is rule 3's promise that the app still explains
-		// itself.
-		if ($this->settingsService->isOpenRegisterAvailable() === false) {
-			throw new RuntimeException(
-				'humaniq requires the OpenRegister app, which is not installed on this instance.'
-			);
-		}
-
-		return $this->container->get('OCA\OpenRegister\Service\ObjectService');
-	}//end objectService()
-
-	/**
-	 * Normalise an ObjectService row (entity or array) to an array.
-	 *
-	 * @param mixed $row The row.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function toArray(mixed $row): array {
-		if (is_array($row) === true) {
-			return $row;
-		}
-
-		if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
-			return (array)$row->jsonSerialize();
-		}
-
-		return [];
-	}//end toArray()
-
-	/**
 	 * The object id of a row, falling back to `@self.id`.
 	 *
 	 * @param array<string, mixed> $row The row.
@@ -375,5 +341,4 @@ class LoonbeslagController extends Controller {
 	private function idOf(array $row): string {
 		return (string)($row['id'] ?? $row['@self']['id'] ?? '');
 	}//end idOf()
-
 }//end class

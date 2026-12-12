@@ -26,7 +26,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/30-procent-regeling/specs/30-procent-regeling/spec.md#REQ-30P-004
+ * @spec openspec/specs/30-procent-regeling/spec.md#REQ-30P-004
  */
 
 declare(strict_types=1);
@@ -34,13 +34,17 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Standards\Checks;
 
 use OCA\Humaniq\Standards\Checks\NlPayrollChecks;
+use OCA\Humaniq\Standards\Checks\NlPayslipStatementChecks;
+use OCA\Humaniq\Standards\Checks\NlPayslipWithholdingChecks;
+use OCA\Humaniq\Standards\Checks\NlEmployeeDocumentChecks;
+use OCA\Humaniq\Standards\Checks\NlThirtyPercentRulingChecks;
 use OCA\Humaniq\Standards\RuleEngine;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for the NlPayrollChecks 30%-ruling predicates (raw + through RuleEngine).
  *
- * @spec openspec/changes/30-procent-regeling/specs/30-procent-regeling/spec.md#REQ-30P-004
+ * @spec openspec/specs/30-procent-regeling/spec.md#REQ-30P-004
  */
 class NlPayrollChecksTest extends TestCase {
 
@@ -56,7 +60,7 @@ class NlPayrollChecksTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		RuleEngine::reset();
-		$this->checks = NlPayrollChecks::checks();
+		$this->checks = array_replace_recursive(NlEmployeeDocumentChecks::legacyChecks(), NlThirtyPercentRulingChecks::legacyChecks(), NlPayslipWithholdingChecks::legacyChecks(), NlPayslipStatementChecks::legacyChecks(), NlPayrollChecks::legacyChecks(), NlPayrollChecks::checks());
 
 	}//end setUp()
 
@@ -372,5 +376,247 @@ class NlPayrollChecksTest extends TestCase {
 		self::assertNotContains('nl-30-regeling-aftoppingsgrens-bedrag', array_map(static fn ($v) => $v->ruleId, $payslipViolations));
 
 	}//end testRealRuleEngineIsSilentForACompliantRuling()
+
+	/**
+	 * The loonheffingenverklaring retention rule is vacuous when no statement is
+	 * on file.
+	 *
+	 * The retention duty attaches to a document that exists. Whether one must be
+	 * on file at all is a different obligation, and no corpus rule covers it, so
+	 * reporting its absence here would put the wrong finding on the wrong rule.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/document-dossier-avg/spec.md#REQ-DOSS-002
+	 */
+	public function testLoonbelastingverklaringRetentionIsVacuousWithoutAStatement(): void {
+		$check = $this->checks['Employee']['nl-loonbelastingverklaring-bewaarplicht-5jaar'];
+
+		self::assertTrue($check(['endDate' => '2020-06-30']), 'no statement on file: nothing to retain');
+		self::assertTrue(
+			$check(['loonheffingenVerklaringOnFile' => false, 'endDate' => '2020-06-30']),
+			'an explicit false is still vacuous'
+		);
+
+	}//end testLoonbelastingverklaringRetentionIsVacuousWithoutAStatement()
+
+	/**
+	 * Satisfied when the statement is kept past the end of the fifth year after
+	 * employment ended, and while employment is still running.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/document-dossier-avg/spec.md#REQ-DOSS-002
+	 */
+	public function testLoonbelastingverklaringRetentionIsSatisfiedAtFiveFullYears(): void {
+		$check = $this->checks['Employee']['nl-loonbelastingverklaring-bewaarplicht-5jaar'];
+
+		// Employment ended in 2020, so the clock runs to the end of 2025.
+		self::assertTrue($check([
+			'loonheffingenVerklaringOnFile' => true,
+			'endDate' => '2020-06-30',
+			'loonheffingenVerklaringRetainedUntil' => '2025-12-31',
+		]));
+
+		self::assertTrue($check([
+			'loonheffingenVerklaringOnFile' => true,
+			'loonheffingenVerklaringRetainedUntil' => '2030-01-01',
+		]), 'still employed: the retention clock has not started');
+
+	}//end testLoonbelastingverklaringRetentionIsSatisfiedAtFiveFullYears()
+
+	/**
+	 * Violated when the date is missing, or falls short of the five-year clock.
+	 *
+	 * The boundary is the END of the fifth calendar year, not the fifth
+	 * anniversary, so a date inside 2025 is short for employment ending in 2020.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/document-dossier-avg/spec.md#REQ-DOSS-002
+	 */
+	public function testLoonbelastingverklaringRetentionIsViolatedWhenShort(): void {
+		$check = $this->checks['Employee']['nl-loonbelastingverklaring-bewaarplicht-5jaar'];
+
+		self::assertFalse(
+			$check(['loonheffingenVerklaringOnFile' => true, 'endDate' => '2020-06-30']),
+			'a statement on file with no retention date recorded'
+		);
+
+		self::assertFalse(
+			$check([
+				'loonheffingenVerklaringOnFile' => true,
+				'endDate' => '2020-06-30',
+				'loonheffingenVerklaringRetainedUntil' => '2025-06-30',
+			]),
+			'five years to the day is short: the clock runs to the end of the year'
+		);
+
+	}//end testLoonbelastingverklaringRetentionIsViolatedWhenShort()
+
+	/**
+	 * The rule is registered on Employee and carries a corpus entry citing its
+	 * legal source.
+	 *
+	 * A predicate with no corpus entry is not enforceable, and a retention period
+	 * without a citation is a number somebody guessed.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/document-dossier-avg/spec.md#REQ-DOSS-002
+	 */
+	public function testLoonbelastingverklaringRuleIsCataloguedWithItsSource(): void {
+		self::assertArrayHasKey('nl-loonbelastingverklaring-bewaarplicht-5jaar', $this->checks['Employee']);
+
+		$corpus = json_decode(
+			(string)file_get_contents(dirname(__DIR__, 4) . '/lib/Standards/rules/payroll.json'),
+			true
+		);
+		$entry = null;
+		foreach (($corpus['rules'] ?? []) as $rule) {
+			if (($rule['id'] ?? '') === 'nl-loonbelastingverklaring-bewaarplicht-5jaar') {
+				$entry = $rule;
+			}
+		}
+
+		self::assertIsArray($entry, 'the predicate exists but the corpus does not catalogue it');
+		self::assertSame('recommended', $entry['severity']);
+		self::assertTrue($entry['machineCheckable']);
+		self::assertStringContainsString('Uitvoeringsregeling loonbelasting 2011', (string)$entry['source']);
+
+	}//end testLoonbelastingverklaringRuleIsCataloguedWithItsSource()
+
+	/**
+	 * filings-premium-differentiation REQ-AWF-101: a signed BBL contract is
+	 * expected at the low Awf rate; a fixed-term one at the high rate.
+	 *
+	 * @return void
+	 */
+	public function testTheAwfRuleExpectsLowForASignedBblContract(): void {
+		$rule = $this->checks['EmploymentContract']['nl-awf-laag-hoog-tarief'];
+		$bbl = ['type' => 'bbl', 'writtenContract' => true, 'bpvOvereenkomstOndertekend' => true];
+		$this->assertTrue($rule(array_merge($bbl, ['awfTariff' => 'low'])));
+		$this->assertFalse($rule(array_merge($bbl, ['awfTariff' => 'high'])));
+		$this->assertTrue($rule(['type' => 'temporary', 'writtenContract' => true, 'awfTariff' => 'high']));
+		$this->assertTrue($rule(['type' => 'permanent', 'writtenContract' => true, 'awfTariff' => 'low']));
+
+	}//end testTheAwfRuleExpectsLowForASignedBblContract()
+
+	/**
+	 * REQ-AWF-102: the signal flags a low payslip whose year-to-date paid
+	 * hours run more than 30% above the contract at 30 contracted hours a
+	 * week or less; a payslip without the figures, a high one, an exception
+	 * and a full-timer pass.
+	 *
+	 * @return void
+	 */
+	public function testTheExtraHoursSignalFlagsARunningOverrun(): void {
+		$rule = $this->checks['Payslip']['nl-awf-herziening-uren-signaal'];
+		$slip = ['awfTariff' => 'low', 'awfTariffBasis' => 'contract', 'awfPaidHoursYearToDate' => 883.98, 'awfContractHoursYearToDate' => 624.0, 'awfAverageContractHoursPerWeek' => 25, 'awfOverrunPercentYearToDate' => 41];
+		$this->assertFalse($rule($slip));
+		$this->assertTrue($rule(array_merge($slip, ['awfOverrunPercentYearToDate' => 30])));
+		$this->assertTrue($rule(array_merge($slip, ['awfAverageContractHoursPerWeek' => 31])));
+		$this->assertTrue($rule(array_merge($slip, ['awfTariffBasis' => 'bbl'])));
+		$this->assertTrue($rule(array_merge($slip, ['awfTariff' => 'high'])));
+		$this->assertTrue($rule(['awfTariff' => 'low']));
+
+	}//end testTheExtraHoursSignalFlagsARunningOverrun()
+
+	// ------------------------------------------------------------------ edge cases
+
+	/**
+	 * A granted ruling with a start date but no end date is flagged.
+	 *
+	 * @return void
+	 */
+	public function testGrantedRulingWithStartButNoEndDateIsFlagged(): void {
+		$check = $this->checks['Employee']['nl-30-regeling-looptijd-5jaar'];
+
+		self::assertFalse($check($this->employee(['thirtyPercentRulingEndDate' => null])));
+		self::assertFalse($check($this->employee(['thirtyPercentRulingEndDate' => 'geen datum'])));
+
+	}//end testGrantedRulingWithStartButNoEndDateIsFlagged()
+
+	/**
+	 * A non-numeric monthly salary leaves the salary norm vacuous.
+	 *
+	 * @return void
+	 */
+	public function testNonNumericSalaryIsVacuousForTheSalaryNorm(): void {
+		$check = $this->checks['Employee']['nl-30-regeling-salarisnorm'];
+
+		self::assertTrue($check($this->employee(['grossMonthlySalary' => 'onbekend'])));
+		self::assertTrue($check($this->employee(['grossMonthlySalary' => null])));
+
+	}//end testNonNumericSalaryIsVacuousForTheSalaryNorm()
+
+	/**
+	 * A tampered exemption is not judged when the employee cannot be resolved.
+	 *
+	 * @return void
+	 */
+	public function testExemptionOnADanglingEmployeeIsVacuous(): void {
+		$check = $this->checks['Payslip']['nl-30-regeling-aftoppingsgrens-bedrag'];
+		$payslip = ['employeeId' => 'emp-1', 'period' => '2026-02', 'grossPay' => 3800.00, 'thirtyPercentRulingExemption' => 1300.00];
+
+		self::assertFalse($check($payslip, $this->context([$this->employee()])), 'Precondition: tampered amount is flagged when resolvable.');
+		self::assertTrue($check($payslip, $this->context([])));
+		self::assertTrue($check(array_merge($payslip, ['employeeId' => 'emp-unknown']), $this->context([$this->employee()])));
+
+	}//end testExemptionOnADanglingEmployeeIsVacuous()
+
+	/**
+	 * A non-numeric ruling rate on the employee leaves the exemption vacuous.
+	 *
+	 * @return void
+	 */
+	public function testExemptionWithANonNumericRateIsVacuous(): void {
+		$check = $this->checks['Payslip']['nl-30-regeling-aftoppingsgrens-bedrag'];
+		$payslip = ['employeeId' => 'emp-1', 'period' => '2026-02', 'grossPay' => 3800.00, 'thirtyPercentRulingExemption' => 1300.00];
+
+		self::assertTrue($check($payslip, $this->context([$this->employee(['thirtyPercentRulingRate' => null])])));
+		self::assertTrue($check($payslip, $this->context([$this->employee(['thirtyPercentRulingRate' => 'dertig'])])));
+
+	}//end testExemptionWithANonNumericRateIsVacuous()
+
+	/**
+	 * An unparseable period, or a year without a tax table, leaves the
+	 * exemption vacuous instead of throwing.
+	 *
+	 * @return void
+	 */
+	public function testExemptionWithoutAResolvableTaxTableIsVacuous(): void {
+		$check = $this->checks['Payslip']['nl-30-regeling-aftoppingsgrens-bedrag'];
+		$context = $this->context([$this->employee()]);
+		$payslip = ['employeeId' => 'emp-1', 'grossPay' => 3800.00, 'thirtyPercentRulingExemption' => 1300.00];
+
+		self::assertFalse($check(array_merge($payslip, ['period' => '2026-02']), $context), 'Precondition: tampered amount is flagged for 2026.');
+		self::assertTrue($check(array_merge($payslip, ['period' => 'februari']), $context));
+		self::assertTrue($check($payslip, $context));
+		self::assertTrue($check(array_merge($payslip, ['period' => '1999-02']), $context));
+
+	}//end testExemptionWithoutAResolvableTaxTableIsVacuous()
+
+	/**
+	 * The eu-a1-posted-worker check: an A1 certificate valid for at most 24
+	 * months from the start date passes; longer, inverted or undated fails.
+	 *
+	 * @return void
+	 */
+	public function testPostedWorkerA1CertificateWindow(): void {
+		$check = $this->checks['Employee']['eu-a1-posted-worker'];
+		$posted = ['postedWorker' => true, 'a1CertificateNumber' => 'A1-123', 'startDate' => '2026-01-01', 'a1ValidUntil' => '2027-06-30'];
+
+		self::assertTrue($check(['postedWorker' => false]));
+		self::assertTrue($check([]));
+		self::assertTrue($check($posted));
+		self::assertTrue($check(array_merge($posted, ['a1ValidUntil' => '2028-01-01'])), 'Exactly 24 months is allowed.');
+		self::assertFalse($check(array_merge($posted, ['a1ValidUntil' => '2028-01-02'])), 'One day beyond 24 months is flagged.');
+		self::assertFalse($check(array_merge($posted, ['a1ValidUntil' => '2025-12-31'])), 'Valid-until before the start date is flagged.');
+		self::assertFalse($check(array_merge($posted, ['startDate' => null])), 'An undated start is flagged.');
+		self::assertFalse($check(array_merge($posted, ['a1CertificateNumber' => '  '])), 'A blank certificate number is flagged.');
+		self::assertFalse($check(array_merge($posted, ['a1ValidUntil' => null])), 'A missing valid-until is flagged.');
+
+	}//end testPostedWorkerA1CertificateWindow()
 
 }//end class

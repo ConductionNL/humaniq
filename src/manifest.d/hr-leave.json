@@ -8,7 +8,7 @@
 			"config": {
 				"register": "humaniq",
 				"schema": "LeaveRequest",
-				"_note": "leave-verzuim-mvp (2026-07-12): drives the EXISTING LeaveRequest lifecycle from portal-schemas (submit -> approve/reject, guarded server-side by NoSelfApprovalGuard) -- nothing on the schema changes here, only its UI. TimesheetDetail pattern: the data widget is SPLIT into 'Request' (leaveType/startDate/endDate/hours/reason -- what is being requested) and 'Approval' (status/submittedAt/approvedBy/approvedAt/rejectionReason -- the workflow trail), both excluding employeeId since Related already resolves and links the requesting Employee by name. Files sits full-width below for supporting documents (e.g. a bijzonder-verlof invitation). NO stat KPI tile: unlike Timesheet's hours-sum or Expense's amount-sum, a leave request has no single numeric headline worth a dedicated stat (hours is optional and nullable). lifecycleActions expose exactly submit/approve/reject -- no invented cancel/withdraw edge (PayrollRunDetail _note precedent: never claim a transition the backend does not guard). Audit history is a sidebar tab.",
+				"_note": "leave-verzuim-mvp (2026-07-12): drives the EXISTING LeaveRequest lifecycle from portal-schemas (submit -> approve/reject, guarded server-side by NoSelfApprovalGuard) -- nothing on the schema changes here, only its UI. TimesheetDetail pattern: the data widget is SPLIT into 'Request' (leaveType/startDate/endDate/hours/reason -- what is being requested) and 'Approval' (status/submittedAt/approvedBy/approvedAt/rejectionReason -- the workflow trail), both excluding employeeId since Related already resolves and links the requesting Employee by name. Files sits full-width below for supporting documents (e.g. a bijzonder-verlof invitation). NO stat KPI tile: unlike Timesheet's hours-sum or Expense's amount-sum, a leave request has no single numeric headline worth a dedicated stat (hours is optional and nullable). lifecycleActions expose exactly submit/approve/reject -- no invented cancel/withdraw edge (PayrollRunDetail _note precedent: never claim a transition the backend does not guard). Audit history is a sidebar tab. leave-hours-from-the-working-pattern (2026-09-30): 'What this leave costs' and 'Day by day' read GET /api/leave/requests/{id}/cost (endpoint-table, the detail-page registry widget for endpoint rows): the hours per year with their basis (pattern, pattern-only when openregister's working calendar is unread, contract-average without a pattern, explicit for a request's own hours) and each day with why it costs what it costs (working day, public holiday, day off, weekend). leave-approval-steps-and-history (2026-11-14): a Decisions timeline over the request's own `decisions` list (each step, approved or rejected, by whom and when; written by LeaveRequestProcessStampListener), and the approve-manager action for leave types that need HR after the manager; approve and reject now also run from manager-approved (LeaveApprovalStepGuard decides which edge applies). Coverage (2.5, REQ-LVM-S02): 'Coverage if approved' reads GET /api/leave/coverage for this request before Approve: each date approving would take the department below its administered minimum, with who is present, the minimum and who else is away; an empty table means no warning. Approving never waits on it. On approve-manager and approve, LeaveRequestProcessStampListener records the same warning (composed by LeaveCoverageWarning, as the endpoint shows it) in coverageWarningAccepted, read-only in Approval.",
 				"sidebar": {
 					"enabled": true,
 					"showMetadata": true
@@ -39,23 +39,67 @@
 								"submittedAt",
 								"approvedBy",
 								"approvedAt",
-								"rejectionReason"
+								"rejectionReason",
+								"coverageWarningAccepted"
 							],
 							"title": "Approval",
 							"overrides": {
 								"status": {
-									"editable": false
+									"editable": false,
+									"order": 10
 								},
 								"submittedAt": {
-									"editable": false
+									"editable": false,
+									"order": 20
 								},
 								"approvedBy": {
-									"editable": false
+									"editable": false,
+									"order": 30
 								},
 								"approvedAt": {
-									"editable": false
+									"editable": false,
+									"order": 40
+								},
+								"coverageWarningAccepted": {
+									"editable": false,
+									"order": 60
+								},
+								"rejectionReason": {
+									"order": 50
 								}
 							}
+						}
+					},
+					{
+						"id": "coverage",
+						"type": "endpoint-table",
+						"title": "Coverage if approved",
+						"icon": "AccountGroupOutline",
+						"content": {
+							"endpointSource": {
+								"url": "/apps/humaniq/api/leave/coverage?leaveRequestId=@objectId",
+								"responsePath": "dates"
+							},
+							"columns": [
+								{
+									"key": "date",
+									"label": "Date",
+									"cellClass": "cn-cell--strong"
+								},
+								{
+									"key": "present",
+									"label": "Present after approval"
+								},
+								{
+									"key": "minimum",
+									"label": "Minimum"
+								},
+								{
+									"key": "othersAway",
+									"label": "Also away"
+								}
+							],
+							"emptyText": "Approving this request keeps enough colleagues present."
 						}
 					},
 					{
@@ -72,6 +116,79 @@
 						"type": "files",
 						"title": "Supporting documents",
 						"icon": "FolderOutline"
+					},
+					{
+						"id": "leave-cost",
+						"type": "endpoint-table",
+						"title": "What this leave costs",
+						"icon": "ClockOutline",
+						"content": {
+							"endpointSource": {
+								"url": "/apps/humaniq/api/leave/requests/@objectId/cost",
+								"responsePath": "years"
+							},
+							"columns": [
+								{
+									"key": "year",
+									"label": "Year",
+									"cellClass": "cn-cell--strong"
+								},
+								{
+									"key": "hours",
+									"label": "Hours"
+								},
+								{
+									"key": "basisLabel",
+									"label": "Worked out from"
+								}
+							],
+							"emptyText": "No dates on this request yet."
+						}
+					},
+					{
+						"id": "leave-cost-days",
+						"type": "endpoint-table",
+						"title": "Day by day",
+						"icon": "CalendarMonthOutline",
+						"content": {
+							"endpointSource": {
+								"url": "/apps/humaniq/api/leave/requests/@objectId/cost",
+								"responsePath": "days"
+							},
+							"columns": [
+								{
+									"key": "date",
+									"label": "Date"
+								},
+								{
+									"key": "hours",
+									"label": "Hours"
+								},
+								{
+									"key": "label",
+									"label": "Day"
+								}
+							],
+							"emptyText": "No dates on this request yet."
+						}
+					},
+					{
+						"id": "decisions",
+						"type": "timeline",
+						"title": "Decisions",
+						"icon": "Timeline",
+						"content": {
+							"title": "Decisions",
+							"lists": [
+								{
+									"field": "decisions",
+									"dateField": "at",
+									"labelField": "step",
+									"detailField": "decision"
+								}
+							],
+							"order": "asc"
+						}
 					}
 				],
 				"layout": [
@@ -84,14 +201,6 @@
 						"gridHeight": 5
 					},
 					{
-						"id": 2,
-						"widgetId": "data-2",
-						"gridX": 0,
-						"gridY": 5,
-						"gridWidth": 8,
-						"gridHeight": 4
-					},
-					{
 						"id": 3,
 						"widgetId": "related",
 						"gridX": 8,
@@ -100,10 +209,50 @@
 						"gridHeight": 9
 					},
 					{
+						"id": 2,
+						"widgetId": "data-2",
+						"gridX": 0,
+						"gridY": 5,
+						"gridWidth": 8,
+						"gridHeight": 4
+					},
+					{
+						"id": 8,
+						"widgetId": "coverage",
+						"gridX": 0,
+						"gridY": 9,
+						"gridWidth": 8,
+						"gridHeight": 4
+					},
+					{
 						"id": 4,
 						"widgetId": "files",
 						"gridX": 0,
-						"gridY": 9,
+						"gridY": 13,
+						"gridWidth": 8,
+						"gridHeight": 4
+					},
+					{
+						"id": 5,
+						"widgetId": "leave-cost",
+						"gridX": 8,
+						"gridY": 13,
+						"gridWidth": 4,
+						"gridHeight": 4
+					},
+					{
+						"id": 6,
+						"widgetId": "leave-cost-days",
+						"gridX": 0,
+						"gridY": 17,
+						"gridWidth": 12,
+						"gridHeight": 6
+					},
+					{
+						"id": 7,
+						"widgetId": "decisions",
+						"gridX": 0,
+						"gridY": 23,
 						"gridWidth": 12,
 						"gridHeight": 4
 					}
@@ -121,9 +270,18 @@
 							"label": "Submit"
 						},
 						{
-							"action": "approve",
+							"action": "approve-manager",
 							"from": [
 								"submitted"
+							],
+							"to": "manager-approved",
+							"label": "Approve as manager"
+						},
+						{
+							"action": "approve",
+							"from": [
+								"submitted",
+								"manager-approved"
 							],
 							"to": "approved",
 							"label": "Approve"
@@ -131,7 +289,8 @@
 						{
 							"action": "reject",
 							"from": [
-								"submitted"
+								"submitted",
+								"manager-approved"
 							],
 							"to": "rejected",
 							"label": "Reject"
@@ -142,31 +301,6 @@
 		}
 	],
 	"pageInstances": [
-		{
-			"templateRef": "indexScaffold",
-			"register": "humaniq",
-			"schema": "LeaveRequest",
-			"params": {
-				"id": "MijnVerlof",
-				"route": "/mijn/verlof",
-				"title": "My leave",
-				"columns": [
-					"leaveType",
-					"startDate",
-					"endDate",
-					"status"
-				],
-				"sort": {
-					"field": "startDate",
-					"order": "desc"
-				},
-				"filter": {
-					"userId": "@me",
-					"administrationId": "@workspace.activeAdministrationId?"
-				},
-				"description": "Your own leave requests."
-			}
-		},
 		{
 			"templateRef": "indexScaffold",
 			"register": "humaniq",
@@ -193,74 +327,9 @@
 				],
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
-				}
-			}
-		},
-		{
-			"templateRef": "indexScaffold",
-			"register": "humaniq",
-			"schema": "LeaveRequest",
-			"params": {
-				"id": "LeaveApproval",
-				"route": "/leave-requests/approval",
-				"title": "Leave approval",
-				"columns": [
-					"employeeId",
-					"leaveType",
-					"startDate",
-					"endDate",
-					"submittedAt",
-					"status"
-				],
-				"sort": {
-					"field": "submittedAt",
-					"order": "asc"
 				},
-				"filters": [
-					"status",
-					"leaveType"
-				],
-				"filter": {
-					"administrationId": "@workspace.activeAdministrationId?"
-				},
-				"description": "Submitted leave requests awaiting approval or rejection.",
-				"defaultFilters": {
-					"status": "submitted"
-				}
-			}
-		},
-		{
-			"templateRef": "indexScaffold",
-			"register": "humaniq",
-			"schema": "LeaveRequest",
-			"params": {
-				"id": "TeamVerlofgoedkeuring",
-				"route": "/leave-requests/team-approval",
-				"title": "Team leave approval",
-				"columns": [
-					"employeeId",
-					"leaveType",
-					"startDate",
-					"endDate",
-					"submittedAt",
-					"status"
-				],
-				"sort": {
-					"field": "submittedAt",
-					"order": "asc"
-				},
-				"filters": [
-					"status",
-					"leaveType"
-				],
-				"filter": {
-					"managerUserId": "@me",
-					"administrationId": "@workspace.activeAdministrationId?"
-				},
-				"description": "Leave requests from your team waiting for your decision. Your team is who reports to you according to the records HR maintains.",
-				"defaultFilters": {
-					"status": "submitted"
-				}
+				"allowSavedViews": true,
+				"allowExport": true
 			}
 		},
 		{
@@ -278,8 +347,12 @@
 					"entitledHours",
 					"bovenwettelijkHours",
 					"usedHours",
+					"expiredHours",
 					"remainingHours",
 					"expiryDate"
+				],
+				"extend": [
+					"calculations"
 				],
 				"sort": {
 					"field": "year",
@@ -318,7 +391,7 @@
 						"label": "Settle",
 						"type": "api-call",
 						"icon": "CashCheck",
-						"url": "/api/leave/settle",
+						"url": "/apps/humaniq/api/leave/settle",
 						"method": "POST",
 						"params": {
 							"transactionId": "@objectId"
@@ -382,6 +455,143 @@
 					"userId": "@me"
 				},
 				"description": "Your own leave buy/sell transactions (leave-buy-sell, IKB-style)."
+			}
+		},
+		{
+			"templateRef": "indexScaffold",
+			"register": "humaniq",
+			"schema": "IkbSpendRequest",
+			"params": {
+				"id": "IkbSpendRequests",
+				"route": "/ikb-requests",
+				"title": "Choice budget requests",
+				"columns": [
+					"employeeId",
+					"year",
+					"goal",
+					"amount",
+					"hours",
+					"settlementPeriod",
+					"status"
+				],
+				"sort": {
+					"field": "settlementPeriod",
+					"order": "desc"
+				},
+				"filters": [
+					"status",
+					"goal",
+					"year"
+				],
+				"description": "Requests to spend the individual choice budget: as a payout, as extra leave or on a goal HR allows. The payroll run of the settlement period settles an approved request.",
+				"note": "payroll-reservation-payouts D8."
+			}
+		},
+		{
+			"templateRef": "simpleDetailScaffold",
+			"register": "humaniq",
+			"schema": "IkbSpendRequest",
+			"params": {
+				"id": "IkbSpendRequestDetail",
+				"route": "/ikb-requests/:id",
+				"title": "Choice budget request",
+				"dataTitle": "Request",
+				"dataIcon": "CashPlus",
+				"relatedTitle": "Related",
+				"gridHeight": 8,
+				"exclude": [
+					"employeeId",
+					"managerUserId",
+					"deputyUserIds",
+					"settledInRunId"
+				],
+				"lifecycleActions": {
+					"field": "status",
+					"transitions": [
+						{
+							"action": "submit",
+							"from": [
+								"draft",
+								"rejected"
+							],
+							"to": "submitted",
+							"label": "Submit"
+						},
+						{
+							"action": "approve",
+							"from": [
+								"submitted"
+							],
+							"to": "approved",
+							"label": "Approve"
+						},
+						{
+							"action": "reject",
+							"from": [
+								"submitted"
+							],
+							"to": "rejected",
+							"label": "Reject"
+						}
+					]
+				},
+				"note": "payroll-reservation-payouts D8: approve is guarded by IkbSpendApprovalGuard (no self-approval, never above the balance); settle is not a button, the payroll run settles the request when its run is approved."
+			}
+		},
+		{
+			"templateRef": "indexScaffold",
+			"register": "humaniq",
+			"schema": "IkbBudget",
+			"params": {
+				"id": "IkbBudgets",
+				"route": "/ikb-budgets",
+				"title": "Choice budgets",
+				"columns": [
+					"employeeId",
+					"year",
+					"accrued",
+					"spent",
+					"balance"
+				],
+				"sort": {
+					"field": "year",
+					"order": "desc"
+				},
+				"filters": [
+					"year"
+				],
+				"filter": {
+					"administrationId": "@workspace.activeAdministrationId?"
+				},
+				"allowCreate": false,
+				"description": "Each employee's individual choice budget per year: built up on every approved payslip, used by settled requests.",
+				"note": "payroll-reservation-payouts D8: written by run approval, never by hand."
+			}
+		},
+		{
+			"templateRef": "indexScaffold",
+			"register": "humaniq",
+			"schema": "IkbGoal",
+			"params": {
+				"id": "IkbGoals",
+				"route": "/ikb-goals",
+				"title": "Choice budget goals",
+				"columns": [
+					"name",
+					"taxTreatment",
+					"wkrCategory",
+					"active"
+				],
+				"sort": {
+					"field": "name",
+					"order": "asc"
+				},
+				"filters": [
+					"taxTreatment",
+					"active"
+				],
+				"description": "What employees may spend the choice budget on besides a payout or extra leave, and how each is taxed.",
+				"note": "payroll-reservation-payouts D8."
 			}
 		}
 	]

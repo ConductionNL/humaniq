@@ -1,0 +1,128 @@
+<?php
+
+/**
+ * Payroll Net Pay Node
+ *
+ * `humaniq.payroll-netpay`: the flow adapter over
+ * `PayrollNetPayService::processRun()` (payroll-run-as-a-flow design.md D3).
+ * The service keeps its fail-closed line collection, the two-layer
+ * idempotency and the duck-typed shillinq availability; this node only
+ * routes the outcome: `created` and `skipped-no-shillinq` travel with the
+ * item under `netpay` (the run stays payable and a later pass retries),
+ * `failed` throws so the step's `onError` policy decides (REQ-PRF-004).
+ *
+ * @category Flow
+ * @package  OCA\Humaniq\Flow
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * @link https://conduction.nl
+ *
+ * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-004
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Humaniq\Flow;
+
+use OCA\Humaniq\Kernel\Contracts\PayrollNetPayServiceInterface;
+use OCA\OpenRegister\Service\Flow\FlowNodeCall;
+use Psr\Log\LoggerInterface;
+use RuntimeException;
+
+/**
+ * Raises the SEPA net-pay batch for a payable payroll run.
+ *
+ * @psalm-suppress MissingDependency IFlowNode is OpenRegister's, loaded at
+ *     runtime and suppressed as an undefined class in psalm.xml, so psalm
+ *     cannot verify the implements-relationship here. The declared contract
+ *     is real: the vendored test stub mirrors it method-for-method and the
+ *     unit suite compiles against it.
+ *
+ * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-004
+ */
+class PayrollNetPayNode extends PayrollFlowNodeBase {
+
+	/**
+	 * The item key the outcome lands under.
+	 *
+	 * @var string
+	 */
+	public const OUTCOME_KEY = 'netpay';
+
+	/**
+	 * @param PayrollFlowNodeServices $services Translations, icon URL, container and settings.
+	 * @param LoggerInterface $logger Logger.
+	 * @param PayrollNetPayServiceInterface $netPayService The existing SEPA handoff service, reused as-is.
+	 *
+	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-004
+	 */
+	public function __construct(
+		PayrollFlowNodeServices $services,
+		LoggerInterface $logger,
+		private readonly PayrollNetPayServiceInterface $netPayService,
+	) {
+		parent::__construct($services, $logger);
+
+	}//end __construct()
+
+	/**
+	 * The step type.
+	 *
+	 * @return string The id.
+	 *
+	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-004
+	 */
+	public function getId(): string {
+		return 'humaniq.payroll-netpay';
+	}//end getId()
+
+	/**
+	 * Palette name.
+	 *
+	 * @return string The display name.
+	 *
+	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-004
+	 */
+	public function getDisplayName(): string {
+		return $this->l10n->t('Prepare net pay batch');
+	}//end getDisplayName()
+
+	/**
+	 * Palette description.
+	 *
+	 * @return string The description.
+	 *
+	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-004
+	 */
+	public function getDescription(): string {
+		return $this->l10n->t('Prepare the SEPA payment batch that pays each employee the net wage of the payroll run.');
+	}//end getDescription()
+
+	/**
+	 * Prepare the batch for the run each item names.
+	 *
+	 * @param FlowNodeCall $call The input items, the step configuration and the run-level metadata.
+	 *
+	 * @return array The items, each carrying the outcome under `netpay`.
+	 *
+	 * @throws RuntimeException When the service reports `failed`.
+	 *
+	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-004
+	 */
+	public function execute(FlowNodeCall $call): array {
+		return $this->stampEachRun(
+			$call,
+			fn (array $run): array => $this->requireStatus(
+				$this->netPayService->processRun($run),
+				new ExpectedStatus(['created', 'skipped-no-shillinq'], 'Netto-loonbatch voor loonrun ' . $this->idOf($run) . ' is mislukt')
+			)
+		);
+	}//end execute()
+
+}//end class

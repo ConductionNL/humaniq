@@ -8,7 +8,7 @@
 			"config": {
 				"register": "humaniq",
 				"schema": "Expense",
-				"_note": "Expense-reimbursement claim (onkostendeclaratie). A single Expense holds one claim (amount / currency / category / date + attached receipt) and a submit -> approve/reject -> reimburse lifecycle (x-openregister-lifecycle on `status`). Content starts at gridY 0 with the 'Claim' data (title/description/amount/currency/category/expenseDate/receiptFile) then 'Approval' (status/submittedAt/approvedBy/approvedAt/rejectionReason/reimbursedAt) below it, both excluding employeeId since Related already resolves the claiming Employee by name; an amount KPI stat sits top-right so the payout figure is unmissable, with Related beneath it matching the combined left-column height. The Files widget (receipt / bon) runs full-width AFTER the domain cards, same placement convention as Timesheet's approval evidence -- the approver reads the claim record first, then opens the receipt to verify it. NO email/calendar/talk -- Expense declares no comms linkedTypes; a reimbursement claim is a financial/HR record, not a correspondence thread. lifecycleActions expose submit/approve/reject/reimburse (approve/reject guarded server-side by NoSelfApprovalGuard; reimburse is terminal). Audit history is a sidebar tab. receipt-ocr (2026-07-16): page-level action \"Extract receipt data\" mirrors PayslipDetail's \"Genereer PDF\" shape -- POST /api/expenses/extract-receipt with {expenseId: @objectId}, guarded server-side by ExpenseController::authorizeExpense() (resolve-first RBAC) then an admin-or-owner ownership check.",
+				"_note": "Expense-reimbursement claim (onkostendeclaratie). A single Expense holds one claim (amount / currency / category / date + attached receipt) and a submit -> approve/reject -> reimburse lifecycle (x-openregister-lifecycle on `status`). Content starts at gridY 0 with the 'Claim' data (title/description/amount/currency/category/expenseDate/receiptFile) then 'Approval' (status/submittedAt/approvedBy/approvedAt/rejectionReason/reimbursedAt) below it, both excluding employeeId since Related already resolves the claiming Employee by name; an amount KPI stat sits top-right so the payout figure is unmissable, with Related beneath it matching the combined left-column height. The Files widget (receipt / bon) runs full-width AFTER the domain cards, same placement convention as Timesheet's approval evidence -- the approver reads the claim record first, then opens the receipt to verify it. NO email/calendar/talk -- Expense declares no comms linkedTypes; a reimbursement claim is a financial/HR record, not a correspondence thread. lifecycleActions expose submit/approve/reject/reimburse (approve/reject guarded server-side by NoSelfApprovalGuard; reimburse is terminal). Audit history is a sidebar tab. receipt-ocr (2026-07-16): page-level action \"Extract receipt data\" mirrors PayslipDetail's \"Genereer PDF\" shape -- POST /api/expenses/extract-receipt with {expenseId: @objectId}, guarded server-side by ExpenseController::authorizeExpense() (resolve-first RBAC) then an admin-or-owner ownership check. expenses-travel-calculation (2026-09-29): a 'Travel' data widget at gridY 6 shows the trip (travelType, distanceKm, transportMode, fuelType) and what humaniq calculated from it (ratePerKm, taxFreeAmount, taxableAmount, amountSource, read-only: TravelAmountListener stamps them on save). Approval moves to gridY 10, the receipt to gridY 14, and Related grows to 12 rows to match the left column. payroll-expenses-and-allowances (2026-09-30): Approval also shows reimbursementRoute (with the salary or directly; stamped at approval from the employer setting expense_reimbursement_route, changeable while the claim waits, refused for a claim with a taxable part or one a payroll run holds) and the read-only payrollRunId/paidInPeriod the run stamps. Reimburse stays for the direct route; a payroll-route claim is marked reimbursed when its run is approved and a manual reimburse is refused server-side (ExpenseRouteListener).",
 				"sidebar": {
 					"enabled": true,
 					"showMetadata": true
@@ -64,7 +64,86 @@
 								"vendor",
 								"vatAmount"
 							],
-							"title": "Claim"
+							"title": "Claim",
+							"overrides": {
+								"title": {
+									"order": 10
+								},
+								"description": {
+									"order": 20
+								},
+								"amount": {
+									"order": 30
+								},
+								"currency": {
+									"order": 40
+								},
+								"category": {
+									"order": 50
+								},
+								"expenseDate": {
+									"order": 60
+								},
+								"receiptFile": {
+									"order": 70
+								},
+								"vendor": {
+									"order": 80
+								},
+								"vatAmount": {
+									"order": 90
+								}
+							}
+						}
+					},
+					{
+						"id": "data-3",
+						"type": "data",
+						"title": "Travel",
+						"icon": "CarOutline",
+						"content": {
+							"columns": 2,
+							"include": [
+								"travelType",
+								"distanceKm",
+								"transportMode",
+								"fuelType",
+								"ratePerKm",
+								"taxFreeAmount",
+								"taxableAmount",
+								"amountSource"
+							],
+							"title": "Travel",
+							"overrides": {
+								"ratePerKm": {
+									"editable": false,
+									"order": 50
+								},
+								"taxFreeAmount": {
+									"editable": false,
+									"order": 60
+								},
+								"taxableAmount": {
+									"editable": false,
+									"order": 70
+								},
+								"amountSource": {
+									"editable": false,
+									"order": 80
+								},
+								"travelType": {
+									"order": 10
+								},
+								"distanceKm": {
+									"order": 20
+								},
+								"transportMode": {
+									"order": 30
+								},
+								"fuelType": {
+									"order": 40
+								}
+							}
 						}
 					},
 					{
@@ -80,24 +159,46 @@
 								"approvedBy",
 								"approvedAt",
 								"rejectionReason",
-								"reimbursedAt"
+								"reimbursedAt",
+								"reimbursementRoute",
+								"payrollRunId",
+								"paidInPeriod"
 							],
 							"title": "Approval",
 							"overrides": {
 								"status": {
-									"editable": false
+									"editable": false,
+									"order": 10
 								},
 								"submittedAt": {
-									"editable": false
+									"editable": false,
+									"order": 20
 								},
 								"approvedBy": {
-									"editable": false
+									"editable": false,
+									"order": 30
 								},
 								"approvedAt": {
-									"editable": false
+									"editable": false,
+									"order": 40
 								},
 								"reimbursedAt": {
-									"editable": false
+									"editable": false,
+									"order": 60
+								},
+								"payrollRunId": {
+									"editable": false,
+									"order": 80
+								},
+								"paidInPeriod": {
+									"editable": false,
+									"order": 90
+								},
+								"rejectionReason": {
+									"order": 50
+								},
+								"reimbursementRoute": {
+									"order": 70
 								}
 							}
 						}
@@ -125,7 +226,7 @@
 						"id": 2,
 						"widgetId": "files",
 						"gridX": 0,
-						"gridY": 10,
+						"gridY": 15,
 						"gridWidth": 12,
 						"gridHeight": 4
 					},
@@ -141,9 +242,9 @@
 						"id": 4,
 						"widgetId": "data-2",
 						"gridX": 0,
-						"gridY": 6,
+						"gridY": 10,
 						"gridWidth": 8,
-						"gridHeight": 4
+						"gridHeight": 5
 					},
 					{
 						"id": 5,
@@ -151,7 +252,15 @@
 						"gridX": 8,
 						"gridY": 2,
 						"gridWidth": 4,
-						"gridHeight": 8
+						"gridHeight": 13
+					},
+					{
+						"id": 6,
+						"widgetId": "data-3",
+						"gridX": 0,
+						"gridY": 6,
+						"gridWidth": 8,
+						"gridHeight": 4
 					}
 				],
 				"lifecycleActions": {
@@ -198,7 +307,7 @@
 						"label": "Extract receipt data",
 						"type": "api-call",
 						"icon": "TextRecognition",
-						"url": "/api/expenses/extract-receipt",
+						"url": "/apps/humaniq/api/expenses/extract-receipt",
 						"method": "POST",
 						"params": {
 							"expenseId": "@objectId"
@@ -209,35 +318,116 @@
 					}
 				]
 			}
+		},
+		{
+			"id": "VatToReclaim",
+			"route": "/expenses/vat",
+			"type": "dashboard",
+			"title": "VAT to reclaim",
+			"config": {
+				"description": "The VAT on the claims reimbursed last month, through payroll or directly, so the employer can reclaim it in its VAT return. The payroll journal books this VAT on the VAT account.",
+				"_note": "matrix-rows-without-a-requirement REQ-RCPT-008: GET /api/expenses/vat (HR and the accountant role of the active administration; the previous month by default, period=YYYY-MM on the endpoint) lists every reimbursed claim with a VAT amount and the total. PayrollGLPostService books the same VAT on glpost_account_vat instead of the reimbursements account.",
+				"widgets": [
+					{
+						"id": "vat-total",
+						"type": "stat",
+						"title": "VAT to reclaim",
+						"icon": "CurrencyEur",
+						"content": {
+							"label": "VAT to reclaim",
+							"icon": "CurrencyEur",
+							"format": {
+								"style": "currency",
+								"currency": "EUR",
+								"decimals": 2
+							},
+							"endpointSource": {
+								"url": "/apps/humaniq/api/expenses/vat"
+							},
+							"valueField": "totalVat"
+						}
+					},
+					{
+						"id": "vat-count",
+						"type": "stat",
+						"title": "Claims with VAT",
+						"icon": "ReceiptTextOutline",
+						"content": {
+							"label": "Claims with VAT",
+							"icon": "ReceiptTextOutline",
+							"endpointSource": {
+								"url": "/apps/humaniq/api/expenses/vat"
+							},
+							"valueField": "count"
+						}
+					},
+					{
+						"id": "vat-claims",
+						"type": "object-table",
+						"title": "Claims with VAT",
+						"content": {
+							"endpointSource": {
+								"url": "/apps/humaniq/api/expenses/vat",
+								"responsePath": "claims"
+							},
+							"columns": [
+								{
+									"key": "title",
+									"label": "Claim",
+									"cellClass": "cn-cell--strong"
+								},
+								{
+									"key": "vendor",
+									"label": "Vendor"
+								},
+								{
+									"key": "expenseDate",
+									"label": "Date"
+								},
+								{
+									"key": "amount",
+									"label": "Amount"
+								},
+								{
+									"key": "vatAmount",
+									"label": "VAT amount"
+								}
+							],
+							"rowRoute": "ExpenseDetail",
+							"emptyText": "No reimbursed claims with VAT last month"
+						}
+					}
+				],
+				"layout": [
+					{
+						"id": 1,
+						"widgetId": "vat-total",
+						"gridX": 0,
+						"gridY": 0,
+						"gridWidth": 6,
+						"gridHeight": 2
+					},
+					{
+						"id": 2,
+						"widgetId": "vat-count",
+						"gridX": 6,
+						"gridY": 0,
+						"gridWidth": 6,
+						"gridHeight": 2
+					},
+					{
+						"id": 3,
+						"widgetId": "vat-claims",
+						"gridX": 0,
+						"gridY": 2,
+						"gridWidth": 12,
+						"gridHeight": 8
+					}
+				]
+			}
 		}
 	],
 	"pageInstances": [
-		{
-			"templateRef": "indexScaffold",
-			"register": "humaniq",
-			"schema": "Expense",
-			"params": {
-				"id": "MijnDeclaraties",
-				"route": "/mijn/declaraties",
-				"title": "My expenses",
-				"columns": [
-					"title",
-					"amount",
-					"category",
-					"expenseDate",
-					"status"
-				],
-				"sort": {
-					"field": "expenseDate",
-					"order": "desc"
-				},
-				"filter": {
-					"userId": "@me",
-					"administrationId": "@workspace.activeAdministrationId?"
-				},
-				"description": "Your own expense claims."
-			}
-		},
 		{
 			"templateRef": "indexScaffold",
 			"register": "humaniq",
@@ -264,74 +454,314 @@
 				],
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
+				},
+				"allowSavedViews": true,
+				"allowExport": true
+			}
+		},
+		{
+			"templateRef": "indexScaffold",
+			"register": "humaniq",
+			"schema": "CommuteArrangement",
+			"params": {
+				"id": "CommuteArrangements",
+				"route": "/commute-arrangements",
+				"title": "Commuting arrangements",
+				"columns": [
+					"employeeId",
+					"distanceKmOneWay",
+					"daysPerWeek",
+					"transportMode",
+					"monthlyAllowance",
+					"startDate",
+					"status"
+				],
+				"sort": {
+					"field": "startDate",
+					"order": "desc"
+				},
+				"filters": [
+					"status",
+					"transportMode"
+				],
+				"filter": {
+					"administrationId": "@workspace.activeAdministrationId?"
+				},
+				"description": "Each employee's commute and the fixed monthly allowance humaniq calculates for it with the 214-day rule."
+			}
+		},
+		{
+			"templateRef": "simpleDetailScaffold",
+			"register": "humaniq",
+			"schema": "CommuteArrangement",
+			"params": {
+				"id": "CommuteArrangementDetail",
+				"route": "/commute-arrangements/:id",
+				"title": "Commuting arrangement",
+				"dataTitle": "Commute",
+				"dataIcon": "CarOutline",
+				"relatedTitle": "Related",
+				"gridHeight": 8,
+				"note": "expenses-travel-calculation (2026-09-29): one employee's commute. The data widget excludes employeeId (Related resolves it) and shows the calculated allowance read-only (TravelAmountListener stamps it on save). 'Calculate distance' posts {arrangementId: @objectId} to /api/travel/route-distance, which reads the arrangement under the caller's RBAC (404), lets only its employee before approval or HR/admin change it (403), and answers 409 when integriq or its route planner source is absent, keeping the typed distance. lifecycleActions mirror the schema: submit, approve/reject (NoSelfApprovalGuard), end.",
+				"exclude": [
+					"employeeId",
+					"userId",
+					"managerUserId"
+				],
+				"overrides": {
+					"monthlyAllowance": {
+						"editable": false
+					},
+					"taxFreeMonthly": {
+						"editable": false
+					},
+					"taxableMonthly": {
+						"editable": false
+					},
+					"ratePerKm": {
+						"editable": false
+					},
+					"routeProvider": {
+						"editable": false
+					},
+					"status": {
+						"editable": false
+					},
+					"approvedBy": {
+						"editable": false
+					},
+					"approvedAt": {
+						"editable": false
+					}
+				},
+				"headerActions": [
+					{
+						"id": "calculate-distance",
+						"label": "Calculate distance",
+						"type": "api-call",
+						"icon": "CarOutline",
+						"url": "/apps/humaniq/api/travel/route-distance",
+						"method": "POST",
+						"params": {
+							"arrangementId": "@objectId"
+						},
+						"confirm": false,
+						"successMessage": "Distance calculated by the route planner.",
+						"errorMessage": "No route planner is available, so the distance you typed is kept."
+					}
+				],
+				"lifecycleActions": {
+					"field": "status",
+					"transitions": [
+						{
+							"action": "submit",
+							"from": [
+								"draft",
+								"rejected"
+							],
+							"to": "submitted",
+							"label": "Submit"
+						},
+						{
+							"action": "approve",
+							"from": [
+								"submitted"
+							],
+							"to": "approved",
+							"label": "Approve"
+						},
+						{
+							"action": "reject",
+							"from": [
+								"submitted"
+							],
+							"to": "rejected",
+							"label": "Reject"
+						},
+						{
+							"action": "end",
+							"from": [
+								"approved"
+							],
+							"to": "ended",
+							"label": "End"
+						}
+					]
 				}
 			}
 		},
 		{
 			"templateRef": "indexScaffold",
 			"register": "humaniq",
-			"schema": "Expense",
+			"schema": "RecurringAllowance",
 			"params": {
-				"id": "ExpenseApproval",
-				"route": "/expenses/approval",
-				"title": "Expense approval",
+				"id": "RecurringAllowances",
+				"route": "/recurring-allowances",
+				"title": "Recurring allowances",
 				"columns": [
 					"employeeId",
-					"title",
-					"amount",
-					"category",
-					"submittedAt",
+					"kind",
+					"amountPerMonth",
+					"amountPerDay",
+					"daysPerMonth",
+					"taxTreatment",
+					"startDate",
 					"status"
 				],
 				"sort": {
-					"field": "submittedAt",
-					"order": "asc"
+					"field": "startDate",
+					"order": "desc"
 				},
 				"filters": [
 					"status",
-					"category"
+					"kind",
+					"taxTreatment"
 				],
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
 				},
-				"description": "Submitted expense claims awaiting approval or rejection.",
-				"defaultFilters": {
-					"status": "submitted"
+				"allowCreate": true,
+				"description": "Fixed allowances paid every month with the salary, such as a home-working, travel or telephone allowance. A second HR adviser activates each one."
+			}
+		},
+		{
+			"templateRef": "simpleDetailScaffold",
+			"register": "humaniq",
+			"schema": "RecurringAllowance",
+			"params": {
+				"id": "RecurringAllowanceDetail",
+				"route": "/recurring-allowances/:id",
+				"title": "Recurring allowance",
+				"dataTitle": "Allowance",
+				"dataIcon": "CashSync",
+				"relatedTitle": "Related",
+				"gridHeight": 8,
+				"note": "payroll-expenses-and-allowances (2026-09-30): one employee's standing allowance. The payroll run pays it in every period it covers while active: the taxed part into the gross, the untaxed part (capped at the home-working norm per day, or the commuting arrangement's tax-free part for travel) on top of net, and one WKR declaration per payment. RecurringAllowanceStampListener stamps proposedBy, userId and administrationId; activate is guarded by NoSelfApprovalGuard so neither the drafter nor the employee can activate it.",
+				"exclude": [
+					"employeeId",
+					"userId"
+				],
+				"overrides": {
+					"status": {
+						"editable": false
+					},
+					"proposedBy": {
+						"editable": false
+					},
+					"administrationId": {
+						"editable": false
+					}
+				},
+				"lifecycleActions": {
+					"field": "status",
+					"transitions": [
+						{
+							"action": "activate",
+							"from": [
+								"draft"
+							],
+							"to": "active",
+							"label": "Activate"
+						},
+						{
+							"action": "end",
+							"from": [
+								"active"
+							],
+							"to": "ended",
+							"label": "End"
+						}
+					]
 				}
 			}
 		},
 		{
 			"templateRef": "indexScaffold",
 			"register": "humaniq",
-			"schema": "Expense",
+			"schema": "WpmReport",
 			"params": {
-				"id": "TeamDeclaratiegoedkeuring",
-				"route": "/expenses/team-approval",
-				"title": "Team expense approval",
+				"id": "WpmReports",
+				"route": "/mobility-reports",
+				"title": "Mobility reports",
 				"columns": [
-					"employeeId",
-					"title",
-					"amount",
-					"category",
-					"submittedAt",
-					"status"
+					"year",
+					"administrationId",
+					"employeeCount",
+					"meetsThreshold",
+					"totalBusinessKm",
+					"totalCommuteKm",
+					"compiledAt"
 				],
 				"sort": {
-					"field": "submittedAt",
-					"order": "asc"
+					"field": "year",
+					"order": "desc"
 				},
-				"filters": [
-					"status",
-					"category"
-				],
 				"filter": {
-					"managerUserId": "@me",
 					"administrationId": "@workspace.activeAdministrationId?"
 				},
-				"description": "Expense claims from your team waiting for your decision. Your team is who reports to you according to the records HR maintains.",
-				"defaultFilters": {
-					"status": "submitted"
-				}
+				"allowCreate": true,
+				"description": "The yearly business and commuting kilometres per transport mode and fuel, for the CO2 reporting duty of employers with 100 or more employees. Add a year, then compile it."
+			}
+		},
+		{
+			"templateRef": "simpleDetailScaffold",
+			"register": "humaniq",
+			"schema": "WpmReport",
+			"params": {
+				"id": "WpmReportDetail",
+				"route": "/mobility-reports/:id",
+				"title": "Mobility report",
+				"dataTitle": "Mobility report",
+				"dataIcon": "ChartBar",
+				"relatedTitle": "Related",
+				"gridHeight": 10,
+				"note": "expenses-travel-calculation (2026-09-29): one administration's yearly WPM figures. 'Compile' posts {administrationId, year} from the object to /api/travel/wpm-report (HR of that administration or an administrator, 403 otherwise), which recomputes businessKm, commuteKm, the headcount against the threshold and tripsWithoutMode, and updates this record. Every figure is read-only: only compiling writes them.",
+				"overrides": {
+					"employeeCount": {
+						"editable": false
+					},
+					"meetsThreshold": {
+						"editable": false
+					},
+					"businessKm": {
+						"editable": false
+					},
+					"commuteKm": {
+						"editable": false
+					},
+					"totalBusinessKm": {
+						"editable": false
+					},
+					"totalCommuteKm": {
+						"editable": false
+					},
+					"tripsWithoutMode": {
+						"editable": false
+					},
+					"compiledAt": {
+						"editable": false
+					},
+					"compiledBy": {
+						"editable": false
+					}
+				},
+				"headerActions": [
+					{
+						"id": "compile-wpm",
+						"label": "Compile",
+						"type": "api-call",
+						"icon": "ChartBar",
+						"url": "/apps/humaniq/api/travel/wpm-report",
+						"method": "POST",
+						"params": {
+							"administrationId": "@object.administrationId",
+							"year": "@object.year"
+						},
+						"confirm": false,
+						"successMessage": "Mobility report compiled.",
+						"errorMessage": "The mobility report could not be compiled. Only HR of this administration or an administrator can compile it."
+					}
+				]
 			}
 		}
 	]

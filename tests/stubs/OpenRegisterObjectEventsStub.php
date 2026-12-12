@@ -3,6 +3,9 @@
 /**
  * OpenRegister object-event / ObjectEntity test stubs
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * TEST-ONLY mirrors of the OpenRegister classes the hours-process listeners
  * consume: the six object lifecycle events (`ObjectCreatingEvent`,
  * `ObjectUpdatingEvent`, `ObjectDeletingEvent` pre-save;
@@ -29,9 +32,6 @@
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
  *
  * @link https://conduction.nl
  */
@@ -108,6 +108,27 @@ namespace OCA\OpenRegister\Db {
 			public function getUuid(): ?string {
 				return $this->uuid;
 			}//end getUuid()
+
+			/**
+			 * @var string|null
+			 */
+			private ?string $register = null;
+
+			/**
+			 * @param string|null $register The register id.
+			 *
+			 * @return void
+			 */
+			public function setRegister(?string $register): void {
+				$this->register = $register;
+			}//end setRegister()
+
+			/**
+			 * @return string|null
+			 */
+			public function getRegister(): ?string {
+				return $this->register;
+			}//end getRegister()
 
 		}//end class
 	}//end if
@@ -265,6 +286,12 @@ namespace OCA\OpenRegister\Event {
 				return $this->object;
 			}//end getObject()
 
+		}//end class
+
+		/**
+		 * Test-stub mirror of ObjectLeavingEvent: asked before an object moves out of its register and schema.
+		 */
+		class ObjectLeavingEvent extends ObjectDeletingEvent {
 		}//end class
 
 		/**

@@ -28,7 +28,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/receipt-ocr/specs/receipt-ocr/spec.md
+ * @spec openspec/specs/receipt-ocr/spec.md
  */
 
 declare(strict_types=1);
@@ -42,11 +42,13 @@ use OCP\App\IAppManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests for ReceiptExtractionService.
  *
- * @spec openspec/changes/receipt-ocr/specs/receipt-ocr/spec.md
+ * @spec openspec/specs/receipt-ocr/spec.md
  */
 class ReceiptExtractionServiceTest extends TestCase {
 
@@ -123,7 +125,9 @@ class ReceiptExtractionServiceTest extends TestCase {
 			 *
 			 * @return array<string, mixed>|null
 			 */
-			public function find(string $id, ?string $register = null, ?string $schema = null): ?array {
+			public function find(string $id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true): ?array {
+				$register = $options?->register;
+				$schema = $options?->schema;
 				foreach (($this->rowsBySchema[$schema] ?? []) as $row) {
 					if ((string)($row['id'] ?? '') === $id) {
 						return $row;
@@ -145,12 +149,13 @@ class ReceiptExtractionServiceTest extends TestCase {
 			 */
 			public function saveObject(
 				array $object,
-				?string $register = null,
-				?string $schema = null,
-				?string $uuid = null,
+				ObjectSaveOptions $options = new ObjectSaveOptions(),
 				bool $_rbac = true,
-				bool $_multitenancy = true,
+				bool $_multitenancy = true
 			): array {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$targetSchema = ($schema ?? $this->schema);
 				$id = ($uuid ?? ('generated-' . $targetSchema . '-' . $this->nextId++));
 				$saved = array_merge($object, ['id' => $id]);
@@ -255,6 +260,7 @@ class ReceiptExtractionServiceTest extends TestCase {
 	 * @param array<string, array<int, array<string, mixed>>> $rowsBySchema Seed rows keyed by schema.
 	 * @param bool $docudeskInstalled Whether IAppManager::isInstalled('docudesk') returns true.
 	 * @param object|null $financialExtraction A fake FinancialExtractionService, or null for the default success double.
+	 * @param bool $financialResolvable Whether the container resolves the FinancialExtractionService.
 	 *
 	 * @return array{0: ReceiptExtractionService, 1: object, 2: object}
 	 */
@@ -262,6 +268,7 @@ class ReceiptExtractionServiceTest extends TestCase {
 		array $rowsBySchema = [],
 		bool $docudeskInstalled = true,
 		?object $financialExtraction = null,
+		bool $financialResolvable = true,
 	): array {
 		$fakeObjects = $this->fakeObjectService($rowsBySchema);
 		$fakeFin = $financialExtraction ?? $this->fakeFinancialExtractionService();
@@ -270,7 +277,7 @@ class ReceiptExtractionServiceTest extends TestCase {
 		$container->method('get')->willReturnMap(
 			[
 				['OCA\OpenRegister\Service\ObjectService', $fakeObjects],
-				['OCA\DocuDesk\Service\FinancialExtractionService', $fakeFin],
+				['OCA\DocuDesk\Service\FinancialExtractionService', ($financialResolvable === true ? $fakeFin : null)],
 			]
 		);
 
@@ -511,6 +518,63 @@ class ReceiptExtractionServiceTest extends TestCase {
 
 	}//end testMissingReceiptFileFailsClosedWithoutCallingDocudesk()
 
+	/**
+	 * An empty or unknown Expense id fails with its own message, before any
+	 * ReceiptExtraction is written or docudesk is called.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyOrUnknownExpenseIdFailsWithItsOwnMessage(): void {
+		[$service, $fake, $fin] = $this->service(['Expense' => [$this->emptyExpense()]]);
+
+		$this->assertSame(
+			['expenseId' => '', 'status' => 'failed', 'message' => 'Geen expenseId opgegeven; extractie is geweigerd.', 'receiptExtractionId' => null],
+			$service->extractForExpense('  ', 'admin')
+		);
+		$this->assertSame(
+			['expenseId' => 'expense-404', 'status' => 'failed', 'message' => 'Expense niet gevonden: expense-404', 'receiptExtractionId' => null],
+			$service->extractForExpense(' expense-404 ', 'admin')
+		);
+		$this->assertCount(0, $fin->calls);
+		$this->assertCount(0, $this->savedFor($fake, 'ReceiptExtraction'));
+
+	}//end testAnEmptyOrUnknownExpenseIdFailsWithItsOwnMessage()
+
+	/**
+	 * A numeric receiptFile goes to docudesk as a file id, a path as a
+	 * document URI, and an occ run without a user is requested by `system`.
+	 *
+	 * @return void
+	 */
+	public function testTheReceiptIsSentAsAFileIdOrADocumentUri(): void {
+		[$service, , $fin] = $this->service(['Expense' => [$this->emptyExpense(['receiptFile' => '4711'])]]);
+		$service->extractForExpense('expense-1');
+		$this->assertSame(['fileId' => 4711, 'docType' => 'receipt'], $fin->calls[0]['data']);
+		$this->assertSame('system', $fin->calls[0]['requestedBy']);
+
+		[$service, , $fin] = $this->service(['Expense' => [$this->emptyExpense(['receiptFile' => '/Receipts/taxi.pdf'])]]);
+		$service->extractForExpense('expense-1', 'admin');
+		$this->assertSame(['documentUri' => '/Receipts/taxi.pdf', 'docType' => 'receipt'], $fin->calls[0]['data']);
+		$this->assertSame('admin', $fin->calls[0]['requestedBy']);
+
+	}//end testTheReceiptIsSentAsAFileIdOrADocumentUri()
+
+	/**
+	 * A photo stored on the file property renders as OpenRegister's file
+	 * object; its id goes to docudesk as the file id.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-self-service-mobile/tasks.md#task-2.2
+	 */
+	public function testARenderedFileObjectIsSentAsItsFileId(): void {
+		$file = ['id' => 812, 'path' => '/humaniq/Expense/receipt.jpg', 'mimeType' => 'image/jpeg'];
+		[$service, , $fin] = $this->service(['Expense' => [$this->emptyExpense(['receiptFile' => $file])]]);
+		$service->extractForExpense('expense-1', 'admin');
+		$this->assertSame(['fileId' => 812, 'docType' => 'receipt'], $fin->calls[0]['data']);
+
+	}//end testARenderedFileObjectIsSentAsItsFileId()
+
 	// -- REQ-RCPT-003: duck-typed degradation --------------------------------
 
 	/**
@@ -698,5 +762,58 @@ class ReceiptExtractionServiceTest extends TestCase {
 		$this->assertSame('failed', $results[0]['status']);
 
 	}//end testBacklogNarrowedToOneExpenseIdIgnoresBacklogScope()
+
+	/**
+	 * With docudesk installed but its extraction service unresolvable the
+	 * extraction is skipped, never attempted.
+	 *
+	 * @return void
+	 */
+	public function testAnUnresolvableExtractionServiceIsSkipped(): void {
+		[$service, $fake, $fin] = $this->service(['Expense' => [$this->emptyExpense()]], financialResolvable: false);
+
+		$result = $service->extractForExpense('expense-1', 'admin');
+
+		$this->assertSame('skipped-no-docudesk', $result['status']);
+		$this->assertCount(0, $fin->calls);
+		$this->assertCount(0, $this->savedFor($fake, 'Expense'));
+	}//end testAnUnresolvableExtractionServiceIsSkipped()
+
+	/**
+	 * A field the receipt does not carry is left empty and recorded as not found.
+	 *
+	 * @return void
+	 */
+	public function testAFieldTheReceiptDoesNotCarryIsNotWritten(): void {
+		$fin = $this->fakeFinancialExtractionService(fields: $this->extractedFields(['supplierName' => '', 'totalVat' => null]));
+		[$service, $fake] = $this->service(['Expense' => [$this->emptyExpense()]], financialExtraction: $fin);
+
+		$result = $service->extractForExpense('expense-1', 'admin');
+
+		$this->assertSame('extracted', $result['status']);
+		$expense = $this->lastSavedFor($fake, 'Expense');
+		$this->assertSame(32.75, $expense['amount']);
+		$this->assertNull($expense['vendor']);
+		$this->assertNull($expense['vatAmount']);
+	}//end testAFieldTheReceiptDoesNotCarryIsNotWritten()
+
+	/**
+	 * A backlog row without an id is skipped without an attempt; a row whose
+	 * id is only under `@self` is attempted.
+	 *
+	 * @return void
+	 */
+	public function testBacklogSkipsAnExpenseWithoutId(): void {
+		$repository = $this->createMock(ReceiptExtractionRepository::class);
+		$repository->method('eligibleBacklogExpenses')->willReturn([['id' => ''], ['@self' => ['id' => 'expense-9']]]);
+		$repository->expects($this->once())->method('findExpense')->with('expense-9')->willReturn(null);
+		$container = $this->createMock(ContainerInterface::class);
+		$appManager = $this->createMock(IAppManager::class);
+
+		$results = (new ReceiptExtractionService($container, $appManager, $repository))->backlog(null, null);
+
+		$this->assertSame(['expense-9'], array_column($results, 'expenseId'));
+		$this->assertSame('failed', $results[0]['status']);
+	}//end testBacklogSkipsAnExpenseWithoutId()
 
 }//end class

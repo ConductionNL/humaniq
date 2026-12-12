@@ -239,8 +239,8 @@
       "sourceUrl": "https://wetten.overheid.nl/BWBR0005290",
       "parameters": {
         "wageFractionPerServiceYear": "1/3",
-        "capEur": 98000,
-        "_note": "TODO: capEur 98000 is the published 2025 indexed cap (Regeling indexering transitievergoeding); the 2026 figure could not be verified confidently at authoring time and MUST be replaced with the published 2026 number from wetten.overheid.nl before this constant is relied upon for computation.",
+        "capEur": 102000,
+        "capSource": "Maximum transitievergoeding 1 januari 2026: 102.000 euro or one annual salary when higher (https://www.rijksoverheid.nl/vraag-en-antwoord/ontslag/hoe-hoog-is-de-transitievergoeding-als-ik-word-ontslagen, read 2026-09-30); 2025 was 98.000. Replace each 1 January; TransitionPaymentCalculator reads it from here, never from a constant.",
         "capAlternative": "one gross annual salary when higher than capEur",
         "dismissalInitiatedReasons": ["opzegging-werkgever", "einde-contract"]
       }
@@ -354,6 +354,54 @@
       "sourceUrl": "https://www.rijksoverheid.nl/onderwerpen/arbeidsovereenkomst-en-cao/vraag-en-antwoord/wat-is-de-aanzegtermijn",
       "parameters": {
         "windowDays": 60
+      }
+    },
+    {
+      "id": "nl-signaal-proeftijd-eindigt",
+      "domain": "labour",
+      "jurisdiction": "NL",
+      "framework": "hr-signals",
+      "source": "HR contract-lifecycle control (einde proeftijd, BW 7:652)",
+      "statement": "A contract whose probation period ends within the next 14 days shall be signalled for HR follow-up: the end-of-probation conversation, and a decision before the period passes.",
+      "severity": "recommended",
+      "machineCheckable": true,
+      "effectiveDate": null,
+      "sourceUrl": "https://wetten.overheid.nl/BWBR0005290",
+      "parameters": {
+        "windowDays": 14
+      }
+    },
+    {
+      "id": "nl-signaal-ketenregeling",
+      "domain": "labour",
+      "jurisdiction": "NL",
+      "framework": "hr-signals",
+      "source": "BW art. 7:668a (ketenregeling)",
+      "statement": "A live fixed-term contract that is the third in its chain (fixed-term contracts following each other with gaps of at most six months), or whose chain will pass 36 months within the next 60 days, shall be signalled for HR before renewal: the next contract, or the contract running past 36 months, is permanent by law.",
+      "severity": "recommended",
+      "machineCheckable": true,
+      "effectiveDate": "2020-01-01",
+      "sourceUrl": "https://wetten.overheid.nl/BWBR0005290",
+      "parameters": {
+        "maxContracts": 3,
+        "maxMonths": 36,
+        "maxGapMonths": 6,
+        "windowDays": 60
+      }
+    },
+    {
+      "id": "nl-signaal-oproep-vaste-uren",
+      "domain": "labour",
+      "jurisdiction": "NL",
+      "framework": "hr-signals",
+      "source": "BW art. 7:628a lid 5 (aanbod vaste arbeidsomvang oproepkracht)",
+      "statement": "An on-call contract that has run for twelve months shall have a recorded offer of fixed hours, equal to at least the average worked over those twelve months; a running on-call contract past twelve months without vasteUrenAanbodOp is signalled for HR.",
+      "severity": "recommended",
+      "machineCheckable": true,
+      "effectiveDate": "2020-01-01",
+      "sourceUrl": "https://wetten.overheid.nl/BWBR0005290",
+      "parameters": {
+        "months": 12
       }
     },
     {

@@ -26,7 +26,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/hr-signals/specs/hr-signals/spec.md
+ * @spec openspec/specs/hr-signals/spec.md
  * @spec openspec/specs/bhv-organisatie/spec.md#REQ-BHV-002
  */
 
@@ -40,7 +40,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Tests for NlSignalChecks.
  *
- * @spec openspec/changes/hr-signals/specs/hr-signals/spec.md
+ * @spec openspec/specs/hr-signals/spec.md
  */
 class NlSignalChecksTest extends TestCase {
 
@@ -62,7 +62,7 @@ class NlSignalChecksTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$all = NlSignalChecks::checks();
+		$all = NlSignalChecks::legacyChecks();
 		$this->checks = $all['EmploymentContract'];
 		$this->bhvChecks = $all['BhvCertificering'];
 
@@ -102,6 +102,31 @@ class NlSignalChecksTest extends TestCase {
 	private function context(array $contractsByEmployeeId = []): array {
 		return ['signals' => ['contractsByEmployeeId' => $contractsByEmployeeId]];
 	}//end context()
+
+	// -- nl-signaal-proeftijd-eindigt: window edges -------------------------
+
+	/**
+	 * REQ-SIG-007: ten days before the probation period ends the signal is
+	 * raised, also on its last day and on day 14; a day later or after it
+	 * ended it is not, and a contract without a probation period never.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/hr-signals/spec.md#REQ-SIG-007
+	 */
+	public function testProeftijdEindigtIsRaisedOnlyWithinFourteenDays(): void {
+		$check = $this->checks['nl-signaal-proeftijd-eindigt'];
+		$today = new \DateTimeImmutable('today');
+		$on = static fn (string $offset): array => ['type' => 'permanent', 'proeftijdEndDate' => $today->modify($offset)->format('Y-m-d')];
+
+		$this->assertFalse($check($on('+10 days')));
+		$this->assertFalse($check($on('+0 days')));
+		$this->assertFalse($check($on('+14 days')));
+		$this->assertTrue($check($on('+15 days')));
+		$this->assertTrue($check($on('-1 day')));
+		$this->assertTrue($check(['type' => 'permanent']));
+		$this->assertTrue($check(['type' => 'permanent', 'proeftijdEndDate' => null]));
+	}//end testProeftijdEindigtIsRaisedOnlyWithinFourteenDays()
 
 	// -- nl-signaal-contract-verloopt: window edges --------------------------
 
@@ -301,6 +326,25 @@ class NlSignalChecksTest extends TestCase {
 		$this->assertFalse(($this->checks['nl-aanzegtermijn-bewaking'])($contract));
 
 	}//end testAanzegtermijnViolatedWhenDeadlineMissedAndNotRecorded()
+
+	/**
+	 * Unreadable contract dates are out of scope; an unreadable aanzegdOn past the deadline is a violation.
+	 *
+	 * @return void
+	 */
+	public function testAanzegtermijnWithUnreadableDates(): void {
+		$check = $this->checks['nl-aanzegtermijn-bewaking'];
+		$missed = [
+			'startDate' => date('Y-m-d', strtotime('-11 months -13 days')),
+			'endDate' => date('Y-m-d', strtotime('+17 days')),
+		];
+
+		$this->assertTrue($check($this->contract(['startDate' => 'ooit'] + $missed)));
+		$this->assertTrue($check($this->contract(['endDate' => 'nooit'] + $missed)));
+		$this->assertFalse($check($this->contract(['aanzegdOn' => 'gisteren-ish'] + $missed)));
+		$this->assertFalse($check($this->contract(['aanzegdOn' => '   '] + $missed)));
+
+	}//end testAanzegtermijnWithUnreadableDates()
 
 	/**
 	 * @return void
@@ -548,7 +592,7 @@ class NlSignalChecksTest extends TestCase {
 	 * @spec openspec/specs/bhv-organisatie/spec.md#REQ-BHV-002
 	 */
 	public function testExistingContractPredicatesRemainUnderEmploymentContractKeyOnly(): void {
-		$all = NlSignalChecks::checks();
+		$all = NlSignalChecks::tables();
 
 		$this->assertArrayHasKey('nl-signaal-contract-verloopt', $all['EmploymentContract']);
 		$this->assertArrayHasKey('nl-aanzegtermijn-bewaking', $all['EmploymentContract']);

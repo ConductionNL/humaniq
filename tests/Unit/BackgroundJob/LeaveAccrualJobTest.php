@@ -28,11 +28,11 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/leave-accrual-job/specs/leave-accrual-job/spec.md#REQ-ACCR-001
- * @spec openspec/changes/leave-accrual-job/specs/leave-accrual-job/spec.md#REQ-ACCR-002
- * @spec openspec/changes/leave-accrual-job/specs/leave-accrual-job/spec.md#REQ-ACCR-003
- * @spec openspec/changes/leave-accrual-job/specs/leave-accrual-job/spec.md#REQ-ACCR-004
- * @spec openspec/changes/leave-accrual-job/specs/leave-accrual-job/spec.md#REQ-ACCR-005
+ * @spec openspec/specs/leave-accrual-job/spec.md#REQ-ACCR-001
+ * @spec openspec/specs/leave-accrual-job/spec.md#REQ-ACCR-002
+ * @spec openspec/specs/leave-accrual-job/spec.md#REQ-ACCR-003
+ * @spec openspec/specs/leave-accrual-job/spec.md#REQ-ACCR-004
+ * @spec openspec/specs/leave-accrual-job/spec.md#REQ-ACCR-005
  */
 
 declare(strict_types=1);
@@ -40,17 +40,19 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\BackgroundJob;
 
 use OCA\Humaniq\BackgroundJob\LeaveAccrualJob;
+use OCA\Humaniq\Service\LeaveBalanceProjectionService;
 use OCA\Humaniq\Service\SettingsService;
-use OCA\Humaniq\Standards\Checks\NlLeaveChecks;
+use OCA\Humaniq\Standards\RuleEngine;
 use OCP\AppFramework\Utility\ITimeFactory;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests for LeaveAccrualJob.
  *
- * @spec openspec/changes/leave-accrual-job/specs/leave-accrual-job/spec.md#REQ-ACCR-001
+ * @spec openspec/specs/leave-accrual-job/spec.md#REQ-ACCR-001
  */
 class LeaveAccrualJobTest extends TestCase {
 
@@ -133,12 +135,13 @@ class LeaveAccrualJobTest extends TestCase {
 			 */
 			public function saveObject(
 				array $object,
-				?string $register = null,
-				?string $schema = null,
-				?string $uuid = null,
+				ObjectSaveOptions $options = new ObjectSaveOptions(),
 				bool $_rbac = true,
-				bool $_multitenancy = true,
+				bool $_multitenancy = true
 			): array {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$targetSchema = ($schema ?? $this->schema);
 
 				$id = ($uuid ?? ('generated-' . $targetSchema . '-' . $this->nextId++));
@@ -182,7 +185,7 @@ class LeaveAccrualJobTest extends TestCase {
 	 *
 	 * @return array{0: LeaveAccrualJob, 1: object}
 	 */
-	private function job(array $rowsBySchema = [], string $now = '2026-07-15', bool $enabled = true, float $annualBovenwettelijk = 0.0): array {
+	private function job(array $rowsBySchema = [], string $now = '2026-07-15', bool $enabled = true, float $annualBovenwettelijk = 0.0, ?LeaveBalanceProjectionService $projection = null): array {
 		$fake = $this->fakeObjectService($rowsBySchema);
 
 		$container = $this->createMock(ContainerInterface::class);
@@ -202,7 +205,7 @@ class LeaveAccrualJobTest extends TestCase {
 
 		$logger = $this->createMock(LoggerInterface::class);
 
-		return [new LeaveAccrualJob($time, $container, $settings, $logger), $fake];
+		return [new LeaveAccrualJob($time, $container, $settings, $logger, ($projection ?? $this->createMock(LeaveBalanceProjectionService::class))), $fake];
 	}//end job()
 
 	/**
@@ -249,7 +252,7 @@ class LeaveAccrualJobTest extends TestCase {
 	/**
 	 * @return void
 	 *
-	 * @spec openspec/changes/leave-accrual-job/specs/leave-accrual-job/spec.md#REQ-ACCR-002
+	 * @spec openspec/specs/leave-accrual-job/spec.md#REQ-ACCR-002
 	 */
 	public function testFirstRunProvisionsStatutoryInFull(): void {
 		[$job, $fake] = $this->job(
@@ -289,7 +292,7 @@ class LeaveAccrualJobTest extends TestCase {
 	/**
 	 * @return void
 	 *
-	 * @spec openspec/changes/leave-accrual-job/specs/leave-accrual-job/spec.md#REQ-ACCR-002
+	 * @spec openspec/specs/leave-accrual-job/spec.md#REQ-ACCR-002
 	 */
 	public function testProvisionedBalancePassesMandatoryVerlofRules(): void {
 		[$job, $fake] = $this->job(
@@ -304,17 +307,25 @@ class LeaveAccrualJobTest extends TestCase {
 		$job->runAccrual();
 		$balance = $fake->saved[0]['object'];
 
-		$checks = NlLeaveChecks::checks()['LeaveBalance'];
-		$this->assertTrue(($checks['nl-verlof-wettelijk-minimum'])($balance), 'provisioned balance violates nl-verlof-wettelijk-minimum');
-		$this->assertTrue(($checks['nl-verlof-vervaltermijn'])($balance), 'provisioned balance violates nl-verlof-vervaltermijn');
-		$this->assertTrue(($checks['nl-verlof-saldo-niet-negatief'])($balance), 'provisioned balance violates nl-verlof-saldo-niet-negatief');
+		// Through the full engine path — since rules-onto-or-decision-tables
+		// the leave rules are table-declared and matched by OpenRegister's
+		// shared decision-table evaluator, so the raw-closure registry no
+		// longer exists to probe directly.
+		$violated = [];
+		foreach (RuleEngine::evaluate('LeaveBalance', $balance, ['jurisdiction' => 'NL']) as $violation) {
+			$violated[] = $violation->ruleId;
+		}
+
+		$this->assertNotContains('nl-verlof-wettelijk-minimum', $violated, 'provisioned balance violates nl-verlof-wettelijk-minimum');
+		$this->assertNotContains('nl-verlof-vervaltermijn', $violated, 'provisioned balance violates nl-verlof-vervaltermijn');
+		$this->assertNotContains('nl-verlof-saldo-niet-negatief', $violated, 'provisioned balance violates nl-verlof-saldo-niet-negatief');
 
 	}//end testProvisionedBalancePassesMandatoryVerlofRules()
 
 	/**
 	 * @return void
 	 *
-	 * @spec openspec/changes/leave-accrual-job/specs/leave-accrual-job/spec.md#REQ-ACCR-004
+	 * @spec openspec/specs/leave-accrual-job/spec.md#REQ-ACCR-004
 	 */
 	public function testSecondRunInSameMonthIsANoOp(): void {
 		$existingBalance = [
@@ -356,8 +367,8 @@ class LeaveAccrualJobTest extends TestCase {
 	/**
 	 * @return void
 	 *
-	 * @spec openspec/changes/leave-accrual-job/specs/leave-accrual-job/spec.md#REQ-ACCR-003
-	 * @spec openspec/changes/leave-accrual-job/specs/leave-accrual-job/spec.md#REQ-ACCR-004
+	 * @spec openspec/specs/leave-accrual-job/spec.md#REQ-ACCR-003
+	 * @spec openspec/specs/leave-accrual-job/spec.md#REQ-ACCR-004
 	 */
 	public function testNextMonthAccruesExactlyOneBovenwettelijkSlice(): void {
 		$existingBalance = [
@@ -405,7 +416,7 @@ class LeaveAccrualJobTest extends TestCase {
 	/**
 	 * @return void
 	 *
-	 * @spec openspec/changes/leave-accrual-job/specs/leave-accrual-job/spec.md#REQ-ACCR-005
+	 * @spec openspec/specs/leave-accrual-job/spec.md#REQ-ACCR-005
 	 */
 	public function testDisabledConfigNoOpsTheWholeRun(): void {
 		[$job, $fake] = $this->job(
@@ -432,7 +443,7 @@ class LeaveAccrualJobTest extends TestCase {
 	/**
 	 * @return void
 	 *
-	 * @spec openspec/changes/leave-accrual-job/specs/leave-accrual-job/spec.md#REQ-ACCR-005
+	 * @spec openspec/specs/leave-accrual-job/spec.md#REQ-ACCR-005
 	 */
 	public function testEmployeeWithoutCoveringContractIsSkippedWithReason(): void {
 		[$job, $fake] = $this->job(
@@ -456,7 +467,7 @@ class LeaveAccrualJobTest extends TestCase {
 	/**
 	 * @return void
 	 *
-	 * @spec openspec/changes/leave-accrual-job/specs/leave-accrual-job/spec.md#REQ-ACCR-005
+	 * @spec openspec/specs/leave-accrual-job/spec.md#REQ-ACCR-005
 	 */
 	public function testEmployeeWithNoHoursPerWeekIsSkippedWithReason(): void {
 		[$job, $fake] = $this->job(
@@ -479,7 +490,7 @@ class LeaveAccrualJobTest extends TestCase {
 	/**
 	 * @return void
 	 *
-	 * @spec openspec/changes/leave-accrual-job/specs/leave-accrual-job/spec.md#REQ-ACCR-001
+	 * @spec openspec/specs/leave-accrual-job/spec.md#REQ-ACCR-001
 	 */
 	public function testEmployeeInactiveInPeriodIsNotAccrued(): void {
 		[$job, $fake] = $this->job(
@@ -506,7 +517,7 @@ class LeaveAccrualJobTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/humaniq-personal-dashboard/specs/leave-accrual-job/spec.md#REQ-ACCR-006
+	 * @spec openspec/specs/leave-accrual-job/spec.md#REQ-ACCR-006
 	 */
 	public function testCreatedBalanceCarriesTheEmployeeAccountLink(): void {
 		[$job, $fake] = $this->job(
@@ -532,7 +543,7 @@ class LeaveAccrualJobTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/humaniq-personal-dashboard/specs/leave-accrual-job/spec.md#REQ-ACCR-006
+	 * @spec openspec/specs/leave-accrual-job/spec.md#REQ-ACCR-006
 	 */
 	public function testPreExistingNullUserIdSelfHealsOnTheNextAccrual(): void {
 		$existingBalance = [
@@ -578,7 +589,7 @@ class LeaveAccrualJobTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/humaniq-personal-dashboard/specs/leave-accrual-job/spec.md#REQ-ACCR-006
+	 * @spec openspec/specs/leave-accrual-job/spec.md#REQ-ACCR-006
 	 */
 	public function testUnlinkedEmployeeKeepsANullAccountLink(): void {
 		[$job, $fake] = $this->job(
@@ -615,8 +626,8 @@ class LeaveAccrualJobTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/humaniq-personal-dashboard/specs/leave-accrual-job/spec.md#REQ-ACCR-006
-	 * @spec openspec/changes/leave-accrual-job/specs/leave-accrual-job/spec.md#REQ-ACCR-004
+	 * @spec openspec/specs/leave-accrual-job/spec.md#REQ-ACCR-006
+	 * @spec openspec/specs/leave-accrual-job/spec.md#REQ-ACCR-004
 	 */
 	public function testStampingNeverTurnsANoOpIntoAWrite(): void {
 		$existingBalance = [
@@ -650,4 +661,20 @@ class LeaveAccrualJobTest extends TestCase {
 
 	}//end testStampingNeverTurnsANoOpIntoAWrite()
 
-}//end class
+
+	/**
+	 * The daily run applies the lapses due today, even with accrual switched off.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/leave-expiry-and-carry-over/spec.md#Requirement:-Statutory-hours-SHALL-lapse-on-their-expiry-date-unless-HR-waives-it-(REQ-LEX-003)
+	 */
+	public function testTheDailyRunAppliesTheLapsesDueToday(): void {
+		$projection = $this->createMock(LeaveBalanceProjectionService::class);
+		$projection->expects($this->once())->method('recomputeAll')->with('2026-07-02')->willReturn(3);
+
+		[$job] = $this->job([], '2026-07-02T03:00:00', false, 0.0, $projection);
+		$run = new \ReflectionMethod($job, 'run');
+		$run->invoke($job, null);
+	}//end testTheDailyRunAppliesTheLapsesDueToday()
+}

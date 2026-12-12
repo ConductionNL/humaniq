@@ -31,6 +31,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Lifecycle;
 
 use OCA\Humaniq\Lifecycle\LeaveBuySellApprovalGuard;
+use OCA\Humaniq\Tests\Unit\Support\FakeSlugResolver;
 use OCP\IAppConfig;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -256,5 +257,173 @@ class LeaveBuySellApprovalGuardTest extends TestCase {
 		$this->assertFalse($result->isAllowed());
 
 	}//end testMismatchedYearOrLeaveTypeIsNotResolved()
+
+	/**
+	 * A sell on an instance with no humaniq register DENIES, and names the
+	 * register rather than the balance.
+	 *
+	 * Before the fix this denied too — but with "er is geen verlofsaldo
+	 * gevonden", because the guard asked for the canonical `humaniq` register
+	 * and an unmigrated instance carries it as `hrmq`, so the LeaveBalance scan
+	 * matched nothing. Same verdict, wrong reason: it sends an admin hunting a
+	 * row that is there. See ConductionNL/openregister#3579.
+	 *
+	 * @return void
+	 */
+	public function testSellDeniesAndNamesTheRegisterWhenItIsAbsent(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn(new FakeSlugResolver([]));
+
+		$appConfig = $this->createMock(IAppConfig::class);
+		$appConfig->method('getValueString')->willReturn('');
+
+		$guard = new LeaveBuySellApprovalGuard($container, $appConfig);
+		$result = $guard->check($this->transaction(), 'approve', 'manager-1');
+
+		$this->assertFalse($result->isAllowed(), 'An unreadable register must fail CLOSED.');
+		$this->assertStringContainsString(
+			'humaniq-register is niet gevonden',
+			$result->getMessage(),
+			'The denial must name the register, not a balance that was never read.'
+		);
+	}//end testSellDeniesAndNamesTheRegisterWhenItIsAbsent()
+
+	/**
+	 * A BUY on an instance with no register is still allowed.
+	 *
+	 * Buying hours cannot push a balance negative, so this guard returns before
+	 * it ever needs a register — and the register check must not be hoisted
+	 * above that early return, which would deny a transition that has nothing
+	 * to do with the register. Fail-closed is the right default and the wrong
+	 * blanket.
+	 *
+	 * @return void
+	 */
+	public function testBuyIsUnaffectedByAnAbsentRegister(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn(new FakeSlugResolver([]));
+
+		$appConfig = $this->createMock(IAppConfig::class);
+		$appConfig->method('getValueString')->willReturn('');
+
+		$guard = new LeaveBuySellApprovalGuard($container, $appConfig);
+		$result = $guard->check($this->transaction(['transactionType' => 'buy']), 'approve', 'manager-1');
+
+		$this->assertTrue($result->isAllowed());
+	}//end testBuyIsUnaffectedByAnAbsentRegister()
+
+	/**
+	 * Golden: which sells the balance lookup allows and which it denies, and with what message.
+	 *
+	 * @return void
+	 */
+	public function testBalanceLookupAllowsAndDeniesExactly(): void {
+		$notFound = 'Er is geen verlofsaldo gevonden voor deze medewerker/jaar/verloftype; goedkeuring is geweigerd.';
+		$guard = $this->guardWithBalances(
+			[
+				$this->balance(['employeeId' => 'emp-2']),
+				$this->balance(['leaveType' => 'extra', 'bovenwettelijkHours' => 4]),
+				$this->balance(['year' => '2026', 'bovenwettelijkHours' => 10]),
+				$this->balance(['bovenwettelijkHours' => 99]),
+			]
+		);
+		$cases = [
+			'first matching balance wins' => [[], null],
+			'string year in the request' => [['year' => '2026', 'hours' => 10], null],
+			'over the first match' => [['hours' => 11], 'Onvoldoende bovenwettelijke verlofuren (10 beschikbaar, 11 aangevraagd om te verkopen); goedkeuring is geweigerd.'],
+			'other leave type' => [['leaveType' => 'extra', 'hours' => 4], null],
+			'no employee: the claimant check refuses first' => [['employeeId' => ''], 'De indiener van deze declaratie/urenstaat is onbekend; goedkeuring is geweigerd.'],
+			'no year' => [['year' => 0], $notFound],
+			'a negative year' => [['year' => -2026], $notFound],
+			'no leave type' => [['leaveType' => null], $notFound],
+			'unknown employee' => [['employeeId' => 'emp-9'], $notFound],
+		];
+
+		foreach ($cases as $label => [$overrides, $message]) {
+			$result = $guard->check($this->transaction($overrides), 'approve', 'manager-1');
+			$this->assertSame([$message === null, $message], [$result->isAllowed(), $result->isAllowed() === true ? null : $result->getMessage()], $label);
+		}
+
+	}//end testBalanceLookupAllowsAndDeniesExactly()
+
+	/**
+	 * Golden: a register read that throws, or returns no list, denies a sell as not found.
+	 *
+	 * @return void
+	 */
+	public function testUnreadableBalancesDeny(): void {
+		foreach ([new \RuntimeException('down'), 'not-a-list'] as $answer) {
+			$objectService = new class($answer) {
+
+				/**
+				 * @param mixed $answer What findAll() throws or returns.
+				 */
+				public function __construct(
+					private readonly mixed $answer,
+				) {
+
+				}//end __construct()
+
+				/**
+				 * @param string $register The register.
+				 *
+				 * @return self
+				 */
+				public function setRegister(string $register): self {
+					return $this;
+				}//end setRegister()
+
+				/**
+				 * @param string $schema The schema.
+				 *
+				 * @return self
+				 */
+				public function setSchema(string $schema): self {
+					return $this;
+				}//end setSchema()
+
+				/**
+				 * @param array<string, mixed> $options Ignored.
+				 *
+				 * @return mixed
+				 */
+				public function findAll(array $options = []): mixed {
+					if ($this->answer instanceof \Throwable) {
+						throw $this->answer;
+					}
+
+					return $this->answer;
+				}//end findAll()
+			};
+
+			$container = $this->createMock(ContainerInterface::class);
+			$container->method('get')->willReturn($objectService);
+			$appConfig = $this->createMock(IAppConfig::class);
+			$appConfig->method('getValueString')->willReturn('humaniq');
+
+			$result = (new LeaveBuySellApprovalGuard($container, $appConfig))->check($this->transaction(), 'approve', 'manager-1');
+
+			$this->assertFalse($result->isAllowed());
+			$this->assertSame('Er is geen verlofsaldo gevonden voor deze medewerker/jaar/verloftype; goedkeuring is geweigerd.', $result->getMessage());
+		}
+
+	}//end testUnreadableBalancesDeny()
+
+	/**
+	 * A transition decides on the stored employee, not on one the payload names.
+	 *
+	 * @return void
+	 */
+	public function testATransitionDecidesOnTheStoredEmployee(): void {
+		$guard = $this->guardWithBalances([$this->balance(['bovenwettelijkHours' => 20])]);
+		$incoming = $this->transaction(['employeeId' => 'emp-elsewhere', 'hours' => 8]);
+		$entity = new \OCA\OpenRegister\Db\ObjectEntity();
+		$entity->setUuid('txn-1');
+		$entity->setObject($this->transaction(['hours' => 8]));
+
+		$this->assertFalse($guard->check($incoming, 'approve', 'manager-1')->isAllowed(), 'the payload alone names a balance-less employee');
+		$this->assertTrue($guard->checkTransition(new \OCA\OpenRegister\Lifecycle\LifecycleGuardContext(object: $incoming, stored: $entity, action: 'approve', userId: 'manager-1'))->isAllowed());
+
+	}//end testATransitionDecidesOnTheStoredEmployee()
 
 }//end class

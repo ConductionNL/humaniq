@@ -121,6 +121,36 @@ class ObligationsServiceTest extends TestCase {
 	}//end testRowsFromAllThreeSourcesSortTogetherByDueDate()
 
 	/**
+	 * REQ-SIG-007: a probation period ending in 10 days shows beside the
+	 * expiring contracts, dated on its end; one that ended yesterday and one
+	 * further out than 14 days do not. A permanent contract qualifies, unlike
+	 * the expiry row, which only a temporary contract gives.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/hr-signals/spec.md#REQ-SIG-007
+	 */
+	public function testAProbationPeriodEndingWithinFourteenDaysIsAnObligation(): void {
+		$today = new DateTimeImmutable('today');
+		$service = $this->buildService([
+			'EmploymentContract' => [
+				['employeeId' => 'emp-soon', 'administrationId' => 'ADM-001', 'type' => 'permanent', 'proeftijdEndDate' => $today->modify('+10 days')->format('Y-m-d')],
+				['employeeId' => 'emp-ended', 'administrationId' => 'ADM-001', 'type' => 'permanent', 'proeftijdEndDate' => $today->modify('-1 day')->format('Y-m-d')],
+				['employeeId' => 'emp-later', 'administrationId' => 'ADM-001', 'type' => 'permanent', 'proeftijdEndDate' => $today->modify('+15 days')->format('Y-m-d')],
+			],
+		]);
+
+		$obligations = $service->getObligations('ADM-001');
+
+		$this->assertCount(1, $obligations);
+		$this->assertSame('EmploymentContract', $obligations[0]['type']);
+		$this->assertSame('emp-soon', $obligations[0]['employeeId']);
+		$this->assertSame('proeftijdEndDate', $obligations[0]['subject']);
+		$this->assertSame($today->modify('+10 days')->format('Y-m-d'), $obligations[0]['dueDate']);
+		$this->assertSame('EmploymentContractDetail', $obligations[0]['route']);
+	}//end testAProbationPeriodEndingWithinFourteenDaysIsAnObligation()
+
+	/**
 	 * A row from a DIFFERENT administration never contributes — the
 	 * tenant-isolation half of REQ-DSI-005, exercised at the service layer.
 	 *
@@ -266,10 +296,11 @@ class ObligationsServiceTest extends TestCase {
 	 * schemas were queried).
 	 *
 	 * @param object $objectService The fake ObjectService.
+	 * @param LoggerInterface|null $logger The logger.
 	 *
 	 * @return ObligationsService
 	 */
-	private function buildServiceWithObjectService(object $objectService): ObligationsService {
+	private function buildServiceWithObjectService(object $objectService, ?LoggerInterface $logger = null): ObligationsService {
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->with('OCA\OpenRegister\Service\ObjectService')->willReturn($objectService);
 
@@ -277,7 +308,7 @@ class ObligationsServiceTest extends TestCase {
 		$settings->method('getRegisterSlug')->willReturn('humaniq');
 		$settings->method('isOpenRegisterAvailable')->willReturn(true);
 
-		$logger = $this->createMock(LoggerInterface::class);
+		$logger ??= $this->createMock(LoggerInterface::class);
 
 		// mandatoryViolationIds() calls RuleEngine::evaluate() directly and
 		// never touches the register, so a bare mocked IAppConfig is enough
@@ -348,5 +379,86 @@ class ObligationsServiceTest extends TestCase {
 			}
 		};
 	}//end fakeObjectService()
+
+	/**
+	 * Golden: only rows whose administrationId is exactly the caller's administration are read.
+	 *
+	 * @return void
+	 */
+	public function testOnlyRowsOfExactlyTheAdministrationAreRead(): void {
+		$service = $this->buildService([
+			'PayrollRun' => [
+				['id' => 'own', 'administrationId' => 'ADM-001'],
+				['id' => 'padded', 'administrationId' => ' ADM-001'],
+				['id' => 'lower', 'administrationId' => 'adm-001'],
+				['id' => 'null', 'administrationId' => null],
+				['id' => 'missing'],
+				['id' => 'other', 'administrationId' => 'ADM-OTHER'],
+				['id' => 'own-too', 'administrationId' => 'ADM-001'],
+			],
+		]);
+		$read = (new \ReflectionMethod($service, 'loadFiltered'))->invoke($service, 'PayrollRun', 'ADM-001');
+
+		$this->assertSame(['own', 'own-too'], array_column($read, 'id'));
+		$this->assertSame(['null', 'missing'], array_column((new \ReflectionMethod($service, 'loadFiltered'))->invoke($service, 'PayrollRun', ''), 'id'), 'An empty administration matches the rows that carry none.');
+
+	}//end testOnlyRowsOfExactlyTheAdministrationAreRead()
+
+	/**
+	 * Only a BHV certificate expiring within the 90-day window is an obligation.
+	 *
+	 * @return void
+	 */
+	public function testOnlyBhvCertificatesExpiringWithinTheWindowAreObligations(): void {
+		$today = new DateTimeImmutable('today');
+		$service = $this->buildService([
+			'BhvCertificering' => [
+				['employeeId' => 'emp-expired', 'administrationId' => 'ADM-001', 'certificaatGeldigTot' => $today->modify('-1 day')->format('Y-m-d')],
+				['employeeId' => 'emp-far', 'administrationId' => 'ADM-001', 'certificaatGeldigTot' => $today->modify('+91 days')->format('Y-m-d')],
+				['employeeId' => 'emp-undated', 'administrationId' => 'ADM-001'],
+				['employeeId' => 'emp-edge', 'administrationId' => 'ADM-001', 'certificaatGeldigTot' => $today->modify('+90 days')->format('Y-m-d')],
+				['employeeId' => 'emp-today', 'administrationId' => 'ADM-001', 'certificaatGeldigTot' => $today->format('Y-m-d')],
+			],
+		]);
+
+		$obligations = $service->getObligations('ADM-001');
+
+		$this->assertSame(['emp-today', 'emp-edge'], array_column($obligations, 'employeeId'));
+		$this->assertSame($today->modify('+90 days')->format('Y-m-d'), $obligations[1]['dueDate']);
+	}//end testOnlyBhvCertificatesExpiringWithinTheWindowAreObligations()
+
+	/**
+	 * A schema that cannot be loaded is logged and contributes no rows; the others still do.
+	 *
+	 * @return void
+	 */
+	public function testASchemaThatCannotBeLoadedIsLoggedAndSkipped(): void {
+		$today = new DateTimeImmutable('today');
+		$objects = new class(['BhvCertificering' => [['employeeId' => 'emp-bhv', 'administrationId' => 'ADM-001', 'certificaatGeldigTot' => $today->modify('+5 days')->format('Y-m-d')]]]) {
+			private string $schema = '';
+			public function __construct(private readonly array $rows) {
+			}
+			public function setRegister(string $register): self {
+				return $this;
+			}
+			public function setSchema(string $schema): self {
+				$this->schema = $schema;
+				return $this;
+			}
+			public function findAll(array $options): array {
+				if ($this->schema === 'SickLeaveCase') {
+					throw new \RuntimeException('table missing');
+				}
+
+				return ($this->rows[$this->schema] ?? []);
+			}
+		};
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('ObligationsService: could not load SickLeaveCase: table missing');
+
+		$obligations = $this->buildServiceWithObjectService($objects, $logger)->getObligations('ADM-001');
+
+		$this->assertSame(['BhvCertificering'], array_column($obligations, 'type'));
+	}//end testASchemaThatCannotBeLoadedIsLoggedAndSkipped()
 
 }//end class

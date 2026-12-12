@@ -3,6 +3,9 @@
 /**
  * Unit tests for RuleAuditService's cross-type `related` pre-pass.
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * pension-filing-upa-mvp extends RuleAuditService::audit() with a small
  * pre-pass that populates `$context['related']` before the per-type
  * evaluation loop, so the PensionFiling/PayrollRun predicates in
@@ -31,13 +34,10 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/pension-filing-upa-mvp/specs/pension-filing-upa-mvp/spec.md
- * @spec openspec/changes/mss-team-scope/specs/mss-team-scope/spec.md#REQ-MSS-005
+ * @spec openspec/specs/pension-filing-upa-mvp/spec.md
+ * @spec openspec/specs/mss-team-scope/spec.md#REQ-MSS-005
  * @spec openspec/changes/abp-aansluiting/specs/abp-aansluiting/spec.md#REQ-ABP-003
  */
 
@@ -54,7 +54,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests for RuleAuditService's PayrollRun/PensionFiling related-context pre-pass.
  *
- * @spec openspec/changes/pension-filing-upa-mvp/specs/pension-filing-upa-mvp/spec.md
+ * @spec openspec/specs/pension-filing-upa-mvp/spec.md
  */
 class RuleAuditServiceTest extends TestCase {
 
@@ -238,6 +238,32 @@ class RuleAuditServiceTest extends TestCase {
 	}//end testDanglingReferenceIsFlaggedByAudit()
 
 	/**
+	 * REQ-RULE-010: findings() names each violation's rule, severity and the
+	 * record it is about, beside the same coverage report audit() gives.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#requirement-hr-shall-see-the-audits-violations-and-coverage-on-a-page-req-rule-010
+	 */
+	public function testFindingsNameTheRecordOfEachViolation(): void {
+		$rows = [
+			'PayrollRun' => [],
+			'PensionFiling' => [['id' => 'pf-1', 'payrollRunId' => 'no-such-run', 'period' => '2026-05', 'fund' => 'abp', 'deadline' => '2026-06-30', 'status' => 'concept']],
+		];
+
+		$findings = $this->serviceWithRows($rows)->findings(['jurisdiction' => 'NL']);
+
+		$matches = array_values(array_filter($findings['violations'], static fn (array $row): bool => $row['ruleId'] === 'nl-upa-payrollrun-approved'));
+		$this->assertCount(1, $matches);
+		$this->assertSame('PensionFiling', $matches[0]['schema']);
+		$this->assertSame('pf-1', $matches[0]['objectId']);
+		$this->assertNotSame('', $matches[0]['severity']);
+		$this->assertSame(count($findings['violations']), array_sum(array_column($findings['report']['types'], 'violations')));
+		$this->assertArrayHasKey('enforceableRules', $findings['report']);
+
+	}//end testFindingsNameTheRecordOfEachViolation()
+
+	/**
 	 * @return void
 	 */
 	public function testApprovedRunWithoutAnyFilingIsFlaggedIncomplete(): void {
@@ -323,6 +349,42 @@ class RuleAuditServiceTest extends TestCase {
 		$this->assertArrayNotHasKey('nl-onboarding-loonheffingenverklaring', $byRule);
 
 	}//end testSeededOnboardingDataFlagsExactlyOneWidCheckViolation()
+
+	/**
+	 * payroll-period-edge-cases D6: the audit reports a seeded overlap -- a
+	 * humaniq payslip for 2026-06 while the opening balance says the previous
+	 * package paid up to 2026-06 -- once, and an employee whose first payslip
+	 * of the year is July without any balance once. The employee with a
+	 * balance and payslips from July on is clean.
+	 *
+	 * @return void
+	 */
+	public function testTheAuditReportsAnOpeningBalanceOverlapAndAMissingBalance(): void {
+		$payslip = static fn (string $id, string $employeeId, string $period): array => ['id' => $id, 'employeeId' => $employeeId, 'period' => $period, 'grossPay' => 3800.0];
+		$service = $this->serviceWithRows(
+			[
+				'Payslip' => [
+					$payslip('ps-dg-06', 'employee-degroot', '2026-06'),
+					$payslip('ps-dg-07', 'employee-degroot', '2026-07'),
+					$payslip('ps-vs-07', 'employee-visser', '2026-07'),
+					$payslip('ps-vs-08', 'employee-visser', '2026-08'),
+					$payslip('ps-ok-07', 'employee-bakker', '2026-07'),
+				],
+				'PayrollOpeningBalance' => [
+					['id' => 'ob-dg', 'employeeId' => 'employee-degroot', 'administrationId' => 'ADM-001', 'year' => 2026, 'lastPeriodInPrevious' => '2026-06', 'grossWage' => 22800.0, 'payPeriodCount' => 6],
+					['id' => 'ob-ok', 'employeeId' => 'employee-bakker', 'administrationId' => 'ADM-001', 'year' => 2026, 'lastPeriodInPrevious' => '2026-06', 'grossWage' => 22800.0, 'payPeriodCount' => 6],
+				],
+			]
+		);
+
+		$byRule = [];
+		foreach ($service->audit(['jurisdiction' => 'NL'])['topViolatedRules'] as $entry) {
+			$byRule[$entry['ruleId']] = $entry['count'];
+		}
+
+		$this->assertSame(1, ($byRule['nl-openingsbalans-overlap'] ?? 0));
+		$this->assertSame(1, ($byRule['nl-openingsbalans-ontbreekt'] ?? 0));
+	}//end testTheAuditReportsAnOpeningBalanceOverlapAndAMissingBalance()
 
 	/**
 	 * @return void
@@ -799,15 +861,18 @@ class RuleAuditServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testSeededOffboardingJansenLastWorkingDayInTheFutureDoesNotFlagTheOpenTelefoonUitgifte(): void {
-		// The real offboarding-jansen seed (hr-seed.json): eindafrekening_gereed,
-		// lastWorkingDay 2026-08-31 -- in the future relative to the audit
-		// run date, so the open jansen/telefoon uitgifte from
-		// seededAssetRows() must NOT be flagged by nl-asset-inname-bij-offboarding
-		// even though a (non-vacuous) Offboarding index entry now resolves for
-		// employee-jansen.
+		// The real offboarding-jansen seed (hr-seed.json): eindafrekening_gereed
+		// with a lastWorkingDay still AHEAD of the audit run date, so the open
+		// jansen/telefoon uitgifte from seededAssetRows() must NOT be flagged by
+		// nl-asset-inname-bij-offboarding even though a (non-vacuous) Offboarding
+		// index entry now resolves for employee-jansen.
+		//
+		// The date is RELATIVE. It was hard-coded to 2026-08-31, which stopped
+		// being in the future on 2026-09-01 and turned this into a green test
+		// that fails on a calendar date rather than on a code change.
 		$rows = $this->seededAssetRows();
 		$rows['Offboarding'] = [
-			['id' => 'offboarding-jansen', 'employeeId' => 'employee-jansen', 'lastWorkingDay' => '2026-08-31', 'reason' => 'opzegging-werkgever', 'status' => 'eindafrekening_gereed'],
+			['id' => 'offboarding-jansen', 'employeeId' => 'employee-jansen', 'lastWorkingDay' => $this->stagiairDateOffset(30), 'reason' => 'opzegging-werkgever', 'status' => 'eindafrekening_gereed'],
 		];
 
 		$service = $this->serviceWithRows($rows);
@@ -1005,8 +1070,14 @@ class RuleAuditServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testMismatchingManagerStampIsFlaggedThroughAudit(): void {
+		// jansen manages Consultancy, so the chain climbs to Directie,
+		// managed here by devries.
 		$rows = $this->seededMssRows();
+		$rows['Employee'][1]['nextcloudUserId'] = 'devries';
+		$rows['OrgUnit'][0]['managerId'] = 'employee-devries';
 		$rows['Timesheet'][0]['managerUserId'] = 'someone-else';
+		$rows['Expense'][0]['managerUserId'] = 'devries';
+		$rows['LeaveRequest'][0]['managerUserId'] = 'devries';
 
 		$service = $this->serviceWithRows($rows);
 		$report = $service->audit(['jurisdiction' => 'NL']);
@@ -1016,9 +1087,41 @@ class RuleAuditServiceTest extends TestCase {
 			$byRule[$entry['ruleId']] = $entry['count'];
 		}
 
-		$this->assertSame(1, ($byRule['nl-mss-manager-consistency'] ?? 0));
+		$this->assertSame(1, ($byRule['nl-mss-manager-consistency'] ?? 0), 'Only the timesheet mismatches; the expense and leave request name the manager above.');
 
 	}//end testMismatchingManagerStampIsFlaggedThroughAudit()
+
+	/**
+	 * The audit pre-pass carries each unit's administration, so the audit
+	 * stops the climb where the stamp does: a manager above in another
+	 * administration confirms no stamp and flags none.
+	 *
+	 * @return void
+	 */
+	public function testTheAuditClimbStopsAtTheAdministrationBoundary(): void {
+		$rows = $this->seededMssRows();
+		$rows['Employee'][1]['nextcloudUserId'] = 'devries';
+		$rows['Employee'][1]['administrationId'] = 'ADM-1';
+		$rows['OrgUnit'][0]['managerId'] = 'employee-devries';
+		$rows['OrgUnit'][0]['administrationId'] = 'ADM-2';
+		$rows['OrgUnit'][1]['administrationId'] = 'ADM-1';
+		$rows['Timesheet'][0]['managerUserId'] = 'someone-else';
+
+		$report = $this->serviceWithRows($rows)->audit(['jurisdiction' => 'NL']);
+		$this->assertNotContains('nl-mss-manager-consistency', array_column($report['topViolatedRules'], 'ruleId'));
+
+		$rows['OrgUnit'][0]['administrationId'] = 'ADM-1';
+		$report = $this->serviceWithRows($rows)->audit(['jurisdiction' => 'NL']);
+		$this->assertContains('nl-mss-manager-consistency', array_column($report['topViolatedRules'], 'ruleId'));
+
+		// A placement unit without an administration takes the employee's.
+		$rows['OrgUnit'][0]['administrationId'] = 'ADM-2';
+		$rows['OrgUnit'][1]['administrationId'] = '';
+		$rows['Employee'][0]['administrationId'] = 'ADM-1';
+		$report = $this->serviceWithRows($rows)->audit(['jurisdiction' => 'NL']);
+		$this->assertNotContains('nl-mss-manager-consistency', array_column($report['topViolatedRules'], 'ruleId'));
+
+	}//end testTheAuditClimbStopsAtTheAdministrationBoundary()
 
 	/**
 	 * @return void
@@ -1210,7 +1313,7 @@ class RuleAuditServiceTest extends TestCase {
 		];
 
 		return [
-			'Administration' => $administrations,
+			'hrAdministration' => $administrations,
 			'PayrollRun' => $runs,
 			'PensionFiling' => $filings,
 		];
@@ -1281,7 +1384,7 @@ class RuleAuditServiceTest extends TestCase {
 	 */
 	public function testNonObligatedAdministratieNeverFlaggedByAbpFundRequired(): void {
 		$rows = $this->seededAbpRows();
-		$rows['Administration'][1]['abpAansluitingsplichtig'] = false;
+		$rows['hrAdministration'][1]['abpAansluitingsplichtig'] = false;
 
 		$service = $this->serviceWithRows($rows);
 		$report = $service->audit(['jurisdiction' => 'NL']);
@@ -1301,7 +1404,7 @@ class RuleAuditServiceTest extends TestCase {
 	 */
 	public function testAbpContextDegradesToEmptyWhenAdministrationSchemaAbsent(): void {
 		$rows = $this->seededAbpRows();
-		$rows['Administration'] = [];
+		$rows['hrAdministration'] = [];
 
 		$service = $this->serviceWithRows($rows);
 		$report = $service->audit(['jurisdiction' => 'NL']);
@@ -1470,7 +1573,7 @@ class RuleAuditServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/uitzend-flexpool/specs/uitzend-flexpool/spec.md
+	 * @spec openspec/specs/uitzend-flexpool/spec.md
 	 */
 	public function testSeededUitzendDataFlagsExactlyTheIntendedUitzendbedingViolation(): void {
 		$service = $this->serviceWithRows($this->seededUitzendRows());
@@ -1498,7 +1601,7 @@ class RuleAuditServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/uitzend-flexpool/specs/uitzend-flexpool/spec.md
+	 * @spec openspec/specs/uitzend-flexpool/spec.md
 	 */
 	public function testSeededUitzendDataReportsBumpedCatalogueVersionAndBothRulesEnforceable(): void {
 		$service = $this->serviceWithRows($this->seededUitzendRows());
@@ -1534,7 +1637,7 @@ class RuleAuditServiceTest extends TestCase {
 	 *
 	 * @return array<string, array<int, array<string, mixed>>>
 	 *
-	 * @spec openspec/changes/stagiair-bbl-admin/specs/stagiair-bbl-admin/spec.md#REQ-STAG-005
+	 * @spec openspec/specs/stagiair-bbl-admin/spec.md#REQ-STAG-005
 	 */
 	private function seededStagiairRows(): array {
 		return [
@@ -1566,7 +1669,8 @@ class RuleAuditServiceTest extends TestCase {
 					'endDate' => $this->stagiairDateOffset(700),
 					'hoursPerWeek' => 32,
 					'hourlyWage' => 16.00,
-					'awfTariff' => 'high',
+					// filings-premium-differentiation: a signed BBL contract is low (Handboek 2026 par. 7.2).
+					'awfTariff' => 'low',
 					'aanzegdOn' => null,
 					'workingTimeDocumented' => true,
 					'overtimeMultiplier' => 1.5,
@@ -1589,7 +1693,7 @@ class RuleAuditServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stagiair-bbl-admin/specs/stagiair-bbl-admin/spec.md#REQ-STAG-005
+	 * @spec openspec/specs/stagiair-bbl-admin/spec.md#REQ-STAG-005
 	 */
 	public function testSeededStagiairDataFlagsExactlyOneBpvViolation(): void {
 		$service = $this->serviceWithRows($this->seededStagiairRows());
@@ -1618,7 +1722,7 @@ class RuleAuditServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stagiair-bbl-admin/specs/stagiair-bbl-admin/spec.md#REQ-STAG-002
+	 * @spec openspec/specs/stagiair-bbl-admin/spec.md#REQ-STAG-002
 	 */
 	public function testBblContractReportsBumpedCatalogueVersionAndRuleEnforceable(): void {
 		$service = $this->serviceWithRows($this->seededStagiairRows());
@@ -1629,5 +1733,63 @@ class RuleAuditServiceTest extends TestCase {
 		$this->assertContains('nl-bpv-overeenkomst-vereist', $enforceable);
 
 	}//end testBblContractReportsBumpedCatalogueVersionAndRuleEnforceable()
+
+	/**
+	 * A live contract on a retired function is flagged through the audit's
+	 * own Normfunctie index; one on an active function is not.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/functiehuis-hr21/spec.md#REQ-JFM-002
+	 */
+	public function testAContractOnARetiredFunctionIsFlaggedThroughTheAudit(): void {
+		$function = ['functiegroep' => 'Informatie', 'caoSchaal' => '10', 'caoSchaalVerified' => false];
+		$contract = ['employeeId' => 'employee-x', 'type' => 'permanent', 'writtenContract' => true, 'startDate' => '2024-01-01', 'endDate' => null, 'hoursPerWeek' => 36, 'hourlyWage' => 25.0, 'awfTariff' => 'low', 'caoSchaal' => '10'];
+		$service = $this->serviceWithRows(
+			[
+				'Normfunctie'        => [
+					array_merge($function, ['id' => 'nf-old', 'functiecode' => 'EIG-001', 'naam' => 'Archiefmedewerker', 'status' => 'vervallen']),
+					array_merge($function, ['id' => 'nf-new', 'functiecode' => 'EIG-002', 'naam' => 'Adviseur informatiebeheer', 'status' => 'actief']),
+				],
+				'EmploymentContract' => [
+					array_merge($contract, ['id' => 'c-old', 'normfunctieId' => 'nf-old']),
+					array_merge($contract, ['id' => 'c-new', 'normfunctieId' => 'nf-new']),
+				],
+			]
+		);
+
+		$byRule = [];
+		foreach ($service->audit(['jurisdiction' => 'NL'])['topViolatedRules'] as $entry) {
+			$byRule[$entry['ruleId']] = $entry['count'];
+		}
+
+		$this->assertSame(1, ($byRule['nl-hr21-vervallen-functie'] ?? 0));
+
+	}//end testAContractOnARetiredFunctionIsFlaggedThroughTheAudit()
+
+	/**
+	 * The audit pre-pass carries each employee's administration, so the
+	 * audit applies the manager's own administration as the stamp does.
+	 *
+	 * @return void
+	 */
+	public function testTheAuditChecksTheManagersOwnAdministration(): void {
+		$rows = $this->seededMssRows();
+		$rows['Employee'][0]['administrationId'] = 'ADM-1';
+		$rows['Employee'][1]['nextcloudUserId'] = 'devries';
+		$rows['Employee'][1]['administrationId'] = 'ADM-2';
+		$rows['OrgUnit'][0]['managerId'] = 'employee-devries';
+		$rows['OrgUnit'][0]['administrationId'] = 'ADM-1';
+		$rows['OrgUnit'][1]['administrationId'] = 'ADM-1';
+		$rows['Timesheet'][0]['managerUserId'] = 'someone-else';
+
+		$report = $this->serviceWithRows($rows)->audit(['jurisdiction' => 'NL']);
+		$this->assertNotContains('nl-mss-manager-consistency', array_column($report['topViolatedRules'], 'ruleId'));
+
+		$rows['Employee'][1]['administrationId'] = 'ADM-1';
+		$report = $this->serviceWithRows($rows)->audit(['jurisdiction' => 'NL']);
+		$this->assertContains('nl-mss-manager-consistency', array_column($report['topViolatedRules'], 'ruleId'));
+
+	}//end testTheAuditChecksTheManagersOwnAdministration()
 
 }//end class

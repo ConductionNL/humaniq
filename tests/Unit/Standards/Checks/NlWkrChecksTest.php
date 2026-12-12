@@ -28,7 +28,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/wkr-administration/specs/wkr-administration/spec.md#REQ-WKR-004
+ * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-004
  */
 
 declare(strict_types=1);
@@ -42,8 +42,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * Tests for NlWkrChecks (raw predicate + through the REAL RuleEngine).
  *
- * @spec openspec/changes/wkr-administration/specs/wkr-administration/spec.md#REQ-WKR-002
- * @spec openspec/changes/wkr-administration/specs/wkr-administration/spec.md#REQ-WKR-004
+ * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-002
+ * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-004
  */
 class NlWkrChecksTest extends TestCase {
 
@@ -272,5 +272,47 @@ class NlWkrChecksTest extends TestCase {
 		self::assertNotContains('nl-wkr-eindheffing-exposure', $ruleIds);
 
 	}//end testRealRuleEngineIsSilentWhenExposureIsCorrectlyRecorded()
+
+	/**
+	 * The shipped example rows: one declaration inside the vrije ruimte and
+	 * its assessment, exactly as seeded.
+	 *
+	 * @return void
+	 */
+	public function testTheSeededExampleRows(): void {
+		self::assertSame(
+			[
+				'WkrDeclaration' => [
+					[
+						'administrationId' => 'ADM-001',
+						'year' => 2026,
+						'date' => '2026-06-15',
+						'description' => 'Personeelsuitje juni',
+						'amount' => 300.00,
+						'wkrCategory' => 'vrije-ruimte',
+						'employeeId' => null,
+						'sourceReference' => 'INV-2026-0612',
+					],
+				],
+				'WkrAssessment' => [
+					[
+						'administrationId' => 'ADM-001',
+						'year' => 2026,
+						'fiscaleLoonsom' => 200000.00,
+						'vrijeRuimte' => 4000.00,
+						'vrijeRuimteUsed' => 300.00,
+						'vrijeRuimteRemaining' => 3700.00,
+						'excess' => 0.00,
+						'eindheffingRate' => null,
+						'eindheffingDue' => 0.00,
+						'status' => 'binnen-vrije-ruimte',
+						'engineVersion' => 'nl-2026',
+						'assessedAt' => '2026-07-15T00:00:00Z',
+					],
+				],
+			],
+			NlWkrChecks::seedObjects()
+		);
+	}//end testTheSeededExampleRows()
 
 }//end class

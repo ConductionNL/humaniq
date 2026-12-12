@@ -22,7 +22,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/onboarding-wizard-mvp/specs/onboarding-wizard/spec.md
+ * @spec openspec/specs/onboarding-wizard/spec.md
  */
 
 declare(strict_types=1);
@@ -30,12 +30,13 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Standards\Checks;
 
 use OCA\Humaniq\Standards\Checks\NlOnboardingChecks;
+use OCA\Humaniq\Standards\TableCheckRegistry;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for NlOnboardingChecks.
  *
- * @spec openspec/changes/onboarding-wizard-mvp/specs/onboarding-wizard/spec.md
+ * @spec openspec/specs/onboarding-wizard/spec.md
  */
 class NlOnboardingChecksTest extends TestCase {
 
@@ -50,7 +51,10 @@ class NlOnboardingChecksTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->checks = NlOnboardingChecks::checks()['Onboarding'];
+		$this->checks = array_map(
+			static fn (callable $predicate): callable => static fn (array $o, array $c = []): bool => $predicate($o, $c),
+			TableCheckRegistry::checks([NlOnboardingChecks::class])['Onboarding']
+		);
 
 	}//end setUp()
 
@@ -316,5 +320,51 @@ class NlOnboardingChecksTest extends TestCase {
 		$this->assertFalse(($this->checks['nl-onboarding-loonheffingenverklaring'])($case, $this->context()));
 
 	}//end testLoonheffingenverklaringFailsClosedWhenEmployeeIdDangling()
+	/**
+	 * With a contract resolved but a startDate or proeftijdEndDate that is not
+	 * a date, the cap cannot be computed: branch (a) does not flag.
+	 *
+	 * @return void
+	 */
+	public function testProeftijdSatisfiedWhenADateIsUnparseable(): void {
+		$context = $this->context([], ['employee-visser' => ['type' => 'permanent']]);
+		$check = $this->checks['nl-onboarding-proeftijd-bewaking'];
+
+		$this->assertFalse($check($this->onboarding(['proeftijdEndDate' => '2026-12-01', 'status' => 'contract_getekend']), $context), 'Sanity: five months exceeds the permanent two-month cap.');
+		$this->assertTrue($check($this->onboarding(['startDate' => 'na de zomer', 'proeftijdEndDate' => '2026-12-01', 'status' => 'contract_getekend']), $context));
+		$this->assertTrue($check($this->onboarding(['proeftijdEndDate' => 'eind van het jaar', 'status' => 'contract_getekend']), $context));
+
+	}//end testProeftijdSatisfiedWhenADateIsUnparseable()
+
+	/**
+	 * A fixed-term contract whose duration is not decidable (no parseable
+	 * start or end date) gets the shorter one-month cap.
+	 *
+	 * @return void
+	 */
+	public function testProeftijdFixedTermWithUndecidableDurationGetsTheOneMonthCap(): void {
+		$check = $this->checks['nl-onboarding-proeftijd-bewaking'];
+		$withinOneMonth = $this->onboarding(['proeftijdEndDate' => '2026-08-01', 'status' => 'contract_getekend']);
+		$withinTwoMonths = $this->onboarding(['proeftijdEndDate' => '2026-08-15', 'status' => 'contract_getekend']);
+
+		foreach ([['startDate' => '2026-07-01', 'endDate' => null], ['startDate' => null, 'endDate' => '2029-07-01']] as $dates) {
+			$context = $this->context([], ['employee-visser' => array_merge(['type' => 'temporary'], $dates)]);
+			$this->assertTrue($check($withinOneMonth, $context));
+			$this->assertFalse($check($withinTwoMonths, $context));
+		}
+
+	}//end testProeftijdFixedTermWithUndecidableDurationGetsTheOneMonthCap()
+
+	/**
+	 * A running proeftijd whose end date is not a date cannot be overdue.
+	 *
+	 * @return void
+	 */
+	public function testProeftijdSatisfiedWhenRunningWithAnUnparseableEndDate(): void {
+		$case = $this->onboarding(['status' => 'proeftijd_lopend', 'startDate' => '2020-01-01', 'proeftijdEndDate' => 'onbekend']);
+
+		$this->assertTrue(($this->checks['nl-onboarding-proeftijd-bewaking'])($case, $this->context()));
+
+	}//end testProeftijdSatisfiedWhenRunningWithAnUnparseableEndDate()
 
 }//end class

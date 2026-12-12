@@ -4,10 +4,11 @@
         "schemas": {
             "PensionFiling": {
                 "slug": "PensionFiling",
+                "authorization": {"read": ["humaniq-hr", "humaniq-payroll"], "create": ["humaniq-hr", "humaniq-payroll"], "update": ["humaniq-hr", "humaniq-payroll"], "delete": ["humaniq-hr", "humaniq-payroll"]},
                 "icon": "PiggyBankOutline",
-                "version": "0.2.0",
+                "version": "0.3.0",
                 "title": "Pension filing",
-                "description": "A UPA (Uniforme Pensioenaangifte) delivery to one sector pension fund for one wage period, reporting an approved PayrollRun (pension-filing-upa-mvp). The APG-administered funds are gated on the referenced payroll run being approved before the filing can progress past review — the verified Loket.nl/APG gating rule — via a declarative create->review->confirm->send lifecycle (concept -> gecontroleerd -> bevestigd -> verzonden) mirroring the loonaangifte filing flow.",
+                "description": "A UPA (Uniforme Pensioenaangifte) delivery to one sector pension fund for one wage period, reporting an approved PayrollRun (pension-filing-upa-mvp). The APG-administered funds are gated on the referenced payroll run being approved before the filing can progress past review: the verified Loket.nl/APG gating rule. Via a declarative create->review->confirm->send lifecycle (concept -> gecontroleerd -> bevestigd -> verzonden) mirroring the loonaangifte filing flow.",
                 "type": "object",
                 "x-schema-org": "schema:Action",
                 "required": [
@@ -18,6 +19,7 @@
                     "status"
                 ],
                 "configuration": {
+                    "exportable": true,
                     "x-openregister-lifecycle": {
                         "field": "status",
                         "initial": "concept",
@@ -28,8 +30,8 @@
                                     "concept"
                                 ],
                                 "to": "gecontroleerd",
-                                "requires": "OCA\\Humaniq\\Lifecycle\\PayrollRunApprovedGuard",
-                                "description": "Marks the filing as reviewed. PayrollRunApprovedGuard denies the transition unless the referenced PayrollRun's status is approved, posted or paid — an HR admin may still prepare a concept filing while the run is in review, but cannot progress it further until the run is approved."
+                                "requires": "OCA\\Humaniq\\Lifecycle\\PensionMessageGuard",
+                                "description": "Marks the filing as reviewed. PensionMessageGuard first applies PayrollRunApprovedGuard, which denies the transition unless the referenced PayrollRun's status is approved, posted or paid: an HR admin may still prepare a concept filing while the run is in review, but cannot progress it further until the run is approved. Then, for a fund with a PensionScheme in the period, it denies while an employee in the scheme has no employment contract or no hours per week, and names them (filings-pension-upa-message)."
                             },
                             "bevestigen": {
                                 "from": [
@@ -100,7 +102,7 @@
                         "type": "string",
                         "format": "date",
                         "title": "Deadline",
-                        "description": "The fund's own deadline for this filing. Enter it yourself — unlike the tax filing, there is no single formula across funds.", "x-notes": "The fund's aanleverschema/uitvoeringsreglement deadline for this delivery. Authoritative input — unlike the loonaangifte, there is no single statutory derivation formula across funds, so this is not derived."
+                        "description": "The fund's own deadline for this filing. Enter it yourself: unlike the tax filing, there is no single formula across funds.", "x-notes": "The fund's aanleverschema/uitvoeringsreglement deadline for this delivery. Authoritative input — unlike the loonaangifte, there is no single statutory derivation formula across funds, so this is not derived."
                     },
                     "status": {
                         "type": "string",
@@ -131,7 +133,7 @@
                         "type": "string",
                         "nullable": true,
                         "title": "Response message",
-                        "description": "What the fund wrote back — a confirmation, or the reason for rejection.", "x-notes": "Free-text response message from the fund/APG (acceptance note or rejection reason)."
+                        "description": "What the fund wrote back: a confirmation, or the reason for rejection.", "x-notes": "Free-text response message from the fund/APG (acceptance note or rejection reason)."
                     },
                     "submittedDate": {
                         "type": "string",
@@ -151,6 +153,274 @@
                         "nullable": true,
                         "title": "Administration",
                         "description": "Which administration this filing covers.", "x-notes": "Denormalized administratie key this PensionFiling is scoped to (multi-administratie, REQ-MULTI-001). Optional, nullable plain string -- NOT a $ref (ADR-062 rule 7); nl-administratie-scope-consistency (REQ-MULTI-007) audits it against the referenced payrollRunId's PayrollRun.administrationId (the parent, the Payslip precedent)."
+                    },
+                    "messageFileId": {
+                        "type": "string",
+                        "title": "Message file",
+                        "description": "The delivery file rendered for this filing when it is checked.",
+                        "x-notes": "filings-pension-upa-message REQ-PUM-001: the Nextcloud file id of the UPA or APG delivery rendered from the approved run. Written by the check, never by hand."
+                    },
+                    "messageFormat": {
+                        "type": "string",
+                        "title": "Message format",
+                        "description": "The format of the delivery file: UPA or APG's delivery.",
+                        "enum": [
+                            "upa",
+                            "apg"
+                        ],
+                        "x-enum-labels": {
+                            "upa": "UPA",
+                            "apg": "APG"
+                        },
+                        "x-notes": "filings-pension-upa-message: copied from the fund's PensionScheme.messageFormat when the delivery is rendered."
+                    },
+                    "messageFindings": {
+                        "type": "array",
+                        "title": "Message findings",
+                        "description": "Why the delivery could not be made, per employee.",
+                        "items": {
+                            "type": "object"
+                        },
+                        "x-notes": "filings-pension-upa-message REQ-PUM-001: each finding names the employee and the missing fact (for example the part-time factor of a contract without hours per week)."
+                    }
+                }
+            },
+            "PensionScheme": {
+                "slug": "PensionScheme",
+                "configuration": {
+                    "exportable": true
+                },
+                "authorization": {
+                    "read": [
+                        "humaniq-hr",
+                        "humaniq-payroll"
+                    ],
+                    "create": [
+                        "humaniq-payroll"
+                    ],
+                    "update": [
+                        "humaniq-payroll"
+                    ],
+                    "delete": [
+                        "humaniq-payroll"
+                    ]
+                },
+                "icon": "PiggyBank",
+                "version": "0.1.0",
+                "title": "Pension scheme",
+                "description": "The pension scheme of one fund for one administration: the scheme code, the delivery format, the franchise, the maximum pensionable salary and the contribution percentages, sourced and dated like the tax tables (filings-pension-upa-message D1).",
+                "type": "object",
+                "x-schema-org": "schema:DefinedTerm",
+                "required": [
+                    "administrationId",
+                    "fund",
+                    "schemeCode",
+                    "messageFormat",
+                    "franchise",
+                    "maxPensionableSalary",
+                    "validFrom"
+                ],
+                "properties": {
+                    "administrationId": {
+                        "type": "string",
+                        "title": "Administration",
+                        "description": "The administration this scheme applies to."
+                    },
+                    "fund": {
+                        "type": "string",
+                        "title": "Fund",
+                        "description": "The pension fund this scheme belongs to.",
+                        "x-enum-labels": {
+                            "abp": "ABP",
+                            "spw": "SPW",
+                            "bpf-bouw": "BPF Bouw",
+                            "schoonmaak": "Schoonmaak",
+                            "pfab": "PFAB",
+                            "pwri": "PWRI"
+                        },
+                        "enum": [
+                            "abp",
+                            "spw",
+                            "bpf-bouw",
+                            "schoonmaak",
+                            "pfab",
+                            "pwri"
+                        ],
+                        "x-notes": "The PensionFiling.fund enum: a filing uses the scheme of its own fund and administration."
+                    },
+                    "schemeCode": {
+                        "type": "string",
+                        "title": "Scheme code",
+                        "description": "The fund's code for the scheme, as it appears in the delivery."
+                    },
+                    "messageFormat": {
+                        "type": "string",
+                        "title": "Delivery format",
+                        "description": "How the fund takes the delivery: the UPA message or APG's delivery (ABP).",
+                        "enum": [
+                            "upa",
+                            "apg"
+                        ],
+                        "x-enum-labels": {
+                            "upa": "UPA",
+                            "apg": "APG"
+                        }
+                    },
+                    "franchise": {
+                        "type": "number",
+                        "minimum": 0,
+                        "title": "Franchise",
+                        "description": "The yearly franchise for a full-time employee, in euro."
+                    },
+                    "maxPensionableSalary": {
+                        "type": "number",
+                        "minimum": 0,
+                        "title": "Maximum pensionable salary",
+                        "description": "The yearly cap on the pensionable wage, in euro."
+                    },
+                    "employerPercentage": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100,
+                        "title": "Employer contribution (%)",
+                        "description": "The employer's share of the contribution, as a percentage of the pension base."
+                    },
+                    "employeePercentage": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100,
+                        "title": "Employee contribution (%)",
+                        "description": "The employee's share of the contribution, as a percentage of the pension base."
+                    },
+                    "validFrom": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "Valid from",
+                        "description": "The first day the figures apply."
+                    },
+                    "validUntil": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "Valid until",
+                        "description": "The last day the figures apply; empty while they still do."
+                    },
+                    "source": {
+                        "type": "string",
+                        "title": "Source",
+                        "description": "Where the figures come from."
+                    },
+                    "verified": {
+                        "type": "boolean",
+                        "default": false,
+                        "title": "Verified",
+                        "description": "Whether the figures were checked against the fund's published rates.",
+                        "x-notes": "The {value, source, verified} discipline of the tables: unverified figures are advisory."
+                    }
+                }
+            },
+            "PensionParticipation": {
+                "slug": "PensionParticipation",
+                "authorization": {
+                    "read": [
+                        "humaniq-hr",
+                        "humaniq-payroll",
+                        {
+                            "group": "authenticated",
+                            "match": {
+                                "userId": "$userId"
+                            }
+                        }
+                    ],
+                    "create": [
+                        "humaniq-hr",
+                        "humaniq-payroll"
+                    ],
+                    "update": [
+                        "humaniq-hr",
+                        "humaniq-payroll"
+                    ],
+                    "delete": [
+                        "humaniq-hr",
+                        "humaniq-payroll"
+                    ]
+                },
+                "icon": "AccountClockOutline",
+                "version": "0.1.0",
+                "title": "Pension participation",
+                "description": "An employee's membership of a fund's pension scheme for a date range. The payroll withholds and records the premiums while it is in force.",
+                "type": "object",
+                "x-schema-org": "schema:Role",
+                "required": [
+                    "employeeId",
+                    "fund",
+                    "startDate"
+                ],
+                "configuration": {
+                    "exportable": true
+                },
+                "x-notes": "payroll-engine-port-from-shillinq D2, REQ-PPP-002. The run uses the participation in force on the last day of the period and the administration's PensionScheme of the same fund valid on that day (the scheme lookup of PensionMessageService). PensionParticipationOverlapListener refuses a write that would give one employee two participations on the same day, naming the stored one.",
+                "properties": {
+                    "employeeId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "$ref": "Employee",
+                        "title": "Employee",
+                        "description": "The employee who takes part in the scheme."
+                    },
+                    "userId": {
+                        "type": "string",
+                        "nullable": true,
+                        "title": "Account",
+                        "description": "The employee's own account, so they can read their own participation."
+                    },
+                    "fund": {
+                        "type": "string",
+                        "title": "Fund",
+                        "description": "The pension fund whose scheme the employee takes part in.",
+                        "x-enum-labels": {
+                            "abp": "ABP",
+                            "spw": "SPW",
+                            "bpf-bouw": "BPF Bouw",
+                            "schoonmaak": "Schoonmaak",
+                            "pfab": "PFAB",
+                            "pwri": "PWRI"
+                        },
+                        "enum": [
+                            "abp",
+                            "spw",
+                            "bpf-bouw",
+                            "schoonmaak",
+                            "pfab",
+                            "pwri"
+                        ]
+                    },
+                    "startDate": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "Start date",
+                        "description": "The first day the employee takes part."
+                    },
+                    "endDate": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "title": "End date",
+                        "description": "The last day the employee takes part. Empty while it runs on."
+                    },
+                    "participationFactor": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "default": 1,
+                        "title": "Participation factor",
+                        "description": "The part of the pensionable salary the employee builds pension on, between 0 and 1. Usually 1."
+                    },
+                    "administrationId": {
+                        "type": "string",
+                        "nullable": true,
+                        "title": "Administration",
+                        "description": "The payroll administration this participation belongs to.",
+                        "x-notes": "Denormalized administratie key, a plain nullable string and NOT a $ref (ADR-062 rule 7)."
                     }
                 }
             }

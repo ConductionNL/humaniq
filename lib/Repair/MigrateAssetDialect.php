@@ -3,6 +3,9 @@
 /**
  * Humaniq Migrate Asset Dialect Repair Step
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * hrmq-asset-fleet-merge (tasks.md section 13, blocking defect): the
  * Asset/AssetAssignment schema rename shipped without a data migration.
  * OpenRegister's register-config seed import is create-only, so it never
@@ -32,20 +35,17 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/asset-management/spec.md#REQ-AST-008
+ * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
  */
 
 declare(strict_types=1);
 
 namespace OCA\Humaniq\Repair;
 
-use OCA\Humaniq\Service\AssetDialectMigrationService;
-use OCA\Humaniq\Service\SettingsService;
+use OCA\Humaniq\Kernel\Contracts\AssetDialectMigrationServiceInterface;
+use OCA\Humaniq\Kernel\Contracts\OpenRegisterAvailabilityInterface;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
 use Psr\Log\LoggerInterface;
@@ -58,15 +58,15 @@ use Psr\Log\LoggerInterface;
 class MigrateAssetDialect implements IRepairStep {
 
 	/**
-	 * @param AssetDialectMigrationService $migrationService The migration.
-	 * @param SettingsService $settingsService Availability check.
+	 * @param AssetDialectMigrationServiceInterface $migrationService The migration.
+	 * @param OpenRegisterAvailabilityInterface $openRegister Availability check.
 	 * @param LoggerInterface $logger The logger.
 	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/asset-management/spec.md#REQ-AST-008
+	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
 	 */
 	public function __construct(
-		private readonly AssetDialectMigrationService $migrationService,
-		private readonly SettingsService $settingsService,
+		private readonly AssetDialectMigrationServiceInterface $migrationService,
+		private readonly OpenRegisterAvailabilityInterface $openRegister,
 		private readonly LoggerInterface $logger,
 	) {
 
@@ -77,7 +77,7 @@ class MigrateAssetDialect implements IRepairStep {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/asset-management/spec.md#REQ-AST-008
+	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
 	 */
 	public function getName(): string {
 		return 'Rewrite pre-existing humaniq Asset/AssetAssignment objects to the renamed English dialect';
@@ -90,10 +90,10 @@ class MigrateAssetDialect implements IRepairStep {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/asset-management/spec.md#REQ-AST-008
+	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
 	 */
 	public function run(IOutput $output): void {
-		if ($this->settingsService->isOpenRegisterAvailable() === false) {
+		if ($this->openRegister->isAvailable() === false) {
 			$output->warning('OpenRegister is not installed or enabled. Skipping Asset dialect migration.');
 			return;
 		}

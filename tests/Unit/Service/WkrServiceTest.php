@@ -30,7 +30,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/wkr-administration/specs/wkr-administration/spec.md#REQ-WKR-003
+ * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-003
  */
 
 declare(strict_types=1);
@@ -42,13 +42,14 @@ use OCA\Humaniq\Service\WkrService;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests for WkrService.
  *
- * @spec openspec/changes/wkr-administration/specs/wkr-administration/spec.md#REQ-WKR-002
- * @spec openspec/changes/wkr-administration/specs/wkr-administration/spec.md#REQ-WKR-003
- * @spec openspec/changes/wkr-administration/specs/wkr-administration/spec.md#REQ-WKR-005
+ * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-002
+ * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-003
+ * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-005
  */
 class WkrServiceTest extends TestCase {
 
@@ -131,12 +132,13 @@ class WkrServiceTest extends TestCase {
 			 */
 			public function saveObject(
 				array $object,
-				?string $register = null,
-				?string $schema = null,
-				?string $uuid = null,
+				ObjectSaveOptions $options = new ObjectSaveOptions(),
 				bool $_rbac = true,
-				bool $_multitenancy = true,
+				bool $_multitenancy = true
 			): array {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$targetSchema = ($schema ?? $this->schema);
 
 				$id = ($uuid ?? ('generated-' . $targetSchema . '-' . $this->nextId++));
@@ -233,6 +235,34 @@ class WkrServiceTest extends TestCase {
 		self::assertSame('nl-2026', $assessment['engineVersion']);
 
 	}//end testWithinBudgetAssessmentIsClean()
+
+	/**
+	 * payroll-period-edge-cases D6: the gross wage a previous package paid
+	 * this year counts towards the fiscal wage bill of its administration
+	 * and year, so the work-related costs budget covers the whole year. A
+	 * balance of another administration or year is not added.
+	 *
+	 * @return void
+	 */
+	public function testAnOpeningBalanceCountsTowardsTheFiscalWageBill(): void {
+		[$service] = $this->service(
+			[
+				'PayrollRun' => [['id' => 'run-1', 'administrationId' => 'ADM-001']],
+				'Payslip' => [['id' => 'ps-1', 'payrollRunId' => 'run-1', 'period' => '2026-07', 'grossPay' => 100000.00, 'wkrUsed' => 0.00]],
+				'PayrollOpeningBalance' => [
+					['id' => 'ob-1', 'employeeId' => 'emp-1', 'administrationId' => 'ADM-001', 'year' => 2026, 'grossWage' => 100000.00],
+					['id' => 'ob-2', 'employeeId' => 'emp-2', 'administrationId' => 'ADM-002', 'year' => 2026, 'grossWage' => 55555.00],
+					['id' => 'ob-3', 'employeeId' => 'emp-1', 'administrationId' => 'ADM-001', 'year' => 2025, 'grossWage' => 77777.00],
+				],
+				'WkrDeclaration' => [],
+			]
+		);
+
+		$assessment = $service->assess('ADM-001', 2026)['assessment'];
+
+		self::assertSame(200000.00, $assessment['fiscaleLoonsom']);
+		self::assertSame(4000.00, $assessment['vrijeRuimte']);
+	}//end testAnOpeningBalanceCountsTowardsTheFiscalWageBill()
 
 	/**
 	 * REQ-WKR-004 exposure scenario — used exceeds available: fiscale loonsom
@@ -418,4 +448,148 @@ class WkrServiceTest extends TestCase {
 
 	}//end testAssessRefusesInvalidInput()
 
+	/**
+	 * Characterisation of the per-(administrationId, year) aggregate: own
+	 * administrationId wins over the run's, a payslip without an
+	 * administration or with an unparseable period is skipped, declarations
+	 * without administration/year and gericht-vrijgesteld ones are skipped,
+	 * an unknown category opens an empty bucket, and buckets keep their
+	 * insertion order.
+	 *
+	 * @return void
+	 */
+	public function testAggregateSumsPayslipsAndDeclarationsPerAdministrationYear(): void {
+		[$service] = $this->service(
+			[
+				'PayrollRun' => [
+					['id' => 'run-1', 'administrationId' => 'ADM-001'],
+					['id' => '', 'administrationId' => 'ADM-IGNORED'],
+					['id' => 'run-2', 'administrationId' => ' ADM-002 '],
+				],
+				'Payslip' => [
+					['id' => 'ps-1', 'payrollRunId' => 'run-1', 'period' => '2026-01', 'grossPay' => 1000.50, 'wkrUsed' => 10.25],
+					['id' => 'ps-2', 'administrationId' => ' ADM-003 ', 'payrollRunId' => 'run-1', 'period' => '2025-P13', 'grossPay' => 200, 'wkrUsed' => 5],
+					['id' => 'ps-3', 'payrollRunId' => 'run-2', 'period' => '2026-02', 'grossPay' => 300.00],
+					['id' => 'ps-4', 'payrollRunId' => 'run-unknown', 'period' => '2026-02', 'grossPay' => 999.00],
+					['id' => 'ps-5', 'payrollRunId' => 'run-1', 'period' => 'januari', 'grossPay' => 999.00],
+					['id' => 'ps-6', 'payrollRunId' => 'run-1', 'period' => '2026-03', 'grossPay' => 99.50, 'wkrUsed' => 0.75],
+				],
+				'WkrDeclaration' => [
+					['id' => 'wd-1', 'administrationId' => 'ADM-001', 'year' => 2026, 'amount' => 300.00, 'wkrCategory' => 'vrije-ruimte'],
+					['id' => 'wd-2', 'administrationId' => 'ADM-001', 'year' => 2026, 'amount' => 70.00, 'wkrCategory' => 'eindheffing'],
+					['id' => 'wd-3', 'administrationId' => 'ADM-001', 'year' => 2026, 'amount' => 900.00, 'wkrCategory' => 'gericht-vrijgesteld'],
+					['id' => 'wd-4', 'administrationId' => '', 'year' => 2026, 'amount' => 900.00, 'wkrCategory' => 'vrije-ruimte'],
+					['id' => 'wd-5', 'administrationId' => 'ADM-001', 'year' => 0, 'amount' => 900.00, 'wkrCategory' => 'vrije-ruimte'],
+					['id' => 'wd-6', 'administrationId' => ' ADM-004 ', 'year' => '2027', 'amount' => 40, 'wkrCategory' => 'eindheffing'],
+					['id' => 'wd-7', 'administrationId' => 'ADM-005', 'year' => 2026, 'amount' => 40, 'wkrCategory' => 'onbekend'],
+				],
+			]
+		);
+
+		$method = new \ReflectionMethod(WkrService::class, 'buildAggregate');
+		$aggregate = $method->invoke($service);
+
+		self::assertSame(
+			[
+				'ADM-001' => [
+					2026 => ['loonsom' => 1100.0, 'payslipWkrUsed' => 11.0, 'vrijeRuimteDeclared' => 300.0, 'eindheffingDeclared' => 70.0],
+				],
+				'ADM-003' => [
+					2025 => ['loonsom' => 200.0, 'payslipWkrUsed' => 5.0, 'vrijeRuimteDeclared' => 0.0, 'eindheffingDeclared' => 0.0],
+				],
+				'ADM-002' => [
+					2026 => ['loonsom' => 300.0, 'payslipWkrUsed' => 0.0, 'vrijeRuimteDeclared' => 0.0, 'eindheffingDeclared' => 0.0],
+				],
+				'ADM-004' => [
+					2027 => ['loonsom' => 0.0, 'payslipWkrUsed' => 0.0, 'vrijeRuimteDeclared' => 0.0, 'eindheffingDeclared' => 40.0],
+				],
+				'ADM-005' => [
+					2026 => ['loonsom' => 0.0, 'payslipWkrUsed' => 0.0, 'vrijeRuimteDeclared' => 0.0, 'eindheffingDeclared' => 0.0],
+				],
+			],
+			$aggregate
+		);
+
+	}//end testAggregateSumsPayslipsAndDeclarationsPerAdministrationYear()
+
+	/**
+	 * An opening balance without an administration or a year is not added to any wage bill.
+	 *
+	 * @return void
+	 */
+	public function testAnOpeningBalanceWithoutAdministrationOrYearIsIgnored(): void {
+		[$service] = $this->service(
+			[
+				'PayrollRun' => [['id' => 'run-1', 'administrationId' => 'ADM-001']],
+				'Payslip' => [['id' => 'ps-1', 'payrollRunId' => 'run-1', 'period' => '2026-07', 'grossPay' => 100000.00, 'wkrUsed' => 0.00]],
+				'PayrollOpeningBalance' => [
+					['id' => 'ob-1', 'administrationId' => ' ', 'year' => 2026, 'grossWage' => 50000.00],
+					['id' => 'ob-2', 'administrationId' => 'ADM-001', 'grossWage' => 50000.00],
+				],
+				'WkrDeclaration' => [],
+			]
+		);
+
+		self::assertSame(100000.00, $service->assess('ADM-001', 2026)['assessment']['fiscaleLoonsom']);
+	}//end testAnOpeningBalanceWithoutAdministrationOrYearIsIgnored()
+
+	/**
+	 * A failed save is logged and reported as failed.
+	 *
+	 * @return void
+	 */
+	public function testAFailedSaveIsLoggedAndReported(): void {
+		$objects = new class {
+			/**
+			 * @param string $register Register slug.
+			 *
+			 * @return self
+			 */
+			public function setRegister(string $register): self {
+				return $this;
+			}//end setRegister()
+
+			/**
+			 * @param string $schema Schema name.
+			 *
+			 * @return self
+			 */
+			public function setSchema(string $schema): self {
+				return $this;
+			}//end setSchema()
+
+			/**
+			 * @param array<string, mixed> $options Query options.
+			 *
+			 * @return array<int, array<string, mixed>>
+			 */
+			public function findAll(array $options = []): array {
+				return [];
+			}//end findAll()
+
+			/**
+			 * @param mixed ...$args The call's arguments.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function saveObject(mixed ...$args): array {
+				throw new \RuntimeException('register read-only');
+			}//end saveObject()
+		};
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($objects);
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('getRegisterSlug')->willReturn('humaniq');
+		$settings->method('isOpenRegisterAvailable')->willReturn(true);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::once())
+			->method('error')
+			->with('WkrService: kon WkrAssessment niet opslaan: register read-only');
+
+		$outcome = (new WkrService($container, $settings, $logger))->assess('ADM-001', 2026);
+
+		self::assertSame('failed', $outcome['status']);
+		self::assertSame('Opslaan van de WKR-beoordeling is mislukt: register read-only', $outcome['message']);
+		self::assertNull($outcome['assessment']);
+	}//end testAFailedSaveIsLoggedAndReported()
 }//end class

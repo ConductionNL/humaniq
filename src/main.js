@@ -4,7 +4,9 @@
 import {
 	buildManifest,
 	CnPageRenderer,
+	createLeanWebHistory,
 	defaultPageTypes,
+	registerBuiltinDashboardWidgets,
 	registerIcons,
 	registerTranslations,
 } from '@conduction/nextcloud-vue'
@@ -14,49 +16,17 @@ import { createApp, h, markRaw } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import App from './App.vue'
 import appIcons from './icons.js'
+import { registerAgendaLeaf } from './integrations/registerAgendaLeaf.js'
+import { registerHoursLeaf } from './integrations/registerHoursLeaf.js'
 import bundledManifest from './manifest.json'
 import menuLayout from './menu-layout.json'
 import pinia from './pinia.js'
+import { registerServiceWorkers } from './pwa/registerServiceWorker.js'
 import registry from './registry.js'
 
-// Dashboard widget catalog — the side-effect import the PUBLISHED package drops.
-//
-// `CnWidgetGrid` resolves a `widgetKey` in three steps: the consumer registry
-// (src/registry.js), then `BUILT_IN_WIDGETS`, then the dashboard widget
-// catalog via `getWidgetTypeEntry()`. Six keys live ONLY in that third
-// catalog — `object-list`, `stats-block`, `chart`, `map`, `table`, `related` —
-// and they get there by SELF-REGISTRATION: importing
-// `CnWidgetGrid/registerDashboardWidgets.js` for its side effects is what
-// populates the registry.
-//
-// The library's own `src/index.js` does exactly that on line 13. Its BUILT
-// entrypoint does not:
-//
-//   src/index.js       line  13:  import '.../registerDashboardWidgets.js'      <-- side effect
-//   src/index.js       line 442:  export { registerBuiltinDashboardWidgets } …
-//   dist/esm/index.js  line   2:  export { registerBuiltinDashboardWidgets } …  <-- ONLY this
-//
-// `package.json`'s `module` field points at `dist/esm/index.js`, so every app
-// consuming the published package — which is every app, and CI — gets the
-// re-export without the side effect. A re-export does not execute the module
-// unless the exported binding is used, and nothing uses it. The catalog stays
-// empty and all six keys resolve to nothing.
-//
-// Measured on this instance before the fix: `EmployeeDetail` rendered
-// COMPLETELY BLANK, with 13 `[CnWidgetGrid] Unknown widgetKey` warnings
-// (9x object-list, 4x stats-block). Nine detail pages use these keys
-// (EmployeeDetail, PayrollRunDetail, CompReviewCycleDetail, ApplicationDetail,
-// OrgUnitDetail, AssetDetail, ReviewCycleDetail, ObjectiveDetail,
-// RosterDetail). The Dashboard was unaffected only because src/registry.js
-// overrides `chart` and `stat` locally, at layer 1.
-//
-// Filed upstream against @conduction/nextcloud-vue. This explicit import is
-// the leaf-app workaround and is safe to keep afterwards: the module is
-// idempotent, and `sideEffects` in the package already lists it, so webpack
-// will not drop it.
-import '@conduction/nextcloud-vue/dist/esm/components/CnWidgetGrid/registerDashboardWidgets.js'
 // Library CSS — must be explicit import (webpack tree-shakes side-effect imports from aliased packages)
-import '@conduction/nextcloud-vue/css/index.css'
+// The library stylesheet is linked by templates/index.php (css/nextcloud-vue.css,
+// copied by LibraryStylesheetCopy), not inserted from this bundle as text.
 // gridstack is a REQUIRED peer of @conduction/nextcloud-vue that no consumer
 // declares, and its stylesheet is the silent half: humaniq ships two
 // `type: "dashboard"` pages, and gridstack v12 sizes every item with
@@ -68,10 +38,34 @@ import 'gridstack/dist/gridstack.min.css'
 // Global (unscoped) app styles
 import './assets/app.css'
 
+// Dashboard widget catalog. `CnWidgetGrid` resolves six keys (`object-list`,
+// `stats-block`, `chart`, `map`, `table`, `related`) only through a catalog
+// that fills itself when `CnWidgetGrid/registerDashboardWidgets.js` is
+// evaluated. The published `dist/esm/index.js` re-exports from that module
+// without importing it for its side effect, so unless the binding is used the
+// catalog stays empty: measured before the first fix, `EmployeeDetail` rendered
+// blank with 13 `[CnWidgetGrid] Unknown widgetKey` warnings, and nine detail
+// pages depend on these keys.
+//
+// Calling the library's documented `registerBuiltinDashboardWidgets()` uses the
+// binding, which forces the module to evaluate. It is imported from the package
+// root rather than from a `dist/` path, so it resolves identically against the
+// published package and against a local library checkout (`USE_LOCAL_LIB=true`,
+// where no `dist/` exists). dossiq, keepiq, pipelinq, planninq and shillinq
+// bootstrap the same way.
+registerBuiltinDashboardWidgets()
+
 // Register the app's schema/menu icons + lib translations once at bootstrap.
 // Without the icon registration every manifest `icon` name fails the CnIcon
 // registry lookup and falls back to a help-circle.
 registerIcons(appIcons)
+
+// Contribute humaniq's hours leaf to OpenRegister's integration registry, so a
+// consuming app (dossiq) can PLACE it rather than query humaniq's register from
+// its own manifest. Installs a load-order-safe stub when OpenRegister's bundle
+// has not initialised yet.
+registerHoursLeaf()
+registerAgendaLeaf()
 try {
 	registerTranslations()
 } catch (e) {
@@ -162,8 +156,36 @@ function routesFromManifest(manifest) {
 	return routes
 }
 
+/**
+ * The router base for THIS page load.
+ *
+ * ⚠️ `generateUrl('/apps/humaniq')` alone is not enough. Nextcloud serves the
+ * app under BOTH `/apps/humaniq/...` and `/index.php/apps/humaniq/...`, but
+ * `generateUrl()` returns only the form the instance is configured for. A
+ * visitor arriving on the other form — a bookmark, an emailed deep link, an
+ * integration that hardcodes `/index.php` — has a pathname the router cannot
+ * strip its base from. No route matches, the catch-all takes over, and they
+ * land on the dashboard with no error at all: the deep link is silently
+ * swallowed.
+ *
+ * Measured on a live instance for learniq, across all 282 of its routes:
+ * `/apps/learniq/courses` resolved to Courses, `/index.php/apps/learniq/courses`
+ * resolved to the dashboard. Every route behaved the same way, so this is not
+ * one broken page but every deep link in that URL form.
+ *
+ * Deriving the base from the pathname makes both forms resolve, because the
+ * base then always matches the URL the visitor actually arrived on.
+ *
+ * @return {string} The base path vue-router should strip from the URL.
+ */
+function routerBase() {
+	const match = window.location.pathname.match(/^(.*\/apps\/humaniq)(?:\/|$)/)
+	return match ? match[1] : generateUrl('/apps/humaniq')
+}
+
 const router = createRouter({
-	history: createWebHistory(generateUrl('/apps/humaniq')),
+	// The lean history saves the scroll position without a forced layout when the page is left.
+	history: createLeanWebHistory(createWebHistory, routerBase()),
 	routes: routesFromManifest(mergedManifest),
 })
 
@@ -201,3 +223,8 @@ app.use(router)
 // (Vue 2 `$mount()` REPLACED it). Selecting `#content` therefore resolved to
 // core's wrapper, not ours. See the comment in templates/index.php.
 app.mount('#humaniq-app')
+
+// self-service-mobile (design.md D1): the installable Mijn HR. Registering asks
+// nothing of the employee; notification permission is only ever asked on a tap.
+// Both roots: the page's own, and the `index.php` one the home screen opens.
+registerServiceWorkers([generateUrl('/apps/humaniq'), generateUrl('/apps/humaniq', {}, { noRewrite: true })])

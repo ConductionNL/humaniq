@@ -10,6 +10,7 @@ built_by: openspec/changes/archive/2026-07-15-receipt-ocr
 **Scope**: humaniq (docudesk financial-extraction consumption leaf — receipt OCR prefill for Expense claims)
 **OpenSpec changes**:
 - [receipt-ocr](../../changes/archive/2026-07-15-receipt-ocr/) _(archived 2026-07-15)_ — `Expense` v0.6.0 (`vendor`/`vatAmount` additive fields) + new `ReceiptExtraction` v0.1.0 attempt log; `ReceiptExtractionService`/`ReceiptExtractionRepository` calling docudesk's `FinancialExtractionService::extractFinancial()` (duck-typed, same-instance, `skipped-no-docudesk` degradation) and prefilling only empty Expense fields, never overwriting a human-entered value and never touching `Expense.status`; occ trigger `humaniq:expense:extract-receipt` + one guarded api-call endpoint (`ExpenseController::extractReceipt()`); `ExpenseDetail` manifest action (kind: code)
+- [matrix-rows-without-a-requirement](../../changes/archive/2026-11-21-matrix-rows-without-a-requirement/) _(archived 2026-11-21)_ — adds the requirements above that the HR matrix rows named without one
 
 ## Purpose
 
@@ -17,9 +18,7 @@ Give every `Expense` with an attached `receiptFile` an automatic prefill of its 
 
 **Implementation-verified correction to the docudesk contract** (design.md D4 explicitly flagged its `fields` key-name assumption as unverified; confirmed against `docudesk/lib/Service/FinancialExtractionService.php` at the installed HEAD during implementation): `extractFinancial(array $data, string $requestedBy): array` does **not** return `fields` keyed `amount`/`date`/`vendor`/`vatAmount`. Its real shaped-field set (`FIELD_DEFAULTS`) is `supplierName`/`supplierIban`/`supplierKvk`/`supplierVatId`/`invoiceNumber`/`issueDate`/`dueDate`/`currency`/`totalExcl`/`totalVat`/`totalIncl`/`vatBreakdown`/`lines`. `ReceiptExtractionService::FIELD_SOURCE_KEYS` maps the four prefillable Expense fields onto the REAL keys: `amount` ← `totalIncl` (VAT-inclusive total — the amount actually claimed), `expenseDate` ← `issueDate`, `vendor` ← `supplierName`, `vatAmount` ← `totalVat`. `$data` takes `fileId` (int) or `documentUri` (string) plus `docType` (`receipt`|`supplier-invoice`); `Expense.receiptFile` is passed as `fileId` when purely numeric, else as `documentUri`. The prefill-not-overwrite RULE itself (below) is unchanged by this correction, per design.md D4's own instruction to adjust the constant map, not the rule.
 
-## ADDED Requirements
-
-@e2e exclude backend service/controller/command change plus a declarative manifest action; humaniq has no app-level e2e suite yet (tracked by active change humaniq-test-coverage-baseline)
+## Requirements
 
 ### Requirement: The `Expense` schema SHALL gain additive vendor/VAT fields and a `ReceiptExtraction` attempt log SHALL exist (REQ-RCPT-001)
 
@@ -65,11 +64,15 @@ For an `Expense` with a non-empty `receiptFile`, `ReceiptExtractionService` SHAL
 
 #### Scenario: docudesk not installed
 
+@e2e exclude pure data rule: what the register stores (schema, seed, import, version), no screen of its own
+
 - **GIVEN** the docudesk app is not installed
 - **WHEN** extraction is requested for an Expense with a receiptFile
 - **THEN** the outcome is `skipped-no-docudesk`, no exception propagates, and no Expense field is written
 
 #### Scenario: docudesk installed but the service cannot be resolved
+
+@e2e exclude pure data rule: what the register stores (schema, seed, import, version), no screen of its own
 
 - **GIVEN** docudesk is installed but `FinancialExtractionService` cannot be resolved from the container (e.g. a broken DI registration)
 - **WHEN** extraction is requested
@@ -135,6 +138,8 @@ For an `Expense` with a non-empty `receiptFile`, `ReceiptExtractionService` SHAL
 
 #### Scenario: An unrelated employee is rejected
 
+@e2e exclude API-only: an HTTP endpoint contract (status, body, refusal) that no screen exposes; belongs to Newman
+
 - **GIVEN** an Expense whose `userId` does NOT equal the calling user's Nextcloud user id, and the caller is not an admin
 - **WHEN** that user calls `POST /api/expenses/extract-receipt` with the Expense's id
 - **THEN** the response is 403 and `ReceiptExtractionService` is never invoked
@@ -143,3 +148,31 @@ For an `Expense` with a non-empty `receiptFile`, `ReceiptExtractionService` SHAL
 
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0 and the `ExpenseDetail` "Extract receipt data" action is present
+
+### Requirement: A claim SHALL record its VAT and finance SHALL see the VAT to reclaim per period (REQ-RCPT-008)
+
+An expense claim SHALL record the VAT amount on its receipt, typed by the employee or read from
+the receipt. Finance SHALL see the VAT of the reimbursed claims per period and per
+administration, so the employer can reclaim it in its VAT return. The payroll journal SHALL
+book that VAT on the VAT account instead of on the cost account.
+
+Rows: `dm-expense-vat` (humaniq matrix).
+
+#### Scenario: An employee records the VAT on a receipt
+
+@e2e exclude The VAT amount field already exists on the claim and in the ExpenseDetail data widget; this change adds no screen for it.
+- **GIVEN** a hotel receipt of 121.00 euros with 21.00 euros VAT
+- **WHEN** the employee submits the claim with the VAT amount filled in
+- **THEN** `ExpenseDetail` shows a VAT amount of 21.00 on the claim
+
+#### Scenario: Finance reads the VAT to reclaim for May
+- **GIVEN** three claims reimbursed in May with 21.00, 9.00 and no VAT
+- **WHEN** finance opens the VAT overview for May
+- **THEN** it lists the two claims with VAT and a total of 30.00 to reclaim
+
+#### Scenario: The journal books the VAT apart
+
+@e2e exclude Needs shillinq to receive the journal; verified by PayrollGLPostServiceTest::testTheJournalBooksTheVatApart and testPostRunBooksTheVatOfTheRunsClaims.
+- **GIVEN** the May payroll run that reimburses the hotel claim
+- **WHEN** the journal is posted to shillinq
+- **THEN** it carries 100.00 on the cost account and 21.00 on the VAT account

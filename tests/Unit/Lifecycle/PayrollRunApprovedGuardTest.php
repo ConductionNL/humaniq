@@ -20,7 +20,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/pension-filing-upa-mvp/specs/pension-filing-upa-mvp/spec.md
+ * @spec openspec/specs/pension-filing-upa-mvp/spec.md
  */
 
 declare(strict_types=1);
@@ -28,14 +28,18 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Lifecycle;
 
 use OCA\Humaniq\Lifecycle\PayrollRunApprovedGuard;
+use OCA\Humaniq\Tests\Unit\Support\FakeSlugResolver;
+use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Lifecycle\LifecycleGuardContext;
 use OCP\IAppConfig;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 
 /**
  * Tests for PayrollRunApprovedGuard.
  *
- * @spec openspec/changes/pension-filing-upa-mvp/specs/pension-filing-upa-mvp/spec.md
+ * @spec openspec/specs/pension-filing-upa-mvp/spec.md
  */
 class PayrollRunApprovedGuardTest extends TestCase {
 
@@ -67,7 +71,9 @@ class PayrollRunApprovedGuardTest extends TestCase {
 			 *
 			 * @return mixed
 			 */
-			public function find(string $id, string $register, string $schema): mixed {
+			public function find(string $id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true): mixed {
+				$register = $options?->register;
+				$schema = $options?->schema;
 				return $this->runResult;
 			}//end find()
 
@@ -101,7 +107,9 @@ class PayrollRunApprovedGuardTest extends TestCase {
 			 *
 			 * @throws \RuntimeException Always.
 			 */
-			public function find(string $id, string $register, string $schema): mixed {
+			public function find(string $id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true): mixed {
+				$register = $options?->register;
+				$schema = $options?->schema;
 				throw new \RuntimeException('register unavailable');
 			}//end find()
 
@@ -204,5 +212,146 @@ class PayrollRunApprovedGuardTest extends TestCase {
 		$this->assertFalse($result->isAllowed());
 
 	}//end testLoadFailureDenies()
+
+	/**
+	 * An instance with no humaniq register DENIES, and says why.
+	 *
+	 * The direction is the point. This guard already fails closed on every
+	 * other branch, and an unreadable register must not become the one way
+	 * through. Before the fix it failed closed for the WRONG reason: the guard
+	 * asked for the canonical `humaniq` register, an unmigrated instance
+	 * carries it as `hrmq`, the read matched nothing, and a pensioenaangifte
+	 * whose payroll run was approved was refused with "de gekoppelde loonrun
+	 * bestaat niet". Denied either way, but only one of the two tells an admin
+	 * what to fix. See ConductionNL/openregister#3579.
+	 *
+	 * @return void
+	 */
+	public function testDeniesWhenThisInstanceHasNoHumaniqRegister(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn(new FakeSlugResolver([]));
+
+		$appConfig = $this->createMock(IAppConfig::class);
+		$appConfig->method('getValueString')->willReturn('');
+
+		$guard = new PayrollRunApprovedGuard($container, $appConfig);
+		$result = $guard->check(['payrollRunId' => 'run-1'], 'controleren', 'user-1');
+
+		$this->assertFalse($result->isAllowed(), 'An unreadable register must fail CLOSED.');
+		$this->assertStringContainsString(
+			'humaniq-register is niet gevonden',
+			$result->getMessage(),
+			'The denial must name the register, not a phantom payroll-run status.'
+		);
+	}//end testDeniesWhenThisInstanceHasNoHumaniqRegister()
+
+	/**
+	 * An unmigrated instance still carrying `hrmq` is READ, not refused.
+	 *
+	 * The mirror of the test above, and the half that would otherwise go
+	 * unnoticed: failing closed everywhere is easy, and useless. The guard has
+	 * to allow the transition it is there to allow.
+	 *
+	 * @return void
+	 */
+	public function testReadsTheHrmqRegisterOnAnUnmigratedInstance(): void {
+		$seen = new \stdClass();
+		$seen->register = null;
+
+		$objectService = new class($seen) {
+
+			/**
+			 * @param \stdClass $seen Recorder.
+			 */
+			public function __construct(
+				private readonly \stdClass $seen,
+			) {
+
+			}//end __construct()
+
+			/**
+			 * @param string $id Object id.
+			 * @param string $register Register slug.
+			 * @param string $schema Schema name.
+			 *
+			 * @return mixed
+			 */
+			public function find(string $id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true): mixed {
+				$register = $options?->register;
+				$schema = $options?->schema;
+				$this->seen->register = $register;
+				return ['status' => 'approved'];
+			}//end find()
+
+		};
+
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			static function (string $id) use ($objectService) {
+				if ($id === 'OCA\OpenRegister\Service\ObjectService') {
+					return $objectService;
+				}
+
+				return new FakeSlugResolver(['hrmq']);
+			}
+		);
+
+		$appConfig = $this->createMock(IAppConfig::class);
+		$appConfig->method('getValueString')->willReturn('');
+
+		$guard = new PayrollRunApprovedGuard($container, $appConfig);
+		$result = $guard->check(['payrollRunId' => 'run-1'], 'controleren', 'user-1');
+
+		$this->assertSame('hrmq', $seen->register, 'The read must use the slug this instance actually carries.');
+		$this->assertTrue($result->isAllowed());
+	}//end testReadsTheHrmqRegisterOnAnUnmigratedInstance()
+
+	/**
+	 * A run the platform answers as an entity is read through its JSON; a run
+	 * in a shape the guard cannot read has no status, and is refused.
+	 *
+	 * @return void
+	 */
+	public function testAnEntityIsReadAndAnUnreadableShapeIsRefused(): void {
+		$entity = new class implements \JsonSerializable {
+			/**
+			 * The stored run.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function jsonSerialize(): array {
+				return ['id' => 'run-1', 'status' => 'approved'];
+			}//end jsonSerialize()
+		};
+		$this->assertTrue($this->guardWithRun($entity)->check(['payrollRunId' => 'run-1'], 'controleren', 'alice')->isAllowed());
+
+		$unreadable = $this->guardWithRun('run-1')->check(['payrollRunId' => 'run-1'], 'controleren', 'alice');
+		$this->assertFalse($unreadable->isAllowed());
+		$this->assertSame(
+			'De loonrun heeft status "onbekend"; controleren kan pas nadat de loonrun is goedgekeurd, geboekt of uitbetaald.',
+			$unreadable->getMessage()
+		);
+
+		$this->assertFalse($this->guardWithRun(new \stdClass())->check(['payrollRunId' => 'run-1'], 'controleren', 'alice')->isAllowed());
+	}//end testAnEntityIsReadAndAnUnreadableShapeIsRefused()
+
+	/**
+	 * A transition decides on the stored run reference, never on one the payload swaps in.
+	 *
+	 * @return void
+	 */
+	public function testATransitionDecidesOnTheStoredRunReference(): void {
+		$guard = $this->guardWithRun(['id' => 'run-1', 'status' => 'approved']);
+		$context = static function (array $stored, array $incoming): LifecycleGuardContext {
+			$entity = new ObjectEntity();
+			$entity->setUuid('filing-1');
+			$entity->setObject($stored);
+
+			return new LifecycleGuardContext(object: $incoming, stored: $entity, action: 'controleren', userId: 'alice');
+		};
+
+		$this->assertFalse($guard->checkTransition($context(['payrollRunId' => ''], ['payrollRunId' => 'run-1']))->isAllowed(), 'a payload cannot supply the missing run');
+		$this->assertTrue($guard->checkTransition($context(['payrollRunId' => 'run-1'], ['payrollRunId' => '']))->isAllowed(), 'a payload cannot blank the stored run');
+	}//end testATransitionDecidesOnTheStoredRunReference()
 
 }//end class

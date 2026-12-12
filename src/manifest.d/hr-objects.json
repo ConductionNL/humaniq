@@ -8,7 +8,7 @@
 			"config": {
 				"register": "humaniq",
 				"schema": "Employee",
-				"_note": "Hub archetype: Employee is the record every other HR/payroll schema in humaniq points AT (EmploymentContract.employeeId, Payslip.employeeId, Timesheet.employeeId, Expense.employeeId — all now canonical $ref relations, ADR-062 rule 7), so the page's job is to be the single place an HR/payroll admin lands to see one person's whole labour and pay picture. ADR-062 round-2 rework: the data widget is SPLIT into 'Person' (employeeNumber/firstName/lastName/dateOfBirth/bsn — the identity attributes) at 8-wide beside an in-grid stats-block (KPIs, top-right — replaces the deprecated summaryAggregates header chips) at 4-wide; 'Employment & compliance' (startDate/endDate/grossMonthlySalary/taxTableColor/ID-document retention/30%-ruling incl. start/end date + reduced-norm flag (30-procent-regeling)/A1 posting/jurisdiction-specific onboarding flags — 21 fields, genuinely this schema's bulk) runs full-width below since it has no natural width-4 partner. Contracts and Timesheets are paired FK-scoped lists, then Payslips (allowCreate:false — payroll-generated, not hand-created from here) and Expenses, then org-chart-basic (2026-07-13) adds an Assignments FK-scoped list (OrgAssignment.employeeId — the placements this employee holds across the org hierarchy) as a full-width row, and performance-reviews-mvp (2026-07-13) adds a Beoordelingen FK-scoped list (PerformanceReview.employeeId — the ADR-001 Rule 6 dossier anchoring: performance data lives on the personnel dossier, not a separate module) as a further full-width row, and goals-okr (2026-07-15) adds a Doelen & OKR's FK-scoped list (Objective.employeeId — the measurable, cross-review sibling of Beoordelingen; team objectives live on OrgUnit and do not appear here) as a further full-width row, and comp-cycles (2026-07-15) adds a Beloningsvoorstellen FK-scoped list (CompAdjustment.employeeId — the ADR-001 Rule 6 'Functie & comp' detail-surface anchoring: compensation-review proposals live on the personnel dossier, not a separate module) as a further full-width row, and leave-buy-sell (2026-07-15) adds a Verlof kopen/verkopen FK-scoped list (LeaveTransaction.employeeId, rowRoute LeaveTransactionDetail) as a further full-width row, before the personnel-file Files leaf, which shifts down again. Files is justified by identityDocumentVerified/identityDocumentRetainedUntil/loonheffingenVerklaringOnFile — real statutory document-retention fields on this schema, not a generic add. NO calendar/contacts/talk: Employee declares no appointment or comms linkedType — the person's own identity data lives on this record, it is not a link to a separate NC contact. No lifecycleActions — Employee carries no x-openregister-lifecycle. Audit history stays a sidebar tab.",
+				"_note": "Hub archetype: Employee is the record every other HR/payroll schema in humaniq points AT (EmploymentContract.employeeId, Payslip.employeeId, Timesheet.employeeId, Expense.employeeId — all now canonical $ref relations, ADR-062 rule 7), so the page's job is to be the single place an HR/payroll admin lands to see one person's whole labour and pay picture. ADR-062 round-2 rework: the data widget is SPLIT into 'Person' (employeeNumber/firstName/lastName/dateOfBirth/bsn — the identity attributes) at 8-wide beside an in-grid stats-block (KPIs, top-right — replaces the deprecated summaryAggregates header chips) at 4-wide; 'Employment & compliance' (startDate/endDate/grossMonthlySalary/taxTableColor/ID-document retention/30%-ruling incl. start/end date + reduced-norm flag (30-procent-regeling)/A1 posting/jurisdiction-specific onboarding flags — 21 fields, genuinely this schema's bulk) runs full-width below since it has no natural width-4 partner. Contracts and Timesheets are paired FK-scoped lists, then Payslips (allowCreate:false — payroll-generated, not hand-created from here) and Expenses, then org-chart-basic (2026-07-13) adds an Assignments FK-scoped list (OrgAssignment.employeeId — the placements this employee holds across the org hierarchy) as a full-width row, and performance-reviews-mvp (2026-07-13) adds a Beoordelingen FK-scoped list (PerformanceReview.employeeId — the ADR-001 Rule 6 dossier anchoring: performance data lives on the personnel dossier, not a separate module) as a further full-width row, and goals-okr (2026-07-15) adds a Doelen & OKR's FK-scoped list (Objective.employeeId — the measurable, cross-review sibling of Beoordelingen; team objectives live on OrgUnit and do not appear here) as a further full-width row, and comp-cycles (2026-07-15) adds a Beloningsvoorstellen FK-scoped list (CompAdjustment.employeeId — the ADR-001 Rule 6 'Functie & comp' detail-surface anchoring: compensation-review proposals live on the personnel dossier, not a separate module) as a further full-width row, and leave-buy-sell (2026-07-15) adds a Verlof kopen/verkopen FK-scoped list (LeaveTransaction.employeeId, rowRoute LeaveTransactionDetail) as a further full-width row, before the personnel-file Files leaf, which shifts down again. Files is justified by identityDocumentVerified/identityDocumentRetainedUntil/loonheffingenVerklaringOnFile — real statutory document-retention fields on this schema, not a generic add. NO calendar/contacts/talk: Employee declares no appointment or comms linkedType — the person's own identity data lives on this record, it is not a link to a separate NC contact. No lifecycleActions — Employee carries no x-openregister-lifecycle. Audit history stays a sidebar tab. people-employment-history (2026-09-28): an Employments block (contracts active today side by side, summed hours and FTE, the year's leave balance once) and a History timeline, both the 'employee-history' host widget over GET /api/employees/{id}/employments and /history. talent-training-and-lms (2026-09-29): a Trainings object-list (TrainingRecord.employeeId = @objectId) lists every training on the personnel file with its status, validity and source (REQ-TRN-001). people-dossier-completeness (2026-09-29): a Dossier status table over GET /api/employees/{id}/dossier-status names each required document as present, missing, expired, expiring or too old at start (REQ-DCP-002), and a Personnel documents object-list (PersonnelDocument.employeeId = @objectId) holds the supplied documents. people-secondment-and-side-activities (2026-09-29): Secondments (Secondment.employeeId = @objectId, REQ-SEC-001) and Side activities (SideActivity.employeeId = @objectId, REQ-SEC-003) object-lists side by side. employee-custom-fields-through-the-register (2026-11-13): 'Own fields' (full-width, below Employment & compliance) renders every Employee property the app does NOT ship (exclude = the shipped properties of hr-objects.json and hr-cost-rate.json, pinned by EmployeeCustomFieldsManifestTest), so a field an administrator adds in OpenRegister appears and edits there; 'Employment & compliance' now names its shipped fields with include instead of excluding the person fields, so an added field does not show twice. 'Manage fields' (adminOnly header action) opens OpenRegister's schema list.",
 				"sidebar": {
 					"enabled": true,
 					"showMetadata": true
@@ -28,7 +28,8 @@
 								"dateOfBirth",
 								"bsn"
 							],
-							"title": "Person"
+							"title": "Person",
+							"overrides": {}
 						}
 					},
 					{
@@ -93,7 +94,10 @@
 										"status": "submitted"
 									},
 									"route": {
-										"name": "ExpenseApproval"
+										"name": "Expenses",
+										"query": {
+											"status": "submitted"
+										}
 									}
 								}
 							]
@@ -129,14 +133,288 @@
 						"icon": "ShieldCheckOutline",
 						"content": {
 							"columns": 3,
+							"include": [
+								"hourlyCostRateOverrideCents",
+								"hourlyCostRateOverrideReason",
+								"hourlyCostRateOverrideBy",
+								"hourlyCostRateOverrideAt",
+								"hourlyCostAdditions",
+								"managerUserId",
+								"deputyUserIds",
+								"shareBirthday",
+								"startDate",
+								"endDate",
+								"incomeRelationshipNumber",
+								"endReason",
+								"grossMonthlySalary",
+								"taxTableColor",
+								"identityDocumentVerified",
+								"identityDocumentRetainedUntil",
+								"loonheffingenVerklaringRetainedUntil",
+								"loonheffingenVerklaringOnFile",
+								"elstamRetrieved",
+								"steuerklasse",
+								"w4OnFile",
+								"i9VerifiedWithinThreeDays",
+								"newHireReportedDate",
+								"a1CertificateNumber",
+								"a1ValidUntil",
+								"postedWorker",
+								"thirtyPercentRulingGranted",
+								"thirtyPercentRulingRate",
+								"thirtyPercentCappedAtWntNorm",
+								"thirtyPercentRulingStartDate",
+								"thirtyPercentRulingEndDate",
+								"thirtyPercentRulingReducedNormApplies",
+								"nextcloudUserId",
+								"iban",
+								"tenaamstelling",
+								"loonheffingskortingToegepast",
+								"administrationId",
+								"isDga",
+								"gebruikelijkloonJustification",
+								"publicSectorRegime",
+								"ambtseedAfgelegdOp",
+								"nevenwerkzaamhedenGemeld",
+								"wntTopfunctionaris",
+								"wntUitzonderingReden",
+								"gender",
+								"straat",
+								"huisnummer",
+								"postcode",
+								"woonplaats",
+								"land",
+								"privateEmail",
+								"phone"
+							],
+							"title": "Employment & compliance",
+							"overrides": {
+								"hourlyCostRateOverrideCents": {
+									"order": 10
+								},
+								"hourlyCostRateOverrideReason": {
+									"order": 20
+								},
+								"hourlyCostRateOverrideBy": {
+									"order": 30
+								},
+								"hourlyCostRateOverrideAt": {
+									"order": 40
+								},
+								"hourlyCostAdditions": {
+									"order": 50
+								},
+								"managerUserId": {
+									"order": 60
+								},
+								"deputyUserIds": {
+									"order": 70
+								},
+								"shareBirthday": {
+									"order": 80
+								},
+								"startDate": {
+									"order": 90
+								},
+								"endDate": {
+									"order": 100
+								},
+								"incomeRelationshipNumber": {
+									"order": 110
+								},
+								"endReason": {
+									"order": 120
+								},
+								"grossMonthlySalary": {
+									"order": 130
+								},
+								"taxTableColor": {
+									"order": 140
+								},
+								"identityDocumentVerified": {
+									"order": 150
+								},
+								"identityDocumentRetainedUntil": {
+									"order": 160
+								},
+								"loonheffingenVerklaringRetainedUntil": {
+									"order": 170
+								},
+								"loonheffingenVerklaringOnFile": {
+									"order": 180
+								},
+								"elstamRetrieved": {
+									"order": 190
+								},
+								"steuerklasse": {
+									"order": 200
+								},
+								"w4OnFile": {
+									"order": 210
+								},
+								"i9VerifiedWithinThreeDays": {
+									"order": 220
+								},
+								"newHireReportedDate": {
+									"order": 230
+								},
+								"a1CertificateNumber": {
+									"order": 240
+								},
+								"a1ValidUntil": {
+									"order": 250
+								},
+								"postedWorker": {
+									"order": 260
+								},
+								"thirtyPercentRulingGranted": {
+									"order": 270
+								},
+								"thirtyPercentRulingRate": {
+									"order": 280
+								},
+								"thirtyPercentCappedAtWntNorm": {
+									"order": 290
+								},
+								"thirtyPercentRulingStartDate": {
+									"order": 300
+								},
+								"thirtyPercentRulingEndDate": {
+									"order": 310
+								},
+								"thirtyPercentRulingReducedNormApplies": {
+									"order": 320
+								},
+								"nextcloudUserId": {
+									"order": 330
+								},
+								"iban": {
+									"order": 340
+								},
+								"tenaamstelling": {
+									"order": 350
+								},
+								"loonheffingskortingToegepast": {
+									"order": 360
+								},
+								"administrationId": {
+									"order": 370
+								},
+								"isDga": {
+									"order": 380
+								},
+								"gebruikelijkloonJustification": {
+									"order": 390
+								},
+								"publicSectorRegime": {
+									"order": 400
+								},
+								"ambtseedAfgelegdOp": {
+									"order": 410
+								},
+								"nevenwerkzaamhedenGemeld": {
+									"order": 420
+								},
+								"wntTopfunctionaris": {
+									"order": 430
+								},
+								"wntUitzonderingReden": {
+									"order": 440
+								},
+								"gender": {
+									"order": 450
+								},
+								"straat": {
+									"order": 460
+								},
+								"huisnummer": {
+									"order": 470
+								},
+								"postcode": {
+									"order": 480
+								},
+								"woonplaats": {
+									"order": 490
+								},
+								"land": {
+									"order": 500
+								},
+								"privateEmail": {
+									"order": 510
+								},
+								"phone": {
+									"order": 520
+								}
+							}
+						}
+					},
+					{
+						"id": "own-fields",
+						"type": "data",
+						"title": "Own fields",
+						"icon": "FormTextbox",
+						"content": {
+							"columns": 3,
 							"exclude": [
+								"hourlyCostRateOverrideCents",
+								"hourlyCostRateOverrideReason",
+								"hourlyCostRateOverrideBy",
+								"hourlyCostRateOverrideAt",
+								"hourlyCostAdditions",
+								"managerUserId",
+								"deputyUserIds",
 								"employeeNumber",
+								"bsn",
 								"firstName",
 								"lastName",
 								"dateOfBirth",
-								"bsn"
+								"shareBirthday",
+								"startDate",
+								"endDate",
+								"incomeRelationshipNumber",
+								"endReason",
+								"grossMonthlySalary",
+								"taxTableColor",
+								"identityDocumentVerified",
+								"identityDocumentRetainedUntil",
+								"loonheffingenVerklaringRetainedUntil",
+								"loonheffingenVerklaringOnFile",
+								"elstamRetrieved",
+								"steuerklasse",
+								"w4OnFile",
+								"i9VerifiedWithinThreeDays",
+								"newHireReportedDate",
+								"a1CertificateNumber",
+								"a1ValidUntil",
+								"postedWorker",
+								"thirtyPercentRulingGranted",
+								"thirtyPercentRulingRate",
+								"thirtyPercentCappedAtWntNorm",
+								"thirtyPercentRulingStartDate",
+								"thirtyPercentRulingEndDate",
+								"thirtyPercentRulingReducedNormApplies",
+								"nextcloudUserId",
+								"iban",
+								"tenaamstelling",
+								"loonheffingskortingToegepast",
+								"administrationId",
+								"isDga",
+								"gebruikelijkloonJustification",
+								"publicSectorRegime",
+								"ambtseedAfgelegdOp",
+								"nevenwerkzaamhedenGemeld",
+								"wntTopfunctionaris",
+								"wntUitzonderingReden",
+								"gender",
+								"straat",
+								"huisnummer",
+								"postcode",
+								"woonplaats",
+								"land",
+								"privateEmail",
+								"phone"
 							],
-							"title": "Employment & compliance"
+							"title": "Own fields"
 						}
 					},
 					{
@@ -500,10 +778,425 @@
 						}
 					},
 					{
+						"id": "object-list-10",
+						"type": "object-list",
+						"title": "Generated documents",
+						"icon": "FileDocumentMultipleOutline",
+						"content": {
+							"register": "humaniq",
+							"schema": "HrGeneratedDocument",
+							"filter": {
+								"employeeId": "@objectId"
+							},
+							"sort": {
+								"field": "generatedAt",
+								"dir": "desc"
+							},
+							"columns": [
+								{
+									"key": "documentType",
+									"label": "Type"
+								},
+								{
+									"key": "generatedAt",
+									"label": "Generated"
+								},
+								{
+									"key": "status",
+									"label": "Status"
+								}
+							],
+							"limit": 25,
+							"rowRoute": "GeneratedDocumentDetail",
+							"emptyText": "No documents generated for this employee yet"
+						}
+					},
+					{
 						"id": "files",
 						"type": "files",
 						"title": "Personnel file",
 						"icon": "FolderOutline"
+					},
+					{
+						"id": "employments",
+						"type": "employee-history",
+						"title": "Employments",
+						"icon": "FileSign",
+						"content": {
+							"view": "employments"
+						}
+					},
+					{
+						"id": "history",
+						"type": "employee-history",
+						"title": "History",
+						"icon": "TimelineClockOutline",
+						"content": {
+							"view": "history"
+						}
+					},
+					{
+						"id": "object-list-11",
+						"type": "object-list",
+						"title": "Sickness cases",
+						"icon": "EmoticonSickOutline",
+						"content": {
+							"register": "humaniq",
+							"schema": "SickLeaveCase",
+							"filter": {
+								"employeeId": "@objectId"
+							},
+							"sort": {
+								"field": "firstSickDay",
+								"dir": "desc"
+							},
+							"columns": [
+								{
+									"key": "firstSickDay",
+									"label": "First sick day"
+								},
+								{
+									"key": "status",
+									"label": "Status"
+								},
+								{
+									"key": "episodesInWindow",
+									"label": "Cases in window"
+								},
+								{
+									"key": "frequentAbsence",
+									"label": "Frequent absence"
+								}
+							],
+							"limit": 10,
+							"rowRoute": "SickLeaveCaseDetail",
+							"emptyText": "No sickness cases"
+						}
+					},
+					{
+						"id": "object-list-12",
+						"type": "object-list",
+						"title": "Trainings",
+						"icon": "SchoolOutline",
+						"content": {
+							"register": "humaniq",
+							"schema": "TrainingRecord",
+							"filter": {
+								"employeeId": "@objectId"
+							},
+							"sort": {
+								"field": "plannedOn",
+								"dir": "desc"
+							},
+							"columns": [
+								{
+									"key": "title",
+									"label": "Training"
+								},
+								{
+									"key": "status",
+									"label": "Status"
+								},
+								{
+									"key": "completedOn",
+									"label": "Completed on"
+								},
+								{
+									"key": "validUntil",
+									"label": "Valid until"
+								},
+								{
+									"key": "source",
+									"label": "Source"
+								}
+							],
+							"limit": 25,
+							"rowRoute": "TrainingRecordDetail",
+							"viewAllRoute": "TrainingRecords",
+							"viewAllQuery": {
+								"employeeId": "@objectId"
+							},
+							"emptyText": "No trainings yet"
+						}
+					},
+					{
+						"id": "dossier-status",
+						"type": "endpoint-table",
+						"title": "Dossier status",
+						"content": {
+							"endpointSource": {
+								"url": "/apps/humaniq/api/employees/@objectId/dossier-status",
+								"responsePath": "requirements"
+							},
+							"columns": [
+								{
+									"key": "label",
+									"label": "Document",
+									"cellClass": "cn-cell--strong"
+								},
+								{
+									"key": "statusLabel",
+									"label": "Status"
+								},
+								{
+									"key": "issuedOn",
+									"label": "Issued on"
+								},
+								{
+									"key": "validUntil",
+									"label": "Valid until"
+								}
+							],
+							"emptyText": "No document is required for this employee"
+						}
+					},
+					{
+						"id": "object-list-13",
+						"type": "object-list",
+						"title": "Personnel documents",
+						"icon": "FileAccountOutline",
+						"content": {
+							"register": "humaniq",
+							"schema": "PersonnelDocument",
+							"filter": {
+								"employeeId": "@objectId"
+							},
+							"sort": {
+								"field": "validUntil",
+								"dir": "asc"
+							},
+							"columns": [
+								{
+									"key": "requirementCode",
+									"label": "Requirement"
+								},
+								{
+									"key": "issuedOn",
+									"label": "Issued on"
+								},
+								{
+									"key": "validUntil",
+									"label": "Valid until"
+								},
+								{
+									"key": "verifiedBy",
+									"label": "Checked by"
+								}
+							],
+							"limit": 25,
+							"rowRoute": "PersonnelDocumentDetail",
+							"viewAllRoute": "PersonnelDocuments",
+							"viewAllQuery": {
+								"employeeId": "@objectId"
+							},
+							"emptyText": "No personnel documents yet"
+						}
+					},
+					{
+						"id": "object-list-14",
+						"type": "object-list",
+						"title": "Secondments",
+						"icon": "AccountArrowRightOutline",
+						"content": {
+							"register": "humaniq",
+							"schema": "Secondment",
+							"filter": {
+								"employeeId": "@objectId"
+							},
+							"sort": {
+								"field": "startDate",
+								"dir": "desc"
+							},
+							"columns": [
+								{
+									"key": "receivingOrganisation",
+									"label": "Receiving organisation"
+								},
+								{
+									"key": "startDate",
+									"label": "Start date"
+								},
+								{
+									"key": "endDate",
+									"label": "End date"
+								},
+								{
+									"key": "hoursPerWeek",
+									"label": "Hours per week"
+								},
+								{
+									"key": "status",
+									"label": "Status"
+								}
+							],
+							"limit": 10,
+							"rowRoute": "SecondmentDetail",
+							"viewAllRoute": "Secondments",
+							"viewAllQuery": {
+								"employeeId": "@objectId"
+							},
+							"emptyText": "No secondments"
+						}
+					},
+					{
+						"id": "object-list-15",
+						"type": "object-list",
+						"title": "Side activities",
+						"icon": "BriefcaseOutline",
+						"content": {
+							"register": "humaniq",
+							"schema": "SideActivity",
+							"filter": {
+								"employeeId": "@objectId"
+							},
+							"sort": {
+								"field": "startDate",
+								"dir": "desc"
+							},
+							"columns": [
+								{
+									"key": "description",
+									"label": "Activity"
+								},
+								{
+									"key": "organisation",
+									"label": "For whom"
+								},
+								{
+									"key": "paid",
+									"label": "Paid"
+								},
+								{
+									"key": "status",
+									"label": "Status"
+								}
+							],
+							"limit": 10,
+							"rowRoute": "SideActivityDetail",
+							"viewAllRoute": "SideActivities",
+							"viewAllQuery": {
+								"employeeId": "@objectId"
+							},
+							"emptyText": "No side activities reported"
+						}
+					},
+					{
+						"id": "object-list-16",
+						"type": "object-list",
+						"title": "Relations cases",
+						"icon": "ScaleBalance",
+						"content": {
+							"register": "humaniq",
+							"schema": "EmployeeRelationsCase",
+							"filter": {
+								"employeeId": "@objectId"
+							},
+							"sort": {
+								"field": "openedOn",
+								"dir": "desc"
+							},
+							"columns": [
+								{
+									"key": "kind",
+									"label": "Kind"
+								},
+								{
+									"key": "openedOn",
+									"label": "Opened on"
+								},
+								{
+									"key": "status",
+									"label": "Status"
+								}
+							],
+							"limit": 10,
+							"rowRoute": "RelationsCaseDetail",
+							"viewAllRoute": "RelationsCases",
+							"viewAllQuery": {
+								"employeeId": "@objectId"
+							},
+							"emptyText": "No relations cases"
+						}
+					},
+					{
+						"id": "cost-allocations",
+						"type": "object-list",
+						"title": "Cost allocation",
+						"icon": "ScaleBalance",
+						"content": {
+							"register": "humaniq",
+							"schema": "CostAllocation",
+							"filter": {
+								"employeeId": "@objectId"
+							},
+							"sort": {
+								"field": "startDate",
+								"dir": "desc"
+							},
+							"columns": [
+								{
+									"key": "basis",
+									"label": "Basis"
+								},
+								{
+									"key": "startDate",
+									"label": "Start date"
+								},
+								{
+									"key": "endDate",
+									"label": "End date"
+								}
+							],
+							"limit": 10,
+							"rowRoute": "CostAllocationDetail",
+							"viewAllRoute": "CostAllocations",
+							"viewAllQuery": {
+								"employeeId": "@objectId"
+							},
+							"emptyText": "No split: the wage costs go to the cost centre of the department"
+						}
+					},
+					{
+						"id": "pension-participations",
+						"type": "object-list",
+						"title": "Pension",
+						"icon": "AccountClockOutline",
+						"content": {
+							"register": "humaniq",
+							"schema": "PensionParticipation",
+							"filter": {
+								"employeeId": "@objectId"
+							},
+							"sort": {
+								"field": "startDate",
+								"dir": "desc"
+							},
+							"columns": [
+								{
+									"key": "schemeCode",
+									"label": "Scheme"
+								},
+								{
+									"key": "startDate",
+									"label": "Start date"
+								},
+								{
+									"key": "endDate",
+									"label": "End date"
+								},
+								{
+									"key": "participationFactor",
+									"label": "Participation factor"
+								}
+							],
+							"limit": 10,
+							"rowRoute": "PensionParticipationDetail",
+							"viewAllRoute": "PensionParticipations",
+							"viewAllQuery": {
+								"employeeId": "@objectId"
+							},
+							"emptyText": "Not in a pension scheme"
+						}
 					}
 				],
 				"layout": [
@@ -556,10 +1249,18 @@
 						"gridHeight": 7
 					},
 					{
+						"id": 28,
+						"widgetId": "own-fields",
+						"gridX": 0,
+						"gridY": 15,
+						"gridWidth": 12,
+						"gridHeight": 3
+					},
+					{
 						"id": 7,
 						"widgetId": "object-list",
 						"gridX": 0,
-						"gridY": 15,
+						"gridY": 18,
 						"gridWidth": 6,
 						"gridHeight": 4
 					},
@@ -567,7 +1268,7 @@
 						"id": 8,
 						"widgetId": "object-list-2",
 						"gridX": 6,
-						"gridY": 15,
+						"gridY": 18,
 						"gridWidth": 6,
 						"gridHeight": 4
 					},
@@ -575,7 +1276,7 @@
 						"id": 9,
 						"widgetId": "object-list-3",
 						"gridX": 0,
-						"gridY": 19,
+						"gridY": 22,
 						"gridWidth": 6,
 						"gridHeight": 4
 					},
@@ -583,7 +1284,7 @@
 						"id": 10,
 						"widgetId": "object-list-4",
 						"gridX": 6,
-						"gridY": 19,
+						"gridY": 22,
 						"gridWidth": 6,
 						"gridHeight": 4
 					},
@@ -591,7 +1292,7 @@
 						"id": 11,
 						"widgetId": "object-list-5",
 						"gridX": 0,
-						"gridY": 23,
+						"gridY": 26,
 						"gridWidth": 12,
 						"gridHeight": 4
 					},
@@ -599,7 +1300,7 @@
 						"id": 12,
 						"widgetId": "object-list-6",
 						"gridX": 0,
-						"gridY": 27,
+						"gridY": 30,
 						"gridWidth": 12,
 						"gridHeight": 4
 					},
@@ -607,7 +1308,7 @@
 						"id": 13,
 						"widgetId": "object-list-7",
 						"gridX": 0,
-						"gridY": 31,
+						"gridY": 34,
 						"gridWidth": 12,
 						"gridHeight": 4
 					},
@@ -615,7 +1316,7 @@
 						"id": 14,
 						"widgetId": "object-list-8",
 						"gridX": 0,
-						"gridY": 35,
+						"gridY": 38,
 						"gridWidth": 12,
 						"gridHeight": 4
 					},
@@ -623,7 +1324,15 @@
 						"id": 15,
 						"widgetId": "object-list-9",
 						"gridX": 0,
-						"gridY": 39,
+						"gridY": 42,
+						"gridWidth": 12,
+						"gridHeight": 4
+					},
+					{
+						"id": 17,
+						"widgetId": "object-list-10",
+						"gridX": 0,
+						"gridY": 46,
 						"gridWidth": 12,
 						"gridHeight": 4
 					},
@@ -631,9 +1340,123 @@
 						"id": 16,
 						"widgetId": "files",
 						"gridX": 0,
-						"gridY": 43,
+						"gridY": 50,
 						"gridWidth": 12,
 						"gridHeight": 4
+					},
+					{
+						"id": 18,
+						"widgetId": "employments",
+						"gridX": 0,
+						"gridY": 54,
+						"gridWidth": 12,
+						"gridHeight": 5
+					},
+					{
+						"id": 19,
+						"widgetId": "history",
+						"gridX": 0,
+						"gridY": 59,
+						"gridWidth": 12,
+						"gridHeight": 6
+					},
+					{
+						"id": 20,
+						"widgetId": "object-list-11",
+						"gridX": 0,
+						"gridY": 65,
+						"gridWidth": 12,
+						"gridHeight": 4
+					},
+					{
+						"id": 21,
+						"widgetId": "object-list-12",
+						"gridX": 0,
+						"gridY": 69,
+						"gridWidth": 12,
+						"gridHeight": 4
+					},
+					{
+						"id": 22,
+						"widgetId": "dossier-status",
+						"gridX": 0,
+						"gridY": 73,
+						"gridWidth": 12,
+						"gridHeight": 5
+					},
+					{
+						"id": 23,
+						"widgetId": "object-list-13",
+						"gridX": 0,
+						"gridY": 78,
+						"gridWidth": 12,
+						"gridHeight": 4
+					},
+					{
+						"id": 24,
+						"widgetId": "object-list-14",
+						"gridX": 0,
+						"gridY": 82,
+						"gridWidth": 6,
+						"gridHeight": 4
+					},
+					{
+						"id": 25,
+						"widgetId": "object-list-15",
+						"gridX": 6,
+						"gridY": 82,
+						"gridWidth": 6,
+						"gridHeight": 4
+					},
+					{
+						"id": 26,
+						"widgetId": "object-list-16",
+						"gridX": 0,
+						"gridY": 86,
+						"gridWidth": 6,
+						"gridHeight": 4
+					},
+					{
+						"id": 27,
+						"widgetId": "cost-allocations",
+						"gridX": 6,
+						"gridY": 86,
+						"gridWidth": 6,
+						"gridHeight": 4
+					},
+					{
+						"id": 28,
+						"widgetId": "pension-participations",
+						"gridX": 0,
+						"gridY": 90,
+						"gridWidth": 6,
+						"gridHeight": 4
+					}
+				],
+				"headerActions": [
+					{
+						"id": "prefill-brp",
+						"label": "Fill from BRP",
+						"type": "api-call",
+						"icon": "AccountBoxOutline",
+						"url": "/apps/humaniq/api/prefill/employee/@objectId",
+						"method": "POST",
+						"visibleWhen": {
+							"endpoint": "/apps/humaniq/api/prefill/brp-available",
+							"field": "available",
+							"op": "eq",
+							"value": true
+						},
+						"confirm": false,
+						"successMessage": "Filled the empty fields from the population register. Fields you had already filled were kept."
+					},
+					{
+						"id": "manage-fields",
+						"label": "Manage fields",
+						"type": "navigate",
+						"target": "/apps/openregister/schemas",
+						"icon": "FormTextbox",
+						"adminOnly": true
 					}
 				]
 			}
@@ -646,7 +1469,7 @@
 			"config": {
 				"register": "humaniq",
 				"schema": "Payslip",
-				"_note": "Financial-document archetype (x-schema-org: schema:Invoice), same family as Expense's amount-first design: three headline tiles (gross pay, net pay, Related-to-Employee) lead the page since that is what an employee or approver checks first, followed by the dense data widget carrying the full gross-to-net withholding breakdown (NL loonheffing/zvw/wkr, DE Lohnsteuer/Soli/Kirchensteuer, FR cotisations/PAS, US FICA/Medicare -- the schema is genuinely multi-jurisdiction: only one jurisdiction's fields populate per real record, but which one varies per payslip so a static manifest cannot cherry-pick per-instance; all fields surface via one widget, sized to its true field count and set to 4 columns full-width rather than clipped at 2). ADR-062 round-2: data widget now excludes employeeId (resolved via Related instead of raw uuid) and the height budget was corrected from the round-1 h7 (which clipped ~54 fields behind a scrollbar) to match content. Stat format uses 'number' not 'currency' because Payslip.currency varies per record (EUR/USD) and a widget's format is static. No files/calendar/comms leaves: nothing in the schema models an attachable payslip document or appointment, and Payslip carries no x-openregister-lifecycle so there are no lifecycleActions. Audit history is a sidebar tab. payslip-pdf-docudesk (2026-07-14): page-level action \"Genereer PDF\" mirrors EmploymentContractDetail's \"Genereer arbeidsovereenkomst\" shape -- POST /api/documents/generate with {payslipId: @objectId, documentType: loonstrook}, guarded server-side by DocumentController::authorizePayslip().",
+				"_note": "Financial-document archetype (x-schema-org: schema:Invoice), same family as Expense's amount-first design: three headline tiles (gross pay, net pay, Related-to-Employee) lead the page since that is what an employee or approver checks first, followed by the dense data widget carrying the full gross-to-net withholding breakdown (NL loonheffing/zvw/wkr, DE Lohnsteuer/Soli/Kirchensteuer, FR cotisations/PAS, US FICA/Medicare -- the schema is genuinely multi-jurisdiction: only one jurisdiction's fields populate per real record, but which one varies per payslip so a static manifest cannot cherry-pick per-instance; all fields surface via one widget, sized to its true field count and set to 4 columns full-width rather than clipped at 2). ADR-062 round-2: data widget now excludes employeeId (resolved via Related instead of raw uuid) and the height budget was corrected from the round-1 h7 (which clipped ~54 fields behind a scrollbar) to match content. Stat format uses 'number' not 'currency' because Payslip.currency varies per record (EUR/USD) and a widget's format is static. No files/calendar/comms leaves: nothing in the schema models an attachable payslip document or appointment, and Payslip carries no x-openregister-lifecycle so there are no lifecycleActions. Audit history is a sidebar tab. payslip-pdf-docudesk (2026-07-14): page-level action \"Genereer PDF\" mirrors EmploymentContractDetail's \"Genereer arbeidsovereenkomst\" shape -- POST /api/documents/generate with {payslipId: @objectId, documentType: loonstrook}, guarded server-side by DocumentController::authorizePayslip(). payroll-cost-allocation (2026-09-30): Wage costs per cost centre lists the payslip's WageCostAllocation lines, which the run writes after every calculation. payroll-mutation-lineage (2026-11-14): Where each amount comes from lists the payslip's PayslipLine rows, one per component with the record that caused it and that record's last change before the calculation; the run writes them after every calculation.",
 				"sidebar": {
 					"enabled": true,
 					"showMetadata": true
@@ -724,6 +1547,128 @@
 							],
 							"title": "Payslip breakdown"
 						}
+					},
+					{
+						"id": "period-factor",
+						"type": "data",
+						"title": "Partial period",
+						"icon": "CalendarRange",
+						"_note": "payroll-engine-port-from-shillinq REQ-PPR-002: a starter's or leaver's payslip shows the period factor and the days it was computed from. The run writes periodFactor only when it is below 1, so the widget stays out of every other payslip.",
+						"visibleWhen": {
+							"field": "periodFactor",
+							"op": "lt",
+							"value": 1
+						},
+						"content": {
+							"columns": 3,
+							"include": [
+								"periodFactor",
+								"periodFactorFrom",
+								"periodFactorUntil"
+							],
+							"title": "Partial period"
+						}
+					},
+					{
+						"id": "wage-costs",
+						"type": "object-list",
+						"title": "Wage costs per cost centre",
+						"icon": "ChartBar",
+						"content": {
+							"register": "humaniq",
+							"schema": "WageCostAllocation",
+							"filter": {
+								"payslipId": "@objectId"
+							},
+							"sort": {
+								"field": "totalCost",
+								"dir": "desc"
+							},
+							"columns": [
+								{
+									"key": "costCenter",
+									"label": "Cost centre"
+								},
+								{
+									"key": "projectId",
+									"label": "Project"
+								},
+								{
+									"key": "percentage",
+									"label": "Percentage"
+								},
+								{
+									"key": "gross",
+									"label": "Gross"
+								},
+								{
+									"key": "employerCharges",
+									"label": "Employer charges"
+								},
+								{
+									"key": "totalCost",
+									"label": "Total cost"
+								},
+								{
+									"key": "allocationSource",
+									"label": "Source"
+								}
+							],
+							"limit": 20,
+							"rowRoute": "WageCostAllocationDetail",
+							"emptyText": "No wage cost lines yet. They are written when the run is calculated.",
+							"allowCreate": false
+						}
+					},
+					{
+						"id": "payslip-lines",
+						"type": "object-list",
+						"title": "Where each amount comes from",
+						"icon": "ReceiptTextOutline",
+						"content": {
+							"register": "humaniq",
+							"schema": "PayslipLine",
+							"filter": {
+								"payslipId": "@objectId"
+							},
+							"sort": {
+								"field": "component",
+								"dir": "asc"
+							},
+							"columns": [
+								{
+									"key": "component",
+									"label": "Component"
+								},
+								{
+									"key": "amount",
+									"label": "Amount"
+								},
+								{
+									"key": "sourceKind",
+									"label": "Cause"
+								},
+								{
+									"key": "sourceSchema",
+									"label": "Source type"
+								},
+								{
+									"key": "sourceId",
+									"label": "Source"
+								},
+								{
+									"key": "sourceChangedBy",
+									"label": "Changed by"
+								},
+								{
+									"key": "sourceChangedAt",
+									"label": "Changed at"
+								}
+							],
+							"limit": 50,
+							"emptyText": "No lines yet. They are written when the run is calculated; payslips calculated before this existed have none.",
+							"allowCreate": false
+						}
 					}
 				],
 				"layout": [
@@ -758,6 +1703,30 @@
 						"gridY": 3,
 						"gridWidth": 12,
 						"gridHeight": 14
+					},
+					{
+						"id": 7,
+						"widgetId": "period-factor",
+						"gridX": 0,
+						"gridY": 17,
+						"gridWidth": 12,
+						"gridHeight": 2
+					},
+					{
+						"id": 5,
+						"widgetId": "wage-costs",
+						"gridX": 0,
+						"gridY": 19,
+						"gridWidth": 12,
+						"gridHeight": 4
+					},
+					{
+						"id": 6,
+						"widgetId": "payslip-lines",
+						"gridX": 0,
+						"gridY": 23,
+						"gridWidth": 12,
+						"gridHeight": 5
 					}
 				],
 				"headerActions": [
@@ -766,7 +1735,7 @@
 						"label": "Generate PDF",
 						"type": "api-call",
 						"icon": "FileDocumentPlusOutline",
-						"url": "/api/documents/generate",
+						"url": "/apps/humaniq/api/documents/generate",
 						"method": "POST",
 						"params": {
 							"payslipId": "@objectId",
@@ -787,7 +1756,7 @@
 			"config": {
 				"register": "humaniq",
 				"schema": "PayrollRun",
-				"_note": "Batch/reconciliation archetype: a PayrollRun is a per-period aggregate of an administration's payslips, so its page leads with the GL-reconciliation totals (totalGross/totalNet/withholdingLiabilityBalance -- exactly the numbers xc-payroll-gl-reconciliation and xc-withholding-liability-clearing check) as stat KPIs, then the full record (period/administrationId/jurisdiction/status/glLiabilityPosted/glExpensePosted/withholdingsClearedToZero plus the engine stamps engineVersion/calculatedAt) in the data widget below. payroll-core-engine (2026-07-14): Payslip NOW carries a real payrollRunId $ref back to PayrollRun (added by payroll-core-schema), so the page gains the FK-scoped Payslips child list (allowCreate:false -- generation via the engine is the only create path, design.md D5) and the page-level api-call action \"(Her)berekenen\" (POST /api/payroll/calculate with {runId: @objectId}, guarded server-side by PayrollController::authorizeRun(), draft-only -- non-draft runs get a 400). Still NO lifecycleActions: `status` is a plain enum (draft/approved/posted/paid) with no `x-openregister-lifecycle` transition map on this schema -- driving lifecycleActions here would invent transition names the backend does not guard; the recalculate action is a page action, not a transition. Audit history is a sidebar tab.",
+				"_note": "Batch/reconciliation archetype: a PayrollRun is a per-period aggregate of an administration's payslips, so its page leads with the GL-reconciliation totals (totalGross/totalNet/withholdingLiabilityBalance -- exactly the numbers xc-payroll-gl-reconciliation and xc-withholding-liability-clearing check) as stat KPIs, then the full record (period/administrationId/jurisdiction/status/glLiabilityPosted/glExpensePosted/withholdingsClearedToZero plus the engine stamps engineVersion/calculatedAt) in the data widget below. payroll-core-engine (2026-07-14): Payslip NOW carries a real payrollRunId $ref back to PayrollRun (added by payroll-core-schema), so the page gains the FK-scoped Payslips child list (allowCreate:false -- generation via the engine is the only create path, design.md D5) and the page-level api-call action \"(Her)berekenen\" (POST /api/payroll/calculate with {runId: @objectId}, guarded server-side by PayrollController::authorizeRun(), draft-only -- non-draft runs get a 400). Still NO lifecycleActions: `status` is a plain enum (draft/approved/posted/paid) with no `x-openregister-lifecycle` transition map on this schema -- driving lifecycleActions here would invent transition names the backend does not guard; the recalculate action is a page action, not a transition. Audit history is a sidebar tab. payroll-run-checks (2026-09-30): every calculation runs the run check (PayrollRunCheckService) and \"Check run\" runs it on demand (POST /api/payroll/check, run resolved under the caller's RBAC, admin or hr role). The two extra tiles read the counts the check stores on the run (blockingFindings, warningFindings); the findings list shows the PayrollRunFinding objects of this run, each acknowledged on its own page. payroll-cost-allocation (2026-09-30): Wage costs per cost centre sums the run's WageCostAllocation lines (gross plus employer charges) per cost centre; a bar opens Wage costs filtered on that cost centre. Together the bars equal the run's gross plus employer charges, and the journal books the same split.",
 				"sidebar": {
 					"enabled": true,
 					"showMetadata": true
@@ -869,6 +1838,56 @@
 						}
 					},
 					{
+						"id": "stat-blocking",
+						"type": "stat",
+						"title": "Blocking findings",
+						"icon": "AlertCircleOutline",
+						"content": {
+							"label": "Blocking findings",
+							"caption": "someone not paid or a mandatory rule broken",
+							"icon": "AlertCircleOutline",
+							"valueColor": "#e9322d",
+							"format": {
+								"style": "number",
+								"decimals": 0
+							},
+							"source": {
+								"register": "humaniq",
+								"schema": "PayrollRun",
+								"metric": "sum",
+								"field": "blockingFindings",
+								"filter": {
+									"id": "@objectId"
+								}
+							}
+						}
+					},
+					{
+						"id": "stat-warning",
+						"type": "stat",
+						"title": "Warning findings",
+						"icon": "AlertOutline",
+						"content": {
+							"label": "Warning findings",
+							"caption": "to look at before approval",
+							"icon": "AlertOutline",
+							"valueColor": "#eca700",
+							"format": {
+								"style": "number",
+								"decimals": 0
+							},
+							"source": {
+								"register": "humaniq",
+								"schema": "PayrollRun",
+								"metric": "sum",
+								"field": "warningFindings",
+								"filter": {
+									"id": "@objectId"
+								}
+							}
+						}
+					},
+					{
 						"id": "data",
 						"type": "data",
 						"title": "Payroll run",
@@ -920,6 +1939,80 @@
 							"emptyText": "No payslips yet. Run (Re)calculate to create them.",
 							"allowCreate": false
 						}
+					},
+					{
+						"id": "findings",
+						"type": "object-list",
+						"title": "Run check findings",
+						"icon": "AlertCircleOutline",
+						"content": {
+							"register": "humaniq",
+							"schema": "PayrollRunFinding",
+							"filter": {
+								"payrollRunId": "@objectId"
+							},
+							"sort": {
+								"field": "severity",
+								"dir": "asc"
+							},
+							"columns": [
+								{
+									"key": "employeeId",
+									"label": "Employee"
+								},
+								{
+									"key": "severity",
+									"label": "Severity"
+								},
+								{
+									"key": "kind",
+									"label": "Kind"
+								},
+								{
+									"key": "component",
+									"label": "Component"
+								},
+								{
+									"key": "message",
+									"label": "Message"
+								},
+								{
+									"key": "status",
+									"label": "Status"
+								}
+							],
+							"limit": 50,
+							"rowRoute": "PayrollRunFindingDetail",
+							"emptyText": "No findings. Run Check run after a calculation to check the run again.",
+							"allowCreate": false
+						}
+					},
+					{
+						"id": "wage-costs-chart",
+						"type": "chart",
+						"title": "Wage costs per cost centre",
+						"icon": "ChartBar",
+						"content": {
+							"chartKind": "bar",
+							"emptyLabel": "No wage cost lines yet. Calculate the run first.",
+							"valueFormat": "currency",
+							"dataSource": {
+								"register": "humaniq",
+								"schema": "WageCostAllocation",
+								"filter": {
+									"payrollRunId": "@objectId"
+								},
+								"aggregate": {
+									"groupBy": "costCenter",
+									"metric": "sum",
+									"sumField": "totalCost"
+								},
+								"drilldown": {
+									"route": "WageCosts",
+									"filterParam": "costCenter"
+								}
+							}
+						}
 					}
 				],
 				"layout": [
@@ -948,18 +2041,50 @@
 						"gridHeight": 3
 					},
 					{
+						"id": 6,
+						"widgetId": "stat-blocking",
+						"gridX": 0,
+						"gridY": 3,
+						"gridWidth": 6,
+						"gridHeight": 3
+					},
+					{
+						"id": 7,
+						"widgetId": "stat-warning",
+						"gridX": 6,
+						"gridY": 3,
+						"gridWidth": 6,
+						"gridHeight": 3
+					},
+					{
 						"id": 4,
 						"widgetId": "data",
 						"gridX": 0,
-						"gridY": 3,
+						"gridY": 6,
 						"gridWidth": 12,
 						"gridHeight": 7
+					},
+					{
+						"id": 8,
+						"widgetId": "findings",
+						"gridX": 0,
+						"gridY": 13,
+						"gridWidth": 12,
+						"gridHeight": 5
+					},
+					{
+						"id": 9,
+						"widgetId": "wage-costs-chart",
+						"gridX": 0,
+						"gridY": 18,
+						"gridWidth": 12,
+						"gridHeight": 5
 					},
 					{
 						"id": 5,
 						"widgetId": "object-list",
 						"gridX": 0,
-						"gridY": 10,
+						"gridY": 23,
 						"gridWidth": 12,
 						"gridHeight": 5
 					}
@@ -970,28 +2095,41 @@
 						"label": "(Re)calculate",
 						"type": "api-call",
 						"icon": "Calculator",
-						"url": "/api/payroll/calculate",
+						"url": "/apps/humaniq/api/payroll/calculate",
 						"method": "POST",
 						"params": {
 							"runId": "@objectId"
 						},
 						"confirm": true,
-						"successMessage": "Payroll run (re)calculated — payslips and totals have been updated.",
+						"successMessage": "Payroll run (re)calculated. Payslips and totals have been updated.",
 						"errorMessage": "(Re)calculating the payroll run failed."
+					},
+					{
+						"id": "check-run",
+						"label": "Check run",
+						"type": "api-call",
+						"icon": "ClipboardCheckOutline",
+						"url": "/apps/humaniq/api/payroll/check",
+						"method": "POST",
+						"params": {
+							"runId": "@objectId"
+						},
+						"successMessage": "Run checked. The findings and their counts are updated.",
+						"errorMessage": "Checking the payroll run failed."
 					},
 					{
 						"id": "mutations",
 						"label": "Mutation report",
 						"type": "api-call",
 						"icon": "SwapHorizontal",
-						"url": "/api/payroll/mutations",
+						"url": "/apps/humaniq/api/payroll/mutations",
 						"method": "POST",
 						"params": {
 							"toRunId": "@objectId"
 						},
 						"confirm": true,
 						"onSuccessRoute": "PayrollMutationReportDetail",
-						"successMessage": "Mutation report generated — compared with the previous period.",
+						"successMessage": "Mutation report generated, compared with the previous period.",
 						"errorMessage": "Generating the mutation report failed."
 					},
 					{
@@ -1002,7 +2140,7 @@
 						"register": "humaniq",
 						"schema": "PayrollAdjustment",
 						"onSuccessRoute": "PayrollAdjustmentDetail",
-						"successMessage": "Draft correction created — use Recompute to calculate the delta."
+						"successMessage": "Draft correction created. Use Recompute to calculate the delta."
 					}
 				]
 			}
@@ -1015,7 +2153,7 @@
 			"config": {
 				"register": "humaniq",
 				"schema": "LoonaangifteFiling",
-				"_note": "Statutory-deadline archetype: a filing's whole purpose is 'was it filed on time and is proof retained'. loonaangifte-filing-lifecycle (2026-07-12) gave NL filings a real create->review->confirm->send workflow, so the page now leads with a compact status/tijdvakcode/deadline/response widget (fi-status) before the full filing data widget, and exposes the klaarzetten/bevestigen/verzenden/heropenen/corrigeren transitions via lifecycleActions (Timesheet pattern). No stats-block KPI tile is used for Status/Deadline: the vendored app-manifest-v2 schema's stat/stats-block `metric` only supports count/sum aggregation, which cannot echo a non-numeric field (enum/date) of the current object, so fi-status is a `data` widget instead -- schema-valid and functionally equivalent (prominent, top-of-page). No related panel (the schema carries no employeeId/administrationId or any other object-FK -- a filing is an organisation-level record, not scoped to a person). Files is included full-width for the filed submission/deposit proof, justified by the schema's own retainedUntil/furnishedToRecipientDate/filedWithAuthorityDate retention-evidence fields (NL 7yr / DE 6yr / US 4yr retention obligations). No calendar/comms leaves -- deadline is a plain date field, not an appointment/event linkedType. Audit history is a sidebar tab.",
+				"_note": "Statutory-deadline archetype: a filing's whole purpose is 'was it filed on time and is proof retained'. loonaangifte-filing-lifecycle (2026-07-12) gave NL filings a real create->review->confirm->send workflow, so the page now leads with a compact status/tijdvakcode/deadline/response widget (fi-status) before the full filing data widget, and exposes the klaarzetten/bevestigen/verzenden/heropenen transitions via lifecycleActions (Timesheet pattern). No stats-block KPI tile is used for Status/Deadline: the vendored app-manifest-v2 schema's stat/stats-block `metric` only supports count/sum aggregation, which cannot echo a non-numeric field (enum/date) of the current object, so fi-status is a `data` widget instead -- schema-valid and functionally equivalent (prominent, top-of-page). No related panel (the schema carries no employeeId/administrationId or any other object-FK -- a filing is an organisation-level record, not scoped to a person). Files is included full-width for the filed submission/deposit proof, justified by the schema's own retainedUntil/furnishedToRecipientDate/filedWithAuthorityDate retention-evidence fields (NL 7yr / DE 6yr / US 4yr retention obligations). No calendar/comms leaves -- deadline is a plain date field, not an appointment/event linkedType. Audit history is a sidebar tab. filings-wage-tax-message (2026-10-02): Make message posts to /api/loonaangifte/filings/{id}/message (HR, payroll or an administrator; the filing read under the caller's RBAC first): the wage tax return made from the approved payroll run of the period, validated against the Belastingdienst's 2026 XSD and stored as messageXml; what stops it is listed per employee and element in messageFindings. Set ready (klaarzetten) is refused for a Dutch loonaangifte while findings block or no message exists (LoonaangifteMessageGuard). filings-correction-message (2026-10-02): Correct posts to /api/loonaangifte/filings/{id}/correction and opens a linked correction filing (filingType correctie, corrects = this filing) for a sent return; the sent filing is never reopened, so the corrigeren transition is gone. Make message on a correction compares the period's approved payslips with the last stand sent and stores the changed employees (correctionLines), the new stand and the saldo; inside the tax year it travels with the next return, for a closed year it is its own correction message.",
 				"sidebar": {
 					"enabled": true,
 					"showMetadata": true
@@ -1039,7 +2177,149 @@
 							"title": "Status & deadline",
 							"overrides": {
 								"status": {
+									"editable": false,
+									"order": 10
+								},
+								"tijdvakcode": {
+									"order": 20
+								},
+								"deadline": {
+									"order": 30
+								},
+								"submittedDate": {
+									"order": 40
+								},
+								"responseStatus": {
+									"order": 50
+								},
+								"responseMessage": {
+									"order": 60
+								}
+							}
+						}
+					},
+					{
+						"id": "stat-blocking",
+						"type": "stat",
+						"title": "Blocking findings",
+						"icon": "AlertCircleOutline",
+						"content": {
+							"label": "Blocking findings",
+							"caption": "fix these before setting it ready",
+							"icon": "AlertCircleOutline",
+							"valueColor": "#e9322d",
+							"format": {
+								"style": "number",
+								"decimals": 0
+							},
+							"source": {
+								"register": "humaniq",
+								"schema": "LoonaangifteFiling",
+								"metric": "sum",
+								"field": "blockingFindings",
+								"filter": {
+									"id": "@objectId"
+								}
+							}
+						}
+					},
+					{
+						"id": "message",
+						"type": "data",
+						"title": "Wage tax return message",
+						"icon": "FileSendOutline",
+						"content": {
+							"columns": 2,
+							"title": "Wage tax return message",
+							"include": [
+								"messageFileName",
+								"messageVersion",
+								"messageRenderedAt",
+								"messageRenderedBy",
+								"blockingFindings",
+								"warningFindings",
+								"messageFindings",
+								"collectiveTotals",
+								"messageXml",
+								"corrects",
+								"correctionRoute",
+								"correctionSaldo",
+								"correctionLines",
+								"carriedBy",
+								"carriedCorrectionIds"
+							],
+							"overrides": {
+								"messageXml": {
+									"editable": false,
+									"order": 90
+								},
+								"messageFileName": {
+									"editable": false,
+									"order": 10
+								},
+								"messageVersion": {
+									"editable": false,
+									"order": 20
+								},
+								"collectiveTotals": {
+									"editable": false,
+									"order": 80
+								},
+								"messageFindings": {
+									"editable": false,
+									"order": 70
+								},
+								"blockingFindings": {
+									"editable": false,
+									"order": 50
+								},
+								"warningFindings": {
+									"editable": false,
+									"order": 60
+								},
+								"messageRenderedAt": {
+									"editable": false,
+									"order": 30
+								},
+								"messageRenderedBy": {
+									"editable": false,
+									"order": 40
+								},
+								"messageRunId": {
 									"editable": false
+								},
+								"messageRunCalculatedAt": {
+									"editable": false
+								},
+								"messageRunTotalLoonheffing": {
+									"editable": false
+								},
+								"corrects": {
+									"editable": false,
+									"order": 100
+								},
+								"correctionRoute": {
+									"editable": false,
+									"order": 110
+								},
+								"correctionLines": {
+									"editable": false,
+									"order": 130
+								},
+								"correctionTree": {
+									"editable": false
+								},
+								"correctionSaldo": {
+									"editable": false,
+									"order": 120
+								},
+								"carriedBy": {
+									"editable": false,
+									"order": 140
+								},
+								"carriedCorrectionIds": {
+									"editable": false,
+									"order": 150
 								}
 							}
 						}
@@ -1051,7 +2331,66 @@
 						"icon": "FileDocument",
 						"content": {
 							"columns": 2,
-							"title": "Filing"
+							"title": "Filing",
+							"overrides": {
+								"messageXml": {
+									"editable": false
+								},
+								"messageFileName": {
+									"editable": false
+								},
+								"messageVersion": {
+									"editable": false
+								},
+								"collectiveTotals": {
+									"editable": false
+								},
+								"messageFindings": {
+									"editable": false
+								},
+								"blockingFindings": {
+									"editable": false
+								},
+								"warningFindings": {
+									"editable": false
+								},
+								"messageRenderedAt": {
+									"editable": false
+								},
+								"messageRenderedBy": {
+									"editable": false
+								},
+								"messageRunId": {
+									"editable": false
+								},
+								"messageRunCalculatedAt": {
+									"editable": false
+								},
+								"messageRunTotalLoonheffing": {
+									"editable": false
+								},
+								"corrects": {
+									"editable": false
+								},
+								"correctionRoute": {
+									"editable": false
+								},
+								"correctionLines": {
+									"editable": false
+								},
+								"correctionTree": {
+									"editable": false
+								},
+								"correctionSaldo": {
+									"editable": false
+								},
+								"carriedBy": {
+									"editable": false
+								},
+								"carriedCorrectionIds": {
+									"editable": false
+								}
+							}
 						}
 					},
 					{
@@ -1067,22 +2406,38 @@
 						"widgetId": "data",
 						"gridX": 0,
 						"gridY": 0,
-						"gridWidth": 12,
+						"gridWidth": 9,
 						"gridHeight": 3
 					},
 					{
 						"id": 2,
-						"widgetId": "data-2",
+						"widgetId": "stat-blocking",
+						"gridX": 9,
+						"gridY": 0,
+						"gridWidth": 3,
+						"gridHeight": 3
+					},
+					{
+						"id": 3,
+						"widgetId": "message",
 						"gridX": 0,
 						"gridY": 3,
+						"gridWidth": 12,
+						"gridHeight": 6
+					},
+					{
+						"id": 4,
+						"widgetId": "data-2",
+						"gridX": 0,
+						"gridY": 9,
 						"gridWidth": 12,
 						"gridHeight": 9
 					},
 					{
-						"id": 3,
+						"id": 5,
 						"widgetId": "files",
 						"gridX": 0,
-						"gridY": 12,
+						"gridY": 18,
 						"gridWidth": 12,
 						"gridHeight": 4
 					}
@@ -1122,17 +2477,35 @@
 							],
 							"to": "concept",
 							"label": "Reopen"
-						},
-						{
-							"action": "corrigeren",
-							"from": [
-								"verzonden"
-							],
-							"to": "concept",
-							"label": "Correct"
 						}
 					]
-				}
+				},
+				"headerActions": [
+					{
+						"id": "make-message",
+						"label": "Make message",
+						"type": "api-call",
+						"icon": "FileSendOutline",
+						"url": "/apps/humaniq/api/loonaangifte/filings/@objectId/message",
+						"method": "POST",
+						"params": {},
+						"confirm": true,
+						"successMessage": "Message made. Check the warnings, then set the filing ready.",
+						"errorMessage": "The message could not be made. The filing lists what stops it, per employee."
+					},
+					{
+						"id": "correct-filing",
+						"label": "Correct",
+						"type": "api-call",
+						"icon": "PencilOutline",
+						"url": "/apps/humaniq/api/loonaangifte/filings/@objectId/correction",
+						"method": "POST",
+						"params": {},
+						"confirm": true,
+						"successMessage": "Correction opened. Find it in the wage tax filings for the same period.",
+						"errorMessage": "Only a sent return can be corrected."
+					}
+				]
 			}
 		},
 		{
@@ -1511,7 +2884,7 @@
 						"label": "Assess",
 						"type": "api-call",
 						"icon": "Calculator",
-						"url": "/api/payroll/wkr-assess",
+						"url": "/apps/humaniq/api/payroll/wkr-assess",
 						"method": "POST",
 						"params": {
 							"assessmentId": "@objectId"
@@ -1522,6 +2895,190 @@
 					}
 				]
 			}
+		},
+		{
+			"config": {
+				"_note": "Leaf compliance record: no other schema in humaniq references EmploymentContract by FK, so the page is a simple two-panel layout -- the data widget (type/writtenContract/dates/hoursPerWeek/hourlyWage/cao/caoSchaal/awfTariff plus the jurisdiction-specific fields: workingTimeDocumented, overtimeMultiplier, ftePartOfYearMinijob, dpaeFiledBeforeStart) at 8-wide, excluding employeeId since the Related panel already resolves and links the owning Employee by name -- and Related at 4-wide for that one meaningful outbound ref. cao-library (2026-07-14): the ct-data widget excludes only employeeId, so the contract's cao (the referenced CAO library id) and caoSchaal (its pay scale) render here for free -- no widget change needed. No child lists (nothing points at a contract), no files/calendar/comms leaves (no linkedType or document field evidence on this schema), no lifecycleActions (EmploymentContract has no x-openregister-lifecycle). Audit history is a sidebar tab. functiehuis-hr21 (2026-07-18): the ct-data widget now also excludes normfunctieId (the new $ref, the employeeId precedent) -- the Related panel resolves and links the assigned Normfunctie by name for free, confirmed rendering the contract's HR21 function assignment. people-flex-contract-rules (2026-09-29): moved out of simpleDetailScaffold to add the fixed-term chain section (GET /api/contracts/{id}/chain, REQ-FLX-001): position in the chain, contracts allowed, months counted and the date the chain turns permanent. An endpoint-table, because on a detail page object-table ignores endpointSource. A contract outside any chain shows the empty text.",
+				"headerActions": [
+					{
+						"confirm": true,
+						"errorMessage": "Generating the employment contract failed.",
+						"icon": "FileDocumentPlusOutline",
+						"id": "generate-arbeidsovereenkomst",
+						"label": "Generate employment contract",
+						"method": "POST",
+						"params": {
+							"contractId": "@objectId",
+							"documentType": "arbeidsovereenkomst"
+						},
+						"successMessage": "The employment contract is being generated.",
+						"type": "api-call",
+						"url": "/apps/humaniq/api/documents/generate"
+					},
+					{
+						"confirm": true,
+						"errorMessage": "Making the employer statement failed.",
+						"icon": "FileCertificateOutline",
+						"id": "generate-werkgeversverklaring",
+						"label": "Make employer statement",
+						"method": "POST",
+						"params": {
+							"contractId": "@objectId",
+							"documentType": "werkgeversverklaring"
+						},
+						"successMessage": "The employer statement is being made.",
+						"type": "api-call",
+						"url": "/apps/humaniq/api/documents/generate"
+					}
+				],
+				"layout": [
+					{
+						"gridHeight": 7,
+						"gridWidth": 8,
+						"gridX": 0,
+						"gridY": 0,
+						"id": 1,
+						"widgetId": "data"
+					},
+					{
+						"gridHeight": 7,
+						"gridWidth": 4,
+						"gridX": 8,
+						"gridY": 0,
+						"id": 2,
+						"widgetId": "related"
+					},
+					{
+						"id": 3,
+						"widgetId": "chain",
+						"gridX": 0,
+						"gridY": 7,
+						"gridWidth": 12,
+						"gridHeight": 3
+					},
+					{
+						"id": 4,
+						"widgetId": "benefits",
+						"gridX": 0,
+						"gridY": 10,
+						"gridWidth": 12,
+						"gridHeight": 4
+					}
+				],
+				"register": "humaniq",
+				"schema": "EmploymentContract",
+				"sidebar": {
+					"enabled": true,
+					"showMetadata": true
+				},
+				"widgets": [
+					{
+						"content": {
+							"columns": 2,
+							"exclude": [
+								"employeeId",
+								"normfunctieId"
+							],
+							"title": "Contract"
+						},
+						"icon": "FileSign",
+						"id": "data",
+						"title": "Contract",
+						"type": "data"
+					},
+					{
+						"content": {
+							"title": "Related"
+						},
+						"icon": "LinkVariant",
+						"id": "related",
+						"title": "Related",
+						"type": "related"
+					},
+					{
+						"id": "chain",
+						"type": "endpoint-table",
+						"title": "Fixed-term chain",
+						"icon": "FileSign",
+						"content": {
+							"title": "Fixed-term chain",
+							"endpointSource": {
+								"url": "/apps/humaniq/api/contracts/@objectId/chain",
+								"responsePath": "rows"
+							},
+							"columns": [
+								{
+									"key": "position",
+									"label": "Position in chain"
+								},
+								{
+									"key": "maxContracts",
+									"label": "Contracts allowed"
+								},
+								{
+									"key": "startsOn",
+									"label": "Chain started"
+								},
+								{
+									"key": "monthsCounted",
+									"label": "Months counted"
+								},
+								{
+									"key": "turnsPermanentOn",
+									"label": "Permanent from"
+								}
+							],
+							"emptyText": "Not part of a fixed-term chain"
+						}
+					},
+					{
+						"id": "benefits",
+						"type": "object-list",
+						"title": "Benefit entitlements",
+						"icon": "CashClock",
+						"content": {
+							"register": "humaniq",
+							"schema": "BenefitEntitlement",
+							"filter": {
+								"employeeId": "@object.employeeId"
+							},
+							"sort": {
+								"field": "startDate",
+								"dir": "desc"
+							},
+							"columns": [
+								{
+									"key": "kind",
+									"label": "Kind"
+								},
+								{
+									"key": "startDate",
+									"label": "Start"
+								},
+								{
+									"key": "endDate",
+									"label": "End"
+								},
+								{
+									"key": "status",
+									"label": "Status"
+								}
+							],
+							"limit": 10,
+							"rowRoute": "BenefitEntitlementDetail",
+							"viewAllRoute": "BenefitEntitlements",
+							"viewAllQuery": {
+								"employeeId": "@object.employeeId"
+							},
+							"emptyText": "No benefit entitlements"
+						}
+					}
+				]
+			},
+			"id": "EmploymentContractDetail",
+			"route": "/contracts/:id",
+			"title": "Contract",
+			"type": "detail"
 		}
 	],
 	"pageInstances": [
@@ -1581,7 +3138,17 @@
 				],
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
-				}
+				},
+				"bulkActions": [
+					{
+						"id": "propose-raise",
+						"label": "Propose a raise",
+						"icon": "CashPlus",
+						"handler": "proposeRaiseForSelection"
+					}
+				],
+				"allowSavedViews": true,
+				"allowExport": true
 			}
 		},
 		{
@@ -1606,47 +3173,14 @@
 				},
 				"filters": [
 					"type",
-					"awfTariff"
+					"awfTariff",
+					"endDate"
 				],
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
-				}
-			}
-		},
-		{
-			"templateRef": "simpleDetailScaffold",
-			"register": "humaniq",
-			"schema": "EmploymentContract",
-			"params": {
-				"id": "EmploymentContractDetail",
-				"route": "/contracts/:id",
-				"title": "Contract",
-				"dataTitle": "Contract",
-				"dataIcon": "FileSign",
-				"relatedTitle": "Related",
-				"gridHeight": 7,
-				"note": "Leaf compliance record: no other schema in humaniq references EmploymentContract by FK, so the page is a simple two-panel layout -- the data widget (type/writtenContract/dates/hoursPerWeek/hourlyWage/cao/caoSchaal/awfTariff plus the jurisdiction-specific fields: workingTimeDocumented, overtimeMultiplier, ftePartOfYearMinijob, dpaeFiledBeforeStart) at 8-wide, excluding employeeId since the Related panel already resolves and links the owning Employee by name -- and Related at 4-wide for that one meaningful outbound ref. cao-library (2026-07-14): the ct-data widget excludes only employeeId, so the contract's cao (the referenced CAO library id) and caoSchaal (its pay scale) render here for free -- no widget change needed. No child lists (nothing points at a contract), no files/calendar/comms leaves (no linkedType or document field evidence on this schema), no lifecycleActions (EmploymentContract has no x-openregister-lifecycle). Audit history is a sidebar tab. functiehuis-hr21 (2026-07-18): the ct-data widget now also excludes normfunctieId (the new $ref, the employeeId precedent) -- the Related panel resolves and links the assigned Normfunctie by name for free, confirmed rendering the contract's HR21 function assignment.",
-				"exclude": [
-					"employeeId",
-					"normfunctieId"
-				],
-				"headerActions": [
-					{
-						"id": "generate-arbeidsovereenkomst",
-						"label": "Generate employment contract",
-						"type": "api-call",
-						"icon": "FileDocumentPlusOutline",
-						"url": "/api/documents/generate",
-						"method": "POST",
-						"params": {
-							"contractId": "@objectId",
-							"documentType": "arbeidsovereenkomst"
-						},
-						"confirm": true,
-						"successMessage": "The employment contract is being generated.",
-						"errorMessage": "Generating the employment contract failed."
-					}
-				]
+				},
+				"allowSavedViews": true,
+				"allowExport": true
 			}
 		},
 		{
@@ -1674,7 +3208,9 @@
 				],
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
-				}
+				},
+				"allowSavedViews": true,
+				"allowExport": true
 			}
 		},
 		{
@@ -1867,6 +3403,132 @@
 					"administrationId": "@workspace.activeAdministrationId?"
 				},
 				"description": "Work-related costs scheme assessments calculated per administration/year: taxable wage bill, free margin, used, and the 80% final levy on any excess (wkr-administration). Generated through occ humaniq:wkr:assess or the Assess action."
+			}
+		},
+		{
+			"templateRef": "simpleDetailScaffold",
+			"register": "humaniq",
+			"schema": "PayrollRunFinding",
+			"params": {
+				"id": "PayrollRunFindingDetail",
+				"route": "/payroll-run-findings/:id",
+				"title": "Payroll run finding",
+				"dataTitle": "Finding",
+				"dataIcon": "AlertCircleOutline",
+				"relatedTitle": "Related",
+				"gridHeight": 8,
+				"note": "payroll-run-checks (2026-09-30): one finding of a run check. The check writes it and replaces it after every calculation; an acknowledged finding that recurs keeps its acknowledgement and takes the new values. Only the note is editable; acknowledge moves it from open to acknowledged and PayrollRunFindingStampListener stamps the reviewer as acknowledgedBy.",
+				"overrides": {
+					"payrollRunId": {
+						"editable": false
+					},
+					"employeeId": {
+						"editable": false
+					},
+					"kind": {
+						"editable": false
+					},
+					"severity": {
+						"editable": false
+					},
+					"message": {
+						"editable": false
+					},
+					"ruleId": {
+						"editable": false
+					},
+					"component": {
+						"editable": false
+					},
+					"currentValue": {
+						"editable": false
+					},
+					"baselineValue": {
+						"editable": false
+					},
+					"explanation": {
+						"editable": false
+					},
+					"status": {
+						"editable": false
+					},
+					"acknowledgedBy": {
+						"editable": false
+					},
+					"checkedAt": {
+						"editable": false
+					}
+				},
+				"lifecycleActions": {
+					"field": "status",
+					"transitions": [
+						{
+							"action": "acknowledge",
+							"from": [
+								"open"
+							],
+							"to": "acknowledged",
+							"label": "Acknowledge"
+						}
+					]
+				}
+			}
+		},
+		{
+			"templateRef": "indexScaffold",
+			"register": "humaniq",
+			"schema": "ReservationPayout",
+			"params": {
+				"id": "ReservationPayouts",
+				"route": "/reservation-payouts",
+				"title": "Reserve payouts",
+				"columns": [
+					"employeeId",
+					"kind",
+					"reason",
+					"basisFrom",
+					"basisTo",
+					"amount",
+					"period",
+					"status"
+				],
+				"sort": {
+					"field": "period",
+					"order": "desc"
+				},
+				"filters": [
+					"kind",
+					"reason",
+					"status",
+					"period"
+				],
+				"filter": {
+					"administrationId": "@workspace.activeAdministrationId?"
+				},
+				"allowCreate": false,
+				"description": "Holiday allowance, end-of-year payment and choice budget paid out by the payroll runs, with the periods each covers. Amounts in cents.",
+				"note": "payroll-reservation-payouts D4: written by the run, paid on run approval."
+			}
+		},
+		{
+			"templateRef": "simpleDetailScaffold",
+			"register": "humaniq",
+			"schema": "ReservationPayout",
+			"params": {
+				"id": "ReservationPayoutDetail",
+				"route": "/reservation-payouts/:id",
+				"title": "Reserve payout",
+				"dataTitle": "Payout",
+				"dataIcon": "CashMultiple",
+				"relatedTitle": "Related",
+				"gridHeight": 7,
+				"exclude": [
+					"employeeId",
+					"payrollRunId",
+					"payslipId",
+					"ikbSpendRequestId"
+				],
+				"note": "payroll-reservation-payouts D4."
 			}
 		}
 	]

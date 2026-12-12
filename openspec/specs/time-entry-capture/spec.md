@@ -11,6 +11,7 @@ built_by: openspec/changes/archive/2026-07-14-time-entry-capture
 **OpenSpec changes**:
 - [time-entry-capture](../../changes/archive/2026-07-14-time-entry-capture/) _(archived 2026-07-14)_ — verify-first: humaniq already owned time-entry capture + the submit→approve lifecycle (the `Timesheet` schema, its `x-openregister-lifecycle`, and `NoSelfApprovalGuard`); this change added the missing hand-off — a `nl.conduction.hrmq.timeentry.approved` CloudEvent emitted on the approval edge via OpenRegister's `WebhookService` so a finance app (shillinq) can consume approved hours for invoice-from-time / WBSO.
 - [hrmq-hours-process-redesign](../../changes/archive/2026-08-22-hrmq-hours-process-redesign/) _(archived 2026-08-22, merged as humaniq#128)_ — splits capture into the `TimeEntry` booking and the `Timesheet` period aggregate (the lifecycle lives on the aggregate alone), derives `hours` server-side, recomputes the timesheet aggregates from the entries, freezes entries once their timesheet leaves `draft`/`rejected`, and fixes the empty approval provenance the transition-endpoint path used to emit — the CloudEvent envelope and its `data` keys are unchanged (kind: code+config)
+- [matrix-rows-without-a-requirement](../../changes/archive/2026-11-21-matrix-rows-without-a-requirement/) _(archived 2026-11-21)_ — adds the requirements above that the HR matrix rows named without one
 
 ## Purpose
 
@@ -28,24 +29,45 @@ follow-up and is not part of this capability.
 ### Requirement: humaniq captures time entries under a submit→approve lifecycle (REQ-TEC-001)
 
 humaniq SHALL capture worked time at two granularities with English schema names (Dutch only via
-l10n labels): an individual booking is a **`TimeEntry`** (NL "urenregistratie") carrying
-`startedAt`/`endedAt` timestamps, an optional `breakMinutes`, a server-derived `hours` value, a
+l10n labels): an individual booking is a **`TimeEntry`** (NL "urenregistratie") carrying a `date`,
+optional `startedAt`/`endedAt` timestamps, an optional `breakMinutes`, an `hours` value, a
 `description`, an optional `projectId` and a `billable` flag; the per-employee, per-period
 aggregate is the **`Timesheet`** (NL "urenstaat"), which keeps `period` and alone carries the
 declarative `x-openregister-lifecycle` submit → approve/reject → reopen state machine on
-`status`. A `TimeEntry` never has its own lifecycle. `TimeEntry.hours` SHALL be derived
-server-side from `(endedAt − startedAt − breakMinutes)`; a booking whose end does not lie after
-its start, or whose break exceeds the span, SHALL be refused with a structured error.
+`status`. A `TimeEntry` never has its own lifecycle.
+
+A `TimeEntry` SHALL be recorded in one of exactly two shapes, and SHALL be refused when it is
+neither:
+
+- **Clocked.** `startedAt` and `endedAt` are both present. `hours` SHALL be derived server-side
+  from `(endedAt − startedAt − breakMinutes)`; a booking whose end does not lie after its start,
+  or whose break equals or exceeds the span, SHALL be refused with a structured error. This is
+  unchanged.
+- **Booked to a day.** Neither `startedAt` nor `endedAt` is present. A valid `date` and a
+  positive `hours` SHALL both be required, and an `hours` above 24 SHALL be refused: on a single
+  day that is a data error rather than a long shift, and accepting it would corrupt the timesheet
+  total it feeds.
+
+`startedAt`/`endedAt` were required and are no longer. The other two apps in the fleet that
+record time — pipelinq and planninq — capture a duration booked to a day and no clock times at
+all, so an owner that required them could only have taken their bookings by fabricating a start
+and an end that nobody measured.
+
+The either/or SHALL be enforced server-side rather than by the schema's `required`, which cannot
+express it.
+
+`date` SHALL be stamped on every write from the booking's reference day, so a clocked entry
+written before the field existed gains one on its next write rather than needing a data
+migration, and both shapes answer "which day?" identically for the timesheet grain and the
+cost-centre lookup.
 
 #### Scenario: A worker logs and submits hours for approval
 
 - **GIVEN** an employee with a linked Nextcloud account
 - **WHEN** they book a TimeEntry with `startedAt` 2026-05-04T09:00Z, `endedAt` 2026-05-04T17:30Z
   and `breakMinutes` 30
-- **THEN** the entry persists with a server-derived `hours` of 8.00
-- **AND** it is attached to that employee's draft Timesheet for period `2026-05` (created if
-  absent)
-- **AND** submitting that Timesheet moves it to `submitted` exactly as before
+- **THEN** the entry persists with a server-derived `hours` of 8.00 and a stamped `date` of
+  2026-05-04
 
 #### Scenario: A manager may not approve their own hours
 
@@ -58,6 +80,23 @@ its start, or whose break exceeds the span, SHALL be refused with a structured e
 
 - **WHEN** a TimeEntry is written whose `endedAt` is not after its `startedAt`
 - **THEN** the write is refused with a structured 422 and no object is persisted
+
+#### Scenario: A duration is booked to a day
+
+- **GIVEN** an employee with a linked Nextcloud account
+- **WHEN** they book a TimeEntry with `date` 2026-05-04 and `hours` 6.5, and no clock times
+- **THEN** the entry persists with `hours` 6.5 and is filed on the 2026-05 timesheet
+
+#### Scenario: An entry in neither shape is refused
+
+- **WHEN** a TimeEntry is written with no clock times and no date
+- **THEN** it is refused with a structured error naming the missing date
+
+#### Scenario: An impossible day booking is refused
+
+- **WHEN** a TimeEntry is booked to a day with no hours, with zero or negative hours, or with
+  more than 24 hours
+- **THEN** it is refused with a structured error naming that reason
 
 ### Requirement: Approving a timesheet emits the approved-time-entry CloudEvent (REQ-TEC-002)
 
@@ -182,3 +221,143 @@ request-scoped, never global.
 - **GIVEN** an approved Timesheet
 - **WHEN** the `reopen` transition returns it to `draft`
 - **THEN** its entries accept edits again
+
+### Requirement: TimeEntry declares the host object it was booked on (REQ-TEC-006)
+
+The shipped register SHALL declare on `TimeEntry` the optional properties
+`domainObjectType` (string, pattern `^[a-z0-9-]+:[a-zA-Z0-9-]+$`, the
+`<app>:<schema>` literal) and `domainObjectRef` (string, uuid), both
+indexed, with English titles and Dutch labels through l10n only. An entry
+without them SHALL remain valid.
+
+#### Scenario: A filter on the pair finds the case's entries
+
+- **GIVEN** a fresh instance with the shipped register imported and two entries carrying `dossiq:case` and one case uuid
+- **WHEN** `TimeEntry` is filtered on that `domainObjectType` and `domainObjectRef`
+- **THEN** both entries are returned and the filter runs on the index
+
+#### Scenario: A wrongly cased type is refused
+
+- **GIVEN** a write with `domainObjectType = Dossiq:Case`
+- **WHEN** OpenRegister validates it
+- **THEN** the write is refused with a structured validation error
+
+@e2e exclude register import and schema validation have no browser surface; covered by PHPUnit against the imported register
+
+### Requirement: The booking surfaces carry the pair from the leaf (REQ-TEC-007)
+
+The booking dialog and the timer SHALL accept `domainObjectType` and
+`domainObjectRef` as seed values and write them on the entry unchanged. An
+entry that carries them SHALL show them read-only. Humaniq's own timesheet
+page SHALL NOT ask a worker to type them.
+
+#### Scenario: Hours booked from a case carry the case
+
+- **GIVEN** the `humaniq-hours` leaf opens the booking dialog on a case
+- **WHEN** the worker saves two hours
+- **THEN** the entry carries the case's `domainObjectType` and `domainObjectRef` and the leaf's total rises by two
+
+e2e: `tests/e2e/hours-leaf.spec.ts`
+
+### Requirement: The mock register cannot declare what the shipped one lacks (REQ-TEC-008)
+
+A unit test SHALL assert that every property the mock register declares on
+`TimeEntry` exists in the shipped register. The test SHALL run in the normal
+PHPUnit suite.
+
+#### Scenario: A property added only to the mock fails the suite
+
+- **GIVEN** the mock register declares a `TimeEntry` property the shipped register does not
+- **WHEN** PHPUnit runs
+- **THEN** `RegisterParityTest` fails naming the property
+
+@e2e exclude a unit-level guard on two JSON files; no UI
+
+### Requirement: A billable booking SHALL carry the rate it is billed at (REQ-TEC-009)
+
+A `TimeEntry` with `billable: true` SHALL carry an `hourlyRate` in integer cents, taken from the
+project's rate when the entry is written and editable by the project manager. The approved-time
+event SHALL carry the hours and the amount, hours times rate, per project.
+
+Rows: `tim-billable-rates` (humaniq matrix).
+
+#### Scenario: A billable booking takes the project's rate
+
+@e2e exclude Needs planninq with a rated project; verified by TimeEntryBillableRateTest (rate stamp, merge into the stamp listener, event amount per project).
+- **GIVEN** a project billed at 95 euros an hour
+- **WHEN** an employee books 3 billable hours on it
+- **THEN** the entry carries an `hourlyRate` of 9500 cents
+- **AND** once its timesheet is approved, the event carries 3 hours and 285 euros for that project
+
+#### Scenario: A non-billable booking has no rate
+
+@e2e exclude Rate stamp rule; verified by TimeEntryBillableRateTest::testANonBillableBookingHasNoRate.
+- **WHEN** an employee books hours with `billable: false`
+- **THEN** the entry carries no `hourlyRate`
+
+### Requirement: A sibling app SHALL book hours through a typed command, never into humaniq's register (REQ-TEC-010)
+
+Hours live once, on humaniq's `TimeEntry`. An app that bills, plans or reports on hours (pipelinq's
+billing lines, for one) SHALL book them by dispatching `OCA\Humaniq\Event\TimeEntryRequestedEvent`
+with `user`, `date` (Y-m-d), `hours` (more than 0, at most 24), an optional `description`, the
+object the hours were worked on (`domainObjectType` as `<app>:<schema>` and `domainObjectRef`,
+both or neither) and an `origin` of `import` (default) or `migration`. Humaniq SHALL save the entry
+through the same save as a booking typed by hand, so the stamping listener resolves the timesheet,
+refuses a closed period and stamps the user and administration. Humaniq SHALL answer on the same
+event with the stored entry and `created`, or refuse with a `code` (`invalid-request`,
+`not-allowed`, `no-employee`, `refused`, `unavailable`) and a `reason`. A request whose object
+already has an entry SHALL be answered with that entry and `created: false`, so a migration that
+runs twice does not double the hours. A signed-in caller SHALL book only their own hours unless
+they are HR; a call without a signed-in user (a background job or a repair step of the asking app)
+is not narrowed, as TimeEntry's create rule already admits any authenticated writer.
+
+Decision: FINISH-ORDER.md DECISIONS, 28 Nov 2026 (pipelinq billing-hours-live-in-humaniq,
+option (a)): humaniq offers the write and read seams first.
+
+#### Scenario: A billing line's hours are booked in humaniq
+
+@e2e exclude Server-side typed event between apps; no UI. Verified by TimeEntryRequestServiceTest::testABookingIsSavedForTheUsersEmployee.
+- **GIVEN** a user with an Employee record
+- **WHEN** pipelinq dispatches TimeEntryRequestedEvent for 2.5 hours on 2026-11-20 on its
+  `pipelinq:billingTimeEntry` line
+- **THEN** humaniq saves a TimeEntry for that Employee with origin `import` and the line as host object
+- **AND** the event's answer carries the stored entry and `created: true`
+
+#### Scenario: Booking the same object twice keeps one entry
+
+@e2e exclude Server-side typed event; verified by TimeEntryRequestServiceTest::testTheSameObjectIsBookedOnce.
+- **GIVEN** the line already has its humaniq entry
+- **WHEN** the migration asks again for that line
+- **THEN** humaniq saves nothing and answers with the stored entry and `created: false`
+
+#### Scenario: A booking humaniq cannot take is refused with a reason
+
+@e2e exclude Server-side typed event; verified by TimeEntryRequestServiceTest refusal tests.
+- **WHEN** the request names no user, an impossible day, 0 or more than 24 hours, a user without an
+  Employee, or a period whose timesheet is approved
+- **THEN** the event carries a refusal with its code and reason and no entry is saved
+- **AND** a signed-in non-HR caller booking for another user is refused `not-allowed`
+
+### Requirement: A sibling app SHALL read hours through a typed query (REQ-TEC-011)
+
+An app that keeps only a reference to a humaniq `TimeEntry` SHALL read its `date`, `hours`,
+`userId`, `employeeId`, `description`, `approvalState`, `domainObjectType` and `domainObjectRef`
+by dispatching `OCA\Humaniq\Event\TimeEntriesRequestedEvent` with the ids. Humaniq SHALL answer
+with `entries` keyed by id. An id that does not exist is absent. A signed-in caller who is not HR,
+payroll or an administrator SHALL get only their own entries, TimeEntry's read rule; a call
+without a signed-in user is not narrowed. An event nobody answered (`isHandled()` false) means
+humaniq is not listening, which the asking app SHALL NOT read as zero hours.
+
+#### Scenario: Billing reads the hours of its lines
+
+@e2e exclude Server-side typed event; verified by TimeEntryRequestServiceTest::testARepairStepReadsEveryRequestedEntry.
+- **GIVEN** three billing lines pointing at two humaniq entries and one removed entry
+- **WHEN** pipelinq dispatches TimeEntriesRequestedEvent with the three ids
+- **THEN** the answer carries the two entries with their hours and the removed id is absent
+
+#### Scenario: An employee reads only their own entries
+
+@e2e exclude Server-side typed event; verified by TimeEntryRequestServiceTest::testAnEmployeeReadsOnlyTheirOwnEntries.
+- **GIVEN** a signed-in employee outside HR and payroll
+- **WHEN** the query names their entry and a colleague's
+- **THEN** only their own entry is answered

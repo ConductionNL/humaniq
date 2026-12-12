@@ -3,6 +3,9 @@
 /**
  * AVG Data-Subject-Rights Service
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Thin humaniq orchestration layer over OpenRegister's RBAC/tenant-scoped
  * `OCA\OpenRegister\Service\Gdpr\DataSubjectRequestService` (hrmq#99 --
  * consume-not-rebuild correction, superseding the original avg-dsr design):
@@ -48,9 +51,6 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @link https://conduction.nl
  *
  * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-002
@@ -64,17 +64,25 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Service;
 
+use OCA\Humaniq\Kernel\Contracts\AvgDsrServiceInterface;
+use OCA\Humaniq\Support\ConvertsRowsToArrays;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Service\Gdpr\ErasureRequest;
+use OCA\OpenRegister\Service\Gdpr\SubjectQuery;
 use OCP\IUserSession;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
+use OCA\Humaniq\Support\ResolvesObjectService;
 
 /**
  * Orchestrates AVG data-subject-rights operations over OpenRegister's
  * guarded, RBAC/tenant-scoped `Gdpr\DataSubjectRequestService` -- retention
  * enforcement on erasure is OpenRegister's, not a bespoke humaniq classifier.
  */
-class AvgDsrService {
+class AvgDsrService implements AvgDsrServiceInterface {
+
+	use ConvertsRowsToArrays;
+	use ResolvesObjectService;
 
 	/**
 	 * The guarded service's field-level erase mode (mirrors
@@ -109,12 +117,14 @@ class AvgDsrService {
 	 * @param SettingsService $settingsService The register-slug source.
 	 * @param IUserSession $userSession The current session, forwarded to `AvgDsrRequestStore` only (`handledBy`), not retained as a property here. The guarded service itself uses the ambient session for RBAC/tenant scoping -- no privileged-session establishment is required for it (unlike the previous `DsarService`-based design).
 	 * @param LoggerInterface $logger Logger. Never receives a raw bsn value (REQ-DSR-002).
+	 * @param InternalWriteMarker $marker Marks a rectification as humaniq's own write.
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
 		private readonly SettingsService $settingsService,
 		IUserSession $userSession,
 		private readonly LoggerInterface $logger,
+		private readonly InternalWriteMarker $marker,
 	) {
 		$this->requestStore = new AvgDsrRequestStore($container, $settingsService, $userSession, $logger);
 
@@ -136,8 +146,7 @@ class AvgDsrService {
 		try {
 			$entity = $this->objectService()->find(
 				id: $employeeId,
-				register: $this->settingsService->getRegisterSlug(),
-				schema: 'Employee'
+				options: new ObjectFindOptions(register: $this->settingsService->getRegisterSlug(), schema: 'Employee')
 			);
 		} catch (\Throwable $e) {
 			$this->logger->info('AvgDsrService: werknemer ' . $employeeId . ' kon niet worden opgehaald: ' . $e->getMessage());
@@ -168,7 +177,7 @@ class AvgDsrService {
 	 */
 	public function exportForSubject(string $employeeId, string $right, ?string $dsrRequestId = null): array {
 		$subject = $this->resolveSubject($employeeId);
-		$envelopes = $this->guardedService()->findSubjectData($subject);
+		$envelopes = $this->guardedService()->findSubjectData(new SubjectQuery(subjectId: $subject));
 		$result = $this->renderExport($envelopes, $right);
 
 		if ($dsrRequestId !== null && $dsrRequestId !== '') {
@@ -230,7 +239,7 @@ class AvgDsrService {
 	 */
 	public function previewErasure(string $employeeId, ?string $dsrRequestId = null): array {
 		$subject = $this->resolveSubject($employeeId);
-		$summary = $this->guardedService()->erase($subject, null, self::ERASE_MODE_PSEUDONYMISE, true);
+		$summary = $this->guardedService()->erase(new ErasureRequest(subjectId: $subject, eraseMode: self::ERASE_MODE_PSEUDONYMISE, dryRun: true));
 
 		$preview = [
 			'wouldErase' => (array)($summary['erased'] ?? []),
@@ -279,7 +288,7 @@ class AvgDsrService {
 		}
 
 		$subject = $this->resolveSubject($employeeId);
-		$summary = $this->guardedService()->erase($subject, null, self::ERASE_MODE_PSEUDONYMISE, false);
+		$summary = $this->guardedService()->erase(new ErasureRequest(subjectId: $subject, eraseMode: self::ERASE_MODE_PSEUDONYMISE, dryRun: false));
 
 		$erased = (array)($summary['erased'] ?? []);
 		$retained = (array)($summary['held'] ?? []);
@@ -331,7 +340,11 @@ class AvgDsrService {
 	 */
 	public function rectifySubjectObject(string $objectIdentifier, array $changes, string $dsrRequestId): ?array {
 		$dsrRequest = $this->requestStore->load($dsrRequestId);
-		$result = $this->guardedService()->rectify($objectIdentifier, $changes);
+		// people-record-change-approval: a rectification is an administrator's
+		// decided legal procedure (AVG art. 16), so it writes as humaniq's own
+		// write and EmployeeGuardedFieldListener does not send it to a change
+		// request.
+		$result = $this->marker->runInternal(fn () => $this->guardedService()->rectify($objectIdentifier, $changes));
 
 		if ($dsrRequest !== null) {
 			$this->requestStore->recordRectifyOutcome($dsrRequest, $result, $changes);
@@ -339,24 +352,6 @@ class AvgDsrService {
 
 		return $result;
 	}//end rectifySubjectObject()
-
-	/**
-	 * @return mixed The OpenRegister ObjectService, resolved with the caller's ambient RBAC (default $_rbac=true).
-	 */
-	private function objectService(): mixed {
-		// ADR-083: establish availability before reaching. Unguarded, an
-		// instance without OpenRegister gets a container exception naming a
-		// class the admin has never heard of; guarded, it is told which app to
-		// install — which is rule 3's promise that the app still explains
-		// itself.
-		if ($this->settingsService->isOpenRegisterAvailable() === false) {
-			throw new RuntimeException(
-				'humaniq requires the OpenRegister app, which is not installed on this instance.'
-			);
-		}
-
-		return $this->container->get('OCA\OpenRegister\Service\ObjectService');
-	}//end objectService()
 
 	/**
 	 * @return mixed OpenRegister's guarded, RBAC/tenant-scoped
@@ -368,24 +363,4 @@ class AvgDsrService {
 	private function guardedService(): mixed {
 		return $this->container->get(self::GUARDED_SERVICE_FQCN);
 	}//end guardedService()
-
-	/**
-	 * Normalise an ObjectService row (entity or array) to an array.
-	 *
-	 * @param mixed $row The row.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function toArray(mixed $row): array {
-		if (is_array($row) === true) {
-			return $row;
-		}
-
-		if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
-			return (array)$row->jsonSerialize();
-		}
-
-		return [];
-	}//end toArray()
-
 }//end class

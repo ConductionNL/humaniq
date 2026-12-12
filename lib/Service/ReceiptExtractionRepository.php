@@ -25,21 +25,28 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/receipt-ocr/specs/receipt-ocr/spec.md
+ * @spec openspec/specs/receipt-ocr/spec.md
  */
 
 declare(strict_types=1);
 
 namespace OCA\Humaniq\Service;
 
+use OCA\Humaniq\Support\ConvertsRowsToArrays;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+use OCA\Humaniq\Support\NormalisesRows;
 
 /**
  * Loads/finds/saves the Expense and ReceiptExtraction rows this leaf touches.
  */
 class ReceiptExtractionRepository {
+
+	use ConvertsRowsToArrays;
+	use NormalisesRows;
 
 	/**
 	 * OpenRegister's ObjectService, resolved by string FQCN.
@@ -127,6 +134,51 @@ class ReceiptExtractionRepository {
 	}//end activeExtractionFor()
 
 	/**
+	 * The receipt reference a `receiptFile` value holds: the file id as a
+	 * string of digits, a Files path, or '' when it holds no receipt.
+	 *
+	 * `receiptFile` is a file property: OpenRegister stores the photo or PDF
+	 * as a file id and renders it as the file object (`id`, `path`, ...). A
+	 * Files path string saved before that change is kept as sent.
+	 *
+	 * @param mixed $value The value: null, an int id, a string, or a rendered file object.
+	 *
+	 * @return string The trimmed reference, or '' for none.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-self-service-mobile/tasks.md#task-2.2
+	 */
+	public function receiptReference(mixed $value): string {
+		if (is_array($value) === true) {
+			$value = $this->fileObjectReference($value);
+		}
+
+		if (is_int($value) === true) {
+			return $value > 0 ? (string)$value : '';
+		}
+
+		return is_string($value) === true ? trim($value) : '';
+	}//end receiptReference()
+
+	/**
+	 * The id of a rendered file object, else its path, else null.
+	 *
+	 * @param array<mixed> $file The rendered file object.
+	 *
+	 * @return int|string|null The id or path.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-self-service-mobile/tasks.md#task-2.2
+	 */
+	private function fileObjectReference(array $file): int|string|null {
+		$fileId = $file['id'] ?? $file['fileId'] ?? null;
+		if (is_int($fileId) === true || (is_string($fileId) === true && ctype_digit(trim($fileId)) === true)) {
+			return $fileId;
+		}
+
+		$path = $file['path'] ?? null;
+		return is_string($path) === true ? $path : null;
+	}//end fileObjectReference()
+
+	/**
 	 * Every Expense with a non-empty `receiptFile` and no active
 	 * (`pending`/`extracted`) `ReceiptExtraction` (design.md D7). Does NOT
 	 * pre-filter already-extracted Expenses -- `extractForExpense()`'s own
@@ -134,11 +186,13 @@ class ReceiptExtractionRepository {
 	 * source of truth for "already extracted".
 	 *
 	 * @return array<int, array<string, mixed>>
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-self-service-mobile/tasks.md#task-2.2
 	 */
 	public function eligibleBacklogExpenses(): array {
 		$out = [];
 		foreach ($this->loadAll(self::EXPENSE_SCHEMA) as $expense) {
-			$receiptFile = trim((string)($expense['receiptFile'] ?? ''));
+			$receiptFile = $this->receiptReference($expense['receiptFile'] ?? null);
 			if ($receiptFile === '') {
 				continue;
 			}
@@ -167,7 +221,7 @@ class ReceiptExtractionRepository {
 	 *
 	 * @return array<string, mixed> The saved Expense, normalised to an array.
 	 *
-	 * @spec openspec/changes/receipt-ocr/specs/receipt-ocr/spec.md#REQ-RCPT-005
+	 * @spec openspec/specs/receipt-ocr/spec.md#REQ-RCPT-005
 	 */
 	public function saveExpense(array $existing, array $writes): array {
 		$id = (string)($existing['id'] ?? $existing['@self']['id'] ?? '');
@@ -177,9 +231,10 @@ class ReceiptExtractionRepository {
 
 		$saved = $this->objectService()->saveObject(
 			object: $payload,
-			register: $this->register(),
-			schema: self::EXPENSE_SCHEMA,
-			uuid: ($id === '' ? null : $id),
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: $this->register(), schema: self::EXPENSE_SCHEMA),
+				uuid: $id === '' ? null : $id
+			),
 			_rbac: false,
 			_multitenancy: false
 		);
@@ -197,8 +252,7 @@ class ReceiptExtractionRepository {
 	public function createReceiptExtraction(array $fields): array {
 		$created = $this->objectService()->saveObject(
 			object: $fields,
-			register: $this->register(),
-			schema: self::RECEIPT_EXTRACTION_SCHEMA,
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $this->register(), schema: self::RECEIPT_EXTRACTION_SCHEMA)),
 			_rbac: false,
 			_multitenancy: false
 		);
@@ -222,9 +276,10 @@ class ReceiptExtractionRepository {
 
 		$saved = $this->objectService()->saveObject(
 			object: $payload,
-			register: $this->register(),
-			schema: self::RECEIPT_EXTRACTION_SCHEMA,
-			uuid: ($id === '' ? null : $id),
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: $this->register(), schema: self::RECEIPT_EXTRACTION_SCHEMA),
+				uuid: $id === '' ? null : $id
+			),
 			_rbac: false,
 			_multitenancy: false
 		);
@@ -251,41 +306,6 @@ class ReceiptExtractionRepository {
 	}//end loadAll()
 
 	/**
-	 * Normalise a list of ObjectService rows (entities or arrays) to arrays.
-	 *
-	 * @param mixed $rows Raw rows.
-	 *
-	 * @return array<int, array<string, mixed>>
-	 */
-	private function normaliseRows(mixed $rows): array {
-		$out = [];
-		foreach ((is_array($rows) === true ? $rows : []) as $row) {
-			$out[] = $this->toArray($row);
-		}
-
-		return $out;
-	}//end normaliseRows()
-
-	/**
-	 * Normalise a single ObjectService row (entity or array) to an array.
-	 *
-	 * @param mixed $row The row.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function toArray(mixed $row): array {
-		if (is_array($row) === true) {
-			return $row;
-		}
-
-		if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
-			return (array)$row->jsonSerialize();
-		}
-
-		return [];
-	}//end toArray()
-
-	/**
 	 * @return mixed The OpenRegister ObjectService.
 	 */
 	private function objectService(): mixed {
@@ -309,5 +329,4 @@ class ReceiptExtractionRepository {
 	private function register(): string {
 		return $this->settingsService->getRegisterSlug();
 	}//end register()
-
 }//end class

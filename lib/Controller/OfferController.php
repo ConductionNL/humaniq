@@ -25,7 +25,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/offer-esign/specs/offer-esign/spec.md#REQ-OFFR-007
+ * @spec openspec/specs/offer-esign/spec.md#REQ-OFFR-007
  */
 
 declare(strict_types=1);
@@ -33,40 +33,35 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Controller;
 
 use OCA\Humaniq\AppInfo\Application;
-use OCA\Humaniq\Service\OfferEsignService;
+use OCA\Humaniq\Kernel\Contracts\OfferEsignServiceInterface;
+use OCA\Humaniq\Service\CallerContext;
 use OCA\Humaniq\Service\SettingsService;
+use OCA\Humaniq\Support\ConvertsRowsToArrays;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
-use OCP\IGroupManager;
 use OCP\IRequest;
-use OCP\IUserSession;
-use Psr\Container\ContainerInterface;
-use Psr\Log\LoggerInterface;
 
 /**
  * Guarded endpoint that triggers a single offer-letter + e-signature-request attempt.
  */
 class OfferController extends Controller {
 
+	use ConvertsRowsToArrays;
+
 	/**
 	 * @param IRequest $request The request object.
-	 * @param ContainerInterface $container DI container for the RBAC-guarded ObjectService resolve.
-	 * @param OfferEsignService $offerEsignService The offer-letter + e-signature service.
+	 * @param OfferEsignServiceInterface $offerEsignService The offer-letter + e-signature service.
 	 * @param SettingsService $settingsService The register-slug source.
-	 * @param IUserSession $userSession The current user session (acting userId + admin/HR check).
-	 * @param IGroupManager $groupManager To check the caller's admin membership (admin/HR gate).
-	 * @param LoggerInterface $logger Logger.
+	 * @param CallerContext $caller The signed-in caller, their roles, the container and the logger.
 	 */
 	public function __construct(
 		IRequest $request,
-		private readonly ContainerInterface $container,
-		private readonly OfferEsignService $offerEsignService,
+		private readonly OfferEsignServiceInterface $offerEsignService,
 		private readonly SettingsService $settingsService,
-		private readonly IUserSession $userSession,
-		private readonly IGroupManager $groupManager,
-		private readonly LoggerInterface $logger,
+		private readonly CallerContext $caller,
 	) {
 		parent::__construct(appName: Application::APP_ID, request: $request);
 
@@ -83,12 +78,12 @@ class OfferController extends Controller {
 	 *
 	 * @return JSONResponse The requestSignature() outcome, 400 on a missing applicationId or wrong stage, 403 for a non-admin/HR caller, 404 when the Application does not resolve.
 	 *
-	 * @spec openspec/changes/offer-esign/specs/offer-esign/spec.md#REQ-OFFR-007
+	 * @spec openspec/specs/offer-esign/spec.md#REQ-OFFR-007
 	 */
 	#[NoAdminRequired]
 	public function requestSignature(?string $applicationId = null): JSONResponse {
 		if ($this->isAdminOrHr() === false) {
-			return new JSONResponse(['error' => 'Alleen beheerders/HR mogen een aanbiedingsbrief/e-handtekening aanvragen.'], Http::STATUS_FORBIDDEN);
+			return new JSONResponse(['error' => 'Alleen HR en beheerders mogen een aanbiedingsbrief/e-handtekening aanvragen.'], Http::STATUS_FORBIDDEN);
 		}
 
 		$applicationId = trim((string)$applicationId);
@@ -113,26 +108,27 @@ class OfferController extends Controller {
 			);
 		}
 
-		$userId = $this->userSession->getUser()?->getUID();
+		$userId = $this->caller->userSession->getUser()?->getUID();
 		$result = $this->offerEsignService->requestSignature($applicationId, $userId);
 
 		return new JSONResponse($result);
 	}//end requestSignature()
 
 	/**
-	 * Whether the current caller is a Nextcloud admin -- the admin/HR gate
-	 * (the `PayrollController::isAdminOrHr()` precedent; no dedicated "HR"
-	 * Nextcloud group exists yet).
+	 * Whether the caller may take HR actions: a member of the `humaniq-hr`
+	 * group or a Nextcloud administrator (compliance-roles-and-field-access D2).
 	 *
 	 * @return bool
+	 *
+	 * @spec openspec/specs/humaniq-roles-and-field-access/spec.md#REQ-RFA-001
 	 */
 	private function isAdminOrHr(): bool {
-		$uid = $this->userSession->getUser()?->getUID();
+		$uid = $this->caller->userSession->getUser()?->getUID();
 		if ($uid === null || $uid === '') {
 			return false;
 		}
 
-		return $this->groupManager->isAdmin($uid);
+		return $this->caller->roles->isHr($uid);
 	}//end isAdminOrHr()
 
 	/**
@@ -147,7 +143,7 @@ class OfferController extends Controller {
 	 *
 	 * @return array<string, mixed>|null
 	 *
-	 * @spec openspec/changes/offer-esign/specs/offer-esign/spec.md#REQ-OFFR-007
+	 * @spec openspec/specs/offer-esign/spec.md#REQ-OFFR-007
 	 */
 	private function authorizeApplication(string $applicationId): ?array {
 		// ADR-083: establish availability before reaching, and degrade into the
@@ -156,18 +152,20 @@ class OfferController extends Controller {
 		// endpoint cannot install anything, and "cannot be resolved" is exactly
 		// the outcome the catch below already collapses to.
 		if ($this->settingsService->isOpenRegisterAvailable() === false) {
-			$this->logger->info('OfferController: OpenRegister is niet beschikbaar; application ' . $applicationId . ' kan niet worden opgehaald.');
+			$this->caller->logger->info('OfferController: OpenRegister is niet beschikbaar; een application kan niet worden opgehaald.');
 			return null;
 		}
 
 		try {
 			$application = $this->objectService()->find(
 				id: $applicationId,
-				register: $this->settingsService->getRegisterSlug(),
-				schema: 'Application'
+				options: new ObjectFindOptions(
+					register: $this->settingsService->getRegisterSlug(),
+					schema: 'job-application'
+				)
 			);
 		} catch (\Throwable $e) {
-			$this->logger->info('OfferController: application ' . $applicationId . ' kon niet worden opgehaald: ' . $e->getMessage());
+			$this->caller->logger->warning('OfferController: an application lookup failed and is answered as not found.', ['exceptionClass' => $e::class]);
 			return null;
 		}
 
@@ -184,26 +182,7 @@ class OfferController extends Controller {
 	private function objectService(): mixed {
 		// Availability is established by the sole caller,
 		// authorizeApplication(), before it reaches here (ADR-083).
-		return $this->container->get('OCA\OpenRegister\Service\ObjectService');
+		return $this->caller->container->get('OCA\OpenRegister\Service\ObjectService');
 	}//end objectService()
-
-	/**
-	 * Normalise an ObjectService row (entity or array) to an array.
-	 *
-	 * @param mixed $row The row.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function toArray(mixed $row): array {
-		if (is_array($row) === true) {
-			return $row;
-		}
-
-		if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
-			return (array)$row->jsonSerialize();
-		}
-
-		return [];
-	}//end toArray()
 
 }//end class

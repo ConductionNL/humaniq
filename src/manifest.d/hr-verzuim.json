@@ -8,7 +8,7 @@
 			"config": {
 				"register": "humaniq",
 				"schema": "SickLeaveCase",
-				"_note": "leave-verzuim-mvp (2026-07-12): administrative-only sickness case -- NO medical/diagnosis data exists on this schema or its widgets (REQ-VWP-002). The 'Case' data widget (firstSickDay/recoveredDate/status/wachtdag/loondoorbetalingPercentage) excludes employeeId since Related already resolves and links the sick Employee by name; the 'Poortwachter milestones' widget surfaces all eight Due/Done WVP dates (probleemanalyse/plan van aanpak/UWV 42-wekenmelding/eerstejaarsevaluatie) so the re-integration clock is the page's second headline fact. Files is labeled and described for gespreksverslagen & plan-van-aanpak process documents ONLY -- repeating the no-medical-data warning, matching the schema's own privacy stance. lifecycleActions expose exactly herstellen/heropenen (gemeld<->hersteld) -- no invented edges. Audit history is a sidebar tab.",
+				"_note": "leave-verzuim-mvp (2026-07-12): administrative-only sickness case -- NO medical/diagnosis data exists on this schema or its widgets (REQ-VWP-002). The 'Case' data widget (firstSickDay/recoveredDate/status/wachtdag/loondoorbetalingPercentage) excludes employeeId since Related already resolves and links the sick Employee by name; the 'Poortwachter milestones' widget surfaces all eight Due/Done WVP dates (probleemanalyse/plan van aanpak/UWV 42-wekenmelding/eerstejaarsevaluatie) so the re-integration clock is the page's second headline fact. Files is labeled and described for gespreksverslagen & plan-van-aanpak process documents ONLY -- repeating the no-medical-data warning, matching the schema's own privacy stance. lifecycleActions expose exactly herstellen/heropenen (gemeld<->hersteld) -- no invented edges. Audit history is a sidebar tab. absence-deadlines-and-signals (2026-09-28): each milestone shows its days left (a materialised calculation the reminder rules watch); the 'Generate 42-week notification' api-call posts to POST /api/sick-leave/{id}/uwv-notification (UwvNotificationController, HR or admin only), which files the rendered document as an HrGeneratedDocument on the case. Nothing is sent to UWV.",
 				"sidebar": {
 					"enabled": true,
 					"showMetadata": true
@@ -32,7 +32,11 @@
 								"eerstejaarsevaluatieDue",
 								"eerstejaarsevaluatieDone",
 								"currentAbsencePercentage",
-								"absenceProgression"
+								"absenceProgression",
+								"probleemanalyseDaysLeft",
+								"planVanAanpakDaysLeft",
+								"uwv42WeekMeldingDaysLeft",
+								"eerstejaarsevaluatieDaysLeft"
 							],
 							"title": "Case"
 						}
@@ -46,15 +50,57 @@
 							"columns": 2,
 							"include": [
 								"probleemanalyseDue",
+								"probleemanalyseDaysLeft",
 								"probleemanalyseDone",
 								"planVanAanpakDue",
+								"planVanAanpakDaysLeft",
 								"planVanAanpakDone",
 								"uwv42WeekMeldingDue",
+								"uwv42WeekMeldingDaysLeft",
 								"uwv42WeekMeldingDone",
 								"eerstejaarsevaluatieDue",
+								"eerstejaarsevaluatieDaysLeft",
 								"eerstejaarsevaluatieDone"
 							],
-							"title": "Poortwachter milestones"
+							"title": "Poortwachter milestones",
+							"overrides": {
+								"probleemanalyseDue": {
+									"order": 10
+								},
+								"probleemanalyseDaysLeft": {
+									"order": 20
+								},
+								"probleemanalyseDone": {
+									"order": 30
+								},
+								"planVanAanpakDue": {
+									"order": 40
+								},
+								"planVanAanpakDaysLeft": {
+									"order": 50
+								},
+								"planVanAanpakDone": {
+									"order": 60
+								},
+								"uwv42WeekMeldingDue": {
+									"order": 70
+								},
+								"uwv42WeekMeldingDaysLeft": {
+									"order": 80
+								},
+								"uwv42WeekMeldingDone": {
+									"order": 90
+								},
+								"eerstejaarsevaluatieDue": {
+									"order": 100
+								},
+								"eerstejaarsevaluatieDaysLeft": {
+									"order": 110
+								},
+								"eerstejaarsevaluatieDone": {
+									"order": 120
+								}
+							}
 						}
 					},
 					{
@@ -149,7 +195,20 @@
 							"label": "Reopen"
 						}
 					]
-				}
+				},
+				"headerActions": [
+					{
+						"id": "generate-uwv-42",
+						"label": "Generate 42-week notification",
+						"type": "api-call",
+						"icon": "FileSendOutline",
+						"url": "/apps/humaniq/api/sick-leave/{objectId}/uwv-notification",
+						"method": "POST",
+						"confirm": true,
+						"successMessage": "The 42-week notification is on the case. Submit it to UWV and fill in the date it was done.",
+						"errorMessage": "The 42-week notification could not be made."
+					}
+				]
 			}
 		}
 	],
@@ -178,35 +237,8 @@
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
 				},
-				"description": "Sick leave cases and the Gatekeeper Improvement Act milestones (administrative data, no medical data)."
-			}
-		},
-		{
-			"templateRef": "indexScaffold",
-			"register": "humaniq",
-			"schema": "SickLeaveCase",
-			"params": {
-				"id": "VerzuimOverzicht",
-				"route": "/verzuim",
-				"title": "Absence overview",
-				"columns": [
-					"employeeId",
-					"firstSickDay",
-					"probleemanalyseDue",
-					"planVanAanpakDue",
-					"uwv42WeekMeldingDue",
-					"eerstejaarsevaluatieDue"
-				],
-				"sort": {
-					"field": "uwv42WeekMeldingDue",
-					"order": "asc"
-				},
-				"filter": {
-					"status": "gemeld",
-					"administrationId": "@workspace.activeAdministrationId?"
-				},
-				"description": "Open sick leave cases sorted by the UWV 42-week notification deadline (administrative data, no medical data).",
-				"note": "verzuim-analytics-widgets (2026-07-13): pre-filtered werkvoorraad, not a replacement for the unfiltered SickLeaveCases index (TimesheetApproval-vs-Timesheets precedent) -- fixed base filter (the MijnUren mechanism, not a togglable UI filter), sorted uwv42WeekMeldingDue ascending (ZW art. 38 — the most consequential open-case deadline), mirroring the LoonaangifteFilings deadline-asc queue. Rows navigate to the existing SickLeaveCaseDetail; no new detail page."
+				"description": "Sick leave cases and the Gatekeeper Improvement Act milestones (administrative data, no medical data).",
+				"allowSavedViews": true
 			}
 		}
 	]

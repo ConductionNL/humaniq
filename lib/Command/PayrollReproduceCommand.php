@@ -23,14 +23,14 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/audit-trail-payroll/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
+ * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
  */
 
 declare(strict_types=1);
 
 namespace OCA\Humaniq\Command;
 
-use OCA\Humaniq\Service\PayrollReproduceService;
+use OCA\Humaniq\Kernel\Contracts\PayrollReproduceServiceInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -43,10 +43,10 @@ use Symfony\Component\Console\Output\OutputInterface;
 class PayrollReproduceCommand extends Command {
 
 	/**
-	 * @param PayrollReproduceService $service The recompute-and-compare service.
+	 * @param PayrollReproduceServiceInterface $service The recompute-and-compare service.
 	 */
 	public function __construct(
-		private readonly PayrollReproduceService $service,
+		private readonly PayrollReproduceServiceInterface $service,
 	) {
 		parent::__construct();
 
@@ -55,7 +55,7 @@ class PayrollReproduceCommand extends Command {
 	/**
 	 * @return void
 	 *
-	 * @spec openspec/changes/audit-trail-payroll/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
+	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
 	 */
 	protected function configure(): void {
 		$this->setName('humaniq:payroll:reproduce')
@@ -70,7 +70,7 @@ class PayrollReproduceCommand extends Command {
 	 *
 	 * @return int 0 when every component reproduces cents-exact, 1 otherwise.
 	 *
-	 * @spec openspec/changes/audit-trail-payroll/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
+	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$payslipOption = $input->getOption('payslip');

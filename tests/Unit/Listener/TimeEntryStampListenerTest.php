@@ -22,8 +22,8 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/humaniq-hours-process-redesign/specs/time-entry-capture/spec.md#Requirement:-humaniq-captures-time-entries-under-a-submit→approve-lifecycle-(REQ-TEC-001)
- * @spec openspec/changes/humaniq-hours-process-redesign/specs/time-entry-capture/spec.md#Requirement:-Entries-of-a-submitted-or-approved-timesheet-are-immutable-(REQ-TEC-005)
+ * @spec openspec/specs/time-entry-capture/spec.md#Requirement:-humaniq-captures-time-entries-under-a-submit→approve-lifecycle-(REQ-TEC-001)
+ * @spec openspec/specs/time-entry-capture/spec.md#Requirement:-Entries-of-a-submitted-or-approved-timesheet-are-immutable-(REQ-TEC-005)
  */
 
 declare(strict_types=1);
@@ -32,15 +32,18 @@ namespace OCA\Humaniq\Tests\Unit\Listener;
 
 use OCA\Humaniq\Listener\TimeEntryStampListener;
 use OCA\Humaniq\Service\HoursRegisterGateway;
+use OCA\Humaniq\Service\TimeEntryHoursDeriver;
 use OCA\Humaniq\Service\InternalWriteMarker;
 use OCA\Humaniq\Service\OrgResolutionService;
 use OCA\Humaniq\Service\SettingsService;
+use OCA\Humaniq\Service\TimeActivityCatalog;
 use OCA\Humaniq\Tests\Unit\Support\FakeContainer;
 use OCA\Humaniq\Tests\Unit\Support\FakeObjectStore;
 use OCA\Humaniq\Tests\Unit\Support\FakeSchemaMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectDeletingEvent;
+use OCA\OpenRegister\Event\ObjectLeavingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\IUser;
 use OCP\IUserSession;
@@ -111,15 +114,21 @@ class TimeEntryStampListenerTest extends TestCase {
 		$settings = $this->createMock(SettingsService::class);
 		$settings->method('getRegisterSlug')->willReturn('humaniq');
 
+		$this->store->seed('TimeActivity', 'timeactivity-verlof', ['code' => 'verlof', 'label' => 'Leave', 'kind' => 'absence']);
+		$this->store->seed('TimeActivity', 'timeactivity-opleiding', ['code' => 'opleiding', 'label' => 'Training', 'kind' => 'non-project']);
+
+		$gateway = new HoursRegisterGateway(
+			container: $container,
+			settingsService: $settings,
+			orgResolution: new OrgResolutionService()
+		);
 		$this->listener = new TimeEntryStampListener(
-			gateway: new HoursRegisterGateway(
-				container: $container,
-				settingsService: $settings,
-				orgResolution: new OrgResolutionService()
-			),
+			gateway: $gateway,
 			userSession: $session,
 			marker: $this->marker,
-			logger: new NullLogger()
+			logger: new NullLogger(),
+			hoursDeriver: new TimeEntryHoursDeriver(),
+			activities: new TimeActivityCatalog(store: $gateway)
 		);
 	}//end setUp()
 
@@ -228,6 +237,156 @@ class TimeEntryStampListenerTest extends TestCase {
 	}//end testImpossibleSpansAreRefused()
 
 	/**
+	 * A day booking — a `date` and an explicit `hours`, no clock times — is
+	 * accepted, totalled and filed on the month's timesheet like any other.
+	 *
+	 * This is the shape pipelinq and planninq record. Neither captures clock
+	 * times, so requiring `startedAt`/`endedAt` would have meant fabricating a
+	 * start and an end that nobody measured.
+	 *
+	 * @return void
+	 */
+	public function testADayBookingIsAcceptedWithoutClockTimes(): void {
+		$event = new ObjectCreatingEvent($this->entryEntity([
+			'date' => '2026-05-04',
+			'hours' => 6.5,
+			'description' => 'Projectwerk',
+		]));
+
+		$this->listener->handle($event);
+
+		$this->assertFalse($event->isPropagationStopped());
+		$modified = $event->getModifiedData();
+		$this->assertSame(6.5, $modified['hours'], 'the supplied hours are taken as given');
+		$this->assertSame('2026-05-04', $modified['date']);
+		$this->assertSame('employee-jansen', $modified['employeeId']);
+		$this->assertSame('CC-100', $modified['costCenter'], 'the cost centre resolves off the booked day');
+
+		$timesheet = $this->store->state->objects['Timesheet'][(string)$modified['timesheetId']];
+		$this->assertSame('2026-05', $timesheet['period'], 'a day booking files on the same month grain');
+
+	}//end testADayBookingIsAcceptedWithoutClockTimes()
+
+	/**
+	 * Leave cannot be booked as hours: it comes from the leave request.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/time-activities/spec.md#requirement-non-project-work-shall-be-bookable-as-an-activity-req-tac-001
+	 */
+	public function testABookingOnAnAbsenceActivityIsRefused(): void {
+		$event = new ObjectCreatingEvent($this->entryEntity([
+			'date' => '2026-05-06',
+			'hours' => 8,
+			'activityCode' => 'verlof',
+		]));
+
+		$this->listener->handle($event);
+
+		$this->assertTrue($event->isPropagationStopped());
+		$this->assertStringContainsString('verlofaanvraag', (string)$event->getErrors()['message']);
+		$this->assertSame([], ($this->store->state->objects['Timesheet'] ?? []), 'a refused booking opens no timesheet');
+
+	}//end testABookingOnAnAbsenceActivityIsRefused()
+
+	/**
+	 * A training afternoon is booked without a project.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/time-activities/spec.md#requirement-non-project-work-shall-be-bookable-as-an-activity-req-tac-001
+	 */
+	public function testABookingOnANonProjectActivityIsAccepted(): void {
+		$event = new ObjectCreatingEvent($this->entryEntity([
+			'date' => '2026-05-06',
+			'hours' => 4,
+			'activityCode' => 'opleiding',
+		]));
+
+		$this->listener->handle($event);
+
+		$this->assertFalse($event->isPropagationStopped());
+		$modified = $event->getModifiedData();
+		$this->assertSame(4.0, (float)$modified['hours']);
+		$this->assertSame('employee-jansen', $modified['employeeId']);
+		$this->assertArrayNotHasKey('projectId', $modified, 'the listener adds no project to a non-project booking');
+
+	}//end testABookingOnANonProjectActivityIsAccepted()
+
+	/**
+	 * A clocked booking still gets a `date`, stamped from its start.
+	 *
+	 * Stamped rather than required: an entry written before `date` existed
+	 * gains one on its next write, so the field needed no data migration, and
+	 * both shapes answer "which day?" the same way afterwards.
+	 *
+	 * @return void
+	 */
+	public function testAClockedBookingIsStampedWithItsDay(): void {
+		$event = new ObjectCreatingEvent($this->entryEntity([
+			'startedAt' => '2026-05-04T09:00:00Z',
+			'endedAt' => '2026-05-04T17:30:00Z',
+			'breakMinutes' => 30,
+		]));
+
+		$this->listener->handle($event);
+
+		$this->assertFalse($event->isPropagationStopped());
+		$this->assertSame('2026-05-04', $event->getModifiedData()['date']);
+		$this->assertSame(8.0, $event->getModifiedData()['hours'], 'the clocked derivation is unchanged');
+
+	}//end testAClockedBookingIsStampedWithItsDay()
+
+	/**
+	 * A booking that is neither clocked nor booked to a day is refused.
+	 *
+	 * The schema cannot express "either this pair or that field", so relaxing
+	 * `required` moved the invariant here. If this passed, an entry carrying no
+	 * time at all would land on a timesheet no aggregate could total.
+	 *
+	 * @return void
+	 */
+	public function testAnEntryWithNeitherShapeIsRefused(): void {
+		$event = new ObjectCreatingEvent($this->entryEntity(['description' => 'Iets gedaan']));
+		$this->listener->handle($event);
+
+		$this->assertTrue($event->isPropagationStopped());
+		$this->assertStringContainsString('datum', (string)$event->getErrors()['message']);
+
+	}//end testAnEntryWithNeitherShapeIsRefused()
+
+	/**
+	 * A day booking with a date but no hours is refused, and so is one whose
+	 * hours are zero, negative, or more than a day can hold.
+	 *
+	 * @return void
+	 */
+	public function testADayBookingWithImpossibleHoursIsRefused(): void {
+		$cases = [
+			[['date' => '2026-05-04'], 'uren nodig'],
+			[['date' => '2026-05-04', 'hours' => 0], 'groter dan nul'],
+			[['date' => '2026-05-04', 'hours' => -3], 'groter dan nul'],
+			[['date' => '2026-05-04', 'hours' => 25], '24 uur'],
+		];
+
+		foreach ($cases as [$payload, $needle]) {
+			$event = new ObjectCreatingEvent($this->entryEntity($payload));
+			$this->listener->handle($event);
+
+			$this->assertTrue(
+				$event->isPropagationStopped(),
+				'refused: '.json_encode($payload)
+			);
+			$this->assertStringContainsString(
+				$needle,
+				(string)$event->getErrors()['message'],
+				'refused for the right reason: '.json_encode($payload)
+			);
+		}
+
+	}//end testADayBookingWithImpossibleHoursIsRefused()
+
+	/**
 	 * HR entry: an explicit employeeId is taken as given and ITS identity is
 	 * stamped — not the acting user's.
 	 *
@@ -312,6 +471,11 @@ class TimeEntryStampListenerTest extends TestCase {
 
 		// Delete under a locked parent.
 		$event = new ObjectDeletingEvent($this->entryEntity($storedEntry, 'entry-1'));
+		$this->listener->handle($event);
+		$this->assertTrue($event->isPropagationStopped());
+
+		// A move out of the schema under a locked parent.
+		$event = new ObjectLeavingEvent($this->entryEntity($storedEntry, 'entry-1'));
 		$this->listener->handle($event);
 		$this->assertTrue($event->isPropagationStopped());
 
@@ -542,7 +706,9 @@ class TimeEntryStampListenerTest extends TestCase {
 			gateway: $gateway,
 			userSession: $session,
 			marker: new InternalWriteMarker(),
-			logger: new NullLogger()
+			logger: new NullLogger(),
+			hoursDeriver: new TimeEntryHoursDeriver(),
+			activities: new TimeActivityCatalog(store: $gateway)
 		);
 
 		$event = new ObjectCreatingEvent($this->entryEntity([
@@ -555,5 +721,172 @@ class TimeEntryStampListenerTest extends TestCase {
 		$this->assertTrue($event->isPropagationStopped());
 		$this->assertStringContainsString('niet worden verwerkt', (string)$event->getErrors()['message']);
 	}//end testInfrastructureFailureFailsClosed()
+
+	/**
+	 * A timer start is stamped with the timer marker, not collapsed to manual.
+	 *
+	 * THE DEFECT THIS PINS. `origin` is stamped through an allowlist, and the
+	 * allowlist did not contain `timer`. A started timer was therefore stored as
+	 * `manual`, and `RunningTimerService` looks a running timer up BY that
+	 * marker, so the entry it had just written was invisible to it. The timer
+	 * ran, no second start was ever refused, and every layer reported success.
+	 * Found by an e2e assertion on the stored row, not by any check that read
+	 * the response.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/hours-leaf/spec.md#requirement-an-entry-without-an-end-is-a-running-timer-not-a-defective-booking
+	 */
+	public function testATimerStartIsStampedWithTheTimerMarker(): void {
+		$event = new ObjectCreatingEvent($this->entryEntity([
+			'startedAt' => '2026-05-04T09:00:00Z',
+			'origin' => 'timer',
+			'domainObjectType' => 'dossiq:case',
+			'domainObjectRef' => 'case-uuid',
+		]));
+
+		$this->listener->handle($event);
+
+		$this->assertFalse($event->isPropagationStopped(), 'A running timer is a legitimate write.');
+		$modified = $event->getModifiedData();
+		$this->assertSame('timer', $modified['origin'], 'Without the marker the running timer is invisible to its own lookup.');
+		$this->assertSame(0.0, $modified['hours'], 'Work that has not finished is worth zero hours.');
+	}//end testATimerStartIsStampedWithTheTimerMarker()
+
+	/**
+	 * A FINISHED booking cannot dress itself up as a timer.
+	 *
+	 * The marker decides which rows the one-timer-per-user rule looks at, so a
+	 * closed entry carrying it would be counted as a timer that can never be
+	 * stopped.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/hours-leaf/spec.md#requirement-an-entry-without-an-end-is-a-running-timer-not-a-defective-booking
+	 */
+	public function testAFinishedBookingClaimingTheTimerMarkerIsStampedManual(): void {
+		$event = new ObjectCreatingEvent($this->entryEntity([
+			'startedAt' => '2026-05-04T09:00:00Z',
+			'endedAt' => '2026-05-04T11:00:00Z',
+			'origin' => 'timer',
+		]));
+
+		$this->listener->handle($event);
+
+		$modified = $event->getModifiedData();
+		$this->assertSame('manual', $modified['origin'], 'Provenance is a claim an employee does not get to make freely.');
+		$this->assertSame(2.0, $modified['hours']);
+	}//end testAFinishedBookingClaimingTheTimerMarkerIsStampedManual()
+
+
+	/**
+	 * Golden matrix of the parent lock: which writes land on which timesheet
+	 * and which are refused, so the guard order is pinned in one place.
+	 *
+	 * @return void
+	 */
+	public function testTheParentLockMatrix(): void {
+		$this->store->seed('Timesheet', 'ts-draft', ['employeeId' => 'employee-jansen', 'period' => '2026-05', 'status' => 'draft']);
+		$this->store->seed('Timesheet', 'ts-rejected', ['employeeId' => 'employee-jansen', 'period' => '2026-05', 'status' => 'rejected']);
+		$this->store->seed('Timesheet', 'ts-approved', ['employeeId' => 'employee-jansen', 'period' => '2026-04', 'status' => 'approved']);
+		$stored = ['employeeId' => 'employee-jansen', 'timesheetId' => 'ts-draft', 'startedAt' => '2026-05-04T09:00:00Z', 'endedAt' => '2026-05-04T17:00:00Z'];
+		$outcome = function (array $incoming, ?array $old): array {
+			$event = ($old === null)
+				? new ObjectCreatingEvent($this->entryEntity($incoming))
+				: new ObjectUpdatingEvent($this->entryEntity($incoming, 'entry-1'), $this->entryEntity($old, 'entry-1'));
+			$this->listener->handle($event);
+			return $event->isPropagationStopped() === true ? ['refused'] : ['landed', $event->getModifiedData()['timesheetId'] ?? null];
+		};
+
+		$this->assertSame(
+			[
+				'update keeps its parent' => ['landed', 'ts-draft'],
+				'update without a parent keeps the stored one' => ['landed', 'ts-draft'],
+				'reparent to a rejected timesheet' => ['landed', 'ts-rejected'],
+				'reparent to an approved timesheet' => ['refused'],
+				'update under an approved parent' => ['refused'],
+				'create without a parent finds the draft' => ['landed', 'ts-draft'],
+				'create onto an approved timesheet' => ['refused'],
+			],
+			[
+				'update keeps its parent' => $outcome(array_merge($stored, ['description' => 'x']), $stored),
+				'update without a parent keeps the stored one' => $outcome(array_diff_key($stored, ['timesheetId' => true]), $stored),
+				'reparent to a rejected timesheet' => $outcome(array_merge($stored, ['timesheetId' => 'ts-rejected']), $stored),
+				'reparent to an approved timesheet' => $outcome(array_merge($stored, ['timesheetId' => 'ts-approved']), $stored),
+				'update under an approved parent' => $outcome(array_merge($stored, ['timesheetId' => 'ts-draft']), array_merge($stored, ['timesheetId' => 'ts-approved'])),
+				'create without a parent finds the draft' => $outcome(array_diff_key($stored, ['timesheetId' => true]), null),
+				'create onto an approved timesheet' => $outcome(array_merge($stored, ['timesheetId' => 'ts-approved']), null),
+			]
+		);
+	}//end testTheParentLockMatrix()
+	/**
+	 * A new entry on a draft timesheet carries approvalState draft, and a
+	 * client-sent approved state and approval time are overwritten
+	 * (time-entry-approval-state D2).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/time-entry-approval-state/spec.md#Requirement:-A-time-entry-SHALL-carry-the-approval-state-of-its-timesheet-(REQ-TAS-001)
+	 */
+	public function testAClientCannotApproveItsOwnEntry(): void {
+		$event = new ObjectCreatingEvent($this->entryEntity([
+			'startedAt' => '2026-09-07T09:00:00Z',
+			'endedAt' => '2026-09-07T13:00:00Z',
+			'approvalState' => 'approved',
+			'approvedAt' => '2026-09-07T13:00:00Z',
+		]));
+
+		$this->listener->handle($event);
+
+		$this->assertFalse($event->isPropagationStopped());
+		$modified = $event->getModifiedData();
+		$this->assertSame('draft', $modified['approvalState']);
+		$this->assertArrayHasKey('approvedAt', $modified);
+		$this->assertNull($modified['approvedAt']);
+	}//end testAClientCannotApproveItsOwnEntry()
+
+	/**
+	 * An entry written under a rejected timesheet carries approvalState
+	 * rejected, on create and on update.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/time-entry-approval-state/spec.md#Requirement:-A-time-entry-SHALL-carry-the-approval-state-of-its-timesheet-(REQ-TAS-001)
+	 */
+	public function testAnEntryOnARejectedTimesheetCarriesRejected(): void {
+		$this->store->seed('Timesheet', 'ts-rejected', [
+			'employeeId' => 'employee-jansen',
+			'period' => '2026-09',
+			'status' => 'rejected',
+		]);
+
+		$create = new ObjectCreatingEvent($this->entryEntity([
+			'startedAt' => '2026-09-08T09:00:00Z',
+			'endedAt' => '2026-09-08T12:00:00Z',
+			'approvalState' => 'draft',
+		]));
+		$this->listener->handle($create);
+
+		$this->assertFalse($create->isPropagationStopped());
+		$this->assertSame('ts-rejected', $create->getModifiedData()['timesheetId']);
+		$this->assertSame('rejected', $create->getModifiedData()['approvalState']);
+
+		$stored = [
+			'employeeId' => 'employee-jansen',
+			'timesheetId' => 'ts-rejected',
+			'startedAt' => '2026-09-08T09:00:00Z',
+			'endedAt' => '2026-09-08T12:00:00Z',
+			'approvalState' => 'draft',
+		];
+		$update = new ObjectUpdatingEvent(
+			$this->entryEntity(array_merge($stored, ['endedAt' => '2026-09-08T13:00:00Z', 'approvalState' => 'approved']), 'entry-1'),
+			$this->entryEntity($stored, 'entry-1')
+		);
+		$this->listener->handle($update);
+
+		$this->assertFalse($update->isPropagationStopped());
+		$this->assertSame('rejected', $update->getModifiedData()['approvalState']);
+		$this->assertNull($update->getModifiedData()['approvedAt']);
+	}//end testAnEntryOnARejectedTimesheetCarriesRejected()
 
 }//end class

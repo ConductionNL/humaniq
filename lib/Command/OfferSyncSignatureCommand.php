@@ -24,14 +24,14 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/offer-esign/specs/offer-esign/spec.md#REQ-OFFR-006
+ * @spec openspec/specs/offer-esign/spec.md#REQ-OFFR-006
  */
 
 declare(strict_types=1);
 
 namespace OCA\Humaniq\Command;
 
-use OCA\Humaniq\Service\OfferEsignService;
+use OCA\Humaniq\Kernel\Contracts\OfferEsignServiceInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -50,10 +50,10 @@ class OfferSyncSignatureCommand extends Command {
 	private const FAILURE_STATUSES = ['failed', 'usage-error'];
 
 	/**
-	 * @param OfferEsignService $service The offer-letter + e-signature service.
+	 * @param OfferEsignServiceInterface $service The offer-letter + e-signature service.
 	 */
 	public function __construct(
-		private readonly OfferEsignService $service,
+		private readonly OfferEsignServiceInterface $service,
 	) {
 		parent::__construct();
 
@@ -82,13 +82,10 @@ class OfferSyncSignatureCommand extends Command {
 	 *
 	 * @return int 0 when every polled Application ends synced/skipped-no-docudesk/not-found, 1 when any ends failed/usage-error.
 	 *
-	 * @spec openspec/changes/offer-esign/specs/offer-esign/spec.md#REQ-OFFR-006
+	 * @spec openspec/specs/offer-esign/spec.md#REQ-OFFR-006
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
-		$applicationOption = $input->getOption('application');
-		$applicationId = (is_string($applicationOption) === true && trim($applicationOption) !== '') ? trim($applicationOption) : null;
-
-		$results = $this->service->syncSignatureStatus($applicationId);
+		$results = $this->service->syncSignatureStatus(CommandOptions::trimmed($input, 'application'));
 
 		$output->writeln('<info>Humaniq offer-signature sync</info>');
 
@@ -97,28 +94,27 @@ class OfferSyncSignatureCommand extends Command {
 			return 0;
 		}
 
-		$failed = 0;
-		foreach ($results as $result) {
-			$status = (string)$result['status'];
-			$line = sprintf(
-				'  application %s: %s — %s',
-				(string)$result['applicationId'],
-				$status,
-				(string)$result['message']
-			);
-
-			if (in_array($status, self::FAILURE_STATUSES, true) === true) {
-				$failed++;
-				$output->writeln('<error>' . $line . '</error>');
-				continue;
-			}
-
-			$output->writeln($line);
-		}
-
-		$output->writeln(sprintf('  %d sollicitatie(s) verwerkt, %d mislukt.', count($results), $failed));
-
-		return $failed > 0 ? 1 : 0;
+		return (new OutcomeReport($output, '  %d sollicitatie(s) verwerkt, %d mislukt.'))
+			->failingOn(self::FAILURE_STATUSES)
+			->exitCode($results, self::describeOutcome(...));
 	}//end execute()
+
+	/**
+	 * The report line for one application's outcome.
+	 *
+	 * @param array<string, mixed> $result The outcome.
+	 * @param string               $status The outcome's status.
+	 *
+	 * @return string
+	 */
+	private static function describeOutcome(array $result, string $status): string {
+		return sprintf(
+			'  application %s: %s — %s',
+			(string)$result['applicationId'],
+			$status,
+			(string)$result['message']
+		);
+
+	}//end describeOutcome()
 
 }//end class

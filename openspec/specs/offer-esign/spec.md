@@ -15,9 +15,7 @@ built_by: openspec/changes/archive/2026-07-15-offer-esign
 
 Close the MVP gap the `Application.aanbieden` transition's own docblock names ("An offer is extended to the candidate. No offer-letter generation/e-signature in the MVP."): generate a real offer-letter PDF via docudesk from `Application`+`Vacancy` data and raise a real docudesk signing request, tracked directly on the `Application` object (`offerLetterFileId`/`offerSigningRequestId`/`offerSigningStatus`), duck-typed optional and idempotent — while stating plainly what this change does NOT claim: candidate self-service signing completion, webhook-driven status updates, and auto-hire on completion all stay explicitly out of scope.
 
-## ADDED Requirements
-
-@e2e exclude backend occ/service/controller change plus declarative manifest action; humaniq has no app-level e2e suite yet (tracked by active change humaniq-test-coverage-baseline)
+## Requirements
 
 ### Requirement: `Application` SHALL gain additive offer-signing tracking fields (REQ-OFFR-001)
 
@@ -150,6 +148,9 @@ Neither `requestSignature()` nor `syncSignatureStatus(?string $applicationId=nul
 `lib/Settings/register.d/hr-ats.json` SHALL gain one Application seed, `application-voorbeeld-aanbod` (candidate "Sanne Voorbeeld", referencing the existing seeded `vacancy-vue-developer`, `status: aanbod`, `offerLetterFileId: null`, `offerSigningRequestId: null`, `offerSigningStatus: null`) — the concrete, not-yet-attempted example the new command and manifest action exercise. The three existing seeded Applications (`application-voorbeeld-nieuw`/`-afgewezen`/`-aangenomen`) SHALL remain untouched.
 
 #### Scenario: Idempotent seed
+
+@e2e exclude pure data rule: what the register stores (schema, seed, import, version), no screen of its own
+
 - **WHEN** the register Repair import runs twice
 - **THEN** `application-voorbeeld-aanbod` exists exactly once, and the three pre-existing seeded Applications are unchanged
 

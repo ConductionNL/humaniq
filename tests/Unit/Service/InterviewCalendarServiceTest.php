@@ -31,18 +31,27 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/interview-scheduling/specs/interview-scheduling/spec.md
+ * @spec openspec/specs/interview-scheduling/spec.md
  */
 
 declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Service;
 
+use OCA\Humaniq\Service\CalendarSettings;
 use OCA\Humaniq\Service\InterviewCalendarService;
+use OCA\Humaniq\Service\InterviewRepository;
 use OCA\Humaniq\Service\SettingsService;
+use OCA\Humaniq\Tests\Unit\Support\AppConfigValues;
+use OCP\AppFramework\Services\IAppConfig;
+use OCP\Calendar\IManager;
+use OCP\IUser;
+use OCP\IUserManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * A duck-typed CalDavBackend double: one in-memory calendar, keyed by
@@ -295,7 +304,7 @@ class InterviewIncompleteCalDavBackend {
 /**
  * Tests for InterviewCalendarService.
  *
- * @spec openspec/changes/interview-scheduling/specs/interview-scheduling/spec.md
+ * @spec openspec/specs/interview-scheduling/spec.md
  */
 class InterviewCalendarServiceTest extends TestCase {
 
@@ -371,7 +380,9 @@ class InterviewCalendarServiceTest extends TestCase {
 			 *
 			 * @return array<string, mixed>|null
 			 */
-			public function find(string $id, ?string $register = null, ?string $schema = null): ?array {
+			public function find(string $id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true): ?array {
+				$register = $options?->register;
+				$schema = $options?->schema;
 				$targetSchema = $schema ?? $this->schema;
 				foreach (($this->rowsBySchema[$targetSchema] ?? []) as $row) {
 					if ((string)($row['id'] ?? '') === $id) {
@@ -392,7 +403,10 @@ class InterviewCalendarServiceTest extends TestCase {
 			 *
 			 * @return array<string, mixed>
 			 */
-			public function saveObject(array $object, string $register, string $schema, ?string $uuid = null, bool $_rbac = true, bool $_multitenancy = true): array {
+			public function saveObject(array $object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true, bool $_multitenancy = true): array {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$this->saveObjectCalls[] = ['object' => $object, 'schema' => $schema, 'uuid' => $uuid];
 
 				$id = ($uuid ?? (string)($object['id'] ?? ''));
@@ -455,6 +469,8 @@ class InterviewCalendarServiceTest extends TestCase {
 	 * @param bool $calendarExists Whether the fake calendar resolves.
 	 * @param object|null $backendOverride A CalDavBackend double to use instead of InterviewFakeCalDavBackend.
 	 * @param object|null $objectServiceOverride A fake ObjectService to reuse instead of building a fresh one (carries persisted writes forward across two sync() calls).
+	 * @param IUserManager|null $users Names the interviewers as attendees.
+	 * @param IManager|null $calendarManager Delivers an event to its attendees' own calendars.
 	 *
 	 * @return array{0: InterviewCalendarService, 1: InterviewFakeCalDavBackend|object, 2: object}
 	 */
@@ -465,6 +481,8 @@ class InterviewCalendarServiceTest extends TestCase {
 		bool $calendarExists = true,
 		?object $backendOverride = null,
 		?object $objectServiceOverride = null,
+		?IUserManager $users = null,
+		?IManager $calendarManager = null,
 	): array {
 		$fakeObjects = ($objectServiceOverride ?? $this->fakeObjectService($rowsBySchema));
 		$fakeBackend = ($backendOverride ?? new InterviewFakeCalDavBackend($principal, $calendarUri, 1, $calendarExists));
@@ -490,12 +508,11 @@ class InterviewCalendarServiceTest extends TestCase {
 		// createMock() answers a bool method with false, so without this the
 		// guard trips and the test fails on a missing app, not on its subject.
 		$settings->method('isOpenRegisterAvailable')->willReturn(true);
-		$settings->method('getInterviewCalendarPrincipal')->willReturn($principal);
-		$settings->method('getInterviewCalendarUri')->willReturn($calendarUri);
+		$calendars = new CalendarSettings(AppConfigValues::answer($this->createMock(IAppConfig::class), ['interview_calendar_principal' => $principal, 'interview_calendar_uri' => $calendarUri]));
 
 		$logger = $this->createMock(LoggerInterface::class);
 
-		return [new InterviewCalendarService($container, $settings, $logger), $fakeBackend, $fakeObjects];
+		return [new InterviewCalendarService($container, $calendars, new InterviewRepository($container, $settings, $logger), $logger, $users, $calendarManager), $fakeBackend, $fakeObjects];
 	}//end service()
 
 	/**
@@ -637,7 +654,7 @@ class InterviewCalendarServiceTest extends TestCase {
 		[$service, $backend, $objects] = $this->service(
 			[
 				'Interview' => [$this->scheduledInterview()],
-				'Application' => [$this->application()],
+				'job-application' => [$this->application()],
 				'Vacancy' => [$this->vacancy()],
 			]
 		);
@@ -673,6 +690,36 @@ class InterviewCalendarServiceTest extends TestCase {
 	}//end testFirstSyncCreatesAndStampsTheUid()
 
 	/**
+	 * REQ-INTV-010: with the user and calendar managers wired in, the
+	 * interviewers become attendees; without a scheduling calendar for the
+	 * target the event is still written through the backend.
+	 *
+	 * @return void
+	 */
+	public function testWiredManagersNameTheInterviewersAsAttendees(): void {
+		$user = $this->createMock(IUser::class);
+		$user->method('getDisplayName')->willReturn('Els Bakker');
+		$user->method('getEMailAddress')->willReturn('els@example.nl');
+		$users = $this->createMock(IUserManager::class);
+		$users->method('get')->willReturnCallback(static fn (string $uid): ?IUser => ($uid === 'els' ? $user : null));
+		$calendarManager = $this->createMock(IManager::class);
+		$calendarManager->expects($this->once())->method('getCalendarsForPrincipal')->willReturn([]);
+
+		[$service, $backend] = $this->service(
+			[
+				'Interview' => [$this->scheduledInterview(['interviewers' => ['els']])],
+				'job-application' => [$this->application()],
+				'Vacancy' => [$this->vacancy()],
+			],
+			users: $users,
+			calendarManager: $calendarManager
+		);
+
+		$this->assertSame('created', $this->findOutcome($service->sync(), 'intv-1')['status']);
+		$this->assertStringContainsString('mailto:els@example.nl', $backend->calendarData('hrmq-interview-intv-1.ics'));
+	}//end testWiredManagersNameTheInterviewersAsAttendees()
+
+	/**
 	 * REQ-INTV-003 Scenario "Second consecutive sync with no changes is a
 	 * no-op": zero calendar writes AND zero further saveObject() calls once
 	 * the UID is already stored.
@@ -682,7 +729,7 @@ class InterviewCalendarServiceTest extends TestCase {
 	public function testSecondConsecutiveSyncIsANoOp(): void {
 		$rows = [
 			'Interview' => [$this->scheduledInterview()],
-			'Application' => [$this->application()],
+			'job-application' => [$this->application()],
 			'Vacancy' => [$this->vacancy()],
 		];
 		[$service, $backend, $objects] = $this->service($rows);
@@ -713,7 +760,7 @@ class InterviewCalendarServiceTest extends TestCase {
 	public function testReschedulingUpdatesTheSameEventNeverDuplicates(): void {
 		$rows = [
 			'Interview' => [$this->scheduledInterview()],
-			'Application' => [$this->application()],
+			'job-application' => [$this->application()],
 			'Vacancy' => [$this->vacancy()],
 		];
 		[$service, $backend, $objects] = $this->service($rows);
@@ -753,7 +800,7 @@ class InterviewCalendarServiceTest extends TestCase {
 	public function testCancellingRemovesTheEvent(): void {
 		$rows = [
 			'Interview' => [$this->scheduledInterview()],
-			'Application' => [$this->application()],
+			'job-application' => [$this->application()],
 			'Vacancy' => [$this->vacancy()],
 		];
 		[$service, $backend, $objects] = $this->service($rows);
@@ -802,7 +849,7 @@ class InterviewCalendarServiceTest extends TestCase {
 	public function testCompletingLeavesTheEventInPlace(): void {
 		$rows = [
 			'Interview' => [$this->scheduledInterview()],
-			'Application' => [$this->application()],
+			'job-application' => [$this->application()],
 			'Vacancy' => [$this->vacancy()],
 		];
 		[$service, $backend, $objects] = $this->service($rows);
@@ -863,7 +910,7 @@ class InterviewCalendarServiceTest extends TestCase {
 		[$service, $backend] = $this->service(
 			[
 				'Interview' => [$this->scheduledInterview()],
-				'Application' => [$this->application()],
+				'job-application' => [$this->application()],
 				'Vacancy' => [$this->vacancy()],
 			]
 		);
@@ -890,7 +937,7 @@ class InterviewCalendarServiceTest extends TestCase {
 		[$service, $backend] = $this->service(
 			[
 				'Interview' => [$this->scheduledInterview(['interviewers' => 'Els Bakker, Jan Smit'])],
-				'Application' => [$this->application()],
+				'job-application' => [$this->application()],
 				'Vacancy' => [$this->vacancy()],
 			]
 		);
@@ -929,7 +976,7 @@ class InterviewCalendarServiceTest extends TestCase {
 				$this->scheduledInterview(['id' => 'intv-march', 'scheduledStart' => '2026-03-20T09:00:00+00:00', 'scheduledEnd' => '2026-03-20T10:00:00+00:00']),
 				$this->scheduledInterview(['id' => 'intv-august', 'scheduledStart' => '2026-08-03T10:00:00+00:00', 'scheduledEnd' => '2026-08-03T11:00:00+00:00']),
 			],
-			'Application' => [$this->application()],
+			'job-application' => [$this->application()],
 			'Vacancy' => [$this->vacancy()],
 		];
 
@@ -966,7 +1013,7 @@ class InterviewCalendarServiceTest extends TestCase {
 		[$service, ] = $this->service(
 			[
 				'Interview' => [$this->scheduledInterview()],
-				'Application' => [$this->application()],
+				'job-application' => [$this->application()],
 				'Vacancy' => [$this->vacancy()],
 			],
 			backendOverride: $backend
@@ -1020,7 +1067,7 @@ class InterviewCalendarServiceTest extends TestCase {
 		[$service, $backend] = $this->service(
 			[
 				'Interview' => [$this->scheduledInterview()],
-				'Application' => [$this->application()],
+				'job-application' => [$this->application()],
 				'Vacancy' => [$this->vacancy()],
 			]
 		);

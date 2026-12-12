@@ -3,6 +3,9 @@
 /**
  * ADR-083 guard contract
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Twenty-nine classes reach OpenRegister through a private `objectService()`
  * that establishes availability first. Every one of those guards had its
  * refusing branch executed by NOTHING: the whole suite stubs
@@ -28,9 +31,6 @@
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
  *
  * @link https://conduction.nl
  *
@@ -70,7 +70,6 @@ class OpenRegisterGuardContractTest extends TestCase {
 			'OCA\Humaniq\Controller\AvgDsrController',
 			'OCA\Humaniq\Controller\CompController',
 			'OCA\Humaniq\Controller\DocumentController',
-			'OCA\Humaniq\Controller\EmployerCostRateController',
 			'OCA\Humaniq\Controller\LeaveController',
 			'OCA\Humaniq\Controller\LoonbeslagController',
 			'OCA\Humaniq\Controller\PayrollController',
@@ -80,9 +79,10 @@ class OpenRegisterGuardContractTest extends TestCase {
 			'OCA\Humaniq\Service\AvgDsrRequestStore',
 			'OCA\Humaniq\Service\AvgDsrService',
 			'OCA\Humaniq\Service\CompAdjustmentService',
+			'OCA\Humaniq\Service\CostRateAccess',
 			'OCA\Humaniq\Service\HrDocumentService',
 			'OCA\Humaniq\Service\InterviewRepository',
-			'OCA\Humaniq\Service\JurisdictionPackService',
+			'OCA\Humaniq\Service\LeaveBalanceProjectionService',
 			'OCA\Humaniq\Service\LeaveBuySellSettlementService',
 			'OCA\Humaniq\Service\LeaveCalendarService',
 			'OCA\Humaniq\Service\ObligationsService',
@@ -91,9 +91,14 @@ class OpenRegisterGuardContractTest extends TestCase {
 			'OCA\Humaniq\Service\PayrollGLPostService',
 			'OCA\Humaniq\Service\PayrollMutationService',
 			'OCA\Humaniq\Service\PayrollNetPayService',
+			'OCA\Humaniq\Service\WageTaxRemittanceService',
+			'OCA\Humaniq\Service\ShillinqPayables',
 			'OCA\Humaniq\Service\PayrollReproduceService',
+			'OCA\Humaniq\Service\FinalLeavePayoutService',
 			'OCA\Humaniq\Service\PayrollRunService',
+			'OCA\Humaniq\Service\PayslipLineageService',
 			'OCA\Humaniq\Service\ReceiptExtractionRepository',
+			'OCA\Humaniq\Service\RetentionExpiryService',
 			'OCA\Humaniq\Service\RetroAdjustmentService',
 			'OCA\Humaniq\Service\WkrService',
 		];
@@ -170,6 +175,15 @@ class OpenRegisterGuardContractTest extends TestCase {
 			}
 
 			$source = (string)file_get_contents($file->getPathname());
+			if (preg_match('/^trait /m', $source) === 1) {
+				continue;
+			}
+
+			if (preg_match('/^\tuse (ResolvesObjectService|ResolvesObjectServiceWithReload|ResolvesObjectServiceThroughCaller);$/m', $source) === 1) {
+				$found[] = $file->getPathname();
+				continue;
+			}
+
 			$start = strpos($source, 'private function objectService()');
 			if ($start === false) {
 				continue;

@@ -25,14 +25,14 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/asset-management/spec.md#REQ-AST-008
+ * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
  */
 
 declare(strict_types=1);
 
 namespace OCA\Humaniq\Command;
 
-use OCA\Humaniq\Service\AssetDialectMigrationService;
+use OCA\Humaniq\Kernel\Contracts\AssetDialectMigrationServiceInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -43,12 +43,12 @@ use Symfony\Component\Console\Output\OutputInterface;
 class AssetsMigrateDialectCommand extends Command {
 
 	/**
-	 * @param AssetDialectMigrationService $migrationService The migration.
+	 * @param AssetDialectMigrationServiceInterface $migrationService The migration.
 	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/asset-management/spec.md#REQ-AST-008
+	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
 	 */
 	public function __construct(
-		private readonly AssetDialectMigrationService $migrationService,
+		private readonly AssetDialectMigrationServiceInterface $migrationService,
 	) {
 		parent::__construct();
 
@@ -57,7 +57,7 @@ class AssetsMigrateDialectCommand extends Command {
 	/**
 	 * @return void
 	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/asset-management/spec.md#REQ-AST-008
+	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
 	 */
 	protected function configure(): void {
 		$this->setName('humaniq:assets:migrate-dialect')
@@ -77,7 +77,7 @@ class AssetsMigrateDialectCommand extends Command {
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter)
 	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/asset-management/spec.md#REQ-AST-008
+	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$report = $this->migrationService->migrate();

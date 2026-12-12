@@ -22,9 +22,9 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/functiehuis-hr21/specs/functiehuis-hr21/spec.md#REQ-HR21-001
- * @spec openspec/changes/functiehuis-hr21/specs/functiehuis-hr21/spec.md#REQ-HR21-003
- * @spec openspec/changes/functiehuis-hr21/specs/functiehuis-hr21/spec.md#REQ-HR21-005
+ * @spec openspec/specs/functiehuis-hr21/spec.md#REQ-HR21-001
+ * @spec openspec/specs/functiehuis-hr21/spec.md#REQ-HR21-003
+ * @spec openspec/specs/functiehuis-hr21/spec.md#REQ-HR21-005
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Tests for NlHr21Checks, driven through the real RuleEngine.
  *
- * @spec openspec/changes/functiehuis-hr21/specs/functiehuis-hr21/spec.md#REQ-HR21-003
+ * @spec openspec/specs/functiehuis-hr21/spec.md#REQ-HR21-003
  */
 class NlHr21ChecksTest extends TestCase {
 
@@ -108,10 +108,10 @@ class NlHr21ChecksTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/functiehuis-hr21/specs/functiehuis-hr21/spec.md#REQ-HR21-003
+	 * @spec openspec/specs/functiehuis-hr21/spec.md#REQ-HR21-003
 	 */
 	public function testSchaalConsistentieCheckIsReachableFromTheEngine(): void {
-		$this->assertArrayHasKey('nl-hr21-schaal-consistentie', (NlHr21Checks::checks()['EmploymentContract'] ?? []));
+		$this->assertArrayHasKey('nl-hr21-schaal-consistentie', (NlHr21Checks::tables()['EmploymentContract'] ?? []));
 		$this->assertContains('nl-hr21-schaal-consistentie', RuleEngine::checkedRuleIds());
 
 	}//end testSchaalConsistentieCheckIsReachableFromTheEngine()
@@ -122,7 +122,7 @@ class NlHr21ChecksTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/functiehuis-hr21/specs/functiehuis-hr21/spec.md#REQ-HR21-003
+	 * @spec openspec/specs/functiehuis-hr21/spec.md#REQ-HR21-003
 	 */
 	public function testMismatchedSchaalRaisesMandatoryViolation(): void {
 		$contract = ['normfunctieId' => 'nf-1', 'caoSchaal' => '6'];
@@ -148,7 +148,7 @@ class NlHr21ChecksTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/functiehuis-hr21/specs/functiehuis-hr21/spec.md#REQ-HR21-003
+	 * @spec openspec/specs/functiehuis-hr21/spec.md#REQ-HR21-003
 	 */
 	public function testMatchingSchaalPasses(): void {
 		$contract = ['normfunctieId' => 'nf-1', 'caoSchaal' => '8'];
@@ -164,7 +164,7 @@ class NlHr21ChecksTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/functiehuis-hr21/specs/functiehuis-hr21/spec.md#REQ-HR21-003
+	 * @spec openspec/specs/functiehuis-hr21/spec.md#REQ-HR21-003
 	 */
 	public function testNullNormfunctieIdIsVacuous(): void {
 		$contract = ['normfunctieId' => null, 'caoSchaal' => '6'];
@@ -180,7 +180,7 @@ class NlHr21ChecksTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/functiehuis-hr21/specs/functiehuis-hr21/spec.md#REQ-HR21-003
+	 * @spec openspec/specs/functiehuis-hr21/spec.md#REQ-HR21-003
 	 */
 	public function testUnresolvableNormfunctieIsVacuous(): void {
 		$contract = ['normfunctieId' => 'no-such-normfunctie', 'caoSchaal' => '6'];
@@ -197,7 +197,7 @@ class NlHr21ChecksTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/functiehuis-hr21/specs/functiehuis-hr21/spec.md#REQ-HR21-003
+	 * @spec openspec/specs/functiehuis-hr21/spec.md#REQ-HR21-003
 	 */
 	public function testUnverifiedMappingIsVacuousEvenOnMismatch(): void {
 		$contract = ['normfunctieId' => 'nf-1', 'caoSchaal' => '6'];
@@ -217,7 +217,7 @@ class NlHr21ChecksTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/functiehuis-hr21/specs/functiehuis-hr21/spec.md#REQ-HR21-001
+	 * @spec openspec/specs/functiehuis-hr21/spec.md#REQ-HR21-001
 	 */
 	public function testSeedIsIllustrativeSubsetWithOneDocumentedVerifiedException(): void {
 		$rows = (NlHr21Checks::seedObjects()['Normfunctie'] ?? []);
@@ -254,7 +254,7 @@ class NlHr21ChecksTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/functiehuis-hr21/specs/functiehuis-hr21/spec.md#REQ-HR21-005
+	 * @spec openspec/specs/functiehuis-hr21/spec.md#REQ-HR21-005
 	 */
 	public function testSeedSpansMultipleHoofdprocessen(): void {
 		$rows = (NlHr21Checks::seedObjects()['Normfunctie'] ?? []);
@@ -273,7 +273,7 @@ class NlHr21ChecksTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/functiehuis-hr21/specs/functiehuis-hr21/spec.md#REQ-HR21-001
+	 * @spec openspec/specs/functiehuis-hr21/spec.md#REQ-HR21-001
 	 */
 	public function testSeedObjectsIsIdempotentAcrossCalls(): void {
 		$first = NlHr21Checks::seedObjects();
@@ -285,5 +285,44 @@ class NlHr21ChecksTest extends TestCase {
 		$this->assertSame(count($codes), count(array_unique($codes)), 'no duplicate functiecode across repeated calls');
 
 	}//end testSeedObjectsIsIdempotentAcrossCalls()
+
+	/**
+	 * A live contract on a retired function is flagged, as recommended.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/functiehuis-hr21/spec.md#REQ-JFM-002
+	 */
+	public function testALiveContractOnARetiredFunctionIsFlagged(): void {
+		$contract = ['normfunctieId' => 'nf-1', 'startDate' => date('Y-m-d', strtotime('-1 year')), 'endDate' => null];
+		$context = ['hr21' => ['normfunctiesById' => ['nf-1' => ['caoSchaal' => '8', 'caoSchaalVerified' => false, 'status' => 'vervallen']]]];
+		$violations = RuleEngine::evaluate('EmploymentContract', $contract, $context);
+
+		$this->assertTrue($this->hasViolation($violations, 'nl-hr21-vervallen-functie'));
+		foreach ($violations as $violation) {
+			if ($violation->ruleId === 'nl-hr21-vervallen-functie') {
+				$this->assertSame('recommended', $violation->severity);
+			}
+		}
+
+	}//end testALiveContractOnARetiredFunctionIsFlagged()
+
+	/**
+	 * An active function, an ended contract and a function without a status pass.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/functiehuis-hr21/spec.md#REQ-JFM-002
+	 */
+	public function testActiveFunctionsAndEndedContractsPass(): void {
+		$live = ['normfunctieId' => 'nf-1', 'startDate' => '2020-01-01', 'endDate' => null];
+		$ended = ['normfunctieId' => 'nf-1', 'startDate' => '2020-01-01', 'endDate' => date('Y-m-d', strtotime('-1 day'))];
+		$retired = ['hr21' => ['normfunctiesById' => ['nf-1' => ['caoSchaal' => '8', 'status' => 'vervallen']]]];
+
+		$this->assertFalse($this->hasViolation(RuleEngine::evaluate('EmploymentContract', $live, ['hr21' => ['normfunctiesById' => ['nf-1' => ['caoSchaal' => '8', 'status' => 'actief']]]]), 'nl-hr21-vervallen-functie'));
+		$this->assertFalse($this->hasViolation(RuleEngine::evaluate('EmploymentContract', $live, ['hr21' => ['normfunctiesById' => ['nf-1' => ['caoSchaal' => '8']]]]), 'nl-hr21-vervallen-functie'));
+		$this->assertFalse($this->hasViolation(RuleEngine::evaluate('EmploymentContract', $ended, $retired), 'nl-hr21-vervallen-functie'));
+
+	}//end testActiveFunctionsAndEndedContractsPass()
 
 }//end class

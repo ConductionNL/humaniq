@@ -10,6 +10,7 @@ built_by: openspec/changes/archive/2026-07-13-performance-reviews-mvp
 **Scope**: humaniq
 **OpenSpec changes**:
 - [performance-reviews-mvp](../../changes/archive/2026-07-13-performance-reviews-mvp/) _(archived 2026-07-13)_ — `PerformanceReview` schema (goals inside the review, no Goal entity) with declarative concept→ingediend→besproken→vastgesteld/heropenen lifecycle, `NoSelfApprovalGuard` reuse on vaststellen, `nl-performance-dossiervorming` corpus rule + `NlPerformanceChecks` provider, EmployeeDetail Beoordelingen row + PerformanceReviewDetail + MijnBeoordelingen, seeded complete + intentionally incomplete reviews (kind: config)
+- [matrix-rows-without-a-requirement](../../changes/archive/2026-11-21-matrix-rows-without-a-requirement/) _(archived 2026-11-21)_ — adds the requirements above that the HR matrix rows named without one
 
 ## Purpose
 
@@ -106,7 +107,6 @@ The fragment `lib/Settings/register.d/hr-performance.json` SHALL declare `Perfor
 `src/manifest.json` SHALL add to `EmployeeDetail` an object-list widget `emp-reviews` ("Beoordelingen", icon `ClipboardAccountOutline`; schema `PerformanceReview`, filter `employeeId: @objectId`, sort `besprokenOp` desc, columns `cycleId`/`status`/`rating`/`besprokenOp`, `rowRoute: PerformanceReviewDetail`) as a full-width layout row inserted before the personnel-file Files leaf, which shifts down — the exact `emp-assignments` insertion pattern of the org-chart build. The row deliberately carries no `viewAllRoute`: there is no org-wide reviews index in the MVP (reviews are dossier-anchored per ADR-001 Rule 6; the per-cycle list lives on `ReviewCycleDetail`). The manifest SHALL further add `PerformanceReviewDetail` (detail over `PerformanceReview`, route `/reviews/:id`, **not** a menu child — the TimesheetDetail convention): a "Beoordeling" data widget (rating/sterktes/ontwikkelpunten/afspraken/goals/besprokenOp/vastgesteldDoor; exclude `employeeId`/`cycleId`/`reviewerId` — Related resolves them — and `userId`), a related widget, `lifecycleActions` exposing **exactly** `indienen`/`bespreken`/`vaststellen`/`heropenen` with Dutch labels, and an audit-history sidebar tab; a page `_note` documents the goals-inside-review decision and the guard on vaststellen. A deepLink `PerformanceReview` → `/apps/humaniq/reviews/{uuid}` is registered and `src/icons.js` registers `ClipboardAccountOutline`. No new menu group and no new top-level menu entry is created anywhere in this change. The manifest MUST validate (`npm run check:manifest`).
 
 #### Scenario: Dossier shows the employee's reviews
-@e2e exclude declarative widget wiring is covered by the shared CnPageRenderer library tests; app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 - **GIVEN** a seeded employee with one PerformanceReview
 - **WHEN** `EmployeeDetail` renders for that employee
 - **THEN** the "Beoordelingen" row lists the review and its row navigates to `PerformanceReviewDetail`
@@ -136,3 +136,24 @@ The fragment `lib/Settings/register.d/hr-performance.json` SHALL declare `Perfor
 #### Scenario: Idempotent seed
 - **WHEN** the register Repair import runs twice
 - **THEN** each review exists exactly once
+
+### Requirement: The employee SHALL sign off their own review (REQ-PRV-007)
+
+After the reviewer sets a review, the employee SHALL confirm they have read it, with an optional
+comment. The review SHALL record who signed and when on both sides. The employee's sign-off
+SHALL NOT change the rating or the agreements.
+
+Rows: `tal-review-forms` (humaniq matrix).
+
+#### Scenario: The employee signs a set review
+
+@e2e exclude Needs the reviewed employee signed in as a separate account; verified by ReviewSignOffGuardTest and ReviewSignOffStampListenerTest.
+- **GIVEN** a review in status `vastgesteld` for employee Sanne
+- **WHEN** Sanne signs it from `MijnBeoordelingen` with the comment "Agreed"
+- **THEN** the review records her sign-off with today's date and the comment, next to the reviewer's
+
+#### Scenario: Someone else cannot sign for the employee
+
+@e2e exclude Needs a second account; verified by ReviewSignOffGuardTest (anyone but the reviewed employee is refused).
+- **WHEN** a user who is not the review's employee tries to sign it as the employee
+- **THEN** the sign-off is refused and the review is unchanged

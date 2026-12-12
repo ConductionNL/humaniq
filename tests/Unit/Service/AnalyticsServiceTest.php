@@ -40,6 +40,7 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 
 use DateTimeImmutable;
 use OCA\Humaniq\Service\AbsenceRateService;
+use OCA\Humaniq\Service\AnalyticsCalculators;
 use OCA\Humaniq\Service\AnalyticsService;
 use OCA\Humaniq\Service\Percentile;
 use OCA\Humaniq\Service\SettingsService;
@@ -300,6 +301,136 @@ class AnalyticsServiceTest extends TestCase {
 	}//end approvalRecord()
 
 	/**
+	 * department-figures REQ-DPF-001: with an org unit the absence rate only
+	 * counts the people placed in that unit or its children.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/department-figures/spec.md#REQ-DPF-001
+	 */
+	public function testAUnitsAbsenceRateCountsOnlyItsOwnPeople(): void {
+		$thisMonth = $this->thisMonth();
+		$admin = ['administrationId' => 'ADM-001'];
+		$service = $this->buildService($this->unitFixture() + [
+			'EmploymentContract' => [
+				(['employeeId' => 'a', 'hoursPerWeek' => 40.0, 'startDate' => '2020-01-01', 'endDate' => null] + $admin),
+				(['employeeId' => 'b', 'hoursPerWeek' => 40.0, 'startDate' => '2020-01-01', 'endDate' => null] + $admin),
+			],
+			'SickLeaveCase' => [
+				(['employeeId' => 'b', 'firstSickDay' => $thisMonth . '-01', 'status' => 'gemeld'] + $admin),
+			],
+		]);
+
+		$team = $this->bucketFor($service->getTrends('absence-rate', 'quarter', 'ADM-001', ['id' => 'team', 'minimumMembers' => 0])['series'], $thisMonth);
+		$other = $this->bucketFor($service->getTrends('absence-rate', 'quarter', 'ADM-001', ['id' => 'other', 'minimumMembers' => 0])['series'], $thisMonth);
+		$all = $this->bucketFor($service->getTrends('absence-rate', 'quarter', 'ADM-001')['series'], $thisMonth);
+
+		$this->assertSame(0.0, $team['value']);
+		$this->assertSame(100.0, $other['value']);
+		$this->assertSame(50.0, $all['value']);
+	}//end testAUnitsAbsenceRateCountsOnlyItsOwnPeople()
+
+	/**
+	 * department-figures REQ-DPF-001: the absence-frequency metric, sick
+	 * reports per employee per year, across the administration.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/department-figures/spec.md#REQ-DPF-001
+	 */
+	public function testAbsenceFrequencyIsAMetric(): void {
+		$thisMonth = $this->thisMonth();
+		$admin = ['administrationId' => 'ADM-001'];
+		$service = $this->buildService([
+			'EmploymentContract' => [
+				(['employeeId' => 'a', 'hoursPerWeek' => 40.0, 'startDate' => '2020-01-01', 'endDate' => null] + $admin),
+				(['employeeId' => 'b', 'hoursPerWeek' => 40.0, 'startDate' => '2020-01-01', 'endDate' => null] + $admin),
+			],
+			'SickLeaveCase' => [
+				(['employeeId' => 'b', 'firstSickDay' => $thisMonth . '-02', 'status' => 'gemeld'] + $admin),
+			],
+		]);
+
+		$result = $service->getTrends('absence-frequency', 'quarter', 'ADM-001');
+		$days = (int)(new \DateTimeImmutable($thisMonth . '-01'))->format('t');
+
+		$bucket = $this->bucketFor($result['series'], $thisMonth);
+		$this->assertSame(round((0.5 * 365 / $days), 2), $bucket['value']);
+	}//end testAbsenceFrequencyIsAMetric()
+
+	/**
+	 * department-figures REQ-DPF-001: a unit's wage cost is its people's
+	 * payslips plus the run's employer charge share.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/department-figures/spec.md#REQ-DPF-001
+	 */
+	public function testAUnitsWageCostComesFromItsPeoplesPayslips(): void {
+		$thisMonth = $this->thisMonth();
+		$admin = ['administrationId' => 'ADM-001'];
+		$service = $this->buildService($this->unitFixture() + [
+			'PayrollRun' => [
+				(['id' => 'run-1', 'period' => $thisMonth, 'status' => 'posted', 'totalGross' => 5000.0, 'totalEmployerCharges' => 1000.0] + $admin),
+			],
+			'Payslip' => [
+				(['employeeId' => 'a', 'payrollRunId' => 'run-1', 'grossPay' => 3000.0] + $admin),
+				(['employeeId' => 'b', 'payrollRunId' => 'run-1', 'grossPay' => 2000.0] + $admin),
+			],
+		]);
+
+		$team = $this->bucketFor($service->getTrends('payroll-cost', 'quarter', 'ADM-001', ['id' => 'team', 'minimumMembers' => 0])['series'], $thisMonth);
+		$all = $this->bucketFor($service->getTrends('payroll-cost', 'quarter', 'ADM-001')['series'], $thisMonth);
+
+		$this->assertSame(3600.0, $team['value']);
+		$this->assertSame(6000.0, $all['value']);
+	}//end testAUnitsWageCostComesFromItsPeoplesPayslips()
+
+	/**
+	 * department-figures REQ-DPF-002: under the small-unit threshold a
+	 * period answers null with a reason, never a figure.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/department-figures/spec.md#REQ-DPF-002
+	 */
+	public function testASmallUnitIsWithheldWithAReason(): void {
+		$thisMonth = $this->thisMonth();
+		$admin = ['administrationId' => 'ADM-001'];
+		$service = $this->buildService($this->unitFixture() + [
+			'EmploymentContract' => [
+				(['employeeId' => 'a', 'hoursPerWeek' => 40.0, 'startDate' => '2020-01-01', 'endDate' => null] + $admin),
+			],
+		]);
+
+		$bucket = $this->bucketFor($service->getTrends('absence-rate', 'quarter', 'ADM-001', ['id' => 'team', 'minimumMembers' => 5])['series'], $thisMonth);
+
+		$this->assertNull($bucket['value']);
+		$this->assertSame('unit-too-small', $bucket['suppressed']);
+	}//end testASmallUnitIsWithheldWithAReason()
+
+	/**
+	 * Two units: `team` (with child `desk`, where `a` sits) and `other`
+	 * (where `b` sits).
+	 *
+	 * @return array<string, list<array<string, mixed>>>
+	 */
+	private function unitFixture(): array {
+		$admin = ['administrationId' => 'ADM-001'];
+		return [
+			'OrgUnit' => [
+				(['id' => 'team', 'name' => 'Team', 'parentUnitId' => null] + $admin),
+				(['id' => 'desk', 'name' => 'Desk', 'parentUnitId' => 'team'] + $admin),
+				(['id' => 'other', 'name' => 'Other', 'parentUnitId' => null] + $admin),
+			],
+			'OrgAssignment' => [
+				(['employeeId' => 'a', 'orgUnitId' => 'desk', 'startDate' => '2020-01-01'] + $admin),
+				(['employeeId' => 'b', 'orgUnitId' => 'other', 'startDate' => '2020-01-01'] + $admin),
+			],
+		];
+	}//end unitFixture()
+
+	/**
 	 * Find one bucket by its `date` key in a resolved trend series.
 	 *
 	 * @param array<int, array<string, mixed>> $series The resolved series.
@@ -463,15 +594,74 @@ class AnalyticsServiceTest extends TestCase {
 	}//end buildService()
 
 	/**
+	 * A failing read is logged and reads as no rows, never as an error.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableSchemaIsLoggedAndReadsAsNoRows(): void {
+		$objects = new class {
+			/**
+			 * @param string $register Ignored.
+			 *
+			 * @return self
+			 */
+			public function setRegister(string $register): self {
+				return $this;
+			}
+
+			/**
+			 * @param string $schema Ignored.
+			 *
+			 * @return self
+			 */
+			public function setSchema(string $schema): self {
+				return $this;
+			}
+
+			/**
+			 * @param array<string, mixed> $config Ignored.
+			 * @param bool                 $rbac   Ignored.
+			 *
+			 * @return array<int, mixed>
+			 */
+			public function findAll(array $config = [], bool $rbac = true): array {
+				throw new \RuntimeException('schema Payslip not found');
+			}
+		};
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('AnalyticsService: could not load Payslip: schema Payslip not found');
+
+		$this->assertSame([], $this->buildServiceWithObjectService($objects, $logger)->rowsFor('Payslip', 'ADM-001'));
+	}//end testAnUnreadableSchemaIsLoggedAndReadsAsNoRows()
+
+	/**
+	 * REQ-RFA-002: payslip amounts a team leader may not read one by one
+	 * still feed the unit's wage cost, so the figures read the register past
+	 * the per-field strip.
+	 *
+	 * @return void
+	 */
+	public function testUnitFiguresReadPayslipsPastTheFieldStrip(): void {
+		$objects = $this->fakeObjectService(['Payslip' => [['administrationId' => 'ADM-001', 'grossPay' => 3800.0]]]);
+
+		$rows = $this->buildServiceWithObjectService($objects)->rowsFor('Payslip', 'ADM-001');
+
+		$this->assertSame(3800.0, $rows[0]['grossPay']);
+		$this->assertSame(['Payslip' => false], $objects->rbac);
+	}//end testUnitFiguresReadPayslipsPastTheFieldStrip()
+
+	/**
 	 * Build an `AnalyticsService` around an already-built fake ObjectService
 	 * (so a test can inspect the fake afterwards — e.g. which schemas were
 	 * queried).
 	 *
-	 * @param object $objectService The fake ObjectService.
+	 * @param object               $objectService The fake ObjectService.
+	 * @param LoggerInterface|null $logger        The logger, a plain mock when null.
 	 *
 	 * @return AnalyticsService
 	 */
-	private function buildServiceWithObjectService(object $objectService): AnalyticsService {
+	private function buildServiceWithObjectService(object $objectService, ?LoggerInterface $logger = null): AnalyticsService {
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->with('OCA\OpenRegister\Service\ObjectService')->willReturn($objectService);
 
@@ -479,9 +669,9 @@ class AnalyticsServiceTest extends TestCase {
 		$settings->method('getRegisterSlug')->willReturn('humaniq');
 		$settings->method('isOpenRegisterAvailable')->willReturn(true);
 
-		$logger = $this->createMock(LoggerInterface::class);
+		$logger = ($logger ?? $this->createMock(LoggerInterface::class));
 
-		return new AnalyticsService($container, $settings, new AbsenceRateService(), new Percentile(), $logger);
+		return new AnalyticsService($container, $settings, $logger, new AnalyticsCalculators(new AbsenceRateService(), new Percentile()));
 	}//end buildServiceWithObjectService()
 
 	/**
@@ -500,6 +690,13 @@ class AnalyticsServiceTest extends TestCase {
 			 * @var array<int, string>
 			 */
 			public array $schemasQueried = [];
+
+			/**
+			 * The _rbac flag each schema was last read with.
+			 *
+			 * @var array<string, bool>
+			 */
+			public array $rbac = [];
 
 			/**
 			 * @var string
@@ -536,13 +733,39 @@ class AnalyticsServiceTest extends TestCase {
 
 			/**
 			 * @param array<string, mixed> $options Ignored.
+			 * @param bool                 $_rbac   Recorded per schema.
 			 *
 			 * @return array<int, mixed>
 			 */
-			public function findAll(array $options): array {
+			public function findAll(array $options, bool $_rbac=true): array {
+				$this->rbac[$this->schema] = $_rbac;
 				return ($this->rowsBySchema[$this->schema] ?? []);
 			}
 		};
 	}//end fakeObjectService()
+
+	/**
+	 * Golden: only rows whose administrationId is exactly the caller's administration are read.
+	 *
+	 * @return void
+	 */
+	public function testOnlyRowsOfExactlyTheAdministrationAreRead(): void {
+		$service = $this->buildService([
+			'PayrollRun' => [
+				['id' => 'own', 'administrationId' => 'ADM-001'],
+				['id' => 'padded', 'administrationId' => ' ADM-001'],
+				['id' => 'lower', 'administrationId' => 'adm-001'],
+				['id' => 'null', 'administrationId' => null],
+				['id' => 'missing'],
+				['id' => 'other', 'administrationId' => 'ADM-OTHER'],
+				['id' => 'own-too', 'administrationId' => 'ADM-001'],
+			],
+		]);
+		$read = (new \ReflectionMethod($service, 'loadFiltered'))->invoke($service, 'PayrollRun', 'ADM-001');
+
+		$this->assertSame(['own', 'own-too'], array_column($read, 'id'));
+		$this->assertSame(['null', 'missing'], array_column((new \ReflectionMethod($service, 'loadFiltered'))->invoke($service, 'PayrollRun', ''), 'id'), 'An empty administration matches the rows that carry none.');
+
+	}//end testOnlyRowsOfExactlyTheAdministrationAreRead()
 
 }//end class

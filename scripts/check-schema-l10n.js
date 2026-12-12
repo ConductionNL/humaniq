@@ -48,15 +48,15 @@
 //   0 — uncovered count is at or below the baseline
 //   1 — it grew, or the baseline file is missing
 
-'use strict'
+"use strict";
 
-const fs = require('fs')
-const path = require('path')
+const fs = require("fs");
+const path = require("path");
 
-const REPO_ROOT = path.resolve(__dirname, '..')
-const SCHEMA_DIR = path.join(REPO_ROOT, 'lib', 'Settings')
-const CATALOGUE = path.join(REPO_ROOT, 'l10n', 'en.json')
-const BASELINE = path.join(REPO_ROOT, 'l10n', '.schema-l10n-baseline.json')
+const REPO_ROOT = path.resolve(__dirname, "..");
+const SCHEMA_DIR = path.join(REPO_ROOT, "lib", "Settings");
+const CATALOGUE = path.join(REPO_ROOT, "l10n", "source", "en.json");
+const BASELINE = path.join(REPO_ROOT, "l10n", ".schema-l10n-baseline.json");
 
 /**
  * Every *.json under lib/Settings, at any depth — apps differ in whether they
@@ -66,130 +66,218 @@ const BASELINE = path.join(REPO_ROOT, 'l10n', '.schema-l10n-baseline.json')
  * @return {string[]} absolute paths
  */
 function schemaFiles(dir) {
-	if (!fs.existsSync(dir)) return []
+	if (!fs.existsSync(dir)) return [];
 	return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-		const full = path.join(dir, entry.name)
-		if (entry.isDirectory()) return schemaFiles(full)
-		return entry.name.endsWith('.json') ? [full] : []
-	})
+		const full = path.join(dir, entry.name);
+		if (entry.isDirectory()) return schemaFiles(full);
+		return entry.name.endsWith(".json") ? [full] : [];
+	});
+}
+
+/**
+ * True for any object value, arrays included.
+ *
+ * @param {unknown} value - the value to test
+ * @return {boolean} whether it is a non-null object
+ */
+function isObject(value) {
+	return value !== null && typeof value === "object";
+}
+
+/**
+ * A function that records a display string once, with the first place it was
+ * seen.
+ *
+ * @param {string} where - file label, for --list
+ * @param {Map<string, string>} sink - string -> first place it was seen
+ * @return {function(unknown, string): void} records (value, what)
+ */
+function recorder(where, sink) {
+	return (value, what) => {
+		if (typeof value !== "string" || value.trim() === "") return;
+		if (!sink.has(value)) sink.set(value, `${where}:${what}`);
+	};
+}
+
+/**
+ * Record a property's title, description and enum labels, on the property
+ * itself and on its `items`.
+ *
+ * @param {object} prop - the property schema
+ * @param {function(unknown, string): void} remember - records (value, what)
+ */
+function collectProperty(prop, remember) {
+	remember(prop.title, "title");
+	remember(prop.description, "description");
+	for (const source of [prop, prop.items]) {
+		const labels = isObject(source) ? source["x-enum-labels"] : null;
+		if (!isObject(labels)) continue;
+		for (const label of Object.values(labels)) remember(label, "x-enum-labels");
+	}
+}
+
+/**
+ * Record the strings of a node that declares `properties`.
+ *
+ * @param {object} node - a schema with a `properties` object
+ * @param {function(unknown, string): void} remember - records (value, what)
+ */
+function collectSchema(node, remember) {
+	remember(node.title, "schema title");
+	for (const [key, prop] of Object.entries(node.properties)) {
+		if (!isObject(prop)) continue;
+		collectProperty(prop, (value, what) => remember(value, `${key}.${what}`));
+	}
 }
 
 /**
  * Collect the display strings a schema puts on screen.
  *
  * @param {object|Array} node - current node
- * @param {string} where - file label, for --list
- * @param {Map<string, string>} sink - string -> first place it was seen
+ * @param {function(unknown, string): void} remember - records (value, what)
  */
-function collect(node, where, sink) {
-	if (Array.isArray(node)) {
-		for (const item of node) collect(item, where, sink)
-		return
-	}
-	if (node === null || typeof node !== 'object') return
+function collect(node, remember) {
+	if (!isObject(node)) return;
 
-	const remember = (value, what) => {
-		if (typeof value !== 'string' || value.trim() === '') return
-		if (!sink.has(value)) sink.set(value, `${where}:${what}`)
+	if (isObject(node.properties) && !Array.isArray(node.properties)) {
+		collectSchema(node, remember);
 	}
 
-	const props = node.properties
-	if (props !== null && typeof props === 'object' && !Array.isArray(props)) {
-		remember(node.title, 'schema title')
-		for (const [key, prop] of Object.entries(props)) {
-			if (prop === null || typeof prop !== 'object') continue
-			remember(prop.title, `${key}.title`)
-			remember(prop.description, `${key}.description`)
-			for (const source of [prop, prop.items]) {
-				if (source === null || typeof source !== 'object') continue
-				const labels = source['x-enum-labels']
-				if (labels === null || typeof labels !== 'object') continue
-				for (const label of Object.values(labels))
-					remember(label, `${key}.x-enum-labels`)
-			}
-		}
-	}
-
-	for (const value of Object.values(node)) collect(value, where, sink)
+	for (const value of Object.values(node)) collect(value, remember);
 }
 
-function main() {
-	const update = process.argv.includes('--update')
-	const list = process.argv.includes('--list')
-
-	const strings = new Map()
+/**
+ * Every display string under lib/Settings, with the first place it was seen.
+ *
+ * @return {Map<string, string>} string -> first place it was seen
+ */
+function schemaStrings() {
+	const strings = new Map();
 	for (const file of schemaFiles(SCHEMA_DIR)) {
-		let doc
+		let doc;
 		try {
-			doc = JSON.parse(fs.readFileSync(file, 'utf8'))
+			doc = JSON.parse(fs.readFileSync(file, "utf8"));
 		} catch {
-			continue // not a schema document; the manifest checks own their own files
+			continue; // not a schema document; the manifest checks own their own files
 		}
-		collect(doc, path.relative(REPO_ROOT, file), strings)
+		collect(doc, recorder(path.relative(REPO_ROOT, file), strings));
 	}
+	return strings;
+}
 
-	let covered = new Set()
+/**
+ * The keys of l10n/source/en.json.
+ *
+ * @return {Set<string>} the catalogue keys
+ */
+function catalogueKeys() {
 	try {
-		covered = new Set(
+		return new Set(
 			Object.keys(
-				JSON.parse(fs.readFileSync(CATALOGUE, 'utf8')).translations || {},
+				JSON.parse(fs.readFileSync(CATALOGUE, "utf8")).translations ||
+					{},
 			),
-		)
+		);
 	} catch {
 		// no catalogue yet — then everything is uncovered, which the baseline records
+		return new Set();
+	}
+}
+
+/**
+ * Write the uncovered count as the new baseline.
+ *
+ * @param {number} count - uncovered schema strings
+ */
+function writeBaseline(count) {
+	fs.writeFileSync(
+		BASELINE,
+		JSON.stringify({ uncovered: count }, null, 2) + "\n",
+	);
+	console.log(`baseline written: ${count} uncovered schema string(s)`);
+}
+
+/**
+ * The recorded baseline; exits 1 when there is none.
+ *
+ * @return {number} the uncovered count it allows
+ */
+function readBaseline() {
+	if (!fs.existsSync(BASELINE)) {
+		console.error(
+			"No baseline. Run `npm run check:schema-l10n -- --update` and commit it.",
+		);
+		process.exit(1);
+	}
+	return JSON.parse(fs.readFileSync(BASELINE, "utf8")).uncovered;
+}
+
+/**
+ * Explain the strings added since the baseline, and exit 1.
+ *
+ * @param {number} added - how many more are uncovered than the baseline allows
+ */
+function failOnGrowth(added) {
+	console.error("");
+	console.error(
+		`${added} schema string(s) added with no catalogue key — they will render`,
+	);
+	console.error("in English inside an otherwise translated form.");
+	console.error("");
+	console.error(
+		"Add them to l10n/source/en.json (identity) and l10n/source/nl.json (translated), then",
+	);
+	console.error("run `npm run l10n:build`. See what is uncovered with:");
+	console.error("  node scripts/check-schema-l10n.js --list");
+	process.exit(1);
+}
+
+/**
+ * Compare the counts with the baseline: exit 1 when the uncovered count grew,
+ * suggest lowering the baseline when it fell.
+ *
+ * @param {{total: number, uncovered: number}} counts - schema strings found and uncovered
+ */
+function compareWithBaseline(counts) {
+	const baseline = readBaseline();
+
+	console.log(
+		`${counts.total} schema string(s); ${counts.uncovered} uncovered, baseline ${baseline}`,
+	);
+
+	if (counts.uncovered > baseline) {
+		failOnGrowth(counts.uncovered - baseline);
 	}
 
-	const uncovered = [...strings.keys()].filter((s) => !covered.has(s)).sort()
+	if (counts.uncovered < baseline) {
+		console.log(
+			`${baseline - counts.uncovered} fewer than the baseline — lower it with:`,
+		);
+		console.log("  npm run check:schema-l10n -- --update");
+	}
+}
+
+/**
+ *
+ */
+function main() {
+	const update = process.argv.includes("--update");
+	const list = process.argv.includes("--list");
+
+	const strings = schemaStrings();
+	const covered = catalogueKeys();
+	const uncovered = [...strings.keys()].filter((s) => !covered.has(s)).sort();
 
 	if (list) {
-		for (const s of uncovered) console.log(`${strings.get(s)}\n  ${s}`)
+		for (const s of uncovered) console.log(`${strings.get(s)}\n  ${s}`);
 	}
 
 	if (update) {
-		fs.writeFileSync(
-			BASELINE,
-			JSON.stringify({ uncovered: uncovered.length }, null, 2) + '\n',
-		)
-		console.log(
-			`baseline written: ${uncovered.length} uncovered schema string(s)`,
-		)
-		return
+		writeBaseline(uncovered.length);
+		return;
 	}
 
-	if (!fs.existsSync(BASELINE)) {
-		console.error(
-			'No baseline. Run `npm run check:schema-l10n -- --update` and commit it.',
-		)
-		process.exit(1)
-	}
-	const baseline = JSON.parse(fs.readFileSync(BASELINE, 'utf8')).uncovered
-
-	console.log(
-		`${strings.size} schema string(s); ${uncovered.length} uncovered, baseline ${baseline}`,
-	)
-
-	if (uncovered.length > baseline) {
-		const added = uncovered.length - baseline
-		console.error('')
-		console.error(
-			`${added} schema string(s) added with no catalogue key — they will render`,
-		)
-		console.error('in English inside an otherwise translated form.')
-		console.error('')
-		console.error(
-			'Add them to l10n/en.json (identity) and l10n/nl.json (translated), then',
-		)
-		console.error('run `npm run l10n:build`. See what is uncovered with:')
-		console.error('  node scripts/check-schema-l10n.js --list')
-		process.exit(1)
-	}
-
-	if (uncovered.length < baseline) {
-		console.log(
-			`${baseline - uncovered.length} fewer than the baseline — lower it with:`,
-		)
-		console.log('  npm run check:schema-l10n -- --update')
-	}
+	compareWithBaseline({ total: strings.size, uncovered: uncovered.length });
 }
 
-main()
+main();

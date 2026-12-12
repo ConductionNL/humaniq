@@ -3,6 +3,9 @@
 /**
  * NL Fleet Bijtelling Check Provider
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Two fleet-bijtelling executable checks, auto-discovered by
  * `RuleEngine::providers()` with zero manual registration:
  *
@@ -35,6 +38,14 @@
  * `related.AssetAssignment.byId` indexes carry everything this predicate
  * needs instead.
  *
+ * Converted in part to the table-backed check form (rules-onto-or-decision-
+ * tables, next conversion wave): `nl-asset-voertuig-fiscale-velden-compleet`
+ * is an OpenRegister decision table via the ProvidesTables capability, its
+ * closure kept as legacyChecks() -- the parity oracle, NOT registered --
+ * until staged retirement (REQ-RULE-009). `nl-bijtelling-auto-privegebruik`
+ * stays a closure: it recomputes the statutory bijtelling formula, not a
+ * table shape.
+ *
  * @category Standards
  * @package  OCA\Humaniq\Standards\Checks
  *
@@ -42,14 +53,11 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/fleet-bijtelling/specs/fleet-bijtelling/spec.md#REQ-FLEET-004
- * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/fleet-bijtelling/spec.md#REQ-FLEET-004
- * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/asset-management/spec.md#REQ-AST-001
+ * @spec openspec/specs/fleet-bijtelling/spec.md#REQ-FLEET-004
+ * @spec openspec/specs/fleet-bijtelling/spec.md#REQ-FLEET-004
+ * @spec openspec/specs/asset-management/spec.md#REQ-AST-001
  */
 
 declare(strict_types=1);
@@ -57,28 +65,31 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Standards\Checks;
 
 use OCA\Humaniq\Payroll\TaxTables;
+use OCA\Humaniq\Support\RoundsToCents;
 
 /**
  * Fleet bijtelling arithmetic-consistency + vehicle-fiscal-completeness
  * executable checks.
+ *
+ * @spec openspec/specs/fleet-bijtelling/spec.md#REQ-FLEET-004
  */
-final class NlFleetChecks implements CheckProvider {
+final class NlFleetChecks implements CheckProvider, ProvidesTables {
+
+	use BuildsSatisfiedTables;
+	use RoundsToCents;
 
 	/**
 	 * {@inheritDoc}
 	 *
 	 * @return array<string, array<string, callable>>
 	 *
-	 * @spec openspec/changes/fleet-bijtelling/specs/fleet-bijtelling/spec.md#REQ-FLEET-004
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/asset-management/spec.md#REQ-AST-001
+	 * @spec openspec/specs/fleet-bijtelling/spec.md#REQ-FLEET-004
+	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-001
 	 */
 	public static function checks(): array {
 		return [
 			'Payslip' => [
 				'nl-bijtelling-auto-privegebruik' => static fn (array $o, array $context): bool => self::bijtellingMatchesFormula($o, $context),
-			],
-			'Asset' => [
-				'nl-asset-voertuig-fiscale-velden-compleet' => static fn (array $o, array $context): bool => self::vehicleFiscalFieldsComplete($o),
 			],
 		];
 
@@ -87,7 +98,50 @@ final class NlFleetChecks implements CheckProvider {
 	/**
 	 * {@inheritDoc}
 	 *
+	 * The vehicle fiscal-fields rule as derivation + FIRST-hit decision
+	 * table: a vehicle asset missing its list price, fuel type or bijtelling
+	 * category fails.
+	 *
+	 * @return array<string, array<string, array{derive: callable, table: array<string, mixed>}>>
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-001
+	 */
+	public static function tables(): array {
+		return [
+			'Asset' => [
+				'nl-asset-voertuig-fiscale-velden-compleet' => [
+					'derive' => static fn (array $o): array => [
+						'vehicle' => ((string)($o['category'] ?? '') === 'vehicle'),
+						'listPriceRecorded' => self::fieldRecorded($o, 'listPrice'),
+						'fuelTypeRecorded' => self::fieldRecorded($o, 'fuelType'),
+						'taxCategoryRecorded' => self::fieldRecorded($o, 'companyCarTaxCategory'),
+					],
+					'table' => self::satisfiedTable(
+						[
+							['name' => 'vehicle', 'type' => 'boolean'],
+							['name' => 'listPriceRecorded', 'type' => 'boolean'],
+							['name' => 'fuelTypeRecorded', 'type' => 'boolean'],
+							['name' => 'taxCategoryRecorded', 'type' => 'boolean'],
+						],
+						[
+							['id' => 'vehicle-without-list-price', 'inputEntries' => ['true', 'false', '-', '-'], 'outputEntries' => [false]],
+							['id' => 'vehicle-without-fuel-type', 'inputEntries' => ['true', '-', 'false', '-'], 'outputEntries' => [false]],
+							['id' => 'vehicle-without-tax-category', 'inputEntries' => ['true', '-', '-', 'false'], 'outputEntries' => [false]],
+						]
+					),
+				],
+			],
+		];
+
+	}//end tables()
+
+	/**
+	 * {@inheritDoc}
+	 *
 	 * @return array<string, array<string, mixed>>
+	 *
+	 * @spec openspec/specs/fleet-bijtelling/spec.md#REQ-FLEET-004
 	 */
 	public static function seedSpec(): array {
 		return [];
@@ -104,7 +158,7 @@ final class NlFleetChecks implements CheckProvider {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/fleet-bijtelling/spec.md#REQ-FLEET-004
+	 * @spec openspec/specs/fleet-bijtelling/spec.md#REQ-FLEET-004
 	 */
 	private static function bijtellingMatchesFormula(array $o, array $context): bool {
 		$assetAssignmentId = trim((string)($o['assetAssignmentId'] ?? ''));
@@ -154,7 +208,7 @@ final class NlFleetChecks implements CheckProvider {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/asset-management/spec.md#REQ-AST-001
+	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-001
 	 */
 	private static function vehicleFiscalFieldsComplete(array $o): bool {
 		if ((string)($o['category'] ?? '') !== 'vehicle') {
@@ -207,7 +261,7 @@ final class NlFleetChecks implements CheckProvider {
 	 *
 	 * @return int The expected monthly bijtelling, in cents.
 	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/fleet-bijtelling/spec.md#REQ-FLEET-003
+	 * @spec openspec/specs/fleet-bijtelling/spec.md#REQ-FLEET-003
 	 */
 	private static function monthlyBijtellingCents(array $asset, array $assetAssignment, TaxTables $tables): int {
 		$listPrice = ($asset['listPrice'] ?? null);
@@ -241,20 +295,37 @@ final class NlFleetChecks implements CheckProvider {
 	}//end monthlyBijtellingCents()
 
 	/**
-	 * Convert a euro-denominated value to integer cents (`round($euros *
-	 * 100)`, the `NlWageGarnishmentChecks::cents()` precedent). Non-numeric/null
-	 * values convert to 0.
+	 * Whether a field is present, non-null and not blank.
 	 *
-	 * @param mixed $euros The raw field value.
+	 * @param array<string, mixed> $o     The Asset.
+	 * @param string               $field The field name.
 	 *
-	 * @return int
+	 * @return bool
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function cents(mixed $euros): int {
-		if (is_numeric($euros) === false) {
-			return 0;
-		}
+	private static function fieldRecorded(array $o, string $field): bool {
+		return array_key_exists($field, $o) === true && $o[$field] !== null && trim((string)$o[$field]) !== '';
 
-		return (int)round(((float)$euros) * 100);
-	}//end cents()
+	}//end fieldRecorded()
+
+	/**
+	 * The vehicle fiscal-fields closure from before its table, which
+	 * NlFleetTableParityTest checks the table against. Not registered, and
+	 * removed after the OpenRegister audit run confirms the table.
+	 *
+	 * @return array<string, array<string, callable>>
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-009
+	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-001
+	 */
+	public static function legacyChecks(): array {
+		return [
+			'Asset' => [
+				'nl-asset-voertuig-fiscale-velden-compleet' => static fn (array $o): bool => self::vehicleFiscalFieldsComplete($o),
+			],
+		];
+
+	}//end legacyChecks()
 
 }//end class

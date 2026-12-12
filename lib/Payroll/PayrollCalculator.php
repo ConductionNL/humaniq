@@ -3,6 +3,9 @@
 /**
  * Payroll Calculator
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * The gross-to-net façade (jurisdiction-packs design.md D10). Resolves the
  * jurisdiction pack for the run, delegates the entire chain to the pure
  * `PackInterpreter`, and maps the interpreter's output back onto
@@ -49,13 +52,10 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-001
- * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-002
+ * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-001
+ * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-002
  * @spec openspec/specs/dga-payroll-mode/spec.md#REQ-DGA-001
  * @spec openspec/specs/dga-payroll-mode/spec.md#REQ-DGA-002
  * @spec openspec/specs/jurisdiction-packs/spec.md#REQ-JP-007
@@ -65,6 +65,7 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Payroll;
 
+use OCA\Humaniq\Payroll\Dsl\DslException;
 use OCA\Humaniq\Payroll\Dsl\PackInterpreter;
 use OCA\Humaniq\Payroll\Dsl\PackRunResult;
 
@@ -123,25 +124,35 @@ final class PayrollCalculator {
 	 *
 	 * @return CalculationResult
 	 *
-	 * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-001
-	 * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-002
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-001
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-002
 	 * @spec openspec/specs/dga-payroll-mode/spec.md#REQ-DGA-001
 	 * @spec openspec/specs/dga-payroll-mode/spec.md#REQ-DGA-002
 	 * @spec openspec/specs/jurisdiction-packs/spec.md#REQ-JP-007
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-engine-shall-tax-a-special-payment-at-the-special-rate-req-rsp-001
+	 *
+	 * @throws DslException When the input carries a special payment the pack cannot tax.
 	 */
 	public function calculate(CalculationInput $in, TaxTables $t): CalculationResult {
 		$pack = $this->packs->resolve($in->jurisdiction, $in->period);
+		// A special payment a pack cannot tax must not be paid untaxed or
+		// dropped silently (payroll-reservation-payouts D1).
+		if ($in->special->specialPaymentCents > 0 && array_key_exists('specialPayment', $pack->inputs()) === false) {
+			throw new DslException('Pack ' . $pack->engineVersion() . ' declareert geen invoer "specialPayment"; een bijzondere beloning kan er niet mee worden berekend.');
+		}
+
+		// Likewise a pension premium a pack cannot withhold must not be dropped.
+		if ($in->pension->isEmpty() === false && array_key_exists('pensionBase', $pack->inputs()) === false) {
+			throw new DslException('Pack ' . $pack->engineVersion() . ' declareert geen invoer "pensionBase"; een pensioenpremie kan er niet mee worden berekend.');
+		}
+
 		$out = $this->interpreter->run($this->mapper->toPackInputs($in), $pack, $t, $in->period);
 
 		return $this->resultFrom($out);
 	}//end calculate()
 
 	/**
-	 * Map the interpreter's output onto `CalculationResult`'s 18 fields.
-	 *
-	 * `nettoPayCents` and `employerChargesCents` are the interpreter's
-	 * incidence folds — this method reads them, it does not compute them
-	 * (REQ-JP-003).
+	 * The result of one pack run.
 	 *
 	 * @param PackRunResult $out The pack run's output.
 	 *
@@ -150,26 +161,7 @@ final class PayrollCalculator {
 	 * @spec openspec/specs/jurisdiction-packs/spec.md#REQ-JP-003
 	 */
 	private function resultFrom(PackRunResult $out): CalculationResult {
-		return new CalculationResult(
-			grossPayCents: $out->gross(),
-			loonheffingCents: $out->cents('loonheffing'),
-			arbeidskortingCents: $out->cents('arbeidskorting'),
-			volksverzekeringenCents: $out->cents('volksverzekeringen'),
-			zvwCents: $out->cents('zvw'),
-			zvwMode: 'werkgeversheffing',
-			zvwRate: (float)$out->binding('zvwRate'),
-			appliedTaxRate: (float)$out->step('appliedTaxRate'),
-			nettoPayCents: $out->net(),
-			vakantiegeldReservedCents: $out->cents('vakantiegeld'),
-			vakantiegeldRate: (float)$out->binding('vakantiegeldRate'),
-			awfCents: $out->cents('awf'),
-			aofCents: $out->cents('aof'),
-			wkoCents: $out->cents('wko'),
-			whkCents: $out->cents('whk'),
-			werknemersverzekeringenCents: $out->cents('werknemersverzekeringen'),
-			employerChargesCents: $out->employerCharges(),
-			aboveLmax: (bool)$out->binding('aboveLmax')
-		);
+		return new CalculationResult($out);
 
 	}//end resultFrom()
 

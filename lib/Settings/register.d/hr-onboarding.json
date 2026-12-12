@@ -5,9 +5,9 @@
             "Onboarding": {
                 "slug": "Onboarding",
                 "icon": "AccountPlus",
-                "version": "0.2.0",
+                "version": "0.5.0",
                 "title": "Onboarding case",
-                "description": "A deterministic onboarding case (one per hire): the concrete legal gates for a new employee's first week — contract signed, WID identity check, BSN/IBAN validated, IT provisioned, pensioen aangemeld — as checklist boolean/date fields, governed by a simplified six-state declarative lifecycle (onboarding-wizard-mvp). MVP-scoped from the 2026-05 spec/onboarding-wizard draft's 13-state machine and 15-step wizard stepper: no OnboardingStep/WIDCheck/BSNValidatie/Reminder side entities, no wizard stepper UI (follow-up nc-vue widget, design.md D6), no BSN elfproef/IBAN modulus-97 validation services, no IT auto-provisioning, no reminder/escalation engine. The checklist gates named on each lifecycle transition are enforced by audit rules (lib/Standards/Checks/NlOnboardingChecks.php), NOT by write-time guard classes — guard wiring for compliance-checked schemas is owned by the active humaniq-rule-compliance-enforcement change (design.md D2).",
+                "description": "A deterministic onboarding case (one per hire): the concrete legal gates for a new employee's first week. Contract signed, WID identity check, BSN/IBAN validated, IT provisioned, pensioen aangemeld. As checklist boolean/date fields, governed by a simplified six-state declarative lifecycle (onboarding-wizard-mvp). MVP-scoped from the 2026-05 spec/onboarding-wizard draft's 13-state machine and 15-step wizard stepper: no OnboardingStep/WIDCheck/BSNValidatie/Reminder side entities, no wizard stepper UI (follow-up nc-vue widget, design.md D6), no BSN elfproef/IBAN modulus-97 validation services, no IT auto-provisioning, no reminder/escalation engine. The checklist gates named on each lifecycle transition are enforced by audit rules (lib/Standards/Checks/NlOnboardingChecks.php), except the right-to-work check, which RightToWorkGuard enforces at write time on gereed_melden and starten (people-dossier-completeness). Guard wiring for compliance-checked schemas is owned by the active humaniq-rule-compliance-enforcement change (design.md D2).",
                 "type": "object",
                 "x-schema-org": "schema:Action",
                 "required": [
@@ -16,6 +16,383 @@
                     "status"
                 ],
                 "configuration": {
+                    "x-openregister-flows": [
+                        {
+                            "name": "Indiensttreding",
+                            "app": "humaniq",
+                            "description": "Starts when an onboarding case is created (platform-hr-workflows). The IT contact group gets a task to provide the new hire's account; marking it done ticks IT provisioned on the case, marking it not applicable leaves the case as it is. Then the hire's own manager (the employee's managerUserId) gets three tasks in turn: arrange a workplace and a buddy, share the first month's programme and plan the probation talk; each one marked done ticks its field on the case. The manager is read from the employee when the step is entered, which needs OpenRegister to resolve item fields in a task's performer (ConductionNL/openregister#10565); the admin group is the fallback candidate. The flow arrives disabled per the engine's adoption contract: enable it deliberately and re-point the candidate groups from admin to your IT contact and HR groups.",
+                            "trigger": "object.created",
+                            "triggerRegister": "humaniq",
+                            "executionMode": "async",
+                            "limits": {
+                                "maxTransitions": 50
+                            },
+                            "nodes": [
+                                {
+                                    "id": "start",
+                                    "type": "openregister.trigger-object",
+                                    "config": {
+                                        "event": "object.created",
+                                        "register": "humaniq",
+                                        "schema": "Onboarding"
+                                    }
+                                },
+                                {
+                                    "id": "it-account",
+                                    "type": "openregister.user-task",
+                                    "config": {
+                                        "title": "Account voor nieuwe medewerker regelen",
+                                        "description": "Maak het account en de werkplekmiddelen aan voor de nieuwe medewerker die op {{ startDate }} begint. Kies gedaan als het account klaarstaat; dan wordt IT geregeld aangevinkt op het onboardingdossier.",
+                                        "performerType": "group",
+                                        "candidateGroups": [
+                                            "admin"
+                                        ],
+                                        "outcomes": [
+                                            "gedaan",
+                                            "niet-van-toepassing"
+                                        ],
+                                        "outcomeKey": "itAccount"
+                                    }
+                                },
+                                {
+                                    "id": "it-gate",
+                                    "type": "openregister.switch",
+                                    "config": {},
+                                    "exits": [
+                                        {
+                                            "id": "gedaan",
+                                            "condition": {
+                                                "==": [
+                                                    {
+                                                        "var": "json.itAccount.outcome"
+                                                    },
+                                                    "gedaan"
+                                                ]
+                                            }
+                                        },
+                                        {
+                                            "id": "overgeslagen"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "tick-it",
+                                    "type": "openregister.object-write",
+                                    "config": {
+                                        "register": "humaniq",
+                                        "schema": "Onboarding",
+                                        "operation": "update",
+                                        "match": [
+                                            {
+                                                "property": "uuid",
+                                                "value": "{{ id }}"
+                                            }
+                                        ],
+                                        "fields": {
+                                            "uuid": "{{ id }}",
+                                            "itProvisioned": true
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": "read-employee",
+                                    "type": "openregister.object-read",
+                                    "config": {
+                                        "register": "humaniq",
+                                        "schema": "Employee",
+                                        "filters": {
+                                            "@self": {
+                                                "uuid": "{{ employeeId }}"
+                                            }
+                                        },
+                                        "limit": 1,
+                                        "fanOut": false,
+                                        "output": "employee"
+                                    }
+                                },
+                                {
+                                    "id": "manager-workplace",
+                                    "type": "openregister.user-task",
+                                    "config": {
+                                        "title": "Werkplek en buddy regelen",
+                                        "description": "Regel een werkplek en een buddy voor de nieuwe medewerker die op {{ startDate }} begint. Kies gedaan als beide geregeld zijn; dan wordt dat aangevinkt op het onboardingdossier.",
+                                        "performerType": "user",
+                                        "assignee": "{{ employee.0.managerUserId }}",
+                                        "candidateGroups": [
+                                            "admin"
+                                        ],
+                                        "outcomes": [
+                                            "gedaan",
+                                            "niet-van-toepassing"
+                                        ],
+                                        "outcomeKey": "managerWorkplace"
+                                    }
+                                },
+                                {
+                                    "id": "manager-workplace-gate",
+                                    "type": "openregister.switch",
+                                    "config": {},
+                                    "exits": [
+                                        {
+                                            "id": "gedaan",
+                                            "condition": {
+                                                "==": [
+                                                    {
+                                                        "var": "json.managerWorkplace.outcome"
+                                                    },
+                                                    "gedaan"
+                                                ]
+                                            }
+                                        },
+                                        {
+                                            "id": "overgeslagen"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "tick-workplace",
+                                    "type": "openregister.object-write",
+                                    "config": {
+                                        "register": "humaniq",
+                                        "schema": "Onboarding",
+                                        "operation": "update",
+                                        "match": [
+                                            {
+                                                "property": "uuid",
+                                                "value": "{{ id }}"
+                                            }
+                                        ],
+                                        "fields": {
+                                            "uuid": "{{ id }}",
+                                            "werkplekEnBuddyGeregeld": true
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": "manager-programme",
+                                    "type": "openregister.user-task",
+                                    "config": {
+                                        "title": "Programma eerste maand delen",
+                                        "description": "Deel het programma van de eerste maand met de nieuwe medewerker. Kies gedaan als het gedeeld is.",
+                                        "performerType": "user",
+                                        "assignee": "{{ employee.0.managerUserId }}",
+                                        "candidateGroups": [
+                                            "admin"
+                                        ],
+                                        "outcomes": [
+                                            "gedaan",
+                                            "niet-van-toepassing"
+                                        ],
+                                        "outcomeKey": "managerProgramme"
+                                    }
+                                },
+                                {
+                                    "id": "manager-programme-gate",
+                                    "type": "openregister.switch",
+                                    "config": {},
+                                    "exits": [
+                                        {
+                                            "id": "gedaan",
+                                            "condition": {
+                                                "==": [
+                                                    {
+                                                        "var": "json.managerProgramme.outcome"
+                                                    },
+                                                    "gedaan"
+                                                ]
+                                            }
+                                        },
+                                        {
+                                            "id": "overgeslagen"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "tick-programme",
+                                    "type": "openregister.object-write",
+                                    "config": {
+                                        "register": "humaniq",
+                                        "schema": "Onboarding",
+                                        "operation": "update",
+                                        "match": [
+                                            {
+                                                "property": "uuid",
+                                                "value": "{{ id }}"
+                                            }
+                                        ],
+                                        "fields": {
+                                            "uuid": "{{ id }}",
+                                            "eersteMaandProgrammaGedeeld": true
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": "manager-probation",
+                                    "type": "openregister.user-task",
+                                    "config": {
+                                        "title": "Proeftijdgesprek plannen",
+                                        "description": "Plan het gesprek aan het einde van de proeftijd ({{ proeftijdEndDate }}). Kies gedaan als het gepland is.",
+                                        "performerType": "user",
+                                        "assignee": "{{ employee.0.managerUserId }}",
+                                        "candidateGroups": [
+                                            "admin"
+                                        ],
+                                        "outcomes": [
+                                            "gedaan",
+                                            "niet-van-toepassing"
+                                        ],
+                                        "outcomeKey": "managerProbation"
+                                    }
+                                },
+                                {
+                                    "id": "manager-probation-gate",
+                                    "type": "openregister.switch",
+                                    "config": {},
+                                    "exits": [
+                                        {
+                                            "id": "gedaan",
+                                            "condition": {
+                                                "==": [
+                                                    {
+                                                        "var": "json.managerProbation.outcome"
+                                                    },
+                                                    "gedaan"
+                                                ]
+                                            }
+                                        },
+                                        {
+                                            "id": "overgeslagen"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "tick-probation",
+                                    "type": "openregister.object-write",
+                                    "config": {
+                                        "register": "humaniq",
+                                        "schema": "Onboarding",
+                                        "operation": "update",
+                                        "match": [
+                                            {
+                                                "property": "uuid",
+                                                "value": "{{ id }}"
+                                            }
+                                        ],
+                                        "fields": {
+                                            "uuid": "{{ id }}",
+                                            "proeftijdgesprekGepland": true
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": "end",
+                                    "type": "openregister.end",
+                                    "config": {}
+                                }
+                            ],
+                            "edges": [
+                                {
+                                    "id": "e-start",
+                                    "from": "start",
+                                    "to": "it-account"
+                                },
+                                {
+                                    "id": "e-it",
+                                    "from": "it-account",
+                                    "to": "it-gate"
+                                },
+                                {
+                                    "id": "e-it-done",
+                                    "from": "it-gate",
+                                    "fromExit": "gedaan",
+                                    "to": "tick-it"
+                                },
+                                {
+                                    "id": "e-it-skip",
+                                    "from": "it-gate",
+                                    "fromExit": "overgeslagen",
+                                    "to": "read-employee"
+                                },
+                                {
+                                    "id": "e-ticked",
+                                    "from": "tick-it",
+                                    "to": "read-employee"
+                                },
+                                {
+                                    "id": "e-read-employee",
+                                    "from": "read-employee",
+                                    "to": "manager-workplace"
+                                },
+                                {
+                                    "id": "e-workplace",
+                                    "from": "manager-workplace",
+                                    "to": "manager-workplace-gate"
+                                },
+                                {
+                                    "id": "e-workplace-done",
+                                    "from": "manager-workplace-gate",
+                                    "fromExit": "gedaan",
+                                    "to": "tick-workplace"
+                                },
+                                {
+                                    "id": "e-workplace-skip",
+                                    "from": "manager-workplace-gate",
+                                    "fromExit": "overgeslagen",
+                                    "to": "manager-programme"
+                                },
+                                {
+                                    "id": "e-workplace-ticked",
+                                    "from": "tick-workplace",
+                                    "to": "manager-programme"
+                                },
+                                {
+                                    "id": "e-programme",
+                                    "from": "manager-programme",
+                                    "to": "manager-programme-gate"
+                                },
+                                {
+                                    "id": "e-programme-done",
+                                    "from": "manager-programme-gate",
+                                    "fromExit": "gedaan",
+                                    "to": "tick-programme"
+                                },
+                                {
+                                    "id": "e-programme-skip",
+                                    "from": "manager-programme-gate",
+                                    "fromExit": "overgeslagen",
+                                    "to": "manager-probation"
+                                },
+                                {
+                                    "id": "e-programme-ticked",
+                                    "from": "tick-programme",
+                                    "to": "manager-probation"
+                                },
+                                {
+                                    "id": "e-probation",
+                                    "from": "manager-probation",
+                                    "to": "manager-probation-gate"
+                                },
+                                {
+                                    "id": "e-probation-done",
+                                    "from": "manager-probation-gate",
+                                    "fromExit": "gedaan",
+                                    "to": "tick-probation"
+                                },
+                                {
+                                    "id": "e-probation-skip",
+                                    "from": "manager-probation-gate",
+                                    "fromExit": "overgeslagen",
+                                    "to": "end"
+                                },
+                                {
+                                    "id": "e-probation-ticked",
+                                    "from": "tick-probation",
+                                    "to": "end"
+                                }
+                            ]
+                        }
+                    ],
+                    "exportable": true,
                     "x-openregister-lifecycle": {
                         "field": "status",
                         "initial": "aangenomen",
@@ -29,7 +406,7 @@
                                     "aangenomen"
                                 ],
                                 "to": "contract_getekend",
-                                "description": "The employment contract has been signed. Checklist gate: contractSigned = true (enforced by audit rule, not a write-time guard — see humaniq-rule-compliance-enforcement)."
+                                "description": "The employment contract has been signed. Checklist gate: contractSigned = true (enforced by audit rule, not a write-time guard. See humaniq-rule-compliance-enforcement)."
                             },
                             "gegevens_valideren": {
                                 "from": [
@@ -43,14 +420,16 @@
                                     "gegevens_gevalideerd"
                                 ],
                                 "to": "gereed_eerste_werkdag",
-                                "description": "The case is ready for the first workday. Checklist gate: widCheckDone = true (WID check on or before startDate, Wet op de identificatieplicht art. 15 jo. Wet LB 1964 art. 28 lid 1 onder f), itProvisioned = true, pensioenAangemeld = true (audit-enforced)."
+                                "requires": "OCA\\Humaniq\\Lifecycle\\RightToWorkGuard",
+                                "description": "The case is ready for the first workday. Hard stop: the employee needs a passing right-to-work check dated on or before startDate (RightToWorkGuard, people-dossier-completeness D5; Wet op de identificatieplicht art. 15 jo. Wet LB 1964 art. 28 lid 1 onder f, Wet arbeid vreemdelingen art. 2). Checklist gates itProvisioned = true and pensioenAangemeld = true stay audit-enforced."
                             },
                             "starten": {
                                 "from": [
                                     "gereed_eerste_werkdag"
                                 ],
                                 "to": "proeftijd_lopend",
-                                "description": "startDate has been reached; the proeftijd clock now runs against proeftijdEndDate (BW 7:652)."
+                                "requires": "OCA\\Humaniq\\Lifecycle\\RightToWorkGuard",
+                                "description": "startDate has been reached; the proeftijd clock now runs against proeftijdEndDate (BW 7:652). Refused without a passing right-to-work check dated on or before startDate (RightToWorkGuard)."
                             },
                             "afronden": {
                                 "from": [
@@ -133,19 +512,37 @@
                         "type": "boolean",
                         "default": false,
                         "title": "BSN validated",
-                        "description": "Whether the BSN was checked. Records the outcome only — elfproef modulus-11 automation is a non-goal."
+                        "description": "Whether the BSN was checked. Records the outcome only: elfproef modulus-11 automation is a non-goal."
                     },
                     "ibanVerified": {
                         "type": "boolean",
                         "default": false,
                         "title": "IBAN verified",
-                        "description": "Whether the IBAN was verified. Records the outcome only — modulus-97 automation is a non-goal."
+                        "description": "Whether the IBAN was verified. Records the outcome only: modulus-97 automation is a non-goal."
                     },
                     "itProvisioned": {
                         "type": "boolean",
                         "default": false,
                         "title": "IT provisioned",
-                        "description": "Whether the Nextcloud/IT account was provisioned for the hire. Records the outcome only — OCS auto-provisioning is a non-goal."
+                        "description": "Whether the Nextcloud/IT account was provisioned for the hire. Records the outcome only: OCS auto-provisioning is a non-goal."
+                    },
+                    "werkplekEnBuddyGeregeld": {
+                        "type": "boolean",
+                        "default": false,
+                        "title": "Workplace and buddy arranged",
+                        "description": "Whether the hire's manager arranged a workplace and a buddy. Ticked when the manager marks the task done in the onboarding flow."
+                    },
+                    "eersteMaandProgrammaGedeeld": {
+                        "type": "boolean",
+                        "default": false,
+                        "title": "First month's programme shared",
+                        "description": "Whether the hire's manager shared the programme of the first month. Ticked when the manager marks the task done in the onboarding flow."
+                    },
+                    "proeftijdgesprekGepland": {
+                        "type": "boolean",
+                        "default": false,
+                        "title": "Probation talk planned",
+                        "description": "Whether the hire's manager planned the talk at the end of the probation period. Ticked when the manager marks the task done in the onboarding flow."
                     },
                     "pensioenAangemeld": {
                         "type": "boolean",
@@ -170,9 +567,9 @@
             "Offboarding": {
                 "slug": "Offboarding",
                 "icon": "AccountMinus",
-                "version": "0.1.0",
+                "version": "0.3.0",
                 "title": "Offboarding case",
-                "description": "A deterministic offboarding case (one per departure): the concrete gates for a leaving employee — exit interview held, assets returned, access revoked — and the statutory eindafrekening components (verlofsaldo paid out, vakantiegeld settled, transitievergoeding recorded, getuigschrift provided) as checklist boolean/date fields, governed by a simplified five-state declarative lifecycle (offboarding-wizard-mvp). MVP-scoped from the 2026-05 spec/offboarding-wizard draft's 17-state machine and 7 entity schemas: no OffboardingStep/Eindafrekening/EquipmentReturn/ExitInterview/Getuigschrift/RetentionTimer side entities, no eindafrekening computation engine, no UWV WW-melding/pensioenfonds/ZVW submissions, no AVG retention timers, no per-item asset tracking (the parallel asset-management-mvp owns asset data — loose coupling only, design.md D6). The checklist gates named on each lifecycle transition are enforced by audit rules (lib/Standards/Checks/NlOffboardingChecks.php), NOT by write-time guard classes — guard wiring for compliance-checked schemas is owned by the active humaniq-rule-compliance-enforcement change (design.md D2).",
+                "description": "A deterministic offboarding case (one per departure): the concrete gates for a leaving employee. Exit interview held, assets returned, access revoked. And the statutory eindafrekening components (verlofsaldo paid out, vakantiegeld settled, transitievergoeding recorded, getuigschrift provided) as checklist boolean/date fields, governed by a simplified five-state declarative lifecycle (offboarding-wizard-mvp). MVP-scoped from the 2026-05 spec/offboarding-wizard draft's 17-state machine and 7 entity schemas: no OffboardingStep/Eindafrekening/EquipmentReturn/ExitInterview/Getuigschrift/RetentionTimer side entities, no eindafrekening computation engine, no UWV WW-melding/pensioenfonds/ZVW submissions, no AVG retention timers, no per-item asset tracking (the parallel asset-management-mvp owns asset data. Loose coupling only, design.md D6). The checklist gates named on each lifecycle transition are enforced by audit rules (lib/Standards/Checks/NlOffboardingChecks.php), NOT by write-time guard classes. Guard wiring for compliance-checked schemas is owned by the active humaniq-rule-compliance-enforcement change (design.md D2).",
                 "type": "object",
                 "x-schema-org": "schema:Action",
                 "required": [
@@ -182,6 +579,320 @@
                     "status"
                 ],
                 "configuration": {
+                    "exportable": true,
+                    "x-openregister-flows": [
+                        {
+                            "name": "Toegang intrekken na laatste werkdag",
+                            "app": "humaniq",
+                            "description": "Each morning disables the Nextcloud account of every leaver whose last working day has passed and whose case is still open, and ticks Access revoked on the case, recorded as done by humaniq. An administrator account is never disabled this way. The flow arrives disabled; until an administrator enables it, HR revokes access with the Revoke access action (hiring-offboarding-completion D2).",
+                            "trigger": "schedule",
+                            "cron": "0 6 * * *",
+                            "executionMode": "async",
+                            "limits": {"maxTransitions": 10},
+                            "nodes": [
+                                {"id": "start", "type": "openregister.trigger-schedule", "config": {"cron": "0 6 * * *"}},
+                                {"id": "revoke", "type": "humaniq.revoke-access", "config": {}},
+                                {"id": "end", "type": "openregister.end", "config": {}}
+                            ],
+                            "edges": [
+                                {"id": "e-start", "from": "start", "to": "revoke"},
+                                {"id": "e-done", "from": "revoke", "to": "end"}
+                            ]
+                        },
+                        {
+                            "name": "Uitdiensttreding",
+                            "app": "humaniq",
+                            "description": "Starts when an offboarding case is created (platform-hr-workflows). HR gets a task for the asset return, the IT contact group one for revoking access, and HR one for the exit interview, one after the other. Marking a task done fills its field on the case: Assets returned, Access revoked, and the date of the exit interview; not applicable leaves the field as it is and moves on. The flow arrives disabled per the engine's adoption contract: enable it deliberately and re-point the candidate groups (humaniq-hr for HR, admin for IT) to the groups that do this work.",
+                            "trigger": "object.created",
+                            "triggerRegister": "humaniq",
+                            "executionMode": "async",
+                            "limits": {
+                                "maxTransitions": 50
+                            },
+                            "nodes": [
+                                {
+                                    "id": "start",
+                                    "type": "openregister.trigger-object",
+                                    "config": {
+                                        "event": "object.created",
+                                        "register": "humaniq",
+                                        "schema": "Offboarding"
+                                    }
+                                },
+                                {
+                                    "id": "assets",
+                                    "type": "openregister.user-task",
+                                    "config": {
+                                        "title": "Bedrijfsmiddelen innemen",
+                                        "description": "Neem de bedrijfsmiddelen in van de medewerker die op {{ lastWorkingDay }} voor het laatst werkt. Kies gedaan als alles is ingeleverd; dan wordt Middelen ingeleverd aangevinkt op het uitdienstdossier.",
+                                        "performerType": "group",
+                                        "candidateGroups": [
+                                            "humaniq-hr"
+                                        ],
+                                        "outcomes": [
+                                            "gedaan",
+                                            "niet-van-toepassing"
+                                        ],
+                                        "outcomeKey": "assetReturn"
+                                    }
+                                },
+                                {
+                                    "id": "assets-gate",
+                                    "type": "openregister.switch",
+                                    "config": {},
+                                    "exits": [
+                                        {
+                                            "id": "gedaan",
+                                            "condition": {
+                                                "==": [
+                                                    {
+                                                        "var": "json.assetReturn.outcome"
+                                                    },
+                                                    "gedaan"
+                                                ]
+                                            }
+                                        },
+                                        {
+                                            "id": "overgeslagen"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "tick-assets",
+                                    "type": "openregister.object-write",
+                                    "config": {
+                                        "register": "humaniq",
+                                        "schema": "Offboarding",
+                                        "operation": "update",
+                                        "match": [
+                                            {
+                                                "property": "uuid",
+                                                "value": "{{ id }}"
+                                            }
+                                        ],
+                                        "fields": {
+                                            "uuid": "{{ id }}",
+                                            "assetsIngeleverd": true
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": "access",
+                                    "type": "openregister.user-task",
+                                    "config": {
+                                        "title": "Toegang intrekken",
+                                        "description": "Trek de toegang in van de medewerker die op {{ lastWorkingDay }} voor het laatst werkt. Kies gedaan als alle toegang is ingetrokken; dan wordt Toegang ingetrokken aangevinkt op het uitdienstdossier.",
+                                        "performerType": "group",
+                                        "candidateGroups": [
+                                            "admin"
+                                        ],
+                                        "outcomes": [
+                                            "gedaan",
+                                            "niet-van-toepassing"
+                                        ],
+                                        "outcomeKey": "accessRevocation"
+                                    }
+                                },
+                                {
+                                    "id": "access-gate",
+                                    "type": "openregister.switch",
+                                    "config": {},
+                                    "exits": [
+                                        {
+                                            "id": "gedaan",
+                                            "condition": {
+                                                "==": [
+                                                    {
+                                                        "var": "json.accessRevocation.outcome"
+                                                    },
+                                                    "gedaan"
+                                                ]
+                                            }
+                                        },
+                                        {
+                                            "id": "overgeslagen"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "tick-access",
+                                    "type": "openregister.object-write",
+                                    "config": {
+                                        "register": "humaniq",
+                                        "schema": "Offboarding",
+                                        "operation": "update",
+                                        "match": [
+                                            {
+                                                "property": "uuid",
+                                                "value": "{{ id }}"
+                                            }
+                                        ],
+                                        "fields": {
+                                            "uuid": "{{ id }}",
+                                            "toegangIngetrokken": true
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": "exit-interview",
+                                    "type": "openregister.user-task",
+                                    "config": {
+                                        "title": "Exitgesprek voeren",
+                                        "description": "Voer het exitgesprek met de medewerker die op {{ lastWorkingDay }} voor het laatst werkt. Kies gedaan na het gesprek; de datum waarop je de taak afrondt komt als datum van het exitgesprek op het uitdienstdossier.",
+                                        "performerType": "group",
+                                        "candidateGroups": [
+                                            "humaniq-hr"
+                                        ],
+                                        "outcomes": [
+                                            "gedaan",
+                                            "niet-van-toepassing"
+                                        ],
+                                        "outcomeKey": "exitInterview"
+                                    }
+                                },
+                                {
+                                    "id": "exit-gate",
+                                    "type": "openregister.switch",
+                                    "config": {},
+                                    "exits": [
+                                        {
+                                            "id": "gedaan",
+                                            "condition": {
+                                                "==": [
+                                                    {
+                                                        "var": "json.exitInterview.outcome"
+                                                    },
+                                                    "gedaan"
+                                                ]
+                                            }
+                                        },
+                                        {
+                                            "id": "overgeslagen"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "exit-date",
+                                    "type": "openregister.set-fields",
+                                    "config": {
+                                        "compute": {
+                                            "exitGesprekDatum": {
+                                                "substr": [
+                                                    {
+                                                        "var": "json.exitInterview.completedAt"
+                                                    },
+                                                    0,
+                                                    10
+                                                ]
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": "tick-exit",
+                                    "type": "openregister.object-write",
+                                    "config": {
+                                        "register": "humaniq",
+                                        "schema": "Offboarding",
+                                        "operation": "update",
+                                        "match": [
+                                            {
+                                                "property": "uuid",
+                                                "value": "{{ id }}"
+                                            }
+                                        ],
+                                        "fields": {
+                                            "uuid": "{{ id }}",
+                                            "exitGesprekDone": "{{ exitGesprekDatum }}"
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": "end",
+                                    "type": "openregister.end",
+                                    "config": {}
+                                }
+                            ],
+                            "edges": [
+                                {
+                                    "id": "e-start",
+                                    "from": "start",
+                                    "to": "assets"
+                                },
+                                {
+                                    "id": "e-assets",
+                                    "from": "assets",
+                                    "to": "assets-gate"
+                                },
+                                {
+                                    "id": "e-assets-done",
+                                    "from": "assets-gate",
+                                    "fromExit": "gedaan",
+                                    "to": "tick-assets"
+                                },
+                                {
+                                    "id": "e-assets-skip",
+                                    "from": "assets-gate",
+                                    "fromExit": "overgeslagen",
+                                    "to": "access"
+                                },
+                                {
+                                    "id": "e-assets-ticked",
+                                    "from": "tick-assets",
+                                    "to": "access"
+                                },
+                                {
+                                    "id": "e-access",
+                                    "from": "access",
+                                    "to": "access-gate"
+                                },
+                                {
+                                    "id": "e-access-done",
+                                    "from": "access-gate",
+                                    "fromExit": "gedaan",
+                                    "to": "tick-access"
+                                },
+                                {
+                                    "id": "e-access-skip",
+                                    "from": "access-gate",
+                                    "fromExit": "overgeslagen",
+                                    "to": "exit-interview"
+                                },
+                                {
+                                    "id": "e-access-ticked",
+                                    "from": "tick-access",
+                                    "to": "exit-interview"
+                                },
+                                {
+                                    "id": "e-exit",
+                                    "from": "exit-interview",
+                                    "to": "exit-gate"
+                                },
+                                {
+                                    "id": "e-exit-done",
+                                    "from": "exit-gate",
+                                    "fromExit": "gedaan",
+                                    "to": "exit-date"
+                                },
+                                {
+                                    "id": "e-exit-skip",
+                                    "from": "exit-gate",
+                                    "fromExit": "overgeslagen",
+                                    "to": "end"
+                                },
+                                {
+                                    "id": "e-exit-dated",
+                                    "from": "exit-date",
+                                    "to": "tick-exit"
+                                },
+                                {
+                                    "id": "e-exit-ticked",
+                                    "from": "tick-exit",
+                                    "to": "end"
+                                }
+                            ]
+                        }
+                    ],
                     "x-openregister-lifecycle": {
                         "field": "status",
                         "initial": "aangekondigd",
@@ -202,7 +913,7 @@
                                     "afronding_gepland"
                                 ],
                                 "to": "eindafrekening_gereed",
-                                "description": "The eindafrekening is ready. Checklist gate: verlofsaldoUitbetaald = true when an open leave balance remains (BW 7:641), vakantiegeldAfgerekend = true, transitievergoedingBedrag recorded for dismissal-initiated reasons (BW 7:673) (enforced by audit rule, not a write-time guard — see humaniq-rule-compliance-enforcement)."
+                                "description": "The eindafrekening is ready. Checklist gate: verlofsaldoUitbetaald = true when an open leave balance remains (BW 7:641), vakantiegeldAfgerekend = true, transitievergoedingBedrag recorded for dismissal-initiated reasons (BW 7:673) (enforced by audit rule, not a write-time guard. See humaniq-rule-compliance-enforcement)."
                             },
                             "afronden": {
                                 "from": [
@@ -276,14 +987,17 @@
                         "type": "boolean",
                         "default": false,
                         "title": "Assets returned",
-                        "description": "Company property has been handed back. Records the outcome only — individual items are tracked separately.", "x-notes": "Whether company property was returned. Records the outcome only — per-item tracking is the parallel asset-management-mvp's domain (design.md D6)."
+                        "description": "Company property has been handed back. Records the outcome only: individual items are tracked separately.", "x-notes": "Whether company property was returned. Records the outcome only — per-item tracking is the parallel asset-management-mvp's domain (design.md D6)."
                     },
                     "toegangIngetrokken": {
                         "type": "boolean",
                         "default": false,
                         "title": "Access revoked",
-                        "description": "Whether Nextcloud/IT access has been revoked. Records the outcome only — OCS automation is a non-goal."
+                        "description": "Whether the leaver's Nextcloud account has been disabled. Revoke access disables it and ticks this for you."
                     },
+                    "toegangIngetrokkenDoor": {"type": "string", "nullable": true, "title": "Access revoked by", "description": "Who revoked the access, or humaniq when the daily flow did.", "x-notes": "hiring-offboarding-completion D2: stamped by AccessRevocationService."},
+                    "toegangIngetrokkenOp": {"type": "string", "format": "date-time", "nullable": true, "title": "Access revoked at", "description": "When the access was revoked.", "x-notes": "hiring-offboarding-completion D2: stamped by AccessRevocationService."},
+                    "toegangIngetrokkenToelichting": {"type": "string", "nullable": true, "title": "Access note", "description": "Why there was no account to disable, such as No Nextcloud account.", "x-notes": "hiring-offboarding-completion D2: set when the employee has no nextcloudUserId."},
                     "verlofsaldoUitbetaald": {
                         "type": "boolean",
                         "default": false,
@@ -302,6 +1016,7 @@
                         "title": "Transition payment amount",
                         "description": "The gross statutory transition payment in euros. Required when the employer initiated the departure; leave empty otherwise.", "x-notes": "Gross statutory transition payment in EUR (BW art. 7:673); required data for dismissal-initiated reasons, null when not applicable. Recorded input, not derived — the formula constants live as parameters on the nl-offboarding-transitievergoeding rule."
                     },
+                    "transitievergoedingBerekening": {"type": "object", "nullable": true, "title": "Transition payment calculation", "description": "What Calculate transition payment worked out: service years, monthly wage parts, the cap and whether it applied. The amount above can be changed afterwards; this keeps what the calculation said.", "x-notes": "hiring-offboarding-completion D3: written by TransitionPaymentService from TransitionPaymentCalculator."},
                     "getuigschriftVerstrekt": {
                         "type": "boolean",
                         "default": false,
@@ -314,6 +1029,83 @@
                         "title": "Notes",
                         "description": "Anything worth noting about this case.", "x-notes": "Free-text case notes."
                     }
+                }
+            },
+            "ExitInterview": {
+                "slug": "ExitInterview",
+                "icon": "CommentAccountOutline",
+                "version": "0.1.0",
+                "title": "Exit interview",
+                "description": "What a leaver said in the exit interview: their own main reason for leaving, whether they would recommend the organisation and come back, and what worked and what could be better. After 90 days the person link and the free text are cleared; the reason, the scores, the department and the date stay for reporting (hiring-offboarding-completion D1).",
+                "type": "object",
+                "required": ["heldOn", "mainReason"],
+                "authorization": {
+                    "read": ["humaniq-hr"],
+                    "create": ["humaniq-hr"],
+                    "update": ["humaniq-hr"],
+                    "delete": ["humaniq-hr"]
+                },
+                "configuration": {
+                    "exportable": true,
+                    "x-openregister-flows": [
+                        {
+                            "name": "Exit interviews anonymiseren",
+                            "app": "humaniq",
+                            "description": "Each night clears the employee, the case, who held it and both free-text answers of every exit interview held more than 90 days ago, and stamps when it did. The reason, the scores, the department and the date stay. The flow arrives disabled; until an administrator enables it, exit interviews keep their person link (hiring-offboarding-completion D1).",
+                            "trigger": "schedule",
+                            "cron": "30 2 * * *",
+                            "executionMode": "async",
+                            "limits": {"maxTransitions": 10},
+                            "nodes": [
+                                {"id": "start", "type": "openregister.trigger-schedule", "config": {"cron": "30 2 * * *"}},
+                                {"id": "anonymise", "type": "humaniq.anonymise-exit-interviews", "config": {"afterDays": 90}},
+                                {"id": "end", "type": "openregister.end", "config": {}}
+                            ],
+                            "edges": [
+                                {"id": "e-start", "from": "start", "to": "anonymise"},
+                                {"id": "e-done", "from": "anonymise", "to": "end"}
+                            ]
+                        }
+                    ]
+                },
+                "properties": {
+                    "offboardingId": {"type": "string", "format": "uuid", "nullable": true, "$ref": "Offboarding", "title": "Offboarding case", "description": "The departure this interview belongs to. Recording the interview fills in the case's exit interview date.", "x-notes": "Cleared after 90 days by the anonymisation flow."},
+                    "employeeId": {"type": "string", "format": "uuid", "nullable": true, "$ref": "Employee", "title": "Employee", "description": "Who is leaving. Filled in from the case when left empty.", "x-notes": "Cleared after 90 days by the anonymisation flow."},
+                    "orgUnitId": {"type": "string", "format": "uuid", "nullable": true, "$ref": "OrgUnit", "title": "Department", "description": "The leaver's department, kept after the interview is anonymised so reasons can be compared per department. Filled in from the leaver's placement when left empty."},
+                    "heldOn": {"type": "string", "format": "date", "title": "Held on", "description": "The day the exit interview was held."},
+                    "conductedBy": {"type": "string", "nullable": true, "title": "Held by", "description": "Who held the interview.", "x-notes": "Cleared after 90 days by the anonymisation flow."},
+                    "mainReason": {"type": "string", "enum": ["salaris", "loopbaan", "leidinggevende", "werkdruk", "werk-prive", "verhuizing", "pensioen", "anders"], "title": "Main reason", "description": "The leaver's own main reason for leaving. This is their motive, not the legal ground on the case.", "x-enum-labels": {"salaris": "Pay", "loopbaan": "Career", "leidinggevende": "Manager", "werkdruk": "Workload", "werk-prive": "Work and private life", "verhuizing": "Moving house", "pensioen": "Retirement", "anders": "Other"}},
+                    "wouldRecommend": {"type": "integer", "minimum": 0, "maximum": 10, "nullable": true, "title": "Would recommend", "description": "From 0 to 10, how likely the leaver is to recommend the organisation as an employer."},
+                    "wouldReturn": {"type": "boolean", "nullable": true, "title": "Would come back", "description": "Whether the leaver would consider coming back."},
+                    "whatWorked": {"type": "string", "maxLength": 5000, "nullable": true, "title": "What worked", "description": "What the leaver valued.", "x-notes": "Cleared after 90 days by the anonymisation flow."},
+                    "whatToImprove": {"type": "string", "maxLength": 5000, "nullable": true, "title": "What could be better", "description": "What the leaver would change.", "x-notes": "Cleared after 90 days by the anonymisation flow."},
+                    "anonymisedAt": {"type": "string", "format": "date-time", "nullable": true, "title": "Anonymised at", "description": "When the person link and the free text were cleared. Empty while the interview still names the leaver."},
+                    "administrationId": {"type": "string", "nullable": true, "title": "Administration", "description": "The administration of the leaver."}
+                }
+            },
+            "EmployeeDocumentExtraction": {
+                "slug": "EmployeeDocumentExtraction",
+                "icon": "FileAccountOutline",
+                "version": "0.1.0",
+                "title": "Document read",
+                "description": "A document HR attached to an onboarding case to have filinq read: an employment contract or an identity document. It records what was read, how sure filinq was of each value, which empty employee fields it filled and which it left because HR had filled them, and the contract made from it (hiring-document-to-employee REQ-HTE-003).",
+                "type": "object",
+                "required": ["onboardingId", "docType"],
+                "authorization": {"read": ["humaniq-hr"], "create": ["humaniq-hr"], "update": ["humaniq-hr"], "delete": ["humaniq-hr"]},
+                "configuration": {"exportable": true},
+                "properties": {
+                    "onboardingId": {"type": "string", "format": "uuid", "$ref": "Onboarding", "title": "Onboarding case", "description": "The onboarding case the document belongs to."},
+                    "employeeId": {"type": "string", "format": "uuid", "nullable": true, "$ref": "Employee", "title": "Employee", "description": "The new employee whose empty fields the document fills. Taken from the onboarding case when the document is read."},
+                    "docType": {"type": "string", "enum": ["employment-contract", "identity-document"], "x-enum-labels": {"employment-contract": "Employment contract", "identity-document": "Identity document"}, "title": "Document type", "description": "What the document is, so filinq reads the right values."},
+                    "documentFile": {"type": "file", "nullable": true, "title": "Document", "description": "The signed contract or the scan of the identity document.", "x-notes": "The Expense.receiptFile pattern: an OpenRegister file property, read by its file id."},
+                    "status": {"type": "string", "enum": ["pending", "extracted", "unreadable", "skipped-no-docudesk", "failed"], "x-enum-labels": {"pending": "Not read yet", "extracted": "Read", "unreadable": "Could not be read", "skipped-no-docudesk": "Skipped: filinq is not installed", "failed": "Failed"}, "default": "pending", "title": "Status", "description": "Whether the document was read. Only a read document fills fields or makes a contract."},
+                    "extractedFields": {"type": "object", "additionalProperties": true, "default": {}, "title": "Values read", "description": "Each value filinq read, with how sure it was (0 to 1).", "x-notes": "{field: {value, confidence}} as filinq's EmployeeDocumentExtractionService answers it (filinq#2323)."},
+                    "appliedFields": {"type": "array", "items": {"type": "string"}, "default": [], "title": "Fields filled", "description": "The employee fields that were empty and are now filled from the document."},
+                    "notAppliedFields": {"type": "array", "items": {"type": "string"}, "default": [], "title": "Read but not applied", "description": "Employee fields the document named that HR had already filled; they were left as they were."},
+                    "contractId": {"type": "string", "format": "uuid", "nullable": true, "$ref": "EmploymentContract", "title": "Contract made", "description": "The employment contract made from this document. One document makes at most one contract."},
+                    "message": {"type": "string", "nullable": true, "title": "Message", "description": "What happened when the document was read."},
+                    "readAt": {"type": "string", "format": "date-time", "nullable": true, "title": "Read at", "description": "When the document was read."},
+                    "readBy": {"type": "string", "nullable": true, "title": "Read by", "description": "Who had the document read."}
                 }
             }
         }

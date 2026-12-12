@@ -3,6 +3,9 @@
 /**
  * NL Reiskosten (Mileage) Check Provider
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Executable check for the Dutch onbelaste kilometervergoeding rule of the
  * payroll corpus (lib/Standards/rules/payroll.json), mapped onto the Expense
  * object type: a mileage claim (category travel, travelType business or
@@ -23,15 +26,19 @@
  * loonheffing on the bovenmatige (excess) vergoeding -- named as a follow-up
  * in design.md.
  *
+ * Converted to the table-backed check form (rules-onto-or-decision-tables,
+ * next conversion wave): the onbelaste-kilometervergoeding rule is declared as an OpenRegister decision table via
+ * the ProvidesTables capability. The derivations stay here; the shared
+ * Dmn\DecisionTableEvaluator decides. The closure predicate remains
+ * available as legacyChecks() -- the parity oracle, NOT registered in the
+ * engine -- until staged retirement (REQ-RULE-009).
+ *
  * @category Standards
  * @package  OCA\Humaniq\Standards\Checks
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
  *
  * @link https://conduction.nl
  *
@@ -46,8 +53,12 @@ use OCA\Humaniq\Standards\RuleCatalogue;
 
 /**
  * Dutch onbelaste-kilometervergoeding executable check for Expense.
+ *
+ * @spec openspec/changes/mileage-rules/specs/mileage-rules/spec.md#REQ-MILE-003
  */
-final class NlTravelExpenseChecks implements CheckProvider {
+final class NlTravelExpenseChecks implements CheckProvider, ProvidesTables {
+
+	use BuildsSatisfiedTables;
 
 	/**
 	 * The corpus rule id this provider enforces.
@@ -59,24 +70,53 @@ final class NlTravelExpenseChecks implements CheckProvider {
 	/**
 	 * {@inheritDoc}
 	 *
+	 * Empty: the check this provider owns is table-declared (see tables()).
+	 *
 	 * @return array<string, array<string, callable>>
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
 	public static function checks(): array {
-		return [
-			'Expense' => [
-				// Wet LB 1964 art. 31a lid 2 -- a mileage claim reimbursed at more
-				// than the onbelaste kilometervergoeding per km is a violation;
-				// vacuous outside the mileage scope or when the rate is unreadable.
-				self::RULE_ID => static fn (array $o): bool => self::onbelastTariefSatisfied($o),
-			],
-		];
+		return [];
 
 	}//end checks()
 
 	/**
 	 * {@inheritDoc}
 	 *
+	 * The mileage rule as derivation + FIRST-hit decision table: a business
+	 * or commute travel claim paid tax-free above the per-km rate fails. A
+	 * claim without a usable distance and amount, or with no readable rate,
+	 * derives null and passes, as before.
+	 *
+	 * @return array<string, array<string, array{derive: callable, table: array<string, mixed>}>>
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 * @spec openspec/changes/mileage-rules/specs/mileage-rules/spec.md#REQ-MILE-003
+	 */
+	public static function tables(): array {
+		return [
+			'Expense' => [
+				// Wet LB 1964 art. 31a lid 2 -- a mileage claim reimbursed at more
+				// than the onbelaste kilometervergoeding per km is a violation.
+				self::RULE_ID => [
+					'derive' => static fn (array $o): ?array => self::mileageInputs($o),
+					'table' => self::satisfiedTable(
+						[['name' => 'mileageClaim', 'type' => 'boolean'], ['name' => 'withinRate', 'type' => 'boolean']],
+						[['id' => 'mileage-above-rate', 'inputEntries' => ['true', 'false'], 'outputEntries' => [false]]]
+					),
+				],
+			],
+		];
+
+	}//end tables()
+
+	/**
+	 * {@inheritDoc}
+	 *
 	 * @return array<string, array<string, mixed>>
+	 *
+	 * @spec openspec/changes/mileage-rules/specs/mileage-rules/spec.md#REQ-MILE-003
 	 */
 	public static function seedSpec(): array {
 		return [];
@@ -92,21 +132,7 @@ final class NlTravelExpenseChecks implements CheckProvider {
 	 * @return bool
 	 */
 	private static function onbelastTariefSatisfied(array $o): bool {
-		if ((string)($o['category'] ?? '') !== 'travel') {
-			return true;
-		}
-
-		if (in_array(($o['travelType'] ?? null), ['business', 'commute'], true) === false) {
-			return true;
-		}
-
-		$distanceKm = ($o['distanceKm'] ?? null);
-		if (is_numeric($distanceKm) === false || (float)$distanceKm <= 0.0) {
-			return true;
-		}
-
-		$amount = ($o['amount'] ?? null);
-		if (is_numeric($amount) === false) {
+		if (self::isMileageClaim(o: $o) === false || self::hasDistanceAndAmount(o: $o) === false) {
 			return true;
 		}
 
@@ -115,10 +141,67 @@ final class NlTravelExpenseChecks implements CheckProvider {
 			return true;
 		}
 
-		$perKm = ((float)$amount / (float)$distanceKm);
+		$perKm = (self::taxFreePaid(o: $o) / (float)$o['distanceKm']);
 
 		return self::perKmWithinRate($perKm, $rateEurPerKm);
 	}//end onbelastTariefSatisfied()
+
+	/**
+	 * Whether an expense is a business or commute travel claim.
+	 *
+	 * @param array<string, mixed> $o The Expense.
+	 *
+	 * @return bool
+	 */
+	private static function isMileageClaim(array $o): bool {
+		return (string)($o['category'] ?? '') === 'travel' && in_array(($o['travelType'] ?? null), ['business', 'commute'], true) === true;
+	}//end isMileageClaim()
+
+	/**
+	 * Whether a claim states a positive distance and a numeric amount.
+	 *
+	 * @param array<string, mixed> $o The Expense.
+	 *
+	 * @return bool
+	 */
+	private static function hasDistanceAndAmount(array $o): bool {
+		$distanceKm = ($o['distanceKm'] ?? null);
+
+		return is_numeric($distanceKm) === true && (float)$distanceKm > 0.0 && is_numeric($o['amount'] ?? null) === true;
+	}//end hasDistanceAndAmount()
+
+	/**
+	 * The part of the amount paid as a tax-free reimbursement.
+	 *
+	 * expenses-travel-calculation: the part of the amount recorded as
+	 * taxable is not a tax-free reimbursement, so only the rest is held
+	 * to the rate. A claim without the split is held whole, as before.
+	 *
+	 * @param array<string, mixed> $o The Expense, with a numeric amount.
+	 *
+	 * @return float
+	 */
+	private static function taxFreePaid(array $o): float {
+		$taxable = ($o['taxableAmount'] ?? null);
+		if (is_numeric($taxable) === true && (float)$taxable > 0.0) {
+			return ((float)$o['amount'] - (float)$taxable);
+		}
+
+		return (float)$o['amount'];
+	}//end taxFreePaid()
+
+	/**
+	 * The tax-free rate per kilometre from the rule corpus, or null when the
+	 * rule cannot be read. The one place the rate lives: the claim and
+	 * allowance calculation of expenses-travel-calculation reads it here too.
+	 *
+	 * @return float|null
+	 *
+	 * @spec openspec/specs/expenses-travel-calculation/spec.md#REQ-TRV-001
+	 */
+	public static function taxFreeRatePerKm(): ?float {
+		return self::rateEurPerKm();
+	}//end taxFreeRatePerKm()
 
 	/**
 	 * The nl-reiskosten-onbelast-tarief rule's parameters.rateEurPerKm, read
@@ -157,5 +240,50 @@ final class NlTravelExpenseChecks implements CheckProvider {
 	private static function perKmWithinRate(float $perKm, float $rate): bool {
 		return (int)round($perKm * 100) <= (int)round($rate * 100);
 	}//end perKmWithinRate()
+
+	/**
+	 * The mileage table's inputs, or null when the claim has no usable
+	 * distance and amount or the rate cannot be read.
+	 *
+	 * @param array<string, mixed> $o The Expense.
+	 *
+	 * @return array{mileageClaim: bool, withinRate: bool}|null
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function mileageInputs(array $o): ?array {
+		$rateEurPerKm = self::rateEurPerKm();
+		if (self::hasDistanceAndAmount(o: $o) === false || $rateEurPerKm === null) {
+			return null;
+		}
+
+		return [
+			'mileageClaim' => self::isMileageClaim(o: $o),
+			'withinRate' => self::perKmWithinRate((self::taxFreePaid(o: $o) / (float)$o['distanceKm']), $rateEurPerKm),
+		];
+
+	}//end mileageInputs()
+
+	/**
+	 * The mileage closure from before its table, held as the reference
+	 * NlTravelExpenseTableParityTest compares with; never registered, and
+	 * dropped after the OpenRegister audit run.
+	 *
+	 * @return array<string, array<string, callable>>
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-009
+	 * @spec openspec/changes/mileage-rules/specs/mileage-rules/spec.md#REQ-MILE-003
+	 */
+	public static function legacyChecks(): array {
+		return [
+			'Expense' => [
+				// Wet LB 1964 art. 31a lid 2 -- a mileage claim reimbursed at more
+				// than the onbelaste kilometervergoeding per km is a violation;
+				// vacuous outside the mileage scope or when the rate is unreadable.
+				self::RULE_ID => static fn (array $o): bool => self::onbelastTariefSatisfied($o),
+			],
+		];
+
+	}//end legacyChecks()
 
 }//end class

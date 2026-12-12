@@ -45,7 +45,7 @@ use PHPUnit\Framework\TestCase;
  *
  * @spec openspec/changes/multi-administratie/specs/multi-administratie/spec.md#REQ-MULTI-003
  * @spec openspec/changes/multi-administratie/specs/multi-administratie/spec.md#REQ-MULTI-004
- * @spec openspec/changes/single-person-modes/specs/single-person-modes/spec.md#REQ-SPM-002
+ * @spec openspec/specs/single-person-modes/spec.md#REQ-SPM-002
  */
 class AdministrationControllerTest extends TestCase {
 
@@ -158,6 +158,25 @@ class AdministrationControllerTest extends TestCase {
 		$this->assertSame($expected, $response->getData());
 
 	}//end testContextReturnsTheCallersResolvedContext()
+
+	/**
+	 * A session without a user activates nothing (404) and reads an empty context.
+	 *
+	 * @return void
+	 */
+	public function testASignedOutCallerActivatesNothingAndHasNoContext(): void {
+		$service = $this->createMock(AdministrationService::class);
+		$service->expects($this->never())->method('hasAccess');
+		$service->expects($this->never())->method('setActiveAdministrationId');
+		$service->expects($this->never())->method('context');
+		$session = $this->createMock(IUserSession::class);
+		$session->method('getUser')->willReturn(null);
+		$controller = new AdministrationController($this->createMock(IRequest::class), $service, $session);
+
+		$response = $controller->setActive('ADM-001');
+		$this->assertSame([404, ['error' => 'Niet ingelogd.']], [$response->getStatus(), $response->getData()]);
+		$this->assertSame(['activeAdministrationId' => null, 'administrations' => []], $controller->context()->getData());
+	}//end testASignedOutCallerActivatesNothingAndHasNoContext()
 
 	/**
 	 * Build an `AdministrationController` with the given (mocked)

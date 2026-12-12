@@ -1,0 +1,104 @@
+publiccodeYmlVersion: "0.4"
+
+name: Humaniq
+url: "https://github.com/ConductionNL/humaniq"
+landingURL: "https://humaniq.conduction.nl"
+softwareVersion: "0.2.0-dev.20260819135319"
+releaseDate: "2026-08-19"
+logo: img/app-store.svg
+developmentStatus: development
+softwareType: addon
+
+platforms:
+  - web
+
+categories:
+  - hr
+  - payroll
+  - time-tracking
+
+intendedAudience:
+  countries:
+    - nl
+  scope:
+    - employment
+
+description:
+  nl:
+    shortDescription: "HR- en salarisadministratie voor Nextcloud"
+    longDescription: |
+      Humaniq is een open-source HR- en salarisadministratie voor Nederlandse en
+      EU-werkgevers, gebouwd op de OpenRegister-datalaag. Medewerkers registreren
+      uren en dienen declaraties in via een workflow van indienen, goedkeuren of
+      afwijzen. Het register bevat ook medewerkers, arbeidscontracten,
+      salarisruns, loonstroken en loonaangiftes. Een rule engine toetst die
+      gegevens aan een vaste set regels uit arbeidsrecht, AVG en
+      loonheffingen, en rapporteert hoeveel daarvan wordt nageleefd.
+      Conduction onderhoudt dit component binnen het Nextcloud ISV-programma.
+    features:
+      - Urenregistratie met goedkeuringsworkflow
+      - Declaraties van indienen tot vergoeding
+      - Medewerkers, contracten en salarisruns in OpenRegister
+      - Compliance-toetsing van arbeidsrecht en loonheffingen
+      - Loonberekening volgens de rekenvoorschriften van de Belastingdienst
+      - Jurisdictiepakketten als configuratie per land en belastingjaar
+      - Herrekening met terugwerkende kracht
+      - Roosters en verlofopbouw
+      - Loonbeslag
+      - AVG-rechten van betrokkenen voor medewerkersgegevens
+  en:
+    shortDescription: "HR and payroll administration for Nextcloud"
+    longDescription: |
+      Humaniq is open-source HR and payroll administration for Dutch and EU
+      employers, built on the OpenRegister data layer. Employees log hours and
+      submit expense claims through a submit, approve or reject workflow. The
+      register also holds employees, employment contracts, payroll runs,
+      payslips and wage tax filings. A rule engine audits that data against a
+      versioned corpus of labour law, GDPR and wage tax rules, and reports the
+      compliance coverage.
+      Conduction maintains this component within the Nextcloud ISV programme.
+    features:
+      - Timesheets with an approval workflow
+      - Expense claims from submission to reimbursement
+      - Employees, contracts and payroll runs in OpenRegister
+      - Compliance audit against labour law and wage tax rules
+      - Payroll calculation following the Dutch tax authority formula chain
+      - Jurisdiction packs as configuration per country and tax year
+      - Retroactive payroll corrections
+      - Rostering and leave accrual
+      - Wage garnishment
+      - GDPR data subject rights for employee data
+
+legal:
+  license: EUPL-1.2
+  mainCopyrightOwner: Conduction B.V.
+
+localisation:
+  localisationReady: true
+  availableLanguages:
+    - nl
+    - en
+
+maintenance:
+  type: contract
+  contractors:
+    - name: Conduction B.V.
+      until: "2028-12-31"
+      email: info@conduction.nl
+      website: https://conduction.nl
+  contacts:
+    - name: Conduction Development Team
+      email: info@conduction.nl
+      affiliation: Conduction B.V.
+
+dependsOn:
+  open:
+    - name: Nextcloud
+      versionMin: "32"
+      versionMax: "35"
+    - name: OpenRegister
+      versionMin: "0.1.0"
+
+# Common Ground layer (nl.vng profile), as a standard supports entry.
+supports:
+  - id: https://commonground.nl/cms/view/54476261/5-lagen-model#process

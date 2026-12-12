@@ -3,6 +3,9 @@
 /**
  * Unit tests for AvgDsrService.
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * hrmq#99 (consume-not-rebuild correction): pins the avg-dsr contract as it
  * now consumes OpenRegister's guarded, RBAC/tenant-scoped
  * `Gdpr\DataSubjectRequestService` directly -- retention enforcement is the
@@ -30,9 +33,6 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @link https://conduction.nl
  *
  * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-002
@@ -47,12 +47,17 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\AvgDsrService;
+use OCA\Humaniq\Service\InternalWriteMarker;
 use OCA\Humaniq\Service\SettingsService;
+use OCA\OpenRegister\Service\Gdpr\ErasureRequest;
+use OCA\OpenRegister\Service\Gdpr\SubjectQuery;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests for AvgDsrService.
@@ -214,6 +219,9 @@ class AvgDsrServiceTest extends TestCase {
 
 		$inzage = $service->exportForSubject('emp-1', 'inzage');
 		$this->assertSame(1, $guarded->findCallCount);
+		$this->assertSame(self::SENTINEL_BSN, $guarded->findQueries[0]->subjectId, 'The resolved bsn is the subject of the SubjectQuery.');
+		$this->assertNull($guarded->findQueries[0]->type);
+		$this->assertSame('exact', $guarded->findQueries[0]->mode);
 		$this->assertSame('inzage', $inzage['right']);
 		$this->assertSame(1, $inzage['count']);
 
@@ -330,7 +338,7 @@ class AvgDsrServiceTest extends TestCase {
 	 *
 	 * @return AvgDsrService
 	 */
-	private function buildService(object $objectService, object $guarded, string $currentUid = 'admin', ?LoggerInterface $logger = null): AvgDsrService {
+	private function buildService(object $objectService, object $guarded, string $currentUid = 'admin', ?LoggerInterface $logger = null, ?InternalWriteMarker $marker = null): AvgDsrService {
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			static function (string $id) use ($objectService, $guarded) {
@@ -359,7 +367,7 @@ class AvgDsrServiceTest extends TestCase {
 		$userSession = $this->createMock(IUserSession::class);
 		$userSession->method('getUser')->willReturn($user);
 
-		return new AvgDsrService($container, $settings, $userSession, ($logger ?? $this->createMock(LoggerInterface::class)));
+		return new AvgDsrService($container, $settings, $userSession, ($logger ?? $this->createMock(LoggerInterface::class)), ($marker ?? new InternalWriteMarker()));
 	}//end buildService()
 
 	/**
@@ -443,7 +451,9 @@ class AvgDsrServiceTest extends TestCase {
 			 *
 			 * @return object|null
 			 */
-			public function find(string $id, ?string $register = null, ?string $schema = null): ?object {
+			public function find(string $id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true): ?object {
+				$register = $options?->register;
+				$schema = $options?->schema;
 				return $this->entitiesById[$id] ?? null;
 			}//end find()
 
@@ -459,12 +469,13 @@ class AvgDsrServiceTest extends TestCase {
 			 */
 			public function saveObject(
 				array $object,
-				?string $register = null,
-				?string $schema = null,
-				?string $uuid = null,
+				ObjectSaveOptions $options = new ObjectSaveOptions(),
 				bool $_rbac = true,
-				bool $_multitenancy = true,
+				bool $_multitenancy = true
 			): array {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$id = ($uuid ?? ('generated-' . (count($this->saved) + 1)));
 				$saved = array_merge($object, ['id' => $id]);
 				$this->saved[] = $saved;
@@ -517,6 +528,13 @@ class AvgDsrServiceTest extends TestCase {
 			public int $findCallCount = 0;
 
 			/**
+			 * The queries findSubjectData() was asked.
+			 *
+			 * @var array<int, SubjectQuery>
+			 */
+			public array $findQueries = [];
+
+			/**
 			 * @var array<int, array{subjectId: string, type: string|null, eraseMode: string, dryRun: bool}>
 			 */
 			public array $eraseCalls = [];
@@ -546,28 +564,28 @@ class AvgDsrServiceTest extends TestCase {
 			}//end __construct()
 
 			/**
-			 * @param string $subjectId Subject value.
-			 * @param string|null $type Unused by the fake.
-			 * @param string $mode Unused by the fake.
-			 * @param bool $rbac Unused by the fake.
-			 * @param bool $multitenancy Unused by the fake.
+			 * @param SubjectQuery $query        Subject value, type filter and match mode.
+			 * @param bool         $rbac         Unused by the fake.
+			 * @param bool         $multitenancy Unused by the fake.
 			 *
 			 * @return array<int, array<string, mixed>>
 			 */
-			public function findSubjectData(string $subjectId, ?string $type = null, string $mode = 'exact', bool $rbac = true, bool $multitenancy = true): array {
+			public function findSubjectData(SubjectQuery $query, bool $rbac = true, bool $multitenancy = true): array {
 				$this->findCallCount++;
+				$this->findQueries[] = $query;
 				return $this->findSubjectDataResult;
 			}//end findSubjectData()
 
 			/**
-			 * @param string $subjectId Subject value.
-			 * @param string|null $type Type filter.
-			 * @param string $eraseMode Erase mode.
-			 * @param bool $dryRun Dry-run flag.
+			 * @param ErasureRequest $request Subject value, type filter, erase mode and dry-run flag.
 			 *
 			 * @return array<string, mixed>
 			 */
-			public function erase(string $subjectId, ?string $type = null, string $eraseMode = 'pseudonymise', bool $dryRun = false): array {
+			public function erase(ErasureRequest $request): array {
+				$subjectId = $request->subjectId;
+				$type = $request->type;
+				$eraseMode = $request->eraseMode;
+				$dryRun = $request->dryRun;
 				$this->eraseCalls[] = ['subjectId' => $subjectId, 'type' => $type, 'eraseMode' => $eraseMode, 'dryRun' => $dryRun];
 
 				return [
@@ -720,5 +738,93 @@ class AvgDsrServiceTest extends TestCase {
 		};
 
 	}//end spyLogger()
+
+	/**
+	 * people-record-change-approval: an administrator's rectification is a
+	 * decided legal procedure, so it writes as humaniq's own write and is not
+	 * refused by the change-approval guard on the employee's fields.
+	 *
+	 * @return void
+	 */
+	public function testRectificationWritesAsHumaniqsOwnWrite(): void {
+		$marker = new InternalWriteMarker();
+		$guarded = new class($marker) {
+			/**
+			 * @var list<bool>
+			 */
+			public array $internal = [];
+
+			/**
+			 * @param InternalWriteMarker $marker The marker.
+			 */
+			public function __construct(private readonly InternalWriteMarker $marker) {
+			}//end __construct()
+
+			/**
+			 * @param string               $objectIdentifier Object.
+			 * @param array<string, mixed> $changes          Changes.
+			 *
+			 * @return array<string, mixed>|null
+			 */
+			public function rectify(string $objectIdentifier, array $changes): ?array {
+				$this->internal[] = $this->marker->isInternal();
+				return ['id' => $objectIdentifier];
+			}//end rectify()
+		};
+		$service = $this->buildService($this->createMock(\stdClass::class), $guarded, 'admin', null, $marker);
+
+		$service->rectifySubjectObject('emp-1', ['lastName' => 'Visser'], 'dsr-unknown');
+
+		$this->assertSame([true], $guarded->internal);
+		$this->assertFalse($marker->isInternal());
+	}//end testRectificationWritesAsHumaniqsOwnWrite()
+
+	/**
+	 * An unknown DsrRequest is refused before anything else is read.
+	 *
+	 * @return void
+	 */
+	public function testEraseSubjectRefusesAnUnknownRequest(): void {
+		$objectService = $this->fakeObjectService([]);
+		$guarded = $this->fakeGuardedService(erased: [], held: [], failed: []);
+
+		$outcome = $this->buildService($objectService, $guarded)->eraseSubject('emp-1', 'dsr-404');
+
+		$this->assertSame(['status' => 'refused', 'message' => 'DsrRequest niet gevonden.'], $outcome);
+		$this->assertSame([], $guarded->eraseCalls);
+		$this->assertSame([], $objectService->saved);
+
+	}//end testEraseSubjectRefusesAnUnknownRequest()
+
+	/**
+	 * An unknown employee resolves to no subject; a failing read is logged and
+	 * resolves to no subject too.
+	 *
+	 * @return void
+	 */
+	public function testResolveSubjectFallsBackToEmpty(): void {
+		$guarded = $this->fakeGuardedService(erased: [], held: [], failed: []);
+		$this->assertSame('', $this->buildService($this->fakeObjectService([]), $guarded)->resolveSubject('emp-404'));
+
+		$failing = new class {
+
+			/**
+			 * @param string                 $id            Id.
+			 * @param ObjectFindOptions|null $options       Options.
+			 * @param bool                   $_rbac         Unused.
+			 * @param bool                   $_multitenancy Unused.
+			 *
+			 * @return object|null
+			 */
+			public function find(string $id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true): ?object {
+				throw new \RuntimeException('register offline');
+			}//end find()
+		};
+		$logger = $this->spyLogger();
+
+		$this->assertSame('', $this->buildService($failing, $guarded, 'admin', $logger)->resolveSubject('emp-1'));
+		$this->assertSame(['AvgDsrService: werknemer emp-1 kon niet worden opgehaald: register offline []'], $logger->messages);
+
+	}//end testResolveSubjectFallsBackToEmpty()
 
 }//end class

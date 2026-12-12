@@ -24,14 +24,14 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-006
+ * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-006
  */
 
 declare(strict_types=1);
 
 namespace OCA\Humaniq\Command;
 
-use OCA\Humaniq\Service\PayrollRunService;
+use OCA\Humaniq\Kernel\Contracts\PayrollRunServiceInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -43,10 +43,14 @@ use Symfony\Component\Console\Output\OutputInterface;
 class PayrollRunCommand extends Command {
 
 	/**
-	 * @param PayrollRunService $service The draft-run generation service.
+	 * @param PayrollRunServiceInterface $service         The draft-run generation service.
+	 * @param PrivilegedSessionResolver  $sessionResolver Establishes the --as-user session the run reads as.
+	 *
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-006
 	 */
 	public function __construct(
-		private readonly PayrollRunService $service,
+		private readonly PayrollRunServiceInterface $service,
+		private readonly PrivilegedSessionResolver $sessionResolver,
 	) {
 		parent::__construct();
 
@@ -55,14 +59,15 @@ class PayrollRunCommand extends Command {
 	/**
 	 * @return void
 	 *
-	 * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-006
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-006
 	 */
 	protected function configure(): void {
 		$this->setName('humaniq:payroll:run')
 			->setDescription('Create (or with --recalculate regenerate) the draft PayrollRun + engine Payslips for a wage period.')
 			->addOption('period', null, InputOption::VALUE_REQUIRED, 'Wage period (YYYY-MM).')
 			->addOption('administration', null, InputOption::VALUE_REQUIRED, 'Administration id (defaults to the seed convention ADM-001).')
-			->addOption('recalculate', null, InputOption::VALUE_NONE, 'Regenerate an existing draft run in place (draft-only).');
+			->addOption('recalculate', null, InputOption::VALUE_NONE, 'Regenerate an existing draft run in place (draft-only).')
+			->addOption('as-user', null, InputOption::VALUE_REQUIRED, 'The Nextcloud administrator uid the run reads and writes as (required: without a user the field authorization hides every salary).');
 
 	}//end configure()
 
@@ -72,7 +77,7 @@ class PayrollRunCommand extends Command {
 	 *
 	 * @return int 0 when the run was calculated or already exists, 1 on refusal/failure.
 	 *
-	 * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-006
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-006
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$periodOption = $input->getOption('period');
@@ -82,11 +87,30 @@ class PayrollRunCommand extends Command {
 			return 1;
 		}
 
-		$administrationOption = $input->getOption('administration');
-		$administration = (is_string($administrationOption) === true && trim($administrationOption) !== '') ? trim($administrationOption) : null;
+		// A console process has no user, and Employee.grossMonthlySalary is
+		// readable only by HR, payroll or the employee: without a session every
+		// salaried employee read as unpaid and --recalculate emptied the draft.
+		if ($this->sessionResolver->refuses($input, $output) === true) {
+			return 1;
+		}
 
-		$result = $this->service->runFor($period, $administration, (bool)$input->getOption('recalculate'));
+		$result = $this->service->runFor($period, CommandOptions::trimmed($input, 'administration'), (bool)$input->getOption('recalculate'));
 
+		self::writeRun($output, $result);
+		self::writeTotals($output, $result['totals']);
+
+		return in_array((string)$result['status'], ['calculated', 'exists'], true) === true ? 0 : 1;
+	}//end execute()
+
+	/**
+	 * Write the run's heading, status and one line per computed or skipped employee.
+	 *
+	 * @param OutputInterface      $output Console output.
+	 * @param array<string, mixed> $result The runFor() outcome.
+	 *
+	 * @return void
+	 */
+	private static function writeRun(OutputInterface $output, array $result): void {
 		$output->writeln('<info>Humaniq payroll run</info>');
 		$output->writeln(sprintf('  periode        : %s', (string)$result['period']));
 		$output->writeln(sprintf('  administratie  : %s', (string)$result['administrationId']));
@@ -101,19 +125,29 @@ class PayrollRunCommand extends Command {
 			$output->writeln(sprintf('    overgeslagen : %s — %s', (string)$line['employee'], (string)$line['reason']));
 		}
 
-		$totals = $result['totals'];
-		if (is_array($totals) === true) {
-			$output->writeln(sprintf(
-				'  totalen        : bruto %.2f / loonheffing %.2f / werkgeverslasten %.2f / netto %.2f',
-				(float)$totals['totalGross'],
-				(float)$totals['totalLoonheffing'],
-				(float)$totals['totalEmployerCharges'],
-				(float)$totals['totalNet']
-			));
+	}//end writeRun()
+
+	/**
+	 * Write the run totals, when the run has them.
+	 *
+	 * @param OutputInterface $output Console output.
+	 * @param mixed           $totals The run totals, or anything else when there are none.
+	 *
+	 * @return void
+	 */
+	private static function writeTotals(OutputInterface $output, mixed $totals): void {
+		if (is_array($totals) === false) {
+			return;
 		}
 
-		$status = (string)$result['status'];
-		return in_array($status, ['calculated', 'exists'], true) === true ? 0 : 1;
-	}//end execute()
+		$output->writeln(sprintf(
+			'  totalen        : bruto %.2f / loonheffing %.2f / werkgeverslasten %.2f / netto %.2f',
+			(float)$totals['totalGross'],
+			(float)$totals['totalLoonheffing'],
+			(float)$totals['totalEmployerCharges'],
+			(float)$totals['totalNet']
+		));
+
+	}//end writeTotals()
 
 }//end class

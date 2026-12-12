@@ -20,6 +20,9 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
  * @link https://conduction.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -27,6 +30,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\AppInfo\Application;
+use OCA\Humaniq\Kernel\Contracts\DemoDataServiceInterface;
 use OCP\App\IAppManager;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -37,7 +41,7 @@ use RuntimeException;
  *
  * @spec exclude Demo-data import; ADR-111 rule 1, no per-app behavioural spec.
  */
-class DemoDataService {
+class DemoDataService implements DemoDataServiceInterface {
 	/**
 	 * App-relative path to the generated mock descriptor.
 	 *
@@ -63,6 +67,7 @@ class DemoDataService {
 	 * @param IAppManager        $appManager Resolves this app's path and version.
 	 * @param ContainerInterface $container  Resolves OpenRegister's importer.
 	 * @param LoggerInterface    $logger     Records what was imported.
+	 * @param InternalWriteMarker $marker    Marks the demo import as a shipped import.
 	 *
 	 * @return void
 	 */
@@ -70,6 +75,7 @@ class DemoDataService {
 		private readonly IAppManager $appManager,
 		private readonly ContainerInterface $container,
 		private readonly LoggerInterface $logger,
+		private readonly InternalWriteMarker $marker = new InternalWriteMarker(),
 	) {
 	}//end __construct()
 
@@ -98,36 +104,18 @@ class DemoDataService {
 	 * @spec exclude Demo-data import; ADR-111 rule 1 has no per-app behavioural spec.
 	 */
 	public function install(): array {
-		$path = $this->descriptorPath();
-		if (is_file($path) === false) {
-			throw new RuntimeException('No demo dataset ships with this app (' . self::DESCRIPTOR . ' not found).');
-		}
-
-		$raw = file_get_contents($path);
-		if ($raw === false) {
-			throw new RuntimeException('The demo dataset could not be read: ' . $path);
-		}
-
-		$data = json_decode($raw, true);
-		if (is_array($data) === false) {
-			throw new RuntimeException('The demo dataset is not valid JSON: ' . $path);
-		}
+		$data = $this->descriptorData();
 
 		// Counted from the FILE, not the importer's reply, so the number reported
 		// is the number ASKED FOR. An object whose schema does not resolve is
 		// SKIPPED rather than errored, so a discrepancy here is a real condition
 		// an operator should be able to see.
-		$objects = 0;
-		$components = ($data['components'] ?? []);
-		if (is_array($components) === true && is_array(($components['objects'] ?? null)) === true) {
-			$objects = count($components['objects']);
-		}
+		$objects = self::objectCount(data: $data);
 
-		$result = $this->configurationService()->importFromApp(
-			appId: self::CONFIG_APP_ID,
-			data: $data,
-			version: $this->appManager->getAppVersion(Application::APP_ID),
-			force: true
+		$importer = $this->configurationService();
+		$version = $this->appManager->getAppVersion(Application::APP_ID);
+		$result = $this->marker->runShippedImport(
+			static fn (): mixed => $importer->importFromApp(appId: self::CONFIG_APP_ID, data: $data, version: $version, force: true)
 		);
 
 		$imported = [
@@ -148,6 +136,48 @@ class DemoDataService {
 	}//end install()
 
 	/**
+	 * The decoded shipped descriptor.
+	 *
+	 * @return array<mixed> The dataset.
+	 *
+	 * @throws RuntimeException When no descriptor ships, it cannot be read, or it is not a JSON object or list.
+	 */
+	private function descriptorData(): array {
+		$path = $this->descriptorPath();
+		if (is_file($path) === false) {
+			throw new RuntimeException('No demo dataset ships with this app (' . self::DESCRIPTOR . ' not found).');
+		}
+
+		$raw = file_get_contents($path);
+		if ($raw === false) {
+			throw new RuntimeException('The demo dataset could not be read: ' . $path);
+		}
+
+		$data = json_decode($raw, true);
+		if (is_array($data) === false) {
+			throw new RuntimeException('The demo dataset is not valid JSON: ' . $path);
+		}
+
+		return $data;
+	}//end descriptorData()
+
+	/**
+	 * How many objects the dataset lists; zero when it lists none.
+	 *
+	 * @param array<mixed> $data The decoded descriptor.
+	 *
+	 * @return integer
+	 */
+	private static function objectCount(array $data): int {
+		$components = ($data['components'] ?? []);
+		if (is_array($components) === false || is_array(($components['objects'] ?? null)) === false) {
+			return 0;
+		}
+
+		return count($components['objects']);
+	}//end objectCount()
+
+	/**
 	 * Absolute path to the shipped descriptor.
 	 *
 	 * @return string The path.
@@ -155,6 +185,76 @@ class DemoDataService {
 	private function descriptorPath(): string {
 		return $this->appManager->getAppPath(Application::APP_ID) . self::DESCRIPTOR;
 	}//end descriptorPath()
+
+	/**
+	 * Every answer the wizard's choice step may offer, declining included.
+	 *
+	 * 🔴 THE SERVER OWNS THIS LIST, AND THAT IS THE POINT. The step declares
+	 * `optionsSource: datasets` and no options of its own, so the label, the
+	 * description and the object count all come from the descriptor that will
+	 * actually be imported. A manifest that restated them could drift from what
+	 * lands, and nothing would notice.
+	 *
+	 * @return array<int, array{id: string, label: string, description: string, objectCount: integer, icon: string}> The answers.
+	 *
+	 * @spec exclude Demo-data choice list; ADR-111 rule 1 has no per-app behavioural spec.
+	 */
+	public function listChoices(): array {
+		$choices = [
+			[
+				'id'          => self::NONE_DATASET,
+				'label'       => 'None, I will set this up myself',
+				'description' => 'Nothing is imported. You start with an empty app and add your own data.',
+				'objectCount' => 0,
+				'icon'        => 'CloseCircleOutline',
+			],
+		];
+
+		$objects = $this->shippedObjectCount();
+		if ($objects !== null) {
+			$choices[] = [
+				'id'    => self::DEMO_DATASET,
+				'label' => 'Example data',
+				// 🔴 NO NUMBER IN THIS SENTENCE. The wizard runs a card's
+				// description through the app's translation function, which is a
+				// literal lookup, so an interpolated count would make the string
+				// untranslatable and leave a Dutch operator reading English. The
+				// count travels as `objectCount` and the card renders it as a
+				// stat, with a label the library translates.
+				'description' => (
+					'Sample employees, contracts, leave requests and payroll records for every schema '
+					. 'this app supplies, generated from the schemas themselves. It shows the lists, '
+					. 'detail pages and dashboards working rather than telling a story. Safe to run '
+					. 'more than once, and you can delete it afterwards.'
+				),
+				'objectCount' => $objects,
+				'icon'        => 'DatabaseOutline',
+			];
+		}
+
+		return $choices;
+
+	}//end listChoices()
+
+	/**
+	 * How many objects the shipped descriptor carries, or null when it ships none.
+	 *
+	 * Counted from the FILE, so the card promises the number that will actually
+	 * be imported. A missing or malformed descriptor returns null, and the app
+	 * then offers only "None" — honest, rather than an import that cannot run.
+	 *
+	 * @return integer|null The object count, or null when there is no usable descriptor.
+	 */
+	private function shippedObjectCount(): ?int {
+		try {
+			$data = $this->descriptorData();
+		} catch (RuntimeException) {
+			return null;
+		}
+
+		return self::objectCount(data: $data);
+
+	}//end shippedObjectCount()
 
 	/**
 	 * OpenRegister's configuration importer.

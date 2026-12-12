@@ -3,6 +3,9 @@
 /**
  * Offer Request Signature Command
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * `occ humaniq:offer:request-signature --application <id>` -- the occ write
  * trigger for offer-esign (design.md D8), scriptability parity with the
  * sibling docudesk leaves. `--application` is REQUIRED -- unlike the letter
@@ -27,19 +30,16 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/offer-esign/specs/offer-esign/spec.md#REQ-OFFR-007
+ * @spec openspec/specs/offer-esign/spec.md#REQ-OFFR-007
  */
 
 declare(strict_types=1);
 
 namespace OCA\Humaniq\Command;
 
-use OCA\Humaniq\Service\OfferEsignService;
+use OCA\Humaniq\Kernel\Contracts\OfferEsignServiceInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -58,10 +58,10 @@ class OfferRequestSignatureCommand extends Command {
 	private const FAILURE_STATUSES = ['failed', 'usage-error'];
 
 	/**
-	 * @param OfferEsignService $service The offer-letter + e-signature service.
+	 * @param OfferEsignServiceInterface $service The offer-letter + e-signature service.
 	 */
 	public function __construct(
-		private readonly OfferEsignService $service,
+		private readonly OfferEsignServiceInterface $service,
 	) {
 		parent::__construct();
 
@@ -92,7 +92,7 @@ class OfferRequestSignatureCommand extends Command {
 	 *
 	 * @return int 0 when the outcome is requested/already-signed/skipped-no-docudesk, 1 when failed/usage-error.
 	 *
-	 * @spec openspec/changes/offer-esign/specs/offer-esign/spec.md#REQ-OFFR-007
+	 * @spec openspec/specs/offer-esign/spec.md#REQ-OFFR-007
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$applicationOption = $input->getOption('application');

@@ -40,6 +40,7 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Service;
 
+use OCA\Humaniq\Service\DocudeskTemplates;
 use OCA\Humaniq\Service\HrDocumentService;
 use OCA\Humaniq\Service\PayrollRetentionGuardService;
 use OCA\Humaniq\Service\SettingsService;
@@ -47,6 +48,9 @@ use OCP\App\IAppManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests for HrDocumentService.
@@ -86,6 +90,27 @@ class HrDocumentServiceTest extends TestCase {
 			public array $saved = [];
 
 			/**
+			 * Schemas whose findAll() throws.
+			 *
+			 * @var array<int, string>
+			 */
+			public array $findAllFails = [];
+
+			/**
+			 * Schemas whose find() answers null, as an object that vanished.
+			 *
+			 * @var array<int, string>
+			 */
+			public array $findMisses = [];
+
+			/**
+			 * Schemas whose find() throws.
+			 *
+			 * @var array<int, string>
+			 */
+			public array $findFails = [];
+
+			/**
 			 * @param array<string, array<int, array<string, mixed>>> $rowsBySchema Seed rows keyed by schema.
 			 */
 			public function __construct(
@@ -119,6 +144,10 @@ class HrDocumentServiceTest extends TestCase {
 			 * @return array<int, array<string, mixed>>
 			 */
 			public function findAll(array $options = []): array {
+				if (in_array($this->schema, $this->findAllFails, true) === true) {
+					throw new \RuntimeException('register unavailable');
+				}
+
 				return $this->rowsBySchema[$this->schema] ?? [];
 			}//end findAll()
 
@@ -138,7 +167,17 @@ class HrDocumentServiceTest extends TestCase {
 			 *
 			 * @return object|null
 			 */
-			public function find(string $id, ?string $register = null, ?string $schema = null, bool $_rbac = true, bool $_multitenancy = true): ?object {
+			public function find(string $id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true): ?object {
+				$register = $options?->register;
+				$schema = $options?->schema;
+				if (in_array($schema, $this->findFails, true) === true) {
+					throw new \RuntimeException('find failed');
+				}
+
+				if (in_array($schema, $this->findMisses, true) === true) {
+					return null;
+				}
+
 				foreach (($this->rowsBySchema[$schema] ?? []) as $row) {
 					if ((string)($row['id'] ?? '') === $id) {
 						return new class($row) {
@@ -165,12 +204,13 @@ class HrDocumentServiceTest extends TestCase {
 			 */
 			public function saveObject(
 				array $object,
-				?string $register = null,
-				?string $schema = null,
-				?string $uuid = null,
+				ObjectSaveOptions $options = new ObjectSaveOptions(),
 				bool $_rbac = true,
-				bool $_multitenancy = true,
+				bool $_multitenancy = true
 			): array {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$targetSchema = ($schema ?? $this->schema);
 				$id = ($uuid ?? ('generated-' . $targetSchema . '-' . $this->nextId++));
 				$saved = array_merge($object, ['id' => $id]);
@@ -410,7 +450,7 @@ class HrDocumentServiceTest extends TestCase {
 			$retentionGuard->method('isUnderActiveRetention')->willReturn(false);
 		}
 
-		return [new HrDocumentService($container, $appManager, $settings, $retentionGuard, $logger), $fakeObjects, $fileSvc];
+		return [new HrDocumentService($container, $appManager, $settings, $retentionGuard, $logger, new DocudeskTemplates($container, $settings)), $fakeObjects, $fileSvc];
 	}//end service()
 
 	/**
@@ -516,6 +556,63 @@ class HrDocumentServiceTest extends TestCase {
 	}//end testGenerateAssemblesDataRefsAndAdHocDataWithoutFlatteningObjectFields()
 
 	/**
+	 * The 42-week notification is rendered from the case with its D3 fields
+	 * as ad-hoc data, filed as an HrGeneratedDocument linked to the case.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/absence-deadlines-and-signals/spec.md#REQ-ADS-002
+	 */
+	public function testTheFortyTwoWeekNotificationIsFiledOnTheCase(): void {
+		$documentService = $this->fakeDocumentService();
+		[$service, $fake] = $this->service(
+			[
+				'Employee' => [$this->employee()],
+				'EmploymentContract' => [$this->contract()],
+				'SickLeaveCase' => [['id' => 'case-1', 'employeeId' => 'emp-1', 'firstSickDay' => '2025-12-22', 'status' => 'gemeld', 'administrationId' => 'ADM-001', 'currentAbsencePercentage' => 50, 'absenceProgression' => [['effectiveFrom' => '2026-06-01', 'absencePercentage' => 50]]]],
+				'hrAdministration' => [['id' => 'adm', 'administrationId' => 'ADM-001', 'name' => 'Demo B.V.', 'loonheffingennummer' => '000000000L01', 'kvkNumber' => '12345678']],
+			],
+			documentService: $documentService,
+			configuredTemplateId: 'T42'
+		);
+
+		$result = $service->generateUwvNotification('case-1', 'hr-adviseur');
+
+		$this->assertSame('generated', $result['status']);
+		$melding = $documentService->calls[0]['options']['adHocData']['uwvMelding'];
+		$this->assertSame('2025-12-22', $melding['case']['firstSickDay']);
+		$this->assertSame(50, $melding['case']['resumption'][0]['absencePercentage']);
+		$this->assertSame('Demo B.V.', $melding['employer']['name']);
+		$docs = array_values(array_filter($fake->saved, static fn (array $s): bool => $s['schema'] === 'HrGeneratedDocument'));
+		$this->assertSame('case-1', $docs[0]['object']['sickLeaveCaseId']);
+		$this->assertSame('uwv-melding-42-weken', $docs[0]['object']['documentType']);
+
+	}//end testTheFortyTwoWeekNotificationIsFiledOnTheCase()
+
+	/**
+	 * A recovered case has nothing to notify: refused, no document created.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/absence-deadlines-and-signals/spec.md#REQ-ADS-002
+	 */
+	public function testARecoveredCaseHasNothingToNotify(): void {
+		$documentService = $this->fakeDocumentService();
+		[$service, $fake] = $this->service(
+			['Employee' => [$this->employee()], 'SickLeaveCase' => [['id' => 'case-1', 'employeeId' => 'emp-1', 'firstSickDay' => '2025-12-22', 'status' => 'hersteld']]],
+			documentService: $documentService,
+			configuredTemplateId: 'T42'
+		);
+
+		$result = $service->generateUwvNotification('case-1', 'hr-adviseur');
+
+		$this->assertSame('refused-recovered', $result['status']);
+		$this->assertSame([], $documentService->calls);
+		$this->assertSame([], $fake->saved);
+
+	}//end testARecoveredCaseHasNothingToNotify()
+
+	/**
 	 * @return void
 	 */
 	public function testGenerateOmitsContractRefWhenContractIdIsNull(): void {
@@ -547,7 +644,7 @@ class HrDocumentServiceTest extends TestCase {
 		$this->assertStringContainsString('aanbiedingsbrief-EMP-0001-', $fileService->calls[0]['fileName']);
 		$this->assertStringEndsWith('.pdf', $fileService->calls[0]['fileName']);
 
-		$docSaves = $this->savedFor($fake, 'GeneratedDocument');
+		$docSaves = $this->savedFor($fake, 'HrGeneratedDocument');
 		$final = end($docSaves);
 		$this->assertSame('generated', $final['status']);
 		$this->assertNotNull($final['filePath']);
@@ -570,7 +667,7 @@ class HrDocumentServiceTest extends TestCase {
 
 		$this->assertSame('failed', $result['status']);
 
-		$docSaves = $this->savedFor($fake, 'GeneratedDocument');
+		$docSaves = $this->savedFor($fake, 'HrGeneratedDocument');
 		$final = end($docSaves);
 		$this->assertSame('failed', $final['status']);
 		$this->assertNull($final['filePath'] ?? null);
@@ -592,7 +689,7 @@ class HrDocumentServiceTest extends TestCase {
 
 		$this->assertSame('failed', $result['status']);
 
-		$docSaves = $this->savedFor($fake, 'GeneratedDocument');
+		$docSaves = $this->savedFor($fake, 'HrGeneratedDocument');
 		$final = end($docSaves);
 		$this->assertSame('failed', $final['status']);
 		$this->assertStringContainsString('docudesk', $final['errorMessage']);
@@ -613,7 +710,7 @@ class HrDocumentServiceTest extends TestCase {
 		$this->assertSame('skipped-no-docudesk', $result['status']);
 		$this->assertCount(0, $fileService->calls);
 
-		$docSaves = $this->savedFor($fake, 'GeneratedDocument');
+		$docSaves = $this->savedFor($fake, 'HrGeneratedDocument');
 		$this->assertCount(1, $docSaves);
 		$this->assertSame('skipped-no-docudesk', $docSaves[0]['status']);
 
@@ -632,7 +729,7 @@ class HrDocumentServiceTest extends TestCase {
 
 		$this->assertSame('failed', $result['status']);
 
-		$docSaves = $this->savedFor($fake, 'GeneratedDocument');
+		$docSaves = $this->savedFor($fake, 'HrGeneratedDocument');
 		$this->assertCount(1, $docSaves);
 		$this->assertSame('failed', $docSaves[0]['status']);
 		$this->assertStringContainsString('Geen docudesk-sjabloon', $docSaves[0]['errorMessage']);
@@ -657,7 +754,7 @@ class HrDocumentServiceTest extends TestCase {
 		$this->assertSame('failed', $result['status']);
 		$this->assertCount(0, $fileService->calls);
 
-		$docSaves = $this->savedFor($fake, 'GeneratedDocument');
+		$docSaves = $this->savedFor($fake, 'HrGeneratedDocument');
 		$this->assertStringContainsString('Getuigschrift A', $docSaves[0]['errorMessage']);
 		$this->assertStringContainsString('Getuigschrift B', $docSaves[0]['errorMessage']);
 
@@ -706,6 +803,74 @@ class HrDocumentServiceTest extends TestCase {
 	}//end testGenerateSelectsTheSingleDiscoveredTemplateByCategory()
 
 	/**
+	 * Every fail-closed discovery outcome, with its exact recorded message.
+	 *
+	 * @return array<string, array{0: array<int, mixed>|null, 1: string}>
+	 */
+	public static function failClosedDiscoveryCases(): array {
+		return [
+			'lookup throws' => [null, 'Kon docudesk-sjablonen niet opzoeken: template register unavailable'],
+			'no match' => [
+				[['id' => 'x', 'category' => 'arbeidsovereenkomst']],
+				'Geen docudesk-sjabloon gevonden voor "getuigschrift" in namespace "hrmq"; genereren is geweigerd.',
+			],
+			'several matches' => [
+				[['name' => 'A', 'category' => 'getuigschrift'], ['id' => 'b', 'category' => 'getuigschrift'], ['@self' => ['id' => 'c'], 'category' => 'getuigschrift'], ['category' => 'getuigschrift']],
+				'Meerdere docudesk-sjablonen (A, b, c, ?) voor "getuigschrift" in namespace "hrmq"; genereren is geweigerd (nooit gokken tussen sjablonen die officiële documenten opleveren).',
+			],
+			'match without id' => [[['name' => 'G', 'category' => 'getuigschrift']], 'Het gevonden docudesk-sjabloon heeft geen id.'],
+		];
+
+	}//end failClosedDiscoveryCases()
+
+	/**
+	 * @param array<int, mixed>|null $templates The discovered templates, null when the lookup throws.
+	 * @param string                 $error     The expected recorded message.
+	 *
+	 * @return void
+	 *
+	 * @dataProvider failClosedDiscoveryCases
+	 */
+	public function testGenerateRecordsTheExactDiscoveryFailure(?array $templates, string $error): void {
+		$documentService = $this->fakeDocumentService();
+		[$service, $fake] = $this->service(
+			['Employee' => [$this->employee()]],
+			documentService: $documentService,
+			templateService: $this->fakeTemplateService($templates ?? [], $templates === null)
+		);
+
+		$result = $service->generate('emp-1', null, 'getuigschrift', null);
+
+		$this->assertSame('failed', $result['status']);
+		$this->assertSame([], $documentService->calls);
+		$this->assertSame($error, $this->savedFor($fake, 'HrGeneratedDocument')[0]['errorMessage']);
+
+	}//end testGenerateRecordsTheExactDiscoveryFailure()
+
+	/**
+	 * The render options carry the format, the acting user and only the
+	 * employer block plus generation metadata.
+	 *
+	 * @return void
+	 */
+	public function testGeneratePassesTheExactRenderOptions(): void {
+		$documentService = $this->fakeDocumentService();
+		[$service] = $this->service(['Employee' => [$this->employee()]], documentService: $documentService, configuredTemplateId: 'T1');
+
+		$service->generate('emp-1', 'contract-1', 'arbeidsovereenkomst', 'hr-1');
+
+		$options = $documentService->calls[0]['options'];
+		$this->assertSame(['format', 'userId', 'adHocData'], array_keys($options));
+		$this->assertSame('pdf', $options['format']);
+		$this->assertSame('hr-1', $options['userId']);
+		$this->assertSame('Voorbeeld Werkgever B.V.', $options['adHocData']['employer']['name']);
+		$this->assertSame(['type', 'requestedAt'], array_keys($options['adHocData']['document']));
+		$this->assertSame('arbeidsovereenkomst', $options['adHocData']['document']['type']);
+		$this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', $options['adHocData']['document']['requestedAt']);
+
+	}//end testGeneratePassesTheExactRenderOptions()
+
+	/**
 	 * @return void
 	 */
 	public function testGenerateIsIdempotentOnDoubleInvocation(): void {
@@ -721,12 +886,66 @@ class HrDocumentServiceTest extends TestCase {
 	}//end testGenerateIsIdempotentOnDoubleInvocation()
 
 	/**
+	 * Every employer statement is a new document: two requests for the same
+	 * contract make two, and the first stays as it was.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/humaniq-docudesk-documents/spec.md#REQ-HDD-012
+	 */
+	public function testEachEmployerStatementIsANewDocument(): void {
+		$rows = [
+			'Employee' => [$this->employee()],
+			'HrGeneratedDocument' => [
+				['id' => 'gd-last-week', 'documentType' => 'werkgeversverklaring', 'employeeId' => 'emp-1', 'contractId' => 'contract-1', 'status' => 'generated'],
+			],
+		];
+		[$service, $fake, $fileService] = $this->service($rows, configuredTemplateId: 'T1');
+
+		$first = $service->generate('emp-1', 'contract-1', 'werkgeversverklaring', null);
+		$second = $service->generate('emp-1', 'contract-1', 'werkgeversverklaring', null);
+
+		$this->assertSame('generated', $first['status']);
+		$this->assertSame('generated', $second['status']);
+		$this->assertNotSame($first['generatedDocumentId'], $second['generatedDocumentId']);
+		$this->assertCount(2, $fileService->calls);
+
+		$touched = array_filter(
+			$this->savedFor($fake, 'HrGeneratedDocument'),
+			static fn (array $save): bool => ($save['id'] ?? null) === 'gd-last-week'
+		);
+		$this->assertSame([], $touched, 'The earlier statement is left unchanged.');
+
+	}//end testEachEmployerStatementIsANewDocument()
+
+	/**
+	 * The employment contract keeps its one-per-contract rule next to the
+	 * never-deduplicated employer statement.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/humaniq-docudesk-documents/spec.md#REQ-HDD-012
+	 */
+	public function testAnEmploymentContractIsStillMadeOnceBesideAStatement(): void {
+		[$service, , $fileService] = $this->service(['Employee' => [$this->employee()]], configuredTemplateId: 'T1');
+
+		$service->generate('emp-1', 'contract-1', 'werkgeversverklaring', null);
+		$first = $service->generate('emp-1', 'contract-1', 'arbeidsovereenkomst', null);
+		$second = $service->generate('emp-1', 'contract-1', 'arbeidsovereenkomst', null);
+
+		$this->assertSame('generated', $first['status']);
+		$this->assertSame('already-generated', $second['status']);
+		$this->assertCount(2, $fileService->calls);
+
+	}//end testAnEmploymentContractIsStillMadeOnceBesideAStatement()
+
+	/**
 	 * @return void
 	 */
 	public function testGenerateSupersedesAStalePendingRecordThenSucceeds(): void {
 		$rows = [
 			'Employee' => [$this->employee()],
-			'GeneratedDocument' => [
+			'HrGeneratedDocument' => [
 				['id' => 'gd-1', 'documentType' => 'arbeidsovereenkomst', 'employeeId' => 'emp-1', 'contractId' => 'contract-1', 'status' => 'pending'],
 			],
 		];
@@ -736,7 +955,7 @@ class HrDocumentServiceTest extends TestCase {
 
 		$this->assertSame('generated', $result['status']);
 
-		$docSaves = $this->savedFor($fake, 'GeneratedDocument');
+		$docSaves = $this->savedFor($fake, 'HrGeneratedDocument');
 		$statuses = array_column($docSaves, 'status');
 		$this->assertContains('failed', $statuses);
 		$this->assertContains('generated', $statuses);
@@ -765,7 +984,7 @@ class HrDocumentServiceTest extends TestCase {
 				$this->contract(['id' => 'contract-1', 'employeeId' => 'emp-1']),
 				$this->contract(['id' => 'contract-2', 'employeeId' => 'emp-2', 'type' => 'temporary', 'writtenContract' => false]),
 			],
-			'GeneratedDocument' => [
+			'HrGeneratedDocument' => [
 				['id' => 'gd-existing', 'documentType' => 'arbeidsovereenkomst', 'employeeId' => 'emp-1', 'contractId' => 'contract-1', 'status' => 'generated'],
 			],
 		];
@@ -839,7 +1058,7 @@ class HrDocumentServiceTest extends TestCase {
 		// No EmploymentContract ref, no Payslip field values copied into adHocData.
 		$this->assertArrayNotHasKey('grossPay', $call['options']['adHocData']);
 
-		$docSaves = $this->savedFor($fake, 'GeneratedDocument');
+		$docSaves = $this->savedFor($fake, 'HrGeneratedDocument');
 		$final = end($docSaves);
 		$this->assertSame('loonstrook', $final['documentType']);
 		$this->assertSame('payslip-1', $final['payslipId']);
@@ -909,7 +1128,7 @@ class HrDocumentServiceTest extends TestCase {
 		$retentionGuard->method('isUnderActiveRetention')->willReturn(true);
 		$retentionGuard->expects($this->once())
 			->method('inheritLegalHold')
-			->with($this->anything(), 'GeneratedDocument', $this->stringContains('payslip-1'))
+			->with($this->anything(), 'HrGeneratedDocument', $this->stringContains('payslip-1'))
 			->willReturn(true);
 
 		[$service] = $this->service(
@@ -992,6 +1211,46 @@ class HrDocumentServiceTest extends TestCase {
 	}//end testGenerateJaaropgaafAggregatesMultiplePayslipsInTheYearWithZvwModeFilterAndYearBoundary()
 
 	/**
+	 * payroll-period-edge-cases D6: a July switch gives a full-year
+	 * statement. Six months of opening balance from the previous package
+	 * plus six humaniq payslips make twelve periods, and the statement says
+	 * it includes the balance and where it came from. Another year's balance
+	 * is not counted.
+	 *
+	 * @return void
+	 */
+	public function testGenerateJaaropgaafAddsTheOpeningBalanceOfTheYear(): void {
+		$payslips = [];
+		foreach (['07', '08', '09', '10', '11', '12'] as $month) {
+			$payslips[] = $this->payslip(['id' => 'ps-' . $month, 'period' => '2026-' . $month, 'grossPay' => 4000.0, 'loonheffing' => 1000.0, 'nettoPay' => 2900.0, 'zvw' => 100.0, 'zvwMode' => 'inhouding', 'vakantiegeldReserved' => 320.0]);
+		}
+
+		$balances = [
+			['id' => 'ob-2025', 'employeeId' => 'emp-1', 'administrationId' => 'ADM-001', 'year' => 2025, 'grossWage' => 99999.0, 'loonheffing' => 99999.0, 'payPeriodCount' => 12, 'source' => 'Older package'],
+			['id' => 'ob-2026', 'employeeId' => 'emp-1', 'administrationId' => 'ADM-001', 'year' => 2026, 'lastPeriodInPrevious' => '2026-06', 'grossWage' => 22800.0, 'loonheffing' => 5400.0, 'zvwWithheld' => 550.0, 'vakantiegeldReserved' => 1824.0, 'pensionContribution' => 600.0, 'payPeriodCount' => 6, 'source' => 'Vorig pakket'],
+		];
+		[$service, $fake] = $this->service(
+			['Employee' => [$this->employee()], 'Payslip' => $payslips, 'PayrollOpeningBalance' => $balances],
+			documentService: $this->fakeDocumentService(),
+			configuredTemplateId: 'T1'
+		);
+
+		self::assertSame('generated', $service->generateJaaropgaaf('emp-1', 2026)['status']);
+
+		$jaaropgaaf = $this->savedFor($fake, 'Jaaropgaaf')[0];
+		self::assertSame(12, $jaaropgaaf['payPeriodCount']);
+		self::assertSame(22800.0 + 24000.0, $jaaropgaaf['totalGrossPay']);
+		self::assertSame(5400.0 + 6000.0, $jaaropgaaf['totalLoonheffing']);
+		self::assertSame(550.0 + 600.0, $jaaropgaaf['totalZvwWithheld']);
+		self::assertSame(1824.0 + 1920.0, $jaaropgaaf['totalVakantiegeldReserved']);
+		self::assertSame(600.0, $jaaropgaaf['totalPensionContribution']);
+		// The previous package's net pay is not part of the balance.
+		self::assertSame(17400.0, $jaaropgaaf['totalNettoPay']);
+		self::assertTrue($jaaropgaaf['includesOpeningBalance']);
+		self::assertSame('Vorig pakket', $jaaropgaaf['openingBalanceSource']);
+	}//end testGenerateJaaropgaafAddsTheOpeningBalanceOfTheYear()
+
+	/**
 	 * @return void
 	 */
 	public function testGenerateJaaropgaafReaggregationUpdatesTheExistingObjectRatherThanDuplicating(): void {
@@ -1004,7 +1263,7 @@ class HrDocumentServiceTest extends TestCase {
 		$this->assertSame('generated', $first['status']);
 
 		// A new 2026 payslip lands after the first jaaropgaaf was generated.
-		$fake->saveObject($this->payslip(['id' => 'ps-2', 'period' => '2026-02', 'grossPay' => 4000.0]), null, 'Payslip', 'ps-2');
+		$fake->saveObject($this->payslip(['id' => 'ps-2', 'period' => '2026-02', 'grossPay' => 4000.0]), new ObjectSaveOptions(target: new ObjectFindTarget(schema: 'Payslip'), uuid: 'ps-2'));
 
 		$second = $service->generateJaaropgaaf('emp-1', 2026);
 		// The document itself no-ops (same jaaropgaafId, already generated,
@@ -1031,7 +1290,7 @@ class HrDocumentServiceTest extends TestCase {
 
 		$this->assertSame('failed', $result['status']);
 		$this->assertCount(0, $this->savedFor($fake, 'Jaaropgaaf'));
-		$this->assertCount(0, $this->savedFor($fake, 'GeneratedDocument'));
+		$this->assertCount(0, $this->savedFor($fake, 'HrGeneratedDocument'));
 
 	}//end testGenerateJaaropgaafFailsClosedWhenEmployeeHasNoPayslipsInTheYear()
 
@@ -1047,7 +1306,7 @@ class HrDocumentServiceTest extends TestCase {
 		$retentionGuard->method('isUnderActiveRetention')->willReturn(true);
 		$retentionGuard->expects($this->once())
 			->method('inheritLegalHold')
-			->with($this->anything(), 'GeneratedDocument', $this->stringContains('2026'))
+			->with($this->anything(), 'HrGeneratedDocument', $this->stringContains('2026'))
 			->willReturn(true);
 
 		[$service] = $this->service(
@@ -1075,7 +1334,7 @@ class HrDocumentServiceTest extends TestCase {
 				$this->payslip(['id' => 'ps-may-2', 'period' => '2026-05']),
 				$this->payslip(['id' => 'ps-jun-1', 'period' => '2026-06']),
 			],
-			'GeneratedDocument' => [
+			'HrGeneratedDocument' => [
 				['id' => 'gd-existing', 'documentType' => 'loonstrook', 'employeeId' => 'emp-1', 'payslipId' => 'ps-may-1', 'status' => 'generated'],
 			],
 		];
@@ -1152,5 +1411,118 @@ class HrDocumentServiceTest extends TestCase {
 		$this->assertSame('usage-error', $results[0]['status']);
 
 	}//end testGenerateBacklogRefusesYearWithANonJaaropgaafType()
+
+	/**
+	 * The contract backlog skips unwritten contracts, other employees'
+	 * contracts and contracts without an id.
+	 *
+	 * @return void
+	 */
+	public function testGenerateBacklogSkipsUnwrittenForeignAndIdlessContracts(): void {
+		$rows = [
+			'Employee' => [$this->employee(), $this->employee(['id' => 'emp-2', 'employeeNumber' => 'EMP-0002'])],
+			'EmploymentContract' => [
+				$this->contract(['id' => 'contract-1']),
+				$this->contract(['id' => 'contract-unwritten', 'writtenContract' => false]),
+				$this->contract(['id' => 'contract-2', 'employeeId' => 'emp-2']),
+				$this->contract(['id' => '']),
+			],
+		];
+		[$service] = $this->service($rows, configuredTemplateId: 'T1');
+
+		$forOne = $service->generateBacklog(null, 'emp-1');
+		$this->assertSame(['contract-1'], array_column($forOne, 'contractId'));
+
+		$all = $service->generateBacklog();
+		$this->assertSame(['contract-1', 'contract-2'], array_column($all, 'contractId'));
+	}//end testGenerateBacklogSkipsUnwrittenForeignAndIdlessContracts()
+
+	/**
+	 * The loonstrook backlog narrowed to one employee skips other employees'
+	 * payslips and payslips without an id.
+	 *
+	 * @return void
+	 */
+	public function testGenerateBacklogLoonstrookSkipsOtherEmployeesAndIdlessPayslips(): void {
+		$rows = [
+			'Employee' => [$this->employee(), $this->employee(['id' => 'emp-2', 'employeeNumber' => 'EMP-0002'])],
+			'Payslip' => [
+				$this->payslip(['id' => 'ps-1']),
+				$this->payslip(['id' => 'ps-2', 'employeeId' => 'emp-2']),
+				$this->payslip(['id' => '']),
+			],
+		];
+		[$service] = $this->service($rows, configuredTemplateId: 'T1');
+
+		$results = $service->generateBacklog('loonstrook', 'emp-1');
+
+		$this->assertCount(1, $results);
+		$this->assertSame('generated', $results[0]['status']);
+	}//end testGenerateBacklogLoonstrookSkipsOtherEmployeesAndIdlessPayslips()
+
+	/**
+	 * A backlog whose payslips cannot be read generates nothing.
+	 *
+	 * @return void
+	 */
+	public function testGenerateBacklogLoonstrookWithAnUnreadableRegisterGeneratesNothing(): void {
+		[$service, $fake] = $this->service(['Payslip' => [$this->payslip()]], configuredTemplateId: 'T1');
+		$fake->findAllFails = ['Payslip'];
+
+		$this->assertSame([], $service->generateBacklog('loonstrook'));
+		$this->assertSame([], $fake->saved);
+	}//end testGenerateBacklogLoonstrookWithAnUnreadableRegisterGeneratesNothing()
+
+
+	/**
+	 * When the generated document cannot be re-read as an entity, no hold
+	 * is inherited even though the source payslip is retained.
+	 *
+	 * @return void
+	 */
+	public function testAVanishedGeneratedDocumentInheritsNoHold(): void {
+		$retentionGuard = $this->createMock(PayrollRetentionGuardService::class);
+		$retentionGuard->method('isUnderActiveRetention')->willReturn(true);
+		$retentionGuard->expects($this->never())->method('inheritLegalHold');
+		[$service, $fake] = $this->service(['Employee' => [$this->employee()], 'Payslip' => [$this->payslip(['id' => 'ps-1', 'period' => '2026-01'])]], configuredTemplateId: 'T1', retentionGuard: $retentionGuard);
+		$fake->findMisses = ['HrGeneratedDocument'];
+
+		$this->assertSame('generated', $service->generateLoonstrook('ps-1')['status']);
+		$this->assertSame('generated', $service->generateJaaropgaaf('emp-1', 2026)['status']);
+	}//end testAVanishedGeneratedDocumentInheritsNoHold()
+
+	/**
+	 * A failing entity read is treated as not found: no retention is checked.
+	 *
+	 * @return void
+	 */
+	public function testAFailingEntityReadInheritsNoHold(): void {
+		$retentionGuard = $this->createMock(PayrollRetentionGuardService::class);
+		$retentionGuard->expects($this->never())->method('isUnderActiveRetention');
+		$retentionGuard->expects($this->never())->method('inheritLegalHold');
+		[$service, $fake] = $this->service(['Employee' => [$this->employee()], 'Payslip' => [$this->payslip()]], configuredTemplateId: 'T1', retentionGuard: $retentionGuard);
+		$fake->findFails = ['Payslip'];
+
+		$this->assertSame('generated', $service->generateLoonstrook('payslip-1')['status']);
+	}//end testAFailingEntityReadInheritsNoHold()
+
+	/**
+	 * An outcome without a generated document has nothing to hold, so
+	 * retention is never consulted for it.
+	 *
+	 * @return void
+	 */
+	public function testAnOutcomeWithoutADocumentInheritsNoHold(): void {
+		$retentionGuard = $this->createMock(PayrollRetentionGuardService::class);
+		$retentionGuard->expects($this->never())->method('isUnderActiveRetention');
+		$retentionGuard->expects($this->never())->method('inheritLegalHold');
+		[$service, $fake] = $this->service(['Payslip' => [$this->payslip()]], retentionGuard: $retentionGuard);
+		$outcome = ['status' => 'failed', 'generatedDocumentId' => null];
+
+		(new \ReflectionMethod(HrDocumentService::class, 'inheritRetentionIfSourceHeld'))->invoke($service, $outcome, 'Payslip', 'payslip-1', 'Payslip payslip-1');
+		(new \ReflectionMethod(HrDocumentService::class, 'inheritRetentionIfAnyPayslipHeld'))->invoke($service, $outcome, 'emp-1', 2026);
+
+		$this->assertSame([], $fake->saved);
+	}//end testAnOutcomeWithoutADocumentInheritsNoHold()
 
 }//end class

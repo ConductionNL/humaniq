@@ -29,7 +29,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-001
+ * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-001
  */
 
 declare(strict_types=1);
@@ -51,6 +51,20 @@ final class TaxTables {
 	private static ?array $availableIdsCache = null;
 
 	/**
+	 * The parameter groups every tables document must carry.
+	 *
+	 * @var array<int, string>
+	 */
+	public const REQUIRED_GROUPS = ['loonheffing', 'heffingskortingen', 'volksverzekeringen', 'aow', 'zvw', 'werknemersverzekeringen', 'vakantiebijslag'];
+
+	/**
+	 * The uploaded-tables source factory (payroll-pack-and-cao-updates D1).
+	 *
+	 * @var (\Closure(): ?TaxTableSourceInterface)|null
+	 */
+	private static ?\Closure $sourceFactory = null;
+
+	/**
 	 * The raw decoded JSON `parameters` object.
 	 *
 	 * @var array<string, mixed>
@@ -70,15 +84,19 @@ final class TaxTables {
 	}//end __construct()
 
 	/**
-	 * Load and shape-validate `lib/Standards/tables/{id}.json`.
+	 * Load a tables corpus: `lib/Standards/tables/{id}.json` when a bundled
+	 * file owns the id, otherwise the active uploaded set for it
+	 * (payroll-pack-and-cao-updates design.md D1). The bundled file always
+	 * wins for its own id, so an upload can never shadow a shipped year.
 	 *
 	 * @param string $id The table id (e.g. `nl-2026`).
 	 *
 	 * @return self
 	 *
-	 * @throws \RuntimeException When the file is missing, unreadable, malformed, or missing required parameter groups.
+	 * @throws \RuntimeException When no bundled file or active upload has the id, or the document is malformed or missing required parameter groups.
 	 *
-	 * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-001
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-001
+	 * @spec openspec/specs/payroll-pack-and-table-updates/spec.md#REQ-PKU-001
 	 */
 	public static function load(string $id): self {
 		$id = trim($id);
@@ -88,7 +106,12 @@ final class TaxTables {
 
 		$path = self::tablesDir() . '/' . $id . '.json';
 		if (file_exists($path) === false) {
-			throw new RuntimeException('TaxTables: tabelbestand niet gevonden: ' . $path);
+			$uploaded = self::uploaded($id);
+			if ($uploaded === null) {
+				throw new RuntimeException('TaxTables: tabelbestand niet gevonden en geen actieve geüploade tabellen voor ' . $id . ': ' . $path);
+			}
+
+			return self::fromDocument($uploaded, 'geüploade tabellen ' . $id);
 		}
 
 		$content = file_get_contents($path);
@@ -101,26 +124,92 @@ final class TaxTables {
 			throw new RuntimeException('TaxTables: kon tabelbestand niet parsen: ' . $path . ' (' . json_last_error_msg() . ')');
 		}
 
+		$decoded['id'] = ($decoded['id'] ?? $id);
+
+		return self::fromDocument($decoded, $path);
+	}//end load()
+
+	/**
+	 * Shape-validate a decoded tables document and wrap it. Shared by the
+	 * bundled file and an uploaded set, so both pass the same checks.
+	 *
+	 * @param array<string, mixed> $decoded The decoded document (`id` plus `parameters`).
+	 * @param string $label Where the document came from, for the error message.
+	 *
+	 * @return self
+	 *
+	 * @throws \RuntimeException When `parameters` or a required parameter group is missing.
+	 *
+	 * @spec openspec/specs/payroll-pack-and-table-updates/spec.md#REQ-PKU-001
+	 */
+	public static function fromDocument(array $decoded, string $label): self {
 		$parameters = ($decoded['parameters'] ?? null);
 		if (is_array($parameters) === false) {
-			throw new RuntimeException('TaxTables: tabelbestand mist "parameters": ' . $path);
+			throw new RuntimeException('TaxTables: tabelbestand mist "parameters": ' . $label);
 		}
 
-		foreach (['loonheffing', 'heffingskortingen', 'volksverzekeringen', 'aow', 'zvw', 'werknemersverzekeringen', 'vakantiebijslag'] as $group) {
+		foreach (self::REQUIRED_GROUPS as $group) {
 			if (isset($parameters[$group]) === false) {
-				throw new RuntimeException('TaxTables: tabelbestand mist parametergroep "' . $group . '": ' . $path);
+				throw new RuntimeException('TaxTables: tabelbestand mist parametergroep "' . $group . '": ' . $label);
 			}
 		}
 
-		return new self((string)($decoded['id'] ?? $id), $parameters);
-	}//end load()
+		return new self((string)($decoded['id'] ?? ''), $parameters);
+	}//end fromDocument()
+
+	/**
+	 * Whether a bundled tables file owns this id.
+	 *
+	 * @param string $id The tables id.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/payroll-pack-and-table-updates/spec.md#REQ-PKU-001
+	 */
+	public static function isBundled(string $id): bool {
+		return in_array(trim($id), self::availableIds(), true);
+	}//end isBundled()
+
+	/**
+	 * Install the uploaded-tables source, as a factory resolved on first need
+	 * so booting the app never reaches OpenRegister. Null removes it.
+	 *
+	 * @param (\Closure(): ?TaxTableSourceInterface)|null $factory The source factory.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/payroll-pack-and-table-updates/spec.md#REQ-PKU-001
+	 */
+	public static function useSource(?\Closure $factory): void {
+		self::$sourceFactory = $factory;
+	}//end useSource()
+
+	/**
+	 * The active uploaded document for an id, or null.
+	 *
+	 * @param string $id The tables id.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private static function uploaded(string $id): ?array {
+		if (self::$sourceFactory === null) {
+			return null;
+		}
+
+		$source = (self::$sourceFactory)();
+		if (($source instanceof TaxTableSourceInterface) === false) {
+			return null;
+		}
+
+		return $source->activeTables($id);
+	}//end uploaded()
 
 	/**
 	 * The table id (the run's `engineVersion` stamp).
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-001
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-001
 	 */
 	public function id(): string {
 		return $this->id;
@@ -132,7 +221,7 @@ final class TaxTables {
 	 *
 	 * @return array<int, string>
 	 *
-	 * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-007
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-007
 	 */
 	public static function availableIds(): array {
 		if (self::$availableIdsCache !== null) {
@@ -153,7 +242,7 @@ final class TaxTables {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-007
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-007
 	 */
 	public static function resetAvailableIdsCache(): void {
 		self::$availableIdsCache = null;
@@ -165,7 +254,7 @@ final class TaxTables {
 	 *
 	 * @return int
 	 *
-	 * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-001
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-001
 	 */
 	public function lv(): int {
 		return self::euroToCents((float)$this->leaf(['loonheffing', 'Lv', 'value']));
@@ -177,7 +266,7 @@ final class TaxTables {
 	 *
 	 * @return int
 	 *
-	 * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-001
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-001
 	 */
 	public function lmax(): int {
 		return self::euroToCents((float)$this->leaf(['loonheffing', 'Lmax', 'value']));
@@ -190,7 +279,7 @@ final class TaxTables {
 	 *
 	 * @return int
 	 *
-	 * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-001
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-001
 	 */
 	public function tijdvakFactor(string $tijdvak = 'maand'): int {
 		$factoren = (array)$this->leaf(['loonheffing', 'tijdvakFactoren', 'value']);
@@ -205,7 +294,7 @@ final class TaxTables {
 	 *
 	 * @return array<int, array{tot: int|null, percentage: float, a: int, c: int}>
 	 *
-	 * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-001
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-001
 	 */
 	public function schijven(string $set): array {
 		$rows = (array)$this->leaf(['loonheffing', 'schijven', $set, 'value']);
@@ -231,7 +320,7 @@ final class TaxTables {
 	 *
 	 * @return array{m1: int, g1: int, g2: int, a1: float}
 	 *
-	 * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-001
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-001
 	 */
 	public function ahk(bool $aow): array {
 		$col = $aow === true ? 'aowAge' : 'belowAow';
@@ -253,7 +342,7 @@ final class TaxTables {
 	 *
 	 * @return array{o1: float, o2: float, o3: float, a1: float, g1: int, g2: int, g3: int, g4: int, m1: int, m2: int, m3: int}
 	 *
-	 * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-001
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-001
 	 */
 	public function ark(bool $aow): array {
 		$col = $aow === true ? 'aowAge' : 'belowAow';
@@ -280,7 +369,7 @@ final class TaxTables {
 	 *
 	 * @return array{m1: int, g1: int, g2: int, a1: float}
 	 *
-	 * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-002
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-002
 	 */
 	public function ouk(): array {
 		return [
@@ -298,7 +387,7 @@ final class TaxTables {
 	 *
 	 * @return array{aow: float, anw: float, wlz: float}
 	 *
-	 * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-001
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-001
 	 */
 	public function volksverzekeringenRates(): array {
 		return [
@@ -314,7 +403,7 @@ final class TaxTables {
 	 *
 	 * @return int
 	 *
-	 * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-002
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-002
 	 */
 	public function aowLeeftijdJaren(): int {
 		return (int)$this->leaf(['aow', 'leeftijdJaren', 'value']);
@@ -328,7 +417,7 @@ final class TaxTables {
 	 *
 	 * @return array{werkgeversheffing: float, inhouding: float, maximumBijdrageloonMaand: int}
 	 *
-	 * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-001
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-001
 	 */
 	public function zvw(): array {
 		return [
@@ -345,7 +434,7 @@ final class TaxTables {
 	 *
 	 * @return array{maximumPremieloonMaand: int, awfLaag: float, awfHoog: float, aofLaag: float, aofHoog: float, wkoOpslag: float, whkDefault: float}
 	 *
-	 * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-001
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-001
 	 */
 	public function werknemersverzekeringen(): array {
 		return [
@@ -365,11 +454,47 @@ final class TaxTables {
 	 *
 	 * @return float
 	 *
-	 * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-001
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-001
 	 */
 	public function vakantiebijslagRate(): float {
 		return (float)$this->leaf(['vakantiebijslag', 'minRatePercent', 'value']);
 	}//end vakantiebijslagRate()
+
+	/**
+	 * The special-rate bands (tabel bijzondere beloningen) of one column, and
+	 * whether the leaf may be used to tax a payment (payroll-reservation-payouts
+	 * D1, D3): `usable` is false while the leaf is unverified or a placeholder.
+	 *
+	 * @param string $colour     The table colour, `wit` or `groen`.
+	 * @param bool   $aow        Whether the employee has reached AOW age.
+	 * @param bool   $withKorting Whether the loonheffingskorting is applied.
+	 *
+	 * @return array{bands: array<int, array{totCents: int|null, percentage: float}>, usable: bool}
+	 *
+	 * @throws RuntimeException When the group, the colour or the column is missing.
+	 *
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-engine-shall-tax-a-special-payment-at-the-special-rate-req-rsp-001
+	 */
+	public function bijzondereBeloningen(string $colour, bool $aow, bool $withKorting): array {
+		$leaf = $this->resolveLeaf(segments: ['bijzondereBeloningen', $colour, ($aow === true ? 'aowAge' : 'belowAow'), ($withKorting === true ? 'metKorting' : 'zonderKorting')]);
+		if (is_array($leaf['value']) === false) {
+			throw new RuntimeException('TaxTables (' . $this->id . '): bijzondereBeloningen.' . $colour . ' is geen bandenlijst.');
+		}
+
+		$bands = [];
+		foreach ($leaf['value'] as $band) {
+			$tot = ($band['tot'] ?? null);
+			$bands[] = [
+				'totCents' => ($tot === null ? null : self::euroToCents((float)$tot)),
+				'percentage' => (float)($band['percentage'] ?? 0),
+			];
+		}
+
+		$provenance = ($leaf['provenance'] ?? null);
+		$usable = is_array($provenance) === true && ($provenance['verified'] ?? false) === true && ($provenance['placeholder'] ?? false) === false;
+
+		return ['bands' => $bands, 'usable' => $usable];
+	}//end bijzondereBeloningen()
 
 	/**
 	 * The WML (Wet minimumloon) parameters: `referentiemaandloon`, the
@@ -429,8 +554,8 @@ final class TaxTables {
 	 *
 	 * @return array{percent: float, maxDurationMonths: int, aftoppingsgrensMaandCents: int, aftoppingsgrensJaarCents: int, salarisnormAlgemeenCents: int, salarisnormMasterOnder30Cents: int}
 	 *
-	 * @spec openspec/changes/30-procent-regeling/specs/30-procent-regeling/spec.md#REQ-30P-001
-	 * @spec openspec/changes/wnt-disclosure/specs/wnt-disclosure/spec.md#REQ-WNT-003
+	 * @spec openspec/specs/30-procent-regeling/spec.md#REQ-30P-001
+	 * @spec openspec/specs/wnt-disclosure/spec.md#REQ-WNT-003
 	 */
 	public function dertigProcentRegeling(): array {
 		return [
@@ -453,7 +578,7 @@ final class TaxTables {
 	 *
 	 * @return array{tranche1Percent: float, tranche1GrensCents: int, tranche2Percent: float, eindheffingPercent: float}
 	 *
-	 * @spec openspec/changes/wkr-administration/specs/wkr-administration/spec.md#REQ-WKR-002
+	 * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-002
 	 */
 	public function wkr(): array {
 		return [
@@ -474,7 +599,7 @@ final class TaxTables {
 	 *
 	 * @return array{standardPercent: float, evReducedPercent: float, evReducedCataloguswaardeCapCents: int}
 	 *
-	 * @spec openspec/changes/fleet-bijtelling/specs/fleet-bijtelling/spec.md#REQ-FLEET-002
+	 * @spec openspec/specs/fleet-bijtelling/spec.md#REQ-FLEET-002
 	 */
 	public function bijtellingPrivegebruikAuto(): array {
 		return [
@@ -484,6 +609,126 @@ final class TaxTables {
 		];
 
 	}//end bijtellingPrivegebruikAuto()
+
+	/**
+	 * The treatment of one special regime from the `specialRegimes` table group
+	 * (payroll-special-regimes design.md D2): the tax table colour, whether
+	 * employee insurances apply, the Zvw mode and, for the early-retirement
+	 * regime, the monthly final-levy threshold in cents and the final-levy rate
+	 * on the percentage scale (0-100). A regime without the threshold leaves
+	 * reports 0 for both, which the pack reads as "no final levy".
+	 *
+	 * `unverified` lists the dotted path of every leaf of the regime that is
+	 * unverified or a placeholder; the run refuses to pay under a regime while
+	 * that list is not empty.
+	 *
+	 * A regime whose treatment depends on how the pay qualifies carries a
+	 * `wageKinds` object: one set of `taxTableColor`, `werknemersverzekeringen`
+	 * and `zvwMode` leaves per wage kind (`former-employment`,
+	 * `current-employment`). The wage kind picks that set; without one, the
+	 * regime reads `former-employment`. A wage kind the regime does not carry
+	 * is refused like a missing regime.
+	 *
+	 * @param string      $regime   The regime key (`rvu`, `wachtgeld`, `politiek-ambt`).
+	 * @param string|null $wageKind The wage kind of the pay, or null for the default.
+	 *
+	 * @return array{taxTableColor: string, werknemersverzekeringen: bool, zvwMode: string, thresholdPerMonthCents: int, finalLevyRate: float, unverified: list<string>}
+	 *
+	 * @throws \RuntimeException When the tables carry no such regime or it lacks a required leaf.
+	 *
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
+	 */
+	public function specialRegime(string $regime, ?string $wageKind=null): array {
+		$node = $this->leaf(['specialRegimes', $regime]);
+		if (is_array($node) === false) {
+			throw new RuntimeException('TaxTables (' . $this->id . '): ontbrekende parameter "specialRegimes.' . $regime . '".');
+		}
+
+		[$threshold, $rate] = $this->finalLevyOf(node: $node, regime: $regime);
+		$treatment = ['specialRegimes', $regime];
+		$unverified = self::unverifiedLeaves(node: $node, path: 'specialRegimes.' . $regime);
+		if (array_key_exists('wageKinds', $node) === true) {
+			$kind = self::wageKindOrDefault($wageKind);
+			$treatment = ['specialRegimes', $regime, 'wageKinds', $kind];
+			$kindNode = $this->leaf($treatment);
+			$unverified = array_merge(
+				$unverified,
+				self::unverifiedLeaves(node: (is_array($kindNode) === true ? $kindNode : []), path: implode('.', $treatment))
+			);
+		}
+
+		return [
+			'taxTableColor' => (string)$this->leaf([...$treatment, 'taxTableColor', 'value']),
+			'werknemersverzekeringen' => (bool)$this->leaf([...$treatment, 'werknemersverzekeringen', 'value']),
+			'zvwMode' => (string)$this->leaf([...$treatment, 'zvwMode', 'value']),
+			'thresholdPerMonthCents' => $threshold,
+			'finalLevyRate' => $rate,
+			'unverified' => $unverified,
+		];
+
+	}//end specialRegime()
+
+	/**
+	 * The wage kind a regime with `wageKinds` reads: the given one, or
+	 * `former-employment` when none is given.
+	 *
+	 * @param string|null $wageKind The wage kind of the pay, or null.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
+	 */
+	private static function wageKindOrDefault(?string $wageKind): string {
+		$kind = trim((string)$wageKind);
+
+		return $kind === '' ? 'former-employment' : $kind;
+	}//end wageKindOrDefault()
+
+	/**
+	 * The paths of a regime's value leaves that are not verified, or still a placeholder.
+	 *
+	 * @param array<string, mixed> $node The regime's node, or one wage kind's node of it.
+	 * @param string               $path The node's dotted path.
+	 *
+	 * @return list<string>
+	 *
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
+	 */
+	private static function unverifiedLeaves(array $node, string $path): array {
+		$unverified = [];
+		foreach ($node as $key => $leaf) {
+			if (is_array($leaf) === false || array_key_exists('value', $leaf) === false) {
+				continue;
+			}
+
+			if (($leaf['verified'] ?? false) !== true || ($leaf['placeholder'] ?? false) === true) {
+				$unverified[] = $path . '.' . $key;
+			}
+		}
+
+		return $unverified;
+	}//end unverifiedLeaves()
+
+	/**
+	 * A regime's final-levy threshold in cents and rate, or zero for a regime without one.
+	 *
+	 * @param array<string, mixed> $node   The regime's node.
+	 * @param string               $regime The regime key.
+	 *
+	 * @return array{0: int, 1: float}
+	 *
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
+	 */
+	private function finalLevyOf(array $node, string $regime): array {
+		if (array_key_exists('thresholdPerMonth', $node) === false && array_key_exists('finalLevyRate', $node) === false) {
+			return [0, 0.0];
+		}
+
+		return [
+			self::euroToCents((float)$this->leaf(['specialRegimes', $regime, 'thresholdPerMonth', 'value'])),
+			(float)$this->leaf(['specialRegimes', $regime, 'finalLevyRate', 'value']),
+		];
+	}//end finalLevyOf()
 
 	/**
 	 * Convert a euro amount to integer cents using this class's own rule
@@ -535,45 +780,86 @@ final class TaxTables {
 	 * @spec openspec/specs/jurisdiction-packs/spec.md#REQ-JP-006
 	 */
 	public function resolveLeaf(array $segments, bool $toCents = false): array {
-		$node = $this->parameters;
+		$current = [
+			'value' => $this->parameters,
+			'provenance' => null,
+		];
 		$walked = [];
-		$provenance = null;
 
 		foreach ($segments as $segment) {
-			$unwrapped = $this->unwrapLeaf($node, $walked);
-			if ($unwrapped !== null) {
-				$node = $unwrapped['value'];
-				$provenance = $unwrapped['provenance'];
-			}
-
+			$current = $this->unwrapped(current: $current, walked: $walked);
 			$walked[] = $segment;
-			if (is_array($node) === false || array_key_exists($segment, $node) === false) {
-				throw new RuntimeException('TaxTables (' . $this->id . '): ontbrekende parameter "' . implode('.', $walked) . '".');
-			}
-
-			$node = $node[$segment];
+			$current['value'] = $this->childAt(node: $current['value'], walked: $walked);
 		}
 
-		$unwrapped = $this->unwrapLeaf($node, $walked);
-		if ($unwrapped !== null) {
-			$node = $unwrapped['value'];
-			$provenance = $unwrapped['provenance'];
-		}
-
+		$current = $this->unwrapped(current: $current, walked: $walked);
 		if ($toCents === true) {
-			if (is_int($node) === false && is_float($node) === false) {
-				throw new RuntimeException('TaxTables (' . $this->id . '): parameter "' . implode('.', $walked) . '" is geen bedrag en kan niet naar centen worden omgezet.');
-			}
+			$current['value'] = $this->inCents(node: $current['value'], walked: $walked);
+		}
 
-			$node = self::euroToCents((float)$node);
+		return $current;
+
+	}//end resolveLeaf()
+
+	/**
+	 * The resolution with its value unwrapped when it is a provenance leaf.
+	 *
+	 * @param array{value: mixed, provenance: array<string, mixed>|null} $current The resolution so far.
+	 * @param array<int, string>                                          $walked  The path walked so far.
+	 *
+	 * @return array{value: mixed, provenance: array<string, mixed>|null}
+	 */
+	private function unwrapped(array $current, array $walked): array {
+		$unwrapped = $this->unwrapLeaf($current['value'], $walked);
+		if ($unwrapped === null) {
+			return $current;
 		}
 
 		return [
-			'value' => $node,
-			'provenance' => $provenance,
+			'value' => $unwrapped['value'],
+			'provenance' => $unwrapped['provenance'],
 		];
 
-	}//end resolveLeaf()
+	}//end unwrapped()
+
+	/**
+	 * The child at the last walked segment.
+	 *
+	 * @param mixed              $node   The node.
+	 * @param array<int, string> $walked The path walked, ending with the segment.
+	 *
+	 * @return mixed
+	 *
+	 * @throws RuntimeException When the node has no such child.
+	 */
+	private function childAt(mixed $node, array $walked): mixed {
+		$segment = $walked[(count($walked) - 1)];
+		if (is_array($node) === false || array_key_exists($segment, $node) === false) {
+			throw new RuntimeException('TaxTables (' . $this->id . '): ontbrekende parameter "' . implode('.', $walked) . '".');
+		}
+
+		return $node[$segment];
+
+	}//end childAt()
+
+	/**
+	 * An amount leaf in cents.
+	 *
+	 * @param mixed              $node   The leaf value.
+	 * @param array<int, string> $walked The path walked.
+	 *
+	 * @return int
+	 *
+	 * @throws RuntimeException When the leaf is not an amount.
+	 */
+	private function inCents(mixed $node, array $walked): int {
+		if (is_int($node) === false && is_float($node) === false) {
+			throw new RuntimeException('TaxTables (' . $this->id . '): parameter "' . implode('.', $walked) . '" is geen bedrag en kan niet naar centen worden omgezet.');
+		}
+
+		return self::euroToCents((float)$node);
+
+	}//end inCents()
 
 	/**
 	 * Unwrap a `{value, source, verified}` provenance leaf, returning its

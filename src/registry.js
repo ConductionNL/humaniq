@@ -1,6 +1,9 @@
 /**
  * Humaniq v2 component registry (ADR-036).
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V.
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Kind-tagged map passed as the `registry` prop to CnAppRoot. Humaniq ships
  * almost exclusively declarative `type: "index"` / `type: "detail"` pages,
  * which the library renders generically from each page's register+schema
@@ -95,24 +98,78 @@
  * straight at the library's `CnChartWidget`) once a future
  * `@conduction/nextcloud-vue` release gives the catalog's chart widget its
  * own chrome the way `CnWidgetObjectTable` already has.
- *
- * SPDX-License-Identifier: EUPL-1.2
- * SPDX-FileCopyrightText: 2026 Conduction B.V.
  */
 
-import { CnActionButtons, CnStatWidget } from '@conduction/nextcloud-vue'
+import { CnActionButtons, CnDeltaWidget, CnStatWidget } from '@conduction/nextcloud-vue'
+import CompCycleRunDialog from './dialogs/CompCycleRunDialog.vue'
+import HireApplicationDialog from './dialogs/HireApplicationDialog.vue'
 import AdministrationSwitcher from './views/AdministrationSwitcher.vue'
 import FlowDetailSidebar from './views/flows/FlowDetailSidebar.vue'
 import ProformaPayslip from './views/ProformaPayslip.vue'
+import ApplicationAnswersWidget from './widgets/ApplicationAnswersWidget.vue'
+import ApprovalsInboxWidget from './widgets/ApprovalsInboxWidget.vue'
+import DevicePushWidget from './widgets/DevicePushWidget.vue'
+import EmployeeHistoryWidget from './widgets/EmployeeHistoryWidget.vue'
 import LifecycleActionsWidget from './widgets/LifecycleActionsWidget.vue'
+import OnCallAverages from './widgets/OnCallAverages.vue'
+import OrgChartWidget from './widgets/OrgChartWidget.vue'
+import PayrollPacksWidget from './widgets/PayrollPacksWidget.vue'
+import SurveyAnswerWidget from './widgets/SurveyAnswerWidget.vue'
+import SurveyQuestionsWidget from './widgets/SurveyQuestionsWidget.vue'
 import TrendChartWidget from './widgets/TrendChartWidget.vue'
+import VacancyQuestionsWidget from './widgets/VacancyQuestionsWidget.vue'
+import YearTransitionWidget from './widgets/YearTransitionWidget.vue'
+import { proposeRaiseForSelection } from './dialogs/proposeRaiseForSelection.js'
+import { registerTrainingAttended, registerTrainingNotAttended } from './dialogs/registerTrainingAttendance.js'
+import { openIntegriqConnections } from './services/connectionRegistry.js'
+import EndpointTableWidget from './widgets/EndpointTableWidget.js'
+import RecordRouteTableWidget from './widgets/RecordRouteTableWidget.js'
 
 export default {
 	// --- Flows (ADR-110 Decision 4). Only the SIDEBAR is an app component;
-	//     the list and the canvas are the shared `flows` / `flow-detail`
-	//     manifest page types. CnFlowSidebar has to mount in the NC app
+	//     the list is an index over the `flows` source, the canvas the shared
+	//     `flow` page type. CnFlowSidebar has to mount in the NC app
 	//     sidebar for the canvas to keep full width. ---
 	FlowDetailSidebar: { kind: 'page', component: FlowDetailSidebar },
+
+	// comp-collective-raise-and-step-increase: run a compensation cycle step
+	// for many people, with a dry-run preview first. Opened by the three
+	// open-modal header actions on CompReviewCycleDetail.
+	CompCycleRunDialog: {
+		kind: 'modal',
+		component: CompCycleRunDialog,
+		_note: 'api-call cannot show what it will write before it writes, and the cycle steps touch every employee in scope; the dialog posts a dry run, shows it, and only then posts for real.',
+	},
+	// hiring-hire-to-employee: Create employee on a hired application. A host
+	// modal and not api-call, because HR confirms the name and start date and
+	// chooses between earlier records the server finds before anything is written.
+	HireApplicationDialog: {
+		kind: 'modal',
+		component: HireApplicationDialog,
+		_note: 'api-call cannot collect a start date or show the duplicate check before it writes; the dialog does both and posts POST /api/applications/{id}/hire.',
+	},
+	// The Employees list's "Propose a raise" bulk action. A handler, not an
+	// open-modal bulk action: see proposeRaiseForSelection.js for why.
+	proposeRaiseForSelection: {
+		kind: 'handler',
+		handler: proposeRaiseForSelection,
+	},
+	// talent-training-and-lms: the Trainings list's two bulk actions register
+	// attendance for the selection, one transition per record.
+	registerTrainingAttended: {
+		kind: 'handler',
+		handler: registerTrainingAttended,
+	},
+	registerTrainingNotAttended: {
+		kind: 'handler',
+		handler: registerTrainingNotAttended,
+	},
+	// platform-integrations-catalogue: the Integrations page's Add integration
+	// header action leaves for integriq's Connections overview.
+	openIntegriqConnections: {
+		kind: 'handler',
+		handler: openIntegriqConnections,
+	},
 
 	ProformaPayslip: {
 		kind: 'page',
@@ -133,6 +190,159 @@ export default {
 		allowedSlots: ['body', 'sidebar'],
 		propsSchema: null,
 		_note: 'Explicit override for the library\'s CnStatWidget — see the module docblock above. Manifest widgets already pass the exact { title, icon, content } shape CnStatWidget expects, so no wrapper is needed.',
+	},
+	delta: {
+		kind: 'widget',
+		component: CnDeltaWidget,
+		defaultSize: { w: 4, h: 2 },
+		minSize: { w: 2, h: 2 },
+		maxSize: { w: 12, h: 4 },
+		allowedSlots: ['body', 'sidebar'],
+		propsSchema: null,
+		_note: 'Explicit override for the library\'s CnDeltaWidget, for exactly the reason `stat` needs one — see the module docblock above. CnDeltaWidget self-registers its key through the same bare side-effect import that gets tree-shaken out of Humaniq\'s bundle, so without this entry every `type:"delta"` placement resolves to nothing and renders blank. Manifest widgets already pass the { title, icon, content } shape it expects, so no wrapper is needed.',
+	},
+	// @custom-widget-ratchet exclude no built-in widget asks the browser for a push subscription on a tap and hands it to openregister's web-push endpoint
+	'device-push': {
+		kind: 'widget',
+		component: DevicePushWidget,
+		defaultSize: { w: 12, h: 2 },
+		minSize: { w: 4, h: 2 },
+		maxSize: { w: 12, h: 4 },
+		allowedSlots: ['body', 'sidebar'],
+		propsSchema: null,
+		_note: 'self-service-mobile design.md D5, REQ-MOB-004: the opt-in for notifications on this device. Loading reads the state only; the permission prompt comes from the switch. openregister owns the subscription and the delivery.',
+	},
+	// @custom-widget-ratchet exclude no built-in widget renders endpoint rows on a dashboard with a per-row decision: object-table resolves to CnObjectListWidget, which reads register/schema and ignores endpointSource in nextcloud-vue 2.57.1, rowRoute is one static route while inbox rows open four different detail pages, and api-call row actions carry no row token for the transition
+	'approvals-inbox': {
+		kind: 'widget',
+		component: ApprovalsInboxWidget,
+		defaultSize: { w: 12, h: 6 },
+		minSize: { w: 6, h: 4 },
+		maxSize: { w: 12, h: 12 },
+		allowedSlots: ['body'],
+		propsSchema: null,
+		_note: 'self-service-approvals-inbox REQ-API-001/002: the My approvals inbox over GET /api/approvals, open (waiting for the caller as manager or deputy, approve and reject in place through the OpenRegister transition) or decided (the last 90 days with each timeline). Composed server side under the caller\'s own rights; the widget only renders and posts the transition.',
+	},
+	// @custom-widget-ratchet exclude no widget key renders a unit tree (CnTreeView) or a drawn chart with a server layout (CnRelationshipGraph), and the root, date and people switches re-read the chart endpoint
+	'org-chart': {
+		kind: 'widget',
+		component: OrgChartWidget,
+		defaultSize: { w: 12, h: 10 },
+		minSize: { w: 6, h: 6 },
+		maxSize: { w: 12, h: 16 },
+		allowedSlots: ['body'],
+		propsSchema: null,
+		_note: 'people-org-chart-view D4 (REQ-OCV-001/002): the organisation chart of GET /api/org/chart as an accessible tree and a drawn chart, for a root unit and a date, people on request.',
+	},
+	// @custom-widget-ratchet exclude no built-in widget takes a from and to date from the user and re-reads an endpoint with them, and the CSV download needs the same period
+	'on-call-averages': {
+		kind: 'widget',
+		component: OnCallAverages,
+		defaultSize: { w: 12, h: 8 },
+		minSize: { w: 6, h: 4 },
+		maxSize: { w: 12, h: 12 },
+		allowedSlots: ['body'],
+		propsSchema: null,
+		_note: 'people-flex-contract-rules D4 (REQ-FLX-002): the on-call average hours over a period HR picks, with a CSV download, over GET /api/contracts/on-call-averages.',
+	},
+	// @custom-widget-ratchet exclude a file upload to an endpoint has no declarative primitive, and the validator's refusal must be shown in its own words next to the list the upload changes
+	'payroll-packs': {
+		kind: 'widget',
+		component: PayrollPacksWidget,
+		defaultSize: { w: 12, h: 8 },
+		minSize: { w: 6, h: 4 },
+		maxSize: { w: 12, h: 14 },
+		allowedSlots: ['body'],
+		propsSchema: null,
+		_note: 'payroll-pack-and-cao-updates D5 (REQ-PKU-001/003): upload a pack with its tax tables (POST /api/payroll/packs), list the uploaded packs (GET) and withdraw one (POST /api/payroll/packs/{id}/deactivate). Every gate runs on the server; the widget reads the files and shows the answer.',
+	},
+	// @custom-widget-ratchet exclude no built-in widget takes a year from the user and re-reads an endpoint with it
+	'year-transition': {
+		kind: 'widget',
+		component: YearTransitionWidget,
+		defaultSize: { w: 12, h: 5 },
+		minSize: { w: 6, h: 3 },
+		maxSize: { w: 12, h: 8 },
+		allowedSlots: ['body'],
+		propsSchema: null,
+		_note: 'payroll-pack-and-cao-updates D4 (REQ-PKU-002): which pack and tax tables a year resolves to, their origin, the unconfirmed figures and the self-test, over GET /api/payroll/packs/resolution (the answer occ humaniq:payroll:year-transition prints).',
+	},
+	// @custom-widget-ratchet exclude the library's CnFormBuilder has no widget key, and the questions it edits are written back onto the vacancy
+	'vacancy-questions': {
+		kind: 'widget',
+		component: VacancyQuestionsWidget,
+		defaultSize: { w: 12, h: 8 },
+		minSize: { w: 6, h: 4 },
+		maxSize: { w: 12, h: 14 },
+		allowedSlots: ['body'],
+		propsSchema: null,
+		_note: 'hiring-portal-audiences D3 (REQ-PAU-002): HR edits Vacancy.questions with CnFormBuilder on VacancyDetail and saves them with a PATCH on the vacancy; portaliq shows them on the public apply form.',
+	},
+	// @custom-widget-ratchet exclude the library's CnFormBuilder has no widget key, and the questions it edits are written back onto the survey
+	'survey-questions': {
+		kind: 'widget',
+		component: SurveyQuestionsWidget,
+		defaultSize: { w: 12, h: 8 },
+		minSize: { w: 6, h: 4 },
+		maxSize: { w: 12, h: 14 },
+		allowedSlots: ['body'],
+		propsSchema: null,
+		_note: 'talent-engagement-surveys D1 (REQ-SRV-001): HR edits Survey.questions with CnFormBuilder on SurveyDetail while the survey is a draft, and saves them with a PATCH on the survey.',
+	},
+	// @custom-widget-ratchet exclude answering posts to a humaniq endpoint that stores the answers without the employee; no built-in widget renders another object's questions as a form
+	'survey-answer': {
+		kind: 'widget',
+		component: SurveyAnswerWidget,
+		defaultSize: { w: 12, h: 10 },
+		minSize: { w: 6, h: 4 },
+		maxSize: { w: 12, h: 16 },
+		allowedSlots: ['body'],
+		propsSchema: null,
+		_note: 'talent-engagement-surveys D1 (REQ-SRV-002): the employee answers the survey their invitation names; POST /api/surveys/{id}/responses marks the invitation answered and stores the answers without anything that names them.',
+	},
+	// @custom-widget-ratchet exclude the data widget renders an answers map as raw JSON, and each answer needs the question label from another object (the vacancy)
+	'application-answers': {
+		kind: 'widget',
+		component: ApplicationAnswersWidget,
+		defaultSize: { w: 8, h: 4 },
+		minSize: { w: 4, h: 2 },
+		maxSize: { w: 12, h: 10 },
+		allowedSlots: ['body'],
+		propsSchema: null,
+		_note: 'hiring-portal-audiences D3 (REQ-PAU-002): the candidate\'s answers on ApplicationDetail, each under the question label read from the vacancy.',
+	},
+	// @custom-widget-ratchet exclude on a detail page no built-in widget key reaches a table that reads endpointSource: CnDetailWidgetHost canonicalises object-table to table, whose renderer CnObjectListWidget ignores endpointSource in nextcloud-vue 2.57.1; this mounts the library's own CnWidgetObjectTable
+	'endpoint-table': {
+		kind: 'widget',
+		component: EndpointTableWidget,
+		defaultSize: { w: 12, h: 4 },
+		minSize: { w: 4, h: 2 },
+		maxSize: { w: 12, h: 10 },
+		allowedSlots: ['body'],
+		propsSchema: null,
+		_note: 'A table whose rows come from a humaniq endpoint (content.endpointSource), on detail pages: formation places on a unit, personnel-file status on an employee, the budget and comparison of a formation scenario. Dashboards keep type object-table, which CnDashboardPage resolves as written.',
+	},
+	// @custom-widget-ratchet exclude no built-in widget opens a different detail page per row of one endpoint table; object-table's rowRoute is one static route for every row
+	'record-route-table': {
+		kind: 'widget',
+		component: RecordRouteTableWidget,
+		defaultSize: { w: 12, h: 6 },
+		minSize: { w: 4, h: 3 },
+		maxSize: { w: 12, h: 12 },
+		allowedSlots: ['body'],
+		propsSchema: null,
+		_note: 'matrix-rows-without-a-requirement REQ-RULE-010: a table of endpoint rows that are records of different schemas (the Compliance check violations), each row opening its own record through content.routes (detail page per schema) and content.routeField.',
+	},
+	// @custom-widget-ratchet exclude no built-in widget key renders a dated timeline whose rows each link to a different detail page; object-table's rowRoute is one static route for every row, and CnTimelineView has no widget key of its own
+	'employee-history': {
+		kind: 'widget',
+		component: EmployeeHistoryWidget,
+		defaultSize: { w: 12, h: 5 },
+		minSize: { w: 4, h: 3 },
+		maxSize: { w: 12, h: 10 },
+		allowedSlots: ['body'],
+		propsSchema: null,
+		_note: 'people-employment-history REQ-EHI-001/003: the employee history (CnTimelineView over GET /api/employees/{id}/history, each event linking to its own record) and the concurrent-employments block (GET /api/employees/{id}/employments). Composed and filtered server side; the widget only renders. Built-ins cannot: object-table rowRoute is a single static route, and CnTimelineView has no widget key.',
 	},
 	chart: {
 		kind: 'widget',

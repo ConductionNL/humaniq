@@ -15,6 +15,18 @@
  * approaching or past its deadline (nl-loonaangifte-deadline-alert). Each
  * predicate is side-effect free; the seedObjects() sample satisfies them all.
  *
+ * Converted in part to the table-backed check form
+ * (rules-onto-or-decision-tables, next conversion wave):
+ * `nl-loonaangifte-tijdvak` (electronic filing x a recognised tijdvak) and
+ * `nl-loonaangifte-tijdvakcode` (the code LH 210 expects for the period) are
+ * declared as OpenRegister decision tables via the ProvidesTables
+ * capability; their closures stay as legacyChecks(), the oracle
+ * NlWageTaxFilingTableParityTest compares with, never registered in the
+ * engine. The termijn and bewaarplicht rules only delegate to the shared
+ * FilingDates arithmetic, the deadline derivation recomputes the deadline,
+ * the alert counts days to it and the drift rule compares the message with
+ * its run: those stay closures.
+ *
  * @category Standards
  * @package  OCA\Humaniq\Standards\Checks
  *
@@ -27,7 +39,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/loonaangifte-filing-lifecycle/specs/loonaangifte-filing-lifecycle/spec.md
+ * @spec openspec/specs/loonaangifte-filing-lifecycle/spec.md
  */
 
 declare(strict_types=1);
@@ -35,12 +47,17 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Standards\Checks;
 
 use DateTimeImmutable;
+use OCA\Humaniq\Payroll\Loonaangifte\MessageDrift;
 use OCA\Humaniq\Standards\RuleCatalogue;
+use OCA\Humaniq\Support\ChecksFilingDeadlines;
 
 /**
  * Dutch loonaangifte filing + payroll-record-retention executable checks.
  */
-final class NlWageTaxFilingChecks implements CheckProvider, SeedsObjects {
+final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, SeedsObjects {
+
+	use BuildsSatisfiedTables;
+	use ChecksFilingDeadlines;
 
 	/**
 	 * Number of days before (and including) the deadline that an unsent filing
@@ -58,33 +75,160 @@ final class NlWageTaxFilingChecks implements CheckProvider, SeedsObjects {
 	public static function checks(): array {
 		return [
 			'LoonaangifteFiling' => [
-				// Wet LB 1964 art. 28 / AWR art. 19 — the loonaangifte is filed
-				// electronically for each wage period (a recognised NL tijdvak).
-				'nl-loonaangifte-tijdvak' => static fn (array $o): bool => (($o['filingType'] ?? '') !== 'loonaangifte')
-					|| ((($o['electronicallyFiled'] ?? false) === true)
-					&& in_array((string)($o['tijdvak'] ?? ''), ['maand', 'vierweken', 'kwartaal', 'jaar'], true)),
 				// AWR art. 19 — the loonaangifte is filed and paid no later than the
 				// deadline (last working day of the month following the wage period).
-				'nl-loonaangifte-termijn' => static fn (array $o): bool => (($o['filingType'] ?? '') !== 'loonaangifte')
-					|| self::onOrBefore($o, 'submittedDate', 'deadline'),
+				'nl-loonaangifte-termijn' => self::forLoonaangifte(self::submittedByDeadline(...)),
 				// AWR art. 52 lid 4 — payroll administration is retained at least 7 years
 				// after the end of the relevant financial year of the period.
-				'nl-loonadministratie-bewaarplicht' => static fn (array $o): bool => (($o['filingType'] ?? '') !== 'loonaangifte')
-					|| self::retainedYearsAfterPeriod($o, 7),
-				// Belastingdienst LH 210 (2026) — the tijdvakcode matches the period + tijdvak.
-				'nl-loonaangifte-tijdvakcode' => static fn (array $o): bool => self::isNlLoonaangifte($o) === false
-					|| self::tijdvakcodeConsistent($o),
+				'nl-loonadministratie-bewaarplicht' => self::forLoonaangifte(self::retainedSevenYears(...)),
 				// AWR art. 19 / LH 210 — the deadline is period end + 1 calendar month, no
 				// weekend/holiday extension.
-				'nl-loonaangifte-deadline-derivation' => static fn (array $o): bool => self::isNlLoonaangifte($o) === false
-					|| self::deadlineDerivationCorrect($o),
+				'nl-loonaangifte-deadline-derivation' => self::forNlLoonaangifte(self::deadlineDerivationCorrect(...)),
 				// AWR art. 19 — an unsent filing does not sit within 14 days of, or past, its deadline.
-				'nl-loonaangifte-deadline-alert' => static fn (array $o): bool => self::isNlLoonaangifte($o) === false
-					|| self::deadlineNotAlerting($o),
+				'nl-loonaangifte-deadline-alert' => self::forNlLoonaangifte(self::deadlineNotAlerting(...)),
+				// Gegevensspecificaties 2026 p39-55 (0001, 0002, 2315): the message reports
+				// the run's figures, so a run recalculated after the message was made, or
+				// whose wage tax changed, leaves a message that no longer matches it
+				// (filings-wage-tax-message D4).
+				'nl-loonaangifte-message-drift' => self::forNlLoonaangifte(MessageDrift::matchesRun(...)),
 			],
 		];
 
 	}//end checks()
+
+	/**
+	 * {@inheritDoc}
+	 *
+	 * `nl-loonaangifte-tijdvak`: a loonaangifte not filed electronically, or
+	 * for a tijdvak outside maand/vierweken/kwartaal/jaar, fails.
+	 * `nl-loonaangifte-tijdvakcode`: an NL loonaangifte past concept without a
+	 * tijdvakcode, or with one other than LH 210 expects for its period, fails.
+	 *
+	 * @return array<string, array<string, array{derive: callable, table: array<string, mixed>}>>
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	public static function tables(): array {
+		return [
+			'LoonaangifteFiling' => [
+				// Wet LB 1964 art. 28 / AWR art. 19 — the loonaangifte is filed
+				// electronically for each wage period (a recognised NL tijdvak).
+				'nl-loonaangifte-tijdvak' => [
+					'derive' => static fn (array $o): array => [
+						'loonaangifte' => (($o['filingType'] ?? '') === 'loonaangifte'),
+						'electronic' => (($o['electronicallyFiled'] ?? false) === true),
+						'tijdvak' => (string)($o['tijdvak'] ?? ''),
+					],
+					'table' => self::satisfiedTable(
+						[['name' => 'loonaangifte', 'type' => 'boolean'], ['name' => 'electronic', 'type' => 'boolean'], ['name' => 'tijdvak', 'type' => 'string']],
+						[
+							['id' => 'electronic-for-a-known-tijdvak', 'inputEntries' => ['true', 'true', 'in ("maand","vierweken","kwartaal","jaar")'], 'outputEntries' => [true]],
+							['id' => 'not-electronic-or-unknown-tijdvak', 'inputEntries' => ['true', '-', '-'], 'outputEntries' => [false]],
+						]
+					),
+				],
+				// Belastingdienst LH 210 (2026) — the tijdvakcode matches the period + tijdvak.
+				'nl-loonaangifte-tijdvakcode' => [
+					'derive' => static fn (array $o): array => self::tijdvakcodeInputs($o),
+					'table' => self::satisfiedTable(
+						[['name' => 'nlLoonaangifte', 'type' => 'boolean'], ['name' => 'codeRecorded', 'type' => 'boolean'], ['name' => 'concept', 'type' => 'boolean'], ['name' => 'codeAsExpected', 'type' => 'boolean']],
+						[
+							['id' => 'code-missing-after-concept', 'inputEntries' => ['true', 'false', 'false', '-'], 'outputEntries' => [false]],
+							['id' => 'code-not-the-expected', 'inputEntries' => ['true', 'true', '-', 'false'], 'outputEntries' => [false]],
+						]
+					),
+				],
+			],
+		];
+
+	}//end tables()
+
+	/**
+	 * The tijdvakcode table's inputs: whether this is an NL loonaangifte,
+	 * whether a code is recorded, whether the filing is still a concept, and
+	 * whether the code is the one expected (also true when the corpus has no
+	 * code parameters or no code is expected for the period).
+	 *
+	 * @param array<string, mixed> $o The LoonaangifteFiling.
+	 *
+	 * @return array{nlLoonaangifte: bool, codeRecorded: bool, concept: bool, codeAsExpected: bool}
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function tijdvakcodeInputs(array $o): array {
+		$tijdvakcode = trim((string)($o['tijdvakcode'] ?? ''));
+		$parameters = self::tijdvakcodeParameters();
+		$expected = ($parameters === null ? null : self::expectedTijdvakcode($o, $parameters));
+
+		return [
+			'nlLoonaangifte' => self::isNlLoonaangifte($o),
+			'codeRecorded' => ($tijdvakcode !== ''),
+			'concept' => ((string)($o['status'] ?? 'concept') === 'concept'),
+			'codeAsExpected' => ($expected === null || $tijdvakcode === $expected),
+		];
+
+	}//end tijdvakcodeInputs()
+
+	/**
+	 * A predicate that holds for every filing that is not a loonaangifte and applies the rule to one.
+	 *
+	 * @param callable $rule The rule for a loonaangifte filing.
+	 *
+	 * @return \Closure(array<string, mixed>): bool
+	 */
+	private static function forLoonaangifte(callable $rule): \Closure {
+		return static fn (array $o): bool => (($o['filingType'] ?? '') !== 'loonaangifte') || $rule($o);
+
+	}//end forLoonaangifte()
+
+	/**
+	 * A predicate that holds for every filing that is not a Dutch loonaangifte and applies the rule to one.
+	 *
+	 * @param callable $rule The rule for a Dutch loonaangifte, given the filing and the context.
+	 *
+	 * @return \Closure(array<string, mixed>, array<string, mixed>=): bool
+	 */
+	private static function forNlLoonaangifte(callable $rule): \Closure {
+		return static fn (array $o, array $context = []): bool => self::isNlLoonaangifte($o) === false || $rule($o, $context);
+
+	}//end forNlLoonaangifte()
+
+	/**
+	 * Whether the filing was transmitted electronically for a recognised NL tijdvak.
+	 *
+	 * @param array<string, mixed> $o The filing.
+	 *
+	 * @return bool
+	 */
+	private static function filedElectronicallyForNlTijdvak(array $o): bool {
+		return (($o['electronicallyFiled'] ?? false) === true)
+			&& in_array((string)($o['tijdvak'] ?? ''), ['maand', 'vierweken', 'kwartaal', 'jaar'], true);
+
+	}//end filedElectronicallyForNlTijdvak()
+
+	/**
+	 * Whether the filing was submitted on or before its deadline.
+	 *
+	 * @param array<string, mixed> $o The filing.
+	 *
+	 * @return bool
+	 */
+	private static function submittedByDeadline(array $o): bool {
+		return FilingDates::onOrBeforeDeadline($o, 'submittedDate');
+
+	}//end submittedByDeadline()
+
+	/**
+	 * Whether the payroll administration is retained at least 7 years after the period.
+	 *
+	 * @param array<string, mixed> $o The filing.
+	 *
+	 * @return bool
+	 */
+	private static function retainedSevenYears(array $o): bool {
+		return FilingDates::retainedYearsAfterPeriod($o, 7);
+
+	}//end retainedSevenYears()
 
 	/**
 	 * {@inheritDoc}
@@ -161,11 +305,7 @@ final class NlWageTaxFilingChecks implements CheckProvider, SeedsObjects {
 			return true;
 		}
 
-		$expected = self::expectedTijdvakcode(
-			(string)($o['tijdvak'] ?? ''),
-			(string)($o['period'] ?? ''),
-			$parameters
-		);
+		$expected = self::expectedTijdvakcode($o, $parameters);
 
 		return $expected === null || $tijdvakcode === $expected;
 	}//end tijdvakcodeConsistent()
@@ -190,37 +330,77 @@ final class NlWageTaxFilingChecks implements CheckProvider, SeedsObjects {
 	}//end tijdvakcodeParameters()
 
 	/**
-	 * The expected tijdvakcode for a period + tijdvak, per the rule's code
-	 * tables. Returns null when the tijdvak/period shape has no deterministic
-	 * mapping (e.g. `jaar` needs only the year, `maand` needs YYYY-MM, and
-	 * `vierweken` needs a YYYY-P## period-index convention not otherwise
-	 * modelled on this schema).
+	 * The expected tijdvakcode for a filing's period + tijdvak, per the rule's
+	 * code tables. Returns null when the tijdvak/period shape has no
+	 * deterministic mapping (e.g. `jaar` needs only the year, `maand` needs
+	 * YYYY-MM, and `vierweken` needs a YYYY-P## period-index convention not
+	 * otherwise modelled on this schema).
 	 *
-	 * @param string $tijdvak The filing's tijdvak.
-	 * @param string $period The filing's period.
+	 * @param array<string, mixed> $o          The filing.
 	 * @param array<string, mixed> $parameters The rule's parameters.
 	 *
 	 * @return string|null
 	 */
-	private static function expectedTijdvakcode(string $tijdvak, string $period, array $parameters): ?string {
-		if ($tijdvak === 'jaar') {
-			$jaarCode = ($parameters['jaarCode'] ?? null);
-			return $jaarCode !== null ? (string)$jaarCode : null;
-		}
+	private static function expectedTijdvakcode(array $o, array $parameters): ?string {
+		$period = (string)($o['period'] ?? '');
 
-		if ($tijdvak === 'maand' && preg_match('/^\d{4}-(\d{2})$/', $period, $m) === 1) {
-			$maandCodes = (is_array($parameters['maandCodes'] ?? null) === true) ? $parameters['maandCodes'] : [];
-			return isset($maandCodes[$m[1]]) === true ? (string)$maandCodes[$m[1]] : null;
-		}
-
-		if ($tijdvak === 'vierweken' && preg_match('/^\d{4}-P(\d{2})$/', $period, $m) === 1) {
-			$codes = (is_array($parameters['vierwekenCodes'] ?? null) === true) ? $parameters['vierwekenCodes'] : [];
-			$index = ((int)$m[1] - 1);
-			return isset($codes[$index]) === true ? (string)$codes[$index] : null;
-		}
-
-		return null;
+		return match ((string)($o['tijdvak'] ?? '')) {
+			'jaar' => self::jaarCode($parameters),
+			'maand' => self::maandCode($period, $parameters),
+			'vierweken' => self::vierwekenCode($period, $parameters),
+			default => null,
+		};
 	}//end expectedTijdvakcode()
+
+	/**
+	 * The rule's code for a `jaar` filing.
+	 *
+	 * @param array<string, mixed> $parameters The rule's parameters.
+	 *
+	 * @return string|null
+	 */
+	private static function jaarCode(array $parameters): ?string {
+		$jaarCode = ($parameters['jaarCode'] ?? null);
+		return $jaarCode !== null ? (string)$jaarCode : null;
+
+	}//end jaarCode()
+
+	/**
+	 * The rule's code for a `maand` filing's YYYY-MM period.
+	 *
+	 * @param string               $period     The filing's period.
+	 * @param array<string, mixed> $parameters The rule's parameters.
+	 *
+	 * @return string|null
+	 */
+	private static function maandCode(string $period, array $parameters): ?string {
+		if (preg_match('/^\d{4}-(\d{2})$/', $period, $m) !== 1) {
+			return null;
+		}
+
+		$maandCodes = (is_array($parameters['maandCodes'] ?? null) === true) ? $parameters['maandCodes'] : [];
+		return isset($maandCodes[$m[1]]) === true ? (string)$maandCodes[$m[1]] : null;
+
+	}//end maandCode()
+
+	/**
+	 * The rule's code for a `vierweken` filing's YYYY-P## period.
+	 *
+	 * @param string               $period     The filing's period.
+	 * @param array<string, mixed> $parameters The rule's parameters.
+	 *
+	 * @return string|null
+	 */
+	private static function vierwekenCode(string $period, array $parameters): ?string {
+		if (preg_match('/^\d{4}-P(\d{2})$/', $period, $m) !== 1) {
+			return null;
+		}
+
+		$codes = (is_array($parameters['vierwekenCodes'] ?? null) === true) ? $parameters['vierwekenCodes'] : [];
+		$index = ((int)$m[1] - 1);
+		return isset($codes[$index]) === true ? (string)$codes[$index] : null;
+
+	}//end vierwekenCode()
 
 	/**
 	 * True when the filing's deadline equals period end + 1 calendar month, with
@@ -270,68 +450,21 @@ final class NlWageTaxFilingChecks implements CheckProvider, SeedsObjects {
 	}//end expectedDeadline()
 
 	/**
-	 * True when the filing is already sent, or its deadline is more than 14
-	 * days away — false (a violation) once it is within the alert window or
-	 * already overdue, evaluated against the current date (the audit run date).
+	 * The tijdvak and tijdvakcode closures, wrapped as the engine registered
+	 * them before tables(). NlWageTaxFilingTableParityTest compares the
+	 * tables with them; the engine does not register them.
 	 *
-	 * @param array<string, mixed> $o The filing.
+	 * @return array<string, array<string, callable>>
 	 *
-	 * @return bool
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-009
 	 */
-	private static function deadlineNotAlerting(array $o): bool {
-		if ((string)($o['status'] ?? 'concept') === 'verzonden') {
-			return true;
-		}
+	public static function legacyChecks(): array {
+		return [
+			'LoonaangifteFiling' => [
+				'nl-loonaangifte-tijdvak' => self::forLoonaangifte(self::filedElectronicallyForNlTijdvak(...)),
+				'nl-loonaangifte-tijdvakcode' => self::forNlLoonaangifte(self::tijdvakcodeConsistent(...)),
+			],
+		];
 
-		$deadline = strtotime((string)($o['deadline'] ?? ''));
-		if ($deadline === false) {
-			return true;
-		}
-
-		$today = (new DateTimeImmutable('today'))->getTimestamp();
-		$daysRemaining = (int)floor((($deadline - $today)) / 86400);
-
-		return $daysRemaining > self::ALERT_WINDOW_DAYS;
-	}//end deadlineNotAlerting()
-
-	/**
-	 * True when the date at $dateKey is present and on or before the date at
-	 * $limitKey.
-	 *
-	 * @param array<string, mixed> $o The filing.
-	 * @param string $dateKey Actual-date field.
-	 * @param string $limitKey Deadline field.
-	 *
-	 * @return bool
-	 */
-	private static function onOrBefore(array $o, string $dateKey, string $limitKey): bool {
-		$date = strtotime((string)($o[$dateKey] ?? ''));
-		$limit = strtotime((string)($o[$limitKey] ?? ''));
-		if ($date === false || $limit === false) {
-			return false;
-		}
-
-		return $date <= $limit;
-	}//end onOrBefore()
-
-	/**
-	 * True when the retention date is at least $years after the end of the year
-	 * of the filing period.
-	 *
-	 * @param array<string, mixed> $o The filing.
-	 * @param int $years Minimum retention years.
-	 *
-	 * @return bool
-	 */
-	private static function retainedYearsAfterPeriod(array $o, int $years): bool {
-		$retain = strtotime((string)($o['retainedUntil'] ?? ''));
-		$period = (string)($o['period'] ?? '');
-		if ($retain === false || preg_match('/^(\d{4})/', $period, $m) !== 1) {
-			return false;
-		}
-
-		$required = mktime(0, 0, 0, 12, 31, ((int)$m[1] + $years));
-		return $retain >= $required;
-	}//end retainedYearsAfterPeriod()
-
+	}//end legacyChecks()
 }//end class

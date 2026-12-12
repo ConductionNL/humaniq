@@ -3,6 +3,9 @@
 /**
  * Unit tests for OfferEsignService.
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Pins the offer-esign contract: the aanbod-stage guard (REQ-OFFR-002), the
  * duck-typed skip when docudesk is absent and its stability across repeated
  * calls (REQ-OFFR-004), the dataRefs/adHocData assembly with no Employee ref
@@ -29,18 +32,16 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/offer-esign/specs/offer-esign/spec.md
+ * @spec openspec/specs/offer-esign/spec.md
  */
 
 declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Service;
 
+use OCA\Humaniq\Service\DocudeskTemplates;
 use OCA\Humaniq\Service\OfferApplicationRepository;
 use OCA\Humaniq\Service\OfferEsignService;
 use OCA\Humaniq\Service\OfferLetterService;
@@ -52,11 +53,13 @@ use OCP\IUserManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests for OfferEsignService.
  *
- * @spec openspec/changes/offer-esign/specs/offer-esign/spec.md
+ * @spec openspec/specs/offer-esign/spec.md
  */
 class OfferEsignServiceTest extends TestCase {
 
@@ -106,7 +109,9 @@ class OfferEsignServiceTest extends TestCase {
 			 *
 			 * @return array<string, mixed>|null
 			 */
-			public function find(string $id, ?string $register = null, ?string $schema = null): ?array {
+			public function find(string $id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true): ?array {
+				$register = $options?->register;
+				$schema = $options?->schema;
 				foreach (($this->rowsBySchema[$schema] ?? []) as $row) {
 					if ((string)($row['id'] ?? '') === $id) {
 						return $row;
@@ -156,12 +161,13 @@ class OfferEsignServiceTest extends TestCase {
 			 */
 			public function saveObject(
 				array $object,
-				?string $register = null,
-				?string $schema = null,
-				?string $uuid = null,
+				ObjectSaveOptions $options = new ObjectSaveOptions(),
 				bool $_rbac = true,
-				bool $_multitenancy = true,
+				bool $_multitenancy = true
 			): array {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$targetSchema = ($schema ?? $this->schema);
 				$id = ($uuid ?? ('generated-' . $targetSchema . '-' . $this->nextId++));
 				$saved = array_merge($object, ['id' => $id]);
@@ -571,7 +577,7 @@ class OfferEsignServiceTest extends TestCase {
 
 		$logger = $this->createMock(LoggerInterface::class);
 
-		$letterService = new OfferLetterService($container, $settings);
+		$letterService = new OfferLetterService($container, $settings, new DocudeskTemplates($container, $settings));
 		$applications = new OfferApplicationRepository($container, $settings, $logger);
 		$signingRecovery = new OfferSigningRecoveryService($userMgr, $logger);
 
@@ -631,7 +637,7 @@ class OfferEsignServiceTest extends TestCase {
 	 */
 	public function testWrongStageRejected(): void {
 		$documentService = $this->fakeDocumentService();
-		[$service] = $this->service(['Application' => [$this->application(['status' => 'gesprek'])]], documentService: $documentService);
+		[$service] = $this->service(['job-application' => [$this->application(['status' => 'gesprek'])]], documentService: $documentService);
 
 		$result = $service->requestSignature('app-1');
 
@@ -646,14 +652,14 @@ class OfferEsignServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testDocudeskAbsentDegradesGracefully(): void {
-		[$service, $fake] = $this->service(['Application' => [$this->application()]], docudeskInstalled: false);
+		[$service, $fake] = $this->service(['job-application' => [$this->application()]], docudeskInstalled: false);
 
 		$result = $service->requestSignature('app-1');
 
 		$this->assertSame('skipped-no-docudesk', $result['status']);
 		$this->assertNull($result['offerLetterFileId']);
 
-		$saves = $this->savedFor($fake, 'Application');
+		$saves = $this->savedFor($fake, 'job-application');
 		$final = end($saves);
 		$this->assertSame('skipped-no-docudesk', $final['offerSigningStatus']);
 		$this->assertNull($final['offerLetterFileId']);
@@ -666,7 +672,7 @@ class OfferEsignServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testRepeatedSkipIsStable(): void {
-		[$service] = $this->service(['Application' => [$this->application()]], docudeskInstalled: false);
+		[$service] = $this->service(['job-application' => [$this->application()]], docudeskInstalled: false);
 
 		$first = $service->requestSignature('app-1');
 		$second = $service->requestSignature('app-1');
@@ -685,7 +691,7 @@ class OfferEsignServiceTest extends TestCase {
 	 */
 	public function testDataRefsAssemblyCarriesNoEmployeeRefAndNoPiiInAdHocData(): void {
 		$documentService = $this->fakeDocumentService();
-		[$service] = $this->service(['Application' => [$this->application()]], documentService: $documentService);
+		[$service] = $this->service(['job-application' => [$this->application()]], documentService: $documentService);
 
 		$service->requestSignature('app-1', 'admin');
 
@@ -694,7 +700,7 @@ class OfferEsignServiceTest extends TestCase {
 
 		$this->assertSame(
 			[
-				['register' => 'humaniq', 'schema' => 'Application', 'id' => 'app-1'],
+				['register' => 'humaniq', 'schema' => 'job-application', 'id' => 'app-1'],
 				['register' => 'humaniq', 'schema' => 'Vacancy', 'id' => 'vac-1'],
 			],
 			$call['dataRefs']
@@ -718,7 +724,7 @@ class OfferEsignServiceTest extends TestCase {
 	 */
 	public function testSuccessfulGenerationStoresRealNextcloudFileId(): void {
 		[$service, $fake] = $this->service(
-			['Application' => [$this->application()]],
+			['job-application' => [$this->application()]],
 			fileService: $this->fakeFileService(fileId: 777)
 		);
 
@@ -727,7 +733,7 @@ class OfferEsignServiceTest extends TestCase {
 		$this->assertSame(777, $result['offerLetterFileId']);
 		$this->assertIsInt($result['offerLetterFileId']);
 
-		$saves = $this->savedFor($fake, 'Application');
+		$saves = $this->savedFor($fake, 'job-application');
 		$withFile = null;
 		foreach ($saves as $save) {
 			if (($save['offerLetterFileId'] ?? null) === 777) {
@@ -746,7 +752,7 @@ class OfferEsignServiceTest extends TestCase {
 	 */
 	public function testRealSignersPayloadNotSignerIds(): void {
 		$signingService = $this->fakeSigningService();
-		[$service] = $this->service(['Application' => [$this->application()]], signingService: $signingService);
+		[$service] = $this->service(['job-application' => [$this->application()]], signingService: $signingService);
 
 		$service->requestSignature('app-1');
 
@@ -771,13 +777,13 @@ class OfferEsignServiceTest extends TestCase {
 	 */
 	public function testProvenanceFieldsCorrelateBackToHumaniq(): void {
 		$signingService = $this->fakeSigningService();
-		[$service] = $this->service(['Application' => [$this->application()]], signingService: $signingService);
+		[$service] = $this->service(['job-application' => [$this->application()]], signingService: $signingService);
 
 		$service->requestSignature('app-1');
 
 		$data = $signingService->createCalls[0];
 		$this->assertSame('hrmq', $data['sourceApp']);
-		$this->assertSame('Application', $data['subjectSchema']);
+		$this->assertSame('job-application', $data['subjectSchema']);
 		$this->assertSame('app-1', $data['subjectId']);
 		$this->assertSame('humaniq', $data['subjectRegister'] ?? null, 'subjectRegister carries the humaniq register slug.');
 		$this->assertSame('app-1', $data['correlationId']);
@@ -792,7 +798,7 @@ class OfferEsignServiceTest extends TestCase {
 	 */
 	public function testCliSessionGapSurfacesAsFailedOutcomeNeverUncaughtException(): void {
 		[$service] = $this->service(
-			['Application' => [$this->application()]],
+			['job-application' => [$this->application()]],
 			signingService: $this->fakeSigningService(createThrows: true)
 		);
 
@@ -818,7 +824,7 @@ class OfferEsignServiceTest extends TestCase {
 	public function testNoNextcloudUserForCandidateFailsCleanlyWithoutCallingDocudesk(): void {
 		$signingService = $this->fakeSigningService();
 		[$service, $fake] = $this->service(
-			['Application' => [$this->application()]],
+			['job-application' => [$this->application()]],
 			signingService: $signingService,
 			userManager: $this->fakeUserManager([])
 		);
@@ -831,11 +837,71 @@ class OfferEsignServiceTest extends TestCase {
 		$this->assertSame('failed', $result['offerSigningStatus']);
 		$this->assertCount(0, $signingService->createCalls, 'createRequest() is never reached when the candidate cannot be resolved to a Nextcloud user.');
 
-		$saves = $this->savedFor($fake, 'Application');
+		$saves = $this->savedFor($fake, 'job-application');
 		$final = end($saves);
 		$this->assertSame('failed', $final['offerSigningStatus']);
 
 	}//end testNoNextcloudUserForCandidateFailsCleanlyWithoutCallingDocudesk()
+
+	/**
+	 * The whole signing request handed to docudesk, key for key and in order,
+	 * with the deadline the configured number of days ahead.
+	 *
+	 * @return void
+	 */
+	public function testTheWholeSigningRequest(): void {
+		$signingService = $this->fakeSigningService();
+		[$service] = $this->service(['job-application' => [$this->application()]], signingService: $signingService, fileService: $this->fakeFileService(fileId: 42));
+
+		$before = new \DateTimeImmutable('+14 days -1 minute');
+		$result = $service->requestSignature('app-1');
+		$after  = new \DateTimeImmutable('+14 days +1 minute');
+
+		$data = $signingService->createCalls[0];
+		$this->assertSame(
+			['documentFileId', 'documentName', 'signatureLevel', 'signingMode', 'deadline', 'signers', 'sourceApp', 'subjectRegister', 'subjectSchema', 'subjectId', 'subjectLabel', 'externalReference', 'correlationId'],
+			array_keys($data)
+		);
+		$this->assertSame('42', $data['documentFileId']);
+		$this->assertIsString($data['documentName']);
+		$this->assertSame(['SES', 'sequential'], [$data['signatureLevel'], $data['signingMode']]);
+		$deadline = \DateTimeImmutable::createFromFormat(\DateTimeInterface::ATOM, $data['deadline']);
+		$this->assertNotFalse($deadline);
+		$this->assertTrue($deadline >= $before && $deadline <= $after, '14 days ahead');
+		$this->assertSame(['Sanne Voorbeeld', 'app-1', 'app-1'], [$data['subjectLabel'], $data['externalReference'], $data['correlationId']]);
+		$this->assertSame(['requested', 'Aanbiedingsbrief gegenereerd en e-handtekeningaanvraag aangemaakt.'], [$result['status'], $result['message']]);
+
+	}//end testTheWholeSigningRequest()
+
+	/**
+	 * The exact failure messages: no Nextcloud user, an orphan recovered, an orphan not guessed.
+	 *
+	 * @return void
+	 */
+	public function testTheExactFailureMessages(): void {
+		[$noUser] = $this->service(['job-application' => [$this->application()]], signingService: $this->fakeSigningService(), userManager: $this->fakeUserManager([]));
+		$this->assertSame(
+			'no-nextcloud-user-for-candidate — docudesk kan niet ondertekenen voor externe (niet-Nextcloud-)ondertekenaars '
+			.'(zie docudesk SigningService::sign, dat autoriseert op signer.userId): geen Nextcloud-gebruiker gevonden voor "sanne.voorbeeld@example.org".',
+			$noUser->requestSignature('app-1')['message']
+		);
+
+		$recovering = $this->fakeSigningService(createThrows: true, listRequestsResult: [['id' => 'req-orphan', 'correlationId' => 'app-1', 'documentFileId' => '42', 'status' => 'PENDING']]);
+		[$recovered] = $this->service(['job-application' => [$this->application()]], signingService: $recovering, fileService: $this->fakeFileService(fileId: 42));
+		$this->assertStringEndsWith(
+			' Een gedeeltelijk aangemaakte signing-request (req-orphan) is teruggevonden en blijft bereikbaar via syncSignatureStatus/cancelRequest.',
+			$recovered->requestSignature('app-1')['message']
+		);
+
+		[$lost] = $this->service(['job-application' => [$this->application()]], signingService: $this->fakeSigningService(createThrows: true, listRequestsResult: []), fileService: $this->fakeFileService(fileId: 42));
+		$message = $lost->requestSignature('app-1')['message'];
+		$this->assertStringStartsWith('Aanvragen van de e-handtekening via docudesk is mislukt: ', $message);
+		$this->assertStringEndsWith(
+			' Kon een eventueel gedeeltelijk aangemaakte signing-request niet eenduidig terugvinden -- zoek zo nodig handmatig in het signingRequest-register op correlationId="app-1".',
+			$message
+		);
+
+	}//end testTheExactFailureMessages()
 
 	/**
 	 * Defect-3 fix: when createRequest() throws AFTER docudesk already
@@ -857,7 +923,7 @@ class OfferEsignServiceTest extends TestCase {
 			]
 		);
 		[$service, $fake] = $this->service(
-			['Application' => [$this->application()]],
+			['job-application' => [$this->application()]],
 			signingService: $signingService,
 			fileService: $this->fakeFileService(fileId: 42)
 		);
@@ -868,7 +934,7 @@ class OfferEsignServiceTest extends TestCase {
 		$this->assertSame('req-orphan', $result['offerSigningRequestId'], 'The recovered orphan id is persisted onto the Application -- reachable, not stranded.');
 		$this->assertStringContainsString('req-orphan', $result['message']);
 
-		$saves = $this->savedFor($fake, 'Application');
+		$saves = $this->savedFor($fake, 'job-application');
 		$final = end($saves);
 		$this->assertSame('req-orphan', $final['offerSigningRequestId']);
 		$this->assertSame('failed', $final['offerSigningStatus']);
@@ -888,7 +954,7 @@ class OfferEsignServiceTest extends TestCase {
 	public function testOrphanedSigningRequestNotGuessedWhenNoMatch(): void {
 		$signingService = $this->fakeSigningService(createThrows: true, listRequestsResult: []);
 		[$service, $fake] = $this->service(
-			['Application' => [$this->application()]],
+			['job-application' => [$this->application()]],
 			signingService: $signingService,
 			fileService: $this->fakeFileService(fileId: 42)
 		);
@@ -899,7 +965,7 @@ class OfferEsignServiceTest extends TestCase {
 		$this->assertNull($result['offerSigningRequestId']);
 		$this->assertStringContainsString('correlationId="app-1"', $result['message'], 'The failure message documents how to find it manually.');
 
-		$saves = $this->savedFor($fake, 'Application');
+		$saves = $this->savedFor($fake, 'job-application');
 		$final = end($saves);
 		$this->assertNull($final['offerSigningRequestId'] ?? null);
 		$this->assertSame('failed', $final['offerSigningStatus']);
@@ -913,7 +979,7 @@ class OfferEsignServiceTest extends TestCase {
 	 */
 	public function testSuccessfulRequestPersistsIdAndStatus(): void {
 		[$service, $fake] = $this->service(
-			['Application' => [$this->application()]],
+			['job-application' => [$this->application()]],
 			signingService: $this->fakeSigningService(createResponse: ['id' => 'req-123', 'status' => 'PENDING'])
 		);
 
@@ -923,7 +989,7 @@ class OfferEsignServiceTest extends TestCase {
 		$this->assertSame('req-123', $result['offerSigningRequestId']);
 		$this->assertSame('PENDING', $result['offerSigningStatus']);
 
-		$saves = $this->savedFor($fake, 'Application');
+		$saves = $this->savedFor($fake, 'job-application');
 		$final = end($saves);
 		$this->assertSame('req-123', $final['offerSigningRequestId']);
 		$this->assertSame('PENDING', $final['offerSigningStatus']);
@@ -940,7 +1006,7 @@ class OfferEsignServiceTest extends TestCase {
 		$signingService = $this->fakeSigningService(createResponse: ['id' => 'req-new', 'status' => 'PENDING']);
 		[$service] = $this->service(
 			[
-				'Application' => [
+				'job-application' => [
 					$this->application(['offerSigningStatus' => 'PENDING', 'offerSigningRequestId' => 'req-old']),
 				],
 			],
@@ -965,7 +1031,7 @@ class OfferEsignServiceTest extends TestCase {
 		$signingService = $this->fakeSigningService();
 		[$service] = $this->service(
 			[
-				'Application' => [
+				'job-application' => [
 					$this->application(
 						[
 							'offerSigningStatus' => 'COMPLETED',
@@ -999,7 +1065,7 @@ class OfferEsignServiceTest extends TestCase {
 		$signingService = $this->fakeSigningService(createResponse: ['id' => 'req-2', 'status' => 'PENDING']);
 		[$service] = $this->service(
 			[
-				'Application' => [
+				'job-application' => [
 					$this->application(['offerSigningStatus' => 'DECLINED', 'offerSigningRequestId' => 'req-1']),
 				],
 			],
@@ -1024,11 +1090,11 @@ class OfferEsignServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testPartialWritesNeverNullApplicationStatusOrOtherFields(): void {
-		[$service, $fake] = $this->service(['Application' => [$this->application()]]);
+		[$service, $fake] = $this->service(['job-application' => [$this->application()]]);
 
 		$service->requestSignature('app-1');
 
-		$saves = $this->savedFor($fake, 'Application');
+		$saves = $this->savedFor($fake, 'job-application');
 		$this->assertNotEmpty($saves);
 
 		foreach ($saves as $i => $save) {
@@ -1051,7 +1117,7 @@ class OfferEsignServiceTest extends TestCase {
 		);
 		[$service, $fake] = $this->service(
 			[
-				'Application' => [
+				'job-application' => [
 					$this->application(['offerSigningStatus' => 'IN_PROGRESS', 'offerSigningRequestId' => 'req-1']),
 				],
 			],
@@ -1064,7 +1130,7 @@ class OfferEsignServiceTest extends TestCase {
 		$this->assertSame('synced', $results[0]['status']);
 		$this->assertSame('COMPLETED', $results[0]['offerSigningStatus']);
 
-		$saves = $this->savedFor($fake, 'Application');
+		$saves = $this->savedFor($fake, 'job-application');
 		$final = end($saves);
 		$this->assertSame('COMPLETED', $final['offerSigningStatus']);
 		// The no-auto-hire boundary (REQ-OFFR-006): Application.status stays
@@ -1089,7 +1155,7 @@ class OfferEsignServiceTest extends TestCase {
 		);
 		[$service, $fake] = $this->service(
 			[
-				'Application' => [
+				'job-application' => [
 					$this->application(['id' => 'app-pending', 'offerSigningStatus' => 'PENDING', 'offerSigningRequestId' => 'req-active']),
 					$this->application(['id' => 'app-completed', 'offerSigningStatus' => 'COMPLETED', 'offerSigningRequestId' => 'req-completed']),
 					$this->application(['id' => 'app-none', 'offerSigningStatus' => null, 'offerSigningRequestId' => null]),
@@ -1103,7 +1169,7 @@ class OfferEsignServiceTest extends TestCase {
 		$this->assertCount(1, $results, 'Only the PENDING/IN_PROGRESS Application is polled by default.');
 		$this->assertSame('app-pending', $results[0]['applicationId']);
 
-		$saves = $this->savedFor($fake, 'Application');
+		$saves = $this->savedFor($fake, 'job-application');
 		$this->assertCount(1, $saves, 'Only the polled Application is written.');
 
 	}//end testSyncSignatureStatusDefaultScopeOnlyTargetsActiveRequests()
@@ -1117,7 +1183,7 @@ class OfferEsignServiceTest extends TestCase {
 	public function testSyncGetRequestNotFoundLeavesFieldsUnchanged(): void {
 		[$service, $fake] = $this->service(
 			[
-				'Application' => [
+				'job-application' => [
 					$this->application(['offerSigningStatus' => 'PENDING', 'offerSigningRequestId' => 'req-ghost']),
 				],
 			],
@@ -1131,5 +1197,153 @@ class OfferEsignServiceTest extends TestCase {
 		$this->assertSame([], $fake->saved, 'No saveObject() call at all when the request cannot be resolved.');
 
 	}//end testSyncGetRequestNotFoundLeavesFieldsUnchanged()
+
+	/**
+	 * A blank or unknown application id is a usage error and saves nothing.
+	 *
+	 * @return void
+	 */
+	public function testBlankOrUnknownApplicationIdIsAUsageError(): void {
+		[$service, $fake] = $this->service(['job-application' => [$this->application()]]);
+
+		$blank = $service->requestSignature('   ');
+		$this->assertSame('usage-error', $blank['status']);
+		$this->assertSame('', $blank['applicationId']);
+		$this->assertSame('Geen applicationId opgegeven; aanvragen is geweigerd.', $blank['message']);
+
+		$unknown = $service->requestSignature(' app-404 ');
+		$this->assertSame('usage-error', $unknown['status']);
+		$this->assertSame('app-404', $unknown['applicationId']);
+		$this->assertSame('Application niet gevonden: app-404', $unknown['message']);
+		$this->assertSame([], $fake->saved);
+
+	}//end testBlankOrUnknownApplicationIdIsAUsageError()
+
+	/**
+	 * A failed letter generation stamps `failed` and returns the error, without
+	 * reaching docudesk's signing service.
+	 *
+	 * @return void
+	 */
+	public function testFailedLetterGenerationStampsFailed(): void {
+		$signingService = $this->fakeSigningService();
+		[$service, $fake] = $this->service(
+			['job-application' => [$this->application()]],
+			documentService: $this->fakeDocumentService(throws: true),
+			signingService: $signingService
+		);
+
+		$result = $service->requestSignature('app-1', 'admin');
+
+		$this->assertSame('failed', $result['status']);
+		$this->assertNotSame('', $result['message']);
+		$saves = $this->savedFor($fake, 'job-application');
+		$this->assertSame('failed', end($saves)['offerSigningStatus']);
+		$this->assertSame([], $signingService->createCalls);
+
+	}//end testFailedLetterGenerationStampsFailed()
+
+	/**
+	 * A PENDING attempt without a recorded request id, or with docudesk absent,
+	 * is superseded without any cancel call.
+	 *
+	 * @return void
+	 */
+	public function testSupersedeIsSkippedWithoutARequestIdOrDocudesk(): void {
+		$signingService = $this->fakeSigningService();
+		[$service] = $this->service(
+			['job-application' => [$this->application(['offerSigningStatus' => 'PENDING', 'offerSigningRequestId' => 'req-old'])]],
+			docudeskInstalled: false,
+			signingService: $signingService
+		);
+		$this->assertSame('skipped-no-docudesk', $service->requestSignature('app-1')['status']);
+		$this->assertSame([], $signingService->cancelCalls);
+
+		$signingService = $this->fakeSigningService();
+		[$service] = $this->service(
+			['job-application' => [$this->application(['offerSigningStatus' => 'IN_PROGRESS', 'offerSigningRequestId' => '  '])]],
+			signingService: $signingService
+		);
+		$service->requestSignature('app-1', 'admin');
+		$this->assertSame([], $signingService->cancelCalls);
+		$this->assertCount(1, $signingService->createCalls);
+
+	}//end testSupersedeIsSkippedWithoutARequestIdOrDocudesk()
+
+	/**
+	 * Syncing an explicit unknown id is a usage error.
+	 *
+	 * @return void
+	 */
+	public function testSyncUnknownApplicationIsAUsageError(): void {
+		[$service, $fake] = $this->service(['job-application' => []]);
+
+		$results = $service->syncSignatureStatus(' app-404 ');
+
+		$this->assertCount(1, $results);
+		$this->assertSame('usage-error', $results[0]['status']);
+		$this->assertSame('Application niet gevonden: app-404', $results[0]['message']);
+		$this->assertSame([], $fake->saved);
+
+	}//end testSyncUnknownApplicationIsAUsageError()
+
+	/**
+	 * With docudesk absent every target is reported skipped and nothing is written.
+	 *
+	 * @return void
+	 */
+	public function testSyncWithoutDocudeskSkipsEveryTarget(): void {
+		$app = $this->application(['offerSigningStatus' => 'PENDING', 'offerSigningRequestId' => 'req-1']);
+		unset($app['id']);
+		$app['@self'] = ['id' => 'app-self'];
+		[$service, $fake] = $this->service(['job-application' => [$app]], docudeskInstalled: false);
+
+		$results = $service->syncSignatureStatus();
+
+		$this->assertCount(1, $results);
+		$this->assertSame('app-self', $results[0]['applicationId']);
+		$this->assertSame('skipped-no-docudesk', $results[0]['status']);
+		$this->assertSame('Docudesk is niet beschikbaar; status kan niet worden gesynchroniseerd.', $results[0]['message']);
+		$this->assertSame([], $fake->saved);
+
+	}//end testSyncWithoutDocudeskSkipsEveryTarget()
+
+	/**
+	 * An Application without a request id, a request that reads as null, and a
+	 * request without a status all leave the Application unchanged.
+	 *
+	 * @return void
+	 */
+	public function testSyncLeavesFieldsUnchangedForUnusableRequests(): void {
+		$signingService = $this->fakeSigningService(
+			requestsById: ['req-null' => null, 'req-blank' => ['id' => 'req-blank']]
+		);
+		[$service, $fake] = $this->service(
+			[
+				'job-application' => [
+					$this->application(['id' => 'app-none']),
+					$this->application(['id' => 'app-null', 'offerSigningStatus' => 'PENDING', 'offerSigningRequestId' => 'req-null']),
+					$this->application(['id' => 'app-blank', 'offerSigningStatus' => 'PENDING', 'offerSigningRequestId' => 'req-blank']),
+				],
+			],
+			signingService: $signingService
+		);
+
+		$none = $service->syncSignatureStatus('app-none')[0];
+		$this->assertSame('usage-error', $none['status']);
+		$this->assertSame('Application heeft geen offerSigningRequestId; niets te synchroniseren.', $none['message']);
+
+		$null = $service->syncSignatureStatus('app-null')[0];
+		$this->assertSame('not-found', $null['status']);
+		$this->assertSame('Signing-request niet toegankelijk: req-null; status blijft ongewijzigd.', $null['message']);
+
+		$blank = $service->syncSignatureStatus('app-blank')[0];
+		$this->assertSame('not-found', $blank['status']);
+		$this->assertSame('Signing-request bevat geen status; status blijft ongewijzigd.', $blank['message']);
+		$this->assertSame('PENDING', $blank['offerSigningStatus']);
+
+		$this->assertSame([], $fake->saved);
+
+	}//end testSyncLeavesFieldsUnchangedForUnusableRequests()
 
 }//end class

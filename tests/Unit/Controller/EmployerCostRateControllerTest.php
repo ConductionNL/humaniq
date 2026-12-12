@@ -21,13 +21,18 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Controller;
 
 use OCA\Humaniq\Controller\EmployerCostRateController;
+use OCA\Humaniq\Service\CostRateAccess;
 use OCA\Humaniq\Service\EmployeeCostRateService;
+use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCA\Humaniq\Service\SettingsService;
+use OCP\App\IAppManager;
 use OCP\AppFramework\Http;
 use OCP\IRequest;
+use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\Humaniq\Tests\Support\LegacyObjectArgs;
 
 /**
  * The cost-rate endpoint answers, refuses and — above all — does not leak.
@@ -39,6 +44,7 @@ use Psr\Log\LoggerInterface;
  * a method with no per-object guard.
  *
  * @covers \OCA\Humaniq\Controller\EmployerCostRateController
+ * @uses   \OCA\Humaniq\Service\CostRateAccess
  */
 class EmployerCostRateControllerTest extends TestCase {
 
@@ -61,18 +67,33 @@ class EmployerCostRateControllerTest extends TestCase {
 	/**
 	 * Build the controller with a stubbed ObjectService.
 	 *
+	 * The ObjectService double declares OpenRegister's real `findAll(array $config, bool $_rbac, bool $_multitenancy)`
+	 * signature: a double that accepted any arguments hid a lookup that could never run.
+	 *
 	 * @param mixed $employee The row ObjectService::find returns, or a Throwable to throw.
 	 * @param EmployeeCostRateService|null $rates Optional cost-rate service double.
+	 * @param array<int, array<string, mixed>> $contracts EmploymentContract rows the caller may read.
+	 * @param array<string, mixed>|null $managed The employee the project-manager path yields, or null.
+	 * @param array<string, mixed>|null $managedContract The contract the project-manager path reads.
 	 *
 	 * @return EmployerCostRateController The controller.
 	 */
-	private function controller(mixed $employee, ?EmployeeCostRateService $rates = null): EmployerCostRateController {
-		$objectService = new class($employee) {
+	private function controller(mixed $employee, ?EmployeeCostRateService $rates = null, array $contracts = [], ?array $managed = null, ?array $managedContract = null): EmployerCostRateController {
+		$objectService = new class($employee, $contracts) {
+			/**
+			 * The schema last set.
+			 *
+			 * @var string
+			 */
+			private string $schema = '';
+
 			/**
 			 * @param mixed $employee The stubbed row or Throwable.
+			 * @param array<int, array<string, mixed>> $contracts The contract rows.
 			 */
 			public function __construct(
 				private mixed $employee,
+				private array $contracts,
 			) {
 			}
 
@@ -82,6 +103,7 @@ class EmployerCostRateControllerTest extends TestCase {
 			 * @throws \Throwable When the stub is a Throwable.
 			 */
 			public function find(...$args): mixed {
+				$args = LegacyObjectArgs::flatten(args: $args);
 				if ($this->employee instanceof \Throwable) {
 					throw $this->employee;
 				}
@@ -90,10 +112,33 @@ class EmployerCostRateControllerTest extends TestCase {
 			}
 
 			/**
-			 * @return array<int, mixed> No contracts; the override path is used instead.
+			 * @param string $register The register.
+			 *
+			 * @return static
 			 */
-			public function findAll(...$args): array {
-				return [];
+			public function setRegister(string $register): static {
+				return $this;
+			}
+
+			/**
+			 * @param string $schema The schema.
+			 *
+			 * @return static
+			 */
+			public function setSchema(string $schema): static {
+				$this->schema = $schema;
+				return $this;
+			}
+
+			/**
+			 * @param array<string, mixed> $config The query.
+			 * @param bool $_rbac Apply RBAC.
+			 * @param bool $_multitenancy Apply multitenancy.
+			 *
+			 * @return array<int, array<string, mixed>> The contracts, for the EmploymentContract schema.
+			 */
+			public function findAll(array $config=[], bool $_rbac=true, bool $_multitenancy=true): array {
+				return $this->schema === 'EmploymentContract' ? $this->contracts : [];
 			}
 		};
 
@@ -107,13 +152,124 @@ class EmployerCostRateControllerTest extends TestCase {
 		// guard trips and the test fails on a missing app, not on its subject.
 		$settings->method('isOpenRegisterAvailable')->willReturn(true);
 
+		// The caller's own reads are real; only the project-manager reads
+		// (planninq and system reads) are stubbed.
+		$access = $this->getMockBuilder(CostRateAccess::class)
+			->setConstructorArgs(
+				[
+					$this->createMock(IAppManager::class),
+					$container,
+					$this->createMock(HoursRegisterGateway::class),
+					$settings,
+					$this->createMock(IUserSession::class),
+					$this->createMock(LoggerInterface::class),
+				]
+			)
+			->onlyMethods(['employeeManagedByCaller', 'contractFor'])
+			->getMock();
+		$access->method('employeeManagedByCaller')->willReturn($managed);
+		$access->method('contractFor')->willReturn($managedContract);
+
 		return new EmployerCostRateController(
 			$this->createMock(IRequest::class),
-			$container,
 			($rates ?? $this->createMock(EmployeeCostRateService::class)),
-			$settings,
+			$access,
 			$this->createMock(LoggerInterface::class)
 		);
+	}
+
+	/**
+	 * The active contract the caller may read is found and handed to the service.
+	 *
+	 * @return void
+	 */
+	public function testTheActiveContractIsFoundAndCostedOn(): void {
+		$contract = ['id' => 'c-1', 'employeeId' => 'emp-1', 'startDate' => '2026-01-01', 'hoursPerWeek' => 36];
+		$rates = $this->createMock(EmployeeCostRateService::class);
+		$rates->expects(self::once())
+			->method('resolve')
+			->with(self::anything(), self::identicalTo($contract), self::identicalTo('2026-08'), self::anything())
+			->willReturn(self::RATE);
+
+		$res = $this->controller(['id' => 'emp-1'], $rates, [['id' => 'c-0', 'employeeId' => 'emp-1', 'startDate' => '2020-01-01', 'endDate' => '2024-12-31'], $contract])
+			->show(employeeId: 'emp-1', period: '2026-08');
+
+		self::assertSame(Http::STATUS_OK, $res->getStatus());
+	}
+
+	/**
+	 * A project manager whose salary view is empty gets the derived rate and nothing of the salary.
+	 *
+	 * @return void
+	 */
+	public function testAProjectManagerGetsTheDerivedRateWithoutTheSalary(): void {
+		$full = ['id' => 'emp-1', 'grossMonthlySalary' => 4200];
+		$contract = ['id' => 'c-1', 'employeeId' => 'emp-1', 'hoursPerWeek' => 36];
+		$rates = $this->createMock(EmployeeCostRateService::class);
+		$rates->method('resolve')->willReturnCallback(
+			fn (array $employee, ?array $c = null): ?array => ($c === $contract && ($employee['grossMonthlySalary'] ?? null) === 4200) ? self::RATE : null
+		);
+
+		// The caller reads the employee with the salary stripped and no contract.
+		$res = $this->controller(['id' => 'emp-1'], $rates, [], $full, $contract)
+			->show(employeeId: 'emp-1', period: '2026-08');
+		$body = $res->getData();
+
+		self::assertSame(Http::STATUS_OK, $res->getStatus());
+		self::assertSame('project-manager', $body['access']);
+		self::assertSame(6250, $body['totalCentsPerHour']);
+		self::assertSame(4500, $body['wageCostCents']);
+		foreach (['grossMonthlySalary', 'wageBasis', 'wageSource', 'contract', 'hoursPerWeek'] as $hidden) {
+			self::assertArrayNotHasKey($hidden, $body, $hidden . ' must not reach a project manager');
+		}
+		self::assertStringNotContainsString('4200', json_encode($body));
+	}
+
+	/**
+	 * A project manager of an employee they cannot read at all still gets the rate.
+	 *
+	 * @return void
+	 */
+	public function testAProjectManagerGetsTheRateOfAnEmployeeOutsideTheirRead(): void {
+		$rates = $this->createMock(EmployeeCostRateService::class);
+		$rates->method('resolve')->willReturn(self::RATE);
+
+		$res = $this->controller(new \RuntimeException('forbidden'), $rates, [], ['id' => 'emp-1'], ['id' => 'c-1'])
+			->show(employeeId: 'emp-1', period: '2026-08');
+
+		self::assertSame(Http::STATUS_OK, $res->getStatus());
+		self::assertSame('project-manager', $res->getData()['access']);
+	}
+
+	/**
+	 * A caller who manages no project of the employee keeps the 409.
+	 *
+	 * @return void
+	 */
+	public function testSomeoneWhoManagesNoProjectOfTheEmployeeKeepsTheConflict(): void {
+		$rates = $this->createMock(EmployeeCostRateService::class);
+		$rates->expects(self::once())->method('resolve')->willReturn(null);
+
+		$res = $this->controller(['id' => 'emp-1'], $rates, [], null, ['id' => 'c-1'])->show(employeeId: 'emp-1');
+
+		self::assertSame(Http::STATUS_CONFLICT, $res->getStatus());
+		self::assertArrayNotHasKey('totalCentsPerHour', $res->getData());
+	}
+
+	/**
+	 * A project manager of an employee with no wage base gets the same 409,
+	 * after both the caller's and the managed read found no rate.
+	 *
+	 * @return void
+	 */
+	public function testAProjectManagerOfAnEmployeeWithoutAWageBaseKeepsTheConflict(): void {
+		$rates = $this->createMock(EmployeeCostRateService::class);
+		$rates->expects(self::exactly(2))->method('resolve')->willReturn(null);
+
+		$res = $this->controller(['id' => 'emp-1'], $rates, [], ['id' => 'emp-1'], ['id' => 'c-1'])->show(employeeId: 'emp-1');
+
+		self::assertSame(Http::STATUS_CONFLICT, $res->getStatus());
+		self::assertArrayNotHasKey('access', $res->getData());
 	}
 
 	/**
@@ -254,5 +410,64 @@ class EmployerCostRateControllerTest extends TestCase {
 			->willReturn(self::RATE);
 
 		$this->controller(['id' => 'emp-1'], $rates)->show(employeeId: 'emp-1', additions: $sent);
+	}
+
+	/**
+	 * Any other failure is a 500 with a fixed message, never the exception's.
+	 *
+	 * @return void
+	 */
+	public function testAnUnexpectedFailureIsAServerErrorWithAFixedMessage(): void {
+		$rates = $this->createMock(EmployeeCostRateService::class);
+		$rates->method('resolve')->willThrowException(new \RuntimeException('database gone'));
+
+		$res = $this->controller(['id' => 'emp-1'], $rates)->show(employeeId: 'emp-1', period: '2026-05');
+
+		self::assertSame(Http::STATUS_INTERNAL_SERVER_ERROR, $res->getStatus());
+		self::assertSame(['error' => 'Could not resolve the cost rate.'], $res->getData());
+	}
+
+	/**
+	 * An indefensible addition on the project-manager path is a bad request too.
+	 *
+	 * @return void
+	 */
+	public function testAnIndefensibleAdditionOnTheProjectManagerPathIsABadRequest(): void {
+		$rates = $this->createMock(EmployeeCostRateService::class);
+		$rates->method('resolve')->willReturnCallback(static function (array $employee): ?array {
+			if (($employee['id'] ?? '') === 'managed') {
+				throw new \InvalidArgumentException('addition "overhead" has no basis');
+			}
+
+			return null;
+		});
+
+		$res = $this->controller(null, $rates, [], ['id' => 'managed'])->show(employeeId: 'emp-1', period: '2026-05');
+
+		self::assertSame(Http::STATUS_BAD_REQUEST, $res->getStatus());
+		self::assertSame(['error' => 'addition "overhead" has no basis'], $res->getData());
+	}
+
+	/**
+	 * The full answers: 404 and 409 bodies, and the found rate on top of the
+	 * employee, period and currency.
+	 *
+	 * @return void
+	 */
+	public function testTheAnswerBodiesAreKept(): void {
+		$rates = $this->createMock(EmployeeCostRateService::class);
+		$rates->method('resolve')->willReturn(null);
+		$missing = $this->controller(null, $rates)->show(employeeId: 'emp-1', period: '2026-05');
+		self::assertSame([Http::STATUS_NOT_FOUND, ['error' => 'Employee not found.']], [$missing->getStatus(), $missing->getData()]);
+
+		$conflict = $this->controller(['id' => 'emp-1'], $rates)->show(employeeId: 'emp-1', period: '2026-05');
+		self::assertSame(Http::STATUS_CONFLICT, $conflict->getStatus());
+		self::assertSame(['error' => 'No wage base: the employee has neither a reasoned override nor a contract this period can be costed from.', 'employeeId' => 'emp-1'], $conflict->getData());
+
+		$found = $this->createMock(EmployeeCostRateService::class);
+		$found->method('resolve')->willReturn(self::RATE);
+		$res = $this->controller(['id' => 'emp-1'], $found)->show(employeeId: 'emp-1', period: '2026-05');
+		self::assertSame(Http::STATUS_OK, $res->getStatus());
+		self::assertSame(['employeeId' => 'emp-1', 'period' => '2026-05', 'currency' => 'EUR'] + self::RATE, $res->getData());
 	}
 }

@@ -20,7 +20,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/comp-cycles/specs/comp-cycles/spec.md#REQ-COMP-007
+ * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-007
  */
 
 declare(strict_types=1);
@@ -35,7 +35,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Tests for CompChecks, driven through the real RuleEngine.
  *
- * @spec openspec/changes/comp-cycles/specs/comp-cycles/spec.md#REQ-COMP-007
+ * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-007
  */
 class CompChecksTest extends TestCase {
 
@@ -104,7 +104,7 @@ class CompChecksTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/comp-cycles/specs/comp-cycles/spec.md#REQ-COMP-007
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-007
 	 */
 	public function testWithinBandCheckIsReachableFromTheEngine(): void {
 		$this->assertArrayHasKey('comp-adjustment-within-band', (CompChecks::checks()['CompAdjustment'] ?? []));
@@ -117,7 +117,7 @@ class CompChecksTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/comp-cycles/specs/comp-cycles/spec.md#REQ-COMP-007
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-007
 	 */
 	public function testAboveMaxRaisesMandatoryViolation(): void {
 		$adjustment = ['status' => 'proposed', 'targetBandId' => 'band-a', 'proposedSalary' => 500000];
@@ -142,7 +142,7 @@ class CompChecksTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/comp-cycles/specs/comp-cycles/spec.md#REQ-COMP-007
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-007
 	 */
 	public function testBelowMinRaisesMandatoryViolation(): void {
 		$adjustment = ['status' => 'approved', 'targetBandId' => 'band-a', 'proposedSalary' => 100000];
@@ -157,7 +157,7 @@ class CompChecksTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/comp-cycles/specs/comp-cycles/spec.md#REQ-COMP-007
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-007
 	 */
 	public function testWithinBandPasses(): void {
 		$adjustment = ['status' => 'effective', 'targetBandId' => 'band-a', 'proposedSalary' => 360000];
@@ -172,7 +172,7 @@ class CompChecksTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/comp-cycles/specs/comp-cycles/spec.md#REQ-COMP-007
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-007
 	 */
 	public function testBoundaryValuesPass(): void {
 		$context = $this->context('band-a', 300000, 420000);
@@ -190,7 +190,7 @@ class CompChecksTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/comp-cycles/specs/comp-cycles/spec.md#REQ-COMP-007
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-007
 	 */
 	public function testNullTargetBandIsVacuous(): void {
 		$adjustment = ['status' => 'approved', 'targetBandId' => null, 'proposedSalary' => 999999999];
@@ -206,7 +206,7 @@ class CompChecksTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/comp-cycles/specs/comp-cycles/spec.md#REQ-COMP-007
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-007
 	 */
 	public function testDraftStatusIsVacuous(): void {
 		$adjustment = ['status' => 'draft', 'targetBandId' => 'band-a', 'proposedSalary' => 999999999];
@@ -222,7 +222,7 @@ class CompChecksTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/comp-cycles/specs/comp-cycles/spec.md#REQ-COMP-007
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-007
 	 */
 	public function testUnresolvableBandIsVacuous(): void {
 		$adjustment = ['status' => 'approved', 'targetBandId' => 'no-such-band', 'proposedSalary' => 999999999];
@@ -231,5 +231,58 @@ class CompChecksTest extends TestCase {
 		$this->assertFalse($this->hasViolation($violations, 'comp-adjustment-within-band'));
 
 	}//end testUnresolvableBandIsVacuous()
+
+	/**
+	 * The within-band verdict for every shape of adjustment and band.
+	 *
+	 * @return void
+	 */
+	public function testTheWithinBandVerdictForEveryShape(): void {
+		$check = CompChecks::checks()['CompAdjustment']['comp-adjustment-within-band'];
+		$context = ['comp' => ['salaryBandsById' => ['b-1' => ['minSalary' => 3000, 'maxSalary' => '4200.5'], 'b-2' => ['minSalary' => 'x', 'maxSalary' => 5000], 'b-3' => 'not-a-band']]];
+		$adjustment = ['status' => 'proposed', 'targetBandId' => 'b-1', 'proposedSalary' => 3500];
+		$cases = [
+			'inside' => [$adjustment, $context],
+			'at-min' => [array_merge($adjustment, ['proposedSalary' => '3000']), $context],
+			'at-max' => [array_merge($adjustment, ['proposedSalary' => 4200.5]), $context],
+			'below' => [array_merge($adjustment, ['proposedSalary' => 2999.99]), $context],
+			'above' => [array_merge($adjustment, ['status' => 'effective', 'proposedSalary' => 4201]), $context],
+			'approved-above' => [array_merge($adjustment, ['status' => 'approved', 'proposedSalary' => 9000]), $context],
+			'draft-above' => [array_merge($adjustment, ['status' => 'draft', 'proposedSalary' => 9000]), $context],
+			'no-status' => [['targetBandId' => 'b-1', 'proposedSalary' => 9000], $context],
+			'no-band' => [array_merge($adjustment, ['targetBandId' => ' ', 'proposedSalary' => 9000]), $context],
+			'padded-band' => [array_merge($adjustment, ['targetBandId' => ' b-1 ', 'proposedSalary' => 9000]), $context],
+			'unknown-band' => [array_merge($adjustment, ['targetBandId' => 'b-9', 'proposedSalary' => 9000]), $context],
+			'odd-band' => [array_merge($adjustment, ['targetBandId' => 'b-3', 'proposedSalary' => 9000]), $context],
+			'band-without-min' => [array_merge($adjustment, ['targetBandId' => 'b-2', 'proposedSalary' => 9000]), $context],
+			'no-salary' => [array_merge($adjustment, ['proposedSalary' => null]), $context],
+			'no-context' => [array_merge($adjustment, ['proposedSalary' => 9000]), []],
+		];
+		$got = [];
+		foreach ($cases as $name => [$o, $c]) {
+			$got[$name] = $check($o, $c);
+		}
+
+		$this->assertSame(
+			[
+				'inside' => true,
+				'at-min' => true,
+				'at-max' => true,
+				'below' => false,
+				'above' => false,
+				'approved-above' => false,
+				'draft-above' => true,
+				'no-status' => true,
+				'no-band' => true,
+				'padded-band' => false,
+				'unknown-band' => true,
+				'odd-band' => true,
+				'band-without-min' => true,
+				'no-salary' => true,
+				'no-context' => true,
+			],
+			$got
+		);
+	}//end testTheWithinBandVerdictForEveryShape()
 
 }//end class

@@ -3,6 +3,9 @@
 /**
  * Payroll Run Service
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Turns the pure `PayrollCalculator` into draft payroll runs (design.md D4/D5):
  * creates at most one `PayrollRun` per (period, administrationId) — the
  * netpay/glpost probe-before-create idempotency pattern — generates one
@@ -51,22 +54,25 @@
  * here; the sealed historical payslip each adjustment was diffed against is
  * never read or written by this service. No open/applied adjustment for an
  * employee -> `retroAdjustment` stays null and `nettoPay` is unchanged
- * (byte-identical to before this change).
+ * (byte-identical to before this change). The cost side of the same payout
+ * (`deltaGross`, `deltaLoonheffing`, the employer charge deltas) is added to
+ * the run totals, so the GL journal books what net pays out (humaniq#514).
  *
- * leave-buy-sell (design.md D6): after folding retro-adjustments, every
- * `settled` `LeaveTransaction` whose `settlementPeriod` equals this run's
- * period is summed (by `settledAmount`, cents-exact, signed: sold = payment,
- * bought = deduction) into that employee's `leaveBuySell` component and
- * folded into `nettoPay` on top of any retro-adjustment delta. The engine
- * (`PayrollCalculator`) is never invoked to (re)compute `settledAmount` --
- * `LeaveBuySellSettlementService` already computed and stored it; this
- * service only reads and folds the already-settled figure. No settled
- * transaction for an employee/period -> `leaveBuySell` stays null and
- * `nettoPay` is unchanged (byte-identical to before this change).
+ * leave-buy-sell (design.md D6, humaniq#513): every `settled`
+ * `LeaveTransaction` whose `settlementPeriod` equals this run's period is
+ * summed (by `settledAmount`, cents-exact, signed: sold = taxable wage
+ * added, bought = wage given up) into the GROSS fed to `PayrollCalculator`,
+ * before the engine runs. Loonheffing is withheld on it and `nettoPay`
+ * follows from the engine; the amount is never added onto net after tax.
+ * The payslip names it in its `leaveBuySell` component. The engine is never
+ * invoked to (re)compute `settledAmount` itself --
+ * `LeaveBuySellSettlementService` already computed and stored it. No
+ * settled transaction for an employee/period -> `leaveBuySell` stays null
+ * and the gross is unchanged (byte-identical to before this change).
  *
- * loonbeslag (design.md D2/D3/D4): after folding retro-adjustments AND
- * leave-buy-sell -- against the fully-folded `nettoPay` (engine net +
- * retroAdjustment + leaveBuySell), never an intermediate figure -- the one
+ * loonbeslag (design.md D2/D3/D4): after folding retro-adjustments --
+ * against the fully-folded `nettoPay` (engine net, which already carries
+ * any leave buy/sell, + retroAdjustment), never an intermediate figure -- the one
  * `actief` Loonbeslag covering an employee's period (resolved via the same
  * id/slug/employeeNumber key convention as `coveringContract()`/
  * `openSickCaseFor()`, deterministic earliest-`effectiveFrom` tie-break when
@@ -134,24 +140,22 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @link https://conduction.nl
  *
  * @spec openspec/specs/sick-pay-calc/spec.md#REQ-SICK-005
- * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-003
- * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-004
- * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-005
- * @spec openspec/changes/retro-adjustments/specs/retro-adjustments/spec.md#REQ-RETRO-004
+ * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-003
+ * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-004
+ * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-005
+ * @spec openspec/specs/retro-adjustments/spec.md#REQ-RETRO-004
  * @spec openspec/specs/leave-buy-sell/spec.md#REQ-BUYSELL-005
- * @spec openspec/changes/loonbeslag/specs/loonbeslag/spec.md#REQ-BESLAG-002
- * @spec openspec/changes/loonbeslag/specs/loonbeslag/spec.md#REQ-BESLAG-004
- * @spec openspec/changes/loonbeslag/specs/loonbeslag/spec.md#REQ-BESLAG-005
- * @spec openspec/changes/fleet-bijtelling/specs/fleet-bijtelling/spec.md#REQ-FLEET-003
- * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/fleet-bijtelling/spec.md#REQ-FLEET-003
+ * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-002
+ * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-004
+ * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-005
+ * @spec openspec/specs/fleet-bijtelling/spec.md#REQ-FLEET-003
+ * @spec openspec/specs/fleet-bijtelling/spec.md#REQ-FLEET-003
  * @spec openspec/specs/dga-payroll-mode/spec.md#REQ-DGA-001
- * @spec openspec/changes/audit-trail-payroll/specs/audit-trail-payroll/spec.md#REQ-AUDP-001
+ * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-001
+ * @spec openspec/specs/payroll-special-regimes/spec.md
  */
 
 declare(strict_types=1);
@@ -159,22 +163,54 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use DateTimeImmutable;
+use OCA\Humaniq\Kernel\Contracts\PayrollRunServiceInterface;
+use OCA\Humaniq\Payroll\AwfHoursReview;
+use OCA\Humaniq\Payroll\PayPeriod;
+use OCA\Humaniq\Payroll\PeriodFactor;
+use OCA\Humaniq\Payroll\AwfTariffResolver;
+use OCA\Humaniq\Payroll\BenefitEntitlementPay;
 use OCA\Humaniq\Payroll\CalculationInput;
+use OCA\Humaniq\Payroll\CalculationLevies;
 use OCA\Humaniq\Payroll\CalculationResult;
+use OCA\Humaniq\Payroll\CalculationWage;
+use OCA\Humaniq\Payroll\InsuranceTariffs;
 use OCA\Humaniq\Payroll\PackRepository;
 use OCA\Humaniq\Payroll\PayrollCalculator;
 use OCA\Humaniq\Payroll\SickPayCalculator;
+use OCA\Humaniq\Payroll\SickPayCircumstances;
+use OCA\Humaniq\Payroll\SickPayHours;
 use OCA\Humaniq\Payroll\SickPayInput;
 use OCA\Humaniq\Payroll\SickPayResult;
+use OCA\Humaniq\Payroll\SickPayTiming;
+use OCA\Humaniq\Payroll\SickPayWage;
+use OCA\Humaniq\Payroll\Pension\PensionPremiumLookup;
+use OCA\Humaniq\Payroll\PensionPremium;
+use OCA\Humaniq\Payroll\SpecialPayment;
 use OCA\Humaniq\Payroll\TaxTables;
+use OCA\Humaniq\Payroll\WageTaxElection;
+use OCA\Humaniq\Support\ConvertsRowsToArrays;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
+use OCA\Humaniq\Support\ResolvesObjectService;
+use OCA\Humaniq\Support\LoadsAllRows;
+use OCA\Humaniq\Support\ChecksPeriodCoverage;
+use OCA\Humaniq\Support\ReadsEmployeeKeys;
+use OCA\Humaniq\Support\FindsCoveringContract;
 
 /**
  * Generates draft payroll runs + engine payslips from the pure calculator.
  */
-class PayrollRunService {
+class PayrollRunService implements PayrollRunServiceInterface {
+
+	use ConvertsRowsToArrays;
+	use ResolvesObjectService;
+	use LoadsAllRows;
+	use ChecksPeriodCoverage;
+	use ReadsEmployeeKeys;
+	use FindsCoveringContract;
 
 	/**
 	 * The default administrationId when the occ command omits
@@ -211,22 +247,88 @@ class PayrollRunService {
 	private const YEAR_ONE_WEEKS = 52;
 
 	/**
+	 * The retro fold of an employee with no applied adjustment this period:
+	 * nothing paid, nothing booked (humaniq#514).
+	 *
+	 * @var array{net: int, gross: int, loonheffing: int, employerCharges: int, sources: list<array{sourceId: string, cents: int}>}
+	 */
+	private const NO_RETRO_ADJUSTMENT = [
+		'net' => 0,
+		'gross' => 0,
+		'loonheffing' => 0,
+		'employerCharges' => 0,
+		'sources' => [],
+	];
+
+	/**
+	 * What a run has paid before its first employee: the computed and skipped
+	 * lists, the cents totals and what the folds stamp after the run.
+	 *
+	 * @var array<string, mixed>
+	 */
+	private const EMPTY_TALLY = [
+		'paidTimesheets' => [],
+		'paidClaimIds' => [],
+		'wkrRows' => [],
+		'reservationPaid' => [],
+		'heldPayouts' => [],
+		'paidLeavers' => [],
+		'allocatable' => [],
+		'computed' => [],
+		'skipped' => [],
+		'totals' => [
+			'gross' => 0,
+			'loonheffing' => 0,
+			'employerCharges' => 0,
+			'withholdings' => 0,
+			'net' => 0,
+			'reimbursements' => 0,
+			'pensionEmployee' => 0,
+			'pensionEmployer' => 0,
+		],
+	];
+
+	/**
 	 * @param ContainerInterface $container DI container for lazy ObjectService resolution.
-	 * @param SettingsService $settingsService Register slug + employer-level payroll config.
+	 * @param SettingsService $settingsService Register slug.
+	 * @param EmployerPremiumSettings $premiums The employer's Aof tariff and Whk percentage.
 	 * @param PayrollCalculator $calculator The pure gross-to-net calculator.
 	 * @param SickPayCalculator $sickPayCalculator The pure loondoorbetaling-bij-ziekte calculator (sick-pay-calc).
 	 * @param PayrollRetentionGuardService $retentionGuard Places the AWR art. 52 lid 4 statutory-retention legal hold on every sealed Payslip (hrmq#99 regression fix -- see `savePayslip()`).
 	 * @param LoggerInterface $logger Logger.
 	 * @param PackRepository $packs The jurisdiction-pack resolver (jurisdiction-packs design.md D7).
+	 * @param HoursPayService|null $hoursPay Approved hours and overtime as pay (time-hours-and-overtime-to-payroll); null runs without it.
+	 * @param WorkingCalendarReader|null $calendar openregister's working calendar, for the feestdag overtime category.
+	 * @param PayrollExpenseFoldService|null $expenses Approved claims and recurring allowances (payroll-expenses-and-allowances); null runs without them.
+	 * @param PayrollRunCheckService|null $runCheck The run check that runs after every calculation (payroll-run-checks D2); null runs without it.
+	 * @param CaoComponentPayService|null $caoComponents The CAO components a contract names (payroll-cao-components D3); null runs without them.
+	 * @param CostAllocationService|null $costAllocation Splits each payslip's wage costs over cost centres and projects (payroll-cost-allocation D3); null runs without it.
+	 * @param AwfReviewService|null $awfReview Reviews the low Awf premium before the run reads its adjustments (filings-premium-differentiation D2/D3); null runs without it.
+	 * @param ReservationPayoutRunService|null $reservations Pays out the holiday allowance, end-of-year and IKB reserves (payroll-reservation-payouts); null runs without it.
+	 * @param PayslipLineageService|null $lineage Writes each payslip's source-carrying lines (payroll-mutation-lineage D1); null runs without it.
+	 * @param FinalLeavePayoutService|null $leavePayout Pays a leaver's open leave balance on the final payslip (REQ-OFC-005); null runs without it.
+	 *
+	 * @SuppressWarnings(PHPMD.ExcessiveParameterList) Each optional fold (hours, claims and allowances) and the run check is its own collaborator, so a run without one stays byte-identical and a test names which fold ran.
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
 		private readonly SettingsService $settingsService,
+		private readonly EmployerPremiumSettings $premiums,
 		private readonly PayrollCalculator $calculator,
 		private readonly SickPayCalculator $sickPayCalculator,
 		private readonly PayrollRetentionGuardService $retentionGuard,
 		private readonly LoggerInterface $logger,
 		private readonly PackRepository $packs = new PackRepository(),
+		private readonly ?HoursPayService $hoursPay = null,
+		private readonly ?WorkingCalendarReader $calendar = null,
+		private readonly ?PayrollExpenseFoldService $expenses = null,
+		private readonly ?PayrollRunCheckService $runCheck = null,
+		private readonly ?CaoComponentPayService $caoComponents = null,
+		private readonly ?CostAllocationService $costAllocation = null,
+		private readonly ?AwfReviewService $awfReview = null,
+		private readonly ?ReservationPayoutRunService $reservations = null,
+		private readonly ?PayslipLineageService $lineage = null,
+		private readonly ?FinalLeavePayoutService $leavePayout = null,
 	) {
 
 	}//end __construct()
@@ -242,8 +344,8 @@ class PayrollRunService {
 	 *
 	 * @return array<string, mixed> Outcome: {runId, period, administrationId, status, message, computed, skipped, totals}.
 	 *
-	 * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-003
-	 * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-004
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-003
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-004
 	 */
 	public function runFor(string $period, ?string $administrationId = null, bool $recalculate = false): array {
 		$period = trim($period);
@@ -252,8 +354,14 @@ class PayrollRunService {
 			$administrationId = self::DEFAULT_ADMINISTRATION;
 		}
 
-		if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $period) !== 1) {
-			return $this->outcome('', $period, $administrationId, 'failed', 'Ongeldige periode "' . $period . '" (verwacht JJJJ-MM).');
+		$refusal = $this->periodRefusal(period: $period, administrationId: $administrationId);
+		if ($refusal !== null) {
+			return $this->outcome('', $period, $administrationId, 'failed', $refusal);
+		}
+
+		$outsourced = $this->bureauRefusal(runId: '', period: $period, administrationId: $administrationId);
+		if ($outsourced !== null) {
+			return $outsourced;
 		}
 
 		$existing = $this->findRun($period, $administrationId);
@@ -292,8 +400,7 @@ class PayrollRunService {
 						'jurisdiction' => 'NL',
 						'status' => 'draft',
 					],
-					register: $this->register(),
-					schema: 'PayrollRun',
+					options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $this->register(), schema: 'PayrollRun')),
 					_rbac: false,
 					_multitenancy: false
 				)
@@ -315,7 +422,7 @@ class PayrollRunService {
 	 *
 	 * @return array<string, mixed> Outcome (see runFor()).
 	 *
-	 * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-004
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-004
 	 */
 	public function recalculateRun(string $runId): array {
 		$run = null;
@@ -328,6 +435,11 @@ class PayrollRunService {
 
 		if ($run === null) {
 			return $this->outcome($runId, '', '', 'failed', 'Loonrun niet gevonden.');
+		}
+
+		$outsourced = $this->bureauRefusal(runId: $runId, period: (string)($run['period'] ?? ''), administrationId: (string)($run['administrationId'] ?? ''));
+		if ($outsourced !== null) {
+			return $outsourced;
 		}
 
 		$status = (string)($run['status'] ?? '');
@@ -358,228 +470,773 @@ class PayrollRunService {
 	 * @return array<string, mixed> Outcome (see runFor()).
 	 *
 	 * @spec openspec/specs/sick-pay-calc/spec.md#REQ-SICK-005
-	 * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-003
-	 * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-005
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-003
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-005
 	 * @spec openspec/specs/leave-buy-sell/spec.md#REQ-BUYSELL-005
-	 * @spec openspec/changes/loonbeslag/specs/loonbeslag/spec.md#REQ-BESLAG-002
-	 * @spec openspec/changes/loonbeslag/specs/loonbeslag/spec.md#REQ-BESLAG-004
-	 * @spec openspec/changes/fleet-bijtelling/specs/fleet-bijtelling/spec.md#REQ-FLEET-003
+	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-002
+	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-004
+	 * @spec openspec/specs/fleet-bijtelling/spec.md#REQ-FLEET-003
 	 * @spec openspec/specs/dga-payroll-mode/spec.md#REQ-DGA-001
 	 * @spec openspec/specs/dga-payroll-mode/spec.md#REQ-DGA-002
-	 * @spec openspec/changes/audit-trail-payroll/specs/audit-trail-payroll/spec.md#REQ-AUDP-001
+	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-001
+	 * @spec openspec/specs/payroll-expenses-and-allowances/spec.md#REQ-PEA-002
 	 */
 	private function generate(array $run): array {
-		$runId = $this->idOf($run);
-		$period = (string)($run['period'] ?? '');
-		$administrationId = (string)($run['administrationId'] ?? '');
-
-		// jurisdiction-packs design.md D7: the country is no longer hardcoded
-		// in the resolver (this was `'nl-'.substr($period, 0, 4)`). The pack is
-		// a lookup on (run.jurisdiction, year-of(period)) against the packs'
-		// own DECLARED jurisdiction/taxYear fields, and the pack in turn
-		// declares which tables corpus its @table.* refs resolve against — so
-		// no code path parses a country out of an id or a period any more.
-		$jurisdiction = strtoupper(trim((string)($run['jurisdiction'] ?? '')));
-		if ($jurisdiction === '') {
-			$jurisdiction = 'NL';
+		$state = $this->runState($run);
+		if (isset($state['failed']) === true) {
+			return $state['failed'];
 		}
+
+		// payroll-mutation-lineage: lineage reads raises and audit rows once per run.
+		$this->lineage?->beginRun();
+
+		$employees = $this->loadAll('Employee');
+		foreach ($employees as $employee) {
+			$failed = $this->payEmployee(state: $state, employee: $employee);
+			if ($failed !== null) {
+				return $failed;
+			}
+		}
+
+		// payroll-special-regimes D1: every active benefit entitlement
+		// covering the period gets its own payslip, employed or not.
+		$failed = $this->payBenefits(state: $state, employees: $employees);
+		if ($failed !== null) {
+			return $failed;
+		}
+
+		$this->deleteOrphans($state['existing']);
+		$this->deleteOrphans($state['existingBenefits']);
+		$this->stampPaidSources($state);
+
+		$failed = $this->saveRunTotals($state);
+		if ($failed !== null) {
+			return $failed;
+		}
+
+		return $this->calculatedOutcome($state);
+	}//end generate()
+
+	/**
+	 * The run's identity, pack and tables, everything it reads once, and its
+	 * empty tallies. Holds `failed` instead when no pack or tables resolve.
+	 *
+	 * @param array<string, mixed> $run The draft PayrollRun.
+	 *
+	 * @return array<string, mixed> The run state.
+	 */
+	private function runState(array $run): array {
+		$state = [
+			'run' => $run,
+			'runId' => $this->idOf($run),
+			'period' => (string)($run['period'] ?? ''),
+			'administrationId' => (string)($run['administrationId'] ?? ''),
+			'jurisdiction' => $this->runJurisdiction($run),
+		];
+		$state['week53Extended'] = $this->extendsWithWeek53(period: $state['period'], administrationId: $state['administrationId']);
 
 		try {
-			$pack = $this->packs->resolve($jurisdiction, $period);
-			$tables = TaxTables::load($pack->tablesId());
+			$state['pack'] = $this->packs->resolve($state['jurisdiction'], $state['period']);
+			$state['tables'] = TaxTables::load($state['pack']->tablesId());
 		} catch (\Throwable $e) {
-			return $this->outcome($runId, $period, $administrationId, 'failed', 'Geen jurisdictiepack of belastingtabellen voor ' . $jurisdiction . ' ' . $period . ': ' . $e->getMessage());
+			return ['failed' => $this->outcome($state['runId'], $state['period'], $state['administrationId'], 'failed', 'Geen jurisdictiepack of belastingtabellen voor ' . $state['jurisdiction'] . ' ' . $state['period'] . ': ' . $e->getMessage())];
 		}
 
-		$aofTariff = $this->settingsService->getPayrollAofTariff();
-		$whkPercentage = $this->settingsService->getPayrollWhkPercentage($tables->werknemersverzekeringen()['whkDefault']);
+		return $this->withRunInputs($state);
+	}//end runState()
 
-		$contractsByEmployeeKey = $this->contractsByEmployeeKey();
-		$sickCasesByEmployeeKey = $this->openSickCasesByEmployeeKey();
-		$existingByEmployeeId = $this->enginePayslipsByEmployeeId($runId);
-		$retroAdjustmentsByEmployeeId = $this->appliedRetroAdjustmentsByEmployeeId($period);
-		$leaveBuySellByEmployeeId = $this->settledLeaveTransactionsByEmployeeId($period);
-		$loonbeslagenByEmployeeKey = $this->activeLoonbeslagenByEmployeeKey();
-		$assetAssignmentsByEmployeeKey = $this->openAssetAssignmentsByEmployeeKey();
-		$vehicleAssetsById = $this->vehicleAssetsById();
+	/**
+	 * The run's jurisdiction, `NL` when the run names none.
+	 *
+	 * jurisdiction-packs design.md D7: the country is no longer hardcoded in
+	 * the resolver (this was `'nl-'.substr($period, 0, 4)`). The pack is a
+	 * lookup on (run.jurisdiction, year-of(period)) against the packs' own
+	 * DECLARED jurisdiction/taxYear fields, and the pack in turn declares
+	 * which tables corpus its @table.* refs resolve against, so no code path
+	 * parses a country out of an id or a period any more.
+	 *
+	 * @param array<string, mixed> $run The draft PayrollRun.
+	 *
+	 * @return string The upper-case jurisdiction.
+	 */
+	private function runJurisdiction(array $run): string {
+		$jurisdiction = strtoupper(trim((string)($run['jurisdiction'] ?? '')));
+		if ($jurisdiction === '') {
+			return 'NL';
+		}
 
-		$computed = [];
-		$skipped = [];
-		$totals = [
-			'gross' => 0,
-			'loonheffing' => 0,
-			'employerCharges' => 0,
-			'withholdings' => 0,
-			'net' => 0,
+		return $jurisdiction;
+	}//end runJurisdiction()
+
+	/**
+	 * Add what the run reads once (settings, contracts, cases, adjustments,
+	 * hours, claims) and its empty tallies to the run state.
+	 *
+	 * @param array<string, mixed> $state The run state with its pack and tables.
+	 *
+	 * @return array<string, mixed> The run state.
+	 */
+	private function withRunInputs(array $state): array {
+		$period = $state['period'];
+		$state['aofTariff'] = $this->premiums->getPayrollAofTariff();
+		$state['whkPercentage'] = $this->premiums->getPayrollWhkPercentage($state['tables']->werknemersverzekeringen()['whkDefault']);
+		$state['contracts'] = $this->contractsByEmployeeKey();
+		$state['sickCases'] = $this->openSickCasesByEmployeeKey();
+		$state['existing'] = $this->enginePayslipsByEmployeeId($state['runId']);
+		$state['existingBenefits'] = $this->benefitPayslipsByEntitlementId($state['runId']);
+		// filings-premium-differentiation D2/D3: the review writes its
+		// awf-herziening adjustments first, so this run settles them.
+		$this->awfReview?->review(period: $period, runId: $state['runId']);
+		$state['retro'] = $this->appliedRetroAdjustmentsByEmployeeId($period);
+		$state['leaveSources'] = $this->settledLeaveTransactionSourcesByEmployeeId($period);
+		$state['leaveBuySell'] = $this->settledLeaveTransactionsByEmployeeId(sources: $state['leaveSources']);
+		$state['leaveBalances'] = ($this->leavePayout?->balancesByEmployeeKey() ?? []);
+		$state['calculatedAt'] = gmdate('Y-m-d\TH:i:s\Z');
+		$state['loonbeslagen'] = $this->activeLoonbeslagenByEmployeeKey();
+		$state['assetAssignments'] = $this->openAssetAssignmentsByEmployeeKey();
+		$state['vehicleAssets'] = $this->vehicleAssetsById();
+		$state['hours'] = $this->hoursInputs(period: $period);
+		$state['expenseInputs'] = $this->expenses?->inputs(norm: $this->expenses->normFrom($state['tables']));
+		$state['pensionInputs'] = $this->pensionLookup()->inputs(rows: ['participations' => $this->loadAll('PensionParticipation'), 'schemes' => $this->loadAll('PensionScheme')], administrationId: $state['administrationId']);
+		$state['reservationInputs'] = $this->reservations?->inputs(run: ['period' => $period, 'administrationId' => $state['administrationId'], 'runId' => $state['runId'], 'tables' => $state['tables']]);
+
+		return array_merge($state, self::EMPTY_TALLY);
+	}//end withRunInputs()
+
+	/**
+	 * Calculate and save one employee's payslip into the run state, or note
+	 * why the employee is skipped.
+	 *
+	 * @param array<string, mixed> $state    The run state; its tallies grow.
+	 * @param array<string, mixed> $employee The Employee.
+	 *
+	 * @return array<string, mixed>|null The failed outcome when the payslip cannot be saved.
+	 */
+	private function payEmployee(array &$state, array $employee): ?array {
+		$slip = $this->eligibleSlip(state: $state, employee: $employee);
+		if ($slip === null) {
+			return null;
+		}
+
+		if ($slip['skip'] !== null) {
+			$state['skipped'][] = ['employee' => $slip['label'], 'employeeId' => $slip['employeeId'], 'reason' => $slip['skip']];
+			return null;
+		}
+
+		$slip = $this->calculateSlip(state: $state, slip: $this->foldGross(state: $state, slip: $slip));
+
+		return $this->recordSlip(state: $state, slip: $slip);
+	}//end payEmployee()
+
+	/**
+	 * An employee's slip in progress: who, which contract and hours, and why
+	 * the employee is skipped (null when paid). Null when the employee is not
+	 * employed in the period, so is neither selected nor reported.
+	 *
+	 * @param array<string, mixed> $state    The run state.
+	 * @param array<string, mixed> $employee The Employee.
+	 *
+	 * @return array<string, mixed>|null The slip.
+	 */
+	private function eligibleSlip(array $state, array $employee): ?array {
+		if ($this->coversPeriod((string)($employee['startDate'] ?? ''), (string)($employee['endDate'] ?? ''), $state['period']) === false) {
+			return null;
+		}
+
+		$slip = [
+			'employee' => $employee,
+			'employeeId' => $this->idOf($employee),
+			'label' => $this->employeeLabel($employee),
+			'contract' => $this->coveringContract($employee, $state['contracts'], $state['period']),
+			'taxTableColor' => trim((string)($employee['taxTableColor'] ?? '')),
 		];
+		$slip['skip'] = $this->contractSkipReason($slip);
+		if ($slip['skip'] !== null) {
+			return $slip;
+		}
 
-		foreach ($this->loadAll('Employee') as $employee) {
-			if ($this->coversPeriod((string)($employee['startDate'] ?? ''), (string)($employee['endDate'] ?? ''), $period) === false) {
-				// Not employed in this period — not selected, not reported.
-				continue;
+		$slip = $this->withContractRegime(state: $state, slip: $slip);
+		if ($slip['skip'] !== null) {
+			return $slip;
+		}
+
+		$slip = $this->withHoursPay(state: $state, slip: $slip);
+		$slip['skip'] = $this->paySkipReason($slip);
+
+		return $slip;
+	}//end eligibleSlip()
+
+	/**
+	 * The slip with its contract's special regime, if any: a political-office
+	 * contract is paid under its regime, and not at all while the regime is
+	 * unverified (payroll-special-regimes D5).
+	 *
+	 * @param array<string, mixed> $state The run state.
+	 * @param array<string, mixed> $slip  The slip, with its contract.
+	 *
+	 * @return array<string, mixed> The slip with `regimeKey`, `regime` and, when unverified, `skip`.
+	 *
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
+	 */
+	private function withContractRegime(array $state, array $slip): array {
+		$slip['regimeKey'] = BenefitEntitlementPay::regimeOfContract($slip['contract']);
+		$slip['regime'] = null;
+		if ($slip['regimeKey'] !== null) {
+			$read = BenefitEntitlementPay::readRegime(tables: $state['tables'], regime: $slip['regimeKey']);
+			$slip['regime'] = $read['regime'];
+			$slip['skip'] = $read['reason'];
+		}
+
+		return $slip;
+	}//end withContractRegime()
+
+	/**
+	 * Why a slip cannot be calculated from its contract and tax table colour.
+	 *
+	 * @param array<string, mixed> $slip The slip in progress.
+	 *
+	 * @return string|null The skip reason, or null.
+	 */
+	private function contractSkipReason(array $slip): ?string {
+		if ($slip['contract'] === null) {
+			return 'no-contract (geen contract dat de periode dekt)';
+		}
+
+		if (in_array($slip['taxTableColor'], ['wit', 'groen'], true) === false) {
+			return 'non-nl (geen NL tabelkleur wit/groen op het werknemersrecord)';
+		}
+
+		return null;
+	}//end contractSkipReason()
+
+	/**
+	 * Add the hours this run pays and whether the employee is salaried.
+	 *
+	 * time-hours-and-overtime-to-payroll D1/D2: approved hours and overtime
+	 * this run pays. An employee without a monthly salary is paid the hours at
+	 * the contract's hourly wage instead of skipped.
+	 *
+	 * @param array<string, mixed> $state The run state.
+	 * @param array<string, mixed> $slip  The slip in progress.
+	 *
+	 * @return array<string, mixed> The slip.
+	 */
+	private function withHoursPay(array $state, array $slip): array {
+		$slip['hoursPay'] = $this->hoursPayFor(employee: $slip['employee'], contract: $slip['contract'], period: $state['period'], runId: $state['runId'], hours: $state['hours']);
+		$slip['grossMonthly'] = ($slip['employee']['grossMonthlySalary'] ?? null);
+		$slip['salaried'] = (is_numeric($slip['grossMonthly']) === true && ((float)$slip['grossMonthly']) > 0.0);
+
+		return $slip;
+	}//end withHoursPay()
+
+	/**
+	 * Why a slip cannot be paid: an hourly employee without wage or hours, or
+	 * the anoniementarief precondition.
+	 *
+	 * @param array<string, mixed> $slip The slip in progress.
+	 *
+	 * @return string|null The skip reason, or null.
+	 */
+	private function paySkipReason(array $slip): ?string {
+		if ($slip['salaried'] === false) {
+			$hourlySkip = $this->hourlySkipReason(contract: $slip['contract'], hoursPay: $slip['hoursPay']);
+			if ($hourlySkip !== null) {
+				return $hourlySkip;
 			}
+		}
 
-			$employeeId = $this->idOf($employee);
-			$employeeLabel = $this->employeeLabel($employee);
+		$employee = $slip['employee'];
+		if (trim((string)($employee['bsn'] ?? '')) === '' || ($employee['identityDocumentVerified'] ?? false) !== true) {
+			// Anoniementarief precondition: never compute a knowingly-wrong
+			// slip — the 52% flat path is a named fast-follow (design.md D2).
+			return 'anoniementarief-precondition (BSN/ID-verificatie ontbreekt; 52%-tarief: fast-follow)';
+		}
 
-			$contract = $this->coveringContract($employee, $contractsByEmployeeKey, $period);
-			if ($contract === null) {
-				$skipped[] = ['employee' => $employeeLabel, 'reason' => 'no-contract (geen contract dat de periode dekt)'];
-				continue;
+		return null;
+	}//end paySkipReason()
+
+	/**
+	 * The gross fed to the calculator: the salary or hours pay, the Awf
+	 * tariff, then every fold that is wage (sick pay, overtime, bijtelling,
+	 * leave buy/sell, CAO components, taxed allowances).
+	 *
+	 * @param array<string, mixed> $state The run state.
+	 * @param array<string, mixed> $slip  The eligible slip.
+	 *
+	 * @return array<string, mixed> The slip with `grossCents` and its folds.
+	 *
+	 * @spec openspec/specs/payroll-partial-period/spec.md#REQ-PPR-001
+	 */
+	private function foldGross(array $state, array $slip): array {
+		$employee = $slip['employee'];
+		$slip['grossCents'] = (int)($slip['hoursPay']['hourlyCents'] ?? 0);
+		$slip['periodFactor'] = null;
+		if ($slip['salaried'] === true) {
+			// payroll-engine-port-from-shillinq D3: a starter or leaver is paid
+			// the calendar-day share of the salary (O2); hours stay whole.
+			$slip['periodFactor'] = $this->periodFactorFor(employee: $employee, period: $state['period']);
+			$slip['grossCents'] = $slip['periodFactor']->scale($this->periodCents(monthlyAmount: (float)$slip['grossMonthly'], period: $state['period']));
+		}
+
+		$slip['regularWageCents'] = $slip['grossCents'];
+
+		// filings-premium-differentiation D1: the Awf tariff follows the
+		// contract, the BBL and young part-timer exceptions and an early end.
+		$slip['employeeContracts'] = $this->employeeContracts($employee, $state['contracts']);
+		$slip['awfPaidHours'] = $this->awfPaidHours(contract: $slip['contract'], hoursPay: $slip['hoursPay'], salaried: $slip['salaried'], period: $state['period']);
+		$slip['awf'] = AwfTariffResolver::resolve($slip['contract'], (($employee['dateOfBirth'] ?? null) !== null ? (string)$employee['dateOfBirth'] : null), $state['period'], $slip['awfPaidHours'], AwfTariffResolver::endsEarly($slip['contract'], $slip['employeeContracts']));
+
+		$slip = $this->foldSickPay(state: $state, slip: $slip);
+
+		// time-hours-and-overtime-to-payroll D1: overtime is wage worked in
+		// the period, so it enters the gross the engine taxes.
+		$slip['grossCents'] += (int)($slip['hoursPay']['overtimeCents'] ?? 0);
+
+		$slip = $this->foldBijtelling(state: $state, slip: $slip);
+
+		// leave-buy-sell (humaniq#513): a settled LeaveTransaction is WAGE,
+		// so it is settled BEFORE tax. Every settled transaction whose
+		// settlementPeriod equals THIS period enters the gross fed to the
+		// calculator: a sell adds taxable wage, a buy takes it off. The
+		// engine then withholds loonheffing on it and the net follows from
+		// the engine, never from adding a gross amount onto net after tax.
+		// No settled transaction -> leaveBuySellCents is 0 and the gross is
+		// unchanged.
+		$slip['leaveBuySellCents'] = ($state['leaveBuySell'][$slip['employeeId']] ?? 0);
+		$slip['leaveSources'] = ($state['leaveSources'][$slip['employeeId']] ?? []);
+		$slip['grossCents'] += $slip['leaveBuySellCents'];
+
+		// REQ-OFC-005: a leaver's open leave hours are wage of the final
+		// period, paid at the last contract's hourly wage before tax.
+		$slip['leavePayout'] = $this->leavePayout?->payoutFor(employee: $employee, contract: $slip['contract'], period: $state['period'], balances: ($state['leaveBalances'] ?? []));
+		$slip['grossCents'] += (int)($slip['leavePayout']['cents'] ?? 0);
+
+		return $this->foldCaoAndExpenses(state: $state, slip: $slip);
+	}//end foldGross()
+
+	/**
+	 * Substitute the doorbetaald loon for the gross when an open sick case
+	 * covers the period.
+	 *
+	 * sick-pay-calc (design.md D4): an open (gemeld) SickLeaveCase covering
+	 * the period substitutes the doorbetaald loon for the full salary as the
+	 * gross fed into PayrollCalculator. No open case -> the full-salary path
+	 * is completely unchanged.
+	 *
+	 * @param array<string, mixed> $state The run state.
+	 * @param array<string, mixed> $slip  The slip in progress.
+	 *
+	 * @return array<string, mixed> The slip with `sickCase` and `sickResult`.
+	 */
+	private function foldSickPay(array $state, array $slip): array {
+		$slip['sickCase'] = $this->openSickCaseFor($slip['employee'], $state['sickCases'], $state['period']);
+		$slip['sickResult'] = null;
+		if ($slip['sickCase'] !== null) {
+			$sickInput = $this->sickPayInputFor($slip['sickCase'], $slip['contract'], $slip['grossCents'], $state['period']);
+			$slip['sickResult'] = $this->sickPayCalculator->compute($sickInput, $state['tables']);
+
+			$slip['grossCents'] = $slip['sickResult']->payableGrossCents;
+		}
+
+		return $slip;
+	}//end foldSickPay()
+
+	/**
+	 * Add a covering company car's monthly bijtelling to the gross.
+	 *
+	 * fleet-bijtelling (design.md D3/D4; hrmq-asset-fleet-merge): a genuine
+	 * engine-INPUT change -- unlike sick-pay-calc's substitution (which still
+	 * lands as the "gross fed to the calculator"), this ADDS to that gross
+	 * rather than replacing it. An open AssetAssignment on a category: vehicle
+	 * Asset, covering the period, contributes its monthly bijtelling;
+	 * PayrollCalculator is never touched -- it only ever sees the (possibly
+	 * larger) tvl. No covering assignment -> bijtellingCents stays 0 and the
+	 * gross is unchanged.
+	 *
+	 * @param array<string, mixed> $state The run state.
+	 * @param array<string, mixed> $slip  The slip in progress.
+	 *
+	 * @return array<string, mixed> The slip with `assetAssignment` and `bijtellingCents`.
+	 */
+	private function foldBijtelling(array $state, array $slip): array {
+		$slip['assetAssignment'] = $this->openVehicleAssignmentFor($slip['employee'], $state['assetAssignments'], $state['vehicleAssets'], $state['period']);
+		$slip['bijtellingCents'] = 0;
+		if ($slip['assetAssignment'] !== null) {
+			$vehicleAsset = ($state['vehicleAssets'][(string)($slip['assetAssignment']['assetId'] ?? '')] ?? null);
+			$slip['bijtellingCents'] = $this->bijtellingCentsFor($vehicleAsset, $slip['assetAssignment'], $state['tables'], $state['period']);
+
+			$slip['grossCents'] += $slip['bijtellingCents'];
+		}
+
+		return $slip;
+	}//end foldBijtelling()
+
+	/**
+	 * Add the CAO components and the taxed allowances to the gross, and note
+	 * the claims and untaxed allowances paid on net.
+	 *
+	 * payroll-cao-components D3: the allowances and premiums the collective
+	 * agreement prescribes are wage, added before the calculator. A contract
+	 * naming none folds nothing. payroll-expenses-and-allowances D2/D4: the
+	 * taxed part of every allowance is wage and enters the gross before the
+	 * calculator; approved payroll-route claims and the untaxed allowance
+	 * parts are added to net after the leave fold, before the garnishment.
+	 *
+	 * @param array<string, mixed> $state The run state.
+	 * @param array<string, mixed> $slip  The slip in progress.
+	 *
+	 * @return array<string, mixed> The slip with `caoFold`, `expenseFold` and `expenseNetCents`.
+	 */
+	private function foldCaoAndExpenses(array $state, array $slip): array {
+		$slip['caoFold'] = $this->caoComponents?->foldFor(contract: $slip['contract'], basis: ['regularWageCents' => $slip['regularWageCents'], 'hoursPay' => $slip['hoursPay'], 'entries' => $state['hours']['entries'], 'nonWorkingDates' => $state['hours']['nonWorkingDates'], 'period' => $state['period']]);
+		$slip['grossCents'] += (int)($slip['caoFold']['totalCents'] ?? 0);
+
+		$slip['expenseFold'] = $this->expenses?->foldFor(inputs: $state['expenseInputs'], employeeId: $slip['employeeId'], period: $state['period'], runId: $state['runId']);
+		$slip['grossCents'] += (int)($slip['expenseFold']['taxedCents'] ?? 0);
+		$slip['expenseNetCents'] = ((int)($slip['expenseFold']['claimCents'] ?? 0) + (int)($slip['expenseFold']['untaxedCents'] ?? 0));
+
+		return $slip;
+	}//end foldCaoAndExpenses()
+
+	/**
+	 * Run the calculator over the folded gross, then fold the retro
+	 * adjustment and the loonbeslag into the net.
+	 *
+	 * @param array<string, mixed> $state The run state.
+	 * @param array<string, mixed> $slip  The folded slip.
+	 *
+	 * @return array<string, mixed> The slip with its input, result and net.
+	 */
+	private function calculateSlip(array $state, array $slip): array {
+		// payroll-reservation-payouts: the reserves due this period, paid as
+		// a special payment beside the regular wage. Not wired -> null and
+		// the input carries no special part.
+		$slip['reservations'] = ($state['reservationInputs'] === null ? null : $this->reservations?->foldFor(inputs: $state['reservationInputs'], slip: $slip));
+		$slip['input'] = $this->calculationInput(state: $state, slip: $slip);
+		$slip['result'] = $this->calculator->calculate($slip['input'], $state['tables']);
+		$slip = $this->withWeek53(state: $state, slip: $slip);
+
+		// 30-procent-regeling (design.md D5): independently re-derive the
+		// exemption amount (the same cappedRate formula, in PHP -- the
+		// bijtelling D3 precedent) over the SAME tvl the engine saw, to
+		// stamp the Payslip. nl-30-regeling-aftoppingsgrens-bedrag is the
+		// drift detector if this ever disagrees with the pack binding.
+		$slip['thirtyPercentExemptionCents'] = $this->thirtyPercentExemptionCentsFor($slip['employee'], $slip['grossCents'], $state['tables']);
+
+		// retro-adjustments (design.md D4): fold every APPLIED
+		// PayrollAdjustment settling into THIS period for this employee
+		// into the payslip's retroAdjustment component + nettoPay. No
+		// applied adjustment -> retroAdjustmentCents is 0 and the payload
+		// stays byte-identical to before this change.
+		$slip['retroAdjustment'] = ($state['retro'][$slip['employeeId']] ?? self::NO_RETRO_ADJUSTMENT);
+
+		// loonbeslag (design.md D3): computed against the FULLY-folded
+		// nettoPay-so-far (engine net, which already carries any settled
+		// leave buy/sell, + retroAdjustment) -- the final fold, so the
+		// beslagvrije voet protects the employee's actual take-home this
+		// period, never an intermediate figure a same-period
+		// nabetaling/leave-payout would still inflate past.
+		$slip['nettoPaySoFarCents'] = ($slip['result']->nettoPayCents + $slip['retroAdjustment']['net'] + $slip['expenseNetCents'] + (int)($slip['reservations']['untaxedCents'] ?? 0));
+		$slip['loonbeslag'] = $this->activeLoonbeslagFor($slip['employee'], $state['loonbeslagen'], $state['period']);
+		$slip['loonbeslagDeductionCents'] = ($slip['loonbeslag'] !== null) ? $this->loonbeslagDeductionCents($slip['loonbeslag'], $slip['nettoPaySoFarCents'], $state['period']) : 0;
+
+		return $slip;
+	}//end calculateSlip()
+
+	/**
+	 * The calculator input for a folded slip.
+	 *
+	 * 30-procent-regeling (design.md D2/D7): a granted 30%-ruling feeds its
+	 * applied rate into the engine, which reduces the TAXABLE base (pack
+	 * `belastbaarLoon` binding) while leaving the net-fold's gross untouched,
+	 * so nettoPay RISES. Not granted -> rate 0.0 -> the pack's cappedRate
+	 * exemption degrades to zero (byte-identical path).
+	 *
+	 * @param array<string, mixed> $state The run state.
+	 * @param array<string, mixed> $slip  The folded slip.
+	 *
+	 * @return CalculationInput
+	 *
+	 * @spec openspec/specs/payroll-pension-premium/spec.md#REQ-PPP-001
+	 */
+	private function calculationInput(array $state, array $slip): CalculationInput {
+		$employee = $slip['employee'];
+		[$taxTableColor, $insured, $zvwMode] = self::regimeElection(slip: $slip, insured: (($employee['isDga'] ?? false) !== true));
+
+		return new CalculationInput(
+			wage: new CalculationWage(grossMonthlySalaryCents: $slip['grossCents'], dateOfBirth: (($employee['dateOfBirth'] ?? null) !== null ? (string)$employee['dateOfBirth'] : null), period: $state['period'], jurisdiction: $state['jurisdiction']),
+			levies: new CalculationLevies(
+				wageTax: new WageTaxElection(taxTableColor: $taxTableColor, loonheffingskortingToegepast: (($employee['loonheffingskortingToegepast'] ?? true) === true), thirtyPercentRulingRate: ((($employee['thirtyPercentRulingGranted'] ?? false) === true) ? (float)($employee['thirtyPercentRulingRate'] ?? 0.0) : 0.0)),
+				insurance: new InsuranceTariffs(awfTariff: $slip['awf']['tariff'], aofTariff: $state['aofTariff'], whkPercentage: $state['whkPercentage'], verzekeringsplichtig: $insured, zvwMode: $zvwMode)
+			),
+			special: self::specialPaymentOf(fold: $slip['reservations']),
+			pension: $this->pensionPremiumOf(state: $state, slip: $slip)
+		);
+	}//end calculationInput()
+
+	/**
+	 * The pension base and percentages of one calculation: the participation
+	 * in force on the last day of the period and its fund's scheme
+	 * (payroll-engine-port-from-shillinq D1/D2). None without a
+	 * participation, so such a payslip stays as it was.
+	 *
+	 * @param array<string, mixed> $state The run state.
+	 * @param array<string, mixed> $slip  The folded slip.
+	 *
+	 * @return PensionPremium|null
+	 *
+	 * @spec openspec/specs/payroll-pension-premium/spec.md#REQ-PPP-001
+	 * @spec openspec/specs/payroll-pension-premium/spec.md#REQ-PPP-002
+	 */
+	private function pensionPremiumOf(array $state, array $slip): ?PensionPremium {
+		if (isset($state['pensionInputs']) === false) {
+			return null;
+		}
+
+		return $this->pensionLookup()->premiumFor(
+			inputs: $state['pensionInputs'],
+			slip: [
+				'employeeId' => (string)$slip['employeeId'],
+				'contract' => ($slip['contract'] ?? null),
+				'grossCents' => (int)$slip['grossCents'],
+				'lastDay' => $this->lastDayOf(period: $state['period'])->format('Y-m-d'),
+				'periodsPerYear' => $this->periodsPerYearOf(period: $state['period']),
+			]
+		);
+	}//end pensionPremiumOf()
+
+	/**
+	 * The pension lookup, with the full-time week the pension filing uses,
+	 * so the payslip's base is the filing's base.
+	 *
+	 * @return PensionPremiumLookup
+	 *
+	 * @spec openspec/specs/payroll-pension-premium/spec.md#REQ-PPP-001
+	 */
+	private function pensionLookup(): PensionPremiumLookup {
+		return new PensionPremiumLookup(fullTimeHoursWeek: AbsenceRateService::DEFAULT_FULL_TIME_HOURS_PER_WEEK);
+	}//end pensionLookup()
+
+	/**
+	 * The special part of the input from the reservation fold, or none.
+	 *
+	 * @param array<string, mixed>|null $fold The reservation fold.
+	 *
+	 * @return SpecialPayment|null
+	 *
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-engine-shall-tax-a-special-payment-at-the-special-rate-req-rsp-001
+	 */
+	private static function specialPaymentOf(?array $fold): ?SpecialPayment {
+		if ($fold === null) {
+			return null;
+		}
+
+		return new SpecialPayment(
+			specialPaymentCents: (int)$fold['specialCents'],
+			annualWageReferenceCents: (int)$fold['annualWageReferenceCents'],
+			endOfYearRate: (float)$fold['endOfYearRate']
+		);
+	}//end specialPaymentOf()
+
+	/**
+	 * The table colour, whether the employee is insured and the Zvw mode: the
+	 * slip's own, or what its special regime's sourced leaves set
+	 * (payroll-special-regimes D2/D5).
+	 *
+	 * @param array<string, mixed> $slip    The slip.
+	 * @param bool                 $insured Whether the employee is insured without a regime.
+	 *
+	 * @return array{0: string, 1: bool, 2: string}
+	 *
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
+	 */
+	private static function regimeElection(array $slip, bool $insured): array {
+		$regime = ($slip['regime'] ?? null);
+		if ($regime === null) {
+			return [$slip['taxTableColor'], $insured, 'werkgeversheffing'];
+		}
+
+		return [
+			(string)$regime['taxTableColor'],
+			($insured === true && $regime['werknemersverzekeringen'] === true),
+			(string)$regime['zvwMode'],
+		];
+	}//end regimeElection()
+
+	/**
+	 * Save a calculated slip's payslip and add it to the run's tallies.
+	 *
+	 * @param array<string, mixed> $state The run state; its tallies grow.
+	 * @param array<string, mixed> $slip  The calculated slip.
+	 *
+	 * @return array<string, mixed>|null The failed outcome when the payslip cannot be saved.
+	 */
+	private function recordSlip(array &$state, array $slip): ?array {
+		$payload = $this->slipPayload(state: $state, slip: $slip);
+		$this->collectPaidSources(state: $state, slip: $slip);
+
+		// audit-trail-payroll (REQ-AUDP-001): stamp the exact resolved
+		// CalculationInput alongside the engine output, in the SAME write
+		// -- the input that produced this payslip is never re-derivable
+		// from Employee/EmploymentContract state once either is edited
+		// later, so it is persisted here, once, at generation time.
+		$payload['engineInputSnapshot'] = $slip['input']->toArray();
+
+		try {
+			$saved = $this->savePayslip($payload, ($state['existing'][$slip['employeeId']] ?? null));
+			unset($state['existing'][$slip['employeeId']]);
+		} catch (\Throwable $e) {
+			$this->logger->error('PayrollRunService: kon loonstrook niet opslaan voor ' . $slip['label'] . ': ' . $e->getMessage());
+			return $this->outcome($state['runId'], $state['period'], $state['administrationId'], 'failed', 'Opslaan van de loonstrook voor ' . $slip['label'] . ' is mislukt: ' . $e->getMessage());
+		}
+
+		$slip['payslipId'] = $this->idOf($saved);
+		$this->tallySlip(state: $state, slip: $slip);
+		if ($slip['reservations'] !== null) {
+			$state['reservationPaid'][] = ['employeeId' => $slip['employeeId'], 'userId' => ($payload['userId'] ?? null), 'payslipId' => $slip['payslipId'], 'fold' => $slip['reservations']];
+			foreach ($slip['reservations']['held'] as $held) {
+				$state['heldPayouts'][] = array_merge($held, ['employee' => $slip['label']]);
 			}
+		}
+		$this->recordLineage(state: $state, slip: $slip, saved: $saved);
 
-			$taxTableColor = trim((string)($employee['taxTableColor'] ?? ''));
-			if (in_array($taxTableColor, ['wit', 'groen'], true) === false) {
-				$skipped[] = ['employee' => $employeeLabel, 'reason' => 'non-nl (geen NL tabelkleur wit/groen op het werknemersrecord)'];
-				continue;
-			}
+		return null;
+	}//end recordSlip()
 
-			$grossMonthly = ($employee['grossMonthlySalary'] ?? null);
-			if (is_numeric($grossMonthly) === false || ((float)$grossMonthly) <= 0.0) {
-				$skipped[] = ['employee' => $employeeLabel, 'reason' => 'no-monthly-salary (hourly path: fast-follow)'];
-				continue;
-			}
+	/**
+	 * Replace the saved payslip's lines with one line per source it folded
+	 * (payroll-mutation-lineage D1/D2). A run without the lineage service
+	 * writes no lines.
+	 *
+	 * @param array<string, mixed> $state The run state.
+	 * @param array<string, mixed> $slip  The calculated slip.
+	 * @param array<string, mixed> $saved The saved payslip.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-payroll-mutation-lineage/tasks.md#task-2.3
+	 */
+	private function recordLineage(array $state, array $slip, array $saved): void {
+		if ($this->lineage === null) {
+			return;
+		}
 
-			if (trim((string)($employee['bsn'] ?? '')) === '' || ($employee['identityDocumentVerified'] ?? false) !== true) {
-				// Anoniementarief precondition: never compute a knowingly-wrong
-				// slip — the 52% flat path is a named fast-follow (design.md D2).
-				$skipped[] = ['employee' => $employeeLabel, 'reason' => 'anoniementarief-precondition (BSN/ID-verificatie ontbreekt; 52%-tarief: fast-follow)'];
-				continue;
-			}
+		$salarySource = null;
+		if ($slip['salaried'] === true) {
+			$salarySource = $this->lineage->salarySource(employee: $slip['employee'], salaryCents: $slip['regularWageCents'], calculatedAt: $state['calculatedAt']);
+		}
 
-			$grossMonthlySalaryCents = (int)round(((float)$grossMonthly) * 100);
+		$this->lineage->replaceLines(
+			payslip: $saved,
+			sources: PayslipLineSources::fromSlip(slip: $slip, salarySource: $salarySource),
+			calculatedAt: $state['calculatedAt']
+		);
+	}//end recordLineage()
 
-			// sick-pay-calc (design.md D4): an open (gemeld) SickLeaveCase
-			// covering the period substitutes the doorbetaald loon for the
-			// full salary as the gross fed into PayrollCalculator. No open
-			// case -> the full-salary path below is completely unchanged.
-			$sickCase = $this->openSickCaseFor($employee, $sickCasesByEmployeeKey, $period);
-			$sickResult = null;
-			if ($sickCase !== null) {
-				$sickInput = $this->sickPayInputFor($sickCase, $contract, $grossMonthlySalaryCents, $period);
-				$sickResult = $this->sickPayCalculator->compute($sickInput, $tables);
+	/**
+	 * The payslip payload: the engine output, then each fold's fields.
+	 *
+	 * @param array<string, mixed> $state The run state.
+	 * @param array<string, mixed> $slip  The calculated slip.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function slipPayload(array $state, array $slip): array {
+		$payload = $this->payslipPayload($state, $slip);
+		$fieldSets = [
+			$this->sickPayFields($slip['sickCase'], $slip['sickResult']),
+			$this->bijtellingFields($slip['assetAssignment'], $slip['bijtellingCents']),
+			$this->thirtyPercentRulingFields($slip['thirtyPercentExemptionCents']),
+			$this->retroAdjustmentFields($slip['retroAdjustment']['net'], $slip['result']->nettoPayCents),
+			$this->leaveBuySellFields($slip['leaveBuySellCents']),
+			($this->leavePayout?->payslipFields(payout: ($slip['leavePayout'] ?? null)) ?? []),
+			$this->loonbeslagFields($slip['loonbeslag'], $slip['loonbeslagDeductionCents'], $slip['nettoPaySoFarCents']),
+			$this->hoursPayFields(hoursPay: $slip['hoursPay'], salaried: $slip['salaried']),
+			$this->awfFields(awf: $slip['awf'], employeeId: $slip['employeeId'], contracts: $slip['employeeContracts'], period: $state['period'], paidHours: $slip['awfPaidHours']),
+			($this->caoComponents?->payslipFields(fold: $slip['caoFold']) ?? []),
+			$this->expenseFields(fold: $slip['expenseFold'], netCents: ($slip['nettoPaySoFarCents'] - $slip['loonbeslagDeductionCents'])),
+			$this->reserveNetFields(slip: $slip),
+			$this->regimeFields(regimeKey: ($slip['regimeKey'] ?? null), result: $slip['result']),
+		];
+		foreach ($fieldSets as $fields) {
+			$payload = array_merge($payload, $fields);
+		}
 
-				$grossMonthlySalaryCents = $sickResult->payableGrossCents;
-			}
+		return $payload;
+	}//end slipPayload()
 
-			// fleet-bijtelling (design.md D3/D4; hrmq-asset-fleet-merge): a
-			// genuine engine-INPUT change -- unlike sick-pay-calc's
-			// substitution above (which still lands here as the "gross fed
-			// to the calculator"), this ADDS to that gross rather than
-			// replacing it. An open AssetAssignment on a category: vehicle
-			// Asset, covering the period, contributes its monthly bijtelling;
-			// PayrollCalculator is never touched -- it only ever sees the
-			// (possibly larger) tvl. No covering assignment -> $bijtellingCents
-			// stays 0 and the gross is unchanged.
-			$assetAssignment = $this->openVehicleAssignmentFor($employee, $assetAssignmentsByEmployeeKey, $vehicleAssetsById, $period);
-			$bijtellingCents = 0;
-			if ($assetAssignment !== null) {
-				$vehicleAsset = ($vehicleAssetsById[(string)($assetAssignment['assetId'] ?? '')] ?? null);
-				$bijtellingCents = $this->bijtellingCentsFor($vehicleAsset, $assetAssignment, $tables);
+	/**
+	 * Note the claims, WKR rows and timesheets this slip pays.
+	 *
+	 * @param array<string, mixed> $state The run state; its paid lists grow.
+	 * @param array<string, mixed> $slip  The calculated slip.
+	 *
+	 * @return void
+	 */
+	private function collectPaidSources(array &$state, array $slip): void {
+		$state['paidClaimIds'] = array_merge($state['paidClaimIds'], (array)($slip['expenseFold']['claimIds'] ?? []));
+		$state['wkrRows'] = array_merge($state['wkrRows'], (array)($slip['expenseFold']['wkr'] ?? []));
+		if (($slip['leavePayout'] ?? null) !== null) {
+			$state['paidLeavers'][] = $slip['employee'];
+		}
 
-				$grossMonthlySalaryCents += $bijtellingCents;
-			}
+		foreach ((array)($slip['hoursPay']['timesheetIds'] ?? []) as $timesheetId) {
+			$state['paidTimesheets'][$timesheetId] = $this->creditFor(hoursPay: $slip['hoursPay'], timesheetId: $timesheetId);
+		}
+	}//end collectPaidSources()
 
-			// 30-procent-regeling (design.md D2/D7): a granted 30%-ruling feeds
-			// its applied rate into the engine, which reduces the TAXABLE base
-			// (pack `belastbaarLoon` binding) while leaving the net-fold's gross
-			// untouched -- so nettoPay RISES. Not granted -> rate 0.0 -> the
-			// pack's cappedRate exemption degrades to zero (byte-identical path).
-			$thirtyPercentRulingRate = ((($employee['thirtyPercentRulingGranted'] ?? false) === true)
-				? (float)($employee['thirtyPercentRulingRate'] ?? 0.0)
-				: 0.0);
+	/**
+	 * Add a saved slip to the computed list, the cost allocation and the
+	 * cents-exact totals.
+	 *
+	 * humaniq#514: the retro nabetaling/terugvordering is paid out in net, so
+	 * its gross, its wage tax and its employer charges belong on the cost side
+	 * too. Without them totalNet holds money totalGross does not, the GL
+	 * journal books no cost for it, and a large enough delta makes the run
+	 * unpostable. A leave buy/sell already sits inside the engine gross since
+	 * humaniq#513.
+	 *
+	 * @param array<string, mixed> $state The run state; its tallies grow.
+	 * @param array<string, mixed> $slip  The saved slip, with `payslipId`.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/payroll-pension-premium/spec.md#REQ-PPP-003
+	 */
+	private function tallySlip(array &$state, array $slip): void {
+		$result = $slip['result'];
+		$retro = $slip['retroAdjustment'];
+		$state['computed'][] = ['employee' => $slip['label'], 'payslipId' => $slip['payslipId']];
+		$state['allocatable'][] = ['payslipId' => $slip['payslipId'], 'employeeId' => $slip['employeeId'], 'grossCents' => ($result->grossPayCents + $retro['gross']), 'chargesCents' => ($result->employerChargesCents + $retro['employerCharges'])];
 
-			$input = new CalculationInput(
-				grossMonthlySalaryCents: $grossMonthlySalaryCents,
-				taxTableColor: $taxTableColor,
-				loonheffingskortingToegepast: (($employee['loonheffingskortingToegepast'] ?? true) === true),
-				dateOfBirth: (($employee['dateOfBirth'] ?? null) !== null ? (string)$employee['dateOfBirth'] : null),
-				period: $period,
-				awfTariff: $this->awfTariffFor($contract),
-				aofTariff: $aofTariff,
-				whkPercentage: $whkPercentage,
-				verzekeringsplichtig: (($employee['isDga'] ?? false) !== true),
-				jurisdiction: $jurisdiction,
-				thirtyPercentRulingRate: $thirtyPercentRulingRate
-			);
+		$state['totals']['gross'] += ($result->grossPayCents + $retro['gross']);
+		$state['totals']['loonheffing'] += ($result->loonheffingCents + $result->specialLoonheffingCents + $retro['loonheffing']);
+		$state['totals']['employerCharges'] += ($result->employerChargesCents + $retro['employerCharges']);
+		$state['totals']['withholdings'] += ($result->loonheffingCents + $result->specialLoonheffingCents + $retro['loonheffing']);
+		$state['totals']['net'] += ($slip['nettoPaySoFarCents'] - $slip['loonbeslagDeductionCents']);
+		$state['totals']['reimbursements'] += $slip['expenseNetCents'];
+		$state['totals']['pensionEmployee'] += $result->pensionEmployeeCents;
+		$state['totals']['pensionEmployer'] += $result->pensionEmployerCents;
+	}//end tallySlip()
 
-			$result = $this->calculator->calculate($input, $tables);
-
-			// 30-procent-regeling (design.md D5): independently re-derive the
-			// exemption amount (the same cappedRate formula, in PHP -- the
-			// bijtelling D3 precedent) over the SAME tvl the engine saw, to
-			// stamp the Payslip. nl-30-regeling-aftoppingsgrens-bedrag is the
-			// drift detector if this ever disagrees with the pack binding.
-			$thirtyPercentExemptionCents = $this->thirtyPercentExemptionCentsFor($employee, $grossMonthlySalaryCents, $tables);
-
-			// retro-adjustments (design.md D4): fold every APPLIED
-			// PayrollAdjustment settling into THIS period for this employee
-			// into the payslip's retroAdjustment component + nettoPay. No
-			// applied adjustment -> retroAdjustmentCents is 0 and the payload
-			// stays byte-identical to before this change.
-			$retroAdjustmentCents = ($retroAdjustmentsByEmployeeId[$employeeId] ?? 0);
-
-			// leave-buy-sell (design.md D6): fold every SETTLED LeaveTransaction
-			// whose settlementPeriod equals THIS period for this employee into
-			// the payslip's leaveBuySell component + nettoPay -- on top of any
-			// retro-adjustment delta, never in place of it. No settled
-			// transaction -> leaveBuySellCents is 0 and the payload stays
-			// byte-identical to before this change.
-			$leaveBuySellCents = ($leaveBuySellByEmployeeId[$employeeId] ?? 0);
-
-			// loonbeslag (design.md D3): computed against the FULLY-folded
-			// nettoPay-so-far (engine net + retroAdjustment + leaveBuySell) --
-			// the fourth and final fold, so the beslagvrije voet protects the
-			// employee's actual take-home this period, never an intermediate
-			// figure a same-period nabetaling/leave-payout would still
-			// inflate past.
-			$nettoPaySoFarCents = ($result->nettoPayCents + $retroAdjustmentCents + $leaveBuySellCents);
-			$loonbeslag = $this->activeLoonbeslagFor($employee, $loonbeslagenByEmployeeKey, $period);
-			$loonbeslagDeductionCents = ($loonbeslag !== null) ? $this->loonbeslagDeductionCents($loonbeslag, $nettoPaySoFarCents) : 0;
-
-			$payload = $this->payslipPayload($runId, $employee, $contract, $period, $result);
-			$payload = array_merge($payload, $this->sickPayFields($sickCase, $sickResult));
-			$payload = array_merge($payload, $this->bijtellingFields($assetAssignment, $bijtellingCents));
-			$payload = array_merge($payload, $this->thirtyPercentRulingFields($thirtyPercentExemptionCents));
-			$payload = array_merge($payload, $this->retroAdjustmentFields($retroAdjustmentCents, $result->nettoPayCents));
-			$payload = array_merge($payload, $this->leaveBuySellFields($leaveBuySellCents, ($result->nettoPayCents + $retroAdjustmentCents)));
-			$payload = array_merge($payload, $this->loonbeslagFields($loonbeslag, $loonbeslagDeductionCents, $nettoPaySoFarCents));
-
-			// audit-trail-payroll (REQ-AUDP-001): stamp the exact resolved
-			// CalculationInput alongside the engine output, in the SAME write
-			// -- the input that produced this payslip is never re-derivable
-			// from Employee/EmploymentContract state once either is edited
-			// later, so it is persisted here, once, at generation time.
-			$payload['engineInputSnapshot'] = $input->toArray();
-
-			try {
-				$existingPayslip = ($existingByEmployeeId[$employeeId] ?? null);
-				$saved = $this->savePayslip($payload, $existingPayslip);
-				unset($existingByEmployeeId[$employeeId]);
-			} catch (\Throwable $e) {
-				$this->logger->error('PayrollRunService: kon loonstrook niet opslaan voor ' . $employeeLabel . ': ' . $e->getMessage());
-				return $this->outcome($runId, $period, $administrationId, 'failed', 'Opslaan van de loonstrook voor ' . $employeeLabel . ' is mislukt: ' . $e->getMessage());
-			}
-
-			$computed[] = ['employee' => $employeeLabel, 'payslipId' => $this->idOf($saved)];
-
-			$totals['gross'] += $result->grossPayCents;
-			$totals['loonheffing'] += $result->loonheffingCents;
-			$totals['employerCharges'] += $result->employerChargesCents;
-			$totals['withholdings'] += $result->loonheffingCents;
-			$totals['net'] += ($nettoPaySoFarCents - $loonbeslagDeductionCents);
-		}//end foreach
-
-		// Orphan cleanup (design.md D4): engine payslips of THIS run whose
-		// employee no longer computes are deleted; payslips with a different
-		// or null payrollRunId are never touched (they were never selected).
-		foreach ($existingByEmployeeId as $orphan) {
+	/**
+	 * Orphan cleanup (design.md D4): engine payslips of THIS run whose
+	 * employee no longer computes are deleted; payslips with a different or
+	 * null payrollRunId are never touched (they were never selected).
+	 *
+	 * @param array<string, array<string, mixed>> $orphans The run's payslips no employee claimed.
+	 *
+	 * @return void
+	 */
+	private function deleteOrphans(array $orphans): void {
+		foreach ($orphans as $orphan) {
 			$orphanId = $this->idOf($orphan);
 			try {
 				$this->objectService()->deleteObject(
-					uuid: $orphanId,
-					register: $this->register(),
-					schema: 'Payslip',
+					new ObjectDeletion(
+						uuid: $orphanId,
+						target: new ObjectFindTarget(register: $this->register(), schema: 'Payslip')
+					),
 					_rbac: false,
 					_multitenancy: false
 				);
@@ -587,21 +1244,62 @@ class PayrollRunService {
 				$this->logger->warning('PayrollRunService: kon verweesde loonstrook ' . $orphanId . ' niet verwijderen: ' . $e->getMessage());
 			}
 		}
+	}//end deleteOrphans()
 
-		// Roll-up + stamps (design.md D4): totals cents-exact, calculatedAt =
-		// now. Status and GL/clearing fields are deliberately NOT written.
-		// engineVersion is now `{packId}@{packVersion}` (jurisdiction-packs
-		// design.md D7) — strictly more information than the bare tables id it
-		// stamped before, since it names the CHAIN as well as the parameters.
+	/**
+	 * Stamp the timesheets and claims this run paid, and write the WKR rows.
+	 *
+	 * time-hours-and-overtime-to-payroll D2: each paid timesheet names this
+	 * run, so no later run pays it again; a timesheet this run paid before but
+	 * no longer pays (reopened) is unstamped. payroll-expenses-and-allowances
+	 * D2/D5: each paid claim names this run, and every untaxed allowance
+	 * payment has its one WKR row.
+	 *
+	 * @param array<string, mixed> $state The run state after every employee.
+	 *
+	 * @return void
+	 */
+	private function stampPaidSources(array $state): void {
+		$this->leavePayout?->markPaid(employees: $state['paidLeavers']);
+
+		if ($this->hoursPay !== null) {
+			$this->hoursPay->stamp(timesheets: $state['hours']['timesheets'], paid: $state['paidTimesheets'], runId: $state['runId'], period: $state['period']);
+		}
+
+		if ($this->expenses !== null && $state['expenseInputs'] !== null) {
+			$this->expenses->stampClaims(expenses: $state['expenseInputs']['expenses'], paidIds: $state['paidClaimIds'], runId: $state['runId'], period: $state['period']);
+			$this->expenses->writeWkr(inputs: $state['expenseInputs'], rows: $state['wkrRows'], administrationId: $state['administrationId']);
+		}
+
+		if ($this->reservations !== null && $state['reservationInputs'] !== null) {
+			$this->reservations->write(inputs: $state['reservationInputs'], paid: $state['reservationPaid']);
+		}
+	}//end stampPaidSources()
+
+	/**
+	 * Save the run's roll-up and stamps.
+	 *
+	 * Roll-up + stamps (design.md D4): totals cents-exact, calculatedAt = now.
+	 * Status and GL/clearing fields are deliberately NOT written.
+	 * engineVersion is `{packId}@{packVersion}` (jurisdiction-packs design.md
+	 * D7): strictly more information than the bare tables id, since it names
+	 * the CHAIN as well as the parameters.
+	 *
+	 * @param array<string, mixed> $state The run state after every employee.
+	 *
+	 * @return array<string, mixed>|null The failed outcome when the run cannot be saved.
+	 *
+	 * @spec openspec/specs/payroll-pension-premium/spec.md#REQ-PPP-003
+	 */
+	private function saveRunTotals(array $state): ?array {
 		$runUpdate = array_merge(
-			$run,
+			$state['run'],
+			$this->euroTotals($state['totals']),
 			[
-				'totalGross' => $this->euros($totals['gross']),
-				'totalLoonheffing' => $this->euros($totals['loonheffing']),
-				'totalEmployerCharges' => $this->euros($totals['employerCharges']),
-				'totalWithholdings' => $this->euros($totals['withholdings']),
-				'totalNet' => $this->euros($totals['net']),
-				'engineVersion' => $pack->engineVersion(),
+				'totalReimbursements' => $this->euros($state['totals']['reimbursements']),
+				'totalPensionEmployee' => $this->euros($state['totals']['pensionEmployee']),
+				'totalPensionEmployer' => $this->euros($state['totals']['pensionEmployer']),
+				'engineVersion' => $state['pack']->engineVersion(),
 				'calculatedAt' => gmdate('Y-m-d\TH:i:s\Z'),
 			]
 		);
@@ -610,30 +1308,586 @@ class PayrollRunService {
 		try {
 			$this->objectService()->saveObject(
 				object: $runUpdate,
-				register: $this->register(),
-				schema: 'PayrollRun',
-				uuid: ($runId === '' ? null : $runId),
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: $this->register(), schema: 'PayrollRun'),
+					uuid: $state['runId'] === '' ? null : $state['runId']
+				),
 				_rbac: false,
 				_multitenancy: false
 			);
 		} catch (\Throwable $e) {
 			$this->logger->error('PayrollRunService: kon PayrollRun-totalen niet opslaan: ' . $e->getMessage());
-			return $this->outcome($runId, $period, $administrationId, 'failed', 'Opslaan van de loonrun-totalen is mislukt: ' . $e->getMessage());
+			return $this->outcome($state['runId'], $state['period'], $state['administrationId'], 'failed', 'Opslaan van de loonrun-totalen is mislukt: ' . $e->getMessage());
 		}
 
-		$outcome = $this->outcome($runId, $period, $administrationId, 'calculated', sprintf('%d loonstro(o)k(en) berekend, %d overgeslagen.', count($computed), count($skipped)));
-		$outcome['computed'] = $computed;
-		$outcome['skipped'] = $skipped;
-		$outcome['totals'] = [
+		return null;
+	}//end saveRunTotals()
+
+	/**
+	 * The outcome of a calculated run, with its check and cost allocation.
+	 *
+	 * @param array<string, mixed> $state The run state after every employee.
+	 *
+	 * @return array<string, mixed> Outcome (see runFor()).
+	 */
+	private function calculatedOutcome(array $state): array {
+		$runId = $state['runId'];
+		$outcome = $this->outcome($runId, $state['period'], $state['administrationId'], 'calculated', sprintf('%d loonstro(o)k(en) berekend, %d overgeslagen.', count($state['computed']), count($state['skipped'])));
+		$outcome['computed'] = $state['computed'];
+		$outcome['skipped'] = $state['skipped'];
+		if ($state['heldPayouts'] !== []) {
+			$outcome['heldPayouts'] = $state['heldPayouts'];
+		}
+		$outcome['check'] = $this->runTheCheck(runId: $runId, skipped: $state['skipped']);
+		$outcome['allocationLines'] = $this->allocateCosts(runId: $runId, period: $state['period'], administrationId: $state['administrationId'], payslips: $state['allocatable']);
+		$outcome['totals'] = $this->euroTotals($state['totals']);
+
+		return $outcome;
+	}//end calculatedOutcome()
+
+	/**
+	 * The run totals in euros, as the run and the outcome carry them.
+	 *
+	 * @param array<string, int> $totals The cents totals.
+	 *
+	 * @return array<string, float>
+	 */
+	private function euroTotals(array $totals): array {
+		return [
 			'totalGross' => $this->euros($totals['gross']),
 			'totalLoonheffing' => $this->euros($totals['loonheffing']),
 			'totalEmployerCharges' => $this->euros($totals['employerCharges']),
 			'totalWithholdings' => $this->euros($totals['withholdings']),
 			'totalNet' => $this->euros($totals['net']),
 		];
+	}//end euroTotals()
 
-		return $outcome;
-	}//end generate()
+	/**
+	 * The timesheets, entries, runs and calendar the hours fold reads, once
+	 * per run (time-hours-and-overtime-to-payroll D2, D4).
+	 *
+	 * @param string $period The run's period.
+	 *
+	 * @return array{timesheets: list<array<string, mixed>>, entries: list<array<string, mixed>>, runsById: array<string, array<string, mixed>>, nonWorkingDates: list<string>|null}
+	 *
+	 * @spec openspec/specs/time-hours-and-overtime-to-payroll/spec.md#REQ-HTP-001
+	 */
+	private function hoursInputs(string $period): array {
+		if ($this->hoursPay === null) {
+			return ['timesheets' => [], 'entries' => [], 'runsById' => [], 'nonWorkingDates' => null];
+		}
+
+		$runsById = [];
+		foreach ($this->loadAll('PayrollRun') as $run) {
+			$runsById[$this->idOf($run)] = $run;
+		}
+
+		$dates = null;
+		if ($this->calendar !== null) {
+			$from = new \DateTimeImmutable(((int)substr($period, 0, 4) - 1) . '-01-01');
+			$dates = $this->calendar->nonWorkingDates($from, $this->lastDayOf(period: $period))['dates'];
+		}
+
+		return [
+			'timesheets' => array_values($this->loadAll('Timesheet')),
+			'entries' => array_values($this->loadAll('TimeEntry')),
+			'runsById' => $runsById,
+			'nonWorkingDates' => $dates,
+		];
+	}//end hoursInputs()
+
+	/**
+	 * What the approved hours and overtime come to for one employee, or null
+	 * when this run pays no timesheet of theirs.
+	 *
+	 * @param array<string, mixed> $employee The employee.
+	 * @param array<string, mixed> $contract The covering contract.
+	 * @param string               $period   The run's period.
+	 * @param string               $runId    The run.
+	 * @param array<string, mixed> $hours    The inputs from hoursInputs().
+	 *
+	 * @return array<string, mixed>|null
+	 *
+	 * @spec openspec/specs/time-hours-and-overtime-to-payroll/spec.md#REQ-HTP-001
+	 */
+	private function hoursPayFor(array $employee, array $contract, string $period, string $runId, array $hours): ?array {
+		if ($this->hoursPay === null) {
+			return null;
+		}
+
+		$toPay = $this->hoursPay->timesheetsToPay(
+			timesheets: $hours['timesheets'],
+			employeeId: $this->idOf($employee),
+			period: $period,
+			runId: $runId,
+			runsById: $hours['runsById']
+		);
+		if ($toPay === []) {
+			return null;
+		}
+
+		return $this->hoursPay->payFor(employee: $employee, contract: $contract, timesheets: $toPay, entries: $hours['entries'], nonWorkingDates: $hours['nonWorkingDates']);
+	}//end hoursPayFor()
+
+	/**
+	 * Why an employee without a monthly salary is not paid, or null when the
+	 * approved hours pay them.
+	 *
+	 * @param array<string, mixed>      $contract The covering contract.
+	 * @param array<string, mixed>|null $hoursPay The hours fold, or null.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/specs/time-hours-and-overtime-to-payroll/spec.md#REQ-HTP-001
+	 */
+	private function hourlySkipReason(array $contract, ?array $hoursPay): ?string {
+		if ($this->hoursPay === null) {
+			return 'no-monthly-salary (hourly path: fast-follow)';
+		}
+
+		$wage = ($contract['hourlyWage'] ?? null);
+		if (is_numeric($wage) === false || (float)$wage <= 0.0) {
+			return 'no-salary-and-no-hourly-wage';
+		}
+
+		return ($hoursPay === null ? 'no-approved-hours' : null);
+	}//end hourlySkipReason()
+
+	/**
+	 * Run the check after a successful calculation; a failing check is
+	 * logged and never fails the run (payroll-run-checks D2).
+	 *
+	 * @param string                     $runId   The run.
+	 * @param list<array<string, mixed>> $skipped The skipped employees.
+	 *
+	 * @return array<string, int>|null The counts, or null without a check.
+	 *
+	 * @spec openspec/specs/payroll-run-checks/spec.md#REQ-PRK-001
+	 */
+	private function runTheCheck(string $runId, array $skipped): ?array {
+		if ($this->runCheck === null || $runId === '') {
+			return null;
+		}
+
+		try {
+			return $this->runCheck->check($runId, $skipped);
+		} catch (\Throwable $e) {
+			$this->logger->error('PayrollRunService: the check of run ' . $runId . ' failed: ' . $e->getMessage());
+			return null;
+		}
+	}//end runTheCheck()
+
+	/**
+	 * The refusal for an administration whose payroll an outside bureau
+	 * processes, or null when humaniq's engine runs it
+	 * (payroll-external-bureau-handoff D1). Two sources of payslips for one
+	 * period would disagree, and every sum downstream would double.
+	 *
+	 * @param string $runId            The run, or '' before one exists.
+	 * @param string $period           The period.
+	 * @param string $administrationId The administration.
+	 *
+	 * @return array<string, mixed>|null
+	 *
+	 * @spec openspec/specs/payroll-external-bureau-handoff/spec.md#REQ-PXB-001
+	 */
+	private function bureauRefusal(string $runId, string $period, string $administrationId): ?array {
+		foreach ($this->loadAll('hrAdministration') as $administration) {
+			if ((string)($administration['administrationId'] ?? '') !== $administrationId
+				|| (string)($administration['payrollProcessing'] ?? 'engine') !== 'external-bureau'
+			) {
+				continue;
+			}
+
+			$bureau = trim((string)($administration['payrollBureauName'] ?? ''));
+			return $this->outcome(
+				$runId,
+				$period,
+				$administrationId,
+				'refused-external-bureau',
+				'De salarisverwerking van deze administratie ligt bij een extern bureau' . ($bureau === '' ? '' : ' (' . $bureau . ')') . '; humaniq berekent hier geen loonrun. Stuur de mutaties via een overdracht.'
+			);
+		}
+
+		return null;
+	}//end bureauRefusal()
+
+	/**
+	 * The administration's hrAdministration row, or an empty one.
+	 *
+	 * @param string $administrationId The administration.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/payroll-period-edge-cases/spec.md#REQ-PPE-001
+	 */
+	private function administrationRow(string $administrationId): array {
+		foreach ($this->loadAll('hrAdministration') as $administration) {
+			if ((string)($administration['administrationId'] ?? '') === $administrationId) {
+				return $administration;
+			}
+		}
+
+		return [];
+	}//end administrationRow()
+
+	/**
+	 * Whether the run is a period 13 that also pays ISO week 53: a four-week
+	 * period 13 of a year with week 53, at an administration that extends
+	 * period 13 (the default) rather than paying a separate period 14
+	 * (payroll-period-edge-cases D3).
+	 *
+	 * @param string $period           The period id.
+	 * @param string $administrationId The administration.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/payroll-period-edge-cases/spec.md#REQ-PPE-002
+	 */
+	private function extendsWithWeek53(string $period, string $administrationId): bool {
+		try {
+			$pay = PayPeriod::parse($period);
+		} catch (\InvalidArgumentException $e) {
+			return false;
+		}
+
+		if ($pay->tijdvak !== PayPeriod::TIJDVAK_VIERWEKEN || $pay->week53 === false) {
+			return false;
+		}
+
+		return (string)($this->administrationRow(administrationId: $administrationId)['week53Handling'] ?? '') !== PayPeriod::WEEK53_SEPARATE;
+	}//end extendsWithWeek53()
+
+	/**
+	 * On an extended period 13, calculate week 53 as its own one-week
+	 * tijdvak and make the slip's result the sum of both calculations; the
+	 * payslip shows each part (D3). The week's wage is a quarter of the four
+	 * weeks' salary and car benefit. An hourly employee's week 53 is not
+	 * calculated: approved hours are selected per month.
+	 *
+	 * @param array<string, mixed> $state The run state.
+	 * @param array<string, mixed> $slip  The calculated slip.
+	 *
+	 * @return array<string, mixed> The slip, with `week53` when week 53 was calculated.
+	 *
+	 * @spec openspec/specs/payroll-period-edge-cases/spec.md#REQ-PPE-002
+	 */
+	private function withWeek53(array $state, array $slip): array {
+		if (($state['week53Extended'] ?? false) !== true || ($slip['salaried'] ?? false) !== true) {
+			return $slip;
+		}
+
+		$fourWeeks = $slip['result'];
+		$weekCents = (int)round(($this->periodCents(monthlyAmount: (float)$slip['grossMonthly'], period: $state['period']) + (int)($slip['bijtellingCents'] ?? 0)) / 4);
+		$weekInput = $this->calculationInput(
+			state: array_merge($state, ['period' => substr($state['period'], 0, 4) . '-W53']),
+			slip: array_merge($slip, ['grossCents' => $weekCents])
+		);
+		$week = $this->calculator->calculate($weekInput, $state['tables']);
+
+		$slip['week53'] = ['fourWeeks' => $fourWeeks, 'week' => $week];
+		$slip['result'] = CalculationResult::combined(fourWeeks: $fourWeeks, week53: $week);
+
+		return $slip;
+	}//end withWeek53()
+
+	/**
+	 * One calculation of an extended period 13, as the payslip shows it.
+	 *
+	 * @param CalculationResult $result  The calculation.
+	 * @param string            $tijdvak The tijdvak it was taxed with.
+	 * @param string            $weeks   The ISO weeks it covers.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/payroll-period-edge-cases/spec.md#REQ-PPE-002
+	 */
+	private function week53Part(CalculationResult $result, string $tijdvak, string $weeks): array {
+		return [
+			'weeks' => $weeks,
+			'tijdvak' => $tijdvak,
+			'grossPay' => $this->euros($result->grossPayCents),
+			'loonheffing' => $this->euros($result->loonheffingCents),
+			'volksverzekeringen' => $this->euros($result->volksverzekeringenCents),
+			'zvw' => $this->euros($result->zvwCents),
+			'werknemersverzekeringen' => $this->euros($result->werknemersverzekeringenCents),
+			'nettoPay' => $this->euros($result->nettoPayCents),
+		];
+	}//end week53Part()
+
+	/**
+	 * How many periods of the period's tijdvak make a year: 12, 13 or 52. An
+	 * id PayPeriod cannot read counts as a month, as it did before
+	 * (payroll-period-edge-cases D4).
+	 *
+	 * @param string $period The period id.
+	 *
+	 * @return int
+	 *
+	 * @spec openspec/specs/payroll-period-edge-cases/spec.md#REQ-PPE-001
+	 */
+	private function periodsPerYearOf(string $period): int {
+		try {
+			return PayPeriod::parse($period)->periodsPerYear();
+		} catch (\InvalidArgumentException $e) {
+			return 12;
+		}
+	}//end periodsPerYearOf()
+
+	/**
+	 * A monthly amount in cents for the period: unchanged for a month, times
+	 * 12 over the periods per year otherwise (D4).
+	 *
+	 * @param float  $monthlyAmount The monthly amount in euros.
+	 * @param string $period        The period id.
+	 *
+	 * @return int
+	 *
+	 * @spec openspec/specs/payroll-period-edge-cases/spec.md#REQ-PPE-001
+	 */
+	private function periodCents(float $monthlyAmount, string $period): int {
+		$periodsPerYear = $this->periodsPerYearOf(period: $period);
+		if ($periodsPerYear === 12) {
+			return (int)round($monthlyAmount * 100);
+		}
+
+		return (int)round($monthlyAmount * 100 * 12 / $periodsPerYear);
+	}//end periodCents()
+
+	/**
+	 * The contracted hours of the period (52 weeks / 12 months, 13 four-week
+	 * periods or 52 weeks), which feed the effective-hourly-rate minimum-wage
+	 * checks, and the factor monthly figures were scaled by, absent on a
+	 * monthly payslip (payroll-period-edge-cases D4).
+	 *
+	 * @param array<string, mixed>|null $contract The covering contract.
+	 * @param string                    $period   The period id.
+	 *
+	 * @return array<string, float|int>
+	 *
+	 * @spec openspec/specs/payroll-period-edge-cases/spec.md#REQ-PPE-001
+	 */
+	private function tijdvakFields(?array $contract, string $period): array {
+		$fields = [];
+		$periodsPerYear = $this->periodsPerYearOf(period: $period);
+		$hoursPerWeek = ($contract['hoursPerWeek'] ?? null);
+		if (is_numeric($hoursPerWeek) === true && ((float)$hoursPerWeek) > 0.0) {
+			$fields['hoursWorked'] = round((((float)$hoursPerWeek) * 52 / $periodsPerYear), 2);
+		}
+
+		if ($periodsPerYear !== 12) {
+			$fields['tijdvakFactor'] = $periodsPerYear;
+		}
+
+		return $fields;
+	}//end tijdvakFields()
+
+	/**
+	 * A participant's pension base and employer premium (payroll-engine-port-from-shillinq
+	 * D1); none without a participation, so that payslip stays as it was.
+	 *
+	 * @param array<string, mixed> $slip The calculated slip, with `input` and `result`.
+	 *
+	 * @return array<string, float>
+	 *
+	 * @spec openspec/specs/payroll-pension-premium/spec.md#REQ-PPP-001
+	 */
+	private function pensionFields(array $slip): array {
+		if (isset($slip['input']) === false || $slip['input']->pension->isEmpty() === true) {
+			return [];
+		}
+
+		return ['pensionBase' => $this->euros($slip['result']->pensionBaseCents), 'pensionEmployer' => $this->euros($slip['result']->pensionEmployerCents)];
+	}//end pensionFields()
+
+	/**
+	 * Why a starter's or leaver's salary is lower (payroll-engine-port-from-shillinq
+	 * D3): the factor and the days it counts. None for a whole period or an
+	 * hourly employee, so that payslip stays as it was.
+	 *
+	 * @param array<string, mixed> $slip The slip, with `periodFactor`.
+	 *
+	 * @return array<string, float|string>
+	 *
+	 * @spec openspec/specs/payroll-partial-period/spec.md#REQ-PPR-001
+	 */
+	private function periodFactorFields(array $slip): array {
+		$factor = ($slip['periodFactor'] ?? null);
+		if ($factor instanceof PeriodFactor === false || $factor->isPartial() === false) {
+			return [];
+		}
+
+		return ['periodFactor' => $factor->factor, 'periodFactorFrom' => $factor->employedFrom, 'periodFactorUntil' => $factor->employedUntil];
+	}//end periodFactorFields()
+
+	/**
+	 * The share of the period the employee is employed, in calendar days
+	 * (payroll-engine-port-from-shillinq D3, O2), from the employment dates
+	 * `coversPeriod()` already gated on.
+	 *
+	 * @param array<string, mixed> $employee The Employee.
+	 * @param string               $period   The period id.
+	 *
+	 * @return PeriodFactor
+	 *
+	 * @spec openspec/specs/payroll-partial-period/spec.md#REQ-PPR-001
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) PeriodFactor::forEmployment is the pure value-object factory.
+	 */
+	private function periodFactorFor(array $employee, string $period): PeriodFactor {
+		$lastDay = $this->lastDayOf(period: $period);
+		try {
+			$firstDay = PayPeriod::parse($period)->firstDay;
+		} catch (\InvalidArgumentException $e) {
+			$firstDay = $lastDay->modify('first day of this month');
+		}
+
+		return PeriodFactor::forEmployment(startDate: (string)($employee['startDate'] ?? ''), endDate: (string)($employee['endDate'] ?? ''), periodStart: $firstDay, periodEnd: $lastDay);
+	}//end periodFactorFor()
+
+	/**
+	 * The period's last day: the month's, the fourth week's or the week's
+	 * Sunday (D4).
+	 *
+	 * @param string $period The period id.
+	 *
+	 * @return DateTimeImmutable
+	 *
+	 * @spec openspec/specs/payroll-period-edge-cases/spec.md#REQ-PPE-001
+	 */
+	private function lastDayOf(string $period): DateTimeImmutable {
+		try {
+			return PayPeriod::parse($period)->lastDay;
+		} catch (\InvalidArgumentException $e) {
+			return (new DateTimeImmutable($period . '-01'))->modify('last day of this month');
+		}
+	}//end lastDayOf()
+
+	/**
+	 * Why a period cannot be run for an administration, or null: the id must
+	 * be a period of the administration's pay frequency (monthly when it
+	 * names none).
+	 *
+	 * @param string $period           The period id.
+	 * @param string $administrationId The administration.
+	 *
+	 * @return string|null The refusal message.
+	 *
+	 * @spec openspec/specs/payroll-period-edge-cases/spec.md#REQ-PPE-001
+	 */
+	private function periodRefusal(string $period, string $administrationId): ?string {
+		$administration = $this->administrationRow(administrationId: $administrationId);
+		$frequency      = (string)($administration['payFrequency'] ?? '');
+		$week53         = (string)($administration['week53Handling'] ?? '');
+
+		try {
+			PayPeriod::forFrequency(id: $period, frequency: $frequency, week53Handling: $week53);
+		} catch (\InvalidArgumentException $e) {
+			return 'Ongeldige periode "' . $period . '": ' . $e->getMessage();
+		}
+
+		return null;
+	}//end periodRefusal()
+
+	/**
+	 * Split the run's wage costs over cost centres and projects; a failing
+	 * allocation is logged and never fails the run, and the journal then
+	 * books the totals without codes (payroll-cost-allocation D3, D4).
+	 *
+	 * @param string                     $runId            The run.
+	 * @param string                     $period           The run's period.
+	 * @param string                     $administrationId The run's administration.
+	 * @param list<array<string, mixed>> $payslips         Per saved payslip: id, employee, gross and charges in cents.
+	 *
+	 * @return int|null The lines written, or null without the allocation.
+	 *
+	 * @spec openspec/specs/payroll-cost-allocation/spec.md#REQ-PCA-001
+	 */
+	private function allocateCosts(string $runId, string $period, string $administrationId, array $payslips): ?int {
+		if ($this->costAllocation === null) {
+			return null;
+		}
+
+		try {
+			return $this->costAllocation->allocateRun(runId: $runId, period: $period, administrationId: $administrationId, payslips: $payslips);
+		} catch (\Throwable $e) {
+			$this->logger->error('PayrollRunService: the cost allocation of run ' . $runId . ' failed: ' . $e->getMessage());
+			return null;
+		}
+	}//end allocateCosts()
+
+	/**
+	 * The payslip fields of the claims-and-allowances fold; the net pay is
+	 * restated only when the fold added to it (payroll-expenses-and-allowances D2).
+	 *
+	 * @param array<string, mixed>|null $fold     The fold, or null without the service.
+	 * @param int                       $netCents The final net pay, in cents.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/payroll-expenses-and-allowances/spec.md#REQ-PEA-001
+	 */
+	private function expenseFields(?array $fold, int $netCents): array {
+		if ($fold === null || $this->expenses === null) {
+			return [];
+		}
+
+		$fields = $this->expenses->payslipFields($fold);
+		if (((int)$fold['claimCents'] + (int)$fold['untaxedCents']) > 0) {
+			$fields['nettoPay'] = $this->euros($netCents);
+		}
+
+		return $fields;
+	}//end expenseFields()
+
+	/**
+	 * The payslip fields that say what hours and overtime were paid; none
+	 * when no timesheet was paid, so such a payslip stays as it was.
+	 *
+	 * @param array<string, mixed>|null $hoursPay The hours fold, or null.
+	 * @param bool                      $salaried Whether the employee has a monthly salary.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/time-hours-and-overtime-to-payroll/spec.md#REQ-HTP-003
+	 */
+	private function hoursPayFields(?array $hoursPay, bool $salaried): array {
+		if ($hoursPay === null) {
+			return [];
+		}
+
+		$fields = [
+			'hoursPaid' => ($salaried === true ? null : (float)$hoursPay['hoursPaid']),
+			'hourlyPay' => ($salaried === true ? null : round($hoursPay['hourlyCents'] / 100, 2)),
+			'overtimeHours' => (float)$hoursPay['overtimeHours'],
+			'overtimePay' => round($hoursPay['overtimeCents'] / 100, 2),
+			'overtimeSurchargeUnresolved' => (bool)$hoursPay['surchargeUnresolved'],
+			'timesheetIds' => $hoursPay['timesheetIds'],
+		];
+		if ($salaried === false) {
+			$fields['hoursWorked'] = (float)$hoursPay['hoursPaid'];
+		}
+
+		return $fields;
+	}//end hoursPayFields()
+
+	/**
+	 * The hours one paid timesheet credits as time off (0 when none).
+	 *
+	 * @param array<string, mixed> $hoursPay    The hours fold.
+	 * @param string               $timesheetId The timesheet.
+	 *
+	 * @return float
+	 */
+	private function creditFor(array $hoursPay, string $timesheetId): float {
+		foreach ((array)($hoursPay['timeCredits'] ?? []) as $credit) {
+			if ($credit['timesheetId'] === $timesheetId) {
+				return (float)$credit['hours'];
+			}
+		}
+
+		return 0.0;
+	}//end creditFor()
 
 	/**
 	 * Build the Payslip payload for one computed employee (design.md D4
@@ -646,25 +1900,25 @@ class PayrollRunService {
 	 * is a denormalized copy of `Employee.isDga` (dga-payroll-mode), so a
 	 * payslip records WHY werknemersverzekeringen reads zero.
 	 *
-	 * @param string $runId The PayrollRun id.
-	 * @param array<string, mixed> $employee The Employee.
-	 * @param array<string, mixed> $contract The covering EmploymentContract.
-	 * @param string $period Wage period (YYYY-MM).
-	 * @param CalculationResult $result The calculator output.
+	 * @param array<string, mixed> $state The run state (`runId`, `period`).
+	 * @param array<string, mixed> $slip  The slip in progress: the `employee`, the covering `contract` and the calculator `result`.
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/payroll-core-engine/specs/payroll-core-engine/spec.md#REQ-PCE-005
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-005
 	 * @spec openspec/specs/dga-payroll-mode/spec.md#REQ-DGA-001
+	 * @spec openspec/specs/payroll-pension-premium/spec.md#REQ-PPP-001
+	 * @spec openspec/specs/payroll-partial-period/spec.md#REQ-PPR-001
 	 */
-	private function payslipPayload(string $runId, array $employee, array $contract, string $period, CalculationResult $result): array {
+	private function payslipPayload(array $state, array $slip): array {
+		['employee' => $employee, 'contract' => $contract, 'result' => $result] = $slip;
 		$nextcloudUserId = trim((string)($employee['nextcloudUserId'] ?? ''));
 
 		$payload = [
 			'employeeId' => $this->idOf($employee),
 			'userId' => ($nextcloudUserId === '' ? null : $nextcloudUserId),
-			'payrollRunId' => $runId,
-			'period' => $period,
+			'payrollRunId' => $state['runId'],
+			'period' => $state['period'],
 			'jurisdiction' => 'NL',
 			'currency' => 'EUR',
 			'grossPay' => $this->euros($result->grossPayCents),
@@ -684,7 +1938,7 @@ class PayrollRunService {
 			'wkrUsed' => 0.0,
 			'wkrVrijeRuimteRemaining' => 0.0,
 			'wkrExcess' => 0.0,
-			'pensionContribution' => 0.0,
+			'pensionContribution' => $this->euros($result->pensionEmployeeCents),
 			'statementProvided' => true,
 			'showsGrossWage' => true,
 			'showsDeductionBasis' => true,
@@ -692,15 +1946,84 @@ class PayrollRunService {
 			'showsEmployerEmployeeIds' => true,
 		];
 
-		$hoursPerWeek = ($contract['hoursPerWeek'] ?? null);
-		if (is_numeric($hoursPerWeek) === true && ((float)$hoursPerWeek) > 0.0) {
-			// Contracted monthly hours (52 weeks / 12 months) — feeds the
-			// effective-hourly-rate minimum-wage checks.
-			$payload['hoursWorked'] = round((((float)$hoursPerWeek) * 52 / 12), 2);
+		$payload = array_merge($payload, $this->tijdvakFields($contract, $state['period']), $this->periodFactorFields($slip), $this->pensionFields($slip));
+
+		if (isset($slip['week53']) === true) {
+			// Extended period 13 (D3): the amounts above are the sum of these two.
+			$payload['week53'] = [
+				'fourWeeks' => $this->week53Part(result: $slip['week53']['fourWeeks'], tijdvak: PayPeriod::TIJDVAK_VIERWEKEN, weeks: '49-52'),
+				'week' => $this->week53Part(result: $slip['week53']['week'], tijdvak: PayPeriod::TIJDVAK_WEEK, weeks: '53'),
+			];
 		}
 
-		return $payload;
+		return array_merge($payload, self::reservationFields(result: $result), self::reserveFoldFields(fold: ($slip['reservations'] ?? null)));
 	}//end payslipPayload()
+
+	/**
+	 * The net pay when an untaxed IKB goal is paid with it
+	 * (payroll-reservation-payouts D8): after the calculation, like an
+	 * untaxed allowance, and before the garnishment.
+	 *
+	 * @param array<string, mixed> $slip The calculated slip.
+	 *
+	 * @return array<string, float>
+	 *
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-individual-choice-budget-shall-accrue-and-be-spent-by-approved-request-req-rsp-004
+	 */
+	private function reserveNetFields(array $slip): array {
+		if ((int)($slip['reservations']['untaxedCents'] ?? 0) <= 0) {
+			return [];
+		}
+
+		return ['nettoPay' => $this->euros(($slip['nettoPaySoFarCents'] - $slip['loonbeslagDeductionCents']))];
+	}//end reserveNetFields()
+
+	/**
+	 * The annual wage, IKB accrual and untaxed IKB payment of a payslip, only
+	 * when they carry an amount (payroll-reservation-payouts D3, D8).
+	 *
+	 * @param array<string, mixed>|null $fold The reservation fold.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-individual-choice-budget-shall-accrue-and-be-spent-by-approved-request-req-rsp-004
+	 */
+	private static function reserveFoldFields(?array $fold): array {
+		$fields = [];
+		foreach (['annualWageReferenceCents' => 'annualWageReference', 'ikbAccruedCents' => 'ikbAccrued', 'untaxedCents' => 'ikbUntaxedPayment'] as $key => $field) {
+			if ((int)($fold[$key] ?? 0) > 0) {
+				$fields[$field] = round(((int)$fold[$key] / 100), 2);
+			}
+		}
+
+		return $fields;
+	}//end reserveFoldFields()
+
+	/**
+	 * The special-payment and end-of-year fields of a payslip, present only
+	 * when they carry an amount, so a payslip without them is stored exactly
+	 * as before (payroll-reservation-payouts REQ-RSP-001).
+	 *
+	 * @param CalculationResult $result The calculation.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-engine-shall-tax-a-special-payment-at-the-special-rate-req-rsp-001
+	 */
+	private static function reservationFields(CalculationResult $result): array {
+		$fields = [];
+		if ($result->specialPaymentCents > 0) {
+			$fields['specialPayment'] = round(($result->specialPaymentCents / 100), 2);
+			$fields['specialTaxRate'] = $result->specialTaxRate;
+			$fields['specialLoonheffing'] = round(($result->specialLoonheffingCents / 100), 2);
+		}
+
+		if ($result->eindejaarsuitkeringReservedCents > 0) {
+			$fields['eindejaarsuitkeringReserved'] = round(($result->eindejaarsuitkeringReservedCents / 100), 2);
+		}
+
+		return $fields;
+	}//end reservationFields()
 
 	/**
 	 * Upsert one engine Payslip: update the existing (payrollRunId,
@@ -730,9 +2053,10 @@ class PayrollRunService {
 
 		$saved = $this->objectService()->saveObject(
 			object: $payload,
-			register: $this->register(),
-			schema: 'Payslip',
-			uuid: $uuid,
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: $this->register(), schema: 'Payslip'),
+				uuid: $uuid
+			),
 			_rbac: false,
 			_multitenancy: false
 		);
@@ -787,9 +2111,11 @@ class PayrollRunService {
 	}//end findRun()
 
 	/**
-	 * This run's existing ENGINE payslips (payrollRunId === $runId), keyed by
-	 * employeeId — the upsert/orphan-cleanup index. Payslips with a different
-	 * or null payrollRunId are never included (design.md D4).
+	 * This run's existing ENGINE salary payslips (payrollRunId === $runId),
+	 * keyed by employeeId — the upsert/orphan-cleanup index. Payslips with a
+	 * different or null payrollRunId are never included (design.md D4), and
+	 * neither are benefit payslips, which are keyed by their entitlement
+	 * (payroll-special-regimes D1).
 	 *
 	 * @param string $runId The PayrollRun id.
 	 *
@@ -802,7 +2128,7 @@ class PayrollRunService {
 		}
 
 		foreach ($this->loadAll('Payslip') as $payslip) {
-			if ((string)($payslip['payrollRunId'] ?? '') !== $runId) {
+			if ((string)($payslip['payrollRunId'] ?? '') !== $runId || trim((string)($payslip['benefitEntitlementId'] ?? '')) !== '') {
 				continue;
 			}
 
@@ -816,55 +2142,336 @@ class PayrollRunService {
 	}//end enginePayslipsByEmployeeId()
 
 	/**
-	 * All EmploymentContracts, indexed by every employee-reference key
-	 * (the netpay three-way convention: contracts may reference the employee
-	 * by object id, slug, or employeeNumber). Each key maps to the LIST of
-	 * that employee's contracts.
+	 * This run's existing benefit payslips, keyed by their benefit
+	 * entitlement — the upsert/orphan-cleanup index of the benefit pass
+	 * (payroll-special-regimes D1: the payslip key is
+	 * `(payrollRunId, employeeId, benefitEntitlementId)`).
 	 *
-	 * @return array<string, array<int, array<string, mixed>>>
+	 * @param string $runId The PayrollRun id.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 *
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
-	private function contractsByEmployeeKey(): array {
+	private function benefitPayslipsByEntitlementId(string $runId): array {
 		$out = [];
-		foreach ($this->loadAll('EmploymentContract') as $contract) {
-			$key = trim((string)($contract['employeeId'] ?? ''));
-			if ($key !== '') {
-				$out[$key][] = $contract;
+		if ($runId === '') {
+			return $out;
+		}
+
+		foreach ($this->loadAll('Payslip') as $payslip) {
+			$entitlementId = trim((string)($payslip['benefitEntitlementId'] ?? ''));
+			if ((string)($payslip['payrollRunId'] ?? '') === $runId && $entitlementId !== '') {
+				$out[$entitlementId] = $payslip;
 			}
 		}
 
 		return $out;
-	}//end contractsByEmployeeKey()
+	}//end benefitPayslipsByEntitlementId()
 
 	/**
-	 * The employee's contract covering the period, resolved via the id/slug/
-	 * employeeNumber keys, or null when none covers it.
+	 * The benefit pass: one payslip per active entitlement covering the
+	 * period, next to any salary payslip of the same person, whether or not
+	 * the person is still employed (payroll-special-regimes D1).
 	 *
-	 * @param array<string, mixed> $employee The Employee.
-	 * @param array<string, array<int, array<string, mixed>>> $contractsByEmployeeKey The contract index.
-	 * @param string $period Wage period (YYYY-MM).
+	 * @param array<string, mixed>             $state     The run state.
+	 * @param array<int, array<string, mixed>> $employees Every Employee row.
 	 *
-	 * @return array<string, mixed>|null
+	 * @return array<string, mixed>|null A failed outcome, or null.
+	 *
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
-	private function coveringContract(array $employee, array $contractsByEmployeeKey, string $period): ?array {
-		$keys = array_filter(
-			[
-				$this->idOf($employee),
-				(string)($employee['@self']['slug'] ?? ''),
-				trim((string)($employee['employeeNumber'] ?? '')),
-			],
-			static fn (string $key): bool => $key !== ''
-		);
+	private function payBenefits(array &$state, array $employees): ?array {
+		$byKey = $this->employeesByKey(employees: $employees);
+		foreach ($this->loadAll('BenefitEntitlement') as $entitlement) {
+			if (BenefitEntitlementPay::paysIn(entitlement: $entitlement, period: $state['period'], administrationId: $state['administrationId']) === false) {
+				continue;
+			}
 
-		foreach ($keys as $key) {
-			foreach (($contractsByEmployeeKey[$key] ?? []) as $contract) {
-				if ($this->coversPeriod((string)($contract['startDate'] ?? ''), (string)($contract['endDate'] ?? ''), $period) === true) {
-					return $contract;
-				}
+			$employee = ($byKey[trim((string)($entitlement['employeeId'] ?? ''))] ?? null);
+			$slip = $this->benefitSlip(state: $state, entitlement: $entitlement, employee: $employee);
+			if ($slip['skip'] !== null) {
+				$state['skipped'][] = ['employee' => $slip['label'], 'employeeId' => $slip['employeeId'], 'reason' => $slip['skip']];
+				continue;
+			}
+
+			$failed = $this->recordBenefitSlip(state: $state, slip: $slip);
+			if ($failed !== null) {
+				return $failed;
 			}
 		}
 
 		return null;
-	}//end coveringContract()
+	}//end payBenefits()
+
+	/**
+	 * The employees by every key a benefit entitlement may name them by.
+	 *
+	 * @param array<int, array<string, mixed>> $employees The employees.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 *
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
+	 */
+	private function employeesByKey(array $employees): array {
+		$byKey = [];
+		foreach ($employees as $employee) {
+			foreach ($this->employeeKeys($employee) as $key) {
+				$byKey[$key] = $employee;
+			}
+		}
+
+		return $byKey;
+	}//end employeesByKey()
+
+	/**
+	 * One entitlement's benefit slip: its regime, gross and calculation, or
+	 * the reason it is not paid this run.
+	 *
+	 * @param array<string, mixed>      $state       The run state.
+	 * @param array<string, mixed>      $entitlement The BenefitEntitlement row.
+	 * @param array<string, mixed>|null $employee    The person, when found.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
+	 */
+	private function benefitSlip(array $state, array $entitlement, ?array $employee): array {
+		$slip = [
+			'entitlement' => $entitlement,
+			'entitlementId' => $this->idOf($entitlement),
+			'employee' => ($employee ?? []),
+			'employeeId' => ($employee === null ? trim((string)($entitlement['employeeId'] ?? '')) : $this->idOf($employee)),
+			'label' => ($employee === null ? 'uitkering ' . $this->idOf($entitlement) : $this->employeeLabel($employee)),
+			'contract' => null,
+			'regimeKey' => BenefitEntitlementPay::regimeOfEntitlement($entitlement),
+		];
+		$slip['skip'] = $this->benefitSkipReason(state: $state, slip: $slip);
+		if ($slip['skip'] !== null) {
+			return $slip;
+		}
+
+		$slip['regime'] = BenefitEntitlementPay::readRegime(tables: $state['tables'], regime: (string)$slip['regimeKey'], wageKind: BenefitEntitlementPay::wageKindOf($slip['entitlement']))['regime'];
+		$slip['grossCents'] = BenefitEntitlementPay::grossFor(entitlement: $entitlement, period: $state['period'])['cents'];
+		$slip['special'] = null;
+		if (BenefitEntitlementPay::isLumpSum(entitlement: $entitlement) === true) {
+			// D4: a lump sum is the special payment of the special-rate path,
+			// never a monthly wage.
+			$slip['special'] = $this->lumpSumPayment(state: $state, slip: $slip);
+			$slip['grossCents'] = 0;
+			if ($slip['special'] === null) {
+				$slip['skip'] = 'lump-sum-no-annual-wage (geen jaarloon om het bijzonder tarief van de uitkering ineens mee te kiezen)';
+				return $slip;
+			}
+		}
+
+		$slip['input'] = $this->benefitInput(state: $state, slip: $slip);
+		$slip['result'] = $this->calculator->calculate($slip['input'], $state['tables']);
+
+		return $slip;
+	}//end benefitSlip()
+
+	/**
+	 * Why a benefit slip is not paid: no person, an unknown kind, a lump sum
+	 * without its term, no amount, an unverified regime, or no verified
+	 * identity.
+	 *
+	 * @param array<string, mixed> $state The run state.
+	 * @param array<string, mixed> $slip  The benefit slip so far.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
+	 */
+	private function benefitSkipReason(array $state, array $slip): ?string {
+		return ($this->benefitKindSkipReason(slip: $slip) ?? $this->benefitPaySkipReason(state: $state, slip: $slip));
+	}//end benefitSkipReason()
+
+	/**
+	 * Why a benefit cannot be paid by this run at all: no person, an unknown
+	 * kind of benefit, or a lump sum without the months it covers.
+	 *
+	 * @param array<string, mixed> $slip The benefit slip.
+	 *
+	 * @return string|null The reason, or null.
+	 *
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
+	 */
+	private function benefitKindSkipReason(array $slip): ?string {
+		$entitlement = $slip['entitlement'];
+		if ($slip['employee'] === []) {
+			return 'no-person (de uitkering verwijst naar geen bekende persoon)';
+		}
+
+		if ($slip['regimeKey'] === null) {
+			return 'unknown-benefit (onbekende soort uitkering)';
+		}
+
+		if (BenefitEntitlementPay::isLumpSum(entitlement: $entitlement) === true && BenefitEntitlementPay::monthsCovered(entitlement: $entitlement) === null) {
+			// D4: the final-levy threshold counts once per month the lump sum
+			// covers, so a lump sum without its term cannot be levied.
+			return 'lump-sum-no-term (een uitkering ineens vraagt een begin- en einddatum: de drempel telt per maand die zij dekt)';
+		}
+
+		return null;
+	}//end benefitKindSkipReason()
+
+	/**
+	 * Why this period's benefit cannot be paid: no amount, an unverified
+	 * regime, or no verified identity.
+	 *
+	 * @param array<string, mixed> $state The run state.
+	 * @param array<string, mixed> $slip  The benefit slip.
+	 *
+	 * @return string|null The reason, or null.
+	 *
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
+	 */
+	private function benefitPaySkipReason(array $state, array $slip): ?string {
+		$amount = BenefitEntitlementPay::grossFor(entitlement: $slip['entitlement'], period: $state['period']);
+		if ($amount['reason'] !== null) {
+			return $amount['reason'];
+		}
+
+		$reason = BenefitEntitlementPay::readRegime(tables: $state['tables'], regime: (string)$slip['regimeKey'], wageKind: BenefitEntitlementPay::wageKindOf($slip['entitlement']))['reason'];
+		if ($reason !== null) {
+			return $reason;
+		}
+
+		$employee = $slip['employee'];
+		if (trim((string)($employee['bsn'] ?? '')) === '' || ($employee['identityDocumentVerified'] ?? false) !== true) {
+			return 'anoniementarief-precondition (BSN/ID-verificatie ontbreekt; 52%-tarief: fast-follow)';
+		}
+
+		return null;
+	}//end benefitPaySkipReason()
+
+	/**
+	 * The calculation input of a benefit: the regime's table colour,
+	 * insurances and Zvw mode, and for an early-retirement benefit its
+	 * final-levy threshold and rate. A lump sum is the special payment, and
+	 * its threshold counts once per month it covers (D4).
+	 *
+	 * @param array<string, mixed> $state The run state.
+	 * @param array<string, mixed> $slip  The benefit slip.
+	 *
+	 * @return CalculationInput
+	 *
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
+	 * @spec openspec/specs/payroll-special-regimes/spec.md#scenario-a-lump-sum-at-the-special-rate
+	 */
+	private function benefitInput(array $state, array $slip): CalculationInput {
+		$employee = $slip['employee'];
+		$regime = $slip['regime'];
+		$thresholdMonths = ($slip['special'] === null ? 1 : (int)BenefitEntitlementPay::monthsCovered(entitlement: $slip['entitlement']));
+
+		return new CalculationInput(
+			wage: new CalculationWage(grossMonthlySalaryCents: $slip['grossCents'], dateOfBirth: (($employee['dateOfBirth'] ?? null) !== null ? (string)$employee['dateOfBirth'] : null), period: $state['period'], jurisdiction: $state['jurisdiction']),
+			levies: new CalculationLevies(
+				wageTax: new WageTaxElection(taxTableColor: (string)$regime['taxTableColor'], loonheffingskortingToegepast: (($employee['loonheffingskortingToegepast'] ?? true) === true)),
+				insurance: new InsuranceTariffs(awfTariff: 'low', aofTariff: $state['aofTariff'], whkPercentage: $state['whkPercentage'], verzekeringsplichtig: ($regime['werknemersverzekeringen'] === true), zvwMode: (string)$regime['zvwMode']),
+				rvuThresholdCents: ((int)$regime['thresholdPerMonthCents'] * $thresholdMonths),
+				rvuFinalLevyRate: (float)$regime['finalLevyRate']
+			),
+			special: $slip['special']
+		);
+	}//end benefitInput()
+
+	/**
+	 * A lump sum as the special payment: its amount, and the annual wage that
+	 * selects its special rate by the reservation payouts' rule (the person's
+	 * payslips of the previous calendar year when all twelve months have one,
+	 * otherwise their regular monthly wage times twelve plus holiday
+	 * allowance). Null when there is no annual wage to select the rate with.
+	 *
+	 * @param array<string, mixed> $state The run state.
+	 * @param array<string, mixed> $slip  The benefit slip, with its gross in cents.
+	 *
+	 * @return SpecialPayment|null
+	 *
+	 * @spec openspec/specs/payroll-special-regimes/spec.md#scenario-a-lump-sum-at-the-special-rate
+	 */
+	private function lumpSumPayment(array $state, array $slip): ?SpecialPayment {
+		$employeeId = (string)$slip['employeeId'];
+		$history = array_values(
+			array_filter(
+				$this->loadAll('Payslip'),
+				static fn (array $payslip): bool => (string)($payslip['employeeId'] ?? '') === $employeeId
+			)
+		);
+		$reference = (new ReservationPayoutService())->annualWageReference(
+			payslips: $history,
+			wage: [
+				'period' => (string)$state['period'],
+				'regularWageCents' => (int)round(((float)($slip['employee']['grossMonthlySalary'] ?? 0)) * 100),
+				'holidayRatePercent' => $state['tables']->vakantiebijslagRate(),
+			]
+		);
+		if ($reference <= 0) {
+			return null;
+		}
+
+		return new SpecialPayment(specialPaymentCents: (int)$slip['grossCents'], annualWageReferenceCents: $reference);
+	}//end lumpSumPayment()
+
+	/**
+	 * Save one benefit payslip, keyed by its entitlement, and tally it.
+	 *
+	 * @param array<string, mixed> $state The run state.
+	 * @param array<string, mixed> $slip  The calculated benefit slip.
+	 *
+	 * @return array<string, mixed>|null A failed outcome, or null.
+	 *
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
+	 */
+	private function recordBenefitSlip(array &$state, array $slip): ?array {
+		$payload = array_merge(
+			$this->payslipPayload($state, $slip),
+			['benefitEntitlementId' => $slip['entitlementId']],
+			$this->regimeFields(regimeKey: $slip['regimeKey'], result: $slip['result']),
+			self::reserveFoldFields(fold: ($slip['special'] === null ? null : ['annualWageReferenceCents' => $slip['special']->annualWageReferenceCents]))
+		);
+		$payload['engineInputSnapshot'] = $slip['input']->toArray();
+
+		try {
+			$saved = $this->savePayslip($payload, ($state['existingBenefits'][$slip['entitlementId']] ?? null));
+			unset($state['existingBenefits'][$slip['entitlementId']]);
+		} catch (\Throwable $e) {
+			$this->logger->error('PayrollRunService: kon uitkeringsstrook niet opslaan voor ' . $slip['label'] . ': ' . $e->getMessage());
+			return $this->outcome($state['runId'], $state['period'], $state['administrationId'], 'failed', 'Opslaan van de uitkeringsstrook voor ' . $slip['label'] . ' is mislukt: ' . $e->getMessage());
+		}
+
+		$slip['payslipId'] = $this->idOf($saved);
+		$slip['retroAdjustment'] = self::NO_RETRO_ADJUSTMENT;
+		$slip['nettoPaySoFarCents'] = $slip['result']->nettoPayCents;
+		$slip['loonbeslagDeductionCents'] = 0;
+		$slip['expenseNetCents'] = 0;
+		$this->tallySlip(state: $state, slip: $slip);
+
+		return null;
+	}//end recordBenefitSlip()
+
+	/**
+	 * The payslip fields of a special regime: its key and the RVU final levy.
+	 * An ordinary payslip gets none, so its payload is unchanged.
+	 *
+	 * @param string|null       $regimeKey The regime, or null.
+	 * @param CalculationResult $result    The calculation.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
+	 */
+	private function regimeFields(?string $regimeKey, CalculationResult $result): array {
+		if ($regimeKey === null) {
+			return [];
+		}
+
+		return [
+			'specialRegime' => $regimeKey,
+			'rvuEindheffing' => $this->euros($result->rvuFinalLevyCents),
+		];
+	}//end regimeFields()
 
 	/**
 	 * All open (gemeld) SickLeaveCases, indexed by every employee-reference
@@ -952,14 +2559,8 @@ class PayrollRunService {
 		$hoursPerWeek = ($contract['hoursPerWeek'] ?? null);
 
 		return new SickPayInput(
-			referenceWageCents: $grossMonthlySalaryCents,
-			aangepastLoonCents: (is_numeric($aangepastLoon) === true ? (int)round(((float)$aangepastLoon) * 100) : 0),
-			loondoorbetalingPercentage: (float)($case['loondoorbetalingPercentage'] ?? 70),
-			yearOne: $this->isYearOne($firstSickDay, $period),
-			wachtdag: (($case['wachtdag'] ?? false) === true),
-			firstSickDayInPeriod: $this->coversPeriod($firstSickDay, $firstSickDay, $period),
-			contractHoursPerWeek: (is_numeric($hoursPerWeek) === true ? (float)$hoursPerWeek : self::FULLTIME_HOURS_PER_WEEK),
-			fulltimeHoursPerWeek: self::FULLTIME_HOURS_PER_WEEK
+			wage: new SickPayWage(referenceWageCents: $grossMonthlySalaryCents, aangepastLoonCents: (is_numeric($aangepastLoon) === true ? (int)round(((float)$aangepastLoon) * 100) : 0), loondoorbetalingPercentage: (float)($case['loondoorbetalingPercentage'] ?? 70)),
+			circumstances: new SickPayCircumstances(timing: new SickPayTiming(yearOne: $this->isYearOne($firstSickDay, $period), wachtdag: (($case['wachtdag'] ?? false) === true), firstSickDayInPeriod: $this->coversPeriod($firstSickDay, $firstSickDay, $period)), hours: new SickPayHours(contractHoursPerWeek: (is_numeric($hoursPerWeek) === true ? (float)$hoursPerWeek : self::FULLTIME_HOURS_PER_WEEK), fulltimeHoursPerWeek: self::FULLTIME_HOURS_PER_WEEK))
 		);
 
 	}//end sickPayInputFor()
@@ -979,7 +2580,7 @@ class PayrollRunService {
 	 */
 	private function isYearOne(string $firstSickDay, string $period): bool {
 		try {
-			$periodStart = new DateTimeImmutable($period . '-01');
+			$periodStart = PayPeriod::parse($period)->firstDay;
 			$day = new DateTimeImmutable($firstSickDay);
 		} catch (\Throwable $e) {
 			return false;
@@ -1047,7 +2648,7 @@ class PayrollRunService {
 	 *
 	 * @return array<string, array<int, array<string, mixed>>>
 	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/fleet-bijtelling/spec.md#REQ-FLEET-003
+	 * @spec openspec/specs/fleet-bijtelling/spec.md#REQ-FLEET-003
 	 */
 	private function openAssetAssignmentsByEmployeeKey(): array {
 		$out = [];
@@ -1077,7 +2678,7 @@ class PayrollRunService {
 	 *
 	 * @return array<string, mixed>|null
 	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/fleet-bijtelling/spec.md#REQ-FLEET-003
+	 * @spec openspec/specs/fleet-bijtelling/spec.md#REQ-FLEET-003
 	 */
 	private function openVehicleAssignmentFor(array $employee, array $assetAssignmentsByEmployeeKey, array $vehicleAssetsById, string $period): ?array {
 		$keys = array_filter(
@@ -1113,7 +2714,7 @@ class PayrollRunService {
 	 *
 	 * @return array<string, array<string, mixed>>
 	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/fleet-bijtelling/spec.md#REQ-FLEET-003
+	 * @spec openspec/specs/fleet-bijtelling/spec.md#REQ-FLEET-003
 	 */
 	private function vehicleAssetsById(): array {
 		$out = [];
@@ -1153,9 +2754,9 @@ class PayrollRunService {
 	 *
 	 * @return int The monthly bijtelling, in cents (0 when there is no Asset, no numeric listPrice, or no headroom above employeeContribution).
 	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/fleet-bijtelling/spec.md#REQ-FLEET-003
+	 * @spec openspec/specs/fleet-bijtelling/spec.md#REQ-FLEET-003
 	 */
-	private function bijtellingCentsFor(?array $asset, array $assignment, TaxTables $tables): int {
+	private function bijtellingCentsFor(?array $asset, array $assignment, TaxTables $tables, string $period): int {
 		if ($asset === null) {
 			return 0;
 		}
@@ -1182,7 +2783,8 @@ class PayrollRunService {
 		$employeeContribution = ($assignment['employeeContribution'] ?? 0);
 		$employeeContributionCents = is_numeric($employeeContribution) === true ? (int)round(((float)$employeeContribution) * 100) : 0;
 
-		return max(0, ((int)round($baseCents / 12)) - $employeeContributionCents);
+		// The yearly bijtelling over the period's share of the year (D4).
+		return max(0, ((int)round($baseCents / $this->periodsPerYearOf(period: $period))) - $employeeContributionCents);
 	}//end bijtellingCentsFor()
 
 	/**
@@ -1199,7 +2801,7 @@ class PayrollRunService {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/archive/2026-08-20-hrmq-asset-fleet-merge/specs/fleet-bijtelling/spec.md#REQ-FLEET-003
+	 * @spec openspec/specs/fleet-bijtelling/spec.md#REQ-FLEET-003
 	 */
 	private function bijtellingFields(?array $assetAssignment, int $bijtellingCents): array {
 		if ($assetAssignment === null) {
@@ -1230,7 +2832,7 @@ class PayrollRunService {
 	 *
 	 * @return int|null The exemption in cents, or null when not applicable.
 	 *
-	 * @spec openspec/changes/30-procent-regeling/specs/30-procent-regeling/spec.md#REQ-30P-003
+	 * @spec openspec/specs/30-procent-regeling/spec.md#REQ-30P-003
 	 */
 	private function thirtyPercentExemptionCentsFor(array $employee, int $grossCents, TaxTables $tables): ?int {
 		if (($employee['thirtyPercentRulingGranted'] ?? false) !== true) {
@@ -1259,7 +2861,7 @@ class PayrollRunService {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/30-procent-regeling/specs/30-procent-regeling/spec.md#REQ-30P-003
+	 * @spec openspec/specs/30-procent-regeling/spec.md#REQ-30P-003
 	 */
 	private function thirtyPercentRulingFields(?int $exemptionCents): array {
 		return [
@@ -1269,7 +2871,7 @@ class PayrollRunService {
 	}//end thirtyPercentRulingFields()
 
 	/**
-	 * Every employee's summed `deltaNet` (cents) across `applied`
+	 * Every employee's summed retro deltas (cents) across `applied`
 	 * PayrollAdjustments whose `settlementPeriod` equals this run's period
 	 * (retro-adjustments design.md D4) -- the current-run-only folding index.
 	 * `draft` adjustments and adjustments settling a different period are
@@ -1277,11 +2879,23 @@ class PayrollRunService {
 	 * empty map when the PayrollAdjustment schema does not exist yet in the
 	 * register (the two changes may land in either order).
 	 *
+	 * Per employee: `net` (summed `deltaNet`, folded into nettoPay) and the
+	 * cost side of the same payout (humaniq#514): `gross` (`deltaGross`),
+	 * `loonheffing` (`deltaLoonheffing`) and `employerCharges` (`deltaZvw` +
+	 * `deltaWerknemersverzekeringen`). An adjustment without a numeric
+	 * `deltaGross` books `deltaNet + deltaLoonheffing` as its gross, so a net
+	 * payout never reaches the run without a matching cost.
+	 *
 	 * @param string $period Wage period (YYYY-MM).
 	 *
-	 * @return array<string, int>
+	 * Each employee's entry also lists the adjustments it summed, as
+	 * `sources` of `{sourceId, cents}` (net), without changing the totals
+	 * (payroll-mutation-lineage D2).
 	 *
-	 * @spec openspec/changes/retro-adjustments/specs/retro-adjustments/spec.md#REQ-RETRO-004
+	 * @return array<string, array{net: int, gross: int, loonheffing: int, employerCharges: int, sources: list<array{sourceId: string, cents: int}>}>
+	 *
+	 * @spec openspec/specs/retro-adjustments/spec.md#REQ-RETRO-004
+	 * @spec openspec/changes/archive/2026-11-24-payroll-mutation-lineage/tasks.md#task-2.1
 	 */
 	private function appliedRetroAdjustmentsByEmployeeId(string $period): array {
 		$out = [];
@@ -1299,14 +2913,42 @@ class PayrollRunService {
 				continue;
 			}
 
-			$deltaNet = ($adjustment['deltaNet'] ?? 0);
-			$cents = is_numeric($deltaNet) === true ? (int)round(((float)$deltaNet) * 100) : 0;
+			$netCents = $this->centsOrZero($adjustment['deltaNet'] ?? null);
+			$loonheffingCents = $this->centsOrZero($adjustment['deltaLoonheffing'] ?? null);
+			$grossCents = ($netCents + $loonheffingCents);
+			if (is_numeric($adjustment['deltaGross'] ?? null) === true) {
+				$grossCents = $this->centsOrZero($adjustment['deltaGross']);
+			}
 
-			$out[$employeeId] = (($out[$employeeId] ?? 0) + $cents);
-		}
+			$chargesCents = ($this->centsOrZero($adjustment['deltaZvw'] ?? null) + $this->centsOrZero($adjustment['deltaWerknemersverzekeringen'] ?? null));
+
+			$current = ($out[$employeeId] ?? self::NO_RETRO_ADJUSTMENT);
+			$out[$employeeId] = [
+				'net' => ($current['net'] + $netCents),
+				'gross' => ($current['gross'] + $grossCents),
+				'loonheffing' => ($current['loonheffing'] + $loonheffingCents),
+				'employerCharges' => ($current['employerCharges'] + $chargesCents),
+				'sources' => array_merge($current['sources'], [['sourceId' => $this->idOf($adjustment), 'cents' => $netCents]]),
+			];
+		}//end foreach
 
 		return $out;
 	}//end appliedRetroAdjustmentsByEmployeeId()
+
+	/**
+	 * A stored euro amount as integer cents; anything non-numeric is 0.
+	 *
+	 * @param mixed $value The stored value.
+	 *
+	 * @return int
+	 */
+	private function centsOrZero(mixed $value): int {
+		if (is_numeric($value) === false) {
+			return 0;
+		}
+
+		return (int)round(((float)$value) * 100);
+	}//end centsOrZero()
 
 	/**
 	 * The retroAdjustment + (adjusted) nettoPay Payslip fields to merge onto
@@ -1319,7 +2961,7 @@ class PayrollRunService {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/retro-adjustments/specs/retro-adjustments/spec.md#REQ-RETRO-004
+	 * @spec openspec/specs/retro-adjustments/spec.md#REQ-RETRO-004
 	 */
 	private function retroAdjustmentFields(int $retroAdjustmentCents, int $nettoPayCents): array {
 		if ($retroAdjustmentCents === 0) {
@@ -1334,23 +2976,25 @@ class PayrollRunService {
 	}//end retroAdjustmentFields()
 
 	/**
-	 * Every employee's summed signed settled LeaveTransaction amount (cents)
-	 * whose settlementPeriod equals this run's period (leave-buy-sell
-	 * design.md D6) -- the current-run-only folding index. A `sell`
-	 * contributes a POSITIVE amount (a payment, increases net); a `buy`
-	 * contributes a NEGATIVE amount (a deduction, decreases net). Draft/
-	 * submitted/approved/rejected transactions and transactions settling a
-	 * different period are excluded. Degrades gracefully to an empty map
-	 * when the LeaveTransaction schema does not exist yet in the register
-	 * (the retro-adjustments cross-change-ordering precedent).
+	 * Every employee's settled LeaveTransactions whose settlementPeriod equals
+	 * this run's period, each as `{sourceId, cents}` signed (leave-buy-sell
+	 * design.md D6; payroll-mutation-lineage D2) -- the current-run-only
+	 * folding index. A `sell` contributes a POSITIVE amount (taxable wage
+	 * added to the gross); a `buy` contributes a NEGATIVE amount (taken off
+	 * the gross). Draft/submitted/approved/rejected transactions and
+	 * transactions settling a different period are excluded. Degrades
+	 * gracefully to an empty map when the LeaveTransaction schema does not
+	 * exist yet in the register (the retro-adjustments cross-change-ordering
+	 * precedent).
 	 *
 	 * @param string $period Wage period (YYYY-MM).
 	 *
-	 * @return array<string, int>
+	 * @return array<string, list<array{sourceId: string, cents: int}>>
 	 *
 	 * @spec openspec/specs/leave-buy-sell/spec.md#REQ-BUYSELL-005
+	 * @spec openspec/changes/archive/2026-11-24-payroll-mutation-lineage/tasks.md#task-2.1
 	 */
-	private function settledLeaveTransactionsByEmployeeId(string $period): array {
+	private function settledLeaveTransactionSourcesByEmployeeId(string $period): array {
 		$out = [];
 		foreach ($this->loadAll('LeaveTransaction') as $transaction) {
 			if ((string)($transaction['status'] ?? '') !== 'settled') {
@@ -1370,37 +3014,49 @@ class PayrollRunService {
 			$cents = is_numeric($settledAmount) === true ? (int)round(((float)$settledAmount) * 100) : 0;
 			$sign = ((string)($transaction['transactionType'] ?? '')) === 'sell' ? 1 : -1;
 
-			$out[$employeeId] = (($out[$employeeId] ?? 0) + ($sign * $cents));
+			$out[$employeeId][] = ['sourceId' => $this->idOf($transaction), 'cents' => ($sign * $cents)];
 		}
 
 		return $out;
+	}//end settledLeaveTransactionSourcesByEmployeeId()
+
+	/**
+	 * Every employee's summed signed settled LeaveTransaction amount (cents)
+	 * this run folds into the gross: the sum of its sources.
+	 *
+	 * @param array<string, list<array{sourceId: string, cents: int}>> $sources The settled transactions per employee.
+	 *
+	 * @return array<string, int>
+	 *
+	 * @spec openspec/specs/leave-buy-sell/spec.md#REQ-BUYSELL-005
+	 */
+	private function settledLeaveTransactionsByEmployeeId(array $sources): array {
+		return array_map(static fn (array $entries): int => array_sum(array_column($entries, 'cents')), $sources);
 	}//end settledLeaveTransactionsByEmployeeId()
 
 	/**
-	 * The leaveBuySell + (adjusted) nettoPay Payslip fields to merge onto the
-	 * payload (leave-buy-sell design.md D6): null/unchanged when no settled
-	 * transaction folds into this period for this employee -- a normal
-	 * payslip stays byte-identical to the pre-change shape. `PayrollCalculator`
-	 * is never invoked to (re)compute this figure -- `settledAmount` is a
-	 * fact `LeaveBuySellSettlementService` already computed and stored; this
-	 * merely reads and folds it.
+	 * The leaveBuySell Payslip field to merge onto the payload (leave-buy-sell
+	 * design.md D6, humaniq#513): null when no settled transaction settles
+	 * into this period for this employee, so a normal payslip stays
+	 * byte-identical to the pre-change shape. The amount itself already
+	 * entered the calculator's gross, so `grossPay`, `loonheffing` and
+	 * `nettoPay` carry it; this field only names the component. It never
+	 * touches `nettoPay`. `settledAmount` is a fact
+	 * `LeaveBuySellSettlementService` already computed and stored; this
+	 * merely reads it.
 	 *
 	 * @param int $leaveBuySellCents The summed settled amount for this employee/period, in cents.
-	 * @param int $nettoPayCents The nettoPay-so-far (engine output, already folded with any retro-adjustment), in cents.
 	 *
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/specs/leave-buy-sell/spec.md#REQ-BUYSELL-005
 	 */
-	private function leaveBuySellFields(int $leaveBuySellCents, int $nettoPayCents): array {
+	private function leaveBuySellFields(int $leaveBuySellCents): array {
 		if ($leaveBuySellCents === 0) {
 			return ['leaveBuySell' => null];
 		}
 
-		return [
-			'leaveBuySell' => $this->euros($leaveBuySellCents),
-			'nettoPay' => $this->euros($nettoPayCents + $leaveBuySellCents),
-		];
+		return ['leaveBuySell' => $this->euros($leaveBuySellCents)];
 
 	}//end leaveBuySellFields()
 
@@ -1415,7 +3071,7 @@ class PayrollRunService {
 	 *
 	 * @return array<string, array<int, array<string, mixed>>>
 	 *
-	 * @spec openspec/changes/loonbeslag/specs/loonbeslag/spec.md#REQ-BESLAG-005
+	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-005
 	 */
 	private function activeLoonbeslagenByEmployeeKey(): array {
 		$out = [];
@@ -1448,7 +3104,7 @@ class PayrollRunService {
 	 *
 	 * @return array<string, mixed>|null
 	 *
-	 * @spec openspec/changes/loonbeslag/specs/loonbeslag/spec.md#REQ-BESLAG-005
+	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-005
 	 */
 	private function activeLoonbeslagFor(array $employee, array $loonbeslagenByEmployeeKey, string $period): ?array {
 		$keys = array_filter(
@@ -1511,18 +3167,19 @@ class PayrollRunService {
 	 * below `beslagvrijeVoet`.
 	 *
 	 * @param array<string, mixed> $loonbeslag The covering `actief` Loonbeslag.
-	 * @param int $nettoPaySoFarCents nettoPay after retroAdjustment + leaveBuySell are already folded, in cents.
+	 * @param int $nettoPaySoFarCents nettoPay after retroAdjustment is folded (the engine net already carries any leaveBuySell), in cents.
 	 *
 	 * @return int The deduction, in cents (0 when there is no headroom).
 	 *
-	 * @spec openspec/changes/loonbeslag/specs/loonbeslag/spec.md#REQ-BESLAG-002
+	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-002
 	 */
-	private function loonbeslagDeductionCents(array $loonbeslag, int $nettoPaySoFarCents): int {
+	private function loonbeslagDeductionCents(array $loonbeslag, int $nettoPaySoFarCents, string $period): int {
 		$orderedAmount = ($loonbeslag['orderedAmount'] ?? 0);
 		$orderedCents = is_numeric($orderedAmount) === true ? (int)round(((float)$orderedAmount) * 100) : 0;
 
 		$beslagvrijeVoet = ($loonbeslag['beslagvrijeVoet'] ?? 0);
-		$voetCents = is_numeric($beslagvrijeVoet) === true ? (int)round(((float)$beslagvrijeVoet) * 100) : 0;
+		// The protected amount is a monthly figure by law, scaled to the period (D4).
+		$voetCents = is_numeric($beslagvrijeVoet) === true ? $this->periodCents(monthlyAmount: (float)$beslagvrijeVoet, period: $period) : 0;
 
 		return min($orderedCents, max(0, ($nettoPaySoFarCents - $voetCents)));
 	}//end loonbeslagDeductionCents()
@@ -1541,12 +3198,12 @@ class PayrollRunService {
 	 *
 	 * @param array<string, mixed>|null $loonbeslag The covering `actief` Loonbeslag, or null.
 	 * @param int $deductionCents The floor-clamped deduction, in cents.
-	 * @param int $nettoPaySoFarCents nettoPay after retroAdjustment + leaveBuySell are already folded, in cents.
+	 * @param int $nettoPaySoFarCents nettoPay after retroAdjustment is folded (the engine net already carries any leaveBuySell), in cents.
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/loonbeslag/specs/loonbeslag/spec.md#REQ-BESLAG-002
-	 * @spec openspec/changes/loonbeslag/specs/loonbeslag/spec.md#REQ-BESLAG-004
+	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-002
+	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-004
 	 */
 	private function loonbeslagFields(?array $loonbeslag, int $deductionCents, int $nettoPaySoFarCents): array {
 		if ($loonbeslag === null) {
@@ -1566,80 +3223,80 @@ class PayrollRunService {
 	}//end loonbeslagFields()
 
 	/**
-	 * Whether a start/end date range covers the wage period: startDate on or
-	 * before the period's last day AND endDate null/blank or on/after the
-	 * period's first day.
+	 * The hours paid in the period for the young part-timer test: the
+	 * approved hours of an hourly employee, the contracted hours of a
+	 * salaried one (hours a week x 13/3), plus overtime paid. Null when
+	 * nothing tells the hours, so the exception is not applied blindly.
 	 *
-	 * @param string $startDate ISO start date.
-	 * @param string $endDate ISO end date, or ''/null-ish while open.
-	 * @param string $period Wage period (YYYY-MM).
+	 * @param array<string, mixed>      $contract The covering contract.
+	 * @param array<string, mixed>|null $hoursPay The hours fold, or null.
+	 * @param bool                      $salaried Whether the employee has a monthly salary.
+	 * @param string                    $period   The period.
 	 *
-	 * @return bool
+	 * @return float|null
+	 *
+	 * @spec openspec/specs/awf-premium-review/spec.md#REQ-AWF-101
 	 */
-	private function coversPeriod(string $startDate, string $endDate, string $period): bool {
-		try {
-			$periodStart = new DateTimeImmutable($period . '-01');
-		} catch (\Throwable $e) {
-			return false;
+	private function awfPaidHours(array $contract, ?array $hoursPay, bool $salaried, string $period): ?float {
+		$overtime = (float)($hoursPay['overtimeHours'] ?? 0.0);
+		if ($salaried === false) {
+			return ((float)($hoursPay['hoursPaid'] ?? 0.0) + $overtime);
 		}
 
-		$periodEnd = $periodStart->modify('last day of this month');
-
-		$start = strtotime(trim($startDate));
-		if ($start === false || $start > $periodEnd->getTimestamp()) {
-			return false;
-		}
-
-		$endDate = trim($endDate);
-		if ($endDate === '') {
-			return true;
-		}
-
-		$end = strtotime($endDate);
-		return $end === false || $end >= $periodStart->getTimestamp();
-	}//end coversPeriod()
+		$contracted = AwfHoursReview::contractHoursIn($contract, $period);
+		return ($contracted > 0.0 ? round($contracted + $overtime, 2) : null);
+	}//end awfPaidHours()
 
 	/**
-	 * The contract's Awf tariff for the calculator (`low`/`high`), falling
-	 * back to the Wab-derived expectation (permanent + written -> low, else
-	 * high) when the field is absent.
+	 * The Awf fields of a payslip: the tariff and why, and with the review
+	 * wired the year-to-date hours the signal rule reads.
 	 *
-	 * @param array<string, mixed> $contract The covering EmploymentContract.
+	 * @param array{tariff: string, basis: string} $awf        The resolved tariff.
+	 * @param string                               $employeeId The employee.
+	 * @param array<int, array<string, mixed>>     $contracts  The employee's contracts.
+	 * @param string                               $period     The period.
+	 * @param float|null                           $paidHours  The hours paid, or null.
 	 *
-	 * @return string `low` or `high`.
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/awf-premium-review/spec.md#REQ-AWF-102
 	 */
-	private function awfTariffFor(array $contract): string {
-		$tariff = trim((string)($contract['awfTariff'] ?? ''));
-		if (in_array($tariff, ['low', 'high'], true) === true) {
-			return $tariff;
+	private function awfFields(array $awf, string $employeeId, array $contracts, string $period, ?float $paidHours): array {
+		$fields = ['awfTariff' => $awf['tariff'], 'awfTariffBasis' => $awf['basis']];
+		if ($this->awfReview === null) {
+			return $fields;
 		}
 
-		$permanent = ((string)($contract['type'] ?? '') === 'permanent');
-		$written = (($contract['writtenContract'] ?? false) === true);
-		return ($permanent === true && $written === true) ? 'low' : 'high';
-	}//end awfTariffFor()
+		$ytd = $this->awfReview->yearToDate(employeeId: $employeeId, contracts: $contracts, period: $period, paidHours: (float)$paidHours, low: $awf['tariff'] === 'low');
+		return array_merge(
+			$fields,
+			[
+				'awfPaidHoursYearToDate' => $ytd['paid'],
+				'awfContractHoursYearToDate' => $ytd['contract'],
+				'awfAverageContractHoursPerWeek' => $ytd['averageHoursPerWeek'],
+				'awfOverrunPercentYearToDate' => $ytd['overrunPercent'],
+			]
+		);
+	}//end awfFields()
 
 	/**
-	 * A human label for an Employee in outcome reporting.
+	 * Every contract of an employee, over the id/slug/employeeNumber keys.
 	 *
-	 * @param array<string, mixed> $employee The Employee.
+	 * @param array<string, mixed>                            $employee               The Employee.
+	 * @param array<string, array<int, array<string, mixed>>> $contractsByEmployeeKey The contract index.
 	 *
-	 * @return string
+	 * @return array<int, array<string, mixed>>
 	 */
-	private function employeeLabel(array $employee): string {
-		$name = trim(trim((string)($employee['firstName'] ?? '')) . ' ' . trim((string)($employee['lastName'] ?? '')));
-		if ($name !== '') {
-			return $name;
+	private function employeeContracts(array $employee, array $contractsByEmployeeKey): array {
+		$out = [];
+		foreach ([$this->idOf($employee), (string)($employee['@self']['slug'] ?? ''), trim((string)($employee['employeeNumber'] ?? ''))] as $key) {
+			if ($key !== '') {
+				$out = array_merge($out, ($contractsByEmployeeKey[$key] ?? []));
+			}
 		}
 
-		$number = trim((string)($employee['employeeNumber'] ?? ''));
-		if ($number !== '') {
-			return $number;
-		}
-
-		$id = $this->idOf($employee);
-		return $id === '' ? 'onbekend' : $id;
-	}//end employeeLabel()
+		return $out;
+	}//end employeeContracts()
 
 	/**
 	 * Build the base outcome array.
@@ -1679,48 +3336,6 @@ class PayrollRunService {
 	}//end euros()
 
 	/**
-	 * Load all objects of a schema (capped), as plain arrays.
-	 *
-	 * @param string $schema The schema name.
-	 *
-	 * @return array<int, array<string, mixed>>
-	 */
-	private function loadAll(string $schema): array {
-		try {
-			$rows = $this->objectService()->setRegister($this->register())->setSchema($schema)->findAll(['limit' => self::LIMIT]);
-		} catch (\Throwable $e) {
-			$this->logger->warning('PayrollRunService: kon ' . $schema . ' niet laden: ' . $e->getMessage());
-			return [];
-		}
-
-		$out = [];
-		foreach ((is_array($rows) === true ? $rows : []) as $row) {
-			$out[] = $this->toArray($row);
-		}
-
-		return $out;
-	}//end loadAll()
-
-	/**
-	 * Normalise an ObjectService row (entity or array) to an array.
-	 *
-	 * @param mixed $row The row.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function toArray(mixed $row): array {
-		if (is_array($row) === true) {
-			return $row;
-		}
-
-		if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
-			return (array)$row->jsonSerialize();
-		}
-
-		return [];
-	}//end toArray()
-
-	/**
 	 * The object id of a row, falling back to `@self.id`.
 	 *
 	 * @param array<string, mixed> $row The row.
@@ -1732,28 +3347,9 @@ class PayrollRunService {
 	}//end idOf()
 
 	/**
-	 * @return mixed The OpenRegister ObjectService.
-	 */
-	private function objectService(): mixed {
-		// ADR-083: establish availability before reaching. Unguarded, an
-		// instance without OpenRegister gets a container exception naming a
-		// class the admin has never heard of; guarded, it is told which app to
-		// install — which is rule 3's promise that the app still explains
-		// itself.
-		if ($this->settingsService->isOpenRegisterAvailable() === false) {
-			throw new RuntimeException(
-				'humaniq requires the OpenRegister app, which is not installed on this instance.'
-			);
-		}
-
-		return $this->container->get('OCA\OpenRegister\Service\ObjectService');
-	}//end objectService()
-
-	/**
 	 * @return string The configured humaniq register slug.
 	 */
 	private function register(): string {
 		return $this->settingsService->getRegisterSlug();
 	}//end register()
-
 }//end class

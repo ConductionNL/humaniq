@@ -27,16 +27,14 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Controller;
 
 use OCA\Humaniq\AppInfo\Application;
+use OCA\Humaniq\Service\CostRateAccess;
 use OCA\Humaniq\Service\EmployeeCostRateService;
-use OCA\Humaniq\Service\SettingsService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
-use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
 
 /**
  * Serve one employee's loaded employer cost per hour.
@@ -62,9 +60,8 @@ class EmployerCostRateController extends Controller {
 	 * Wire collaborators.
 	 *
 	 * @param IRequest $request The request.
-	 * @param ContainerInterface $container DI container, for the RBAC-guarded ObjectService resolve.
 	 * @param EmployeeCostRateService $costRates The cost-rate resolver.
-	 * @param SettingsService $settings Register-slug lookup.
+	 * @param CostRateAccess $access The employee and contract a rate is computed from, under the caller's access or as their project manager.
 	 * @param LoggerInterface $logger PSR logger.
 	 *
 	 * @return void
@@ -73,9 +70,8 @@ class EmployerCostRateController extends Controller {
 	 */
 	public function __construct(
 		IRequest $request,
-		private readonly ContainerInterface $container,
 		private readonly EmployeeCostRateService $costRates,
-		private readonly SettingsService $settings,
+		private readonly CostRateAccess $access,
 		private readonly LoggerInterface $logger,
 	) {
 		parent::__construct(appName: Application::APP_ID, request: $request);
@@ -114,178 +110,164 @@ class EmployerCostRateController extends Controller {
 		// any cost figure is produced. A salary-derived rate is exactly the
 		// kind of value an unguarded id would leak, so an unresolvable or
 		// unauthorised id must be indistinguishable from a missing one.
-		$employee = $this->findEmployeeForCaller($employeeId);
-		if ($employee === null) {
-			return new JSONResponse(['error' => 'Employee not found.'], Http::STATUS_NOT_FOUND);
-		}
+		$employee = $this->access->employeeForCaller(employeeId: $employeeId);
+		$request = new CostRateRequest();
+		$request->employeeId = $employeeId;
+		$request->period = ($period ?? date('Y-m'));
+		$request->additions = $additions;
 
-		$contract = $this->activeContract($employee);
+		return $this->answered(request: $request, employee: $employee);
+	}//end show()
 
+	/**
+	 * The answer to a request, with the service's refusals turned into a 400
+	 * and any other failure into a 500 that names nothing.
+	 *
+	 * @param CostRateRequest           $request  The request.
+	 * @param array<string, mixed>|null $employee The employee as the caller reads it, or null.
+	 *
+	 * @return JSONResponse
+	 */
+	private function answered(CostRateRequest $request, ?array $employee): JSONResponse {
 		try {
-			$rate = $this->costRates->resolve(
-				employee: $employee,
-				contract: $contract,
-				period: ($period ?? date('Y-m')),
-				extraAdditions: $additions
-			);
+			return $this->rateAnswer(request: $request, employee: $employee);
 		} catch (\InvalidArgumentException $e) {
 			// The service refuses an indefensible composition — an override
 			// with no reason, an addition with no basis, overtime stacked on
 			// an overtime-blended base. That is a client error, not a 500.
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		} catch (\Throwable $e) {
-			$this->logger->error('EmployerCostRateController: ' . $e->getMessage());
+			$this->logger->error('EmployerCostRateController: the cost rate could not be resolved.', ['exceptionClass' => $e::class]);
 			return new JSONResponse(['error' => 'Could not resolve the cost rate.'], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
-
-		if ($rate === null) {
-			// Additions alone are never a cost rate: an hour with overhead and
-			// no wage is not an hour anyone worked. 409 rather than 404 —
-			// the employee exists, the wage base does not.
-			return new JSONResponse(
-				[
-					'error' => 'No wage base: the employee has neither a reasoned override nor a contract this period can be costed from.',
-					'employeeId' => $employeeId,
-				],
-				Http::STATUS_CONFLICT
-			);
-		}
-
-		return new JSONResponse(
-			[
-				'employeeId' => $employeeId,
-				'period' => ($period ?? date('Y-m')),
-				'currency' => 'EUR',
-			] + $rate
-		);
-	}//end show()
+	}//end answered()
 
 	/**
-	 * Look the employee up under the caller's ambient RBAC.
+	 * The caller's own rate; else the project manager's reduced rate; else
+	 * 404 for an employee the caller cannot read, 409 for one without a
+	 * wage base.
 	 *
-	 * NAMED AS A LOOKUP, NOT A GUARD, BECAUSE THAT IS WHAT IT IS. This method
-	 * makes no authorization decision — `ObjectService` does, by resolving (or
-	 * refusing to resolve) the id under the caller's own RBAC. Calling it
-	 * `authorizeEmployee` claimed a decision it does not make, and gate-8
-	 * flagged the resulting `catch (\Throwable) { return null; }` in an
-	 * auth-named method as a possible fail-open resolver.
+	 * @param CostRateRequest           $request  The request.
+	 * @param array<string, mixed>|null $employee The employee as the caller reads it, or null.
 	 *
-	 * That gate is right to be suspicious of the shape. The defect it exists
-	 * for is decidesk's `getAuthorizationService()`, which returned null on
-	 * Throwable while its caller wrote `if ($auth !== null) { check }` — so an
-	 * unavailable service silently meant NO CHECK.
-	 *
-	 * ⚠️ THE CONTRACT HERE IS THE OPPOSITE, AND CALLERS MUST KEEP IT THAT WAY:
-	 * null means DENY. The only caller answers 404 on null, before any
-	 * salary-derived figure is produced. A future caller that treats null as
-	 * "skip the lookup and carry on" would turn this into the very fail-open
-	 * the gate is named after.
-	 *
-	 * @param string $employeeId The Employee object id.
-	 *
-	 * @return array<string, mixed>|null The employee, or null when absent OR unauthorised — the two are deliberately indistinguishable.
-	 *
-	 * @spec openspec/specs/employer-hourly-cost-rate/spec.md
+	 * @return JSONResponse
 	 */
-	private function findEmployeeForCaller(string $employeeId): ?array {
-		try {
-			$employee = $this->objectService()->find(
-				id: $employeeId,
-				register: $this->settings->getRegisterSlug(),
-				schema: 'Employee'
-			);
-		} catch (\Throwable $e) {
-			$this->logger->info('EmployerCostRateController: employee ' . $employeeId . ' not retrievable: ' . $e->getMessage());
-			return null;
+	private function rateAnswer(CostRateRequest $request, ?array $employee): JSONResponse {
+		$rate = $this->callerRate(request: $request, employee: $employee);
+		if ($rate !== null) {
+			return new JSONResponse(['employeeId' => $request->employeeId, 'period' => $request->period, 'currency' => 'EUR'] + $rate);
 		}
 
+		// DECISIONS row 8 (Ruben, 29 Sep 2026): a project manager of a
+		// project the employee works on gets the derived rate while the
+		// salary stays hidden. Only reached when the caller's own read
+		// gave no employee or no wage base, so a caller who can read the
+		// salary keeps the full answer and anyone else learns nothing.
+		$managed = $this->projectManagerRate(request: $request);
+		if ($managed !== null) {
+			return new JSONResponse($managed);
+		}
+
+		if ($employee === null) {
+			return new JSONResponse(['error' => 'Employee not found.'], Http::STATUS_NOT_FOUND);
+		}
+
+		return self::noWageBase(request: $request);
+	}//end rateAnswer()
+
+	/**
+	 * The rate from the employee and contract the caller may read; null
+	 * without an employee or a wage base.
+	 *
+	 * @param CostRateRequest           $request  The request.
+	 * @param array<string, mixed>|null $employee The employee as the caller reads it, or null.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function callerRate(CostRateRequest $request, ?array $employee): ?array {
 		if ($employee === null) {
 			return null;
 		}
 
-		return $this->toArray($employee);
-	}//end findEmployeeForCaller()
+		return $this->costRates->resolve(
+			employee: $employee,
+			contract: $this->access->contractForCaller(employee: $employee, period: $request->period),
+			period: $request->period,
+			extraAdditions: $request->additions
+		);
+	}//end callerRate()
 
 	/**
-	 * Find the employee's active EmploymentContract, if any.
+	 * Additions alone are never a cost rate: an hour with overhead and no
+	 * wage is not an hour anyone worked. 409 rather than 404 — the employee
+	 * exists, the wage base does not.
 	 *
-	 * Returns null rather than throwing when none is found: the service then
-	 * falls back to a reasoned override, and answers null itself if there is
-	 * no wage base at all. Resolving the contract HERE rather than letting the
-	 * service pick one is deliberate — the service's own docblock notes that
-	 * taking the contract from the caller stops it silently costing against a
-	 * different contract than the caller believes it is using.
+	 * @param CostRateRequest $request The request.
 	 *
-	 * @param array<string, mixed> $employee The employee.
-	 *
-	 * @return array<string, mixed>|null The active contract, or null.
-	 *
-	 * @spec openspec/specs/employer-hourly-cost-rate/spec.md
+	 * @return JSONResponse
 	 */
-	private function activeContract(array $employee): ?array {
-		$employeeId = (string)($employee['id'] ?? '');
-		if ($employeeId === '') {
+	private static function noWageBase(CostRateRequest $request): JSONResponse {
+		return new JSONResponse(
+			[
+				'error' => 'No wage base: the employee has neither a reasoned override nor a contract this period can be costed from.',
+				'employeeId' => $request->employeeId,
+			],
+			Http::STATUS_CONFLICT
+		);
+	}//end noWageBase()
+
+	/**
+	 * The reduced answer for a project manager of a project the employee works
+	 * on, or null when the caller is not one or no wage base exists.
+	 *
+	 * The employee and contract are read without the caller's field access and
+	 * never leave this method: the answer carries the hourly figures only, not
+	 * the salary, the contract or the wage basis (for an override that is HR's
+	 * own free-text reason).
+	 *
+	 * @param CostRateRequest $request The request.
+	 *
+	 * @return array<string, mixed>|null
+	 *
+	 * @spec openspec/specs/employer-hourly-cost-rate/spec.md#Requirement:-A-project-manager-gets-the-derived-rate-of-the-people-on-the-project,-never-their-salary-(REQ-ECR-PM)
+	 */
+	private function projectManagerRate(CostRateRequest $request): ?array {
+		$employee = $this->access->employeeManagedByCaller(employeeId: $request->employeeId);
+		if ($employee === null) {
 			return null;
 		}
 
-		try {
-			$found = $this->objectService()->findAll(
-				register: $this->settings->getRegisterSlug(),
-				schema: 'EmploymentContract',
-				filters: ['employee' => $employeeId, 'status' => 'active']
-			);
-		} catch (\Throwable $e) {
-			$this->logger->info('EmployerCostRateController: no active contract for ' . $employeeId . ': ' . $e->getMessage());
+		$rate = $this->costRates->resolve(
+			employee: $employee,
+			contract: $this->access->contractFor(employeeId: $request->employeeId, period: $request->period),
+			period: $request->period,
+			extraAdditions: $request->additions
+		);
+		if ($rate === null) {
 			return null;
 		}
 
-		foreach (($found ?? []) as $row) {
-			return $this->toArray($row);
-		}
-
-		return null;
-	}//end activeContract()
+		return self::hourlyFiguresOnly(request: $request, rate: $rate);
+	}//end projectManagerRate()
 
 	/**
-	 * The OpenRegister ObjectService, under the caller's ambient RBAC.
+	 * The hourly figures of a rate and nothing else: no salary, no contract,
+	 * no wage basis.
 	 *
-	 * @return mixed The ObjectService.
+	 * @param CostRateRequest      $request The request.
+	 * @param array<string, mixed> $rate    The resolved rate.
 	 *
-	 * @spec openspec/specs/employer-hourly-cost-rate/spec.md
+	 * @return array<string, mixed>
 	 */
-	private function objectService(): mixed {
-		// ADR-083: establish availability before reaching. Unguarded, an
-		// instance without OpenRegister gets a container exception naming a
-		// class the admin has never heard of; guarded, it is told which app to
-		// install — which is rule 3's promise that the app still explains
-		// itself.
-		if ($this->settings->isOpenRegisterAvailable() === false) {
-			throw new RuntimeException(
-				'humaniq requires the OpenRegister app, which is not installed on this instance.'
-			);
-		}
-
-		return $this->container->get('OCA\OpenRegister\Service\ObjectService');
-	}//end objectService()
-
-	/**
-	 * Normalise an ObjectService row to an array.
-	 *
-	 * @param mixed $row The row.
-	 *
-	 * @return array<string, mixed> The row as an array.
-	 *
-	 * @spec openspec/specs/employer-hourly-cost-rate/spec.md
-	 */
-	private function toArray(mixed $row): array {
-		if (is_array($row) === true) {
-			return $row;
-		}
-
-		if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
-			return (array)$row->jsonSerialize();
-		}
-
-		return (array)$row;
-	}//end toArray()
+	private static function hourlyFiguresOnly(CostRateRequest $request, array $rate): array {
+		return [
+			'employeeId' => $request->employeeId,
+			'period' => $request->period,
+			'currency' => 'EUR',
+			'access' => 'project-manager',
+			'totalCentsPerHour' => $rate['totalCentsPerHour'],
+			'wageCostCents' => $rate['wageCostCents'],
+			'additions' => $rate['additions'],
+		];
+	}//end hourlyFiguresOnly()
 }//end class
