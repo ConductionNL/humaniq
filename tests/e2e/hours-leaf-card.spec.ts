@@ -24,6 +24,7 @@
  * @e2e hours-leaf::the-surface-while-the-timer-runs
  * @e2e hours-leaf::leaving-and-returning-mid-timer
  * @e2e hours-leaf::a-timer-running-against-a-different-object
+ * @e2e hours-leaf::booking-hours-from-a-case
  */
 
 import type { APIRequestContext, Page } from "@playwright/test";
@@ -387,5 +388,58 @@ test.describe("the hours card on a consuming page", () => {
 		await expect
 			.poll(async () => hoursIn(await card.getByTestId("hq-hours-week").innerText()), { timeout: 15_000 })
 			.toBeCloseTo(before + derived, 1);
+	});
+
+	// @e2e hours-leaf::booking-hours-from-a-case
+	test("Book hours opens a dialog over the case that books a span on it", async ({ page }, testInfo) => {
+		needHost(testInfo);
+		test.setTimeout(120_000);
+		const card = await openCard(page, caseB);
+		const week = card.getByTestId("hq-hours-week");
+		await expect(week).toContainText(/\d/, { timeout: 15_000 });
+		const before = hoursIn(await week.innerText());
+		const url = page.url();
+
+		await openMenu(card);
+		await card.getByTestId("hq-hours-book").click();
+
+		// A humaniq dialog over the host page: the case stays where it is.
+		const dialog = page.getByTestId("hq-hours-booking-dialog");
+		await expect(dialog).toBeVisible({ timeout: 15_000 });
+		expect(page.url(), "the reader stays on the case").toBe(url);
+		// The object's reference is the integration's, not a field to type or edit.
+		const fields = dialog.locator("input, textarea, select");
+		const values = await fields.evaluateAll((els) => els.map((el) => (el as HTMLInputElement).value));
+		expect(values.some((value) => value.includes(caseB) || value.includes(HOST_TYPE)), "no field offers the reference").toBe(false);
+		await expect(fields).toHaveCount(4);
+
+		// The day, a start and an end; an end before the start is refused.
+		const description = `${RUN_ID} dialog`;
+		await dialog.getByTestId("hq-hours-booking-date").fill(today());
+		await dialog.getByTestId("hq-hours-booking-start").fill("09:00");
+		await dialog.getByTestId("hq-hours-booking-end").fill("08:30");
+		await dialog.getByTestId("hq-hours-booking-description").fill(description);
+		await expect(dialog.getByTestId("hq-hours-booking-hours")).toHaveText(/The end has to be after the start/);
+		await dialog.getByTestId("hq-hours-booking-submit").click();
+		await expect(dialog, "the refused span leaves the dialog open").toBeVisible();
+		expect((await entriesOn(caseB)).some((row) => row.description === description), "nothing was written").toBe(false);
+
+		// A valid span: the derived hours are shown before booking.
+		await dialog.getByTestId("hq-hours-booking-end").fill("10:30");
+		await expect(dialog.getByTestId("hq-hours-booking-hours")).toHaveText(/1\.5 hours will be booked/);
+		await dialog.getByTestId("hq-hours-booking-submit").click();
+		await expect(dialog).toBeHidden({ timeout: 20_000 });
+
+		// Stored in the clocked shape, on this case, with the server's derived hours.
+		const entry = (await entriesOn(caseB)).find((row) => row.description === description);
+		expect(entry, "the booking is stored").toBeTruthy();
+		expect(entry!.domainObjectType).toBe(HOST_TYPE);
+		expect(entry!.domainObjectRef).toBe(caseB);
+		expect(entry!.startedAt, "written with a start").toBeTruthy();
+		expect(entry!.endedAt, "written with an end").toBeTruthy();
+		expect(Number(entry!.hours), "the server derived the hours from the span").toBe(1.5);
+
+		// The card takes it up without a reload.
+		await expect.poll(async () => hoursIn(await week.innerText()), { timeout: 15_000 }).toBe(before + 1.5);
 	});
 });
