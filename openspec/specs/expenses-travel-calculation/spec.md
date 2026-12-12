@@ -102,7 +102,6 @@ Rows: `td-wpm-co2` (humaniq matrix), tender
 https://www.tenderned.nl/aankondigingen/overzicht/415227.
 
 #### Scenario: An HR adviser compiles the 2026 report
-@e2e exclude needs approved claims and arrangements in one year; covered by WpmReportServiceTest::testTheReportSumsBusinessAndCommutingKilometresPerModeAndFuel and TravelControllerTest::testOnlyHrCompilesTheMobilityReport
 - **GIVEN** administration ADM-001 with 150 km of approved business claims by petrol car and
   one approved commuting arrangement of 18 km one way, 4 days a week, by petrol car, active all
   of 2026
