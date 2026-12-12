@@ -171,4 +171,20 @@ final class AttendanceTodayServiceTest extends TestCase {
 		self::assertNull((new AttendanceTodayService($this->createMock(AnalyticsService::class), new UnitMembership(), $access, $store, $this->createMock(ITimeFactory::class)))->today('boss'));
 	}//end testNoAdministrationShowsNothing()
 
+
+	/**
+	 * With a translator, the status words are translated.
+	 *
+	 * @return void
+	 */
+	public function testStatusWordsAreTranslatedWhenATranslatorIsGiven(): void {
+		$l10n = $this->createMock(\OCP\IL10N::class);
+		$l10n->method('t')->willReturnCallback(static fn (string $text): string => ['Late' => 'Te laat'][$text] ?? 'nl:' . $text);
+		$service = (new \ReflectionClass(AttendanceTodayService::class))->newInstanceWithoutConstructor();
+		(new \ReflectionProperty(AttendanceTodayService::class, 'l10n'))->setValue($service, $l10n);
+		$label = new \ReflectionMethod($service, 'statusLabel');
+
+		self::assertSame('Te laat', $label->invoke($service, 'late'));
+		self::assertSame('nl:Not clocked in', $label->invoke($service, 'not-clocked-in'));
+	}//end testStatusWordsAreTranslatedWhenATranslatorIsGiven()
 }//end class
