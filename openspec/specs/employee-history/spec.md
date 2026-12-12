@@ -31,7 +31,6 @@ NOT be stored.
 Rows: `ppl-employee-timeline` (humaniq matrix).
 
 #### Scenario: An HR adviser reads a career in one place
-@e2e exclude the order and the links are decided server side; covered by EmployeeHistoryServiceTest::testACareerReadsNewestFirstAndLinksEachRecord, the page mounts in the generic manifest-pages spec
 - **GIVEN** an employee with a first contract from 2021, a move to another unit in 2023,
   an applied raise in 2024 and a second contract from 2025
 - **WHEN** an HR adviser opens that employee's page
@@ -70,7 +69,6 @@ Rows: `td-multiple-employments` (humaniq matrix), tender
 https://www.tenderned.nl/aankondigingen/overzicht/415227.
 
 #### Scenario: A teacher with two appointments
-@e2e exclude covered by EmployeeHistoryServiceTest::testATeacherWithTwoAppointments and ::testTheEmploymentsAnswerNamesItsBasisAndThisYearsLeave
 - **GIVEN** an employee with a 20-hour contract in schaal 10 and a 16-hour contract in
   schaal 9, both active today
 - **WHEN** a payroll officer opens the employee's page

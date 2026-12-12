@@ -21,7 +21,6 @@ Rows: `lve-year-end`, `lve-expiry` (humaniq matrix).
 - **WHEN** a manager approves a 24-hour request for February
 - **THEN** `LeaveBalances` shows 16 hours used on last year's balance and 8 on this year's
 
-@e2e exclude the allocation is a backend recompute; covered by LeaveAllocationCalculatorTest::testAFebruaryRequestDrawsLastYearsStatutoryHoursFirst and LeaveBalanceProjectionServiceTest::testLastYearsHoursGoFirst
 
 #### Scenario: A request after 1 July cannot use last year's statutory hours
 - **GIVEN** the same employee with last year's statutory hours unused

@@ -28,7 +28,6 @@ Rows: `hir-exit-interview` (humaniq matrix).
 - **WHEN** an HR adviser opens `ExitInterviews`
 - **THEN** the reason count shows 4 for `leidinggevende`
 
-@e2e exclude the count is a backend read; covered by ExitInterviewServiceTest::testTheReasonsAreCountedOverTwelveMonths
 
 ### Requirement: An exit interview SHALL lose its person link after 90 days (REQ-OFC-002)
 
@@ -64,7 +63,6 @@ Rows: `hir-access-revocation` (humaniq matrix).
 - **THEN** `j.jansen` is disabled in Nextcloud and the checklist shows access revoked by the
   adviser today
 
-@e2e exclude disabling a Nextcloud account needs a second account on the instance; covered by AccessRevocationServiceTest::testTheLeaversAccountIsDisabled and OffboardingControllerTest::testHrRevokesAsThemselves
 
 #### Scenario: An administrator account is never disabled this way
 - **GIVEN** an offboarding case whose employee's account is in the `admin` group
@@ -92,7 +90,6 @@ Rows: `ppl-transition-payment` (humaniq matrix).
 - **THEN** `transitievergoedingBedrag` reads 10,080 euros and the breakdown shows seven
   service years and the monthly wage parts
 
-@e2e exclude statutory arithmetic; covered by TransitionPaymentCalculatorTest::testSevenYearsOfService and TransitionPaymentServiceTest::testTheAmountAndBreakdownLandOnTheCase
 
 #### Scenario: A gap longer than six months restarts the count
 - **GIVEN** an employee with a first contract that ended eight months before the current

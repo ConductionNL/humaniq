@@ -39,7 +39,6 @@ of scope.
 - **THEN** it exits 0
 
 #### Scenario: Approval queue shows only submitted requests
-@e2e exclude declarative index filtering is covered by the shared CnPageRenderer library tests; app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 - **GIVEN** LeaveRequest objects in statuses `draft`, `submitted`, and `approved`
 - **WHEN** the `LeaveApproval` page loads
 - **THEN** only the `submitted` request is listed, oldest submission first
@@ -51,7 +50,6 @@ of scope.
 `LeaveRequestDetail` (detail over `LeaveRequest`, route `/leave-requests/:id`) carries: a "Request" data widget (excluding `employeeId` — the Related panel resolves the requesting Employee by name), an "Approval" data widget (`status`, `submittedAt`, `approvedBy`, `approvedAt`, `rejectionReason`), a related widget, a files widget ("Supporting documents"), an audit-history sidebar tab, and `lifecycleActions` exposing **exactly** the transitions already declared in `hr-leave.json`: `submit` (from `draft`|`rejected`), `approve` (from `submitted`), `reject` (from `submitted`) — guarded server-side by the existing `NoSelfApprovalGuard`. The `LeaveRequest` schema, its lifecycle, and the guard are NOT modified by this change.
 
 #### Scenario: Detail page walks the existing workflow
-@e2e exclude declarative widget wiring is covered by the shared CnPageRenderer library tests; app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 - **GIVEN** a LeaveRequest in status `draft` opened on `LeaveRequestDetail`
 - **WHEN** the user executes Submit
 - **THEN** the page reflects status `submitted` and offers Approve and Reject
@@ -260,7 +258,6 @@ D21. Driven passer: huly, `plugins/hr` `RequestType` and `Request`.
 - **THEN** it is offered on new requests, and no schema was changed to allow it
 
 #### Scenario: A type that draws no balance posts nothing
-@e2e exclude balance arithmetic through the projection service, covered by LeaveBalanceProjectionServiceTest::testATypeThatDrawsNoBalancePostsNothing with the drawing type beside it as the control
 - **GIVEN** a `LeaveType` with `drawsFromBalance` false
 - **WHEN** a request of that type is approved
 - **THEN** the `LeaveBalance` behind it is unchanged
@@ -338,7 +335,6 @@ accepted SHALL be recorded on the request, so the decision has a trail. Approval
 SHALL NOT be refused on coverage grounds.
 
 #### Scenario: The first week of August is said before it happens
-@e2e exclude the warning is composed server-side from an administered minimum; covered by LeaveTypeAndScheduleTest::testThinCoverageIsWarnedWithDatesCountsAndNames, with the unwarned unit beside it as the control
 - **GIVEN** an afdeling with a Monday minimum of two, one member already away, and a
   pending request covering that Monday
 - **WHEN** the approver opens the approval

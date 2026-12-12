@@ -32,7 +32,6 @@ dry run SHALL report the count and write nothing.
 Rows: `ppl-bulk-mutations` (humaniq matrix).
 
 #### Scenario: A payroll officer raises a whole administration by 2 percent
-@e2e exclude the proposal is computed and written server side; covered by CompCollectiveServiceTest::testATwoPercentRaiseProposesOnePerEmployeeInScope and ::testADryRunCountsAndWritesNothing, which validate every payload against the CompAdjustment schema
 - **GIVEN** an open collective cycle with a 2% raise, scope administration ADM-001 and three
   employees in it earning 3800.00, 2912.00 and 2600.00
 - **WHEN** the payroll officer runs "Propose for everyone in scope" on the cycle page and
@@ -82,7 +81,6 @@ Rows: `ppl-bulk-mutations` (humaniq matrix).
   adjustments are `effective`
 
 #### Scenario: An adjustment that is not due stays untouched
-@e2e exclude covered by CompAdjustmentServiceTest::testNotYetDueAdjustmentRefusedWritesNothing and CompCycleControllerTest::testAnAdminApprovesAndPreviewsTheEffectuation, whose preview counts it as refused-not-due
 - **GIVEN** one approved adjustment with an effective date next month
 - **WHEN** the cycle is effectuated today
 - **THEN** that adjustment stays `approved` and the preview lists it as not due
@@ -119,7 +117,6 @@ Rows: `td-step-increase` (humaniq matrix), tender
 https://www.tenderned.nl/aankondigingen/overzicht/415705.
 
 #### Scenario: A manager refuses a step without a reason
-@e2e exclude the refusal is decided by the lifecycle guard; covered by DecisionReasonGuardTest::testARefusalWithoutAReasonIsDenied, and the transition's required decisionReason input by CompDecisionNotificationTest
 - **GIVEN** a proposed step increase
 - **WHEN** a manager chooses "Refuse" on `CompAdjustmentDetail` with an empty reason
 - **THEN** the transition is refused and the proposal stays `proposed`

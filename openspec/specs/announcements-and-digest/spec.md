@@ -19,7 +19,6 @@ Rows: `ess-announcements` (humaniq matrix).
 - **WHEN** an employee opens `MijnHr`
 - **THEN** the announcement and its policy are shown
 
-@e2e exclude the audience match is a backend read; covered by AnnouncementServiceTest::testAnEmployeeSeesWhatIsPublishedToThemToday and AnnouncementControllerTest::testMineListsTheCallersAnnouncements
 
 #### Scenario: A team announcement stays in the team
 - **GIVEN** an announcement for Team Burgerzaken only
@@ -40,7 +39,6 @@ Rows: `ess-announcements` (humaniq matrix).
 - **WHEN** HR opens the announcement
 - **THEN** it lists the 15 who have not confirmed
 
-@e2e exclude the overview is a backend read; covered by AnnouncementServiceTest::testHrSeesWhoHasNotConfirmed, AnnouncementServiceTest::testAnEmployeeConfirmsOnce and AnnouncementControllerTest::testOnlyHrSeesTheConfirmations
 
 ### Requirement: A team SHALL be able to receive a daily away-and-birthday message in Talk (REQ-AND-003)
 

@@ -19,7 +19,6 @@ Rows: `pay-annual-statement` (humaniq matrix).
 - **WHEN** a payroll officer chooses "Generate PDF" on its `JaaropgaafDetail` page
 - **THEN** a generated document for that statement appears in the documents list
 
-@e2e exclude the statement is resolved and rendered server-side; covered by DocumentControllerTest::testAReadableStatementIsGeneratedForItsEmployeeAndYear and HrDocumentServiceTest's jaaropgaaf cases
 
 #### Scenario: A caller who cannot read the statement gets nothing
 - **GIVEN** a user whose RBAC does not allow reading a statement

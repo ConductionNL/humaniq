@@ -24,7 +24,6 @@ Rows: `hir-career-page`, `ess-external-portal` (humaniq matrix).
 - **THEN** only "Payroll adviser" was listed, and HR finds a new application for it in
   `Applications` with status `nieuw` and the CV on `ApplicationDetail`
 
-@e2e exclude the careers page and apply form are rendered by portaliq; humaniq's half is the contribution descriptor, covered by PortalAudiencesTest::testTheCareersSurfaceIsAnonymousAndNarrow (only status gepubliceerd, anonymous, projected) and PortalAudiencesTest::testAPortalApplicationWithAnswersIsValid; the live round is task 4.2
 
 #### Scenario: A crafted submission cannot skip the pipeline
 - **GIVEN** the anonymous apply action
@@ -50,7 +49,6 @@ Rows: `dm-applicant-questions` (humaniq matrix).
 - **THEN** the HR adviser reads "Do you hold a driving licence?: yes" on that
   application's `ApplicationDetail`
 
-@e2e exclude the question list and answers are schema data rendered by host widgets; covered by PortalAudiencesTest::testAVacancyCarriesItsQuestions and PortalAudiencesTest::testAPortalApplicationWithAnswersIsValid, seeded as vacancy-vue-developer and application-portal-nieuw
 
 #### Scenario: Answers leave with the application
 - **GIVEN** a rejected application with answers whose retention date has passed
@@ -98,5 +96,4 @@ Rows: `ess-external-portal` (humaniq matrix).
 - **WHEN** the former employee signs in to the portal in March
 - **THEN** they see their annual statement and payslips and no create or update action
 
-@e2e exclude the leaver's pages are portaliq's; covered by PortalAudiencesTest::testALeaverReadsTheirOwnPaperworkOnly (three collections scoped on employeeId, no actions)
 

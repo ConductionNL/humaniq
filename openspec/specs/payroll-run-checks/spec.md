@@ -19,7 +19,6 @@ Rows: `pay-run-check` (humaniq matrix).
 - **WHEN** a payroll officer chooses "(Re)calculate" on `PayrollRunDetail`
 - **THEN** the page lists the run's findings with a count of blocking and warning findings
 
-@e2e exclude the check runs server-side after the calculation and the page is manifest-driven; covered by PayrollRunServiceTest::testACalculationRunsTheCheckWithTheSkippedList, PayrollRunCheckServiceTest::testTheFourSourcesBecomeFindingsAndCounts and the PayrollRunDetail manifest (check:manifest)
 
 #### Scenario: An acknowledged finding stays acknowledged
 - **GIVEN** a warning a reviewer acknowledged with the note "bonus agreed with the manager"
@@ -72,7 +71,6 @@ https://data.maglr.com/1697/issues/68666/820322/index.html.
 - **THEN** a warning shows component net, current 5500.00, baseline 2750.00, and no
   explanation
 
-@e2e exclude pure calculation; covered by PayAnomalyDetectorTest::testATwiceTheUsualNetIsAWarning and PayrollRunCheckServiceTest::testADeviationFromPaidHistoryIsFound
 
 #### Scenario: A retro correction explains the jump
 - **GIVEN** the same employee with a retro correction of 2750.00 on the new payslip

@@ -50,7 +50,6 @@ Rows: `dm-rehire` (humaniq matrix).
   choosing it gives that record a new start date, no end date and a new onboarding case,
   with no second Pieter Smit in `Employees`
 
-@e2e exclude covered by HireServiceTest::testMatchesStopTheHireUntilHrChooses and HireServiceTest::testAttachingToAFormerEmployeeReopensTheRecord
 
 #### Scenario: Same name, different person
 - **GIVEN** an existing Jan de Vries born in 1970 and a hired Jan de Vries born in 1996

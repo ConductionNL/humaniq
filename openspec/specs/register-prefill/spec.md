@@ -29,7 +29,6 @@ Rows: `dm-plate-lookup` (humaniq matrix).
 - **THEN** the stored 41,000 stays, and the result lists the catalogue value as differing
   with both amounts
 
-@e2e exclude the merge is decided server-side; covered by RegisterPrefillServiceTest::testAStoredCatalogueValueIsNotOverwritten
 
 ### Requirement: An employee SHALL be filled from the BRP only on a legal basis (REQ-RPF-002)
 
@@ -46,7 +45,6 @@ Rows: `ppl-brp-lookup` (humaniq matrix).
 - **WHEN** an HR adviser chooses "Fill from BRP" on `EmployeeDetail`
 - **THEN** the address fields are filled from the BRP
 
-@e2e exclude the BRP needs a certificate held by the credential broker; covered by RegisterPrefillServiceTest::testAMunicipalityFillsANewEmployeesAddress and RegisterPrefillControllerTest::testWithARecordedBasisTheEmployeeIsFilled
 
 #### Scenario: No basis, no lookup
 - **GIVEN** an administration without a recorded BRP basis

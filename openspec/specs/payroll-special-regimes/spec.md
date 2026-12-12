@@ -53,7 +53,6 @@ Rows: `dm-rvu`, `td-political-office-holders` (humaniq matrix).
 
 #### Scenario: An unverified regime pays nothing
 
-@e2e exclude Payroll-run outcome with no screen of its own; verified by PayrollRunServiceSpecialRegimesTest::testAnUnverifiedRegimePaysNothing and BenefitEntitlementPayTest::testReadingARegime
 - **GIVEN** the wachtgeld regime's Zvw leaf marked as a placeholder
 - **WHEN** the run reaches an active wachtgeld entitlement
 - **THEN** no payslip is written for it and the run lists the person as `regime-unverified`
@@ -83,7 +82,6 @@ https://community.visma.com/t5/Releases-YouServe/tkb-p/nl_ys_vismayouserve_relea
 
 #### Scenario: A benefit with withheld Zvw
 
-@e2e exclude Pure calculation with no screen of its own; verified by the zvw-inhouding golden vector (NlPackTest, PayrollCalculatorTest) and SpecialRegimeCalculationTest::testWithheldZvwLowersNetAndIsNoEmployerCost
 - **GIVEN** a benefit payslip under a regime whose Zvw mode is withholding
 - **WHEN** it is calculated
 - **THEN** the payslip shows Zvw withheld at 4.85% of the capped base, net pay lower by that
@@ -91,7 +89,6 @@ https://community.visma.com/t5/Releases-YouServe/tkb-p/nl_ys_vismayouserve_relea
 
 #### Scenario: The final levy on the excess
 
-@e2e exclude Pure calculation with no screen of its own; verified by the rvu-final-levy golden vector and SpecialRegimeCalculationTest::testTheFinalLevyFallsOnTheExcessOnly
 - **GIVEN** a monthly RVU benefit above the regime's monthly threshold
 - **WHEN** it is calculated
 - **THEN** the payslip shows a final levy equal to the rate times the excess, as an employer
@@ -116,7 +113,6 @@ https://www.tenderned.nl/aankondigingen/overzicht/415227.
 
 #### Scenario: An alderman's payslip
 
-@e2e exclude Payroll-run behaviour, and every regime leaf in nl-2026 is still unverified, so a live run lists the person as regime-unverified and no e2e journey can reach a paid benefit payslip until a maintainer confirms the figures; verified by PayrollRunServiceSpecialRegimesTest::testAnAldermansPayslip
 - **GIVEN** a contract of type political office with role alderman, covering 2026-05
 - **WHEN** a payroll officer calculates the 2026-05 run
 - **THEN** the alderman's payslip shows no unemployment, disability or sickness insurance

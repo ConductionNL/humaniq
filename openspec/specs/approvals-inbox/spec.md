@@ -20,7 +20,6 @@ Rows: `dm-approvals-dashboard` (humaniq matrix).
 - **THEN** all six are listed oldest first, and approving one there applies the same
   transition as on the team page
 
-@e2e exclude the inbox is composed server side under the caller's rights; covered by ApprovalsInboxServiceTest::testAManagerSeesAllSixWaitingRequestsOldestFirst and ApprovalsControllerTest, the page by check:manifest
 
 #### Scenario: Looking back at a decision
 - **GIVEN** a leave request the manager rejected last week
@@ -45,4 +44,3 @@ https://www.tenderned.nl/aankondigingen/overzicht/415705.
 - **THEN** the deputy is notified and sees the request in their inbox, and on 2 August the
   deputy no longer sees the manager's requests
 
-@e2e exclude the deputy period is resolved server side on every read and notification; covered by ApprovalsInboxServiceTest::testADeputySeesTheManagersRequestsOnlyDuringThePeriod and ManagerOrDeputyRecipientResolverTest::testTheActiveDeputyIsNotifiedAndTheExpiredOneIsNot

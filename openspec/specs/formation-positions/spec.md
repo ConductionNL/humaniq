@@ -29,7 +29,6 @@ recruits for.
 Rows: `ppl-position-management` (humaniq matrix).
 
 #### Scenario: HR records the budget of a team
-@e2e exclude a formation place is a plain register object created through the generic index page; the vacancy it opens with is covered by FormationOccupancyServiceTest::testANewPlaceIsFullyVacant, and the page itself mounts in the generic manifest-pages spec
 - **GIVEN** an HR adviser on `Formatieplaatsen`
 - **WHEN** they add a place "Medewerker burgerzaken" of 4.0 FTE to Team Burgerzaken
 - **THEN** the place is listed on the unit with 4.0 budgeted FTE and 4.0 vacant FTE until

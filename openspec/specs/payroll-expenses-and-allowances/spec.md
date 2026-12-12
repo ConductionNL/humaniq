@@ -21,7 +21,6 @@ Rows: `exp-reimburse-in-pay` (humaniq matrix).
 - **THEN** the employee's payslip shows a reimbursement of 27.40 and a net pay 27.40 higher,
   and the claim names that run
 
-@e2e exclude the run is server-side; covered by PayrollRunServiceTest::testClaimsAndAllowancesArePaidThroughThePayslip and PayrollExpenseFoldServiceTest::testAnApprovedPayrollClaimIsFoldedIntoNet
 
 #### Scenario: The next run does not pay it again
 - **GIVEN** the 2026-05 run approved with that claim
@@ -55,7 +54,6 @@ Rows: `exp-fixed-allowances` (humaniq matrix).
 - **THEN** the payslip shows the allowance as untaxed and the net pay rises by exactly that
   amount
 
-@e2e exclude the run is server-side; covered by AllowanceSplitterTest::testAHomeWorkingAllowanceAtTheNormIsUntaxed and PayrollRunServiceTest::testClaimsAndAllowancesArePaidThroughThePayslip
 
 #### Scenario: A taxed telephone allowance
 - **GIVEN** an active telephone allowance of 20.00 a month declared as taxed
@@ -85,7 +83,6 @@ Rows: `exp-fixed-allowances` (humaniq matrix).
 - **THEN** one row of 50.00 with category `vrije-ruimte` references that allowance and period,
   and recalculating the draft run leaves exactly one such row
 
-@e2e exclude covered by PayrollExpenseFoldServiceTest::testAllowancesAreSplitListedAndProduceWkrRows and PayrollExpenseFoldServiceTest::testWkrRowsAreUpsertedOnTheirSourceReference
 
 ### Requirement: Reimbursements SHALL reach the ledger in the payroll journal (REQ-PEA-004)
 

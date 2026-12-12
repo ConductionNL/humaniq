@@ -20,7 +20,6 @@ Rows: `fil-correction` (humaniq matrix).
   the one it corrects
 - **AND** the March filing is still `verzonden` with its sent date and file unchanged
 
-@e2e exclude the correction is opened server-side; covered by LoonaangifteCorrectionServiceTest::testCorrectingASentReturnOpensALinkedCorrection and LoonaangifteMessageControllerTest::testCorrectAndMakeACorrection
 
 ### Requirement: A correction SHALL carry only what changed, routed by tax year (REQ-LHC-002)
 

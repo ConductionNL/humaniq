@@ -45,7 +45,6 @@ Rows: `dm-week-53` (humaniq matrix), changelog https://loket.nl/roadmap/.
 - **THEN** each payslip shows one calculation for weeks 49 to 52 with the four-weekly tijdvak
   and one for week 53 with the weekly tijdvak, and their sum
 
-@e2e exclude The two calculations are written by the run and land as the payslip's `week53` block; the payslip page renders stored fields only. `PayrollRunServiceTest::testAnExtendedPeriod13AddsWeek53AsAOneWeekCalculation` asserts both parts and their sum.
 #### Scenario: Week 53 as its own period
 - **GIVEN** the same administration set to a separate period 14
 - **WHEN** the payroll officer calculates `2026-P14`
@@ -78,7 +77,6 @@ https://klant.afas.nl/update/profit-7/hrm.
 - **THEN** it shows a total wage of 45600.00 over twelve periods and says it includes the
   opening balance from the previous package
 
-@e2e exclude The statement is aggregated server-side before the PDF is rendered by docudesk. `HrDocumentServiceTest::testGenerateJaaropgaafAddsTheOpeningBalanceOfTheYear` asserts the twelve periods; the import itself is the library's mass import on the OpeningBalances page, covered by the library's own tests.
 #### Scenario: A double-counted month is flagged
 - **GIVEN** an opening balance up to 2026-06 and a humaniq payslip for 2026-06 for the same
   employee

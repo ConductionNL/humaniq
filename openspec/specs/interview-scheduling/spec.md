@@ -197,7 +197,6 @@ Rows: `hir-interview-scheduling` (humaniq matrix).
 - **WHEN** HR changes `scheduledStart` and the sync runs again
 - **THEN** both interviewers' calendars show the new time and neither shows the old one
 
-@e2e exclude Same live-scheduling dependency as above. tests/Unit/Service/InterviewSchedulingSyncTest.php asserts the stored copy is replaced through the scheduling-aware calendar with the new time and a higher SEQUENCE, and that a removed interviewer gets a cancellation.
 
 #### Scenario: Cancelling the interview cancels it for every interviewer
 - **GIVEN** the Interview above has reached both calendars

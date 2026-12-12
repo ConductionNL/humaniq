@@ -21,7 +21,6 @@ Rows: `ppl-chain-rule` (humaniq matrix).
 - **THEN** the chain signal is raised for that contract, and `EmploymentContractDetail`
   shows position 3 of 3 and the date the chain turns permanent on renewal
 
-@e2e exclude the chain is composed server-side and the signal is a rule predicate; covered by NlFlexContractSignalsTest::testALiveThirdContractIsFlagged, ContractChainServiceTest::testTheThirdContractOfAChainIsThreeOfThree and FlexContractControllerTest::testTheThirdContractsChainIsThreeOfThree
 
 #### Scenario: A long gap restarts the chain
 - **GIVEN** an employee whose previous fixed-term contract ended eight months before the
@@ -47,7 +46,6 @@ Rows: `dm-oncall-average-hours` (humaniq matrix).
 - **THEN** the worker's row shows 18 hours per week, and the CSV export carries the same
   figure
 
-@e2e exclude the average is computed server-side; covered by OnCallAverageServiceTest::testTwelveMonthsOfApprovedHoursAverageEighteenAWeek and FlexContractControllerTest::testHrReadsTheOnCallAverageAndTheCsvCarriesIt
 
 #### Scenario: Unapproved hours do not count
 - **GIVEN** the same worker with one week of hours still waiting for approval

@@ -53,7 +53,6 @@ Rows: `td-manager-dashboard` (humaniq matrix), tender
 https://www.tenderned.nl/aankondigingen/overzicht/415227.
 
 #### Scenario: A team leader reads their department
-@e2e exclude the seeded units hold fewer people than the small-unit threshold, so a live run shows the withheld state; covered by DepartmentFiguresServiceTest::testAManagerSeesTheirUnitsAndASmallUnitIsWithheld and AnalyticsControllerTest::testAManagerReadsTheirOwnUnitWithTheSmallUnitRule
 - **GIVEN** the manager of Team Burgerzaken
 - **WHEN** they open `MijnAfdeling`
 - **THEN** they see the team's absence rate and frequency, net FTE against budget, vacancies and

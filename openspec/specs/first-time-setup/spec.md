@@ -244,13 +244,11 @@ cannot be built (OpenRegister missing or broken), the page SHALL carry nothing a
 - **GIVEN** a signed-in user who is not an administrator
 - **WHEN** they open any humaniq page
 - **THEN** the page carries no `setup_status` and the setup endpoint answers them as before
-- @e2e exclude initial state of the page render; covered by tests/Unit/Controller/PageControllerTest.php
 
 #### Scenario: A status that cannot be built carries nothing
 - **GIVEN** an administrator on an instance where the setup status cannot be built
 - **WHEN** they open a humaniq page
 - **THEN** the page renders and carries no `setup_status`
-- @e2e exclude needs a broken OpenRegister on a live instance; covered by tests/Unit/Controller/PageControllerTest.php
 
 ### Requirement: The Administraties step SHALL create the administrations humaniq starts with (REQ-FTS-008)
 

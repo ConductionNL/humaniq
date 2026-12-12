@@ -63,7 +63,6 @@ The relations SHALL be canonical `$ref`s that the renderer's related machinery r
 All four reference fields (`OrgUnit.parentUnitId`→OrgUnit, `OrgUnit.managerId`→Employee, `OrgAssignment.employeeId`→Employee, `OrgAssignment.orgUnitId`→OrgUnit) are declared as `$ref` relations per ADR-062 rule 7 (every target schema exists in this register set), stored as UUIDs. Outbound refs resolve in the `related` widget on the detail pages (the TimesheetDetail `employeeId` behaviour); inbound relations surface as FK-scoped `object-list` widgets (child units on OrgUnitDetail, assignments on OrgUnitDetail and EmployeeDetail).
 
 #### Scenario: Assignment detail resolves both ends
-@e2e exclude declarative widget wiring is covered by the shared CnPageRenderer library tests; app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 - **GIVEN** a seeded OrgAssignment opened on `OrgAssignmentDetail`
 - **WHEN** the page renders
 - **THEN** the Related panel lists the referenced Employee and OrgUnit by name, each linking to its detail page
@@ -125,7 +124,6 @@ New org pages SHALL surface the hierarchy and placements under Personeel.
 - **THEN** it exits 0
 
 #### Scenario: Unit detail shows children and placements
-@e2e exclude declarative widget wiring is covered by the shared CnPageRenderer library tests; app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 - **GIVEN** the seeded `orgunit-directie` opened on `OrgUnitDetail`
 - **WHEN** the page renders
 - **THEN** the Child units list shows Consultancy and Backoffice, each row navigating to that unit's detail page
@@ -137,7 +135,6 @@ New org pages SHALL surface the hierarchy and placements under Personeel.
 The `EmployeeDetail` page gains an "Assignments" `object-list` widget (`register: hrmq`, `schema: OrgAssignment`, `filter: { employeeId: "@objectId" }`, sort `startDate` descending, columns unit/role/start/end, rowRoute `OrgAssignmentDetail`, viewAllRoute `OrgAssignments`, viewAllQuery `{ employeeId: "@objectId" }`, emptyText for the no-placements case) — declared exactly like the existing emp-contracts/emp-timesheets lists and added as a new layout row before the Personnel-file Files widget, which shifts down. No other EmployeeDetail widget changes.
 
 #### Scenario: Employee page lists placements
-@e2e exclude declarative widget wiring is covered by the shared CnPageRenderer library tests; app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 - **GIVEN** the seeded `employee-jansen` opened on `EmployeeDetail`
 - **WHEN** the page renders
 - **THEN** the Assignments list shows the Consultancy placement with its role and start date

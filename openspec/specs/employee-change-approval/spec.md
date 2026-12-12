@@ -23,7 +23,6 @@ https://www.tenderned.nl/aankondigingen/overzicht/415705.
 - **THEN** `EmployeeDetail` still shows the old IBAN, and the request appears on
   `ChangeRequests` for an HR user with the old and new value side by side
 
-@e2e exclude the rule is enforced server-side in the object events; covered by EmployeeChangeRequestFlowTest::testABankAccountChangeWaitsForHrAndIsAppliedOnce
 
 #### Scenario: The wrong role cannot approve
 - **GIVEN** a salary change request under a rule naming approver `accountant`
@@ -38,7 +37,6 @@ https://www.tenderned.nl/aankondigingen/overzicht/415705.
 - **THEN** the employee's IBAN equals the requested value and the request shows who
   approved it and when
 
-@e2e exclude the rule is enforced server-side in the object events; covered by EmployeeChangeRequestFlowTest::testABankAccountChangeWaitsForHrAndIsAppliedOnce
 
 ### Requirement: A guarded field SHALL NOT be saved around the request (REQ-ECR-002)
 
@@ -88,7 +86,6 @@ Rows: `ess-edit-details` (humaniq matrix).
 - **THEN** their record shows the new address immediately, and the applied request is on
   record with the old address
 
-@e2e exclude the rule is enforced server-side in the object events; covered by EmployeeChangeRequestFlowTest::testAnAddressChangeAppliesAtOnce
 
 #### Scenario: An employee sees only themselves
 - **GIVEN** an employee signed in to Nextcloud

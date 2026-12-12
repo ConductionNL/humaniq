@@ -30,7 +30,6 @@ Rows: `fil-wage-tax-return` (humaniq matrix).
 - **THEN** no message is made, the filing lists that the run is not approved, and the transition
   is refused with that reason
 
-@e2e exclude server-side refusal; covered by LoonaangifteMessageServiceTest::testADraftRunIsNotFiled and LoonaangifteMessageGuardTest::testAMissingBsnKeepsTheFilingInConcept
 
 ### Requirement: Missing data SHALL stop the filing with a named finding (REQ-LAM-002)
 
@@ -44,4 +43,3 @@ Rows: `fil-wage-tax-return` (humaniq matrix).
 - **WHEN** the payroll officer makes the message and then makes the filing ready
 - **THEN** it stays in concept and lists that employee with the missing citizen service number
 
-@e2e exclude server-side finding; covered by LoonaangifteMessageServiceTest::testAnEmployeeWithoutABsnIsANamedFinding and LoonaangifteMessageGuardTest::testAMissingBsnKeepsTheFilingInConcept
