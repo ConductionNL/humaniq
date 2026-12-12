@@ -31,6 +31,7 @@ use RuntimeException;
  * @covers \OCA\Humaniq\Service\LoonrunFlowRepairService
  * @covers \OCA\Humaniq\Service\ShippedFlowPublisher
  * @covers \OCA\Humaniq\Service\DemoDataService
+ * @covers \OCA\Humaniq\Service\RegisterImporter
  */
 class ServiceFileReadFailureTest extends TestCase {
 
@@ -128,4 +129,16 @@ class ServiceFileReadFailureTest extends TestCase {
 		$this->expectExceptionMessage('The demo dataset could not be read: ');
 		$service->install();
 	}//end testAnUnreadableDemoDatasetCannotBeInstalled()
+
+	public function testTheImporterReturnsTheReadersFailureUntouched(): void {
+		self::readOf('/humaniq_register.json', false);
+		$settings = $this->createMock(\OCA\Humaniq\Service\SettingsService::class);
+		$settings->method('isOpenRegisterAvailable')->willReturn(true);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects($this->never())->method('get');
+
+		$result = (new \OCA\Humaniq\Service\RegisterImporter($settings, $container, $this->createMock(LoggerInterface::class)))->loadConfigurationForced();
+
+		self::assertSame(['success' => false, 'message' => 'Failed to read configuration file.'], $result);
+	}//end testTheImporterReturnsTheReadersFailureUntouched()
 }//end class
