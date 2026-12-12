@@ -77,11 +77,27 @@ class FakeObjectStore {
 			public array $saves = [];
 
 			/**
+			 * The schema of every findAll(), in order.
+			 *
+			 * @var list<string>
+			 */
+			public array $reads = [];
+
+			/**
 			 * @var int
 			 */
 			public int $uuidCounter = 0;
 		};
 	}//end __construct()
+
+	/**
+	 * The schema of every findAll() so far, in order.
+	 *
+	 * @return list<string>
+	 */
+	public function reads(): array {
+		return $this->state->reads;
+	}//end reads()
 
 	/**
 	 * Seed one object.
@@ -132,6 +148,7 @@ class FakeObjectStore {
 	 * @return array<int, array<string, mixed>> The matching payloads.
 	 */
 	public function findAll(array $config = [], bool $_rbac = true, bool $_multitenancy = true): array {
+		$this->state->reads[] = $this->contextSchema;
 		$rows = array_values($this->state->objects[$this->contextSchema] ?? []);
 		$filters = ($config['filters'] ?? []);
 		if (is_array($filters) === true && $filters !== []) {
