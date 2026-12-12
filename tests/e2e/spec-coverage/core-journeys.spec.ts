@@ -225,6 +225,7 @@ test.describe("core journeys — primary HR surfaces", () => {
 		await expectIndexRendered(page, /Add Expense/i);
 	});
 
+	// @e2e employee-and-contract-records::an-hr-adviser-opens-the-employee-list
 	test("Employees create dialog opens and cancels cleanly", async ({
 		page,
 	}) => {
@@ -305,6 +306,7 @@ test.describe("core journeys — seeded employee detail", () => {
 		await api?.dispose();
 	});
 
+	// @e2e employee-and-contract-records::the-detail-page-shows-the-person-and-their-records
 	test("seeded employee detail page renders the seeded field values", async ({
 		page,
 	}) => {
