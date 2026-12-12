@@ -113,7 +113,13 @@
 							"columns": [
 								{
 									"key": "employeeId",
-									"label": "Employee"
+									"label": "Employee",
+									"widget": "fkResolve",
+									"widgetProps": {
+										"register": "humaniq",
+										"schema": "Employee",
+										"labelTemplate": "{firstName} {lastName}"
+									}
 								},
 								{
 									"key": "issuedOn",
