@@ -12,6 +12,10 @@
 		"lib/Service/Setup/SetupHealthCheck.php::check::$text": {
 			"source": "tree",
 			"from": "the literal sentences SetupHealthCheck::report() hands its translate callback"
+		},
+		"lib/Service/AttendanceTodayService.php::statusLabel::$text": {
+			"source": "tree",
+			"from": "the literal status words in AttendanceTodayService::statusLabel()"
 		}
 	}
 }

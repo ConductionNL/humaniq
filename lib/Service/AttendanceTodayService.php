@@ -38,6 +38,7 @@ namespace OCA\Humaniq\Service;
 
 use DateTimeImmutable;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\IL10N;
 
 /**
  * Today's presence of the caller's people.
@@ -64,6 +65,7 @@ final class AttendanceTodayService {
 	 * @param AnalyticsAccess      $access      Who may read which units.
 	 * @param RecordStoreInterface $store       Today's roster assignments, which carry no administration.
 	 * @param ITimeFactory         $timeFactory The clock.
+	 * @param IL10N|null           $l10n        Words for the statuses the table shows.
 	 *
 	 * @spec openspec/specs/time-attendance/spec.md#requirement-a-manager-shall-see-who-is-present-absent-or-late-today-req-ta-007
 	 */
@@ -73,6 +75,7 @@ final class AttendanceTodayService {
 		private readonly AnalyticsAccess $access,
 		private readonly RecordStoreInterface $store,
 		private readonly ITimeFactory $timeFactory,
+		private readonly ?IL10N $l10n = null,
 	) {
 
 	}//end __construct()
@@ -143,10 +146,35 @@ final class AttendanceTodayService {
 			'name' => trim((string)($employee['firstName'] ?? '') . ' ' . (string)($employee['lastName'] ?? '')),
 			'employeeNumber' => (string)($employee['employeeNumber'] ?? ''),
 			'status' => $status,
+			'statusLabel' => $this->statusLabel(status: $status),
 			'clockIn' => $clockIn,
 			'plannedStart' => $plannedStart,
 		];
 	}//end row()
+
+	/**
+	 * The words the Today table shows for a status key.
+	 *
+	 * @param string $status One of present, late, away, not-clocked-in.
+	 *
+	 * @return string The translated words.
+	 *
+	 * @spec openspec/specs/time-attendance/spec.md#requirement-a-manager-shall-see-who-is-present-absent-or-late-today-req-ta-007
+	 */
+	private function statusLabel(string $status): string {
+		$words = [
+			'present' => 'Present',
+			'late' => 'Late',
+			'away' => 'Away',
+			'not-clocked-in' => 'Not clocked in',
+		];
+		$text = ($words[$status] ?? $status);
+		if ($this->l10n === null) {
+			return $text;
+		}
+
+		return $this->l10n->t($text);
+	}//end statusLabel()
 
 	/**
 	 * The ids of the people the caller may read, placed in a unit today.

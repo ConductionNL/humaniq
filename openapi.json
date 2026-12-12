@@ -1149,6 +1149,51 @@
                 }
             }
         },
+        "/attendance/{id}/close": {
+            "post": {
+                "operationId": "attendance-clock-close",
+                "summary": "`POST /api/attendance/{id}/close`: close one open clock day from its detail page.",
+                "description": "`POST /api/attendance/{id}/close`: close an open AttendanceRecord through its `sluiten` transition, supplying the record's own clockOut (or now) and workedHours computed on the server from the clock times and the break (REQ-TA-008). OpenRegister's update check applies. 404 unknown, 409 already closed. Needs a signed-in Nextcloud user.",
+                "tags": [
+                    "attendance-clock"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "The AttendanceRecord."
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The request succeeded.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Problem409"
+                    }
+                }
+            }
+        },
         "/attendance/today": {
             "get": {
                 "operationId": "attendance-clock-today",
