@@ -79,6 +79,20 @@ class ReviewSignOffStampListener implements IEventListener {
 	public const SET = 'vastgesteld';
 
 	/**
+	 * The status after the gesprek took place.
+	 *
+	 * @var string
+	 */
+	public const DISCUSSED = 'besproken';
+
+	/**
+	 * The status the reviewer submits the draft into.
+	 *
+	 * @var string
+	 */
+	public const SUBMITTED = 'ingediend';
+
+	/**
 	 * The employee's sign-off, written only here.
 	 *
 	 * @var array<int, string>
@@ -221,7 +235,16 @@ class ReviewSignOffStampListener implements IEventListener {
 		$stamps = self::cleared();
 		$stamps['vastgesteldOp'] = ($stored['vastgesteldOp'] ?? null);
 		if ($to === self::SET && $from !== self::SET) {
-			$stamps['vastgesteldOp'] = substr($this->now(), 0, 10);
+			$stamps['vastgesteldOp']   = substr($this->now(), 0, 10);
+			$stamps['vastgesteldDoor'] = (string)($this->userSession->getUser()?->getUID() ?? '');
+		}
+
+		// Bespreken: the date the gesprek took place. A carrying write may
+		// name an earlier day; without one, the day it is recorded.
+		if ($to === self::DISCUSSED && $from === self::SUBMITTED
+			&& self::nullableTrim(value: $incoming['besprokenOp'] ?? null) === null
+		) {
+			$stamps['besprokenOp'] = substr($this->now(), 0, 10);
 		}
 
 		return $stamps;
