@@ -19,6 +19,7 @@
 					"field": "deadline",
 					"order": "asc"
 				},
+				"defaultOrder": "deadline",
 				"filters": [
 					"fund",
 					"status"
@@ -143,6 +144,7 @@
 					"field": "validFrom",
 					"order": "desc"
 				},
+				"defaultOrder": "-validFrom",
 				"filters": [
 					"fund",
 					"messageFormat",
@@ -189,6 +191,7 @@
 					"field": "startDate",
 					"order": "desc"
 				},
+				"defaultOrder": "-startDate",
 				"filters": [
 					"fund"
 				],

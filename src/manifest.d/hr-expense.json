@@ -448,6 +448,7 @@
 					"field": "expenseDate",
 					"order": "desc"
 				},
+				"defaultOrder": "-expenseDate",
 				"filters": [
 					"status",
 					"category"
@@ -480,6 +481,7 @@
 					"field": "startDate",
 					"order": "desc"
 				},
+				"defaultOrder": "-startDate",
 				"filters": [
 					"status",
 					"transportMode"
@@ -612,6 +614,7 @@
 					"field": "startDate",
 					"order": "desc"
 				},
+				"defaultOrder": "-startDate",
 				"filters": [
 					"status",
 					"kind",
@@ -696,6 +699,7 @@
 					"field": "year",
 					"order": "desc"
 				},
+				"defaultOrder": "-year",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
 				},

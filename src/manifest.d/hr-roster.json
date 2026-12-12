@@ -209,6 +209,7 @@
 					"field": "name",
 					"order": "asc"
 				},
+				"defaultOrder": "name",
 				"filters": [
 					"active"
 				],
@@ -263,6 +264,7 @@
 					"field": "period",
 					"order": "desc"
 				},
+				"defaultOrder": "-period",
 				"filters": [
 					"status"
 				],
@@ -303,6 +305,7 @@
 					"field": "date",
 					"order": "asc"
 				},
+				"defaultOrder": "date",
 				"filters": [
 					"rosterId",
 					"employeeId"

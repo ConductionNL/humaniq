@@ -19,6 +19,7 @@
 					"field": "startDate",
 					"order": "desc"
 				},
+				"defaultOrder": "-startDate",
 				"filters": [
 					"basis"
 				],
@@ -69,6 +70,7 @@
 					"field": "period",
 					"order": "desc"
 				},
+				"defaultOrder": "-period",
 				"filters": [
 					"period",
 					"costCenter",

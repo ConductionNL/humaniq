@@ -120,6 +120,7 @@
 					"field": "name",
 					"order": "asc"
 				},
+				"defaultOrder": "name",
 				"filters": [
 					"sector"
 				],

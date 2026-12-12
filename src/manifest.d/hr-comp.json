@@ -277,6 +277,7 @@
 					"field": "bandId",
 					"order": "asc"
 				},
+				"defaultOrder": "bandId",
 				"filters": [
 					"active",
 					"grade"
@@ -329,6 +330,7 @@
 					"field": "period",
 					"order": "desc"
 				},
+				"defaultOrder": "-period",
 				"filters": [
 					"status"
 				],

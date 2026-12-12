@@ -231,6 +231,7 @@
 					"field": "firstSickDay",
 					"order": "desc"
 				},
+				"defaultOrder": "-firstSickDay",
 				"filters": [
 					"status"
 				],

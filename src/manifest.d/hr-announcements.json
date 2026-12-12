@@ -190,6 +190,7 @@
 					"field": "publishFrom",
 					"order": "desc"
 				},
+				"defaultOrder": "-publishFrom",
 				"filters": [
 					"status",
 					"audience"
