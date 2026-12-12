@@ -245,6 +245,9 @@ test.describe.serial("shifts, roster assignments and publishing a roster", () =>
 		await expect(card).toContainText("July 20");
 		await expect(card).toContainText("July 21");
 		await expect(card).not.toContainText("July 22");
+		// Each row names the employee and the shift, not their ids.
+		await expect(card.locator("tbody tr").first()).toContainText(`Ingeroosterd Fixture ${RUN_ID}`, { timeout: 20_000 });
+		await expect(card.locator("tbody tr").first()).toContainText(`Dagdienst ${RUN_ID}`);
 
 		// The working hours check posts this roster's id and says it is done.
 		const items = await menuItems(page);

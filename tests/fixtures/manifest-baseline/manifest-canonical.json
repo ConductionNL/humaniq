@@ -8084,7 +8084,13 @@
 							"columns": [
 								{
 									"key": "orgUnitId",
-									"label": "Unit"
+									"label": "Unit",
+									"widget": "fkResolve",
+									"widgetProps": {
+										"labelField": "name",
+										"register": "humaniq",
+										"schema": "OrgUnit"
+									}
 								},
 								{
 									"key": "role",
@@ -11347,7 +11353,13 @@
 							"columns": [
 								{
 									"key": "employeeId",
-									"label": "Employee"
+									"label": "Employee",
+									"widget": "fkResolve",
+									"widgetProps": {
+										"labelTemplate": "{firstName} {lastName}",
+										"register": "humaniq",
+										"schema": "Employee"
+									}
 								},
 								{
 									"key": "role",
@@ -13090,11 +13102,23 @@
 								},
 								{
 									"key": "employeeId",
-									"label": "Employee"
+									"label": "Employee",
+									"widget": "fkResolve",
+									"widgetProps": {
+										"labelTemplate": "{firstName} {lastName}",
+										"register": "humaniq",
+										"schema": "Employee"
+									}
 								},
 								{
 									"key": "shiftId",
-									"label": "Shift"
+									"label": "Shift",
+									"widget": "fkResolve",
+									"widgetProps": {
+										"labelField": "name",
+										"register": "humaniq",
+										"schema": "Shift"
+									}
 								},
 								{
 									"key": "plannedStart",

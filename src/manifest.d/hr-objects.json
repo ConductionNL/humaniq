@@ -600,7 +600,13 @@
 							"columns": [
 								{
 									"key": "orgUnitId",
-									"label": "Unit"
+									"label": "Unit",
+									"widget": "fkResolve",
+									"widgetProps": {
+										"register": "humaniq",
+										"schema": "OrgUnit",
+										"labelField": "name"
+									}
 								},
 								{
 									"key": "role",
