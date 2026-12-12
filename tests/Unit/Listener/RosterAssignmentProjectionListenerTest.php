@@ -47,6 +47,8 @@ class RosterAssignmentProjectionListenerTest extends TestCase {
 		'early' => ['startTime' => '07:00', 'endTime' => '15:30', 'breakMinutes' => 30],
 		'night' => ['startTime' => '22:00', 'endTime' => '06:00', 'breakMinutes' => 45],
 		'emp-1' => ['nextcloudUserId' => 'sanne'],
+		'untimed' => ['breakMinutes' => 30],
+		'emp-2' => ['nextcloudUserId' => ''],
 	];
 
 	/**
@@ -128,6 +130,60 @@ class RosterAssignmentProjectionListenerTest extends TestCase {
 	 *
 	 * @return ObjectEntity
 	 */
+	public function testAnotherEventIsIgnored(): void {
+		$records = $this->createMock(RecordStoreInterface::class);
+		$records->expects($this->never())->method('findObjectData');
+
+		(new RosterAssignmentProjectionListener($records, new NullLogger()))->handle(new \OCP\EventDispatcher\Event());
+	}//end testAnotherEventIsIgnored()
+
+	public function testAnAssignmentWithoutADateProjectsNothing(): void {
+		$event = new ObjectCreatingEvent($this->entity(['shiftId' => 'early']));
+
+		$this->listener()->handle($event);
+
+		$this->assertSame([], $event->getModifiedData());
+	}//end testAnAssignmentWithoutADateProjectsNothing()
+
+	public function testAShiftThatFailsToLoadIsLoggedAndProjectsNothing(): void {
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('humaniq: the shift of a roster assignment could not be read', ['exception' => 'store down']);
+		$event = new ObjectCreatingEvent($this->entity(['shiftId' => 'broken', 'date' => '2026-07-13']));
+
+		$this->listener($logger)->handle($event);
+
+		$this->assertSame([], $event->getModifiedData());
+	}//end testAShiftThatFailsToLoadIsLoggedAndProjectsNothing()
+
+	public function testAShiftWithoutTimesProjectsNothing(): void {
+		$event = new ObjectCreatingEvent($this->entity(['shiftId' => 'untimed', 'date' => '2026-07-13']));
+
+		$this->listener()->handle($event);
+
+		$this->assertSame([], $event->getModifiedData());
+	}//end testAShiftWithoutTimesProjectsNothing()
+
+	public function testAnEmployeeThatFailsToLoadIsLoggedAndStampsNoUser(): void {
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('humaniq: the employee of a roster assignment could not be read', ['exception' => 'store down']);
+		$event = new ObjectCreatingEvent($this->entity(['employeeId' => 'broken']));
+
+		$this->listener($logger)->handle($event);
+
+		$this->assertSame([], $event->getModifiedData());
+	}//end testAnEmployeeThatFailsToLoadIsLoggedAndStampsNoUser()
+
+	public function testAnEmployeeWithoutAnAccountStampsNoUser(): void {
+		$event = new ObjectCreatingEvent($this->entity(['shiftId' => 'early', 'employeeId' => 'emp-2', 'date' => '2026-07-13']));
+
+		$this->listener()->handle($event);
+
+		$this->assertArrayNotHasKey('userId', $event->getModifiedData());
+		$this->assertSame('2026-07-13T07:00:00', $event->getModifiedData()['plannedStart']);
+	}//end testAnEmployeeWithoutAnAccountStampsNoUser()
+
 	private function entity(array $data): ObjectEntity {
 		$entity = new ObjectEntity();
 		$entity->setUuid('assignment-1');
@@ -141,10 +197,16 @@ class RosterAssignmentProjectionListenerTest extends TestCase {
 	 *
 	 * @return RosterAssignmentProjectionListener
 	 */
-	private function listener(): RosterAssignmentProjectionListener {
+	private function listener(?\Psr\Log\LoggerInterface $logger=null): RosterAssignmentProjectionListener {
 		$records = $this->createMock(RecordStoreInterface::class);
-		$records->method('findObjectData')->willReturnCallback(fn (string $id): ?array => ($this->rows[$id] ?? null));
+		$records->method('findObjectData')->willReturnCallback(function (string $id): ?array {
+			if ($id === 'broken') {
+				throw new \RuntimeException('store down');
+			}
 
-		return new RosterAssignmentProjectionListener($records, new NullLogger());
+			return ($this->rows[$id] ?? null);
+		});
+
+		return new RosterAssignmentProjectionListener($records, ($logger ?? new NullLogger()));
 	}//end listener()
 }//end class
