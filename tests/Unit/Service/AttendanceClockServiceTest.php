@@ -89,6 +89,18 @@ final class AttendanceClockServiceTest extends TestCase {
 			}
 		);
 
+		$this->store->method('findObjectData')->willReturnCallback(
+			static function (string $uuid, string $schema) use ($rows): ?array {
+				foreach (($rows[$schema] ?? []) as $row) {
+					if (($row['id'] ?? null) === $uuid) {
+						return $row;
+					}
+				}
+
+				return null;
+			}
+		);
+
 		$this->engine = new class($failing) {
 			/**
 			 * @var list<array{objectId: string, action: string, data: array<string, mixed>}>
@@ -263,6 +275,47 @@ final class AttendanceClockServiceTest extends TestCase {
 		$failing = $this->service('2026-03-02T17:00:00+01:00', ['AttendanceRecord' => [['id' => 'att-1', 'userId' => 'sanne', 'status' => 'open', 'clockIn' => '2026-03-02T08:30:00+01:00']]], true);
 		self::assertSame(502, $failing->clockOut('sanne')['status']);
 	}//end testClockOutWithoutAnOpenDayOrAFailingTransition()
+
+	/**
+	 * Close from the detail page carries the record's own clock-out and the worked hours.
+	 *
+	 * @return void
+	 */
+	public function testCloseFromTheDetailPageCarriesTheStoredClockOut(): void {
+		$service = $this->service(
+			'2026-03-03T09:00:00+01:00',
+			['AttendanceRecord' => [['id' => 'att-1', 'userId' => 'sanne', 'status' => 'open', 'clockIn' => '2026-03-02T08:30:00+01:00', 'clockOut' => '2026-03-02T17:00:00+01:00', 'breakMinutes' => 30]]]
+		);
+
+		$answer = $service->close('att-1');
+
+		self::assertSame(200, $answer['status']);
+		self::assertSame(
+			[['objectId' => 'att-1', 'action' => 'sluiten', 'data' => ['clockOut' => '2026-03-02T17:00:00+01:00', 'breakMinutes' => 30, 'workedHours' => 8.0]]],
+			$this->engine->calls
+		);
+	}//end testCloseFromTheDetailPageCarriesTheStoredClockOut()
+
+	/**
+	 * Without a stored clock-out the day closes now; unknown, closed and refused days answer as such.
+	 *
+	 * @return void
+	 */
+	public function testCloseWithoutClockOutUnknownClosedOrRefused(): void {
+		$rows = ['AttendanceRecord' => [
+			['id' => 'att-1', 'status' => 'open', 'clockIn' => '2026-03-02T08:00:00+01:00'],
+			['id' => 'att-2', 'status' => 'gesloten', 'clockIn' => '2026-03-01T08:00:00+01:00'],
+		]];
+		$service = $this->service('2026-03-02T12:00:00+01:00', $rows);
+
+		self::assertSame(200, $service->close('att-1')['status']);
+		self::assertSame('2026-03-02T12:00:00+01:00', $this->engine->calls[0]['data']['clockOut']);
+		self::assertSame(4.0, $this->engine->calls[0]['data']['workedHours']);
+		self::assertSame(404, $service->close('nope')['status']);
+		self::assertSame(404, $service->close('')['status']);
+		self::assertSame(409, $service->close('att-2')['status']);
+		self::assertSame(502, $this->service('2026-03-02T12:00:00+01:00', $rows, true)->close('att-1')['status']);
+	}//end testCloseWithoutClockOutUnknownClosedOrRefused()
 
 	/**
 	 * Worked hours never go below zero and an unreadable clock-in reads as zero.

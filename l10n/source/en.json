@@ -4347,7 +4347,9 @@
         "background jobs are not running": "background jobs are not running",
         "payroll tables %1$s loaded": "payroll tables %1$s loaded",
         "no payroll tables are loaded": "no payroll tables are loaded",
-        "General": "General"
+        "General": "General",
+        "The day is closed. Its worked hours are recorded.": "The day is closed. Its worked hours are recorded.",
+        "Closing the day failed. It may already be closed, or you may not edit it.": "Closing the day failed. It may already be closed, or you may not edit it."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

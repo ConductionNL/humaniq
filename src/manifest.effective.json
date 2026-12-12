@@ -16007,7 +16007,26 @@
 		},
 		{
 			"config": {
-				"_note": "time-attendance-mvp (2026-07-13): raw per-day clock record (klokregistratie) -- AttendanceRecord is raw clock data, Timesheet stays the per-period approved-hours record (design D5, no automation between them). The 'Attendance' data widget excludes employeeId since Related already resolves and links the Employee by name. lifecycleActions expose exactly sluiten/heropenen (open<->gesloten, design D4) -- no invented approval edges (approval lives on Timesheet, not here). No files widget -- the schema carries no document/retention field (the EmploymentContractDetail no-fabricated-leaves reasoning). No stat KPI -- a single day's hours is not a headline aggregate (the LeaveRequestDetail precedent). No comms/calendar leaves. Audit history is a sidebar tab.",
+				"_note": "time-attendance-mvp (2026-07-13): raw per-day clock record (klokregistratie) -- AttendanceRecord is raw clock data, Timesheet stays the per-period approved-hours record (design D5, no automation between them). The 'Attendance' data widget excludes employeeId since Related already resolves and links the Employee by name. Close is a header action on POST /api/attendance/{id}/close, which supplies the clockOut and workedHours the sluiten transition requires (the lifecycle action sends no input, so it was always refused); lifecycleActions keep heropenen (open<->gesloten, design D4) -- no invented approval edges (approval lives on Timesheet, not here). No files widget -- the schema carries no document/retention field (the EmploymentContractDetail no-fabricated-leaves reasoning). No stat KPI -- a single day's hours is not a headline aggregate (the LeaveRequestDetail precedent). No comms/calendar leaves. Audit history is a sidebar tab.",
+				"headerActions": [
+					{
+						"confirm": true,
+						"errorMessage": "Closing the day failed. It may already be closed, or you may not edit it.",
+						"icon": "ClockCheckOutline",
+						"id": "close-day",
+						"label": "Close",
+						"method": "POST",
+						"params": {},
+						"successMessage": "The day is closed. Its worked hours are recorded.",
+						"type": "api-call",
+						"url": "/apps/humaniq/api/attendance/@objectId/close",
+						"visibleWhen": {
+							"field": "status",
+							"op": "eq",
+							"value": "open"
+						}
+					}
+				],
 				"layout": [
 					{
 						"gridHeight": 6,
@@ -16029,14 +16048,6 @@
 				"lifecycleActions": {
 					"field": "status",
 					"transitions": [
-						{
-							"action": "sluiten",
-							"from": [
-								"open"
-							],
-							"label": "Close",
-							"to": "gesloten"
-						},
 						{
 							"action": "heropenen",
 							"from": [
