@@ -198,6 +198,11 @@
 						"errorMessage": "Clocking out failed. You may have no open day."
 					}
 				]
+			},
+			"override": {
+				"config": {
+					"defaultOrder": "-date"
+				}
 			}
 		},
 		{
