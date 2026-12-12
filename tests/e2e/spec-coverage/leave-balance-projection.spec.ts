@@ -174,6 +174,7 @@ test.describe.serial("leave approval posts to the balance", () => {
 			.toBe(40);
 	});
 
+	// @e2e leave-management::approving-a-request-moves-the-balance
 	test("the balance the page shows is the balance the projection wrote", async ({
 		page,
 	}) => {
