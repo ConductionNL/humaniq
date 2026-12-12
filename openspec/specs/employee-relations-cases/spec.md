@@ -51,7 +51,6 @@ Rows: `ppl-employee-relations` (humaniq matrix).
 - **WHEN** the employee opens `MijnMaatregelen`
 - **THEN** they see the warning with its facts and letter, and see no open grievance cases
 
-@e2e exclude OpenRegister enforces the authorization; covered by RelationsCaseDeclarationTest::testHrReadsAllTheManagerTheCaseAndTheSubjectAClosedMeasure
 
 ### Requirement: A closed case SHALL carry a retention date (REQ-ERC-003)
 

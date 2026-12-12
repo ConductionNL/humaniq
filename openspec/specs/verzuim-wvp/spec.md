@@ -106,7 +106,6 @@ Each predicate is side-effect free and keyed by its corpus rule id.
 - **THEN** it exits 0
 
 #### Scenario: Detail page drives recovery
-@e2e exclude declarative widget wiring is covered by the shared CnPageRenderer library tests; app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 - **GIVEN** an open case on `SickLeaveCaseDetail`
 - **WHEN** the user executes Herstellen
 - **THEN** the page reflects status `hersteld` and offers Heropenen

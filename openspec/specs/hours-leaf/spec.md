@@ -137,14 +137,12 @@ presses for the one thing that has to be instant.
   figure, and that header is drawn with the same rule, weight and spacing as
   the host's other cards on the page.
 
-@e2e exclude The card renders only where a consuming app mounts it. conduction/dossiq `tests/e2e/case-hours-leaf.spec.ts`, test "the tile leads with the hours on the case and the caller's own beneath", asserts the stopwatch, the single action button and the two menu items on a case page; humaniq has no page that hosts the leaf.
 
 #### Scenario: The action menu is not clipped by the host
 - **WHEN** the action button is pressed on a card whose host cell scrolls
 - **THEN** the whole menu is visible over the neighbouring content, and a press
   outside it, Escape, a scroll or a resize closes it.
 
-@e2e exclude Only visible where a consuming app mounts the leaf. conduction/dossiq `tests/e2e/case-hours-leaf.spec.ts`, test "the tile leads with the hours on the case and the caller's own beneath", opens the menu on a case page and asserts both items are visible; humaniq has no page that hosts the leaf.
 
 #### Scenario: The surface while the timer runs
 - **WHEN** the timer is running

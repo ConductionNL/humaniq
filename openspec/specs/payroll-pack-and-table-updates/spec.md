@@ -23,7 +23,6 @@ Rows: `pay-year-transition`, `ppl-cao-updates` (humaniq matrix).
 - **THEN** the page lists the 2027 pack as active and a draft run for 2027-01 is calculated
   with engine version `nl-2027@<packVersion>`
 
-@e2e exclude the upload is validated and stored on the server; covered by PackUploadServiceTest::testA2027PackWithItsTablesIsStoredAndResolves and JurisdictionPackControllerTest::testTheTablesTravelWithThePack
 
 #### Scenario: A table that breaks the golden vectors is refused whole
 - **GIVEN** a 2027 tables document with a mistyped bracket percentage
@@ -31,7 +30,6 @@ Rows: `pay-year-transition`, `ppl-cao-updates` (humaniq matrix).
 - **THEN** the dialog shows the self-test gate's message, and neither the pack nor the tables
   exist afterwards
 
-@e2e exclude the refusal is a server-side gate; covered by PackUploadServiceTest::testATableThatBreaksTheGoldenVectorIsRefusedWhole
 
 #### Scenario: The bundled year cannot be shadowed by an upload
 - **GIVEN** the bundled `nl-2026` tables
@@ -54,14 +52,12 @@ Rows: `pay-year-transition` (humaniq matrix).
 - **THEN** the page shows pack `nl-2027`, origin uploaded, tables `nl-2027`, origin uploaded,
   and self-test passed
 
-@e2e exclude the resolution is a backend read; covered by PackUploadServiceTest::testAnUploadedYearResolvesToTheUpload and PayrollYearTransitionCommandTest::testTheBundledYearIsReportedWithItsOrigins
 
 #### Scenario: A year with nothing to pay it with
 - **GIVEN** no pack for 2028
 - **WHEN** the payroll administrator checks 2028
 - **THEN** the page states that no pack resolves for NL 2028
 
-@e2e exclude the resolution is a backend read; covered by PackUploadServiceTest::testAYearWithoutAPackSaysSo and PayrollYearTransitionCommandTest::testAYearWithoutAPackFails
 
 ### Requirement: An uploaded pack SHALL be deactivatable without touching calculated runs (REQ-PKU-003)
 

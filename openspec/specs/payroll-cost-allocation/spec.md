@@ -69,4 +69,3 @@ Rows: `pay-cost-allocation` (humaniq matrix).
 - **THEN** the page shows one total per cost centre, and together they equal the run's gross
   plus employer charges
 
-@e2e exclude needs a calculated run on a live instance (task 5.2); the lines are covered by CostAllocationServiceTest::testTheRunReplacesItsLinesAndTheyFitTheSchema and the declared sum by CostAllocationDeclarationTest::testWageCostsAreAggregatedPerCostCentreAndPeriod

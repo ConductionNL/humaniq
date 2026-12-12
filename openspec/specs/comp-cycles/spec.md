@@ -229,7 +229,6 @@ kept `allowCreate: false`. `npm run check:manifest` MUST pass.
 - **THEN** the top-level menu count is unchanged and the comp surfaces appear as an EmployeeDetail widget and as sub-pages under the existing `Personeel` menu
 
 #### Scenario: The dossier lists an employee's adjustments and effectuates a due one
-@e2e exclude declarative widget + action wiring is covered by the shared CnPageRenderer library tests; the app-level e2e suite does not yet exist (tracked by active change humaniq-test-coverage-baseline)
 - **GIVEN** an EmployeeDetail page for an employee with an approved, due CompAdjustment
 - **WHEN** the user opens the comp-adjustments surface and executes "Effectueren" with confirm
 - **THEN** the endpoint effectuates the adjustment and the refreshed page shows it as `effective` with the new salary

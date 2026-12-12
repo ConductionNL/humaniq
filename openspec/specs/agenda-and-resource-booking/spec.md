@@ -38,7 +38,6 @@ driven passers glpi, otobo and znuny. Proving system znuny:
   between
 
 #### Scenario: The reason for an absence never reaches the agenda
-@e2e exclude a sick-leave fixture would put an absence on a person's record; covered by AgendaAndAvailabilityTest::testAnAbsenceEntryCarriesNoReason, which asserts the reason is absent from the whole serialised entry
 - **GIVEN** an open `SickLeaveCase` with a recorded reason
 - **WHEN** the agenda is read by anyone allowed to see it
 - **THEN** the entry carries the kind "absent" and the person's name, and carries no
@@ -196,7 +195,6 @@ the unit and a deputy see the unit agenda in full, but open no employee's agenda
 that ground. A resource's agenda SHALL stay open to every signed-in user.
 
 #### Scenario: A colleague sees the week without the interview
-@e2e exclude needs two signed-in employees placed in one unit; covered by AgendaReadAccessTest::testAColleagueSeesTheAgendaWithoutInterviewsOrSecondmentHours
 - **GIVEN** Anna and Bram are placed in one unit, and Anna has an interview and an
   active secondment of 16 hours a week
 - **WHEN** Bram reads Anna's agenda
@@ -221,13 +219,11 @@ that ground. A resource's agenda SHALL stay open to every signed-in user.
 - **THEN** the answer is still 403
 
 #### Scenario: A member sees the unit with only their own interviews
-@e2e exclude needs two signed-in employees placed in one unit; covered by AgendaReadAccessTest::testAMemberSeesTheUnitAgendaWithOnlyTheirOwnInterviewsAndHours
 - **WHEN** Bram reads the agenda of the unit he and Anna are placed in
 - **THEN** he sees his own interview and secondment hours
 - **AND** he sees Anna's other entries without her interview or hours per week
 
 #### Scenario: The manager above the unit and a deputy open the unit
-@e2e exclude needs a parent-unit manager and a deputy signed in in turn; covered by AgendaReadAccessTest::testParentManagersAndDeputiesSeeTheWholeUnitAgenda, testAnEndedDeputyIsRefusedTheUnitAgenda and testParentManagersAndDeputiesDoNotOpenAnEmployeeAgenda
 - **GIVEN** Olga manages the unit above Zorg, and Dirk stands in for Zorg's manager today
 - **WHEN** Olga or Dirk reads the Zorg agenda
 - **THEN** they see every member's entries in full
@@ -281,7 +277,6 @@ hours per week, or an interview's date and length, off the answer.
 - **AND** HR gets every employee, and a user who may see nobody gets 403
 
 #### Scenario: A colleague cannot read hidden items off planned hours
-@e2e exclude needs a seeded secondment and interview with a colleague signed in; covered by AgendaReadAccessTest::testAColleagueCannotReadSecondmentHoursOffPlannedHours and testAColleagueCannotReadAnInterviewOffPlannedHours
 - **GIVEN** Anna is seconded 16 hours a week and has an interview on Tuesday
 - **WHEN** Bram asks Zorg's availability or capacity
 - **THEN** Anna's planned hours count neither, while his own items still count

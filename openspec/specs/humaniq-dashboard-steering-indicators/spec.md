@@ -16,7 +16,6 @@ SHALL fit within a grid height that renders without scrolling on the reference v
 existing Dashboard's 23-row layout already exceeds. No `stat` widget SHALL remain on the page.
 
 #### Scenario: The widget count drops from fifteen to six
-@e2e exclude manifest-shape assertion, verified by reading `pages[].widgets` directly — humaniq's e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 - **GIVEN** `src/manifest.json` after this change
 - **WHEN** the `Dashboard` page's `widgets` array is counted
 - **THEN** it contains exactly 6 entries, none with `widgetKey: "stat"`
@@ -252,7 +251,6 @@ Rows: `rep-billable-ratio` (humaniq matrix).
 
 #### Scenario: The share per person in one team
 
-@e2e exclude Needs approved October hours seeded per team member; verified by BillableShareServiceTest::testTheSharePerPersonInOneTeam.
 - **GIVEN** the same October in Team Vergunningen
 - **WHEN** the manager opens the team's row
 - **THEN** each employee of the team is listed with their approved hours and billable share

@@ -179,14 +179,12 @@ frozen; WKR is an administration/reporting surface inside Loonadministratie). `n
 MUST pass.
 
 #### Scenario: WKR pages appear under Loonadministratie
-@e2e exclude declarative manifest/menu wiring is covered by the shared CnPageRenderer library tests; the app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 - **GIVEN** the manifest after this change
 - **WHEN** the menu is rendered
 - **THEN** `WkrDeclarations` and `WkrAssessments` appear as pages under the existing `PayrollGroup`
   group and no new top-level menu group has been introduced
 
 #### Scenario: The assessment detail shows the eindheffing headline
-@e2e exclude declarative manifest/action wiring is covered by the shared CnPageRenderer library tests; the app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 - **GIVEN** a WkrAssessment for `(ADM-001, 2026)` with `status: eindheffing-verschuldigd`
 - **WHEN** `WkrAssessmentDetail` renders it
 - **THEN** the fiscale loonsom, vrije ruimte, vrije-ruimte used and eindheffing due are shown as stat

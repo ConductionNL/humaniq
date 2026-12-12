@@ -107,7 +107,6 @@ The filing pages SHALL surface lifecycle actions and deadline KPIs.
 - **THEN** it exits 0
 
 #### Scenario: Detail page drives the lifecycle
-@e2e exclude declarative widget wiring is covered by the shared CnPageRenderer library tests; app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 - **GIVEN** a filing in status `concept` opened on `LoonaangifteFilingDetail`
 - **WHEN** the user executes Klaarzetten
 - **THEN** the page reflects status `klaargezet` and offers Bevestigen

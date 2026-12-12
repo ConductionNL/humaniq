@@ -196,7 +196,6 @@ MUST pass.
 - **THEN** the response is 404 and no calculation or write occurs
 
 #### Scenario: Detail page recalculates a draft run
-@e2e exclude declarative action wiring is covered by the shared CnPageRenderer library tests; the app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 - **GIVEN** a draft run opened on PayrollRunDetail
 - **WHEN** the user executes "(Her)berekenen" and confirms
 - **THEN** the endpoint recalculates the run and the refreshed page shows the updated totals and

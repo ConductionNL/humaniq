@@ -19,7 +19,6 @@ Rows: `lve-hours-from-pattern` (humaniq matrix).
 - **WHEN** a manager approves leave for a Monday and Tuesday
 - **THEN** the leave balance shows 16 hours used for it, not 9.6
 
-@e2e exclude the cost is computed server-side; covered by LeaveHoursFromPatternTest::testThePatternDecidesTheHours and LeaveBalanceProjectionServiceTest::testTheCalendarIsReadOncePerProjection
 
 #### Scenario: Days the person never works cost nothing
 - **GIVEN** the same employee

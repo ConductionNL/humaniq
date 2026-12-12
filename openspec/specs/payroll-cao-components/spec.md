@@ -69,7 +69,6 @@ Rows: `pay-cao-components` (humaniq matrix).
 - **THEN** the payslip lists 6 premium hours at 40%, an amount of 48.00, and the 2 hours before
   midnight earn no premium from that window
 
-@e2e exclude pure calculation; covered by CaoComponentCalculatorTest::testANightSpanCrossingMidnight and CaoComponentPayServiceTest::testANightWorkerIsPaidBothComponents
 
 #### Scenario: An unconfirmed agreement is listed, not paid
 - **GIVEN** a contract naming the irregular-hours premium of an agreement whose leaf is a
@@ -77,4 +76,3 @@ Rows: `pay-cao-components` (humaniq matrix).
 - **WHEN** the run is calculated
 - **THEN** no premium is paid and the payslip lists the premium as unresolved
 
-@e2e exclude the run is server-side; covered by CaoComponentPayServiceTest::testAnUnconfirmedAgreementIsListedNotPaid and PayrollRunCheckServiceTest::testAnUnresolvedCaoComponentIsAWarning

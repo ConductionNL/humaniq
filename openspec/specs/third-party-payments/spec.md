@@ -31,7 +31,6 @@ Rows: `fil-ib47` (humaniq matrix).
 - **WHEN** a payroll officer assembles the 2026 report and tries to make it ready
 - **THEN** the report lists a blocking finding naming the payee and making it ready is refused
 
-@e2e exclude the finding and the refusal are server-side; covered by ThirdPartyReportServiceTest::testAPayeeWithoutABsnIsABlockingFinding, UbdReportReadyGuardTest::testAPayeeWithoutABsnRefusesWithTheFinding and LifecycleGuardRegistrationTest
 
 ### Requirement: A late report and an unidentified payee SHALL be flagged (REQ-UBD-002)
 

@@ -41,4 +41,3 @@ Rows: `tim-non-project` (planninq matrix, owned by humaniq).
 - **WHEN** they open the week's `TimesheetDetail`
 - **THEN** it shows 26 project, 2 non-project and 8 absence hours against 36 contract hours
 
-@e2e exclude Needs a working pattern, an approved leave day and a full week of bookings on one employee; the arithmetic is TimesheetWeekServiceTest's and the timesheet aggregate test's, and the week view is read in the live week of task 3.1

@@ -39,7 +39,6 @@ Rows: `ppl-esign-documents` (humaniq matrix).
 - **THEN** no request is raised and the document shows `failed` with the reason
   `no-nextcloud-user-for-employee`
 
-@e2e exclude signer resolution is server-side; covered by HrDocumentSigningServiceTest::testAnEmployeeWithoutAnAccountIsToldWhy
 
 ### Requirement: The signing status SHALL be kept on the document, one request at a time (REQ-HDS-002)
 

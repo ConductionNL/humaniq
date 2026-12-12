@@ -114,7 +114,6 @@ Pinned by `tests/Unit/Standards/Checks/NlAttendanceChecksTest.php` (15 tests —
 - **THEN** they match action-for-action (`sluiten`/`heropenen`, same from/to) with no additional action
 
 #### Scenario: Self-service page shows only own records
-@e2e exclude declarative index filtering (@me token) is covered by the shared CnPageRenderer library tests; app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 - **GIVEN** AttendanceRecords with `userId: "admin"` and records without a userId
 - **WHEN** the `MijnAanwezigheid` page loads for the `admin` user
 - **THEN** only the `userId: "admin"` records are listed, newest working day first
@@ -149,7 +148,6 @@ Rows: `tim-attendance-overview` (humaniq matrix).
 
 #### Scenario: Another team stays hidden
 
-@e2e exclude Needs a manager-only account; verified by AttendanceTodayServiceTest::testAnotherTeamStaysHidden.
 - **WHEN** a manager opens the today view
 - **THEN** people outside the units they may read are not listed
 

@@ -69,7 +69,6 @@ Rows: `plt-sso` (humaniq matrix). Board: `humaniq/HuSettings`, tab Inloggen.
 - **THEN** humaniq shows that employee's own data, with no humaniq sign-in setting involved
 
 #### Scenario: The administrator sees the connected method
-@e2e exclude the e2e instance has no user_saml provider; covered by SignInSettingsServiceTest::testTheSignInMethodsShowTheEnabledAppAndItsProviders and SignInProviderNamesTest::testSamlNamesComeFromTheConfiguration
 - **GIVEN** `user_saml` enabled with one provider named "Gemeente Zuiddrecht"
 - **WHEN** an administrator opens the Inloggen section of the humaniq admin settings
 - **THEN** the section lists single sign-on through SAML with the provider name and a link to its settings
@@ -92,7 +91,6 @@ Rows: `dm-password-policy` (humaniq matrix). Board: `humaniq/HuSettings`, tab In
 - **THEN** Nextcloud's Security settings show 12 and a new password of 11 characters is refused
 
 #### Scenario: The policy app is missing
-@e2e exclude disabling password_policy changes the shared e2e instance for every other spec; covered by SignInSettingsServiceTest::testWithoutThePolicyAppThereIsNoPolicy and SignInSettingsControllerTest::testWithoutThePolicyAppASaveIsAConflict
 - **GIVEN** `password_policy` disabled
 - **WHEN** an administrator opens the Inloggen section
 - **THEN** the section shows no password fields and says the policy needs Nextcloud's password policy app

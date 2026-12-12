@@ -49,7 +49,6 @@ Rows: `dm-vacancy-matching` (humaniq matrix), changelog https://klant.afas.nl/up
 - **THEN** the employee is listed with 20 of 40 competence points and the breakdown names
   `excel-gevorderd` as missing
 
-@e2e exclude the score is computed server-side; covered by VacancyMatchServiceTest::testAnEmployeeCountsOnlyCurrentCompetences
 
 #### Scenario: A rejected applicant without consent is not proposed
 - **GIVEN** a rejected applicant who did not opt in to the talent pool
@@ -102,4 +101,3 @@ Rows: `dm-vacancy-matching` (humaniq matrix).
 - **WHEN** HR chooses Read CV
 - **THEN** the profile is unchanged
 
-@e2e exclude A refusal that writes nothing. `CvProfileReaderTest::testAProfileHrTypedIsLeftAlone` asserts it; `ApplicationCvControllerTest::testEachOutcomeHasItsStatus` asserts the 422 the page shows.

@@ -55,7 +55,6 @@ Rows: `fil-premium-differentiation` (humaniq matrix).
 - **THEN** a payroll adjustment of type `awf-herziening` settles the high premium over those
   weeks, and the employee's net pay is unchanged
 
-@e2e exclude the review is a server-side recomputation; covered by AwfReviewServiceTest::testAContractEndedAfterSixWeeksIsReviewedAtTheHighRate, PayrollRunServiceTest::testAContractEndingWithinTwoMonthsIsChargedHighInTheRun and PayrollRunServiceTest::testTheReviewSettlesInTheRunAndThePayslipCarriesTheYearToDateHours
 
 #### Scenario: A part-timer works far more than agreed
 - **GIVEN** a 24-hour contract paid 34 hours a week on average over the year

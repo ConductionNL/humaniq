@@ -17,10 +17,8 @@ schema's `initial` state or listed in `x-openregister-lifecycle.createStates`.
 
 - **WHEN** a collective cycle proposes an adjustment for an employee
 - **THEN** the `CompAdjustment` is created in `proposed`, which the schema lists in `createStates`
-- @e2e exclude {register declaration; covered by `LifecycleCreateStatesTest`}
 
 #### Scenario: a learniq certificate becomes a training record
 
 - **WHEN** learniq issues a certificate to an employee
 - **THEN** the `TrainingRecord` is created as `gevolgd`, which the schema lists in `createStates`
-- @e2e exclude {register declaration; covered by `LifecycleCreateStatesTest`}

@@ -134,7 +134,6 @@ denormalization rationale in `x-notes`.
 
 #### Scenario: Nobody else manages a unit up to the root
 
-@e2e exclude Resolution over the org indexes with no screen of its own; covered by OrgResolutionServiceTest::testNoOtherManagerUpToTheRootResolvesNothing
 - **GIVEN** Sanne manages Consultancy and its parent Directie, and Directie has no parent
 - **WHEN** Sanne's manager is resolved
 - **THEN** no manager resolves, her timesheet carries `managerUserId: null`, and it shows in no
@@ -215,7 +214,6 @@ denormalization rationale in `x-notes`.
 `src/manifest.json` SHALL gain three index pages that copy their global approval page's config and add the fixed base filter `{ "managerUserId": "@me" }` (the `MijnUren` base-filter mechanism, composing with the approval pages' `defaultFilters: { "status": "submitted" }` and user-facing `filters`): `TeamUrengoedkeuring` (`/timesheets/team-approval`, Timesheet, mirroring `TimesheetApproval`'s columns/filters/sort), `TeamDeclaratiegoedkeuring` (`/expenses/team-approval`, Expense, mirroring `ExpenseApproval`) and `TeamVerlofgoedkeuring` (`/leave-requests/team-approval`, LeaveRequest, mirroring `LeaveApproval`). Menu placement per ADR-001 Rule 2: one child per existing group (`TimesheetsGroup` / `ExpensesGroup` / `VerlofVerzuimGroup`), each directly after the global approval entry, icon `AccountCheckOutline`, labels `Team-urengoedkeuring` / `Team-declaratiegoedkeuring` / `Team-verlofgoedkeuring`. NO new top-level menu entry and no "Manager portaal". The global approval pages stay byte-identical.
 
 #### Scenario: Team queue shows only my team's submitted records
-@e2e exclude declarative page filtering is covered by the shared CnIndexPage/resolveFilterTokens library tests; app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 - **GIVEN** a logged-in `admin` and the seeded records (three submitted seeds stamped `managerUserId: "admin"`)
 - **WHEN** `TeamUrengoedkeuring` renders
 - **THEN** only submitted timesheets stamped `managerUserId: "admin"` are listed (the base `@me` filter resolves to the current user at fetch time)
@@ -229,7 +227,6 @@ denormalization rationale in `x-notes`.
 On the existing `Dashboard` page (adjusted in place, not duplicated): `dash-approve-hours` and `dash-approve-expenses` SHALL change their stat `content.source.filter` from the global `{ "status": "submitted" }` to `{ "managerUserId": "@me", "status": "submitted" }`, retitle to name the team scope ("(mijn team)"), and re-route to `TeamUrengoedkeuring` / `TeamDeclaratiegoedkeuring`; a new `dash-team-approve-leave` stat (LeaveRequest, same team filter, route `TeamVerlofgoedkeuring`) SHALL complete the approver trio as a 3 × width-4 row; and a new HR fallback row of two stats (`dash-hr-approve-hours` / `dash-hr-approve-expenses`, 2 × width-6) SHALL restore exactly the two global submitted-counts the re-scope removed, routing to the existing global `TimesheetApproval` / `ExpenseApproval` pages with captions marking "alle medewerkers". No global leave widget is added here (the sibling change `verzuim-analytics-widgets` owns leave/verzuim analytics). All widgets keep the proven `stat` shape (`register`/`schema`/`metric: "count"`/token-resolved `filter`); the `@me`-scoped object-table shifts down; the page `_note` documents the round-3 re-scope and fallback rationale.
 
 #### Scenario: Team widget counts only my team
-@e2e exclude declarative widget wiring is covered by the shared CnStatWidget library tests; app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 - **GIVEN** a logged-in `admin` and the seeded data
 - **WHEN** the Dashboard renders
 - **THEN** "Te beoordelen uren (mijn team)" counts exactly the submitted timesheets stamped `managerUserId: "admin"`, and the HR fallback widget counts every submitted timesheet regardless of stamp

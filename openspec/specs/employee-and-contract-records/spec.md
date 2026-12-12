@@ -165,7 +165,6 @@ Rows: `ppl-custom-fields` (humaniq matrix). Board: `humaniq/HuEmployee`, card Ei
 - **WHEN** an HR adviser opens an employee page
 - **THEN** the Eigen velden card lists no field and the shipped fields show only in their own cards
 
-@e2e exclude What each card shows follows from the manifest's include and exclude lists alone; tests/Unit/Manifest/EmployeeCustomFieldsManifestTest.php asserts Own fields excludes exactly the shipped properties and the other cards name theirs, with no field in two cards.
 
 #### Scenario: An update keeps the added field
 - **GIVEN** an employee with a value in the added property "Rijbewijs"
@@ -179,4 +178,3 @@ Rows: `ppl-custom-fields` (humaniq matrix). Board: `humaniq/HuEmployee`, card Ei
 - **WHEN** they open an employee page
 - **THEN** the Eigen velden card shows no Velden beheren link
 
-@e2e exclude The e2e instance logs in as an administrator only. tests/Unit/Manifest/EmployeeCustomFieldsManifestTest.php asserts the Manage fields action carries the manifest's adminOnly flag.

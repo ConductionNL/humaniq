@@ -64,7 +64,6 @@ page-template expansion inline (ADR-044 Decision 1).
   plus the base, and this merged manifest — not the raw import of `src/manifest.json` — is what is
   passed to the router and to `CnAppRoot`
 
-@e2e exclude humaniq has no e2e suite yet (tracked by the active change `humaniq-test-coverage-baseline`);
 this scenario is a build-time/boot-path assertion better covered by a Node script comparing the
 built bundle's route table against the pre-change baseline (see design.md/tasks.md), which this
 change adds.
