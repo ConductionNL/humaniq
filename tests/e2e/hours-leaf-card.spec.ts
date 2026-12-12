@@ -25,6 +25,8 @@
  * @e2e hours-leaf::leaving-and-returning-mid-timer
  * @e2e hours-leaf::a-timer-running-against-a-different-object
  * @e2e hours-leaf::booking-hours-from-a-case
+ * @e2e hours-leaf::the-controls-in-the-card-header
+ * @e2e hours-leaf::the-action-menu-is-not-clipped-by-the-host
  */
 
 import type { APIRequestContext, Page } from "@playwright/test";
@@ -136,10 +138,18 @@ test.describe("the hours card on a consuming page", () => {
 	 */
 	async function openMenu(card: ReturnType<Page["getByTestId"]>): Promise<void> {
 		const trigger = card.getByTestId("hq-hours-actions");
-		await trigger.scrollIntoViewIfNeeded();
-		await card.page().waitForTimeout(300);
-		await trigger.click();
-		await expect(trigger).toHaveAttribute("aria-expanded", "true");
+		// The host page keeps loading its other widgets after the card shows,
+		// and a scroll they cause closes the menu by design. Press again until
+		// the menu stays open, rather than racing the host.
+		await expect(async () => {
+			await trigger.scrollIntoViewIfNeeded();
+			await card.page().waitForTimeout(300);
+			if ((await trigger.getAttribute("aria-expanded")) !== "true") {
+				await trigger.click();
+			}
+			await card.page().waitForTimeout(300);
+			await expect(trigger).toHaveAttribute("aria-expanded", "true", { timeout: 1_000 });
+		}).toPass({ timeout: 20_000 });
 	}
 
 	/**
@@ -441,5 +451,132 @@ test.describe("the hours card on a consuming page", () => {
 
 		// The card takes it up without a reload.
 		await expect.poll(async () => hoursIn(await week.innerText()), { timeout: 15_000 }).toBe(before + 1.5);
+	});
+	// @e2e hours-leaf::the-controls-in-the-card-header
+	test("the header carries icon and title left, a stopwatch and one action button right", async ({ page }, testInfo) => {
+		needHost(testInfo);
+		const card = await openCard(page, caseA);
+		const header = card.locator(".hq-hours__header");
+		await expect(header).toBeVisible();
+
+		// Left: the card's icon and its title.
+		const icon = header.locator(".hq-hours__icon");
+		const caption = card.getByTestId("hq-hours-caption");
+		await expect(icon).toBeVisible();
+		await expect(caption).toHaveText(/\S/);
+
+		// Right: the stopwatch and then ONE action button, nothing else to press.
+		const controls = header.locator(".hq-hours__controls");
+		await expect(controls.locator("button:visible")).toHaveCount(2);
+		const timer = card.getByTestId("hq-hours-timer");
+		const actions = card.getByTestId("hq-hours-actions");
+		await expect(timer).toBeVisible();
+		await expect(actions).toBeVisible();
+		const iconBox = (await icon.boundingBox())!;
+		const captionBox = (await caption.boundingBox())!;
+		const timerBox = (await timer.boundingBox())!;
+		const actionsBox = (await actions.boundingBox())!;
+		expect(iconBox.x, "the icon stands before the title").toBeLessThan(captionBox.x);
+		expect(captionBox.x + captionBox.width, "the title is left of the controls").toBeLessThanOrEqual(timerBox.x);
+		expect(timerBox.x + timerBox.width, "the stopwatch stands before the action button").toBeLessThanOrEqual(actionsBox.x);
+
+		// Book hours and View hours are not buttons of their own on the card ...
+		await expect(card.getByTestId("hq-hours-book")).toHaveCount(0);
+		await expect(card.getByTestId("hq-hours-view")).toHaveCount(0);
+		// ... they are the action button's menu, and only those two.
+		await openMenu(card);
+		const items = card.getByRole("menuitem");
+		await expect(items).toHaveCount(2);
+		await expect(items.nth(0)).toHaveText(/Book hours|Uren boeken/);
+		await expect(items.nth(1)).toHaveText(/View hours|Uren bekijken/);
+
+		// The header is drawn like the host's other card headers: the same
+		// title weight as another card's heading on the page.
+		const weights = await page.evaluate(() => {
+			const own = document.querySelector("[data-testid=\"hq-hours-caption\"]");
+			const other = Array.from(document.querySelectorAll("h2, h3, h4")).find(
+				(el) => !el.closest("[data-testid=\"hq-hours-widget\"]") && el.closest("[class*=card], [class*=widget]") && (el as HTMLElement).offsetParent !== null,
+			);
+			return {
+				own: own ? getComputedStyle(own).fontWeight : "",
+				other: other ? getComputedStyle(other).fontWeight : "",
+			};
+		});
+		expect(weights.other, "the host page draws another card heading").not.toBe("");
+		expect(weights.own, "the title weight matches the host's card headings").toBe(weights.other);
+	});
+
+	// @e2e hours-leaf::the-action-menu-is-not-clipped-by-the-host
+	test("the action menu shows whole over the host and closes on outside press, Escape, scroll and resize", async ({ page }, testInfo) => {
+		needHost(testInfo);
+		const card = await openCard(page, caseA);
+		const list = card.locator(".hq-hours__menu-list");
+
+		/**
+		 * Every corner of every item answers a hit test with the item itself:
+		 * nothing clips or covers any part of the menu.
+		 */
+		async function wholeMenuVisible(): Promise<void> {
+			await expect(list).toBeVisible();
+			const hidden = await list.evaluate((el) => {
+				const misses: string[] = [];
+				for (const item of Array.from(el.querySelectorAll("[role=menuitem]"))) {
+					const box = item.getBoundingClientRect();
+					const points = [
+						[box.left + 2, box.top + 2],
+						[box.right - 2, box.top + 2],
+						[box.left + 2, box.bottom - 2],
+						[box.right - 2, box.bottom - 2],
+					];
+					for (const [x, y] of points) {
+						const hit = document.elementFromPoint(x, y);
+						if (hit === null || (hit !== item && !item.contains(hit))) {
+							misses.push(`${(item as HTMLElement).innerText} at ${Math.round(x)},${Math.round(y)}`);
+						}
+					}
+				}
+				return misses;
+			});
+			expect(hidden, "parts of the menu are clipped or covered").toEqual([]);
+		}
+
+		// The card sits in a host cell that clips its overflow; the menu must not.
+		const clipped = await card.evaluate((el) => {
+			for (let node = el.parentElement; node; node = node.parentElement) {
+				const style = getComputedStyle(node);
+				if (/(auto|scroll|hidden)/.test(style.overflow + style.overflowY)) {
+					return true;
+				}
+			}
+			return false;
+		});
+		expect(clipped, "the host places the card in a cell that clips or scrolls").toBe(true);
+
+		await openMenu(card);
+		await wholeMenuVisible();
+
+		// A press outside closes it (on the host page's heading: a press on
+		// the page chrome could navigate away).
+		await page.locator("h1").first().click();
+		await expect(list).toHaveCount(0);
+
+		// Escape closes it and hands focus back to the trigger.
+		await openMenu(card);
+		await wholeMenuVisible();
+		await page.keyboard.press("Escape");
+		await expect(list).toHaveCount(0);
+		await expect(card.getByTestId("hq-hours-actions")).toBeFocused();
+
+		// A scroll closes it.
+		await openMenu(card);
+		await page.evaluate(() => window.dispatchEvent(new Event("scroll")));
+		await expect(list).toHaveCount(0);
+
+		// A resize closes it.
+		await openMenu(card);
+		const size = page.viewportSize()!;
+		await page.setViewportSize({ width: size.width - 40, height: size.height });
+		await expect(list).toHaveCount(0);
+		await page.setViewportSize(size);
 	});
 });
