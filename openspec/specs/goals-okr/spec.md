@@ -127,23 +127,17 @@ child) with a `data` widget and a `related` widget resolving `objectiveId`; and 
 - **WHEN** `EmployeeDetail` is opened
 - **THEN** the "Doelen & OKR's" object-list row lists that objective and its row navigates to
   `ObjectiveDetail`, and no new top-level menu entry has been added anywhere
-- @e2e exclude declarative widget wiring covered by the shared CnPageRenderer library tests;
-  app-level e2e suite does not exist yet (tracked by humaniq-test-coverage-baseline)
 
 #### Scenario: The objective detail lists its key results and drives the lifecycle
 - **GIVEN** an `Objective` in status `concept` with two `KeyResult`s referencing it
 - **WHEN** `ObjectiveDetail` is opened
 - **THEN** the "Key results" list shows both KeyResults with their current/target/progress and the
   `lifecycleActions` offer exactly `activeren` (and, once `actief`, `afsluiten`)
-- @e2e exclude declarative widget/lifecycleActions wiring covered by the shared CnPageRenderer
-  library tests; app-level e2e suite does not exist yet (tracked by humaniq-test-coverage-baseline)
 
 #### Scenario: The review cycle lists its tied OKRs
 - **GIVEN** an `Objective` whose `cycleId` is an open `ReviewCycle`
 - **WHEN** `ReviewCycleDetail` for that cycle is opened
 - **THEN** the "OKR's in deze cyclus" list includes that objective
-- @e2e exclude declarative widget wiring covered by the shared CnPageRenderer library tests;
-  app-level e2e suite does not exist yet (tracked by humaniq-test-coverage-baseline)
 
 ### Requirement: Objectives SHALL be reachable via self-service and deep-links (REQ-OKR-005)
 
@@ -159,8 +153,6 @@ mijn-hr precedent — and `deepLinks` for `Objective` (`/apps/humaniq/objectives
 - **GIVEN** two objectives whose `userId` values are different NC user ids
 - **WHEN** an employee opens `MijnDoelen`
 - **THEN** only the objective whose `userId` matches the `@me` token is listed
-- @e2e exclude declarative index filtering covered by the shared CnPageRenderer library tests;
-  app-level e2e suite does not exist yet (tracked by humaniq-test-coverage-baseline)
 
 #### Scenario: An objective is deep-linkable
 - **GIVEN** an `Objective` with a known uuid
@@ -183,8 +175,6 @@ app-manifest-v2.
 - **WHEN** the seeded employee's `EmployeeDetail` and then `ObjectiveDetail` are opened
 - **THEN** the "Doelen & OKR's" row shows the seeded `actief` objective and its "Key results" list
   shows the seeded KeyResults with matching current/target/progress values
-- @e2e exclude declarative seed-data rendering covered by the shared CnPageRenderer library tests;
-  app-level e2e suite does not exist yet (tracked by humaniq-test-coverage-baseline)
 
 #### Scenario: The manifest and register validate
 - **WHEN** `npm run check:manifest` runs after this change
