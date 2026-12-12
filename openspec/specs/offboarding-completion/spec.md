@@ -72,8 +72,6 @@ Rows: `hir-access-revocation` (humaniq matrix).
 - **THEN** the account stays enabled, `toegangIngetrokken` stays false and the answer names
   the refusal
 
-@e2e exclude covered by AccessRevocationServiceTest::testAnAdministratorAccountIsRefused
-
 ### Requirement: The transition payment SHALL be calculated from the statute's inputs (REQ-OFC-004)
 
 A `Calculate transition payment` action on `OffboardingDetail` SHALL compute the statutory
@@ -101,8 +99,6 @@ Rows: `ppl-transition-payment` (humaniq matrix).
   contract started
 - **WHEN** the transition payment is calculated
 - **THEN** service counts from the current contract's start only
-
-@e2e exclude covered by TransitionPaymentCalculatorTest::testAnEightMonthGapRestartsTheCount
 
 #### Scenario: A voluntary leaver gets nothing
 - **GIVEN** a case with reason `opzegging-werknemer`

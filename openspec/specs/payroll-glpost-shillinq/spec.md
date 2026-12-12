@@ -25,8 +25,6 @@ vakantiegeld accruals are explicitly out of scope.
 
 ## Requirements
 
-@e2e exclude backend occ/service change plus declarative manifest pages; humaniq has no app-level e2e suite yet (tracked by active change humaniq-test-coverage-baseline)
-
 ### Requirement: A `PayrollGLPost` schema SHALL record every posting attempt in a new register fragment (REQ-PGP-001)
 
 A `PayrollGLPost` schema SHALL record every posting attempt in a new register fragment.
@@ -49,6 +47,9 @@ A `PayrollGLPost` schema SHALL record every posting attempt in a new register fr
 `lib/Service/PayrollGLPostService.php` (NEW) maps an approved run to exactly four lines on configurable accounts (via `SettingsService` getters `glpost_account_gross`/`glpost_account_employer_charges`/`glpost_account_wage_tax_liability`/`glpost_account_net_wages_liability`, placeholder defaults `4001`/`4002`/`1701`/`1702`): debit gross = `totalGross`, debit employer charges = `totalEmployerCharges`, credit loonheffing-schuld = `totalLoonheffing`, credit netto-loonschuld = `totalNet + R` with `R = (totalGross + totalEmployerCharges) − (totalLoonheffing + totalNet)`, so debits equal credits by construction (design.md D2). Amounts rounded to cents; zero-amount lines dropped. When any total is missing/non-numeric, any total (including `totalReimbursements`) is negative, gross plus employer charges plus reimbursements is zero, or `R < 0`, the attempt is recorded `failed` with a diagnostic `errorMessage`, nothing is written to shillinq, and the run stays `approved`.
 
 #### Scenario: Balanced journal for the seeded totals
+
+@e2e exclude pure data rule: what the register stores (schema, seed, import, version), no screen of its own
+
 - **GIVEN** an approved run with totals gross 3800.00, employer charges 649.80, loonheffing 1102.00, net 2698.00
 - **WHEN** the service builds the journal lines
 - **THEN** it produces D 3800.00 + D 649.80 and C 1102.00 + C 3347.80, and total debits equal total credits (4449.80)
@@ -94,6 +95,9 @@ Availability is duck-typed (ADR-046 philosophy, as `PortalContributionProvider` 
 - **THEN** the command exits 0, the run's `PayrollGLPost` is `skipped-no-shillinq`, no exception is thrown, and the `PayrollRun` still has `status: approved`
 
 #### Scenario: Shillinq installed later
+
+@e2e exclude pure data rule: what the register stores (schema, seed, import, version), no screen of its own
+
 - **GIVEN** a run whose latest `PayrollGLPost` is `skipped-no-shillinq`
 - **WHEN** shillinq is installed and `occ humaniq:glpost:run` runs again
 - **THEN** a new attempt posts the run and ends `posted` (the skip is superseded, not permanent)
@@ -171,5 +175,8 @@ Seed data SHALL ship one posted GL-post aligned with the seeded payroll run.
 `hr-glpost.json` `components.objects` gains one `PayrollGLPost` (slug `glpost-2026-01-adm-001`, `status: posted`, period `2026-01`) referencing the `NlPayrollChecks::seedObjects()` payroll run (2026-01 / ADM-001 — the only PayrollRun seed in the repo; its `glExpensePosted` 4449.80 / `glLiabilityPosted` 1751.80 already reflect the post-GLPost end state) via the slug-style placeholder `payrollRunId: "payroll-run-2026-01-adm-001"` (same placeholder convention as `hr-seed.json`), with `journalNumber: "HRMQ-LOON-2026-01-ADM-001"`, placeholder `journalEntryId`, `postedAt`, and the balanced 4-line snapshot (D 4001 3800.00, D 4002 649.80, C 1701 1102.00, C 1702 3347.80).
 
 #### Scenario: Idempotent seed
+
+@e2e exclude pure data rule: what the register stores (schema, seed, import, version), no screen of its own
+
 - **WHEN** the register import (Repair step) runs twice
 - **THEN** the seeded `PayrollGLPost` exists exactly once and its lines snapshot balances

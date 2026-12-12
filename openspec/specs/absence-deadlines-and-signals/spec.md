@@ -86,7 +86,6 @@ Rows: `td-frequent-absence` (humaniq matrix), tender https://www.tenderned.nl/aa
   once, and `EmployeeDetail` shows 3 cases in 12 months
 
 #### Scenario: A relapse is not a new episode
-@e2e exclude covered by FrequentAbsenceListenerTest::testARelapseIsNotANewEpisode
 - **GIVEN** the employee's second case recovered two weeks ago
 - **WHEN** the case is reopened
 - **THEN** the count stays 2 and no signal is raised

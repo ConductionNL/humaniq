@@ -17,8 +17,6 @@ Close the MVP gap the `Application.aanbieden` transition's own docblock names ("
 
 ## Requirements
 
-@e2e exclude backend occ/service/controller change plus declarative manifest action; humaniq has no app-level e2e suite yet (tracked by active change humaniq-test-coverage-baseline)
-
 ### Requirement: `Application` SHALL gain additive offer-signing tracking fields (REQ-OFFR-001)
 
 `lib/Settings/register.d/hr-ats.json` SHALL bump `Application` from v0.2.0 to v0.3.0 with three new nullable, additive properties, each carrying title and description: `offerLetterFileId` (integer — the Nextcloud file id of the generated offer-letter PDF, null until a letter is stored), `offerSigningRequestId` (string — the docudesk signing-request id, a plain string and NOT a `$ref`, since docudesk owns a different register/app than the in-register `$ref` targets ADR-062 rule 7 governs), and `offerSigningStatus` (string, nullable, enum `PENDING`/`IN_PROGRESS`/`COMPLETED`/`DECLINED`/`CANCELLED`/`EXPIRED`/`skipped-no-docudesk`/`failed` — the first six verbatim from docudesk's own `SigningService::STATUS_TRANSITIONS` vocabulary, the last two this leaf's own duck-typed/failure outcomes; null means no offer-esign attempt has been made). Neither `Application.required` nor its `x-openregister-lifecycle` block changes — these fields are orthogonal to the pipeline `status` state machine.
@@ -150,6 +148,9 @@ Neither `requestSignature()` nor `syncSignatureStatus(?string $applicationId=nul
 `lib/Settings/register.d/hr-ats.json` SHALL gain one Application seed, `application-voorbeeld-aanbod` (candidate "Sanne Voorbeeld", referencing the existing seeded `vacancy-vue-developer`, `status: aanbod`, `offerLetterFileId: null`, `offerSigningRequestId: null`, `offerSigningStatus: null`) — the concrete, not-yet-attempted example the new command and manifest action exercise. The three existing seeded Applications (`application-voorbeeld-nieuw`/`-afgewezen`/`-aangenomen`) SHALL remain untouched.
 
 #### Scenario: Idempotent seed
+
+@e2e exclude pure data rule: what the register stores (schema, seed, import, version), no screen of its own
+
 - **WHEN** the register Repair import runs twice
 - **THEN** `application-voorbeeld-aanbod` exists exactly once, and the three pre-existing seeded Applications are unchanged
 

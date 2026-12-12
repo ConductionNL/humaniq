@@ -19,8 +19,6 @@ Give every `Payslip` a downloadable loonstrook PDF and every employee-year a jaa
 
 ## Requirements
 
-@e2e exclude backend occ/service/controller change plus declarative manifest pages; humaniq has no app-level e2e suite yet (tracked by active change humaniq-test-coverage-baseline)
-
 ### Requirement: A `Jaaropgaaf` schema SHALL aggregate only what Payslip actually carries (REQ-PPD-001)
 
 `lib/Settings/register.d/hr-documents.json` SHALL declare `Jaaropgaaf` v0.1.0 (`icon: FileCertificateOutline`, `x-schema-org: schema:Report`) — the per-employee-per-year annual-statement aggregate, required `[employeeId, year, totalGrossPay, totalLoonheffing]`: `employeeId` (string, uuid, `$ref` Employee), `year` (integer), `totalGrossPay` (Σ `Payslip.grossPay`), `totalLoonheffing` (Σ `Payslip.loonheffing`), `totalNettoPay` (Σ `nettoPay`), `totalZvwWithheld` (Σ `zvw` where `zvwMode == "inhouding"` ONLY — the employer levy `werkgeversheffing` is never a werknemersaandeel), `totalPensionContribution` (Σ `pensionContribution`), `totalVakantiegeldReserved` (Σ `vakantiegeldReserved`), `payPeriodCount` (count of aggregated payslips), `verrekendeArbeidskorting` (number, nullable — statutory line that stays `null` because no Payslip field carries arbeidskorting; never fabricated), `loonheffingennummer` (string, nullable — employer config snapshot), `aggregatedAt` (string, date-time, nullable). The draft's `totaalReiskosten` and per-document status lifecycle are NOT adopted (no source field / render state lives on `GeneratedDocument`).

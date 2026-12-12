@@ -31,8 +31,6 @@ Rows: `hir-hire-to-employee` (humaniq matrix).
 - **WHEN** `POST /api/applications/{id}/hire` is called again
 - **THEN** the answer names the linked employee and no second employee or case exists
 
-@e2e exclude covered by HireServiceTest::testASecondCallCreatesNothing
-
 ### Requirement: A returning person SHALL be offered their existing record (REQ-HTE-002)
 
 Before creating an employee, humaniq SHALL look for existing employees with the same BSN,
@@ -58,8 +56,6 @@ Rows: `dm-rehire` (humaniq matrix).
 - **GIVEN** an existing Jan de Vries born in 1970 and a hired Jan de Vries born in 1996
 - **WHEN** the HR adviser creates the employee with the 1996 birth date
 - **THEN** no match is shown and a new employee is created
-
-@e2e exclude covered by HireMatchServiceTest::testTheSameNameWithAnotherBirthDateIsNoMatch
 
 ### Requirement: A supplied document SHALL fill the new employee's empty fields for HR to check (REQ-HTE-003)
 

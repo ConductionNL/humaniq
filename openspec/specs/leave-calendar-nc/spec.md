@@ -28,8 +28,6 @@ diagnosis, or leave type ever reaches the calendar.
 
 ## Requirements
 
-@e2e exclude backend occ/service integration with the Nextcloud CalDAV store; no UI surface is added and humaniq has no app-level e2e suite yet (tracked by active change humaniq-test-coverage-baseline)
-
 ### Requirement: A configured shared calendar SHALL be the sync target (REQ-LC-001)
 
 A configured shared calendar SHALL be the sync target.

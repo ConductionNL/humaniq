@@ -50,7 +50,6 @@ Rows: `ppl-position-management` (humaniq matrix).
 - **THEN** the formation block shows 3.6 filled and 0.4 vacant for that place
 
 #### Scenario: An overfilled place is shown, not refused
-@e2e exclude covered by FormationOccupancyServiceTest::testAnOverfilledPlaceIsShownNotRefused
 - **GIVEN** a 1.0 FTE place and two active contracts of 0.8 FTE naming it
 - **WHEN** the occupancy is read through `GET /api/formation/occupancy`
 - **THEN** filled is 1.6, vacant is 0 and the place is marked overfilled
@@ -74,7 +73,6 @@ https://www.tenderned.nl/aankondigingen/overzicht/415227.
 - **THEN** the net FTE is 4.6 minus 0.4 minus 0.4, which is 3.8
 
 #### Scenario: A short sickness does not count
-@e2e exclude covered by FormationOccupancyServiceTest::testAShortSicknessDoesNotCount
 - **GIVEN** an occupant sick for two weeks
 - **WHEN** the net FTE is read with the default threshold
 - **THEN** that occupant's FTE is not subtracted

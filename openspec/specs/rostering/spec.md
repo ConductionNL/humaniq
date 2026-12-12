@@ -282,7 +282,6 @@ openproject (Team planners, `modules/resource_management/`), documented
 easy-redmine and jira-service-management.
 
 #### Scenario: A part-timer is measured against their own week
-@e2e exclude covered by AgendaAndAvailabilityTest::testCapacityMeasuresAPartTimerAgainstTheirOwnWeek
 - **GIVEN** an employee contracted for 24 hours a week and rostered for 20
 - **WHEN** the capacity read runs over that week
 - **THEN** it reports 20 planned against 24 available, not against the instance's

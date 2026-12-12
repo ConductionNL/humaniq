@@ -131,13 +131,11 @@ dataset id no card offers SHALL be refused with 400 before it is stored.
 Rows: `plt-setup-wizard` (humaniq matrix).
 
 #### Scenario: An unknown action is refused
-@e2e exclude covered by SetupControllerTest::testUnknownActionIs404
 - **GIVEN** an administrator
 - **WHEN** they post to `/api/setup/action/format-disk`
 - **THEN** the reply is 404 with `success: false`
 
 #### Scenario: An unknown dataset is not stored
-@e2e exclude covered by SetupControllerTest::testAnUnknownDatasetIsRefusedRatherThanStored
 - **GIVEN** an administrator
 - **WHEN** they post `demo_dataset: other` to `/api/setup/config`
 - **THEN** the reply is 400 and the stored pick is unchanged
@@ -176,7 +174,6 @@ The `demo-data` setup step MUST be a cards choice step with `loadAction: load-de
 - WHEN the server answers
 - THEN the answer carries `success: false`
 - AND no pick or decision is stored
-- @e2e exclude needs a load that fails on a live instance; covered by tests/Unit/Controller/SetupControllerTest.php
 
 ### Requirement: Setup status reports every manifest step
 
@@ -279,13 +276,11 @@ step Administraties.
   first is their active administration
 
 #### Scenario: Running the step twice creates no duplicates
-@e2e exclude covered by SetupControllerTest
 - **GIVEN** an administration with loonheffingennummer 123456789L01 created by the wizard
 - **WHEN** the administrator reopens the wizard and posts the same entry again
 - **THEN** no second `hrAdministration` with that number is created
 
 #### Scenario: An entry without a loonheffingennummer is refused
-@e2e exclude covered by SetupControllerTest
 - **GIVEN** an administrator on the Administraties step
 - **WHEN** they post an entry with a name and no loonheffingennummer
 - **THEN** the reply is 400 with `success: false` and no object is created
@@ -302,14 +297,12 @@ administration the Administraties step created or reused. An unknown value SHALL
 Rows: `plt-setup-wizard` (humaniq matrix). Board: `humaniq/HuSetUp`, step Werkwijze.
 
 #### Scenario: A DGA sets up humaniq for themselves
-@e2e exclude covered by SetupControllerTest
 - **GIVEN** one administration created on the Administraties step
 - **WHEN** the administrator picks Directeur-grootaandeelhouder zonder HR-structuur
 - **THEN** that administration's `mode` reads `dga_single_person` and the team-only menu
   surfaces hide (REQ-SPM-003)
 
 #### Scenario: An unknown mode is not stored
-@e2e exclude covered by SetupControllerTest
 - **GIVEN** an administrator
 - **WHEN** they post `working_mode: franchise` to `/api/setup/config`
 - **THEN** the reply is 400 and no administration's mode changes

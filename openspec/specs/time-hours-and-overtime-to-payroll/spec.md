@@ -37,8 +37,6 @@ Rows: `tim-hours-to-payroll` (humaniq matrix).
 - **WHEN** the 2026-05 run is calculated
 - **THEN** the employee is skipped with the reason `no-approved-hours`
 
-@e2e exclude covered by PayrollRunServiceTest::testAnHourlyEmployeeWithoutHoursIsSkippedWithAReason
-
 ### Requirement: Employees SHALL register overtime and managers SHALL approve it with the timesheet (REQ-HTP-002)
 
 A time entry SHALL be markable as overtime with a choice between pay and time off, defaulting
@@ -89,5 +87,3 @@ Rows: `tim-overtime` (humaniq matrix).
 - **WHEN** the run pays 2 approved overtime hours
 - **THEN** they are paid at the base hourly rate and the payslip marks the surcharge as
   unresolved
-
-@e2e exclude covered by HoursPayServiceTest::testAPlaceholderCaoIsFlagged
