@@ -60,7 +60,7 @@
     "terser-webpack-plugin": "^5.6.1",
     "vue": "^3.5.47",
     "vue-material-design-icons": "^5.4.0",
-    "vue-router": "^5.4.0"
+    "vue-router": "^5.6.1"
   },
   "overrides": {
     "@noble/hashes": "1.4.0",
