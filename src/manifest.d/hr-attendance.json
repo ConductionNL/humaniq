@@ -81,7 +81,7 @@
 									"cellClass": "cn-cell--strong"
 								},
 								{
-									"key": "status",
+									"key": "statusLabel",
 									"label": "Status"
 								},
 								{

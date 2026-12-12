@@ -4806,7 +4806,7 @@
 									"label": "Employee"
 								},
 								{
-									"key": "status",
+									"key": "statusLabel",
 									"label": "Status"
 								},
 								{

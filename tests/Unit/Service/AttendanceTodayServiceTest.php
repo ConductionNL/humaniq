@@ -114,6 +114,7 @@ final class AttendanceTodayServiceTest extends TestCase {
 
 		self::assertSame('2026-03-02', $view['date']);
 		self::assertSame(['e-late' => 'late', 'e-none' => 'not-clocked-in', 'e-leave' => 'away', 'e-early' => 'present'], array_column($view['people'], 'status', 'id'), 'Late first, present last.');
+		self::assertSame(['e-late' => 'Late', 'e-none' => 'Not clocked in', 'e-leave' => 'Away', 'e-early' => 'Present'], array_column($view['people'], 'statusLabel', 'id'), 'The table shows words, not status keys.');
 		self::assertSame(['late' => 1, 'not-clocked-in' => 1, 'away' => 1, 'present' => 1], $view['counts']);
 		self::assertSame('2026-03-02T09:00:00+01:00', $view['people'][0]['plannedStart']);
 	}//end testATeamAtHalfPastNine()
