@@ -58,11 +58,23 @@
 								},
 								{
 									"key": "employeeId",
-									"label": "Employee"
+									"label": "Employee",
+									"widget": "fkResolve",
+									"widgetProps": {
+										"register": "humaniq",
+										"schema": "Employee",
+										"labelTemplate": "{firstName} {lastName}"
+									}
 								},
 								{
 									"key": "shiftId",
-									"label": "Shift"
+									"label": "Shift",
+									"widget": "fkResolve",
+									"widgetProps": {
+										"register": "humaniq",
+										"schema": "Shift",
+										"labelField": "name"
+									}
 								},
 								{
 									"key": "plannedStart",
