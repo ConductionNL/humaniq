@@ -96,9 +96,10 @@ class ManagerAccessStamps implements ManagerAccessStampsInterface {
 	 */
 	public function stampsFor(array $record, string $schema): array {
 		$this->today = gmdate('Y-m-d');
-		$this->org->read();
+		$employeeId = $this->employeeIdOf(record: $record, schema: $schema);
+		$this->org->readFor(employeeId: $employeeId);
 
-		return $this->resolve(employeeId: $this->employeeIdOf(record: $record, schema: $schema));
+		return $this->resolve(employeeId: $employeeId);
 	}//end stampsFor()
 
 	/**

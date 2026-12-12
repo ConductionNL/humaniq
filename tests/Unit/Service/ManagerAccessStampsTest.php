@@ -245,4 +245,37 @@ class ManagerAccessStampsTest extends TestCase {
 		self::assertSame([], $this->stored('SickLeaveCase', 'sl-1')['deputyUserIds']);
 	}//end testThePassStampsStoredRecordsOnceAndADryRunWritesNothing()
 
+
+	/**
+	 * A new Employee has no placement yet: it is stamped without a manager
+	 * and without reading every Employee, OrgUnit and OrgAssignment.
+	 *
+	 * @return void
+	 */
+	public function testAnEmployeeWithoutAPlacementIsStampedFromItsOwnAssignmentsOnly(): void {
+		$stamps = $this->stamps()->stampsFor(['id' => 'emp-new', 'firstName' => 'Nina'], 'Employee');
+
+		self::assertSame(['managerUserId' => null, 'deputyUserIds' => []], $stamps);
+		self::assertSame(['OrgAssignment'], array_values(array_unique($this->store->reads())));
+	}//end testAnEmployeeWithoutAPlacementIsStampedFromItsOwnAssignmentsOnly()
+
+	/**
+	 * A record without an employee reads nothing.
+	 *
+	 * @return void
+	 */
+	public function testARecordWithoutAnEmployeeReadsNothing(): void {
+		self::assertSame(['managerUserId' => null, 'deputyUserIds' => []], $this->stamps()->stampsFor(['status' => 'open'], 'SickLeaveCase'));
+		self::assertSame([], $this->store->reads());
+	}//end testARecordWithoutAnEmployeeReadsNothing()
+
+	/**
+	 * A placed employee still resolves through the whole org.
+	 *
+	 * @return void
+	 */
+	public function testAPlacedEmployeeStillResolvesItsManager(): void {
+		self::assertSame(['managerUserId' => 'kees', 'deputyUserIds' => []], $this->stamps()->stampsFor(['id' => 'emp-piet'], 'Employee'));
+		self::assertContains('OrgUnit', $this->store->reads());
+	}//end testAPlacedEmployeeStillResolvesItsManager()
 }//end class

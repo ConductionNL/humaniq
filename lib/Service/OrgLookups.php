@@ -85,6 +85,32 @@ class OrgLookups {
 	}//end read()
 
 	/**
+	 * Read the lookups one employee's manager needs, and keep them for
+	 * managerOf() and accountOf().
+	 *
+	 * An employee without an OrgAssignment resolves no manager, so their
+	 * own assignments are read first and the whole org is read only when
+	 * there is one. A new Employee has none yet, so stamping it no longer
+	 * reads every Employee, OrgUnit and OrgAssignment of the register.
+	 *
+	 * @param string $employeeId The employee id ('' resolves no manager).
+	 *
+	 * @return array{assignments: array<string, array<int, array<string, mixed>>>, units: array<string, array<string, mixed>>, employees: array<string, array<string, mixed>>, complete: bool}
+	 *
+	 * @spec openspec/changes/manager-record-access/specs/mss-team-scope/spec.md#Requirement:-A-manager-and-their-deputies-SHALL-read-their-team's-records-through-stamped-access-fields-(REQ-MSS-009)
+	 */
+	public function readFor(string $employeeId): array {
+		$employeeId = trim($employeeId);
+		if ($employeeId === '' || $this->gateway->findFiltered('OrgAssignment', ['employeeId' => $employeeId]) === []) {
+			$this->lookups = ['assignments' => [], 'units' => [], 'employees' => [], 'complete' => true];
+
+			return $this->lookups;
+		}
+
+		return $this->read();
+	}//end readFor()
+
+	/**
 	 * The employee's one resolved manager on a date from the last read(), or null.
 	 *
 	 * @param string $employeeId The employee id.
