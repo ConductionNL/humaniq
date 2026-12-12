@@ -21,6 +21,7 @@
 					"field": "schoolYear",
 					"order": "desc"
 				},
+				"defaultOrder": "-schoolYear",
 				"filters": [
 					"orgUnitId",
 					"schoolYear",

@@ -20,6 +20,7 @@
 					"field": "startDate",
 					"order": "desc"
 				},
+				"defaultOrder": "-startDate",
 				"filters": [
 					"status",
 					"employeeId"
@@ -93,6 +94,7 @@
 					"field": "startDate",
 					"order": "desc"
 				},
+				"defaultOrder": "-startDate",
 				"filters": [
 					"status",
 					"paid",

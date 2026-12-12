@@ -224,6 +224,7 @@
 					"field": "effectiveFrom",
 					"order": "desc"
 				},
+				"defaultOrder": "-effectiveFrom",
 				"filters": [
 					"status"
 				],

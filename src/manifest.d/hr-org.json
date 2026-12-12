@@ -422,6 +422,7 @@
 					"field": "name",
 					"order": "asc"
 				},
+				"defaultOrder": "name",
 				"filters": [
 					"type",
 					"active"
@@ -451,6 +452,7 @@
 					"field": "startDate",
 					"order": "desc"
 				},
+				"defaultOrder": "-startDate",
 				"filters": [
 					"role"
 				],

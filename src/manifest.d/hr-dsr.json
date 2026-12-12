@@ -19,6 +19,7 @@
 					"field": "receivedDate",
 					"order": "desc"
 				},
+				"defaultOrder": "-receivedDate",
 				"filters": [
 					"status",
 					"right"

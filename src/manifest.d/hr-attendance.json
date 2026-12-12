@@ -164,6 +164,7 @@
 					"field": "date",
 					"order": "desc"
 				},
+				"defaultOrder": "-date",
 				"filters": [
 					"status",
 					"location"

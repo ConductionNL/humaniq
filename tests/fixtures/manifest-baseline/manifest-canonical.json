@@ -1284,7 +1284,7 @@
 	],
 	"pageTemplates": [
 		{
-			"_note": "humaniq-manifest-fragment-pipeline (2026-08-21): the one shape every humaniq index page shares — a schema-bound CnIndexPage with columns/sort and no widgets. All 58 index pages instantiate this template; the only variance is the presence of the optional keys below, which expandPageTemplates() drops from the expanded page when the instantiation omits them (exact-match placeholder + absent optional param). `filters` is optional because the nine Mijn* self-service pages and VerzuimOverzicht pin their result set with `filter` alone and offer no user-facing filter bar. `actions` (page-level create buttons, e.g. PayrollRuns' 'Loonrun aanmaken') and `note` (the page's own maintainer prose, landing as config._note) ride along as ordinary parameters so an instantiation stays the single complete description of its page. `extend` (2026-09-06) forwards OpenRegister `_extend[]` on the fetch, e.g. [\"calculations\"] so a schema's `materialise: false` calculations are evaluated and can be shown as columns. Optional like the rest: an instantiation that omits it has the key dropped and sends no `_extend` at all. Added because LeaveBalances declares a `remainingHours` column that rendered an em dash on every row without it, the template being the reason a page could not ask. `allowSavedViews` and `allowExport` (2026-11-14, reporting-standard-reports-and-builder D2) switch on the library's saved views and its export menu; export shows only when the schema is also flagged `exportable`. Optional like the rest.",
+			"_note": "humaniq-manifest-fragment-pipeline (2026-08-21): the one shape every humaniq index page shares — a schema-bound CnIndexPage with columns/sort and no widgets. All 58 index pages instantiate this template; the only variance is the presence of the optional keys below, which expandPageTemplates() drops from the expanded page when the instantiation omits them (exact-match placeholder + absent optional param). `filters` is optional because the nine Mijn* self-service pages and VerzuimOverzicht pin their result set with `filter` alone and offer no user-facing filter bar. `actions` (page-level create buttons, e.g. PayrollRuns' 'Loonrun aanmaken') and `note` (the page's own maintainer prose, landing as config._note) ride along as ordinary parameters so an instantiation stays the single complete description of its page. `extend` (2026-09-06) forwards OpenRegister `_extend[]` on the fetch, e.g. [\"calculations\"] so a schema's `materialise: false` calculations are evaluated and can be shown as columns. Optional like the rest: an instantiation that omits it has the key dropped and sends no `_extend` at all. Added because LeaveBalances declares a `remainingHours` column that rendered an em dash on every row without it, the template being the reason a page could not ask. `allowSavedViews` and `allowExport` (2026-11-14, reporting-standard-reports-and-builder D2) switch on the library's saved views and its export menu; export shows only when the schema is also flagged `exportable`. Optional like the rest. `defaultOrder` (2026-12-12) is the order the list opens in, the `sort` param written as CnIndexPage reads it (\"-date\", \"lastName\"): CnIndexPage ignores config.sort, so every index page opened in the library's default order until it was set. Optional like the rest; an instantiation that already sets override.config.defaultOrder keeps that.",
 			"id": "indexScaffold",
 			"page": {
 				"actions": "{{actions}}",
@@ -1297,6 +1297,7 @@
 					"bulkActions": "{{bulkActions}}",
 					"columns": "{{columns}}",
 					"defaultFilters": "{{defaultFilters}}",
+					"defaultOrder": "{{defaultOrder}}",
 					"description": "{{description}}",
 					"extend": "{{extend}}",
 					"filter": "{{filter}}",
@@ -1343,6 +1344,10 @@
 				{
 					"name": "sort",
 					"required": true
+				},
+				{
+					"name": "defaultOrder",
+					"required": false
 				},
 				{
 					"name": "filters",
@@ -15175,6 +15180,7 @@
 					"until",
 					"note"
 				],
+				"defaultOrder": "-from",
 				"description": "Colleagues who stand in for a manager for a period. During it they see the manager's waiting requests and are told when one is submitted.",
 				"filters": [
 					"managerUserId",
@@ -15263,6 +15269,7 @@
 					"status",
 					"submittedAt"
 				],
+				"defaultOrder": "-period",
 				"description": "Your own timesheets per period. Open one to submit it.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?",
@@ -15291,6 +15298,7 @@
 					"issuedOn",
 					"validUntil"
 				],
+				"defaultOrder": "validUntil",
 				"description": "Which qualification each person holds, and until when. A qualification that has run out stops counting on its own date.",
 				"filters": [
 					"employeeId",
@@ -15377,6 +15385,7 @@
 					"orgUnitId",
 					"active"
 				],
+				"defaultOrder": "name",
 				"description": "Rooms, vehicles and equipment that can be booked for a period.",
 				"filters": [
 					"kind",
@@ -15462,6 +15471,7 @@
 					"employeeId",
 					"purpose"
 				],
+				"defaultOrder": "start",
 				"description": "Who holds which room, vehicle or piece of equipment, and when.",
 				"filters": [
 					"resourceId",
@@ -15548,6 +15558,7 @@
 					"lastPolledAt",
 					"lastPollStatus"
 				],
+				"defaultOrder": "-lastPolledAt",
 				"description": "External calendars humaniq reads to know when somebody is busy. humaniq only ever reads them.",
 				"filters": [
 					"active",
@@ -15634,6 +15645,7 @@
 					"requiresConfirmation",
 					"status"
 				],
+				"defaultOrder": "-publishFrom",
 				"description": "News and policies for the employees of an administration or of chosen departments. Publish one to show it on their My HR page.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -15663,6 +15675,7 @@
 					"status",
 					"serialNumber"
 				],
+				"defaultOrder": "name",
 				"description": "Company property issued to employees: laptops, phones, vehicles, tools, access passes and clothing, with a guarded return status.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -15693,6 +15706,7 @@
 					"returnedOn",
 					"issueReceiptSigned"
 				],
+				"defaultOrder": "-issuedOn",
 				"description": "Effective-dated asset assignments to employees.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -15777,6 +15791,7 @@
 					"publishedDate",
 					"closingDate"
 				],
+				"defaultOrder": "-publishedDate",
 				"description": "Vacancies: draft, published, closed. Published vacancies appear on the careers page of the portal, where candidates apply.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -15807,6 +15822,7 @@
 					"talentPoolOptIn",
 					"retentionExpiryDate"
 				],
+				"defaultOrder": "candidateName",
 				"description": "Applications as they move from new, through screening, interview and offer, to hired or rejected. Filter by status to see one stage at a time.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -15836,6 +15852,7 @@
 					"mode",
 					"status"
 				],
+				"defaultOrder": "-scheduledStart",
 				"description": "interview-scheduling: scheduled, completed and cancelled job interviews. An interview is synced to the shared calendar through the InterviewDetail page or 'occ humaniq:interview:sync' (design D1/D6).",
 				"filters": [
 					"status",
@@ -16104,6 +16121,7 @@
 					"certificaatGeldigTot",
 					"orgUnitId"
 				],
+				"defaultOrder": "certificaatGeldigTot",
 				"description": "Emergency response certifications per employee: role, validity and organisational unit. There is no fixed number to hit. The Working Conditions Act (art. 15) asks for a judgement based on your risk assessment.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -16205,6 +16223,7 @@
 					"effectiveDate",
 					"payScalesVerified"
 				],
+				"defaultOrder": "name",
 				"description": "Available collective agreements from the maintained collective agreement library (reference, read-only).",
 				"filters": [
 					"sector"
@@ -16234,6 +16253,7 @@
 					"decidedBy",
 					"decidedAt"
 				],
+				"defaultOrder": "decidedAt",
 				"description": "Changes to employee records. Open one to see the current and the proposed values side by side. Add one to ask for a change of your own address or bank account; your record is filled in for you.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -16383,6 +16403,7 @@
 					"fields",
 					"administrationId"
 				],
+				"defaultOrder": "changeKind",
 				"description": "Who approves each kind of change to an employee record. A field covered by a rule with an approver can only change through a change request.",
 				"filters": [
 					"changeKind",
@@ -16478,6 +16499,7 @@
 					"currency",
 					"active"
 				],
+				"defaultOrder": "bandId",
 				"description": "Internal salary bands (min/target/max gross monthly salary in cents) against which compensation adjustments are checked. Read-only reference data.",
 				"filters": [
 					"active",
@@ -16555,6 +16577,7 @@
 					"effectiveDate",
 					"status"
 				],
+				"defaultOrder": "-period",
 				"description": "Periodic compensation rounds under which per-employee compensation adjustments (CompAdjustment) are collected.",
 				"filters": [
 					"status"
@@ -16707,6 +16730,7 @@
 					"endDate",
 					"note"
 				],
+				"defaultOrder": "-startDate",
 				"description": "How each employee's wage costs are split over cost centres and projects. Without a split, the costs go to the cost centre of the employee's department.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -16797,6 +16821,7 @@
 					"totalCost",
 					"allocationSource"
 				],
+				"defaultOrder": "-period",
 				"description": "The wage costs of every payslip per cost centre and project, as the payroll journal books them. Filter on a period to see one month; the payroll run page shows the total per cost centre.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -16919,6 +16944,7 @@
 					"employeeId",
 					"generatedAt"
 				],
+				"defaultOrder": "-generatedAt",
 				"description": "Generated HR documents (employment contract, offer letter, employer statement, reference letter) via docudesk.",
 				"filters": [
 					"documentType",
@@ -17076,6 +17102,7 @@
 					"totalLoonheffing",
 					"payPeriodCount"
 				],
+				"defaultOrder": "-year",
 				"description": "Annual wage statements per employee, aggregated from that year's payslips (payslip-pdf-docudesk).",
 				"filters": [
 					"year"
@@ -17194,6 +17221,7 @@
 					"maxAgeDaysAtStart",
 					"active"
 				],
+				"defaultOrder": "code",
 				"description": "The documents a personnel file must hold, who must have each one, and what counts as proof.",
 				"filters": [
 					"scope",
@@ -17279,6 +17307,7 @@
 					"verifiedBy",
 					"verifiedOn"
 				],
+				"defaultOrder": "validUntil",
 				"description": "Documents employees supplied for their personnel file, such as an ID or a certificate of conduct, with their expiry dates. Attach the file itself on the document's page.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -17374,6 +17403,7 @@
 					"result",
 					"checkedOn"
 				],
+				"defaultOrder": "-checkedOn",
 				"description": "Checks of a new hire's identity document and right to work. Add one with the document's details, or paste its machine-readable zone; the rule decides the result when you save.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -17476,6 +17506,7 @@
 					"receivedDate",
 					"deadlineDate"
 				],
+				"defaultOrder": "-receivedDate",
 				"description": "AVG (GDPR) data-subject-rights requests: access/portability, erasure (retention-guarded via the statutory retention obligation) and rectification, executed through OpenRegister's DsarService under an explicitly established administrator session (avg-dsr). Administrator-only surface.",
 				"filters": [
 					"status",
@@ -17625,6 +17656,7 @@
 					"estimatedHours",
 					"enforced"
 				],
+				"defaultOrder": "-estimatedHours",
 				"description": "How many hours an object in another app is expected to take, and whether that number is a ceiling.",
 				"filters": [
 					"domainObjectType",
@@ -17708,6 +17740,7 @@
 					"expenseDate",
 					"status"
 				],
+				"defaultOrder": "-expenseDate",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
 				},
@@ -17739,6 +17772,7 @@
 					"startDate",
 					"status"
 				],
+				"defaultOrder": "-startDate",
 				"description": "Each employee's commute and the fixed monthly allowance humaniq calculates for it with the 214-day rule.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -17912,6 +17946,7 @@
 					"startDate",
 					"status"
 				],
+				"defaultOrder": "-startDate",
 				"description": "Fixed allowances paid every month with the salary, such as a home-working, travel or telephone allowance. A second HR adviser activates each one.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -18036,6 +18071,7 @@
 					"totalCommuteKm",
 					"compiledAt"
 				],
+				"defaultOrder": "-year",
 				"description": "The yearly business and commuting kilometres per transport mode and fuel, for the CO2 reporting duty of employers with 100 or more employees. Add a year, then compile it.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -18164,6 +18200,7 @@
 					"validUntil",
 					"status"
 				],
+				"defaultOrder": "title",
 				"description": "Budgeted places per unit and function. Open a unit to see which are filled, vacant or overfilled, and the net FTE.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -18194,6 +18231,7 @@
 					"caoRaisePercentage",
 					"status"
 				],
+				"defaultOrder": "-year",
 				"description": "What-ifs for next year's formation and what they cost. Open one to see its budget per place and how it differs from the formation as it is.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -18225,6 +18263,7 @@
 					"fteDelta",
 					"effectiveDate"
 				],
+				"defaultOrder": "effectiveDate",
 				"description": "FTE added to or removed from formation places in a scenario, or a new place. The live formation does not change.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -18307,6 +18346,7 @@
 					"journalEntryId",
 					"postedAt"
 				],
+				"defaultOrder": "-postedAt",
 				"description": "Payroll-to-GL posting attempts: one balanced payroll GL post handed off to shillinq per approved payroll run.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -18427,6 +18467,7 @@
 					"blockingFindings",
 					"deliveryReference"
 				],
+				"defaultOrder": "-period",
 				"description": "The monthly handoffs to the outside bureau that runs an administration's payroll. Add one for a period, compile it, and let a colleague set it ready; the bureau's payslips come back on the same handoff.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -18459,6 +18500,7 @@
 					"effectiveDate",
 					"sourceSchema"
 				],
+				"defaultOrder": "-effectiveDate",
 				"description": "Every change humaniq sent to the bureau, with its old and new values and the record it came from. Compiling a handoff writes them; nobody edits them by hand.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -18590,6 +18632,7 @@
 				"defaultFilters": {
 					"status": "actief"
 				},
+				"defaultOrder": "functiecode",
 				"description": "Your job functions: the HR21 reference functions and your own, each with its Cao Gemeenten scale. Retire a function instead of deleting it.",
 				"filters": [
 					"functiegroep",
@@ -18629,6 +18672,7 @@
 					"status",
 					"reviewedAt"
 				],
+				"defaultOrder": "name",
 				"description": "A record of which external systems have access to this app's data, what they use it for, and when that access was last reviewed. This page documents access. It does not grant or revoke it: the actual permissions live in OpenRegister. Administrators only.",
 				"filters": [
 					"status"
@@ -18695,6 +18739,7 @@
 					"maxNoticeDays",
 					"active"
 				],
+				"defaultOrder": "label",
 				"description": "The kinds of leave this employer offers, and what each one asks for. Adding a kind of leave is writing a row here.",
 				"filters": [
 					"active"
@@ -18776,6 +18821,7 @@
 					"leaveType",
 					"status"
 				],
+				"defaultOrder": "startDate",
 				"description": "Who is away when, in start-date order, so an approval is decided against the month rather than against one row at a time.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -18808,6 +18854,7 @@
 					"hours",
 					"status"
 				],
+				"defaultOrder": "-startDate",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
 				},
@@ -18841,6 +18888,7 @@
 					"remainingHours",
 					"expiryDate"
 				],
+				"defaultOrder": "-year",
 				"description": "Leave balances per employee, year and type: granted, above-statutory and used hours, plus the calculated remaining balance.",
 				"extend": [
 					"calculations"
@@ -18977,6 +19025,7 @@
 					"settlementPeriod",
 					"status"
 				],
+				"defaultOrder": "-submittedAt",
 				"description": "Your own leave buy/sell transactions (leave-buy-sell, IKB-style).",
 				"filter": {
 					"userId": "@me"
@@ -19006,6 +19055,7 @@
 					"settlementPeriod",
 					"status"
 				],
+				"defaultOrder": "-settlementPeriod",
 				"description": "Requests to spend the individual choice budget: as a payout, as extra leave or on a goal HR allows. The payroll run of the settlement period settles an approved request.",
 				"filters": [
 					"status",
@@ -19126,6 +19176,7 @@
 					"spent",
 					"balance"
 				],
+				"defaultOrder": "-year",
 				"description": "Each employee's individual choice budget per year: built up on every approved payslip, used by settled requests.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -19155,6 +19206,7 @@
 					"wkrCategory",
 					"active"
 				],
+				"defaultOrder": "name",
 				"description": "What employees may spend the choice budget on besides a payout or extra leave, and how each is taxed.",
 				"filters": [
 					"taxTreatment",
@@ -19196,6 +19248,7 @@
 					"status",
 					"effectiveFrom"
 				],
+				"defaultOrder": "-effectiveFrom",
 				"description": "Wage garnishments ordered by a court or bailiff. The deduction is taken from net pay and never reduces it below the protected earnings floor. It is applied late in the payroll run, after settlement and any leave bought or sold. HR and administrators only: use the activate, settle and withdraw actions to change a garnishment.",
 				"filters": [
 					"status"
@@ -19227,6 +19280,7 @@
 					"grossPay",
 					"nettoPay"
 				],
+				"defaultOrder": "-period",
 				"description": "Your own payslips (read-only).",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?",
@@ -19264,6 +19318,7 @@
 					"endDate",
 					"taxTableColor"
 				],
+				"defaultOrder": "lastName",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
 				},
@@ -19294,6 +19349,7 @@
 					"hourlyWage",
 					"awfTariff"
 				],
+				"defaultOrder": "-startDate",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
 				},
@@ -19325,6 +19381,7 @@
 					"grossPay",
 					"nettoPay"
 				],
+				"defaultOrder": "-period",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
 				},
@@ -19367,6 +19424,7 @@
 					"totalGross",
 					"totalNet"
 				],
+				"defaultOrder": "-period",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
 				},
@@ -19397,6 +19455,7 @@
 					"submittedDate",
 					"responseStatus"
 				],
+				"defaultOrder": "deadline",
 				"description": "Wage-tax / social-security filings by period and statutory deadline.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -19429,6 +19488,7 @@
 					"totalWageCostDelta",
 					"generatedAt"
 				],
+				"defaultOrder": "-generatedAt",
 				"description": "What changed between two payroll runs: who joined, who left, and how the total wage cost moved. HR and administrators only. Create one with the \"Mutation report\" action on a payroll run.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -19472,6 +19532,7 @@
 					"amount",
 					"wkrCategory"
 				],
+				"defaultOrder": "-date",
 				"description": "The ledger of allowances, benefits in kind and provisions for the work-related costs scheme (wkr-administration). Only the free-margin category counts towards the free-margin calculation.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -19560,6 +19621,7 @@
 					"eindheffingDue",
 					"status"
 				],
+				"defaultOrder": "-year",
 				"description": "Work-related costs scheme assessments calculated per administration/year: taxable wage bill, free margin, used, and the 80% final levy on any excess (wkr-administration). Generated through occ humaniq:wkr:assess or the Assess action.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -19703,6 +19765,7 @@
 					"period",
 					"status"
 				],
+				"defaultOrder": "-period",
 				"description": "Holiday allowance, end-of-year payment and choice budget paid out by the payroll runs, with the periods each covers. Amounts in cents.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -19852,6 +19915,7 @@
 					"progress",
 					"cycleId"
 				],
+				"defaultOrder": "title",
 				"description": "Your own goals and OKRs.",
 				"filter": {
 					"userId": "@me"
@@ -19877,6 +19941,7 @@
 					"startDate",
 					"proeftijdEndDate"
 				],
+				"defaultOrder": "-startDate",
 				"description": "Onboarding cases per new employee: contract, ID verification, BSN/IBAN, IT provisioning and pension registration, with the probation and start date as the clock.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -19905,6 +19970,7 @@
 					"status",
 					"lastWorkingDay"
 				],
+				"defaultOrder": "-lastWorkingDay",
 				"description": "Offboarding cases per departing employee: exit interview, return of company property, access revocation and the final settlement (leave balance, holiday allowance, transition payment, reference letter), with the last working day as the clock.",
 				"filters": [
 					"status",
@@ -19996,6 +20062,7 @@
 					"loonheffing",
 					"source"
 				],
+				"defaultOrder": "-year",
 				"description": "The year-to-date figures employees bring from the previous payroll package. Import them with mass import; the annual statement adds them to humaniq's own payslips.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -20111,6 +20178,7 @@
 					"managerId",
 					"active"
 				],
+				"defaultOrder": "name",
 				"description": "Organisational hierarchy: departments, teams and cost centres, each optionally under a parent unit.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -20141,6 +20209,7 @@
 					"startDate",
 					"endDate"
 				],
+				"defaultOrder": "-startDate",
 				"description": "Effective-dated placements of employees in organisational units.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -20228,6 +20297,7 @@
 					"lineCount",
 					"createdAt"
 				],
+				"defaultOrder": "-createdAt",
 				"description": "Net pay payment batches: for every payable payroll run a draft SEPA PaymentRun prepared in shillinq.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -20345,6 +20415,7 @@
 					"deadline",
 					"responseStatus"
 				],
+				"defaultOrder": "deadline",
 				"description": "UPA (Uniforme Pensioenaangifte) deliveries by period and sector fund, gated on the referenced payroll run's approval.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -20526,6 +20597,7 @@
 					"validFrom",
 					"verified"
 				],
+				"defaultOrder": "-validFrom",
 				"description": "The pension scheme of each fund: the delivery format, the franchise, the maximum pensionable salary and the contribution percentages a pension filing is reported with.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -20624,6 +20696,7 @@
 					"endDate",
 					"participationFactor"
 				],
+				"defaultOrder": "-startDate",
 				"description": "Which employee takes part in which fund's pension scheme, and from when. The payroll withholds the employee premium and records the employer premium while a participation is in force. One employee cannot take part twice on the same day.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -20712,6 +20785,7 @@
 					"startDate",
 					"endDate"
 				],
+				"defaultOrder": "-year",
 				"description": "Review cycles (annual reviews, appraisals, interim conversations) under which PerformanceReview records per employee are collected.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -20854,6 +20928,7 @@
 					"besprokenOp",
 					"medewerkerOndertekendOp"
 				],
+				"defaultOrder": "-besprokenOp",
 				"description": "Your own reviews.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?",
@@ -20882,6 +20957,7 @@
 					"status",
 					"closedOn"
 				],
+				"defaultOrder": "-openedOn",
 				"description": "Grievances, conflicts, written warnings and disciplinary measures. Only HR reads what a case says; a manager sees that a case exists, and an employee sees their own closed warnings and measures.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -21010,6 +21086,7 @@
 					"dueDate",
 					"createdAt"
 				],
+				"defaultOrder": "-createdAt",
 				"description": "Each confirmed wage tax return, handed to bookkeeping as a draft payment to the Belastingdienst.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -21129,6 +21206,7 @@
 					"deltaNet",
 					"status"
 				],
+				"defaultOrder": "-originalPeriod",
 				"description": "Retroactive (TWK) corrections to payslips that are already final. Each row is a calculated difference. The original payslip is never altered.",
 				"filters": [
 					"status",
@@ -21168,6 +21246,7 @@
 					"breakMinutes",
 					"active"
 				],
+				"defaultOrder": "name",
 				"description": "Reusable shift definitions (clock shape): name, start and end time (HH:MM), break and optional organisational unit. An end time not later than the start time indicates a night shift crossing midnight.",
 				"filters": [
 					"active"
@@ -21262,6 +21341,7 @@
 					"administrationId",
 					"status"
 				],
+				"defaultOrder": "-period",
 				"description": "Publishable rosters per planning period: a draft -> published lifecycle, with the Working Hours Act check over the planned roster assignments per roster.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -21291,6 +21371,7 @@
 					"plannedStart",
 					"plannedEnd"
 				],
+				"defaultOrder": "date",
 				"description": "Planned roster assignments: an employee on a shift on a date within a roster, with the projected plannedStart/plannedEnd for the Working Hours Act check. Date-sorted (the MVP planning view; a visual planning board is a Non-Goal).",
 				"filters": [
 					"rosterId",
@@ -21380,6 +21461,7 @@
 					"hoursPerWeek",
 					"status"
 				],
+				"defaultOrder": "-startDate",
 				"description": "Employees who work for another organisation for part of their week while staying on the payroll. An active secondment's hours count as taken in planning.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -21493,6 +21575,7 @@
 					"status",
 					"publish"
 				],
+				"defaultOrder": "-startDate",
 				"description": "Activities employees do next to their job, and the decision on each. Add one to report your own side activity, or to report that you have none.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -21621,6 +21704,7 @@
 					"startDate",
 					"endDate"
 				],
+				"defaultOrder": "-startDate",
 				"description": "Interns (HBO, WO and MBO-BOL) on an internship agreement. They are not employees and do not feed into payroll. BBL students are not listed here: they hold a work-study employment contract and appear as contracts of type 'bbl' on the Contracts page.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -21740,6 +21824,7 @@
 					"status",
 					"invitedCount"
 				],
+				"defaultOrder": "-opensOn",
 				"description": "Ask employees how they feel about their work. Answers are anonymous, and a department with too few answers is not shown on its own.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -21770,6 +21855,7 @@
 					"status",
 					"closesOn"
 				],
+				"defaultOrder": "-closesOn",
 				"description": "Who is invited to a survey and whether they answered. What anyone answered is never shown here.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -21802,6 +21888,7 @@
 					"city",
 					"administrationId"
 				],
+				"defaultOrder": "lastName",
 				"description": "People you pay who are neither employees nor entrepreneurs, such as guest lecturers and committee members. Their payments are reported to the tax authority once a year.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -21889,6 +21976,7 @@
 					"description",
 					"administrationId"
 				],
+				"defaultOrder": "-paidOn",
 				"description": "Every payment to a third-party payee, with the expense allowance paid on top. Both count towards the yearly report.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -21977,6 +22065,7 @@
 					"blockingFindings",
 					"deadline"
 				],
+				"defaultOrder": "-year",
 				"description": "The yearly report of payments to third parties (formerly IB47), due on 31 January. Add one for a year, assemble it, set it ready and upload the file to the tax authority.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -22012,6 +22101,7 @@
 					"entryCount",
 					"status"
 				],
+				"defaultOrder": "-period",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
 				},
@@ -22051,6 +22141,7 @@
 				"defaultFilters": {
 					"status": "submitted"
 				},
+				"defaultOrder": "submittedAt",
 				"description": "Submitted timesheets waiting for a decision. Open one to approve or reject it.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -22090,6 +22181,7 @@
 				"defaultFilters": {
 					"status": "submitted"
 				},
+				"defaultOrder": "submittedAt",
 				"description": "Timesheets from your team waiting for your decision. Your team is who reports to you in the organisational structure.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?",
@@ -22139,6 +22231,7 @@
 					"competenceCode",
 					"source"
 				],
+				"defaultOrder": "-plannedOn",
 				"description": "Plan a training for each employee and register who attended. Select several people to register a whole course at once.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -22261,6 +22354,7 @@
 					"recoveredDate",
 					"status"
 				],
+				"defaultOrder": "-firstSickDay",
 				"description": "Sick leave cases and the Gatekeeper Improvement Act milestones (administrative data, no medical data).",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -22289,6 +22383,7 @@
 					"totalCompensation",
 					"status"
 				],
+				"defaultOrder": "-year",
 				"description": "Annual WNT disclosure per senior official: the remuneration per year and the publication status. The set of rows for a year IS that year's WNT disclosure (wnt-disclosure).",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -22421,6 +22516,7 @@
 					"hoursThursday",
 					"hoursFriday"
 				],
+				"defaultOrder": "-validFrom",
 				"description": "Which days and hours each person is contracted for. A contract change is a new pattern with its own start date, so a figure over a past period still divides by the contract that was in force then.",
 				"filters": [
 					"employeeId"
@@ -22506,6 +22602,7 @@
 					"endDate",
 					"hoursNotWorked"
 				],
+				"defaultOrder": "-startDate",
 				"description": "Days and part-days somebody does not work that are neither leave nor sickness: a standing free day, an adjusted schedule, a reduced week during re-integration.",
 				"filters": [
 					"employeeId",
@@ -22604,6 +22701,7 @@
 					"monthlyAmount",
 					"status"
 				],
+				"defaultOrder": "-startDate",
 				"description": "Benefits paid to a person from a decision rather than for work: an early-retirement benefit or a former office holder's benefit. Each active entitlement gets its own payslip in the payroll run, next to any salary payslip, also after the person has left. Record the decision as a draft; another HR adviser activates it.",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -22717,6 +22815,7 @@
 					"differenceHours",
 					"status"
 				],
+				"defaultOrder": "-schoolYear",
 				"description": "Each teacher's planned hours for a school year against the norm for their contract. Above zero difference is an overload.",
 				"filters": [
 					"orgUnitId",

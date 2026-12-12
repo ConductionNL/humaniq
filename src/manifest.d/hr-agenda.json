@@ -19,6 +19,7 @@
                     "field": "validUntil",
                     "order": "asc"
                 },
+                "defaultOrder": "validUntil",
                 "filters": [
                     "employeeId",
                     "competenceCode"
@@ -65,6 +66,7 @@
                     "field": "name",
                     "order": "asc"
                 },
+                "defaultOrder": "name",
                 "filters": [
                     "kind",
                     "active"
@@ -110,6 +112,7 @@
                     "field": "start",
                     "order": "asc"
                 },
+                "defaultOrder": "start",
                 "filters": [
                     "resourceId",
                     "employeeId"
@@ -156,6 +159,7 @@
                     "field": "lastPolledAt",
                     "order": "desc"
                 },
+                "defaultOrder": "-lastPolledAt",
                 "filters": [
                     "active",
                     "lastPollStatus"
