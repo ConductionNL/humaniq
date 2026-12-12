@@ -193,7 +193,6 @@ New `type: dashboard` page `Dashboard` (route `/dashboard`) using `config.widget
 - **THEN** "Mijn ingediende uren" counts 1 while "Te beoordelen uren" counts every submitted timesheet
 
 #### Scenario: KPI deep-links land on the matching page
-@e2e exclude declarative widget wiring is covered by the shared CnPageRenderer/CnDashboardPage library tests; app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 - **WHEN** the user activates the "Te beoordelen declaraties" stat
 - **THEN** the router navigates to `ExpenseApproval`
 
