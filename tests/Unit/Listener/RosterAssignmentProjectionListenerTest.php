@@ -34,6 +34,7 @@ use Psr\Log\NullLogger;
  * A roster assignment takes its planned times from its shift when it is written.
  *
  * @covers \OCA\Humaniq\Listener\RosterAssignmentProjectionListener
+ * @uses   \OCA\Humaniq\Service\RosterAssignmentProjectionService
  */
 class RosterAssignmentProjectionListenerTest extends TestCase {
 
