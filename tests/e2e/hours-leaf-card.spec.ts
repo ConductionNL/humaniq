@@ -1,0 +1,391 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Conduction B.V.
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * The hours card on a consuming page: what it says about an object, and the
+ * timer it runs against that object (hours-leaf).
+ *
+ * THE HOST. humaniq has no page of its own that mounts the leaf, so these tests
+ * use dossiq's case page, which places it (`case-kpis-hours`). The host comes
+ * from the live instance: dossiq must be enabled and hold two cases whose type
+ * places the card. When it does not, every test is skipped WITH the reason on
+ * its annotation, because a skipped test reads like a passing one in every
+ * count.
+ *
+ * Each test reads the card, not the API: the API's own answers are pinned in
+ * tests/e2e/spec-coverage/hours-leaf-timer.spec.ts and the Newman collection.
+ * OpenRegister is asked only where the scenario's THEN names what was stored.
+ *
+ * @e2e hours-leaf::the-object-genuinely-has-no-hours
+ * @e2e hours-leaf::the-read-fails
+ * @e2e hours-leaf::the-card-lists-no-bookings
+ * @e2e hours-leaf::opening-the-hour-administration-for-a-case
+ * @e2e hours-leaf::running-a-timer-against-a-case
+ * @e2e hours-leaf::the-surface-while-the-timer-runs
+ * @e2e hours-leaf::leaving-and-returning-mid-timer
+ * @e2e hours-leaf::a-timer-running-against-a-different-object
+ */
+
+import type { APIRequestContext, Page } from "@playwright/test";
+
+import { expect, request, test } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { ADMIN_CREDENTIALS, resolveBaseURL } from "./base-url.ts";
+
+const NC_URL = resolveBaseURL();
+const OR_BASE = `${NC_URL}/index.php/apps/openregister/api/objects`;
+const HUMANIQ_API = `${NC_URL}/index.php/apps/humaniq/api`;
+const HEADERS = { "OCS-APIRequest": "true", Accept: "application/json" };
+const JSON_HEADERS = { ...HEADERS, "Content-Type": "application/json" };
+
+const HOST_REGISTER = "dossiq";
+const HOST_SCHEMA = "case";
+const HOST_TYPE = `${HOST_REGISTER}:${HOST_SCHEMA}`;
+
+/** Tells this run's entries apart from every other run's. */
+const RUN_ID = `e2e-hlc-${Date.now()}-${randomUUID().slice(0, 8)}`;
+
+/**
+ * The uuid of an OpenRegister row, wherever the response carries it.
+ *
+ * @param row The row.
+ * @return The uuid, or ''.
+ */
+function idOf(row: Record<string, unknown> | undefined): string {
+	const self = (row?.["@self"] || {}) as Record<string, unknown>;
+	return String(self.id || row?.uuid || row?.id || "");
+}
+
+/**
+ * The hours in a "12.5 h" style label, in any of the separators a locale uses.
+ *
+ * @param text The label.
+ * @return The hours, or NaN when the label carries none.
+ */
+function hoursIn(text: string): number {
+	const match = /(\d+(?:[.,]\d+)?)\s*h\b/.exec(text.replace(/\u00a0/g, " "));
+	return match ? Number(match[1].replace(",", ".")) : Number.NaN;
+}
+
+/** Today as `YYYY-MM-DD`. */
+function today(): string {
+	const now = new Date();
+	const pad = (n: number) => String(n).padStart(2, "0");
+	return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+/**
+ * Whether dossiq's Overview tab places the hours card on a case of this type
+ * without first asking the reader why they open it.
+ *
+ * @param type A dossiq caseType row.
+ * @return True when a case of this type shows the leaf straight away.
+ */
+function placesTheHoursCard(type: Record<string, unknown>): boolean {
+	const cards = Array.isArray(type?.overviewCards) ? (type.overviewCards as unknown[]) : [];
+	const special = Array.isArray(type?.specialDataCategories) ? (type.specialDataCategories as unknown[]) : [];
+
+	return (cards.length === 0 || cards.includes("case-kpis-hours")) && special.length === 0;
+}
+
+test.describe.configure({ mode: "serial" });
+
+test.describe("the hours card on a consuming page", () => {
+	let api: APIRequestContext;
+	/** A case with this run's bookings on it. */
+	let caseA = "";
+	/** A case nobody books on in this run; its timer tests start from empty. */
+	let caseB = "";
+	let hostUnavailable = "";
+	const cleanup: string[] = [];
+
+	/**
+	 * Skip with the reason on the annotation when the instance has no host.
+	 *
+	 * @param testInfo The running test.
+	 */
+	function needHost(testInfo: { annotations: { type: string; description?: string }[] }): void {
+		if (hostUnavailable !== "") {
+			testInfo.annotations.push({ type: "skip-reason", description: hostUnavailable });
+			test.skip(true, hostUnavailable);
+		}
+	}
+
+	/**
+	 * Open a case and wait for the card.
+	 *
+	 * @param page The page.
+	 * @param id The case uuid.
+	 * @return The card.
+	 */
+	async function openCard(page: Page, id: string) {
+		await page.goto(`/index.php/apps/${HOST_REGISTER}/cases/${id}`, { waitUntil: "domcontentloaded" });
+		const card = page.getByTestId("hq-hours-widget");
+		await expect(card, "the leaf must render on the case page").toBeVisible({ timeout: 30_000 });
+
+		return card;
+	}
+
+	/**
+	 * Open the card's action menu. The trigger is scrolled into view first and
+	 * left to settle: the menu closes on any scroll (it is positioned against
+	 * the viewport), so a click that has to scroll first would close it again.
+	 *
+	 * @param card The card.
+	 */
+	async function openMenu(card: ReturnType<Page["getByTestId"]>): Promise<void> {
+		const trigger = card.getByTestId("hq-hours-actions");
+		await trigger.scrollIntoViewIfNeeded();
+		await card.page().waitForTimeout(300);
+		await trigger.click();
+		await expect(trigger).toHaveAttribute("aria-expanded", "true");
+	}
+
+	/**
+	 * Book hours on an object through OpenRegister, as another app would.
+	 *
+	 * @param ref The host uuid.
+	 * @param hours The hours.
+	 * @param description The description.
+	 */
+	async function book(ref: string, hours: number, description: string): Promise<void> {
+		const res = await api.post(`${OR_BASE}/humaniq/TimeEntry`, {
+			headers: JSON_HEADERS,
+			data: {
+				userId: ADMIN_CREDENTIALS.username,
+				date: today(),
+				hours,
+				description,
+				domainObjectType: HOST_TYPE,
+				domainObjectRef: ref,
+				origin: "manual",
+			},
+		});
+		expect(res.ok(), `seeding ${hours} h failed ${res.status()}: ${await res.text()}`).toBe(true);
+		cleanup.push(idOf(await res.json()));
+	}
+
+	/**
+	 * Every entry on an object, as OpenRegister stores them.
+	 *
+	 * @param ref The host uuid.
+	 * @return The rows.
+	 */
+	async function entriesOn(ref: string): Promise<Record<string, unknown>[]> {
+		const res = await api.get(`${OR_BASE}/humaniq/TimeEntry?domainObjectRef=${encodeURIComponent(ref)}&_limit=500`, {
+			headers: HEADERS,
+		});
+		expect(res.ok()).toBe(true);
+
+		return (await res.json())?.results ?? [];
+	}
+
+	test.beforeAll(async () => {
+		api = await request.newContext({
+			httpCredentials: { ...ADMIN_CREDENTIALS, send: "always" },
+			storageState: { cookies: [], origins: [] },
+		});
+
+		const apps = await api.get(`${NC_URL}/ocs/v2.php/cloud/apps?filter=enabled&format=json`, { headers: HEADERS });
+		const enabled: string[] = apps.ok() ? ((await apps.json())?.ocs?.data?.apps ?? []) : [];
+		if (enabled.includes(HOST_REGISTER) === false) {
+			hostUnavailable = `${HOST_REGISTER} is not enabled on this instance, and its case page is the page that places the leaf.`;
+			return;
+		}
+
+		const types = await api.get(`${OR_BASE}/${HOST_REGISTER}/caseType?_limit=500`, { headers: HEADERS });
+		expect(types.ok(), `listing case types failed ${types.status()}`).toBe(true);
+		const placing = new Set(
+			((await types.json())?.results ?? [])
+				.filter((type: Record<string, unknown>) => placesTheHoursCard(type))
+				.map((type: Record<string, unknown>) => idOf(type)),
+		);
+		const cases = await api.get(`${OR_BASE}/${HOST_REGISTER}/${HOST_SCHEMA}?_limit=500`, { headers: HEADERS });
+		expect(cases.ok(), `listing cases failed ${cases.status()}`).toBe(true);
+		const hosts = ((await cases.json())?.results ?? [])
+			.filter((row: Record<string, unknown>) => placing.has(String(row?.caseType ?? "")))
+			.map((row: Record<string, unknown>) => idOf(row));
+
+		// Two cases with NO entries yet, so "no hours" is a fact about the data.
+		const empty: string[] = [];
+		for (const id of hosts) {
+			if ((await entriesOn(id)).length === 0) {
+				empty.push(id);
+			}
+			if (empty.length === 2) {
+				break;
+			}
+		}
+		if (empty.length < 2) {
+			hostUnavailable = `${HOST_REGISTER} holds fewer than two cases without hours whose type places the hours card; run occ dossiq:demo:seed first.`;
+			return;
+		}
+		[caseA, caseB] = empty;
+
+		// The one-timer rule is per user; leave nothing running from an earlier run.
+		await api.post(`${HUMANIQ_API}/time-entries/timer/stop`, { headers: JSON_HEADERS, data: {} });
+	});
+
+	test.afterAll(async () => {
+		await api.post(`${HUMANIQ_API}/time-entries/timer/stop`, { headers: JSON_HEADERS, data: {} });
+		for (const ref of [caseA, caseB]) {
+			if (ref === "") {
+				continue;
+			}
+			for (const row of await entriesOn(ref)) {
+				cleanup.push(idOf(row));
+			}
+		}
+		for (const id of new Set(cleanup)) {
+			if (id !== "") {
+				await api.delete(`${OR_BASE}/humaniq/TimeEntry/${id}`, { headers: HEADERS });
+			}
+		}
+		await api.dispose();
+	});
+
+	// @e2e hours-leaf::the-object-genuinely-has-no-hours
+	test("an object with no hours reads 0 and says so", async ({ page }, testInfo) => {
+		needHost(testInfo);
+		const card = await openCard(page, caseA);
+
+		// THEN the figure is 0, read from a week that WAS read ...
+		const week = card.getByTestId("hq-hours-week");
+		await expect(week).toContainText(/\d/, { timeout: 15_000 });
+		expect(hoursIn(await week.innerText()), `the week line reads "${await week.innerText()}"`).toBe(0);
+		// ... with an explicit empty line, and no error.
+		await expect(card.getByTestId("hq-hours-week-empty")).toBeVisible();
+		await expect(card.getByTestId("hq-hours-week-unread")).toHaveCount(0);
+		await expect(card.getByRole("alert")).toHaveCount(0);
+	});
+
+	// @e2e hours-leaf::the-read-fails
+	test("a week that cannot be read is never drawn as 0", async ({ page }, testInfo) => {
+		needHost(testInfo);
+		await page.route("**/apps/humaniq/api/time-entries/week**", (route) =>
+			route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ message: "boom" }) }),);
+		const card = await openCard(page, caseA);
+
+		// THEN an error line, and the card says the week is unknown ...
+		await expect(card.getByRole("alert")).toBeVisible({ timeout: 15_000 });
+		await expect(card.getByTestId("hq-hours-week-unread")).toBeVisible();
+		// ... and nowhere a 0 that reads as "no hours".
+		await expect(card.getByTestId("hq-hours-week-empty")).toHaveCount(0);
+		await expect(card.getByTestId("hq-hours-week")).toHaveCount(0);
+		await expect(card.getByTestId("hq-hours-people")).toHaveCount(0);
+	});
+
+	// @e2e hours-leaf::the-card-lists-no-bookings
+	test("the card shows the totals and none of the bookings behind them", async ({ page }, testInfo) => {
+		needHost(testInfo);
+		await book(caseA, 1.5, `${RUN_ID} first booking`);
+		await book(caseA, 2, `${RUN_ID} second booking`);
+		await book(caseA, 0.5, `${RUN_ID} third booking`);
+
+		const card = await openCard(page, caseA);
+		const week = card.getByTestId("hq-hours-week");
+		await expect.poll(async () => hoursIn(await week.innerText()), { timeout: 15_000 }).toBe(4);
+		await expect(card.getByTestId("hq-hours-person")).toHaveCount(1);
+		await expect(card.getByTestId("hq-hours-person")).toContainText(/4\s*h/);
+
+		// None of the three bookings is listed on the card.
+		await expect(card).not.toContainText(RUN_ID);
+		await expect(card).not.toContainText("booking");
+		// They stay reachable through View hours in the action menu.
+		await openMenu(card);
+		await expect(card.getByTestId("hq-hours-view")).toBeVisible();
+	});
+
+	// @e2e hours-leaf::opening-the-hour-administration-for-a-case
+	test("View hours opens the hour administration narrowed to this case", async ({ page }, testInfo) => {
+		needHost(testInfo);
+		// One booking on another object, which the narrowed list must leave out.
+		await book(caseB, 1, `${RUN_ID} elsewhere`);
+
+		const card = await openCard(page, caseA);
+		await openMenu(card);
+		const view = card.getByTestId("hq-hours-view");
+		await expect(view).toBeVisible();
+		const href = (await view.getAttribute("href")) ?? "";
+		expect(href, "the link names the object's type").toContain(`domainObjectType=${encodeURIComponent(HOST_TYPE)}`);
+		expect(href, "the link names the object's uuid").toContain(`domainObjectRef=${caseA}`);
+
+		await view.click();
+		await expect(page).toHaveURL(/\/apps\/humaniq\//, { timeout: 30_000 });
+		// Every booking behind the total, not a recent few, and only this object's.
+		// The list does not show descriptions, so it is read by its count and its
+		// hours: the three bookings on this case (1.5, 2 and 0.5 h), and not the
+		// 1 h booked on the other case.
+		await expect(page.getByText(/Showing 3 of 3/), "the three bookings on this case, no more").toBeVisible({ timeout: 30_000 });
+		const rows = page.locator("tbody tr");
+		await expect(rows).toHaveCount(3);
+		const hours: string[] = [];
+		for (const row of await rows.all()) {
+			const cells = (await row.locator("td").allInnerTexts()).map((text) => text.trim());
+			hours.push(cells.find((text) => /^\d+(?:[.,]\d+)?$/.test(text)) ?? "");
+		}
+		expect(hours.sort(), "the hours column of the three rows").toEqual(["0.5", "1.5", "2"]);
+	});
+
+	// @e2e hours-leaf::running-a-timer-against-a-case
+	// @e2e hours-leaf::the-surface-while-the-timer-runs
+	// @e2e hours-leaf::leaving-and-returning-mid-timer
+	// @e2e hours-leaf::a-timer-running-against-a-different-object
+	test("a timer runs against the case, survives leaving it, and blocks a second one", async ({ page }, testInfo) => {
+		needHost(testInfo);
+		test.setTimeout(180_000);
+		let card = await openCard(page, caseA);
+		const week = card.getByTestId("hq-hours-week");
+		await expect(week).toContainText(/\d/, { timeout: 15_000 });
+		const before = hoursIn(await week.innerText());
+
+		const timer = card.getByTestId("hq-hours-timer");
+		await expect(timer).toHaveAttribute("aria-label", "Start a timer");
+		await timer.click();
+
+		// WHILE it runs: elapsed time in place of the figures, and a stop control.
+		const running = card.getByTestId("hq-hours-running");
+		await expect(running).toBeVisible({ timeout: 15_000 });
+		await expect(running).toContainText(/\d+:\d{2}:\d{2}/);
+		await expect(card.getByTestId("hq-hours-people")).toHaveCount(0);
+		await expect(card.getByTestId("hq-hours-timer")).toHaveAttribute("aria-label", "Stop the timer");
+
+		// The running entry is stored on the case, with no end.
+		const open = (await entriesOn(caseA)).filter((row) => !row.endedAt && row.origin === "timer");
+		expect(open.length, "one open timer entry on the case").toBe(1);
+		expect(open[0].domainObjectType).toBe(HOST_TYPE);
+
+		// ANOTHER case: the timer is running elsewhere, and its stopwatch stays, disabled.
+		card = await openCard(page, caseB);
+		await expect(card.getByTestId("hq-hours-running-elsewhere")).toBeVisible({ timeout: 15_000 });
+		const elsewhere = card.getByTestId("hq-hours-timer");
+		await expect(elsewhere).toBeVisible();
+		await expect(elsewhere).toBeDisabled();
+		await expect(elsewhere).toHaveAttribute("aria-label", "You already have a timer running on another item");
+		await expect(card.getByTestId("hq-hours-running")).toHaveCount(0);
+
+		// BACK on the first case, in a fresh page load: still running, counting from the stored start.
+		await page.goto("/index.php/apps/dossiq/", { waitUntil: "domcontentloaded" });
+		await page.waitForTimeout(2_000);
+		card = await openCard(page, caseA);
+		const back = card.getByTestId("hq-hours-running");
+		await expect(back).toBeVisible({ timeout: 15_000 });
+		const shown = /(\d+):(\d{2}):(\d{2})/.exec(await back.innerText());
+		expect(shown, "the elapsed time is shown").not.toBeNull();
+		const seconds = Number(shown![1]) * 3600 + Number(shown![2]) * 60 + Number(shown![3]);
+		expect(seconds, "counted from the stored start, not from this mount").toBeGreaterThanOrEqual(2);
+		await expect(card.getByTestId("hq-hours-timer")).toHaveAttribute("aria-label", "Stop the timer");
+
+		// STOP: the entry gets its end, and the card's total takes it up without a reload.
+		await card.getByTestId("hq-hours-timer").click();
+		await expect(card.getByTestId("hq-hours-running")).toHaveCount(0, { timeout: 15_000 });
+		await expect(card.getByTestId("hq-hours-timer")).toHaveAttribute("aria-label", "Start a timer");
+		const closed = (await entriesOn(caseA)).filter((row) => row.origin === "timer");
+		expect(closed.length, "still one timer row, now closed").toBe(1);
+		expect(closed[0].endedAt, "the stop wrote the end").toBeTruthy();
+		const derived = Number(closed[0].hours);
+		await expect
+			.poll(async () => hoursIn(await card.getByTestId("hq-hours-week").innerText()), { timeout: 15_000 })
+			.toBeCloseTo(before + derived, 1);
+	});
+});
