@@ -48,7 +48,6 @@ Rows: `ppl-employee-record` (humaniq matrix).
   the create dialog
 
 #### Scenario: An HR adviser adds an employee
-@e2e exclude the create dialog is nextcloud-vue's generic form; the e2e journey opens and cancels it, the save itself is OpenRegister's object API
 - **GIVEN** an HR adviser on the Employees page
 - **WHEN** they open the create dialog, enter a last name and a start date and save
 - **THEN** a new Employee object exists in the humaniq register and appears in the list

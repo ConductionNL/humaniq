@@ -65,7 +65,6 @@ Rows: `td-net-fte` (humaniq matrix), tender
 https://www.tenderned.nl/aankondigingen/overzicht/415227.
 
 #### Scenario: Parental leave and long sickness lower the net figure
-@e2e exclude needs leave and sickness fixtures on seeded people; covered by FormationOccupancyServiceTest::testParentalLeaveAndLongSicknessLowerTheNetFigure
 - **GIVEN** a unit with 4.6 filled FTE, one 1.0 FTE occupant on parental leave two of five
   days, and one 0.8 FTE occupant sick for ten weeks at 50 percent
 - **WHEN** an HR adviser reads the unit's occupancy averaged over a full week in that period

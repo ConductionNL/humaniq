@@ -234,7 +234,6 @@ instead of falling through to the catch-all default. The page's `visibleIf`
 
 #### Scenario: The DGA menu entry still resolves
 
-@e2e exclude the entry is `visibleIf`-gated on `administrationMode: dga_single_person`, which the CI seed's default active administration does not select; the route-name reference is asserted structurally via the manifest and the redirect scenario covers the path change
 - **GIVEN** a caller whose active administration mode is `dga_single_person`
 - **WHEN** they activate the "Mijn gebruikelijk loon" menu entry
 - **THEN** the router resolves the `MijnGebruikelijkLoon` route name to
