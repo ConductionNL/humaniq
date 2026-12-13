@@ -82,6 +82,12 @@ name and start date, a second hire answers 200 `already-linked` with the same
 employee, and the hire proposal names it. 17 requests, 30 assertions; red when
 `HireService`'s hired-status or already-linked check is broken.
 
+`63` closes a seeded open clock day: anonymous 401, then 200 with status
+`gesloten`, the stored clock-out and 8 worked hours (8.5 less a 30 minute break),
+read back from the store, 409 on a second close and 404 once deleted. 7 requests,
+13 assertions; red when the open-status check or the break deduction in
+`AttendanceClockService::close()` is broken.
+
 It found a bug, fixed with it: stopping a timer within the second it started
 answered an HTML 500 (the hours hook refuses an end that is not after the
 start); the stop now ends one second after the start.
@@ -92,6 +98,11 @@ start); the stop now ends one second after the start.
   administration and jurisdiction pack seeded per run).
 - `GET /service-worker.js` answers 404 for everyone on a clean instance
   (asserted as it behaves today): the route is declared but no file is served.
+
+- `POST /api/attendance/{id}/close` by a user who may not write that clock day
+  answers 502 with the engine's message ("Object ... not found") instead of a
+  404: nothing changes, but the answer differs from a made-up id (404), so it
+  tells the caller the id exists. Not asserted here, so the test does not pin it.
 
 ## Request budget
 
