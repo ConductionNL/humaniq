@@ -9255,6 +9255,1113 @@
 			]
 		},
 		{
+			"name": "65 offboarding: transition payment and access revocation",
+			"item": [
+				{
+					"name": "create a leaver without a Nextcloud account",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/Employee",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"Employee"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"firstName\": \"Olaf\", \"lastName\": \"Newman\", \"startDate\": \"2024-01-01\", \"employeeNumber\": \"NM-L-{{$timestamp}}\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"pm.test(\"the object is stored\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.id).to.be.a('string').and.not.empty;",
+									"    pm.collectionVariables.set('leaver_id', b.id);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "give the leaver a permanent contract from 1 January 2024",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/EmploymentContract",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"EmploymentContract"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"employeeId\": \"{{leaver_id}}\", \"type\": \"permanent\", \"startDate\": \"2024-01-01\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"pm.test(\"the object is stored\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.id).to.be.a('string').and.not.empty;",
+									"    pm.collectionVariables.set('leaver_contract_id', b.id);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "open an offboarding case: dismissed by the employer on 31 December 2025",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/Offboarding",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"Offboarding"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"employeeId\": \"{{leaver_id}}\", \"lastWorkingDay\": \"2025-12-31\", \"reason\": \"opzegging-werkgever\", \"status\": \"aangekondigd\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"pm.test(\"the object is stored\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.id).to.be.a('string').and.not.empty;",
+									"    pm.collectionVariables.set('leaver_case_id', b.id);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "open a second case: the employee resigned",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/Offboarding",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"Offboarding"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"employeeId\": \"{{leaver_id}}\", \"lastWorkingDay\": \"2025-12-31\", \"reason\": \"opzegging-werknemer\", \"status\": \"aangekondigd\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"pm.test(\"the object is stored\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.id).to.be.a('string').and.not.empty;",
+									"    pm.collectionVariables.set('resign_case_id', b.id);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/offboarding/{id}/transition-payment as a non-admin: hidden",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/offboarding/{{leaver_case_id}}/transition-payment",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"offboarding",
+								"{{leaver_case_id}}",
+								"transition-payment"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"no offboarding data for a user who may not read it\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.have.property('message');",
+									"    pm.expect(Object.keys(b)).to.eql(['message']);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/offboarding/{id}/transition-payment: two years of service under the statutory rule",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/offboarding/{{leaver_case_id}}/transition-payment",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"offboarding",
+								"{{leaver_case_id}}",
+								"transition-payment"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"service counted from the first contract to the last working day\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.ruleId).to.eql('nl-offboarding-transitievergoeding');",
+									"    pm.expect(b.serviceStart).to.eql('2024-01-01');",
+									"    pm.expect(b.endDate).to.eql('2025-12-31');",
+									"    pm.expect(b.serviceYears).to.eql(2);",
+									"    pm.expect(b.serviceRemainderMonths).to.eql(0);",
+									"    pm.expect(b.amountEur).to.eql(0);",
+									"    pm.expect(b.monthlyWage).to.eql(0);",
+									"    pm.expect(b.capEur).to.be.a('number').above(0);",
+									"    pm.expect(b.capApplied).to.eql(false);",
+									"    pm.expect(b.monthlyWageParts).to.have.all.keys('base', 'holidayAllowance', 'variableAverage', 'variableMonthsRead');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "the calculation is stored on the case",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/Offboarding/{{leaver_case_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"Offboarding",
+								"{{leaver_case_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"amount and breakdown on the case\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.transitievergoedingBedrag).to.eql(0);",
+									"    pm.expect(b.transitievergoedingBerekening.serviceYears).to.eql(2);",
+									"    pm.expect(b.transitievergoedingBerekening.serviceStart).to.eql('2024-01-01');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/offboarding/{id}/transition-payment on a resignation: none due",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/offboarding/{{resign_case_id}}/transition-payment",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"offboarding",
+								"{{resign_case_id}}",
+								"transition-payment"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"zero, with the reason\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.amountEur).to.eql(0);",
+									"    pm.expect(b.departureReason).to.eql('opzegging-werknemer');",
+									"    pm.expect(b.reason).to.eql('The departure was not initiated by the employer, so no transition payment is due.');",
+									"    pm.expect(b).to.not.have.property('serviceYears');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "nothing is stored on the resignation case",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/Offboarding/{{resign_case_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"Offboarding",
+								"{{resign_case_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"no breakdown\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.transitievergoedingBerekening == null).to.eql(true);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/offboarding/{id}/revoke-access as a non-admin: hidden",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/offboarding/{{leaver_case_id}}/revoke-access",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"offboarding",
+								"{{leaver_case_id}}",
+								"revoke-access"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"no offboarding data for a user who may not read it\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.have.property('message');",
+									"    pm.expect(Object.keys(b)).to.eql(['message']);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/offboarding/{id}/revoke-access: no account to disable, recorded as revoked",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/offboarding/{{leaver_case_id}}/revoke-access",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"offboarding",
+								"{{leaver_case_id}}",
+								"revoke-access"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"the case records who revoked and why\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.message).to.eql('No Nextcloud account');",
+									"    pm.expect(b.offboarding.toegangIngetrokken).to.eql(true);",
+									"    pm.expect(b.offboarding.toegangIngetrokkenDoor).to.eql(pm.collectionVariables.get('admin_user'));",
+									"    pm.expect(b.offboarding.toegangIngetrokkenToelichting).to.eql('No Nextcloud account');",
+									"    pm.expect(Date.parse(b.offboarding.toegangIngetrokkenOp)).to.be.a('number').and.not.NaN;",
+									"    pm.expect(b.offboarding.employeeId).to.eql(pm.collectionVariables.get('leaver_id'));",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "delete the Offboarding",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/Offboarding/{{leaver_case_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"Offboarding",
+								"{{leaver_case_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"deleted\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "delete the Offboarding",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/Offboarding/{{resign_case_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"Offboarding",
+								"{{resign_case_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"deleted\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "delete the EmploymentContract",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/EmploymentContract/{{leaver_contract_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"EmploymentContract",
+								"{{leaver_contract_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"deleted\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "delete the Employee",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/Employee/{{leaver_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"Employee",
+								"{{leaver_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"deleted\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/offboarding/{id}/transition-payment after the delete: not found",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/offboarding/{{leaver_case_id}}/transition-payment",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"offboarding",
+								"{{leaver_case_id}}",
+								"transition-payment"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"says the case is not found\", function () {",
+									"    pm.expect(pm.response.json().message).to.eql('Offboarding case not found.');",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
 			"name": "90 cleanup",
 			"item": [
 				{
@@ -9958,6 +11065,22 @@
 		},
 		{
 			"key": "survey_invited",
+			"value": ""
+		},
+		{
+			"key": "leaver_id",
+			"value": ""
+		},
+		{
+			"key": "leaver_contract_id",
+			"value": ""
+		},
+		{
+			"key": "leaver_case_id",
+			"value": ""
+		},
+		{
+			"key": "resign_case_id",
 			"value": ""
 		}
 	]

@@ -99,6 +99,16 @@ group below the minimum size. Cleanup deletes the survey's invitations, held and
 stored responses (by `surveyId`) and both surveys. 19 requests, 37 assertions;
 red when `SurveyService`'s already-answered or draft-only check is broken.
 
+`65` offboards a leaver without a Nextcloud account (permanent contract from
+1 January 2024): the transition payment for a dismissal on 31 December 2025
+counts two years of service under `nl-offboarding-transitievergoeding` and is
+stored on the case; for a resignation none is due, with the reason, and nothing
+is stored; access revocation records who revoked it and why ("No Nextcloud
+account"); a non-admin gets 404 on both routes and the deleted case answers 404.
+16 requests, 28 assertions; red when the store of the calculation or the
+employer-initiated check is broken. Revocation of an employee with an account is
+not run: it would disable the test user.
+
 It found a bug, fixed with it: stopping a timer within the second it started
 answered an HTML 500 (the hours hook refuses an end that is not after the
 start); the stop now ends one second after the start.
