@@ -65,6 +65,15 @@ everything it created, and a deleted contract's chain answers 404. 28 requests,
 lookup, school-year check, evaluation count, the RBAC lookup, the proposal) and
 seeing it go red.
 
+`61` seeds a concept roster, a shift, a two-day leave request for the employee
+and two shifts for them, one on a leave day and one on a working day, and reads
+`GET /api/roster/{rosterId}/leave`: no rows for an empty roster, none while the
+leave is a draft, then, once it is submitted and approved, exactly one row for
+the shift on the leave day ("On approved leave", "Blocks publishing") and none
+for the working day. Anonymous is refused with 401; after cleanup the roster
+answers 404. 17 requests, 29 assertions; red when the approved-status check or
+the date-coverage check in `LeaveConflictCheckService` is broken.
+
 It found a bug, fixed with it: stopping a timer within the second it started
 answered an HTML 500 (the hours hook refuses an end that is not after the
 start); the stop now ends one second after the start.
