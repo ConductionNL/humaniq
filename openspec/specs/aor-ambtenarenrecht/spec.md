@@ -86,7 +86,7 @@ a presence-only attestation check; the content of what was disclosed is never va
 - **WHEN** the audit runs
 - **THEN** no `nl-ambtenaar-nevenwerkzaamheden-melding` violation is reported for that employee
 
-#### Scenario: A private-sector employee never violates
+#### Scenario: A private-sector employee never violates (corpus rule SHALL require every ambtenaar's nevenwerkzaamheden disclosure to)
 
 - **GIVEN** an `Employee` with `publicSectorRegime` null and `nevenwerkzaamhedenGemeld: false`
 - **WHEN** the audit runs
