@@ -74,6 +74,14 @@ for the working day. Anonymous is refused with 401; after cleanup the roster
 answers 404. 17 requests, 29 assertions; red when the approved-status check or
 the date-coverage check in `LeaveConflictCheckService` is broken.
 
+`62` walks a hire: a new application answers 409 `not-hired` (and 404 to a
+non-admin), then it moves through screening, interview and offer to hired; a hire
+without a start date is refused with 400; a hire with a start date and name
+answers 201 with the new employee and onboarding ids, the employee carries that
+name and start date, a second hire answers 200 `already-linked` with the same
+employee, and the hire proposal names it. 17 requests, 30 assertions; red when
+`HireService`'s hired-status or already-linked check is broken.
+
 It found a bug, fixed with it: stopping a timer within the second it started
 answered an HTML 500 (the hours hook refuses an end that is not after the
 start); the stop now ends one second after the start.
