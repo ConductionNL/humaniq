@@ -7903,6 +7903,1358 @@
 			]
 		},
 		{
+			"name": "64 survey: open, answer once, results",
+			"item": [
+				{
+					"name": "create a draft survey without questions",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/Survey",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"Survey"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\": \"Newman pulse (empty)\", \"questions\": [], \"scope\": \"everyone\", \"status\": \"concept\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"pm.test(\"the object is stored\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.id).to.be.a('string').and.not.empty;",
+									"    pm.collectionVariables.set('empty_survey_id', b.id);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/surveys/{id}/open without questions: refused",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/surveys/{{empty_survey_id}}/open",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"surveys",
+								"{{empty_survey_id}}",
+								"open"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 409\", function () {",
+									"    pm.response.to.have.status(409);",
+									"});",
+									"pm.test(\"says: Add at least one question before you open the survey.\", function () {",
+									"    pm.expect(pm.response.json().message).to.eql(\"Add at least one question before you open the survey.\");",
+									"});",
+									"pm.test(\"nobody invited\", function () {",
+									"    pm.expect(pm.response.json().invited).to.eql(0);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "create a draft survey for everyone",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/Survey",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"Survey"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\": \"Newman pulse\", \"questions\": [{\"key\": \"mood\", \"type\": \"scale\", \"label\": \"How are you?\", \"required\": true}, {\"key\": \"enps\", \"type\": \"recommend\", \"label\": \"Would you recommend us?\"}], \"scope\": \"everyone\", \"status\": \"concept\", \"minGroupSize\": 3}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"pm.test(\"the object is stored\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.id).to.be.a('string').and.not.empty;",
+									"    pm.collectionVariables.set('survey_id', b.id);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/surveys/{id}/open as a non-admin: refused",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/surveys/{{survey_id}}/open",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"surveys",
+								"{{survey_id}}",
+								"open"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 403\", function () {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"pm.test(\"says: Only HR or an administrator can open a survey.\", function () {",
+									"    pm.expect(pm.response.json().message).to.eql(\"Only HR or an administrator can open a survey.\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/surveys/{id}/responses before the survey is open: no invitation",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/surveys/{{survey_id}}/responses",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"surveys",
+								"{{survey_id}}",
+								"responses"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"answers\": {\"mood\": 4}}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"says: You have no invitation for this survey.\", function () {",
+									"    pm.expect(pm.response.json().message).to.eql(\"You have no invitation for this survey.\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/surveys/{id}/open: everyone with an account is invited",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/surveys/{{survey_id}}/open",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"surveys",
+								"{{survey_id}}",
+								"open"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"the employee of this run is among the invited\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.status).to.eql(200);",
+									"    pm.expect(b.invited).to.be.a('number').at.least(1);",
+									"    pm.expect(b.withoutAccount).to.be.a('number').at.least(0);",
+									"    pm.collectionVariables.set('survey_invited', b.invited);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/surveys/{id}/open again: only a draft opens",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/surveys/{{survey_id}}/open",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"surveys",
+								"{{survey_id}}",
+								"open"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 409\", function () {",
+									"    pm.response.to.have.status(409);",
+									"});",
+									"pm.test(\"says: Only a draft survey can be opened.\", function () {",
+									"    pm.expect(pm.response.json().message).to.eql(\"Only a draft survey can be opened.\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/surveys/{id}/responses without the required question: refused",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/surveys/{{survey_id}}/responses",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"surveys",
+								"{{survey_id}}",
+								"responses"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"answers\": {\"enps\": 9}}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 400\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"pm.test(\"says: Answer every required question: mood.\", function () {",
+									"    pm.expect(pm.response.json().message).to.eql(\"Answer every required question: mood.\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/surveys/{id}/responses anonymously: refused",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/surveys/{{survey_id}}/responses",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"surveys",
+								"{{survey_id}}",
+								"responses"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"answers\": {\"mood\": 4, \"enps\": 9}}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 401\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/surveys/{id}/responses as the invited employee: stored",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/surveys/{{survey_id}}/responses",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"surveys",
+								"{{survey_id}}",
+								"responses"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"answers\": {\"mood\": 4, \"enps\": 9}}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"pm.test(\"accepted\", function () {",
+									"    pm.expect(pm.response.json()).to.eql({status: 201, message: null});",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/surveys/{id}/responses again: one answer per employee",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/surveys/{{survey_id}}/responses",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"surveys",
+								"{{survey_id}}",
+								"responses"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"answers\": {\"mood\": 5, \"enps\": 10}}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 409\", function () {",
+									"    pm.response.to.have.status(409);",
+									"});",
+									"pm.test(\"says: You already answered this survey.\", function () {",
+									"    pm.expect(pm.response.json().message).to.eql(\"You already answered this survey.\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/surveys/results as a non-admin: refused",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/surveys/results?id={{survey_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"surveys",
+								"results"
+							],
+							"query": [
+								{
+									"key": "id",
+									"value": "{{survey_id}}"
+								}
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 403\", function () {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"pm.test(\"says: Only HR or an administrator can read the results of a survey.\", function () {",
+									"    pm.expect(pm.response.json().message).to.eql(\"Only HR or an administrator can read the results of a survey.\");",
+									"});",
+									"pm.test(\"no figures\", function () {",
+									"    pm.expect(pm.response.json()).to.not.have.property('figures');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/surveys/results: one answer, folded below the group size",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/surveys/results?id={{survey_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"surveys",
+								"results"
+							],
+							"query": [
+								{
+									"key": "id",
+									"value": "{{survey_id}}"
+								}
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"counts the answer, shows no scores for a group of one\", function () {",
+									"    const b = pm.response.json();",
+									"    const invited = Number(pm.collectionVariables.get('survey_invited'));",
+									"    pm.expect(b.surveyId).to.eql(pm.collectionVariables.get('survey_id'));",
+									"    pm.expect(b.invited).to.eql(invited);",
+									"    pm.expect(b.answered).to.eql(1);",
+									"    pm.expect(b.rate).to.eql(Math.round(1 / invited * 1000) / 10);",
+									"    pm.expect(b.minGroupSize).to.eql(3);",
+									"    pm.expect(b.overall).to.eql([]);",
+									"    pm.expect(b.rows).to.eql([]);",
+									"    pm.expect(b.figures.map(f => f.figure).slice(0, 4)).to.eql(['Invited', 'Answered', 'Response rate', 'Minimum group size']);",
+									"    pm.expect(b.figures[1].value).to.eql('1');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "delete the SurveyInvitation rows of the survey",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/SurveyInvitation?surveyId={{survey_id}}&_limit=500",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"SurveyInvitation"
+							],
+							"query": [
+								{
+									"key": "surveyId",
+									"value": "{{survey_id}}"
+								},
+								{
+									"key": "_limit",
+									"value": "500"
+								}
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"every row deleted\", function () {",
+									"    const rows = pm.response.json().results || [];",
+									"    const auth = 'Basic ' + btoa(pm.collectionVariables.get('admin_user') + ':' + pm.collectionVariables.get('admin_token'));",
+									"    rows.forEach(r => pm.sendRequest({url: pm.collectionVariables.get('base_url') + '/index.php/apps/openregister/api/objects/humaniq/SurveyInvitation/' + r.id, method: 'DELETE', header: {Authorization: auth, 'OCS-APIRequest': 'true'}}, (err, res) => { pm.expect(err).to.eql(null); pm.expect(res.code).to.be.oneOf([200, 204]); }));",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "delete the SurveyResponseHold rows of the survey",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/SurveyResponseHold?surveyId={{survey_id}}&_limit=500",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"SurveyResponseHold"
+							],
+							"query": [
+								{
+									"key": "surveyId",
+									"value": "{{survey_id}}"
+								},
+								{
+									"key": "_limit",
+									"value": "500"
+								}
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"every row deleted\", function () {",
+									"    const rows = pm.response.json().results || [];",
+									"    const auth = 'Basic ' + btoa(pm.collectionVariables.get('admin_user') + ':' + pm.collectionVariables.get('admin_token'));",
+									"    rows.forEach(r => pm.sendRequest({url: pm.collectionVariables.get('base_url') + '/index.php/apps/openregister/api/objects/humaniq/SurveyResponseHold/' + r.id, method: 'DELETE', header: {Authorization: auth, 'OCS-APIRequest': 'true'}}, (err, res) => { pm.expect(err).to.eql(null); pm.expect(res.code).to.be.oneOf([200, 204]); }));",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "delete the SurveyResponse rows of the survey",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/SurveyResponse?surveyId={{survey_id}}&_limit=500",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"SurveyResponse"
+							],
+							"query": [
+								{
+									"key": "surveyId",
+									"value": "{{survey_id}}"
+								},
+								{
+									"key": "_limit",
+									"value": "500"
+								}
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"every row deleted\", function () {",
+									"    const rows = pm.response.json().results || [];",
+									"    const auth = 'Basic ' + btoa(pm.collectionVariables.get('admin_user') + ':' + pm.collectionVariables.get('admin_token'));",
+									"    rows.forEach(r => pm.sendRequest({url: pm.collectionVariables.get('base_url') + '/index.php/apps/openregister/api/objects/humaniq/SurveyResponse/' + r.id, method: 'DELETE', header: {Authorization: auth, 'OCS-APIRequest': 'true'}}, (err, res) => { pm.expect(err).to.eql(null); pm.expect(res.code).to.be.oneOf([200, 204]); }));",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "delete the Survey",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/Survey/{{survey_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"Survey",
+								"{{survey_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"deleted\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "delete the Survey",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/Survey/{{empty_survey_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"Survey",
+								"{{empty_survey_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"deleted\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/surveys/results after the delete: not found",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/surveys/results?id={{survey_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"surveys",
+								"results"
+							],
+							"query": [
+								{
+									"key": "id",
+									"value": "{{survey_id}}"
+								}
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"says: Survey not found.\", function () {",
+									"    pm.expect(pm.response.json().message).to.eql(\"Survey not found.\");",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
 			"name": "90 cleanup",
 			"item": [
 				{
@@ -8594,6 +9946,18 @@
 		},
 		{
 			"key": "closable_attendance_id",
+			"value": ""
+		},
+		{
+			"key": "empty_survey_id",
+			"value": ""
+		},
+		{
+			"key": "survey_id",
+			"value": ""
+		},
+		{
+			"key": "survey_invited",
 			"value": ""
 		}
 	]

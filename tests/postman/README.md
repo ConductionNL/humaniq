@@ -88,6 +88,17 @@ read back from the store, 409 on a second close and 404 once deleted. 7 requests
 13 assertions; red when the open-status check or the break deduction in
 `AttendanceClockService::close()` is broken.
 
+`64` runs an engagement survey: a survey without questions cannot open (409);
+a non-admin cannot open one (403) and cannot answer before it opens (404, no
+invitation); opening invites everyone with an account (the employee of this run
+among them), a second open is refused (409); the employee's answer without the
+required question is refused (400), anonymous is refused (401), the answer is
+stored (201) and a second one refused (409); the results are HR-only (403) and
+count one answer of the invited at the right rate while showing no scores for a
+group below the minimum size. Cleanup deletes the survey's invitations, held and
+stored responses (by `surveyId`) and both surveys. 19 requests, 37 assertions;
+red when `SurveyService`'s already-answered or draft-only check is broken.
+
 It found a bug, fixed with it: stopping a timer within the second it started
 answered an HTML 500 (the hours hook refuses an end that is not after the
 start); the stop now ends one second after the start.
