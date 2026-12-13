@@ -3095,6 +3095,1942 @@
 			]
 		},
 		{
+			"name": "60 seeded HR objects: contract chain, org unit, vacancy matches, evaluation summary",
+			"item": [
+				{
+					"name": "create a first temporary contract for the employee",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/EmploymentContract",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"EmploymentContract"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"employeeId\": \"{{employee_id}}\", \"type\": \"temporary\", \"startDate\": \"2025-01-01\", \"endDate\": \"2025-06-30\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"pm.test(\"the object is stored\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.id).to.be.a('string').and.not.empty;",
+									"    pm.collectionVariables.set('contract1_id', b.id);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "create a second temporary contract that follows it",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/EmploymentContract",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"EmploymentContract"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"employeeId\": \"{{employee_id}}\", \"type\": \"temporary\", \"startDate\": \"2025-07-01\", \"endDate\": \"2025-12-31\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"pm.test(\"the object is stored\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.id).to.be.a('string').and.not.empty;",
+									"    pm.collectionVariables.set('contract2_id', b.id);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/contracts/{id}/chain: the second contract is link 2 of 3",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/contracts/{{contract2_id}}/chain",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"contracts",
+								"{{contract2_id}}",
+								"chain"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"the chain holds both contracts in order\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.contractId).to.eql(pm.collectionVariables.get('contract2_id'));",
+									"    pm.expect(b.position).to.eql(2);",
+									"    pm.expect(b.maxContracts).to.eql(3);",
+									"    pm.expect(b.contractIds).to.eql([pm.collectionVariables.get('contract1_id'), pm.collectionVariables.get('contract2_id')]);",
+									"    pm.expect(b.startsOn).to.eql('2025-01-01');",
+									"    pm.expect(b.monthsCounted).to.eql(12);",
+									"    pm.expect(b.turnsPermanentOn).to.match(/^\\d{4}-\\d{2}-\\d{2}$/);",
+									"    pm.expect(b.rows).to.have.lengthOf(1);",
+									"    pm.expect(b.rows[0].position).to.eql(2);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/contracts/{id}/chain as the employee: their own chain",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/contracts/{{contract2_id}}/chain",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"contracts",
+								"{{contract2_id}}",
+								"chain"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"the employee sees the same chain\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.position).to.eql(2);",
+									"    pm.expect(b.contractIds).to.eql([pm.collectionVariables.get('contract1_id'), pm.collectionVariables.get('contract2_id')]);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "create an org unit",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/OrgUnit",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"OrgUnit"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"name\": \"Newman school\", \"type\": \"afdeling\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"pm.test(\"the object is stored\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.id).to.be.a('string').and.not.empty;",
+									"    pm.collectionVariables.set('org_unit_id', b.id);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/deployment/org-units/{id}: the unit in the current school year",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/deployment/org-units/{{org_unit_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"deployment",
+								"org-units",
+								"{{org_unit_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"the unit, its school year and no teachers yet\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.orgUnitId).to.eql(pm.collectionVariables.get('org_unit_id'));",
+									"    pm.expect(b.name).to.eql('Newman school');",
+									"    pm.expect(b.schoolYear).to.match(/^(\\d{4})-(\\d{4})$/);",
+									"    const y = b.schoolYear.split('-').map(Number);",
+									"    pm.expect(y[1]).to.eql(y[0] + 1);",
+									"    pm.expect(b.teachers).to.eql([]);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/deployment/org-units/{id}?schoolYear=2025-2026: the year asked for",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/deployment/org-units/{{org_unit_id}}?schoolYear=2025-2026",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"deployment",
+								"org-units",
+								"{{org_unit_id}}"
+							],
+							"query": [
+								{
+									"key": "schoolYear",
+									"value": "2025-2026"
+								}
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"the school year asked for\", function () {",
+									"    pm.expect(pm.response.json().schoolYear).to.eql('2025-2026');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/deployment/org-units/{id}?schoolYear=2026: a malformed year is refused",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/deployment/org-units/{{org_unit_id}}?schoolYear=2026",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"deployment",
+								"org-units",
+								"{{org_unit_id}}"
+							],
+							"query": [
+								{
+									"key": "schoolYear",
+									"value": "2026"
+								}
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 400\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"pm.test(\"says what the year must look like\", function () {",
+									"    pm.expect(pm.response.json().message).to.eql('schoolYear must be YYYY-YYYY');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/deployment/org-units/{id} as a non-admin: hidden",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/deployment/org-units/{{org_unit_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"deployment",
+								"org-units",
+								"{{org_unit_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"no org unit data for a user who may not read it\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.have.property('message');",
+									"    pm.expect(Object.keys(b)).to.eql(['message']);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "create a draft vacancy",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/Vacancy",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"Vacancy"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\": \"Newman teacher\", \"status\": \"concept\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"pm.test(\"the object is stored\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.id).to.be.a('string').and.not.empty;",
+									"    pm.collectionVariables.set('vacancy_id', b.id);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/vacancies/{id}/matches: the candidates scored against it",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/vacancies/{{vacancy_id}}/matches",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"vacancies",
+								"{{vacancy_id}}",
+								"matches"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"every match names a kind, an id and a score\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.vacancyId).to.eql(pm.collectionVariables.get('vacancy_id'));",
+									"    pm.expect(b.matches).to.be.an('array');",
+									"    b.matches.forEach(m => {",
+									"        pm.expect(['applicant', 'employee']).to.include(m.kind);",
+									"        pm.expect(m.id).to.be.a('string').and.not.empty;",
+									"        pm.expect(m.total).to.be.a('number').within(0, 100);",
+									"        pm.expect(m.total).to.eql(m.educationPoints + m.experiencePoints + m.requiredPoints + m.preferredPoints);",
+									"    });",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/vacancies/{id}/matches as a non-admin: hidden",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/vacancies/{{vacancy_id}}/matches",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"vacancies",
+								"{{vacancy_id}}",
+								"matches"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"no vacancy data for a user who may not read it\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.have.property('message');",
+									"    pm.expect(Object.keys(b)).to.eql(['message']);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "create an application on the vacancy",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/job-application",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"job-application"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"vacancyId\": \"{{vacancy_id}}\", \"candidateName\": \"Cara Newman\", \"email\": \"cara.newman@example.com\", \"status\": \"nieuw\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"pm.test(\"the object is stored\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.id).to.be.a('string').and.not.empty;",
+									"    pm.collectionVariables.set('application_id', b.id);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/applications/{id}/evaluation-summary: no evaluations yet",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/applications/{{application_id}}/evaluation-summary",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"applications",
+								"{{application_id}}",
+								"evaluation-summary"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"zero evaluations, no criteria\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.applicationId).to.eql(pm.collectionVariables.get('application_id'));",
+									"    pm.expect(b.evaluations).to.eql(0);",
+									"    pm.expect(b.criteria).to.eql([]);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "evaluate the application: Didactics 4, Fit 2",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/CandidateEvaluation",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"CandidateEvaluation"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"applicationId\": \"{{application_id}}\", \"scores\": [{\"criterion\": \"Didactics\", \"score\": 4}, {\"criterion\": \"Fit\", \"score\": 2}]}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"pm.test(\"the object is stored\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.id).to.be.a('string').and.not.empty;",
+									"    pm.collectionVariables.set('evaluation1_id', b.id);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "evaluate the application again: Didactics 5",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/CandidateEvaluation",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"CandidateEvaluation"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"applicationId\": \"{{application_id}}\", \"scores\": [{\"criterion\": \"Didactics\", \"score\": 5}]}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"pm.test(\"the object is stored\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.id).to.be.a('string').and.not.empty;",
+									"    pm.collectionVariables.set('evaluation2_id', b.id);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/applications/{id}/evaluation-summary: the average per criterion",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/applications/{{application_id}}/evaluation-summary",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"applications",
+								"{{application_id}}",
+								"evaluation-summary"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"averages over the evaluations that scored each criterion, in first-seen order\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.evaluations).to.eql(2);",
+									"    pm.expect(b.criteria).to.eql([{criterion: 'Didactics', average: 4.5, count: 2}, {criterion: 'Fit', average: 2, count: 1}]);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/applications/{id}/evaluation-summary as a non-admin: hidden",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/applications/{{application_id}}/evaluation-summary",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"applications",
+								"{{application_id}}",
+								"evaluation-summary"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"no application data for a user who may not read it\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.have.property('message');",
+									"    pm.expect(Object.keys(b)).to.eql(['message']);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/applications/{id}/hire-matches: the hire proposal",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/applications/{{application_id}}/hire-matches",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"applications",
+								"{{application_id}}",
+								"hire-matches"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"the proposal splits the candidate's name and no employee is linked yet\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.applicationId).to.eql(pm.collectionVariables.get('application_id'));",
+									"    pm.expect(b.status).to.eql('nieuw');",
+									"    pm.expect(b.employeeId).to.eql(null);",
+									"    pm.expect(b.proposal).to.include({firstName: 'Cara', lastName: 'Newman'});",
+									"    pm.expect(b.matches).to.be.an('array');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/applications/{id}/hire-matches as a non-admin: hidden",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/applications/{{application_id}}/hire-matches",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"applications",
+								"{{application_id}}",
+								"hire-matches"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"no application data for a user who may not read it\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.have.property('message');",
+									"    pm.expect(Object.keys(b)).to.eql(['message']);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "delete the CandidateEvaluation",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/CandidateEvaluation/{{evaluation1_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"CandidateEvaluation",
+								"{{evaluation1_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"deleted\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "delete the CandidateEvaluation",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/CandidateEvaluation/{{evaluation2_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"CandidateEvaluation",
+								"{{evaluation2_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"deleted\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "delete the job-application",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/job-application/{{application_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"job-application",
+								"{{application_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"deleted\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "delete the Vacancy",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/Vacancy/{{vacancy_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"Vacancy",
+								"{{vacancy_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"deleted\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "delete the OrgUnit",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/OrgUnit/{{org_unit_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"OrgUnit",
+								"{{org_unit_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"deleted\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "delete the EmploymentContract",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/EmploymentContract/{{contract2_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"EmploymentContract",
+								"{{contract2_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"deleted\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "delete the EmploymentContract",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/humaniq/EmploymentContract/{{contract1_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"humaniq",
+								"EmploymentContract",
+								"{{contract1_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"deleted\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/contracts/{id}/chain after the delete: gone",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/humaniq/api/contracts/{{contract2_id}}/chain",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"humaniq",
+								"api",
+								"contracts",
+								"{{contract2_id}}",
+								"chain"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"says the contract is not found\", function () {",
+									"    pm.expect(pm.response.json().message).to.eql('Contract not found');",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
 			"name": "90 cleanup",
 			"item": [
 				{
@@ -3718,6 +5654,34 @@
 		},
 		{
 			"key": "announcement_id",
+			"value": ""
+		},
+		{
+			"key": "contract1_id",
+			"value": ""
+		},
+		{
+			"key": "contract2_id",
+			"value": ""
+		},
+		{
+			"key": "org_unit_id",
+			"value": ""
+		},
+		{
+			"key": "vacancy_id",
+			"value": ""
+		},
+		{
+			"key": "application_id",
+			"value": ""
+		},
+		{
+			"key": "evaluation1_id",
+			"value": ""
+		},
+		{
+			"key": "evaluation2_id",
 			"value": ""
 		}
 	]

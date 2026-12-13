@@ -51,13 +51,27 @@ already confirmed, 400 negative break, 404 concept) are asserted on the real
 objects. `90 cleanup` deletes what it created, so it runs again on the same
 instance. 51 requests, 85 assertions.
 
+`60` seeds, as admin, two temporary contracts for that employee, an org unit, a
+draft vacancy, an application on it and two evaluations, and reads them back
+through humaniq's own routes: the contract chain (link 2 of 3, both contract ids
+in order, also as the employee who owns it), the org unit's deployment view (the
+current school year, a year asked for, a malformed year refused with 400), the
+vacancy's matches (every score adds up from its parts), the evaluation summary
+(empty, then the average per criterion in first-seen order) and the hire
+proposal (the candidate's name split). A non-admin who is not the subject gets a
+404 with only a message on each of those, never the object's data. It deletes
+everything it created, and a deleted contract's chain answers 404. 28 requests,
+49 assertions; each was checked by breaking the controller under it (sibling
+lookup, school-year check, evaluation count, the RBAC lookup, the proposal) and
+seeing it go red.
+
 It found a bug, fixed with it: stopping a timer within the second it started
 answered an HTML 500 (the hours hook refuses an end that is not after the
 start); the stop now ends one second after the start.
 
 ## What is left
 
-- Success paths for contracts, payroll runs, expenses and sick leave (needs an
+- Success paths for payroll runs, expenses and sick leave (needs an
   administration and jurisdiction pack seeded per run).
 - `GET /service-worker.js` answers 404 for everyone on a clean instance
   (asserted as it behaves today): the route is declared but no file is served.
