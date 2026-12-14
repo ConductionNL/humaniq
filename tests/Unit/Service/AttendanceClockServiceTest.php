@@ -90,9 +90,9 @@ final class AttendanceClockServiceTest extends TestCase {
 		);
 
 		$this->store->method('findObjectData')->willReturnCallback(
-			static function (string $uuid, string $schema) use ($rows): ?array {
+			static function (string $uuid, string $schema, bool $asCaller = false) use ($rows): ?array {
 				foreach (($rows[$schema] ?? []) as $row) {
-					if (($row['id'] ?? null) === $uuid) {
+					if (($row['id'] ?? null) === $uuid && ($asCaller === false || ($row['hiddenFromCaller'] ?? false) === false)) {
 						return $row;
 					}
 				}
@@ -316,6 +316,21 @@ final class AttendanceClockServiceTest extends TestCase {
 		self::assertSame(409, $service->close('att-2')['status']);
 		self::assertSame(502, $this->service('2026-03-02T12:00:00+01:00', $rows, true)->close('att-1')['status']);
 	}//end testCloseWithoutClockOutUnknownClosedOrRefused()
+
+	/**
+	 * A day the caller may not see answers 404 before any transition runs.
+	 *
+	 * @return void
+	 */
+	public function testCloseOfADayTheCallerCannotSeeAnswers404WithoutATransition(): void {
+		$service = $this->service(
+			'2026-03-02T12:00:00+01:00',
+			['AttendanceRecord' => [['id' => 'att-9', 'userId' => 'other', 'status' => 'open', 'clockIn' => '2026-03-02T08:00:00+01:00', 'hiddenFromCaller' => true]]]
+		);
+
+		self::assertSame(404, $service->close('att-9')['status']);
+		self::assertSame([], $this->engine->calls);
+	}//end testCloseOfADayTheCallerCannotSeeAnswers404WithoutATransition()
 
 	/**
 	 * Worked hours never go below zero and an unreadable clock-in reads as zero.
