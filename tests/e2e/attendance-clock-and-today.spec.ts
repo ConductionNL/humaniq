@@ -352,9 +352,7 @@ test.describe.serial("clocking in and out, and who is in today", () => {
 			.locator("tbody tr")
 			.evaluateAll((rows) =>
 				rows.map((row) =>
-					(row.querySelectorAll("td")[2]?.textContent || "").trim(),
-				),
-			);
+					(row.querySelectorAll("td")[2]?.textContent || "").trim(),),);
 		const index = (date: string) =>
 			dates.findIndex((text) => shown(date).test(text));
 		expect(index(today), "today, the newest day, comes first").toBeLessThan(
