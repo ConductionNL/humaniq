@@ -232,7 +232,14 @@ test.describe.serial("company property on its pages", () => {
 		expect(await offered(page)).toEqual(["Release", "Write off"]);
 
 		await page.getByRole("button", { name: "Actions" }).first().click();
-		await page.getByRole("menuitem").filter({ hasText: /^\s*Release\s*$/ }).click();
+		const release = page.getByRole("menuitem").filter({ hasText: /^\s*Release\s*$/ });
+		await expect(release).toBeVisible();
+		// Wait for the transition request itself: a click that lands before the menu is
+		// wired up closes the menu without sending anything, and the poll below then
+		// reads the old status.
+		const sent = page.waitForResponse((r) => r.url().includes(`/${ids.phone}/transition`) && r.request().method() === "POST", { timeout: 20_000 });
+		await release.click();
+		expect((await sent).ok(), "Release must be accepted").toBeTruthy();
 		await expect.poll(() => storedStatus(ids.phone), { timeout: 20_000 }).toBe("available");
 		await expect(cell(page, "Status")).toContainText(/available/i, { timeout: 20_000 });
 
