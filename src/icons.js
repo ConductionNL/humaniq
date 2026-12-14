@@ -142,8 +142,22 @@ import Timeline from "vue-material-design-icons/Timeline.vue";
 import TimelineClockOutline from "vue-material-design-icons/TimelineClockOutline.vue";
 import TimerSand from "vue-material-design-icons/TimerSand.vue";
 import ViewDashboardOutline from "vue-material-design-icons/ViewDashboardOutline.vue";
+import Bank from "vue-material-design-icons/Bank.vue";
+import CalendarCheckOutline from "vue-material-design-icons/CalendarCheckOutline.vue";
+import CalendarPlusOutline from "vue-material-design-icons/CalendarPlusOutline.vue";
+import FileDocumentEditOutline from "vue-material-design-icons/FileDocumentEditOutline.vue";
+import FormatListBulleted from "vue-material-design-icons/FormatListBulleted.vue";
+import ShapeOutline from "vue-material-design-icons/ShapeOutline.vue";
+import TimerSandEmpty from "vue-material-design-icons/TimerSandEmpty.vue";
 
 export default {
+	Bank,
+	CalendarCheckOutline,
+	CalendarPlusOutline,
+	FileDocumentEditOutline,
+	FormatListBulleted,
+	ShapeOutline,
+	TimerSandEmpty,
 	Account,
 	AccountArrowRightOutline,
 	AccountBoxOutline,
