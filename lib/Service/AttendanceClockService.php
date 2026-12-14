@@ -160,7 +160,9 @@ final class AttendanceClockService {
 	 * carrying write, and the page's lifecycle action sends no input, so
 	 * Close was refused even on a record that carried both. This supplies
 	 * them: the record's own clock-out when it has one, otherwise now, and the
-	 * hours worked from the clock times and the break. The transition keeps
+	 * hours worked from the clock times and the break. The record is read as
+	 * the caller, so a day the caller may not see answers 404 like an unknown
+	 * one instead of failing inside the transition. The transition keeps
 	 * OpenRegister's update check, so only someone who may edit the record
 	 * closes it.
 	 *
@@ -171,7 +173,7 @@ final class AttendanceClockService {
 	 * @spec openspec/specs/time-attendance/spec.md#requirement-an-employee-shall-clock-in-and-clock-out-from-my-attendance-req-ta-008
 	 */
 	public function close(string $recordId): array {
-		$record = (trim($recordId) === '') ? null : $this->store->findObjectData(uuid: $recordId, schema: self::SCHEMA);
+		$record = (trim($recordId) === '') ? null : $this->store->findObjectData(uuid: $recordId, schema: self::SCHEMA, asCaller: true);
 		if ($record === null) {
 			return self::answer(status: 404, body: ['error' => 'This clock day does not exist.']);
 		}
