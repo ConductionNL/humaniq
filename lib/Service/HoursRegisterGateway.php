@@ -45,6 +45,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\SaveActor;
+use Override;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 
@@ -110,6 +111,7 @@ class HoursRegisterGateway implements RecordStoreInterface, OrgLookupInterface {
 	 *
 	 * @spec openspec/specs/time-entry-capture/spec.md#Requirement:-Entries-of-a-submitted-or-approved-timesheet-are-immutable-(REQ-TEC-005)
 	 */
+	#[Override]
 	public function findObjectData(string $uuid, string $schema, bool $asCaller = false): ?array {
 		try {
 			$entity = $this->objects()->find(
