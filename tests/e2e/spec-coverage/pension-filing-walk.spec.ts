@@ -5,6 +5,7 @@
  * A pension filing walked from concept to sent on its own page.
  *
  *   @e2e pension-filing-upa-mvp::filing-walks-the-happy-path
+ *   @e2e pension-filing-upa-mvp::sent-filing-reopened-only-via-corrigeren
  *
  * The filing references the seeded, approved 2026-05 run of ADM-001 (load the
  * example data first) and is decided through Check, Confirm and Send in the
@@ -33,6 +34,8 @@ test.describe('a pension filing on its page', () => {
 	}
 
 	async function act(page: Page, label: string): Promise<void> {
+		// Let the page's own reads settle first: a transition racing them is refused by a busy database.
+		await page.waitForLoadState('networkidle')
 		await page.getByRole('button', { name: 'Actions' }).first().click()
 		await page.getByRole('menuitem', { name: label, exact: true }).click()
 		const confirm = page.getByRole('dialog').getByRole('button', { name: new RegExp(`^(${label}|Confirm|OK|Yes)$`) })
@@ -75,5 +78,28 @@ test.describe('a pension filing on its page', () => {
 		const items = page.getByRole('menuitem')
 		await expect(items.filter({ hasText: /^\s*Correct\s*$/ })).toHaveCount(1)
 		await expect(items.filter({ hasText: /^\s*(Check|Confirm|Send)\s*$/ })).toHaveCount(0)
+		await page.keyboard.press('Escape')
+	})
+
+	test('a sent filing goes back to concept through Correct, never through Reopen', async ({ page }) => {
+		const res = await api.post(`${OR_BASE}/PensionFiling`, {
+			headers: HEADERS,
+			data: { payrollRunId: runId, period: '2026-05', fund: 'pfab', deadline: '2026-06-30', administrationId: 'ADM-001' },
+		})
+		expect(res.ok(), `create PensionFiling: ${await res.text()}`).toBeTruthy()
+		const id = idOf((await res.json()) as Row)
+		created.push({ schema: 'PensionFiling', id })
+		for (const action of ['controleren', 'bevestigen', 'verzenden']) {
+			const moved = await api.post(`${OR_BASE.replace(/\/humaniq$/, '')}/${id}/transition`, { headers: HEADERS, data: { action } })
+			expect(moved.ok(), `${action}: ${await moved.text()}`).toBeTruthy()
+		}
+		expect(await status(id)).toBe('verzonden')
+
+		await page.goto(`/index.php/apps/humaniq/pension-filings/${id}`)
+		await page.getByRole('button', { name: 'Actions' }).first().click()
+		await expect(page.getByRole('menuitem').filter({ hasText: /^\s*Reopen\s*$/ }), 'Reopen is no edge out of sent').toHaveCount(0)
+		await page.keyboard.press('Escape')
+		await act(page, 'Correct')
+		await expect.poll(() => status(id), { message: 'Correct returns the filing to concept', timeout: 20_000 }).toBe('concept')
 	})
 })
