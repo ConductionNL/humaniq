@@ -151,7 +151,7 @@ class RosterAssignmentProjectionListener implements IEventListener {
 			return [];
 		}
 
-		$projected = RosterAssignmentProjectionService::project(shift: $shift, date: substr($date, 0, 10));
+		$projected = (new RosterAssignmentProjectionService())->projectShift(shift: $shift, date: substr($date, 0, 10));
 		if ($projected['plannedStart'] === null || $projected['plannedEnd'] === null) {
 			return [];
 		}
