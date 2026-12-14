@@ -4347,7 +4347,9 @@
         "background jobs are not running": "achtergrondtaken draaien niet",
         "payroll tables %1$s loaded": "loonpakket %1$s geladen",
         "no payroll tables are loaded": "geen loonpakket geladen",
-        "General": "Algemeen"
+        "General": "Algemeen",
+        "The day is closed. Its worked hours are recorded.": "De dag is gesloten. De gewerkte uren zijn vastgelegd.",
+        "Closing the day failed. It may already be closed, or you may not edit it.": "Het sluiten van de dag is mislukt. De dag is misschien al gesloten, of u mag hem niet bewerken."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

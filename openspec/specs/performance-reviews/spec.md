@@ -120,7 +120,6 @@ The fragment `lib/Settings/register.d/hr-performance.json` SHALL declare `Perfor
 `src/manifest.json` SHALL add child `MijnBeoordelingen` ("Mijn beoordelingen", icon `StarCheckOutline`, registered in `src/icons.js`) to the **existing** `MijnHrGroup`, backed by page `MijnBeoordelingen` (index over `PerformanceReview`, route `/mijn/beoordelingen`, filter `userId: @me`, columns `cycleId`/`status`/`rating`/`besprokenOp`, sort `besprokenOp` desc) — the established mijn-hr-self-service pattern (MijnUren/MijnVerlof et al.). This works because `PerformanceReview.userId` carries the denormalized NC uid per REQ-PRV-001; reviews of employees without a Nextcloud account keep `userId` null and never appear on a Mijn page (their portal view is ADR-046 portaliq territory, out of scope).
 
 #### Scenario: Employee sees own review only
-@e2e exclude declarative index filtering is covered by the shared CnPageRenderer library tests; app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 - **GIVEN** the seeded review with `userId: admin` and the seeded review with `userId: null`
 - **WHEN** the `admin` user opens `MijnBeoordelingen`
 - **THEN** exactly the `userId: admin` review is listed

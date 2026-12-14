@@ -25,8 +25,6 @@ Rows: `ess-announcements` (humaniq matrix).
 - **WHEN** an employee of another team opens `MijnMededelingen`
 - **THEN** it is not listed
 
-@e2e exclude the audience match is a backend read; covered by AnnouncementServiceTest::testAnEmployeeSeesWhatIsPublishedToThemToday (Financien does not see the Burgerzaken announcement)
-
 ### Requirement: Policies SHALL be confirmable and HR SHALL see who confirmed (REQ-AND-002)
 
 For an announcement that requires it, each employee in the audience SHALL be able to confirm once

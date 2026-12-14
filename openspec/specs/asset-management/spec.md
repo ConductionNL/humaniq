@@ -133,7 +133,6 @@ Both reference fields (`AssetAssignment.assetId`→Asset, `AssetAssignment.emplo
 - GIVEN a seeded AssetAssignment opened on `AssetAssignmentDetail`
 - WHEN the page renders
 - THEN the Related panel lists the referenced Asset and Employee by name, each linking to its detail page
-- @e2e exclude declarative widget wiring is covered by the shared CnPageRenderer library tests; app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 
 ### Requirement: The labour corpus SHALL gain two machine-checkable asset-custody rules (REQ-AST-004)
 
@@ -216,21 +215,18 @@ The `ExpensesGroup` menu's `Vehicles`/`CarAssignments` children, the `Vehicles`/
 - GIVEN the seeded `asset-bus-transit` opened on `AssetDetail`
 - WHEN the page renders
 - THEN the data card shows the licence plate, the lifecycle actions offer only the transitions valid from the current status, and the Uitgiftes list shows the closed visser assignment linking to its detail page
-- @e2e exclude declarative widget wiring is covered by the shared CnPageRenderer library tests; app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 
 #### Scenario: A non-vehicle asset's detail page hides the fiscal fields
 
 - GIVEN the seeded `asset-laptop-latitude` (category `laptop`) opened on `AssetDetail`
 - WHEN the page renders
 - THEN the data card does not render `listPrice`/`fuelType`/`companyCarTaxCategory` as empty fields (hideEmpty)
-- @e2e exclude declarative widget config (`content.hideEmpty`); covered by the shared `CnObjectDataWidget` library tests, not an app-level e2e flow — app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 
 #### Scenario: A stale Vehicle URL redirects instead of 404ing
 
 - GIVEN a browser navigates to `/apps/humaniq/vehicles/<any-uuid>`
 - WHEN vue-router resolves the route
 - THEN it redirects to `/apps/humaniq/assets/<the-same-uuid>` rather than rendering the catch-all "no match" route
-- @e2e exclude router redirect; no live Vehicle object has ever existed to link to one (0 rows at merge time — Measured facts), so this is forward-looking deep-link hygiene rather than a fix for a reachable broken link; app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 
 ### Requirement: Seed data SHALL provide three assets and two uitgiftes with one deliberate inconsistency (REQ-AST-007)
 

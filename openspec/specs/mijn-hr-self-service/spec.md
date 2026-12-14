@@ -193,7 +193,6 @@ New `type: dashboard` page `Dashboard` (route `/dashboard`) using `config.widget
 - **THEN** "Mijn ingediende uren" counts 1 while "Te beoordelen uren" counts every submitted timesheet
 
 #### Scenario: KPI deep-links land on the matching page
-@e2e exclude declarative widget wiring is covered by the shared CnPageRenderer/CnDashboardPage library tests; app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 - **WHEN** the user activates the "Te beoordelen declaraties" stat
 - **THEN** the router navigates to `ExpenseApproval`
 
@@ -235,7 +234,6 @@ instead of falling through to the catch-all default. The page's `visibleIf`
 
 #### Scenario: The DGA menu entry still resolves
 
-@e2e exclude the entry is `visibleIf`-gated on `administrationMode: dga_single_person`, which the CI seed's default active administration does not select; the route-name reference is asserted structurally via the manifest and the redirect scenario covers the path change
 - **GIVEN** a caller whose active administration mode is `dga_single_person`
 - **WHEN** they activate the "Mijn gebruikelijk loon" menu entry
 - **THEN** the router resolves the `MijnGebruikelijkLoon` route name to

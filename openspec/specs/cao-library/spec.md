@@ -220,3 +220,79 @@ vacuously.
 - **GIVEN** the three original CAOs plus the six `cao-sector-datasets` sector CAOs in the corpus
 - **WHEN** `NlCaoChecks::seedObjects()` runs
 - **THEN** it projects exactly nine `Cao` rows, one per corpus id, with no duplicate `caoId`
+
+### Requirement: Six sector CAOs ship as corpus data in the leaf shape (REQ-CAOS-001)
+
+The corpus SHALL carry `cao-rijk`, `cao-gemeenten`, `cao-onderwijs-po`, `cao-onderwijs-vo`,
+`cao-ziekenhuizen` and `cao-zorg-vvt`, each as one `lib/Standards/cao/{cao-id}.json` file with the
+top-level shape and the four `{value, source, verified}` leaf groups (`payScales`, `allowances`,
+`leaveEntitlement`, `workingTime`) of `cao/SCHEMA.md`, loaded by `CaoRegistry` like every other
+CAO. A `schaal` key is an opaque string, so sector names such as numeric schalen (`1`), onderwijs
+schalen (`LB`, `L10`) and FWG groups (`FWG-40`) resolve the same way.
+
+#### Scenario: An FWG scale resolves like any other
+
+- GIVEN `cao-ziekenhuizen.json` keys its pay scales by FWG group
+- WHEN `CaoRegistry::get('cao-ziekenhuizen')` is called
+- THEN the ruleset resolves and its `payScales` value is keyed `FWG-15`, `FWG-20`, ...
+
+### Requirement: Unconfirmed sector-CAO leaves are advisory (REQ-CAOS-002)
+
+Every leaf of the six sector CAOs that is not confirmed against its primary source SHALL carry
+`verified: false`, `placeholder: true` and a `checkAgainst` pointer to a real sector source, and
+`CaoRegistry` SHALL resolve such a leaf to `null`, so it never raises a mandatory violation. On
+`cao-rijk` the `allowances` (IKB) and `workingTime` leaves are confirmed (`verified: true`); its pay
+scales and leave are placeholders, as are all leaves of the other five apart from the
+`workingTime` of `cao-onderwijs-po`.
+
+#### Scenario: A placeholder pay scale raises no violation
+
+- GIVEN a contract with `cao` `cao-onderwijs-vo` and `caoSchaal` `LB`, whose `payScales` leaf is a placeholder
+- WHEN `occ humaniq:rules:audit` runs, whatever the salary
+- THEN no `nl-cao-minimumloon-schaal` violation is reported for that contract
+
+### Requirement: The below-CAO checks cover the sector CAOs (REQ-CAOS-003)
+
+`nl-cao-minimumloon-schaal` and `nl-cao-verlof-minimum` SHALL resolve a contract's `cao` and
+`caoSchaal` through `CaoRegistry` with no CAO-specific branch, so a sector-CAO leaf is enforced as
+soon as it is confirmed (`verified: true`).
+
+#### Scenario: A confirmed minimum is enforced
+
+- GIVEN `cao-rijk`'s `payScales` leaf confirmed and a contract on `cao-rijk` paid below its scale's minimum
+- WHEN `occ humaniq:rules:audit` runs
+- THEN a mandatory `nl-cao-minimumloon-schaal` violation is reported for that contract
+
+### Requirement: A contract names a sector CAO through its scalar fields (REQ-CAOS-004)
+
+`EmploymentContract.cao` and `EmploymentContract.caoSchaal` SHALL name any of the six sector CAOs
+and one of its scales the same way they name the other CAOs.
+
+#### Scenario: A contract on a hospital scale
+
+- GIVEN a contract with `cao` `cao-ziekenhuizen` and `caoSchaal` `FWG-40`
+- WHEN the pay-scale check reads it
+- THEN `cao` resolves to the `cao-ziekenhuizen` ruleset and `caoSchaal` selects the `FWG-40` scale
+
+### Requirement: The CAO reference pages list the sector CAOs (REQ-CAOS-005)
+
+The read-only `Caos` and `CaoDetail` pages SHALL show the sector CAOs once the `Cao` display
+objects are seeded from `CaoRegistry::availableCaos()` (REQ-CAO-006).
+
+#### Scenario: Seeded sector CAOs appear on the reference page
+
+- GIVEN the corpus with the six sector CAOs, seeded
+- WHEN a user opens the Collective agreements page
+- THEN the sector CAOs are listed with their sector and version, and creating a CAO is not offered
+
+### Requirement: CAO maintenance is a dataset change plus a version bump (REQ-CAOS-006)
+
+Confirming a placeholder leaf, moving a CAO to a new CAO-akkoord year or adding another sector CAO
+SHALL take only an edit of the `lib/Standards/cao/` file(s) and a bump of `CaoRegistry::VERSION`,
+per `cao/SCHEMA.md`; the checks, the rule catalogue, register.d and the manifest stay as they are.
+
+#### Scenario: Confirming a leaf is a data-only edit
+
+- GIVEN a maintainer has confirmed `cao-gemeenten`'s pay scales against the VNG salary table
+- WHEN they set `verified: true` on that leaf and bump `CaoRegistry::VERSION`
+- THEN `nl-cao-minimumloon-schaal` enforces those scales on the next audit run

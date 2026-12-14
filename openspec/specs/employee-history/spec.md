@@ -52,7 +52,6 @@ record the caller may not read under OpenRegister RBAC.
 Rows: `ppl-employee-timeline` (humaniq matrix).
 
 #### Scenario: A manager outside the team gets nothing
-@e2e exclude needs a second scoped user on the test instance; covered by EmployeeHistoryServiceTest::testAManagerOutsideTheTeamGetsNothing and ::testAnUnreadableSourceRowIsDropped
 - **GIVEN** a manager who may not read an employee in another unit
 - **WHEN** they request that employee's history
 - **THEN** the response is 404 and carries no event

@@ -133,7 +133,6 @@ write. `npm run check:manifest` MUST pass.
   passes
 
 #### Scenario: The menu entry opens the simulator without touching the register
-@e2e exclude the custom-page SFC + endpoint wiring is covered by the service/controller unit tests; the app-level e2e suite does not yet exist (tracked by active change humaniq-test-coverage-baseline)
 - **GIVEN** an HR user opens "Simuleer loonstrook" from the menu
 - **WHEN** they enter €3.800 wit and submit
 - **THEN** the breakdown (incl. netto €3.081,17) is shown and no PayrollRun/Payslip/Employee is created

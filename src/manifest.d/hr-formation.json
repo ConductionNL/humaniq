@@ -507,6 +507,7 @@
 					"field": "title",
 					"order": "asc"
 				},
+				"defaultOrder": "title",
 				"filters": [
 					"orgUnitId",
 					"status"
@@ -535,6 +536,7 @@
 					"field": "year",
 					"order": "desc"
 				},
+				"defaultOrder": "-year",
 				"filters": [
 					"status",
 					"year"
@@ -565,6 +567,7 @@
 					"field": "effectiveDate",
 					"order": "asc"
 				},
+				"defaultOrder": "effectiveDate",
 				"filters": [
 					"scenarioId"
 				],

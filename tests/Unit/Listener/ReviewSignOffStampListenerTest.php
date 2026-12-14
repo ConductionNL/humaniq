@@ -119,9 +119,33 @@ class ReviewSignOffStampListenerTest extends TestCase {
 
 		$stamped = $event->getModifiedData();
 		$this->assertSame(gmdate('Y-m-d'), $stamped['vastgesteldOp']);
+		$this->assertSame('manager', $stamped['vastgesteldDoor']);
 		$this->assertNull($stamped['medewerkerOndertekendDoor']);
 		$this->assertArrayNotHasKey('rating', $stamped);
 	}//end testSettingAReviewStampsTheReviewersDate()
+
+	/**
+	 * Discussing a submitted review stamps today's date unless the write names
+	 * the day of the gesprek; nothing else stamps it.
+	 *
+	 * @return void
+	 */
+	public function testDiscussingAReviewStampsTheDateOfTheGesprek(): void {
+		$submitted = ['status' => 'ingediend', 'besprokenOp' => null, 'vastgesteldDoor' => null, 'vastgesteldOp' => null] + self::SET;
+
+		$event = $this->update($submitted, ['status' => 'besproken'] + $submitted);
+		$this->listener('manager')->handle($event);
+		$this->assertSame(gmdate('Y-m-d'), $event->getModifiedData()['besprokenOp']);
+		$this->assertArrayNotHasKey('vastgesteldDoor', $event->getModifiedData());
+
+		$event = $this->update($submitted, ['status' => 'besproken', 'besprokenOp' => '2026-11-02'] + $submitted);
+		$this->listener('manager')->handle($event);
+		$this->assertArrayNotHasKey('besprokenOp', $event->getModifiedData());
+
+		$event = $this->update($submitted, ['afspraken' => 'Anders'] + $submitted);
+		$this->listener('manager')->handle($event);
+		$this->assertArrayNotHasKey('besprokenOp', $event->getModifiedData());
+	}//end testDiscussingAReviewStampsTheDateOfTheGesprek()
 
 	/**
 	 * Reopening a signed review clears the employee's sign-off and keeps the reviewer's date.

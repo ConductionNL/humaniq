@@ -160,7 +160,6 @@ this requirement is satisfied only when the dependency items land.
 
 #### Scenario: Rejecting prompts for and records the reason
 
-@e2e exclude Blocked on external dependency work items D1 (openregister transition inputs) and D2 (nextcloud-vue prompt dialog); the e2e journey is added by tasks.md 4.5 when they land — shipping an e2e reference now would be a check that cannot run
 - **GIVEN** a submitted Timesheet and a manager on `TimesheetDetail`
 - **WHEN** the manager chooses Reject and enters "Uren komen niet overeen met aanwezigheid"
 - **THEN** the timesheet moves to `rejected` with that `rejectionReason` persisted on the

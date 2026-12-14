@@ -38,7 +38,7 @@
     "extends @nextcloud/browserslist-config"
   ],
   "dependencies": {
-    "@babel/core": "^8.1.2",
+    "@babel/core": "^8.1.5",
     "@babel/preset-env": "^8.1.5",
     "@conduction/nextcloud-vue": "2.312.0-dev.118",
     "@nextcloud/auth": "^2.5.0",
@@ -54,13 +54,13 @@
     "dexie": "^4.4.7",
     "dompurify": "^3.5.1",
     "gridstack": "^14.1.1",
-    "marked": "^18.3.0",
+    "marked": "^18.4.1",
     "node-polyfill-webpack-plugin": "4.0.0",
     "pinia": "^4.1.0",
     "terser-webpack-plugin": "^5.6.1",
     "vue": "^3.5.47",
     "vue-material-design-icons": "^5.4.0",
-    "vue-router": "^5.4.0"
+    "vue-router": "^5.6.1"
   },
   "overrides": {
     "@noble/hashes": "1.4.0",
@@ -86,7 +86,7 @@
     "sass-loader": "^17.1.1",
     "style-loader": "~4.0.0",
     "stylelint": "^17.15.0",
-    "vue-eslint-parser": "^10.4.2",
+    "vue-eslint-parser": "^10.5.1",
     "vue-loader": "^17.4.2",
     "webpack": "^5.113.0",
     "webpack-cli": "^6.0.1"

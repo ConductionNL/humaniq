@@ -217,7 +217,6 @@ request-scoped, never global.
 
 #### Scenario: Reopening restores editability
 
-@e2e exclude Covered end-to-end by the submit/approve journey in hours-process.spec.ts only up to approval; the reopen-then-edit tail is backend-verified by the mutability-guard unit tests to keep the e2e suite within one seeded lifecycle pass
 - **GIVEN** an approved Timesheet
 - **WHEN** the `reopen` transition returns it to `draft`
 - **THEN** its entries accept edits again

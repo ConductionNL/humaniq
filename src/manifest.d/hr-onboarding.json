@@ -749,6 +749,7 @@
 					"field": "startDate",
 					"order": "desc"
 				},
+				"defaultOrder": "-startDate",
 				"filters": [
 					"status"
 				],
@@ -776,6 +777,7 @@
 					"field": "lastWorkingDay",
 					"order": "desc"
 				},
+				"defaultOrder": "-lastWorkingDay",
 				"filters": [
 					"status",
 					"reason"

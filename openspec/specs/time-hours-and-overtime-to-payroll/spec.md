@@ -71,8 +71,6 @@ Rows: `tim-overtime` (humaniq matrix).
 - **THEN** the payslip shows 4 overtime hours and an overtime pay of 4 x (3800.00 / 156) x 1.5,
   rounded to the cent, included in the gross
 
-@e2e exclude covered by HoursPayServiceTest::testSaturdayOvertimeUnderAFiftyPercentSurcharge and PayrollRunServiceTest::testASalariedEmployeeWithoutOvertimeKeepsAnIdenticalPayslip
-
 #### Scenario: Overtime becomes time off
 - **GIVEN** 3 approved weekday overtime hours to be taken off at a 25% surcharge
 - **WHEN** the run that settles them is approved

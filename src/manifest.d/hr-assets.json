@@ -261,6 +261,7 @@
 					"field": "name",
 					"order": "asc"
 				},
+				"defaultOrder": "name",
 				"filters": [
 					"category",
 					"status"
@@ -290,6 +291,7 @@
 					"field": "issuedOn",
 					"order": "desc"
 				},
+				"defaultOrder": "-issuedOn",
 				"filter": {
 					"administrationId": "@workspace.activeAdministrationId?"
 				},

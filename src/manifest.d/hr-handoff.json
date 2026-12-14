@@ -20,6 +20,7 @@
 					"field": "period",
 					"order": "desc"
 				},
+				"defaultOrder": "-period",
 				"filters": [
 					"status",
 					"period"
@@ -51,6 +52,7 @@
 					"field": "effectiveDate",
 					"order": "desc"
 				},
+				"defaultOrder": "-effectiveDate",
 				"filters": [
 					"kind",
 					"handoffId",

@@ -36,7 +36,6 @@ every `Timesheet` index page already uses. No new backend endpoint SHALL be intr
 indicator.
 
 #### Scenario: The chart renders two series from one GraphQL document
-@e2e exclude declarative dataSource wiring is covered by nextcloud-vue's own useDataSource/CnChartWidget tests; humaniq's e2e suite does not exist yet
 - **GIVEN** Timesheet records across three periods, some billable and some not
 - **WHEN** the Billable-ratio widget resolves its `dataSource`
 - **THEN** it issues one GraphQL query with two aliased `timesheet(...)` fields and renders two series, billable-hours and total-hours, bucketed by the same period keys
@@ -56,7 +55,6 @@ time-bucket group-by queries against `Employee`, one on `startDate` and one on `
 introduced for this indicator.
 
 #### Scenario: Starters and leavers render as two series bucketed by month
-@e2e exclude declarative dataSource wiring is covered by nextcloud-vue's own useDataSource/CnChartWidget tests; humaniq's e2e suite does not exist yet
 - **GIVEN** Employee records with `startDate` and `endDate` values spread across several months
 - **WHEN** the Headcount & turnover widget resolves its `dataSource`
 - **THEN** it renders one series counting employees per `startDate` month and a second counting employees per `endDate` month, aligned on the same month keys

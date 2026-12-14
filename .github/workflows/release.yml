@@ -17,8 +17,14 @@ name: Release
 
 on:
   push:
-    branches: [main, beta, development]
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      release-type:
+        description: "beta (main or stableX.Y), rc or stable (stableX.Y only)"
+        required: true
+        type: choice
+        options: [beta, rc, stable]
 
 # Releases publish artifacts. A cancelled release is neither a success nor a
 # rollback — it is a half-published version — so queued runs wait rather than
@@ -33,43 +39,25 @@ permissions:
 
 jobs:
   unstable:
-    if: github.ref == 'refs/heads/development'
-    # Explicit permissions, because the default token is broad and CodeQL's
-    # actions/missing-workflow-permissions flags its absence. A caller CAPS what
-    # the reusable workflow can request, so these must be >= what the shared
-    # release job declares (contents: write to tag and push, pull-requests: write
-    # because the version bump is routed through a PR rather than pushed at a
-    # protected branch). Narrowing either one does not fail loudly - it fails at
-    # release time, which this fleet has been burned by before.
+    if: github.event_name == 'push'
     permissions:
       contents: write
       pull-requests: write
     uses: ConductionNL/.github/.github/workflows/release.yml@main
     with:
       release-type: unstable
+      branch-model: main
       app-name: humaniq
     secrets: inherit
 
-  beta:
-    if: github.ref == 'refs/heads/beta'
-    # Same ceiling as the `unstable` job.
+  release:
+    if: github.event_name == 'workflow_dispatch'
     permissions:
       contents: write
       pull-requests: write
     uses: ConductionNL/.github/.github/workflows/release.yml@main
     with:
-      release-type: beta
-      app-name: humaniq
-    secrets: inherit
-
-  stable:
-    if: github.ref == 'refs/heads/main'
-    # Same ceiling as the `unstable` job.
-    permissions:
-      contents: write
-      pull-requests: write
-    uses: ConductionNL/.github/.github/workflows/release.yml@main
-    with:
-      release-type: stable
+      release-type: ${{ inputs.release-type }}
+      branch-model: main
       app-name: humaniq
     secrets: inherit

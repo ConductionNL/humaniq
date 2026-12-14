@@ -267,6 +267,7 @@
 					"field": "opensOn",
 					"order": "desc"
 				},
+				"defaultOrder": "-opensOn",
 				"filters": [
 					"status",
 					"scope"
@@ -296,6 +297,7 @@
 					"field": "closesOn",
 					"order": "desc"
 				},
+				"defaultOrder": "-closesOn",
 				"filters": [
 					"status"
 				],

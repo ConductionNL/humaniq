@@ -98,22 +98,25 @@ class HoursRegisterGateway implements RecordStoreInterface, OrgLookupInterface {
 
 	/**
 	 * Load one object's payload by uuid, or null when unresolvable. The
-	 * entity's uuid is echoed into `id` so index shapes stay uniform.
+	 * entity's uuid is echoed into `id` so index shapes stay uniform. With
+	 * `$asCaller` the read runs under the caller's RBAC and multitenancy, so
+	 * an object the caller may not see reads as null.
 	 *
-	 * @param string $uuid The object uuid.
-	 * @param string $schema The schema slug.
+	 * @param string $uuid     The object uuid.
+	 * @param string $schema   The schema slug.
+	 * @param bool   $asCaller Whether the read is limited to what the caller may see.
 	 *
 	 * @return array<string, mixed>|null The payload, or null.
 	 *
 	 * @spec openspec/specs/time-entry-capture/spec.md#Requirement:-Entries-of-a-submitted-or-approved-timesheet-are-immutable-(REQ-TEC-005)
 	 */
-	public function findObjectData(string $uuid, string $schema): ?array {
+	public function findObjectData(string $uuid, string $schema, bool $asCaller = false): ?array {
 		try {
 			$entity = $this->objects()->find(
 				id: $uuid,
 				options: new ObjectFindOptions(register: $this->settingsService->getRegisterSlug(), schema: $schema),
-				_rbac: false,
-				_multitenancy: false
+				_rbac: $asCaller,
+				_multitenancy: $asCaller
 			);
 		} catch (\Throwable $e) {
 			return null;

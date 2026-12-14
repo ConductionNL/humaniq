@@ -37,7 +37,6 @@ Rows: `abs-rate`, `rep-wage-costs` (humaniq matrix).
   employee per year
 
 #### Scenario: A controller splits the wage cost
-@e2e exclude needs finalised payroll runs with payslips on seeded people; covered by DepartmentFiguresServiceTest::testTheUnitsWageCostsAddUpToTheAdministrationTotal and DepartmentFiguresTest::testWageCostAppliesTheRunsEmployerChargeRatio
 - **GIVEN** an administration whose June wage cost is 400,000
 - **WHEN** a user with the accountant role reads the June wage cost per unit
 - **THEN** each unit shows its share and the shares add up to 400,000

@@ -168,7 +168,6 @@ table), both admin-scoped under the Payroll nav group, and a `PayrollRunDetail` 
 - **THEN** the response is 403 and no report is generated or persisted
 
 #### Scenario: The run page generates a mutation report
-@e2e exclude declarative action wiring is covered by the shared CnPageRenderer library tests; the app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 - **GIVEN** an admin on `PayrollRunDetail` for a run with a prior period
 - **WHEN** they execute "Mutatieoverzicht"
 - **THEN** the endpoint generates + persists the report and routes to `PayrollMutationReportDetail`

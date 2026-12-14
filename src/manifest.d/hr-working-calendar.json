@@ -22,6 +22,7 @@
                     "field": "validFrom",
                     "order": "desc"
                 },
+                "defaultOrder": "-validFrom",
                 "filters": [
                     "employeeId"
                 ],
@@ -67,6 +68,7 @@
                     "field": "startDate",
                     "order": "desc"
                 },
+                "defaultOrder": "-startDate",
                 "filters": [
                     "employeeId",
                     "reason"

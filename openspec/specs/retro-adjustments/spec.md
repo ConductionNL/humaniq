@@ -187,7 +187,6 @@ check:manifest` MUST pass.
 - **THEN** the response is 404 and no recompute or write occurs
 
 #### Scenario: The PayrollRunDetail action books a correction against the sealed run
-@e2e exclude declarative action wiring is covered by the shared CnPageRenderer library tests; the app-level e2e suite does not exist yet (tracked by active change humaniq-test-coverage-baseline)
 - **GIVEN** an approved run open on PayrollRunDetail
 - **WHEN** the user executes "Correctie boeken (TWK)" and submits the corrected input
 - **THEN** a draft PayrollAdjustment is created with `originalPayrollRunId` set to the run and the user

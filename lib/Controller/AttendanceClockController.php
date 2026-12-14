@@ -103,6 +103,27 @@ class AttendanceClockController extends Controller {
 	}//end clockOut()
 
 	/**
+	 * `POST /api/attendance/{id}/close`: close one open clock day from its detail page.
+	 *
+	 * @param string $id The AttendanceRecord.
+	 *
+	 * @return JSONResponse 200 {record}, 401 when signed out, 404 unknown, 409 not open, 502 refused.
+	 *
+	 * @spec openspec/specs/time-attendance/spec.md#requirement-an-employee-shall-clock-in-and-clock-out-from-my-attendance-req-ta-008
+	 */
+	#[NoAdminRequired]
+	public function close(string $id): JSONResponse {
+		$uid = $this->userSession->getUser()?->getUID();
+		if ($uid === null || $uid === '') {
+			return new JSONResponse(['error' => 'Sign in to close a day.'], Http::STATUS_UNAUTHORIZED);
+		}
+
+		$answer = $this->clock->close(recordId: $id);
+
+		return new JSONResponse($answer['body'], $answer['status']);
+	}//end close()
+
+	/**
 	 * `GET /api/attendance/today`: today's presence of the people the caller
 	 * may read: everyone for HR and accountants, a manager's own people.
 	 *

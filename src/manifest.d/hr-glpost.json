@@ -18,6 +18,7 @@
 					"field": "postedAt",
 					"order": "desc"
 				},
+				"defaultOrder": "-postedAt",
 				"filters": [
 					"status"
 				],

@@ -123,7 +123,7 @@ test.describe("personal dashboard — Mijn HR routes to a caller-scoped dashboar
 	// Scenario: Group title navigates; chevron still folds
 	// Scenario: Mijn HR is a routed group, not a bare parent
 	// Scenario: Menu order matches ADR-001
-	// @e2e humaniq-personal-dashboard::group-title-navigates-chevron-still-folds
+	// @e2e hrmq-personal-dashboard::group-title-navigates-chevron-still-folds
 	// @e2e mijn-hr-self-service::mijn-hr-is-a-routed-group-not-a-bare-parent
 	// @e2e mijn-hr-self-service::menu-order-matches-adr-001
 	// (humaniq-personal-dashboard REQ-PDB-003 + mijn-hr-self-service REQ-MHS-003 —
@@ -188,7 +188,7 @@ test.describe("personal dashboard — Mijn HR routes to a caller-scoped dashboar
 	});
 
 	// Scenario: Group title navigates; chevron still folds
-	// @e2e humaniq-personal-dashboard::group-title-navigates-chevron-still-folds
+	// @e2e hrmq-personal-dashboard::group-title-navigates-chevron-still-folds
 	// (the second half of the same scenario, as its own journey: the chevron
 	// toggles the children WITHOUT navigating. A fresh CI session starts with
 	// the nav groups COLLAPSED, so the first click here EXPANDS.)
@@ -228,7 +228,7 @@ test.describe("personal dashboard — Mijn HR routes to a caller-scoped dashboar
 
 	// Scenario: Widgets show only the caller's rows
 	// Scenario: Balances without userId never leak onto the personal dashboard
-	// @e2e humaniq-personal-dashboard::widgets-show-only-the-callers-rows
+	// @e2e hrmq-personal-dashboard::widgets-show-only-the-callers-rows
 	// @e2e mijn-hr-self-service::balances-without-userid-never-leak-onto-the-personal-dashboard
 	// (humaniq-personal-dashboard REQ-PDB-002 + mijn-hr-self-service REQ-MHS-002 —
 	// the fail-closed contract. The register is read first so the assertion is
@@ -275,7 +275,7 @@ test.describe("personal dashboard — Mijn HR routes to a caller-scoped dashboar
 	});
 
 	// Scenario: The pending-approvals tile renders for every caller and routes to the queue
-	// @e2e humaniq-personal-dashboard::the-pending-approvals-tile-renders-for-every-caller-and-routes-to-the-queue
+	// @e2e hrmq-personal-dashboard::the-pending-approvals-tile-renders-for-every-caller-and-routes-to-the-queue
 	// (humaniq-personal-dashboard REQ-PDB-002 / design D4 — the widget grammar has
 	// no conditional-visibility primitive for stat tiles, so the tile ALWAYS
 	// renders; zero is a legitimate value and is asserted as such rather than

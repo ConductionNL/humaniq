@@ -25,8 +25,6 @@ https://www.tenderned.nl/aankondigingen/overzicht/415705.
   vacant, with the salaries, the scale minimum, the months and the surcharge percentages
   it used
 
-@e2e exclude the budget is computed server-side and the refusal is a pre-save listener; covered by PersonnelBudgetServiceTest::testAHandComputedBudget and FormationBudgetControllerTest::testTheBudgetShowsTheCostCentre
-
 #### Scenario: A manager cannot read salaries through the budget
 - **GIVEN** a manager without the hr or accountant role
 - **WHEN** they request `GET /api/formation/budget` for their unit

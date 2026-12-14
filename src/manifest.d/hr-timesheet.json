@@ -525,6 +525,7 @@
 					"field": "period",
 					"order": "desc"
 				},
+				"defaultOrder": "-period",
 				"filters": [
 					"status",
 					"period",
@@ -559,6 +560,7 @@
 					"field": "submittedAt",
 					"order": "asc"
 				},
+				"defaultOrder": "submittedAt",
 				"filters": [
 					"status",
 					"period"
@@ -597,6 +599,7 @@
 					"field": "submittedAt",
 					"order": "asc"
 				},
+				"defaultOrder": "submittedAt",
 				"filters": [
 					"status",
 					"period"
