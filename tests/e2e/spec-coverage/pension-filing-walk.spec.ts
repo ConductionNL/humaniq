@@ -35,7 +35,7 @@ test.describe('a pension filing on its page', () => {
 
 	async function act(page: Page, label: string): Promise<void> {
 		// Let the page's own reads settle first: a transition racing them is refused by a busy database.
-		await page.waitForLoadState('networkidle')
+		await page.waitForLoadState('domcontentloaded')
 		await page.getByRole('button', { name: 'Actions' }).first().click()
 		await page.getByRole('menuitem', { name: label, exact: true }).click()
 		const confirm = page.getByRole('dialog').getByRole('button', { name: new RegExp(`^(${label}|Confirm|OK|Yes)$`) })

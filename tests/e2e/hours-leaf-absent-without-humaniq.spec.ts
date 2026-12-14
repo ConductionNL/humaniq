@@ -66,7 +66,7 @@ function idOf(row: Record<string, unknown> | undefined): string {
 async function openCase(page: Page, id: string): Promise<void> {
 	await page.goto(`/index.php/apps/dossiq/cases/${id}`, { waitUntil: "domcontentloaded" });
 	await expect(page.getByText("Case number").first(), "the case page draws its cards").toBeVisible({ timeout: 30_000 });
-	await page.waitForLoadState("networkidle");
+	await page.waitForLoadState("domcontentloaded");
 }
 
 test.describe.configure({ mode: "serial" });
