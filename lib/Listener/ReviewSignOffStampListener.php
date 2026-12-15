@@ -224,12 +224,7 @@ class ReviewSignOffStampListener implements IEventListener {
 		}
 
 		if ($to === self::SIGNED && $from === self::SIGNED) {
-			$signOff = [];
-			foreach (self::SIGN_OFF_FIELDS as $field) {
-				$signOff[$field] = ($stored[$field] ?? null);
-			}
-
-			return array_merge(self::kept(stored: $stored), $signOff);
+			return array_merge(self::kept(stored: $stored), self::signOffKept(stored: $stored));
 		}
 
 		$stamps = self::cleared();
@@ -265,6 +260,22 @@ class ReviewSignOffStampListener implements IEventListener {
 
 		return $kept;
 	}//end kept()
+
+	/**
+	 * The stored employee sign-off, kept as it was.
+	 *
+	 * @param array<string, mixed> $stored The review as stored.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function signOffKept(array $stored): array {
+		$signOff = [];
+		foreach (self::SIGN_OFF_FIELDS as $field) {
+			$signOff[$field] = ($stored[$field] ?? null);
+		}
+
+		return $signOff;
+	}//end signOffKept()
 
 	/**
 	 * No employee sign-off.

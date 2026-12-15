@@ -812,7 +812,11 @@ else
 	BUNDLE_INFO=""
 fi
 
-if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+# The Newman job exercises the HTTP API only and never builds the frontend, so
+# no bundle exists there by design. It passes CI_SEED_SKIP_BUNDLE_GATE=1 in its
+# `newman-seed-command`; the Playwright job does not, so for it the gate below
+# stays on and a missing bundle still fails the run.
+if [ "${GITHUB_ACTIONS:-}" = "true" ] && [ "${CI_SEED_SKIP_BUNDLE_GATE:-}" != "1" ]; then
 	case "$BUNDLE_INFO" in
 		*javascript*)
 			echo "[ci-seed] bundle verified as JavaScript."

@@ -38,6 +38,7 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -77,6 +78,7 @@ class RosterAssignmentProjectionListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-003
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectCreatingEvent) {
 			$assignment = ($event->getObject()->getObject() ?? []);
@@ -151,7 +153,7 @@ class RosterAssignmentProjectionListener implements IEventListener {
 			return [];
 		}
 
-		$projected = RosterAssignmentProjectionService::project(shift: $shift, date: substr($date, 0, 10));
+		$projected = (new RosterAssignmentProjectionService())->projectShift(shift: $shift, date: substr($date, 0, 10));
 		if ($projected['plannedStart'] === null || $projected['plannedEnd'] === null) {
 			return [];
 		}

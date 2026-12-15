@@ -43,6 +43,18 @@ namespace OCA\Humaniq\Service;
 final class RosterAssignmentProjectionService {
 
 	/**
+	 * Instance entry point to project(), for callers that must not use static access.
+	 *
+	 * @param array<string, mixed> $shift The Shift (`startTime`, `endTime`, `breakMinutes`).
+	 * @param string $date The assignment date (`Y-m-d`).
+	 *
+	 * @return array{plannedStart: string|null, plannedEnd: string|null, plannedBreakMinutes: float|null}
+	 */
+	public function projectShift(array $shift, string $date): array {
+		return self::project(shift: $shift, date: $date);
+	}//end projectShift()
+
+	/**
 	 * Compose `plannedStart`/`plannedEnd`/`plannedBreakMinutes` from the
 	 * given `$shift` (`startTime`/`endTime`/`breakMinutes`) and `$date`
 	 * (`Y-m-d`). Returns nulls for `plannedStart`/`plannedEnd` when either
