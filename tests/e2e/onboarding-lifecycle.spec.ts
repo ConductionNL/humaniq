@@ -12,6 +12,7 @@
  *
  * @e2e onboarding-wizard::detail-page-drives-the-lifecycle
  * @e2e onboarding-wizard::cancellation-from-any-pre-afgerond-state
+ * @e2e onboarding-wizard::illegal-jump-is-rejected
  */
 
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
@@ -165,5 +166,24 @@ test.describe.serial("an onboarding case on its detail page", () => {
 		const refused = await api.post(`${OR_API}/${id}/transition`, { data: { action: "annuleren" } });
 		expect(refused.ok(), "annuleren is no edge from geannuleerd").toBe(false);
 		expect(await storedStatus(id)).toBe("geannuleerd");
+	});
+
+	// @e2e onboarding-wizard::illegal-jump-is-rejected
+	test("a jump from Hired to Complete is refused by the engine and the page stays on Hired", async ({ page }) => {
+		const id = await hired();
+		await page.goto(`/index.php/apps/humaniq/onboardings/${id}`);
+		await expect(status(page)).toContainText(/aangenomen|Hired/i, { timeout: 30_000 });
+
+		// WHEN the afronden action is attempted from aangenomen: no such edge.
+		const refused = await api.post(`${OR_API}/${id}/transition`, { data: { action: "afronden" } });
+		expect(refused.ok(), "afronden is no edge from aangenomen").toBe(false);
+		expect(await storedStatus(id)).toBe("aangenomen");
+
+		// THEN the case still reads Hired and still offers only its own next step.
+		await page.reload();
+		await expect(status(page)).toContainText(/aangenomen|Hired/i, { timeout: 30_000 });
+		const items = await actionsMenu(page);
+		await expect(items.filter({ hasText: new RegExp(`^\\s*${CONFIRM}\\s*$`) })).toHaveCount(1);
+		await expect(items.filter({ hasText: new RegExp(`^\\s*${START}\\s*$`) })).toHaveCount(0);
 	});
 });
