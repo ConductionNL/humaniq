@@ -137,6 +137,31 @@ class ThirdPartyReportController extends Controller {
 			return new JSONResponse(['error' => 'reportId is verplicht.'], 400);
 		}
 
+		$report = $this->readableReport(reportId: $reportId);
+		if ($report === null) {
+			return new JSONResponse(['error' => 'Overzicht niet gevonden.'], 404);
+		}
+
+		$outcome = $this->payments->statements->generateForReport($report, $uid);
+		if ($outcome['generated'] === 0) {
+			return new JSONResponse($outcome, 409);
+		}
+
+		return new JSONResponse($outcome);
+	}//end statements()
+
+	/**
+	 * The report as an array when it resolves for the caller: it exists,
+	 * OpenRegister is available and its administration is readable under
+	 * the caller's RBAC. Null otherwise, which the caller answers as 404.
+	 *
+	 * @param string $reportId The ThirdPartyReport id.
+	 *
+	 * @return array<string, mixed>|null
+	 *
+	 * @spec openspec/specs/third-party-payments/spec.md#REQ-UBD-003
+	 */
+	private function readableReport(string $reportId): ?array {
 		try {
 			$report = $this->objects()->find(
 				id: $reportId,
@@ -148,21 +173,16 @@ class ThirdPartyReportController extends Controller {
 		}
 
 		if ($report === null || $this->settings->isOpenRegisterAvailable() === false) {
-			return new JSONResponse(['error' => 'Overzicht niet gevonden.'], 404);
+			return null;
 		}
 
 		$report = (is_object($report) === true && method_exists($report, 'jsonSerialize') === true) ? (array)$report->jsonSerialize() : (array)$report;
 		if ($this->administrationReadable(trim((string)($report['administrationId'] ?? ''))) === false) {
-			return new JSONResponse(['error' => 'Overzicht niet gevonden.'], 404);
+			return null;
 		}
 
-		$outcome = $this->payments->statements->generateForReport($report, $uid);
-		if ($outcome['generated'] === 0) {
-			return new JSONResponse($outcome, 409);
-		}
-
-		return new JSONResponse($outcome);
-	}//end statements()
+		return $report;
+	}//end readableReport()
 
 	/**
 	 * The year as an integer between 2000 and 2100, or null.
