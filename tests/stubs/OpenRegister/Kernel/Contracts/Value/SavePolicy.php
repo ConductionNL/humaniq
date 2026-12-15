@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenRegister.app
  *
- * @spec openspec/specs/object-lifecycle/spec.md
+ * @spec exclude Stub of an OpenRegister kernel contract; the capability is specified in openregister, not in this app.
  */
 
 namespace OCA\OpenRegister\Kernel\Contracts\Value;
@@ -25,7 +25,7 @@ namespace OCA\OpenRegister\Kernel\Contracts\Value;
 /**
  * The policy switches of one object save. Every default is the behaviour a caller gets without asking.
  *
- * @spec openspec/specs/object-lifecycle/spec.md
+ * @spec exclude Stub of an OpenRegister kernel contract; the capability is specified in openregister, not in this app.
  */
 final class SavePolicy {
 
@@ -43,7 +43,7 @@ final class SavePolicy {
 	 *
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) Each flag is a documented save policy with a safe default.
 	 *
-	 * @spec openspec/specs/object-lifecycle/spec.md
+	 * @spec exclude Stub of an OpenRegister kernel contract; the capability is specified in openregister, not in this app.
 	 */
 	public function __construct(
 		public readonly bool $silent=false,
