@@ -152,6 +152,10 @@ class ThirdPartyReportController extends Controller {
 		}
 
 		$report = (is_object($report) === true && method_exists($report, 'jsonSerialize') === true) ? (array)$report->jsonSerialize() : (array)$report;
+		if ($this->administrationReadable(trim((string)($report['administrationId'] ?? ''))) === false) {
+			return new JSONResponse(['error' => 'Overzicht niet gevonden.'], 404);
+		}
+
 		$outcome = $this->payments->statements->generateForReport($report, $uid);
 		if ($outcome['generated'] === 0) {
 			return new JSONResponse($outcome, 409);
