@@ -35,8 +35,11 @@ test.describe('a pension filing on its page', () => {
 
 	async function act(page: Page, label: string): Promise<void> {
 		// Let the page's own reads settle first: a transition racing them is refused by a busy database.
-		await page.waitForLoadState('domcontentloaded')
-		await page.getByRole('button', { name: 'Actions' }).first().click()
+		// Wait for the actions button to be usable, not for networkidle: Nextcloud keeps polling, so it
+		// never settles (ADR-074 rule 4).
+		const actions = page.getByRole('button', { name: 'Actions' }).first()
+		await expect(actions).toBeEnabled({ timeout: 30_000 })
+		await actions.click()
 		await page.getByRole('menuitem', { name: label, exact: true }).click()
 		const confirm = page.getByRole('dialog').getByRole('button', { name: new RegExp(`^(${label}|Confirm|OK|Yes)$`) })
 		if (await confirm.first().isVisible({ timeout: 1500 }).catch(() => false)) {
