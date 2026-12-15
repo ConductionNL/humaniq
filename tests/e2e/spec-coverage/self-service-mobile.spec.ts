@@ -99,6 +99,18 @@ test.describe('Mijn HR on a phone', () => {
 		})
 	})
 
+	// Sign the phone's browser in through the login form. httpCredentials only
+	// covers API request contexts, so a page navigation would land on the login page.
+	test.beforeEach(async ({ page }) => {
+		await page.goto(`${NC_URL}/index.php/login`, { waitUntil: 'domcontentloaded' })
+		await page.locator('input#user, input[name="user"]').first().fill(EMPLOYEE_USER)
+		await page.locator('input#password, input[name="password"]').first().fill(EMPLOYEE_PASS)
+		await Promise.all([
+			page.waitForURL((url) => !url.pathname.endsWith('/login'), { timeout: 60_000 }),
+			page.locator('button[type="submit"]').first().click({ noWaitAfter: true }),
+		])
+	})
+
 	test.afterAll(async () => {
 		for (const { schema, id } of cleanup.reverse()) {
 			await admin.delete(`${OR_BASE}/${schema}/${id}`, { headers: HEADERS })
