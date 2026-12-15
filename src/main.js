@@ -7,6 +7,7 @@ import {
 	createLeanWebHistory,
 	defaultPageTypes,
 	registerBuiltinDashboardWidgets,
+	registerBuiltinIntegrations,
 	registerIcons,
 	registerTranslations,
 } from '@conduction/nextcloud-vue'
@@ -54,6 +55,18 @@ import './assets/app.css'
 // where no `dist/` exists). dossiq, keepiq, pipelinq, planninq and shillinq
 // bootstrap the same way.
 registerBuiltinDashboardWidgets()
+
+// Object sidebar tabs. CnObjectSidebar renders one tab per integration in the
+// registry (ADR-019). OpenRegister's bootstrap registers the built-ins (files,
+// notes, tags, tasks, audit trail) only on OpenRegister's own pages: on a
+// humaniq page `window.OCA.OpenRegister.integrations` is at most the queue stub
+// our leaves install, so the sidebar falls back to this bundle's own registry,
+// which was empty. Every detail sidebar rendered without a single tab (the
+// employee's Audit trail tab, record-audit-history REQ-RAH-002, among them).
+// Registering into the bundle's registry fills that fallback; when a real
+// shared registry is installed the sidebar reads that one, which already holds
+// the built-ins, and this is a no-op for it.
+registerBuiltinIntegrations()
 
 // Register the app's schema/menu icons + lib translations once at bootstrap.
 // Without the icon registration every manifest `icon` name fails the CnIcon
