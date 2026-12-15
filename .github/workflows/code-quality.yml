@@ -225,7 +225,7 @@ jobs:
       # ci-seed.sh as Playwright; cwd is the server root.
       enable-newman: true
       newman-collection-path: "tests/postman"
-      newman-seed-command: 'bash apps/humaniq/tests/e2e/ci-seed.sh'
+      newman-seed-command: 'CI_SEED_SKIP_BUNDLE_GATE=1 bash apps/humaniq/tests/e2e/ci-seed.sh'
       # src/manifest.json declares `"dependencies": ["openregister"]`, and
       # nc-vue's CnAppRoot honours that at runtime: with the dependency absent
       # it renders the "Required apps are missing" gate INSTEAD of the router
