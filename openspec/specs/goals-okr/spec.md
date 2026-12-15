@@ -48,8 +48,6 @@ new objective (the `ReviewCycle` no-resurrection precedent).
 - **WHEN** `activeren` then `afsluiten` are applied
 - **THEN** the status is `afgesloten`, `afgesloten` has no outgoing transition, and the scored
   `uitkomst` (e.g. `behaald`) is recorded in its own field independent of `status`
-- @e2e exclude declarative lifecycle transition covered by OpenRegister's `x-openregister-lifecycle`
-  engine tests; app-level e2e suite does not exist yet (tracked by humaniq-test-coverage-baseline)
 
 #### Scenario: An objective can run without a review cycle
 - **GIVEN** an `Objective` with `cycleId` null and `period` set to `2026-Q1`
