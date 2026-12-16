@@ -60,6 +60,8 @@ final class AttendanceTodayService {
 	/**
 	 * Unit trees, placements and managed units. Stateless, so the service owns
 	 * its own instance rather than taking it as a sixth constructor argument.
+	 *
+	 * @var UnitMembership
 	 */
 	private readonly UnitMembership $membership;
 
