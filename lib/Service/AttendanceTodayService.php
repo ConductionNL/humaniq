@@ -58,10 +58,17 @@ final class AttendanceTodayService {
 	private const STATUS_ORDER = ['late' => 0, 'not-clocked-in' => 1, 'away' => 2, 'present' => 3];
 
 	/**
+	 * Unit trees, placements and managed units. Stateless, so the service owns
+	 * its own instance rather than taking it as a sixth constructor argument.
+	 *
+	 * @var UnitMembership
+	 */
+	private readonly UnitMembership $membership;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param AnalyticsService     $analytics   Reads the administration's rows.
-	 * @param UnitMembership       $membership  Unit trees, placements and managed units.
 	 * @param AnalyticsAccess      $access      Who may read which units.
 	 * @param RecordStoreInterface $store       Today's roster assignments, which carry no administration.
 	 * @param ITimeFactory         $timeFactory The clock.
@@ -71,13 +78,12 @@ final class AttendanceTodayService {
 	 */
 	public function __construct(
 		private readonly AnalyticsService $analytics,
-		private readonly UnitMembership $membership,
 		private readonly AnalyticsAccess $access,
 		private readonly RecordStoreInterface $store,
 		private readonly ITimeFactory $timeFactory,
 		private readonly ?IL10N $l10n = null,
 	) {
-
+		$this->membership = new UnitMembership();
 	}//end __construct()
 
 	/**

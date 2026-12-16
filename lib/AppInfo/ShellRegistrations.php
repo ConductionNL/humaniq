@@ -39,13 +39,6 @@ use OCP\Server;
 final class ShellRegistrations {
 
 	/**
-	 * OpenRegister's AppHost bootstrap, named by string so this file loads without it.
-	 *
-	 * @var string
-	 */
-	private const APPHOST_BOOTSTRAP = 'OCA\\OpenRegister\\AppHost\\Bootstrap';
-
-	/**
 	 * Register the setup-status carry, and bind the store controller.
 	 *
 	 * @param IRegistrationContext $context The registration context.
@@ -72,28 +65,47 @@ final class ShellRegistrations {
 	 * configuration-store D1: the Marketplace page and the Sjablonen step read
 	 * and install configuration sets through `/api/store/items`, which
 	 * OpenRegister serves; humaniq holds no store code. humaniq registers
-	 * before OpenRegister (apps register in sorted order), so OpenRegister's
-	 * autoloader is registered first (the ADR-040 prelude). Without
-	 * OpenRegister nothing is bound.
+	 * before OpenRegister (apps register in sorted order), so a loader for
+	 * OpenRegister's `lib/` is registered first (the ADR-040 prelude, in the
+	 * Nextcloud 35 form: `OC_App::registerAutoloading()` no longer exists there,
+	 * and calling it threw into the catch below, so the store stayed unbound
+	 * and `/api/store/items` answered 500). Without OpenRegister nothing is bound.
 	 *
 	 * @param IRegistrationContext $context The registration context.
 	 *
 	 * @return void
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) Server::get, OC_App::registerAutoloading and Bootstrap::aliasStoreController are the published one-call contracts for this binding.
+	 * @SuppressWarnings(PHPMD.StaticAccess) Server::get and Bootstrap::aliasStoreController are the published one-call contracts for this binding.
 	 *
 	 * @spec openspec/specs/first-time-setup/spec.md#requirement-the-store-page-shall-install-published-configuration-sets-through-openregister-req-fts-006
 	 */
 	private function bindStoreController(IRegistrationContext $context): void {
 		try {
-			$orPath = Server::get(IAppManager::class)->getAppPath('openregister');
-			\OC_App::registerAutoloading('openregister', $orPath);
+			$orPath = rtrim(Server::get(IAppManager::class)->getAppPath('openregister'), '/');
 		} catch (\Throwable) {
 			// OpenRegister absent or disabled: the store stays unbound.
 			return;
 		}
 
-		if (class_exists(self::APPHOST_BOOTSTRAP) === true) {
+		// Only answers for OpenRegister's prefix and only with a file that
+		// exists, so it is harmless when OpenRegister's own loader is up too.
+		spl_autoload_register(
+			static function (string $class) use ($orPath): void {
+				$prefix = 'OCA\\OpenRegister\\';
+				if (str_starts_with($class, $prefix) === false) {
+					return;
+				}
+
+				$file = $orPath.'/lib/'.str_replace('\\', '/', substr($class, strlen($prefix))).'.php';
+				if (is_file($file) === true) {
+					include_once $file;
+				}
+			}
+		);
+
+		// A literal name, not a constant: psalm narrows on it only as a literal
+		// once a loader has been registered above.
+		if (class_exists('OCA\\OpenRegister\\AppHost\\Bootstrap') === true) {
 			\OCA\OpenRegister\AppHost\Bootstrap::aliasStoreController(context: $context, appId: Application::APP_ID, controllerNs: 'OCA\\Humaniq\\Controller');
 		}
 	}//end bindStoreController()

@@ -17,7 +17,7 @@
  *
  * @link https://OpenRegister.app
  *
- * @spec openspec/specs/object-interactions/spec.md
+ * @spec exclude Stub of an OpenRegister kernel contract; the capability is specified in openregister, not in this app.
  */
 
 declare(strict_types=1);

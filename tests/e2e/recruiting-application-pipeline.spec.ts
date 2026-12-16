@@ -82,14 +82,6 @@ test.describe.serial("a job application on its detail page", () => {
 		});
 	}
 
-	/** The Status value on the page. */
-	function status(page: Page): Locator {
-		return page
-			.locator(".cn-object-data-widget__cell")
-			.filter({ has: page.locator(".cn-object-data-widget__label", { hasText: /^\s*Status\s*$/ }) })
-			.first();
-	}
-
 	async function actionsMenu(page: Page): Promise<Locator> {
 		await page.getByRole("button", { name: "Actions" }).first().click();
 		const items = page.getByRole("menuitem");

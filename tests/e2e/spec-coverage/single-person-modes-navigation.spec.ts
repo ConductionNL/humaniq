@@ -44,6 +44,9 @@ const PEOPLE_ENTRIES = ["Employees", "EmploymentContracts"];
 /** The payroll entries an eenmanszaak without payroll does not get. */
 const PAYROLL_ENTRIES = ["PayrollGroup", "Payslips", "PayrollRuns", "ProformaPayslipMenu"];
 
+/** The menu groups that hold the entries above. */
+const GROUPS = ["EmployeesGroup", "VerlofVerzuimGroup", "ExpensesGroup", "PayrollGroup", "PlanningGroup"];
+
 let api: APIRequestContext;
 let previous: string | null = null;
 
@@ -70,7 +73,17 @@ async function openApp(page: Page) {
 	await page.goto("/apps/humaniq/", { waitUntil: "domcontentloaded" });
 	const nav = page.locator('[data-testid="cn-nav"]');
 	await expect(nav).toBeVisible({ timeout: 30_000 });
-	// Employees renders in every mode, so it marks the menu as built.
+	// The Employees group renders in every mode, so it marks the menu as built.
+	await expect(nav.locator('[data-testid="cn-nav-entry-EmployeesGroup"]')).toBeAttached({ timeout: 30_000 });
+	// The menu renders a group's entries only while the group is open, and every
+	// group starts closed, so open each group the mode shows.
+	for (const id of GROUPS) {
+		const group = nav.locator(`[data-testid="cn-nav-entry-${id}"]`);
+		if ((await group.count()) > 0) {
+			await group.locator("a").first().click();
+		}
+	}
+	// Employees renders in every mode, so it marks the groups as open.
 	await expect(nav.locator('[data-testid="cn-nav-entry-Employees"]')).toBeAttached({ timeout: 30_000 });
 	return nav;
 }

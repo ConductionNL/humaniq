@@ -6,11 +6,6 @@
       <code><![CDATA[public function register(IRegistrationContext $context): void {]]></code>
     </MissingOverrideAttribute>
   </file>
-  <file src="lib/AppInfo/ShellRegistrations.php">
-    <UndefinedClass>
-      <code><![CDATA[\OC_App]]></code>
-    </UndefinedClass>
-  </file>
   <file src="lib/BackgroundJob/CompleteHoursMigrationJob.php">
     <MissingOverrideAttribute>
       <code><![CDATA[protected function run($argument): void {]]></code>

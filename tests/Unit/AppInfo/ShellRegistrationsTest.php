@@ -41,7 +41,16 @@ final class ShellRegistrationsTest extends TestCase {
 				$listeners[] = [$event, $listener];
 			}
 		);
-		$context->expects($this->never())->method('registerService');
+		// With OpenRegister installed next to humaniq (the CI PHPUnit job) the store
+		// binds and registers exactly the StoreController; without it nothing is
+		// bound. Either way the registration must not abort, and nothing else is
+		// registered as a service.
+		$services = [];
+		$context->method('registerService')->willReturnCallback(
+			static function (string $name) use (&$services): void {
+				$services[] = $name;
+			}
+		);
 
 		(new ShellRegistrations())->register($context);
 
@@ -50,6 +59,11 @@ final class ShellRegistrationsTest extends TestCase {
 				[BeforeTemplateRenderedEvent::class, SetupStatusInitialStateListener::class],
 			],
 			$listeners
+		);
+		self::assertContains(
+			$services,
+			[[], ['OCA\\Humaniq\\Controller\\StoreController']],
+			'only the store controller may be bound, and only when OpenRegister is reachable'
 		);
 	}
 }
