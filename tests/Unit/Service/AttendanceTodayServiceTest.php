@@ -101,7 +101,7 @@ final class AttendanceTodayServiceTest extends TestCase {
 		$time = $this->createMock(ITimeFactory::class);
 		$time->method('now')->willReturn(new DateTimeImmutable('2026-03-02T09:30:00+01:00'));
 
-		return new AttendanceTodayService($analytics, new UnitMembership(), $access, $store, $time);
+		return new AttendanceTodayService($analytics, $access, $store, $time);
 	}//end service()
 
 	/**
@@ -168,7 +168,7 @@ final class AttendanceTodayServiceTest extends TestCase {
 		$store = $this->createMock(RecordStoreInterface::class);
 		$store->expects(self::never())->method('findFiltered');
 
-		self::assertNull((new AttendanceTodayService($this->createMock(AnalyticsService::class), new UnitMembership(), $access, $store, $this->createMock(ITimeFactory::class)))->today('boss'));
+		self::assertNull((new AttendanceTodayService($this->createMock(AnalyticsService::class), $access, $store, $this->createMock(ITimeFactory::class)))->today('boss'));
 	}//end testNoAdministrationShowsNothing()
 
 
