@@ -41,6 +41,7 @@ on:
     # none of which run on a pull_request event.
     branches: [main, 'stable*']
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main, 'stable*']
   workflow_dispatch:
 
@@ -50,7 +51,7 @@ permissions:
 
 jobs:
   quality:
-    if: (github.event_name != 'pull_request' || github.head_ref != 'development')
+    if: (github.event_name != 'pull_request' || github.event.pull_request.draft == false) && (github.event_name != 'pull_request' || github.head_ref != 'development')
     # humaniq's FIRST repo-level workflow. Before this, `.github/workflows/` did
     # not exist at all — the only things running were GitHub's two DYNAMIC
     # workflows (`dynamic/github-code-scanning/codeql` and
