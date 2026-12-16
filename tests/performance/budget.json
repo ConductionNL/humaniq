@@ -422,6 +422,24 @@
 			"budgetMs": 140,
 			"reason": "The write closes the open attendance day: it stores the OpenRegister object and runs its lifecycle and hours hooks, like clock-out; measured 323-330 ms for a real close and 145-248 ms for the 409/404 refusals at the 300 ms PR budget (humaniq-api-flows and write-guards, main run 49517323793, 15 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
 			"expires": "2027-03-01"
+		},
+		{
+			"request": "POST /index.php/apps/openregister/api/objects/humaniq/Offboarding",
+			"budgetMs": 160,
+			"reason": "Newman seed only: OpenRegister writes the offboarding case the flows collection walks; not a humaniq route. Main run 49794143239 (16 Dec 2026): first write 452 ms, second 179 ms, at the 300 ms push budget. Needs a speed pass.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "GET /index.php/apps/humaniq/api/formation/occupancy",
+			"budgetMs": 110,
+			"reason": "Main run 49794143239 (16 Dec 2026): the non-admin call (the first request of that user) answered 404 in 308 ms, admin in 90 ms, at the 300 ms push budget. Needs a speed pass.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "POST /index.php/apps/openregister/api/objects/humaniq/Vacancy",
+			"budgetMs": 160,
+			"reason": "Newman seed only: OpenRegister writes the vacancy the flows collection walks; not a humaniq route. Run 49861050882 (16 Dec 2026): 292 ms and 450 ms at the 300 ms push budget. Needs a speed pass.",
+			"expires": "2027-03-01"
 		}
 	]
 }
