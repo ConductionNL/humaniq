@@ -75,10 +75,10 @@ jobs:
     with:
       app-name: humaniq
 
-      # composer.json pins `platform.php: 8.3` and requires `php: ^8.3`;
-      # appinfo/info.xml declares <php min-version="8.3"/>.
-      php-version: "8.3"
-      php-test-versions: '["8.3", "8.4"]'
+      # composer.json pins `platform.php: 8.4` and requires `php: ^8.4`;
+      # appinfo/info.xml declares <php min-version="8.4"/>.
+      php-version: "8.4"
+      php-test-versions: '["8.4"]'
       # nextcloud-test-refs is DELIBERATELY ABSENT. appinfo/info.xml declares
       # <nextcloud min-version="32" max-version="35"/>, and with no explicit
       # list the shared workflow derives the matrix from that same manifest —
