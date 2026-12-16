@@ -49,6 +49,8 @@ final class RosterAssignmentProjectionService {
 	 * @param string $date The assignment date (`Y-m-d`).
 	 *
 	 * @return array{plannedStart: string|null, plannedEnd: string|null, plannedBreakMinutes: float|null}
+	 *
+	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-003
 	 */
 	public function projectShift(array $shift, string $date): array {
 		return self::project(shift: $shift, date: $date);
