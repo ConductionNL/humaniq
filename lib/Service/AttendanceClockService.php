@@ -173,7 +173,7 @@ final class AttendanceClockService {
 	 * @spec openspec/specs/time-attendance/spec.md#requirement-an-employee-shall-clock-in-and-clock-out-from-my-attendance-req-ta-008
 	 */
 	public function close(string $recordId): array {
-		$record = (trim($recordId) === '') ? null : $this->store->findObjectData(uuid: $recordId, schema: self::SCHEMA, asCaller: true);
+		$record = (trim($recordId) === '') ? null : $this->store->findObjectDataAsCaller(uuid: $recordId, schema: self::SCHEMA);
 		if ($record === null) {
 			return self::answer(status: 404, body: ['error' => 'This clock day does not exist.']);
 		}

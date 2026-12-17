@@ -89,17 +89,17 @@ final class AttendanceClockServiceTest extends TestCase {
 			}
 		);
 
-		$this->store->method('findObjectData')->willReturnCallback(
-			static function (string $uuid, string $schema, bool $asCaller = false) use ($rows): ?array {
-				foreach (($rows[$schema] ?? []) as $row) {
-					if (($row['id'] ?? null) === $uuid && ($asCaller === false || ($row['hiddenFromCaller'] ?? false) === false)) {
-						return $row;
-					}
+		$lookup = static function (string $uuid, string $schema, bool $asCaller) use ($rows): ?array {
+			foreach (($rows[$schema] ?? []) as $row) {
+				if (($row['id'] ?? null) === $uuid && ($asCaller === false || ($row['hiddenFromCaller'] ?? false) === false)) {
+					return $row;
 				}
-
-				return null;
 			}
-		);
+
+			return null;
+		};
+		$this->store->method('findObjectData')->willReturnCallback(static fn (string $uuid, string $schema): ?array => $lookup($uuid, $schema, false));
+		$this->store->method('findObjectDataAsCaller')->willReturnCallback(static fn (string $uuid, string $schema): ?array => $lookup($uuid, $schema, true));
 
 		$this->engine = new class($failing) {
 			/**
