@@ -87,8 +87,26 @@ final class ShellRegistrations {
 			return;
 		}
 
-		// Only answers for OpenRegister's prefix and only with a file that
-		// exists, so it is harmless when OpenRegister's own loader is up too.
+		self::autoloadOpenRegister(orPath: $orPath);
+
+		// A literal name, not a constant: psalm narrows on it only as a literal
+		// once a loader has been registered above.
+		if (class_exists('OCA\\OpenRegister\\AppHost\\Bootstrap') === true) {
+			\OCA\OpenRegister\AppHost\Bootstrap::aliasStoreController(context: $context, appId: Application::APP_ID, controllerNs: 'OCA\\Humaniq\\Controller');
+		}
+	}//end bindStoreController()
+
+	/**
+	 * Load OpenRegister's classes from its app directory.
+	 *
+	 * Only answers for OpenRegister's prefix and only with a file that exists, so it is
+	 * harmless when OpenRegister's own loader is up too.
+	 *
+	 * @param string $orPath OpenRegister's app path.
+	 *
+	 * @return void
+	 */
+	private static function autoloadOpenRegister(string $orPath): void {
 		spl_autoload_register(
 			static function (string $class) use ($orPath): void {
 				$prefix = 'OCA\\OpenRegister\\';
@@ -102,11 +120,5 @@ final class ShellRegistrations {
 				}
 			}
 		);
-
-		// A literal name, not a constant: psalm narrows on it only as a literal
-		// once a loader has been registered above.
-		if (class_exists('OCA\\OpenRegister\\AppHost\\Bootstrap') === true) {
-			\OCA\OpenRegister\AppHost\Bootstrap::aliasStoreController(context: $context, appId: Application::APP_ID, controllerNs: 'OCA\\Humaniq\\Controller');
-		}
-	}//end bindStoreController()
+	}//end autoloadOpenRegister()
 }//end class
