@@ -259,6 +259,48 @@ test.describe("hours leaf — the bundle, and a timer that survives the page", (
 		).toBe(0);
 	});
 
+	test("another user cannot stop a running timer that is not theirs", async () => {
+		// The entry is resolved from the CALLER, never from an id the caller
+		// sends, so a second user pointing at the admin's running entry finds
+		// nothing of their own to stop.
+		const other = `e2e-other-${randomUUID().slice(0, 8)}`;
+		const password = `Pw-${randomUUID()}`;
+		const created = await api.post(`${NC_URL}/ocs/v2.php/cloud/users?format=json`, {
+			headers: HEADERS,
+			data: { userid: other, password },
+		});
+		expect(created.ok(), `user creation failed: ${created.status()}`).toBeTruthy();
+
+		const running = await api.get(`${HUMANIQ_API}/time-entries/timer`, { headers: HEADERS });
+		const runningId = idOf((await running.json()).entry);
+		expect(runningId, "positive control: the admin's timer is running").toBeTruthy();
+
+		// storageState is emptied: the project's default is the admin's session
+		// cookie, which would make this context the admin and the test vacuous.
+		const intruder = await request.newContext({
+			storageState: { cookies: [], origins: [] },
+			httpCredentials: { username: other, password, send: "always" },
+		});
+		try {
+			const res = await intruder.post(`${HUMANIQ_API}/time-entries/timer/stop`, {
+				headers: HEADERS,
+				data: { id: runningId, entryId: runningId, uuid: runningId },
+			});
+			expect(
+				[403, 404],
+				`a stop for an entry that is not theirs must be refused, got ${res.status()} ${(await res.text()).slice(0, 300)}`,
+			).toContain(res.status());
+		} finally {
+			await intruder.dispose();
+			await api.delete(`${NC_URL}/ocs/v2.php/cloud/users/${other}`, { headers: HEADERS });
+		}
+
+		const after = await api.get(`${HUMANIQ_API}/time-entries/timer`, { headers: HEADERS });
+		const body = await after.json();
+		expect(body.status, "the admin's timer must be untouched").toBe("running");
+		expect(idOf(body.entry)).toBe(runningId);
+	});
+
 	test("stopping the timer closes the same row and derives its hours", async () => {
 		const before = await api.get(`${HUMANIQ_API}/time-entries/timer`, {
 			headers: HEADERS,

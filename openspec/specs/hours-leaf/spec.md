@@ -179,6 +179,7 @@ apps that consume OpenRegister. An app that ships no such artifact is skipped,
 by design, so that no page can ever enqueue a 404.
 
 #### Scenario: The providing app ships no leaf bundle
+@e2e tests/e2e/spec-coverage/hours-leaf-timer.spec.ts (the bundle must be served as JavaScript and register humaniq-hours)
 - **WHEN** Humaniq registers the `humaniq-hours` leaf on both halves but builds
   no `leaves` entry
 - **THEN** nothing loads the client half on a consuming page, so the surface is
@@ -240,11 +241,13 @@ reload mid-request each defeat it, and each writes a second open entry that no
 stop will ever close.
 
 #### Scenario: Starting a second timer
+@e2e tests/e2e/spec-coverage/hours-leaf-timer.spec.ts (409 already-running naming the object, and no second row written)
 - **WHEN** a caller with a running entry asks to start another
 - **THEN** the request is refused, naming the object the running timer belongs
   to, and no second open entry is written.
 
 #### Scenario: Stopping someone else's timer
+@e2e tests/e2e/spec-coverage/hours-leaf-timer.spec.ts (a second user naming the admin's entry id is refused and the admin's timer stays running)
 - **WHEN** a caller asks to stop a running entry that is not theirs
 - **THEN** the request is refused, because the entry is resolved from the caller
   rather than from an id the caller sends.
@@ -261,12 +264,14 @@ ever close. So a missing end is refused exactly as it is today unless the write
 says it is a timer.
 
 #### Scenario: Writing the open entry
+@e2e tests/e2e/spec-coverage/hours-leaf-timer.spec.ts (origin timer, a start, no end, zero hours; the stamped employee fields are not asserted)
 - **WHEN** a timer start writes an entry with no end and `origin: timer`
 - **THEN** the entry is stamped with its employee, user, administration and
   parent timesheet as any entry is, its `hours` is `0`, and the span checks that
   refuse an end before a start are skipped rather than applied to a missing end.
 
 #### Scenario: A finished booking that lost its end
+@e2e tests/e2e/spec-coverage/hours-leaf-timer.spec.ts
 - **WHEN** a write carries a start, no end, and any origin other than `timer`
 - **THEN** it is refused with the message it is refused with today, because it is
   a booking that cannot say how long it lasted rather than one that is still
@@ -278,6 +283,7 @@ says it is a timer.
   never inflates a total that has not been worked yet.
 
 #### Scenario: Stopping the timer
+@e2e tests/e2e/spec-coverage/hours-leaf-timer.spec.ts (the same row is closed and the timer reads as none afterwards)
 - **WHEN** the end is written
 - **THEN** the ordinary derivation computes `hours` from the span and the parent
   timesheet's total takes it up, without the entry having been anything other
