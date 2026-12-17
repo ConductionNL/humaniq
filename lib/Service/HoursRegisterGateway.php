@@ -139,8 +139,26 @@ class HoursRegisterGateway implements RecordStoreInterface, OrgLookupInterface {
 	 * @return array<string, mixed>|null The payload, or null.
 	 */
 	private function readPayload(string $uuid, array $scope): ?array {
+		$entity = $this->readEntity(uuid: $uuid, scope: $scope);
+		$data = ($entity === null) ? null : $entity->getObject();
+		if (is_array($data) === false) {
+			return null;
+		}
+
+		return $this->withId(data: $data, id: (string)$entity->getUuid());
+	}//end readPayload()
+
+	/**
+	 * Find one entity, or null when the lookup fails.
+	 *
+	 * @param string                                $uuid  The object uuid.
+	 * @param array{schema: string, asCaller: bool} $scope The schema slug and whether the read is limited to what the caller may see.
+	 *
+	 * @return object|null The entity, or null.
+	 */
+	private function readEntity(string $uuid, array $scope): ?object {
 		try {
-			$entity = $this->objects()->find(
+			return $this->objects()->find(
 				id: $uuid,
 				options: new ObjectFindOptions(register: $this->settingsService->getRegisterSlug(), schema: $scope['schema']),
 				_rbac: $scope['asCaller'],
@@ -149,19 +167,23 @@ class HoursRegisterGateway implements RecordStoreInterface, OrgLookupInterface {
 		} catch (\Throwable $e) {
 			return null;
 		}
+	}//end readEntity()
 
-		$data = ($entity === null) ? null : $entity->getObject();
-		if (is_array($data) === false) {
-			return null;
-		}
-
-		$id = (string)$entity->getUuid();
+	/**
+	 * Echo the uuid into `id` when the payload has none.
+	 *
+	 * @param array<string, mixed> $data The payload.
+	 * @param string               $id   The entity uuid.
+	 *
+	 * @return array<string, mixed> The payload.
+	 */
+	private function withId(array $data, string $id): array {
 		if ($id !== '' && isset($data['id']) === false) {
 			$data['id'] = $id;
 		}
 
 		return $data;
-	}//end readPayload()
+	}//end withId()
 
 	/**
 	 * Every row of a schema, as arrays, page by page up to MAX_ROWS (the
