@@ -140,12 +140,7 @@ final class AttendanceTodayService {
 		$clockIn = self::clockInOf(employeeId: $employeeId, date: $date, records: $data['AttendanceRecord']);
 		$plannedStart = self::plannedStartOf(employeeId: $employeeId, roster: $data['RosterAssignment']);
 
-		$status = 'not-clocked-in';
-		if ($clockIn !== null) {
-			$status = (($plannedStart !== null && strtotime($clockIn) > strtotime($plannedStart)) === true) ? 'late' : 'present';
-		} else if (self::isAway(employeeId: $employeeId, date: $date, data: $data) === true) {
-			$status = 'away';
-		}
+		$status = self::statusOf(employeeId: $employeeId, date: $date, times: [$clockIn, $plannedStart], data: $data);
 
 		return [
 			'id' => $employeeId,
@@ -157,6 +152,25 @@ final class AttendanceTodayService {
 			'plannedStart' => $plannedStart,
 		];
 	}//end row()
+
+	/**
+	 * The status key of one person today.
+	 *
+	 * @param string                                    $employeeId Their id.
+	 * @param string                                    $date       Today.
+	 * @param array{0: ?string, 1: ?string}             $times      The clock-in and the planned start.
+	 * @param array<string, list<array<string, mixed>>> $data       The rows.
+	 *
+	 * @return string One of present, late, away, not-clocked-in.
+	 */
+	private static function statusOf(string $employeeId, string $date, array $times, array $data): string {
+		[$clockIn, $plannedStart] = $times;
+		if ($clockIn !== null) {
+			return (($plannedStart !== null && strtotime($clockIn) > strtotime($plannedStart)) === true) ? 'late' : 'present';
+		}
+
+		return (self::isAway(employeeId: $employeeId, date: $date, data: $data) === true) ? 'away' : 'not-clocked-in';
+	}//end statusOf()
 
 	/**
 	 * The words the Today table shows for a status key.

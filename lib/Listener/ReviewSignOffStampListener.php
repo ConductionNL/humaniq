@@ -213,20 +213,47 @@ class ReviewSignOffStampListener implements IEventListener {
 		$to = (string)($incoming['status'] ?? $from);
 
 		if ($to === self::SIGNED && $from === self::SET) {
-			return array_merge(
-				self::kept(stored: $stored),
-				[
-					'medewerkerOndertekendDoor' => (string)($this->userSession->getUser()?->getUID() ?? ''),
-					'medewerkerOndertekendOp' => substr($this->now(), 0, 10),
-					'medewerkerOpmerking' => self::nullableTrim(value: $incoming['medewerkerOpmerking'] ?? null),
-				]
-			);
+			return $this->signature(incoming: $incoming, stored: $stored);
 		}
 
 		if ($to === self::SIGNED && $from === self::SIGNED) {
 			return array_merge(self::kept(stored: $stored), self::signOffKept(stored: $stored));
 		}
 
+		return $this->openStamps(from: $from, to: $to, incoming: $incoming, stored: $stored);
+	}//end stamps()
+
+	/**
+	 * The stamps of an employee signing a set review: content kept, who and when.
+	 *
+	 * @param array<string, mixed> $incoming The review as written.
+	 * @param array<string, mixed> $stored   The review as stored.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function signature(array $incoming, array $stored): array {
+		return array_merge(
+			self::kept(stored: $stored),
+			[
+				'medewerkerOndertekendDoor' => (string)($this->userSession->getUser()?->getUID() ?? ''),
+				'medewerkerOndertekendOp' => substr($this->now(), 0, 10),
+				'medewerkerOpmerking' => self::nullableTrim(value: $incoming['medewerkerOpmerking'] ?? null),
+			]
+		);
+	}//end signature()
+
+	/**
+	 * The stamps of a review that is not being signed: sign-off cleared, the set
+	 * and discussed dates stamped on their transitions.
+	 *
+	 * @param string               $from     The stored status.
+	 * @param string               $to       The status written.
+	 * @param array<string, mixed> $incoming The review as written.
+	 * @param array<string, mixed> $stored   The review as stored.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function openStamps(string $from, string $to, array $incoming, array $stored): array {
 		$stamps = self::cleared();
 		$stamps['vastgesteldOp'] = ($stored['vastgesteldOp'] ?? null);
 		if ($to === self::SET && $from !== self::SET) {
@@ -243,7 +270,7 @@ class ReviewSignOffStampListener implements IEventListener {
 		}
 
 		return $stamps;
-	}//end stamps()
+	}//end openStamps()
 
 	/**
 	 * The stored content of the review, kept as it was.

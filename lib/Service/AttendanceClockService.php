@@ -182,16 +182,7 @@ final class AttendanceClockService {
 			return self::answer(status: 409, body: ['error' => 'This clock day is already closed.']);
 		}
 
-		$clockOut = $this->timeFactory->now();
-		$stored = trim((string)($record['clockOut'] ?? ''));
-		if ($stored !== '') {
-			try {
-				$clockOut = new DateTimeImmutable($stored);
-			} catch (\Throwable) {
-				$clockOut = $this->timeFactory->now();
-			}
-		}
-
+		$clockOut = $this->closingTime(stored: (string)($record['clockOut'] ?? ''));
 		$break = (int)($record['breakMinutes'] ?? 0);
 		$data = [
 			'clockOut' => $clockOut->format(DateTimeInterface::ATOM),
@@ -199,6 +190,43 @@ final class AttendanceClockService {
 			'workedHours' => self::workedHours(clockIn: (string)($record['clockIn'] ?? ''), clockOut: $clockOut, breakMinutes: $break),
 		];
 
+		$failed = $this->transitionClose(recordId: $recordId, data: $data);
+		if ($failed !== null) {
+			return $failed;
+		}
+
+		return self::answer(status: 200, body: ['record' => array_merge($record, $data, ['id' => $recordId, 'status' => 'gesloten'])]);
+	}//end close()
+
+	/**
+	 * The clock-out time of a closing day: the record's own when it holds a readable one, else now.
+	 *
+	 * @param string $stored The record's stored clock-out, '' for none.
+	 *
+	 * @return DateTimeInterface
+	 */
+	private function closingTime(string $stored): DateTimeInterface {
+		$stored = trim($stored);
+		if ($stored !== '') {
+			try {
+				return new DateTimeImmutable($stored);
+			} catch (\Throwable) {
+				return $this->timeFactory->now();
+			}
+		}
+
+		return $this->timeFactory->now();
+	}//end closingTime()
+
+	/**
+	 * Run the close transition; the failure answer, or null when it went through.
+	 *
+	 * @param string               $recordId The AttendanceRecord.
+	 * @param array<string, mixed> $data     The fields the transition writes.
+	 *
+	 * @return array{status: int, body: array<string, mixed>}|null
+	 */
+	private function transitionClose(string $recordId, array $data): ?array {
 		try {
 			$this->transitionEngine()->transition(objectId: $recordId, action: 'sluiten', data: $data);
 		} catch (\Throwable $e) {
@@ -206,8 +234,8 @@ final class AttendanceClockService {
 			return self::answer(status: 502, body: ['error' => 'Closing the day failed: ' . $e->getMessage()]);
 		}
 
-		return self::answer(status: 200, body: ['record' => array_merge($record, $data, ['id' => $recordId, 'status' => 'gesloten'])]);
-	}//end close()
+		return null;
+	}//end transitionClose()
 
 	/**
 	 * Hours worked between two clock times less the break, at least zero,
