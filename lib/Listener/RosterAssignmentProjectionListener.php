@@ -161,18 +161,24 @@ class RosterAssignmentProjectionListener implements IEventListener {
 			return [];
 		}
 
-		$shift = $this->readRecord(id: $shiftId, schema: 'Shift', noun: 'shift');
+		$shift = $this->readRecord(id: $shiftId, schema: 'Shift');
 		if ($shift === null) {
 			return [];
 		}
 
-		$projected = (new RosterAssignmentProjectionService())->projectShift(shift: $shift, date: substr($date, 0, 10));
-		if ($projected['plannedStart'] === null || $projected['plannedEnd'] === null) {
-			return [];
-		}
-
-		return $projected;
+		return self::whole(projected: (new RosterAssignmentProjectionService())->projectShift(shift: $shift, date: substr($date, 0, 10)));
 	}//end projection()
+
+	/**
+	 * The projection, or nothing when it lacks a start or an end.
+	 *
+	 * @param array<string, string|float|null> $projected The shift's times on the date.
+	 *
+	 * @return array<string, string|float|null>
+	 */
+	private static function whole(array $projected): array {
+		return ($projected['plannedStart'] === null || $projected['plannedEnd'] === null) ? [] : $projected;
+	}//end whole()
 
 	/**
 	 * The employee's Nextcloud account, copied onto the assignment.
@@ -187,7 +193,7 @@ class RosterAssignmentProjectionListener implements IEventListener {
 			return [];
 		}
 
-		$employee = $this->readRecord(id: $employeeId, schema: 'Employee', noun: 'employee');
+		$employee = $this->readRecord(id: $employeeId, schema: 'Employee');
 		$userId = (string)($employee['nextcloudUserId'] ?? '');
 		if ($userId === '') {
 			return [];
@@ -201,15 +207,14 @@ class RosterAssignmentProjectionListener implements IEventListener {
 	 *
 	 * @param string $id     The record id.
 	 * @param string $schema The schema slug.
-	 * @param string $noun   What the record is, for the log line.
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private function readRecord(string $id, string $schema, string $noun): ?array {
+	private function readRecord(string $id, string $schema): ?array {
 		try {
 			return $this->records->findObjectData($id, $schema);
 		} catch (\Throwable $e) {
-			$this->logger->warning('humaniq: the '.$noun.' of a roster assignment could not be read', ['exception' => $e->getMessage()]);
+			$this->logger->warning('humaniq: the '.strtolower($schema).' of a roster assignment could not be read', ['exception' => $e->getMessage()]);
 			return null;
 		}
 	}//end readRecord()

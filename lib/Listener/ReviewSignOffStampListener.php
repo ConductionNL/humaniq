@@ -220,7 +220,7 @@ class ReviewSignOffStampListener implements IEventListener {
 			return array_merge(self::kept(stored: $stored), self::signOffKept(stored: $stored));
 		}
 
-		return $this->openStamps(from: $from, to: $to, incoming: $incoming, stored: $stored);
+		return $this->openStamps(incoming: $incoming, stored: $stored);
 	}//end stamps()
 
 	/**
@@ -246,31 +246,53 @@ class ReviewSignOffStampListener implements IEventListener {
 	 * The stamps of a review that is not being signed: sign-off cleared, the set
 	 * and discussed dates stamped on their transitions.
 	 *
-	 * @param string               $from     The stored status.
-	 * @param string               $to       The status written.
 	 * @param array<string, mixed> $incoming The review as written.
 	 * @param array<string, mixed> $stored   The review as stored.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function openStamps(string $from, string $to, array $incoming, array $stored): array {
+	private function openStamps(array $incoming, array $stored): array {
 		$stamps = self::cleared();
 		$stamps['vastgesteldOp'] = ($stored['vastgesteldOp'] ?? null);
-		if ($to === self::SET && $from !== self::SET) {
-			$stamps['vastgesteldOp']   = substr($this->now(), 0, 10);
-			$stamps['vastgesteldDoor'] = (string)($this->userSession->getUser()?->getUID() ?? '');
-		}
 
-		// Bespreken: the date the gesprek took place. A carrying write may
-		// name an earlier day; without one, the day it is recorded.
-		if ($to === self::DISCUSSED && $from === self::SUBMITTED
-			&& self::nullableTrim(value: $incoming['besprokenOp'] ?? null) === null
-		) {
-			$stamps['besprokenOp'] = substr($this->now(), 0, 10);
-		}
-
-		return $stamps;
+		return array_merge($stamps, $this->setStamp(incoming: $incoming, stored: $stored), $this->discussedStamp(incoming: $incoming, stored: $stored));
 	}//end openStamps()
+
+	/**
+	 * The date and the person that set the review, on the transition into set.
+	 *
+	 * @param array<string, mixed> $incoming The review as written.
+	 * @param array<string, mixed> $stored   The review as stored.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function setStamp(array $incoming, array $stored): array {
+		$from = (string)($stored['status'] ?? '');
+		if ((string)($incoming['status'] ?? $from) !== self::SET || $from === self::SET) {
+			return [];
+		}
+
+		return ['vastgesteldOp' => substr($this->now(), 0, 10), 'vastgesteldDoor' => (string)($this->userSession->getUser()?->getUID() ?? '')];
+	}//end setStamp()
+
+	/**
+	 * Bespreken: the date the gesprek took place. A carrying write may name an
+	 * earlier day; without one, the day it is recorded.
+	 *
+	 * @param array<string, mixed> $incoming The review as written.
+	 * @param array<string, mixed> $stored   The review as stored.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function discussedStamp(array $incoming, array $stored): array {
+		$from = (string)($stored['status'] ?? '');
+		$to = (string)($incoming['status'] ?? $from);
+		if ($to !== self::DISCUSSED || $from !== self::SUBMITTED || self::nullableTrim(value: $incoming['besprokenOp'] ?? null) !== null) {
+			return [];
+		}
+
+		return ['besprokenOp' => substr($this->now(), 0, 10)];
+	}//end discussedStamp()
 
 	/**
 	 * The stored content of the review, kept as it was.

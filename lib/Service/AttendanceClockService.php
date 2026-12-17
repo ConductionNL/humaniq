@@ -182,20 +182,7 @@ final class AttendanceClockService {
 			return self::answer(status: 409, body: ['error' => 'This clock day is already closed.']);
 		}
 
-		$clockOut = $this->closingTime(stored: (string)($record['clockOut'] ?? ''));
-		$break = (int)($record['breakMinutes'] ?? 0);
-		$data = [
-			'clockOut' => $clockOut->format(DateTimeInterface::ATOM),
-			'breakMinutes' => $break,
-			'workedHours' => self::workedHours(clockIn: (string)($record['clockIn'] ?? ''), clockOut: $clockOut, breakMinutes: $break),
-		];
-
-		$failed = $this->transitionClose(recordId: $recordId, data: $data);
-		if ($failed !== null) {
-			return $failed;
-		}
-
-		return self::answer(status: 200, body: ['record' => array_merge($record, $data, ['id' => $recordId, 'status' => 'gesloten'])]);
+		return $this->closeRecord(recordId: $recordId, record: $record);
 	}//end close()
 
 	/**
@@ -219,14 +206,15 @@ final class AttendanceClockService {
 	}//end closingTime()
 
 	/**
-	 * Run the close transition; the failure answer, or null when it went through.
+	 * Close one open day: the clock-out, the break and the hours worked, then the transition.
 	 *
 	 * @param string               $recordId The AttendanceRecord.
-	 * @param array<string, mixed> $data     The fields the transition writes.
+	 * @param array<string, mixed> $record   The open record as the caller reads it.
 	 *
-	 * @return array{status: int, body: array<string, mixed>}|null
+	 * @return array{status: int, body: array<string, mixed>} 200 with the closed record; 502 when the transition fails.
 	 */
-	private function transitionClose(string $recordId, array $data): ?array {
+	private function closeRecord(string $recordId, array $record): array {
+		$data = $this->closeData(record: $record);
 		try {
 			$this->transitionEngine()->transition(objectId: $recordId, action: 'sluiten', data: $data);
 		} catch (\Throwable $e) {
@@ -234,8 +222,26 @@ final class AttendanceClockService {
 			return self::answer(status: 502, body: ['error' => 'Closing the day failed: ' . $e->getMessage()]);
 		}
 
-		return null;
-	}//end transitionClose()
+		return self::answer(status: 200, body: ['record' => array_merge($record, $data, ['id' => $recordId, 'status' => 'gesloten'])]);
+	}//end closeRecord()
+
+	/**
+	 * The fields a close writes: clock-out, break and hours worked.
+	 *
+	 * @param array<string, mixed> $record The open record.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function closeData(array $record): array {
+		$clockOut = $this->closingTime(stored: (string)($record['clockOut'] ?? ''));
+		$break = (int)($record['breakMinutes'] ?? 0);
+
+		return [
+			'clockOut' => $clockOut->format(DateTimeInterface::ATOM),
+			'breakMinutes' => $break,
+			'workedHours' => self::workedHours(clockIn: (string)($record['clockIn'] ?? ''), clockOut: $clockOut, breakMinutes: $break),
+		];
+	}//end closeData()
 
 	/**
 	 * Hours worked between two clock times less the break, at least zero,
