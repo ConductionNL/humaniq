@@ -81,19 +81,38 @@ class RosterAssignmentProjectionListener implements IEventListener {
 	#[Override]
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectCreatingEvent) {
-			$assignment = ($event->getObject()->getObject() ?? []);
-			$stamp = array_merge($this->projection(assignment: $assignment), $this->userStamp(assignment: $assignment));
-			if ($stamp !== []) {
-				$event->setModifiedData($stamp);
-			}
-
+			$this->handleCreating(event: $event);
 			return;
 		}
 
-		if (($event instanceof ObjectUpdatingEvent) === false) {
-			return;
+		if ($event instanceof ObjectUpdatingEvent) {
+			$this->handleUpdating(event: $event);
 		}
+	}//end handle()
 
+	/**
+	 * Stamp a new assignment with its projection and its user.
+	 *
+	 * @param ObjectCreatingEvent $event The event.
+	 *
+	 * @return void
+	 */
+	private function handleCreating(ObjectCreatingEvent $event): void {
+		$assignment = ($event->getObject()->getObject() ?? []);
+		$stamp = array_merge($this->projection(assignment: $assignment), $this->userStamp(assignment: $assignment));
+		if ($stamp !== []) {
+			$event->setModifiedData($stamp);
+		}
+	}//end handleCreating()
+
+	/**
+	 * Stamp an updated assignment with what changed in its projection and its user.
+	 *
+	 * @param ObjectUpdatingEvent $event The event.
+	 *
+	 * @return void
+	 */
+	private function handleUpdating(ObjectUpdatingEvent $event): void {
 		$assignment = ($event->getNewObject()->getObject() ?? []);
 		$old = ($event->getOldObject()?->getObject() ?? []);
 		$stamp = $this->userStamp(assignment: $assignment);
@@ -105,7 +124,7 @@ class RosterAssignmentProjectionListener implements IEventListener {
 		if ($changed !== []) {
 			$event->setModifiedData(array_intersect_key($stamp, $changed));
 		}
-	}//end handle()
+	}//end handleUpdating()
 
 	/**
 	 * Whether an updated assignment is projected again: its date or shift
@@ -142,24 +161,24 @@ class RosterAssignmentProjectionListener implements IEventListener {
 			return [];
 		}
 
-		try {
-			$shift = $this->records->findObjectData($shiftId, 'Shift');
-		} catch (\Throwable $e) {
-			$this->logger->warning('humaniq: the shift of a roster assignment could not be read', ['exception' => $e->getMessage()]);
-			return [];
-		}
-
+		$shift = $this->readRecord(id: $shiftId, schema: 'Shift');
 		if ($shift === null) {
 			return [];
 		}
 
-		$projected = (new RosterAssignmentProjectionService())->projectShift(shift: $shift, date: substr($date, 0, 10));
-		if ($projected['plannedStart'] === null || $projected['plannedEnd'] === null) {
-			return [];
-		}
-
-		return $projected;
+		return self::whole(projected: (new RosterAssignmentProjectionService())->projectShift(shift: $shift, date: substr($date, 0, 10)));
 	}//end projection()
+
+	/**
+	 * The projection, or nothing when it lacks a start or an end.
+	 *
+	 * @param array<string, string|float|null> $projected The shift's times on the date.
+	 *
+	 * @return array<string, string|float|null>
+	 */
+	private static function whole(array $projected): array {
+		return ($projected['plannedStart'] === null || $projected['plannedEnd'] === null) ? [] : $projected;
+	}//end whole()
 
 	/**
 	 * The employee's Nextcloud account, copied onto the assignment.
@@ -174,13 +193,7 @@ class RosterAssignmentProjectionListener implements IEventListener {
 			return [];
 		}
 
-		try {
-			$employee = $this->records->findObjectData($employeeId, 'Employee');
-		} catch (\Throwable $e) {
-			$this->logger->warning('humaniq: the employee of a roster assignment could not be read', ['exception' => $e->getMessage()]);
-			return [];
-		}
-
+		$employee = $this->readRecord(id: $employeeId, schema: 'Employee');
 		$userId = (string)($employee['nextcloudUserId'] ?? '');
 		if ($userId === '') {
 			return [];
@@ -188,4 +201,21 @@ class RosterAssignmentProjectionListener implements IEventListener {
 
 		return ['userId' => $userId];
 	}//end userStamp()
+
+	/**
+	 * A record of the register, or null when it cannot be read (logged, never thrown).
+	 *
+	 * @param string $id     The record id.
+	 * @param string $schema The schema slug.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function readRecord(string $id, string $schema): ?array {
+		try {
+			return $this->records->findObjectData($id, $schema);
+		} catch (\Throwable $e) {
+			$this->logger->warning('humaniq: the '.strtolower($schema).' of a roster assignment could not be read', ['exception' => $e->getMessage()]);
+			return null;
+		}
+	}//end readRecord()
 }//end class

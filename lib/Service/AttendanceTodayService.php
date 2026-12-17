@@ -140,12 +140,7 @@ final class AttendanceTodayService {
 		$clockIn = self::clockInOf(employeeId: $employeeId, date: $date, records: $data['AttendanceRecord']);
 		$plannedStart = self::plannedStartOf(employeeId: $employeeId, roster: $data['RosterAssignment']);
 
-		$status = 'not-clocked-in';
-		if ($clockIn !== null) {
-			$status = (($plannedStart !== null && strtotime($clockIn) > strtotime($plannedStart)) === true) ? 'late' : 'present';
-		} else if (self::isAway(employeeId: $employeeId, date: $date, data: $data) === true) {
-			$status = 'away';
-		}
+		$status = ($clockIn !== null) ? self::presence(clockIn: $clockIn, plannedStart: $plannedStart) : ((self::isAway(employeeId: $employeeId, date: $date, data: $data) === true) ? 'away' : 'not-clocked-in');
 
 		return [
 			'id' => $employeeId,
@@ -157,6 +152,18 @@ final class AttendanceTodayService {
 			'plannedStart' => $plannedStart,
 		];
 	}//end row()
+
+	/**
+	 * Late when the clock-in is after the planned start, else present.
+	 *
+	 * @param string      $clockIn      When they clocked in.
+	 * @param string|null $plannedStart When they were rostered to start.
+	 *
+	 * @return string One of present, late.
+	 */
+	private static function presence(string $clockIn, ?string $plannedStart): string {
+		return (($plannedStart !== null && strtotime($clockIn) > strtotime($plannedStart)) === true) ? 'late' : 'present';
+	}//end presence()
 
 	/**
 	 * The words the Today table shows for a status key.
