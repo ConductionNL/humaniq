@@ -33,12 +33,14 @@ employee whose `wntTopfunctionaris` is `false`. Neither field SHALL be derived o
 other field.
 
 #### Scenario: An employee is marked as topfunctionaris
+@e2e tests/e2e/spec-coverage/wnt-disclosure-records.spec.ts
 
 - **GIVEN** an `Employee` with `wntTopfunctionaris` unset (default `false`)
 - **WHEN** HR sets `wntTopfunctionaris: true`
 - **THEN** the field persists and `wntUitzonderingReden` remains null until explicitly set
 
 #### Scenario: A transitional exemption is recorded
+@e2e tests/e2e/spec-coverage/wnt-disclosure-records.spec.ts
 
 - **GIVEN** a topfunctionaris `Employee` whose contract predates a norm reduction
 - **WHEN** HR sets `wntUitzonderingReden: "overgangsrecht"`
@@ -56,12 +58,14 @@ transition `publiceren` (concept → gepubliceerd), with no guard. The set of a 
 schema SHALL be introduced.
 
 #### Scenario: A disclosure is recorded and published
+@e2e tests/e2e/spec-coverage/wnt-disclosure-records.spec.ts
 
 - **GIVEN** a topfunctionaris `Employee` and a `WntDisclosure` for `year: "2026"` in status `concept`
 - **WHEN** the `publiceren` transition is executed
 - **THEN** the disclosure's `status` becomes `gepubliceerd`
 
 #### Scenario: The annual report is the filtered set, not a separate object
+@e2e tests/e2e/spec-coverage/wnt-disclosure-records.spec.ts (the filtered rows; the absence of an aggregate schema is not asserted)
 
 - **GIVEN** three `WntDisclosure` rows for `year: "2026"` across three topfunctionarissen
 - **WHEN** the `WntDisclosures` index page is filtered on `year: "2026"`
