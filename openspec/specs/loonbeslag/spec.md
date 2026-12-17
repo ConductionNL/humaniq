@@ -161,17 +161,20 @@ precondition check (400 on the wrong current status) before any write. `src/mani
 three endpoints, never as a `lifecycleActions` widget.
 
 #### Scenario: A non-admin/HR caller is refused before any resolve
+@e2e tests/e2e/spec-coverage/loonbeslag-transition-guards.spec.ts
 - **GIVEN** a caller who is not a member of the admin/HR group
 - **WHEN** they POST to `/api/loonbeslag/activate` with any `loonbeslagId`, including one that does
   not exist
 - **THEN** the response is 403 and no ObjectService resolve, status check, or write occurs
 
 #### Scenario: An unauthorized or unknown loonbeslagId never reaches the write
+@e2e tests/e2e/spec-coverage/loonbeslag-transition-guards.spec.ts
 - **GIVEN** an admin/HR caller whose RBAC cannot see Loonbeslag X, or X does not exist
 - **WHEN** they POST to `/api/loonbeslag/settle` with `loonbeslagId: X`
 - **THEN** the response is 404 and no write occurs
 
 #### Scenario: settle refuses a non-actief Loonbeslag
+@e2e tests/e2e/spec-coverage/loonbeslag-transition-guards.spec.ts
 - **GIVEN** an admin/HR caller and a Loonbeslag in status `concept`
 - **WHEN** they POST to `/api/loonbeslag/settle` with its id
 - **THEN** the response is 400 and `status` is unchanged
