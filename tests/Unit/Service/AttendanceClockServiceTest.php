@@ -297,6 +297,22 @@ final class AttendanceClockServiceTest extends TestCase {
 	}//end testCloseFromTheDetailPageCarriesTheStoredClockOut()
 
 	/**
+	 * A stored clock-out that is not a readable time closes the day now instead of failing.
+	 *
+	 * @return void
+	 */
+	public function testCloseWithAnUnreadableStoredClockOutClosesNow(): void {
+		$service = $this->service(
+			'2026-03-02T12:00:00+01:00',
+			['AttendanceRecord' => [['id' => 'att-1', 'status' => 'open', 'clockIn' => '2026-03-02T08:00:00+01:00', 'clockOut' => 'not a time']]]
+		);
+
+		self::assertSame(200, $service->close('att-1')['status']);
+		self::assertSame('2026-03-02T12:00:00+01:00', $this->engine->calls[0]['data']['clockOut']);
+		self::assertSame(4.0, $this->engine->calls[0]['data']['workedHours']);
+	}//end testCloseWithAnUnreadableStoredClockOutClosesNow()
+
+	/**
 	 * Without a stored clock-out the day closes now; unknown, closed and refused days answer as such.
 	 *
 	 * @return void
