@@ -1,0 +1,30 @@
+# ADR-141: the facts ConductionNL/.github's app-workflow-sync renders this app's ci.yml, release.yml
+# and mirror.yml from. quality: is code-quality.yml's `with:` verbatim (18 Dec 2026).
+quality:
+  app-name: humaniq
+  php-version: '8.4'
+  php-test-versions: '["8.4"]'
+  enable-psalm: true
+  enable-phpstan: true
+  enable-phpmetrics: true
+  enable-phpunit: true
+  enable-coverage-guard: true
+  enable-frontend: true
+  enable-eslint: true
+  frontend-checks: '["check:manifest", "check:manifest-parity", "check:widget-keys", "check:seed-refs", "check:l10n", "check:l10n-js", "check:backend-l10n", "check:schema-l10n"]'
+  enable-playwright: true
+  playwright-seed-command: bash apps/humaniq/tests/e2e/ci-seed.sh
+  enable-newman: true
+  newman-collection-path: tests/postman
+  newman-seed-command: CI_SEED_SKIP_BUNDLE_GATE=1 bash apps/humaniq/tests/e2e/ci-seed.sh
+  additional-apps: '[{"repo":"ConductionNL/openregister","app":"openregister","ref":"main"}]'
+  enable-hydra-gates: true
+  hydra-gates-sig-blocking: true
+  enable-maintainability-floor: true
+  enable-path-filtering: true
+  reduce-pr-matrix: true
+keep:
+- backport.yml
+- container-image.yml
+- documentation.yml
+- scorecard.yml
