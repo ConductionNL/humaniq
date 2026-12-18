@@ -38,16 +38,19 @@ verification and CAO overtime/toeslag calculation from the 2026-05-23
 A new fragment `lib/Settings/register.d/hr-attendance.json` (`x-humaniq-fragment: hr-attendance`) declares `AttendanceRecord` (version 0.1.0): `employeeId` (string, format uuid, `$ref` Employee, required), `date` (string, format date, required — the working day the record belongs to, including for night shifts whose clock-out falls after midnight), `clockIn` (string, format date-time, required — ISO 8601 UTC, the fleet's `submittedAt` timestamp convention), `clockOut` (string, format date-time, nullable — null while the day is open), `breakMinutes` (number, minimum 0, default 0), `workedHours` (number, nullable — stored per REQ-TA-002), `location` (string enum `kantoor`/`thuis`/`klant`/`anders`, nullable), `userId` (string, nullable — denormalized NC user id, the `Timesheet.userId` mijn-hr-self-service pattern: a plain string copy of the linked Employee's `nextcloudUserId`, never a `$ref`), `status` (string enum `open`/`gesloten`, default `open`, required). `configuration` declares `x-openregister-lifecycle`: `field: status`, `initial: open`, transitions `sluiten` (open→gesloten; description documents that the carrying write supplies `clockOut` and `workedHours`) and `heropenen` (gesloten→open; description documents reopening for correction under the audit trail). No approval states — approval lives on `Timesheet` (design D4/D5), and the schema description documents that boundary. Every property carries title + description (gate-28). Required: `employeeId`, `date`, `clockIn`, `status`. Register `info.version` bumped 0.4.0 → 0.5.0 (HEAD had already advanced past the proposal's assumed 0.3.0 baseline via intervening merges).
 
 #### Scenario: Record walks close and reopen
+@e2e tests/e2e/spec-coverage/attendance-record-lifecycle.spec.ts
 - **GIVEN** an AttendanceRecord created with `date: 2026-07-09` and `clockIn` (status defaults to `open`)
 - **WHEN** `sluiten` is executed via the OpenRegister lifecycle endpoint with the carrying write setting `clockOut` and `workedHours`
 - **THEN** the object's `status` is `gesloten`; **AND WHEN** `heropenen` is executed **THEN** `status` returns to `open`
 
 #### Scenario: Illegal transition rejected
+@e2e tests/e2e/spec-coverage/attendance-record-lifecycle.spec.ts
 - **GIVEN** a record in status `open`
 - **WHEN** the `heropenen` action is attempted
 - **THEN** OpenRegister rejects the transition (`heropenen` is only declared from `gesloten`)
 
 #### Scenario: Incomplete record rejected
+@e2e tests/e2e/spec-coverage/attendance-record-lifecycle.spec.ts
 - **WHEN** an AttendanceRecord is written without `clockIn`
 - **THEN** OpenRegister schema validation rejects it (required-property violation)
 
