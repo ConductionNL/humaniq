@@ -341,7 +341,11 @@ function resolveNcVuePackageDir() {
 //     gate reports that finding truthfully (both layers agree the key
 //     resolves) rather than fabricate a failure to match history.
 
-const PROBE_KEYS_MAX_BUILD_MS = 180000;
+// The probe is a full production webpack build (minified, so tree-shaking
+// matches the shipped bundle). Measured 16 Dec 2026: 2m13s wall on 4 cores
+// locally; main run 49794143239 hit the old 180 s cap on a GitHub runner.
+// The cap guards against a hung build, not a slow one.
+const PROBE_KEYS_MAX_BUILD_MS = 480000;
 
 /**
  * Build a throwaway probe bundle and execute it, returning which of

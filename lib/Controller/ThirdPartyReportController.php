@@ -162,27 +162,48 @@ class ThirdPartyReportController extends Controller {
 	 * @spec openspec/specs/third-party-payments/spec.md#REQ-UBD-003
 	 */
 	private function readableReport(string $reportId): ?array {
-		try {
-			$report = $this->objects()->find(
-				id: $reportId,
-				options: new ObjectFindOptions(register: $this->settings->getRegisterSlug(), schema: 'ThirdPartyReport')
-			);
-		} catch (\Throwable $e) {
-			$this->caller->logger->warning('ThirdPartyReportController: a report lookup failed and is answered as not found.', ['exceptionClass' => $e::class]);
-			$report = null;
-		}
-
+		$report = $this->findReport(reportId: $reportId);
 		if ($report === null || $this->settings->isOpenRegisterAvailable() === false) {
 			return null;
 		}
 
-		$report = (is_object($report) === true && method_exists($report, 'jsonSerialize') === true) ? (array)$report->jsonSerialize() : (array)$report;
+		$report = $this->asArray(report: $report);
 		if ($this->administrationReadable(trim((string)($report['administrationId'] ?? ''))) === false) {
 			return null;
 		}
 
 		return $report;
 	}//end readableReport()
+
+	/**
+	 * The report as OpenRegister returns it under the caller's RBAC, or null when it is not found or the lookup fails.
+	 *
+	 * @param string $reportId The ThirdPartyReport.
+	 *
+	 * @return mixed
+	 */
+	private function findReport(string $reportId): mixed {
+		try {
+			return $this->objects()->find(
+				id: $reportId,
+				options: new ObjectFindOptions(register: $this->settings->getRegisterSlug(), schema: 'ThirdPartyReport')
+			);
+		} catch (\Throwable $e) {
+			$this->caller->logger->warning('ThirdPartyReportController: a report lookup failed and is answered as not found.', ['exceptionClass' => $e::class]);
+			return null;
+		}
+	}//end findReport()
+
+	/**
+	 * A found report as a plain array.
+	 *
+	 * @param mixed $report An entity or an array.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function asArray(mixed $report): array {
+		return (is_object($report) === true && method_exists($report, 'jsonSerialize') === true) ? (array)$report->jsonSerialize() : (array)$report;
+	}//end asArray()
 
 	/**
 	 * The year as an integer between 2000 and 2100, or null.

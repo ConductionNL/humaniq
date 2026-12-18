@@ -134,8 +134,9 @@ test.describe.serial("the emergency-response certifications page", () => {
 
 	test("filtering by role shows only certifications of that role", async ({ page }) => {
 		await page.goto(PAGE);
+		// Count once the list has loaded: right after goto the table is still empty.
+		await expect.poll(async () => runRows(page).count(), { timeout: 30_000 }).toBeGreaterThanOrEqual(3);
 		const before = await runRows(page).count();
-		expect(before).toBeGreaterThanOrEqual(3);
 
 		await page.locator("th", { hasText: "Role" }).locator("button").last().click();
 		await page.getByRole("checkbox", { name: "Emergency responder (basic)" }).check();

@@ -89,17 +89,17 @@ final class AttendanceClockServiceTest extends TestCase {
 			}
 		);
 
-		$this->store->method('findObjectData')->willReturnCallback(
-			static function (string $uuid, string $schema, bool $asCaller = false) use ($rows): ?array {
-				foreach (($rows[$schema] ?? []) as $row) {
-					if (($row['id'] ?? null) === $uuid && ($asCaller === false || ($row['hiddenFromCaller'] ?? false) === false)) {
-						return $row;
-					}
+		$lookup = static function (string $uuid, string $schema, bool $asCaller) use ($rows): ?array {
+			foreach (($rows[$schema] ?? []) as $row) {
+				if (($row['id'] ?? null) === $uuid && ($asCaller === false || ($row['hiddenFromCaller'] ?? false) === false)) {
+					return $row;
 				}
-
-				return null;
 			}
-		);
+
+			return null;
+		};
+		$this->store->method('findObjectData')->willReturnCallback(static fn (string $uuid, string $schema): ?array => $lookup($uuid, $schema, false));
+		$this->store->method('findObjectDataAsCaller')->willReturnCallback(static fn (string $uuid, string $schema): ?array => $lookup($uuid, $schema, true));
 
 		$this->engine = new class($failing) {
 			/**
@@ -295,6 +295,22 @@ final class AttendanceClockServiceTest extends TestCase {
 			$this->engine->calls
 		);
 	}//end testCloseFromTheDetailPageCarriesTheStoredClockOut()
+
+	/**
+	 * A stored clock-out that is not a readable time closes the day now instead of failing.
+	 *
+	 * @return void
+	 */
+	public function testCloseWithAnUnreadableStoredClockOutClosesNow(): void {
+		$service = $this->service(
+			'2026-03-02T12:00:00+01:00',
+			['AttendanceRecord' => [['id' => 'att-1', 'status' => 'open', 'clockIn' => '2026-03-02T08:00:00+01:00', 'clockOut' => 'not a time']]]
+		);
+
+		self::assertSame(200, $service->close('att-1')['status']);
+		self::assertSame('2026-03-02T12:00:00+01:00', $this->engine->calls[0]['data']['clockOut']);
+		self::assertSame(4.0, $this->engine->calls[0]['data']['workedHours']);
+	}//end testCloseWithAnUnreadableStoredClockOutClosesNow()
 
 	/**
 	 * Without a stored clock-out the day closes now; unknown, closed and refused days answer as such.
