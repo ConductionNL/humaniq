@@ -219,8 +219,8 @@ class ThirdPartyReportControllerTest extends TestCase {
 	}//end testHrAssemblesAYear()
 
 	/**
-	 * The statements need a report the caller can read; a run that
-	 * generated nothing is a 409 with its outcome.
+	 * The statements need a report the caller can read, of an administration
+	 * the caller can read; a run that generated nothing is a 409 with its outcome.
 	 *
 	 * @return void
 	 */
@@ -231,9 +231,11 @@ class ThirdPartyReportControllerTest extends TestCase {
 			['generated' => 2, 'results' => []],
 			['generated' => 0, 'results' => [['payeeId' => 'p-1', 'status' => 'skipped-no-filinq', 'message' => 'filinq is niet geïnstalleerd.']]]
 		);
-		$controller = $this->controller(true, ['ThirdPartyReport' => [$report]], null, $statements);
+		$elsewhere = ['id' => 'r-2', 'administrationId' => 'ADM-999', 'year' => 2026, 'status' => 'verzonden'];
+		$controller = $this->controller(true, ['ThirdPartyReport' => [$report, $elsewhere], 'hrAdministration' => [['administrationId' => 'ADM-001']]], null, $statements);
 
 		$this->assertSame(404, $controller->statements('forbidden')->getStatus());
+		$this->assertSame(404, $controller->statements('r-2')->getStatus());
 		$this->assertSame(404, $controller->statements('r-x')->getStatus());
 		$this->assertSame(400, $controller->statements('')->getStatus());
 		$this->assertSame(200, $controller->statements('r-1')->getStatus());

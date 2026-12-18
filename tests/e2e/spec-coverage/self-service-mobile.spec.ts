@@ -99,6 +99,18 @@ test.describe('Mijn HR on a phone', () => {
 		})
 	})
 
+	// Sign the phone's browser in through the login form. httpCredentials only
+	// covers API request contexts, so a page navigation would land on the login page.
+	test.beforeEach(async ({ page }) => {
+		await page.goto(`${NC_URL}/index.php/login`, { waitUntil: 'domcontentloaded' })
+		await page.locator('input#user, input[name="user"]').first().fill(EMPLOYEE_USER)
+		await page.locator('input#password, input[name="password"]').first().fill(EMPLOYEE_PASS)
+		await Promise.all([
+			page.waitForURL((url) => !url.pathname.endsWith('/login'), { timeout: 60_000 }),
+			page.locator('button[type="submit"]').first().click({ noWaitAfter: true }),
+		])
+	})
+
 	test.afterAll(async () => {
 		for (const { schema, id } of cleanup.reverse()) {
 			await admin.delete(`${OR_BASE}/${schema}/${id}`, { headers: HEADERS })
@@ -133,10 +145,17 @@ test.describe('Mijn HR on a phone', () => {
 	test('the employee requests leave and finds it under their own leave @spec REQ-MOB-003', async ({ page }, testInfo) => {
 		const res = await employee.post(`${OR_BASE}/LeaveRequest`, {
 			headers: HEADERS,
-			data: { employeeId, leaveType: 'holiday', startDate: '2026-12-21', endDate: '2026-12-23', status: 'submitted', reason: RUN_ID },
+			data: { employeeId, leaveType: 'holiday', startDate: '2026-12-21', endDate: '2026-12-23', status: 'draft', reason: RUN_ID },
 		})
 		expect(res.ok(), `request leave as the employee: ${res.status()} ${await res.text()}`).toBeTruthy()
-		cleanup.push({ schema: 'LeaveRequest', id: idOf((await res.json()) as Row) })
+		const leaveId = idOf((await res.json()) as Row)
+		cleanup.push({ schema: 'LeaveRequest', id: leaveId })
+		// A new object starts in draft; handing it in is a lifecycle transition.
+		const handedIn = await employee.post(`${NC_URL}/index.php/apps/openregister/api/objects/${leaveId}/transition`, {
+			headers: HEADERS,
+			data: { action: 'submit' },
+		})
+		expect(handedIn.ok(), `submit the leave request: ${handedIn.status()} ${await handedIn.text()}`).toBeTruthy()
 
 		await page.goto(`${APP_URL}/leave-requests`, { waitUntil: 'domcontentloaded' })
 		await expect(page.getByText('2026-12-21').or(page.getByText(/21[-/ ]12[-/ ]2026|21 dec/i)).first()).toBeVisible({ timeout: 30000 })

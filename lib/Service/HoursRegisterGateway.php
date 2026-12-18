@@ -45,6 +45,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\SaveActor;
+use Override;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 
@@ -98,46 +99,91 @@ class HoursRegisterGateway implements RecordStoreInterface, OrgLookupInterface {
 
 	/**
 	 * Load one object's payload by uuid, or null when unresolvable. The
-	 * entity's uuid is echoed into `id` so index shapes stay uniform. With
-	 * `$asCaller` the read runs under the caller's RBAC and multitenancy, so
-	 * an object the caller may not see reads as null.
+	 * entity's uuid is echoed into `id` so index shapes stay uniform. The
+	 * whole register is read.
 	 *
-	 * @param string $uuid     The object uuid.
-	 * @param string $schema   The schema slug.
-	 * @param bool   $asCaller Whether the read is limited to what the caller may see.
+	 * @param string $uuid   The object uuid.
+	 * @param string $schema The schema slug.
 	 *
 	 * @return array<string, mixed>|null The payload, or null.
 	 *
 	 * @spec openspec/specs/time-entry-capture/spec.md#Requirement:-Entries-of-a-submitted-or-approved-timesheet-are-immutable-(REQ-TEC-005)
 	 */
-	public function findObjectData(string $uuid, string $schema, bool $asCaller = false): ?array {
-		try {
-			$entity = $this->objects()->find(
-				id: $uuid,
-				options: new ObjectFindOptions(register: $this->settingsService->getRegisterSlug(), schema: $schema),
-				_rbac: $asCaller,
-				_multitenancy: $asCaller
-			);
-		} catch (\Throwable $e) {
-			return null;
-		}
+	#[Override]
+	public function findObjectData(string $uuid, string $schema): ?array {
+		return $this->readPayload(uuid: $uuid, scope: ['schema' => $schema, 'asCaller' => false]);
+	}//end findObjectData()
 
-		if ($entity === null) {
-			return null;
-		}
+	/**
+	 * Like findObjectData, but the read runs under the caller's RBAC and
+	 * multitenancy, so an object the caller may not see reads as null.
+	 *
+	 * @param string $uuid   The object uuid.
+	 * @param string $schema The schema slug.
+	 *
+	 * @return array<string, mixed>|null The payload, or null.
+	 *
+	 * @spec openspec/specs/time-entry-capture/spec.md#Requirement:-Entries-of-a-submitted-or-approved-timesheet-are-immutable-(REQ-TEC-005)
+	 */
+	#[Override]
+	public function findObjectDataAsCaller(string $uuid, string $schema): ?array {
+		return $this->readPayload(uuid: $uuid, scope: ['schema' => $schema, 'asCaller' => true]);
+	}//end findObjectDataAsCaller()
 
-		$data = $entity->getObject();
+	/**
+	 * Read one object and return its payload with the uuid echoed into `id`.
+	 *
+	 * @param string                                $uuid  The object uuid.
+	 * @param array{schema: string, asCaller: bool} $scope The schema slug and whether the read is limited to what the caller may see.
+	 *
+	 * @return array<string, mixed>|null The payload, or null.
+	 */
+	private function readPayload(string $uuid, array $scope): ?array {
+		$entity = $this->readEntity(uuid: $uuid, scope: $scope);
+		$data = ($entity === null) ? null : $entity->getObject();
 		if (is_array($data) === false) {
 			return null;
 		}
 
-		$id = (string)$entity->getUuid();
+		return $this->withId(data: $data, id: (string)$entity->getUuid());
+	}//end readPayload()
+
+	/**
+	 * Find one entity, or null when the lookup fails.
+	 *
+	 * @param string                                $uuid  The object uuid.
+	 * @param array{schema: string, asCaller: bool} $scope The schema slug and whether the read is limited to what the caller may see.
+	 *
+	 * @return object|null The entity, or null.
+	 */
+	private function readEntity(string $uuid, array $scope): ?object {
+		try {
+			return $this->objects()->find(
+				id: $uuid,
+				options: new ObjectFindOptions(register: $this->settingsService->getRegisterSlug(), schema: $scope['schema']),
+				_rbac: $scope['asCaller'],
+				_multitenancy: $scope['asCaller']
+			);
+		} catch (\Throwable $e) {
+			return null;
+		}
+	}//end readEntity()
+
+	/**
+	 * Echo the uuid into `id` when the payload has none.
+	 *
+	 * @param array<string, mixed> $data The payload.
+	 * @param string               $id   The entity uuid.
+	 *
+	 * @return array<string, mixed> The payload.
+	 */
+	private function withId(array $data, string $id): array {
 		if ($id !== '' && isset($data['id']) === false) {
 			$data['id'] = $id;
 		}
 
 		return $data;
-	}//end findObjectData()
+	}//end withId()
 
 	/**
 	 * Every row of a schema, as arrays, page by page up to MAX_ROWS (the

@@ -110,6 +110,11 @@ class AttendanceClockController extends Controller {
 	 * @return JSONResponse 200 {record}, 401 when signed out, 404 unknown, 409 not open, 502 refused.
 	 *
 	 * @spec openspec/specs/time-attendance/spec.md#requirement-an-employee-shall-clock-in-and-clock-out-from-my-attendance-req-ta-008
+	 *
+	 * @no-admin-idor-exempt the object is scoped to the caller in AttendanceClockService::close,
+	 *   which reads the record with asCaller: true (_rbac and _multitenancy) under the
+	 *   AttendanceRecord authorization (read and update: humaniq-hr, or the record's own
+	 *   userId), so another person's day answers 404 before any write.
 	 */
 	#[NoAdminRequired]
 	public function close(string $id): JSONResponse {
