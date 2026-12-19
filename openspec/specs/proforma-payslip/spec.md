@@ -127,6 +127,7 @@ open-form and api-call cannot express it). The page SHALL reference no new schem
 write. `npm run check:manifest` MUST pass.
 
 #### Scenario: The custom page documents why it is not declarative
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey; checked in src/manifest.effective.json: ProformaPayslip is type custom and its _note says open-form persists and api-call cannot gather hypothetical inputs nor render the breakdown
 - **WHEN** `src/manifest.json` is validated after this change
 - **THEN** a `type: custom` `ProformaPayslip` page exists with a `_note` stating that open-form persists
   and api-call cannot gather hypothetical inputs / render a breakdown, and `npm run check:manifest`
