@@ -2,8 +2,8 @@
   "id": "cao-onderwijs-po",
   "name": "CAO Primair Onderwijs (PO)",
   "sector": "Primair onderwijs (basisonderwijs, speciaal onderwijs)",
-  "version": "2024-2025",
-  "effectiveDate": null,
+  "version": "2025-2027",
+  "effectiveDate": "2025-11-01",
   "basedOn": [
     {
       "doc": "PO-Raad, CAO PO 2024-2025 (en opvolger)",

@@ -48,7 +48,7 @@ final class CaoRegistry {
 	 *
 	 * @var string
 	 */
-	public const VERSION = '2026-09.20';
+	public const VERSION = '2026-12.1';
 
 	/**
 	 * Required top-level keys on every well-formed CAO file.
