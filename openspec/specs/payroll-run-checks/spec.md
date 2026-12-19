@@ -65,6 +65,7 @@ Rows: `dm-pay-anomaly` (humaniq matrix), changelog
 https://data.maglr.com/1697/issues/68666/820322/index.html.
 
 #### Scenario: An unexplained doubling is flagged
+@e2e exclude pure calculation; covered by PayAnomalyDetectorTest::testAnUnexplainedDoublingAgainstSixMonthsIsAWarning
 - **GIVEN** an employee whose last six net pays were all 2750.00 and whose new payslip shows
   5500.00 with no retro, leave, sick pay, garnishment, bijtelling or raise
 - **WHEN** the check runs with the default thresholds
