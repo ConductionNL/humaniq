@@ -277,7 +277,7 @@ D21. Driven passer: huly, `plugins/hr` `RequestType` and `Request`.
 - **THEN** the `LeaveBalance` behind it is unchanged
 
 #### Scenario: A retired type keeps old requests readable
-@e2e tests/e2e/spec-coverage/leave-department-schedule.spec.ts (the type round trip), LeaveTypeAndScheduleTest::testARetiredTypeIsNotOfferedButStillResolves (the resolution)
+@e2e exclude covered by tests/Unit/Service/LeaveTypeAndScheduleTest.php::testARetiredTypeIsNotOfferedButStillResolves (phpunit): the resolution and the picker are server-side, no browser needed
 - **GIVEN** approved requests carrying a type later set to `active` false
 - **WHEN** those requests are read
 - **THEN** they still resolve their type and its label, and the type is absent from
@@ -331,7 +331,7 @@ team-scope rules, unchanged.
 - **THEN** the next read does not contain it, with no sync in between
 
 #### Scenario: A manager does not see another department through it
-@e2e tests/e2e/spec-coverage/leave-department-schedule.spec.ts (the anonymous refusal on both endpoints), LeaveTypeAndScheduleTest::testARequestTheReaderMayNotSeeIsRedactedToUnavailability (the redaction)
+@e2e exclude covered by tests/Unit/Service/LeaveTypeAndScheduleTest.php::testARequestTheReaderMayNotSeeIsRedactedToUnavailability (phpunit; tests/e2e/spec-coverage/leave-department-schedule.spec.ts also checks the anonymous refusal on both endpoints): asserted from the declaration or the service, no browser needed
 - **GIVEN** a manager scoped to one org unit
 - **WHEN** they open the schedule for a unit they are not scoped to
 - **THEN** they receive no request detail, and the existing team-scope rules decide
