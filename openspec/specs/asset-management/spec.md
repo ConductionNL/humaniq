@@ -153,6 +153,7 @@ Both predicates SHALL read the renamed `issuedOn`/`returnedOn`/`issued` fields a
 2. **`nl-asset-inname-bij-offboarding`** — violates when the assignment is open and its `employeeId` resolves in the Offboarding index to a planned-completion date strictly before the audit run date. The predicate passes vacuously when the Offboarding index is empty or the employee has no entry.
 
 #### Scenario: Incoherent dates flagged
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAssetChecksTest.php (testIncoherentDatesViolate) (phpunit)
 
 - GIVEN an AssetAssignment with `issuedOn: 2026-06-01` and `returnedOn: 2026-05-01`
 - WHEN `occ humaniq:rules:audit` runs
@@ -165,6 +166,7 @@ Both predicates SHALL read the renamed `issuedOn`/`returnedOn`/`issued` fields a
 - THEN a `nl-asset-assignment-consistency` violation is reported for it
 
 #### Scenario: Closed uitgifte on a non-issued asset passes
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAssetChecksTest.php (testClosedAssignmentOnNonIssuedAssetIsSatisfied) (phpunit)
 
 - GIVEN an AssetAssignment with coherent dates and a `returnedOn` in the past, referencing an Asset in status `available`
 - WHEN the audit runs
@@ -179,12 +181,14 @@ Both predicates SHALL read the renamed `issuedOn`/`returnedOn`/`issued` fields a
 - THEN a `nl-asset-assignment-consistency` violation is reported
 
 #### Scenario: Open uitgifte past offboarding completion flagged
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAssetChecksTest.php (testOpenAssignmentPastOverdueOffboardingCompletionViolates) (phpunit)
 
 - GIVEN an open AssetAssignment for an employee whose Offboarding index entry has a planned-completion date before the audit date
 - WHEN the audit runs
 - THEN a `nl-asset-inname-bij-offboarding` violation is reported
 
 #### Scenario: Rule passes vacuously without Offboarding objects
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAssetChecksTest.php (testOpenAssignmentPassesVacuouslyWithoutOffboardingObjects) (phpunit)
 
 - GIVEN a register in which no Offboarding schema or objects exist
 - WHEN the audit runs
@@ -242,6 +246,7 @@ The `ExpensesGroup` menu's `Vehicles`/`CarAssignments` children, the `Vehicles`/
 - THEN the three assets and two assignments exist exactly once
 
 #### Scenario: Exactly one seeded asset violation
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/RuleAuditServiceTest.php (testSeededAssetDataFlagsExactlyOneAssignmentConsistencyViolation, testSeededOffboardingJansenLastWorkingDayInTheFutureDoesNotFlagTheOpenTelefoonUitgifte) (phpunit)
 
 - GIVEN the seeded data
 - WHEN the audit runs
@@ -256,12 +261,14 @@ Every pre-existing `Asset` and `AssetAssignment` object SHALL be rewritten from 
 The rename in REQ-AST-001/REQ-AST-002 changed schema field names and enum values but, because OpenRegister's register-config seed import is create-only, never patches an object that already exists. Objects created before this change carry the old Dutch field names/enum values indefinitely unless something rewrites them. `AssetDialectMigrationService::migrate()` performs that rewrite for every existing `Asset`/`AssetAssignment` object, invoked by both the `MigrateAssetDialect` repair step (unconditional on upgrade, and on `occ maintenance:repair`) and the `occ humaniq:assets:migrate-dialect` command (on-demand re-run). It never deletes an object, and reports counts per schema: rows inspected, rewritten, already-current, and skipped-with-reason.
 
 #### Scenario: An old-dialect Asset is rewritten
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/AssetDialectMigrationServiceTest.php (testOldDialectAssetIsRewrittenIncludingStatus) (phpunit)
 
 - GIVEN an `Asset` object with `category: voertuig`, `status: uitgegeven`, and a `kenteken` field
 - WHEN the migration runs
 - THEN `category` becomes `vehicle`, `kenteken` is renamed to `licencePlate`, and the row is counted as rewritten
 
 #### Scenario: Re-running is a no-op
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/AssetDialectMigrationServiceTest.php (testSecondRunIsIdempotent) (phpunit)
 
 - GIVEN a run of the migration has already rewritten every reachable field on an object
 - WHEN the migration runs again
@@ -274,6 +281,7 @@ The rename in REQ-AST-001/REQ-AST-002 changed schema field names and enum values
 - THEN that object is left untouched and counted as skipped, with the unrecognised value recorded as the reason
 
 #### Scenario: A conflicting renamed-field pair is skipped, not guessed
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/AssetDialectMigrationServiceTest.php (testConflictingRenamedFieldValuesAreSkippedNotGuessed) (phpunit)
 
 - GIVEN an `AssetAssignment` object carrying both a retired field (e.g. `uitgifteBonSigned`) and its renamed replacement (`issueReceiptSigned`) with two DIFFERENT values
 - WHEN the migration runs
