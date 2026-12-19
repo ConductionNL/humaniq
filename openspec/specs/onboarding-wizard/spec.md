@@ -50,16 +50,19 @@ are explicitly out of scope.
 `configuration.x-openregister-lifecycle` on the schema declares `field: status`, `initial: aangenomen`, `terminal: [afgerond, geannuleerd]`, and transitions `contract_bevestigen` (aangenomen→contract_getekend), `gegevens_valideren` (contract_getekend→gegevens_gevalideerd), `gereed_melden` (gegevens_gevalideerd→gereed_eerste_werkdag), `starten` (gereed_eerste_werkdag→proeftijd_lopend), `afronden` (proeftijd_lopend→afgerond), `annuleren` (aangenomen|contract_getekend|gegevens_gevalideerd|gereed_eerste_werkdag|proeftijd_lopend→geannuleerd). Each forward transition's description documents its checklist gate (`contract_bevestigen`: contractSigned; `gegevens_valideren`: bsnValidated + ibanVerified; `gereed_melden`: widCheckDone + itProvisioned + pensioenAangemeld). **No transition carries a `requires:` guard** — gate enforcement stays in the audit rules because the active `humaniq-rule-compliance-enforcement` change owns write-time guard wiring for compliance-checked schemas.
 
 #### Scenario: Case walks the happy path
+@e2e exclude covered by OnboardingLifecycleDeclarationTest::testTheHappyPathEndsAfgerond, which walks the declared edges OpenRegister executes (phpunit)
 - **GIVEN** an `Onboarding` in status `aangenomen`
 - **WHEN** the actions `contract_bevestigen`, `gegevens_valideren`, `gereed_melden`, `starten`, `afronden` are executed in order via the OpenRegister lifecycle endpoint
 - **THEN** the object's `status` ends as `afgerond`
 
 #### Scenario: Illegal jump is rejected
+@e2e exclude covered by OnboardingLifecycleDeclarationTest::testNoEdgeJumpsFromAangenomenToProeftijdLopend: no declared edge, so OpenRegister has no transition to run (phpunit)
 - **GIVEN** a case in status `aangenomen`
 - **WHEN** the `starten` action is attempted
 - **THEN** OpenRegister rejects the transition (no `aangenomen→proeftijd_lopend` edge)
 
 #### Scenario: Cancellation from any pre-afgerond state
+@e2e exclude covered by OnboardingLifecycleDeclarationTest::testCancellationFromEveryOpenStateAndNotFromATerminal (phpunit)
 - **GIVEN** a case in status `gegevens_gevalideerd`
 - **WHEN** `annuleren` is executed
 - **THEN** status becomes `geannuleerd`; **AND** `annuleren` is not a declared edge from `afgerond` or `geannuleerd`
@@ -85,31 +88,37 @@ New auto-discovered provider `lib/Standards/Checks/NlOnboardingChecks.php` (impl
 3. **`nl-onboarding-loonheffingenverklaring`** — violates when `status` ∈ {`gereed_eerste_werkdag`, `proeftijd_lopend`, `afgerond`} and the resolved Employee lacks `loonheffingenVerklaringOnFile = true`; fail-closed when `employeeId` does not resolve at those statuses.
 
 #### Scenario: Overdue WID check flagged
+@e2e exclude covered by NlOnboardingChecksTest::testWidCheckViolatedWhenStartDateHasPassedAndNotDone and RuleAuditServiceTest::testSeededOnboardingDataFlagsExactlyOneWidCheckViolation (phpunit)
 - **GIVEN** the seed case `onboarding-visser` (startDate `2026-07-01`, `widCheckDone: false`, status `gegevens_gevalideerd`)
 - **WHEN** `occ humaniq:rules:audit` runs on any date after 2026-07-01
 - **THEN** a `nl-onboarding-wid-check` violation is reported for that case
 
 #### Scenario: Cancelled case never WID-flagged
+@e2e exclude covered by NlOnboardingChecksTest::testWidCheckNeverFlagsACancelledCase (phpunit)
 - **GIVEN** a case in status `geannuleerd` with `widCheckDone: false` and a past `startDate`
 - **WHEN** the audit runs
 - **THEN** no `nl-onboarding-wid-check` violation is reported for it
 
 #### Scenario: Proeftijd exceeding the fixed-term cap flagged
+@e2e exclude covered by NlOnboardingChecksTest::testProeftijdViolatedWhenFixedTermExceedsOneMonthCap and RuleAuditServiceTest::testOnboardingProeftijdViolatedWhenContractCapExceeded (phpunit)
 - **GIVEN** an Onboarding whose employee has a `temporary` EmploymentContract ending within 2 years, with `proeftijdEndDate` more than 1 month after `startDate`
 - **WHEN** the audit runs
 - **THEN** a `nl-onboarding-proeftijd-bewaking` violation is reported
 
 #### Scenario: Overdue running proeftijd flagged
+@e2e exclude covered by NlOnboardingChecksTest::testProeftijdViolatedWhenRunningAndPastEndDateUnclosed (phpunit)
 - **GIVEN** a case in status `proeftijd_lopend` with `proeftijdEndDate` in the past
 - **WHEN** the audit runs
 - **THEN** a `nl-onboarding-proeftijd-bewaking` violation is reported (a proeftijd must be explicitly closed via `afronden` or `annuleren`)
 
 #### Scenario: Missing loonheffingenverklaring blocks readiness
+@e2e exclude covered by NlOnboardingChecksTest::testLoonheffingenverklaringViolatedWhenReadyAndEmployeeLacksVerklaring and RuleAuditServiceTest::testOnboardingLoonheffingenverklaringViolatedWhenEmployeeMissingVerklaringAtReadyStatus (phpunit)
 - **GIVEN** a case in status `gereed_eerste_werkdag` whose resolved Employee has `loonheffingenVerklaringOnFile: false`
 - **WHEN** the audit runs
 - **THEN** a `nl-onboarding-loonheffingenverklaring` violation is reported
 
 #### Scenario: Seed data yields exactly one new violation
+@e2e exclude covered by RuleAuditServiceTest::testSeededOnboardingDataFlagsExactlyOneWidCheckViolation (phpunit)
 - **GIVEN** the seeded register (REQ-OBW-006)
 - **WHEN** the audit runs
 - **THEN** `onboarding-visser` flags `nl-onboarding-wid-check` and no other new-rule violation is reported; **AND** no pre-existing check regresses
@@ -140,6 +149,7 @@ New auto-discovered provider `lib/Standards/Checks/NlOnboardingChecks.php` (impl
 - **THEN** the new employee and the two cases exist exactly once
 
 #### Scenario: Completed case is clean
+@e2e exclude covered by RuleAuditServiceTest::testSeededOnboardingDataFlagsExactlyOneWidCheckViolation, whose afgerond onboarding-jansen adds no proeftijd or loonheffingenverklaring violation (phpunit)
 - **GIVEN** the seeded data
 - **WHEN** the audit runs
 - **THEN** `onboarding-jansen` reports no violation on any of the three new rules
