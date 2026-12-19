@@ -434,4 +434,16 @@ class TaxTablesAccessorsTest extends TestCase {
 		$this->expectExceptionMessage('ontbrekende parameter "specialRegimes.bogus".');
 		TaxTables::fromDocument($raw, 'test')->specialRegime('bogus');
 	}//end testASpecialRegimeThatIsNoGroupIsRefused()
+
+	/**
+	 * The shipped 2026 gebruikelijkloon norm is EUR 58.000,00, in cents.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/dga-payroll-mode/spec.md
+	 */
+	public function testTheShippedGebruikelijkloonNormIs58000Euro(): void {
+		self::assertSame(['jaarnormCents' => 5800000], TaxTables::load('nl-2026')->gebruikelijkloon());
+	}//end testTheShippedGebruikelijkloonNormIs58000Euro()
+
 }//end class
