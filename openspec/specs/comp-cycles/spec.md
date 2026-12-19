@@ -119,6 +119,7 @@ employee or the rules cannot be read, the approval SHALL be refused. This change
 duplicate approver-not-equal-proposer logic.
 
 #### Scenario: The proposer cannot approve their own adjustment
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Lifecycle/CompApproverRoleGuardTest.php (testTheProposerAndTheEmployeeNeverApprove) (phpunit)
 - **GIVEN** a CompAdjustment `proposed` by uid `alice`
 - **WHEN** `alice` attempts the `approve` transition
 - **THEN** the guard denies it and the status stays `proposed`
@@ -147,11 +148,13 @@ writes the salary — the write is imperative, REQ-COMP-006) and fail-closed (an
 `effectiveDate` denies). It SHALL be bound via `transitions.effectuate.requires`.
 
 #### Scenario: A future-dated adjustment cannot be effectuated yet
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Lifecycle/CompEffectiveDateGuardTest.php (testFutureEffectiveDateDenies) (phpunit)
 - **GIVEN** an `approved` CompAdjustment whose `effectiveDate` is tomorrow
 - **WHEN** the `effectuate` transition is attempted
 - **THEN** CompEffectiveDateGuard denies it with a clear message and the status stays `approved`
 
 #### Scenario: A due adjustment passes the date gate
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Lifecycle/CompEffectiveDateGuardTest.php (testTodayEffectiveDateAllows, testPastEffectiveDateAllows) (phpunit)
 - **GIVEN** an `approved` CompAdjustment whose `effectiveDate` is today or earlier
 - **WHEN** the `effectuate` transition is attempted
 - **THEN** the date guard allows the transition to `effective`
@@ -189,6 +192,7 @@ boundary `PayrollRunService::euros()` and `NlCaoChecks::minimumloonSchaalSatisfi
 - **THEN** the response is 404 and no salary is written and no transition occurs
 
 #### Scenario: Re-running effectuation is a no-op
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/CompAdjustmentServiceTest.php (testAlreadyEffectiveAdjustmentIsIdempotentNoOp) (phpunit)
 - **GIVEN** an adjustment already in status `effective`
 - **WHEN** `occ humaniq:comp:effectuate --cycle <id>` runs again
 - **THEN** the outcome skips it with a reason and the employee's `grossMonthlySalary` is unchanged
@@ -203,11 +207,13 @@ precedent), and SHALL load the band via the audit context rather than per-object
 `payroll.runsById` enrichment precedent).
 
 #### Scenario: A proposal above the band maximum violates
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/CompChecksTest.php (testAboveMaxRaisesMandatoryViolation) (phpunit)
 - **GIVEN** a `proposed` CompAdjustment with `proposedSalary` 500000 and a target band whose `maxSalary` is 420000
 - **WHEN** the audit runs
 - **THEN** a `comp-adjustment-within-band` violation is reported for that adjustment
 
 #### Scenario: A band-less proposal is out of scope
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/CompChecksTest.php (testNullTargetBandIsVacuous) (phpunit)
 - **GIVEN** a CompAdjustment with `targetBandId` null
 - **WHEN** the audit runs
 - **THEN** the within-band rule reports no violation for it

@@ -66,21 +66,25 @@ TBD - created by archiving change stagiair-bbl-admin. Update Purpose after archi
 `lib/Standards/rules/labour.json` SHALL gain `nl-bpv-overeenkomst-vereist` (domain `labour`, jurisdiction `NL`, framework `hr-stagiair`, severity `mandatory`, `machineCheckable: true`): a `Stagiair` whose `startDate` has passed and whose `bpvOvereenkomstOndertekend` is not `true`, OR an `EmploymentContract` with `type: bbl` whose `startDate` has passed and whose `bpvOvereenkomstOndertekend` is not `true`, SHALL be reported as a violation. A `Stagiair`/`EmploymentContract` whose `startDate` has not yet passed, or whose `bpvOvereenkomstOndertekend` is `true`, SHALL pass. An `EmploymentContract` with any `type` other than `bbl` SHALL pass vacuously regardless of its `bpvOvereenkomstOndertekend` value.
 
 #### Scenario: An unsigned BPV past the start date is flagged
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlStagiairChecksTest.php (testRealRuleEngineFiresMandatoryStagiairViolation) (phpunit)
 - **GIVEN** a `Stagiair` with `startDate` in the past and `bpvOvereenkomstOndertekend: false`
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** the record is reported with an `nl-bpv-overeenkomst-vereist` violation at severity `mandatory`
 
 #### Scenario: A signed BPV passes
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlStagiairChecksTest.php (testStagiairPassAndViolationOnStartedPlacement) (phpunit)
 - **GIVEN** the same `Stagiair` with `bpvOvereenkomstOndertekend: true`
 - **WHEN** the audit runs
 - **THEN** no `nl-bpv-overeenkomst-vereist` violation is reported for that record
 
 #### Scenario: A future-dated placement is not yet checked
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlStagiairChecksTest.php (testStagiairFutureStartDateIsVacuous) (phpunit)
 - **GIVEN** a `Stagiair` with `startDate` 30 days from today and `bpvOvereenkomstOndertekend: false`
 - **WHEN** the audit runs
 - **THEN** no `nl-bpv-overeenkomst-vereist` violation is reported (the placement has not started)
 
 #### Scenario: A non-bbl contract is never checked by this rule
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlStagiairChecksTest.php (testNonBblContractIsNeverChecked) (phpunit)
 - **GIVEN** a `permanent`-type `EmploymentContract` with `bpvOvereenkomstOndertekend` left null
 - **WHEN** the audit runs
 - **THEN** `nl-bpv-overeenkomst-vereist` does not evaluate it — the rule's `EmploymentContract` branch is guarded to `type: bbl` only

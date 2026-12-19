@@ -45,6 +45,7 @@ scope.
 - THEN no `nl-signaal-contract-verloopt` violation is reported for either contract
 
 #### Scenario: Expired and far-future contracts stay silent
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlSignalChecksTest.php (testContractVerloeptSatisfiedAtDaySixtyOneOutsideWindow, testContractVerloeptSatisfiedWhenAlreadyExpired) (phpunit)
 
 - GIVEN a temporary contract that ended last month and another ending 120 days from today
 - WHEN the audit runs
@@ -61,12 +62,14 @@ scope.
 - THEN an `nl-aanzegtermijn-bewaking` violation at severity `mandatory` is reported (deadline 2026-07-01 passed without aanzegging)
 
 #### Scenario: Timely aanzegging passes
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlSignalChecksTest.php (testAanzegtermijnSatisfiedWhenAanzegdOnIsTimely) (phpunit)
 
 - GIVEN the same contract with `aanzegdOn: "2026-06-25"`
 - WHEN the audit runs
 - THEN no `nl-aanzegtermijn-bewaking` violation is reported
 
 #### Scenario: Short fixed terms are out of scope
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlSignalChecksTest.php (testAanzegtermijnSatisfiedForShortFixedTermUnderSixMonths) (phpunit)
 
 - GIVEN a temporary contract of five months whose deadline would have passed
 - WHEN the audit runs
@@ -93,6 +96,7 @@ A NEW provider `lib/Standards/Checks/NlSignalChecks.php` SHALL register both pre
 - THEN `enforceableRules` includes both new rule ids and the catalogue version reads the bumped `RuleCatalogue::VERSION`
 
 #### Scenario: Sibling awareness comes from the context, not re-querying
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlSignalChecksTest.php (testContractVerloeptSatisfiedWhenOpenEndedSuccessorExists) (phpunit)
 
 - GIVEN two contracts for one employee evaluated by the successor predicate
 - WHEN the predicate runs
