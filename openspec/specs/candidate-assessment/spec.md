@@ -43,6 +43,7 @@ application's status.
 Rows: `dm-vacancy-matching` (humaniq matrix), changelog https://klant.afas.nl/update/profit-8/hrm.
 
 #### Scenario: A colleague fits an open role
+@e2e exclude covered by tests/Unit/Service/VacancyMatchServiceTest.php::testAnEmployeeCountsOnlyCurrentCompetences (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a vacancy requiring competences `loonheffing` and `excel-gevorderd`, and an
   employee holding a current `loonheffing` competence only
 - **WHEN** an HR adviser opens the vacancy's matches
