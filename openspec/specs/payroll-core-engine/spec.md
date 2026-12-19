@@ -183,10 +183,14 @@ After this change both rules count as enforced in the audit coverage.
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** an `nl-engine-table-version` violation is reported for that run
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlEngineChecksTest.php::testEngineRunWithNonExistentTableVersionViolates (phpunit): a computation, audit rule or documentation check with no screen of its own
+
 #### Scenario: Hand-entered records stay out of scope
 - **GIVEN** the pre-existing seeded PayrollRun and Payslip (null `engineVersion`/`payrollRunId`)
 - **WHEN** the audit runs
 - **THEN** neither new rule reports a violation for them
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlEngineChecksTest.php::testHandEnteredRunWithoutEngineVersionIsVacuouslyCompliant and tests/Unit/Standards/Checks/NlEngineChecksTest.php::testHandEnteredPayslipWithoutPayrollRunIdIsVacuouslyCompliant (phpunit): a computation, audit rule or documentation check with no screen of its own
 
 ### Requirement: The run pages SHALL drive creation and (re)calculation through ONE guarded endpoint (REQ-PCE-008)
 
@@ -231,11 +235,15 @@ idempotency, draft-only recalculation, orphan cleanup, skip reasons and total ro
 - **THEN** every golden fixture reproduces its expected components exactly and the balancing
   invariant holds for all fixtures
 
+@e2e exclude covered by tests/Unit/Payroll/PayrollCalculatorTest.php::testGoldenFixturesReproduceExpectedComponentsExactly and tests/Unit/Payroll/BalancingInvariantTest.php::testNetEquationHoldsCentsExactAcrossAllFixtures (phpunit): a computation, audit rule or documentation check with no screen of its own
+
 #### Scenario: Tables/corpus divergence fails the build
 - **GIVEN** a hypothetical edit setting the tables' Zvw werkgeversheffing to 6,50 while the corpus
   rule still states 6,10
 - **WHEN** the invariant test runs
 - **THEN** it fails naming the diverging parameter
+
+@e2e exclude covered by tests/Unit/Payroll/BalancingInvariantTest.php::testTablesAgreeWithTheExistingCorpusRuleStatements (phpunit): a computation, audit rule or documentation check with no screen of its own
 
 ### Requirement: The engine SHALL ship a prominent non-certification disclaimer (REQ-PCE-010)
 
@@ -252,3 +260,5 @@ loonadministrateur. Honesty is a feature: the disclaimer is a requirement, not a
 - **WHEN** `README.md` is read after this change
 - **THEN** it contains the non-certification statement, the engineVersion traceability note, the
   official-test-set gap and the named MVP limitations
+
+@e2e exclude covered by tests/Unit/Settings/PayrollEngineDisclaimerTest.php::testTheDisclaimerIsPresentAndComplete (phpunit): a computation, audit rule or documentation check with no screen of its own
