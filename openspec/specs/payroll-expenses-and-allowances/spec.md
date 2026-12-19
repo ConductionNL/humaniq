@@ -16,6 +16,7 @@ for the payroll route.
 Rows: `exp-reimburse-in-pay` (humaniq matrix).
 
 #### Scenario: A train ticket on the payslip
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testClaimsAndAllowancesArePaidThroughThePayslip (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an approved 27.40 train claim with the payroll route, approved on 12 May 2026
 - **WHEN** a payroll officer calculates the 2026-05 run
 - **THEN** the employee's payslip shows a reimbursement of 27.40 and a net pay 27.40 higher,
@@ -48,6 +49,7 @@ An allowance whose norm is unverified SHALL NOT be paid, and the payslip SHALL s
 Rows: `exp-fixed-allowances` (humaniq matrix).
 
 #### Scenario: A home-working allowance within the norm
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testClaimsAndAllowancesArePaidThroughThePayslip (19.60 untaxed for 8 days at 2.45, added to net) (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an active home-working allowance of 8 days a month at the day norm, untaxed under
   a targeted exemption
 - **WHEN** the payroll officer calculates the month's run
