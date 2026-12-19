@@ -55,6 +55,7 @@ when it is itself below the minimum. Free-text answers SHALL be shown overall on
 Rows: `tal-surveys` (humaniq matrix).
 
 #### Scenario: A small team stays anonymous
+@e2e exclude covered by SurveyServiceTest::testASmallTeamStaysAnonymous (phpunit)
 - **GIVEN** a closed survey with minimum group size 5 and responses from Finance (7), HR (5)
   and Legal (2)
 - **WHEN** an HR adviser opens the results
