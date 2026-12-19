@@ -19,6 +19,8 @@ humaniq SHALL NOT introduce any `IdentityProvider`, `AuthenticationContext`, `Se
 - **WHEN** this change is read as its replacement
 - **THEN** none of those registers, the login façade, the fraud-scoring engine, or the hash-chained audit ledger are carried forward into humaniq
 
+@e2e exclude covered by tests/Unit/Settings/AuthenticationPlatformLayerTest.php::testTheObsoleteDraftsSchemasAreNotCarriedForward (phpunit): a register scan or documentation check, no browser needed
+
 ### Requirement: DigiD, Yivi and eHerkenning federation SHALL be delivered by the named Nextcloud platform apps against a national broker (REQ-AUTH-002)
 
 humaniq's documentation SHALL name `user_saml` (SAML 2.0 — the transport for DigiD and eHerkenning via the Logius broker) and `user_oidc` (OIDC/OAuth2 — the transport for a Yivi-compatible broker, or an OIDC-fronted DigiD/eHerkenning broker) as the Nextcloud apps that deliver this federation, configured by the Nextcloud instance administrator entirely outside humaniq's install/deploy footprint. Once either backend authenticates a person, humaniq SHALL require no additional humaniq-side configuration, certificate, or setup step — it consumes the resulting authenticated `\OCP\IUser` exactly as it consumes a password-authenticated one.
@@ -33,6 +35,8 @@ humaniq's documentation SHALL name `user_saml` (SAML 2.0 — the transport for D
 - **WHEN** it describes how DigiD/Yivi/eHerkenning are enabled
 - **THEN** it names `user_saml` and `user_oidc` as the configured Nextcloud apps and the Logius/eIDAS or Yivi-compatible broker as the federated IdP, not an humaniq-built equivalent
 
+@e2e exclude covered by tests/Unit/Settings/AuthenticationPlatformLayerTest.php::testTheDocumentationNamesTheRealNextcloudApps (phpunit): a register scan or documentation check, no browser needed
+
 ### Requirement: humaniq SHALL NOT build an app-local assurance-level or step-up mechanism unless a genuine sensitive self-service write action exists and a platform assurance signal is verified (REQ-AUTH-003)
 
 humaniq SHALL NOT introduce a mid-session assurance-level, step-up, or re-authentication mechanism (as the obsolete draft's `AuthenticationContext`/`Session.assuranceLevel` design proposed) unless both of the following hold at proposal time: (a) a genuine humaniq self-service action exists that writes a sensitive field (e.g. an employee-editable bank-details or BSN field) rather than merely reading one, and (b) a concrete, verified mechanism exists by which `user_saml` or `user_oidc` exposes an assurance/LoA signal that humaniq could read for the authenticated session. As of this change, condition (a) is false — `mijn-hr-self-service`'s `MijnLoonstroken` page is read-only and `Employee.iban`/`tenaamstelling` (`payroll-sepa-netpay-shillinq`) have no self-service edit surface — and condition (b) has not been verified.
@@ -46,6 +50,8 @@ humaniq SHALL NOT introduce a mid-session assurance-level, step-up, or re-authen
 - **GIVEN** a future proposal adding a self-service write over a sensitive Employee field
 - **WHEN** its author checks this requirement
 - **THEN** they find the exact two-part condition (sensitive write action exists; platform assurance signal verified) needed before building any step-up mechanism, rather than a blanket prohibition or a pre-built schema to extend
+
+@e2e exclude covered by tests/Unit/Settings/AuthenticationPlatformLayerTest.php::testTheStepUpTriggerIsTheDocumentedTwoPartCondition (phpunit): a register scan or documentation check, no browser needed
 
 #### Scenario: Current self-service surface is confirmed read-only for sensitive data
 - **GIVEN** the `mijn-hr-self-service` and `payroll-sepa-netpay-shillinq` specs at HEAD
