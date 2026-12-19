@@ -41,9 +41,13 @@ A new fragment `lib/Settings/register.d/hr-ats.json` (`x-humaniq-fragment: hr-at
 - **WHEN** the `sluiten` action is attempted
 - **THEN** OpenRegister rejects the transition (`sluiten` is only declared from `gepubliceerd`)
 
+@e2e exclude covered by tests/Unit/Settings/SignalRuleSeverityTest.php::testAVacancyPublishesAndClosesAndTheDetailPageOffersExactlyThoseEdges (phpunit): an audit rule or declaration asserted without a browser
+
 #### Scenario: Incomplete vacancy rejected
 - **WHEN** a Vacancy is written without `title`
 - **THEN** OpenRegister schema validation rejects it (required-property violation)
+
+@e2e exclude covered by tests/Unit/Settings/SignalRuleSeverityTest.php::testAVacancyPublishesAndClosesAndTheDetailPageOffersExactlyThoseEdges (phpunit): an audit rule or declaration asserted without a browser
 
 ### Requirement: The manifest SHALL add the `Onboarding & ATS` menu group with the exact coordination tuple (REQ-RCV-002)
 
@@ -66,9 +70,13 @@ The manifest SHALL add, under the group: `Vacancies` (index over `Vacancy`, rout
 - **WHEN** the user executes Publiceren
 - **THEN** the page reflects status `gepubliceerd` and offers Sluiten
 
+@e2e exclude covered by tests/Unit/Settings/SignalRuleSeverityTest.php::testAVacancyPublishesAndClosesAndTheDetailPageOffersExactlyThoseEdges (phpunit): an audit rule or declaration asserted without a browser
+
 #### Scenario: No invented edges
 - **WHEN** the manifest's `lifecycleActions.transitions` for `VacancyDetail` are compared to the `x-openregister-lifecycle` in `lib/Settings/register.d/hr-ats.json`
 - **THEN** they match action-for-action (`publiceren`/`sluiten`, same from/to) with no additional action
+
+@e2e exclude covered by tests/Unit/Settings/SignalRuleSeverityTest.php::testAVacancyPublishesAndClosesAndTheDetailPageOffersExactlyThoseEdges (phpunit): an audit rule or declaration asserted without a browser
 
 ### Requirement: Seed data SHALL provide one published vacancy (REQ-RCV-004)
 
