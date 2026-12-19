@@ -114,6 +114,7 @@ duplicate; `required` SHALL include toRunId, toPeriod, administrationId, generat
 SHALL write via OpenRegister's ObjectService (register `hrmq`).
 
 #### Scenario: Regenerating the same run pair updates one report
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/PayrollMutationServiceTest.php (testPersistIsIdempotentPerRunPair) (phpunit)
 - **GIVEN** a persisted report for `(fromRunId=R1, toRunId=R2)`
 - **WHEN** the report is generated again for the same pair with `--persist`
 - **THEN** the existing report is updated in place and no second `PayrollMutationReport` exists for
@@ -128,6 +129,7 @@ refuse the diff if their `administrationId` differ (a cross-administration compa
 — occ: `failed` outcome with a clear message; endpoint: HTTP 400).
 
 #### Scenario: Prior period of the same administration is auto-resolved
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/PayrollMutationServiceTest.php (testPriorRunIsTheFirstLatestEarlierRunOfTheAdministration, testAutoResolvesClosestPriorPeriodOfSameAdministration) (phpunit)
 - **GIVEN** administration ADM-001 has runs for 2026-01, 2026-02 and 2026-03
 - **WHEN** `humaniq:payroll:mutations --to <2026-03 run>` runs
 - **THEN** the report compares the 2026-02 run against the 2026-03 run
@@ -148,6 +150,7 @@ persisted report SHALL be null/empty. A first run SHALL be produced and persista
 input, not an error.
 
 #### Scenario: The first run of an administration diffs against nothing
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/PayrollMutationServiceTest.php (testFirstRunHasEveryEmployeeEnteredWithZeroBaseline) (phpunit)
 - **GIVEN** administration ADM-050 whose only run is 2026-01 (no earlier period)
 - **WHEN** `humaniq:payroll:mutations --to <2026-01 run> --persist` runs
 - **THEN** every employee is classified `entered` with `before = 0`, `totalWageCostDelta` equals the
@@ -167,6 +170,7 @@ table), both admin-scoped under the Payroll nav group, and a `PayrollRunDetail` 
 `npm run check:manifest` MUST pass.
 
 #### Scenario: A non-admin caller is refused
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Controller/PayrollControllerMutationsGoldenTest.php (testCallerOutsidePayrollIs403BeforeAnyLookup) (phpunit)
 - **GIVEN** an authenticated non-admin/non-HR user
 - **WHEN** they POST `/api/payroll/mutations` with a valid `toRunId`
 - **THEN** the response is 403 and no report is generated or persisted
@@ -186,6 +190,7 @@ cents deltas, the first-run all-entered path, the idempotent `(fromRunId, toRunI
 same-administration guard.
 
 #### Scenario: The worked-example fixture reproduces the run-level deltas
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/PayrollMutationServiceTest.php (testWorkedExampleRollsUpToExpectedRunLevelDeltas, testFirstRunHasEveryEmployeeEnteredWithZeroBaseline, testPersistIsIdempotentPerRunPair, testCrossAdministrationPairIsRefused) (phpunit)
 - **WHEN** `composer test` (or `vendor/bin/phpunit`) runs
 - **THEN** the service test asserts the worked example's exact run-level deltas and per-employee
   classifications, the first-run path, the idempotent upsert and the cross-administration refusal
