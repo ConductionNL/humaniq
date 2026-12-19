@@ -282,11 +282,6 @@ class NlPackTest extends TestCase {
 	}//end testAnUnknownJurisdictionIsRejected()
 
 	/**
-	 * The bundled NL pack.
-	 *
-	 * @return JurisdictionPack
-	 */
-	/**
 	 * The AOW-age switch is data: an ageReached binding at month granularity on
 	 * the tables' AOW-leeftijd, a match that picks the bracket set, and the
 	 * aow-age vector (born 1959-03-15, period 2026-06) pinned to 291,42 / 3.508,58.
@@ -313,6 +308,11 @@ class NlPackTest extends TestCase {
 		$this->assertDoesNotMatchRegularExpression('/function\s+\w*aow/i', (string)file_get_contents(dirname(__DIR__, 3) . '/lib/Payroll/Dsl/PackInterpreter.php'));
 	}//end testTheAowAgeSwitchIsATableSetSelection()
 
+	/**
+	 * The bundled NL pack.
+	 *
+	 * @return JurisdictionPack
+	 */
 	private function pack(): JurisdictionPack {
 		return (new PackRepository())->resolve('NL', '2026-02');
 	}//end pack()
