@@ -43,11 +43,13 @@ out of scope.
 `lib/Settings/register.d/hr-onboarding.json` (existing fragment, `x-humaniq-fragment: hr-onboarding`) SHALL gain a second schema **`Offboarding`** as a sibling of `Onboarding` (slug `Offboarding`, icon `AccountMinus`, version `0.1.0`, `x-schema-org: schema:Action`) with properties: `employeeId` (string, format uuid, `$ref: Employee`), `lastWorkingDay` (string, format date), `reason` (enum `opzegging-werknemer|opzegging-werkgever|einde-contract|pensioen|overlijden|vso`), `status` (enum `aangekondigd|afronding_gepland|eindafrekening_gereed|afgerond|geannuleerd`, default `aangekondigd`), `exitGesprekDone` (string, format date, nullable), checklist booleans `assetsIngeleverd`, `toegangIngetrokken`, `verlofsaldoUitbetaald`, `vakantiegeldAfgerekend`, `getuigschriftVerstrekt` (all default false), `transitievergoedingBedrag` (number, nullable), `notes` (string, nullable). `required: [employeeId, lastWorkingDay, reason, status]`. The existing register Repair import picks the extended fragment up without code changes.
 
 #### Scenario: Schema validates a complete case
+@e2e exclude covered by OffboardingLifecycleDeclarationTest::testACompleteCaseValidatesWithItsDefaults (phpunit)
 - **GIVEN** the imported hrmq register
 - **WHEN** an object `{employeeId: "00000000-0000-0000-0000-000000000000", lastWorkingDay: "2026-09-30", reason: "opzegging-werknemer"}` is created
 - **THEN** creation succeeds with `status` defaulted to `aangekondigd` and the five checklist/eindafrekening booleans defaulted to `false`
 
 #### Scenario: Unknown reason rejected
+@e2e exclude covered by OffboardingLifecycleDeclarationTest::testAnUnknownReasonIsRejected (phpunit)
 - **WHEN** an object is written with `reason: "not-a-reason"`
 - **THEN** OpenRegister schema validation rejects it (enum mismatch)
 

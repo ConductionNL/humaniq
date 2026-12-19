@@ -170,4 +170,48 @@ class OffboardingLifecycleDeclarationTest extends TestCase {
 			$severity
 		);
 	}//end testTheGetuigschriftRuleIsRecommendedNotMandatory()
+
+	/**
+	 * A complete case validates once the schema's declared defaults are
+	 * applied: status aangekondigd and the five checklist/eindafrekening
+	 * booleans false.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/offboarding-wizard/spec.md
+	 */
+	public function testACompleteCaseValidatesWithItsDefaults(): void {
+		$schema = \OCA\Humaniq\Tests\Unit\Support\RegisterSchemaValidator::schema('Offboarding');
+		$case = ['employeeId' => '00000000-0000-0000-0000-000000000000', 'lastWorkingDay' => '2026-09-30', 'reason' => 'opzegging-werknemer'];
+
+		$defaults = [];
+		foreach ($schema['properties'] as $name => $property) {
+			if (array_key_exists('default', $property) === true) {
+				$defaults[$name] = $property['default'];
+			}
+		}
+
+		self::assertSame('aangekondigd', $defaults['status']);
+		$booleans = ['assetsIngeleverd', 'toegangIngetrokken', 'verlofsaldoUitbetaald', 'vakantiegeldAfgerekend', 'getuigschriftVerstrekt'];
+		foreach ($booleans as $flag) {
+			self::assertFalse($defaults[$flag], $flag . ' defaults to false');
+		}
+
+		self::assertSame([], \OCA\Humaniq\Tests\Unit\Support\RegisterSchemaValidator::errors('Offboarding', array_merge($defaults, $case)));
+	}//end testACompleteCaseValidatesWithItsDefaults()
+
+	/**
+	 * An undeclared reason is an enum violation.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/offboarding-wizard/spec.md
+	 */
+	public function testAnUnknownReasonIsRejected(): void {
+		$case = ['employeeId' => '00000000-0000-0000-0000-000000000000', 'lastWorkingDay' => '2026-09-30', 'status' => 'aangekondigd'];
+
+		self::assertNotSame([], \OCA\Humaniq\Tests\Unit\Support\RegisterSchemaValidator::errors('Offboarding', array_merge($case, ['reason' => 'not-a-reason'])));
+		self::assertSame([], \OCA\Humaniq\Tests\Unit\Support\RegisterSchemaValidator::errors('Offboarding', array_merge($case, ['reason' => 'vso'])), 'control: a declared reason passes');
+	}//end testAnUnknownReasonIsRejected()
+
 }//end class
