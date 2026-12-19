@@ -92,4 +92,24 @@ class AppInfoTest extends TestCase {
 		);
 	}
 
+
+	/**
+	 * The manifest depends on OpenRegister, so info.xml's dependencies block says so.
+	 *
+	 * App-info.xsd has no cross-app dependency element, so the block documents it
+	 * in a comment; this pins that the comment is inside <dependencies>.
+	 *
+	 * @spec openspec/specs/beta-alignment/spec.md
+	 *
+	 * @return void
+	 */
+	public function testTheOpenRegisterDependencyIsDocumentedInInfoXml(): void {
+		$manifest = json_decode((string)file_get_contents(__DIR__ . '/../../src/manifest.json'), true);
+		$this->assertContains('openregister', $manifest['dependencies']);
+
+		$xml = (string)file_get_contents(__DIR__ . '/../../appinfo/info.xml');
+		$this->assertSame(1, preg_match('#<dependencies>(.*?)</dependencies>#s', $xml, $block));
+		$this->assertMatchesRegularExpression('#<!--[^>]*OpenRegister#', $block[1]);
+	}//end testTheOpenRegisterDependencyIsDocumentedInInfoXml()
+
 }

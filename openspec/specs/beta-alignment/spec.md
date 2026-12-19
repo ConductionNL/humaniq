@@ -36,6 +36,7 @@ Any external app dependency the product page or docs assert SHALL be declared in
 `appinfo/info.xml`, and any dependency declared in `appinfo/info.xml` SHALL be verifiable in code.
 
 #### Scenario: OpenRegister dependency is declared
+@e2e exclude covered by tests/Unit/AppInfoTest.php::testTheOpenRegisterDependencyIsDocumentedInInfoXml (phpunit): src/manifest.json depends on openregister and info.xml's <dependencies> block carries the explanatory OpenRegister comment
 - **WHEN** `src/manifest.json` declares `"dependencies": ["openregister"]` and Humaniq's Vue pages
   read/write the OpenRegister object store directly
 - **THEN** `humaniq/appinfo/info.xml`'s `<dependencies>` block documents the OpenRegister dependency
