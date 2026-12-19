@@ -169,6 +169,7 @@ SHALL expose a `MijnGebruikelijkLoon` self-service page under `MijnHrGroup`, `vi
 `administrationMode: dga_single_person`, rendering the verdict without requiring `occ humaniq:rules:audit`.
 
 #### Scenario: A below-norm DGA sees a warning without running occ
+@e2e exclude covered by PayrollControllerDgaStatusTest::testBelowNormUnjustifiedDgaReturnsMetFalse (4200000 / 5800000 / met false / justification null) (phpunit)
 - **GIVEN** a caller whose own `Employee` record has `isDga: true`, `grossMonthlySalary: 3500.00` (annualised
   €42.000, below the €58.000 norm), and no `gebruikelijkloonJustification`
 - **WHEN** they call `GET /api/payroll/dga-status`
@@ -189,6 +190,7 @@ SHALL expose a `MijnGebruikelijkLoon` self-service page under `MijnHrGroup`, `vi
   response alone, and the `MijnGebruikelijkLoon` page's warning banner stays hidden
 
 #### Scenario: The status is computed fresh, never persisted
+@e2e exclude covered by PayrollControllerDgaStatusTest::testTheStatusIsComputedFreshOnEveryCall (the fake ObjectService throws on any write) (phpunit)
 - **GIVEN** a below-norm DGA caller
 - **WHEN** `GET /api/payroll/dga-status` is called twice, with `Employee.grossMonthlySalary` raised above the
   norm threshold between calls
