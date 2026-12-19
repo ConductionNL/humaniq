@@ -98,6 +98,7 @@ schema version SHALL bump to `0.2.0`. Hand-entered runs (all existing seeds) kee
 and remain valid.
 
 #### Scenario: A hand-entered run is untouched by the engine contract
+@e2e exclude covered by tests/Unit/Settings/HandEnteredPayrollRunSeedTest.php::testTheSeededRunsAreUntouchedByTheEngineContract (phpunit): every seeded run validates with null calculatedAt/engineVersion and raises no engine finding; no browser needed
 - **GIVEN** the existing seeded PayrollRun objects
 - **WHEN** the register re-imports and `occ humaniq:rules:audit` runs
 - **THEN** the seeds validate with null `calculatedAt`/`engineVersion` and no new violations appear
