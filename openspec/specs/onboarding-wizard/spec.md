@@ -149,6 +149,7 @@ New auto-discovered provider `lib/Standards/Checks/NlOnboardingChecks.php` (impl
 `lib/Settings/register.d/hr-seed.json` gains one new-hire Employee seed (`employee-visser`, `startDate: 2026-07-01`, `identityDocumentVerified: false`, `loonheffingenVerklaringOnFile: false`) and two Onboarding seeds referencing employees by slug (the Timesheet `employeeId` mechanism): `onboarding-visser` (status `gegevens_gevalideerd`, `startDate: 2026-07-01`, `proeftijdEndDate: 2026-08-01`, `contractSigned`/`bsnValidated`/`ibanVerified` true, `widCheckDone`/`itProvisioned`/`pensioenAangemeld` false — mid-flow, WID overdue → exactly one violation) and `onboarding-jansen` (status `afgerond`, `startDate: 2024-01-01`, `proeftijdEndDate: 2024-02-01`, all six checklist fields true, `widCheckDate: 2023-12-28` — clean historical case for the existing `employee-jansen`). All identifiers are obvious placeholders. `NlOnboardingChecks` seeds no provider objects: a self-contained sample cannot carry a resolvable `employeeId`.
 
 #### Scenario: Idempotent seed
+@e2e exclude covered by SeedIdempotencyTest::testEverySeedObjectCarriesASchemaAndASlug and ::testNoSlugIsSeededTwiceForOneSchema (OpenRegister's seed import finds each seed by schema + slug, so a second run updates instead of creating) (phpunit)
 - **WHEN** the register Repair import runs twice
 - **THEN** the new employee and the two cases exist exactly once
 

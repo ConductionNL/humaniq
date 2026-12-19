@@ -150,7 +150,7 @@ via the exemption gate), and one over the norm with `wntUitzonderingReden: null`
 branch). Every pre-existing seeded `Employee` SHALL keep `wntTopfunctionaris: false`.
 
 #### Scenario: Idempotent seed
-
+@e2e exclude covered by SeedIdempotencyTest::testEverySeedObjectCarriesASchemaAndASlug and ::testNoSlugIsSeededTwiceForOneSchema (OpenRegister's seed import finds each seed by schema + slug, so a second run updates instead of creating) (phpunit)
 - **WHEN** the register Repair import runs twice
 - **THEN** all three new `Employee` and `WntDisclosure` seed pairs exist exactly once
 

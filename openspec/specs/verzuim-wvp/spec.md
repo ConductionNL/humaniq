@@ -125,6 +125,7 @@ Seed data SHALL exercise recovery, an overdue milestone, and an approaching 42-w
 `lib/Settings/register.d/hr-seed.json` gains the three SickLeaveCase objects from design.md: `sickcase-jansen-flu` (recovered 4-day case, wachtdag true, milestones null), `sickcase-devries-week7` (open, probleemanalyse overdue → mandatory; plan van aanpak approaching → advisory), `sickcase-bakker-longterm` (open ~week 41, probleemanalyse/plan van aanpak done on time, 42-wekenmelding approaching → advisory). All Due values are exact `firstSickDay + 6/8/42/52 weeks` derivations (zero derivation violations on the seeds) and all references stay obvious slug-style placeholders matching the existing seed employees.
 
 #### Scenario: Idempotent seed
+@e2e exclude covered by SeedIdempotencyTest::testEverySeedObjectCarriesASchemaAndASlug and ::testNoSlugIsSeededTwiceForOneSchema (OpenRegister's seed import finds each seed by schema + slug, so a second run updates instead of creating) (phpunit)
 - **WHEN** the register Repair import runs twice
 - **THEN** the three cases exist exactly once
 

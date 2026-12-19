@@ -80,5 +80,6 @@ Time-rot is accepted and documented: the month-window sum is demonstrably non-em
 - **THEN** the degroot case and the July leave request contribute zero violations, and no pre-existing check regresses
 
 #### Scenario: Idempotent seed
+@e2e exclude covered by SeedIdempotencyTest::testEverySeedObjectCarriesASchemaAndASlug and ::testNoSlugIsSeededTwiceForOneSchema (OpenRegister's seed import finds each seed by schema + slug, so a second run updates instead of creating) (phpunit)
 - **WHEN** the register Repair import runs twice
 - **THEN** the new case and the new leave request exist exactly once

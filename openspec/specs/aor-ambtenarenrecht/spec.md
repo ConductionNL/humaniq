@@ -101,7 +101,7 @@ both satisfied, and one `ambtenarenwet` `Employee` with `ambtseedAfgelegdOp: nul
 `publicSectorRegime` unset (null).
 
 #### Scenario: Idempotent seed
-
+@e2e exclude covered by SeedIdempotencyTest::testEverySeedObjectCarriesASchemaAndASlug and ::testNoSlugIsSeededTwiceForOneSchema (OpenRegister's seed import finds each seed by schema + slug, so a second run updates instead of creating) (phpunit)
 - **WHEN** the register Repair import runs twice
 - **THEN** all three new `Employee` seeds exist exactly once
 

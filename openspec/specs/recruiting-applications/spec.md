@@ -129,6 +129,7 @@ Each predicate is side-effect free and keyed by its corpus rule id.
 `lib/Settings/register.d/hr-seed.json` SHALL gain the three Application objects from design.md, all referencing `vacancy-vue-developer` and carrying placeholder PII only — the seeds are obvious placeholders (Voorbeeld names, `example.org` addresses, nil-UUID file refs): `application-voorbeeld-nieuw` (Jan Voorbeeld, `voorbeeld@example.org`, status `nieuw`, cvFile nil UUID), `application-voorbeeld-afgewezen` (status `afgewezen`, rejectedDate `2026-06-01`, retentionExpiryDate `2026-06-29` — exact +28-day derivation, past the reference audit date → the mandatory violation), `application-voorbeeld-aangenomen` (status `aangenomen`, no retention fields).
 
 #### Scenario: Idempotent seed
+@e2e exclude covered by SeedIdempotencyTest::testEverySeedObjectCarriesASchemaAndASlug and ::testNoSlugIsSeededTwiceForOneSchema (OpenRegister's seed import finds each seed by schema + slug, so a second run updates instead of creating) (phpunit)
 - **WHEN** the register Repair import runs twice
 - **THEN** the three applications exist exactly once
 

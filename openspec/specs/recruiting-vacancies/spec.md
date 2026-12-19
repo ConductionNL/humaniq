@@ -83,6 +83,7 @@ The manifest SHALL add, under the group: `Vacancies` (index over `Vacancy`, rout
 `lib/Settings/register.d/hr-seed.json` SHALL gain `vacancy-vue-developer` (title "Medior Vue-developer", department "Engineering", status `gepubliceerd`, publishedDate `2026-06-15`, closingDate `2026-08-31`, placeholder description) — the anchor object the three seeded applications (spec'd in `recruiting-applications`) reference via `vacancyId`. The seed is an obvious placeholder (no real vacancy content) and imports idempotently via the register Repair step.
 
 #### Scenario: Idempotent seed
+@e2e exclude covered by SeedIdempotencyTest::testEverySeedObjectCarriesASchemaAndASlug and ::testNoSlugIsSeededTwiceForOneSchema (OpenRegister's seed import finds each seed by schema + slug, so a second run updates instead of creating) (phpunit)
 - **WHEN** the register Repair import runs twice
 - **THEN** the vacancy exists exactly once
 

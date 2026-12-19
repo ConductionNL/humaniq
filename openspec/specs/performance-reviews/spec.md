@@ -141,6 +141,7 @@ The fragment `lib/Settings/register.d/hr-performance.json` SHALL declare `Perfor
 - **THEN** `review-visser-2026` carries exactly one `nl-performance-dossiervorming` violation, `review-jansen-2026` carries none, and no pre-existing payroll/labour/privacy rule reports a new violation
 
 #### Scenario: Idempotent seed
+@e2e exclude covered by SeedIdempotencyTest::testEverySeedObjectCarriesASchemaAndASlug and ::testNoSlugIsSeededTwiceForOneSchema (OpenRegister's seed import finds each seed by schema + slug, so a second run updates instead of creating) (phpunit)
 - **WHEN** the register Repair import runs twice
 - **THEN** each review exists exactly once
 

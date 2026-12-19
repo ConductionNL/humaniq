@@ -125,6 +125,7 @@ Seed data SHALL cover a compliant, an over-used, and an under-granted balance.
 `lib/Settings/register.d/hr-seed.json` gains the three LeaveBalance objects from design.md (jansen compliant, devries used>total, bakker entitled<4×weekly), each with `expiryDate: 2027-07-01` and slug-style placeholder references matching the existing seed employees, plus a `LeaveBalances` index page listing `employeeId`, `year`, `leaveType`, `entitledHours`, `bovenwettelijkHours`, `usedHours`, `remainingHours`, `expiryDate` under the new menu group.
 
 #### Scenario: Idempotent seed
+@e2e exclude covered by SeedIdempotencyTest::testEverySeedObjectCarriesASchemaAndASlug and ::testNoSlugIsSeededTwiceForOneSchema (OpenRegister's seed import finds each seed by schema + slug, so a second run updates instead of creating) (phpunit)
 - **WHEN** the register Repair import runs twice
 - **THEN** the three balances exist exactly once
 
