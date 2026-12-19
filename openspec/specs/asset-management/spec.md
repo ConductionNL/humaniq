@@ -212,6 +212,7 @@ Pinned by `tests/Unit/Standards/Checks/NlAssetChecksTest.php` (both predicates, 
 The `ExpensesGroup` menu's `Vehicles`/`CarAssignments` children, the `Vehicles`/`VehicleDetail`/`CarAssignments`/`CarAssignmentDetail` pages, and the `Vehicle`/`CarAssignment` `deepLinks` entries are removed (their schemas no longer exist — see the modified `fleet-bijtelling` capability). Their two former URL patterns become vue-router redirects to the merged Asset/AssetAssignment detail routes (`/vehicles/:id` → `/assets/:id`, `/car-assignments/:id` → `/asset-assignments/:id`), so a stale bookmark or external link resolves instead of 404ing.
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey
 
 - WHEN `npm run check:manifest` runs
 - THEN it exits 0

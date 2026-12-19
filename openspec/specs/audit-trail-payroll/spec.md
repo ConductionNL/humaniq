@@ -152,6 +152,7 @@ below for that follow-up.
 - **THEN** the `GeneratedDocument` ends `status: skipped-no-docudesk` with no exception
 
 #### Scenario: humaniq ships no PDF or ZIP machinery
+@e2e exclude covered by NoDocumentMachineryTest::testComposerRequiresNoPdfOrZipLibrary and ::testLibBuildsNoPdfOrZipAndRendersThroughDocudesk (phpunit)
 - **GIVEN** the humaniq `composer.json` and `lib/` tree after this change
 - **WHEN** scanned for a PDF library or a ZIP-export/verifier-script generator
 - **THEN** none exists — rendering happens exclusively through the docudesk `DocumentService`/`TemplateService` FQCN resolve

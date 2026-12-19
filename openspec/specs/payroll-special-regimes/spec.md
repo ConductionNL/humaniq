@@ -90,6 +90,7 @@ https://community.visma.com/t5/Releases-YouServe/tkb-p/nl_ys_vismayouserve_relea
   amount, and `zvwMode` `inhouding`
 
 #### Scenario: The final levy on the excess
+@e2e exclude covered by SpecialRegimeCalculationTest::testTheFinalLevyFallsOnTheExcessOnly (levy on the excess only, added to employer charges, net pay unchanged) and PayrollRunServiceSpecialRegimesTest::testTheFinalLevyAndWhatIsNotPaid (phpunit)
 
 - **GIVEN** a monthly RVU benefit above the regime's monthly threshold
 - **WHEN** it is calculated
@@ -114,6 +115,7 @@ Rows: `td-political-office-holders` (humaniq matrix), tender
 https://www.tenderned.nl/aankondigingen/overzicht/415227.
 
 #### Scenario: An alderman's payslip
+@e2e exclude covered by PayrollRunServiceSpecialRegimesTest::testAnAldermansPayslip (werknemersverzekeringen 0, not verzekeringsplichtig, specialRegime politiek-ambt) (phpunit)
 
 - **GIVEN** a contract of type political office with role alderman, covering 2026-05
 - **WHEN** a payroll officer calculates the 2026-05 run

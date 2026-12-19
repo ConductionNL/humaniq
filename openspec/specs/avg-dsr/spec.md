@@ -161,6 +161,7 @@ _(Revised hrmq#99, consume-not-rebuild correction: the original design computed 
 - **THEN** the eligible object is pseudonymised by the guarded service's `erase()`, the Payslip is untouched and reported as held, and the outcome's `erased` and `retained` lists both name their respective objects — neither is silently omitted
 
 #### Scenario: No active hold uses the guarded service's own single-pass erase
+@e2e exclude covered by AvgDsrServiceTest::testNothingHeldReportsAnEmptyRetainedList (one non-dry-run erase() call, retained empty) (phpunit)
 - **GIVEN** an employee with matched objects, none of which carry an active legal hold or an immutable archival status
 - **WHEN** the erase executes
 - **THEN** `AvgDsrService` calls `Gdpr\DataSubjectRequestService::erase()` once for the whole subject, and the outcome's `retained` list is empty
@@ -195,6 +196,7 @@ _(Revised hrmq#99: `Gdpr\DataSubjectRequestService::rectify(string $objectIdenti
 `AvgDsrService::rectifySubjectObject()` SHALL call `Gdpr\DataSubjectRequestService::rectify()` directly for the named object identifier and change set, SHALL NOT apply the legal-hold guard of REQ-DSR-005 (a correction does not remove data; only an immutable archival status blocks it, per the guarded service's own `rectify()`), and SHALL record only the changed field names, never before/after PII values, on `DsrRequest.outcomeSummary`.
 
 #### Scenario: A rectification updates the object and records only field names
+@e2e exclude covered by AvgDsrServiceTest::testRectifyCallsGuardedRectifyWithIdentifierDirectly (guarded rectify on the Employee, status voldaan, outcomeSummary names lastName and not the value) and AvgDsrRectifyCommandOutcomesTest::testRectificationListsTheChangedFields (phpunit)
 - **GIVEN** an `Employee` with a misspelled `lastName`
 - **WHEN** `occ humaniq:avg:rectify --employee E1 --as-user admin --changes '{"lastName":"Corrected"}'` runs
 - **THEN** the `Employee` object's `lastName` is updated, `DsrRequest.status` becomes `voldaan`, and `outcomeSummary` names `lastName` as changed without recording the old or new value

@@ -136,6 +136,8 @@ class AvgDsrServiceTest extends TestCase {
 		$this->assertSame('voldaan', $outcome['status']);
 		$this->assertSame([], $outcome['retained']);
 		$this->assertCount(1, $outcome['erased']);
+		$this->assertCount(1, $guarded->eraseCalls, 'one erase() for the whole subject, the guarded service\'s own single pass');
+		$this->assertFalse($guarded->eraseCalls[0]['dryRun']);
 
 	}//end testNothingHeldReportsAnEmptyRetainedList()
 

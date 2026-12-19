@@ -131,6 +131,7 @@ rosters.
 - **THEN** an `nl-atw-dagelijkse-rust` mandatory violation is reported for the 2026-07-14 assignment
 
 #### Scenario: A shift within the norms raises no ATW violation
+@e2e exclude covered by RosterCheckServiceTest::testCompliantRosterReportsNoViolations (published 07:00-15:30 assignment, 30-minute break: no violations at all) (phpunit)
 - **GIVEN** a published assignment for a 07:00–15:30 shift with a 30-minute break (8.5h elapsed, 8h
   worked)
 - **WHEN** the roster is audited
@@ -138,6 +139,7 @@ rosters.
   violation for it
 
 #### Scenario: Concept-roster assignments stay out of the standing audit
+@e2e exclude covered by RuleAuditContextBuildersTest::testRosterContext (the concept roster's assignment is left out of plannedClockByEmployeeDate, the only roster input of the audit's ATW checks) (phpunit)
 - **GIVEN** a `concept` roster whose assignments would violate `nl-atw-max-werkdag`
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** no mandatory violation is raised for those assignments (concept plans are checked only on
@@ -163,6 +165,7 @@ to the service. It SHALL be ONE endpoint with no CRUD (ADR-022).
 - **THEN** the violation is printed for that assignment and the command exits non-zero
 
 #### Scenario: An unauthorized roster id never reaches the check
+@e2e exclude covered by RosterControllerTest::testAnUnauthorizedRosterIdNeverReachesTheCheck (404, checkRoster never called; readable roster as control) (phpunit)
 - **GIVEN** a caller whose RBAC cannot see roster X (or X does not exist)
 - **WHEN** they POST `/api/roster/check` with `rosterId: X`
 - **THEN** the response is 404 and no assignments are loaded or evaluated

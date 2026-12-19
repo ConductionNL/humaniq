@@ -65,6 +65,7 @@ The rule corpus SHALL gain three machine-checkable NL verzuim rules.
 `lib/Standards/rules/labour.json` gains `nl-wvp-milestone-derivation` (Due fields equal `firstSickDay` + 6/8/42/52 weeks; on an open case none may be null; carries `parameters.milestoneWeeks` so the offsets are rule data, not PHP constants), `nl-wvp-milestone-overdue` (an open case with a Due in the past and no matching Done is a mandatory violation; a Due within 14 days is advisory), and `nl-loondoorbetaling-minimum` (`loondoorbetalingPercentage ≥ 70` on open cases). All three: `domain: labour`, `jurisdiction: NL`, `machineCheckable: true`, `severity: mandatory`; the milestone rules use `framework: nl-poortwachter`, `source` citing Regeling procesgang eerste en tweede ziektejaar art. 2/4 and ZW art. 38 (42-wekenmelding, `https://wetten.overheid.nl/BWBR0002598`), `sourceUrl: https://wetten.overheid.nl/BWBR0013540`; the loondoorbetaling rule uses `framework: bw7-10`, `source: BW art. 7:629 lid 1`, `sourceUrl: https://wetten.overheid.nl/BWBR0005290`.
 
 #### Scenario: Corpus stays loadable and versioned
+@e2e exclude covered by NlAbsenceChecksTest::testTheThreeVerzuimRulesAreLoadedAndEnforced (phpunit)
 - **WHEN** `occ humaniq:rules:audit` runs after the corpus edit
 - **THEN** the RuleCatalogue loads without error and reports the three verzuim rules as enforced
 
@@ -108,6 +109,7 @@ Each predicate is side-effect free and keyed by its corpus rule id.
 `src/manifest.json` gains, under the `VerlofVerzuimGroup` menu group (REQ-LVM-001): `SickLeaveCases` (index over `SickLeaveCase`: columns `employeeId`, `firstSickDay`, `recoveredDate`, `status`; filters `status`; sort `firstSickDay` desc — no computed next-milestone column: index columns are plain schema fields and no stored field carries that aggregate, so it is omitted rather than faked) and `SickLeaveCaseDetail` (detail: "Case" data widget excluding `employeeId`, a "Poortwachter milestones" data widget with the eight Due/Done fields, related, files "Gespreksverslagen & plan van aanpak" with the no-medical-data warning in the widget description and page `_note`, `lifecycleActions` exposing exactly `herstellen` ("Herstellen") and `heropenen` ("Heropenen"), audit-history sidebar tab). A `SickLeaveCase` deepLink is registered. The manifest MUST validate (`npm run check:manifest`).
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0
 

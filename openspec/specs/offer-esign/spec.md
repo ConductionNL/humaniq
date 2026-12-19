@@ -131,6 +131,7 @@ Both `requestSignature()` and `syncSignatureStatus()` SHALL treat an uninstalled
 Neither `requestSignature()` nor `syncSignatureStatus(?string $applicationId=null): array` SHALL write `Application.status` or invoke the `aannemen` lifecycle transition, regardless of the observed `offerSigningStatus` — including `COMPLETED`. `syncSignatureStatus()` SHALL be a read-only poll: for each target Application it SHALL call `SigningService::getRequest($requestId)` (no authenticated session required — read-only, unlike the write methods) and write ONLY the returned `status` onto `offerSigningStatus`; a `getRequest()` failure (e.g. not-found) SHALL be logged and leave the Application's fields unchanged rather than throwing. Hiring stays an explicit, separate HR action.
 
 #### Scenario: Completed signature does not auto-hire
+@e2e exclude covered by OfferEsignServiceTest::testSyncSignatureStatusNeverAdvancesApplicationStatusEvenOnCompleted (phpunit)
 - **GIVEN** an Application in status `aanbod` with `offerSigningRequestId` set
 - **WHEN** `syncSignatureStatus()` observes the docudesk request has reached `COMPLETED`
 - **THEN** `Application.offerSigningStatus` becomes `COMPLETED` but `Application.status` remains `aanbod` — no `aannemen` transition is executed
@@ -163,6 +164,7 @@ Neither `requestSignature()` nor `syncSignatureStatus(?string $applicationId=nul
 - **THEN** the response is HTTP 400 and no docudesk call is made
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey; the request-offer-signature api-call action on ApplicationDetail checked in src/manifest.effective.json
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0 and the `request-offer-signature` action is present on `ApplicationDetail`
 

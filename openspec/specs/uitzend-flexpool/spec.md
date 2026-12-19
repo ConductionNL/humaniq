@@ -106,11 +106,13 @@ An uitzendkracht placed via an uitzendbureau SHALL be represented as an `Employe
 `lib/Standards/cao/cao-abu.json` SHALL be a new CAO data file following the `{value, source, verified, placeholder, checkAgainst}` leaf discipline (`cao-metaal-techniek.json`'s shape), with every `payScales`/`allowances` leaf marked `verified: false, placeholder: true`. Neither `CaoRegistry.php` nor `NlCaoChecks.php` SHALL be modified — an `agency`-type `EmploymentContract` setting `cao: "cao-abu"` and a `caoSchaal` SHALL be evaluated by the existing `nl-cao-minimumloon-schaal` check exactly as any other CAO-referencing contract is.
 
 #### Scenario: The placeholder CAO loads and resolves
+@e2e exclude covered by NlCaoChecksTest::testAgencyContractWithCaoAbuIsEvaluatedButVacuous (cao-abu in availableCaos() and resolvable through get()) and CaoRegistryTest for the other corpus CAOs (phpunit)
 - **GIVEN** the imported hrmq register with `cao-abu.json` present
 - **WHEN** `CaoRegistry::availableCaos()` is called
 - **THEN** `cao-abu` is listed alongside `cao-generiek`/`cao-metaal-techniek`/`cao-horeca`
 
 #### Scenario: nl-cao-minimumloon-schaal evaluates an agency contract with no code change
+@e2e exclude covered by NlCaoChecksTest::testAgencyContractWithCaoAbuIsEvaluatedButVacuous (phpunit)
 - **GIVEN** an `agency`-type `EmploymentContract` with `cao: "cao-abu"` and a `caoSchaal` naming a placeholder-marked scale
 - **WHEN** the audit runs
 - **THEN** `nl-cao-minimumloon-schaal` passes vacuously (the resolved figure is `verified: false`/`placeholder: true`, `CaoRegistry::minMaandloonCents()` returns null per the existing REQ-CAO-003 degradation) — proving the check evaluates the contract at all, without asserting a real compliance figure

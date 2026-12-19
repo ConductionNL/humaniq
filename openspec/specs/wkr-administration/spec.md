@@ -192,6 +192,7 @@ frozen; WKR is an administration/reporting surface inside Loonadministratie). `n
 MUST pass.
 
 #### Scenario: WKR pages appear under Loonadministratie
+@e2e exclude covered by PageWiringManifestTest::testTheWkrPagesSitUnderPayroll (phpunit)
 - **GIVEN** the manifest after this change
 - **WHEN** the menu is rendered
 - **THEN** `WkrDeclarations` and `WkrAssessments` appear as pages under the existing `PayrollGroup`

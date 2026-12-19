@@ -78,6 +78,7 @@ The fragment `lib/Settings/register.d/hr-performance.json` SHALL declare `Perfor
 - **THEN** the object ends in status `vastgesteld` with `besprokenOp` and `vastgesteldDoor` populated
 
 #### Scenario: Self-vaststellen denied
+@e2e exclude covered by PerformanceReviewDeclarationTest::testTheEmployeeCannotVaststellenTheirOwnReview (the guard the vaststellen edge declares, run on a besproken review) (phpunit)
 - **GIVEN** a PerformanceReview in status `besproken` whose `employeeId` equals the acting user's id
 - **WHEN** the `vaststellen` transition is attempted
 - **THEN** `NoSelfApprovalGuard` denies the transition and the object stays `besproken`
@@ -94,6 +95,7 @@ The fragment `lib/Settings/register.d/hr-performance.json` SHALL declare `Perfor
 `lib/Standards/rules/labour.json` SHALL gain rule `nl-performance-dossiervorming`: `domain: labour`, `jurisdiction: NL`, `framework: bw7-10`, source "BW art. 7:669 lid 3 sub d (redelijke grond disfunctioneren, ontslagrecht via Wet werk en zekerheid); vaste rechtspraak over dossieropbouw/verbetertraject", `sourceUrl: https://wetten.overheid.nl/BWBR0005290`, `severity: recommended` (no statute obliges recording a rating — but without the documented dossier a sub-d dismissal fails at the kantonrechter), `machineCheckable: true`, `effectiveDate: 2015-07-01`; statement: a `vastgesteld` PerformanceReview must carry a non-null `rating` and non-empty `afspraken`. A new check provider `lib/Standards/Checks/NlPerformanceChecks.php` (SPDX docblock, auto-discovered by `RuleEngine::providers()`) SHALL register the predicate, evaluated only on `status: vastgesteld` — all other statuses pass vacuously (an unfinished review legitimately lacks a rating). `RuleCatalogue::VERSION` bumps `2026-07.7` → `2026-07.8` (the HEAD value was re-verified at apply time — prior merges had already advanced it past the design's `2026-07.5`→`2026-07.6` baseline); violations surface via the existing `occ humaniq:rules:audit`.
 
 #### Scenario: Complete vastgesteld review passes
+@e2e exclude covered by NlPerformanceChecksTest::testCompleteVastgesteldReviewSatisfied (phpunit)
 - **GIVEN** a PerformanceReview with status `vastgesteld`, rating `goed` and non-empty `afspraken`
 - **WHEN** the rule audit runs
 - **THEN** `nl-performance-dossiervorming` reports no violation for the object
@@ -106,6 +108,7 @@ The fragment `lib/Settings/register.d/hr-performance.json` SHALL declare `Perfor
 - **THEN** `nl-performance-dossiervorming` reports a `recommended`-severity violation naming the object
 
 #### Scenario: Unfinished review passes vacuously
+@e2e exclude covered by NlPerformanceChecksTest::testConceptWithoutRatingPassesVacuously, ::testIngediendWithoutRatingPassesVacuously and ::testBesprokenWithoutRatingPassesVacuously (phpunit)
 - **GIVEN** a PerformanceReview in status `concept`, `ingediend` or `besproken` without a rating
 - **WHEN** the rule audit runs
 - **THEN** no violation is reported (the rule only evaluates vastgesteld reviews)

@@ -21,6 +21,7 @@ service, listener, controller) MUST NOT be ported.
 **Feature tier**: MVP
 
 #### Scenario: Employee submits a draft expense claim
+@e2e exclude covered by ExpenseLifecycleDeclarationTest::testADraftClaimSubmitsAndIsStamped (phpunit)
 
 - GIVEN an `Expense` in state `draft`
 - WHEN the employee applies the `submit` transition
@@ -35,6 +36,7 @@ service, listener, controller) MUST NOT be ported.
 - AND `reimbursedAt` MUST record the payout timestamp
 
 #### Scenario: Reimburse is only reachable from approved
+@e2e exclude covered by ExpenseLifecycleDeclarationTest::testReimburseIsOnlyReachableFromApproved (phpunit)
 
 - GIVEN an `Expense` in state `submitted`
 - WHEN the `reimburse` transition is attempted (which requires state `approved`)
@@ -51,6 +53,7 @@ timesheet feature uses — which denies the transition when the acting user equa
 **Feature tier**: MVP
 
 #### Scenario: An employee cannot approve their own expense claim
+@e2e exclude covered by ExpenseLifecycleDeclarationTest::testAnEmployeeCannotDecideTheirOwnClaim (approve and reject) (phpunit)
 
 - GIVEN an `Expense` in state `submitted` whose `employeeId` is employee A
 - WHEN employee A applies the `approve` (or `reject`) transition
@@ -58,6 +61,7 @@ timesheet feature uses — which denies the transition when the acting user equa
 - AND the claim MUST remain in state `submitted`
 
 #### Scenario: A manager approves another employee's expense claim
+@e2e exclude covered by ExpenseLifecycleDeclarationTest::testAManagerApprovesAnotherEmployeesClaim (phpunit)
 
 - GIVEN an `Expense` in state `submitted` whose `employeeId` is employee A
 - WHEN a different user (manager B) applies the `approve` transition

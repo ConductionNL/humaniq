@@ -53,6 +53,7 @@ second hand-off of the same return SHALL write nothing new, and a payable that a
 shillinq for the same payee and payment reference SHALL be adopted, not duplicated.
 
 #### Scenario: The payment reference is missing
+@e2e exclude covered by WageTaxRemittanceServiceTest::testAMissingPaymentReferenceWritesNothing (failed naming the payment reference, no APTransaction) (phpunit)
 - **GIVEN** a confirmed return without a payment reference
 - **WHEN** the remittance is handed off
 - **THEN** shillinq holds no new payable and humaniq logs `failed`, naming the missing reference

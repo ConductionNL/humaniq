@@ -183,6 +183,7 @@ An occ command SHALL be the MVP trigger.
 @e2e exclude covered by tests/Unit/Service/PayrollNetPayServiceTest.php::testProcessPayableRunsSelectsApprovedAndPostedRunsForTheGivenPeriod (phpunit): a register declaration, source scan or audit rule with no screen of its own
 
 #### Scenario: Failure surfaces in the exit code
+@e2e exclude covered by PayrollNetPayServiceTest::testProcessRunFailsClosedWithoutTouchingShillinqOnMissingIban (failed with an errorMessage) and OutcomeCommandsTest::testPayrollRunHandOffs (NetPayRunCommand prints 'failed — <message>' and exits 1) (phpunit)
 - **GIVEN** one payable run with an IBAN-less employee (REQ-PNP-003 failure path)
 - **WHEN** the command runs
 - **THEN** it exits `1` and the per-run line shows `failed` with the per-line error message
@@ -212,6 +213,7 @@ A corpus rule SHALL audit IBAN presence before the batch fails.
 `src/manifest.json`: the `PayrollGroup` menu ("Loonadministratie") gains child `PayrollPaymentBatches` (label "Betaalbatches", icon `BankTransferOutline`); NEW pages `PayrollPaymentBatches` (index: columns `period`, `status` badge, `totalAmount`, `lineCount`, `createdAt`; default sort `createdAt` desc) and `PayrollPaymentBatchDetail` (all fields including `errorMessage`, with `runNumber`/`shillinqPaymentRunRef` displayed as the pointer into shillinq — plain display, no cross-app deep link in MVP; copy says "klaargezet in shillinq", never "betaald"), structured like the existing `PayrollGLPostDetail`. The manifest MUST keep validating (`npm run check:manifest`).
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey; the PayrollPaymentBatches and PayrollPaymentBatchDetail pages and the PayrollPaymentBatches menu entry checked in src/manifest.effective.json
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0 and both new pages plus the menu entry are present
 

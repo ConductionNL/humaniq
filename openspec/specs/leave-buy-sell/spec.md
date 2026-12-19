@@ -141,6 +141,7 @@ SHALL bump to reflect the new rule.
 - **THEN** an `nl-verlof-bovenwettelijk-niet-negatief` violation is reported for that object
 
 #### Scenario: A non-negative balance passes clean
+@e2e exclude covered by NlLeaveChecksTest::testEverySeededBalancePassesTheBovenwettelijkBackstop (every seeded LeaveBalance through the real RuleEngine) (phpunit)
 - **GIVEN** every seeded `LeaveBalance` (`bovenwettelijkHours >= 0`)
 - **WHEN** the audit runs
 - **THEN** no `nl-verlof-bovenwettelijk-niet-negatief` violation is reported
@@ -214,6 +215,7 @@ is read as-is from the already-settled `LeaveTransaction`.
   equal the engine's figures for a `3650.00` gross
 
 #### Scenario: No settled transaction leaves the payslip unchanged
+@e2e exclude covered by PayrollRunServiceTest::testUnsettledOrWrongPeriodLeaveTransactionDoesNotFold (leaveBuySell null, nettoPay the 3081.17 anchor) (phpunit)
 - **GIVEN** an employee with no `settled` `LeaveTransaction` for the run's period
 - **WHEN** the run generates
 - **THEN** `leaveBuySell` is `null` and the payslip is otherwise identical to its pre-change shape

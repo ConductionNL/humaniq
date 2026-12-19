@@ -90,6 +90,33 @@ class PayrollRunAndProformaCommandsTest extends TestCase {
 	}//end testPayrollRun()
 
 	/**
+	 * A recalculation of an approved run is refused by the service, and occ
+	 * reports that refusal with a non-zero exit.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/payroll-core-engine/spec.md
+	 */
+	public function testARecalculationOfAnApprovedRunExitsNonZero(): void {
+		$service = $this->createMock(PayrollRunService::class);
+		$service->expects(self::exactly(2))->method('runFor')->with('2026-02', self::anything(), true)->willReturn(
+			[
+				'period' => '2026-02', 'administrationId' => 'ADM-001', 'runId' => 'run-1', 'status' => 'refused-not-draft',
+				'message' => 'Loonrun is goedgekeurd.', 'computed' => [], 'skipped' => [], 'totals' => null,
+			]
+		);
+
+		$tester = new CommandTester(new PayrollRunCommand($service, $this->adminSession()));
+
+		// adminSession() expects two runs; both the plain and the administration-scoped call refuse.
+		foreach ([[], ['--administration' => 'ADM-001']] as $extra) {
+			self::assertSame(1, $tester->execute(array_merge(['--period' => '2026-02', '--recalculate' => true, '--as-user' => 'admin'], $extra)));
+			self::assertStringContainsString('status         : refused-not-draft', $tester->getDisplay());
+		}
+
+	}//end testARecalculationOfAnApprovedRunExitsNonZero()
+
+	/**
 	 * Without an administrator session the run refuses before reading anything:
 	 * a console process has no user, so the field authorization would hide
 	 * every salary and the run would pay nobody.

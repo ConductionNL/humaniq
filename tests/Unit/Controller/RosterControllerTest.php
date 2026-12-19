@@ -47,10 +47,11 @@ class RosterControllerTest extends TestCase {
 	 *
 	 * @param array<string, array<int, array<string, mixed>>> $rowsBySchema Rows keyed by schema name.
 	 * @param bool $readable Whether the caller's RBAC resolves the roster.
+	 * @param RosterCheckService|null $checkService The check service, or null for the real one.
 	 *
 	 * @return RosterController
 	 */
-	private function controller(array $rowsBySchema, bool $readable = true): RosterController {
+	private function controller(array $rowsBySchema, bool $readable = true, ?RosterCheckService $checkService = null): RosterController {
 		$objectService = new class($rowsBySchema, $readable) {
 
 			/**
@@ -140,7 +141,7 @@ class RosterControllerTest extends TestCase {
 		return new RosterController(
 			$this->createMock(IRequest::class),
 			$container,
-			new RosterCheckService($container, $appConfig, $logger),
+			($checkService ?? new RosterCheckService($container, $appConfig, $logger)),
 			$settings,
 			$logger,
 			$l10n
@@ -210,5 +211,31 @@ class RosterControllerTest extends TestCase {
 		$this->assertSame(400, $this->controller($this->rows())->check(null)->getStatus());
 		$this->assertSame(404, $this->controller($this->rows(), false)->check('roster-w28')->getStatus());
 	}//end testTheCheckEndpointReportsLeaveBesideWorkingTime()
+
+	/**
+	 * An unauthorized or unknown roster id never reaches the check: the
+	 * response is 404 and the check service, which loads and evaluates the
+	 * assignments, is never called.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-005
+	 */
+	public function testAnUnauthorizedRosterIdNeverReachesTheCheck(): void {
+		foreach ([['roster-w28', false], ['roster-unknown', true]] as [$rosterId, $readable]) {
+			$checkService = $this->createMock(RosterCheckService::class);
+			$checkService->expects($this->never())->method('checkRoster');
+
+			$response = $this->controller($this->rows(), $readable, $checkService)->check($rosterId);
+
+			$this->assertSame(404, $response->getStatus(), $rosterId);
+			$this->assertSame(['error' => 'Roster niet gevonden.'], $response->getData());
+		}
+
+		$checkService = $this->createMock(RosterCheckService::class);
+		$checkService->expects($this->once())->method('checkRoster')->with('roster-w28')->willReturn(['violations' => []]);
+		$this->assertSame(200, $this->controller($this->rows(), true, $checkService)->check('roster-w28')->getStatus(), 'control: a readable roster is checked');
+
+	}//end testAnUnauthorizedRosterIdNeverReachesTheCheck()
 
 }//end class

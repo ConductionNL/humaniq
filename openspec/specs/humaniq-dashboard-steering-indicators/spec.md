@@ -242,6 +242,7 @@ lead and their own people, and HR and the accountant role read every unit of the
 Rows: `rep-billable-ratio` (humaniq matrix).
 
 #### Scenario: A manager compares the teams they lead
+@e2e exclude covered by BillableShareServiceTest::testAManagerComparesTheTeamsTheyLead (phpunit)
 - **GIVEN** a manager who leads Team Vergunningen and Team Burgerzaken, with 120 approved hours
   in October of which 84 are billable for Vergunningen and 60 of 100 for Burgerzaken
 - **WHEN** they open the billable share per team on the project hours page for October

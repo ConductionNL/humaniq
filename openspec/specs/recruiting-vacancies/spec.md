@@ -54,6 +54,7 @@ A new fragment `lib/Settings/register.d/hr-ats.json` (`x-humaniq-fragment: hr-at
 `src/manifest.json` gains menu group `OnboardingAtsGroup` (label "Onboarding & ATS", icon `AccountPlus`, order 106 — the frozen ADR-001 menu-6 top-level entry, so no ADR amendment is needed; order 106 is the provisional slot between Verlof & verzuim 105 and Onkosten 110, final ordering owned by `humaniq-ia-navigation-alignment`) with children `Vacancies` ("Vacatures", `BriefcaseSearchOutline`) and `Applications` ("Sollicitaties", spec'd in `recruiting-applications`). The group already existed at HEAD (declared by the merged `onboarding-wizard-mvp` with an `Onboardings` child); this change adds `Vacancies` and `Applications` as further children without re-declaring the group's id/label/icon/order — a clean union (design D6). deepLinks for `Vacancy` (`/apps/humaniq/vacancies/{uuid}`) are registered, and `src/icons.js` registers `AccountPlus` (pre-existing) and `BriefcaseSearchOutline`. The manifest validates against app-manifest-v2 (`npm run check:manifest`).
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0
 

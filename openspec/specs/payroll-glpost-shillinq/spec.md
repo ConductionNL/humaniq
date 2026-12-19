@@ -32,11 +32,13 @@ A `PayrollGLPost` schema SHALL record every posting attempt in a new register fr
 `lib/Settings/register.d/hr-glpost.json` (NEW, merged by `SettingsService` per ADR-037) declares `PayrollGLPost` v0.1.0 (`icon: BookEditOutline`, `x-schema-org: schema:AccountingTransaction`) with: `payrollRunId` (string, format uuid, `$ref` PayrollRun, required), `period` (string YYYY-MM, required), `status` (enum `pending|posted|failed|skipped-no-shillinq`, default `pending`, required), `journalEntryId` (string, nullable — the shillinq JournalEntry object id, plain string per ADR-062 rule 7: cross-register targets get no `$ref`), `journalNumber` (string, nullable), `errorMessage` (string, nullable), `postedAt` (string, date-time, nullable), `lines` (array snapshot of the journal lines sent: `{accountNumber, side, amount, description}`).
 
 #### Scenario: Fragment merges and validates
+@e2e exclude covered by PayrollGlPostDeclarationTest::testAPendingGlPostValidates (merged register.d fragments, opis validation) (phpunit)
 - **GIVEN** the hrmq register import (`occ` Repair step or forced settings reload)
 - **WHEN** the fragments under `lib/Settings/register.d/` are deep-merged and imported
 - **THEN** the `PayrollGLPost` schema exists in the hrmq register and an object `{payrollRunId: "<uuid>", period: "2026-05", status: "pending"}` validates
 
 #### Scenario: Unknown status rejected
+@e2e exclude covered by PayrollGlPostDeclarationTest::testAnUnknownStatusIsRejected (phpunit)
 - **WHEN** a `PayrollGLPost` is written with `status: "done"`
 - **THEN** OpenRegister schema validation rejects it (enum violation)
 
@@ -83,6 +85,7 @@ The write targets register `shillinq`, schema `JournalEntry` (contract verified 
 - **THEN** a `JournalEntry` exists in register `shillinq` with `journalNumber: "HRMQ-LOON-2026-05-ADM-001"`, `journalType: manual`, `sourceApp: humaniq`, `state: draft`, balanced lines, and `administrationId: "ADM-001"`; **AND** the `PayrollGLPost` is `posted` with that entry's id in `journalEntryId`
 
 #### Scenario: Same-instance only
+@e2e exclude covered by PayrollGlPostDeclarationTest::testTheOnlyChannelToShillinqIsTheObjectService (source scan of the service and GlPostRunCommand) (phpunit)
 - **GIVEN** the service implementation
 - **WHEN** scanned for HTTP clients (`IClientService`, curl, guzzle) targeting shillinq
 - **THEN** none exist — the only channel is `OCA\OpenRegister\Service\ObjectService` resolved from the container
@@ -94,6 +97,7 @@ Absent shillinq SHALL degrade to `skipped-no-shillinq`, never an exception.
 Availability is duck-typed (ADR-046 philosophy, as `PortalContributionProvider` does): `IAppManager::isInstalled('shillinq')` plus a try/catch-guarded ObjectService resolve of register `shillinq` / schema `JournalEntry`. Any miss records a `PayrollGLPost` with `status: skipped-no-shillinq` and an explanatory `errorMessage`; the run keeps `status: approved` so a later invocation retries once shillinq is present. humaniq gains no info.xml or composer dependency on shillinq.
 
 #### Scenario: Instance without shillinq
+@e2e exclude covered by PayrollGLPostServiceTest::testPostRunRecordsSkippedNoShillinqWhenNotInstalled (skipped-no-shillinq, no PayrollRun write) and OutcomeCommandsTest::testPayrollRunHandOffs (a skipped-no-shillinq run exits 0) (phpunit)
 - **GIVEN** a Nextcloud instance where shillinq is not installed
 - **WHEN** `occ humaniq:glpost:run` processes an approved run
 - **THEN** the command exits 0, the run's `PayrollGLPost` is `skipped-no-shillinq`, no exception is thrown, and the `PayrollRun` still has `status: approved`
@@ -130,6 +134,7 @@ An occ command SHALL be the MVP trigger.
 - **THEN** only the `2026-05` run is posted; the `2026-04` run is untouched and still selectable
 
 #### Scenario: Failure surfaces in the exit code
+@e2e exclude covered by PayrollGLPostServiceTest::testPostRunFailsClosedOnInconsistentTotalsWithoutTouchingShillinq and OutcomeCommandsTest::testPayrollRunHandOffs (a failed run prints 'failed — <message>' and exits 1) (phpunit)
 - **GIVEN** one approved run with inconsistent totals (REQ-PGP-002 failure path)
 - **WHEN** the command runs
 - **THEN** it exits `1` and the per-run line shows `failed` with the error message
@@ -175,6 +180,7 @@ Invariant: at most one `PayrollGLPost` in `{pending, posted}` per `payrollRunId`
 `src/manifest.json`: the `PayrollGroup` menu ("Loonadministratie") gains child `PayrollGLPosts` (label "Loonjournaalposten", icon `BookEditOutline`); NEW pages `PayrollGLPosts` (index: columns `period`, `status` badge, `journalEntryId`, `postedAt`; default sort `postedAt` desc) and `PayrollGLPostDetail` (all fields including `errorMessage`, the `lines` snapshot as a table, and `journalNumber`/`journalEntryId` displayed as the pointer into shillinq — plain display, no cross-app deep link in MVP), structured like the existing `PayrollRunDetail`. The manifest MUST keep validating (`npm run check:manifest`).
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey; the PayrollGLPosts and PayrollGLPostDetail pages and the PayrollGLPosts menu entry checked in src/manifest.effective.json
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0 and both new pages plus the menu entry are present
 

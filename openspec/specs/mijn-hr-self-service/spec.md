@@ -167,6 +167,7 @@ authored in their manifest fragments.
 @e2e exclude covered by tests/Unit/Manifest/MijnHrSelfServiceDeclarationTest.php::testTheMijnPagesFilterOnTheCallersUserId (phpunit): asserted from the manifest or register declaration, no browser needed
 
 #### Scenario: Booking hours needs no identity fields
+@e2e exclude covered by TimeEntryStampListenerTest::testSelfServiceCreateStampsEverything (a form-shaped entry is stamped with employeeId employee-jansen, userId admin and administrationId ADM-001) (phpunit)
 
 - **WHEN** the `admin` user creates a booking from `MijnUren`
 - **THEN** the persisted TimeEntry carries `employeeId` (Jansen), `userId: "admin"` and the

@@ -66,6 +66,7 @@ is true when the run period falls within the first 52 weeks of `firstSickDay`. I
 term SHALL drop out, leaving the bare 70%-of-wage floor.
 
 #### Scenario: Year-1 sub-WML 70% is raised to the minimum wage
+@e2e exclude covered by PayrollSickPayCalculatorTest::testFloorBindingRaisesToMinimumWage (229440, floorApplied, payableGross 229440) with ::testYearTwoGetsNoMinimumWageFloor showing the raw 70% of the same wage, 210000 (phpunit)
 - **GIVEN** a fully-sick full-time employee, reference wage €3.000,00, 70%, year 1
   (`M` = €2.294,40)
 - **WHEN** `compute()` runs
@@ -141,6 +142,7 @@ Payslip SHALL be stamped with `sickLeaveCaseId`, `doorbetaaldLoon`, `wachtdagDed
 and `npm run check:manifest` MUST pass.
 
 #### Scenario: The sick payslip carries the continued wage, not the salary
+@e2e exclude covered by PayrollRunServiceSickPayTest::testOpenCaseEmployeePayslipReflectsDoorbetaaldLoonNotFullSalary (grossPay and doorbetaaldLoon 2660.00, sickLeaveCaseId, loonheffing/net cross-checked against PayrollCalculator on 266000) (phpunit)
 - **GIVEN** an open `SickLeaveCase` (70%, year 1, no wachtdag) for a €3.800,00 full-time employee
 - **WHEN** `humaniq:payroll:run --period 2026-06` generates the run
 - **THEN** the employee's Payslip `grossPay` is €2.660,00 (the doorbetaald loon, not €3.800,00),
@@ -162,12 +164,14 @@ SHALL emit exactly one **mandatory** violation for any sub-floor payslip (the on
 engine constraint).
 
 #### Scenario: A sub-floor payslip is a mandatory violation
+@e2e exclude covered by NlAbsenceChecksTest::testLoondoorbetalingFloorFiresThroughTheRealRuleEngine (doorbetaaldLoon 2000.00 against a 3800.00 reference wage: mandatory) (phpunit)
 - **GIVEN** a generated sick-pay Payslip whose `doorbetaaldLoon` was hand-edited to €2.000,00 while
   `sickPayReferenceWage` €3.800,00 (70% floor €2.660,00) still stands
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** a mandatory `nl-loondoorbetaling-floor` violation is reported for that payslip
 
 #### Scenario: A correctly-floored payslip and a non-sick payslip both pass
+@e2e exclude covered by NlAbsenceChecksTest::testLoondoorbetalingFloorSatisfiedExactlyAtTheYearOneFloor and ::testLoondoorbetalingFloorVacuousOnNormalPayslip (phpunit)
 - **GIVEN** a freshly generated sick-pay Payslip at €2.294,40 (year-1 floor binding) and a normal
   payslip with null `sickLeaveCaseId`
 - **WHEN** the audit runs
@@ -195,6 +199,7 @@ same (period, administrationId) without `--recalculate` yields no second run and
   design.md value
 
 #### Scenario: Re-running a sick payroll is idempotent
+@e2e exclude covered by PayrollRunServiceSickPayTest::testSecondSickPayRunWithoutRecalculateIsAnIdempotentNoOp (status exists, nothing saved or deleted) (phpunit)
 - **GIVEN** a draft run generated for (2026-06, ADM-001) containing an open-case employee's
   doorbetaald-loon payslip
 - **WHEN** `humaniq:payroll:run --period 2026-06` runs again without `--recalculate`

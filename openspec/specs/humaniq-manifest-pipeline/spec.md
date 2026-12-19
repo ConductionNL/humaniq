@@ -250,6 +250,7 @@ reporting success.
 **Feature tier**: MVP
 
 #### Scenario: The endpoint returns the app's real page set
+@e2e exclude covered by PageControllerTest::testTheManifestEndpointServesTheEffectiveManifestNotTheBase (asserts TimeEntries and AssetDetail, fragment-only pages, are served) (phpunit)
 
 - GIVEN a caller requests `/apps/humaniq/api/manifest`
 - WHEN the response is read
@@ -263,6 +264,7 @@ reporting success.
 - THEN the response status is `304 Not Modified`
 
 #### Scenario: A missing generated manifest fails rather than degrading
+@e2e exclude covered by PageControllerManifestFailureTest::testAMissingManifestIsAServerError, ::testAnUnreadableManifestIsAServerError and ::testAManifestThatIsNotJsonIsAServerError (500 with the cause as the only body, no base manifest) (phpunit)
 
 - GIVEN the generated effective manifest is absent from the build
 - WHEN the endpoint is called

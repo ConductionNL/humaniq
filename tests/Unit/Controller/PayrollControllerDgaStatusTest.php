@@ -63,6 +63,14 @@ use Psr\Log\LoggerInterface;
 class PayrollControllerDgaStatusTest extends TestCase {
 
 	/**
+	 * The fake ObjectService of the last built controller, so a test can
+	 * change the stored Employee between two calls.
+	 *
+	 * @var object|null
+	 */
+	private ?object $objectService = null;
+
+	/**
 	 * REQ-SPM-006 "A non-DGA caller and a caller with no Employee record get
 	 * the same not-a-DGA answer": a caller with NO linked Employee gets 200
 	 * `{isDga: false, met: null}` with no distinguishing detail.
@@ -217,7 +225,7 @@ class PayrollControllerDgaStatusTest extends TestCase {
 			 * @param array<int, array<string, mixed>> $employees Canned Employee rows.
 			 */
 			public function __construct(
-				private readonly array $employees,
+				public array $employees,
 			) {
 			}
 
@@ -262,6 +270,8 @@ class PayrollControllerDgaStatusTest extends TestCase {
 			}
 		};
 
+		$this->objectService = $objectService;
+
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->with('OCA\OpenRegister\Service\ObjectService')->willReturn($objectService);
 
@@ -289,5 +299,31 @@ class PayrollControllerDgaStatusTest extends TestCase {
 
 		return new PayrollController($request, new PayrollRunServices($payrollRunService, $payrollMutationService, $proformaService, $retroAdjustmentService), $wkrService, $settings, new CallerContext($userSession, new HumaniqRoles($groupManager), $container, $logger));
 	}//end buildController()
+
+	/**
+	 * The status is computed fresh on every call and never persisted: the
+	 * same controller answers met=false, the stored salary is raised above
+	 * the norm, and the second call answers met=true. The fake throws on any
+	 * write, so neither call wrote anything.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/single-person-modes/spec.md
+	 */
+	public function testTheStatusIsComputedFreshOnEveryCall(): void {
+		$controller = $this->buildController(
+			[['nextcloudUserId' => 'devries', 'isDga' => true, 'grossMonthlySalary' => 3500.00]],
+			'devries'
+		);
+
+		$this->assertFalse($controller->dgaStatus()->getData()['met']);
+
+		$this->objectService->employees[0]['grossMonthlySalary'] = 6000.00;
+
+		$second = $controller->dgaStatus()->getData();
+		$this->assertTrue($second['met'], 'the second call reads the raised salary, not a stored verdict');
+		$this->assertSame(7200000, $second['grossAnnualSalaryCents']);
+
+	}//end testTheStatusIsComputedFreshOnEveryCall()
 
 }//end class

@@ -35,6 +35,7 @@ of scope.
 `src/manifest.json` gains menu group `VerlofVerzuimGroup` (label "Verlof & verzuim", icon `CalendarClock`, order 105 — the frozen ADR-001 menu-5 top-level entry, so no ADR amendment is needed) with children `LeaveRequests`, `LeaveApproval`, `LeaveBalances` (and `SickLeaveCases`, spec'd in `verzuim-wvp`). Pages: `LeaveRequests` (index over `LeaveRequest`: columns `employeeId`, `leaveType`, `startDate`, `endDate`, `hours`, `status`; filters `status`, `leaveType`; sort `startDate` desc) and `LeaveApproval` (index over `LeaveRequest` pre-filtered `defaultFilters: {status: "submitted"}`, columns `employeeId`, `leaveType`, `startDate`, `endDate`, `submittedAt`, `status`, sort `submittedAt` asc — mirroring `TimesheetApproval` exactly). deepLinks for `LeaveRequest` and `LeaveBalance` are registered. The manifest MUST validate against app-manifest-v2 (`npm run check:manifest`).
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0
 

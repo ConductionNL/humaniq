@@ -44,6 +44,7 @@ A configured shared calendar SHALL be the sync target, resolved duck-typed.
 `SettingsService` exposes `getInterviewCalendarPrincipal()` (app-config key `interview_calendar_principal`) and `getInterviewCalendarUri()` (key `interview_calendar_uri`), both defaulting to the empty string and kept separate from `leave_calendar_principal`/`leave_calendar_uri` so interviews and absence can target different shared calendars. `InterviewCalendarService` reaches the CalDAV store exclusively through a duck-typed, container-resolved `OCA\DAV\CalDAV\CalDavBackend` (string class name, try/catch, `method_exists` probes) — the same investigated OCP surface that blocks `leave-calendar-nc` (create-only, rejects duplicate UIDs on NC 28-34) blocks an idempotent interview upsert too, and OpenRegister's `CalendarLinkService::createAndLinkEvent()` is rejected as the sync path because it resolves the target calendar from the acting user's own session, never a configured shared calendar.
 
 #### Scenario: Dedicated config keys are independent of the leave calendar
+@e2e exclude covered by InterviewCalendarServiceTest::testTheLeaveCalendarKeysDoNotConfigureTheInterviewSync (leave keys set, interview keys unset, the real service through InterviewCalendarSyncCommand) (phpunit)
 - **GIVEN** `leave_calendar_principal`/`leave_calendar_uri` are configured to a company-wide absence calendar
 - **AND** `interview_calendar_principal`/`interview_calendar_uri` are unset
 - **WHEN** `occ humaniq:interview:sync` runs
@@ -134,6 +135,7 @@ Availability is duck-typed per run: `OCA\DAV\CalDAV\CalDavBackend` resolvable fr
 - **THEN** the command exits `0`, reports `skipped-no-calendar`, and no calendar object is created, updated, or deleted
 
 #### Scenario: Misconfigured calendar URI
+@e2e exclude covered by InterviewCalendarServiceTest::testTheCommandSkipsCleanlyOnAMisconfiguredCalendar (exit 0, skipped-no-calendar naming the URI and principal) (phpunit)
 - **GIVEN** `interview_calendar_uri` pointing at a calendar that does not exist on the configured principal
 - **WHEN** `occ humaniq:interview:sync` runs
 - **THEN** the command exits `0`, reports `skipped-no-calendar` with the unresolved principal/URI, and throws no exception
@@ -152,6 +154,7 @@ An occ command SHALL mirror the leave-calendar sync trigger.
 @e2e exclude covered by tests/Unit/Service/InterviewCalendarServiceTest.php::testBoundedSyncOnlyUpsertsInterviewsStartingOnOrAfterFrom (phpunit): a declaration or calendar sync rule with no screen of its own
 
 #### Scenario: Failure surfaces in the exit code
+@e2e exclude covered by InterviewCalendarServiceTest::testAFailedInterviewMakesTheCommandExitOne (phpunit)
 - **GIVEN** a configured calendar where the backend write throws for one Interview
 - **WHEN** the command runs
 - **THEN** that Interview's line shows `failed` with the error message and the command exits `1`

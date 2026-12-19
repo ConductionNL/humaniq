@@ -29,6 +29,7 @@ codebase SHALL NOT claim test coverage it does not have.
 **Feature tier**: MVP
 
 #### Scenario: RuleEngine jurisdiction scoping is verified by a test
+@e2e exclude covered by RuleEngineTest::testNlOnlyRuleDoesNotFireForUsContext and ::testEuRuleDoesNotFireForNonEuContext (phpunit)
 
 - GIVEN a rule scoped to a single jurisdiction (e.g. `NL`)
 - WHEN `RuleEngineTest` evaluates that rule against an object whose jurisdiction is a different,
@@ -38,6 +39,7 @@ codebase SHALL NOT claim test coverage it does not have.
   `RuleEngine::EU_MEMBER_STATES` entry
 
 #### Scenario: hasMandatory is verified by a test
+@e2e exclude covered by RuleEngineTest::testHasMandatoryReflectsMandatorySeverity and ::testHasMandatoryTrueForLateNlFiling (phpunit)
 
 - GIVEN a set of violations containing at least one `mandatory`-severity entry
 - WHEN `RuleEngineTest` calls `RuleEngine::hasMandatory()`
@@ -46,6 +48,7 @@ codebase SHALL NOT claim test coverage it does not have.
   `mandatory`-severity
 
 #### Scenario: composer test:unit actually discovers tests
+@e2e exclude covered by the unit suite of phpunit.xml (tests/Unit), which runs RuleEngineTest among its 5656 tests (phpunit)
 
 - GIVEN the `tests/` directory scaffolded by this change
 - WHEN `composer test:unit` runs
@@ -75,6 +78,7 @@ Every `npm run` / `composer` script SHALL reference a file that exists in the re
 **Feature tier**: MVP
 
 #### Scenario: check:manifest no longer fails on a missing file
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), which runs tests/validate-manifest.js, a Node validator, not a browser journey
 
 - GIVEN `package.json`'s `check:manifest` script
 - WHEN `npm run check:manifest` is invoked

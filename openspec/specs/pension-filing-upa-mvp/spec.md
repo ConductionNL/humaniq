@@ -105,6 +105,7 @@ The rule corpus SHALL gain three machine-checkable NL UPA rules under a new `nl-
 `lib/Standards/rules/payroll.json` gains `nl-upa-payrollrun-approved`, `nl-upa-monthly-completeness`, `nl-upa-deadline-alert` (all `domain: reporting`, `jurisdiction: NL`, `framework: nl-pensioenaangifte`, `severity: mandatory`, `machineCheckable: true`, `sourceUrl: https://www.sivi.org/standaarden/uniforme-pensioenaangifte/`, sources per the design.md table). `nl-pensioenaangifte` is a new framework slug, added to the examples list in `lib/Standards/rules/SCHEMA.md`. `RuleCatalogue::VERSION` stayed at `2026-07` — the loonaangifte-filing-lifecycle change already bumped it this month, and SCHEMA.md's version string carries no finer granularity than year-month, so no further bump was needed.
 
 #### Scenario: Corpus stays loadable and versioned
+@e2e exclude covered by CorpusRulesEnforcedTest::testTheNamedRulesAreLoadedAndEnforced with data set pension-filing-upa-mvp (the three nl-upa rules) (phpunit)
 - **WHEN** `occ humaniq:rules:audit` runs after the corpus edit
 - **THEN** the RuleCatalogue loads without error and reports the three new rules as enforced (each has a CheckProvider predicate)
 
@@ -150,6 +151,7 @@ New filing pages SHALL surface the lifecycle and deadline KPIs.
 `src/manifest.json` gains (a) a `PensionFilings` index page (route `/pension-filings`, register `hrmq`, schema `PensionFiling`) with columns `period`, `fund`, `status`, `deadline`, `responseStatus`, filters `fund`/`status`, default sort `deadline` ascending; (b) a `PensionFilingDetail` detail page (route `/pension-filings/:id`) with a compact Status/Deadline widget (implemented as a top-of-page `data` widget rather than a `stats-block`, since the vendored app-manifest-v2 schema's stat/stats-block `metric` only supports `count`/`sum` numeric aggregation over a collection and cannot echo a non-numeric enum/date field of the current object — the same constraint the sibling `LoonaangifteFilingDetail` page's `_note` documents), a data widget, a related widget (the `$ref` PayrollRun resolves there), an audit-history sidebar tab, and a `lifecycleActions` widget exposing Controleren / Bevestigen / Verzenden / Heropenen / Corrigeren, structured identically to `TimesheetDetail`'s lifecycleActions (real labels, no placeholder text); (c) a `PensionFilings` entry ("Pensioenaangiftes", icon `PiggyBankOutline`) in the `PayrollGroup` (Loonadministratie) menu next to `LoonaangifteFilings`. The manifest validates (`npm run check:manifest`).
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0
 
