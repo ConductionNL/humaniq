@@ -103,6 +103,7 @@ pushed negative by the job.
 - **THEN** `bovenwettelijkHours` becomes 8 (one further `round1(48/12) = 4` slice)
 
 #### Scenario: Default zero bovenwettelijk leaves the balance statutory-only
+@e2e exclude covered by tests/Unit/BackgroundJob/LeaveAccrualJobTest.php::testDefaultZeroBovenwettelijkKeepsTheBalanceStatutoryOnly (phpunit): provision in July then accrue in August at the default 0, bovenwettelijkHours stays 0 and entitledHours is the statutory 160
 
 - **GIVEN** `leave_bovenwettelijk_annual_hours` is at its default 0
 - **WHEN** the job provisions and later accrues a balance
