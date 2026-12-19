@@ -39,6 +39,8 @@ The `Employee` schema SHALL carry an optional `nextcloudUserId` account link.
 - **WHEN** an Employee is written with `nextcloudUserId: "admin"`
 - **THEN** creation succeeds; **AND** an Employee written without the property remains valid (optional, nullable)
 
+@e2e exclude covered by tests/Unit/Manifest/MijnHrSelfServiceDeclarationTest.php::testTheEmployeeAccountLinkIsOptionalAndNullable (phpunit): asserted from the manifest or register declaration, no browser needed
+
 ### Requirement: Timesheet, TimeEntry, Expense, LeaveRequest, Payslip **and LeaveBalance** SHALL carry an optional denormalized `userId` (REQ-MHS-002)
 
 Property `userId` (string, nullable — the Nextcloud user id of the employee the record belongs
@@ -118,11 +120,15 @@ conditions for the personal surface (see `hrmq-personal-dashboard` REQ-PDB-003).
 - **WHEN** the app shell renders the manifest menu
 - **THEN** Dashboard is the first entry and Mijn HR the second, before all pre-existing groups
 
+@e2e exclude covered by tests/Unit/Manifest/MijnHrSelfServiceDeclarationTest.php::testMenuOrderIsDashboardThenMijnHr (phpunit): asserted from the manifest or register declaration, no browser needed
+
 #### Scenario: Mijn HR is a routed group, not a bare parent
 
 - **WHEN** the app shell renders the manifest menu
 - **THEN** the `Mijn HR` entry navigates to `/mijn` on title click and still exposes its
   children under the collapse chevron
+
+@e2e exclude covered by tests/Unit/Manifest/MijnHrSelfServiceDeclarationTest.php::testMijnHrIsARoutedGroupWithChildren (phpunit): asserted from the manifest or register declaration, no browser needed
 
 ### Requirement: The four Mijn pages SHALL list only the current user's records via an `@me` base filter (REQ-MHS-004)
 
@@ -158,6 +164,8 @@ authored in their manifest fragments.
 - **WHEN** the `admin` user opens `MijnUren`
 - **THEN** exactly Jansen's time entries are listed
 
+@e2e exclude covered by tests/Unit/Manifest/MijnHrSelfServiceDeclarationTest.php::testTheMijnPagesFilterOnTheCallersUserId (phpunit): asserted from the manifest or register declaration, no browser needed
+
 #### Scenario: Booking hours needs no identity fields
 
 - **WHEN** the `admin` user creates a booking from `MijnUren`
@@ -168,6 +176,8 @@ authored in their manifest fragments.
 
 - **WHEN** the `admin` user opens `MijnLoonstroken`
 - **THEN** their payslip rows render read-only — no Add button and no edit/delete row actions
+
+@e2e exclude covered by tests/Unit/Manifest/MijnHrSelfServiceDeclarationTest.php::testThePayslipPageIsReadOnly (phpunit): asserted from the manifest or register declaration, no browser needed
 
 #### Scenario: Manifest stays valid
 
