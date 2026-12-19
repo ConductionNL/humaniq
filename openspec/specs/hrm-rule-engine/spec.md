@@ -60,6 +60,7 @@ The catalogue SHALL be read-only at runtime. It is data, not behaviour — a rul
 is added by editing the corpus, never by a caller registering one.
 
 #### Scenario: A rule traces back to its source
+@e2e exclude covered by RuleCatalogueTest::testEveryRuleCitesASourceAndASeverity (phpunit)
 
 - GIVEN any rule id in the catalogue
 - WHEN the rule is read
@@ -81,6 +82,7 @@ engine SHALL NOT enforce a rule the organisation is not subject to.
 The engine SHALL carry no built-in checks of its own.
 
 #### Scenario: A rule outside the organisation's jurisdiction is not enforced
+@e2e exclude covered by RuleEngineTest::testNlOnlyRuleDoesNotFireForUsContext and testEuRuleDoesNotFireForNonEuContext (phpunit)
 
 - GIVEN a rule scoped to a country the organisation does not operate in
 - WHEN an object is evaluated
@@ -126,6 +128,7 @@ ops gate on. Detection is therefore on a cadence rather than at the point of wri
 trade-off is recorded in this change's `design.md`.
 
 #### Scenario: The engine offers a decision, and does not act on it
+@e2e exclude covered by RuleEngineTest::testHasMandatoryTrueForLateNlFiling and testNoGuardActsOnTheVerdict (phpunit)
 
 - GIVEN an object that violates a rule with severity `mandatory`
 - WHEN `RuleEngine::evaluate()` runs over it
@@ -133,6 +136,7 @@ trade-off is recorded in this change's `design.md`.
 - AND no write is refused, because no guard is wired
 
 #### Scenario: The claim matches the code
+@e2e exclude covered by RuleEngineTest::testNoGuardActsOnTheVerdict (phpunit)
 
 - GIVEN a reader looks for the guard this requirement once named
 - WHEN they search the repository for `RuleComplianceGuard`
@@ -155,6 +159,7 @@ than a bare count. A report that omitted the denominator would describe a corpus
 with one implemented check as fully audited.
 
 #### Scenario: Coverage names both numbers
+@e2e exclude covered by RulesAuditCommandTest::testTheWholeReportText, which prints the machine-checkable and the enforceable count (phpunit)
 
 - WHEN `occ humaniq:rules:audit` runs
 - THEN the report states how many rules are enforced AND how many are
