@@ -51,6 +51,7 @@ carries no dated instance data.
   references it, without duplicating shift data on each assignment
 
 #### Scenario: A night shift is expressed by endTime not after startTime
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/RosterAssignmentProjectionServiceTest.php (testNightShiftRollsPlannedEndToNextDay) (phpunit)
 - **GIVEN** a `Shift` with startTime 22:00 and endTime 06:00
 - **WHEN** the shift is interpreted
 - **THEN** it denotes a dienst crossing midnight, and an assignment on a given date SHALL compose a
@@ -90,6 +91,7 @@ so the ATW cross-check is decidable from the assignment alone without a live shi
 assignment SHALL carry no approval status of its own.
 
 #### Scenario: Assignment projects the shift times onto its date
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Listener/RosterAssignmentProjectionListenerTest.php (testANewAssignmentProjectsTheShiftOntoItsDate) (phpunit)
 - **GIVEN** a `Shift` 07:00–15:30 break 30 and an assignment of an employee to it on 2026-07-13
 - **WHEN** the assignment is written
 - **THEN** `plannedStart` is 2026-07-13T07:00, `plannedEnd` is 2026-07-13T15:30 and
@@ -282,6 +284,7 @@ openproject (Team planners, `modules/resource_management/`), documented
 easy-redmine and jira-service-management.
 
 #### Scenario: A part-timer is measured against their own week
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/AgendaAndAvailabilityTest.php (testCapacityMeasuresAPartTimerAgainstTheirOwnWeek) (phpunit)
 - **GIVEN** an employee contracted for 24 hours a week and rostered for 20
 - **WHEN** the capacity read runs over that week
 - **THEN** it reports 20 planned against 24 available, not against the instance's

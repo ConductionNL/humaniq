@@ -50,21 +50,25 @@ An uitzendkracht placed via an uitzendbureau SHALL be represented as an `Employe
 `EmploymentContract` (`hr-objects.json`) SHALL gain `uitzendFase` (nullable enum `A`/`B`/`C`) and `uitzendbedingVanToepassing` (nullable boolean), both HR-entered. The corpus rule `nl-uitzendbeding-alleen-fase-a` (mandatory) SHALL flag any `agency`-type `EmploymentContract` where `uitzendbedingVanToepassing` is `true` and `uitzendFase` is not `A`, citing BW art. 7:691 lid 2 as the statutory basis. This change SHALL NOT assert a specific number of weeks defining fase A's duration.
 
 #### Scenario: Beding true in fase A passes
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlUitzendChecksTest.php (testBedingTrueInFaseAPasses) (phpunit)
 - **GIVEN** an `agency`-type `EmploymentContract` with `uitzendFase: A` and `uitzendbedingVanToepassing: true`
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** no `nl-uitzendbeding-alleen-fase-a` violation is reported
 
 #### Scenario: Beding true past fase A is flagged
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlUitzendChecksTest.php (testBedingTrueInFaseBViolatesAtMandatorySeverity) (phpunit)
 - **GIVEN** the same contract with `uitzendFase: B` and `uitzendbedingVanToepassing: true`
 - **WHEN** the audit runs
 - **THEN** an `nl-uitzendbeding-alleen-fase-a` violation at severity `mandatory` is reported
 
 #### Scenario: Beding false in any fase passes
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlUitzendChecksTest.php (testBedingFalseInAnyFasePassesVacuously) (phpunit)
 - **GIVEN** a contract with `uitzendbedingVanToepassing: false` (any `uitzendFase` value, including null)
 - **WHEN** the audit runs
 - **THEN** no `nl-uitzendbeding-alleen-fase-a` violation is reported
 
 #### Scenario: Non-agency contracts are never evaluated
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlUitzendChecksTest.php (testNonAgencyContractIsNeverEvaluatedByUitzendbedingRule) (phpunit)
 - **GIVEN** a `permanent`-type `EmploymentContract` with `uitzendbedingVanToepassing` populated to `true`
 - **WHEN** the audit runs
 - **THEN** `nl-uitzendbeding-alleen-fase-a` does not evaluate it — the rule's guard is `type === 'agency'` only
@@ -84,6 +88,7 @@ An uitzendkracht placed via an uitzendbureau SHALL be represented as an `Employe
 - **THEN** an `nl-inlenersbeloning-onderbouwing-vereist` violation at severity `mandatory` is reported
 
 #### Scenario: No wage set is vacuous
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlUitzendChecksTest.php (testInlenersbeloningAbsentWithoutWageIsVacuous) (phpunit)
 - **GIVEN** an `agency`-type `EmploymentContract` with `hourlyWage: null`
 - **WHEN** the audit runs
 - **THEN** no `nl-inlenersbeloning-onderbouwing-vereist` violation is reported — nothing is decidable without a wage to substantiate

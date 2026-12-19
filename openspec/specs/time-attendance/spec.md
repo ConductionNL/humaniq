@@ -59,6 +59,7 @@ A new fragment `lib/Settings/register.d/hr-attendance.json` (`x-humaniq-fragment
 The `x-openregister-calculations` operator vocabulary (`prop`/`+`/`-` over numeric properties, verified at HEAD via `LeaveBalance.remainingHours` and openregister's calculation validator) cannot express a date-time subtraction, so `workedHours` is NOT a declarative calculation: it is a stored nullable number the writer maintains as `(clockOut − clockIn)` in hours minus `breakMinutes / 60` (2 decimals). Its property description states this derivation, that the value is presentation/aggregation convenience, and that the ATW checks compute from the raw `clockIn`/`clockOut`/`breakMinutes` fields so a stale or wrong `workedHours` can neither mask nor fabricate a violation (design D2). No `x-openregister-calculations` annotation is declared on the schema.
 
 #### Scenario: Checks are independent of workedHours
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAttendanceChecksTest.php (testMaxWerkdagIgnoresAHandEditedWorkedHours) (phpunit)
 - **GIVEN** an AttendanceRecord with `clockIn: 2026-07-10T08:00:00Z`, `clockOut: 2026-07-10T21:00:00Z` (13h elapsed) and a hand-edited `workedHours: 8`
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** a `nl-atw-max-werkdag` violation is reported regardless of the `workedHours` value
@@ -88,6 +89,7 @@ A new auto-discovered provider `lib/Standards/Checks/NlAttendanceChecks.php` (im
 - **THEN** a `nl-atw-dagelijkse-rust` violation with mandatory severity is reported for `attendance-devries-0709`
 
 #### Scenario: Missing break flagged
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAttendanceChecksTest.php (testZeroBreakOnAnEightHourDayViolates) (phpunit)
 - **GIVEN** the seed record `attendance-bakker-0710` (8 hours elapsed, `breakMinutes: 0`)
 - **WHEN** the audit runs
 - **THEN** a `nl-atw-pauze` violation is reported for that object
@@ -98,6 +100,7 @@ A new auto-discovered provider `lib/Standards/Checks/NlAttendanceChecks.php` (im
 - **THEN** no attendance-rule violation is reported for that object
 
 #### Scenario: Open day passes vacuously
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAttendanceChecksTest.php (testOpenDayPassesMaxWerkdagVacuously, testOpenDayPassesPauzeVacuously) (phpunit)
 - **GIVEN** an AttendanceRecord with `clockIn` set, `clockOut: null`, `status: open`
 - **WHEN** the audit runs
 - **THEN** no `nl-atw-max-werkdag` or `nl-atw-pauze` violation is reported for it (shift length not decidable while the day is open)
@@ -145,6 +148,7 @@ leave or sick) or not clocked in. Only people the caller may read SHALL be liste
 Rows: `tim-attendance-overview` (humaniq matrix).
 
 #### Scenario: A team at 09:30
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/AttendanceTodayServiceTest.php (testATeamAtHalfPastNine) (phpunit)
 - **GIVEN** a team of four: one clocked in at 08:00, one at 09:15 with a 09:00 shift, one on approved leave and one not clocked in
 - **WHEN** their manager opens the today view at 09:30
 - **THEN** they read as present, late, away and not clocked in
@@ -174,11 +178,13 @@ Rows: `tim-clock-in` (humaniq matrix).
 - **AND** the record is listed on their `My attendance` page
 
 #### Scenario: An employee clocks out at the end of the day
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/AttendanceClockServiceTest.php (testClockOutClosesTheDayThroughSluitenWithTheWorkedHours) (phpunit)
 - **GIVEN** the open record from 08:30 with a 30 minute break
 - **WHEN** they press Clock out at 17:00
 - **THEN** the record is `gesloten` with `clockOut` 17:00 and `workedHours` 8.0
 
 #### Scenario: A second clock in on an open day is refused
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/AttendanceClockServiceTest.php (testASecondClockInOnAnOpenDayIsRefused) (phpunit)
 - **GIVEN** an employee whose record for today is still open
 - **WHEN** they press Clock in again
 - **THEN** no second record is created and the answer says a day is already open

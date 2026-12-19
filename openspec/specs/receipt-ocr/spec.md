@@ -41,18 +41,21 @@ Give every `Expense` with an attached `receiptFile` an automatic prefill of its 
 For an `Expense` with a non-empty `receiptFile`, `ReceiptExtractionService` SHALL call `OCA\DocuDesk\Service\FinancialExtractionService::extractFinancial($data, $requestedBy)` — `$data` carrying `fileId` (int, when `receiptFile` is purely numeric) or `documentUri` (string, otherwise) plus `docType: 'receipt'` — and, for each of `amount`/`expenseDate`/`vendor`/`vatAmount`, SHALL write the corresponding extracted value (read from the REAL response keys `totalIncl`/`issueDate`/`supplierName`/`totalVat` respectively — see the Purpose section's implementation-verified correction) onto the Expense ONLY when that field's current value is empty (per design.md D4's per-field definition: `amount === 0`, `expenseDate` absent/empty, `vendor` null/empty, `vatAmount` null) — a field already carrying a non-empty value SHALL be left unchanged regardless of what was extracted for it. The raw extracted values and `overallConfidence` SHALL be recorded on a `ReceiptExtraction` row every time, and `appliedFields` SHALL name only the fields this attempt actually wrote.
 
 #### Scenario: All four target fields are empty
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/ReceiptExtractionServiceTest.php (testExtractionMapsTheCorrectedDocudeskFieldKeysOntoAllFourEmptyExpenseFields) (phpunit)
 
 - **GIVEN** an Expense with `amount: 0`, no `expenseDate`, `vendor: null`, `vatAmount: null`, and a `receiptFile` set
 - **WHEN** extraction runs and docudesk returns all four fields with values
 - **THEN** all four Expense fields are written from the extracted values, `appliedFields` lists all four, and the `ReceiptExtraction` row records `status: "extracted"` with `overallConfidence`
 
 #### Scenario: A human-entered value is never overwritten
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/ReceiptExtractionServiceTest.php (testAPreFilledAmountIsNeverOverwrittenButItsRawExtractedValueIsStillRecorded) (phpunit)
 
 - **GIVEN** an Expense with `amount: 45.50` already entered by the employee, and `vendor`/`vatAmount`/`expenseDate` empty
 - **WHEN** extraction runs and docudesk returns a DIFFERENT amount for the same receipt
 - **THEN** `Expense.amount` stays `45.50` (untouched), the other three empty fields are prefilled where extracted, `appliedFields` does NOT include `amount`, and the extraction's raw `extractedAmount` is still recorded on `ReceiptExtraction` for audit
 
 #### Scenario: Missing receiptFile fails closed
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/ReceiptExtractionServiceTest.php (testMissingReceiptFileFailsClosedWithoutCallingDocudesk) (phpunit)
 
 - **GIVEN** an Expense with no `receiptFile` set
 - **WHEN** extraction is requested for it
@@ -83,12 +86,14 @@ For an `Expense` with a non-empty `receiptFile`, `ReceiptExtractionService` SHAL
 `ReceiptExtractionService` SHALL enforce at most one `ReceiptExtraction` in `{pending, extracted}` per `expenseId`: an existing `extracted` row SHALL make a new request a no-op (`already-extracted` outcome, no docudesk call, no Expense write), and an existing stale `pending` row SHALL be superseded (marked `failed`) before a fresh attempt starts. A `failed` or `skipped-no-docudesk` row SHALL never block a subsequent attempt for the same Expense.
 
 #### Scenario: Re-running after a completed extraction is a no-op
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/ReceiptExtractionServiceTest.php (testReRunningAfterACompletedExtractionIsANoOp) (phpunit)
 
 - **GIVEN** an Expense with an existing `ReceiptExtraction` row in `status: "extracted"`
 - **WHEN** extraction is requested again for the same Expense
 - **THEN** the outcome is `already-extracted`, `extractFinancial()` is not called, and no second `ReceiptExtraction` row is created
 
 #### Scenario: A failed attempt is retryable
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/ReceiptExtractionServiceTest.php (testAFailedAttemptIsRetryable) (phpunit)
 
 - **GIVEN** an Expense with an existing `ReceiptExtraction` row in `status: "failed"`
 - **WHEN** extraction is requested again for the same Expense

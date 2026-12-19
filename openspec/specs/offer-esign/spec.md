@@ -50,11 +50,13 @@ Close the MVP gap the `Application.aanbieden` transition's own docblock names ("
 - **THEN** the outcome is `skipped-no-docudesk`, `offerSigningStatus` is set to `skipped-no-docudesk`, `offerLetterFileId` stays null, and no exception is thrown
 
 #### Scenario: dataRefs assembly carries no Employee ref
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/OfferEsignServiceTest.php (testDataRefsAssemblyCarriesNoEmployeeRefAndNoPiiInAdHocData) (phpunit)
 - **GIVEN** an Application in status `aanbod` referencing a Vacancy, with docudesk available
 - **WHEN** the service assembles the generation call
 - **THEN** `dataRefs` contains exactly the Application and Vacancy refs (no Employee ref — none exists pre-hire), and `adHocData` carries no `Application.*`/`Vacancy.*` field values
 
 #### Scenario: Successful generation stores a real Nextcloud file id
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/OfferEsignServiceTest.php (testSuccessfulGenerationStoresRealNextcloudFileId) (phpunit)
 - **GIVEN** a resolvable `aanbiedingsbrief` template and a successful render
 - **WHEN** the PDF is stored
 - **THEN** `Application.offerLetterFileId` is set to the integer returned by `File::getId()` on the stored file, not a path string
@@ -113,11 +115,13 @@ Both `requestSignature()` and `syncSignatureStatus()` SHALL treat an uninstalled
 - **THEN** `SigningService::cancelRequest('req-old')` is attempted, a new letter is generated, and `Application.offerSigningRequestId` ends up pointing at the newly created request — never `req-old` and never two live requests
 
 #### Scenario: Completed request is a no-op
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/OfferEsignServiceTest.php (testCompletedRequestIsANoOp) (phpunit)
 - **GIVEN** an Application with `offerSigningStatus: 'COMPLETED'`
 - **WHEN** `requestSignature()` is called again for it
 - **THEN** the outcome is `already-signed`, no new letter is generated, and `offerSigningRequestId`/`offerLetterFileId` are unchanged
 
 #### Scenario: Declined request is retryable
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/OfferEsignServiceTest.php (testDeclinedRequestIsRetryableWithNoCancelAttempt) (phpunit)
 - **GIVEN** an Application with `offerSigningStatus: 'DECLINED'`
 - **WHEN** `requestSignature()` is called again for it
 - **THEN** a fresh letter and signing request are created with no cancel attempt against the declined request (it is already terminal)
@@ -141,16 +145,19 @@ Neither `requestSignature()` nor `syncSignatureStatus(?string $applicationId=nul
 `occ humaniq:offer:request-signature --application <id>` SHALL invoke `requestSignature()` for exactly one Application (`--application` required — no backlog semantics, an HR judgement call, not a scan) and exit 1 when the outcome is `failed`/`usage-error`, 0 otherwise; its docblock/help text SHALL state the CLI-session limitation (REQ-OFFR-003) plainly. `occ humaniq:offer:sync-signature [--application <id>]` SHALL default to every Application whose `offerSigningRequestId` is set and `offerSigningStatus` is `PENDING`/`IN_PROGRESS`. `OfferController::requestSignature(string $applicationId): JSONResponse`, behind `#[NoAdminRequired]`, SHALL reject a caller for whom `isAdminOrHr()` is false with HTTP 403 BEFORE any resolve or docudesk call, SHALL resolve the posted `applicationId` through `ObjectService::find()` under the caller's ambient RBAC and return HTTP 404 when it does not exist or is unauthorized (both collapsing to the same response, the no-admin-idor guard) BEFORE any docudesk call, and SHALL return HTTP 400 when the resolved Application's status is not `aanbod`. `ApplicationDetail` SHALL gain a page-level `api-call` action `request-offer-signature` (`url: /api/offer/request-signature`, `method: POST`, `params: {applicationId: "@objectId"}`, `confirm: true`) mirroring the `PayslipDetail` `generate-loonstrook` shape, and its "Application" data widget's exclude list SHALL gain `offerLetterFileId`/`offerSigningRequestId` (internal correlation ids); `offerSigningStatus` SHALL stay visible as the human-readable state. `npm run check:manifest` MUST keep passing.
 
 #### Scenario: Non-admin/non-HR caller rejected before any resolve
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Controller/OfferControllerTest.php (testNonAdminCallerIsRefusedBeforeAnyResolveOrServiceCall) (phpunit)
 - **GIVEN** an authenticated caller who is neither an admin nor HR
 - **WHEN** `POST /api/offer/request-signature` is called with any `applicationId`
 - **THEN** the response is HTTP 403 and no `ObjectService::find()` call or docudesk call is made
 
 #### Scenario: Unauthorized or unknown applicationId collapses to 404
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Controller/OfferControllerTest.php (testUnknownOrUnauthorizedApplicationIdReturns404) (phpunit)
 - **GIVEN** an admin/HR caller and an `applicationId` that either does not exist or the caller's RBAC denies
 - **WHEN** `POST /api/offer/request-signature` is called
 - **THEN** the response is HTTP 404 in both cases (no existence leak) and no docudesk call is made
 
 #### Scenario: Wrong-stage Application rejected by the controller
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Controller/OfferControllerTest.php (testWrongStageApplicationReturns400WithNoServiceCall) (phpunit)
 - **GIVEN** an admin/HR caller and an `applicationId` that resolves to an Application in status `screening`
 - **WHEN** `POST /api/offer/request-signature` is called
 - **THEN** the response is HTTP 400 and no docudesk call is made
