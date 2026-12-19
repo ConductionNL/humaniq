@@ -149,6 +149,10 @@ class PredicateEvaluatorTest extends TestCase {
 		$this->assertTrue($this->evaluate(['op' => 'ageReached', 'dob' => '1959-02-01', 'years' => 67, 'asOf' => '2026-02-01T12:00:00', 'granularity' => 'day']));
 		$this->assertSame(1990, $this->evaluate(['op' => 'yearOf', 'value' => '1990-07-14 08:00:00']));
 
+		// Date-shaped but not a date: refused like any other unreadable value.
+		$this->assertFalse($this->evaluate(['op' => 'ageReached', 'dob' => '2026-99-99', 'years' => 0, 'asOf' => '2999-12-31', 'granularity' => 'day']));
+		$this->assertSame(1900, $this->evaluate(['op' => 'yearOf', 'value' => '2026-01-01 99:99:99', 'default' => 1900]));
+
 	}//end testNoDateIsResolvedAgainstTheClock()
 
 	/**
