@@ -139,6 +139,7 @@ rosters.
   violation for it
 
 #### Scenario: Concept-roster assignments stay out of the standing audit
+@e2e exclude covered by RuleAuditContextBuildersTest::testRosterContext (the concept roster's assignment is left out of plannedClockByEmployeeDate, the only roster input of the audit's ATW checks) (phpunit)
 - **GIVEN** a `concept` roster whose assignments would violate `nl-atw-max-werkdag`
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** no mandatory violation is raised for those assignments (concept plans are checked only on
