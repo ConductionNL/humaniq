@@ -135,6 +135,7 @@ The dedicated `Vehicle`/`CarAssignment` schema pair (`lib/Settings/register.d/hr
 This closes the deliberate decoupling `Vehicle`'s own description named at the time ("an employee's company car MAY also be tracked as an Asset for custody purposes, or may not be — neither schema references the other"): the decoupling existed because `Asset`/`AssetAssignment` predated the fiscal-facts requirement (fleet-bijtelling was "engine-blocked" until `PayrollRunService`'s gross-fold existed), not because the underlying real-world thing was actually two things. Once both schemas modelled the same held-item concept end to end (`AssetAssignment.uitgifteDatum`/`innameDatum` and `CarAssignment.effectiveFrom`/`effectiveTo` are the same two dates under different names), keeping them apart was pure duplication.
 
 #### Scenario: A vehicle Asset carries the fiscal facts a bijtelling assignment needs
+@e2e exclude covered by tests/Unit/Settings/EmployeeRelationsSeedTest.php::testAVehicleAssetCarriesTheBijtellingFacts (phpunit): asserted from the declaration or the service, no browser needed
 
 - GIVEN an `Asset` with `category: "vehicle"`, `listPrice: 45000`, `fuelType: "gasoline"`, `companyCarTaxCategory: "standard"`
 - WHEN an `AssetAssignment` referencing it (`assetId`) is created for an `Employee` with `employeeContribution: 325`

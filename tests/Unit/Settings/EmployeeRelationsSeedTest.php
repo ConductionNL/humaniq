@@ -22,6 +22,7 @@
  *
  * @spec openspec/specs/humaniq-employee-relations/spec.md
  * @spec openspec/specs/recruiting-vacancies/spec.md
+ * @spec openspec/specs/fleet-bijtelling/spec.md
  */
 
 declare(strict_types=1);
@@ -131,4 +132,57 @@ class EmployeeRelationsSeedTest extends TestCase {
 			self::assertNotContains('gesloten', $transition['from'], $name . ' leaves a closed vacancy');
 		}
 	}//end testAVacancyWalksPublishAndClose()
+
+	/**
+	 * Fleet-bijtelling "A vehicle Asset carries the fiscal facts a bijtelling assignment needs": the vehicle
+	 * Asset and its AssetAssignment validate, both references are uuid `$ref`s to Asset and Employee, and no
+	 * Vehicle or CarAssignment schema exists or is referenced.
+	 *
+	 * @spec openspec/specs/fleet-bijtelling/spec.md
+	 *
+	 * @return void
+	 */
+	public function testAVehicleAssetCarriesTheBijtellingFacts(): void {
+		$asset = RegisterSchemaValidator::schema('Asset');
+		foreach (['category' => 'vehicle', 'fuelType' => 'gasoline', 'companyCarTaxCategory' => 'standard'] as $field => $value) {
+			self::assertContains($value, $asset['properties'][$field]['enum']);
+		}
+		self::assertSame('number', $asset['properties']['listPrice']['type']);
+
+		$assignment = RegisterSchemaValidator::schema('AssetAssignment');
+		foreach (['assetId' => 'Asset', 'employeeId' => 'Employee'] as $field => $target) {
+			self::assertSame($target, $assignment['properties'][$field]['$ref']);
+			self::assertSame('uuid', $assignment['properties'][$field]['format']);
+		}
+		self::assertSame(
+			[],
+			RegisterSchemaValidator::errors(
+				'AssetAssignment',
+				array_filter(
+					[
+						'assetId'              => '5b1d3f4e-0000-4000-8000-000000000001',
+						'employeeId'           => '5b1d3f4e-0000-4000-8000-000000000002',
+						'employeeContribution' => 325,
+						'issuedOn'             => '2026-01-01',
+					],
+					static fn (string $key): bool => array_key_exists($key, $assignment['properties']),
+					ARRAY_FILTER_USE_KEY
+				)
+			)
+		);
+
+		foreach (['Vehicle', 'CarAssignment'] as $absent) {
+			try {
+				RegisterSchemaValidator::schema($absent);
+				self::fail($absent . ' must not be a schema');
+			} catch (\RuntimeException) {
+				// Expected: the schema is not declared.
+			}
+			foreach ([$asset, $assignment] as $schema) {
+				foreach ($schema['properties'] as $property) {
+					self::assertNotSame($absent, ($property['$ref'] ?? null));
+				}
+			}
+		}
+	}//end testAVehicleAssetCarriesTheBijtellingFacts()
 }//end class
