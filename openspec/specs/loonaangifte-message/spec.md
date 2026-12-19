@@ -39,6 +39,7 @@ filing SHALL list, per employee, the element that is missing or invalid.
 Rows: `fil-wage-tax-return` (humaniq matrix).
 
 #### Scenario: An employee without a BSN
+@e2e exclude covered by LoonaangifteMessageServiceTest::testAnEmployeeWithoutABsnIsANamedFinding (blocked, the employee named on a SofiNr finding, no message made) (phpunit)
 - **GIVEN** an approved run containing an employee with no BSN, paid without the anonymous rate
 - **WHEN** the payroll officer makes the message and then makes the filing ready
 - **THEN** it stays in concept and lists that employee with the missing citizen service number
