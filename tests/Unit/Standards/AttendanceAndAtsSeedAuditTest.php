@@ -1,7 +1,7 @@
 <?php
 
 /**
- * The attendance and recruiting seed rows through the real rule engine.
+ * The attendance, recruiting and review seed rows through the real rule engine.
  *
  * @category Test
  * @package  OCA\Humaniq\Tests\Unit\Standards
@@ -17,6 +17,7 @@
  *
  * @spec openspec/specs/time-attendance/spec.md
  * @spec openspec/specs/recruiting-applications/spec.md
+ * @spec openspec/specs/performance-reviews/spec.md
  */
 
 declare(strict_types=1);
@@ -29,7 +30,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The compliant seeded working day raises no ATW finding, and the seeded
- * applications raise exactly the one expired-retention finding.
+ * applications raise exactly the one expired-retention finding, and the
+ * seeded reviews exactly the one dossier finding.
  */
 class AttendanceAndAtsSeedAuditTest extends TestCase {
 
@@ -124,4 +126,28 @@ class AttendanceAndAtsSeedAuditTest extends TestCase {
 		$this->assertSame([], $derivation);
 
 	}//end testOnlyTheExpiredRejectedApplicationIsFlagged()
+
+	/**
+	 * The seeded review finalised without a rating is the one dossier
+	 * finding; the complete seeded review raises none.
+	 *
+	 * @spec openspec/specs/performance-reviews/spec.md
+	 *
+	 * @return void
+	 */
+	public function testOnlyTheReviewWithoutARatingIsFlagged(): void {
+		$flagged = [];
+		$reviews = $this->seeded('PerformanceReview');
+		$this->assertArrayHasKey('review-jansen-2026', $reviews);
+		foreach ($reviews as $slug => $review) {
+			foreach (RuleEngine::evaluate('PerformanceReview', $review, ['jurisdiction' => 'NL']) as $violation) {
+				if ($violation->ruleId === 'nl-performance-dossiervorming') {
+					$flagged[] = $slug;
+				}
+			}
+		}
+
+		$this->assertSame(['review-visser-2026'], $flagged);
+
+	}//end testOnlyTheReviewWithoutARatingIsFlagged()
 }//end class
