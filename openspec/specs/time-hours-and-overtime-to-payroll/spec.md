@@ -82,6 +82,7 @@ Rows: `tim-overtime` (humaniq matrix).
 @e2e exclude covered by HoursPayServiceTest::testTimeOffOnAFeestdag and OvertimeCreditServiceTest::testACreditLandsOnce, ::testTheListenerFiresOnApprovalOnly
 
 #### Scenario: An unconfirmed agreement is shown, not guessed
+@e2e exclude covered by tests/Unit/Service/HoursPayServiceTest.php::testAPlaceholderCaoIsFlagged (phpunit): 2 overtime hours on a placeholder agreement pay at the base rate with surchargeUnresolved set, which PayrollRunService stamps as Payslip.overtimeSurchargeUnresolved (PayrollRunGenerateGoldenTest); no browser needed
 - **GIVEN** a contract under an agreement whose overtime article is a placeholder and no
   contract override
 - **WHEN** the run pays 2 approved overtime hours
