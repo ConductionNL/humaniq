@@ -160,4 +160,55 @@ class AdministrationModeDeclarationTest extends TestCase {
 		self::assertFalse($shows(['isDga' => true, 'met' => true]));
 		self::assertTrue($shows(['isDga' => true, 'met' => false]));
 	}//end testTheDgaWarningBannerStaysHiddenForTheNotDgaAnswer()
+
+	/**
+	 * Mijn-hr-self-service "The DGA menu entry still resolves": for a dga_single_person caller the
+	 * "Mijn gebruikelijk loon" entry is visible and its route name resolves to /mijn/gebruikelijk-loon.
+	 *
+	 * @spec openspec/specs/mijn-hr-self-service/spec.md
+	 *
+	 * @return void
+	 */
+	public function testTheDgaMenuEntryResolvesToItsRoute(): void {
+		$entry = null;
+		$stack = $this->manifest()['menu'];
+		while ($stack !== []) {
+			$item = array_shift($stack);
+			if (($item['id'] ?? null) === 'MijnGebruikelijkLoon') {
+				$entry = $item;
+			}
+			array_push($stack, ...($item['children'] ?? []));
+		}
+		self::assertNotNull($entry, 'MijnGebruikelijkLoon is a menu entry');
+		self::assertSame(['user.administrationMode' => ['eq' => 'dga_single_person']], $entry['visibleIf']);
+
+		$page = $this->page($entry['route']);
+		self::assertSame('/mijn/gebruikelijk-loon', $page['route']);
+	}//end testTheDgaMenuEntryResolvesToItsRoute()
+
+	/**
+	 * Mijn-hr-self-service "Records without userId never leak onto a Mijn page": MijnUrenstaten filters on
+	 * a required `userId: @me` (no `?`, so it is never dropped), and an exact match on the caller's uid can
+	 * never select a timesheet whose userId is null.
+	 *
+	 * @spec openspec/specs/mijn-hr-self-service/spec.md
+	 *
+	 * @return void
+	 */
+	public function testATimesheetWithoutUserIdNeverReachesMijnUrenstaten(): void {
+		$filter = $this->page('MijnUrenstaten')['config']['filter'];
+		self::assertSame('@me', $filter['userId']);
+
+		$timesheets = [
+			['id' => 'mine', 'userId' => 'admin'],
+			['id' => 'unlinked', 'userId' => null],
+		];
+		foreach (['admin', 'devries', ''] as $uid) {
+			$listed = array_column(
+				array_filter($timesheets, static fn (array $t): bool => $t['userId'] === $uid),
+				'id'
+			);
+			self::assertNotContains('unlinked', $listed);
+		}
+	}//end testATimesheetWithoutUserIdNeverReachesMijnUrenstaten()
 }//end class

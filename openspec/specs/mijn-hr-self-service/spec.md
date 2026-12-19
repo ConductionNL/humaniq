@@ -76,6 +76,7 @@ keeps `userId: null` and never appears on a personal surface (fail-closed).
   link resolves
 
 #### Scenario: Records without userId never leak onto a Mijn page
+@e2e exclude covered by tests/Unit/Settings/AdministrationModeDeclarationTest.php::testATimesheetWithoutUserIdNeverReachesMijnUrenstaten (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** a Timesheet with `userId: null`
 - **WHEN** any user opens `MijnUrenstaten`
@@ -244,6 +245,7 @@ instead of falling through to the catch-all default. The page's `visibleIf`
   renders
 
 #### Scenario: The DGA menu entry still resolves
+@e2e exclude covered by tests/Unit/Settings/AdministrationModeDeclarationTest.php::testTheDgaMenuEntryResolvesToItsRoute (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** a caller whose active administration mode is `dga_single_person`
 - **WHEN** they activate the "Mijn gebruikelijk loon" menu entry

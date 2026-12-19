@@ -197,6 +197,7 @@ silent, because `InitializeSettings::run()` swallows the exception and
 `occ app:enable` still exits 0.
 
 #### Scenario: A fresh install has its register
+@e2e exclude covered by tests/Unit/AppInfoTest.php::testAFreshInstallImportsTheRegister and tests/Unit/Repair/InitializeRegisterTest.php::testAnImportReportsItsVersion (phpunit): asserted from the declaration or the service, no browser needed
 
 - GIVEN a Nextcloud instance where humaniq has never been installed
 - WHEN the app is enabled

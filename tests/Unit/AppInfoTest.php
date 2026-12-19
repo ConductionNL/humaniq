@@ -112,4 +112,26 @@ class AppInfoTest extends TestCase {
 		$this->assertMatchesRegularExpression('#<!--[^>]*OpenRegister#', $block[1]);
 	}//end testTheOpenRegisterDependencyIsDocumentedInInfoXml()
 
+
+	/**
+	 * Hrm-rule-engine "A fresh install has its register": enabling the app for the first time runs the
+	 * <install> repair steps, and InitializeRegister (the register import) is one of them. What the step
+	 * then does is InitializeRegisterTest::testAnImportReportsItsVersion.
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md
+	 *
+	 * @return void
+	 */
+	public function testAFreshInstallImportsTheRegister(): void {
+		$info = simplexml_load_string((string)file_get_contents(__DIR__ . '/../../appinfo/info.xml'));
+		$this->assertNotFalse($info);
+
+		$steps = array_map('strval', $info->xpath('/info/repair-steps/install/step'));
+		$this->assertContains('OCA\\Humaniq\\Repair\\InitializeRegister', $steps);
+		$this->assertTrue(
+			is_subclass_of('OCA\\Humaniq\\Repair\\InitializeRegister', 'OCP\\Migration\\IRepairStep'),
+			'the install step is a repair step Nextcloud can run'
+		);
+	}//end testAFreshInstallImportsTheRegister()
+
 }
