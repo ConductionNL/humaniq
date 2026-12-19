@@ -28,6 +28,8 @@
  * @spec openspec/specs/leave-management/spec.md
  * @spec openspec/specs/offboarding-wizard/spec.md
  * @spec openspec/specs/onboarding-wizard/spec.md
+ * @spec openspec/specs/payroll-sepa-netpay-shillinq/spec.md
+ * @spec openspec/specs/performance-review-cycles/spec.md
  * @spec openspec/specs/performance-reviews/spec.md
  * @spec openspec/specs/recruiting-applications/spec.md
  * @spec openspec/specs/recruiting-vacancies/spec.md
@@ -118,4 +120,73 @@ class SeedIdempotencyTest extends TestCase {
 			$seen[$key] = $seed['file'];
 		}
 	}//end testNoSlugIsSeededTwiceForOneSchema()
+
+	/**
+	 * The seed objects with one slug, whatever file carries them.
+	 *
+	 * @param string $slug The seed slug.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private function seedsWithSlug(string $slug): array {
+		$found = [];
+		foreach ($this->seedObjects() as $seed) {
+			if (($seed['object']['@self']['slug'] ?? null) === $slug) {
+				$found[] = $seed['object'];
+			}
+		}
+
+		return $found;
+	}//end seedsWithSlug()
+
+	/**
+	 * The 2026 review cycle is seeded once, open (REQ-PRC-003).
+	 *
+	 * @spec openspec/specs/performance-review-cycles/spec.md#requirement-seed-data-shall-provide-one-open-2026-cycle-req-prc-003
+	 *
+	 * @return void
+	 */
+	public function testTheReviewCycleIsSeededOnceAndOpen(): void {
+		$cycles = $this->seedsWithSlug('review-cycle-2026');
+		self::assertCount(1, $cycles);
+		self::assertSame('ReviewCycle', $cycles[0]['@self']['schema']);
+		self::assertSame('open', $cycles[0]['status']);
+	}//end testTheReviewCycleIsSeededOnceAndOpen()
+
+	/**
+	 * The seeded net-pay batch is seeded once and totals the seeded payslip's net pay.
+	 *
+	 * @spec openspec/specs/payroll-sepa-netpay-shillinq/spec.md
+	 *
+	 * @return void
+	 */
+	public function testThePaymentBatchIsSeededOnceAndTotalsTheSeededNetPay(): void {
+		$batches = $this->seedsWithSlug('paybatch-2026-05-adm-001');
+		self::assertCount(1, $batches);
+		$payslips = $this->seedsWithSlug('payslip-jansen-2026-05');
+		self::assertCount(1, $payslips);
+		self::assertEqualsWithDelta((float) $payslips[0]['nettoPay'], (float) $batches[0]['totalAmount'], 0.001);
+	}//end testThePaymentBatchIsSeededOnceAndTotalsTheSeededNetPay()
+
+	/**
+	 * Every IBAN a seeded employee carries is an obvious placeholder (NL00BANK...), never a real account.
+	 *
+	 * @spec openspec/specs/payroll-sepa-netpay-shillinq/spec.md
+	 *
+	 * @return void
+	 */
+	public function testSeededEmployeesCarryPlaceholderIbans(): void {
+		$withIban = 0;
+		foreach ($this->seedObjects() as $seed) {
+			$object = $seed['object'];
+			if (($object['@self']['schema'] ?? '') !== 'Employee' || isset($object['iban']) === false) {
+				continue;
+			}
+
+			$withIban++;
+			self::assertStringStartsWith('NL00BANK', (string) $object['iban'], $object['@self']['slug'] . ' carries a non-placeholder IBAN');
+		}
+
+		self::assertGreaterThan(0, $withIban);
+	}//end testSeededEmployeesCarryPlaceholderIbans()
 }//end class

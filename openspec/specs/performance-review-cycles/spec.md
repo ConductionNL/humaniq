@@ -94,5 +94,6 @@ A new fragment `lib/Settings/register.d/hr-performance.json` (`x-humaniq-fragmen
 `lib/Settings/register.d/hr-seed.json` SHALL gain `review-cycle-2026` (name "Jaargesprekken 2026", year 2026, type `jaargesprek`, status `open`, startDate `2026-01-01`, endDate `2026-12-31`) — the anchor object the two seeded reviews (spec'd in `performance-reviews`) reference via `cycleId`. The seed MUST stay an obvious placeholder and MUST import idempotently via the register Repair step.
 
 #### Scenario: Idempotent seed
+@e2e exclude covered by SeedIdempotencyTest::testTheReviewCycleIsSeededOnceAndOpen and ::testNoSlugIsSeededTwiceForOneSchema (OpenRegister's seed import finds each seed by schema + slug) (phpunit)
 - **WHEN** the register Repair import runs twice
 - **THEN** the cycle exists exactly once, status `open`
