@@ -174,6 +174,7 @@ Seed data SHALL provide approved runs and filings exercising the lifecycle and a
 - **THEN** the two runs and three filings exist exactly once
 
 #### Scenario: Seeded periods are complete
+@e2e exclude covered by tests/Unit/Service/RuleAuditServiceTest.php::testSeededDataHasNoReferenceOrCompletenessViolations (two approved runs, each with its filing) (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** the seeded data
 - **WHEN** the audit runs
 - **THEN** no `nl-upa-monthly-completeness` violation is reported (both approved-run periods have filings)
