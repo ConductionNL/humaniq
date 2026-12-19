@@ -68,6 +68,7 @@ mandatory minimum from January through November), and MUST NOT lower an already-
 `entitledHours`.
 
 #### Scenario: A 40-hour employee is provisioned at the statutory minimum
+@e2e exclude covered by LeaveAccrualJobTest::testFirstRunProvisionsStatutoryInFull (160, 40, expiryDate 2027-07-01) (phpunit)
 
 - **GIVEN** an active employee with a covering contract of 40 hours/week and no existing 2026
   holiday balance
@@ -93,6 +94,7 @@ Because accrual only ever grows `entitledHours + bovenwettelijkHours` and never 
 pushed negative by the job.
 
 #### Scenario: A configured annual bovenwettelijk accrues one twelfth per month
+@e2e exclude covered by LeaveAccrualJobTest::testNextMonthAccruesExactlyOneBovenwettelijkSlice (4 -> 8) (phpunit)
 
 - **GIVEN** `leave_bovenwettelijk_annual_hours` is 48 and an employee whose 2026 holiday balance was
   provisioned in a prior month with `bovenwettelijkHours` 4
@@ -115,6 +117,7 @@ period as a no-op — no write. A given `(employee, year, month)` therefore accr
 regardless of how often the TimedJob fires.
 
 #### Scenario: A second run in the same month writes nothing
+@e2e exclude covered by LeaveAccrualJobTest::testSecondRunInSameMonthIsANoOp (no save, row unchanged) (phpunit)
 
 - **GIVEN** a 2026 holiday balance already accrued for period 2026-07 (`lastAccruedPeriod` 2026-07)
 - **WHEN** the job runs again in 2026-07
