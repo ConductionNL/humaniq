@@ -42,6 +42,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Payroll\Dsl;
 
 use DateTimeImmutable;
+use InvalidArgumentException;
 use Throwable;
 
 /**
@@ -272,7 +273,7 @@ final class PredicateEvaluator {
 
 		$date = $this->absoluteDate($value);
 		if ($date === null) {
-			return $this->fallbackYear($spec, new \InvalidArgumentException('Not a calendar date: ' . $value));
+			return $this->fallbackYear($spec, new InvalidArgumentException('Not a calendar date: ' . $value));
 		}
 
 		return (int)$date->format('Y');
