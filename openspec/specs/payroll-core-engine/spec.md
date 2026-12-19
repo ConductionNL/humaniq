@@ -76,6 +76,8 @@ tables' AOW-leeftijd (67), derived from `dateOfBirth` against the run period. Fo
 - **THEN** the first-bracket rate applied is 17,85%, the AHK maximum used is €1.556, the ARK
   factors are the AOW column, and ouderenkorting is applied per the tables
 
+@e2e exclude covered by tests/Unit/Payroll/AowAgeSwitchTest.php::testAnAowAgeEmployeeGetsTheReducedVolksverzekeringenPath (phpunit): a pure calculator with no screen of its own
+
 #### Scenario: Groene tabel applies no arbeidskorting
 - **GIVEN** the anchor input with `taxTableColor: groen`
 - **WHEN** `calculate()` runs
