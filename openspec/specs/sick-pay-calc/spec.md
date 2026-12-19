@@ -51,6 +51,7 @@ wachtdag-divide steps — never accumulated floats. `PayrollCalculator` SHALL NO
   `payableGross` is €2.660,00 (`266000` cents — design.md D2 worked example)
 
 #### Scenario: The reference wage is untouched when no sick case applies
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceSickPayTest.php::testNoOpenCaseLeavesTheFullSalaryPathUnchanged (phpunit): the run is generated server-side; full salary in, anchor netto out, every sick-pay field null
 - **GIVEN** an employee with no open `SickLeaveCase` covering the run period
 - **WHEN** `PayrollRunService` generates their payslip
 - **THEN** `SickPayCalculator` is not invoked, the full `grossMonthlySalary` is fed to
