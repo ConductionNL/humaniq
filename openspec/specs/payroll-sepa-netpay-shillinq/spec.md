@@ -64,12 +64,16 @@ A `PayrollPaymentBatch` schema SHALL record every net-pay handoff attempt in a n
 - **WHEN** the service collects lines
 - **THEN** it yields exactly one line `{payeeName: "S. Jansen", creditorIban: "NL00BANK0123456789", amount: 2698.00, remittanceInfo: "Salaris 2026-05"}` with `totalAmount` 2698.00 and `lineCount` 1
 
+@e2e exclude covered by tests/Unit/Service/PayrollNetPayServiceTest.php::testCollectLinesYieldsOneLinePerPayslipWithTheEmployeesIban (phpunit): the hand-off is server-side, with no screen of its own
+
 #### Scenario: Missing IBAN fails the whole batch
 - **GIVEN** an approved run with two payslips, one employee with an IBAN and one without
 - **WHEN** the batch is attempted
 - **THEN** no shillinq `PaymentRun` is created
 - **AND** the `PayrollPaymentBatch` ends `failed` with an `errorMessage` naming the IBAN-less employee's payslip
 - **AND** the run's status is unchanged, so a retry after fixing the IBAN succeeds
+
+@e2e exclude covered by tests/Unit/Service/PayrollNetPayServiceTest.php::testProcessRunFailsClosedWithoutTouchingShillinqOnMissingIban and ::testCollectLinesFailsWholeBatchWhenAnyLineErrors (phpunit): the hand-off is server-side, with no screen of its own
 
 ### Requirement: The service SHALL create the batch as a draft shillinq `PaymentRun` via OpenRegister's ObjectService (REQ-PNP-004)
 
@@ -81,6 +85,8 @@ The write targets register `shillinq`, schema `PaymentRun` (contract verified in
 - **THEN** a `PaymentRun` exists in register `shillinq` with `runNumber: "HRMQ-NETPAY-2026-05-ADM-001"`, `lifecycleState: draft`, `currency: EUR`, one payment line carrying the employee's IBAN and net amount
 - **AND** the `PayrollPaymentBatch` is `created` with that object's id in `shillinqPaymentRunRef`
 - **AND** the `PayrollRun` object is unmodified
+
+@e2e exclude covered by tests/Unit/Service/PayrollNetPayServiceTest.php::testProcessRunCreatesTheDraftPaymentRunAndTheBatch (phpunit): the hand-off is server-side, with no screen of its own
 
 #### Scenario: Same-instance only, no SEPA XML
 - **GIVEN** the service implementation
@@ -103,6 +109,8 @@ Availability is duck-typed (ADR-046 philosophy, the `PayrollGLPostService` shape
 - **WHEN** shillinq is installed and `occ humaniq:netpay:run` runs again
 - **THEN** a new attempt creates the draft PaymentRun and ends `created` (the skip is superseded, not permanent)
 
+@e2e exclude covered by tests/Unit/Service/PayrollNetPayServiceTest.php::testSkippedNoShillinqIsSupersededByASuccessfulRetryOnceShillinqIsInstalled (phpunit): the hand-off is server-side, with no screen of its own
+
 ### Requirement: Batch creation SHALL be idempotent per run with crash recovery (REQ-PNP-006)
 
 Batch creation SHALL be idempotent per run with crash recovery.
@@ -114,30 +122,42 @@ Invariant: at most one `PayrollPaymentBatch` in `{pending, created}` per `payrol
 - **WHEN** `occ humaniq:netpay:run` executes twice in a row
 - **THEN** exactly one `created` `PayrollPaymentBatch` and exactly one shillinq `PaymentRun` exist for that run (the second invocation is an idempotent no-op for it)
 
+@e2e exclude covered by tests/Unit/Service/PayrollNetPayServiceTest.php::testProcessRunIsIdempotentOnDoubleInvocation (phpunit): the hand-off is server-side, with no screen of its own
+
 #### Scenario: Crash between create and record is adopted
 - **GIVEN** a `pending` `PayrollPaymentBatch` whose deterministic `runNumber` already exists as a shillinq `PaymentRun` (crash after create, before the record update)
 - **WHEN** the next invocation processes the run
 - **THEN** the existing PaymentRun is adopted — the stale record completes as `created` with its id in `shillinqPaymentRunRef`, and no second PaymentRun is created
+
+@e2e exclude covered by tests/Unit/Service/PayrollNetPayServiceTest.php::testStalePendingBatchAdoptsExistingPaymentRunOnCrashRecovery and ::testProcessRunAdoptsExistingPaymentRunByNumberInsteadOfDuplicating (phpunit): the hand-off is server-side, with no screen of its own
 
 #### Scenario: A slow owner keeps the hand-off lock
 - **GIVEN** a process that claimed the run and stalls past the claim window right before it writes shillinq, holding Nextcloud's exclusive lock on the run number
 - **WHEN** a second process processes the run
 - **THEN** the second process is refused with status `pending` and creates no PaymentRun, and exactly one PaymentRun exists once the owner finishes; with file locking off the claim alone guards the run, as before
 
+@e2e exclude covered by tests/Unit/Service/ShillinqHandoffConcurrencyTest.php::testASlowOwnerPastTheClaimWindowKeepsTheLock (phpunit): the hand-off is server-side, with no screen of its own
+
 #### Scenario: A stale claim of another run with the same number is superseded
 - **GIVEN** a stale `pending` `PayrollPaymentBatch` of another PayrollRun with the same `runNumber`
 - **WHEN** this run is processed
 - **THEN** the stale record is marked `failed` (superseded), and the run is handed over once, adopting the shillinq PaymentRun with that `runNumber` when one exists
+
+@e2e exclude covered by tests/Unit/Service/ShillinqHandoffConcurrencyTest.php::testAStaleClaimOfAnotherRunWithTheSameNumberIsSuperseded (phpunit): the hand-off is server-side, with no screen of its own
 
 #### Scenario: Another run with the same number is a duplicate run
 - **GIVEN** a `created` or fresh `pending` `PayrollPaymentBatch` of another PayrollRun with the same `runNumber`
 - **WHEN** this run is processed
 - **THEN** its claim is withdrawn as `failed` with a message that starts with "Dubbele loonrun", and no PaymentRun is created
 
+@e2e exclude covered by tests/Unit/Service/ShillinqHandoffConcurrencyTest.php::testARecordOfAnotherRunWithTheSameNumberIsADuplicateRun (phpunit): the hand-off is server-side, with no screen of its own
+
 #### Scenario: A period that is not a month fails closed
 - **GIVEN** a payable run whose `period` is not a `YYYY-MM` month
 - **WHEN** it is processed
 - **THEN** no PaymentRun is created and the batch ends `failed` with an `errorMessage` naming the period; `2026-5` is the same month as `2026-05` and gets the `runNumber` `HRMQ-NETPAY-2026-05-{administrationId}`
+
+@e2e exclude covered by tests/Unit/Service/PayrollNetPayServiceTest.php::testAFreshRunWithANonMonthPeriodFailsClosedNamingThePeriod and tests/Unit/Service/ShillinqHandoffConcurrencyTest.php::testAOneDigitMonthSharesTheNumberOfItsTwoDigitForm (phpunit): the hand-off is server-side, with no screen of its own
 
 ### Requirement: An occ command SHALL be the MVP trigger (REQ-PNP-007)
 

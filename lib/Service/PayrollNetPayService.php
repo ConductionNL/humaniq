@@ -201,7 +201,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 			return $this->outcome($runId, 'skipped-no-shillinq', (string)($batch['errorMessage'] ?? ''), $batch);
 		}
 
-		$collected = ((new WagePeriod($period))->month() === null ? $this->collectFailure('PayrollRun-periode is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun.') : $this->collectLines($run));
+		$collected = ((new WagePeriod($period))->month() === null ? $this->collectFailure('PayrollRun-periode "' . $period . '" is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun.') : $this->collectLines($run));
 		if ($collected['error'] !== null) {
 			$batch = $this->createBatch(
 				[
