@@ -53,6 +53,8 @@ reported back as refused for self-approval.
 Rows: `ppl-bulk-mutations` (humaniq matrix).
 
 #### Scenario: The proposer cannot approve their own batch
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/CompCollectiveServiceTest.php (testTheProposerCannotApproveTheirOwnBatch) (phpunit)
 - **GIVEN** a collective cycle whose proposals were all created by an HR adviser
 - **WHEN** the same HR adviser runs "Approve all proposed"
 - **THEN** no adjustment changes status and every row is reported as `refused-self-approval`

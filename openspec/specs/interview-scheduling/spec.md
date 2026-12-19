@@ -52,6 +52,8 @@ Scheduling SHALL upsert one deterministic event, identified by a stored calendar
 For each Interview with `status: scheduled`, `InterviewCalendarService` upserts one VEVENT into the configured calendar: `calendarEventUid` null derives UID `hrmq-interview-{uuid}` and object URI `hrmq-interview-{uuid}.ics` (uuid = the Interview's OpenRegister object id), creates the calendar object, and persists the derived UID back onto the Interview's `calendarEventUid` field (the `OfferApplicationRepository::save()` PUT-semantic field-merge idiom — every other Interview field is carried forward unchanged); `calendarEventUid` already set looks the event up by that stored UID and calls `updateCalendarObject` only when the rendered DTSTART/DTEND/SUMMARY/LOCATION differ from the stored event, so a no-op resync writes nothing. Running the sync twice in a row with no data change produces zero calendar writes on the second run.
 
 #### Scenario: First sync creates and stamps the UID
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/InterviewCalendarServiceTest.php (testFirstSyncCreatesAndStampsTheUid) (phpunit)
 - **GIVEN** a configured calendar and a scheduled Interview with `calendarEventUid: null`
 - **WHEN** the sync runs
 - **THEN** the calendar contains one VEVENT with UID `hrmq-interview-{uuid}` and the Interview's `calendarEventUid` is persisted as that same value
@@ -86,6 +88,8 @@ The sync deletes the calendar object of any Interview whose `status` is `cancell
 - **THEN** the calendar object is left unchanged and is not deleted
 
 #### Scenario: Deleted Interview is reconciled
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/InterviewCalendarServiceTest.php (testDeletedInterviewIsReconciled) (phpunit)
 - **GIVEN** an event `hrmq-interview-{uuid}.ics` whose Interview object was deleted from the register
 - **WHEN** the sync runs
 - **THEN** the orphaned event is deleted and manually created user events on the same calendar are untouched
@@ -113,6 +117,8 @@ Absent calendar stack SHALL degrade to a recorded skip.
 Availability is duck-typed per run: `OCA\DAV\CalDAV\CalDavBackend` resolvable from the container AND `getCalendarByUri(principal, uri)` returning a calendar for the configured `interview_calendar_principal`/`interview_calendar_uri` values. Any miss (backend unresolvable, either config key unset, calendar deleted or URI wrong) ends the run `skipped-no-calendar` with an explanatory message — never an exception, nothing above INFO in the log. humaniq gains no info.xml or composer dependency on the calendar or dav apps from this change.
 
 #### Scenario: Unconfigured instance skips cleanly
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/InterviewCalendarServiceTest.php (testUnconfiguredInstanceSkipsCleanly) (phpunit)
 - **GIVEN** a fresh install where `interview_calendar_principal` and `interview_calendar_uri` are unset
 - **WHEN** `occ humaniq:interview:sync` runs
 - **THEN** the command exits `0`, reports `skipped-no-calendar`, and no calendar object is created, updated, or deleted

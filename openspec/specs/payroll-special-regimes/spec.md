@@ -53,6 +53,8 @@ Rows: `dm-rvu`, `td-political-office-holders` (humaniq matrix).
 
 #### Scenario: An unverified regime pays nothing
 
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/PayrollRunServiceSpecialRegimesTest.php (testAnUnverifiedRegimePaysNothing) (phpunit)
+
 - **GIVEN** the wachtgeld regime's Zvw leaf marked as a placeholder
 - **WHEN** the run reaches an active wachtgeld entitlement
 - **THEN** no payslip is written for it and the run lists the person as `regime-unverified`

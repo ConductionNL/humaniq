@@ -166,6 +166,8 @@ Rows: `dm-expense-vat` (humaniq matrix).
 - **THEN** `ExpenseDetail` shows a VAT amount of 21.00 on the claim
 
 #### Scenario: Finance reads the VAT to reclaim for May
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/ExpenseVatServiceTest.php (testFinanceReadsTheVatToReclaimForMay) (phpunit)
 - **GIVEN** three claims reimbursed in May with 21.00, 9.00 and no VAT
 - **WHEN** finance opens the VAT overview for May
 - **THEN** it lists the two claims with VAT and a total of 30.00 to reclaim

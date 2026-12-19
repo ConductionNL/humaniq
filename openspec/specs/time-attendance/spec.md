@@ -151,6 +151,8 @@ Rows: `tim-attendance-overview` (humaniq matrix).
 
 #### Scenario: Another team stays hidden
 
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/AttendanceTodayServiceTest.php (testAnotherTeamStaysHidden) (phpunit)
+
 - **WHEN** a manager opens the today view
 - **THEN** people outside the units they may read are not listed
 

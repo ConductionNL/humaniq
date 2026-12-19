@@ -49,6 +49,8 @@ Rows: `ppl-position-management` (humaniq matrix).
 - **THEN** the formation block shows 3.6 filled and 0.4 vacant for that place
 
 #### Scenario: An overfilled place is shown, not refused
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/FormationOccupancyServiceTest.php (testAnOverfilledPlaceIsShownNotRefused) (phpunit)
 - **GIVEN** a 1.0 FTE place and two active contracts of 0.8 FTE naming it
 - **WHEN** the occupancy is read through `GET /api/formation/occupancy`
 - **THEN** filled is 1.6, vacant is 0 and the place is marked overfilled
@@ -65,6 +67,8 @@ Rows: `td-net-fte` (humaniq matrix), tender
 https://www.tenderned.nl/aankondigingen/overzicht/415227.
 
 #### Scenario: Parental leave and long sickness lower the net figure
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/FormationOccupancyServiceTest.php (testParentalLeaveAndLongSicknessLowerTheNetFigure) (phpunit)
 - **GIVEN** a unit with 4.6 filled FTE, one 1.0 FTE occupant on parental leave two of five
   days, and one 0.8 FTE occupant sick for ten weeks at 50 percent
 - **WHEN** an HR adviser reads the unit's occupancy averaged over a full week in that period

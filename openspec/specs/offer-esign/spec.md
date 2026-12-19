@@ -36,11 +36,15 @@ Close the MVP gap the `Application.aanbieden` transition's own docblock names ("
 `OfferEsignService::requestSignature(string $applicationId, ?string $userId=null): array` SHALL first resolve the Application and reject any status other than `aanbod` with a `usage-error` outcome (nothing generated). When docudesk is unavailable — `IAppManager::isInstalled('docudesk')` is false, or `OCA\DocuDesk\Service\DocumentService`, `TemplateService`, or `SigningService` cannot be resolved from the container — the outcome SHALL be `skipped-no-docudesk` and the method SHALL NEVER throw. Otherwise it SHALL select a docudesk template via the config-first (`SettingsService::getDocumentsTemplateId('aanbiedingsbrief')`) / discovery-second (`TemplateService::getTemplatesByNamespace('hrmq')` filtered `category === 'aanbiedingsbrief'`) / fail-closed algorithm (zero or multiple matches → `failed`, never guess), render with `dataRefs = [{register, schema: "Application", id: applicationId}, {register, schema: "Vacancy", id: vacancyId}]` and `adHocData` carrying only the `employer` block plus `document.type: 'aanbiedingsbrief'` (no candidate PII flattened), verify non-empty rendered content, and store the PDF via `FileService::addFile()`, capturing the returned `File::getId()` as `offerLetterFileId` — the real Nextcloud file id, not merely a path. (Implementation note: the template-select/render/store mechanics live in a composed collaborator, `OfferLetterService`, to keep `OfferEsignService`'s own cyclomatic/class complexity under the fleet's PHPMD gates — `OfferEsignService::requestSignature()` remains the single public entry point this requirement governs.)
 
 #### Scenario: Wrong stage rejected
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/OfferEsignServiceTest.php (testWrongStageRejected) (phpunit)
 - **GIVEN** an Application in status `gesprek`
 - **WHEN** `requestSignature()` is called for it
 - **THEN** the outcome is `usage-error`, no template is selected, and no docudesk call is made
 
 #### Scenario: Docudesk absent degrades gracefully
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/OfferEsignServiceTest.php (testDocudeskAbsentDegradesGracefully) (phpunit)
 - **GIVEN** an Application in status `aanbod` and docudesk not installed
 - **WHEN** `requestSignature()` is called
 - **THEN** the outcome is `skipped-no-docudesk`, `offerSigningStatus` is set to `skipped-no-docudesk`, `offerLetterFileId` stays null, and no exception is thrown
@@ -60,20 +64,28 @@ Close the MVP gap the `Application.aanbieden` transition's own docblock names ("
 Immediately after a successful letter generation (REQ-OFFR-002), `OfferEsignService` SHALL call `OCA\DocuDesk\Service\SigningService::createRequest(array $data): array` with the VERIFIED real field shape — `documentFileId` (the stored file id), `documentName`, `signatureLevel: 'SES'`, `signingMode: 'sequential'`, `deadline` (now plus `SettingsService::getOfferSigningDeadlineDays()`), and `signers` — an array of `{userId, displayName, email, order}` (NOT a `signerIds` field, which `createRequest()` does not accept as input; `signerIds` is a field `createRequest()` derives internally from the created `signers` and returns) — with exactly one entry for the candidate: `{userId: '', displayName: candidateName, email, order: 0}`. The call SHALL also thread the seven optional provenance fields `createRequest()` accepts directly (`sourceApp: 'humaniq'`, `subjectRegister`, `subjectSchema: 'Application'`, `subjectId: applicationId`, `subjectLabel: candidateName`, `externalReference: applicationId`, `correlationId: applicationId`). The entire write sub-pipeline (any idempotent supersede plus this call) SHALL be wrapped so that `RuntimeException('No authenticated user')` — thrown by `createRequest()`/`cancelRequest()` whenever `IUserSession::getUser()` is null, which is ALWAYS true for a genuine `occ` CLI process — is caught and turned into a `failed` outcome carrying the real exception message, never allowed to escape uncaught. On success, `Application.offerSigningRequestId` and `offerSigningStatus` (from the created request's own `status`) SHALL be persisted.
 
 #### Scenario: Real signers payload, not signerIds
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/OfferEsignServiceTest.php (testRealSignersPayloadNotSignerIds) (phpunit)
 - **GIVEN** a successfully generated offer letter for candidate "Sanne Voorbeeld" (sanne.voorbeeld@example.org)
 - **WHEN** the service calls `createRequest()`
 - **THEN** the passed `$data['signers']` is `[{userId: '', displayName: 'Sanne Voorbeeld', email: 'sanne.voorbeeld@example.org', order: 0}]` and `$data` contains no `signerIds` key
 
 #### Scenario: Provenance fields correlate back to humaniq
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/OfferEsignServiceTest.php (testProvenanceFieldsCorrelateBackToHumaniq) (phpunit)
 - **WHEN** `createRequest()` is called
 - **THEN** `$data['sourceApp'] === 'humaniq'`, `$data['subjectSchema'] === 'Application'`, and `$data['subjectId']` equals the Application's id
 
 #### Scenario: CLI session gap surfaces as a failed outcome, never an uncaught exception
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/OfferEsignServiceTest.php (testCliSessionGapSurfacesAsFailedOutcomeNeverUncaughtException) (phpunit)
 - **GIVEN** `humaniq:offer:request-signature` invoked from a genuine `occ` CLI process (no Nextcloud user session)
 - **WHEN** the underlying `createRequest()` throws `RuntimeException('No authenticated user')`
 - **THEN** the command's outcome is `failed` with that message surfaced, the process exits 1, and no exception propagates out of the service
 
 #### Scenario: Successful request persists id and status
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/OfferEsignServiceTest.php (testSuccessfulRequestPersistsIdAndStatus) (phpunit)
 - **GIVEN** `createRequest()` returns a created request with `id: "req-123"` and `status: "PENDING"`
 - **WHEN** the outcome is recorded
 - **THEN** `Application.offerSigningRequestId === "req-123"` and `Application.offerSigningStatus === "PENDING"`
@@ -83,6 +95,8 @@ Immediately after a successful letter generation (REQ-OFFR-002), `OfferEsignServ
 Both `requestSignature()` and `syncSignatureStatus()` SHALL treat an uninstalled docudesk, or a container that fails to resolve `DocumentService`, `TemplateService`, or `SigningService`, as an ordinary, non-exceptional outcome (`skipped-no-docudesk` for `requestSignature()`; `syncSignatureStatus()` simply has nothing to sync when no request was ever created). Neither method SHALL throw when docudesk is absent, and the leaf SHALL carry zero composer/info.xml dependency on docudesk.
 
 #### Scenario: Repeated skip is stable
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/OfferEsignServiceTest.php (testRepeatedSkipIsStable) (phpunit)
 - **GIVEN** docudesk remains uninstalled
 - **WHEN** `requestSignature()` is called twice in a row for the same Application
 - **THEN** both calls return `skipped-no-docudesk` and `Application.offerSigningRequestId` stays null both times
@@ -92,6 +106,8 @@ Both `requestSignature()` and `syncSignatureStatus()` SHALL treat an uninstalled
 `OfferEsignService` SHALL treat the Application's current `offerSigningStatus` as the single-slot idempotency state (one Application has at most one active offer-esign attempt): `PENDING` or `IN_PROGRESS` SHALL trigger a best-effort `SigningService::cancelRequest()` on the existing `offerSigningRequestId` (fail-soft — a cancel failure is logged and does NOT block the fresh attempt) before a new letter/request is created; `COMPLETED` SHALL short-circuit to an `already-signed` outcome with no new letter or request created; every other value (`DECLINED`, `CANCELLED`, `EXPIRED`, `failed`, `skipped-no-docudesk`, or null) SHALL proceed straight to a fresh attempt.
 
 #### Scenario: Stale pending request is superseded, not duplicated
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/OfferEsignServiceTest.php (testStalePendingRequestIsSupersededNotDuplicated) (phpunit)
 - **GIVEN** an Application with `offerSigningStatus: 'PENDING'` and `offerSigningRequestId: 'req-old'`
 - **WHEN** `requestSignature()` is called again for it
 - **THEN** `SigningService::cancelRequest('req-old')` is attempted, a new letter is generated, and `Application.offerSigningRequestId` ends up pointing at the newly created request — never `req-old` and never two live requests

@@ -69,6 +69,8 @@ A referenced `Asset` whose `category` is not `vehicle`, or whose `listPrice` is 
 
 #### Scenario: No covering CarAssignment leaves the payslip unchanged
 
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/PayrollRunServiceTest.php (testNoCoveringCarAssignmentLeavesThePayslipUnchanged) (phpunit)
+
 - GIVEN an employee with no `AssetAssignment` covering the period whose referenced `Asset.category` is `vehicle`
 - WHEN the run generates the payslip
 - THEN `bijtelling` and `assetAssignmentId` are both null and `grossPay`/`nettoPay` are byte-identical to the pre-change shape

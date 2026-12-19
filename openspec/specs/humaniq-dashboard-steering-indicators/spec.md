@@ -249,6 +249,8 @@ Rows: `rep-billable-ratio` (humaniq matrix).
 
 #### Scenario: The share per person in one team
 
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/BillableShareServiceTest.php (testTheSharePerPersonInOneTeam) (phpunit)
+
 - **GIVEN** the same October in Team Vergunningen
 - **WHEN** the manager opens the team's row
 - **THEN** each employee of the team is listed with their approved hours and billable share

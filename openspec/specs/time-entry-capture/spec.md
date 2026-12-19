@@ -89,6 +89,8 @@ cost-centre lookup.
 
 #### Scenario: An entry in neither shape is refused
 
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Listener/TimeEntryStampListenerTest.php (testAnEntryWithNeitherShapeIsRefused) (phpunit)
+
 - **WHEN** a TimeEntry is written with no clock times and no date
 - **THEN** it is refused with a structured error naming the missing date
 

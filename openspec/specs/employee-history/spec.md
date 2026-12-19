@@ -75,6 +75,8 @@ https://www.tenderned.nl/aankondigingen/overzicht/415227.
   of 36 hours per week, and the person's leave balance once
 
 #### Scenario: An ended contract is not concurrent
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/EmployeeHistoryServiceTest.php (testAnEndedContractIsNotConcurrent) (phpunit)
 - **GIVEN** an employee whose first contract ended last month and whose second is active
 - **WHEN** `GET /api/employees/{id}/employments` is called for today
 - **THEN** only the active contract is returned and `concurrent` is false

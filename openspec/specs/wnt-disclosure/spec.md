@@ -162,6 +162,8 @@ branch). Every pre-existing seeded `Employee` SHALL keep `wntTopfunctionaris: fa
 
 #### Scenario: The pre-existing seed population stays silent
 
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/NlWntChecksTest.php (testPreExistingSeedPopulationStaysSilent) (phpunit)
+
 - **GIVEN** every pre-existing seeded `Employee` (all `wntTopfunctionaris: false`)
 - **WHEN** the audit runs
 - **THEN** no `nl-wnt-norm-overschrijding` violation is reported for any of them

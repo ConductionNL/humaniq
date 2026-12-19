@@ -63,6 +63,8 @@ REQ-BESLAG-007) SHALL flag any Payslip referencing a Loonbeslag whose resulting 
 that Loonbeslag's `beslagvrijeVoet`.
 
 #### Scenario: A large ordered deduction is clamped at the beslagvrije voet
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/PayrollRunServiceTest.php (testLargeOrderedDeductionIsClampedAtBeslagvrijeVoet) (phpunit)
 - **GIVEN** an employee whose folded `nettoPay` before garnishment is €3.081,17, an `actief`
   Loonbeslag with `orderedAmount` €800,00 and `beslagvrijeVoet` €2.950,00
 - **WHEN** the payslip for this period is generated
@@ -70,12 +72,16 @@ that Loonbeslag's `beslagvrijeVoet`.
   €2.950,00
 
 #### Scenario: A small ordered deduction is never clamped
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/PayrollRunServiceTest.php (testSmallOrderedDeductionIsNeverClamped) (phpunit)
 - **GIVEN** the same employee and Loonbeslag but `orderedAmount` €50,00
 - **WHEN** the payslip for this period is generated
 - **THEN** `Payslip.loonbeslag` is €50,00 (the full ordered amount) and `Payslip.nettoPay` is
   €3.031,17
 
 #### Scenario: Zero headroom deducts nothing
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/PayrollRunServiceTest.php (testZeroHeadroomDeductsNothing) (phpunit)
 - **GIVEN** an employee whose folded `nettoPay` before garnishment already equals their
   `beslagvrijeVoet` (e.g. after a large terugvordering retro-adjustment)
 - **WHEN** the payslip for this period is generated
@@ -118,6 +124,8 @@ new call sites and zero diff for this change; the deduction is entirely post-tax
   before this change
 
 #### Scenario: Loonbeslag folds after retro-adjustment and leave-buy-sell, not before
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/PayrollRunServiceTest.php (testLoonbeslagFoldsAfterRetroAdjustmentAndLeaveBuySell) (phpunit)
 - **GIVEN** an employee with an applied retro-adjustment, a settled leave-buy-sell transaction, AND
   an `actief` Loonbeslag all settling into the same period
 - **WHEN** the payslip generates

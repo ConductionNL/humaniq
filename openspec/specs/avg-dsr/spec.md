@@ -102,6 +102,8 @@ _(Revised hrmq#99: the previous title/body described `DsarService::assertPrivile
 Every `occ humaniq:avg:*` command SHALL require a `--as-user <uid>` option, resolve and validate that user as an actual Nextcloud administrator (`IUserManager::get()` + `IGroupManager::isAdmin()`) before calling `IUserSession::setUser()` — establishing the session the guarded service's ambient RBAC/tenant scoping and audit attribution need — and SHALL catch any `RuntimeException` as a defensive measure, translating it into a one-line stderr message with a non-zero exit code. `AvgDsrController` SHALL gate every method with `#[NoAdminRequired]` plus a manual admin-only 403 check before any resolve (humaniq policy, REQ-DSR-004), and SHALL catch the same `RuntimeException` defensively, translating it into a 403 JSON response.
 
 #### Scenario: An unresolvable --as-user is refused before any guarded-service call
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Command/AvgDsrExportCommandTest.php (testUnresolvableAsUserRefusedBeforeAnyServiceCall) (phpunit)
 - **GIVEN** `occ humaniq:avg:export --employee E1 --as-user nonexistent-uid`
 - **WHEN** the command runs
 - **THEN** it prints a one-line error naming the unknown user, exits with code 1, and `Gdpr\DataSubjectRequestService` is never invoked
@@ -117,6 +119,8 @@ Every `occ humaniq:avg:*` command SHALL require a `--as-user <uid>` option, reso
 - **THEN** `IUserSession::setUser()` is called with the resolved admin before `AvgDsrService` runs, and the command completes successfully
 
 #### Scenario: A non-admin HTTP caller is refused before any resolve
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Controller/AvgDsrControllerTest.php (testNonAdminCallerIsRefusedBeforeAnyResolve) (phpunit)
 - **GIVEN** a caller who is not a member of the admin group
 - **WHEN** they POST to `/api/dsr/export` with any `employeeId`, including one that does not exist
 - **THEN** the response is 403 and no ObjectService resolve, guarded-service call, or write occurs
@@ -183,6 +187,8 @@ _(Revised hrmq#99: `Gdpr\DataSubjectRequestService::rectify(string $objectIdenti
 - **THEN** the `Employee` object's `lastName` is updated, `DsrRequest.status` becomes `voldaan`, and `outcomeSummary` names `lastName` as changed without recording the old or new value
 
 #### Scenario: A failed rectification is reported, not silently dropped
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/AvgDsrServiceTest.php (testFailedRectificationIsReportedNotSilentlyDropped) (phpunit)
 - **GIVEN** `rectify()` returns `null` (the object could not be loaded, or is in an immutable archival status)
 - **WHEN** the rectify command runs
 - **THEN** `DsrRequest.status` becomes `afgewezen` with a `rejectionReason`, and the command exits with a non-zero code
