@@ -113,12 +113,14 @@ The interpreter SHALL derive net as `gross - sum(step.amount where incidence == 
 - **AND** employer charges are 65094 cents, identical to `CalculationResult::$employerChargesCents` at HEAD
 
 #### Scenario: A contribution that reduces net needs no interpreter change
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/Dsl/PackInterpreterTest.php (testAContributionThatReducesNetNeedsNoInterpreterChange) (phpunit)
 - **GIVEN** a pack declaring an employee social contribution with `incidence: "reduces-net"`
 - **WHEN** the interpreter folds incidence
 - **THEN** that contribution is subtracted from gross alongside the tax step
 - **AND** no interpreter code changed to make that happen
 
 #### Scenario: A reservation affects neither net nor employer cost
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/Dsl/PackInterpreterTest.php (testAReservationAffectsNeitherNetNorEmployerCost) (phpunit)
 - **GIVEN** the NL vakantiegeld step (30400 cents) declaring `incidence: "reserve"`
 - **WHEN** the interpreter folds incidence
 - **THEN** net stays 308117 cents and employer charges stay 65094 cents
@@ -131,6 +133,7 @@ The interpreter SHALL derive net as `gross - sum(step.amount where incidence == 
 The AOW-age switch, the groen table-set switch, the `loonheffingskortingToegepast` gate and the `verzekeringsplichtig` (DGA) gate SHALL all be expressed as declared `when` predicates and `match` selections over bindings, not as interpreter branches. `PayrollCalculator`'s private helpers `arkChain()`, `selectBracket()`, `isAowAge()`, `schijvenSet()`, `floorEuroCents()`, `ceilEuroCents()`, `round5Cents()` and `round2Cents()` SHALL be deleted, their behaviour absorbed into interpreter ops — any survivor means NL logic stayed in PHP.
 
 #### Scenario: The NL pack uses no escape hatch
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/NlPackTest.php (testTheNlPackUsesNoEscapeHatchAndTheRegistryShipsEmpty) (phpunit)
 - **GIVEN** the bundled `nl-2026` pack
 - **WHEN** its steps are enumerated
 - **THEN** no step declares `op: "phpStep"`
@@ -155,6 +158,7 @@ A pack step MAY declare `op: "phpStep"` with a `handler` name. The interpreter S
 Handler resolution SHALL happen at pack-validation time, never at runtime. A pack naming a handler that does not exist SHALL be rejected at upload with the offending handler name in the error, and SHALL NOT be stored, activated, or executed. The interpreter SHALL NOT skip, ignore, or degrade gracefully around an unresolvable handler at runtime.
 
 #### Scenario: A pack naming a missing handler is rejected loudly at upload
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/PackValidatorTest.php (testAPackNamingAMissingHandlerIsRejectedAtUploadNamingIt) (phpunit)
 - **GIVEN** an uploaded pack declaring `op: "phpStep"` with `handler: "fr-cotisations-speciales"`, which is not on the allow-list
 - **WHEN** the pack is validated
 - **THEN** the upload is rejected and the error names `fr-cotisations-speciales`
@@ -242,6 +246,7 @@ Because a pack is authored outside humaniq and executed inside it, the interpret
 The interpreter SHALL perform no IO, no network access and no clock reads during evaluation. Validation rejections SHALL always name the offending op, reference, handler or bound, so a rejected pack is diagnosable by its author rather than opaquely refused.
 
 #### Scenario: An over-deep expression is rejected at upload
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/PackValidatorTest.php (testAnOverDeepExpressionIsRejectedAtUploadNamingTheBound) (phpunit)
 - **GIVEN** an uploaded pack whose `expr` step nests beyond the configured maximum depth
 - **WHEN** the pack is validated
 - **THEN** the upload is rejected and the error names the depth bound that was exceeded
