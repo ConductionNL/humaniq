@@ -105,6 +105,7 @@ New auto-discovered provider `lib/Standards/Checks/NlPensionFilingChecks.php` (i
 3. **`nl-upa-deadline-alert`** (on `PensionFiling`) — a filing whose `status` is not `verzonden` violates when `deadline` is in the past (overdue) or within 14 days of the audit run date (approaching).
 
 #### Scenario: Filing on a draft run flagged
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlPensionFilingChecksTest.php (testPayrollRunApprovedViolatedWhenRunIsDraft) (phpunit)
 - **GIVEN** a PensionFiling whose referenced PayrollRun has `status: draft`
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** a `nl-upa-payrollrun-approved` violation is reported for that filing
@@ -117,11 +118,13 @@ New auto-discovered provider `lib/Standards/Checks/NlPensionFilingChecks.php` (i
 - **THEN** a `nl-upa-monthly-completeness` violation is reported for that run
 
 #### Scenario: Overdue unsent filing raises a violation
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlPensionFilingChecksTest.php (testDeadlineAlertOverdueUnsentIsAViolation) (phpunit)
 - **GIVEN** the seed filing `pensionfiling-2026-05-spw` in status `bevestigd` with `deadline: 2026-06-30`
 - **WHEN** the audit runs on any date after 2026-06-30
 - **THEN** a `nl-upa-deadline-alert` violation is reported
 
 #### Scenario: Sent filing never alerts
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlPensionFilingChecksTest.php (testDeadlineAlertNeverFiresOnceSent) (phpunit)
 - **GIVEN** a filing in status `verzonden` with a past deadline
 - **WHEN** the audit runs
 - **THEN** no `nl-upa-deadline-alert` violation is reported for it
