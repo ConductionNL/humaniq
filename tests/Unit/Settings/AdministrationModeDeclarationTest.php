@@ -239,4 +239,47 @@ class AdministrationModeDeclarationTest extends TestCase {
 		self::assertContains('iban', \OCA\Humaniq\Service\ChangeRequestService::FORM_FIELDS);
 		self::assertContains('tenaamstelling', \OCA\Humaniq\Service\ChangeRequestService::FORM_FIELDS);
 	}//end testTheSelfServiceSurfaceIsReadOnlyForBankDetails()
+	/**
+	 * Single-person-modes "The mode is reversible with no data loss" and "A second employee is flagged, not
+	 * blocked": the administration mode is only ever read. Outside the audit check, the code that names a
+	 * mode is the administration service, its controller, the page stamp and the setup step; no listener,
+	 * lifecycle guard, background job or repair step reacts to it, and the service and controller save or
+	 * delete nothing. So switching back touches no record and no write is refused on headcount; the
+	 * headcount is the audit's NlSinglePersonChecksTest::testTwoEmployeesAreFlagged.
+	 *
+	 * @spec openspec/specs/single-person-modes/spec.md#REQ-SPM-001
+	 * @spec openspec/specs/single-person-modes/spec.md#REQ-SPM-005
+	 *
+	 * @return void
+	 */
+	public function testTheModeIsOnlyEverRead(): void {
+		$lib     = dirname(__DIR__, 3) . '/lib';
+		$readers = [];
+		foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($lib)) as $file) {
+			if ($file->getExtension() !== 'php') {
+				continue;
+			}
+			$source = (string) file_get_contents($file->getPathname());
+			if (preg_match('/dga_single_person|eenmanszaak_no_payroll|administrationMode/', $source) === 1) {
+				$readers[] = substr($file->getPathname(), (strlen($lib) + 1));
+			}
+		}
+		sort($readers);
+		self::assertSame(
+			[
+				'Controller/AdministrationController.php',
+				'Controller/PageController.php',
+				'Service/AdministrationService.php',
+				'Service/Setup/SetupAdministrations.php',
+				'Standards/Checks/NlSinglePersonChecks.php',
+			],
+			$readers
+		);
+
+		foreach (['Service/AdministrationService.php', 'Controller/AdministrationController.php'] as $reader) {
+			$source = (string) file_get_contents($lib . '/' . $reader);
+			self::assertDoesNotMatchRegularExpression('/->(saveObject|deleteObject|delete)\s*\(/', $source, $reader . ' writes on a mode');
+		}
+		self::assertArrayNotHasKey('x-openregister-lifecycle', (RegisterSchemaValidator::schema('hrAdministration')['configuration'] ?? []));
+	}//end testTheModeIsOnlyEverRead()
 }//end class

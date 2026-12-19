@@ -47,6 +47,7 @@ top-level menu SHALL be introduced to represent the mode — it SHALL live as a 
 - **THEN** the record validates against the schema and `mode` reads back as `dga_single_person`
 
 #### Scenario: The mode is reversible with no data loss
+@e2e exclude covered by tests/Unit/Settings/AdministrationModeDeclarationTest.php::testTheModeIsOnlyEverRead (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an `Administration` in `dga_single_person` mode with a seeded DGA `Employee` and payroll history
 - **WHEN** an admin switches `mode` back to `standard`
 - **THEN** no `Employee`, `EmploymentContract`, or `Payslip` record is deleted or modified, and the administratie
@@ -147,6 +148,7 @@ block any write — it SHALL surface only through the existing `occ humaniq:rule
 - **THEN** no `nl-single-person-mode-employee-count` violation is reported for that administratie
 
 #### Scenario: A second employee is flagged, not blocked
+@e2e exclude covered by tests/Unit/Settings/AdministrationModeDeclarationTest.php::testTheModeIsOnlyEverRead (no write is refused on a mode) and tests/Unit/Standards/Checks/NlSinglePersonChecksTest.php::testTwoEmployeesAreFlagged (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** the same administratie now has a second active `Employee` with matching `administrationId`
 - **WHEN** an admin saves that second `Employee` record
 - **THEN** the save succeeds (no write-time block), and the next `occ humaniq:rules:audit` run reports an
