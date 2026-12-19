@@ -277,6 +277,7 @@ The rename in REQ-AST-001/REQ-AST-002 changed schema field names and enum values
 - THEN no further write happens for that object and it is counted as already-current (or, for a field the migration cannot reach — Scenario below — the same skip recurs identically rather than escalating)
 
 #### Scenario: An unrecognised enum value is skipped, not guessed
+@e2e exclude covered by tests/Unit/Service/AssetDialectMigrationServiceTest.php::testUnrecognisedCategoryIsSkippedNotWritten (phpunit): asserted from the declaration or the service, no browser needed
 
 - GIVEN an `Asset.category` or `Asset.status` value that matches neither the old-dialect map nor the current schema enum
 - WHEN the migration runs
@@ -296,6 +297,7 @@ The rename in REQ-AST-001/REQ-AST-002 changed schema field names and enum values
 - THEN OpenRegister's `LifecycleValidationListener` rejects the write — the schema's `x-openregister-lifecycle` transitions only declare `from` states in the new dialect, so no declared transition matches the old value regardless of write order or count — and the migration records this as skipped-with-reason using the rejection's own message, while still rewriting every other field on the same object
 
 #### Scenario: A retired field name is never cleared, and re-running does not keep retrying it
+@e2e exclude covered by tests/Unit/Service/AssetDialectMigrationServiceTest.php::testOldDialectAssetIsRewrittenIncludingStatus (retired key kept as read) and tests/Unit/Service/AssetDialectMigrationServiceTest.php::testSecondRunIsIdempotent (second run already-current, no write) (phpunit): asserted from the declaration or the service, no browser needed
 
 - GIVEN an `Asset`/`AssetAssignment` object whose renamed field is now populated (the previous scenario) while its retired field name still holds the old value
 - WHEN the migration runs again
