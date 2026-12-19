@@ -47,6 +47,7 @@ Rows: `dm-oncall-average-hours` (humaniq matrix).
 - **THEN** the worker's row shows 18 hours per week, and the CSV export carries the same
   figure
 
+@e2e exclude covered by tests/Unit/Controller/FlexContractControllerTest.php::testTwelveMonthsAverageEighteenInTheOverviewAndTheCsv (phpunit): the overview row and the CSV are both served by FlexContractController::onCallAverages
 
 #### Scenario: Unapproved hours do not count
 - **GIVEN** the same worker with one week of hours still waiting for approval
