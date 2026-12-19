@@ -71,6 +71,8 @@ A `PayrollGLPost` schema SHALL record every posting attempt in a new register fr
 - **WHEN** posting is attempted
 - **THEN** no shillinq object is created and the `PayrollGLPost` ends `failed` with an `errorMessage` naming the period; a one-digit month (`2026-5`) is the same month as `2026-05` and gets the journal number `HRMQ-LOON-2026-05-{administrationId}`
 
+@e2e exclude covered by tests/Unit/Service/PayrollGLPostServiceTest.php::testAPeriodThatIsNotAMonthFailsClosedWithoutPostingAnything and tests/Unit/Service/PayrollGLPostServiceTest.php::testAOneDigitMonthGetsTheZeroPaddedJournalNumber (phpunit): a server-side posting rule with no screen of its own
+
 ### Requirement: The service SHALL create the journal as a shillinq `JournalEntry` via OpenRegister's ObjectService (REQ-PGP-003)
 
 The write targets register `shillinq`, schema `JournalEntry` (contract verified in `shillinq/lib/Settings/register.d/add-shillinq-bookkeeping-foundation.json` and `shillinq/openspec/specs/bookkeeping-journal-entries/spec.md` REQ-JE-002): required fields `journalNumber` (deterministic `HRMQ-LOON-{period}-{administrationId}`), `entryDate` (last day of the wage period), `description` ("Loonjournaalpost {period} — humaniq loonrun {payrollRunId}"), `lines` (per REQ-PGP-002; each `{accountNumber, side, amount}` with `side` ∈ `debit|credit`, non-negative amounts), `journalType: manual`, `sourceApp: humaniq` (the sub-ledger the journal comes from, so shillinq's payroll control-account role admits it; shillinq `ledger-booking-rules`, `PostingRestrictionGuard::SUB_LEDGER_ROLES`), `approvalState: not-required`, `administrationId` (passed through verbatim from the run), `state: draft`. humaniq SHALL NOT drive shillinq's post transition — GLTransaction materialisation stays behind shillinq's own lifecycle and approval policy (design.md D3). On success the `PayrollGLPost` records `journalEntryId`, `journalNumber`, `postedAt`, the `lines` snapshot, and `status: posted`.
@@ -142,6 +144,8 @@ Invariant: at most one `PayrollGLPost` in `{pending, posted}` per `payrollRunId`
 - **GIVEN** an approved run
 - **WHEN** `occ humaniq:glpost:run` executes twice in a row
 - **THEN** exactly one `posted` `PayrollGLPost` and exactly one shillinq `JournalEntry` exist for that run (the second invocation selects no approved runs)
+
+@e2e exclude covered by tests/Unit/Service/PayrollGLPostServiceTest.php::testPostRunIsIdempotentOnDoubleInvocation and tests/Unit/Service/PayrollGLPostServiceTest.php::testPostApprovedRunsSelectsOnlyApprovedRunsForTheGivenPeriod (phpunit): a server-side posting rule with no screen of its own
 
 #### Scenario: Audit flags a duplicated active post
 @e2e exclude covered by NlGlPostChecksTest::testDuplicateActiveRecordsForTheSameRunViolate (phpunit)
