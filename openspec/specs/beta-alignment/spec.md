@@ -54,6 +54,7 @@ an implemented check in `lib/Standards/`.
   `lib/Standards/Checks/` references that framework.
 
 #### Scenario: Unimplemented compliance marks are not claimed
+@e2e exclude covered by tests/Unit/AppInfoTest.php::testTheDescriptionClaimsNoOtherAppsComplianceMarks (phpunit) for info.xml; the product page lives in conduction-website, not in this repository, and has no humaniq screen
 - **WHEN** a compliance mark is not found anywhere in `lib/Standards/`, `lib/`, or `src/` (e.g.
   Peppol, SEPA, BBV, DigiD — vocabulary that belongs to other Conduction apps, not Humaniq)
 - **THEN** the product page and info.xml SHALL NOT claim it for Humaniq.

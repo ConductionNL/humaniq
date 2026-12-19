@@ -134,4 +134,25 @@ class AppInfoTest extends TestCase {
 		);
 	}//end testAFreshInstallImportsTheRegister()
 
+
+	/**
+	 * Beta-alignment "Unimplemented compliance marks are not claimed": neither description in info.xml
+	 * (en, nl) names Peppol, SEPA, BBV or DigiD, vocabulary that belongs to other Conduction apps.
+	 *
+	 * @spec openspec/specs/beta-alignment/spec.md
+	 *
+	 * @return void
+	 */
+	public function testTheDescriptionClaimsNoOtherAppsComplianceMarks(): void {
+		$xml = (string)file_get_contents(__DIR__ . '/../../appinfo/info.xml');
+		$this->assertSame(2, preg_match_all('#<description lang="[a-z]+">(.*?)</description>#s', $xml, $descriptions));
+
+		foreach ($descriptions[1] as $description) {
+			$this->assertStringContainsString('OpenRegister', $description);
+			foreach (['Peppol', 'SEPA', 'BBV', 'DigiD'] as $mark) {
+				$this->assertDoesNotMatchRegularExpression('/\\b' . $mark . '\\b/i', $description, 'info.xml claims ' . $mark);
+			}
+		}
+	}//end testTheDescriptionClaimsNoOtherAppsComplianceMarks()
+
 }
