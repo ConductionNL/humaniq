@@ -81,6 +81,8 @@ a record still present past its own `retention.archiefactiedatum` (hrmq#99 hole 
 - **WHEN** `AvgDsrService` calls `Gdpr\DataSubjectRequestService::findSubjectData()` or `erase()` for that request
 - **THEN** the raw `bsn` value is passed as the `$subjectId` argument in memory and does not appear afterward in `DsrRequest.outcomeSummary`, `DsrRequest.retainedObjectRefs`, or any logged message
 
+@e2e exclude covered by tests/Unit/Service/AvgDsrServiceTest.php::testBsnValueNeverPersistedOrLogged (phpunit): a service or occ command with no screen of its own
+
 ### Requirement: Export SHALL call findSubjectData() once and render it for both inzage and portabiliteit (REQ-DSR-003)
 
 `AvgDsrService::exportForSubject()` SHALL call OpenRegister's guarded `Gdpr\DataSubjectRequestService::findSubjectData()` exactly once per export request and SHALL render the same result set as a human-readable grouped-by-object overview for `right: inzage` and as a flattened structured document for `right: portabiliteit`, without a second guarded-service call for the second right.
@@ -119,6 +121,8 @@ Every `occ humaniq:avg:*` command SHALL require a `--as-user <uid>` option, reso
 - **WHEN** the command runs
 - **THEN** `IUserSession::setUser()` is called with the resolved admin before `AvgDsrService` runs, and the command completes successfully
 
+@e2e exclude covered by tests/Unit/Command/PrivilegedSessionResolverTest.php::testAdminUserEstablishesSession and tests/Unit/Command/AvgDsrExportCommandTest.php::testValidAdminEstablishesSessionAndExports (phpunit): a service or occ command with no screen of its own
+
 #### Scenario: A non-admin HTTP caller is refused before any resolve
 
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Controller/AvgDsrControllerTest.php (testNonAdminCallerIsRefusedBeforeAnyResolve) (phpunit)
@@ -130,6 +134,8 @@ Every `occ humaniq:avg:*` command SHALL require a `--as-user <uid>` option, reso
 - **GIVEN** the guarded service throws an unexpected `RuntimeException` for any reason
 - **WHEN** the controller calls `AvgDsrService`
 - **THEN** the resulting `RuntimeException` is caught and returned as a 403 JSON response, never an uncaught 500
+
+@e2e exclude covered by tests/Unit/Controller/AvgDsrControllerTest.php::testRuntimeExceptionIsTranslatedTo403 (phpunit): a service or occ command with no screen of its own
 
 ### Requirement: Erasure SHALL be enforced by OpenRegister's own guarded service — a legal hold or immutable archival status refuses the object, reported as held, never silently deleted or silently skipped (REQ-DSR-005)
 
@@ -180,6 +186,8 @@ _(Revised hrmq#99, consume-not-rebuild correction: the original design computed 
 - **WHEN** `--confirm --dsr-request-id <id>` is supplied
 - **THEN** the erase executes per REQ-DSR-005's guarded behaviour, and `DsrRequest.status` becomes `voldaan` when `failed` is empty or `afgewezen` naming the failures otherwise
 
+@e2e exclude covered by tests/Unit/Command/AvgDsrEraseCommandTest.php::testConfirmExecutesErase and tests/Unit/Service/AvgDsrRequestStoreTest.php::testAnEraseWithFailuresIsRejected (phpunit): a service or occ command with no screen of its own
+
 ### Requirement: Rectification SHALL apply changes directly via the guarded service's rectify(), blocked only by an immutable archival status (REQ-DSR-007)
 
 _(Revised hrmq#99: `Gdpr\DataSubjectRequestService::rectify(string $objectIdentifier, array $changes)` takes the object's id/uuid directly, replacing `DsarService::rectifyObjectForSubject(int $objectId, ...)` — no internal-int-id resolution workaround is needed in humaniq anymore.)_
@@ -206,6 +214,8 @@ humaniq SHALL expose `occ humaniq:avg:export`, `occ humaniq:avg:erase`, and `occ
 - **GIVEN** the app is installed
 - **WHEN** `occ list humaniq:avg` runs
 - **THEN** `humaniq:avg:export`, `humaniq:avg:erase`, and `humaniq:avg:rectify` are listed, and each requires `--as-user`
+
+@e2e exclude covered by tests/Unit/Command/AvgDsrCommandRegistrationTest.php::testAllThreeCommandsAreRegisteredAndRequireAsUser (phpunit): a service or occ command with no screen of its own
 
 #### Scenario: The manifest surface wires guarded actions, not a lifecycle widget
 - **GIVEN** `src/manifest.json`'s `DsrRequestDetail` page
