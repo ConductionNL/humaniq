@@ -27,6 +27,7 @@ Rows: `fil-ib47` (humaniq matrix).
 @e2e exclude the message is assembled and validated server-side; covered by ThirdPartyReportServiceTest::testTwoPayeesThreePaymentsMakeTwoLines and the golden file ThirdPartyReportServiceTest::testTheMessageMatchesTheGoldenFile (tests/fixtures/ubd/ubd-2026-adm-001.xml)
 
 #### Scenario: A payee without a BSN stops the report
+@e2e exclude covered by tests/Unit/Service/ThirdPartyReportServiceTest.php::testAPayeeWithoutABsnIsABlockingFinding and tests/Unit/Lifecycle/UbdReportReadyGuardTest.php::testAPayeeWithoutABsnRefusesWithTheFinding (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a payee paid in 2026 without a BSN
 - **WHEN** a payroll officer assembles the 2026 report and tries to make it ready
 - **THEN** the report lists a blocking finding naming the payee and making it ready is refused

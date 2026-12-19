@@ -33,6 +33,7 @@ Rows: `tim-hours-to-payroll` (humaniq matrix).
 @e2e exclude covered by HoursPayServiceTest::testWhichTimesheetsARunPays and HoursPayServiceTest::testStamping
 
 #### Scenario: No hours means a stated skip
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testAnHourlyEmployeeWithoutHoursIsSkippedWithAReason (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an hourly employee with no approved timesheet up to 2026-05
 - **WHEN** the 2026-05 run is calculated
 - **THEN** the employee is skipped with the reason `no-approved-hours`

@@ -110,6 +110,7 @@ Absent shillinq SHALL degrade to `skipped-no-shillinq`, never an exception.
 Availability is duck-typed (ADR-046 philosophy, the `PayrollGLPostService` shape): `IAppManager::isInstalled('shillinq')` plus a try/catch-guarded ObjectService resolve of register `shillinq` / schema `PaymentRun`. Any miss records a `PayrollPaymentBatch` with `status: skipped-no-shillinq` and an explanatory `errorMessage`; the run stays payable so a later invocation retries once shillinq is present. humaniq gains no info.xml or composer dependency on shillinq.
 
 #### Scenario: Instance without shillinq
+@e2e exclude covered by tests/Unit/Service/PayrollNetPayServiceTest.php::testProcessRunRecordsSkippedNoShillinqWhenNotInstalled and tests/Unit/Command/OutcomeCommandsTest.php::testPayrollRunHandOffs (exit 0 on a skipped-no-shillinq outcome) (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a Nextcloud instance where shillinq is not installed
 - **WHEN** `occ humaniq:netpay:run` processes an approved run
 - **THEN** the command exits 0, the run's `PayrollPaymentBatch` is `skipped-no-shillinq`, no exception is thrown, and the run stays payable
