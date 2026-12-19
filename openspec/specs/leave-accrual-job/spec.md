@@ -41,6 +41,7 @@ NOT depend on the job's fire interval — the per-balance period guard (REQ-ACCR
 "once a month" semantics.
 
 #### Scenario: The registered job accrues each active employee once when it runs
+@e2e exclude covered by tests/Unit/BackgroundJob/LeaveAccrualJobTest.php::testFirstRunProvisionsStatutoryInFull (phpunit): one active 40-hour employee in 2026-07 gets one LeaveBalance written and the run summary counts exactly one provisioned, no skips; the job is enrolled through appinfo/info.xml <background-jobs>
 
 - **GIVEN** the app is enabled (so `OCA\Humaniq\BackgroundJob\LeaveAccrualJob` is enrolled in the job
   list) and one active employee with a covering contract of 40 hours/week
