@@ -58,6 +58,7 @@ as an already-decoded PHP array, never the raw string. `fromDecoded()` (array in
 - **THEN** `engineInputSnapshot` is null
 
 #### Scenario: A later edit to Employee data does not retroactively change the stored snapshot
+@e2e exclude covered by tests/Unit/Service/PayrollReproduceServiceTest.php::testReproductionIsUnaffectedByALaterEmployeeEdit (phpunit): after loonheffingskortingToegepast is edited on the Employee, the stored Payslip engineInputSnapshot is identical to the one stamped at generation (still true) and reproduction still matches
 - **GIVEN** a generated 2026-02 payslip with its `engineInputSnapshot` stamped
 - **WHEN** the underlying `Employee.loonheffingskortingToegepast` is edited afterwards
 - **THEN** the payslip's `engineInputSnapshot` is unchanged and still reflects the value used at generation time
