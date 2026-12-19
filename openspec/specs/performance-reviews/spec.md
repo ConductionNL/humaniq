@@ -123,6 +123,7 @@ The fragment `lib/Settings/register.d/hr-performance.json` SHALL declare `Perfor
 - **THEN** the "Beoordelingen" row lists the review and its row navigates to `PerformanceReviewDetail`
 
 #### Scenario: No invented edges
+@e2e exclude covered by tests/Unit/Manifest/LifecycleActionsDeclaredEdgesTest.php::testReviewAndLeavePagesMatchTheirLifecycleExactly and ::testNoPageOffersAnUndeclaredEdge (phpunit): manifest against register declaration, no browser needed
 - **WHEN** the manifest's `lifecycleActions` for `PerformanceReviewDetail` are compared to the `x-openregister-lifecycle` in `hr-performance.json`
 - **THEN** they match action-for-action (`indienen`/`bespreken`/`vaststellen`/`heropenen`, same from/to) with no additional action
 
