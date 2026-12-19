@@ -49,6 +49,7 @@ SHALL be added as a new `nl-{year}.json` file (data-only, `RuleCatalogue::VERSIO
 change to any PHP file that consumes it.
 
 #### Scenario: The 2026 table carries verified bijtelling parameters
+@e2e exclude covered by TaxTablesAccessorsTest::testTheShipped2026BijtellingParametersAreVerified (phpunit)
 - **GIVEN** `lib/Standards/tables/nl-2026.json` at HEAD after this change
 - **WHEN** `parameters.bijtellingPrivegebruikAuto` is read
 - **THEN** `standardPercent.value` is 22, `evReducedPercent.value` is 18,

@@ -446,4 +446,23 @@ class TaxTablesAccessorsTest extends TestCase {
 		self::assertSame(['jaarnormCents' => 5800000], TaxTables::load('nl-2026')->gebruikelijkloon());
 	}//end testTheShippedGebruikelijkloonNormIs58000Euro()
 
+	/**
+	 * The shipped 2026 table carries the verified, sourced bijtelling parameters.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/fleet-bijtelling/spec.md
+	 */
+	public function testTheShipped2026BijtellingParametersAreVerified(): void {
+		$table = json_decode((string) file_get_contents(dirname(__DIR__, 3) . '/lib/Standards/tables/nl-2026.json'), true, 512, JSON_THROW_ON_ERROR);
+		$leaves = $table['parameters']['bijtellingPrivegebruikAuto'];
+
+		foreach (['standardPercent' => 22, 'evReducedPercent' => 18, 'evReducedCataloguswaardeCap' => 30000] as $name => $value) {
+			self::assertSame($value, $leaves[$name]['value'], $name);
+			self::assertTrue($leaves[$name]['verified'], $name . ' is verified');
+			self::assertStringContainsString('Belastingdienst', $leaves[$name]['source']);
+			self::assertStringContainsString('2026', $leaves[$name]['source']);
+		}
+	}//end testTheShipped2026BijtellingParametersAreVerified()
+
 }//end class
