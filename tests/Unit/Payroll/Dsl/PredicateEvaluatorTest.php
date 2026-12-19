@@ -123,6 +123,39 @@ class PredicateEvaluatorTest extends TestCase {
 	}//end testYearOfFallsBackToTheDeclaredDefault()
 
 	/**
+	 * REQ-JP-008: a date that DateTimeImmutable would resolve against the
+	 * current moment (empty, `now`, `today`, a relative phrase, a bare year
+	 * read as a time) is refused, so neither predicate ever reads the clock.
+	 * A birth date of 1900 has reached 67 by any real "now", so a true here
+	 * would be the clock talking.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/jurisdiction-packs/spec.md#REQ-JP-008
+	 */
+	public function testNoDateIsResolvedAgainstTheClock(): void {
+		foreach (['', 'now', 'today', '+1 day', '2026', '12:00'] as $relative) {
+			$this->assertFalse(
+				$this->evaluate(['op' => 'ageReached', 'dob' => '1900-01-01', 'years' => 67, 'asOf' => $relative, 'granularity' => 'day']),
+				'asOf "' . $relative . '" must not mean today'
+			);
+			$this->assertFalse(
+				$this->evaluate(['op' => 'ageReached', 'dob' => $relative, 'years' => 0, 'asOf' => '2999-12-31', 'granularity' => 'day']),
+				'dob "' . $relative . '" must not mean today'
+			);
+			$this->assertSame(1900, $this->evaluate(['op' => 'yearOf', 'value' => $relative, 'default' => 1900]), 'yearOf "' . $relative . '"');
+		}
+
+		$this->assertTrue($this->evaluate(['op' => 'ageReached', 'dob' => '1959-02-01', 'years' => 67, 'asOf' => '2026-02-01T12:00:00', 'granularity' => 'day']));
+		$this->assertSame(1990, $this->evaluate(['op' => 'yearOf', 'value' => '1990-07-14 08:00:00']));
+
+		// Date-shaped but not a date: refused like any other unreadable value.
+		$this->assertFalse($this->evaluate(['op' => 'ageReached', 'dob' => '2026-99-99', 'years' => 0, 'asOf' => '2999-12-31', 'granularity' => 'day']));
+		$this->assertSame(1900, $this->evaluate(['op' => 'yearOf', 'value' => '2026-01-01 99:99:99', 'default' => 1900]));
+
+	}//end testNoDateIsResolvedAgainstTheClock()
+
+	/**
 	 * Without a default, an unreadable date is an error that keeps its cause.
 	 *
 	 * @return void
