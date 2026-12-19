@@ -54,6 +54,7 @@ humaniq SHALL NOT introduce a mid-session assurance-level, step-up, or re-authen
 @e2e exclude covered by tests/Unit/Settings/AuthenticationPlatformLayerTest.php::testTheStepUpTriggerIsTheDocumentedTwoPartCondition (phpunit): a register scan or documentation check, no browser needed
 
 #### Scenario: Current self-service surface is confirmed read-only for sensitive data
+@e2e exclude covered by tests/Unit/Settings/AdministrationModeDeclarationTest.php::testTheSelfServiceSurfaceIsReadOnlyForBankDetails (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** the `mijn-hr-self-service` and `payroll-sepa-netpay-shillinq` specs at HEAD
 - **WHEN** `MijnLoonstroken`'s `actionToggles` and `Employee.iban`'s authoring path are inspected
 - **THEN** `MijnLoonstroken` disables Add and all row actions, and `iban`/`tenaamstelling` are written only via payroll/HR paths, confirming condition (a) is unmet

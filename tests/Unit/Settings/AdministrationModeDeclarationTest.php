@@ -23,6 +23,7 @@
  * @spec openspec/specs/single-person-modes/spec.md#REQ-SPM-001
  * @spec openspec/specs/single-person-modes/spec.md#REQ-SPM-006
  * @spec openspec/specs/multi-administratie/spec.md
+ * @spec openspec/specs/irma-digid-auth/spec.md
  */
 
 declare(strict_types=1);
@@ -211,4 +212,31 @@ class AdministrationModeDeclarationTest extends TestCase {
 			self::assertNotContains('unlinked', $listed);
 		}
 	}//end testATimesheetWithoutUserIdNeverReachesMijnUrenstaten()
+	/**
+	 * Irma-digid-auth "Current self-service surface is confirmed read-only for sensitive data": MijnLoonstroken
+	 * disables Add and every row action, no Mijn page offers `iban` or `tenaamstelling` as an input, and a
+	 * change to either goes through the HR-approved change request.
+	 *
+	 * @spec openspec/specs/irma-digid-auth/spec.md
+	 *
+	 * @return void
+	 */
+	public function testTheSelfServiceSurfaceIsReadOnlyForBankDetails(): void {
+		self::assertSame(
+			['showAdd' => false, 'showCopyAction' => false, 'showDeleteAction' => false, 'showEditAction' => false],
+			$this->page('MijnLoonstroken')['config']['actionToggles']
+		);
+
+		foreach ($this->manifest()['pages'] as $page) {
+			if (str_starts_with((string) ($page['id'] ?? ''), 'Mijn') === false) {
+				continue;
+			}
+			$inputs = ($page['config']['includeFields'] ?? []);
+			self::assertNotContains('iban', $inputs, $page['id'] . ' lets an employee type an IBAN');
+			self::assertNotContains('tenaamstelling', $inputs, $page['id']);
+		}
+
+		self::assertContains('iban', \OCA\Humaniq\Service\ChangeRequestService::FORM_FIELDS);
+		self::assertContains('tenaamstelling', \OCA\Humaniq\Service\ChangeRequestService::FORM_FIELDS);
+	}//end testTheSelfServiceSurfaceIsReadOnlyForBankDetails()
 }//end class
