@@ -25,6 +25,7 @@ Rows: `dm-mutation-lineage` (humaniq matrix), changelog https://loket.nl/roadmap
   correction
 
 #### Scenario: Recalculation replaces lines
+@e2e exclude covered by tests/Unit/Service/PayslipLineageServiceTest.php::testARecalculationWithoutTheAssignmentLeavesNoBijtellingLine (phpunit): the lines are rewritten server-side on recalculation
 - **GIVEN** a draft run whose payslip has a bijtelling line
 - **WHEN** the vehicle assignment is ended and the run is recalculated
 - **THEN** the payslip has no bijtelling line any more
