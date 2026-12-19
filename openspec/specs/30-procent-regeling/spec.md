@@ -81,6 +81,7 @@ No `phpStep` handler SHALL be used or added for this computation.
 - **THEN** `thirtyPercentRulingExemption` is null and every other component is byte-identical to the pre-change shape (`thirtyPercentRulingRate` defaults to `0.0`, so `cappedRate` naturally evaluates to zero and `belastbaarLoon` equals `tvl`)
 
 #### Scenario: The WNT-aftoppingsgrens caps the exemption for a high earner
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/PayrollCalculatorTest.php (testWntAftoppingsgrensCapsTheExemptionForAHighEarner) (phpunit)
 - **GIVEN** an employee earning €25.000,00 monthly with `thirtyPercentRulingGranted: true`, `thirtyPercentRulingRate: 30.0`
 - **WHEN** the exemption is computed
 - **THEN** it is €6.550,00 (`min(25.000,00, 21.833,33) × 30%`), not the uncapped €7.500,00
@@ -98,6 +99,7 @@ No `phpStep` handler SHALL be used or added for this computation.
 `lib/Standards/rules/payroll.json` SHALL carry the three corresponding corpus entries (domain `tax`, jurisdiction `NL`, framework `nl-loonheffingen`, source `Wet LB 1964 art. 31a`, `machineCheckable: true`). The pre-existing `nl-30-regeling-aftoppingsgrens` entry's placeholder `statement` ("verify cap amount") SHALL be fixed to cite the verified €262.000 WNT-norm (REQ-30P-001/D3).
 
 #### Scenario: A ruling past its 5-year term is flagged
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlPayrollChecksTest.php (testRulingPastItsTermIsFlagged) (phpunit)
 - **GIVEN** an `Employee` with `thirtyPercentRulingGranted: true`, `thirtyPercentRulingStartDate: "2019-01-01"`, `thirtyPercentRulingEndDate: "2024-12-31"` (already passed)
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** an `nl-30-regeling-looptijd-5jaar` violation is reported for that employee
@@ -118,11 +120,13 @@ No `phpStep` handler SHALL be used or added for this computation.
 - **THEN** no `nl-30-regeling-aftoppingsgrens-bedrag` violation is reported
 
 #### Scenario: A granted ruling below the general salary norm is flagged
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlPayrollChecksTest.php (testBelowGeneralSalaryNormIsFlagged) (phpunit)
 - **GIVEN** an `Employee` with `thirtyPercentRulingGranted: true`, `thirtyPercentRulingReducedNormApplies: false`, `grossMonthlySalary: 3500.00` (annualised €42.000, below €48.013)
 - **WHEN** the audit runs
 - **THEN** an `nl-30-regeling-salarisnorm` violation is reported for that employee
 
 #### Scenario: A granted ruling below the general norm but above the reduced norm passes when the reduced norm applies
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlPayrollChecksTest.php (testBelowGeneralButAboveReducedNormPassesWhenReducedApplies) (phpunit)
 - **GIVEN** the same €3.500,00/month employee with `thirtyPercentRulingReducedNormApplies: true` (annualised €42.000, above the €36.497 reduced norm)
 - **WHEN** the audit runs
 - **THEN** no `nl-30-regeling-salarisnorm` violation is reported

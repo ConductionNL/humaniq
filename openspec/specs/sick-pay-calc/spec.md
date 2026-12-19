@@ -43,6 +43,7 @@ monetary arithmetic SHALL be integer cents with half-up rounding at the percenta
 wachtdag-divide steps — never accumulated floats. `PayrollCalculator` SHALL NOT be modified.
 
 #### Scenario: The anchor case reproduces the hand-computed doorbetaald loon
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/PayrollSickPayCalculatorTest.php (testAnchorFixtureReproducesExpectedFiguresExactly) (phpunit)
 - **GIVEN** a fully-sick employee with reference wage €3.800,00, `aangepastLoon` €0,00,
   `loondoorbetalingPercentage` 70, year 1, full-time, no wachtdag, and the `nl-2026` tables
 - **WHEN** `compute()` runs
@@ -72,6 +73,7 @@ term SHALL drop out, leaving the bare 70%-of-wage floor.
   cents), `floorApplied` is true and `payableGross` is €2.294,40
 
 #### Scenario: Year-2 sickness gets no minimum-wage floor
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/PayrollSickPayCalculatorTest.php (testYearTwoGetsNoMinimumWageFloor) (phpunit)
 - **GIVEN** the same €3.000,00 employee but the run period is past 52 weeks of `firstSickDay`
   (year 2)
 - **WHEN** `compute()` runs
@@ -88,6 +90,7 @@ equal `doorbetaaldLoon − wd`. In continuation months (the first sick day not i
 wachtdag SHALL be deducted.
 
 #### Scenario: The waiting day is deducted in the starting month
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/PayrollSickPayCalculatorTest.php (testWachtdagDeductedInTheStartingMonth) (phpunit)
 - **GIVEN** the anchor employee (`doorbetaaldLoon` €2.660,00) with `wachtdag: true` and
   `firstSickDay` inside the run period
 - **WHEN** `compute()` runs
@@ -95,6 +98,7 @@ wachtdag SHALL be deducted.
   is €2.537,70 (`253770` cents)
 
 #### Scenario: No wachtdag deduction in a continuation month
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/PayrollSickPayCalculatorTest.php (testNoWachtdagDeductionInAContinuationMonth) (phpunit)
 - **GIVEN** the same employee whose `firstSickDay` was in an earlier period (case still open)
 - **WHEN** `compute()` runs for the later period
 - **THEN** `wachtdagDeduction` is €0,00 and `payableGross` equals `doorbetaaldLoon`
@@ -109,12 +113,14 @@ the non-worked remainder (samengesteld/aangepast loon). `aangepastLoon` defaults
 (fully sick).
 
 #### Scenario: A 100% CAO pays the full wage
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/PayrollSickPayCalculatorTest.php (testCao100PercentPaysTheFullWage) (phpunit)
 - **GIVEN** the anchor employee with `loondoorbetalingPercentage` 100
 - **WHEN** `compute()` runs
 - **THEN** the continuation equals the full wage, `doorbetaaldLoon` and `payableGross` are €3.800,00
   (`380000` cents), floor non-binding
 
 #### Scenario: Adjusted wage composes worked and sick pay
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/PayrollSickPayCalculatorTest.php (testAangepastLoonComposesWorkedAndSickPay) (phpunit)
 - **GIVEN** the anchor employee, 70%, with `aangepastLoon` €1.000,00 from partial work
 - **WHEN** `compute()` runs
 - **THEN** the continuation is €1.960,00 (`round(280000 × 0,70)`), `doorbetaaldLoon` is €2.960,00
