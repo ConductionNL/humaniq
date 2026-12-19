@@ -105,6 +105,7 @@ The rule corpus SHALL gain three machine-checkable NL UPA rules under a new `nl-
 `lib/Standards/rules/payroll.json` gains `nl-upa-payrollrun-approved`, `nl-upa-monthly-completeness`, `nl-upa-deadline-alert` (all `domain: reporting`, `jurisdiction: NL`, `framework: nl-pensioenaangifte`, `severity: mandatory`, `machineCheckable: true`, `sourceUrl: https://www.sivi.org/standaarden/uniforme-pensioenaangifte/`, sources per the design.md table). `nl-pensioenaangifte` is a new framework slug, added to the examples list in `lib/Standards/rules/SCHEMA.md`. `RuleCatalogue::VERSION` stayed at `2026-07` — the loonaangifte-filing-lifecycle change already bumped it this month, and SCHEMA.md's version string carries no finer granularity than year-month, so no further bump was needed.
 
 #### Scenario: Corpus stays loadable and versioned
+@e2e exclude covered by CorpusRulesEnforcedTest::testTheNamedRulesAreLoadedAndEnforced with data set pension-filing-upa-mvp (the three nl-upa rules) (phpunit)
 - **WHEN** `occ humaniq:rules:audit` runs after the corpus edit
 - **THEN** the RuleCatalogue loads without error and reports the three new rules as enforced (each has a CheckProvider predicate)
 
