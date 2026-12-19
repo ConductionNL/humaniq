@@ -232,12 +232,13 @@ final class PredicateEvaluator {
 		$asOf = (string)$this->evaluate(($spec['asOf'] ?? null), $ctx);
 		$granularity = (string)($spec['granularity'] ?? 'day');
 
-		try {
-			$reached = (new DateTimeImmutable($birth))->modify('+' . $years . ' years');
-			$limit = new DateTimeImmutable($asOf);
-		} catch (Throwable $e) {
+		$born = $this->absoluteDate($birth);
+		$limit = $this->absoluteDate($asOf);
+		if ($born === null || $limit === null) {
 			return false;
 		}
+
+		$reached = $born->modify('+' . $years . ' years');
 
 		if ($granularity === 'month') {
 			return $reached->format('Y-m') <= $limit->format('Y-m');
@@ -260,21 +261,49 @@ final class PredicateEvaluator {
 	private function yearOf(array $spec, StepContext $ctx): int {
 		$value = trim((string)$this->evaluate(($spec['value'] ?? null), $ctx));
 
-		// An empty date must NOT reach DateTimeImmutable: `new DateTimeImmutable('')`
-		// silently returns the CURRENT time rather than throwing, which would make
-		// this a clock read (REQ-JP-008) and yield the running year instead of the
-		// declared default.
+		// An empty or relative date must NOT reach DateTimeImmutable as is:
+		// `new DateTimeImmutable('')`, `'now'` or a bare `'2026'` silently
+		// resolve against the CURRENT time rather than throwing, which would
+		// make this a clock read (REQ-JP-008) and yield the running year instead
+		// of the declared default. absoluteDate() only accepts a calendar date.
 		if ($value === '') {
 			return $this->fallbackYear($spec, null);
 		}
 
-		try {
-			return (int)(new DateTimeImmutable($value))->format('Y');
-		} catch (Throwable $e) {
-			return $this->fallbackYear($spec, $e);
+		$date = $this->absoluteDate($value);
+		if ($date === null) {
+			return $this->fallbackYear($spec, new \InvalidArgumentException('Not a calendar date: ' . $value));
 		}
 
+		return (int)$date->format('Y');
+
 	}//end yearOf()
+
+	/**
+	 * A date the pack supplied, parsed without ever consulting the clock.
+	 *
+	 * Only a string that starts with a calendar date (`YYYY-MM-DD`, optionally
+	 * followed by a time) is parsed. Anything else is refused, because
+	 * DateTimeImmutable resolves an empty string, `now`, `today`, a relative
+	 * phrase or a bare time against the current moment (REQ-JP-008: evaluation
+	 * reads no clock).
+	 *
+	 * @param string $value The date as the pack evaluated it.
+	 *
+	 * @return DateTimeImmutable|null Null when the value is not an absolute date.
+	 */
+	private function absoluteDate(string $value): ?DateTimeImmutable {
+		$value = trim($value);
+		if (preg_match('/^\d{4}-\d{2}-\d{2}(?:[T ][0-9:.+\-Z]*)?$/', $value) !== 1) {
+			return null;
+		}
+
+		try {
+			return new DateTimeImmutable($value);
+		} catch (Throwable $e) {
+			return null;
+		}
+	}//end absoluteDate()
 
 	/**
 	 * The declared `default` for an absent or unparseable `yearOf` date.
