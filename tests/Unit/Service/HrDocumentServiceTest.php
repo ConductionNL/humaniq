@@ -1526,4 +1526,151 @@ class HrDocumentServiceTest extends TestCase {
 		$this->assertSame([], $fake->saved);
 	}//end testAnOutcomeWithoutADocumentInheritsNoHold()
 
+	/**
+	 * Backlog selection: two permanent written contracts (one already
+	 * documented) and one temporary contract -> exactly one new
+	 * arbeidsovereenkomst, for the undocumented permanent contract.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/humaniq-docudesk-documents/spec.md
+	 */
+	public function testTheBacklogGeneratesOnlyTheUndocumentedPermanentContract(): void {
+		$documentService = $this->fakeDocumentService();
+		$rows = [
+			'Employee' => [
+				$this->employee(),
+				$this->employee(['id' => 'emp-2', 'employeeNumber' => 'EMP-0002']),
+				$this->employee(['id' => 'emp-3', 'employeeNumber' => 'EMP-0003']),
+			],
+			'EmploymentContract' => [
+				$this->contract(['id' => 'contract-1', 'employeeId' => 'emp-1']),
+				$this->contract(['id' => 'contract-2', 'employeeId' => 'emp-2']),
+				$this->contract(['id' => 'contract-3', 'employeeId' => 'emp-3', 'type' => 'temporary']),
+			],
+			'HrGeneratedDocument' => [
+				['id' => 'gd-existing', 'documentType' => 'arbeidsovereenkomst', 'employeeId' => 'emp-1', 'contractId' => 'contract-1', 'status' => 'generated'],
+			],
+		];
+		[$service] = $this->service($rows, documentService: $documentService, configuredTemplateId: 'T1');
+
+		$results = $service->generateBacklog();
+
+		$generated = array_values(array_filter($results, static fn (array $r): bool => $r['status'] === 'generated'));
+		$this->assertCount(1, $generated, 'exactly one new arbeidsovereenkomst');
+		$this->assertSame('contract-2', $generated[0]['contractId']);
+		$this->assertCount(1, $documentService->calls, 'docudesk renders once');
+		$this->assertNotContains('contract-3', array_column($results, 'contractId'), 'the temporary contract is not selected');
+
+	}//end testTheBacklogGeneratesOnlyTheUndocumentedPermanentContract()
+
+	/**
+	 * Loonstrook backlog by period: three 2026-05 payslips (one documented)
+	 * and two 2026-06 ones -> exactly the two undocumented 2026-05 payslips
+	 * get a new loonstrook.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/humaniq-docudesk-documents/spec.md
+	 */
+	public function testTheLoonstrookBacklogForAPeriodGeneratesItsUndocumentedPayslips(): void {
+		$documentService = $this->fakeDocumentService();
+		$rows = [
+			'Employee' => [$this->employee()],
+			'Payslip' => [
+				$this->payslip(['id' => 'ps-may-1', 'period' => '2026-05']),
+				$this->payslip(['id' => 'ps-may-2', 'period' => '2026-05']),
+				$this->payslip(['id' => 'ps-may-3', 'period' => '2026-05']),
+				$this->payslip(['id' => 'ps-jun-1', 'period' => '2026-06']),
+				$this->payslip(['id' => 'ps-jun-2', 'period' => '2026-06']),
+			],
+			'HrGeneratedDocument' => [
+				['id' => 'gd-existing', 'documentType' => 'loonstrook', 'employeeId' => 'emp-1', 'payslipId' => 'ps-may-1', 'status' => 'generated'],
+			],
+		];
+		[$service, $fake] = $this->service($rows, documentService: $documentService, configuredTemplateId: 'T1');
+
+		$results = $service->generateBacklog('loonstrook', null, '2026-05', null);
+
+		$this->assertCount(2, array_filter($results, static fn (array $r): bool => $r['status'] === 'generated'));
+		$this->assertCount(2, $documentService->calls, 'docudesk renders the two undocumented payslips only');
+		$rendered = [];
+		foreach ($documentService->calls as $call) {
+			$rendered[] = $call['dataRefs'][1]['id'];
+		}
+
+		sort($rendered);
+		$this->assertSame(['ps-may-2', 'ps-may-3'], $rendered, 'the 2026-06 payslips are not selected');
+
+	}//end testTheLoonstrookBacklogForAPeriodGeneratesItsUndocumentedPayslips()
+
+	/**
+	 * Instance without docudesk: the backlog runs without an exception and
+	 * every attempt is recorded skipped-no-docudesk (the command maps that to
+	 * exit 0: DocumentsGenerateCommandTest::testCleanOutcomesExitZero).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/humaniq-docudesk-documents/spec.md
+	 */
+	public function testTheBacklogWithoutDocudeskRecordsEveryAttemptSkipped(): void {
+		$rows = [
+			'Employee' => [$this->employee(), $this->employee(['id' => 'emp-2', 'employeeNumber' => 'EMP-0002'])],
+			'EmploymentContract' => [
+				$this->contract(['id' => 'contract-1', 'employeeId' => 'emp-1']),
+				$this->contract(['id' => 'contract-2', 'employeeId' => 'emp-2']),
+			],
+		];
+		[$service, $fake, $fileService] = $this->service($rows, docudeskInstalled: false);
+
+		$results = $service->generateBacklog();
+
+		$this->assertCount(2, $results);
+		$this->assertSame(['skipped-no-docudesk', 'skipped-no-docudesk'], array_column($results, 'status'));
+		$this->assertSame(['skipped-no-docudesk', 'skipped-no-docudesk'], array_column($this->savedFor($fake, 'HrGeneratedDocument'), 'status'));
+		$this->assertCount(0, $fileService->calls);
+
+	}//end testTheBacklogWithoutDocudeskRecordsEveryAttemptSkipped()
+
+	/**
+	 * Per-type subject refs: the loonstrook pairs Employee with its Payslip,
+	 * the jaaropgaaf pairs Employee with its Jaaropgaaf, and neither carries
+	 * an EmploymentContract ref.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/humaniq-docudesk-documents/spec.md
+	 */
+	public function testEachTypePairsTheEmployeeWithItsOwnSubject(): void {
+		$documentService = $this->fakeDocumentService();
+		[$service, $fake] = $this->service(
+			[
+				'Employee' => [$this->employee()],
+				'EmploymentContract' => [$this->contract()],
+				'Payslip' => [$this->payslip(['id' => 'ps-1', 'period' => '2026-01'])],
+			],
+			documentService: $documentService,
+			configuredTemplateId: 'T1'
+		);
+
+		$this->assertSame('generated', $service->generateLoonstrook('ps-1', 'admin')['status']);
+		$this->assertSame('generated', $service->generateJaaropgaaf('emp-1', 2026)['status']);
+		$this->assertCount(2, $documentService->calls);
+
+		$employeeRef = ['register' => 'humaniq', 'schema' => 'Employee', 'id' => 'emp-1'];
+		$this->assertSame([$employeeRef, ['register' => 'humaniq', 'schema' => 'Payslip', 'id' => 'ps-1']], $documentService->calls[0]['dataRefs']);
+
+		$jaaropgaafId = $this->savedFor($fake, 'Jaaropgaaf')[0]['id'];
+		$refs = $documentService->calls[1]['dataRefs'];
+		$this->assertSame($employeeRef, $refs[0]);
+		$this->assertSame('Jaaropgaaf', $refs[1]['schema']);
+		$this->assertSame($jaaropgaafId, $refs[1]['id'], 'the jaaropgaaf ref names the aggregated Jaaropgaaf object');
+		$this->assertCount(2, $refs);
+
+		foreach ($documentService->calls as $call) {
+			$this->assertNotContains('EmploymentContract', array_column($call['dataRefs'], 'schema'));
+		}
+
+	}//end testEachTypePairsTheEmployeeWithItsOwnSubject()
+
 }//end class
