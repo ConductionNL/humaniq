@@ -45,6 +45,8 @@ are explicitly out of scope.
 - **WHEN** an object is written with `status: "not-a-status"`
 - **THEN** OpenRegister schema validation rejects it (enum mismatch)
 
+@e2e exclude covered by tests/Unit/Settings/OnboardingDetailDeclarationTest.php::testTheStatusIsAClosedEnumDefaultingToAangenomen (phpunit): a register or manifest declaration asserted without a browser
+
 ### Requirement: `Onboarding` SHALL carry a declarative lifecycle `aangenomen → … → afgerond` with `annuleren` from every pre-`afgerond` state (REQ-OBW-002)
 
 `configuration.x-openregister-lifecycle` on the schema declares `field: status`, `initial: aangenomen`, `terminal: [afgerond, geannuleerd]`, and transitions `contract_bevestigen` (aangenomen→contract_getekend), `gegevens_valideren` (contract_getekend→gegevens_gevalideerd), `gereed_melden` (gegevens_gevalideerd→gereed_eerste_werkdag), `starten` (gereed_eerste_werkdag→proeftijd_lopend), `afronden` (proeftijd_lopend→afgerond), `annuleren` (aangenomen|contract_getekend|gegevens_gevalideerd|gereed_eerste_werkdag|proeftijd_lopend→geannuleerd). Each forward transition's description documents its checklist gate (`contract_bevestigen`: contractSigned; `gegevens_valideren`: bsnValidated + ibanVerified; `gereed_melden`: widCheckDone + itProvisioned + pensioenAangemeld). **No transition carries a `requires:` guard** — gate enforcement stays in the audit rules because the active `humaniq-rule-compliance-enforcement` change owns write-time guard wiring for compliance-checked schemas.
@@ -135,6 +137,8 @@ New auto-discovered provider `lib/Standards/Checks/NlOnboardingChecks.php` (impl
 - **GIVEN** a case in status `aangenomen` opened on `OnboardingDetail`
 - **WHEN** the user executes Contract bevestigen
 - **THEN** the page reflects status `contract_getekend` and offers Gegevens valideren
+
+@e2e exclude covered by tests/Unit/Settings/OnboardingDetailDeclarationTest.php::testTheDetailPageDrivesTheLifecycleFromAangenomen (phpunit): a register or manifest declaration asserted without a browser
 
 #### Scenario: Menu group tuple matches the coordination pin
 - **WHEN** the merged manifest menu is inspected
