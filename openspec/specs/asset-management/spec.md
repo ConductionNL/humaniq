@@ -161,6 +161,7 @@ Both predicates SHALL read the renamed `issuedOn`/`returnedOn`/`issued` fields a
 - THEN a `nl-asset-assignment-consistency` violation is reported for that assignment
 
 #### Scenario: Open uitgifte on an in-stock asset flagged
+@e2e exclude covered by tests/Unit/Service/RuleAuditServiceTest.php::testSeededAssetDataFlagsExactlyOneAssignmentConsistencyViolation and tests/Unit/Standards/Checks/NlAssetChecksTest.php::testOpenAssignmentOnBeschikbaarAssetViolates (phpunit): asserted from the declaration or the service, no browser needed
 
 - GIVEN the seed assignment `assetassignment-jansen-telefoon` (open, referencing the `available` telefoon)
 - WHEN the audit runs

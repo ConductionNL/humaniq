@@ -122,6 +122,27 @@ class SeedIdempotencyTest extends TestCase {
 	}//end testNoSlugIsSeededTwiceForOneSchema()
 
 	/**
+	 * The four wage tax filings are seeded once each, so a second import
+	 * upserts them by slug and never adds a fifth.
+	 *
+	 * @spec openspec/specs/loonaangifte-filing-lifecycle/spec.md
+	 *
+	 * @return void
+	 */
+	public function testTheFourFilingsAreSeededOnce(): void {
+		$slugs = [];
+		foreach ($this->seedObjects() as $seed) {
+			// The mock register is a separate demo import, not the seed.
+			if (($seed['object']['@self']['schema'] ?? null) === 'LoonaangifteFiling' && $seed['file'] !== 'lib/Settings/humaniq_mock_register.json') {
+				$slugs[] = (string) $seed['object']['@self']['slug'];
+			}
+		}
+
+		self::assertCount(4, $slugs);
+		self::assertSame($slugs, array_values(array_unique($slugs)));
+	}//end testTheFourFilingsAreSeededOnce()
+
+	/**
 	 * The seed objects with one slug, whatever file carries them.
 	 *
 	 * @param string $slug The seed slug.

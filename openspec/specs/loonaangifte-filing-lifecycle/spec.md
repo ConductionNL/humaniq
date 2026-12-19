@@ -126,5 +126,6 @@ Seed data SHALL exercise every lifecycle state and both alert branches.
 `lib/Settings/register.d/hr-seed.json` gains the four filings from design.md (verzonden+ok, verzonden+geen response, bevestigd approaching, concept overdue), using placeholder identifiers only (loonheffingennummer `000000000L01`).
 
 #### Scenario: Idempotent seed
+@e2e exclude covered by tests/Unit/Settings/SeedIdempotencyTest.php::testTheFourFilingsAreSeededOnce and ::testNoSlugIsSeededTwiceForOneSchema (phpunit): the import upserts by slug, asserted from the declaration, no browser needed
 - **WHEN** `occ humaniq:rules:seed-testdata` (or the register Repair import) runs twice
 - **THEN** the four filings exist exactly once
