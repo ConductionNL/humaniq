@@ -58,6 +58,7 @@ the superseded 2026-05-23 draft bundled into one ten-feature platform.
 `lib/Standards/Checks/NlSignalChecks.php` SHALL gain a third predicate, `nl-bhv-certificaat-verloopt`, registered under a `BhvCertificering` key in the SAME `checks()` method that already registers `nl-signaal-contract-verloopt` and `nl-aanzegtermijn-bewaking` under `EmploymentContract`. The corresponding corpus row in `lib/Standards/rules/labour.json` SHALL use the EXISTING `hr-signals` framework (not a new framework slug), severity `recommended`, and `parameters: {"windowDays": 90}`. A `BhvCertificering` whose `certificaatGeldigTot` falls within the next 90 days SHALL be reported as an advisory violation; one whose `certificaatGeldigTot` is further out, or has already passed, SHALL pass vacuously (an already-expired certificate is a distinct, more urgent state this MVP does not separately classify — see design.md).
 
 #### Scenario: An expiring certificate within the window is flagged
+@e2e exclude covered by tests/Unit/Service/RuleAuditServiceTest.php::testSeededBhvDataFlagsExactlyOneCertificateExpiryViolation (phpunit): the audit over a certificate 45 days out reports bhv-visser-ehbo under nl-bhv-certificaat-verloopt at severity recommended
 - **GIVEN** a `BhvCertificering` with `certificaatGeldigTot` 45 days from today
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** the record is reported with an `nl-bhv-certificaat-verloopt` violation at severity `recommended`

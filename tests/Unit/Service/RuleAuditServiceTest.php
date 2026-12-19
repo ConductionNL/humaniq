@@ -1503,6 +1503,12 @@ class RuleAuditServiceTest extends TestCase {
 
 		$this->assertSame(1, ($byRule['nl-bhv-certificaat-verloopt'] ?? 0));
 
+		// The one flagged record is the certificate 45 days out, at severity recommended.
+		$matches = array_values(array_filter($service->findings(['jurisdiction' => 'NL'])['violations'], static fn (array $row): bool => $row['ruleId'] === 'nl-bhv-certificaat-verloopt'));
+		$this->assertCount(1, $matches);
+		$this->assertSame('bhv-visser-ehbo', $matches[0]['objectId']);
+		$this->assertSame('recommended', $matches[0]['severity']);
+
 	}//end testSeededBhvDataFlagsExactlyOneCertificateExpiryViolation()
 
 	/**
