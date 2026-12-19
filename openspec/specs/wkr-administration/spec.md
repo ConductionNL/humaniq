@@ -175,6 +175,7 @@ per-administration outcome: fiscale loonsom, available vrije ruimte, used, remai
 eindheffing due.
 
 #### Scenario: The command computes an assessment from live data
+@e2e exclude covered by tests/Unit/Service/WkrServiceTest.php::testReassessingSameAdministrationYearIsIdempotent (the WkrAssessment for the pair is persisted, once) and tests/Unit/Command/WkrAssessCommandTest.php::testOneAssessment (the printed loonsom, vrije ruimte, used, remaining, excess and eindheffing) (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** payslips and vrije-ruimte declarations for `ADM-001` in 2026
 - **WHEN** `occ humaniq:wkr:assess --administration ADM-001 --year 2026` runs
 - **THEN** a WkrAssessment for `(ADM-001, 2026)` is persisted and the outcome prints the loonsom,
