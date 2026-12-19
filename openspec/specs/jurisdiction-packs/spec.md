@@ -150,6 +150,7 @@ The AOW-age switch, the groen table-set switch, the `loonheffingskortingToegepas
 @e2e exclude covered by tests/Unit/Payroll/PayrollCalculatorTest.php::testDgaAnchorZeroesWerknemersverzekeringenAndLeavesNettoUnchanged (phpunit): a pure payroll computation with no screen of its own
 
 #### Scenario: The AOW-age switch is a table-set selection
+@e2e exclude covered by tests/Unit/Payroll/NlPackTest.php::testTheAowAgeSwitchIsATableSetSelection and ::testTheBundledNlPackPassesEveryUploadGateIncludingItsNineGoldenVectors (phpunit): the aow binding is ageReached at month granularity on @table.aow.leeftijdJaren, schijvenSet is a match on it, and the aow-age vector (291,42 / 3.508,58) runs through the upload gate
 - **GIVEN** an employee born 1959-03-15 in period 2026-06 with the tables' AOW-leeftijd of 67
 - **WHEN** the `aow` binding evaluates `ageReached` at month granularity and the `schijvenSet` binding matches on it
 - **THEN** the AOW bracket set and AOW korting columns are selected by data, not by an interpreter branch

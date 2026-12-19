@@ -286,6 +286,33 @@ class NlPackTest extends TestCase {
 	 *
 	 * @return JurisdictionPack
 	 */
+	/**
+	 * The AOW-age switch is data: an ageReached binding at month granularity on
+	 * the tables' AOW-leeftijd, a match that picks the bracket set, and the
+	 * aow-age vector (born 1959-03-15, period 2026-06) pinned to 291,42 / 3.508,58.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/jurisdiction-packs/spec.md
+	 */
+	public function testTheAowAgeSwitchIsATableSetSelection(): void {
+		$bindings = array_column($this->pack()->raw()['bindings'], null, 'id');
+
+		$aow = $bindings['aow']['using'];
+		$this->assertSame(['ageReached', '@input.dateOfBirth', '@table.aow.leeftijdJaren', 'month'], [$aow['op'], $aow['dob'], $aow['years'], $aow['granularity']]);
+		$set = $bindings['schijvenSet']['using'];
+		$this->assertSame(['match', '@binding.aow'], [$set['op'], $set['on']]);
+		$this->assertSame(['true' => '@binding.aowSchijvenSet', 'false' => 'belowAow'], $set['cases']);
+
+		$fixture = json_decode((string)file_get_contents(dirname(__DIR__, 3) . '/tests/fixtures/payroll-2026/aow-age.json'), true, 512, JSON_THROW_ON_ERROR);
+		$this->assertSame(['1959-03-15', '2026-06'], [$fixture['input']['dateOfBirth'], $fixture['input']['period']]);
+		$this->assertSame([291.42, 3508.58], [$fixture['expected']['loonheffing'], $fixture['expected']['nettoPay']]);
+		$this->assertContains('payroll-2026/aow-age.json', array_column($this->pack()->selfTest()['vectors'], '$fixture'));
+
+		// The interpreter carries no AOW branch of its own.
+		$this->assertDoesNotMatchRegularExpression('/function\s+\w*aow/i', (string)file_get_contents(dirname(__DIR__, 3) . '/lib/Payroll/Dsl/PackInterpreter.php'));
+	}//end testTheAowAgeSwitchIsATableSetSelection()
+
 	private function pack(): JurisdictionPack {
 		return (new PackRepository())->resolve('NL', '2026-02');
 	}//end pack()
