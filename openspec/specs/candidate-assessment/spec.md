@@ -51,6 +51,7 @@ Rows: `dm-vacancy-matching` (humaniq matrix), changelog https://klant.afas.nl/up
 
 
 #### Scenario: A rejected applicant without consent is not proposed
+@e2e exclude covered by VacancyMatchServiceTest::testARejectedApplicantWithoutConsentIsNotProposed (phpunit)
 - **GIVEN** a rejected applicant who did not opt in to the talent pool
 - **WHEN** the matches are read
 - **THEN** that applicant does not appear
