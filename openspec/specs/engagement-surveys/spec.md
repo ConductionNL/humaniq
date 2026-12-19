@@ -16,6 +16,7 @@ not answered in the three days before it closes.
 Rows: `tal-surveys` (humaniq matrix).
 
 #### Scenario: A survey goes to two teams
+@e2e exclude covered by tests/Unit/Service/SurveyServiceTest.php::testASurveyGoesToTwoTeams and tests/Unit/Settings/SurveyInvitationNotificationTest.php::testEveryCreatedInvitationNotifiesItsEmployee (phpunit): opening writes nine invitations with each employee's userId and results report 0 of 9 answered; every created invitation notifies its userId
 - **GIVEN** a survey scoped to the units Finance and HR with nine employees between them
 - **WHEN** an HR adviser opens it
 - **THEN** nine invitations exist, each employee is notified, and the survey page shows 0 of
