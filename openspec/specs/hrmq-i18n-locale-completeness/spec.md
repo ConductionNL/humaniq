@@ -36,6 +36,7 @@ app SHALL ship `l10n/en.json` + `l10n/nl.json` with an identical key set, per AD
 - AND MUST NOT be a Dutch literal used as a translation key
 
 #### Scenario: en.json and nl.json have zero key gaps
+@e2e exclude Validated by `npm run check:l10n` (tests/validate-l10n-parity.js check 2, identical key sets) in CI (ci.yml frontend-checks), a Node validator, not a browser journey
 
 - GIVEN `l10n/en.json` and `l10n/nl.json`
 - WHEN their key sets are compared
