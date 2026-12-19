@@ -102,7 +102,7 @@ The refusal SHALL happen on the write, not in a later report, and SHALL name the
 booking that blocks it.
 
 #### Scenario: The second booking of one room loses
-@e2e tests/e2e/spec-coverage/agenda-and-resource-booking.spec.ts
+@e2e exclude covered by tests/Unit/Service/AgendaAndAvailabilityTest.php::testTheSecondBookingOfOneRoomIsRefused (phpunit): the overlapping write is refused and the refusal names the room and the blocking booking; the Playwright test only asserts the refusal
 - **GIVEN** "Hoorzittingzaal 2" with quantity 1, booked Friday 10:00 to 12:00
 - **WHEN** a second booking is attempted for Friday 11:00 to 13:00
 - **THEN** the write is refused and the refusal names the existing booking

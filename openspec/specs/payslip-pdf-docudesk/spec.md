@@ -86,6 +86,7 @@ For `documentType: jaaropgaaf`, `HrDocumentService` SHALL first upsert the emplo
 - **THEN** an `nl-loonstrook-verplicht` violation (severity `recommended`) is reported for that payslip
 
 #### Scenario: Documented payslip passes
+@e2e exclude covered by tests/Unit/Standards/Checks/NlDocumentChecksTest.php::testADocumentedPayslipPasses (phpunit): the seeded payslip-jansen-2026-05 with its generated loonstrook yields no nl-loonstrook-verplicht violation
 - **GIVEN** the seeded `payslip-jansen-2026-05` with the seeded `generated` loonstrook `gendoc-loonstrook-jansen-2026-05`
 - **WHEN** the audit runs
 - **THEN** no `nl-loonstrook-verplicht` violation is reported for it and no existing rule regresses

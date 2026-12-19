@@ -252,6 +252,7 @@ cannot be built (OpenRegister missing or broken), the page SHALL carry nothing a
 - **THEN** the page carries no `setup_status` and the setup endpoint answers them as before
 
 #### Scenario: A status that cannot be built carries nothing
+@e2e exclude covered by tests/Unit/Listener/SetupStatusInitialStateListenerTest.php::testAFailingStatusCarriesNothing (phpunit): a status() that throws leaves the page event handled and no setup_status initial state provided
 - **GIVEN** an administrator on an instance where the setup status cannot be built
 - **WHEN** they open a humaniq page
 - **THEN** the page renders and carries no `setup_status`
