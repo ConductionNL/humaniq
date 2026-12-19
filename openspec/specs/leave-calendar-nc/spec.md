@@ -128,6 +128,7 @@ Absent calendar stack SHALL degrade to a recorded skip.
 Availability is duck-typed per run: `OCA\DAV\CalDAV\CalDavBackend` resolvable from the container AND `getCalendarByUri(principal, uri)` returning a calendar for the configured values. Any miss (backend unresolvable, config unset per REQ-LC-001, calendar deleted or URI wrong) ends the run `skipped-no-calendar` with an explanatory message — never an exception, nothing above INFO in the log. humaniq gains no info.xml or composer dependency on the calendar or dav apps.
 
 #### Scenario: Misconfigured calendar URI
+@e2e exclude covered by tests/Unit/Service/LeaveCalendarServiceTest.php::testMisconfiguredCalendarUriSkipsCleanly (phpunit): skipped-no-calendar naming the URI and principal, and CalendarSyncCommand exits 0 on it
 - **GIVEN** `leave_calendar_uri` pointing at a calendar that does not exist on the configured principal
 - **WHEN** `occ humaniq:calendar:sync` runs
 - **THEN** the command exits `0`, reports `skipped-no-calendar` with the unresolved principal/URI, and throws no exception
