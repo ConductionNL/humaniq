@@ -28,9 +28,9 @@
  * openspec/changes/archive/2026-09-07-humaniq-rule-compliance-enforcement/design.md,
  * not something this class does.
  *
- * This docblock used to say the lifecycle wiring lived in
- * `OCA\Humaniq\Lifecycle\RuleComplianceGuard`. No such class has ever
- * existed, which made the engine read as enforcing when it is not.
+ * No lifecycle guard calls this engine: an earlier version of this docblock
+ * named one that never existed, which made the engine read as enforcing
+ * when it is not.
  *
  * @category Standards
  * @package  OCA\Humaniq\Standards
