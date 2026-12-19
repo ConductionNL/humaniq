@@ -88,11 +88,13 @@ Each predicate is side-effect free and keyed by its corpus rule id.
 - **THEN** a `nl-wvp-milestone-overdue` advisory is reported (due within 14 days)
 
 #### Scenario: Wrong derivation flagged
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAbsenceChecksTest.php (testDerivationViolatedWhenDueIsAWeekLate) (phpunit)
 - **GIVEN** an open case with `firstSickDay: 2026-05-25` and `probleemanalyseDue: 2026-07-13` (a week late — 6 weeks is 2026-07-06)
 - **WHEN** the audit runs
 - **THEN** a `nl-wvp-milestone-derivation` violation is reported
 
 #### Scenario: Recovered short case passes clean
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAbsenceChecksTest.php (testDerivationSatisfiedWhenAllDueNullOnHersteldCase, testOverdueNeverFiresOnHersteldCase) (phpunit)
 - **GIVEN** the seed case `sickcase-jansen-flu` (`hersteld`, all milestone fields null)
 - **WHEN** the audit runs
 - **THEN** no verzuim-rule violation is reported for that object

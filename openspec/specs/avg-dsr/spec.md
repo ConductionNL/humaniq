@@ -109,6 +109,7 @@ Every `occ humaniq:avg:*` command SHALL require a `--as-user <uid>` option, reso
 - **THEN** it prints a one-line error naming the unknown user, exits with code 1, and `Gdpr\DataSubjectRequestService` is never invoked
 
 #### Scenario: A non-admin --as-user is refused before any guarded-service call
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Command/AvgDsrEraseCommandTest.php (testUnresolvableAsUserRefusedBeforeAnyServiceCall) (phpunit)
 - **GIVEN** `occ humaniq:avg:erase --employee E1 --as-user regular-user` where `regular-user` is a valid but non-admin Nextcloud account
 - **WHEN** the command runs
 - **THEN** it prints a one-line error stating administrator privileges are required, exits with code 1, and `Gdpr\DataSubjectRequestService` is never invoked
@@ -163,6 +164,7 @@ _(Revised hrmq#99, consume-not-rebuild correction: the original design computed 
 `AvgDsrService::previewErasure()` SHALL perform zero writes by calling the guarded service's own `erase(..., dryRun: true)` and SHALL return the same `held`/`erased`/`failed` buckets `eraseSubject()` would produce, relabelled `retained`/`wouldErase`/`failed`. `occ humaniq:avg:erase` SHALL default to preview-only and SHALL require both `--confirm` and a `--dsr-request-id` referencing a `DsrRequest` with `status: in_behandeling` and a previously recorded preview before performing any write; `AvgDsrController::eraseConfirm()` SHALL enforce the identical precondition.
 
 #### Scenario: A bare erase command previews without writing
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Command/AvgDsrEraseCommandTest.php (testBareInvocationAlwaysPreviews) and tests/Unit/Service/AvgDsrServiceTest.php (testPreviewErasureCallsDryRunAndPerformsZeroObjectWrites) (phpunit)
 - **GIVEN** `occ humaniq:avg:erase --employee E1 --as-user admin` with no `--confirm`
 - **WHEN** the command runs
 - **THEN** it prints the `wouldErase`/`retained`/`failed` preview lists and no object's data changes (a dry run performs no object writes)

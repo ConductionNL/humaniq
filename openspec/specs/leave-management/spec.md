@@ -95,16 +95,19 @@ New auto-discovered provider `lib/Standards/Checks/NlLeaveChecks.php` (implement
 Each predicate is side-effect free and keyed by its corpus rule id.
 
 #### Scenario: Under-granted balance flagged
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlLeaveChecksTest.php (testWettelijkMinimumViolatedWhenEntitledBelowFourTimesWeekly) (phpunit)
 - **GIVEN** the seeded balance for employee-bakker (`contractHoursPerWeek: 36`, `entitledHours: 120`)
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** a `nl-verlof-wettelijk-minimum` violation is reported for that object (120 < 144)
 
 #### Scenario: Negative balance flagged
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlLeaveChecksTest.php (testSaldoNietNegatiefViolatedWhenUsedExceedsTotal) (phpunit)
 - **GIVEN** the seeded balance for employee-devries (`entitledHours: 128`, `bovenwettelijkHours: 0`, `usedHours: 140`)
 - **WHEN** the audit runs
 - **THEN** a `nl-verlof-saldo-niet-negatief` violation is reported
 
 #### Scenario: Compliant balance passes clean
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlLeaveChecksTest.php (testCompliantBalancePassesAllFourChecks) (phpunit)
 - **GIVEN** the seeded balance for employee-jansen (160 entitled ≥ 4×40, used 56, expiry 2027-07-01)
 - **WHEN** the audit runs
 - **THEN** no leave-rule violation is reported for that object
@@ -258,6 +261,7 @@ D21. Driven passer: huly, `plugins/hr` `RequestType` and `Request`.
 - **THEN** it is offered on new requests, and no schema was changed to allow it
 
 #### Scenario: A type that draws no balance posts nothing
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/LeaveBalanceProjectionServiceTest.php (testATypeThatDrawsNoBalancePostsNothing) (phpunit)
 - **GIVEN** a `LeaveType` with `drawsFromBalance` false
 - **WHEN** a request of that type is approved
 - **THEN** the `LeaveBalance` behind it is unchanged
