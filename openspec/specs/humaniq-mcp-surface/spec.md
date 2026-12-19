@@ -18,17 +18,17 @@ and the standing refusals over remuneration, health, recruitment and worker-moni
 
 ## Requirements
 
-### Requirement: humaniq declares a six-schema read-only MCP allowlist
-humaniq MUST expose exactly six schemas to MCP via `configuration.x-openregister-mcp` —
-`Vacancy`, `OrgUnit`, `Asset`, `AssetAssignment`, `Timesheet`, `Expense` — each with
-`enabled: true` and the `search` and `get` verbs only. All twelve declared verb configs MUST
-carry `scope: "read"`, `readOnlyHint: true`, and an agent-facing `description`. No other humaniq
-schema may carry an `x-openregister-mcp` block.
+### Requirement: humaniq declares a ten-schema read-only MCP allowlist
+humaniq MUST expose exactly ten schemas to MCP via `configuration.x-openregister-mcp` —
+`Vacancy`, `OrgUnit`, `Asset`, `AssetAssignment`, `Timesheet`, `Expense`, `Normfunctie`, `Cao`,
+`Announcement`, `LeaveType` — each with `enabled: true` and the `search` and `get` verbs only.
+All twenty declared verb configs MUST carry `scope: "read"`, `readOnlyHint: true`, and an
+agent-facing `description`. No other humaniq schema may carry an `x-openregister-mcp` block.
 
-#### Scenario: The six allowlisted schemas expose derived read tools
+#### Scenario: The ten allowlisted schemas expose derived read tools
 - **WHEN** OpenRegister derives its tool surface from humaniq's register
-- **THEN** exactly twelve derived tools exist — `humaniq.{schema}.search` and
-  `humaniq.{schema}.get` for each of the six allowlisted schemas
+- **THEN** exactly twenty derived tools exist — `humaniq.{schema}.search` and
+  `humaniq.{schema}.get` for each of the ten allowlisted schemas
 - **AND** each reports `readOnlyHint: true` and `scope: read`
 
 #### Scenario: No other humaniq schema is reachable
@@ -93,7 +93,7 @@ the IBAN and the salary. Until the dialect can project, these schemas stay OFF.
 #### Scenario: The BSN never enters an agent context window
 @e2e exclude covered by McpSurfaceTest::testNoExposedSchemaDeclaresAPayOrIdentityField (phpunit)
 - **WHEN** any allowlisted tool returns results
-- **THEN** none of the six allowlisted schemas declares a `bsn` or `iban` property, so no
+- **THEN** none of the ten allowlisted schemas declares a `bsn` or `iban` property, so no
   national identifier or bank account number can be returned
 
 ### Requirement: The leave cluster is OFF because sick leave is a leaveType value
