@@ -122,6 +122,7 @@ An uitzendkracht placed via an uitzendbureau SHALL be represented as an `Employe
 `rostering` (`Shift`/`Roster`/`RosterAssignment`) and `time-attendance` (`AttendanceRecord`) SHALL remain scoped by `employeeId` only, with no `EmploymentContract.type` filter added by this change. An `agency`-type `Employee` SHALL be schedulable and able to clock in/out exactly as any other `Employee`.
 
 #### Scenario: An agency employee appears on the roster
+@e2e exclude covered by tests/Unit/Settings/AgencyRosterTest.php::testAnAgencyEmployeeIsAnOrdinaryRosterAssignment (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an `Employee` with an `agency`-type `EmploymentContract`
 - **WHEN** a `RosterAssignment` is created for that employee
 - **THEN** it validates and behaves identically to a `RosterAssignment` for a `permanent`-type employee — no additional field or check is required
