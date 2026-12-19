@@ -245,6 +245,7 @@ Re-expressing NL as a pack SHALL reproduce all 9 existing golden fixtures under 
 @e2e exclude covered by tests/Unit/Payroll/BalancingInvariantTest.php::testNetEquationHoldsCentsExactAcrossAllFixtures and tests/Unit/Payroll/NlPackTest.php::testLoonheffingIsTheOnlyStepThatReducesNet (phpunit): a pure payroll computation with no screen of its own
 
 #### Scenario: Sick pay is out of scope and provably undisturbed
+@e2e exclude covered by tests/Unit/Payroll/PayrollSickPayCalculatorTest.php::testAnchorFixtureReproducesExpectedFiguresExactly and tests/Unit/Payroll/Dsl/PackBoundaryTest.php::testNoPackTakesPartInASickPayCalculation (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** `tests/fixtures/sick-pay-2026/anchor.json` and the unchanged `SickPayCalculator`
 - **WHEN** the sick-pay suite runs after the migration
 - **THEN** doorbetaaldLoon is EUR 2.660,00 and payableGross EUR 2.660,00, unchanged
