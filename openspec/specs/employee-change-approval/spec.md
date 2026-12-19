@@ -32,6 +32,7 @@ https://www.tenderned.nl/aankondigingen/overzicht/415705.
 @e2e exclude the rule is enforced server-side in the object events; covered by ChangeApproverRoleGuardTest::testTheWrongRoleOrAdministrationIsRefused
 
 #### Scenario: An approved request is applied once
+@e2e exclude covered by tests/Unit/Listener/EmployeeChangeRequestFlowTest.php::testABankAccountChangeWaitsForHrAndIsAppliedOnce (phpunit): on HR approval the employee IBAN becomes the requested value, the request records decidedBy and decidedAt, and a repeat event applies nothing
 - **GIVEN** a bank account request in `ingediend`
 - **WHEN** an HR user approves it
 - **THEN** the employee's IBAN equals the requested value and the request shows who

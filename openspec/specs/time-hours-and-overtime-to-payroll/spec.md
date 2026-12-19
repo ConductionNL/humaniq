@@ -65,6 +65,7 @@ at the base rate and the payslip SHALL state that the surcharge was not resolved
 Rows: `tim-overtime` (humaniq matrix).
 
 #### Scenario: Saturday overtime is paid at 150 percent
+@e2e exclude covered by tests/Unit/Service/HoursPayServiceTest.php::testSaturdayOvertimeWithTheSpecsFigures and tests/Unit/Service/PayrollRunServiceTest.php::testSaturdayOvertimeIsPaidInTheGross (phpunit): 36 hours, 3800.00 a month and 4 Saturday hours at a 50% override pay 146.15; the payslip shows 4 overtime hours, 146.15 overtime pay and a gross 146.15 higher
 - **GIVEN** a salaried employee on 36 hours a week earning 3800.00 a month, a contract
   override of 50% for Saturdays, and 4 approved Saturday overtime hours to be paid
 - **WHEN** the payroll officer calculates the run
