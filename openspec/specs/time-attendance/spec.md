@@ -96,6 +96,7 @@ A new auto-discovered provider `lib/Standards/Checks/NlAttendanceChecks.php` (im
 - **THEN** a `nl-atw-pauze` violation is reported for that object
 
 #### Scenario: Compliant closed day passes clean
+@e2e exclude covered by tests/Unit/Standards/AttendanceAndAtsSeedAuditTest.php::testTheCompliantSeededDayPassesClean (phpunit): the seed record through the real rule engine, no browser needed
 - **GIVEN** the seed record `attendance-jansen-0709` (8.5h elapsed ≤ 12, 30 min break, no adjacent working day within 11h)
 - **WHEN** the audit runs
 - **THEN** no attendance-rule violation is reported for that object

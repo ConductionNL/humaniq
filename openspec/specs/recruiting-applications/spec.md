@@ -76,6 +76,7 @@ A new auto-discovered provider `lib/Standards/Checks/NlAtsChecks.php` (implement
 Each predicate is side-effect free and keyed by its corpus rule id.
 
 #### Scenario: Expired rejected application flagged
+@e2e exclude covered by tests/Unit/Standards/AttendanceAndAtsSeedAuditTest.php::testOnlyTheExpiredRejectedApplicationIsFlagged (phpunit): the seed record through the real rule engine, no browser needed
 - **GIVEN** the seed application `application-voorbeeld-afgewezen` (`rejectedDate: 2026-06-01`, `talentPoolOptIn: false`, `retentionExpiryDate: 2026-06-29`)
 - **WHEN** `occ humaniq:rules:audit` runs on any date after 2026-06-29
 - **THEN** a `nl-ats-retentie-verlopen` violation with mandatory severity is reported for that object
@@ -136,6 +137,7 @@ Each predicate is side-effect free and keyed by its corpus rule id.
 - **THEN** the three applications exist exactly once
 
 #### Scenario: Seeded audit shows exactly the intended ATS violations
+@e2e exclude covered by tests/Unit/Standards/AttendanceAndAtsSeedAuditTest.php::testOnlyTheExpiredRejectedApplicationIsFlagged (phpunit): every seeded application through the real rule engine, no browser needed
 - **GIVEN** a fresh import of the seed data
 - **WHEN** `occ humaniq:rules:audit` runs on 2026-07-12
 - **THEN** the ATS violations are exactly: one mandatory `nl-ats-retentie-verlopen` for `application-voorbeeld-afgewezen`, and no `nl-ats-retentie-derivatie` violations anywhere
