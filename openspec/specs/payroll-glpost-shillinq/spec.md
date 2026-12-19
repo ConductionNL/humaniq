@@ -118,6 +118,7 @@ A successful post SHALL update the run so the existing GL-reconciliation rule pa
 On success the service writes to the `PayrollRun`: `glExpensePosted = totalGross + totalEmployerCharges`, `glLiabilityPosted = totalGross + totalEmployerCharges − totalNet` (these fields are numbers — the amounts `xc-payroll-gl-reconciliation` in `NlPayrollChecks` compares cents-equal), and `status: approved → posted`. `withholdingsClearedToZero` / `withholdingLiabilityBalance` (rule `xc-withholding-liability-clearing`) are not touched — clearing belongs to remittance, out of scope.
 
 #### Scenario: Reconciliation rule goes green
+@e2e exclude covered by tests/Unit/Service/PayrollGLPostServiceTest.php::testAPostedRunPassesTheReconciliationRule and ::testPostRunPostsSuccessfullyAndUpdatesTheRun (phpunit): the run as saved after posting carries 4449.80/1751.80, status posted, and passes the real rule engine; no browser needed
 - **GIVEN** an approved run with the REQ-PGP-002 totals and no GL fields set (audit shows an `xc-payroll-gl-reconciliation` violation)
 - **WHEN** the run is posted successfully and `occ humaniq:rules:audit` runs
 - **THEN** the run carries `glExpensePosted: 4449.80`, `glLiabilityPosted: 1751.80`, `status: posted`, and no `xc-payroll-gl-reconciliation` violation is reported for it

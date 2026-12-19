@@ -34,6 +34,7 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use OCA\Humaniq\Service\PayrollBookkeepingSettings;
 use OCA\Humaniq\Service\PayrollGLPostService;
 use OCA\Humaniq\Service\SettingsService;
+use OCA\Humaniq\Standards\RuleEngine;
 use OCA\Humaniq\Tests\Unit\Support\RegisterSchemaValidator;
 use OCA\Humaniq\Service\Connection\ConnectionReporter;
 use OCP\App\IAppManager;
@@ -426,6 +427,30 @@ class PayrollGLPostServiceTest extends TestCase {
 		$this->assertSame($glPostSaves[0]['id'], $glPostSaves[1]['id']);
 
 	}//end testPostRunPostsSuccessfullyAndUpdatesTheRun()
+
+	/**
+	 * Once posted, the run as saved reconciles: the real rule engine raises
+	 * no GL reconciliation finding for it, and would for a posting that does
+	 * not match its totals.
+	 *
+	 * @spec openspec/specs/payroll-glpost-shillinq/spec.md
+	 *
+	 * @return void
+	 */
+	public function testAPostedRunPassesTheReconciliationRule(): void {
+		[$service, $fake] = $this->service();
+		$this->assertSame('posted', $service->postRun($this->payrollRun())['status']);
+
+		$posted = array_merge($this->payrollRun(), $this->savedFor($fake, 'PayrollRun')[0]);
+		$this->assertSame('posted', $posted['status']);
+
+		RuleEngine::reset();
+		$ruleIds = static fn (array $run): array => array_map(static fn ($v): string => $v->ruleId, RuleEngine::evaluate('PayrollRun', $run, ['jurisdiction' => 'NL']));
+		$this->assertNotContains('xc-payroll-gl-reconciliation', $ruleIds($posted));
+		$this->assertContains('xc-payroll-gl-reconciliation', $ruleIds(array_merge($posted, ['glExpensePosted' => 4400.00])));
+		RuleEngine::reset();
+
+	}//end testAPostedRunPassesTheReconciliationRule()
 
 	/**
 	 * The journal names humaniq as its sub-ledger, so shillinq's payroll
