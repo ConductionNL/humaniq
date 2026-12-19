@@ -38,7 +38,7 @@ class UitzendDeclarationTest extends TestCase {
 		$all = [];
 		foreach (glob(dirname(__DIR__, 3) . '/lib/Settings/register.d/*.json') ?: [] as $file) {
 			$decoded = json_decode((string) file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
-			$all     = array_merge($all, $decoded['components']['schemas'] ?? []);
+			$all     = array_replace_recursive($all, $decoded['components']['schemas'] ?? []);
 		}
 		return $all;
 	}//end allSchemas()
