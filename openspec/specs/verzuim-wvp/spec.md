@@ -65,6 +65,7 @@ The rule corpus SHALL gain three machine-checkable NL verzuim rules.
 `lib/Standards/rules/labour.json` gains `nl-wvp-milestone-derivation` (Due fields equal `firstSickDay` + 6/8/42/52 weeks; on an open case none may be null; carries `parameters.milestoneWeeks` so the offsets are rule data, not PHP constants), `nl-wvp-milestone-overdue` (an open case with a Due in the past and no matching Done is a mandatory violation; a Due within 14 days is advisory), and `nl-loondoorbetaling-minimum` (`loondoorbetalingPercentage ≥ 70` on open cases). All three: `domain: labour`, `jurisdiction: NL`, `machineCheckable: true`, `severity: mandatory`; the milestone rules use `framework: nl-poortwachter`, `source` citing Regeling procesgang eerste en tweede ziektejaar art. 2/4 and ZW art. 38 (42-wekenmelding, `https://wetten.overheid.nl/BWBR0002598`), `sourceUrl: https://wetten.overheid.nl/BWBR0013540`; the loondoorbetaling rule uses `framework: bw7-10`, `source: BW art. 7:629 lid 1`, `sourceUrl: https://wetten.overheid.nl/BWBR0005290`.
 
 #### Scenario: Corpus stays loadable and versioned
+@e2e exclude covered by NlAbsenceChecksTest::testTheThreeVerzuimRulesAreLoadedAndEnforced (phpunit)
 - **WHEN** `occ humaniq:rules:audit` runs after the corpus edit
 - **THEN** the RuleCatalogue loads without error and reports the three verzuim rules as enforced
 
