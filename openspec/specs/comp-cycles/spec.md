@@ -84,6 +84,8 @@ still holding adjustments in any state.
 - **WHEN** a CompAdjustment is created with that cycle's id
 - **THEN** the adjustment belongs to the cycle and the cycle's own status stays `open` (it is not driven by the adjustment's state)
 
+@e2e exclude covered by tests/Unit/Settings/CompCyclesDeclarationTest.php::testACycleGroupsAdjustmentsWithoutBeingDrivenByThem (phpunit): a register declaration asserted without a browser
+
 ### Requirement: CompAdjustment SHALL carry the declarative draft→proposed→approved→effective review-round lifecycle (REQ-COMP-003)
 
 The `hrmq` register SHALL gain a `CompAdjustment` schema (`x-schema-org: schema:Action`) with `cycleId`,
@@ -100,10 +102,14 @@ bespoke Vue view or PHP status-writing SHALL implement these state changes.
 - **WHEN** `propose` then `approve` then `effectuate` are executed in order
 - **THEN** the status moves draft → proposed → approved → effective, and `effective` is terminal (no further transition is offered)
 
+@e2e exclude covered by tests/Unit/Settings/CompCyclesDeclarationTest.php::testAProposalAdvancesThroughTheReviewRoundStates (phpunit): a register declaration asserted without a browser
+
 #### Scenario: A rejected proposal returns to draft for revision
 - **GIVEN** a CompAdjustment in status `proposed`
 - **WHEN** `reject` is executed
 - **THEN** the status returns to `draft` and the proposal may be corrected and re-proposed
+
+@e2e exclude covered by tests/Unit/Settings/CompCyclesDeclarationTest.php::testARejectedProposalReturnsToDraft (phpunit): a register declaration asserted without a browser
 
 ### Requirement: The approve transition SHALL enforce separation of duties and the salary rule's approver role (REQ-COMP-004)
 
