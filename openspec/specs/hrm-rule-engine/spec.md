@@ -211,11 +211,15 @@ wired into CI/ops pipelines as an enforceable gate rather than only human-read o
 - THEN the command MUST print the violation in its report
 - AND MUST exit with a non-zero status code
 
+@e2e exclude covered by tests/Unit/Command/RulesAuditCommandTest.php::testASingleMandatoryViolationExitsNonZero and ::testTheReportIsStillPrintedWhenTheGateFails (phpunit): an occ exit code, with no screen of its own
+
 #### Scenario: The audit exits zero when fully compliant
 
 - GIVEN the register contains no `mandatory`-severity rule violations
 - WHEN `occ humaniq:rules:audit` runs
 - THEN the command MUST exit with status code `0`
+
+@e2e exclude covered by tests/Unit/Command/RulesAuditCommandTest.php::testACleanAuditExitsZero (phpunit): an occ exit code, with no screen of its own
 
 ### Requirement: Documentation accurately describes enforcement scope (REQ-RULE-009)
 
