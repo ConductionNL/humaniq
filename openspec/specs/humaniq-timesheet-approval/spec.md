@@ -153,6 +153,7 @@ empty, whatever the client sent.
 - **THEN** the persisted object carries the stored (empty) approval fields — the input is inert
 
 #### Scenario: Approving stamps provenance on the carrying write
+@e2e exclude covered by tests/Unit/Listener/TimesheetProcessStampListenerTest.php::testApproveEdgeStampsActingUser (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** a submitted Timesheet of another employee
 - **WHEN** a manager applies the `approve` transition from `TimesheetDetail`
