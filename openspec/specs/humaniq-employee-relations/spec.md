@@ -31,12 +31,14 @@ graph is resolvable end to end in a fresh environment.
 **Feature tier**: MVP
 
 #### Scenario: A Timesheet's employeeId resolves to a real Employee object
+@e2e exclude covered by tests/Unit/Settings/EmployeeRelationsSeedTest.php::testEverySeededEmployeeIdResolvesToASeededEmployee (phpunit): asserted from the declaration or the service, no browser needed
 
 - GIVEN a seeded `Timesheet` object with an `employeeId` reference
 - WHEN OpenRegister's relation graph (`/uses`/`/used`) is queried for that Timesheet
 - THEN it MUST resolve to the referenced `Employee` object, not an empty result
 
 #### Scenario: An Expense claim's employeeId resolves to a real Employee object
+@e2e exclude covered by tests/Unit/Settings/EmployeeRelationsSeedTest.php::testEverySeededEmployeeIdResolvesToASeededEmployee (phpunit): asserted from the declaration or the service, no browser needed
 
 - GIVEN a seeded `Expense` object with an `employeeId` reference
 - WHEN OpenRegister's relation graph is queried for that Expense
