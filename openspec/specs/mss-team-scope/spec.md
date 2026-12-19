@@ -133,6 +133,7 @@ denormalization rationale in `x-notes`.
 - **THEN** the manager is `pieter`
 
 #### Scenario: Nobody else manages a unit up to the root
+@e2e exclude covered by tests/Unit/Service/OrgResolutionServiceTest.php::testNoOtherManagerUpToTheRootResolvesNothing (phpunit): Sanne managing Consultancy and its parentless parent Directie resolves no manager, so uniqueOrNull gives the null stamp
 
 - **GIVEN** Sanne manages Consultancy and its parent Directie, and Directie has no parent
 - **WHEN** Sanne's manager is resolved
