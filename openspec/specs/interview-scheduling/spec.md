@@ -214,6 +214,7 @@ Rows: `hir-interview-scheduling` (humaniq matrix).
 @e2e exclude Delivery into another user's calendar runs in the dav app's scheduling plugin on a live instance, which the e2e instance does not set up with mail addresses for its users. The ATTENDEE lines and the scheduling-aware create are asserted in tests/Unit/Service/InterviewAttendeesTest.php and tests/Unit/Service/InterviewSchedulingSyncTest.php.
 
 #### Scenario: Moving the interview moves it for every interviewer
+@e2e exclude Delivery into each interviewer's calendar runs in the dav app's scheduling plugin on a live instance; the replace-and-resend with a higher SEQUENCE to every attendee is covered by tests/Unit/Service/InterviewSchedulingSyncTest.php::testMovingTheInterviewReplacesTheStoredCopyAndSendsTheNewTimeWithAHigherSequence (phpunit)
 - **GIVEN** the Interview above has reached both calendars
 - **WHEN** HR changes `scheduledStart` and the sync runs again
 - **THEN** both interviewers' calendars show the new time and neither shows the old one

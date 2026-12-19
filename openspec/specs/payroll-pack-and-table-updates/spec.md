@@ -55,6 +55,7 @@ Rows: `pay-year-transition` (humaniq matrix).
 
 
 #### Scenario: A year with nothing to pay it with
+@e2e exclude covered by tests/Unit/Service/PackUploadServiceTest.php::testAYearWithoutAPackSaysSo (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** no pack for 2028
 - **WHEN** the payroll administrator checks 2028
 - **THEN** the page states that no pack resolves for NL 2028
