@@ -82,6 +82,7 @@ it directly.
 - **THEN** the reference persists and resolves through the register the same way `cao` does
 
 #### Scenario: An unlinked contract is unaffected
+@e2e exclude covered by tests/Unit/Standards/NlHr21ChecksTest.php::testNullNormfunctieIdIsVacuous (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** an `EmploymentContract` with `normfunctieId` null
 - **WHEN** the record is read
@@ -98,6 +99,7 @@ Otherwise it SHALL violate when the contract's own `caoSchaal` does not equal th
 `Normfunctie.caoSchaal`. `RuleCatalogue::VERSION` SHALL be bumped.
 
 #### Scenario: A mismatched schaal is flagged
+@e2e exclude covered by tests/Unit/Standards/NlHr21ChecksTest.php::testMismatchedSchaalRaisesMandatoryViolation (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** an `EmploymentContract` with `caoSchaal: "6"`, `normfunctieId` resolving to a
   `Normfunctie` with `caoSchaal: "8"` and `caoSchaalVerified: true`
@@ -114,6 +116,7 @@ Otherwise it SHALL violate when the contract's own `caoSchaal` does not equal th
 - **THEN** no `nl-hr21-schaal-consistentie` violation is reported for that contract
 
 #### Scenario: An unlinked contract never violates
+@e2e exclude covered by tests/Unit/Standards/NlHr21ChecksTest.php::testNullNormfunctieIdIsVacuous (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** an `EmploymentContract` with `normfunctieId` null
 - **WHEN** the audit runs
@@ -121,6 +124,7 @@ Otherwise it SHALL violate when the contract's own `caoSchaal` does not equal th
   `caoSchaal`
 
 #### Scenario: A placeholder mapping is advisory, not enforced
+@e2e exclude covered by tests/Unit/Standards/NlHr21ChecksTest.php::testUnverifiedMappingIsVacuousEvenOnMismatch (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** an `EmploymentContract` whose `normfunctieId` resolves to a `Normfunctie` with
   `caoSchaalVerified: false` and a `caoSchaal` that disagrees with the contract's own `caoSchaal`
@@ -136,6 +140,7 @@ entries in the `Personeel` menu. `EmploymentContractDetail` SHALL surface the as
 `normfunctieId`. `npm run check:manifest` MUST pass.
 
 #### Scenario: No new top-level menu is added
+@e2e exclude covered by tests/Unit/Standards/NlHr21SeedAuditTest.php::testNormfunctiesSitUnderPeople (phpunit): asserted from the declaration or the service, no browser needed
 
 - **WHEN** the manifest menu is read after this change
 - **THEN** the top-level menu count is unchanged and `Normfuncties` appears as a sibling sub-page in
@@ -162,12 +167,14 @@ against a `caoSchaalVerified: true` normfunctie (the violation branch). Every pr
 - **THEN** the `Normfunctie` rows and both new `EmploymentContract` seeds exist exactly once
 
 #### Scenario: The seed reproduces exactly one violation
+@e2e exclude covered by tests/Unit/Standards/NlHr21SeedAuditTest.php::testTheSeedReproducesExactlyOneViolation (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** the seeded normfuncties and the two seeded contracts
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** exactly one `nl-hr21-schaal-consistentie` violation is reported
 
 #### Scenario: The pre-existing contract population stays silent
+@e2e exclude covered by tests/Unit/Standards/NlHr21SeedAuditTest.php::testThePreExistingContractPopulationStaysSilent (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** every pre-existing seeded `EmploymentContract` (all `normfunctieId` null)
 - **WHEN** the audit runs
