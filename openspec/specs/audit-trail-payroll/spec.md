@@ -199,11 +199,13 @@ would duplicate, not add, protection, contradicting this capability's own "reuse
 premise.
 
 #### Scenario: A payslip with an input snapshot is still retention-locked correctly
+@e2e exclude covered by tests/Unit/Service/PayrollRetentionGuardServiceTest.php::testAPayslipWithAnInputSnapshotIsHeldLikeAnyOther (phpunit): the statutory hold the guarded erase reports as retained is placed from the period alone, snapshot or not; tests/Unit/Service/AvgDsrServiceTest.php::testHeldObjectIsReportedRetainedNeverErased covers the held-is-retained report
 - **GIVEN** an employee with an engine-produced Payslip whose `period` is within the last 7 years, `retainedUntil` null, and `engineInputSnapshot` populated
 - **WHEN** `occ humaniq:avg:erase --employee <employeeNumber> --as-user admin --confirm --dsr-request-id <id>` runs
 - **THEN** the Payslip (including its `engineInputSnapshot`) is unchanged and reported `"retained (wettelijke bewaarplicht)"`, identical to REQ-DSR-005's existing scenario
 
 #### Scenario: No new retention field exists
+@e2e exclude covered by tests/Unit/Service/PayrollRetentionGuardServiceTest.php::testRetainedUntilIsThePayslipsOnlyRetentionDate (phpunit): asserted from the declaration, no browser needed
 - **GIVEN** the `hr-objects.json` fragment after this change
 - **WHEN** `Payslip`'s new properties are enumerated
 - **THEN** `engineInputSnapshot` is the only addition — no new retention-dated field was introduced
