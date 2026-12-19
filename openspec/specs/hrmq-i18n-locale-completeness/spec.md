@@ -29,6 +29,7 @@ app SHALL ship `l10n/en.json` + `l10n/nl.json` with an identical key set, per AD
 **Feature tier**: MVP
 
 #### Scenario: Manifest text is English, not Dutch
+@e2e exclude covered by tests/Unit/Manifest/ManifestTextIsEnglishTest.php::testMenuLabelsAndPageTitlesAreEnglishSourceStrings (phpunit): every menu label and page title is a sentence-case key of l10n/nl.js with a Dutch text of its own (eleven listed cognates aside); no browser needed
 
 - GIVEN a reader inspects `src/manifest.json`'s `menu[].label` and `pages[].title` fields
 - WHEN they check the source language
