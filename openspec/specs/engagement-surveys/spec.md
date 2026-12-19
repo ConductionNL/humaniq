@@ -33,6 +33,7 @@ of day. An employee SHALL answer a survey once.
 Rows: `tal-surveys` (humaniq matrix).
 
 #### Scenario: HR cannot find out who wrote what
+@e2e exclude covered by tests/Unit/Service/SurveyServiceTest.php::testAnAnswerNamesNobody and tests/Unit/Service/SurveyResponseReleaseTest.php::testAReleasedResponseCannotBeLinkedToItsInvitation (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an employee who answered a survey on `Mijn enquetes`
 - **WHEN** an HR adviser reads that survey's responses through the objects API
 - **THEN** no response names an employee or account, and the invitation shows only that the
