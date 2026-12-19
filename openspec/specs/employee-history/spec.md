@@ -38,6 +38,7 @@ Rows: `ppl-employee-timeline` (humaniq matrix).
   and the first contract start in that order, each linking to its record
 
 #### Scenario: Proposals and rejected requests do not count as history
+@e2e exclude covered by EmployeeHistoryServiceTest::testProposalsAndRejectedRequestsDoNotCount (phpunit)
 - **GIVEN** the same employee with a compensation proposal not yet applied and a rejected
   leave request
 - **WHEN** the history is read through `GET /api/employees/{id}/history`
@@ -52,6 +53,7 @@ record the caller may not read under OpenRegister RBAC.
 Rows: `ppl-employee-timeline` (humaniq matrix).
 
 #### Scenario: A manager outside the team gets nothing
+@e2e exclude covered by EmployeeHistoryServiceTest::testAManagerOutsideTheTeamGetsNothing (404 without events, no source read) (phpunit)
 - **GIVEN** a manager who may not read an employee in another unit
 - **WHEN** they request that employee's history
 - **THEN** the response is 404 and carries no event
