@@ -35,6 +35,8 @@ A configured shared calendar SHALL be the sync target.
 `SettingsService` exposes `getLeaveCalendarPrincipal()` (app-config key `leave_calendar_principal`, e.g. `principals/users/hr`) and `getLeaveCalendarUri()` (key `leave_calendar_uri`), both defaulting to the empty string. The sync treats an empty value in either key as "not configured" and ends the run as `skipped-no-calendar` without touching any calendar. The getter docblocks document both keys, that the target is expected to be a calendar the owning account shares with the team, and that the calendar is a one-way projection (manual event edits are overwritten by the next sync).
 
 #### Scenario: Unconfigured instance skips cleanly
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/LeaveCalendarServiceTest.php (testUnconfiguredInstanceSkipsCleanly) (phpunit)
 - **GIVEN** a fresh install where `leave_calendar_principal` and `leave_calendar_uri` are unset
 - **WHEN** `occ humaniq:calendar:sync` runs
 - **THEN** the command exits `0`, reports `skipped-no-calendar`, and no calendar object is created, updated, or deleted
@@ -46,6 +48,8 @@ Approved leave SHALL upsert one deterministic all-day event.
 `LeaveCalendarService` (`lib/Service/LeaveCalendarService.php`) derives, per `LeaveRequest` with `status: approved`, the deterministic UID `hrmq-leave-{uuid}` and object URI `hrmq-leave-{uuid}.ics` (uuid = the OpenRegister object id) and upserts one all-day VEVENT into the configured calendar: `DTSTART;VALUE=DATE` = `startDate`, `DTEND;VALUE=DATE` = `endDate` plus one day (RFC 5545 exclusive DTEND), SUMMARY `Verlof — {firstName} {lastName}` of the resolved Employee. The upsert probes `getCalendarObjectByUID` first (scoped to the configured calendar via its third argument) and calls `createCalendarObject` when absent or `updateCalendarObject` when present — diffing the stored DTSTART/DTEND/SUMMARY first so a no-op sync never rewrites the event — so re-syncing an approved request whose dates changed updates the existing event and never creates a duplicate. The service reaches the CalDAV store exclusively through a duck-typed, container-resolved `OCA\DAV\CalDAV\CalDavBackend` (string class name, try/catch, `method_exists` probes) — the investigated OCP surface (`ICreateFromString`, since 23.0.0) is create-only on NC 28-34 and rejects duplicate UIDs, so it cannot implement this upsert.
 
 #### Scenario: Approval lands on the calendar
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/LeaveCalendarServiceTest.php (testApprovalLandsOnTheCalendar) (phpunit)
 - **GIVEN** a configured calendar and an approved LeaveRequest 2026-08-03…2026-08-14
 - **WHEN** the sync runs
 - **THEN** the calendar contains exactly one VEVENT with UID `hrmq-leave-{uuid}`, DTSTART `20260803`, DTEND `20260815`, SUMMARY `Verlof — {employee name}`
@@ -67,6 +71,8 @@ Per `SickLeaveCase`, the service upserts one VEVENT with UID `hrmq-sick-{uuid}`:
 - **THEN** the case's event spans 2026-05-25 through 2026-07-13 (DTEND `20260714`), and a sync on a later day extends the same UID's DTEND accordingly
 
 #### Scenario: Recovered case keeps its final footprint
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/LeaveCalendarServiceTest.php (testRecoveredCaseKeepsItsFinalFootprint) (phpunit)
 - **GIVEN** a SickLeaveCase recovered on 2026-05-08 whose event exists
 - **WHEN** the sync runs
 - **THEN** the event's DTEND is `20260509` and the event remains on the calendar
@@ -94,11 +100,15 @@ Out-of-scope sources SHALL be removed idempotently.
 The sync deletes the calendar object of any `LeaveRequest` that is no longer `approved` (the status enum is `draft|submitted|approved|rejected` — there is no `cancelled` state; any non-approved status leaves the sync scope). For sources hard-deleted from the register, the sync reconciles orphans by listing the configured calendar's objects and deleting every `hrmq-leave-*.ics` / `hrmq-sick-*.ics` URI whose embedded uuid is not among the complete live source-id sets; objects without the `humaniq-` URI prefix are never touched. Reconciliation always compares against the full live-id sets even when `--from` bounds the upsert set, so a bounded sync can never mis-classify an old event as orphaned. The whole sync is idempotent: running it twice in a row produces zero changes on the second run.
 
 #### Scenario: Rejection clears the calendar
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/LeaveCalendarServiceTest.php (testRejectionClearsTheCalendar) (phpunit)
 - **GIVEN** an approved LeaveRequest whose event exists, whose status then changes to `rejected`
 - **WHEN** the sync runs
 - **THEN** the `hrmq-leave-{uuid}` object is deleted and manually created user events on the same calendar are untouched
 
 #### Scenario: Deleted source is reconciled
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/LeaveCalendarServiceTest.php (testDeletedSourceIsReconciled) (phpunit)
 - **GIVEN** an event `hrmq-leave-{uuid}.ics` whose LeaveRequest was deleted from the register
 - **WHEN** the sync runs
 - **THEN** the orphaned event is deleted

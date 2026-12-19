@@ -75,6 +75,8 @@ the superseded 2026-05-23 draft bundled into one ten-feature platform.
 This change SHALL NOT add a rule, check, or manifest computation asserting a numeric BHV-to-employee or BHV-to-visitor coverage ratio, because Arbeidsomstandighedenwet art. 15 requires an aanwijzing accounting for de grootte van het bedrijf en de aard van de aanwezige risico's — a qualitative, RI&E-driven standard — and sets no fixed number.
 
 #### Scenario: No coverage-ratio rule exists in the corpus
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/RuleAuditServiceTest.php (testNoCoverageRatioRuleExistsInTheCorpus) (phpunit)
 - **GIVEN** the labour corpus after this change
 - **WHEN** it is searched for a rule id matching `dekking`/`coverage`/`ratio`
 - **THEN** no such rule exists

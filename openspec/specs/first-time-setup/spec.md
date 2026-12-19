@@ -274,6 +274,8 @@ step Administraties.
   first is their active administration
 
 #### Scenario: Running the step twice creates no duplicates
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/Setup/SetupAdministrationsTest.php (testRunningTheStepTwiceCreatesNoDuplicates) (phpunit)
 - **GIVEN** an administration with loonheffingennummer 123456789L01 created by the wizard
 - **WHEN** the administrator reopens the wizard and posts the same entry again
 - **THEN** no second `hrAdministration` with that number is created

@@ -65,6 +65,8 @@ A jurisdiction pack SHALL be a single self-contained JSON artefact declaring `id
 - **AND** no code path parses the country out of the pack id or out of the run period
 
 #### Scenario: A pack references parameters rather than copying them
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/NlPackTest.php (testThePackReferencesParametersRatherThanCopyingThem) (phpunit)
 - **GIVEN** the `nl-2026` pack and the verified `lib/Standards/tables/nl-2026.json`
 - **WHEN** the pack's steps resolve their rates, brackets and thresholds
 - **THEN** every parameter arrives through an `@table.*` ref into the existing tables file
@@ -84,11 +86,15 @@ The `expr` op SHALL be a closed, total arithmetic grammar (`+ - * /`, `min max a
 - **AND** no step of that pack is ever executed
 
 #### Scenario: The interpreter is deterministic
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/Dsl/PackInterpreterTest.php (testTheInterpreterIsDeterministic) (phpunit)
 - **GIVEN** the same input, pack and tables
 - **WHEN** the interpreter runs the chain a thousand times, on different days and hosts
 - **THEN** every run produces byte-identical integer-cents output
 
 #### Scenario: piecewiseAccrue rounds each term before capping it
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/Dsl/PackInterpreterTest.php (testPiecewiseAccrueRoundsEachTermBeforeCappingIt) (phpunit)
 - **GIVEN** the NL ARK segment 2 with tabelloon `L = 4557600` cents, where the accumulated term is 530001,58 cents and the segment cap `arkm2` is 530000 cents
 - **WHEN** `piecewiseAccrue` evaluates that segment with `roundTerm: 3`
 - **THEN** the term is rounded to 5 decimals of a euro first and the segment cap binds second, yielding 530000

@@ -71,6 +71,8 @@ Rows: `pay-cao-components` (humaniq matrix).
 
 
 #### Scenario: An unconfirmed agreement is listed, not paid
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/CaoComponentPayServiceTest.php (testAnUnconfirmedAgreementIsListedNotPaid) (phpunit)
 - **GIVEN** a contract naming the irregular-hours premium of an agreement whose leaf is a
   placeholder, without an override
 - **WHEN** the run is calculated

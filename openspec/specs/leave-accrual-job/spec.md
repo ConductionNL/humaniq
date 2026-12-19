@@ -50,6 +50,8 @@ NOT depend on the job's fire interval — the per-balance period guard (REQ-ACCR
 
 #### Scenario: An employee inactive in the period is not accrued
 
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/BackgroundJob/LeaveAccrualJobTest.php (testEmployeeInactiveInPeriodIsNotAccrued) (phpunit)
+
 - **GIVEN** an employee whose `endDate` is before the current period's first day
 - **WHEN** the job runs
 - **THEN** no `LeaveBalance` is created or changed for that employee
@@ -74,6 +76,8 @@ mandatory minimum from January through November), and MUST NOT lower an already-
   `expiryDate` 2027-07-01
 
 #### Scenario: A job-provisioned balance passes the mandatory verlof rules
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/BackgroundJob/LeaveAccrualJobTest.php (testProvisionedBalancePassesMandatoryVerlofRules) (phpunit)
 
 - **GIVEN** the balance provisioned in the previous scenario
 - **WHEN** `occ humaniq:rules:audit` runs the `labour.json` corpus over it
@@ -118,6 +122,8 @@ regardless of how often the TimedJob fires.
 
 #### Scenario: The next month accrues exactly one slice
 
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/BackgroundJob/LeaveAccrualJobTest.php (testNextMonthAccruesExactlyOneBovenwettelijkSlice) (phpunit)
+
 - **GIVEN** the balance from the previous scenario (`lastAccruedPeriod` 2026-07)
 - **WHEN** the job runs for period 2026-08
 - **THEN** one bovenwettelijk slice is added and `lastAccruedPeriod` becomes 2026-08
@@ -132,11 +138,15 @@ wrong and never silently dropped (the `PayrollRunService` skip-reporting precede
 
 #### Scenario: Disabled config no-ops the whole run
 
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/BackgroundJob/LeaveAccrualJobTest.php (testDisabledConfigNoOpsTheWholeRun) (phpunit)
+
 - **GIVEN** `leave_accrual_enabled` is false
 - **WHEN** the TimedJob's `run()` executes
 - **THEN** it returns without enumerating employees and no `LeaveBalance` is created or changed
 
 #### Scenario: An employee without a covering contract is skipped with a reason
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/BackgroundJob/LeaveAccrualJobTest.php (testEmployeeWithoutCoveringContractIsSkippedWithReason) (phpunit)
 
 - **GIVEN** an active employee with no `EmploymentContract` covering the current period
 - **WHEN** the job runs

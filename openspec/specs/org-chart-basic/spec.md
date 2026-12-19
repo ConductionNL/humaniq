@@ -107,6 +107,8 @@ New auto-discovered provider `lib/Standards/Checks/NlOrgChecks.php` (implements 
 - **THEN** a `nl-org-unit-cycle` violation is reported for both A and B
 
 #### Scenario: Deep acyclic chain passes
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlOrgChecksTest.php (testDeepAcyclicChainPasses) (phpunit)
 - **GIVEN** the seeded Directie → Consultancy/Backoffice hierarchy
 - **WHEN** the audit runs
 - **THEN** no `nl-org-unit-cycle` violation is reported

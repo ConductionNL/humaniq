@@ -81,6 +81,8 @@ data-only. The adjustment's `engineVersion` SHALL be the loaded table id.
   reflects the 2026 schijven/kortingen
 
 #### Scenario: A cross-year correction refuses when the historical table is missing
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/RetroAdjustmentServiceTest.php (testCrossYearCorrectionRefusesWhenHistoricalTableMissing) (phpunit)
 - **GIVEN** only `nl-2026.json` exists
 - **WHEN** an adjustment is requested for original period 2025-11
 - **THEN** the service refuses with a `historical-tables-missing` message naming `nl-2025.json`, and
@@ -141,6 +143,8 @@ whose payslips the engine itself refuses to recompute — so the sealed truth is
 separate delta object, never by reopening a booked run.
 
 #### Scenario: A draft original run refuses adjustment
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/RetroAdjustmentServiceTest.php (testDraftOriginalRunRefusesAdjustment) (phpunit)
 - **GIVEN** a PayrollRun for 2026-05 still in status `draft`
 - **WHEN** `humaniq:payroll:adjust --original-period 2026-05 ...` runs (occ or endpoint)
 - **THEN** the service refuses with `refused-original-draft` (endpoint: HTTP 400) and no

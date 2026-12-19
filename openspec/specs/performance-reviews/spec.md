@@ -93,6 +93,8 @@ The fragment `lib/Settings/register.d/hr-performance.json` SHALL declare `Perfor
 - **THEN** `nl-performance-dossiervorming` reports no violation for the object
 
 #### Scenario: Vastgesteld without rating violates
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlPerformanceChecksTest.php (testVastgesteldWithoutRatingViolates) (phpunit)
 - **GIVEN** a PerformanceReview with status `vastgesteld` and `rating: null` (or empty `afspraken`)
 - **WHEN** the rule audit runs
 - **THEN** `nl-performance-dossiervorming` reports a `recommended`-severity violation naming the object

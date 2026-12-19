@@ -105,6 +105,8 @@ a named follow-up); vacuous when `grossMonthlySalary` is absent/non-numeric; els
 when `grossMonthlySalary × 12` is at least the loaded tables' `gebruikelijkloon().jaarnormCents`.
 
 #### Scenario: A below-norm DGA with no justification is flagged
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlDgaChecksTest.php (testBelowNormDgaWithNoJustificationIsFlagged) (phpunit)
 - **GIVEN** an `Employee` with `isDga: true`, `grossMonthlySalary: 3000.00` (annualised €36.000,
   below the €58.000 norm) and no `gebruikelijkloonJustification`
 - **WHEN** the RuleEngine audits the corpus

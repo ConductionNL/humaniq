@@ -106,6 +106,8 @@ Otherwise it SHALL violate when the contract's own `caoSchaal` does not equal th
 
 #### Scenario: A matching schaal passes
 
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/NlHr21ChecksTest.php (testMatchingSchaalPasses) (phpunit)
+
 - **GIVEN** an `EmploymentContract` with `caoSchaal: "8"`, `normfunctieId` resolving to a
   `Normfunctie` with `caoSchaal: "8"` and `caoSchaalVerified: true`
 - **WHEN** the audit runs

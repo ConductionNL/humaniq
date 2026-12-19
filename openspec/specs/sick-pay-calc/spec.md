@@ -181,6 +181,8 @@ same (period, administrationId) without `--recalculate` yields no second run and
 (idempotent).
 
 #### Scenario: The anchor fixture reproduces its expected figures exactly
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/PayrollSickPayCalculatorTest.php (testAnchorFixtureReproducesExpectedFiguresExactly) (phpunit)
 - **WHEN** `composer test` (or `vendor/bin/phpunit`) runs `PayrollSickPayCalculatorTest`
 - **THEN** the anchor fixture reproduces `doorbetaaldLoon` €2.660,00, `wachtdagDeduction` €0,00,
   `floorApplied` false and `payableGross` €2.660,00, and every cross-check row matches its

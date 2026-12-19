@@ -110,6 +110,8 @@ New auto-discovered provider `lib/Standards/Checks/NlPensionFilingChecks.php` (i
 - **THEN** a `nl-upa-payrollrun-approved` violation is reported for that filing
 
 #### Scenario: Approved run without any filing flagged
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/RuleAuditServiceTest.php (testApprovedRunWithoutAnyFilingIsFlaggedIncomplete) (phpunit)
 - **GIVEN** an NL PayrollRun with `status: approved` for period `2026-04` and no PensionFiling for `2026-04`
 - **WHEN** the audit runs
 - **THEN** a `nl-upa-monthly-completeness` violation is reported for that run

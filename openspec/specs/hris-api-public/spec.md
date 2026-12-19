@@ -126,6 +126,8 @@ Rows: `plt-public-api` (humaniq matrix).
 - **THEN** the employee carries the new address and the audit trail names the service account
 
 #### Scenario: An account without the role gets nothing
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Integration/IntegratorObjectsApiTest.php (testAnAccountWithoutTheRoleGetsNothing) (phpunit)
 - **GIVEN** a service account in no humaniq group
 - **WHEN** it calls `GET /api/objects/humaniq/Employee`
 - **THEN** no employee is returned

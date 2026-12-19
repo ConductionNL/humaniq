@@ -172,6 +172,8 @@ Both predicates SHALL read the renamed `issuedOn`/`returnedOn`/`issued` fields a
 
 #### Scenario: Dangling asset reference fails closed
 
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAssetChecksTest.php (testDanglingAssetReferenceFailsClosed) (phpunit)
+
 - GIVEN an open AssetAssignment whose `assetId` does not resolve in the Asset index
 - WHEN the audit runs
 - THEN a `nl-asset-assignment-consistency` violation is reported
