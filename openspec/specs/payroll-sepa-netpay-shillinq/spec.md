@@ -34,9 +34,13 @@ when shillinq is absent.
 - **WHEN** the updated register imports and the object is re-validated
 - **THEN** it validates unchanged (both fields nullable and not required)
 
+@e2e exclude covered by tests/Unit/Settings/PayrollNetPayDeclarationTest.php::testExistingEmployeesStayValid (phpunit): a register declaration, source scan or audit rule with no screen of its own
+
 #### Scenario: Malformed IBAN rejected
 - **WHEN** an Employee is written with `iban: "not-an-iban"`
 - **THEN** OpenRegister schema validation rejects it (pattern violation)
+
+@e2e exclude covered by tests/Unit/Settings/PayrollNetPayDeclarationTest.php::testAMalformedIbanFailsThePattern (phpunit): a register declaration, source scan or audit rule with no screen of its own
 
 ### Requirement: A `PayrollPaymentBatch` schema SHALL record every net-pay handoff attempt in a new register fragment (REQ-PNP-002)
 
@@ -49,9 +53,13 @@ A `PayrollPaymentBatch` schema SHALL record every net-pay handoff attempt in a n
 - **WHEN** the fragments under `lib/Settings/register.d/` are deep-merged and imported
 - **THEN** the `PayrollPaymentBatch` schema exists in the hrmq register and an object `{payrollRunId: "<uuid>", period: "2026-05", status: "pending"}` validates
 
+@e2e exclude covered by tests/Unit/Settings/PayrollNetPayDeclarationTest.php::testThePaymentBatchSchemaHasAClosedStatusWithoutPaid (phpunit): a register declaration, source scan or audit rule with no screen of its own
+
 #### Scenario: Unknown status rejected
 - **WHEN** a `PayrollPaymentBatch` is written with `status: "paid"`
 - **THEN** OpenRegister schema validation rejects it (enum violation — `created` means delivered-to-shillinq, never paid)
+
+@e2e exclude covered by tests/Unit/Settings/PayrollNetPayDeclarationTest.php::testThePaymentBatchSchemaHasAClosedStatusWithoutPaid (phpunit): a register declaration, source scan or audit rule with no screen of its own
 
 ### Requirement: `PayrollNetPayService` SHALL collect one payment line per payslip, fail-closed on missing IBANs (REQ-PNP-003)
 
@@ -92,6 +100,8 @@ The write targets register `shillinq`, schema `PaymentRun` (contract verified in
 - **GIVEN** the service implementation
 - **WHEN** scanned for HTTP clients targeting shillinq and for XML writers/pain.001 emission
 - **THEN** none exist — the only channel is `OCA\OpenRegister\Service\ObjectService` resolved from the container, and no SEPA serialisation code ships in humaniq
+
+@e2e exclude covered by tests/Unit/Settings/PayrollNetPayDeclarationTest.php::testNoHttpClientAndNoSepaXmlIsShipped (phpunit): a register declaration, source scan or audit rule with no screen of its own
 
 ### Requirement: Absent shillinq SHALL degrade to `skipped-no-shillinq`, never an exception (REQ-PNP-005)
 
@@ -170,6 +180,8 @@ An occ command SHALL be the MVP trigger.
 - **WHEN** `occ humaniq:netpay:run --period 2026-05` executes
 - **THEN** only the `2026-05` run is processed; the `2026-06` run is untouched and still selectable
 
+@e2e exclude covered by tests/Unit/Service/PayrollNetPayServiceTest.php::testProcessPayableRunsSelectsApprovedAndPostedRunsForTheGivenPeriod (phpunit): a register declaration, source scan or audit rule with no screen of its own
+
 #### Scenario: Failure surfaces in the exit code
 - **GIVEN** one payable run with an IBAN-less employee (REQ-PNP-003 failure path)
 - **WHEN** the command runs
@@ -186,10 +198,14 @@ A corpus rule SHALL audit IBAN presence before the batch fails.
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** an `nl-netpay-iban-present` violation is reported for that payslip
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlNetPayChecksTest.php::testViolatesWhenEmployeeHasNoIbanOnAPayablePeriod (phpunit): a register declaration, source scan or audit rule with no screen of its own
+
 #### Scenario: Draft-run payslips are not flagged
 - **GIVEN** a payslip whose period has only a `draft` run
 - **WHEN** the audit runs
 - **THEN** no `nl-netpay-iban-present` violation is reported for it (nothing is payable yet)
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlNetPayChecksTest.php::testCompliantWhenPeriodHasNoPayableRun (phpunit): a register declaration, source scan or audit rule with no screen of its own
 
 ### Requirement: Manifest pages SHALL expose the payment batches under Loonadministratie (REQ-PNP-009)
 
