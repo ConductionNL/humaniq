@@ -123,6 +123,7 @@ satisfied only when that count is exactly 1 and the matching `Employee` has `isD
 block any write — it SHALL surface only through the existing `occ humaniq:rules:audit` report.
 
 #### Scenario: Exactly one DGA employee passes
+@e2e exclude covered by NlSinglePersonChecksTest::testExactlyOneActiveDgaPasses (phpunit)
 - **GIVEN** an `Administration` with `mode: dga_single_person` and exactly one active `Employee` with matching
   `administrationId` and `isDga: true`
 - **WHEN** the RuleEngine audits the corpus
@@ -135,6 +136,7 @@ block any write — it SHALL surface only through the existing `occ humaniq:rule
   `nl-single-person-mode-employee-count` violation for the administratie
 
 #### Scenario: A standard-mode administratie is never evaluated
+@e2e exclude covered by NlSinglePersonChecksTest::testStandardModeIsVacuousRegardlessOfHeadcount and testRealRuleEngineIsSilentForStandardMode (phpunit)
 - **GIVEN** an `Administration` with `mode: standard` and five active employees
 - **WHEN** the RuleEngine audits the corpus
 - **THEN** no `nl-single-person-mode-employee-count` violation is reported (vacuous — out of scope for this rule)
@@ -158,6 +160,7 @@ SHALL expose a `MijnGebruikelijkLoon` self-service page under `MijnHrGroup`, `vi
   justification: null}`, and the `MijnGebruikelijkLoon` page's banner renders the warning variant
 
 #### Scenario: A justified below-norm DGA is reported as met
+@e2e exclude covered by PayrollControllerDgaStatusTest::testJustifiedBelowNormDgaReturnsMetTrue (phpunit)
 - **GIVEN** the same below-norm caller now has a non-empty `gebruikelijkloonJustification`
 - **WHEN** they call `GET /api/payroll/dga-status`
 - **THEN** `met` is `true` (the existing `NlDgaChecks` vacuous-when-justified rule applies unchanged)
