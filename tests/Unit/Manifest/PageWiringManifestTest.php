@@ -96,4 +96,27 @@ class PageWiringManifestTest extends TestCase {
 		self::assertContains('absenceProgression', $caseExcludes);
 	}//end testTheResumptionRecordRendersOnce()
 
+	/**
+	 * DsrRequestDetail drives its transitions through guarded api-call actions
+	 * on /api/dsr/*, and carries no lifecycleActions widget.
+	 *
+	 * @spec openspec/specs/avg-dsr/spec.md
+	 *
+	 * @return void
+	 */
+	public function testTheDsrPageWiresGuardedActionsNotALifecycleWidget(): void {
+		$page = array_column($this->manifest()['pages'], null, 'id')['DsrRequestDetail'];
+		$actions = $page['config']['headerActions'];
+
+		self::assertNotSame([], $actions);
+		foreach ($actions as $action) {
+			self::assertSame('api-call', $action['type'], $action['id']);
+			self::assertStringStartsWith('/apps/humaniq/api/dsr/', (string)($action['url'] ?? ''), $action['id']);
+		}
+
+		$config = $page['config'];
+		unset($config['_note']);
+		self::assertStringNotContainsString('lifecycleActions', json_encode($config, JSON_THROW_ON_ERROR));
+	}//end testTheDsrPageWiresGuardedActionsNotALifecycleWidget()
+
 }//end class

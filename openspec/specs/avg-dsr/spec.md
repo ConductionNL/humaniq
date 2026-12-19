@@ -220,6 +220,7 @@ humaniq SHALL expose `occ humaniq:avg:export`, `occ humaniq:avg:erase`, and `occ
 @e2e exclude covered by tests/Unit/Command/AvgDsrCommandRegistrationTest.php::testAllThreeCommandsAreRegisteredAndRequireAsUser (phpunit): a service or occ command with no screen of its own
 
 #### Scenario: The manifest surface wires guarded actions, not a lifecycle widget
+@e2e exclude covered by tests/Unit/Manifest/PageWiringManifestTest.php::testTheDsrPageWiresGuardedActionsNotALifecycleWidget (phpunit): every DsrRequestDetail header action is an api-call to /apps/humaniq/api/dsr/*, and the page config carries no lifecycleActions outside its _note
 - **GIVEN** `src/manifest.json`'s `DsrRequestDetail` page
 - **WHEN** the page renders for an admin caller
 - **THEN** its transition actions are `api-call` page actions targeting `/api/dsr/*` endpoints, and no `lifecycleActions` widget is present
