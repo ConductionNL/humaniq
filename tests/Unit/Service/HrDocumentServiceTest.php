@@ -1252,6 +1252,37 @@ class HrDocumentServiceTest extends TestCase {
 	}//end testGenerateJaaropgaafAddsTheOpeningBalanceOfTheYear()
 
 	/**
+	 * The spec's July switch: 22800.00 brought over for January to June and
+	 * six humaniq payslips of 3800.00 make a 45600.00 statement over twelve
+	 * periods that says it includes the opening balance.
+	 *
+	 * @spec openspec/specs/payroll-period-edge-cases/spec.md
+	 *
+	 * @return void
+	 */
+	public function testAJulySwitchGivesAFullYearStatement(): void {
+		$payslips = [];
+		foreach (['07', '08', '09', '10', '11', '12'] as $month) {
+			$payslips[] = $this->payslip(['id' => 'ps-' . $month, 'period' => '2026-' . $month, 'grossPay' => 3800.0]);
+		}
+
+		$balance = ['id' => 'ob-2026', 'employeeId' => 'emp-1', 'administrationId' => 'ADM-001', 'year' => 2026, 'lastPeriodInPrevious' => '2026-06', 'grossWage' => 22800.0, 'payPeriodCount' => 6, 'source' => 'Vorig pakket'];
+		[$service, $fake] = $this->service(
+			['Employee' => [$this->employee()], 'Payslip' => $payslips, 'PayrollOpeningBalance' => [$balance]],
+			documentService: $this->fakeDocumentService(),
+			configuredTemplateId: 'T1'
+		);
+
+		self::assertSame('generated', $service->generateJaaropgaaf('emp-1', 2026)['status']);
+
+		$jaaropgaaf = $this->savedFor($fake, 'Jaaropgaaf')[0];
+		self::assertSame(45600.0, $jaaropgaaf['totalGrossPay']);
+		self::assertSame(12, $jaaropgaaf['payPeriodCount']);
+		self::assertTrue($jaaropgaaf['includesOpeningBalance']);
+		self::assertSame('Vorig pakket', $jaaropgaaf['openingBalanceSource']);
+	}//end testAJulySwitchGivesAFullYearStatement()
+
+	/**
 	 * @return void
 	 */
 	public function testGenerateJaaropgaafReaggregationUpdatesTheExistingObjectRatherThanDuplicating(): void {
