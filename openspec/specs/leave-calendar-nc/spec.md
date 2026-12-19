@@ -153,6 +153,7 @@ An occ command SHALL be the MVP trigger.
 @e2e exclude covered by tests/Unit/Service/LeaveCalendarServiceTest.php::testBoundedSyncOnlyUpsertsSourcesEndingOnOrAfterFrom (phpunit): a calendar sync rule with no screen of its own
 
 #### Scenario: Failure surfaces in the exit code
+@e2e exclude covered by LeaveCalendarServiceTest::testFailureSurfacesInTheOutcomeStatus (failed with the backend message) and OutcomeCommandsTest::testCalendarSyncs (CalendarSyncCommand prints the failed line and exits 1) (phpunit)
 - **GIVEN** a configured calendar where the backend write throws for one source
 - **WHEN** the command runs
 - **THEN** that source's line shows `failed` with the error message and the command exits `1`

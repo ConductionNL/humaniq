@@ -183,6 +183,7 @@ An occ command SHALL be the MVP trigger.
 @e2e exclude covered by tests/Unit/Service/PayrollNetPayServiceTest.php::testProcessPayableRunsSelectsApprovedAndPostedRunsForTheGivenPeriod (phpunit): a register declaration, source scan or audit rule with no screen of its own
 
 #### Scenario: Failure surfaces in the exit code
+@e2e exclude covered by PayrollNetPayServiceTest::testProcessRunFailsClosedWithoutTouchingShillinqOnMissingIban (failed with an errorMessage) and OutcomeCommandsTest::testPayrollRunHandOffs (NetPayRunCommand prints 'failed — <message>' and exits 1) (phpunit)
 - **GIVEN** one payable run with an IBAN-less employee (REQ-PNP-003 failure path)
 - **WHEN** the command runs
 - **THEN** it exits `1` and the per-run line shows `failed` with the per-line error message
