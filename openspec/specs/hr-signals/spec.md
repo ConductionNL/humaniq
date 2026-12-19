@@ -140,6 +140,8 @@ still touches both. `npm run check:manifest` SHALL stay green.
 - WHEN `occ humaniq:rules:audit` runs
 - THEN `contract-devries-tijdelijk` carries exactly the two new violations and every other seeded object reports the same results as before this change
 
+@e2e exclude covered by tests/Unit/Service/RuleAuditServiceTest.php::testSeededSignalsDataFlagsExactlyTheIntendedTwoViolations (phpunit): the seeded fixture shapes run through the real audit, no screen involved
+
 ### Requirement: HR SHALL be signalled before a probation period ends (REQ-SIG-007)
 
 A contract with a `proeftijdEndDate` SHALL raise an advisory signal from 14 days before that

@@ -87,7 +87,6 @@ A new auto-discovered provider `lib/Standards/Checks/NlAttendanceChecks.php` (im
 - **GIVEN** the seed records `attendance-devries-0708` (`clockOut: 2026-07-08T23:00:00Z`) and `attendance-devries-0709` (`clockIn: 2026-07-09T07:00:00Z` — an 8-hour gap)
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** a `nl-atw-dagelijkse-rust` violation with mandatory severity is reported for `attendance-devries-0709`
-
 #### Scenario: Missing break flagged
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAttendanceChecksTest.php (testZeroBreakOnAnEightHourDayViolates) (phpunit)
 - **GIVEN** the seed record `attendance-bakker-0710` (8 hours elapsed, `breakMinutes: 0`)
@@ -98,7 +97,6 @@ A new auto-discovered provider `lib/Standards/Checks/NlAttendanceChecks.php` (im
 - **GIVEN** the seed record `attendance-jansen-0709` (8.5h elapsed ≤ 12, 30 min break, no adjacent working day within 11h)
 - **WHEN** the audit runs
 - **THEN** no attendance-rule violation is reported for that object
-
 #### Scenario: Open day passes vacuously
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAttendanceChecksTest.php (testOpenDayPassesMaxWerkdagVacuously, testOpenDayPassesPauzeVacuously) (phpunit)
 - **GIVEN** an AttendanceRecord with `clockIn` set, `clockOut: null`, `status: open`
@@ -138,6 +136,8 @@ Pinned by `tests/Unit/Standards/Checks/NlAttendanceChecksTest.php` (15 tests —
 - **THEN** the attendance violations are exactly: one `nl-atw-dagelijkse-rust` for `attendance-devries-0709` and one `nl-atw-pauze` for `attendance-bakker-0710`, with no `nl-atw-max-werkdag` violations and no pre-existing rule regressing
 
 Pinned by `RuleAuditServiceTest::testSeededAttendanceDataFlagsExactlyTheIntendedViolations`, run against the exact seeded fixture shapes.
+
+@e2e exclude covered by tests/Unit/Service/RuleAuditServiceTest.php::testSeededAttendanceDataFlagsExactlyTheIntendedViolations (phpunit): the seeded fixture shapes run through the real audit, no screen involved
 
 ### Requirement: A manager SHALL see who is present, absent or late today (REQ-TA-007)
 
