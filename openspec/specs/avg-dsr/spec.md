@@ -137,6 +137,7 @@ _(Revised hrmq#99, consume-not-rebuild correction: the original design computed 
 `AvgDsrService::eraseSubject()` SHALL call `Gdpr\DataSubjectRequestService::erase()` directly (mode `pseudonymise`, `dryRun: false`) and SHALL NOT compute any retention classification of its own. Every object the guarded service reports in its `held` bucket SHALL be included in the outcome's `retained` list unchanged (uuid + hold/immutability reason) — never silently dropped.
 
 #### Scenario: A legal-hold-protected Payslip is refused and reported, not erased
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/AvgDsrServiceTest.php (testHeldObjectIsReportedRetainedNeverErased) (phpunit)
 - **GIVEN** an employee with a `Payslip` under an active OpenRegister legal hold (placed by `PayrollRetentionGuardService` for its still-open 7-year AWR window, or manually)
 - **WHEN** `occ humaniq:avg:erase --employee <employeeNumber> --as-user admin --confirm --dsr-request-id <id>` runs against a request whose preview already ran
 - **THEN** that Payslip's data is unchanged, the guarded service's `erase()` reports it in `held` (never in `erased`), and it appears in the outcome's `retained` list with its hold reason
@@ -147,6 +148,7 @@ _(Revised hrmq#99, consume-not-rebuild correction: the original design computed 
 - **THEN** the `GeneratedDocument` is ALSO reported in `held`, not `erased` — the PDF record does not evade the guard the underlying Payslip carries
 
 #### Scenario: A non-retained object among a mix is still erased
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/AvgDsrServiceTest.php (testHeldObjectIsReportedRetainedNeverErased) (phpunit)
 - **GIVEN** an employee with one legal-hold-protected Payslip and one object with no active hold and no immutable archival status
 - **WHEN** the erase executes
 - **THEN** the eligible object is pseudonymised by the guarded service's `erase()`, the Payslip is untouched and reported as held, and the outcome's `erased` and `retained` lists both name their respective objects — neither is silently omitted
@@ -166,6 +168,7 @@ _(Revised hrmq#99, consume-not-rebuild correction: the original design computed 
 - **THEN** it prints the `wouldErase`/`retained`/`failed` preview lists and no object's data changes (a dry run performs no object writes)
 
 #### Scenario: Confirm without a prior preview is refused
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/AvgDsrServiceTest.php (testEraseSubjectRefusedWithoutRecordedPreview) (phpunit)
 - **GIVEN** no `DsrRequest` exists yet for the employee, or the referenced request's preview was never recorded
 - **WHEN** `occ humaniq:avg:erase --employee E1 --as-user admin --confirm --dsr-request-id <id>` runs
 - **THEN** the command is refused with a controlled error and no write occurs
