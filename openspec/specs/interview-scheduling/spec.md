@@ -28,10 +28,14 @@ An Interview SHALL be a scheduling record tied to exactly one Application.
 - **WHEN** an Interview is created with that Application's id as `applicationId`
 - **THEN** the Interview is created with `status: scheduled` and `calendarEventUid: null`
 
+@e2e exclude covered by tests/Unit/Settings/InterviewDeclarationTest.php::testAnInterviewReferencesItsApplicationAndStartsScheduled (phpunit): a declaration or calendar sync rule with no screen of its own
+
 #### Scenario: Interview lifecycle exposes exactly two transitions
 - **GIVEN** a scheduled Interview
 - **WHEN** the available lifecycle transitions are inspected
 - **THEN** only `voltooien` and `annuleren` are available, both terminal, and no other status edge exists
+
+@e2e exclude covered by tests/Unit/Settings/InterviewDeclarationTest.php::testTheLifecycleExposesExactlyTwoTerminalTransitions (phpunit): a declaration or calendar sync rule with no screen of its own
 
 ### Requirement: A configured shared calendar SHALL be the sync target, resolved duck-typed (REQ-INTV-002)
 
@@ -82,6 +86,8 @@ The sync deletes the calendar object of any Interview whose `status` is `cancell
 - **GIVEN** a scheduled Interview whose event exists on the calendar
 - **WHEN** its status transitions to `cancelled` and the sync runs
 - **THEN** the `hrmq-interview-{uuid}` calendar object is deleted and the Interview's own record is retained (not deleted from the register)
+
+@e2e exclude covered by tests/Unit/Service/InterviewCalendarServiceTest.php::testCancellingRemovesTheEvent (phpunit): a declaration or calendar sync rule with no screen of its own
 
 #### Scenario: Completing an Interview leaves its event in place
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/InterviewCalendarServiceTest.php (testCompletingLeavesTheEventInPlace) (phpunit)
@@ -142,6 +148,8 @@ An occ command SHALL mirror the leave-calendar sync trigger.
 - **GIVEN** scheduled Interviews starting 2026-06-01 and 2026-08-14
 - **WHEN** `occ humaniq:interview:sync --from 2026-07-01` runs
 - **THEN** only the August Interview is upserted, and the June Interview's existing event (if any) is not deleted by reconciliation
+
+@e2e exclude covered by tests/Unit/Service/InterviewCalendarServiceTest.php::testBoundedSyncOnlyUpsertsInterviewsStartingOnOrAfterFrom (phpunit): a declaration or calendar sync rule with no screen of its own
 
 #### Scenario: Failure surfaces in the exit code
 - **GIVEN** a configured calendar where the backend write throws for one Interview
