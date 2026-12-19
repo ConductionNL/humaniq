@@ -25,12 +25,14 @@ Give every `Expense` with an attached `receiptFile` an automatic prefill of its 
 `lib/Settings/register.d/hr-expense.json` SHALL bump `Expense` from v0.5.0 to v0.6.0 with two additive, non-breaking, nullable fields — `vendor` (string) and `vatAmount` (number, `minimum: 0`) — without changing `required`, and SHALL declare a new `ReceiptExtraction` v0.1.0 schema (`icon: TextRecognition`, `x-schema-org: schema:Action`), required `[expenseId, status]`: `expenseId` (string, uuid, `$ref` Expense), `status` (string, enum `pending|extracted|failed|skipped-no-docudesk`), `overallConfidence` (number, nullable, `minimum: 0`, `maximum: 1`), `extractedAmount`/`extractedDate`/`extractedVendor`/`extractedVatAmount` (the raw extracted values, nullable), `appliedFields` (string, nullable — comma-separated Expense field names this attempt actually wrote), `requestedBy` (string, nullable), `errorMessage` (string, nullable), `extractedAt` (string, date-time, nullable).
 
 #### Scenario: Fragment merges and validates
+@e2e exclude covered by DocumentSchemasDeclarationTest::testTheReceiptFragmentMergesAndValidates (phpunit)
 
 - **GIVEN** the hrmq register import
 - **WHEN** the fragments under `lib/Settings/register.d/` are deep-merged and imported
 - **THEN** `Expense` carries `vendor` and `vatAmount`, the `ReceiptExtraction` schema exists in the hrmq register, and `{expenseId: "<uuid>", status: "extracted"}` validates against it
 
 #### Scenario: Existing Expense records stay valid
+@e2e exclude covered by DocumentSchemasDeclarationTest::testExistingExpensesStayValidWithoutTheNewFields (every seeded claim, without and with null vendor/vatAmount) (phpunit)
 
 - **GIVEN** an `Expense` record written before this change, with no `vendor`/`vatAmount` values
 - **WHEN** the v0.6.0 schema is applied
