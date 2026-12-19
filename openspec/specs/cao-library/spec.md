@@ -79,6 +79,7 @@ leaves) SHALL ship.
   `version`/`effectiveDate`
 
 #### Scenario: A placeholder figure resolves to null (advisory)
+@e2e exclude covered by CaoRegistryTest::testMinMaandloonCentsReturnsNullForPlaceholderScale and testEveryCorpusFileIsWellFormedAndSourced (checkAgainst on every unverified leaf) (phpunit)
 - **GIVEN** the `cao-metaal-techniek` corpus with a `payScales` leaf marked `verified: false` /
   `placeholder: true`
 - **WHEN** `CaoRegistry::minMaandloonCents('cao-metaal-techniek', <scale>)` is called
@@ -86,6 +87,7 @@ leaves) SHALL ship.
   carries a `checkAgainst` naming the official loontabel to confirm
 
 #### Scenario: A sector-specific scale identifier resolves like any other (cao-sector-datasets)
+@e2e exclude covered by CaoRegistryTest::testFwgFunctiegroepScaleIdentifierResolvesLikeAnyOtherSchaal (phpunit)
 - **GIVEN** `cao-ziekenhuizen.json` with a `payScales.value` keyed by FWG-functiegroep ids (e.g.
   `"FWG-40"`), placeholder-marked
 - **WHEN** `CaoRegistry::minMaandloonCents('cao-ziekenhuizen', 'FWG-40')` is called
@@ -106,6 +108,7 @@ scale; the reference SHALL be a plain scalar link (no new schema), resolvable th
   scale used by the pay-scale check
 
 #### Scenario: A contract with no CAO is out of scope
+@e2e exclude covered by NlCaoChecksTest::testNullCaoOrScaleIsVacuous and testLeaveVacuousWhenNoCaoOrPlaceholderCao (phpunit)
 - **GIVEN** an `EmploymentContract` with a null `cao`
 - **WHEN** the CAO checks run
 - **THEN** neither below-CAO check reports a violation for it (vacuous pass)
@@ -122,12 +125,14 @@ in `RuleAuditService::audit()`, the `payroll.runsById` precedent) and require
 violation.
 
 #### Scenario: Below the verified CAO minimum raises a mandatory violation
+@e2e exclude covered by NlCaoChecksTest::testSalaryBelowVerifiedMinimumRaisesMandatoryViolation, the rule engine the audit runs (phpunit)
 - **GIVEN** a contract `cao: "cao-generiek"`, `caoSchaal` set, whose employee's `grossMonthlySalary`
   is below the CAO's verified minimum maandloon for that scale
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** a mandatory `nl-cao-minimumloon-schaal` violation is reported for that contract
 
 #### Scenario: At or above the minimum passes; a placeholder scale is advisory
+@e2e exclude covered by NlCaoChecksTest::testSalaryAtOrAboveMinimumPasses and testPlaceholderScaleIsAdvisory (phpunit)
 - **GIVEN** one contract at/above its `cao-generiek` verified minimum and one contract on a
   `placeholder`-marked `cao-metaal-techniek` scale
 - **WHEN** the audit runs
@@ -154,6 +159,7 @@ LeaveBalance schema — the Dutch `vakantie`), when no CAO resolves for the empl
 the CAO minimum SHALL raise the violation.
 
 #### Scenario: Leave below the verified CAO minimum raises a violation
+@e2e exclude covered by NlCaoChecksTest::testLeaveBelowVerifiedMinimumRaisesMandatoryViolation, with testLeaveAtOrAboveMinimumPasses as the control (phpunit)
 - **GIVEN** a `LeaveBalance` (`leaveType: "holiday"`) whose employee's active contract is
   `cao: "cao-generiek"`, and whose `entitledHours + bovenwettelijkHours` is below the CAO's verified
   minimum for the contract's `contractHoursPerWeek`
@@ -161,11 +167,13 @@ the CAO minimum SHALL raise the violation.
 - **THEN** a mandatory `nl-cao-verlof-minimum` violation is reported for that balance
 
 #### Scenario: A non-annual balance is out of scope
+@e2e exclude covered by NlCaoChecksTest::testNonHolidayLeaveTypeIsVacuous (phpunit)
 - **GIVEN** a `LeaveBalance` with `leaveType` other than `holiday` (e.g. a special-leave type)
 - **WHEN** the audit runs
 - **THEN** no `nl-cao-verlof-minimum` violation is reported (vacuous pass)
 
 #### Scenario: A placeholder leave minimum on any new sector CAO never raises a violation (cao-sector-datasets)
+@e2e exclude covered by NlCaoChecksTest::testEachNewSectorCaoLeaveBalanceIsVacuous (phpunit)
 - **GIVEN** a `LeaveBalance` (`leaveType: "holiday"`) whose employee's active contract is
   `cao: "cao-zorg-vvt"`, whose `leaveEntitlement` leaf is `verified: false` / `placeholder: true`
 - **WHEN** the audit runs regardless of `entitledHours + bovenwettelijkHours`
@@ -211,6 +219,7 @@ the objects are a derived projection). Seeded `Cao` objects SHALL satisfy `NlCao
 vacuously.
 
 #### Scenario: Re-seeding creates no duplicates and converges values
+@e2e exclude covered by RuleTestDataSeederCaoTest::testSeedUpsertsCaoObjectsWithoutDuplicating (phpunit)
 - **GIVEN** the `Cao` display objects already seeded from the corpus
 - **WHEN** the seed runs again after a corpus figure changed
 - **THEN** no duplicate `Cao` object exists for any cao id and each object reflects the current corpus
@@ -231,6 +240,7 @@ CAO. A `schaal` key is an opaque string, so sector names such as numeric schalen
 schalen (`LB`, `L10`) and FWG groups (`FWG-40`) resolve the same way.
 
 #### Scenario: An FWG scale resolves like any other
+@e2e exclude covered by CaoRegistryTest::testFwgFunctiegroepScaleIdentifierResolvesLikeAnyOtherSchaal (phpunit)
 
 - GIVEN `cao-ziekenhuizen.json` keys its pay scales by FWG group
 - WHEN `CaoRegistry::get('cao-ziekenhuizen')` is called
@@ -246,6 +256,7 @@ scales and leave are placeholders, as are all leaves of the other five apart fro
 `workingTime` of `cao-onderwijs-po`.
 
 #### Scenario: A placeholder pay scale raises no violation
+@e2e exclude covered by NlCaoChecksTest::testEachNewSectorCaoPlaceholderScaleIsVacuous, cao-onderwijs-vo LB at a EUR 1.00 salary (phpunit)
 
 - GIVEN a contract with `cao` `cao-onderwijs-vo` and `caoSchaal` `LB`, whose `payScales` leaf is a placeholder
 - WHEN `occ humaniq:rules:audit` runs, whatever the salary

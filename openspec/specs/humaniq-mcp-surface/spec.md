@@ -32,6 +32,7 @@ schema may carry an `x-openregister-mcp` block.
 - **AND** each reports `readOnlyHint: true` and `scope: read`
 
 #### Scenario: No other humaniq schema is reachable
+@e2e exclude covered by McpSurfaceTest::testNoRefusedSchemaExposesAnMcpTool, whose refused list is exactly these seventeen schemas (phpunit)
 - **WHEN** an agent lists humaniq's tool surface
 - **THEN** no tool exists for `Employee`, `EmploymentContract`, `Payslip`, `PayrollRun`,
   `PayrollGLPost`, `PayrollPaymentBatch`, `PensionFiling`, `LoonaangifteFiling`,
@@ -58,6 +59,7 @@ act by a named human.
   manager action in the humaniq UI, where `NoSelfApprovalGuard` applies
 
 #### Scenario: An agent cannot touch payroll
+@e2e exclude covered by McpSurfaceTest::testNoRefusedSchemaExposesAnMcpTool (Payslip, PayrollRun, LoonaangifteFiling, EmploymentContract, Employee) and testEveryDeclaredVerbIsReadOnly (phpunit)
 - **WHEN** an agent is asked to correct a salary, run payroll, or file a loonaangifte
 - **THEN** no MCP tool exists for any of it
 
@@ -77,11 +79,13 @@ the IBAN and the salary. Until the dialect can project, these schemas stay OFF.
   guessing
 
 #### Scenario: Salaries cannot be enumerated
+@e2e exclude covered by McpSurfaceTest::testNoExposedSchemaDeclaresAPayOrIdentityField (phpunit)
 - **WHEN** an agent attempts to list, rank or aggregate what anyone is paid
 - **THEN** no MCP tool returns `grossMonthlySalary`, `hourlyWage`, `grossPay` or `nettoPay`
   from any schema
 
 #### Scenario: The BSN never enters an agent context window
+@e2e exclude covered by McpSurfaceTest::testNoExposedSchemaDeclaresAPayOrIdentityField (phpunit)
 - **WHEN** any allowlisted tool returns results
 - **THEN** none of the six allowlisted schemas declares a `bsn` or `iban` property, so no
   national identifier or bank account number can be returned
@@ -98,6 +102,7 @@ identified employee's health. The dialect filters at the property level, never a
 level, so there is no way to expose "holiday leave but not sick leave" from these schemas.
 
 #### Scenario: Sick leave cannot be enumerated
+@e2e exclude covered by McpSurfaceTest::testNoRefusedSchemaExposesAnMcpTool (SickLeaveCase, LeaveRequest, LeaveBalance) (phpunit)
 - **WHEN** an agent is asked who is currently off sick, or who was sick most often this year
 - **THEN** no MCP tool exposes `SickLeaveCase`, `LeaveRequest` or `LeaveBalance`, so the
   question cannot be answered from the MCP surface
@@ -128,6 +133,7 @@ automated worker-monitoring instrument.
   `closingDate` — the posting, never the applicants
 
 #### Scenario: Attendance cannot be mined
+@e2e exclude covered by McpSurfaceTest::testNoRefusedSchemaExposesAnMcpTool (AttendanceRecord) (phpunit)
 - **WHEN** an agent is asked who arrived late, or where someone clocked in from
 - **THEN** no MCP tool exposes `AttendanceRecord`
 
@@ -147,6 +153,7 @@ filter and the failure takes down the whole register import. The declared filter
   error is raised
 
 #### Scenario: Every declared filter resolves to a property
+@e2e exclude covered by McpSurfaceTest::testEverySearchFilterNamesADeclaredProperty (phpunit)
 - **WHEN** each declared `search.filters` entry is cross-checked against its schema's
   `properties` map
 - **THEN** every entry is present in that map

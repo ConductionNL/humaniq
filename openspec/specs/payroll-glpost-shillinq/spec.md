@@ -55,11 +55,13 @@ A `PayrollGLPost` schema SHALL record every posting attempt in a new register fr
 - **THEN** it produces D 3800.00 + D 649.80 and C 1102.00 + C 3347.80, and total debits equal total credits (4449.80)
 
 #### Scenario: Inconsistent totals fail closed
+@e2e exclude covered by PayrollGLPostServiceTest::testPostRunFailsClosedOnInconsistentTotalsWithoutTouchingShillinq (phpunit)
 - **GIVEN** an approved run where `totalLoonheffing + totalNet > totalGross + totalEmployerCharges` (negative remainder)
 - **WHEN** posting is attempted
 - **THEN** no shillinq object is created and the `PayrollGLPost` ends `failed` with an `errorMessage` naming the inconsistency
 
 #### Scenario: Zero or negative totals fail closed
+@e2e exclude covered by PayrollGLPostServiceTest::testPostRunRefusesTotalsThatCannotMakeAJournalAndLeavesTheRunApproved, nine refused totals each with its message (phpunit)
 - **GIVEN** an approved run with a negative total, or with gross, employer charges and reimbursements that add up to 0.00
 - **WHEN** posting is attempted
 - **THEN** no shillinq object is created, the `PayrollGLPost` ends `failed` with an `errorMessage` naming the negative total or the zero journal, and the run keeps `status: approved` with no `glExpensePosted`
@@ -120,6 +122,7 @@ An occ command SHALL be the MVP trigger.
 `lib/Command/GlPostRunCommand.php` (NEW) registers `humaniq:glpost:run` with optional `--period YYYY-MM`, declared in `appinfo/info.xml` `<commands>` (the existing command registration point, next to `humaniq:rules:audit`). It selects `PayrollRun` objects with `status: approved` (period-filtered when given), invokes the service per run, prints one outcome line per run plus a summary, and exits `0` when every selected run ends `posted` or `skipped-no-shillinq`, `1` when any ends `failed`. No automatic lifecycle hook ships in this change: PayrollRun transitions are plain data edits today, and event-driven posting is deferred to the guard/event wiring owned by the active `humaniq-rule-compliance-enforcement` change (design.md D5).
 
 #### Scenario: Period-filtered posting
+@e2e exclude covered by PayrollGLPostServiceTest::testPostApprovedRunsSelectsOnlyApprovedRunsForTheGivenPeriod, the selection the command's --period passes to (phpunit)
 - **GIVEN** approved runs for `2026-04` and `2026-05`
 - **WHEN** `occ humaniq:glpost:run --period 2026-05` executes
 - **THEN** only the `2026-05` run is posted; the `2026-04` run is untouched and still selectable
@@ -141,16 +144,19 @@ Invariant: at most one `PayrollGLPost` in `{pending, posted}` per `payrollRunId`
 - **THEN** exactly one `posted` `PayrollGLPost` and exactly one shillinq `JournalEntry` exist for that run (the second invocation selects no approved runs)
 
 #### Scenario: Audit flags a duplicated active post
+@e2e exclude covered by NlGlPostChecksTest::testDuplicateActiveRecordsForTheSameRunViolate (phpunit)
 - **GIVEN** two `PayrollGLPost` objects in `posted` status referencing the same `payrollRunId` (data tampered outside the service)
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** `nl-glpost-idempotent-per-run` violations are reported for those objects
 
 #### Scenario: A slow owner keeps the hand-off lock
+@e2e exclude covered by ShillinqHandoffConcurrencyTest::testASlowOwnerPastTheClaimWindowKeepsTheLock, and testAFreshPendingRecordBlocksTheRun for the claim alone without a lock (phpunit)
 - **GIVEN** a process that claimed the run and stalls past the claim window right before it writes shillinq, holding Nextcloud's exclusive lock on the journal number
 - **WHEN** a second process posts the run
 - **THEN** the second process is refused with status `pending` and writes no JournalEntry, and exactly one JournalEntry exists once the owner finishes; with file locking off the claim alone guards the run, as before
 
 #### Scenario: A stale claim is not adopted for refused totals
+@e2e exclude covered by ShillinqHandoffConcurrencyTest::testAStaleGlClaimIsNotAdoptedWhenTheTotalsAreRefused (phpunit)
 - **GIVEN** a stale `pending` GL post of a run whose JournalEntry shillinq already holds, and run totals that REQ-PGP-002 refuses
 - **WHEN** the next invocation processes the run
 - **THEN** the stale GL post ends `failed` with the refusal and the journal number, the run keeps `status: approved`, and later passes refuse again instead of reading the run as already posted

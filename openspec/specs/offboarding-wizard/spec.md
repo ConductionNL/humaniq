@@ -56,21 +56,25 @@ out of scope.
 `configuration.x-openregister-lifecycle` on the schema SHALL declare `field: status`, `initial: aangekondigd`, `terminal: [afgerond, geannuleerd]`, and transitions `afronding_plannen` (aangekondigd→afronding_gepland), `eindafrekening_gereedmelden` (afronding_gepland→eindafrekening_gereed), `afronden` (eindafrekening_gereed→afgerond), `annuleren` (aangekondigd|afronding_gepland|eindafrekening_gereed→geannuleerd). Each forward transition's description documents its gate (`eindafrekening_gereedmelden`: verlofsaldoUitbetaald when an open leave balance remains + vakantiegeldAfgerekend + transitievergoedingBedrag recorded for dismissal-initiated reasons; `afronden`: exitGesprekDone recorded + assetsIngeleverd + toegangIngetrokken + getuigschriftVerstrekt on request + Employee.endDate equals lastWorkingDay). **No transition SHALL carry a `requires:` guard** — gate enforcement stays in the audit rules because the active `humaniq-rule-compliance-enforcement` change owns write-time guard wiring for compliance-checked schemas (the onboarding-wizard-mvp D2 precedent).
 
 #### Scenario: Case walks the happy path
+@e2e exclude covered by OffboardingLifecycleDeclarationTest::testTheHappyPathEndsAfgerond, which walks the declared edges OpenRegister executes (phpunit)
 - **GIVEN** an `Offboarding` in status `aangekondigd`
 - **WHEN** the actions `afronding_plannen`, `eindafrekening_gereedmelden`, `afronden` are executed in order via the OpenRegister lifecycle endpoint
 - **THEN** the object's `status` ends as `afgerond`
 
 #### Scenario: Illegal jump is rejected
+@e2e exclude covered by OffboardingLifecycleDeclarationTest::testNoEdgeJumpsFromAangekondigdToAfgerond: no declared edge, so OpenRegister has no transition to run (phpunit)
 - **GIVEN** a case in status `aangekondigd`
 - **WHEN** the `afronden` action is attempted
 - **THEN** OpenRegister rejects the transition (no `aangekondigd→afgerond` edge)
 
 #### Scenario: Cancellation from any pre-afgerond state
+@e2e exclude covered by OffboardingLifecycleDeclarationTest::testCancellationFromEveryOpenStateAndNotFromATerminal (phpunit)
 - **GIVEN** a case in status `eindafrekening_gereed`
 - **WHEN** `annuleren` is executed
 - **THEN** status becomes `geannuleerd`; **AND** `annuleren` is not a declared edge from `afgerond` or `geannuleerd`
 
 #### Scenario: No guard classes are declared
+@e2e exclude covered by OffboardingLifecycleDeclarationTest::testNoTransitionDeclaresAGuard (phpunit)
 - **WHEN** the lifecycle block of the `Offboarding` schema is inspected
 - **THEN** no transition declares a `requires:` guard FQCN
 
@@ -96,36 +100,43 @@ New auto-discovered provider `lib/Standards/Checks/NlOffboardingChecks.php` (imp
 4. **`nl-offboarding-einddatum-consistentie`** — violates when `status` is `afgerond` and the resolved Employee's `endDate` does not equal `lastWorkingDay` (a missing or empty `endDate` counts as a mismatch); fail-closed when `employeeId` does not resolve at `afgerond`.
 
 #### Scenario: Missing transitievergoeding flagged on a ready eindafrekening
+@e2e exclude covered by NlOffboardingChecksTest::testTransitievergoedingViolatedWhenMissingAtEindafrekeningGereed and RuleAuditServiceTest::testSeededOffboardingDataFlagsExactlyOneTransitievergoedingViolation (phpunit)
 - **GIVEN** the seed case `offboarding-jansen` (`reason: opzegging-werkgever`, status `eindafrekening_gereed`, `transitievergoedingBedrag: null`)
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** a `nl-offboarding-transitievergoeding` violation is reported for that case
 
 #### Scenario: Resignation never requires a transitievergoeding
+@e2e exclude covered by NlOffboardingChecksTest::testResignationNeverRequiresATransitievergoeding (phpunit)
 - **GIVEN** a case with `reason: opzegging-werknemer`, status `afgerond` and `transitievergoedingBedrag: null`
 - **WHEN** the audit runs
 - **THEN** no `nl-offboarding-transitievergoeding` violation is reported for it
 
 #### Scenario: Completing with an open leave balance and no payout flagged
+@e2e exclude covered by NlOffboardingChecksTest::testVerlofsaldoViolatedWhenOpenBalanceAndNotPaid and RuleAuditServiceTest::testOffboardingVerlofsaldoViolatedWhenAfgerondWithOpenBalanceUnpaid (phpunit)
 - **GIVEN** a case in status `afgerond` with `verlofsaldoUitbetaald: false` whose employee has a LeaveBalance row with `entitledHours + bovenwettelijkHours − usedHours > 0`
 - **WHEN** the audit runs
 - **THEN** a `nl-offboarding-verlofsaldo-uitbetaling` violation is reported
 
 #### Scenario: No balance rows skips the verlofsaldo check
+@e2e exclude covered by NlOffboardingChecksTest::testVerlofsaldoSkipsWhenNoBalanceRowsResolve (phpunit)
 - **GIVEN** a case in status `afgerond` with `verlofsaldoUitbetaald: false` whose employee has no LeaveBalance rows
 - **WHEN** the audit runs
 - **THEN** no `nl-offboarding-verlofsaldo-uitbetaling` violation is reported (skip, not fail-closed)
 
 #### Scenario: Completed case without getuigschrift flagged as recommended
+@e2e exclude covered by NlOffboardingChecksTest::testGetuigschriftViolatedWhenAfgerondWithoutOne and OffboardingLifecycleDeclarationTest::testTheGetuigschriftRuleIsRecommendedNotMandatory (phpunit)
 - **GIVEN** a case in status `afgerond` with `getuigschriftVerstrekt: false`
 - **WHEN** the audit runs
 - **THEN** a `nl-offboarding-getuigschrift` violation is reported at `recommended` severity (it does not count as a mandatory violation)
 
 #### Scenario: Einddatum mismatch on a completed case flagged
+@e2e exclude covered by NlOffboardingChecksTest::testEinddatumViolatedWhenEmployeeEndDateMismatches and testEinddatumViolatedWhenEmployeeEndDateIsMissing (phpunit)
 - **GIVEN** a case in status `afgerond` with `lastWorkingDay: 2026-05-31` whose resolved Employee has `endDate` null or unequal to `2026-05-31`
 - **WHEN** the audit runs
 - **THEN** a `nl-offboarding-einddatum-consistentie` violation is reported
 
 #### Scenario: Seed data yields exactly one new violation
+@e2e exclude covered by RuleAuditServiceTest::testSeededOffboardingDataFlagsExactlyOneTransitievergoedingViolation (phpunit)
 - **GIVEN** the seeded register (REQ-OFB-006)
 - **WHEN** the audit runs
 - **THEN** `offboarding-jansen` flags `nl-offboarding-transitievergoeding` and no other new-rule violation is reported; **AND** no pre-existing check regresses
@@ -156,6 +167,7 @@ New auto-discovered provider `lib/Standards/Checks/NlOffboardingChecks.php` (imp
 - **THEN** the new employee and the two cases exist exactly once
 
 #### Scenario: Completed case is clean
+@e2e exclude covered by RuleAuditServiceTest::testSeededOffboardingDataFlagsExactlyOneTransitievergoedingViolation, whose afgerond offboarding-de-boer adds no verlofsaldo, getuigschrift or einddatum violation (phpunit)
 - **GIVEN** the seeded data
 - **WHEN** the audit runs
 - **THEN** `offboarding-de-boer` reports no violation on any of the four new rules

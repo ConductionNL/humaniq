@@ -464,7 +464,8 @@ class PayrollGLPostServiceTest extends TestCase {
 		$glPostSaves = $this->savedFor($fake, 'PayrollGLPost');
 		$this->assertCount(1, $glPostSaves);
 		$this->assertSame('failed', $glPostSaves[0]['status']);
-		$this->assertNotEmpty($glPostSaves[0]['errorMessage']);
+		$this->assertStringStartsWith('Inconsistente runtotalen: loonheffing + netto', $glPostSaves[0]['errorMessage']);
+		$this->assertSame($glPostSaves[0]['errorMessage'], $result['message']);
 
 	}//end testPostRunFailsClosedOnInconsistentTotalsWithoutTouchingShillinq()
 

@@ -51,6 +51,7 @@ as an already-decoded PHP array, never the raw string. `fromDecoded()` (array in
 - **THEN** `engineInputSnapshot` decodes as valid JSON naming `grossMonthlySalaryCents: 380000`, `taxTableColor: "wit"`, `loonheffingskortingToegepast: true`, and the run's `period`
 
 #### Scenario: A hand-entered payslip carries no snapshot
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/PayrollRunServiceTest.php (testHandEnteredPayslipHasNoEngineInputSnapshot) (phpunit)
 - **GIVEN** the pre-existing seeded Payslip with null `payrollRunId`
 - **WHEN** it is read after this change
 - **THEN** `engineInputSnapshot` is null
@@ -110,11 +111,13 @@ checked and carries no hash/chain code — nothing to drop.
 - **THEN** it returns `valid: true` with `entriesVerified` covering the run's and its payslips' audit rows and `brokenAt: null`
 
 #### Scenario: A tampered audit row is detected
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/PayrollAuditVerificationServiceTest.php (testTamperedRowIsSurfacedUnmodifiedFromAuditHashService) (phpunit)
 - **GIVEN** a `PayrollRun` whose Payslip audit row was directly altered in the database after sealing
 - **WHEN** `PayrollAuditVerificationService::verifyRun($runId)` runs
 - **THEN** it returns `valid: false` with `brokenAt` naming the altered row's id
 
 #### Scenario: No bespoke hash code exists for payroll
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/PayrollAuditVerificationServiceTest.php (testNoBespokeHashComputationExistsInThisService) (phpunit)
 - **GIVEN** `lib/Service/PayrollAuditVerificationService.php`
 - **WHEN** it is scanned for hash computation (`hash(`, `sha256`) or chain-storage code
 - **THEN** none exists — every hash operation is a call into `OCA\OpenRegister\Service\AuditHashService`
@@ -161,6 +164,7 @@ helper.
 - **THEN** no `nl-engine-provenance-complete` violation is reported for that run's payslips
 
 #### Scenario: A payslip stripped of its snapshot violates
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlEngineChecksTest.php (testEnginePayslipStrippedOfItsSnapshotViolatesProvenance) (phpunit)
 - **GIVEN** an engine-produced payslip whose `engineInputSnapshot` was cleared to null directly
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** an `nl-engine-provenance-complete` violation is reported for that payslip
