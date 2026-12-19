@@ -36,6 +36,7 @@ Digipoort wire transport is explicitly out of scope.
 - **THEN** the object's `status` ends as `verzonden` and the write carrying `verzenden` records `submittedDate`
 
 #### Scenario: Illegal jump is rejected
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Settings/LoonaangifteFilingDeclarationTest.php (testNoEdgeJumpsFromConceptToVerzonden) (phpunit)
 - **GIVEN** a filing in status `concept`
 - **WHEN** the `verzenden` action is attempted
 - **THEN** OpenRegister rejects the transition (no `concept→verzonden` edge)
@@ -57,6 +58,7 @@ New properties on `LoonaangifteFiling`: `status` (enum `concept|klaargezet|beves
 - **THEN** creation succeeds and `status` is `concept`, `responseStatus` is `geen`
 
 #### Scenario: Malformed tijdvakcode rejected
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Settings/LoonaangifteFilingDeclarationTest.php (testTheTijdvakcodePatternRefusesAMalformedCode) (phpunit)
 - **WHEN** an object is written with `tijdvakcode: "ABC1"`
 - **THEN** OpenRegister schema validation rejects it (pattern mismatch)
 
@@ -82,11 +84,13 @@ Three new check methods, each auto-discovered by the RuleEngine and jurisdiction
 > **Implementation note**: the shared `RuleEngine`/`Violation` model (lib/Standards/RuleEngine.php, lib/Standards/Violation.php) attaches one static `severity` to a rule id from the catalogue — it has no per-violation-instance severity. `nl-loonaangifte-deadline-alert` is catalogued as `severity: mandatory`, so every reported violation (both overdue and approaching-within-14-days) currently surfaces as `mandatory`; the prose distinction between "mandatory" (overdue) and "advisory" (approaching) is not yet differentiated in the emitted `Violation`. Splitting this would require either a fourth corpus rule (breaking this spec's three-rule cardinality) or a per-violation severity extension to the shared engine (used by all ~89 corpus rules) — tracked as a follow-up, not blocking.
 
 #### Scenario: Wrong tijdvakcode flagged
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlWageTaxFilingChecksTest.php (testTijdvakcodeInconsistentForWrongMaandCode) (phpunit)
 - **GIVEN** a seeded filing `period: 2026-04, tijdvak: maand, tijdvakcode: 6050`
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** a `nl-loonaangifte-tijdvakcode` violation is reported for that object
 
 #### Scenario: Weekend deadline is NOT extended
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlWageTaxFilingChecksTest.php (testDeadlineDerivationRejectsWeekendExtension) (phpunit)
 - **GIVEN** a filing for period `2026-01` with `deadline: 2026-03-02` (the Monday after Sat 28-02)
 - **WHEN** the audit runs
 - **THEN** a `nl-loonaangifte-deadline-derivation` violation is reported (expected `2026-02-28`)
