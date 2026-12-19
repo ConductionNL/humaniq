@@ -83,6 +83,7 @@ Rows: `dm-rvu` (humaniq matrix), changelog
 https://community.visma.com/t5/Releases-YouServe/tkb-p/nl_ys_vismayouserve_releases/page/3.
 
 #### Scenario: A benefit with withheld Zvw
+@e2e exclude covered by tests/Unit/Payroll/SpecialRegimeCalculationTest.php::testWithheldZvwLowersNetAndIsNoEmployerCost and tests/Unit/Service/PayrollRunServiceSpecialRegimesTest.php::testAFormerEmployeeReceivesTheMonthlyBenefit (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** a benefit payslip under a regime whose Zvw mode is withholding
 - **WHEN** it is calculated
