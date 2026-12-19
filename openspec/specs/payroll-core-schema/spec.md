@@ -141,6 +141,7 @@ them is explicitly deferred to `payroll-core-engine` (chain split, ADR-032): aft
 audit reports both rules as machine-checkable but not yet enforced.
 
 #### Scenario: Corpus stays loadable and versioned
+@e2e exclude covered by tests/Unit/Standards/CorpusRulesEnforcedTest.php::testTheNamedRulesAreLoadedAndEnforced (payroll-core-schema row) (phpunit): the corpus loads with its version, and each rule this capability added is declared, machine-checkable and enforced by a registered check
 - **WHEN** `occ humaniq:rules:audit` runs after the corpus edit
 - **THEN** the RuleCatalogue loads without error, reports two more machine-checkable rules, and no
   existing rule regresses

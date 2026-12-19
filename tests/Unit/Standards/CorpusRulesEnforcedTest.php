@@ -41,6 +41,12 @@ class CorpusRulesEnforcedTest extends TestCase {
 		return [
 			'pension-filing-upa-mvp' => ['payroll.json', ['nl-upa-payrollrun-approved', 'nl-upa-monthly-completeness', 'nl-upa-deadline-alert']],
 			'recruiting-applications' => ['privacy.json', ['nl-ats-retentie-derivatie', 'nl-ats-retentie-verlopen']],
+			'asset-management' => ['labour.json', ['nl-asset-assignment-consistency', 'nl-asset-inname-bij-offboarding']],
+			'leave-management' => ['labour.json', ['nl-verlof-saldo-niet-negatief', 'nl-verlof-vervaltermijn', 'nl-verlof-wettelijk-minimum']],
+			'mss-team-scope' => ['labour.json', ['nl-mss-manager-consistency']],
+			'onboarding-wizard' => ['labour.json', ['nl-onboarding-loonheffingenverklaring', 'nl-onboarding-proeftijd-bewaking', 'nl-onboarding-wid-check']],
+			'org-chart-basic' => ['labour.json', ['nl-org-assignment-consistency', 'nl-org-unit-cycle']],
+			'payroll-core-schema' => ['payroll.json', ['nl-engine-output-consistency', 'nl-engine-table-version']],
 		];
 	}//end capabilities()
 
@@ -57,6 +63,12 @@ class CorpusRulesEnforcedTest extends TestCase {
 	 *
 	 * @spec openspec/specs/pension-filing-upa-mvp/spec.md
 	 * @spec openspec/specs/recruiting-applications/spec.md
+	 * @spec openspec/specs/asset-management/spec.md
+	 * @spec openspec/specs/leave-management/spec.md
+	 * @spec openspec/specs/mss-team-scope/spec.md
+	 * @spec openspec/specs/onboarding-wizard/spec.md
+	 * @spec openspec/specs/org-chart-basic/spec.md
+	 * @spec openspec/specs/payroll-core-schema/spec.md
 	 */
 	public function testTheNamedRulesAreLoadedAndEnforced(string $file, array $ruleIds): void {
 		RuleCatalogue::reset();
@@ -65,6 +77,8 @@ class CorpusRulesEnforcedTest extends TestCase {
 		$inFile = array_column(json_decode((string) file_get_contents(dirname(__DIR__, 3) . '/lib/Standards/rules/' . $file), true, 512, JSON_THROW_ON_ERROR)['rules'], 'id');
 		$loaded = array_column(RuleCatalogue::machineCheckable(), 'id');
 		$enforced = RuleEngine::checkedRuleIds();
+
+		self::assertMatchesRegularExpression('/^\d{4}-\d{2}\.\d+$/', RuleCatalogue::version(), 'the corpus reports its version');
 
 		foreach ($ruleIds as $ruleId) {
 			self::assertContains($ruleId, $inFile, $ruleId . ' is declared in ' . $file);

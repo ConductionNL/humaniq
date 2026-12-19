@@ -237,6 +237,7 @@ On the existing `Dashboard` page (adjusted in place, not duplicated): `dash-appr
 `lib/Standards/rules/labour.json` SHALL gain `nl-mss-manager-consistency`: `domain: labour`, `jurisdiction: NL`, `framework: hr-org-core` (the EXISTING org-integrity slug from org-chart-basic — no new framework, no `SCHEMA.md` edit), `severity: recommended` (a stale stamp degrades list scoping only — it breaks no statutory duty, so it must not trip the `humaniq-rule-compliance-enforcement` mandatory exit gate), `machineCheckable: true`, control-style `source` (administration-integrity control, no `sourceUrl`). The statement: a Timesheet/Expense/LeaveRequest record's `managerUserId` SHOULD equal the `nextcloudUserId` of the manager of the record's employee's active OrgAssignment unit. `RuleCatalogue::VERSION` SHALL bump (checked fresh at HEAD: `2026-07.9` → `2026-07.10`, per SCHEMA.md's "bump on any change" rule).
 
 #### Scenario: Corpus stays loadable and versioned
+@e2e exclude covered by tests/Unit/Standards/CorpusRulesEnforcedTest.php::testTheNamedRulesAreLoadedAndEnforced (mss-team-scope row) (phpunit): the corpus loads with its version, and each rule this capability added is declared, machine-checkable and enforced by a registered check
 - **WHEN** `occ humaniq:rules:audit` runs after the corpus edit
 - **THEN** the RuleCatalogue loads without error, reports the current version, and reports `nl-mss-manager-consistency` as enforced (a CheckProvider predicate exists)
 

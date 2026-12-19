@@ -78,6 +78,7 @@ are explicitly out of scope.
 `lib/Standards/rules/labour.json` gains `nl-onboarding-wid-check` (framework `nl-wid` — new slug, added to the examples in `lib/Standards/rules/SCHEMA.md`; source Wet op de identificatieplicht art. 15 jo. Wet LB 1964 art. 28 lid 1 onder f; `sourceUrl: https://wetten.overheid.nl/BWBR0006297`; domain `labour`), `nl-onboarding-proeftijd-bewaking` (framework `bw7-10`; source BW art. 7:652; `sourceUrl: https://wetten.overheid.nl/BWBR0005290`; domain `labour`), and `nl-onboarding-loonheffingenverklaring` (framework `nl-loonheffingen`; source Wet LB 1964 art. 29 jo. 28; `sourceUrl: https://wetten.overheid.nl/BWBR0002471`; domain `payroll`). All three: `jurisdiction: NL`, `severity: mandatory`, `machineCheckable: true`. `RuleCatalogue::VERSION` stays `2026-07` (already reflects the current month per SCHEMA.md's year-month granularity).
 
 #### Scenario: Corpus stays loadable and versioned
+@e2e exclude covered by tests/Unit/Standards/CorpusRulesEnforcedTest.php::testTheNamedRulesAreLoadedAndEnforced (onboarding-wizard row) (phpunit): the corpus loads with its version, and each rule this capability added is declared, machine-checkable and enforced by a registered check
 - **WHEN** `occ humaniq:rules:audit` runs after the corpus edit
 - **THEN** the RuleCatalogue loads without error and reports the three new rules as enforced (each has a CheckProvider predicate)
 

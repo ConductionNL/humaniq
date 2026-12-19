@@ -139,6 +139,7 @@ Both reference fields (`AssetAssignment.assetId`→Asset, `AssetAssignment.emplo
 `lib/Standards/rules/labour.json` gains `nl-asset-assignment-consistency` (severity `mandatory`) and `nl-asset-inname-bij-offboarding` (severity `recommended` — a SHOULD-strength administration control), both `domain: labour`, `jurisdiction: NL`, `framework: hr-assets-core`, `machineCheckable: true`, control-style `source` per the design.md table (administration-integrity controls, the `hr-org-core` precedent, not statute transcriptions). `hr-assets-core` was added as a new framework slug to the examples list in `lib/Standards/rules/SCHEMA.md`. `RuleCatalogue::VERSION` was bumped from `2026-07.6` to `2026-07.7` per SCHEMA.md's "bump on any change" rule (the HEAD value was re-verified at apply time — the offboarding-wizard-mvp merge had already bumped `.5` → `.6`).
 
 #### Scenario: Corpus stays loadable and versioned
+@e2e exclude covered by tests/Unit/Standards/CorpusRulesEnforcedTest.php::testTheNamedRulesAreLoadedAndEnforced (asset-management row) (phpunit): the corpus loads with its version, and each rule this capability added is declared, machine-checkable and enforced by a registered check
 
 - WHEN `occ humaniq:rules:audit` runs after the corpus edit
 - THEN the RuleCatalogue loads without error and reports both new rules as enforced (each has a CheckProvider predicate)

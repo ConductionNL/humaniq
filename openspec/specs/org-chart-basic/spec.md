@@ -84,6 +84,7 @@ The labour corpus SHALL gain two machine-checkable org-integrity rules.
 `lib/Standards/rules/labour.json` gains `nl-org-assignment-consistency` and `nl-org-unit-cycle` (both `domain: labour`, `jurisdiction: NL`, `framework: hr-org-core`, `severity: mandatory`, `machineCheckable: true`, control-style `source` — administration-integrity controls, the `xc-*` precedent, not statute transcriptions). `hr-org-core` is a new framework slug, added to the examples list in `lib/Standards/rules/SCHEMA.md`. `RuleCatalogue::VERSION` was bumped from `2026-07.1` to `2026-07.2` per SCHEMA.md's "bump on any change" rule.
 
 #### Scenario: Corpus stays loadable and versioned
+@e2e exclude covered by tests/Unit/Standards/CorpusRulesEnforcedTest.php::testTheNamedRulesAreLoadedAndEnforced (org-chart-basic row) (phpunit): the corpus loads with its version, and each rule this capability added is declared, machine-checkable and enforced by a registered check
 - **WHEN** `occ humaniq:rules:audit` runs after the corpus edit
 - **THEN** the RuleCatalogue loads without error and reports both new rules as enforced (each has a CheckProvider predicate)
 
