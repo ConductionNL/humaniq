@@ -101,6 +101,7 @@ exists), not merely a runtime check, though the runtime check exists too (belt-a
 design.md).
 
 #### Scenario: A sell exceeding available bovenwettelijk hours is refused at approval
+@e2e exclude covered by LeaveBuySellApprovalGuardTest::testSellExceedingBalanceDenies (phpunit)
 - **GIVEN** a `LeaveBalance` for the employee/year/leaveType with `bovenwettelijkHours: 20`
 - **AND** a submitted `LeaveTransaction` `{transactionType: sell, hours: 30}` against that balance
 - **WHEN** a different (non-self) manager attempts the `approve` transition
@@ -108,12 +109,14 @@ design.md).
   status stays `submitted`
 
 #### Scenario: A sell within the available bovenwettelijk hours is approvable
+@e2e exclude covered by LeaveBuySellApprovalGuardTest::testSellWithinSufficientBalanceAllows; the guard writes nothing, so entitledHours stays as it was (phpunit)
 - **GIVEN** the same `LeaveBalance` with `bovenwettelijkHours: 20`
 - **AND** a submitted `LeaveTransaction` `{transactionType: sell, hours: 8}`
 - **WHEN** a different manager approves it
 - **THEN** the transition succeeds and `entitledHours` on the referenced balance is unchanged
 
 #### Scenario: Buying leave is not gated by the sufficiency check
+@e2e exclude covered by LeaveBuySellApprovalGuardTest::testBuyIsNotGatedBySufficiencyCheck (phpunit)
 - **GIVEN** a submitted `LeaveTransaction` `{transactionType: buy, hours: 10}`
 - **WHEN** a different manager approves it
 - **THEN** `LeaveBuySellApprovalGuard` allows the transition without evaluating
@@ -130,6 +133,7 @@ balance, a race) that let a negative `bovenwettelijkHours` through despite them.
 SHALL bump to reflect the new rule.
 
 #### Scenario: A negative bovenwettelijk balance is flagged
+@e2e exclude covered by NlLeaveChecksTest::testNegativeBovenwettelijkProducesViolationThroughRuleEngine (phpunit)
 - **GIVEN** a `LeaveBalance` with `bovenwettelijkHours: -4` (however it arose)
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** an `nl-verlof-bovenwettelijk-niet-negatief` violation is reported for that object
@@ -156,17 +160,20 @@ only settle path is a guarded `api-call` action, mirroring the `CompAdjustmentDe
 "Effectueren"/orphaned-capability precedent exactly.
 
 #### Scenario: Settling twice is a no-op
+@e2e exclude covered by LeaveBuySellSettlementServiceTest::testAlreadySettledIsIdempotentNoOp (phpunit)
 - **GIVEN** an already-`settled` `LeaveTransaction`
 - **WHEN** `settle()` is invoked again (occ retry or a duplicate API call)
 - **THEN** the outcome reports `already-settled`, `bovenwettelijkHours` is not written a second
   time, and `settledAmount`/`settledAt` do not change
 
 #### Scenario: Settling without a settlement period refuses
+@e2e exclude covered by LeaveBuySellSettlementServiceTest::testMissingSettlementPeriodRefusedWritesNothing (phpunit)
 - **GIVEN** an `approved` `LeaveTransaction` with `settlementPeriod` empty
 - **WHEN** `settle()` is invoked
 - **THEN** the outcome refuses with a no-settlement-period message and no write occurs
 
 #### Scenario: A sell's balance write is exact
+@e2e exclude covered by LeaveBuySellSettlementServiceTest::testSellSettlementWritesExactBalanceAndSettledAmount (phpunit)
 - **GIVEN** an `approved` sell `LeaveTransaction` `{hours: 8, hourlyRate: 25.00}` against a
   `LeaveBalance` with `bovenwettelijkHours: 20`
 - **WHEN** `settle()` succeeds
@@ -189,6 +196,7 @@ change. `PayrollCalculator` SHALL NOT be invoked to compute or verify a `settled
 is read as-is from the already-settled `LeaveTransaction`.
 
 #### Scenario: A settled sell is taxed as gross wage
+@e2e exclude covered by PayrollRunServiceTest::testSettledSellLeaveTransactionIsTaxedAsGrossWageBeforeTheCalculator (phpunit)
 - **GIVEN** a `LeaveTransaction` settled with `settledAmount: 200.00`, `transactionType: sell`,
   `settlementPeriod: 2026-06` for an employee earning `3800.00` a month
 - **WHEN** `occ humaniq:payroll:run --period 2026-06` generates that employee's payslip
@@ -196,6 +204,7 @@ is read as-is from the already-settled `LeaveTransaction`.
   equal the engine's figures for a `4000.00` gross, so `nettoPay` rises by less than `200.00`
 
 #### Scenario: A settled buy reduces the taxable gross
+@e2e exclude covered by PayrollRunServiceTest::testSettledBuyLeaveTransactionReducesTheTaxableGrossBeforeTheCalculator (phpunit)
 - **GIVEN** a `LeaveTransaction` settled with `settledAmount: 150.00`, `transactionType: buy`,
   `settlementPeriod: 2026-06` for an employee earning `3800.00` a month
 - **WHEN** the same run generates
