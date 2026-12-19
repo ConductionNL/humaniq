@@ -127,6 +127,8 @@ test.describe.serial("estimate, spent and remaining on the hours leaf", () => {
 	});
 
 	test("an object is estimated per role, and a second estimate for one role is refused", async () => {
+		// @e2e hours-leaf::a-bezwaar-is-estimated-per-role
+		// @e2e hours-leaf::one-role-one-estimate
 		await create("TimeEstimate", {
 			domainObjectType: OBJECT_TYPE,
 			domainObjectRef: OBJECT_REF,
@@ -167,6 +169,7 @@ test.describe.serial("estimate, spent and remaining on the hours leaf", () => {
 	});
 
 	test("the remainder moves with the entries, and deleting one moves it back", async () => {
+		// @e2e hours-leaf::deleting-an-entry-moves-the-remainder-at-once
 		entryId = await create("TimeEntry", {
 			employeeId,
 			date: "2026-08-03",
@@ -204,6 +207,7 @@ test.describe.serial("estimate, spent and remaining on the hours leaf", () => {
 	});
 
 	test("a booking past an enforced ceiling is refused, and another role is not", async () => {
+		// @e2e hours-leaf::a-ceiling-on-one-role-does-not-block-another
 		/* Five of the six juridisch hours are booked. A two-hour juridisch entry
 		   passes the ceiling; a vakafdeling entry meets its own unenforced
 		   estimate and lands. */
@@ -241,6 +245,8 @@ test.describe.serial("estimate, spent and remaining on the hours leaf", () => {
 	});
 
 	test("an overrun on an unenforced estimate reads as a negative remainder", async () => {
+		// @e2e hours-leaf::an-overrun-reads-as-a-negative-remainder-not-as-zero
+		// @e2e hours-leaf::the-default-refuses-nothing
 		/* The vakafdeling estimate is two hours and three are booked, so its
 		   remainder is minus one: the unenforced estimate refused nothing and
 		   the overrun is visible rather than clipped. */

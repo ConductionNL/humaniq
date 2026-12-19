@@ -137,6 +137,7 @@ test.describe.serial("agenda, rostering and resource booking", () => {
 	});
 
 	test("a room is booked against the case that needs it", async () => {
+		// @e2e agenda-and-resource-booking::a-hoorzitting-room-is-booked-against-the-case-that-needs-it
 		const bookingId = await create("ResourceBooking", {
 			resourceId: roomId,
 			employeeId,
@@ -176,6 +177,7 @@ test.describe.serial("agenda, rostering and resource booking", () => {
 	});
 
 	test("two meters take two overlapping bookings and refuse the third", async () => {
+		// @e2e agenda-and-resource-booking::three-inspectors-and-two-meters
 		const first = await create("ResourceBooking", {
 			resourceId: meterId,
 			employeeId,
@@ -219,6 +221,7 @@ test.describe.serial("agenda, rostering and resource booking", () => {
 	});
 
 	test("a resource out of service refuses a booking", async () => {
+		// @e2e agenda-and-resource-booking::a-resource-out-of-service-stops-being-bookable
 		const retiredId = await create("HrResource", {
 			name: `Bus ${RUN_ID}`,
 			kind: "vehicle",
@@ -243,6 +246,7 @@ test.describe.serial("agenda, rostering and resource booking", () => {
 	});
 
 	test("the agenda answers from several sources, and drops a withdrawn request at once", async () => {
+		// @e2e agenda-and-resource-booking::a-cancelled-leave-request-leaves-the-agenda-at-once
 		leaveId = await create("LeaveRequest", {
 			employeeId,
 			leaveType: "holiday",
