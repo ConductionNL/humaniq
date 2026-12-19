@@ -97,6 +97,7 @@ proposed, is already shipped by hrmq#99's `NlDossierRetentionChecks.php`, readin
 only the `Employee`-scoped entry this change adds to that SAME, already-shipped provider.)_
 
 #### Scenario: A past identity-document retention date is flagged
+@e2e exclude covered by tests/Unit/Standards/Checks/NlDossierRetentionChecksTest.php::testEmployeeIsViolatedWhenAHeldDocumentIsPastItsCeiling (phpunit): the predicate flags a held ID copy past its date; asserted from the rule, no browser needed
 - **GIVEN** an `Employee` with `identityDocumentRetainedUntil` dated in the past
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** an `nl-bewaartermijn-verstreken` violation is reported for that employee
