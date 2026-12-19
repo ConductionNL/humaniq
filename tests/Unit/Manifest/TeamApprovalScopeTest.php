@@ -21,6 +21,7 @@
  * @link https://conduction.nl
  *
  * @spec openspec/specs/mss-team-scope/spec.md#REQ-MSS-002
+ * @spec openspec/specs/performance-reviews/spec.md
  */
 
 declare(strict_types=1);
@@ -102,4 +103,37 @@ class TeamApprovalScopeTest extends TestCase {
 		self::assertSame($expected, $slugs);
 		self::assertNotContains('timesheet-elidrissi-2026-09', $slugs, 'submitted but not stamped for admin');
 	}//end testTheTeamQueueListsOnlyMyTeamsSubmittedTimesheets()
+
+	/**
+	 * Performance-reviews "Employee sees own review only": MijnBeoordelingen filters PerformanceReview on a
+	 * required `userId: @me`, so for `admin` exactly the seeded review stamped `userId: admin` is listed.
+	 *
+	 * @spec openspec/specs/performance-reviews/spec.md
+	 *
+	 * @return void
+	 */
+	public function testMijnBeoordelingenListsOnlyTheCallersReview(): void {
+		$raw    = file_get_contents(dirname(__DIR__, 3) . '/src/manifest.effective.json');
+		$pages  = array_column(json_decode((string) $raw, true, 512, JSON_THROW_ON_ERROR)['pages'], null, 'id');
+		$config = $pages['MijnBeoordelingen']['config'];
+
+		self::assertSame('PerformanceReview', $config['schema']);
+		self::assertSame('@me', $config['filter']['userId']);
+
+		$reviews = [];
+		foreach (glob(dirname(__DIR__, 3) . '/lib/Settings/register.d/*.json') as $file) {
+			$fragment = json_decode((string) file_get_contents($file), true);
+			foreach (($fragment['components']['objects'] ?? []) as $object) {
+				if (($object['@self']['schema'] ?? null) === 'PerformanceReview') {
+					$reviews[] = $object;
+				}
+			}
+		}
+		self::assertGreaterThan(1, count($reviews), 'the seed carries more than one review');
+
+		$listed = array_values(
+			array_filter($reviews, static fn (array $review): bool => ($review['userId'] ?? null) === 'admin')
+		);
+		self::assertSame(['review-jansen-2026'], array_map(static fn (array $r): string => $r['@self']['slug'], $listed));
+	}//end testMijnBeoordelingenListsOnlyTheCallersReview()
 }//end class
