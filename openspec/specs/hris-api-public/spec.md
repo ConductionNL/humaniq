@@ -40,6 +40,8 @@ humaniq SHALL document OpenRegister's existing `/api/objects/{register}/{schema}
 - **WHEN** it is searched for any new file under `lib/Controller/` or `appinfo/routes.php` additions implementing object CRUD
 - **THEN** none exists — the only new PHP-adjacent artefact is the `IntegrationAccount` schema fragment
 
+@e2e exclude covered by tests/Unit/Settings/HrisApiPublicDeclarationTest.php::testTheDocumentedEndpointIsOpenRegistersAndAddsNoHumaniqRoute (phpunit): a declaration or documentation check, no browser needed
+
 #### Scenario: The documented endpoint matches the live one
 - **GIVEN** the README's "Public HRIS API" section
 - **WHEN** `GET /api/objects/humaniq/Vacancy` is called with a valid authenticated Nextcloud session or app password
@@ -54,10 +56,14 @@ humaniq's documentation SHALL describe Nextcloud app passwords (Settings › Per
 - **WHEN** it is searched for any schema or service implementing API-key issuance, scopes, or rate limiting
 - **THEN** none exists
 
+@e2e exclude covered by tests/Unit/Settings/HrisApiPublicDeclarationTest.php::testTheCatalogDoesNotGateTheApi (phpunit): a declaration or documentation check, no browser needed
+
 #### Scenario: Documentation names the real credential mechanism
 - **GIVEN** the README's "Public HRIS API" section
 - **WHEN** it describes how an external system authenticates
 - **THEN** it names Nextcloud app passwords issued via Settings › Personal › Security, not a custom humaniq-issued key
+
+@e2e exclude covered by tests/Unit/Settings/HrisApiPublicDeclarationTest.php::testTheDocumentationNamesTheRealCredentialMechanism (phpunit): a declaration or documentation check, no browser needed
 
 ### Requirement: An IntegrationAccount catalog SHALL record which external systems have HRIS access, for governance and audit, without enforcing that access (REQ-HRIS-003)
 
@@ -67,6 +73,8 @@ humaniq's documentation SHALL describe Nextcloud app passwords (Settings › Per
 - **GIVEN** the imported hrmq register
 - **WHEN** an `IntegrationAccount` object is created with `name`, `purpose`, `nextcloudUserId`, and `grantedSchemas`
 - **THEN** the object validates and `status` defaults to `actief`
+
+@e2e exclude covered by tests/Unit/Settings/HrisApiPublicDeclarationTest.php::testACatalogRecordValidatesAndDefaultsToActief (phpunit): a declaration or documentation check, no browser needed
 
 #### Scenario: The catalog does not gate the underlying API
 - **GIVEN** an `IntegrationAccount` with `status: ingetrokken` (revoked) and `grantedSchemas: ["Vacancy"]`
@@ -81,6 +89,8 @@ humaniq's documentation SHALL recommend, as the default starting grant for a new
 - **GIVEN** the README's recommended-subset guidance
 - **WHEN** it is read
 - **THEN** it names the same six schemas `humaniq-mcp-adoption`'s design.md allow-lists, with a direct reference to that change rather than a restated AVG analysis
+
+@e2e exclude covered by tests/Unit/Settings/HrisApiPublicDeclarationTest.php::testTheDocumentationCitesTheExistingClassification (phpunit): a declaration or documentation check, no browser needed
 
 #### Scenario: A wider grant is documented, not silently allowed
 - **GIVEN** the seeded `IntegrationAccount` example
@@ -100,6 +110,8 @@ humaniq's documentation SHALL recommend, as the default starting grant for a new
 - **GIVEN** the manifest after this change
 - **WHEN** an admin navigates to `Configuratie › Integraties`
 - **THEN** an `IntegrationAccounts` entry is present, and the top-level menu count is unchanged from ADR-001's frozen 9 (8 menus + Configuratie)
+
+@e2e exclude covered by tests/Unit/Settings/HrisApiPublicDeclarationTest.php::testIntegrationAccountsIsReachableFromTheIntegratiesSlot (phpunit): a declaration or documentation check, no browser needed
 
 ### Requirement: An integrator SHALL read and write HR records through the objects API with an app password (REQ-HRIS-006)
 
