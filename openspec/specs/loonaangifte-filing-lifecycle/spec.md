@@ -36,6 +36,7 @@ Digipoort wire transport is explicitly out of scope.
 - **THEN** the object's `status` ends as `verzonden` and the write carrying `verzenden` records `submittedDate`
 
 #### Scenario: Illegal jump is rejected
+@e2e exclude covered by tests/Unit/Settings/LoonaangifteFilingDeclarationTest.php::testConceptCannotJumpToVerzonden (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a filing in status `concept`
 - **WHEN** the `verzenden` action is attempted
 - **THEN** OpenRegister rejects the transition (no `concept→verzonden` edge)
@@ -52,11 +53,13 @@ The schema SHALL model tijdvakcode, aangiftenummer, betalingskenmerk and respons
 New properties on `LoonaangifteFiling`: `status` (enum `concept|klaargezet|bevestigd|verzonden`, default `concept`), `tijdvakcode` (string, pattern `^[67][0-9]{3}$`, nullable), `aangiftenummer` (string, nullable), `betalingskenmerk` (string, nullable), `responseStatus` (enum `geen|ontvangen-ok|afgekeurd`, default `geen`), `responseMessage` (string, nullable), `verzondenDoor` (string, nullable). Schema `version` bumped to `0.2.0`. Existing properties and `required` list unchanged.
 
 #### Scenario: Schema validates a complete NL filing
+@e2e exclude covered by tests/Unit/Settings/LoonaangifteFilingDeclarationTest.php::testACompleteDutchFilingValidatesAsConcept (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** the imported hrmq register
 - **WHEN** an object `{period: "2026-06", jurisdiction: "NL", filingType: "loonaangifte", tijdvak: "maand", tijdvakcode: "6060", deadline: "2026-07-31"}` is created
 - **THEN** creation succeeds and `status` is `concept`, `responseStatus` is `geen`
 
 #### Scenario: Malformed tijdvakcode rejected
+@e2e exclude covered by tests/Unit/Settings/LoonaangifteFilingDeclarationTest.php::testAMalformedTijdvakcodeIsRefused (phpunit): asserted from the declaration or the service, no browser needed
 - **WHEN** an object is written with `tijdvakcode: "ABC1"`
 - **THEN** OpenRegister schema validation rejects it (pattern mismatch)
 
@@ -67,6 +70,7 @@ The rule corpus SHALL gain three machine-checkable NL filing rules with the tijd
 `lib/Standards/rules/payroll.json` gains `nl-loonaangifte-tijdvakcode`, `nl-loonaangifte-deadline-derivation`, `nl-loonaangifte-deadline-alert` (all `domain: reporting`, `jurisdiction: NL`, `framework: nl-loonheffingen`, `machineCheckable: true`, `severity: mandatory`, sourced to Belastingdienst LH 210 2026 / AWR art. 19 with sourceUrl). `nl-loonaangifte-tijdvakcode` carries a `parameters` object with the 2026 code tables (`maand` prefix rule 60MM, the thirteen `vierweken` codes, `jaar: 6400`) so the annual re-issue is a data-only change.
 
 #### Scenario: Corpus stays loadable and versioned
+@e2e exclude covered by tests/Unit/Settings/LoonaangifteFilingDeclarationTest.php::testTheRulesAreEnforcedAndAnOverdueFilingIsMandatory (phpunit): asserted from the declaration or the service, no browser needed
 - **WHEN** `occ humaniq:rules:audit` runs after the corpus edit
 - **THEN** the RuleCatalogue loads without error and reports the three new rules as enforced (each has a CheckProvider method)
 
@@ -82,16 +86,19 @@ Three new check methods, each auto-discovered by the RuleEngine and jurisdiction
 > **Implementation note**: the shared `RuleEngine`/`Violation` model (lib/Standards/RuleEngine.php, lib/Standards/Violation.php) attaches one static `severity` to a rule id from the catalogue — it has no per-violation-instance severity. `nl-loonaangifte-deadline-alert` is catalogued as `severity: mandatory`, so every reported violation (both overdue and approaching-within-14-days) currently surfaces as `mandatory`; the prose distinction between "mandatory" (overdue) and "advisory" (approaching) is not yet differentiated in the emitted `Violation`. Splitting this would require either a fourth corpus rule (breaking this spec's three-rule cardinality) or a per-violation severity extension to the shared engine (used by all ~89 corpus rules) — tracked as a follow-up, not blocking.
 
 #### Scenario: Wrong tijdvakcode flagged
+@e2e exclude covered by tests/Unit/Standards/Checks/NlWageTaxFilingChecksTest.php::testTijdvakcodeInconsistentForWrongMaandCode (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a seeded filing `period: 2026-04, tijdvak: maand, tijdvakcode: 6050`
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** a `nl-loonaangifte-tijdvakcode` violation is reported for that object
 
 #### Scenario: Weekend deadline is NOT extended
+@e2e exclude covered by tests/Unit/Standards/Checks/NlWageTaxFilingChecksTest.php::testDeadlineDerivationRejectsWeekendExtension (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a filing for period `2026-01` with `deadline: 2026-03-02` (the Monday after Sat 28-02)
 - **WHEN** the audit runs
 - **THEN** a `nl-loonaangifte-deadline-derivation` violation is reported (expected `2026-02-28`)
 
 #### Scenario: Overdue unfiled filing raises mandatory violation
+@e2e exclude covered by tests/Unit/Settings/LoonaangifteFilingDeclarationTest.php::testTheRulesAreEnforcedAndAnOverdueFilingIsMandatory and tests/Unit/Standards/Checks/NlWageTaxFilingChecksTest.php::testDeadlineAlertOverdueUnfiledIsAViolation (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** the seed filing for period `2026-03` in status `concept` with `deadline: 2026-04-30`
 - **WHEN** the audit runs on any date after 2026-04-30
 - **THEN** a `nl-loonaangifte-deadline-alert` violation with mandatory severity is reported
@@ -103,6 +110,7 @@ The filing pages SHALL surface lifecycle actions and deadline KPIs.
 `src/manifest.json`: the `LoonaangifteFilings` index page lists `period`, `tijdvakcode`, `status`, `deadline`, `submittedDate`, `responseStatus` sorted by `deadline` ascending; the `LoonaangifteFilingDetail` page gains (a) a prominent widget surfacing at least Status and Deadline (implemented as a top-of-page `data` widget rather than a `stats-block`, since the vendored app-manifest-v2 schema's stat/stats-block `metric` only supports `count`/`sum` numeric aggregation and cannot echo a non-numeric enum/date field value — documented in the page's `_note`) and (b) a `lifecycleActions` widget exposing Klaarzetten / Bevestigen / Verzenden / Heropenen / Corrigeren, structured identically to `TimesheetDetail`'s lifecycleActions (real labels, no placeholder text). The manifest validates against app-manifest-v2 (`npm run check:manifest`).
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0
 
