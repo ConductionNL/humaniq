@@ -27,6 +27,7 @@ Close the MVP gap the `Application.aanbieden` transition's own docblock names ("
 - **THEN** `Application` validates at v0.3.0 and an object with `offerLetterFileId: null, offerSigningRequestId: null, offerSigningStatus: null` validates
 
 #### Scenario: Existing Applications are unaffected
+@e2e exclude covered by tests/Unit/Settings/EmployeeRelationsSeedTest.php::testTheExistingApplicationsStillValidateWithNullOfferFields (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** the three seeded Applications from `recruiting-ats-basic` (`application-voorbeeld-nieuw`/`-afgewezen`/`-aangenomen`)
 - **WHEN** the register import runs after this change
 - **THEN** all three still validate with the three new fields defaulting to null, and no existing field or transition is altered
@@ -180,6 +181,7 @@ Neither `requestSignature()` nor `syncSignatureStatus(?string $applicationId=nul
 - **THEN** `application-voorbeeld-aanbod` exists exactly once, and the three pre-existing seeded Applications are unchanged
 
 #### Scenario: Seed is ready for the new action
+@e2e exclude covered by tests/Unit/Settings/EmployeeRelationsSeedTest.php::testTheOfferSeedIsReadyForASignatureRequest (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a fresh import of the seed data
 - **WHEN** `occ humaniq:offer:request-signature --application application-voorbeeld-aanbod` is run with docudesk installed and a resolvable `aanbiedingsbrief` template
 - **THEN** the outcome is neither `usage-error` (the seed is correctly in status `aanbod`) nor blocked by stale idempotency state (all three new fields start null)

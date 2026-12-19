@@ -23,6 +23,7 @@
  * @spec openspec/specs/humaniq-employee-relations/spec.md
  * @spec openspec/specs/recruiting-vacancies/spec.md
  * @spec openspec/specs/fleet-bijtelling/spec.md
+ * @spec openspec/specs/offer-esign/spec.md
  */
 
 declare(strict_types=1);
@@ -185,4 +186,85 @@ class EmployeeRelationsSeedTest extends TestCase {
 			}
 		}
 	}//end testAVehicleAssetCarriesTheBijtellingFacts()
+	/**
+	 * A seed as the import saves it: without @self, each `@ref:<slug>` resolved to a uuid.
+	 *
+	 * @param array<string, mixed> $seed The seed object.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function asImported(array $seed): array {
+		$payload = array_diff_key($seed, ['@self' => true]);
+		foreach ($payload as $key => $value) {
+			if (is_string($value) === true && str_starts_with($value, '@ref:') === true) {
+				$payload[$key] = '5b1d3f4e-0000-4000-8000-000000000009';
+			}
+		}
+		return $payload;
+	}//end asImported()
+
+	/**
+	 * The seeded job applications by slug.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function seededApplications(): array {
+		$applications = [];
+		foreach ($this->seeds() as $seed) {
+			if (($seed['@self']['schema'] ?? null) === 'job-application') {
+				$applications[$seed['@self']['slug']] = $seed;
+			}
+		}
+		return $applications;
+	}//end seededApplications()
+
+	/**
+	 * Offer-esign "Existing Applications are unaffected": the three recruiting-ats-basic seeds still
+	 * validate, and the three offer fields are optional and nullable, so they read as null on them.
+	 *
+	 * @spec openspec/specs/offer-esign/spec.md
+	 *
+	 * @return void
+	 */
+	public function testTheExistingApplicationsStillValidateWithNullOfferFields(): void {
+		$schema = RegisterSchemaValidator::schema('job-application');
+		$fields = ['offerLetterFileId', 'offerSigningRequestId', 'offerSigningStatus'];
+		foreach ($fields as $field) {
+			self::assertNotContains($field, $schema['required']);
+			self::assertTrue($schema['properties'][$field]['nullable']);
+		}
+
+		$applications = $this->seededApplications();
+		foreach (['application-voorbeeld-nieuw', 'application-voorbeeld-afgewezen', 'application-voorbeeld-aangenomen'] as $slug) {
+			self::assertArrayHasKey($slug, $applications);
+			$payload = $this->asImported($applications[$slug]);
+			self::assertSame([], RegisterSchemaValidator::errors('job-application', $payload), $slug);
+			foreach ($fields as $field) {
+				self::assertNull(($payload[$field] ?? null), $slug . ' ' . $field);
+			}
+			$payload = array_merge($payload, array_fill_keys($fields, null));
+			self::assertSame([], RegisterSchemaValidator::errors('job-application', $payload), $slug . ' with explicit nulls');
+		}
+	}//end testTheExistingApplicationsStillValidateWithNullOfferFields()
+
+	/**
+	 * Offer-esign "Seed is ready for the new action": application-voorbeeld-aanbod sits in the one stage
+	 * OfferEsignService accepts (no usage-error) and carries the three offer fields as null, so the
+	 * idempotency pre-check finds no earlier attempt to block or supersede.
+	 *
+	 * @spec openspec/specs/offer-esign/spec.md
+	 *
+	 * @return void
+	 */
+	public function testTheOfferSeedIsReadyForASignatureRequest(): void {
+		$seed = $this->seededApplications()['application-voorbeeld-aanbod'];
+
+		$stage = (new \ReflectionClassConstant(\OCA\Humaniq\Service\OfferEsignService::class, 'REQUIRED_STAGE'))->getValue();
+		self::assertSame($stage, $seed['status']);
+		foreach (['offerLetterFileId', 'offerSigningRequestId', 'offerSigningStatus'] as $field) {
+			self::assertArrayHasKey($field, $seed);
+			self::assertNull($seed[$field]);
+		}
+		self::assertSame([], RegisterSchemaValidator::errors('job-application', $this->asImported($seed)));
+	}//end testTheOfferSeedIsReadyForASignatureRequest()
 }//end class
