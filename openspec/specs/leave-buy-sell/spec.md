@@ -82,6 +82,8 @@ reimplemented.
 - **THEN** `LeaveBuySellApprovalGuard` denies (delegating to `NoSelfApprovalGuard`) with the same
   message a self-approved `LeaveRequest` would receive
 
+@e2e exclude covered by tests/Unit/Lifecycle/LeaveBuySellApprovalGuardTest.php::testSelfApprovalDeniedViaDelegation (phpunit): a server-side rule with no screen of its own
+
 #### Scenario: A rejected request can be corrected and re-submitted
 - **GIVEN** a `LeaveTransaction` in status `rejected`
 - **WHEN** the employee corrects it and executes `submit`

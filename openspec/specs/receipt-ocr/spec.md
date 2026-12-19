@@ -109,11 +109,15 @@ For an `Expense` with a non-empty `receiptFile`, `ReceiptExtractionService` SHAL
 - **WHEN** extraction runs and successfully prefills `amount`/`vendor`
 - **THEN** `Expense.status` is still `"draft"` — the employee must still explicitly `submit` the claim
 
+@e2e exclude covered by tests/Unit/Service/ReceiptExtractionServiceTest.php::testExtractionNeverChangesExpenseStatusEvenWhenTheClaimIsInAnAdvancedState (phpunit): a server-side rule with no screen of its own
+
 #### Scenario: Low confidence does not block or auto-correct the write
 
 - **GIVEN** an extraction whose `overallConfidence` is low (e.g. 0.2)
 - **WHEN** the extracted fields are applied
 - **THEN** the low-confidence values are still written to the empty Expense fields (visible for review, `overallConfidence` recorded on `ReceiptExtraction`) and `Expense.status` is unaffected — no threshold in this leaf blocks the write or silently discards it
+
+@e2e exclude covered by tests/Unit/Service/ReceiptExtractionServiceTest.php::testLowConfidenceStillWritesTheEmptyFieldsAndDoesNotBlockTheSave (phpunit): a server-side rule with no screen of its own
 
 ### Requirement: An occ command SHALL trigger extraction, on demand or as a backlog (REQ-RCPT-006)
 
