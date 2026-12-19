@@ -263,6 +263,36 @@ final class RuleEngineTest extends TestCase {
 	}//end testHasMandatoryReflectsMandatorySeverity()
 
 	/**
+	 * The engine only decides: no guard class enforces its verdict, and no
+	 * code in lib/ calls hasMandatory() to refuse a write.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#scenario-the-engine-offers-a-decision-and-does-not-act-on-it
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#scenario-the-claim-matches-the-code
+	 */
+	public function testNoGuardActsOnTheVerdict(): void {
+		$lib = dirname(__DIR__, 3) . '/lib';
+		$this->assertFalse(class_exists('OCA\\Humaniq\\Lifecycle\\RuleComplianceGuard'));
+		$this->assertFileDoesNotExist($lib . '/Lifecycle/RuleComplianceGuard.php');
+
+		$callers = [];
+		$files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($lib, \FilesystemIterator::SKIP_DOTS));
+		foreach ($files as $file) {
+			if ($file->getExtension() !== 'php') {
+				continue;
+			}
+
+			$source = (string)file_get_contents($file->getPathname());
+			if (preg_match('/RuleEngine::hasMandatory\(\s*\$/', $source) === 1) {
+				$callers[] = substr($file->getPathname(), strlen($lib) + 1);
+			}
+		}
+
+		$this->assertSame([], $callers);
+	}//end testNoGuardActsOnTheVerdict()
+
+	/**
 	 * A late NL filing produces a mandatory violation, so hasMandatory() on the
 	 * engine's own output is true.
 	 *
