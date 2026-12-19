@@ -114,6 +114,8 @@ checked and carries no hash/chain code — nothing to drop.
 - **WHEN** `PayrollAuditVerificationService::verifyRun($runId)` runs
 - **THEN** it returns `valid: true` with `entriesVerified` covering the run's and its payslips' audit rows and `brokenAt: null`
 
+@e2e exclude covered by tests/Unit/Service/PayrollAuditVerificationServiceTest.php::testVerifyRunResolvesTheFullRowRangeAndDelegatesToAuditHashServiceUnmodified (phpunit): a verification service or audit rule with no screen of its own
+
 #### Scenario: A tampered audit row is detected
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/PayrollAuditVerificationServiceTest.php (testTamperedRowIsSurfacedUnmodifiedFromAuditHashService) (phpunit)
 - **GIVEN** a `PayrollRun` whose Payslip audit row was directly altered in the database after sealing
@@ -167,6 +169,8 @@ helper.
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** no `nl-engine-provenance-complete` violation is reported for that run's payslips
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlEngineChecksTest.php::testFreshlyGeneratedPayslipWithAConsistentSnapshotPasses (phpunit): a verification service or audit rule with no screen of its own
+
 #### Scenario: A payslip stripped of its snapshot violates
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlEngineChecksTest.php (testEnginePayslipStrippedOfItsSnapshotViolatesProvenance) (phpunit)
 - **GIVEN** an engine-produced payslip whose `engineInputSnapshot` was cleared to null directly
@@ -177,6 +181,8 @@ helper.
 - **GIVEN** the pre-existing seeded Payslip (null `payrollRunId`)
 - **WHEN** the audit runs
 - **THEN** no `nl-engine-provenance-complete` violation is reported for it — identical to its existing vacuous status under the other two engine rules
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlEngineChecksTest.php::testHandEnteredPayslipWithoutPayrollRunIdIsVacuouslyCompliantForProvenance (phpunit): a verification service or audit rule with no screen of its own
 
 ### Requirement: Retention for payroll audit data SHALL reuse avg-dsr's classifier; this capability SHALL add no new retention field or logic (REQ-AUDP-006)
 
