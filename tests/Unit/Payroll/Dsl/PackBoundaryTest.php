@@ -61,6 +61,23 @@ class PackBoundaryTest extends TestCase {
 	private const FORBIDDEN_CLASSES = ['ITimeFactory', 'IClientService', 'IClient', 'ClockInterface'];
 
 	/**
+	 * Imports the interpreter may have: its own namespace, the injected pack data and core value types.
+	 *
+	 * @var string[]
+	 */
+	private const ALLOWED_IMPORT_PREFIXES = [
+		'OCA\\Humaniq\\Payroll\\Dsl\\',
+		'OCA\\Humaniq\\Payroll\\TaxTables',
+		'OCA\\Humaniq\\Payroll\\PayPeriod',
+		'OCA\\Humaniq\\Payroll\\JurisdictionPack',
+		'OCA\\Humaniq\\Payroll\\StepHandlerRegistry',
+		'DateTimeImmutable',
+		'InvalidArgumentException',
+		'RuntimeException',
+		'Throwable',
+	];
+
+	/**
 	 * The PHP files under a directory of lib/, or matching a prefix there.
 	 *
 	 * @param string $relative Path under lib/.
@@ -153,4 +170,57 @@ class PackBoundaryTest extends TestCase {
 			self::assertSame([], array_values(array_intersect($this->scan($file)['names'], $packClasses)), basename($file) . ' names a pack class');
 		}
 	}//end testNoPackTakesPartInASickPayCalculation()
+
+	/**
+	 * Jurisdiction-packs "Evaluation cannot reach the network or the clock", the clock half of the
+	 * constructors: no interpreter file builds a DateTime without a date, which would read the clock.
+	 *
+	 * @spec openspec/specs/jurisdiction-packs/spec.md#REQ-JP-008
+	 *
+	 * @return void
+	 */
+	public function testNoDateTimeIsBuiltFromTheClock(): void {
+		$found = [];
+		foreach ($this->phpFiles('Payroll/Dsl') as $file) {
+			if (preg_match('/new\s+\\\\?DateTime(?:Immutable)?\s*\(\s*\)/', (string) file_get_contents($file)) === 1) {
+				$found[] = basename($file);
+			}
+		}
+
+		self::assertSame([], $found);
+	}//end testNoDateTimeIsBuiltFromTheClock()
+
+	/**
+	 * Jurisdiction-packs "Evaluation cannot reach the network or the clock", the AND clause: the only
+	 * external data are the injected tax tables and the supplied inputs, so the interpreter imports
+	 * nothing beyond its own classes, the pack data types and core value types.
+	 *
+	 * @spec openspec/specs/jurisdiction-packs/spec.md#REQ-JP-008
+	 *
+	 * @return void
+	 */
+	public function testTheOnlyExternalDataAreTheInjectedTablesAndInputs(): void {
+		$outside = [];
+		foreach ($this->phpFiles('Payroll/Dsl') as $file) {
+			$source = (string) file_get_contents($file);
+			preg_match_all('/^use\s+([A-Za-z0-9_\\\\]+)\s*;/m', $source, $matches);
+			foreach ($matches[1] as $import) {
+				$allowed = false;
+				foreach (self::ALLOWED_IMPORT_PREFIXES as $prefix) {
+					if (str_starts_with($import, $prefix) === true) {
+						$allowed = true;
+						break;
+					}
+				}
+
+				if ($allowed === false) {
+					$outside[] = basename($file) . ' uses ' . $import;
+				}
+			}
+
+			self::assertDoesNotMatchRegularExpression('/\\\\OCP?\\\\/', $source, basename($file) . ' names a Nextcloud class');
+		}
+
+		self::assertSame([], $outside);
+	}//end testTheOnlyExternalDataAreTheInjectedTablesAndInputs()
 }//end class

@@ -264,6 +264,7 @@ The interpreter SHALL perform no IO, no network access and no clock reads during
 - **THEN** the upload is rejected and the error names the depth bound that was exceeded
 
 #### Scenario: Evaluation cannot reach the network or the clock
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/Dsl/PackBoundaryTest.php (testTheInterpreterReadsNoClockNetworkOrFile, testNoDateTimeIsBuiltFromTheClock, testTheOnlyExternalDataAreTheInjectedTablesAndInputs) and tests/Unit/Payroll/Dsl/PredicateEvaluatorTest.php (testNoDateIsResolvedAgainstTheClock) (phpunit)
 - **GIVEN** any validated pack
 - **WHEN** the interpreter evaluates its chain
 - **THEN** no IO, network call or clock read occurs
