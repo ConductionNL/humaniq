@@ -78,6 +78,7 @@ the same row on recalculation.
 Rows: `exp-fixed-allowances` (humaniq matrix).
 
 #### Scenario: The WKR assessment sees the allowance
+@e2e exclude covered by PayrollExpenseFoldServiceTest::testAllowancesAreSplitListedAndProduceWkrRows (one 50.00 vrije-ruimte row referencing allowance:alw-free:2026-05) and ::testWkrRowsAreUpsertedOnTheirSourceReference (a recalculation updates the existing row) (phpunit)
 - **GIVEN** a free-margin allowance of 50.00 paid in 2026-05
 - **WHEN** an HR adviser opens the WKR declarations for 2026
 - **THEN** one row of 50.00 with category `vrije-ruimte` references that allowance and period,
