@@ -87,21 +87,25 @@ New auto-discovered provider `lib/Standards/Checks/NlOrgChecks.php` (implements 
 2. **`nl-org-unit-cycle`** (on `OrgUnit`) — walks the `parentUnitId` chain through the OrgUnit index carrying a visited set; violates when the walk re-enters a visited id (including a unit parented to itself). A dangling parent ends the walk without a violation (missing-node, not a cycle).
 
 #### Scenario: Incoherent dates flagged
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlOrgChecksTest.php (testIncoherentDatesViolate) (phpunit)
 - **GIVEN** the seed assignment `orgassignment-bakker-consultancy` with `startDate: 2026-06-01` and `endDate: 2026-05-01`
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** a `nl-org-assignment-consistency` violation is reported for that assignment
 
 #### Scenario: Active assignment on an inactive unit flagged
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlOrgChecksTest.php (testActiveAssignmentOnInactiveUnitViolates) (phpunit)
 - **GIVEN** an OrgAssignment with no `endDate` whose referenced OrgUnit has `active: false`
 - **WHEN** the audit runs
 - **THEN** a `nl-org-assignment-consistency` violation is reported
 
 #### Scenario: Ended assignment on an inactive unit passes
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlOrgChecksTest.php (testEndedAssignmentOnInactiveUnitSatisfied) (phpunit)
 - **GIVEN** an OrgAssignment with coherent dates and an `endDate` in the past, referencing an OrgUnit with `active: false`
 - **WHEN** the audit runs
 - **THEN** no `nl-org-assignment-consistency` violation is reported for it (historical placements may point at retired units)
 
 #### Scenario: Parent cycle flagged on every unit in the cycle
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/RuleAuditServiceTest.php (testTwoNodeUnitCycleIsFlaggedForBothUnitsThroughAudit) (phpunit)
 - **GIVEN** OrgUnit A with `parentUnitId` = B and OrgUnit B with `parentUnitId` = A
 - **WHEN** the audit runs
 - **THEN** a `nl-org-unit-cycle` violation is reported for both A and B
@@ -152,6 +156,7 @@ Seed data SHALL provide the example hierarchy and one deliberately inconsistent 
 - **THEN** the three units and three assignments exist exactly once
 
 #### Scenario: Exactly one seeded org violation
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/RuleAuditServiceTest.php (testSeededOrgDataFlagsExactlyOneAssignmentConsistencyViolation, testSeededOrgDataHasNoUnitCycleViolations) (phpunit)
 - **GIVEN** the seeded data
 - **WHEN** the audit runs
 - **THEN** exactly one `nl-org-assignment-consistency` violation (the bakker placement) and zero `nl-org-unit-cycle` violations are reported, and no pre-existing check regresses

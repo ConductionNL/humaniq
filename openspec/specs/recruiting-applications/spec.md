@@ -74,21 +74,25 @@ Each predicate is side-effect free and keyed by its corpus rule id.
 - **THEN** a `nl-ats-retentie-verlopen` violation with mandatory severity is reported for that object
 
 #### Scenario: Correct derivation passes
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAtsChecksTest.php (testDerivatieCorrectFourWeekOffsetPasses) (phpunit)
 - **GIVEN** the same seed application (expiry exactly rejectedDate + 28 days)
 - **WHEN** the audit runs
 - **THEN** no `nl-ats-retentie-derivatie` violation is reported for that object
 
 #### Scenario: Wrong derivation flagged
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAtsChecksTest.php (testDerivatieWrongOffsetIsAViolation) (phpunit)
 - **GIVEN** an Application with `status: afgewezen`, `rejectedDate: 2026-06-01`, `talentPoolOptIn: false` and `retentionExpiryDate: 2026-07-15`
 - **WHEN** the audit runs
 - **THEN** a `nl-ats-retentie-derivatie` violation is reported (expected 2026-06-29)
 
 #### Scenario: Talent-pool consent extends retention to one year
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAtsChecksTest.php (testDerivatieCorrectOneYearOptInOffsetPasses, testVerlopenFutureRetentionExpiryDateIsNotAViolation) (phpunit)
 - **GIVEN** an Application with `status: afgewezen`, `rejectedDate: 2026-06-01`, `talentPoolOptIn: true` and `retentionExpiryDate: 2027-06-01`
 - **WHEN** the audit runs on 2026-07-12
 - **THEN** no ATS-rule violation is reported for that object (derivation matches the 365-day opt-in offset; expiry lies in the future)
 
 #### Scenario: Active application passes vacuously
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAtsChecksTest.php (testActiveApplicationPassesBothChecksVacuously) (phpunit)
 - **GIVEN** the seed application `application-voorbeeld-nieuw` (status `nieuw`, no retention fields)
 - **WHEN** the audit runs
 - **THEN** no ATS-rule violation is reported for that object

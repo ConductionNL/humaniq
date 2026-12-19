@@ -70,6 +70,7 @@ cost-centre lookup.
   2026-05-04
 
 #### Scenario: A manager may not approve their own hours
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Lifecycle/NoSelfApprovalGuardTest.php (testDeniesWhenTheClaimantsAccountIsTheActingUser) (phpunit)
 
 - **GIVEN** a submitted Timesheet whose `employeeId` resolves to the acting user
 - **WHEN** the acting user attempts the `approve` transition
@@ -111,24 +112,28 @@ already-approved timesheet — SHALL NOT emit. A status change into `approved` o
 schema other than `Timesheet` SHALL NOT emit this event.
 
 #### Scenario: A submitted→approved timesheet emits the event
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/TimeEntryEventServiceTest.php (testSubmittedToApprovedEmitsEvent) (phpunit)
 
 - GIVEN a `Timesheet` at status `submitted`
 - WHEN it transitions to `approved`
 - THEN exactly one `nl.conduction.hrmq.timeentry.approved` CloudEvent is dispatched through OpenRegister's WebhookService
 
 #### Scenario: An unapproved change emits nothing
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/TimeEntryEventServiceTest.php (testUnapprovedTransitionDoesNotEmit) (phpunit)
 
 - GIVEN a `Timesheet` transitioning `draft → submitted`
 - WHEN the change is saved
 - THEN no `nl.conduction.hrmq.timeentry.approved` event is dispatched
 
 #### Scenario: Re-saving an already-approved timesheet does not re-emit
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/TimeEntryEventServiceTest.php (testAlreadyApprovedDoesNotReEmit) (phpunit)
 
 - GIVEN a `Timesheet` already at status `approved`
 - WHEN it is saved again (still `approved`)
 - THEN no event is dispatched (the emit is bound to the approval edge, idempotent)
 
 #### Scenario: Approval on a non-Timesheet schema does not emit
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/TimeEntryEventServiceTest.php (testNonTimesheetSchemaDoesNotEmit) (phpunit)
 
 - GIVEN a non-`Timesheet` object transitioning into a status `approved`
 - WHEN the change is saved
@@ -174,6 +179,7 @@ grow an entries array in this change.
   (neither empty)
 
 #### Scenario: The envelope is a valid CloudEvents 1.0 shape
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/TimeEntryEventServiceTest.php (testBuildApprovedEventEnvelope) (phpunit)
 
 - GIVEN any approved `Timesheet`
 - WHEN the event is built

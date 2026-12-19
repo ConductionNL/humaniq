@@ -67,6 +67,7 @@ For each Interview with `status: scheduled`, `InterviewCalendarService` upserts 
 - **THEN** the same UID's event now reflects the new DTSTART/DTEND and the calendar still contains exactly one `hrmq-interview-{uuid}` object
 
 #### Scenario: Second consecutive sync with no changes is a no-op
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/InterviewCalendarServiceTest.php (testSecondConsecutiveSyncIsANoOp) (phpunit)
 - **GIVEN** a scheduled Interview whose event already matches its current fields exactly
 - **WHEN** the sync runs twice in a row
 - **THEN** the second run reports `unchanged` for that Interview and issues no create/update call
@@ -83,6 +84,7 @@ The sync deletes the calendar object of any Interview whose `status` is `cancell
 - **THEN** the `hrmq-interview-{uuid}` calendar object is deleted and the Interview's own record is retained (not deleted from the register)
 
 #### Scenario: Completing an Interview leaves its event in place
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/InterviewCalendarServiceTest.php (testCompletingLeavesTheEventInPlace) (phpunit)
 - **GIVEN** a scheduled Interview whose event exists on the calendar
 - **WHEN** its status transitions to `completed` and the sync runs
 - **THEN** the calendar object is left unchanged and is not deleted
@@ -101,11 +103,13 @@ The interview SHALL show the candidate's name and the role, and SHALL NOT show t
 Events render SUMMARY exactly `Sollicitatiegesprek — {candidateName} ({vacancyTitle})`, resolved from the referenced Application and its Vacancy, falling back to `Sollicitatiegesprek — kandidaat` when the Application cannot be resolved. The interviewers are the event's attendees and the candidate never is (REQ-INTV-010). No event of any Interview carries the referenced Application's `email`, `phone`, `cvFile`, `motivation`, `talentPoolOptIn`, `rejectedDate`, or `retentionExpiryDate` in any ICS property — the loading path (`InterviewRepository::loadApplicationIndex()`) never reads those fields into memory at all.
 
 #### Scenario: Summary carries name and role, nothing else from the Application
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/InterviewCalendarServiceTest.php (testSummaryCarriesNameAndRoleNothingElseFromApplication) (phpunit)
 - **GIVEN** a scheduled Interview for an Application with `candidateName: "Sam de Vries"`, `email`, `phone`, and `motivation` all populated, for a Vacancy titled "Backend Developer"
 - **WHEN** its event is rendered
 - **THEN** the ICS SUMMARY is `Sollicitatiegesprek — Sam de Vries (Backend Developer)` and no property anywhere in the ICS contains the email, phone, or motivation text
 
 #### Scenario: Unresolvable Application falls back safely
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/InterviewCalendarServiceTest.php (testUnresolvableApplicationFallsBackSafely) (phpunit)
 - **GIVEN** a scheduled Interview whose `applicationId` no longer resolves to an Application
 - **WHEN** its event is rendered
 - **THEN** the SUMMARY is `Sollicitatiegesprek — kandidaat` and no raw id or uuid appears in the SUMMARY
