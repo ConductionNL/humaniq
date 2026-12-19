@@ -100,6 +100,7 @@ catalogue rule id — a predicate that answers to no catalogued rule produces a
 finding nothing can explain.
 
 #### Scenario: Adding a domain does not modify the engine
+@e2e exclude covered by tests/Unit/Standards/RuleEngineTest.php::testANewProviderFileIsDiscoveredWithoutChangingTheEngine (phpunit): every CheckProvider file in lib/Standards/Checks/ is discovered by the engine, its checks reach the registry, and RuleEngine.php names no provider class
 
 - GIVEN a new provider file under `lib/Standards/Checks/`
 - WHEN the engine runs
