@@ -554,6 +554,30 @@ class CompAdjustmentServiceTest extends TestCase {
 	}//end testEffectuateCycleBatchesEveryAdjustmentInTheCycle()
 
 	/**
+	 * An approved adjustment dated next month: the preview lists it as not
+	 * due, and effectuating the cycle today leaves it approved, unwritten.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md
+	 */
+	public function testAnAdjustmentDueNextMonthStaysApprovedAndPreviewsAsNotDue(): void {
+		$nextMonth = gmdate('Y-m-d', strtotime('first day of next month'));
+		[$service, $fake] = $this->service($this->fixture(['effectiveDate' => $nextMonth]));
+
+		$preview = $service->effectuateCycle('cycle-1', null, true);
+		$this->assertCount(1, $preview);
+		$this->assertSame('adj-1', $preview[0]['adjustmentId']);
+		$this->assertSame('refused-not-due', $preview[0]['status']);
+
+		$outcomes = $service->effectuateCycle('cycle-1');
+		$this->assertSame('refused-not-due', $outcomes[0]['status']);
+		$this->assertSame([], $fake->saved, 'Nothing is written, so the adjustment stays approved.');
+		$this->assertSame('approved', $fake->rowsBySchema['CompAdjustment'][0]['status']);
+
+	}//end testAnAdjustmentDueNextMonthStaysApprovedAndPreviewsAsNotDue()
+
+	/**
 	 * A blank id and an id that does not resolve both fail without a write.
 	 *
 	 * @return void

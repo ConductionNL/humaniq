@@ -84,6 +84,7 @@ Rows: `ppl-bulk-mutations` (humaniq matrix).
   adjustments are `effective`
 
 #### Scenario: An adjustment that is not due stays untouched
+@e2e exclude covered by tests/Unit/Service/CompAdjustmentServiceTest.php::testAnAdjustmentDueNextMonthStaysApprovedAndPreviewsAsNotDue (phpunit): the cycle preview lists the next-month adjustment as refused-not-due and effectuating today writes nothing, so it stays approved
 - **GIVEN** one approved adjustment with an effective date next month
 - **WHEN** the cycle is effectuated today
 - **THEN** that adjustment stays `approved` and the preview lists it as not due
