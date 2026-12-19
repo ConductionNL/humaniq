@@ -57,13 +57,19 @@ Everything else about the schema — its properties, their types, the enums, the
 - **WHEN** the fragments under `lib/Settings/register.d/` are deep-merged and imported
 - **THEN** the `GeneratedDocument` schema exists in the hrmq register and an object `{documentType: "arbeidsovereenkomst", employeeId: "<uuid>", status: "pending"}` validates
 
+@e2e exclude covered by tests/Unit/Settings/DocudeskDocumentsDeclarationTest.php::testTheFragmentDeclaresTheDocumentWithItsRequiredFields (phpunit): a register declaration or source scan, no browser needed
+
 #### Scenario: Loonstrook documents now validate
 - **WHEN** a `GeneratedDocument` is written with `{documentType: "loonstrook", employeeId: "<uuid>", payslipId: "<uuid>", status: "generated"}`
 - **THEN** it validates (the pre-extension enum rejection of `loonstrook` is superseded by payslip-pdf-docudesk)
 
+@e2e exclude covered by tests/Unit/Settings/DocudeskDocumentsDeclarationTest.php::testLoonstrookDocumentsValidate (phpunit): a register declaration or source scan, no browser needed
+
 #### Scenario: Unknown documentType still rejected
 - **WHEN** a `GeneratedDocument` is written with `documentType: "kerstkaart"`
 - **THEN** OpenRegister schema validation rejects it (the enum stays closed; it was extended, not opened)
+
+@e2e exclude covered by tests/Unit/Settings/DocudeskDocumentsDeclarationTest.php::testAnUnknownDocumentTypeIsRejectedByTheClosedEnum (phpunit): a register declaration or source scan, no browser needed
 
 ### Requirement: `HrDocumentService` SHALL invoke docudesk's renderer same-instance and duck-typed (REQ-HDD-002)
 
@@ -83,6 +89,8 @@ Everything else about the schema — its properties, their types, the enums, the
 - **GIVEN** the service implementation
 - **WHEN** scanned for HTTP clients (`IClientService`, curl, guzzle) targeting docudesk
 - **THEN** none exist — the only channel is the DI container resolve of docudesk's PHP services
+
+@e2e exclude covered by tests/Unit/Settings/DocudeskDocumentsDeclarationTest.php::testNoServiceTalksToDocudeskOverHttp (phpunit): a register declaration or source scan, no browser needed
 
 ### Requirement: Template selection SHALL be config-first, discovery-second, and fail closed (REQ-HDD-003)
 
