@@ -131,6 +131,7 @@ Both `requestSignature()` and `syncSignatureStatus()` SHALL treat an uninstalled
 Neither `requestSignature()` nor `syncSignatureStatus(?string $applicationId=null): array` SHALL write `Application.status` or invoke the `aannemen` lifecycle transition, regardless of the observed `offerSigningStatus` — including `COMPLETED`. `syncSignatureStatus()` SHALL be a read-only poll: for each target Application it SHALL call `SigningService::getRequest($requestId)` (no authenticated session required — read-only, unlike the write methods) and write ONLY the returned `status` onto `offerSigningStatus`; a `getRequest()` failure (e.g. not-found) SHALL be logged and leave the Application's fields unchanged rather than throwing. Hiring stays an explicit, separate HR action.
 
 #### Scenario: Completed signature does not auto-hire
+@e2e exclude covered by OfferEsignServiceTest::testSyncSignatureStatusNeverAdvancesApplicationStatusEvenOnCompleted (phpunit)
 - **GIVEN** an Application in status `aanbod` with `offerSigningRequestId` set
 - **WHEN** `syncSignatureStatus()` observes the docudesk request has reached `COMPLETED`
 - **THEN** `Application.offerSigningStatus` becomes `COMPLETED` but `Application.status` remains `aanbod` — no `aannemen` transition is executed
