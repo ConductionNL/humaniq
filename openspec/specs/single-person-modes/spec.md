@@ -38,6 +38,8 @@ top-level menu SHALL be introduced to represent the mode — it SHALL live as a 
 - **WHEN** it is read after this change ships
 - **THEN** `mode` resolves to `standard`
 
+@e2e exclude covered by tests/Unit/Service/AdministrationServiceTest.php::testActiveAdministrationModeDefaultsToStandardForLegacyAdministratie (phpunit): asserted from the declaration or the service, no browser needed
+
 #### Scenario: An administratie can be switched to dga_single_person
 - **GIVEN** an `Administration` record
 - **WHEN** an admin sets `mode: dga_single_person` and saves
@@ -63,16 +65,22 @@ resolved mode SHALL be exposed to `visibleIf` predicates as `manifest.runtime.us
 - **THEN** `activeAdministrationMode` initial state is `standard` (or absent, resolving to the same default), and
   no `visibleIf` predicate keyed on `administrationMode` hides a menu entry for this caller
 
+@e2e exclude covered by tests/Unit/Controller/PageControllerTest.php::testIndexStampsStandardModeButNoIdWhenNoActiveAdministration (phpunit): asserted from the declaration or the service, no browser needed
+
 #### Scenario: Switching administratie updates the stamped mode on next load
 - **GIVEN** a caller whose active administratie is a `standard` one
 - **WHEN** they switch their active administratie to one with `mode: dga_single_person` and reload
 - **THEN** `activeAdministrationMode` initial state is `dga_single_person` on the next page load
+
+@e2e exclude covered by tests/Unit/Controller/PageControllerTest.php::testIndexStampsBothActiveAdministrationIdAndMode (phpunit): asserted from the declaration or the service, no browser needed
 
 #### Scenario: The context endpoint reports mode per administratie
 - **GIVEN** a caller with `AdministrationAccess` to two administraties, one `standard` and one
   `eenmanszaak_no_payroll`
 - **WHEN** they call `GET /api/administration/context`
 - **THEN** the response's `administrations` array carries the correct `mode` value for each entry
+
+@e2e exclude covered by tests/Unit/Service/AdministrationServiceTest.php::testAccessibleAdministrationsCarryResolvedMode (phpunit): asserted from the declaration or the service, no browser needed
 
 ### Requirement: Multi-person-only menu surfaces SHALL hide when the active administratie's mode is not standard (REQ-SPM-003)
 
@@ -89,11 +97,15 @@ whenever `manifest.runtime.user.administrationMode` is not `standard`. `Medewerk
   `TeamVerlofgoedkeuring`, `ExpenseApproval`, `TeamDeclaratiegoedkeuring`, and the `PlanningGroup` entries do not
   appear, while `Employees` and `EmploymentContracts` do
 
+@e2e exclude covered by tests/Unit/Manifest/MenuModeVisibilityTest.php::testSinglePersonModeHidesOrgChartAndTeamApprovalMenus (phpunit): asserted from the declaration or the service, no browser needed
+
 #### Scenario: A standard caller sees every existing menu entry unchanged
 - **GIVEN** a caller whose active administratie has `mode: standard` (or no `mode` set)
 - **WHEN** the app navigation renders
 - **THEN** every menu entry present before this change still renders — no regression for the existing
   multi-employee fixtures
+
+@e2e exclude covered by tests/Unit/Manifest/MenuModeVisibilityTest.php::testStandardModeSeesEveryMultiPersonEntry (phpunit): asserted from the declaration or the service, no browser needed
 
 ### Requirement: Payroll-run generation surfaces SHALL additionally hide under eenmanszaak_no_payroll mode only (REQ-SPM-004)
 
@@ -107,11 +119,15 @@ receives one monthly `loon` payment through the existing payroll engine.
 - **WHEN** the app navigation renders
 - **THEN** no `PayrollGroup` child entry and no `ProformaPayslipMenu` entry appears
 
+@e2e exclude covered by tests/Unit/Manifest/MenuModeVisibilityTest.php::testNoPayrollModeHidesPayrollMenus (phpunit): asserted from the declaration or the service, no browser needed
+
 #### Scenario: A dga_single_person caller still sees Salarissen
 - **GIVEN** a caller whose active administratie has `mode: dga_single_person`
 - **WHEN** the app navigation renders
 - **THEN** the `PayrollGroup` entries (including `Payslips`, `PayrollRuns`) and `ProformaPayslipMenu` remain
   visible
+
+@e2e exclude covered by tests/Unit/Manifest/MenuModeVisibilityTest.php::testSinglePersonModeStillSeesPayroll (phpunit): asserted from the declaration or the service, no browser needed
 
 ### Requirement: A recommended-severity check SHALL flag employee-count drift on a dga_single_person administratie, never block it (REQ-SPM-005)
 
