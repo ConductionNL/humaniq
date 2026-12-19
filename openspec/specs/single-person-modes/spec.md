@@ -41,6 +41,7 @@ top-level menu SHALL be introduced to represent the mode — it SHALL live as a 
 @e2e exclude covered by tests/Unit/Service/AdministrationServiceTest.php::testActiveAdministrationModeDefaultsToStandardForLegacyAdministratie (phpunit): asserted from the declaration or the service, no browser needed
 
 #### Scenario: An administratie can be switched to dga_single_person
+@e2e exclude covered by tests/Unit/Settings/AdministrationModeDeclarationTest.php::testAnAdministrationValidatesInDgaSinglePersonMode (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an `Administration` record
 - **WHEN** an admin sets `mode: dga_single_person` and saves
 - **THEN** the record validates against the schema and `mode` reads back as `dga_single_person`
@@ -183,6 +184,7 @@ SHALL expose a `MijnGebruikelijkLoon` self-service page under `MijnHrGroup`, `vi
 - **THEN** `met` is `true` (the existing `NlDgaChecks` vacuous-when-justified rule applies unchanged)
 
 #### Scenario: A non-DGA caller and a caller with no Employee record get the same not-a-DGA answer
+@e2e exclude covered by tests/Unit/Controller/PayrollControllerDgaStatusTest.php::testNonDgaEmployeeReturnsIdenticalAnswer and tests/Unit/Settings/AdministrationModeDeclarationTest.php::testTheDgaWarningBannerStaysHiddenForTheNotDgaAnswer (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** two callers — one with no `Employee` record linked via `nextcloudUserId`, one with an `Employee`
   record where `isDga` is `false`
 - **WHEN** either calls `GET /api/payroll/dga-status`
