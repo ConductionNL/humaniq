@@ -135,10 +135,14 @@ Rows: `plt-setup-wizard` (humaniq matrix).
 - **WHEN** they post to `/api/setup/action/format-disk`
 - **THEN** the reply is 404 with `success: false`
 
+@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testUnknownActionIs404 (phpunit): an endpoint or service rule asserted without a browser
+
 #### Scenario: An unknown dataset is not stored
 - **GIVEN** an administrator
 - **WHEN** they post `demo_dataset: other` to `/api/setup/config`
 - **THEN** the reply is 400 and the stored pick is unchanged
+
+@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testAnUnknownDatasetIsRefusedRatherThanStored (phpunit): an endpoint or service rule asserted without a browser
 
 ### Requirement: Each example data card loads itself
 
@@ -225,6 +229,8 @@ Rows: `plt-template-store` (humaniq matrix). Board: `humaniq/HuSetUp`, step Sjab
 - **WHEN** the wizard reads the setup status again
 - **THEN** the step reads done and the wizard does not reopen over the app
 
+@e2e exclude covered by tests/Unit/Service/Setup/SetupTemplatesTest.php::testSkippingIsRecordedAsAnAnswer and tests/Unit/Controller/SetupControllerTest.php::testStatusReportsTheTemplatesStepDoneOnceAnswered (phpunit): an endpoint or service rule asserted without a browser
+
 ### Requirement: The page carries the setup status for an administrator (REQ-FTS-012)
 
 The app page SHALL carry, for an administrator, the same document `GET /api/setup/status` answers,
@@ -285,6 +291,8 @@ step Administraties.
 - **WHEN** they post an entry with a name and no loonheffingennummer
 - **THEN** the reply is 400 with `success: false` and no object is created
 
+@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testARefusedAdministrationListCreatesNothing and tests/Unit/Service/Setup/SetupAdministrationsTest.php::testABadEntryRefusesTheList (phpunit): an endpoint or service rule asserted without a browser
+
 ### Requirement: The Werkwijze step SHALL set the mode of the wizard's administrations (REQ-FTS-009)
 
 The `working-mode` step SHALL offer three cards: Organisatie met personeel, Eenmanszaak and
@@ -302,10 +310,14 @@ Rows: `plt-setup-wizard` (humaniq matrix). Board: `humaniq/HuSetUp`, step Werkwi
 - **THEN** that administration's `mode` reads `dga_single_person` and the team-only menu
   surfaces hide (REQ-SPM-003)
 
+@e2e exclude covered by tests/Unit/Service/Setup/SetupAdministrationsTest.php::testTheModeIsWrittenOnTheWizardsAdministrations, tests/Unit/Controller/SetupControllerTest.php::testAKnownModeIsStoredAndWrittenOnTheAdministrations and tests/Unit/Manifest/MenuModeVisibilityTest.php::testSinglePersonModeHidesOrgChartAndTeamApprovalMenus (phpunit): an endpoint or service rule asserted without a browser
+
 #### Scenario: An unknown mode is not stored
 - **GIVEN** an administrator
 - **WHEN** they post `working_mode: franchise` to `/api/setup/config`
 - **THEN** the reply is 400 and no administration's mode changes
+
+@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testAnUnknownModeIsNotStoredAndChangesNoAdministration (phpunit): an endpoint or service rule asserted without a browser
 
 ### Requirement: The Taal step SHALL set humaniq's fallback language (REQ-FTS-010)
 

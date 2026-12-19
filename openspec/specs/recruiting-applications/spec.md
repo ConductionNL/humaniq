@@ -38,6 +38,8 @@ automatic deletion job are explicitly out of scope.
 - **WHEN** `screenen`, `uitnodigen`, `aanbieden` and `aannemen` are executed in order via the OpenRegister lifecycle endpoint
 - **THEN** the object's `status` is `aangenomen` and no further transition is offered (terminal)
 
+@e2e exclude covered by tests/Unit/Settings/ApplicationLifecycleDeclarationTest.php::testTheApplicationWalksThePipelineToHire (phpunit): a lifecycle and manifest declaration, asserted without a browser
+
 #### Scenario: Rejection stamps the retention clock
 - **GIVEN** an Application in status `screening` with `talentPoolOptIn: false`
 - **WHEN** `afwijzen` is executed with the carrying write setting `rejectedDate` and `retentionExpiryDate` (= rejectedDate + 28 days)
@@ -48,9 +50,13 @@ automatic deletion job are explicitly out of scope.
 - **WHEN** the `aannemen` action is attempted
 - **THEN** OpenRegister rejects the transition (`aannemen` is only declared from `aanbod`)
 
+@e2e exclude covered by tests/Unit/Settings/ApplicationLifecycleDeclarationTest.php::testAannemenIsOnlyDeclaredFromAanbod (phpunit): a lifecycle and manifest declaration, asserted without a browser
+
 #### Scenario: No separate Candidate entity
 - **WHEN** the schemas of the hrmq register fragments in `lib/Settings/register.d/` are enumerated
 - **THEN** no `Candidate` (or equivalent standalone candidate-PII) schema exists — the candidate's name, email, phone, CV reference and motivation are properties of `Application` only
+
+@e2e exclude covered by tests/Unit/Settings/ApplicationLifecycleDeclarationTest.php::testThereIsNoSeparateCandidateEntity (phpunit): a lifecycle and manifest declaration, asserted without a browser
 
 ### Requirement: The rule corpus SHALL gain two machine-checkable AVG-retention rules in a new `privacy.json` (REQ-RCA-002)
 
@@ -110,15 +116,20 @@ Each predicate is side-effect free and keyed by its corpus rule id.
 - **WHEN** the user executes Screenen
 - **THEN** the page reflects status `screening` and offers Uitnodigen and Afwijzen
 
+@e2e exclude covered by tests/Unit/Settings/ApplicationLifecycleDeclarationTest.php::testTheDetailPageOffersExactlyTheDeclaredEdges (phpunit): a lifecycle and manifest declaration, asserted without a browser
+
 #### Scenario: No invented edges
 - **WHEN** the manifest's `lifecycleActions.transitions` for `ApplicationDetail` are compared to the `x-openregister-lifecycle` in `lib/Settings/register.d/hr-ats.json`
 - **THEN** they match action-for-action (`screenen`/`uitnodigen`/`aanbieden`/`aannemen`/`afwijzen`, same from/to) with no additional action
+
+@e2e exclude covered by tests/Unit/Settings/ApplicationLifecycleDeclarationTest.php::testTheDetailPageOffersExactlyTheDeclaredEdges (phpunit): a lifecycle and manifest declaration, asserted without a browser
 
 ### Requirement: Seed data SHALL exercise a fresh application, an expired rejection, and a hire (REQ-RCA-005)
 
 `lib/Settings/register.d/hr-seed.json` SHALL gain the three Application objects from design.md, all referencing `vacancy-vue-developer` and carrying placeholder PII only — the seeds are obvious placeholders (Voorbeeld names, `example.org` addresses, nil-UUID file refs): `application-voorbeeld-nieuw` (Jan Voorbeeld, `voorbeeld@example.org`, status `nieuw`, cvFile nil UUID), `application-voorbeeld-afgewezen` (status `afgewezen`, rejectedDate `2026-06-01`, retentionExpiryDate `2026-06-29` — exact +28-day derivation, past the reference audit date → the mandatory violation), `application-voorbeeld-aangenomen` (status `aangenomen`, no retention fields).
 
 #### Scenario: Idempotent seed
+@e2e exclude covered by SeedIdempotencyTest::testEverySeedObjectCarriesASchemaAndASlug and ::testNoSlugIsSeededTwiceForOneSchema (OpenRegister's seed import finds each seed by schema + slug, so a second run updates instead of creating) (phpunit)
 - **WHEN** the register Repair import runs twice
 - **THEN** the three applications exist exactly once
 

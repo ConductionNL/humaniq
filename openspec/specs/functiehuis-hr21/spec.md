@@ -157,7 +157,7 @@ against a `caoSchaalVerified: true` normfunctie (the violation branch). Every pr
 `EmploymentContract` SHALL keep `normfunctieId` unset (null).
 
 #### Scenario: Idempotent seed
-
+@e2e exclude covered by SeedIdempotencyTest::testEverySeedObjectCarriesASchemaAndASlug and ::testNoSlugIsSeededTwiceForOneSchema (OpenRegister's seed import finds each seed by schema + slug, so a second run updates instead of creating) (phpunit)
 - **WHEN** the register Repair import runs twice
 - **THEN** the `Normfunctie` rows and both new `EmploymentContract` seeds exist exactly once
 

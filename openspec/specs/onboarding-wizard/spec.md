@@ -45,6 +45,8 @@ are explicitly out of scope.
 - **WHEN** an object is written with `status: "not-a-status"`
 - **THEN** OpenRegister schema validation rejects it (enum mismatch)
 
+@e2e exclude covered by tests/Unit/Settings/OnboardingDetailDeclarationTest.php::testTheStatusIsAClosedEnumDefaultingToAangenomen (phpunit): a register or manifest declaration asserted without a browser
+
 ### Requirement: `Onboarding` SHALL carry a declarative lifecycle `aangenomen → … → afgerond` with `annuleren` from every pre-`afgerond` state (REQ-OBW-002)
 
 `configuration.x-openregister-lifecycle` on the schema declares `field: status`, `initial: aangenomen`, `terminal: [afgerond, geannuleerd]`, and transitions `contract_bevestigen` (aangenomen→contract_getekend), `gegevens_valideren` (contract_getekend→gegevens_gevalideerd), `gereed_melden` (gegevens_gevalideerd→gereed_eerste_werkdag), `starten` (gereed_eerste_werkdag→proeftijd_lopend), `afronden` (proeftijd_lopend→afgerond), `annuleren` (aangenomen|contract_getekend|gegevens_gevalideerd|gereed_eerste_werkdag|proeftijd_lopend→geannuleerd). Each forward transition's description documents its checklist gate (`contract_bevestigen`: contractSigned; `gegevens_valideren`: bsnValidated + ibanVerified; `gereed_melden`: widCheckDone + itProvisioned + pensioenAangemeld). **No transition carries a `requires:` guard** — gate enforcement stays in the audit rules because the active `humaniq-rule-compliance-enforcement` change owns write-time guard wiring for compliance-checked schemas.
@@ -136,6 +138,8 @@ New auto-discovered provider `lib/Standards/Checks/NlOnboardingChecks.php` (impl
 - **WHEN** the user executes Contract bevestigen
 - **THEN** the page reflects status `contract_getekend` and offers Gegevens valideren
 
+@e2e exclude covered by tests/Unit/Settings/OnboardingDetailDeclarationTest.php::testTheDetailPageDrivesTheLifecycleFromAangenomen (phpunit): a register or manifest declaration asserted without a browser
+
 #### Scenario: Menu group tuple matches the coordination pin
 - **WHEN** the merged manifest menu is inspected
 - **THEN** exactly one group with id `OnboardingAtsGroup` exists, with label `Onboarding & ATS`, icon `AccountPlus`, order `106`
@@ -145,6 +149,7 @@ New auto-discovered provider `lib/Standards/Checks/NlOnboardingChecks.php` (impl
 `lib/Settings/register.d/hr-seed.json` gains one new-hire Employee seed (`employee-visser`, `startDate: 2026-07-01`, `identityDocumentVerified: false`, `loonheffingenVerklaringOnFile: false`) and two Onboarding seeds referencing employees by slug (the Timesheet `employeeId` mechanism): `onboarding-visser` (status `gegevens_gevalideerd`, `startDate: 2026-07-01`, `proeftijdEndDate: 2026-08-01`, `contractSigned`/`bsnValidated`/`ibanVerified` true, `widCheckDone`/`itProvisioned`/`pensioenAangemeld` false — mid-flow, WID overdue → exactly one violation) and `onboarding-jansen` (status `afgerond`, `startDate: 2024-01-01`, `proeftijdEndDate: 2024-02-01`, all six checklist fields true, `widCheckDate: 2023-12-28` — clean historical case for the existing `employee-jansen`). All identifiers are obvious placeholders. `NlOnboardingChecks` seeds no provider objects: a self-contained sample cannot carry a resolvable `employeeId`.
 
 #### Scenario: Idempotent seed
+@e2e exclude covered by SeedIdempotencyTest::testEverySeedObjectCarriesASchemaAndASlug and ::testNoSlugIsSeededTwiceForOneSchema (OpenRegister's seed import finds each seed by schema + slug, so a second run updates instead of creating) (phpunit)
 - **WHEN** the register Repair import runs twice
 - **THEN** the new employee and the two cases exist exactly once
 

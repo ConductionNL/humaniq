@@ -59,6 +59,8 @@ Approved leave SHALL upsert one deterministic all-day event.
 - **WHEN** the sync runs again
 - **THEN** the same UID's event now ends at DTEND `20260822` and the calendar still contains exactly one `hrmq-leave-{uuid}` object
 
+@e2e exclude covered by tests/Unit/Service/LeaveCalendarServiceTest.php::testResyncAfterADateChangeUpdatesNeverDuplicates (phpunit): a calendar sync rule with no screen of its own
+
 ### Requirement: Sickness absence SHALL sync with rolling/closed spans (REQ-LC-003)
 
 Sickness absence SHALL sync with rolling/closed spans.
@@ -69,6 +71,8 @@ Per `SickLeaveCase`, the service upserts one VEVENT with UID `hrmq-sick-{uuid}`:
 - **GIVEN** an open SickLeaveCase with firstSickDay 2026-05-25 and a sync on 2026-07-13
 - **WHEN** the sync runs
 - **THEN** the case's event spans 2026-05-25 through 2026-07-13 (DTEND `20260714`), and a sync on a later day extends the same UID's DTEND accordingly
+
+@e2e exclude covered by tests/Unit/Service/LeaveCalendarServiceTest.php::testOpenSickCaseRollsForward (phpunit): a calendar sync rule with no screen of its own
 
 #### Scenario: Recovered case keeps its final footprint
 
@@ -88,10 +92,14 @@ Events derived from a `SickLeaveCase` render SUMMARY exactly `Afwezig — {first
 - **WHEN** its event is rendered
 - **THEN** the ICS contains SUMMARY `Afwezig — {employee name}` and contains no DESCRIPTION, no reason text, no case field, and no ATTENDEE/ORGANIZER property
 
+@e2e exclude covered by tests/Unit/Service/LeaveCalendarServiceTest.php::testSickEventIsReasonFree (phpunit): a calendar sync rule with no screen of its own
+
 #### Scenario: Leave type never reaches the calendar
 - **GIVEN** an approved LeaveRequest with `leaveType: care` and a filled `reason`
 - **WHEN** its event is rendered
 - **THEN** the ICS SUMMARY is `Verlof — {employee name}` and neither the leave type nor the reason appears anywhere in the calendar data
+
+@e2e exclude covered by tests/Unit/Service/LeaveCalendarServiceTest.php::testLeaveTypeAndReasonNeverReachTheCalendar (phpunit): a calendar sync rule with no screen of its own
 
 ### Requirement: Out-of-scope sources SHALL be removed idempotently (REQ-LC-005)
 
@@ -129,6 +137,8 @@ Availability is duck-typed per run: `OCA\DAV\CalDAV\CalDavBackend` resolvable fr
 - **WHEN** the operator sets both config keys to a real shared calendar and re-runs the sync
 - **THEN** the run upserts all in-scope sources normally (the skip was never persisted as terminal state)
 
+@e2e exclude covered by tests/Unit/Service/LeaveCalendarServiceTest.php::testCalendarConfiguredLaterSupersedesThePriorSkip (phpunit): a calendar sync rule with no screen of its own
+
 ### Requirement: An occ command SHALL be the MVP trigger (REQ-LC-007)
 
 An occ command SHALL be the MVP trigger.
@@ -139,6 +149,8 @@ An occ command SHALL be the MVP trigger.
 - **GIVEN** approved leaves ending 2026-03-31 and 2026-08-14
 - **WHEN** `occ humaniq:calendar:sync --from 2026-06-01` runs
 - **THEN** only the August leave is upserted, and the March leave's existing event (if any) is not deleted by reconciliation
+
+@e2e exclude covered by tests/Unit/Service/LeaveCalendarServiceTest.php::testBoundedSyncOnlyUpsertsSourcesEndingOnOrAfterFrom (phpunit): a calendar sync rule with no screen of its own
 
 #### Scenario: Failure surfaces in the exit code
 - **GIVEN** a configured calendar where the backend write throws for one source

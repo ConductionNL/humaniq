@@ -33,6 +33,8 @@ Give every `Payslip` a downloadable loonstrook PDF and every employee-year a jaa
 - **WHEN** its fields are inspected
 - **THEN** `verrekendeArbeidskorting` is `null` (not `0.00`) — the value is unknown, not zero
 
+@e2e exclude covered by tests/Unit/Service/HrDocumentServiceTest.php::testGenerateJaaropgaafAggregatesMultiplePayslipsInTheYearWithZvwModeFilterAndYearBoundary (phpunit): a server-side computation with no screen of its own
+
 ### Requirement: Loonstrook rendering SHALL pass `[Employee, Payslip]` dataRefs through the existing leaf (REQ-PPD-002)
 
 `HrDocumentService` SHALL generate a `documentType: loonstrook` document with `dataRefs = [{register: hrmq, schema: Employee, id}, {register: hrmq, schema: Payslip, id}]` (schema-name-keyed per the verified docudesk contract — templates read `Employee.*`, `Payslip.*`, `employer.*`), `contractId` null, and the payslip recorded on the new `GeneratedDocument.payslipId` `$ref`. The `adHocData.employer` block SHALL gain `loonheffingennummer` from a new `SettingsService` getter (`documents_employer_loonheffingennummer`, obvious placeholder default). Everything else — probe, template selection (`category === "loonstrook"` discovery), FileService storage (`loonstrook-{employeeNumber}-{YYYY-MM-DD}.pdf`), `skipped-no-docudesk` degradation — is the leaf's existing behaviour, unchanged.
@@ -46,6 +48,8 @@ Give every `Payslip` a downloadable loonstrook PDF and every employee-year a jaa
 - **WHEN** a loonstrook attempt is recorded
 - **THEN** the `GeneratedDocument` has `documentType: "loonstrook"`, `payslipId` set to the payslip, and `contractId: null`
 
+@e2e exclude covered by tests/Unit/Service/HrDocumentServiceTest.php::testGenerateLoonstrookAssemblesEmployeeAndPayslipDataRefsAndRecordsThePayslipReference (phpunit): a server-side computation with no screen of its own
+
 ### Requirement: Jaaropgaaf generation SHALL aggregate first (idempotent per employee+year), then render `[Employee, Jaaropgaaf]` (REQ-PPD-003)
 
 For `documentType: jaaropgaaf`, `HrDocumentService` SHALL first upsert the employee's `Jaaropgaaf` for the requested year — summing the Payslips whose `period` starts with `{year}-` per REQ-PPD-001's derivations, stamping `payPeriodCount`, `loonheffingennummer` (config snapshot) and `aggregatedAt` — updating the EXISTING (employeeId, year) object in place when one exists, never duplicating. Zero payslips in the year SHALL yield a `failed` outcome with a diagnostic and no aggregate write. It SHALL then render with `dataRefs = [{Employee}, {Jaaropgaaf}]` and record the aggregate on `GeneratedDocument.jaaropgaafId`.
@@ -55,14 +59,20 @@ For `documentType: jaaropgaaf`, `HrDocumentService` SHALL first upsert the emplo
 - **WHEN** the 2026 aggregation runs
 - **THEN** the `Jaaropgaaf` has `totalGrossPay: 11600`, `totalLoonheffing: 3384`, `totalZvwWithheld: 65` (werkgeversheffing excluded), `payPeriodCount: 3`, and the 2025 payslip is not counted
 
+@e2e exclude covered by tests/Unit/Service/HrDocumentServiceTest.php::testGenerateJaaropgaafAggregatesMultiplePayslipsInTheYearWithZvwModeFilterAndYearBoundary (phpunit): a server-side computation with no screen of its own
+
 #### Scenario: Re-aggregation updates, never duplicates
 - **GIVEN** an existing `Jaaropgaaf` for (employee, 2026)
 - **WHEN** the jaaropgaaf generation runs again after a new 2026 payslip landed
 - **THEN** the SAME `Jaaropgaaf` object carries refreshed totals and `aggregatedAt`, and exactly one `Jaaropgaaf` exists for that (employee, year)
 
+@e2e exclude covered by tests/Unit/Service/HrDocumentServiceTest.php::testGenerateJaaropgaafReaggregationUpdatesTheExistingObjectRatherThanDuplicating (phpunit): a server-side computation with no screen of its own
+
 #### Scenario: Empty year fails closed
 - **WHEN** a jaaropgaaf is requested for an employee with no payslips in the year
 - **THEN** the outcome is `failed` with a diagnostic and no `Jaaropgaaf` object is written
+
+@e2e exclude covered by tests/Unit/Service/HrDocumentServiceTest.php::testGenerateJaaropgaafFailsClosedWhenEmployeeHasNoPayslipsInTheYear (phpunit): a server-side computation with no screen of its own
 
 ### Requirement: A corpus rule SHALL demand loonstrook document evidence per payslip (REQ-PPD-004)
 

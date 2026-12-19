@@ -38,11 +38,15 @@ scope.
 - WHEN `occ humaniq:rules:audit` runs
 - THEN the contract is reported with an `nl-signaal-contract-verloopt` violation at severity `recommended`
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlSignalChecksTest.php::testContractVerloeptViolatedWhenNoSuccessorExists and tests/Unit/Settings/SignalRuleSeverityTest.php::testTheSignalRulesCarryTheDocumentedSeverity (phpunit): an audit rule or declaration asserted without a browser
+
 #### Scenario: A successor clears the signal
 
 - GIVEN the same expiring contract plus a second contract for the same employee starting after it (endDate empty)
 - WHEN the audit runs
 - THEN no `nl-signaal-contract-verloopt` violation is reported for either contract
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlSignalChecksTest.php::testContractVerloeptSatisfiedWhenOpenEndedSuccessorExists (phpunit): an audit rule or declaration asserted without a browser
 
 #### Scenario: Expired and far-future contracts stay silent
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlSignalChecksTest.php (testContractVerloeptSatisfiedAtDaySixtyOneOutsideWindow, testContractVerloeptSatisfiedWhenAlreadyExpired) (phpunit)
@@ -60,6 +64,8 @@ scope.
 - GIVEN a temporary contract 2025-09-01 → 2026-08-01 with `aanzegdOn: null` audited on 2026-07-13
 - WHEN the audit runs
 - THEN an `nl-aanzegtermijn-bewaking` violation at severity `mandatory` is reported (deadline 2026-07-01 passed without aanzegging)
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlSignalChecksTest.php::testAanzegtermijnViolatedWhenDeadlineMissedAndNotRecorded and tests/Unit/Settings/SignalRuleSeverityTest.php::testTheSignalRulesCarryTheDocumentedSeverity (phpunit): an audit rule or declaration asserted without a browser
 
 #### Scenario: Timely aanzegging passes
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlSignalChecksTest.php (testAanzegtermijnSatisfiedWhenAanzegdOnIsTimely) (phpunit)
@@ -133,6 +139,8 @@ still touches both. `npm run check:manifest` SHALL stay green.
 - GIVEN a fresh register import on 2026-07-13
 - WHEN `occ humaniq:rules:audit` runs
 - THEN `contract-devries-tijdelijk` carries exactly the two new violations and every other seeded object reports the same results as before this change
+
+@e2e exclude covered by tests/Unit/Service/RuleAuditServiceTest.php::testSeededSignalsDataFlagsExactlyTheIntendedTwoViolations (phpunit): the seeded fixture shapes run through the real audit, no screen involved
 
 ### Requirement: HR SHALL be signalled before a probation period ends (REQ-SIG-007)
 

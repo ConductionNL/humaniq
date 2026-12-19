@@ -129,6 +129,7 @@ Pinned by `tests/Unit/Standards/Checks/NlAttendanceChecksTest.php` (15 tests —
 `lib/Settings/register.d/hr-seed.json` gained the four AttendanceRecord objects: `attendance-jansen-0709` (compliant closed day, `userId: "admin"` so `MijnAanwezigheid` is non-empty for the dev admin — matching employee-jansen's seeded `nextcloudUserId`), `attendance-devries-0708` + `attendance-devries-0709` (consecutive days with an 8-hour overnight gap → one `nl-atw-dagelijkse-rust` violation on the second record), and `attendance-bakker-0710` (8 hours with `breakMinutes: 0` → one `nl-atw-pauze` violation). Every `workedHours` equals its exact derivation, every shift is ≤ 12 hours, and all references stay obvious slug-style placeholders matching the existing seed employees.
 
 #### Scenario: Idempotent seed
+@e2e exclude covered by SeedIdempotencyTest::testEverySeedObjectCarriesASchemaAndASlug and ::testNoSlugIsSeededTwiceForOneSchema (OpenRegister's seed import finds each seed by schema + slug, so a second run updates instead of creating) (phpunit)
 - **WHEN** the register Repair import runs twice
 - **THEN** the four records exist exactly once
 
@@ -138,6 +139,8 @@ Pinned by `tests/Unit/Standards/Checks/NlAttendanceChecksTest.php` (15 tests —
 - **THEN** the attendance violations are exactly: one `nl-atw-dagelijkse-rust` for `attendance-devries-0709` and one `nl-atw-pauze` for `attendance-bakker-0710`, with no `nl-atw-max-werkdag` violations and no pre-existing rule regressing
 
 Pinned by `RuleAuditServiceTest::testSeededAttendanceDataFlagsExactlyTheIntendedViolations`, run against the exact seeded fixture shapes.
+
+@e2e exclude covered by tests/Unit/Service/RuleAuditServiceTest.php::testSeededAttendanceDataFlagsExactlyTheIntendedViolations (phpunit): the seeded fixture shapes run through the real audit, no screen involved
 
 ### Requirement: A manager SHALL see who is present, absent or late today (REQ-TA-007)
 

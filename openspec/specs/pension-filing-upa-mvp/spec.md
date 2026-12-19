@@ -38,9 +38,13 @@ A new `hr-pension` fragment SHALL define the `PensionFiling` schema.
 - **WHEN** an object `{payrollRunId: "00000000-0000-0000-0000-000000000000", period: "2026-06", fund: "abp", deadline: "2026-07-31"}` is created
 - **THEN** creation succeeds with `status` defaulted to `concept` and `responseStatus` to `geen`
 
+@e2e exclude covered by tests/Unit/Settings/PensionFilingDeclarationTest.php::testACompleteFilingNeedsFourFieldsAndDefaultsItsStatus (phpunit): a declaration or lifecycle guard asserted without a browser
+
 #### Scenario: Unknown fund rejected
 - **WHEN** an object is written with `fund: "not-a-fund"`
 - **THEN** OpenRegister schema validation rejects it (enum mismatch)
+
+@e2e exclude covered by tests/Unit/Settings/PensionFilingDeclarationTest.php::testTheFundIsAClosedEnum (phpunit): a declaration or lifecycle guard asserted without a browser
 
 ### Requirement: `PensionFiling` SHALL carry a declarative lifecycle `concept → gecontroleerd → bevestigd → verzonden` (REQ-PFU-002)
 
@@ -53,15 +57,21 @@ A new `hr-pension` fragment SHALL define the `PensionFiling` schema.
 - **WHEN** the actions `controleren`, `bevestigen`, `verzenden` are executed in order via the OpenRegister lifecycle endpoint
 - **THEN** the object's `status` ends as `verzonden` and the write carrying `verzenden` records `submittedDate` and `verzondenDoor`
 
+@e2e exclude covered by tests/Unit/Settings/PensionFilingDeclarationTest.php::testTheHappyPathReachesVerzonden (phpunit): a declaration or lifecycle guard asserted without a browser
+
 #### Scenario: Illegal jump is rejected
 - **GIVEN** a filing in status `concept`
 - **WHEN** the `verzenden` action is attempted
 - **THEN** OpenRegister rejects the transition (no `concept→verzonden` edge)
 
+@e2e exclude covered by tests/Unit/Settings/PensionFilingDeclarationTest.php::testThereIsNoJumpFromConceptToVerzonden (phpunit): a declaration or lifecycle guard asserted without a browser
+
 #### Scenario: Sent filing reopened only via corrigeren
 - **GIVEN** a filing in status `verzonden`
 - **WHEN** `corrigeren` is executed
 - **THEN** status returns to `concept`; **AND** `heropenen` from `verzonden` is not a declared edge
+
+@e2e exclude covered by tests/Unit/Settings/PensionFilingDeclarationTest.php::testASentFilingIsReopenedOnlyThroughCorrigeren (phpunit): a declaration or lifecycle guard asserted without a browser
 
 ### Requirement: `PayrollRunApprovedGuard` SHALL gate `controleren` on payroll-run approval, fail-closed (REQ-PFU-003)
 
@@ -74,10 +84,14 @@ A new `hr-pension` fragment SHALL define the `PensionFiling` schema.
 - **WHEN** `controleren` is attempted
 - **THEN** the guard denies the transition and the filing stays `concept`
 
+@e2e exclude covered by tests/Unit/Lifecycle/PensionMessageGuardTest.php::testARunThatIsNotApprovedRefusesWithTheRunRulesMessage and tests/Unit/Settings/PensionFilingDeclarationTest.php::testControlerenIsGuarded (phpunit): a declaration or lifecycle guard asserted without a browser
+
 #### Scenario: Approved run unblocks review
 - **GIVEN** the same filing after the run reaches `status: approved`
 - **WHEN** `controleren` is attempted
 - **THEN** the guard allows and the filing becomes `gecontroleerd`
+
+@e2e exclude covered by tests/Unit/Lifecycle/PensionMessageGuardTest.php::testEveryEmployeeReportableAllowsTheCheck (phpunit): a declaration or lifecycle guard asserted without a browser
 
 #### Scenario: Dangling reference fails closed
 - **GIVEN** a filing whose `payrollRunId` matches no PayrollRun in the register
@@ -143,6 +157,8 @@ New filing pages SHALL surface the lifecycle and deadline KPIs.
 - **GIVEN** a filing in status `concept` (on an approved run) opened on `PensionFilingDetail`
 - **WHEN** the user executes Controleren
 - **THEN** the page reflects status `gecontroleerd` and offers Bevestigen
+
+@e2e exclude covered by tests/Unit/Settings/PensionFilingDeclarationTest.php::testTheDetailPageOffersTheDeclaredEdges (phpunit): a declaration or lifecycle guard asserted without a browser
 
 ### Requirement: Seed data SHALL provide approved runs and filings exercising the lifecycle and alert branches (REQ-PFU-007)
 

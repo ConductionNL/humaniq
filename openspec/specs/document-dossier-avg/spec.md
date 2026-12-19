@@ -58,11 +58,15 @@ satisfied while `endDate` is unset — still employed, the retention clock has n
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** no `nl-loonbelastingverklaring-bewaarplicht-5jaar` violation is reported for that employee
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlPayrollChecksTest.php::testLoonbelastingverklaringRetentionIsSatisfiedAtFiveFullYears (phpunit): an audit rule with no screen of its own
+
 #### Scenario: An on-file statement with no retention date is flagged
 - **GIVEN** an `Employee` with `loonheffingenVerklaringOnFile: true`, `endDate: "2026-06-30"`, and
   `loonheffingenVerklaringRetainedUntil` unpopulated
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** an `nl-loonbelastingverklaring-bewaarplicht-5jaar` violation is reported for that employee
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlPayrollChecksTest.php::testLoonbelastingverklaringRetentionIsViolatedWhenShort (phpunit): an audit rule with no screen of its own
 
 #### Scenario: An employee with no statement on file is out of scope
 - **GIVEN** an `Employee` with `loonheffingenVerklaringOnFile: false` (or absent)
@@ -78,6 +82,8 @@ satisfied while `endDate` is unset — still employed, the retention clock has n
 > ::inheritLegalHold()`, consumed by `HrDocumentService::generateLoonstrook()`/`generateJaaropgaaf()` — see
 > `openspec/specs/avg-dsr/spec.md` REQ-DSR-005 for the shipped requirement and scenarios. `GeneratedDocument`
 > gains NO new schema field from this change or from hrmq#99.
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlPayrollChecksTest.php::testLoonbelastingverklaringRetentionIsVacuousWithoutAStatement (phpunit): an audit rule with no screen of its own
 
 ### Requirement: An Employee record still present past its own populated retention deadline SHALL be flagged (REQ-DOSS-004)
 
@@ -98,11 +104,15 @@ only the `Employee`-scoped entry this change adds to that SAME, already-shipped 
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** no `nl-bewaartermijn-verstreken` violation is reported for it
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlDossierRetentionChecksTest.php::testEmployeeIsSatisfiedWhileBothDatesAreInTheFuture (phpunit): an audit rule with no screen of its own
+
 #### Scenario: An unpopulated retention field is vacuous, not flagged
 - **GIVEN** an `Employee` with `identityDocumentRetainedUntil` and `loonheffingenVerklaringRetainedUntil` both
   unpopulated
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** no `nl-bewaartermijn-verstreken` violation is reported for that employee
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlDossierRetentionChecksTest.php::testEmployeeIsVacuousWithoutADocumentOrADate (phpunit): an audit rule with no screen of its own
 
 #### Scenario: The check never deletes, anonymises, or destroys anything
 - **GIVEN** any `Employee` flagged by `nl-bewaartermijn-verstreken`

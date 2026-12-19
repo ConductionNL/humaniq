@@ -64,6 +64,8 @@ A jurisdiction pack SHALL be a single self-contained JSON artefact declaring `id
 - **THEN** it matches on the pack's declared `jurisdiction: "NL"` and `taxYear: 2026` fields
 - **AND** no code path parses the country out of the pack id or out of the run period
 
+@e2e exclude covered by tests/Unit/Payroll/NlPackTest.php::testThePackIsResolvedByItsDeclaredJurisdictionAndTaxYear (phpunit): a pure payroll computation with no screen of its own
+
 #### Scenario: A pack references parameters rather than copying them
 
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/NlPackTest.php (testThePackReferencesParametersRatherThanCopyingThem) (phpunit)
@@ -144,6 +146,8 @@ The AOW-age switch, the groen table-set switch, the `loonheffingskortingToegepas
 - **WHEN** the interpreter evaluates the awf/aof/wko/whk steps' `when` predicates
 - **THEN** all four are skipped and report 0 cents
 - **AND** loonheffing, arbeidskorting, zvw, vakantiegeldReserved and net are byte-identical to the non-DGA anchor, with net still 308117 cents
+
+@e2e exclude covered by tests/Unit/Payroll/PayrollCalculatorTest.php::testDgaAnchorZeroesWerknemersverzekeringenAndLeavesNettoUnchanged (phpunit): a pure payroll computation with no screen of its own
 
 #### Scenario: The AOW-age switch is a table-set selection
 - **GIVEN** an employee born 1959-03-15 in period 2026-06 with the tables' AOW-leeftijd of 67
@@ -227,11 +231,15 @@ Re-expressing NL as a pack SHALL reproduce all 9 existing golden fixtures under 
 - **THEN** every asserted component matches its `expected` block cents-exact
 - **AND** `PayrollCalculatorTest` passes without any modification
 
+@e2e exclude covered by tests/Unit/Payroll/PayrollCalculatorTest.php::testGoldenFixturesReproduceExpectedComponentsExactly and tests/Unit/Payroll/NlPackTest.php::testTheBundledNlPackPassesEveryUploadGateIncludingItsNineGoldenVectors (phpunit): a pure payroll computation with no screen of its own
+
 #### Scenario: The balancing invariants hold as the interpreter's own fold
 - **GIVEN** every payroll golden fixture
 - **WHEN** `BalancingInvariantTest` runs unmodified
 - **THEN** nettoPay equals grossPay minus loonheffing for every fixture
 - **AND** that equation holds because it is the interpreter's incidence fold, not because an NL rule asserts it
+
+@e2e exclude covered by tests/Unit/Payroll/BalancingInvariantTest.php::testNetEquationHoldsCentsExactAcrossAllFixtures and tests/Unit/Payroll/NlPackTest.php::testLoonheffingIsTheOnlyStepThatReducesNet (phpunit): a pure payroll computation with no screen of its own
 
 #### Scenario: Sick pay is out of scope and provably undisturbed
 - **GIVEN** `tests/fixtures/sick-pay-2026/anchor.json` and the unchanged `SickPayCalculator`

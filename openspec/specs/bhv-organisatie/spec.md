@@ -42,12 +42,16 @@ the superseded 2026-05-23 draft bundled into one ten-feature platform.
 - **WHEN** a `BhvCertificering` object is created with `employeeId`, `rol: bhv_basis`, `certificaatBehaaldOp`, and `certificaatGeldigTot`
 - **THEN** the object validates
 
+@e2e exclude covered by tests/Unit/Settings/BhvCertificationDeclarationTest.php::testACertificationRecordValidates (phpunit): a register or manifest declaration or audit rule asserted without a browser
+
 #### Scenario: A renewal is a new record, not a state change
 - **GIVEN** an employee whose `bhv_basis` certification is renewed after a herhalingscursus
 - **WHEN** the renewal is recorded
 - **THEN** a second `BhvCertificering` object is created with a later `certificaatBehaaldOp`/`certificaatGeldigTot`, and the original record is left unmodified
 
 **Verified 2026-07-17**: `lib/Settings/register.d/hr-bhv.json` defines exactly this schema, no lifecycle key present; JSON validated.
+
+@e2e exclude covered by tests/Unit/Settings/BhvCertificationDeclarationTest.php::testARenewalIsANewRecordNotAStateChange (phpunit): a register or manifest declaration or audit rule asserted without a browser
 
 ### Requirement: Certificate-expiry signalling SHALL extend the existing hr-signals mechanism, not a new one (REQ-BHV-002)
 
@@ -62,6 +66,8 @@ the superseded 2026-05-23 draft bundled into one ten-feature platform.
 - **GIVEN** a `BhvCertificering` with `certificaatGeldigTot` one year from today
 - **WHEN** the audit runs
 - **THEN** no `nl-bhv-certificaat-verloopt` violation is reported
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlSignalChecksTest.php::testBhvCertificaatSatisfiedWhenValidOneYearOut (phpunit): a register or manifest declaration or audit rule asserted without a browser
 
 #### Scenario: The existing hr-signals predicates are unaffected
 - **GIVEN** the seeded `EmploymentContract` fixtures exercising `nl-signaal-contract-verloopt`/`nl-aanzegtermijn-bewaking`
@@ -88,6 +94,8 @@ This change SHALL NOT add a rule, check, or manifest computation asserting a num
 
 **Verified 2026-07-17**: no rule id in `labour.json` matches `dekking`/`coverage`/`ratio` (asserted by `RuleAuditServiceTest::testNoCoverageRatioRuleExistsInTheCorpus`); `BhvCertificeringen`'s columns/filters are plain facts (`employeeId`/`rol`/`certificaatGeldigTot`/`orgUnitId`), no computed adequacy field or badge anywhere in the manifest/corpus/docs diff.
 
+@e2e exclude covered by tests/Unit/Settings/BhvCertificationDeclarationTest.php::testThePageListsCertifiedPersonnelGroupedByUnitWithoutAnAdequacyVerdict (phpunit): a register or manifest declaration or audit rule asserted without a browser
+
 ### Requirement: BHV coverage visibility SHALL be scoped by the existing OrgUnit concept, not an invented Location entity (REQ-BHV-004)
 
 The `BhvCertificeringen` index page SHALL support filtering and grouping by `BhvCertificering.orgUnitId` and `rol`. This change SHALL NOT introduce a `Location`/site/vestiging schema.
@@ -97,12 +105,16 @@ The `BhvCertificeringen` index page SHALL support filtering and grouping by `Bhv
 - **WHEN** the `BhvCertificeringen` index page is filtered by a specific `orgUnitId`
 - **THEN** only certifications referencing that `OrgUnit` are shown
 
+@e2e exclude covered by tests/Unit/Settings/BhvCertificationDeclarationTest.php::testThePageListsCertifiedPersonnelGroupedByUnitWithoutAnAdequacyVerdict (phpunit): a register or manifest declaration or audit rule asserted without a browser
+
 #### Scenario: No Location schema exists in the register
 - **GIVEN** the hrmq register after this change
 - **WHEN** its schema list is enumerated
 - **THEN** no `Location`, `Vestiging`, or equivalent site schema exists
 
 **Verified 2026-07-17**: `BhvCertificeringen`'s `filters` array lists `orgUnitId`/`rol`; `orgUnitId` is the only scoping `$ref` on `BhvCertificering` (the other is `employeeId`); no `Location`/`Vestiging` schema was added anywhere in `lib/Settings/register.d/`.
+
+@e2e exclude covered by tests/Unit/Settings/BhvCertificationDeclarationTest.php::testNoLocationSchemaExists (phpunit): a register or manifest declaration or audit rule asserted without a browser
 
 ### Requirement: BHV pages SHALL live under the existing Verlof & verzuim menu group, never a new top-level menu (REQ-BHV-005)
 

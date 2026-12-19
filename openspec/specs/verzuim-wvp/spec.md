@@ -46,6 +46,8 @@ A new fragment `lib/Settings/register.d/hr-verzuim.json` (`x-humaniq-fragment: h
 - **WHEN** the `heropenen` action is attempted
 - **THEN** OpenRegister rejects the transition (`heropenen` is only declared from `hersteld`)
 
+@e2e exclude covered by tests/Unit/Settings/SickLeaveCaseLifecycleTest.php::testHeropenenIsOnlyDeclaredFromHersteld (phpunit): a lifecycle declaration or audit rule asserted without a browser
+
 ### Requirement: The schema SHALL carry NO medical data — administrative case facts only (REQ-VWP-002)
 
 The schema SHALL carry administrative case facts only and SHALL NOT carry medical data.
@@ -82,6 +84,8 @@ Each predicate is side-effect free and keyed by its corpus rule id.
 - **WHEN** `occ humaniq:rules:audit` runs on any date after 2026-07-06
 - **THEN** a `nl-wvp-milestone-overdue` violation with mandatory severity is reported for that object
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAbsenceChecksTest.php::testOverdueViolatedWhenPastDueWithNoDone (phpunit): a lifecycle declaration or audit rule asserted without a browser
+
 #### Scenario: Approaching 42-week melding raises advisory
 - **GIVEN** the seed case `sickcase-bakker-longterm` (`uwv42WeekMeldingDue: 2026-07-20`, no Done, status `gemeld`)
 - **WHEN** the audit runs on 2026-07-12
@@ -112,6 +116,8 @@ Each predicate is side-effect free and keyed by its corpus rule id.
 - **WHEN** the user executes Herstellen
 - **THEN** the page reflects status `hersteld` and offers Heropenen
 
+@e2e exclude covered by tests/Unit/Settings/SickLeaveCaseLifecycleTest.php::testTheDetailPageDrivesRecovery (phpunit): a lifecycle declaration or audit rule asserted without a browser
+
 ### Requirement: Seed data SHALL exercise recovery, an overdue milestone, and an approaching 42-week melding (REQ-VWP-006)
 
 Seed data SHALL exercise recovery, an overdue milestone, and an approaching 42-week melding.
@@ -119,6 +125,7 @@ Seed data SHALL exercise recovery, an overdue milestone, and an approaching 42-w
 `lib/Settings/register.d/hr-seed.json` gains the three SickLeaveCase objects from design.md: `sickcase-jansen-flu` (recovered 4-day case, wachtdag true, milestones null), `sickcase-devries-week7` (open, probleemanalyse overdue → mandatory; plan van aanpak approaching → advisory), `sickcase-bakker-longterm` (open ~week 41, probleemanalyse/plan van aanpak done on time, 42-wekenmelding approaching → advisory). All Due values are exact `firstSickDay + 6/8/42/52 weeks` derivations (zero derivation violations on the seeds) and all references stay obvious slug-style placeholders matching the existing seed employees.
 
 #### Scenario: Idempotent seed
+@e2e exclude covered by SeedIdempotencyTest::testEverySeedObjectCarriesASchemaAndASlug and ::testNoSlugIsSeededTwiceForOneSchema (OpenRegister's seed import finds each seed by schema + slug, so a second run updates instead of creating) (phpunit)
 - **WHEN** the register Repair import runs twice
 - **THEN** the three cases exist exactly once
 

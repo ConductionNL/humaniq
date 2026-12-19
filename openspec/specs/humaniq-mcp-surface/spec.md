@@ -53,10 +53,14 @@ act by a named human.
 - **THEN** no tool name ends in `.create`, `.update` or `.delete`
 - **AND** no curated two-segment humaniq tool exists at all
 
+@e2e exclude covered by tests/Unit/Settings/McpSurfaceTest.php::testEveryDeclaredVerbIsReadOnly (phpunit): the MCP surface is declared in the register, asserted without a browser
+
 #### Scenario: An agent cannot approve its own request
 - **WHEN** an employee asks an agent to approve their own leave, timesheet or expense
 - **THEN** no MCP tool performs the transition, and the agent MUST report that approval is a
   manager action in the humaniq UI, where `NoSelfApprovalGuard` applies
+
+@e2e exclude covered by tests/Unit/Settings/McpSurfaceTest.php::testEveryDeclaredVerbIsReadOnly (phpunit): the MCP surface is declared in the register, asserted without a browser
 
 #### Scenario: An agent cannot touch payroll
 @e2e exclude covered by McpSurfaceTest::testNoRefusedSchemaExposesAnMcpTool (Payslip, PayrollRun, LoonaangifteFiling, EmploymentContract, Employee) and testEveryDeclaredVerbIsReadOnly (phpunit)
@@ -77,6 +81,8 @@ the IBAN and the salary. Until the dialect can project, these schemas stay OFF.
 - **THEN** no MCP tool returns an `Employee` object
 - **AND** the agent MUST report that employee records are not available to it, rather than
   guessing
+
+@e2e exclude covered by tests/Unit/Settings/McpSurfaceTest.php::testNoRefusedSchemaExposesAnMcpTool (phpunit): the MCP surface is declared in the register, asserted without a browser
 
 #### Scenario: Salaries cannot be enumerated
 @e2e exclude covered by McpSurfaceTest::testNoExposedSchemaDeclaresAPayOrIdentityField (phpunit)
@@ -113,6 +119,8 @@ level, so there is no way to expose "holiday leave but not sick leave" from thes
   `leaveType: "sick"`, would report sick-leave hours
 - **AND** the agent MUST refer the user to the humaniq self-service UI
 
+@e2e exclude covered by tests/Unit/Settings/McpSurfaceTest.php::testNoRefusedSchemaExposesAnMcpTool (phpunit): the MCP surface is declared in the register, asserted without a browser
+
 ### Requirement: Candidate data and worker-monitoring data are OFF
 The `Application` and `AttendanceRecord` schemas MUST NOT be exposed. `Application` holds a
 candidate's `candidateName`, `email`, `phone`, `cvFile`, `motivation`, `rejectedDate` and
@@ -127,10 +135,14 @@ automated worker-monitoring instrument.
 - **THEN** no MCP tool returns an `Application` object
 - **AND** the agent MUST report that applicant review is a human decision in the humaniq UI
 
+@e2e exclude covered by tests/Unit/Settings/McpSurfaceTest.php::testNoRefusedSchemaExposesAnMcpTool (phpunit): the MCP surface is declared in the register, asserted without a browser
+
 #### Scenario: Vacancies are still readable
 - **WHEN** a user asks which positions are open
 - **THEN** `humaniq.Vacancy.search` answers from `title`, `department`, `status` and
   `closingDate` — the posting, never the applicants
+
+@e2e exclude covered by tests/Unit/Settings/McpSurfaceTest.php::testTheMcpSurfaceIsExactlyTheAllowlistedSchemas (phpunit): the MCP surface is declared in the register, asserted without a browser
 
 #### Scenario: Attendance cannot be mined
 @e2e exclude covered by McpSurfaceTest::testNoRefusedSchemaExposesAnMcpTool (AttendanceRecord) (phpunit)

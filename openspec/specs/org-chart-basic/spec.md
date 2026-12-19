@@ -38,9 +38,13 @@ A new `hr-org` fragment SHALL define the `OrgUnit` schema with a self-referencin
 - **WHEN** an object `{name: "Directie", type: "afdeling"}` is created
 - **THEN** creation succeeds with `active` defaulted to `true` and `parentUnitId`/`costCenter`/`managerId` null
 
+@e2e exclude covered by tests/Unit/Settings/OrgChartDeclarationTest.php::testARootUnitNeedsOnlyANameAndAType (phpunit): a register or manifest declaration asserted without a browser
+
 #### Scenario: Unknown unit type rejected
 - **WHEN** an object is written with `type: "divisie"`
 - **THEN** OpenRegister schema validation rejects it (enum mismatch)
+
+@e2e exclude covered by tests/Unit/Settings/OrgChartDeclarationTest.php::testAnUnknownUnitTypeIsNotInTheEnum (phpunit): a register or manifest declaration asserted without a browser
 
 ### Requirement: The `hr-org` fragment SHALL define the effective-dated `OrgAssignment` schema (REQ-ORG-002)
 
@@ -52,9 +56,13 @@ The same fragment declares `OrgAssignment` (slug `OrgAssignment`, icon `AccountA
 - **WHEN** an object `{employeeId: <employee uuid>, orgUnitId: <unit uuid>, role: "Consultant", startDate: "2024-01-01"}` is created
 - **THEN** creation succeeds with `endDate` null (an open-ended, current placement)
 
+@e2e exclude covered by tests/Unit/Settings/OrgChartDeclarationTest.php::testAPlacementNeedsAUnitButNotAnEndDate (phpunit): a register or manifest declaration asserted without a browser
+
 #### Scenario: Missing unit reference rejected
 - **WHEN** an object is written without `orgUnitId`
 - **THEN** OpenRegister schema validation rejects it (required property)
+
+@e2e exclude covered by tests/Unit/Settings/OrgChartDeclarationTest.php::testAPlacementNeedsAUnitButNotAnEndDate (phpunit): a register or manifest declaration asserted without a browser
 
 ### Requirement: The relations SHALL be canonical `$ref`s that the renderer's related machinery resolves (REQ-ORG-003)
 
@@ -66,6 +74,8 @@ All four reference fields (`OrgUnit.parentUnitId`→OrgUnit, `OrgUnit.managerId`
 - **GIVEN** a seeded OrgAssignment opened on `OrgAssignmentDetail`
 - **WHEN** the page renders
 - **THEN** the Related panel lists the referenced Employee and OrgUnit by name, each linking to its detail page
+
+@e2e exclude covered by tests/Unit/Settings/OrgChartDeclarationTest.php::testTheAssignmentDetailResolvesBothEnds (phpunit): a register or manifest declaration asserted without a browser
 
 ### Requirement: The labour corpus SHALL gain two machine-checkable org-integrity rules (REQ-ORG-004)
 
@@ -134,6 +144,8 @@ New org pages SHALL surface the hierarchy and placements under Personeel.
 - **WHEN** the page renders
 - **THEN** the Child units list shows Consultancy and Backoffice, each row navigating to that unit's detail page
 
+@e2e exclude covered by tests/Unit/Settings/OrgChartDeclarationTest.php::testTheUnitDetailListsChildrenAndPlacements (phpunit): a register or manifest declaration asserted without a browser
+
 ### Requirement: `EmployeeDetail` SHALL list the employee's assignments (REQ-ORG-007)
 
 `EmployeeDetail` SHALL list the employee's assignments.
@@ -144,6 +156,8 @@ The `EmployeeDetail` page gains an "Assignments" `object-list` widget (`register
 - **GIVEN** the seeded `employee-jansen` opened on `EmployeeDetail`
 - **WHEN** the page renders
 - **THEN** the Assignments list shows the Consultancy placement with its role and start date
+
+@e2e exclude covered by tests/Unit/Settings/OrgChartDeclarationTest.php::testTheEmployeePageListsPlacements (phpunit): a register or manifest declaration asserted without a browser
 
 ### Requirement: Seed data SHALL provide the example hierarchy and one deliberately inconsistent placement (REQ-ORG-008)
 

@@ -40,10 +40,14 @@ An uitzendkracht placed via an uitzendbureau SHALL be represented as an `Employe
 - **WHEN** their record is created in humaniq
 - **THEN** it is one `Employee` object plus one `EmploymentContract` object with `type: agency` — no `Bureau`/`InhuurOpdracht` object is created, because neither schema exists
 
+@e2e exclude covered by tests/Unit/Settings/UitzendDeclarationTest.php::testAnAgencyWorkerIsAnOrdinaryEmployeeAndContractPair (phpunit): a register declaration or audit rule asserted without a browser
+
 #### Scenario: No inlener-side schema exists in the register
 - **GIVEN** the hrmq register after this change
 - **WHEN** its schema list is enumerated
 - **THEN** no schema named `Bureau`, `InhuurOpdracht`, or equivalent exists
+
+@e2e exclude covered by tests/Unit/Settings/UitzendDeclarationTest.php::testAnAgencyWorkerIsAnOrdinaryEmployeeAndContractPair (phpunit): a register declaration or audit rule asserted without a browser
 
 ### Requirement: EmploymentContract SHALL track fasensysteem stage and uitzendbeding applicability, with the beding structurally limited to fase A (REQ-UITZ-002)
 
@@ -82,10 +86,14 @@ An uitzendkracht placed via an uitzendbureau SHALL be represented as an `Employe
 - **WHEN** the audit runs
 - **THEN** no `nl-inlenersbeloning-onderbouwing-vereist` violation is reported
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlUitzendChecksTest.php::testInlenersbeloningPresentPasses (phpunit): a register declaration or audit rule asserted without a browser
+
 #### Scenario: A missing reference with a set wage is flagged
 - **GIVEN** the same contract type and `hourlyWage` but `inlenersbeloningReferentie: null`
 - **WHEN** the audit runs
 - **THEN** an `nl-inlenersbeloning-onderbouwing-vereist` violation at severity `mandatory` is reported
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlUitzendChecksTest.php::testInlenersbeloningAbsentWithWageViolatesAtMandatorySeverity (phpunit): a register declaration or audit rule asserted without a browser
 
 #### Scenario: No wage set is vacuous
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlUitzendChecksTest.php (testInlenersbeloningAbsentWithoutWageIsVacuous) (phpunit)

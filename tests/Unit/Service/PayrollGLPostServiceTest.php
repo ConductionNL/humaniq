@@ -1222,6 +1222,65 @@ class PayrollGLPostServiceTest extends TestCase {
 	}//end testAStalePendingGlPostIsNotAdoptedOntoAnEntryWithOtherTotals()
 
 	/**
+	 * A period that is not a YYYY-MM month ends the GL post failed, naming the period, and reaches no ledger.
+	 *
+	 * @param string $period The run's period.
+	 *
+	 * @return void
+	 *
+	 * @dataProvider notAMonth
+	 */
+	public function testAPeriodThatIsNotAMonthFailsClosedWithoutPostingAnything(string $period): void {
+		[$service, $fake] = $this->service();
+
+		$result = $service->postRun($this->payrollRun(['period' => $period]));
+
+		$this->assertSame('failed', $result['status']);
+		$this->assertCount(0, $this->savedFor($fake, 'JournalEntry'));
+		if ($period !== '') {
+			$this->assertStringContainsString('periode', (string)$result['message']);
+			$glPostSaves = $this->savedFor($fake, 'PayrollGLPost');
+			$this->assertSame('failed', end($glPostSaves)['status']);
+			$this->assertSame($result['message'], end($glPostSaves)['errorMessage']);
+		}
+
+	}//end testAPeriodThatIsNotAMonthFailsClosedWithoutPostingAnything()
+
+	/**
+	 * Periods that are not a month.
+	 *
+	 * @return array<string, array{0: string}>
+	 */
+	public static function notAMonth(): array {
+		return [
+			'empty' => [''],
+			'no separator' => ['202605'],
+			'a word' => ['now'],
+			'month zero' => ['2026-00'],
+			'month thirteen' => ['2026-13'],
+			'dutch month name' => ['mei'],
+			'prefixed' => ['x2026-05'],
+		];
+
+	}//end notAMonth()
+
+	/**
+	 * A one-digit month is the same month and gets the zero-padded journal number.
+	 *
+	 * @return void
+	 */
+	public function testAOneDigitMonthGetsTheZeroPaddedJournalNumber(): void {
+		[$service, $fake] = $this->service();
+
+		$result = $service->postRun($this->payrollRun(['period' => '2026-5']));
+
+		$this->assertSame('posted', $result['status']);
+		$journalSaves = $this->savedFor($fake, 'JournalEntry');
+		$this->assertSame('HRMQ-LOON-2026-05-ADM-001', $journalSaves[0]['journalNumber']);
+
+	}//end testAOneDigitMonthGetsTheZeroPaddedJournalNumber()
+
+	/**
 	 * The entry date of a period that is not a month cannot be derived.
 	 *
 	 * @return void

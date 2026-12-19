@@ -134,6 +134,7 @@ NL `PayrollRun` scoped to `ADM-003` for period `"2026-06"`, with no
 `PensionFiling` seeded for `ADM-003`.
 
 #### Scenario: Idempotent seed
+@e2e exclude covered by SeedIdempotencyTest::testEverySeedObjectCarriesASchemaAndASlug and ::testNoSlugIsSeededTwiceForOneSchema (OpenRegister's seed import finds each seed by schema + slug, so a second run updates instead of creating) (phpunit)
 - **WHEN** the register Repair import runs twice
 - **THEN** `ADM-001`'s flag, `ADM-003`, its `AdministrationAccess` row, and its `PayrollRun` all exist exactly once
 

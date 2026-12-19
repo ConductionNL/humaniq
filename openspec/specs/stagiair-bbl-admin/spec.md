@@ -14,10 +14,14 @@ TBD - created by archiving change stagiair-bbl-admin. Update Purpose after archi
 - **WHEN** a `Stagiair` object is created with `onderwijsinstelling`, `opleiding`, `niveau: hbo`, `startDate`, and `endDate`
 - **THEN** the object validates and `status` defaults to `aangemeld`
 
+@e2e exclude covered by tests/Unit/Settings/StagiairBblDeclarationTest.php::testAStagiairValidatesAndDefaultsToAangemeld (phpunit): a register, corpus or manifest declaration asserted without a browser
+
 #### Scenario: A Stagiair is invisible to the payroll engine
 - **GIVEN** a `Stagiair` record with a populated `stagevergoedingPerMaand`
 - **WHEN** a `PayrollRun` is created and its member employees resolved
 - **THEN** the `Stagiair` record is never included, because no payroll schema references `Stagiair` and `PayrollCalculator` never reads it
+
+@e2e exclude covered by tests/Unit/Settings/StagiairBblDeclarationTest.php::testAStagiairIsInvisibleToThePayrollEngine (phpunit): a register, corpus or manifest declaration asserted without a browser
 
 ### Requirement: A BBL-leerling SHALL be modelled as an EmploymentContract with type bbl, not a second entity (REQ-STAG-002)
 
@@ -28,10 +32,14 @@ TBD - created by archiving change stagiair-bbl-admin. Update Purpose after archi
 - **WHEN** the contract is included in a payroll run
 - **THEN** `PayrollCalculator::calculate()` produces a result using the identical calculation path as a `permanent`-type contract with the same wage/hours inputs — no `type`-specific branch exists or is added
 
+@e2e exclude covered by tests/Unit/Settings/StagiairBblDeclarationTest.php::testABblContractIsAnOrdinaryTypeWithNoSpecialBranch (phpunit): a register, corpus or manifest declaration asserted without a browser
+
 #### Scenario: Existing contract types are unaffected
 - **GIVEN** the three existing seeded `EmploymentContract` records (`permanent`/`temporary`/`agency`)
 - **WHEN** the register import runs after this change
 - **THEN** all three still validate and their `type` values are unchanged
+
+@e2e exclude covered by tests/Unit/Settings/StagiairBblDeclarationTest.php::testABblContractIsAnOrdinaryTypeWithNoSpecialBranch (phpunit): a register, corpus or manifest declaration asserted without a browser
 
 ### Requirement: The stagevergoeding fiscal treatment SHALL be documented with a cited source or marked unverified, never invented (REQ-STAG-003)
 
@@ -42,10 +50,14 @@ TBD - created by archiving change stagiair-bbl-admin. Update Purpose after archi
 - **WHEN** the corpus is searched for a rule id matching `stagevergoeding`
 - **THEN** no such rule exists — this change adds none, per the documented uncertainty
 
+@e2e exclude covered by tests/Unit/Settings/StagiairBblDeclarationTest.php::testNoFabricatedStagevergoedingCeilingExists (phpunit): a register, corpus or manifest declaration asserted without a browser
+
 #### Scenario: BBL fiscal treatment is cited and asserted as ordinary employment
 - **GIVEN** an `EmploymentContract` with `type: bbl`
 - **WHEN** the schema description for `EmploymentContract.type`'s `bbl` value is read
 - **THEN** it states that a BBL-leerling has a real arbeidsovereenkomst and is loonheffingplichtig as an ordinary employee, citing the Handboek Loonheffingen
+
+@e2e exclude covered by tests/Unit/Settings/StagiairBblDeclarationTest.php::testTheBblTreatmentIsCitedAsOrdinaryEmployment (phpunit): a register, corpus or manifest declaration asserted without a browser
 
 ### Requirement: The BPV-overeenkomst signing fact SHALL be an HR-entered boolean, not an automated multi-party signing flow (REQ-STAG-004)
 
@@ -55,6 +67,8 @@ TBD - created by archiving change stagiair-bbl-admin. Update Purpose after archi
 - **GIVEN** a `Stagiair` record with `bpvOvereenkomstOndertekend: false`
 - **WHEN** HR updates the record after receiving the signed POK
 - **THEN** setting `bpvOvereenkomstOndertekend: true` requires only an ordinary object update — no signing-request service, no docudesk call, and no external-party session is involved
+
+@e2e exclude covered by tests/Unit/Settings/StagiairBblDeclarationTest.php::testThePlacementAgreementIsAPlainManualToggle (phpunit): a register, corpus or manifest declaration asserted without a browser
 
 #### Scenario: No signing request is ever created for a POK
 - **GIVEN** this change's full diff
@@ -97,6 +111,8 @@ TBD - created by archiving change stagiair-bbl-admin. Update Purpose after archi
 - **GIVEN** the manifest after this change
 - **WHEN** a user navigates to `Medewerkers`
 - **THEN** a `Stagiairs` entry is present, and the top-level menu count is unchanged from ADR-001's frozen 9 (8 menus + Configuratie)
+
+@e2e exclude covered by tests/Unit/Settings/StagiairBblDeclarationTest.php::testStagiairsIsReachableUnderMedewerkers (phpunit): a register, corpus or manifest declaration asserted without a browser
 
 #### Scenario: A bbl contract appears on the existing contract pages
 - **GIVEN** an `EmploymentContract` with `type: bbl`

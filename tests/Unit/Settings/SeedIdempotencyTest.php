@@ -1,0 +1,192 @@
+<?php
+
+/**
+ * The register Repair import seeds every demo object exactly once.
+ *
+ * OpenRegister's seed import finds a stored seed object per schema by its
+ * `@self.slug` and updates it instead of creating a second one. So a seed
+ * that runs twice yields each object exactly once as long as every seed
+ * object Humaniq ships carries a slug and no slug is used twice for the same
+ * register and schema, across the base register, its register.d fragments
+ * and the mock register. This test holds that half of the guarantee.
+ *
+ * @category Test
+ * @package  OCA\Humaniq\Tests\Unit\Settings
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * @link https://conduction.nl
+ *
+ * @spec openspec/specs/abp-aansluiting/spec.md
+ * @spec openspec/specs/aor-ambtenarenrecht/spec.md
+ * @spec openspec/specs/functiehuis-hr21/spec.md
+ * @spec openspec/specs/leave-management/spec.md
+ * @spec openspec/specs/offboarding-wizard/spec.md
+ * @spec openspec/specs/onboarding-wizard/spec.md
+ * @spec openspec/specs/payroll-sepa-netpay-shillinq/spec.md
+ * @spec openspec/specs/performance-review-cycles/spec.md
+ * @spec openspec/specs/performance-reviews/spec.md
+ * @spec openspec/specs/recruiting-applications/spec.md
+ * @spec openspec/specs/recruiting-vacancies/spec.md
+ * @spec openspec/specs/time-attendance/spec.md
+ * @spec openspec/specs/verzuim-analytics-widgets/spec.md
+ * @spec openspec/specs/verzuim-wvp/spec.md
+ * @spec openspec/specs/wnt-disclosure/spec.md
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Humaniq\Tests\Unit\Settings;
+
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Every shipped seed object carries a slug that is unique per register and schema.
+ */
+class SeedIdempotencyTest extends TestCase {
+
+	/**
+	 * The register files the Repair import reads, relative to the app root.
+	 *
+	 * @return list<string>
+	 */
+	private function registerFiles(): array {
+		$root = dirname(__DIR__, 3);
+		$files = ['lib/Settings/humaniq_register.json', 'lib/Settings/humaniq_mock_register.json'];
+		foreach (glob($root . '/lib/Settings/register.d/*.json') ?: [] as $fragment) {
+			$files[] = substr($fragment, strlen($root) + 1);
+		}
+
+		return $files;
+	}//end registerFiles()
+
+	/**
+	 * Every seed object, keyed by the file it comes from.
+	 *
+	 * @return list<array{file: string, object: array<string, mixed>}>
+	 */
+	private function seedObjects(): array {
+		$seeds = [];
+		foreach ($this->registerFiles() as $file) {
+			$raw = file_get_contents(dirname(__DIR__, 3) . '/' . $file);
+			self::assertNotFalse($raw, $file);
+			$register = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+			foreach (($register['components']['objects'] ?? []) as $object) {
+				$seeds[] = ['file' => $file, 'object' => $object];
+			}
+		}
+
+		return $seeds;
+	}//end seedObjects()
+
+	/**
+	 * The import has seed objects to check at all.
+	 *
+	 * @return void
+	 */
+	public function testTheRegisterShipsSeedObjects(): void {
+		self::assertGreaterThan(100, count($this->seedObjects()));
+	}//end testTheRegisterShipsSeedObjects()
+
+	/**
+	 * A seed object without a slug would be created again on every import.
+	 *
+	 * @return void
+	 */
+	public function testEverySeedObjectCarriesASchemaAndASlug(): void {
+		foreach ($this->seedObjects() as $seed) {
+			$self = ($seed['object']['@self'] ?? []);
+			self::assertNotSame('', trim((string) ($self['schema'] ?? '')), $seed['file'] . ': a seed object names no schema');
+			self::assertNotSame('', trim((string) ($self['slug'] ?? '')), $seed['file'] . ': a ' . ($self['schema'] ?? '?') . ' seed has no slug');
+		}
+	}//end testEverySeedObjectCarriesASchemaAndASlug()
+
+	/**
+	 * Two seeds with one slug in one schema would collapse into one object, or the second would get a new slug and be duplicated.
+	 *
+	 * @return void
+	 */
+	public function testNoSlugIsSeededTwiceForOneSchema(): void {
+		$seen = [];
+		foreach ($this->seedObjects() as $seed) {
+			$self = $seed['object']['@self'];
+			$key = strtolower(($self['register'] ?? 'humaniq') . '/' . $self['schema'] . '/' . $self['slug']);
+			self::assertArrayNotHasKey($key, $seen, $key . ' is seeded in ' . ($seen[$key] ?? '') . ' and again in ' . $seed['file']);
+			$seen[$key] = $seed['file'];
+		}
+	}//end testNoSlugIsSeededTwiceForOneSchema()
+
+	/**
+	 * The seed objects with one slug, whatever file carries them.
+	 *
+	 * @param string $slug The seed slug.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private function seedsWithSlug(string $slug): array {
+		$found = [];
+		foreach ($this->seedObjects() as $seed) {
+			if (($seed['object']['@self']['slug'] ?? null) === $slug) {
+				$found[] = $seed['object'];
+			}
+		}
+
+		return $found;
+	}//end seedsWithSlug()
+
+	/**
+	 * The 2026 review cycle is seeded once, open (REQ-PRC-003).
+	 *
+	 * @spec openspec/specs/performance-review-cycles/spec.md#requirement-seed-data-shall-provide-one-open-2026-cycle-req-prc-003
+	 *
+	 * @return void
+	 */
+	public function testTheReviewCycleIsSeededOnceAndOpen(): void {
+		$cycles = $this->seedsWithSlug('review-cycle-2026');
+		self::assertCount(1, $cycles);
+		self::assertSame('ReviewCycle', $cycles[0]['@self']['schema']);
+		self::assertSame('open', $cycles[0]['status']);
+	}//end testTheReviewCycleIsSeededOnceAndOpen()
+
+	/**
+	 * The seeded net-pay batch is seeded once and totals the seeded payslip's net pay.
+	 *
+	 * @spec openspec/specs/payroll-sepa-netpay-shillinq/spec.md
+	 *
+	 * @return void
+	 */
+	public function testThePaymentBatchIsSeededOnceAndTotalsTheSeededNetPay(): void {
+		$batches = $this->seedsWithSlug('paybatch-2026-05-adm-001');
+		self::assertCount(1, $batches);
+		$payslips = $this->seedsWithSlug('payslip-jansen-2026-05');
+		self::assertCount(1, $payslips);
+		self::assertEqualsWithDelta((float) $payslips[0]['nettoPay'], (float) $batches[0]['totalAmount'], 0.001);
+	}//end testThePaymentBatchIsSeededOnceAndTotalsTheSeededNetPay()
+
+	/**
+	 * Every IBAN a seeded employee carries is an obvious placeholder (NL00BANK...), never a real account.
+	 *
+	 * @spec openspec/specs/payroll-sepa-netpay-shillinq/spec.md
+	 *
+	 * @return void
+	 */
+	public function testSeededEmployeesCarryPlaceholderIbans(): void {
+		$withIban = 0;
+		foreach ($this->seedObjects() as $seed) {
+			$object = $seed['object'];
+			if (($object['@self']['schema'] ?? '') !== 'Employee' || isset($object['iban']) === false) {
+				continue;
+			}
+
+			$withIban++;
+			self::assertStringStartsWith('NL00BANK', (string) $object['iban'], $object['@self']['slug'] . ' carries a non-placeholder IBAN');
+		}
+
+		self::assertGreaterThan(0, $withIban);
+	}//end testSeededEmployeesCarryPlaceholderIbans()
+}//end class

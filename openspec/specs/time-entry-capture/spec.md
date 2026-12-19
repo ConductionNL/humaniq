@@ -209,6 +209,8 @@ to them is inert and overwritten by the recompute.
 - **THEN** the transition is refused with a message that there are no hours to submit
 - **AND** the timesheet remains in `draft`
 
+@e2e exclude covered by tests/Unit/Lifecycle/TimesheetNotEmptyGuardTest.php::testDeniesEmptyTimesheet (phpunit): a lifecycle guard asserted without a browser
+
 ### Requirement: Entries of a submitted or approved timesheet are immutable (REQ-TEC-005)
 
 The system SHALL refuse any create, update or delete of a TimeEntry whose parent Timesheet is
