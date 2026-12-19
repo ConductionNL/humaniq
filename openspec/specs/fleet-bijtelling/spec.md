@@ -97,17 +97,23 @@ A referenced `Asset` whose `category` is not `vehicle`, or whose `listPrice` is 
 - WHEN `occ humaniq:rules:audit` (or the run-scoped `humaniq:payroll:verify`) runs
 - THEN no `nl-bijtelling-auto-privegebruik` violation is reported for that payslip
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlFleetChecksTest.php::testCorrectlyComputedBijtellingIsCompliant and tests/Unit/Standards/Checks/NlFleetChecksTest.php::testRealRuleEngineIsSilentWhenTheBijtellingMatches (phpunit): an audit rule asserted without a browser
+
 #### Scenario: A tampered bijtelling value fails the check
 
 - GIVEN the bijtelling-anchor payslip with `bijtelling` hand-edited to €600,00 while its `AssetAssignment`/`Asset` still compute to €500,00
 - WHEN the audit runs
 - THEN an `nl-bijtelling-auto-privegebruik` violation is reported for that payslip
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlFleetChecksTest.php::testTamperedBijtellingViolates and tests/Unit/Standards/Checks/NlFleetChecksTest.php::testRealRuleEngineFiresTheTamperedBijtellingViolation (phpunit): an audit rule asserted without a browser
+
 #### Scenario: Hand-entered payslips with no CarAssignment stay out of scope
 
 - GIVEN a pre-existing hand-entered Payslip with `assetAssignmentId: null`
 - WHEN the audit runs
 - THEN no `nl-bijtelling-auto-privegebruik` violation is reported for it
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlFleetChecksTest.php::testNullAssetAssignmentIdIsVacuouslyCompliant and tests/Unit/Standards/Checks/NlFleetChecksTest.php::testRealRuleEngineIsSilentForHandEnteredPayslips (phpunit): an audit rule asserted without a browser
 
 #### Scenario: The renamed context indexes produce the identical violation count as before the merge
 
