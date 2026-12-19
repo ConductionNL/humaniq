@@ -120,4 +120,23 @@ class DocumentSchemasDeclarationTest extends TestCase {
 		);
 	}//end testAMinimalJaaropgaafValidates()
 
+	/**
+	 * EmploymentContract.aanzegdOn validates as a date, and a contract
+	 * without it stays valid: optional and nullable.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/hr-signals/spec.md
+	 */
+	public function testTheAanzegdOnFieldIsAnOptionalNullableDate(): void {
+		$contract = RegisterSchemaValidator::schema('EmploymentContract');
+		self::assertNotContains('aanzegdOn', ($contract['required'] ?? []));
+
+		$declared = ['required' => [], 'properties' => ['aanzegdOn' => $contract['properties']['aanzegdOn']]];
+		self::assertSame([], RegisterSchemaValidator::errorsAgainst($declared, ['aanzegdOn' => '2026-06-25']));
+		self::assertSame([], RegisterSchemaValidator::errorsAgainst($declared, ['aanzegdOn' => null]));
+		self::assertSame([], RegisterSchemaValidator::errorsAgainst($declared, ['employeeId' => self::UUID]), 'a contract without the field');
+		self::assertNotSame([], RegisterSchemaValidator::errorsAgainst($declared, ['aanzegdOn' => 'next week']), 'control: not a date');
+	}//end testTheAanzegdOnFieldIsAnOptionalNullableDate()
+
 }//end class

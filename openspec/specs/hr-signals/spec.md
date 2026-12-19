@@ -86,6 +86,7 @@ scope.
 `EmploymentContract` (`lib/Settings/register.d/hr-objects.json`) SHALL gain the nullable property `aanzegdOn` (string, format date, title and description present per the gate-28 discipline; the description SHALL name BW 7:668 lid 1 and the one-month deadline). The schema version SHALL bump 0.1.0 → 0.2.0 and the register `info.version` (`lib/Settings/humaniq_register.json`) SHALL bump (bumped `0.6.0` → `0.7.0` — recent merges had already advanced the register past the design's assumed `0.5.0` start). No lifecycle, boolean flag, or workflow SHALL accompany the field — it records the fact needed by REQ-SIG-002, nothing more.
 
 #### Scenario: Field validates after re-import
+@e2e exclude covered by DocumentSchemasDeclarationTest::testTheAanzegdOnFieldIsAnOptionalNullableDate (phpunit)
 
 - GIVEN the register import runs on the bumped fragment
 - WHEN an `EmploymentContract` is written with `aanzegdOn: "2026-06-25"`
