@@ -212,6 +212,7 @@ A corpus rule SHALL audit IBAN presence before the batch fails.
 `src/manifest.json`: the `PayrollGroup` menu ("Loonadministratie") gains child `PayrollPaymentBatches` (label "Betaalbatches", icon `BankTransferOutline`); NEW pages `PayrollPaymentBatches` (index: columns `period`, `status` badge, `totalAmount`, `lineCount`, `createdAt`; default sort `createdAt` desc) and `PayrollPaymentBatchDetail` (all fields including `errorMessage`, with `runNumber`/`shillinqPaymentRunRef` displayed as the pointer into shillinq — plain display, no cross-app deep link in MVP; copy says "klaargezet in shillinq", never "betaald"), structured like the existing `PayrollGLPostDetail`. The manifest MUST keep validating (`npm run check:manifest`).
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey; the PayrollPaymentBatches and PayrollPaymentBatchDetail pages and the PayrollPaymentBatches menu entry checked in src/manifest.effective.json
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0 and both new pages plus the menu entry are present
 

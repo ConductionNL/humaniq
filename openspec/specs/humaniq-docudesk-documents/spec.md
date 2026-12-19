@@ -233,6 +233,7 @@ At most one `GeneratedDocument` in `{pending, generated}` SHALL exist per idempo
 `src/manifest.json`: the `EmployeesGroup` menu ("Personeel") gains child `GeneratedDocuments` (label "Documenten", icon `FileDocumentOutline`); pages `GeneratedDocuments` (index: columns `documentType`, `status` badge, `employeeId`, `generatedAt`; default sort `generatedAt` desc) and `GeneratedDocumentDetail` (data widget, related widget resolving Employee/EmploymentContract, sidebar with the default Files tab + Audit Trail tab via `hiddenTabs: ["notes", "tags", "tasks"]`), structured like the existing detail pages. `hr-documents.json` `components.objects` seeds (placeholder convention of `hr-seed.json`): the anchor `EmploymentContract` `contract-jansen-permanent` (`employeeId: "employee-jansen"`, permanent, written), one `generated` `GeneratedDocument` `gendoc-arbeidsovereenkomst-jansen` referencing it, and one `skipped-no-docudesk` `GeneratedDocument` `gendoc-werkgeversverklaring-jansen-skipped` (`contractId: null`) — all identifiers obvious placeholders.
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey; the GeneratedDocuments and GeneratedDocumentDetail pages, the GeneratedDocuments menu entry and the EmploymentContractDetail documents/generate action checked in src/manifest.effective.json
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0 and both new pages, the menu entry, and the contract-detail action are present
 
