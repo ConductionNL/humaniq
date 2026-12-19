@@ -46,6 +46,7 @@ Administration schema is modeled in humaniq, was corrected to reflect the
 shipped `multi-administratie` `Administration` schema.
 
 #### Scenario: An administratie is marked ABP-obligated
+@e2e exclude covered by tests/Unit/Standards/NlAbpSeedAuditTest.php::testTheObligationIsAStoredFlag (phpunit): asserted from the declaration, no browser needed
 - **GIVEN** an `Administration` row with `abpAansluitingsplichtig` unset (default `false`)
 - **WHEN** an admin sets `abpAansluitingsplichtig: true`
 - **THEN** the row persists the flag and no other field on `Administration` is affected
@@ -119,6 +120,7 @@ the run's own `(period, administrationId)` pair is absent from
 - **THEN** no `nl-abp-fund-required` violation is reported for it
 
 #### Scenario: The global fund-blind rule stays silent for the same run the new rule flags
+@e2e exclude covered by tests/Unit/Standards/NlAbpSeedAuditTest.php::testTheFundBlindRuleStaysSilentWhereTheAbpRuleFlags (phpunit): the seeded ADM-003 run through the real context indexer and rule engine, no browser needed
 - **GIVEN** the `ADM-003` run from the first scenario, whose period `"2026-06"` already has a global `fund: "abp"` filing from `ADM-001` (a different administratie)
 - **WHEN** the audit runs
 - **THEN** `nl-upa-monthly-completeness` reports no violation for the `ADM-003` run (the period is globally filed), while `nl-abp-fund-required` still reports its violation (the `ADM-003` administratie itself never filed) — demonstrating the two rules are not redundant
