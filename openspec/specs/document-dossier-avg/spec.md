@@ -115,6 +115,7 @@ only the `Employee`-scoped entry this change adds to that SAME, already-shipped 
 @e2e exclude covered by tests/Unit/Standards/Checks/NlDossierRetentionChecksTest.php::testEmployeeIsVacuousWithoutADocumentOrADate (phpunit): an audit rule with no screen of its own
 
 #### Scenario: The check never deletes, anonymises, or destroys anything
+@e2e exclude covered by RuleAuditReportsOnlyTest::testAFlaggedRecordIsReportedAndNeverTouched (the flagged Employee is reported; the ObjectService saw reads only and the row is unchanged) (phpunit)
 - **GIVEN** any `Employee` flagged by `nl-bewaartermijn-verstreken`
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** the flagged record's data is unchanged — the check reports only; no destruction job exists in this
