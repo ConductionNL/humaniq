@@ -125,6 +125,7 @@ the standing `occ humaniq:rules:audit` does not raise mandatory violations for w
 rosters.
 
 #### Scenario: Insufficient rest between planned shifts is a mandatory ATW violation
+@e2e exclude covered by tests/Unit/Standards/Checks/NlRosterChecksTest.php::testRuleEngineReportsMandatoryRestViolation (phpunit): a 23:00 end and a 06:00 start on 2026-07-14 make RuleEngine report nl-atw-dagelijkse-rust as mandatory for that assignment
 - **GIVEN** a published roster assigning an employee a shift ending 2026-07-13T23:00 and a shift
   starting 2026-07-14T06:00 (7h rest)
 - **WHEN** the roster is audited
@@ -160,6 +161,7 @@ posted `rosterId` through `ObjectService` under the caller's ambient RBAC before
 to the service. It SHALL be ONE endpoint with no CRUD (ADR-022).
 
 #### Scenario: A concept roster is validated before publishing
+@e2e exclude covered by tests/Unit/Standards/Checks/NlRosterChecksTest.php::testThirteenHourPlannedShiftViolates and tests/Unit/Command/RosterCheckCommandGoldenTest.php::testGolden (phpunit): a 13-hour planned shift breaches nl-atw-max-werkdag, and humaniq:roster:check --roster prints each mandatory violation per assignment and exits 1
 - **GIVEN** a `concept` roster with an assignment breaching `nl-atw-max-werkdag`
 - **WHEN** `occ humaniq:roster:check --roster ROSTER-2026-W28` runs
 - **THEN** the violation is printed for that assignment and the command exits non-zero

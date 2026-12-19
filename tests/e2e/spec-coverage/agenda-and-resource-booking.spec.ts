@@ -313,6 +313,7 @@ test.describe.serial("agenda, rostering and resource booking", () => {
 	});
 
 	test("the capacity read says when somebody has no contracted hours", async () => {
+		// @e2e rostering::a-missing-contract-is-said-not-guessed
 		const capacity = await api.get(`${APP_BASE}/capacity?from=2026-08-03&to=2026-08-09`);
 		expect(capacity.ok()).toBeTruthy();
 

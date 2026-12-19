@@ -84,6 +84,7 @@ A new auto-discovered provider `lib/Standards/Checks/NlAttendanceChecks.php` (im
 `RuleAuditService` gained a private `buildAttendanceContext()` — consistent with the existing `buildRelatedContext()`/`buildGlPostContext()` pattern: loads `AttendanceRecord` objects once per audit run, returns `['clockByEmployeeDate' => [employeeId => [date => ['clockIn', 'clockOut']]]]`, wired into `audit()` as `$context['attendance']`, degrading to an empty index when the schema does not exist yet. Each predicate is side-effect free and keyed by its corpus rule id.
 
 #### Scenario: Short overnight rest raises mandatory violation
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAttendanceChecksTest.php::testShortOvernightRestViolates and tests/Unit/Standards/Checks/NlRosterChecksTest.php::testRuleEngineReportsMandatoryRestViolation (phpunit): the 23:00Z clock-out and 07:00Z clock-in of the De Vries seed fail nl-atw-dagelijkse-rust, a rule the engine reports as mandatory
 - **GIVEN** the seed records `attendance-devries-0708` (`clockOut: 2026-07-08T23:00:00Z`) and `attendance-devries-0709` (`clockIn: 2026-07-09T07:00:00Z` — an 8-hour gap)
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** a `nl-atw-dagelijkse-rust` violation with mandatory severity is reported for `attendance-devries-0709`
