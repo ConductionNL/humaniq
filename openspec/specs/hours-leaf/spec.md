@@ -159,12 +159,14 @@ Both halves SHALL write the `surfaces` list out explicitly rather than relying o
 a default, because a set declared by omission cannot be compared.
 
 #### Scenario: A half is missing
+@e2e exclude covered by integrationParityLeavesBundle.test.mjs 'a leaf registered client-side only fails, naming the orphan' and 'a second leaf registered server-side only fails, naming that leaf' (node)
 - **WHEN** only one half declares the leaf
 - **THEN** `scripts/check-integration-parity.sh` fails, naming the orphan — a
   PHP-only leaf is invisible in the UI and a JS-only leaf is invisible to every
   server-side consumer, and neither errors at runtime.
 
 #### Scenario: The halves drift
+@e2e exclude covered by integrationParityLeavesBundle.test.mjs 'a bound value that differs between the halves fails, naming the field and both values' (node)
 - **WHEN** a bound value differs between the halves
 - **THEN** the parity check fails naming the field and both values, because every
   way they drift is silent: a changed `renderMode` blanks the surface, a changed
@@ -187,6 +189,7 @@ by design, so that no page can ever enqueue a 404.
   check unchanged. Every instrument reports success and the feature is not there.
 
 #### Scenario: The bundle stays thin
+@e2e exclude covered by leavesBundleBuild.test.mjs 'a production build produces the leaves bundle the loader looks for', which builds the entry and asserts no vue-router, pinia, src/main.js, src/store, manifest.json or CnAppRoot module in it (node)
 - **WHEN** the `leaves` entry is built
 - **THEN** it imports the leaf registrations only, and neither the router, the
   Pinia stores, the app shell nor `manifest.json`, because whatever it imports
@@ -278,6 +281,7 @@ says it is a timer.
   running.
 
 #### Scenario: The parent timesheet while a timer runs
+@e2e exclude covered by TimesheetAggregationServiceTest::testARunningTimerEntryCountsAsZero (phpunit)
 - **WHEN** a timesheet holds a running entry alongside finished ones
 - **THEN** its total counts the running entry as zero, so a timer in progress
   never inflates a total that has not been worked yet.
@@ -438,11 +442,13 @@ NOT query the `hrmq` register to read one.
 `GET /api/time-entries/week` SHALL answer, for a signed-in caller, the ISO week holding `date` (`YYYY-MM-DD`, today when left out) on the object named by `domainObjectType` and `domainObjectRef`: `week`, `weekStart`, `weekEnd`, `total` and `people`, each person with `userId`, `displayName`, `team` and `hours`, most hours first. It SHALL count only the time entries OpenRegister lets the caller read, only those dated in the week and only those with numeric hours. Without a session it SHALL answer 401, without the object or with a date that is not a day 400, both before anything is read, and on a failed read 500, never a zero. The hours surface SHALL draw the week header, one row per person with a bar, and an inline booking form.
 
 #### Scenario: a week on a case
+@e2e exclude covered by ObjectWeekHoursTest::testTheWeekIsSummedPerPersonMostHoursFirst and ObjectHoursControllerTest::testACallerGetsTheWeek (phpunit)
 - **GIVEN** time entries on case-1 in week 41 of 2026: Pieter 4 and 2.5 hours, Lars 3, Marloes 2, and entries outside the week or without hours
 - **WHEN** a signed-in caller who may read them asks for the week of 8 October
 - **THEN** the answer is week 41, 5 to 11 October, 11.5 hours, Pieter 6.5, Lars 3, Marloes 2, each with a name and the team of their active placement
 
 #### Scenario: refused before reading
+@e2e exclude covered by ObjectHoursControllerTest::testRefusalsReadNothing and testTheWholeAnswerOfEveryRequest (phpunit)
 - **WHEN** a request has no session, names no object, or names a day that is not a day
 - **THEN** it is refused and no entry is read
 
@@ -459,11 +465,13 @@ NOT query the `hrmq` register to read one.
 `GET /api/time-entries/week` SHALL answer 404 to a signed-in caller who may not read the host object named by `domainObjectType` and `domainObjectRef`, as OpenRegister decides with the caller's access rules and tenancy, and SHALL read no time entry for that caller. A type that is not `<register>:<schema>`, or an OpenRegister that cannot answer, SHALL be treated as not readable. For a reader it SHALL count every time entry on the object in the week, however many the object holds.
 
 #### Scenario: a user who cannot open the case
+@e2e exclude covered by ObjectHoursControllerTest::testACallerWhoMayNotReadTheObjectGetsNotFound (phpunit)
 - **GIVEN** a case the caller may not read
 - **WHEN** they ask for the week's hours on it
 - **THEN** the answer is 404 and no entry is read
 
 #### Scenario: a busy object
+@e2e exclude covered by HoursRegisterGatewayTest::testACallerScopedReadPagesPastTheLookupLimit, 1,203 entries read as the caller (phpunit)
 - **GIVEN** 1,203 time entries on one object
 - **WHEN** a reader's week is read
 - **THEN** every entry is read, not the first 500
