@@ -60,9 +60,13 @@ The fragment `lib/Settings/register.d/hr-performance.json` SHALL declare `Perfor
 - **GIVEN** a PerformanceReview written with `goals: [{"titel": "Certificering afronden", "status": "behaald", "toelichting": "Afgerond in mei."}]`
 - **THEN** the goals array round-trips on the object; **AND** no `Goal` schema exists anywhere in the register configuration
 
+@e2e exclude covered by tests/Unit/Settings/PerformanceReviewDeclarationTest.php::testGoalsAreEmbeddedAndThereIsNoGoalSchema (phpunit): a register declaration with no screen of its own
+
 #### Scenario: Incomplete review rejected
 - **WHEN** a PerformanceReview is written without `employeeId` or `cycleId`
 - **THEN** OpenRegister schema validation rejects it (required-property violation)
+
+@e2e exclude covered by tests/Unit/Settings/PerformanceReviewDeclarationTest.php::testEmployeeAndCycleAreRequired (phpunit): a register declaration with no screen of its own
 
 ### Requirement: The review lifecycle SHALL be declarative and `vaststellen` SHALL require the existing `NoSelfApprovalGuard` (REQ-PRV-002)
 
@@ -82,6 +86,8 @@ The fragment `lib/Settings/register.d/hr-performance.json` SHALL declare `Perfor
 - **GIVEN** a PerformanceReview in status `vastgesteld`
 - **WHEN** `heropenen` is executed
 - **THEN** the status is `besproken` again and `vaststellen` (guard included) is the only path back to `vastgesteld`
+
+@e2e exclude covered by tests/Unit/Settings/PerformanceReviewDeclarationTest.php::testHeropenenReturnsToBesproken (phpunit): a register declaration with no screen of its own
 
 ### Requirement: A machine-checkable dossiervorming rule SHALL flag vastgesteld reviews without rating + afspraken (REQ-PRV-003)
 
