@@ -766,7 +766,7 @@ class HrDocumentServiceTest extends TestCase {
 	public function testGenerateUsesTheConfiguredTemplateOverDiscovery(): void {
 		$templates = [['id' => 'discovered', 'name' => 'Discovered', 'category' => 'arbeidsovereenkomst']];
 		$documentService = $this->fakeDocumentService();
-		[$service] = $this->service(
+		[$service, $fake] = $this->service(
 			['Employee' => [$this->employee()]],
 			documentService: $documentService,
 			templateService: $this->fakeTemplateService($templates),
@@ -777,6 +777,7 @@ class HrDocumentServiceTest extends TestCase {
 
 		$this->assertSame('generated', $result['status']);
 		$this->assertSame('T1', $documentService->calls[0]['templateId']);
+		$this->assertSame(['T1'], array_values(array_unique(array_column($this->savedFor($fake, 'HrGeneratedDocument'), 'templateRef'))));
 
 	}//end testGenerateUsesTheConfiguredTemplateOverDiscovery()
 
