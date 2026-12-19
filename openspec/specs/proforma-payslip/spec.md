@@ -44,6 +44,7 @@ Payslip. It SHALL add no tax logic: the calculator, its input/result value objec
 consumed unchanged.
 
 #### Scenario: Computing a simulation writes no object
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/ProformaPayslipServiceTest.php (testAnchorInputReproducesTheEngineNetExactly, testConstructorDeclaresNoObjectServiceDependency) (phpunit)
 - **GIVEN** a proforma request for €3.800,00 wit, below AOW, period 2026-02
 - **WHEN** the service computes the breakdown
 - **THEN** the full gross-to-net breakdown is returned AND no Employee, EmploymentContract, PayrollRun
@@ -106,11 +107,13 @@ the simulator surface is never leaked. The probe SHALL be read-only (it reads no
 and SHALL write nothing.
 
 #### Scenario: A non-HR caller cannot reach the engine
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Controller/PayrollControllerProformaTest.php (testUnauthorizedCallerReceives404) (phpunit)
 - **GIVEN** an authenticated user whose RBAC cannot resolve the humaniq payroll register
 - **WHEN** they POST `/api/payroll/proforma`
 - **THEN** the response is HTTP 404 and no calculation or write occurs
 
 #### Scenario: An HR caller reaches the simulation
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Controller/PayrollControllerProformaTest.php (testAuthorizedCallerReceivesTheFullBreakdown) (phpunit)
 - **GIVEN** an HR/admin caller whose RBAC can see payroll records
 - **WHEN** they POST a valid proforma request
 - **THEN** the RBAC gate passes and the breakdown is returned
@@ -157,12 +160,14 @@ fast-follow) — adding no new tax logic. Given the anchor input, the proforma S
   €419,14, vakantiegeldReserved €304,00 and nettoPay is **€3.081,17** (the engine design.md D2 anchor)
 
 #### Scenario: A part-time factor scales the gross before the same chain
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/ProformaPayslipServiceTest.php (testParttimeFactorScalesGrossBeforeTheSameChain) (phpunit)
 - **GIVEN** the anchor input with `parttime: 0.5`
 - **WHEN** `simulate()` runs
 - **THEN** the `CalculationInput.grossMonthlySalaryCents` is €1.900,00 and the breakdown is that of a
   €1.900 wit monthly wage on `nl-2026` (no new tax logic, just a scaled gross)
 
 #### Scenario: A one-off bijzondere beloning is a combined-loon estimate, not bijzonder tarief
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/ProformaPayslipServiceTest.php (testBijzondereBeloningIsACombinedLoonEstimate) (phpunit)
 - **GIVEN** the anchor input with `bijzonder: 1000`
 - **WHEN** `simulate()` runs
 - **THEN** the gross fed to the calculator is €4.800,00 (3.800 + 1.000) through the regular maandtabel

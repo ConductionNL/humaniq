@@ -87,6 +87,7 @@ norm's annual (`jaar`) figure. `RuleAuditService::buildRelatedContext()`'s exist
 map SHALL gain `wntUitzonderingReden`. `RuleCatalogue::VERSION` SHALL be bumped.
 
 #### Scenario: Compensation above norm without exemption is flagged
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/NlWntChecksTest.php (testOverNormTopfunctionarisWithoutExemptionIsFlagged, testRealRuleEngineFiresTheViolationForAnOverNormTopfunctionaris) (phpunit)
 
 - **GIVEN** a topfunctionaris `Employee` with `wntUitzonderingReden: null` and a `WntDisclosure`
   whose `totalCompensation` exceeds the WNT norm's annual figure
@@ -94,6 +95,7 @@ map SHALL gain `wntUitzonderingReden`. `RuleCatalogue::VERSION` SHALL be bumped.
 - **THEN** an `nl-wnt-norm-overschrijding` violation is reported for that disclosure
 
 #### Scenario: A valid transitional exemption clears the flag
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/NlWntChecksTest.php (testOverNormWithRecordedExemptionPasses) (phpunit)
 
 - **GIVEN** a topfunctionaris `Employee` with `wntUitzonderingReden: "overgangsrecht"` and a
   `WntDisclosure` whose `totalCompensation` exceeds the WNT norm's annual figure
@@ -101,6 +103,7 @@ map SHALL gain `wntUitzonderingReden`. `RuleCatalogue::VERSION` SHALL be bumped.
 - **THEN** no `nl-wnt-norm-overschrijding` violation is reported for that disclosure
 
 #### Scenario: Compensation at or below norm passes
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/NlWntChecksTest.php (testNormBoundaryIsTheRealTaxTablesAnnualLeaf) (phpunit)
 
 - **GIVEN** a topfunctionaris `Employee` with `wntUitzonderingReden: null` and a `WntDisclosure`
   whose `totalCompensation` is at or below the WNT norm's annual figure
@@ -115,6 +118,7 @@ map SHALL gain `wntUitzonderingReden`. `RuleCatalogue::VERSION` SHALL be bumped.
   `totalCompensation`
 
 #### Scenario: An unavailable norm degrades to a vacuous pass, never a fabricated figure
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlWntChecksNormSourceTest.php (testNoAvailableTableMakesTheCheckVacuous, testTheLegacyOracleIsVacuousWithoutATable) (phpunit)
 
 - **GIVEN** the `30-procent-regeling` `TaxTables` accessor for `dertigProcentRegeling` does not yet
   exist (that change has not landed)
