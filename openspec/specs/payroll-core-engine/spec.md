@@ -122,6 +122,7 @@ existing enum, and write-time guard wiring remains owned by the active
 `humaniq-rule-compliance-enforcement` change.
 
 #### Scenario: An approved run refuses recalculation
+@e2e exclude covered by PayrollRunServiceTest::testApprovedRunRefusesRecalculationAndChangesNothing (refused-not-draft, nothing saved or deleted), PayrollControllerGuardBranchesTest::testCalculateRefusesNonDraftRun (400 naming the status) and PayrollRunAndProformaCommandsTest::testARecalculationOfAnApprovedRunExitsNonZero (phpunit)
 - **GIVEN** a run in status `approved`
 - **WHEN** recalculation is requested via occ or the endpoint
 - **THEN** the service refuses (endpoint: HTTP 400 with a clear message; occ: non-zero outcome for
@@ -163,6 +164,7 @@ registered in `appinfo/info.xml`.
 - **THEN** it reports zero violations for the run and its payslips and exits `0`
 
 #### Scenario: A tampered payslip fails the run-scoped verify
+@e2e exclude covered by RuleAuditServicePayrollScopeTest::testTamperedNettoPayRaisesTheMandatoryConsistencyViolation and PayrollVerifyCommandTest::testViolations (a mandatory violation exits 1) (phpunit)
 - **GIVEN** a generated payslip whose `nettoPay` was edited to break the consistency equation
 - **WHEN** `occ humaniq:payroll:verify --period 2026-02` runs
 - **THEN** an `nl-engine-output-consistency` violation is reported and the exit code is non-zero
@@ -207,6 +209,7 @@ plus an FK-scoped Payslips object-list (`filter: {payrollRunId: "@objectId"}`,
 MUST pass.
 
 #### Scenario: Unauthorized run id never reaches the engine
+@e2e exclude covered by PayrollControllerGuardBranchesTest::testCalculateLookupFailureIs404 (the RBAC lookup refuses: 404, recalculateRun never called) (phpunit)
 - **GIVEN** a caller whose RBAC cannot see run X (or X does not exist)
 - **WHEN** they POST `/api/payroll/calculate` with `runId: X`
 - **THEN** the response is 404 and no calculation or write occurs
