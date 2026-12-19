@@ -97,6 +97,7 @@ scope.
 A NEW provider `lib/Standards/Checks/NlSignalChecks.php` SHALL register both predicates under object type `EmploymentContract` (RuleEngine merges providers per type additively, so the existing `NlPayrollChecks`/`NlDocumentChecks` contract checks are unaffected). The successor check SHALL be cross-object via a new `RuleAuditService::buildSignalsContext()` wired into `audit()`: `$context['signals']['contractsByEmployeeId']` maps each `employeeId` to the FULL list of its contracts (`{id, type, startDate, endDate}`) — a new index, because the existing `related.EmploymentContract.byEmployeeId` keeps only the last-loaded contract and cannot see siblings. The index SHALL degrade to empty when the schema is absent, and the predicates SHALL stay pure `fn(array $o, array $context): bool` using the `new \DateTimeImmutable('today')` time convention.
 
 #### Scenario: Provider is auto-discovered and coverage rises
+@e2e exclude covered by tests/Unit/Service/RuleAuditServiceTest.php::testTheSignalProviderIsDiscoveredAndCountedInTheAuditHeader (phpunit): the audit header reads RuleCatalogue::VERSION and counts the enforceable rules, which include nl-signaal-contract-verloopt and nl-aanzegtermijn-bewaking
 
 - GIVEN the new provider and corpus rows
 - WHEN `occ humaniq:rules:audit` prints its coverage header

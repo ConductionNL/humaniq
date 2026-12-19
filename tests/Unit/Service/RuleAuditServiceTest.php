@@ -1526,6 +1526,25 @@ class RuleAuditServiceTest extends TestCase {
 	}//end testNoCoverageRatioRuleExistsInTheCorpus()
 
 	/**
+	 * The audit header counts the signal provider's two rules as enforceable
+	 * and reads the catalogue version from RuleCatalogue::VERSION.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/hr-signals/spec.md#REQ-SIG-004
+	 */
+	public function testTheSignalProviderIsDiscoveredAndCountedInTheAuditHeader(): void {
+		$report = $this->serviceWithRows([])->audit(['jurisdiction' => 'NL']);
+		$enforceable = \OCA\Humaniq\Standards\RuleEngine::checkedRuleIds();
+
+		$this->assertSame(\OCA\Humaniq\Standards\RuleCatalogue::VERSION, $report['catalogueVersion']);
+		$this->assertContains('nl-signaal-contract-verloopt', $enforceable);
+		$this->assertContains('nl-aanzegtermijn-bewaking', $enforceable);
+		$this->assertSame(count($enforceable), $report['enforceableRules']);
+
+	}//end testTheSignalProviderIsDiscoveredAndCountedInTheAuditHeader()
+
+	/**
 	 * @return void
 	 *
 	 * @spec openspec/specs/bhv-organisatie/spec.md#REQ-BHV-002
