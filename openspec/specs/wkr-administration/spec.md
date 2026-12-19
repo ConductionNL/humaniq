@@ -112,6 +112,7 @@ duplicate. All monetary arithmetic SHALL be integer cents.
   `excess` €0,00, `eindheffingDue` €0,00 and `status` `binnen-vrije-ruimte`
 
 #### Scenario: Re-assessing the same administration and year is idempotent
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/WkrServiceTest.php (testReassessingSameAdministrationYearIsIdempotent) (phpunit)
 - **GIVEN** an assessment already exists for `(ADM-001, 2026)`
 - **WHEN** `WkrService::assess("ADM-001", 2026)` runs again
 - **THEN** the existing WkrAssessment is updated in place and no second assessment for that pair
