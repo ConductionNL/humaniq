@@ -138,4 +138,23 @@ class PerformanceReviewDeclarationTest extends TestCase {
 		self::assertSame('besproken', $edges['heropenen']['to']);
 		self::assertArrayNotHasKey('requires', $edges['heropenen']);
 	}//end testHeropenenReturnsToBesproken()
+
+	/**
+	 * Self-vaststellen is denied: the guard the vaststellen edge declares
+	 * refuses a besproken review whose employee is the acting user, and lets
+	 * another user through.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/performance-reviews/spec.md
+	 */
+	public function testTheEmployeeCannotVaststellenTheirOwnReview(): void {
+		$guardClass = $this->review()['configuration']['x-openregister-lifecycle']['transitions']['vaststellen']['requires'];
+		$guard = new $guardClass();
+		$review = ['employeeId' => 'employee-visser', 'userId' => 'pvisser', 'status' => 'besproken'];
+
+		self::assertFalse($guard->check($review, 'vaststellen', 'pvisser')->isAllowed(), 'the employee may not vaststellen their own review');
+		self::assertTrue($guard->check($review, 'vaststellen', 'manager')->isAllowed(), 'control: another user may');
+	}//end testTheEmployeeCannotVaststellenTheirOwnReview()
+
 }//end class
