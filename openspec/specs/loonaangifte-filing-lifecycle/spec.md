@@ -120,3 +120,4 @@ Seed data SHALL exercise every lifecycle state and both alert branches.
 #### Scenario: Idempotent seed
 - **WHEN** `occ humaniq:rules:seed-testdata` (or the register Repair import) runs twice
 - **THEN** the four filings exist exactly once
+@e2e exclude covered by SeedIdempotencyTest::testEverySeedObjectCarriesASchemaAndASlug and ::testNoSlugIsSeededTwiceForOneSchema (the register Repair import finds each hr-seed.json filing by schema + slug) and RuleTestDataSeederGoldenTest::testSeedingTwiceWritesEveryObjectOnce (occ humaniq:rules:seed-testdata twice: no type gains a row, every second-run save is an update) (phpunit)
