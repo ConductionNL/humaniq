@@ -158,6 +158,7 @@ The `demo-data` setup step MUST be a cards choice step with `loadAction: load-de
 - @e2e exclude the card and its spinner are CnSetupWizard UI, tested in nextcloud-vue; the posted body is covered by tests/Unit/Controller/SetupControllerTest.php
 
 #### Scenario: An unknown dataset is refused
+@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testAnUnknownPostedDatasetIsRefusedAndNothingLoads (phpunit): a posted dataset no card offers answers 400 with success false, install is never called and no config is written
 
 - GIVEN a dataset id that no card offers
 - WHEN it is posted to `/api/setup/action/load-demo-data`
@@ -166,6 +167,7 @@ The `demo-data` setup step MUST be a cards choice step with `loadAction: load-de
 - @e2e tests/e2e/spec-coverage/demo-data-setup-step.spec.ts
 
 #### Scenario: A call without a body keeps working
+@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testLoadingAPickedDatasetImportsIt (phpunit): with a stored demo_dataset and no body, load-demo-data installs it once and answers success
 
 - GIVEN a dataset was stored through `/api/setup/config`
 - WHEN `/api/setup/action/load-demo-data` is called without a body
@@ -173,6 +175,7 @@ The `demo-data` setup step MUST be a cards choice step with `loadAction: load-de
 - @e2e tests/e2e/spec-coverage/demo-data-setup-step.spec.ts
 
 #### Scenario: A failed load leaves the step open
+@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testAFailedCardLoadStoresNothing (phpunit): an install that throws answers success false and stores no pick or decision
 
 - GIVEN the load of the posted dataset fails
 - WHEN the server answers
@@ -184,6 +187,7 @@ The `demo-data` setup step MUST be a cards choice step with `loadAction: load-de
 `GET /api/setup/status` MUST report a `done` state for every step id in `manifest.setup.steps`.
 
 #### Scenario: The status ids match the manifest
+@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testStatusReportsEveryStepTheManifestDeclares (phpunit): the status steps equal the manifest's setup step ids as sets, so no retired step is reported
 
 - GIVEN the Humaniq manifest
 - WHEN an administrator reads `/api/setup/status`
@@ -247,6 +251,7 @@ cannot be built (OpenRegister missing or broken), the page SHALL carry nothing a
 - @e2e exclude initial state of the page render; covered by tests/Unit/Controller/PageControllerTest.php
 
 #### Scenario: Nobody else gets the setup status in the page
+@e2e exclude covered by tests/Unit/Listener/SetupStatusInitialStateListenerTest.php::testANonAdministratorsPageCarriesNothing (phpunit): a non-administrator's page event provides no setup_status initial state
 - **GIVEN** a signed-in user who is not an administrator
 - **WHEN** they open any humaniq page
 - **THEN** the page carries no `setup_status` and the setup endpoint answers them as before
