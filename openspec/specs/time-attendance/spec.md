@@ -112,6 +112,7 @@ Pinned by `tests/Unit/Standards/Checks/NlAttendanceChecksTest.php` (15 tests —
 `src/manifest.json` gained: menu child `AttendanceRecords` ("Aanwezigheid", icon `ClockOutline`) under the existing `VerlofVerzuimGroup`; menu child `MijnAanwezigheid` ("Mijn aanwezigheid", icon `ClockOutline`) under the existing `MijnHrGroup`; page `AttendanceRecords` (index over `AttendanceRecord`, route `/attendance`: columns `employeeId`, `date`, `clockIn`, `clockOut`, `workedHours`, `status`; filters `status`, `location`; sort `date` desc); page `AttendanceRecordDetail` (detail, route `/attendance/:id`: "Attendance" data widget excluding `employeeId` — Related resolves the Employee —, related widget, `lifecycleActions` exposing exactly `sluiten` ("Sluiten") and `heropenen` ("Heropenen"), audit-history sidebar tab; no files widget — the schema carries no document/retention field, the EmploymentContractDetail no-fabricated-leaves reasoning); page `MijnAanwezigheid` (index, route `/mijn/aanwezigheid`, `filter: {userId: "@me"}`, columns `date`, `clockIn`, `clockOut`, `workedHours`, `status`, sort `date` desc — mirroring `MijnUren` exactly). An `AttendanceRecord` deepLink (`/apps/humaniq/attendance/{uuid}`) is registered. The manifest validates against app-manifest-v2 (`npm run check:manifest`).
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0
 

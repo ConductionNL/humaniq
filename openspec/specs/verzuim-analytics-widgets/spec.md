@@ -62,6 +62,7 @@ All four keep the proven `content.source` contract (`register: "hrmq"`, `metric`
 - **THEN** only gemeld cases are listed, ordered by `uwv42WeekMeldingDue` ascending, and the recovered case is absent
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0
 

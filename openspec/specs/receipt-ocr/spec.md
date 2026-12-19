@@ -159,6 +159,7 @@ For an `Expense` with a non-empty `receiptFile`, `ReceiptExtractionService` SHAL
 - **THEN** the response is 403 and `ReceiptExtractionService` is never invoked
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey; the extract-receipt api-call action on ExpenseDetail checked in src/manifest.effective.json
 
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0 and the `ExpenseDetail` "Extract receipt data" action is present

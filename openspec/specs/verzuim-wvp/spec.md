@@ -109,6 +109,7 @@ Each predicate is side-effect free and keyed by its corpus rule id.
 `src/manifest.json` gains, under the `VerlofVerzuimGroup` menu group (REQ-LVM-001): `SickLeaveCases` (index over `SickLeaveCase`: columns `employeeId`, `firstSickDay`, `recoveredDate`, `status`; filters `status`; sort `firstSickDay` desc — no computed next-milestone column: index columns are plain schema fields and no stored field carries that aggregate, so it is omitted rather than faked) and `SickLeaveCaseDetail` (detail: "Case" data widget excluding `employeeId`, a "Poortwachter milestones" data widget with the eight Due/Done fields, related, files "Gespreksverslagen & plan van aanpak" with the no-medical-data warning in the widget description and page `_note`, `lifecycleActions` exposing exactly `herstellen` ("Herstellen") and `heropenen` ("Heropenen"), audit-history sidebar tab). A `SickLeaveCase` deepLink is registered. The manifest MUST validate (`npm run check:manifest`).
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0
 

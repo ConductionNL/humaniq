@@ -164,6 +164,7 @@ Neither `requestSignature()` nor `syncSignatureStatus(?string $applicationId=nul
 - **THEN** the response is HTTP 400 and no docudesk call is made
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey; the request-offer-signature api-call action on ApplicationDetail checked in src/manifest.effective.json
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0 and the `request-offer-signature` action is present on `ApplicationDetail`
 

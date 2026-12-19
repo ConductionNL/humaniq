@@ -108,6 +108,7 @@ Each predicate is side-effect free and keyed by its corpus rule id.
 `src/manifest.json` gains, under the `OnboardingAtsGroup` menu group (REQ-RCV-002): `Applications` (index over `Application`, route `/applications`: columns `candidateName`, `vacancyId`, `status`, `talentPoolOptIn`, `retentionExpiryDate`; filters `status` — the MVP pipeline surface: each stage is one filter value, the kanban board is a deferred nc-vue widget follow-up (design D7); sort `candidateName` asc — submission time is OpenRegister object metadata, no fake recency column (design D8)) and `ApplicationDetail` (detail, route `/applications/:id`: an "Application" data widget excluding `vacancyId` and the three privacy fields, a "Privacy & retention" data widget with `talentPoolOptIn`/`rejectedDate`/`retentionExpiryDate`, a related widget, a files widget "CV & motivatiebrief", `lifecycleActions` exposing exactly `screenen`/`uitnodigen`/`aanbieden`/`aannemen`/`afwijzen` with Dutch labels, an audit-history sidebar tab, and a page `_note` documenting the PII-inside-Application decision and the manual onboarding hand-off on `aannemen`). An `Application` deepLink (`/apps/humaniq/applications/{uuid}`) is registered, and `src/icons.js` registers `FileAccountOutline`. The manifest validates (`npm run check:manifest`).
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0
 

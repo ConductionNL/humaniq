@@ -219,6 +219,7 @@ denormalization rationale in `x-notes`.
 - **THEN** only submitted timesheets stamped `managerUserId: "admin"` are listed (the base `@me` filter resolves to the current user at fetch time)
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0
 

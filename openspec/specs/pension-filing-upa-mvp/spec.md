@@ -150,6 +150,7 @@ New filing pages SHALL surface the lifecycle and deadline KPIs.
 `src/manifest.json` gains (a) a `PensionFilings` index page (route `/pension-filings`, register `hrmq`, schema `PensionFiling`) with columns `period`, `fund`, `status`, `deadline`, `responseStatus`, filters `fund`/`status`, default sort `deadline` ascending; (b) a `PensionFilingDetail` detail page (route `/pension-filings/:id`) with a compact Status/Deadline widget (implemented as a top-of-page `data` widget rather than a `stats-block`, since the vendored app-manifest-v2 schema's stat/stats-block `metric` only supports `count`/`sum` numeric aggregation over a collection and cannot echo a non-numeric enum/date field of the current object — the same constraint the sibling `LoonaangifteFilingDetail` page's `_note` documents), a data widget, a related widget (the `$ref` PayrollRun resolves there), an audit-history sidebar tab, and a `lifecycleActions` widget exposing Controleren / Bevestigen / Verzenden / Heropenen / Corrigeren, structured identically to `TimesheetDetail`'s lifecycleActions (real labels, no placeholder text); (c) a `PensionFilings` entry ("Pensioenaangiftes", icon `PiggyBankOutline`) in the `PayrollGroup` (Loonadministratie) menu next to `LoonaangifteFilings`. The manifest validates (`npm run check:manifest`).
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0
 
