@@ -62,6 +62,7 @@ manifest surface SHALL keep `allowCreate: false` (bands are authored reference d
 row).
 
 #### Scenario: A band carries an ordered internal salary range in cents
+@e2e exclude covered by CompCyclesDeclarationTest::testABandCarriesAnOrderedRangeInIntegerCents (phpunit)
 - **GIVEN** a SalaryBand `A` with `minSalary` 300000, `referenceSalary` 360000, `maxSalary` 420000 and `currency` EUR
 - **WHEN** the band is read
 - **THEN** the three figures are integer cents of gross monthly salary, `min ≤ reference ≤ max`, and no market-benchmark field is present
@@ -193,6 +194,7 @@ boundary `PayrollRunService::euros()` and `NlCaoChecks::minimumloonSchaalSatisfi
 - **THEN** the employee's `grossMonthlySalary` becomes 360000, the adjustment's `appliedAt` is stamped, and its status is `effective`
 
 #### Scenario: An unauthorized adjustment id never reaches the write
+@e2e exclude covered by CompControllerTest::testAnAdjustmentThatCannotBeReadIsNotFound (404 for a refused and for a missing adjustment, effectuateOne never called) (phpunit)
 - **GIVEN** a caller whose RBAC cannot see adjustment X (or X does not exist)
 - **WHEN** they POST `/api/comp/effectuate` with `adjustmentId: X`
 - **THEN** the response is 404 and no salary is written and no transition occurs
