@@ -43,6 +43,8 @@ of scope.
 - **WHEN** the `LeaveApproval` page loads
 - **THEN** only the `submitted` request is listed, oldest submission first
 
+@e2e exclude covered by tests/Unit/Settings/LeaveManagementDeclarationTest.php::testTheApprovalQueueShowsOnlySubmittedRequestsOldestFirst (phpunit): a register or manifest declaration asserted without a browser
+
 ### Requirement: `LeaveRequestDetail` SHALL drive the EXISTING lifecycle — no new or altered transitions (REQ-LVM-002)
 
 `LeaveRequestDetail` SHALL drive the existing lifecycle and SHALL NOT add or alter transitions.
@@ -53,6 +55,8 @@ of scope.
 - **GIVEN** a LeaveRequest in status `draft` opened on `LeaveRequestDetail`
 - **WHEN** the user executes Submit
 - **THEN** the page reflects status `submitted` and offers Approve and Reject
+
+@e2e exclude covered by tests/Unit/Settings/LeaveManagementDeclarationTest.php::testTheDetailPageWalksSubmitThenOffersApproveAndReject (phpunit): a register or manifest declaration asserted without a browser
 
 #### Scenario: No invented edges
 - **WHEN** the manifest's `lifecycleActions.transitions` for `LeaveRequestDetail` are compared to the `x-openregister-lifecycle` in `lib/Settings/register.d/hr-leave.json`
@@ -72,6 +76,8 @@ A new `LeaveBalance` schema SHALL model per-employee/year/type entitlements with
 #### Scenario: Incomplete balance rejected
 - **WHEN** a LeaveBalance is written without `entitledHours`
 - **THEN** OpenRegister schema validation rejects it (required-property violation)
+
+@e2e exclude covered by tests/Unit/Settings/LeaveManagementDeclarationTest.php::testABalanceNeedsItsEntitlement (phpunit): a register or manifest declaration asserted without a browser
 
 ### Requirement: The rule corpus SHALL gain three machine-checkable NL leave rules in a new `labour.json` (REQ-LVM-004)
 
