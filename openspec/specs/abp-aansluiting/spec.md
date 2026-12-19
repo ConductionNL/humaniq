@@ -95,21 +95,25 @@ the run's own `(period, administrationId)` pair is absent from
 `abpFiledPeriodsByAdministrationId`.
 
 #### Scenario: An obligated administratie's unfiled period is flagged
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAbpChecksTest.php::testViolatedWhenObligatedAdministratieHasNoOwnAbpFiling and tests/Unit/Standards/Checks/NlAbpChecksTest.php::testRealRuleEngineFlagsTheObligatedUnfiledRun (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an NL `PayrollRun` in status `approved`, `administrationId: "ADM-003"`, period `"2026-06"`, where `Administration` `ADM-003` has `abpAansluitingsplichtig: true` and no `PensionFiling` with `fund: "abp"` exists for `("2026-06", "ADM-003")`
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** a `nl-abp-fund-required` violation is reported for that run
 
 #### Scenario: A non-obligated administratie never violates
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAbpChecksTest.php::testVacuousWhenAdministratieIsNotObligated and tests/Unit/Standards/Checks/NlAbpChecksTest.php::testVacuousWhenAdministrationIdDoesNotResolve (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an NL `PayrollRun` in status `approved` whose `administrationId` resolves to an `Administration` with `abpAansluitingsplichtig: false` (or absent)
 - **WHEN** the audit runs
 - **THEN** no `nl-abp-fund-required` violation is reported for that run, regardless of whether an ABP `PensionFiling` exists
 
 #### Scenario: An obligated administratie with its own ABP filing passes
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAbpChecksTest.php::testSatisfiedWhenObligatedAdministratieHasItsOwnAbpFiling and tests/Unit/Standards/Checks/NlAbpChecksTest.php::testRealRuleEngineStaysCleanForTheObligatedFiledRun (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an NL `PayrollRun` in status `approved`, `administrationId: "ADM-001"` (`abpAansluitingsplichtig: true`), whose period has a `fund: "abp"` `PensionFiling` scoped to `ADM-001`
 - **WHEN** the audit runs
 - **THEN** no `nl-abp-fund-required` violation is reported for that run
 
 #### Scenario: A draft run is out of scope
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAbpChecksTest.php::testVacuousForDraftRun (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an NL `PayrollRun` in status `draft` belonging to an `abpAansluitingsplichtig` administratie
 - **WHEN** the audit runs
 - **THEN** no `nl-abp-fund-required` violation is reported for it
