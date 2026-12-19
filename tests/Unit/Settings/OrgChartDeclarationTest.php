@@ -99,6 +99,7 @@ class OrgChartDeclarationTest extends TestCase {
 			self::assertTrue($unit['properties'][$field]['nullable'], $field . ' must be nullable');
 		}
 		self::assertSame('OrgUnit', $unit['properties']['parentUnitId']['$ref']);
+		self::assertTrue($unit['properties']['active']['default']);
 	}//end testARootUnitNeedsOnlyANameAndAType()
 
 	/**
