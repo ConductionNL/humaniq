@@ -92,10 +92,14 @@ a record still present past its own `retention.archiefactiedatum` (hrmq#99 hole 
 - **WHEN** `occ humaniq:avg:export --employee <employeeNumber> --as-user admin --right inzage` runs
 - **THEN** the output groups matched objects with their `gdprEntities` annotations, and `DsrRequest.right` is `inzage`
 
+@e2e exclude covered by tests/Unit/Service/AvgDsrServiceTest.php::testInzageGroupsAnnotationsAndPortabiliteitFlattensTheSameObjects (phpunit): the export of an occ command, no screen of its own
+
 #### Scenario: Portabiliteit renders the same objects as a structured export
 - **GIVEN** the same employee and matched objects
 - **WHEN** `occ humaniq:avg:export --employee <employeeNumber> --as-user admin --right portabiliteit` runs
 - **THEN** the output is a single flattened structured document containing every object `findSubjectData()` returned, and `Gdpr\DataSubjectRequestService::findSubjectData()` is invoked exactly once for this request
+
+@e2e exclude covered by tests/Unit/Service/AvgDsrServiceTest.php::testInzageGroupsAnnotationsAndPortabiliteitFlattensTheSameObjects (phpunit): the export of an occ command, no screen of its own
 
 ### Requirement: An authenticated session SHALL back every guarded-service call; an unprivileged caller SHALL receive a controlled error, never a silent skip or an uncaught throw (REQ-DSR-004)
 
