@@ -97,7 +97,7 @@ class SignInProviderNames {
 	 * The distinct non-empty provider names in the rows, in order of first
 	 * appearance.
 	 *
-	 * @param list<array<string, mixed>>                                   $rows   The table rows.
+	 * @param list<array<string, mixed>>                                 $rows   The table rows.
 	 * @param array{table: string, column: string, jsonKey: string|null} $source Where the name sits.
 	 *
 	 * @return list<string>
