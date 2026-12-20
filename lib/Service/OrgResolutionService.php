@@ -111,7 +111,7 @@ class OrgResolutionService {
 	 *
 	 * A placement in a unit the employee manages themself resolves the
 	 * manager of the nearest unit above it managed by someone else
-	 * ({@see managerUserIdFrom()}), so nobody is their own manager. The
+	 * ({@see ManagerChainWalk::managerOf()}), so nobody is their own manager. The
 	 * approver belongs to the boundary administration: the placement
 	 * unit's, or the employee's own when the unit has none. A placement in
 	 * a unit of another administration than the employee's resolves
@@ -148,9 +148,10 @@ class OrgResolutionService {
 			'employeesById' => $employeesById,
 		];
 
+		$walk = new ManagerChainWalk();
 		$resolved = [];
 		foreach (array_keys($this->unitsOf(unitIds: $this->activeUnitIds(assignments: $this->assignmentsOf(employeeId: $employeeId, index: $assignmentsByEmployeeId), onDate: $onDate), unitsById: $unitsById)) as $unitId) {
-			$managerUserId = $this->managerUserIdFrom(unitId: (string)$unitId, chain: $chain);
+			$managerUserId = $walk->managerOf(unitId: (string)$unitId, chain: $chain);
 			if ($managerUserId !== null && in_array($managerUserId, $resolved, true) === false) {
 				$resolved[] = $managerUserId;
 			}
@@ -160,84 +161,12 @@ class OrgResolutionService {
 	}//end resolveManagerUserIds()
 
 	/**
-	 * The manager's Nextcloud user id for one placement unit, climbing to
-	 * the parent unit while the unit is managed by the employee themself.
-	 *
-	 * Null when the walk dead-ends: an unmanaged unit, an unresolvable
-	 * manager Employee, a manager without an account, a root or dangling
-	 * parent, a unit already visited (a loop in the tree), a placement
-	 * unit in another administration than the employee's, a unit above the
-	 * placement unit outside the boundary administration, or a manager
-	 * whose own Employee record lies outside it.
-	 *
-	 * @param string $unitId The placement's unit.
-	 * @param array{employeeId: string, ownUserId: string, ownAdministrationId: string, unitsById: array<string, array<string, mixed>>, employeesById: array<string, array<string, mixed>>} $chain The employee and the indexes.
-	 *
-	 * @return string|null The manager's Nextcloud user id, or null.
-	 *
-	 * @spec openspec/specs/mss-team-scope/spec.md#Requirement:-The-approval-carrying-schemas-SHALL-gain-an-optional-denormalized-managerUserId-scoping-property-(REQ-MSS-001)
-	 */
-	private function managerUserIdFrom(string $unitId, array $chain): ?string {
-		$administrationId = $this->boundaryOf(unit: ($chain['unitsById'][$unitId] ?? null), chain: $chain);
-		if ($administrationId === null) {
-			return null;
-		}
-
-		$visited = [];
-		while ($unitId !== '' && isset($visited[$unitId]) === false) {
-			$unit = ($chain['unitsById'][$unitId] ?? null);
-			if (is_array($unit) === false || ($visited !== [] && $this->leavesAdministration(row: $unit, administrationId: $administrationId) === true)) {
-				return null;
-			}
-
-			$visited[$unitId] = true;
-
-			$managerId = trim((string)($unit['managerId'] ?? ''));
-			if ($this->isSelf(managerId: $managerId, chain: $chain) === false) {
-				$manager = ($chain['employeesById'][$managerId] ?? null);
-
-				return $this->leavesAdministration(row: $manager, administrationId: $administrationId) === true ? null : $this->accountOf(employeeId: $managerId, chain: $chain);
-			}
-
-			$unitId = trim((string)($unit['parentUnitId'] ?? ''));
-		}
-
-		return null;
-	}//end managerUserIdFrom()
-
-	/**
-	 * The boundary administration of a placement: the placement unit's, or
-	 * the employee's own when the unit has none ('' when neither has one).
-	 * Null when the unit and the employee name different administrations,
-	 * so that placement resolves no manager.
-	 *
-	 * @param mixed $unit The placement unit row.
-	 * @param array{employeeId: string, ownUserId: string, ownAdministrationId: string, unitsById: array<string, array<string, mixed>>, employeesById: array<string, array<string, mixed>>} $chain The employee and the indexes.
-	 *
-	 * @return string|null
-	 *
-	 * @spec openspec/changes/approver-in-employee-administration/specs/mss-team-scope/spec.md#Requirement:-The-approval-carrying-schemas-SHALL-gain-an-optional-denormalized-managerUserId-scoping-property-(REQ-MSS-001)
-	 */
-	private function boundaryOf(mixed $unit, array $chain): ?string {
-		$unitAdministration = $this->administrationOf($unit);
-		if ($unitAdministration === '') {
-			return $chain['ownAdministrationId'];
-		}
-
-		if ($chain['ownAdministrationId'] !== '' && $chain['ownAdministrationId'] !== $unitAdministration) {
-			return null;
-		}
-
-		return $unitAdministration;
-	}//end boundaryOf()
-
-	/**
 	 * Whether a unit or an Employee lies outside the boundary
 	 * administration. An empty boundary admits every row; otherwise a row
 	 * in another administration, without one, or not resolving is outside
 	 * it.
 	 *
-	 * @param mixed $row The unit the walk reached, or the manager Employee.
+	 * @param mixed  $row              The unit the walk reached, or the manager Employee.
 	 * @param string $administrationId The boundary administration, '' for none.
 	 *
 	 * @return bool
@@ -245,7 +174,7 @@ class OrgResolutionService {
 	 * @spec openspec/changes/approver-in-employee-administration/specs/mss-team-scope/spec.md#Requirement:-The-approval-carrying-schemas-SHALL-gain-an-optional-denormalized-managerUserId-scoping-property-(REQ-MSS-001)
 	 */
 	public function leavesAdministration(mixed $row, string $administrationId): bool {
-		return $administrationId !== '' && $this->administrationOf($row) !== $administrationId;
+		return (new ManagerChainWalk())->leavesAdministration(row: $row, administrationId: $administrationId);
 	}//end leavesAdministration()
 
 	/**
@@ -258,55 +187,8 @@ class OrgResolutionService {
 	 * @spec openspec/changes/manager-climb-stays-in-administration/specs/mss-team-scope/spec.md#Requirement:-The-approval-carrying-schemas-SHALL-gain-an-optional-denormalized-managerUserId-scoping-property-(REQ-MSS-001)
 	 */
 	public function administrationOf(mixed $row): string {
-		if (is_array($row) === false) {
-			return '';
-		}
-
-		return trim((string)($row['administrationId'] ?? ''));
+		return (new ManagerChainWalk())->administrationOf($row);
 	}//end administrationOf()
-
-	/**
-	 * Whether a unit manager is the employee themself: the same Employee
-	 * record, or another one with the same Nextcloud account.
-	 *
-	 * @param string $managerId The unit's manager Employee id.
-	 * @param array{employeeId: string, ownUserId: string, ownAdministrationId: string, unitsById: array<string, array<string, mixed>>, employeesById: array<string, array<string, mixed>>} $chain The employee and the indexes.
-	 *
-	 * @return bool
-	 *
-	 * @spec openspec/specs/mss-team-scope/spec.md#Requirement:-The-approval-carrying-schemas-SHALL-gain-an-optional-denormalized-managerUserId-scoping-property-(REQ-MSS-001)
-	 */
-	private function isSelf(string $managerId, array $chain): bool {
-		if ($managerId === $chain['employeeId']) {
-			return true;
-		}
-
-		$account = $this->accountOf(employeeId: $managerId, chain: $chain);
-
-		return $account !== null && $account === $chain['ownUserId'];
-	}//end isSelf()
-
-	/**
-	 * The Nextcloud account of an Employee in the index, or null when the
-	 * Employee does not resolve or has no account.
-	 *
-	 * @param string $employeeId The Employee id.
-	 * @param array{employeeId: string, ownUserId: string, ownAdministrationId: string, unitsById: array<string, array<string, mixed>>, employeesById: array<string, array<string, mixed>>} $chain The employee and the indexes.
-	 *
-	 * @return string|null
-	 *
-	 * @spec openspec/specs/mss-team-scope/spec.md#Requirement:-The-approval-carrying-schemas-SHALL-gain-an-optional-denormalized-managerUserId-scoping-property-(REQ-MSS-001)
-	 */
-	private function accountOf(string $employeeId, array $chain): ?string {
-		$employee = ($chain['employeesById'][$employeeId] ?? null);
-		if (is_array($employee) === false) {
-			return null;
-		}
-
-		$account = trim((string)($employee['nextcloudUserId'] ?? ''));
-
-		return $account === '' ? null : $account;
-	}//end accountOf()
 
 	/**
 	 * Resolve the cost centres reachable through the employee's active
