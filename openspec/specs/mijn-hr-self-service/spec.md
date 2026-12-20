@@ -215,6 +215,7 @@ Seed data SHALL make the dev-instance `admin` login land on populated Mijn HR pa
 `lib/Settings/register.d/hr-seed.json` is extended (existing objects extended, not duplicated): (1) a new seed `Employee` with slug `employee-jansen` — the Employee the existing seeds already reference — carrying `nextcloudUserId: "admin"` and placeholder person/payroll values; (2) `userId: "admin"` added to `timesheet-jansen-2026-05` and `expense-jansen-hotel`; (3) one new `LeaveRequest` (`leave-jansen-zomer`, holiday 2026-08-03 → 2026-08-14, status submitted) and one new `Payslip` (`payslip-jansen-2026-05`, period 2026-05, placeholder gross/net) both with `employeeId: "employee-jansen"` and `userId: "admin"`. The De Vries and Bakker objects deliberately stay unstamped so the `@me` filter's exclusion is demonstrable.
 
 #### Scenario: Idempotent seed
+@e2e exclude covered by tests/Unit/Settings/SeedIdempotencyTest.php::testTheAdminLoginSeedsExistOnceEachAndCarryOneAdminStamp (phpunit): asserted from the declaration or the service, no browser needed
 - **WHEN** the register Repair import runs twice
 - **THEN** the new Employee, LeaveRequest and Payslip exist exactly once and the stamped objects carry `userId: "admin"` exactly once
 

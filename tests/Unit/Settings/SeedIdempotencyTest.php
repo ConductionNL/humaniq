@@ -255,4 +255,37 @@ class SeedIdempotencyTest extends TestCase {
 			self::assertSame('PensionFiling', $filings[0]['@self']['schema']);
 		}
 	}//end testThePensionRunsAndFilingsAreSeededOnce()
+
+	/**
+	 * The admin login seeds (employee, leave request, payslip, plus the two stamped records) each exist once,
+	 * so a second import upserts them by slug and the admin stamp is never doubled.
+	 *
+	 * @spec openspec/specs/mijn-hr-self-service/spec.md#REQ-MHS-006
+	 *
+	 * @return void
+	 */
+	public function testTheAdminLoginSeedsExistOnceEachAndCarryOneAdminStamp(): void {
+		$expected = [
+			'employee-jansen'          => 'nextcloudUserId',
+			'leave-jansen-zomer'       => 'userId',
+			'payslip-jansen-2026-05'   => 'userId',
+			'timesheet-jansen-2026-05' => 'userId',
+			'expense-jansen-hotel'     => 'userId',
+		];
+		$found    = [];
+
+		foreach ($this->seedObjects() as $seed) {
+			$slug = (string) ($seed['object']['@self']['slug'] ?? '');
+			if ($seed['file'] === 'lib/Settings/humaniq_mock_register.json' || isset($expected[$slug]) === false) {
+				continue;
+			}
+
+			$found[$slug] = (($found[$slug] ?? 0) + 1);
+			self::assertSame('admin', $seed['object'][$expected[$slug]] ?? null, $slug);
+		}
+
+		foreach (array_keys($expected) as $slug) {
+			self::assertSame(1, ($found[$slug] ?? 0), $slug . ' must be seeded exactly once');
+		}
+	}//end testTheAdminLoginSeedsExistOnceEachAndCarryOneAdminStamp()
 }//end class
