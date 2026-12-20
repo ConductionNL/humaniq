@@ -70,7 +70,7 @@ class ProjectRateReader {
 	 *
 	 * @spec openspec/specs/time-entry-capture/spec.md#requirement-a-billable-booking-shall-carry-the-rate-it-is-billed-at-req-tec-009
 	 */
-	public function rateCents(string $projectId): ?int {
+	public function rateCents(string $projectId): int|null {
 		$projectId = trim($projectId);
 		if ($projectId === '' || $this->planninqReadable() === false) {
 			return null;

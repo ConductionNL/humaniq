@@ -313,7 +313,7 @@ final class CaoRegistry {
 	 *
 	 * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#requirement-each-teacher-shall-have-a-yearly-deployment-plan-against-the-norm-for-their-contract-req-edu-001
 	 */
-	public static function annualNormHoursOf(mixed $leaf): ?float {
+	public static function annualNormHoursOf(mixed $leaf): float|null {
 		if (self::isUsableLeaf($leaf) === false || is_array($leaf['value']) === false) {
 			return null;
 		}

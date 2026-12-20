@@ -456,7 +456,7 @@ class PayrollMutationService implements PayrollMutationServiceInterface {
 	 *
 	 * @spec openspec/specs/payroll-mutation-reports/spec.md#REQ-MUT-005
 	 */
-	private function findExistingReport(?string $fromRunId, string $toRunId): ?array {
+	private function findExistingReport(string|null $fromRunId, string $toRunId): array|null {
 		foreach ($this->loadAll('PayrollMutationReport') as $candidate) {
 			$candidateFrom = self::blankToNull($candidate['fromRunId'] ?? null);
 

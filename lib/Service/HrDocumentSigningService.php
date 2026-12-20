@@ -363,7 +363,7 @@ class HrDocumentSigningService implements HrDocumentSigningServiceInterface {
 	 *
 	 * @return int|null
 	 */
-	private function fileId(array $document): ?int {
+	private function fileId(array $document): int|null {
 		try {
 			$file = $this->container->get(self::FILE_SERVICE)->getFile((string)($document['id'] ?? ''), basename((string)($document['filePath'] ?? '')));
 		} catch (\Throwable $e) {

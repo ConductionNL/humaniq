@@ -201,23 +201,32 @@ class ResourceBookingService implements ResourceBookingServiceInterface {
 	private function overlapping(array $existing, array $incoming): array {
 		$overlapping = [];
 		foreach ($existing as $other) {
-			if ($this->concerns(other: $other, incoming: $incoming) === false) {
-				continue;
-			}
-
-			$otherStart = $this->timestamp(value: ($other['start'] ?? null));
-			$otherEnd = $this->timestamp(value: ($other['end'] ?? null));
-			if ($otherStart === null || $otherEnd === null) {
-				continue;
-			}
-
-			if ($otherStart < $incoming['end'] && $incoming['start'] < $otherEnd) {
+			if ($this->clashes(other: $other, incoming: $incoming) === true) {
 				$overlapping[] = $other;
 			}
 		}
 
 		return $overlapping;
 	}//end overlapping()
+
+	/**
+	 * Whether a stored booking is about the same resource and overlaps the incoming one in time.
+	 *
+	 * @param array<string, mixed> $other    The stored booking.
+	 * @param array{resourceId: string, id: string, start: int, end: int} $incoming The incoming booking.
+	 *
+	 * @return bool
+	 */
+	private function clashes(array $other, array $incoming): bool {
+		if ($this->concerns(other: $other, incoming: $incoming) === false) {
+			return false;
+		}
+
+		$otherStart = $this->timestamp(value: ($other['start'] ?? null));
+		$otherEnd = $this->timestamp(value: ($other['end'] ?? null));
+
+		return $otherStart !== null && $otherEnd !== null && $otherStart < $incoming['end'] && $incoming['start'] < $otherEnd;
+	}//end clashes()
 
 	/**
 	 * Whether a stored booking could clash with the incoming one at all.

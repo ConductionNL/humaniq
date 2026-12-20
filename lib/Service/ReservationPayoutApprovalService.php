@@ -114,13 +114,7 @@ class ReservationPayoutApprovalService {
 	 * @return int The cases ticked.
 	 */
 	private function settleOffboarding(array $payouts): int {
-		$leavers = [];
-		foreach ($payouts as $payout) {
-			if (($payout['reason'] ?? null) === 'leaving' && ($payout['kind'] ?? null) === ReservationPayoutService::KIND_HOLIDAY_ALLOWANCE) {
-				$leavers[(string)($payout['employeeId'] ?? '')] = true;
-			}
-		}
-
+		$leavers = $this->leaversPaid(payouts: $payouts);
 		$ticked = 0;
 		foreach ($this->rows('Offboarding') as $case) {
 			if (isset($leavers[(string)($case['employeeId'] ?? '')]) === false || ($case['vakantiegeldAfgerekend'] ?? false) === true) {
@@ -133,6 +127,24 @@ class ReservationPayoutApprovalService {
 
 		return $ticked;
 	}//end settleOffboarding()
+
+	/**
+	 * The employees whose leaving payout in the run paid out the holiday allowance, as a set.
+	 *
+	 * @param list<array<string, mixed>> $payouts The run's payouts.
+	 *
+	 * @return array<string, bool>
+	 */
+	private function leaversPaid(array $payouts): array {
+		$leavers = [];
+		foreach ($payouts as $payout) {
+			if (($payout['reason'] ?? null) === 'leaving' && ($payout['kind'] ?? null) === ReservationPayoutService::KIND_HOLIDAY_ALLOWANCE) {
+				$leavers[(string)($payout['employeeId'] ?? '')] = true;
+			}
+		}
+
+		return $leavers;
+	}//end leaversPaid()
 
 	/**
 	 * Add each payslip's IKB accrual to its employee's budget of the year,

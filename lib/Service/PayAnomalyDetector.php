@@ -361,7 +361,7 @@ class PayAnomalyDetector {
 	 *
 	 * @return float|null
 	 */
-	private static function valueOf(array $payslip, string $component): ?float {
+	private static function valueOf(array $payslip, string $component): float|null {
 		if ($component === 'employerCost') {
 			$parts = [($payslip['werknemersverzekeringen'] ?? null), ($payslip['zvw'] ?? null)];
 			$numeric = array_filter($parts, 'is_numeric');
