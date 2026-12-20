@@ -115,15 +115,21 @@ No `phpStep` handler SHALL be used or added for this computation.
 - **WHEN** the audit runs
 - **THEN** an `nl-30-regeling-looptijd-5jaar` violation is reported
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlPayrollChecksTest.php::testEndDateBeyond60MonthsIsFlagged and tests/Unit/Standards/Checks/NlPayrollChecksTest.php::testRealRuleEngineFiresTheThreeNewViolations (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
+
 #### Scenario: A tampered exemption amount fails the cap-amount check
 - **GIVEN** the REQ-30P-003 anchor payslip with `thirtyPercentRulingExemption` hand-edited to €1.300,00 while the formula still computes €1.140,00
 - **WHEN** the audit runs
 - **THEN** an `nl-30-regeling-aftoppingsgrens-bedrag` violation is reported for that payslip
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlPayrollChecksTest.php::testTamperedExemptionAmountViolates and tests/Unit/Standards/Checks/NlPayrollChecksTest.php::testRealRuleEngineFiresTheThreeNewViolations (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
+
 #### Scenario: An uncapped-looking exemption on a high earner passes when it correctly reflects the cap
 - **GIVEN** the REQ-30P-003 high-earner scenario's payslip with `thirtyPercentRulingExemption` recorded as €6.550,00
 - **WHEN** the audit runs
 - **THEN** no `nl-30-regeling-aftoppingsgrens-bedrag` violation is reported
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlPayrollChecksTest.php::testCorrectlyCappedHighEarnerExemptionIsCompliant (phpunit): the audit rule runs on a payslip array, no screen of its own
 
 #### Scenario: A granted ruling below the general salary norm is flagged
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlPayrollChecksTest.php (testBelowGeneralSalaryNormIsFlagged) (phpunit)
@@ -141,3 +147,5 @@ No `phpStep` handler SHALL be used or added for this computation.
 - **GIVEN** an `Employee` with `thirtyPercentRulingGranted: false` (or absent) and `grossMonthlySalary: 1500.00`
 - **WHEN** the audit runs
 - **THEN** no `nl-30-regeling-looptijd-5jaar`, `nl-30-regeling-aftoppingsgrens-bedrag` or `nl-30-regeling-salarisnorm` violation is reported for that employee
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlPayrollChecksTest.php::testNonGrantedEmployeeIsVacuousForAllThreeChecks (phpunit): the audit rule runs on an employee array, no screen of its own
