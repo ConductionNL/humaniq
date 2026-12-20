@@ -260,12 +260,7 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 	 * @return array<string, mixed> The outcome.
 	 */
 	private function applyEffectuation(array $prepared): array {
-		$writes = [
-			'Bijwerken van het brutomaandsalaris is mislukt: ' => fn (): ?string => $this->writeSalary(employee: $prepared['employee'], employeeId: $prepared['employeeId']),
-			'Salaris is bijgewerkt, maar het uurloon of de trede op het contract niet: ' => fn (): ?string => $this->writeContractChange(contractChange: $prepared['contractChange']),
-			'Salaris is bijgewerkt, maar de aanpassing kon niet effectief worden gemaakt: ' => fn (): ?string => $this->markEffective(adjustment: $prepared['adjustment']),
-		];
-		foreach ($writes as $failure => $write) {
+		foreach ($this->effectuationWrites($prepared) as $failure => $write) {
 			$error = $write();
 			if ($error !== null) {
 				return $this->outcome($prepared['adjustmentId'], 'failed', $failure . $error);
@@ -275,6 +270,21 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 		$gross = $prepared['employee']['grossMonthlySalary'];
 		return $this->reportedOutcome(prepared: $prepared, result: ['applied', 'Brutomaandsalaris bijgewerkt naar ' . $gross . '; aanpassing is nu effectief.']);
 	}//end applyEffectuation()
+
+	/**
+	 * The writes of an effectuation, in order, keyed by the message prefix of their failure.
+	 *
+	 * @param array<string, mixed> $prepared The prepared effectuation.
+	 *
+	 * @return array<string, callable(): ?string>
+	 */
+	private function effectuationWrites(array $prepared): array {
+		return [
+			'Bijwerken van het brutomaandsalaris is mislukt: ' => fn (): ?string => $this->writeSalary(employee: $prepared['employee'], employeeId: $prepared['employeeId']),
+			'Salaris is bijgewerkt, maar het uurloon of de trede op het contract niet: ' => fn (): ?string => $this->writeContractChange(contractChange: $prepared['contractChange']),
+			'Salaris is bijgewerkt, maar de aanpassing kon niet effectief worden gemaakt: ' => fn (): ?string => $this->markEffective(adjustment: $prepared['adjustment']),
+		];
+	}//end effectuationWrites()
 
 	/**
 	 * The outcome carrying the employee, the new salary and the contract change.
