@@ -35,6 +35,13 @@ namespace OCA\Humaniq\Service;
 final class ReserveLines {
 
 	/**
+	 * The reserve period arithmetic.
+	 *
+	 * @var ReservationPeriods
+	 */
+	private readonly ReservationPeriods $periods;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ReservationPayoutService $math The reserve arithmetic (basis periods, open balances).
@@ -44,6 +51,7 @@ final class ReserveLines {
 	public function __construct(
 		private readonly ReservationPayoutService $math,
 	) {
+		$this->periods = new ReservationPeriods();
 	}//end __construct()
 
 	/**
@@ -65,7 +73,7 @@ final class ReserveLines {
 	 */
 	public function reserveLine(string $kind, array $due): ?array {
 		['schedule' => $schedule, 'period' => $period, 'leaving' => $leaving, 'history' => $history, 'currentCents' => $currentCents] = $due;
-		$payoutMonth = ReservationPeriods::payoutMonth(kind: $kind, schedule: $schedule);
+		$payoutMonth = $this->periods->payoutMonth(kind: $kind, schedule: $schedule);
 		$inMonth = ((int)substr($period, 5, 2) === $payoutMonth);
 		if (self::paidPerPeriod(kind: $kind, schedule: $schedule) === true) {
 			return ($currentCents > 0 ? self::line(kind: $kind, reason: 'per-period', basis: ['from' => $period, 'to' => $period], amount: $currentCents) : null);
@@ -90,9 +98,9 @@ final class ReserveLines {
 	 */
 	private function scheduledLine(string $kind, array $due): ?array {
 		['period' => $period, 'leaving' => $leaving, 'history' => $history, 'currentCents' => $currentCents, 'payoutMonth' => $payoutMonth, 'inMonth' => $inMonth] = $due;
-		$scheduled = $this->math->basisPeriod(kind: $kind, period: ($kind === ReservationPayoutService::KIND_END_OF_YEAR ? $period : ReservationPeriods::scheduledEnd(period: $period, month: $payoutMonth, leaving: $leaving)));
-		$from = ReservationPeriods::later(a: $scheduled['from'], b: ReservationPeriods::afterLastPayout(kind: $kind, payouts: $history['payouts']));
-		$open = $this->math->openBalance(kind: $kind, basis: ['from' => $from, 'to' => ReservationPeriods::previous(period: $period), 'payslips' => $history['payslips'], 'payouts' => $history['payouts']]);
+		$scheduled = $this->math->basisPeriod(kind: $kind, period: ($kind === ReservationPayoutService::KIND_END_OF_YEAR ? $period : $this->periods->scheduledEnd(period: $period, month: $payoutMonth, leaving: $leaving)));
+		$from = $this->periods->later(a: $scheduled['from'], b: $this->periods->afterLastPayout(kind: $kind, payouts: $history['payouts']));
+		$open = $this->math->openBalance(kind: $kind, basis: ['from' => $from, 'to' => $this->periods->previous(period: $period), 'payslips' => $history['payslips'], 'payouts' => $history['payouts']]);
 		$amount = ($currentCents + $open);
 
 		return ($amount > 0 ? self::line(kind: $kind, reason: ($inMonth === true ? 'scheduled' : 'leaving'), basis: ['from' => $from, 'to' => $period], amount: $amount) : null);
