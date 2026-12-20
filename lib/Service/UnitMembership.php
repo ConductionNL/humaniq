@@ -49,13 +49,7 @@ class UnitMembership {
 	 * @spec openspec/specs/department-figures/spec.md#REQ-DPF-001
 	 */
 	public function subtree(string $unitId, array $units): array {
-		$children = [];
-		foreach ($units as $unit) {
-			$parent = trim((string)($unit['parentUnitId'] ?? ''));
-			if ($parent !== '') {
-				$children[$parent][] = $this->rowId($unit);
-			}
-		}
+		$children = $this->childrenByParent(units: $units);
 
 		$found = [];
 		$queue = [$unitId];
@@ -71,6 +65,27 @@ class UnitMembership {
 
 		return $found;
 	}//end subtree()
+
+	/**
+	 * The ids of every unit's direct children, keyed by the parent id.
+	 *
+	 * @param list<array<string, mixed>> $units OrgUnit records.
+	 *
+	 * @return array<string, list<string>>
+	 *
+	 * @spec openspec/specs/department-figures/spec.md#REQ-DPF-001
+	 */
+	private function childrenByParent(array $units): array {
+		$children = [];
+		foreach ($units as $unit) {
+			$parent = trim((string)($unit['parentUnitId'] ?? ''));
+			if ($parent !== '') {
+				$children[$parent][] = $this->rowId($unit);
+			}
+		}
+
+		return $children;
+	}//end childrenByParent()
 
 	/**
 	 * Per employee, the share of the window's days they were placed in one

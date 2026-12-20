@@ -183,23 +183,37 @@ class TimesheetWeekService {
 		}
 
 		if (preg_match('/^(\d{4})-W(\d{2})(?:-([1-7]))?$/', $period, $parts) === 1) {
-			$week = (int)$parts[2];
-			if ($week < 1 || $week > 53) {
-				return null;
-			}
-
-			$monday = (new DateTimeImmutable())->setISODate((int)$parts[1], $week, 1)->setTime(0, 0);
-			if (isset($parts[3]) === true) {
-				$day = $monday->add(new DateInterval('P' . ((int)$parts[3] - 1) . 'D'));
-
-				return [$day, $day];
-			}
-
-			return [$monday, $monday->add(new DateInterval('P6D'))];
+			return self::weekRange(parts: $parts);
 		}
 
 		return null;
 	}//end periodRange()
+
+	/**
+	 * The first and last day of an ISO week (`YYYY-Www`) or the one day of a
+	 * week day (`YYYY-Www-D`), or null for a week number out of range.
+	 *
+	 * @param array<int, string> $parts The year, the week and the optional day.
+	 *
+	 * @return array{0: DateTimeImmutable, 1: DateTimeImmutable}|null
+	 *
+	 * @spec openspec/specs/time-activities/spec.md#requirement-leave-and-sickness-shall-show-on-the-weekly-timesheet-from-their-own-records-req-tac-002
+	 */
+	private static function weekRange(array $parts): array|null {
+		$week = (int)$parts[2];
+		if ($week < 1 || $week > 53) {
+			return null;
+		}
+
+		$monday = (new DateTimeImmutable())->setISODate((int)$parts[1], $week, 1)->setTime(0, 0);
+		if (isset($parts[3]) === true) {
+			$day = $monday->add(new DateInterval('P' . ((int)$parts[3] - 1) . 'D'));
+
+			return [$day, $day];
+		}
+
+		return [$monday, $monday->add(new DateInterval('P6D'))];
+	}//end weekRange()
 
 	/**
 	 * The employee's leave, sickness and working-time records, and the
