@@ -128,6 +128,8 @@ class CompApproverRoleGuard implements LifecycleGuardInterface {
 	 * @return array{administrationId: string, rules: array<string, mixed>}|GuardResult
 	 *
 	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-004
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) GuardResult exposes only the static allow()/deny() factories.
 	 */
 	private function approvalContext(array $object): array|GuardResult {
 		$employeeId = trim((string)($object['employeeId'] ?? ''));
