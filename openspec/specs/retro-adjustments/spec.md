@@ -167,6 +167,7 @@ by period), and confirm the immutable-stamp guard — changing no engine state. 
 `appinfo/info.xml`.
 
 #### Scenario: Year-transition preflight passes only when the new table exists
+@e2e exclude covered by tests/Unit/Command/PayrollYearTransitionCommandTest.php::testAYearWithoutAPackFails and tests/Unit/Command/PayrollYearTransitionCommandTest.php::testTheBundledYearIsReportedWithItsOrigins (phpunit): an occ preflight with no screen; it now names the missing year pack (jurisdiction-packs) rather than a nl-YYYY.json file
 - **GIVEN** `nl-2027.json` has not been shipped
 - **WHEN** `occ humaniq:payroll:year-transition --year 2027` runs
 - **THEN** it fails loudly naming the missing `nl-2027.json`, and changes no run or stamp
