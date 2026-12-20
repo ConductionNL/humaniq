@@ -98,13 +98,13 @@ final class NlOffboardingChecks implements CheckProvider, ProvidesTables {
 			'Offboarding' => [
 				'nl-offboarding-transitievergoeding' => [
 					'derive' => static fn (array $o): array => [
-						'reason' => (string)($o['reason'] ?? ''),
+						'dismissalInitiated' => in_array((string)($o['reason'] ?? ''), self::dismissalInitiatedReasons(), true),
 						'status' => (string)($o['status'] ?? ''),
 						'bedragRecorded' => (is_numeric($o['transitievergoedingBedrag'] ?? null) === true && (float)$o['transitievergoedingBedrag'] >= 0.0),
 					],
 					'table' => self::satisfiedTable(
-						[['name' => 'reason', 'type' => 'string'], ['name' => 'status', 'type' => 'string'], ['name' => 'bedragRecorded', 'type' => 'boolean']],
-						[['id' => 'dismissal-settled-without-bedrag', 'inputEntries' => ['in ("opzegging-werkgever","einde-contract")', 'in ("eindafrekening_gereed","afgerond")', 'false'], 'outputEntries' => [false]]]
+						[['name' => 'dismissalInitiated', 'type' => 'boolean'], ['name' => 'status', 'type' => 'string'], ['name' => 'bedragRecorded', 'type' => 'boolean']],
+						[['id' => 'dismissal-settled-without-bedrag', 'inputEntries' => ['true', 'in ("eindafrekening_gereed","afgerond")', 'false'], 'outputEntries' => [false]]]
 					),
 				],
 				'nl-offboarding-verlofsaldo-uitbetaling' => [
