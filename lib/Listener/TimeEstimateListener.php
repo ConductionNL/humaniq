@@ -107,24 +107,7 @@ class TimeEstimateListener implements IEventListener {
 		[$payload, $slug] = $incoming;
 
 		try {
-			$refusal = null;
-			if ($slug === self::TIMEESTIMATE_SLUG) {
-				$refusal = $this->estimates->refusalForEstimate(
-					estimate: $payload,
-					existing: $this->gateway->loadAll('TimeEstimate')
-				);
-			}
-
-			if ($slug === self::TIMEENTRY_SLUG) {
-				$refusal = $this->estimates->refusalForEntry(
-					entry: $payload,
-					estimates: $this->gateway->loadAll('TimeEstimate'),
-					entries: $this->gateway->findFiltered(
-						'TimeEntry',
-						['domainObjectRef' => trim((string)($payload['domainObjectRef'] ?? ''))]
-					)
-				);
-			}
+			$refusal = $this->refusalFor(payload: $payload, slug: $slug);
 		} catch (\Throwable $e) {
 			// An unreadable estimate must not stop people booking hours they
 			// have worked: a ceiling is a plan, and losing a booking costs more
@@ -141,6 +124,34 @@ class TimeEstimateListener implements IEventListener {
 			PreSaveEvents::refuse($event, $refusal);
 		}
 	}//end handle()
+
+	/**
+	 * Why the estimate or the time entry may not be saved, or null: an
+	 * estimate is checked against the existing estimates, an entry against
+	 * the estimates and the entries already booked on its object.
+	 *
+	 * @param array<string, mixed> $payload The incoming object.
+	 * @param string               $slug    Its schema slug.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/specs/hours-leaf/spec.md#REQ-HL-EST-004
+	 */
+	private function refusalFor(array $payload, string $slug): string|null {
+		if ($slug === self::TIMEESTIMATE_SLUG) {
+			return $this->estimates->refusalForEstimate(estimate: $payload, existing: $this->gateway->loadAll('TimeEstimate'));
+		}
+
+		if ($slug !== self::TIMEENTRY_SLUG) {
+			return null;
+		}
+
+		return $this->estimates->refusalForEntry(
+			entry: $payload,
+			estimates: $this->gateway->loadAll('TimeEstimate'),
+			entries: $this->gateway->findFiltered('TimeEntry', ['domainObjectRef' => trim((string)($payload['domainObjectRef'] ?? ''))])
+		);
+	}//end refusalFor()
 
 	/**
 	 * The payload and schema slug of a write this listener guards, or null.
