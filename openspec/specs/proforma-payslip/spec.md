@@ -110,10 +110,14 @@ and SHALL write nothing.
 - **WHEN** they POST `/api/payroll/proforma`
 - **THEN** the response is HTTP 404 and no calculation or write occurs
 
+@e2e exclude covered by tests/Unit/Controller/PayrollControllerProformaTest.php::testUnauthorizedCallerReceives404 (phpunit): an HTTP status on a controller, no screen of its own
+
 #### Scenario: An HR caller reaches the simulation
 - **GIVEN** an HR/admin caller whose RBAC can see payroll records
 - **WHEN** they POST a valid proforma request
 - **THEN** the RBAC gate passes and the breakdown is returned
+
+@e2e exclude covered by tests/Unit/Controller/PayrollControllerProformaTest.php::testAuthorizedCallerReceivesTheFullBreakdown (phpunit): an HTTP response on a controller, no screen of its own
 
 ### Requirement: A manifest "Simuleer loonstrook" surface SHALL expose the simulator and document the live-compute constraint (REQ-PRO-005)
 
@@ -156,11 +160,15 @@ fast-follow) — adding no new tax logic. Given the anchor input, the proforma S
 - **THEN** loonheffing is €718,83, arbeidskorting €473,75, zvw €231,80, werknemersverzekeringen
   €419,14, vakantiegeldReserved €304,00 and nettoPay is **€3.081,17** (the engine design.md D2 anchor)
 
+@e2e exclude covered by tests/Unit/Service/ProformaPayslipServiceTest.php::testAnchorInputReproducesTheEngineNetExactly (phpunit): a pure service with no screen of its own
+
 #### Scenario: A part-time factor scales the gross before the same chain
 - **GIVEN** the anchor input with `parttime: 0.5`
 - **WHEN** `simulate()` runs
 - **THEN** the `CalculationInput.grossMonthlySalaryCents` is €1.900,00 and the breakdown is that of a
   €1.900 wit monthly wage on `nl-2026` (no new tax logic, just a scaled gross)
+
+@e2e exclude covered by tests/Unit/Service/ProformaPayslipServiceTest.php::testParttimeFactorScalesGrossBeforeTheSameChain (phpunit): a pure service with no screen of its own
 
 #### Scenario: A one-off bijzondere beloning is a combined-loon estimate, not bijzonder tarief
 - **GIVEN** the anchor input with `bijzonder: 1000`
@@ -168,3 +176,5 @@ fast-follow) — adding no new tax logic. Given the anchor input, the proforma S
 - **THEN** the gross fed to the calculator is €4.800,00 (3.800 + 1.000) through the regular maandtabel
   and the breakdown is labelled a combined-loon estimate, stating the statutory bijzonder tarief is a
   named engine fast-follow not applied here
+
+@e2e exclude covered by tests/Unit/Service/ProformaPayslipServiceTest.php::testBijzondereBeloningIsACombinedLoonEstimate (phpunit): a pure service with no screen of its own
