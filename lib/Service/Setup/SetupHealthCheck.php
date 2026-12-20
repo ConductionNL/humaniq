@@ -113,18 +113,15 @@ class SetupHealthCheck {
 	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/tasks.md#task-5.2
 	 */
 	public static function report(int $schemas, bool $backgroundJobs, ?int $payrollTablesYear, ?callable $translate=null): array {
-		$failures = [];
-		if ($schemas === 0) {
-			$failures[] = 'the register was not imported';
-		}
-
-		if ($backgroundJobs === false) {
-			$failures[] = 'background jobs are not running';
-		}
-
-		if ($payrollTablesYear === null) {
-			$failures[] = 'no payroll tables are loaded';
-		}
+		$failures = array_keys(
+			array_filter(
+				[
+					'the register was not imported' => ($schemas === 0),
+					'background jobs are not running' => ($backgroundJobs === false),
+					'no payroll tables are loaded' => ($payrollTablesYear === null),
+				]
+			)
+		);
 
 		$message = 'Check passed: register imported with ' . $schemas . ' schemas, background jobs running, payroll tables ' . $payrollTablesYear . ' loaded.';
 		if ($failures !== []) {
