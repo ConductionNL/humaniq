@@ -188,6 +188,26 @@ class CompCollectiveService implements CompCollectiveServiceInterface {
 			return $this->refusal('refused-cycle-closed', 'Deze beloningsronde is gesloten.');
 		}
 
+		$kindRefusal = $this->kindRefusal(cycle: $cycle);
+		if ($kindRefusal !== null) {
+			return $kindRefusal;
+		}
+
+		if (trim((string)($cycle['effectiveDate'] ?? '')) === '') {
+			return $this->refusal('refused-no-effective-date', 'Deze ronde heeft geen ingangsdatum.');
+		}
+
+		return null;
+	}//end cycleRefusal()
+
+	/**
+	 * The refusal for a cycle whose kind is not collective or step-increase, or a collective one without a raise.
+	 *
+	 * @param array<string, mixed> $cycle The cycle.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function kindRefusal(array $cycle): ?array {
 		$kind = (string)($cycle['kind'] ?? 'individual');
 		if (in_array($kind, ['collective', 'step-increase'], true) === false) {
 			return $this->refusal('refused-not-collective', 'Deze ronde is voor losse voorstellen. Kies een collectieve ronde of een ronde voor periodieken.');
@@ -197,12 +217,8 @@ class CompCollectiveService implements CompCollectiveServiceInterface {
 			return $this->refusal('refused-no-raise', 'Deze collectieve ronde heeft geen percentage of bedrag.');
 		}
 
-		if (trim((string)($cycle['effectiveDate'] ?? '')) === '') {
-			return $this->refusal('refused-no-effective-date', 'Deze ronde heeft geen ingangsdatum.');
-		}
-
 		return null;
-	}//end cycleRefusal()
+	}//end kindRefusal()
 
 	/**
 	 * The employees a run covers: the hand-picked selection, or everyone the

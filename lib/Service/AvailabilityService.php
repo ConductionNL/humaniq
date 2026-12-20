@@ -259,22 +259,35 @@ class AvailabilityService implements AvailabilityServiceInterface {
 		$hours = [];
 		foreach ($contractedPerDay as $day => $contracted) {
 			$day = (string)$day;
-			$dayStart = strtotime($day . ' 00:00:00');
-			$dayEnd = strtotime($day . ' 23:59:59');
-			if ($dayStart === false || $dayEnd === false || $span->end <= $dayStart || $span->start >= $dayEnd) {
+			$bounds = $this->dayBounds(span: $span, day: $day);
+			if ($bounds === null || (float)$contracted <= 0.0) {
+				// Nothing is committed on a day the span misses or the person does not work.
 				continue;
 			}
 
-			if ((float)$contracted <= 0.0) {
-				// Nothing is committed on a day the person does not work.
-				continue;
-			}
-
-			$hours[$day] = $this->dayHours(span: $span, day: ['start' => $dayStart, 'end' => $dayEnd, 'contracted' => (float)$contracted]);
+			$hours[$day] = $this->dayHours(span: $span, day: ['start' => $bounds[0], 'end' => $bounds[1], 'contracted' => (float)$contracted]);
 		}
 
 		return $hours;
 	}//end spreadOverDays()
+
+	/**
+	 * The first and last second of a day, or null when the span does not touch it.
+	 *
+	 * @param CommitmentSpan $span The span.
+	 * @param string         $day  The day, Y-m-d.
+	 *
+	 * @return array{0: int, 1: int}|null
+	 */
+	private function dayBounds(CommitmentSpan $span, string $day): array|null {
+		$dayStart = strtotime($day . ' 00:00:00');
+		$dayEnd = strtotime($day . ' 23:59:59');
+		if ($dayStart === false || $dayEnd === false) {
+			return null;
+		}
+
+		return (($span->end <= $dayStart || $span->start >= $dayEnd) ? null : [$dayStart, $dayEnd]);
+	}//end dayBounds()
 
 	/**
 	 * What one entry commits on one day.
