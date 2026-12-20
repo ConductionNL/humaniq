@@ -146,13 +146,10 @@ class LoonbeslagController extends Controller {
 		}
 
 		$loonbeslagId = trim((string)$loonbeslagId);
-		if ($loonbeslagId === '') {
-			return new JSONResponse(['error' => 'loonbeslagId is verplicht.'], Http::STATUS_BAD_REQUEST);
-		}
-
 		$reason = trim((string)$reason);
-		if ($reason === '') {
-			return new JSONResponse(['error' => 'reason is verplicht bij het intrekken van een loonbeslag.'], Http::STATUS_BAD_REQUEST);
+		$missing = $this->withdrawInputRefusal(loonbeslagId: $loonbeslagId, reason: $reason);
+		if ($missing !== null) {
+			return $missing;
 		}
 
 		// No-admin-idor guard (ADR-005 Rule 3): the loonbeslag must resolve
@@ -185,6 +182,26 @@ class LoonbeslagController extends Controller {
 
 		return new JSONResponse(['status' => 'ok', 'message' => 'Loonbeslag ingetrokken.', 'loonbeslag' => $saved]);
 	}//end withdraw()
+
+	/**
+	 * The 400 answer for a missing id or reason on a withdrawal, null when both are given.
+	 *
+	 * @param string $loonbeslagId The trimmed loonbeslag id.
+	 * @param string $reason       The trimmed reason.
+	 *
+	 * @return JSONResponse|null
+	 */
+	private function withdrawInputRefusal(string $loonbeslagId, string $reason): ?JSONResponse {
+		if ($loonbeslagId === '') {
+			return new JSONResponse(['error' => 'loonbeslagId is verplicht.'], Http::STATUS_BAD_REQUEST);
+		}
+
+		if ($reason === '') {
+			return new JSONResponse(['error' => 'reason is verplicht bij het intrekken van een loonbeslag.'], Http::STATUS_BAD_REQUEST);
+		}
+
+		return null;
+	}//end withdrawInputRefusal()
 
 	/**
 	 * The shared two-gate transition shape for `activate()`/`settle()`:
