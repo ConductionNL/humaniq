@@ -291,17 +291,30 @@ class AnnouncementService implements AnnouncementServiceInterface {
 			return ['stamps' => [], 'error' => 'This employee already confirmed this announcement.'];
 		}
 
+		return ['stamps' => self::confirmationStamps(confirmation: $confirmation, employee: $employee, employeeId: $employeeId), 'error' => null];
+	}//end place()
+
+	/**
+	 * The server stamps of a confirmation: the employee, the employee's own
+	 * user and the administration.
+	 *
+	 * @param array<string, mixed> $confirmation The incoming confirmation.
+	 * @param array<string, mixed> $employee     The confirming employee.
+	 * @param string               $employeeId   The employee's id.
+	 *
+	 * @return array{employeeId: string, userId: string|null, administrationId: mixed}
+	 *
+	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-002
+	 */
+	private static function confirmationStamps(array $confirmation, array $employee, string $employeeId): array {
 		$owner = trim((string)($employee['nextcloudUserId'] ?? ''));
 
 		return [
-			'stamps' => [
-				'employeeId' => $employeeId,
-				'userId' => ($owner !== '' ? $owner : null),
-				'administrationId' => ($confirmation['administrationId'] ?? ($employee['administrationId'] ?? null)),
-			],
-			'error' => null,
+			'employeeId' => $employeeId,
+			'userId' => ($owner !== '' ? $owner : null),
+			'administrationId' => ($confirmation['administrationId'] ?? ($employee['administrationId'] ?? null)),
 		];
-	}//end place()
+	}//end confirmationStamps()
 
 	/**
 	 * Whether an announcement reaches an employee: published and in period on
