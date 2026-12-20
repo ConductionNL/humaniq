@@ -199,7 +199,26 @@ class CaoComponentCalculator {
 	 *
 	 * @return string|null
 	 */
-	private static function windowBucket(array $windows, DateTimeImmutable $minute): ?string {
+	private static function windowBucket(array $windows, DateTimeImmutable $minute): string|null {
+		$best = self::bestWindow(windows: $windows, minute: $minute);
+		if ($best === null) {
+			return null;
+		}
+
+		return ($best['from'] . '-' . $best['to'] . ' ' . implode(', ', $best['days'])) . '|' . (float)$best['pct'];
+	}//end windowBucket()
+
+	/**
+	 * The best-paid window a minute falls in, or null when it falls in none.
+	 *
+	 * @param list<array<string, mixed>> $windows The windows.
+	 * @param DateTimeImmutable          $minute  The minute.
+	 *
+	 * @return array<string, mixed>|null
+	 *
+	 * @spec openspec/specs/payroll-cao-components/spec.md#REQ-CCP-003
+	 */
+	private static function bestWindow(array $windows, DateTimeImmutable $minute): array|null {
 		$time = $minute->format('H:i');
 		$today = strtolower($minute->format('l'));
 		$yesterday = strtolower($minute->sub(new DateInterval('P1D'))->format('l'));
@@ -210,12 +229,8 @@ class CaoComponentCalculator {
 			}
 		}
 
-		if ($best === null) {
-			return null;
-		}
-
-		return ($best['from'] . '-' . $best['to'] . ' ' . implode(', ', $best['days'])) . '|' . (float)$best['pct'];
-	}//end windowBucket()
+		return $best;
+	}//end bestWindow()
 
 	/**
 	 * Whether a minute at `time` on `today` falls in a window. A window with
@@ -230,17 +245,41 @@ class CaoComponentCalculator {
 	 * @return bool
 	 */
 	private static function inside(array $window, string $today, string $yesterday, string $time): bool {
-		if (is_array($window['days'] ?? null) === false || isset($window['from'], $window['to']) === false) {
+		if (self::isCompleteWindow($window) === false) {
 			return false;
 		}
 
 		[$days, $from, $to] = [$window['days'], $window['from'], $window['to']];
 		if ($from > $to) {
-			return (in_array($today, $days, true) === true && $time >= $from) || (in_array($yesterday, $days, true) === true && $time < $to);
+			return self::insideOvernight(window: $window, minute: ['today' => $today, 'yesterday' => $yesterday, 'time' => $time]);
 		}
 
 		return in_array($today, $days, true) === true && $time >= $from && $time < $to;
 	}//end inside()
+
+	/**
+	 * Whether a window names its days, start and end.
+	 *
+	 * @param array<string, mixed> $window The window.
+	 *
+	 * @return bool
+	 */
+	private static function isCompleteWindow(array $window): bool {
+		return is_array($window['days'] ?? null) === true && isset($window['from'], $window['to']) === true;
+	}//end isCompleteWindow()
+
+	/**
+	 * Whether the minute falls in a window that runs past midnight.
+	 *
+	 * @param array<string, mixed>  $window The window: its weekdays, its start `from` and its end `to` on the next day.
+	 * @param array<string, string> $minute The minute's weekday `today`, the weekday before `yesterday` and the time `time` (`HH:MM`).
+	 *
+	 * @return bool
+	 */
+	private static function insideOvernight(array $window, array $minute): bool {
+		return (in_array($minute['today'], $window['days'], true) === true && $minute['time'] >= $window['from'])
+			|| (in_array($minute['yesterday'], $window['days'], true) === true && $minute['time'] < $window['to']);
+	}//end insideOvernight()
 
 	/**
 	 * An entry's worked span in local time, the break taken off the end, or
@@ -250,7 +289,7 @@ class CaoComponentCalculator {
 	 *
 	 * @return array{0: DateTimeImmutable, 1: DateTimeImmutable}|null
 	 */
-	private static function span(array $entry): ?array {
+	private static function span(array $entry): array|null {
 		$started = trim((string)($entry['startedAt'] ?? ''));
 		$ended = trim((string)($entry['endedAt'] ?? ''));
 		if ($started === '' || $ended === '') {

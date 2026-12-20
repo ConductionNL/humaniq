@@ -319,16 +319,16 @@ class PayrollRunService implements PayrollRunServiceInterface {
 		private readonly PayrollRetentionGuardService $retentionGuard,
 		private readonly LoggerInterface $logger,
 		private readonly PackRepository $packs = new PackRepository(),
-		private readonly ?HoursPayService $hoursPay = null,
-		private readonly ?WorkingCalendarReader $calendar = null,
-		private readonly ?PayrollExpenseFoldService $expenses = null,
-		private readonly ?PayrollRunCheckService $runCheck = null,
-		private readonly ?CaoComponentPayService $caoComponents = null,
-		private readonly ?CostAllocationService $costAllocation = null,
-		private readonly ?AwfReviewService $awfReview = null,
-		private readonly ?ReservationPayoutRunService $reservations = null,
-		private readonly ?PayslipLineageService $lineage = null,
-		private readonly ?FinalLeavePayoutService $leavePayout = null,
+		private readonly HoursPayService|null $hoursPay = null,
+		private readonly WorkingCalendarReader|null $calendar = null,
+		private readonly PayrollExpenseFoldService|null $expenses = null,
+		private readonly PayrollRunCheckService|null $runCheck = null,
+		private readonly CaoComponentPayService|null $caoComponents = null,
+		private readonly CostAllocationService|null $costAllocation = null,
+		private readonly AwfReviewService|null $awfReview = null,
+		private readonly ReservationPayoutRunService|null $reservations = null,
+		private readonly PayslipLineageService|null $lineage = null,
+		private readonly FinalLeavePayoutService|null $leavePayout = null,
 	) {
 
 	}//end __construct()
@@ -347,7 +347,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-003
 	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-004
 	 */
-	public function runFor(string $period, ?string $administrationId = null, bool $recalculate = false): array {
+	public function runFor(string $period, string|null $administrationId = null, bool $recalculate = false): array {
 		$period = trim($period);
 		$administrationId = trim((string)($administrationId ?? ''));
 		if ($administrationId === '') {
@@ -367,29 +367,8 @@ class PayrollRunService implements PayrollRunServiceInterface {
 		$existing = $this->findRun($period, $administrationId);
 
 		if ($existing !== null) {
-			$status = (string)($existing['status'] ?? '');
-			if ($status !== 'draft') {
-				return $this->outcome(
-					$this->idOf($existing),
-					$period,
-					$administrationId,
-					'refused-not-draft',
-					'Loonrun heeft status "' . $status . '" — alleen concept-runs kunnen (her)berekend worden (goedgekeurde runs zijn geboekte waarheid).'
-				);
-			}
-
-			if ($recalculate === false) {
-				return $this->outcome(
-					$this->idOf($existing),
-					$period,
-					$administrationId,
-					'exists',
-					'Concept-loonrun bestaat al voor deze periode; gebruik --recalculate om opnieuw te berekenen (idempotente no-op).'
-				);
-			}
-
-			return $this->generate($existing);
-		}//end if
+			return $this->existingRunOutcome(existing: $existing, request: ['period' => $period, 'administrationId' => $administrationId, 'recalculate' => $recalculate]);
+		}
 
 		try {
 			$created = $this->toArray(
@@ -412,6 +391,28 @@ class PayrollRunService implements PayrollRunServiceInterface {
 
 		return $this->generate($created);
 	}//end runFor()
+
+	/**
+	 * The outcome for a period that already has a run: refused unless a draft, a no-op unless recalculating.
+	 *
+	 * @param array<string, mixed> $existing The stored PayrollRun.
+	 * @param array<string, mixed> $request  The wage `period` (`YYYY-MM`), the `administrationId` and `recalculate` (whether the draft may be regenerated).
+	 *
+	 * @return array<string, mixed> The outcome.
+	 */
+	private function existingRunOutcome(array $existing, array $request): array {
+		$status = (string)($existing['status'] ?? '');
+		$refusal = match (true) {
+			$status !== 'draft' => ['refused-not-draft', 'Loonrun heeft status "' . $status . '" — alleen concept-runs kunnen (her)berekend worden (goedgekeurde runs zijn geboekte waarheid).'],
+			$request['recalculate'] === false => ['exists', 'Concept-loonrun bestaat al voor deze periode; gebruik --recalculate om opnieuw te berekenen (idempotente no-op).'],
+			default => null,
+		};
+		if ($refusal === null) {
+			return $this->generate($existing);
+		}
+
+		return $this->outcome($this->idOf($existing), $request['period'], $request['administrationId'], $refusal[0], $refusal[1]);
+	}//end existingRunOutcome()
 
 	/**
 	 * Recalculate one existing run in place — the guarded endpoint's entry
@@ -737,7 +738,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @return string|null The skip reason, or null.
 	 */
-	private function paySkipReason(array $slip): ?string {
+	private function paySkipReason(array $slip): string|null {
 		if ($slip['salaried'] === false) {
 			$hourlySkip = $this->hourlySkipReason(contract: $slip['contract'], hoursPay: $slip['hoursPay']);
 			if ($hourlySkip !== null) {
@@ -1266,15 +1267,31 @@ class PayrollRunService implements PayrollRunServiceInterface {
 			$this->hoursPay->stamp(timesheets: $state['hours']['timesheets'], paid: $state['paidTimesheets'], runId: $state['runId'], period: $state['period']);
 		}
 
-		if ($this->expenses !== null && $state['expenseInputs'] !== null) {
-			$this->expenses->stampClaims(expenses: $state['expenseInputs']['expenses'], paidIds: $state['paidClaimIds'], runId: $state['runId'], period: $state['period']);
-			$this->expenses->writeWkr(inputs: $state['expenseInputs'], rows: $state['wkrRows'], administrationId: $state['administrationId']);
-		}
+		$this->stampPaidClaims(state: $state);
 
 		if ($this->reservations !== null && $state['reservationInputs'] !== null) {
 			$this->reservations->write(inputs: $state['reservationInputs'], paid: $state['reservationPaid']);
 		}
 	}//end stampPaidSources()
+
+	/**
+	 * Stamp the claims this run paid and write their WKR rows, when the run
+	 * folded expenses.
+	 *
+	 * @param array<string, mixed> $state The run state after every employee.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/payroll-expenses-and-allowances/spec.md#REQ-PEA-001
+	 */
+	private function stampPaidClaims(array $state): void {
+		if ($this->expenses === null || $state['expenseInputs'] === null) {
+			return;
+		}
+
+		$this->expenses->stampClaims(expenses: $state['expenseInputs']['expenses'], paidIds: $state['paidClaimIds'], runId: $state['runId'], period: $state['period']);
+		$this->expenses->writeWkr(inputs: $state['expenseInputs'], rows: $state['wkrRows'], administrationId: $state['administrationId']);
+	}//end stampPaidClaims()
 
 	/**
 	 * Save the run's roll-up and stamps.
@@ -1440,7 +1457,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @spec openspec/specs/time-hours-and-overtime-to-payroll/spec.md#REQ-HTP-001
 	 */
-	private function hourlySkipReason(array $contract, ?array $hoursPay): ?string {
+	private function hourlySkipReason(array $contract, array|null $hoursPay): string|null {
 		if ($this->hoursPay === null) {
 			return 'no-monthly-salary (hourly path: fast-follow)';
 		}
@@ -1491,7 +1508,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @spec openspec/specs/payroll-external-bureau-handoff/spec.md#REQ-PXB-001
 	 */
-	private function bureauRefusal(string $runId, string $period, string $administrationId): ?array {
+	private function bureauRefusal(string $runId, string $period, string $administrationId): array|null {
 		foreach ($this->loadAll('hrAdministration') as $administration) {
 			if ((string)($administration['administrationId'] ?? '') !== $administrationId
 				|| (string)($administration['payrollProcessing'] ?? 'engine') !== 'external-bureau'
@@ -1851,7 +1868,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @spec openspec/specs/time-hours-and-overtime-to-payroll/spec.md#REQ-HTP-003
 	 */
-	private function hoursPayFields(?array $hoursPay, bool $salaried): array {
+	private function hoursPayFields(array|null $hoursPay, bool $salaried): array {
 		if ($hoursPay === null) {
 			return [];
 		}
@@ -2128,7 +2145,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 		}
 
 		foreach ($this->loadAll('Payslip') as $payslip) {
-			if ((string)($payslip['payrollRunId'] ?? '') !== $runId || trim((string)($payslip['benefitEntitlementId'] ?? '')) !== '') {
+			if (self::isEnginePayslipOf(payslip: $payslip, runId: $runId) === false) {
 				continue;
 			}
 
@@ -2140,6 +2157,21 @@ class PayrollRunService implements PayrollRunServiceInterface {
 
 		return $out;
 	}//end enginePayslipsByEmployeeId()
+
+	/**
+	 * Whether a payslip is an engine salary payslip of this run (not a
+	 * benefit payslip, which is keyed by its entitlement).
+	 *
+	 * @param array<string, mixed> $payslip The payslip.
+	 * @param string               $runId   The PayrollRun id.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-003
+	 */
+	private static function isEnginePayslipOf(array $payslip, string $runId): bool {
+		return (string)($payslip['payrollRunId'] ?? '') === $runId && trim((string)($payslip['benefitEntitlementId'] ?? '')) === '';
+	}//end isEnginePayslipOf()
 
 	/**
 	 * This run's existing benefit payslips, keyed by their benefit
@@ -2181,7 +2213,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
-	private function payBenefits(array &$state, array $employees): ?array {
+	private function payBenefits(array &$state, array $employees): array|null {
 		$byKey = $this->employeesByKey(employees: $employees);
 		foreach ($this->loadAll('BenefitEntitlement') as $entitlement) {
 			if (BenefitEntitlementPay::paysIn(entitlement: $entitlement, period: $state['period'], administrationId: $state['administrationId']) === false) {
@@ -2236,7 +2268,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
-	private function benefitSlip(array $state, array $entitlement, ?array $employee): array {
+	private function benefitSlip(array $state, array $entitlement, array|null $employee): array {
 		$slip = [
 			'entitlement' => $entitlement,
 			'entitlementId' => $this->idOf($entitlement),
@@ -2297,7 +2329,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
-	private function benefitKindSkipReason(array $slip): ?string {
+	private function benefitKindSkipReason(array $slip): string|null {
 		$entitlement = $slip['entitlement'];
 		if ($slip['employee'] === []) {
 			return 'no-person (de uitkering verwijst naar geen bekende persoon)';
@@ -2327,7 +2359,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
-	private function benefitPaySkipReason(array $state, array $slip): ?string {
+	private function benefitPaySkipReason(array $state, array $slip): string|null {
 		$amount = BenefitEntitlementPay::grossFor(entitlement: $slip['entitlement'], period: $state['period']);
 		if ($amount['reason'] !== null) {
 			return $amount['reason'];
@@ -2680,7 +2712,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @spec openspec/specs/fleet-bijtelling/spec.md#REQ-FLEET-003
 	 */
-	private function openVehicleAssignmentFor(array $employee, array $assetAssignmentsByEmployeeKey, array $vehicleAssetsById, string $period): ?array {
+	private function openVehicleAssignmentFor(array $employee, array $assetAssignmentsByEmployeeKey, array $vehicleAssetsById, string $period): array|null {
 		$keys = array_filter(
 			[
 				$this->idOf($employee),
@@ -2756,7 +2788,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @spec openspec/specs/fleet-bijtelling/spec.md#REQ-FLEET-003
 	 */
-	private function bijtellingCentsFor(?array $asset, array $assignment, TaxTables $tables, string $period): int {
+	private function bijtellingCentsFor(array|null $asset, array $assignment, TaxTables $tables, string $period): int {
 		if ($asset === null) {
 			return 0;
 		}
@@ -2900,40 +2932,61 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	private function appliedRetroAdjustmentsByEmployeeId(string $period): array {
 		$out = [];
 		foreach ($this->loadAll('PayrollAdjustment') as $adjustment) {
-			if ((string)($adjustment['status'] ?? '') !== 'applied') {
-				continue;
-			}
-
-			if ((string)($adjustment['settlementPeriod'] ?? '') !== $period) {
-				continue;
-			}
-
 			$employeeId = trim((string)($adjustment['employeeId'] ?? ''));
-			if ($employeeId === '') {
-				continue;
+			if ($employeeId !== '' && self::isAppliedIn(adjustment: $adjustment, period: $period) === true) {
+				$out[$employeeId] = $this->withRetroAdjustment(current: ($out[$employeeId] ?? self::NO_RETRO_ADJUSTMENT), adjustment: $adjustment);
 			}
-
-			$netCents = $this->centsOrZero($adjustment['deltaNet'] ?? null);
-			$loonheffingCents = $this->centsOrZero($adjustment['deltaLoonheffing'] ?? null);
-			$grossCents = ($netCents + $loonheffingCents);
-			if (is_numeric($adjustment['deltaGross'] ?? null) === true) {
-				$grossCents = $this->centsOrZero($adjustment['deltaGross']);
-			}
-
-			$chargesCents = ($this->centsOrZero($adjustment['deltaZvw'] ?? null) + $this->centsOrZero($adjustment['deltaWerknemersverzekeringen'] ?? null));
-
-			$current = ($out[$employeeId] ?? self::NO_RETRO_ADJUSTMENT);
-			$out[$employeeId] = [
-				'net' => ($current['net'] + $netCents),
-				'gross' => ($current['gross'] + $grossCents),
-				'loonheffing' => ($current['loonheffing'] + $loonheffingCents),
-				'employerCharges' => ($current['employerCharges'] + $chargesCents),
-				'sources' => array_merge($current['sources'], [['sourceId' => $this->idOf($adjustment), 'cents' => $netCents]]),
-			];
-		}//end foreach
+		}
 
 		return $out;
 	}//end appliedRetroAdjustmentsByEmployeeId()
+
+	/**
+	 * Whether the adjustment is applied and settles in the period.
+	 *
+	 * @param array<string, mixed> $adjustment The PayrollAdjustment.
+	 * @param string               $period     The settlement period, `YYYY-MM`.
+	 *
+	 * @return bool
+	 */
+	private static function isAppliedIn(array $adjustment, string $period): bool {
+		return (string)($adjustment['status'] ?? '') === 'applied' && (string)($adjustment['settlementPeriod'] ?? '') === $period;
+	}//end isAppliedIn()
+
+	/**
+	 * Add one applied adjustment to an employee's retro totals.
+	 *
+	 * @param array<string, mixed> $current    The totals so far.
+	 * @param array<string, mixed> $adjustment The PayrollAdjustment.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function withRetroAdjustment(array $current, array $adjustment): array {
+		$delta = $this->retroDeltaCents($adjustment);
+		return [
+			'net' => ($current['net'] + $delta['net']),
+			'gross' => ($current['gross'] + $delta['gross']),
+			'loonheffing' => ($current['loonheffing'] + $delta['loonheffing']),
+			'employerCharges' => ($current['employerCharges'] + $delta['employerCharges']),
+			'sources' => array_merge($current['sources'], [['sourceId' => $this->idOf($adjustment), 'cents' => $delta['net']]]),
+		];
+	}//end withRetroAdjustment()
+
+	/**
+	 * The adjustment's deltas in cents. Gross is the recorded deltaGross, or
+	 * net plus loonheffing when none is recorded.
+	 *
+	 * @param array<string, mixed> $adjustment The PayrollAdjustment.
+	 *
+	 * @return array{net: int, gross: int, loonheffing: int, employerCharges: int}
+	 */
+	private function retroDeltaCents(array $adjustment): array {
+		$net = $this->centsOrZero($adjustment['deltaNet'] ?? null);
+		$loonheffing = $this->centsOrZero($adjustment['deltaLoonheffing'] ?? null);
+		$gross = (is_numeric($adjustment['deltaGross'] ?? null) === true ? $this->centsOrZero($adjustment['deltaGross']) : ($net + $loonheffing));
+		$charges = ($this->centsOrZero($adjustment['deltaZvw'] ?? null) + $this->centsOrZero($adjustment['deltaWerknemersverzekeringen'] ?? null));
+		return ['net' => $net, 'gross' => $gross, 'loonheffing' => $loonheffing, 'employerCharges' => $charges];
+	}//end retroDeltaCents()
 
 	/**
 	 * A stored euro amount as integer cents; anything non-numeric is 0.
@@ -3116,30 +3169,8 @@ class PayrollRunService implements PayrollRunServiceInterface {
 			static fn (string $key): bool => $key !== ''
 		);
 
-		$matches = [];
-		$seenIds = [];
-		foreach ($keys as $key) {
-			foreach (($loonbeslagenByEmployeeKey[$key] ?? []) as $loonbeslag) {
-				if ($this->coversPeriod((string)($loonbeslag['effectiveFrom'] ?? ''), (string)($loonbeslag['effectiveTo'] ?? ''), $period) === false) {
-					continue;
-				}
-
-				$id = $this->idOf($loonbeslag);
-				if ($id !== '' && isset($seenIds[$id]) === true) {
-					// Already matched via a different key (e.g. both id AND
-					// employeeNumber resolved the same record) -- never
-					// double-count the same Loonbeslag.
-					continue;
-				}
-
-				if ($id !== '') {
-					$seenIds[$id] = true;
-				}
-
-				$matches[] = $loonbeslag;
-			}
-		}
-
+		$candidates = array_merge([], ...array_map(static fn (string $key): array => ($loonbeslagenByEmployeeKey[$key] ?? []), array_values($keys)));
+		$matches = $this->loonbeslagenCovering(candidates: $candidates, period: $period);
 		if ($matches === []) {
 			return null;
 		}
@@ -3155,6 +3186,35 @@ class PayrollRunService implements PayrollRunServiceInterface {
 
 		return $matches[0];
 	}//end activeLoonbeslagFor()
+
+	/**
+	 * The candidate Loonbeslagen (indexed under any of the employee's keys)
+	 * that cover the period, each once even when several keys resolve the
+	 * same record (both id AND employeeNumber, say) -- never double-counted.
+	 *
+	 * @param list<array<string, mixed>> $candidates The Loonbeslagen under the employee's keys, in key order.
+	 * @param string                     $period     Wage period (YYYY-MM).
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private function loonbeslagenCovering(array $candidates, string $period): array {
+		$matches = [];
+		$seenIds = [];
+		foreach ($candidates as $loonbeslag) {
+			$id = $this->idOf($loonbeslag);
+			if (isset($seenIds[$id]) === true || $this->coversPeriod((string)($loonbeslag['effectiveFrom'] ?? ''), (string)($loonbeslag['effectiveTo'] ?? ''), $period) === false) {
+				continue;
+			}
+
+			if ($id !== '') {
+				$seenIds[$id] = true;
+			}
+
+			$matches[] = $loonbeslag;
+		}
+
+		return $matches;
+	}//end loonbeslagenCovering()
 
 	/**
 	 * The floor-clamped garnishment deduction (design.md D2, REQ-BESLAG-002):

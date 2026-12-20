@@ -248,7 +248,7 @@ class ObligationsService implements ObligationsServiceInterface {
 	 *
 	 * @spec openspec/specs/hr-signals/spec.md#REQ-SIG-007
 	 */
-	private function contractDueRows(array $contracts, string $dateField, int $windowDays, ?string $subject): array {
+	private function contractDueRows(array $contracts, string $dateField, int $windowDays, string|null $subject): array {
 		$rows = [];
 		[$today, $windowEnd] = $this->expiryWindow($windowDays);
 		foreach ($contracts as $contract) {
@@ -316,16 +316,8 @@ class ObligationsService implements ObligationsServiceInterface {
 		$today = new DateTimeImmutable('today');
 		$end = $today->modify(sprintf('+%d days', $days));
 
-		// `modify()` returns false on an unparseable expression. $days is an
-		// int from a caller-controlled constant so it cannot realistically
-		// fail — but psalm is right that the signature promised something the
-		// body could not guarantee, and a window silently collapsing to a
-		// single day would narrow the obligations list without any error. Fall
-		// back to today, which shows FEWER rows rather than wrong ones.
-		if ($end === false) {
-			return [$today, $today];
-		}
-
+		// On PHP 8.4 modify() throws on an unparseable expression instead of
+		// returning false; $days is an int, so it cannot fail here.
 		return [$today, $end];
 	}//end expiryWindow()
 

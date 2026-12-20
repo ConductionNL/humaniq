@@ -113,18 +113,15 @@ class SetupHealthCheck {
 	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/tasks.md#task-5.2
 	 */
 	public static function report(int $schemas, bool $backgroundJobs, ?int $payrollTablesYear, ?callable $translate=null): array {
-		$failures = [];
-		if ($schemas === 0) {
-			$failures[] = 'the register was not imported';
-		}
-
-		if ($backgroundJobs === false) {
-			$failures[] = 'background jobs are not running';
-		}
-
-		if ($payrollTablesYear === null) {
-			$failures[] = 'no payroll tables are loaded';
-		}
+		$failures = array_keys(
+			array_filter(
+				[
+					'the register was not imported' => ($schemas === 0),
+					'background jobs are not running' => ($backgroundJobs === false),
+					'no payroll tables are loaded' => ($payrollTablesYear === null),
+				]
+			)
+		);
 
 		$message = 'Check passed: register imported with ' . $schemas . ' schemas, background jobs running, payroll tables ' . $payrollTablesYear . ' loaded.';
 		if ($failures !== []) {
@@ -185,20 +182,15 @@ class SetupHealthCheck {
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-a-failed-health-check-is-shown-as-failed
 	 */
-	public static function latestYear(array $ids): ?int {
-		$latest = null;
+	public static function latestYear(array $ids): int|null {
+		$years = [];
 		foreach ($ids as $id) {
-			if (preg_match('/(?:^|\D)((?:19|20)\d{2})(?:\D|$)/', (string)$id, $match) !== 1) {
-				continue;
-			}
-
-			$year = (int)$match[1];
-			if ($latest === null || $year > $latest) {
-				$latest = $year;
+			if (preg_match('/(?:^|\D)((?:19|20)\d{2})(?:\D|$)/', (string)$id, $match) === 1) {
+				$years[] = (int)$match[1];
 			}
 		}
 
-		return $latest;
+		return ($years === [] ? null : max($years));
 	}//end latestYear()
 
 	/**

@@ -121,7 +121,7 @@ class HireService implements HireServiceInterface {
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private static function applicationRefusal(?array $application): ?array {
+	private static function applicationRefusal(array|null $application): array|null {
 		if ($application === null) {
 			return ['outcome' => 'not-found', 'message' => 'Application not found.'];
 		}
@@ -242,7 +242,7 @@ class HireService implements HireServiceInterface {
 	 *
 	 * @return string|null
 	 */
-	private static function problemWith(array $person): ?string {
+	private static function problemWith(array $person): string|null {
 		if (self::isDate($person['startDate']) === false) {
 			return 'A start date is needed, as YYYY-MM-DD.';
 		}

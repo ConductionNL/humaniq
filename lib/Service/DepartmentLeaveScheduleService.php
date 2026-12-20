@@ -159,15 +159,7 @@ class DepartmentLeaveScheduleService implements DepartmentLeaveScheduleServiceIn
 	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S02
 	 */
 	public function presenceOn(array $entries, array $memberEmployeeIds, DateTimeImmutable $date): array {
-		$day = $date->format('Y-m-d');
-		$away = [];
-		foreach ($entries as $entry) {
-			if ($entry['startDate'] > $day || $entry['endDate'] < $day) {
-				continue;
-			}
-
-			$away[(string)$entry['employeeId']] = true;
-		}
+		$away = self::awayOn(entries: $entries, day: $date->format('Y-m-d'));
 
 		$members = array_values(array_unique(array_map('strval', $memberEmployeeIds)));
 		$awayMembers = [];
@@ -182,6 +174,27 @@ class DepartmentLeaveScheduleService implements DepartmentLeaveScheduleServiceIn
 			'away' => $awayMembers,
 		];
 	}//end presenceOn()
+
+	/**
+	 * The employees whose leave entry covers the day.
+	 *
+	 * @param list<array<string, mixed>> $entries The leave entries.
+	 * @param string                     $day     The day (Y-m-d).
+	 *
+	 * @return array<string, true> Employee id as key.
+	 *
+	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S02
+	 */
+	private static function awayOn(array $entries, string $day): array {
+		$away = [];
+		foreach ($entries as $entry) {
+			if ($entry['startDate'] <= $day && $entry['endDate'] >= $day) {
+				$away[(string)$entry['employeeId']] = true;
+			}
+		}
+
+		return $away;
+	}//end awayOn()
 
 	/**
 	 * One entry, in full or redacted to availability.

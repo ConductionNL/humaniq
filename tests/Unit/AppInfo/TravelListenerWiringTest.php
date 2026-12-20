@@ -65,7 +65,7 @@ namespace OCA\OpenRegister\Event {
 
 namespace OCA\Humaniq\Tests\Unit\AppInfo {
 
-	use OCA\Humaniq\AppInfo\Application;
+	use OCA\Humaniq\AppInfo\ObjectListenerRegistrations;
 	use OCA\Humaniq\Listener\ExpenseCategoryGuardListener;
 	use OCA\Humaniq\Listener\ExpenseManagerStampListener;
 	use OCA\Humaniq\Listener\ExpensePayoutFieldsListener;
@@ -90,8 +90,8 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 			}
 
 			ObjectEventSubscription::$recorded = [];
-			$app = (new \ReflectionClass(Application::class))->newInstanceWithoutConstructor();
-			$method = new \ReflectionMethod(Application::class, 'registerTravelListeners');
+			$app = (new \ReflectionClass(ObjectListenerRegistrations::class))->newInstanceWithoutConstructor();
+			$method = new \ReflectionMethod(ObjectListenerRegistrations::class, 'registerTravelListeners');
 			$method->invoke($app, $this->createMock(IEventDispatcher::class));
 
 			$events = [];
@@ -117,9 +117,9 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 			}
 
 			ObjectEventSubscription::$recorded = [];
-			$app = (new \ReflectionClass(Application::class))->newInstanceWithoutConstructor();
+			$app = (new \ReflectionClass(ObjectListenerRegistrations::class))->newInstanceWithoutConstructor();
 			foreach (['registerTravelListeners', 'registerApprovalsInboxListeners', 'registerExpensePayrollListeners'] as $method) {
-				(new \ReflectionMethod(Application::class, $method))->invoke($app, $this->createMock(IEventDispatcher::class));
+				(new \ReflectionMethod(ObjectListenerRegistrations::class, $method))->invoke($app, $this->createMock(IEventDispatcher::class));
 			}
 
 			$expense = [];
@@ -135,8 +135,7 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 				self::assertContains(ExpenseCategoryGuardListener::class, $expense[$event], $event);
 			}
 
-			$boot = new \ReflectionMethod(Application::class, 'boot');
-			$lines = array_slice(file((string)$boot->getFileName()), $boot->getStartLine(), ($boot->getEndLine() - $boot->getStartLine()));
+			$lines = file((string)(new \ReflectionClass(ObjectListenerRegistrations::class))->getFileName());
 			$order = array_values(preg_grep('/\$this->register(Travel|ApprovalsInbox|ExpensePayroll|FieldAccess)Listeners?\(/', $lines));
 			self::assertStringContainsString('registerExpensePayrollListeners', (string)end($order));
 		}//end testTheExpenseApproverStampIsSubscribedLast()

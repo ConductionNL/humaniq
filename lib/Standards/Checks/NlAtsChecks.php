@@ -156,14 +156,9 @@ final class NlAtsChecks implements CheckProvider, ProvidesTables {
 			return true;
 		}
 
-		$rejectedDate = trim((string)($o['rejectedDate'] ?? ''));
-		$retentionExpiryDate = trim((string)($o['retentionExpiryDate'] ?? ''));
-		if ($rejectedDate === '' || $retentionExpiryDate === '') {
-			return false;
-		}
-
-		$rejected = strtotime($rejectedDate);
-		$expiry = strtotime($retentionExpiryDate);
+		// strtotime('') is false, so an empty date fails the same check as an unreadable one.
+		$rejected = strtotime(trim((string)($o['rejectedDate'] ?? '')));
+		$expiry = strtotime(trim((string)($o['retentionExpiryDate'] ?? '')));
 		if ($rejected === false || $expiry === false) {
 			return false;
 		}
@@ -209,10 +204,6 @@ final class NlAtsChecks implements CheckProvider, ProvidesTables {
 	 */
 	private static function retentionDays(bool $optedIn): int {
 		$parameters = self::derivatieParameters();
-		if ($parameters === null) {
-			return $optedIn === true ? self::DEFAULT_OPT_IN_RETENTION_DAYS : self::DEFAULT_RETENTION_DAYS;
-		}
-
 		$key = $optedIn === true ? 'optInRetentionDays' : 'retentionDays';
 		$default = $optedIn === true ? self::DEFAULT_OPT_IN_RETENTION_DAYS : self::DEFAULT_RETENTION_DAYS;
 

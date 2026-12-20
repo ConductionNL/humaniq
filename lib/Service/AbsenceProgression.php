@@ -150,15 +150,37 @@ class AbsenceProgression {
 				$segmentEnd = $steps[($i + 1)]['from']->modify('-1 day');
 			}
 
-			$clippedStart = ($steps[$i]['from'] > $window[0]) ? $steps[$i]['from'] : $window[0];
-			$clippedEnd = ($segmentEnd < $window[1]) ? $segmentEnd : $window[1];
-			if ($clippedStart <= $clippedEnd) {
-				$segments[] = ['from' => $clippedStart, 'to' => $clippedEnd, 'percentage' => $steps[$i]['percentage']];
+			$segment = self::clipped(from: $steps[$i]['from'], to: $segmentEnd, window: $window, percentage: $steps[$i]['percentage']);
+			if ($segment !== null) {
+				$segments[] = $segment;
 			}
 		}
 
 		return $segments;
 	}//end segments()
+
+	/**
+	 * One step's span clipped to the window, or null when nothing of it
+	 * falls inside.
+	 *
+	 * @param DateTimeImmutable                                 $from       The step's first day.
+	 * @param DateTimeImmutable                                 $to         The step's last day.
+	 * @param array{0: DateTimeImmutable, 1: DateTimeImmutable} $window     First and last day counted, inclusive.
+	 * @param float                                             $percentage The step's percentage.
+	 *
+	 * @return array{from: DateTimeImmutable, to: DateTimeImmutable, percentage: float}|null
+	 *
+	 * @spec openspec/specs/absence-rate/spec.md#REQ-ABSRATE-002
+	 */
+	private static function clipped(DateTimeImmutable $from, DateTimeImmutable $to, array $window, float $percentage): array|null {
+		$clippedStart = max($from, $window[0]);
+		$clippedEnd = min($to, $window[1]);
+		if ($clippedStart > $clippedEnd) {
+			return null;
+		}
+
+		return ['from' => $clippedStart, 'to' => $clippedEnd, 'percentage' => $percentage];
+	}//end clipped()
 
 	/**
 	 * Inclusive day count between two dates.
@@ -231,7 +253,7 @@ class AbsenceProgression {
 	 *
 	 * @spec openspec/specs/absence-rate/spec.md#REQ-ABSRATE-002
 	 */
-	private function parseStep(mixed $entry, DateTimeImmutable $firstSickDay): ?array {
+	private function parseStep(mixed $entry, DateTimeImmutable $firstSickDay): array|null {
 		if (is_array($entry) === false) {
 			return null;
 		}

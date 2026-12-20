@@ -129,7 +129,7 @@ class PayTransparencyController extends Controller {
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private function build(?string $year): ?array {
+	private function build(string|null $year): array|null {
 		$userId = (string)($this->session->getUser()?->getUID() ?? '');
 		$administrationId = $userId === '' ? null : $this->access->fullReaderAdministration($userId);
 		if ($administrationId === null) {
@@ -165,12 +165,24 @@ class PayTransparencyController extends Controller {
 		$row['name'] = $category === '' ? $this->l10n->t('No pay category') : $category;
 		$tooSmall = $this->l10n->t('Too small to report');
 		foreach (['meanGap', 'medianGap', 'variableMeanGap'] as $key) {
-			$value = ($row[$key] ?? null);
-			$row[$key . 'Text'] = $row['tooSmall'] === true ? $tooSmall : ($value === null ? '' : number_format((float)$value, 1) . '%');
+			$row[$key . 'Text'] = $row['tooSmall'] === true ? $tooSmall : self::percentText(value: ($row[$key] ?? null));
 		}
 
 		return $row;
 	}//end displayRow()
+
+	/**
+	 * A gap as a percentage with one decimal, or '' when there is none.
+	 *
+	 * @param float|int|string|null $value The gap.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/specs/pay-transparency/spec.md#REQ-PTR-001
+	 */
+	private static function percentText(float|int|string|null $value): string {
+		return $value === null ? '' : number_format((float)$value, 1) . '%';
+	}//end percentText()
 
 	/**
 	 * Rows of a schema in the administration.

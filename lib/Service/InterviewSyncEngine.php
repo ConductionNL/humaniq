@@ -627,7 +627,7 @@ class InterviewSyncEngine {
 	 *
 	 * @return string|null
 	 */
-	private function fetchCalendarData(InterviewCalendarTarget $target, string $objectUri): ?string {
+	private function fetchCalendarData(InterviewCalendarTarget $target, string $objectUri): string|null {
 		try {
 			if (method_exists($target->backend, 'getCalendarObject') === false) {
 				return null;

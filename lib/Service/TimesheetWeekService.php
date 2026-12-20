@@ -174,7 +174,7 @@ class TimesheetWeekService {
 	 *
 	 * @spec openspec/specs/time-activities/spec.md#requirement-leave-and-sickness-shall-show-on-the-weekly-timesheet-from-their-own-records-req-tac-002
 	 */
-	public static function periodRange(string $period): ?array {
+	public static function periodRange(string $period): array|null {
 		$parts = [];
 		if (preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', $period, $parts) === 1) {
 			$first = (new DateTimeImmutable())->setDate((int)$parts[1], (int)$parts[2], 1)->setTime(0, 0);
@@ -183,23 +183,37 @@ class TimesheetWeekService {
 		}
 
 		if (preg_match('/^(\d{4})-W(\d{2})(?:-([1-7]))?$/', $period, $parts) === 1) {
-			$week = (int)$parts[2];
-			if ($week < 1 || $week > 53) {
-				return null;
-			}
-
-			$monday = (new DateTimeImmutable())->setISODate((int)$parts[1], $week, 1)->setTime(0, 0);
-			if (isset($parts[3]) === true) {
-				$day = $monday->add(new DateInterval('P' . ((int)$parts[3] - 1) . 'D'));
-
-				return [$day, $day];
-			}
-
-			return [$monday, $monday->add(new DateInterval('P6D'))];
+			return self::weekRange(parts: $parts);
 		}
 
 		return null;
 	}//end periodRange()
+
+	/**
+	 * The first and last day of an ISO week (`YYYY-Www`) or the one day of a
+	 * week day (`YYYY-Www-D`), or null for a week number out of range.
+	 *
+	 * @param array<int, string> $parts The year, the week and the optional day.
+	 *
+	 * @return array{0: DateTimeImmutable, 1: DateTimeImmutable}|null
+	 *
+	 * @spec openspec/specs/time-activities/spec.md#requirement-leave-and-sickness-shall-show-on-the-weekly-timesheet-from-their-own-records-req-tac-002
+	 */
+	private static function weekRange(array $parts): array|null {
+		$week = (int)$parts[2];
+		if ($week < 1 || $week > 53) {
+			return null;
+		}
+
+		$monday = (new DateTimeImmutable())->setISODate((int)$parts[1], $week, 1)->setTime(0, 0);
+		if (isset($parts[3]) === true) {
+			$day = $monday->add(new DateInterval('P' . ((int)$parts[3] - 1) . 'D'));
+
+			return [$day, $day];
+		}
+
+		return [$monday, $monday->add(new DateInterval('P6D'))];
+	}//end weekRange()
 
 	/**
 	 * The employee's leave, sickness and working-time records, and the
@@ -333,15 +347,8 @@ class TimesheetWeekService {
 	 * @return list<array<string, mixed>> One row per week, in date order.
 	 */
 	private function weeksOf(array $lines, array $contract): array {
-		$linesByWeek = [];
+		$linesByWeek = $this->linesByWeek(lines: $lines);
 		$contractByWeek = [];
-		foreach ($lines as $line) {
-			$week = $this->isoWeekOf(date: (string)$line['date']);
-			if ($week !== null) {
-				$linesByWeek[$week][] = $line;
-			}
-		}
-
 		foreach ($contract as $date => $hours) {
 			$week = $this->isoWeekOf(date: (string)$date);
 			if ($week !== null) {
@@ -359,6 +366,27 @@ class TimesheetWeekService {
 
 		return $rows;
 	}//end weeksOf()
+
+	/**
+	 * The lines grouped by ISO week; a line without a readable date is left out.
+	 *
+	 * @param list<array<string, mixed>> $lines The lines.
+	 *
+	 * @return array<string, list<array<string, mixed>>>
+	 *
+	 * @spec openspec/specs/time-activities/spec.md#requirement-leave-and-sickness-shall-show-on-the-weekly-timesheet-from-their-own-records-req-tac-002
+	 */
+	private function linesByWeek(array $lines): array {
+		$byWeek = [];
+		foreach ($lines as $line) {
+			$week = $this->isoWeekOf(date: (string)$line['date']);
+			if ($week !== null) {
+				$byWeek[$week][] = $line;
+			}
+		}
+
+		return $byWeek;
+	}//end linesByWeek()
 
 	/**
 	 * The ISO week of a date, as `YYYY-Www`, or null for a date that is not one.

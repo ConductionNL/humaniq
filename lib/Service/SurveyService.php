@@ -128,7 +128,7 @@ class SurveyService implements SurveyServiceInterface {
 	 *
 	 * @return array{status: int, message: string}|null
 	 */
-	private static function openingRefusal(?array $survey): ?array {
+	private static function openingRefusal(array|null $survey): array|null {
 		if ($survey === null) {
 			return ['status' => 404, 'message' => 'Survey not found.'];
 		}
@@ -249,8 +249,8 @@ class SurveyService implements SurveyServiceInterface {
 	 *
 	 * @return array{status: int, message: string}|null
 	 */
-	private function replyRefusal(SurveyReply $reply): ?array {
-		if ($reply->survey === null || $reply->employee === null || $reply->invitation === null) {
+	private function replyRefusal(SurveyReply $reply): array|null {
+		if ($this->invited($reply) === false) {
 			return ['status' => 404, 'message' => 'You have no invitation for this survey.'];
 		}
 
@@ -264,6 +264,17 @@ class SurveyService implements SurveyServiceInterface {
 
 		return null;
 	}//end replyRefusal()
+
+	/**
+	 * Whether the reply has its survey, its employee and an invitation for them.
+	 *
+	 * @param SurveyReply $reply The reply.
+	 *
+	 * @return bool
+	 */
+	private function invited(SurveyReply $reply): bool {
+		return $reply->survey !== null && $reply->employee !== null && $reply->invitation !== null;
+	}//end invited()
 
 	/**
 	 * Mark the invitation answered and hold the answers, with the caller's
@@ -303,7 +314,7 @@ class SurveyService implements SurveyServiceInterface {
 	 *
 	 * @spec openspec/specs/engagement-surveys/spec.md#REQ-SRV-003
 	 */
-	public function results(string $surveyId): ?array {
+	public function results(string $surveyId): array|null {
 		$survey = $this->gateway->findObjectData($surveyId, self::SURVEY);
 		if ($survey === null) {
 			return null;

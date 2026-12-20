@@ -87,7 +87,21 @@ class IkbSpendApprovalGuard implements LifecycleGuardInterface {
 			return GuardResult::deny('Een verzoek zonder bedrag kan niet worden goedgekeurd.');
 		}
 
-		$balance = $this->balance(employeeId: (string)($object['employeeId'] ?? ''), year: (int)($object['year'] ?? 0));
+		return $this->withinBudget(amount: $amount, balance: $this->balance(employeeId: (string)($object['employeeId'] ?? ''), year: (int)($object['year'] ?? 0)));
+	}//end check()
+
+	/**
+	 * Allow when the amount fits the budget balance; deny when there is no
+	 * readable budget or the amount exceeds it.
+	 *
+	 * @param float      $amount  The requested amount.
+	 * @param float|null $balance The budget balance, null when none is found or readable.
+	 *
+	 * @return GuardResult
+	 *
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-individual-choice-budget-shall-accrue-and-be-spent-by-approved-request-req-rsp-004
+	 */
+	private function withinBudget(float $amount, float|null $balance): GuardResult {
 		if ($balance === null) {
 			return GuardResult::deny(self::NO_BUDGET);
 		}
@@ -97,7 +111,7 @@ class IkbSpendApprovalGuard implements LifecycleGuardInterface {
 		}
 
 		return GuardResult::allow();
-	}//end check()
+	}//end withinBudget()
 
 	/**
 	 * Whether the approver is the employee the request is for.
@@ -138,12 +152,36 @@ class IkbSpendApprovalGuard implements LifecycleGuardInterface {
 			return null;
 		}
 
+		return $this->matchingBalance(rows: $rows, key: [$employeeId, $year]);
+	}//end balance()
+
+	/**
+	 * The balance of the first row for the employee and year, or null.
+	 *
+	 * @param iterable<array<string, mixed>> $rows The IkbBudget rows.
+	 * @param array{0: string, 1: int}       $key  Employee id and year.
+	 *
+	 * @return float|null
+	 */
+	private function matchingBalance(iterable $rows, array $key): ?float {
 		foreach ($rows as $row) {
-			if ((string)($row['employeeId'] ?? '') === $employeeId && (int)($row['year'] ?? 0) === $year) {
+			if ($this->isBudgetOf(row: $row, key: $key) === true) {
 				return (float)($row['balance'] ?? 0);
 			}
 		}
 
 		return null;
-	}//end balance()
+	}//end matchingBalance()
+
+	/**
+	 * Whether the budget row is for the employee and year.
+	 *
+	 * @param array<string, mixed>     $row The IkbBudget row.
+	 * @param array{0: string, 1: int} $key Employee id and year.
+	 *
+	 * @return bool
+	 */
+	private function isBudgetOf(array $row, array $key): bool {
+		return (string)($row['employeeId'] ?? '') === $key[0] && (int)($row['year'] ?? 0) === $key[1];
+	}//end isBudgetOf()
 }//end class

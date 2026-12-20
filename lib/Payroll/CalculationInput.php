@@ -323,40 +323,100 @@ final class CalculationInput {
 	 */
 	public static function fromDecoded(array $decoded): self {
 		return new self(
-			wage: new CalculationWage(
-				grossMonthlySalaryCents: (int)($decoded['grossMonthlySalaryCents'] ?? 0),
-				dateOfBirth: (($decoded['dateOfBirth'] ?? null) !== null ? (string)$decoded['dateOfBirth'] : null),
-				period: (string)($decoded['period'] ?? ''),
-				jurisdiction: (string)($decoded['jurisdiction'] ?? 'NL')
-			),
-			levies: new CalculationLevies(
-				wageTax: new WageTaxElection(
-					taxTableColor: (string)($decoded['taxTableColor'] ?? ''),
-					loonheffingskortingToegepast: (($decoded['loonheffingskortingToegepast'] ?? false) === true),
-					thirtyPercentRulingRate: (float)($decoded['thirtyPercentRulingRate'] ?? 0.0)
-				),
-				insurance: new InsuranceTariffs(
-					awfTariff: (string)($decoded['awfTariff'] ?? ''),
-					aofTariff: (string)($decoded['aofTariff'] ?? ''),
-					whkPercentage: (float)($decoded['whkPercentage'] ?? 0.0),
-					verzekeringsplichtig: (($decoded['verzekeringsplichtig'] ?? true) === true),
-					zvwMode: (string)($decoded['zvwMode'] ?? 'werkgeversheffing')
-				),
-				rvuThresholdCents: (int)($decoded['rvuThresholdCents'] ?? 0),
-				rvuFinalLevyRate: (float)($decoded['rvuFinalLevyRate'] ?? 0.0)
-			),
-			special: new SpecialPayment(
-				specialPaymentCents: max(0, (int)($decoded['specialPaymentCents'] ?? 0)),
-				annualWageReferenceCents: max(0, (int)($decoded['annualWageReferenceCents'] ?? 0)),
-				endOfYearRate: max(0.0, (float)($decoded['endOfYearRate'] ?? 0.0))
-			),
-			pension: new PensionPremium(
-				pensionBaseCents: max(0, (int)($decoded['pensionBaseCents'] ?? 0)),
-				employeePercentage: max(0.0, (float)($decoded['pensionEmployeePercentage'] ?? 0.0)),
-				employerPercentage: max(0.0, (float)($decoded['pensionEmployerPercentage'] ?? 0.0))
-			)
+			wage: self::wageFrom($decoded),
+			levies: self::leviesFrom($decoded),
+			special: self::specialFrom($decoded),
+			pension: self::pensionFrom($decoded)
 		);
 
 	}//end fromDecoded()
+
+	/**
+	 * The wage inputs of a decoded snapshot.
+	 *
+	 * @param array<string, mixed> $decoded The decoded snapshot fields.
+	 *
+	 * @return CalculationWage
+	 */
+	private static function wageFrom(array $decoded): CalculationWage {
+		return new CalculationWage(
+			grossMonthlySalaryCents: (int)($decoded['grossMonthlySalaryCents'] ?? 0),
+			dateOfBirth: (($decoded['dateOfBirth'] ?? null) !== null ? (string)$decoded['dateOfBirth'] : null),
+			period: (string)($decoded['period'] ?? ''),
+			jurisdiction: (string)($decoded['jurisdiction'] ?? 'NL')
+		);
+
+	}//end wageFrom()
+
+	/**
+	 * The levy elections and tariffs of a decoded snapshot.
+	 *
+	 * @param array<string, mixed> $decoded The decoded snapshot fields.
+	 *
+	 * @return CalculationLevies
+	 */
+	private static function leviesFrom(array $decoded): CalculationLevies {
+		return new CalculationLevies(
+			wageTax: new WageTaxElection(
+				taxTableColor: (string)($decoded['taxTableColor'] ?? ''),
+				loonheffingskortingToegepast: (($decoded['loonheffingskortingToegepast'] ?? false) === true),
+				thirtyPercentRulingRate: (float)($decoded['thirtyPercentRulingRate'] ?? 0.0)
+			),
+			insurance: self::insuranceFrom($decoded),
+			rvuThresholdCents: (int)($decoded['rvuThresholdCents'] ?? 0),
+			rvuFinalLevyRate: (float)($decoded['rvuFinalLevyRate'] ?? 0.0)
+		);
+
+	}//end leviesFrom()
+
+	/**
+	 * The employee insurance tariffs of a decoded snapshot.
+	 *
+	 * @param array<string, mixed> $decoded The decoded snapshot fields.
+	 *
+	 * @return InsuranceTariffs
+	 */
+	private static function insuranceFrom(array $decoded): InsuranceTariffs {
+		return new InsuranceTariffs(
+			awfTariff: (string)($decoded['awfTariff'] ?? ''),
+			aofTariff: (string)($decoded['aofTariff'] ?? ''),
+			whkPercentage: (float)($decoded['whkPercentage'] ?? 0.0),
+			verzekeringsplichtig: (($decoded['verzekeringsplichtig'] ?? true) === true),
+			zvwMode: (string)($decoded['zvwMode'] ?? 'werkgeversheffing')
+		);
+
+	}//end insuranceFrom()
+
+	/**
+	 * The special payment, never negative of a decoded snapshot.
+	 *
+	 * @param array<string, mixed> $decoded The decoded snapshot fields.
+	 *
+	 * @return SpecialPayment
+	 */
+	private static function specialFrom(array $decoded): SpecialPayment {
+		return new SpecialPayment(
+			specialPaymentCents: max(0, (int)($decoded['specialPaymentCents'] ?? 0)),
+			annualWageReferenceCents: max(0, (int)($decoded['annualWageReferenceCents'] ?? 0)),
+			endOfYearRate: max(0.0, (float)($decoded['endOfYearRate'] ?? 0.0))
+		);
+
+	}//end specialFrom()
+
+	/**
+	 * The pension premium, never negative of a decoded snapshot.
+	 *
+	 * @param array<string, mixed> $decoded The decoded snapshot fields.
+	 *
+	 * @return PensionPremium
+	 */
+	private static function pensionFrom(array $decoded): PensionPremium {
+		return new PensionPremium(
+			pensionBaseCents: max(0, (int)($decoded['pensionBaseCents'] ?? 0)),
+			employeePercentage: max(0.0, (float)($decoded['pensionEmployeePercentage'] ?? 0.0)),
+			employerPercentage: max(0.0, (float)($decoded['pensionEmployerPercentage'] ?? 0.0))
+		);
+
+	}//end pensionFrom()
 
 }//end class

@@ -57,6 +57,13 @@ use OCA\Humaniq\Kernel\Contracts\AvailabilityServiceInterface;
 class AvailabilityService implements AvailabilityServiceInterface {
 
 	/**
+	 * The agenda entry kinds that hold a person (count as committed time).
+	 *
+	 * @var list<string>
+	 */
+	private const COMMITTING_KINDS = ['shift', 'leave', 'absent', 'booking', 'busy', 'interview', 'secondment'];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param WorkingHoursService $workingHours The contracted-hours denominator.
@@ -229,21 +236,39 @@ class AvailabilityService implements AvailabilityServiceInterface {
 
 		$spans = [];
 		foreach ($entries as $entry) {
-			if (in_array($entry['kind'], ['shift', 'leave', 'absent', 'booking', 'busy', 'interview', 'secondment'], true) === false) {
-				continue;
+			$span = $this->spanOf(entry: $entry, window: $window);
+			if ($span !== null) {
+				$spans[] = $span;
 			}
-
-			$start = strtotime((string)$entry['start']);
-			$end = strtotime((string)$entry['end']);
-			if ($start === false || $end === false || $end <= $start) {
-				continue;
-			}
-
-			$spans[] = new CommitmentSpan(start: $start, end: $end, share: $this->dayShare(entry: $entry, window: $window));
 		}
 
 		return $spans;
 	}//end spansOf()
+
+	/**
+	 * One agenda entry as a commitment span, or null when the entry does not
+	 * commit the employee (another kind) or has no positive duration.
+	 *
+	 * @param array<string, mixed> $entry  The agenda entry.
+	 * @param EmployeeWindow       $window The employee, the days and the source rows.
+	 *
+	 * @return CommitmentSpan|null
+	 *
+	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-002
+	 */
+	private function spanOf(array $entry, EmployeeWindow $window): CommitmentSpan|null {
+		if (in_array($entry['kind'], self::COMMITTING_KINDS, true) === false) {
+			return null;
+		}
+
+		$start = strtotime((string)$entry['start']);
+		$end = strtotime((string)$entry['end']);
+		if ($start === false || $end === false || $end <= $start) {
+			return null;
+		}
+
+		return new CommitmentSpan(start: $start, end: $end, share: $this->dayShare(entry: $entry, window: $window));
+	}//end spanOf()
 
 	/**
 	 * One agenda entry's hours on each working day it touches.
@@ -259,22 +284,35 @@ class AvailabilityService implements AvailabilityServiceInterface {
 		$hours = [];
 		foreach ($contractedPerDay as $day => $contracted) {
 			$day = (string)$day;
-			$dayStart = strtotime($day . ' 00:00:00');
-			$dayEnd = strtotime($day . ' 23:59:59');
-			if ($dayStart === false || $dayEnd === false || $span->end <= $dayStart || $span->start >= $dayEnd) {
+			$bounds = $this->dayBounds(span: $span, day: $day);
+			if ($bounds === null || (float)$contracted <= 0.0) {
+				// Nothing is committed on a day the span misses or the person does not work.
 				continue;
 			}
 
-			if ((float)$contracted <= 0.0) {
-				// Nothing is committed on a day the person does not work.
-				continue;
-			}
-
-			$hours[$day] = $this->dayHours(span: $span, day: ['start' => $dayStart, 'end' => $dayEnd, 'contracted' => (float)$contracted]);
+			$hours[$day] = $this->dayHours(span: $span, day: ['start' => $bounds[0], 'end' => $bounds[1], 'contracted' => (float)$contracted]);
 		}
 
 		return $hours;
 	}//end spreadOverDays()
+
+	/**
+	 * The first and last second of a day, or null when the span does not touch it.
+	 *
+	 * @param CommitmentSpan $span The span.
+	 * @param string         $day  The day, Y-m-d.
+	 *
+	 * @return array{0: int, 1: int}|null
+	 */
+	private function dayBounds(CommitmentSpan $span, string $day): array|null {
+		$dayStart = strtotime($day . ' 00:00:00');
+		$dayEnd = strtotime($day . ' 23:59:59');
+		if ($dayStart === false || $dayEnd === false) {
+			return null;
+		}
+
+		return (($span->end <= $dayStart || $span->start >= $dayEnd) ? null : [$dayStart, $dayEnd]);
+	}//end dayBounds()
 
 	/**
 	 * What one entry commits on one day.
@@ -310,7 +348,7 @@ class AvailabilityService implements AvailabilityServiceInterface {
 	 *
 	 * @spec openspec/specs/secondment-and-side-activities/spec.md#REQ-SEC-002
 	 */
-	private function dayShare(array $entry, EmployeeWindow $window): ?float {
+	private function dayShare(array $entry, EmployeeWindow $window): float|null {
 		if (in_array($entry['kind'], ['leave', 'absent'], true) === true) {
 			return 1.0;
 		}

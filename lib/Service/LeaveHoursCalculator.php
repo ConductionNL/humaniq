@@ -101,10 +101,8 @@ final class LeaveHoursCalculator {
 	 *
 	 * @return array{0: int, 1: int}|null The timestamps, or null when the range is unusable.
 	 */
-	private static function parseRange(string $start, string $end): ?array {
-		if (preg_match(self::DATE_PATTERN, $start) !== 1
-			|| preg_match(self::DATE_PATTERN, $end) !== 1
-		) {
+	private static function parseRange(string $start, string $end): array|null {
+		if (self::bothDates(start: $start, end: $end) === false) {
 			return null;
 		}
 
@@ -117,6 +115,19 @@ final class LeaveHoursCalculator {
 		return [$startTs, $endTs];
 
 	}//end parseRange()
+
+	/**
+	 * Whether both ends of a range are written as YYYY-MM-DD.
+	 *
+	 * @param string $start The first day.
+	 * @param string $end   The last day.
+	 *
+	 * @return bool
+	 */
+	private static function bothDates(string $start, string $end): bool {
+		return preg_match(self::DATE_PATTERN, $start) === 1 && preg_match(self::DATE_PATTERN, $end) === 1;
+
+	}//end bothDates()
 
 	/**
 	 * Whether one day counts: a weekday, and inside the year when one is given.

@@ -236,7 +236,7 @@ class ManagerStampRepair implements ManagerStampRepairInterface {
 	 *
 	 * @return array{id: string, old: string, new: string|null}|null
 	 */
-	private function stampChange(array $row, string $schema): ?array {
+	private function stampChange(array $row, string $schema): array|null {
 		$id = trim((string)($row['id'] ?? ($row['@self']['id'] ?? '')));
 		$old = trim((string)($row['managerUserId'] ?? ''));
 		$employeeId = trim((string)($row['employeeId'] ?? ''));

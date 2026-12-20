@@ -367,7 +367,7 @@ class EmploymentTermsResolver implements EmploymentTermsResolverInterface {
 	 *
 	 * @throws InvalidArgumentException When any category is absent or lower.
 	 */
-	private function assertOvertimeNotWorse(array $override, ?array $collective): void {
+	private function assertOvertimeNotWorse(array $override, array|null $collective): void {
 		if ($collective === null) {
 			return;
 		}
@@ -413,7 +413,7 @@ class EmploymentTermsResolver implements EmploymentTermsResolverInterface {
 	 *
 	 * @throws InvalidArgumentException When the override falls below either floor.
 	 */
-	private function assertLeaveNotWorse(array $override, ?string $caoId): void {
+	private function assertLeaveNotWorse(array $override, string|null $caoId): void {
 		$overrideTotal = (($override['vakantiedagenWettelijk'] ?? 0.0)
 			+ ($override['vakantiedagenBovenwettelijk'] ?? 0.0));
 
@@ -471,8 +471,8 @@ class EmploymentTermsResolver implements EmploymentTermsResolverInterface {
 	 *
 	 * @return array<string, float>|null Null when the override is absent or carries no numeric entry.
 	 */
-	private function normalisePercentages(mixed $raw): ?array {
-		if (is_array($raw) === false || $raw === []) {
+	private function normalisePercentages(mixed $raw): array|null {
+		if (is_array($raw) === false) {
 			return null;
 		}
 
@@ -482,12 +482,7 @@ class EmploymentTermsResolver implements EmploymentTermsResolverInterface {
 				continue;
 			}
 
-			if ((float)$percentage < 0.0) {
-				throw new InvalidArgumentException(
-					'an overwerktoeslag percentage must not be negative, got: ' . $percentage
-					. ' for "' . $category . '"'
-				);
-			}
+			self::assertNotNegative(value: (float)$percentage, message: 'an overwerktoeslag percentage must not be negative, got: ' . $percentage . ' for "' . $category . '"');
 
 			$out[(string)$category] = (float)$percentage;
 		}
@@ -502,8 +497,8 @@ class EmploymentTermsResolver implements EmploymentTermsResolverInterface {
 	 *
 	 * @return array<string, float>|null Null when the override is absent or carries no numeric entry.
 	 */
-	private function normaliseLeaveDays(mixed $raw): ?array {
-		if (is_array($raw) === false || $raw === []) {
+	private function normaliseLeaveDays(mixed $raw): array|null {
+		if (is_array($raw) === false) {
 			return null;
 		}
 
@@ -514,13 +509,27 @@ class EmploymentTermsResolver implements EmploymentTermsResolverInterface {
 				continue;
 			}
 
-			if ((float)$value < 0.0) {
-				throw new InvalidArgumentException('a leave entitlement must not be negative, got: ' . $value);
-			}
+			self::assertNotNegative(value: (float)$value, message: 'a leave entitlement must not be negative, got: ' . $value);
 
 			$out[$key] = (float)$value;
 		}
 
 		return ($out === [] ? null : $out);
 	}//end normaliseLeaveDays()
+
+	/**
+	 * Refuse a negative override value.
+	 *
+	 * @param float  $value   The value.
+	 * @param string $message The refusal message.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When the value is negative.
+	 */
+	private static function assertNotNegative(float $value, string $message): void {
+		if ($value < 0.0) {
+			throw new InvalidArgumentException($message);
+		}
+	}//end assertNotNegative()
 }//end class

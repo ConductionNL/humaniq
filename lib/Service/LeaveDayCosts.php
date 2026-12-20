@@ -54,12 +54,9 @@ final class LeaveDayCosts {
 	 * @spec openspec/specs/leave-hours-from-pattern/spec.md#REQ-LHP-001
 	 * @spec openspec/specs/leave-hours-from-pattern/spec.md#REQ-LHP-002
 	 */
-	public function cost(array $request, ?float $contractHoursPerWeek, int $year, array $workingTime): array {
+	public function cost(array $request, float|null $contractHoursPerWeek, int $year, array $workingTime): array {
 		$calendar = (is_array($workingTime['nonWorkingDates'] ?? null) === true ? array_values($workingTime['nonWorkingDates']) : null);
-		$average = null;
-		if ($contractHoursPerWeek !== null && $contractHoursPerWeek > 0) {
-			$average = ($contractHoursPerWeek / 5);
-		}
+		$average = self::averageDayHours($contractHoursPerWeek);
 
 		$hoursService = new WorkingHoursService();
 		$employeeTime = self::employeeTimeOf(request: $request, workingTime: $workingTime);
@@ -80,6 +77,17 @@ final class LeaveDayCosts {
 
 		return ['hours' => round($total, 2), 'derivable' => true, 'basis' => $this->basis(usedPattern: $usedPattern, calendar: $calendar), 'days' => $days];
 	}//end cost()
+
+	/**
+	 * The contracted hours of an average day (a five-day week), null when no positive contract hours are known.
+	 *
+	 * @param float|null $contractHoursPerWeek The contracted hours per week.
+	 *
+	 * @return float|null
+	 */
+	private static function averageDayHours(?float $contractHoursPerWeek): ?float {
+		return ($contractHoursPerWeek !== null && $contractHoursPerWeek > 0) ? ($contractHoursPerWeek / 5) : null;
+	}//end averageDayHours()
 
 	/**
 	 * The requester and the records their contracted hours are read from.
@@ -139,27 +147,62 @@ final class LeaveDayCosts {
 	 *
 	 * @return array{date: string, hours: float, reason: string}|null
 	 */
-	private function dayCost(DateTimeImmutable $date, array $answer, ?float $average, ?array $calendar): ?array {
-		$day = $date->format('Y-m-d');
-		$weekend = ((int)$date->format('N') > 5);
-
+	private function dayCost(DateTimeImmutable $date, array $answer, float|null $average, array|null $calendar): array|null {
 		if ($answer['patternFound'] === true) {
-			$hours = (float)$answer['hours'];
-			$reason = ($hours > 0.0 ? 'pattern' : $this->freeReason(feestdag: $answer['calendarApplied'], weekend: $weekend));
-			return ['date' => $day, 'hours' => $hours, 'reason' => $reason];
+			return $this->patternDayCost(date: $date, answer: $answer);
 		}
 
 		if ($average === null) {
 			return null;
 		}
 
-		$feestdag = ($calendar !== null && in_array($day, $calendar, true) === true);
-		if ($weekend === true || $feestdag === true) {
-			return ['date' => $day, 'hours' => 0.0, 'reason' => $this->freeReason(feestdag: $feestdag, weekend: $weekend)];
+		return $this->averageDayCost(day: ['date' => $date, 'feestdag' => $this->isFeestdag(calendar: $calendar, day: $date->format('Y-m-d'))], average: $average);
+	}//end dayCost()
+
+	/**
+	 * A day costed from the working pattern.
+	 *
+	 * @param DateTimeImmutable    $date   The day.
+	 * @param array<string, mixed> $answer The pattern answer for the day.
+	 *
+	 * @return array{date: string, hours: float, reason: string}
+	 */
+	private function patternDayCost(DateTimeImmutable $date, array $answer): array {
+		$hours = (float)$answer['hours'];
+		$weekend = ((int)$date->format('N') > 5);
+		$reason = ($hours > 0.0 ? 'pattern' : $this->freeReason(feestdag: $answer['calendarApplied'], weekend: $weekend));
+		return ['date' => $date->format('Y-m-d'), 'hours' => $hours, 'reason' => $reason];
+	}//end patternDayCost()
+
+	/**
+	 * Whether the day is listed in the calendar of feestdagen.
+	 *
+	 * @param array<int, string>|null $calendar The feestdagen as Y-m-d, or null.
+	 * @param string                  $day      The day as Y-m-d.
+	 *
+	 * @return bool
+	 */
+	private function isFeestdag(?array $calendar, string $day): bool {
+		return $calendar !== null && in_array($day, $calendar, true) === true;
+	}//end isFeestdag()
+
+	/**
+	 * A day costed at the contract average: zero hours on a weekend or a feestdag.
+	 *
+	 * @param array{date: DateTimeImmutable, feestdag: bool} $day     The day and whether it is a feestdag.
+	 * @param float                                          $average The contract's average hours per day.
+	 *
+	 * @return array{date: string, hours: float, reason: string}
+	 */
+	private function averageDayCost(array $day, float $average): array {
+		$date = $day['date']->format('Y-m-d');
+		$weekend = ((int)$day['date']->format('N') > 5);
+		if ($weekend === true || $day['feestdag'] === true) {
+			return ['date' => $date, 'hours' => 0.0, 'reason' => $this->freeReason(feestdag: $day['feestdag'], weekend: $weekend)];
 		}
 
-		return ['date' => $day, 'hours' => $average, 'reason' => 'contract-average'];
-	}//end dayCost()
+		return ['date' => $date, 'hours' => $average, 'reason' => 'contract-average'];
+	}//end averageDayCost()
 
 	/**
 	 * The basis of a cost.

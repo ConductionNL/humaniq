@@ -262,12 +262,26 @@ test.describe.serial("buying and selling leave on the transaction page", () => {
 			administrationId,
 		});
 		const own = await create("LeaveTransaction", {
-			employeeId: worker, administrationId, userId: ADMIN_CREDENTIALS.username,
-			transactionType: "buy", year: 2026, leaveType: "holiday", hours: 11, hourlyRate: 25, status: "draft",
+			employeeId: worker, 
+administrationId, 
+userId: ADMIN_CREDENTIALS.username,
+			transactionType: "buy", 
+year: 2026, 
+leaveType: "holiday", 
+hours: 11, 
+hourlyRate: 25, 
+status: "draft",
 		});
 		const theirs = await create("LeaveTransaction", {
-			employeeId: colleague, administrationId, userId: `collega-${RUN_ID}`,
-			transactionType: "sell", year: 2026, leaveType: "holiday", hours: 13, hourlyRate: 25, status: "draft",
+			employeeId: colleague, 
+administrationId, 
+userId: `collega-${RUN_ID}`,
+			transactionType: "sell", 
+year: 2026, 
+leaveType: "holiday", 
+hours: 13, 
+hourlyRate: 25, 
+status: "draft",
 		});
 
 		await page.goto("/index.php/apps/humaniq/mijn/verlof-kopen-verkopen");

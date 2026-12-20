@@ -177,7 +177,7 @@ final class RuleTestDataRun {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-006
 	 */
-	private static function withDefaults(array $object, array $defaults): ?array {
+	private static function withDefaults(array $object, array $defaults): array|null {
 		$changed = false;
 		foreach ($defaults as $field => $default) {
 			if (array_key_exists($field, $object) === false || trim((string)($object[$field] ?? '')) === '') {
@@ -245,7 +245,7 @@ final class RuleTestDataRun {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-006
 	 */
-	private function idsByKey(string $objectType, string $keyField): ?array {
+	private function idsByKey(string $objectType, string $keyField): array|null {
 		try {
 			$rows = $this->rows(objectType: $objectType, limit: 10000);
 		} catch (\Throwable $e) {
@@ -253,20 +253,34 @@ final class RuleTestDataRun {
 			return null;
 		}
 
+		return self::indexByKey(rows: (is_array($rows) === true ? $rows : []), keyField: $keyField);
+
+	}//end idsByKey()
+
+	/**
+	 * The ids of loaded rows (arrays or entities) by natural-key value; rows
+	 * without a key value are left out.
+	 *
+	 * @param array<int|string, mixed> $rows     The loaded rows.
+	 * @param string                   $keyField The natural-key field.
+	 *
+	 * @return array<string, string>
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-006
+	 */
+	private static function indexByKey(array $rows, string $keyField): array {
 		$idByKey = [];
-		foreach ((is_array($rows) === true ? $rows : []) as $row) {
+		foreach ($rows as $row) {
 			$obj = is_array($row) === true ? $row : $row->jsonSerialize();
 			$keyValue = trim((string)($obj[$keyField] ?? ''));
-			if ($keyValue === '') {
-				continue;
+			if ($keyValue !== '') {
+				$idByKey[$keyValue] = (string)($obj['id'] ?? $obj['@self']['id'] ?? '');
 			}
-
-			$idByKey[$keyValue] = (string)($obj['id'] ?? $obj['@self']['id'] ?? '');
 		}
 
 		return $idByKey;
 
-	}//end idsByKey()
+	}//end indexByKey()
 
 	/**
 	 * Create the provider's sample objects for one object type when the type

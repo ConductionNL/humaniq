@@ -106,7 +106,7 @@ class AnalyticsAccess {
 	 *
 	 * @spec openspec/specs/department-figures/spec.md#REQ-DPF-002
 	 */
-	public function unitReader(string $userId, string $orgUnitId): ?array {
+	public function unitReader(string $userId, string $orgUnitId): array|null {
 		$administrationId = $this->administrationService->getActiveAdministrationId($userId);
 		if ($administrationId === null) {
 			return null;

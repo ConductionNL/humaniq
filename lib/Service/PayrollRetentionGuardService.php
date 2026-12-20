@@ -229,19 +229,31 @@ class PayrollRetentionGuardService {
 			return ['held' => $this->retentionService()->hasActiveLegalHold(object: $object), 'ceiling' => $ceiling->format('Y-m-d'), 'source' => $source];
 		}
 
+		return ['held' => $this->ensureHold(object: $object, ceiling: $ceiling, source: (string)$source, schema: $schema), 'ceiling' => $ceiling->format('Y-m-d'), 'source' => $source];
+	}//end syncLegalHold()
+
+	/**
+	 * Keep an active legal hold, or place one up to the ceiling and persist
+	 * it; whether a hold is active afterwards.
+	 *
+	 * @param object            $object  The object.
+	 * @param DateTimeImmutable $ceiling The retention ceiling (today or later).
+	 * @param string            $source  The field the ceiling came from.
+	 * @param string            $schema  The object's schema.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-005
+	 */
+	private function ensureHold(object $object, DateTimeImmutable $ceiling, string $source, string $schema): bool {
 		if ($this->retentionService()->hasActiveLegalHold(object: $object) === true) {
-			return ['held' => true, 'ceiling' => $ceiling->format('Y-m-d'), 'source' => $source];
+			return true;
 		}
 
 		$reason = self::HOLD_REASON_PREFIX . $ceiling->format('Y-m-d') . ' (' . $source . ')';
-		$held = $this->placeHold(object: $object, reason: $reason);
 
-		if ($this->persist(held: $held, schema: $schema) === false) {
-			return ['held' => false, 'ceiling' => $ceiling->format('Y-m-d'), 'source' => $source];
-		}
-
-		return ['held' => true, 'ceiling' => $ceiling->format('Y-m-d'), 'source' => $source];
-	}//end syncLegalHold()
+		return $this->persist(held: $this->placeHold(object: $object, reason: $reason), schema: $schema);
+	}//end ensureHold()
 
 	/**
 	 * Place a legal hold deriving the statutory floor directly from a

@@ -196,21 +196,10 @@ class CostAdditionPolicyResolver {
 	 * @return bool
 	 */
 	private function inWindow(array $policy, string $onDate): bool {
-		if ($onDate === '') {
-			return false;
-		}
-
 		$from = substr(trim((string)($policy['effectiveFrom'] ?? '')), 0, 10);
-		if ($from !== '' && $onDate < $from) {
-			return false;
-		}
-
 		$to = substr(trim((string)($policy['effectiveTo'] ?? '')), 0, 10);
-		if ($to !== '' && $onDate > $to) {
-			return false;
-		}
 
-		return true;
+		return $onDate !== '' && ($from === '' || $onDate >= $from) && ($to === '' || $onDate <= $to);
 	}//end inWindow()
 
 	/**

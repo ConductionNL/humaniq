@@ -319,24 +319,35 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 		$today = (new DateTimeImmutable('today'))->getTimestamp();
 
 		foreach (self::MILESTONES as $milestone) {
-			$done = trim((string)($o[$milestone['done']] ?? ''));
-			if ($done !== '') {
-				continue;
-			}
-
-			$due = strtotime((string)($o[$milestone['due']] ?? ''));
-			if ($due === false) {
-				continue;
-			}
-
-			$daysRemaining = (int)floor(($due - $today) / 86400);
-			if ($daysRemaining <= self::ALERT_WINDOW_DAYS) {
+			if (self::milestoneAlerts(o: $o, milestone: $milestone, today: $today) === true) {
 				return false;
 			}
 		}
 
 		return true;
 	}//end overdueSatisfied()
+
+	/**
+	 * Whether one WVP milestone is open with a readable Due date that is past
+	 * or within the alert window.
+	 *
+	 * @param array<string, mixed>  $o         The SickLeaveCase.
+	 * @param array<string, string> $milestone The milestone's done and due field names.
+	 * @param int                   $today     Today, as a timestamp.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/verzuim-wvp/spec.md
+	 */
+	private static function milestoneAlerts(array $o, array $milestone, int $today): bool {
+		if (trim((string)($o[$milestone['done']] ?? '')) !== '') {
+			return false;
+		}
+
+		$due = strtotime((string)($o[$milestone['due']] ?? ''));
+
+		return $due !== false && (int)floor(($due - $today) / 86400) <= self::ALERT_WINDOW_DAYS;
+	}//end milestoneAlerts()
 
 	/**
 	 * True on a hersteld (closed) case, or when an open case's
@@ -366,7 +377,7 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private static function milestoneWeeks(): ?array {
+	private static function milestoneWeeks(): array|null {
 		foreach (RuleCatalogue::all() as $rule) {
 			if ((string)($rule['id'] ?? '') !== 'nl-wvp-milestone-derivation') {
 				continue;

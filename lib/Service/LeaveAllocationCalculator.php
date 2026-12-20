@@ -213,7 +213,7 @@ class LeaveAllocationCalculator {
 	private function eligible(array $buckets, array $use): array {
 		$order = [];
 		foreach ($buckets as $index => $bucket) {
-			if ($bucket['year'] <= (int)$use['year'] && $bucket['lapses'] >= (string)$use['date'] && $bucket['hours'] > $bucket['used']) {
+			if ($this->usableFor(bucket: $bucket, use: $use) === true) {
 				$order[$index] = $bucket['lapses'] . ($bucket['statutory'] === true ? '0' : '1') . sprintf('%04d', $index);
 			}
 		}
@@ -221,6 +221,20 @@ class LeaveAllocationCalculator {
 		asort($order);
 		return array_keys($order);
 	}//end eligible()
+
+	/**
+	 * Whether a bucket can absorb a use: from the use's year or earlier, not lapsed on its date, hours left.
+	 *
+	 * @param array<string, mixed>                          $bucket The bucket.
+	 * @param array{date: string, year: int, hours: float} $use    The use.
+	 *
+	 * @return bool
+	 */
+	private function usableFor(array $bucket, array $use): bool {
+		return $bucket['year'] <= (int)$use['year']
+			&& $bucket['lapses'] >= (string)$use['date']
+			&& $bucket['hours'] > $bucket['used'];
+	}//end usableFor()
 
 	/**
 	 * The hours each approved request of this employee and type takes, per
@@ -237,7 +251,7 @@ class LeaveAllocationCalculator {
 	 * @spec openspec/specs/leave-expiry-and-carry-over/spec.md#Requirement:-Leave-taken-SHALL-draw-from-the-hours-that-lapse-first-(REQ-LEX-001)
 	 * @spec openspec/specs/leave-hours-from-pattern/spec.md#REQ-LHP-001
 	 */
-	public function usesFrom(array $requests, array $balances, string $employeeId, string $leaveType, ?array $workingTime = null): array {
+	public function usesFrom(array $requests, array $balances, string $employeeId, string $leaveType, array|null $workingTime = null): array {
 		$contractHours = self::contractHoursByYear(balances: $balances);
 		$uses = [];
 		$underivable = [];
@@ -300,7 +314,7 @@ class LeaveAllocationCalculator {
 	 *
 	 * @return array<int, array{date: string, year: int, hours: float}|null>
 	 */
-	private function requestUses(array $request, array $contractHours, ?array $workingTime): array {
+	private function requestUses(array $request, array $contractHours, array|null $workingTime): array {
 		$start = substr((string)($request['startDate'] ?? ''), 0, 10);
 		$startYear = (int)substr($start, 0, 4);
 		$endYear = max($startYear, (int)substr((string)($request['endDate'] ?? ''), 0, 4));

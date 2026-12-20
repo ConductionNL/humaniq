@@ -86,7 +86,7 @@ class DeploymentPlanService {
 	 * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#scenario-a-part-time-contract-halfway-through-the-year
 	 * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#scenario-an-unverified-cao-figure-is-not-used
 	 */
-	public function normFor(array $contracts, string $schoolYear): ?array {
+	public function normFor(array $contracts, string $schoolYear): array|null {
 		$year = self::schoolYearBounds(schoolYear: $schoolYear);
 		if ($year === null) {
 			return null;
@@ -164,10 +164,7 @@ class DeploymentPlanService {
 		}
 
 		$planned = round($planned, 2);
-		$difference = null;
-		if (is_numeric($plan['normHours'] ?? null) === true) {
-			$difference = round($planned - (float)$plan['normHours'], 2);
-		}
+		$difference = self::differenceFromNorm(planned: $planned, normHours: ($plan['normHours'] ?? null));
 
 		return [
 			'lines'           => $lines,
@@ -176,6 +173,25 @@ class DeploymentPlanService {
 			'overload'        => ($difference !== null && $difference > 0.0),
 		];
 	}//end totals()
+
+	/**
+	 * The planned hours minus the norm, to two decimals; null when the plan
+	 * has no numeric norm.
+	 *
+	 * @param float $planned   The planned hours.
+	 * @param mixed $normHours The plan's norm hours.
+	 *
+	 * @return float|null
+	 *
+	 * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#scenario-a-school-leader-sees-an-overload
+	 */
+	private static function differenceFromNorm(float $planned, mixed $normHours): float|null {
+		if (is_numeric($normHours) === false) {
+			return null;
+		}
+
+		return round($planned - (float)$normHours, 2);
+	}//end differenceFromNorm()
 
 	/**
 	 * The school view: every teacher placed in a unit during a school year, with their plan's planned, norm and difference.
@@ -197,7 +213,7 @@ class DeploymentPlanService {
 	 * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#requirement-a-school-leader-shall-see-every-teacher-s-plan-for-their-school-req-edu-002
 	 * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#scenario-room-in-the-team
 	 */
-	public function schoolView(array $assignments, array $plans, array $readable, string $schoolYear): ?array {
+	public function schoolView(array $assignments, array $plans, array $readable, string $schoolYear): array|null {
 		$year = self::schoolYearBounds(schoolYear: $schoolYear);
 		if ($year === null) {
 			return null;

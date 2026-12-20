@@ -205,42 +205,62 @@ class MigrateHoursProcess implements IRepairStep {
 		);
 		$entryCountByTimesheetId = $this->entryCountsByTimesheetId($this->loadAll('TimeEntry'));
 
-		$processed = 0;
-		$entriesCreated = 0;
-		$unresolvable = 0;
-
+		$tally = ['processed' => 0, 'entriesCreated' => 0, 'unresolvableUserLinks' => 0];
 		foreach ($this->loadAll('Timesheet') as $timesheet) {
-			$id = $this->rowId($timesheet);
-			if ($id === '') {
-				continue;
-			}
+			$tally = $this->migrateTimesheet($timesheet, ['identity' => $identity, 'entryCounts' => $entryCountByTimesheetId, 'tally' => $tally]);
+		}
 
-			$processed++;
-
-			// 1. Backfill the identity caches.
-			$resolvedUser = $this->backfillCaches(timesheet: $timesheet, identity: $identity);
-			if ($resolvedUser === false) {
-				$unresolvable++;
-			}
-
-			// 2. Synthesize one migration entry for legacy hours.
-			$hasEntries = (($entryCountByTimesheetId[$id] ?? 0) > 0);
-			if ($hasEntries === false && (float)($timesheet['hours'] ?? 0) > 0) {
-				if ($this->synthesizeEntry($id, $timesheet) === true) {
-					$entriesCreated++;
-				}
-			}
-
-			// 3. Recompute the aggregates through the shared service.
-			$this->aggregationService->recomputeForTimesheet($id);
-		}//end foreach
-
-		return [
-			'processed' => $processed,
-			'entriesCreated' => $entriesCreated,
-			'unresolvableUserLinks' => $unresolvable,
-		];
+		return $tally;
 	}//end migrate()
+
+	/**
+	 * Migrate one timesheet and count it: backfill its identity caches,
+	 * synthesize one migration entry for legacy hours, and recompute its
+	 * aggregates through the shared service.
+	 *
+	 * @param array<string, mixed>                                                                                     $timesheet The timesheet.
+	 * @param array{identity: TimesheetIdentityCaches, entryCounts: array<string, int>, tally: array<string, int>} $run       The run's caches and tally so far.
+	 *
+	 * @return array<string, int> The tally after this timesheet.
+	 *
+	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/time-entry-capture/spec.md#Requirement:-A-time-entry's-parent-timesheet-aggregates-its-entries-(REQ-TEC-004)
+	 */
+	private function migrateTimesheet(array $timesheet, array $run): array {
+		$id = $this->rowId($timesheet);
+		if ($id === '') {
+			return $run['tally'];
+		}
+
+		$run['tally']['processed']++;
+
+		// 1. Backfill the identity caches.
+		if ($this->backfillCaches(timesheet: $timesheet, identity: $run['identity']) === false) {
+			$run['tally']['unresolvableUserLinks']++;
+		}
+
+		// 2. Synthesize one migration entry for legacy hours.
+		if ($this->needsMigrationEntry($timesheet, ($run['entryCounts'][$id] ?? 0)) === true && $this->synthesizeEntry($id, $timesheet) === true) {
+			$run['tally']['entriesCreated']++;
+		}
+
+		// 3. Recompute the aggregates through the shared service.
+		$this->aggregationService->recomputeForTimesheet($id);
+		return $run['tally'];
+	}//end migrateTimesheet()
+
+	/**
+	 * Whether a timesheet carries legacy hours but no time entry yet.
+	 *
+	 * @param array<string, mixed> $timesheet  The timesheet.
+	 * @param int                  $entryCount Its time entries.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/time-entry-capture/spec.md#Requirement:-A-time-entry's-parent-timesheet-aggregates-its-entries-(REQ-TEC-004)
+	 */
+	private function needsMigrationEntry(array $timesheet, int $entryCount): bool {
+		return $entryCount <= 0 && (float)($timesheet['hours'] ?? 0) > 0;
+	}//end needsMigrationEntry()
 
 	/**
 	 * Backfill `userId` / `managerUserId` / `administrationId` on one row.
@@ -359,21 +379,33 @@ class MigrateHoursProcess implements IRepairStep {
 	 *
 	 * @return int|null The UTC start timestamp, or null when unparseable.
 	 */
-	private function periodStart(string $period): ?int {
+	private function periodStart(string $period): int|null {
 		if (preg_match('/^(\d{4})-(\d{2})$/', $period, $match) === 1) {
 			$start = strtotime(sprintf('%s-%s-01T00:00:00Z', $match[1], $match[2]));
 			return ($start === false) ? null : $start;
 		}
 
 		if (preg_match('/^(\d{4})-W(\d{2})(?:-(\d))?$/', $period, $match) === 1) {
-			// strtotime understands ISO week dates; anchor to UTC midnight.
-			$day = isset($match[3]) === true ? (int)$match[3] : 1;
-			$start = strtotime(sprintf('%d-W%02d-%dT00:00:00Z', (int)$match[1], (int)$match[2], $day));
-			return ($start === false) ? null : $start;
+			return $this->isoWeekStart($match);
 		}
 
 		return null;
 	}//end periodStart()
+
+	/**
+	 * The UTC start of an ISO week period (`YYYY-Www`, optionally with `-d` for the weekday).
+	 *
+	 * @param array<int, string> $match The regex groups: year, week and the optional weekday.
+	 *
+	 * @return int|null The UTC start timestamp, or null when unparseable.
+	 */
+	private function isoWeekStart(array $match): int|null {
+		// strtotime understands ISO week dates; anchor to UTC midnight.
+		$day = isset($match[3]) === true ? (int)$match[3] : 1;
+		$start = strtotime(sprintf('%d-W%02d-%dT00:00:00Z', (int)$match[1], (int)$match[2], $day));
+
+		return ($start === false) ? null : $start;
+	}//end isoWeekStart()
 
 	/**
 	 * How many TimeEntry rows reference each timesheet.

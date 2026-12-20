@@ -154,12 +154,25 @@ class TravelController extends Controller {
 			return new JSONResponse(['message' => 'Alleen HR van deze administratie of een beheerder kan het mobiliteitsrapport opstellen.'], Http::STATUS_FORBIDDEN);
 		}
 
+		return new JSONResponse($this->reports->compile($administrationId, self::reportYear(year: $year), $uid));
+	}//end wpmReport()
+
+	/**
+	 * The requested report year, or the current year when it is out of range.
+	 *
+	 * @param int $year The requested year.
+	 *
+	 * @return int
+	 *
+	 * @spec openspec/specs/expenses-travel-calculation/spec.md#REQ-TRV-004
+	 */
+	private static function reportYear(int $year): int {
 		if ($year < 2000 || $year > 2100) {
-			$year = (int)gmdate('Y');
+			return (int)gmdate('Y');
 		}
 
-		return new JSONResponse($this->reports->compile($administrationId, $year, $uid));
-	}//end wpmReport()
+		return $year;
+	}//end reportYear()
 
 	/**
 	 * Whether the caller may change the arrangement: its own employee while it

@@ -121,7 +121,7 @@ final class BillableShareService {
 	 *
 	 * @spec openspec/specs/humaniq-dashboard-steering-indicators/spec.md#requirement-the-billable-share-shall-be-readable-per-team-and-per-person-req-dsi-010
 	 */
-	public function perEmployee(string $userId, string $orgUnitId, string $period): ?array {
+	public function perEmployee(string $userId, string $orgUnitId, string $period): array|null {
 		$window = self::window(period: $period);
 		$orgUnitId = trim($orgUnitId);
 		$access = $this->access->unitReader($userId, $orgUnitId);
@@ -163,37 +163,77 @@ final class BillableShareService {
 	 * @return array<string, array{approved: float, billable: float}>
 	 */
 	private static function hoursByEmployee(array $data, string $period): array {
-		$sheets = [];
-		foreach ($data['Timesheet'] as $sheet) {
-			if ((string)($sheet['status'] ?? '') === 'approved' && (string)($sheet['period'] ?? '') === $period) {
-				$sheets[(string)($sheet['id'] ?? $sheet['@self']['id'] ?? '')] = $sheet;
-			}
-		}
-
-		$entries = [];
-		foreach ($data['TimeEntry'] as $entry) {
-			$sheetId = (string)($entry['timesheetId'] ?? '');
-			if ($sheetId !== '' && isset($sheets[$sheetId]) === true) {
-				$entries[$sheetId][] = $entry;
-			}
-		}
+		$sheets = self::approvedSheets(sheets: $data['Timesheet'], period: $period);
+		$entries = self::entriesBySheet(entries: $data['TimeEntry'], sheets: $sheets);
 
 		$hours = [];
 		foreach ($sheets as $sheetId => $sheet) {
 			$employeeId = trim((string)($sheet['employeeId'] ?? ''));
-			$hours[$employeeId] ??= ['approved' => 0.0, 'billable' => 0.0];
 			$bookings = ($entries[$sheetId] ?? [['hours' => ($sheet['hours'] ?? 0), 'billable' => ($sheet['billable'] ?? false)]]);
-			foreach ($bookings as $booking) {
-				$worked = (float)($booking['hours'] ?? 0);
-				$hours[$employeeId]['approved'] += $worked;
-				if (($booking['billable'] ?? false) === true) {
-					$hours[$employeeId]['billable'] += $worked;
-				}
-			}
+			$hours[$employeeId] = self::addBookings(totals: ($hours[$employeeId] ?? ['approved' => 0.0, 'billable' => 0.0]), bookings: $bookings);
 		}
 
 		return $hours;
 	}//end hoursByEmployee()
+
+	/**
+	 * The month's approved timesheets, keyed by id.
+	 *
+	 * @param list<array<string, mixed>> $sheets Timesheet rows.
+	 * @param string                     $period The month.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private static function approvedSheets(array $sheets, string $period): array {
+		$approved = [];
+		foreach ($sheets as $sheet) {
+			if ((string)($sheet['status'] ?? '') === 'approved' && (string)($sheet['period'] ?? '') === $period) {
+				$approved[(string)($sheet['id'] ?? $sheet['@self']['id'] ?? '')] = $sheet;
+			}
+		}
+
+		return $approved;
+	}//end approvedSheets()
+
+	/**
+	 * The time entries of the given timesheets, grouped by timesheet id.
+	 *
+	 * @param list<array<string, mixed>>          $entries TimeEntry rows.
+	 * @param array<string, array<string, mixed>> $sheets  Timesheets keyed by id.
+	 *
+	 * @return array<string, list<array<string, mixed>>>
+	 */
+	private static function entriesBySheet(array $entries, array $sheets): array {
+		$grouped = [];
+		foreach ($entries as $entry) {
+			$sheetId = (string)($entry['timesheetId'] ?? '');
+			if ($sheetId !== '' && isset($sheets[$sheetId]) === true) {
+				$grouped[$sheetId][] = $entry;
+			}
+		}
+
+		return $grouped;
+	}//end entriesBySheet()
+
+	/**
+	 * Add bookings to an employee's approved and billable totals.
+	 *
+	 * @param array{approved: float, billable: float} $totals   The running totals.
+	 * @param list<array<string, mixed>>              $bookings The bookings.
+	 *
+	 * @return array{approved: float, billable: float}
+	 */
+	private static function addBookings(array $totals, array $bookings): array {
+		foreach ($bookings as $booking) {
+			$worked = (float)($booking['hours'] ?? 0);
+			$totals['approved'] += $worked;
+			if (($booking['billable'] ?? false) === true) {
+				$totals['billable'] += $worked;
+			}
+		}
+
+		return $totals;
+	}//end addBookings()
 
 	/**
 	 * Summed hours and the billable share as a percentage to one decimal;

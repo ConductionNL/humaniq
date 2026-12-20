@@ -22,7 +22,11 @@ use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
+ * ShellRegistrations is listed as used: its OpenRegister class loader, registered by an
+ * earlier test in the same process, answers this test's class_exists() probes.
+ *
  * @covers \OCA\Humaniq\Service\Connection\ConnectionReporter
+ * @uses   \OCA\Humaniq\AppInfo\ShellRegistrations
  */
 class ConnectionReporterTest extends TestCase {
 

@@ -80,10 +80,7 @@ final class BandOp extends AbstractOp {
 		}
 
 		$value = $this->num($spec, 'value', $ctx);
-		$rows = $this->refs->value(($spec['table'] ?? null), $ctx);
-		if (is_array($rows) === false || $rows === []) {
-			throw new DslException('Pack: op "band" verwacht een niet-lege rijenlijst in "table".');
-		}
+		$rows = $this->rowsOf(spec: $spec, ctx: $ctx);
 
 		$reaches = function (mixed $tot) use ($value, $unit, $ctx): bool {
 			$limit = ($unit === 'cent') ? (int)$tot : $ctx->tables()->toCents((float)$tot);
@@ -96,6 +93,27 @@ final class BandOp extends AbstractOp {
 
 		return (float)$row['percentage'];
 	}//end evaluate()
+
+	/**
+	 * The band table's rows, resolved from the spec.
+	 *
+	 * @param array<string, mixed> $spec The op spec.
+	 * @param StepContext          $ctx  The step context.
+	 *
+	 * @return array<int|string, mixed> The non-empty row list.
+	 *
+	 * @throws DslException When the table is not a non-empty row list.
+	 *
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-engine-shall-tax-a-special-payment-at-the-special-rate-req-rsp-001
+	 */
+	private function rowsOf(array $spec, StepContext $ctx): array {
+		$rows = $this->refs->value(($spec['table'] ?? null), $ctx);
+		if (is_array($rows) === false || $rows === []) {
+			throw new DslException('Pack: op "band" verwacht een niet-lege rijenlijst in "table".');
+		}
+
+		return $rows;
+	}//end rowsOf()
 
 	/**
 	 * The first row whose `tot` reaches the value; the last row when none does.

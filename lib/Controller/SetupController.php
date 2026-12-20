@@ -423,7 +423,7 @@ class SetupController extends Controller {
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-an-unknown-mode-is-not-stored
 	 */
-	private function refuseChoice(string $key, array $known): ?JSONResponse {
+	private function refuseChoice(string $key, array $known): JSONResponse|null {
 		$value = $this->request->getParam($key);
 		if ($value === null || (is_string($value) === true && in_array($value, $known, true) === true)) {
 			return null;

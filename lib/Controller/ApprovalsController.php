@@ -87,12 +87,9 @@ class ApprovalsController extends Controller {
 			return new JSONResponse(['error' => 'Not logged in.'], Http::STATUS_UNAUTHORIZED);
 		}
 
-		if (in_array($state, ['open', 'decided'], true) === false) {
-			return new JSONResponse(['error' => 'state is open or decided.'], Http::STATUS_BAD_REQUEST);
-		}
-
-		if ($kind !== null && $kind !== '' && in_array($kind, self::KINDS, true) === false) {
-			return new JSONResponse(['error' => 'kind is one of ' . implode(', ', self::KINDS) . '.'], Http::STATUS_BAD_REQUEST);
+		$refusal = $this->filterRefusal(state: $state, kind: $kind);
+		if ($refusal !== null) {
+			return $refusal;
 		}
 
 		$today = gmdate('Y-m-d');
@@ -102,5 +99,25 @@ class ApprovalsController extends Controller {
 
 		return new JSONResponse(['state' => $state, 'date' => $today, 'requests' => $requests]);
 	}//end index()
+
+	/**
+	 * The 400 answer for an unknown state or kind filter, null when both are fine.
+	 *
+	 * @param string      $state The inbox state.
+	 * @param string|null $kind  The request kind filter.
+	 *
+	 * @return JSONResponse|null
+	 */
+	private function filterRefusal(string $state, ?string $kind): ?JSONResponse {
+		if (in_array($state, ['open', 'decided'], true) === false) {
+			return new JSONResponse(['error' => 'state is open or decided.'], Http::STATUS_BAD_REQUEST);
+		}
+
+		if (in_array((string)$kind, ['', ...self::KINDS], true) === false) {
+			return new JSONResponse(['error' => 'kind is one of ' . implode(', ', self::KINDS) . '.'], Http::STATUS_BAD_REQUEST);
+		}
+
+		return null;
+	}//end filterRefusal()
 
 }//end class

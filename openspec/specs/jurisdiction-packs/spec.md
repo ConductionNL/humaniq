@@ -77,6 +77,7 @@ The interpreter SHALL support exactly the MVP vocabulary: step ops `rate`, `capp
 The `expr` op SHALL be a closed, total arithmetic grammar (`+ - * /`, `min max abs round floor ceil`, parentheses, refs and literals) with no loops, no recursion, no function definitions, no IO and no clock. The interpreter SHALL be pure — no container, no clock, no IO beyond the injected tax tables — so that the same `(input, pack, tables)` always yields the same output. All monetary arithmetic SHALL be integer cents. A step SHALL reference only steps declared earlier, so every pack is a finite acyclic graph evaluated once.
 
 #### Scenario: An unknown op is rejected rather than ignored
+@e2e tests/e2e/spec-coverage/jurisdiction-pack-upload-gates.spec.ts
 - **GIVEN** a pack declaring a step with `op: "eval"`, which is not in the vocabulary
 - **WHEN** the pack is validated
 - **THEN** validation fails and the error names the unknown op
@@ -154,6 +155,7 @@ Handler resolution SHALL happen at pack-validation time, never at runtime. A pac
 - **AND** the pack is not stored and never reaches a payroll run
 
 #### Scenario: A pack cannot supply executable code
+@e2e tests/e2e/spec-coverage/jurisdiction-pack-upload-gates.spec.ts
 - **GIVEN** an uploaded pack whose step carries a class path, a callable, or an inline code string
 - **WHEN** the pack is validated
 - **THEN** the upload is rejected
@@ -166,23 +168,27 @@ Every pack SHALL carry a `selfTest` block of at least one `{input, expected}` ve
 Validation SHALL additionally reject: a leaf failing JSON Schema, an unknown op, an unresolvable `@table.*` ref, a `@step.*` forward reference or cycle, and an unresolvable escape-hatch handler. Upload SHALL be admin-only. A pack containing any `verified: false` or `placeholder: true` leaf MAY activate but SHALL stamp that provenance onto every run it computes, so downstream consumers see an unverified figure rather than assuming engine truth. An uploaded pack SHALL NOT silently shadow a bundled pack claiming the same `(jurisdiction, taxYear)`; overriding a bundled pack SHALL require an explicit admin activation recorded on the pack object, and SHALL still pass every other gate. Runs SHALL stamp `engineVersion` as `{packId}@{packVersion}`.
 
 #### Scenario: A pack whose self-tests fail is rejected
+@e2e tests/e2e/spec-coverage/jurisdiction-pack-upload-gates.spec.ts
 - **GIVEN** an uploaded pack whose `selfTest` vector declares an expected net its own steps do not produce
 - **WHEN** the validator dry-runs the vectors
 - **THEN** the pack is rejected and the error reports the mismatching component, the expected value and the computed value
 - **AND** the pack is never activated and never pays anyone
 
 #### Scenario: A pack with no self-test vectors is rejected
+@e2e tests/e2e/spec-coverage/jurisdiction-pack-upload-gates.spec.ts
 - **GIVEN** an uploaded pack with an empty or absent `selfTest` block
 - **WHEN** the pack is validated
 - **THEN** the upload is rejected for carrying no golden vectors
 
 #### Scenario: An upload cannot silently replace the bundled NL pack
+@e2e tests/e2e/spec-coverage/jurisdiction-pack-upload-gates.spec.ts
 - **GIVEN** an uploaded pack claiming `jurisdiction: "NL"` and `taxYear: 2026`, which the bundled pack already owns
 - **WHEN** the pack is validated
 - **THEN** the upload is rejected unless an admin explicitly activates it as a recorded override
 - **AND** the bundled NL pack stays the resolved pack for NL 2026 runs by default
 
 #### Scenario: A dangling reference is rejected
+@e2e tests/e2e/spec-coverage/jurisdiction-pack-upload-gates.spec.ts
 - **GIVEN** an uploaded pack whose step references `@table.loonheffing.doesNotExist` or a `@step.*` declared later in the chain
 - **WHEN** the pack is validated
 - **THEN** the upload is rejected and the error names the offending reference

@@ -87,19 +87,19 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 	private const SHILLINQ_SCHEMA = 'JournalEntry';
 
 	/**
-	 * This app's own GL-post schema.
-	 *
-	 * @var string
-	 */
-	private const GLPOST_SCHEMA = 'PayrollGLPost';
-
-	/**
 	 * PayrollGLPost statuses that count as "active" for the at-most-one-per-run
 	 * invariant (design.md D6).
 	 *
 	 * @var string[]
 	 */
 	private const ACTIVE_STATUSES = ['pending', 'posted'];
+
+	/**
+	 * The PayrollGLPost records, built on first use.
+	 *
+	 * @var PayrollGLPostRecords|null
+	 */
+	private ?PayrollGLPostRecords $records = null;
 
 	/**
 	 * @param ContainerInterface $container DI container for lazy ObjectService resolution.
@@ -132,7 +132,7 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 	 */
 	public function postApprovedRuns(?string $period = null): array {
 		$results = [];
-		foreach ($this->approvedRuns($period) as $run) {
+		foreach ($this->records()->approvedRuns((string)$period) as $run) {
 			$results[] = $this->postRun($run);
 		}
 
@@ -157,10 +157,7 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 	 */
 	public function postRun(array $run): array {
 		$runId = (string)($run['id'] ?? $run['@self']['id'] ?? '');
-		$period = trim((string)($run['period'] ?? ''));
-		$administrationId = trim((string)($run['administrationId'] ?? ''));
-
-		if ($runId === '' || $period === '' || $administrationId === '') {
+		if ($this->isPostable($run) === false) {
 			return $this->outcome($runId, 'failed', 'PayrollRun is missing id/period/administrationId; cannot post.');
 		}
 
@@ -170,38 +167,59 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 			return $this->outcome($runId, 'pending', $e->getMessage());
 		}
 
-		if ($settled !== null) {
-			return $settled;
-		}
+		return ($settled ?? $this->postFresh($run));
+	}//end postRun()
 
+	/**
+	 * Whether the run names the id, period and administration a post needs.
+	 *
+	 * @param array<string, mixed> $run The PayrollRun.
+	 *
+	 * @return bool
+	 */
+	private function isPostable(array $run): bool {
+		$fields = [(string)($run['id'] ?? $run['@self']['id'] ?? ''), trim((string)($run['period'] ?? '')), trim((string)($run['administrationId'] ?? ''))];
+		return in_array('', $fields, true) === false;
+	}//end isPostable()
+
+	/**
+	 * Post a run no active GL post settles: record a skip when shillinq is
+	 * absent, a failure when the journal cannot be built, and otherwise
+	 * claim and post it under the journal number's hand-off lock.
+	 *
+	 * @param array<string, mixed> $run The PayrollRun.
+	 *
+	 * @return array<string, mixed> The outcome.
+	 *
+	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-002
+	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-004
+	 */
+	private function postFresh(array $run): array {
+		$runId = (string)($run['id'] ?? $run['@self']['id'] ?? '');
 		if ($this->shillinqAvailable() === false) {
-			$glPost = $this->createGlPost(
-				[
-					'payrollRunId' => $runId,
-					'period' => $period,
-					'status' => 'skipped-no-shillinq',
-					'errorMessage' => 'Shillinq is niet geïnstalleerd of het JournalEntry-register is niet beschikbaar; de loonrun blijft goedgekeurd voor een latere poging.',
-				]
-			);
-
-			$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'unavailable', message: 'Shillinq is not installed, or its journal entries cannot be reached.');
-			return $this->outcome($runId, 'skipped-no-shillinq', (string)($glPost['errorMessage'] ?? ''), $glPost);
+			return $this->skipWithoutShillinq($run);
 		}
 
 		$built = $this->buildLines($run, $this->allocationRowsForRun($runId), $this->reclaimableVatCents($runId));
 		if ($built['error'] !== null) {
-			$glPost = $this->createGlPost(
-				[
-					'payrollRunId' => $runId,
-					'period' => $period,
-					'status' => 'failed',
-					'errorMessage' => $built['error'],
-				]
-			);
-
-			return $this->outcome($runId, 'failed', (string)$built['error'], $glPost);
+			return $this->failedBuild($run, (string)$built['error']);
 		}
 
+		return $this->postLocked($run, $built);
+	}//end postFresh()
+
+	/**
+	 * Claim and post the run while holding its journal number's hand-off lock.
+	 *
+	 * @param array<string, mixed> $run   The PayrollRun.
+	 * @param array<string, mixed> $built The buildLines() result.
+	 *
+	 * @return array<string, mixed> The outcome; pending when another process holds the lock.
+	 *
+	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-007
+	 */
+	private function postLocked(array $run, array $built): array {
+		$runId = (string)($run['id'] ?? $run['@self']['id'] ?? '');
 		try {
 			$locked = (new HandoffLock($this->container))->holding('glpost/' . $this->journalNumber($run), fn (): array => $this->postUnderClaim($run, $built));
 		} catch (HandoffLookupFailed $e) {
@@ -209,7 +227,47 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 		}
 
 		return ($locked ?? $this->outcome($runId, 'pending', 'Another process holds the hand-off lock for this journal number.'));
-	}//end postRun()
+	}//end postLocked()
+
+	/**
+	 * Record that shillinq is absent: the run stays approved for a later try.
+	 *
+	 * @param array<string, mixed> $run The PayrollRun.
+	 *
+	 * @return array<string, mixed> The outcome.
+	 *
+	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-004
+	 */
+	private function skipWithoutShillinq(array $run): array {
+		$runId = (string)($run['id'] ?? $run['@self']['id'] ?? '');
+		$glPost = $this->records()->create(
+			[
+				'payrollRunId' => $runId,
+				'period' => trim((string)($run['period'] ?? '')),
+				'status' => 'skipped-no-shillinq',
+				'errorMessage' => 'Shillinq is niet geïnstalleerd of het JournalEntry-register is niet beschikbaar; de loonrun blijft goedgekeurd voor een latere poging.',
+			]
+		);
+
+		$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'unavailable', message: 'Shillinq is not installed, or its journal entries cannot be reached.');
+		return $this->outcome($runId, 'skipped-no-shillinq', (string)($glPost['errorMessage'] ?? ''), $glPost);
+	}//end skipWithoutShillinq()
+
+	/**
+	 * Record that the run's journal cannot be built.
+	 *
+	 * @param array<string, mixed> $run   The PayrollRun.
+	 * @param string               $error Why the journal cannot be built.
+	 *
+	 * @return array<string, mixed> The outcome.
+	 *
+	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-002
+	 */
+	private function failedBuild(array $run, string $error): array {
+		$runId = (string)($run['id'] ?? $run['@self']['id'] ?? '');
+		$glPost = $this->records()->create(['payrollRunId' => $runId, 'period' => trim((string)($run['period'] ?? '')), 'status' => 'failed', 'errorMessage' => $error]);
+		return $this->outcome($runId, 'failed', $error, $glPost);
+	}//end failedBuild()
 
 	/**
 	 * The outcome an active GL post of the run already settles, or null to
@@ -225,7 +283,7 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 	 */
 	private function settledByActiveGlPost(array $run): ?array {
 		$runId = (string)($run['id'] ?? $run['@self']['id'] ?? '');
-		$active = $this->activeGlPostForRun($runId);
+		$active = $this->records()->activeForRun($runId);
 		$status = (string)($active['status'] ?? '');
 		if ($status === 'posted') {
 			return $this->outcome($runId, 'posted', 'Already posted (idempotent no-op).', $active, (string)($active['journalEntryId'] ?? null));
@@ -239,39 +297,65 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 			return $this->outcome($runId, 'pending', 'Another process is already posting this payroll run.', $active);
 		}
 
-		// A stale pending GL post is a crash left behind (design.md D6): adopt
-		// the JournalEntry shillinq already carries for this journalNumber, or
-		// close the stale record and let the caller start a fresh attempt.
+		return $this->recoverStale($run, $active);
+	}//end settledByActiveGlPost()
+
+	/**
+	 * A stale pending GL post is a crash left behind (design.md D6): adopt
+	 * the JournalEntry shillinq already carries for this journalNumber, or
+	 * close the stale record and let the caller start a fresh attempt (null).
+	 *
+	 * @param array<string, mixed> $run    The PayrollRun.
+	 * @param array<string, mixed> $active The stale pending GL post.
+	 *
+	 * @return array<string, mixed>|null
+	 *
+	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-007
+	 */
+	private function recoverStale(array $run, array $active): array|null {
 		if ($this->shillinqAvailable() === false) {
 			return null;
 		}
 
-		$journalNumber = $this->journalNumber($run);
-		$adopted = $this->findJournalEntryByNumber($journalNumber);
+		$adopted = $this->findJournalEntryByNumber($this->journalNumber($run));
 		if ($adopted === null) {
-			$this->saveGlPost($active, ['status' => 'failed', 'errorMessage' => 'Verlopen pending-poging vervangen; geen bijbehorende shillinq-journaalpost gevonden.']);
+			$this->records()->save($active, ['status' => 'failed', 'errorMessage' => 'Verlopen pending-poging vervangen; geen bijbehorende shillinq-journaalpost gevonden.']);
 			return null;
 		}
 
+		return $this->adoptStale($run, ['active' => $active, 'adopted' => $adopted]);
+	}//end recoverStale()
+
+	/**
+	 * Adopt the JournalEntry shillinq already carries for a stale GL post,
+	 * unless this run's journal cannot be built or its totals differ.
+	 *
+	 * @param array<string, mixed>                                             $run   The PayrollRun.
+	 * @param array{active: array<string, mixed>, adopted: array<string, mixed>} $found The stale GL post and the JournalEntry.
+	 *
+	 * @return array<string, mixed> The outcome.
+	 *
+	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-003
+	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-007
+	 */
+	private function adoptStale(array $run, array $found): array {
+		$runId = (string)($run['id'] ?? $run['@self']['id'] ?? '');
+		$journalNumber = $this->journalNumber($run);
 		$built = $this->buildLines($run);
-		if ($built['error'] !== null) {
-			$glPost = $this->saveGlPost($active, ['status' => 'failed', 'errorMessage' => $built['error'] . ' Shillinq heeft al journaalpost ' . $journalNumber . ' van een eerdere poging; controleer die met de hand.']);
-			return $this->outcome($runId, 'failed', (string)$glPost['errorMessage'], $glPost);
+		$refusal = (new JournalAdoption())->refusal($built, ['adopted' => $found['adopted'], 'journalNumber' => $journalNumber]);
+		if ($refusal !== null) {
+			$glPost = $this->records()->save($found['active'], ['status' => 'failed', 'errorMessage' => $refusal]);
+			return $this->outcome($runId, 'failed', $refusal, $glPost);
 		}
 
-		$mismatch = self::adoptionMismatch(adopted: $adopted, lines: $built['lines'], journalNumber: $journalNumber);
-		if ($mismatch !== null) {
-			$glPost = $this->saveGlPost($active, ['status' => 'failed', 'errorMessage' => $mismatch]);
-			return $this->outcome($runId, 'failed', $mismatch, $glPost);
-		}
-
-		$journalEntryId = (string)($adopted['id'] ?? $adopted['@self']['id'] ?? '');
-		$glPost = $this->saveGlPost($active, ['status' => 'posted', 'journalEntryId' => $journalEntryId, 'journalNumber' => $journalNumber, 'postedAt' => gmdate('Y-m-d\TH:i:s\Z'), 'errorMessage' => null]);
+		$journalEntryId = (string)($found['adopted']['id'] ?? $found['adopted']['@self']['id'] ?? '');
+		$glPost = $this->records()->save($found['active'], ['status' => 'posted', 'journalEntryId' => $journalEntryId, 'journalNumber' => $journalNumber, 'postedAt' => gmdate('Y-m-d\TH:i:s\Z'), 'errorMessage' => null]);
 		$this->applySuccessToRun($run, (float)$built['glExpensePosted'], (float)$built['glLiabilityPosted']);
 
 		$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'configured', message: 'Shillinq holds journal entry ' . $journalNumber . '.');
 		return $this->outcome($runId, 'posted', 'Bestaande shillinq-journaalpost overgenomen (crash-recovery).', $glPost, $journalEntryId);
-	}//end settledByActiveGlPost()
+	}//end adoptStale()
+
 
 	/**
 	 * Claim the run with a `pending` GL post, then create or adopt the
@@ -289,35 +373,35 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 	private function postUnderClaim(array $run, array $built): array {
 		$runId = (string)($run['id'] ?? $run['@self']['id'] ?? '');
 		$journalNumber = $this->journalNumber($run);
-		$claim = $this->createGlPost(['payrollRunId' => $runId, 'period' => trim((string)($run['period'] ?? '')), 'status' => 'pending', 'journalNumber' => $journalNumber]);
+		$claim = $this->records()->create(['payrollRunId' => $runId, 'period' => trim((string)($run['period'] ?? '')), 'status' => 'pending', 'journalNumber' => $journalNumber]);
 		$claims = new PendingClaims(self::ACTIVE_STATUSES);
 		try {
-			$records = $this->glPostsWhere('journalNumber', $journalNumber);
+			$records = $this->records()->where('journalNumber', $journalNumber);
 		} catch (HandoffLookupFailed $e) {
-			$withdrawn = $this->saveGlPost($claim, ['status' => 'failed', 'errorMessage' => 'Withdrawn: ' . $e->getMessage()]);
+			$withdrawn = $this->records()->save($claim, ['status' => 'failed', 'errorMessage' => 'Withdrawn: ' . $e->getMessage()]);
 			return $this->outcome($runId, 'pending', $e->getMessage(), $withdrawn);
 		}
 
 		foreach ($claims->staleOthers($records, $claim) as $stale) {
-			$this->saveGlPost($stale, ['status' => 'failed', 'errorMessage' => 'Verlopen pending-poging met hetzelfde journaalnummer vervangen.']);
+			$this->records()->save($stale, ['status' => 'failed', 'errorMessage' => 'Verlopen pending-poging met hetzelfde journaalnummer vervangen.']);
 		}
 
 		$rival = $claims->rival($records, $claim);
 		if ($rival !== null) {
 			$message = ($claims->isAnotherRun($rival, $claim) === true ? 'Duplicate run: another payroll run of this period and administration already holds journal number ' . $journalNumber . '.' : 'Another process is already posting this payroll run.');
-			$withdrawn = $this->saveGlPost($claim, ['status' => 'failed', 'errorMessage' => 'Withdrawn: ' . $message]);
+			$withdrawn = $this->records()->save($claim, ['status' => 'failed', 'errorMessage' => 'Withdrawn: ' . $message]);
 			return $this->outcome($runId, 'pending', $message, $withdrawn);
 		}
 
 		try {
 			$journalEntryId = $this->createOrAdoptJournalEntry($run, $built['lines']);
 		} catch (\Throwable $e) {
-			$glPost = $this->saveGlPost($claim, ['status' => 'failed', 'errorMessage' => 'Aanmaken van de shillinq JournalEntry is mislukt: ' . $e->getMessage()]);
+			$glPost = $this->records()->save($claim, ['status' => 'failed', 'errorMessage' => 'Aanmaken van de shillinq JournalEntry is mislukt: ' . $e->getMessage()]);
 			$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'error', message: 'Shillinq refused the journal entry: ' . $e->getMessage());
 			return $this->outcome($runId, 'failed', (string)$glPost['errorMessage'], $glPost);
 		}
 
-		$glPost = $this->saveGlPost($claim, ['status' => 'posted', 'journalEntryId' => $journalEntryId, 'postedAt' => gmdate('Y-m-d\TH:i:s\Z'), 'lines' => $built['lines']]);
+		$glPost = $this->records()->save($claim, ['status' => 'posted', 'journalEntryId' => $journalEntryId, 'postedAt' => gmdate('Y-m-d\TH:i:s\Z'), 'lines' => $built['lines']]);
 		$this->applySuccessToRun($run, (float)$built['glExpensePosted'], (float)$built['glLiabilityPosted']);
 
 		$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'configured', message: 'Shillinq took journal entry ' . $journalNumber . '.');
@@ -606,7 +690,7 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 		$journalNumber = $this->journalNumber($run);
 		$adopted = $this->findJournalEntryByNumber($journalNumber);
 		if ($adopted !== null) {
-			$mismatch = self::adoptionMismatch(adopted: $adopted, lines: $lines, journalNumber: $journalNumber);
+			$mismatch = (new JournalAdoption())->adoptionMismatch(adopted: $adopted, lines: $lines, journalNumber: $journalNumber);
 			if ($mismatch !== null) {
 				throw new \RuntimeException($mismatch);
 			}
@@ -639,53 +723,6 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 		return (string)($this->toArray($created)['id'] ?? $this->toArray($created)['@self']['id'] ?? '');
 	}//end createOrAdoptJournalEntry()
 
-	/**
-	 * Why an existing JournalEntry may not be adopted for these lines: its
-	 * debit or credit total differs from this run's. Null when both match.
-	 *
-	 * @param array<string, mixed> $adopted       The JournalEntry found by journal number.
-	 * @param array<int, mixed>    $lines         The run's balanced journal lines.
-	 * @param string               $journalNumber The journal number.
-	 *
-	 * @return string|null The refusal, or null to adopt.
-	 *
-	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-003
-	 */
-	private static function adoptionMismatch(array $adopted, array $lines, string $journalNumber): ?string {
-		$found = self::sideTotalsCents(lines: (array)($adopted['lines'] ?? []));
-		$expected = self::sideTotalsCents(lines: $lines);
-		if ($found === $expected) {
-			return null;
-		}
-
-		return sprintf(
-			'Shillinq-journaalpost %s heeft debet %.2f en credit %.2f, deze loonrun debet %.2f en credit %.2f; niet overgenomen, controleer die met de hand.',
-			$journalNumber,
-			($found['debit'] / 100),
-			($found['credit'] / 100),
-			($expected['debit'] / 100),
-			($expected['credit'] / 100)
-		);
-	}//end adoptionMismatch()
-
-	/**
-	 * The debit and credit totals of journal lines, in cents.
-	 *
-	 * @param array<int, mixed> $lines Lines with `side` and `amount` in euros.
-	 *
-	 * @return array{debit: int, credit: int}
-	 */
-	private static function sideTotalsCents(array $lines): array {
-		$totals = ['debit' => 0, 'credit' => 0];
-		foreach ($lines as $line) {
-			$side = (string)(is_array($line) === true ? ($line['side'] ?? '') : '');
-			if (isset($totals[$side]) === true) {
-				$totals[$side] += (int)round(((float)($line['amount'] ?? 0)) * 100);
-			}
-		}
-
-		return $totals;
-	}//end sideTotalsCents()
 
 	/**
 	 * The deterministic idempotency key of a run's JournalEntry: its trimmed
@@ -790,131 +827,6 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 	}//end findJournalEntryByNumber()
 
 	/**
-	 * The PayrollGLPost rows whose field holds the value: those of one run
-	 * (`payrollRunId`), or every claim on one journal number
-	 * (`journalNumber`). Read outside the caller's RBAC and organisation, as
-	 * they are written, so a cron run and a user run see each other.
-	 *
-	 * @param string $field The field, `payrollRunId` or `journalNumber`.
-	 * @param string $value Its value.
-	 *
-	 * @return array<int, array<string, mixed>>
-	 *
-	 * @throws HandoffLookupFailed When the lookup fails, so it is never read as "none".
-	 */
-	private function glPostsWhere(string $field, string $value): array {
-		try {
-			$rows = $this->objectService()->setRegister($this->register())->setSchema(self::GLPOST_SCHEMA)->findAll(['limit' => 10000, 'filters' => [$field => $value]], false, false);
-		} catch (\Throwable $e) {
-			$this->logger->warning('PayrollGLPostService: the PayrollGLPost lookup failed.', ['exceptionClass' => $e::class]);
-			throw new HandoffLookupFailed('A lookup failed; the payroll run is tried again later.');
-		}
-
-		$out = [];
-		foreach ($this->normaliseRows($rows) as $row) {
-			if ((string)($row[$field] ?? '') === $value) {
-				$out[] = $row;
-			}
-		}
-
-		return $out;
-	}//end glPostsWhere()
-
-	/**
-	 * The active (pending/posted) PayrollGLPost for a run, if any — the
-	 * at-most-one-per-run invariant (design.md D6).
-	 *
-	 * @param string $runId The PayrollRun id.
-	 *
-	 * @return array<string, mixed>|null
-	 */
-	private function activeGlPostForRun(string $runId): ?array {
-		foreach ($this->glPostsWhere('payrollRunId', $runId) as $row) {
-			if (in_array((string)($row['status'] ?? ''), self::ACTIVE_STATUSES, true) === true) {
-				return $row;
-			}
-		}
-
-		return null;
-	}//end activeGlPostForRun()
-
-	/**
-	 * Create a new PayrollGLPost.
-	 *
-	 * @param array<string, mixed> $fields The object fields.
-	 *
-	 * @return array<string, mixed> The created object, normalised to an array.
-	 */
-	private function createGlPost(array $fields): array {
-		$created = $this->objectService()->saveObject(
-			object: $fields,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $this->register(), schema: self::GLPOST_SCHEMA)),
-			_rbac: false,
-			_multitenancy: false
-		);
-
-		return $this->toArray($created);
-	}//end createGlPost()
-
-	/**
-	 * Update an existing PayrollGLPost by merging $fields onto it.
-	 *
-	 * @param array<string, mixed> $existing The current PayrollGLPost.
-	 * @param array<string, mixed> $fields The fields to overwrite.
-	 *
-	 * @return array<string, mixed> The saved object, normalised to an array.
-	 */
-	private function saveGlPost(array $existing, array $fields): array {
-		$id = (string)($existing['id'] ?? $existing['@self']['id'] ?? '');
-
-		$payload = array_merge($existing, $fields);
-		unset($payload['@self']);
-
-		$saved = $this->objectService()->saveObject(
-			object: $payload,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $this->register(), schema: self::GLPOST_SCHEMA),
-				uuid: $id === '' ? null : $id
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
-
-		return $this->toArray($saved);
-	}//end saveGlPost()
-
-	/**
-	 * The approved PayrollRun objects (optionally period-filtered).
-	 *
-	 * @param string|null $period Only runs for this wage period (YYYY-MM), or null.
-	 *
-	 * @return array<int, array<string, mixed>>
-	 */
-	private function approvedRuns(?string $period): array {
-		try {
-			$rows = $this->objectService()->setRegister($this->register())->setSchema('PayrollRun')->findAll(['limit' => 10000]);
-		} catch (\Throwable $e) {
-			$this->logger->warning('PayrollGLPostService: kon PayrollRun niet laden: ' . $e->getMessage());
-			return [];
-		}
-
-		$out = [];
-		foreach ($this->normaliseRows($rows) as $run) {
-			if ((string)($run['status'] ?? '') !== 'approved') {
-				continue;
-			}
-
-			if ($period !== null && $period !== '' && (string)($run['period'] ?? '') !== $period) {
-				continue;
-			}
-
-			$out[] = $run;
-		}
-
-		return $out;
-	}//end approvedRuns()
-
-	/**
 	 * Build the outcome array returned by postRun()/postApprovedRuns().
 	 *
 	 * @param string $runId The PayrollRun id.
@@ -941,6 +853,16 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 		];
 
 	}//end outcome()
+
+	/**
+	 * The PayrollGLPost records and approved runs, built on first use.
+	 *
+	 * @return PayrollGLPostRecords
+	 */
+	private function records(): PayrollGLPostRecords {
+		$this->records ??= new PayrollGLPostRecords($this->container, $this->settingsService, $this->logger, self::ACTIVE_STATUSES);
+		return $this->records;
+	}//end records()
 
 	/**
 	 * @return string The configured humaniq register slug.

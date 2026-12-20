@@ -352,9 +352,7 @@ test.describe.serial("clocking in and out, and who is in today", () => {
 			.locator("tbody tr")
 			.evaluateAll((rows) =>
 				rows.map((row) =>
-					(row.querySelectorAll("td")[2]?.textContent || "").trim(),
-				),
-			);
+					(row.querySelectorAll("td")[2]?.textContent || "").trim(),),);
 		const index = (date: string) =>
 			dates.findIndex((text) => shown(date).test(text));
 		expect(index(today), "today, the newest day, comes first").toBeLessThan(
@@ -439,10 +437,11 @@ test.describe.serial("clocking in and out, and who is in today", () => {
 		await page.goto("/index.php/apps/humaniq/attendance/today");
 		const row = (name: string) =>
 			page.getByRole("row").filter({ hasText: `${name} Team ${RUN_ID}` });
-		await expect(row("Vroeg")).toContainText("present");
-		await expect(row("Laat")).toContainText("late");
-		await expect(row("Weg")).toContainText("away");
-		await expect(row("Nergens")).toContainText(/not.clocked.in/);
+		// The status column shows the translated label ("Present"), not the key.
+		await expect(row("Vroeg")).toContainText(/present/i);
+		await expect(row("Laat")).toContainText(/late/i);
+		await expect(row("Weg")).toContainText(/away/i);
+		await expect(row("Nergens")).toContainText(/not.clocked.in/i);
 		// The roster start the late one is judged against is on the row too.
 		await expect(row("Laat").getByRole("cell").nth(3)).not.toHaveText(
 			/^\s*—?\s*$/,

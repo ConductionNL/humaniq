@@ -183,7 +183,7 @@ final class NlThirtyPercentRulingChecks implements CheckProvider, ProvidesTables
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function thirtyPercentTermInputs(array $employee): ?array {
+	private static function thirtyPercentTermInputs(array $employee): array|null {
 		$start = strtotime((string)($employee['thirtyPercentRulingStartDate'] ?? ''));
 		if (self::thirtyPercentGranted($employee) === false || $start === false) {
 			return null;
@@ -194,11 +194,25 @@ final class NlThirtyPercentRulingChecks implements CheckProvider, ProvidesTables
 
 		return [
 			'endReadable' => ($end !== false),
-			'beyondMaximumTerm' => ($end !== false && $maxEnd !== false && $end > $maxEnd),
+			'beyondMaximumTerm' => self::endsAfter(end: $end, limit: $maxEnd),
 			'ended' => ($end !== false && $end < time()),
 		];
 
 	}//end thirtyPercentTermInputs()
+
+	/**
+	 * Whether a readable end lies after a readable limit.
+	 *
+	 * @param int|false $end   The end timestamp, false when unreadable.
+	 * @param int|false $limit The limit timestamp, false when unreadable.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function endsAfter(int|false $end, int|false $limit): bool {
+		return $end !== false && $limit !== false && $end > $limit;
+	}//end endsAfter()
 
 	/**
 	 * The salary-norm table's input: how far the annualised salary falls short
@@ -282,7 +296,7 @@ final class NlThirtyPercentRulingChecks implements CheckProvider, ProvidesTables
 		}
 
 		$maxEnd = strtotime('+' . self::THIRTY_PERCENT_MAX_DURATION_MONTHS . ' months', $start);
-		if ($maxEnd !== false && $end > $maxEnd) {
+		if (self::endsAfter(end: $end, limit: $maxEnd) === true) {
 			// End date runs beyond the 60-month statutory term — flag.
 			return false;
 		}

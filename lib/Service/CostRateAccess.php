@@ -219,7 +219,7 @@ class CostRateAccess {
 	 *
 	 * @spec openspec/specs/employer-hourly-cost-rate/spec.md#Requirement:-A-project-manager-gets-the-derived-rate-of-the-people-on-the-project,-never-their-salary-(REQ-ECR-PM)
 	 */
-	public function employeeManagedBy(string $uid, string $employeeId): ?array {
+	public function employeeManagedBy(string $uid, string $employeeId): array|null {
 		if (trim($uid) === '' || trim($employeeId) === '') {
 			return null;
 		}
@@ -262,7 +262,20 @@ class CostRateAccess {
 			$projectIds[] = (string)($project['id'] ?? ($project['@self']['id'] ?? ''));
 		}
 
-		$projectIds = array_filter($projectIds);
+		return $this->bookedOn(employeeId: $employeeId, projectIds: array_filter($projectIds));
+	}//end worksOn()
+
+	/**
+	 * Whether the employee booked time on one of the projects.
+	 *
+	 * @param string             $employeeId The Employee object id.
+	 * @param array<int, string> $projectIds The project ids.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/employer-hourly-cost-rate/spec.md#Requirement:-A-project-manager-gets-the-derived-rate-of-the-people-on-the-project,-never-their-salary-(REQ-ECR-PM)
+	 */
+	private function bookedOn(string $employeeId, array $projectIds): bool {
 		foreach ($this->gateway->findFiltered('TimeEntry', ['employeeId' => $employeeId]) as $entry) {
 			if (in_array((string)($entry['projectId'] ?? ''), $projectIds, true) === true) {
 				return true;
@@ -270,7 +283,7 @@ class CostRateAccess {
 		}
 
 		return false;
-	}//end worksOn()
+	}//end bookedOn()
 
 	/**
 	 * The employee's contract for the period, read without the caller's field access.
@@ -303,23 +316,59 @@ class CostRateAccess {
 	 *
 	 * @spec openspec/specs/employer-hourly-cost-rate/spec.md
 	 */
-	public function pickActive(array $rows, string $employeeId, string $period): ?array {
+	public function pickActive(array $rows, string $employeeId, string $period): array|null {
 		$first = $period . '-01';
-		$last = date('Y-m-t', (int)strtotime($first));
+		$window = [$first, date('Y-m-t', (int)strtotime($first))];
 		$picked = null;
 		foreach ($rows as $row) {
-			$start = substr(trim((string)($row['startDate'] ?? '')), 0, 10);
-			$end = substr(trim((string)($row['endDate'] ?? '')), 0, 10);
-			$runs = (string)($row['employeeId'] ?? '') === $employeeId
-				&& ($start === '' || $start <= $last)
-				&& ($end === '' || $end >= $first);
-			if ($runs === true && ($picked === null || $start > (string)($picked['startDate'] ?? ''))) {
+			if ((string)($row['employeeId'] ?? '') === $employeeId
+				&& self::runsIn(row: $row, window: $window) === true
+				&& self::startsLater(row: $row, picked: $picked) === true
+			) {
 				$picked = $row;
 			}
 		}
 
 		return $picked;
 	}//end pickActive()
+
+	/**
+	 * Whether the row's start/end dates overlap the window (an empty date is open).
+	 *
+	 * @param array<string, mixed>        $row    The cost-rate row.
+	 * @param array{0: string, 1: string} $window The first and last day.
+	 *
+	 * @return bool
+	 */
+	private static function runsIn(array $row, array $window): bool {
+		$start = self::dateOf(row: $row, key: 'startDate');
+		$end = self::dateOf(row: $row, key: 'endDate');
+		return ($start === '' || $start <= $window[1]) && ($end === '' || $end >= $window[0]);
+	}//end runsIn()
+
+	/**
+	 * Whether the row starts later than the row picked so far (or none is picked).
+	 *
+	 * @param array<string, mixed>      $row    The cost-rate row.
+	 * @param array<string, mixed>|null $picked The row picked so far.
+	 *
+	 * @return bool
+	 */
+	private static function startsLater(array $row, ?array $picked): bool {
+		return $picked === null || self::dateOf(row: $row, key: 'startDate') > (string)($picked['startDate'] ?? '');
+	}//end startsLater()
+
+	/**
+	 * A row's date field as `YYYY-MM-DD`, '' when empty.
+	 *
+	 * @param array<string, mixed> $row The row.
+	 * @param string               $key The date field.
+	 *
+	 * @return string
+	 */
+	private static function dateOf(array $row, string $key): string {
+		return substr(trim((string)($row[$key] ?? '')), 0, 10);
+	}//end dateOf()
 
 	/**
 	 * The planninq projects this user owns; none when planninq is absent.
@@ -343,6 +392,21 @@ class CostRateAccess {
 			return [];
 		}
 
+		return $this->ownedBy(rows: $rows, uid: $uid);
+	}//end projectsOwnedBy()
+
+	/**
+	 * The rows, as arrays, whose owner is the user; [] when the read did
+	 * not answer a list.
+	 *
+	 * @param mixed  $rows The rows read.
+	 * @param string $uid  The user id.
+	 *
+	 * @return list<array<string, mixed>>
+	 *
+	 * @spec openspec/specs/employer-hourly-cost-rate/spec.md#Requirement:-A-project-manager-gets-the-derived-rate-of-the-people-on-the-project,-never-their-salary-(REQ-ECR-PM)
+	 */
+	private function ownedBy(mixed $rows, string $uid): array {
 		$owned = [];
 		foreach ((is_array($rows) === true ? $rows : []) as $row) {
 			$data = $this->toArray(row: $row);
@@ -352,7 +416,7 @@ class CostRateAccess {
 		}
 
 		return $owned;
-	}//end projectsOwnedBy()
+	}//end ownedBy()
 
 	/**
 	 * Normalise an ObjectService row to an array.

@@ -6,11 +6,6 @@
       <code><![CDATA[public function register(IRegistrationContext $context): void {]]></code>
     </MissingOverrideAttribute>
   </file>
-  <file src="lib/AppInfo/ShellRegistrations.php">
-    <UndefinedClass>
-      <code><![CDATA[\OC_App]]></code>
-    </UndefinedClass>
-  </file>
   <file src="lib/BackgroundJob/CompleteHoursMigrationJob.php">
     <MissingOverrideAttribute>
       <code><![CDATA[protected function run($argument): void {]]></code>
@@ -864,7 +859,6 @@
       <code><![CDATA[public function delete(string $uuid, string $schema): void {]]></code>
       <code><![CDATA[public function findEmployeeByUserId(string $uid): ?array {]]></code>
       <code><![CDATA[public function findFiltered(string $schema, array $filters, bool $asCaller = false): array {]]></code>
-      <code><![CDATA[public function findObjectData(string $uuid, string $schema): ?array {]]></code>
       <code><![CDATA[public function loadAll(string $schema): array {]]></code>
       <code><![CDATA[public function resolveSchemaSlug(string $schemaId): string {]]></code>
       <code><![CDATA[public function save(array $payload, string $schema, ?string $uuid = null): object {]]></code>

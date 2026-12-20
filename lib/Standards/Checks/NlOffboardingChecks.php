@@ -210,18 +210,32 @@ final class NlOffboardingChecks implements CheckProvider, ProvidesTables {
 
 		$employeeId = (string)($o['employeeId'] ?? '');
 		$rows = self::relatedLeaveBalancesByEmployeeId($c)[$employeeId] ?? null;
-		if (is_array($rows) === false || empty($rows) === true) {
+		if (is_array($rows) === false || $rows === []) {
 			return true;
 		}
 
+		return self::openLeaveHours(rows: $rows) <= 0.0;
+	}//end verlofsaldoSatisfied()
+
+	/**
+	 * The open leave hours over the balance rows: per row entitled plus
+	 * extra-statutory minus used, at least zero.
+	 *
+	 * @param array<int|string, array<string, mixed>> $rows The LeaveBalance rows.
+	 *
+	 * @return float
+	 *
+	 * @spec openspec/specs/offboarding-wizard/spec.md
+	 */
+	private static function openLeaveHours(array $rows): float {
 		$openBalance = 0.0;
 		foreach ($rows as $row) {
 			$remaining = ((float)($row['entitledHours'] ?? 0)) + ((float)($row['bovenwettelijkHours'] ?? 0)) - ((float)($row['usedHours'] ?? 0));
 			$openBalance += max(0.0, $remaining);
 		}
 
-		return $openBalance <= 0.0;
-	}//end verlofsaldoSatisfied()
+		return $openBalance;
+	}//end openLeaveHours()
 
 	/**
 	 * True unless `status` is afgerond and `getuigschriftVerstrekt` is not

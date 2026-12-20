@@ -84,13 +84,28 @@ class TrainingCompetenceWriter implements TrainingCompetenceWriterInterface {
 			$stamps['completedOn'] = $completedOn;
 		}
 
+		return array_merge($stamps, $this->validUntilStamp(record: $record, completedOn: $completedOn));
+	}//end stamps()
+
+	/**
+	 * The derived `validUntil` stamp: completion date plus the validity
+	 * months, only when the record has none yet and a positive validity.
+	 *
+	 * @param array<string, mixed> $record      The training record.
+	 * @param string               $completedOn The completion date (Y-m-d).
+	 *
+	 * @return array<string, string>
+	 *
+	 * @spec openspec/specs/training-and-lms-sync/spec.md#REQ-TRN-001
+	 */
+	private function validUntilStamp(array $record, string $completedOn): array {
 		$months = ($record['validityMonths'] ?? null);
-		if ($this->textOrNull($record['validUntil'] ?? null) === null && is_numeric($months) === true && (int)$months > 0) {
-			$stamps['validUntil'] = (new DateTimeImmutable($completedOn))->modify('+' . (int)$months . ' months')->format('Y-m-d');
+		if ($this->textOrNull($record['validUntil'] ?? null) !== null || is_numeric($months) === false || (int)$months <= 0) {
+			return [];
 		}
 
-		return $stamps;
-	}//end stamps()
+		return ['validUntil' => (new DateTimeImmutable($completedOn))->modify('+' . (int)$months . ' months')->format('Y-m-d')];
+	}//end validUntilStamp()
 
 	/**
 	 * The employee's administration when the record has none.
@@ -119,27 +134,52 @@ class TrainingCompetenceWriter implements TrainingCompetenceWriterInterface {
 	 *
 	 * @spec openspec/specs/training-and-lms-sync/spec.md#REQ-TRN-001
 	 */
-	public function apply(array $record): ?string {
+	public function apply(array $record): string|null {
 		$employeeId = trim((string)($record['employeeId'] ?? ''));
 		$code = trim((string)($record['competenceCode'] ?? ''));
 		if (($record['status'] ?? null) !== 'gevolgd' || $employeeId === '' || $code === '') {
 			return null;
 		}
 
-		$validUntil = $this->textOrNull($record['validUntil'] ?? null);
 		$held = $this->gateway->findFiltered(self::COMPETENCE_SCHEMA, ['employeeId' => $employeeId, 'competenceCode' => $code]);
 		if ($held === []) {
-			$payload = [
-				'employeeId' => $employeeId,
-				'competenceCode' => $code,
-				'label' => $this->textOrNull($record['title'] ?? null) ?? $code,
-				'issuedOn' => $this->textOrNull($record['completedOn'] ?? null) ?? $this->textOrNull($record['plannedOn'] ?? null),
-				'validUntil' => $validUntil,
-			];
-
-			return (string)$this->gateway->save($payload, self::COMPETENCE_SCHEMA)->getUuid();
+			return $this->grant($record);
 		}
 
+		return $this->extend(held: $held, validUntil: $this->textOrNull($record['validUntil'] ?? null));
+	}//end apply()
+
+	/**
+	 * Grant the competence a training record proves, for an employee who
+	 * holds none with its code yet.
+	 *
+	 * @param array<string, mixed> $record The record as saved.
+	 *
+	 * @return string The id of the competence written.
+	 */
+	private function grant(array $record): string {
+		$code = trim((string)($record['competenceCode'] ?? ''));
+		$payload = [
+			'employeeId' => trim((string)($record['employeeId'] ?? '')),
+			'competenceCode' => $code,
+			'label' => $this->textOrNull($record['title'] ?? null) ?? $code,
+			'issuedOn' => $this->textOrNull($record['completedOn'] ?? null) ?? $this->textOrNull($record['plannedOn'] ?? null),
+			'validUntil' => $this->textOrNull($record['validUntil'] ?? null),
+		];
+
+		return (string)$this->gateway->save($payload, self::COMPETENCE_SCHEMA)->getUuid();
+	}//end grant()
+
+	/**
+	 * Extend the longest-running held competence to the new last day, when
+	 * that runs longer.
+	 *
+	 * @param list<array<string, mixed>> $held       The competences held for the code.
+	 * @param string|null                $validUntil The new last day, null for no end.
+	 *
+	 * @return string|null The id of the competence written, or null when nothing was written.
+	 */
+	private function extend(array $held, ?string $validUntil): ?string {
 		$current = $this->longestRunning($held);
 		if ($this->runsLonger(candidate: $validUntil, current: $this->textOrNull($current['validUntil'] ?? null)) === false) {
 			return null;
@@ -149,7 +189,7 @@ class TrainingCompetenceWriter implements TrainingCompetenceWriterInterface {
 		$this->gateway->save(array_merge($this->withoutId($current), ['validUntil' => $validUntil]), self::COMPETENCE_SCHEMA, $competenceId);
 
 		return $competenceId;
-	}//end apply()
+	}//end extend()
 
 	/**
 	 * The held competence that runs longest; one without an end runs longest.

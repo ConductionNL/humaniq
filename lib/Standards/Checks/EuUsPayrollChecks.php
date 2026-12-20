@@ -460,13 +460,29 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	 */
 	private static function bulletinMentionsComplete(array $o): bool {
 		return (($o['showsGrossWage'] ?? false) === true)
-			&& self::numeric($o, 'cotisations')
-			&& self::numeric($o, 'netImposable')
-			&& self::numeric($o, 'netAPayer')
-			&& self::numeric($o, 'montantNetSocial')
+			&& self::allNumeric($o, ['cotisations', 'netImposable', 'netAPayer', 'montantNetSocial'])
 			&& self::present($o, 'conventionCollective');
 
 	}//end bulletinMentionsComplete()
+
+	/**
+	 * Whether every named field of a record is a number.
+	 *
+	 * @param array<string, mixed> $o    The record.
+	 * @param array<int, string>   $keys The field names.
+	 *
+	 * @return bool
+	 */
+	private static function allNumeric(array $o, array $keys): bool {
+		foreach ($keys as $key) {
+			if (self::numeric($o, $key) === false) {
+				return false;
+			}
+		}
+
+		return true;
+
+	}//end allNumeric()
 
 	/**
 	 * Whether ELStAM is retrieved and a Steuerklasse applied.

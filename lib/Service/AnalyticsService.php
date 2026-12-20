@@ -159,7 +159,7 @@ class AnalyticsService implements AnalyticsServiceInterface {
 		string $metric,
 		string $period,
 		string $administrationId,
-		?array $unit=null,
+		array|null $unit=null,
 	): array {
 		if (in_array($metric, self::ALLOWED_TREND_METRICS, true) === false) {
 			throw new InvalidArgumentException('Unsupported metric');
@@ -267,21 +267,7 @@ class AnalyticsService implements AnalyticsServiceInterface {
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md
 	 */
 	private function payrollCostSeries(array $periodKeys, array $runs): array {
-		$sums = array_fill_keys($periodKeys, null);
-
-		foreach ($runs as $run) {
-			$period = (string)($run['period'] ?? '');
-			if (array_key_exists($period, $sums) === false) {
-				continue;
-			}
-
-			if (in_array((string)($run['status'] ?? ''), self::PAYROLL_FINALISED_STATUSES, true) === false) {
-				continue;
-			}
-
-			$amount = ((float)($run['totalGross'] ?? 0) + (float)($run['totalEmployerCharges'] ?? 0));
-			$sums[$period] = (($sums[$period] ?? 0.0) + $amount);
-		}
+		$sums = self::finalisedSums(sums: array_fill_keys($periodKeys, null), runs: $runs);
 
 		$series = [];
 		foreach ($periodKeys as $period) {
@@ -290,6 +276,44 @@ class AnalyticsService implements AnalyticsServiceInterface {
 
 		return $series;
 	}//end payrollCostSeries()
+
+	/**
+	 * Add the gross plus employer charges of every finalised run to its
+	 * period's sum; runs outside the buckets are ignored.
+	 *
+	 * @param array<string, float|null>        $sums The sums per `YYYY-MM` bucket.
+	 * @param array<int, array<string, mixed>> $runs PayrollRun rows of the administration.
+	 *
+	 * @return array<string, float|null>
+	 *
+	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md
+	 */
+	private static function finalisedSums(array $sums, array $runs): array {
+		foreach ($runs as $run) {
+			$period = (string)($run['period'] ?? '');
+			if (array_key_exists($period, $sums) === false || self::isFinalised(run: $run) === false) {
+				continue;
+			}
+
+			$amount = ((float)($run['totalGross'] ?? 0) + (float)($run['totalEmployerCharges'] ?? 0));
+			$sums[$period] = (($sums[$period] ?? 0.0) + $amount);
+		}
+
+		return $sums;
+	}//end finalisedSums()
+
+	/**
+	 * Whether a payroll run is finalised (approved, posted or paid).
+	 *
+	 * @param array<string, mixed> $run The PayrollRun.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md
+	 */
+	private static function isFinalised(array $run): bool {
+		return in_array((string)($run['status'] ?? ''), self::PAYROLL_FINALISED_STATUSES, true) === true;
+	}//end isFinalised()
 
 	/**
 	 * Billable-ratio series (REQ-DSI-002): billable hours as a percentage of
@@ -342,12 +366,31 @@ class AnalyticsService implements AnalyticsServiceInterface {
 		foreach ($periodKeys as $period) {
 			$series[] = [
 				'date' => $period,
-				'value' => $total[$period] <= 0.0 ? null : round((($billable[$period] / $total[$period]) * 100), 1),
+				'value' => self::percentOf(part: $billable[$period], total: $total[$period]),
 			];
 		}
 
 		return $series;
 	}//end billableRatioSeries()
+
+	/**
+	 * The part as a percentage of the total, to one decimal; null when there
+	 * is no total.
+	 *
+	 * @param float $part  The part.
+	 * @param float $total The total.
+	 *
+	 * @return float|null
+	 *
+	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md#REQ-DSI-002
+	 */
+	private static function percentOf(float $part, float $total): float|null {
+		if ($total <= 0.0) {
+			return null;
+		}
+
+		return round((($part / $total) * 100), 1);
+	}//end percentOf()
 
 	/**
 	 * Headcount-and-turnover series (REQ-DSI-003): active headcount at each

@@ -81,7 +81,7 @@ class AnnualStatementBatchController extends Controller {
 	 * @spec openspec/specs/payroll-annual-statement-action/spec.md#REQ-JAO-002
 	 */
 	#[NoAdminRequired]
-	public function queueJaaropgaven(?int $year = null): JSONResponse {
+	public function queueJaaropgaven(int|null $year = null): JSONResponse {
 		$userId = $this->userSession->getUser()?->getUID();
 		if ($this->roles->isHr($userId) === false && $this->roles->isPayroll($userId) === false) {
 			return new JSONResponse(['error' => 'Only HR or payroll can generate a year of annual statements.'], Http::STATUS_FORBIDDEN);

@@ -99,7 +99,7 @@ class AgendaReadAccess implements AgendaReadAccessInterface {
 	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-007
 	 */
-	public function grant(string $subjectType, string $subjectId): ?array {
+	public function grant(string $subjectType, string $subjectId): array|null {
 		$viewer = $this->viewer();
 		if ($viewer === '') {
 			return null;
@@ -131,7 +131,7 @@ class AgendaReadAccess implements AgendaReadAccessInterface {
 	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-008
 	 */
-	public function employeeScope(string $orgUnitId, DateTimeImmutable $onDate): ?array {
+	public function employeeScope(string $orgUnitId, DateTimeImmutable $onDate): array|null {
 		if ($orgUnitId !== '') {
 			$grant = $this->grant(subjectType: 'orgUnit', subjectId: $orgUnitId);
 
@@ -148,6 +148,17 @@ class AgendaReadAccess implements AgendaReadAccessInterface {
 			return ['ids' => $org->employeeIds(), 'all' => true, 'full' => []];
 		}
 
+		return $this->grantedScope($org);
+	}//end employeeScope()
+
+	/**
+	 * The employees the viewer holds a grant for, with the fields shown in full.
+	 *
+	 * @param AgendaOrgView $org The viewer's org view.
+	 *
+	 * @return array{ids: list<string>, all: bool, full: array<int, string>}|null Null when none.
+	 */
+	private function grantedScope(AgendaOrgView $org): ?array {
 		$scope = ['ids' => [], 'all' => false, 'full' => []];
 		foreach ($org->employeeIds() as $employeeId) {
 			$grant = $this->employeeGrant(employeeId: $employeeId, org: $org);
@@ -158,7 +169,7 @@ class AgendaReadAccess implements AgendaReadAccessInterface {
 		}
 
 		return $scope['ids'] === [] ? null : $scope;
-	}//end employeeScope()
+	}//end grantedScope()
 
 	/**
 	 * The entries a grant lets the viewer see: a colleague's interviews and
@@ -277,7 +288,7 @@ class AgendaReadAccess implements AgendaReadAccessInterface {
 	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-007
 	 */
-	private function unitGrant(string $orgUnitId, AgendaOrgView $org): ?array {
+	private function unitGrant(string $orgUnitId, AgendaOrgView $org): array|null {
 		$accounts = $this->deputies->managersCoveredBy($this->viewer(), $org->today());
 		$accounts[] = $this->viewer();
 		if ($org->isManagedBy(orgUnitId: $orgUnitId, accounts: $accounts) === true) {

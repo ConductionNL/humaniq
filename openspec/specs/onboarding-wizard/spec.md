@@ -64,9 +64,10 @@ are explicitly out of scope.
 - **WHEN** `annuleren` is executed
 - **THEN** status becomes `geannuleerd`; **AND** `annuleren` is not a declared edge from `afgerond` or `geannuleerd`
 
-#### Scenario: No guard classes are declared
+#### Scenario: Only the right-to-work guard is declared
 - **WHEN** the lifecycle block of the `Onboarding` schema is inspected
-- **THEN** no transition declares a `requires:` guard FQCN
+- **THEN** `gereed_melden` and `starten` declare `requires: OCA\Humaniq\Lifecycle\RightToWorkGuard`
+- **AND** no other transition declares a `requires:` guard FQCN
 
 ### Requirement: The rule corpus SHALL gain three machine-checkable NL onboarding rules (REQ-OBW-003)
 

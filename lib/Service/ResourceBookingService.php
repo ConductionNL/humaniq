@@ -63,7 +63,7 @@ class ResourceBookingService implements ResourceBookingServiceInterface {
 	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-004
 	 */
-	public function refusal(array $booking, ?array $resource, array $existing): ?string {
+	public function refusal(array $booking, array|null $resource, array $existing): string|null {
 		$incoming = $this->incoming(booking: $booking);
 		if ($incoming === null) {
 			// The schema requires all three; a payload missing one is refused
@@ -80,6 +80,19 @@ class ResourceBookingService implements ResourceBookingServiceInterface {
 			return $unavailable;
 		}
 
+		return $this->clashRefusal(resource: $resource, bookings: ['incoming' => $incoming, 'existing' => $existing]);
+	}//end refusal()
+
+	/**
+	 * The refusal naming the overlapping bookings when the resource's capacity is used up, else null.
+	 *
+	 * @param array<string, mixed> $resource The resource.
+	 * @param array<string, mixed> $bookings `incoming` (the incoming booking, see incoming()) and `existing` (every booking already stored).
+	 *
+	 * @return string|null
+	 */
+	private function clashRefusal(array $resource, array $bookings): ?string {
+		['incoming' => $incoming, 'existing' => $existing] = $bookings;
 		$quantity = $this->capacity(resource: $resource);
 		$overlapping = $this->overlapping(existing: $existing, incoming: $incoming);
 
@@ -88,7 +101,7 @@ class ResourceBookingService implements ResourceBookingServiceInterface {
 		}
 
 		return $this->clashText(resource: $resource, clash: ['resourceId' => $incoming['resourceId'], 'overlapping' => $overlapping, 'quantity' => $quantity]);
-	}//end refusal()
+	}//end clashRefusal()
 
 	/**
 	 * The incoming booking's resource, own id, start and end, or null when the
@@ -188,23 +201,32 @@ class ResourceBookingService implements ResourceBookingServiceInterface {
 	private function overlapping(array $existing, array $incoming): array {
 		$overlapping = [];
 		foreach ($existing as $other) {
-			if ($this->concerns(other: $other, incoming: $incoming) === false) {
-				continue;
-			}
-
-			$otherStart = $this->timestamp(value: ($other['start'] ?? null));
-			$otherEnd = $this->timestamp(value: ($other['end'] ?? null));
-			if ($otherStart === null || $otherEnd === null) {
-				continue;
-			}
-
-			if ($otherStart < $incoming['end'] && $incoming['start'] < $otherEnd) {
+			if ($this->clashes(other: $other, incoming: $incoming) === true) {
 				$overlapping[] = $other;
 			}
 		}
 
 		return $overlapping;
 	}//end overlapping()
+
+	/**
+	 * Whether a stored booking is about the same resource and overlaps the incoming one in time.
+	 *
+	 * @param array<string, mixed> $other    The stored booking.
+	 * @param array{resourceId: string, id: string, start: int, end: int} $incoming The incoming booking.
+	 *
+	 * @return bool
+	 */
+	private function clashes(array $other, array $incoming): bool {
+		if ($this->concerns(other: $other, incoming: $incoming) === false) {
+			return false;
+		}
+
+		$otherStart = $this->timestamp(value: ($other['start'] ?? null));
+		$otherEnd = $this->timestamp(value: ($other['end'] ?? null));
+
+		return $otherStart !== null && $otherEnd !== null && $otherStart < $incoming['end'] && $incoming['start'] < $otherEnd;
+	}//end clashes()
 
 	/**
 	 * Whether a stored booking could clash with the incoming one at all.

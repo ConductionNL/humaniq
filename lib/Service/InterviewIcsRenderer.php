@@ -115,22 +115,54 @@ class InterviewIcsRenderer {
 	 * @spec openspec/specs/interview-scheduling/spec.md#REQ-INTV-003
 	 */
 	public function unchanged(string $ics, array $event): bool {
-		$existingDtstart = $this->extractIcsValue($ics, 'DTSTART');
-		$existingDtend = $this->extractIcsValue($ics, 'DTEND');
-		$existingSummary = $this->extractIcsValue($ics, 'SUMMARY');
-		$existingLocation = $this->extractIcsValue($ics, 'LOCATION');
-
-		if ($existingDtstart === null || $existingDtend === null || $existingSummary === null) {
+		$existing = $this->icsFields($ics);
+		if ($existing === null) {
 			return false;
 		}
 
-		$normalisedExistingLocation = ($existingLocation === null) ? '' : IcsText::unescape($existingLocation);
-		$summaryMatches = (IcsText::unescape($existingSummary) === $event['summary']);
-		$datesMatch = ($existingDtstart === $event['dtstart'] && $existingDtend === $event['dtend']);
-
-		return $datesMatch === true && $summaryMatches === true && $normalisedExistingLocation === $event['location']
+		return $this->sameFields(existing: $existing, event: $event) === true
 			&& $this->sameAttendees(ics: $ics, event: $event) === true;
 	}//end unchanged()
+
+	/**
+	 * Whether the stored event has the same start, end, summary and location.
+	 *
+	 * @param array<string, mixed> $existing The fields read from the stored ICS.
+	 * @param array<string, mixed> $event    The event as it would be written now.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/interview-scheduling/spec.md#REQ-INTV-003
+	 */
+	private function sameFields(array $existing, array $event): bool {
+		foreach (['dtstart', 'dtend', 'summary', 'location'] as $field) {
+			if ($existing[$field] !== $event[$field]) {
+				return false;
+			}
+		}
+
+		return true;
+	}//end sameFields()
+
+	/**
+	 * The stored event's start, end, summary and location (unescaped; '' when
+	 * no location), or null when start, end or summary is missing.
+	 *
+	 * @param string $ics The stored ICS.
+	 *
+	 * @return array{dtstart: string, dtend: string, summary: string, location: string}|null
+	 */
+	private function icsFields(string $ics): ?array {
+		$fields = ['dtstart' => $this->extractIcsValue($ics, 'DTSTART'), 'dtend' => $this->extractIcsValue($ics, 'DTEND'), 'summary' => $this->extractIcsValue($ics, 'SUMMARY')];
+		if (in_array(null, $fields, true) === true) {
+			return null;
+		}
+
+		$location = $this->extractIcsValue($ics, 'LOCATION');
+		$fields['summary'] = IcsText::unescape($fields['summary']);
+		$fields['location'] = ($location === null) ? '' : IcsText::unescape($location);
+		return $fields;
+	}//end icsFields()
 
 	/**
 	 * Whether the stored event names the same attendees, when the event says who attends.

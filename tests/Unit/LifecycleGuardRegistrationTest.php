@@ -81,7 +81,8 @@ class LifecycleGuardRegistrationTest extends TestCase {
 	 * @return void
 	 */
 	public function testEveryRequiresTagResolvesToARegisteredGuard(): void {
-		$application = (string)file_get_contents(dirname(__DIR__, 2) . '/lib/AppInfo/Application.php');
+		$application = (string)file_get_contents(dirname(__DIR__, 2) . '/lib/AppInfo/Application.php')
+			. (string)file_get_contents(dirname(__DIR__, 2) . '/lib/AppInfo/LifecycleGuardRegistrations.php');
 
 		foreach ($this->requiresTags() as $where => $fqcn) {
 			$this->assertTrue(class_exists($fqcn), $where . ' requires ' . $fqcn . ', which does not exist.');
@@ -95,7 +96,7 @@ class LifecycleGuardRegistrationTest extends TestCase {
 			$this->assertMatchesRegularExpression(
 				'/registerService\(\s*' . preg_quote($short, '/') . '::class/',
 				$application,
-				$where . ' requires ' . $fqcn . ', which Application.php never registers.'
+				$where . ' requires ' . $fqcn . ', which Application.php and LifecycleGuardRegistrations.php never register.'
 			);
 		}
 	}//end testEveryRequiresTagResolvesToARegisteredGuard()

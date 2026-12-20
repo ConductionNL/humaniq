@@ -352,7 +352,7 @@ class TimeEntryStampListener implements IEventListener {
 	 *
 	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/mijn-hr-self-service/spec.md#REQ-MHS-002:-Timesheet,-Expense,-LeaveRequest-and-Payslip-SHALL-carry-an-optional-denormalized-userId
 	 */
-	private function resolveEmployee(array $incoming, ?array $stored): array {
+	private function resolveEmployee(array $incoming, array|null $stored): array {
 		$employeeId = trim((string)($incoming['employeeId'] ?? ''));
 		if ($employeeId === '' && $stored !== null) {
 			$employeeId = trim((string)($stored['employeeId'] ?? ''));

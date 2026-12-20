@@ -4349,7 +4349,12 @@
         "no payroll tables are loaded": "no payroll tables are loaded",
         "General": "General",
         "The day is closed. Its worked hours are recorded.": "The day is closed. Its worked hours are recorded.",
-        "Closing the day failed. It may already be closed, or you may not edit it.": "Closing the day failed. It may already be closed, or you may not edit it."
+        "Closing the day failed. It may already be closed, or you may not edit it.": "Closing the day failed. It may already be closed, or you may not edit it.",
+        "Approval step that took this decision: manager or hr.": "Approval step that took this decision: manager or hr.",
+        "Outcome of the step: approved or rejected.": "Outcome of the step: approved or rejected.",
+        "Nextcloud user id of the person who decided.": "Nextcloud user id of the person who decided.",
+        "Moment the decision was recorded.": "Moment the decision was recorded.",
+        "Optional remark the decider left with the decision.": "Optional remark the decider left with the decision."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

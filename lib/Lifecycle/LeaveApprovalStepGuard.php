@@ -220,11 +220,23 @@ final class LeaveApprovalStepGuard implements LifecycleTransitionGuardInterface 
 			return true;
 		}
 
+		return $this->aboveHrThreshold(type: $type, object: $object);
+	}//end needsHr()
+
+	/**
+	 * Whether the request's hours exceed the type's HR-approval threshold.
+	 *
+	 * @param array<string, mixed> $type   The leave type.
+	 * @param array<string, mixed> $object The leave request.
+	 *
+	 * @return bool
+	 */
+	private function aboveHrThreshold(array $type, array $object): bool {
 		$above = ($type['hrApprovalAboveHours'] ?? null);
 		$hours = ($object['hours'] ?? null);
 
 		return is_numeric($above) === true && is_numeric($hours) === true && (float)$hours > (float)$above;
-	}//end needsHr()
+	}//end aboveHrThreshold()
 
 	/**
 	 * Who approved this request at the manager step.
@@ -241,11 +253,22 @@ final class LeaveApprovalStepGuard implements LifecycleTransitionGuardInterface 
 		}
 
 		foreach ($decisions as $decision) {
-			if (is_array($decision) === true && ($decision['step'] ?? '') === 'manager' && ($decision['decision'] ?? '') === 'approved') {
+			if (self::isManagerApproval($decision) === true) {
 				$approvers[] = (string)($decision['by'] ?? '');
 			}
 		}
 
 		return $approvers;
 	}//end managerApprovers()
+
+	/**
+	 * Whether a decision is an approval at the manager step.
+	 *
+	 * @param mixed $decision The decision entry.
+	 *
+	 * @return bool
+	 */
+	private static function isManagerApproval(mixed $decision): bool {
+		return is_array($decision) === true && ($decision['step'] ?? '') === 'manager' && ($decision['decision'] ?? '') === 'approved';
+	}//end isManagerApproval()
 }//end class

@@ -419,11 +419,11 @@
                         "items": {
                             "type": "object",
                             "properties": {
-                                "step": {"type": "string", "enum": ["manager", "hr"], "title": "Step"},
-                                "decision": {"type": "string", "enum": ["approved", "rejected"], "title": "Decision"},
-                                "by": {"type": "string", "title": "By"},
-                                "at": {"type": "string", "format": "date-time", "title": "At"},
-                                "remark": {"type": "string", "nullable": true, "title": "Remark"}
+                                "step": {"type": "string", "enum": ["manager", "hr"], "title": "Step", "description": "Approval step that took this decision: manager or hr."},
+                                "decision": {"type": "string", "enum": ["approved", "rejected"], "title": "Decision", "description": "Outcome of the step: approved or rejected."},
+                                "by": {"type": "string", "title": "By", "description": "Nextcloud user id of the person who decided."},
+                                "at": {"type": "string", "format": "date-time", "title": "At", "description": "Moment the decision was recorded."},
+                                "remark": {"type": "string", "nullable": true, "title": "Remark", "description": "Optional remark the decider left with the decision."}
                             }
                         }
                     },

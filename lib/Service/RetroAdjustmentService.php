@@ -51,6 +51,7 @@ namespace OCA\Humaniq\Service;
 use OCA\Humaniq\Payroll\AwfTariffResolver;
 use OCA\Humaniq\Payroll\PayPeriod;
 use OCA\Humaniq\Payroll\CalculationInput;
+use OCA\Humaniq\Payroll\CalculationResult;
 use OCA\Humaniq\Payroll\PayrollCalculator;
 use OCA\Humaniq\Payroll\TaxTables;
 use OCA\Humaniq\Support\ConvertsRowsToArrays;
@@ -82,6 +83,22 @@ class RetroAdjustmentService {
 	 * @var int
 	 */
 	private const LIMIT = 10000;
+
+	/**
+	 * The delta figures: report key => the Payslip field (the engine result
+	 * carries the same name with a `Cents` suffix).
+	 *
+	 * @var array<string, string>
+	 */
+	private const DELTA_FIELDS = [
+		'gross'                   => 'grossPay',
+		'loonheffing'             => 'loonheffing',
+		'net'                     => 'nettoPay',
+		'werknemersverzekeringen' => 'werknemersverzekeringen',
+		'zvw'                     => 'zvw',
+		'volksverzekeringen'      => 'volksverzekeringen',
+		'vakantiegeldReserved'    => 'vakantiegeldReserved',
+	];
 
 	/**
 	 * @param ContainerInterface $container DI container for lazy ObjectService resolution.
@@ -118,8 +135,8 @@ class RetroAdjustmentService {
 	 */
 	public function adjustFor(
 		RetroCorrection $correction,
-		?string $correctionType = null,
-		?string $settlementPeriod = null,
+		string|null $correctionType = null,
+		string|null $settlementPeriod = null,
 		bool $apply = false,
 	): array {
 		$correction = $correction->trimmed();
@@ -135,11 +152,11 @@ class RetroAdjustmentService {
 		$existing = $this->findAdjustment(correction: $correction);
 		$correction = $correction->withGross($this->grossToUse(correction: $correction, existing: $existing));
 		$gross = $correction->correctedGrossMonthlySalary;
-		if ($gross === null || $gross <= 0.0) {
+		if (($gross ?? 0.0) <= 0.0) {
 			return $this->outcome($this->idOf($existing ?? []), $correction, 'corrected-gross-required', 'Een gecorrigeerd bruto maandsalaris (--gross) is verplicht bij de eerste berekening.');
 		}
 
-		$delta = $this->computeDelta($correction->originalPeriod, $correction->employeeId, $gross);
+		$delta = $this->computeDelta($correction);
 		if ($delta['status'] !== 'ok') {
 			return $this->outcome($this->idOf($existing ?? []), $correction, $delta['status'], $delta['message']);
 		}
@@ -149,18 +166,33 @@ class RetroAdjustmentService {
 			return $this->outcome($this->idOf($existing ?? []), $correction, 'settlement-period-required', 'Kon geen concept-loonrun vinden om de correctie in te verwerken -- geef --settlement-period expliciet op.');
 		}
 
+		return $this->settleComputed(
+			correction: $correction,
+			input: ['existing' => $existing, 'delta' => $delta, 'settlementPeriod' => $resolvedSettlementPeriod, 'correctionType' => $correctionType, 'apply' => $apply]
+		);
+	}//end adjustFor()
+
+	/**
+	 * Settle a computed correction against its settlement period.
+	 *
+	 * @param RetroCorrection      $correction The trimmed correction.
+	 * @param array<string, mixed> $input      The stored adjustment `existing` (null when new), the computed `delta`, the resolved `settlementPeriod`, the asked `correctionType` and `apply`.
+	 *
+	 * @return array<string, mixed> The outcome.
+	 */
+	private function settleComputed(RetroCorrection $correction, array $input): array {
 		return $this->settle(
 			correction: $correction,
 			computed: [
-				'existing' => $existing,
-				'delta' => $delta,
-				'settlementPeriod' => $resolvedSettlementPeriod,
-				'settlementLine' => ($delta['deltaEuros']['net'] < 0.0) ? 'terugvordering' : 'nabetaling',
-				'correctionType' => $correctionType ?? ($existing['correctionType'] ?? null),
-				'apply' => $apply,
+				'existing' => $input['existing'],
+				'delta' => $input['delta'],
+				'settlementPeriod' => $input['settlementPeriod'],
+				'settlementLine' => ($input['delta']['deltaEuros']['net'] < 0.0) ? 'terugvordering' : 'nabetaling',
+				'correctionType' => $input['correctionType'] ?? ($input['existing']['correctionType'] ?? null),
+				'apply' => $input['apply'],
 			]
 		);
-	}//end adjustFor()
+	}//end settleComputed()
 
 	/**
 	 * Why a correction cannot be computed, or null when it can.
@@ -190,7 +222,7 @@ class RetroAdjustmentService {
 	 *
 	 * @return float|null
 	 */
-	private function grossToUse(RetroCorrection $correction, ?array $existing): ?float {
+	private function grossToUse(RetroCorrection $correction, array|null $existing): float|null {
 		$gross = $correction->correctedGrossMonthlySalary;
 		if ($gross === null && $existing !== null && is_numeric($existing['correctedGrossMonthlySalary'] ?? null) === true) {
 			$gross = (float)$existing['correctedGrossMonthlySalary'];
@@ -335,9 +367,7 @@ class RetroAdjustmentService {
 	 * the ORIGINAL period's tax year (D2), and diffs recomputed - stored into
 	 * cents-exact euro deltas.
 	 *
-	 * @param string $originalPeriod Wage period being corrected, `YYYY-MM`.
-	 * @param string $employeeId The Employee id.
-	 * @param float $correctedGrossMonthlySalary Corrected gross monthly salary (euro).
+	 * @param RetroCorrection $correction The trimmed correction, carrying its corrected gross (euro).
 	 *
 	 * @return array<string, mixed> {status, message, deltaEuros, engineVersion, originalPayrollRunId, originalPayslipId, administrationId}.
 	 *
@@ -345,100 +375,179 @@ class RetroAdjustmentService {
 	 * @spec openspec/specs/retro-adjustments/spec.md#REQ-RETRO-002
 	 * @spec openspec/specs/retro-adjustments/spec.md#REQ-RETRO-005
 	 */
-	private function computeDelta(string $originalPeriod, string $employeeId, float $correctedGrossMonthlySalary): array {
-		$payslip = $this->resolveOriginalPayslip($originalPeriod, $employeeId);
+	private function computeDelta(RetroCorrection $correction): array {
+		$context = [
+			'period' => $correction->originalPeriod,
+			'employeeId' => $correction->employeeId,
+			'gross' => (float)$correction->correctedGrossMonthlySalary,
+		];
+		$steps = [$this->withPayslip(...), $this->withRun(...), $this->withTables(...), $this->withEmployee(...), $this->withContract(...)];
+		foreach ($steps as $step) {
+			$context = $step($context);
+			if (isset($context['status']) === true) {
+				return $context;
+			}
+		}
+
+		return $this->deltaOutcome($context);
+	}//end computeDelta()
+
+	/**
+	 * Step: the sealed original Payslip and its run id.
+	 *
+	 * @param array<string, mixed> $context The delta context.
+	 *
+	 * @return array<string, mixed> The context, or a {status, message} refusal.
+	 */
+	private function withPayslip(array $context): array {
+		$payslip = $this->resolveOriginalPayslip($context['period'], $context['employeeId']);
 		if ($payslip === null) {
 			return ['status' => 'failed', 'message' => 'Geen gesealde loonstrook gevonden voor deze medewerker/periode.'];
 		}
 
-		$runId = trim((string)($payslip['payrollRunId'] ?? ''));
-		$run = ($runId === '' ? null : $this->findRunById($runId));
+		$context['payslip'] = $payslip;
+		$context['runId'] = trim((string)($payslip['payrollRunId'] ?? ''));
+		return $context;
+	}//end withPayslip()
+
+	/**
+	 * Step: the original PayrollRun, refused while it is still a draft (D5).
+	 *
+	 * @param array<string, mixed> $context The delta context.
+	 *
+	 * @return array<string, mixed> The context, or a {status, message} refusal.
+	 */
+	private function withRun(array $context): array {
+		$run = ($context['runId'] === '' ? null : $this->findRunById($context['runId']));
 		if ($run === null) {
 			return ['status' => 'failed', 'message' => 'De loonrun van de originele loonstrook kon niet worden gevonden.'];
 		}
 
-		$status = (string)($run['status'] ?? '');
-		if ($status === 'draft') {
+		if ((string)($run['status'] ?? '') === 'draft') {
 			return ['status' => 'refused-original-draft', 'message' => 'De originele loonrun heeft nog status "draft" -- herbereken deze direct via humaniq:payroll:run --recalculate.'];
 		}
 
-		$tableId = 'nl-' . substr($originalPeriod, 0, 4);
+		$context['run'] = $run;
+		return $context;
+	}//end withRun()
+
+	/**
+	 * Step: the tax tables of the ORIGINAL period's year (D2).
+	 *
+	 * @param array<string, mixed> $context The delta context.
+	 *
+	 * @return array<string, mixed> The context, or a {status, message} refusal.
+	 */
+	private function withTables(array $context): array {
+		$tableId = 'nl-' . substr($context['period'], 0, 4);
 		try {
-			$tables = TaxTables::load($tableId);
+			$context['tables'] = TaxTables::load($tableId);
 		} catch (\Throwable $e) {
 			return [
 				'status' => 'historical-tables-missing',
-				'message' => 'historical-tables-missing: herrekenen van ' . $originalPeriod . ' vereist ' . $tableId . '.json -- same-tax-year MVP, multi-jaar is een vervolgwijziging (retro-multi-year-tables).',
+				'message' => 'historical-tables-missing: herrekenen van ' . $context['period'] . ' vereist ' . $tableId . '.json -- same-tax-year MVP, multi-jaar is een vervolgwijziging (retro-multi-year-tables).',
 			];
 		}
 
-		$employee = $this->findEmployeeById($employeeId);
+		return $context;
+	}//end withTables()
+
+	/**
+	 * Step: the Employee and its NL tax table colour.
+	 *
+	 * @param array<string, mixed> $context The delta context.
+	 *
+	 * @return array<string, mixed> The context, or a {status, message} refusal.
+	 */
+	private function withEmployee(array $context): array {
+		$employee = $this->findEmployeeById($context['employeeId']);
 		if ($employee === null) {
 			return ['status' => 'failed', 'message' => 'Medewerker niet gevonden.'];
 		}
 
-		$taxTableColor = trim((string)($employee['taxTableColor'] ?? ''));
-		if (in_array($taxTableColor, ['wit', 'groen'], true) === false) {
+		$context['taxTableColor'] = trim((string)($employee['taxTableColor'] ?? ''));
+		if (in_array($context['taxTableColor'], ['wit', 'groen'], true) === false) {
 			return ['status' => 'failed', 'message' => 'Medewerker heeft geen geldige NL tabelkleur (wit/groen).'];
 		}
 
-		$contract = $this->coveringContract($employee, $originalPeriod);
-		if ($contract === null) {
+		$context['employee'] = $employee;
+		return $context;
+	}//end withEmployee()
+
+	/**
+	 * Step: the contract that covers the original period.
+	 *
+	 * @param array<string, mixed> $context The delta context.
+	 *
+	 * @return array<string, mixed> The context, or a {status, message} refusal.
+	 */
+	private function withContract(array $context): array {
+		$context['contract'] = $this->coveringContract($context['employee'], $context['period']);
+		if ($context['contract'] === null) {
 			return ['status' => 'failed', 'message' => 'Geen contract gevonden dat de originele periode dekt.'];
 		}
 
-		$aofTariff = $this->premiums->getPayrollAofTariff();
-		$whkPercentage = $this->premiums->getPayrollWhkPercentage($tables->werknemersverzekeringen()['whkDefault']);
+		return $context;
+	}//end withContract()
 
-		$input = CalculationInput::fromDecoded([
-			'grossMonthlySalaryCents' => (int)round($correctedGrossMonthlySalary * 100),
-			'taxTableColor' => $taxTableColor,
-			'loonheffingskortingToegepast' => (($employee['loonheffingskortingToegepast'] ?? true) === true),
-			'dateOfBirth' => (($employee['dateOfBirth'] ?? null) !== null ? (string)$employee['dateOfBirth'] : null),
-			'period' => $originalPeriod,
-			'awfTariff' => $this->awfTariffFor($contract, $employee, $payslip, $originalPeriod),
-			'aofTariff' => $aofTariff,
-			'whkPercentage' => $whkPercentage,
-		]);
-
-		$result = $this->calculator->calculate($input, $tables);
-
-		$storedCents = [
-			'gross' => $this->centsOf($payslip, 'grossPay'),
-			'loonheffing' => $this->centsOf($payslip, 'loonheffing'),
-			'net' => $this->centsOf($payslip, 'nettoPay'),
-			'werknemersverzekeringen' => $this->centsOf($payslip, 'werknemersverzekeringen'),
-			'zvw' => $this->centsOf($payslip, 'zvw'),
-			'volksverzekeringen' => $this->centsOf($payslip, 'volksverzekeringen'),
-			'vakantiegeldReserved' => $this->centsOf($payslip, 'vakantiegeldReserved'),
-		];
-
-		$deltaCents = [
-			'gross' => ($result->grossPayCents - $storedCents['gross']),
-			'loonheffing' => ($result->loonheffingCents - $storedCents['loonheffing']),
-			'net' => ($result->nettoPayCents - $storedCents['net']),
-			'werknemersverzekeringen' => ($result->werknemersverzekeringenCents - $storedCents['werknemersverzekeringen']),
-			'zvw' => ($result->zvwCents - $storedCents['zvw']),
-			'volksverzekeringen' => ($result->volksverzekeringenCents - $storedCents['volksverzekeringen']),
-			'vakantiegeldReserved' => ($result->vakantiegeldReservedCents - $storedCents['vakantiegeldReserved']),
-		];
-
-		$deltaEuros = [];
-		foreach ($deltaCents as $key => $cents) {
-			$deltaEuros[$key] = $this->euros($cents);
-		}
-
+	/**
+	 * Recompute with the corrected gross and report the delta.
+	 *
+	 * @param array<string, mixed> $context The complete delta context.
+	 *
+	 * @return array<string, mixed> The ok outcome.
+	 */
+	private function deltaOutcome(array $context): array {
+		$result = $this->calculator->calculate($this->calculationInput($context), $context['tables']);
 		return [
 			'status' => 'ok',
 			'message' => '',
-			'deltaEuros' => $deltaEuros,
-			'engineVersion' => $tables->id(),
-			'originalPayrollRunId' => $runId,
-			'originalPayslipId' => $this->idOf($payslip),
-			'administrationId' => (string)($run['administrationId'] ?? ''),
+			'deltaEuros' => $this->deltaEuros(payslip: $context['payslip'], result: $result),
+			'engineVersion' => $context['tables']->id(),
+			'originalPayrollRunId' => $context['runId'],
+			'originalPayslipId' => $this->idOf($context['payslip']),
+			'administrationId' => (string)($context['run']['administrationId'] ?? ''),
 		];
+	}//end deltaOutcome()
 
-	}//end computeDelta()
+	/**
+	 * The engine input for the recomputation of the original period.
+	 *
+	 * @param array<string, mixed> $context The complete delta context.
+	 *
+	 * @return CalculationInput
+	 */
+	private function calculationInput(array $context): CalculationInput {
+		$employee = $context['employee'];
+		return CalculationInput::fromDecoded([
+			'grossMonthlySalaryCents' => (int)round($context['gross'] * 100),
+			'taxTableColor' => $context['taxTableColor'],
+			'loonheffingskortingToegepast' => (($employee['loonheffingskortingToegepast'] ?? true) === true),
+			'dateOfBirth' => (($employee['dateOfBirth'] ?? null) !== null ? (string)$employee['dateOfBirth'] : null),
+			'period' => $context['period'],
+			'awfTariff' => $this->awfTariffFor($context['contract'], $employee, $context['payslip'], $context['period']),
+			'aofTariff' => $this->premiums->getPayrollAofTariff(),
+			'whkPercentage' => $this->premiums->getPayrollWhkPercentage($context['tables']->werknemersverzekeringen()['whkDefault']),
+		]);
+	}//end calculationInput()
+
+	/**
+	 * Recomputed minus stored, per figure, in cents-exact euros.
+	 *
+	 * @param array<string, mixed> $payslip The stored original Payslip.
+	 * @param CalculationResult    $result  The recomputation.
+	 *
+	 * @return array<string, float>
+	 */
+	private function deltaEuros(array $payslip, CalculationResult $result): array {
+		$deltaEuros = [];
+		foreach (self::DELTA_FIELDS as $key => $field) {
+			$recomputed = (int)$result->{$field . 'Cents'};
+			$deltaEuros[$key] = $this->euros($recomputed - $this->centsOf($payslip, $field));
+		}
+
+		return $deltaEuros;
+	}//end deltaEuros()
 
 	/**
 	 * The stored, sealed engine Payslip for (originalPeriod, employeeId) --
@@ -451,7 +560,7 @@ class RetroAdjustmentService {
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private function resolveOriginalPayslip(string $originalPeriod, string $employeeId): ?array {
+	private function resolveOriginalPayslip(string $originalPeriod, string $employeeId): array|null {
 		foreach ($this->loadAll('Payslip') as $payslip) {
 			if ((string)($payslip['period'] ?? '') !== $originalPeriod) {
 				continue;
@@ -565,7 +674,7 @@ class RetroAdjustmentService {
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private function findAdjustment(RetroCorrection $correction): ?array {
+	private function findAdjustment(RetroCorrection $correction): array|null {
 		foreach ($this->loadAll('PayrollAdjustment') as $adjustment) {
 			if ((string)($adjustment['originalPeriod'] ?? '') === $correction->originalPeriod
 				&& (string)($adjustment['employeeId'] ?? '') === $correction->employeeId
@@ -611,24 +720,21 @@ class RetroAdjustmentService {
 			return $given;
 		}
 
-		$latest = null;
-		foreach ($this->loadAll('PayrollRun') as $run) {
-			if ((string)($run['status'] ?? '') !== 'draft') {
-				continue;
-			}
+		$periods = array_filter(array_map(static fn (array $run): string => self::draftPeriod($run), $this->loadAll('PayrollRun')), static fn (string $period): bool => $period !== '');
 
-			$period = (string)($run['period'] ?? '');
-			if ($period === '') {
-				continue;
-			}
-
-			if ($latest === null || $period > $latest) {
-				$latest = $period;
-			}
-		}
-
-		return $latest;
+		return ($periods === []) ? null : max($periods);
 	}//end resolveSettlementPeriod()
+
+	/**
+	 * The wage period of a draft run, '' for a run that is not a draft or has no period.
+	 *
+	 * @param array<string, mixed> $run The PayrollRun.
+	 *
+	 * @return string
+	 */
+	private static function draftPeriod(array $run): string {
+		return ((string)($run['status'] ?? '') === 'draft') ? (string)($run['period'] ?? '') : '';
+	}//end draftPeriod()
 
 	/**
 	 * The PayrollRun of a given (period, administrationId), any status --
@@ -640,7 +746,7 @@ class RetroAdjustmentService {
 	 *
 	 * @return string|null
 	 */
-	private function resolveRunForPeriod(string $period, string $administrationId): ?string {
+	private function resolveRunForPeriod(string $period, string $administrationId): string|null {
 		foreach ($this->loadAll('PayrollRun') as $run) {
 			if ((string)($run['period'] ?? '') === $period
 				&& (string)($run['administrationId'] ?? '') === $administrationId

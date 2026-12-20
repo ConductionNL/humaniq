@@ -812,7 +812,11 @@ else
 	BUNDLE_INFO=""
 fi
 
-if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+# The Newman job exercises the HTTP API only and never builds the frontend, so
+# no bundle exists there by design. It passes CI_SEED_SKIP_BUNDLE_GATE=1 in its
+# `newman-seed-command`; the Playwright job does not, so for it the gate below
+# stays on and a missing bundle still fails the run.
+if [ "${GITHUB_ACTIONS:-}" = "true" ] && [ "${CI_SEED_SKIP_BUNDLE_GATE:-}" != "1" ]; then
 	case "$BUNDLE_INFO" in
 		*javascript*)
 			echo "[ci-seed] bundle verified as JavaScript."
@@ -882,3 +886,25 @@ CFG_CODE="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 120 \
 	--data '{"working_mode":"standard","default_language":"nl"}' \
 	"${DEMO_BASE}/index.php/apps/humaniq/api/setup/config" || echo 000)"
 echo "[ci-seed] POST setup/config working_mode + default_language -> HTTP ${CFG_CODE}"
+
+# ---------------------------------------------------------------------------
+# Reference corpora (CAO library and the other rule-engine providers).
+#
+# The Collective agreements page lists the CAOs as OpenRegister objects that
+# `humaniq:rules:seed-testdata` projects from lib/Standards/cao/ (the Caos
+# index page config: "seeded from CaoRegistry via NlCaoChecks::seedObjects()").
+# Nothing else creates them, so on a fresh CI instance the page showed "No
+# items found" and cao-reference-pages.spec.ts failed on every run. The seeder
+# is idempotent ("already compliant" on a second run). Measured on a sandbox
+# NC35: "provider objects created : 13", 0.8 s, and the spec turns green.
+if [ -n "$OCC" ]; then
+	if php "$OCC" humaniq:rules:seed-testdata; then
+		echo "[ci-seed] humaniq:rules:seed-testdata done"
+	else
+		echo "::error::humaniq:rules:seed-testdata failed; the CAO reference pages will be empty." >&2
+		exit 1
+	fi
+else
+	echo "::error::occ not found, cannot run humaniq:rules:seed-testdata." >&2
+	exit 1
+fi

@@ -106,6 +106,19 @@ class TimeEntryRateListener implements IEventListener {
 			return ($rate === null) ? null : ['hourlyRate' => null];
 		}
 
+		return $this->billableStamp(entry: $entry, rate: $rate);
+	}//end rateStamp()
+
+	/**
+	 * The stamp of a billable entry: nothing when it already has a rate,
+	 * else the project's rate when there is one.
+	 *
+	 * @param array<string, mixed> $entry The TimeEntry.
+	 * @param mixed                $rate  The rate the entry carries.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function billableStamp(array $entry, mixed $rate): ?array {
 		if ($rate !== null && $rate !== '') {
 			return null;
 		}
@@ -113,5 +126,5 @@ class TimeEntryRateListener implements IEventListener {
 		$cents = $this->rates->rateCents(projectId: (string)($entry['projectId'] ?? ''));
 
 		return ($cents === null) ? null : ['hourlyRate' => $cents];
-	}//end rateStamp()
+	}//end billableStamp()
 }//end class

@@ -109,7 +109,7 @@ final class FinalLeavePayoutService {
 	 *
 	 * @spec openspec/specs/offboarding-completion/spec.md#requirement-the-open-leave-balance-shall-be-paid-on-the-leavers-final-payslip-req-ofc-005
 	 */
-	public function payoutFor(array $employee, ?array $contract, string $period, array $balances): ?array {
+	public function payoutFor(array $employee, array|null $contract, string $period, array $balances): array|null {
 		$endDate = trim((string)($employee['endDate'] ?? ''));
 		if ($endDate === '' || substr($endDate, 0, 7) !== $period) {
 			return null;
@@ -228,7 +228,7 @@ final class FinalLeavePayoutService {
 		foreach ($this->employeeKeys($employee) as $key) {
 			foreach (($balances[$key] ?? []) as $balance) {
 				$id = $this->idOf($balance);
-				if (($id !== '' && isset($seen[$id]) === true) || (string)($balance['year'] ?? '') !== $year) {
+				if ($this->skipsBalance(id: $id, balance: $balance, year: $year, seen: $seen) === true) {
 					continue;
 				}
 
@@ -241,6 +241,23 @@ final class FinalLeavePayoutService {
 	}//end openHours()
 
 	/**
+	 * Whether a balance is left out of the open hours: already counted under
+	 * another employee key, or of another year.
+	 *
+	 * @param string               $id      The balance id ('' when unknown).
+	 * @param array<string, mixed> $balance The LeaveBalance.
+	 * @param string               $year    The year the employment ends.
+	 * @param array<string, bool>  $seen    The balance ids counted so far.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/offboarding-completion/spec.md#requirement-the-open-leave-balance-shall-be-paid-on-the-leavers-final-payslip-req-ofc-005
+	 */
+	private function skipsBalance(string $id, array $balance, string $year, array $seen): bool {
+		return ($id !== '' && isset($seen[$id]) === true) || (string)($balance['year'] ?? '') !== $year;
+	}//end skipsBalance()
+
+	/**
 	 * The hourly wage of the last contract in cents: its `hourlyWage`, else
 	 * the monthly salary over the contract's hours per month.
 	 *
@@ -250,19 +267,30 @@ final class FinalLeavePayoutService {
 	 * @return int
 	 */
 	private function hourlyWageCents(array $employee, ?array $contract): int {
-		$hourly = ($contract['hourlyWage'] ?? null);
-		if (is_numeric($hourly) === true && (float)$hourly > 0.0) {
-			return (int)round(((float)$hourly) * 100);
+		$hourly = self::positiveNumber(value: ($contract['hourlyWage'] ?? null));
+		if ($hourly !== null) {
+			return (int)round($hourly * 100);
 		}
 
 		$monthly = ($employee['grossMonthlySalary'] ?? null);
-		$perWeek = ($contract['hoursPerWeek'] ?? null);
-		if (is_numeric($monthly) === false || is_numeric($perWeek) === false || (float)$perWeek <= 0.0) {
+		$perWeek = self::positiveNumber(value: ($contract['hoursPerWeek'] ?? null));
+		if (is_numeric($monthly) === false || $perWeek === null) {
 			return 0;
 		}
 
-		return (int)round(((float)$monthly * 100) / ((float)$perWeek * self::WEEKS_PER_MONTH));
+		return (int)round(((float)$monthly * 100) / ($perWeek * self::WEEKS_PER_MONTH));
 	}//end hourlyWageCents()
+
+	/**
+	 * A number above zero as a float, null for anything else.
+	 *
+	 * @param mixed $value The raw value.
+	 *
+	 * @return float|null
+	 */
+	private static function positiveNumber(mixed $value): ?float {
+		return (is_numeric($value) === true && (float)$value > 0.0 ? (float)$value : null);
+	}//end positiveNumber()
 
 	/**
 	 * The object id of a row, falling back to `@self.id`.

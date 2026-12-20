@@ -1255,38 +1255,52 @@ class RuleAuditService implements RuleAuditServiceInterface {
 		$ibanByEmployeeKey = [];
 		foreach ($this->loadAll('Employee') as $employee) {
 			$hasIban = (trim((string)($employee['iban'] ?? '')) !== '');
-
-			$id = (string)($employee['id'] ?? $employee['@self']['id'] ?? '');
-			if ($id !== '') {
-				$ibanByEmployeeKey[$id] = $hasIban;
-			}
-
-			$slug = (string)($employee['@self']['slug'] ?? '');
-			if ($slug !== '') {
-				$ibanByEmployeeKey[$slug] = $hasIban;
-			}
-
-			$number = trim((string)($employee['employeeNumber'] ?? ''));
-			if ($number !== '') {
-				$ibanByEmployeeKey[$number] = $hasIban;
-			}
-		}
-
-		$payablePeriods = [];
-		foreach ($this->loadAll('PayrollRun') as $run) {
-			$period = (string)($run['period'] ?? '');
-			$status = (string)($run['status'] ?? '');
-			if ($period !== '' && in_array($status, ['approved', 'posted'], true) === true) {
-				$payablePeriods[$period] = true;
+			foreach (self::employeeKeysOf($employee) as $key) {
+				$ibanByEmployeeKey[$key] = $hasIban;
 			}
 		}
 
 		return [
 			'ibanByEmployeeKey' => $ibanByEmployeeKey,
-			'payablePeriods' => array_keys($payablePeriods),
+			'payablePeriods' => $this->payablePeriods(),
 		];
 
 	}//end buildNetPayContext()
+
+	/**
+	 * Every non-empty key an employee is referred to by: id, slug and employee number.
+	 *
+	 * @param array<string, mixed> $employee The Employee.
+	 *
+	 * @return list<string>
+	 */
+	private static function employeeKeysOf(array $employee): array {
+		$keys = [
+			(string)($employee['id'] ?? $employee['@self']['id'] ?? ''),
+			(string)($employee['@self']['slug'] ?? ''),
+			trim((string)($employee['employeeNumber'] ?? '')),
+		];
+		return array_values(array_filter($keys, static fn (string $key): bool => $key !== ''));
+
+	}//end employeeKeysOf()
+
+	/**
+	 * The periods of approved or posted payroll runs, once each.
+	 *
+	 * @return list<string>
+	 */
+	private function payablePeriods(): array {
+		$payablePeriods = [];
+		foreach ($this->loadAll('PayrollRun') as $run) {
+			$period = (string)($run['period'] ?? '');
+			if ($period !== '' && in_array((string)($run['status'] ?? ''), ['approved', 'posted'], true) === true) {
+				$payablePeriods[$period] = true;
+			}
+		}
+
+		return array_keys($payablePeriods);
+
+	}//end payablePeriods()
 
 	/**
 	 * Build the per-contract and per-payslip document-evidence indexes
