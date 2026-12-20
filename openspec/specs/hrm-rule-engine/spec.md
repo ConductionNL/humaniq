@@ -237,6 +237,8 @@ referencing a non-existent `RuleComplianceGuard` class.
 
 #### Scenario: The RuleEngine docblock matches actual behaviour
 
+@e2e exclude covered by tests/Unit/Standards/RuleEngineTest.php::testTheDocblockNamesNoGuardAndCallsTheAuditReportingOnly and testNoGuardActsOnTheVerdict (phpunit): a scan of the class docblock and of lib/, no screen of its own
+
 - GIVEN a reader inspects `lib/Standards/RuleEngine.php`'s class-level documentation
 - WHEN they check whether a lifecycle guard enforces mandatory violations at write time
 - THEN the documentation MUST NOT reference a class that does not exist in the codebase
