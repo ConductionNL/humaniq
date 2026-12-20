@@ -100,19 +100,49 @@ class RightToWorkRecorder implements RightToWorkRecorderInterface {
 	public function stamp(array $check, string $userId, string $today): array {
 		$onboarding = $this->onboardingOf(check: $check);
 		$employeeId = trim((string)($check['employeeId'] ?? ''));
-		if ($employeeId === '' && $onboarding !== null) {
+		if ($employeeId === '') {
 			$employeeId = (string)($onboarding['employeeId'] ?? '');
 		}
 
-		$startDate = (string)($onboarding['startDate'] ?? '');
-		if ($startDate === '' && $employeeId !== '') {
-			$startDate = (string)($this->gateway->findObjectData($employeeId, 'Employee')['startDate'] ?? '');
-		}
-
+		$startDate = $this->startDateOf(onboarding: $onboarding, employeeId: $employeeId);
 		$decision = $this->rule->decide(array_merge($check, ['startDate' => ($startDate !== '' ? $startDate : $today)]));
 
+		return array_merge(
+			['employeeId' => $employeeId],
+			$this->decisionFields($decision),
+			[
+				'checkedBy' => $this->orNull(value: ($check['checkedBy'] ?? null)) ?? $userId,
+				'checkedOn' => $this->orNull(value: ($check['checkedOn'] ?? null)) ?? $today,
+			]
+		);
+	}//end stamp()
+
+	/**
+	 * The employment start date: the onboarding case's, else the employee's.
+	 *
+	 * @param array<string, mixed>|null $onboarding The onboarding case, if any.
+	 * @param string                    $employeeId The employee id ('' when unknown).
+	 *
+	 * @return string The date, '' when neither carries one.
+	 */
+	private function startDateOf(?array $onboarding, string $employeeId): string {
+		$startDate = (string)($onboarding['startDate'] ?? '');
+		if ($startDate !== '' || $employeeId === '') {
+			return $startDate;
+		}
+
+		return (string)($this->gateway->findObjectData($employeeId, 'Employee')['startDate'] ?? '');
+	}//end startDateOf()
+
+	/**
+	 * The check fields the rule decided.
+	 *
+	 * @param array<string, mixed> $decision The rule's decision.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function decisionFields(array $decision): array {
 		return [
-			'employeeId' => $employeeId,
 			'documentType' => ($decision['documentType'] !== '' ? $decision['documentType'] : 'geen'),
 			'nationality' => $this->orNull(value: $decision['nationality']),
 			'documentExpiry' => $this->orNull(value: $decision['documentExpiry']),
@@ -121,10 +151,8 @@ class RightToWorkRecorder implements RightToWorkRecorderInterface {
 			'reasonCode' => $decision['reasonCode'],
 			'reason' => $decision['reason'],
 			'mrz' => null,
-			'checkedBy' => $this->orNull(value: ($check['checkedBy'] ?? null)) ?? $userId,
-			'checkedOn' => $this->orNull(value: ($check['checkedOn'] ?? null)) ?? $today,
 		];
-	}//end stamp()
+	}//end decisionFields()
 
 	/**
 	 * After a passing check is saved: tick the WID check and file a residence document.
@@ -160,23 +188,15 @@ class RightToWorkRecorder implements RightToWorkRecorderInterface {
 	 * @return void
 	 */
 	private function fileResidenceDocument(array $check): void {
-		$employeeId = (string)($check['employeeId'] ?? '');
-		$expiry = (string)($check['documentExpiry'] ?? '');
-		if (($check['reasonCode'] ?? '') !== 'verblijf-arbeid-vrij' || $employeeId === '' || $expiry === '') {
+		if (self::needsResidenceDocument($check) === false || $this->hasResidenceDocument($check) === true) {
 			return;
-		}
-
-		foreach ($this->gateway->findFiltered('PersonnelDocument', ['employeeId' => $employeeId]) as $document) {
-			if (($document['requirementCode'] ?? '') === self::RESIDENCE_REQUIREMENT && ($document['validUntil'] ?? '') === $expiry) {
-				return;
-			}
 		}
 
 		$this->gateway->save(
 			[
-				'employeeId' => $employeeId,
+				'employeeId' => (string)$check['employeeId'],
 				'requirementCode' => self::RESIDENCE_REQUIREMENT,
-				'validUntil' => $expiry,
+				'validUntil' => (string)$check['documentExpiry'],
 				'verifiedBy' => $this->orNull(value: ($check['checkedBy'] ?? null)),
 				'verifiedOn' => $this->orNull(value: ($check['checkedOn'] ?? null)),
 				'note' => 'Filed by the right-to-work check.',
@@ -185,6 +205,36 @@ class RightToWorkRecorder implements RightToWorkRecorderInterface {
 			'PersonnelDocument'
 		);
 	}//end fileResidenceDocument()
+
+	/**
+	 * Whether the check is a free-to-work residence permit with an employee and an expiry.
+	 *
+	 * @param array<string, mixed> $check The RightToWorkCheck.
+	 *
+	 * @return bool
+	 */
+	private static function needsResidenceDocument(array $check): bool {
+		return ($check['reasonCode'] ?? '') === 'verblijf-arbeid-vrij'
+			&& (string)($check['employeeId'] ?? '') !== ''
+			&& (string)($check['documentExpiry'] ?? '') !== '';
+	}//end needsResidenceDocument()
+
+	/**
+	 * Whether the employee already holds the residence document with this expiry.
+	 *
+	 * @param array<string, mixed> $check The RightToWorkCheck, with employee and expiry.
+	 *
+	 * @return bool
+	 */
+	private function hasResidenceDocument(array $check): bool {
+		foreach ($this->gateway->findFiltered('PersonnelDocument', ['employeeId' => (string)$check['employeeId']]) as $document) {
+			if (($document['requirementCode'] ?? '') === self::RESIDENCE_REQUIREMENT && ($document['validUntil'] ?? '') === (string)$check['documentExpiry']) {
+				return true;
+			}
+		}
+
+		return false;
+	}//end hasResidenceDocument()
 
 	/**
 	 * The onboarding case the check names, with its id.
