@@ -177,31 +177,16 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 			return $this->outcome($runId, 'failed', 'PayrollRun mist id/period/administrationId; kan niet worden verwerkt.');
 		}
 
-		try {
-			$settled = $this->settledByActiveBatch($run);
-		} catch (HandoffLookupFailed $e) {
-			return $this->outcome($runId, 'pending', $e->getMessage());
-		}
-
+		$settled = $this->settledOrPending(run: $run, runId: $runId);
 		if ($settled !== null) {
 			return $settled;
 		}
 
 		if ($this->shillinqAvailable() === false) {
-			$batch = $this->createBatch(
-				[
-					'payrollRunId' => $runId,
-					'period' => $period,
-					'status' => 'skipped-no-shillinq',
-					'errorMessage' => 'Shillinq is niet geïnstalleerd of het PaymentRun-register is niet beschikbaar; de loonrun blijft betaalbaar voor een latere poging.',
-				]
-			);
-
-			$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'unavailable', message: 'Shillinq is not installed, or its payment runs cannot be reached.');
-			return $this->outcome($runId, 'skipped-no-shillinq', (string)($batch['errorMessage'] ?? ''), $batch);
+			return $this->skipWithoutShillinq(runId: $runId, period: $period);
 		}
 
-		$collected = ((new WagePeriod($period))->month() === null ? $this->collectFailure('PayrollRun-periode is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun.') : $this->collectLines($run));
+		$collected = $this->collectFor(run: $run, period: $period);
 		if ($collected['error'] !== null) {
 			$batch = $this->createBatch(
 				[
@@ -215,6 +200,74 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 			return $this->outcome($runId, 'failed', (string)$collected['error'], $batch);
 		}
 
+		return $this->createLocked(run: $run, runId: $runId, collected: $collected);
+	}//end processRun()
+
+	/**
+	 * Collect the payment lines, or fail when the period is not a month.
+	 *
+	 * @param array<string, mixed> $run    The PayrollRun.
+	 * @param string               $period Wage period.
+	 *
+	 * @return array<string, mixed> {lines, error, totalAmount, lineCount}.
+	 */
+	private function collectFor(array $run, string $period): array {
+		if ((new WagePeriod($period))->month() === null) {
+			return $this->collectFailure('PayrollRun-periode is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun.');
+		}
+
+		return $this->collectLines($run);
+	}//end collectFor()
+
+	/**
+	 * The outcome an active batch settles, a pending outcome when the lookup
+	 * failed, or null to go on.
+	 *
+	 * @param array<string, mixed> $run   The PayrollRun.
+	 * @param string               $runId The run id.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function settledOrPending(array $run, string $runId): ?array {
+		try {
+			return $this->settledByActiveBatch($run);
+		} catch (HandoffLookupFailed $e) {
+			return $this->outcome($runId, 'pending', $e->getMessage());
+		}
+	}//end settledOrPending()
+
+	/**
+	 * Record a skipped batch for an instance without shillinq.
+	 *
+	 * @param string $runId  The run id.
+	 * @param string $period Wage period.
+	 *
+	 * @return array<string, mixed> The outcome.
+	 */
+	private function skipWithoutShillinq(string $runId, string $period): array {
+		$batch = $this->createBatch(
+			[
+				'payrollRunId' => $runId,
+				'period' => $period,
+				'status' => 'skipped-no-shillinq',
+				'errorMessage' => 'Shillinq is niet geïnstalleerd of het PaymentRun-register is niet beschikbaar; de loonrun blijft betaalbaar voor een latere poging.',
+			]
+		);
+
+		$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'unavailable', message: 'Shillinq is not installed, or its payment runs cannot be reached.');
+		return $this->outcome($runId, 'skipped-no-shillinq', (string)($batch['errorMessage'] ?? ''), $batch);
+	}//end skipWithoutShillinq()
+
+	/**
+	 * Create the batch while holding the handoff lock of the run number.
+	 *
+	 * @param array<string, mixed> $run       The PayrollRun.
+	 * @param string               $runId     The run id.
+	 * @param array<string, mixed> $collected The collected lines.
+	 *
+	 * @return array<string, mixed> The outcome.
+	 */
+	private function createLocked(array $run, string $runId, array $collected): array {
 		try {
 			$locked = (new HandoffLock($this->container))->holding('netpay/' . $this->runNumber($run), fn (): array => $this->createUnderClaim($run, $collected));
 		} catch (HandoffLookupFailed $e) {
@@ -222,7 +275,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 		}
 
 		return ($locked ?? $this->outcome($runId, 'pending', 'Een andere verwerking houdt de overdrachtsvergrendeling voor dit runnummer vast.'));
-	}//end processRun()
+	}//end createLocked()
 
 	/**
 	 * The outcome an active batch of the run already settles, or null to go
@@ -337,53 +390,16 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 
 		foreach ($this->payslipsForPeriod($period) as $payslip) {
 			$anyPayslips = true;
-			$payslipId = $this->idOf($payslip);
-
-			$nettoPay = ($payslip['nettoPay'] ?? null);
-			if (is_numeric($nettoPay) === false) {
-				$errors[] = sprintf('Loonstrook %s: nettoPay ontbreekt of is niet numeriek.', $this->label($payslipId));
+			[$line, $error] = $this->lineForPayslip(payslip: $payslip, period: $period, index: [$byId, $bySlug, $byNumber]);
+			if ($error !== null) {
+				$errors[] = $error;
 				continue;
 			}
 
-			$amount = (float)$nettoPay;
-			if ($amount < 0.0) {
-				$errors[] = sprintf('Loonstrook %s: nettoPay is negatief.', $this->label($payslipId));
-				continue;
+			if ($line !== null) {
+				$totalCents += (int)round($line['amount'] * 100);
+				$lines[] = $line;
 			}
-
-			if ($amount === 0.0) {
-				// Zero-nettoPay payslips are excluded, not an error (design.md D2).
-				continue;
-			}
-
-			$employeeKey = trim((string)($payslip['employeeId'] ?? ''));
-			$employee = $this->resolveEmployee($employeeKey, $byId, $bySlug, $byNumber);
-			if ($employee === null) {
-				$errors[] = sprintf('Loonstrook %s: werknemer "%s" niet gevonden.', $this->label($payslipId), $employeeKey);
-				continue;
-			}
-
-			$iban = trim((string)($employee['iban'] ?? ''));
-			if ($iban === '') {
-				$errors[] = sprintf(
-					'Loonstrook %s: werknemer %s heeft geen IBAN.',
-					$this->label($payslipId),
-					$this->employeeLabel($employee)
-				);
-				continue;
-			}
-
-			$cents = (int)round($amount * 100);
-			$totalCents += $cents;
-
-			$lines[] = [
-				'payeeId' => $this->idOf($employee),
-				'payeeName' => $this->payeeName($employee),
-				'creditorIban' => $iban,
-				'amount' => round(($cents / 100), 2),
-				'remittanceInfo' => 'Salaris ' . $period,
-				'apTransactionRef' => $payslipId,
-			];
 		}//end foreach
 
 		if ($errors !== []) {
@@ -406,6 +422,59 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 		];
 
 	}//end collectLines()
+
+	/**
+	 * The payment line of one payslip, an error message, or neither when the
+	 * payslip has nothing to pay.
+	 *
+	 * @param array<string, mixed> $payslip The Payslip.
+	 * @param string               $period  Wage period.
+	 * @param array<int, mixed>    $index   The employee lookup: by id, by slug, by number.
+	 *
+	 * @return array{0: array<string, mixed>|null, 1: string|null} The line and the error.
+	 */
+	private function lineForPayslip(array $payslip, string $period, array $index): array {
+		$payslipId = $this->idOf($payslip);
+
+		$nettoPay = ($payslip['nettoPay'] ?? null);
+		if (is_numeric($nettoPay) === false) {
+			return [null, sprintf('Loonstrook %s: nettoPay ontbreekt of is niet numeriek.', $this->label($payslipId))];
+		}
+
+		$amount = (float)$nettoPay;
+		if ($amount < 0.0) {
+			return [null, sprintf('Loonstrook %s: nettoPay is negatief.', $this->label($payslipId))];
+		}
+
+		if ($amount === 0.0) {
+			// Zero-nettoPay payslips are excluded, not an error (design.md D2).
+			return [null, null];
+		}
+
+		$employeeKey = trim((string)($payslip['employeeId'] ?? ''));
+		$employee = $this->resolveEmployee($employeeKey, $index[0], $index[1], $index[2]);
+		if ($employee === null) {
+			return [null, sprintf('Loonstrook %s: werknemer "%s" niet gevonden.', $this->label($payslipId), $employeeKey)];
+		}
+
+		$iban = trim((string)($employee['iban'] ?? ''));
+		if ($iban === '') {
+			return [null, sprintf('Loonstrook %s: werknemer %s heeft geen IBAN.', $this->label($payslipId), $this->employeeLabel($employee))];
+		}
+
+		$cents = (int)round($amount * 100);
+		return [
+			[
+				'payeeId' => $this->idOf($employee),
+				'payeeName' => $this->payeeName($employee),
+				'creditorIban' => $iban,
+				'amount' => round(($cents / 100), 2),
+				'remittanceInfo' => 'Salaris ' . $period,
+				'apTransactionRef' => $payslipId,
+			],
+			null,
+		];
+	}//end lineForPayslip()
 
 	/**
 	 * Build a `failed` collectLines() result shape.
