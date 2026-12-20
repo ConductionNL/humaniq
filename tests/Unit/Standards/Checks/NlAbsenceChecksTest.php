@@ -599,4 +599,28 @@ class NlAbsenceChecksTest extends TestCase {
 
 	}//end testLoondoorbetalingFloorIsVacuousWhenTheCorpusRuleCannotBeRead()
 
+	/**
+	 * The corpus loads, carries the three verzuim rules as machine-checkable
+	 * mandatory NL labour rules, and the engine enforces all three.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/verzuim-wvp/spec.md
+	 */
+	public function testTheThreeVerzuimRulesAreLoadedAndEnforced(): void {
+		RuleCatalogue::reset();
+		RuleEngine::reset();
+
+		$byId = array_column(RuleCatalogue::machineCheckable(), null, 'id');
+		$enforced = RuleEngine::checkedRuleIds();
+		foreach (['nl-wvp-milestone-derivation', 'nl-wvp-milestone-overdue', 'nl-loondoorbetaling-minimum'] as $ruleId) {
+			$this->assertArrayHasKey($ruleId, $byId, $ruleId . ' is in the loaded corpus');
+			$this->assertSame('labour', $byId[$ruleId]['domain']);
+			$this->assertSame('NL', $byId[$ruleId]['jurisdiction']);
+			$this->assertSame('mandatory', $byId[$ruleId]['severity']);
+			$this->assertContains($ruleId, $enforced, $ruleId . ' is enforced by a registered check');
+		}
+
+	}//end testTheThreeVerzuimRulesAreLoadedAndEnforced()
+
 }//end class

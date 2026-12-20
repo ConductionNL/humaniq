@@ -62,6 +62,7 @@ manifest surface SHALL keep `allowCreate: false` (bands are authored reference d
 row).
 
 #### Scenario: A band carries an ordered internal salary range in cents
+@e2e exclude covered by CompCyclesDeclarationTest::testABandCarriesAnOrderedRangeInIntegerCents (phpunit)
 - **GIVEN** a SalaryBand `A` with `minSalary` 300000, `referenceSalary` 360000, `maxSalary` 420000 and `currency` EUR
 - **WHEN** the band is read
 - **THEN** the three figures are integer cents of gross monthly salary, `min ≤ reference ≤ max`, and no market-benchmark field is present
@@ -195,11 +196,10 @@ boundary `PayrollRunService::euros()` and `NlCaoChecks::minimumloonSchaalSatisfi
 @e2e exclude covered by tests/Unit/Service/CompAdjustmentServiceTest.php::testApprovedDueWithinBandWritesSalaryAndBecomesEffective (phpunit): a service with no screen of its own
 
 #### Scenario: An unauthorized adjustment id never reaches the write
+@e2e exclude covered by CompControllerTest::testAnAdjustmentThatCannotBeReadIsNotFound (404 for a refused and for a missing adjustment, effectuateOne never called) (phpunit)
 - **GIVEN** a caller whose RBAC cannot see adjustment X (or X does not exist)
 - **WHEN** they POST `/api/comp/effectuate` with `adjustmentId: X`
 - **THEN** the response is 404 and no salary is written and no transition occurs
-
-@e2e exclude covered by tests/Unit/Controller/CompControllerTest.php::testAnAdjustmentThatCannotBeReadIsNotFound (phpunit): an HTTP status on a controller whose effectuateOne must never be called, no screen of its own
 
 #### Scenario: Re-running effectuation is a no-op
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/CompAdjustmentServiceTest.php (testAlreadyEffectiveAdjustmentIsIdempotentNoOp) (phpunit)
@@ -243,6 +243,8 @@ kept `allowCreate: false`. `npm run check:manifest` MUST pass.
 #### Scenario: Compensation adds no tenth top-level menu
 - **WHEN** the manifest menu is read after this change
 - **THEN** the top-level menu count is unchanged and the comp surfaces appear as an EmployeeDetail widget and as sub-pages under the existing `Personeel` menu
+
+@e2e exclude covered by tests/Unit/Manifest/CompSurfacesManifestTest.php::testCompensationAddsNoTopLevelMenu and tests/Unit/Manifest/CompSurfacesManifestTest.php::testTheDossierListsTheEmployeesAdjustments (phpunit): menu placement read from the effective manifest, no screen needed
 
 #### Scenario: The dossier lists an employee's adjustments and effectuates a due one
 - **GIVEN** an EmployeeDetail page for an employee with an approved, due CompAdjustment

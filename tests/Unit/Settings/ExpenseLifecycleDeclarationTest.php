@@ -1,11 +1,7 @@
 <?php
 
 /**
- * The Expense lifecycle as the register declares it.
- *
- * OpenRegister executes exactly the transitions this block declares, so the
- * refused write-off and the re-entry are properties of the declaration: an edge
- * that is not declared is a transition OpenRegister refuses.
+ * The Expense claim lifecycle as declared, its guard and its stamps.
  *
  * @category Test
  * @package  OCA\Humaniq\Tests\Unit\Settings
@@ -13,6 +9,9 @@
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  *
  * @link https://conduction.nl
  *
@@ -23,83 +22,145 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Settings;
 
+use OCA\Humaniq\Lifecycle\NoSelfApprovalGuard;
+use OCA\Humaniq\Listener\ApprovalDecisionStampListener;
+use OCA\Humaniq\Tests\Unit\Support\RegisterSchemaValidator;
+use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Event\ObjectUpdatingEvent;
+use OCP\IUser;
+use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for the declared Expense lifecycle.
- *
- * @spec openspec/specs/humaniq-expenses/spec.md
  */
 class ExpenseLifecycleDeclarationTest extends TestCase {
 
+	private const CLAIM = [
+		'employeeId' => 'f1a3c2b4-0d5e-4c6f-8a7b-9c0d1e2f3a4b',
+		'userId' => 'sjansen',
+		'title' => 'Hotel',
+		'amount' => 120.5,
+		'currency' => 'EUR',
+		'category' => 'accommodation',
+		'expenseDate' => '2026-07-02',
+	];
+
 	/**
-	 * The declared lifecycle block of the Expense schema.
+	 * The declared Expense transitions.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function edges(): array {
+		return RegisterSchemaValidator::schema('Expense')['configuration']['x-openregister-lifecycle']['transitions'];
+	}//end edges()
+
+	/**
+	 * Run one status move through the stamp listener as `$actor` and return its stamps.
+	 *
+	 * @param array<string, mixed> $before The stored claim.
+	 * @param string               $to     The new status.
+	 * @param string               $actor  The session user.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function lifecycle(): array {
-		$doc = json_decode((string)file_get_contents(dirname(__DIR__, 3) . '/lib/Settings/register.d/hr-expense.json'), true);
-		$lifecycle = ($doc['components']['schemas']['Expense']['configuration']['x-openregister-lifecycle'] ?? null);
-		$this->assertIsArray($lifecycle, 'the Expense schema declares no lifecycle');
+	private function move(array $before, string $to, string $actor): array {
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn($actor);
+		$session = $this->createMock(IUserSession::class);
+		$session->method('getUser')->willReturn($user);
 
-		return $lifecycle;
-	}//end lifecycle()
+		$event = new ObjectUpdatingEvent($this->entity(array_merge($before, ['status' => $to])), $this->entity($before));
+		(new ApprovalDecisionStampListener($session))->handle($event);
+
+		return $event->getModifiedData();
+	}//end move()
 
 	/**
-	 * The state an action leads to from a state, or null when no edge is declared.
+	 * An Expense entity holding `$data`.
 	 *
-	 * @param string $from   The current state.
-	 * @param string $action The action.
+	 * @param array<string, mixed> $data The claim.
 	 *
-	 * @return string|null
+	 * @return ObjectEntity
 	 */
-	private function step(string $from, string $action): ?string {
-		$transition = ($this->lifecycle()['transitions'][$action] ?? null);
-		if (is_array($transition) === false || in_array($from, ($transition['from'] ?? []), true) === false) {
-			return null;
-		}
-
-		return (string)$transition['to'];
-	}//end step()
+	private function entity(array $data): ObjectEntity {
+		$entity = new ObjectEntity();
+		$entity->setUuid('exp-1');
+		$entity->setSchema('Expense');
+		$entity->setObject($data);
+		return $entity;
+	}//end entity()
 
 	/**
-	 * A draft claim is submitted, and approval then reimbursement ends in reimbursed.
+	 * A draft claim submits to submitted, and the submit stamps submittedAt.
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/humaniq-expenses/spec.md#scenario-employee-submits-a-draft-expense-claim
+	 * @spec openspec/specs/humaniq-expenses/spec.md
 	 */
-	public function testTheClaimWalksSubmitApproveReimburse(): void {
-		$this->assertSame('submitted', $this->step('draft', 'submit'));
-		$this->assertSame('approved', $this->step('submitted', 'approve'));
-		$this->assertSame('reimbursed', $this->step('approved', 'reimburse'));
-	}//end testTheClaimWalksSubmitApproveReimburse()
+	public function testADraftClaimSubmitsAndIsStamped(): void {
+		$submit = $this->edges()['submit'];
+		self::assertContains('draft', $submit['from']);
+		self::assertSame('submitted', $submit['to']);
+
+		$stamps = $this->move(array_merge(self::CLAIM, ['status' => 'draft']), 'submitted', 'sjansen');
+		self::assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', (string) ($stamps['submittedAt'] ?? ''));
+	}//end testADraftClaimSubmitsAndIsStamped()
 
 	/**
-	 * Reimburse is declared only from approved, so a submitted claim cannot be reimbursed.
+	 * Reimburse is reachable only from approved and ends the claim.
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/humaniq-expenses/spec.md#scenario-reimburse-is-only-reachable-from-approved
+	 * @spec openspec/specs/humaniq-expenses/spec.md
 	 */
 	public function testReimburseIsOnlyReachableFromApproved(): void {
-		$this->assertNull($this->step('submitted', 'reimburse'));
-		$this->assertNull($this->step('draft', 'reimburse'));
-		$this->assertSame(['approved'], $this->lifecycle()['transitions']['reimburse']['from']);
+		$edges = $this->edges();
+		self::assertSame(['approved'], $edges['reimburse']['from']);
+		self::assertSame('reimbursed', $edges['reimburse']['to']);
+
+		foreach ($edges as $action => $edge) {
+			self::assertNotContains('reimbursed', (array) $edge['from'], 'reimbursed is terminal, yet ' . $action . ' leaves it');
+		}
 	}//end testReimburseIsOnlyReachableFromApproved()
 
 	/**
-	 * Approve and reject both require the separation-of-duties guard.
+	 * The claimant cannot approve or reject their own claim: both edges run
+	 * NoSelfApprovalGuard, which denies them with a message.
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/humaniq-expenses/spec.md#scenario-an-employee-cannot-approve-their-own-expense-claim
+	 * @spec openspec/specs/humaniq-expenses/spec.md
 	 */
-	public function testApproveAndRejectRequireTheSeparationOfDutiesGuard(): void {
-		foreach (['approve', 'reject'] as $action) {
-			$this->assertSame('OCA\\Humaniq\\Lifecycle\\NoSelfApprovalGuard', $this->lifecycle()['transitions'][$action]['requires'], $action);
-		}
+	public function testAnEmployeeCannotDecideTheirOwnClaim(): void {
+		$edges = $this->edges();
+		$claim = array_merge(self::CLAIM, ['status' => 'submitted']);
 
-		$this->assertTrue(class_exists('OCA\\Humaniq\\Lifecycle\\NoSelfApprovalGuard'));
-	}//end testApproveAndRejectRequireTheSeparationOfDutiesGuard()
+		foreach (['approve', 'reject'] as $action) {
+			self::assertSame(NoSelfApprovalGuard::class, $edges[$action]['requires']);
+			$result = (new NoSelfApprovalGuard())->check($claim, $action, 'sjansen');
+			self::assertFalse($result->isAllowed(), $action . ' by the claimant must be denied');
+			self::assertNotEmpty($result->getMessage());
+		}
+	}//end testAnEmployeeCannotDecideTheirOwnClaim()
+
+	/**
+	 * Another user approves: the guard allows it, the edge leads to approved,
+	 * and the carrying write stamps that user and the time.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/humaniq-expenses/spec.md
+	 */
+	public function testAManagerApprovesAnotherEmployeesClaim(): void {
+		$claim = array_merge(self::CLAIM, ['status' => 'submitted']);
+
+		self::assertTrue((new NoSelfApprovalGuard())->check($claim, 'approve', 'mmanager')->isAllowed());
+		self::assertSame('approved', $this->edges()['approve']['to']);
+
+		$stamps = $this->move($claim, 'approved', 'mmanager');
+		self::assertSame('mmanager', $stamps['approvedBy']);
+		self::assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $stamps['approvedAt']);
+	}//end testAManagerApprovesAnotherEmployeesClaim()
+
 }//end class

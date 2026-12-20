@@ -125,21 +125,22 @@ the standing `occ humaniq:rules:audit` does not raise mandatory violations for w
 rosters.
 
 #### Scenario: Insufficient rest between planned shifts is a mandatory ATW violation
+@e2e exclude covered by tests/Unit/Standards/Checks/NlRosterChecksTest.php::testRuleEngineReportsMandatoryRestViolation (phpunit): a 23:00 end and a 06:00 start on 2026-07-14 make RuleEngine report nl-atw-dagelijkse-rust as mandatory for that assignment
 - **GIVEN** a published roster assigning an employee a shift ending 2026-07-13T23:00 and a shift
   starting 2026-07-14T06:00 (7h rest)
 - **WHEN** the roster is audited
 - **THEN** an `nl-atw-dagelijkse-rust` mandatory violation is reported for the 2026-07-14 assignment
 
 #### Scenario: A shift within the norms raises no ATW violation
+@e2e exclude covered by RosterCheckServiceTest::testCompliantRosterReportsNoViolations (published 07:00-15:30 assignment, 30-minute break: no violations at all) (phpunit)
 - **GIVEN** a published assignment for a 07:00–15:30 shift with a 30-minute break (8.5h elapsed, 8h
   worked)
 - **WHEN** the roster is audited
 - **THEN** none of `nl-atw-dagelijkse-rust`, `nl-atw-max-werkdag` or `nl-atw-pauze` reports a
   violation for it
 
-@e2e exclude covered by tests/Unit/Service/RosterCheckServiceTest.php::testCompliantRosterReportsNoViolations (phpunit): the roster check runs over arrays, no screen of its own
-
 #### Scenario: Concept-roster assignments stay out of the standing audit
+@e2e exclude covered by RuleAuditContextBuildersTest::testRosterContext (the concept roster's assignment is left out of plannedClockByEmployeeDate, the only roster input of the audit's ATW checks) (phpunit)
 - **GIVEN** a `concept` roster whose assignments would violate `nl-atw-max-werkdag`
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** no mandatory violation is raised for those assignments (concept plans are checked only on
@@ -160,11 +161,13 @@ posted `rosterId` through `ObjectService` under the caller's ambient RBAC before
 to the service. It SHALL be ONE endpoint with no CRUD (ADR-022).
 
 #### Scenario: A concept roster is validated before publishing
+@e2e exclude covered by tests/Unit/Standards/Checks/NlRosterChecksTest.php::testThirteenHourPlannedShiftViolates and tests/Unit/Command/RosterCheckCommandGoldenTest.php::testGolden (phpunit): a 13-hour planned shift breaches nl-atw-max-werkdag, and humaniq:roster:check --roster prints each mandatory violation per assignment and exits 1
 - **GIVEN** a `concept` roster with an assignment breaching `nl-atw-max-werkdag`
 - **WHEN** `occ humaniq:roster:check --roster ROSTER-2026-W28` runs
 - **THEN** the violation is printed for that assignment and the command exits non-zero
 
 #### Scenario: An unauthorized roster id never reaches the check
+@e2e exclude covered by RosterControllerTest::testAnUnauthorizedRosterIdNeverReachesTheCheck (404, checkRoster never called; readable roster as control) (phpunit)
 - **GIVEN** a caller whose RBAC cannot see roster X (or X does not exist)
 - **WHEN** they POST `/api/roster/check` with `rosterId: X`
 - **THEN** the response is 404 and no assignments are loaded or evaluated
@@ -202,6 +205,7 @@ alerts are named fast-follows. The section SHALL make clear humaniq owns the pla
 compliance view, not the WFM optimiser.
 
 #### Scenario: The scope boundary is present and complete
+@e2e exclude covered by tests/Unit/Settings/RosterDeclarationTest.php::testTheReadmeStatesTheMvpScopeAndTheWfmNonGoal (phpunit): asserted from the declaration or the service, no browser needed
 - **WHEN** `README.md` is read after this change
 - **THEN** it contains the delivered rostering MVP scope and the deeper-WFM openconnector-integration
   non-goal

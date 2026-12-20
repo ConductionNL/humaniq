@@ -39,6 +39,7 @@ Rows: `td-manager-deputy` (humaniq matrix), tender
 https://www.tenderned.nl/aankondigingen/overzicht/415705.
 
 #### Scenario: A deputy covers the summer holiday
+@e2e exclude covered by tests/Unit/Service/ApprovalsInboxServiceTest.php::testADeputySeesTheManagersRequestsOnlyDuringThePeriod and tests/Unit/Notification/ManagerOrDeputyRecipientResolverTest.php::testTheActiveDeputyIsNotifiedAndTheExpiredOneIsNot (phpunit): the deputy is notified and sees the requests during the period, and not after it
 - **GIVEN** a manager who records a colleague as deputy from 14 July to 1 August
 - **WHEN** an employee of the team submits leave on 20 July
 - **THEN** the deputy is notified and sees the request in their inbox, and on 2 August the

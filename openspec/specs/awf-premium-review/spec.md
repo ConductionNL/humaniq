@@ -49,6 +49,7 @@ and the audit SHALL signal an overrun.
 Rows: `fil-premium-differentiation` (humaniq matrix).
 
 #### Scenario: A permanent contract ends after six weeks
+@e2e exclude covered by tests/Unit/Service/AwfReviewServiceTest.php::testAContractEndedAfterSixWeeksIsReviewedAtTheHighRate (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a permanent written contract charged the low premium that ends six weeks after it
   started
 - **WHEN** the next run is calculated

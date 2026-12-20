@@ -110,6 +110,7 @@ Absent shillinq SHALL degrade to `skipped-no-shillinq`, never an exception.
 Availability is duck-typed (ADR-046 philosophy, the `PayrollGLPostService` shape): `IAppManager::isInstalled('shillinq')` plus a try/catch-guarded ObjectService resolve of register `shillinq` / schema `PaymentRun`. Any miss records a `PayrollPaymentBatch` with `status: skipped-no-shillinq` and an explanatory `errorMessage`; the run stays payable so a later invocation retries once shillinq is present. humaniq gains no info.xml or composer dependency on shillinq.
 
 #### Scenario: Instance without shillinq
+@e2e exclude covered by tests/Unit/Service/PayrollNetPayServiceTest.php::testProcessRunRecordsSkippedNoShillinqWhenNotInstalled and tests/Unit/Command/OutcomeCommandsTest.php::testPayrollRunHandOffs (exit 0 on a skipped-no-shillinq outcome) (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a Nextcloud instance where shillinq is not installed
 - **WHEN** `occ humaniq:netpay:run` processes an approved run
 - **THEN** the command exits 0, the run's `PayrollPaymentBatch` is `skipped-no-shillinq`, no exception is thrown, and the run stays payable
@@ -183,6 +184,7 @@ An occ command SHALL be the MVP trigger.
 @e2e exclude covered by tests/Unit/Service/PayrollNetPayServiceTest.php::testProcessPayableRunsSelectsApprovedAndPostedRunsForTheGivenPeriod (phpunit): a register declaration, source scan or audit rule with no screen of its own
 
 #### Scenario: Failure surfaces in the exit code
+@e2e exclude covered by PayrollNetPayServiceTest::testProcessRunFailsClosedWithoutTouchingShillinqOnMissingIban (failed with an errorMessage) and OutcomeCommandsTest::testPayrollRunHandOffs (NetPayRunCommand prints 'failed — <message>' and exits 1) (phpunit)
 - **GIVEN** one payable run with an IBAN-less employee (REQ-PNP-003 failure path)
 - **WHEN** the command runs
 - **THEN** it exits `1` and the per-run line shows `failed` with the per-line error message
@@ -212,6 +214,7 @@ A corpus rule SHALL audit IBAN presence before the batch fails.
 `src/manifest.json`: the `PayrollGroup` menu ("Loonadministratie") gains child `PayrollPaymentBatches` (label "Betaalbatches", icon `BankTransferOutline`); NEW pages `PayrollPaymentBatches` (index: columns `period`, `status` badge, `totalAmount`, `lineCount`, `createdAt`; default sort `createdAt` desc) and `PayrollPaymentBatchDetail` (all fields including `errorMessage`, with `runNumber`/`shillinqPaymentRunRef` displayed as the pointer into shillinq — plain display, no cross-app deep link in MVP; copy says "klaargezet in shillinq", never "betaald"), structured like the existing `PayrollGLPostDetail`. The manifest MUST keep validating (`npm run check:manifest`).
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey; the PayrollPaymentBatches and PayrollPaymentBatchDetail pages and the PayrollPaymentBatches menu entry checked in src/manifest.effective.json
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0 and both new pages plus the menu entry are present
 

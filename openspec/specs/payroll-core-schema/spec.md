@@ -98,6 +98,7 @@ schema version SHALL bump to `0.2.0`. Hand-entered runs (all existing seeds) kee
 and remain valid.
 
 #### Scenario: A hand-entered run is untouched by the engine contract
+@e2e exclude covered by tests/Unit/Settings/HandEnteredPayrollRunSeedTest.php::testTheSeededRunsAreUntouchedByTheEngineContract (phpunit): every seeded run validates with null calculatedAt/engineVersion and raises no engine finding; no browser needed
 - **GIVEN** the existing seeded PayrollRun objects
 - **WHEN** the register re-imports and `occ humaniq:rules:audit` runs
 - **THEN** the seeds validate with null `calculatedAt`/`engineVersion` and no new violations appear
@@ -141,6 +142,7 @@ them is explicitly deferred to `payroll-core-engine` (chain split, ADR-032): aft
 audit reports both rules as machine-checkable but not yet enforced.
 
 #### Scenario: Corpus stays loadable and versioned
+@e2e exclude covered by tests/Unit/Standards/CorpusRulesEnforcedTest.php::testTheNamedRulesAreLoadedAndEnforced (payroll-core-schema row) (phpunit): the corpus loads with its version, and each rule this capability added is declared, machine-checkable and enforced by a registered check
 - **WHEN** `occ humaniq:rules:audit` runs after the corpus edit
 - **THEN** the RuleCatalogue loads without error, reports two more machine-checkable rules, and no
   existing rule regresses

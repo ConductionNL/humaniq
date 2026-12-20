@@ -24,6 +24,7 @@ Give every `Payslip` a downloadable loonstrook PDF and every employee-year a jaa
 `lib/Settings/register.d/hr-documents.json` SHALL declare `Jaaropgaaf` v0.1.0 (`icon: FileCertificateOutline`, `x-schema-org: schema:Report`) — the per-employee-per-year annual-statement aggregate, required `[employeeId, year, totalGrossPay, totalLoonheffing]`: `employeeId` (string, uuid, `$ref` Employee), `year` (integer), `totalGrossPay` (Σ `Payslip.grossPay`), `totalLoonheffing` (Σ `Payslip.loonheffing`), `totalNettoPay` (Σ `nettoPay`), `totalZvwWithheld` (Σ `zvw` where `zvwMode == "inhouding"` ONLY — the employer levy `werkgeversheffing` is never a werknemersaandeel), `totalPensionContribution` (Σ `pensionContribution`), `totalVakantiegeldReserved` (Σ `vakantiegeldReserved`), `payPeriodCount` (count of aggregated payslips), `verrekendeArbeidskorting` (number, nullable — statutory line that stays `null` because no Payslip field carries arbeidskorting; never fabricated), `loonheffingennummer` (string, nullable — employer config snapshot), `aggregatedAt` (string, date-time, nullable). The draft's `totaalReiskosten` and per-document status lifecycle are NOT adopted (no source field / render state lives on `GeneratedDocument`).
 
 #### Scenario: Fragment merges and validates
+@e2e exclude covered by DocumentSchemasDeclarationTest::testAMinimalJaaropgaafValidates (phpunit)
 - **GIVEN** the hrmq register import
 - **WHEN** the fragments under `lib/Settings/register.d/` are deep-merged and imported
 - **THEN** the `Jaaropgaaf` schema exists in the hrmq register and `{employeeId: "<uuid>", year: 2026, totalGrossPay: 3800, totalLoonheffing: 1102}` validates
@@ -80,11 +81,13 @@ For `documentType: jaaropgaaf`, `HrDocumentService` SHALL first upsert the emplo
 `lib/Standards/rules/payroll.json` SHALL gain `nl-loonstrook-verplicht` (domain `reporting`, jurisdiction `NL`, framework `nl-loonheffingen`, source BW 7:626, `sourceUrl` wetten.overheid.nl/BWBR0005290, severity `recommended`, `machineCheckable: true`), placed beside `nl-loonstrook-verstrekken` as its machine-checkable evidence companion (the obligation row itself stays `machineCheckable: false` — whether paper reached the employee is outside the system): every `Payslip` SHOULD have an active `GeneratedDocument` of type `loonstrook` in status `generated` referencing it via `payslipId`. `NlDocumentChecks` SHALL gain the `Payslip`-keyed pure predicate reading `context['documents']['generatedLoonstrookByPayslip']`; `RuleAuditService::buildDocumentsContext()` SHALL populate that index (payslipId → true) in the same pre-pass as the existing contract index; `RuleCatalogue::VERSION` SHALL bump on this change (`2026-07.10` → `2026-07.11` — versions bump one step from whatever is current at implementation time, since the catalogue moves with every intervening change).
 
 #### Scenario: Undocumented payslip flagged
+@e2e exclude covered by NlDocumentChecksTest::testAnUndocumentedPayslipIsFlaggedAsRecommended, with ::testADocumentedPayslipPasses as the control (phpunit)
 - **GIVEN** a Payslip with no `generated` loonstrook `GeneratedDocument`
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** an `nl-loonstrook-verplicht` violation (severity `recommended`) is reported for that payslip
 
 #### Scenario: Documented payslip passes
+@e2e exclude covered by tests/Unit/Standards/Checks/NlDocumentChecksTest.php::testADocumentedPayslipPasses (phpunit): the seeded payslip-jansen-2026-05 with its generated loonstrook yields no nl-loonstrook-verplicht violation
 - **GIVEN** the seeded `payslip-jansen-2026-05` with the seeded `generated` loonstrook `gendoc-loonstrook-jansen-2026-05`
 - **WHEN** the audit runs
 - **THEN** no `nl-loonstrook-verplicht` violation is reported for it and no existing rule regresses
@@ -94,6 +97,7 @@ For `documentType: jaaropgaaf`, `HrDocumentService` SHALL first upsert the emplo
 `src/manifest.json`: the `PayrollGroup` menu ("Loonadministratie") SHALL gain child `Jaaropgaven` (icon `FileCertificateOutline`); NEW pages `Jaaropgaven` (index: columns `employeeId`, `year`, `totalGrossPay`, `totalLoonheffing`, `payPeriodCount`; sort `year` desc) and `JaaropgaafDetail` (the EmploymentContractDetail two-panel shape: data widget excluding `employeeId` + related widget resolving the Employee; no lifecycleActions — `Jaaropgaaf` carries no lifecycle; no files widget — the PDF lives on the `GeneratedDocument`; audit sidebar tab). `GeneratedDocumentDetail`'s data widget SHALL additionally exclude `payslipId`/`jaaropgaafId` (Related resolves the new `$ref`s). `npm run check:manifest` MUST keep passing. `hr-documents.json` seeds SHALL gain: `jaaropgaaf-jansen-2026` (totals arithmetically consistent with the one seeded payslip: 3800.00 / 1102.00 / 2698.00, `payPeriodCount: 1`, `verrekendeArbeidskorting: null`, placeholder `loonheffingennummer`) and `gendoc-loonstrook-jansen-2026-05` (`documentType: loonstrook`, `payslipId: "payslip-jansen-2026-05"`, `status: generated`, placeholder templateRef/filePath) — existing seeds untouched.
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey; the Jaaropgaven menu entry, the Jaaropgaven and JaaropgaafDetail pages and the PayslipDetail generate-loonstrook action checked in src/manifest.effective.json
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0 and the `Jaaropgaven` menu entry, both new pages, and the `PayslipDetail` action are present
 

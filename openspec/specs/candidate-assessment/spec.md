@@ -43,6 +43,7 @@ application's status.
 Rows: `dm-vacancy-matching` (humaniq matrix), changelog https://klant.afas.nl/update/profit-8/hrm.
 
 #### Scenario: A colleague fits an open role
+@e2e exclude covered by tests/Unit/Service/VacancyMatchServiceTest.php::testAnEmployeeCountsOnlyCurrentCompetences (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a vacancy requiring competences `loonheffing` and `excel-gevorderd`, and an
   employee holding a current `loonheffing` competence only
 - **WHEN** an HR adviser opens the vacancy's matches
@@ -51,6 +52,7 @@ Rows: `dm-vacancy-matching` (humaniq matrix), changelog https://klant.afas.nl/up
 
 
 #### Scenario: A rejected applicant without consent is not proposed
+@e2e exclude covered by VacancyMatchServiceTest::testARejectedApplicantWithoutConsentIsNotProposed (phpunit)
 - **GIVEN** a rejected applicant who did not opt in to the talent pool
 - **WHEN** the matches are read
 - **THEN** that applicant does not appear
@@ -97,6 +99,7 @@ Rows: `dm-vacancy-matching` (humaniq matrix).
 @e2e exclude The page step is the generic api-call action; what the scenario asserts is the server-side read through filinq, which needs filinq and a CV with text on the instance. `CvProfileReaderTest::testACvFillsAnEmptyProfile` asserts it against filinq's own classes, `ApplicationCvControllerTest::testEachOutcomeHasItsStatus` the answer.
 
 #### Scenario: A profile HR typed is left alone
+@e2e exclude covered by CvProfileReaderTest::testAProfileHrTypedIsLeftAlone (phpunit)
 - **GIVEN** an application whose profile HR filled by hand
 - **WHEN** HR chooses Read CV
 - **THEN** the profile is unchanged

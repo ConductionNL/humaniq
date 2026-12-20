@@ -63,6 +63,7 @@ Rows: `pay-cao-components` (humaniq matrix).
 @e2e exclude the run is server-side; covered by CaoComponentCalculatorTest::testAShiftAllowanceIsAPercentageOfWage and PayrollRunServiceTest::testCaoComponentsArePaidAsWage
 
 #### Scenario: Night hours earn the night premium
+@e2e exclude covered by tests/Unit/Service/CaoComponentCalculatorTest.php::testANightSpanCrossingMidnight (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a verified hourly surcharge of 40% for 00:00 to 06:00 on weekdays, an hourly rate of
   20.00, and an approved entry on a Tuesday from 22:00 to 06:00
 - **WHEN** the run is calculated

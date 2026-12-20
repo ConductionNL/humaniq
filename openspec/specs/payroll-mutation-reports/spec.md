@@ -44,19 +44,17 @@ construct `PayrollCalculator`, read the tax tables, or write any PayrollRun/Pays
 persisted payslips and subtracts, so it cannot drift from the engine.
 
 #### Scenario: An employee present in both runs with a changed gross is classified changed
+@e2e exclude covered by tests/Unit/Service/PayrollMutationServiceTest.php::testWorkedExampleRollsUpToExpectedRunLevelDeltas (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a `from` run with employee A at grossPay 380000 and a `to` run with A at grossPay 400000
 - **WHEN** the diff runs
 - **THEN** A is classified `changed`
 
-@e2e exclude covered by tests/Unit/Service/PayrollMutationServiceTest.php::testWorkedExampleRollsUpToExpectedRunLevelDeltas (phpunit): a pure diff service with no screen of its own
-
 #### Scenario: Employees appearing/disappearing are entered/left
+@e2e exclude covered by tests/Unit/Service/PayrollMutationServiceTest.php::testWorkedExampleRollsUpToExpectedRunLevelDeltas (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a `from` run containing employee B (not in `to`) and a `to` run containing employee C
   (not in `from`)
 - **WHEN** the diff runs
 - **THEN** B is classified `left` and C is classified `entered`
-
-@e2e exclude covered by tests/Unit/Service/PayrollMutationServiceTest.php::testWorkedExampleRollsUpToExpectedRunLevelDeltas (phpunit): a pure diff service with no screen of its own
 
 ### Requirement: The service SHALL compute per-component integer-cents deltas for shared employees (REQ-MUT-002)
 
@@ -67,12 +65,11 @@ mutation line. Subtraction of the already-cents-carrying fields SHALL be exact �
 accumulation and no rounding.
 
 #### Scenario: Gross and employer-cost deltas are exact cents
+@e2e exclude covered by tests/Unit/Service/PayrollMutationServiceTest.php::testWorkedExampleRollsUpToExpectedRunLevelDeltas (emp-a: gross +200.00, employer cost +29.06 from the spec's own figures) and tests/Unit/Service/PayrollMutationServiceTest.php::testPerComponentDeltaIsExactCentsNotFloatDrift (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** employee A `from` (grossPay 380000, werknemersverzekeringen 41914, zvw 23180) and `to`
   (grossPay 400000, werknemersverzekeringen 44000, zvw 24000)
 - **WHEN** the diff runs
 - **THEN** A's grossPay delta is +20000 and A's employer-cost delta is +2906 (68000 − 65094)
-
-@e2e exclude covered by tests/Unit/Service/PayrollMutationServiceTest.php::testPerComponentDeltaIsExactCentsNotFloatDrift and tests/Unit/Service/PayrollMutationServiceTest.php::testWorkedExampleRollsUpToExpectedRunLevelDeltas (phpunit): a pure diff service with no screen of its own
 
 ### Requirement: The service SHALL roll per-employee deltas into run-level totals (REQ-MUT-003)
 
@@ -103,6 +100,7 @@ deltas + counts. `--to <runId>` alone (no `--from`) SHALL auto-resolve the prior
 in `appinfo/info.xml`.
 
 #### Scenario: The command prints entered/left/changed rows and run-level totals
+@e2e exclude covered by tests/Unit/Command/PayrollMutationsCommandTest.php::testReportWithoutPersist (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** two engine-computed runs for administration ADM-001 (2026-02 and 2026-03)
 - **WHEN** `occ humaniq:payroll:mutations --from <feb> --to <mar>` runs
 - **THEN** it prints each employee's classification and headline deltas and the run-level
@@ -120,13 +118,11 @@ duplicate; `required` SHALL include toRunId, toPeriod, administrationId, generat
 SHALL write via OpenRegister's ObjectService (register `hrmq`).
 
 #### Scenario: Regenerating the same run pair updates one report
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/PayrollMutationServiceTest.php (testPersistIsIdempotentPerRunPair) (phpunit)
+@e2e exclude covered by tests/Unit/Service/PayrollMutationServiceTest.php::testPersistIsIdempotentPerRunPair (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a persisted report for `(fromRunId=R1, toRunId=R2)`
 - **WHEN** the report is generated again for the same pair with `--persist`
 - **THEN** the existing report is updated in place and no second `PayrollMutationReport` exists for
   `(R1, R2)`
-
-@e2e exclude covered by tests/Unit/Service/PayrollMutationServiceTest.php::testPersistIsIdempotentPerRunPair (phpunit): a persisting service with no screen of its own
 
 ### Requirement: The service SHALL auto-resolve the prior run and refuse cross-administration diffs (REQ-MUT-006)
 
@@ -137,12 +133,10 @@ refuse the diff if their `administrationId` differ (a cross-administration compa
 — occ: `failed` outcome with a clear message; endpoint: HTTP 400).
 
 #### Scenario: Prior period of the same administration is auto-resolved
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/PayrollMutationServiceTest.php (testPriorRunIsTheFirstLatestEarlierRunOfTheAdministration, testAutoResolvesClosestPriorPeriodOfSameAdministration) (phpunit)
+@e2e exclude covered by tests/Unit/Service/PayrollMutationServiceTest.php::testPriorRunIsTheFirstLatestEarlierRunOfTheAdministration and tests/Unit/Service/PayrollMutationServiceTest.php::testAutoResolvesClosestPriorPeriodOfSameAdministration (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** administration ADM-001 has runs for 2026-01, 2026-02 and 2026-03
 - **WHEN** `humaniq:payroll:mutations --to <2026-03 run>` runs
 - **THEN** the report compares the 2026-02 run against the 2026-03 run
-
-@e2e exclude covered by tests/Unit/Service/PayrollMutationServiceTest.php::testAutoResolvesClosestPriorPeriodOfSameAdministration (phpunit): a diff service with no screen of its own
 
 #### Scenario: A cross-administration pair is refused
 
@@ -160,13 +154,11 @@ persisted report SHALL be null/empty. A first run SHALL be produced and persista
 input, not an error.
 
 #### Scenario: The first run of an administration diffs against nothing
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/PayrollMutationServiceTest.php (testFirstRunHasEveryEmployeeEnteredWithZeroBaseline) (phpunit)
+@e2e exclude covered by tests/Unit/Service/PayrollMutationServiceTest.php::testFirstRunHasEveryEmployeeEnteredWithZeroBaseline (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** administration ADM-050 whose only run is 2026-01 (no earlier period)
 - **WHEN** `humaniq:payroll:mutations --to <2026-01 run> --persist` runs
 - **THEN** every employee is classified `entered` with `before = 0`, `totalWageCostDelta` equals the
   run's gross + employer charges, and the persisted report's `fromRunId` is null
-
-@e2e exclude covered by tests/Unit/Service/PayrollMutationServiceTest.php::testFirstRunHasEveryEmployeeEnteredWithZeroBaseline (phpunit): a diff service with no screen of its own
 
 ### Requirement: Report generation and surfaces SHALL be admin/HR only through ONE guarded endpoint (REQ-MUT-008)
 
@@ -182,12 +174,10 @@ table), both admin-scoped under the Payroll nav group, and a `PayrollRunDetail` 
 `npm run check:manifest` MUST pass.
 
 #### Scenario: A non-admin caller is refused
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Controller/PayrollControllerMutationsGoldenTest.php (testCallerOutsidePayrollIs403BeforeAnyLookup) (phpunit)
+@e2e exclude covered by tests/Unit/Controller/PayrollControllerMutationsGoldenTest.php::testCallerOutsidePayrollIs403BeforeAnyLookup (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an authenticated non-admin/non-HR user
 - **WHEN** they POST `/api/payroll/mutations` with a valid `toRunId`
 - **THEN** the response is 403 and no report is generated or persisted
-
-@e2e exclude covered by tests/Unit/Controller/PayrollControllerContractTest.php::testMutationsRefusesANonPrivilegedCaller (phpunit): an HTTP status on a controller whose register double throws on any call, no screen of its own
 
 #### Scenario: The run page generates a mutation report
 - **GIVEN** an admin on `PayrollRunDetail` for a run with a prior period
@@ -204,9 +194,7 @@ cents deltas, the first-run all-entered path, the idempotent `(fromRunId, toRunI
 same-administration guard.
 
 #### Scenario: The worked-example fixture reproduces the run-level deltas
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/PayrollMutationServiceTest.php (testWorkedExampleRollsUpToExpectedRunLevelDeltas, testFirstRunHasEveryEmployeeEnteredWithZeroBaseline, testPersistIsIdempotentPerRunPair, testCrossAdministrationPairIsRefused) (phpunit)
+@e2e exclude covered by tests/Unit/Service/PayrollMutationServiceTest.php::testWorkedExampleRollsUpToExpectedRunLevelDeltas, ::testFirstRunHasEveryEmployeeEnteredWithZeroBaseline, ::testPersistIsIdempotentPerRunPair and ::testCrossAdministrationPairIsRefused (phpunit): asserted from the declaration or the service, no browser needed
 - **WHEN** `composer test` (or `vendor/bin/phpunit`) runs
 - **THEN** the service test asserts the worked example's exact run-level deltas and per-employee
   classifications, the first-run path, the idempotent upsert and the cross-administration refusal
-
-@e2e exclude covered by tests/Unit/Service/PayrollMutationServiceTest.php::testWorkedExampleRollsUpToExpectedRunLevelDeltas, testFirstRunHasEveryEmployeeEnteredWithZeroBaseline, testPersistIsIdempotentPerRunPair and testCrossAdministrationPairIsRefused (phpunit)

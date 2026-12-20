@@ -122,6 +122,27 @@ class SeedIdempotencyTest extends TestCase {
 	}//end testNoSlugIsSeededTwiceForOneSchema()
 
 	/**
+	 * The four wage tax filings are seeded once each, so a second import
+	 * upserts them by slug and never adds a fifth.
+	 *
+	 * @spec openspec/specs/loonaangifte-filing-lifecycle/spec.md
+	 *
+	 * @return void
+	 */
+	public function testTheFourFilingsAreSeededOnce(): void {
+		$slugs = [];
+		foreach ($this->seedObjects() as $seed) {
+			// The mock register is a separate demo import, not the seed.
+			if (($seed['object']['@self']['schema'] ?? null) === 'LoonaangifteFiling' && $seed['file'] !== 'lib/Settings/humaniq_mock_register.json') {
+				$slugs[] = (string) $seed['object']['@self']['slug'];
+			}
+		}
+
+		self::assertCount(4, $slugs);
+		self::assertSame($slugs, array_values(array_unique($slugs)));
+	}//end testTheFourFilingsAreSeededOnce()
+
+	/**
 	 * The seed objects with one slug, whatever file carries them.
 	 *
 	 * @param string $slug The seed slug.
@@ -152,6 +173,29 @@ class SeedIdempotencyTest extends TestCase {
 		self::assertSame('ReviewCycle', $cycles[0]['@self']['schema']);
 		self::assertSame('open', $cycles[0]['status']);
 	}//end testTheReviewCycleIsSeededOnceAndOpen()
+
+	/**
+	 * The three Asset seeds and the two AssetAssignment seeds are seeded
+	 * once each, under their schema, so a second import finds them again.
+	 *
+	 * @spec openspec/specs/asset-management/spec.md
+	 *
+	 * @return void
+	 */
+	public function testTheAssetsAndAssignmentsAreSeededOnce(): void {
+		$expected = [
+			'asset-laptop-latitude' => 'Asset',
+			'asset-telefoon-fairphone' => 'Asset',
+			'asset-bus-transit' => 'Asset',
+			'assetassignment-visser-bus' => 'AssetAssignment',
+			'assetassignment-jansen-telefoon' => 'AssetAssignment',
+		];
+		foreach ($expected as $slug => $schema) {
+			$seeds = $this->seedsWithSlug($slug);
+			self::assertCount(1, $seeds, $slug . ' is seeded exactly once');
+			self::assertSame($schema, $seeds[0]['@self']['schema']);
+		}
+	}//end testTheAssetsAndAssignmentsAreSeededOnce()
 
 	/**
 	 * The seeded net-pay batch is seeded once and totals the seeded payslip's net pay.
@@ -189,4 +233,82 @@ class SeedIdempotencyTest extends TestCase {
 
 		self::assertGreaterThan(0, $withIban);
 	}//end testSeededEmployeesCarryPlaceholderIbans()
+
+	/**
+	 * The example hierarchy's three units and three placements are seeded
+	 * once each, so a second import upserts them by slug.
+	 *
+	 * @spec openspec/specs/org-chart-basic/spec.md#REQ-ORG-008
+	 *
+	 * @return void
+	 */
+	public function testTheOrgHierarchyIsSeededOnce(): void {
+		$expected = [
+			'OrgUnit' => ['orgunit-directie', 'orgunit-consultancy', 'orgunit-backoffice'],
+			'OrgAssignment' => ['orgassignment-jansen-consultancy', 'orgassignment-devries-backoffice', 'orgassignment-bakker-consultancy'],
+		];
+		foreach ($expected as $schema => $slugs) {
+			foreach ($slugs as $slug) {
+				$found = $this->seedsWithSlug($slug);
+				self::assertCount(1, $found, $slug);
+				self::assertSame($schema, $found[0]['@self']['schema']);
+			}
+		}
+	}//end testTheOrgHierarchyIsSeededOnce()
+
+	/**
+	 * The two approved runs and the three pension filings are seeded once
+	 * each, so a second import upserts them by slug.
+	 *
+	 * @spec openspec/specs/pension-filing-upa-mvp/spec.md#REQ-PFU-007
+	 *
+	 * @return void
+	 */
+	public function testThePensionRunsAndFilingsAreSeededOnce(): void {
+		foreach (['payrollrun-2026-05', 'payrollrun-2026-06'] as $slug) {
+			$runs = $this->seedsWithSlug($slug);
+			self::assertCount(1, $runs, $slug);
+			self::assertSame('PayrollRun', $runs[0]['@self']['schema']);
+			self::assertSame('approved', $runs[0]['status']);
+		}
+
+		foreach (['pensionfiling-2026-05-abp', 'pensionfiling-2026-06-abp', 'pensionfiling-2026-05-spw'] as $slug) {
+			$filings = $this->seedsWithSlug($slug);
+			self::assertCount(1, $filings, $slug);
+			self::assertSame('PensionFiling', $filings[0]['@self']['schema']);
+		}
+	}//end testThePensionRunsAndFilingsAreSeededOnce()
+
+	/**
+	 * The admin login seeds (employee, leave request, payslip, plus the two stamped records) each exist once,
+	 * so a second import upserts them by slug and the admin stamp is never doubled.
+	 *
+	 * @spec openspec/specs/mijn-hr-self-service/spec.md#REQ-MHS-006
+	 *
+	 * @return void
+	 */
+	public function testTheAdminLoginSeedsExistOnceEachAndCarryOneAdminStamp(): void {
+		$expected = [
+			'employee-jansen'          => 'nextcloudUserId',
+			'leave-jansen-zomer'       => 'userId',
+			'payslip-jansen-2026-05'   => 'userId',
+			'timesheet-jansen-2026-05' => 'userId',
+			'expense-jansen-hotel'     => 'userId',
+		];
+		$found    = [];
+
+		foreach ($this->seedObjects() as $seed) {
+			$slug = (string) ($seed['object']['@self']['slug'] ?? '');
+			if ($seed['file'] === 'lib/Settings/humaniq_mock_register.json' || isset($expected[$slug]) === false) {
+				continue;
+			}
+
+			$found[$slug] = (($found[$slug] ?? 0) + 1);
+			self::assertSame('admin', $seed['object'][$expected[$slug]] ?? null, $slug);
+		}
+
+		foreach (array_keys($expected) as $slug) {
+			self::assertSame(1, ($found[$slug] ?? 0), $slug . ' must be seeded exactly once');
+		}
+	}//end testTheAdminLoginSeedsExistOnceEachAndCarryOneAdminStamp()
 }//end class

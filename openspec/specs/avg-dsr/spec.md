@@ -92,10 +92,14 @@ a record still present past its own `retention.archiefactiedatum` (hrmq#99 hole 
 - **WHEN** `occ humaniq:avg:export --employee <employeeNumber> --as-user admin --right inzage` runs
 - **THEN** the output groups matched objects with their `gdprEntities` annotations, and `DsrRequest.right` is `inzage`
 
+@e2e exclude covered by tests/Unit/Service/AvgDsrServiceTest.php::testInzageGroupsAnnotationsAndPortabiliteitFlattensTheSameObjects (phpunit): the export of an occ command, no screen of its own
+
 #### Scenario: Portabiliteit renders the same objects as a structured export
 - **GIVEN** the same employee and matched objects
 - **WHEN** `occ humaniq:avg:export --employee <employeeNumber> --as-user admin --right portabiliteit` runs
 - **THEN** the output is a single flattened structured document containing every object `findSubjectData()` returned, and `Gdpr\DataSubjectRequestService::findSubjectData()` is invoked exactly once for this request
+
+@e2e exclude covered by tests/Unit/Service/AvgDsrServiceTest.php::testInzageGroupsAnnotationsAndPortabiliteitFlattensTheSameObjects (phpunit): the export of an occ command, no screen of its own
 
 ### Requirement: An authenticated session SHALL back every guarded-service call; an unprivileged caller SHALL receive a controlled error, never a silent skip or an uncaught throw (REQ-DSR-004)
 
@@ -161,11 +165,10 @@ _(Revised hrmq#99, consume-not-rebuild correction: the original design computed 
 - **THEN** the eligible object is pseudonymised by the guarded service's `erase()`, the Payslip is untouched and reported as held, and the outcome's `erased` and `retained` lists both name their respective objects — neither is silently omitted
 
 #### Scenario: No active hold uses the guarded service's own single-pass erase
+@e2e exclude covered by AvgDsrServiceTest::testNothingHeldReportsAnEmptyRetainedList (one non-dry-run erase() call, retained empty) (phpunit)
 - **GIVEN** an employee with matched objects, none of which carry an active legal hold or an immutable archival status
 - **WHEN** the erase executes
 - **THEN** `AvgDsrService` calls `Gdpr\DataSubjectRequestService::erase()` once for the whole subject, and the outcome's `retained` list is empty
-
-@e2e exclude covered by tests/Unit/Service/AvgDsrServiceTest.php::testNothingHeldReportsAnEmptyRetainedList (phpunit): a service over the guarded GDPR service, no screen of its own
 
 ### Requirement: Erasure SHALL always preview before any write, and execution SHALL require an explicit confirmation tied to that preview (REQ-DSR-006)
 
@@ -197,11 +200,10 @@ _(Revised hrmq#99: `Gdpr\DataSubjectRequestService::rectify(string $objectIdenti
 `AvgDsrService::rectifySubjectObject()` SHALL call `Gdpr\DataSubjectRequestService::rectify()` directly for the named object identifier and change set, SHALL NOT apply the legal-hold guard of REQ-DSR-005 (a correction does not remove data; only an immutable archival status blocks it, per the guarded service's own `rectify()`), and SHALL record only the changed field names, never before/after PII values, on `DsrRequest.outcomeSummary`.
 
 #### Scenario: A rectification updates the object and records only field names
+@e2e exclude covered by AvgDsrServiceTest::testRectifyCallsGuardedRectifyWithIdentifierDirectly (guarded rectify on the Employee, status voldaan, outcomeSummary names lastName and not the value) and AvgDsrRectifyCommandOutcomesTest::testRectificationListsTheChangedFields (phpunit)
 - **GIVEN** an `Employee` with a misspelled `lastName`
 - **WHEN** `occ humaniq:avg:rectify --employee E1 --as-user admin --changes '{"lastName":"Corrected"}'` runs
 - **THEN** the `Employee` object's `lastName` is updated, `DsrRequest.status` becomes `voldaan`, and `outcomeSummary` names `lastName` as changed without recording the old or new value
-
-@e2e exclude covered by tests/Unit/Service/AvgDsrServiceTest.php::testRectifyCallsGuardedRectifyWithIdentifierDirectly (phpunit): a service over the guarded GDPR service, no screen of its own
 
 #### Scenario: A failed rectification is reported, not silently dropped
 
@@ -222,6 +224,7 @@ humaniq SHALL expose `occ humaniq:avg:export`, `occ humaniq:avg:erase`, and `occ
 @e2e exclude covered by tests/Unit/Command/AvgDsrCommandRegistrationTest.php::testAllThreeCommandsAreRegisteredAndRequireAsUser (phpunit): a service or occ command with no screen of its own
 
 #### Scenario: The manifest surface wires guarded actions, not a lifecycle widget
+@e2e exclude covered by tests/Unit/Manifest/PageWiringManifestTest.php::testTheDsrPageWiresGuardedActionsNotALifecycleWidget (phpunit): every DsrRequestDetail header action is an api-call to /apps/humaniq/api/dsr/*, and the page config carries no lifecycleActions outside its _note
 - **GIVEN** `src/manifest.json`'s `DsrRequestDetail` page
 - **WHEN** the page renders for an admin caller
 - **THEN** its transition actions are `api-call` page actions targeting `/api/dsr/*` endpoints, and no `lifecycleActions` widget is present

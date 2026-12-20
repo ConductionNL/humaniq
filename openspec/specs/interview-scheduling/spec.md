@@ -44,6 +44,7 @@ A configured shared calendar SHALL be the sync target, resolved duck-typed.
 `SettingsService` exposes `getInterviewCalendarPrincipal()` (app-config key `interview_calendar_principal`) and `getInterviewCalendarUri()` (key `interview_calendar_uri`), both defaulting to the empty string and kept separate from `leave_calendar_principal`/`leave_calendar_uri` so interviews and absence can target different shared calendars. `InterviewCalendarService` reaches the CalDAV store exclusively through a duck-typed, container-resolved `OCA\DAV\CalDAV\CalDavBackend` (string class name, try/catch, `method_exists` probes) — the same investigated OCP surface that blocks `leave-calendar-nc` (create-only, rejects duplicate UIDs on NC 28-34) blocks an idempotent interview upsert too, and OpenRegister's `CalendarLinkService::createAndLinkEvent()` is rejected as the sync path because it resolves the target calendar from the acting user's own session, never a configured shared calendar.
 
 #### Scenario: Dedicated config keys are independent of the leave calendar
+@e2e exclude covered by InterviewCalendarServiceTest::testTheLeaveCalendarKeysDoNotConfigureTheInterviewSync (leave keys set, interview keys unset, the real service through InterviewCalendarSyncCommand) (phpunit)
 - **GIVEN** `leave_calendar_principal`/`leave_calendar_uri` are configured to a company-wide absence calendar
 - **AND** `interview_calendar_principal`/`interview_calendar_uri` are unset
 - **WHEN** `occ humaniq:interview:sync` runs
@@ -134,11 +135,10 @@ Availability is duck-typed per run: `OCA\DAV\CalDAV\CalDavBackend` resolvable fr
 - **THEN** the command exits `0`, reports `skipped-no-calendar`, and no calendar object is created, updated, or deleted
 
 #### Scenario: Misconfigured calendar URI
+@e2e exclude covered by InterviewCalendarServiceTest::testTheCommandSkipsCleanlyOnAMisconfiguredCalendar (exit 0, skipped-no-calendar naming the URI and principal) (phpunit)
 - **GIVEN** `interview_calendar_uri` pointing at a calendar that does not exist on the configured principal
 - **WHEN** `occ humaniq:interview:sync` runs
 - **THEN** the command exits `0`, reports `skipped-no-calendar` with the unresolved principal/URI, and throws no exception
-
-@e2e exclude covered by tests/Unit/Service/InterviewCalendarServiceTest.php::testMisconfiguredCalendarUriSkipsCleanly and tests/Unit/Command/OutcomeCommandsTest.php::testCalendarSyncs (phpunit): the service ends skipped-no-calendar with nothing created, the command exits 0 on a skipped outcome, no screen of its own
 
 ### Requirement: An occ command SHALL mirror the leave-calendar sync trigger (REQ-INTV-007)
 
@@ -154,11 +154,10 @@ An occ command SHALL mirror the leave-calendar sync trigger.
 @e2e exclude covered by tests/Unit/Service/InterviewCalendarServiceTest.php::testBoundedSyncOnlyUpsertsInterviewsStartingOnOrAfterFrom (phpunit): a declaration or calendar sync rule with no screen of its own
 
 #### Scenario: Failure surfaces in the exit code
+@e2e exclude covered by InterviewCalendarServiceTest::testAFailedInterviewMakesTheCommandExitOne (phpunit)
 - **GIVEN** a configured calendar where the backend write throws for one Interview
 - **WHEN** the command runs
 - **THEN** that Interview's line shows `failed` with the error message and the command exits `1`
-
-@e2e exclude covered by tests/Unit/Service/InterviewCalendarServiceTest.php::testFailureSurfacesInTheOutcomeStatus and tests/Unit/Command/OutcomeCommandsTest.php::testCalendarSyncs (phpunit): the failed outcome carries the error message and the command exits 1, no screen of its own
 
 ### Requirement: A guarded manifest action SHALL trigger a single-Interview sync (REQ-INTV-008)
 
@@ -191,6 +190,7 @@ Interview pages SHALL nest under the existing recruiting menu group.
 - **THEN** it lists `Onboardings`, `Vacatures`, `Sollicitaties`, an Interview entry, and `Offboardings`, with no new top-level menu item added anywhere else
 
 #### Scenario: An Application's interview rounds are reachable from its detail page
+@e2e exclude covered by tests/Unit/Manifest/PageWiringManifestTest.php::testAnApplicationListsItsInterviewRoundsWithARowLinkToTheDetail (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an Application with two Interview objects referencing it
 - **WHEN** its detail page is opened
 - **THEN** both Interviews appear in the "Gesprekken" list widget, each linking to its own InterviewDetail page
@@ -215,6 +215,7 @@ Rows: `hir-interview-scheduling` (humaniq matrix).
 @e2e exclude Delivery into another user's calendar runs in the dav app's scheduling plugin on a live instance, which the e2e instance does not set up with mail addresses for its users. The ATTENDEE lines and the scheduling-aware create are asserted in tests/Unit/Service/InterviewAttendeesTest.php and tests/Unit/Service/InterviewSchedulingSyncTest.php.
 
 #### Scenario: Moving the interview moves it for every interviewer
+@e2e exclude Delivery into each interviewer's calendar runs in the dav app's scheduling plugin on a live instance; the replace-and-resend with a higher SEQUENCE to every attendee is covered by tests/Unit/Service/InterviewSchedulingSyncTest.php::testMovingTheInterviewReplacesTheStoredCopyAndSendsTheNewTimeWithAHigherSequence (phpunit)
 - **GIVEN** the Interview above has reached both calendars
 - **WHEN** HR changes `scheduledStart` and the sync runs again
 - **THEN** both interviewers' calendars show the new time and neither shows the old one

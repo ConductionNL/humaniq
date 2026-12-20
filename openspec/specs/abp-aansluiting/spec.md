@@ -46,11 +46,13 @@ Administration schema is modeled in humaniq, was corrected to reflect the
 shipped `multi-administratie` `Administration` schema.
 
 #### Scenario: An administratie is marked ABP-obligated
+@e2e exclude covered by tests/Unit/Standards/NlAbpSeedAuditTest.php::testTheObligationIsAStoredFlag (phpunit): asserted from the declaration, no browser needed
 - **GIVEN** an `Administration` row with `abpAansluitingsplichtig` unset (default `false`)
 - **WHEN** an admin sets `abpAansluitingsplichtig: true`
 - **THEN** the row persists the flag and no other field on `Administration` is affected
 
 #### Scenario: The flag is never auto-derived
+@e2e exclude covered by tests/Unit/Settings/AbpFlagNotDerivedTest.php::testTheFlagIsNeverAutoDerived (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an `Administration` row whose linked contracts reference an overheid-sector CAO
 - **WHEN** the row is read
 - **THEN** `abpAansluitingsplichtig` remains whatever an admin explicitly set — no automatic derivation from the CAO or any other field occurs
@@ -95,37 +97,31 @@ the run's own `(period, administrationId)` pair is absent from
 `abpFiledPeriodsByAdministrationId`.
 
 #### Scenario: An obligated administratie's unfiled period is flagged
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAbpChecksTest.php::testViolatedWhenObligatedAdministratieHasNoOwnAbpFiling and tests/Unit/Standards/Checks/NlAbpChecksTest.php::testRealRuleEngineFlagsTheObligatedUnfiledRun (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an NL `PayrollRun` in status `approved`, `administrationId: "ADM-003"`, period `"2026-06"`, where `Administration` `ADM-003` has `abpAansluitingsplichtig: true` and no `PensionFiling` with `fund: "abp"` exists for `("2026-06", "ADM-003")`
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** a `nl-abp-fund-required` violation is reported for that run
 
-@e2e exclude covered by tests/Unit/Standards/Checks/NlAbpChecksTest.php::testViolatedWhenObligatedAdministratieHasNoOwnAbpFiling and tests/Unit/Standards/Checks/NlAbpChecksTest.php::testRealRuleEngineFlagsTheObligatedUnfiledRun (phpunit): the audit rule runs on a payroll run array, no screen of its own
-
 #### Scenario: A non-obligated administratie never violates
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAbpChecksTest.php (testVacuousWhenAdministratieIsNotObligated) (phpunit)
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAbpChecksTest.php::testVacuousWhenAdministratieIsNotObligated and tests/Unit/Standards/Checks/NlAbpChecksTest.php::testVacuousWhenAdministrationIdDoesNotResolve (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an NL `PayrollRun` in status `approved` whose `administrationId` resolves to an `Administration` with `abpAansluitingsplichtig: false` (or absent)
 - **WHEN** the audit runs
 - **THEN** no `nl-abp-fund-required` violation is reported for that run, regardless of whether an ABP `PensionFiling` exists
 
-@e2e exclude covered by tests/Unit/Standards/Checks/NlAbpChecksTest.php::testVacuousWhenAdministratieIsNotObligated (phpunit): the audit rule runs on a payroll run array, no screen of its own
-
 #### Scenario: An obligated administratie with its own ABP filing passes
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAbpChecksTest.php (testSatisfiedWhenObligatedAdministratieHasItsOwnAbpFiling, testRealRuleEngineStaysCleanForTheObligatedFiledRun) (phpunit)
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAbpChecksTest.php::testSatisfiedWhenObligatedAdministratieHasItsOwnAbpFiling and tests/Unit/Standards/Checks/NlAbpChecksTest.php::testRealRuleEngineStaysCleanForTheObligatedFiledRun (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an NL `PayrollRun` in status `approved`, `administrationId: "ADM-001"` (`abpAansluitingsplichtig: true`), whose period has a `fund: "abp"` `PensionFiling` scoped to `ADM-001`
 - **WHEN** the audit runs
 - **THEN** no `nl-abp-fund-required` violation is reported for that run
 
-@e2e exclude covered by tests/Unit/Standards/Checks/NlAbpChecksTest.php::testSatisfiedWhenObligatedAdministratieHasItsOwnAbpFiling and tests/Unit/Standards/Checks/NlAbpChecksTest.php::testRealRuleEngineStaysCleanForTheObligatedFiledRun (phpunit): the audit rule runs on a payroll run array, no screen of its own
-
 #### Scenario: A draft run is out of scope
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAbpChecksTest.php (testVacuousForDraftRun) (phpunit)
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAbpChecksTest.php::testVacuousForDraftRun (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an NL `PayrollRun` in status `draft` belonging to an `abpAansluitingsplichtig` administratie
 - **WHEN** the audit runs
 - **THEN** no `nl-abp-fund-required` violation is reported for it
 
-@e2e exclude covered by tests/Unit/Standards/Checks/NlAbpChecksTest.php::testVacuousForDraftRun (phpunit): the audit rule runs on a payroll run array, no screen of its own
-
 #### Scenario: The global fund-blind rule stays silent for the same run the new rule flags
+@e2e exclude covered by tests/Unit/Standards/NlAbpSeedAuditTest.php::testTheFundBlindRuleStaysSilentWhereTheAbpRuleFlags (phpunit): the seeded ADM-003 run through the real context indexer and rule engine, no browser needed
 - **GIVEN** the `ADM-003` run from the first scenario, whose period `"2026-06"` already has a global `fund: "abp"` filing from `ADM-001` (a different administratie)
 - **WHEN** the audit runs
 - **THEN** `nl-upa-monthly-completeness` reports no violation for the `ADM-003` run (the period is globally filed), while `nl-abp-fund-required` still reports its violation (the `ADM-003` administratie itself never filed) — demonstrating the two rules are not redundant

@@ -62,6 +62,13 @@ class FlexContractControllerTest extends TestCase {
 	private array $readable = [];
 
 	/**
+	 * The time entries the gateway serves, or null for the two-week default.
+	 *
+	 * @var array<int, array<string, mixed>>|null
+	 */
+	private ?array $entries = null;
+
+	/**
 	 * Build the controller for a caller.
 	 *
 	 * @param bool $isHr Whether the caller is in the HR group.
@@ -93,7 +100,7 @@ class FlexContractControllerTest extends TestCase {
 			}
 		);
 		$gateway->method('loadAll')->willReturn(
-			[
+			$this->entries ?? [
 				['employeeId' => 'emp-o', 'timesheetId' => 'ts-ok', 'date' => '2026-01-05', 'hours' => 14],
 				['employeeId' => 'emp-o', 'timesheetId' => 'ts-ok', 'date' => '2026-01-12', 'hours' => 14],
 			]
@@ -186,6 +193,30 @@ class FlexContractControllerTest extends TestCase {
 		self::assertInstanceOf(DataDisplayResponse::class, $csv);
 		self::assertStringContainsString('"Ahmed El Idrissi","E-77","2026-01-05","2026-01-18","28","14",', $csv->render());
 	}//end testHrReadsTheOnCallAverageAndTheCsvCarriesIt()
+
+	/**
+	 * Twelve months of approved hours averaging 18 a week: the overview row
+	 * for the last twelve months reads 18 hours per week, and the CSV export
+	 * carries the same figure (flex-contract-rules, 'HR reads the average for
+	 * the offer').
+	 *
+	 * @return void
+	 */
+	public function testTwelveMonthsAverageEighteenInTheOverviewAndTheCsv(): void {
+		$monday = new \DateTimeImmutable('2025-09-01');
+		$this->entries = [];
+		for ($week = 0; $week < 52; $week++) {
+			$this->entries[] = ['employeeId' => 'emp-o', 'timesheetId' => 'ts-ok', 'date' => $monday->modify('+' . $week . ' weeks')->format('Y-m-d'), 'hours' => 18];
+		}
+
+		$rows = $this->controller()->onCallAverages('2025-09-01', '2026-08-30')->getData()['rows'];
+		self::assertCount(1, $rows);
+		self::assertSame('Ahmed El Idrissi', $rows[0]['name']);
+		self::assertSame(18.0, $rows[0]['hoursPerWeek']);
+
+		$csv = $this->controller()->onCallAverages('2025-09-01', '2026-08-30', 'csv')->render();
+		self::assertStringContainsString('"Ahmed El Idrissi","E-77","2025-09-01","2026-08-30","936","18",', $csv);
+	}//end testTwelveMonthsAverageEighteenInTheOverviewAndTheCsv()
 
 	/**
 	 * Outside HR the overview is refused; a bad window is a 400.

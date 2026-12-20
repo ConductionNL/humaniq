@@ -174,6 +174,7 @@ The switch lives under `Configuratie › Administraties` (a switcher SFC backed 
   `administrationId`-scoped widgets today).
 
 #### Scenario: The switcher sits under Configuratie
+@e2e exclude covered by tests/Unit/Settings/AdministrationModeDeclarationTest.php::testTheSwitcherSitsUnderConfiguratie (phpunit): asserted from the declaration or the service, no browser needed
 - **WHEN** the effective manifest's menu is read
 - **THEN** `Administraties` is a child of `ConfiguratieGroup` and opens the `AdministrationSwitcher` page at `/configuratie/administraties`
 - **AND** no top-level menu entry exists for it
@@ -240,11 +241,13 @@ vocabulary paired between producer and consumer, dispatched by literal name and
 not by slug.
 
 #### Scenario: Every mapped rename reaches every descriptor
+@e2e exclude covered by MigrateSchemaSlugTest::testEveryMappedRenameReachesTheDescriptorsAndTheRegister (phpunit)
 
 - **WHEN** the slug map is compared against the descriptors and the register list
 - **THEN** each new slug is declared and listed, and no old slug remains.
 
 #### Scenario: The HR view points at its owner
+@e2e exclude covered by tests/Unit/Settings/AdministrationModeDeclarationTest.php::testTheHrViewPointsAtItsOwner (phpunit): asserted from the declaration or the service, no browser needed
 
 - **WHEN** the merged fragment is read
 - **THEN** `hrAdministration` carries an `administration` property.

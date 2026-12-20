@@ -51,6 +51,7 @@ denormalized copy of `Employee.isDga`, so downstream consumers see why werknemer
 read zero.
 
 #### Scenario: The DGA anchor reproduces the hand-computed figures with werknemersverzekeringen zeroed and netto unchanged
+@e2e exclude covered by PayrollCalculatorTest::testDgaAnchorZeroesWerknemersverzekeringenAndLeavesNettoUnchanged (phpunit)
 - **GIVEN** the anchor input €3.800,00 monthly, wit, korting applied, below AOW, Awf low, Aof
   laag, Whk 1,52, the `nl-2026` tables, and `verzekeringsplichtig: false` (a DGA)
 - **WHEN** `calculate()` runs
@@ -61,16 +62,13 @@ read zero.
   anchor's `loonheffing`/`nettoPay` (nettoPay never reduces for werknemersverzekeringen in this
   engine, so it does not change for a DGA either)
 
-@e2e exclude covered by tests/Unit/Payroll/PayrollCalculatorTest.php::testDgaAnchorZeroesWerknemersverzekeringenAndLeavesNettoUnchanged (phpunit): a pure calculator with no screen of its own
-
 #### Scenario: The default (non-DGA) path is unchanged
+@e2e exclude covered by PayrollCalculatorTest::testVerzekeringsplichtigTrueReproducesThePreExistingAnchorUnchanged (phpunit)
 - **GIVEN** the same €3.800,00 anchor input with `verzekeringsplichtig: true` (the default,
   omitted `isDga`)
 - **WHEN** `calculate()` runs
 - **THEN** every component matches the pre-existing `payroll-core-engine` anchor exactly:
   `werknemersverzekeringen` €419,14, `employerCharges` €650,94, `nettoPay` €3.081,17
-
-@e2e exclude covered by tests/Unit/Payroll/PayrollCalculatorTest.php::testVerzekeringsplichtigTrueReproducesThePreExistingAnchorUnchanged (phpunit): a pure calculator with no screen of its own
 
 ### Requirement: Employer charges SHALL reflect zero Awf/Aof/Wko/Whk employer premiums for a DGA (REQ-DGA-002)
 
@@ -81,13 +79,12 @@ Roll-up totals (`PayrollRun.totalEmployerCharges`) computed by `PayrollRunServic
 this reduced figure across a run containing DGA and non-DGA employees.
 
 #### Scenario: A run mixing a DGA and a regular employee totals correctly
+@e2e exclude covered by PayrollRunServiceTest::testMixedDgaAndRegularEmployeeRunTotalsCorrectly (totalEmployerCharges 882.74, equal nettoPay) (phpunit)
 - **GIVEN** a draft run with one DGA employee (the DGA anchor) and one regular employee (the
   non-DGA anchor), both €3.800,00 gross
 - **WHEN** the run is generated
 - **THEN** `totalEmployerCharges` equals €231,80 (DGA) + €650,94 (regular) = €882,74, and neither
   payslip's `nettoPay` differs from the other's per-employee equivalent gross-only calculation
-
-@e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testMixedDgaAndRegularEmployeeRunTotalsCorrectly (phpunit): a pure run calculation with no screen of its own
 
 ### Requirement: The 2026 gebruikelijkloon norm SHALL be shipped as versioned, sourced table data (REQ-DGA-003)
 
@@ -97,6 +94,7 @@ this reduced figure across a run containing DGA and non-DGA employees.
 `euroToCents()` pattern as `zvw()`/`wml()`.
 
 #### Scenario: The getter returns the sourced 2026 figure in cents
+@e2e exclude covered by TaxTablesAccessorsTest::testTheShippedGebruikelijkloonNormIs58000Euro (phpunit)
 - **GIVEN** `TaxTables::load('nl-2026')`
 - **WHEN** `gebruikelijkloon()` is called
 - **THEN** `jaarnormCents` is `5800000` (€58.000,00)
@@ -119,18 +117,16 @@ when `grossMonthlySalary × 12` is at least the loaded tables' `gebruikelijkloon
 - **THEN** an `nl-gebruikelijkloon-norm` violation is reported for that employee
 
 #### Scenario: A below-norm DGA with a justification on file passes
+@e2e exclude covered by NlDgaChecksTest::testBelowNormDgaWithJustificationPasses and ::testRealRuleEngineIsSilentWhenJustified (phpunit)
 - **GIVEN** the same below-norm DGA with `gebruikelijkloonJustification` set to a non-empty value
 - **WHEN** the RuleEngine audits the corpus
 - **THEN** no `nl-gebruikelijkloon-norm` violation is reported for that employee
 
-@e2e exclude covered by tests/Unit/Standards/Checks/NlDgaChecksTest.php::testBelowNormDgaWithJustificationPasses (phpunit): the audit rule runs on an employee array, no screen of its own
-
 #### Scenario: A non-DGA employee is out of scope regardless of salary
+@e2e exclude covered by NlDgaChecksTest::testNonDgaEmployeeIsVacuousRegardlessOfSalary (phpunit)
 - **GIVEN** an `Employee` with `isDga: false` (or absent) and `grossMonthlySalary: 1500.00`
 - **WHEN** the RuleEngine audits the corpus
 - **THEN** no `nl-gebruikelijkloon-norm` violation is reported for that employee
-
-@e2e exclude covered by tests/Unit/Standards/Checks/NlDgaChecksTest.php::testNonDgaEmployeeIsVacuousRegardlessOfSalary (phpunit): the audit rule runs on an employee array, no screen of its own
 
 ## Non-Goals (named follow-ups)
 

@@ -21,6 +21,7 @@ service, listener, controller) MUST NOT be ported.
 **Feature tier**: MVP
 
 #### Scenario: Employee submits a draft expense claim
+@e2e exclude covered by ExpenseLifecycleDeclarationTest::testADraftClaimSubmitsAndIsStamped (phpunit)
 
 - GIVEN an `Expense` in state `draft`
 - WHEN the employee applies the `submit` transition
@@ -28,6 +29,7 @@ service, listener, controller) MUST NOT be ported.
 - AND `submittedAt` MUST record the submission timestamp
 
 #### Scenario: An approved claim is reimbursed
+@e2e exclude covered by tests/Unit/Settings/ExpenseLifecycleEdgesTest.php::testReimburseIsOnlyReachableFromApproved and tests/Unit/Service/PayrollExpenseFoldServiceTest.php::testApprovingTheRunMarksItsClaimsReimbursedOnce (reimbursedAt stamped) (phpunit): asserted from the declaration or the service, no browser needed
 
 - GIVEN an `Expense` in state `approved`
 - WHEN the `reimburse` transition is applied
@@ -35,8 +37,7 @@ service, listener, controller) MUST NOT be ported.
 - AND `reimbursedAt` MUST record the payout timestamp
 
 #### Scenario: Reimburse is only reachable from approved
-
-@e2e exclude covered by tests/Unit/Settings/ExpenseLifecycleDeclarationTest.php::testReimburseIsOnlyReachableFromApproved (phpunit): an edge the register does not declare is a transition OpenRegister refuses, no screen of its own
+@e2e exclude covered by ExpenseLifecycleDeclarationTest::testReimburseIsOnlyReachableFromApproved (phpunit)
 
 - GIVEN an `Expense` in state `submitted`
 - WHEN the `reimburse` transition is attempted (which requires state `approved`)
@@ -53,8 +54,7 @@ timesheet feature uses — which denies the transition when the acting user equa
 **Feature tier**: MVP
 
 #### Scenario: An employee cannot approve their own expense claim
-
-@e2e exclude covered by tests/Unit/Settings/ExpenseLifecycleDeclarationTest.php::testApproveAndRejectRequireTheSeparationOfDutiesGuard and tests/Unit/Lifecycle/NoSelfApprovalGuardTest.php::testDeniesWhenTheClaimantsAccountIsTheActingUser and testDeniesSelfRejectionToo (phpunit): approve and reject require the guard, and the guard denies the claimant, no screen of its own
+@e2e exclude covered by ExpenseLifecycleDeclarationTest::testAnEmployeeCannotDecideTheirOwnClaim (approve and reject) (phpunit)
 
 - GIVEN an `Expense` in state `submitted` whose `employeeId` is employee A
 - WHEN employee A applies the `approve` (or `reject`) transition
@@ -62,6 +62,7 @@ timesheet feature uses — which denies the transition when the acting user equa
 - AND the claim MUST remain in state `submitted`
 
 #### Scenario: A manager approves another employee's expense claim
+@e2e exclude covered by ExpenseLifecycleDeclarationTest::testAManagerApprovesAnotherEmployeesClaim (phpunit)
 
 - GIVEN an `Expense` in state `submitted` whose `employeeId` is employee A
 - WHEN a different user (manager B) applies the `approve` transition

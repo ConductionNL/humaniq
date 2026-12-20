@@ -44,13 +44,14 @@ Payslip. It SHALL add no tax logic: the calculator, its input/result value objec
 consumed unchanged.
 
 #### Scenario: Computing a simulation writes no object
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/ProformaPayslipServiceTest.php (testAnchorInputReproducesTheEngineNetExactly, testConstructorDeclaresNoObjectServiceDependency) (phpunit)
+@e2e exclude covered by tests/Unit/Service/ProformaPayslipServiceTest.php::testConstructorDeclaresNoObjectServiceDependency and tests/Unit/Service/ProformaPayslipServiceTest.php::testTheFullBreakdownMatchesTheGolden (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a proforma request for €3.800,00 wit, below AOW, period 2026-02
 - **WHEN** the service computes the breakdown
 - **THEN** the full gross-to-net breakdown is returned AND no Employee, EmploymentContract, PayrollRun
   or Payslip is created and no ObjectService write occurs (the register object count is unchanged)
 
 #### Scenario: The service is a thin reuse of the engine, not new tax logic
+@e2e exclude covered by tests/Unit/Service/ProformaPayslipServiceTest.php::testSimulateIsStatelessAndDeterministic and tests/Unit/Service/ProformaPayslipServiceTest.php::testAnchorInputReproducesTheEngineNetExactly (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** the same input twice
 - **WHEN** `simulate()` runs
 - **THEN** it returns identical figures both times (stateless, deterministic) and every figure comes
@@ -69,6 +70,7 @@ return HTTP 400 with a clear Dutch message. No `runId` is accepted and no object
 or written.
 
 #### Scenario: A valid request returns the complete breakdown
+@e2e exclude covered by tests/Unit/Controller/PayrollControllerProformaTest.php::testAuthorizedCallerReceivesTheFullBreakdown (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an authorized HR caller posts `{gross: 3800, table: "wit", period: "2026-02"}`
 - **WHEN** `POST /api/payroll/proforma` is handled
 - **THEN** the JSON response contains loonheffing, arbeidskorting, volksverzekeringen, zvw,
@@ -76,6 +78,7 @@ or written.
   persisted
 
 #### Scenario: Malformed input is refused
+@e2e exclude covered by tests/Unit/Controller/PayrollControllerProformaTest.php::testMalformedGrossReturns400 (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an authorized caller posts `{gross: "n/a"}`
 - **WHEN** the endpoint is handled
 - **THEN** the response is HTTP 400 with a Dutch validation message and nothing is computed or persisted
@@ -91,12 +94,11 @@ vakantiegeldreservering, netto, applied rate). It SHALL persist nothing and SHAL
 browser and no DB access.
 
 #### Scenario: The command prints the anchor breakdown
+@e2e exclude covered by tests/Unit/Command/PayrollRunAndProformaCommandsTest.php::testTheAnchorPrintsTheEngineNet (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** `occ humaniq:payroll:proforma --gross 3800 --table wit --period 2026-02`
 - **WHEN** the command runs
 - **THEN** it prints netto €3.081,17 (the engine anchor) and exits 0, and the register object count is
   unchanged
-
-@e2e exclude covered by tests/Unit/Command/ProformaPayslipCommandAnchorTest.php::testTheAnchorFlagsPrintTheEngineNetto (phpunit): an occ command over the real service, no screen of its own
 
 ### Requirement: The proforma surface SHALL be RBAC-gated and collapse to 404 for non-HR callers (REQ-PRO-004)
 
@@ -109,20 +111,16 @@ the simulator surface is never leaked. The probe SHALL be read-only (it reads no
 and SHALL write nothing.
 
 #### Scenario: A non-HR caller cannot reach the engine
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Controller/PayrollControllerProformaTest.php (testUnauthorizedCallerReceives404) (phpunit)
+@e2e exclude covered by tests/Unit/Controller/PayrollControllerProformaTest.php::testUnauthorizedCallerReceives404 (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an authenticated user whose RBAC cannot resolve the humaniq payroll register
 - **WHEN** they POST `/api/payroll/proforma`
 - **THEN** the response is HTTP 404 and no calculation or write occurs
 
-@e2e exclude covered by tests/Unit/Controller/PayrollControllerProformaTest.php::testUnauthorizedCallerReceives404 (phpunit): an HTTP status on a controller, no screen of its own
-
 #### Scenario: An HR caller reaches the simulation
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Controller/PayrollControllerProformaTest.php (testAuthorizedCallerReceivesTheFullBreakdown) (phpunit)
+@e2e exclude covered by tests/Unit/Controller/PayrollControllerProformaTest.php::testAuthorizedCallerReceivesTheFullBreakdown (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an HR/admin caller whose RBAC can see payroll records
 - **WHEN** they POST a valid proforma request
 - **THEN** the RBAC gate passes and the breakdown is returned
-
-@e2e exclude covered by tests/Unit/Controller/PayrollControllerProformaTest.php::testAuthorizedCallerReceivesTheFullBreakdown (phpunit): an HTTP response on a controller, no screen of its own
 
 ### Requirement: A manifest "Simuleer loonstrook" surface SHALL expose the simulator and document the live-compute constraint (REQ-PRO-005)
 
@@ -136,6 +134,7 @@ open-form and api-call cannot express it). The page SHALL reference no new schem
 write. `npm run check:manifest` MUST pass.
 
 #### Scenario: The custom page documents why it is not declarative
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey; checked in src/manifest.effective.json: ProformaPayslip is type custom and its _note says open-form persists and api-call cannot gather hypothetical inputs nor render the breakdown
 - **WHEN** `src/manifest.json` is validated after this change
 - **THEN** a `type: custom` `ProformaPayslip` page exists with a `_note` stating that open-form persists
   and api-call cannot gather hypothetical inputs / render a breakdown, and `npm run check:manifest`
@@ -159,29 +158,24 @@ fast-follow) — adding no new tax logic. Given the anchor input, the proforma S
 `payroll-core-engine` figures exactly.
 
 #### Scenario: The anchor input reproduces the engine's net
+@e2e exclude covered by tests/Unit/Service/ProformaPayslipServiceTest.php::testAnchorInputReproducesTheEngineNetExactly (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a proforma request `{gross: 3800, table: "wit", loonheffingskorting: true, dateOfBirth:
   (below-AOW), parttime: 1.0, bijzonder: 0, period: "2026-02", aof: "laag", whk: 1.52}`
 - **WHEN** `simulate()` runs against `nl-2026`
 - **THEN** loonheffing is €718,83, arbeidskorting €473,75, zvw €231,80, werknemersverzekeringen
   €419,14, vakantiegeldReserved €304,00 and nettoPay is **€3.081,17** (the engine design.md D2 anchor)
 
-@e2e exclude covered by tests/Unit/Service/ProformaPayslipServiceTest.php::testAnchorInputReproducesTheEngineNetExactly (phpunit): a pure service with no screen of its own
-
 #### Scenario: A part-time factor scales the gross before the same chain
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/ProformaPayslipServiceTest.php (testParttimeFactorScalesGrossBeforeTheSameChain) (phpunit)
+@e2e exclude covered by tests/Unit/Service/ProformaPayslipServiceTest.php::testParttimeFactorScalesGrossBeforeTheSameChain (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** the anchor input with `parttime: 0.5`
 - **WHEN** `simulate()` runs
 - **THEN** the `CalculationInput.grossMonthlySalaryCents` is €1.900,00 and the breakdown is that of a
   €1.900 wit monthly wage on `nl-2026` (no new tax logic, just a scaled gross)
 
-@e2e exclude covered by tests/Unit/Service/ProformaPayslipServiceTest.php::testParttimeFactorScalesGrossBeforeTheSameChain (phpunit): a pure service with no screen of its own
-
 #### Scenario: A one-off bijzondere beloning is a combined-loon estimate, not bijzonder tarief
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/ProformaPayslipServiceTest.php (testBijzondereBeloningIsACombinedLoonEstimate) (phpunit)
+@e2e exclude covered by tests/Unit/Service/ProformaPayslipServiceTest.php::testBijzondereBeloningIsACombinedLoonEstimate (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** the anchor input with `bijzonder: 1000`
 - **WHEN** `simulate()` runs
 - **THEN** the gross fed to the calculator is €4.800,00 (3.800 + 1.000) through the regular maandtabel
   and the breakdown is labelled a combined-loon estimate, stating the statutory bijzonder tarief is a
   named engine fast-follow not applied here
-
-@e2e exclude covered by tests/Unit/Service/ProformaPayslipServiceTest.php::testBijzondereBeloningIsACombinedLoonEstimate (phpunit): a pure service with no screen of its own

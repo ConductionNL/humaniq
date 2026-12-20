@@ -58,11 +58,10 @@ as an already-decoded PHP array, never the raw string. `fromDecoded()` (array in
 - **THEN** `engineInputSnapshot` is null
 
 #### Scenario: A later edit to Employee data does not retroactively change the stored snapshot
+@e2e exclude covered by tests/Unit/Service/PayrollReproduceServiceTest.php::testReproductionIsUnaffectedByALaterEmployeeEdit (phpunit): after loonheffingskortingToegepast is edited on the Employee, the stored Payslip engineInputSnapshot is identical to the one stamped at generation (still true) and reproduction still matches
 - **GIVEN** a generated 2026-02 payslip with its `engineInputSnapshot` stamped
 - **WHEN** the underlying `Employee.loonheffingskortingToegepast` is edited afterwards
 - **THEN** the payslip's `engineInputSnapshot` is unchanged and still reflects the value used at generation time
-
-@e2e exclude covered by tests/Unit/Service/PayrollReproduceServiceTest.php::testReproductionIsUnaffectedByALaterEmployeeEdit (phpunit): the reproduction reads only the stored snapshot and still reproduces the payslip exactly after the Employee edit, no screen of its own
 
 ### Requirement: A verifier SHALL be able to recompute a payslip from its stored snapshot and compare byte-for-byte (REQ-AUDP-002)
 
@@ -154,6 +153,7 @@ below for that follow-up.
 - **THEN** the `GeneratedDocument` ends `status: skipped-no-docudesk` with no exception
 
 #### Scenario: humaniq ships no PDF or ZIP machinery
+@e2e exclude covered by NoDocumentMachineryTest::testComposerRequiresNoPdfOrZipLibrary and ::testLibBuildsNoPdfOrZipAndRendersThroughDocudesk (phpunit)
 - **GIVEN** the humaniq `composer.json` and `lib/` tree after this change
 - **WHEN** scanned for a PDF library or a ZIP-export/verifier-script generator
 - **THEN** none exists — rendering happens exclusively through the docudesk `DocumentService`/`TemplateService` FQCN resolve
@@ -199,11 +199,13 @@ would duplicate, not add, protection, contradicting this capability's own "reuse
 premise.
 
 #### Scenario: A payslip with an input snapshot is still retention-locked correctly
+@e2e exclude covered by tests/Unit/Service/PayrollRetentionGuardServiceTest.php::testAPayslipWithAnInputSnapshotIsHeldLikeAnyOther (phpunit): the statutory hold the guarded erase reports as retained is placed from the period alone, snapshot or not; tests/Unit/Service/AvgDsrServiceTest.php::testHeldObjectIsReportedRetainedNeverErased covers the held-is-retained report
 - **GIVEN** an employee with an engine-produced Payslip whose `period` is within the last 7 years, `retainedUntil` null, and `engineInputSnapshot` populated
 - **WHEN** `occ humaniq:avg:erase --employee <employeeNumber> --as-user admin --confirm --dsr-request-id <id>` runs
 - **THEN** the Payslip (including its `engineInputSnapshot`) is unchanged and reported `"retained (wettelijke bewaarplicht)"`, identical to REQ-DSR-005's existing scenario
 
 #### Scenario: No new retention field exists
+@e2e exclude covered by tests/Unit/Service/PayrollRetentionGuardServiceTest.php::testRetainedUntilIsThePayslipsOnlyRetentionDate (phpunit): asserted from the declaration, no browser needed
 - **GIVEN** the `hr-objects.json` fragment after this change
 - **WHEN** `Payslip`'s new properties are enumerated
 - **THEN** `engineInputSnapshot` is the only addition — no new retention-dated field was introduced

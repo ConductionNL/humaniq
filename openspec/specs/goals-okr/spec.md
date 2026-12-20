@@ -187,5 +187,6 @@ app-manifest-v2.
   shows the seeded KeyResults with matching current/target/progress values
 
 #### Scenario: The manifest and register validate
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey; the ObjectiveDetail and KeyResultDetail pages and the Objective and KeyResult deep-links checked in src/manifest.effective.json, both schemas in lib/Settings/register.d/hr-okr.json
 - **WHEN** `npm run check:manifest` runs after this change
 - **THEN** it passes and the `Objective`/`KeyResult` schemas and their deep-links/pages are present

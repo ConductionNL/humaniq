@@ -66,6 +66,7 @@ test.describe("manifest endpoint", () => {
 	test("answers a conditional repeat call with 304 Not Modified", async ({
 		page,
 	}) => {
+		// @e2e humaniq-manifest-pipeline::a-repeat-call-is-answered-304
 		const first = await page.request.get(MANIFEST_URL, {
 			headers: HEADERS,
 		});

@@ -55,6 +55,7 @@ gerichte vrijstellingen, `nl-wkr-gerichte-vrijstelling`) and `eindheffing` (alre
 eindheffingsloon) amounts SHALL be excluded from the vrije-ruimte used-total.
 
 #### Scenario: A collective allowance is recorded against the vrije ruimte
+@e2e exclude covered by tests/Unit/Settings/WkrDeclarationTest.php::testACollectiveAllowanceCountsAgainstTheVrijeRuimte (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an administration `ADM-001` in year 2026
 - **WHEN** a staff-outing allowance of €300,00 is recorded as a `WkrDeclaration` with
   `wkrCategory: "vrije-ruimte"` and `employeeId: null`
@@ -175,6 +176,7 @@ per-administration outcome: fiscale loonsom, available vrije ruimte, used, remai
 eindheffing due.
 
 #### Scenario: The command computes an assessment from live data
+@e2e exclude covered by tests/Unit/Service/WkrServiceTest.php::testReassessingSameAdministrationYearIsIdempotent (the WkrAssessment for the pair is persisted, once) and tests/Unit/Command/WkrAssessCommandTest.php::testOneAssessment (the printed loonsom, vrije ruimte, used, remaining, excess and eindheffing) (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** payslips and vrije-ruimte declarations for `ADM-001` in 2026
 - **WHEN** `occ humaniq:wkr:assess --administration ADM-001 --year 2026` runs
 - **THEN** a WkrAssessment for `(ADM-001, 2026)` is persisted and the outcome prints the loonsom,
@@ -192,6 +194,7 @@ frozen; WKR is an administration/reporting surface inside Loonadministratie). `n
 MUST pass.
 
 #### Scenario: WKR pages appear under Loonadministratie
+@e2e exclude covered by PageWiringManifestTest::testTheWkrPagesSitUnderPayroll (phpunit)
 - **GIVEN** the manifest after this change
 - **WHEN** the menu is rendered
 - **THEN** `WkrDeclarations` and `WkrAssessments` appear as pages under the existing `PayrollGroup`

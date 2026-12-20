@@ -51,12 +51,11 @@ wachtdag-divide steps — never accumulated floats. `PayrollCalculator` SHALL NO
   `payableGross` is €2.660,00 (`266000` cents — design.md D2 worked example)
 
 #### Scenario: The reference wage is untouched when no sick case applies
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceSickPayTest.php::testNoOpenCaseLeavesTheFullSalaryPathUnchanged (phpunit): the run is generated server-side; full salary in, anchor netto out, every sick-pay field null
 - **GIVEN** an employee with no open `SickLeaveCase` covering the run period
 - **WHEN** `PayrollRunService` generates their payslip
 - **THEN** `SickPayCalculator` is not invoked, the full `grossMonthlySalary` is fed to
   `PayrollCalculator`, and the payslip is byte-identical to the pre-change full-salary result
-
-@e2e exclude covered by tests/Unit/Service/PayrollRunServiceSickPayTest.php::testNoOpenCaseLeavesTheFullSalaryPathUnchanged (phpunit): a pure run calculation with no screen of its own
 
 ### Requirement: The doorbetaald loon SHALL be floored to the statutory minimum wage in year 1 (REQ-SICK-002)
 
@@ -68,13 +67,12 @@ is true when the run period falls within the first 52 weeks of `firstSickDay`. I
 term SHALL drop out, leaving the bare 70%-of-wage floor.
 
 #### Scenario: Year-1 sub-WML 70% is raised to the minimum wage
+@e2e exclude covered by PayrollSickPayCalculatorTest::testFloorBindingRaisesToMinimumWage (229440, floorApplied, payableGross 229440) with ::testYearTwoGetsNoMinimumWageFloor showing the raw 70% of the same wage, 210000 (phpunit)
 - **GIVEN** a fully-sick full-time employee, reference wage €3.000,00, 70%, year 1
   (`M` = €2.294,40)
 - **WHEN** `compute()` runs
 - **THEN** the raw 70% is €2.100,00, the floor raises `doorbetaaldLoon` to €2.294,40 (`229440`
   cents), `floorApplied` is true and `payableGross` is €2.294,40
-
-@e2e exclude covered by tests/Unit/Payroll/PayrollSickPayCalculatorTest.php::testFloorBindingRaisesToMinimumWage (phpunit): a pure calculator with no screen of its own
 
 #### Scenario: Year-2 sickness gets no minimum-wage floor
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/PayrollSickPayCalculatorTest.php (testYearTwoGetsNoMinimumWageFloor) (phpunit)
@@ -145,13 +143,12 @@ Payslip SHALL be stamped with `sickLeaveCaseId`, `doorbetaaldLoon`, `wachtdagDed
 and `npm run check:manifest` MUST pass.
 
 #### Scenario: The sick payslip carries the continued wage, not the salary
+@e2e exclude covered by PayrollRunServiceSickPayTest::testOpenCaseEmployeePayslipReflectsDoorbetaaldLoonNotFullSalary (grossPay and doorbetaaldLoon 2660.00, sickLeaveCaseId, loonheffing/net cross-checked against PayrollCalculator on 266000) (phpunit)
 - **GIVEN** an open `SickLeaveCase` (70%, year 1, no wachtdag) for a €3.800,00 full-time employee
 - **WHEN** `humaniq:payroll:run --period 2026-06` generates the run
 - **THEN** the employee's Payslip `grossPay` is €2.660,00 (the doorbetaald loon, not €3.800,00),
   `sickLeaveCaseId` references the case, `doorbetaaldLoon` is €2.660,00 and loonheffing/net are
   computed on €2.660,00
-
-@e2e exclude covered by tests/Unit/Service/PayrollRunServiceSickPayTest.php::testOpenCaseEmployeePayslipReflectsDoorbetaaldLoonNotFullSalary (phpunit): a pure run calculation with no screen of its own
 
 ### Requirement: A machine-checkable rule SHALL flag doorbetaald loon below the 70%/WML floor (REQ-SICK-006)
 
@@ -168,21 +165,19 @@ SHALL emit exactly one **mandatory** violation for any sub-floor payslip (the on
 engine constraint).
 
 #### Scenario: A sub-floor payslip is a mandatory violation
+@e2e exclude covered by NlAbsenceChecksTest::testLoondoorbetalingFloorFiresThroughTheRealRuleEngine (doorbetaaldLoon 2000.00 against a 3800.00 reference wage: mandatory) (phpunit)
 - **GIVEN** a generated sick-pay Payslip whose `doorbetaaldLoon` was hand-edited to €2.000,00 while
   `sickPayReferenceWage` €3.800,00 (70% floor €2.660,00) still stands
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** a mandatory `nl-loondoorbetaling-floor` violation is reported for that payslip
 
-@e2e exclude covered by tests/Unit/Standards/Checks/NlAbsenceChecksTest.php::testLoondoorbetalingFloorViolatedWhenHandEditedBelowTheFloor (phpunit): the audit rule runs on a payslip array, no screen of its own
-
 #### Scenario: A correctly-floored payslip and a non-sick payslip both pass
+@e2e exclude covered by NlAbsenceChecksTest::testLoondoorbetalingFloorSatisfiedExactlyAtTheYearOneFloor and ::testLoondoorbetalingFloorVacuousOnNormalPayslip (phpunit)
 - **GIVEN** a freshly generated sick-pay Payslip at €2.294,40 (year-1 floor binding) and a normal
   payslip with null `sickLeaveCaseId`
 - **WHEN** the audit runs
 - **THEN** neither reports an `nl-loondoorbetaling-floor` violation (the first meets its floor, the
   second is out of scope)
-
-@e2e exclude covered by tests/Unit/Standards/Checks/NlAbsenceChecksTest.php::testLoondoorbetalingFloorSatisfiedExactlyAtTheYearOneFloor and tests/Unit/Standards/Checks/NlAbsenceChecksTest.php::testLoondoorbetalingFloorVacuousOnNormalPayslip (phpunit): the audit rule runs on a payslip array, no screen of its own
 
 ### Requirement: A hand-computed golden fixture SHALL pin the calculator and idempotency SHALL be asserted (REQ-SICK-007)
 
@@ -205,10 +200,9 @@ same (period, administrationId) without `--recalculate` yields no second run and
   design.md value
 
 #### Scenario: Re-running a sick payroll is idempotent
+@e2e exclude covered by PayrollRunServiceSickPayTest::testSecondSickPayRunWithoutRecalculateIsAnIdempotentNoOp (status exists, nothing saved or deleted) (phpunit)
 - **GIVEN** a draft run generated for (2026-06, ADM-001) containing an open-case employee's
   doorbetaald-loon payslip
 - **WHEN** `humaniq:payroll:run --period 2026-06` runs again without `--recalculate`
 - **THEN** no second PayrollRun and no duplicate Payslip exist, and the existing sick-pay payslip is
   unchanged
-
-@e2e exclude covered by tests/Unit/Service/PayrollRunServiceSickPayTest.php::testSecondSickPayRunWithoutRecalculateIsAnIdempotentNoOp (phpunit): a pure run calculation with no screen of its own

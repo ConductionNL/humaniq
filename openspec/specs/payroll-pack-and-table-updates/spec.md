@@ -25,6 +25,7 @@ Rows: `pay-year-transition`, `ppl-cao-updates` (humaniq matrix).
 
 
 #### Scenario: A table that breaks the golden vectors is refused whole
+@e2e exclude covered by tests/Unit/Service/PackUploadServiceTest.php::testATableThatBreaksTheGoldenVectorIsRefusedWhole (phpunit): a mistyped zvw rate fails the selfTest gate with its message and nothing is saved
 - **GIVEN** a 2027 tables document with a mistyped bracket percentage
 - **WHEN** the payroll administrator uploads it with its pack
 - **THEN** the dialog shows the self-test gate's message, and neither the pack nor the tables
@@ -54,6 +55,7 @@ Rows: `pay-year-transition` (humaniq matrix).
 
 
 #### Scenario: A year with nothing to pay it with
+@e2e exclude covered by tests/Unit/Service/PackUploadServiceTest.php::testAYearWithoutAPackSaysSo (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** no pack for 2028
 - **WHEN** the payroll administrator checks 2028
 - **THEN** the page states that no pack resolves for NL 2028

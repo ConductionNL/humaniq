@@ -33,6 +33,7 @@ Rows: `ppl-esign-documents` (humaniq matrix).
 @e2e exclude signer selection is server-side; covered by HrDocumentSigningServiceTest::testAnEmployerStatementNeedsOnlyTheEmployer
 
 #### Scenario: An employee without an account is told why
+@e2e exclude covered by HrDocumentSigningServiceTest::testAnEmployeeWithoutAnAccountIsToldWhy (phpunit)
 - **GIVEN** a generated employment contract for a portal-only employee without a Nextcloud
   account
 - **WHEN** an HR adviser requests a signature

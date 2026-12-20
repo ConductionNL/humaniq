@@ -64,27 +64,27 @@ Offboarding schema is absent.
 This is an **audit-time** guard, and deliberately weaker than what it replaces: before this change a `Vehicle` without a `cataloguswaarde` was rejected at write time by `Vehicle`'s own unconditional `required`. After the merge an incomplete vehicle `Asset` is writable, and is caught on the next `occ humaniq:rules:audit` instead. The consequence is bounded rather than silent — `PayrollRunService::bijtellingCentsFor()`'s existing `is_numeric` guard yields €0, a missing benefit rather than a wrong one — but the downgrade is real and is recorded as such.
 
 #### Scenario: Schema validates a new asset in stock
+@e2e exclude covered by tests/Unit/Settings/AssetDeclarationTest.php::testANewPhoneValidatesInStock (phpunit): asserted from the declaration or the service, no browser needed
 
 - GIVEN the imported hrmq register
 - WHEN an object `{name: "Fairphone 5", category: "phone", status: "available"}` is created
 - THEN creation succeeds with `active` defaulted to `true` and `serialNumber`/`licencePlate`/`purchaseDate`/`purchaseValue`/`listPrice`/`fuelType`/`companyCarTaxCategory` null
 
 #### Scenario: Unknown category rejected
+@e2e exclude covered by tests/Unit/Settings/AssetDeclarationTest.php::testAnUnknownCategoryIsRefused (phpunit): asserted from the declaration or the service, no browser needed
 
 - WHEN an object is written with `category: "furniture"`
 - THEN OpenRegister schema validation rejects it (enum mismatch)
 
 #### Scenario: Lifecycle blocks writing off an issued asset
-
-@e2e exclude covered by tests/Unit/Settings/AssetLifecycleDeclarationTest.php::testAnIssuedAssetCannotBeWrittenOff (phpunit): an edge the register does not declare is a transition OpenRegister refuses, no screen of its own
+@e2e exclude covered by tests/Unit/Settings/AssetDeclarationTest.php::testAnIssuedAssetCannotBeWrittenOff (phpunit): asserted from the declaration or the service, no browser needed
 
 - GIVEN an Asset in status `issued`
 - WHEN the `writeOff` transition is attempted
 - THEN the lifecycle rejects it (`writeOff` is only reachable from `available` or `checkedIn`)
 
 #### Scenario: Returned asset can re-enter stock
-
-@e2e exclude covered by tests/Unit/Settings/AssetLifecycleDeclarationTest.php::testAReturnedAssetCanReEnterStock (phpunit): the declared edges, no screen of its own
+@e2e exclude covered by tests/Unit/Settings/AssetDeclarationTest.php::testAReturnedAssetReEntersStock (phpunit): asserted from the declaration or the service, no browser needed
 
 - GIVEN an Asset in status `checkedIn`
 - WHEN the `release` transition is applied
@@ -106,6 +106,7 @@ This is an **audit-time** guard, and deliberately weaker than what it replaces: 
 - @e2e exclude a documentation invariant, verified by reading tasks.md
 
 #### Scenario: A non-vehicle Asset is unaffected by the conditional
+@e2e exclude covered by tests/Unit/Settings/AssetDeclarationTest.php::testANonVehicleAssetNeedsNoFiscalFacts (phpunit): asserted from the declaration or the service, no browser needed
 
 - WHEN an object `{name: "Werkschoenen", category: "clothing", status: "available"}` is created with no `listPrice`/`fuelType`/`companyCarTaxCategory`
 - THEN creation succeeds — the conditional-required block does not fire for a non-`vehicle` category
@@ -119,11 +120,13 @@ The same fragment declares `AssetAssignment` (slug `AssetAssignment`, icon `Hand
 `AssetAssignment` additionally gains `employeeContribution` (number, default `0`) absorbed from the retired `CarAssignment` schema (see the modified `fleet-bijtelling` capability) — the employee's own monthly contribution for private use of a company car. Unlike the three Asset-side fiscal fields, `employeeContribution` needs no conditional-required treatment: it already defaulted to `0` on `CarAssignment`, and `0` reads correctly as "no contribution" on any non-vehicle assignment (a laptop uitgifte has never had, and will never be asked for, an employee contribution).
 
 #### Scenario: Open uitgifte is valid
+@e2e exclude covered by tests/Unit/Settings/AssetDeclarationTest.php::testAnOpenUitgifteIsValid (phpunit): asserted from the declaration or the service, no browser needed
 
 - WHEN an object `{assetId: <asset uuid>, employeeId: <employee uuid>, issuedOn: "2026-06-15"}` is created
 - THEN creation succeeds with `returnedOn` null (an open, current uitgifte), `issueReceiptSigned` defaulted to `false`, and `employeeContribution` defaulted to `0`
 
 #### Scenario: Missing asset reference rejected
+@e2e exclude covered by tests/Unit/Settings/AssetDeclarationTest.php::testAnUitgifteWithoutAnAssetIsRefused (phpunit): asserted from the declaration or the service, no browser needed
 
 - WHEN an object is written without `assetId`
 - THEN OpenRegister schema validation rejects it (required property)
@@ -143,6 +146,7 @@ Both reference fields (`AssetAssignment.assetId`→Asset, `AssetAssignment.emplo
 `lib/Standards/rules/labour.json` gains `nl-asset-assignment-consistency` (severity `mandatory`) and `nl-asset-inname-bij-offboarding` (severity `recommended` — a SHOULD-strength administration control), both `domain: labour`, `jurisdiction: NL`, `framework: hr-assets-core`, `machineCheckable: true`, control-style `source` per the design.md table (administration-integrity controls, the `hr-org-core` precedent, not statute transcriptions). `hr-assets-core` was added as a new framework slug to the examples list in `lib/Standards/rules/SCHEMA.md`. `RuleCatalogue::VERSION` was bumped from `2026-07.6` to `2026-07.7` per SCHEMA.md's "bump on any change" rule (the HEAD value was re-verified at apply time — the offboarding-wizard-mvp merge had already bumped `.5` → `.6`).
 
 #### Scenario: Corpus stays loadable and versioned
+@e2e exclude covered by tests/Unit/Standards/CorpusRulesEnforcedTest.php::testTheNamedRulesAreLoadedAndEnforced (asset-management row) (phpunit): the corpus loads with its version, and each rule this capability added is declared, machine-checkable and enforced by a registered check
 
 - WHEN `occ humaniq:rules:audit` runs after the corpus edit
 - THEN the RuleCatalogue loads without error and reports both new rules as enforced (each has a CheckProvider predicate)
@@ -164,8 +168,7 @@ Both predicates SHALL read the renamed `issuedOn`/`returnedOn`/`issued` fields a
 - THEN a `nl-asset-assignment-consistency` violation is reported for that assignment
 
 #### Scenario: Open uitgifte on an in-stock asset flagged
-
-@e2e exclude covered by tests/Unit/Standards/Checks/NlAssetChecksTest.php::testOpenAssignmentOnBeschikbaarAssetViolates (phpunit): the audit rule runs on an assignment array, no screen of its own
+@e2e exclude covered by tests/Unit/Service/RuleAuditServiceTest.php::testSeededAssetDataFlagsExactlyOneAssignmentConsistencyViolation and tests/Unit/Standards/Checks/NlAssetChecksTest.php::testOpenAssignmentOnBeschikbaarAssetViolates (phpunit): asserted from the declaration or the service, no browser needed
 
 - GIVEN the seed assignment `assetassignment-jansen-telefoon` (open, referencing the `available` telefoon)
 - WHEN the audit runs
@@ -218,8 +221,7 @@ Pinned by `tests/Unit/Standards/Checks/NlAssetChecksTest.php` (both predicates, 
 The `ExpensesGroup` menu's `Vehicles`/`CarAssignments` children, the `Vehicles`/`VehicleDetail`/`CarAssignments`/`CarAssignmentDetail` pages, and the `Vehicle`/`CarAssignment` `deepLinks` entries are removed (their schemas no longer exist — see the modified `fleet-bijtelling` capability). Their two former URL patterns become vue-router redirects to the merged Asset/AssetAssignment detail routes (`/vehicles/:id` → `/assets/:id`, `/car-assignments/:id` → `/asset-assignments/:id`), so a stale bookmark or external link resolves instead of 404ing.
 
 #### Scenario: Manifest stays valid
-
-@e2e exclude covered by tests/validate-manifest.js (node): the npm run check:manifest gate validates the effective manifest against the app-manifest-v2 schema and exits 0
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey
 
 - WHEN `npm run check:manifest` runs
 - THEN it exits 0
@@ -253,6 +255,8 @@ The `ExpensesGroup` menu's `Vehicles`/`CarAssignments` children, the `Vehicles`/
 - WHEN the register Repair import (and `occ humaniq:rules:seed-testdata`) runs twice
 - THEN the three assets and two assignments exist exactly once
 
+@e2e exclude covered by tests/Unit/Settings/SeedIdempotencyTest.php::testTheAssetsAndAssignmentsAreSeededOnce and tests/Unit/Settings/SeedIdempotencyTest.php::testNoSlugIsSeededTwiceForOneSchema (phpunit): each seed is found again by schema and slug, so a second import updates instead of creating
+
 #### Scenario: Exactly one seeded asset violation
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/RuleAuditServiceTest.php (testSeededAssetDataFlagsExactlyOneAssignmentConsistencyViolation, testSeededOffboardingJansenLastWorkingDayInTheFutureDoesNotFlagTheOpenTelefoonUitgifte) (phpunit)
 
@@ -283,8 +287,7 @@ The rename in REQ-AST-001/REQ-AST-002 changed schema field names and enum values
 - THEN no further write happens for that object and it is counted as already-current (or, for a field the migration cannot reach — Scenario below — the same skip recurs identically rather than escalating)
 
 #### Scenario: An unrecognised enum value is skipped, not guessed
-
-@e2e exclude covered by tests/Unit/Service/AssetDialectMigrationServiceTest.php::testUnrecognisedCategoryIsSkippedNotWritten (phpunit): a migration service with no screen of its own
+@e2e exclude covered by tests/Unit/Service/AssetDialectMigrationServiceTest.php::testUnrecognisedCategoryIsSkippedNotWritten (phpunit): asserted from the declaration or the service, no browser needed
 
 - GIVEN an `Asset.category` or `Asset.status` value that matches neither the old-dialect map nor the current schema enum
 - WHEN the migration runs
@@ -304,6 +307,7 @@ The rename in REQ-AST-001/REQ-AST-002 changed schema field names and enum values
 - THEN OpenRegister's `LifecycleValidationListener` rejects the write — the schema's `x-openregister-lifecycle` transitions only declare `from` states in the new dialect, so no declared transition matches the old value regardless of write order or count — and the migration records this as skipped-with-reason using the rejection's own message, while still rewriting every other field on the same object
 
 #### Scenario: A retired field name is never cleared, and re-running does not keep retrying it
+@e2e exclude covered by tests/Unit/Service/AssetDialectMigrationServiceTest.php::testOldDialectAssetIsRewrittenIncludingStatus (retired key kept as read) and tests/Unit/Service/AssetDialectMigrationServiceTest.php::testSecondRunIsIdempotent (second run already-current, no write) (phpunit): asserted from the declaration or the service, no browser needed
 
 - GIVEN an `Asset`/`AssetAssignment` object whose renamed field is now populated (the previous scenario) while its retired field name still holds the old value
 - WHEN the migration runs again

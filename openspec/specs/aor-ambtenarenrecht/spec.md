@@ -18,21 +18,21 @@ office-holders). `null` SHALL mean an ordinary private-sector employee, for whom
 be derived or computed from any other field — an HR user sets them explicitly.
 
 #### Scenario: An employee is marked as a Wnra-normalized ambtenaar
+@e2e exclude covered by tests/Unit/Settings/PublicSectorRegimeSchemaTest.php::testBothRegimesAreDistinctStoredValues (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** an `Employee` with `publicSectorRegime` unset (default null)
 - **WHEN** HR sets `publicSectorRegime: "genormaliseerd"`
 - **THEN** the field persists and no other `Employee` field is affected
 
 #### Scenario: An employee is marked under the special-status regime
+@e2e exclude covered by tests/Unit/Settings/PublicSectorRegimeSchemaTest.php::testBothRegimesAreDistinctStoredValues (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** an `Employee` representing a police officer
 - **WHEN** HR sets `publicSectorRegime: "ambtenarenwet"`
 - **THEN** the field persists distinctly from `genormaliseerd`
 
 #### Scenario: A private-sector employee is unaffected
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAorChecksTest.php (testPrivateSectorEmployeeIsVacuousForBothRules) (phpunit)
-
-@e2e exclude covered by tests/Unit/Standards/Checks/NlAorChecksTest.php::testPrivateSectorEmployeeIsVacuousForBothRules (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAorChecksTest.php::testPrivateSectorEmployeeIsVacuousForBothRules (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** an ordinary private-sector `Employee` with `publicSectorRegime` null
 - **WHEN** the record is read
@@ -49,18 +49,14 @@ The rule SHALL be a vacuous pass when `publicSectorRegime` is null. Otherwise it
 precedent; the ceremony's content is never validated). `RuleCatalogue::VERSION` SHALL be bumped.
 
 #### Scenario: A missing ambtseed is flagged
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAorChecksTest.php (testEedRulePassAndViolationForAmbtenarenwet, testRealRuleEngineFiresMandatoryEedViolation) (phpunit)
-
-@e2e exclude covered by tests/Unit/Standards/Checks/NlAorChecksTest.php::testRealRuleEngineFiresMandatoryEedViolation (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAorChecksTest.php::testEedRulePassAndViolationForAmbtenarenwet and tests/Unit/Standards/Checks/NlAorChecksTest.php::testRealRuleEngineFiresMandatoryEedViolation (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** an `Employee` with `publicSectorRegime: "ambtenarenwet"` and `ambtseedAfgelegdOp: null`
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** an `nl-ambtenaar-eed-vereist` violation is reported for that employee
 
 #### Scenario: A recorded ambtseed passes
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAorChecksTest.php (testEedRulePassAndViolationForGenormaliseerd) (phpunit)
-
-@e2e exclude covered by tests/Unit/Standards/Checks/NlAorChecksTest.php::testEedRulePassAndViolationForGenormaliseerd (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAorChecksTest.php::testEedRulePassAndViolationForGenormaliseerd (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** an `Employee` with `publicSectorRegime: "genormaliseerd"` and `ambtseedAfgelegdOp` set to
   a date
@@ -68,9 +64,7 @@ precedent; the ceremony's content is never validated). `RuleCatalogue::VERSION` 
 - **THEN** no `nl-ambtenaar-eed-vereist` violation is reported for that employee
 
 #### Scenario: A private-sector employee never violates
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAorChecksTest.php (testPrivateSectorEmployeeIsVacuousForBothRules) (phpunit)
-
-@e2e exclude covered by tests/Unit/Standards/Checks/NlAorChecksTest.php::testPrivateSectorEmployeeIsVacuousForBothRules (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAorChecksTest.php::testPrivateSectorEmployeeIsVacuousForBothRules (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** an `Employee` with `publicSectorRegime` null and `ambtseedAfgelegdOp` null
 - **WHEN** the audit runs
@@ -85,9 +79,7 @@ precedent; the ceremony's content is never validated). `RuleCatalogue::VERSION` 
 a presence-only attestation check; the content of what was disclosed is never validated.
 
 #### Scenario: A missing disclosure attestation is flagged
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAorChecksTest.php (testNevenwerkzaamhedenRulePassAndViolation, testRealRuleEngineFiresMandatoryNevenwerkzaamhedenViolation) (phpunit)
-
-@e2e exclude covered by tests/Unit/Standards/Checks/NlAorChecksTest.php::testRealRuleEngineFiresMandatoryNevenwerkzaamhedenViolation (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAorChecksTest.php::testNevenwerkzaamhedenRulePassAndViolation and tests/Unit/Standards/Checks/NlAorChecksTest.php::testRealRuleEngineFiresMandatoryNevenwerkzaamhedenViolation (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** an `Employee` with `publicSectorRegime: "genormaliseerd"` and
   `nevenwerkzaamhedenGemeld: false`
@@ -95,9 +87,7 @@ a presence-only attestation check; the content of what was disclosed is never va
 - **THEN** an `nl-ambtenaar-nevenwerkzaamheden-melding` violation is reported for that employee
 
 #### Scenario: An on-file disclosure passes
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAorChecksTest.php (testNevenwerkzaamhedenRulePassAndViolation) (phpunit)
-
-@e2e exclude covered by tests/Unit/Standards/Checks/NlAorChecksTest.php::testNevenwerkzaamhedenRulePassAndViolation (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAorChecksTest.php::testNevenwerkzaamhedenRulePassAndViolation (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** an `Employee` with `publicSectorRegime: "ambtenarenwet"` and
   `nevenwerkzaamhedenGemeld: true`
@@ -105,8 +95,7 @@ a presence-only attestation check; the content of what was disclosed is never va
 - **THEN** no `nl-ambtenaar-nevenwerkzaamheden-melding` violation is reported for that employee
 
 #### Scenario: A private-sector employee never violates (corpus rule SHALL require every ambtenaar's nevenwerkzaamheden disclosure to)
-
-@e2e exclude covered by tests/Unit/Standards/Checks/NlAorChecksTest.php::testPrivateSectorEmployeeIsVacuousForBothRules (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAorChecksTest.php::testPrivateSectorEmployeeIsVacuousForBothRules (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** an `Employee` with `publicSectorRegime` null and `nevenwerkzaamhedenGemeld: false`
 - **WHEN** the audit runs
@@ -126,9 +115,7 @@ both satisfied, and one `ambtenarenwet` `Employee` with `ambtseedAfgelegdOp: nul
 - **THEN** all three new `Employee` seeds exist exactly once
 
 #### Scenario: The seed reproduces exactly one violation
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAorChecksTest.php (testNewAmbtenaarSeedsReproduceExactlyOneEedViolation) (phpunit)
-
-@e2e exclude covered by tests/Unit/Standards/Checks/NlAorChecksTest.php::testNewAmbtenaarSeedsReproduceExactlyOneEedViolation (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAorChecksTest.php::testNewAmbtenaarSeedsReproduceExactlyOneEedViolation (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** the three new seeded employees
 - **WHEN** `occ humaniq:rules:audit` runs
@@ -136,9 +123,7 @@ both satisfied, and one `ambtenarenwet` `Employee` with `ambtseedAfgelegdOp: nul
   `nl-ambtenaar-nevenwerkzaamheden-melding` violations are reported among the three
 
 #### Scenario: The pre-existing seed population stays silent
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAorChecksTest.php (testEveryPrivateSectorSeedEmployeeStaysSilent) (phpunit)
-
-@e2e exclude covered by tests/Unit/Standards/Checks/NlAorChecksTest.php::testEveryPrivateSectorSeedEmployeeStaysSilent (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAorChecksTest.php::testEveryPrivateSectorSeedEmployeeStaysSilent (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** every pre-existing seeded `Employee` (all `publicSectorRegime: null`)
 - **WHEN** the audit runs
