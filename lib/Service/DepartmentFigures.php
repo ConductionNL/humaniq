@@ -66,8 +66,23 @@ class DepartmentFigures {
 			return null;
 		}
 
-		$from = $start->format('Y-m-d');
-		$until = $end->format('Y-m-d');
+		$reports = $this->reportsInWindow(cases: $cases, shares: $shares, from: $start->format('Y-m-d'), until: $end->format('Y-m-d'));
+		$days = ((int)$start->setTime(0, 0)->diff($end->setTime(0, 0))->days + 1);
+
+		return round((($reports / $average) * (365 / $days)), 2);
+	}//end frequency()
+
+	/**
+	 * The sick reports whose first day falls in the window and whose employee is in the set.
+	 *
+	 * @param list<array<string, mixed>> $cases  Sickness cases.
+	 * @param array<string, float>       $shares Employee id to share in the set.
+	 * @param string                     $from   First day, `Y-m-d`.
+	 * @param string                     $until  Last day, `Y-m-d`.
+	 *
+	 * @return int
+	 */
+	private function reportsInWindow(array $cases, array $shares, string $from, string $until): int {
 		$reports = 0;
 		foreach ($cases as $case) {
 			$day = substr(trim((string)($case['firstSickDay'] ?? '')), 0, 10);
@@ -77,10 +92,8 @@ class DepartmentFigures {
 			}
 		}
 
-		$days = ((int)$start->setTime(0, 0)->diff($end->setTime(0, 0))->days + 1);
-
-		return round((($reports / $average) * (365 / $days)), 2);
-	}//end frequency()
+		return $reports;
+	}//end reportsInWindow()
 
 	/**
 	 * The wage cost of the people in the set for one month: each payslip of a
@@ -102,18 +115,34 @@ class DepartmentFigures {
 
 		$sum = null;
 		foreach ($payslips as $payslip) {
-			$runId = trim((string)($payslip['payrollRunId'] ?? ''));
-			$employeeId = trim((string)($payslip['employeeId'] ?? ''));
-			if (isset($ratios[$runId]) === false || ($weights !== null && isset($weights[$employeeId]) === false)) {
-				continue;
+			$cost = self::payslipCost(payslip: $payslip, ratios: $ratios, weights: $weights);
+			if ($cost !== null) {
+				$sum = (($sum ?? 0.0) + $cost);
 			}
-
-			$weight = ($weights === null) ? 1.0 : $weights[$employeeId];
-			$sum = (($sum ?? 0.0) + ((float)($payslip['grossPay'] ?? 0) * (1.0 + $ratios[$runId]) * $weight));
 		}
 
 		return ($sum === null) ? null : round($sum, 2);
 	}//end wageCost()
+
+	/**
+	 * One payslip's weighted wage cost, null when its run did not count or its employee is outside the set.
+	 *
+	 * @param array<string, mixed>      $payslip The Payslip.
+	 * @param array<string, float>      $ratios  Employer charge ratio per run id.
+	 * @param array<string, float>|null $weights Employee id to weight, or null for everyone.
+	 *
+	 * @return float|null
+	 */
+	private static function payslipCost(array $payslip, array $ratios, ?array $weights): ?float {
+		$runId = trim((string)($payslip['payrollRunId'] ?? ''));
+		$employeeId = trim((string)($payslip['employeeId'] ?? ''));
+		if (isset($ratios[$runId]) === false || ($weights !== null && isset($weights[$employeeId]) === false)) {
+			return null;
+		}
+
+		$weight = ($weights === null) ? 1.0 : $weights[$employeeId];
+		return ((float)($payslip['grossPay'] ?? 0) * (1.0 + $ratios[$runId]) * $weight);
+	}//end payslipCost()
 
 	/**
 	 * Employer charge ratio per finalised run of the month, keyed by run id.

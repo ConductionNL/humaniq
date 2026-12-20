@@ -187,18 +187,25 @@ class ManagerDeputies implements ManagerDeputiesInterface {
 			return 'A manager cannot be their own deputy.';
 		}
 
+		return $this->windowRefusal($record);
+	}//end refusal()
+
+	/**
+	 * Why the stand-in window of a deputy record is not valid, or null when it is.
+	 *
+	 * @param array<string, mixed> $record The deputy record.
+	 *
+	 * @return string|null
+	 */
+	private function windowRefusal(array $record): ?string {
 		$from = $this->day(value: $record['from'] ?? null);
 		$until = $this->day(value: $record['until'] ?? null);
 		if ($from === null || $until === null) {
 			return 'Give the first and the last day the deputy stands in.';
 		}
 
-		if ($until < $from) {
-			return 'The last day comes before the first day.';
-		}
-
-		return null;
-	}//end refusal()
+		return ($until < $from) ? 'The last day comes before the first day.' : null;
+	}//end windowRefusal()
 
 	/**
 	 * Why this account may not write this deputy record, or null when it may.

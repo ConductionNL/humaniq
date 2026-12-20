@@ -67,14 +67,12 @@ class InterviewOrphanReconciler {
 	 * @spec openspec/changes/interview-scheduling/specs/interview-scheduling/spec.md#REQ-INTV-004
 	 */
 	public function reconcile(InterviewCalendarTarget $target, array $liveIds, array &$results): void {
-		try {
-			$objects = (method_exists($target->backend, 'getCalendarObjects') === true) ? $target->backend->getCalendarObjects($target->calendarId) : [];
-		} catch (Throwable $e) {
-			$this->logger->warning('InterviewOrphanReconciler: kon kalenderobjecten niet ophalen voor reconciliatie: ' . $e->getMessage());
+		$objects = $this->calendarObjects($target);
+		if ($objects === null) {
 			return;
 		}
 
-		foreach ((is_array($objects) === true ? $objects : []) as $object) {
+		foreach ($objects as $object) {
 			$objectUri = (string)(is_array($object) === true ? ($object['uri'] ?? '') : '');
 			$sourceId = $this->parseHrmqUri($objectUri);
 			if ($sourceId === null || in_array($sourceId, $liveIds, true) === true) {
@@ -85,6 +83,24 @@ class InterviewOrphanReconciler {
 		}
 
 	}//end reconcile()
+
+	/**
+	 * The objects of the target calendar, null when they could not be fetched.
+	 *
+	 * @param InterviewCalendarTarget $target The resolved sync target.
+	 *
+	 * @return array<int, mixed>|null
+	 */
+	private function calendarObjects(InterviewCalendarTarget $target): ?array {
+		try {
+			$objects = (method_exists($target->backend, 'getCalendarObjects') === true) ? $target->backend->getCalendarObjects($target->calendarId) : [];
+		} catch (Throwable $e) {
+			$this->logger->warning('InterviewOrphanReconciler: kon kalenderobjecten niet ophalen voor reconciliatie: ' . $e->getMessage());
+			return null;
+		}
+
+		return (is_array($objects) === true ? $objects : []);
+	}//end calendarObjects()
 
 	/**
 	 * Delete one orphaned calendar object.
