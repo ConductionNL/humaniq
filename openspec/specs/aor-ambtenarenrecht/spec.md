@@ -31,6 +31,8 @@ be derived or computed from any other field — an HR user sets them explicitly.
 
 #### Scenario: A private-sector employee is unaffected
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAorChecksTest.php::testPrivateSectorEmployeeIsVacuousForBothRules (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
+
 - **GIVEN** an ordinary private-sector `Employee` with `publicSectorRegime` null
 - **WHEN** the record is read
 - **THEN** `ambtseedAfgelegdOp` and `nevenwerkzaamhedenGemeld` carry no compliance meaning for that
@@ -47,11 +49,15 @@ precedent; the ceremony's content is never validated). `RuleCatalogue::VERSION` 
 
 #### Scenario: A missing ambtseed is flagged
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAorChecksTest.php::testRealRuleEngineFiresMandatoryEedViolation (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
+
 - **GIVEN** an `Employee` with `publicSectorRegime: "ambtenarenwet"` and `ambtseedAfgelegdOp: null`
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** an `nl-ambtenaar-eed-vereist` violation is reported for that employee
 
 #### Scenario: A recorded ambtseed passes
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAorChecksTest.php::testEedRulePassAndViolationForGenormaliseerd (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
 
 - **GIVEN** an `Employee` with `publicSectorRegime: "genormaliseerd"` and `ambtseedAfgelegdOp` set to
   a date
@@ -59,6 +65,8 @@ precedent; the ceremony's content is never validated). `RuleCatalogue::VERSION` 
 - **THEN** no `nl-ambtenaar-eed-vereist` violation is reported for that employee
 
 #### Scenario: A private-sector employee never violates
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAorChecksTest.php::testPrivateSectorEmployeeIsVacuousForBothRules (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
 
 - **GIVEN** an `Employee` with `publicSectorRegime` null and `ambtseedAfgelegdOp` null
 - **WHEN** the audit runs
@@ -74,6 +82,8 @@ a presence-only attestation check; the content of what was disclosed is never va
 
 #### Scenario: A missing disclosure attestation is flagged
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAorChecksTest.php::testRealRuleEngineFiresMandatoryNevenwerkzaamhedenViolation (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
+
 - **GIVEN** an `Employee` with `publicSectorRegime: "genormaliseerd"` and
   `nevenwerkzaamhedenGemeld: false`
 - **WHEN** `occ humaniq:rules:audit` runs
@@ -81,12 +91,16 @@ a presence-only attestation check; the content of what was disclosed is never va
 
 #### Scenario: An on-file disclosure passes
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAorChecksTest.php::testNevenwerkzaamhedenRulePassAndViolation (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
+
 - **GIVEN** an `Employee` with `publicSectorRegime: "ambtenarenwet"` and
   `nevenwerkzaamhedenGemeld: true`
 - **WHEN** the audit runs
 - **THEN** no `nl-ambtenaar-nevenwerkzaamheden-melding` violation is reported for that employee
 
 #### Scenario: A private-sector employee never violates (corpus rule SHALL require every ambtenaar's nevenwerkzaamheden disclosure to)
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAorChecksTest.php::testPrivateSectorEmployeeIsVacuousForBothRules (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
 
 - **GIVEN** an `Employee` with `publicSectorRegime` null and `nevenwerkzaamhedenGemeld: false`
 - **WHEN** the audit runs
@@ -107,12 +121,16 @@ both satisfied, and one `ambtenarenwet` `Employee` with `ambtseedAfgelegdOp: nul
 
 #### Scenario: The seed reproduces exactly one violation
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAorChecksTest.php::testNewAmbtenaarSeedsReproduceExactlyOneEedViolation (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
+
 - **GIVEN** the three new seeded employees
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** exactly one `nl-ambtenaar-eed-vereist` violation is reported (the third seed) and zero
   `nl-ambtenaar-nevenwerkzaamheden-melding` violations are reported among the three
 
 #### Scenario: The pre-existing seed population stays silent
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAorChecksTest.php::testEveryPrivateSectorSeedEmployeeStaysSilent (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
 
 - **GIVEN** every pre-existing seeded `Employee` (all `publicSectorRegime: null`)
 - **WHEN** the audit runs
