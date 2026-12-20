@@ -303,12 +303,26 @@ class HrDocumentService implements HrDocumentServiceInterface {
 			return [$this->outcome(['documentType' => $type], ['status' => 'usage-error', 'message' => $usageError])];
 		}
 
+		return $this->backlogFor(type: $type, employeeId: $employeeId, period: $period, year: (int)$yearInt);
+	}//end generateBacklog()
+
+	/**
+	 * The backlog run of one document type.
+	 *
+	 * @param string      $type       The document type.
+	 * @param string|null $employeeId Restrict to one Employee id.
+	 * @param string|null $period     The loonstrook period.
+	 * @param int         $year       The jaaropgaaf year.
+	 *
+	 * @return array<int, array<string, mixed>> One outcome array per attempt.
+	 */
+	private function backlogFor(string $type, ?string $employeeId, ?string $period, int $year): array {
 		if ($type === self::LOONSTROOK_DOCUMENT_TYPE) {
 			return $this->loonstrookBacklog($employeeId, $period);
 		}
 
 		if ($type === self::JAAROPGAAF_DOCUMENT_TYPE) {
-			return $this->jaaropgaafBacklog($employeeId, (int)$yearInt);
+			return $this->jaaropgaafBacklog($employeeId, $year);
 		}
 
 		if ($type === self::BACKLOG_DOCUMENT_TYPE) {
@@ -322,7 +336,7 @@ class HrDocumentService implements HrDocumentServiceInterface {
 		}
 
 		return [$this->generate($employeeId, null, $type, null)];
-	}//end generateBacklog()
+	}//end backlogFor()
 
 	/**
 	 * The trimmed value, or null when it is null or blank.

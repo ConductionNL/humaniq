@@ -314,10 +314,9 @@ class ReservationPayoutRunService {
 	 */
 	private function reserveLine(string $kind, array $due): ?array {
 		['schedule' => $schedule, 'period' => $period, 'leaving' => $leaving, 'history' => $history, 'currentCents' => $currentCents] = $due;
-		$perPeriod = ($kind === ReservationPayoutService::KIND_HOLIDAY_ALLOWANCE && $schedule['holidayAllowancePayout'] === 'per-period');
 		$payoutMonth = ReservationPeriods::payoutMonth(kind: $kind, schedule: $schedule);
 		$inMonth = ((int)substr($period, 5, 2) === $payoutMonth);
-		if ($perPeriod === true) {
+		if (self::paidPerPeriod(kind: $kind, schedule: $schedule) === true) {
 			return ($currentCents > 0 ? self::line(kind: $kind, reason: 'per-period', basis: ['from' => $period, 'to' => $period], amount: $currentCents) : null);
 		}
 
@@ -325,13 +324,40 @@ class ReservationPayoutRunService {
 			return null;
 		}
 
+		return $this->scheduledLine(kind: $kind, due: $due, payoutMonth: $payoutMonth, inMonth: $inMonth);
+	}//end reserveLine()
+
+	/**
+	 * The scheduled or leaving payout line of a kind: the reserve of its basis period plus this period's own.
+	 *
+	 * @param string               $kind        The reserve kind.
+	 * @param array<string, mixed> $due         The due data, see reserveLine().
+	 * @param int                  $payoutMonth The month the kind is paid out.
+	 * @param bool                 $inMonth     Whether the period is that month.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function scheduledLine(string $kind, array $due, int $payoutMonth, bool $inMonth): ?array {
+		['period' => $period, 'leaving' => $leaving, 'history' => $history, 'currentCents' => $currentCents] = $due;
 		$scheduled = $this->math->basisPeriod(kind: $kind, period: ($kind === ReservationPayoutService::KIND_END_OF_YEAR ? $period : ReservationPeriods::scheduledEnd(period: $period, month: $payoutMonth, leaving: $leaving)));
 		$from = ReservationPeriods::later(a: $scheduled['from'], b: ReservationPeriods::afterLastPayout(kind: $kind, payouts: $history['payouts']));
 		$open = $this->math->openBalance(kind: $kind, basis: ['from' => $from, 'to' => ReservationPeriods::previous(period: $period), 'payslips' => $history['payslips'], 'payouts' => $history['payouts']]);
 		$amount = ($currentCents + $open);
 
 		return ($amount > 0 ? self::line(kind: $kind, reason: ($inMonth === true ? 'scheduled' : 'leaving'), basis: ['from' => $from, 'to' => $period], amount: $amount) : null);
-	}//end reserveLine()
+	}//end scheduledLine()
+
+	/**
+	 * Whether the kind is the holiday allowance and the schedule pays it every period.
+	 *
+	 * @param string               $kind     The reserve kind.
+	 * @param array<string, mixed> $schedule The administration's schedule.
+	 *
+	 * @return bool
+	 */
+	private static function paidPerPeriod(string $kind, array $schedule): bool {
+		return ($kind === ReservationPayoutService::KIND_HOLIDAY_ALLOWANCE && $schedule['holidayAllowancePayout'] === 'per-period');
+	}//end paidPerPeriod()
 
 	/**
 	 * A payout line taxed at the special rate.
@@ -359,10 +385,7 @@ class ReservationPayoutRunService {
 	 */
 	private function settled(array $fold, array $slip): array {
 		$tables = $slip['tables'];
-		$special = 0;
-		foreach ($fold['lines'] as $line) {
-			$special += ($line['specialRate'] === true ? (int)$line['amount'] : 0);
-		}
+		$special = self::sumLines(lines: $fold['lines'], specialRate: true);
 
 		if ($special > 0 && $this->rateUsable(tables: $tables, colour: (string)$slip['taxTableColor']) === false) {
 			$fold['held'][] = ['employeeId' => (string)$slip['employeeId'], 'reason' => self::HELD_UNVERIFIED, 'amountCents' => $special];
@@ -370,13 +393,8 @@ class ReservationPayoutRunService {
 			$special = 0;
 		}
 
-		$untaxed = 0;
-		foreach ($fold['lines'] as $line) {
-			$untaxed += ($line['specialRate'] === false ? (int)$line['amount'] : 0);
-		}
-
 		$fold['specialCents'] = $special;
-		$fold['untaxedCents'] = $untaxed;
+		$fold['untaxedCents'] = self::sumLines(lines: $fold['lines'], specialRate: false);
 		if ($special > 0) {
 			$fold['annualWageReferenceCents'] = $this->math->annualWageReference(payslips: $slip['history'], wage: ['period' => (string)$slip['period'], 'regularWageCents' => (int)$slip['regularWageCents'], 'holidayRatePercent' => $tables->vakantiebijslagRate()]);
 		}
@@ -389,6 +407,23 @@ class ReservationPayoutRunService {
 
 		return $fold;
 	}//end settled()
+
+	/**
+	 * The summed amount of the payout lines taxed (or not) at the special rate.
+	 *
+	 * @param array<int, array<string, mixed>> $lines       The payout lines.
+	 * @param bool                             $specialRate Whether to sum the special-rate lines.
+	 *
+	 * @return int Cents.
+	 */
+	private static function sumLines(array $lines, bool $specialRate): int {
+		$sum = 0;
+		foreach ($lines as $line) {
+			$sum += ($line['specialRate'] === $specialRate ? (int)$line['amount'] : 0);
+		}
+
+		return $sum;
+	}//end sumLines()
 
 	/**
 	 * Whether the tables' special-rate leaf of the colour may tax a payment.
