@@ -71,6 +71,7 @@ and `cao-horeca` (concrete sectors, placeholder-marked where unverified), plus t
 leaves) SHALL ship.
 
 #### Scenario: The corpus loads and resolves a verified minimum
+@e2e exclude a registry lookup with no screen; covered by CaoRegistryTest::testMinMaandloonCentsResolvesVerifiedAnchor, CaoRegistryTest::testAvailableCaosListsAllNineCaosIncludingTheSixSectorCaos and CaoRegistryTest::testSourcedSectorCaosCarryVersionAndEffectiveDate (phpunit)
 - **GIVEN** the `cao-generiek` corpus file with a `verified: true` `payScales` leaf
 - **WHEN** `CaoRegistry::minMaandloonCents('cao-generiek', <scale>)` is called
 - **THEN** it returns the scale's minimum maandloon in integer cents, and `availableCaos()` lists all

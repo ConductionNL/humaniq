@@ -68,6 +68,22 @@ class SickLeaveCaseLifecycleTest extends TestCase {
 	}//end testACaseWalksRecoveryAndRelapse()
 
 	/**
+	 * The carrying write of herstellen stamps recoveredDate and the one of heropenen clears it, so a relapse keeps one case.
+	 *
+	 * @return void
+	 */
+	public function testTheCarryingWritesStampAndClearTheRecoveryDate(): void {
+		$schema = $this->load('lib/Settings/register.d/hr-verzuim.json')['components']['schemas']['SickLeaveCase'];
+		$edges  = $schema['configuration']['x-openregister-lifecycle']['transitions'];
+
+		self::assertStringContainsString('recoveredDate is stamped on the carrying write', $edges['herstellen']['description']);
+		self::assertStringContainsString('recoveredDate is cleared on the carrying write', $edges['heropenen']['description']);
+		self::assertStringContainsString('within 4 weeks', $edges['heropenen']['description']);
+		self::assertSame('date', $schema['properties']['recoveredDate']['format']);
+		self::assertNotContains('recoveredDate', $schema['required']);
+	}//end testTheCarryingWritesStampAndClearTheRecoveryDate()
+
+	/**
 	 * Heropenen is declared only from hersteld, so it cannot be attempted on a gemeld case.
 	 *
 	 * @return void

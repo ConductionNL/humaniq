@@ -440,7 +440,7 @@ class HrDocumentServiceTest extends TestCase {
 		$settings->method('isOpenRegisterAvailable')->willReturn(true);
 		$settings->method('getDocumentsTemplateId')->willReturn($configuredTemplateId);
 		$settings->method('getDocumentsEmployerBlock')->willReturn(
-			['name' => 'Voorbeeld Werkgever B.V.', 'address' => 'Voorbeeldstraat 1', 'kvkNumber' => '12345678']
+			['name' => 'Voorbeeld Werkgever B.V.', 'address' => 'Voorbeeldstraat 1', 'kvkNumber' => '12345678', 'loonheffingennummer' => '000000000L01']
 		);
 
 		$logger = $this->createMock(LoggerInterface::class);
@@ -1066,6 +1066,29 @@ class HrDocumentServiceTest extends TestCase {
 		$this->assertNull($final['contractId']);
 
 	}//end testGenerateLoonstrookAssemblesEmployeeAndPayslipDataRefsAndRecordsThePayslipReference()
+
+	/**
+	 * The loonstrook call carries the configured loonheffingennummer in the employer block and copies no Payslip field into adHocData.
+	 *
+	 * @return void
+	 */
+	public function testGenerateLoonstrookCarriesTheLoonheffingennummerAndNoPayslipValues(): void {
+		$documentService = $this->fakeDocumentService();
+		[$service]       = $this->service(
+			['Employee' => [$this->employee()], 'Payslip' => [$this->payslip()]],
+			documentService: $documentService,
+			configuredTemplateId: 'T1'
+		);
+
+		$service->generateLoonstrook('payslip-1', 'admin');
+
+		$adHoc = $documentService->calls[0]['options']['adHocData'];
+		self::assertSame('000000000L01', $adHoc['employer']['loonheffingennummer']);
+		self::assertSame(['employer', 'document'], array_keys($adHoc));
+		foreach (array_keys($this->payslip()) as $field) {
+			self::assertArrayNotHasKey($field, $adHoc['document'], $field . ' was copied into adHocData');
+		}
+	}//end testGenerateLoonstrookCarriesTheLoonheffingennummerAndNoPayslipValues()
 
 	/**
 	 * @return void

@@ -40,6 +40,7 @@ Give every `Payslip` a downloadable loonstrook PDF and every employee-year a jaa
 `HrDocumentService` SHALL generate a `documentType: loonstrook` document with `dataRefs = [{register: hrmq, schema: Employee, id}, {register: hrmq, schema: Payslip, id}]` (schema-name-keyed per the verified docudesk contract — templates read `Employee.*`, `Payslip.*`, `employer.*`), `contractId` null, and the payslip recorded on the new `GeneratedDocument.payslipId` `$ref`. The `adHocData.employer` block SHALL gain `loonheffingennummer` from a new `SettingsService` getter (`documents_employer_loonheffingennummer`, obvious placeholder default). Everything else — probe, template selection (`category === "loonstrook"` discovery), FileService storage (`loonstrook-{employeeNumber}-{YYYY-MM-DD}.pdf`), `skipped-no-docudesk` degradation — is the leaf's existing behaviour, unchanged.
 
 #### Scenario: Payslip dataRefs assembly
+@e2e exclude the generation call is assembled server-side and only its result reaches a screen; covered by HrDocumentServiceTest::testGenerateLoonstrookAssemblesEmployeeAndPayslipDataRefsAndRecordsThePayslipReference and HrDocumentServiceTest::testGenerateLoonstrookCarriesTheLoonheffingennummerAndNoPayslipValues (phpunit)
 - **GIVEN** an Employee with one Payslip
 - **WHEN** the service assembles the loonstrook generation call
 - **THEN** `dataRefs` contains exactly the Employee and Payslip refs (no EmploymentContract ref), `adHocData.employer.loonheffingennummer` carries the configured value, and no Payslip field values are copied into `adHocData`
