@@ -126,19 +126,49 @@ class DepartmentFigures {
 	private function chargeRatios(array $runs, string $month): array {
 		$ratios = [];
 		foreach ($runs as $run) {
-			if ((string)($run['period'] ?? '') !== $month
-				|| in_array((string)($run['status'] ?? ''), self::FINALISED_STATUSES, true) === false
-			) {
-				continue;
+			if (self::isFinalisedIn(run: $run, month: $month) === true) {
+				$ratios[self::runIdOf($run)] = self::chargeRatioOf($run);
 			}
-
-			$gross = (float)($run['totalGross'] ?? 0);
-			$self = (is_array($run['@self'] ?? null) === true) ? $run['@self'] : [];
-			$runId = trim((string)($run['id'] ?? ($run['uuid'] ?? ($self['id'] ?? ''))));
-			$ratios[$runId] = ($gross > 0.0) ? ((float)($run['totalEmployerCharges'] ?? 0) / $gross) : 0.0;
 		}
 
 		return $ratios;
 	}//end chargeRatios()
+
+	/**
+	 * Whether the run is of the month and finalised.
+	 *
+	 * @param array<string, mixed> $run   The PayrollRun.
+	 * @param string               $month The month, `YYYY-MM`.
+	 *
+	 * @return bool
+	 */
+	private static function isFinalisedIn(array $run, string $month): bool {
+		return (string)($run['period'] ?? '') === $month
+			&& in_array((string)($run['status'] ?? ''), self::FINALISED_STATUSES, true) === true;
+	}//end isFinalisedIn()
+
+	/**
+	 * The run's id: `id`, `uuid` or `@self.id`.
+	 *
+	 * @param array<string, mixed> $run The PayrollRun.
+	 *
+	 * @return string
+	 */
+	private static function runIdOf(array $run): string {
+		$self = (is_array($run['@self'] ?? null) === true) ? $run['@self'] : [];
+		return trim((string)($run['id'] ?? ($run['uuid'] ?? ($self['id'] ?? ''))));
+	}//end runIdOf()
+
+	/**
+	 * The run's employer charges as a share of its gross, 0 without gross.
+	 *
+	 * @param array<string, mixed> $run The PayrollRun.
+	 *
+	 * @return float
+	 */
+	private static function chargeRatioOf(array $run): float {
+		$gross = (float)($run['totalGross'] ?? 0);
+		return ($gross > 0.0) ? ((float)($run['totalEmployerCharges'] ?? 0) / $gross) : 0.0;
+	}//end chargeRatioOf()
 
 }//end class

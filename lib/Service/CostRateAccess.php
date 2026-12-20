@@ -305,21 +305,57 @@ class CostRateAccess {
 	 */
 	public function pickActive(array $rows, string $employeeId, string $period): ?array {
 		$first = $period . '-01';
-		$last = date('Y-m-t', (int)strtotime($first));
+		$window = [$first, date('Y-m-t', (int)strtotime($first))];
 		$picked = null;
 		foreach ($rows as $row) {
-			$start = substr(trim((string)($row['startDate'] ?? '')), 0, 10);
-			$end = substr(trim((string)($row['endDate'] ?? '')), 0, 10);
-			$runs = (string)($row['employeeId'] ?? '') === $employeeId
-				&& ($start === '' || $start <= $last)
-				&& ($end === '' || $end >= $first);
-			if ($runs === true && ($picked === null || $start > (string)($picked['startDate'] ?? ''))) {
+			if ((string)($row['employeeId'] ?? '') === $employeeId
+				&& self::runsIn(row: $row, window: $window) === true
+				&& self::startsLater(row: $row, picked: $picked) === true
+			) {
 				$picked = $row;
 			}
 		}
 
 		return $picked;
 	}//end pickActive()
+
+	/**
+	 * Whether the row's start/end dates overlap the window (an empty date is open).
+	 *
+	 * @param array<string, mixed>        $row    The cost-rate row.
+	 * @param array{0: string, 1: string} $window The first and last day.
+	 *
+	 * @return bool
+	 */
+	private static function runsIn(array $row, array $window): bool {
+		$start = self::dateOf(row: $row, key: 'startDate');
+		$end = self::dateOf(row: $row, key: 'endDate');
+		return ($start === '' || $start <= $window[1]) && ($end === '' || $end >= $window[0]);
+	}//end runsIn()
+
+	/**
+	 * Whether the row starts later than the row picked so far (or none is picked).
+	 *
+	 * @param array<string, mixed>      $row    The cost-rate row.
+	 * @param array<string, mixed>|null $picked The row picked so far.
+	 *
+	 * @return bool
+	 */
+	private static function startsLater(array $row, ?array $picked): bool {
+		return $picked === null || self::dateOf(row: $row, key: 'startDate') > (string)($picked['startDate'] ?? '');
+	}//end startsLater()
+
+	/**
+	 * A row's date field as `YYYY-MM-DD`, '' when empty.
+	 *
+	 * @param array<string, mixed> $row The row.
+	 * @param string               $key The date field.
+	 *
+	 * @return string
+	 */
+	private static function dateOf(array $row, string $key): string {
+		return substr(trim((string)($row[$key] ?? '')), 0, 10);
+	}//end dateOf()
 
 	/**
 	 * The planninq projects this user owns; none when planninq is absent.
