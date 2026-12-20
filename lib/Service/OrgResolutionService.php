@@ -148,10 +148,9 @@ class OrgResolutionService {
 			'employeesById' => $employeesById,
 		];
 
-		$walk = new ManagerChainWalk();
 		$resolved = [];
 		foreach (array_keys($this->unitsOf(unitIds: $this->activeUnitIds(assignments: $this->assignmentsOf(employeeId: $employeeId, index: $assignmentsByEmployeeId), onDate: $onDate), unitsById: $unitsById)) as $unitId) {
-			$managerUserId = $walk->managerOf(unitId: (string)$unitId, chain: $chain);
+			$managerUserId = (new ManagerChainWalk())->managerOf(unitId: (string)$unitId, chain: $chain);
 			if ($managerUserId !== null && in_array($managerUserId, $resolved, true) === false) {
 				$resolved[] = $managerUserId;
 			}
