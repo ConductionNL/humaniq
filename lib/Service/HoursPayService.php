@@ -356,16 +356,13 @@ class HoursPayService {
 	 * @return string
 	 */
 	private static function categoryOf(string $date, ?array $nonWorkingDates): string {
-		if ($nonWorkingDates !== null && in_array($date, $nonWorkingDates, true) === true) {
+		if (in_array($date, ($nonWorkingDates ?? []), true) === true) {
 			return 'feestdag';
 		}
 
 		$weekday = (int)gmdate('N', (int)strtotime($date . ' 00:00:00 UTC'));
-		if ($weekday === 6) {
-			return 'zaterdag';
-		}
 
-		return ($weekday === 7 ? 'zondag' : 'doordeweeks');
+		return ([6 => 'zaterdag', 7 => 'zondag'][$weekday] ?? 'doordeweeks');
 	}//end categoryOf()
 
 }//end class

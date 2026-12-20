@@ -142,16 +142,11 @@ final class PensionPremiumLookup {
 	 * @return array<string, mixed>|null
 	 */
 	private static function inForce(array $rows, array $span): ?array {
-		$found = null;
-		foreach ($rows as $row) {
-			if (self::runsOnDay(row: $row, span: $span) === true
-				&& ($found === null || self::dayOf($row[$span[0]] ?? '') > self::dayOf($found[$span[0]] ?? ''))
-			) {
-				$found = $row;
-			}
-		}
+		$live = array_values(array_filter($rows, static fn (array $row): bool => self::runsOnDay(row: $row, span: $span) === true));
+		// The latest start wins; usort is stable, so the first of equal starts stays first.
+		usort($live, static fn (array $left, array $right): int => self::dayOf($right[$span[0]] ?? '') <=> self::dayOf($left[$span[0]] ?? ''));
 
-		return $found;
+		return ($live[0] ?? null);
 	}//end inForce()
 
 	/**

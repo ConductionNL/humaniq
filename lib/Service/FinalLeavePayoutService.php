@@ -250,19 +250,30 @@ final class FinalLeavePayoutService {
 	 * @return int
 	 */
 	private function hourlyWageCents(array $employee, ?array $contract): int {
-		$hourly = ($contract['hourlyWage'] ?? null);
-		if (is_numeric($hourly) === true && (float)$hourly > 0.0) {
-			return (int)round(((float)$hourly) * 100);
+		$hourly = self::positiveNumber(value: ($contract['hourlyWage'] ?? null));
+		if ($hourly !== null) {
+			return (int)round($hourly * 100);
 		}
 
 		$monthly = ($employee['grossMonthlySalary'] ?? null);
-		$perWeek = ($contract['hoursPerWeek'] ?? null);
-		if (is_numeric($monthly) === false || is_numeric($perWeek) === false || (float)$perWeek <= 0.0) {
+		$perWeek = self::positiveNumber(value: ($contract['hoursPerWeek'] ?? null));
+		if (is_numeric($monthly) === false || $perWeek === null) {
 			return 0;
 		}
 
-		return (int)round(((float)$monthly * 100) / ((float)$perWeek * self::WEEKS_PER_MONTH));
+		return (int)round(((float)$monthly * 100) / ($perWeek * self::WEEKS_PER_MONTH));
 	}//end hourlyWageCents()
+
+	/**
+	 * A number above zero as a float, null for anything else.
+	 *
+	 * @param mixed $value The raw value.
+	 *
+	 * @return float|null
+	 */
+	private static function positiveNumber(mixed $value): ?float {
+		return (is_numeric($value) === true && (float)$value > 0.0 ? (float)$value : null);
+	}//end positiveNumber()
 
 	/**
 	 * The object id of a row, falling back to `@self.id`.

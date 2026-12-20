@@ -112,18 +112,19 @@ final class AmountsPart {
 	 */
 	private static function bases(LineFacts $facts, bool $insured): array {
 		$taxable = ($facts->result->taxableWageCents ?? 0);
-		$base = ($insured === true ? ($facts->result->premiumWageCents ?? 0) : 0);
-		$aofLow = self::aofLow($facts);
-		$awfLow = self::awfLow($facts);
+		$insuredFlag = (int)$insured;
+		$base = ($insuredFlag * ($facts->result->premiumWageCents ?? 0));
+		$aofLow = (int)self::aofLow($facts);
+		$awfLow = (int)self::awfLow($facts);
 
 		return [
 			'LnLbPh' => $taxable,
-			'LnSV' => ($insured === true ? $taxable : 0),
-			'PrlnAofAnwLg' => ($aofLow === true ? $base : 0),
-			'PrlnAofAnwHg' => ($aofLow === true ? 0 : $base),
+			'LnSV' => ($insuredFlag * $taxable),
+			'PrlnAofAnwLg' => ($aofLow * $base),
+			'PrlnAofAnwHg' => ((1 - $aofLow) * $base),
 			'PrlnWhkAnw' => $base,
-			'PrlnAwfAnwLg' => ($awfLow === true ? $base : 0),
-			'PrlnAwfAnwHg' => ($awfLow === true ? 0 : $base),
+			'PrlnAwfAnwLg' => ($awfLow * $base),
+			'PrlnAwfAnwHg' => ((1 - $awfLow) * $base),
 		];
 	}//end bases()
 
