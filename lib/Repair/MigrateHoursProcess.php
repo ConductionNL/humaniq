@@ -205,42 +205,62 @@ class MigrateHoursProcess implements IRepairStep {
 		);
 		$entryCountByTimesheetId = $this->entryCountsByTimesheetId($this->loadAll('TimeEntry'));
 
-		$processed = 0;
-		$entriesCreated = 0;
-		$unresolvable = 0;
-
+		$tally = ['processed' => 0, 'entriesCreated' => 0, 'unresolvableUserLinks' => 0];
 		foreach ($this->loadAll('Timesheet') as $timesheet) {
-			$id = $this->rowId($timesheet);
-			if ($id === '') {
-				continue;
-			}
+			$tally = $this->migrateTimesheet($timesheet, ['identity' => $identity, 'entryCounts' => $entryCountByTimesheetId, 'tally' => $tally]);
+		}
 
-			$processed++;
-
-			// 1. Backfill the identity caches.
-			$resolvedUser = $this->backfillCaches(timesheet: $timesheet, identity: $identity);
-			if ($resolvedUser === false) {
-				$unresolvable++;
-			}
-
-			// 2. Synthesize one migration entry for legacy hours.
-			$hasEntries = (($entryCountByTimesheetId[$id] ?? 0) > 0);
-			if ($hasEntries === false && (float)($timesheet['hours'] ?? 0) > 0) {
-				if ($this->synthesizeEntry($id, $timesheet) === true) {
-					$entriesCreated++;
-				}
-			}
-
-			// 3. Recompute the aggregates through the shared service.
-			$this->aggregationService->recomputeForTimesheet($id);
-		}//end foreach
-
-		return [
-			'processed' => $processed,
-			'entriesCreated' => $entriesCreated,
-			'unresolvableUserLinks' => $unresolvable,
-		];
+		return $tally;
 	}//end migrate()
+
+	/**
+	 * Migrate one timesheet and count it: backfill its identity caches,
+	 * synthesize one migration entry for legacy hours, and recompute its
+	 * aggregates through the shared service.
+	 *
+	 * @param array<string, mixed>                                                                                     $timesheet The timesheet.
+	 * @param array{identity: TimesheetIdentityCaches, entryCounts: array<string, int>, tally: array<string, int>} $run       The run's caches and tally so far.
+	 *
+	 * @return array<string, int> The tally after this timesheet.
+	 *
+	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/time-entry-capture/spec.md#Requirement:-A-time-entry's-parent-timesheet-aggregates-its-entries-(REQ-TEC-004)
+	 */
+	private function migrateTimesheet(array $timesheet, array $run): array {
+		$id = $this->rowId($timesheet);
+		if ($id === '') {
+			return $run['tally'];
+		}
+
+		$run['tally']['processed']++;
+
+		// 1. Backfill the identity caches.
+		if ($this->backfillCaches(timesheet: $timesheet, identity: $run['identity']) === false) {
+			$run['tally']['unresolvableUserLinks']++;
+		}
+
+		// 2. Synthesize one migration entry for legacy hours.
+		if ($this->needsMigrationEntry($timesheet, ($run['entryCounts'][$id] ?? 0)) === true && $this->synthesizeEntry($id, $timesheet) === true) {
+			$run['tally']['entriesCreated']++;
+		}
+
+		// 3. Recompute the aggregates through the shared service.
+		$this->aggregationService->recomputeForTimesheet($id);
+		return $run['tally'];
+	}//end migrateTimesheet()
+
+	/**
+	 * Whether a timesheet carries legacy hours but no time entry yet.
+	 *
+	 * @param array<string, mixed> $timesheet  The timesheet.
+	 * @param int                  $entryCount Its time entries.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/time-entry-capture/spec.md#Requirement:-A-time-entry's-parent-timesheet-aggregates-its-entries-(REQ-TEC-004)
+	 */
+	private function needsMigrationEntry(array $timesheet, int $entryCount): bool {
+		return $entryCount <= 0 && (float)($timesheet['hours'] ?? 0) > 0;
+	}//end needsMigrationEntry()
 
 	/**
 	 * Backfill `userId` / `managerUserId` / `administrationId` on one row.
