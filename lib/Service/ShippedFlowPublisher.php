@@ -224,15 +224,7 @@ class ShippedFlowPublisher implements ShippedFlowPublisherInterface {
 		$published = $this->container->get('OCA\OpenRegister\Service\Flow\FlowPublishedGraph')->graphOf((string)$flow->getUuid());
 
 		if (is_array($published) === true) {
-			if (method_exists($versions, 'publishShippedUpdate') === false) {
-				return ['flow' => $name, 'status' => 'ok', 'detail' => 'Published.'];
-			}
-
-			if ($versions->publishShippedUpdate(flow: $flow) === null) {
-				return ['flow' => $name, 'status' => 'ok', 'detail' => 'Published version is current, or kept by a person.'];
-			}
-
-			return ['flow' => $name, 'status' => 'republished', 'detail' => 'Published the shipped update.'];
+			return $this->republish(versions: $versions, flow: $flow, name: $name);
 		}
 
 		$headMatches = $this->keypaths->sameStructure((array)($flow->getNodes() ?? []), (array)($declaration['nodes'] ?? []))
@@ -246,6 +238,30 @@ class ShippedFlowPublisher implements ShippedFlowPublisherInterface {
 		return ['flow' => $name, 'status' => 'published', 'detail' => 'Published the shipped declaration.'];
 
 	}//end publishStored()
+
+	/**
+	 * Bring an already-published flow up to its shipped update, where the
+	 * OpenRegister version service can.
+	 *
+	 * @param object $versions The FlowVersionService.
+	 * @param object $flow     The stored flow.
+	 * @param string $name     The flow name.
+	 *
+	 * @return array{flow: string, status: string, detail: string} The report.
+	 *
+	 * @spec openspec/specs/hr-workflows/spec.md#REQ-HWF-001
+	 */
+	private function republish(object $versions, object $flow, string $name): array {
+		if (method_exists($versions, 'publishShippedUpdate') === false) {
+			return ['flow' => $name, 'status' => 'ok', 'detail' => 'Published.'];
+		}
+
+		if ($versions->publishShippedUpdate(flow: $flow) === null) {
+			return ['flow' => $name, 'status' => 'ok', 'detail' => 'Published version is current, or kept by a person.'];
+		}
+
+		return ['flow' => $name, 'status' => 'republished', 'detail' => 'Published the shipped update.'];
+	}//end republish()
 
 	/**
 	 * Find a stored flow by its import identity.
