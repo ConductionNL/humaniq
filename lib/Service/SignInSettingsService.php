@@ -190,11 +190,7 @@ class SignInSettingsService {
 	 */
 	private function checkedValue(string $key, mixed $value): int|bool {
 		if (self::POLICY_KEYS[$key]['type'] === 'bool') {
-			if (is_bool($value) === false) {
-				throw new InvalidArgumentException($key.' must be true or false.');
-			}
-
-			return $value;
+			return $this->checkedBool(key: $key, value: $value);
 		}
 
 		if (is_int($value) === false || $value < self::MINIMUM[$key] || $value > self::MAXIMUM) {
@@ -203,6 +199,24 @@ class SignInSettingsService {
 
 		return $value;
 	}//end checkedValue()
+
+	/**
+	 * A switch setting's value, refused when it is not a boolean.
+	 *
+	 * @param string $key   The setting key.
+	 * @param mixed  $value The submitted value.
+	 *
+	 * @return bool
+	 *
+	 * @throws InvalidArgumentException When the value is not true or false.
+	 */
+	private function checkedBool(string $key, mixed $value): bool {
+		if (is_bool($value) === false) {
+			throw new InvalidArgumentException($key.' must be true or false.');
+		}
+
+		return $value;
+	}//end checkedBool()
 
 	/**
 	 * Write one value in the type `password_policy` already keeps it in.

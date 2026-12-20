@@ -111,6 +111,8 @@ class EmployeeGuardedFieldListener implements IEventListener {
 	 * @param Event $event The pre-save event.
 	 *
 	 * @return bool
+	 *
+	 * @phpstan-assert-if-true ObjectUpdatingEvent $event
 	 */
 	private function isGuardedUpdate(Event $event): bool {
 		if (($event instanceof ObjectUpdatingEvent) === false || $this->marker->isInternal() === true) {
@@ -201,12 +203,23 @@ class EmployeeGuardedFieldListener implements IEventListener {
 			return (float)$left === (float)$right;
 		}
 
-		if (($left === null || $left === '') && ($right === null || $right === '')) {
+		if ($this->blank($left) === true && $this->blank($right) === true) {
 			return true;
 		}
 
 		return json_encode($left) === json_encode($right);
 	}//end same()
+
+	/**
+	 * Whether a value is empty: null or the empty string.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return bool
+	 */
+	private function blank(mixed $value): bool {
+		return $value === null || $value === '';
+	}//end blank()
 
 	/**
 	 * Refuse the write with a user-facing message.

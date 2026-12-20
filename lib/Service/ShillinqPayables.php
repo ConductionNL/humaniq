@@ -161,12 +161,19 @@ class ShillinqPayables {
 			return $row;
 		}
 
-		if (is_object($row) === false || (method_exists($row, 'jsonSerialize') === false && method_exists($row, 'getObject') === false)) {
+		if (is_object($row) === false) {
 			return [];
 		}
 
-		$data = (method_exists($row, 'jsonSerialize') === true ? (array)$row->jsonSerialize() : (array)$row->getObject());
-		return self::withUuid(data: $data, row: $row);
+		if (method_exists($row, 'jsonSerialize') === true) {
+			return self::withUuid(data: (array)$row->jsonSerialize(), row: $row);
+		}
+
+		if (method_exists($row, 'getObject') === true) {
+			return self::withUuid(data: (array)$row->getObject(), row: $row);
+		}
+
+		return [];
 	}//end toArray()
 
 	/**

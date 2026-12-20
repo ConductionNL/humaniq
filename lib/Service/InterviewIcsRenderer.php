@@ -120,12 +120,29 @@ class InterviewIcsRenderer {
 			return false;
 		}
 
-		return $existing['dtstart'] === $event['dtstart']
-			&& $existing['dtend'] === $event['dtend']
-			&& $existing['summary'] === $event['summary']
-			&& $existing['location'] === $event['location']
+		return $this->sameFields(existing: $existing, event: $event) === true
 			&& $this->sameAttendees(ics: $ics, event: $event) === true;
 	}//end unchanged()
+
+	/**
+	 * Whether the stored event has the same start, end, summary and location.
+	 *
+	 * @param array<string, mixed> $existing The fields read from the stored ICS.
+	 * @param array<string, mixed> $event	The event as it would be written now.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/interview-scheduling/spec.md#REQ-INTV-003
+	 */
+	private function sameFields(array $existing, array $event): bool {
+		foreach (['dtstart', 'dtend', 'summary', 'location'] as $field) {
+			if ($existing[$field] !== $event[$field]) {
+				return false;
+			}
+		}
+
+		return true;
+	}//end sameFields()
 
 	/**
 	 * The stored event's start, end, summary and location (unescaped; '' when

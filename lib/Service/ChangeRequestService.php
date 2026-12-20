@@ -233,7 +233,7 @@ class ChangeRequestService implements ChangeRequestServiceInterface {
 	 */
 	public function decide(array $old, array $new): array {
 		$status = (string)($new['status'] ?? '');
-		if ($status === (string)($old['status'] ?? '') || in_array($status, ['goedgekeurd', 'afgewezen'], true) === false) {
+		if ($this->isDecision(old: $old, status: $status) === false) {
 			return ['stamps' => [], 'error' => null];
 		}
 
@@ -245,6 +245,20 @@ class ChangeRequestService implements ChangeRequestServiceInterface {
 
 		return ['stamps' => ['decidedBy' => $uid === '' ? null : $uid, 'decidedAt' => $this->now()->format(DATE_ATOM)], 'error' => null];
 	}//end decide()
+
+	/**
+	 * Whether a status change approves or rejects the request (a save that keeps the status decides nothing).
+	 *
+	 * @param array<string, mixed> $old	The stored request.
+	 * @param string			   $status The new status.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-001
+	 */
+	private function isDecision(array $old, string $status): bool {
+		return $status !== (string)($old['status'] ?? '') && in_array($status, ['goedgekeurd', 'afgewezen'], true) === true;
+	}//end isDecision()
 
 	/**
 	 * The employee a request is for: the named one, or the requester's own.
