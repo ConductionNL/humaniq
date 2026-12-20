@@ -216,13 +216,27 @@ final class NlFleetChecks implements CheckProvider, ProvidesTables {
 		}
 
 		foreach (['listPrice', 'fuelType', 'companyCarTaxCategory'] as $field) {
-			if (array_key_exists($field, $o) === false || $o[$field] === null || trim((string)$o[$field]) === '') {
+			if (self::filled(o: $o, field: $field) === false) {
 				return false;
 			}
 		}
 
 		return true;
 	}//end vehicleFiscalFieldsComplete()
+
+	/**
+	 * Whether a field is present and holds a non-blank value.
+	 *
+	 * @param array<string, mixed> $o	 The asset.
+	 * @param string			   $field The field name.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-001
+	 */
+	private static function filled(array $o, string $field): bool {
+		return array_key_exists($field, $o) === true && $o[$field] !== null && trim((string)$o[$field]) !== '';
+	}//end filled()
 
 	/**
 	 * Load the versioned tax-year table for a Payslip's `period` (`YYYY-MM`

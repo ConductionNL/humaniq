@@ -209,10 +209,6 @@ final class NlAtsChecks implements CheckProvider, ProvidesTables {
 	 */
 	private static function retentionDays(bool $optedIn): int {
 		$parameters = self::derivatieParameters();
-		if ($parameters === null) {
-			return $optedIn === true ? self::DEFAULT_OPT_IN_RETENTION_DAYS : self::DEFAULT_RETENTION_DAYS;
-		}
-
 		$key = $optedIn === true ? 'optInRetentionDays' : 'retentionDays';
 		$default = $optedIn === true ? self::DEFAULT_OPT_IN_RETENTION_DAYS : self::DEFAULT_RETENTION_DAYS;
 

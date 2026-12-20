@@ -197,12 +197,25 @@ final class NlHr21Checks implements CheckProvider, SeedsObjects, ProvidesTables 
 			return true;
 		}
 
+		return self::notInForceToday($contract);
+	}//end vervallenFunctieSatisfied()
+
+	/**
+	 * Whether a contract is not in force today: it starts later or has already ended.
+	 *
+	 * @param array<string, mixed> $contract The EmploymentContract.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/functiehuis-hr21/spec.md#REQ-JFM-002
+	 */
+	private static function notInForceToday(array $contract): bool {
 		$today = date('Y-m-d');
 		$start = substr((string)($contract['startDate'] ?? ''), 0, 10);
 		$end = substr((string)($contract['endDate'] ?? ''), 0, 10);
 
 		return ($start !== '' && $start > $today) || ($end !== '' && $end < $today);
-	}//end vervallenFunctieSatisfied()
+	}//end notInForceToday()
 
 	/**
 	 * The `nl-hr21-schaal-consistentie` predicate (spec.md REQ-HR21-003):
