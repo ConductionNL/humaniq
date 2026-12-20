@@ -168,32 +168,28 @@ class RetroAdjustmentService {
 
 		return $this->settleComputed(
 			correction: $correction,
-			existing: $existing,
-			delta: $delta,
-			options: ['settlementPeriod' => $resolvedSettlementPeriod, 'correctionType' => $correctionType, 'apply' => $apply]
+			input: ['existing' => $existing, 'delta' => $delta, 'settlementPeriod' => $resolvedSettlementPeriod, 'correctionType' => $correctionType, 'apply' => $apply]
 		);
 	}//end adjustFor()
 
 	/**
 	 * Settle a computed correction against its settlement period.
 	 *
-	 * @param RetroCorrection           $correction The trimmed correction.
-	 * @param array<string, mixed>|null $existing   The stored adjustment, null when new.
-	 * @param array<string, mixed>      $delta      The computed delta.
-	 * @param array<string, mixed>      $options    The resolved `settlementPeriod`, the asked `correctionType` and `apply`.
+	 * @param RetroCorrection      $correction The trimmed correction.
+	 * @param array<string, mixed> $input      The stored adjustment `existing` (null when new), the computed `delta`, the resolved `settlementPeriod`, the asked `correctionType` and `apply`.
 	 *
 	 * @return array<string, mixed> The outcome.
 	 */
-	private function settleComputed(RetroCorrection $correction, ?array $existing, array $delta, array $options): array {
+	private function settleComputed(RetroCorrection $correction, array $input): array {
 		return $this->settle(
 			correction: $correction,
 			computed: [
-				'existing' => $existing,
-				'delta' => $delta,
-				'settlementPeriod' => $options['settlementPeriod'],
-				'settlementLine' => ($delta['deltaEuros']['net'] < 0.0) ? 'terugvordering' : 'nabetaling',
-				'correctionType' => $options['correctionType'] ?? ($existing['correctionType'] ?? null),
-				'apply' => $options['apply'],
+				'existing' => $input['existing'],
+				'delta' => $input['delta'],
+				'settlementPeriod' => $input['settlementPeriod'],
+				'settlementLine' => ($input['delta']['deltaEuros']['net'] < 0.0) ? 'terugvordering' : 'nabetaling',
+				'correctionType' => $input['correctionType'] ?? ($input['existing']['correctionType'] ?? null),
+				'apply' => $input['apply'],
 			]
 		);
 	}//end settleComputed()
