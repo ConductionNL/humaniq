@@ -94,6 +94,8 @@ Each predicate is side-effect free and keyed by its corpus rule id.
 - **WHEN** the audit runs on 2026-07-12
 - **THEN** a `nl-wvp-milestone-overdue` advisory is reported (due within 14 days)
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAbsenceChecksTest.php::testOverdueViolatedWhenDueWithinFourteenDays and tests/Unit/Standards/Checks/NlAbsenceChecksTest.php::testOverdueSatisfiedWhenAllDuesFarInFuture (phpunit): an audit rule with no screen of its own
+
 #### Scenario: Wrong derivation flagged
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAbsenceChecksTest.php (testDerivationViolatedWhenDueIsAWeekLate) (phpunit)
 - **GIVEN** an open case with `firstSickDay: 2026-05-25` and `probleemanalyseDue: 2026-07-13` (a week late — 6 weeks is 2026-07-06)
