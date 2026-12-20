@@ -271,7 +271,7 @@ final class AwfTariffResolver {
 	 *
 	 * @return bool
 	 */
-	private static function youngWithinNorm(?string $dateOfBirth, string $period, ?float $paidHours): bool {
+	private static function youngWithinNorm(string|null $dateOfBirth, string $period, float|null $paidHours): bool {
 		$born  = PayrollDate::fromYmd((string)$dateOfBirth);
 		$first = self::periodStart($period);
 		if ($born === null || $first === null || $paidHours === null) {

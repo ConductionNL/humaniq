@@ -86,7 +86,7 @@ class DeploymentPlanService {
 	 * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#scenario-a-part-time-contract-halfway-through-the-year
 	 * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#scenario-an-unverified-cao-figure-is-not-used
 	 */
-	public function normFor(array $contracts, string $schoolYear): ?array {
+	public function normFor(array $contracts, string $schoolYear): array|null {
 		$year = self::schoolYearBounds(schoolYear: $schoolYear);
 		if ($year === null) {
 			return null;

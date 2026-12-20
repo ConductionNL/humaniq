@@ -109,7 +109,7 @@ final class FinalLeavePayoutService {
 	 *
 	 * @spec openspec/specs/offboarding-completion/spec.md#requirement-the-open-leave-balance-shall-be-paid-on-the-leavers-final-payslip-req-ofc-005
 	 */
-	public function payoutFor(array $employee, ?array $contract, string $period, array $balances): ?array {
+	public function payoutFor(array $employee, array|null $contract, string $period, array $balances): array|null {
 		$endDate = trim((string)($employee['endDate'] ?? ''));
 		if ($endDate === '' || substr($endDate, 0, 7) !== $period) {
 			return null;

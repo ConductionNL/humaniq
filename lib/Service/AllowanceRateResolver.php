@@ -63,7 +63,7 @@ class AllowanceRateResolver {
 	 *
 	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-an-end-of-year-payment-shall-be-reserved-and-paid-when-a-rate-applies-req-rsp-003
 	 */
-	public function rate(array $contract, string $allowance): ?float {
+	public function rate(array $contract, string $allowance): float|null {
 		if (isset(self::ALLOWANCES[$allowance]) === false) {
 			return null;
 		}

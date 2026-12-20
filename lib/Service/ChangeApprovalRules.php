@@ -65,7 +65,7 @@ class ChangeApprovalRules implements ChangeApprovalRulesInterface {
 	 *
 	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-001
 	 */
-	public function forAdministration(?string $administrationId): array {
+	public function forAdministration(string|null $administrationId): array {
 		$general = [];
 		$own = [];
 		foreach ($this->gateway->loadAll('ChangeApprovalRule') as $row) {

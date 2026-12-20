@@ -401,7 +401,7 @@ class SetupTemplates {
 	 *
 	 * @spec openspec/specs/first-time-setup/spec.md#requirement-the-setup-wizard-shall-offer-a-sjablonen-step-that-installs-chosen-sets-req-fts-007
 	 */
-	private static function choiceOf(array $item): ?array {
+	private static function choiceOf(array $item): array|null {
 		$slug = $item['slug'] ?? null;
 		if (is_string($slug) === false || preg_match(self::SLUG_PATTERN, $slug) !== 1) {
 			return null;

@@ -178,7 +178,7 @@ class OfferEsignService implements OfferEsignServiceInterface {
 	 * @spec openspec/specs/offer-esign/spec.md#REQ-OFFR-005
 	 * @spec openspec/specs/offer-esign/spec.md#REQ-OFFR-006
 	 */
-	public function requestSignature(string $applicationId, ?string $userId = null): array {
+	public function requestSignature(string $applicationId, string|null $userId = null): array {
 		$applicationId = trim($applicationId);
 		if ($applicationId === '') {
 			return $this->outcome('', null, 'usage-error', 'Geen applicationId opgegeven; aanvragen is geweigerd.');
@@ -557,7 +557,7 @@ class OfferEsignService implements OfferEsignServiceInterface {
 	 *
 	 * @return array<int, array<string, mixed>>|false The target rows, or false when an explicit id does not resolve.
 	 */
-	private function resolveSyncTargets(?string $applicationId): array|false {
+	private function resolveSyncTargets(string|null $applicationId): array|false {
 		if ($applicationId !== null) {
 			$application = $this->applications->find($applicationId);
 			return $application === null ? false : [$application];

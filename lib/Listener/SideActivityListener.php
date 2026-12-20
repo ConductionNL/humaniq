@@ -169,7 +169,7 @@ class SideActivityListener implements IEventListener {
 	 *
 	 * @return object|null
 	 */
-	private function entityOf(Event $event): ?object {
+	private function entityOf(Event $event): object|null {
 		if ($event instanceof \OCA\OpenRegister\Event\ObjectCreatingEvent
 			|| $event instanceof \OCA\OpenRegister\Event\ObjectCreatedEvent
 			|| $event instanceof \OCA\OpenRegister\Event\ObjectDeletedEvent

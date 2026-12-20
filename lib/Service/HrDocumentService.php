@@ -287,10 +287,10 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 * @spec openspec/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-003
 	 */
 	public function generateBacklog(
-		?string $documentType = null,
-		?string $employeeId = null,
-		?string $period = null,
-		?string $year = null,
+		string|null $documentType = null,
+		string|null $employeeId = null,
+		string|null $period = null,
+		string|null $year = null,
 	): array {
 		$type = self::trimmedOrNull($documentType) ?? self::BACKLOG_DOCUMENT_TYPE;
 		$employeeId = self::trimmedOrNull($employeeId);
@@ -789,7 +789,7 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 *
 	 * @return array<int, array<string, mixed>>
 	 */
-	private function eligibleBacklogContracts(?string $employeeId): array {
+	private function eligibleBacklogContracts(string|null $employeeId): array {
 		$out = [];
 		foreach ($this->loadAll(self::CONTRACT_SCHEMA) as $contract) {
 			if ((string)($contract['type'] ?? '') !== 'permanent') {
@@ -1185,7 +1185,7 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private function activeDocumentFor(HrDocumentRequest $request): ?array {
+	private function activeDocumentFor(HrDocumentRequest $request): array|null {
 		$sickLeaveCaseId = $request->sickLeaveCaseId();
 		foreach ($this->loadAll(self::GENERATED_DOCUMENT_SCHEMA) as $row) {
 			if ((string)($row['documentType'] ?? '') !== $request->documentType) {

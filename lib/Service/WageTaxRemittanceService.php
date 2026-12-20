@@ -102,7 +102,7 @@ class WageTaxRemittanceService implements WageTaxRemittanceServiceInterface {
 	 *
 	 * @spec openspec/specs/payroll-wage-tax-remittance-shillinq/spec.md#REQ-PWR-001
 	 */
-	public function processPayableRuns(?string $period=null): array {
+	public function processPayableRuns(string|null $period=null): array {
 		$outcomes = [];
 		foreach ($this->rowsOf(schema: 'PayrollRun') as $run) {
 			if (in_array((string)($run['status'] ?? ''), self::PAYABLE_RUN_STATUSES, true) === false) {

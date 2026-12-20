@@ -126,7 +126,7 @@ class ResourceBookingOverlapListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-004
 	 */
-	private function incoming(Event $event): ?array {
+	private function incoming(Event $event): array|null {
 		if ($event instanceof \OCA\OpenRegister\Event\ObjectCreatingEvent) {
 			$entity = $event->getObject();
 			if ($this->isBooking($entity) === false) {

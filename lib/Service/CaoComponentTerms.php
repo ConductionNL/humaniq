@@ -100,7 +100,7 @@ class CaoComponentTerms {
 	 *
 	 * @throws InvalidArgumentException When the override is below the agreement.
 	 */
-	private function resolveKey(string $key, array $declared, ?array $collective, ?array $override): ?array {
+	private function resolveKey(string $key, array $declared, array|null $collective, array|null $override): array|null {
 		if ($override !== null) {
 			$figures = array_merge(($collective ?? $declared), $override, ['kind' => $declared['kind']]);
 			if ($collective !== null) {

@@ -63,7 +63,7 @@ class ResourceBookingService implements ResourceBookingServiceInterface {
 	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-004
 	 */
-	public function refusal(array $booking, ?array $resource, array $existing): ?string {
+	public function refusal(array $booking, array|null $resource, array $existing): string|null {
 		$incoming = $this->incoming(booking: $booking);
 		if ($incoming === null) {
 			// The schema requires all three; a payload missing one is refused

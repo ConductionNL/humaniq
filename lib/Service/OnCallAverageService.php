@@ -147,7 +147,7 @@ final class OnCallAverageService implements OnCallAverageServiceInterface {
 	 *
 	 * @spec openspec/specs/flex-contract-rules/spec.md#REQ-FLX-002
 	 */
-	public function window(?string $from, ?string $to): ?array {
+	public function window(string|null $from, string|null $to): array|null {
 		$last = ($to ?? (new DateTimeImmutable('today'))->format('Y-m-d'));
 		if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $last) !== 1) {
 			return null;

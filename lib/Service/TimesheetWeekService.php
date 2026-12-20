@@ -174,7 +174,7 @@ class TimesheetWeekService {
 	 *
 	 * @spec openspec/specs/time-activities/spec.md#requirement-leave-and-sickness-shall-show-on-the-weekly-timesheet-from-their-own-records-req-tac-002
 	 */
-	public static function periodRange(string $period): ?array {
+	public static function periodRange(string $period): array|null {
 		$parts = [];
 		if (preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', $period, $parts) === 1) {
 			$first = (new DateTimeImmutable())->setDate((int)$parts[1], (int)$parts[2], 1)->setTime(0, 0);

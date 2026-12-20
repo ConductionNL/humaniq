@@ -245,7 +245,7 @@ final class RuleTestDataRun {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-006
 	 */
-	private function idsByKey(string $objectType, string $keyField): ?array {
+	private function idsByKey(string $objectType, string $keyField): array|null {
 		try {
 			$rows = $this->rows(objectType: $objectType, limit: 10000);
 		} catch (\Throwable $e) {

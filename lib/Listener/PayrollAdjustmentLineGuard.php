@@ -108,7 +108,7 @@ class PayrollAdjustmentLineGuard implements IEventListener {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-payroll-mutation-lineage/tasks.md#task-2.4
 	 */
-	public static function refusal(array $adjustment, ?array $line): ?string {
+	public static function refusal(array $adjustment, array|null $line): string|null {
 		$lineId = trim((string)($adjustment['correctsPayslipLineId'] ?? ''));
 		if ($lineId === '') {
 			return null;

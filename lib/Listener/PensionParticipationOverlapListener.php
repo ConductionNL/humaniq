@@ -144,7 +144,7 @@ class PensionParticipationOverlapListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/payroll-pension-premium/spec.md#REQ-PPP-002
 	 */
-	public static function firstOverlap(array $incoming, array $stored, ?string $uuid=null): ?array {
+	public static function firstOverlap(array $incoming, array $stored, string|null $uuid=null): array|null {
 		$range = self::rangeOf($incoming);
 		if ($range === null) {
 			return null;

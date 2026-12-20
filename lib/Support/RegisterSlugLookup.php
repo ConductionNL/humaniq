@@ -145,7 +145,7 @@ final class RegisterSlugLookup {
 	 * @return string|null The slug, or null when this instance carries no
 	 *                     humaniq register under any of its known slugs.
 	 */
-	public function slugOrNull(): ?string {
+	public function slugOrNull(): string|null {
 		$configured = trim($this->appConfig->getValueString(Application::APP_ID, 'register', ''));
 		if ($configured !== '') {
 			return $configured;

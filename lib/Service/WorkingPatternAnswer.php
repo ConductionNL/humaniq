@@ -100,7 +100,7 @@ class WorkingPatternAnswer {
 	 *
 	 * @spec openspec/specs/working-hours-per-person/spec.md#REQ-WHP-004
 	 */
-	public function answer(EmployeeWorkingTime $time, array $leave, DateTimeImmutable $today): ?array {
+	public function answer(EmployeeWorkingTime $time, array $leave, DateTimeImmutable $today): array|null {
 		$today   = $today->setTime(0, 0);
 		$pattern = $this->workingHours->patternInForce(employeeId: $time->employeeId, date: $today, patterns: $time->sources->workingPatterns);
 		if ($pattern === null) {

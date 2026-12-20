@@ -219,7 +219,7 @@ class CostRateAccess {
 	 *
 	 * @spec openspec/specs/employer-hourly-cost-rate/spec.md#Requirement:-A-project-manager-gets-the-derived-rate-of-the-people-on-the-project,-never-their-salary-(REQ-ECR-PM)
 	 */
-	public function employeeManagedBy(string $uid, string $employeeId): ?array {
+	public function employeeManagedBy(string $uid, string $employeeId): array|null {
 		if (trim($uid) === '' || trim($employeeId) === '') {
 			return null;
 		}

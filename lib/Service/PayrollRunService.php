@@ -347,7 +347,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-003
 	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-004
 	 */
-	public function runFor(string $period, ?string $administrationId = null, bool $recalculate = false): array {
+	public function runFor(string $period, string|null $administrationId = null, bool $recalculate = false): array {
 		$period = trim($period);
 		$administrationId = trim((string)($administrationId ?? ''));
 		if ($administrationId === '') {
@@ -1441,7 +1441,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @spec openspec/specs/time-hours-and-overtime-to-payroll/spec.md#REQ-HTP-001
 	 */
-	private function hourlySkipReason(array $contract, ?array $hoursPay): ?string {
+	private function hourlySkipReason(array $contract, array|null $hoursPay): string|null {
 		if ($this->hoursPay === null) {
 			return 'no-monthly-salary (hourly path: fast-follow)';
 		}
@@ -2237,7 +2237,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
-	private function benefitSlip(array $state, array $entitlement, ?array $employee): array {
+	private function benefitSlip(array $state, array $entitlement, array|null $employee): array {
 		$slip = [
 			'entitlement' => $entitlement,
 			'entitlementId' => $this->idOf($entitlement),

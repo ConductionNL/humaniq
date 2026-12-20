@@ -93,7 +93,7 @@ class ApprovalsInboxService implements ApprovalsInboxServiceInterface {
 	 * @spec openspec/specs/approvals-inbox/spec.md#REQ-API-001
 	 * @spec openspec/specs/approvals-inbox/spec.md#REQ-API-002
 	 */
-	public function open(string $uid, string $today, ?string $kind = null): array {
+	public function open(string $uid, string $today, string|null $kind = null): array {
 		$rows = [];
 		foreach ($this->sources(kind: $kind) as $schema => $source) {
 			foreach ($this->gateway->findFiltered($schema, ['status' => 'submitted']) as $request) {
@@ -128,7 +128,7 @@ class ApprovalsInboxService implements ApprovalsInboxServiceInterface {
 	 *
 	 * @spec openspec/specs/approvals-inbox/spec.md#REQ-API-001
 	 */
-	public function decided(string $uid, string $today, ?string $kind = null): array {
+	public function decided(string $uid, string $today, string|null $kind = null): array {
 		$since = (new DateTimeImmutable($today))->modify('-' . self::DECIDED_WINDOW_DAYS . ' days')->format('Y-m-d');
 		$rows = [];
 		foreach ($this->sources(kind: $kind) as $schema => $source) {

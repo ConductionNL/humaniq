@@ -199,7 +199,7 @@ class CaoComponentCalculator {
 	 *
 	 * @return string|null
 	 */
-	private static function windowBucket(array $windows, DateTimeImmutable $minute): ?string {
+	private static function windowBucket(array $windows, DateTimeImmutable $minute): string|null {
 		$time = $minute->format('H:i');
 		$today = strtolower($minute->format('l'));
 		$yesterday = strtolower($minute->sub(new DateInterval('P1D'))->format('l'));

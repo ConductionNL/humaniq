@@ -413,7 +413,7 @@ class EmploymentTermsResolver implements EmploymentTermsResolverInterface {
 	 *
 	 * @throws InvalidArgumentException When the override falls below either floor.
 	 */
-	private function assertLeaveNotWorse(array $override, ?string $caoId): void {
+	private function assertLeaveNotWorse(array $override, string|null $caoId): void {
 		$overrideTotal = (($override['vakantiedagenWettelijk'] ?? 0.0)
 			+ ($override['vakantiedagenBovenwettelijk'] ?? 0.0));
 

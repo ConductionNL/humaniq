@@ -181,7 +181,7 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-004
 	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-002
 	 */
-	private function effectuate(array $adjustment, ?string $asOf, bool $dryRun): array {
+	private function effectuate(array $adjustment, string|null $asOf, bool $dryRun): array {
 		$adjustmentId = self::adjustmentId($adjustment);
 		$refusal = ($this->statusRefusal(adjustment: $adjustment) ?? $this->dueRefusal(adjustment: $adjustment, asOf: $asOf) ?? $this->salaryRefusal(adjustment: $adjustment));
 		if ($refusal !== null) {

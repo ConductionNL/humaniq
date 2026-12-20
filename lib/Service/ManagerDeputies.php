@@ -222,7 +222,7 @@ class ManagerDeputies implements ManagerDeputiesInterface {
 	 *
 	 * @spec openspec/specs/approvals-inbox/spec.md#REQ-API-002
 	 */
-	public function authorityRefusal(string $writer, array $record, array $stored): ?string {
+	public function authorityRefusal(string $writer, array $record, array $stored): string|null {
 		if ($writer === '' || $this->roles->isHr($writer) === true) {
 			return null;
 		}

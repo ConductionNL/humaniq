@@ -183,7 +183,7 @@ final class NlThirtyPercentRulingChecks implements CheckProvider, ProvidesTables
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function thirtyPercentTermInputs(array $employee): ?array {
+	private static function thirtyPercentTermInputs(array $employee): array|null {
 		$start = strtotime((string)($employee['thirtyPercentRulingStartDate'] ?? ''));
 		if (self::thirtyPercentGranted($employee) === false || $start === false) {
 			return null;

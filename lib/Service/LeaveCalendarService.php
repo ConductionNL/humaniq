@@ -211,7 +211,7 @@ class LeaveCalendarService implements LeaveCalendarServiceInterface {
 	 *
 	 * @spec openspec/changes/leave-calendar-nc/specs/leave-calendar-nc/spec.md#REQ-LC-005
 	 */
-	private function syncSources(LeaveCalendarRun $run, string $type): ?array {
+	private function syncSources(LeaveCalendarRun $run, string $type): array|null {
 		$rows = $this->tryLoadAll($type === 'leave' ? self::LEAVE_SCHEMA : self::SICK_SCHEMA);
 		if ($rows === null) {
 			return null;
@@ -683,7 +683,7 @@ class LeaveCalendarService implements LeaveCalendarServiceInterface {
 	 *
 	 * @return string|null
 	 */
-	private function fetchCalendarData(CalendarTarget $target, string $objectUri): ?string {
+	private function fetchCalendarData(CalendarTarget $target, string $objectUri): string|null {
 		try {
 			if (method_exists($target->backend, 'getCalendarObject') === false) {
 				return null;

@@ -121,7 +121,7 @@ class ExpenseRouteListener implements IEventListener {
 	 *
 	 * @return string|null
 	 */
-	private function refusal(array $claim, array $old): ?string {
+	private function refusal(array $claim, array $old): string|null {
 		$route = (string)($claim['reimbursementRoute'] ?? '');
 		if ($route === 'payroll' && self::isTaxable(claim: $claim) === true) {
 			return 'Deze declaratie heeft een belaste deel en kan nog niet via de salarisrun worden uitbetaald. Kies de directe route.';
