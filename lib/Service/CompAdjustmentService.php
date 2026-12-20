@@ -181,7 +181,7 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-004
 	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-002
 	 */
-	private function effectuate(array $adjustment, string|null $asOf, bool $dryRun): array {
+	private function effectuate(array $adjustment, ?string $asOf, bool $dryRun): array {
 		$adjustmentId = self::adjustmentId($adjustment);
 		$refusal = ($this->statusRefusal(adjustment: $adjustment) ?? $this->dueRefusal(adjustment: $adjustment, asOf: $asOf) ?? $this->salaryRefusal(adjustment: $adjustment));
 		if ($refusal !== null) {
@@ -192,9 +192,13 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 		$proposedSalaryCents = (int)$adjustment['proposedSalary'];
 
 		$employeeId = trim((string)($adjustment['employeeId'] ?? ''));
-		$employee = $this->employeeOf($employeeId);
-		if (is_string($employee) === true) {
-			return $this->outcome($adjustmentId, 'refused-employee-unresolvable', $employee);
+		if ($employeeId === '') {
+			return $this->outcome($adjustmentId, 'refused-employee-unresolvable', 'Aanpassing verwijst niet naar een medewerker.');
+		}
+
+		$employee = $this->findById('Employee', $employeeId);
+		if ($employee === null) {
+			return $this->outcome($adjustmentId, 'refused-employee-unresolvable', 'De gekoppelde medewerker kon niet worden geladen.');
 		}
 
 		// Employee.grossMonthlySalary stores euros (seeded as 3800.00), not
@@ -224,23 +228,6 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 
 		return $this->contractChange->describe($outcome, $contractChange);
 	}//end effectuate()
-
-	/**
-	 * The employee an adjustment changes, or why it cannot be resolved.
-	 *
-	 * @param string $employeeId The adjustment's trimmed employeeId.
-	 *
-	 * @return array<string, mixed>|string The employee, or the refusal message.
-	 *
-	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-006
-	 */
-	private function employeeOf(string $employeeId): array|string {
-		if ($employeeId === '') {
-			return 'Aanpassing verwijst niet naar een medewerker.';
-		}
-
-		return ($this->findById('Employee', $employeeId) ?? 'De gekoppelde medewerker kon niet worden geladen.');
-	}//end employeeOf()
 
 	/**
 	 * The refusal when the proposed salary is not a number or falls outside
