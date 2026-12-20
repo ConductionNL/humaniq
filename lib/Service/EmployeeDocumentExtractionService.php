@@ -122,7 +122,7 @@ class EmployeeDocumentExtractionService {
 			return ['status' => 'forbidden', 'message' => 'Only HR or an administrator can make a contract from a document.', 'contractId' => null];
 		}
 
-		$contracts = array_values(array_filter($this->documentsOf(onboarding: $onboarding), static fn (array $row): bool => (($row['docType'] ?? '') === 'employment-contract' && ($row['status'] ?? '') === 'extracted')));
+		$contracts = $this->readContracts(onboarding: $onboarding);
 		if ($contracts === []) {
 			return ['status' => 'no-document', 'message' => 'There is no read employment contract on this case. Add the contract and read it first.', 'contractId' => null];
 		}
@@ -135,6 +135,21 @@ class EmployeeDocumentExtractionService {
 
 		return ['status' => 'already-made', 'message' => 'A contract was already made from every read contract document of this case.', 'contractId' => (string)$contracts[0]['contractId']];
 	}//end contractFrom()
+
+	/**
+	 * The case's employment-contract documents that were read.
+	 *
+	 * @param array<string, mixed> $onboarding The Onboarding case.
+	 *
+	 * @return list<array<string, mixed>>
+	 *
+	 * @spec openspec/specs/hire-to-employee/spec.md#REQ-HTE-003
+	 */
+	private function readContracts(array $onboarding): array {
+		$isReadContract = static fn (array $row): bool => (($row['docType'] ?? '') === 'employment-contract' && ($row['status'] ?? '') === 'extracted');
+
+		return array_values(array_filter($this->documentsOf(onboarding: $onboarding), $isReadContract));
+	}//end readContracts()
 
 	/**
 	 * Read one document and record the outcome; write the empty employee
