@@ -178,7 +178,7 @@ class FormationController extends Controller {
 	 *
 	 * @return array{0: DateTimeImmutable, 1: DateTimeImmutable}|null
 	 */
-	private function window(?string $from, ?string $to): ?array {
+	private function window(string|null $from, string|null $to): array|null {
 		try {
 			$start = (new DateTimeImmutable(trim((string)$from) === '' ? 'today' : (string)$from))->setTime(0, 0);
 			$end = $this->endDay(to: $to, fallback: $start);

@@ -131,14 +131,29 @@ class AgendaComposer implements AgendaComposerInterface {
 
 		$entries = [];
 		foreach (($sources['assignments'] ?? []) as $assignment) {
-			$date = substr(trim((string)($assignment['date'] ?? '')), 0, 10);
-			if (self::employeeIn(row: $assignment, window: $window) !== null && $date !== '' && $date >= $window->from && $date <= $window->to) {
+			if (self::onWindowDay(assignment: $assignment, window: $window) === true) {
 				$entries[] = $this->shiftEntry(assignment: $assignment, shift: ($shiftsById[trim((string)($assignment['shiftId'] ?? ''))] ?? []));
 			}
 		}
 
 		return $entries;
 	}//end shiftEntries()
+
+	/**
+	 * Whether a shift assignment belongs to one of the window's employees and
+	 * falls on a day inside the window.
+	 *
+	 * @param array<string, mixed> $assignment The shift assignment.
+	 * @param AgendaWindow         $window     The subject's employees and the first and last day.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-001
+	 */
+	private static function onWindowDay(array $assignment, AgendaWindow $window): bool {
+		$date = substr(trim((string)($assignment['date'] ?? '')), 0, 10);
+		return self::employeeIn(row: $assignment, window: $window) !== null && $date !== '' && $date >= $window->from && $date <= $window->to;
+	}//end onWindowDay()
 
 	/**
 	 * One rostered shift, at its planned times or over the whole day.

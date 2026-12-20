@@ -85,6 +85,21 @@ class SurveyAnswers {
 			return $this->validNumber(question: $question, value: $value);
 		}
 
+		return $this->validText(type: $type, question: $question, value: $value);
+	}//end valid()
+
+	/**
+	 * A text or choice answer when it is valid for the question, else null:
+	 * a choice must be one of the question's options, free text is trimmed
+	 * and capped.
+	 *
+	 * @param string               $type     The question type.
+	 * @param array<string, mixed> $question The question.
+	 * @param mixed                $value    The answer.
+	 *
+	 * @return string|null
+	 */
+	private function validText(string $type, array $question, mixed $value): string|null {
 		if (is_string($value) === false || trim($value) === '') {
 			return null;
 		}
@@ -94,7 +109,7 @@ class SurveyAnswers {
 		}
 
 		return mb_substr(trim($value), 0, self::TEXT_MAX);
-	}//end valid()
+	}//end validText()
 
 	/**
 	 * The answer to a scale or recommend question when it is a whole number

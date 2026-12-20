@@ -306,20 +306,35 @@ final class AttendanceTodayService {
 	 * @return bool
 	 */
 	private static function isAway(string $employeeId, string $date, array $data): bool {
-		foreach ($data['LeaveRequest'] as $leave) {
-			if ((string)($leave['employeeId'] ?? '') === $employeeId && self::isApprovedLeaveOn(leave: $leave, date: $date) === true) {
-				return true;
-			}
-		}
+		return self::anyOf(
+			rows: $data['LeaveRequest'],
+			employeeId: $employeeId,
+			holds: static fn (array $leave): bool => self::isApprovedLeaveOn(leave: $leave, date: $date)
+		) || self::anyOf(
+			rows: $data['SickLeaveCase'],
+			employeeId: $employeeId,
+			holds: static fn (array $case): bool => self::isOpenSickCaseOn(case: $case, date: $date)
+		);
+	}//end isAway()
 
-		foreach ($data['SickLeaveCase'] as $case) {
-			if ((string)($case['employeeId'] ?? '') === $employeeId && self::isOpenSickCaseOn(case: $case, date: $date) === true) {
+	/**
+	 * Whether one of the employee's rows satisfies the check.
+	 *
+	 * @param list<array<string, mixed>>             $rows       The rows.
+	 * @param string                                 $employeeId The employee.
+	 * @param callable(array<string, mixed>): bool   $holds      The check on one row.
+	 *
+	 * @return bool
+	 */
+	private static function anyOf(array $rows, string $employeeId, callable $holds): bool {
+		foreach ($rows as $row) {
+			if ((string)($row['employeeId'] ?? '') === $employeeId && $holds($row) === true) {
 				return true;
 			}
 		}
 
 		return false;
-	}//end isAway()
+	}//end anyOf()
 
 	/**
 	 * Whether a leave request is approved and spans the date.
