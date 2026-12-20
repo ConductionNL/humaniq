@@ -121,7 +121,7 @@ final class BillableShareService {
 	 *
 	 * @spec openspec/specs/humaniq-dashboard-steering-indicators/spec.md#requirement-the-billable-share-shall-be-readable-per-team-and-per-person-req-dsi-010
 	 */
-	public function perEmployee(string $userId, string $orgUnitId, string $period): ?array {
+	public function perEmployee(string $userId, string $orgUnitId, string $period): array|null {
 		$window = self::window(period: $period);
 		$orgUnitId = trim($orgUnitId);
 		$access = $this->access->unitReader($userId, $orgUnitId);

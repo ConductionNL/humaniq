@@ -250,7 +250,7 @@ class WorkingHoursService implements WorkingHoursServiceInterface {
 	 *
 	 * @spec openspec/specs/working-hours-per-person/spec.md#REQ-WHP-001
 	 */
-	public function patternInForce(string $employeeId, DateTimeImmutable $date, array $patterns): ?array {
+	public function patternInForce(string $employeeId, DateTimeImmutable $date, array $patterns): array|null {
 		$day = $date->format('Y-m-d');
 		foreach ($patterns as $pattern) {
 			if ($this->stringOrNull(value: ($pattern['employeeId'] ?? null)) === $employeeId

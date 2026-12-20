@@ -209,7 +209,7 @@ class RetentionExpiryService implements RetentionExpiryServiceInterface {
 	 *
 	 * @return string|null
 	 */
-	private function lapsedHumaniqFloor(mixed $object, DateTimeImmutable $today): ?string {
+	private function lapsedHumaniqFloor(mixed $object, DateTimeImmutable $today): string|null {
 		$reason = $this->activeHoldReason($object);
 		if ($reason === null) {
 			return null;

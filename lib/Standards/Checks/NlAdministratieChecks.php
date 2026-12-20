@@ -160,7 +160,7 @@ final class NlAdministratieChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function scopeInputs(array $o, string $refField, array $parents): ?array {
+	private static function scopeInputs(array $o, string $refField, array $parents): array|null {
 		$own = trim((string)($o['administrationId'] ?? ''));
 		$ref = trim((string)($o[$refField] ?? ''));
 		$parent = ($parents[$ref] ?? null);

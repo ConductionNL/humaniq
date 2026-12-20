@@ -1017,7 +1017,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function outcome(string $runId, string $status, string $message, ?array $batch = null, ?string $paymentRunId = null): array {
+	private function outcome(string $runId, string $status, string $message, array|null $batch = null, string|null $paymentRunId = null): array {
 		$batchId = null;
 		if ($batch !== null) {
 			$batchId = $this->idOf($batch);

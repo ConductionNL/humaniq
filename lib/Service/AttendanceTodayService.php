@@ -95,7 +95,7 @@ final class AttendanceTodayService {
 	 *
 	 * @spec openspec/specs/time-attendance/spec.md#requirement-a-manager-shall-see-who-is-present-absent-or-late-today-req-ta-007
 	 */
-	public function today(string $userId): ?array {
+	public function today(string $userId): array|null {
 		$administrationId = $this->access->activeAdministration($userId);
 		if ($administrationId === null) {
 			return null;

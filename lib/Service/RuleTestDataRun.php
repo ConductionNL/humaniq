@@ -177,7 +177,7 @@ final class RuleTestDataRun {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-006
 	 */
-	private static function withDefaults(array $object, array $defaults): ?array {
+	private static function withDefaults(array $object, array $defaults): array|null {
 		$changed = false;
 		foreach ($defaults as $field => $default) {
 			if (array_key_exists($field, $object) === false || trim((string)($object[$field] ?? '')) === '') {

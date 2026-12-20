@@ -159,7 +159,7 @@ class AnalyticsService implements AnalyticsServiceInterface {
 		string $metric,
 		string $period,
 		string $administrationId,
-		?array $unit=null,
+		array|null $unit=null,
 	): array {
 		if (in_array($metric, self::ALLOWED_TREND_METRICS, true) === false) {
 			throw new InvalidArgumentException('Unsupported metric');

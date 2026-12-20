@@ -317,7 +317,7 @@ class LoonaangifteMessageService {
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private function approvedRun(string $administrationId, string $period): ?array {
+	private function approvedRun(string $administrationId, string $period): array|null {
 		$found = null;
 		foreach ($this->gateway->findFiltered('PayrollRun', ['administrationId' => $administrationId, 'period' => $period]) as $run) {
 			if (in_array((string)($run['status'] ?? ''), self::FILED_RUN_STATES, true) === false) {

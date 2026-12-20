@@ -111,7 +111,7 @@ class SignInProviderNames {
 	 *
 	 * @spec openspec/changes/sign-in-and-hosting-are-the-platforms/specs/irma-digid-auth/spec.md#REQ-AUTH-004
 	 */
-	private function nameOf(mixed $value, ?string $jsonKey): string {
+	private function nameOf(mixed $value, string|null $jsonKey): string {
 		if (is_string($value) === false) {
 			return '';
 		}

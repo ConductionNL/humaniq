@@ -202,7 +202,7 @@ class PensionMessageService {
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private function schemeFor(array $of, array $period): ?array {
+	private function schemeFor(array $of, array $period): array|null {
 		$found = null;
 		foreach ($this->gateway->findFiltered('PensionScheme', $of) as $scheme) {
 			if (self::covers(span: [(string)($scheme['validFrom'] ?? ''), (string)($scheme['validUntil'] ?? '')], period: $period) === false) {

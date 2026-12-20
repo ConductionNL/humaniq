@@ -89,7 +89,7 @@ final class OnCallAverageService implements OnCallAverageServiceInterface {
 	 *
 	 * @return array{0: string, 1: string}|null
 	 */
-	private function counted(array $contract, array $window): ?array {
+	private function counted(array $contract, array $window): array|null {
 		if ((string)($contract['type'] ?? '') !== 'oproep') {
 			return null;
 		}

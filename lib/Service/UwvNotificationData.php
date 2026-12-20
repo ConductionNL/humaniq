@@ -58,7 +58,7 @@ class UwvNotificationData {
 	 *
 	 * @spec openspec/specs/absence-deadlines-and-signals/spec.md#REQ-ADS-002
 	 */
-	public function refusal(array $case): ?array {
+	public function refusal(array $case): array|null {
 		if (trim((string)($case['employeeId'] ?? '')) === '' || trim((string)($case['firstSickDay'] ?? '')) === '') {
 			return ['status' => 'refused-not-found', 'message' => 'Ziektegeval niet gevonden of onvolledig.'];
 		}

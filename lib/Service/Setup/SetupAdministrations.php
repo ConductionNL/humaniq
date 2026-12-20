@@ -96,7 +96,7 @@ class SetupAdministrations {
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-an-entry-without-a-loonheffingennummer-is-refused
 	 */
-	public static function refusal(mixed $entries): ?string {
+	public static function refusal(mixed $entries): string|null {
 		if (is_array($entries) === false || $entries === []) {
 			return 'Enter at least one administration.';
 		}

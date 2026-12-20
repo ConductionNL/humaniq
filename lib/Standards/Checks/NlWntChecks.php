@@ -189,7 +189,7 @@ final class NlWntChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/wnt-disclosure/spec.md#REQ-WNT-003
 	 */
-	private static function wntNormJaarCents(): ?int {
+	private static function wntNormJaarCents(): int|null {
 		$ids = TaxTables::availableIds();
 		if ($ids === []) {
 			return null;

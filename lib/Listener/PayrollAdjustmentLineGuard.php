@@ -136,7 +136,7 @@ class PayrollAdjustmentLineGuard implements IEventListener {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-payroll-mutation-lineage/design.md
 	 */
-	private function incoming(Event $event): ?array {
+	private function incoming(Event $event): array|null {
 		$entity = null;
 		if ($event instanceof \OCA\OpenRegister\Event\ObjectCreatingEvent) {
 			$entity = $event->getObject();

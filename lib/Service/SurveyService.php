@@ -128,7 +128,7 @@ class SurveyService implements SurveyServiceInterface {
 	 *
 	 * @return array{status: int, message: string}|null
 	 */
-	private static function openingRefusal(?array $survey): ?array {
+	private static function openingRefusal(array|null $survey): array|null {
 		if ($survey === null) {
 			return ['status' => 404, 'message' => 'Survey not found.'];
 		}
@@ -314,7 +314,7 @@ class SurveyService implements SurveyServiceInterface {
 	 *
 	 * @spec openspec/specs/engagement-surveys/spec.md#REQ-SRV-003
 	 */
-	public function results(string $surveyId): ?array {
+	public function results(string $surveyId): array|null {
 		$survey = $this->gateway->findObjectData($surveyId, self::SURVEY);
 		if ($survey === null) {
 			return null;

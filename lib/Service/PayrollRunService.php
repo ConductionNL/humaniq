@@ -738,7 +738,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @return string|null The skip reason, or null.
 	 */
-	private function paySkipReason(array $slip): ?string {
+	private function paySkipReason(array $slip): string|null {
 		if ($slip['salaried'] === false) {
 			$hourlySkip = $this->hourlySkipReason(contract: $slip['contract'], hoursPay: $slip['hoursPay']);
 			if ($hourlySkip !== null) {
@@ -1492,7 +1492,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @spec openspec/specs/payroll-external-bureau-handoff/spec.md#REQ-PXB-001
 	 */
-	private function bureauRefusal(string $runId, string $period, string $administrationId): ?array {
+	private function bureauRefusal(string $runId, string $period, string $administrationId): array|null {
 		foreach ($this->loadAll('hrAdministration') as $administration) {
 			if ((string)($administration['administrationId'] ?? '') !== $administrationId
 				|| (string)($administration['payrollProcessing'] ?? 'engine') !== 'external-bureau'
@@ -1852,7 +1852,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @spec openspec/specs/time-hours-and-overtime-to-payroll/spec.md#REQ-HTP-003
 	 */
-	private function hoursPayFields(?array $hoursPay, bool $salaried): array {
+	private function hoursPayFields(array|null $hoursPay, bool $salaried): array {
 		if ($hoursPay === null) {
 			return [];
 		}
@@ -2182,7 +2182,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
-	private function payBenefits(array &$state, array $employees): ?array {
+	private function payBenefits(array &$state, array $employees): array|null {
 		$byKey = $this->employeesByKey(employees: $employees);
 		foreach ($this->loadAll('BenefitEntitlement') as $entitlement) {
 			if (BenefitEntitlementPay::paysIn(entitlement: $entitlement, period: $state['period'], administrationId: $state['administrationId']) === false) {
@@ -2298,7 +2298,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
-	private function benefitKindSkipReason(array $slip): ?string {
+	private function benefitKindSkipReason(array $slip): string|null {
 		$entitlement = $slip['entitlement'];
 		if ($slip['employee'] === []) {
 			return 'no-person (de uitkering verwijst naar geen bekende persoon)';
@@ -2328,7 +2328,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
-	private function benefitPaySkipReason(array $state, array $slip): ?string {
+	private function benefitPaySkipReason(array $state, array $slip): string|null {
 		$amount = BenefitEntitlementPay::grossFor(entitlement: $slip['entitlement'], period: $state['period']);
 		if ($amount['reason'] !== null) {
 			return $amount['reason'];
@@ -2681,7 +2681,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @spec openspec/specs/fleet-bijtelling/spec.md#REQ-FLEET-003
 	 */
-	private function openVehicleAssignmentFor(array $employee, array $assetAssignmentsByEmployeeKey, array $vehicleAssetsById, string $period): ?array {
+	private function openVehicleAssignmentFor(array $employee, array $assetAssignmentsByEmployeeKey, array $vehicleAssetsById, string $period): array|null {
 		$keys = array_filter(
 			[
 				$this->idOf($employee),
@@ -2757,7 +2757,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @spec openspec/specs/fleet-bijtelling/spec.md#REQ-FLEET-003
 	 */
-	private function bijtellingCentsFor(?array $asset, array $assignment, TaxTables $tables, string $period): int {
+	private function bijtellingCentsFor(array|null $asset, array $assignment, TaxTables $tables, string $period): int {
 		if ($asset === null) {
 			return 0;
 		}

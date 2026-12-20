@@ -204,7 +204,7 @@ final class NlSinglePersonChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function employeeCountInputs(array $object, array $context): ?array {
+	private static function employeeCountInputs(array $object, array $context): array|null {
 		$administrationId = trim((string)($object['administrationId'] ?? ''));
 		if ($administrationId === '') {
 			return null;

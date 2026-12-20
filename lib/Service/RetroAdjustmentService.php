@@ -222,7 +222,7 @@ class RetroAdjustmentService {
 	 *
 	 * @return float|null
 	 */
-	private function grossToUse(RetroCorrection $correction, ?array $existing): ?float {
+	private function grossToUse(RetroCorrection $correction, array|null $existing): float|null {
 		$gross = $correction->correctedGrossMonthlySalary;
 		if ($gross === null && $existing !== null && is_numeric($existing['correctedGrossMonthlySalary'] ?? null) === true) {
 			$gross = (float)$existing['correctedGrossMonthlySalary'];
@@ -560,7 +560,7 @@ class RetroAdjustmentService {
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private function resolveOriginalPayslip(string $originalPeriod, string $employeeId): ?array {
+	private function resolveOriginalPayslip(string $originalPeriod, string $employeeId): array|null {
 		foreach ($this->loadAll('Payslip') as $payslip) {
 			if ((string)($payslip['period'] ?? '') !== $originalPeriod) {
 				continue;
@@ -674,7 +674,7 @@ class RetroAdjustmentService {
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private function findAdjustment(RetroCorrection $correction): ?array {
+	private function findAdjustment(RetroCorrection $correction): array|null {
 		foreach ($this->loadAll('PayrollAdjustment') as $adjustment) {
 			if ((string)($adjustment['originalPeriod'] ?? '') === $correction->originalPeriod
 				&& (string)($adjustment['employeeId'] ?? '') === $correction->employeeId
@@ -746,7 +746,7 @@ class RetroAdjustmentService {
 	 *
 	 * @return string|null
 	 */
-	private function resolveRunForPeriod(string $period, string $administrationId): ?string {
+	private function resolveRunForPeriod(string $period, string $administrationId): string|null {
 		foreach ($this->loadAll('PayrollRun') as $run) {
 			if ((string)($run['period'] ?? '') === $period
 				&& (string)($run['administrationId'] ?? '') === $administrationId

@@ -101,7 +101,7 @@ class HandoffEmployeeView {
 	 *
 	 * @spec openspec/specs/payroll-external-bureau-handoff/spec.md#REQ-PXB-002
 	 */
-	public function differences(array $employee, ?array $sent, string $period): array {
+	public function differences(array $employee, array|null $sent, string $period): array {
 		$employeeId = (string)$employee['id'];
 		$view = $this->viewOf(employee: $employee);
 		if ($sent === null) {

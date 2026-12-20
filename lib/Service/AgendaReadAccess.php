@@ -99,7 +99,7 @@ class AgendaReadAccess implements AgendaReadAccessInterface {
 	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-007
 	 */
-	public function grant(string $subjectType, string $subjectId): ?array {
+	public function grant(string $subjectType, string $subjectId): array|null {
 		$viewer = $this->viewer();
 		if ($viewer === '') {
 			return null;
@@ -131,7 +131,7 @@ class AgendaReadAccess implements AgendaReadAccessInterface {
 	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-008
 	 */
-	public function employeeScope(string $orgUnitId, DateTimeImmutable $onDate): ?array {
+	public function employeeScope(string $orgUnitId, DateTimeImmutable $onDate): array|null {
 		if ($orgUnitId !== '') {
 			$grant = $this->grant(subjectType: 'orgUnit', subjectId: $orgUnitId);
 
@@ -288,7 +288,7 @@ class AgendaReadAccess implements AgendaReadAccessInterface {
 	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-007
 	 */
-	private function unitGrant(string $orgUnitId, AgendaOrgView $org): ?array {
+	private function unitGrant(string $orgUnitId, AgendaOrgView $org): array|null {
 		$accounts = $this->deputies->managersCoveredBy($this->viewer(), $org->today());
 		$accounts[] = $this->viewer();
 		if ($org->isManagedBy(orgUnitId: $orgUnitId, accounts: $accounts) === true) {

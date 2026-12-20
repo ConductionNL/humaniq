@@ -183,7 +183,7 @@ class CompProposalBuilder {
 	 *
 	 * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md#REQ-CRS-001
 	 */
-	public function raiseOf(array $cycle): ?array {
+	public function raiseOf(array $cycle): array|null {
 		$percentage = ($cycle['raisePercentage'] ?? null);
 		if (is_numeric($percentage) === true && (float)$percentage !== 0.0) {
 			return ['percentage' => (float)$percentage, 'amount' => null];

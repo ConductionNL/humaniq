@@ -366,7 +366,7 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private static function milestoneWeeks(): ?array {
+	private static function milestoneWeeks(): array|null {
 		foreach (RuleCatalogue::all() as $rule) {
 			if ((string)($rule['id'] ?? '') !== 'nl-wvp-milestone-derivation') {
 				continue;

@@ -231,7 +231,7 @@ class AbsenceProgression {
 	 *
 	 * @spec openspec/specs/absence-rate/spec.md#REQ-ABSRATE-002
 	 */
-	private function parseStep(mixed $entry, DateTimeImmutable $firstSickDay): ?array {
+	private function parseStep(mixed $entry, DateTimeImmutable $firstSickDay): array|null {
 		if (is_array($entry) === false) {
 			return null;
 		}

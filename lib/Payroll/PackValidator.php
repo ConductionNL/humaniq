@@ -268,7 +268,7 @@ final class PackValidator {
 	 *
 	 * @throws DslException When the pack would shadow a bundled pack without an explicit override.
 	 */
-	private function shadowing(JurisdictionPack $pack, ?PackRepository $bundled, bool $override): void {
+	private function shadowing(JurisdictionPack $pack, PackRepository|null $bundled, bool $override): void {
 		if ($pack->isBundled() === true || $bundled === null || $override === true) {
 			return;
 		}

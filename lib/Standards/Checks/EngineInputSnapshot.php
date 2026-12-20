@@ -52,7 +52,7 @@ final class EngineInputSnapshot {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	public function decode(mixed $snapshot): ?array {
+	public function decode(mixed $snapshot): array|null {
 		if ($this->isBlank(snapshot: $snapshot) === true) {
 			return null;
 		}

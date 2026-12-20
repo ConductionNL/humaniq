@@ -132,7 +132,7 @@ class WorkingPatternOverlapListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/working-hours-per-person/spec.md#REQ-WHP-001
 	 */
-	private function incoming(Event $event): ?array {
+	private function incoming(Event $event): array|null {
 		if ($event instanceof \OCA\OpenRegister\Event\ObjectCreatingEvent) {
 			$entity = $event->getObject();
 			if ($this->isWorkingPattern($entity) === false) {

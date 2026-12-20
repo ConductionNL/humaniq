@@ -367,7 +367,7 @@ class EmploymentTermsResolver implements EmploymentTermsResolverInterface {
 	 *
 	 * @throws InvalidArgumentException When any category is absent or lower.
 	 */
-	private function assertOvertimeNotWorse(array $override, ?array $collective): void {
+	private function assertOvertimeNotWorse(array $override, array|null $collective): void {
 		if ($collective === null) {
 			return;
 		}

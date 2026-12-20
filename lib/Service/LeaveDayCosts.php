@@ -54,7 +54,7 @@ final class LeaveDayCosts {
 	 * @spec openspec/specs/leave-hours-from-pattern/spec.md#REQ-LHP-001
 	 * @spec openspec/specs/leave-hours-from-pattern/spec.md#REQ-LHP-002
 	 */
-	public function cost(array $request, ?float $contractHoursPerWeek, int $year, array $workingTime): array {
+	public function cost(array $request, float|null $contractHoursPerWeek, int $year, array $workingTime): array {
 		$calendar = (is_array($workingTime['nonWorkingDates'] ?? null) === true ? array_values($workingTime['nonWorkingDates']) : null);
 		$average = self::averageDayHours($contractHoursPerWeek);
 
@@ -147,7 +147,7 @@ final class LeaveDayCosts {
 	 *
 	 * @return array{date: string, hours: float, reason: string}|null
 	 */
-	private function dayCost(DateTimeImmutable $date, array $answer, ?float $average, ?array $calendar): ?array {
+	private function dayCost(DateTimeImmutable $date, array $answer, float|null $average, array|null $calendar): array|null {
 		if ($answer['patternFound'] === true) {
 			return $this->patternDayCost(date: $date, answer: $answer);
 		}

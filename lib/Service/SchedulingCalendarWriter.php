@@ -66,7 +66,7 @@ class SchedulingCalendarWriter {
 	 *
 	 * @spec openspec/changes/interview-in-the-interviewers-calendars/specs/interview-scheduling/spec.md
 	 */
-	public function calendar(string $principal, string $calendarUri): ?ICreateFromString {
+	public function calendar(string $principal, string $calendarUri): ICreateFromString|null {
 		try {
 			$found = $this->calendars->getCalendarsForPrincipal($principal, [$calendarUri]);
 		} catch (Throwable $e) {

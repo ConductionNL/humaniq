@@ -198,7 +198,7 @@ final class PayrollAuditVerificationService {
 	 *
 	 * @return int|null
 	 */
-	private function idFromEntry(mixed $entry): ?int {
+	private function idFromEntry(mixed $entry): int|null {
 		$id = (method_exists($entry, 'getId') === true) ? $entry->getId() : null;
 
 		if (is_int($id) === true) {

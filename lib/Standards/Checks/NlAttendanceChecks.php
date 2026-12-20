@@ -114,7 +114,7 @@ final class NlAttendanceChecks implements CheckProvider {
 	 *
 	 * @return array<int, array<string, mixed>>|null
 	 */
-	public static function breakTiers(): ?array {
+	public static function breakTiers(): array|null {
 		foreach (RuleCatalogue::all() as $rule) {
 			if ((string)($rule['id'] ?? '') !== 'nl-atw-pauze') {
 				continue;

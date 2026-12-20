@@ -251,7 +251,7 @@ class LeaveAllocationCalculator {
 	 * @spec openspec/specs/leave-expiry-and-carry-over/spec.md#Requirement:-Leave-taken-SHALL-draw-from-the-hours-that-lapse-first-(REQ-LEX-001)
 	 * @spec openspec/specs/leave-hours-from-pattern/spec.md#REQ-LHP-001
 	 */
-	public function usesFrom(array $requests, array $balances, string $employeeId, string $leaveType, ?array $workingTime = null): array {
+	public function usesFrom(array $requests, array $balances, string $employeeId, string $leaveType, array|null $workingTime = null): array {
 		$contractHours = self::contractHoursByYear(balances: $balances);
 		$uses = [];
 		$underivable = [];
@@ -314,7 +314,7 @@ class LeaveAllocationCalculator {
 	 *
 	 * @return array<int, array{date: string, year: int, hours: float}|null>
 	 */
-	private function requestUses(array $request, array $contractHours, ?array $workingTime): array {
+	private function requestUses(array $request, array $contractHours, array|null $workingTime): array {
 		$start = substr((string)($request['startDate'] ?? ''), 0, 10);
 		$startYear = (int)substr($start, 0, 4);
 		$endYear = max($startYear, (int)substr((string)($request['endDate'] ?? ''), 0, 4));

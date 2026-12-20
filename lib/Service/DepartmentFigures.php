@@ -121,7 +121,7 @@ class DepartmentFigures {
 	 *
 	 * @spec openspec/specs/department-figures/spec.md#REQ-DPF-001
 	 */
-	public function wageCost(array $runs, array $payslips, ?array $weights, string $month): ?float {
+	public function wageCost(array $runs, array $payslips, array|null $weights, string $month): float|null {
 		$ratios = $this->chargeRatios($runs, $month);
 
 		$sum = null;

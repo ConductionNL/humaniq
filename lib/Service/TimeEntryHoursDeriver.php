@@ -245,7 +245,7 @@ class TimeEntryHoursDeriver implements TimeEntryHoursDeriverInterface {
 	 *
 	 * @spec openspec/specs/time-entry-capture/spec.md#requirement-humaniq-captures-time-entries-under-a-submit-approve-lifecycle-req-tec-001
 	 */
-	private function fromDay(array $incoming, ?array $stored): array {
+	private function fromDay(array $incoming, array|null $stored): array {
 		$date = strtotime((string)($incoming['date'] ?? ($stored['date'] ?? '')));
 		if ($date === false) {
 			throw new HoursWriteRefusedException(

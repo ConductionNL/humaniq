@@ -303,7 +303,7 @@ class CostRateAccess {
 	 *
 	 * @spec openspec/specs/employer-hourly-cost-rate/spec.md
 	 */
-	public function pickActive(array $rows, string $employeeId, string $period): ?array {
+	public function pickActive(array $rows, string $employeeId, string $period): array|null {
 		$first = $period . '-01';
 		$window = [$first, date('Y-m-t', (int)strtotime($first))];
 		$picked = null;

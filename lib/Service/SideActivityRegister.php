@@ -206,7 +206,7 @@ class SideActivityRegister implements SideActivityRegisterInterface {
 	 *
 	 * @return array<string, mixed>|null The employee, with its id.
 	 */
-	private function employeeFor(array $report, string $userId): ?array {
+	private function employeeFor(array $report, string $userId): array|null {
 		$employeeId = trim((string)($report['employeeId'] ?? ''));
 		if ($employeeId !== '') {
 			$employee = $this->gateway->findObjectData($employeeId, 'Employee');

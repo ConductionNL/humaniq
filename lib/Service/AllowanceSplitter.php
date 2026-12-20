@@ -250,7 +250,7 @@ class AllowanceSplitter {
 	 *
 	 * @return array{status: string, taxedCents: int, untaxedCents: int, wkrCategory: string|null}
 	 */
-	private function travelSplit(array $allowance, ?array $arrangement, string $treatment): array {
+	private function travelSplit(array $allowance, array|null $arrangement, string $treatment): array {
 		if ($arrangement === null || (string)($allowance['commuteArrangementId'] ?? '') === '') {
 			return self::unpaid('arrangement-missing');
 		}

@@ -417,7 +417,7 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 *
 	 * @return array<int, array<string, mixed>>
 	 */
-	private function loonstrookBacklog(?string $employeeId, ?string $period): array {
+	private function loonstrookBacklog(string|null $employeeId, string|null $period): array {
 		$results = [];
 		foreach ($this->loadAll(self::PAYSLIP_SCHEMA) as $payslip) {
 			$payslipId = (string)($payslip['id'] ?? $payslip['@self']['id'] ?? '');
@@ -606,7 +606,7 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 *
 	 * @spec openspec/specs/absence-deadlines-and-signals/spec.md#REQ-ADS-002
 	 */
-	public function generateUwvNotification(string $caseId, ?string $userId = null): array {
+	public function generateUwvNotification(string $caseId, string|null $userId = null): array {
 		$type = UwvNotificationData::DOCUMENT_TYPE;
 		$case = ($this->rowById('SickLeaveCase', $caseId) ?? []);
 		$refusal = $this->uwvData->refusal($case);
@@ -925,7 +925,7 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 *
 	 * @return string|null
 	 */
-	private function findHeldPayslipIdForYear(string $employeeId, int $year): ?string {
+	private function findHeldPayslipIdForYear(string $employeeId, int $year): string|null {
 		foreach ($this->loadAll(self::PAYSLIP_SCHEMA) as $payslip) {
 			$payslipId = $this->payslipIdIfInScope($payslip, $employeeId, $year);
 			if ($payslipId === null) {

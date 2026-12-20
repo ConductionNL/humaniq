@@ -323,7 +323,7 @@ class AvailabilityService implements AvailabilityServiceInterface {
 	 *
 	 * @spec openspec/specs/secondment-and-side-activities/spec.md#REQ-SEC-002
 	 */
-	private function dayShare(array $entry, EmployeeWindow $window): ?float {
+	private function dayShare(array $entry, EmployeeWindow $window): float|null {
 		if (in_array($entry['kind'], ['leave', 'absent'], true) === true) {
 			return 1.0;
 		}

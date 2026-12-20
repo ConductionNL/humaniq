@@ -276,7 +276,7 @@ final class AgendaOrgView {
 	 *
 	 * @return string|null
 	 */
-	private function boundaryOf(string $orgUnitId): ?string {
+	private function boundaryOf(string $orgUnitId): string|null {
 		$own = $this->orgResolution->administrationOf($this->units[$orgUnitId] ?? null);
 		if ($own !== '') {
 			return $own;

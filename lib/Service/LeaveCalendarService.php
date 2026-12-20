@@ -402,7 +402,7 @@ class LeaveCalendarService implements LeaveCalendarServiceInterface {
 	 *
 	 * @spec openspec/changes/leave-calendar-nc/specs/leave-calendar-nc/spec.md#REQ-LC-004
 	 */
-	private function sickEndExclusive(LeaveCalendarRun $run, array $sick): ?string {
+	private function sickEndExclusive(LeaveCalendarRun $run, array $sick): string|null {
 		if ((string)($sick['status'] ?? '') !== 'hersteld') {
 			return $this->addDays(gmdate('Y-m-d'), 1);
 		}

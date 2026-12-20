@@ -249,7 +249,7 @@ final class RegisterSlugLookup {
 	 * @return object|null The mapper, guaranteed to carry `findIdsBySlugs()`,
 	 *                     or null.
 	 */
-	private function registerMapper(): ?object {
+	private function registerMapper(): object|null {
 		// ADR-083: establish availability before reaching.
 		if (class_exists(self::MAPPER) === false) {
 			return null;
@@ -273,7 +273,7 @@ final class RegisterSlugLookup {
 	 *
 	 * @return object|null The resolver, or null.
 	 */
-	private function resolver(): ?object {
+	private function resolver(): object|null {
 		// ADR-083: establish availability before reaching. An OpenRegister that
 		// predates the contract is not an error to shout about; it is an
 		// instance that cannot answer THIS way, and the caller then asks the

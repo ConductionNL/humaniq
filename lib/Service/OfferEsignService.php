@@ -533,7 +533,7 @@ class OfferEsignService implements OfferEsignServiceInterface {
 	 *
 	 * @spec openspec/specs/offer-esign/spec.md#REQ-OFFR-006
 	 */
-	public function syncSignatureStatus(?string $applicationId = null): array {
+	public function syncSignatureStatus(string|null $applicationId = null): array {
 		$applicationId = ($applicationId !== null && trim($applicationId) !== '') ? trim($applicationId) : null;
 
 		$targets = $this->resolveSyncTargets($applicationId);

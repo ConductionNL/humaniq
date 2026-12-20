@@ -248,7 +248,7 @@ class ObligationsService implements ObligationsServiceInterface {
 	 *
 	 * @spec openspec/specs/hr-signals/spec.md#REQ-SIG-007
 	 */
-	private function contractDueRows(array $contracts, string $dateField, int $windowDays, ?string $subject): array {
+	private function contractDueRows(array $contracts, string $dateField, int $windowDays, string|null $subject): array {
 		$rows = [];
 		[$today, $windowEnd] = $this->expiryWindow($windowDays);
 		foreach ($contracts as $contract) {

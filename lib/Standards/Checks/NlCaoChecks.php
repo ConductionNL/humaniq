@@ -218,7 +218,7 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function leaveInputs(array $o, array $context): ?array {
+	private static function leaveInputs(array $o, array $context): array|null {
 		$caoId = trim((string)($context['cao']['caoByEmployeeId'][trim((string)($o['employeeId'] ?? ''))] ?? ''));
 		$hours = ($o['contractHoursPerWeek'] ?? null);
 		if ((string)($o['leaveType'] ?? '') !== self::ANNUAL_LEAVE_TYPE || $caoId === '' || is_numeric($hours) === false) {

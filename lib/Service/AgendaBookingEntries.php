@@ -214,7 +214,7 @@ class AgendaBookingEntries {
 	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-003
 	 */
-	private function spanIn(array $row, AgendaWindow $window): ?array {
+	private function spanIn(array $row, AgendaWindow $window): array|null {
 		$start = $this->stringOrNull(($row['start'] ?? null));
 		$end = $this->stringOrNull(($row['end'] ?? null));
 		if ($start === null || $end === null) {

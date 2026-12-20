@@ -166,7 +166,7 @@ class LearningPeopleFeed implements LearningPeopleFeedInterface {
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private function currentPlacement(array $assignments, string $today): ?array {
+	private function currentPlacement(array $assignments, string $today): array|null {
 		$current = null;
 		foreach ($assignments as $assignment) {
 			if ($this->orgResolution->isActiveOn($assignment, $today) === false) {
@@ -188,7 +188,7 @@ class LearningPeopleFeed implements LearningPeopleFeedInterface {
 	 *
 	 * @return string|null
 	 */
-	private function latest(array $rows): ?string {
+	private function latest(array $rows): string|null {
 		$latest = null;
 		foreach ($rows as $row) {
 			$updated = $this->textOrNull($row['@self']['updated'] ?? null);

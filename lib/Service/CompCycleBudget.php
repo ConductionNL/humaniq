@@ -143,7 +143,7 @@ class CompCycleBudget {
 	 *
 	 * @return int|null
 	 */
-	private static function cents(mixed $value): ?int {
+	private static function cents(mixed $value): int|null {
 		if (is_int($value) === true) {
 			return $value;
 		}

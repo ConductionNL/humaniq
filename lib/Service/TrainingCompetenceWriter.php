@@ -119,7 +119,7 @@ class TrainingCompetenceWriter implements TrainingCompetenceWriterInterface {
 	 *
 	 * @spec openspec/specs/training-and-lms-sync/spec.md#REQ-TRN-001
 	 */
-	public function apply(array $record): ?string {
+	public function apply(array $record): string|null {
 		$employeeId = trim((string)($record['employeeId'] ?? ''));
 		$code = trim((string)($record['competenceCode'] ?? ''));
 		if (($record['status'] ?? null) !== 'gevolgd' || $employeeId === '' || $code === '') {

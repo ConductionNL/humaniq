@@ -172,7 +172,7 @@ class HrDocumentSigningService implements HrDocumentSigningServiceInterface {
 	 *
 	 * @return array{status: string, message: string, signingRequestId: string|null, signingStatus: string|null}|null
 	 */
-	private function stateRefusal(array $document): ?array {
+	private function stateRefusal(array $document): array|null {
 		if (isset(self::SIGNABLE[(string)($document['documentType'] ?? '')]) === false || ($document['status'] ?? '') !== 'generated') {
 			return $this->outcome($document, 'refused', 'Alleen een gegenereerde arbeidsovereenkomst, werkgeversverklaring of getuigschrift kan worden ondertekend.');
 		}
@@ -212,7 +212,7 @@ class HrDocumentSigningService implements HrDocumentSigningServiceInterface {
 	 *
 	 * @spec openspec/specs/hr-document-signing/spec.md#REQ-HDS-003
 	 */
-	public function syncSignatures(?string $documentId): array {
+	public function syncSignatures(string|null $documentId): array {
 		$targets = array_filter(
 			$this->register->loadAll(self::DOCUMENT_SCHEMA),
 			static fn (array $doc): bool => in_array(($doc['signingStatus'] ?? ''), self::ACTIVE, true) === true

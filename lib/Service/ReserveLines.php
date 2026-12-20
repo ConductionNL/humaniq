@@ -71,7 +71,7 @@ final class ReserveLines {
 	 *
 	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-holiday-allowance-shall-be-paid-out-on-the-administrations-schedule-and-on-leaving-req-rsp-002
 	 */
-	public function reserveLine(string $kind, array $due): ?array {
+	public function reserveLine(string $kind, array $due): array|null {
 		['schedule' => $schedule, 'period' => $period, 'leaving' => $leaving, 'history' => $history, 'currentCents' => $currentCents] = $due;
 		$payoutMonth = $this->periods->payoutMonth(kind: $kind, schedule: $schedule);
 		$inMonth = ((int)substr($period, 5, 2) === $payoutMonth);

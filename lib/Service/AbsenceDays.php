@@ -186,7 +186,7 @@ class AbsenceDays {
 	 *
 	 * @return array{0: DateTimeImmutable, 1: DateTimeImmutable}|null Null for a request that is not approved, has no dates or misses the range.
 	 */
-	private function leaveWindow(array $request, array $range): ?array {
+	private function leaveWindow(array $request, array $range): array|null {
 		if (($request['status'] ?? null) !== 'approved') {
 			return null;
 		}

@@ -364,7 +364,7 @@ class LeaveBuySellSettlementService implements LeaveBuySellSettlementServiceInte
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private function resolveBalance(array $key): ?array {
+	private function resolveBalance(array $key): array|null {
 		if (in_array('', [$key['employeeId'], $key['leaveType']], true) === true || $key['year'] <= 0) {
 			return null;
 		}

@@ -169,7 +169,7 @@ final class NlEngineChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function provenanceInputs(array $o, array $context): ?array {
+	private static function provenanceInputs(array $o, array $context): array|null {
 		if (self::isOfEngineRun(o: $o, context: $context) === false) {
 			return null;
 		}

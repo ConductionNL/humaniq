@@ -177,7 +177,7 @@ class ReceiptExtractionService implements ReceiptExtractionServiceInterface {
 	 *
 	 * @spec openspec/specs/receipt-ocr/spec.md#REQ-RCPT-006
 	 */
-	public function backlog(?string $expenseId = null, ?string $userId = null): array {
+	public function backlog(string|null $expenseId = null, string|null $userId = null): array {
 		$expenseId = self::blankToNull($expenseId);
 
 		if ($expenseId !== null) {

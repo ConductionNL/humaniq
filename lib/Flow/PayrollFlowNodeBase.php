@@ -252,7 +252,7 @@ abstract class PayrollFlowNodeBase implements ICallFlowNode {
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private function findRun(string $runId): ?array {
+	private function findRun(string $runId): array|null {
 		try {
 			$rows = $this->objectService()->setRegister($this->register())->setSchema('PayrollRun')->findAll(['limit' => self::LIMIT]);
 		} catch (\Throwable $e) {

@@ -334,7 +334,7 @@ class AgendaComposer implements AgendaComposerInterface {
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private function interviewEntry(array $interview, AgendaWindow $window): ?array {
+	private function interviewEntry(array $interview, AgendaWindow $window): array|null {
 		$start = $this->stringOrNull(($interview['scheduledStart'] ?? ($interview['start'] ?? null)));
 		$end = $this->stringOrNull(($interview['scheduledEnd'] ?? ($interview['end'] ?? null)));
 		if ($start === null || substr($start, 0, 10) < $window->from || substr($start, 0, 10) > $window->to) {

@@ -197,7 +197,7 @@ class DeploymentPlanService {
 	 * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#requirement-a-school-leader-shall-see-every-teacher-s-plan-for-their-school-req-edu-002
 	 * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#scenario-room-in-the-team
 	 */
-	public function schoolView(array $assignments, array $plans, array $readable, string $schoolYear): ?array {
+	public function schoolView(array $assignments, array $plans, array $readable, string $schoolYear): array|null {
 		$year = self::schoolYearBounds(schoolYear: $schoolYear);
 		if ($year === null) {
 			return null;

@@ -137,7 +137,7 @@ final class CaoRegistry {
 	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-001
 	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-003
 	 */
-	public static function minMaandloonCents(string $caoId, string $schaal): ?int {
+	public static function minMaandloonCents(string $caoId, string $schaal): int|null {
 		$cao = self::get($caoId);
 		if ($cao === null) {
 			return null;

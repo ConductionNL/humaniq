@@ -274,7 +274,7 @@ class CaoComponentCalculator {
 	 *
 	 * @return array{0: DateTimeImmutable, 1: DateTimeImmutable}|null
 	 */
-	private static function span(array $entry): ?array {
+	private static function span(array $entry): array|null {
 		$started = trim((string)($entry['startedAt'] ?? ''));
 		$ended = trim((string)($entry['endedAt'] ?? ''));
 		if ($started === '' || $ended === '') {

@@ -615,7 +615,7 @@ final class PayslipLineageService {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-payroll-mutation-lineage/design.md
 	 */
-	private function timestamp(mixed $value): ?int {
+	private function timestamp(mixed $value): int|null {
 		if ($value instanceof DateTimeInterface) {
 			return $value->getTimestamp();
 		}
