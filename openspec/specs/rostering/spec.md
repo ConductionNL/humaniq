@@ -191,6 +191,7 @@ under the planning group. `npm run check:manifest` MUST pass.
   `/api/roster/check` with `rosterId: "@objectId"`, and the FK-scoped list of its assignments
 
 #### Scenario: The manifest validates
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey
 - **WHEN** `npm run check:manifest` runs after this change
 - **THEN** every roster schema `$ref` resolves to a real slug and the check passes
 

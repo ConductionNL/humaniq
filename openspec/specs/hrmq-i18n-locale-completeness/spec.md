@@ -73,6 +73,7 @@ supported `en`/`nl` locales.
 **Feature tier**: MVP
 
 #### Scenario: The locale fetch does not 404 for a supported locale
+@e2e exclude covered by tests/Unit/Settings/LocaleCatalogueFilesTest.php::testEveryBrowserCatalogueHasAServerCatalogueThatParses (phpunit): the served l10n/<locale>.json exists for every shipped locale, no browser needed
 
 - GIVEN a non-default supported locale (e.g. `nl`)
 - WHEN `src/main.js`'s `tryLoadTranslations()` fires on app boot
