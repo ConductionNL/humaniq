@@ -85,6 +85,7 @@ reimplemented.
 @e2e exclude covered by tests/Unit/Lifecycle/LeaveBuySellApprovalGuardTest.php::testSelfApprovalDeniedViaDelegation (phpunit): a server-side rule with no screen of its own
 
 #### Scenario: A rejected request can be corrected and re-submitted
+@e2e exclude covered by tests/Unit/Settings/LeaveTransactionDeclarationTest.php::testARejectedRequestCanBeSubmittedAgain (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a `LeaveTransaction` in status `rejected`
 - **WHEN** the employee corrects it and executes `submit`
 - **THEN** the status becomes `submitted` again, available for a fresh `approve`/`reject` decision
@@ -244,12 +245,14 @@ registered and `src/icons.js` registers one new icon. The manifest MUST validate
   `LeaveTransactionDetail`
 
 #### Scenario: No invented settle button
+@e2e exclude covered by tests/Unit/Settings/LeaveTransactionDeclarationTest.php::testSettleIsOnlyTheVerrekenenApiCall (phpunit): asserted from the declaration or the service, no browser needed
 - **WHEN** the manifest's `LeaveTransactionDetail.lifecycleActions.transitions` are compared to
   `LeaveTransaction`'s `x-openregister-lifecycle` transitions
 - **THEN** only `submit`/`approve`/`reject` appear in `lifecycleActions`; `settle` is reachable only
   through the "Verrekenen" `api-call` action
 
 #### Scenario: Self-service page is scoped to the current user and adds no top-level menu
+@e2e exclude covered by tests/Unit/Settings/LeaveTransactionDeclarationTest.php::testTheSelfServicePageIsScopedToTheCallerUnderMijnHr (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** two employees each with their own `LeaveTransaction` records
 - **WHEN** one employee opens `MijnVerlofKopenVerkopen`
 - **THEN** only that employee's own transactions are listed (`userId: "@me"`)

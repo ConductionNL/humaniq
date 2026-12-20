@@ -238,6 +238,7 @@ referencing a non-existent `RuleComplianceGuard` class.
 **Feature tier**: MVP
 
 #### Scenario: The RuleEngine docblock matches actual behaviour
+@e2e exclude covered by tests/Unit/Standards/RuleEngineDocblockTest.php::testTheDocblockNamesNoMissingClassAndSaysItIsAdvisory (phpunit): asserted from the declaration or the service, no browser needed
 
 - GIVEN a reader inspects `lib/Standards/RuleEngine.php`'s class-level documentation
 - WHEN they check whether a lifecycle guard enforces mandatory violations at write time

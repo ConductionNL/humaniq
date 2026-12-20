@@ -55,6 +55,7 @@ gerichte vrijstellingen, `nl-wkr-gerichte-vrijstelling`) and `eindheffing` (alre
 eindheffingsloon) amounts SHALL be excluded from the vrije-ruimte used-total.
 
 #### Scenario: A collective allowance is recorded against the vrije ruimte
+@e2e exclude covered by tests/Unit/Settings/WkrDeclarationTest.php::testACollectiveAllowanceCountsAgainstTheVrijeRuimte (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an administration `ADM-001` in year 2026
 - **WHEN** a staff-outing allowance of €300,00 is recorded as a `WkrDeclaration` with
   `wkrCategory: "vrije-ruimte"` and `employeeId: null`

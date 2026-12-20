@@ -55,6 +55,7 @@ of `Normfunctie` rows SHALL be an illustrative subset only; neither this require
 data SHALL assert or imply a claimed-complete function library.
 
 #### Scenario: A normfunctie is defined with its schaal mapping
+@e2e exclude covered by tests/Unit/Settings/NormfunctieDeclarationTest.php::testANormfunctieKeepsItsSchaalAndUnverifiedProvenance (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** the `hr-hr21` fragment is imported
 - **WHEN** a `Normfunctie` row with `functiecode: "HR21-001"`, `caoSchaal: "8"`,

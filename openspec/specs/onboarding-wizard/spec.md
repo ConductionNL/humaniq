@@ -37,6 +37,7 @@ are explicitly out of scope.
 `lib/Settings/register.d/hr-onboarding.json` (new file, `x-humaniq-fragment: hr-onboarding`, OpenAPI 3.0.0 `components.schemas` shape like `hr-verzuim.json`) declares `Onboarding` (slug `Onboarding`, icon `AccountPlus`, version `0.1.0`, `x-schema-org: schema:Action`) with properties: `employeeId` (string, format uuid, `$ref: Employee`), `startDate` (string, format date), `proeftijdEndDate` (string, format date, nullable), `status` (enum `aangenomen|contract_getekend|gegevens_gevalideerd|gereed_eerste_werkdag|proeftijd_lopend|afgerond|geannuleerd`, default `aangenomen`), checklist booleans `contractSigned`, `widCheckDone`, `bsnValidated`, `ibanVerified`, `itProvisioned`, `pensioenAangemeld` (all default false), `widCheckDate` (string, format date, nullable), `notes` (string, nullable). `required: [employeeId, startDate, status]`. The existing register Repair import picks the fragment up without code changes.
 
 #### Scenario: Schema validates a complete case
+@e2e exclude covered by tests/Unit/Settings/OnboardingDeclarationTest.php::testACompleteCaseValidatesAsAangenomen (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** the imported hrmq register
 - **WHEN** an object `{employeeId: "00000000-0000-0000-0000-000000000000", startDate: "2026-08-01"}` is created
 - **THEN** creation succeeds with `status` defaulted to `aangenomen` and all six checklist booleans defaulted to `false`
@@ -70,6 +71,7 @@ are explicitly out of scope.
 - **THEN** status becomes `geannuleerd`; **AND** `annuleren` is not a declared edge from `afgerond` or `geannuleerd`
 
 #### Scenario: Only the right-to-work guard is declared
+@e2e exclude covered by tests/Unit/Settings/OnboardingDeclarationTest.php::testOnlyTheRightToWorkGuardIsDeclared (phpunit): asserted from the declaration or the service, no browser needed
 - **WHEN** the lifecycle block of the `Onboarding` schema is inspected
 - **THEN** `gereed_melden` and `starten` declare `requires: OCA\Humaniq\Lifecycle\RightToWorkGuard`
 - **AND** no other transition declares a `requires:` guard FQCN
