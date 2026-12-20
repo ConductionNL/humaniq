@@ -211,22 +211,34 @@ final class AgendaOrgView {
 			return false;
 		}
 
-		$managers = [];
-		foreach ($this->employeeIdsOf($accounts) as $employeeId) {
-			if ($this->orgResolution->leavesAdministration($this->employees[$employeeId], $boundary) === false) {
-				$managers[] = $employeeId;
-			}
-		}
+		$managers = array_values(
+			array_filter(
+				$this->employeeIdsOf($accounts),
+				fn (string $employeeId): bool => $this->orgResolution->leavesAdministration($this->employees[$employeeId], $boundary) === false
+			)
+		);
+		return $this->climbsToManager(orgUnitId: $orgUnitId, scope: ['boundary' => $boundary, 'managers' => $managers]);
+	}//end isManagedBy()
 
+	/**
+	 * Walk up from the unit, within the administration, until a unit managed
+	 * by one of the managers is met.
+	 *
+	 * @param string               $orgUnitId The starting unit.
+	 * @param array<string, mixed> $scope     {boundary, managers}.
+	 *
+	 * @return bool
+	 */
+	private function climbsToManager(string $orgUnitId, array $scope): bool {
 		$visited = [];
 		while (isset($this->units[$orgUnitId]) === true && isset($visited[$orgUnitId]) === false) {
 			$unit = $this->units[$orgUnitId];
-			if ($visited !== [] && $this->orgResolution->leavesAdministration($unit, $boundary) === true) {
+			if ($visited !== [] && $this->orgResolution->leavesAdministration($unit, $scope['boundary']) === true) {
 				return false;
 			}
 
 			$visited[$orgUnitId] = true;
-			if (in_array(trim((string)($unit['managerId'] ?? '')), $managers, true) === true) {
+			if (in_array(trim((string)($unit['managerId'] ?? '')), $scope['managers'], true) === true) {
 				return true;
 			}
 
@@ -234,7 +246,7 @@ final class AgendaOrgView {
 		}
 
 		return false;
-	}//end isManagedBy()
+	}//end climbsToManager()
 
 	/**
 	 * The administration a unit's managers must stay in: the unit's own, or,

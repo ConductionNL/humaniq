@@ -125,24 +125,32 @@ class PayrollMutationService implements PayrollMutationServiceInterface {
 			return $this->outcome('failed', 'Loonrun "' . $toRunId . '" niet gevonden.');
 		}
 
-		$fromRunId = ($fromRunId === null ? null : trim($fromRunId));
+		return $this->diffFrom(to: ['run' => $toRun, 'id' => $toRunId, 'runsById' => $runsById], fromRunId: trim((string)$fromRunId));
+	}//end diff()
 
-		if ($fromRunId === null || $fromRunId === '') {
-			// D4 — auto-resolve the closest earlier period of the SAME
-			// administration; none found => first-run path (D5).
-			$fromRun = $this->resolvePriorRun($toRun, $runsById);
-			$fromRunId = ($fromRun === null ? null : $this->idOf($fromRun));
-
-			return $this->diffResolvedRuns($fromRun, $fromRunId, $toRun, $toRunId);
+	/**
+	 * Diff the target run against the given earlier run, or, when none is
+	 * given, against the closest earlier period of the same administration (D4).
+	 *
+	 * @param array<string, mixed> $to        {run, id, runsById}.
+	 * @param string               $fromRunId The earlier run, '' to resolve it.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function diffFrom(array $to, string $fromRunId): array {
+		if ($fromRunId === '') {
+			// None found => first-run path (D5).
+			$fromRun = $this->resolvePriorRun($to['run'], $to['runsById']);
+			return $this->diffResolvedRuns($fromRun, ($fromRun === null ? null : $this->idOf($fromRun)), $to['run'], $to['id']);
 		}
 
-		$fromRun = ($runsById[$fromRunId] ?? null);
+		$fromRun = ($to['runsById'][$fromRunId] ?? null);
 		if ($fromRun === null) {
 			return $this->outcome('failed', 'Loonrun "' . $fromRunId . '" niet gevonden.');
 		}
 
-		return $this->diffResolvedRuns($fromRun, $fromRunId, $toRun, $toRunId);
-	}//end diff()
+		return $this->diffResolvedRuns($fromRun, $fromRunId, $to['run'], $to['id']);
+	}//end diffFrom()
 
 	/**
 	 * Diff two already-resolved runs (design.md D4/D5).

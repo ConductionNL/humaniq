@@ -187,11 +187,8 @@ class LeaveBuySellSettlementService implements LeaveBuySellSettlementServiceInte
 	 * @spec openspec/specs/leave-buy-sell/spec.md#REQ-BUYSELL-004
 	 */
 	private function withBalance(array $transaction, string $transactionId): array {
-		$balance = $this->resolveBalance(
-			trim((string)($transaction['employeeId'] ?? '')),
-			(int)($transaction['year'] ?? 0),
-			trim((string)($transaction['leaveType'] ?? ''))
-		);
+		$key = self::balanceKeyOf($transaction);
+		$balance = $this->resolveBalance(['employeeId' => trim($key['employeeId']), 'year' => $key['year'], 'leaveType' => trim($key['leaveType'])]);
 		if ($balance === null) {
 			return ['outcome' => $this->outcome($transactionId, 'refused-balance-unresolvable', 'Er is geen verlofsaldo gevonden voor deze medewerker/jaar/verloftype; verrekenen is geweigerd.')];
 		}
@@ -363,28 +360,38 @@ class LeaveBuySellSettlementService implements LeaveBuySellSettlementServiceInte
 	 * null when none resolves — no composite-key `find()` exists on
 	 * ObjectService, so this scans `loadAll('LeaveBalance')`.
 	 *
-	 * @param string $employeeId The Employee id.
-	 * @param int $year The calendar year.
-	 * @param string $leaveType The leave type.
+	 * @param array{employeeId: string, year: int, leaveType: string} $key The balance key.
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private function resolveBalance(string $employeeId, int $year, string $leaveType): ?array {
-		if ($employeeId === '' || $year <= 0 || $leaveType === '') {
+	private function resolveBalance(array $key): ?array {
+		if (in_array('', [$key['employeeId'], $key['leaveType']], true) === true || $key['year'] <= 0) {
 			return null;
 		}
 
 		foreach ($this->loadAll('LeaveBalance') as $balance) {
-			if ((string)($balance['employeeId'] ?? '') === $employeeId
-				&& (int)($balance['year'] ?? 0) === $year
-				&& (string)($balance['leaveType'] ?? '') === $leaveType
-			) {
+			if (self::balanceKeyOf($balance) === $key) {
 				return $balance;
 			}
 		}
 
 		return null;
 	}//end resolveBalance()
+
+	/**
+	 * The (employeeId, year, leaveType) key of a LeaveBalance or LeaveTransaction.
+	 *
+	 * @param array<string, mixed> $row The row.
+	 *
+	 * @return array{employeeId: string, year: int, leaveType: string}
+	 */
+	private static function balanceKeyOf(array $row): array {
+		return [
+			'employeeId' => (string)($row['employeeId'] ?? ''),
+			'year' => (int)($row['year'] ?? 0),
+			'leaveType' => (string)($row['leaveType'] ?? ''),
+		];
+	}//end balanceKeyOf()
 
 	/**
 	 * The PayrollRun of a given period, any status — used only to stamp
