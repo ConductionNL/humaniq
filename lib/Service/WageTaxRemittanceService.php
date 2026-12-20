@@ -273,19 +273,28 @@ class WageTaxRemittanceService implements WageTaxRemittanceServiceInterface {
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private function confirmedReturnOf(string $runId): ?array {
+	private function confirmedReturnOf(string $runId): array|null {
 		foreach ($this->rowsOf(schema: 'LoonaangifteFiling') as $filing) {
-			if ((string)($filing['messageRunId'] ?? '') === $runId
-				&& (string)($filing['jurisdiction'] ?? '') === 'NL'
-				&& (string)($filing['filingType'] ?? '') === 'loonaangifte'
-				&& in_array((string)($filing['status'] ?? ''), self::CONFIRMED_RETURN_STATUSES, true) === true
-			) {
+			if ((string)($filing['messageRunId'] ?? '') === $runId && $this->isConfirmedReturn($filing) === true) {
 				return $filing;
 			}
 		}
 
 		return null;
 	}//end confirmedReturnOf()
+
+	/**
+	 * Whether a filing is a Dutch loonaangifte that the Belastingdienst confirmed.
+	 *
+	 * @param array<string, mixed> $filing The LoonaangifteFiling.
+	 *
+	 * @return bool
+	 */
+	private function isConfirmedReturn(array $filing): bool {
+		return (string)($filing['jurisdiction'] ?? '') === 'NL'
+			&& (string)($filing['filingType'] ?? '') === 'loonaangifte'
+			&& in_array((string)($filing['status'] ?? ''), self::CONFIRMED_RETURN_STATUSES, true) === true;
+	}//end isConfirmedReturn()
 
 	/**
 	 * The created record of a return, if any (design D5).
