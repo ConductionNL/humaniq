@@ -31,6 +31,7 @@ NOT be stored.
 Rows: `ppl-employee-timeline` (humaniq matrix).
 
 #### Scenario: An HR adviser reads a career in one place
+@e2e exclude covered by tests/Unit/Service/EmployeeHistoryServiceTest.php::testACareerReadsNewestFirstAndLinksEachRecord (phpunit): the service returns the events in that order, each with the route of its record
 - **GIVEN** an employee with a first contract from 2021, a move to another unit in 2023,
   an applied raise in 2024 and a second contract from 2025
 - **WHEN** an HR adviser opens that employee's page
