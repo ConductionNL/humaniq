@@ -255,6 +255,8 @@ The `ExpensesGroup` menu's `Vehicles`/`CarAssignments` children, the `Vehicles`/
 - WHEN the register Repair import (and `occ humaniq:rules:seed-testdata`) runs twice
 - THEN the three assets and two assignments exist exactly once
 
+@e2e exclude covered by tests/Unit/Settings/SeedIdempotencyTest.php::testTheAssetsAndAssignmentsAreSeededOnce and tests/Unit/Settings/SeedIdempotencyTest.php::testNoSlugIsSeededTwiceForOneSchema (phpunit): each seed is found again by schema and slug, so a second import updates instead of creating
+
 #### Scenario: Exactly one seeded asset violation
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/RuleAuditServiceTest.php (testSeededAssetDataFlagsExactlyOneAssignmentConsistencyViolation, testSeededOffboardingJansenLastWorkingDayInTheFutureDoesNotFlagTheOpenTelefoonUitgifte) (phpunit)
 

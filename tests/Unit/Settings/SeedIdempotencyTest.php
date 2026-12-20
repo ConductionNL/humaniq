@@ -175,6 +175,29 @@ class SeedIdempotencyTest extends TestCase {
 	}//end testTheReviewCycleIsSeededOnceAndOpen()
 
 	/**
+	 * The three Asset seeds and the two AssetAssignment seeds are seeded
+	 * once each, under their schema, so a second import finds them again.
+	 *
+	 * @spec openspec/specs/asset-management/spec.md
+	 *
+	 * @return void
+	 */
+	public function testTheAssetsAndAssignmentsAreSeededOnce(): void {
+		$expected = [
+			'asset-laptop-latitude' => 'Asset',
+			'asset-telefoon-fairphone' => 'Asset',
+			'asset-bus-transit' => 'Asset',
+			'assetassignment-visser-bus' => 'AssetAssignment',
+			'assetassignment-jansen-telefoon' => 'AssetAssignment',
+		];
+		foreach ($expected as $slug => $schema) {
+			$seeds = $this->seedsWithSlug($slug);
+			self::assertCount(1, $seeds, $slug . ' is seeded exactly once');
+			self::assertSame($schema, $seeds[0]['@self']['schema']);
+		}
+	}//end testTheAssetsAndAssignmentsAreSeededOnce()
+
+	/**
 	 * The seeded net-pay batch is seeded once and totals the seeded payslip's net pay.
 	 *
 	 * @spec openspec/specs/payroll-sepa-netpay-shillinq/spec.md
