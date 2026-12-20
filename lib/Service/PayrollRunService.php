@@ -367,29 +367,8 @@ class PayrollRunService implements PayrollRunServiceInterface {
 		$existing = $this->findRun($period, $administrationId);
 
 		if ($existing !== null) {
-			$status = (string)($existing['status'] ?? '');
-			if ($status !== 'draft') {
-				return $this->outcome(
-					$this->idOf($existing),
-					$period,
-					$administrationId,
-					'refused-not-draft',
-					'Loonrun heeft status "' . $status . '" — alleen concept-runs kunnen (her)berekend worden (goedgekeurde runs zijn geboekte waarheid).'
-				);
-			}
-
-			if ($recalculate === false) {
-				return $this->outcome(
-					$this->idOf($existing),
-					$period,
-					$administrationId,
-					'exists',
-					'Concept-loonrun bestaat al voor deze periode; gebruik --recalculate om opnieuw te berekenen (idempotente no-op).'
-				);
-			}
-
-			return $this->generate($existing);
-		}//end if
+			return $this->existingRunOutcome(existing: $existing, period: $period, administrationId: $administrationId, recalculate: $recalculate);
+		}
 
 		try {
 			$created = $this->toArray(
@@ -412,6 +391,41 @@ class PayrollRunService implements PayrollRunServiceInterface {
 
 		return $this->generate($created);
 	}//end runFor()
+
+	/**
+	 * The outcome for a period that already has a run: refused unless a draft, a no-op unless recalculating.
+	 *
+	 * @param array<string, mixed> $existing         The stored PayrollRun.
+	 * @param string               $period           Wage period, `YYYY-MM`.
+	 * @param string               $administrationId The administration.
+	 * @param bool                 $recalculate      Whether the draft may be regenerated.
+	 *
+	 * @return array<string, mixed> The outcome.
+	 */
+	private function existingRunOutcome(array $existing, string $period, string $administrationId, bool $recalculate): array {
+		$status = (string)($existing['status'] ?? '');
+		if ($status !== 'draft') {
+			return $this->outcome(
+				$this->idOf($existing),
+				$period,
+				$administrationId,
+				'refused-not-draft',
+				'Loonrun heeft status "' . $status . '" — alleen concept-runs kunnen (her)berekend worden (goedgekeurde runs zijn geboekte waarheid).'
+			);
+		}
+
+		if ($recalculate === false) {
+			return $this->outcome(
+				$this->idOf($existing),
+				$period,
+				$administrationId,
+				'exists',
+				'Concept-loonrun bestaat al voor deze periode; gebruik --recalculate om opnieuw te berekenen (idempotente no-op).'
+			);
+		}
+
+		return $this->generate($existing);
+	}//end existingRunOutcome()
 
 	/**
 	 * Recalculate one existing run in place — the guarded endpoint's entry
