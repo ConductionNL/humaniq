@@ -234,15 +234,24 @@ class WorkingPatternAnswer {
 	private function requestDates(array $request): array {
 		$start = substr((string) ($request['startDate'] ?? ''), 0, 10);
 		$end   = substr((string) ($request['endDate'] ?? $start), 0, 10);
-		$end = ($end === '' ? $start : $end);
+		$end   = ($end === '' ? $start : $end);
 		if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $start) !== 1 || preg_match('/^\d{4}-\d{2}-\d{2}$/', $end) !== 1) {
 			return [];
 		}
 
-		$from  = new DateTimeImmutable($start);
-		$until = new DateTimeImmutable($end);
+		return $this->daysBetween(from: new DateTimeImmutable($start), until: new DateTimeImmutable($end));
+	}//end requestDates()
 
-		// A request spanning more than a year is a data error; stop at the window.
+	/**
+	 * Every day from the first to the last, inclusive, as a set of `Y-m-d`.
+	 * A request spanning more than a year is a data error; it stops at the window.
+	 *
+	 * @param DateTimeImmutable $from  The first day.
+	 * @param DateTimeImmutable $until The last day.
+	 *
+	 * @return array<string, true>
+	 */
+	private function daysBetween(DateTimeImmutable $from, DateTimeImmutable $until): array {
 		$dates = [];
 		$guard = 0;
 		while ($from <= $until && $guard <= (self::DAYS_BACK + self::DAYS_AHEAD + 366)) {
@@ -252,5 +261,5 @@ class WorkingPatternAnswer {
 		}
 
 		return $dates;
-	}//end requestDates()
+	}//end daysBetween()
 }//end class
