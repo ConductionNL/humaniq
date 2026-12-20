@@ -15,8 +15,8 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/specs/pension-filing-upa-mvp/spec.md#REQ-UPA-001
- * @spec openspec/specs/pension-filing-upa-mvp/spec.md#REQ-UPA-002
+ * @spec openspec/specs/pension-filing-upa-mvp/spec.md#REQ-PFU-001
+ * @spec openspec/specs/pension-filing-upa-mvp/spec.md#REQ-PFU-002
  */
 
 declare(strict_types=1);

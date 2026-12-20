@@ -15,8 +15,8 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/specs/humaniq-docudesk-documents/spec.md#REQ-DOCS-001
- * @spec openspec/specs/humaniq-docudesk-documents/spec.md#REQ-DOCS-002
+ * @spec openspec/specs/humaniq-docudesk-documents/spec.md#REQ-HDD-001
+ * @spec openspec/specs/humaniq-docudesk-documents/spec.md#REQ-HDD-002
  */
 
 declare(strict_types=1);
