@@ -379,15 +379,7 @@ class AwfReviewService {
 	 * @return array<string, array<int, array<string, mixed>>>
 	 */
 	private function contractsByEmployee(): array {
-		$idByKey = [];
-		foreach ($this->gateway->loadAll('Employee') as $employee) {
-			$id = (string)($employee['id'] ?? '');
-			foreach ([$id, (string)($employee['@self']['slug'] ?? ''), trim((string)($employee['employeeNumber'] ?? ''))] as $key) {
-				if ($key !== '') {
-					$idByKey[$key] = $id;
-				}
-			}
-		}
+		$idByKey = $this->employeeIdsByKey();
 
 		$out = [];
 		foreach ($this->gateway->loadAll('EmploymentContract') as $contract) {
@@ -400,6 +392,29 @@ class AwfReviewService {
 		return $out;
 
 	}//end contractsByEmployee()
+
+	/**
+	 * Every employee's object id, keyed by each way a contract may name the
+	 * employee: id, slug and employee number.
+	 *
+	 * @return array<string, string>
+	 *
+	 * @spec openspec/specs/awf-premium-review/spec.md#REQ-AWF-102
+	 */
+	private function employeeIdsByKey(): array {
+		$idByKey = [];
+		foreach ($this->gateway->loadAll('Employee') as $employee) {
+			$id = (string)($employee['id'] ?? '');
+			foreach ([$id, (string)($employee['@self']['slug'] ?? ''), trim((string)($employee['employeeNumber'] ?? ''))] as $key) {
+				if ($key !== '') {
+					$idByKey[$key] = $id;
+				}
+			}
+		}
+
+		return $idByKey;
+
+	}//end employeeIdsByKey()
 
 	/**
 	 * Every payslip, keyed by employee id.

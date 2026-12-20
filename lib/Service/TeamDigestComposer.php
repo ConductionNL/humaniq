@@ -249,9 +249,7 @@ class TeamDigestComposer implements TeamDigestComposerInterface {
 
 		$lines = [$this->l10n->t('Today in %s', [$unit])];
 		foreach ($away as $person) {
-			$lines[] = ($person['until'] === null)
-				? $this->l10n->t('Away: %s', [$person['name']])
-				: $this->l10n->t('Away: %1$s, back after %2$s', [$person['name'], $this->day($person['until'])]);
+			$lines[] = $this->awayLine(person: $person);
 		}
 
 		foreach ($birthdays as $name) {
@@ -260,6 +258,24 @@ class TeamDigestComposer implements TeamDigestComposerInterface {
 
 		return implode("\n", $lines);
 	}//end message()
+
+	/**
+	 * The digest line for one person who is away, with the day they are
+	 * back after when it is known.
+	 *
+	 * @param array{name: string, until: string|null} $person Who is away.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-003
+	 */
+	private function awayLine(array $person): string {
+		if ($person['until'] === null) {
+			return $this->l10n->t('Away: %s', [$person['name']]);
+		}
+
+		return $this->l10n->t('Away: %1$s, back after %2$s', [$person['name'], $this->day($person['until'])]);
+	}//end awayLine()
 
 	/**
 	 * A date as day-month-year without leading zeros.

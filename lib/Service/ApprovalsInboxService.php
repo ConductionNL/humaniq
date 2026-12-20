@@ -96,25 +96,45 @@ class ApprovalsInboxService implements ApprovalsInboxServiceInterface {
 	public function open(string $uid, string $today, string|null $kind = null): array {
 		$rows = [];
 		foreach ($this->sources(kind: $kind) as $schema => $source) {
-			foreach ($this->gateway->findFiltered($schema, ['status' => 'submitted']) as $request) {
-				$managers = $this->deputies->managersOf(request: $request, today: $today);
-				if (in_array($uid, $this->deputies->approversOf(request: $request, today: $today), true) === false
-					|| $this->readable(schema: $schema, request: $request) === false
-				) {
-					continue;
-				}
-
-				$row = $this->row(schema: $schema, source: $source, request: $request);
-				$row['waitingDays'] = $this->daysBetween(from: $request['submittedAt'] ?? null, until: $today);
-				$row['onBehalfOf'] = (in_array($uid, $managers, true) === true) ? null : implode(', ', $managers);
-				$rows[] = $row;
-			}
+			array_push($rows, ...$this->openIn(schema: $schema, source: $source, uid: $uid, today: $today));
 		}
 
 		usort($rows, static fn (array $a, array $b): int => [($a['submittedAt'] ?? '9999'), $a['id']] <=> [($b['submittedAt'] ?? '9999'), $b['id']]);
 
 		return $rows;
 	}//end open()
+
+	/**
+	 * The submitted requests on one schema that the caller may approve and
+	 * read, as inbox rows with waiting days and on whose behalf.
+	 *
+	 * @param string               $schema The schema slug.
+	 * @param array<string, mixed> $source The source definition.
+	 * @param string               $uid    The caller.
+	 * @param string               $today  The day, YYYY-MM-DD.
+	 *
+	 * @return list<array<string, mixed>>
+	 *
+	 * @spec openspec/specs/approvals-inbox/spec.md#REQ-API-001
+	 */
+	private function openIn(string $schema, array $source, string $uid, string $today): array {
+		$rows = [];
+		foreach ($this->gateway->findFiltered($schema, ['status' => 'submitted']) as $request) {
+			$managers = $this->deputies->managersOf(request: $request, today: $today);
+			if (in_array($uid, $this->deputies->approversOf(request: $request, today: $today), true) === false
+				|| $this->readable(schema: $schema, request: $request) === false
+			) {
+				continue;
+			}
+
+			$row = $this->row(schema: $schema, source: $source, request: $request);
+			$row['waitingDays'] = $this->daysBetween(from: $request['submittedAt'] ?? null, until: $today);
+			$row['onBehalfOf'] = (in_array($uid, $managers, true) === true) ? null : implode(', ', $managers);
+			$rows[] = $row;
+		}
+
+		return $rows;
+	}//end openIn()
 
 	/**
 	 * The requests this account decided in the last 90 days, newest first,
