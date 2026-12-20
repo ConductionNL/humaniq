@@ -194,11 +194,25 @@ final class NlThirtyPercentRulingChecks implements CheckProvider, ProvidesTables
 
 		return [
 			'endReadable' => ($end !== false),
-			'beyondMaximumTerm' => ($end !== false && $maxEnd !== false && $end > $maxEnd),
+			'beyondMaximumTerm' => self::endsAfter(end: $end, limit: $maxEnd),
 			'ended' => ($end !== false && $end < time()),
 		];
 
 	}//end thirtyPercentTermInputs()
+
+	/**
+	 * Whether a readable end lies after a readable limit.
+	 *
+	 * @param int|false $end   The end timestamp, false when unreadable.
+	 * @param int|false $limit The limit timestamp, false when unreadable.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function endsAfter(int|false $end, int|false $limit): bool {
+		return $end !== false && $limit !== false && $end > $limit;
+	}//end endsAfter()
 
 	/**
 	 * The salary-norm table's input: how far the annualised salary falls short

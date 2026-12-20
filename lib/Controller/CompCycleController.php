@@ -209,12 +209,26 @@ class CompCycleController extends Controller {
 			return new JSONResponse(['error' => 'Beloningsronde niet gevonden.'], Http::STATUS_NOT_FOUND);
 		}
 
-		if ($this->groupManager->isAdmin($uid) === false && $this->administrationService->getActiveAdministrationRole($uid) !== 'hr') {
+		if ($this->processesCycles(uid: $uid) === false) {
 			return new JSONResponse(['error' => 'Alleen HR of een beheerder kan een hele ronde verwerken.'], Http::STATUS_FORBIDDEN);
 		}
 
 		return $uid;
 	}//end authorizeCycle()
+
+	/**
+	 * Whether the caller may process a whole cycle: an administrator, or the
+	 * `hr` role in their active administration.
+	 *
+	 * @param string $uid The caller's uid.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md#REQ-CRS-001
+	 */
+	private function processesCycles(string $uid): bool {
+		return $this->groupManager->isAdmin($uid) === true || $this->administrationService->getActiveAdministrationRole($uid) === 'hr';
+	}//end processesCycles()
 
 	/**
 	 * A service outcome as a response: a refusal is 400, the rest 200.

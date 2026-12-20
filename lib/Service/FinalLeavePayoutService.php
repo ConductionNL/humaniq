@@ -228,7 +228,7 @@ final class FinalLeavePayoutService {
 		foreach ($this->employeeKeys($employee) as $key) {
 			foreach (($balances[$key] ?? []) as $balance) {
 				$id = $this->idOf($balance);
-				if (($id !== '' && isset($seen[$id]) === true) || (string)($balance['year'] ?? '') !== $year) {
+				if ($this->skipsBalance(id: $id, balance: $balance, year: $year, seen: $seen) === true) {
 					continue;
 				}
 
@@ -239,6 +239,23 @@ final class FinalLeavePayoutService {
 
 		return round(max(0.0, $open), 2);
 	}//end openHours()
+
+	/**
+	 * Whether a balance is left out of the open hours: already counted under
+	 * another employee key, or of another year.
+	 *
+	 * @param string               $id      The balance id ('' when unknown).
+	 * @param array<string, mixed> $balance The LeaveBalance.
+	 * @param string               $year    The year the employment ends.
+	 * @param array<string, bool>  $seen    The balance ids counted so far.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/offboarding-completion/spec.md#requirement-the-open-leave-balance-shall-be-paid-on-the-leavers-final-payslip-req-ofc-005
+	 */
+	private function skipsBalance(string $id, array $balance, string $year, array $seen): bool {
+		return ($id !== '' && isset($seen[$id]) === true) || (string)($balance['year'] ?? '') !== $year;
+	}//end skipsBalance()
 
 	/**
 	 * The hourly wage of the last contract in cents: its `hourlyWage`, else

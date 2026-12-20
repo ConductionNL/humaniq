@@ -228,14 +228,28 @@ class ManagerDeputies implements ManagerDeputiesInterface {
 		}
 
 		foreach ([$record, $stored] as $version) {
-			$manager = trim((string)($version['managerUserId'] ?? ''));
-			if ($version !== [] && $manager !== $writer) {
+			if ($this->namesOtherManager(writer: $writer, version: $version) === true) {
 				return 'You can only name a deputy for yourself. HR can name one for another manager.';
 			}
 		}
 
 		return null;
 	}//end authorityRefusal()
+
+	/**
+	 * Whether a version of the record (new or stored, [] when absent) names
+	 * a manager other than the writer.
+	 *
+	 * @param string               $writer  The account saving the record.
+	 * @param array<string, mixed> $version The record version.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/approvals-inbox/spec.md#REQ-API-002
+	 */
+	private function namesOtherManager(string $writer, array $version): bool {
+		return $version !== [] && trim((string)($version['managerUserId'] ?? '')) !== $writer;
+	}//end namesOtherManager()
 
 	/**
 	 * The records whose period holds this day.
