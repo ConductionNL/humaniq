@@ -287,18 +287,38 @@ class SignInSettingsService {
 	 * @spec openspec/changes/sign-in-and-hosting-are-the-platforms/specs/irma-digid-auth/spec.md#REQ-AUTH-005
 	 */
 	private function typed(mixed $value, array $definition): int|bool {
-		if ($definition['type'] === 'bool') {
-			if (is_bool($value) === true) {
-				return $value;
-			}
+		return ($definition['type'] === 'bool') ? $this->typedBool($value, $definition) : $this->typedInt($value, $definition);
+	}//end typed()
 
-			if (is_int($value) === true || is_string($value) === true) {
-				return in_array(strtolower(trim((string) $value)), ['1', 'true', 'yes', 'on'], true);
-			}
-
-			return $definition['default'];
+	/**
+	 * Read a boolean setting, falling back to its default.
+	 *
+	 * @param mixed                $value      The stored value.
+	 * @param array<string, mixed> $definition The setting definition.
+	 *
+	 * @return bool
+	 */
+	private function typedBool(mixed $value, array $definition): bool {
+		if (is_bool($value) === true) {
+			return $value;
 		}
 
+		if (is_int($value) === true || is_string($value) === true) {
+			return in_array(strtolower(trim((string) $value)), ['1', 'true', 'yes', 'on'], true);
+		}
+
+		return $definition['default'];
+	}//end typedBool()
+
+	/**
+	 * Read an integer setting, falling back to its default.
+	 *
+	 * @param mixed                $value      The stored value.
+	 * @param array<string, mixed> $definition The setting definition.
+	 *
+	 * @return int
+	 */
+	private function typedInt(mixed $value, array $definition): int {
 		if (is_int($value) === true) {
 			return $value;
 		}
@@ -308,7 +328,7 @@ class SignInSettingsService {
 		}
 
 		return $definition['default'];
-	}//end typed()
+	}//end typedInt()
 
 	/**
 	 * The sign-in apps, whether each is enabled and the names of its providers.

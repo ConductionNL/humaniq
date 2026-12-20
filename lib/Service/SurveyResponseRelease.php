@@ -71,16 +71,8 @@ class SurveyResponseRelease {
 	 * @spec openspec/specs/engagement-surveys/spec.md#REQ-SRV-002
 	 */
 	public function release(string $today): int {
-		$bySurvey = [];
-		foreach ($this->gateway->loadAll(SurveyService::HOLD) as $held) {
-			$surveyId = trim((string)($held['surveyId'] ?? ''));
-			if ($surveyId !== '' && trim((string)($held['id'] ?? '')) !== '') {
-				$bySurvey[$surveyId][] = $held;
-			}
-		}
-
 		$released = 0;
-		foreach ($bySurvey as $surveyId => $batch) {
+		foreach ($this->heldBySurvey() as $surveyId => $batch) {
 			$survey = $this->gateway->findObjectData((string)$surveyId, SurveyService::SURVEY);
 			if ($survey === null) {
 				continue;
@@ -94,6 +86,23 @@ class SurveyResponseRelease {
 
 		return $released;
 	}//end release()
+
+	/**
+	 * The held answers that carry a survey and an id, grouped by survey.
+	 *
+	 * @return array<string, array<int, array<string, mixed>>>
+	 */
+	private function heldBySurvey(): array {
+		$bySurvey = [];
+		foreach ($this->gateway->loadAll(SurveyService::HOLD) as $held) {
+			$surveyId = trim((string)($held['surveyId'] ?? ''));
+			if ($surveyId !== '' && trim((string)($held['id'] ?? '')) !== '') {
+				$bySurvey[$surveyId][] = $held;
+			}
+		}
+
+		return $bySurvey;
+	}//end heldBySurvey()
 
 	/**
 	 * Write one survey's held answers as responses in a random order, then

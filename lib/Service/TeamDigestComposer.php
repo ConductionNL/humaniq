@@ -104,12 +104,7 @@ class TeamDigestComposer implements TeamDigestComposerInterface {
 	 * @return array<string, array<string, mixed>>
 	 */
 	private function members(array $unitIds, string $today): array {
-		$ids = [];
-		foreach ($this->gateway->loadAll('OrgAssignment') as $assignment) {
-			if (in_array((string)($assignment['orgUnitId'] ?? ''), $unitIds, true) === true && $this->orgResolution->isActiveOn($assignment, $today) === true) {
-				$ids[(string)($assignment['employeeId'] ?? '')] = true;
-			}
-		}
+		$ids = $this->assignedEmployeeIds($unitIds, $today);
 
 		$members = [];
 		foreach ($this->gateway->loadAll('Employee') as $employee) {
@@ -124,6 +119,25 @@ class TeamDigestComposer implements TeamDigestComposerInterface {
 
 		return $members;
 	}//end members()
+
+	/**
+	 * The ids of the employees with an active assignment in the units.
+	 *
+	 * @param array<int, string> $unitIds The units.
+	 * @param string             $today   The day.
+	 *
+	 * @return array<string, true>
+	 */
+	private function assignedEmployeeIds(array $unitIds, string $today): array {
+		$ids = [];
+		foreach ($this->gateway->loadAll('OrgAssignment') as $assignment) {
+			if (in_array((string)($assignment['orgUnitId'] ?? ''), $unitIds, true) === true && $this->orgResolution->isActiveOn($assignment, $today) === true) {
+				$ids[(string)($assignment['employeeId'] ?? '')] = true;
+			}
+		}
+
+		return $ids;
+	}//end assignedEmployeeIds()
 
 	/**
 	 * Whether an employee is away today: the last day of approved leave that

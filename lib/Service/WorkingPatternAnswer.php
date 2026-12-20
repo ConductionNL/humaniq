@@ -216,29 +216,41 @@ class WorkingPatternAnswer {
 	private function leaveDates(array $leave): array {
 		$dates = [];
 		foreach ($leave as $request) {
-			if (($request['status'] ?? '') !== 'approved') {
-				continue;
-			}
-
-			$start = substr((string) ($request['startDate'] ?? ''), 0, 10);
-			$end   = substr((string) ($request['endDate'] ?? $start), 0, 10);
-			$end = ($end === '' ? $start : $end);
-			if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $start) !== 1 || preg_match('/^\d{4}-\d{2}-\d{2}$/', $end) !== 1) {
-				continue;
-			}
-
-			$from  = new DateTimeImmutable($start);
-			$until = new DateTimeImmutable($end);
-
-			// A request spanning more than a year is a data error; stop at the window.
-			$guard = 0;
-			while ($from <= $until && $guard <= (self::DAYS_BACK + self::DAYS_AHEAD + 366)) {
-				$dates[$from->format('Y-m-d')] = true;
-				$from = $from->add(new DateInterval('P1D'));
-				$guard++;
+			if (($request['status'] ?? '') === 'approved') {
+				$dates += $this->requestDates($request);
 			}
 		}
 
 		return $dates;
 	}//end leaveDates()
+
+	/**
+	 * Every date one leave request covers, empty when its dates are malformed.
+	 *
+	 * @param array<string, mixed> $request The leave request.
+	 *
+	 * @return array<string, true> `Y-m-d` dates.
+	 */
+	private function requestDates(array $request): array {
+		$start = substr((string) ($request['startDate'] ?? ''), 0, 10);
+		$end   = substr((string) ($request['endDate'] ?? $start), 0, 10);
+		$end = ($end === '' ? $start : $end);
+		if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $start) !== 1 || preg_match('/^\d{4}-\d{2}-\d{2}$/', $end) !== 1) {
+			return [];
+		}
+
+		$from  = new DateTimeImmutable($start);
+		$until = new DateTimeImmutable($end);
+
+		// A request spanning more than a year is a data error; stop at the window.
+		$dates = [];
+		$guard = 0;
+		while ($from <= $until && $guard <= (self::DAYS_BACK + self::DAYS_AHEAD + 366)) {
+			$dates[$from->format('Y-m-d')] = true;
+			$from = $from->add(new DateInterval('P1D'));
+			$guard++;
+		}
+
+		return $dates;
+	}//end requestDates()
 }//end class
