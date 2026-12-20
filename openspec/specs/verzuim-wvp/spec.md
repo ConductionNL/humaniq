@@ -58,6 +58,8 @@ Per the AVG and the Autoriteit Persoonsgegevens beleidsregels "De zieke werkneme
 - **WHEN** the `SickLeaveCase` properties in `lib/Settings/register.d/hr-verzuim.json` are enumerated
 - **THEN** they are exactly the administrative set of REQ-VWP-001 (employeeId, firstSickDay, recoveredDate, status, wachtdag, loondoorbetalingPercentage, and the eight milestone dates) — no property whose name or description denotes diagnosis, illness nature, symptoms, or medical findings, and no unconstrained free-text field for them
 
+@e2e exclude covered by tests/Unit/Settings/SickLeaveCaseNoDiagnosisTest.php::testNoPropertyDenotesADiagnosis (phpunit): a scan of the register fragment, no screen of its own. The property list has grown past the eight milestone dates the scenario names (derived fields); the guard holds every name, title and description, nested fields included, free of medical terms
+
 ### Requirement: The rule corpus SHALL gain three machine-checkable NL verzuim rules (REQ-VWP-003)
 
 The rule corpus SHALL gain three machine-checkable NL verzuim rules.
