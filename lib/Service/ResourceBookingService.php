@@ -80,19 +80,19 @@ class ResourceBookingService implements ResourceBookingServiceInterface {
 			return $unavailable;
 		}
 
-		return $this->clashRefusal(resource: $resource, incoming: $incoming, existing: $existing);
+		return $this->clashRefusal(resource: $resource, bookings: ['incoming' => $incoming, 'existing' => $existing]);
 	}//end refusal()
 
 	/**
 	 * The refusal naming the overlapping bookings when the resource's capacity is used up, else null.
 	 *
-	 * @param array<string, mixed>        $resource The resource.
-	 * @param array<string, mixed>        $incoming The incoming booking, see incoming().
-	 * @param array<array<string, mixed>> $existing Every booking already stored.
+	 * @param array<string, mixed> $resource The resource.
+	 * @param array<string, mixed> $bookings `incoming` (the incoming booking, see incoming()) and `existing` (every booking already stored).
 	 *
 	 * @return string|null
 	 */
-	private function clashRefusal(array $resource, array $incoming, array $existing): ?string {
+	private function clashRefusal(array $resource, array $bookings): ?string {
+		['incoming' => $incoming, 'existing' => $existing] = $bookings;
 		$quantity = $this->capacity(resource: $resource);
 		$overlapping = $this->overlapping(existing: $existing, incoming: $incoming);
 
