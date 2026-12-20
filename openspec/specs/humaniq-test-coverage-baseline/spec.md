@@ -29,6 +29,7 @@ codebase SHALL NOT claim test coverage it does not have.
 **Feature tier**: MVP
 
 #### Scenario: RuleEngine jurisdiction scoping is verified by a test
+@e2e exclude covered by tests/Unit/Standards/RuleEngineTest.php::testNlOnlyRuleDoesNotFireForUsContext (phpunit): the scenario asks for this PHPUnit test itself
 
 - GIVEN a rule scoped to a single jurisdiction (e.g. `NL`)
 - WHEN `RuleEngineTest` evaluates that rule against an object whose jurisdiction is a different,
@@ -38,6 +39,7 @@ codebase SHALL NOT claim test coverage it does not have.
   `RuleEngine::EU_MEMBER_STATES` entry
 
 #### Scenario: hasMandatory is verified by a test
+@e2e exclude covered by tests/Unit/Standards/RuleEngineTest.php::testHasMandatoryReflectsMandatorySeverity and tests/Unit/Standards/RuleEngineTest.php::testHasMandatoryFalseForRecommendedOnlyViolations (phpunit): the scenario asks for this PHPUnit test itself
 
 - GIVEN a set of violations containing at least one `mandatory`-severity entry
 - WHEN `RuleEngineTest` calls `RuleEngine::hasMandatory()`

@@ -256,6 +256,7 @@ reporting success.
 **Feature tier**: MVP
 
 #### Scenario: The endpoint returns the app's real page set
+@e2e exclude covered by tests/Unit/Controller/PageControllerTest.php::testTheManifestEndpointServesTheEffectiveManifestNotTheBase (phpunit): an API response, no screen of its own
 
 - GIVEN a caller requests `/apps/humaniq/api/manifest`
 - WHEN the response is read
@@ -263,12 +264,14 @@ reporting success.
 - AND pages contributed only by a `manifest.d/` fragment are present
 
 #### Scenario: A repeat call is answered 304
+@e2e exclude covered by tests/Unit/Controller/PageControllerTest.php::testTheManifestResponseIsConditionallyAndPrivatelyCacheable and tests/Unit/Controller/PageControllerTest.php::testTheManifestEtagIsTheContentHash (phpunit): an API response; Nextcloud answers 304 for a matching ETag, the test asserts the ETag the controller sets
 
 - GIVEN a first call returned an `ETag`
 - WHEN the caller repeats the request with that value in `If-None-Match`
 - THEN the response status is `304 Not Modified`
 
 #### Scenario: A missing generated manifest fails rather than degrading
+@e2e exclude covered by tests/Unit/Controller/PageControllerManifestFailureTest.php::testAMissingManifestIsAServerError (phpunit): an API response, no screen of its own
 
 - GIVEN the generated effective manifest is absent from the build
 - WHEN the endpoint is called

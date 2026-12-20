@@ -103,6 +103,7 @@ a nullable `caoSchaal` field naming the pay scale within that CAO. A contract MA
 scale; the reference SHALL be a plain scalar link (no new schema), resolvable through `CaoRegistry`.
 
 #### Scenario: A contract links to a library CAO and scale
+@e2e exclude covered by tests/Unit/Standards/CaoRegistryTest.php::testGetResolvesKnownCaoAndNullForUnknown and tests/Unit/Standards/Checks/NlCaoChecksTest.php::testSalaryBelowVerifiedMinimumRaisesMandatoryViolation (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
 - **GIVEN** an `EmploymentContract` with `cao: "cao-metaal-techniek"` and `caoSchaal: "B"`
 - **WHEN** the contract is read
 - **THEN** `cao` resolves through `CaoRegistry::get()` to the CAO ruleset and `caoSchaal` selects the
@@ -227,6 +228,7 @@ vacuously.
   value
 
 #### Scenario: Seeding covers all nine CAOs with no duplicates (cao-sector-datasets)
+@e2e exclude covered by tests/Unit/Standards/Checks/NlCaoChecksTest.php::testSeedObjectsCoversAllNineCaosWithNoDuplicates (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
 - **GIVEN** the three original CAOs plus the six `cao-sector-datasets` sector CAOs in the corpus
 - **WHEN** `NlCaoChecks::seedObjects()` runs
 - **THEN** it projects exactly nine `Cao` rows, one per corpus id, with no duplicate `caoId`
@@ -281,6 +283,7 @@ soon as it is confirmed (`verified: true`).
 and one of its scales the same way they name the other CAOs.
 
 #### Scenario: A contract on a hospital scale
+@e2e exclude covered by tests/Unit/Standards/CaoRegistryTest.php::testFwgFunctiegroepScaleIdentifierResolvesLikeAnyOtherSchaal (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
 
 - GIVEN a contract with `cao` `cao-ziekenhuizen` and `caoSchaal` `FWG-40`
 - WHEN the pay-scale check reads it
