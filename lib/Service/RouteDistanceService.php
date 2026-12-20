@@ -107,6 +107,9 @@ class RouteDistanceService implements RouteDistanceServiceInterface {
 	 * @return mixed
 	 *
 	 * @spec openspec/specs/expenses-travel-calculation/spec.md#REQ-TRV-003
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) FleetAppId is the fleet's static
+	 * resolver for an optional sibling app's service.
 	 */
 	private function configuredSource(string $name): mixed {
 		$environment = FleetAppId::getService(container: $this->container, canonical: 'integriq', relative: 'Service\EnvironmentService');
