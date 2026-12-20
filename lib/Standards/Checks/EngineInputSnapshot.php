@@ -53,7 +53,7 @@ final class EngineInputSnapshot {
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
 	public function decode(mixed $snapshot): ?array {
-		if ($snapshot === null || $snapshot === '' || $snapshot === []) {
+		if ($this->isBlank(snapshot: $snapshot) === true) {
 			return null;
 		}
 
@@ -69,5 +69,16 @@ final class EngineInputSnapshot {
 		return $decoded;
 
 	}//end decode()
+
+	/**
+	 * Whether the snapshot is empty: null, an empty string or an empty array.
+	 *
+	 * @param mixed $snapshot The stored snapshot.
+	 *
+	 * @return bool
+	 */
+	private function isBlank(mixed $snapshot): bool {
+		return $snapshot === null || $snapshot === '' || $snapshot === [];
+	}//end isBlank()
 
 }//end class

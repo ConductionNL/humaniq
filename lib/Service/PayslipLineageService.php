@@ -439,6 +439,19 @@ final class PayslipLineageService {
 	 * @spec openspec/changes/archive/2026-11-24-payroll-mutation-lineage/design.md
 	 */
 	private function lastChange(string $uuid, ?string $field = null): ?array {
+		$best = $this->latestRow(uuid: $uuid, field: $field);
+		return ($best === null) ? null : ['id' => $best['id'], 'user' => $best['user'], 'at' => $best['at']];
+	}//end lastChange()
+
+	/**
+	 * The latest audit row that counts for the field, or null.
+	 *
+	 * @param string      $uuid  The object uuid.
+	 * @param string|null $field The field the row must touch, or null for any.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function latestRow(string $uuid, ?string $field): ?array {
 		$best = null;
 		foreach (($this->auditRows($uuid) ?? []) as $row) {
 			if ($this->counts(row: $row, field: $field) === true && ($best === null || $this->isLater(row: $row, than: $best) === true)) {
@@ -446,12 +459,8 @@ final class PayslipLineageService {
 			}
 		}
 
-		if ($best === null) {
-			return null;
-		}
-
-		return ['id' => $best['id'], 'user' => $best['user'], 'at' => $best['at']];
-	}//end lastChange()
+		return $best;
+	}//end latestRow()
 
 	/**
 	 * Whether an audit row counts: before the cutoff and, when a field is
