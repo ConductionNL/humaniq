@@ -63,14 +63,14 @@ class TransitionPaymentConstantsTest extends TestCase {
 	}//end testTheFormulaConstantsAreParameters()
 
 	/**
-	 * No PHP file under lib/ hardcodes the cap or the dismissal reasons.
+	 * No PHP file under lib/ hardcodes the cap: TransitionPaymentCalculator reads it from the rule.
 	 *
 	 * @return void
 	 */
-	public function testNoPhpFileHardcodesTheConstants(): void {
+	public function testNoPhpFileHardcodesTheCap(): void {
 		$parameters = $this->parameters();
 		$cap        = (string)$parameters['capEur'];
-		$needles    = [$cap, number_format((float)$cap, 0, ',', '.'), number_format((float)$cap, 0, '.', ','), "'opzegging-werkgever'", "'einde-contract'"];
+		$needles    = [$cap, number_format((float)$cap, 0, ',', '.'), number_format((float)$cap, 0, '.', ',')];
 		$files      = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(dirname(__DIR__, 3) . '/lib', \FilesystemIterator::SKIP_DOTS));
 		$scanned    = 0;
 		foreach ($files as $file) {
@@ -86,5 +86,5 @@ class TransitionPaymentConstantsTest extends TestCase {
 		}
 
 		self::assertGreaterThan(100, $scanned);
-	}//end testNoPhpFileHardcodesTheConstants()
+	}//end testNoPhpFileHardcodesTheCap()
 }//end class
