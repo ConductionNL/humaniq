@@ -1,0 +1,316 @@
+{
+	"set": "conduction",
+	"$comment": "humaniq's part of the Conduction example set: the four staff with an account (Noor de Vries, Jules Bakker, Sam Pieters, Fenna Smit) each get an employee record linked to their account, a permanent contract with their weekly hours, and the hours they booked this week, so the conduction Vandaag board's hours card (lane hours-kpi-1220: TimeEntry sum(hours) of the session user this ISO week against EmploymentContract hoursPerWeek) shows numbers. Noor: 32 of 40 booked, the card reads '32 / 8'. Jules 24 of 32, Sam 36 of 40, Fenna 20 of 36. The entries are pinned to this week's weekdays: {{date:k-6@day}} is the first such weekday on or after the install day moved k-6 days, which is the k-th day (Monday = 0) of the ISO week the install day falls in, on every day of the week. Early in the week some entries lie ahead of today, which keeps the figure stable whatever day the set is installed. Each entry names the employee of its account, declared first: humaniq refuses an entry without an employee when the writing account (the installer) has no employee profile of its own.",
+	"objects": [
+		{
+			"key": "con-medewerker-noor",
+			"register": "humaniq",
+			"schema": "Employee",
+			"data": {
+				"employeeNumber": "CON-0101",
+				"firstName": "Noor",
+				"lastName": "de Vries",
+				"startDate": "2019-02-01",
+				"nextcloudUserId": "{{cast:noor.uid}}"
+			}
+		},
+		{
+			"key": "con-medewerker-jules",
+			"register": "humaniq",
+			"schema": "Employee",
+			"data": {
+				"employeeNumber": "CON-0114",
+				"firstName": "Jules",
+				"lastName": "Bakker",
+				"startDate": "2021-05-01",
+				"nextcloudUserId": "{{cast:jules.uid}}"
+			}
+		},
+		{
+			"key": "con-medewerker-sam",
+			"register": "humaniq",
+			"schema": "Employee",
+			"data": {
+				"employeeNumber": "CON-0127",
+				"firstName": "Sam",
+				"lastName": "Pieters",
+				"startDate": "2022-09-01",
+				"nextcloudUserId": "{{cast:sam.uid}}"
+			}
+		},
+		{
+			"key": "con-medewerker-fenna",
+			"register": "humaniq",
+			"schema": "Employee",
+			"data": {
+				"employeeNumber": "CON-0133",
+				"firstName": "Fenna",
+				"lastName": "Smit",
+				"startDate": "2023-03-01",
+				"nextcloudUserId": "{{cast:fenna.uid}}"
+			}
+		},
+		{
+			"key": "con-contract-noor",
+			"register": "humaniq",
+			"schema": "EmploymentContract",
+			"data": {
+				"employeeId": "{{object:con-medewerker-noor.id}}",
+				"userId": "{{cast:noor.uid}}",
+				"type": "permanent",
+				"writtenContract": true,
+				"startDate": "2019-02-01",
+				"hoursPerWeek": 40
+			}
+		},
+		{
+			"key": "con-contract-jules",
+			"register": "humaniq",
+			"schema": "EmploymentContract",
+			"data": {
+				"employeeId": "{{object:con-medewerker-jules.id}}",
+				"userId": "{{cast:jules.uid}}",
+				"type": "permanent",
+				"writtenContract": true,
+				"startDate": "2021-05-01",
+				"hoursPerWeek": 32
+			}
+		},
+		{
+			"key": "con-contract-sam",
+			"register": "humaniq",
+			"schema": "EmploymentContract",
+			"data": {
+				"employeeId": "{{object:con-medewerker-sam.id}}",
+				"userId": "{{cast:sam.uid}}",
+				"type": "permanent",
+				"writtenContract": true,
+				"startDate": "2022-09-01",
+				"hoursPerWeek": 40
+			}
+		},
+		{
+			"key": "con-contract-fenna",
+			"register": "humaniq",
+			"schema": "EmploymentContract",
+			"data": {
+				"employeeId": "{{object:con-medewerker-fenna.id}}",
+				"userId": "{{cast:fenna.uid}}",
+				"type": "permanent",
+				"writtenContract": true,
+				"startDate": "2023-03-01",
+				"hoursPerWeek": 36
+			}
+		},
+		{
+			"key": "con-uren-noor-mon",
+			"register": "humaniq",
+			"schema": "TimeEntry",
+			"data": {
+				"userId": "{{cast:noor.uid}}",
+				"employeeId": "{{object:con-medewerker-noor.id}}",
+				"date": "{{date:-6@mon}}",
+				"hours": 8,
+				"description": "Workshop gemeente Zuiddrecht voorbereid",
+				"origin": "manual",
+				"billable": true
+			}
+		},
+		{
+			"key": "con-uren-noor-tue",
+			"register": "humaniq",
+			"schema": "TimeEntry",
+			"data": {
+				"userId": "{{cast:noor.uid}}",
+				"employeeId": "{{object:con-medewerker-noor.id}}",
+				"date": "{{date:-5@tue}}",
+				"hours": 8,
+				"description": "Offerte Decidiq uitgewerkt",
+				"origin": "manual",
+				"billable": true
+			}
+		},
+		{
+			"key": "con-uren-noor-wed",
+			"register": "humaniq",
+			"schema": "TimeEntry",
+			"data": {
+				"userId": "{{cast:noor.uid}}",
+				"employeeId": "{{object:con-medewerker-noor.id}}",
+				"date": "{{date:-4@wed}}",
+				"hours": 8,
+				"description": "Implementatie Noorderwaard begeleid",
+				"origin": "manual",
+				"billable": true
+			}
+		},
+		{
+			"key": "con-uren-noor-thu",
+			"register": "humaniq",
+			"schema": "TimeEntry",
+			"data": {
+				"userId": "{{cast:noor.uid}}",
+				"employeeId": "{{object:con-medewerker-noor.id}}",
+				"date": "{{date:-3@thu}}",
+				"hours": 8,
+				"description": "Offerte Decidiq besproken en afgerond",
+				"origin": "manual",
+				"billable": true
+			}
+		},
+		{
+			"key": "con-uren-jules-mon",
+			"register": "humaniq",
+			"schema": "TimeEntry",
+			"data": {
+				"userId": "{{cast:jules.uid}}",
+				"employeeId": "{{object:con-medewerker-jules.id}}",
+				"date": "{{date:-6@mon}}",
+				"hours": 8,
+				"description": "Supportmeldingen Zuiddrecht afgehandeld",
+				"origin": "manual",
+				"billable": true
+			}
+		},
+		{
+			"key": "con-uren-jules-tue",
+			"register": "humaniq",
+			"schema": "TimeEntry",
+			"data": {
+				"userId": "{{cast:jules.uid}}",
+				"employeeId": "{{object:con-medewerker-jules.id}}",
+				"date": "{{date:-5@tue}}",
+				"hours": 8,
+				"description": "Supportmeldingen Delft afgehandeld",
+				"origin": "manual",
+				"billable": true
+			}
+		},
+		{
+			"key": "con-uren-jules-wed",
+			"register": "humaniq",
+			"schema": "TimeEntry",
+			"data": {
+				"userId": "{{cast:jules.uid}}",
+				"employeeId": "{{object:con-medewerker-jules.id}}",
+				"date": "{{date:-4@wed}}",
+				"hours": 8,
+				"description": "Storing koppeling Veldhuis onderzocht",
+				"origin": "manual",
+				"billable": true
+			}
+		},
+		{
+			"key": "con-uren-sam-mon",
+			"register": "humaniq",
+			"schema": "TimeEntry",
+			"data": {
+				"userId": "{{cast:sam.uid}}",
+				"employeeId": "{{object:con-medewerker-sam.id}}",
+				"date": "{{date:-6@mon}}",
+				"hours": 8,
+				"description": "Koppeling zaaksysteem: berichtenvalidatie",
+				"origin": "manual",
+				"billable": true
+			}
+		},
+		{
+			"key": "con-uren-sam-tue",
+			"register": "humaniq",
+			"schema": "TimeEntry",
+			"data": {
+				"userId": "{{cast:sam.uid}}",
+				"employeeId": "{{object:con-medewerker-sam.id}}",
+				"date": "{{date:-5@tue}}",
+				"hours": 8,
+				"description": "Koppeling zaaksysteem: foutafhandeling",
+				"origin": "manual",
+				"billable": true
+			}
+		},
+		{
+			"key": "con-uren-sam-wed",
+			"register": "humaniq",
+			"schema": "TimeEntry",
+			"data": {
+				"userId": "{{cast:sam.uid}}",
+				"employeeId": "{{object:con-medewerker-sam.id}}",
+				"date": "{{date:-4@wed}}",
+				"hours": 8,
+				"description": "Koppeling zaaksysteem: tests",
+				"origin": "manual",
+				"billable": true
+			}
+		},
+		{
+			"key": "con-uren-sam-thu",
+			"register": "humaniq",
+			"schema": "TimeEntry",
+			"data": {
+				"userId": "{{cast:sam.uid}}",
+				"employeeId": "{{object:con-medewerker-sam.id}}",
+				"date": "{{date:-3@thu}}",
+				"hours": 8,
+				"description": "Code review en release voorbereid",
+				"origin": "manual",
+				"billable": true
+			}
+		},
+		{
+			"key": "con-uren-sam-fri",
+			"register": "humaniq",
+			"schema": "TimeEntry",
+			"data": {
+				"userId": "{{cast:sam.uid}}",
+				"employeeId": "{{object:con-medewerker-sam.id}}",
+				"date": "{{date:-2@fri}}",
+				"hours": 4,
+				"description": "Koppeling zaaksysteem: documentatie",
+				"origin": "manual",
+				"billable": true
+			}
+		},
+		{
+			"key": "con-uren-fenna-mon",
+			"register": "humaniq",
+			"schema": "TimeEntry",
+			"data": {
+				"userId": "{{cast:fenna.uid}}",
+				"employeeId": "{{object:con-medewerker-fenna.id}}",
+				"date": "{{date:-6@mon}}",
+				"hours": 6,
+				"description": "Kwartaalgesprek Zuiddrecht voorbereid",
+				"origin": "manual",
+				"billable": true
+			}
+		},
+		{
+			"key": "con-uren-fenna-tue",
+			"register": "humaniq",
+			"schema": "TimeEntry",
+			"data": {
+				"userId": "{{cast:fenna.uid}}",
+				"employeeId": "{{object:con-medewerker-fenna.id}}",
+				"date": "{{date:-5@tue}}",
+				"hours": 8,
+				"description": "Accountplannen bijgewerkt",
+				"origin": "manual",
+				"billable": true
+			}
+		},
+		{
+			"key": "con-uren-fenna-wed",
+			"register": "humaniq",
+			"schema": "TimeEntry",
+			"data": {
+				"userId": "{{cast:fenna.uid}}",
+				"employeeId": "{{object:con-medewerker-fenna.id}}",
+				"date": "{{date:-4@wed}}",
+				"hours": 6,
+				"description": "Kwartaalgesprek Zuiddrecht gevoerd",
+				"origin": "manual",
+				"billable": true
+			}
+		}
+	]
+}
