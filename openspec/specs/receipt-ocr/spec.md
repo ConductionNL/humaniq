@@ -125,6 +125,8 @@ For an `Expense` with a non-empty `receiptFile`, `ReceiptExtractionService` SHAL
 
 #### Scenario: Default backlog run
 
+@e2e exclude covered by tests/Unit/Service/ReceiptExtractionServiceTest.php::testBacklogProcessesOnlyExpensesWithAReceiptAndNoActiveExtraction (phpunit): a service with no screen of its own
+
 - **GIVEN** three Expenses with receipts and no active extraction, and one Expense already `extracted`
 - **WHEN** `occ humaniq:expense:extract-receipt` runs with no options
 - **THEN** the three eligible Expenses are processed and the already-`extracted` one is skipped (its idempotency pre-check makes it a no-op)
@@ -140,6 +142,8 @@ For an `Expense` with a non-empty `receiptFile`, `ReceiptExtractionService` SHAL
 `POST /api/expenses/extract-receipt` (`ExpenseController::extractReceipt()`) SHALL resolve the posted `expenseId` through OpenRegister's ObjectService under the caller's ambient RBAC BEFORE any docudesk call (unresolvable/unauthorized SHALL both return 404, never leaking existence), THEN SHALL apply an explicit ownership check — the caller SHALL be a Nextcloud admin OR the resolved `Expense.userId` SHALL equal the caller's Nextcloud user id — and SHALL return 403 for any other caller; `ExpenseDetail` in `src/manifest.json` SHALL expose a page-level `api-call` action ("Extract receipt data") posting `{expenseId: "@objectId"}` to this endpoint, mirroring the `PayslipDetail`/`generate-loonstrook` action shape.
 
 #### Scenario: The owning employee can trigger extraction
+
+@e2e exclude covered by tests/Unit/Controller/ExpenseControllerTest.php::testOwnerMayExtractTheirOwnClaim (phpunit): an HTTP response on a controller, no screen of its own
 
 - **GIVEN** an Expense whose `userId` equals the calling user's Nextcloud user id
 - **WHEN** that user calls `POST /api/expenses/extract-receipt` with the Expense's id
