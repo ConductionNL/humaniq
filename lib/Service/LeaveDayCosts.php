@@ -56,10 +56,7 @@ final class LeaveDayCosts {
 	 */
 	public function cost(array $request, ?float $contractHoursPerWeek, int $year, array $workingTime): array {
 		$calendar = (is_array($workingTime['nonWorkingDates'] ?? null) === true ? array_values($workingTime['nonWorkingDates']) : null);
-		$average = null;
-		if ($contractHoursPerWeek !== null && $contractHoursPerWeek > 0) {
-			$average = ($contractHoursPerWeek / 5);
-		}
+		$average = self::averageDayHours($contractHoursPerWeek);
 
 		$hoursService = new WorkingHoursService();
 		$employeeTime = self::employeeTimeOf(request: $request, workingTime: $workingTime);
@@ -80,6 +77,17 @@ final class LeaveDayCosts {
 
 		return ['hours' => round($total, 2), 'derivable' => true, 'basis' => $this->basis(usedPattern: $usedPattern, calendar: $calendar), 'days' => $days];
 	}//end cost()
+
+	/**
+	 * The contracted hours of an average day (a five-day week), null when no positive contract hours are known.
+	 *
+	 * @param float|null $contractHoursPerWeek The contracted hours per week.
+	 *
+	 * @return float|null
+	 */
+	private static function averageDayHours(?float $contractHoursPerWeek): ?float {
+		return ($contractHoursPerWeek !== null && $contractHoursPerWeek > 0) ? ($contractHoursPerWeek / 5) : null;
+	}//end averageDayHours()
 
 	/**
 	 * The requester and the records their contracted hours are read from.

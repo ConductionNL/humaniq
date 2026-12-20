@@ -458,8 +458,7 @@ class PayrollMutationService implements PayrollMutationServiceInterface {
 	 */
 	private function findExistingReport(?string $fromRunId, string $toRunId): ?array {
 		foreach ($this->loadAll('PayrollMutationReport') as $candidate) {
-			$candidateFrom = ($candidate['fromRunId'] ?? null);
-			$candidateFrom = ($candidateFrom === null || $candidateFrom === '' ? null : (string)$candidateFrom);
+			$candidateFrom = self::blankToNull($candidate['fromRunId'] ?? null);
 
 			if ($candidateFrom === $fromRunId && (string)($candidate['toRunId'] ?? '') === $toRunId) {
 				return $candidate;
@@ -468,6 +467,17 @@ class PayrollMutationService implements PayrollMutationServiceInterface {
 
 		return null;
 	}//end findExistingReport()
+
+	/**
+	 * A run id as a string, null when it is null or empty.
+	 *
+	 * @param mixed $value The raw run id.
+	 *
+	 * @return string|null
+	 */
+	private static function blankToNull(mixed $value): ?string {
+		return ($value === null || $value === '') ? null : (string)$value;
+	}//end blankToNull()
 
 	/**
 	 * All PayrollRuns, keyed by id — the `RuleAuditService::buildPayrollContext`

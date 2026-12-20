@@ -55,8 +55,7 @@ final class PayDate {
 			return null;
 		}
 
-		$isWhole = (is_int($dayOfMonth) === true || (is_string($dayOfMonth) === true && ctype_digit(trim($dayOfMonth)) === true));
-		if ($isWhole === false) {
+		if (self::isWholeNumber($dayOfMonth) === false) {
 			return null;
 		}
 
@@ -70,5 +69,16 @@ final class PayDate {
 
 		return $first->format('Y-m-').sprintf('%02d', min($day, $last));
 	}//end forPeriod()
+
+	/**
+	 * Whether the value is an integer or a string of digits.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return bool
+	 */
+	private static function isWholeNumber(mixed $value): bool {
+		return (is_int($value) === true || (is_string($value) === true && ctype_digit(trim($value)) === true));
+	}//end isWholeNumber()
 
 }//end class
