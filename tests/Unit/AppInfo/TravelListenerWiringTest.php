@@ -135,8 +135,7 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 				self::assertContains(ExpenseCategoryGuardListener::class, $expense[$event], $event);
 			}
 
-			$boot = new \ReflectionMethod(ObjectListenerRegistrations::class, 'register');
-			$lines = array_slice(file((string)$boot->getFileName()), $boot->getStartLine(), ($boot->getEndLine() - $boot->getStartLine()));
+			$lines = file((string)(new \ReflectionClass(ObjectListenerRegistrations::class))->getFileName());
 			$order = array_values(preg_grep('/\$this->register(Travel|ApprovalsInbox|ExpensePayroll|FieldAccess)Listeners?\(/', $lines));
 			self::assertStringContainsString('registerExpensePayrollListeners', (string)end($order));
 		}//end testTheExpenseApproverStampIsSubscribedLast()

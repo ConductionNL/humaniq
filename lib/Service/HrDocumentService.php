@@ -271,7 +271,7 @@ class HrDocumentService implements HrDocumentServiceInterface {
 		$yearText = self::trimmedOrNull($year);
 		$yearInt = $yearText !== null ? (int)$yearText : null;
 
-		$usageError = $this->backlogUsageError(type: $type, period: $period, year: $yearInt);
+		$usageError = self::backlogUsageError(type: $type, given: ['period' => $period, 'year' => $yearInt]);
 		if ($usageError !== null) {
 			return [$this->outcome(['documentType' => $type], ['status' => 'usage-error', 'message' => $usageError])];
 		}
@@ -316,27 +316,25 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 * The usage error a backlog option combination earns, or null when the
 	 * options fit the document type: `--period` only with loonstrook,
 	 * `--year` only with jaaropgaaf, and jaaropgaaf never without `--year`.
+	 * The first rule broken wins, in that order.
 	 *
-	 * @param string $type The resolved document type.
-	 * @param string|null $period The trimmed period option.
-	 * @param int|null $year The year option.
+	 * @param string                                   $type  The resolved document type.
+	 * @param array{period: string|null, year: int|null} $given The trimmed period and the year options.
 	 *
 	 * @return string|null The message, or null.
 	 */
-	private function backlogUsageError(string $type, ?string $period, ?int $year): ?string {
-		if ($period !== null && $type !== self::LOONSTROOK_DOCUMENT_TYPE) {
-			return '--period is alleen geldig bij --type loonstrook.';
-		}
+	private static function backlogUsageError(string $type, array $given): ?string {
+		$broken = array_keys(
+			array_filter(
+				[
+					'--period is alleen geldig bij --type loonstrook.' => ($given['period'] !== null && $type !== self::LOONSTROOK_DOCUMENT_TYPE),
+					'--year is alleen geldig bij --type jaaropgaaf.'    => ($given['year'] !== null && $type !== self::JAAROPGAAF_DOCUMENT_TYPE),
+					'Documenttype "jaaropgaaf" vereist --year.'         => ($type === self::JAAROPGAAF_DOCUMENT_TYPE && $given['year'] === null),
+				]
+			)
+		);
 
-		if ($year !== null && $type !== self::JAAROPGAAF_DOCUMENT_TYPE) {
-			return '--year is alleen geldig bij --type jaaropgaaf.';
-		}
-
-		if ($type === self::JAAROPGAAF_DOCUMENT_TYPE && $year === null) {
-			return 'Documenttype "jaaropgaaf" vereist --year.';
-		}
-
-		return null;
+		return ($broken[0] ?? null);
 	}//end backlogUsageError()
 
 	/**

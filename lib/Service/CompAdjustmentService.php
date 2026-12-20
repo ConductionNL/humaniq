@@ -224,7 +224,26 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 			return $this->contractChange->describe($outcome, $contractChange);
 		}
 
-		return $this->apply(adjustment: $adjustment, employee: $employee, contractChange: $contractChange);
+		$salaryError = $this->writeSalary(employee: $employee, employeeId: $employeeId);
+		if ($salaryError !== null) {
+			return $this->outcome($adjustmentId, 'failed', 'Bijwerken van het brutomaandsalaris is mislukt: ' . $salaryError);
+		}
+
+		$contractError = $this->writeContractChange(contractChange: $contractChange);
+		if ($contractError !== null) {
+			return $this->outcome($adjustmentId, 'failed', 'Salaris is bijgewerkt, maar het uurloon of de trede op het contract niet: ' . $contractError);
+		}
+
+		$effectiveError = $this->markEffective(adjustment: $adjustment);
+		if ($effectiveError !== null) {
+			return $this->outcome($adjustmentId, 'failed', 'Salaris is bijgewerkt, maar de aanpassing kon niet effectief worden gemaakt: ' . $effectiveError);
+		}
+
+		$outcome = $this->outcome($adjustmentId, 'applied', 'Brutomaandsalaris bijgewerkt naar ' . $employee['grossMonthlySalary'] . '; aanpassing is nu effectief.');
+		$outcome['employeeId'] = $employeeId;
+		$outcome['newGrossMonthlySalary'] = $employee['grossMonthlySalary'];
+
+		return $this->contractChange->describe($outcome, $contractChange);
 	}//end effectuate()
 
 	/**
@@ -279,17 +298,12 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 	 */
 	private function dueRefusal(array $adjustment, ?string $asOf): ?array {
 		$effectiveDate = trim((string)($adjustment['effectiveDate'] ?? ''));
-		$dueTimestamp = $effectiveDate === '' ? false : strtotime($effectiveDate);
+		$dueTimestamp = strtotime($effectiveDate);
 		if ($dueTimestamp === false) {
 			return $this->outcome(self::adjustmentId($adjustment), 'refused-not-due', 'Aanpassing heeft geen (geldige) ingangsdatum; effectueren is geweigerd.');
 		}
 
-		$asOfTimestamp = ($asOf === null || trim($asOf) === '') ? false : strtotime($asOf);
-		if ($asOfTimestamp === false) {
-			$asOfTimestamp = strtotime('today');
-		}
-
-		if ($dueTimestamp > $asOfTimestamp) {
+		if ($dueTimestamp > self::asOfTimestamp($asOf)) {
 			return $this->outcome(
 				self::adjustmentId($adjustment),
 				'refused-not-due',
@@ -301,43 +315,21 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 	}//end dueRefusal()
 
 	/**
-	 * Write an approved, due, in-band adjustment: the employee's salary, the
-	 * contract change when there is one, then the appliedAt stamp and the
-	 * `effective` status on the adjustment. Stops at the first failed write.
+	 * The moment "due" is judged against: `$asOf`, or today when it is null,
+	 * blank or unparseable.
 	 *
-	 * @param array<string, mixed> $adjustment The CompAdjustment.
-	 * @param array<string, mixed> $employee The Employee, carrying its new grossMonthlySalary.
-	 * @param array<string, mixed>|null $contractChange The contract change, or null for none.
+	 * @param string|null $asOf ISO date, or null.
 	 *
-	 * @return array<string, mixed> Outcome.
-	 *
-	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-007
-	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-002
+	 * @return int
 	 */
-	private function apply(array $adjustment, array $employee, ?array $contractChange): array {
-		$adjustmentId = self::adjustmentId($adjustment);
-		$employeeId = trim((string)($adjustment['employeeId'] ?? ''));
-		$salaryError = $this->writeSalary(employee: $employee, employeeId: $employeeId);
-		if ($salaryError !== null) {
-			return $this->outcome($adjustmentId, 'failed', 'Bijwerken van het brutomaandsalaris is mislukt: ' . $salaryError);
+	private static function asOfTimestamp(?string $asOf): int {
+		$asOfTimestamp = strtotime(trim((string)$asOf));
+		if ($asOfTimestamp === false) {
+			return (int)strtotime('today');
 		}
 
-		$contractError = $this->writeContractChange(contractChange: $contractChange);
-		if ($contractError !== null) {
-			return $this->outcome($adjustmentId, 'failed', 'Salaris is bijgewerkt, maar het uurloon of de trede op het contract niet: ' . $contractError);
-		}
-
-		$effectiveError = $this->markEffective(adjustment: $adjustment);
-		if ($effectiveError !== null) {
-			return $this->outcome($adjustmentId, 'failed', 'Salaris is bijgewerkt, maar de aanpassing kon niet effectief worden gemaakt: ' . $effectiveError);
-		}
-
-		$outcome = $this->outcome($adjustmentId, 'applied', 'Brutomaandsalaris bijgewerkt naar ' . $employee['grossMonthlySalary'] . '; aanpassing is nu effectief.');
-		$outcome['employeeId'] = $employeeId;
-		$outcome['newGrossMonthlySalary'] = $employee['grossMonthlySalary'];
-
-		return $this->contractChange->describe($outcome, $contractChange);
-	}//end apply()
+		return $asOfTimestamp;
+	}//end asOfTimestamp()
 
 	/**
 	 * Save the changed EmploymentContract, when the adjustment changes one.
@@ -351,22 +343,12 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 			return null;
 		}
 
-		try {
-			$this->objectService()->saveObject(
-				object: $contractChange['contract'],
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $this->register(), schema: 'EmploymentContract'),
-					uuid: (string)$contractChange['contractId']
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (\Throwable $e) {
-			$this->logger->error('CompAdjustmentService: kon contract ' . (string)$contractChange['contractId'] . ' niet bijwerken: ' . $e->getMessage());
-			return $e->getMessage();
+		$error = $this->save(object: $contractChange['contract'], where: ['schema' => 'EmploymentContract', 'uuid' => (string)$contractChange['contractId']]);
+		if ($error !== null) {
+			$this->logger->error('CompAdjustmentService: kon contract ' . (string)$contractChange['contractId'] . ' niet bijwerken: ' . $error);
 		}
 
-		return null;
+		return $error;
 	}//end writeContractChange()
 
 	/**
@@ -378,28 +360,41 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 	 */
 	private function markEffective(array $adjustment): ?string {
 		$adjustmentId = self::adjustmentId($adjustment);
-		try {
-			$adjustmentUpdate = $adjustment;
-			$adjustmentUpdate['appliedAt'] = gmdate('Y-m-d\TH:i:s\Z');
-			$adjustmentUpdate['status'] = 'effective';
-			unset($adjustmentUpdate['@self']);
+		$adjustmentUpdate = $adjustment;
+		$adjustmentUpdate['appliedAt'] = gmdate('Y-m-d\TH:i:s\Z');
+		$adjustmentUpdate['status'] = 'effective';
+		unset($adjustmentUpdate['@self']);
 
+		$error = $this->save(object: $adjustmentUpdate, where: ['schema' => 'CompAdjustment', 'uuid' => $adjustmentId]);
+		if ($error !== null) {
+			$this->logger->error('CompAdjustmentService: kon aanpassing ' . $adjustmentId . ' niet effectief maken na het bijwerken van het salaris: ' . $error);
+		}
+
+		return $error;
+	}//end markEffective()
+
+	/**
+	 * Save an object without RBAC or multitenancy, as the service's own write.
+	 *
+	 * @param array<string, mixed>               $object The object data.
+	 * @param array{schema: string, uuid: string} $where  The schema slug and the object id.
+	 *
+	 * @return string|null The error message, or null on success.
+	 */
+	private function save(array $object, array $where): ?string {
+		try {
 			$this->objectService()->saveObject(
-				object: $adjustmentUpdate,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $this->register(), schema: 'CompAdjustment'),
-					uuid: $adjustmentId
-				),
+				object: $object,
+				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $this->register(), schema: $where['schema']), uuid: $where['uuid']),
 				_rbac: false,
 				_multitenancy: false
 			);
 		} catch (\Throwable $e) {
-			$this->logger->error('CompAdjustmentService: kon aanpassing ' . $adjustmentId . ' niet effectief maken na het bijwerken van het salaris: ' . $e->getMessage());
 			return $e->getMessage();
 		}
 
 		return null;
-	}//end markEffective()
+	}//end save()
 
 	/**
 	 * Write the new salary onto the employee as humaniq's own apply step: the

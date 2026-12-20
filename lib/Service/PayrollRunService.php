@@ -3116,7 +3116,8 @@ class PayrollRunService implements PayrollRunServiceInterface {
 			static fn (string $key): bool => $key !== ''
 		);
 
-		$matches = $this->loonbeslagenCovering(keys: $keys, loonbeslagenByEmployeeKey: $loonbeslagenByEmployeeKey, period: $period);
+		$candidates = array_merge([], ...array_map(static fn (string $key): array => ($loonbeslagenByEmployeeKey[$key] ?? []), array_values($keys)));
+		$matches = $this->loonbeslagenCovering(candidates: $candidates, period: $period);
 		if ($matches === []) {
 			return null;
 		}
@@ -3134,34 +3135,29 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	}//end activeLoonbeslagFor()
 
 	/**
-	 * The Loonbeslagen indexed under any of the employee's keys that cover
-	 * the period, each once even when several keys resolve the same record
-	 * (both id AND employeeNumber, say) -- never double-counted.
+	 * The candidate Loonbeslagen (indexed under any of the employee's keys)
+	 * that cover the period, each once even when several keys resolve the
+	 * same record (both id AND employeeNumber, say) -- never double-counted.
 	 *
-	 * @param array<int, string> $keys The employee's non-empty keys.
-	 * @param array<string, array<int, array<string, mixed>>> $loonbeslagenByEmployeeKey The active-Loonbeslag index.
-	 * @param string $period Wage period (YYYY-MM).
+	 * @param list<array<string, mixed>> $candidates The Loonbeslagen under the employee's keys, in key order.
+	 * @param string                     $period     Wage period (YYYY-MM).
 	 *
 	 * @return list<array<string, mixed>>
 	 */
-	private function loonbeslagenCovering(array $keys, array $loonbeslagenByEmployeeKey, string $period): array {
+	private function loonbeslagenCovering(array $candidates, string $period): array {
 		$matches = [];
 		$seenIds = [];
-		foreach ($keys as $key) {
-			foreach (($loonbeslagenByEmployeeKey[$key] ?? []) as $loonbeslag) {
-				$id = $this->idOf($loonbeslag);
-				if (($id !== '' && isset($seenIds[$id]) === true)
-					|| $this->coversPeriod((string)($loonbeslag['effectiveFrom'] ?? ''), (string)($loonbeslag['effectiveTo'] ?? ''), $period) === false
-				) {
-					continue;
-				}
-
-				if ($id !== '') {
-					$seenIds[$id] = true;
-				}
-
-				$matches[] = $loonbeslag;
+		foreach ($candidates as $loonbeslag) {
+			$id = $this->idOf($loonbeslag);
+			if (isset($seenIds[$id]) === true || $this->coversPeriod((string)($loonbeslag['effectiveFrom'] ?? ''), (string)($loonbeslag['effectiveTo'] ?? ''), $period) === false) {
+				continue;
 			}
+
+			if ($id !== '') {
+				$seenIds[$id] = true;
+			}
+
+			$matches[] = $loonbeslag;
 		}
 
 		return $matches;

@@ -73,34 +73,34 @@ final class LifecycleGuardRegistrations {
 	 * @spec exclude composition root — registers guards owned by many capabilities; each registration cites its own change in the adjacent comment
 	 */
 	public function register(IRegistrationContext $context): void {
-		$this->registerApprovalGuards(context: $context);
-		$this->registerProcessGuards(context: $context);
+		$this->registerSeparationOfDutyGuards(context: $context);
+		$this->registerTimesheetGuards(context: $context);
+		$this->registerLeaveRequestGuards(context: $context);
+		$this->registerDecisionGuards(context: $context);
+		$this->registerLeaveSettlementGuards(context: $context);
+		$this->registerRightToWorkGuard(context: $context);
+		$this->registerWorkflowGuards(context: $context);
 
 	}//end register()
 
 	/**
-	 * The approval guards: separation of duties, the approver roles, the
-	 * approved-run and the leave approval-step guards.
+	 * Separation of duties, the record-store guards and the change approver role.
 	 *
 	 * @param IRegistrationContext $context The registration context.
 	 *
 	 * @return void
+	 *
+	 * @spec exclude composition root — registers guards owned by many capabilities; each cites its own change in the adjacent comment
 	 */
-	private function registerApprovalGuards(IRegistrationContext $context): void {
+	private function registerSeparationOfDutyGuards(IRegistrationContext $context): void {
 		// OpenRegister lifecycle guard for the Timesheet/Expense approve+reject
 		// transitions (separation of duties — no self-approval). Registered keyed
 		// by its FQCN so OpenRegister's LifecycleGuardRegistry resolves the
 		// `requires` tag declared on the transitions. The guard has no app
 		// dependencies, so a plain construction closure suffices.
 		$context->registerService(NoSelfApprovalGuard::class, static fn ($c): NoSelfApprovalGuard => new NoSelfApprovalGuard());
-
 		$this->registerRecordStoreGuards(context: $context);
 
-		// OpenRegister lifecycle guard for the PensionFiling `controleren` transition
-		// (pension-filing-upa-mvp) — denies review unless the referenced PayrollRun is
-		// approved/posted/paid. Unlike NoSelfApprovalGuard this guard loads the
-		// referenced run, so it needs the container (lazy ObjectService resolution)
-		// and IAppConfig (register slug), both autowired here.
 		// people-record-change-approval D2: only the approver role of a change
 		// request's kind decides on it. Keyed by its FQCN for the `requires`
 		// tag on EmployeeChangeRequest's goedkeuren and afwijzen.
@@ -114,6 +114,23 @@ final class LifecycleGuardRegistrations {
 			}
 		);
 
+	}//end registerSeparationOfDutyGuards()
+
+	/**
+	 * The approved-run, timesheet and review sign-off guards.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec exclude composition root — registers guards owned by many capabilities; each cites its own change in the adjacent comment
+	 */
+	private function registerTimesheetGuards(IRegistrationContext $context): void {
+		// OpenRegister lifecycle guard for the PensionFiling `controleren` transition
+		// (pension-filing-upa-mvp) — denies review unless the referenced PayrollRun is
+		// approved/posted/paid. Unlike NoSelfApprovalGuard this guard loads the
+		// referenced run, so it needs the container (lazy ObjectService resolution)
+		// and IAppConfig (register slug), both autowired here.
 		$context->registerService(
 			PayrollRunApprovedGuard::class,
 			static function ($c): PayrollRunApprovedGuard {
@@ -132,10 +149,23 @@ final class LifecycleGuardRegistrations {
 		// `requires` tag declared on the `submit` transition.
 		$context->registerService(TimesheetNotEmptyGuard::class, static fn ($c): TimesheetNotEmptyGuard => new TimesheetNotEmptyGuard());
 		$context->registerService(TimesheetReopenGuard::class, static fn ($c): TimesheetReopenGuard => new TimesheetReopenGuard($c->get(\OCA\Humaniq\Service\RecordStoreInterface::class)));
+
 		// matrix-rows-without-a-requirement REQ-PRV-007: only the reviewed employee
 		// signs their review (`ondertekenen` on PerformanceReview), keyed by its FQCN.
 		$context->registerService(ReviewSignOffGuard::class, static fn ($c): ReviewSignOffGuard => new ReviewSignOffGuard());
 
+	}//end registerTimesheetGuards()
+
+	/**
+	 * The leave request guards: the leave type's conditions and the approval step.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec exclude composition root — registers guards owned by many capabilities; each cites its own change in the adjacent comment
+	 */
+	private function registerLeaveRequestGuards(IRegistrationContext $context): void {
 		// OpenRegister lifecycle guard for the LeaveRequest `submit` transition
 		// (leave-against-a-department-schedule REQ-LVM-T02): a type that needs a
 		// reason, a document or a shorter notice refuses the submit and names the
@@ -149,17 +179,18 @@ final class LifecycleGuardRegistrations {
 		// LifecycleGuardRegistry, like the guard above.
 		$context->registerService(LeaveApprovalStepGuard::class, static fn ($c): LeaveApprovalStepGuard => new LeaveApprovalStepGuard(gateway: $c->get(\OCA\Humaniq\Service\HoursRegisterGateway::class), groupManager: $c->get(\OCP\IGroupManager::class)));
 
-	}//end registerApprovalGuards()
+	}//end registerLeaveRequestGuards()
 
 	/**
-	 * The process guards: effective dates, decision reasons, buy/sell leave,
-	 * right to work, rosters, handoffs, reports and surveys.
+	 * The compensation effective-date and decision-reason guards.
 	 *
 	 * @param IRegistrationContext $context The registration context.
 	 *
 	 * @return void
+	 *
+	 * @spec exclude composition root — registers guards owned by many capabilities; each cites its own change in the adjacent comment
 	 */
-	private function registerProcessGuards(IRegistrationContext $context): void {
+	private function registerDecisionGuards(IRegistrationContext $context): void {
 		// OpenRegister lifecycle guard for the CompAdjustment `effectuate` transition
 		// (comp-cycles) — fail-closed on the adjustment's own effectiveDate. Stateless
 		// (reads only the payload passed to check()), so it is constructed exactly
@@ -168,7 +199,7 @@ final class LifecycleGuardRegistrations {
 		// `effectuate` transition.
 		$context->registerService(
 			CompEffectiveDateGuard::class,
-			static function ($c): CompEffectiveDateGuard {
+			static function (): CompEffectiveDateGuard {
 				return new CompEffectiveDateGuard();
 			}
 		);
@@ -179,11 +210,23 @@ final class LifecycleGuardRegistrations {
 		// NoSelfApprovalGuard, which it chains.
 		$context->registerService(
 			DecisionReasonGuard::class,
-			static function ($c): DecisionReasonGuard {
+			static function (): DecisionReasonGuard {
 				return new DecisionReasonGuard(new NoSelfApprovalGuard());
 			}
 		);
 
+	}//end registerDecisionGuards()
+
+	/**
+	 * The buy/sell leave approval and settlement-period guards.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec exclude composition root — registers guards owned by many capabilities; each cites its own change in the adjacent comment
+	 */
+	private function registerLeaveSettlementGuards(IRegistrationContext $context): void {
 		// OpenRegister lifecycle guard for the LeaveTransaction `approve` transition
 		// (leave-buy-sell) — delegates to NoSelfApprovalGuard, then for a sell
 		// resolves the referenced LeaveBalance and denies on insufficient
@@ -206,13 +249,20 @@ final class LifecycleGuardRegistrations {
 		// like CompEffectiveDateGuard, keyed by its FQCN so OpenRegister's
 		// LifecycleGuardRegistry resolves the `requires` tag declared on the
 		// `settle` transition.
-		$context->registerService(
-			LeaveSettlementPeriodGuard::class,
-			static function ($c): LeaveSettlementPeriodGuard {
-				return new LeaveSettlementPeriodGuard();
-			}
-		);
+		$context->registerService(LeaveSettlementPeriodGuard::class, static fn ($c): LeaveSettlementPeriodGuard => new LeaveSettlementPeriodGuard());
 
+	}//end registerLeaveSettlementGuards()
+
+	/**
+	 * The right-to-work guard.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec exclude composition root — registers guards owned by many capabilities; each cites its own change in the adjacent comment
+	 */
+	private function registerRightToWorkGuard(IRegistrationContext $context): void {
 		// people-dossier-completeness D5: an onboarding case does not reach the
 		// first working day (gereed_melden, starten) without a passing
 		// right-to-work check dated on or before its start date. Keyed by its
@@ -227,6 +277,18 @@ final class LifecycleGuardRegistrations {
 			}
 		);
 
+	}//end registerRightToWorkGuard()
+
+	/**
+	 * The roster, handoff, report, filing message and survey guards.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec exclude composition root — registers guards owned by many capabilities; each cites its own change in the adjacent comment
+	 */
+	private function registerWorkflowGuards(IRegistrationContext $context): void {
 		// OpenRegister lifecycle guard for the Roster `publiceren` transition
 		// (REQ-ROST-C02, humaniq#512): a roster that puts someone on a shift
 		// they are not qualified for on that date does not publish. It reuses
@@ -249,7 +311,7 @@ final class LifecycleGuardRegistrations {
 		$context->registerService(LoonaangifteMessageGuard::class, static fn ($c): LoonaangifteMessageGuard => new LoonaangifteMessageGuard());
 		$context->registerService(SurveyOpenGuard::class, static fn ($c): SurveyOpenGuard => new SurveyOpenGuard($c->get(InternalWriteMarker::class)));
 
-	}//end registerProcessGuards()
+	}//end registerWorkflowGuards()
 
 	/**
 	 * Register the lifecycle guards that read the register through the record store.
@@ -267,6 +329,7 @@ final class LifecycleGuardRegistrations {
 	private function registerRecordStoreGuards(IRegistrationContext $context): void {
 		$context->registerService(HrReopenGuard::class, static fn ($c): HrReopenGuard => new HrReopenGuard($c->get(\OCA\Humaniq\Service\HumaniqRoles::class), $c->get(\OCA\Humaniq\Service\RecordStoreInterface::class)));
 		$context->registerService(IkbSpendApprovalGuard::class, static fn ($c): IkbSpendApprovalGuard => new IkbSpendApprovalGuard(records: $c->get(\OCA\Humaniq\Service\RecordStoreInterface::class)));
+
 		// An approved CompAdjustment counts as the salary approval, so its
 		// approve transition needs the salary rule's approver role (decision
 		// 29 Nov 2026 option c, comp-cycles REQ-COMP-004).
