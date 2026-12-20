@@ -135,8 +135,8 @@ class RetroAdjustmentService {
 	 */
 	public function adjustFor(
 		RetroCorrection $correction,
-		?string $correctionType = null,
-		?string $settlementPeriod = null,
+		string|null $correctionType = null,
+		string|null $settlementPeriod = null,
 		bool $apply = false,
 	): array {
 		$correction = $correction->trimmed();
@@ -152,7 +152,7 @@ class RetroAdjustmentService {
 		$existing = $this->findAdjustment(correction: $correction);
 		$correction = $correction->withGross($this->grossToUse(correction: $correction, existing: $existing));
 		$gross = $correction->correctedGrossMonthlySalary;
-		if ($gross === null || $gross <= 0.0) {
+		if (($gross ?? 0.0) <= 0.0) {
 			return $this->outcome($this->idOf($existing ?? []), $correction, 'corrected-gross-required', 'Een gecorrigeerd bruto maandsalaris (--gross) is verplicht bij de eerste berekening.');
 		}
 
