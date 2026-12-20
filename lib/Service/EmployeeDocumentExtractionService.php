@@ -271,7 +271,7 @@ class EmployeeDocumentExtractionService {
 	 */
 	private static function contractFieldsOf(array $extraction, array $onboarding): array {
 		$value = self::extractedValues($extraction);
-		return array_filter(
+		return self::withoutEmpty(
 			[
 				'employeeId' => trim((string)($onboarding['employeeId'] ?? $extraction['employeeId'] ?? '')),
 				'type' => (in_array($value['contractType'], ['permanent', 'temporary'], true) === true ? $value['contractType'] : 'permanent'),
@@ -281,10 +281,20 @@ class EmployeeDocumentExtractionService {
 				'hoursPerWeek' => self::numberOrNull($value['hoursPerWeek']),
 				'hourlyWage' => self::numberOrNull($value['hourlyWage']),
 				'administrationId' => ($onboarding['administrationId'] ?? null),
-			],
-			static fn (mixed $field): bool => ($field !== null && $field !== '')
+			]
 		);
 	}//end contractFieldsOf()
+
+	/**
+	 * The fields without the null and empty-string ones.
+	 *
+	 * @param array<string, mixed> $fields The fields.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function withoutEmpty(array $fields): array {
+		return array_filter($fields, static fn (mixed $field): bool => ($field !== null && $field !== ''));
+	}//end withoutEmpty()
 
 	/**
 	 * The read value of every contract field, null when it was not read.
