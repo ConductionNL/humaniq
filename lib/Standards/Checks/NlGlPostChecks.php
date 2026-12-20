@@ -156,16 +156,24 @@ final class NlGlPostChecks implements CheckProvider, ProvidesTables {
 			return false;
 		}
 
-		if ($status !== 'posted') {
-			return true;
-		}
-
-		if (self::present($o, 'journalEntryId') === false || self::present($o, 'postedAt') === false) {
-			return false;
-		}
-
-		return self::linesBalance($o['lines'] ?? []);
+		return $status !== 'posted' || self::postedRecordComplete(o: $o);
 	}//end isCompliant()
+
+	/**
+	 * Whether a posted record carries its journal entry, its posting time and
+	 * balanced lines.
+	 *
+	 * @param array<string, mixed> $o The PayrollGLPost object.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-007
+	 */
+	private static function postedRecordComplete(array $o): bool {
+		return self::present($o, 'journalEntryId') === true
+			&& self::present($o, 'postedAt') === true
+			&& self::linesBalance($o['lines'] ?? []) === true;
+	}//end postedRecordComplete()
 
 	/**
 	 * True when a posted record's `lines` snapshot is non-empty, well-shaped,

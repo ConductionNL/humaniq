@@ -162,11 +162,25 @@ final class NlFlexContractChecks implements CheckProvider, ProvidesTables {
 			return false;
 		}
 
-		$permanentOn = strtotime((string)$chain['turnsPermanentOn']);
+		return self::outsideChainWindow(permanentOn: strtotime((string)$chain['turnsPermanentOn']), today: $today);
+	}//end ketenregelingSatisfied()
+
+	/**
+	 * Whether the day the chain turns permanent is unknown, past, or beyond
+	 * the CHAIN_WINDOW_DAYS warning window.
+	 *
+	 * @param int|false $permanentOn The day the chain turns permanent, false when unreadable.
+	 * @param int       $today       Today, as a timestamp.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/flex-contract-rules/spec.md#REQ-FLX-001
+	 */
+	private static function outsideChainWindow(int|false $permanentOn, int $today): bool {
 		$windowEnd = strtotime('+' . self::CHAIN_WINDOW_DAYS . ' days', $today);
 
 		return $permanentOn === false || $permanentOn < $today || $permanentOn > $windowEnd;
-	}//end ketenregelingSatisfied()
+	}//end outsideChainWindow()
 
 	/**
 	 * Whether a fixed-term contract runs on the given day.
@@ -205,8 +219,7 @@ final class NlFlexContractChecks implements CheckProvider, ProvidesTables {
 		}
 
 		$today = (new DateTimeImmutable('today'))->getTimestamp();
-		$end = strtotime((string)($contract['endDate'] ?? ''));
-		if ($end !== false && $end < $today) {
+		if (self::endedBefore(contract: $contract, today: $today) === true) {
 			return true;
 		}
 
@@ -216,6 +229,22 @@ final class NlFlexContractChecks implements CheckProvider, ProvidesTables {
 
 		return trim((string)($contract['vasteUrenAanbodOp'] ?? '')) !== '';
 	}//end oproepAanbodSatisfied()
+
+	/**
+	 * Whether the contract has a readable end date before today.
+	 *
+	 * @param array<string, mixed> $contract The EmploymentContract.
+	 * @param int                  $today    Today, as a timestamp.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/flex-contract-rules/spec.md#REQ-FLX-003
+	 */
+	private static function endedBefore(array $contract, int $today): bool {
+		$end = strtotime((string)($contract['endDate'] ?? ''));
+
+		return $end !== false && $end < $today;
+	}//end endedBefore()
 
 	/**
 	 * The chain table's inputs: whether the contract runs today, its position

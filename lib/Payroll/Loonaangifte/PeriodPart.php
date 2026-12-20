@@ -61,14 +61,13 @@ final class PeriodPart {
 	 */
 	public static function make(LineFacts $facts, string $code, string $start): array {
 		$kind = self::relationshipKind($facts, $code);
-		$insured = ($code !== '17' && $facts->insured() === true) ? 'J' : 'N';
-		$korting = (($facts->snapshot()['loonheffingskortingToegepast'] ?? false) === true && $facts->anonymous() === false);
+		$insured = self::yesNo(yes: ($code !== '17' && $facts->insured() === true));
 
 		return array_merge(
 			['DatAanv' => max($start, $facts->period[0]), 'SrtIV' => $code, 'CdAard' => $kind],
 			self::indicators($facts, $code, $kind),
 			[
-				'IndLhKort' => ($korting === true ? 'J' : 'N'),
+				'IndLhKort' => self::yesNo(yes: self::kortingApplied(facts: $facts)),
 				'LbTab' => self::table($facts),
 				'IndWAO' => $insured,
 				'IndWW' => $insured,
@@ -77,6 +76,20 @@ final class PeriodPart {
 			]
 		);
 	}//end make()
+
+	/**
+	 * Whether the loonheffingskorting was applied: recorded on the payslip
+	 * and the employee is not anonymous.
+	 *
+	 * @param LineFacts $facts The line.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/loonaangifte-message/spec.md#REQ-LAM-002
+	 */
+	private static function kortingApplied(LineFacts $facts): bool {
+		return ($facts->snapshot()['loonheffingskortingToegepast'] ?? false) === true && $facts->anonymous() === false;
+	}//end kortingApplied()
 
 	/**
 	 * The income code (GS p78): 17 for a DGA not insured for the employee

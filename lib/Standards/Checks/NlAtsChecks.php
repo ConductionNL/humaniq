@@ -156,14 +156,9 @@ final class NlAtsChecks implements CheckProvider, ProvidesTables {
 			return true;
 		}
 
-		$rejectedDate = trim((string)($o['rejectedDate'] ?? ''));
-		$retentionExpiryDate = trim((string)($o['retentionExpiryDate'] ?? ''));
-		if ($rejectedDate === '' || $retentionExpiryDate === '') {
-			return false;
-		}
-
-		$rejected = strtotime($rejectedDate);
-		$expiry = strtotime($retentionExpiryDate);
+		// strtotime('') is false, so an empty date fails the same check as an unreadable one.
+		$rejected = strtotime(trim((string)($o['rejectedDate'] ?? '')));
+		$expiry = strtotime(trim((string)($o['retentionExpiryDate'] ?? '')));
 		if ($rejected === false || $expiry === false) {
 			return false;
 		}
