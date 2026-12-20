@@ -98,7 +98,7 @@ class CarriedCorrections {
 	/**
 	 * Whether a period lies before the filing's period in the same year.
 	 *
-	 * @param string $period	   The correction's period.
+	 * @param string $period       The correction's period.
 	 * @param string $filingPeriod The filing's period.
 	 *
 	 * @return bool

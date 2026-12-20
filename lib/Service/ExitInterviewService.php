@@ -225,7 +225,7 @@ class ExitInterviewService implements ExitInterviewServiceInterface {
 	 * Whether a placement runs on a day: started on or before it, open-ended or ending on or after it.
 	 *
 	 * @param array<string, mixed> $placement The OrgAssignment.
-	 * @param string			   $day	   The day, `YYYY-MM-DD`.
+	 * @param string               $day       The day, `YYYY-MM-DD`.
 	 *
 	 * @return bool
 	 */

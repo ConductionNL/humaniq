@@ -181,7 +181,7 @@ class SurveyAudience {
 	 * Whether a contract is in force on a day; an empty start or end is open.
 	 *
 	 * @param array<string, mixed> $contract The EmploymentContract.
-	 * @param string			   $day	  The day.
+	 * @param string               $day      The day.
 	 *
 	 * @return bool
 	 *

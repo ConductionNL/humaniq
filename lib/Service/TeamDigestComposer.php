@@ -222,7 +222,7 @@ class TeamDigestComposer implements TeamDigestComposerInterface {
 	 * Whether an approved leave covers a day: started on or before it, open-ended or ending on or after it.
 	 *
 	 * @param array<string, mixed> $leave The LeaveRequest.
-	 * @param string			   $day   The day, YYYY-MM-DD.
+	 * @param string               $day   The day, YYYY-MM-DD.
 	 *
 	 * @return bool
 	 */

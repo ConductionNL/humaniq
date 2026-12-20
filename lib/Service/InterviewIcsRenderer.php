@@ -128,7 +128,7 @@ class InterviewIcsRenderer {
 	 * Whether the stored event has the same start, end, summary and location.
 	 *
 	 * @param array<string, mixed> $existing The fields read from the stored ICS.
-	 * @param array<string, mixed> $event	The event as it would be written now.
+	 * @param array<string, mixed> $event    The event as it would be written now.
 	 *
 	 * @return bool
 	 *

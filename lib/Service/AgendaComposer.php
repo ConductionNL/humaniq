@@ -291,8 +291,8 @@ class AgendaComposer implements AgendaComposerInterface {
 	/**
 	 * The last sick day of a case: the recovery date once it is closed as recovered, else the open end.
 	 *
-	 * @param array<string, mixed> $case	The SickLeaveCase.
-	 * @param string			   $openEnd The day an open case runs to.
+	 * @param array<string, mixed> $case    The SickLeaveCase.
+	 * @param string               $openEnd The day an open case runs to.
 	 *
 	 * @return string
 	 */

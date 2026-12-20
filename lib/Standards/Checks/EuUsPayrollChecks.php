@@ -468,7 +468,7 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	/**
 	 * Whether every named field of a record is a number.
 	 *
-	 * @param array<string, mixed> $o	The record.
+	 * @param array<string, mixed> $o    The record.
 	 * @param array<int, string>   $keys The field names.
 	 *
 	 * @return bool

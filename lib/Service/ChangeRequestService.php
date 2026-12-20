@@ -249,8 +249,8 @@ class ChangeRequestService implements ChangeRequestServiceInterface {
 	/**
 	 * Whether a status change approves or rejects the request (a save that keeps the status decides nothing).
 	 *
-	 * @param array<string, mixed> $old	The stored request.
-	 * @param string			   $status The new status.
+	 * @param array<string, mixed> $old    The stored request.
+	 * @param string               $status The new status.
 	 *
 	 * @return bool
 	 *

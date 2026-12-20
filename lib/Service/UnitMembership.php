@@ -197,8 +197,8 @@ class UnitMembership {
 	/**
 	 * The employee a row belongs to: an Employee row's own id, else its employeeId.
 	 *
-	 * @param string			   $schema The schema slug.
-	 * @param array<string, mixed> $row	The row.
+	 * @param string               $schema The schema slug.
+	 * @param array<string, mixed> $row    The row.
 	 *
 	 * @return mixed
 	 */
@@ -209,8 +209,8 @@ class UnitMembership {
 	/**
 	 * Whether a row stays: it belongs to no employee, or to one the caller shares.
 	 *
-	 * @param mixed				$employeeId The row's employee, or null.
-	 * @param array<string, mixed> $shares	 The shared employee ids as keys.
+	 * @param mixed                $employeeId The row's employee, or null.
+	 * @param array<string, float> $shares     The shared employee ids as keys.
 	 *
 	 * @return bool
 	 */

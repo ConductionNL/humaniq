@@ -225,8 +225,8 @@ class LeaveAllocationCalculator {
 	/**
 	 * Whether a bucket can absorb a use: from the use's year or earlier, not lapsed on its date, hours left.
 	 *
-	 * @param array<string, mixed>						  $bucket The bucket.
-	 * @param array{date: string, year: int, hours: float} $use	The use.
+	 * @param array<string, mixed>                          $bucket The bucket.
+	 * @param array{date: string, year: int, hours: float} $use    The use.
 	 *
 	 * @return bool
 	 */

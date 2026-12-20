@@ -287,7 +287,7 @@ final class AttendanceTodayService {
 	/**
 	 * Whether a planned start comes before the earliest one found so far (always, when none is found yet).
 	 *
-	 * @param string	  $start	The planned start.
+	 * @param string      $start    The planned start.
 	 * @param string|null $earliest The earliest start so far.
 	 *
 	 * @return bool

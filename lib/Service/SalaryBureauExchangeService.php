@@ -375,7 +375,7 @@ class SalaryBureauExchangeService implements SalaryBureauExchangeServiceInterfac
 	/**
 	 * Whether an employee is employed at some point in a window; an empty start or end is open.
 	 *
-	 * @param array<string, mixed>	   $employee The Employee.
+	 * @param array<string, mixed>       $employee The Employee.
 	 * @param array{0: string, 1: string} $window   The first and last day.
 	 *
 	 * @return bool

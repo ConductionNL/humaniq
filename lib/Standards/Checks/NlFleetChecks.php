@@ -227,8 +227,8 @@ final class NlFleetChecks implements CheckProvider, ProvidesTables {
 	/**
 	 * Whether a field is present and holds a non-blank value.
 	 *
-	 * @param array<string, mixed> $o	 The asset.
-	 * @param string			   $field The field name.
+	 * @param array<string, mixed> $o     The asset.
+	 * @param string               $field The field name.
 	 *
 	 * @return bool
 	 *

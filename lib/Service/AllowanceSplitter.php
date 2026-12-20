@@ -132,7 +132,7 @@ class AllowanceSplitter {
 	 * Whether an allowance is active, has a start date and the period is a valid month.
 	 *
 	 * @param array<string, mixed> $allowance The RecurringAllowance.
-	 * @param string			   $period	The period, YYYY-MM.
+	 * @param string               $period    The period, YYYY-MM.
 	 *
 	 * @return bool
 	 *

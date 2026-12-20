@@ -307,7 +307,7 @@ class WpmReportService implements WpmReportServiceInterface {
 	 * Whether an employee was employed at some point in a year; an empty start or end is open.
 	 *
 	 * @param array<string, mixed> $employee The Employee.
-	 * @param int				  $year	 The year.
+	 * @param int                  $year     The year.
 	 *
 	 * @return bool
 	 */
