@@ -84,7 +84,7 @@ class DossierController extends Controller {
 	 * @spec openspec/specs/dossier-completeness/spec.md#REQ-DCP-002
 	 */
 	#[NoAdminRequired]
-	public function status(string $id, ?string $date = null): JSONResponse {
+	public function status(string $id, string|null $date = null): JSONResponse {
 		$employee = $this->rbac->findOrNull(id: $id, schema: 'Employee');
 		if ($employee === null) {
 			return new JSONResponse(['error' => 'Medewerker niet gevonden.'], Http::STATUS_NOT_FOUND);
@@ -123,7 +123,7 @@ class DossierController extends Controller {
 	 * @spec openspec/specs/dossier-completeness/spec.md#REQ-DCP-002
 	 */
 	#[NoAdminRequired]
-	public function incomplete(?string $date = null): JSONResponse {
+	public function incomplete(string|null $date = null): JSONResponse {
 		$day = $this->day(date: $date);
 		if ($day === null) {
 			return $this->badDate();
@@ -228,7 +228,7 @@ class DossierController extends Controller {
 	 *
 	 * @return string|null
 	 */
-	private function day(?string $date): ?string {
+	private function day(string|null $date): string|null {
 		$date = trim((string)$date);
 		if ($date === '') {
 			return (new DateTimeImmutable('today'))->format('Y-m-d');

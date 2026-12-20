@@ -90,7 +90,7 @@ class ThirdPartyReportController extends Controller {
 	 * @spec openspec/specs/third-party-payments/spec.md#REQ-UBD-001
 	 */
 	#[NoAdminRequired]
-	public function assemble(?string $administrationId = null, ?string $year = null): JSONResponse {
+	public function assemble(string|null $administrationId = null, string|null $year = null): JSONResponse {
 		$uid = $this->allowedCaller();
 		if ($uid === null) {
 			return $this->forbidden();
@@ -140,7 +140,7 @@ class ThirdPartyReportController extends Controller {
 	 * @spec openspec/specs/third-party-payments/spec.md#REQ-UBD-003
 	 */
 	#[NoAdminRequired]
-	public function statements(?string $reportId = null): JSONResponse {
+	public function statements(string|null $reportId = null): JSONResponse {
 		$uid = $this->allowedCaller();
 		if ($uid === null) {
 			return $this->forbidden();
@@ -226,7 +226,7 @@ class ThirdPartyReportController extends Controller {
 	 *
 	 * @return int|null
 	 */
-	private function year(?string $year): ?int {
+	private function year(string|null $year): int|null {
 		$year = trim((string)$year);
 		if (preg_match('/^\d{4}$/', $year) !== 1 || (int)$year < 2000 || (int)$year > 2100) {
 			return null;

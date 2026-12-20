@@ -81,10 +81,10 @@ class FormationController extends Controller {
 	 */
 	#[NoAdminRequired]
 	public function occupancy(
-		?string $orgUnitId = null,
-		?string $formatieplaatsId = null,
-		?string $from = null,
-		?string $to = null,
+		string|null $orgUnitId = null,
+		string|null $formatieplaatsId = null,
+		string|null $from = null,
+		string|null $to = null,
 	): JSONResponse {
 		$window = $this->window(from: $from, to: $to);
 		if ($window === null) {
@@ -139,7 +139,7 @@ class FormationController extends Controller {
 	 *
 	 * @return list<array<string, mixed>>|null
 	 */
-	private function places(string $orgUnitId, string $placeId): ?array {
+	private function places(string $orgUnitId, string $placeId): array|null {
 		if ($placeId !== '') {
 			$place = $this->rbac->findOrNull(id: $placeId, schema: 'Formatieplaats');
 			return ($place === null) ? null : [$place];

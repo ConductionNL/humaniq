@@ -233,7 +233,7 @@ class LoonbeslagController extends Controller {
 	 *
 	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-006
 	 */
-	private function transition(?string $loonbeslagId, array $step): JSONResponse {
+	private function transition(string|null $loonbeslagId, array $step): JSONResponse {
 		if ($this->isAdminOrHr() === false) {
 			return new JSONResponse(['error' => 'Alleen HR en beheerders mogen loonbeslagen wijzigen.'], Http::STATUS_FORBIDDEN);
 		}

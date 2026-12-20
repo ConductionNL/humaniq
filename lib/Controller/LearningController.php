@@ -72,7 +72,7 @@ class LearningController extends Controller {
 	 * @spec openspec/specs/training-and-lms-sync/spec.md#REQ-TRN-002
 	 */
 	#[NoAdminRequired]
-	public function people(?string $modifiedSince=null): JSONResponse {
+	public function people(string|null $modifiedSince=null): JSONResponse {
 		// A `+` offset that was not URL-encoded arrives as a space.
 		$since = (string)preg_replace('/ (\d{2}:\d{2})$/', '+$1', trim((string)$modifiedSince));
 		if ($since !== '' && $this->readable($since) === false) {

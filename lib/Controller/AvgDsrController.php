@@ -111,7 +111,7 @@ class AvgDsrController extends Controller {
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-004
 	 */
 	#[NoAdminRequired]
-	public function export(?string $employeeId = null, ?string $right = null, ?string $dsrRequestId = null): JSONResponse {
+	public function export(string|null $employeeId = null, string|null $right = null, string|null $dsrRequestId = null): JSONResponse {
 		$guard = $this->guardAdminAndEmployee($employeeId);
 		if ($guard instanceof JSONResponse) {
 			return $guard;
@@ -174,7 +174,7 @@ class AvgDsrController extends Controller {
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-006
 	 */
 	#[NoAdminRequired]
-	public function eraseConfirm(?string $employeeId = null, ?string $dsrRequestId = null): JSONResponse {
+	public function eraseConfirm(string|null $employeeId = null, string|null $dsrRequestId = null): JSONResponse {
 		$guard = $this->guardAdminAndEmployee($employeeId);
 		if ($guard instanceof JSONResponse) {
 			return $guard;
@@ -212,7 +212,7 @@ class AvgDsrController extends Controller {
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-R01
 	 */
 	#[NoAdminRequired]
-	public function rectify(?string $employeeId = null, mixed $changes = null, ?string $dsrRequestId = null): JSONResponse {
+	public function rectify(string|null $employeeId = null, mixed $changes = null, string|null $dsrRequestId = null): JSONResponse {
 		$changeMap = $this->validateRectifyInput($employeeId, $changes, $dsrRequestId);
 		if ($changeMap instanceof JSONResponse) {
 			return $changeMap;
@@ -258,7 +258,7 @@ class AvgDsrController extends Controller {
 	 *
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-R01
 	 */
-	private function validateRectifyInput(?string $employeeId, mixed $changes, ?string $dsrRequestId): array|JSONResponse {
+	private function validateRectifyInput(string|null $employeeId, mixed $changes, string|null $dsrRequestId): array|JSONResponse {
 		$employeeId = trim((string)$employeeId);
 		$dsrRequestId = trim((string)$dsrRequestId);
 		if ($employeeId === '' || $dsrRequestId === '') {

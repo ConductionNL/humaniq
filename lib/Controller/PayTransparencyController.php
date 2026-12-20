@@ -129,7 +129,7 @@ class PayTransparencyController extends Controller {
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private function build(?string $year): ?array {
+	private function build(string|null $year): array|null {
 		$userId = (string)($this->session->getUser()?->getUID() ?? '');
 		$administrationId = $userId === '' ? null : $this->access->fullReaderAdministration($userId);
 		if ($administrationId === null) {

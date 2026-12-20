@@ -159,7 +159,7 @@ class ObjectHoursController extends Controller {
 	 *
 	 * @return DateTimeImmutable|null The day.
 	 */
-	private function dayOf(?string $date): ?DateTimeImmutable {
+	private function dayOf(string|null $date): DateTimeImmutable|null {
 		$date = trim((string)$date);
 		if ($date === '') {
 			return new DateTimeImmutable('today');

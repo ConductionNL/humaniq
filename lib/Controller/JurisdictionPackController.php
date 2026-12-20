@@ -114,7 +114,7 @@ class JurisdictionPackController extends Controller {
 	 * @spec openspec/specs/payroll-pack-and-table-updates/spec.md#REQ-PKU-001
 	 */
 	#[AuthorizedAdminSetting(Application::APP_ID)]
-	public function upload(?array $pack = null, bool $override = false, ?array $tables = null): JSONResponse {
+	public function upload(array|null $pack = null, bool $override = false, array|null $tables = null): JSONResponse {
 		if ($this->isAdmin() === false) {
 			return new JSONResponse(['error' => 'Alleen beheerders mogen jurisdictiepacks uploaden.'], Http::STATUS_FORBIDDEN);
 		}

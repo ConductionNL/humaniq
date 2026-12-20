@@ -194,7 +194,7 @@ class CompCycleController extends Controller {
 	 *
 	 * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md#REQ-CRS-001
 	 */
-	private function authorizeCycle(?string $cycleId): string|JSONResponse {
+	private function authorizeCycle(string|null $cycleId): string|JSONResponse {
 		$uid = (string)($this->userSession->getUser()?->getUID() ?? '');
 		if ($uid === '') {
 			return new JSONResponse(['error' => 'Niet ingelogd.'], Http::STATUS_UNAUTHORIZED);

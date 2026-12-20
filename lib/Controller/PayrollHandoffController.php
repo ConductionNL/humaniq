@@ -91,7 +91,7 @@ class PayrollHandoffController extends Controller {
 	 * @spec openspec/specs/payroll-external-bureau-handoff/spec.md#REQ-PXB-002
 	 */
 	#[NoAdminRequired]
-	public function compile(?string $administrationId = null, ?string $period = null): JSONResponse {
+	public function compile(string|null $administrationId = null, string|null $period = null): JSONResponse {
 		$uid = $this->allowedCaller();
 		if ($uid === null) {
 			return $this->forbidden();
@@ -140,7 +140,7 @@ class PayrollHandoffController extends Controller {
 	 * @spec openspec/specs/payroll-external-bureau-handoff/spec.md#REQ-PXB-004
 	 */
 	#[NoAdminRequired]
-	public function checkIntake(?string $handoffId = null): JSONResponse {
+	public function checkIntake(string|null $handoffId = null): JSONResponse {
 		if ($this->allowedCaller() === null) {
 			return $this->forbidden();
 		}

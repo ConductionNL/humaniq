@@ -74,7 +74,7 @@ class PayrollCheckController extends Controller {
 	 * @spec openspec/specs/payroll-run-checks/spec.md#REQ-PRK-001
 	 */
 	#[NoAdminRequired]
-	public function check(?string $runId = null): JSONResponse {
+	public function check(string|null $runId = null): JSONResponse {
 		$uid = $this->caller->userSession->getUser()?->getUID();
 		if ($this->caller->roles->isHr($uid) === false && $this->caller->roles->isPayroll($uid) === false) {
 			return new JSONResponse(['error' => 'Alleen HR, de salarisadministratie en beheerders mogen een loonrun controleren.'], Http::STATUS_FORBIDDEN);

@@ -130,7 +130,7 @@ class DeploymentController extends Controller {
 	 * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#scenario-a-draft-plan-is-left-out
 	 */
 	#[NoAdminRequired]
-	public function iptoExport(?string $referenceWeek = null): JSONResponse {
+	public function iptoExport(string|null $referenceWeek = null): JSONResponse {
 		$uid = $this->session->getUser()?->getUID();
 		if ($this->roles->isHr($uid) === false) {
 			return new JSONResponse(['message' => 'Only HR or an administrator can export the IPTO'], Http::STATUS_FORBIDDEN);

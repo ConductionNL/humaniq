@@ -71,7 +71,7 @@ class LoonaangifteMessageController extends Controller {
 	 * @spec openspec/specs/loonaangifte-message/spec.md#REQ-LAM-001
 	 */
 	#[NoAdminRequired]
-	public function render(?string $filingId=null): JSONResponse {
+	public function render(string|null $filingId=null): JSONResponse {
 		$uid = $this->caller->userSession->getUser()?->getUID();
 		if ($this->caller->roles->isHr($uid) === false && $this->caller->roles->isPayroll($uid) === false) {
 			return new JSONResponse(['error' => 'Alleen HR, de salarisadministratie en beheerders mogen het aangiftebericht maken.'], 403);
@@ -117,7 +117,7 @@ class LoonaangifteMessageController extends Controller {
 	 * @spec openspec/specs/loonaangifte-correction/spec.md#REQ-LHC-001
 	 */
 	#[NoAdminRequired]
-	public function correction(?string $filingId=null): JSONResponse {
+	public function correction(string|null $filingId=null): JSONResponse {
 		$uid = $this->caller->userSession->getUser()?->getUID();
 		if ($this->caller->roles->isHr($uid) === false && $this->caller->roles->isPayroll($uid) === false) {
 			return new JSONResponse(['error' => 'Alleen HR, de salarisadministratie en beheerders mogen een aangifte corrigeren.'], 403);
