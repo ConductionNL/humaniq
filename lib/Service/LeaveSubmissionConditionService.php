@@ -54,6 +54,17 @@ use DateTimeImmutable;
 class LeaveSubmissionConditionService {
 
 	/**
+	 * The LeaveType flags that require a field on the request: the field, what
+	 * is required and how to supply it.
+	 *
+	 * @var array<string, array{0: string, 1: string, 2: string}>
+	 */
+	private const REQUIREMENTS = [
+		'requiresReason'   => ['reason', 'een reden', 'Vul de reden in'],
+		'requiresDocument' => ['documentId', 'een document', 'Voeg het document toe'],
+	];
+
+	/**
 	 * The refusal for one submit, or null when the request may be submitted.
 	 *
 	 * @param array<string, mixed> $request The LeaveRequest payload.
@@ -74,25 +85,22 @@ class LeaveSubmissionConditionService {
 
 		$label = trim((string)($type['label'] ?? ($type['code'] ?? 'dit verlof')));
 
-		return $this->missingRequirement(request: $request, type: $type, label: $label) ?? $this->noticeRefusal(request: $request, type: $type, today: $today, label: $label);
+		return $this->missingRequirement(request: $request, kind: ['type' => $type, 'label' => $label]) ?? $this->noticeRefusal(request: $request, type: $type, today: $today, label: $label);
 	}//end refusal()
 
 	/**
 	 * The refusal for a required reason or document the request lacks, null when it has them.
 	 *
 	 * @param array<string, mixed> $request The LeaveRequest payload.
-	 * @param array<string, mixed> $type    The resolved LeaveType.
-	 * @param string               $label   What this kind of leave is called.
+	 * @param array<string, mixed> $kind    `type` (the resolved LeaveType) and `label` (what this kind of leave is called).
 	 *
 	 * @return string|null
 	 */
-	private function missingRequirement(array $request, array $type, string $label): ?string {
-		if (($type['requiresReason'] ?? false) === true && trim((string)($request['reason'] ?? '')) === '') {
-			return 'Voor ' . $label . ' is een reden verplicht. Vul de reden in en dien de aanvraag opnieuw in.';
-		}
-
-		if (($type['requiresDocument'] ?? false) === true && trim((string)($request['documentId'] ?? '')) === '') {
-			return 'Voor ' . $label . ' is een document verplicht. Voeg het document toe en dien de aanvraag opnieuw in.';
+	private function missingRequirement(array $request, array $kind): ?string {
+		foreach (self::REQUIREMENTS as $flag => [$field, $what, $fix]) {
+			if (($kind['type'][$flag] ?? false) === true && trim((string)($request[$field] ?? '')) === '') {
+				return 'Voor ' . $kind['label'] . ' is ' . $what . ' verplicht. ' . $fix . ' en dien de aanvraag opnieuw in.';
+			}
 		}
 
 		return null;
