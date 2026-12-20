@@ -86,10 +86,14 @@ Three new check methods, each auto-discovered by the RuleEngine and jurisdiction
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** a `nl-loonaangifte-tijdvakcode` violation is reported for that object
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlWageTaxFilingChecksTest.php::testTijdvakcodeInconsistentForWrongMaandCode and tests/Unit/Standards/Checks/NlWageTaxFilingChecksTest.php::testAllThreeNewRuleIdsAreRegistered (phpunit): the audit rule runs on a filing array, no screen of its own
+
 #### Scenario: Weekend deadline is NOT extended
 - **GIVEN** a filing for period `2026-01` with `deadline: 2026-03-02` (the Monday after Sat 28-02)
 - **WHEN** the audit runs
 - **THEN** a `nl-loonaangifte-deadline-derivation` violation is reported (expected `2026-02-28`)
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlWageTaxFilingChecksTest.php::testDeadlineDerivationRejectsWeekendExtension and tests/Unit/Standards/Checks/NlWageTaxFilingChecksTest.php::testAllThreeNewRuleIdsAreRegistered (phpunit): the audit rule runs on a filing array, no screen of its own
 
 #### Scenario: Overdue unfiled filing raises mandatory violation
 - **GIVEN** the seed filing for period `2026-03` in status `concept` with `deadline: 2026-04-30`
