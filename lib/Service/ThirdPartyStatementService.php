@@ -207,7 +207,7 @@ class ThirdPartyStatementService {
 				return ['status' => 'failed', 'message' => count($matches) . ' filinq-sjablonen voor "' . self::DOCUMENT_TYPE . '" in namespace "hrmq"; er moet er precies een zijn.'];
 			}
 
-			$content = $this->renderStatement($documents, (string)($matches[0]['id'] ?? ''), $payeeId, $userId, $variables);
+			$content = $this->renderStatement($documents, ['templateId' => (string)($matches[0]['id'] ?? ''), 'payeeId' => $payeeId, 'userId' => $userId, 'variables' => $variables]);
 			if ($content === '') {
 				return ['status' => 'failed', 'message' => 'filinq leverde geen documentinhoud terug.'];
 			}
@@ -248,19 +248,16 @@ class ThirdPartyStatementService {
 	/**
 	 * Render the statement through filinq and return its PDF content.
 	 *
-	 * @param object               $documents  The filinq DocumentService.
-	 * @param string               $templateId The template id.
-	 * @param string               $payeeId    The payee object id.
-	 * @param string               $userId     The generating account.
-	 * @param array<string, mixed> $variables  The statement variables.
+	 * @param object               $documents The filinq DocumentService.
+	 * @param array<string, mixed> $request   The `templateId`, the payee object id `payeeId`, the generating account `userId` and the statement `variables`.
 	 *
 	 * @return string The rendered content, empty when filinq returned none.
 	 */
-	private function renderStatement(object $documents, string $templateId, string $payeeId, string $userId, array $variables): string {
+	private function renderStatement(object $documents, array $request): string {
 		$rendered = $documents->generateDocument(
-			$templateId,
-			[['register' => $this->settings->getRegisterSlug(), 'schema' => 'ThirdPartyPayee', 'id' => $payeeId]],
-			['format' => 'pdf', 'userId' => $userId, 'adHocData' => ['statement' => $variables]]
+			$request['templateId'],
+			[['register' => $this->settings->getRegisterSlug(), 'schema' => 'ThirdPartyPayee', 'id' => $request['payeeId']]],
+			['format' => 'pdf', 'userId' => $request['userId'], 'adHocData' => ['statement' => $request['variables']]]
 		);
 		return (string)($rendered['content'] ?? '');
 	}//end renderStatement()
