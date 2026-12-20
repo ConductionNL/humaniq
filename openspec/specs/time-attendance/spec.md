@@ -119,6 +119,7 @@ Pinned by `tests/Unit/Standards/Checks/NlAttendanceChecksTest.php` (15 tests —
 - **THEN** it exits 0
 
 #### Scenario: No invented edges
+@e2e exclude a manifest-to-register comparison with no runtime behaviour; covered by AttendanceLifecycleActionsTest::testEveryOfferedActionIsADeclaredEdge and AttendanceLifecycleActionsTest::testSluitenIsTheCloseHeaderAction (phpunit). sluiten is offered as the Close header action (it needs clockOut and workedHours), heropenen as the lifecycle action
 - **WHEN** the manifest's `lifecycleActions.transitions` for `AttendanceRecordDetail` are compared to the `x-openregister-lifecycle` in `lib/Settings/register.d/hr-attendance.json`
 - **THEN** they match action-for-action (`sluiten`/`heropenen`, same from/to) with no additional action
 

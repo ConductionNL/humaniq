@@ -79,7 +79,7 @@ is a fact.
 - **WHEN** the leaf mounts
 - **THEN** it says it cannot resolve a host object
 - **AND** it does not display a total of zero
-- **AND** e2e: `tests/e2e/hours-leaf-on-a-host-page.spec.ts`
+- **AND** @e2e exclude covered by hoursHost.test.mjs 'each incomplete host is named by what it left out', 'the card names the missing host before it would draw any figure' and 'without a host there are no controls and no booking dialog' (node)
 
 ### Requirement: Demo data lets the leaf be seen working (REQ-HLD-004)
 
