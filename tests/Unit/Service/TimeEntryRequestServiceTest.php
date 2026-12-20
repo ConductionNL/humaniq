@@ -50,6 +50,13 @@ class TimeEntryRequestServiceTest extends TestCase {
 	 */
 	private const ENTRY_ID = '5b0c1f7e-3d2a-5c1b-9e8f-0a1b2c3d4e5f';
 
+	/**
+	 * An Employee id a sync already knows.
+	 *
+	 * @var string
+	 */
+	private const EMPLOYEE_ID = '7d1e2f3a-4b5c-5d6e-8f90-a1b2c3d4e5f6';
+
 
 	/**
 	 * The register door.
@@ -248,19 +255,59 @@ class TimeEntryRequestServiceTest extends TestCase {
 		$this->store->method('findObjectData')->with(self::ENTRY_ID, 'TimeEntry')->willReturn(null);
 		$this->store->expects($this->once())->method('save')
 			->with(
-				$this->callback(static fn (array $p): bool => $p['origin'] === 'migration' && $p['employeeId'] === 'emp-1' && isset($p['id']) === false && isset($p['user']) === false),
+				$this->callback(static fn (array $p): bool => $p['origin'] === 'migration' && $p['employeeId'] === 'emp-1' && $p['hours'] === 1.3333 && isset($p['id']) === false && isset($p['user']) === false),
 				'TimeEntry',
 				self::ENTRY_ID
 			)
 			->willReturn($this->entity(['date' => '2026-11-20', 'hours' => 2.5]));
 
-		$event = $this->booking(['id' => self::ENTRY_ID, 'origin' => 'migration']);
+		$event = $this->booking(['id' => self::ENTRY_ID, 'origin' => 'migration', 'hours' => '1.3333']);
 		$this->service->book($event);
 
 		$this->assertNull($event->getRefusal());
 		$this->assertSame(['created' => true, 'updated' => false], array_intersect_key($event->getResult(), ['created' => 1, 'updated' => 1]));
 		$this->assertSame(self::ENTRY_ID, $event->getResult()['entry']['id']);
 	}//end testANewIdCreatesTheEntryUnderIt()
+
+	/**
+	 * REQ-TEC-013: a background sync names the Employee and the booking
+	 * details itself; a signed-in non-HR caller may not name an Employee.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/time-entry-request-upsert/specs/time-entry-capture/spec.md#Requirement:-A-sibling-app-MAY-name-the-id-of-its-entry-to-keep-it-in-step-(REQ-TEC-013)
+	 */
+	public function testASyncNamesTheEmployeeAndTheDetails(): void {
+		$this->people->expects($this->never())->method('findEmployeeByUserId');
+		$this->store->method('findObjectData')->willReturn(null);
+		$this->store->expects($this->once())->method('save')
+			->with(
+				$this->callback(static fn (array $p): bool => $p['employeeId'] === self::EMPLOYEE_ID && $p['billable'] === false && $p['projectId'] === self::EMPLOYEE_ID && $p['allocationKey'] === 'ACC-1' && $p['sourceStatus'] === 'active'),
+				'TimeEntry',
+				self::ENTRY_ID
+			)
+			->willReturn($this->entity([]));
+
+		$request = [
+			'user' => null,
+			'employeeId' => self::EMPLOYEE_ID,
+			'id' => self::ENTRY_ID,
+			'origin' => 'migration',
+			'billable' => false,
+			'projectId' => self::EMPLOYEE_ID,
+			'allocationKey' => 'ACC-1',
+			'sourceStatus' => 'active',
+		];
+		$event = $this->booking($request);
+		$this->service->book($event);
+		$this->assertNull($event->getRefusal());
+
+		$this->signIn('bob');
+		$this->roles->method('isHr')->willReturn(false);
+		$signedIn = $this->booking($request);
+		$this->service->book($signedIn);
+		$this->assertSame('not-allowed', $signedIn->getRefusal()['code']);
+	}//end testASyncNamesTheEmployeeAndTheDetails()
 
 	/**
 	 * REQ-TEC-013: a known id is updated with the request over the stored
@@ -318,7 +365,7 @@ class TimeEntryRequestServiceTest extends TestCase {
 		$this->service->book($handTyped);
 		$this->assertSame('not-allowed', $handTyped->getRefusal()['code']);
 
-		foreach ([['id' => 'not-a-uuid'], ['sourceStatus' => 'gone']] as $bad) {
+		foreach ([['id' => 'not-a-uuid'], ['sourceStatus' => 'gone'], ['employeeId' => 'emp-1'], ['billable' => 'yes']] as $bad) {
 			$event = $this->booking($bad);
 			$this->service->book($event);
 			$this->assertSame('invalid-request', $event->getRefusal()['code']);

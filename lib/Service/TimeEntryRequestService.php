@@ -75,13 +75,6 @@ class TimeEntryRequestService {
 	public const MAX_HOURS = 24.0;
 
 	/**
-	 * The source statuses a sibling app may give its booking (REQ-TEC-012).
-	 *
-	 * @var list<string>
-	 */
-	public const SOURCE_STATUSES = ['active', 'removed-in-tempo'];
-
-	/**
 	 * The fields of an entry the read seam returns.
 	 *
 	 * @var list<string>
@@ -134,13 +127,16 @@ class TimeEntryRequestService {
 			return;
 		}
 
-		if ($this->mayBookFor(user: $booking['user']) === false) {
+		if ($this->mayBookFor(user: (string)($booking['user'] ?? '')) === false) {
 			$event->refuse(code: 'not-allowed', reason: 'Alleen HR boekt uren voor een andere gebruiker.');
 			return;
 		}
 
-		$employee = ($this->people->findEmployeeByUserId($booking['user']) ?? []);
-		$employeeId = $this->idOf(row: $employee);
+		$employeeId = (string)($booking['employeeId'] ?? '');
+		if ($employeeId === '') {
+			$employeeId = $this->idOf(row: ($this->people->findEmployeeByUserId((string)$booking['user']) ?? []));
+		}
+
 		if ($employeeId === '') {
 			$event->refuse(code: 'no-employee', reason: 'Er is geen medewerker gekoppeld aan deze gebruiker.');
 			return;
@@ -208,7 +204,7 @@ class TimeEntryRequestService {
 			}
 
 			$payload = $booking;
-			unset($payload['user']);
+			unset($payload['user'], $payload['id']);
 			$payload['employeeId'] = $employeeId;
 			$saved = $this->toArray($this->store->save(array_filter($payload, static fn ($value): bool => $value !== null), self::SLUG));
 		} catch (HoursWriteRefusedException $refused) {
@@ -306,34 +302,32 @@ class TimeEntryRequestService {
 		$type = $this->text(value: ($request['domainObjectType'] ?? null));
 		$ref = $this->text(value: ($request['domainObjectRef'] ?? null));
 		$origin = ($this->text(value: ($request['origin'] ?? null)) ?? self::ORIGINS[0]);
-		$entryId = $this->text(value: ($request['id'] ?? null));
-		$sourceStatus = $this->text(value: ($request['sourceStatus'] ?? null));
+		$extras = (new TimeEntryRequestExtras())->read(request: $request);
+		if (isset($extras['reason']) === true) {
+			return $extras;
+		}
 
 		$reason = match (true) {
-			$user === null => 'Geef de gebruiker van de uren mee.',
+			$user === null && $extras['employeeId'] === null => 'Geef de gebruiker van de uren mee.',
 			$this->isDay(date: $date) === false => 'Geef de dag als JJJJ-MM-DD.',
 			is_numeric($hours) === false || (float)$hours <= 0.0 || (float)$hours > self::MAX_HOURS => 'Geef meer dan 0 en hoogstens 24 uur.',
 			($type === null) !== ($ref === null) => 'Geef het type en de verwijzing van het object samen, of geen van beide.',
 			$type !== null && preg_match('/^[a-z0-9_]+:[A-Za-z0-9_-]+$/', $type) !== 1 => 'Het objecttype heeft de vorm app:schema.',
 			in_array($origin, self::ORIGINS, true) === false => 'De herkomst is import of migration.',
-			$entryId !== null && preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $entryId) !== 1 => 'Het id van de boeking is een uuid.',
-			$sourceStatus !== null && in_array($sourceStatus, self::SOURCE_STATUSES, true) === false => 'De bronstatus is active of removed-in-tempo.',
 			default => null,
 		};
 		if ($reason !== null) {
 			return ['reason' => $reason];
 		}
 
-		return [
+		return $extras + [
 			'user' => $user,
 			'date' => $date,
-			'hours' => round((float)$hours, 2),
+			'hours' => round((float)$hours, 4),
 			'description' => $this->text(value: ($request['description'] ?? null)),
 			'origin' => $origin,
 			'domainObjectType' => $type,
 			'domainObjectRef' => $ref,
-			'sourceStatus' => $sourceStatus,
-			'id' => $entryId,
 		];
 	}//end validBooking()
 

@@ -10,6 +10,10 @@
       `TimeEntryRequestServiceTest::testANewIdCreatesTheEntryUnderIt`,
       `testAKnownIdIsUpdatedOnlyWhenItChanged`, `testAHandTypedEntryAndBadShapesAreRefused`.
 
+- [x] 1.3 Accept `employeeId` (system or HR callers only), `billable`, `projectId`, `allocationKey`;
+      keep four decimals of hours (REQ-TEC-015). Verify:
+      `TimeEntryRequestServiceTest::testASyncNamesTheEmployeeAndTheDetails`.
+
 ## 2. Close
 
 - [ ] 2.1 integriq books Tempo worklogs through the event (lane integriq-jira-tempo-sync-1220).

@@ -30,3 +30,15 @@ Humaniq SHALL refuse with `not-allowed` a request whose `id` names an entry with
 - **GIVEN** an entry with origin `manual`
 - **WHEN** the event names its id
 - **THEN** humaniq refuses with `not-allowed` and saves nothing
+
+### Requirement: A background sync MAY name the Employee and the booking details (REQ-TEC-015)
+
+A request MAY carry `employeeId` (a UUID) instead of `user`, and `billable` (a boolean), `projectId` and `allocationKey`. Humaniq SHALL accept `employeeId` only from a call without a signed-in user or from HR, SHALL then not look the Employee up by user, and SHALL store the details on the entry. Hours SHALL keep up to four decimals, so an entry synced again from its source compares equal to the historic load.
+
+#### Scenario: A Tempo worklog is booked for a known Employee
+
+@e2e exclude Server-side typed event; verified by TimeEntryRequestServiceTest::testASyncNamesTheEmployeeAndTheDetails.
+- **GIVEN** a background job without a signed-in user
+- **WHEN** it dispatches the event with `employeeId`, `billable` false, `projectId`, `allocationKey` and 1.3333 hours
+- **THEN** humaniq saves the entry for that Employee with those details and 1.3333 hours
+- **AND** the same request from a signed-in user who is not HR is refused with `not-allowed`

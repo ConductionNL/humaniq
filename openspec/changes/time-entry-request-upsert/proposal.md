@@ -24,7 +24,11 @@ humaniq's register directly, so the rule that a sibling app never writes into hu
 - The request may carry `sourceStatus` (`active` / `removed-in-tempo`). An update that changes only
   `sourceStatus` passes a locked timesheet, as REQ-TEC-012 already allows; every other update
   goes through the same save and the same lock as before (REQ-TEC-005).
-- Without `id`, the event behaves exactly as before.
+- A background sync may name the `employeeId` it already knows instead of a `user` (an Atlassian
+  account of a former colleague has no Nextcloud user), and the `billable`, `projectId` and
+  `allocationKey` it carries. Only a call without a signed-in user, or HR, may name an Employee.
+- Hours keep four decimals (was two), so a re-synced entry compares equal to the historic load.
+- Without these fields, the event behaves as before.
 
 ## Impact
 
