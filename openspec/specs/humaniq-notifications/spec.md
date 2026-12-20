@@ -14,6 +14,7 @@ Nextcloud user in the request's `managerUserId` through a declared
 Rows: `ess-notifications` (humaniq matrix).
 
 #### Scenario: A manager learns a leave request waits
+@e2e exclude dispatched by OpenRegister's engine; covered by tests/Unit/Notification/ManagerOrDeputyRecipientResolverTest.php::testTheFourSubmittedRulesUseTheResolver and ::testTheActiveDeputyIsNotifiedAndTheExpiredOneIsNot (phpunit): the leave-submitted rule fires on the submit transition and resolves the managerUserId
 - **GIVEN** an employee whose leave request carries their manager's uid in `managerUserId`
 - **WHEN** the employee submits it on `MijnVerlof`
 - **THEN** the manager receives a notification that a leave request waits, which opens the
