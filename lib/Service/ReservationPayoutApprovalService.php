@@ -270,15 +270,26 @@ class ReservationPayoutApprovalService {
 		}
 
 		foreach ($this->rows('LeaveBalance') as $balance) {
-			if ((string)($balance['employeeId'] ?? '') === (string)($request['employeeId'] ?? '')
-				&& (int)($balance['year'] ?? 0) === (int)($request['year'] ?? 0)
-				&& (string)($balance['leaveType'] ?? '') === 'holiday'
-			) {
+			if ($this->isHolidayBalanceFor(balance: $balance, request: $request) === true) {
 				$this->save(payload: array_merge($balance, ['bovenwettelijkHours' => round(((float)($balance['bovenwettelijkHours'] ?? 0) + $hours), 2)]), schema: 'LeaveBalance', uuid: self::idOf(row: $balance));
 				return;
 			}
 		}
 	}//end creditLeave()
+
+	/**
+	 * Whether a balance is the holiday balance of the request's employee and year.
+	 *
+	 * @param array<string, mixed> $balance The LeaveBalance.
+	 * @param array<string, mixed> $request The payout request.
+	 *
+	 * @return bool
+	 */
+	private function isHolidayBalanceFor(array $balance, array $request): bool {
+		return (string)($balance['employeeId'] ?? '') === (string)($request['employeeId'] ?? '')
+			&& (int)($balance['year'] ?? 0) === (int)($request['year'] ?? 0)
+			&& (string)($balance['leaveType'] ?? '') === 'holiday';
+	}//end isHolidayBalanceFor()
 
 	/**
 	 * Save a row as humaniq's own write.

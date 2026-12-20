@@ -497,8 +497,8 @@ class EmploymentTermsResolver implements EmploymentTermsResolverInterface {
 	 *
 	 * @return array<string, float>|null Null when the override is absent or carries no numeric entry.
 	 */
-	private function normaliseLeaveDays(mixed $raw): ?array {
-		if (is_array($raw) === false || $raw === []) {
+	private function normaliseLeaveDays(mixed $raw): array|null {
+		if (is_array($raw) === false) {
 			return null;
 		}
 

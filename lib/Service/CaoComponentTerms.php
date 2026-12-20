@@ -152,12 +152,26 @@ class CaoComponentTerms {
 			$overrides[(string)$key] = (array)$normalised;
 		}
 
-		if ($overrides !== [] && trim((string)($contract['caoComponentOverrideReason'] ?? '')) === '') {
-			throw new InvalidArgumentException('caoComponentOverrides is set without caoComponentOverrideReason; a contract departing from its CAO must give a reason');
-		}
+		$this->assertReasoned(contract: $contract, overrides: $overrides);
 
 		return $overrides;
 	}//end componentOverrides()
+
+	/**
+	 * Refuse overrides that come without a reason.
+	 *
+	 * @param array<string, mixed>               $contract  The contract.
+	 * @param array<string, array<string, mixed>> $overrides The normalised overrides.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When overrides are set without caoComponentOverrideReason.
+	 */
+	private function assertReasoned(array $contract, array $overrides): void {
+		if ($overrides !== [] && trim((string)($contract['caoComponentOverrideReason'] ?? '')) === '') {
+			throw new InvalidArgumentException('caoComponentOverrides is set without caoComponentOverrideReason; a contract departing from its CAO must give a reason');
+		}
+	}//end assertReasoned()
 
 	/**
 	 * Refuse a component override below the agreement: a lower percentage or
