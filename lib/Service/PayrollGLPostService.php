@@ -156,84 +156,49 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-007
 	 */
 	public function postRun(array $run): array {
-		$runId = self::runIdOf($run);
-		if (in_array('', [$runId, trim((string)($run['period'] ?? '')), trim((string)($run['administrationId'] ?? ''))], true) === true) {
+		$runId = (string)($run['id'] ?? $run['@self']['id'] ?? '');
+		$period = trim((string)($run['period'] ?? ''));
+		$administrationId = trim((string)($run['administrationId'] ?? ''));
+
+		if ($runId === '' || $period === '' || $administrationId === '') {
 			return $this->outcome($runId, 'failed', 'PayrollRun is missing id/period/administrationId; cannot post.');
 		}
 
-		$settled = $this->settledOrPending($run);
+		try {
+			$settled = $this->settledByActiveGlPost($run);
+		} catch (HandoffLookupFailed $e) {
+			return $this->outcome($runId, 'pending', $e->getMessage());
+		}
+
 		if ($settled !== null) {
 			return $settled;
 		}
 
 		if ($this->shillinqAvailable() === false) {
-			return $this->skippedNoShillinq($run);
+			$glPost = $this->createGlPost(
+				[
+					'payrollRunId' => $runId,
+					'period' => $period,
+					'status' => 'skipped-no-shillinq',
+					'errorMessage' => 'Shillinq is niet geïnstalleerd of het JournalEntry-register is niet beschikbaar; de loonrun blijft goedgekeurd voor een latere poging.',
+				]
+			);
+
+			$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'unavailable', message: 'Shillinq is not installed, or its journal entries cannot be reached.');
+			return $this->outcome($runId, 'skipped-no-shillinq', (string)($glPost['errorMessage'] ?? ''), $glPost);
 		}
 
-		return $this->buildAndPost($run);
-	}//end postRun()
-
-	/**
-	 * The run's id.
-	 *
-	 * @param array<string, mixed> $run The PayrollRun.
-	 *
-	 * @return string
-	 */
-	private static function runIdOf(array $run): string {
-		return (string)($run['id'] ?? $run['@self']['id'] ?? '');
-	}//end runIdOf()
-
-	/**
-	 * The outcome when an active GL post already settles the run, a pending
-	 * outcome when that cannot be looked up, or null to go on posting.
-	 *
-	 * @param array<string, mixed> $run The PayrollRun.
-	 *
-	 * @return array<string, mixed>|null
-	 */
-	private function settledOrPending(array $run): ?array {
-		try {
-			return $this->settledByActiveGlPost($run);
-		} catch (HandoffLookupFailed $e) {
-			return $this->outcome(self::runIdOf($run), 'pending', $e->getMessage());
-		}
-	}//end settledOrPending()
-
-	/**
-	 * Record that shillinq is not there to post to, keeping the run approved.
-	 *
-	 * @param array<string, mixed> $run The PayrollRun.
-	 *
-	 * @return array<string, mixed> The outcome.
-	 */
-	private function skippedNoShillinq(array $run): array {
-		$glPost = $this->createGlPost(
-			[
-				'payrollRunId' => self::runIdOf($run),
-				'period' => trim((string)($run['period'] ?? '')),
-				'status' => 'skipped-no-shillinq',
-				'errorMessage' => 'Shillinq is niet geïnstalleerd of het JournalEntry-register is niet beschikbaar; de loonrun blijft goedgekeurd voor een latere poging.',
-			]
-		);
-
-		$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'unavailable', message: 'Shillinq is not installed, or its journal entries cannot be reached.');
-		return $this->outcome(self::runIdOf($run), 'skipped-no-shillinq', (string)($glPost['errorMessage'] ?? ''), $glPost);
-	}//end skippedNoShillinq()
-
-	/**
-	 * Build the journal lines and post them under the hand-off lock of the
-	 * journal number.
-	 *
-	 * @param array<string, mixed> $run The PayrollRun.
-	 *
-	 * @return array<string, mixed> The outcome.
-	 */
-	private function buildAndPost(array $run): array {
-		$runId = self::runIdOf($run);
 		$built = $this->buildLines($run, $this->allocationRowsForRun($runId), $this->reclaimableVatCents($runId));
 		if ($built['error'] !== null) {
-			$glPost = $this->createGlPost(['payrollRunId' => $runId, 'period' => trim((string)($run['period'] ?? '')), 'status' => 'failed', 'errorMessage' => $built['error']]);
+			$glPost = $this->createGlPost(
+				[
+					'payrollRunId' => $runId,
+					'period' => $period,
+					'status' => 'failed',
+					'errorMessage' => $built['error'],
+				]
+			);
+
 			return $this->outcome($runId, 'failed', (string)$built['error'], $glPost);
 		}
 
@@ -244,7 +209,7 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 		}
 
 		return ($locked ?? $this->outcome($runId, 'pending', 'Another process holds the hand-off lock for this journal number.'));
-	}//end buildAndPost()
+	}//end postRun()
 
 	/**
 	 * The outcome an active GL post of the run already settles, or null to
