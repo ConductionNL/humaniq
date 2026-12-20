@@ -174,13 +174,13 @@ class PayTransparencyController extends Controller {
 	/**
 	 * A gap as a percentage with one decimal, or '' when there is none.
 	 *
-	 * @param mixed $value The gap.
+	 * @param float|int|string|null $value The gap.
 	 *
 	 * @return string
 	 *
 	 * @spec openspec/specs/pay-transparency/spec.md#REQ-PTR-001
 	 */
-	private static function percentText(mixed $value): string {
+	private static function percentText(float|int|string|null $value): string {
 		return $value === null ? '' : number_format((float)$value, 1) . '%';
 	}//end percentText()
 
