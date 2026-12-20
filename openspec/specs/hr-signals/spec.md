@@ -153,6 +153,7 @@ SHALL show on the Dashboard obligations list beside expiring contracts.
 Rows: `ppl-contract-expiry-signal` (humaniq matrix).
 
 #### Scenario: A probation period ends next week
+@e2e exclude covered by tests/Unit/Standards/Checks/NlSignalChecksTest.php::testProeftijdEindigtIsRaisedOnlyWithinFourteenDays and tests/Unit/Service/ObligationsServiceTest.php::testAProbationPeriodEndingWithinFourteenDaysIsAnObligation (phpunit): the check raises the signal 10 days out, and the obligations list carries it with the date
 
 - **GIVEN** a contract whose `proeftijdEndDate` is 10 days from today
 - **WHEN** `occ humaniq:rules:audit` runs
