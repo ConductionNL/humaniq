@@ -67,7 +67,7 @@ namespace OCA\OpenRegister\Event {
 
 namespace OCA\Humaniq\Tests\Unit\AppInfo {
 
-	use OCA\Humaniq\AppInfo\Application;
+	use OCA\Humaniq\AppInfo\ObjectListenerRegistrations;
 	use OCA\Humaniq\Listener\LearniqCredentialListener;
 	use OCA\Humaniq\Listener\TrainingRecordListener;
 	use OCA\OpenRegister\Event\ObjectEventSubscription;
@@ -91,8 +91,8 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 			}
 
 			ObjectEventSubscription::$recorded = [];
-			$app = (new \ReflectionClass(Application::class))->newInstanceWithoutConstructor();
-			$method = new \ReflectionMethod(Application::class, 'registerTrainingListeners');
+			$app = (new \ReflectionClass(ObjectListenerRegistrations::class))->newInstanceWithoutConstructor();
+			$method = new \ReflectionMethod(ObjectListenerRegistrations::class, 'registerTrainingListeners');
 			$method->invoke($app, $this->createMock(IEventDispatcher::class));
 
 			$byListener = [];
