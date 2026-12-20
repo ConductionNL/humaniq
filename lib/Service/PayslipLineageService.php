@@ -429,11 +429,7 @@ final class PayslipLineageService {
 	private function lastChange(string $uuid, ?string $field = null): ?array {
 		$best = null;
 		foreach (($this->auditRows($uuid) ?? []) as $row) {
-			if ($this->isAfterCutoff(at: $row['at']) === true || ($field !== null && array_key_exists($field, $row['changed']) === false)) {
-				continue;
-			}
-
-			if ($best === null || $this->isLater(row: $row, than: $best) === true) {
+			if ($this->counts(row: $row, field: $field) === true && ($best === null || $this->isLater(row: $row, than: $best) === true)) {
 				$best = $row;
 			}
 		}
@@ -444,6 +440,19 @@ final class PayslipLineageService {
 
 		return ['id' => $best['id'], 'user' => $best['user'], 'at' => $best['at']];
 	}//end lastChange()
+
+	/**
+	 * Whether an audit row counts: before the cutoff and, when a field is
+	 * asked for, one that changed it.
+	 *
+	 * @param array<string, mixed> $row   The audit row.
+	 * @param string|null          $field Only rows that changed this field.
+	 *
+	 * @return bool
+	 */
+	private function counts(array $row, ?string $field): bool {
+		return $this->isAfterCutoff(at: $row['at']) === false && ($field === null || array_key_exists($field, $row['changed']) === true);
+	}//end counts()
 
 	/**
 	 * Whether an audit row is later than another: by time, then by id.

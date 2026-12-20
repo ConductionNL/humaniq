@@ -175,15 +175,28 @@ class UwvNotificationData {
 	public function coveringContract(array $contracts, string $onDate): ?array {
 		$found = null;
 		foreach ($contracts as $contract) {
-			$start = (string)($contract['startDate'] ?? '');
-			$end = trim((string)($contract['endDate'] ?? ''));
-			$runs = $start !== '' && $start <= $onDate && ($end === '' || $end >= $onDate);
-			if ($runs === true && ($found === null || $start > (string)$found['startDate'])) {
+			if (self::runsOn(contract: $contract, onDate: $onDate) === true
+				&& ($found === null || (string)$contract['startDate'] > (string)$found['startDate'])
+			) {
 				$found = $contract;
 			}
 		}
 
 		return $found;
 	}//end coveringContract()
+
+	/**
+	 * Whether the contract has started on the date and not ended before it.
+	 *
+	 * @param array<string, mixed> $contract The contract.
+	 * @param string               $onDate   ISO date.
+	 *
+	 * @return bool
+	 */
+	private static function runsOn(array $contract, string $onDate): bool {
+		$start = (string)($contract['startDate'] ?? '');
+		$end = trim((string)($contract['endDate'] ?? ''));
+		return $start !== '' && $start <= $onDate && ($end === '' || $end >= $onDate);
+	}//end runsOn()
 
 }//end class

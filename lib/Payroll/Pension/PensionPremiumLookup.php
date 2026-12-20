@@ -142,22 +142,43 @@ final class PensionPremiumLookup {
 	 * @return array<string, mixed>|null
 	 */
 	private static function inForce(array $rows, array $span): ?array {
-		[$fromKey, $untilKey, $day] = $span;
 		$found = null;
 		foreach ($rows as $row) {
-			$from = substr((string)($row[$fromKey] ?? ''), 0, 10);
-			$until = substr((string)($row[$untilKey] ?? ''), 0, 10);
-			if ($from === '' || $from > $day || ($until !== '' && $until < $day)) {
-				continue;
-			}
-
-			if ($found === null || $from > substr((string)($found[$fromKey] ?? ''), 0, 10)) {
+			if (self::runsOnDay(row: $row, span: $span) === true
+				&& ($found === null || self::dayOf($row[$span[0]] ?? '') > self::dayOf($found[$span[0]] ?? ''))
+			) {
 				$found = $row;
 			}
 		}
 
 		return $found;
 	}//end inForce()
+
+	/**
+	 * Whether the row started on or before the day and did not end before it.
+	 *
+	 * @param array<string, mixed>                   $row  The row.
+	 * @param array{0: string, 1: string, 2: string} $span The start field, the end field and the day.
+	 *
+	 * @return bool
+	 */
+	private static function runsOnDay(array $row, array $span): bool {
+		[$fromKey, $untilKey, $day] = $span;
+		$from = self::dayOf($row[$fromKey] ?? '');
+		$until = self::dayOf($row[$untilKey] ?? '');
+		return $from !== '' && $from <= $day && ($until === '' || $until >= $day);
+	}//end runsOnDay()
+
+	/**
+	 * A date value as `YYYY-MM-DD`.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return string
+	 */
+	private static function dayOf(mixed $value): string {
+		return substr((string)$value, 0, 10);
+	}//end dayOf()
 
 	/**
 	 * The participation factor, 1 when absent, clamped to 0..1.
