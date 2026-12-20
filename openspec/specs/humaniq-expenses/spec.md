@@ -29,7 +29,7 @@ service, listener, controller) MUST NOT be ported.
 - AND `submittedAt` MUST record the submission timestamp
 
 #### Scenario: An approved claim is reimbursed
-@e2e exclude covered by tests/Unit/Settings/ExpenseLifecycleDeclarationTest.php::testReimburseIsOnlyReachableFromApproved and tests/Unit/Service/PayrollExpenseFoldServiceTest.php::testApprovingTheRunMarksItsClaimsReimbursedOnce (reimbursedAt stamped) (phpunit): asserted from the declaration or the service, no browser needed
+@e2e exclude covered by tests/Unit/Settings/ExpenseLifecycleEdgesTest.php::testReimburseIsOnlyReachableFromApproved and tests/Unit/Service/PayrollExpenseFoldServiceTest.php::testApprovingTheRunMarksItsClaimsReimbursedOnce (reimbursedAt stamped) (phpunit): asserted from the declaration or the service, no browser needed
 
 - GIVEN an `Expense` in state `approved`
 - WHEN the `reimburse` transition is applied
