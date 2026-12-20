@@ -657,17 +657,31 @@ final class PackValidator {
 			return [];
 		}
 
-		$refs = $this->expressionRefs(node: $node);
-		foreach ($node as $key => $child) {
-			if ($key === '_note' || $key === 'expression') {
-				continue;
-			}
+		return array_merge($this->expressionRefs(node: $node), $this->childRefs(node: $node));
+	}//end collect()
 
-			$refs = array_merge($refs, $this->collect($child));
+	/**
+	 * The references the children of a spec node use; notes and the parsed
+	 * `expression` are skipped.
+	 *
+	 * @param array<int|string, mixed> $node The spec node.
+	 *
+	 * @return array<int, string>
+	 *
+	 * @throws DslException When an expression is malformed or too deep.
+	 *
+	 * @spec openspec/specs/jurisdiction-packs/spec.md#REQ-JP-005
+	 */
+	private function childRefs(array $node): array {
+		$refs = [];
+		foreach ($node as $key => $child) {
+			if ($key !== '_note' && $key !== 'expression') {
+				$refs = array_merge($refs, $this->collect($child));
+			}
 		}
 
 		return $refs;
-	}//end collect()
+	}//end childRefs()
 
 	/**
 	 * The references an `expr` step's expression reads; none for any other node.
@@ -814,12 +828,7 @@ final class PackValidator {
 			throw new DslException('Pack: ongeldige fixtureverwijzing "' . $name . '".');
 		}
 
-		$base = realpath(__DIR__ . '/../../tests/fixtures');
-		$path = realpath($base . '/' . $name);
-
-		if ($base === false || $path === false || str_starts_with($path, $base . '/') === false) {
-			throw new DslException('Pack: fixture "' . $name . '" niet gevonden.');
-		}
+		$path = self::fixturePath(name: $name);
 
 		$decoded = json_decode((string)file_get_contents($path), true);
 		if (is_array($decoded) === false || isset($decoded['input'], $decoded['expected']) === false) {
@@ -828,6 +837,28 @@ final class PackValidator {
 
 		return $decoded;
 	}//end fixture()
+
+	/**
+	 * The real path of a fixture inside the fixtures directory.
+	 *
+	 * @param string $name The fixture path.
+	 *
+	 * @return string
+	 *
+	 * @throws DslException When the fixture does not exist or resolves outside the fixtures directory.
+	 *
+	 * @spec openspec/specs/jurisdiction-packs/spec.md#REQ-JP-006
+	 */
+	private static function fixturePath(string $name): string {
+		$base = realpath(__DIR__ . '/../../tests/fixtures');
+		$path = realpath($base . '/' . $name);
+
+		if ($base === false || $path === false || str_starts_with($path, $base . '/') === false) {
+			throw new DslException('Pack: fixture "' . $name . '" niet gevonden.');
+		}
+
+		return $path;
+	}//end fixturePath()
 
 	/**
 	 * Build a `CalculationInput` from a fixture's `input` block.

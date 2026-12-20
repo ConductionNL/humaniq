@@ -74,13 +74,7 @@ class AllowanceRateResolver {
 			return $own;
 		}
 
-		$caoId = trim((string)($contract['cao'] ?? ''));
-		$leaf = null;
-		if ($caoId !== '') {
-			$cao = CaoRegistry::get($caoId);
-			$leaf = ($cao['allowances'] ?? null);
-		}
-
+		$leaf = self::caoAllowances(contract: $contract);
 		if (self::usable(leaf: $leaf) === false) {
 			return null;
 		}
@@ -89,6 +83,25 @@ class AllowanceRateResolver {
 
 		return self::percent(value: (is_array($entry) === true ? ($entry['pct'] ?? null) : $entry));
 	}//end rate()
+
+	/**
+	 * The allowances leaf of the contract's CAO, or null without a CAO.
+	 *
+	 * @param array<string, mixed> $contract The employment contract.
+	 *
+	 * @return mixed
+	 *
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-an-end-of-year-payment-shall-be-reserved-and-paid-when-a-rate-applies-req-rsp-003
+	 */
+	private static function caoAllowances(array $contract): mixed {
+		$caoId = trim((string)($contract['cao'] ?? ''));
+		if ($caoId === '') {
+			return null;
+		}
+
+		$cao = CaoRegistry::get($caoId);
+		return ($cao['allowances'] ?? null);
+	}//end caoAllowances()
 
 	/**
 	 * Whether a CAO leaf is confirmed: verified and not a placeholder.
