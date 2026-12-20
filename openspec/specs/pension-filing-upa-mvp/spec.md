@@ -170,6 +170,7 @@ Seed data SHALL provide approved runs and filings exercising the lifecycle and a
 `lib/Settings/register.d/hr-seed.json` gains two NL PayrollRun seeds in `approved` status (`payrollrun-2026-05`, `payrollrun-2026-06`, GL fields internally consistent so existing payroll checks stay green) and three PensionFiling seeds (verzonden+ontvangen-ok on 2026-05/abp; concept on 2026-06/abp; bevestigd overdue on 2026-05/spw), referencing the runs by slug exactly as Timesheet seeds reference employees. All identifiers are obvious placeholders (`ADM-001`, `UPA-000000000000`). `NlPensionFilingChecks` seeds no provider objects: a self-contained sample cannot carry a resolvable `payrollRunId` and would violate the fail-closed reference rule.
 
 #### Scenario: Idempotent seed
+@e2e exclude covered by tests/Unit/Settings/SeedIdempotencyTest.php::testThePensionRunsAndFilingsAreSeededOnce (with ::testNoSlugIsSeededTwiceForOneSchema) (phpunit): asserted from the declaration or the service, no browser needed
 - **WHEN** the register Repair import (and `occ humaniq:rules:seed-testdata`) runs twice
 - **THEN** the two runs and three filings exist exactly once
 

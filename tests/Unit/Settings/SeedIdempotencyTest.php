@@ -210,4 +210,49 @@ class SeedIdempotencyTest extends TestCase {
 
 		self::assertGreaterThan(0, $withIban);
 	}//end testSeededEmployeesCarryPlaceholderIbans()
+
+	/**
+	 * The example hierarchy's three units and three placements are seeded
+	 * once each, so a second import upserts them by slug.
+	 *
+	 * @spec openspec/specs/org-chart-basic/spec.md#REQ-ORG-008
+	 *
+	 * @return void
+	 */
+	public function testTheOrgHierarchyIsSeededOnce(): void {
+		$expected = [
+			'OrgUnit' => ['orgunit-directie', 'orgunit-consultancy', 'orgunit-backoffice'],
+			'OrgAssignment' => ['orgassignment-jansen-consultancy', 'orgassignment-devries-backoffice', 'orgassignment-bakker-consultancy'],
+		];
+		foreach ($expected as $schema => $slugs) {
+			foreach ($slugs as $slug) {
+				$found = $this->seedsWithSlug($slug);
+				self::assertCount(1, $found, $slug);
+				self::assertSame($schema, $found[0]['@self']['schema']);
+			}
+		}
+	}//end testTheOrgHierarchyIsSeededOnce()
+
+	/**
+	 * The two approved runs and the three pension filings are seeded once
+	 * each, so a second import upserts them by slug.
+	 *
+	 * @spec openspec/specs/pension-filing-upa-mvp/spec.md#REQ-PFU-007
+	 *
+	 * @return void
+	 */
+	public function testThePensionRunsAndFilingsAreSeededOnce(): void {
+		foreach (['payrollrun-2026-05', 'payrollrun-2026-06'] as $slug) {
+			$runs = $this->seedsWithSlug($slug);
+			self::assertCount(1, $runs, $slug);
+			self::assertSame('PayrollRun', $runs[0]['@self']['schema']);
+			self::assertSame('approved', $runs[0]['status']);
+		}
+
+		foreach (['pensionfiling-2026-05-abp', 'pensionfiling-2026-06-abp', 'pensionfiling-2026-05-spw'] as $slug) {
+			$filings = $this->seedsWithSlug($slug);
+			self::assertCount(1, $filings, $slug);
+			self::assertSame('PensionFiling', $filings[0]['@self']['schema']);
+		}
+	}//end testThePensionRunsAndFilingsAreSeededOnce()
 }//end class

@@ -168,6 +168,7 @@ Seed data SHALL provide the example hierarchy and one deliberately inconsistent 
 `lib/Settings/register.d/hr-seed.json` gains three OrgUnit seeds — `orgunit-directie` (root, `afdeling`, manager `employee-jansen`), `orgunit-consultancy` (`team`, parent `orgunit-directie`, costCenter `CC-100`, manager `employee-devries`), `orgunit-backoffice` (`afdeling`, parent `orgunit-directie`, costCenter `CC-200`, no manager) — and three OrgAssignment seeds referencing by slug (the Timesheet `employeeId` mechanism): `orgassignment-jansen-consultancy` (Consultant, from `2024-01-01`, open-ended), `orgassignment-devries-backoffice` (Officemanager, from `2025-03-01`, open-ended), and `orgassignment-bakker-consultancy` (Junior consultant) whose `endDate` (`2026-05-01`) deliberately precedes its `startDate` (`2026-06-01`) so the consistency rule fires on seed data. No seeded cycle (`nl-org-unit-cycle` stays green on seeds; its violating path is pinned by unit tests). All identifiers are obvious placeholders; the employee slugs are the ones hr-seed.json already uses.
 
 #### Scenario: Idempotent seed
+@e2e exclude covered by tests/Unit/Settings/SeedIdempotencyTest.php::testTheOrgHierarchyIsSeededOnce (with ::testNoSlugIsSeededTwiceForOneSchema) (phpunit): asserted from the declaration or the service, no browser needed
 - **WHEN** the register Repair import (and `occ humaniq:rules:seed-testdata`) runs twice
 - **THEN** the three units and three assignments exist exactly once
 
