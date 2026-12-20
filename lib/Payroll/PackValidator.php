@@ -643,13 +643,7 @@ final class PackValidator {
 			return [];
 		}
 
-		$refs = [];
-
-		if (($node['op'] ?? null) === 'expr' && is_string(($node['expression'] ?? null)) === true) {
-			$expr = $this->vocab->expr();
-			$refs = $expr->refsOf($expr->parse($node['expression']));
-		}
-
+		$refs = $this->expressionRefs(node: $node);
 		foreach ($node as $key => $child) {
 			if ($key === '_note' || $key === 'expression') {
 				continue;
@@ -660,6 +654,22 @@ final class PackValidator {
 
 		return $refs;
 	}//end collect()
+
+	/**
+	 * The references an `expr` step's expression reads; none for any other node.
+	 *
+	 * @param array<array-key, mixed> $node The node.
+	 *
+	 * @return list<string>
+	 */
+	private function expressionRefs(array $node): array {
+		if (($node['op'] ?? null) !== 'expr' || is_string(($node['expression'] ?? null)) === false) {
+			return [];
+		}
+
+		$expr = $this->vocab->expr();
+		return $expr->refsOf($expr->parse($node['expression']));
+	}//end expressionRefs()
 
 	/**
 	 * Gate 5 — the keystone. Execute every declared golden vector IN-PROCESS
