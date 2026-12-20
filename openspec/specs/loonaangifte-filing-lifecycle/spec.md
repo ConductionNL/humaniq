@@ -127,7 +127,6 @@ Seed data SHALL exercise every lifecycle state and both alert branches.
 `lib/Settings/register.d/hr-seed.json` gains the four filings from design.md (verzonden+ok, verzonden+geen response, bevestigd approaching, concept overdue), using placeholder identifiers only (loonheffingennummer `000000000L01`).
 
 #### Scenario: Idempotent seed
-@e2e exclude covered by tests/Unit/Settings/SeedIdempotencyTest.php::testTheFourFilingsAreSeededOnce and ::testNoSlugIsSeededTwiceForOneSchema (phpunit): the import upserts by slug, asserted from the declaration, no browser needed
+@e2e exclude covered by tests/Unit/Settings/SeedIdempotencyTest.php::testTheFourFilingsAreSeededOnce and ::testNoSlugIsSeededTwiceForOneSchema (phpunit): the import upserts by slug, asserted from the declaration, no browser needed and SeedIdempotencyTest::testEverySeedObjectCarriesASchemaAndASlug and ::testNoSlugIsSeededTwiceForOneSchema (the register Repair import finds each hr-seed.json filing by schema + slug) and RuleTestDataSeederGoldenTest::testSeedingTwiceWritesEveryObjectOnce (occ humaniq:rules:seed-testdata twice: no type gains a row, every second-run save is an update) (phpunit)
 - **WHEN** `occ humaniq:rules:seed-testdata` (or the register Repair import) runs twice
 - **THEN** the four filings exist exactly once
-@e2e exclude covered by SeedIdempotencyTest::testEverySeedObjectCarriesASchemaAndASlug and ::testNoSlugIsSeededTwiceForOneSchema (the register Repair import finds each hr-seed.json filing by schema + slug) and RuleTestDataSeederGoldenTest::testSeedingTwiceWritesEveryObjectOnce (occ humaniq:rules:seed-testdata twice: no type gains a row, every second-run save is an update) (phpunit)
