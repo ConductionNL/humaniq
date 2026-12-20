@@ -105,6 +105,29 @@ class EmployeeRelationsSeedTest extends TestCase {
 	}//end testEverySeededEmployeeIdResolvesToASeededEmployee()
 
 	/**
+	 * The Timesheet and Expense detail pages each carry a related widget that is not filtered down,
+	 * so the Employee behind the $ref employeeId is the object it lists.
+	 *
+	 * @param string $schemaName The referencing schema.
+	 *
+	 * @spec openspec/specs/humaniq-employee-relations/spec.md
+	 *
+	 * @return void
+	 */
+	#[DataProvider('referencingSchemas')]
+	public function testTheDetailPageCarriesAnUnfilteredRelatedWidget(string $schemaName): void {
+		$manifest = json_decode((string) file_get_contents(dirname(__DIR__, 3) . '/src/manifest.effective.json'), true, 512, JSON_THROW_ON_ERROR);
+		$pages    = array_values(array_filter($manifest['pages'], static fn (array $page): bool => $page['id'] === $schemaName . 'Detail'));
+		self::assertCount(1, $pages);
+
+		$related = array_values(array_filter($pages[0]['config']['widgets'], static fn (array $widget): bool => $widget['type'] === 'related'));
+		self::assertCount(1, $related);
+		self::assertArrayNotHasKey('exclude', $related[0]['content']);
+		self::assertArrayNotHasKey('include', $related[0]['content']);
+		self::assertSame('Employee', RegisterSchemaValidator::schema($schemaName)['properties']['employeeId']['$ref']);
+	}//end testTheDetailPageCarriesAnUnfilteredRelatedWidget()
+
+	/**
 	 * Recruiting-vacancies "Vacancy walks publish and close": publiceren takes a concept vacancy to
 	 * gepubliceerd with a client-writable publishedDate on the carrying write, sluiten takes it to gesloten,
 	 * and gesloten is terminal with no transition out of it.
