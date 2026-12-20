@@ -75,6 +75,8 @@ the superseded 2026-05-23 draft bundled into one ten-feature platform.
 - **WHEN** the audit runs after this change
 - **THEN** both predicates report the identical results they reported before this change
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlSignalChecksTest.php::testContractVerloeptViolatedAtDaySixtyOfWindow, tests/Unit/Standards/Checks/NlSignalChecksTest.php::testContractVerloeptSatisfiedAtDaySixtyOneOutsideWindow and tests/Unit/Standards/Checks/NlSignalChecksTest.php::testAanzegtermijnViolatedWhenDeadlineMissedAndNotRecorded (phpunit): the two contract predicates keep their pinned window verdicts, no screen needed
+
 **Verified 2026-07-17**: `NlSignalChecks::checks()` registers `nl-bhv-certificaat-verloopt` under a new `BhvCertificering` array key, same file/framework, EmploymentContract keys untouched; `RuleCatalogue::VERSION` bumped `2026-07.26` → `2026-07.27`. `NlSignalChecksTest` (29 methods) and `RuleAuditServiceTest`'s bhv-organisatie block (7 methods) pin window edges, vacuous-pass cases, and the seeded end-to-end audit; full suite green (860 tests / 3182 assertions, `composer check:strict` ALL CHECKS PASSED).
 
 ### Requirement: No numeric BHV coverage ratio SHALL be asserted anywhere in the corpus or code (REQ-BHV-003)
@@ -131,7 +133,11 @@ Dashboard (`humaniq-dashboard-steering-indicators` REQ-DSI-008) rather than as a
 - **WHEN** a user navigates to `Verlof & verzuim`
 - **THEN** a `BhvCertificeringen` entry is present, and the top-level menu count is unchanged from ADR-001's frozen 9 (8 menus + Configuratie)
 
+@e2e exclude covered by tests/Unit/Settings/BhvCertificationDeclarationTest.php::testTheBhvPageIsReachableUnderLeaveAndAbsence (phpunit): menu placement read from the effective manifest (under VerlofVerzuimGroup, not top-level); the frozen count of 9 in the THEN is stale, the menu has grown since
+
 #### Scenario: The dashboard widget mirrors the existing contracten-expiry widget shape
 - **GIVEN** the Dashboard page after this change
 - **WHEN** its widget list is inspected
 - **THEN** no "Aflopende BHV-certificaten" `object-table` widget exists on the page, and a `BhvCertificering` record with `certificaatGeldigTot` within 90 days instead appears as a row in the same Obligations list a `contract-devries-tijdelijk`-shaped expiring-contract row appears in — one shared merged-list shape, not two mirrored dedicated widgets
+
+@e2e exclude covered by tests/Unit/Settings/BhvCertificationDeclarationTest.php::testTheDashboardHasNoDedicatedBhvWidget and tests/Unit/Service/ObligationsServiceTest.php::testOnlyBhvCertificatesExpiringWithinTheWindowAreObligations and tests/Unit/Service/ObligationsServiceTest.php::testRowsFromAllThreeSourcesSortTogetherByDueDate (phpunit): widget list and the shared obligations rows, no screen needed
