@@ -236,7 +236,7 @@ class CaoComponentCalculator {
 
 		[$days, $from, $to] = [$window['days'], $window['from'], $window['to']];
 		if ($from > $to) {
-			return self::insideOvernight(days: $days, from: $from, to: $to, today: $today, yesterday: $yesterday, time: $time);
+			return self::insideOvernight(window: $window, minute: ['today' => $today, 'yesterday' => $yesterday, 'time' => $time]);
 		}
 
 		return in_array($today, $days, true) === true && $time >= $from && $time < $to;
@@ -256,17 +256,14 @@ class CaoComponentCalculator {
 	/**
 	 * Whether the minute falls in a window that runs past midnight.
 	 *
-	 * @param array<int, string> $days      The window's weekdays.
-	 * @param string             $from      The start, `HH:MM`.
-	 * @param string             $to        The end, `HH:MM`, on the next day.
-	 * @param string             $today     The minute's weekday.
-	 * @param string             $yesterday The weekday before.
-	 * @param string             $time      The minute, `HH:MM`.
+	 * @param array<string, mixed>  $window The window: its weekdays, its start `from` and its end `to` on the next day.
+	 * @param array<string, string> $minute The minute's weekday `today`, the weekday before `yesterday` and the time `time` (`HH:MM`).
 	 *
 	 * @return bool
 	 */
-	private static function insideOvernight(array $days, string $from, string $to, string $today, string $yesterday, string $time): bool {
-		return (in_array($today, $days, true) === true && $time >= $from) || (in_array($yesterday, $days, true) === true && $time < $to);
+	private static function insideOvernight(array $window, array $minute): bool {
+		return (in_array($minute['today'], $window['days'], true) === true && $minute['time'] >= $window['from'])
+			|| (in_array($minute['yesterday'], $window['days'], true) === true && $minute['time'] < $window['to']);
 	}//end insideOvernight()
 
 	/**

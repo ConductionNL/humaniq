@@ -220,7 +220,7 @@ class AgendaComposer implements AgendaComposerInterface {
 
 			$start = substr(trim((string)($request['startDate'] ?? '')), 0, 10);
 			$end = substr(trim((string)($request['endDate'] ?? '')), 0, 10);
-			if (self::overlapsWindow(start: $start, end: $end, window: $window) === true) {
+			if (self::overlapsWindow(span: [$start, $end], window: $window) === true) {
 				$entries[] = self::wholeDaysEntry(source: ['kind' => 'leave', 'subjectId' => $employeeId, 'label' => 'Verlof', 'sourceType' => 'LeaveRequest', 'sourceId' => trim((string)($request['id'] ?? ''))], days: [$start, $end]);
 			}
 		}
@@ -231,13 +231,13 @@ class AgendaComposer implements AgendaComposerInterface {
 	/**
 	 * Whether a dated span is complete and touches the window.
 	 *
-	 * @param string       $start  First day, `Y-m-d`, '' when unknown.
-	 * @param string       $end    Last day, `Y-m-d`, '' when unknown.
-	 * @param AgendaWindow $window The subject's employees and the first and last day.
+	 * @param array{0: string, 1: string} $span   First and last day, `Y-m-d`, '' when unknown.
+	 * @param AgendaWindow                $window The subject's employees and the first and last day.
 	 *
 	 * @return bool
 	 */
-	private static function overlapsWindow(string $start, string $end, AgendaWindow $window): bool {
+	private static function overlapsWindow(array $span, AgendaWindow $window): bool {
+		[$start, $end] = $span;
 		return ($start !== '' && $end !== '' && $start <= $window->to && $end >= $window->from);
 	}//end overlapsWindow()
 
