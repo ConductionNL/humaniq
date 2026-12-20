@@ -366,12 +366,31 @@ class AnalyticsService implements AnalyticsServiceInterface {
 		foreach ($periodKeys as $period) {
 			$series[] = [
 				'date' => $period,
-				'value' => $total[$period] <= 0.0 ? null : round((($billable[$period] / $total[$period]) * 100), 1),
+				'value' => self::percentOf(part: $billable[$period], total: $total[$period]),
 			];
 		}
 
 		return $series;
 	}//end billableRatioSeries()
+
+	/**
+	 * The part as a percentage of the total, to one decimal; null when there
+	 * is no total.
+	 *
+	 * @param float $part  The part.
+	 * @param float $total The total.
+	 *
+	 * @return float|null
+	 *
+	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md#REQ-DSI-002
+	 */
+	private static function percentOf(float $part, float $total): float|null {
+		if ($total <= 0.0) {
+			return null;
+		}
+
+		return round((($part / $total) * 100), 1);
+	}//end percentOf()
 
 	/**
 	 * Headcount-and-turnover series (REQ-DSI-003): active headcount at each
