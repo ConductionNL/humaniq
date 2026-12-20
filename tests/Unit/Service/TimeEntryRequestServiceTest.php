@@ -44,6 +44,21 @@ use RuntimeException;
 class TimeEntryRequestServiceTest extends TestCase {
 
 	/**
+	 * A caller-chosen entry id.
+	 *
+	 * @var string
+	 */
+	private const ENTRY_ID = '5b0c1f7e-3d2a-5c1b-9e8f-0a1b2c3d4e5f';
+
+	/**
+	 * An Employee id a sync already knows.
+	 *
+	 * @var string
+	 */
+	private const EMPLOYEE_ID = '7d1e2f3a-4b5c-5d6e-8f90-a1b2c3d4e5f6';
+
+
+	/**
 	 * The register door.
 	 *
 	 * @var RecordStoreInterface&MockObject
@@ -225,6 +240,215 @@ class TimeEntryRequestServiceTest extends TestCase {
 		$this->assertSame('te-1', $event->getResult()['entry']['id']);
 		$this->assertSame(2.5, $event->getResult()['entry']['hours']);
 	}//end testTheSameObjectIsBookedOnce()
+
+	/**
+	 * REQ-TEC-013: a new id creates the entry under that id, without the
+	 * per-object lookup, so several entries may share one host object.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/time-entry-request-upsert/specs/time-entry-capture/spec.md#Requirement:-A-sibling-app-MAY-name-the-id-of-its-entry-to-keep-it-in-step-(REQ-TEC-013)
+	 */
+	public function testANewIdCreatesTheEntryUnderIt(): void {
+		$this->people->method('findEmployeeByUserId')->willReturn(['id' => 'emp-1']);
+		$this->store->expects($this->never())->method('findFiltered');
+		$this->store->method('findObjectData')->with(self::ENTRY_ID, 'TimeEntry')->willReturn(null);
+		$this->store->expects($this->once())->method('save')
+			->with(
+				$this->callback(static fn (array $p): bool => $p['origin'] === 'migration' && $p['employeeId'] === 'emp-1' && $p['hours'] === 1.3333 && isset($p['id']) === false && isset($p['user']) === false),
+				'TimeEntry',
+				self::ENTRY_ID
+			)
+			->willReturn($this->entity(['date' => '2026-11-20', 'hours' => 2.5]));
+
+		$event = $this->booking(['id' => self::ENTRY_ID, 'origin' => 'migration', 'hours' => '1.3333']);
+		$this->service->book($event);
+
+		$this->assertNull($event->getRefusal());
+		$this->assertSame(['created' => true, 'updated' => false], array_intersect_key($event->getResult(), ['created' => 1, 'updated' => 1]));
+		$this->assertSame(self::ENTRY_ID, $event->getResult()['entry']['id']);
+	}//end testANewIdCreatesTheEntryUnderIt()
+
+	/**
+	 * REQ-TEC-013: a background sync names the Employee and the booking
+	 * details itself; a signed-in non-HR caller may not name an Employee.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/time-entry-request-upsert/specs/time-entry-capture/spec.md#Requirement:-A-sibling-app-MAY-name-the-id-of-its-entry-to-keep-it-in-step-(REQ-TEC-013)
+	 */
+	public function testASyncNamesTheEmployeeAndTheDetails(): void {
+		$this->people->expects($this->never())->method('findEmployeeByUserId');
+		$this->store->method('findObjectData')->willReturn(null);
+		$this->store->expects($this->once())->method('save')
+			->with(
+				$this->callback(static fn (array $p): bool => $p['employeeId'] === self::EMPLOYEE_ID && $p['billable'] === false && $p['projectId'] === self::EMPLOYEE_ID && $p['allocationKey'] === 'ACC-1' && $p['sourceStatus'] === 'active'),
+				'TimeEntry',
+				self::ENTRY_ID
+			)
+			->willReturn($this->entity([]));
+
+		$request = [
+			'user' => null,
+			'employeeId' => self::EMPLOYEE_ID,
+			'id' => self::ENTRY_ID,
+			'origin' => 'migration',
+			'billable' => false,
+			'projectId' => self::EMPLOYEE_ID,
+			'allocationKey' => 'ACC-1',
+			'sourceStatus' => 'active',
+		];
+		$event = $this->booking($request);
+		$this->service->book($event);
+		$this->assertNull($event->getRefusal());
+
+		$this->signIn('bob');
+		$this->roles->method('isHr')->willReturn(false);
+		$signedIn = $this->booking($request);
+		$this->service->book($signedIn);
+		$this->assertSame('not-allowed', $signedIn->getRefusal()['code']);
+	}//end testASyncNamesTheEmployeeAndTheDetails()
+
+	/**
+	 * REQ-TEC-016: an id with only a source status marks the stored entry and
+	 * changes nothing else; marking it again saves nothing.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/time-entry-request-upsert/specs/time-entry-capture/spec.md#Requirement:-A-sync-MAY-mark-an-entry-by-its-id-alone-(REQ-TEC-016)
+	 */
+	public function testAnIdAloneMarksTheEntry(): void {
+		$stored = ['@self' => ['id' => self::ENTRY_ID], 'date' => '2026-11-20', 'hours' => '2.5', 'origin' => 'migration', 'timesheetId' => 'ts-1'];
+		$this->store->method('findObjectData')->willReturnOnConsecutiveCalls($stored, $stored + ['sourceStatus' => 'removed-in-tempo'], null);
+		$this->store->expects($this->once())->method('save')
+			->with(['date' => '2026-11-20', 'hours' => '2.5', 'origin' => 'migration', 'timesheetId' => 'ts-1', 'sourceStatus' => 'removed-in-tempo'], 'TimeEntry', self::ENTRY_ID)
+			->willReturn($this->entity(['id' => self::ENTRY_ID]));
+		$this->people->expects($this->never())->method('findEmployeeByUserId');
+
+		$mark = ['id' => self::ENTRY_ID, 'sourceStatus' => 'removed-in-tempo'];
+		$first = new TimeEntryRequestedEvent('integriq', $mark);
+		$this->service->book($first);
+		$this->assertTrue($first->getResult()['updated']);
+
+		$again = new TimeEntryRequestedEvent('integriq', $mark);
+		$this->service->book($again);
+		$this->assertFalse($again->getResult()['updated']);
+
+		$unknown = new TimeEntryRequestedEvent('integriq', $mark);
+		$this->service->book($unknown);
+		$this->assertSame('not-allowed', $unknown->getRefusal()['code']);
+	}//end testAnIdAloneMarksTheEntry()
+
+	/**
+	 * REQ-TEC-016: a mark with an unknown status, or from a signed-in user who
+	 * is not HR, is refused before anything is read.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/time-entry-request-upsert/specs/time-entry-capture/spec.md#Requirement:-A-sync-MAY-mark-an-entry-by-its-id-alone-(REQ-TEC-016)
+	 */
+	public function testABadOrForeignMarkIsRefused(): void {
+		$this->store->expects($this->never())->method('findObjectData');
+		$this->store->expects($this->never())->method('save');
+
+		$bad = new TimeEntryRequestedEvent('integriq', ['id' => self::ENTRY_ID, 'sourceStatus' => 'gone']);
+		$this->service->book($bad);
+		$this->assertSame('invalid-request', $bad->getRefusal()['code']);
+
+		$this->signIn('bob');
+		$this->roles->method('isHr')->willReturn(false);
+		$foreign = new TimeEntryRequestedEvent('integriq', ['id' => self::ENTRY_ID, 'sourceStatus' => 'removed-in-tempo']);
+		$this->service->book($foreign);
+		$this->assertSame('not-allowed', $foreign->getRefusal()['code']);
+	}//end testABadOrForeignMarkIsRefused()
+
+	/**
+	 * REQ-TEC-013: a save the stamping listener refuses, or one that fails,
+	 * becomes a refusal of the command.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/time-entry-request-upsert/specs/time-entry-capture/spec.md#Requirement:-A-sibling-app-MAY-name-the-id-of-its-entry-to-keep-it-in-step-(REQ-TEC-013)
+	 */
+	public function testAFailedKeepInStepSaveIsRefused(): void {
+		$this->people->method('findEmployeeByUserId')->willReturn(['id' => 'emp-1']);
+		$this->store->method('findObjectData')->willReturn(null);
+		$this->store->method('save')->willReturnOnConsecutiveCalls(
+			$this->throwException(new HoursWriteRefusedException('De periode is goedgekeurd.')),
+			$this->throwException(new RuntimeException('database down'))
+		);
+
+		$locked = $this->booking(['id' => self::ENTRY_ID, 'origin' => 'migration']);
+		$this->service->book($locked);
+		$this->assertSame(['code' => 'refused', 'reason' => 'De periode is goedgekeurd.'], array_intersect_key($locked->getRefusal(), ['code' => 1, 'reason' => 1]));
+
+		$down = $this->booking(['id' => self::ENTRY_ID, 'origin' => 'migration']);
+		$this->service->book($down);
+		$this->assertSame('unavailable', $down->getRefusal()['code']);
+	}//end testAFailedKeepInStepSaveIsRefused()
+
+	/**
+	 * REQ-TEC-013: a known id is updated with the request over the stored
+	 * fields; the same request again changes nothing.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/time-entry-request-upsert/specs/time-entry-capture/spec.md#Requirement:-A-sibling-app-MAY-name-the-id-of-its-entry-to-keep-it-in-step-(REQ-TEC-013)
+	 */
+	public function testAKnownIdIsUpdatedOnlyWhenItChanged(): void {
+		$stored = [
+			'@self' => ['id' => self::ENTRY_ID],
+			'date' => '2026-11-20',
+			'hours' => '2.5',
+			'description' => 'Intake call',
+			'origin' => 'migration',
+			'domainObjectType' => 'pipelinq:billingTimeEntry',
+			'domainObjectRef' => 'line-1',
+			'employeeId' => 'emp-1',
+			'timesheetId' => 'ts-1',
+		];
+		$this->people->method('findEmployeeByUserId')->willReturn(['id' => 'emp-1']);
+		$this->store->method('findObjectData')->willReturn($stored);
+		$this->store->expects($this->once())->method('save')
+			->with(
+				$this->callback(static fn (array $p): bool => $p['hours'] === 3.0 && $p['timesheetId'] === 'ts-1' && isset($p['@self']) === false),
+				'TimeEntry',
+				self::ENTRY_ID
+			)
+			->willReturn($this->entity(['id' => self::ENTRY_ID, 'hours' => 3.0]));
+
+		$same = $this->booking(['id' => self::ENTRY_ID, 'origin' => 'migration']);
+		$this->service->book($same);
+		$this->assertSame(['created' => false, 'updated' => false], array_intersect_key($same->getResult(), ['created' => 1, 'updated' => 1]));
+
+		$changed = $this->booking(['id' => self::ENTRY_ID, 'origin' => 'migration', 'hours' => 3]);
+		$this->service->book($changed);
+		$this->assertSame(['created' => false, 'updated' => true], array_intersect_key($changed->getResult(), ['created' => 1, 'updated' => 1]));
+	}//end testAKnownIdIsUpdatedOnlyWhenItChanged()
+
+	/**
+	 * REQ-TEC-013: an entry typed by hand cannot be taken over by its id, and
+	 * an id or source status of the wrong shape is refused unread.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/time-entry-request-upsert/specs/time-entry-capture/spec.md#Requirement:-Only-an-entry-an-app-booked-can-be-kept-in-step-by-its-id-(REQ-TEC-014)
+	 */
+	public function testAHandTypedEntryAndBadShapesAreRefused(): void {
+		$this->people->method('findEmployeeByUserId')->willReturn(['id' => 'emp-1']);
+		$this->store->method('findObjectData')->willReturn(['@self' => ['id' => self::ENTRY_ID], 'origin' => 'manual', 'hours' => '1']);
+		$this->store->expects($this->never())->method('save');
+
+		$handTyped = $this->booking(['id' => self::ENTRY_ID]);
+		$this->service->book($handTyped);
+		$this->assertSame('not-allowed', $handTyped->getRefusal()['code']);
+
+		foreach ([['id' => 'not-a-uuid'], ['sourceStatus' => 'gone'], ['employeeId' => 'emp-1'], ['billable' => 'yes']] as $bad) {
+			$event = $this->booking($bad);
+			$this->service->book($event);
+			$this->assertSame('invalid-request', $event->getRefusal()['code']);
+		}
+	}//end testAHandTypedEntryAndBadShapesAreRefused()
 
 	/**
 	 * Every invalid shape is refused before anything is read or saved.
