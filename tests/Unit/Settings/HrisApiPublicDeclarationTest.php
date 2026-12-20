@@ -75,7 +75,53 @@ class HrisApiPublicDeclarationTest extends TestCase {
 		foreach (['apiKey', 'token', 'secret', 'scopes', 'rateLimit'] as $credentialField) {
 			self::assertArrayNotHasKey($credentialField, $account['properties']);
 		}
+
+		// A withdrawn record changes nothing: the schema says the real access is the app password and RBAC.
+		self::assertSame(['actief', 'ingetrokken'], $account['properties']['status']['enum']);
+		self::assertStringContainsString('you still have to revoke the actual access', $account['properties']['status']['description']);
+		self::assertStringContainsString('OpenRegister\'s own RBAC configuration and the Nextcloud app password', $account['description']);
+		// And no humaniq code reads the catalog, so nothing in the request path consults its status.
+		$lib = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(dirname(__DIR__, 3) . '/lib'));
+		foreach ($lib as $file) {
+			if ($file->isFile() === true && $file->getExtension() === 'php') {
+				self::assertStringNotContainsString('IntegrationAccount', (string)file_get_contents($file->getPathname()), $file->getPathname());
+			}
+		}
 	}//end testTheCatalogDoesNotGateTheApi()
+
+	/**
+	 * The seeded example stays inside the recommended subset, and the README asks
+	 * any wider grant to state its reason in purpose.
+	 *
+	 * @return void
+	 */
+	public function testAWiderGrantIsDocumentedNotSilentlyAllowed(): void {
+		$seed = null;
+		$raw  = json_decode((string)file_get_contents(dirname(__DIR__, 3) . '/lib/Settings/register.d/hr-seed.json'), true, 512, JSON_THROW_ON_ERROR);
+		$walk = function (array $node) use (&$walk, &$seed): void {
+			if (($node['@self']['schema'] ?? null) === 'IntegrationAccount') {
+				$seed = $node;
+				return;
+			}
+
+			foreach ($node as $child) {
+				if (is_array($child) === true) {
+					$walk($child);
+				}
+			}
+		};
+		$walk($raw);
+		self::assertNotNull($seed);
+
+		$recommended = ['Vacancy', 'OrgUnit', 'Asset', 'AssetAssignment', 'Timesheet', 'Expense'];
+		self::assertSame(['Vacancy', 'OrgUnit'], $seed['grantedSchemas']);
+		self::assertSame([], array_values(array_diff($seed['grantedSchemas'], $recommended)));
+		self::assertNotSame('', trim((string)$seed['purpose']));
+
+		$readme = $this->readme();
+		self::assertStringContainsString('`Vacancy`, `OrgUnit`, `Asset`, `AssetAssignment`, `Timesheet`, `Expense`', $readme);
+		self::assertStringContainsString('documented reason recorded in `IntegrationAccount.purpose`', str_replace("\n", ' ', $readme));
+	}//end testAWiderGrantIsDocumentedNotSilentlyAllowed()
 
 	/**
 	 * The README names Nextcloud app passwords as the credential and ships no humaniq key.

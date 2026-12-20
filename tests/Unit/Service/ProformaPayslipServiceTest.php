@@ -104,8 +104,8 @@ class ProformaPayslipServiceTest extends TestCase {
 
 		$this->assertSame(1900.0, $breakdown['grossPay']);
 
-		// The scaled wage runs the same chain: its breakdown is that of a
-		// full-time €1.900 wit monthly wage on nl-2026.
+		// The rest is exactly the breakdown of a full-time €1.900 wage: a
+		// scaled gross through the same chain, no part-time tax logic.
 		$fullTime1900 = $service->simulate(
 			[
 				'gross' => 1900,
@@ -117,8 +117,8 @@ class ProformaPayslipServiceTest extends TestCase {
 				'whk' => 1.52,
 			]
 		);
-		foreach (['loonheffing', 'arbeidskorting', 'volksverzekeringen', 'werknemersverzekeringen', 'nettoPay'] as $key) {
-			$this->assertSame($fullTime1900[$key], $breakdown[$key], $key.' must equal the €1.900 full-time breakdown.');
+		foreach (['loonheffing', 'arbeidskorting', 'volksverzekeringen', 'zvw', 'werknemersverzekeringen', 'employerCharges', 'vakantiegeldReserved', 'nettoPay'] as $component) {
+			$this->assertSame($fullTime1900[$component], $breakdown[$component], $component);
 		}
 
 	}//end testParttimeFactorScalesGrossBeforeTheSameChain()

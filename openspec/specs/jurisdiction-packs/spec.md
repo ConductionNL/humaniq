@@ -109,6 +109,7 @@ Every step SHALL declare exactly one incidence: `reduces-net` (subtracted from g
 The interpreter SHALL derive net as `gross - sum(step.amount where incidence == 'reduces-net')` and employer charges as `sum(step.amount where incidence == 'employer-cost')`. A pack SHALL NOT declare a net step, and the interpreter SHALL NOT contain any jurisdiction-specific net rule. The Dutch property that employer charges never reduce net SHALL therefore hold as a consequence of NL's employer steps declaring `employer-cost`, not as interpreter logic.
 
 #### Scenario: NL net emerges from the incidence fold
+@e2e exclude covered by tests/Unit/Payroll/NlPackAnchorTest.php::testNlNetEmergesFromTheIncidenceFold (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** the NL anchor chain where `loonheffing` (71883 cents) is the only `reduces-net` step and zvw/awf/aof/wko/whk are all `employer-cost`
 - **WHEN** the interpreter folds incidence over a gross of 380000 cents
 - **THEN** net is 308117 cents (EUR 3.081,17), identical to `PayrollCalculator` Step 10 at HEAD
@@ -150,6 +151,7 @@ The AOW-age switch, the groen table-set switch, the `loonheffingskortingToegepas
 @e2e exclude covered by tests/Unit/Payroll/PayrollCalculatorTest.php::testDgaAnchorZeroesWerknemersverzekeringenAndLeavesNettoUnchanged (phpunit): a pure payroll computation with no screen of its own
 
 #### Scenario: The AOW-age switch is a table-set selection
+@e2e exclude covered by tests/Unit/Payroll/NlPackTest.php::testTheAowAgeSwitchIsATableSetSelection and ::testTheBundledNlPackPassesEveryUploadGateIncludingItsNineGoldenVectors (phpunit): the aow binding is ageReached at month granularity on @table.aow.leeftijdJaren, schijvenSet is a match on it, and the aow-age vector (291,42 / 3.508,58) runs through the upload gate
 - **GIVEN** an employee born 1959-03-15 in period 2026-06 with the tables' AOW-leeftijd of 67
 - **WHEN** the `aow` binding evaluates `ageReached` at month granularity and the `schijvenSet` binding matches on it
 - **THEN** the AOW bracket set and AOW korting columns are selected by data, not by an interpreter branch
@@ -220,6 +222,7 @@ Re-expressing NL as a pack SHALL reproduce all 9 existing golden fixtures under 
 `PayrollCalculator`'s public contract SHALL remain green and unchanged: `calculate(CalculationInput, TaxTables): CalculationResult` keeps its signature, `CalculationResult` keeps its 18 fields, and `PayrollRunService` is unchanged except for pack resolution. `tests/Unit/Payroll/PayrollCalculatorTest.php` and `tests/Unit/Payroll/BalancingInvariantTest.php` SHALL pass UNMODIFIED — needing to edit either to make the migration pass SHALL be treated as drift and SHALL fail the change. `SickPayCalculator` is out of pack scope and SHALL be provably untouched, with `tests/fixtures/sick-pay-2026/anchor.json` still green. This is a behaviour-identical migration, not a rewrite with drift.
 
 #### Scenario: The anchor contract survives the migration digit-for-digit
+@e2e exclude covered by tests/Unit/Payroll/NlPackAnchorTest.php::testTheAnchorContractSurvivesDigitForDigit (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** EUR 3.800,00 wit, korting toegepast, below AOW, period 2026-02, awf low, aof laag, whk 1,52
 - **WHEN** `calculate()` runs through the NL pack and the interpreter
 - **THEN** loonheffing is EUR 718,83, arbeidskorting EUR 473,75, volksverzekeringen EUR 470,86, zvw EUR 231,80, werknemersverzekeringen EUR 419,14, employerCharges EUR 650,94, vakantiegeldReserved EUR 304,00 and nettoPay EUR 3.081,17
@@ -242,6 +245,7 @@ Re-expressing NL as a pack SHALL reproduce all 9 existing golden fixtures under 
 @e2e exclude covered by tests/Unit/Payroll/BalancingInvariantTest.php::testNetEquationHoldsCentsExactAcrossAllFixtures and tests/Unit/Payroll/NlPackTest.php::testLoonheffingIsTheOnlyStepThatReducesNet (phpunit): a pure payroll computation with no screen of its own
 
 #### Scenario: Sick pay is out of scope and provably undisturbed
+@e2e exclude covered by tests/Unit/Payroll/PayrollSickPayCalculatorTest.php::testAnchorFixtureReproducesExpectedFiguresExactly and tests/Unit/Payroll/Dsl/PackBoundaryTest.php::testNoPackTakesPartInASickPayCalculation (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** `tests/fixtures/sick-pay-2026/anchor.json` and the unchanged `SickPayCalculator`
 - **WHEN** the sick-pay suite runs after the migration
 - **THEN** doorbetaaldLoon is EUR 2.660,00 and payableGross EUR 2.660,00, unchanged
@@ -260,6 +264,7 @@ The interpreter SHALL perform no IO, no network access and no clock reads during
 - **THEN** the upload is rejected and the error names the depth bound that was exceeded
 
 #### Scenario: Evaluation cannot reach the network or the clock
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/Dsl/PackBoundaryTest.php (testTheInterpreterReadsNoClockNetworkOrFile, testNoDateTimeIsBuiltFromTheClock, testTheOnlyExternalDataAreTheInjectedTablesAndInputs) and tests/Unit/Payroll/Dsl/PredicateEvaluatorTest.php (testNoDateIsResolvedAgainstTheClock) (phpunit)
 - **GIVEN** any validated pack
 - **WHEN** the interpreter evaluates its chain
 - **THEN** no IO, network call or clock read occurs

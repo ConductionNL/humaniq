@@ -27,6 +27,7 @@ Close the MVP gap the `Application.aanbieden` transition's own docblock names ("
 - **THEN** `Application` validates at v0.3.0 and an object with `offerLetterFileId: null, offerSigningRequestId: null, offerSigningStatus: null` validates
 
 #### Scenario: Existing Applications are unaffected
+@e2e exclude covered by tests/Unit/Settings/EmployeeRelationsSeedTest.php::testTheExistingApplicationsStillValidateWithNullOfferFields (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** the three seeded Applications from `recruiting-ats-basic` (`application-voorbeeld-nieuw`/`-afgewezen`/`-aangenomen`)
 - **WHEN** the register import runs after this change
 - **THEN** all three still validate with the three new fields defaulting to null, and no existing field or transition is altered
@@ -131,11 +132,10 @@ Both `requestSignature()` and `syncSignatureStatus()` SHALL treat an uninstalled
 Neither `requestSignature()` nor `syncSignatureStatus(?string $applicationId=null): array` SHALL write `Application.status` or invoke the `aannemen` lifecycle transition, regardless of the observed `offerSigningStatus` — including `COMPLETED`. `syncSignatureStatus()` SHALL be a read-only poll: for each target Application it SHALL call `SigningService::getRequest($requestId)` (no authenticated session required — read-only, unlike the write methods) and write ONLY the returned `status` onto `offerSigningStatus`; a `getRequest()` failure (e.g. not-found) SHALL be logged and leave the Application's fields unchanged rather than throwing. Hiring stays an explicit, separate HR action.
 
 #### Scenario: Completed signature does not auto-hire
+@e2e exclude covered by OfferEsignServiceTest::testSyncSignatureStatusNeverAdvancesApplicationStatusEvenOnCompleted (phpunit)
 - **GIVEN** an Application in status `aanbod` with `offerSigningRequestId` set
 - **WHEN** `syncSignatureStatus()` observes the docudesk request has reached `COMPLETED`
 - **THEN** `Application.offerSigningStatus` becomes `COMPLETED` but `Application.status` remains `aanbod` — no `aannemen` transition is executed
-
-@e2e exclude covered by tests/Unit/Service/OfferEsignServiceTest.php::testSyncSignatureStatusNeverAdvancesApplicationStatusEvenOnCompleted (phpunit): a service with no screen of its own
 
 #### Scenario: Sync is read-only and CLI-safe
 - **GIVEN** `humaniq:offer:sync-signature` invoked from a genuine `occ` CLI process with no Nextcloud user session
@@ -165,6 +165,7 @@ Neither `requestSignature()` nor `syncSignatureStatus(?string $applicationId=nul
 - **THEN** the response is HTTP 400 and no docudesk call is made
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey; the request-offer-signature api-call action on ApplicationDetail checked in src/manifest.effective.json
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0 and the `request-offer-signature` action is present on `ApplicationDetail`
 
@@ -180,6 +181,7 @@ Neither `requestSignature()` nor `syncSignatureStatus(?string $applicationId=nul
 - **THEN** `application-voorbeeld-aanbod` exists exactly once, and the three pre-existing seeded Applications are unchanged
 
 #### Scenario: Seed is ready for the new action
+@e2e exclude covered by tests/Unit/Settings/EmployeeRelationsSeedTest.php::testTheOfferSeedIsReadyForASignatureRequest (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a fresh import of the seed data
 - **WHEN** `occ humaniq:offer:request-signature --application application-voorbeeld-aanbod` is run with docudesk installed and a resolvable `aanbiedingsbrief` template
 - **THEN** the outcome is neither `usage-error` (the seed is correctly in status `aanbod`) nor blocked by stale idempotency state (all three new fields start null)

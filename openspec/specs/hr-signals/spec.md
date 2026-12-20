@@ -86,6 +86,7 @@ scope.
 `EmploymentContract` (`lib/Settings/register.d/hr-objects.json`) SHALL gain the nullable property `aanzegdOn` (string, format date, title and description present per the gate-28 discipline; the description SHALL name BW 7:668 lid 1 and the one-month deadline). The schema version SHALL bump 0.1.0 → 0.2.0 and the register `info.version` (`lib/Settings/humaniq_register.json`) SHALL bump (bumped `0.6.0` → `0.7.0` — recent merges had already advanced the register past the design's assumed `0.5.0` start). No lifecycle, boolean flag, or workflow SHALL accompany the field — it records the fact needed by REQ-SIG-002, nothing more.
 
 #### Scenario: Field validates after re-import
+@e2e exclude covered by DocumentSchemasDeclarationTest::testTheAanzegdOnFieldIsAnOptionalNullableDate (phpunit)
 
 - GIVEN the register import runs on the bumped fragment
 - WHEN an `EmploymentContract` is written with `aanzegdOn: "2026-06-25"`
@@ -96,6 +97,7 @@ scope.
 A NEW provider `lib/Standards/Checks/NlSignalChecks.php` SHALL register both predicates under object type `EmploymentContract` (RuleEngine merges providers per type additively, so the existing `NlPayrollChecks`/`NlDocumentChecks` contract checks are unaffected). The successor check SHALL be cross-object via a new `RuleAuditService::buildSignalsContext()` wired into `audit()`: `$context['signals']['contractsByEmployeeId']` maps each `employeeId` to the FULL list of its contracts (`{id, type, startDate, endDate}`) — a new index, because the existing `related.EmploymentContract.byEmployeeId` keeps only the last-loaded contract and cannot see siblings. The index SHALL degrade to empty when the schema is absent, and the predicates SHALL stay pure `fn(array $o, array $context): bool` using the `new \DateTimeImmutable('today')` time convention.
 
 #### Scenario: Provider is auto-discovered and coverage rises
+@e2e exclude covered by tests/Unit/Service/RuleAuditServiceTest.php::testTheSignalProviderIsDiscoveredAndCountedInTheAuditHeader (phpunit): the audit header reads RuleCatalogue::VERSION and counts the enforceable rules, which include nl-signaal-contract-verloopt and nl-aanzegtermijn-bewaking
 
 - GIVEN the new provider and corpus rows
 - WHEN `occ humaniq:rules:audit` prints its coverage header
@@ -151,6 +153,7 @@ SHALL show on the Dashboard obligations list beside expiring contracts.
 Rows: `ppl-contract-expiry-signal` (humaniq matrix).
 
 #### Scenario: A probation period ends next week
+@e2e exclude covered by tests/Unit/Standards/Checks/NlSignalChecksTest.php::testProeftijdEindigtIsRaisedOnlyWithinFourteenDays and tests/Unit/Service/ObligationsServiceTest.php::testAProbationPeriodEndingWithinFourteenDaysIsAnObligation (phpunit): the check raises the signal 10 days out, and the obligations list carries it with the date
 
 - **GIVEN** a contract whose `proeftijdEndDate` is 10 days from today
 - **WHEN** `occ humaniq:rules:audit` runs

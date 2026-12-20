@@ -43,11 +43,13 @@ out of scope.
 `lib/Settings/register.d/hr-onboarding.json` (existing fragment, `x-humaniq-fragment: hr-onboarding`) SHALL gain a second schema **`Offboarding`** as a sibling of `Onboarding` (slug `Offboarding`, icon `AccountMinus`, version `0.1.0`, `x-schema-org: schema:Action`) with properties: `employeeId` (string, format uuid, `$ref: Employee`), `lastWorkingDay` (string, format date), `reason` (enum `opzegging-werknemer|opzegging-werkgever|einde-contract|pensioen|overlijden|vso`), `status` (enum `aangekondigd|afronding_gepland|eindafrekening_gereed|afgerond|geannuleerd`, default `aangekondigd`), `exitGesprekDone` (string, format date, nullable), checklist booleans `assetsIngeleverd`, `toegangIngetrokken`, `verlofsaldoUitbetaald`, `vakantiegeldAfgerekend`, `getuigschriftVerstrekt` (all default false), `transitievergoedingBedrag` (number, nullable), `notes` (string, nullable). `required: [employeeId, lastWorkingDay, reason, status]`. The existing register Repair import picks the extended fragment up without code changes.
 
 #### Scenario: Schema validates a complete case
+@e2e exclude covered by OffboardingLifecycleDeclarationTest::testACompleteCaseValidatesWithItsDefaults (phpunit)
 - **GIVEN** the imported hrmq register
 - **WHEN** an object `{employeeId: "00000000-0000-0000-0000-000000000000", lastWorkingDay: "2026-09-30", reason: "opzegging-werknemer"}` is created
 - **THEN** creation succeeds with `status` defaulted to `aangekondigd` and the five checklist/eindafrekening booleans defaulted to `false`
 
 #### Scenario: Unknown reason rejected
+@e2e exclude covered by OffboardingLifecycleDeclarationTest::testAnUnknownReasonIsRejected (phpunit)
 - **WHEN** an object is written with `reason: "not-a-reason"`
 - **THEN** OpenRegister schema validation rejects it (enum mismatch)
 
@@ -146,10 +148,9 @@ New auto-discovered provider `lib/Standards/Checks/NlOffboardingChecks.php` (imp
 `src/manifest.json` SHALL gain (a) an `Offboardings` child (`label: "Offboardings"`, icon `AccountMinusOutline`) appended to the **existing** `OnboardingAtsGroup` — the group tuple `{id: OnboardingAtsGroup, label: "Onboarding & ATS", icon: AccountPlus, order: 106}` stays byte-identical; (b) an `Offboardings` index page (route `/offboardings`, register `hrmq`, schema `Offboarding`) with columns `employeeId`, `reason`, `status`, `lastWorkingDay`, filters `status` and `reason`, default sort `lastWorkingDay` descending; (c) an `OffboardingDetail` detail page (route `/offboardings/:id`) with a "Case" `data` widget (excluding `employeeId`, the checklist/eindafrekening fields and `notes`), a "Checklist" `data` widget (include: `exitGesprekDone`, `assetsIngeleverd`, `toegangIngetrokken`), an "Eindafrekening" `data` widget (include: `verlofsaldoUitbetaald`, `vakantiegeldAfgerekend`, `transitievergoedingBedrag`, `getuigschriftVerstrekt`, `notes`) — the OnboardingDetail grouped-data pattern — a `related` widget (the `$ref` Employee resolves there), a files widget for VSO/getuigschrift artefacts (`type: integration`, `integrationId: files`), a `lifecycleActions` block exposing Afronding plannen / Eindafrekening gereedmelden / Afronden / Annuleren (exactly the REQ-OFB-002 edges, no invented ones), and an audit-history sidebar tab. `src/icons.js` SHALL register `AccountMinus` and `AccountMinusOutline`. The manifest validates (`npm run check:manifest`).
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0
-
-@e2e exclude covered by tests/validate-manifest.js (node): the npm run check:manifest gate validates the effective manifest against the app-manifest-v2 schema and exits 0
 
 #### Scenario: Detail page drives the lifecycle
 - **GIVEN** a case in status `aangekondigd` opened on `OffboardingDetail`

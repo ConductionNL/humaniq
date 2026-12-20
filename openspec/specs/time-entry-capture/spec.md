@@ -62,6 +62,7 @@ migration, and both shapes answer "which day?" identically for the timesheet gra
 cost-centre lookup.
 
 #### Scenario: A worker logs and submits hours for approval
+@e2e exclude covered by TimeEntryStampListenerTest::testSelfServiceCreateStampsEverything (hours 8.0) and ::testAClockedBookingIsStampedWithItsDay (date 2026-05-04) (phpunit)
 
 - **GIVEN** an employee with a linked Nextcloud account
 - **WHEN** they book a TimeEntry with `startedAt` 2026-05-04T09:00Z, `endedAt` 2026-05-04T17:30Z
@@ -78,13 +79,13 @@ cost-centre lookup.
   contract)
 
 #### Scenario: An impossible time span is refused
-
-@e2e exclude covered by tests/Unit/Listener/TimeEntryStampListenerTest.php::testImpossibleSpansAreRefused (phpunit): the write listener stops the event with a message, no screen of its own
+@e2e exclude covered by TimeEntryStampListenerTest::testImpossibleSpansAreRefused (the creating event is stopped with a structured message, so nothing is persisted) (phpunit)
 
 - **WHEN** a TimeEntry is written whose `endedAt` is not after its `startedAt`
 - **THEN** the write is refused with a structured 422 and no object is persisted
 
 #### Scenario: A duration is booked to a day
+@e2e exclude covered by TimeEntryStampListenerTest::testADayBookingIsAcceptedWithoutClockTimes (phpunit)
 
 - **GIVEN** an employee with a linked Nextcloud account
 - **WHEN** they book a TimeEntry with `date` 2026-05-04 and `hours` 6.5, and no clock times
@@ -98,8 +99,7 @@ cost-centre lookup.
 - **THEN** it is refused with a structured error naming the missing date
 
 #### Scenario: An impossible day booking is refused
-
-@e2e exclude covered by tests/Unit/Listener/TimeEntryStampListenerTest.php::testADayBookingWithImpossibleHoursIsRefused (phpunit): the write listener stops the event naming the reason, no screen of its own
+@e2e exclude covered by TimeEntryStampListenerTest::testADayBookingWithImpossibleHoursIsRefused (no hours, 0, -3, 25: each refused naming its reason) (phpunit)
 
 - **WHEN** a TimeEntry is booked to a day with no hours, with zero or negative hours, or with
   more than 24 hours
@@ -224,14 +224,14 @@ humaniq's own migration and aggregation writes are exempt via an internal-writer
 request-scoped, never global.
 
 #### Scenario: A booking cannot be edited after submission
-
-@e2e exclude covered by tests/Unit/Listener/TimeEntryStampListenerTest.php::testLockedParentRefusesUpdateAndDelete and tests/Unit/Listener/TimeEntryStampListenerTest.php::testTheParentLockMatrix (phpunit): the write listener stops the update, no screen of its own
+@e2e exclude covered by TimeEntryStampListenerTest::testASubmittedBookingIsLockedUntilTheTimesheetIsReopened (phpunit)
 
 - **GIVEN** a Timesheet in state `submitted` with an attached entry
 - **WHEN** the employee attempts to edit that entry's hours
 - **THEN** the write is refused and the entry is unchanged
 
 #### Scenario: Reopening restores editability
+@e2e exclude covered by TimeEntryStampListenerTest::testASubmittedBookingIsLockedUntilTheTimesheetIsReopened (phpunit)
 
 - **GIVEN** an approved Timesheet
 - **WHEN** the `reopen` transition returns it to `draft`

@@ -46,6 +46,7 @@ default `concept`, no `x-openregister-lifecycle` map), and an effective period r
 (`effectiveFrom` required, `effectiveTo` nullable).
 
 #### Scenario: A Loonbeslag record carries every legally-required field
+@e2e exclude covered by tests/Unit/Settings/LoonbeslagRecordSchemaTest.php::testAnOrderValidatesAndStartsAsConcept (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a deurwaarder's garnishment order for an employee
 - **WHEN** a `Loonbeslag` object is created with `employeeId`, `creditor`, `dossierRef`,
   `totalClaim`, `orderedAmount`, `beslagvrijeVoet`, and `effectiveFrom`
@@ -88,12 +89,11 @@ that Loonbeslag's `beslagvrijeVoet`.
 - **THEN** `Payslip.loonbeslag` is `null` and `nettoPay` is unchanged by the garnishment
 
 #### Scenario: A tampered payslip violates the floor check
+@e2e exclude covered by tests/Unit/Standards/Checks/NlWageGarnishmentChecksTest.php::testNettoPayBelowTheFloorViolates and tests/Unit/Standards/Checks/NlWageGarnishmentChecksTest.php::testRealRuleEngineFiresTheFloorViolation (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a Payslip referencing an `actief` Loonbeslag whose `nettoPay` was edited to fall below
   that Loonbeslag's `beslagvrijeVoet`
 - **WHEN** the RuleEngine audits it
 - **THEN** `nl-loonbeslag-beslagvrije-voet-floor` reports a violation for that Payslip
-
-@e2e exclude covered by tests/Unit/Standards/Checks/NlWageGarnishmentChecksTest.php::testNettoPayBelowTheFloorViolates and tests/Unit/Standards/Checks/NlWageGarnishmentChecksTest.php::testRealRuleEngineFiresTheFloorViolation (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
 
 ### Requirement: The beslagvrije voet SHALL be a stored input for the MVP; computing it is a named follow-up (REQ-BESLAG-003)
 
@@ -104,6 +104,7 @@ This change SHALL NOT compute the beslagvrije voet from income or household comp
 README, not silently implied as covered.
 
 #### Scenario: The stored value is used as-is, with no derived recomputation
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testLargeOrderedDeductionIsClampedAtBeslagvrijeVoet (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a `Loonbeslag` with `beslagvrijeVoet` €2.950,00 entered by HR
 - **WHEN** the floor-clamp fold (REQ-BESLAG-002) runs
 - **THEN** €2.950,00 is used directly as the floor — no income/household-composition inputs are
@@ -120,12 +121,11 @@ new call sites and zero diff for this change; the deduction is entirely post-tax
 `PayrollRunService` and never touches `loonheffing`, `premies`, or any taxable-wage figure.
 
 #### Scenario: An unaffected payslip stays byte-identical
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testNoActiveLoonbeslagLeavesThePayslipByteIdentical (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an employee with no `actief` Loonbeslag covering the period
 - **WHEN** the payslip generates
 - **THEN** `loonbeslag` and `loonbeslagId` are both `null` and every other field is unchanged from
   before this change
-
-@e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testNoActiveLoonbeslagLeavesThePayslipByteIdentical (phpunit): a pure run calculation with no screen of its own
 
 #### Scenario: Loonbeslag folds after retro-adjustment and leave-buy-sell, not before
 
@@ -149,19 +149,17 @@ whose effective ranges overlap, so the MVP's single-active assumption is enforce
 silent doc note.
 
 #### Scenario: Recalculating a draft run reproduces the identical deduction
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testRecalculatingALoonbeslagAffectedRunIsIdempotent (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a draft PayrollRun already generated with a garnishment-affected Payslip
 - **WHEN** `humaniq:payroll:run --period 2026-08 --recalculate` runs again with no change to the
   Loonbeslag or the employee's other figures
 - **THEN** `Payslip.loonbeslag` and `nettoPay` are byte-identical to the first generation
 
-@e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testRecalculatingALoonbeslagAffectedRunIsIdempotent (phpunit): a pure run calculation with no screen of its own
-
 #### Scenario: A second overlapping active beslag is flagged, not silently combined
+@e2e exclude covered by tests/Unit/Standards/Checks/NlWageGarnishmentChecksTest.php::testOverlappingActiveLoonbeslagenViolateBothWays and tests/Unit/Standards/Checks/NlWageGarnishmentChecksTest.php::testRealRuleEngineFiresTheSingleActiveViolation (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an employee with two `actief` Loonbeslag records whose effective ranges overlap
 - **WHEN** the RuleEngine audits the employee's garnishments
 - **THEN** `nl-loonbeslag-single-active` reports a violation naming both records
-
-@e2e exclude covered by tests/Unit/Standards/Checks/NlWageGarnishmentChecksTest.php::testOverlappingActiveLoonbeslagenViolateBothWays and tests/Unit/Standards/Checks/NlWageGarnishmentChecksTest.php::testRealRuleEngineFiresTheSingleActiveViolation (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
 
 ### Requirement: Loonbeslag SHALL be an admin/HR-only surface with a guarded settle, not a bare lifecycle button (REQ-BESLAG-006)
 
@@ -215,8 +213,7 @@ records for the same employee). `RuleAuditService::audit()` SHALL enrich its con
   among the enforced rules, with no edit to `Application.php` or any other registration file
 
 #### Scenario: Hand-entered or unaffected records stay out of scope
+@e2e exclude covered by tests/Unit/Standards/Checks/NlWageGarnishmentChecksTest.php::testNullLoonbeslagIdIsVacuouslyCompliant (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a Payslip with `loonbeslagId` null
 - **WHEN** the audit runs
 - **THEN** `nl-loonbeslag-beslagvrije-voet-floor` reports no violation for it
-
-@e2e exclude covered by tests/Unit/Standards/Checks/NlWageGarnishmentChecksTest.php::testNullLoonbeslagIdIsVacuouslyCompliant (phpunit): the audit rule runs on a payslip array, no screen of its own

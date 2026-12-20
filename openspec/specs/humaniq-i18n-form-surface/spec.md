@@ -49,6 +49,7 @@ Property `description` is explicitly outside this requirement — see the propos
 - AND no label MUST render a Dutch literal
 
 #### Scenario: A schema string with no catalogue key fails the build
+@e2e exclude covered by l10nSchemaKeyGate.test.mjs 'a schema property title with no catalogue key fails, naming the file and the property', with the untouched repository as control (node)
 
 - GIVEN a property title that is absent from `l10n/en.json` or `l10n/nl.json`
 - WHEN `npm run check:l10n` runs
@@ -56,6 +57,7 @@ Property `description` is explicitly outside this requirement — see the propos
 - AND MUST name the schema file and the property the string came from
 
 #### Scenario: A Dutch literal used as a schema source key fails the build
+@e2e exclude covered by l10nSchemaKeyGate.test.mjs 'a Dutch schema title fails and says the schema title IS the translation key' (node)
 
 - GIVEN a schema title or property title written in Dutch
 - WHEN `npm run check:l10n` runs
@@ -109,8 +111,7 @@ renders English in the UI while every server-rendered string is translated, with
 **Feature tier**: MVP
 
 #### Scenario: A stale browser catalogue fails the build
-
-@e2e exclude covered by tests/js/buildScripts.golden.test.mjs 'l10n-js: --check when stale' (node): the golden case exits 1, names the stale files and the npm run l10n:build command
+@e2e exclude covered by buildScripts.golden.test.mjs case 'l10n-js: --check when stale' (exit 1, names each stale l10n/<locale>.js and npm run l10n:build) (node)
 
 - GIVEN a key added to `l10n/nl.json` without regenerating `l10n/nl.js`
 - WHEN `npm run check:l10n-js` runs
@@ -118,8 +119,7 @@ renders English in the UI while every server-rendered string is translated, with
 - AND MUST name the stale file and the command that regenerates it
 
 #### Scenario: The generated catalogue registers under the current app id
-
-@e2e exclude covered by tests/js/buildScripts.golden.test.mjs 'l10n-js: writes every catalogue' (node): the generated l10n/en.js and l10n/nl.js register under the id read from appinfo/info.xml
+@e2e exclude covered by buildScripts.golden.test.mjs cases 'l10n-js: writes every catalogue' and 'l10n-js: rewrites only the stale one' (OC.L10N.register with the id read from appinfo/info.xml, replacing an old file) (node)
 
 - GIVEN `appinfo/info.xml` declares the app id
 - WHEN `npm run l10n:build` runs

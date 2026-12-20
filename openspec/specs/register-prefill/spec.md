@@ -23,6 +23,7 @@ Rows: `dm-plate-lookup` (humaniq matrix).
 @e2e exclude the RDW answer comes through integriq from an outside register; covered by RegisterPrefillServiceTest::testANewLeaseCarIsFilledFromItsPlate and RegisterPrefillControllerTest::testHrFillsACarAndTheFilledFieldsAreSaved
 
 #### Scenario: A stored catalogue value is not overwritten
+@e2e exclude covered by RegisterPrefillServiceTest::testAStoredCatalogueValueIsNotOverwritten (phpunit)
 - **GIVEN** a vehicle asset whose catalogue value was entered as 41,000 and the register says
   42,500
 - **WHEN** the lookup runs

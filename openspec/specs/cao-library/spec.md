@@ -103,6 +103,7 @@ a nullable `caoSchaal` field naming the pay scale within that CAO. A contract MA
 scale; the reference SHALL be a plain scalar link (no new schema), resolvable through `CaoRegistry`.
 
 #### Scenario: A contract links to a library CAO and scale
+@e2e exclude covered by NlCaoConfirmedLeafTest::testAConfirmedMinimumIsEnforcedWithNoCodeChange with data set 'cao-metaal-techniek B' and ::testTheContractScaleSelectsItsOwnMinimum (phpunit)
 - **GIVEN** an `EmploymentContract` with `cao: "cao-metaal-techniek"` and `caoSchaal: "B"`
 - **WHEN** the contract is read
 - **THEN** `cao` resolves through `CaoRegistry::get()` to the CAO ruleset and `caoSchaal` selects the
@@ -141,6 +142,7 @@ violation.
   minimum; the second is advisory because the scale figure is unverified)
 
 #### Scenario: A verified minimum on any new sector CAO is enforced without a code change (cao-sector-datasets)
+@e2e exclude covered by NlCaoConfirmedLeafTest::testAConfirmedMinimumIsEnforcedWithNoCodeChange, which flips the real corpus leaf to verified in memory and drives the unchanged RuleEngine, with the shipped placeholder corpus as control (phpunit)
 - **GIVEN** a maintainer confirms `cao-rijk`'s `payScales` leaf against the official BBRA loontabel
   and flips it to `verified: true`, and a contract `cao: "cao-rijk"`, `caoSchaal` set, whose
   employee's `grossMonthlySalary` is below that confirmed minimum
@@ -270,6 +272,7 @@ scales and leave are placeholders, as are all leaves of the other five apart fro
 soon as it is confirmed (`verified: true`).
 
 #### Scenario: A confirmed minimum is enforced
+@e2e exclude covered by NlCaoConfirmedLeafTest::testAConfirmedMinimumIsEnforcedWithNoCodeChange, which flips the real corpus leaf to verified in memory and drives the unchanged RuleEngine, with the shipped placeholder corpus as control (phpunit)
 
 - GIVEN `cao-rijk`'s `payScales` leaf confirmed and a contract on `cao-rijk` paid below its scale's minimum
 - WHEN `occ humaniq:rules:audit` runs
@@ -281,6 +284,7 @@ soon as it is confirmed (`verified: true`).
 and one of its scales the same way they name the other CAOs.
 
 #### Scenario: A contract on a hospital scale
+@e2e exclude covered by NlCaoConfirmedLeafTest::testTheContractScaleSelectsItsOwnMinimum (FWG-40 fails, FWG-35 passes for the same salary) (phpunit)
 
 - GIVEN a contract with `cao` `cao-ziekenhuizen` and `caoSchaal` `FWG-40`
 - WHEN the pay-scale check reads it
@@ -304,6 +308,7 @@ SHALL take only an edit of the `lib/Standards/cao/` file(s) and a bump of `CaoRe
 per `cao/SCHEMA.md`; the checks, the rule catalogue, register.d and the manifest stay as they are.
 
 #### Scenario: Confirming a leaf is a data-only edit
+@e2e exclude covered by NlCaoConfirmedLeafTest::testAConfirmedMinimumIsEnforcedWithNoCodeChange, which flips the real corpus leaf to verified in memory and drives the unchanged RuleEngine, with the shipped placeholder corpus as control (phpunit)
 
 - GIVEN a maintainer has confirmed `cao-gemeenten`'s pay scales against the VNG salary table
 - WHEN they set `verified: true` on that leaf and bump `CaoRegistry::VERSION`

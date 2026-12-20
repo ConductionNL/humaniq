@@ -31,6 +31,7 @@ NOT be stored.
 Rows: `ppl-employee-timeline` (humaniq matrix).
 
 #### Scenario: An HR adviser reads a career in one place
+@e2e exclude covered by tests/Unit/Service/EmployeeHistoryServiceTest.php::testACareerReadsNewestFirstAndLinksEachRecord (phpunit): the service returns the events in that order, each with the route of its record
 - **GIVEN** an employee with a first contract from 2021, a move to another unit in 2023,
   an applied raise in 2024 and a second contract from 2025
 - **WHEN** an HR adviser opens that employee's page
@@ -38,6 +39,7 @@ Rows: `ppl-employee-timeline` (humaniq matrix).
   and the first contract start in that order, each linking to its record
 
 #### Scenario: Proposals and rejected requests do not count as history
+@e2e exclude covered by EmployeeHistoryServiceTest::testProposalsAndRejectedRequestsDoNotCount (phpunit)
 - **GIVEN** the same employee with a compensation proposal not yet applied and a rejected
   leave request
 - **WHEN** the history is read through `GET /api/employees/{id}/history`
@@ -52,6 +54,7 @@ record the caller may not read under OpenRegister RBAC.
 Rows: `ppl-employee-timeline` (humaniq matrix).
 
 #### Scenario: A manager outside the team gets nothing
+@e2e exclude covered by EmployeeHistoryServiceTest::testAManagerOutsideTheTeamGetsNothing (404 without events, no source read) (phpunit)
 - **GIVEN** a manager who may not read an employee in another unit
 - **WHEN** they request that employee's history
 - **THEN** the response is 404 and carries no event

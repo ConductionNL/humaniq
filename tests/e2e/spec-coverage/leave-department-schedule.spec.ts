@@ -225,6 +225,7 @@ test.describe.serial("leave against a department schedule", () => {
 	});
 
 	test("the schedule adds no transition of its own", async () => {
+		// @e2e leave-management::two-surfaces-one-lifecycle
 		/* Two surfaces, one lifecycle: whatever the schedule offers has to be
 		   an action LeaveRequest already declares. Read the declared actions
 		   from the register the instance actually serves. */

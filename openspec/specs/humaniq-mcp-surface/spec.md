@@ -26,6 +26,7 @@ All twenty declared verb configs MUST carry `scope: "read"`, `readOnlyHint: true
 agent-facing `description`. No other humaniq schema may carry an `x-openregister-mcp` block.
 
 #### Scenario: The ten allowlisted schemas expose derived read tools
+@e2e exclude covered by tests/Unit/Settings/McpSurfaceTest.php::testTheDerivedSurfaceIsTwentyTools and ::testEveryDeclaredVerbIsReadOnly (phpunit): asserted from the declaration or the service, no browser needed
 - **WHEN** OpenRegister derives its tool surface from humaniq's register
 - **THEN** exactly twenty derived tools exist — `humaniq.{schema}.search` and
   `humaniq.{schema}.get` for each of the ten allowlisted schemas

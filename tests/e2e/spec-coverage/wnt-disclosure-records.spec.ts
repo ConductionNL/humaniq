@@ -73,6 +73,7 @@ test.describe("wnt disclosure — the records", () => {
 	}
 
 	test("an employee is marked as topfunctionaris and the exemption ground stays empty", async () => {
+		// @e2e wnt-disclosure::an-employee-is-marked-as-topfunctionaris
 		const id = await newEmployee();
 		expect((await read("Employee", id)).wntTopfunctionaris, "the mark defaults to false").toBe(false);
 
@@ -83,6 +84,7 @@ test.describe("wnt disclosure — the records", () => {
 	});
 
 	test("a transitional exemption ground persists distinct from the other ground and from null", async () => {
+		// @e2e wnt-disclosure::a-transitional-exemption-is-recorded
 		const id = await newEmployee({ wntTopfunctionaris: true });
 
 		await patch("Employee", id, { wntUitzonderingReden: "ontheffing-minister" });
@@ -103,6 +105,7 @@ test.describe("wnt disclosure — the records", () => {
 	});
 
 	test("a disclosure starts as concept and the publiceren transition publishes it", async () => {
+		// @e2e wnt-disclosure::a-disclosure-is-recorded-and-published
 		const employeeId = await newEmployee({ wntTopfunctionaris: true });
 		const id = await make("WntDisclosure", {
 			employeeId,
@@ -122,6 +125,7 @@ test.describe("wnt disclosure — the records", () => {
 	});
 
 	test("a year's report is the set of its disclosure rows, filtered on the year", async () => {
+		// @e2e wnt-disclosure::the-annual-report-is-the-filtered-set-not-a-separate-object
 		const year = String(Number(YEAR) + 1);
 		const ids: string[] = [];
 		for (let i = 0; i < 3; i++) {

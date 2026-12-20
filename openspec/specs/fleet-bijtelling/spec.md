@@ -49,6 +49,7 @@ SHALL be added as a new `nl-{year}.json` file (data-only, `RuleCatalogue::VERSIO
 change to any PHP file that consumes it.
 
 #### Scenario: The 2026 table carries verified bijtelling parameters
+@e2e exclude covered by TaxTablesAccessorsTest::testTheShipped2026BijtellingParametersAreVerified (phpunit)
 - **GIVEN** `lib/Standards/tables/nl-2026.json` at HEAD after this change
 - **WHEN** `parameters.bijtellingPrivegebruikAuto` is read
 - **THEN** `standardPercent.value` is 22, `evReducedPercent.value` is 18,
@@ -62,6 +63,7 @@ For each employee, `lib/Service/PayrollRunService.php::generate()` SHALL resolve
 A referenced `Asset` whose `category` is not `vehicle`, or whose `listPrice` is not numeric (the pre-existing "dangling/missing reference" defensive posture, now also covering "wrong category"), SHALL yield `monthlyBijtellingCents = 0` — no new category-branch is required in the arithmetic itself, since a non-vehicle `Asset` never carries a numeric `listPrice` (REQ-AST-001's conditional-required block guarantees this) and the existing `is_numeric()` guard already degrades that to zero.
 
 #### Scenario: The bijtelling-anchor case reproduces the hand-computed figures (design.md D4)
+@e2e exclude covered by PayrollRunServiceTest::testBijtellingFoldsIntoTaxableGrossBeforeTheCalculatorRuns (every anchor figure asserted) (phpunit)
 
 - GIVEN an employee earning €3.800,00 monthly (wit, korting applied, below AOW, Awf low, Aof laag, Whk 1,52%) with an open `AssetAssignment` referencing an `Asset` of `category: "vehicle"`, `listPrice` €45.000,00 and `companyCarTaxCategory: "standard"`, `employeeContribution` €325,00, covering the period, and the `nl-2026` tables
 - WHEN the run generates the payslip
@@ -76,12 +78,14 @@ A referenced `Asset` whose `category` is not `vehicle`, or whose `listPrice` is 
 - THEN `bijtelling` and `assetAssignmentId` are both null and `grossPay`/`nettoPay` are byte-identical to the pre-change shape
 
 #### Scenario: An open AssetAssignment on a non-vehicle Asset does not contribute a bijtelling
+@e2e exclude covered by PayrollRunServiceTest::testAssetAssignmentOnNonVehicleAssetContributesNoBijtelling (phpunit)
 
 - GIVEN an employee's only open `AssetAssignment` covering the period references an `Asset` with `category: "laptop"`
 - WHEN the run generates the payslip
 - THEN `bijtelling` is null (the non-numeric `listPrice` on the laptop Asset degrades the calculation to zero, then to null per the existing null-when-no-eligible-assignment posture) and `grossPay`/`nettoPay` are unaffected — a laptop uitgifte never contributes a company-car tax addition
 
 #### Scenario: A large eigen bijdrage floors the bijtelling at zero, never negative
+@e2e exclude covered by PayrollRunServiceTest::testLargeEigenBijdrageFloorsTheBijtellingAtZero (phpunit)
 
 - GIVEN an `AssetAssignment` whose `employeeContribution` exceeds the computed `base/12`
 - WHEN the bijtelling is computed
@@ -131,6 +135,7 @@ The dedicated `Vehicle`/`CarAssignment` schema pair (`lib/Settings/register.d/hr
 This closes the deliberate decoupling `Vehicle`'s own description named at the time ("an employee's company car MAY also be tracked as an Asset for custody purposes, or may not be — neither schema references the other"): the decoupling existed because `Asset`/`AssetAssignment` predated the fiscal-facts requirement (fleet-bijtelling was "engine-blocked" until `PayrollRunService`'s gross-fold existed), not because the underlying real-world thing was actually two things. Once both schemas modelled the same held-item concept end to end (`AssetAssignment.uitgifteDatum`/`innameDatum` and `CarAssignment.effectiveFrom`/`effectiveTo` are the same two dates under different names), keeping them apart was pure duplication.
 
 #### Scenario: A vehicle Asset carries the fiscal facts a bijtelling assignment needs
+@e2e exclude covered by tests/Unit/Settings/EmployeeRelationsSeedTest.php::testAVehicleAssetCarriesTheBijtellingFacts (phpunit): asserted from the declaration or the service, no browser needed
 
 - GIVEN an `Asset` with `category: "vehicle"`, `listPrice: 45000`, `fuelType: "gasoline"`, `companyCarTaxCategory: "standard"`
 - WHEN an `AssetAssignment` referencing it (`assetId`) is created for an `Employee` with `employeeContribution: 325`

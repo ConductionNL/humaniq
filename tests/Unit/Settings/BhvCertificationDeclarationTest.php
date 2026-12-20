@@ -131,5 +131,38 @@ class BhvCertificationDeclarationTest extends TestCase {
 		}
 		self::assertNotNull($children);
 		self::assertContains('BhvCertificeringen', $children);
+		self::assertNotContains(
+			'BhvCertificeringen',
+			array_column($this->load('src/manifest.effective.json')['menu'], 'id'),
+			'BHV adds no top-level menu entry'
+		);
 	}//end testTheBhvPageIsReachableUnderLeaveAndAbsence()
+
+	/**
+	 * The Dashboard has no dedicated BHV widget: expiring certificates are
+	 * rows of the one Open obligations list, beside expiring contracts.
+	 *
+	 * @return void
+	 */
+	public function testTheDashboardHasNoDedicatedBhvWidget(): void {
+		$dashboard = null;
+		foreach ($this->load('src/manifest.effective.json')['pages'] as $page) {
+			if ($page['id'] === 'Dashboard') {
+				$dashboard = $page;
+			}
+		}
+		self::assertNotNull($dashboard);
+
+		$obligations = [];
+		foreach ($dashboard['config']['widgets'] as $widget) {
+			$encoded = json_encode($widget, JSON_THROW_ON_ERROR);
+			self::assertStringNotContainsStringIgnoringCase('"title":"Aflopende BHV', $encoded);
+			self::assertNotSame('BhvCertificering', $widget['content']['schema'] ?? null, 'no widget lists BhvCertificering on its own');
+			if (($widget['content']['endpointSource']['url'] ?? null) === '/apps/humaniq/api/analytics/obligations') {
+				$obligations[] = $widget;
+			}
+		}
+		self::assertCount(1, $obligations, 'one shared Open obligations list');
+		self::assertSame('object-table', $obligations[0]['type']);
+	}//end testTheDashboardHasNoDedicatedBhvWidget()
 }//end class

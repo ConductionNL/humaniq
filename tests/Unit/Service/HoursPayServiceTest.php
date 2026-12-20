@@ -180,6 +180,36 @@ class HoursPayServiceTest extends TestCase {
 	}//end testSaturdayOvertimeUnderAFiftyPercentSurcharge()
 
 	/**
+	 * The spec's own figures: 36 hours a week, 3800.00 a month, four Saturday hours at 50%.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/time-hours-and-overtime-to-payroll/spec.md
+	 */
+	public function testSaturdayOvertimeWithTheSpecsFigures(): void {
+		$contract = [
+			'hoursPerWeek' => 36,
+			'overtimeToeslagPercentages' => ['doordeweeks' => 25, 'zaterdag' => 50, 'zondag' => 100, 'feestdag' => 100],
+			'overtimeTermsOverrideReason' => 'Arbeidsvoorwaardenregeling 2026, artikel 4.',
+		];
+		$entries = [['timesheetId' => 'ts-may', 'date' => '2026-05-16', 'hours' => 4, 'overtime' => true, 'overtimeCompensation' => 'pay']];
+
+		$pay = $this->service()->payFor(
+			employee: ['id' => 'emp-1', 'grossMonthlySalary' => 3800.00],
+			contract: $contract,
+			timesheets: [self::timesheet('ts-may', '2026-05', 4, ['overtimeHours' => 4])],
+			entries: $entries,
+			nonWorkingDates: []
+		);
+
+		// 4 x (3800.00 / 156) x 1.5 = 146.1538..., to the cent 146.15.
+		self::assertSame((int)round(4 * (3800.00 / 156) * 1.5 * 100), $pay['overtimeCents']);
+		self::assertSame(14615, $pay['overtimeCents']);
+		self::assertSame(4.0, $pay['overtimeHours']);
+		self::assertFalse($pay['surchargeUnresolved']);
+	}//end testSaturdayOvertimeWithTheSpecsFigures()
+
+	/**
 	 * A feestdag in the calendar is the feestdag category; overtime to be
 	 * taken off is credited at the surcharge factor, not paid.
 	 *

@@ -84,6 +84,7 @@ A new auto-discovered provider `lib/Standards/Checks/NlAttendanceChecks.php` (im
 `RuleAuditService` gained a private `buildAttendanceContext()` — consistent with the existing `buildRelatedContext()`/`buildGlPostContext()` pattern: loads `AttendanceRecord` objects once per audit run, returns `['clockByEmployeeDate' => [employeeId => [date => ['clockIn', 'clockOut']]]]`, wired into `audit()` as `$context['attendance']`, degrading to an empty index when the schema does not exist yet. Each predicate is side-effect free and keyed by its corpus rule id.
 
 #### Scenario: Short overnight rest raises mandatory violation
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAttendanceChecksTest.php::testShortOvernightRestViolates and tests/Unit/Standards/Checks/NlRosterChecksTest.php::testRuleEngineReportsMandatoryRestViolation (phpunit): the 23:00Z clock-out and 07:00Z clock-in of the De Vries seed fail nl-atw-dagelijkse-rust, a rule the engine reports as mandatory
 - **GIVEN** the seed records `attendance-devries-0708` (`clockOut: 2026-07-08T23:00:00Z`) and `attendance-devries-0709` (`clockIn: 2026-07-09T07:00:00Z` — an 8-hour gap)
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** a `nl-atw-dagelijkse-rust` violation with mandatory severity is reported for `attendance-devries-0709`
@@ -95,6 +96,7 @@ A new auto-discovered provider `lib/Standards/Checks/NlAttendanceChecks.php` (im
 - **THEN** a `nl-atw-pauze` violation is reported for that object
 
 #### Scenario: Compliant closed day passes clean
+@e2e exclude covered by tests/Unit/Standards/AttendanceAndAtsSeedAuditTest.php::testTheCompliantSeededDayPassesClean (phpunit): the seed record through the real rule engine, no browser needed
 - **GIVEN** the seed record `attendance-jansen-0709` (8.5h elapsed ≤ 12, 30 min break, no adjacent working day within 11h)
 - **WHEN** the audit runs
 - **THEN** no attendance-rule violation is reported for that object
@@ -112,10 +114,9 @@ Pinned by `tests/Unit/Standards/Checks/NlAttendanceChecksTest.php` (15 tests —
 `src/manifest.json` gained: menu child `AttendanceRecords` ("Aanwezigheid", icon `ClockOutline`) under the existing `VerlofVerzuimGroup`; menu child `MijnAanwezigheid` ("Mijn aanwezigheid", icon `ClockOutline`) under the existing `MijnHrGroup`; page `AttendanceRecords` (index over `AttendanceRecord`, route `/attendance`: columns `employeeId`, `date`, `clockIn`, `clockOut`, `workedHours`, `status`; filters `status`, `location`; sort `date` desc); page `AttendanceRecordDetail` (detail, route `/attendance/:id`: "Attendance" data widget excluding `employeeId` — Related resolves the Employee —, related widget, `lifecycleActions` exposing exactly `sluiten` ("Sluiten") and `heropenen` ("Heropenen"), audit-history sidebar tab; no files widget — the schema carries no document/retention field, the EmploymentContractDetail no-fabricated-leaves reasoning); page `MijnAanwezigheid` (index, route `/mijn/aanwezigheid`, `filter: {userId: "@me"}`, columns `date`, `clockIn`, `clockOut`, `workedHours`, `status`, sort `date` desc — mirroring `MijnUren` exactly). An `AttendanceRecord` deepLink (`/apps/humaniq/attendance/{uuid}`) is registered. The manifest validates against app-manifest-v2 (`npm run check:manifest`).
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0
-
-@e2e exclude covered by tests/validate-manifest.js (node): the npm run check:manifest gate validates the effective manifest against the app-manifest-v2 schema and exits 0
 
 #### Scenario: No invented edges
 @e2e exclude a manifest-to-register comparison with no runtime behaviour; covered by AttendanceLifecycleActionsTest::testEveryOfferedActionIsADeclaredEdge and AttendanceLifecycleActionsTest::testSluitenIsTheCloseHeaderAction (phpunit). sluiten is offered as the Close header action (it needs clockOut and workedHours), heropenen as the lifecycle action

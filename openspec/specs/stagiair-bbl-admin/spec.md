@@ -71,6 +71,7 @@ TBD - created by archiving change stagiair-bbl-admin. Update Purpose after archi
 @e2e exclude covered by tests/Unit/Settings/StagiairBblDeclarationTest.php::testThePlacementAgreementIsAPlainManualToggle (phpunit): a register, corpus or manifest declaration asserted without a browser
 
 #### Scenario: No signing request is ever created for a POK
+@e2e exclude covered by tests/Unit/Settings/StagiairSigningAndContractPagesTest.php::testNoSigningRequestIsCreatedForAPok (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** this change's full diff
 - **WHEN** it is searched for any call to `SigningService::createRequest()` scoped to `Stagiair` or a BPV context
 - **THEN** none exists
@@ -115,6 +116,7 @@ TBD - created by archiving change stagiair-bbl-admin. Update Purpose after archi
 @e2e exclude covered by tests/Unit/Settings/StagiairBblDeclarationTest.php::testStagiairsIsReachableUnderMedewerkers (phpunit): a register, corpus or manifest declaration asserted without a browser
 
 #### Scenario: A bbl contract appears on the existing contract pages
+@e2e exclude covered by tests/Unit/Settings/StagiairSigningAndContractPagesTest.php::testABblContractAppearsOnTheExistingContractPages and tests/Unit/Settings/StagiairBblDeclarationTest.php::testABblContractIsAnOrdinaryTypeWithNoSpecialBranch (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an `EmploymentContract` with `type: bbl`
 - **WHEN** the `EmploymentContracts` index page is viewed
 - **THEN** the record appears alongside `permanent`/`temporary`/`agency`/`minijob` contracts with no separate page required

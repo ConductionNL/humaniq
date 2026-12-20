@@ -32,12 +32,14 @@ descending, with a `rowRoute` to `GeneratedDocumentDetail` — the same FK-scope
 `EmploymentContract`/`Payslip`/`Expense` and every other child record on that page.
 
 #### Scenario: An HR admin sees every generated document for one employee without leaving the record
+@e2e exclude covered by tests/Unit/Manifest/EmployeeDossierListTest.php::testAllOfAnEmployeesDocumentsAreListedNewestFirst (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an `Employee` with three `GeneratedDocument` records (one arbeidsovereenkomst, two loonstroken)
 - **WHEN** an HR admin opens that employee's detail page
 - **THEN** all three documents appear in the dossier list, sorted newest-first, and clicking one navigates to its
   `GeneratedDocumentDetail` page
 
 #### Scenario: A document for a different employee never appears
+@e2e exclude covered by tests/Unit/Manifest/EmployeeDossierListTest.php::testAnotherEmployeesDocumentsNeverAppear (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** two employees, each with their own `GeneratedDocument` records
 - **WHEN** an HR admin opens the first employee's detail page
 - **THEN** only that employee's documents appear in the dossier list; the second employee's documents do not
@@ -95,6 +97,7 @@ proposed, is already shipped by hrmq#99's `NlDossierRetentionChecks.php`, readin
 only the `Employee`-scoped entry this change adds to that SAME, already-shipped provider.)_
 
 #### Scenario: A past identity-document retention date is flagged
+@e2e exclude covered by tests/Unit/Standards/Checks/NlDossierRetentionChecksTest.php::testEmployeeIsViolatedWhenAHeldDocumentIsPastItsCeiling (phpunit): the predicate flags a held ID copy past its date; asserted from the rule, no browser needed
 - **GIVEN** an `Employee` with `identityDocumentRetainedUntil` dated in the past
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** an `nl-bewaartermijn-verstreken` violation is reported for that employee
@@ -115,6 +118,7 @@ only the `Employee`-scoped entry this change adds to that SAME, already-shipped 
 @e2e exclude covered by tests/Unit/Standards/Checks/NlDossierRetentionChecksTest.php::testEmployeeIsVacuousWithoutADocumentOrADate (phpunit): an audit rule with no screen of its own
 
 #### Scenario: The check never deletes, anonymises, or destroys anything
+@e2e exclude covered by RuleAuditReportsOnlyTest::testAFlaggedRecordIsReportedAndNeverTouched (the flagged Employee is reported; the ObjectService saw reads only and the row is unchanged) (phpunit)
 - **GIVEN** any `Employee` flagged by `nl-bewaartermijn-verstreken`
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** the flagged record's data is unchanged — the check reports only; no destruction job exists in this

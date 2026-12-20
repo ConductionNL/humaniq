@@ -14,6 +14,7 @@ filing, and SHALL leave the sent filing in status `verzonden` with its fields un
 Rows: `fil-correction` (humaniq matrix).
 
 #### Scenario: A payroll officer corrects March after it was sent
+@e2e exclude covered by tests/Unit/Service/LoonaangifteCorrectionServiceTest.php::testCorrectingASentReturnOpensALinkedCorrection (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** the March filing of an administration in status `verzonden`
 - **WHEN** a payroll officer chooses Correct on that filing's detail page
 - **THEN** a new filing for March in status `concept` exists that names the March filing as
