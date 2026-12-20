@@ -29,12 +29,15 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Service;
 
+use OCA\Humaniq\Support\PicksCoveringContract;
 /**
  * Computes one proposal from a cycle, a contract and a band.
  *
  * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md#REQ-CRS-001
  */
 class CompProposalBuilder {
+
+	use PicksCoveringContract;
 
 	/**
 	 * A collective raise on the contract covering the cycle's effective date.
@@ -226,20 +229,7 @@ class CompProposalBuilder {
 	 * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md#REQ-CRS-001
 	 */
 	public function covering(array $contracts, string $onDate): ?array {
-		$found = null;
-		foreach ($contracts as $contract) {
-			$start = (string)($contract['startDate'] ?? '');
-			$end = trim((string)($contract['endDate'] ?? ''));
-			if ($start === '' || $start > $onDate || ($end !== '' && $end < $onDate)) {
-				continue;
-			}
-
-			if ($found === null || $start > (string)$found['startDate']) {
-				$found = $contract;
-			}
-		}
-
-		return $found;
+		return self::coveringOn(contracts: $contracts, onDate: $onDate);
 	}//end covering()
 
 	/**

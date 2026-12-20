@@ -32,12 +32,15 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Service;
 
+use OCA\Humaniq\Support\PicksCoveringContract;
 /**
  * Picks the 42-week notification's fields.
  *
  * @spec openspec/specs/absence-deadlines-and-signals/spec.md#REQ-ADS-002
  */
 class UwvNotificationData {
+
+	use PicksCoveringContract;
 
 	/**
 	 * The HrGeneratedDocument type.
@@ -173,30 +176,8 @@ class UwvNotificationData {
 	 * @spec openspec/specs/absence-deadlines-and-signals/spec.md#REQ-ADS-002
 	 */
 	public function coveringContract(array $contracts, string $onDate): ?array {
-		$found = null;
-		foreach ($contracts as $contract) {
-			if (self::runsOn(contract: $contract, onDate: $onDate) === true
-				&& ($found === null || (string)$contract['startDate'] > (string)$found['startDate'])
-			) {
-				$found = $contract;
-			}
-		}
-
-		return $found;
+		return self::coveringOn(contracts: $contracts, onDate: $onDate);
 	}//end coveringContract()
 
-	/**
-	 * Whether the contract has started on the date and not ended before it.
-	 *
-	 * @param array<string, mixed> $contract The contract.
-	 * @param string               $onDate   ISO date.
-	 *
-	 * @return bool
-	 */
-	private static function runsOn(array $contract, string $onDate): bool {
-		$start = (string)($contract['startDate'] ?? '');
-		$end = trim((string)($contract['endDate'] ?? ''));
-		return $start !== '' && $start <= $onDate && ($end === '' || $end >= $onDate);
-	}//end runsOn()
 
 }//end class
