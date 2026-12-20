@@ -31,6 +31,7 @@ Digipoort wire transport is explicitly out of scope.
 `lib/Settings/register.d/hr-objects.json` declares `x-openregister-lifecycle` on `LoonaangifteFiling` with `field: status`, `initial: concept`, and transitions `klaarzetten` (concept→klaargezet), `bevestigen` (klaargezet→bevestigd), `verzenden` (bevestigd→verzonden), `heropenen` (klaargezet|bevestigd→concept), `corrigeren` (verzonden→concept). The `verzenden` description documents that `submittedDate` and `verzondenDoor` are stamped on the carrying write (Timesheet `approvedAt`/`approvedBy` pattern). No guard classes are referenced in this change.
 
 #### Scenario: Filing walks the happy path
+@e2e exclude covered by tests/Unit/Settings/LoonaangifteFilingDeclarationTest.php::testTheHappyPathWalksConceptToVerzondenAndStampsSubmittedDate (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a `LoonaangifteFiling` created for period `2026-06` (status defaults to `concept`)
 - **WHEN** the actions `klaarzetten`, `bevestigen`, `verzenden` are executed in order via the OpenRegister lifecycle endpoint
 - **THEN** the object's `status` ends as `verzonden` and the write carrying `verzenden` records `submittedDate`

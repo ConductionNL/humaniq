@@ -119,6 +119,30 @@ class LoonaangifteFilingDeclarationTest extends TestCase {
 	}//end testConceptCannotJumpToVerzonden()
 
 	/**
+	 * Walking the declared edges from the initial status in order lands on
+	 * verzonden, and the verzenden edge documents the submittedDate stamp.
+	 *
+	 * @spec openspec/specs/loonaangifte-filing-lifecycle/spec.md#REQ-LFL-001
+	 *
+	 * @return void
+	 */
+	public function testTheHappyPathWalksConceptToVerzondenAndStampsSubmittedDate(): void {
+		$transitions = $this->transitions();
+		$status      = 'concept';
+
+		foreach (['klaarzetten', 'bevestigen', 'verzenden'] as $action) {
+			$this->assertArrayHasKey($action, $transitions);
+			$this->assertContains($status, $transitions[$action]['from'], $action);
+			$status = $transitions[$action]['to'];
+		}
+
+		$this->assertSame('verzonden', $status);
+		$this->assertStringContainsString('submittedDate', $transitions['verzenden']['description']);
+		$this->assertArrayHasKey('submittedDate', RegisterSchemaValidator::schema('LoonaangifteFiling')['properties']);
+
+	}//end testTheHappyPathWalksConceptToVerzondenAndStampsSubmittedDate()
+
+	/**
 	 * The three filing rules are enforced by the engine, and an unfiled
 	 * filing past its deadline is a mandatory finding.
 	 *

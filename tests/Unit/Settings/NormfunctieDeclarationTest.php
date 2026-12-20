@@ -56,4 +56,26 @@ class NormfunctieDeclarationTest extends TestCase {
 		}
 
 	}//end testANormfunctieKeepsItsSchaalAndUnverifiedProvenance()
+
+	/**
+	 * A contract carries an optional normfunctieId that points at Normfunctie,
+	 * the same way cao is a plain nullable HR-set reference.
+	 *
+	 * @spec openspec/specs/functiehuis-hr21/spec.md#REQ-HR21-002
+	 *
+	 * @return void
+	 */
+	public function testAContractLinksANormfunctieThroughAnOptionalReference(): void {
+		$schema = RegisterSchemaValidator::schema('EmploymentContract');
+		$link   = $schema['properties']['normfunctieId'];
+
+		$this->assertSame('Normfunctie', $link['$ref']);
+		$this->assertTrue($link['nullable']);
+		$this->assertNotContains('normfunctieId', $schema['required']);
+		$this->assertTrue($schema['properties']['cao']['nullable']);
+
+		$errors = RegisterSchemaValidator::errors('EmploymentContract', ['normfunctieId' => '11111111-1111-4111-8111-111111111111']);
+		$this->assertStringNotContainsString('normfunctieId', (string)json_encode($errors));
+
+	}//end testAContractLinksANormfunctieThroughAnOptionalReference()
 }//end class

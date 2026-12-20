@@ -77,6 +77,7 @@ carry no `normfunctieId`; the value SHALL NOT be derived or computed from any ot
 it directly.
 
 #### Scenario: A contract is linked to a normfunctie
+@e2e exclude covered by tests/Unit/Settings/NormfunctieDeclarationTest.php::testAContractLinksANormfunctieThroughAnOptionalReference (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** an `EmploymentContract` with `normfunctieId` unset
 - **WHEN** HR sets `normfunctieId` to a `Normfunctie` id
