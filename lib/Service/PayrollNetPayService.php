@@ -200,7 +200,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 			return $this->outcome($runId, 'failed', (string)$collected['error'], $batch);
 		}
 
-		return $this->createLocked(run: $run, runId: $runId, collected: $collected);
+		return $this->createLocked(run: $run, collected: $collected + ['runId' => $runId]);
 	}//end processRun()
 
 	/**
@@ -262,12 +262,12 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 	 * Create the batch while holding the handoff lock of the run number.
 	 *
 	 * @param array<string, mixed> $run       The PayrollRun.
-	 * @param string               $runId     The run id.
-	 * @param array<string, mixed> $collected The collected lines.
+	 * @param array<string, mixed> $collected The collected lines, with the run id as `runId`.
 	 *
 	 * @return array<string, mixed> The outcome.
 	 */
-	private function createLocked(array $run, string $runId, array $collected): array {
+	private function createLocked(array $run, array $collected): array {
+		$runId = $collected['runId'];
 		try {
 			$locked = (new HandoffLock($this->container))->holding('netpay/' . $this->runNumber($run), fn (): array => $this->createUnderClaim($run, $collected));
 		} catch (HandoffLookupFailed $e) {
@@ -390,7 +390,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 
 		foreach ($this->payslipsForPeriod($period) as $payslip) {
 			$anyPayslips = true;
-			[$line, $error] = $this->lineForPayslip(payslip: $payslip, period: $period, index: [$byId, $bySlug, $byNumber]);
+			[$line, $error] = $this->lineForPayslip(payslip: $payslip, context: ['period' => $period, 'index' => [$byId, $bySlug, $byNumber]]);
 			if ($error !== null) {
 				$errors[] = $error;
 				continue;
@@ -428,53 +428,89 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 	 * payslip has nothing to pay.
 	 *
 	 * @param array<string, mixed> $payslip The Payslip.
-	 * @param string               $period  Wage period.
-	 * @param array<int, mixed>    $index   The employee lookup: by id, by slug, by number.
+	 * @param array<string, mixed> $context The wage `period` and the employee lookup `index`: by id, by slug, by number.
 	 *
 	 * @return array{0: array<string, mixed>|null, 1: string|null} The line and the error.
 	 */
-	private function lineForPayslip(array $payslip, string $period, array $index): array {
+	private function lineForPayslip(array $payslip, array $context): array {
 		$payslipId = $this->idOf($payslip);
+		[$amount, $error] = $this->netAmount(payslip: $payslip, payslipId: $payslipId);
+		if ($amount === null) {
+			// A zero nettoPay is excluded without an error (design.md D2).
+			return [null, $error];
+		}
 
+		[$employee, $error] = $this->payee(payslip: $payslip, context: $context + ['payslipId' => $payslipId]);
+		if ($employee === null) {
+			return [null, $error];
+		}
+
+		return [$this->sepaLine(employee: $employee, payment: ['amount' => $amount, 'period' => $context['period'], 'payslipId' => $payslipId]), null];
+	}//end lineForPayslip()
+
+	/**
+	 * The SEPA line paying the employee.
+	 *
+	 * @param array<string, mixed> $employee The Employee, with an IBAN.
+	 * @param array<string, mixed> $payment  The net `amount` in euros, the wage `period` and the `payslipId`.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function sepaLine(array $employee, array $payment): array {
+		return [
+			'payeeId' => $this->idOf($employee),
+			'payeeName' => $this->payeeName($employee),
+			'creditorIban' => trim((string)$employee['iban']),
+			'amount' => round(((int)round($payment['amount'] * 100) / 100), 2),
+			'remittanceInfo' => 'Salaris ' . $payment['period'],
+			'apTransactionRef' => $payment['payslipId'],
+		];
+	}//end sepaLine()
+
+	/**
+	 * The payslip's positive net pay; null with the error when it is missing,
+	 * not numeric or negative, null without an error when it is zero.
+	 *
+	 * @param array<string, mixed> $payslip   The Payslip.
+	 * @param string               $payslipId The payslip id.
+	 *
+	 * @return array{0: float|null, 1: string|null}
+	 */
+	private function netAmount(array $payslip, string $payslipId): array {
 		$nettoPay = ($payslip['nettoPay'] ?? null);
 		if (is_numeric($nettoPay) === false) {
 			return [null, sprintf('Loonstrook %s: nettoPay ontbreekt of is niet numeriek.', $this->label($payslipId))];
 		}
 
-		$amount = (float)$nettoPay;
-		if ($amount < 0.0) {
+		if ((float)$nettoPay < 0.0) {
 			return [null, sprintf('Loonstrook %s: nettoPay is negatief.', $this->label($payslipId))];
 		}
 
-		if ($amount === 0.0) {
-			// Zero-nettoPay payslips are excluded, not an error (design.md D2).
-			return [null, null];
-		}
+		return [((float)$nettoPay === 0.0 ? null : (float)$nettoPay), null];
+	}//end netAmount()
 
+	/**
+	 * The payslip's employee with an IBAN; null with the error when the
+	 * employee is not found or has no IBAN.
+	 *
+	 * @param array<string, mixed> $payslip The Payslip.
+	 * @param array<string, mixed> $context The employee `index` (by id, slug and number) and the `payslipId`.
+	 *
+	 * @return array{0: array<string, mixed>|null, 1: string|null}
+	 */
+	private function payee(array $payslip, array $context): array {
 		$employeeKey = trim((string)($payslip['employeeId'] ?? ''));
-		$employee = $this->resolveEmployee($employeeKey, $index[0], $index[1], $index[2]);
+		$employee = $this->resolveEmployee($employeeKey, ...$context['index']);
 		if ($employee === null) {
-			return [null, sprintf('Loonstrook %s: werknemer "%s" niet gevonden.', $this->label($payslipId), $employeeKey)];
+			return [null, sprintf('Loonstrook %s: werknemer "%s" niet gevonden.', $this->label($context['payslipId']), $employeeKey)];
 		}
 
-		$iban = trim((string)($employee['iban'] ?? ''));
-		if ($iban === '') {
-			return [null, sprintf('Loonstrook %s: werknemer %s heeft geen IBAN.', $this->label($payslipId), $this->employeeLabel($employee))];
+		if (trim((string)($employee['iban'] ?? '')) === '') {
+			return [null, sprintf('Loonstrook %s: werknemer %s heeft geen IBAN.', $this->label($context['payslipId']), $this->employeeLabel($employee))];
 		}
 
-		$cents = (int)round($amount * 100);
-		return [
-			[
-				'payeeId' => $this->idOf($employee),
-				'payeeName' => $this->payeeName($employee),
-				'creditorIban' => $iban,
-				'amount' => round(($cents / 100), 2),
-				'remittanceInfo' => 'Salaris ' . $period,
-				'apTransactionRef' => $payslipId,
-			],
-			null,
-		];
-	}//end lineForPayslip()
+		return [$employee, null];
+	}//end payee()
 
 	/**
 	 * Build a `failed` collectLines() result shape.
