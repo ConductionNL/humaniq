@@ -159,12 +159,25 @@ class LoonaangifteMessageController extends Controller {
 			return null;
 		}
 
-		$data = (is_object($filing) === true && method_exists($filing, 'jsonSerialize') === true) ? (array)$filing->jsonSerialize() : (array)$filing;
-		if (isset($data['id']) === false) {
-			$data['id'] = $filingId;
+		return $this->filingData(filing: $filing, filingId: $filingId);
+	}//end readableFiling()
+
+	/**
+	 * The found filing as data, carrying its id.
+	 *
+	 * @param mixed  $filing   The found filing object or array.
+	 * @param string $filingId The id asked for.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function filingData(mixed $filing, string $filingId): array {
+		$data = (array)$filing;
+		if (is_object($filing) === true && method_exists($filing, 'jsonSerialize') === true) {
+			$data = (array)$filing->jsonSerialize();
 		}
 
+		$data['id'] = ($data['id'] ?? $filingId);
 		return $data;
-	}//end readableFiling()
+	}//end filingData()
 
 }//end class

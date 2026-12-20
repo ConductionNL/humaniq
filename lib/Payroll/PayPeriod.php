@@ -143,20 +143,32 @@ final class PayPeriod {
 		}
 
 		$period = self::parse(id: $id);
-		if ($period->tijdvak !== self::FREQUENCY_TIJDVAK[$frequency]
-			&& ($frequency !== 'four-weekly' || str_ends_with($id, '-P14') === false)
-		) {
+		$isP14  = str_ends_with($id, '-P14');
+		if ($period->tijdvak !== self::FREQUENCY_TIJDVAK[$frequency] && ($frequency !== 'four-weekly' || $isP14 === false)) {
 			throw new InvalidArgumentException(sprintf('"%s" is not a %s period: this administration pays %s.', $id, $frequency, $frequency));
 		}
 
+		self::assertWeek53Exists(id: $id, week53Handling: $week53Handling);
+		return $period;
+	}//end forFrequency()
+
+	/**
+	 * Refuse period 14 when the administration pays week 53 on the period 13 payslip.
+	 *
+	 * @param string $id             The period id.
+	 * @param string $week53Handling The administration's week-53 handling.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When period 14 does not exist for the administration.
+	 */
+	private static function assertWeek53Exists(string $id, string $week53Handling): void {
 		if (str_ends_with($id, '-P14') === true && $week53Handling !== self::WEEK53_SEPARATE) {
 			throw new InvalidArgumentException(
 				sprintf('"%s" does not exist for this administration: it pays week 53 on the period 13 payslip.', $id)
 			);
 		}
-
-		return $period;
-	}//end forFrequency()
+	}//end assertWeek53Exists()
 
 	/**
 	 * Whether an ISO year has a week 53.
