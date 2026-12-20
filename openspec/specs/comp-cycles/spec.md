@@ -244,6 +244,8 @@ kept `allowCreate: false`. `npm run check:manifest` MUST pass.
 - **WHEN** the manifest menu is read after this change
 - **THEN** the top-level menu count is unchanged and the comp surfaces appear as an EmployeeDetail widget and as sub-pages under the existing `Personeel` menu
 
+@e2e exclude covered by tests/Unit/Manifest/CompSurfacesManifestTest.php::testCompensationAddsNoTopLevelMenu and tests/Unit/Manifest/CompSurfacesManifestTest.php::testTheDossierListsTheEmployeesAdjustments (phpunit): menu placement read from the effective manifest, no screen needed
+
 #### Scenario: The dossier lists an employee's adjustments and effectuates a due one
 - **GIVEN** an EmployeeDetail page for an employee with an approved, due CompAdjustment
 - **WHEN** the user opens the comp-adjustments surface and executes "Effectueren" with confirm
