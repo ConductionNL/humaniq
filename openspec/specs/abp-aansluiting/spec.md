@@ -52,6 +52,7 @@ shipped `multi-administratie` `Administration` schema.
 - **THEN** the row persists the flag and no other field on `Administration` is affected
 
 #### Scenario: The flag is never auto-derived
+@e2e exclude covered by tests/Unit/Settings/AbpFlagNotDerivedTest.php::testTheFlagIsNeverAutoDerived (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an `Administration` row whose linked contracts reference an overheid-sector CAO
 - **WHEN** the row is read
 - **THEN** `abpAansluitingsplichtig` remains whatever an admin explicitly set — no automatic derivation from the CAO or any other field occurs
