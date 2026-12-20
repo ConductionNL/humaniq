@@ -183,22 +183,13 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 	 */
 	private function effectuate(array $adjustment, ?string $asOf, bool $dryRun): array {
 		$adjustmentId = self::adjustmentId($adjustment);
-		$refusal = ($this->statusRefusal(adjustment: $adjustment) ?? $this->dueRefusal(adjustment: $adjustment, asOf: $asOf));
+		$refusal = ($this->statusRefusal(adjustment: $adjustment) ?? $this->dueRefusal(adjustment: $adjustment, asOf: $asOf) ?? $this->salaryRefusal(adjustment: $adjustment));
 		if ($refusal !== null) {
 			return $refusal;
 		}
 
-		$proposedSalaryCents = ($adjustment['proposedSalary'] ?? null);
-		if (is_numeric($proposedSalaryCents) === false) {
-			return $this->outcome($adjustmentId, 'refused-not-due', 'Aanpassing heeft geen geldig voorgesteld salaris.');
-		}
-
-		$proposedSalaryCents = (int)$proposedSalaryCents;
-
-		$bandCheck = $this->withinBand($adjustment, $proposedSalaryCents);
-		if ($bandCheck !== null) {
-			return $this->outcome($adjustmentId, $bandCheck['status'], $bandCheck['message']);
-		}
+		// salaryRefusal() refused a non-numeric proposed salary above.
+		$proposedSalaryCents = (int)$adjustment['proposedSalary'];
 
 		$employeeId = trim((string)($adjustment['employeeId'] ?? ''));
 		if ($employeeId === '') {
@@ -226,12 +217,57 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 			return $this->contractChange->describe($outcome, $contractChange);
 		}
 
-		$salaryError = $this->writeSalary(employee: $employee, employeeId: $employeeId);
+		$writeFailure = $this->writeFailure(adjustment: $adjustment, write: ['employee' => $employee, 'employeeId' => $employeeId, 'contractChange' => $contractChange]);
+		if ($writeFailure !== null) {
+			return $writeFailure;
+		}
+
+		$outcome = $this->outcome($adjustmentId, 'applied', 'Brutomaandsalaris bijgewerkt naar ' . $employee['grossMonthlySalary'] . '; aanpassing is nu effectief.');
+		$outcome['employeeId'] = $employeeId;
+		$outcome['newGrossMonthlySalary'] = $employee['grossMonthlySalary'];
+
+		return $this->contractChange->describe($outcome, $contractChange);
+	}//end effectuate()
+
+	/**
+	 * The refusal when the proposed salary is not a number or falls outside
+	 * the salary band, or null.
+	 *
+	 * @param array<string, mixed> $adjustment The adjustment.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function salaryRefusal(array $adjustment): ?array {
+		$adjustmentId = self::adjustmentId($adjustment);
+		if (is_numeric(($adjustment['proposedSalary'] ?? null)) === false) {
+			return $this->outcome($adjustmentId, 'refused-not-due', 'Aanpassing heeft geen geldig voorgesteld salaris.');
+		}
+
+		$bandCheck = $this->withinBand($adjustment, (int)$adjustment['proposedSalary']);
+		if ($bandCheck !== null) {
+			return $this->outcome($adjustmentId, $bandCheck['status'], $bandCheck['message']);
+		}
+
+		return null;
+	}//end salaryRefusal()
+
+	/**
+	 * Write the new salary, the contract change and the effective status, in
+	 * that order; the failure outcome of the first write that fails, or null.
+	 *
+	 * @param array<string, mixed> $adjustment The adjustment.
+	 * @param array<string, mixed> $write      The employee with its new salary, its id and the contract change.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function writeFailure(array $adjustment, array $write): ?array {
+		$adjustmentId = self::adjustmentId($adjustment);
+		$salaryError  = $this->writeSalary(employee: $write['employee'], employeeId: $write['employeeId']);
 		if ($salaryError !== null) {
 			return $this->outcome($adjustmentId, 'failed', 'Bijwerken van het brutomaandsalaris is mislukt: ' . $salaryError);
 		}
 
-		$contractError = $this->writeContractChange(contractChange: $contractChange);
+		$contractError = $this->writeContractChange(contractChange: $write['contractChange']);
 		if ($contractError !== null) {
 			return $this->outcome($adjustmentId, 'failed', 'Salaris is bijgewerkt, maar het uurloon of de trede op het contract niet: ' . $contractError);
 		}
@@ -241,12 +277,8 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 			return $this->outcome($adjustmentId, 'failed', 'Salaris is bijgewerkt, maar de aanpassing kon niet effectief worden gemaakt: ' . $effectiveError);
 		}
 
-		$outcome = $this->outcome($adjustmentId, 'applied', 'Brutomaandsalaris bijgewerkt naar ' . $employee['grossMonthlySalary'] . '; aanpassing is nu effectief.');
-		$outcome['employeeId'] = $employeeId;
-		$outcome['newGrossMonthlySalary'] = $employee['grossMonthlySalary'];
-
-		return $this->contractChange->describe($outcome, $contractChange);
-	}//end effectuate()
+		return null;
+	}//end writeFailure()
 
 	/**
 	 * The adjustment's object id.
