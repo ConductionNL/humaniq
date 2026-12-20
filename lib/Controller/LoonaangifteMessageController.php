@@ -87,14 +87,24 @@ class LoonaangifteMessageController extends Controller {
 			return new JSONResponse(['error' => 'Aangifte niet gevonden.'], 404);
 		}
 
-		if ((string)($filing['filingType'] ?? '') === 'correctie') {
-			$outcome = $this->filings->corrections->render($filing, (string)$uid);
-			return new JSONResponse($outcome, (($outcome['status'] ?? '') === 'prepared' ? 200 : 409));
-		}
-
-		$outcome = $this->filings->messages->render($filing, (string)$uid);
-		return new JSONResponse($outcome, (($outcome['status'] ?? '') === 'rendered' ? 200 : 409));
+		return $this->renderedResponse(filing: $filing, uid: (string)$uid);
 	}//end render()
+
+	/**
+	 * Render the message of a filing (a correction renders its own kind) and answer 200, or 409 when it was refused.
+	 *
+	 * @param array<string, mixed> $filing The filing.
+	 * @param string               $uid    The caller.
+	 *
+	 * @return JSONResponse
+	 */
+	private function renderedResponse(array $filing, string $uid): JSONResponse {
+		$isCorrection = ((string)($filing['filingType'] ?? '') === 'correctie');
+		$outcome = $isCorrection ? $this->filings->corrections->render($filing, $uid) : $this->filings->messages->render($filing, $uid);
+		$goodStatus = $isCorrection ? 'prepared' : 'rendered';
+
+		return new JSONResponse($outcome, (($outcome['status'] ?? '') === $goodStatus ? 200 : 409));
+	}//end renderedResponse()
 
 	/**
 	 * Correct a sent return: open a linked correction, 201, or 200 with the

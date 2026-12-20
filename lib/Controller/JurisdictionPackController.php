@@ -120,7 +120,7 @@ class JurisdictionPackController extends Controller {
 		}
 
 		// Tables alone are refused too: no golden vector can prove them.
-		if (is_array($pack) === false || $pack === []) {
+		if ($this->hasPack($pack) === false) {
 			return new JSONResponse(['error' => 'Een pack-document is verplicht; tabellen worden alleen samen met het pack dat ze gebruikt geaccepteerd.'], Http::STATUS_BAD_REQUEST);
 		}
 
@@ -149,6 +149,17 @@ class JurisdictionPackController extends Controller {
 		);
 
 	}//end upload()
+
+	/**
+	 * Whether the upload carries a pack document.
+	 *
+	 * @param array<string, mixed>|null $pack The uploaded pack.
+	 *
+	 * @return bool
+	 */
+	private function hasPack(?array $pack): bool {
+		return (is_array($pack) === true && $pack !== []);
+	}//end hasPack()
 
 	/**
 	 * `GET /api/payroll/packs` — every uploaded pack, for the Payroll packs page.
