@@ -494,6 +494,65 @@ class TimeEntryStampListenerTest extends TestCase {
 	}//end testLockedParentRefusesUpdateAndDelete()
 
 	/**
+	 * An importer may mark an entry of an approved timesheet as removed at
+	 * its source: an update that changes only sourceStatus passes the locked
+	 * parent unstamped, and the same mark carrying any other change is
+	 * still refused (time-entry-source-status D2).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/time-entry-source-status/specs/time-entry-capture/spec.md#Requirement:-An-importer-SHALL-mark-an-entry-whose-source-record-is-gone-(REQ-TEC-012)
+	 */
+	public function testOnlyTheSourceMarkPassesALockedParent(): void {
+		$this->store->seed('Timesheet', 'ts-approved', [
+			'employeeId' => 'employee-jansen',
+			'period' => '2026-04',
+			'status' => 'approved',
+		]);
+		$storedEntry = [
+			'employeeId' => 'employee-jansen',
+			'timesheetId' => 'ts-approved',
+			'startedAt' => '2026-04-01T09:00:00Z',
+			'endedAt' => '2026-04-01T17:00:00Z',
+			'hours' => 8,
+			'origin' => 'import',
+		];
+
+		$event = new ObjectUpdatingEvent(
+			$this->entryEntity(array_merge($storedEntry, ['sourceStatus' => 'removed-in-tempo']), 'entry-1'),
+			$this->entryEntity($storedEntry, 'entry-1')
+		);
+		$this->listener->handle($event);
+		$this->assertFalse($event->isPropagationStopped());
+		$this->assertSame([], $event->getModifiedData());
+
+		// Back to active when the worklog reappears.
+		$marked = array_merge($storedEntry, ['sourceStatus' => 'removed-in-tempo']);
+		$event = new ObjectUpdatingEvent(
+			$this->entryEntity(array_merge($marked, ['sourceStatus' => 'active']), 'entry-1'),
+			$this->entryEntity($marked, 'entry-1')
+		);
+		$this->listener->handle($event);
+		$this->assertFalse($event->isPropagationStopped());
+
+		// The mark plus an hours change is an ordinary edit: refused.
+		$event = new ObjectUpdatingEvent(
+			$this->entryEntity(array_merge($storedEntry, ['sourceStatus' => 'removed-in-tempo', 'endedAt' => '2026-04-01T18:00:00Z']), 'entry-1'),
+			$this->entryEntity($storedEntry, 'entry-1')
+		);
+		$this->listener->handle($event);
+		$this->assertTrue($event->isPropagationStopped());
+
+		// Re-saving the same mark is no mark at all: the normal guard refuses.
+		$event = new ObjectUpdatingEvent(
+			$this->entryEntity($marked, 'entry-1'),
+			$this->entryEntity($marked, 'entry-1')
+		);
+		$this->listener->handle($event);
+		$this->assertTrue($event->isPropagationStopped());
+	}//end testOnlyTheSourceMarkPassesALockedParent()
+
+	/**
 	 * Under the internal-writer marker the listener stands aside entirely:
 	 * no refusal (even for a locked parent) and no stamping — the internal
 	 * writer owns its values (migration synthesis, REQ-TEC-005 exemption).

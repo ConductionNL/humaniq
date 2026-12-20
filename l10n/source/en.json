@@ -4354,7 +4354,10 @@
         "Outcome of the step: approved or rejected.": "Outcome of the step: approved or rejected.",
         "Nextcloud user id of the person who decided.": "Nextcloud user id of the person who decided.",
         "Moment the decision was recorded.": "Moment the decision was recorded.",
-        "Optional remark the decider left with the decision.": "Optional remark the decider left with the decision."
+        "Optional remark the decider left with the decision.": "Optional remark the decider left with the decision.",
+        "Source status": "Source status",
+        "Removed in Tempo": "Removed in Tempo",
+        "Whether the record this booking was imported from still exists. Removed in Tempo means the worklog was deleted in Tempo; the booking is kept.": "Whether the record this booking was imported from still exists. Removed in Tempo means the worklog was deleted in Tempo; the booking is kept."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }
