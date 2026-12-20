@@ -75,6 +75,13 @@ class TimeEntryRequestService {
 	public const MAX_HOURS = 24.0;
 
 	/**
+	 * The source statuses a sibling app may give its booking (REQ-TEC-012).
+	 *
+	 * @var list<string>
+	 */
+	public const SOURCE_STATUSES = ['active', 'removed-in-tempo'];
+
+	/**
 	 * The fields of an entry the read seam returns.
 	 *
 	 * @var list<string>
@@ -188,6 +195,11 @@ class TimeEntryRequestService {
 	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-010
 	 */
 	private function store(TimeEntryRequestedEvent $event, array $booking, string $employeeId): void {
+		if ($booking['id'] !== null) {
+			$this->keepInStep(event: $event, booking: $booking, employeeId: $employeeId);
+			return;
+		}
+
 		try {
 			$existing = $this->existingFor(booking: $booking);
 			if ($existing !== null) {
@@ -209,6 +221,49 @@ class TimeEntryRequestService {
 
 		$event->setAnswer(['entry' => $this->entryOf(row: $saved), 'created' => true]);
 	}//end store()
+
+	/**
+	 * Create or update the entry under the id the asking app chose (REQ-TEC-013).
+	 *
+	 * A new id creates the entry. A known id updates it with the request's
+	 * fields over the stored ones, or answers it unchanged when nothing
+	 * differs, so a sync that runs twice writes nothing. An update goes through
+	 * the same save, so a locked timesheet still refuses it, except an update
+	 * that only changes `sourceStatus` (REQ-TEC-012). Only an entry an app
+	 * booked (origin import or migration) may be updated this way.
+	 *
+	 * @param TimeEntryRequestedEvent $event      The command.
+	 * @param array<string, mixed>    $booking    The validated booking, with `id`.
+	 * @param string                  $employeeId The Employee the hours belong to.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/time-entry-request-upsert/specs/time-entry-capture/spec.md#Requirement:-A-sibling-app-MAY-name-the-id-of-its-entry-to-keep-it-in-step-(REQ-TEC-013)
+	 */
+	private function keepInStep(TimeEntryRequestedEvent $event, array $booking, string $employeeId): void {
+		$entryId = (string)$booking['id'];
+		$payload = $booking;
+		unset($payload['user'], $payload['id']);
+		$payload['employeeId'] = $employeeId;
+		$payload = array_filter($payload, static fn ($value): bool => $value !== null);
+
+		try {
+			$written = (new TimeEntryKeptInStep(store: $this->store))->write(entryId: $entryId, payload: $payload);
+		} catch (HoursWriteRefusedException $refused) {
+			$event->refuse(code: 'refused', reason: $refused->getMessage());
+			return;
+		} catch (Throwable) {
+			$event->refuse(code: 'unavailable', reason: 'De urenboeking kon niet worden opgeslagen.');
+			return;
+		}
+
+		if ($written === null) {
+			$event->refuse(code: 'not-allowed', reason: 'Deze urenboeking is niet door een app geboekt.');
+			return;
+		}
+
+		$event->setAnswer(['entry' => $this->entryOf(row: $written['row'], id: $entryId), 'created' => $written['created'], 'updated' => $written['updated']]);
+	}//end keepInStep()
 
 	/**
 	 * The entry already booked on the request's object, or null.
@@ -251,6 +306,8 @@ class TimeEntryRequestService {
 		$type = $this->text(value: ($request['domainObjectType'] ?? null));
 		$ref = $this->text(value: ($request['domainObjectRef'] ?? null));
 		$origin = ($this->text(value: ($request['origin'] ?? null)) ?? self::ORIGINS[0]);
+		$entryId = $this->text(value: ($request['id'] ?? null));
+		$sourceStatus = $this->text(value: ($request['sourceStatus'] ?? null));
 
 		$reason = match (true) {
 			$user === null => 'Geef de gebruiker van de uren mee.',
@@ -259,6 +316,8 @@ class TimeEntryRequestService {
 			($type === null) !== ($ref === null) => 'Geef het type en de verwijzing van het object samen, of geen van beide.',
 			$type !== null && preg_match('/^[a-z0-9_]+:[A-Za-z0-9_-]+$/', $type) !== 1 => 'Het objecttype heeft de vorm app:schema.',
 			in_array($origin, self::ORIGINS, true) === false => 'De herkomst is import of migration.',
+			$entryId !== null && preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $entryId) !== 1 => 'Het id van de boeking is een uuid.',
+			$sourceStatus !== null && in_array($sourceStatus, self::SOURCE_STATUSES, true) === false => 'De bronstatus is active of removed-in-tempo.',
 			default => null,
 		};
 		if ($reason !== null) {
@@ -273,6 +332,8 @@ class TimeEntryRequestService {
 			'origin' => $origin,
 			'domainObjectType' => $type,
 			'domainObjectRef' => $ref,
+			'sourceStatus' => $sourceStatus,
+			'id' => $entryId,
 		];
 	}//end validBooking()
 
