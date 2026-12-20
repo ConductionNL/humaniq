@@ -142,17 +142,30 @@ class ResourceBookingOverlapListener implements IEventListener {
 				return null;
 			}
 
-			$payload = ($entity->getObject() ?? []);
-			$uuid = trim((string)$entity->getUuid());
-			if ($uuid !== '') {
-				$payload['id'] = $uuid;
-			}
-
-			return $payload;
+			return self::withStoredId(payload: ($entity->getObject() ?? []), uuid: trim((string)$entity->getUuid()));
 		}
 
 		return null;
 	}//end incoming()
+
+	/**
+	 * The payload with the stored uuid as its id, so an updated booking is
+	 * not read as its own clash; unchanged when the uuid is empty.
+	 *
+	 * @param array<string, mixed> $payload The payload.
+	 * @param string               $uuid    The stored uuid.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-004
+	 */
+	private static function withStoredId(array $payload, string $uuid): array {
+		if ($uuid !== '') {
+			$payload['id'] = $uuid;
+		}
+
+		return $payload;
+	}//end withStoredId()
 
 	/**
 	 * Whether the entity is a ResourceBooking (slug gate, defence in depth

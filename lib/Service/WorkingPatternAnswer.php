@@ -117,17 +117,30 @@ class WorkingPatternAnswer {
 			}
 		}
 
-		$perDay = 0.0;
-		if ($hours !== []) {
-			$perDay = round(num: (array_sum($hours) / count($hours)), precision: 4);
-		}
-
 		return [
 			'workingWeekdays' => $weekdays,
-			'hoursPerWorkingDay' => $perDay,
+			'hoursPerWorkingDay' => self::averageHours(hours: $hours),
 			'absences' => $this->absences(time: $time, leave: $leave, today: $today),
 		];
 	}//end answer()
+
+	/**
+	 * The average hours over the working days, to four decimals; 0.0 when
+	 * the pattern has no working day.
+	 *
+	 * @param array<int, float> $hours The hours per working day.
+	 *
+	 * @return float
+	 *
+	 * @spec openspec/specs/working-hours-per-person/spec.md#REQ-WHP-004
+	 */
+	private static function averageHours(array $hours): float {
+		if ($hours === []) {
+			return 0.0;
+		}
+
+		return round(num: (array_sum($hours) / count($hours)), precision: 4);
+	}//end averageHours()
 
 	/**
 	 * The dates in the window a pattern counts as working but the person does not work.

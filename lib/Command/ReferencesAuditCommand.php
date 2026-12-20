@@ -400,10 +400,7 @@ class ReferencesAuditCommand extends Command {
 				break;
 			}
 
-			foreach ($page as $row) {
-				$rows[] = $row;
-			}
-
+			$rows = array_merge($rows, array_values($page));
 			if (count($page) < self::READ_BATCH_SIZE) {
 				break;
 			}
@@ -436,16 +433,33 @@ class ReferencesAuditCommand extends Command {
 		}
 
 		foreach (['jsonSerialize', 'getObject'] as $method) {
-			try {
-				$out = $row->$method();
-				if (is_array($out) === true) {
-					return $out;
-				}
-			} catch (Throwable $e) {
-				continue;
+			$out = $this->arrayFrom(row: $row, method: $method);
+			if ($out !== null) {
+				return $out;
 			}
 		}
 
 		return [];
 	}//end payload()
+
+	/**
+	 * What the row's method returns when that is an array; null when it is
+	 * not, or the call throws.
+	 *
+	 * @param object $row    One result row.
+	 * @param string $method The method to call.
+	 *
+	 * @return array<string, mixed>|null
+	 *
+	 * @spec openspec/specs/multi-administratie/spec.md
+	 */
+	private function arrayFrom(object $row, string $method): array|null {
+		try {
+			$out = $row->$method();
+		} catch (Throwable) {
+			return null;
+		}
+
+		return is_array($out) === true ? $out : null;
+	}//end arrayFrom()
 }//end class

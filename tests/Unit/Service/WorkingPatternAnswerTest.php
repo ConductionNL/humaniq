@@ -79,4 +79,31 @@ class WorkingPatternAnswerTest extends TestCase {
 		$this->assertSame(8.0, $answer['hoursPerWorkingDay']);
 		$this->assertSame([['date' => '2026-12-14', 'name' => 'leave']], $answer['absences']);
 	}//end testOnlyApprovedDatedLeaveInsideThePatternIsAnAbsence()
+
+	/**
+	 * Uneven days average to four decimals over the working days only; a
+	 * pattern without a working day answers zero hours.
+	 *
+	 * @return void
+	 */
+	public function testTheHoursPerWorkingDayAverageOverWorkingDaysOnly(): void {
+		$pattern = ['employeeId' => 'emp-1', 'validFrom' => '2026-01-01', 'validUntil' => '2026-12-31', 'hoursMonday' => 8, 'hoursTuesday' => 7.5, 'hoursWednesday' => 0, 'hoursThursday' => 7.75];
+		$answer  = (new WorkingPatternAnswer(new WorkingHoursService()))->answer(
+			new EmployeeWorkingTime(employeeId: 'emp-1', sources: new WorkingTimeSources(workingPatterns: [$pattern])),
+			[],
+			new DateTimeImmutable('2026-12-08')
+		);
+
+		$this->assertSame([1, 2, 4], $answer['workingWeekdays']);
+		$this->assertSame(7.75, $answer['hoursPerWorkingDay']);
+
+		$idle   = ['employeeId' => 'emp-1', 'validFrom' => '2026-01-01', 'validUntil' => '2026-12-31', 'hoursMonday' => 0];
+		$answer = (new WorkingPatternAnswer(new WorkingHoursService()))->answer(
+			new EmployeeWorkingTime(employeeId: 'emp-1', sources: new WorkingTimeSources(workingPatterns: [$idle])),
+			[],
+			new DateTimeImmutable('2026-12-08')
+		);
+
+		$this->assertSame(0.0, $answer['hoursPerWorkingDay']);
+	}//end testTheHoursPerWorkingDayAverageOverWorkingDaysOnly()
 }//end class
