@@ -182,20 +182,15 @@ class SetupHealthCheck {
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-a-failed-health-check-is-shown-as-failed
 	 */
-	public static function latestYear(array $ids): ?int {
-		$latest = null;
+	public static function latestYear(array $ids): int|null {
+		$years = [];
 		foreach ($ids as $id) {
-			if (preg_match('/(?:^|\D)((?:19|20)\d{2})(?:\D|$)/', (string)$id, $match) !== 1) {
-				continue;
-			}
-
-			$year = (int)$match[1];
-			if ($latest === null || $year > $latest) {
-				$latest = $year;
+			if (preg_match('/(?:^|\D)((?:19|20)\d{2})(?:\D|$)/', (string)$id, $match) === 1) {
+				$years[] = (int)$match[1];
 			}
 		}
 
-		return $latest;
+		return ($years === [] ? null : max($years));
 	}//end latestYear()
 
 	/**
