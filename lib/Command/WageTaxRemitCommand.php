@@ -72,14 +72,8 @@ class WageTaxRemitCommand extends Command {
 	 * @spec openspec/specs/payroll-wage-tax-remittance-shillinq/spec.md#REQ-PWR-001
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
-		$option = $input->getOption('period');
-		$period = null;
-		if (is_string($option) === true && trim($option) !== '') {
-			$period = trim($option);
-		}
-
 		$failed = 0;
-		foreach ($this->service->processPayableRuns(period: $period) as $outcome) {
+		foreach ($this->service->processPayableRuns(period: self::periodOption(input: $input)) as $outcome) {
 			$line = sprintf('  run %s: %s, %s', (string)$outcome['runId'], (string)$outcome['status'], (string)$outcome['message']);
 			if ($outcome['status'] === 'failed') {
 				$failed++;
@@ -96,4 +90,22 @@ class WageTaxRemitCommand extends Command {
 
 		return 0;
 	}//end execute()
+
+	/**
+	 * The trimmed --period option, or null when it is not given.
+	 *
+	 * @param InputInterface $input The console input.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/specs/payroll-wage-tax-remittance-shillinq/spec.md#REQ-PWR-001
+	 */
+	private static function periodOption(InputInterface $input): string|null {
+		$option = $input->getOption('period');
+		if (is_string($option) === false || trim($option) === '') {
+			return null;
+		}
+
+		return trim($option);
+	}//end periodOption()
 }//end class
