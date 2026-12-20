@@ -50,9 +50,11 @@ class HistoricImportScope {
 	 * Constructor.
 	 *
 	 * @param ContainerInterface $container DI container, for the lazy lookup.
+	 * @param string             $contract  The contract to ask (OpenRegister's by default; a test names a missing one).
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
+		private readonly string $contract = self::QUERY,
 	) {
 	}//end __construct()
 
@@ -64,12 +66,12 @@ class HistoricImportScope {
 	 * @spec openspec/changes/leave-stamp-keeps-historic-state/specs/leave-management/spec.md#requirement-a-historic-import-keeps-a-leave-requests-own-state-req-lvm-h01
 	 */
 	public function isActive(): bool {
-		if (interface_exists(self::QUERY) === false) {
+		if (interface_exists($this->contract) === false) {
 			return false;
 		}
 
 		try {
-			$query = $this->container->get(self::QUERY);
+			$query = $this->container->get($this->contract);
 		} catch (Throwable) {
 			return false;
 		}

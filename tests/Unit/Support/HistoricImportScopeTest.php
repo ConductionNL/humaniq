@@ -59,6 +59,12 @@ final class HistoricImportScopeTest extends TestCase {
 		self::assertFalse((new HistoricImportScope(new FakeContainer([self::QUERY => self::answering(false)])))->isActive());
 	}
 
+	public function testAnOpenRegisterWithoutTheContractIsNotAHistoricImport(): void {
+		$missing = 'OCA\\OpenRegister\\Kernel\\Contracts\\Core\\NoSuchStatesQueryInterface';
+
+		self::assertFalse((new HistoricImportScope(new FakeContainer([$missing => self::answering(true)]), $missing))->isActive());
+	}
+
 	public function testAContainerThatCannotAnswerIsNotAHistoricImport(): void {
 		self::assertFalse((new HistoricImportScope(new FakeContainer([])))->isActive());
 	}
