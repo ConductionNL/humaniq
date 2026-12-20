@@ -119,4 +119,24 @@ class PageWiringManifestTest extends TestCase {
 		self::assertStringNotContainsString('lifecycleActions', json_encode($config, JSON_THROW_ON_ERROR));
 	}//end testTheDsrPageWiresGuardedActionsNotALifecycleWidget()
 
+	/**
+	 * The application detail lists the interviews of that application (filter on the opened object)
+	 * and each row opens its own InterviewDetail page.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/interview-scheduling/spec.md
+	 */
+	public function testAnApplicationListsItsInterviewRoundsWithARowLinkToTheDetail(): void {
+		$pages = array_values(array_filter($this->manifest()['pages'], static fn (array $page): bool => $page['id'] === 'ApplicationDetail'));
+		self::assertCount(1, $pages);
+
+		$widgets = array_values(array_filter($pages[0]['config']['widgets'], static fn (array $widget): bool => (($widget['content']['schema'] ?? '') === 'Interview')));
+		self::assertCount(1, $widgets);
+
+		$content = $widgets[0]['content'];
+		self::assertSame(['applicationId' => '@objectId'], $content['filter']);
+		self::assertSame('InterviewDetail', $content['rowRoute']);
+		self::assertContains('InterviewDetail', array_column($this->manifest()['pages'], 'id'));
+	}//end testAnApplicationListsItsInterviewRoundsWithARowLinkToTheDetail()
 }//end class

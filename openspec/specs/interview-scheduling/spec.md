@@ -190,6 +190,7 @@ Interview pages SHALL nest under the existing recruiting menu group.
 - **THEN** it lists `Onboardings`, `Vacatures`, `Sollicitaties`, an Interview entry, and `Offboardings`, with no new top-level menu item added anywhere else
 
 #### Scenario: An Application's interview rounds are reachable from its detail page
+@e2e exclude covered by tests/Unit/Manifest/PageWiringManifestTest.php::testAnApplicationListsItsInterviewRoundsWithARowLinkToTheDetail (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an Application with two Interview objects referencing it
 - **WHEN** its detail page is opened
 - **THEN** both Interviews appear in the "Gesprekken" list widget, each linking to its own InterviewDetail page
