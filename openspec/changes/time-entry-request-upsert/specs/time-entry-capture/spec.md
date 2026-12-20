@@ -42,3 +42,15 @@ A request MAY carry `employeeId` (a UUID) instead of `user`, and `billable` (a b
 - **WHEN** it dispatches the event with `employeeId`, `billable` false, `projectId`, `allocationKey` and 1.3333 hours
 - **THEN** humaniq saves the entry for that Employee with those details and 1.3333 hours
 - **AND** the same request from a signed-in user who is not HR is refused with `not-allowed`
+
+### Requirement: A sync MAY mark an entry by its id alone (REQ-TEC-016)
+
+A request with only `id` and `sourceStatus` (no `date`, no `hours`) SHALL set that source status on the stored entry and change nothing else, so the mark passes a locked timesheet (REQ-TEC-012). Humaniq SHALL accept it only from a call without a signed-in user or from HR, and SHALL refuse with `not-allowed` an id with no entry an app booked.
+
+#### Scenario: A deleted Tempo worklog is marked through the command
+
+@e2e exclude Server-side typed event; verified by TimeEntryRequestServiceTest::testAnIdAloneMarksTheEntry.
+- **GIVEN** an entry with origin `migration` under a known id
+- **WHEN** integriq dispatches the event with that id and `sourceStatus` `removed-in-tempo`
+- **THEN** humaniq saves the stored fields with only `sourceStatus` changed and answers `updated: true`
+- **AND** the same mark again saves nothing, and an unknown id is refused with `not-allowed`

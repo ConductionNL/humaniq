@@ -14,6 +14,9 @@
       keep four decimals of hours (REQ-TEC-015). Verify:
       `TimeEntryRequestServiceTest::testASyncNamesTheEmployeeAndTheDetails`.
 
+- [x] 1.4 A request with only `id` and `sourceStatus` marks the stored entry (REQ-TEC-016). Verify:
+      `TimeEntryRequestServiceTest::testAnIdAloneMarksTheEntry`.
+
 ## 2. Close
 
 - [ ] 2.1 integriq books Tempo worklogs through the event (lane integriq-jira-tempo-sync-1220).

@@ -85,6 +85,34 @@ final class TimeEntryKeptInStep {
 	}//end write()
 
 	/**
+	 * Mark the entry under the id with a source status, changing nothing else
+	 * (REQ-TEC-012), so the mark passes a locked timesheet.
+	 *
+	 * @param string $entryId      The caller-chosen uuid.
+	 * @param string $sourceStatus The source status.
+	 *
+	 * @return array{row: array<string, mixed>, created: bool, updated: bool}|null The entry and whether it changed, or null when no entry an app booked has the id.
+	 *
+	 * @throws \OCA\Humaniq\Listener\HoursWriteRefusedException When the save is refused.
+	 *
+	 * @spec openspec/changes/time-entry-request-upsert/specs/time-entry-capture/spec.md#Requirement:-A-sync-MAY-mark-an-entry-by-its-id-alone-(REQ-TEC-016)
+	 */
+	public function mark(string $entryId, string $sourceStatus): ?array {
+		$stored = $this->store->findObjectData($entryId, TimeEntryRequestService::SLUG);
+		if ($stored === null || in_array(($stored['origin'] ?? null), TimeEntryRequestService::ORIGINS, true) === false) {
+			return null;
+		}
+
+		if (($stored['sourceStatus'] ?? 'active') === $sourceStatus) {
+			return ['row' => $stored, 'created' => false, 'updated' => false];
+		}
+
+		$marked = array_merge(array_diff_key($stored, ['@self' => true, 'id' => true]), ['sourceStatus' => $sourceStatus]);
+		$row    = $this->toArray($this->store->save($marked, TimeEntryRequestService::SLUG, $entryId));
+		return ['row' => $row, 'created' => false, 'updated' => true];
+	}//end mark()
+
+	/**
 	 * Whether two bookings hold the same values, whatever their key order or
 	 * number spelling (`2.5` against `"2.5"`).
 	 *

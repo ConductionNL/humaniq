@@ -310,6 +310,36 @@ class TimeEntryRequestServiceTest extends TestCase {
 	}//end testASyncNamesTheEmployeeAndTheDetails()
 
 	/**
+	 * REQ-TEC-016: an id with only a source status marks the stored entry and
+	 * changes nothing else; marking it again saves nothing.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/time-entry-request-upsert/specs/time-entry-capture/spec.md#Requirement:-A-sync-MAY-mark-an-entry-by-its-id-alone-(REQ-TEC-016)
+	 */
+	public function testAnIdAloneMarksTheEntry(): void {
+		$stored = ['@self' => ['id' => self::ENTRY_ID], 'date' => '2026-11-20', 'hours' => '2.5', 'origin' => 'migration', 'timesheetId' => 'ts-1'];
+		$this->store->method('findObjectData')->willReturnOnConsecutiveCalls($stored, $stored + ['sourceStatus' => 'removed-in-tempo'], null);
+		$this->store->expects($this->once())->method('save')
+			->with(['date' => '2026-11-20', 'hours' => '2.5', 'origin' => 'migration', 'timesheetId' => 'ts-1', 'sourceStatus' => 'removed-in-tempo'], 'TimeEntry', self::ENTRY_ID)
+			->willReturn($this->entity(['id' => self::ENTRY_ID]));
+		$this->people->expects($this->never())->method('findEmployeeByUserId');
+
+		$mark = ['id' => self::ENTRY_ID, 'sourceStatus' => 'removed-in-tempo'];
+		$first = new TimeEntryRequestedEvent('integriq', $mark);
+		$this->service->book($first);
+		$this->assertTrue($first->getResult()['updated']);
+
+		$again = new TimeEntryRequestedEvent('integriq', $mark);
+		$this->service->book($again);
+		$this->assertFalse($again->getResult()['updated']);
+
+		$unknown = new TimeEntryRequestedEvent('integriq', $mark);
+		$this->service->book($unknown);
+		$this->assertSame('not-allowed', $unknown->getRefusal()['code']);
+	}//end testAnIdAloneMarksTheEntry()
+
+	/**
 	 * REQ-TEC-013: a known id is updated with the request over the stored
 	 * fields; the same request again changes nothing.
 	 *
