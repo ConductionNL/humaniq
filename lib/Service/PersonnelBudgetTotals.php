@@ -173,15 +173,8 @@ class PersonnelBudgetTotals {
 	 * @spec openspec/specs/personnel-budget/spec.md#REQ-PBS-002
 	 */
 	public function compareUnits(array $byUnit): array {
-		$ids = [];
-		foreach ($byUnit as $rows) {
-			foreach (array_keys($rows) as $unitId) {
-				$ids[strval($unitId)] = true;
-			}
-		}
-
 		$units = [];
-		foreach (array_keys($ids) as $unitId) {
+		foreach (self::unitIdsOf(byUnit: $byUnit) as $unitId) {
 			$unitId = strval($unitId);
 			$unit = ['orgUnitId' => $unitId, 'name' => ''];
 			foreach ($byUnit as $which => $rows) {
@@ -197,5 +190,26 @@ class PersonnelBudgetTotals {
 
 		return $units;
 	}//end compareUnits()
+
+	/**
+	 * Every unit id that occurs in one of the scenarios, once, in order of
+	 * first appearance.
+	 *
+	 * @param array<string, array<int|string, mixed>> $byUnit The rows per unit of each scenario.
+	 *
+	 * @return list<int|string>
+	 *
+	 * @spec openspec/specs/personnel-budget/spec.md#REQ-PBS-002
+	 */
+	private static function unitIdsOf(array $byUnit): array {
+		$ids = [];
+		foreach ($byUnit as $rows) {
+			foreach (array_keys($rows) as $unitId) {
+				$ids[strval($unitId)] = true;
+			}
+		}
+
+		return array_keys($ids);
+	}//end unitIdsOf()
 
 }//end class

@@ -74,10 +74,7 @@ class ChangeApprovalRules implements ChangeApprovalRulesInterface {
 				continue;
 			}
 
-			$rule = [
-				'fields' => array_values(array_map('strval', (is_array($row['fields'] ?? null) === true ? $row['fields'] : []))),
-				'approverRole' => (string)($row['approverRole'] ?? self::NO_APPROVER),
-			];
+			$rule = self::ruleOf(row: $row);
 			$scope = trim((string)($row['administrationId'] ?? ''));
 			if ($scope === '') {
 				$general[$kind] = $rule;
@@ -88,6 +85,23 @@ class ChangeApprovalRules implements ChangeApprovalRulesInterface {
 
 		return array_merge($general, $own);
 	}//end forAdministration()
+
+	/**
+	 * One rule row as its fields and approver role.
+	 *
+	 * @param array<string, mixed> $row The ChangeApprovalRule row.
+	 *
+	 * @return array{fields: list<string>, approverRole: string}
+	 *
+	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-001
+	 */
+	private static function ruleOf(array $row): array {
+		$fields = (is_array($row['fields'] ?? null) === true ? $row['fields'] : []);
+		return [
+			'fields' => array_values(array_map('strval', $fields)),
+			'approverRole' => (string)($row['approverRole'] ?? self::NO_APPROVER),
+		];
+	}//end ruleOf()
 
 	/**
 	 * The kind of change that guards a field: covered by a rule with an approver.
