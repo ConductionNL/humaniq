@@ -113,7 +113,18 @@ class ProjectRateReader {
 			return null;
 		}
 
+		return self::dataOf($entity);
+	}//end project()
+
+	/**
+	 * The object data of a found entity, null when it carries none.
+	 *
+	 * @param mixed $entity The found entity.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private static function dataOf(mixed $entity): ?array {
 		$project = (is_object($entity) === true && method_exists($entity, 'getObject') === true) ? $entity->getObject() : null;
 		return (is_array($project) === true) ? $project : null;
-	}//end project()
+	}//end dataOf()
 }//end class
