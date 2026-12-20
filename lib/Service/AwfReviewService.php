@@ -202,16 +202,34 @@ class AwfReviewService {
 				continue;
 			}
 
-			foreach ($slips as $slip) {
-				if (AwfHoursReview::reviewable($slip) === true && AwfHoursReview::coversPeriod($contract, (string)($slip['period'] ?? '')) === true) {
-					$out[] = $slip;
-				}
-			}
+			array_push($out, ...self::slipsIn(contract: $contract, slips: $slips));
 		}
 
 		return $out;
 
 	}//end earlyEndSlips()
+
+	/**
+	 * The reviewable payslips whose period the contract covers.
+	 *
+	 * @param array<string, mixed>             $contract The contract.
+	 * @param array<int, array<string, mixed>> $slips    The sealed, not yet reviewed payslips.
+	 *
+	 * @return list<array<string, mixed>>
+	 *
+	 * @spec openspec/specs/awf-premium-review/spec.md#REQ-AWF-102
+	 */
+	private static function slipsIn(array $contract, array $slips): array {
+		$out = [];
+		foreach ($slips as $slip) {
+			if (AwfHoursReview::reviewable($slip) === true && AwfHoursReview::coversPeriod($contract, (string)($slip['period'] ?? '')) === true) {
+				$out[] = $slip;
+			}
+		}
+
+		return $out;
+
+	}//end slipsIn()
 
 	/**
 	 * The reviewable payslips of a year in which the paid hours ran more

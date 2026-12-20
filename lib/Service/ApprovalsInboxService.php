@@ -132,20 +132,40 @@ class ApprovalsInboxService implements ApprovalsInboxServiceInterface {
 		$since = (new DateTimeImmutable($today))->modify('-' . self::DECIDED_WINDOW_DAYS . ' days')->format('Y-m-d');
 		$rows = [];
 		foreach ($this->sources(kind: $kind) as $schema => $source) {
-			foreach ($this->gateway->findFiltered($schema, ['approvedBy' => $uid]) as $request) {
-				$decidedAt = substr((string)($request['approvedAt'] ?? ''), 0, 10);
-				if ($decidedAt === '' || $decidedAt < $since || $this->readable(schema: $schema, request: $request) === false) {
-					continue;
-				}
-
-				$rows[] = $this->withTimeline(row: $this->row(schema: $schema, source: $source, request: $request), request: $request);
-			}
+			array_push($rows, ...$this->decidedIn(schema: $schema, source: $source, uid: $uid, since: $since));
 		}
 
 		usort($rows, static fn (array $a, array $b): int => [(string)$b['decidedAt'], $b['id']] <=> [(string)$a['decidedAt'], $a['id']]);
 
 		return $rows;
 	}//end decided()
+
+	/**
+	 * The caller's readable decisions on one schema since the given day, as
+	 * inbox rows with their timeline.
+	 *
+	 * @param string               $schema The schema slug.
+	 * @param array<string, mixed> $source The source definition.
+	 * @param string               $uid    The caller.
+	 * @param string               $since  The first day (Y-m-d).
+	 *
+	 * @return list<array<string, mixed>>
+	 *
+	 * @spec openspec/specs/approvals-inbox/spec.md#REQ-API-001
+	 */
+	private function decidedIn(string $schema, array $source, string $uid, string $since): array {
+		$rows = [];
+		foreach ($this->gateway->findFiltered($schema, ['approvedBy' => $uid]) as $request) {
+			$decidedAt = substr((string)($request['approvedAt'] ?? ''), 0, 10);
+			if ($decidedAt === '' || $decidedAt < $since || $this->readable(schema: $schema, request: $request) === false) {
+				continue;
+			}
+
+			$rows[] = $this->withTimeline(row: $this->row(schema: $schema, source: $source, request: $request), request: $request);
+		}
+
+		return $rows;
+	}//end decidedIn()
 
 	/**
 	 * The sources to read, narrowed to one kind when asked.
