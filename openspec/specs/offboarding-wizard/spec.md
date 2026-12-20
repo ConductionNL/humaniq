@@ -87,6 +87,7 @@ out of scope.
 - **THEN** the RuleCatalogue loads without error at version `2026-07.6` and reports the four new rules as enforced (each has a CheckProvider predicate)
 
 #### Scenario: Formula constants are data, not code
+@e2e exclude a corpus and source inspection with no screen; covered by TransitionPaymentConstantsTest::testTheFormulaConstantsAreParameters and TransitionPaymentConstantsTest::testNoPhpFileHardcodesTheConstants (phpunit)
 - **WHEN** the `nl-offboarding-transitievergoeding` corpus entry is inspected
 - **THEN** its `parameters` object carries the 1/3-monthly-wage-per-service-year fraction, the EUR cap constant (TODO-marked pending the published 2026 figure), the annual-salary cap alternative and the dismissal-initiated reason list — and no PHP file hardcodes these constants
 

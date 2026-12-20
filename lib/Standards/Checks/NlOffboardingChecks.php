@@ -48,6 +48,8 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Standards\Checks;
 
+use OCA\Humaniq\Standards\RuleCatalogue;
+
 /**
  * Dutch offboarding (transitievergoeding / verlofsaldo / getuigschrift /
  * einddatum) executable checks.
@@ -57,15 +59,6 @@ namespace OCA\Humaniq\Standards\Checks;
 final class NlOffboardingChecks implements CheckProvider, ProvidesTables {
 
 	use BuildsSatisfiedTables;
-
-	/**
-	 * Departure reasons treated as dismissal-initiated (design.md D3):
-	 * opzegging-werkgever and einde-contract (non-renewal of a fixed-term
-	 * contract is employer-initiated by default under the WAB).
-	 *
-	 * @var string[]
-	 */
-	private const DISMISSAL_INITIATED_REASONS = ['opzegging-werkgever', 'einde-contract'];
 
 	/**
 	 * Offboarding statuses at/past "eindafrekening ready" — the transitievergoeding
@@ -172,7 +165,7 @@ final class NlOffboardingChecks implements CheckProvider, ProvidesTables {
 	 */
 	private static function transitievergoedingSatisfied(array $o): bool {
 		$reason = (string)($o['reason'] ?? '');
-		if (in_array($reason, self::DISMISSAL_INITIATED_REASONS, true) === false) {
+		if (in_array($reason, self::dismissalInitiatedReasons(), true) === false) {
 			return true;
 		}
 
@@ -185,6 +178,23 @@ final class NlOffboardingChecks implements CheckProvider, ProvidesTables {
 
 		return is_numeric($bedrag) === true && (float)$bedrag >= 0.0;
 	}//end transitievergoedingSatisfied()
+
+	/**
+	 * Departure reasons treated as dismissal-initiated (design.md D3), read from
+	 * the nl-offboarding-transitievergoeding rule's `parameters` so the list is
+	 * corpus data, not code. Empty (the check passes) when the rule is missing.
+	 *
+	 * @return string[]
+	 */
+	private static function dismissalInitiatedReasons(): array {
+		foreach (RuleCatalogue::all() as $rule) {
+			if ((string)($rule['id'] ?? '') === 'nl-offboarding-transitievergoeding') {
+				return array_map('strval', (array)($rule['parameters']['dismissalInitiatedReasons'] ?? []));
+			}
+		}
+
+		return [];
+	}//end dismissalInitiatedReasons()
 
 	/**
 	 * True unless `status` is afgerond, `verlofsaldoUitbetaald` is not true,

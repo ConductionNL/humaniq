@@ -34,6 +34,7 @@ surface that flags a ruling applied beyond its term, above the cap, or below the
 The Belastingplan-2024 stepped 30/20/10 rate schedule SHALL NOT be modelled: it was reversed by the 2024 Voorjaarsnota coalition compromise before taking effect, so 2025 and 2026 both apply a flat 30% for the whole term. A future tax year (e.g. the flat 27% effective 2027) SHALL be added as a new `nl-{year}.json` file (data-only, `RuleCatalogue::VERSION` bumped) with no change to any PHP file or to `lib/Standards/packs/nl-2026.pack.json`'s step declarations.
 
 #### Scenario: The 2026 table carries the verified 30%-ruling parameters
+@e2e exclude the values are static table data, nothing renders them; covered by DertigProcentTableTest::testThe2026ValuesAreTheVerifiedOnes and DertigProcentTableTest::testEveryLeafIsVerifiedAndSourced (phpunit). The aftoppingsgrens leaf cites the WNT-norm 2026, which is the cap by law; the other four cite the Belastingdienst
 - **GIVEN** `lib/Standards/tables/nl-2026.json` at HEAD after this change
 - **WHEN** `parameters.dertigProcentRegeling` is read
 - **THEN** `percent.value` is 30, `maxDurationMonths.value` is 60, `aftoppingsgrens.value.jaar` is 262000, `salarisnormAlgemeen.value` is 48013, `salarisnormMasterOnder30.value` is 36497
