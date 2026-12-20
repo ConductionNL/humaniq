@@ -140,7 +140,7 @@ class LoonbeslagController extends Controller {
 	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-006
 	 */
 	#[NoAdminRequired]
-	public function withdraw(?string $loonbeslagId = null, ?string $reason = null): JSONResponse {
+	public function withdraw(string|null $loonbeslagId = null, string|null $reason = null): JSONResponse {
 		if ($this->isAdminOrHr() === false) {
 			return new JSONResponse(['error' => 'Alleen HR en beheerders mogen loonbeslagen intrekken.'], Http::STATUS_FORBIDDEN);
 		}
@@ -160,12 +160,9 @@ class LoonbeslagController extends Controller {
 			return new JSONResponse(['error' => 'Loonbeslag niet gevonden.'], Http::STATUS_NOT_FOUND);
 		}
 
-		$status = (string)($loonbeslag['status'] ?? '');
-		if (in_array($status, ['concept', 'actief'], true) === false) {
-			return new JSONResponse(
-				['error' => 'Loonbeslag heeft status "' . $status . '" — alleen concept- of actieve loonbeslagen kunnen worden ingetrokken.'],
-				Http::STATUS_BAD_REQUEST
-			);
+		$refusal = self::statusRefusal(status: (string)($loonbeslag['status'] ?? ''));
+		if ($refusal !== null) {
+			return $refusal;
 		}
 
 		$uid = $this->currentUserId();
@@ -182,6 +179,27 @@ class LoonbeslagController extends Controller {
 
 		return new JSONResponse(['status' => 'ok', 'message' => 'Loonbeslag ingetrokken.', 'loonbeslag' => $saved]);
 	}//end withdraw()
+
+	/**
+	 * The refusal of a withdrawal from a status that cannot be withdrawn:
+	 * only concept and active loonbeslagen can.
+	 *
+	 * @param string $status The loonbeslag's status.
+	 *
+	 * @return JSONResponse|null
+	 *
+	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-006
+	 */
+	private static function statusRefusal(string $status): JSONResponse|null {
+		if (in_array($status, ['concept', 'actief'], true) === true) {
+			return null;
+		}
+
+		return new JSONResponse(
+			['error' => 'Loonbeslag heeft status "' . $status . '" — alleen concept- of actieve loonbeslagen kunnen worden ingetrokken.'],
+			Http::STATUS_BAD_REQUEST
+		);
+	}//end statusRefusal()
 
 	/**
 	 * The 400 answer for a missing id or reason on a withdrawal, null when both are given.
