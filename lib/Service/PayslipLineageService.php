@@ -347,6 +347,18 @@ final class PayslipLineageService {
 		}
 
 		$this->raises ??= $this->loadAll('CompAdjustment');
+		return $this->latestAppliedRaise(employeeId: $employeeId, salaryCents: $salaryCents);
+	}//end appliedRaise()
+
+	/**
+	 * The most recently applied raise of the employee that proposes the salary.
+	 *
+	 * @param string $employeeId  The employee.
+	 * @param int    $salaryCents The salary in cents.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function latestAppliedRaise(string $employeeId, int $salaryCents): ?array {
 		$best           = null;
 		$bestAt         = null;
 		foreach ($this->raises as $raise) {
@@ -362,7 +374,7 @@ final class PayslipLineageService {
 		}
 
 		return $best;
-	}//end appliedRaise()
+	}//end latestAppliedRaise()
 
 	/**
 	 * When a raise of this employee was applied, null when it is another
@@ -510,12 +522,7 @@ final class PayslipLineageService {
 	 * @spec openspec/changes/archive/2026-11-24-payroll-mutation-lineage/design.md
 	 */
 	private function auditRow(mixed $entry): array {
-		$data = $entry;
-		if (is_object($entry) === true && method_exists($entry, 'jsonSerialize') === true) {
-			$data = $entry->jsonSerialize();
-		}
-
-		$data = (is_array($data) === true ? $data : []);
+		$data = self::entryData($entry);
 		$id   = self::entryValue(entry: $entry, getter: 'getId', fallback: ($data['id'] ?? null));
 		$user = ($data['userName'] ?? ($data['user'] ?? null));
 
@@ -526,6 +533,22 @@ final class PayslipLineageService {
 			'changed' => (is_array($data['changed'] ?? null) === true ? $data['changed'] : []),
 		];
 	}//end auditRow()
+
+	/**
+	 * An audit entry as a plain array, empty when it cannot be read.
+	 *
+	 * @param mixed $entry The entry.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function entryData(mixed $entry): array {
+		$data = $entry;
+		if (is_object($entry) === true && method_exists($entry, 'jsonSerialize') === true) {
+			$data = $entry->jsonSerialize();
+		}
+
+		return (is_array($data) === true ? $data : []);
+	}//end entryData()
 
 	/**
 	 * A value from an entity getter when the entry has it, else the fallback.

@@ -230,17 +230,44 @@ class CaoComponentCalculator {
 	 * @return bool
 	 */
 	private static function inside(array $window, string $today, string $yesterday, string $time): bool {
-		if (is_array($window['days'] ?? null) === false || isset($window['from'], $window['to']) === false) {
+		if (self::isCompleteWindow($window) === false) {
 			return false;
 		}
 
 		[$days, $from, $to] = [$window['days'], $window['from'], $window['to']];
 		if ($from > $to) {
-			return (in_array($today, $days, true) === true && $time >= $from) || (in_array($yesterday, $days, true) === true && $time < $to);
+			return self::insideOvernight(days: $days, from: $from, to: $to, today: $today, yesterday: $yesterday, time: $time);
 		}
 
 		return in_array($today, $days, true) === true && $time >= $from && $time < $to;
 	}//end inside()
+
+	/**
+	 * Whether a window names its days, start and end.
+	 *
+	 * @param array<string, mixed> $window The window.
+	 *
+	 * @return bool
+	 */
+	private static function isCompleteWindow(array $window): bool {
+		return is_array($window['days'] ?? null) === true && isset($window['from'], $window['to']) === true;
+	}//end isCompleteWindow()
+
+	/**
+	 * Whether the minute falls in a window that runs past midnight.
+	 *
+	 * @param array<int, string> $days      The window's weekdays.
+	 * @param string             $from      The start, `HH:MM`.
+	 * @param string             $to        The end, `HH:MM`, on the next day.
+	 * @param string             $today     The minute's weekday.
+	 * @param string             $yesterday The weekday before.
+	 * @param string             $time      The minute, `HH:MM`.
+	 *
+	 * @return bool
+	 */
+	private static function insideOvernight(array $days, string $from, string $to, string $today, string $yesterday, string $time): bool {
+		return (in_array($today, $days, true) === true && $time >= $from) || (in_array($yesterday, $days, true) === true && $time < $to);
+	}//end insideOvernight()
 
 	/**
 	 * An entry's worked span in local time, the break taken off the end, or

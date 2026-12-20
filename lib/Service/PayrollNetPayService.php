@@ -754,19 +754,29 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 
 		$out = [];
 		foreach ($this->normaliseRows($rows) as $run) {
-			if (in_array((string)($run['status'] ?? ''), self::PAYABLE_STATUSES, true) === false) {
-				continue;
+			if ($this->isPayableIn($run, $period) === true) {
+				$out[] = $run;
 			}
-
-			if ($period !== null && $period !== '' && (string)($run['period'] ?? '') !== $period) {
-				continue;
-			}
-
-			$out[] = $run;
 		}
 
 		return $out;
 	}//end payableRuns()
+
+	/**
+	 * Whether a run has a payable status and, when a period is asked, is for it.
+	 *
+	 * @param array<string, mixed> $run    The PayrollRun.
+	 * @param string|null          $period Wage period (YYYY-MM), null or empty for any.
+	 *
+	 * @return bool
+	 */
+	private function isPayableIn(array $run, ?string $period): bool {
+		if (in_array((string)($run['status'] ?? ''), self::PAYABLE_STATUSES, true) === false) {
+			return false;
+		}
+
+		return ($period === null || $period === '' || (string)($run['period'] ?? '') === $period);
+	}//end isPayableIn()
 
 	/**
 	 * The Payslip objects for a given wage period.
