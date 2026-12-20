@@ -74,9 +74,8 @@ final class OpeningBalanceIndex {
 		$firstDay = [];
 		foreach ($payslips as $payslip) {
 			$employeeId = trim((string)($payslip['employeeId'] ?? ''));
-			try {
-				$period = PayPeriod::parse((string)($payslip['period'] ?? ''));
-			} catch (InvalidArgumentException $e) {
+			$period = $this->periodOf(payslip: $payslip);
+			if ($period === null) {
 				continue;
 			}
 
@@ -91,4 +90,21 @@ final class OpeningBalanceIndex {
 
 		return $firstPeriod;
 	}//end firstPeriods()
+
+	/**
+	 * The payslip's pay period, or null when it does not parse.
+	 *
+	 * @param array<string, mixed> $payslip The Payslip.
+	 *
+	 * @return PayPeriod|null
+	 *
+	 * @spec openspec/specs/payroll-period-edge-cases/spec.md#REQ-PPE-003
+	 */
+	private function periodOf(array $payslip): PayPeriod|null {
+		try {
+			return PayPeriod::parse((string)($payslip['period'] ?? ''));
+		} catch (InvalidArgumentException) {
+			return null;
+		}
+	}//end periodOf()
 }//end class

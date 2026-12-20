@@ -87,7 +87,21 @@ class IkbSpendApprovalGuard implements LifecycleGuardInterface {
 			return GuardResult::deny('Een verzoek zonder bedrag kan niet worden goedgekeurd.');
 		}
 
-		$balance = $this->balance(employeeId: (string)($object['employeeId'] ?? ''), year: (int)($object['year'] ?? 0));
+		return $this->withinBudget(amount: $amount, balance: $this->balance(employeeId: (string)($object['employeeId'] ?? ''), year: (int)($object['year'] ?? 0)));
+	}//end check()
+
+	/**
+	 * Allow when the amount fits the budget balance; deny when there is no
+	 * readable budget or the amount exceeds it.
+	 *
+	 * @param float      $amount  The requested amount.
+	 * @param float|null $balance The budget balance, null when none is found or readable.
+	 *
+	 * @return GuardResult
+	 *
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-individual-choice-budget-shall-accrue-and-be-spent-by-approved-request-req-rsp-004
+	 */
+	private function withinBudget(float $amount, float|null $balance): GuardResult {
 		if ($balance === null) {
 			return GuardResult::deny(self::NO_BUDGET);
 		}
@@ -97,7 +111,7 @@ class IkbSpendApprovalGuard implements LifecycleGuardInterface {
 		}
 
 		return GuardResult::allow();
-	}//end check()
+	}//end withinBudget()
 
 	/**
 	 * Whether the approver is the employee the request is for.

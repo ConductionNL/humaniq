@@ -144,21 +144,13 @@ final class NlAbpChecks implements CheckProvider, ProvidesTables {
 	 * @return bool
 	 */
 	private static function abpFundFiled(array $run, array $c): bool {
-		if (strtoupper((string)($run['jurisdiction'] ?? '')) !== 'NL') {
-			return true;
-		}
-
-		if (in_array((string)($run['status'] ?? ''), self::APPROVED_OR_LATER, true) === false) {
+		if (self::approvedNlRun(run: $run) === false) {
 			return true;
 		}
 
 		$period = trim((string)($run['period'] ?? ''));
-		if ($period === '') {
-			return true;
-		}
-
 		$administrationId = trim((string)($run['administrationId'] ?? ''));
-		if ($administrationId === '') {
+		if ($period === '' || $administrationId === '') {
 			return true;
 		}
 
@@ -169,6 +161,20 @@ final class NlAbpChecks implements CheckProvider, ProvidesTables {
 		$filedPeriods = (self::abpFiledPeriodsByAdministrationId($c)[$administrationId] ?? []);
 		return ($filedPeriods[$period] ?? false) === true;
 	}//end abpFundFiled()
+
+	/**
+	 * Whether the run is a Dutch run that is approved or later.
+	 *
+	 * @param array<string, mixed> $run The PayrollRun.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/abp-aansluiting/specs/abp-aansluiting/spec.md#REQ-ABP-003
+	 */
+	private static function approvedNlRun(array $run): bool {
+		return strtoupper((string)($run['jurisdiction'] ?? '')) === 'NL'
+			&& in_array((string)($run['status'] ?? ''), self::APPROVED_OR_LATER, true) === true;
+	}//end approvedNlRun()
 
 	/**
 	 * The `related.Administration.abpPlichtigByAdministrationId` index from

@@ -90,6 +90,7 @@ class IkbSpendApprovalGuardTest extends TestCase {
 
 		self::assertFalse($result->isAllowed());
 		self::assertStringContainsString('hoger dan het keuzebudget', (string)$result->getMessage());
+		self::assertFalse($this->guard(480.0)->check(self::request(480.01), 'approve', 'manager')->isAllowed(), 'one cent above the balance is refused');
 	}//end testARequestAboveTheBalanceIsRefused()
 
 	/**
