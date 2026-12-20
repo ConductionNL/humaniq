@@ -135,12 +135,7 @@ class UnitMembership {
 			return [];
 		}
 
-		$employeeIds = [];
-		foreach ($employees as $employee) {
-			if (trim((string)($employee['nextcloudUserId'] ?? '')) === $userId) {
-				$employeeIds[] = $this->rowId($employee);
-			}
-		}
+		$employeeIds = $this->employeeIdsOf(userId: $userId, employees: $employees);
 
 		$managed = [];
 		foreach ($units as $unit) {
@@ -152,6 +147,27 @@ class UnitMembership {
 
 		return $managed;
 	}//end managedUnitIds()
+
+	/**
+	 * The ids of the employee records linked to this Nextcloud user.
+	 *
+	 * @param string                     $userId    The Nextcloud user id.
+	 * @param list<array<string, mixed>> $employees Employee records.
+	 *
+	 * @return list<string>
+	 *
+	 * @spec openspec/specs/department-figures/spec.md#REQ-DPF-002
+	 */
+	private function employeeIdsOf(string $userId, array $employees): array {
+		$employeeIds = [];
+		foreach ($employees as $employee) {
+			if (trim((string)($employee['nextcloudUserId'] ?? '')) === $userId) {
+				$employeeIds[] = $this->rowId($employee);
+			}
+		}
+
+		return $employeeIds;
+	}//end employeeIdsOf()
 
 	/**
 	 * The id of a register row, whichever of the usual places it sits in.
