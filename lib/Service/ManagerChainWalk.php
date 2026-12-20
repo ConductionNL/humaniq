@@ -29,6 +29,8 @@ namespace OCA\Humaniq\Service;
 /**
  * Walks from a placement unit up to the first manager who is not the employee.
  *
+ * @spec openspec/specs/mss-team-scope/spec.md#Requirement:-The-approval-carrying-schemas-SHALL-gain-an-optional-denormalized-managerUserId-scoping-property-(REQ-MSS-001)
+ *
  * @psalm-type Chain = array{employeeId: string, ownUserId: string, ownAdministrationId: string, unitsById: array<string, array<string, mixed>>, employeesById: array<string, array<string, mixed>>}
  * @psalm-type Walk = array{employeeId: string, ownUserId: string, ownAdministrationId: string, unitsById: array<string, array<string, mixed>>, employeesById: array<string, array<string, mixed>>, boundary: string, visited: array<string, bool>}
  */
