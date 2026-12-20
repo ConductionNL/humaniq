@@ -127,6 +127,8 @@ numeric `deltaGross` SHALL book `deltaNet + deltaLoonheffing` as its gross.
 - **THEN** the 2026-04 payslip's `retroAdjustment` carries the delta as a nabetaling and its
   `nettoPay` includes it, while the original sealed payslip is unchanged
 
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testAppliedAdjustmentFoldsIntoCurrentRunPayslip (phpunit): a pure run calculation with no screen of its own
+
 #### Scenario: An applied adjustment reaches the cost side of the journal
 @e2e exclude a run-totals and journal arithmetic assertion with no screen of its own; covered by PayrollRunServiceTest::testRetroAndLeaveFoldsReachTheCostSideOfTheJournal and ::testALargeRetroDeltaNoLongerMakesTheRunUnpostable
 - **GIVEN** an `applied` PayrollAdjustment settling into 2026-04 with `deltaGross` 250.00,
@@ -139,6 +141,8 @@ numeric `deltaGross` SHALL book `deltaNet + deltaLoonheffing` as its gross.
 - **GIVEN** a `draft` PayrollAdjustment for settlement period 2026-04
 - **WHEN** the 2026-04 draft run is generated
 - **THEN** no `retroAdjustment` component is added to that employee's payslip
+
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testDraftAdjustmentDoesNotAffectTheRun (phpunit): a pure run calculation with no screen of its own
 
 ### Requirement: Sealed originals only; a draft original SHALL recompute directly, not via an adjustment (REQ-RETRO-005)
 
@@ -195,6 +199,8 @@ check:manifest` MUST pass.
 - **GIVEN** a caller whose RBAC cannot see adjustment X (or X does not exist)
 - **WHEN** they POST `/api/payroll/adjust` with `adjustmentId: X`
 - **THEN** the response is 404 and no recompute or write occurs
+
+@e2e exclude covered by tests/Unit/Controller/PayrollControllerGuardBranchesTest.php::testAdjustUnknownOrFailingLookupIs404 (phpunit): an HTTP status on a controller whose recompute service must never be called, no screen of its own
 
 #### Scenario: The PayrollRunDetail action books a correction against the sealed run
 - **GIVEN** an approved run open on PayrollRunDetail
