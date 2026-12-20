@@ -10,7 +10,11 @@
  * TimesheetProcessStampListener. On create the request starts as a draft with
  * empty process fields. On update the stored `submittedAt`, `approvedBy`,
  * `approvedAt` and `decisions` are restored against client input, and the
- * lifecycle edge in the write is stamped from the session user and the clock:
+ * lifecycle edge in the write is stamped from the session user and the clock.
+ * A create inside OpenRegister's historic-import scope keeps the state and
+ * process fields it carries (REQ-LVM-H01).
+ *
+ * Update edges:
  *
  * | edge                               | stamps                                                   |
  * |------------------------------------|----------------------------------------------------------|
@@ -49,6 +53,7 @@ namespace OCA\Humaniq\Listener;
 
 use OCA\Humaniq\Kernel\Contracts\LeaveCoverageWarningInterface;
 use OCA\Humaniq\Service\HoursRegisterGateway;
+use OCA\Humaniq\Support\HistoricImportScope;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use OCP\IUserSession;
@@ -90,12 +95,14 @@ class LeaveRequestProcessStampListener implements IEventListener {
 	 * @param IUserSession                  $userSession The deciding user.
 	 * @param LoggerInterface               $logger      PSR logger.
 	 * @param LeaveCoverageWarningInterface $coverage    The coverage warning an approval accepts (REQ-LVM-S02).
+	 * @param HistoricImportScope           $historic    Whether OpenRegister runs a historic import (REQ-LVM-H01).
 	 */
 	public function __construct(
 		private readonly HoursRegisterGateway $gateway,
 		private readonly IUserSession $userSession,
 		private readonly LoggerInterface $logger,
 		private readonly LeaveCoverageWarningInterface $coverage,
+		private readonly HistoricImportScope $historic,
 	) {
 	}//end __construct()
 
@@ -113,7 +120,8 @@ class LeaveRequestProcessStampListener implements IEventListener {
 	}//end handle()
 
 	/**
-	 * A new request starts as a draft with empty process fields.
+	 * A new request starts as a draft with empty process fields, unless a
+	 * historic import carries its own state (REQ-LVM-H01).
 	 *
 	 * @param \OCA\OpenRegister\Event\ObjectCreatingEvent $event The event.
 	 *
@@ -123,7 +131,7 @@ class LeaveRequestProcessStampListener implements IEventListener {
 	 */
 	private function stampCreating(\OCA\OpenRegister\Event\ObjectCreatingEvent $event): void {
 		$entity = $event->getObject();
-		if ($this->isLeaveRequest(entity: $entity) === false) {
+		if ($this->isLeaveRequest(entity: $entity) === false || $this->historic->isActive() === true) {
 			return;
 		}
 
