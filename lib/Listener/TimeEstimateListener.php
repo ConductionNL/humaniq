@@ -152,17 +152,7 @@ class TimeEstimateListener implements IEventListener {
 	 * @spec openspec/specs/hours-leaf/spec.md#REQ-HL-EST-001
 	 */
 	private function incoming(Event $event): ?array {
-		$entity = null;
-		$isUpdate = false;
-		if ($event instanceof \OCA\OpenRegister\Event\ObjectCreatingEvent) {
-			$entity = $event->getObject();
-		}
-
-		if ($event instanceof \OCA\OpenRegister\Event\ObjectUpdatingEvent) {
-			$entity = $event->getNewObject();
-			$isUpdate = true;
-		}
-
+		$entity = $this->entityOf($event);
 		if ($entity === null) {
 			return null;
 		}
@@ -173,16 +163,47 @@ class TimeEstimateListener implements IEventListener {
 		}
 
 		$payload = ($entity->getObject() ?? []);
-		if ($isUpdate === true) {
-			$uuid = trim((string)$entity->getUuid());
-			if ($uuid !== '') {
-				// Carried so a row being corrected is not read as its own
-				// duplicate, nor counted twice against its own ceiling.
-				$payload['id'] = $uuid;
-			}
+		if ($event instanceof \OCA\OpenRegister\Event\ObjectUpdatingEvent) {
+			$payload = $this->withOwnId(payload: $payload, uuid: trim((string)$entity->getUuid()));
 		}
 
 		return [$payload, $slug];
 	}//end incoming()
+
+	/**
+	 * The object a create or update writes, or null for any other event.
+	 *
+	 * @param Event $event The dispatched event.
+	 *
+	 * @return object|null
+	 */
+	private function entityOf(Event $event): ?object {
+		if ($event instanceof \OCA\OpenRegister\Event\ObjectUpdatingEvent) {
+			return $event->getNewObject();
+		}
+
+		if ($event instanceof \OCA\OpenRegister\Event\ObjectCreatingEvent) {
+			return $event->getObject();
+		}
+
+		return null;
+	}//end entityOf()
+
+	/**
+	 * The payload carrying its own id, so a row being corrected is not read
+	 * as its own duplicate, nor counted twice against its own ceiling.
+	 *
+	 * @param array<string, mixed> $payload The incoming payload.
+	 * @param string               $uuid    The stored object's uuid.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function withOwnId(array $payload, string $uuid): array {
+		if ($uuid !== '') {
+			$payload['id'] = $uuid;
+		}
+
+		return $payload;
+	}//end withOwnId()
 
 }//end class
