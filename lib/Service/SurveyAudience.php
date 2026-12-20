@@ -60,18 +60,11 @@ class SurveyAudience {
 	 * @spec openspec/specs/engagement-surveys/spec.md#REQ-SRV-001
 	 */
 	public function employeesFor(array $survey, string $today): array {
-		$administration = trim((string)($survey['administrationId'] ?? ''));
 		$scope = (string)($survey['scope'] ?? 'everyone');
 		$audience = ($scope === 'orgUnits') ? $this->audienceUnits(survey: $survey) : [];
 		$out = [];
 		foreach ($this->gateway->loadAll('Employee') as $employee) {
-			if ($this->isActive(employee: $employee, today: $today) === false
-				|| ($administration !== '' && $administration !== trim((string)($employee['administrationId'] ?? '')))
-			) {
-				continue;
-			}
-
-			if ($this->matchesScope(survey: $survey, employeeId: $this->membership->rowId($employee), audience: $audience, today: $today) === false) {
+			if ($this->inSurvey(employee: $employee, survey: $survey, audience: $audience, today: $today) === false) {
 				continue;
 			}
 
@@ -80,6 +73,25 @@ class SurveyAudience {
 
 		return $out;
 	}//end employeesFor()
+
+	/**
+	 * Whether an employee is active, in the survey's administration and in its scope.
+	 *
+	 * @param array<string, mixed> $employee The employee.
+	 * @param array<string, mixed> $survey   The survey.
+	 * @param list<string>         $audience The chosen departments with their teams.
+	 * @param string               $today    The day.
+	 *
+	 * @return bool
+	 */
+	private function inSurvey(array $employee, array $survey, array $audience, string $today): bool {
+		$administration = trim((string)($survey['administrationId'] ?? ''));
+		$own = trim((string)($employee['administrationId'] ?? ''));
+
+		return $this->isActive(employee: $employee, today: $today) === true
+			&& ($administration === '' || $administration === $own)
+			&& $this->matchesScope(survey: $survey, employeeId: $this->membership->rowId($employee), audience: $audience, today: $today);
+	}//end inSurvey()
 
 	/**
 	 * Whether an active employee falls in the survey's scope: everyone, the

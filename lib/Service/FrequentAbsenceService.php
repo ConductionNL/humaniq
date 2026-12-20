@@ -85,6 +85,21 @@ class FrequentAbsenceService implements FrequentAbsenceServiceInterface {
 		[$threshold, $months] = $this->policyFor(trim((string)($case['administrationId'] ?? '')));
 		$from = gmdate('Y-m-d', (int)strtotime($day . ' -' . $months . ' months'));
 
+		$count = $this->episodesBetween(employeeId: $employeeId, from: $from, day: $day);
+
+		return ['episodesInWindow' => $count, 'frequentAbsence' => $count >= $threshold];
+	}//end evaluate()
+
+	/**
+	 * How many of the employee's sick-leave cases began after `from` and on or before `day`.
+	 *
+	 * @param string $employeeId The employee.
+	 * @param string $from       The exclusive window start.
+	 * @param string $day        The inclusive window end.
+	 *
+	 * @return int
+	 */
+	private function episodesBetween(string $employeeId, string $from, string $day): int {
 		$count = 0;
 		foreach ($this->gateway->findFiltered('SickLeaveCase', ['employeeId' => $employeeId]) as $other) {
 			$otherDay = trim((string)($other['firstSickDay'] ?? ''));
@@ -93,8 +108,8 @@ class FrequentAbsenceService implements FrequentAbsenceServiceInterface {
 			}
 		}
 
-		return ['episodesInWindow' => $count, 'frequentAbsence' => $count >= $threshold];
-	}//end evaluate()
+		return $count;
+	}//end episodesBetween()
 
 	/**
 	 * Evaluate a case and stamp the count and signal on it.

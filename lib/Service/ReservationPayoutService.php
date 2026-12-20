@@ -161,6 +161,22 @@ class ReservationPayoutService {
 			throw new InvalidArgumentException('Unknown reserve kind: ' . $kind);
 		}
 
+		$reserved = self::reservedCents(payslips: $payslips, field: $field, basis: $basis);
+		$paid = self::paidCents(payouts: $payouts, kind: $kind, basis: $basis);
+
+		return max(0, $reserved - $paid);
+	}//end openBalance()
+
+	/**
+	 * What the payslips inside the basis reserved on one field, in cents.
+	 *
+	 * @param array<int, array<string, mixed>> $payslips The payslips.
+	 * @param string                           $field    The reserve field.
+	 * @param array{from: string, to: string}  $basis    The basis.
+	 *
+	 * @return int
+	 */
+	private static function reservedCents(array $payslips, string $field, array $basis): int {
 		$reserved = 0;
 		foreach ($payslips as $payslip) {
 			if (self::within(period: (string)($payslip['period'] ?? ''), basis: $basis) === true) {
@@ -168,6 +184,19 @@ class ReservationPayoutService {
 			}
 		}
 
+		return $reserved;
+	}//end reservedCents()
+
+	/**
+	 * What the payouts of one kind overlapping the basis already paid, in cents.
+	 *
+	 * @param array<int, array<string, mixed>> $payouts The payouts.
+	 * @param string                           $kind    The reserve kind.
+	 * @param array{from: string, to: string}  $basis   The basis.
+	 *
+	 * @return int
+	 */
+	private static function paidCents(array $payouts, string $kind, array $basis): int {
 		$paid = 0;
 		foreach ($payouts as $payout) {
 			if (($payout['kind'] ?? null) === $kind && self::overlaps(payout: $payout, basis: $basis) === true) {
@@ -175,8 +204,8 @@ class ReservationPayoutService {
 			}
 		}
 
-		return max(0, $reserved - $paid);
-	}//end openBalance()
+		return $paid;
+	}//end paidCents()
 
 	/**
 	 * Whether a period lies in the basis, inclusive.
