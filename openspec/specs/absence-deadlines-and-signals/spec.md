@@ -90,3 +90,5 @@ Rows: `td-frequent-absence` (humaniq matrix), tender https://www.tenderned.nl/aa
 - **GIVEN** the employee's second case recovered two weeks ago
 - **WHEN** the case is reopened
 - **THEN** the count stays 2 and no signal is raised
+
+@e2e exclude covered by FrequentAbsenceListenerTest::testARelapseIsNotANewEpisode (phpunit): the count runs in a post-save listener
