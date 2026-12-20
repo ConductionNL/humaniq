@@ -252,22 +252,36 @@ class TaxTableSetService implements TaxTableSourceInterface {
 				continue;
 			}
 
-			$here = array_merge($path, [(string)$key]);
-			if (array_key_exists('value', $child) === false) {
-				$nested = $this->unverified($child, $here);
-				if ($nested !== '') {
-					$parts[] = $nested;
-				}
-
-				continue;
-			}
-
-			if (($child['verified'] ?? false) !== true) {
-				$parts[] = implode('.', $here) . ' (' . (string)($child['checkAgainst'] ?? '') . ')';
+			$note = $this->unverifiedIn(child: $child, here: array_merge($path, [(string)$key]));
+			if ($note !== '') {
+				$parts[] = $note;
 			}
 		}
 
 		return implode('; ', $parts);
 	}//end unverified()
+
+	/**
+	 * The unverified leaves under one child: its nested leaves when it is a
+	 * branch, the leaf itself when it is not verified, '' otherwise.
+	 *
+	 * @param array<string, mixed> $child The child node.
+	 * @param array<int, string>   $here  The path to it.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/specs/payroll-pack-and-table-updates/spec.md#REQ-PKU-001
+	 */
+	private function unverifiedIn(array $child, array $here): string {
+		if (array_key_exists('value', $child) === false) {
+			return $this->unverified($child, $here);
+		}
+
+		if (($child['verified'] ?? false) === true) {
+			return '';
+		}
+
+		return implode('.', $here) . ' (' . (string)($child['checkAgainst'] ?? '') . ')';
+	}//end unverifiedIn()
 
 }//end class
