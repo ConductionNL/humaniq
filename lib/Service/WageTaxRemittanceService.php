@@ -137,37 +137,84 @@ class WageTaxRemittanceService implements WageTaxRemittanceServiceInterface {
 			return $this->outcome(runId: $runId, status: 'no-return', message: 'No confirmed or sent wage tax return was made from this run yet.');
 		}
 
-		$filingId = $this->payables->idOf(row: $filing);
-		$base = [
-			'payrollRunId' => $runId,
-			'filingId' => $filingId,
-			'period' => (string)($filing['period'] ?? ($run['period'] ?? '')),
-			'administrationId' => self::nullable(value: ($run['administrationId'] ?? null)),
-		];
-
-		$created = $this->createdRecordFor(filingId: $filingId);
+		$created = $this->createdRecordFor(filingId: $this->payables->idOf(row: $filing));
 		if ($created !== null) {
 			return $this->outcome(runId: $runId, status: 'created', message: 'Already in shillinq.', record: $created);
 		}
 
+		$base = $this->baseFields(run: $run, filing: $filing);
 		if ($this->payables->available() === false) {
 			return $this->finish(runId: $runId, fields: $base + ['status' => 'skipped-no-shillinq', 'errorMessage' => 'shillinq is not installed or its payables cannot be read. The next run tries again.']);
 		}
 
-		$amount = (float)(int)($filing['collectiveTotals']['TotGen'] ?? 0);
-		$reference = trim((string)($filing['betalingskenmerk'] ?? ''));
-		$base += ['amount' => $amount, 'paymentReference' => self::nullable(value: $reference), 'dueDate' => self::nullable(value: ($filing['deadline'] ?? null))];
-		if ($amount <= 0.0) {
-			return $this->finish(runId: $runId, fields: $base + ['status' => 'nothing-to-pay']);
+		return $this->remit(['run' => $run, 'filing' => $filing, 'base' => $base + self::amountFields($filing)]);
+	}//end processRun()
+
+	/**
+	 * The record fields every outcome of a run with a confirmed return carries.
+	 *
+	 * @param array<string, mixed> $run    The PayrollRun.
+	 * @param array<string, mixed> $filing Its confirmed LoonaangifteFiling.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function baseFields(array $run, array $filing): array {
+		return [
+			'payrollRunId' => $this->payables->idOf(row: $run),
+			'filingId' => $this->payables->idOf(row: $filing),
+			'period' => (string)($filing['period'] ?? ($run['period'] ?? '')),
+			'administrationId' => self::nullable(value: ($run['administrationId'] ?? null)),
+		];
+	}//end baseFields()
+
+	/**
+	 * The amount, payment reference and due date the return asks to pay.
+	 *
+	 * @param array<string, mixed> $filing The LoonaangifteFiling.
+	 *
+	 * @return array{amount: float, paymentReference: string|null, dueDate: string|null}
+	 */
+	private static function amountFields(array $filing): array {
+		return [
+			'amount' => (float)(int)($filing['collectiveTotals']['TotGen'] ?? 0),
+			'paymentReference' => self::nullable(value: ($filing['betalingskenmerk'] ?? null)),
+			'dueDate' => self::nullable(value: ($filing['deadline'] ?? null)),
+		];
+	}//end amountFields()
+
+	/**
+	 * Check the amount and the payment details, then write the payable.
+	 *
+	 * @param array<string, mixed> $job {run, filing, base}.
+	 *
+	 * @return array<string, mixed> The outcome.
+	 */
+	private function remit(array $job): array {
+		$base = $job['base'];
+		if ($base['amount'] <= 0.0) {
+			return $this->finish(runId: $base['payrollRunId'], fields: $base + ['status' => 'nothing-to-pay']);
 		}
 
-		$problem = $this->problemWith(reference: $reference, payeeId: $this->bookkeeping->getWageTaxPayeeId());
+		$problem = $this->problemWith(reference: (string)($base['paymentReference'] ?? ''), payeeId: $this->bookkeeping->getWageTaxPayeeId());
 		if ($problem !== null) {
-			return $this->finish(runId: $runId, fields: $base + ['status' => 'failed', 'errorMessage' => $problem]);
+			return $this->finish(runId: $base['payrollRunId'], fields: $base + ['status' => 'failed', 'errorMessage' => $problem]);
 		}
 
+		return $this->createPayable($job);
+	}//end remit()
+
+	/**
+	 * Build the payable and create (or adopt) it in shillinq.
+	 *
+	 * @param array<string, mixed> $job {run, filing, base}.
+	 *
+	 * @return array<string, mixed> The outcome.
+	 */
+	private function createPayable(array $job): array {
+		$base = $job['base'];
+		$runId = $base['payrollRunId'];
 		try {
-			$payload = (new WageTaxPayable(amount: $amount, payeeId: $this->bookkeeping->getWageTaxPayeeId(), account: $this->bookkeeping->getGlPostAccountWageTaxLiability()))->build(run: $run, filing: $filing);
+			$payload = $this->payloadFor($job);
 		} catch (\InvalidArgumentException $e) {
 			return $this->finish(runId: $runId, fields: $base + ['status' => 'failed', 'errorMessage' => $e->getMessage()]);
 		}
@@ -178,12 +225,22 @@ class WageTaxRemittanceService implements WageTaxRemittanceServiceInterface {
 			return $this->finish(runId: $runId, fields: $base + ['status' => 'failed', 'errorMessage' => 'Writing the payable into shillinq failed: ' . $e->getMessage()]);
 		}
 
-		return $this->finish(
-			runId: $runId,
-			fields: $base + ['status' => 'created', 'shillinqPayableRef' => $payableId, 'createdAt' => gmdate('Y-m-d\TH:i:s\Z')],
-			payableId: $payableId
-		);
-	}//end processRun()
+		return $this->finish(runId: $runId, fields: $base + ['status' => 'created', 'shillinqPayableRef' => $payableId, 'createdAt' => gmdate('Y-m-d\TH:i:s\Z')], payableId: $payableId);
+	}//end createPayable()
+
+	/**
+	 * The shillinq payable payload for the return.
+	 *
+	 * @param array<string, mixed> $job {run, filing, base}.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @throws \InvalidArgumentException When the payable cannot be built.
+	 */
+	private function payloadFor(array $job): array {
+		$payable = new WageTaxPayable(amount: $job['base']['amount'], payeeId: $this->bookkeeping->getWageTaxPayeeId(), account: $this->bookkeeping->getGlPostAccountWageTaxLiability());
+		return $payable->build(run: $job['run'], filing: $job['filing']);
+	}//end payloadFor()
 
 	/**
 	 * Why nothing may be written, or null (design D4, fail closed).
