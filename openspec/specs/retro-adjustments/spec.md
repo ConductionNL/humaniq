@@ -57,6 +57,8 @@ SHALL, when `engineVersion` is present, assert the recorded delta equals recompu
 - **THEN** a `PayrollAdjustment` is created carrying the cents-exact `delta*` fields, and the original
   Payslip and its PayrollRun are unchanged (no write occurred against them)
 
+@e2e exclude covered by tests/Unit/Service/RetroAdjustmentServiceTest.php::testComputesDeltaAgainstOriginalTaxYearAndNeverTouchesSealedOriginal (phpunit): a service writing registers objects, no screen of its own
+
 #### Scenario: A tampered delta fails the corpus self-check
 - **GIVEN** a computed PayrollAdjustment whose `deltaNet` was hand-edited to disagree with the
   recorded corrected input
@@ -80,6 +82,8 @@ data-only. The adjustment's `engineVersion` SHALL be the loaded table id.
 - **THEN** the recompute uses `nl-2026`, the adjustment's `engineVersion` is `nl-2026`, and the delta
   reflects the 2026 schijven/kortingen
 
+@e2e exclude covered by tests/Unit/Service/RetroAdjustmentServiceTest.php::testComputesDeltaAgainstOriginalTaxYearAndNeverTouchesSealedOriginal (phpunit): a pure service with no screen of its own
+
 #### Scenario: A cross-year correction refuses when the historical table is missing
 
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/RetroAdjustmentServiceTest.php (testCrossYearCorrectionRefusesWhenHistoricalTableMissing) (phpunit)
@@ -100,6 +104,8 @@ double-counts the delta.
 - **WHEN** `humaniq:payroll:adjust --original-period 2026-02 --employee EID --correction-ref t1 --gross 4000`
   runs again
 - **THEN** no second PayrollAdjustment exists and the recorded delta is unchanged
+
+@e2e exclude covered by tests/Unit/Service/RetroAdjustmentServiceTest.php::testReRunningTheSameCorrectionIsIdempotent (phpunit): a service with no screen of its own
 
 ### Requirement: The delta SHALL surface as a component of the CURRENT run, never in history (REQ-RETRO-004)
 
