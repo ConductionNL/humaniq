@@ -111,6 +111,8 @@ Each predicate is side-effect free and keyed by its corpus rule id.
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0
 
+@e2e exclude covered by tests/validate-manifest.js (node): the npm run check:manifest gate validates the effective manifest against the app-manifest-v2 schema and exits 0
+
 #### Scenario: Detail page drives recovery
 - **GIVEN** an open case on `SickLeaveCaseDetail`
 - **WHEN** the user executes Herstellen

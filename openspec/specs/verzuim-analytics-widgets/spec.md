@@ -65,6 +65,8 @@ All four keep the proven `content.source` contract (`register: "hrmq"`, `metric`
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0
 
+@e2e exclude covered by tests/validate-manifest.js (node): the npm run check:manifest gate validates the effective manifest against the app-manifest-v2 schema and exits 0
+
 ### Requirement: Seed data SHALL feed every widget non-empty without adding any rule violation (REQ-VZA-003)
 
 `lib/Settings/register.d/hr-seed.json` SHALL be extended only where a widget would render empty (verified fresh: open-cases and pending-leave are already fed):

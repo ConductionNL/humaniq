@@ -112,6 +112,8 @@ The filing pages SHALL surface lifecycle actions and deadline KPIs.
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0
 
+@e2e exclude covered by tests/validate-manifest.js (node): the npm run check:manifest gate validates the effective manifest against the app-manifest-v2 schema and exits 0
+
 #### Scenario: Detail page drives the lifecycle
 - **GIVEN** a filing in status `concept` opened on `LoonaangifteFilingDetail`
 - **WHEN** the user executes Klaarzetten
