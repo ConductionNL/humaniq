@@ -82,13 +82,8 @@ class RouteDistanceService implements RouteDistanceServiceInterface {
 		}
 
 		$config = $this->settings->getRouteDistanceSource();
-		$environment = FleetAppId::getService(container: $this->container, canonical: 'integriq', relative: 'Service\EnvironmentService');
 		$caller = FleetAppId::getService(container: $this->container, canonical: 'integriq', relative: 'Service\CallService');
-		$source = null;
-		if ($config['source'] !== '' && $environment !== null && $caller !== null) {
-			$source = $environment->resolveSource($config['source']);
-		}
-
+		$source = ($caller === null) ? null : $this->configuredSource(name: $config['source']);
 		if ($source === null || $caller === null) {
 			throw new RouteDistanceUnavailableException('Er is geen routeplanner ingesteld. Vul de afstand zelf in, of vraag de beheerder een routeplanner te koppelen.');
 		}
@@ -102,6 +97,25 @@ class RouteDistanceService implements RouteDistanceServiceInterface {
 
 		return ['distanceKm' => $this->distanceFrom($log), 'provider' => $this->providerOf($source)];
 	}//end lookup()
+
+	/**
+	 * The integriq source the route distance setting names, or null when none
+	 * is set or integriq cannot resolve it.
+	 *
+	 * @param string $name The configured source.
+	 *
+	 * @return mixed
+	 *
+	 * @spec openspec/specs/expenses-travel-calculation/spec.md#REQ-TRV-003
+	 */
+	private function configuredSource(string $name): mixed {
+		$environment = FleetAppId::getService(container: $this->container, canonical: 'integriq', relative: 'Service\EnvironmentService');
+		if ($name === '' || $environment === null) {
+			return null;
+		}
+
+		return $environment->resolveSource($name);
+	}//end configuredSource()
 
 	/**
 	 * The distance in a CallLog's response.

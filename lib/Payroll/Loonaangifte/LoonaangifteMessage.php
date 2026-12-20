@@ -94,18 +94,52 @@ final class LoonaangifteMessage {
 				continue;
 			}
 
-			$entries = (is_array($value) === true && array_is_list($value) === true) ? $value : [$value];
-			foreach ($entries as $entry) {
-				$element = $parent->ownerDocument->createElementNS($namespace, (string)$name);
-				$parent->appendChild($element);
-				if (is_array($entry) === true) {
-					self::write($element, $namespace, $entry);
-					continue;
-				}
-
-				$element->appendChild($parent->ownerDocument->createTextNode((string)$entry));
+			foreach (self::entriesOf(value: $value) as $entry) {
+				self::writeElement(parent: $parent, namespace: $namespace, name: (string)$name, entry: $entry);
 			}
 		}
 	}//end write()
+
+	/**
+	 * The values one tree key repeats: a list repeats its element, anything
+	 * else occurs once.
+	 *
+	 * @param mixed $value The tree value.
+	 *
+	 * @return list<mixed>
+	 *
+	 * @spec openspec/specs/loonaangifte-message/spec.md#REQ-LAM-001
+	 */
+	private static function entriesOf(mixed $value): array {
+		if (is_array($value) === true && array_is_list($value) === true) {
+			return $value;
+		}
+
+		return [$value];
+	}//end entriesOf()
+
+	/**
+	 * Append one element: a subtree is written recursively, anything else
+	 * becomes the element's text.
+	 *
+	 * @param DOMElement $parent    The parent element.
+	 * @param string     $namespace The namespace.
+	 * @param string     $name      The element name.
+	 * @param mixed      $entry     The subtree or the value.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/loonaangifte-message/spec.md#REQ-LAM-001
+	 */
+	private static function writeElement(DOMElement $parent, string $namespace, string $name, mixed $entry): void {
+		$element = $parent->ownerDocument->createElementNS($namespace, $name);
+		$parent->appendChild($element);
+		if (is_array($entry) === true) {
+			self::write($element, $namespace, $entry);
+			return;
+		}
+
+		$element->appendChild($parent->ownerDocument->createTextNode((string)$entry));
+	}//end writeElement()
 
 }//end class
