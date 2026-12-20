@@ -66,7 +66,7 @@ class DepartmentFigures {
 			return null;
 		}
 
-		$reports = $this->reportsInWindow(cases: $cases, shares: $shares, from: $start->format('Y-m-d'), until: $end->format('Y-m-d'));
+		$reports = $this->reportsInWindow(cases: $cases, filter: ['shares' => $shares, 'from' => $start->format('Y-m-d'), 'until' => $end->format('Y-m-d')]);
 		$days = ((int)$start->setTime(0, 0)->diff($end->setTime(0, 0))->days + 1);
 
 		return round((($reports / $average) * (365 / $days)), 2);
@@ -76,24 +76,35 @@ class DepartmentFigures {
 	 * The sick reports whose first day falls in the window and whose employee is in the set.
 	 *
 	 * @param list<array<string, mixed>> $cases  Sickness cases.
-	 * @param array<string, float>       $shares Employee id to share in the set.
-	 * @param string                     $from   First day, `Y-m-d`.
-	 * @param string                     $until  Last day, `Y-m-d`.
+	 * @param array<string, mixed>       $filter `shares` (employee id to share in the set), `from` and `until` (first and last day, `Y-m-d`).
 	 *
 	 * @return int
 	 */
-	private function reportsInWindow(array $cases, array $shares, string $from, string $until): int {
+	private function reportsInWindow(array $cases, array $filter): int {
 		$reports = 0;
 		foreach ($cases as $case) {
-			$day = substr(trim((string)($case['firstSickDay'] ?? '')), 0, 10);
-			$employeeId = trim((string)($case['employeeId'] ?? ''));
-			if ($day !== '' && $day >= $from && $day <= $until && isset($shares[$employeeId]) === true) {
+			if (self::isReportIn(case: $case, filter: $filter) === true) {
 				$reports++;
 			}
 		}
 
 		return $reports;
 	}//end reportsInWindow()
+
+	/**
+	 * Whether a sickness case's first day falls in the window and its employee is in the set.
+	 * An unknown first day ('') sorts before every `Y-m-d` and so never falls in it.
+	 *
+	 * @param array<string, mixed> $case   The sickness case.
+	 * @param array<string, mixed> $filter `shares`, `from` and `until`.
+	 *
+	 * @return bool
+	 */
+	private static function isReportIn(array $case, array $filter): bool {
+		$day = substr(trim((string)($case['firstSickDay'] ?? '')), 0, 10);
+		$employeeId = trim((string)($case['employeeId'] ?? ''));
+		return ($day >= $filter['from'] && $day <= $filter['until'] && isset($filter['shares'][$employeeId]) === true);
+	}//end isReportIn()
 
 	/**
 	 * The wage cost of the people in the set for one month: each payslip of a
@@ -115,7 +126,7 @@ class DepartmentFigures {
 
 		$sum = null;
 		foreach ($payslips as $payslip) {
-			$cost = self::payslipCost(payslip: $payslip, ratios: $ratios, weights: $weights);
+			$cost = self::payslipCost(payslip: $payslip, basis: ['ratios' => $ratios, 'weights' => $weights]);
 			if ($cost !== null) {
 				$sum = (($sum ?? 0.0) + $cost);
 			}
@@ -127,22 +138,43 @@ class DepartmentFigures {
 	/**
 	 * One payslip's weighted wage cost, null when its run did not count or its employee is outside the set.
 	 *
+	 * @param array<string, mixed> $payslip The Payslip.
+	 * @param array<string, mixed> $basis   `ratios` (employer charge ratio per run id) and `weights` (employee id to weight, or null for everyone).
+	 *
+	 * @return float|null
+	 */
+	private static function payslipCost(array $payslip, array $basis): float|null {
+		$runId = trim((string)($payslip['payrollRunId'] ?? ''));
+		$weighted = self::weightedGross(payslip: $payslip, weights: $basis['weights']);
+		if (isset($basis['ratios'][$runId]) === false || $weighted === null) {
+			return null;
+		}
+
+		return ($weighted * (1.0 + $basis['ratios'][$runId]));
+	}//end payslipCost()
+
+	/**
+	 * The payslip's gross pay times its employee's weight; the full gross pay
+	 * without a weight map, null when the employee is outside the set.
+	 *
 	 * @param array<string, mixed>      $payslip The Payslip.
-	 * @param array<string, float>      $ratios  Employer charge ratio per run id.
 	 * @param array<string, float>|null $weights Employee id to weight, or null for everyone.
 	 *
 	 * @return float|null
 	 */
-	private static function payslipCost(array $payslip, array $ratios, ?array $weights): ?float {
-		$runId = trim((string)($payslip['payrollRunId'] ?? ''));
+	private static function weightedGross(array $payslip, array|null $weights): float|null {
+		$gross = (float)($payslip['grossPay'] ?? 0);
 		$employeeId = trim((string)($payslip['employeeId'] ?? ''));
-		if (isset($ratios[$runId]) === false || ($weights !== null && isset($weights[$employeeId]) === false)) {
+		if ($weights === null) {
+			return $gross;
+		}
+
+		if (isset($weights[$employeeId]) === false) {
 			return null;
 		}
 
-		$weight = ($weights === null) ? 1.0 : $weights[$employeeId];
-		return ((float)($payslip['grossPay'] ?? 0) * (1.0 + $ratios[$runId]) * $weight);
-	}//end payslipCost()
+		return ($gross * $weights[$employeeId]);
+	}//end weightedGross()
 
 	/**
 	 * Employer charge ratio per finalised run of the month, keyed by run id.
