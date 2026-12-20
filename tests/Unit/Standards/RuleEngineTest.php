@@ -263,6 +263,24 @@ final class RuleEngineTest extends TestCase {
 	}//end testHasMandatoryReflectsMandatorySeverity()
 
 	/**
+	 * The RuleEngine docblock names no guard class and says the engine is
+	 * advisory, reporting through the audit command only.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#scenario-the-ruleengine-docblock-matches-actual-behaviour
+	 */
+	public function testTheDocblockNamesNoGuardAndCallsTheAuditReportingOnly(): void {
+		$source = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/Standards/RuleEngine.php');
+		$docblock = substr($source, 0, (int)strpos($source, 'final class RuleEngine'));
+
+		$this->assertStringNotContainsString('RuleComplianceGuard', $docblock);
+		$this->assertStringContainsString('ADVISORY', $docblock);
+		$this->assertStringContainsString('occ humaniq:rules:audit', $docblock);
+		$this->assertStringContainsString('No lifecycle guard calls this engine', $docblock);
+	}//end testTheDocblockNamesNoGuardAndCallsTheAuditReportingOnly()
+
+	/**
 	 * The engine only decides: no guard class enforces its verdict, and no
 	 * code in lib/ calls hasMandatory() to refuse a write.
 	 *
