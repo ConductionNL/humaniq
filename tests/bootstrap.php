@@ -266,6 +266,12 @@ if (interface_exists('OCA\\OpenRegister\\Contract\\RegisterSlugResolverInterface
 	require __DIR__ . '/stubs/OpenRegisterSlugResolverStub.php';
 }
 
+// Same rule for HistoricImportScope: it asks OpenRegister's read-only
+// LifecycleStatesQueryInterface (openregister#16508) behind interface_exists().
+if (interface_exists('OCA\\OpenRegister\\Kernel\\Contracts\\Core\\LifecycleStatesQueryInterface') === false) {
+	require __DIR__ . '/stubs/OpenRegisterLifecycleStatesQueryStub.php';
+}
+
 // Same rule, one layer below: when that contract is NOT published (an
 // OpenRegister older than #3571, which is what the dev instance was running on
 // 2026-09-11), RegisterSlugLookup reads the register table directly and guards
