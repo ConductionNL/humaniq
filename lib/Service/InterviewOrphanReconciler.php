@@ -73,7 +73,7 @@ class InterviewOrphanReconciler {
 		}
 
 		foreach ($objects as $object) {
-			$objectUri = (string)(is_array($object) === true ? ($object['uri'] ?? '') : '');
+			$objectUri = self::uriOf(object: $object);
 			$sourceId = $this->parseHrmqUri($objectUri);
 			if ($sourceId === null || in_array($sourceId, $liveIds, true) === true) {
 				continue;
@@ -83,6 +83,23 @@ class InterviewOrphanReconciler {
 		}
 
 	}//end reconcile()
+
+	/**
+	 * The uri of a calendar object, or '' when it carries none.
+	 *
+	 * @param mixed $object The calendar object.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/interview-scheduling/specs/interview-scheduling/spec.md#REQ-INTV-004
+	 */
+	private static function uriOf(mixed $object): string {
+		if (is_array($object) === false) {
+			return '';
+		}
+
+		return (string)($object['uri'] ?? '');
+	}//end uriOf()
 
 	/**
 	 * The objects of the target calendar, null when they could not be fetched.
