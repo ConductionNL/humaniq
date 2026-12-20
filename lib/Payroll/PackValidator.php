@@ -211,6 +211,20 @@ final class PackValidator {
 			throw new DslException('Pack: "taxYear" moet een jaartal zijn, kreeg "' . $pack->taxYear() . '".');
 		}
 
+		$this->versions($pack);
+
+	}//end identity()
+
+	/**
+	 * Refuse a pack whose own version is not semver or whose DSL version this interpreter does not run.
+	 *
+	 * @param JurisdictionPack $pack The pack.
+	 *
+	 * @return void
+	 *
+	 * @throws DslException When either version is wrong.
+	 */
+	private function versions(JurisdictionPack $pack): void {
 		if (preg_match('/^\d+\.\d+\.\d+$/', $pack->packVersion()) !== 1) {
 			throw new DslException('Pack: "packVersion" moet semver zijn, kreeg "' . $pack->packVersion() . '".');
 		}
@@ -219,7 +233,7 @@ final class PackValidator {
 			throw new DslException('Pack: "dslVersion" ' . $pack->dslVersion() . ' wordt niet ondersteund door deze interpreter (' . self::DSL_VERSION . ').');
 		}
 
-	}//end identity()
+	}//end versions()
 
 	/**
 	 * Gate 8 — declared bounds, so a pack cannot exhaust the host.

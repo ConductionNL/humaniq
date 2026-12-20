@@ -189,8 +189,19 @@ final class NlGlPostChecks implements CheckProvider, ProvidesTables {
 			$totalCents[$line['side']] += (int)round(((float)$line['amount']) * 100);
 		}
 
-		return $totalCents['debit'] === $totalCents['credit'] && $totalCents['debit'] > 0;
+		return self::balanced($totalCents);
 	}//end linesBalance()
+
+	/**
+	 * Whether debit and credit totals are equal and not zero.
+	 *
+	 * @param array{debit: int, credit: int} $totalCents The totals in cents.
+	 *
+	 * @return bool
+	 */
+	private static function balanced(array $totalCents): bool {
+		return $totalCents['debit'] === $totalCents['credit'] && $totalCents['debit'] > 0;
+	}//end balanced()
 
 	/**
 	 * True when a `lines` entry is a row with a numeric amount on the debit or credit side.
