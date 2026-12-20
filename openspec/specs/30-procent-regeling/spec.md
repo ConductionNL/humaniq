@@ -69,16 +69,22 @@ No `phpStep` handler SHALL be used or added for this computation.
 - **WHEN** the run generates the payslip
 - **THEN** `thirtyPercentRulingExemption` is €1.140,00, `grossPay` is €3.800,00 (unchanged), `loonheffing` is €251,17, `arbeidskorting` is €451,58, `appliedTaxRate` is 6,61, `volksverzekeringen` is €194,27, `zvw` is €162,26, `werknemersverzekeringen` is €293,39, `vakantiegeldReserved` is €212,80, `employerCharges` is €455,65 and `nettoPay` is €3.548,83
 
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testGrantedRulingStampsExemptionAndRaisesNetto and tests/Unit/Payroll/PayrollCalculatorTest.php::testThirtyPercentRulingAnchorReproducesTheHandComputedFigures (phpunit): a pure payslip calculation with no screen of its own
+
 #### Scenario: Net pay rises, not falls, relative to the same gross without the ruling
 - **GIVEN** the same €3.800,00 monthly employee, once with `thirtyPercentRulingGranted: false` (or absent) and once with the REQ-30P-003 anchor's granted ruling
 - **WHEN** both payslips are generated
 - **THEN** `nettoPay` is €3.081,17 without the ruling and €3.548,83 with it — a rise, not a fall
 - **AND** the rise (€467,66) equals exactly the drop in `loonheffing` (€718,83 → €251,17)
 
+@e2e exclude covered by tests/Unit/Payroll/BalancingInvariantTest.php::testThirtyPercentRulingFixtureKeepsGrossUnchangedAndNetRises and tests/Unit/Service/PayrollRunServiceTest.php::testGrantedRulingStampsExemptionAndRaisesNetto (phpunit): a pure payslip calculation with no screen of its own
+
 #### Scenario: No granted ruling leaves the payslip unchanged
 - **GIVEN** an employee with `thirtyPercentRulingGranted` absent or `false`
 - **WHEN** the run generates the payslip
 - **THEN** `thirtyPercentRulingExemption` is null and every other component is byte-identical to the pre-change shape (`thirtyPercentRulingRate` defaults to `0.0`, so `cappedRate` naturally evaluates to zero and `belastbaarLoon` equals `tvl`)
+
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testNonGrantedRulingPayslipIsByteIdenticalWithNullExemption (phpunit): a pure payslip calculation with no screen of its own
 
 #### Scenario: The WNT-aftoppingsgrens caps the exemption for a high earner
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/PayrollCalculatorTest.php (testWntAftoppingsgrensCapsTheExemptionForAHighEarner) (phpunit)
