@@ -210,6 +210,7 @@ Validation SHALL additionally reject: a leaf failing JSON Schema, an unknown op,
 - **THEN** the upload is rejected and the error names the offending reference
 
 #### Scenario: Placeholder provenance is stamped, not silenced
+@e2e exclude covered by tests/Unit/Payroll/PackValidatorTest.php::testAPackResolvingAPlaceholderLeafValidatesAndReportsItsProvenance and tests/Unit/Payroll/Dsl/PackRunResultTest.php::testOnlyUnverifiedOrPlaceholderProvenanceIsFlagged (phpunit): asserted from the validator and the run result, no browser needed
 - **GIVEN** the NL pack resolving the employer Whk leaf, which carries `placeholder: true`
 - **WHEN** a run computes through that pack
 - **THEN** the run activates and stamps the placeholder provenance
