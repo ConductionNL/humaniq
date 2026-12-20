@@ -91,6 +91,8 @@ value changed for an existing id.
 
 #### Scenario: A before/after dump of (id, route) pairs is equal as sets
 
+@e2e exclude covered by tests/verify-manifest-parity.js check 1, (id, route) pairs against the baseline (node): the counts in the scenario are those of the original adoption, the script holds the effective manifest to the current baseline (225 pages)
+
 - **GIVEN** a dump of `pages[].{id,route}` from the pre-change `src/manifest.json` (113 entries)
 - **WHEN** the same dump is taken from the post-change effective manifest (base + fragments +
   expanded template instantiations)
@@ -125,6 +127,8 @@ structurally unchanged, not merely non-regressed.
 **Feature tier**: MVP
 
 #### Scenario: Menu tree shape is unchanged
+
+@e2e exclude covered by tests/verify-manifest-parity.js check 2, menu tree structurally equal to the baseline (node): the counts in the scenario are those of the original adoption, the script holds the menu to the current baseline (14 top-level nodes, 137 navigable entries)
 
 - **GIVEN** the pre-change monolith's `menu[]` (11 top-level groups, 64 navigable entries)
 - **WHEN** the effective menu is computed via `buildManifest()` with an empty `menu-layout.json`
@@ -214,6 +218,8 @@ fraction of the actual page surface.
 **Feature tier**: MVP
 
 #### Scenario: Ajv validation passes on the effective manifest after the pipeline adoption
+
+@e2e exclude covered by tests/validate-manifest.js (node): exits 0 with 0 Ajv errors over the effective manifest; the 113 in the scenario is the page count at adoption, it validates 225 pages today
 
 - **GIVEN** the fragment split and `pageTemplates`/`pageInstances` are in place, and
   `tests/validate-manifest.js` has been updated to build the effective manifest before validating
