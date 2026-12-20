@@ -106,33 +106,23 @@ class TimeEntryRequestService {
 	 */
 	public function book(TimeEntryRequestedEvent $event): void {
 		$request = $event->getRequest();
-		if (isset($request['date']) === false && isset($request['hours']) === false && isset($request['id'], $request['sourceStatus']) === true) {
+		if ((new TimeEntryRequestExtras())->isMark(request: $request) === true) {
 			$this->markOnly(event: $event, request: $request);
 			return;
 		}
 
-		$booking = $this->validBooking(request: $request);
-		if (isset($booking['reason']) === true) {
-			$event->refuse(code: 'invalid-request', reason: $booking['reason']);
+		$booking = $this->prepared(request: $request);
+		if (isset($booking['refusal']) === true) {
+			$event->refuse(code: $booking['refusal'][0], reason: $booking['refusal'][1]);
 			return;
 		}
 
-		if ($this->mayBookFor(user: (string)($booking['user'] ?? '')) === false) {
-			$event->refuse(code: 'not-allowed', reason: 'Alleen HR boekt uren voor een andere gebruiker.');
+		if ($booking['id'] !== null) {
+			$this->keepInStep(event: $event, booking: $booking);
 			return;
 		}
 
-		$employeeId = (string)($booking['employeeId'] ?? '');
-		if ($employeeId === '') {
-			$employeeId = (new TimeEntryView())->idOf(row: ($this->people->findEmployeeByUserId((string)$booking['user']) ?? []));
-		}
-
-		if ($employeeId === '') {
-			$event->refuse(code: 'no-employee', reason: 'Er is geen medewerker gekoppeld aan deze gebruiker.');
-			return;
-		}
-
-		$this->store(event: $event, booking: $booking, employeeId: $employeeId);
+		$this->store(event: $event, booking: $booking, employeeId: $booking['employeeId']);
 	}//end book()
 
 	/**
@@ -181,11 +171,6 @@ class TimeEntryRequestService {
 	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-010
 	 */
 	private function store(TimeEntryRequestedEvent $event, array $booking, string $employeeId): void {
-		if ($booking['id'] !== null) {
-			$this->keepInStep(event: $event, booking: $booking, employeeId: $employeeId);
-			return;
-		}
-
 		try {
 			$existing = $this->existingFor(booking: $booking);
 			if ($existing !== null) {
@@ -194,7 +179,7 @@ class TimeEntryRequestService {
 			}
 
 			$payload = $booking;
-			unset($payload['user'], $payload['id']);
+			unset($payload['user']);
 			$payload['employeeId'] = $employeeId;
 			$saved = $this->toArray($this->store->save(array_filter($payload, static fn ($value): bool => $value !== null), self::SLUG));
 		} catch (HoursWriteRefusedException $refused) {
@@ -226,72 +211,118 @@ class TimeEntryRequestService {
 		}
 
 		if ($this->mayBookFor(user: '') === false) {
-			$event->refuse(code: 'not-allowed', reason: 'Alleen HR boekt uren voor een andere gebruiker.');
+			$event->refuse(code: 'not-allowed', reason: 'Alleen HR markeert uren van een andere gebruiker.');
 			return;
 		}
 
-		$kept = new TimeEntryKeptInStep(store: $this->store);
-		$this->answerKept(event: $event, entryId: (string)$extras['id'], write: static fn (): ?array => $kept->mark(entryId: (string)$extras['id'], sourceStatus: (string)$extras['sourceStatus']));
+		$kept = new TimeEntryKeptInStep(store: $this->store, entryId: (string)$extras['id']);
+		$this->answer(event: $event, written: $kept->mark(sourceStatus: (string)$extras['sourceStatus']));
 	}//end markOnly()
 
 	/**
-	 * Run a keep-in-step write and answer the command with what it did.
+	 * Answer the command with what a keep-in-step write did, or its refusal.
 	 *
 	 * @param TimeEntryRequestedEvent $event   The command.
-	 * @param string                  $entryId The caller-chosen uuid.
-	 * @param callable(): (array{row: array<string, mixed>, created: bool, updated: bool}|null) $write The write; null when the entry was not booked by an app.
+	 * @param array<string, mixed>    $written `refusal` [code, reason], or `row`, `id`, `created`, `updated`.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/time-entry-request-upsert/specs/time-entry-capture/spec.md#Requirement:-A-sibling-app-MAY-name-the-id-of-its-entry-to-keep-it-in-step-(REQ-TEC-013)
 	 */
-	private function answerKept(TimeEntryRequestedEvent $event, string $entryId, callable $write): void {
-		try {
-			$written = $write();
-		} catch (HoursWriteRefusedException $refused) {
-			$event->refuse(code: 'refused', reason: $refused->getMessage());
-			return;
-		} catch (Throwable) {
-			$event->refuse(code: 'unavailable', reason: 'De urenboeking kon niet worden opgeslagen.');
+	private function answer(TimeEntryRequestedEvent $event, array $written): void {
+		if (isset($written['refusal']) === true) {
+			$event->refuse(code: $written['refusal'][0], reason: $written['refusal'][1]);
 			return;
 		}
 
-		if ($written === null) {
-			$event->refuse(code: 'not-allowed', reason: 'Deze urenboeking is niet door een app geboekt.');
-			return;
-		}
-
-		$event->setAnswer(['entry' => (new TimeEntryView())->entryOf(row: $written['row'], id: $entryId), 'created' => $written['created'], 'updated' => $written['updated']]);
-	}//end answerKept()
+		$entry = (new TimeEntryView())->entryOf(row: $written['row'], id: $written['id']);
+		$event->setAnswer(['entry' => $entry, 'created' => $written['created'], 'updated' => $written['updated']]);
+	}//end answer()
 
 	/**
 	 * Create or update the entry under the id the asking app chose (REQ-TEC-013).
 	 *
-	 * A new id creates the entry. A known id updates it with the request's
-	 * fields over the stored ones, or answers it unchanged when nothing
-	 * differs, so a sync that runs twice writes nothing. An update goes through
-	 * the same save, so a locked timesheet still refuses it, except an update
-	 * that only changes `sourceStatus` (REQ-TEC-012). Only an entry an app
-	 * booked (origin import or migration) may be updated this way.
-	 *
-	 * @param TimeEntryRequestedEvent $event      The command.
-	 * @param array<string, mixed>    $booking    The validated booking, with `id`.
-	 * @param string                  $employeeId The Employee the hours belong to.
+	 * @param TimeEntryRequestedEvent $event   The command.
+	 * @param array<string, mixed>    $booking The prepared booking, with `id` and `employeeId`.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/time-entry-request-upsert/specs/time-entry-capture/spec.md#Requirement:-A-sibling-app-MAY-name-the-id-of-its-entry-to-keep-it-in-step-(REQ-TEC-013)
 	 */
-	private function keepInStep(TimeEntryRequestedEvent $event, array $booking, string $employeeId): void {
-		$entryId = (string)$booking['id'];
+	private function keepInStep(TimeEntryRequestedEvent $event, array $booking): void {
 		$payload = $booking;
 		unset($payload['user'], $payload['id']);
-		$payload['employeeId'] = $employeeId;
 		$payload = array_filter($payload, static fn ($value): bool => $value !== null);
 
-		$kept = new TimeEntryKeptInStep(store: $this->store);
-		$this->answerKept(event: $event, entryId: $entryId, write: static fn (): ?array => $kept->write(entryId: $entryId, payload: $payload));
+		$kept = new TimeEntryKeptInStep(store: $this->store, entryId: (string)$booking['id']);
+		$this->answer(event: $event, written: $kept->write(payload: $payload));
 	}//end keepInStep()
+
+	/**
+	 * The booking with its Employee, or `['refusal' => [code, reason]]`.
+	 *
+	 * A request that names its Employee (REQ-TEC-015) is booked only for a
+	 * caller without a session or for HR, whoever `user` names.
+	 *
+	 * @param array<string, mixed> $request The request.
+	 *
+	 * @return array<string, mixed> The booking, or the refusal.
+	 *
+	 * @spec openspec/changes/time-entry-request-upsert/specs/time-entry-capture/spec.md#Requirement:-A-background-sync-MAY-name-the-Employee-and-the-booking-details-(REQ-TEC-015)
+	 */
+	private function prepared(array $request): array {
+		$booking = $this->checked(request: $request);
+		if (isset($booking['reason']) === true) {
+			return ['refusal' => ['invalid-request', $booking['reason']]];
+		}
+
+		$bookingFor = ($booking['employeeId'] !== null) ? '' : (string)$booking['user'];
+		if ($this->mayBookFor(user: $bookingFor) === false) {
+			return ['refusal' => ['not-allowed', 'Alleen HR boekt uren voor een andere gebruiker.']];
+		}
+
+		$booking['employeeId'] = $this->employeeFor(booking: $booking);
+		if ($booking['employeeId'] === '') {
+			return ['refusal' => ['no-employee', 'Er is geen medewerker gekoppeld aan deze gebruiker.']];
+		}
+
+		return $booking;
+	}//end prepared()
+
+	/**
+	 * The request as a booking with its keep-in-step fields, or `['reason' => ...]`.
+	 *
+	 * @param array<string, mixed> $request The request.
+	 *
+	 * @return array<string, mixed> The booking, or the reason it is invalid.
+	 *
+	 * @spec openspec/changes/time-entry-request-upsert/specs/time-entry-capture/spec.md#Requirement:-A-background-sync-MAY-name-the-Employee-and-the-booking-details-(REQ-TEC-015)
+	 */
+	private function checked(array $request): array {
+		$extras = (new TimeEntryRequestExtras())->read(request: $request);
+		if (isset($extras['reason']) === true) {
+			return $extras;
+		}
+
+		return $this->validBooking(request: $request) + $extras;
+	}//end checked()
+
+	/**
+	 * The Employee the hours belong to: the one the request names, else the user's.
+	 *
+	 * @param array<string, mixed> $booking The validated booking.
+	 *
+	 * @return string The Employee uuid, or ''.
+	 *
+	 * @spec openspec/changes/time-entry-request-upsert/specs/time-entry-capture/spec.md#Requirement:-A-background-sync-MAY-name-the-Employee-and-the-booking-details-(REQ-TEC-015)
+	 */
+	private function employeeFor(array $booking): string {
+		if ($booking['employeeId'] !== null) {
+			return (string)$booking['employeeId'];
+		}
+
+		return (new TimeEntryView())->idOf(row: ($this->people->findEmployeeByUserId((string)$booking['user']) ?? []));
+	}//end employeeFor()
 
 	/**
 	 * The entry already booked on the request's object, or null.
@@ -328,19 +359,15 @@ class TimeEntryRequestService {
 	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-010
 	 */
 	private function validBooking(array $request): array {
-		$user = $this->text(value: ($request['user'] ?? null));
+		$user = $this->text(value: ($request['user'] ?? $request['employeeId'] ?? null));
 		$date = $this->text(value: ($request['date'] ?? null));
 		$hours = ($request['hours'] ?? null);
 		$type = $this->text(value: ($request['domainObjectType'] ?? null));
 		$ref = $this->text(value: ($request['domainObjectRef'] ?? null));
 		$origin = ($this->text(value: ($request['origin'] ?? null)) ?? self::ORIGINS[0]);
-		$extras = (new TimeEntryRequestExtras())->read(request: $request);
-		if (isset($extras['reason']) === true) {
-			return $extras;
-		}
 
 		$reason = match (true) {
-			$user === null && $extras['employeeId'] === null => 'Geef de gebruiker van de uren mee.',
+			$user === null => 'Geef de gebruiker van de uren mee.',
 			$this->isDay(date: $date) === false => 'Geef de dag als JJJJ-MM-DD.',
 			is_numeric($hours) === false || (float)$hours <= 0.0 || (float)$hours > self::MAX_HOURS => 'Geef meer dan 0 en hoogstens 24 uur.',
 			($type === null) !== ($ref === null) => 'Geef het type en de verwijzing van het object samen, of geen van beide.',
@@ -352,7 +379,7 @@ class TimeEntryRequestService {
 			return ['reason' => $reason];
 		}
 
-		return $extras + [
+		return [
 			'user' => $user,
 			'date' => $date,
 			'hours' => round((float)$hours, 4),
@@ -410,13 +437,7 @@ class TimeEntryRequestService {
 	 * @return string|null
 	 */
 	private function text(mixed $value): ?string {
-		if (is_string($value) === false && is_numeric($value) === false) {
-			return null;
-		}
-
-		$value = trim((string)$value);
-
-		return ($value === '' ? null : $value);
+		return (new TimeEntryRequestExtras())->text(value: $value);
 	}//end text()
 
 }//end class

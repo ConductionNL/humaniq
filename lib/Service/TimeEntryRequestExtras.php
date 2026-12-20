@@ -58,22 +58,12 @@ final class TimeEntryRequestExtras {
 	 * @spec openspec/changes/time-entry-request-upsert/specs/time-entry-capture/spec.md#Requirement:-Only-an-entry-an-app-booked-can-be-kept-in-step-by-its-id-(REQ-TEC-014)
 	 */
 	public function read(array $request): array {
-		$extras = [
-			'id' => $this->text(value: ($request['id'] ?? null)),
-			'employeeId' => $this->text(value: ($request['employeeId'] ?? null)),
-			'sourceStatus' => $this->text(value: ($request['sourceStatus'] ?? null)),
-			'billable' => ($request['billable'] ?? null),
-			'projectId' => $this->text(value: ($request['projectId'] ?? null)),
-			'allocationKey' => $this->text(value: ($request['allocationKey'] ?? null)),
-		];
+		$extras = ['billable' => ($request['billable'] ?? null)];
+		foreach (['id', 'employeeId', 'sourceStatus', 'projectId', 'allocationKey'] as $key) {
+			$extras[$key] = $this->text(value: ($request[$key] ?? null));
+		}
 
-		$reason = match (true) {
-			$this->uuidOrNull(value: $extras['id']) === false => 'Het id van de boeking is een uuid.',
-			$this->uuidOrNull(value: $extras['employeeId']) === false => 'Het id van de medewerker is een uuid.',
-			$extras['sourceStatus'] !== null && in_array($extras['sourceStatus'], self::SOURCE_STATUSES, true) === false => 'De bronstatus is active of removed-in-tempo.',
-			$extras['billable'] !== null && is_bool($extras['billable']) === false => 'Declarabel is waar of onwaar.',
-			default => null,
-		};
+		$reason = $this->reasonFor(extras: $extras);
 		if ($reason !== null) {
 			return ['reason' => $reason];
 		}
@@ -82,15 +72,18 @@ final class TimeEntryRequestExtras {
 	}//end read()
 
 	/**
-	 * Whether the value is absent or a UUID.
+	 * Whether the request only marks an entry by its id (REQ-TEC-016): `id` and
+	 * `sourceStatus`, without a day or hours.
 	 *
-	 * @param string|null $value The value.
+	 * @param array<string, mixed> $request The request.
 	 *
 	 * @return bool
+	 *
+	 * @spec openspec/changes/time-entry-request-upsert/specs/time-entry-capture/spec.md#Requirement:-A-sync-MAY-mark-an-entry-by-its-id-alone-(REQ-TEC-016)
 	 */
-	private function uuidOrNull(?string $value): bool {
-		return $value === null || preg_match(self::UUID, $value) === 1;
-	}//end uuidOrNull()
+	public function isMark(array $request): bool {
+		return isset($request['id'], $request['sourceStatus']) === true && isset($request['date']) === false && isset($request['hours']) === false;
+	}//end isMark()
 
 	/**
 	 * A trimmed string, or null when blank or not a string.
@@ -98,8 +91,10 @@ final class TimeEntryRequestExtras {
 	 * @param mixed $value The value.
 	 *
 	 * @return string|null
+	 *
+	 * @spec openspec/changes/time-entry-request-upsert/specs/time-entry-capture/spec.md#Requirement:-A-background-sync-MAY-name-the-Employee-and-the-booking-details-(REQ-TEC-015)
 	 */
-	private function text(mixed $value): ?string {
+	public function text(mixed $value): ?string {
 		if (is_string($value) === false && is_numeric($value) === false) {
 			return null;
 		}
@@ -108,4 +103,27 @@ final class TimeEntryRequestExtras {
 
 		return ($value === '' ? null : $value);
 	}//end text()
+
+	/**
+	 * What is wrong with the extras, or null.
+	 *
+	 * @param array<string, mixed> $extras The extras.
+	 *
+	 * @return string|null The reason.
+	 */
+	private function reasonFor(array $extras): ?string {
+		$checks = [
+			'id' => [fn (mixed $value): bool => preg_match(self::UUID, (string)$value) === 1, 'Het id van de boeking is een uuid.'],
+			'employeeId' => [fn (mixed $value): bool => preg_match(self::UUID, (string)$value) === 1, 'Het id van de medewerker is een uuid.'],
+			'sourceStatus' => [fn (mixed $value): bool => in_array($value, self::SOURCE_STATUSES, true), 'De bronstatus is active of removed-in-tempo.'],
+			'billable' => [fn (mixed $value): bool => is_bool($value), 'Declarabel is waar of onwaar.'],
+		];
+		foreach ($checks as $key => [$valid, $reason]) {
+			if ($extras[$key] !== null && $valid($extras[$key]) === false) {
+				return $reason;
+			}
+		}
+
+		return null;
+	}//end reasonFor()
 }//end class
