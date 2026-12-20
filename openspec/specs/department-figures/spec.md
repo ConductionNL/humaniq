@@ -37,6 +37,7 @@ Rows: `abs-rate`, `rep-wage-costs` (humaniq matrix).
   employee per year
 
 #### Scenario: A controller splits the wage cost
+@e2e exclude the split and its total are computed by the comparison endpoint and shown verbatim; covered by DepartmentFiguresServiceTest::testTheUnitsWageCostsAddUpToTheAdministrationTotal (phpunit)
 - **GIVEN** an administration whose June wage cost is 400,000
 - **WHEN** a user with the accountant role reads the June wage cost per unit
 - **THEN** each unit shows its share and the shares add up to 400,000

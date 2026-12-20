@@ -18,6 +18,7 @@ Rows: `td-personnel-budget` (humaniq matrix), tender
 https://www.tenderned.nl/aankondigingen/overzicht/415705.
 
 #### Scenario: A finance officer reads next year's cost per cost centre
+@e2e exclude the budget is computed server-side and the page shows the endpoint's lines; covered by PersonnelBudgetServiceTest::testAHandComputedBudget (occupied and vacant cost, scale minimum, months, surcharges, per cost centre) and FormationBudgetControllerTest::testTheBudgetShowsTheCostCentre (phpunit)
 - **GIVEN** Team Burgerzaken with cost centre 4100, 4.6 occupied FTE and 0.4 vacant FTE on
   a function in schaal 8
 - **WHEN** a user with the accountant role opens the 2027 baseline scenario
