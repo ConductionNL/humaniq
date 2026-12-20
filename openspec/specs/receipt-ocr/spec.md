@@ -133,6 +133,8 @@ For an `Expense` with a non-empty `receiptFile`, `ReceiptExtractionService` SHAL
 
 #### Scenario: Single-Expense run without a receipt
 
+@e2e exclude covered by tests/Unit/Service/ReceiptExtractionServiceTest.php::testMissingReceiptFileFailsClosedWithoutCallingDocudesk and tests/Unit/Command/ExpenseExtractReceiptCommandTest.php::testOutcomesReportedWithTotals (phpunit): the service records failed and the command exits 1, no screen of its own
+
 - **GIVEN** an Expense with no `receiptFile`
 - **WHEN** `occ humaniq:expense:extract-receipt --expense <that-id>` runs
 - **THEN** the command reports a single `failed` outcome and exits non-zero
