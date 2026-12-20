@@ -948,4 +948,50 @@ class TimeEntryStampListenerTest extends TestCase {
 		$this->assertNull($update->getModifiedData()['approvedAt']);
 	}//end testAnEntryOnARejectedTimesheetCarriesRejected()
 
+	/**
+	 * A booking under a submitted timesheet cannot have its hours edited;
+	 * once `reopen` returns the timesheet to draft, the same edit passes
+	 * (time-entry-capture REQ-TEC-005).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/time-entry-capture/spec.md
+	 */
+	public function testASubmittedBookingIsLockedUntilTheTimesheetIsReopened(): void {
+		$this->store->seed('Timesheet', 'ts-05', [
+			'employeeId' => 'employee-jansen',
+			'period' => '2026-05',
+			'status' => 'submitted',
+		]);
+		$stored = [
+			'employeeId' => 'employee-jansen',
+			'timesheetId' => 'ts-05',
+			'date' => '2026-05-04',
+			'hours' => 8.0,
+		];
+		$edit = function () use ($stored): ObjectUpdatingEvent {
+			$event = new ObjectUpdatingEvent(
+				$this->entryEntity(array_merge($stored, ['hours' => 6.0]), 'entry-5'),
+				$this->entryEntity($stored, 'entry-5')
+			);
+			$this->listener->handle($event);
+			return $event;
+		};
+
+		$refused = $edit();
+		$this->assertTrue($refused->isPropagationStopped(), 'an hours edit under a submitted timesheet is refused');
+		$this->assertStringContainsString('heropenen', (string)$refused->getErrors()['message']);
+
+		// The reopen transition returns the timesheet to draft.
+		$this->store->seed('Timesheet', 'ts-05', [
+			'employeeId' => 'employee-jansen',
+			'period' => '2026-05',
+			'status' => 'draft',
+		]);
+
+		$accepted = $edit();
+		$this->assertFalse($accepted->isPropagationStopped(), 'after reopening, the entry accepts edits again');
+
+	}//end testASubmittedBookingIsLockedUntilTheTimesheetIsReopened()
+
 }//end class

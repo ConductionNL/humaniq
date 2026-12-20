@@ -93,6 +93,7 @@ test.describe("hours leaf — the bundle, and a timer that survives the page", (
 	});
 
 	test("the leaf bundle is served as JavaScript, and it is not the whole SPA", async () => {
+		// @e2e hours-leaf::the-providing-app-ships-no-leaf-bundle
 		// ⚠️ THE OBVIOUS URL IS A TRAP. `/apps/humaniq/js/<file>` is intercepted
 		// by Nextcloud's PHP router and answered with the SPA SHELL: 200, and
 		// `text/html`. Measured on this fleet's dev instance, both paths, the
@@ -156,6 +157,7 @@ test.describe("hours leaf — the bundle, and a timer that survives the page", (
 	});
 
 	test("a started timer is a real entry with no end", async () => {
+		// @e2e hours-leaf::writing-the-open-entry
 		const res = await api.post(`${HUMANIQ_API}/time-entries/timer/start`, {
 			headers: HEADERS,
 			data: { domainObjectType: HOST_TYPE, domainObjectRef: HOST_REF },
@@ -211,6 +213,7 @@ test.describe("hours leaf — the bundle, and a timer that survives the page", (
 	});
 
 	test("a second timer is refused by the server, and it names the object", async () => {
+		// @e2e hours-leaf::starting-a-second-timer
 		const res = await api.post(`${HUMANIQ_API}/time-entries/timer/start`, {
 			headers: HEADERS,
 			data: { domainObjectType: HOST_TYPE, domainObjectRef: OTHER_REF },
@@ -260,6 +263,7 @@ test.describe("hours leaf — the bundle, and a timer that survives the page", (
 	});
 
 	test("another user cannot stop a running timer that is not theirs", async () => {
+		// @e2e hours-leaf::stopping-someone-elses-timer
 		// The entry is resolved from the CALLER, never from an id the caller
 		// sends, so a second user pointing at the admin's running entry finds
 		// nothing of their own to stop.
@@ -302,6 +306,7 @@ test.describe("hours leaf — the bundle, and a timer that survives the page", (
 	});
 
 	test("stopping the timer closes the same row and derives its hours", async () => {
+		// @e2e hours-leaf::stopping-the-timer
 		const before = await api.get(`${HUMANIQ_API}/time-entries/timer`, {
 			headers: HEADERS,
 		});
@@ -345,6 +350,7 @@ test.describe("hours leaf — the bundle, and a timer that survives the page", (
 	});
 
 	test("a booking that lost its end is still refused", async () => {
+		// @e2e hours-leaf::a-finished-booking-that-lost-its-end
 		// The marker is what separates a running timer from a defective booking.
 		// Without this refusal a booking missing its end would be picked up as a
 		// timer nobody started and no stop will ever close.

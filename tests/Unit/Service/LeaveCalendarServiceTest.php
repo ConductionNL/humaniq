@@ -34,6 +34,7 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Service;
 
+use OCA\Humaniq\Command\CalendarSyncCommand;
 use OCA\Humaniq\Service\CalendarSettings;
 use OCA\Humaniq\Service\LeaveCalendarService;
 use OCA\Humaniq\Service\SettingsService;
@@ -42,6 +43,7 @@ use OCP\AppFramework\Services\IAppConfig;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\Console\Tester\CommandTester;
 
 /**
  * A duck-typed CalDavBackend double: one in-memory calendar, keyed by
@@ -498,6 +500,16 @@ class LeaveCalendarServiceTest extends TestCase {
 		$this->assertCount(1, $results);
 		$this->assertSame('skipped-no-calendar', $results[0]['status']);
 		$this->assertSame([], $backend->created);
+		// The run names the unresolved calendar and principal.
+		$this->assertStringContainsString('"' . self::CALENDAR_URI . '"', (string) $results[0]['message']);
+		$this->assertStringContainsString('"' . self::PRINCIPAL . '"', (string) $results[0]['message']);
+
+		// Through occ humaniq:calendar:sync the same run exits 0 and says so.
+		[$service] = $this->service(['LeaveRequest' => [$this->approvedLeave()]], calendarExists: false);
+		$tester = new CommandTester(new CalendarSyncCommand($service));
+		$this->assertSame(0, $tester->execute([]));
+		$this->assertStringContainsString('run: skipped-no-calendar', $tester->getDisplay());
+		$this->assertStringContainsString(self::PRINCIPAL, $tester->getDisplay());
 
 	}//end testMisconfiguredCalendarUriSkipsCleanly()
 

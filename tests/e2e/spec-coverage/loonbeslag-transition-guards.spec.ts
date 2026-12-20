@@ -69,6 +69,7 @@ test.describe("loonbeslag — transition guards", () => {
 	}
 
 	test("a caller outside admin and HR is refused before any lookup", async () => {
+		// @e2e loonbeslag::a-non-adminhr-caller-is-refused-before-any-resolve
 		const uid = `e2e-plain-${randomUUID().slice(0, 8)}`;
 		const password = `Pw-${randomUUID()}`;
 		const made = await api.post(`${NC_URL}/ocs/v2.php/cloud/users?format=json`, {
@@ -102,6 +103,7 @@ test.describe("loonbeslag — transition guards", () => {
 	});
 
 	test("an unknown loonbeslagId is a 404 and never reaches the write", async () => {
+		// @e2e loonbeslag::an-unauthorized-or-unknown-loonbeslagid-never-reaches-the-write
 		const res = await api.post(`${API}/settle`, {
 			headers: HEADERS,
 			data: { loonbeslagId: randomUUID() },
@@ -111,6 +113,7 @@ test.describe("loonbeslag — transition guards", () => {
 	});
 
 	test("settle refuses a concept loonbeslag and leaves its status alone", async () => {
+		// @e2e loonbeslag::settle-refuses-a-non-actief-loonbeslag
 		const id = await newBeslag();
 		const res = await api.post(`${API}/settle`, { headers: HEADERS, data: { loonbeslagId: id } });
 

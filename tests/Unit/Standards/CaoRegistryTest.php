@@ -247,7 +247,6 @@ class CaoRegistryTest extends TestCase {
 			$this->assertArrayHasKey($id, $available, $id . ' must be listed by availableCaos().');
 			$this->assertNotSame('', trim((string)$available[$id]['name']), $id . ' must carry a name.');
 			$this->assertNotSame('', trim((string)$available[$id]['sector']), $id . ' must carry a sector.');
-
 			$cao = CaoRegistry::get($id);
 			$this->assertIsArray($cao, $id . ' must resolve through get().');
 		}
@@ -324,6 +323,7 @@ class CaoRegistryTest extends TestCase {
 	public function testFwgFunctiegroepScaleIdentifierResolvesLikeAnyOtherSchaal(): void {
 		$cao = CaoRegistry::get('cao-ziekenhuizen');
 		$this->assertIsArray($cao);
+		$this->assertSame(['FWG-15', 'FWG-20'], array_slice(array_keys($cao['payScales']['value']), 0, 2));
 		$this->assertArrayHasKey('FWG-40', $cao['payScales']['value']);
 
 		// Placeholder -- resolves null, but the lookup path itself succeeds

@@ -103,4 +103,47 @@ final class CompProposalBuilderTest extends TestCase {
 		self::assertFalse($builder->stepDue(['period' => '2026-04', 'effectiveDate' => '2026-07-01'], $contract));
 		self::assertTrue($builder->stepDue(['period' => '2026-03', 'effectiveDate' => '2026-07-01'], $contract));
 	}//end testStepDueFallsBackToTheEffectiveYear()
+
+	/**
+	 * The next step is the first band step above the contract's own, and a
+	 * band step without a numeric step or salary is ignored.
+	 *
+	 * @return void
+	 */
+	public function testStepProposalSkipsMalformedBandSteps(): void {
+		$builder  = new CompProposalBuilder();
+		$contract = ['id' => 'c-1', 'salaryStep' => 1, 'stepDate' => ' 2026-03-01 ', 'salaryBandId' => 'b-1'];
+		$band     = [
+			'title' => 'Schaal 8',
+			'steps' => [
+				['step' => 3, 'monthlySalaryCents' => '350000'],
+				['step' => 2, 'monthlySalaryCents' => 'x'],
+				['step' => 'y', 'monthlySalaryCents' => 999],
+				['step' => 1, 'monthlySalaryCents' => 300000],
+			],
+		];
+
+		$proposal = $builder->stepProposal($contract, $band);
+
+		self::assertSame(3, $proposal['toStep']);
+		self::assertSame(350000, $proposal['proposedSalary']);
+		self::assertSame(1, $proposal['fromStep']);
+		self::assertSame('2026-03-01', $proposal['effectiveDate']);
+		self::assertSame('step-increase', $proposal['adjustmentKind']);
+		self::assertSame('Periodiek: van trede 1 naar trede 3 in Schaal 8.', $proposal['rationale']);
+	}//end testStepProposalSkipsMalformedBandSteps()
+
+	/**
+	 * At the top of the band, or without a band, the contract is skipped.
+	 *
+	 * @return void
+	 */
+	public function testStepProposalSkipsAtTheTopOfTheBand(): void {
+		$builder  = new CompProposalBuilder();
+		$contract = ['id' => 'c-1', 'salaryStep' => 2, 'stepDate' => '2026-03-01', 'salaryBandId' => 'b-1'];
+
+		self::assertSame(['skip' => 'top-of-band'], $builder->stepProposal($contract, ['steps' => [['step' => 2, 'monthlySalaryCents' => 1]]]));
+		self::assertSame(['skip' => 'top-of-band'], $builder->stepProposal($contract, null));
+		self::assertSame(['skip' => 'top-of-band'], $builder->stepProposal($contract, ['steps' => 'none']));
+	}//end testStepProposalSkipsAtTheTopOfTheBand()
 }//end class

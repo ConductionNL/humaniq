@@ -55,6 +55,7 @@ gerichte vrijstellingen, `nl-wkr-gerichte-vrijstelling`) and `eindheffing` (alre
 eindheffingsloon) amounts SHALL be excluded from the vrije-ruimte used-total.
 
 #### Scenario: A collective allowance is recorded against the vrije ruimte
+@e2e exclude covered by tests/Unit/Settings/WkrDeclarationTest.php::testACollectiveAllowanceCountsAgainstTheVrijeRuimte (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an administration `ADM-001` in year 2026
 - **WHEN** a staff-outing allowance of €300,00 is recorded as a `WkrDeclaration` with
   `wkrCategory: "vrije-ruimte"` and `employeeId: null`
@@ -66,6 +67,8 @@ eindheffingsloon) amounts SHALL be excluded from the vrije-ruimte used-total.
   `wkrCategory: "gericht-vrijgesteld"`
 - **WHEN** the vrije-ruimte used-total is computed for that administration and year
 - **THEN** the reimbursement amount is not counted in `vrijeRuimteUsed`
+
+@e2e exclude covered by tests/Unit/Service/WkrServiceTest.php::testGerichtVrijgestelldAndEindheffingDeclarationsAreExcluded (phpunit): a server-side computation or audit rule with no screen of its own
 
 ### Requirement: The vrije-ruimte and eindheffing percentages SHALL be sourced versioned table data (REQ-WKR-002)
 
@@ -84,6 +87,8 @@ data-only re-issue — a new `{jurisdiction}-{year}.json` with the year's figure
 - **WHEN** the WKR roll-up computes the available vrije ruimte
 - **THEN** it reads `vrijeRuimteTranche1Percent` 2,00, `vrijeRuimteTranche1Grens` €400.000,
   `vrijeRuimteTranche2Percent` 1,18 and `eindheffingPercent` 80 from the `wkr` group
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlWkrChecksTest.php::testAvailableVrijeRuimteReadsFromTheRealTable and tests/Unit/Service/WkrServiceTest.php::testTranche2ArithmeticAboveGrens (phpunit): a server-side computation or audit rule with no screen of its own
 
 #### Scenario: A new tax year is a data-only change
 - **GIVEN** a hypothetical `nl-2027.json` with `vrijeRuimteTranche1Percent: 2.16`
@@ -111,7 +116,10 @@ duplicate. All monetary arithmetic SHALL be integer cents.
 - **THEN** the WkrAssessment records `vrijeRuimte` €4.000,00, `vrijeRuimteUsed` €300,00,
   `excess` €0,00, `eindheffingDue` €0,00 and `status` `binnen-vrije-ruimte`
 
+@e2e exclude covered by tests/Unit/Service/WkrServiceTest.php::testWithinBudgetAssessmentIsClean (phpunit): a server-side computation or audit rule with no screen of its own
+
 #### Scenario: Re-assessing the same administration and year is idempotent
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/WkrServiceTest.php (testReassessingSameAdministrationYearIsIdempotent) (phpunit)
 - **GIVEN** an assessment already exists for `(ADM-001, 2026)`
 - **WHEN** `WkrService::assess("ADM-001", 2026)` runs again
 - **THEN** the existing WkrAssessment is updated in place and no second assessment for that pair
@@ -140,17 +148,23 @@ Because the predicate is keyed to a persisted, audit-loaded object, it SHALL be 
 - **WHEN** `occ humaniq:rules:audit` evaluates it
 - **THEN** `nl-wkr-eindheffing-exposure` reports no violation for that assessment
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlWkrChecksTest.php::testOverBudgetWithExposureRecordedIsSatisfied and tests/Unit/Standards/Checks/NlWkrChecksTest.php::testRealRuleEngineIsSilentWhenExposureIsCorrectlyRecorded (phpunit): a server-side computation or audit rule with no screen of its own
+
 #### Scenario: An over-budget administration that did not flag the eindheffing is a violation
 - **GIVEN** the same aggregate (`used €5.000,00` > `available €4.000,00`) but a WkrAssessment left
   `status: binnen-vrije-ruimte` with `eindheffingDue €0,00`
 - **WHEN** `occ humaniq:rules:audit` evaluates it
 - **THEN** an `nl-wkr-eindheffing-exposure` violation is reported for that assessment
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlWkrChecksTest.php::testOverBudgetWithoutExposureRecordedViolates and tests/Unit/Standards/Checks/NlWkrChecksTest.php::testRealRuleEngineFiresTheViolationWhenExposureIsNotRecorded (phpunit): a server-side computation or audit rule with no screen of its own
+
 #### Scenario: An administration with no payslips is out of scope
 - **GIVEN** a WkrAssessment for an administration and year with no payslips in the register (empty
   aggregate)
 - **WHEN** the audit runs
 - **THEN** the rule is vacuously satisfied and no violation is reported
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlWkrChecksTest.php::testAbsentAggregateIsVacuouslyCompliant (phpunit): a server-side computation or audit rule with no screen of its own
 
 ### Requirement: An occ command SHALL compute and persist the WKR assessment (REQ-WKR-005)
 
@@ -162,6 +176,7 @@ per-administration outcome: fiscale loonsom, available vrije ruimte, used, remai
 eindheffing due.
 
 #### Scenario: The command computes an assessment from live data
+@e2e exclude covered by tests/Unit/Service/WkrServiceTest.php::testReassessingSameAdministrationYearIsIdempotent (the WkrAssessment for the pair is persisted, once) and tests/Unit/Command/WkrAssessCommandTest.php::testOneAssessment (the printed loonsom, vrije ruimte, used, remaining, excess and eindheffing) (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** payslips and vrije-ruimte declarations for `ADM-001` in 2026
 - **WHEN** `occ humaniq:wkr:assess --administration ADM-001 --year 2026` runs
 - **THEN** a WkrAssessment for `(ADM-001, 2026)` is persisted and the outcome prints the loonsom,
@@ -179,6 +194,7 @@ frozen; WKR is an administration/reporting surface inside Loonadministratie). `n
 MUST pass.
 
 #### Scenario: WKR pages appear under Loonadministratie
+@e2e exclude covered by PageWiringManifestTest::testTheWkrPagesSitUnderPayroll (phpunit)
 - **GIVEN** the manifest after this change
 - **WHEN** the menu is rendered
 - **THEN** `WkrDeclarations` and `WkrAssessments` appear as pages under the existing `PayrollGroup`

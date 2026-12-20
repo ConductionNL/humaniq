@@ -67,6 +67,7 @@ test.describe("attendance record — lifecycle", () => {
 	}
 
 	test("a record walks close and reopen", async () => {
+		// @e2e time-attendance::record-walks-close-and-reopen
 		const id = await newRecord();
 		expect(await statusOf(id), "a new record starts open").toBe("open");
 
@@ -86,6 +87,7 @@ test.describe("attendance record — lifecycle", () => {
 	});
 
 	test("an undeclared transition is refused and the status stays", async () => {
+		// @e2e time-attendance::illegal-transition-rejected
 		const id = await newRecord();
 		const res = await transition(id, "heropenen");
 
@@ -94,6 +96,7 @@ test.describe("attendance record — lifecycle", () => {
 	});
 
 	test("a record without a clock-in is not stored", async () => {
+		// @e2e time-attendance::incomplete-record-rejected
 		const res = await api.post(RECORDS, {
 			headers: HEADERS,
 			data: { employeeId: randomUUID(), date: "2026-07-09" },

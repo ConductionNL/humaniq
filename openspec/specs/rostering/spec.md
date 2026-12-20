@@ -50,7 +50,10 @@ carries no dated instance data.
 - **THEN** the single `Shift` object supplies the times and break for every assignment that
   references it, without duplicating shift data on each assignment
 
+@e2e exclude covered by tests/Unit/Settings/RosterDeclarationTest.php::testAShiftIsDefinedOnceAndAssignmentsReferenceIt (phpunit): a declaration or pure computation with no screen of its own
+
 #### Scenario: A night shift is expressed by endTime not after startTime
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/RosterAssignmentProjectionServiceTest.php (testNightShiftRollsPlannedEndToNextDay) (phpunit)
 - **GIVEN** a `Shift` with startTime 22:00 and endTime 06:00
 - **WHEN** the shift is interpreted
 - **THEN** it denotes a dienst crossing midnight, and an assignment on a given date SHALL compose a
@@ -77,6 +80,8 @@ carries no hours of its own.
 - **THEN** it exposes exactly those two transitions and no approval or other edge the backend does
   not model
 
+@e2e exclude covered by tests/Unit/Settings/RosterDeclarationTest.php::testRosterDetailOffersOnlyTheModelledTransitions (phpunit): a declaration or pure computation with no screen of its own
+
 ### Requirement: A RosterAssignment SHALL assign an employee to a shift on a date with projected planned-clock fields (REQ-ROST-003)
 
 The system SHALL provide a `RosterAssignment` schema in register `hrmq` with `rosterId`
@@ -90,6 +95,7 @@ so the ATW cross-check is decidable from the assignment alone without a live shi
 assignment SHALL carry no approval status of its own.
 
 #### Scenario: Assignment projects the shift times onto its date
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Listener/RosterAssignmentProjectionListenerTest.php (testANewAssignmentProjectsTheShiftOntoItsDate) (phpunit)
 - **GIVEN** a `Shift` 07:00–15:30 break 30 and an assignment of an employee to it on 2026-07-13
 - **WHEN** the assignment is written
 - **THEN** `plannedStart` is 2026-07-13T07:00, `plannedEnd` is 2026-07-13T15:30 and
@@ -100,6 +106,8 @@ assignment SHALL carry no approval status of its own.
 - **WHEN** the underlying `Shift` template is later edited
 - **THEN** the existing assignment's `plannedStart`/`plannedEnd`/`plannedBreakMinutes` are unchanged
   until the assignment itself is re-written
+
+@e2e exclude covered by tests/Unit/Service/RosterAssignmentProjectionServiceTest.php::testWithProjectionFillsOnlyWhatIsMissing (phpunit): a declaration or pure computation with no screen of its own
 
 ### Requirement: The roster ATW cross-check SHALL reuse the three existing ATW corpus rules (REQ-ROST-004)
 
@@ -117,12 +125,14 @@ the standing `occ humaniq:rules:audit` does not raise mandatory violations for w
 rosters.
 
 #### Scenario: Insufficient rest between planned shifts is a mandatory ATW violation
+@e2e exclude covered by tests/Unit/Standards/Checks/NlRosterChecksTest.php::testRuleEngineReportsMandatoryRestViolation (phpunit): a 23:00 end and a 06:00 start on 2026-07-14 make RuleEngine report nl-atw-dagelijkse-rust as mandatory for that assignment
 - **GIVEN** a published roster assigning an employee a shift ending 2026-07-13T23:00 and a shift
   starting 2026-07-14T06:00 (7h rest)
 - **WHEN** the roster is audited
 - **THEN** an `nl-atw-dagelijkse-rust` mandatory violation is reported for the 2026-07-14 assignment
 
 #### Scenario: A shift within the norms raises no ATW violation
+@e2e exclude covered by RosterCheckServiceTest::testCompliantRosterReportsNoViolations (published 07:00-15:30 assignment, 30-minute break: no violations at all) (phpunit)
 - **GIVEN** a published assignment for a 07:00–15:30 shift with a 30-minute break (8.5h elapsed, 8h
   worked)
 - **WHEN** the roster is audited
@@ -130,6 +140,7 @@ rosters.
   violation for it
 
 #### Scenario: Concept-roster assignments stay out of the standing audit
+@e2e exclude covered by RuleAuditContextBuildersTest::testRosterContext (the concept roster's assignment is left out of plannedClockByEmployeeDate, the only roster input of the audit's ATW checks) (phpunit)
 - **GIVEN** a `concept` roster whose assignments would violate `nl-atw-max-werkdag`
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** no mandatory violation is raised for those assignments (concept plans are checked only on
@@ -150,11 +161,13 @@ posted `rosterId` through `ObjectService` under the caller's ambient RBAC before
 to the service. It SHALL be ONE endpoint with no CRUD (ADR-022).
 
 #### Scenario: A concept roster is validated before publishing
+@e2e exclude covered by tests/Unit/Standards/Checks/NlRosterChecksTest.php::testThirteenHourPlannedShiftViolates and tests/Unit/Command/RosterCheckCommandGoldenTest.php::testGolden (phpunit): a 13-hour planned shift breaches nl-atw-max-werkdag, and humaniq:roster:check --roster prints each mandatory violation per assignment and exits 1
 - **GIVEN** a `concept` roster with an assignment breaching `nl-atw-max-werkdag`
 - **WHEN** `occ humaniq:roster:check --roster ROSTER-2026-W28` runs
 - **THEN** the violation is printed for that assignment and the command exits non-zero
 
 #### Scenario: An unauthorized roster id never reaches the check
+@e2e exclude covered by RosterControllerTest::testAnUnauthorizedRosterIdNeverReachesTheCheck (404, checkRoster never called; readable roster as control) (phpunit)
 - **GIVEN** a caller whose RBAC cannot see roster X (or X does not exist)
 - **WHEN** they POST `/api/roster/check` with `rosterId: X`
 - **THEN** the response is 404 and no assignments are loaded or evaluated
@@ -192,6 +205,7 @@ alerts are named fast-follows. The section SHALL make clear humaniq owns the pla
 compliance view, not the WFM optimiser.
 
 #### Scenario: The scope boundary is present and complete
+@e2e exclude covered by tests/Unit/Settings/RosterDeclarationTest.php::testTheReadmeStatesTheMvpScopeAndTheWfmNonGoal (phpunit): asserted from the declaration or the service, no browser needed
 - **WHEN** `README.md` is read after this change
 - **THEN** it contains the delivered rostering MVP scope and the deeper-WFM openconnector-integration
   non-goal
@@ -282,6 +296,7 @@ openproject (Team planners, `modules/resource_management/`), documented
 easy-redmine and jira-service-management.
 
 #### Scenario: A part-timer is measured against their own week
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/AgendaAndAvailabilityTest.php (testCapacityMeasuresAPartTimerAgainstTheirOwnWeek) (phpunit)
 - **GIVEN** an employee contracted for 24 hours a week and rostered for 20
 - **WHEN** the capacity read runs over that week
 - **THEN** it reports 20 planned against 24 available, not against the instance's

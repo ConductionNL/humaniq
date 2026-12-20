@@ -38,13 +38,18 @@ scope.
 - WHEN `occ humaniq:rules:audit` runs
 - THEN the contract is reported with an `nl-signaal-contract-verloopt` violation at severity `recommended`
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlSignalChecksTest.php::testContractVerloeptViolatedWhenNoSuccessorExists and tests/Unit/Settings/SignalRuleSeverityTest.php::testTheSignalRulesCarryTheDocumentedSeverity (phpunit): an audit rule or declaration asserted without a browser
+
 #### Scenario: A successor clears the signal
 
 - GIVEN the same expiring contract plus a second contract for the same employee starting after it (endDate empty)
 - WHEN the audit runs
 - THEN no `nl-signaal-contract-verloopt` violation is reported for either contract
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlSignalChecksTest.php::testContractVerloeptSatisfiedWhenOpenEndedSuccessorExists (phpunit): an audit rule or declaration asserted without a browser
+
 #### Scenario: Expired and far-future contracts stay silent
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlSignalChecksTest.php (testContractVerloeptSatisfiedAtDaySixtyOneOutsideWindow, testContractVerloeptSatisfiedWhenAlreadyExpired) (phpunit)
 
 - GIVEN a temporary contract that ended last month and another ending 120 days from today
 - WHEN the audit runs
@@ -60,13 +65,17 @@ scope.
 - WHEN the audit runs
 - THEN an `nl-aanzegtermijn-bewaking` violation at severity `mandatory` is reported (deadline 2026-07-01 passed without aanzegging)
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlSignalChecksTest.php::testAanzegtermijnViolatedWhenDeadlineMissedAndNotRecorded and tests/Unit/Settings/SignalRuleSeverityTest.php::testTheSignalRulesCarryTheDocumentedSeverity (phpunit): an audit rule or declaration asserted without a browser
+
 #### Scenario: Timely aanzegging passes
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlSignalChecksTest.php (testAanzegtermijnSatisfiedWhenAanzegdOnIsTimely) (phpunit)
 
 - GIVEN the same contract with `aanzegdOn: "2026-06-25"`
 - WHEN the audit runs
 - THEN no `nl-aanzegtermijn-bewaking` violation is reported
 
 #### Scenario: Short fixed terms are out of scope
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlSignalChecksTest.php (testAanzegtermijnSatisfiedForShortFixedTermUnderSixMonths) (phpunit)
 
 - GIVEN a temporary contract of five months whose deadline would have passed
 - WHEN the audit runs
@@ -77,6 +86,7 @@ scope.
 `EmploymentContract` (`lib/Settings/register.d/hr-objects.json`) SHALL gain the nullable property `aanzegdOn` (string, format date, title and description present per the gate-28 discipline; the description SHALL name BW 7:668 lid 1 and the one-month deadline). The schema version SHALL bump 0.1.0 → 0.2.0 and the register `info.version` (`lib/Settings/humaniq_register.json`) SHALL bump (bumped `0.6.0` → `0.7.0` — recent merges had already advanced the register past the design's assumed `0.5.0` start). No lifecycle, boolean flag, or workflow SHALL accompany the field — it records the fact needed by REQ-SIG-002, nothing more.
 
 #### Scenario: Field validates after re-import
+@e2e exclude covered by DocumentSchemasDeclarationTest::testTheAanzegdOnFieldIsAnOptionalNullableDate (phpunit)
 
 - GIVEN the register import runs on the bumped fragment
 - WHEN an `EmploymentContract` is written with `aanzegdOn: "2026-06-25"`
@@ -87,12 +97,14 @@ scope.
 A NEW provider `lib/Standards/Checks/NlSignalChecks.php` SHALL register both predicates under object type `EmploymentContract` (RuleEngine merges providers per type additively, so the existing `NlPayrollChecks`/`NlDocumentChecks` contract checks are unaffected). The successor check SHALL be cross-object via a new `RuleAuditService::buildSignalsContext()` wired into `audit()`: `$context['signals']['contractsByEmployeeId']` maps each `employeeId` to the FULL list of its contracts (`{id, type, startDate, endDate}`) — a new index, because the existing `related.EmploymentContract.byEmployeeId` keeps only the last-loaded contract and cannot see siblings. The index SHALL degrade to empty when the schema is absent, and the predicates SHALL stay pure `fn(array $o, array $context): bool` using the `new \DateTimeImmutable('today')` time convention.
 
 #### Scenario: Provider is auto-discovered and coverage rises
+@e2e exclude covered by tests/Unit/Service/RuleAuditServiceTest.php::testTheSignalProviderIsDiscoveredAndCountedInTheAuditHeader (phpunit): the audit header reads RuleCatalogue::VERSION and counts the enforceable rules, which include nl-signaal-contract-verloopt and nl-aanzegtermijn-bewaking
 
 - GIVEN the new provider and corpus rows
 - WHEN `occ humaniq:rules:audit` prints its coverage header
 - THEN `enforceableRules` includes both new rule ids and the catalogue version reads the bumped `RuleCatalogue::VERSION`
 
 #### Scenario: Sibling awareness comes from the context, not re-querying
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlSignalChecksTest.php (testContractVerloeptSatisfiedWhenOpenEndedSuccessorExists) (phpunit)
 
 - GIVEN two contracts for one employee evaluated by the successor predicate
 - WHEN the predicate runs
@@ -130,6 +142,8 @@ still touches both. `npm run check:manifest` SHALL stay green.
 - WHEN `occ humaniq:rules:audit` runs
 - THEN `contract-devries-tijdelijk` carries exactly the two new violations and every other seeded object reports the same results as before this change
 
+@e2e exclude covered by tests/Unit/Service/RuleAuditServiceTest.php::testSeededSignalsDataFlagsExactlyTheIntendedTwoViolations (phpunit): the seeded fixture shapes run through the real audit, no screen involved
+
 ### Requirement: HR SHALL be signalled before a probation period ends (REQ-SIG-007)
 
 A contract with a `proeftijdEndDate` SHALL raise an advisory signal from 14 days before that
@@ -139,6 +153,7 @@ SHALL show on the Dashboard obligations list beside expiring contracts.
 Rows: `ppl-contract-expiry-signal` (humaniq matrix).
 
 #### Scenario: A probation period ends next week
+@e2e exclude covered by tests/Unit/Standards/Checks/NlSignalChecksTest.php::testProeftijdEindigtIsRaisedOnlyWithinFourteenDays and tests/Unit/Service/ObligationsServiceTest.php::testAProbationPeriodEndingWithinFourteenDaysIsAnObligation (phpunit): the check raises the signal 10 days out, and the obligations list carries it with the date
 
 - **GIVEN** a contract whose `proeftijdEndDate` is 10 days from today
 - **WHEN** `occ humaniq:rules:audit` runs

@@ -31,12 +31,14 @@ graph is resolvable end to end in a fresh environment.
 **Feature tier**: MVP
 
 #### Scenario: A Timesheet's employeeId resolves to a real Employee object
+@e2e exclude covered by tests/Unit/Settings/EmployeeRelationsSeedTest.php::testEverySeededEmployeeIdResolvesToASeededEmployee (phpunit): asserted from the declaration or the service, no browser needed
 
 - GIVEN a seeded `Timesheet` object with an `employeeId` reference
 - WHEN OpenRegister's relation graph (`/uses`/`/used`) is queried for that Timesheet
 - THEN it MUST resolve to the referenced `Employee` object, not an empty result
 
 #### Scenario: An Expense claim's employeeId resolves to a real Employee object
+@e2e exclude covered by tests/Unit/Settings/EmployeeRelationsSeedTest.php::testEverySeededEmployeeIdResolvesToASeededEmployee (phpunit): asserted from the declaration or the service, no browser needed
 
 - GIVEN a seeded `Expense` object with an `employeeId` reference
 - WHEN OpenRegister's relation graph is queried for that Expense
@@ -51,6 +53,7 @@ widget's own manifest documentation claims it shows.
 **Feature tier**: MVP
 
 #### Scenario: The related widget lists the Employee on a Timesheet detail page
+@e2e exclude covered by tests/Unit/Settings/EmployeeRelationsSeedTest.php::testTheDetailPageCarriesAnUnfilteredRelatedWidget and ::testEverySeededEmployeeIdResolvesToASeededEmployee (phpunit): the related widget is on the page and the seeded employeeId resolves to a seeded Employee
 
 - GIVEN a user opens the `TimesheetDetail` page for a seeded Timesheet
 - WHEN the `ts-related` widget loads
@@ -58,6 +61,7 @@ widget's own manifest documentation claims it shows.
 - AND MUST NOT render an empty "no related objects" state
 
 #### Scenario: The related widget lists the Employee on an Expense detail page
+@e2e exclude covered by tests/Unit/Settings/EmployeeRelationsSeedTest.php::testTheDetailPageCarriesAnUnfilteredRelatedWidget and ::testEverySeededEmployeeIdResolvesToASeededEmployee (phpunit): the related widget is on the page and the seeded employeeId resolves to a seeded Employee
 
 - GIVEN a user opens the `ExpenseDetail` page for a seeded Expense claim
 - WHEN the `ex-related` widget loads

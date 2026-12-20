@@ -816,4 +816,33 @@ class ReceiptExtractionServiceTest extends TestCase {
 		$this->assertSame('failed', $results[0]['status']);
 	}//end testBacklogSkipsAnExpenseWithoutId()
 
+	/**
+	 * Default backlog run: three Expenses with a receipt and no active
+	 * extraction are processed, the already-extracted one is not.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/receipt-ocr/spec.md
+	 */
+	public function testTheDefaultBacklogProcessesTheThreeEligibleExpenses(): void {
+		$rows = [
+			'Expense' => [
+				$this->emptyExpense(['id' => 'expense-1']),
+				$this->emptyExpense(['id' => 'expense-2']),
+				$this->emptyExpense(['id' => 'expense-3']),
+				$this->emptyExpense(['id' => 'expense-4']),
+			],
+			'ReceiptExtraction' => [
+				['id' => 're-existing', 'expenseId' => 'expense-4', 'status' => 'extracted'],
+			],
+		];
+		[$service] = $this->service($rows);
+
+		$results = $service->backlog(null, null);
+
+		$this->assertSame(['expense-1', 'expense-2', 'expense-3'], array_column($results, 'expenseId'));
+		$this->assertSame(['extracted', 'extracted', 'extracted'], array_column($results, 'status'));
+
+	}//end testTheDefaultBacklogProcessesTheThreeEligibleExpenses()
+
 }//end class

@@ -2254,6 +2254,46 @@ class PayrollRunServiceTest extends TestCase {
 	}//end testASalariedEmployeeWithoutOvertimeKeepsAnIdenticalPayslip()
 
 	/**
+	 * Four paid Saturday overtime hours under a 50% contract override land on the
+	 * payslip and in its gross: 4 x (3800.00 / 156) x 1.5 = 146.15.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/time-hours-and-overtime-to-payroll/spec.md#REQ-HTP-001
+	 */
+	public function testSaturdayOvertimeIsPaidInTheGross(): void {
+		$contract = $this->contract(
+			[
+				'hoursPerWeek' => 36.0,
+				'overtimeToeslagPercentages' => ['doordeweeks' => 25, 'zaterdag' => 50, 'zondag' => 100, 'feestdag' => 100],
+				'overtimeTermsOverrideReason' => 'Arbeidsvoorwaardenregeling 2026, artikel 4.',
+			]
+		);
+		$rows = [
+			'Employee' => [$this->employee(['grossMonthlySalary' => 3800.00])],
+			'EmploymentContract' => [$contract],
+			'Timesheet' => [],
+			'TimeEntry' => [],
+			'PayrollRun' => [],
+			'Payslip' => [],
+		];
+		$stamps = [];
+		[$plain, $plainFake] = $this->service($rows, null, $this->hoursPay($stamps));
+		$plain->runFor('2026-05');
+		$before = $this->savedFor($plainFake, 'Payslip')[0];
+
+		$rows['Timesheet'] = [['id' => 'ts-may', 'employeeId' => 'emp-1', 'period' => '2026-05', 'hours' => 4, 'overtimeHours' => 4, 'status' => 'approved']];
+		$rows['TimeEntry'] = [['timesheetId' => 'ts-may', 'employeeId' => 'emp-1', 'date' => '2026-05-16', 'hours' => 4, 'overtime' => true, 'overtimeCompensation' => 'pay']];
+		[$service, $fake] = $this->service($rows, null, $this->hoursPay($stamps));
+		$service->runFor('2026-05');
+		$payslip = $this->savedFor($fake, 'Payslip')[0];
+
+		$this->assertSame(4.0, $payslip['overtimeHours']);
+		$this->assertSame(146.15, $payslip['overtimePay']);
+		$this->assertEqualsWithDelta($before['grossPay'] + 146.15, $payslip['grossPay'], 0.001);
+	}//end testSaturdayOvertimeIsPaidInTheGross()
+
+	/**
 	 * A contract naming the example agreement's 10% shift allowance gets it
 	 * on the payslip, in the gross the wage tax is computed over; a contract
 	 * naming no component keeps a byte-identical payslip with the fold wired.

@@ -53,6 +53,8 @@ Rows: `dm-rvu`, `td-political-office-holders` (humaniq matrix).
 
 #### Scenario: An unverified regime pays nothing
 
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/PayrollRunServiceSpecialRegimesTest.php (testAnUnverifiedRegimePaysNothing) (phpunit)
+
 - **GIVEN** the wachtgeld regime's Zvw leaf marked as a placeholder
 - **WHEN** the run reaches an active wachtgeld entitlement
 - **THEN** no payslip is written for it and the run lists the person as `regime-unverified`
@@ -81,6 +83,7 @@ Rows: `dm-rvu` (humaniq matrix), changelog
 https://community.visma.com/t5/Releases-YouServe/tkb-p/nl_ys_vismayouserve_releases/page/3.
 
 #### Scenario: A benefit with withheld Zvw
+@e2e exclude covered by tests/Unit/Payroll/SpecialRegimeCalculationTest.php::testWithheldZvwLowersNetAndIsNoEmployerCost and tests/Unit/Service/PayrollRunServiceSpecialRegimesTest.php::testAFormerEmployeeReceivesTheMonthlyBenefit (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** a benefit payslip under a regime whose Zvw mode is withholding
 - **WHEN** it is calculated
@@ -88,6 +91,8 @@ https://community.visma.com/t5/Releases-YouServe/tkb-p/nl_ys_vismayouserve_relea
   amount, and `zvwMode` `inhouding`
 
 #### Scenario: The final levy on the excess
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceSpecialRegimesTest.php::testTheFinalLevyAndWhatIsNotPaid (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
+@e2e exclude covered by SpecialRegimeCalculationTest::testTheFinalLevyFallsOnTheExcessOnly (levy on the excess only, added to employer charges, net pay unchanged) and PayrollRunServiceSpecialRegimesTest::testTheFinalLevyAndWhatIsNotPaid (phpunit)
 
 - **GIVEN** a monthly RVU benefit above the regime's monthly threshold
 - **WHEN** it is calculated
@@ -112,6 +117,7 @@ Rows: `td-political-office-holders` (humaniq matrix), tender
 https://www.tenderned.nl/aankondigingen/overzicht/415227.
 
 #### Scenario: An alderman's payslip
+@e2e exclude covered by PayrollRunServiceSpecialRegimesTest::testAnAldermansPayslip (werknemersverzekeringen 0, not verzekeringsplichtig, specialRegime politiek-ambt) (phpunit)
 
 - **GIVEN** a contract of type political office with role alderman, covering 2026-05
 - **WHEN** a payroll officer calculates the 2026-05 run
