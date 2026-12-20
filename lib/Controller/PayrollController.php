@@ -438,17 +438,8 @@ class PayrollController extends Controller {
 		// exactly this one new caller).
 		$met = NlDgaChecks::meetsGebruikelijkloonNorm($employee);
 
-		$grossMonthly = ($employee['grossMonthlySalary'] ?? null);
-		$grossAnnualCents = is_numeric($grossMonthly) === true ? (int)round(((float)$grossMonthly) * 12 * 100) : 0;
-
-		// The SAME loaded-tables gebruikelijkloon norm the predicate reads —
-		// the ONE new call site of TaxTables::gebruikelijkloon() (this
-		// self-service wrapper), for display alongside the verdict.
-		$jaarnormCents = 0;
-		$ids = TaxTables::availableIds();
-		if ($ids !== []) {
-			$jaarnormCents = TaxTables::load(max($ids))->gebruikelijkloon()['jaarnormCents'];
-		}
+		$grossAnnualCents = self::grossAnnualCents($employee);
+		$jaarnormCents = self::jaarnormCents();
 
 		$justification = trim((string)($employee['gebruikelijkloonJustification'] ?? ''));
 
@@ -463,6 +454,30 @@ class PayrollController extends Controller {
 		);
 
 	}//end dgaStatus()
+
+	/**
+	 * The employee's gross annual salary in cents, 0 when no monthly salary is on record.
+	 *
+	 * @param array<string, mixed> $employee The Employee.
+	 *
+	 * @return int
+	 */
+	private static function grossAnnualCents(array $employee): int {
+		$grossMonthly = ($employee['grossMonthlySalary'] ?? null);
+		return (is_numeric($grossMonthly) === true ? (int)round(((float)$grossMonthly) * 12 * 100) : 0);
+	}//end grossAnnualCents()
+
+	/**
+	 * The gebruikelijkloon year norm of the newest loaded tax tables, 0 when none are loaded.
+	 *
+	 * This is the same norm the DGA predicate reads, shown next to the verdict.
+	 *
+	 * @return int Cents.
+	 */
+	private static function jaarnormCents(): int {
+		$ids = TaxTables::availableIds();
+		return ($ids === []) ? 0 : TaxTables::load(max($ids))->gebruikelijkloon()['jaarnormCents'];
+	}//end jaarnormCents()
 
 	/**
 	 * Resolve the caller's OWN `Employee` record by matching
