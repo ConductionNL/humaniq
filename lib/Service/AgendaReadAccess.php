@@ -148,6 +148,17 @@ class AgendaReadAccess implements AgendaReadAccessInterface {
 			return ['ids' => $org->employeeIds(), 'all' => true, 'full' => []];
 		}
 
+		return $this->grantedScope($org);
+	}//end employeeScope()
+
+	/**
+	 * The employees the viewer holds a grant for, with the fields shown in full.
+	 *
+	 * @param AgendaOrgView $org The viewer's org view.
+	 *
+	 * @return array{ids: list<string>, all: bool, full: array<int, string>}|null Null when none.
+	 */
+	private function grantedScope(AgendaOrgView $org): ?array {
 		$scope = ['ids' => [], 'all' => false, 'full' => []];
 		foreach ($org->employeeIds() as $employeeId) {
 			$grant = $this->employeeGrant(employeeId: $employeeId, org: $org);
@@ -158,7 +169,7 @@ class AgendaReadAccess implements AgendaReadAccessInterface {
 		}
 
 		return $scope['ids'] === [] ? null : $scope;
-	}//end employeeScope()
+	}//end grantedScope()
 
 	/**
 	 * The entries a grant lets the viewer see: a colleague's interviews and

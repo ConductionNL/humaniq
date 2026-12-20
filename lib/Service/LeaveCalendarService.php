@@ -529,30 +529,35 @@ class LeaveCalendarService implements LeaveCalendarServiceInterface {
 	 * @spec openspec/changes/leave-calendar-nc/specs/leave-calendar-nc/spec.md#REQ-LC-005
 	 */
 	private function reconcileOrphans(LeaveCalendarRun $run, array $liveIds): void {
+		$objects = $this->calendarObjects($run);
+		foreach (($objects ?? []) as $object) {
+			[$type, $sourceId] = $this->parseHrmqUri((string)(is_array($object) === true ? ($object['uri'] ?? '') : ''));
+			// An event without an hrmq uri was made by hand by a user; never touched.
+			if ($type !== null && $sourceId !== null && in_array($sourceId, $liveIds[$type], true) === false) {
+				$this->deleteOrphan($run, new LeaveCalendarEventRef(type: $type, sourceId: $sourceId));
+			}
+		}
+
+	}//end reconcileOrphans()
+
+	/**
+	 * The objects of the run's target calendar, null when they cannot be read.
+	 *
+	 * @param LeaveCalendarRun $run The calendar run.
+	 *
+	 * @return array<int, mixed>|null
+	 */
+	private function calendarObjects(LeaveCalendarRun $run): ?array {
 		$backend = $run->target->backend;
 		try {
 			$objects = (method_exists($backend, 'getCalendarObjects') === true) ? $backend->getCalendarObjects($run->target->calendarId) : [];
 		} catch (\Throwable $e) {
 			$this->logger->warning('LeaveCalendarService: kon kalenderobjecten niet ophalen voor reconciliatie: ' . $e->getMessage());
-			return;
+			return null;
 		}
 
-		foreach ((is_array($objects) === true ? $objects : []) as $object) {
-			$objectUri = (string)(is_array($object) === true ? ($object['uri'] ?? '') : '');
-			[$type, $sourceId] = $this->parseHrmqUri($objectUri);
-			if ($type === null || $sourceId === null) {
-				// Not an humaniq-managed event (manually created by a user); never touched.
-				continue;
-			}
-
-			if (in_array($sourceId, $liveIds[$type], true) === true) {
-				continue;
-			}
-
-			$this->deleteOrphan($run, new LeaveCalendarEventRef(type: $type, sourceId: $sourceId));
-		}//end foreach
-
-	}//end reconcileOrphans()
+		return (is_array($objects) === true ? $objects : []);
+	}//end calendarObjects()
 
 	/**
 	 * Delete the event of a source that is no longer in the register.
