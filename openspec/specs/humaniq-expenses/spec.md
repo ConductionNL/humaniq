@@ -36,6 +36,8 @@ service, listener, controller) MUST NOT be ported.
 
 #### Scenario: Reimburse is only reachable from approved
 
+@e2e exclude covered by tests/Unit/Settings/ExpenseLifecycleDeclarationTest.php::testReimburseIsOnlyReachableFromApproved (phpunit): an edge the register does not declare is a transition OpenRegister refuses, no screen of its own
+
 - GIVEN an `Expense` in state `submitted`
 - WHEN the `reimburse` transition is attempted (which requires state `approved`)
 - THEN the lifecycle MUST refuse the transition and leave the state unchanged
@@ -51,6 +53,8 @@ timesheet feature uses — which denies the transition when the acting user equa
 **Feature tier**: MVP
 
 #### Scenario: An employee cannot approve their own expense claim
+
+@e2e exclude covered by tests/Unit/Settings/ExpenseLifecycleDeclarationTest.php::testApproveAndRejectRequireTheSeparationOfDutiesGuard and tests/Unit/Lifecycle/NoSelfApprovalGuardTest.php::testDeniesWhenTheClaimantsAccountIsTheActingUser and testDeniesSelfRejectionToo (phpunit): approve and reject require the guard, and the guard denies the claimant, no screen of its own
 
 - GIVEN an `Expense` in state `submitted` whose `employeeId` is employee A
 - WHEN employee A applies the `approve` (or `reject`) transition
