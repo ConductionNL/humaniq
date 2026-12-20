@@ -73,28 +73,71 @@ final class IkbSpendFold {
 	 * @return array{0: array<string, mixed>, 1: int} The fold and the cents spent.
 	 */
 	private function requestLines(array $fold, array $inputs): array {
-		$employeeId = (string)$inputs['employeeId'];
-		$period = (string)$inputs['period'];
 		$spentNow = 0;
-		foreach (($inputs['requests'][$employeeId] ?? []) as $request) {
-			$cents = (int)round(((float)($request['amount'] ?? 0)) * 100);
-			$goal = (string)($request['goal'] ?? '');
-			if ($cents <= 0 || $goal === 'leave') {
-				continue;
-			}
-
-			$spentNow += $cents;
-			$treatment = ($goal === 'goal' ? (string)($inputs['goals'][(string)($request['ikbGoalId'] ?? '')]['taxTreatment'] ?? 'taxed') : 'taxed');
-			$line = ['kind' => ReservationPayoutRunService::KIND_IKB, 'reason' => 'ikb-request', 'basisFrom' => $period, 'basisTo' => $period, 'amount' => $cents, 'ikbSpendRequestId' => (string)($request['id'] ?? ($request['@self']['id'] ?? '')), 'specialRate' => ($treatment !== 'exempt')];
-			$fold['lines'][] = $line;
-			if ($treatment === 'exempt') {
-				$fold['wkr'][] = self::wkrRow(request: $request, spend: ['goal' => ($inputs['goals'][(string)($request['ikbGoalId'] ?? '')] ?? []), 'cents' => $cents, 'period' => $period]);
+		foreach (($inputs['requests'][(string)$inputs['employeeId']] ?? []) as $request) {
+			$cents = self::requestCents($request);
+			if ($cents > 0) {
+				$spentNow += $cents;
+				$fold = self::foldRequest(fold: $fold, spend: ['request' => $request, 'cents' => $cents, 'inputs' => $inputs]);
 			}
 		}
 
-
 		return [$fold, $spentNow];
 	}//end requestLines()
+
+	/**
+	 * The amount of a spend request in cents; zero for a leave request or a
+	 * non-positive amount, which the fold skips.
+	 *
+	 * @param array<string, mixed> $request The IkbSpendRequest.
+	 *
+	 * @return int
+	 */
+	private static function requestCents(array $request): int {
+		$cents = (int)round(((float)($request['amount'] ?? 0)) * 100);
+		if ($cents <= 0 || (string)($request['goal'] ?? '') === 'leave') {
+			return 0;
+		}
+
+		return $cents;
+	}//end requestCents()
+
+	/**
+	 * Add one spend request's payout line, and its WKR row when the goal is exempt.
+	 *
+	 * @param array<string, mixed> $fold  The fold so far.
+	 * @param array<string, mixed> $spend {request, cents, inputs}.
+	 *
+	 * @return array<string, mixed> The fold.
+	 */
+	private static function foldRequest(array $fold, array $spend): array {
+		['request' => $request, 'cents' => $cents] = $spend;
+		$period = (string)$spend['inputs']['period'];
+		$goal = self::goalOf(request: $request, inputs: $spend['inputs']);
+		$exempt = ((string)($goal['taxTreatment'] ?? 'taxed') === 'exempt');
+		$fold['lines'][] = ['kind' => ReservationPayoutRunService::KIND_IKB, 'reason' => 'ikb-request', 'basisFrom' => $period, 'basisTo' => $period, 'amount' => $cents, 'ikbSpendRequestId' => (string)($request['id'] ?? ($request['@self']['id'] ?? '')), 'specialRate' => ($exempt === false)];
+		if ($exempt === true) {
+			$fold['wkr'][] = self::wkrRow(request: $request, spend: ['goal' => $goal, 'cents' => $cents, 'period' => $period]);
+		}
+
+		return $fold;
+	}//end foldRequest()
+
+	/**
+	 * The IKB goal a `goal` request spends on; null for any other request.
+	 *
+	 * @param array<string, mixed> $request The IkbSpendRequest.
+	 * @param array<string, mixed> $inputs  The fold inputs, carrying `goals` by id.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private static function goalOf(array $request, array $inputs): ?array {
+		if ((string)($request['goal'] ?? '') !== 'goal') {
+			return null;
+		}
+
+		return ($inputs['goals'][(string)($request['ikbGoalId'] ?? '')] ?? []);
+	}//end goalOf()
 
 	/**
 	 * The WKR row of an exempt goal spend.
