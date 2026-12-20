@@ -338,7 +338,7 @@ final class NlSignalChecks implements CheckProvider, ProvidesTables {
 	 */
 	private static function succeeds(array $sibling, array $own): bool {
 		$siblingId = (string)($sibling['id'] ?? '');
-		if ($own['id'] !== '' && $siblingId !== '' && $siblingId === $own['id']) {
+		if ($own['id'] !== '' && $siblingId === $own['id']) {
 			// Never count itself as its own successor.
 			return false;
 		}
@@ -348,6 +348,18 @@ final class NlSignalChecks implements CheckProvider, ProvidesTables {
 			return false;
 		}
 
+		return self::endsAfter(sibling: $sibling, own: $own);
+	}//end succeeds()
+
+	/**
+	 * Whether the sibling is open-ended or ends after the own contract.
+	 *
+	 * @param array<string, mixed> $sibling The sibling contract.
+	 * @param array<string, mixed> $own     The own contract: id, start and end timestamps.
+	 *
+	 * @return bool
+	 */
+	private static function endsAfter(array $sibling, array $own): bool {
 		$siblingEndRaw = trim((string)($sibling['endDate'] ?? ''));
 		if ($siblingEndRaw === '') {
 			// Open-ended successor.
@@ -355,9 +367,8 @@ final class NlSignalChecks implements CheckProvider, ProvidesTables {
 		}
 
 		$siblingEnd = strtotime($siblingEndRaw);
-
 		return ($siblingEnd !== false && $own['end'] !== false && $siblingEnd > $own['end']);
-	}//end succeeds()
+	}//end endsAfter()
 
 	/**
 	 * The `signals.contractsByEmployeeId` index from the context, or an empty
