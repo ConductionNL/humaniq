@@ -241,10 +241,10 @@ class CompProposalBuilder {
 	 *
 	 * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md#REQ-CRS-004
 	 */
-	private function stepsOf(?array $band): array {
+	private function stepsOf(array|null $band): array {
 		$steps = [];
 		foreach ((is_array($band['steps'] ?? null) === true ? $band['steps'] : []) as $step) {
-			if (is_numeric($step['step'] ?? null) === true && is_numeric($step['monthlySalaryCents'] ?? null) === true) {
+			if ($this->isPricedStep($step) === true) {
 				$steps[(int)$step['step']] = (int)$step['monthlySalaryCents'];
 			}
 		}
@@ -252,6 +252,17 @@ class CompProposalBuilder {
 		ksort($steps);
 		return $steps;
 	}//end stepsOf()
+
+	/**
+	 * Whether a band step carries a step number and a monthly salary in cents.
+	 *
+	 * @param mixed $step The band step.
+	 *
+	 * @return bool
+	 */
+	private function isPricedStep(mixed $step): bool {
+		return is_numeric($step['step'] ?? null) === true && is_numeric($step['monthlySalaryCents'] ?? null) === true;
+	}//end isPricedStep()
 
 	/**
 	 * A number without trailing zeros, Dutch decimal comma.
