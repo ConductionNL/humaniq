@@ -149,6 +149,17 @@ class FormationController extends Controller {
 			return null;
 		}
 
+		return $this->activePlacesOf($orgUnitId);
+	}//end places()
+
+	/**
+	 * The places of an org unit that are not abolished.
+	 *
+	 * @param string $orgUnitId The org unit id.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private function activePlacesOf(string $orgUnitId): array {
 		$places = [];
 		foreach ($this->gateway->findFiltered('Formatieplaats', ['orgUnitId' => $orgUnitId]) as $place) {
 			if (($place['status'] ?? 'actief') !== 'opgeheven') {
@@ -157,7 +168,7 @@ class FormationController extends Controller {
 		}
 
 		return $places;
-	}//end places()
+	}//end activePlacesOf()
 
 	/**
 	 * Parse the window, defaulting to today.
@@ -170,12 +181,26 @@ class FormationController extends Controller {
 	private function window(?string $from, ?string $to): ?array {
 		try {
 			$start = (new DateTimeImmutable(trim((string)$from) === '' ? 'today' : (string)$from))->setTime(0, 0);
-			$end = (trim((string)$to) === '') ? $start : (new DateTimeImmutable((string)$to))->setTime(0, 0);
+			$end = $this->endDay(to: $to, fallback: $start);
 		} catch (\Exception $e) {
 			return null;
 		}
 
 		return ($end < $start) ? null : [$start, $end];
 	}//end window()
+
+	/**
+	 * The last day of a window: the parsed value, or the fallback when none is given.
+	 *
+	 * @param string|null       $to       Last day.
+	 * @param DateTimeImmutable $fallback The day to use when `to` is blank.
+	 *
+	 * @return DateTimeImmutable
+	 *
+	 * @throws \Exception When `to` is not a date.
+	 */
+	private function endDay(?string $to, DateTimeImmutable $fallback): DateTimeImmutable {
+		return (trim((string)$to) === '') ? $fallback : (new DateTimeImmutable((string)$to))->setTime(0, 0);
+	}//end endDay()
 
 }//end class
