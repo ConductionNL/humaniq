@@ -183,61 +183,27 @@ class OrgResolutionService {
 			return null;
 		}
 
-		$scope = ['chain' => $chain, 'administrationId' => $administrationId];
 		$visited = [];
 		while ($unitId !== '' && isset($visited[$unitId]) === false) {
-			$step = $this->managerStep(unitId: $unitId, scope: $scope + ['first' => ($visited === [])]);
-			if ($step['done'] === true) {
-				return $step['account'];
+			$unit = ($chain['unitsById'][$unitId] ?? null);
+			if (is_array($unit) === false || ($visited !== [] && $this->leavesAdministration(row: $unit, administrationId: $administrationId) === true)) {
+				return null;
 			}
 
 			$visited[$unitId] = true;
-			$unitId = $step['parent'];
+
+			$managerId = trim((string)($unit['managerId'] ?? ''));
+			if ($this->isSelf(managerId: $managerId, chain: $chain) === false) {
+				$manager = ($chain['employeesById'][$managerId] ?? null);
+
+				return $this->leavesAdministration(row: $manager, administrationId: $administrationId) === true ? null : $this->accountOf(employeeId: $managerId, chain: $chain);
+			}
+
+			$unitId = trim((string)($unit['parentUnitId'] ?? ''));
 		}
 
 		return null;
 	}//end managerUserIdFrom()
-
-	/**
-	 * One step of the walk up: done with no account when the unit is missing
-	 * or leaves the administration, done with the manager's account when the
-	 * unit has a manager other than the subject, else on to the parent.
-	 *
-	 * @param string               $unitId The unit.
-	 * @param array<string, mixed> $scope  {chain, administrationId, first}.
-	 *
-	 * @return array{done: bool, account: string|null, parent: string}
-	 */
-	private function managerStep(string $unitId, array $scope): array {
-		$unit = ($scope['chain']['unitsById'][$unitId] ?? null);
-		if (is_array($unit) === false || ($scope['first'] === false && $this->leavesAdministration(row: $unit, administrationId: $scope['administrationId']) === true)) {
-			return ['done' => true, 'account' => null, 'parent' => ''];
-		}
-
-		$managerId = trim((string)($unit['managerId'] ?? ''));
-		if ($this->isSelf(managerId: $managerId, chain: $scope['chain']) === false) {
-			return ['done' => true, 'account' => $this->managerAccount(managerId: $managerId, scope: $scope), 'parent' => ''];
-		}
-
-		return ['done' => false, 'account' => null, 'parent' => trim((string)($unit['parentUnitId'] ?? ''))];
-	}//end managerStep()
-
-	/**
-	 * The manager's account, null when the manager sits outside the administration.
-	 *
-	 * @param string               $managerId The manager's Employee id.
-	 * @param array<string, mixed> $scope     {chain, administrationId}.
-	 *
-	 * @return string|null
-	 */
-	private function managerAccount(string $managerId, array $scope): ?string {
-		$manager = ($scope['chain']['employeesById'][$managerId] ?? null);
-		if ($this->leavesAdministration(row: $manager, administrationId: $scope['administrationId']) === true) {
-			return null;
-		}
-
-		return $this->accountOf(employeeId: $managerId, chain: $scope['chain']);
-	}//end managerAccount()
 
 	/**
 	 * The boundary administration of a placement: the placement unit's, or
