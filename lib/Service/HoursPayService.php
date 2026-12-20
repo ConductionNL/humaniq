@@ -236,14 +236,15 @@ class HoursPayService {
 	 * @spec openspec/specs/time-hours-and-overtime-to-payroll/spec.md#REQ-HTP-001
 	 */
 	public function stamp(array $timesheets, array $paid, string $runId, string $period): void {
+		$stamps = new TimesheetStamp();
 		foreach ($timesheets as $timesheet) {
 			$timesheetId = (string)($timesheet['id'] ?? ($timesheet['@self']['id'] ?? ''));
 			if (array_key_exists($timesheetId, $paid) === false && (string)($timesheet['payrollRunId'] ?? '') !== $runId) {
 				continue;
 			}
 
-			$stamp = $this->wantedStamp(credit: ($paid[$timesheetId] ?? null), run: [$runId, $period]);
-			if ($this->sameStamp(timesheet: $timesheet, stamp: $stamp) === true) {
+			$stamp = $stamps->wanted(credit: ($paid[$timesheetId] ?? null), run: [$runId, $period]);
+			if ($stamps->carriedBy(timesheet: $timesheet, stamp: $stamp) === true) {
 				continue;
 			}
 
@@ -252,36 +253,6 @@ class HoursPayService {
 			$this->marker->runInternal(fn () => $this->gateway->save($payload, 'Timesheet', $timesheetId));
 		}//end foreach
 	}//end stamp()
-
-	/**
-	 * The stamp a timesheet should carry: this run's when paid, cleared otherwise.
-	 *
-	 * @param float|null         $credit The overtime credit paid, or null when not paid.
-	 * @param array<int, string> $run    Run id and period.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function wantedStamp(?float $credit, array $run): array {
-		if ($credit === null) {
-			return ['payrollRunId' => null, 'paidInPeriod' => null, 'overtimeCreditHours' => null];
-		}
-
-		return ['payrollRunId' => $run[0], 'paidInPeriod' => $run[1], 'overtimeCreditHours' => ($credit > 0.0 ? $credit : null)];
-	}//end wantedStamp()
-
-	/**
-	 * Whether the timesheet already carries the stamp.
-	 *
-	 * @param array<string, mixed> $timesheet The Timesheet.
-	 * @param array<string, mixed> $stamp     The wanted stamp.
-	 *
-	 * @return bool
-	 */
-	private function sameStamp(array $timesheet, array $stamp): bool {
-		return ($timesheet['payrollRunId'] ?? null) === $stamp['payrollRunId']
-			&& ($timesheet['paidInPeriod'] ?? null) === $stamp['paidInPeriod']
-			&& (float)($timesheet['overtimeCreditHours'] ?? null) === (float)$stamp['overtimeCreditHours'];
-	}//end sameStamp()
 
 	/**
 	 * Settle one timesheet's overtime entries: the pay in cents, the hours to
