@@ -176,20 +176,30 @@ class SchedulingCalendarWriter {
 		$keep = ($onlyTo === null) ? null : array_map('strtolower', $onlyTo);
 		$lines = [];
 		foreach (self::lines(ics: $ics) as $line) {
-			if (preg_match('/^(STATUS|SEQUENCE):/i', $line) === 1) {
-				continue;
+			if (self::keepsLine(line: $line, keep: $keep) === true) {
+				$lines[] = $line;
 			}
-
-			$email = self::attendeeEmail(line: $line);
-			if ($email !== null && $keep !== null && in_array($email, $keep, true) === false) {
-				continue;
-			}
-
-			$lines[] = $line;
 		}
 
 		return self::insertBeforeEventEnd(lines: $lines, insert: ['STATUS:CANCELLED', 'SEQUENCE:' . (self::sequence(ics: $ics) + 1)]);
 	}//end cancelled()
+
+	/**
+	 * Whether a cancellation keeps the line: not a STATUS or SEQUENCE line, and not an attendee outside the kept ones.
+	 *
+	 * @param string                  $line The unfolded ICS line.
+	 * @param array<int, string>|null $keep The attendee emails to keep, lowercased, null for all.
+	 *
+	 * @return bool
+	 */
+	private static function keepsLine(string $line, ?array $keep): bool {
+		if (preg_match('/^(STATUS|SEQUENCE):/i', $line) === 1) {
+			return false;
+		}
+
+		$email = self::attendeeEmail(line: $line);
+		return ($email === null || $keep === null || in_array($email, $keep, true) === true);
+	}//end keepsLine()
 
 	/**
 	 * The unfolded content lines of an ICS text, without empty lines.

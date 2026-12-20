@@ -482,12 +482,7 @@ class EmploymentTermsResolver implements EmploymentTermsResolverInterface {
 				continue;
 			}
 
-			if ((float)$percentage < 0.0) {
-				throw new InvalidArgumentException(
-					'an overwerktoeslag percentage must not be negative, got: ' . $percentage
-					. ' for "' . $category . '"'
-				);
-			}
+			self::assertNotNegative(value: (float)$percentage, message: 'an overwerktoeslag percentage must not be negative, got: ' . $percentage . ' for "' . $category . '"');
 
 			$out[(string)$category] = (float)$percentage;
 		}
@@ -514,13 +509,27 @@ class EmploymentTermsResolver implements EmploymentTermsResolverInterface {
 				continue;
 			}
 
-			if ((float)$value < 0.0) {
-				throw new InvalidArgumentException('a leave entitlement must not be negative, got: ' . $value);
-			}
+			self::assertNotNegative(value: (float)$value, message: 'a leave entitlement must not be negative, got: ' . $value);
 
 			$out[$key] = (float)$value;
 		}
 
 		return ($out === [] ? null : $out);
 	}//end normaliseLeaveDays()
+
+	/**
+	 * Refuse a negative override value.
+	 *
+	 * @param float  $value   The value.
+	 * @param string $message The refusal message.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When the value is negative.
+	 */
+	private static function assertNotNegative(float $value, string $message): void {
+		if ($value < 0.0) {
+			throw new InvalidArgumentException($message);
+		}
+	}//end assertNotNegative()
 }//end class

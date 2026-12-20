@@ -193,12 +193,25 @@ class AbsenceDays {
 
 		$start = $this->progression->date(value: ($request['startDate'] ?? null));
 		$end = ($this->progression->date(value: ($request['endDate'] ?? null)) ?? $start);
-		if ($start === null || $end === null || $end < $start || $end < $range[0] || $start > $range[1]) {
+		if ($start === null || $end === null || self::missesRange(start: $start, end: $end, range: $range) === true) {
 			return null;
 		}
 
 		return [$start, $end];
 	}//end leaveWindow()
+
+	/**
+	 * Whether a span is reversed or lies outside the range.
+	 *
+	 * @param DateTimeImmutable                                 $start First day of the span.
+	 * @param DateTimeImmutable                                 $end   Last day of the span.
+	 * @param array{0: DateTimeImmutable, 1: DateTimeImmutable} $range First and last day, inclusive.
+	 *
+	 * @return bool
+	 */
+	private static function missesRange(DateTimeImmutable $start, DateTimeImmutable $end, array $range): bool {
+		return ($end < $start || $end < $range[0] || $start > $range[1]);
+	}//end missesRange()
 
 	/**
 	 * The part of each contracted day the request takes: all of it without
