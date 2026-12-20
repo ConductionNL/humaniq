@@ -232,21 +232,39 @@ final class AgendaOrgView {
 	private function climbsToManager(string $orgUnitId, array $scope): bool {
 		$visited = [];
 		while (isset($this->units[$orgUnitId]) === true && isset($visited[$orgUnitId]) === false) {
-			$unit = $this->units[$orgUnitId];
-			if ($visited !== [] && $this->orgResolution->leavesAdministration($unit, $scope['boundary']) === true) {
-				return false;
+			$verdict = $this->verdictAt(unit: $this->units[$orgUnitId], scope: $scope + ['first' => ($visited === [])]);
+			if ($verdict !== null) {
+				return $verdict;
 			}
 
 			$visited[$orgUnitId] = true;
-			if (in_array(trim((string)($unit['managerId'] ?? '')), $scope['managers'], true) === true) {
-				return true;
-			}
-
-			$orgUnitId = trim((string)($unit['parentUnitId'] ?? ''));
+			$orgUnitId = trim((string)($this->units[$orgUnitId]['parentUnitId'] ?? ''));
 		}
 
 		return false;
 	}//end climbsToManager()
+
+	/**
+	 * At one unit of the walk: false when it leaves the administration (the
+	 * starting unit never does), true when one of the managers manages it,
+	 * null to go on to its parent.
+	 *
+	 * @param array<string, mixed> $unit  The org unit.
+	 * @param array<string, mixed> $scope {boundary, managers, first}.
+	 *
+	 * @return bool|null
+	 */
+	private function verdictAt(array $unit, array $scope): ?bool {
+		if ($scope['first'] === false && $this->orgResolution->leavesAdministration($unit, $scope['boundary']) === true) {
+			return false;
+		}
+
+		if (in_array(trim((string)($unit['managerId'] ?? '')), $scope['managers'], true) === true) {
+			return true;
+		}
+
+		return null;
+	}//end verdictAt()
 
 	/**
 	 * The administration a unit's managers must stay in: the unit's own, or,
