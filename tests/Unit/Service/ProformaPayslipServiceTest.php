@@ -104,6 +104,23 @@ class ProformaPayslipServiceTest extends TestCase {
 
 		$this->assertSame(1900.0, $breakdown['grossPay']);
 
+		// The scaled wage runs the same chain: its breakdown is that of a
+		// full-time €1.900 wit monthly wage on nl-2026.
+		$fullTime1900 = $service->simulate(
+			[
+				'gross' => 1900,
+				'table' => 'wit',
+				'dateOfBirth' => '1990-04-12',
+				'period' => '2026-02',
+				'parttime' => 1.0,
+				'aof' => 'laag',
+				'whk' => 1.52,
+			]
+		);
+		foreach (['loonheffing', 'arbeidskorting', 'volksverzekeringen', 'werknemersverzekeringen', 'nettoPay'] as $key) {
+			$this->assertSame($fullTime1900[$key], $breakdown[$key], $key.' must equal the €1.900 full-time breakdown.');
+		}
+
 	}//end testParttimeFactorScalesGrossBeforeTheSameChain()
 
 	/**
@@ -132,6 +149,22 @@ class ProformaPayslipServiceTest extends TestCase {
 		$this->assertSame(4800.0, $breakdown['grossPay']);
 		$this->assertStringContainsString('combinedLoon', $breakdown['bijzondereBeloningNote']);
 		$this->assertStringContainsString('bijzonder tarief', $breakdown['bijzondereBeloningNote']);
+
+		// Combined loon through the regular maandtabel: the same figures as a
+		// plain €4.800 monthly wage, no bijzonder tarief applied.
+		$plain4800 = $service->simulate(
+			[
+				'gross' => 4800,
+				'table' => 'wit',
+				'dateOfBirth' => '1990-04-12',
+				'period' => '2026-02',
+				'parttime' => 1.0,
+				'aof' => 'laag',
+				'whk' => 1.52,
+			]
+		);
+		$this->assertSame($plain4800['loonheffing'], $breakdown['loonheffing']);
+		$this->assertSame($plain4800['nettoPay'], $breakdown['nettoPay']);
 
 	}//end testBijzondereBeloningIsACombinedLoonEstimate()
 

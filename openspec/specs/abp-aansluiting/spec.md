@@ -100,16 +100,19 @@ the run's own `(period, administrationId)` pair is absent from
 - **THEN** a `nl-abp-fund-required` violation is reported for that run
 
 #### Scenario: A non-obligated administratie never violates
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAbpChecksTest.php (testVacuousWhenAdministratieIsNotObligated) (phpunit)
 - **GIVEN** an NL `PayrollRun` in status `approved` whose `administrationId` resolves to an `Administration` with `abpAansluitingsplichtig: false` (or absent)
 - **WHEN** the audit runs
 - **THEN** no `nl-abp-fund-required` violation is reported for that run, regardless of whether an ABP `PensionFiling` exists
 
 #### Scenario: An obligated administratie with its own ABP filing passes
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAbpChecksTest.php (testSatisfiedWhenObligatedAdministratieHasItsOwnAbpFiling, testRealRuleEngineStaysCleanForTheObligatedFiledRun) (phpunit)
 - **GIVEN** an NL `PayrollRun` in status `approved`, `administrationId: "ADM-001"` (`abpAansluitingsplichtig: true`), whose period has a `fund: "abp"` `PensionFiling` scoped to `ADM-001`
 - **WHEN** the audit runs
 - **THEN** no `nl-abp-fund-required` violation is reported for that run
 
 #### Scenario: A draft run is out of scope
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAbpChecksTest.php (testVacuousForDraftRun) (phpunit)
 - **GIVEN** an NL `PayrollRun` in status `draft` belonging to an `abpAansluitingsplichtig` administratie
 - **WHEN** the audit runs
 - **THEN** no `nl-abp-fund-required` violation is reported for it

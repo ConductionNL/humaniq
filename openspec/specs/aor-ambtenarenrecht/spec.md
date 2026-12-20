@@ -30,6 +30,7 @@ be derived or computed from any other field — an HR user sets them explicitly.
 - **THEN** the field persists distinctly from `genormaliseerd`
 
 #### Scenario: A private-sector employee is unaffected
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAorChecksTest.php (testPrivateSectorEmployeeIsVacuousForBothRules) (phpunit)
 
 - **GIVEN** an ordinary private-sector `Employee` with `publicSectorRegime` null
 - **WHEN** the record is read
@@ -46,12 +47,14 @@ The rule SHALL be a vacuous pass when `publicSectorRegime` is null. Otherwise it
 precedent; the ceremony's content is never validated). `RuleCatalogue::VERSION` SHALL be bumped.
 
 #### Scenario: A missing ambtseed is flagged
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAorChecksTest.php (testEedRulePassAndViolationForAmbtenarenwet, testRealRuleEngineFiresMandatoryEedViolation) (phpunit)
 
 - **GIVEN** an `Employee` with `publicSectorRegime: "ambtenarenwet"` and `ambtseedAfgelegdOp: null`
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** an `nl-ambtenaar-eed-vereist` violation is reported for that employee
 
 #### Scenario: A recorded ambtseed passes
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAorChecksTest.php (testEedRulePassAndViolationForGenormaliseerd) (phpunit)
 
 - **GIVEN** an `Employee` with `publicSectorRegime: "genormaliseerd"` and `ambtseedAfgelegdOp` set to
   a date
@@ -59,6 +62,7 @@ precedent; the ceremony's content is never validated). `RuleCatalogue::VERSION` 
 - **THEN** no `nl-ambtenaar-eed-vereist` violation is reported for that employee
 
 #### Scenario: A private-sector employee never violates
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAorChecksTest.php (testPrivateSectorEmployeeIsVacuousForBothRules) (phpunit)
 
 - **GIVEN** an `Employee` with `publicSectorRegime` null and `ambtseedAfgelegdOp` null
 - **WHEN** the audit runs
@@ -73,6 +77,7 @@ precedent; the ceremony's content is never validated). `RuleCatalogue::VERSION` 
 a presence-only attestation check; the content of what was disclosed is never validated.
 
 #### Scenario: A missing disclosure attestation is flagged
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAorChecksTest.php (testNevenwerkzaamhedenRulePassAndViolation, testRealRuleEngineFiresMandatoryNevenwerkzaamhedenViolation) (phpunit)
 
 - **GIVEN** an `Employee` with `publicSectorRegime: "genormaliseerd"` and
   `nevenwerkzaamhedenGemeld: false`
@@ -80,6 +85,7 @@ a presence-only attestation check; the content of what was disclosed is never va
 - **THEN** an `nl-ambtenaar-nevenwerkzaamheden-melding` violation is reported for that employee
 
 #### Scenario: An on-file disclosure passes
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAorChecksTest.php (testNevenwerkzaamhedenRulePassAndViolation) (phpunit)
 
 - **GIVEN** an `Employee` with `publicSectorRegime: "ambtenarenwet"` and
   `nevenwerkzaamhedenGemeld: true`
@@ -106,6 +112,7 @@ both satisfied, and one `ambtenarenwet` `Employee` with `ambtseedAfgelegdOp: nul
 - **THEN** all three new `Employee` seeds exist exactly once
 
 #### Scenario: The seed reproduces exactly one violation
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAorChecksTest.php (testNewAmbtenaarSeedsReproduceExactlyOneEedViolation) (phpunit)
 
 - **GIVEN** the three new seeded employees
 - **WHEN** `occ humaniq:rules:audit` runs
@@ -113,6 +120,7 @@ both satisfied, and one `ambtenarenwet` `Employee` with `ambtseedAfgelegdOp: nul
   `nl-ambtenaar-nevenwerkzaamheden-melding` violations are reported among the three
 
 #### Scenario: The pre-existing seed population stays silent
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAorChecksTest.php (testEveryPrivateSectorSeedEmployeeStaysSilent) (phpunit)
 
 - **GIVEN** every pre-existing seeded `Employee` (all `publicSectorRegime: null`)
 - **WHEN** the audit runs
