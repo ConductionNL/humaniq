@@ -40,6 +40,8 @@ Digipoort wire transport is explicitly out of scope.
 - **WHEN** the `verzenden` action is attempted
 - **THEN** OpenRegister rejects the transition (no `concept→verzonden` edge)
 
+@e2e exclude covered by tests/Unit/Settings/LoonaangifteFilingLifecycleDeclarationTest.php::testSendingAConceptIsRefused (phpunit): an edge the register does not declare is a transition OpenRegister refuses, no screen of its own
+
 #### Scenario: Sent filing reopened only via corrigeren
 - **GIVEN** a filing in status `verzonden`
 - **WHEN** `corrigeren` is executed
