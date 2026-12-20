@@ -113,7 +113,7 @@ class ApprovalsController extends Controller {
 			return new JSONResponse(['error' => 'state is open or decided.'], Http::STATUS_BAD_REQUEST);
 		}
 
-		if ($kind !== null && $kind !== '' && in_array($kind, self::KINDS, true) === false) {
+		if (in_array((string)$kind, ['', ...self::KINDS], true) === false) {
 			return new JSONResponse(['error' => 'kind is one of ' . implode(', ', self::KINDS) . '.'], Http::STATUS_BAD_REQUEST);
 		}
 
