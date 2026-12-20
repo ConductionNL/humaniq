@@ -154,7 +154,7 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function scaleInputs(array $o, array $context): ?array {
+	private static function scaleInputs(array $o, array $context): array|null {
 		$caoId = trim((string)($o['cao'] ?? ''));
 		$schaal = trim((string)($o['caoSchaal'] ?? ''));
 		$minCents = null;
@@ -162,8 +162,7 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 			$minCents = CaoRegistry::minMaandloonCents($caoId, $schaal);
 		}
 
-		$employee = ($context['cao']['employeesById'][trim((string)($o['employeeId'] ?? ''))] ?? null);
-		$salary = (is_array($employee) === true ? ($employee['grossMonthlySalary'] ?? null) : null);
+		$salary = self::monthlySalary(o: $o, context: $context);
 		if ($minCents === null || is_numeric($salary) === false) {
 			return null;
 		}
@@ -171,6 +170,20 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 		return ['shortfallCents' => ($minCents - (int)round(((float)$salary) * 100))];
 
 	}//end scaleInputs()
+
+	/**
+	 * The gross monthly salary of the record's employee, as the context holds it.
+	 *
+	 * @param array<string, mixed> $o       The record with an employeeId.
+	 * @param array<string, mixed> $context The check context.
+	 *
+	 * @return mixed
+	 */
+	private static function monthlySalary(array $o, array $context): mixed {
+		$employee = ($context['cao']['employeesById'][trim((string)($o['employeeId'] ?? ''))] ?? null);
+
+		return (is_array($employee) === true ? ($employee['grossMonthlySalary'] ?? null) : null);
+	}//end monthlySalary()
 
 	/**
 	 * The component table's input: how many of the components the contract
