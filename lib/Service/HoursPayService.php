@@ -80,23 +80,56 @@ class HoursPayService {
 	 */
 	public function timesheetsToPay(array $timesheets, string $employeeId, string $period, string $runId, array $runsById): array {
 		$window = new MonthEndWindow(period: $period);
+		$others = array_diff_key($runsById, [$runId => true]);
 		$out    = [];
 		foreach ($timesheets as $timesheet) {
-			if (($timesheet['status'] ?? null) !== 'approved'
-				|| (string)($timesheet['employeeId'] ?? '') !== $employeeId
-				|| $window->admits(month: substr((string)($timesheet['period'] ?? ''), 0, 7)) === false
+			if ($this->isApprovedFor(timesheet: $timesheet, employeeId: $employeeId) === true
+				&& $this->inWindow(timesheet: $timesheet, window: $window) === true
+				&& $this->stampedByLiveRun(timesheet: $timesheet, others: $others) === false
 			) {
-				continue;
-			}
-
-			$stamp = trim((string)($timesheet['payrollRunId'] ?? ''));
-			if ($stamp === '' || $stamp === $runId || isset($runsById[$stamp]) === false) {
 				$out[] = $timesheet;
 			}
 		}
 
 		return $out;
 	}//end timesheetsToPay()
+
+	/**
+	 * Whether the timesheet is approved and belongs to the employee.
+	 *
+	 * @param array<string, mixed> $timesheet  The Timesheet.
+	 * @param string               $employeeId The employee.
+	 *
+	 * @return bool
+	 */
+	private function isApprovedFor(array $timesheet, string $employeeId): bool {
+		return ($timesheet['status'] ?? null) === 'approved' && (string)($timesheet['employeeId'] ?? '') === $employeeId;
+	}//end isApprovedFor()
+
+	/**
+	 * Whether the timesheet's month has ended by the run's last day.
+	 *
+	 * @param array<string, mixed> $timesheet The Timesheet.
+	 * @param MonthEndWindow       $window    The run's window.
+	 *
+	 * @return bool
+	 */
+	private function inWindow(array $timesheet, MonthEndWindow $window): bool {
+		return $window->admits(month: substr((string)($timesheet['period'] ?? ''), 0, 7)) === true;
+	}//end inWindow()
+
+	/**
+	 * Whether another PayrollRun that still exists has stamped the timesheet.
+	 *
+	 * @param array<string, mixed>                $timesheet The Timesheet.
+	 * @param array<string, array<string, mixed>> $others    Every PayrollRun by id except this run.
+	 *
+	 * @return bool
+	 */
+	private function stampedByLiveRun(array $timesheet, array $others): bool {
+		$stamp = trim((string)($timesheet['payrollRunId'] ?? ''));
+		return $stamp !== '' && isset($others[$stamp]) === true;
+	}//end stampedByLiveRun()
 
 	/**
 	 * What the timesheets come to for this employee.
@@ -205,19 +238,12 @@ class HoursPayService {
 	public function stamp(array $timesheets, array $paid, string $runId, string $period): void {
 		foreach ($timesheets as $timesheet) {
 			$timesheetId = (string)($timesheet['id'] ?? ($timesheet['@self']['id'] ?? ''));
-			$stamp = ['payrollRunId' => null, 'paidInPeriod' => null, 'overtimeCreditHours' => null];
-			if (array_key_exists($timesheetId, $paid) === true) {
-				$stamp = ['payrollRunId' => $runId, 'paidInPeriod' => $period, 'overtimeCreditHours' => ($paid[$timesheetId] > 0.0 ? $paid[$timesheetId] : null)];
-			} else if ((string)($timesheet['payrollRunId'] ?? '') !== $runId) {
+			if (array_key_exists($timesheetId, $paid) === false && (string)($timesheet['payrollRunId'] ?? '') !== $runId) {
 				continue;
 			}
 
-			$current = [
-				'payrollRunId' => ($timesheet['payrollRunId'] ?? null),
-				'paidInPeriod' => ($timesheet['paidInPeriod'] ?? null),
-				'overtimeCreditHours' => ($timesheet['overtimeCreditHours'] ?? null),
-			];
-			if ($current['payrollRunId'] === $stamp['payrollRunId'] && $current['paidInPeriod'] === $stamp['paidInPeriod'] && (float)$current['overtimeCreditHours'] === (float)$stamp['overtimeCreditHours']) {
+			$stamp = $this->wantedStamp(credit: ($paid[$timesheetId] ?? null), run: [$runId, $period]);
+			if ($this->sameStamp(timesheet: $timesheet, stamp: $stamp) === true) {
 				continue;
 			}
 
@@ -226,6 +252,36 @@ class HoursPayService {
 			$this->marker->runInternal(fn () => $this->gateway->save($payload, 'Timesheet', $timesheetId));
 		}//end foreach
 	}//end stamp()
+
+	/**
+	 * The stamp a timesheet should carry: this run's when paid, cleared otherwise.
+	 *
+	 * @param float|null         $credit The overtime credit paid, or null when not paid.
+	 * @param array<int, string> $run    Run id and period.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function wantedStamp(?float $credit, array $run): array {
+		if ($credit === null) {
+			return ['payrollRunId' => null, 'paidInPeriod' => null, 'overtimeCreditHours' => null];
+		}
+
+		return ['payrollRunId' => $run[0], 'paidInPeriod' => $run[1], 'overtimeCreditHours' => ($credit > 0.0 ? $credit : null)];
+	}//end wantedStamp()
+
+	/**
+	 * Whether the timesheet already carries the stamp.
+	 *
+	 * @param array<string, mixed> $timesheet The Timesheet.
+	 * @param array<string, mixed> $stamp     The wanted stamp.
+	 *
+	 * @return bool
+	 */
+	private function sameStamp(array $timesheet, array $stamp): bool {
+		return ($timesheet['payrollRunId'] ?? null) === $stamp['payrollRunId']
+			&& ($timesheet['paidInPeriod'] ?? null) === $stamp['paidInPeriod']
+			&& (float)($timesheet['overtimeCreditHours'] ?? null) === (float)$stamp['overtimeCreditHours'];
+	}//end sameStamp()
 
 	/**
 	 * Settle one timesheet's overtime entries: the pay in cents, the hours to
