@@ -158,6 +158,33 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	private const PAYSLIP_SCHEMA = 'Payslip';
 
 	/**
+	 * The Jaaropgaaf totals, in the statement's field order.
+	 *
+	 * @var array<int, string>
+	 */
+	private const JAAROPGAAF_TOTALS = [
+		'totalGrossPay',
+		'totalLoonheffing',
+		'totalNettoPay',
+		'totalZvwWithheld',
+		'totalPensionContribution',
+		'totalVakantiegeldReserved',
+	];
+
+	/**
+	 * The Jaaropgaaf totals that are a plain sum of one Payslip field.
+	 *
+	 * @var array<string, string>
+	 */
+	private const JAAROPGAAF_SUMMED_FIELDS = [
+		'totalGrossPay'             => 'grossPay',
+		'totalLoonheffing'          => 'loonheffing',
+		'totalNettoPay'             => 'nettoPay',
+		'totalPensionContribution'  => 'pensionContribution',
+		'totalVakantiegeldReserved' => 'vakantiegeldReserved',
+	];
+
+	/**
 	 * The Jaaropgaaf schema -- a jaaropgaaf's subject (payslip-pdf-docudesk).
 	 *
 	 * @var string
@@ -981,56 +1008,12 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 * @spec openspec/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-003
 	 */
 	private function upsertJaaropgaaf(string $employeeId, int $year): ?array {
-		$totalGrossPay = 0.0;
-		$totalLoonheffing = 0.0;
-		$totalNettoPay = 0.0;
-		$totalZvwWithheld = 0.0;
-		$totalPensionContribution = 0.0;
-		$totalVakantiegeldReserved = 0.0;
-		$payPeriodCount = 0;
-
-		foreach ($this->loadAll(self::PAYSLIP_SCHEMA) as $payslip) {
-			if (trim((string)($payslip['employeeId'] ?? '')) !== $employeeId) {
-				continue;
-			}
-
-			if (str_starts_with((string)($payslip['period'] ?? ''), $year . '-') === false) {
-				continue;
-			}
-
-			$totalGrossPay += (float)($payslip['grossPay'] ?? 0);
-			$totalLoonheffing += (float)($payslip['loonheffing'] ?? 0);
-			$totalNettoPay += (float)($payslip['nettoPay'] ?? 0);
-			$totalPensionContribution += (float)($payslip['pensionContribution'] ?? 0);
-			$totalVakantiegeldReserved += (float)($payslip['vakantiegeldReserved'] ?? 0);
-
-			if ((string)($payslip['zvwMode'] ?? '') === 'inhouding') {
-				$totalZvwWithheld += (float)($payslip['zvw'] ?? 0);
-			}
-
-			$payPeriodCount++;
-		}//end foreach
-
-		$fields = [
-			'employeeId' => $employeeId,
-			'year' => $year,
-			'totalGrossPay' => $totalGrossPay,
-			'totalLoonheffing' => $totalLoonheffing,
-			'totalNettoPay' => $totalNettoPay,
-			'totalZvwWithheld' => $totalZvwWithheld,
-			'totalPensionContribution' => $totalPensionContribution,
-			'totalVakantiegeldReserved' => $totalVakantiegeldReserved,
-			'payPeriodCount' => $payPeriodCount,
-			// Never fabricated (design.md D2): no Payslip field carries
-			// arbeidskorting today, so this stays null on every aggregation.
-			'verrekendeArbeidskorting' => null,
-			'loonheffingennummer' => $this->settingsService->getDocumentsEmployerLoonheffingennummer(),
-			'aggregatedAt' => gmdate('Y-m-d\TH:i:s\Z'),
-		];
-
 		// payroll-period-edge-cases D6: the year-to-date figures a previous
 		// package paid before humaniq took over count towards the statement.
-		$fields = $this->withOpeningBalance(fields: $fields, opening: $this->openingBalanceOf(employeeId: $employeeId, year: $year));
+		$fields = $this->withOpeningBalance(
+			fields: $this->jaaropgaafFields(employeeId: $employeeId, year: $year),
+			opening: $this->openingBalanceOf(employeeId: $employeeId, year: $year)
+		);
 		if ($fields['payPeriodCount'] === 0) {
 			return null;
 		}
@@ -1042,6 +1025,86 @@ class HrDocumentService implements HrDocumentServiceInterface {
 
 		return $this->createJaaropgaaf($fields);
 	}//end upsertJaaropgaaf()
+
+	/**
+	 * The statement fields from humaniq's own payslips of one employee and year.
+	 *
+	 * @param string $employeeId The Employee id.
+	 * @param int    $year       The calendar year.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function jaaropgaafFields(string $employeeId, int $year): array {
+		$payslips = $this->payslipsOf(employeeId: $employeeId, year: $year);
+		return array_merge(
+			['employeeId' => $employeeId, 'year' => $year],
+			$this->jaaropgaafTotals($payslips),
+			[
+				'payPeriodCount' => count($payslips),
+				// Never fabricated (design.md D2): no Payslip field carries
+				// arbeidskorting today, so this stays null on every aggregation.
+				'verrekendeArbeidskorting' => null,
+				'loonheffingennummer' => $this->settingsService->getDocumentsEmployerLoonheffingennummer(),
+				'aggregatedAt' => gmdate('Y-m-d\TH:i:s\Z'),
+			]
+		);
+	}//end jaaropgaafFields()
+
+	/**
+	 * The payslips of one employee whose period falls in the year.
+	 *
+	 * @param string $employeeId The Employee id.
+	 * @param int    $year       The calendar year.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function payslipsOf(string $employeeId, int $year): array {
+		$payslips = [];
+		foreach ($this->loadAll(self::PAYSLIP_SCHEMA) as $payslip) {
+			if (trim((string)($payslip['employeeId'] ?? '')) === $employeeId
+				&& str_starts_with((string)($payslip['period'] ?? ''), $year . '-') === true
+			) {
+				$payslips[] = $payslip;
+			}
+		}
+
+		return $payslips;
+	}//end payslipsOf()
+
+	/**
+	 * The summed statement totals over the payslips.
+	 *
+	 * @param array<int, array<string, mixed>> $payslips The payslips of the year.
+	 *
+	 * @return array<string, float>
+	 */
+	private function jaaropgaafTotals(array $payslips): array {
+		$totals = array_fill_keys(self::JAAROPGAAF_TOTALS, 0.0);
+		foreach ($payslips as $payslip) {
+			foreach (self::JAAROPGAAF_SUMMED_FIELDS as $total => $field) {
+				$totals[$total] += (float)($payslip[$field] ?? 0);
+			}
+
+			$totals['totalZvwWithheld'] += $this->zvwWithheldOf($payslip);
+		}
+
+		return $totals;
+	}//end jaaropgaafTotals()
+
+	/**
+	 * The Zvw a payslip withheld: only under the `inhouding` mode.
+	 *
+	 * @param array<string, mixed> $payslip The payslip.
+	 *
+	 * @return float
+	 */
+	private function zvwWithheldOf(array $payslip): float {
+		if ((string)($payslip['zvwMode'] ?? '') !== 'inhouding') {
+			return 0.0;
+		}
+
+		return (float)($payslip['zvw'] ?? 0);
+	}//end zvwWithheldOf()
 
 	/**
 	 * Add an imported opening balance to the statement's totals, and mark the
