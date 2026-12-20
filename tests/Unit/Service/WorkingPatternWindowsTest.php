@@ -70,6 +70,24 @@ class WorkingPatternWindowsTest extends TestCase {
 	}//end testSharingOneDayIsRefused()
 
 	/**
+	 * An earlier pattern listed second that ends on the day the first one starts also overlaps.
+	 *
+	 * @return void
+	 */
+	public function testAnEarlierPatternEndingOnTheStartDayIsRefused(): void {
+		$this->expectException(OverlappingWorkingPatternException::class);
+		$this->expectExceptionMessage('(2026-04-01 and 2026-01-01)');
+
+		(new WorkingPatternWindows())->assertNoOverlap(
+			'emp-1',
+			[
+				['from' => '2026-04-01', 'until' => '9999-12-31'],
+				['from' => '2026-01-01', 'until' => '2026-04-01T12:00:00Z'],
+			]
+		);
+	}//end testAnEarlierPatternEndingOnTheStartDayIsRefused()
+
+	/**
 	 * A window nested inside a later-listed one is found whatever the order.
 	 *
 	 * @return void
