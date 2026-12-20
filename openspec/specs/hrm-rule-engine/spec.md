@@ -256,6 +256,7 @@ violations.
 Rows: `cmp-rule-engine` (humaniq matrix).
 
 #### Scenario: HR finds a contract below the CAO minimum
+@e2e exclude covered by tests/Unit/Service/ComplianceCheckServiceTest.php::testHrSeesTheMandatoryContractViolationAndTheCoverage (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 
 - **GIVEN** a contract paid below the minimum of its CAO scale
 - **WHEN** an HR adviser runs the check on `Compliance check`
@@ -266,6 +267,7 @@ Rows: `cmp-rule-engine` (humaniq matrix).
 - **THEN** the page shows how many catalogued rules are enforced and how many are not
 
 #### Scenario: A manager sees only their own people
+@e2e exclude covered by tests/Unit/Controller/DossierControllerTest.php::testIncompleteListsOnlyReadableEmployeesWithAGap and tests/Unit/Service/ComplianceCheckServiceTest.php::testAManagerSeesOnlyRecordsTheyMayRead (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 
 - **GIVEN** a manager of one team
 - **WHEN** they open `Compliance check`

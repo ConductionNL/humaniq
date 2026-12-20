@@ -14,6 +14,7 @@ administration or to chosen org units for a period. Employees in the audience SH
 Rows: `ess-announcements` (humaniq matrix).
 
 #### Scenario: A new expense policy reaches everyone
+@e2e exclude covered by tests/Unit/Service/AnnouncementServiceTest.php::testAnEmployeeSeesWhatIsPublishedToThemToday (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 - **GIVEN** HR publishes "Nieuwe declaratieregeling 2027" to the whole administration with the
   policy attached
 - **WHEN** an employee opens `MijnHr`

@@ -18,6 +18,7 @@ Rows: `td-mutation-approval` (humaniq matrix), tender
 https://www.tenderned.nl/aankondigingen/overzicht/415705.
 
 #### Scenario: A bank account change waits for HR
+@e2e exclude covered by tests/Unit/Listener/EmployeeChangeRequestFlowTest.php::testABankAccountChangeWaitsForHrAndIsAppliedOnce (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 - **GIVEN** the rule for `bankrekening` names approver `hr`
 - **WHEN** an employee's new IBAN is submitted as a change request
 - **THEN** `EmployeeDetail` still shows the old IBAN, and the request appears on

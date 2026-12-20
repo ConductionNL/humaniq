@@ -189,6 +189,7 @@ SHALL expose a `MijnGebruikelijkLoon` self-service page under `MijnHrGroup`, `vi
   response alone, and the `MijnGebruikelijkLoon` page's warning banner stays hidden
 
 #### Scenario: The status is computed fresh, never persisted
+@e2e exclude covered by tests/Unit/Controller/PayrollControllerDgaStatusTest.php::testStatusIsReadOnlyNoWrites (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 - **GIVEN** a below-norm DGA caller
 - **WHEN** `GET /api/payroll/dga-status` is called twice, with `Employee.grossMonthlySalary` raised above the
   norm threshold between calls

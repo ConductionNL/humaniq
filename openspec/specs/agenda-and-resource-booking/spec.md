@@ -38,6 +38,7 @@ driven passers glpi, otobo and znuny. Proving system znuny:
   between
 
 #### Scenario: The reason for an absence never reaches the agenda
+@e2e exclude covered by tests/Unit/Service/AgendaAndAvailabilityTest.php::testAnAbsenceEntryCarriesNoReason (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 - **GIVEN** an open `SickLeaveCase` with a recorded reason
 - **WHEN** the agenda is read by anyone allowed to see it
 - **THEN** the entry carries the kind "absent" and the person's name, and carries no
@@ -135,6 +136,7 @@ driven passers glpi (`src/Planning.php:1693-1989`) and otobo
 - **THEN** the period shows as busy and the title is absent from the answer
 
 #### Scenario: An unreachable feed does not empty an agenda
+@e2e exclude covered by tests/Unit/Service/CalendarSubscriptionPollerTest.php::testAnUnreachableFeedKeepsThePreviousCache (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 - **GIVEN** a subscribed feed that has been polled successfully before
 - **WHEN** the next poll fails
 - **THEN** the cached busy periods stay in the agenda and a degradation is recorded

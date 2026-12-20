@@ -76,6 +76,7 @@ or written.
   persisted
 
 #### Scenario: Malformed input is refused
+@e2e exclude covered by tests/Unit/Controller/PayrollControllerProformaTest.php::testMalformedGrossReturns400 (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 - **GIVEN** an authorized caller posts `{gross: "n/a"}`
 - **WHEN** the endpoint is handled
 - **THEN** the response is HTTP 400 with a Dutch validation message and nothing is computed or persisted

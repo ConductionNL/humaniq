@@ -348,6 +348,7 @@ accepted SHALL be recorded on the request, so the decision has a trail. Approval
 SHALL NOT be refused on coverage grounds.
 
 #### Scenario: The first week of August is said before it happens
+@e2e exclude covered by tests/Unit/Service/LeaveTypeAndScheduleTest.php::testThinCoverageIsWarnedWithDatesCountsAndNames (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 - **GIVEN** an afdeling with a Monday minimum of two, one member already away, and a
   pending request covering that Monday
 - **WHEN** the approver opens the approval

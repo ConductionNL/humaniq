@@ -27,6 +27,7 @@ Rows: `hir-hire-to-employee` (humaniq matrix).
 @e2e exclude the writes are server-side; covered by HireServiceTest::testAHireCreatesTheEmployeeTheCaseAndTheLink (payloads validated against the register schemas) and HireControllerTest::testMatchesAre409AndACreateIs201
 
 #### Scenario: A double click creates one employee
+@e2e exclude covered by tests/Unit/Service/HireServiceTest.php::testASecondCallCreatesNothing (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 - **GIVEN** an application already linked to an employee
 - **WHEN** `POST /api/applications/{id}/hire` is called again
 - **THEN** the answer names the linked employee and no second employee or case exists
@@ -43,6 +44,7 @@ onboarding case on that record, leaving earlier contracts unchanged.
 Rows: `dm-rehire` (humaniq matrix).
 
 #### Scenario: A former employee comes back
+@e2e exclude covered by tests/Unit/Service/HireServiceTest.php::testAttachingToAFormerEmployeeReopensTheRecord (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 - **GIVEN** a former employee Pieter Smit, born 3 March 1985, with `endDate` in 2023, and a
   hired application from Pieter Smit where HR enters date of birth 3 March 1985
 - **WHEN** the HR adviser presses `Create employee`

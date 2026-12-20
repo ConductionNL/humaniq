@@ -53,6 +53,7 @@ Rows: `td-manager-dashboard` (humaniq matrix), tender
 https://www.tenderned.nl/aankondigingen/overzicht/415227.
 
 #### Scenario: A team leader reads their department
+@e2e exclude covered by tests/Unit/Controller/AnalyticsControllerTest.php::testAManagerReadsTheirOwnUnitWithTheSmallUnitRule and tests/Unit/Service/DepartmentFiguresServiceTest.php::testAManagerSeesTheirUnitsAndASmallUnitIsWithheld (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 - **GIVEN** the manager of Team Burgerzaken
 - **WHEN** they open `MijnAfdeling`
 - **THEN** they see the team's absence rate and frequency, net FTE against budget, vacancies and
