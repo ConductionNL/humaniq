@@ -359,15 +359,11 @@ final class PayslipLineageService {
 	 * @return array<string, mixed>|null
 	 */
 	private function latestAppliedRaise(string $employeeId, int $salaryCents): ?array {
-		$best           = null;
-		$bestAt         = null;
+		$best   = null;
+		$bestAt = PHP_INT_MIN;
 		foreach ($this->raises as $raise) {
-			$appliedAt = $this->raiseAppliedAt(raise: $raise, employeeId: $employeeId);
-			if ($appliedAt === null || $this->proposesSalary(raise: $raise, salaryCents: $salaryCents) === false) {
-				continue;
-			}
-
-			if ($bestAt === null || $appliedAt > $bestAt) {
+			$appliedAt = $this->qualifyingAppliedAt(raise: $raise, payslip: [$employeeId, $salaryCents]);
+			if ($appliedAt !== null && $appliedAt > $bestAt) {
 				$best   = $raise;
 				$bestAt = $appliedAt;
 			}
@@ -375,6 +371,24 @@ final class PayslipLineageService {
 
 		return $best;
 	}//end latestAppliedRaise()
+
+	/**
+	 * When the raise was applied to the employee, or null when it was not or
+	 * does not propose the payslip's salary.
+	 *
+	 * @param array<string, mixed>     $raise   The CompAdjustment.
+	 * @param array{0: string, 1: int} $payslip The employee id and the salary in cents.
+	 *
+	 * @return integer|null
+	 */
+	private function qualifyingAppliedAt(array $raise, array $payslip): ?int {
+		$appliedAt = $this->raiseAppliedAt(raise: $raise, employeeId: $payslip[0]);
+		if ($appliedAt === null || $this->proposesSalary(raise: $raise, salaryCents: $payslip[1]) === false) {
+			return null;
+		}
+
+		return $appliedAt;
+	}//end qualifyingAppliedAt()
 
 	/**
 	 * When a raise of this employee was applied, null when it is another
@@ -454,13 +468,29 @@ final class PayslipLineageService {
 	private function latestRow(string $uuid, ?string $field): ?array {
 		$best = null;
 		foreach (($this->auditRows($uuid) ?? []) as $row) {
-			if ($this->counts(row: $row, field: $field) === true && ($best === null || $this->isLater(row: $row, than: $best) === true)) {
-				$best = $row;
+			if ($this->counts(row: $row, field: $field) === true) {
+				$best = $this->laterOf(row: $row, best: $best);
 			}
 		}
 
 		return $best;
 	}//end latestRow()
+
+	/**
+	 * The later of a row and the latest row so far.
+	 *
+	 * @param array<string, mixed>      $row  The row.
+	 * @param array<string, mixed>|null $best The latest row so far, null for none.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function laterOf(array $row, ?array $best): array {
+		if ($best === null || $this->isLater(row: $row, than: $best) === true) {
+			return $row;
+		}
+
+		return $best;
+	}//end laterOf()
 
 	/**
 	 * Whether an audit row counts: before the cutoff and, when a field is
