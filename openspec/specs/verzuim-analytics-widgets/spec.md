@@ -57,15 +57,15 @@ All four keep the proven `content.source` contract (`register: "hrmq"`, `metric`
 `src/manifest.json` SHALL gain an index page `VerzuimOverzicht` (route `/verzuim`, register `hrmq`, schema `SickLeaveCase`) with fixed base `filter: { "status": "gemeld" }` (the `MijnUren` base-filter mechanism — the unfiltered `SickLeaveCases` index stays byte-identical as the full-history surface), columns `employeeId`, `firstSickDay`, `probleemanalyseDue`, `planVanAanpakDue`, `uwv42WeekMeldingDue`, `eerstejaarsevaluatieDue`, and default sort `uwv42WeekMeldingDue` ascending (the `LoonaangifteFilings` deadline-asc werkvoorraad pattern; ZW art. 38 makes the 42-wekenmelding the most consequential open-case deadline). Rows navigate to the existing `SickLeaveCaseDetail`. The page `description` SHALL repeat the administrative-only stance (no medical data). Menu: a `VerlofVerzuimGroup` child after `SickLeaveCases`, label `Verzuimoverzicht`, icon `ClipboardPulseOutline`. No new detail page, no deepLinks change. The manifest MUST validate (`npm run check:manifest`).
 
 #### Scenario: Werkvoorraad lists open cases deadline-first
+@e2e exclude covered by tests/Unit/Manifest/VerzuimOverzichtQueryTest.php::testTheWerkvoorraadListsOpenCasesDeadlineFirst (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** the seeded open cases and the recovered `sickcase-jansen-flu`
 - **WHEN** `VerzuimOverzicht` renders
 - **THEN** only gemeld cases are listed, ordered by `uwv42WeekMeldingDue` ascending, and the recovered case is absent
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0
-
-@e2e exclude covered by tests/validate-manifest.js (node): the npm run check:manifest gate validates the effective manifest against the app-manifest-v2 schema and exits 0
 
 ### Requirement: Seed data SHALL feed every widget non-empty without adding any rule violation (REQ-VZA-003)
 

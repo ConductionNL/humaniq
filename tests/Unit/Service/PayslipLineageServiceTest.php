@@ -393,6 +393,28 @@ final class PayslipLineageServiceTest extends TestCase {
 	}//end testReplacingDeletesOnlyThisPayslipsPreviousLines()
 
 	/**
+	 * A draft payslip carried a bijtelling line; the vehicle assignment ended
+	 * and the run is recalculated with only the salary as a source: the
+	 * payslip has no bijtelling line any more (payroll-mutation-lineage,
+	 * 'Recalculation replaces lines').
+	 *
+	 * @return void
+	 */
+	public function testARecalculationWithoutTheAssignmentLeavesNoBijtellingLine(): void {
+		$service    = $this->service(['PayslipLine' => []]);
+		$bijtelling = ['component' => 'bijtelling', 'amountCents' => 30000, 'sourceSchema' => 'AssetAssignment', 'sourceId' => 'aa-1', 'sourceKind' => 'assignment'];
+		$salary     = ['component' => 'salary', 'amountCents' => 380000, 'sourceSchema' => 'Employee', 'sourceId' => 'emp-1', 'sourceKind' => 'employee'];
+
+		$service->replaceLines(payslip: ['id' => 'slip-1', 'employeeId' => 'emp-1'], sources: [$salary, $bijtelling], calculatedAt: '2026-07-25T10:00:00Z');
+		self::assertContains('bijtelling', array_column($service->linesByPayslip(['slip-1'])['slip-1'], 'component'));
+
+		$service->beginRun();
+		$service->replaceLines(payslip: ['id' => 'slip-1', 'employeeId' => 'emp-1'], sources: [$salary], calculatedAt: '2026-07-26T10:00:00Z');
+
+		self::assertSame(['salary'], array_column($service->linesByPayslip(['slip-1'])['slip-1'], 'component'));
+	}//end testARecalculationWithoutTheAssignmentLeavesNoBijtellingLine()
+
+	/**
 	 * A payslip without an id gets no lines and nothing is read or written.
 	 *
 	 * @return void

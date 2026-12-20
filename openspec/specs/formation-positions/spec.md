@@ -76,6 +76,7 @@ https://www.tenderned.nl/aankondigingen/overzicht/415227.
 
 #### Scenario: A short sickness does not count
 @e2e exclude covered by tests/Unit/Service/FormationOccupancyServiceTest.php::testAShortSicknessDoesNotCount (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
+@e2e exclude covered by FormationOccupancyServiceTest::testAShortSicknessDoesNotCount (phpunit)
 - **GIVEN** an occupant sick for two weeks
 - **WHEN** the net FTE is read with the default threshold
 - **THEN** that occupant's FTE is not subtracted

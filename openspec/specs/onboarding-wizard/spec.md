@@ -37,6 +37,7 @@ are explicitly out of scope.
 `lib/Settings/register.d/hr-onboarding.json` (new file, `x-humaniq-fragment: hr-onboarding`, OpenAPI 3.0.0 `components.schemas` shape like `hr-verzuim.json`) declares `Onboarding` (slug `Onboarding`, icon `AccountPlus`, version `0.1.0`, `x-schema-org: schema:Action`) with properties: `employeeId` (string, format uuid, `$ref: Employee`), `startDate` (string, format date), `proeftijdEndDate` (string, format date, nullable), `status` (enum `aangenomen|contract_getekend|gegevens_gevalideerd|gereed_eerste_werkdag|proeftijd_lopend|afgerond|geannuleerd`, default `aangenomen`), checklist booleans `contractSigned`, `widCheckDone`, `bsnValidated`, `ibanVerified`, `itProvisioned`, `pensioenAangemeld` (all default false), `widCheckDate` (string, format date, nullable), `notes` (string, nullable). `required: [employeeId, startDate, status]`. The existing register Repair import picks the fragment up without code changes.
 
 #### Scenario: Schema validates a complete case
+@e2e exclude covered by tests/Unit/Settings/OnboardingDeclarationTest.php::testACompleteCaseValidatesAsAangenomen (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** the imported hrmq register
 - **WHEN** an object `{employeeId: "00000000-0000-0000-0000-000000000000", startDate: "2026-08-01"}` is created
 - **THEN** creation succeeds with `status` defaulted to `aangenomen` and all six checklist booleans defaulted to `false`
@@ -70,6 +71,7 @@ are explicitly out of scope.
 - **THEN** status becomes `geannuleerd`; **AND** `annuleren` is not a declared edge from `afgerond` or `geannuleerd`
 
 #### Scenario: Only the right-to-work guard is declared
+@e2e exclude covered by tests/Unit/Settings/OnboardingDeclarationTest.php::testOnlyTheRightToWorkGuardIsDeclared (phpunit): asserted from the declaration or the service, no browser needed
 - **WHEN** the lifecycle block of the `Onboarding` schema is inspected
 - **THEN** `gereed_melden` and `starten` declare `requires: OCA\Humaniq\Lifecycle\RightToWorkGuard`
 - **AND** no other transition declares a `requires:` guard FQCN
@@ -79,6 +81,7 @@ are explicitly out of scope.
 `lib/Standards/rules/labour.json` gains `nl-onboarding-wid-check` (framework `nl-wid` — new slug, added to the examples in `lib/Standards/rules/SCHEMA.md`; source Wet op de identificatieplicht art. 15 jo. Wet LB 1964 art. 28 lid 1 onder f; `sourceUrl: https://wetten.overheid.nl/BWBR0006297`; domain `labour`), `nl-onboarding-proeftijd-bewaking` (framework `bw7-10`; source BW art. 7:652; `sourceUrl: https://wetten.overheid.nl/BWBR0005290`; domain `labour`), and `nl-onboarding-loonheffingenverklaring` (framework `nl-loonheffingen`; source Wet LB 1964 art. 29 jo. 28; `sourceUrl: https://wetten.overheid.nl/BWBR0002471`; domain `payroll`). All three: `jurisdiction: NL`, `severity: mandatory`, `machineCheckable: true`. `RuleCatalogue::VERSION` stays `2026-07` (already reflects the current month per SCHEMA.md's year-month granularity).
 
 #### Scenario: Corpus stays loadable and versioned
+@e2e exclude covered by tests/Unit/Standards/CorpusRulesEnforcedTest.php::testTheNamedRulesAreLoadedAndEnforced (onboarding-wizard row) (phpunit): the corpus loads with its version, and each rule this capability added is declared, machine-checkable and enforced by a registered check
 - **WHEN** `occ humaniq:rules:audit` runs after the corpus edit
 - **THEN** the RuleCatalogue loads without error and reports the three new rules as enforced (each has a CheckProvider predicate)
 
@@ -131,10 +134,9 @@ New auto-discovered provider `lib/Standards/Checks/NlOnboardingChecks.php` (impl
 `src/manifest.json` gains (a) a new menu group with the byte-identical tuple `{id: "OnboardingAtsGroup", label: "Onboarding & ATS", icon: "AccountPlus", order: 106}` — pinned for a clean union with the parallel `recruiting-ats-basic` change, which declares the same tuple (design.md D5) — containing an `Onboardings` child ("Onboardings", icon `AccountPlusOutline`); (b) an `Onboardings` index page (route `/onboardings`, register `hrmq`, schema `Onboarding`) with columns `employeeId`, `status`, `startDate`, `proeftijdEndDate`, filter `status`, default sort `startDate` descending; (c) an `OnboardingDetail` detail page (route `/onboardings/:id`) with a "Case" `data` widget (excluding the checklist fields), a "Checklist" `data` widget (including the six gate booleans + `widCheckDate` + `notes` — the SickLeaveCaseDetail grouped-data pattern), a `related` widget (the `$ref` Employee resolves there), a files widget for contract/WID artefacts (`type: integration`, `integrationId: files`), a `lifecycleActions` block exposing Contract bevestigen / Gegevens valideren / Gereed melden / Starten / Afronden / Annuleren (exactly the REQ-OBW-002 edges, no invented ones), and an audit-history sidebar tab. `src/icons.js` registers `AccountPlus` and `AccountPlusOutline`. The manifest validates (`npm run check:manifest`).
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0
-
-@e2e exclude covered by tests/validate-manifest.js (node): the npm run check:manifest gate validates the effective manifest against the app-manifest-v2 schema and exits 0
 
 #### Scenario: Detail page drives the lifecycle
 - **GIVEN** a case in status `aangenomen` opened on `OnboardingDetail`

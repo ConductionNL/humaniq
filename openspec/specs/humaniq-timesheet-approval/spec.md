@@ -22,6 +22,7 @@ and `submittedAt`/`approvedBy`/`approvedAt`/`rejectionReason` are lifecycle-stam
 fields per the process-field requirement below — never hand-entered data.
 
 #### Scenario: Employee submits a draft timesheet
+@e2e exclude covered by TimesheetApprovalDeclarationTest::testADraftSubmitsBehindTheNotEmptyGuard, TimesheetNotEmptyGuardTest::testAllowsSubmitWithEntriesAndHours and TimesheetProcessStampListenerTest::testSubmitEdgeStampsSubmittedAt (submittedAt stamped server-side on the carrying write) (phpunit)
 
 - GIVEN a `Timesheet` in state `draft` with at least one booking (`entryCount` ≥ 1)
 - WHEN the employee applies the `submit` transition
@@ -30,6 +31,7 @@ fields per the process-field requirement below — never hand-entered data.
   the carrying write — not supplied by the client
 
 #### Scenario: A rejected timesheet can be corrected and re-submitted
+@e2e exclude covered by TimesheetApprovalDeclarationTest::testARejectedTimesheetResubmitsThroughSubmit and TimesheetProcessStampListenerTest::testSubmitEdgeStampsSubmittedAt (approvedBy, approvedAt, rejectionReason cleared) (phpunit)
 
 - GIVEN a `Timesheet` in state `rejected`
 - WHEN the employee corrects its bookings and applies the `submit` transition
@@ -55,6 +57,7 @@ when the acting user or the claiming employee cannot be identified, the transiti
 **Feature tier**: MVP
 
 #### Scenario: A manager approves another employee's timesheet
+@e2e exclude covered by NoSelfApprovalGuardTest::testAllowsAnotherUserToApprove, TimesheetApprovalDeclarationTest::testApproveAndRejectRequireTheNoSelfApprovalGuard (approve -> approved) and TimesheetProcessStampListenerTest::testApproveEdgeStampsActingUser (approvedBy the session user, approvedAt set) (phpunit)
 
 - GIVEN a `Timesheet` in state `submitted` whose `employeeId` is employee A
 - WHEN a different user (manager B) applies the `approve` transition
@@ -150,6 +153,7 @@ empty, whatever the client sent.
 - **THEN** the persisted object carries the stored (empty) approval fields — the input is inert
 
 #### Scenario: Approving stamps provenance on the carrying write
+@e2e exclude covered by tests/Unit/Listener/TimesheetProcessStampListenerTest.php::testApproveEdgeStampsActingUser (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** a submitted Timesheet of another employee
 - **WHEN** a manager applies the `approve` transition from `TimesheetDetail`

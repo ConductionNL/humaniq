@@ -411,6 +411,8 @@ class ShillinqHandoffConcurrencyTest extends TestCase {
 		$this->assertStringContainsString($value, $blocked['message']);
 		$this->assertSame([], $store->savesOf($target));
 		$this->assertSame([], $this->savesWithId($store, $ownSchema, 'done'), 'The other run\'s record is left alone.');
+		$ownClaims = array_values(array_filter($store->savesOf($ownSchema), static fn (array $row): bool => ($row['payrollRunId'] ?? null) === 'run-1'));
+		$this->assertSame('failed', end($ownClaims)['status'] ?? null, 'This run\'s claim is withdrawn as failed.');
 
 		$store = $this->store();
 		$store->rows[$ownSchema] = [['id' => 'busy', 'payrollRunId' => 'run-1', 'status' => 'pending', $number => $value, '@self' => ['id' => 'busy', 'updated' => gmdate('c', time() - 60)]]];

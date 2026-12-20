@@ -57,6 +57,7 @@ same for open cases on the day after `lastWorkingDay`.
 Rows: `hir-access-revocation` (humaniq matrix).
 
 #### Scenario: A leaver cannot sign in the day after
+@e2e exclude covered by tests/Unit/Service/AccessRevocationServiceTest.php::testTheLeaversAccountIsDisabled (phpunit): revoke disables j.jansen and stamps toegangIngetrokken with the adviser and today's time on the case
 - **GIVEN** an offboarding case for an employee with Nextcloud account `j.jansen` and
   `lastWorkingDay` yesterday
 - **WHEN** an HR adviser presses `Revoke access` on `OffboardingDetail`
@@ -65,6 +66,7 @@ Rows: `hir-access-revocation` (humaniq matrix).
 
 
 #### Scenario: An administrator account is never disabled this way
+@e2e exclude covered by tests/Unit/Service/AccessRevocationServiceTest.php::testAnAdministratorAccountIsRefused (phpunit): an admin-group account stays enabled, nothing is saved (toegangIngetrokken stays false) and the 409 message names the refusal
 - **GIVEN** an offboarding case whose employee's account is in the `admin` group
 - **WHEN** an HR adviser presses `Revoke access`
 - **THEN** the account stays enabled, `toegangIngetrokken` stays false and the answer names
@@ -84,6 +86,7 @@ Rows: `ppl-transition-payment` (humaniq matrix).
 
 #### Scenario: Seven years of service
 @e2e exclude covered by tests/Unit/Service/TransitionPaymentCalculatorTest.php::testSevenYearsOfService (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
+@e2e exclude covered by TransitionPaymentCalculatorTest::testSevenYearsOfService (10080.00, seven service years, the monthly wage parts) (phpunit)
 - **GIVEN** a case with reason `opzegging-werkgever` for an employee whose contract chain
   started seven years before `lastWorkingDay`, with a monthly wage including holiday
   allowance of 4,320 euros
@@ -93,6 +96,7 @@ Rows: `ppl-transition-payment` (humaniq matrix).
 
 
 #### Scenario: A gap longer than six months restarts the count
+@e2e exclude covered by tests/Unit/Service/TransitionPaymentCalculatorTest.php::testAnEightMonthGapRestartsTheCount (phpunit): a contract ending eight months before the current one leaves serviceStart at the current contract's start
 - **GIVEN** an employee with a first contract that ended eight months before the current
   contract started
 - **WHEN** the transition payment is calculated

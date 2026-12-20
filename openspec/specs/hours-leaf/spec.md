@@ -389,7 +389,7 @@ passer.** The evidence is easy-redmine's documented "How to restrict logging mor
 time than the estimate", admitted under decision D21 and labelled documented here.
 
 #### Scenario: A booking past a capped estimate is refused with the numbers in it
-@e2e tests/e2e/spec-coverage/hours-leaf-estimate.spec.ts (the refusal), TimeEstimateServiceTest::testABookingPastAnEnforcedCeilingIsRefusedWithTheNumbers (the numbers in it)
+@e2e exclude covered by tests/Unit/Service/TimeEstimateServiceTest.php::testABookingPastAnEnforcedCeilingIsRefusedWithTheNumbers (phpunit): with a four-hour enforced estimate and three booked, a one-hour entry fits and a two-hour entry is refused naming the 4 uur ceiling and the 1 uur left; the Playwright estimate test asserts the refusal only
 - **GIVEN** an enforced estimate of four hours with three booked
 - **WHEN** a two-hour entry is written
 - **THEN** the write is refused and the refusal names the estimate, the four-hour

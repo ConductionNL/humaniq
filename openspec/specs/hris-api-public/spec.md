@@ -77,7 +77,7 @@ humaniq's documentation SHALL describe Nextcloud app passwords (Settings › Per
 @e2e exclude covered by tests/Unit/Settings/HrisApiPublicDeclarationTest.php::testACatalogRecordValidatesAndDefaultsToActief (phpunit): a declaration or documentation check, no browser needed
 
 #### Scenario: The catalog does not gate the underlying API
-@e2e exclude covered by tests/Unit/Settings/HrisApiPublicDeclarationTest.php::testTheCatalogDoesNotGateTheApi (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
+@e2e exclude covered by tests/Unit/Settings/HrisApiPublicDeclarationTest.php::testTheCatalogDoesNotGateTheApi (phpunit): the schema states the access is the app password and OpenRegister RBAC, a withdrawn status still needs the real revocation, and no lib/ code reads IntegrationAccount; the live GET is OpenRegister's own, outside humaniq
 - **GIVEN** an `IntegrationAccount` with `status: ingetrokken` (revoked) and `grantedSchemas: ["Vacancy"]`
 - **WHEN** the associated Nextcloud account's app password is still active and RBAC-granted at the OpenRegister level
 - **THEN** `GET /api/objects/humaniq/Vacancy` still succeeds for that account — the `IntegrationAccount` record alone changes nothing about actual access; revoking access requires revoking the app password and/or the RBAC grant, a fact the schema's description states
@@ -94,6 +94,7 @@ humaniq's documentation SHALL recommend, as the default starting grant for a new
 @e2e exclude covered by tests/Unit/Settings/HrisApiPublicDeclarationTest.php::testTheDocumentationCitesTheExistingClassification (phpunit): a declaration or documentation check, no browser needed
 
 #### Scenario: A wider grant is documented, not silently allowed
+@e2e exclude covered by tests/Unit/Settings/HrisApiPublicDeclarationTest.php::testAWiderGrantIsDocumentedNotSilentlyAllowed (phpunit): the seeded record grants Vacancy and OrgUnit, inside the recommended six, and the README asks a wider grant for a documented reason in purpose
 - **GIVEN** the seeded `IntegrationAccount` example
 - **WHEN** its `grantedSchemas` is limited to `["Vacancy", "OrgUnit"]` (within the recommended default)
 - **THEN** it requires no special justification in `purpose` beyond its stated business reason; a hypothetical future record naming `Payslip` would be expected to state why in `purpose`, per the documented guidance

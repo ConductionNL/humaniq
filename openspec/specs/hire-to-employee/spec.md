@@ -27,7 +27,7 @@ Rows: `hir-hire-to-employee` (humaniq matrix).
 @e2e exclude the writes are server-side; covered by HireServiceTest::testAHireCreatesTheEmployeeTheCaseAndTheLink (payloads validated against the register schemas) and HireControllerTest::testMatchesAre409AndACreateIs201
 
 #### Scenario: A double click creates one employee
-@e2e exclude covered by tests/Unit/Service/HireServiceTest.php::testASecondCallCreatesNothing (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
+@e2e exclude covered by tests/Unit/Service/HireServiceTest.php::testASecondCallCreatesNothing (phpunit): a second hire of the same application answers already-linked with the linked employee id and writes nothing
 - **GIVEN** an application already linked to an employee
 - **WHEN** `POST /api/applications/{id}/hire` is called again
 - **THEN** the answer names the linked employee and no second employee or case exists
@@ -45,6 +45,7 @@ Rows: `dm-rehire` (humaniq matrix).
 
 #### Scenario: A former employee comes back
 @e2e exclude covered by tests/Unit/Service/HireServiceTest.php::testAttachingToAFormerEmployeeReopensTheRecord (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
+@e2e exclude covered by tests/Unit/Service/HireMatchServiceTest.php::testALastNameAndBirthDateMatch and tests/Unit/Service/HireServiceTest.php::testAttachingToAFormerEmployeeReopensTheRecord (phpunit): last name plus birth date is a match; attaching reopens that record with the new start date, no end date and a new onboarding case, and creates no second employee
 - **GIVEN** a former employee Pieter Smit, born 3 March 1985, with `endDate` in 2023, and a
   hired application from Pieter Smit where HR enters date of birth 3 March 1985
 - **WHEN** the HR adviser presses `Create employee`
@@ -54,6 +55,7 @@ Rows: `dm-rehire` (humaniq matrix).
 
 
 #### Scenario: Same name, different person
+@e2e exclude covered by tests/Unit/Service/HireMatchServiceTest.php::testTheSameNameWithAnotherBirthDateIsNoMatch and tests/Unit/Service/HireServiceTest.php::testAHireCreatesTheEmployeeTheCaseAndTheLink (phpunit): the same last name with another birth date yields no match, and a hire without matches creates a new employee
 - **GIVEN** an existing Jan de Vries born in 1970 and a hired Jan de Vries born in 1996
 - **WHEN** the HR adviser creates the employee with the 1996 birth date
 - **THEN** no match is shown and a new employee is created

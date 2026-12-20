@@ -76,6 +76,8 @@ tables' AOW-leeftijd (67), derived from `dateOfBirth` against the run period. Fo
 - **THEN** the first-bracket rate applied is 17,85%, the AHK maximum used is €1.556, the ARK
   factors are the AOW column, and ouderenkorting is applied per the tables
 
+@e2e exclude covered by tests/Unit/Payroll/AowAgeSwitchTest.php::testAnAowAgeEmployeeGetsTheReducedVolksverzekeringenPath (phpunit): a pure calculator with no screen of its own
+
 #### Scenario: Groene tabel applies no arbeidskorting
 - **GIVEN** the anchor input with `taxTableColor: groen`
 - **WHEN** `calculate()` runs
@@ -122,12 +124,11 @@ existing enum, and write-time guard wiring remains owned by the active
 `humaniq-rule-compliance-enforcement` change.
 
 #### Scenario: An approved run refuses recalculation
+@e2e exclude covered by PayrollRunServiceTest::testApprovedRunRefusesRecalculationAndChangesNothing (refused-not-draft, nothing saved or deleted), PayrollControllerGuardBranchesTest::testCalculateRefusesNonDraftRun (400 naming the status) and PayrollRunAndProformaCommandsTest::testARecalculationOfAnApprovedRunExitsNonZero (phpunit)
 - **GIVEN** a run in status `approved`
 - **WHEN** recalculation is requested via occ or the endpoint
 - **THEN** the service refuses (endpoint: HTTP 400 with a clear message; occ: non-zero outcome for
   that run) and no Payslip or total changes
-
-@e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testApprovedRunRefusesRecalculationAndChangesNothing and tests/Unit/Controller/PayrollControllerGuardBranchesTest.php::testCalculateRefusesNonDraftRun (phpunit): the service refuses with nothing saved or deleted and the endpoint answers 400 without calling it, no screen of its own
 
 ### Requirement: Payslips SHALL be engine-written via ObjectService; the UI stays create-less (REQ-PCE-005)
 
@@ -165,6 +166,7 @@ registered in `appinfo/info.xml`.
 - **THEN** it reports zero violations for the run and its payslips and exits `0`
 
 #### Scenario: A tampered payslip fails the run-scoped verify
+@e2e exclude covered by RuleAuditServicePayrollScopeTest::testTamperedNettoPayRaisesTheMandatoryConsistencyViolation and PayrollVerifyCommandTest::testViolations (a mandatory violation exits 1) (phpunit)
 - **GIVEN** a generated payslip whose `nettoPay` was edited to break the consistency equation
 - **WHEN** `occ humaniq:payroll:verify --period 2026-02` runs
 - **THEN** an `nl-engine-output-consistency` violation is reported and the exit code is non-zero
@@ -209,6 +211,7 @@ plus an FK-scoped Payslips object-list (`filter: {payrollRunId: "@objectId"}`,
 MUST pass.
 
 #### Scenario: Unauthorized run id never reaches the engine
+@e2e exclude covered by PayrollControllerGuardBranchesTest::testCalculateLookupFailureIs404 (the RBAC lookup refuses: 404, recalculateRun never called) (phpunit)
 - **GIVEN** a caller whose RBAC cannot see run X (or X does not exist)
 - **WHEN** they POST `/api/payroll/calculate` with `runId: X`
 - **THEN** the response is 404 and no calculation or write occurs

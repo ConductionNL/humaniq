@@ -135,6 +135,7 @@ which is a measurement that never ran presented as a good result.
 widget so they render once. The manifest MUST validate.
 
 #### Scenario: The dossier renders the resumption record once
+@e2e exclude covered by PageWiringManifestTest::testTheResumptionRecordRendersOnce (phpunit)
 - **GIVEN** the `SickLeaveCaseDetail` page
 - **WHEN** its widgets are enumerated
 - **THEN** `absenceProgression` appears in exactly one widget's `include` and in the "Case" widget's `exclude`

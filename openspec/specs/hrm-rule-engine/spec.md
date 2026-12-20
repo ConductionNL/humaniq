@@ -100,6 +100,7 @@ catalogue rule id — a predicate that answers to no catalogued rule produces a
 finding nothing can explain.
 
 #### Scenario: Adding a domain does not modify the engine
+@e2e exclude covered by tests/Unit/Standards/RuleEngineTest.php::testANewProviderFileIsDiscoveredWithoutChangingTheEngine (phpunit): every CheckProvider file in lib/Standards/Checks/ is discovered by the engine, its checks reach the registry, and RuleEngine.php names no provider class
 
 - GIVEN a new provider file under `lib/Standards/Checks/`
 - WHEN the engine runs
@@ -196,6 +197,7 @@ silent, because `InitializeSettings::run()` swallows the exception and
 `occ app:enable` still exits 0.
 
 #### Scenario: A fresh install has its register
+@e2e exclude covered by tests/Unit/AppInfoTest.php::testAFreshInstallImportsTheRegister and tests/Unit/Repair/InitializeRegisterTest.php::testAnImportReportsItsVersion (phpunit): asserted from the declaration or the service, no browser needed
 
 - GIVEN a Nextcloud instance where humaniq has never been installed
 - WHEN the app is enabled
@@ -236,8 +238,7 @@ referencing a non-existent `RuleComplianceGuard` class.
 **Feature tier**: MVP
 
 #### Scenario: The RuleEngine docblock matches actual behaviour
-
-@e2e exclude covered by tests/Unit/Standards/RuleEngineTest.php::testTheDocblockNamesNoGuardAndCallsTheAuditReportingOnly and testNoGuardActsOnTheVerdict (phpunit): a scan of the class docblock and of lib/, no screen of its own
+@e2e exclude covered by tests/Unit/Standards/RuleEngineDocblockTest.php::testTheDocblockNamesNoMissingClassAndSaysItIsAdvisory (phpunit): asserted from the declaration or the service, no browser needed
 
 - GIVEN a reader inspects `lib/Standards/RuleEngine.php`'s class-level documentation
 - WHEN they check whether a lifecycle guard enforces mandatory violations at write time
@@ -256,7 +257,7 @@ violations.
 Rows: `cmp-rule-engine` (humaniq matrix).
 
 #### Scenario: HR finds a contract below the CAO minimum
-@e2e exclude covered by tests/Unit/Service/ComplianceCheckServiceTest.php::testHrSeesTheMandatoryContractViolationAndTheCoverage (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
+@e2e exclude covered by tests/Unit/Service/ComplianceCheckServiceTest.php::testHrSeesTheMandatoryContractViolationAndTheCoverage (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** a contract paid below the minimum of its CAO scale
 - **WHEN** an HR adviser runs the check on `Compliance check`
@@ -268,6 +269,7 @@ Rows: `cmp-rule-engine` (humaniq matrix).
 
 #### Scenario: A manager sees only their own people
 @e2e exclude covered by tests/Unit/Controller/DossierControllerTest.php::testIncompleteListsOnlyReadableEmployeesWithAGap and tests/Unit/Service/ComplianceCheckServiceTest.php::testAManagerSeesOnlyRecordsTheyMayRead (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
+@e2e exclude covered by tests/Unit/Service/ComplianceCheckServiceTest.php::testAManagerSeesOnlyRecordsTheyMayRead (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** a manager of one team
 - **WHEN** they open `Compliance check`

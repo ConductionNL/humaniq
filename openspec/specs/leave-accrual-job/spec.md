@@ -41,6 +41,7 @@ NOT depend on the job's fire interval — the per-balance period guard (REQ-ACCR
 "once a month" semantics.
 
 #### Scenario: The registered job accrues each active employee once when it runs
+@e2e exclude covered by tests/Unit/BackgroundJob/LeaveAccrualJobTest.php::testFirstRunProvisionsStatutoryInFull (phpunit): one active 40-hour employee in 2026-07 gets one LeaveBalance written and the run summary counts exactly one provisioned, no skips; the job is enrolled through appinfo/info.xml <background-jobs>
 
 - **GIVEN** the app is enabled (so `OCA\Humaniq\BackgroundJob\LeaveAccrualJob` is enrolled in the job
   list) and one active employee with a covering contract of 40 hours/week
@@ -68,6 +69,7 @@ mandatory minimum from January through November), and MUST NOT lower an already-
 `entitledHours`.
 
 #### Scenario: A 40-hour employee is provisioned at the statutory minimum
+@e2e exclude covered by LeaveAccrualJobTest::testFirstRunProvisionsStatutoryInFull (160, 40, expiryDate 2027-07-01) (phpunit)
 
 - **GIVEN** an active employee with a covering contract of 40 hours/week and no existing 2026
   holiday balance
@@ -93,6 +95,7 @@ Because accrual only ever grows `entitledHours + bovenwettelijkHours` and never 
 pushed negative by the job.
 
 #### Scenario: A configured annual bovenwettelijk accrues one twelfth per month
+@e2e exclude covered by LeaveAccrualJobTest::testNextMonthAccruesExactlyOneBovenwettelijkSlice (4 -> 8) (phpunit)
 
 - **GIVEN** `leave_bovenwettelijk_annual_hours` is 48 and an employee whose 2026 holiday balance was
   provisioned in a prior month with `bovenwettelijkHours` 4
@@ -100,6 +103,7 @@ pushed negative by the job.
 - **THEN** `bovenwettelijkHours` becomes 8 (one further `round1(48/12) = 4` slice)
 
 #### Scenario: Default zero bovenwettelijk leaves the balance statutory-only
+@e2e exclude covered by tests/Unit/BackgroundJob/LeaveAccrualJobTest.php::testDefaultZeroBovenwettelijkKeepsTheBalanceStatutoryOnly (phpunit): provision in July then accrue in August at the default 0, bovenwettelijkHours stays 0 and entitledHours is the statutory 160
 
 - **GIVEN** `leave_bovenwettelijk_annual_hours` is at its default 0
 - **WHEN** the job provisions and later accrues a balance
@@ -116,6 +120,7 @@ regardless of how often the TimedJob fires.
 
 #### Scenario: A second run in the same month writes nothing
 @e2e exclude covered by tests/Unit/BackgroundJob/LeaveAccrualJobTest.php::testSecondRunInSameMonthIsANoOp (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
+@e2e exclude covered by LeaveAccrualJobTest::testSecondRunInSameMonthIsANoOp (no save, row unchanged) (phpunit)
 
 - **GIVEN** a 2026 holiday balance already accrued for period 2026-07 (`lastAccruedPeriod` 2026-07)
 - **WHEN** the job runs again in 2026-07

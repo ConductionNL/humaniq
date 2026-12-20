@@ -32,11 +32,13 @@ A `PayrollGLPost` schema SHALL record every posting attempt in a new register fr
 `lib/Settings/register.d/hr-glpost.json` (NEW, merged by `SettingsService` per ADR-037) declares `PayrollGLPost` v0.1.0 (`icon: BookEditOutline`, `x-schema-org: schema:AccountingTransaction`) with: `payrollRunId` (string, format uuid, `$ref` PayrollRun, required), `period` (string YYYY-MM, required), `status` (enum `pending|posted|failed|skipped-no-shillinq`, default `pending`, required), `journalEntryId` (string, nullable — the shillinq JournalEntry object id, plain string per ADR-062 rule 7: cross-register targets get no `$ref`), `journalNumber` (string, nullable), `errorMessage` (string, nullable), `postedAt` (string, date-time, nullable), `lines` (array snapshot of the journal lines sent: `{accountNumber, side, amount, description}`).
 
 #### Scenario: Fragment merges and validates
+@e2e exclude covered by PayrollGlPostDeclarationTest::testAPendingGlPostValidates (merged register.d fragments, opis validation) (phpunit)
 - **GIVEN** the hrmq register import (`occ` Repair step or forced settings reload)
 - **WHEN** the fragments under `lib/Settings/register.d/` are deep-merged and imported
 - **THEN** the `PayrollGLPost` schema exists in the hrmq register and an object `{payrollRunId: "<uuid>", period: "2026-05", status: "pending"}` validates
 
 #### Scenario: Unknown status rejected
+@e2e exclude covered by PayrollGlPostDeclarationTest::testAnUnknownStatusIsRejected (phpunit)
 - **WHEN** a `PayrollGLPost` is written with `status: "done"`
 - **THEN** OpenRegister schema validation rejects it (enum violation)
 
@@ -78,16 +80,16 @@ A `PayrollGLPost` schema SHALL record every posting attempt in a new register fr
 The write targets register `shillinq`, schema `JournalEntry` (contract verified in `shillinq/lib/Settings/register.d/add-shillinq-bookkeeping-foundation.json` and `shillinq/openspec/specs/bookkeeping-journal-entries/spec.md` REQ-JE-002): required fields `journalNumber` (deterministic `HRMQ-LOON-{period}-{administrationId}`), `entryDate` (last day of the wage period), `description` ("Loonjournaalpost {period} — humaniq loonrun {payrollRunId}"), `lines` (per REQ-PGP-002; each `{accountNumber, side, amount}` with `side` ∈ `debit|credit`, non-negative amounts), `journalType: manual`, `sourceApp: humaniq` (the sub-ledger the journal comes from, so shillinq's payroll control-account role admits it; shillinq `ledger-booking-rules`, `PostingRestrictionGuard::SUB_LEDGER_ROLES`), `approvalState: not-required`, `administrationId` (passed through verbatim from the run), `state: draft`. humaniq SHALL NOT drive shillinq's post transition — GLTransaction materialisation stays behind shillinq's own lifecycle and approval policy (design.md D3). On success the `PayrollGLPost` records `journalEntryId`, `journalNumber`, `postedAt`, the `lines` snapshot, and `status: posted`.
 
 #### Scenario: JournalEntry lands in shillinq as a draft
+@e2e exclude covered by tests/Unit/Service/PayrollGLPostServiceTest.php::testPostRunPostsSuccessfullyAndUpdatesTheRun, tests/Unit/Service/PayrollGLPostServiceTest.php::testThePayrollJournalNamesHumaniqAsItsSourceLedgerAndFitsShillinqsSchema and tests/Unit/Service/PayrollGLPostServiceTest.php::testBuildLinesProducesTheBalancedEntryFromDesignsWorkedExample (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** shillinq installed with its register imported, and an approved run `2026-05` / `ADM-001`
 - **WHEN** the service posts the run
 - **THEN** a `JournalEntry` exists in register `shillinq` with `journalNumber: "HRMQ-LOON-2026-05-ADM-001"`, `journalType: manual`, `sourceApp: humaniq`, `state: draft`, balanced lines, and `administrationId: "ADM-001"`; **AND** the `PayrollGLPost` is `posted` with that entry's id in `journalEntryId`
 
 #### Scenario: Same-instance only
+@e2e exclude covered by PayrollGlPostDeclarationTest::testTheOnlyChannelToShillinqIsTheObjectService (source scan of the service and GlPostRunCommand) (phpunit)
 - **GIVEN** the service implementation
 - **WHEN** scanned for HTTP clients (`IClientService`, curl, guzzle) targeting shillinq
 - **THEN** none exist — the only channel is `OCA\OpenRegister\Service\ObjectService` resolved from the container
-
-@e2e exclude covered by tests/Unit/Service/PayrollGLPostSameInstanceTest.php::testNoHttpClientReachesShillinq (phpunit): a source scan, no screen of its own
 
 ### Requirement: Absent shillinq SHALL degrade to `skipped-no-shillinq`, never an exception (REQ-PGP-004)
 
@@ -96,11 +98,10 @@ Absent shillinq SHALL degrade to `skipped-no-shillinq`, never an exception.
 Availability is duck-typed (ADR-046 philosophy, as `PortalContributionProvider` does): `IAppManager::isInstalled('shillinq')` plus a try/catch-guarded ObjectService resolve of register `shillinq` / schema `JournalEntry`. Any miss records a `PayrollGLPost` with `status: skipped-no-shillinq` and an explanatory `errorMessage`; the run keeps `status: approved` so a later invocation retries once shillinq is present. humaniq gains no info.xml or composer dependency on shillinq.
 
 #### Scenario: Instance without shillinq
+@e2e exclude covered by PayrollGLPostServiceTest::testPostRunRecordsSkippedNoShillinqWhenNotInstalled (skipped-no-shillinq, no PayrollRun write) and OutcomeCommandsTest::testPayrollRunHandOffs (a skipped-no-shillinq run exits 0) (phpunit)
 - **GIVEN** a Nextcloud instance where shillinq is not installed
 - **WHEN** `occ humaniq:glpost:run` processes an approved run
 - **THEN** the command exits 0, the run's `PayrollGLPost` is `skipped-no-shillinq`, no exception is thrown, and the `PayrollRun` still has `status: approved`
-
-@e2e exclude covered by tests/Unit/Service/PayrollGLPostServiceTest.php::testPostRunRecordsSkippedNoShillinqWhenNotInstalled and tests/Unit/Command/OutcomeCommandsTest.php::testPayrollRunHandOffs (phpunit): the GL post is skipped-no-shillinq, the run keeps status approved and the command exits 0
 
 #### Scenario: Shillinq installed later
 
@@ -117,6 +118,7 @@ A successful post SHALL update the run so the existing GL-reconciliation rule pa
 On success the service writes to the `PayrollRun`: `glExpensePosted = totalGross + totalEmployerCharges`, `glLiabilityPosted = totalGross + totalEmployerCharges − totalNet` (these fields are numbers — the amounts `xc-payroll-gl-reconciliation` in `NlPayrollChecks` compares cents-equal), and `status: approved → posted`. `withholdingsClearedToZero` / `withholdingLiabilityBalance` (rule `xc-withholding-liability-clearing`) are not touched — clearing belongs to remittance, out of scope.
 
 #### Scenario: Reconciliation rule goes green
+@e2e exclude covered by tests/Unit/Service/PayrollGLPostServiceTest.php::testAPostedRunPassesTheReconciliationRule and ::testPostRunPostsSuccessfullyAndUpdatesTheRun (phpunit): the run as saved after posting carries 4449.80/1751.80, status posted, and passes the real rule engine; no browser needed
 - **GIVEN** an approved run with the REQ-PGP-002 totals and no GL fields set (audit shows an `xc-payroll-gl-reconciliation` violation)
 - **WHEN** the run is posted successfully and `occ humaniq:rules:audit` runs
 - **THEN** the run carries `glExpensePosted: 4449.80`, `glLiabilityPosted: 1751.80`, `status: posted`, and no `xc-payroll-gl-reconciliation` violation is reported for it
@@ -134,11 +136,10 @@ An occ command SHALL be the MVP trigger.
 - **THEN** only the `2026-05` run is posted; the `2026-04` run is untouched and still selectable
 
 #### Scenario: Failure surfaces in the exit code
+@e2e exclude covered by PayrollGLPostServiceTest::testPostRunFailsClosedOnInconsistentTotalsWithoutTouchingShillinq and OutcomeCommandsTest::testPayrollRunHandOffs (a failed run prints 'failed — <message>' and exits 1) (phpunit)
 - **GIVEN** one approved run with inconsistent totals (REQ-PGP-002 failure path)
 - **WHEN** the command runs
 - **THEN** it exits `1` and the per-run line shows `failed` with the error message
-
-@e2e exclude covered by tests/Unit/Command/OutcomeCommandsTest.php::testPayrollRunHandOffs (phpunit): the command exits 1 and prints the failed line with its message, no screen of its own
 
 ### Requirement: Posting SHALL be idempotent per run, enforced by the service and audited by a corpus rule (REQ-PGP-007)
 
@@ -173,6 +174,7 @@ Invariant: at most one `PayrollGLPost` in `{pending, posted}` per `payrollRunId`
 
 #### Scenario: Another run with the same journal number
 @e2e exclude covered by tests/Unit/Service/ShillinqHandoffConcurrencyTest.php::testARecordOfAnotherRunWithTheSameNumberIsADuplicateRun and tests/Unit/Service/ShillinqHandoffConcurrencyTest.php::testAStaleClaimOfAnotherRunWithTheSameNumberIsSuperseded (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
+@e2e exclude covered by tests/Unit/Service/ShillinqHandoffConcurrencyTest.php::testARecordOfAnotherRunWithTheSameNumberIsADuplicateRun and ::testAStaleClaimOfAnotherRunWithTheSameNumberIsSuperseded (phpunit): the claim race is server-side, nothing reaches a screen
 - **GIVEN** a `posted` or fresh `pending` GL post of another PayrollRun with the same journal number
 - **WHEN** posting this run is attempted
 - **THEN** its claim is withdrawn as `failed` with a message that starts with "Duplicate run", and nothing reaches shillinq; a stale `pending` GL post of another run with that number is a crash left behind, is marked `failed` and does not block the run
@@ -182,6 +184,7 @@ Invariant: at most one `PayrollGLPost` in `{pending, posted}` per `payrollRunId`
 `src/manifest.json`: the `PayrollGroup` menu ("Loonadministratie") gains child `PayrollGLPosts` (label "Loonjournaalposten", icon `BookEditOutline`); NEW pages `PayrollGLPosts` (index: columns `period`, `status` badge, `journalEntryId`, `postedAt`; default sort `postedAt` desc) and `PayrollGLPostDetail` (all fields including `errorMessage`, the `lines` snapshot as a table, and `journalNumber`/`journalEntryId` displayed as the pointer into shillinq — plain display, no cross-app deep link in MVP), structured like the existing `PayrollRunDetail`. The manifest MUST keep validating (`npm run check:manifest`).
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey; the PayrollGLPosts and PayrollGLPostDetail pages and the PayrollGLPosts menu entry checked in src/manifest.effective.json
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0 and both new pages plus the menu entry are present
 

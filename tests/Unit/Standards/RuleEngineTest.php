@@ -31,6 +31,7 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Standards;
 
+use OCA\Humaniq\Standards\Checks\CheckProvider;
 use OCA\Humaniq\Standards\RuleCatalogue;
 use OCA\Humaniq\Standards\RuleEngine;
 use OCA\Humaniq\Standards\TableCheckEvaluator;
@@ -389,4 +390,44 @@ final class RuleEngineTest extends TestCase {
 
 		$this->assertSame([], $missing, 'Add these to the @uses list of RuleEngineTest.');
 	}//end testEveryCheckClassIsListedUnderUses()
+
+	/**
+	 * Every CheckProvider in lib/Standards/Checks/ is picked up by the engine,
+	 * and the engine names none of them: a new domain is a new file only.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md
+	 */
+	public function testANewProviderFileIsDiscoveredWithoutChangingTheEngine(): void {
+		$expected = [];
+		foreach (glob(dirname(__DIR__, 3) . '/lib/Standards/Checks/*.php') ?: [] as $file) {
+			$class = '\\OCA\\Humaniq\\Standards\\Checks\\' . basename($file, '.php');
+			if (class_exists($class) === true && in_array(CheckProvider::class, class_implements($class), true) === true) {
+				$expected[] = $class;
+			}
+		}
+
+		$providers = (new \ReflectionMethod(RuleEngine::class, 'providers'))->invoke(null);
+		sort($expected);
+		sort($providers);
+		$this->assertGreaterThan(40, count($expected));
+		$this->assertSame($expected, $providers);
+
+		// Each provider's checks reach the engine's registry.
+		$registry = (new \ReflectionMethod(RuleEngine::class, 'checks'))->invoke(null);
+		foreach ($expected as $class) {
+			foreach ($class::checks() as $objectType => $ruleChecks) {
+				foreach (array_keys($ruleChecks) as $ruleId) {
+					$this->assertArrayHasKey($ruleId, ($registry[$objectType] ?? []), $class . ' ' . $ruleId);
+				}
+			}
+		}
+
+		// The engine source names no provider class.
+		$engine = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/Standards/RuleEngine.php');
+		foreach ($expected as $class) {
+			$this->assertStringNotContainsString(basename(str_replace('\\', '/', $class)) . '::', $engine);
+		}
+	}//end testANewProviderFileIsDiscoveredWithoutChangingTheEngine()
 }//end class

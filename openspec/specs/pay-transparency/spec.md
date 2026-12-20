@@ -30,6 +30,7 @@ Rows: `dm-pay-transparency` (humaniq matrix).
 
 #### Scenario: A category of four women
 @e2e exclude covered by tests/Unit/Service/PayTransparencyServiceTest.php::testACategoryOfFourWomenIsTooSmall (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
+@e2e exclude covered by PayTransparencyServiceTest::testACategoryOfFourWomenIsTooSmall (tooSmall, no gap, no quartiles) (phpunit)
 - **GIVEN** a category with four women and twelve men
 - **WHEN** the report is read
 - **THEN** that category shows "too small to report" and no gap

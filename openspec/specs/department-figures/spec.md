@@ -37,7 +37,7 @@ Rows: `abs-rate`, `rep-wage-costs` (humaniq matrix).
   employee per year
 
 #### Scenario: A controller splits the wage cost
-@e2e exclude the split and its total are computed by the comparison endpoint and shown verbatim; covered by DepartmentFiguresServiceTest::testTheUnitsWageCostsAddUpToTheAdministrationTotal (phpunit)
+@e2e exclude covered by tests/Unit/Service/DepartmentFiguresServiceTest.php::testTheUnitsWageCostsAddUpToTheAdministrationTotal (phpunit): the split and its sum are endpoint figures the chart renders verbatim
 - **GIVEN** an administration whose June wage cost is 400,000
 - **WHEN** a user with the accountant role reads the June wage cost per unit
 - **THEN** each unit shows its share and the shares add up to 400,000
@@ -54,6 +54,7 @@ https://www.tenderned.nl/aankondigingen/overzicht/415227.
 
 #### Scenario: A team leader reads their department
 @e2e exclude covered by tests/Unit/Controller/AnalyticsControllerTest.php::testAManagerReadsTheirOwnUnitWithTheSmallUnitRule and tests/Unit/Service/DepartmentFiguresServiceTest.php::testAManagerSeesTheirUnitsAndASmallUnitIsWithheld (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
+@e2e exclude covered by tests/Unit/Service/DepartmentFiguresServiceTest.php::testAManagerSeesTheirUnitsAndASmallUnitIsWithheld and tests/Unit/Controller/DepartmentFiguresControllerTest.php::testAManagerReadsOnlyTheUnitTheyLead (phpunit): unit totals only, no individual figure, asserted at the service and endpoint
 - **GIVEN** the manager of Team Burgerzaken
 - **WHEN** they open `MijnAfdeling`
 - **THEN** they see the team's absence rate and frequency, net FTE against budget, vacancies and

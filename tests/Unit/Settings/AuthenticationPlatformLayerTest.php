@@ -97,4 +97,41 @@ class AuthenticationPlatformLayerTest extends TestCase {
 			self::assertDoesNotMatchRegularExpression('/assurance|step-?up/i', $name, $name . ' looks like an assurance mechanism');
 		}
 	}//end testNoStepUpSchemaExists()
+
+	/**
+	 * No PHP in lib/ speaks SAML, OIDC or an attribute-wallet protocol, and
+	 * composer pulls in no protocol library: the platform apps do that.
+	 *
+	 * @spec openspec/specs/irma-digid-auth/spec.md
+	 *
+	 * @return void
+	 */
+	public function testNoFederationProtocolCodeExists(): void {
+		$root = dirname(__DIR__, 3);
+		$files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root . '/lib', \FilesystemIterator::SKIP_DOTS));
+		$scanned = 0;
+		foreach ($files as $file) {
+			if ($file->getExtension() !== 'php') {
+				continue;
+			}
+
+			$scanned++;
+			self::assertDoesNotMatchRegularExpression(
+				'/\b(AuthnRequest|SAMLResponse|SAMLRequest|id_token|jwks_uri|assertionConsumerService|code_verifier)\b/',
+				(string) file_get_contents($file->getPathname()),
+				$file->getPathname() . ' implements protocol logic'
+			);
+		}
+
+		self::assertGreaterThan(100, $scanned, 'the walk must see lib/');
+
+		$composer = json_decode((string) file_get_contents($root . '/composer.json'), true, 512, JSON_THROW_ON_ERROR);
+		foreach (array_keys(($composer['require'] ?? []) + ($composer['require-dev'] ?? [])) as $package) {
+			self::assertDoesNotMatchRegularExpression('/onelogin|saml|oidc|openid|jumbojett|\birma\b|yivi/i', $package);
+		}
+
+		foreach ($this->schemaNames() as $name) {
+			self::assertDoesNotMatchRegularExpression('/^(saml|oidc|irma|yivi)|federation|identityprovider/i', $name);
+		}
+	}//end testNoFederationProtocolCodeExists()
 }//end class

@@ -32,6 +32,7 @@ dry run SHALL report the count and write nothing.
 Rows: `ppl-bulk-mutations` (humaniq matrix).
 
 #### Scenario: A payroll officer raises a whole administration by 2 percent
+@e2e exclude covered by CompCollectiveServiceTest::testATwoPercentRaiseProposesOnePerEmployeeInScope (387600, 297024, 265200 cents, each linked to the cycle) and ::testADryRunCountsAndWritesNothing for the preview count (phpunit)
 - **GIVEN** an open collective cycle with a 2% raise, scope administration ADM-001 and three
   employees in it earning 3800.00, 2912.00 and 2600.00
 - **WHEN** the payroll officer runs "Propose for everyone in scope" on the cycle page and
@@ -39,14 +40,11 @@ Rows: `ppl-bulk-mutations` (humaniq matrix).
 - **THEN** three proposed adjustments exist with proposed salaries 3876.00, 2970.24 and
   2652.00, each linked to the cycle
 
-@e2e exclude covered by tests/Unit/Service/CompCollectiveServiceTest.php::testATwoPercentRaiseProposesOnePerEmployeeInScope and tests/Unit/Service/CompCollectiveServiceTest.php::testADryRunCountsAndWritesNothing (phpunit): a service with no screen of its own
-
 #### Scenario: Running the proposal twice changes nothing
+@e2e exclude covered by CompCollectiveServiceTest::testRunningTheProposalTwiceCreatesNothing (0 created, 3 alreadyPresent) (phpunit)
 - **GIVEN** the same cycle after the first run
 - **WHEN** the payroll officer runs the propose action again
 - **THEN** the response reports 0 created and 3 already present
-
-@e2e exclude covered by tests/Unit/Service/CompCollectiveServiceTest.php::testRunningTheProposalTwiceCreatesNothing (phpunit): a service with no screen of its own
 
 ### Requirement: Bulk approval SHALL keep separation of duties per adjustment (REQ-CRS-002)
 
@@ -64,11 +62,10 @@ Rows: `ppl-bulk-mutations` (humaniq matrix).
 - **THEN** no adjustment changes status and every row is reported as `refused-self-approval`
 
 #### Scenario: A second person approves the batch
+@e2e exclude covered by CompCollectiveServiceTest::testASecondPersonApprovesEachThroughItsOwnTransition (approve transition with approvedBy per adjustment) (phpunit)
 - **GIVEN** the same cycle
 - **WHEN** a payroll officer who proposed none of them runs "Approve all proposed"
 - **THEN** every adjustment is `approved` with that officer as `approvedBy`
-
-@e2e exclude covered by tests/Unit/Service/CompCollectiveServiceTest.php::testASecondPersonApprovesEachThroughItsOwnTransition (phpunit): a service with no screen of its own
 
 ### Requirement: A cycle SHALL be effectuated from its page after a preview (REQ-CRS-003)
 
@@ -87,6 +84,7 @@ Rows: `ppl-bulk-mutations` (humaniq matrix).
   adjustments are `effective`
 
 #### Scenario: An adjustment that is not due stays untouched
+@e2e exclude covered by tests/Unit/Service/CompAdjustmentServiceTest.php::testAnAdjustmentDueNextMonthStaysApprovedAndPreviewsAsNotDue (phpunit): the cycle preview lists the next-month adjustment as refused-not-due and effectuating today writes nothing, so it stays approved
 - **GIVEN** one approved adjustment with an effective date next month
 - **WHEN** the cycle is effectuated today
 - **THEN** that adjustment stays `approved` and the preview lists it as not due
@@ -109,11 +107,10 @@ https://www.tenderned.nl/aankondigingen/overzicht/415705.
 - **THEN** one proposal from step 2 to step 3 exists at step 3's salary
 
 #### Scenario: An employee at the top of the band gets no proposal
+@e2e exclude covered by CompCollectiveServiceTest::testADueStepIsProposedAndTheTopAndNotDueAreNot (skipped top-of-band) (phpunit)
 - **GIVEN** an employee on the highest step of band A with a step date in 2026
 - **WHEN** the same action runs
 - **THEN** no proposal is created for that employee
-
-@e2e exclude covered by tests/Unit/Service/CompCollectiveServiceTest.php::testADueStepIsProposedAndTheTopAndNotDueAreNot (phpunit): a service with no screen of its own
 
 ### Requirement: A refusal SHALL carry a reason and the employee SHALL receive the decision (REQ-CRS-005)
 
@@ -126,11 +123,13 @@ https://www.tenderned.nl/aankondigingen/overzicht/415705.
 
 #### Scenario: A manager refuses a step without a reason
 @e2e exclude covered by tests/Unit/Lifecycle/DecisionReasonGuardTest.php::testARefusalWithoutAReasonIsDenied (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
+@e2e exclude covered by DecisionReasonGuardTest::testARefusalWithoutAReasonIsDenied and CompDecisionNotificationTest (refuse requires DecisionReasonGuard) (phpunit)
 - **GIVEN** a proposed step increase
 - **WHEN** a manager chooses "Refuse" on `CompAdjustmentDetail` with an empty reason
 - **THEN** the transition is refused and the proposal stays `proposed`
 
 #### Scenario: The employee reads why their step was refused
+@e2e exclude covered by CompDecisionNotificationTest::testApprovalAndRefusalReachTheEmployeeWithTheReason (refuse -> refused, a transition rule to employeeUserId carrying {{decisionReason}}) and DecisionReasonGuardTest::testARefusalWithAReasonByAnotherPersonIsAllowed (phpunit)
 - **GIVEN** a proposed step increase for an employee with a Nextcloud account
 - **WHEN** a manager refuses it with the reason "Beoordeling onvoldoende, zie gesprek 12 mei"
 - **THEN** the proposal is `refused` and the employee receives a notification carrying that

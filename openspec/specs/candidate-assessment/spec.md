@@ -43,6 +43,7 @@ application's status.
 Rows: `dm-vacancy-matching` (humaniq matrix), changelog https://klant.afas.nl/update/profit-8/hrm.
 
 #### Scenario: A colleague fits an open role
+@e2e exclude covered by tests/Unit/Service/VacancyMatchServiceTest.php::testAnEmployeeCountsOnlyCurrentCompetences (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a vacancy requiring competences `loonheffing` and `excel-gevorderd`, and an
   employee holding a current `loonheffing` competence only
 - **WHEN** an HR adviser opens the vacancy's matches
@@ -52,6 +53,7 @@ Rows: `dm-vacancy-matching` (humaniq matrix), changelog https://klant.afas.nl/up
 
 #### Scenario: A rejected applicant without consent is not proposed
 @e2e exclude covered by tests/Unit/Service/VacancyMatchServiceTest.php::testARejectedApplicantWithoutConsentIsNotProposed (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
+@e2e exclude covered by VacancyMatchServiceTest::testARejectedApplicantWithoutConsentIsNotProposed (phpunit)
 - **GIVEN** a rejected applicant who did not opt in to the talent pool
 - **WHEN** the matches are read
 - **THEN** that applicant does not appear
@@ -99,6 +101,7 @@ Rows: `dm-vacancy-matching` (humaniq matrix).
 
 #### Scenario: A profile HR typed is left alone
 @e2e exclude covered by tests/Unit/Service/CvProfileReaderTest.php::testAProfileHrTypedIsLeftAlone (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
+@e2e exclude covered by CvProfileReaderTest::testAProfileHrTypedIsLeftAlone (phpunit)
 - **GIVEN** an application whose profile HR filled by hand
 - **WHEN** HR chooses Read CV
 - **THEN** the profile is unchanged

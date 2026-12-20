@@ -25,7 +25,7 @@ Rows: `fil-wage-tax-return` (humaniq matrix).
 @e2e exclude the message is rendered and validated server-side; covered by LoonaangifteMessageServiceTest::testAnApprovedRunRendersAValidMessage, ::testTheMessageMatchesTheGoldenFile and LoonaangifteMessageGuardTest::testAMissingBsnKeepsTheFilingInConcept
 
 #### Scenario: A draft run is not filed
-@e2e exclude covered by tests/Unit/Service/LoonaangifteMessageServiceTest.php::testADraftRunIsNotFiled (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
+@e2e exclude covered by tests/Unit/Service/LoonaangifteMessageServiceTest.php::testADraftRunIsNotFiled (phpunit): no message, a run-not-approved finding on the filing, and LoonaangifteMessageGuard refuses klaarzetten with that reason
 - **GIVEN** only a draft run for the period
 - **WHEN** the payroll officer makes the message and then makes the filing ready
 - **THEN** no message is made, the filing lists that the run is not approved, and the transition
@@ -41,6 +41,7 @@ Rows: `fil-wage-tax-return` (humaniq matrix).
 
 #### Scenario: An employee without a BSN
 @e2e exclude covered by tests/Unit/Lifecycle/LoonaangifteMessageGuardTest.php::testAMissingBsnKeepsTheFilingInConcept and tests/Unit/Service/LoonaangifteMessageServiceTest.php::testAnEmployeeWithoutABsnIsANamedFinding and tests/Unit/Service/RegisterPrefillServiceTest.php::testAnEmployeeWithoutABsnOrUnknownIsRefused (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
+@e2e exclude covered by LoonaangifteMessageServiceTest::testAnEmployeeWithoutABsnIsANamedFinding (blocked, the employee named on a SofiNr finding, no message made) (phpunit)
 - **GIVEN** an approved run containing an employee with no BSN, paid without the anonymous rate
 - **WHEN** the payroll officer makes the message and then makes the filing ready
 - **THEN** it stays in concept and lists that employee with the missing citizen service number

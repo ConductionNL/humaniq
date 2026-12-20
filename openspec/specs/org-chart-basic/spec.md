@@ -84,6 +84,7 @@ The labour corpus SHALL gain two machine-checkable org-integrity rules.
 `lib/Standards/rules/labour.json` gains `nl-org-assignment-consistency` and `nl-org-unit-cycle` (both `domain: labour`, `jurisdiction: NL`, `framework: hr-org-core`, `severity: mandatory`, `machineCheckable: true`, control-style `source` — administration-integrity controls, the `xc-*` precedent, not statute transcriptions). `hr-org-core` is a new framework slug, added to the examples list in `lib/Standards/rules/SCHEMA.md`. `RuleCatalogue::VERSION` was bumped from `2026-07.1` to `2026-07.2` per SCHEMA.md's "bump on any change" rule.
 
 #### Scenario: Corpus stays loadable and versioned
+@e2e exclude covered by tests/Unit/Standards/CorpusRulesEnforcedTest.php::testTheNamedRulesAreLoadedAndEnforced (org-chart-basic row) (phpunit): the corpus loads with its version, and each rule this capability added is declared, machine-checkable and enforced by a registered check
 - **WHEN** `occ humaniq:rules:audit` runs after the corpus edit
 - **THEN** the RuleCatalogue loads without error and reports both new rules as enforced (each has a CheckProvider predicate)
 
@@ -136,10 +137,9 @@ New org pages SHALL surface the hierarchy and placements under Personeel.
 `src/manifest.json` gains (a) an `OrgUnits` index page (route `/org-units`, register `hrmq`, schema `OrgUnit`) with columns `name`, `type`, `costCenter`, `managerId`, `active`, filters `type`/`active`, default sort `name` ascending; (b) an `OrgUnitDetail` detail page (route `/org-units/:id`) with a `data` widget (excluding `parentUnitId`/`managerId` — Related resolves both by name), a `related` widget, an FK-scoped `object-list` "Child units" (`OrgUnit`, `filter: { parentUnitId: "@objectId" }`, rowRoute `OrgUnitDetail`) and an FK-scoped `object-list` "Assignments" (`OrgAssignment`, `filter: { orgUnitId: "@objectId" }`, rowRoute `OrgAssignmentDetail`), plus an audit-history sidebar tab — and no lifecycleActions (no lifecycle on the schema); (c) an `OrgAssignments` index page (route `/org-assignments`) with columns `employeeId`, `orgUnitId`, `role`, `startDate`, `endDate`, sort `startDate` descending; (d) an `OrgAssignmentDetail` detail page (route `/org-assignments/:id`) with a `data` widget (excluding `employeeId`/`orgUnitId`), a `related` widget and an audit-history sidebar tab; (e) `EmployeesGroup` (Personeel) menu children `OrgUnits` ("Organisatie-eenheden", icon `SitemapOutline`) and `OrgAssignments` ("Plaatsingen", icon `AccountArrowRightOutline`) after Contracten; (f) `deepLinks` entries for `OrgUnit` (`/apps/humaniq/org-units/{uuid}`) and `OrgAssignment` (`/apps/humaniq/org-assignments/{uuid}`). The manifest validates (`npm run check:manifest`).
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0
-
-@e2e exclude covered by tests/validate-manifest.js (node): the npm run check:manifest gate validates the effective manifest against the app-manifest-v2 schema and exits 0
 
 #### Scenario: Unit detail shows children and placements
 - **GIVEN** the seeded `orgunit-directie` opened on `OrgUnitDetail`
@@ -168,6 +168,7 @@ Seed data SHALL provide the example hierarchy and one deliberately inconsistent 
 `lib/Settings/register.d/hr-seed.json` gains three OrgUnit seeds — `orgunit-directie` (root, `afdeling`, manager `employee-jansen`), `orgunit-consultancy` (`team`, parent `orgunit-directie`, costCenter `CC-100`, manager `employee-devries`), `orgunit-backoffice` (`afdeling`, parent `orgunit-directie`, costCenter `CC-200`, no manager) — and three OrgAssignment seeds referencing by slug (the Timesheet `employeeId` mechanism): `orgassignment-jansen-consultancy` (Consultant, from `2024-01-01`, open-ended), `orgassignment-devries-backoffice` (Officemanager, from `2025-03-01`, open-ended), and `orgassignment-bakker-consultancy` (Junior consultant) whose `endDate` (`2026-05-01`) deliberately precedes its `startDate` (`2026-06-01`) so the consistency rule fires on seed data. No seeded cycle (`nl-org-unit-cycle` stays green on seeds; its violating path is pinned by unit tests). All identifiers are obvious placeholders; the employee slugs are the ones hr-seed.json already uses.
 
 #### Scenario: Idempotent seed
+@e2e exclude covered by tests/Unit/Settings/SeedIdempotencyTest.php::testTheOrgHierarchyIsSeededOnce (with ::testNoSlugIsSeededTwiceForOneSchema) (phpunit): asserted from the declaration or the service, no browser needed
 - **WHEN** the register Repair import (and `occ humaniq:rules:seed-testdata`) runs twice
 - **THEN** the three units and three assignments exist exactly once
 

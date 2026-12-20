@@ -82,6 +82,7 @@ Everything else about the schema — its properties, their types, the enums, the
 - **THEN** `dataRefs` contains exactly the two humaniq object refs, `adHocData.employer` carries the configured employer block, and no Employee/Contract field values are copied into `adHocData`
 
 #### Scenario: Per-type subject refs
+@e2e exclude covered by HrDocumentServiceTest::testEachTypePairsTheEmployeeWithItsOwnSubject (phpunit)
 - **WHEN** the service assembles a `loonstrook` and a `jaaropgaaf` generation call
 - **THEN** the loonstrook `dataRefs` pair Employee with the Payslip ref, the jaaropgaaf `dataRefs` pair Employee with the Jaaropgaaf ref, and neither contains an EmploymentContract ref
 
@@ -128,11 +129,10 @@ On a successful render the service writes the returned binary with `FileService:
 Availability is duck-typed (the `PayrollGLPostService` precedent): `IAppManager::isInstalled('docudesk')` plus try/catch-guarded container resolves of the two service FQCNs. Any miss records `status: skipped-no-docudesk` with an explanatory `errorMessage`; no exception propagates, nothing above INFO is logged, and the attempt is retryable once docudesk is present. humaniq carries no info.xml or composer dependency on docudesk.
 
 #### Scenario: Instance without docudesk
+@e2e exclude covered by HrDocumentServiceTest::testTheBacklogWithoutDocudeskRecordsEveryAttemptSkipped and DocumentsGenerateCommandTest::testCleanOutcomesExitZero (skipped-no-docudesk exits 0) (phpunit)
 - **GIVEN** a Nextcloud instance where docudesk is not installed
 - **WHEN** `occ humaniq:documents:generate` processes the backlog
 - **THEN** the command exits 0 and each attempt is recorded `skipped-no-docudesk` with no exception
-
-@e2e exclude covered by tests/Unit/Service/HrDocumentServiceTest.php::testGenerateRecordsSkippedNoDocudeskWhenNotInstalled and tests/Unit/Command/DocumentsGenerateCommandTest.php (phpunit): the attempt is recorded skipped-no-docudesk and the command exits 0, no screen of its own
 
 #### Scenario: docudesk installed later
 
@@ -163,11 +163,10 @@ At most one `GeneratedDocument` in `{pending, generated}` SHALL exist per idempo
 `lib/Command/DocumentsGenerateCommand.php` SHALL register `humaniq:documents:generate [--type <t>] [--employee <id>] [--period <YYYY-MM>] [--year <YYYY>]` in `appinfo/info.xml` `<commands>`. Default backlog (no options): every `EmploymentContract` with `type: permanent` and `writtenContract: true` lacking an active arbeidsovereenkomst document — unchanged. `--type` filters/switches the documentType: the letter types other than `arbeidsovereenkomst` have no backlog semantics and require `--employee`; **`--type loonstrook`** has real backlog semantics — every `Payslip` lacking an active loonstrook document, optionally narrowed by `--period` and/or `--employee`; **`--type jaaropgaaf`** REQUIRES `--year` and processes every employee with at least one payslip in that year (or just `--employee`), aggregating then rendering per employee. Option misuse — `--period` with any type but loonstrook, `--year` with any type but jaaropgaaf, or `--type jaaropgaaf` without `--year` — yields a `usage-error` outcome, exit 1, nothing generated. Output: one line per attempt plus a summary; exit `0` when every attempt ends `generated`, `skipped-no-docudesk`, or no-op, `1` when any ends `failed` or `usage-error`.
 
 #### Scenario: Backlog selection
+@e2e exclude covered by HrDocumentServiceTest::testTheBacklogGeneratesOnlyTheUndocumentedPermanentContract (phpunit)
 - **GIVEN** two permanent written contracts (one already documented) and one temporary contract
 - **WHEN** `occ humaniq:documents:generate` runs with docudesk present
 - **THEN** exactly one new arbeidsovereenkomst is generated (the undocumented permanent one); the temporary contract is not selected
-
-@e2e exclude covered by tests/Unit/Service/HrDocumentServiceTest.php::testGenerateBacklogProcessesOnlyPermanentWrittenContractsWithoutAnActiveDocument (phpunit): a service with no screen of its own
 
 #### Scenario: Employee-level type requires --employee
 @e2e exclude covered by HrDocumentServiceTest::testGenerateBacklogRefusesANonDefaultTypeWithoutEmployee (phpunit)
@@ -175,11 +174,10 @@ At most one `GeneratedDocument` in `{pending, generated}` SHALL exist per idempo
 - **THEN** the command refuses with a usage error and generates nothing
 
 #### Scenario: Loonstrook backlog by period
+@e2e exclude covered by HrDocumentServiceTest::testTheLoonstrookBacklogForAPeriodGeneratesItsUndocumentedPayslips (phpunit)
 - **GIVEN** three Payslips for 2026-05 (one already documented) and two for 2026-06
 - **WHEN** `occ humaniq:documents:generate --type loonstrook --period 2026-05` runs with docudesk present
 - **THEN** exactly two new loonstroken are generated (the undocumented 2026-05 ones); the 2026-06 payslips are not selected
-
-@e2e exclude covered by tests/Unit/Service/HrDocumentServiceTest.php::testGenerateBacklogLoonstrookProcessesPayslipsLackingAnActiveDocumentNarrowedByPeriod (phpunit): a service with no screen of its own
 
 #### Scenario: Jaaropgaaf requires --year
 @e2e exclude covered by HrDocumentServiceTest::testGenerateBacklogRefusesJaaropgaafWithoutYear (phpunit)
@@ -235,6 +233,7 @@ At most one `GeneratedDocument` in `{pending, generated}` SHALL exist per idempo
 `src/manifest.json`: the `EmployeesGroup` menu ("Personeel") gains child `GeneratedDocuments` (label "Documenten", icon `FileDocumentOutline`); pages `GeneratedDocuments` (index: columns `documentType`, `status` badge, `employeeId`, `generatedAt`; default sort `generatedAt` desc) and `GeneratedDocumentDetail` (data widget, related widget resolving Employee/EmploymentContract, sidebar with the default Files tab + Audit Trail tab via `hiddenTabs: ["notes", "tags", "tasks"]`), structured like the existing detail pages. `hr-documents.json` `components.objects` seeds (placeholder convention of `hr-seed.json`): the anchor `EmploymentContract` `contract-jansen-permanent` (`employeeId: "employee-jansen"`, permanent, written), one `generated` `GeneratedDocument` `gendoc-arbeidsovereenkomst-jansen` referencing it, and one `skipped-no-docudesk` `GeneratedDocument` `gendoc-werkgeversverklaring-jansen-skipped` (`contractId: null`) — all identifiers obvious placeholders.
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey; the GeneratedDocuments and GeneratedDocumentDetail pages, the GeneratedDocuments menu entry and the EmploymentContractDetail documents/generate action checked in src/manifest.effective.json
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0 and both new pages, the menu entry, and the contract-detail action are present
 
