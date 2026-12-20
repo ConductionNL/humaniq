@@ -165,12 +165,24 @@ class PayTransparencyController extends Controller {
 		$row['name'] = $category === '' ? $this->l10n->t('No pay category') : $category;
 		$tooSmall = $this->l10n->t('Too small to report');
 		foreach (['meanGap', 'medianGap', 'variableMeanGap'] as $key) {
-			$value = ($row[$key] ?? null);
-			$row[$key . 'Text'] = $row['tooSmall'] === true ? $tooSmall : ($value === null ? '' : number_format((float)$value, 1) . '%');
+			$row[$key . 'Text'] = $row['tooSmall'] === true ? $tooSmall : self::percentText(value: ($row[$key] ?? null));
 		}
 
 		return $row;
 	}//end displayRow()
+
+	/**
+	 * A gap as a percentage with one decimal, or '' when there is none.
+	 *
+	 * @param mixed $value The gap.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/specs/pay-transparency/spec.md#REQ-PTR-001
+	 */
+	private static function percentText(mixed $value): string {
+		return $value === null ? '' : number_format((float)$value, 1) . '%';
+	}//end percentText()
 
 	/**
 	 * Rows of a schema in the administration.
