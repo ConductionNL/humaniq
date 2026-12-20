@@ -221,43 +221,64 @@ class ReferencesAuditCommand extends Command {
 	 * @return array{outcome: string, id: string, owner: string, message: string} The verdict.
 	 */
 	private function classifyRow(array $row, ReferenceAuditRun $run): array {
-		$id = (string)($row['id'] ?? '');
-		$reference = trim((string)($row[self::REFERENCE_PROPERTY] ?? ''));
-		$identity = trim((string)($row[self::IDENTITY_KEY] ?? ''));
-
-		if ($reference !== '') {
-			// An empty owner index means the owner could not be read at all.
-			// That is reported as presence, never as a dangling link, or an
-			// outage would look like data loss.
-			if ($run->owners === [] || $run->knowsOwner($reference) === true) {
-				return ['outcome' => 'set', 'id' => $id, 'owner' => '', 'message' => ''];
-			}
-
-			return [
-				'outcome' => 'dangling',
-				'id' => $id,
-				'owner' => '',
-				'message' => '  <error>dangling</error>  '.$id.' -> '.$reference,
-			];
+		if (trim((string)($row[self::REFERENCE_PROPERTY] ?? '')) !== '') {
+			return $this->referencedVerdict($row, $run);
 		}
 
+		return $this->identityVerdict($row, $run);
+	}//end classifyRow()
+
+	/**
+	 * The verdict on a row that carries a reference: set, or dangling when no
+	 * owner answers to it.
+	 *
+	 * @param array<string, mixed> $row One satellite row's payload.
+	 * @param ReferenceAuditRun    $run The owner index of this run.
+	 *
+	 * @return array{outcome: string, id: string, owner: string, message: string} The verdict.
+	 *
+	 * @spec openspec/specs/multi-administratie/spec.md
+	 */
+	private function referencedVerdict(array $row, ReferenceAuditRun $run): array {
+		$id = (string)($row['id'] ?? '');
+		$reference = trim((string)($row[self::REFERENCE_PROPERTY] ?? ''));
+
+		// An empty owner index means the owner could not be read at all.
+		// That is reported as presence, never as a dangling link, or an
+		// outage would look like data loss.
+		if ($run->owners === [] || $run->knowsOwner($reference) === true) {
+			return ['outcome' => 'set', 'id' => $id, 'owner' => '', 'message' => ''];
+		}
+
+		return ['outcome' => 'dangling', 'id' => $id, 'owner' => '', 'message' => '  <error>dangling</error>  '.$id.' -> '.$reference];
+	}//end referencedVerdict()
+
+	/**
+	 * The verdict on a row without a reference, by its identity key: unmatched,
+	 * ambiguous when several owners match, or backfillable from the one owner.
+	 *
+	 * @param array<string, mixed> $row One satellite row's payload.
+	 * @param ReferenceAuditRun    $run The owner index of this run.
+	 *
+	 * @return array{outcome: string, id: string, owner: string, message: string} The verdict.
+	 *
+	 * @spec openspec/specs/multi-administratie/spec.md
+	 */
+	private function identityVerdict(array $row, ReferenceAuditRun $run): array {
+		$id = (string)($row['id'] ?? '');
+		$identity = trim((string)($row[self::IDENTITY_KEY] ?? ''));
 		$candidates = ($run->owners[$identity] ?? []);
 		if ($identity === '' || $candidates === []) {
 			return ['outcome' => 'unmatched', 'id' => $id, 'owner' => '', 'message' => ''];
 		}
 
 		if (count($candidates) > 1) {
-			return [
-				'outcome' => 'ambiguous',
-				'id' => $id,
-				'owner' => '',
-				'message' => '  <comment>ambiguous</comment> '.$id.' '.self::IDENTITY_KEY.'='.$identity
-					.' matches '.count($candidates).' owners',
-			];
+			$message = '  <comment>ambiguous</comment> '.$id.' '.self::IDENTITY_KEY.'='.$identity.' matches '.count($candidates).' owners';
+			return ['outcome' => 'ambiguous', 'id' => $id, 'owner' => '', 'message' => $message];
 		}
 
 		return ['outcome' => 'backfillable', 'id' => $id, 'owner' => $candidates[0], 'message' => ''];
-	}//end classifyRow()
+	}//end identityVerdict()
 
 	/**
 	 * Write one unambiguous owner reference onto a satellite row.
