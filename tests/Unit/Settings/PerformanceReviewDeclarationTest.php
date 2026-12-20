@@ -111,6 +111,13 @@ class PerformanceReviewDeclarationTest extends TestCase {
 			self::assertSame($to, $edges[$action]['to']);
 			$state = $to;
 		}
+
+		self::assertSame('vastgesteld', $state);
+		self::assertStringContainsString('besprokenOp', $edges['bespreken']['description']);
+		self::assertStringContainsStringIgnoringCase('vastgesteldDoor', $edges['vaststellen']['description']);
+		foreach (['besprokenOp', 'vastgesteldDoor'] as $stamped) {
+			self::assertArrayHasKey($stamped, $this->review()['properties']);
+		}
 	}//end testTheLifecycleWalksConceptToVastgesteld()
 
 	/**

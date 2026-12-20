@@ -86,4 +86,22 @@ class RosterDeclarationTest extends TestCase {
 			self::assertSame($edges[$action['action']]['to'], $action['to']);
 		}
 	}//end testRosterDetailOffersOnlyTheModelledTransitions()
+
+	/**
+	 * The README states the delivered MVP scope and the deeper-WFM non-goal that goes through openconnector.
+	 *
+	 * @return void
+	 */
+	public function testTheReadmeStatesTheMvpScopeAndTheWfmNonGoal(): void {
+		$readme  = (string) file_get_contents(dirname(__DIR__, 3) . '/README.md');
+		$section = substr($readme, (int) strpos($readme, '## Rostering (MVP)'));
+		$section = substr($section, 0, (int) strpos($section, "\n## ", 5));
+
+		foreach (['Define shifts', 'Assign employees per period', 'Publish a roster', 'Check against the Arbeidstijdenwet'] as $delivered) {
+			self::assertStringContainsString($delivered, $section);
+		}
+
+		self::assertStringContainsString('**Non-goals', $section);
+		self::assertStringContainsString('integrated via **openconnector**', $section);
+	}//end testTheReadmeStatesTheMvpScopeAndTheWfmNonGoal()
 }//end class

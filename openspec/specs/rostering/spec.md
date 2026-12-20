@@ -205,6 +205,7 @@ alerts are named fast-follows. The section SHALL make clear humaniq owns the pla
 compliance view, not the WFM optimiser.
 
 #### Scenario: The scope boundary is present and complete
+@e2e exclude covered by tests/Unit/Settings/RosterDeclarationTest.php::testTheReadmeStatesTheMvpScopeAndTheWfmNonGoal (phpunit): asserted from the declaration or the service, no browser needed
 - **WHEN** `README.md` is read after this change
 - **THEN** it contains the delivered rostering MVP scope and the deeper-WFM openconnector-integration
   non-goal
