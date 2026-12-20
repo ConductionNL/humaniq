@@ -71,37 +71,55 @@ class PensionMessageService {
 	 * @spec openspec/changes/filings-pension-upa-message/specs/pension-upa-message/spec.md#REQ-PUM-002
 	 */
 	public function lines(array $filing): array {
-		$outcome = ['scheme' => null, 'messageFormat' => '', 'lines' => [], 'findings' => []];
 		$period = self::periodDates(period: (string)($filing['period'] ?? ''));
 		if ($period === null) {
-			$outcome['findings'][] = self::finding(kind: 'period', problem: 'De pensioenaangifte heeft geen geldige periode (JJJJ-MM).');
-			return $outcome;
+			$finding = self::finding(kind: 'period', problem: 'De pensioenaangifte heeft geen geldige periode (JJJJ-MM).');
+			return ['scheme' => null, 'messageFormat' => '', 'lines' => [], 'findings' => [$finding]];
 		}
 
+		$found = $this->schemeAndRun(filing: $filing, period: $period);
+		if ($found['findings'] !== []) {
+			return ['scheme' => null, 'messageFormat' => '', 'lines' => [], 'findings' => $found['findings']];
+		}
+
+		return $this->linesFor($found);
+	}//end lines()
+
+	/**
+	 * The filing's scheme and approved run, with a finding for each that is missing.
+	 *
+	 * @param array<string, mixed>       $filing The PensionFiling, with a valid period.
+	 * @param array{0: string, 1: string} $period The first and last day of the period.
+	 *
+	 * @return array{fund: string, period: array{0: string, 1: string}, scheme: array<string, mixed>|null, run: array<string, mixed>|null, findings: list<array{kind: string, severity: string, employeeId: string, problem: string}>}
+	 */
+	private function schemeAndRun(array $filing, array $period): array {
 		$fund = (string)($filing['fund'] ?? '');
 		$scheme = $this->schemeFor(of: ['administrationId' => (string)($filing['administrationId'] ?? ''), 'fund' => $fund], period: $period);
-		if ($scheme === null) {
-			$outcome['findings'][] = self::finding(kind: 'no-scheme', problem: 'Er is geen pensioenregeling voor fonds ' . $fund . ' die geldt in ' . (string)$filing['period'] . '.');
-		}
-
 		$run = $this->approvedRun(runId: trim((string)($filing['payrollRunId'] ?? '')));
+		$findings = [];
+		if ($scheme === null) {
+			$findings[] = self::finding(kind: 'no-scheme', problem: 'Er is geen pensioenregeling voor fonds ' . $fund . ' die geldt in ' . (string)$filing['period'] . '.');
+		}
+
 		if ($run === null) {
-			$outcome['findings'][] = self::finding(kind: 'run-not-approved', problem: 'De pensioenaangifte verwijst niet naar een goedgekeurde, geboekte of betaalde loonrun.');
+			$findings[] = self::finding(kind: 'run-not-approved', problem: 'De pensioenaangifte verwijst niet naar een goedgekeurde, geboekte of betaalde loonrun.');
 		}
 
-		if ($scheme === null || $run === null) {
-			return $outcome;
-		}
+		return ['fund' => $fund, 'period' => $period, 'scheme' => $scheme, 'run' => $run, 'findings' => $findings];
+	}//end schemeAndRun()
 
-		$outcome['scheme'] = $scheme;
-		$outcome['messageFormat'] = (string)($scheme['messageFormat'] ?? '');
-		$participants = $this->participants(fund: $fund, period: $period);
-		foreach ($this->gateway->findFiltered('Payslip', ['payrollRunId' => (string)($run['id'] ?? '')]) as $slip) {
-			if (isset($participants[(string)($slip['employeeId'] ?? '')]) === false) {
-				continue;
-			}
-
-			$line = $this->line(slip: $slip, filing: ['scheme' => $scheme, 'period' => $period]);
+	/**
+	 * One line per participating payslip of the run, or the finding that keeps it out.
+	 *
+	 * @param array<string, mixed> $found The fund, period, scheme and run (both present).
+	 *
+	 * @return array{scheme: array<string, mixed>, messageFormat: string, lines: list<array<string, mixed>>, findings: list<array<string, mixed>>}
+	 */
+	private function linesFor(array $found): array {
+		$outcome = ['scheme' => $found['scheme'], 'messageFormat' => (string)($found['scheme']['messageFormat'] ?? ''), 'lines' => [], 'findings' => []];
+		foreach ($this->participatingSlips($found) as $slip) {
+			$line = $this->line(slip: $slip, filing: ['scheme' => $found['scheme'], 'period' => $found['period']]);
 			if (isset($line['finding']) === true) {
 				$outcome['findings'][] = $line['finding'];
 				continue;
@@ -111,7 +129,26 @@ class PensionMessageService {
 		}
 
 		return $outcome;
-	}//end lines()
+	}//end linesFor()
+
+	/**
+	 * The run's payslips of employees who participate in the fund during the period.
+	 *
+	 * @param array<string, mixed> $found The fund, period and run.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private function participatingSlips(array $found): array {
+		$participants = $this->participants(fund: $found['fund'], period: $found['period']);
+		$slips = [];
+		foreach ($this->gateway->findFiltered('Payslip', ['payrollRunId' => (string)($found['run']['id'] ?? '')]) as $slip) {
+			if (isset($participants[(string)($slip['employeeId'] ?? '')]) === true) {
+				$slips[] = $slip;
+			}
+		}
+
+		return $slips;
+	}//end participatingSlips()
 
 	/**
 	 * One employee's line, or the finding that keeps it out.
