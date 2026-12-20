@@ -308,15 +308,7 @@ final class AwfTariffResolver {
 		$start = PayrollDate::fromYmd((string)($contract['startDate'] ?? ''));
 		$guard = count($contracts);
 		while ($start !== null && $guard-- > 0) {
-			$previous = null;
-			foreach ($contracts as $other) {
-				$otherEnd = PayrollDate::fromYmd((string)($other['endDate'] ?? ''));
-				if ($otherEnd !== null && $otherEnd->modify('+1 day')->format('Y-m-d') === $start->format('Y-m-d')) {
-					$previous = PayrollDate::fromYmd((string)($other['startDate'] ?? ''));
-					break;
-				}
-			}
-
+			$previous = self::previousStart(contracts: $contracts, start: $start);
 			if ($previous === null) {
 				break;
 			}
@@ -327,6 +319,25 @@ final class AwfTariffResolver {
 		return $start;
 
 	}//end employmentStart()
+
+	/**
+	 * The start of the contract that ended the day before the given start.
+	 *
+	 * @param array<int, array<string, mixed>> $contracts Every contract of the employee.
+	 * @param DateTimeImmutable                $start     The start to look behind.
+	 *
+	 * @return DateTimeImmutable|null
+	 */
+	private static function previousStart(array $contracts, DateTimeImmutable $start): ?DateTimeImmutable {
+		foreach ($contracts as $other) {
+			$otherEnd = PayrollDate::fromYmd((string)($other['endDate'] ?? ''));
+			if ($otherEnd !== null && $otherEnd->modify('+1 day')->format('Y-m-d') === $start->format('Y-m-d')) {
+				return PayrollDate::fromYmd((string)($other['startDate'] ?? ''));
+			}
+		}
+
+		return null;
+	}//end previousStart()
 
 	/**
 	 * Whether a period is a four-week period (`YYYY-P##`).

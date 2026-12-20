@@ -481,8 +481,19 @@ final class TaxTables {
 			throw new RuntimeException('TaxTables (' . $this->id . '): bijzondereBeloningen.' . $colour . ' is geen bandenlijst.');
 		}
 
+		return ['bands' => self::bandsOf(rows: $leaf['value']), 'usable' => self::isVerified(provenance: ($leaf['provenance'] ?? null))];
+	}//end bijzondereBeloningen()
+
+	/**
+	 * The special-rate bands as cents and percentages.
+	 *
+	 * @param array<int, array<string, mixed>> $rows The raw bands.
+	 *
+	 * @return array<int, array{totCents: int|null, percentage: float}>
+	 */
+	private static function bandsOf(array $rows): array {
 		$bands = [];
-		foreach ($leaf['value'] as $band) {
+		foreach ($rows as $band) {
 			$tot = ($band['tot'] ?? null);
 			$bands[] = [
 				'totCents' => ($tot === null ? null : self::euroToCents((float)$tot)),
@@ -490,11 +501,19 @@ final class TaxTables {
 			];
 		}
 
-		$provenance = ($leaf['provenance'] ?? null);
-		$usable = is_array($provenance) === true && ($provenance['verified'] ?? false) === true && ($provenance['placeholder'] ?? false) === false;
+		return $bands;
+	}//end bandsOf()
 
-		return ['bands' => $bands, 'usable' => $usable];
-	}//end bijzondereBeloningen()
+	/**
+	 * Whether the provenance marks the figures verified and not placeholders.
+	 *
+	 * @param mixed $provenance The leaf's provenance block.
+	 *
+	 * @return bool
+	 */
+	private static function isVerified(mixed $provenance): bool {
+		return is_array($provenance) === true && ($provenance['verified'] ?? false) === true && ($provenance['placeholder'] ?? false) === false;
+	}//end isVerified()
 
 	/**
 	 * The WML (Wet minimumloon) parameters: `referentiemaandloon`, the

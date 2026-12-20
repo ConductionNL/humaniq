@@ -218,13 +218,21 @@ final class RegisterSlugLookup {
 			return null;
 		}
 
-		if (is_array($found) === false) {
-			return null;
-		}
+		return is_array($found) === true ? $this->firstExisting(found: $found) : null;
+	}//end slugFromRegisterTable()
 
-		// CANDIDATES is newest first and the mapper keys its answer by
-		// lower-cased slug, so the first hit in this order is the same choice
-		// the contract makes when both rows exist.
+	/**
+	 * The newest candidate slug that has a register row.
+	 *
+	 * CANDIDATES is newest first and the mapper keys its answer by lower-cased
+	 * slug, so the first hit in this order is the same choice the contract
+	 * makes when both rows exist.
+	 *
+	 * @param array<string, mixed> $found The mapper's answer, keyed by lower-cased slug.
+	 *
+	 * @return string|null
+	 */
+	private function firstExisting(array $found): ?string {
 		foreach (self::CANDIDATES as $candidate) {
 			$ids = ($found[strtolower($candidate)] ?? []);
 			if (is_array($ids) === true && $ids !== []) {
@@ -233,7 +241,7 @@ final class RegisterSlugLookup {
 		}
 
 		return null;
-	}//end slugFromRegisterTable()
+	}//end firstExisting()
 
 	/**
 	 * OpenRegister's register mapper, or null when it cannot be reached.
