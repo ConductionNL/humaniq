@@ -171,18 +171,9 @@ class HandoffEmployeeView {
 	 */
 	private function sourceOf(string $kind, array $employee, string $period): array {
 		$employeeId = (string)$employee['id'];
-		if ($kind === 'salary') {
-			$latest = $this->latestRaise($employeeId);
-			if ($latest !== null) {
-				return ['CompAdjustment', (string)$latest['id'], substr((string)($latest['appliedAt'] ?? ''), 0, 10)];
-			}
-		}
-
-		if ($kind === 'contract') {
-			$contract = $this->latestContract($employeeId);
-			if ($contract !== []) {
-				return ['EmploymentContract', (string)$contract['id'], (string)($contract['startDate'] ?? ($period . '-01'))];
-			}
+		$source = $this->recordSourceOf(kind: $kind, employeeId: $employeeId, period: $period);
+		if ($source !== null) {
+			return $source;
 		}
 
 		if ($kind === 'leave' && (string)($employee['endDate'] ?? '') !== '') {
@@ -191,6 +182,33 @@ class HandoffEmployeeView {
 
 		return ['Employee', $employeeId, $period . '-01'];
 	}//end sourceOf()
+
+	/**
+	 * The record a salary or contract change came from: the latest applied
+	 * pay change or the latest contract; null for other kinds or when there
+	 * is no such record.
+	 *
+	 * @param string $kind       The mutation kind.
+	 * @param string $employeeId The employee id.
+	 * @param string $period     The period.
+	 *
+	 * @return array{0: string, 1: string, 2: string}|null
+	 *
+	 * @spec openspec/specs/payroll-external-bureau-handoff/spec.md#REQ-PXB-002
+	 */
+	private function recordSourceOf(string $kind, string $employeeId, string $period): array|null {
+		if ($kind === 'salary') {
+			$latest = $this->latestRaise($employeeId);
+			return ($latest === null) ? null : ['CompAdjustment', (string)$latest['id'], substr((string)($latest['appliedAt'] ?? ''), 0, 10)];
+		}
+
+		if ($kind === 'contract') {
+			$contract = $this->latestContract($employeeId);
+			return ($contract === []) ? null : ['EmploymentContract', (string)$contract['id'], (string)($contract['startDate'] ?? ($period . '-01'))];
+		}
+
+		return null;
+	}//end recordSourceOf()
 
 	/**
 	 * The employee's most recently applied pay change, or null.
