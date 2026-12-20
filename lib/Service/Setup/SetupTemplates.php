@@ -267,9 +267,23 @@ class SetupTemplates {
 			return null;
 		}
 
-		$message = (is_array($data) === true && is_string($data['message'] ?? null) === true) ? $data['message'] : 'The template could not be installed.';
-		return ['success' => false, 'message' => $message, 'status' => max($response->getStatus(), 400)];
+		return ['success' => false, 'message' => self::messageOf($data), 'status' => max($response->getStatus(), 400)];
 	}//end failureOf()
+
+	/**
+	 * The store's own failure message, or the general one.
+	 *
+	 * @param mixed $data The store's response data.
+	 *
+	 * @return string
+	 */
+	private static function messageOf(mixed $data): string {
+		if (is_array($data) === true && is_string($data['message'] ?? null) === true) {
+			return $data['message'];
+		}
+
+		return 'The template could not be installed.';
+	}//end messageOf()
 
 	/**
 	 * The slugs of the sets the step installed, "none" left out.
