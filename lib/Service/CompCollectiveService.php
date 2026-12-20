@@ -236,7 +236,7 @@ class CompCollectiveService implements CompCollectiveServiceInterface {
 
 		$scope = $this->scopeOf(run: $run);
 
-		return array_values(array_filter($employees, fn (array $employee): bool => $this->inScope(employee: $employee, scope: $scope)));
+		return array_values(array_filter($employees, fn (array $employee): bool => $scope->includes(employee: $employee, builder: $this->builder)));
 	}//end candidates()
 
 	/**
@@ -257,48 +257,6 @@ class CompCollectiveService implements CompCollectiveServiceInterface {
 
 		return $scope;
 	}//end scopeOf()
-
-	/**
-	 * Whether one employee matches every scope key that is set.
-	 *
-	 * @param array<string, mixed> $employee The employee.
-	 * @param CompScope            $scope    The cycle's scope.
-	 *
-	 * @return bool
-	 *
-	 * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md#REQ-CRS-001
-	 */
-	private function inScope(array $employee, CompScope $scope): bool {
-		$administrationId = ($scope->keys['administrationId'] ?? '');
-		if ($administrationId !== '' && trim((string)($employee['administrationId'] ?? '')) !== $administrationId) {
-			return false;
-		}
-
-		if ($scope->placed !== null && isset($scope->placed[(string)($employee['id'] ?? '')]) === false) {
-			return false;
-		}
-
-		return $this->coveredByCao(employee: $employee, scope: $scope);
-	}//end inScope()
-
-	/**
-	 * Whether the employee's contract on the effective date has the scope's
-	 * CAO; true when the scope names none.
-	 *
-	 * @param array<string, mixed> $employee The employee.
-	 * @param CompScope            $scope    The cycle's scope.
-	 *
-	 * @return bool
-	 */
-	private function coveredByCao(array $employee, CompScope $scope): bool {
-		$cao = ($scope->keys['cao'] ?? '');
-		if ($cao === '') {
-			return true;
-		}
-
-		$covering = $this->builder->covering(($scope->contracts[(string)($employee['id'] ?? '')] ?? []), $scope->onDate);
-		return $covering !== null && trim((string)($covering['cao'] ?? '')) === $cao;
-	}//end coveredByCao()
 
 	/**
 	 * The proposal for one employee, or ['skip' => reason].
