@@ -161,17 +161,29 @@ class ShillinqPayables {
 			return $row;
 		}
 
-		if (is_object($row) === true && (method_exists($row, 'jsonSerialize') === true || method_exists($row, 'getObject') === true)) {
-			$data = (method_exists($row, 'jsonSerialize') === true ? (array)$row->jsonSerialize() : (array)$row->getObject());
-			if (isset($data['id']) === false && isset($data['@self']['id']) === false && method_exists($row, 'getUuid') === true) {
-				$data['id'] = (string)$row->getUuid();
-			}
-
-			return $data;
+		if (is_object($row) === false || (method_exists($row, 'jsonSerialize') === false && method_exists($row, 'getObject') === false)) {
+			return [];
 		}
 
-		return [];
+		$data = (method_exists($row, 'jsonSerialize') === true ? (array)$row->jsonSerialize() : (array)$row->getObject());
+		return self::withUuid(data: $data, row: $row);
 	}//end toArray()
+
+	/**
+	 * The data with the entity's uuid as `id` when it carries no id of its own.
+	 *
+	 * @param array<string, mixed> $data The serialised data.
+	 * @param object               $row  The entity.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function withUuid(array $data, object $row): array {
+		if (isset($data['id']) === false && isset($data['@self']['id']) === false && method_exists($row, 'getUuid') === true) {
+			$data['id'] = (string)$row->getUuid();
+		}
+
+		return $data;
+	}//end withUuid()
 
 	/**
 	 * The id of a row.

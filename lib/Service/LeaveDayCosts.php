@@ -153,13 +153,26 @@ final class LeaveDayCosts {
 			return null;
 		}
 
-		$feestdag = ($calendar !== null && in_array($day, $calendar, true) === true);
-		if ($weekend === true || $feestdag === true) {
-			return ['date' => $day, 'hours' => 0.0, 'reason' => $this->freeReason(feestdag: $feestdag, weekend: $weekend)];
+		return $this->averageDayCost(day: ['date' => $date, 'feestdag' => ($calendar !== null && in_array($day, $calendar, true) === true)], average: $average);
+	}//end dayCost()
+
+	/**
+	 * A day costed at the contract average: zero hours on a weekend or a feestdag.
+	 *
+	 * @param array{date: DateTimeImmutable, feestdag: bool} $day     The day and whether it is a feestdag.
+	 * @param float                                          $average The contract's average hours per day.
+	 *
+	 * @return array{date: string, hours: float, reason: string}
+	 */
+	private function averageDayCost(array $day, float $average): array {
+		$date = $day['date']->format('Y-m-d');
+		$weekend = ((int)$day['date']->format('N') > 5);
+		if ($weekend === true || $day['feestdag'] === true) {
+			return ['date' => $date, 'hours' => 0.0, 'reason' => $this->freeReason(feestdag: $day['feestdag'], weekend: $weekend)];
 		}
 
-		return ['date' => $day, 'hours' => $average, 'reason' => 'contract-average'];
-	}//end dayCost()
+		return ['date' => $date, 'hours' => $average, 'reason' => 'contract-average'];
+	}//end averageDayCost()
 
 	/**
 	 * The basis of a cost.
