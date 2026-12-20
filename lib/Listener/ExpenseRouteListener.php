@@ -142,7 +142,7 @@ class ExpenseRouteListener implements IEventListener {
 			return 'Deze declaratie heeft een belaste deel en kan nog niet via de salarisrun worden uitbetaald. Kies de directe route.';
 		}
 
-		if ((string)($old['payrollRunId'] ?? '') !== '' && $route !== (string)($old['reimbursementRoute'] ?? '')) {
+		if (self::reroutesARunClaim(route: $route, old: $old) === true) {
 			return 'Deze declaratie zit in een salarisrun; de route kan niet meer worden gewijzigd.';
 		}
 
@@ -152,6 +152,20 @@ class ExpenseRouteListener implements IEventListener {
 
 		return null;
 	}//end refusal()
+
+	/**
+	 * Whether the save changes the route of a claim already in a payroll run.
+	 *
+	 * @param string               $route The route as it will be saved.
+	 * @param array<string, mixed> $old   The claim before, or none.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/payroll-expenses-and-allowances/spec.md#REQ-PEA-001
+	 */
+	private static function reroutesARunClaim(string $route, array $old): bool {
+		return (string)($old['payrollRunId'] ?? '') !== '' && $route !== (string)($old['reimbursementRoute'] ?? '');
+	}//end reroutesARunClaim()
 
 	/**
 	 * Whether this save marks a payroll-route claim reimbursed by hand.

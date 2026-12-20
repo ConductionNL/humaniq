@@ -296,7 +296,7 @@ final class NlThirtyPercentRulingChecks implements CheckProvider, ProvidesTables
 		}
 
 		$maxEnd = strtotime('+' . self::THIRTY_PERCENT_MAX_DURATION_MONTHS . ' months', $start);
-		if ($maxEnd !== false && $end > $maxEnd) {
+		if (self::endsAfter(end: $end, limit: $maxEnd) === true) {
 			// End date runs beyond the 60-month statutory term — flag.
 			return false;
 		}
