@@ -107,44 +107,71 @@ class TimesheetAggregationService implements TimesheetAggregationServiceInterfac
 			return null;
 		}
 
-		$entries = $this->findEntries($timesheetId);
+		$aggregates = $this->aggregatesFor(stored: $stored, timesheetId: $timesheetId);
+		if ($this->isUnchanged(stored: $stored, aggregates: $aggregates) === false) {
+			// Recompute-from-truth is idempotent by construction — an unchanged
+			// timesheet skips the write rather than trusting a downstream no-op diff.
+			$this->saveTimesheet(timesheetId: $timesheetId, payload: array_merge($this->stripSelf($stored), $aggregates));
+		}
+
+		return $aggregates;
+	}//end recomputeForTimesheet()
+
+	/**
+	 * The timesheet's aggregates recomputed from its entries.
+	 *
+	 * @param array<string, mixed> $stored      The stored timesheet.
+	 * @param string               $timesheetId The timesheet uuid.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function aggregatesFor(array $stored, string $timesheetId): array {
+		$entries    = $this->findEntries($timesheetId);
 		$aggregates = $this->computeAggregates($entries, ($this->activities?->kindsByCode() ?? []));
 		if ($this->weekService !== null) {
 			$aggregates['absenceHours'] = $this->absenceHoursOf($stored, $entries);
 		}
 
-		$unchanged = true;
+		return $aggregates;
+	}//end aggregatesFor()
+
+	/**
+	 * Whether every aggregate already holds its stored value.
+	 *
+	 * @param array<string, mixed> $stored     The stored timesheet.
+	 * @param array<string, mixed> $aggregates The recomputed aggregates.
+	 *
+	 * @return bool
+	 */
+	private function isUnchanged(array $stored, array $aggregates): bool {
 		foreach ($aggregates as $field => $value) {
 			if (($stored[$field] ?? null) !== $value) {
-				$unchanged = false;
-				break;
+				return false;
 			}
 		}
 
-		if ($unchanged === true) {
-			// Recompute-from-truth is idempotent by construction — skip the
-			// write entirely rather than trusting a downstream no-op diff.
-			return $aggregates;
-		}
+		return true;
+	}//end isUnchanged()
 
-		$payload = array_merge($this->stripSelf($stored), $aggregates);
-		$this->marker->runInternal(function () use ($payload, $timesheetId): void {
+	/**
+	 * Save the timesheet as humaniq's own write.
+	 *
+	 * @param string               $timesheetId The timesheet uuid.
+	 * @param array<string, mixed> $payload     The timesheet to save.
+	 *
+	 * @return void
+	 */
+	private function saveTimesheet(string $timesheetId, array $payload): void {
+		$target = new ObjectFindTarget(register: $this->settingsService->getRegisterSlug(), schema: 'Timesheet');
+		$this->marker->runInternal(function () use ($payload, $timesheetId, $target): void {
 			$this->objects()->saveObject(
 				object: $payload,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(
-							register: $this->settingsService->getRegisterSlug(),
-							schema: 'Timesheet'
-						),
-					uuid: $timesheetId
-				),
+				options: new ObjectSaveOptions(target: $target, uuid: $timesheetId),
 				_rbac: false,
 				_multitenancy: false
 			);
 		});
-
-		return $aggregates;
-	}//end recomputeForTimesheet()
+	}//end saveTimesheet()
 
 	/**
 	 * The pure aggregate computation over a set of entry payloads.
