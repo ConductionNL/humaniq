@@ -93,31 +93,71 @@ class AdministrationAccessWriteGuard implements IEventListener {
 		}
 
 		$entities = $this->entitiesOf($event);
-		if ($entities === [] || strtolower($this->gateway->resolveSchemaSlug((string)$entities[0]->getSchema())) !== self::SLUG) {
+		if ($this->isAccessWrite($entities) === false) {
 			return;
 		}
 
+		if ($this->mayWriteAll($entities) === false) {
+			PreSaveEvents::refuse($event, self::REFUSAL);
+		}
+
+	}//end handle()
+
+	/**
+	 * Whether the touched objects are AdministrationAccess rows.
+	 *
+	 * @param array<int, object> $entities The touched objects.
+	 *
+	 * @return bool
+	 */
+	private function isAccessWrite(array $entities): bool {
+		if ($entities === []) {
+			return false;
+		}
+
+		return strtolower($this->gateway->resolveSchemaSlug((string)$entities[0]->getSchema())) === self::SLUG;
+	}//end isAccessWrite()
+
+	/**
+	 * Whether the current user may grant access to every administration the objects name.
+	 * Fails closed when the stored rows cannot be read.
+	 *
+	 * @param array<int, object> $entities The touched objects.
+	 *
+	 * @return bool
+	 */
+	private function mayWriteAll(array $entities): bool {
+		$userId = (string)($this->session->getUser()?->getUID() ?? '');
+		try {
+			$rows = $this->gateway->loadAll('AdministrationAccess');
+			foreach ($this->administrationIdsOf($entities) as $administrationId) {
+				if ($this->trust->mayGrant(userId: $userId, administrationId: $administrationId, rows: $rows) === false) {
+					return false;
+				}
+			}
+		} catch (\Throwable $e) {
+			$this->logger->warning('humaniq: AdministrationAccessWriteGuard could not check a write', ['exception' => $e->getMessage()]);
+			return false;
+		}
+
+		return true;
+	}//end mayWriteAll()
+
+	/**
+	 * The distinct administration ids the objects name.
+	 *
+	 * @param array<int, object> $entities The touched objects.
+	 *
+	 * @return list<string>
+	 */
+	private function administrationIdsOf(array $entities): array {
 		$administrationIds = [];
 		foreach ($entities as $entity) {
 			$administrationIds[] = trim((string)(($entity->getObject() ?? [])['administrationId'] ?? ''));
 		}
 
-		$userId = (string)($this->session->getUser()?->getUID() ?? '');
-
-		try {
-			$rows = $this->gateway->loadAll('AdministrationAccess');
-			foreach (array_unique($administrationIds) as $administrationId) {
-				if ($this->trust->mayGrant(userId: $userId, administrationId: $administrationId, rows: $rows) === false) {
-					PreSaveEvents::refuse($event, self::REFUSAL);
-					return;
-				}
-			}
-		} catch (\Throwable $e) {
-			$this->logger->warning('humaniq: AdministrationAccessWriteGuard could not check a write', ['exception' => $e->getMessage()]);
-			PreSaveEvents::refuse($event, self::REFUSAL);
-		}
-
-	}//end handle()
+		return array_values(array_unique($administrationIds));
+	}//end administrationIdsOf()
 
 	/**
 	 * The stored and incoming objects the event touches: the new object of a
