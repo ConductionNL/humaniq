@@ -76,11 +76,15 @@ This is an **audit-time** guard, and deliberately weaker than what it replaces: 
 
 #### Scenario: Lifecycle blocks writing off an issued asset
 
+@e2e exclude covered by tests/Unit/Settings/AssetLifecycleDeclarationTest.php::testAnIssuedAssetCannotBeWrittenOff (phpunit): an edge the register does not declare is a transition OpenRegister refuses, no screen of its own
+
 - GIVEN an Asset in status `issued`
 - WHEN the `writeOff` transition is attempted
 - THEN the lifecycle rejects it (`writeOff` is only reachable from `available` or `checkedIn`)
 
 #### Scenario: Returned asset can re-enter stock
+
+@e2e exclude covered by tests/Unit/Settings/AssetLifecycleDeclarationTest.php::testAReturnedAssetCanReEnterStock (phpunit): the declared edges, no screen of its own
 
 - GIVEN an Asset in status `checkedIn`
 - WHEN the `release` transition is applied
@@ -160,6 +164,8 @@ Both predicates SHALL read the renamed `issuedOn`/`returnedOn`/`issued` fields a
 - THEN a `nl-asset-assignment-consistency` violation is reported for that assignment
 
 #### Scenario: Open uitgifte on an in-stock asset flagged
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAssetChecksTest.php::testOpenAssignmentOnBeschikbaarAssetViolates (phpunit): the audit rule runs on an assignment array, no screen of its own
 
 - GIVEN the seed assignment `assetassignment-jansen-telefoon` (open, referencing the `available` telefoon)
 - WHEN the audit runs
@@ -275,6 +281,8 @@ The rename in REQ-AST-001/REQ-AST-002 changed schema field names and enum values
 - THEN no further write happens for that object and it is counted as already-current (or, for a field the migration cannot reach — Scenario below — the same skip recurs identically rather than escalating)
 
 #### Scenario: An unrecognised enum value is skipped, not guessed
+
+@e2e exclude covered by tests/Unit/Service/AssetDialectMigrationServiceTest.php::testUnrecognisedCategoryIsSkippedNotWritten (phpunit): a migration service with no screen of its own
 
 - GIVEN an `Asset.category` or `Asset.status` value that matches neither the old-dialect map nor the current schema enum
 - WHEN the migration runs
