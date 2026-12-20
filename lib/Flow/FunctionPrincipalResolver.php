@@ -142,22 +142,32 @@ class FunctionPrincipalResolver implements IPrincipalResolver {
 		$ids = [];
 		foreach ($this->store->loadAll(schema: 'Normfunctie') as $function) {
 			$functionId = trim((string) ($function['id'] ?? ''));
-			if ($functionId === '') {
-				continue;
-			}
-
-			$code  = trim((string) ($function['functiecode'] ?? ''));
-			$label = trim((string) ($function['naam'] ?? ''));
-			if ($functionId === $name
-				|| ($code !== '' && strcasecmp($code, $name) === 0)
-				|| ($label !== '' && strcasecmp($label, $name) === 0)
-			) {
+			if ($functionId !== '' && ($functionId === $name || $this->codeOrLabelIs(function: $function, name: $name) === true)) {
 				$ids[$functionId] = true;
 			}
 		}
 
 		return array_map('strval', array_keys($ids));
 	}//end functionIds()
+
+	/**
+	 * Whether the function code or label equals the name, ignoring case.
+	 *
+	 * @param array<string, mixed> $function The Normfunctie row.
+	 * @param string               $name     The name to match.
+	 *
+	 * @return bool
+	 */
+	private function codeOrLabelIs(array $function, string $name): bool {
+		foreach (['functiecode', 'naam'] as $field) {
+			$value = trim((string) ($function[$field] ?? ''));
+			if ($value !== '' && strcasecmp($value, $name) === 0) {
+				return true;
+			}
+		}
+
+		return false;
+	}//end codeOrLabelIs()
 
 	/**
 	 * Whether a contract runs on the given day: started, and not yet ended.

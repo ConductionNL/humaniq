@@ -159,18 +159,28 @@ class AdministrationAccessTrust implements AdministrationAccessTrustInterface {
 			return true;
 		}
 
+		return $this->grantedBy(rows: $rows, wanted: [$userId, $administrationId, self::GRANTING_ROLE]);
+
+	}//end mayGrant()
+
+	/**
+	 * Whether a trusted row matches the wanted user, administration and role.
+	 *
+	 * @param array<int, array<string, mixed>> $rows   The access rows.
+	 * @param array<int, string>               $wanted User id, administration id and role.
+	 *
+	 * @return bool
+	 */
+	private function grantedBy(array $rows, array $wanted): bool {
 		foreach ($this->trusted($rows) as $row) {
-			if ((string)($row['userId'] ?? '') === $userId
-				&& (string)($row['administrationId'] ?? '') === $administrationId
-				&& trim((string)($row['role'] ?? '')) === self::GRANTING_ROLE
-			) {
+			$triple = [(string)($row['userId'] ?? ''), (string)($row['administrationId'] ?? ''), trim((string)($row['role'] ?? ''))];
+			if ($triple === $wanted) {
 				return true;
 			}
 		}
 
 		return false;
-
-	}//end mayGrant()
+	}//end grantedBy()
 
 	/**
 	 * The owner OpenRegister stamped on the row, or ''.

@@ -232,17 +232,37 @@ final class AttendanceTodayService {
 		$earliest = null;
 		foreach ($records as $record) {
 			$clockIn = trim((string)($record['clockIn'] ?? ''));
-			if ((string)($record['employeeId'] ?? '') !== $employeeId || (string)($record['date'] ?? '') !== $date || $clockIn === '') {
-				continue;
-			}
-
-			if ($earliest === null || strtotime($clockIn) < strtotime($earliest)) {
-				$earliest = $clockIn;
+			if ($clockIn !== '' && self::isRecordOf(record: $record, key: [$employeeId, $date]) === true) {
+				$earliest = self::earlier(current: $earliest, clockIn: $clockIn);
 			}
 		}
 
 		return $earliest;
 	}//end clockInOf()
+
+	/**
+	 * Whether the record belongs to the employee and date.
+	 *
+	 * @param array<string, mixed> $record The attendance record.
+	 * @param array<int, string>   $key    Employee id and date.
+	 *
+	 * @return bool
+	 */
+	private static function isRecordOf(array $record, array $key): bool {
+		return (string)($record['employeeId'] ?? '') === $key[0] && (string)($record['date'] ?? '') === $key[1];
+	}//end isRecordOf()
+
+	/**
+	 * The earlier of the current earliest clock-in and a new one.
+	 *
+	 * @param string|null $current The earliest so far, or null.
+	 * @param string      $clockIn A clock-in time.
+	 *
+	 * @return string
+	 */
+	private static function earlier(?string $current, string $clockIn): string {
+		return ($current === null || strtotime($clockIn) < strtotime($current)) ? $clockIn : $current;
+	}//end earlier()
 
 	/**
 	 * The earliest planned start of today's roster assignments, or null.

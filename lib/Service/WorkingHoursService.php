@@ -253,25 +253,42 @@ class WorkingHoursService implements WorkingHoursServiceInterface {
 	public function patternInForce(string $employeeId, DateTimeImmutable $date, array $patterns): ?array {
 		$day = $date->format('Y-m-d');
 		foreach ($patterns as $pattern) {
-			if ($this->stringOrNull(value: ($pattern['employeeId'] ?? null)) !== $employeeId) {
-				continue;
+			if ($this->stringOrNull(value: ($pattern['employeeId'] ?? null)) === $employeeId
+				&& $this->startedBy(pattern: $pattern, day: $day) === true
+				&& $this->notEndedBefore(pattern: $pattern, day: $day) === true
+			) {
+				return $pattern;
 			}
-
-			$validFrom = $this->stringOrNull(value: ($pattern['validFrom'] ?? null));
-			if ($validFrom === null || substr($validFrom, 0, 10) > $day) {
-				continue;
-			}
-
-			$validUntil = $this->stringOrNull(value: ($pattern['validUntil'] ?? null));
-			if ($validUntil !== null && substr($validUntil, 0, 10) < $day) {
-				continue;
-			}
-
-			return $pattern;
 		}
 
 		return null;
 	}//end patternInForce()
+
+	/**
+	 * Whether the pattern's validFrom lies on or before the day.
+	 *
+	 * @param array<string, mixed> $pattern The working pattern.
+	 * @param string               $day     Date as Y-m-d.
+	 *
+	 * @return bool
+	 */
+	private function startedBy(array $pattern, string $day): bool {
+		$validFrom = $this->stringOrNull(value: ($pattern['validFrom'] ?? null));
+		return $validFrom !== null && substr($validFrom, 0, 10) <= $day;
+	}//end startedBy()
+
+	/**
+	 * Whether the pattern has no validUntil, or it lies on or after the day.
+	 *
+	 * @param array<string, mixed> $pattern The working pattern.
+	 * @param string               $day     Date as Y-m-d.
+	 *
+	 * @return bool
+	 */
+	private function notEndedBefore(array $pattern, string $day): bool {
+		$validUntil = $this->stringOrNull(value: ($pattern['validUntil'] ?? null));
+		return $validUntil === null || substr($validUntil, 0, 10) >= $day;
+	}//end notEndedBefore()
 
 	/**
 	 * Refuse a set of patterns in which two cover the same employee on the same

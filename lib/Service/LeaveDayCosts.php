@@ -148,21 +148,43 @@ final class LeaveDayCosts {
 	 * @return array{date: string, hours: float, reason: string}|null
 	 */
 	private function dayCost(DateTimeImmutable $date, array $answer, ?float $average, ?array $calendar): ?array {
-		$day = $date->format('Y-m-d');
-		$weekend = ((int)$date->format('N') > 5);
-
 		if ($answer['patternFound'] === true) {
-			$hours = (float)$answer['hours'];
-			$reason = ($hours > 0.0 ? 'pattern' : $this->freeReason(feestdag: $answer['calendarApplied'], weekend: $weekend));
-			return ['date' => $day, 'hours' => $hours, 'reason' => $reason];
+			return $this->patternDayCost(date: $date, answer: $answer);
 		}
 
 		if ($average === null) {
 			return null;
 		}
 
-		return $this->averageDayCost(day: ['date' => $date, 'feestdag' => ($calendar !== null && in_array($day, $calendar, true) === true)], average: $average);
+		return $this->averageDayCost(day: ['date' => $date, 'feestdag' => $this->isFeestdag(calendar: $calendar, day: $date->format('Y-m-d'))], average: $average);
 	}//end dayCost()
+
+	/**
+	 * A day costed from the working pattern.
+	 *
+	 * @param DateTimeImmutable    $date   The day.
+	 * @param array<string, mixed> $answer The pattern answer for the day.
+	 *
+	 * @return array{date: string, hours: float, reason: string}
+	 */
+	private function patternDayCost(DateTimeImmutable $date, array $answer): array {
+		$hours = (float)$answer['hours'];
+		$weekend = ((int)$date->format('N') > 5);
+		$reason = ($hours > 0.0 ? 'pattern' : $this->freeReason(feestdag: $answer['calendarApplied'], weekend: $weekend));
+		return ['date' => $date->format('Y-m-d'), 'hours' => $hours, 'reason' => $reason];
+	}//end patternDayCost()
+
+	/**
+	 * Whether the day is listed in the calendar of feestdagen.
+	 *
+	 * @param array<int, string>|null $calendar The feestdagen as Y-m-d, or null.
+	 * @param string                  $day      The day as Y-m-d.
+	 *
+	 * @return bool
+	 */
+	private function isFeestdag(?array $calendar, string $day): bool {
+		return $calendar !== null && in_array($day, $calendar, true) === true;
+	}//end isFeestdag()
 
 	/**
 	 * A day costed at the contract average: zero hours on a weekend or a feestdag.
