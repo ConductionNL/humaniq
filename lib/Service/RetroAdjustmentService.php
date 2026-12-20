@@ -720,15 +720,9 @@ class RetroAdjustmentService {
 			return $given;
 		}
 
-		$latest = null;
-		foreach ($this->loadAll('PayrollRun') as $run) {
-			$period = self::draftPeriod($run);
-			if ($period !== '' && ($latest === null || $period > $latest)) {
-				$latest = $period;
-			}
-		}
+		$periods = array_filter(array_map(static fn (array $run): string => self::draftPeriod($run), $this->loadAll('PayrollRun')), static fn (string $period): bool => $period !== '');
 
-		return $latest;
+		return ($periods === []) ? null : max($periods);
 	}//end resolveSettlementPeriod()
 
 	/**
