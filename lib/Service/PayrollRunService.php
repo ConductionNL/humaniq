@@ -2900,40 +2900,61 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	private function appliedRetroAdjustmentsByEmployeeId(string $period): array {
 		$out = [];
 		foreach ($this->loadAll('PayrollAdjustment') as $adjustment) {
-			if ((string)($adjustment['status'] ?? '') !== 'applied') {
-				continue;
-			}
-
-			if ((string)($adjustment['settlementPeriod'] ?? '') !== $period) {
-				continue;
-			}
-
 			$employeeId = trim((string)($adjustment['employeeId'] ?? ''));
-			if ($employeeId === '') {
-				continue;
+			if ($employeeId !== '' && self::isAppliedIn(adjustment: $adjustment, period: $period) === true) {
+				$out[$employeeId] = $this->withRetroAdjustment(current: ($out[$employeeId] ?? self::NO_RETRO_ADJUSTMENT), adjustment: $adjustment);
 			}
-
-			$netCents = $this->centsOrZero($adjustment['deltaNet'] ?? null);
-			$loonheffingCents = $this->centsOrZero($adjustment['deltaLoonheffing'] ?? null);
-			$grossCents = ($netCents + $loonheffingCents);
-			if (is_numeric($adjustment['deltaGross'] ?? null) === true) {
-				$grossCents = $this->centsOrZero($adjustment['deltaGross']);
-			}
-
-			$chargesCents = ($this->centsOrZero($adjustment['deltaZvw'] ?? null) + $this->centsOrZero($adjustment['deltaWerknemersverzekeringen'] ?? null));
-
-			$current = ($out[$employeeId] ?? self::NO_RETRO_ADJUSTMENT);
-			$out[$employeeId] = [
-				'net' => ($current['net'] + $netCents),
-				'gross' => ($current['gross'] + $grossCents),
-				'loonheffing' => ($current['loonheffing'] + $loonheffingCents),
-				'employerCharges' => ($current['employerCharges'] + $chargesCents),
-				'sources' => array_merge($current['sources'], [['sourceId' => $this->idOf($adjustment), 'cents' => $netCents]]),
-			];
-		}//end foreach
+		}
 
 		return $out;
 	}//end appliedRetroAdjustmentsByEmployeeId()
+
+	/**
+	 * Whether the adjustment is applied and settles in the period.
+	 *
+	 * @param array<string, mixed> $adjustment The PayrollAdjustment.
+	 * @param string               $period     The settlement period, `YYYY-MM`.
+	 *
+	 * @return bool
+	 */
+	private static function isAppliedIn(array $adjustment, string $period): bool {
+		return (string)($adjustment['status'] ?? '') === 'applied' && (string)($adjustment['settlementPeriod'] ?? '') === $period;
+	}//end isAppliedIn()
+
+	/**
+	 * Add one applied adjustment to an employee's retro totals.
+	 *
+	 * @param array<string, mixed> $current    The totals so far.
+	 * @param array<string, mixed> $adjustment The PayrollAdjustment.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function withRetroAdjustment(array $current, array $adjustment): array {
+		$delta = $this->retroDeltaCents($adjustment);
+		return [
+			'net' => ($current['net'] + $delta['net']),
+			'gross' => ($current['gross'] + $delta['gross']),
+			'loonheffing' => ($current['loonheffing'] + $delta['loonheffing']),
+			'employerCharges' => ($current['employerCharges'] + $delta['employerCharges']),
+			'sources' => array_merge($current['sources'], [['sourceId' => $this->idOf($adjustment), 'cents' => $delta['net']]]),
+		];
+	}//end withRetroAdjustment()
+
+	/**
+	 * The adjustment's deltas in cents. Gross is the recorded deltaGross, or
+	 * net plus loonheffing when none is recorded.
+	 *
+	 * @param array<string, mixed> $adjustment The PayrollAdjustment.
+	 *
+	 * @return array{net: int, gross: int, loonheffing: int, employerCharges: int}
+	 */
+	private function retroDeltaCents(array $adjustment): array {
+		$net = $this->centsOrZero($adjustment['deltaNet'] ?? null);
+		$loonheffing = $this->centsOrZero($adjustment['deltaLoonheffing'] ?? null);
+		$gross = (is_numeric($adjustment['deltaGross'] ?? null) === true ? $this->centsOrZero($adjustment['deltaGross']) : ($net + $loonheffing));
+		$charges = ($this->centsOrZero($adjustment['deltaZvw'] ?? null) + $this->centsOrZero($adjustment['deltaWerknemersverzekeringen'] ?? null));
+		return ['net' => $net, 'gross' => $gross, 'loonheffing' => $loonheffing, 'employerCharges' => $charges];
+	}//end retroDeltaCents()
 
 	/**
 	 * A stored euro amount as integer cents; anything non-numeric is 0.
