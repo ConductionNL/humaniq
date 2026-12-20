@@ -175,6 +175,27 @@ class TimeEntryHoursDeriver implements TimeEntryHoursDeriverInterface {
 		// Plain strtotime: timestamps are timezone-agnostic, and the derived
 		// date strings downstream are formatted with gmdate() — no DateTime
 		// machinery needed.
+		[$start, $end] = $this->clockSpan(rawStart: $rawStart, rawEnd: $rawEnd);
+		$breakMinutes = $this->breakMinutesOf(incoming: $incoming, stored: $stored);
+		$spanMinutes = (($end - $start) / 60);
+		if ($breakMinutes >= $spanMinutes) {
+			throw new HoursWriteRefusedException('De pauze is even lang als of langer dan de geboekte tijd.');
+		}
+
+		return [$start, round((($spanMinutes - $breakMinutes) / 60), 2)];
+	}//end fromClock()
+
+	/**
+	 * The start and end timestamps of a clock span.
+	 *
+	 * @param string $rawStart The raw start time.
+	 * @param string $rawEnd   The raw end time.
+	 *
+	 * @return array{0: int, 1: int}
+	 *
+	 * @throws HoursWriteRefusedException On an unparseable or impossible span.
+	 */
+	private function clockSpan(string $rawStart, string $rawEnd): array {
 		$start = strtotime($rawStart);
 		$end = strtotime($rawEnd);
 		if ($start === false || $end === false) {
@@ -185,18 +206,27 @@ class TimeEntryHoursDeriver implements TimeEntryHoursDeriverInterface {
 			throw new HoursWriteRefusedException('De eindtijd van een urenboeking moet na de starttijd liggen.');
 		}
 
+		return [$start, $end];
+	}//end clockSpan()
+
+	/**
+	 * The break in minutes, from the incoming write or else the stored entry.
+	 *
+	 * @param array<string, mixed>      $incoming The incoming write.
+	 * @param array<string, mixed>|null $stored   The stored entry, if any.
+	 *
+	 * @return int
+	 *
+	 * @throws HoursWriteRefusedException On a non-numeric or negative break.
+	 */
+	private function breakMinutesOf(array $incoming, ?array $stored): int {
 		$breakMinutes = ($incoming['breakMinutes'] ?? ($stored['breakMinutes'] ?? 0));
 		if (is_numeric($breakMinutes) === false || (int)$breakMinutes < 0) {
 			throw new HoursWriteRefusedException('De pauze van een urenboeking moet nul minuten of meer zijn.');
 		}
 
-		$spanMinutes = (($end - $start) / 60);
-		if ((int)$breakMinutes >= $spanMinutes) {
-			throw new HoursWriteRefusedException('De pauze is even lang als of langer dan de geboekte tijd.');
-		}
-
-		return [$start, round((($spanMinutes - (int)$breakMinutes) / 60), 2)];
-	}//end fromClock()
+		return (int)$breakMinutes;
+	}//end breakMinutesOf()
 
 	/**
 	 * The day shape: a date and an explicit number of hours.
