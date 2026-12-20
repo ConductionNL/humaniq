@@ -44,6 +44,7 @@ onboarding case on that record, leaving earlier contracts unchanged.
 Rows: `dm-rehire` (humaniq matrix).
 
 #### Scenario: A former employee comes back
+@e2e exclude covered by tests/Unit/Service/HireServiceTest.php::testAttachingToAFormerEmployeeReopensTheRecord (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 @e2e exclude covered by tests/Unit/Service/HireMatchServiceTest.php::testALastNameAndBirthDateMatch and tests/Unit/Service/HireServiceTest.php::testAttachingToAFormerEmployeeReopensTheRecord (phpunit): last name plus birth date is a match; attaching reopens that record with the new start date, no end date and a new onboarding case, and creates no second employee
 - **GIVEN** a former employee Pieter Smit, born 3 March 1985, with `endDate` in 2023, and a
   hired application from Pieter Smit where HR enters date of birth 3 March 1985

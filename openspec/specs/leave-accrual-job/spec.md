@@ -119,6 +119,7 @@ period as a no-op — no write. A given `(employee, year, month)` therefore accr
 regardless of how often the TimedJob fires.
 
 #### Scenario: A second run in the same month writes nothing
+@e2e exclude covered by tests/Unit/BackgroundJob/LeaveAccrualJobTest.php::testSecondRunInSameMonthIsANoOp (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
 @e2e exclude covered by LeaveAccrualJobTest::testSecondRunInSameMonthIsANoOp (no save, row unchanged) (phpunit)
 
 - **GIVEN** a 2026 holiday balance already accrued for period 2026-07 (`lastAccruedPeriod` 2026-07)

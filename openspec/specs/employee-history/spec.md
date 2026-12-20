@@ -39,6 +39,7 @@ Rows: `ppl-employee-timeline` (humaniq matrix).
   and the first contract start in that order, each linking to its record
 
 #### Scenario: Proposals and rejected requests do not count as history
+@e2e exclude covered by tests/Unit/Service/EmployeeHistoryServiceTest.php::testProposalsAndRejectedRequestsDoNotCount (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
 @e2e exclude covered by EmployeeHistoryServiceTest::testProposalsAndRejectedRequestsDoNotCount (phpunit)
 - **GIVEN** the same employee with a compensation proposal not yet applied and a rejected
   leave request
@@ -54,6 +55,7 @@ record the caller may not read under OpenRegister RBAC.
 Rows: `ppl-employee-timeline` (humaniq matrix).
 
 #### Scenario: A manager outside the team gets nothing
+@e2e exclude covered by tests/Unit/Service/EmployeeHistoryServiceTest.php::testAManagerOutsideTheTeamGetsNothing (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
 @e2e exclude covered by EmployeeHistoryServiceTest::testAManagerOutsideTheTeamGetsNothing (404 without events, no source read) (phpunit)
 - **GIVEN** a manager who may not read an employee in another unit
 - **WHEN** they request that employee's history
@@ -71,6 +73,7 @@ Rows: `td-multiple-employments` (humaniq matrix), tender
 https://www.tenderned.nl/aankondigingen/overzicht/415227.
 
 #### Scenario: A teacher with two appointments
+@e2e exclude covered by tests/Unit/Service/EmployeeHistoryServiceTest.php::testATeacherWithTwoAppointments (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
 - **GIVEN** an employee with a 20-hour contract in schaal 10 and a 16-hour contract in
   schaal 9, both active today
 - **WHEN** a payroll officer opens the employee's page

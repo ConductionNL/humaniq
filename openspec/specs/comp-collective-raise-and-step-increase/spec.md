@@ -122,6 +122,7 @@ Rows: `td-step-increase` (humaniq matrix), tender
 https://www.tenderned.nl/aankondigingen/overzicht/415705.
 
 #### Scenario: A manager refuses a step without a reason
+@e2e exclude covered by tests/Unit/Lifecycle/DecisionReasonGuardTest.php::testARefusalWithoutAReasonIsDenied (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 @e2e exclude covered by DecisionReasonGuardTest::testARefusalWithoutAReasonIsDenied and CompDecisionNotificationTest (refuse requires DecisionReasonGuard) (phpunit)
 - **GIVEN** a proposed step increase
 - **WHEN** a manager chooses "Refuse" on `CompAdjustmentDetail` with an empty reason

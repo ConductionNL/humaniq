@@ -17,6 +17,7 @@ already owns SHALL be refused.
 Rows: `pay-year-transition`, `ppl-cao-updates` (humaniq matrix).
 
 #### Scenario: A payroll administrator loads 2027
+@e2e exclude covered by tests/Unit/Service/PackUploadServiceTest.php::testA2027PackWithItsTablesIsStoredAndResolves (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 - **GIVEN** a humaniq instance that ships only the 2026 pack and tables
 - **WHEN** a payroll administrator uploads `nl-2027.pack.json` with `nl-2027.json` on the
   "Payroll packs" page and every gate passes
@@ -48,6 +49,7 @@ pack's self-test passes. The occ year-transition preflight SHALL report the same
 Rows: `pay-year-transition` (humaniq matrix).
 
 #### Scenario: Checking January before the first run
+@e2e exclude covered by tests/Unit/Service/PackUploadServiceTest.php::testAnUploadedYearResolvesToTheUpload (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 - **GIVEN** an uploaded 2027 pack and tables
 - **WHEN** the payroll administrator enters 2027 in the year-transition check
 - **THEN** the page shows pack `nl-2027`, origin uploaded, tables `nl-2027`, origin uploaded,
@@ -55,6 +57,7 @@ Rows: `pay-year-transition` (humaniq matrix).
 
 
 #### Scenario: A year with nothing to pay it with
+@e2e exclude covered by tests/Unit/Command/PayrollYearTransitionCommandTest.php::testAYearWithoutAPackFails and tests/Unit/Service/PackUploadServiceTest.php::testAYearWithoutAPackSaysSo (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 @e2e exclude covered by tests/Unit/Service/PackUploadServiceTest.php::testAYearWithoutAPackSaysSo (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** no pack for 2028
 - **WHEN** the payroll administrator checks 2028

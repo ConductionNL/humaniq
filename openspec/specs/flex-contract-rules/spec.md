@@ -15,6 +15,7 @@ number, the month limit, the gap and the window SHALL be parameters of the rule.
 Rows: `ppl-chain-rule` (humaniq matrix).
 
 #### Scenario: A third contract is flagged before renewal
+@e2e exclude covered by tests/Unit/Standards/Checks/NlFlexContractSignalsTest.php::testALiveThirdContractIsFlagged (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
 @e2e exclude covered by tests/Unit/Standards/Checks/NlFlexContractSignalsTest.php::testALiveThirdContractIsFlagged and tests/Unit/Controller/FlexContractControllerTest.php::testTheThirdContractsChainIsThreeOfThree (position 3 of 3, turnsPermanentOn) (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an employee on her third fixed-term contract, each following the last within
   two months

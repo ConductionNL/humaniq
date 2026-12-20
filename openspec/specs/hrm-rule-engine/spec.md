@@ -268,6 +268,7 @@ Rows: `cmp-rule-engine` (humaniq matrix).
 - **THEN** the page shows how many catalogued rules are enforced and how many are not
 
 #### Scenario: A manager sees only their own people
+@e2e exclude covered by tests/Unit/Controller/DossierControllerTest.php::testIncompleteListsOnlyReadableEmployeesWithAGap and tests/Unit/Service/ComplianceCheckServiceTest.php::testAManagerSeesOnlyRecordsTheyMayRead (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 @e2e exclude covered by tests/Unit/Service/ComplianceCheckServiceTest.php::testAManagerSeesOnlyRecordsTheyMayRead (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** a manager of one team

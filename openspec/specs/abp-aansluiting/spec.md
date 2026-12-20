@@ -46,12 +46,14 @@ Administration schema is modeled in humaniq, was corrected to reflect the
 shipped `multi-administratie` `Administration` schema.
 
 #### Scenario: An administratie is marked ABP-obligated
+@e2e exclude covered by tests/Unit/Settings/AbpAansluitingDeclarationTest.php::testTheFlagIsAWritableBooleanThatDefaultsToFalse (phpunit): the flag is a plain optional boolean on the hrAdministration schema, stored by OpenRegister as declared
 @e2e exclude covered by tests/Unit/Standards/NlAbpSeedAuditTest.php::testTheObligationIsAStoredFlag (phpunit): asserted from the declaration, no browser needed
 - **GIVEN** an `Administration` row with `abpAansluitingsplichtig` unset (default `false`)
 - **WHEN** an admin sets `abpAansluitingsplichtig: true`
 - **THEN** the row persists the flag and no other field on `Administration` is affected
 
 #### Scenario: The flag is never auto-derived
+@e2e exclude covered by tests/Unit/Settings/AbpAansluitingDeclarationTest.php::testNothingDerivesTheFlag (phpunit): no computed declaration and no code under lib/ writes the flag
 @e2e exclude covered by tests/Unit/Settings/AbpFlagNotDerivedTest.php::testTheFlagIsNeverAutoDerived (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an `Administration` row whose linked contracts reference an overheid-sector CAO
 - **WHEN** the row is read
@@ -71,6 +73,7 @@ narrow that rule's existing fund-blind behaviour. `RuleCatalogue::VERSION`
 was bumped from `2026-07.26` to `2026-07.27`.
 
 #### Scenario: The corpus stays loadable and versioned
+@e2e exclude covered by tests/Unit/Service/RuleAuditServiceTest.php::testSeededAbpDataReportsBumpedCatalogueVersionAndRuleEnforceable and tests/Unit/Service/RuleAuditServiceTest.php::testShippedFundBlindRuleStaysSilentWhileNewRuleFiresOnTheSameAdm003Run (phpunit): the audit command prints this report
 - **GIVEN** the corpus edit adding `nl-abp-fund-required`
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** the RuleCatalogue loads without error and reports `nl-abp-fund-required` as enforced (a `CheckProvider` predicate exists for it)
@@ -121,6 +124,7 @@ the run's own `(period, administrationId)` pair is absent from
 - **THEN** no `nl-abp-fund-required` violation is reported for it
 
 #### Scenario: The global fund-blind rule stays silent for the same run the new rule flags
+@e2e exclude covered by tests/Unit/Service/RuleAuditServiceTest.php::testShippedFundBlindRuleStaysSilentWhileNewRuleFiresOnTheSameAdm003Run (phpunit): the audit rule runs on a payroll run array, no screen of its own
 @e2e exclude covered by tests/Unit/Standards/NlAbpSeedAuditTest.php::testTheFundBlindRuleStaysSilentWhereTheAbpRuleFlags (phpunit): the seeded ADM-003 run through the real context indexer and rule engine, no browser needed
 - **GIVEN** the `ADM-003` run from the first scenario, whose period `"2026-06"` already has a global `fund: "abp"` filing from `ADM-001` (a different administratie)
 - **WHEN** the audit runs
@@ -146,6 +150,7 @@ NL `PayrollRun` scoped to `ADM-003` for period `"2026-06"`, with no
 - **THEN** `ADM-001`'s flag, `ADM-003`, its `AdministrationAccess` row, and its `PayrollRun` all exist exactly once
 
 #### Scenario: Seeded data reproduces both branches in one audit
+@e2e exclude covered by tests/Unit/Service/RuleAuditServiceTest.php::testSeededAbpDataFlagsExactlyOneFundRequiredViolationForAdm003 (phpunit): the audit command prints this report
 - **GIVEN** the seeded `ADM-001` and `ADM-003` data
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** exactly one `nl-abp-fund-required` violation is reported (for the `ADM-003` run) and none for either `ADM-001` run

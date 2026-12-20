@@ -16,6 +16,7 @@ not answered in the three days before it closes.
 Rows: `tal-surveys` (humaniq matrix).
 
 #### Scenario: A survey goes to two teams
+@e2e exclude covered by tests/Unit/Service/SurveyServiceTest.php::testASurveyGoesToTwoTeams (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 @e2e exclude covered by tests/Unit/Service/SurveyServiceTest.php::testASurveyGoesToTwoTeams and tests/Unit/Settings/SurveyInvitationNotificationTest.php::testEveryCreatedInvitationNotifiesItsEmployee (phpunit): opening writes nine invitations with each employee's userId and results report 0 of 9 answered; every created invitation notifies its userId
 - **GIVEN** a survey scoped to the units Finance and HR with nine employees between them
 - **WHEN** an HR adviser opens it
@@ -33,6 +34,7 @@ of day. An employee SHALL answer a survey once.
 Rows: `tal-surveys` (humaniq matrix).
 
 #### Scenario: HR cannot find out who wrote what
+@e2e exclude covered by tests/Unit/Service/SurveyServiceTest.php::testAnAnswerNamesNobody (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 @e2e exclude covered by tests/Unit/Service/SurveyServiceTest.php::testAnAnswerNamesNobody and tests/Unit/Service/SurveyResponseReleaseTest.php::testAReleasedResponseCannotBeLinkedToItsInvitation (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an employee who answered a survey on `Mijn enquetes`
 - **WHEN** an HR adviser reads that survey's responses through the objects API
@@ -57,6 +59,7 @@ when it is itself below the minimum. Free-text answers SHALL be shown overall on
 Rows: `tal-surveys` (humaniq matrix).
 
 #### Scenario: A small team stays anonymous
+@e2e exclude covered by tests/Unit/Service/SurveyServiceTest.php::testASmallTeamStaysAnonymous (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 @e2e exclude covered by SurveyServiceTest::testASmallTeamStaysAnonymous (phpunit)
 - **GIVEN** a closed survey with minimum group size 5 and responses from Finance (7), HR (5)
   and Legal (2)

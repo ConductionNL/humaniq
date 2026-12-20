@@ -91,6 +91,7 @@ https://community.visma.com/t5/Releases-YouServe/tkb-p/nl_ys_vismayouserve_relea
   amount, and `zvwMode` `inhouding`
 
 #### Scenario: The final levy on the excess
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceSpecialRegimesTest.php::testTheFinalLevyAndWhatIsNotPaid (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 @e2e exclude covered by SpecialRegimeCalculationTest::testTheFinalLevyFallsOnTheExcessOnly (levy on the excess only, added to employer charges, net pay unchanged) and PayrollRunServiceSpecialRegimesTest::testTheFinalLevyAndWhatIsNotPaid (phpunit)
 
 - **GIVEN** a monthly RVU benefit above the regime's monthly threshold

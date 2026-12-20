@@ -138,6 +138,7 @@ Neither `requestSignature()` nor `syncSignatureStatus(?string $applicationId=nul
 - **THEN** `Application.offerSigningStatus` becomes `COMPLETED` but `Application.status` remains `aanbod` — no `aannemen` transition is executed
 
 #### Scenario: Sync is read-only and CLI-safe
+@e2e exclude covered by tests/Unit/Service/OfferEsignServiceTest.php::testSyncSignatureStatusDefaultScopeOnlyTargetsActiveRequests (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 - **GIVEN** `humaniq:offer:sync-signature` invoked from a genuine `occ` CLI process with no Nextcloud user session
 - **WHEN** it polls a live signing request via `getRequest()`
 - **THEN** the call succeeds (no `RuntimeException('No authenticated user')`) and the Application's `offerSigningStatus` is updated

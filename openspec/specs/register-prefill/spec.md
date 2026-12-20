@@ -23,6 +23,7 @@ Rows: `dm-plate-lookup` (humaniq matrix).
 @e2e exclude the RDW answer comes through integriq from an outside register; covered by RegisterPrefillServiceTest::testANewLeaseCarIsFilledFromItsPlate and RegisterPrefillControllerTest::testHrFillsACarAndTheFilledFieldsAreSaved
 
 #### Scenario: A stored catalogue value is not overwritten
+@e2e exclude covered by tests/Unit/Service/RegisterPrefillServiceTest.php::testAStoredCatalogueValueIsNotOverwritten (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 @e2e exclude covered by RegisterPrefillServiceTest::testAStoredCatalogueValueIsNotOverwritten (phpunit)
 - **GIVEN** a vehicle asset whose catalogue value was entered as 41,000 and the register says
   42,500
@@ -41,6 +42,7 @@ action SHALL NOT be offered and the endpoint SHALL refuse.
 Rows: `ppl-brp-lookup` (humaniq matrix).
 
 #### Scenario: A municipality fills a new employee's address
+@e2e exclude covered by tests/Unit/Service/RegisterPrefillServiceTest.php::testAMunicipalityFillsANewEmployeesAddress (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 - **GIVEN** an administration with a recorded BRP basis and a new employee with a BSN and no
   address
 - **WHEN** an HR adviser chooses "Fill from BRP" on `EmployeeDetail`

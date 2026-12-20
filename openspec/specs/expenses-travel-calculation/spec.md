@@ -111,6 +111,7 @@ https://www.tenderned.nl/aankondigingen/overzicht/415227.
   and gasoline, and states the employee count against the 100-employee threshold
 
 #### Scenario: A trip without a mode is listed, not dropped
+@e2e exclude covered by tests/Unit/Service/WpmReportServiceTest.php::testATripWithoutAModeIsListedAndNotCounted (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 @e2e exclude covered by WpmReportServiceTest::testATripWithoutAModeIsListedAndNotCounted (phpunit)
 - **GIVEN** an approved business claim with a distance and no transport mode
 - **WHEN** the report is compiled
