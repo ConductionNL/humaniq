@@ -98,7 +98,26 @@ class ThirdPartyReportController extends Controller {
 
 		$administrationId = trim((string)$administrationId);
 		$year = $this->year($year);
-		if ($administrationId === '' || $year === null) {
+		$refusal = $this->assembleRefusal(administrationId: $administrationId, yearValid: $year !== null);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		// The year is refused above when malformed, so it is an int here.
+		$outcome = $this->payments->reports->assemble($administrationId, (int)$year, $uid);
+		return new JSONResponse($outcome, (($outcome['status'] ?? '') === 'assembled' ? 200 : 409));
+	}//end assemble()
+
+	/**
+	 * The response refusing a malformed assemble request or an unreadable administration, or null.
+	 *
+	 * @param string   $administrationId The administration asked for.
+	 * @param bool   $yearValid        Whether the year is a valid JJJJ.
+	 *
+	 * @return JSONResponse|null
+	 */
+	private function assembleRefusal(string $administrationId, bool $yearValid): ?JSONResponse {
+		if ($administrationId === '' || $yearValid === false) {
 			return new JSONResponse(['error' => 'administrationId en year (JJJJ) zijn verplicht.'], 400);
 		}
 
@@ -106,13 +125,8 @@ class ThirdPartyReportController extends Controller {
 			return new JSONResponse(['error' => 'Administratie niet gevonden.'], 404);
 		}
 
-		$outcome = $this->payments->reports->assemble($administrationId, $year, $uid);
-		if (($outcome['status'] ?? '') !== 'assembled') {
-			return new JSONResponse($outcome, 409);
-		}
-
-		return new JSONResponse($outcome);
-	}//end assemble()
+		return null;
+	}//end assembleRefusal()
 
 	/**
 	 * Generate the yearly statement of every payee a report covers. 403
