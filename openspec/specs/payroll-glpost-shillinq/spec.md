@@ -87,6 +87,8 @@ The write targets register `shillinq`, schema `JournalEntry` (contract verified 
 - **WHEN** scanned for HTTP clients (`IClientService`, curl, guzzle) targeting shillinq
 - **THEN** none exist — the only channel is `OCA\OpenRegister\Service\ObjectService` resolved from the container
 
+@e2e exclude covered by tests/Unit/Service/PayrollGLPostSameInstanceTest.php::testNoHttpClientReachesShillinq (phpunit): a source scan, no screen of its own
+
 ### Requirement: Absent shillinq SHALL degrade to `skipped-no-shillinq`, never an exception (REQ-PGP-004)
 
 Absent shillinq SHALL degrade to `skipped-no-shillinq`, never an exception.
@@ -97,6 +99,8 @@ Availability is duck-typed (ADR-046 philosophy, as `PortalContributionProvider` 
 - **GIVEN** a Nextcloud instance where shillinq is not installed
 - **WHEN** `occ humaniq:glpost:run` processes an approved run
 - **THEN** the command exits 0, the run's `PayrollGLPost` is `skipped-no-shillinq`, no exception is thrown, and the `PayrollRun` still has `status: approved`
+
+@e2e exclude covered by tests/Unit/Service/PayrollGLPostServiceTest.php::testPostRunRecordsSkippedNoShillinqWhenNotInstalled and tests/Unit/Command/OutcomeCommandsTest.php::testPayrollRunHandOffs (phpunit): the GL post is skipped-no-shillinq, the run keeps status approved and the command exits 0
 
 #### Scenario: Shillinq installed later
 
@@ -133,6 +137,8 @@ An occ command SHALL be the MVP trigger.
 - **GIVEN** one approved run with inconsistent totals (REQ-PGP-002 failure path)
 - **WHEN** the command runs
 - **THEN** it exits `1` and the per-run line shows `failed` with the error message
+
+@e2e exclude covered by tests/Unit/Command/OutcomeCommandsTest.php::testPayrollRunHandOffs (phpunit): the command exits 1 and prints the failed line with its message, no screen of its own
 
 ### Requirement: Posting SHALL be idempotent per run, enforced by the service and audited by a corpus rule (REQ-PGP-007)
 
