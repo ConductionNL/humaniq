@@ -88,12 +88,16 @@ map SHALL gain `wntUitzonderingReden`. `RuleCatalogue::VERSION` SHALL be bumped.
 
 #### Scenario: Compensation above norm without exemption is flagged
 
+@e2e exclude covered by tests/Unit/Standards/NlWntChecksTest.php::testOverNormTopfunctionarisWithoutExemptionIsFlagged and tests/Unit/Standards/NlWntChecksTest.php::testRealRuleEngineFiresTheViolationForAnOverNormTopfunctionaris (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
+
 - **GIVEN** a topfunctionaris `Employee` with `wntUitzonderingReden: null` and a `WntDisclosure`
   whose `totalCompensation` exceeds the WNT norm's annual figure
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** an `nl-wnt-norm-overschrijding` violation is reported for that disclosure
 
 #### Scenario: A valid transitional exemption clears the flag
+
+@e2e exclude covered by tests/Unit/Standards/NlWntChecksTest.php::testOverNormWithRecordedExemptionPasses (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
 
 - **GIVEN** a topfunctionaris `Employee` with `wntUitzonderingReden: "overgangsrecht"` and a
   `WntDisclosure` whose `totalCompensation` exceeds the WNT norm's annual figure
@@ -102,6 +106,8 @@ map SHALL gain `wntUitzonderingReden`. `RuleCatalogue::VERSION` SHALL be bumped.
 
 #### Scenario: Compensation at or below norm passes
 
+@e2e exclude covered by tests/Unit/Standards/NlWntChecksTest.php::testNormBoundaryIsTheRealTaxTablesAnnualLeaf (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
+
 - **GIVEN** a topfunctionaris `Employee` with `wntUitzonderingReden: null` and a `WntDisclosure`
   whose `totalCompensation` is at or below the WNT norm's annual figure
 - **WHEN** the audit runs
@@ -109,12 +115,16 @@ map SHALL gain `wntUitzonderingReden`. `RuleCatalogue::VERSION` SHALL be bumped.
 
 #### Scenario: A non-topfunctionaris employee's disclosure never violates
 
+@e2e exclude covered by tests/Unit/Standards/NlWntChecksTest.php::testNonTopfunctionarisIsVacuousRegardlessOfCompensation (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
+
 - **GIVEN** a `WntDisclosure` whose referenced `Employee` has `wntTopfunctionaris: false`
 - **WHEN** the audit runs
 - **THEN** no `nl-wnt-norm-overschrijding` violation is reported for that disclosure, regardless of
   `totalCompensation`
 
 #### Scenario: An unavailable norm degrades to a vacuous pass, never a fabricated figure
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlWntChecksNormSourceTest.php::testNoAvailableTableMakesTheCheckVacuous (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
 
 - **GIVEN** the `30-procent-regeling` `TaxTables` accessor for `dertigProcentRegeling` does not yet
   exist (that change has not landed)
