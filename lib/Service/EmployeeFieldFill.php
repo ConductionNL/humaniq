@@ -72,8 +72,8 @@ final class EmployeeFieldFill {
 	public function split(array $employee, array $candidates): array {
 		$held = array_filter(
 			$candidates,
-			static fn (string $value, string $target): bool => trim((string)($employee[$target] ?? '')) !== '',
-			ARRAY_FILTER_USE_BOTH
+			static fn (string $target): bool => trim((string)($employee[$target] ?? '')) !== '',
+			ARRAY_FILTER_USE_KEY
 		);
 
 		return ['writes' => array_diff_key($candidates, $held), 'notApplied' => array_keys($held)];
