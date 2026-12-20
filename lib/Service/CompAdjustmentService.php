@@ -217,7 +217,7 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 			return $this->contractChange->describe($outcome, $contractChange);
 		}
 
-		$writeFailure = $this->writeFailure(adjustment: $adjustment, write: ['employee' => $employee, 'employeeId' => $employeeId, 'contractChange' => $contractChange]);
+		$writeFailure = $this->writeFailure(adjustment: $adjustment, write: ['adjustmentId' => $adjustmentId, 'employee' => $employee, 'employeeId' => $employeeId, 'contractChange' => $contractChange]);
 		if ($writeFailure !== null) {
 			return $writeFailure;
 		}
@@ -256,28 +256,27 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 	 * that order; the failure outcome of the first write that fails, or null.
 	 *
 	 * @param array<string, mixed> $adjustment The adjustment.
-	 * @param array<string, mixed> $write      The employee with its new salary, its id and the contract change.
+	 * @param array<string, mixed> $write      The adjustment id, the employee with its new salary, its id and the contract change.
 	 *
 	 * @return array<string, mixed>|null
 	 */
 	private function writeFailure(array $adjustment, array $write): ?array {
-		$adjustmentId = self::adjustmentId($adjustment);
-		$salaryError  = $this->writeSalary(employee: $write['employee'], employeeId: $write['employeeId']);
+		$salaryError = $this->writeSalary(employee: $write['employee'], employeeId: $write['employeeId']);
 		if ($salaryError !== null) {
-			return $this->outcome($adjustmentId, 'failed', 'Bijwerken van het brutomaandsalaris is mislukt: ' . $salaryError);
+			return $this->outcome($write['adjustmentId'], 'failed', 'Bijwerken van het brutomaandsalaris is mislukt: ' . $salaryError);
 		}
 
 		$contractError = $this->writeContractChange(contractChange: $write['contractChange']);
 		if ($contractError !== null) {
-			return $this->outcome($adjustmentId, 'failed', 'Salaris is bijgewerkt, maar het uurloon of de trede op het contract niet: ' . $contractError);
+			return $this->outcome($write['adjustmentId'], 'failed', 'Salaris is bijgewerkt, maar het uurloon of de trede op het contract niet: ' . $contractError);
 		}
 
 		$effectiveError = $this->markEffective(adjustment: $adjustment);
-		if ($effectiveError !== null) {
-			return $this->outcome($adjustmentId, 'failed', 'Salaris is bijgewerkt, maar de aanpassing kon niet effectief worden gemaakt: ' . $effectiveError);
+		if ($effectiveError === null) {
+			return null;
 		}
 
-		return null;
+		return $this->outcome($write['adjustmentId'], 'failed', 'Salaris is bijgewerkt, maar de aanpassing kon niet effectief worden gemaakt: ' . $effectiveError);
 	}//end writeFailure()
 
 	/**
