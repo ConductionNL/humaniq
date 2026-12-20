@@ -115,10 +115,10 @@ class AgendaController extends Controller {
 	 */
 	#[NoAdminRequired]
 	public function agenda(
-		?string $subjectType = null,
-		?string $subjectId = null,
-		?string $from = null,
-		?string $to = null,
+		string|null $subjectType = null,
+		string|null $subjectId = null,
+		string|null $from = null,
+		string|null $to = null,
 	): JSONResponse {
 		$subjectType = trim((string)$subjectType);
 		$subjectId = trim((string)$subjectId);
@@ -209,10 +209,10 @@ class AgendaController extends Controller {
 	 */
 	#[NoAdminRequired]
 	public function availability(
-		?string $from = null,
-		?string $to = null,
-		?string $orgUnitId = null,
-		?string $competences = null,
+		string|null $from = null,
+		string|null $to = null,
+		string|null $orgUnitId = null,
+		string|null $competences = null,
 	): JSONResponse {
 		$window = $this->window(from: $from, to: $to);
 		if ($window === null) {
