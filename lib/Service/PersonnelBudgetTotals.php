@@ -151,17 +151,34 @@ class PersonnelBudgetTotals {
 		foreach ($lines as $line) {
 			$group = ($line[$key] !== '') ? (string)$line[$key] : 'none';
 			$out[$group] ??= ['name' => (($key === 'orgUnitId') ? $line['unitName'] : $group), 'occupiedCost' => 0.0, 'vacantCost' => 0.0, 'total' => 0.0, 'unpriced' => false, 'fteByMonth' => array_fill(0, 12, 0.0)];
-			$out[$group]['occupiedCost'] = $this->cents(amount: ($out[$group]['occupiedCost'] + $line['occupiedCost']));
-			$out[$group]['vacantCost'] = $this->cents(amount: ($out[$group]['vacantCost'] + $line['vacantCost']));
-			$out[$group]['total'] = $this->cents(amount: ($out[$group]['total'] + $line['total']));
-			$out[$group]['unpriced'] = ($out[$group]['unpriced'] || $line['unpriced']);
-			foreach ($line['fteByMonth'] as $index => $month) {
-				$out[$group]['fteByMonth'][$index] = round(($out[$group]['fteByMonth'][$index] + $month['budgeted']), 4);
-			}
+			$out[$group] = $this->addLine(sum: $out[$group], line: $line);
 		}
 
 		return $out;
 	}//end rollUp()
+
+	/**
+	 * A group's sums with one more line added: its costs, whether any line
+	 * is unpriced, and its budgeted FTE per month.
+	 *
+	 * @param array<string, mixed> $sum  The group's sums so far.
+	 * @param array<string, mixed> $line The line.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/personnel-budget/spec.md#REQ-PBS-001
+	 */
+	private function addLine(array $sum, array $line): array {
+		$sum['occupiedCost'] = $this->cents(amount: ($sum['occupiedCost'] + $line['occupiedCost']));
+		$sum['vacantCost'] = $this->cents(amount: ($sum['vacantCost'] + $line['vacantCost']));
+		$sum['total'] = $this->cents(amount: ($sum['total'] + $line['total']));
+		$sum['unpriced'] = ($sum['unpriced'] || $line['unpriced']);
+		foreach ($line['fteByMonth'] as $index => $month) {
+			$sum['fteByMonth'][$index] = round(($sum['fteByMonth'][$index] + $month['budgeted']), 4);
+		}
+
+		return $sum;
+	}//end addLine()
 
 	/**
 	 * Merge the per-unit roll-ups of the baseline and two scenarios, with the differences.
