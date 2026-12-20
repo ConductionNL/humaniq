@@ -543,23 +543,12 @@ class OfferEsignService implements OfferEsignServiceInterface {
 		}
 
 		if ($this->docudeskAvailable() === false) {
-			return array_map(fn (array $application): array => $this->skippedNoDocudesk($application), array_values($targets));
+			$message = 'Docudesk is niet beschikbaar; status kan niet worden gesynchroniseerd.';
+			return array_map(fn (array $app): array => $this->outcome((string)($app['id'] ?? $app['@self']['id'] ?? ''), $app, 'skipped-no-docudesk', $message), array_values($targets));
 		}
 
 		return array_map(fn (array $application): array => $this->syncOne($application), array_values($targets));
 	}//end syncSignatureStatus()
-
-	/**
-	 * The outcome for an application that cannot be synced without docudesk.
-	 *
-	 * @param array<string, mixed> $application The application.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function skippedNoDocudesk(array $application): array {
-		$appId = (string)($application['id'] ?? $application['@self']['id'] ?? '');
-		return $this->outcome($appId, $application, 'skipped-no-docudesk', 'Docudesk is niet beschikbaar; status kan niet worden gesynchroniseerd.');
-	}//end skippedNoDocudesk()
 
 	/**
 	 * Resolve the Application(s) `syncSignatureStatus()` polls.
