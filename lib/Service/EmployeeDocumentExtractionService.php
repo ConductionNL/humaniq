@@ -28,7 +28,6 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Service;
 
-use OCA\Humaniq\Payroll\Loonaangifte\PersonPart;
 use OCA\Humaniq\Support\FleetAppId;
 use Psr\Container\ContainerInterface;
 use Throwable;
@@ -203,8 +202,6 @@ class EmployeeDocumentExtractionService {
 	 * @param array{docType: string, fields: array<string, mixed>} $read       The document type and filinq's values.
 	 *
 	 * @return array{appliedFields: list<string>, notAppliedFields: list<string>}
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) PersonPart::elfproef is the pure BSN check the wage tax return uses.
 	 */
 	private function fillEmployee(string $employeeId, array $read): array {
 		['docType' => $docType, 'fields' => $fields] = $read;
@@ -213,22 +210,8 @@ class EmployeeDocumentExtractionService {
 			return ['appliedFields' => [], 'notAppliedFields' => []];
 		}
 
-		$writes = [];
-		$notApplied = [];
-		foreach ((self::EMPLOYEE_FIELDS[$docType] ?? []) as $read => $target) {
-			$value = trim((string)($fields[$read]['value'] ?? ''));
-			if ($value === '' || ($target === 'bsn' && PersonPart::elfproef($value) === false)) {
-				continue;
-			}
-
-			if (trim((string)($employee[$target] ?? '')) !== '') {
-				$notApplied[] = $target;
-				continue;
-			}
-
-			$writes[$target] = $value;
-		}
-
+		$fill = new EmployeeFieldFill();
+		['writes' => $writes, 'notApplied' => $notApplied] = $fill->split($employee, $fill->candidates((self::EMPLOYEE_FIELDS[$docType] ?? []), $fields));
 		if ($writes !== []) {
 			$saved = array_merge($employee, $writes);
 			unset($saved['@self']);
