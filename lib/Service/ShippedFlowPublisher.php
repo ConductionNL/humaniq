@@ -130,8 +130,7 @@ class ShippedFlowPublisher implements ShippedFlowPublisherInterface {
 	 * @spec openspec/specs/hr-workflows/spec.md#REQ-HWF-001
 	 */
 	public function declaredFlows(): array {
-		$dir   = ($this->fragmentDir ?? (__DIR__ . '/../Settings/register.d'));
-		$files = glob($dir . '/*.json');
+		$files = glob(($this->fragmentDir ?? (__DIR__ . '/../Settings/register.d')) . '/*.json');
 		if ($files === false) {
 			return [];
 		}
@@ -141,27 +140,50 @@ class ShippedFlowPublisher implements ShippedFlowPublisherInterface {
 		foreach ($files as $file) {
 			$fragment = json_decode((string)file_get_contents($file), true);
 			$schemas  = ($fragment['components']['schemas'] ?? null);
-			if (is_array($schemas) === false) {
-				continue;
+			if (is_array($schemas) === true) {
+				$declared = array_merge($declared, self::flowsOfSchemas($schemas));
 			}
-
-			foreach ($schemas as $key => $schema) {
-				$flows = ($schema['configuration']['x-openregister-flows'] ?? null);
-				if (is_array($flows) === false) {
-					continue;
-				}
-
-				foreach ($flows as $flow) {
-					if (is_array($flow) === true && (string)($flow['app'] ?? '') === self::FLOW_APP && (string)($flow['name'] ?? '') !== '') {
-						$declared[] = ['schema' => (string)($schema['slug'] ?? $key), 'declaration' => $flow];
-					}
-				}
-			}
-		}//end foreach
+		}
 
 		return $declared;
 
 	}//end declaredFlows()
+
+	/**
+	 * This app's flows declared on the schemas of one fragment.
+	 *
+	 * @param array<string, mixed> $schemas The fragment's schemas, by key.
+	 *
+	 * @return array<int, array{schema: string, declaration: array<string, mixed>}>
+	 */
+	private static function flowsOfSchemas(array $schemas): array {
+		$declared = [];
+		foreach ($schemas as $key => $schema) {
+			$flows = ($schema['configuration']['x-openregister-flows'] ?? null);
+			if (is_array($flows) === false) {
+				continue;
+			}
+
+			foreach (array_filter($flows, self::isOwnFlow(...)) as $flow) {
+				$declared[] = ['schema' => (string)($schema['slug'] ?? $key), 'declaration' => $flow];
+			}
+		}
+
+		return $declared;
+
+	}//end flowsOfSchemas()
+
+	/**
+	 * Whether a flow declaration is a named flow of this app.
+	 *
+	 * @param mixed $flow The declaration.
+	 *
+	 * @return bool
+	 */
+	private static function isOwnFlow(mixed $flow): bool {
+		return is_array($flow) === true && (string)($flow['app'] ?? '') === self::FLOW_APP && (string)($flow['name'] ?? '') !== '';
+
+	}//end isOwnFlow()
 
 	/**
 	 * Bring one declared flow's published version in line, guarded.
