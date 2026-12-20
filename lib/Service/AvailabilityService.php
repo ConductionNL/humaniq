@@ -57,6 +57,13 @@ use OCA\Humaniq\Kernel\Contracts\AvailabilityServiceInterface;
 class AvailabilityService implements AvailabilityServiceInterface {
 
 	/**
+	 * The agenda entry kinds that hold a person (count as committed time).
+	 *
+	 * @var list<string>
+	 */
+	private const COMMITTING_KINDS = ['shift', 'leave', 'absent', 'booking', 'busy', 'interview', 'secondment'];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param WorkingHoursService $workingHours The contracted-hours denominator.
@@ -229,21 +236,39 @@ class AvailabilityService implements AvailabilityServiceInterface {
 
 		$spans = [];
 		foreach ($entries as $entry) {
-			if (in_array($entry['kind'], ['shift', 'leave', 'absent', 'booking', 'busy', 'interview', 'secondment'], true) === false) {
-				continue;
+			$span = $this->spanOf(entry: $entry, window: $window);
+			if ($span !== null) {
+				$spans[] = $span;
 			}
-
-			$start = strtotime((string)$entry['start']);
-			$end = strtotime((string)$entry['end']);
-			if ($start === false || $end === false || $end <= $start) {
-				continue;
-			}
-
-			$spans[] = new CommitmentSpan(start: $start, end: $end, share: $this->dayShare(entry: $entry, window: $window));
 		}
 
 		return $spans;
 	}//end spansOf()
+
+	/**
+	 * One agenda entry as a commitment span, or null when the entry does not
+	 * commit the employee (another kind) or has no positive duration.
+	 *
+	 * @param array<string, mixed> $entry  The agenda entry.
+	 * @param EmployeeWindow       $window The employee, the days and the source rows.
+	 *
+	 * @return CommitmentSpan|null
+	 *
+	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-002
+	 */
+	private function spanOf(array $entry, EmployeeWindow $window): CommitmentSpan|null {
+		if (in_array($entry['kind'], self::COMMITTING_KINDS, true) === false) {
+			return null;
+		}
+
+		$start = strtotime((string)$entry['start']);
+		$end = strtotime((string)$entry['end']);
+		if ($start === false || $end === false || $end <= $start) {
+			return null;
+		}
+
+		return new CommitmentSpan(start: $start, end: $end, share: $this->dayShare(entry: $entry, window: $window));
+	}//end spanOf()
 
 	/**
 	 * One agenda entry's hours on each working day it touches.

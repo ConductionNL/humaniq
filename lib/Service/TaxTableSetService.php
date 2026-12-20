@@ -189,12 +189,32 @@ class TaxTableSetService implements TaxTableSourceInterface {
 				continue;
 			}
 
-			if (str_starts_with((string)$key, '_') === false && is_bool($child) === false) {
-				throw new DslException('Tabellen: ' . implode('.', $here) . ' is een getal zonder bron; elk getal moet {value, source, verified} zijn.');
-			}
+			$this->bareValue(key: (string)$key, child: $child, path: $here);
 		}
 
 	}//end leaves()
+
+	/**
+	 * Refuse a bare value in the table tree: only a `_`-prefixed key (a
+	 * comment or meta field) or a flag (a boolean) may skip the
+	 * `{value, source, verified}` shape.
+	 *
+	 * @param string $key The key of the value.
+	 * @param mixed $child The value.
+	 * @param array<int, string> $path The path to it.
+	 *
+	 * @return void
+	 *
+	 * @throws DslException Naming the value.
+	 *
+	 * @spec openspec/specs/payroll-pack-and-table-updates/spec.md#REQ-PKU-001
+	 */
+	private function bareValue(string $key, mixed $child, array $path): void {
+		if (str_starts_with($key, '_') === false && is_bool($child) === false) {
+			throw new DslException('Tabellen: ' . implode('.', $path) . ' is een getal zonder bron; elk getal moet {value, source, verified} zijn.');
+		}
+
+	}//end bareValue()
 
 	/**
 	 * Check one leaf.
