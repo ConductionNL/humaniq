@@ -236,10 +236,7 @@ final class AwfTariffResolver {
 	 */
 	private static function contractBasis(array $contract): string {
 		$type = (string)($contract['type'] ?? '');
-		if ($type === 'bbl'
-			&& ($contract['bpvOvereenkomstOndertekend'] ?? false) === true
-			&& ($contract['uitzendbedingVanToepassing'] ?? false) !== true
-		) {
+		if ($type === 'bbl' && self::bblQualifies($contract) === true) {
 			return self::BASIS_BBL;
 		}
 
@@ -250,6 +247,19 @@ final class AwfTariffResolver {
 		return self::BASIS_FLEX;
 
 	}//end contractBasis()
+
+	/**
+	 * Whether a BBL contract qualifies for the low tariff: the BPV agreement is signed and no agency clause applies.
+	 *
+	 * @param array<string, mixed> $contract The EmploymentContract.
+	 *
+	 * @return bool
+	 */
+	private static function bblQualifies(array $contract): bool {
+		return ($contract['bpvOvereenkomstOndertekend'] ?? false) === true
+			&& ($contract['uitzendbedingVanToepassing'] ?? false) !== true;
+
+	}//end bblQualifies()
 
 	/**
 	 * Whether the employee is under 21 on the first day of the period and

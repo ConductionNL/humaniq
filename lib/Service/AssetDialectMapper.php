@@ -346,7 +346,7 @@ class AssetDialectMapper {
 	 */
 	private function renameStep(array $row, array $names): string {
 		[$old, $new] = $names;
-		if (array_key_exists($old, $row) === false || $row[$old] === null) {
+		if (($row[$old] ?? null) === null) {
 			// A null old-name key is an ABSENT value, not a value to
 			// migrate -- OpenRegister objects can carry a null-valued
 			// key left over from an earlier schema version that once
@@ -360,7 +360,7 @@ class AssetDialectMapper {
 			return 'absent';
 		}
 
-		if (array_key_exists($new, $row) === false || $row[$new] === null) {
+		if (($row[$new] ?? null) === null) {
 			// Plain rename: the new name is not populated yet, so writing it
 			// is real, achievable progress -- the retired key is left
 			// exactly as-is in the payload (see the next branch for why

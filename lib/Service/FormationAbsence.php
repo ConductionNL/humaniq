@@ -156,14 +156,26 @@ class FormationAbsence {
 			return 0.0;
 		}
 
+		return max(0.0, ($this->percentageOn(steps: $case['steps'], day: $day) / 100.0));
+	}//end sickFraction()
+
+	/**
+	 * The sick percentage of the last step that started on or before a day, 0 before the first.
+	 *
+	 * @param list<array{from: DateTimeImmutable, percentage: float}> $steps The case's percentage steps, oldest first.
+	 * @param DateTimeImmutable                $day   The day.
+	 *
+	 * @return float
+	 */
+	private function percentageOn(array $steps, DateTimeImmutable $day): float {
 		$percentage = 0.0;
-		foreach ($case['steps'] as $step) {
+		foreach ($steps as $step) {
 			if ($step['from'] <= $day) {
 				$percentage = $step['percentage'];
 			}
 		}
 
-		return max(0.0, ($percentage / 100.0));
-	}//end sickFraction()
+		return (float)$percentage;
+	}//end percentageOn()
 
 }//end class

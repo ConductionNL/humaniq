@@ -744,17 +744,24 @@ final class TaxTables {
 	private static function unverifiedLeaves(array $node, string $path): array {
 		$unverified = [];
 		foreach ($node as $key => $leaf) {
-			if (is_array($leaf) === false || array_key_exists('value', $leaf) === false) {
-				continue;
-			}
-
-			if (($leaf['verified'] ?? false) !== true || ($leaf['placeholder'] ?? false) === true) {
+			if (is_array($leaf) === true && array_key_exists('value', $leaf) === true && self::isUnverified($leaf) === true) {
 				$unverified[] = $path . '.' . $key;
 			}
 		}
 
 		return $unverified;
 	}//end unverifiedLeaves()
+
+	/**
+	 * Whether a value leaf is not verified yet or still a placeholder.
+	 *
+	 * @param array<string, mixed> $leaf The leaf.
+	 *
+	 * @return bool
+	 */
+	private static function isUnverified(array $leaf): bool {
+		return ($leaf['verified'] ?? false) !== true || ($leaf['placeholder'] ?? false) === true;
+	}//end isUnverified()
 
 	/**
 	 * A regime's final-levy threshold in cents and rate, or zero for a regime without one.
