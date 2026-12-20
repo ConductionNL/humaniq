@@ -95,6 +95,8 @@ browser and no DB access.
 - **THEN** it prints netto €3.081,17 (the engine anchor) and exits 0, and the register object count is
   unchanged
 
+@e2e exclude covered by tests/Unit/Command/ProformaPayslipCommandAnchorTest.php::testTheAnchorFlagsPrintTheEngineNetto (phpunit): an occ command over the real service, no screen of its own
+
 ### Requirement: The proforma surface SHALL be RBAC-gated and collapse to 404 for non-HR callers (REQ-PRO-004)
 
 `PayrollController::proforma` SHALL resolve the caller's access to the humaniq payroll register/schema
