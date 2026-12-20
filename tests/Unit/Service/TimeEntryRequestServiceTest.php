@@ -340,6 +340,54 @@ class TimeEntryRequestServiceTest extends TestCase {
 	}//end testAnIdAloneMarksTheEntry()
 
 	/**
+	 * REQ-TEC-016: a mark with an unknown status, or from a signed-in user who
+	 * is not HR, is refused before anything is read.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/time-entry-request-upsert/specs/time-entry-capture/spec.md#Requirement:-A-sync-MAY-mark-an-entry-by-its-id-alone-(REQ-TEC-016)
+	 */
+	public function testABadOrForeignMarkIsRefused(): void {
+		$this->store->expects($this->never())->method('findObjectData');
+		$this->store->expects($this->never())->method('save');
+
+		$bad = new TimeEntryRequestedEvent('integriq', ['id' => self::ENTRY_ID, 'sourceStatus' => 'gone']);
+		$this->service->book($bad);
+		$this->assertSame('invalid-request', $bad->getRefusal()['code']);
+
+		$this->signIn('bob');
+		$this->roles->method('isHr')->willReturn(false);
+		$foreign = new TimeEntryRequestedEvent('integriq', ['id' => self::ENTRY_ID, 'sourceStatus' => 'removed-in-tempo']);
+		$this->service->book($foreign);
+		$this->assertSame('not-allowed', $foreign->getRefusal()['code']);
+	}//end testABadOrForeignMarkIsRefused()
+
+	/**
+	 * REQ-TEC-013: a save the stamping listener refuses, or one that fails,
+	 * becomes a refusal of the command.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/time-entry-request-upsert/specs/time-entry-capture/spec.md#Requirement:-A-sibling-app-MAY-name-the-id-of-its-entry-to-keep-it-in-step-(REQ-TEC-013)
+	 */
+	public function testAFailedKeepInStepSaveIsRefused(): void {
+		$this->people->method('findEmployeeByUserId')->willReturn(['id' => 'emp-1']);
+		$this->store->method('findObjectData')->willReturn(null);
+		$this->store->method('save')->willReturnOnConsecutiveCalls(
+			$this->throwException(new HoursWriteRefusedException('De periode is goedgekeurd.')),
+			$this->throwException(new RuntimeException('database down'))
+		);
+
+		$locked = $this->booking(['id' => self::ENTRY_ID, 'origin' => 'migration']);
+		$this->service->book($locked);
+		$this->assertSame(['code' => 'refused', 'reason' => 'De periode is goedgekeurd.'], array_intersect_key($locked->getRefusal(), ['code' => 1, 'reason' => 1]));
+
+		$down = $this->booking(['id' => self::ENTRY_ID, 'origin' => 'migration']);
+		$this->service->book($down);
+		$this->assertSame('unavailable', $down->getRefusal()['code']);
+	}//end testAFailedKeepInStepSaveIsRefused()
+
+	/**
 	 * REQ-TEC-013: a known id is updated with the request over the stored
 	 * fields; the same request again changes nothing.
 	 *
