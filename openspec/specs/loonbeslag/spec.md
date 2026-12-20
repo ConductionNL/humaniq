@@ -94,6 +94,8 @@ that Loonbeslag's `beslagvrijeVoet`.
 - **WHEN** the RuleEngine audits it
 - **THEN** `nl-loonbeslag-beslagvrije-voet-floor` reports a violation for that Payslip
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlWageGarnishmentChecksTest.php::testNettoPayBelowTheFloorViolates and tests/Unit/Standards/Checks/NlWageGarnishmentChecksTest.php::testRealRuleEngineFiresTheFloorViolation (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
+
 ### Requirement: The beslagvrije voet SHALL be a stored input for the MVP; computing it is a named follow-up (REQ-BESLAG-003)
 
 `Loonbeslag.beslagvrijeVoet` SHALL be a required, HR-entered field trusted as the authoritative
@@ -125,6 +127,8 @@ new call sites and zero diff for this change; the deduction is entirely post-tax
 - **THEN** `loonbeslag` and `loonbeslagId` are both `null` and every other field is unchanged from
   before this change
 
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testNoActiveLoonbeslagLeavesThePayslipByteIdentical (phpunit): a pure run calculation with no screen of its own
+
 #### Scenario: Loonbeslag folds after retro-adjustment and leave-buy-sell, not before
 
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/PayrollRunServiceTest.php (testLoonbeslagFoldsAfterRetroAdjustmentAndLeaveBuySell) (phpunit)
@@ -153,11 +157,15 @@ silent doc note.
   Loonbeslag or the employee's other figures
 - **THEN** `Payslip.loonbeslag` and `nettoPay` are byte-identical to the first generation
 
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testRecalculatingALoonbeslagAffectedRunIsIdempotent (phpunit): a pure run calculation with no screen of its own
+
 #### Scenario: A second overlapping active beslag is flagged, not silently combined
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlWageGarnishmentChecksTest.php (testOverlappingActiveLoonbeslagenViolateBothWays, testRealRuleEngineFiresTheSingleActiveViolation) (phpunit)
 - **GIVEN** an employee with two `actief` Loonbeslag records whose effective ranges overlap
 - **WHEN** the RuleEngine audits the employee's garnishments
 - **THEN** `nl-loonbeslag-single-active` reports a violation naming both records
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlWageGarnishmentChecksTest.php::testOverlappingActiveLoonbeslagenViolateBothWays and tests/Unit/Standards/Checks/NlWageGarnishmentChecksTest.php::testRealRuleEngineFiresTheSingleActiveViolation (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
 
 ### Requirement: Loonbeslag SHALL be an admin/HR-only surface with a guarded settle, not a bare lifecycle button (REQ-BESLAG-006)
 
@@ -215,3 +223,5 @@ records for the same employee). `RuleAuditService::audit()` SHALL enrich its con
 - **GIVEN** a Payslip with `loonbeslagId` null
 - **WHEN** the audit runs
 - **THEN** `nl-loonbeslag-beslagvrije-voet-floor` reports no violation for it
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlWageGarnishmentChecksTest.php::testNullLoonbeslagIdIsVacuouslyCompliant (phpunit): the audit rule runs on a payslip array, no screen of its own

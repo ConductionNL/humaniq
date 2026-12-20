@@ -138,6 +138,8 @@ Availability is duck-typed per run: `OCA\DAV\CalDAV\CalDavBackend` resolvable fr
 - **WHEN** `occ humaniq:interview:sync` runs
 - **THEN** the command exits `0`, reports `skipped-no-calendar` with the unresolved principal/URI, and throws no exception
 
+@e2e exclude covered by tests/Unit/Service/InterviewCalendarServiceTest.php::testMisconfiguredCalendarUriSkipsCleanly and tests/Unit/Command/OutcomeCommandsTest.php::testCalendarSyncs (phpunit): the service ends skipped-no-calendar with nothing created, the command exits 0 on a skipped outcome, no screen of its own
+
 ### Requirement: An occ command SHALL mirror the leave-calendar sync trigger (REQ-INTV-007)
 
 An occ command SHALL mirror the leave-calendar sync trigger.
@@ -155,6 +157,8 @@ An occ command SHALL mirror the leave-calendar sync trigger.
 - **GIVEN** a configured calendar where the backend write throws for one Interview
 - **WHEN** the command runs
 - **THEN** that Interview's line shows `failed` with the error message and the command exits `1`
+
+@e2e exclude covered by tests/Unit/Service/InterviewCalendarServiceTest.php::testFailureSurfacesInTheOutcomeStatus and tests/Unit/Command/OutcomeCommandsTest.php::testCalendarSyncs (phpunit): the failed outcome carries the error message and the command exits 1, no screen of its own
 
 ### Requirement: A guarded manifest action SHALL trigger a single-Interview sync (REQ-INTV-008)
 

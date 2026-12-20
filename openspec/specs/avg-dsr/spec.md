@@ -165,6 +165,8 @@ _(Revised hrmq#99, consume-not-rebuild correction: the original design computed 
 - **WHEN** the erase executes
 - **THEN** `AvgDsrService` calls `Gdpr\DataSubjectRequestService::erase()` once for the whole subject, and the outcome's `retained` list is empty
 
+@e2e exclude covered by tests/Unit/Service/AvgDsrServiceTest.php::testNothingHeldReportsAnEmptyRetainedList (phpunit): a service over the guarded GDPR service, no screen of its own
+
 ### Requirement: Erasure SHALL always preview before any write, and execution SHALL require an explicit confirmation tied to that preview (REQ-DSR-006)
 
 `AvgDsrService::previewErasure()` SHALL perform zero writes by calling the guarded service's own `erase(..., dryRun: true)` and SHALL return the same `held`/`erased`/`failed` buckets `eraseSubject()` would produce, relabelled `retained`/`wouldErase`/`failed`. `occ humaniq:avg:erase` SHALL default to preview-only and SHALL require both `--confirm` and a `--dsr-request-id` referencing a `DsrRequest` with `status: in_behandeling` and a previously recorded preview before performing any write; `AvgDsrController::eraseConfirm()` SHALL enforce the identical precondition.
@@ -198,6 +200,8 @@ _(Revised hrmq#99: `Gdpr\DataSubjectRequestService::rectify(string $objectIdenti
 - **GIVEN** an `Employee` with a misspelled `lastName`
 - **WHEN** `occ humaniq:avg:rectify --employee E1 --as-user admin --changes '{"lastName":"Corrected"}'` runs
 - **THEN** the `Employee` object's `lastName` is updated, `DsrRequest.status` becomes `voldaan`, and `outcomeSummary` names `lastName` as changed without recording the old or new value
+
+@e2e exclude covered by tests/Unit/Service/AvgDsrServiceTest.php::testRectifyCallsGuardedRectifyWithIdentifierDirectly (phpunit): a service over the guarded GDPR service, no screen of its own
 
 #### Scenario: A failed rectification is reported, not silently dropped
 

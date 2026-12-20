@@ -71,6 +71,8 @@ No `phpStep` handler SHALL be used or added for this computation.
 - **WHEN** the run generates the payslip
 - **THEN** `thirtyPercentRulingExemption` is €1.140,00, `grossPay` is €3.800,00 (unchanged), `loonheffing` is €251,17, `arbeidskorting` is €451,58, `appliedTaxRate` is 6,61, `volksverzekeringen` is €194,27, `zvw` is €162,26, `werknemersverzekeringen` is €293,39, `vakantiegeldReserved` is €212,80, `employerCharges` is €455,65 and `nettoPay` is €3.548,83
 
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testGrantedRulingStampsExemptionAndRaisesNetto and tests/Unit/Payroll/PayrollCalculatorTest.php::testThirtyPercentRulingAnchorReproducesTheHandComputedFigures (phpunit): a pure payslip calculation with no screen of its own
+
 #### Scenario: Net pay rises, not falls, relative to the same gross without the ruling
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/PayrollRunServiceTest.php (testGrantedRulingStampsExemptionAndRaisesNetto, testNonGrantedRulingPayslipIsByteIdenticalWithNullExemption) (phpunit)
 - **GIVEN** the same €3.800,00 monthly employee, once with `thirtyPercentRulingGranted: false` (or absent) and once with the REQ-30P-003 anchor's granted ruling
@@ -78,11 +80,15 @@ No `phpStep` handler SHALL be used or added for this computation.
 - **THEN** `nettoPay` is €3.081,17 without the ruling and €3.548,83 with it — a rise, not a fall
 - **AND** the rise (€467,66) equals exactly the drop in `loonheffing` (€718,83 → €251,17)
 
+@e2e exclude covered by tests/Unit/Payroll/BalancingInvariantTest.php::testThirtyPercentRulingFixtureKeepsGrossUnchangedAndNetRises and tests/Unit/Service/PayrollRunServiceTest.php::testGrantedRulingStampsExemptionAndRaisesNetto (phpunit): a pure payslip calculation with no screen of its own
+
 #### Scenario: No granted ruling leaves the payslip unchanged
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/PayrollRunServiceTest.php (testNonGrantedRulingPayslipIsByteIdenticalWithNullExemption) and tests/Unit/Payroll/PayrollCalculatorTest.php (testNoRulingReproducesThePreExistingAnchorByteForByte) (phpunit)
 - **GIVEN** an employee with `thirtyPercentRulingGranted` absent or `false`
 - **WHEN** the run generates the payslip
 - **THEN** `thirtyPercentRulingExemption` is null and every other component is byte-identical to the pre-change shape (`thirtyPercentRulingRate` defaults to `0.0`, so `cappedRate` naturally evaluates to zero and `belastbaarLoon` equals `tvl`)
+
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testNonGrantedRulingPayslipIsByteIdenticalWithNullExemption (phpunit): a pure payslip calculation with no screen of its own
 
 #### Scenario: The WNT-aftoppingsgrens caps the exemption for a high earner
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/PayrollCalculatorTest.php (testWntAftoppingsgrensCapsTheExemptionForAHighEarner) (phpunit)
@@ -114,17 +120,23 @@ No `phpStep` handler SHALL be used or added for this computation.
 - **WHEN** the audit runs
 - **THEN** an `nl-30-regeling-looptijd-5jaar` violation is reported
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlPayrollChecksTest.php::testEndDateBeyond60MonthsIsFlagged and tests/Unit/Standards/Checks/NlPayrollChecksTest.php::testRealRuleEngineFiresTheThreeNewViolations (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
+
 #### Scenario: A tampered exemption amount fails the cap-amount check
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlPayrollChecksTest.php (testTamperedExemptionAmountViolates) (phpunit)
 - **GIVEN** the REQ-30P-003 anchor payslip with `thirtyPercentRulingExemption` hand-edited to €1.300,00 while the formula still computes €1.140,00
 - **WHEN** the audit runs
 - **THEN** an `nl-30-regeling-aftoppingsgrens-bedrag` violation is reported for that payslip
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlPayrollChecksTest.php::testTamperedExemptionAmountViolates and tests/Unit/Standards/Checks/NlPayrollChecksTest.php::testRealRuleEngineFiresTheThreeNewViolations (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
+
 #### Scenario: An uncapped-looking exemption on a high earner passes when it correctly reflects the cap
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlPayrollChecksTest.php (testCorrectlyCappedHighEarnerExemptionIsCompliant) (phpunit)
 - **GIVEN** the REQ-30P-003 high-earner scenario's payslip with `thirtyPercentRulingExemption` recorded as €6.550,00
 - **WHEN** the audit runs
 - **THEN** no `nl-30-regeling-aftoppingsgrens-bedrag` violation is reported
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlPayrollChecksTest.php::testCorrectlyCappedHighEarnerExemptionIsCompliant (phpunit): the audit rule runs on a payslip array, no screen of its own
 
 #### Scenario: A granted ruling below the general salary norm is flagged
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlPayrollChecksTest.php (testBelowGeneralSalaryNormIsFlagged) (phpunit)
@@ -143,3 +155,5 @@ No `phpStep` handler SHALL be used or added for this computation.
 - **GIVEN** an `Employee` with `thirtyPercentRulingGranted: false` (or absent) and `grossMonthlySalary: 1500.00`
 - **WHEN** the audit runs
 - **THEN** no `nl-30-regeling-looptijd-5jaar`, `nl-30-regeling-aftoppingsgrens-bedrag` or `nl-30-regeling-salarisnorm` violation is reported for that employee
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlPayrollChecksTest.php::testNonGrantedEmployeeIsVacuousForAllThreeChecks (phpunit): the audit rule runs on an employee array, no screen of its own

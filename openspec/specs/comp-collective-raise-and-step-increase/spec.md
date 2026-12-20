@@ -39,10 +39,14 @@ Rows: `ppl-bulk-mutations` (humaniq matrix).
 - **THEN** three proposed adjustments exist with proposed salaries 3876.00, 2970.24 and
   2652.00, each linked to the cycle
 
+@e2e exclude covered by tests/Unit/Service/CompCollectiveServiceTest.php::testATwoPercentRaiseProposesOnePerEmployeeInScope and tests/Unit/Service/CompCollectiveServiceTest.php::testADryRunCountsAndWritesNothing (phpunit): a service with no screen of its own
+
 #### Scenario: Running the proposal twice changes nothing
 - **GIVEN** the same cycle after the first run
 - **WHEN** the payroll officer runs the propose action again
 - **THEN** the response reports 0 created and 3 already present
+
+@e2e exclude covered by tests/Unit/Service/CompCollectiveServiceTest.php::testRunningTheProposalTwiceCreatesNothing (phpunit): a service with no screen of its own
 
 ### Requirement: Bulk approval SHALL keep separation of duties per adjustment (REQ-CRS-002)
 
@@ -63,6 +67,8 @@ Rows: `ppl-bulk-mutations` (humaniq matrix).
 - **GIVEN** the same cycle
 - **WHEN** a payroll officer who proposed none of them runs "Approve all proposed"
 - **THEN** every adjustment is `approved` with that officer as `approvedBy`
+
+@e2e exclude covered by tests/Unit/Service/CompCollectiveServiceTest.php::testASecondPersonApprovesEachThroughItsOwnTransition (phpunit): a service with no screen of its own
 
 ### Requirement: A cycle SHALL be effectuated from its page after a preview (REQ-CRS-003)
 
@@ -106,6 +112,8 @@ https://www.tenderned.nl/aankondigingen/overzicht/415705.
 - **GIVEN** an employee on the highest step of band A with a step date in 2026
 - **WHEN** the same action runs
 - **THEN** no proposal is created for that employee
+
+@e2e exclude covered by tests/Unit/Service/CompCollectiveServiceTest.php::testADueStepIsProposedAndTheTopAndNotDueAreNot (phpunit): a service with no screen of its own
 
 ### Requirement: A refusal SHALL carry a reason and the employee SHALL receive the decision (REQ-CRS-005)
 

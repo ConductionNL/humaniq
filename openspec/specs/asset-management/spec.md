@@ -76,11 +76,15 @@ This is an **audit-time** guard, and deliberately weaker than what it replaces: 
 
 #### Scenario: Lifecycle blocks writing off an issued asset
 
+@e2e exclude covered by tests/Unit/Settings/AssetLifecycleDeclarationTest.php::testAnIssuedAssetCannotBeWrittenOff (phpunit): an edge the register does not declare is a transition OpenRegister refuses, no screen of its own
+
 - GIVEN an Asset in status `issued`
 - WHEN the `writeOff` transition is attempted
 - THEN the lifecycle rejects it (`writeOff` is only reachable from `available` or `checkedIn`)
 
 #### Scenario: Returned asset can re-enter stock
+
+@e2e exclude covered by tests/Unit/Settings/AssetLifecycleDeclarationTest.php::testAReturnedAssetCanReEnterStock (phpunit): the declared edges, no screen of its own
 
 - GIVEN an Asset in status `checkedIn`
 - WHEN the `release` transition is applied
@@ -161,6 +165,8 @@ Both predicates SHALL read the renamed `issuedOn`/`returnedOn`/`issued` fields a
 
 #### Scenario: Open uitgifte on an in-stock asset flagged
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAssetChecksTest.php::testOpenAssignmentOnBeschikbaarAssetViolates (phpunit): the audit rule runs on an assignment array, no screen of its own
+
 - GIVEN the seed assignment `assetassignment-jansen-telefoon` (open, referencing the `available` telefoon)
 - WHEN the audit runs
 - THEN a `nl-asset-assignment-consistency` violation is reported for it
@@ -212,6 +218,8 @@ Pinned by `tests/Unit/Standards/Checks/NlAssetChecksTest.php` (both predicates, 
 The `ExpensesGroup` menu's `Vehicles`/`CarAssignments` children, the `Vehicles`/`VehicleDetail`/`CarAssignments`/`CarAssignmentDetail` pages, and the `Vehicle`/`CarAssignment` `deepLinks` entries are removed (their schemas no longer exist — see the modified `fleet-bijtelling` capability). Their two former URL patterns become vue-router redirects to the merged Asset/AssetAssignment detail routes (`/vehicles/:id` → `/assets/:id`, `/car-assignments/:id` → `/asset-assignments/:id`), so a stale bookmark or external link resolves instead of 404ing.
 
 #### Scenario: Manifest stays valid
+
+@e2e exclude covered by tests/validate-manifest.js (node): the npm run check:manifest gate validates the effective manifest against the app-manifest-v2 schema and exits 0
 
 - WHEN `npm run check:manifest` runs
 - THEN it exits 0
@@ -275,6 +283,8 @@ The rename in REQ-AST-001/REQ-AST-002 changed schema field names and enum values
 - THEN no further write happens for that object and it is counted as already-current (or, for a field the migration cannot reach — Scenario below — the same skip recurs identically rather than escalating)
 
 #### Scenario: An unrecognised enum value is skipped, not guessed
+
+@e2e exclude covered by tests/Unit/Service/AssetDialectMigrationServiceTest.php::testUnrecognisedCategoryIsSkippedNotWritten (phpunit): a migration service with no screen of its own
 
 - GIVEN an `Asset.category` or `Asset.status` value that matches neither the old-dialect map nor the current schema enum
 - WHEN the migration runs

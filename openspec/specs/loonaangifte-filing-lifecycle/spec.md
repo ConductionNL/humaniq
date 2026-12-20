@@ -41,6 +41,8 @@ Digipoort wire transport is explicitly out of scope.
 - **WHEN** the `verzenden` action is attempted
 - **THEN** OpenRegister rejects the transition (no `concept→verzonden` edge)
 
+@e2e exclude covered by tests/Unit/Settings/LoonaangifteFilingLifecycleDeclarationTest.php::testSendingAConceptIsRefused (phpunit): an edge the register does not declare is a transition OpenRegister refuses, no screen of its own
+
 #### Scenario: Sent filing reopened only via corrigeren
 - **GIVEN** a filing in status `verzonden`
 - **WHEN** `corrigeren` is executed
@@ -89,11 +91,15 @@ Three new check methods, each auto-discovered by the RuleEngine and jurisdiction
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** a `nl-loonaangifte-tijdvakcode` violation is reported for that object
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlWageTaxFilingChecksTest.php::testTijdvakcodeInconsistentForWrongMaandCode and tests/Unit/Standards/Checks/NlWageTaxFilingChecksTest.php::testAllThreeNewRuleIdsAreRegistered (phpunit): the audit rule runs on a filing array, no screen of its own
+
 #### Scenario: Weekend deadline is NOT extended
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlWageTaxFilingChecksTest.php (testDeadlineDerivationRejectsWeekendExtension) (phpunit)
 - **GIVEN** a filing for period `2026-01` with `deadline: 2026-03-02` (the Monday after Sat 28-02)
 - **WHEN** the audit runs
 - **THEN** a `nl-loonaangifte-deadline-derivation` violation is reported (expected `2026-02-28`)
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlWageTaxFilingChecksTest.php::testDeadlineDerivationRejectsWeekendExtension and tests/Unit/Standards/Checks/NlWageTaxFilingChecksTest.php::testAllThreeNewRuleIdsAreRegistered (phpunit): the audit rule runs on a filing array, no screen of its own
 
 #### Scenario: Overdue unfiled filing raises mandatory violation
 - **GIVEN** the seed filing for period `2026-03` in status `concept` with `deadline: 2026-04-30`
@@ -109,6 +115,8 @@ The filing pages SHALL surface lifecycle actions and deadline KPIs.
 #### Scenario: Manifest stays valid
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0
+
+@e2e exclude covered by tests/validate-manifest.js (node): the npm run check:manifest gate validates the effective manifest against the app-manifest-v2 schema and exits 0
 
 #### Scenario: Detail page drives the lifecycle
 - **GIVEN** a filing in status `concept` opened on `LoonaangifteFilingDetail`

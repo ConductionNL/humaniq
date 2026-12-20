@@ -127,6 +127,8 @@ existing enum, and write-time guard wiring remains owned by the active
 - **THEN** the service refuses (endpoint: HTTP 400 with a clear message; occ: non-zero outcome for
   that run) and no Payslip or total changes
 
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testApprovedRunRefusesRecalculationAndChangesNothing and tests/Unit/Controller/PayrollControllerGuardBranchesTest.php::testCalculateRefusesNonDraftRun (phpunit): the service refuses with nothing saved or deleted and the endpoint answers 400 without calling it, no screen of its own
+
 ### Requirement: Payslips SHALL be engine-written via ObjectService; the UI stays create-less (REQ-PCE-005)
 
 The service SHALL write PayrollRun/Payslip objects through OpenRegister's ObjectService (container

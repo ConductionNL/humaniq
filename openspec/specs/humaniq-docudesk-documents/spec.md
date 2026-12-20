@@ -132,6 +132,8 @@ Availability is duck-typed (the `PayrollGLPostService` precedent): `IAppManager:
 - **WHEN** `occ humaniq:documents:generate` processes the backlog
 - **THEN** the command exits 0 and each attempt is recorded `skipped-no-docudesk` with no exception
 
+@e2e exclude covered by tests/Unit/Service/HrDocumentServiceTest.php::testGenerateRecordsSkippedNoDocudeskWhenNotInstalled and tests/Unit/Command/DocumentsGenerateCommandTest.php (phpunit): the attempt is recorded skipped-no-docudesk and the command exits 0, no screen of its own
+
 #### Scenario: docudesk installed later
 
 @e2e exclude pure data rule: what the register stores (schema, seed, import, version), no screen of its own
@@ -165,6 +167,8 @@ At most one `GeneratedDocument` in `{pending, generated}` SHALL exist per idempo
 - **WHEN** `occ humaniq:documents:generate` runs with docudesk present
 - **THEN** exactly one new arbeidsovereenkomst is generated (the undocumented permanent one); the temporary contract is not selected
 
+@e2e exclude covered by tests/Unit/Service/HrDocumentServiceTest.php::testGenerateBacklogProcessesOnlyPermanentWrittenContractsWithoutAnActiveDocument (phpunit): a service with no screen of its own
+
 #### Scenario: Employee-level type requires --employee
 @e2e exclude covered by HrDocumentServiceTest::testGenerateBacklogRefusesANonDefaultTypeWithoutEmployee (phpunit)
 - **WHEN** `occ humaniq:documents:generate --type werkgeversverklaring` runs without `--employee`
@@ -174,6 +178,8 @@ At most one `GeneratedDocument` in `{pending, generated}` SHALL exist per idempo
 - **GIVEN** three Payslips for 2026-05 (one already documented) and two for 2026-06
 - **WHEN** `occ humaniq:documents:generate --type loonstrook --period 2026-05` runs with docudesk present
 - **THEN** exactly two new loonstroken are generated (the undocumented 2026-05 ones); the 2026-06 payslips are not selected
+
+@e2e exclude covered by tests/Unit/Service/HrDocumentServiceTest.php::testGenerateBacklogLoonstrookProcessesPayslipsLackingAnActiveDocumentNarrowedByPeriod (phpunit): a service with no screen of its own
 
 #### Scenario: Jaaropgaaf requires --year
 @e2e exclude covered by HrDocumentServiceTest::testGenerateBacklogRefusesJaaropgaafWithoutYear (phpunit)

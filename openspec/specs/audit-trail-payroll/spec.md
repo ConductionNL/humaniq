@@ -62,6 +62,8 @@ as an already-decoded PHP array, never the raw string. `fromDecoded()` (array in
 - **WHEN** the underlying `Employee.loonheffingskortingToegepast` is edited afterwards
 - **THEN** the payslip's `engineInputSnapshot` is unchanged and still reflects the value used at generation time
 
+@e2e exclude covered by tests/Unit/Service/PayrollReproduceServiceTest.php::testReproductionIsUnaffectedByALaterEmployeeEdit (phpunit): the reproduction reads only the stored snapshot and still reproduces the payslip exactly after the Employee edit, no screen of its own
+
 ### Requirement: A verifier SHALL be able to recompute a payslip from its stored snapshot and compare byte-for-byte (REQ-AUDP-002)
 
 `occ humaniq:payroll:reproduce --payslip <uuid>` SHALL load the named Payslip, refuse (non-zero exit, clear message) when `engineInputSnapshot` or `payrollRunId` is null (nothing to reproduce), otherwise resolve the referenced `PayrollRun`'s `engineVersion` to the engine artefact that produced it (the `NlEngineChecks::namesAKnownEngineArtefact()`/`PackRepository` resolution precedent), decode `engineInputSnapshot` back into a `CalculationInput`, recompute through that same artefact, and compare every D2 output component against the payslip's stored values cents-exact. A full match SHALL print a clear "reproduced" confirmation and exit `0`. Any mismatch SHALL name the first mismatching component with both the stored and recomputed values, and exit non-zero — never a silent pass. An unresolvable engine artefact (e.g. a deleted jurisdiction pack) SHALL be reported as a reproduction failure, not skipped.

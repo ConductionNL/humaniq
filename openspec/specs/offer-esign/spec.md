@@ -135,6 +135,8 @@ Neither `requestSignature()` nor `syncSignatureStatus(?string $applicationId=nul
 - **WHEN** `syncSignatureStatus()` observes the docudesk request has reached `COMPLETED`
 - **THEN** `Application.offerSigningStatus` becomes `COMPLETED` but `Application.status` remains `aanbod` — no `aannemen` transition is executed
 
+@e2e exclude covered by tests/Unit/Service/OfferEsignServiceTest.php::testSyncSignatureStatusNeverAdvancesApplicationStatusEvenOnCompleted (phpunit): a service with no screen of its own
+
 #### Scenario: Sync is read-only and CLI-safe
 - **GIVEN** `humaniq:offer:sync-signature` invoked from a genuine `occ` CLI process with no Nextcloud user session
 - **WHEN** it polls a live signing request via `getRequest()`

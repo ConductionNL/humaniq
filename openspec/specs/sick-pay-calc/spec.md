@@ -56,6 +56,8 @@ wachtdag-divide steps — never accumulated floats. `PayrollCalculator` SHALL NO
 - **THEN** `SickPayCalculator` is not invoked, the full `grossMonthlySalary` is fed to
   `PayrollCalculator`, and the payslip is byte-identical to the pre-change full-salary result
 
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceSickPayTest.php::testNoOpenCaseLeavesTheFullSalaryPathUnchanged (phpunit): a pure run calculation with no screen of its own
+
 ### Requirement: The doorbetaald loon SHALL be floored to the statutory minimum wage in year 1 (REQ-SICK-002)
 
 The calculator SHALL apply `floor = max( round(W × 70/100), (yearOne ? min(W, M) : 0) )`, where `M`
@@ -71,6 +73,8 @@ term SHALL drop out, leaving the bare 70%-of-wage floor.
 - **WHEN** `compute()` runs
 - **THEN** the raw 70% is €2.100,00, the floor raises `doorbetaaldLoon` to €2.294,40 (`229440`
   cents), `floorApplied` is true and `payableGross` is €2.294,40
+
+@e2e exclude covered by tests/Unit/Payroll/PayrollSickPayCalculatorTest.php::testFloorBindingRaisesToMinimumWage (phpunit): a pure calculator with no screen of its own
 
 #### Scenario: Year-2 sickness gets no minimum-wage floor
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/PayrollSickPayCalculatorTest.php (testYearTwoGetsNoMinimumWageFloor) (phpunit)
@@ -147,6 +151,8 @@ and `npm run check:manifest` MUST pass.
   `sickLeaveCaseId` references the case, `doorbetaaldLoon` is €2.660,00 and loonheffing/net are
   computed on €2.660,00
 
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceSickPayTest.php::testOpenCaseEmployeePayslipReflectsDoorbetaaldLoonNotFullSalary (phpunit): a pure run calculation with no screen of its own
+
 ### Requirement: A machine-checkable rule SHALL flag doorbetaald loon below the 70%/WML floor (REQ-SICK-006)
 
 `lib/Standards/rules/labour.json` SHALL add `nl-loondoorbetaling-floor` (domain labour, jurisdiction
@@ -167,12 +173,16 @@ engine constraint).
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** a mandatory `nl-loondoorbetaling-floor` violation is reported for that payslip
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAbsenceChecksTest.php::testLoondoorbetalingFloorViolatedWhenHandEditedBelowTheFloor (phpunit): the audit rule runs on a payslip array, no screen of its own
+
 #### Scenario: A correctly-floored payslip and a non-sick payslip both pass
 - **GIVEN** a freshly generated sick-pay Payslip at €2.294,40 (year-1 floor binding) and a normal
   payslip with null `sickLeaveCaseId`
 - **WHEN** the audit runs
 - **THEN** neither reports an `nl-loondoorbetaling-floor` violation (the first meets its floor, the
   second is out of scope)
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAbsenceChecksTest.php::testLoondoorbetalingFloorSatisfiedExactlyAtTheYearOneFloor and tests/Unit/Standards/Checks/NlAbsenceChecksTest.php::testLoondoorbetalingFloorVacuousOnNormalPayslip (phpunit): the audit rule runs on a payslip array, no screen of its own
 
 ### Requirement: A hand-computed golden fixture SHALL pin the calculator and idempotency SHALL be asserted (REQ-SICK-007)
 
@@ -200,3 +210,5 @@ same (period, administrationId) without `--recalculate` yields no second run and
 - **WHEN** `humaniq:payroll:run --period 2026-06` runs again without `--recalculate`
 - **THEN** no second PayrollRun and no duplicate Payslip exist, and the existing sick-pay payslip is
   unchanged
+
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceSickPayTest.php::testSecondSickPayRunWithoutRecalculateIsAnIdempotentNoOp (phpunit): a pure run calculation with no screen of its own

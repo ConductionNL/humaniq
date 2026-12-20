@@ -79,6 +79,8 @@ cost-centre lookup.
 
 #### Scenario: An impossible time span is refused
 
+@e2e exclude covered by tests/Unit/Listener/TimeEntryStampListenerTest.php::testImpossibleSpansAreRefused (phpunit): the write listener stops the event with a message, no screen of its own
+
 - **WHEN** a TimeEntry is written whose `endedAt` is not after its `startedAt`
 - **THEN** the write is refused with a structured 422 and no object is persisted
 
@@ -96,6 +98,8 @@ cost-centre lookup.
 - **THEN** it is refused with a structured error naming the missing date
 
 #### Scenario: An impossible day booking is refused
+
+@e2e exclude covered by tests/Unit/Listener/TimeEntryStampListenerTest.php::testADayBookingWithImpossibleHoursIsRefused (phpunit): the write listener stops the event naming the reason, no screen of its own
 
 - **WHEN** a TimeEntry is booked to a day with no hours, with zero or negative hours, or with
   more than 24 hours
@@ -220,6 +224,8 @@ humaniq's own migration and aggregation writes are exempt via an internal-writer
 request-scoped, never global.
 
 #### Scenario: A booking cannot be edited after submission
+
+@e2e exclude covered by tests/Unit/Listener/TimeEntryStampListenerTest.php::testLockedParentRefusesUpdateAndDelete and tests/Unit/Listener/TimeEntryStampListenerTest.php::testTheParentLockMatrix (phpunit): the write listener stops the update, no screen of its own
 
 - **GIVEN** a Timesheet in state `submitted` with an attached entry
 - **WHEN** the employee attempts to edit that entry's hours

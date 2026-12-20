@@ -98,6 +98,8 @@ The fragment `lib/Settings/register.d/hr-performance.json` SHALL declare `Perfor
 - **WHEN** the rule audit runs
 - **THEN** `nl-performance-dossiervorming` reports no violation for the object
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlPerformanceChecksTest.php::testCompleteVastgesteldReviewSatisfied (phpunit): the audit rule runs on a review array, no screen of its own
+
 #### Scenario: Vastgesteld without rating violates
 
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlPerformanceChecksTest.php (testVastgesteldWithoutRatingViolates) (phpunit)
@@ -109,6 +111,8 @@ The fragment `lib/Settings/register.d/hr-performance.json` SHALL declare `Perfor
 - **GIVEN** a PerformanceReview in status `concept`, `ingediend` or `besproken` without a rating
 - **WHEN** the rule audit runs
 - **THEN** no violation is reported (the rule only evaluates vastgesteld reviews)
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlPerformanceChecksTest.php::testConceptWithoutRatingPassesVacuously, tests/Unit/Standards/Checks/NlPerformanceChecksTest.php::testIngediendWithoutRatingPassesVacuously and tests/Unit/Standards/Checks/NlPerformanceChecksTest.php::testBesprokenWithoutRatingPassesVacuously (phpunit): the audit rule runs on a review array, no screen of its own
 
 ### Requirement: The personnel dossier SHALL anchor the review surface per ADR-001 Rule 6 (REQ-PRV-004)
 

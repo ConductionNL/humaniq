@@ -222,6 +222,8 @@ denormalization rationale in `x-notes`.
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0
 
+@e2e exclude covered by tests/validate-manifest.js (node): the npm run check:manifest gate validates the effective manifest against the app-manifest-v2 schema and exits 0
+
 ### Requirement: The Dashboard approver widgets SHALL be re-scoped to the manager's team, with a global fallback row for HR (REQ-MSS-003)
 
 On the existing `Dashboard` page (adjusted in place, not duplicated): `dash-approve-hours` and `dash-approve-expenses` SHALL change their stat `content.source.filter` from the global `{ "status": "submitted" }` to `{ "managerUserId": "@me", "status": "submitted" }`, retitle to name the team scope ("(mijn team)"), and re-route to `TeamUrengoedkeuring` / `TeamDeclaratiegoedkeuring`; a new `dash-team-approve-leave` stat (LeaveRequest, same team filter, route `TeamVerlofgoedkeuring`) SHALL complete the approver trio as a 3 × width-4 row; and a new HR fallback row of two stats (`dash-hr-approve-hours` / `dash-hr-approve-expenses`, 2 × width-6) SHALL restore exactly the two global submitted-counts the re-scope removed, routing to the existing global `TimesheetApproval` / `ExpenseApproval` pages with captions marking "alle medewerkers". No global leave widget is added here (the sibling change `verzuim-analytics-widgets` owns leave/verzuim analytics). All widgets keep the proven `stat` shape (`register`/`schema`/`metric: "count"`/token-resolved `filter`); the `@me`-scoped object-table shifts down; the page `_note` documents the round-3 re-scope and fallback rationale.

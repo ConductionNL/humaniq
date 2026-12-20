@@ -137,6 +137,8 @@ rosters.
 - **THEN** none of `nl-atw-dagelijkse-rust`, `nl-atw-max-werkdag` or `nl-atw-pauze` reports a
   violation for it
 
+@e2e exclude covered by tests/Unit/Service/RosterCheckServiceTest.php::testCompliantRosterReportsNoViolations (phpunit): the roster check runs over arrays, no screen of its own
+
 #### Scenario: Concept-roster assignments stay out of the standing audit
 - **GIVEN** a `concept` roster whose assignments would violate `nl-atw-max-werkdag`
 - **WHEN** `occ humaniq:rules:audit` runs

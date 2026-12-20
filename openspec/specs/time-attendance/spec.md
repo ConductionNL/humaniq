@@ -115,6 +115,8 @@ Pinned by `tests/Unit/Standards/Checks/NlAttendanceChecksTest.php` (15 tests —
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0
 
+@e2e exclude covered by tests/validate-manifest.js (node): the npm run check:manifest gate validates the effective manifest against the app-manifest-v2 schema and exits 0
+
 #### Scenario: No invented edges
 @e2e exclude a manifest-to-register comparison with no runtime behaviour; covered by AttendanceLifecycleActionsTest::testEveryOfferedActionIsADeclaredEdge and AttendanceLifecycleActionsTest::testSluitenIsTheCloseHeaderAction (phpunit). sluiten is offered as the Close header action (it needs clockOut and workedHours), heropenen as the lifecycle action
 - **WHEN** the manifest's `lifecycleActions.transitions` for `AttendanceRecordDetail` are compared to the `x-openregister-lifecycle` in `lib/Settings/register.d/hr-attendance.json`

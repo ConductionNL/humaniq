@@ -58,6 +58,8 @@ SHALL, when `engineVersion` is present, assert the recorded delta equals recompu
 - **THEN** a `PayrollAdjustment` is created carrying the cents-exact `delta*` fields, and the original
   Payslip and its PayrollRun are unchanged (no write occurred against them)
 
+@e2e exclude covered by tests/Unit/Service/RetroAdjustmentServiceTest.php::testComputesDeltaAgainstOriginalTaxYearAndNeverTouchesSealedOriginal (phpunit): a service writing registers objects, no screen of its own
+
 #### Scenario: A tampered delta fails the corpus self-check
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlRetroChecksTest.php (testTamperedDeltaFiresMandatoryViolationThroughRuleEngine) (phpunit)
 - **GIVEN** a computed PayrollAdjustment whose `deltaNet` was hand-edited to disagree with the
@@ -82,6 +84,8 @@ data-only. The adjustment's `engineVersion` SHALL be the loaded table id.
 - **THEN** the recompute uses `nl-2026`, the adjustment's `engineVersion` is `nl-2026`, and the delta
   reflects the 2026 schijven/kortingen
 
+@e2e exclude covered by tests/Unit/Service/RetroAdjustmentServiceTest.php::testComputesDeltaAgainstOriginalTaxYearAndNeverTouchesSealedOriginal (phpunit): a pure service with no screen of its own
+
 #### Scenario: A cross-year correction refuses when the historical table is missing
 
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/RetroAdjustmentServiceTest.php (testCrossYearCorrectionRefusesWhenHistoricalTableMissing) (phpunit)
@@ -104,6 +108,8 @@ double-counts the delta.
   runs again
 - **THEN** no second PayrollAdjustment exists and the recorded delta is unchanged
 
+@e2e exclude covered by tests/Unit/Service/RetroAdjustmentServiceTest.php::testReRunningTheSameCorrectionIsIdempotent (phpunit): a service with no screen of its own
+
 ### Requirement: The delta SHALL surface as a component of the CURRENT run, never in history (REQ-RETRO-004)
 
 `Payslip` SHALL gain a nullable `retroAdjustment` component field. When `PayrollRunService.generate()`
@@ -124,6 +130,8 @@ numeric `deltaGross` SHALL book `deltaNet + deltaLoonheffing` as its gross.
 - **THEN** the 2026-04 payslip's `retroAdjustment` carries the delta as a nabetaling and its
   `nettoPay` includes it, while the original sealed payslip is unchanged
 
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testAppliedAdjustmentFoldsIntoCurrentRunPayslip (phpunit): a pure run calculation with no screen of its own
+
 #### Scenario: An applied adjustment reaches the cost side of the journal
 @e2e exclude a run-totals and journal arithmetic assertion with no screen of its own; covered by PayrollRunServiceTest::testRetroAndLeaveFoldsReachTheCostSideOfTheJournal and ::testALargeRetroDeltaNoLongerMakesTheRunUnpostable
 - **GIVEN** an `applied` PayrollAdjustment settling into 2026-04 with `deltaGross` 250.00,
@@ -137,6 +145,8 @@ numeric `deltaGross` SHALL book `deltaNet + deltaLoonheffing` as its gross.
 - **GIVEN** a `draft` PayrollAdjustment for settlement period 2026-04
 - **WHEN** the 2026-04 draft run is generated
 - **THEN** no `retroAdjustment` component is added to that employee's payslip
+
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testDraftAdjustmentDoesNotAffectTheRun (phpunit): a pure run calculation with no screen of its own
 
 ### Requirement: Sealed originals only; a draft original SHALL recompute directly, not via an adjustment (REQ-RETRO-005)
 
@@ -193,6 +203,8 @@ check:manifest` MUST pass.
 - **GIVEN** a caller whose RBAC cannot see adjustment X (or X does not exist)
 - **WHEN** they POST `/api/payroll/adjust` with `adjustmentId: X`
 - **THEN** the response is 404 and no recompute or write occurs
+
+@e2e exclude covered by tests/Unit/Controller/PayrollControllerGuardBranchesTest.php::testAdjustUnknownOrFailingLookupIs404 (phpunit): an HTTP status on a controller whose recompute service must never be called, no screen of its own
 
 #### Scenario: The PayrollRunDetail action books a correction against the sealed run
 - **GIVEN** an approved run open on PayrollRunDetail

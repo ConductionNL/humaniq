@@ -110,12 +110,16 @@ renders English in the UI while every server-rendered string is translated, with
 
 #### Scenario: A stale browser catalogue fails the build
 
+@e2e exclude covered by tests/js/buildScripts.golden.test.mjs 'l10n-js: --check when stale' (node): the golden case exits 1, names the stale files and the npm run l10n:build command
+
 - GIVEN a key added to `l10n/nl.json` without regenerating `l10n/nl.js`
 - WHEN `npm run check:l10n-js` runs
 - THEN it MUST exit non-zero
 - AND MUST name the stale file and the command that regenerates it
 
 #### Scenario: The generated catalogue registers under the current app id
+
+@e2e exclude covered by tests/js/buildScripts.golden.test.mjs 'l10n-js: writes every catalogue' (node): the generated l10n/en.js and l10n/nl.js register under the id read from appinfo/info.xml
 
 - GIVEN `appinfo/info.xml` declares the app id
 - WHEN `npm run l10n:build` runs

@@ -247,6 +247,8 @@ registered and `src/icons.js` registers one new icon. The manifest MUST validate
 - **THEN** only `submit`/`approve`/`reject` appear in `lifecycleActions`; `settle` is reachable only
   through the "Verrekenen" `api-call` action
 
+@e2e exclude covered by tests/Unit/Manifest/LifecycleActionsMatchRegisterTest.php::testTheLeaveTransactionPageOffersNoSettleEdge and testNoPageOffersAnEdgeTheRegisterDoesNotDeclare (phpunit): the effective manifest holds submit/approve/reject only, each declared by the register with the same from and to; settle is not a lifecycle action
+
 #### Scenario: Self-service page is scoped to the current user and adds no top-level menu
 - **GIVEN** two employees each with their own `LeaveTransaction` records
 - **WHEN** one employee opens `MijnVerlofKopenVerkopen`
