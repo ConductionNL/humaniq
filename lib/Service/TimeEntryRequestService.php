@@ -153,21 +153,8 @@ class TimeEntryRequestService {
 	 */
 	public function read(TimeEntriesRequestedEvent $event): void {
 		$caller = $this->caller();
-		$readsAll = ($caller === '' || $this->roles->isHr($caller) === true || $this->roles->isPayroll($caller) === true);
-
-		$entries = [];
 		try {
-			foreach ($event->getIds() as $id) {
-				$row = $this->store->findObjectData($id, self::SLUG);
-				if ($row === null) {
-					continue;
-				}
-
-				$entry = $this->entryOf(row: $row, id: $id);
-				if ($readsAll === true || $entry['userId'] === $caller) {
-					$entries[$id] = $entry;
-				}
-			}
+			$entries = $this->readableEntries(ids: $event->getIds(), caller: $caller);
 		} catch (Throwable) {
 			$event->refuse(code: 'unavailable', reason: 'De urenboekingen konden niet worden gelezen.');
 			return;
@@ -175,6 +162,55 @@ class TimeEntryRequestService {
 
 		$event->setAnswer(['entries' => $entries]);
 	}//end read()
+
+	/**
+	 * The asked entries the caller may read, by id: all of them for HR,
+	 * payroll and the system, otherwise only the caller's own.
+	 *
+	 * @param iterable<string> $ids    The asked entry ids.
+	 * @param string           $caller The calling user, '' for the system.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function readableEntries(iterable $ids, string $caller): array {
+		$readsAll = $this->readsAll(caller: $caller);
+		$entries  = [];
+		foreach ($ids as $id) {
+			$entry = $this->storedEntry(id: $id);
+			if ($entry !== null && ($readsAll === true || $entry['userId'] === $caller)) {
+				$entries[$id] = $entry;
+			}
+		}
+
+		return $entries;
+	}//end readableEntries()
+
+	/**
+	 * The stored entry with this id, or null when it is gone.
+	 *
+	 * @param string $id The entry id.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function storedEntry(string $id): ?array {
+		$row = $this->store->findObjectData($id, self::SLUG);
+		if ($row === null) {
+			return null;
+		}
+
+		return $this->entryOf(row: $row, id: $id);
+	}//end storedEntry()
+
+	/**
+	 * Whether the caller reads every entry.
+	 *
+	 * @param string $caller The calling user, '' for the system.
+	 *
+	 * @return bool
+	 */
+	private function readsAll(string $caller): bool {
+		return ($caller === '' || $this->roles->isHr($caller) === true || $this->roles->isPayroll($caller) === true);
+	}//end readsAll()
 
 	/**
 	 * Store the booking, or answer with the entry its object already has.
