@@ -262,7 +262,20 @@ class CostRateAccess {
 			$projectIds[] = (string)($project['id'] ?? ($project['@self']['id'] ?? ''));
 		}
 
-		$projectIds = array_filter($projectIds);
+		return $this->bookedOn(employeeId: $employeeId, projectIds: array_filter($projectIds));
+	}//end worksOn()
+
+	/**
+	 * Whether the employee booked time on one of the projects.
+	 *
+	 * @param string             $employeeId The Employee object id.
+	 * @param array<int, string> $projectIds The project ids.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/employer-hourly-cost-rate/spec.md#Requirement:-A-project-manager-gets-the-derived-rate-of-the-people-on-the-project,-never-their-salary-(REQ-ECR-PM)
+	 */
+	private function bookedOn(string $employeeId, array $projectIds): bool {
 		foreach ($this->gateway->findFiltered('TimeEntry', ['employeeId' => $employeeId]) as $entry) {
 			if (in_array((string)($entry['projectId'] ?? ''), $projectIds, true) === true) {
 				return true;
@@ -270,7 +283,7 @@ class CostRateAccess {
 		}
 
 		return false;
-	}//end worksOn()
+	}//end bookedOn()
 
 	/**
 	 * The employee's contract for the period, read without the caller's field access.

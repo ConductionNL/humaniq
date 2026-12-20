@@ -146,17 +146,7 @@ class ExitInterviewService implements ExitInterviewServiceInterface {
 	 */
 	public function reasonCounts(string $today, int $months=12): array {
 		$from = (new DateTimeImmutable($today))->modify('-' . max(1, $months) . ' months')->format('Y-m-d');
-		$counts = [];
-		foreach ($this->gateway->loadAll(self::SCHEMA) as $interview) {
-			$heldOn = (string)($interview['heldOn'] ?? '');
-			$reason = (string)($interview['mainReason'] ?? '');
-			if ($reason === '' || $heldOn < $from || $heldOn > $today) {
-				continue;
-			}
-
-			$counts[$reason] = (($counts[$reason] ?? 0) + 1);
-		}
-
+		$counts = $this->countReasons(from: $from, until: $today);
 		arsort($counts);
 		$labels = $this->labels();
 		$rows = [];
@@ -166,6 +156,29 @@ class ExitInterviewService implements ExitInterviewServiceInterface {
 
 		return ['from' => $from, 'until' => $today, 'total' => array_sum($counts), 'reasons' => $rows];
 	}//end reasonCounts()
+
+	/**
+	 * How often each main reason was named in interviews held in the span.
+	 *
+	 * @param string $from  The first day, `YYYY-MM-DD`.
+	 * @param string $until The last day, `YYYY-MM-DD`.
+	 *
+	 * @return array<string, int>
+	 *
+	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-001
+	 */
+	private function countReasons(string $from, string $until): array {
+		$counts = [];
+		foreach ($this->gateway->loadAll(self::SCHEMA) as $interview) {
+			$heldOn = (string)($interview['heldOn'] ?? '');
+			$reason = (string)($interview['mainReason'] ?? '');
+			if ($reason !== '' && $heldOn >= $from && $heldOn <= $until) {
+				$counts[$reason] = (($counts[$reason] ?? 0) + 1);
+			}
+		}
+
+		return $counts;
+	}//end countReasons()
 
 	/**
 	 * Clear the person link and free text of every interview held more than
@@ -183,8 +196,7 @@ class ExitInterviewService implements ExitInterviewServiceInterface {
 		$before = (new DateTimeImmutable($today))->modify('-' . max(1, $afterDays) . ' days')->format('Y-m-d');
 		$done = [];
 		foreach ($this->gateway->loadAll(self::SCHEMA) as $interview) {
-			$heldOn = (string)($interview['heldOn'] ?? '');
-			if ($heldOn === '' || $heldOn >= $before || trim((string)($interview['anonymisedAt'] ?? '')) !== '') {
+			if (self::isAnonymiseDue(interview: $interview, before: $before) === false) {
 				continue;
 			}
 
@@ -201,6 +213,21 @@ class ExitInterviewService implements ExitInterviewServiceInterface {
 
 		return $done;
 	}//end anonymiseDue()
+
+	/**
+	 * Whether an interview was held before the day and is not anonymised yet.
+	 *
+	 * @param array<string, mixed> $interview The ExitInterview.
+	 * @param string               $before    The day, `YYYY-MM-DD`.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-002
+	 */
+	private static function isAnonymiseDue(array $interview, string $before): bool {
+		$heldOn = (string)($interview['heldOn'] ?? '');
+		return $heldOn !== '' && $heldOn < $before && trim((string)($interview['anonymisedAt'] ?? '')) === '';
+	}//end isAnonymiseDue()
 
 	/**
 	 * The department the employee is placed in on a day, or null.
