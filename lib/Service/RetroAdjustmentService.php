@@ -152,7 +152,7 @@ class RetroAdjustmentService {
 		$existing = $this->findAdjustment(correction: $correction);
 		$correction = $correction->withGross($this->grossToUse(correction: $correction, existing: $existing));
 		$gross = $correction->correctedGrossMonthlySalary;
-		if ($gross === null || $gross <= 0.0) {
+		if (self::lacksGross($gross) === true) {
 			return $this->outcome($this->idOf($existing ?? []), $correction, 'corrected-gross-required', 'Een gecorrigeerd bruto maandsalaris (--gross) is verplicht bij de eerste berekening.');
 		}
 
@@ -166,18 +166,48 @@ class RetroAdjustmentService {
 			return $this->outcome($this->idOf($existing ?? []), $correction, 'settlement-period-required', 'Kon geen concept-loonrun vinden om de correctie in te verwerken -- geef --settlement-period expliciet op.');
 		}
 
+		return $this->settleComputed(
+			correction: $correction,
+			existing: $existing,
+			delta: $delta,
+			options: ['settlementPeriod' => $resolvedSettlementPeriod, 'correctionType' => $correctionType, 'apply' => $apply]
+		);
+	}//end adjustFor()
+
+	/**
+	 * Whether the corrected gross monthly salary is missing or not positive.
+	 *
+	 * @param float|null $gross The corrected gross monthly salary.
+	 *
+	 * @return bool
+	 */
+	private static function lacksGross(?float $gross): bool {
+		return ($gross === null || $gross <= 0.0);
+	}//end lacksGross()
+
+	/**
+	 * Settle a computed correction against its settlement period.
+	 *
+	 * @param RetroCorrection           $correction The trimmed correction.
+	 * @param array<string, mixed>|null $existing   The stored adjustment, null when new.
+	 * @param array<string, mixed>      $delta      The computed delta.
+	 * @param array<string, mixed>      $options    The resolved `settlementPeriod`, the asked `correctionType` and `apply`.
+	 *
+	 * @return array<string, mixed> The outcome.
+	 */
+	private function settleComputed(RetroCorrection $correction, ?array $existing, array $delta, array $options): array {
 		return $this->settle(
 			correction: $correction,
 			computed: [
 				'existing' => $existing,
 				'delta' => $delta,
-				'settlementPeriod' => $resolvedSettlementPeriod,
+				'settlementPeriod' => $options['settlementPeriod'],
 				'settlementLine' => ($delta['deltaEuros']['net'] < 0.0) ? 'terugvordering' : 'nabetaling',
-				'correctionType' => $correctionType ?? ($existing['correctionType'] ?? null),
-				'apply' => $apply,
+				'correctionType' => $options['correctionType'] ?? ($existing['correctionType'] ?? null),
+				'apply' => $options['apply'],
 			]
 		);
-	}//end adjustFor()
+	}//end settleComputed()
 
 	/**
 	 * Why a correction cannot be computed, or null when it can.
@@ -707,22 +737,25 @@ class RetroAdjustmentService {
 
 		$latest = null;
 		foreach ($this->loadAll('PayrollRun') as $run) {
-			if ((string)($run['status'] ?? '') !== 'draft') {
-				continue;
-			}
-
-			$period = (string)($run['period'] ?? '');
-			if ($period === '') {
-				continue;
-			}
-
-			if ($latest === null || $period > $latest) {
+			$period = self::draftPeriod($run);
+			if ($period !== '' && ($latest === null || $period > $latest)) {
 				$latest = $period;
 			}
 		}
 
 		return $latest;
 	}//end resolveSettlementPeriod()
+
+	/**
+	 * The wage period of a draft run, '' for a run that is not a draft or has no period.
+	 *
+	 * @param array<string, mixed> $run The PayrollRun.
+	 *
+	 * @return string
+	 */
+	private static function draftPeriod(array $run): string {
+		return ((string)($run['status'] ?? '') === 'draft') ? (string)($run['period'] ?? '') : '';
+	}//end draftPeriod()
 
 	/**
 	 * The PayrollRun of a given (period, administrationId), any status --
