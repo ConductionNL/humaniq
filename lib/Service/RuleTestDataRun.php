@@ -253,20 +253,34 @@ final class RuleTestDataRun {
 			return null;
 		}
 
+		return self::indexByKey(rows: (is_array($rows) === true ? $rows : []), keyField: $keyField);
+
+	}//end idsByKey()
+
+	/**
+	 * The ids of loaded rows (arrays or entities) by natural-key value; rows
+	 * without a key value are left out.
+	 *
+	 * @param array<int|string, mixed> $rows     The loaded rows.
+	 * @param string                   $keyField The natural-key field.
+	 *
+	 * @return array<string, string>
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-006
+	 */
+	private static function indexByKey(array $rows, string $keyField): array {
 		$idByKey = [];
-		foreach ((is_array($rows) === true ? $rows : []) as $row) {
+		foreach ($rows as $row) {
 			$obj = is_array($row) === true ? $row : $row->jsonSerialize();
 			$keyValue = trim((string)($obj[$keyField] ?? ''));
-			if ($keyValue === '') {
-				continue;
+			if ($keyValue !== '') {
+				$idByKey[$keyValue] = (string)($obj['id'] ?? $obj['@self']['id'] ?? '');
 			}
-
-			$idByKey[$keyValue] = (string)($obj['id'] ?? $obj['@self']['id'] ?? '');
 		}
 
 		return $idByKey;
 
-	}//end idsByKey()
+	}//end indexByKey()
 
 	/**
 	 * Create the provider's sample objects for one object type when the type

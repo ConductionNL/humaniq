@@ -296,8 +296,22 @@ class AvgDsrController extends Controller {
 			return $changes;
 		}
 
+		return self::pairsMap(pairs: $changes);
+	}//end changeMap()
+
+	/**
+	 * One property to value map from a list of {field, value} pairs; [] when
+	 * a pair has no field.
+	 *
+	 * @param list<mixed> $pairs The pairs.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-R01
+	 */
+	private static function pairsMap(array $pairs): array {
 		$map = [];
-		foreach ($changes as $pair) {
+		foreach ($pairs as $pair) {
 			$field = trim((string)(is_array($pair) === true ? ($pair['field'] ?? '') : ''));
 			if ($field === '') {
 				return [];
@@ -307,7 +321,7 @@ class AvgDsrController extends Controller {
 		}
 
 		return $map;
-	}//end changeMap()
+	}//end pairsMap()
 
 	/**
 	 * Whether the current caller is a Nextcloud admin -- the gate for every

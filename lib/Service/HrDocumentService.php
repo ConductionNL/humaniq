@@ -792,23 +792,32 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	private function eligibleBacklogContracts(string|null $employeeId): array {
 		$out = [];
 		foreach ($this->loadAll(self::CONTRACT_SCHEMA) as $contract) {
-			if ((string)($contract['type'] ?? '') !== 'permanent') {
-				continue;
+			if (self::isBacklogContract(contract: $contract, employeeId: $employeeId) === true) {
+				$out[] = $contract;
 			}
-
-			if (($contract['writtenContract'] ?? false) !== true) {
-				continue;
-			}
-
-			if ($employeeId !== null && trim((string)($contract['employeeId'] ?? '')) !== $employeeId) {
-				continue;
-			}
-
-			$out[] = $contract;
 		}
 
 		return $out;
 	}//end eligibleBacklogContracts()
+
+	/**
+	 * Whether a contract is a permanent, written contract, of the employee
+	 * when one is given.
+	 *
+	 * @param array<string, mixed> $contract   The EmploymentContract.
+	 * @param string|null          $employeeId Restrict to one Employee id, or null for all.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/archive/2026-07-13-hrmq-docudesk-documents/specs/hrmq-docudesk-documents/spec.md
+	 */
+	private static function isBacklogContract(array $contract, string|null $employeeId): bool {
+		if ((string)($contract['type'] ?? '') !== 'permanent' || ($contract['writtenContract'] ?? false) !== true) {
+			return false;
+		}
+
+		return $employeeId === null || trim((string)($contract['employeeId'] ?? '')) === $employeeId;
+	}//end isBacklogContract()
 
 	/**
 	 * Resolve one Payslip by id (payslip-pdf-docudesk).

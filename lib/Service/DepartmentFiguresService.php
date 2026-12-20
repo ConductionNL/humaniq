@@ -348,12 +348,7 @@ class DepartmentFiguresService implements DepartmentFiguresServiceInterface {
 	 * @return int
 	 */
 	private function openVacancies(array $data, array $subtree): int {
-		$places = [];
-		foreach ($data['Formatieplaats'] as $place) {
-			if (in_array(trim((string)($place['orgUnitId'] ?? '')), $subtree, true) === true) {
-				$places[] = $this->membership->rowId($place);
-			}
-		}
+		$places = $this->placeIdsIn(places: $data['Formatieplaats'], subtree: $subtree);
 
 		$open = 0;
 		foreach ($data['Vacancy'] as $vacancy) {
@@ -366,6 +361,27 @@ class DepartmentFiguresService implements DepartmentFiguresServiceInterface {
 
 		return $open;
 	}//end openVacancies()
+
+	/**
+	 * The ids of the formation places on the units of a subtree.
+	 *
+	 * @param list<array<string, mixed>> $places  The Formatieplaats rows.
+	 * @param list<string>               $subtree The units.
+	 *
+	 * @return list<string>
+	 *
+	 * @spec openspec/specs/department-figures/spec.md#REQ-DPF-001
+	 */
+	private function placeIdsIn(array $places, array $subtree): array {
+		$ids = [];
+		foreach ($places as $place) {
+			if (in_array(trim((string)($place['orgUnitId'] ?? '')), $subtree, true) === true) {
+				$ids[] = $this->membership->rowId($place);
+			}
+		}
+
+		return $ids;
+	}//end placeIdsIn()
 
 	/**
 	 * A unit's name.

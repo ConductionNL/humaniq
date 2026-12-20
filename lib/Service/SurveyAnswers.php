@@ -55,7 +55,7 @@ class SurveyAnswers {
 	public function clean(array $questions, array $answers): array {
 		$out = ['answers' => [], 'missing' => []];
 		foreach ($questions as $question) {
-			if (is_array($question) === false || trim((string)($question['key'] ?? '')) === '') {
+			if (self::isKeyed(question: $question) === false) {
 				continue;
 			}
 
@@ -70,6 +70,19 @@ class SurveyAnswers {
 
 		return $out;
 	}//end clean()
+
+	/**
+	 * Whether a question is a question with a non-blank key.
+	 *
+	 * @param mixed $question The question.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/engagement-surveys/spec.md#REQ-SRV-002
+	 */
+	private static function isKeyed(mixed $question): bool {
+		return is_array($question) === true && trim((string)($question['key'] ?? '')) !== '';
+	}//end isKeyed()
 
 	/**
 	 * The answer when it is valid for the question, else null.
