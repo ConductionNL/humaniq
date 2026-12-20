@@ -220,11 +220,23 @@ final class LeaveApprovalStepGuard implements LifecycleTransitionGuardInterface 
 			return true;
 		}
 
+		return $this->aboveHrThreshold(type: $type, object: $object);
+	}//end needsHr()
+
+	/**
+	 * Whether the request's hours exceed the type's HR-approval threshold.
+	 *
+	 * @param array<string, mixed> $type   The leave type.
+	 * @param array<string, mixed> $object The leave request.
+	 *
+	 * @return bool
+	 */
+	private function aboveHrThreshold(array $type, array $object): bool {
 		$above = ($type['hrApprovalAboveHours'] ?? null);
 		$hours = ($object['hours'] ?? null);
 
 		return is_numeric($above) === true && is_numeric($hours) === true && (float)$hours > (float)$above;
-	}//end needsHr()
+	}//end aboveHrThreshold()
 
 	/**
 	 * Who approved this request at the manager step.
