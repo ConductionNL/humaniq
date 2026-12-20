@@ -565,17 +565,28 @@ class OfferEsignService implements OfferEsignServiceInterface {
 
 		$targets = [];
 		foreach ($this->applications->loadAll() as $application) {
-			$requestId = trim((string)($application['offerSigningRequestId'] ?? ''));
-			$signingStatus = (string)($application['offerSigningStatus'] ?? '');
-			if ($requestId === '' || in_array($signingStatus, self::ACTIVE_SIGNING_STATUSES, true) === false) {
-				continue;
+			if (self::awaitsSignature(application: $application) === true) {
+				$targets[] = $application;
 			}
-
-			$targets[] = $application;
 		}
 
 		return $targets;
 	}//end resolveSyncTargets()
+
+	/**
+	 * Whether an Application has a signing request that is still active.
+	 *
+	 * @param array<string, mixed> $application The Application.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/offer-esign/spec.md
+	 */
+	private static function awaitsSignature(array $application): bool {
+		$requestId = trim((string)($application['offerSigningRequestId'] ?? ''));
+		$signingStatus = (string)($application['offerSigningStatus'] ?? '');
+		return $requestId !== '' && in_array($signingStatus, self::ACTIVE_SIGNING_STATUSES, true) === true;
+	}//end awaitsSignature()
 
 	/**
 	 * Poll one Application's signing request and reflect its status.

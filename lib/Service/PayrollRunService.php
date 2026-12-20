@@ -1267,15 +1267,31 @@ class PayrollRunService implements PayrollRunServiceInterface {
 			$this->hoursPay->stamp(timesheets: $state['hours']['timesheets'], paid: $state['paidTimesheets'], runId: $state['runId'], period: $state['period']);
 		}
 
-		if ($this->expenses !== null && $state['expenseInputs'] !== null) {
-			$this->expenses->stampClaims(expenses: $state['expenseInputs']['expenses'], paidIds: $state['paidClaimIds'], runId: $state['runId'], period: $state['period']);
-			$this->expenses->writeWkr(inputs: $state['expenseInputs'], rows: $state['wkrRows'], administrationId: $state['administrationId']);
-		}
+		$this->stampPaidClaims(state: $state);
 
 		if ($this->reservations !== null && $state['reservationInputs'] !== null) {
 			$this->reservations->write(inputs: $state['reservationInputs'], paid: $state['reservationPaid']);
 		}
 	}//end stampPaidSources()
+
+	/**
+	 * Stamp the claims this run paid and write their WKR rows, when the run
+	 * folded expenses.
+	 *
+	 * @param array<string, mixed> $state The run state after every employee.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/payroll-expenses-and-allowances/spec.md#REQ-PEA-001
+	 */
+	private function stampPaidClaims(array $state): void {
+		if ($this->expenses === null || $state['expenseInputs'] === null) {
+			return;
+		}
+
+		$this->expenses->stampClaims(expenses: $state['expenseInputs']['expenses'], paidIds: $state['paidClaimIds'], runId: $state['runId'], period: $state['period']);
+		$this->expenses->writeWkr(inputs: $state['expenseInputs'], rows: $state['wkrRows'], administrationId: $state['administrationId']);
+	}//end stampPaidClaims()
 
 	/**
 	 * Save the run's roll-up and stamps.
@@ -2129,7 +2145,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 		}
 
 		foreach ($this->loadAll('Payslip') as $payslip) {
-			if ((string)($payslip['payrollRunId'] ?? '') !== $runId || trim((string)($payslip['benefitEntitlementId'] ?? '')) !== '') {
+			if (self::isEnginePayslipOf(payslip: $payslip, runId: $runId) === false) {
 				continue;
 			}
 
@@ -2141,6 +2157,21 @@ class PayrollRunService implements PayrollRunServiceInterface {
 
 		return $out;
 	}//end enginePayslipsByEmployeeId()
+
+	/**
+	 * Whether a payslip is an engine salary payslip of this run (not a
+	 * benefit payslip, which is keyed by its entitlement).
+	 *
+	 * @param array<string, mixed> $payslip The payslip.
+	 * @param string               $runId   The PayrollRun id.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-003
+	 */
+	private static function isEnginePayslipOf(array $payslip, string $runId): bool {
+		return (string)($payslip['payrollRunId'] ?? '') === $runId && trim((string)($payslip['benefitEntitlementId'] ?? '')) === '';
+	}//end isEnginePayslipOf()
 
 	/**
 	 * This run's existing benefit payslips, keyed by their benefit

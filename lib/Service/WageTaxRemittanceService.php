@@ -105,19 +105,31 @@ class WageTaxRemittanceService implements WageTaxRemittanceServiceInterface {
 	public function processPayableRuns(string|null $period=null): array {
 		$outcomes = [];
 		foreach ($this->rowsOf(schema: 'PayrollRun') as $run) {
-			if (in_array((string)($run['status'] ?? ''), self::PAYABLE_RUN_STATUSES, true) === false) {
-				continue;
+			if (self::isPayableIn(run: $run, period: $period) === true) {
+				$outcomes[] = $this->processRun(run: $run);
 			}
-
-			if ($period !== null && $period !== '' && (string)($run['period'] ?? '') !== $period) {
-				continue;
-			}
-
-			$outcomes[] = $this->processRun(run: $run);
 		}
 
 		return $outcomes;
 	}//end processPayableRuns()
+
+	/**
+	 * Whether a run is payable and, when a period is given, of that period.
+	 *
+	 * @param array<string, mixed> $run    The PayrollRun.
+	 * @param string|null          $period The wage period (YYYY-MM), or null/'' for all.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/payroll-wage-tax-remittance-shillinq/spec.md#REQ-PWR-001
+	 */
+	private static function isPayableIn(array $run, string|null $period): bool {
+		if (in_array((string)($run['status'] ?? ''), self::PAYABLE_RUN_STATUSES, true) === false) {
+			return false;
+		}
+
+		return $period === null || $period === '' || (string)($run['period'] ?? '') === $period;
+	}//end isPayableIn()
 
 	/**
 	 * Hand off the confirmed return of one payable run.
