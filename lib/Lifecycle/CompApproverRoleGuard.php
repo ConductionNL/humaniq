@@ -100,6 +100,36 @@ class CompApproverRoleGuard implements LifecycleGuardInterface {
 	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-004
 	 */
 	private function roleDecision(array $object, string $userId): GuardResult {
+		$context = $this->approvalContext($object);
+		if ($context instanceof GuardResult) {
+			return $context;
+		}
+
+		$kind = $this->rules->guardingKind(self::SALARY_FIELD, $context['rules']);
+		if ($kind === null) {
+			return GuardResult::allow();
+		}
+
+		$approverRole = (string)$context['rules'][$kind]['approverRole'];
+		$decision = $this->role->check(self::roleSubject($object, ['approverRole' => $approverRole, 'administrationId' => $context['administrationId']]), 'approve', $userId);
+		if ($decision->isAllowed() === true) {
+			return $decision;
+		}
+
+		return GuardResult::deny(self::refusal($kind, $approverRole));
+	}//end roleDecision()
+
+	/**
+	 * The employee's administration and its approval rules, or the refusal
+	 * when either cannot be read.
+	 *
+	 * @param array<string, mixed> $object The CompAdjustment.
+	 *
+	 * @return array{administrationId: string, rules: array<string, mixed>}|GuardResult
+	 *
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-004
+	 */
+	private function approvalContext(array $object): array|GuardResult {
 		$employeeId = trim((string)($object['employeeId'] ?? ''));
 		try {
 			$employee = $employeeId === '' ? null : $this->records->findObjectData($employeeId, 'Employee');
@@ -108,37 +138,47 @@ class CompApproverRoleGuard implements LifecycleGuardInterface {
 			}
 
 			$administrationId = (string)($employee['administrationId'] ?? '');
-			$rules = $this->rules->forAdministration($administrationId);
+			return ['administrationId' => $administrationId, 'rules' => $this->rules->forAdministration($administrationId)];
 		} catch (\Throwable $e) {
 			return GuardResult::deny('De goedkeuringsregels voor salariswijzigingen konden niet worden gelezen; goedkeuren is geweigerd. Probeer het later opnieuw.');
 		}
+	}//end approvalContext()
 
-		$kind = $this->rules->guardingKind(self::SALARY_FIELD, $rules);
-		if ($kind === null) {
-			return GuardResult::allow();
-		}
+	/**
+	 * The subject the role check reads: who must approve, in which
+	 * administration, and the adjustment's manager, employee and proposer.
+	 *
+	 * @param array<string, mixed>                                  $object The CompAdjustment.
+	 * @param array{approverRole: string, administrationId: string} $rule   The approver role and the administration.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-004
+	 */
+	private static function roleSubject(array $object, array $rule): array {
+		return $rule + [
+			'managerUserId' => $object['managerUserId'] ?? null,
+			'userId' => $object['employeeUserId'] ?? null,
+			'requestedBy' => $object['proposedBy'] ?? null,
+		];
+	}//end roleSubject()
 
-		$approverRole = (string)$rules[$kind]['approverRole'];
-		$decision = $this->role->check(
-			[
-				'approverRole' => $approverRole,
-				'administrationId' => $administrationId,
-				'managerUserId' => $object['managerUserId'] ?? null,
-				'userId' => $object['employeeUserId'] ?? null,
-				'requestedBy' => $object['proposedBy'] ?? null,
-			],
-			'approve',
-			$userId
-		);
-		if ($decision->isAllowed() === true) {
-			return $decision;
-		}
-
+	/**
+	 * Why the caller may not approve a change of this kind.
+	 *
+	 * @param string $kind         The guarded change kind.
+	 * @param string $approverRole The role that approves it.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-004
+	 */
+	private static function refusal(string $kind, string $approverRole): string {
 		if ($approverRole === 'manager') {
-			return GuardResult::deny(sprintf('Een wijziging van %s wordt goedgekeurd door de leidinggevende van deze medewerker.', $kind));
+			return sprintf('Een wijziging van %s wordt goedgekeurd door de leidinggevende van deze medewerker.', $kind);
 		}
 
-		return GuardResult::deny(sprintf('Een wijziging van %s moet worden goedgekeurd door iemand met de rol %s in deze administratie.', $kind, $approverRole));
-	}//end roleDecision()
+		return sprintf('Een wijziging van %s moet worden goedgekeurd door iemand met de rol %s in deze administratie.', $kind, $approverRole);
+	}//end refusal()
 
 }//end class
