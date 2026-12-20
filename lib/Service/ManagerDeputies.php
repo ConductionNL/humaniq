@@ -139,7 +139,7 @@ class ManagerDeputies implements ManagerDeputiesInterface {
 
 		$manager = $this->orgManagers[$employeeId];
 
-		return ($manager === null || $manager === '') ? [] : [$manager];
+		return ((string)$manager === '') ? [] : [$manager];
 	}//end managersOf()
 
 	/**

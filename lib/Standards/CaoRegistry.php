@@ -402,6 +402,17 @@ final class CaoRegistry {
 			return false;
 		}
 
+		return self::leavesWellFormed($decoded);
+	}//end isWellFormed()
+
+	/**
+	 * Whether every leaf group of a decoded CAO is a well-formed leaf.
+	 *
+	 * @param array<string, mixed> $decoded The decoded CAO file.
+	 *
+	 * @return bool
+	 */
+	private static function leavesWellFormed(array $decoded): bool {
 		foreach (self::LEAF_GROUPS as $group) {
 			if (self::isLeaf(leaf: $decoded[$group]) === false) {
 				return false;
@@ -409,7 +420,7 @@ final class CaoRegistry {
 		}
 
 		return true;
-	}//end isWellFormed()
+	}//end leavesWellFormed()
 
 	/**
 	 * Whether a decoded CAO carries every required top-level key (a null value counts).
