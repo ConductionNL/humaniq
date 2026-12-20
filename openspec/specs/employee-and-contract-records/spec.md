@@ -173,6 +173,7 @@ Rows: `ppl-custom-fields` (humaniq matrix). Board: `humaniq/HuEmployee`, card Ei
 @e2e exclude An app update cannot run inside an e2e session. ConductionNL/openregister tests/Unit/Service/Configuration/ImportHandlerKeepsAddedPropertyTest.php (openregister#10564) imports, adds a property, imports the update and reads the property back.
 
 #### Scenario: Only an administrator sees the manage link
+@e2e exclude covered by tests/Unit/Manifest/EmployeeCustomFieldsManifestTest.php::testManageFieldsIsAnAdministratorOnlyLinkToTheSchemas (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
 - **GIVEN** an HR adviser who is not an administrator
 - **WHEN** they open an employee page
 - **THEN** the Eigen velden card shows no Velden beheren link

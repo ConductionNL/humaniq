@@ -82,6 +82,7 @@ when the kind has no approver, waiting otherwise.
 Rows: `ess-edit-details` (humaniq matrix).
 
 #### Scenario: An address change applies at once
+@e2e exclude covered by tests/Unit/Listener/EmployeeChangeRequestFlowTest.php::testAnAddressChangeAppliesAtOnce (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
 - **GIVEN** the rule for `adres` names no approver
 - **WHEN** an employee enters a new street, postcode and city on `MijnGegevens`
 - **THEN** their record shows the new address immediately, and the applied request is on

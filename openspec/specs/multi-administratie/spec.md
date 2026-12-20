@@ -240,6 +240,7 @@ vocabulary paired between producer and consumer, dispatched by literal name and
 not by slug.
 
 #### Scenario: Every mapped rename reaches every descriptor
+@e2e exclude covered by tests/Unit/Repair/MigrateSchemaSlugTest.php::testEveryMappedRenameReachesTheDescriptorsAndTheRegister (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
 
 - **WHEN** the slug map is compared against the descriptors and the register list
 - **THEN** each new slug is declared and listed, and no old slug remains.

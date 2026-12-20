@@ -172,6 +172,7 @@ Invariant: at most one `PayrollGLPost` in `{pending, posted}` per `payrollRunId`
 - **THEN** the stale GL post ends `failed` with the refusal and the journal number, the run keeps `status: approved`, and later passes refuse again instead of reading the run as already posted
 
 #### Scenario: Another run with the same journal number
+@e2e exclude covered by tests/Unit/Service/ShillinqHandoffConcurrencyTest.php::testARecordOfAnotherRunWithTheSameNumberIsADuplicateRun and tests/Unit/Service/ShillinqHandoffConcurrencyTest.php::testAStaleClaimOfAnotherRunWithTheSameNumberIsSuperseded (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
 - **GIVEN** a `posted` or fresh `pending` GL post of another PayrollRun with the same journal number
 - **WHEN** posting this run is attempted
 - **THEN** its claim is withdrawn as `failed` with a message that starts with "Duplicate run", and nothing reaches shillinq; a stale `pending` GL post of another run with that number is a crash left behind, is marked `failed` and does not block the run

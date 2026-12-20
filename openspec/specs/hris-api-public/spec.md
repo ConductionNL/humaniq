@@ -77,6 +77,7 @@ humaniq's documentation SHALL describe Nextcloud app passwords (Settings › Per
 @e2e exclude covered by tests/Unit/Settings/HrisApiPublicDeclarationTest.php::testACatalogRecordValidatesAndDefaultsToActief (phpunit): a declaration or documentation check, no browser needed
 
 #### Scenario: The catalog does not gate the underlying API
+@e2e exclude covered by tests/Unit/Settings/HrisApiPublicDeclarationTest.php::testTheCatalogDoesNotGateTheApi (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
 - **GIVEN** an `IntegrationAccount` with `status: ingetrokken` (revoked) and `grantedSchemas: ["Vacancy"]`
 - **WHEN** the associated Nextcloud account's app password is still active and RBAC-granted at the OpenRegister level
 - **THEN** `GET /api/objects/humaniq/Vacancy` still succeeds for that account — the `IntegrationAccount` record alone changes nothing about actual access; revoking access requires revoking the app password and/or the RBAC grant, a fact the schema's description states

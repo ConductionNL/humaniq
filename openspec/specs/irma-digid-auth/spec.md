@@ -42,6 +42,7 @@ humaniq's documentation SHALL name `user_saml` (SAML 2.0 — the transport for D
 humaniq SHALL NOT introduce a mid-session assurance-level, step-up, or re-authentication mechanism (as the obsolete draft's `AuthenticationContext`/`Session.assuranceLevel` design proposed) unless both of the following hold at proposal time: (a) a genuine humaniq self-service action exists that writes a sensitive field (e.g. an employee-editable bank-details or BSN field) rather than merely reading one, and (b) a concrete, verified mechanism exists by which `user_saml` or `user_oidc` exposes an assurance/LoA signal that humaniq could read for the authenticated session. As of this change, condition (a) is false — `mijn-hr-self-service`'s `MijnLoonstroken` page is read-only and `Employee.iban`/`tenaamstelling` (`payroll-sepa-netpay-shillinq`) have no self-service edit surface — and condition (b) has not been verified.
 
 #### Scenario: No step-up schema or session model exists in the diff
+@e2e exclude covered by tests/Unit/Settings/AuthenticationPlatformLayerTest.php::testNoStepUpSchemaExists (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
 - **GIVEN** this change's full diff
 - **WHEN** it is searched for any schema, service, or manifest change implementing assurance-level tracking or step-up flows
 - **THEN** none exists

@@ -62,6 +62,7 @@ For each employee, `lib/Service/PayrollRunService.php::generate()` SHALL resolve
 A referenced `Asset` whose `category` is not `vehicle`, or whose `listPrice` is not numeric (the pre-existing "dangling/missing reference" defensive posture, now also covering "wrong category"), SHALL yield `monthlyBijtellingCents = 0` — no new category-branch is required in the arithmetic itself, since a non-vehicle `Asset` never carries a numeric `listPrice` (REQ-AST-001's conditional-required block guarantees this) and the existing `is_numeric()` guard already degrades that to zero.
 
 #### Scenario: The bijtelling-anchor case reproduces the hand-computed figures (design.md D4)
+@e2e exclude covered by tests/Unit/Payroll/PayrollCalculatorTest.php::testBijtellingAnchorCaseReproducesTheHandComputedFigures (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
 
 - GIVEN an employee earning €3.800,00 monthly (wit, korting applied, below AOW, Awf low, Aof laag, Whk 1,52%) with an open `AssetAssignment` referencing an `Asset` of `category: "vehicle"`, `listPrice` €45.000,00 and `companyCarTaxCategory: "standard"`, `employeeContribution` €325,00, covering the period, and the `nl-2026` tables
 - WHEN the run generates the payslip
@@ -82,6 +83,7 @@ A referenced `Asset` whose `category` is not `vehicle`, or whose `listPrice` is 
 - THEN `bijtelling` is null (the non-numeric `listPrice` on the laptop Asset degrades the calculation to zero, then to null per the existing null-when-no-eligible-assignment posture) and `grossPay`/`nettoPay` are unaffected — a laptop uitgifte never contributes a company-car tax addition
 
 #### Scenario: A large eigen bijdrage floors the bijtelling at zero, never negative
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testLargeEigenBijdrageFloorsTheBijtellingAtZero (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
 
 - GIVEN an `AssetAssignment` whose `employeeContribution` exceeds the computed `base/12`
 - WHEN the bijtelling is computed

@@ -16,6 +16,7 @@ approved requests, so recomputing twice gives the same result.
 Rows: `lve-year-end`, `lve-expiry` (humaniq matrix).
 
 #### Scenario: Last year's hours go first
+@e2e exclude covered by tests/Unit/Service/LeaveBalanceProjectionServiceTest.php::testLastYearsHoursGoFirst (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
 - **GIVEN** an employee with 16 unused statutory hours on last year's balance and a fresh
   balance this year
 - **WHEN** a manager approves a 24-hour request for February

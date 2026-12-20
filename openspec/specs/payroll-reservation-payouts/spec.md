@@ -24,6 +24,7 @@ reason.
 Rows: `pay-holiday-allowance` (humaniq matrix).
 
 #### Scenario: The May holiday allowance is taxed at the special rate
+@e2e exclude covered by tests/Unit/Payroll/SpecialPaymentCalculationTest.php::testTheMayHolidayAllowanceIsTaxedAtTheSpecialRate (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
 - **GIVEN** an employee paid 3800.00 a month for all of 2025 and a holiday allowance of
   3648.00 to pay in May 2026
 - **WHEN** a payroll officer calculates the 2026-05 run

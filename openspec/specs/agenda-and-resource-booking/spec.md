@@ -221,6 +221,7 @@ that ground. A resource's agenda SHALL stay open to every signed-in user.
 - **THEN** the answer is still 403
 
 #### Scenario: A member sees the unit with only their own interviews
+@e2e exclude covered by tests/Unit/Controller/AgendaReadAccessTest.php::testAMemberSeesTheUnitAgendaWithOnlyTheirOwnInterviewsAndHours (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
 - **WHEN** Bram reads the agenda of the unit he and Anna are placed in
 - **THEN** he sees his own interview and secondment hours
 - **AND** he sees Anna's other entries without her interview or hours per week

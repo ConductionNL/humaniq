@@ -83,6 +83,7 @@ say why. HR SHALL be able to overwrite the amount afterwards.
 Rows: `ppl-transition-payment` (humaniq matrix).
 
 #### Scenario: Seven years of service
+@e2e exclude covered by tests/Unit/Service/TransitionPaymentCalculatorTest.php::testSevenYearsOfService (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
 - **GIVEN** a case with reason `opzegging-werkgever` for an employee whose contract chain
   started seven years before `lastWorkingDay`, with a monthly wage including holiday
   allowance of 4,320 euros

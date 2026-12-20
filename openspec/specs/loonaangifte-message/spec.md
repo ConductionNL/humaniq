@@ -25,6 +25,7 @@ Rows: `fil-wage-tax-return` (humaniq matrix).
 @e2e exclude the message is rendered and validated server-side; covered by LoonaangifteMessageServiceTest::testAnApprovedRunRendersAValidMessage, ::testTheMessageMatchesTheGoldenFile and LoonaangifteMessageGuardTest::testAMissingBsnKeepsTheFilingInConcept
 
 #### Scenario: A draft run is not filed
+@e2e exclude covered by tests/Unit/Service/LoonaangifteMessageServiceTest.php::testADraftRunIsNotFiled (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
 - **GIVEN** only a draft run for the period
 - **WHEN** the payroll officer makes the message and then makes the filing ready
 - **THEN** no message is made, the filing lists that the run is not approved, and the transition

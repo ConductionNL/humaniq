@@ -94,6 +94,7 @@ A new `hr-pension` fragment SHALL define the `PensionFiling` schema.
 @e2e exclude covered by tests/Unit/Lifecycle/PensionMessageGuardTest.php::testEveryEmployeeReportableAllowsTheCheck (phpunit): a declaration or lifecycle guard asserted without a browser
 
 #### Scenario: Dangling reference fails closed
+@e2e exclude covered by tests/Unit/Lifecycle/PayrollRunApprovedGuardTest.php::testDanglingReferenceDenies and tests/Unit/Settings/PensionFilingDeclarationTest.php::testControlerenIsGuarded (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
 - **GIVEN** a filing whose `payrollRunId` matches no PayrollRun in the register
 - **WHEN** `controleren` is attempted
 - **THEN** the guard denies the transition
