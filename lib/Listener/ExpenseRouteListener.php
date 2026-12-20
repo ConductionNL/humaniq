@@ -105,13 +105,28 @@ class ExpenseRouteListener implements IEventListener {
 			return;
 		}
 
-		$route = (string)($claim['reimbursementRoute'] ?? '');
-		if ($route !== '' || (string)($claim['status'] ?? '') !== 'approved' || (string)($old['status'] ?? '') === 'approved') {
+		if (self::isNewlyApprovedWithoutRoute(claim: $claim, old: $old) === false) {
 			return;
 		}
 
 		$event->setModifiedData(array_merge($event->getModifiedData(), ['reimbursementRoute' => (self::isTaxable(claim: $claim) === true ? 'direct' : $this->settings->getExpenseReimbursementRoute())]));
 	}//end judge()
+
+	/**
+	 * Whether this save approves a claim that has no reimbursement route yet.
+	 *
+	 * @param array<string, mixed> $claim The claim as it will be saved.
+	 * @param array<string, mixed> $old   The claim before, or none.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/payroll-expenses-and-allowances/spec.md#REQ-PEA-001
+	 */
+	private static function isNewlyApprovedWithoutRoute(array $claim, array $old): bool {
+		return (string)($claim['reimbursementRoute'] ?? '') === ''
+			&& (string)($claim['status'] ?? '') === 'approved'
+			&& (string)($old['status'] ?? '') !== 'approved';
+	}//end isNewlyApprovedWithoutRoute()
 
 	/**
 	 * Why the save is refused, or null.
