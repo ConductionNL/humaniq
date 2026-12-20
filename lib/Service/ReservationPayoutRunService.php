@@ -89,6 +89,13 @@ class ReservationPayoutRunService {
 	private readonly IkbSpendFold $ikb;
 
 	/**
+	 * The holiday-allowance and end-of-year reserve lines.
+	 *
+	 * @var ReserveLines
+	 */
+	private readonly ReserveLines $reserveLines;
+
+	/**
 	 * @param RecordStoreInterface     $records The register rows.
 	 * @param InternalWriteMarker      $marker  Marks the run's writes as humaniq's own.
 	 * @param ReservationPayoutService $math    The annual wage and open-balance arithmetic.
@@ -102,6 +109,7 @@ class ReservationPayoutRunService {
 	) {
 		$this->rates = new AllowanceRateResolver();
 		$this->ikb = new IkbSpendFold();
+		$this->reserveLines = new ReserveLines(math: $this->math);
 	}//end __construct()
 
 	/**
@@ -178,7 +186,7 @@ class ReservationPayoutRunService {
 	 */
 	private function withIkbInputs(array $inputs, string $period): array {
 		foreach ($this->rows('IkbSpendRequest') as $request) {
-			if ((string)($request['status'] ?? '') === 'approved' && (string)($request['settlementPeriod'] ?? '') === $period) {
+			if (self::settlesIn(request: $request, period: $period) === true) {
 				$inputs['requests'][(string)($request['employeeId'] ?? '')][] = $request;
 			}
 		}
@@ -191,15 +199,43 @@ class ReservationPayoutRunService {
 			$inputs['goals'][self::idOf(row: $goal)] = $goal;
 		}
 
-		foreach ($this->rows('WkrDeclaration') as $row) {
-			$reference = (string)($row['sourceReference'] ?? '');
-			if (str_starts_with($reference, 'ikb:') === true) {
-				$inputs['wkrByReference'][$reference] = self::idOf(row: $row);
-			}
-		}
+		$inputs['wkrByReference'] = $this->ikbWkrIds();
 
 		return $inputs;
 	}//end withIkbInputs()
+
+	/**
+	 * Whether a spend request is approved and settles in the period.
+	 *
+	 * @param array<string, mixed> $request The IkbSpendRequest.
+	 * @param string               $period  The run's period (`YYYY-MM`).
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-individual-choice-budget-shall-accrue-and-be-spent-by-approved-request-req-rsp-004
+	 */
+	private static function settlesIn(array $request, string $period): bool {
+		return (string)($request['status'] ?? '') === 'approved' && (string)($request['settlementPeriod'] ?? '') === $period;
+	}//end settlesIn()
+
+	/**
+	 * The ids of the WKR rows an IKB payout wrote, by their `ikb:` source reference.
+	 *
+	 * @return array<string, string>
+	 *
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-individual-choice-budget-shall-accrue-and-be-spent-by-approved-request-req-rsp-004
+	 */
+	private function ikbWkrIds(): array {
+		$ids = [];
+		foreach ($this->rows('WkrDeclaration') as $row) {
+			$reference = (string)($row['sourceReference'] ?? '');
+			if (str_starts_with($reference, 'ikb:') === true) {
+				$ids[$reference] = self::idOf(row: $row);
+			}
+		}
+
+		return $ids;
+	}//end ikbWkrIds()
 
 
 	/**
@@ -242,7 +278,7 @@ class ReservationPayoutRunService {
 			ReservationPayoutService::KIND_END_OF_YEAR => (int)round($grossCents * $endOfYearRate / 100),
 		];
 		foreach ($reserves as $kind => $currentCents) {
-			$line = $this->reserveLine(kind: $kind, due: ['schedule' => $inputs['schedule'], 'period' => $period, 'leaving' => $leaving, 'history' => ['payslips' => $payslips, 'payouts' => $payouts], 'currentCents' => $currentCents]);
+			$line = $this->reserveLines->reserveLine(kind: $kind, due: ['schedule' => $inputs['schedule'], 'period' => $period, 'leaving' => $leaving, 'history' => ['payslips' => $payslips, 'payouts' => $payouts], 'currentCents' => $currentCents]);
 			if ($line !== null) {
 				$fold['lines'][] = $line;
 			}
@@ -296,80 +332,6 @@ class ReservationPayoutRunService {
 
 		return $written;
 	}//end write()
-
-	/**
-	 * The payout of one reserve due this period, or null.
-	 *
-	 * Yearly: the basis ending in the payout month, or ending now for a
-	 * leaver. Per period: this period's own reserve. Counted from the month
-	 * after the last payout of the kind, so an early payout on leaving is not
-	 * paid again in the payout month (D4, D5, D6).
-	 *
-	 * @param string               $kind The reserve kind.
-	 * @param array<string, mixed> $due  The administration's `schedule`, the `period`, whether the employee is `leaving`
-	 *                                   this period, the employee's earlier `payslips` and `payouts` as `history`, and
-	 *                                   this period's own reserve as `currentCents`.
-	 *
-	 * @return array<string, mixed>|null
-	 */
-	private function reserveLine(string $kind, array $due): ?array {
-		['schedule' => $schedule, 'period' => $period, 'leaving' => $leaving, 'history' => $history, 'currentCents' => $currentCents] = $due;
-		$payoutMonth = ReservationPeriods::payoutMonth(kind: $kind, schedule: $schedule);
-		$inMonth = ((int)substr($period, 5, 2) === $payoutMonth);
-		if (self::paidPerPeriod(kind: $kind, schedule: $schedule) === true) {
-			return ($currentCents > 0 ? self::line(kind: $kind, reason: 'per-period', basis: ['from' => $period, 'to' => $period], amount: $currentCents) : null);
-		}
-
-		if ($inMonth === false && $leaving === false) {
-			return null;
-		}
-
-		return $this->scheduledLine(kind: $kind, due: $due + ['payoutMonth' => $payoutMonth, 'inMonth' => $inMonth]);
-	}//end reserveLine()
-
-	/**
-	 * The scheduled or leaving payout line of a kind: the reserve of its basis period plus this period's own.
-	 *
-	 * @param string               $kind The reserve kind.
-	 * @param array<string, mixed> $due  The due data, see reserveLine(), plus `payoutMonth` (the month the kind is paid out) and `inMonth` (whether the period is that month).
-	 *
-	 * @return array<string, mixed>|null
-	 */
-	private function scheduledLine(string $kind, array $due): ?array {
-		['period' => $period, 'leaving' => $leaving, 'history' => $history, 'currentCents' => $currentCents, 'payoutMonth' => $payoutMonth, 'inMonth' => $inMonth] = $due;
-		$scheduled = $this->math->basisPeriod(kind: $kind, period: ($kind === ReservationPayoutService::KIND_END_OF_YEAR ? $period : ReservationPeriods::scheduledEnd(period: $period, month: $payoutMonth, leaving: $leaving)));
-		$from = ReservationPeriods::later(a: $scheduled['from'], b: ReservationPeriods::afterLastPayout(kind: $kind, payouts: $history['payouts']));
-		$open = $this->math->openBalance(kind: $kind, basis: ['from' => $from, 'to' => ReservationPeriods::previous(period: $period), 'payslips' => $history['payslips'], 'payouts' => $history['payouts']]);
-		$amount = ($currentCents + $open);
-
-		return ($amount > 0 ? self::line(kind: $kind, reason: ($inMonth === true ? 'scheduled' : 'leaving'), basis: ['from' => $from, 'to' => $period], amount: $amount) : null);
-	}//end scheduledLine()
-
-	/**
-	 * Whether the kind is the holiday allowance and the schedule pays it every period.
-	 *
-	 * @param string               $kind     The reserve kind.
-	 * @param array<string, mixed> $schedule The administration's schedule.
-	 *
-	 * @return bool
-	 */
-	private static function paidPerPeriod(string $kind, array $schedule): bool {
-		return ($kind === ReservationPayoutService::KIND_HOLIDAY_ALLOWANCE && $schedule['holidayAllowancePayout'] === 'per-period');
-	}//end paidPerPeriod()
-
-	/**
-	 * A payout line taxed at the special rate.
-	 *
-	 * @param string                          $kind   The reserve kind.
-	 * @param string                          $reason Why it is paid now.
-	 * @param array{from: string, to: string} $basis  The basis period.
-	 * @param int                             $amount The amount in cents.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private static function line(string $kind, string $reason, array $basis, int $amount): array {
-		return ['kind' => $kind, 'reason' => $reason, 'basisFrom' => $basis['from'], 'basisTo' => $basis['to'], 'amount' => $amount, 'specialRate' => true];
-	}//end line()
 
 	/**
 	 * Sum the money into the special payment and the untaxed net amount, or
