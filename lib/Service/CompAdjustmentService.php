@@ -66,6 +66,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use OCA\Humaniq\Support\ResolvesObjectService;
+use OCA\Humaniq\Support\SavesWithoutRbac;
 use OCA\Humaniq\Support\LoadsAllRows;
 
 /**
@@ -79,6 +80,7 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 
 	use ConvertsRowsToArrays;
 	use ResolvesObjectService;
+	use SavesWithoutRbac;
 	use LoadsAllRows;
 
 	/**
@@ -372,29 +374,6 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 
 		return $error;
 	}//end markEffective()
-
-	/**
-	 * Save an object without RBAC or multitenancy, as the service's own write.
-	 *
-	 * @param array<string, mixed>               $object The object data.
-	 * @param array{schema: string, uuid: string} $where  The schema slug and the object id.
-	 *
-	 * @return string|null The error message, or null on success.
-	 */
-	private function save(array $object, array $where): ?string {
-		try {
-			$this->objectService()->saveObject(
-				object: $object,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $this->register(), schema: $where['schema']), uuid: $where['uuid']),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (\Throwable $e) {
-			return $e->getMessage();
-		}
-
-		return null;
-	}//end save()
 
 	/**
 	 * Write the new salary onto the employee as humaniq's own apply step: the
