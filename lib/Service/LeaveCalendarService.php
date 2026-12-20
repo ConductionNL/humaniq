@@ -173,6 +173,19 @@ class LeaveCalendarService implements LeaveCalendarServiceInterface {
 			return $this->skipOutcome('leave_calendar_principal/leave_calendar_uri is niet geconfigureerd.');
 		}
 
+		return $this->resolvedTarget(principal: $principal, uri: $uri);
+	}//end targetOrSkip()
+
+	/**
+	 * The configured leave calendar on the CalDAV back-end, or a skip outcome
+	 * when the back-end or the calendar cannot be found.
+	 *
+	 * @param string $principal The calendar's principal.
+	 * @param string $uri       The calendar's uri.
+	 *
+	 * @return CalendarTarget|array<string, mixed>
+	 */
+	private function resolvedTarget(string $principal, string $uri): CalendarTarget|array {
 		$backend = $this->resolveBackend();
 		if ($backend === null) {
 			return $this->skipOutcome('De CalDAV-back-end kon niet worden opgelost (dav-app afwezig of onverwachte methodesignatuur).');
@@ -184,7 +197,7 @@ class LeaveCalendarService implements LeaveCalendarServiceInterface {
 		}
 
 		return new CalendarTarget(backend: $backend, calendarId: $calendar['id'], principal: $principal, calendarUri: $uri);
-	}//end targetOrSkip()
+	}//end resolvedTarget()
 
 	/**
 	 * Sync every LeaveRequest (`leave`) or SickLeaveCase (`sick`) in the
@@ -256,7 +269,7 @@ class LeaveCalendarService implements LeaveCalendarServiceInterface {
 			return;
 		}
 
-		$event = $this->leaveEvent(run: $run, ref: $ref, leave: $leave);
+		$event = $this->leaveEvent(run: $run, source: ['ref' => $ref, 'leave' => $leave]);
 		if ($event !== null) {
 			$this->upsertEvent($run, $event);
 		}
@@ -266,37 +279,56 @@ class LeaveCalendarService implements LeaveCalendarServiceInterface {
 	 * The calendar event of an approved LeaveRequest, null when it is invalid
 	 * (recorded as failed) or outside the run's `from` bound.
 	 *
-	 * @param LeaveCalendarRun      $run   The sync run.
-	 * @param LeaveCalendarEventRef $ref   The event reference.
-	 * @param array<string, mixed>  $leave The LeaveRequest object.
+	 * @param LeaveCalendarRun     $run    The sync run.
+	 * @param array<string, mixed> $source `ref` (the LeaveCalendarEventRef) and `leave` (the LeaveRequest object).
 	 *
 	 * @return LeaveCalendarEvent|null
 	 */
-	private function leaveEvent(LeaveCalendarRun $run, LeaveCalendarEventRef $ref, array $leave): ?LeaveCalendarEvent {
-		$startDate = trim((string)($leave['startDate'] ?? ''));
-		$endDate = trim((string)($leave['endDate'] ?? ''));
-		if ($startDate === '' || $endDate === '') {
-			$run->record($this->outcome('leave', $ref->sourceId, 'failed', 'LeaveRequest mist startDate/endDate; kan niet gesynchroniseerd worden.'));
+	private function leaveEvent(LeaveCalendarRun $run, array $source): ?LeaveCalendarEvent {
+		['ref' => $ref, 'leave' => $leave] = $source;
+		$dates = $this->eventDates(run: $run, leave: $leave);
+		if (is_string($dates) === true) {
+			$run->record($this->outcome('leave', $ref->sourceId, 'failed', $dates));
 			return null;
 		}
 
-		if ($this->beforeFromBound(run: $run, endDate: $endDate) === true) {
+		if ($dates === null) {
 			// Out of the --from bound; an already-synced event stays untouched.
 			return null;
 		}
 
-		$dtstart = $this->compactDate($startDate);
-		$dtendExclusive = $this->compactDate($this->addDays($endDate, 1));
-		if ($dtstart === null || $dtendExclusive === null) {
-			$run->record($this->outcome('leave', $ref->sourceId, 'failed', 'LeaveRequest startDate/endDate is geen geldige datum.'));
+		$summary = 'Verlof — ' . $this->employeeName($run->employeesById, (string)($leave['employeeId'] ?? ''));
+		return new LeaveCalendarEvent(ref: $ref, dtstart: $dates[0], dtendExclusive: $dates[1], summary: $summary);
+	}//end leaveEvent()
+
+	/**
+	 * The event's first day and exclusive end, both compact; null when the
+	 * leave ends before the --from bound; the failure message when its dates
+	 * are missing or invalid.
+	 *
+	 * @param LeaveCalendarRun     $run   The run.
+	 * @param array<string, mixed> $leave The LeaveRequest.
+	 *
+	 * @return array{0: string, 1: string}|string|null
+	 */
+	private function eventDates(LeaveCalendarRun $run, array $leave): array|string|null {
+		$startDate = trim((string)($leave['startDate'] ?? ''));
+		$endDate = trim((string)($leave['endDate'] ?? ''));
+		if ($startDate === '' || $endDate === '') {
+			return 'LeaveRequest mist startDate/endDate; kan niet gesynchroniseerd worden.';
+		}
+
+		if ($this->beforeFromBound(run: $run, endDate: $endDate) === true) {
 			return null;
 		}
 
-		$employeeId = (string)($leave['employeeId'] ?? '');
-		$summary = 'Verlof — ' . $this->employeeName($run->employeesById, $employeeId);
+		$dates = [$this->compactDate($startDate), $this->compactDate($this->addDays($endDate, 1))];
+		if (in_array(null, $dates, true) === true) {
+			return 'LeaveRequest startDate/endDate is geen geldige datum.';
+		}
 
-		return new LeaveCalendarEvent(ref: $ref, dtstart: $dtstart, dtendExclusive: $dtendExclusive, summary: $summary);
-	}//end leaveEvent()
+		return $dates;
+	}//end eventDates()
 
 	/**
 	 * Whether the end date lies before the run's `from` bound.
