@@ -241,11 +241,22 @@ final class LeaveApprovalStepGuard implements LifecycleTransitionGuardInterface 
 		}
 
 		foreach ($decisions as $decision) {
-			if (is_array($decision) === true && ($decision['step'] ?? '') === 'manager' && ($decision['decision'] ?? '') === 'approved') {
+			if (self::isManagerApproval($decision) === true) {
 				$approvers[] = (string)($decision['by'] ?? '');
 			}
 		}
 
 		return $approvers;
 	}//end managerApprovers()
+
+	/**
+	 * Whether a decision is an approval at the manager step.
+	 *
+	 * @param mixed $decision The decision entry.
+	 *
+	 * @return bool
+	 */
+	private static function isManagerApproval(mixed $decision): bool {
+		return is_array($decision) === true && ($decision['step'] ?? '') === 'manager' && ($decision['decision'] ?? '') === 'approved';
+	}//end isManagerApproval()
 }//end class
