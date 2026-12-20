@@ -323,21 +323,32 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 			return true;
 		}
 
-		$employeeId = trim((string)($o['employeeId'] ?? ''));
-		$employee = ($context['cao']['employeesById'][$employeeId] ?? null);
-		if (is_array($employee) === false) {
-			// Unresolvable employee -- nothing decidable from this object alone.
-			return true;
-		}
+		$salaryCents = self::monthlySalaryCents(o: $o, context: $context);
 
-		$salary = ($employee['grossMonthlySalary'] ?? null);
-		if (is_numeric($salary) === false) {
-			return true;
-		}
-
-		$salaryCents = (int)round(((float)$salary) * 100);
-		return $salaryCents >= $minCents;
+		// An unresolvable employee or a non-numeric salary leaves nothing decidable.
+		return $salaryCents === null || $salaryCents >= $minCents;
 	}//end minimumloonSchaalSatisfied()
+
+	/**
+	 * The gross monthly salary in cents of the contract's employee; null when
+	 * the employee does not resolve or carries no numeric salary.
+	 *
+	 * @param array<string, mixed> $o       The EmploymentContract.
+	 * @param array<string, mixed> $context Evaluation context; reads `cao.employeesById`.
+	 *
+	 * @return int|null
+	 *
+	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-003
+	 */
+	private static function monthlySalaryCents(array $o, array $context): int|null {
+		$employee = ($context['cao']['employeesById'][trim((string)($o['employeeId'] ?? ''))] ?? null);
+		$salary = (is_array($employee) === true ? ($employee['grossMonthlySalary'] ?? null) : null);
+		if (is_numeric($salary) === false) {
+			return null;
+		}
+
+		return (int)round(((float)$salary) * 100);
+	}//end monthlySalaryCents()
 
 	/**
 	 * The `nl-cao-component-onbekend` predicate: every component the contract

@@ -347,15 +347,8 @@ class TimesheetWeekService {
 	 * @return list<array<string, mixed>> One row per week, in date order.
 	 */
 	private function weeksOf(array $lines, array $contract): array {
-		$linesByWeek = [];
+		$linesByWeek = $this->linesByWeek(lines: $lines);
 		$contractByWeek = [];
-		foreach ($lines as $line) {
-			$week = $this->isoWeekOf(date: (string)$line['date']);
-			if ($week !== null) {
-				$linesByWeek[$week][] = $line;
-			}
-		}
-
 		foreach ($contract as $date => $hours) {
 			$week = $this->isoWeekOf(date: (string)$date);
 			if ($week !== null) {
@@ -373,6 +366,27 @@ class TimesheetWeekService {
 
 		return $rows;
 	}//end weeksOf()
+
+	/**
+	 * The lines grouped by ISO week; a line without a readable date is left out.
+	 *
+	 * @param list<array<string, mixed>> $lines The lines.
+	 *
+	 * @return array<string, list<array<string, mixed>>>
+	 *
+	 * @spec openspec/specs/time-activities/spec.md#requirement-leave-and-sickness-shall-show-on-the-weekly-timesheet-from-their-own-records-req-tac-002
+	 */
+	private function linesByWeek(array $lines): array {
+		$byWeek = [];
+		foreach ($lines as $line) {
+			$week = $this->isoWeekOf(date: (string)$line['date']);
+			if ($week !== null) {
+				$byWeek[$week][] = $line;
+			}
+		}
+
+		return $byWeek;
+	}//end linesByWeek()
 
 	/**
 	 * The ISO week of a date, as `YYYY-Www`, or null for a date that is not one.

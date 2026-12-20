@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Payroll;
 
+use DateTimeImmutable;
 use InvalidArgumentException;
 
 /**
@@ -80,7 +81,7 @@ final class OpeningBalanceIndex {
 			}
 
 			$year = (int)substr($period->id, 0, 4);
-			if ($employeeId === '' || (isset($firstDay[$employeeId][$year]) === true && $firstDay[$employeeId][$year] <= $period->firstDay)) {
+			if ($employeeId === '' || self::seenEarlier(known: ($firstDay[$employeeId][$year] ?? null), period: $period) === true) {
 				continue;
 			}
 
@@ -107,4 +108,19 @@ final class OpeningBalanceIndex {
 			return null;
 		}
 	}//end periodOf()
+
+	/**
+	 * Whether a first day is already known for the employee and year that is
+	 * not later than this period's.
+	 *
+	 * @param DateTimeImmutable|null $known  The earliest first day seen so far, null when none.
+	 * @param PayPeriod              $period The period.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/payroll-period-edge-cases/spec.md#REQ-PPE-003
+	 */
+	private static function seenEarlier(DateTimeImmutable|null $known, PayPeriod $period): bool {
+		return $known !== null && $known <= $period->firstDay;
+	}//end seenEarlier()
 }//end class
