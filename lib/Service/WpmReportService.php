@@ -295,15 +295,28 @@ class WpmReportService implements WpmReportServiceInterface {
 	private function employeeCount(string $administrationId, int $year): int {
 		$count = 0;
 		foreach ($this->gateway->findFiltered('Employee', ['administrationId' => $administrationId]) as $employee) {
-			$start = (string)($employee['startDate'] ?? '');
-			$end = (string)($employee['endDate'] ?? '');
-			if (($start === '' || $start <= $year . '-12-31') && ($end === '' || $end >= $year . '-01-01')) {
+			if ($this->employedIn(employee: $employee, year: $year) === true) {
 				$count++;
 			}
 		}
 
 		return $count;
 	}//end employeeCount()
+
+	/**
+	 * Whether an employee was employed at some point in a year; an empty start or end is open.
+	 *
+	 * @param array<string, mixed> $employee The Employee.
+	 * @param int				  $year	 The year.
+	 *
+	 * @return bool
+	 */
+	private function employedIn(array $employee, int $year): bool {
+		$start = (string)($employee['startDate'] ?? '');
+		$end = (string)($employee['endDate'] ?? '');
+
+		return ($start === '' || $start <= $year . '-12-31') && ($end === '' || $end >= $year . '-01-01');
+	}//end employedIn()
 
 	/**
 	 * The groups as a list, sorted by mode and fuel.

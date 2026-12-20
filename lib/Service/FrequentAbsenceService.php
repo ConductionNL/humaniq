@@ -134,9 +134,21 @@ class FrequentAbsenceService implements FrequentAbsenceServiceInterface {
 		$months = ($administration['frequentAbsenceWindowMonths'] ?? null);
 
 		return [
-			(is_numeric($threshold) === true && (int)$threshold > 0) ? (int)$threshold : self::DEFAULT_THRESHOLD,
-			(is_numeric($months) === true && (int)$months > 0) ? (int)$months : self::DEFAULT_WINDOW_MONTHS,
+			$this->positiveOr(value: $threshold, default: self::DEFAULT_THRESHOLD),
+			$this->positiveOr(value: $months, default: self::DEFAULT_WINDOW_MONTHS),
 		];
 	}//end policyFor()
+
+	/**
+	 * A configured whole number when it is positive, else the default.
+	 *
+	 * @param mixed $value   The configured value.
+	 * @param int   $default The default.
+	 *
+	 * @return int
+	 */
+	private function positiveOr(mixed $value, int $default): int {
+		return (is_numeric($value) === true && (int)$value > 0) ? (int)$value : $default;
+	}//end positiveOr()
 
 }//end class

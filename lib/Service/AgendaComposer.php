@@ -283,12 +283,25 @@ class AgendaComposer implements AgendaComposerInterface {
 			return null;
 		}
 
-		$recovered = substr(trim((string)($case['recoveredDate'] ?? '')), 0, 10);
-		$closed = (trim((string)($case['status'] ?? '')) === 'hersteld');
-		$end = (($closed === true && $recovered !== '') ? $recovered : $window->to);
+		$end = self::absenceEnd(case: $case, openEnd: $window->to);
 
 		return ($start > $window->to || $end < $window->from) ? null : [$start, $end];
 	}//end absenceDays()
+
+	/**
+	 * The last sick day of a case: the recovery date once it is closed as recovered, else the open end.
+	 *
+	 * @param array<string, mixed> $case	The SickLeaveCase.
+	 * @param string			   $openEnd The day an open case runs to.
+	 *
+	 * @return string
+	 */
+	private static function absenceEnd(array $case, string $openEnd): string {
+		$recovered = substr(trim((string)($case['recoveredDate'] ?? '')), 0, 10);
+		$closed = (trim((string)($case['status'] ?? '')) === 'hersteld');
+
+		return (($closed === true && $recovered !== '') ? $recovered : $openEnd);
+	}//end absenceEnd()
 
 	/**
 	 * Interviews as agenda entries.

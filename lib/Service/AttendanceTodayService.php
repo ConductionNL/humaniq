@@ -272,17 +272,29 @@ final class AttendanceTodayService {
 	 *
 	 * @return string|null
 	 */
-	private static function plannedStartOf(string $employeeId, array $roster): ?string {
+	private static function plannedStartOf(string $employeeId, array $roster): string|null {
 		$earliest = null;
 		foreach ($roster as $assignment) {
 			$start = trim((string)($assignment['plannedStart'] ?? ''));
-			if ((string)($assignment['employeeId'] ?? '') === $employeeId && $start !== '' && ($earliest === null || strtotime($start) < strtotime($earliest))) {
+			if ((string)($assignment['employeeId'] ?? '') === $employeeId && $start !== '' && self::startsBefore(start: $start, earliest: $earliest) === true) {
 				$earliest = $start;
 			}
 		}
 
 		return $earliest;
 	}//end plannedStartOf()
+
+	/**
+	 * Whether a planned start comes before the earliest one found so far (always, when none is found yet).
+	 *
+	 * @param string	  $start	The planned start.
+	 * @param string|null $earliest The earliest start so far.
+	 *
+	 * @return bool
+	 */
+	private static function startsBefore(string $start, string|null $earliest): bool {
+		return $earliest === null || strtotime($start) < strtotime($earliest);
+	}//end startsBefore()
 
 	/**
 	 * Whether the employee is on approved leave today or has an open sick case.

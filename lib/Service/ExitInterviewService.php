@@ -210,18 +210,31 @@ class ExitInterviewService implements ExitInterviewServiceInterface {
 	 *
 	 * @return string|null
 	 */
-	private function unitOn(string $employeeId, string $day): ?string {
+	private function unitOn(string $employeeId, string $day): string|null {
 		$day = ($day === '' ? gmdate('Y-m-d') : $day);
 		foreach ($this->gateway->findFiltered('OrgAssignment', ['employeeId' => $employeeId]) as $placement) {
-			$start = (string)($placement['startDate'] ?? '');
-			$end = (string)($placement['endDate'] ?? '');
-			if ($start <= $day && ($end === '' || $end >= $day)) {
+			if ($this->placedOn(placement: $placement, day: $day) === true) {
 				return ((string)($placement['orgUnitId'] ?? '') ?: null);
 			}
 		}
 
 		return null;
 	}//end unitOn()
+
+	/**
+	 * Whether a placement runs on a day: started on or before it, open-ended or ending on or after it.
+	 *
+	 * @param array<string, mixed> $placement The OrgAssignment.
+	 * @param string			   $day	   The day, `YYYY-MM-DD`.
+	 *
+	 * @return bool
+	 */
+	private function placedOn(array $placement, string $day): bool {
+		$start = (string)($placement['startDate'] ?? '');
+		$end = (string)($placement['endDate'] ?? '');
+
+		return $start <= $day && ($end === '' || $end >= $day);
+	}//end placedOn()
 
 	/**
 	 * The reason labels.

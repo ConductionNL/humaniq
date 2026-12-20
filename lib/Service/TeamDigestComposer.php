@@ -209,15 +209,29 @@ class TeamDigestComposer implements TeamDigestComposerInterface {
 	 */
 	private function leaveUntil(string $employeeId, string $today): string|null|false {
 		foreach ($this->gateway->findFiltered('LeaveRequest', ['employeeId' => $employeeId, 'status' => 'approved']) as $leave) {
-			$start = (string)($leave['startDate'] ?? '');
-			$end = (string)($leave['endDate'] ?? '');
-			if ($start !== '' && $start <= $today && ($end === '' || $end >= $today)) {
+			if ($this->coversDay(leave: $leave, day: $today) === true) {
+				$end = (string)($leave['endDate'] ?? '');
 				return ($end !== '' ? substr($end, 0, 10) : null);
 			}
 		}
 
 		return false;
 	}//end leaveUntil()
+
+	/**
+	 * Whether an approved leave covers a day: started on or before it, open-ended or ending on or after it.
+	 *
+	 * @param array<string, mixed> $leave The LeaveRequest.
+	 * @param string			   $day   The day, YYYY-MM-DD.
+	 *
+	 * @return bool
+	 */
+	private function coversDay(array $leave, string $day): bool {
+		$start = (string)($leave['startDate'] ?? '');
+		$end = (string)($leave['endDate'] ?? '');
+
+		return $start !== '' && $start <= $day && ($end === '' || $end >= $day);
+	}//end coversDay()
 
 	/**
 	 * The message text, or '' when there is nothing to say.

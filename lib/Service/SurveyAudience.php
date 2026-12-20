@@ -169,13 +169,28 @@ class SurveyAudience {
 	 */
 	public function contractTypeOf(string $employeeId, string $today): ?string {
 		foreach ($this->gateway->findFiltered('EmploymentContract', ['employeeId' => $employeeId]) as $contract) {
-			$start = trim((string)($contract['startDate'] ?? ''));
-			$end = trim((string)($contract['endDate'] ?? ''));
-			if (($start === '' || $start <= $today) && ($end === '' || $end >= $today)) {
+			if ($this->inForceOn(contract: $contract, day: $today) === true) {
 				return (string)($contract['type'] ?? '');
 			}
 		}
 
 		return null;
 	}//end contractTypeOf()
+
+	/**
+	 * Whether a contract is in force on a day; an empty start or end is open.
+	 *
+	 * @param array<string, mixed> $contract The EmploymentContract.
+	 * @param string			   $day	  The day.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/engagement-surveys/spec.md#REQ-SRV-001
+	 */
+	private function inForceOn(array $contract, string $day): bool {
+		$start = trim((string)($contract['startDate'] ?? ''));
+		$end = trim((string)($contract['endDate'] ?? ''));
+
+		return ($start === '' || $start <= $day) && ($end === '' || $end >= $day);
+	}//end inForceOn()
 }//end class

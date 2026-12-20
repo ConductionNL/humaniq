@@ -213,7 +213,7 @@ class LeaveAllocationCalculator {
 	private function eligible(array $buckets, array $use): array {
 		$order = [];
 		foreach ($buckets as $index => $bucket) {
-			if ($bucket['year'] <= (int)$use['year'] && $bucket['lapses'] >= (string)$use['date'] && $bucket['hours'] > $bucket['used']) {
+			if ($this->usableFor(bucket: $bucket, use: $use) === true) {
 				$order[$index] = $bucket['lapses'] . ($bucket['statutory'] === true ? '0' : '1') . sprintf('%04d', $index);
 			}
 		}
@@ -221,6 +221,20 @@ class LeaveAllocationCalculator {
 		asort($order);
 		return array_keys($order);
 	}//end eligible()
+
+	/**
+	 * Whether a bucket can absorb a use: from the use's year or earlier, not lapsed on its date, hours left.
+	 *
+	 * @param array<string, mixed>						  $bucket The bucket.
+	 * @param array{date: string, year: int, hours: float} $use	The use.
+	 *
+	 * @return bool
+	 */
+	private function usableFor(array $bucket, array $use): bool {
+		return $bucket['year'] <= (int)$use['year']
+			&& $bucket['lapses'] >= (string)$use['date']
+			&& $bucket['hours'] > $bucket['used'];
+	}//end usableFor()
 
 	/**
 	 * The hours each approved request of this employee and type takes, per
