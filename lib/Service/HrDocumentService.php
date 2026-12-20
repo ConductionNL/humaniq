@@ -403,24 +403,28 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	private function loonstrookBacklog(?string $employeeId, ?string $period): array {
 		$results = [];
 		foreach ($this->loadAll(self::PAYSLIP_SCHEMA) as $payslip) {
-			if ($employeeId !== null && trim((string)($payslip['employeeId'] ?? '')) !== $employeeId) {
-				continue;
-			}
-
-			if ($period !== null && (string)($payslip['period'] ?? '') !== $period) {
-				continue;
-			}
-
 			$payslipId = (string)($payslip['id'] ?? $payslip['@self']['id'] ?? '');
-			if ($payslipId === '') {
-				continue;
+			if ($payslipId !== '' && self::payslipMatches(payslip: $payslip, filter: [$employeeId, $period]) === true) {
+				$results[] = $this->generateLoonstrook($payslipId, null);
 			}
-
-			$results[] = $this->generateLoonstrook($payslipId, null);
 		}
 
 		return $results;
 	}//end loonstrookBacklog()
+
+	/**
+	 * Whether the payslip is of the employee and period asked for (null = any).
+	 *
+	 * @param array<string, mixed>               $payslip The payslip.
+	 * @param array{0: string|null, 1: string|null} $filter  The employee id and the period.
+	 *
+	 * @return bool
+	 */
+	private static function payslipMatches(array $payslip, array $filter): bool {
+		[$employeeId, $period] = $filter;
+		return ($employeeId === null || trim((string)($payslip['employeeId'] ?? '')) === $employeeId)
+			&& ($period === null || (string)($payslip['period'] ?? '') === $period);
+	}//end payslipMatches()
 
 	/**
 	 * The jaaropgaaf backlog (payslip-pdf-docudesk design.md D5): every

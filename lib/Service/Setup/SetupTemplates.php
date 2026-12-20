@@ -223,7 +223,7 @@ class SetupTemplates {
 			return ['success' => true, 'message' => 'No template installed, as chosen.', 'status' => 200];
 		}
 
-		if (is_string($slug) === false || preg_match(self::SLUG_PATTERN, $slug) !== 1) {
+		if (self::isSlug($slug) === false) {
 			return ['success' => false, 'message' => 'Pick a template first.', 'status' => 400];
 		}
 
@@ -232,20 +232,44 @@ class SetupTemplates {
 			return ['success' => false, 'message' => 'The store is not available on this server.', 'status' => 503];
 		}
 
-		$data = $response->getData();
-		if ($response->getStatus() >= 400 || (is_array($data) === true && ($data['success'] ?? true) === false)) {
-			$message = 'The template could not be installed.';
-			if (is_array($data) === true && is_string($data['message'] ?? null) === true) {
-				$message = $data['message'];
-			}
-
-			return ['success' => false, 'message' => $message, 'status' => max($response->getStatus(), 400)];
+		$failure = self::failureOf($response);
+		if ($failure !== null) {
+			return $failure;
 		}
 
 		$this->record(slug: $slug);
 
 		return ['success' => true, 'message' => 'Template installed.', 'status' => 200];
 	}//end install()
+
+	/**
+	 * Whether the value is a template slug.
+	 *
+	 * @param mixed $slug The value.
+	 *
+	 * @return bool
+	 */
+	private static function isSlug(mixed $slug): bool {
+		return is_string($slug) === true && preg_match(self::SLUG_PATTERN, $slug) === 1;
+	}//end isSlug()
+
+	/**
+	 * The failure answer for a store response that refused the install, or
+	 * null when it succeeded.
+	 *
+	 * @param JSONResponse $response The store's response.
+	 *
+	 * @return array{success: bool, message: string, status: int}|null
+	 */
+	private static function failureOf(JSONResponse $response): ?array {
+		$data = $response->getData();
+		if ($response->getStatus() < 400 && (is_array($data) === false || ($data['success'] ?? true) !== false)) {
+			return null;
+		}
+
+		$message = (is_array($data) === true && is_string($data['message'] ?? null) === true) ? $data['message'] : 'The template could not be installed.';
+		return ['success' => false, 'message' => $message, 'status' => max($response->getStatus(), 400)];
+	}//end failureOf()
 
 	/**
 	 * The slugs of the sets the step installed, "none" left out.
