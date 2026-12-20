@@ -75,20 +75,14 @@ class ExitInterviewService implements ExitInterviewServiceInterface {
 	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-001
 	 */
 	public function fillIn(array $interview): array {
-		$case = $this->gateway->findObjectData((string)($interview['offboardingId'] ?? ''), 'Offboarding');
-		$employeeId = trim((string)($interview['employeeId'] ?? ''));
-		if ($employeeId === '' && $case !== null) {
-			$employeeId = (string)($case['employeeId'] ?? '');
-		}
-
+		$employeeId = $this->employeeOf($interview);
 		if ($employeeId === '') {
 			return [];
 		}
 
 		$stamps = ['employeeId' => $employeeId];
-		$employee = $this->gateway->findObjectData($employeeId, 'Employee');
-		if (trim((string)($interview['administrationId'] ?? '')) === '' && $employee !== null) {
-			$stamps['administrationId'] = ($employee['administrationId'] ?? null);
+		if (trim((string)($interview['administrationId'] ?? '')) === '') {
+			$stamps['administrationId'] = ($this->gateway->findObjectData($employeeId, 'Employee')['administrationId'] ?? null);
 		}
 
 		if (trim((string)($interview['orgUnitId'] ?? '')) === '') {
@@ -97,6 +91,23 @@ class ExitInterviewService implements ExitInterviewServiceInterface {
 
 		return array_filter($stamps, static fn (mixed $value): bool => $value !== null && $value !== '');
 	}//end fillIn()
+
+	/**
+	 * The interview's employee, falling back to the offboarding case's.
+	 *
+	 * @param array<string, mixed> $interview The ExitInterview.
+	 *
+	 * @return string The employee id, '' when neither names one.
+	 */
+	private function employeeOf(array $interview): string {
+		$employeeId = trim((string)($interview['employeeId'] ?? ''));
+		if ($employeeId !== '') {
+			return $employeeId;
+		}
+
+		$case = $this->gateway->findObjectData((string)($interview['offboardingId'] ?? ''), 'Offboarding');
+		return (string)($case['employeeId'] ?? '');
+	}//end employeeOf()
 
 	/**
 	 * Stamp the case's exit interview date with the day the interview was held.

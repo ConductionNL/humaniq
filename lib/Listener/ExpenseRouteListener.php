@@ -123,22 +123,36 @@ class ExpenseRouteListener implements IEventListener {
 	 */
 	private function refusal(array $claim, array $old): ?string {
 		$route = (string)($claim['reimbursementRoute'] ?? '');
-		$oldRoute = (string)($old['reimbursementRoute'] ?? '');
 		if ($route === 'payroll' && self::isTaxable(claim: $claim) === true) {
 			return 'Deze declaratie heeft een belaste deel en kan nog niet via de salarisrun worden uitbetaald. Kies de directe route.';
 		}
 
-		if ((string)($old['payrollRunId'] ?? '') !== '' && $route !== $oldRoute) {
+		if ((string)($old['payrollRunId'] ?? '') !== '' && $route !== (string)($old['reimbursementRoute'] ?? '')) {
 			return 'Deze declaratie zit in een salarisrun; de route kan niet meer worden gewijzigd.';
 		}
 
-		$reimbursedByHand = ((string)($claim['status'] ?? '') === 'reimbursed' && (string)($old['status'] ?? '') !== 'reimbursed');
-		if ($reimbursedByHand === true && ($route === 'payroll' || $oldRoute === 'payroll')) {
+		if (self::isReimbursedByHandOnPayroll(claim: $claim, old: $old) === true) {
 			return 'Deze declaratie wordt via de salarisrun uitbetaald en wordt vergoed zodra die run is goedgekeurd.';
 		}
 
 		return null;
 	}//end refusal()
+
+	/**
+	 * Whether this save marks a payroll-route claim reimbursed by hand.
+	 *
+	 * @param array<string, mixed> $claim The claim as saved.
+	 * @param array<string, mixed> $old   The claim before the save.
+	 *
+	 * @return bool
+	 */
+	private static function isReimbursedByHandOnPayroll(array $claim, array $old): bool {
+		if ((string)($claim['status'] ?? '') !== 'reimbursed' || (string)($old['status'] ?? '') === 'reimbursed') {
+			return false;
+		}
+
+		return in_array('payroll', [(string)($claim['reimbursementRoute'] ?? ''), (string)($old['reimbursementRoute'] ?? '')], true);
+	}//end isReimbursedByHandOnPayroll()
 
 	/**
 	 * Whether a claim has a taxable part.
