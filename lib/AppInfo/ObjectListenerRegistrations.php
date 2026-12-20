@@ -141,9 +141,7 @@ final class ObjectListenerRegistrations {
 		$this->registerCandidateAssessmentListeners($dispatcher);
 		// matrix-rows-without-a-requirement REQ-PRV-007: the reviewer's and the
 		// employee's sign-off on a performance review, stamped by the server.
-		foreach ([ObjectCreatingEvent::class, ObjectUpdatingEvent::class] as $event) {
-			$this->registerFilteredObjectListener(dispatcher: $dispatcher, event: $event, listener: ReviewSignOffStampListener::class, registers: null, schemas: [ReviewSignOffStampListener::SLUG]);
-		}
+		$this->subscribeBeforeSave(dispatcher: $dispatcher, listener: ReviewSignOffStampListener::class, schemas: [ReviewSignOffStampListener::SLUG]);
 
 		$this->registerAnnouncementListener($dispatcher);
 		$this->registerScenarioMutationListener($dispatcher);
@@ -220,6 +218,25 @@ final class ObjectListenerRegistrations {
 	}//end registerFilteredObjectListener()
 
 	/**
+	 * Subscribe a pre-save listener to both object-creating and
+	 * object-updating events of the given schemas, in that order.
+	 *
+	 * @param IEventDispatcher  $dispatcher The live event dispatcher.
+	 * @param string            $listener   Listener class name.
+	 * @param array<int,string> $schemas    Schema slugs.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-002
+	 */
+	private function subscribeBeforeSave(IEventDispatcher $dispatcher, string $listener, array $schemas): void {
+		foreach ([ObjectCreatingEvent::class, ObjectUpdatingEvent::class] as $event) {
+			$this->registerFilteredObjectListener(dispatcher: $dispatcher, event: $event, listener: $listener, registers: null, schemas: $schemas);
+		}
+
+	}//end subscribeBeforeSave()
+
+	/**
 	 * Register the hours-process listeners (hours-process-redesign).
 	 *
 	 * Decisions 5, 4 and 3 in one place: pre-save stamping and the mutability
@@ -254,29 +271,17 @@ final class ObjectListenerRegistrations {
 		// matrix-rows-without-a-requirement REQ-TEC-009: a billable booking takes
 		// its project's rate. Registered after the stamp listener above, whose
 		// modified data it merges into rather than replaces.
-		foreach ([ObjectCreatingEvent::class, ObjectUpdatingEvent::class] as $event) {
-			$this->registerFilteredObjectListener(dispatcher: $dispatcher, event: $event, listener: \OCA\Humaniq\Listener\TimeEntryRateListener::class, registers: null, schemas: [TimeEntryStampListener::TIMEENTRY_SLUG]);
-		}
+		$this->subscribeBeforeSave(dispatcher: $dispatcher, listener: \OCA\Humaniq\Listener\TimeEntryRateListener::class, schemas: [TimeEntryStampListener::TIMEENTRY_SLUG]);
 
 		// hours-process-redesign Decision 4: pre-save process-field inertness +
 		// lifecycle-edge stamping for Timesheet writes. Because the stamp lands
 		// INSIDE the carrying write, the post-save ObjectUpdatedEvent that
 		// TimesheetApprovalListener (above) consumes carries real provenance.
-		foreach ([ObjectCreatingEvent::class, ObjectUpdatingEvent::class] as $event) {
-			$this->registerFilteredObjectListener(
-				dispatcher: $dispatcher,
-				event: $event,
-				listener: TimesheetProcessStampListener::class,
-				registers: null,
-				schemas: [TimesheetProcessStampListener::TIMESHEET_SLUG]
-			);
-		}
+		$this->subscribeBeforeSave(dispatcher: $dispatcher, listener: TimesheetProcessStampListener::class, schemas: [TimesheetProcessStampListener::TIMESHEET_SLUG]);
 
 		// leave-approval-steps-and-history D1: pre-save stamping of who decided
 		// a leave request and when, with each step kept in `decisions`.
-		foreach ([ObjectCreatingEvent::class, ObjectUpdatingEvent::class] as $event) {
-			$this->registerFilteredObjectListener(dispatcher: $dispatcher, event: $event, listener: LeaveRequestProcessStampListener::class, registers: null, schemas: [LeaveRequestProcessStampListener::LEAVE_REQUEST_SLUG]);
-		}
+		$this->subscribeBeforeSave(dispatcher: $dispatcher, listener: LeaveRequestProcessStampListener::class, schemas: [LeaveRequestProcessStampListener::LEAVE_REQUEST_SLUG]);
 
 		// hours-process-redesign Decision 3: post-save aggregate recompute of
 		// the parent Timesheet on every TimeEntry create/update/delete (both
@@ -299,47 +304,39 @@ final class ObjectListenerRegistrations {
 		// the entry guard nor the aggregate recompute runs for them.
 		$this->registerFilteredObjectListener($dispatcher, ObjectUpdatedEvent::class, TimesheetEntryStateListener::class, null, [TimesheetEntryStateListener::TIMESHEET_SLUG]);
 
+		$this->registerHoursPlanningListeners(dispatcher: $dispatcher);
+
+	}//end registerHoursListeners()
+
+	/**
+	 * The hours listeners that guard and stamp the plan around the bookings:
+	 * working patterns and the records registered after them, in the order
+	 * registerHoursListeners() always used.
+	 *
+	 * @param IEventDispatcher $dispatcher The live event dispatcher.
+	 *
+	 * @return void
+	 *
+	 * @spec exclude composition root — registers listeners each citing its own change in the adjacent comment
+	 */
+	private function registerHoursPlanningListeners(IEventDispatcher $dispatcher): void {
 		// working-hours-per-person REQ-WHP-001: refuse a WorkingPattern whose
 		// period overlaps one the same employee already has. Two patterns give
 		// two answers to "how many hours on this Tuesday", and the resolution
 		// query would take whichever the store returned first — a number that
 		// moves with query ordering and never looks wrong.
-		foreach ([ObjectCreatingEvent::class, ObjectUpdatingEvent::class] as $event) {
-			$this->registerFilteredObjectListener(
-				dispatcher: $dispatcher,
-				event: $event,
-				listener: WorkingPatternOverlapListener::class,
-				registers: null,
-				schemas: [WorkingPatternOverlapListener::WORKINGPATTERN_SLUG]
-			);
-		}
+		$this->subscribeBeforeSave(dispatcher: $dispatcher, listener: WorkingPatternOverlapListener::class, schemas: [WorkingPatternOverlapListener::WORKINGPATTERN_SLUG]);
 
 		// agenda-rostering-and-resource-booking REQ-AGD-004: refuse a
 		// ResourceBooking that would take a resource past its quantity over an
 		// overlapping period, or that books a resource out of service. In the
 		// write path rather than in a later report, because a room booked twice
 		// for one hoorzitting is a person standing in a corridor.
-		foreach ([ObjectCreatingEvent::class, ObjectUpdatingEvent::class] as $event) {
-			$this->registerFilteredObjectListener(
-				dispatcher: $dispatcher,
-				event: $event,
-				listener: ResourceBookingOverlapListener::class,
-				registers: null,
-				schemas: [ResourceBookingOverlapListener::RESOURCEBOOKING_SLUG]
-			);
-		}
+		$this->subscribeBeforeSave(dispatcher: $dispatcher, listener: ResourceBookingOverlapListener::class, schemas: [ResourceBookingOverlapListener::RESOURCEBOOKING_SLUG]);
 
 		// payroll-mutation-lineage D4: a retro correction may name the payslip
 		// line it corrects, and only a line of its own original payslip.
-		foreach ([ObjectCreatingEvent::class, ObjectUpdatingEvent::class] as $event) {
-			$this->registerFilteredObjectListener(
-				dispatcher: $dispatcher,
-				event: $event,
-				listener: PayrollAdjustmentLineGuard::class,
-				registers: null,
-				schemas: [PayrollAdjustmentLineGuard::PAYROLLADJUSTMENT_SLUG]
-			);
-		}
+		$this->subscribeBeforeSave(dispatcher: $dispatcher, listener: PayrollAdjustmentLineGuard::class, schemas: [PayrollAdjustmentLineGuard::PAYROLLADJUSTMENT_SLUG]);
 
 		// estimate-spent-and-remaining-on-an-hours-leaf REQ-HL-EST-001/-004:
 		// refuse a second estimate for one object and role, and refuse a
@@ -347,17 +344,9 @@ final class ObjectListenerRegistrations {
 		// the write path because the leaf and the consuming app's own screen
 		// both book through OpenRegister's object API, and the refusal has to
 		// read the same from either.
-		foreach ([ObjectCreatingEvent::class, ObjectUpdatingEvent::class] as $event) {
-			$this->registerFilteredObjectListener(
-				dispatcher: $dispatcher,
-				event: $event,
-				listener: TimeEstimateListener::class,
-				registers: null,
-				schemas: [TimeEstimateListener::TIMEESTIMATE_SLUG, TimeEstimateListener::TIMEENTRY_SLUG]
-			);
-		}
+		$this->subscribeBeforeSave(dispatcher: $dispatcher, listener: TimeEstimateListener::class, schemas: [TimeEstimateListener::TIMEESTIMATE_SLUG, TimeEstimateListener::TIMEENTRY_SLUG]);
 
-	}//end registerHoursListeners()
+	}//end registerHoursPlanningListeners()
 
 	/**
 	 * Register the leave-balance projection listeners.
@@ -431,15 +420,7 @@ final class ObjectListenerRegistrations {
 	 * @spec openspec/specs/expenses-travel-calculation/spec.md#REQ-TRV-001
 	 */
 	private function registerTravelListeners(IEventDispatcher $dispatcher): void {
-		foreach ([ObjectCreatingEvent::class, ObjectUpdatingEvent::class] as $event) {
-			$this->registerFilteredObjectListener(
-				dispatcher: $dispatcher,
-				event: $event,
-				listener: TravelAmountListener::class,
-				registers: null,
-				schemas: [TravelAmountListener::EXPENSE_SLUG, TravelAmountListener::COMMUTE_SLUG]
-			);
-		}
+		$this->subscribeBeforeSave(dispatcher: $dispatcher, listener: TravelAmountListener::class, schemas: [TravelAmountListener::EXPENSE_SLUG, TravelAmountListener::COMMUTE_SLUG]);
 
 	}//end registerTravelListeners()
 
@@ -547,15 +528,7 @@ final class ObjectListenerRegistrations {
 	 * @spec openspec/specs/employee-relations-cases/spec.md#REQ-ERC-002
 	 */
 	private function registerRelationsCaseListeners(IEventDispatcher $dispatcher): void {
-		foreach ([ObjectCreatingEvent::class, ObjectUpdatingEvent::class] as $event) {
-			$this->registerFilteredObjectListener(
-				dispatcher: $dispatcher,
-				event: $event,
-				listener: RelationsCaseListener::class,
-				registers: null,
-				schemas: [RelationsCaseListener::CASE_SLUG]
-			);
-		}
+		$this->subscribeBeforeSave(dispatcher: $dispatcher, listener: RelationsCaseListener::class, schemas: [RelationsCaseListener::CASE_SLUG]);
 
 	}//end registerRelationsCaseListeners()
 
@@ -596,15 +569,7 @@ final class ObjectListenerRegistrations {
 	 * @spec openspec/specs/candidate-assessment/spec.md#REQ-CAS-003
 	 */
 	private function registerCandidateAssessmentListeners(IEventDispatcher $dispatcher): void {
-		foreach ([ObjectCreatingEvent::class, ObjectUpdatingEvent::class] as $event) {
-			$this->registerFilteredObjectListener(
-				dispatcher: $dispatcher,
-				event: $event,
-				listener: CandidateEvaluationStampListener::class,
-				registers: null,
-				schemas: [CandidateEvaluationStampListener::SLUG]
-			);
-		}
+		$this->subscribeBeforeSave(dispatcher: $dispatcher, listener: CandidateEvaluationStampListener::class, schemas: [CandidateEvaluationStampListener::SLUG]);
 
 		foreach ([ObjectCreatingEvent::class, ObjectCreatedEvent::class] as $event) {
 			$this->registerFilteredObjectListener(
@@ -706,15 +671,7 @@ final class ObjectListenerRegistrations {
 	 * @spec openspec/specs/approvals-inbox/spec.md#REQ-API-002
 	 */
 	private function registerApprovalsInboxListeners(IEventDispatcher $dispatcher): void {
-		foreach ([ObjectCreatingEvent::class, ObjectUpdatingEvent::class] as $event) {
-			$this->registerFilteredObjectListener(
-				dispatcher: $dispatcher,
-				event: $event,
-				listener: ManagerDeputyListener::class,
-				registers: null,
-				schemas: [ManagerDeputiesInterface::SLUG]
-			);
-		}
+		$this->subscribeBeforeSave(dispatcher: $dispatcher, listener: ManagerDeputyListener::class, schemas: [ManagerDeputiesInterface::SLUG]);
 
 		$this->registerFilteredObjectListener(
 			dispatcher: $dispatcher,
@@ -784,15 +741,7 @@ final class ObjectListenerRegistrations {
 	 * @spec openspec/specs/personnel-budget/spec.md#REQ-PBS-002
 	 */
 	private function registerScenarioMutationListener(IEventDispatcher $dispatcher): void {
-		foreach ([ObjectCreatingEvent::class, ObjectUpdatingEvent::class] as $event) {
-			$this->registerFilteredObjectListener(
-				dispatcher: $dispatcher,
-				event: $event,
-				listener: ScenarioMutationListener::class,
-				registers: null,
-				schemas: [ScenarioMutationListener::MUTATION_SLUG]
-			);
-		}
+		$this->subscribeBeforeSave(dispatcher: $dispatcher, listener: ScenarioMutationListener::class, schemas: [ScenarioMutationListener::MUTATION_SLUG]);
 
 	}//end registerScenarioMutationListener()
 

@@ -275,26 +275,46 @@ final class AttendanceTodayService {
 	 */
 	private static function isAway(string $employeeId, string $date, array $data): bool {
 		foreach ($data['LeaveRequest'] as $leave) {
-			if ((string)($leave['employeeId'] ?? '') === $employeeId
-				&& (string)($leave['status'] ?? '') === 'approved'
-				&& substr((string)($leave['startDate'] ?? ''), 0, 10) <= $date
-				&& substr((string)($leave['endDate'] ?? $leave['startDate'] ?? ''), 0, 10) >= $date
-			) {
+			if ((string)($leave['employeeId'] ?? '') === $employeeId && self::isApprovedLeaveOn(leave: $leave, date: $date) === true) {
 				return true;
 			}
 		}
 
 		foreach ($data['SickLeaveCase'] as $case) {
-			if ((string)($case['employeeId'] ?? '') === $employeeId
-				&& (string)($case['status'] ?? '') === 'gemeld'
-				&& substr((string)($case['firstSickDay'] ?? ''), 0, 10) <= $date
-			) {
+			if ((string)($case['employeeId'] ?? '') === $employeeId && self::isOpenSickCaseOn(case: $case, date: $date) === true) {
 				return true;
 			}
 		}
 
 		return false;
 	}//end isAway()
+
+	/**
+	 * Whether a leave request is approved and spans the date.
+	 *
+	 * @param array<string, mixed> $leave The LeaveRequest.
+	 * @param string               $date  The day.
+	 *
+	 * @return bool
+	 */
+	private static function isApprovedLeaveOn(array $leave, string $date): bool {
+		return (string)($leave['status'] ?? '') === 'approved'
+			&& substr((string)($leave['startDate'] ?? ''), 0, 10) <= $date
+			&& substr((string)($leave['endDate'] ?? $leave['startDate'] ?? ''), 0, 10) >= $date;
+	}//end isApprovedLeaveOn()
+
+	/**
+	 * Whether a sick case is reported (open) and started on or before the date.
+	 *
+	 * @param array<string, mixed> $case The SickLeaveCase.
+	 * @param string               $date The day.
+	 *
+	 * @return bool
+	 */
+	private static function isOpenSickCaseOn(array $case, string $date): bool {
+		return (string)($case['status'] ?? '') === 'gemeld'
+			&& substr((string)($case['firstSickDay'] ?? ''), 0, 10) <= $date;
+	}//end isOpenSickCaseOn()
 
 	/**
 	 * The rows the view reads: the administration's, and today's roster.

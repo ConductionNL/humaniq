@@ -3116,30 +3116,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 			static fn (string $key): bool => $key !== ''
 		);
 
-		$matches = [];
-		$seenIds = [];
-		foreach ($keys as $key) {
-			foreach (($loonbeslagenByEmployeeKey[$key] ?? []) as $loonbeslag) {
-				if ($this->coversPeriod((string)($loonbeslag['effectiveFrom'] ?? ''), (string)($loonbeslag['effectiveTo'] ?? ''), $period) === false) {
-					continue;
-				}
-
-				$id = $this->idOf($loonbeslag);
-				if ($id !== '' && isset($seenIds[$id]) === true) {
-					// Already matched via a different key (e.g. both id AND
-					// employeeNumber resolved the same record) -- never
-					// double-count the same Loonbeslag.
-					continue;
-				}
-
-				if ($id !== '') {
-					$seenIds[$id] = true;
-				}
-
-				$matches[] = $loonbeslag;
-			}
-		}
-
+		$matches = $this->loonbeslagenCovering(keys: $keys, loonbeslagenByEmployeeKey: $loonbeslagenByEmployeeKey, period: $period);
 		if ($matches === []) {
 			return null;
 		}
@@ -3155,6 +3132,40 @@ class PayrollRunService implements PayrollRunServiceInterface {
 
 		return $matches[0];
 	}//end activeLoonbeslagFor()
+
+	/**
+	 * The Loonbeslagen indexed under any of the employee's keys that cover
+	 * the period, each once even when several keys resolve the same record
+	 * (both id AND employeeNumber, say) -- never double-counted.
+	 *
+	 * @param array<int, string> $keys The employee's non-empty keys.
+	 * @param array<string, array<int, array<string, mixed>>> $loonbeslagenByEmployeeKey The active-Loonbeslag index.
+	 * @param string $period Wage period (YYYY-MM).
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private function loonbeslagenCovering(array $keys, array $loonbeslagenByEmployeeKey, string $period): array {
+		$matches = [];
+		$seenIds = [];
+		foreach ($keys as $key) {
+			foreach (($loonbeslagenByEmployeeKey[$key] ?? []) as $loonbeslag) {
+				$id = $this->idOf($loonbeslag);
+				if (($id !== '' && isset($seenIds[$id]) === true)
+					|| $this->coversPeriod((string)($loonbeslag['effectiveFrom'] ?? ''), (string)($loonbeslag['effectiveTo'] ?? ''), $period) === false
+				) {
+					continue;
+				}
+
+				if ($id !== '') {
+					$seenIds[$id] = true;
+				}
+
+				$matches[] = $loonbeslag;
+			}
+		}
+
+		return $matches;
+	}//end loonbeslagenCovering()
 
 	/**
 	 * The floor-clamped garnishment deduction (design.md D2, REQ-BESLAG-002):

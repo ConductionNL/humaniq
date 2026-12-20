@@ -265,21 +265,15 @@ class HrDocumentService implements HrDocumentServiceInterface {
 		?string $period = null,
 		?string $year = null,
 	): array {
-		$type = ($documentType !== null && trim($documentType) !== '') ? trim($documentType) : self::BACKLOG_DOCUMENT_TYPE;
-		$employeeId = ($employeeId !== null && trim($employeeId) !== '') ? trim($employeeId) : null;
-		$period = ($period !== null && trim($period) !== '') ? trim($period) : null;
-		$yearInt = ($year !== null && trim($year) !== '') ? (int)trim($year) : null;
+		$type = self::trimmedOrNull($documentType) ?? self::BACKLOG_DOCUMENT_TYPE;
+		$employeeId = self::trimmedOrNull($employeeId);
+		$period = self::trimmedOrNull($period);
+		$yearText = self::trimmedOrNull($year);
+		$yearInt = $yearText !== null ? (int)$yearText : null;
 
-		if ($period !== null && $type !== self::LOONSTROOK_DOCUMENT_TYPE) {
-			return [$this->outcome(['documentType' => $type], ['status' => 'usage-error', 'message' => '--period is alleen geldig bij --type loonstrook.'])];
-		}
-
-		if ($yearInt !== null && $type !== self::JAAROPGAAF_DOCUMENT_TYPE) {
-			return [$this->outcome(['documentType' => $type], ['status' => 'usage-error', 'message' => '--year is alleen geldig bij --type jaaropgaaf.'])];
-		}
-
-		if ($type === self::JAAROPGAAF_DOCUMENT_TYPE && $yearInt === null) {
-			return [$this->outcome(['documentType' => $type], ['status' => 'usage-error', 'message' => 'Documenttype "jaaropgaaf" vereist --year.'])];
+		$usageError = $this->backlogUsageError(type: $type, period: $period, year: $yearInt);
+		if ($usageError !== null) {
+			return [$this->outcome(['documentType' => $type], ['status' => 'usage-error', 'message' => $usageError])];
 		}
 
 		if ($type === self::LOONSTROOK_DOCUMENT_TYPE) {
@@ -290,16 +284,70 @@ class HrDocumentService implements HrDocumentServiceInterface {
 			return $this->jaaropgaafBacklog($employeeId, (int)$yearInt);
 		}
 
-		if ($type !== self::BACKLOG_DOCUMENT_TYPE && $employeeId === null) {
+		if ($type === self::BACKLOG_DOCUMENT_TYPE) {
+			return $this->contractBacklog($employeeId);
+		}
+
+		if ($employeeId === null) {
 			return [
 				$this->outcome(['documentType' => $type], ['status' => 'usage-error', 'message' => sprintf('Documenttype "%s" heeft geen backlog-semantiek en vereist --employee.', $type)]),
 			];
 		}
 
-		if ($type !== self::BACKLOG_DOCUMENT_TYPE) {
-			return [$this->generate($employeeId, null, $type, null)];
+		return [$this->generate($employeeId, null, $type, null)];
+	}//end generateBacklog()
+
+	/**
+	 * The trimmed value, or null when it is null or blank.
+	 *
+	 * @param string|null $value The raw option value.
+	 *
+	 * @return string|null
+	 */
+	private static function trimmedOrNull(?string $value): ?string {
+		if ($value === null || trim($value) === '') {
+			return null;
 		}
 
+		return trim($value);
+	}//end trimmedOrNull()
+
+	/**
+	 * The usage error a backlog option combination earns, or null when the
+	 * options fit the document type: `--period` only with loonstrook,
+	 * `--year` only with jaaropgaaf, and jaaropgaaf never without `--year`.
+	 *
+	 * @param string $type The resolved document type.
+	 * @param string|null $period The trimmed period option.
+	 * @param int|null $year The year option.
+	 *
+	 * @return string|null The message, or null.
+	 */
+	private function backlogUsageError(string $type, ?string $period, ?int $year): ?string {
+		if ($period !== null && $type !== self::LOONSTROOK_DOCUMENT_TYPE) {
+			return '--period is alleen geldig bij --type loonstrook.';
+		}
+
+		if ($year !== null && $type !== self::JAAROPGAAF_DOCUMENT_TYPE) {
+			return '--year is alleen geldig bij --type jaaropgaaf.';
+		}
+
+		if ($type === self::JAAROPGAAF_DOCUMENT_TYPE && $year === null) {
+			return 'Documenttype "jaaropgaaf" vereist --year.';
+		}
+
+		return null;
+	}//end backlogUsageError()
+
+	/**
+	 * The default arbeidsovereenkomst backlog: every eligible contract with
+	 * an employee and an id, each through generate()'s own idempotency check.
+	 *
+	 * @param string|null $employeeId Restrict to one Employee id, or null for all.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function contractBacklog(?string $employeeId): array {
 		$results = [];
 		foreach ($this->eligibleBacklogContracts($employeeId) as $contract) {
 			$contractEmployeeId = trim((string)($contract['employeeId'] ?? ''));
@@ -312,7 +360,7 @@ class HrDocumentService implements HrDocumentServiceInterface {
 		}
 
 		return $results;
-	}//end generateBacklog()
+	}//end contractBacklog()
 
 	/**
 	 * The loonstrook backlog (payslip-pdf-docudesk design.md D5): every

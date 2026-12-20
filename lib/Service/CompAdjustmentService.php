@@ -180,38 +180,10 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-002
 	 */
 	private function effectuate(array $adjustment, ?string $asOf, bool $dryRun): array {
-		$adjustmentId = (string)($adjustment['id'] ?? $adjustment['@self']['id'] ?? '');
-		$status = (string)($adjustment['status'] ?? '');
-
-		if ($status === 'effective') {
-			return $this->outcome($adjustmentId, 'already-effective', 'Aanpassing is al geëffectueerd; niets te doen (idempotent).');
-		}
-
-		if ($status !== 'approved') {
-			return $this->outcome(
-				$adjustmentId,
-				'refused-not-approved',
-				'Aanpassing heeft status "' . ($status !== '' ? $status : 'onbekend') . '" — alleen goedgekeurde aanpassingen kunnen worden geëffectueerd.'
-			);
-		}
-
-		$effectiveDate = trim((string)($adjustment['effectiveDate'] ?? ''));
-		$dueTimestamp = $effectiveDate === '' ? false : strtotime($effectiveDate);
-		if ($dueTimestamp === false) {
-			return $this->outcome($adjustmentId, 'refused-not-due', 'Aanpassing heeft geen (geldige) ingangsdatum; effectueren is geweigerd.');
-		}
-
-		$asOfTimestamp = ($asOf === null || trim($asOf) === '') ? strtotime('today') : strtotime($asOf);
-		if ($asOfTimestamp === false) {
-			$asOfTimestamp = strtotime('today');
-		}
-
-		if ($dueTimestamp > $asOfTimestamp) {
-			return $this->outcome(
-				$adjustmentId,
-				'refused-not-due',
-				'Ingangsdatum (' . $effectiveDate . ') ligt nog in de toekomst; effectueren kan pas op of na deze datum.'
-			);
+		$adjustmentId = self::adjustmentId($adjustment);
+		$refusal = ($this->statusRefusal(adjustment: $adjustment) ?? $this->dueRefusal(adjustment: $adjustment, asOf: $asOf));
+		if ($refusal !== null) {
+			return $refusal;
 		}
 
 		$proposedSalaryCents = ($adjustment['proposedSalary'] ?? null);
@@ -238,7 +210,7 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 
 		// Employee.grossMonthlySalary stores euros (seeded as 3800.00), not
 		// cents: the PayrollRunService::euros() conversion, rounded to 2 decimals.
-		$newGrossMonthlySalary = round(($proposedSalaryCents / 100), 2);
+		$employee['grossMonthlySalary'] = round(($proposedSalaryCents / 100), 2);
 
 		$contractChange = $this->contractChange($adjustment);
 		if ($contractChange === false) {
@@ -246,35 +218,166 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 		}
 
 		if ($dryRun === true) {
-			$outcome = $this->outcome($adjustmentId, 'would-apply', 'Zou grossMonthlySalary bijwerken naar ' . $newGrossMonthlySalary . ' en de aanpassing effectief maken (dry-run: niets geschreven).');
+			$outcome = $this->outcome($adjustmentId, 'would-apply', 'Zou grossMonthlySalary bijwerken naar ' . $employee['grossMonthlySalary'] . ' en de aanpassing effectief maken (dry-run: niets geschreven).');
 			$outcome['employeeId'] = $employeeId;
-			$outcome['newGrossMonthlySalary'] = $newGrossMonthlySalary;
+			$outcome['newGrossMonthlySalary'] = $employee['grossMonthlySalary'];
 			return $this->contractChange->describe($outcome, $contractChange);
 		}
 
-		$employee['grossMonthlySalary'] = $newGrossMonthlySalary;
+		return $this->apply(adjustment: $adjustment, employee: $employee, contractChange: $contractChange);
+	}//end effectuate()
+
+	/**
+	 * The adjustment's object id.
+	 *
+	 * @param array<string, mixed> $adjustment The CompAdjustment.
+	 *
+	 * @return string
+	 */
+	private static function adjustmentId(array $adjustment): string {
+		return (string)($adjustment['id'] ?? $adjustment['@self']['id'] ?? '');
+	}//end adjustmentId()
+
+	/**
+	 * The refusal for an adjustment whose status does not allow effectuating:
+	 * already effective (the idempotent no-op) or not approved.
+	 *
+	 * @param array<string, mixed> $adjustment The CompAdjustment.
+	 *
+	 * @return array<string, mixed>|null The outcome, or null when it is approved.
+	 *
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-006
+	 */
+	private function statusRefusal(array $adjustment): ?array {
+		$status = (string)($adjustment['status'] ?? '');
+		if ($status === 'effective') {
+			return $this->outcome(self::adjustmentId($adjustment), 'already-effective', 'Aanpassing is al geëffectueerd; niets te doen (idempotent).');
+		}
+
+		if ($status !== 'approved') {
+			return $this->outcome(
+				self::adjustmentId($adjustment),
+				'refused-not-approved',
+				'Aanpassing heeft status "' . ($status !== '' ? $status : 'onbekend') . '" — alleen goedgekeurde aanpassingen kunnen worden geëffectueerd.'
+			);
+		}
+
+		return null;
+	}//end statusRefusal()
+
+	/**
+	 * The refusal for an adjustment that is not due on `$asOf` (today when
+	 * null, blank or unparseable): no valid effective date, or one still in
+	 * the future.
+	 *
+	 * @param array<string, mixed> $adjustment The CompAdjustment.
+	 * @param string|null $asOf ISO date to evaluate "due" against.
+	 *
+	 * @return array<string, mixed>|null The outcome, or null when it is due.
+	 *
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-006
+	 */
+	private function dueRefusal(array $adjustment, ?string $asOf): ?array {
+		$effectiveDate = trim((string)($adjustment['effectiveDate'] ?? ''));
+		$dueTimestamp = $effectiveDate === '' ? false : strtotime($effectiveDate);
+		if ($dueTimestamp === false) {
+			return $this->outcome(self::adjustmentId($adjustment), 'refused-not-due', 'Aanpassing heeft geen (geldige) ingangsdatum; effectueren is geweigerd.');
+		}
+
+		$asOfTimestamp = ($asOf === null || trim($asOf) === '') ? false : strtotime($asOf);
+		if ($asOfTimestamp === false) {
+			$asOfTimestamp = strtotime('today');
+		}
+
+		if ($dueTimestamp > $asOfTimestamp) {
+			return $this->outcome(
+				self::adjustmentId($adjustment),
+				'refused-not-due',
+				'Ingangsdatum (' . $effectiveDate . ') ligt nog in de toekomst; effectueren kan pas op of na deze datum.'
+			);
+		}
+
+		return null;
+	}//end dueRefusal()
+
+	/**
+	 * Write an approved, due, in-band adjustment: the employee's salary, the
+	 * contract change when there is one, then the appliedAt stamp and the
+	 * `effective` status on the adjustment. Stops at the first failed write.
+	 *
+	 * @param array<string, mixed> $adjustment The CompAdjustment.
+	 * @param array<string, mixed> $employee The Employee, carrying its new grossMonthlySalary.
+	 * @param array<string, mixed>|null $contractChange The contract change, or null for none.
+	 *
+	 * @return array<string, mixed> Outcome.
+	 *
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-007
+	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-002
+	 */
+	private function apply(array $adjustment, array $employee, ?array $contractChange): array {
+		$adjustmentId = self::adjustmentId($adjustment);
+		$employeeId = trim((string)($adjustment['employeeId'] ?? ''));
 		$salaryError = $this->writeSalary(employee: $employee, employeeId: $employeeId);
 		if ($salaryError !== null) {
 			return $this->outcome($adjustmentId, 'failed', 'Bijwerken van het brutomaandsalaris is mislukt: ' . $salaryError);
 		}
 
-		if ($contractChange !== null) {
-			try {
-				$this->objectService()->saveObject(
-					object: $contractChange['contract'],
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: $this->register(), schema: 'EmploymentContract'),
-						uuid: (string)$contractChange['contractId']
-					),
-					_rbac: false,
-					_multitenancy: false
-				);
-			} catch (\Throwable $e) {
-				$this->logger->error('CompAdjustmentService: kon contract ' . (string)$contractChange['contractId'] . ' niet bijwerken: ' . $e->getMessage());
-				return $this->outcome($adjustmentId, 'failed', 'Salaris is bijgewerkt, maar het uurloon of de trede op het contract niet: ' . $e->getMessage());
-			}
+		$contractError = $this->writeContractChange(contractChange: $contractChange);
+		if ($contractError !== null) {
+			return $this->outcome($adjustmentId, 'failed', 'Salaris is bijgewerkt, maar het uurloon of de trede op het contract niet: ' . $contractError);
 		}
 
+		$effectiveError = $this->markEffective(adjustment: $adjustment);
+		if ($effectiveError !== null) {
+			return $this->outcome($adjustmentId, 'failed', 'Salaris is bijgewerkt, maar de aanpassing kon niet effectief worden gemaakt: ' . $effectiveError);
+		}
+
+		$outcome = $this->outcome($adjustmentId, 'applied', 'Brutomaandsalaris bijgewerkt naar ' . $employee['grossMonthlySalary'] . '; aanpassing is nu effectief.');
+		$outcome['employeeId'] = $employeeId;
+		$outcome['newGrossMonthlySalary'] = $employee['grossMonthlySalary'];
+
+		return $this->contractChange->describe($outcome, $contractChange);
+	}//end apply()
+
+	/**
+	 * Save the changed EmploymentContract, when the adjustment changes one.
+	 *
+	 * @param array<string, mixed>|null $contractChange The contract change, or null for none.
+	 *
+	 * @return string|null The error message, or null on success or when there is nothing to write.
+	 */
+	private function writeContractChange(?array $contractChange): ?string {
+		if ($contractChange === null) {
+			return null;
+		}
+
+		try {
+			$this->objectService()->saveObject(
+				object: $contractChange['contract'],
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: $this->register(), schema: 'EmploymentContract'),
+					uuid: (string)$contractChange['contractId']
+				),
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (\Throwable $e) {
+			$this->logger->error('CompAdjustmentService: kon contract ' . (string)$contractChange['contractId'] . ' niet bijwerken: ' . $e->getMessage());
+			return $e->getMessage();
+		}
+
+		return null;
+	}//end writeContractChange()
+
+	/**
+	 * Stamp appliedAt and move the adjustment to `effective`.
+	 *
+	 * @param array<string, mixed> $adjustment The CompAdjustment.
+	 *
+	 * @return string|null The error message, or null on success.
+	 */
+	private function markEffective(array $adjustment): ?string {
+		$adjustmentId = self::adjustmentId($adjustment);
 		try {
 			$adjustmentUpdate = $adjustment;
 			$adjustmentUpdate['appliedAt'] = gmdate('Y-m-d\TH:i:s\Z');
@@ -292,15 +395,11 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 			);
 		} catch (\Throwable $e) {
 			$this->logger->error('CompAdjustmentService: kon aanpassing ' . $adjustmentId . ' niet effectief maken na het bijwerken van het salaris: ' . $e->getMessage());
-			return $this->outcome($adjustmentId, 'failed', 'Salaris is bijgewerkt, maar de aanpassing kon niet effectief worden gemaakt: ' . $e->getMessage());
+			return $e->getMessage();
 		}
 
-		$outcome = $this->outcome($adjustmentId, 'applied', 'Brutomaandsalaris bijgewerkt naar ' . $newGrossMonthlySalary . '; aanpassing is nu effectief.');
-		$outcome['employeeId'] = $employeeId;
-		$outcome['newGrossMonthlySalary'] = $newGrossMonthlySalary;
-
-		return $this->contractChange->describe($outcome, $contractChange);
-	}//end effectuate()
+		return null;
+	}//end markEffective()
 
 	/**
 	 * Write the new salary onto the employee as humaniq's own apply step: the
