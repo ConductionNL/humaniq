@@ -399,7 +399,7 @@ class ReservationPayoutRunService {
 			$fold['annualWageReferenceCents'] = $this->math->annualWageReference(payslips: $slip['history'], wage: ['period' => (string)$slip['period'], 'regularWageCents' => (int)$slip['regularWageCents'], 'holidayRatePercent' => $tables->vakantiebijslagRate()]);
 		}
 
-		foreach ($fold['lines'] as $index => $line) {
+		foreach (array_keys($fold['lines']) as $index) {
 			unset($fold['lines'][$index]['specialRate']);
 		}
 

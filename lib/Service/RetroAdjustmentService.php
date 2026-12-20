@@ -152,7 +152,7 @@ class RetroAdjustmentService {
 		$existing = $this->findAdjustment(correction: $correction);
 		$correction = $correction->withGross($this->grossToUse(correction: $correction, existing: $existing));
 		$gross = $correction->correctedGrossMonthlySalary;
-		if (self::lacksGross($gross) === true) {
+		if ($gross === null || $gross <= 0.0) {
 			return $this->outcome($this->idOf($existing ?? []), $correction, 'corrected-gross-required', 'Een gecorrigeerd bruto maandsalaris (--gross) is verplicht bij de eerste berekening.');
 		}
 
@@ -173,17 +173,6 @@ class RetroAdjustmentService {
 			options: ['settlementPeriod' => $resolvedSettlementPeriod, 'correctionType' => $correctionType, 'apply' => $apply]
 		);
 	}//end adjustFor()
-
-	/**
-	 * Whether the corrected gross monthly salary is missing or not positive.
-	 *
-	 * @param float|null $gross The corrected gross monthly salary.
-	 *
-	 * @return bool
-	 */
-	private static function lacksGross(?float $gross): bool {
-		return ($gross === null || $gross <= 0.0);
-	}//end lacksGross()
 
 	/**
 	 * Settle a computed correction against its settlement period.

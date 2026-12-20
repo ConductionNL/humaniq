@@ -232,28 +232,15 @@ class AgendaController extends Controller {
 			'to' => $window[1]->format('Y-m-d'),
 			'orgUnitId' => ($orgUnitId === '' ? null : $orgUnitId),
 			'competences' => $codes,
-			'employees' => $this->employeesAvailable(scope: $scope, window: $window, codes: $codes),
+			'employees' => $this->availability->availability(
+				employeeIds: $scope['ids'],
+				from: $window[0],
+				to: $window[1],
+				sources: $this->visibleSourcesIn(scope: $scope, window: $window),
+				requiredCompetences: $codes
+			),
 		]);
 	}//end availability()
-
-	/**
-	 * The availability of the in-scope employees over the window.
-	 *
-	 * @param array<string, mixed>                              $scope  The caller's employee scope, with `ids`.
-	 * @param array{0: DateTimeImmutable, 1: DateTimeImmutable} $window First and last day.
-	 * @param array<int, string>                                $codes  The required competence codes.
-	 *
-	 * @return mixed The availability rows.
-	 */
-	private function employeesAvailable(array $scope, array $window, array $codes): mixed {
-		return $this->availability->availability(
-			employeeIds: $scope['ids'],
-			from: $window[0],
-			to: $window[1],
-			sources: $this->visibleSourcesIn(scope: $scope, window: $window),
-			requiredCompetences: $codes
-		);
-	}//end employeesAvailable()
 
 	/**
 	 * `GET /api/capacity` — planned against contracted, forward from a date.
