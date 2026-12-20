@@ -191,6 +191,47 @@ class PayrollRetentionGuardServiceTest extends TestCase {
 	}//end testPlaceStatutoryFloorHoldDerivesCeilingFromPeriodYearPlusYears()
 
 	/**
+	 * A payslip carrying an engine input snapshot is held exactly like one
+	 * without: the seven-year floor comes from the period alone, so the
+	 * snapshot cannot shorten or skip the lock.
+	 *
+	 * @spec openspec/specs/audit-trail-payroll/spec.md
+	 *
+	 * @return void
+	 */
+	public function testAPayslipWithAnInputSnapshotIsHeldLikeAnyOther(): void {
+		$snapshot = ['grossMonthlySalaryCents' => 380000, 'taxTableColor' => 'wit', 'period' => '2026-08'];
+		$held = [];
+		foreach ([['period' => '2026-08', 'retainedUntil' => null], ['period' => '2026-08', 'retainedUntil' => null, 'engineInputSnapshot' => $snapshot]] as $payslip) {
+			$retentionService = $this->fakeRetentionService(hasActiveLegalHold: false);
+			$result = $this->buildService($retentionService, $this->fakeObjectMapper())->placeStatutoryFloorHold($this->fakeEntity($payslip, []), 'Payslip', 'period', 7, 'AWR art. 52 lid 4');
+			$held[] = [$result['held'], $result['ceiling'], count($retentionService->placeLegalHoldCalls)];
+		}
+
+		$this->assertSame([true, '2033-12-31', 1], $held[0]);
+		$this->assertSame($held[0], $held[1]);
+
+	}//end testAPayslipWithAnInputSnapshotIsHeldLikeAnyOther()
+
+	/**
+	 * The engine input snapshot is the payslip's provenance field, and
+	 * retainedUntil stays its only retention date.
+	 *
+	 * @spec openspec/specs/audit-trail-payroll/spec.md
+	 *
+	 * @return void
+	 */
+	public function testRetainedUntilIsThePayslipsOnlyRetentionDate(): void {
+		$fragment = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/register.d/hr-objects.json'), true);
+		$properties = $fragment['components']['schemas']['Payslip']['properties'];
+
+		$this->assertArrayHasKey('engineInputSnapshot', $properties);
+		$retention = array_values(array_filter(array_keys($properties), static fn (string $name): bool => preg_match('/retain|retention|bewaar|archie|vernietig|destroy/i', $name) === 1));
+		$this->assertSame(['retainedUntil'], $retention);
+
+	}//end testRetainedUntilIsThePayslipsOnlyRetentionDate()
+
+	/**
 	 * `placeStatutoryFloorHold()` is idempotent -- never re-places an
 	 * already-active hold, and performs no write.
 	 *

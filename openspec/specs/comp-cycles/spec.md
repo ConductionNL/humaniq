@@ -62,6 +62,7 @@ manifest surface SHALL keep `allowCreate: false` (bands are authored reference d
 row).
 
 #### Scenario: A band carries an ordered internal salary range in cents
+@e2e exclude covered by CompCyclesDeclarationTest::testABandCarriesAnOrderedRangeInIntegerCents (phpunit)
 - **GIVEN** a SalaryBand `A` with `minSalary` 300000, `referenceSalary` 360000, `maxSalary` 420000 and `currency` EUR
 - **WHEN** the band is read
 - **THEN** the three figures are integer cents of gross monthly salary, `min ≤ reference ≤ max`, and no market-benchmark field is present
@@ -84,6 +85,8 @@ still holding adjustments in any state.
 - **WHEN** a CompAdjustment is created with that cycle's id
 - **THEN** the adjustment belongs to the cycle and the cycle's own status stays `open` (it is not driven by the adjustment's state)
 
+@e2e exclude covered by tests/Unit/Settings/CompCyclesDeclarationTest.php::testACycleGroupsAdjustmentsWithoutBeingDrivenByThem (phpunit): a register declaration asserted without a browser
+
 ### Requirement: CompAdjustment SHALL carry the declarative draft→proposed→approved→effective review-round lifecycle (REQ-COMP-003)
 
 The `hrmq` register SHALL gain a `CompAdjustment` schema (`x-schema-org: schema:Action`) with `cycleId`,
@@ -100,10 +103,14 @@ bespoke Vue view or PHP status-writing SHALL implement these state changes.
 - **WHEN** `propose` then `approve` then `effectuate` are executed in order
 - **THEN** the status moves draft → proposed → approved → effective, and `effective` is terminal (no further transition is offered)
 
+@e2e exclude covered by tests/Unit/Settings/CompCyclesDeclarationTest.php::testAProposalAdvancesThroughTheReviewRoundStates (phpunit): a register declaration asserted without a browser
+
 #### Scenario: A rejected proposal returns to draft for revision
 - **GIVEN** a CompAdjustment in status `proposed`
 - **WHEN** `reject` is executed
 - **THEN** the status returns to `draft` and the proposal may be corrected and re-proposed
+
+@e2e exclude covered by tests/Unit/Settings/CompCyclesDeclarationTest.php::testARejectedProposalReturnsToDraft (phpunit): a register declaration asserted without a browser
 
 ### Requirement: The approve transition SHALL enforce separation of duties and the salary rule's approver role (REQ-COMP-004)
 
@@ -119,6 +126,7 @@ employee or the rules cannot be read, the approval SHALL be refused. This change
 duplicate approver-not-equal-proposer logic.
 
 #### Scenario: The proposer cannot approve their own adjustment
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Lifecycle/CompApproverRoleGuardTest.php (testTheProposerAndTheEmployeeNeverApprove) (phpunit)
 - **GIVEN** a CompAdjustment `proposed` by uid `alice`
 - **WHEN** `alice` attempts the `approve` transition
 - **THEN** the guard denies it and the status stays `proposed`
@@ -147,11 +155,13 @@ writes the salary — the write is imperative, REQ-COMP-006) and fail-closed (an
 `effectiveDate` denies). It SHALL be bound via `transitions.effectuate.requires`.
 
 #### Scenario: A future-dated adjustment cannot be effectuated yet
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Lifecycle/CompEffectiveDateGuardTest.php (testFutureEffectiveDateDenies) (phpunit)
 - **GIVEN** an `approved` CompAdjustment whose `effectiveDate` is tomorrow
 - **WHEN** the `effectuate` transition is attempted
 - **THEN** CompEffectiveDateGuard denies it with a clear message and the status stays `approved`
 
 #### Scenario: A due adjustment passes the date gate
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Lifecycle/CompEffectiveDateGuardTest.php (testTodayEffectiveDateAllows, testPastEffectiveDateAllows) (phpunit)
 - **GIVEN** an `approved` CompAdjustment whose `effectiveDate` is today or earlier
 - **WHEN** the `effectuate` transition is attempted
 - **THEN** the date guard allows the transition to `effective`
@@ -183,12 +193,16 @@ boundary `PayrollRunService::euros()` and `NlCaoChecks::minimumloonSchaalSatisfi
 - **WHEN** `occ humaniq:comp:effectuate --cycle <id>` (or the endpoint) runs
 - **THEN** the employee's `grossMonthlySalary` becomes 360000, the adjustment's `appliedAt` is stamped, and its status is `effective`
 
+@e2e exclude covered by tests/Unit/Service/CompAdjustmentServiceTest.php::testApprovedDueWithinBandWritesSalaryAndBecomesEffective (phpunit): a service with no screen of its own
+
 #### Scenario: An unauthorized adjustment id never reaches the write
+@e2e exclude covered by CompControllerTest::testAnAdjustmentThatCannotBeReadIsNotFound (404 for a refused and for a missing adjustment, effectuateOne never called) (phpunit)
 - **GIVEN** a caller whose RBAC cannot see adjustment X (or X does not exist)
 - **WHEN** they POST `/api/comp/effectuate` with `adjustmentId: X`
 - **THEN** the response is 404 and no salary is written and no transition occurs
 
 #### Scenario: Re-running effectuation is a no-op
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/CompAdjustmentServiceTest.php (testAlreadyEffectiveAdjustmentIsIdempotentNoOp) (phpunit)
 - **GIVEN** an adjustment already in status `effective`
 - **WHEN** `occ humaniq:comp:effectuate --cycle <id>` runs again
 - **THEN** the outcome skips it with a reason and the employee's `grossMonthlySalary` is unchanged
@@ -203,11 +217,13 @@ precedent), and SHALL load the band via the audit context rather than per-object
 `payroll.runsById` enrichment precedent).
 
 #### Scenario: A proposal above the band maximum violates
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/CompChecksTest.php (testAboveMaxRaisesMandatoryViolation) (phpunit)
 - **GIVEN** a `proposed` CompAdjustment with `proposedSalary` 500000 and a target band whose `maxSalary` is 420000
 - **WHEN** the audit runs
 - **THEN** a `comp-adjustment-within-band` violation is reported for that adjustment
 
 #### Scenario: A band-less proposal is out of scope
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/CompChecksTest.php (testNullTargetBandIsVacuous) (phpunit)
 - **GIVEN** a CompAdjustment with `targetBandId` null
 - **WHEN** the audit runs
 - **THEN** the within-band rule reports no violation for it
@@ -227,6 +243,8 @@ kept `allowCreate: false`. `npm run check:manifest` MUST pass.
 #### Scenario: Compensation adds no tenth top-level menu
 - **WHEN** the manifest menu is read after this change
 - **THEN** the top-level menu count is unchanged and the comp surfaces appear as an EmployeeDetail widget and as sub-pages under the existing `Personeel` menu
+
+@e2e exclude covered by tests/Unit/Manifest/CompSurfacesManifestTest.php::testCompensationAddsNoTopLevelMenu and tests/Unit/Manifest/CompSurfacesManifestTest.php::testTheDossierListsTheEmployeesAdjustments (phpunit): menu placement read from the effective manifest, no screen needed
 
 #### Scenario: The dossier lists an employee's adjustments and effectuates a due one
 - **GIVEN** an EmployeeDetail page for an employee with an approved, due CompAdjustment

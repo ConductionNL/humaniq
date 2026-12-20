@@ -4347,7 +4347,15 @@ OC.L10N.register(
         "no payroll tables are loaded": "geen loonpakket geladen",
         "General": "Algemeen",
         "The day is closed. Its worked hours are recorded.": "De dag is gesloten. De gewerkte uren zijn vastgelegd.",
-        "Closing the day failed. It may already be closed, or you may not edit it.": "Het sluiten van de dag is mislukt. De dag is misschien al gesloten, of u mag hem niet bewerken."
+        "Closing the day failed. It may already be closed, or you may not edit it.": "Het sluiten van de dag is mislukt. De dag is misschien al gesloten, of u mag hem niet bewerken.",
+        "Approval step that took this decision: manager or hr.": "Goedkeuringsstap die dit besluit nam: manager of hr.",
+        "Outcome of the step: approved or rejected.": "Uitkomst van de stap: goedgekeurd of afgewezen.",
+        "Nextcloud user id of the person who decided.": "Nextcloud-gebruikers-id van de persoon die besliste.",
+        "Moment the decision was recorded.": "Moment waarop het besluit is vastgelegd.",
+        "Optional remark the decider left with the decision.": "Optionele opmerking die de beslisser bij het besluit achterliet.",
+        "Source status": "Bronstatus",
+        "Removed in Tempo": "Verwijderd in Tempo",
+        "Whether the record this booking was imported from still exists. Removed in Tempo means the worklog was deleted in Tempo; the booking is kept.": "Of het record waaruit deze boeking is geïmporteerd nog bestaat. Verwijderd in Tempo betekent dat de worklog in Tempo is verwijderd; de boeking blijft bewaard."
     },
     "nplurals=2; plural=(n != 1);"
 )

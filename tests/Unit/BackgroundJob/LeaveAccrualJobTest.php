@@ -414,6 +414,47 @@ class LeaveAccrualJobTest extends TestCase {
 	}//end testNextMonthAccruesExactlyOneBovenwettelijkSlice()
 
 	/**
+	 * With leave_bovenwettelijk_annual_hours at its default 0, a balance the
+	 * job provisions and later accrues keeps bovenwettelijkHours at 0.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/leave-accrual-job/spec.md#REQ-ACCR-003
+	 */
+	public function testDefaultZeroBovenwettelijkKeepsTheBalanceStatutoryOnly(): void {
+		[$provisionJob, $provisionFake] = $this->job(
+			[
+				'Employee' => [$this->employee()],
+				'EmploymentContract' => [$this->contract()],
+				'LeaveBalance' => [],
+			],
+			now: '2026-07-15'
+		);
+		$provisionJob->runAccrual();
+		$provisioned = array_merge($provisionFake->saved[0]['object'], ['id' => 'bal-1']);
+		$this->assertSame(0.0, $provisioned['bovenwettelijkHours']);
+
+		[$accrueJob, $accrueFake] = $this->job(
+			[
+				'Employee' => [$this->employee()],
+				'EmploymentContract' => [$this->contract()],
+				'LeaveBalance' => [$provisioned],
+			],
+			now: '2026-08-01'
+		);
+		$summary = $accrueJob->runAccrual();
+
+		$this->assertSame('2026-08', $summary['period']);
+		$this->assertCount(0, $summary['provisioned']);
+		$this->assertCount(1, $summary['accrued']);
+		$balance = $accrueFake->saved[0]['object'];
+		$this->assertSame(0.0, $balance['bovenwettelijkHours']);
+		$this->assertSame(160.0, $balance['entitledHours']);
+		$this->assertSame('2026-08', $balance['lastAccruedPeriod']);
+
+	}//end testDefaultZeroBovenwettelijkKeepsTheBalanceStatutoryOnly()
+
+	/**
 	 * @return void
 	 *
 	 * @spec openspec/specs/leave-accrual-job/spec.md#REQ-ACCR-005

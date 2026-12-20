@@ -50,11 +50,15 @@ accumulated floats.
 - **THEN** loonheffing is €718,83, arbeidskorting €473,75, zvw €231,80, werknemersverzekeringen
   €419,14, vakantiegeldReserved €304,00 and nettoPay €3.081,17 (design.md D2 worked example)
 
+@e2e exclude covered by tests/Unit/Payroll/PayrollCalculatorTest.php::testAnchorCaseReproducesTheHandComputedFigures (phpunit): a pure calculator with no screen of its own
+
 #### Scenario: Without the loonheffingskorting election no kortingen apply
 - **GIVEN** the anchor input with `loonheffingskortingToegepast: false`
 - **WHEN** `calculate()` runs
 - **THEN** AHK and ARK are €0, `arbeidskorting` is €0,00 and loonheffing equals
   `round2(floorEuro(X1)/12)` for the same tabelloon
+
+@e2e exclude covered by tests/Unit/Payroll/PayrollCalculatorTest.php::testWithoutLoonheffingskortingNoKortingenApply (phpunit): a pure calculator with no screen of its own
 
 ### Requirement: AOW-age and groene-tabel variants SHALL be table-set switches (REQ-PCE-002)
 
@@ -72,10 +76,14 @@ tables' AOW-leeftijd (67), derived from `dateOfBirth` against the run period. Fo
 - **THEN** the first-bracket rate applied is 17,85%, the AHK maximum used is €1.556, the ARK
   factors are the AOW column, and ouderenkorting is applied per the tables
 
+@e2e exclude covered by tests/Unit/Payroll/AowAgeSwitchTest.php::testAnAowAgeEmployeeGetsTheReducedVolksverzekeringenPath (phpunit): a pure calculator with no screen of its own
+
 #### Scenario: Groene tabel applies no arbeidskorting
 - **GIVEN** the anchor input with `taxTableColor: groen`
 - **WHEN** `calculate()` runs
 - **THEN** ARK is €0 while AHK still applies, and `Payslip.arbeidskorting` would be €0,00
+
+@e2e exclude covered by tests/Unit/Payroll/PayrollCalculatorTest.php::testGroeneTabelAppliesNoArbeidskorting (phpunit): a pure calculator with no screen of its own
 
 ### Requirement: PayrollRunService SHALL generate draft runs idempotently per (period, administrationId) (REQ-PCE-003)
 
@@ -96,11 +104,15 @@ the outcome, never computed wrong and never silently dropped.
 - **THEN** no second PayrollRun and no duplicate Payslips exist, and the outcome reports the
   existing run
 
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testSecondRunWithoutRecalculateIsAnIdempotentNoOp (phpunit): run generation is server-side
+
 #### Scenario: Salary-less employee is skipped with a reason
 - **GIVEN** an active NL employee with a contract but no `grossMonthlySalary`
 - **WHEN** the run generates
 - **THEN** no Payslip is created for them and the outcome names the employee with reason
   `no-monthly-salary (hourly path: fast-follow)`
+
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testEmployeesAreSkippedWithPerEmployeeReasons (phpunit): run generation is server-side
 
 ### Requirement: Recalculation SHALL be allowed only in draft; approval stays a human act (REQ-PCE-004)
 
@@ -112,6 +124,7 @@ existing enum, and write-time guard wiring remains owned by the active
 `humaniq-rule-compliance-enforcement` change.
 
 #### Scenario: An approved run refuses recalculation
+@e2e exclude covered by PayrollRunServiceTest::testApprovedRunRefusesRecalculationAndChangesNothing (refused-not-draft, nothing saved or deleted), PayrollControllerGuardBranchesTest::testCalculateRefusesNonDraftRun (400 naming the status) and PayrollRunAndProformaCommandsTest::testARecalculationOfAnApprovedRunExitsNonZero (phpunit)
 - **GIVEN** a run in status `approved`
 - **WHEN** recalculation is requested via occ or the endpoint
 - **THEN** the service refuses (endpoint: HTTP 400 with a clear message; occ: non-zero outcome for
@@ -132,6 +145,8 @@ remains the only create path. Generated payslips carry `payrollRunId`, the emplo
 - **THEN** `payrollRunId` references the run, `userId` mirrors the employee's `nextcloudUserId`,
   and `arbeidskorting` carries the applied tijdvakbedrag
 
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testCreatesDraftRunAndAnchorPayslip (phpunit): what the engine writes, with no screen of its own
+
 ### Requirement: occ commands SHALL run and verify payroll; the corpus is the engine's self-check (REQ-PCE-006)
 
 `occ humaniq:payroll:run --period YYYY-MM --as-user ADMIN [--administration ADM] [--recalculate]`
@@ -151,6 +166,7 @@ registered in `appinfo/info.xml`.
 - **THEN** it reports zero violations for the run and its payslips and exits `0`
 
 #### Scenario: A tampered payslip fails the run-scoped verify
+@e2e exclude covered by RuleAuditServicePayrollScopeTest::testTamperedNettoPayRaisesTheMandatoryConsistencyViolation and PayrollVerifyCommandTest::testViolations (a mandatory violation exits 1) (phpunit)
 - **GIVEN** a generated payslip whose `nettoPay` was edited to break the consistency equation
 - **WHEN** `occ humaniq:payroll:verify --period 2026-02` runs
 - **THEN** an `nl-engine-output-consistency` violation is reported and the exit code is non-zero
@@ -171,10 +187,14 @@ After this change both rules count as enforced in the audit coverage.
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** an `nl-engine-table-version` violation is reported for that run
 
+@e2e exclude covered by tests/Unit/Standards/Checks/NlEngineChecksTest.php::testEngineRunWithNonExistentTableVersionViolates (phpunit): a computation, audit rule or documentation check with no screen of its own
+
 #### Scenario: Hand-entered records stay out of scope
 - **GIVEN** the pre-existing seeded PayrollRun and Payslip (null `engineVersion`/`payrollRunId`)
 - **WHEN** the audit runs
 - **THEN** neither new rule reports a violation for them
+
+@e2e exclude covered by tests/Unit/Standards/Checks/NlEngineChecksTest.php::testHandEnteredRunWithoutEngineVersionIsVacuouslyCompliant and tests/Unit/Standards/Checks/NlEngineChecksTest.php::testHandEnteredPayslipWithoutPayrollRunIdIsVacuouslyCompliant (phpunit): a computation, audit rule or documentation check with no screen of its own
 
 ### Requirement: The run pages SHALL drive creation and (re)calculation through ONE guarded endpoint (REQ-PCE-008)
 
@@ -191,6 +211,7 @@ plus an FK-scoped Payslips object-list (`filter: {payrollRunId: "@objectId"}`,
 MUST pass.
 
 #### Scenario: Unauthorized run id never reaches the engine
+@e2e exclude covered by PayrollControllerGuardBranchesTest::testCalculateLookupFailureIs404 (the RBAC lookup refuses: 404, recalculateRun never called) (phpunit)
 - **GIVEN** a caller whose RBAC cannot see run X (or X does not exist)
 - **WHEN** they POST `/api/payroll/calculate` with `runId: X`
 - **THEN** the response is 404 and no calculation or write occurs
@@ -219,11 +240,15 @@ idempotency, draft-only recalculation, orphan cleanup, skip reasons and total ro
 - **THEN** every golden fixture reproduces its expected components exactly and the balancing
   invariant holds for all fixtures
 
+@e2e exclude covered by tests/Unit/Payroll/PayrollCalculatorTest.php::testGoldenFixturesReproduceExpectedComponentsExactly and tests/Unit/Payroll/BalancingInvariantTest.php::testNetEquationHoldsCentsExactAcrossAllFixtures (phpunit): a computation, audit rule or documentation check with no screen of its own
+
 #### Scenario: Tables/corpus divergence fails the build
 - **GIVEN** a hypothetical edit setting the tables' Zvw werkgeversheffing to 6,50 while the corpus
   rule still states 6,10
 - **WHEN** the invariant test runs
 - **THEN** it fails naming the diverging parameter
+
+@e2e exclude covered by tests/Unit/Payroll/BalancingInvariantTest.php::testTablesAgreeWithTheExistingCorpusRuleStatements (phpunit): a computation, audit rule or documentation check with no screen of its own
 
 ### Requirement: The engine SHALL ship a prominent non-certification disclaimer (REQ-PCE-010)
 
@@ -240,3 +265,5 @@ loonadministrateur. Honesty is a feature: the disclaimer is a requirement, not a
 - **WHEN** `README.md` is read after this change
 - **THEN** it contains the non-certification statement, the engineVersion traceability note, the
   official-test-set gap and the named MVP limitations
+
+@e2e exclude covered by tests/Unit/Settings/PayrollEngineDisclaimerTest.php::testTheDisclaimerIsPresentAndComplete (phpunit): a computation, audit rule or documentation check with no screen of its own

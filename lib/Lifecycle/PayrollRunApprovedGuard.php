@@ -46,6 +46,7 @@ namespace OCA\Humaniq\Lifecycle;
 use OCA\Humaniq\Support\RegisterSlugLookup;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Lifecycle\GuardResult;
+use OCA\OpenRegister\Lifecycle\LifecycleGuardInterface;
 use OCA\OpenRegister\Lifecycle\LifecycleTransitionGuardInterface;
 use OCP\IAppConfig;
 use Psr\Container\ContainerInterface;
@@ -58,7 +59,7 @@ use OCA\Humaniq\Support\ResolvesObjectServiceByClass;
  * Fails closed: when the reference is empty, dangling, or the run cannot be
  * loaded, the transition is denied rather than allowed on a guess.
  */
-final class PayrollRunApprovedGuard implements LifecycleTransitionGuardInterface {
+final class PayrollRunApprovedGuard implements LifecycleTransitionGuardInterface, LifecycleGuardInterface {
 	use DecidesOnStoredOwnership;
 
 	/**

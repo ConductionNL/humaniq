@@ -34,6 +34,7 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use OCA\Humaniq\Service\PayrollBookkeepingSettings;
 use OCA\Humaniq\Service\PayrollGLPostService;
 use OCA\Humaniq\Service\SettingsService;
+use OCA\Humaniq\Standards\RuleEngine;
 use OCA\Humaniq\Tests\Unit\Support\RegisterSchemaValidator;
 use OCA\Humaniq\Service\Connection\ConnectionReporter;
 use OCP\App\IAppManager;
@@ -428,6 +429,30 @@ class PayrollGLPostServiceTest extends TestCase {
 	}//end testPostRunPostsSuccessfullyAndUpdatesTheRun()
 
 	/**
+	 * Once posted, the run as saved reconciles: the real rule engine raises
+	 * no GL reconciliation finding for it, and would for a posting that does
+	 * not match its totals.
+	 *
+	 * @spec openspec/specs/payroll-glpost-shillinq/spec.md
+	 *
+	 * @return void
+	 */
+	public function testAPostedRunPassesTheReconciliationRule(): void {
+		[$service, $fake] = $this->service();
+		$this->assertSame('posted', $service->postRun($this->payrollRun())['status']);
+
+		$posted = array_merge($this->payrollRun(), $this->savedFor($fake, 'PayrollRun')[0]);
+		$this->assertSame('posted', $posted['status']);
+
+		RuleEngine::reset();
+		$ruleIds = static fn (array $run): array => array_map(static fn ($v): string => $v->ruleId, RuleEngine::evaluate('PayrollRun', $run, ['jurisdiction' => 'NL']));
+		$this->assertNotContains('xc-payroll-gl-reconciliation', $ruleIds($posted));
+		$this->assertContains('xc-payroll-gl-reconciliation', $ruleIds(array_merge($posted, ['glExpensePosted' => 4400.00])));
+		RuleEngine::reset();
+
+	}//end testAPostedRunPassesTheReconciliationRule()
+
+	/**
 	 * The journal names humaniq as its sub-ledger, so shillinq's payroll
 	 * control-account role lets it post (humaniq#549, shillinq#1776), and the
 	 * exact payload passes shillinq's real JournalEntry schema.
@@ -464,7 +489,8 @@ class PayrollGLPostServiceTest extends TestCase {
 		$glPostSaves = $this->savedFor($fake, 'PayrollGLPost');
 		$this->assertCount(1, $glPostSaves);
 		$this->assertSame('failed', $glPostSaves[0]['status']);
-		$this->assertNotEmpty($glPostSaves[0]['errorMessage']);
+		$this->assertStringStartsWith('Inconsistente runtotalen: loonheffing + netto', $glPostSaves[0]['errorMessage']);
+		$this->assertSame($glPostSaves[0]['errorMessage'], $result['message']);
 
 	}//end testPostRunFailsClosedOnInconsistentTotalsWithoutTouchingShillinq()
 
@@ -1219,6 +1245,65 @@ class PayrollGLPostServiceTest extends TestCase {
 		$this->assertSame(['gp-1', 'failed'], [$saved[0]['id'], $saved[0]['status']]);
 		$this->assertCount(0, $this->savedFor($fake, 'PayrollRun'));
 	}//end testAStalePendingGlPostIsNotAdoptedOntoAnEntryWithOtherTotals()
+
+	/**
+	 * A period that is not a YYYY-MM month ends the GL post failed, naming the period, and reaches no ledger.
+	 *
+	 * @param string $period The run's period.
+	 *
+	 * @return void
+	 *
+	 * @dataProvider notAMonth
+	 */
+	public function testAPeriodThatIsNotAMonthFailsClosedWithoutPostingAnything(string $period): void {
+		[$service, $fake] = $this->service();
+
+		$result = $service->postRun($this->payrollRun(['period' => $period]));
+
+		$this->assertSame('failed', $result['status']);
+		$this->assertCount(0, $this->savedFor($fake, 'JournalEntry'));
+		if ($period !== '') {
+			$this->assertStringContainsString('periode', (string)$result['message']);
+			$glPostSaves = $this->savedFor($fake, 'PayrollGLPost');
+			$this->assertSame('failed', end($glPostSaves)['status']);
+			$this->assertSame($result['message'], end($glPostSaves)['errorMessage']);
+		}
+
+	}//end testAPeriodThatIsNotAMonthFailsClosedWithoutPostingAnything()
+
+	/**
+	 * Periods that are not a month.
+	 *
+	 * @return array<string, array{0: string}>
+	 */
+	public static function notAMonth(): array {
+		return [
+			'empty' => [''],
+			'no separator' => ['202605'],
+			'a word' => ['now'],
+			'month zero' => ['2026-00'],
+			'month thirteen' => ['2026-13'],
+			'dutch month name' => ['mei'],
+			'prefixed' => ['x2026-05'],
+		];
+
+	}//end notAMonth()
+
+	/**
+	 * A one-digit month is the same month and gets the zero-padded journal number.
+	 *
+	 * @return void
+	 */
+	public function testAOneDigitMonthGetsTheZeroPaddedJournalNumber(): void {
+		[$service, $fake] = $this->service();
+
+		$result = $service->postRun($this->payrollRun(['period' => '2026-5']));
+
+		$this->assertSame('posted', $result['status']);
+		$journalSaves = $this->savedFor($fake, 'JournalEntry');
+		$this->assertSame('HRMQ-LOON-2026-05-ADM-001', $journalSaves[0]['journalNumber']);
+
+	}//end testAOneDigitMonthGetsTheZeroPaddedJournalNumber()
 
 	/**
 	 * The entry date of a period that is not a month cannot be derived.

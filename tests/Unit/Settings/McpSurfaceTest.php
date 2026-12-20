@@ -178,6 +178,32 @@ class McpSurfaceTest extends TestCase {
 	}//end testNoRefusedSchemaExposesAnMcpTool()
 
 	/**
+	 * No exposed schema declares a pay or identity field, so no derived tool
+	 * can return a salary, a wage, a payslip amount, a BSN or an IBAN.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/humaniq-mcp-surface/spec.md#scenario-salaries-cannot-be-enumerated
+	 * @spec openspec/specs/humaniq-mcp-surface/spec.md#scenario-the-bsn-never-enters-an-agent-context-window
+	 */
+	public function testNoExposedSchemaDeclaresAPayOrIdentityField(): void {
+		$schemas = $this->schemas();
+		$found = [];
+		foreach (array_keys($this->mcpBlocks()) as $name) {
+			$properties = array_keys((($schemas[$name]['properties'] ?? []) ?: []));
+			foreach (['grossMonthlySalary', 'hourlyWage', 'grossPay', 'nettoPay', 'bsn', 'iban'] as $field) {
+				if (in_array($field, $properties, true) === true) {
+					$found[] = $name . '.' . $field;
+				}
+			}
+		}
+
+		$this->assertNotSame([], $this->mcpBlocks(), 'no MCP block was read, so nothing was checked');
+		$this->assertSame([], $found, 'a pay or identity field is reachable through an MCP tool');
+
+	}//end testNoExposedSchemaDeclaresAPayOrIdentityField()
+
+	/**
 	 * Every verb is read-only. Zero writes was the whole bargain.
 	 *
 	 * humaniq's back-office actions are payroll runs, tax filings, contract

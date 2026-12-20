@@ -53,20 +53,27 @@ A new fragment `lib/Settings/register.d/hr-performance.json` (`x-humaniq-fragmen
 - **WHEN** `openen` is executed via the OpenRegister lifecycle endpoint
 - **THEN** the object's `status` is `open`; **AND WHEN** `sluiten` is executed **THEN** `status` is `gesloten` and no further transition is offered (terminal)
 
+@e2e exclude covered by tests/Unit/Settings/ReviewCycleDeclarationTest.php::testACycleWalksOpenAndClose (phpunit): a lifecycle and manifest declaration asserted without a browser
+
 #### Scenario: Illegal transition rejected
 - **GIVEN** a ReviewCycle in status `concept`
 - **WHEN** the `sluiten` action is attempted
 - **THEN** OpenRegister rejects the transition (`sluiten` is only declared from `open`)
 
+@e2e exclude covered by tests/Unit/Settings/ReviewCycleDeclarationTest.php::testSluitenIsOnlyDeclaredFromOpen (phpunit): a lifecycle and manifest declaration asserted without a browser
+
 #### Scenario: Incomplete cycle rejected
 - **WHEN** a ReviewCycle is written without `year` or `type`
 - **THEN** OpenRegister schema validation rejects it (required-property violation)
+
+@e2e exclude covered by tests/Unit/Settings/ReviewCycleDeclarationTest.php::testAnIncompleteCycleIsRejected (phpunit): a lifecycle and manifest declaration asserted without a browser
 
 ### Requirement: `ReviewCycles` and `ReviewCycleDetail` SHALL live under the EXISTING Personeel group and drive exactly the declared lifecycle (REQ-PRC-002)
 
 `src/manifest.json` SHALL add child `ReviewCycles` ("Beoordelingscycli", icon `CalendarSyncOutline`) to the **existing** `EmployeesGroup` — no new menu group and no new top-level entry is created (ADR-001 Rule 6: performance is dossier-anchored; sub-pages under Personeel are allowed, a 10th top-level menu is not). Pages: `ReviewCycles` (index over `ReviewCycle`, route `/review-cycles`: columns `name`, `year`, `type`, `status`, `startDate`, `endDate`; filters `status`, `type`; sort `year` desc) and `ReviewCycleDetail` (detail, route `/review-cycles/:id`) carrying: a "Cycle" data widget (all fields), an object-list "Beoordelingen in deze cyclus" (schema `PerformanceReview`, filter `cycleId: @objectId`, columns `employeeId`/`status`/`rating`, rowRoute `PerformanceReviewDetail`), `lifecycleActions` exposing **exactly** `openen` ("Openen", from `concept`) and `sluiten` ("Sluiten", from `open`) — no invented edges — and an audit-history sidebar tab. A deepLink `ReviewCycle` → `/apps/humaniq/review-cycles/{uuid}` is registered, and `src/icons.js` registers `CalendarSyncOutline`. The manifest MUST validate against app-manifest-v2 (`npm run check:manifest`).
 
 #### Scenario: Manifest stays valid with no new menu group
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey; checked in src/manifest.effective.json: ReviewCycles is a child of EmployeesGroup and no ReviewCycle menu group exists
 - **WHEN** `npm run check:manifest` runs after this change
 - **THEN** it exits 0; **AND** `src/manifest.json` contains no new menu group — `ReviewCycles` is a child of the pre-existing `EmployeesGroup` and the top-level menu count is unchanged
 
@@ -75,14 +82,19 @@ A new fragment `lib/Settings/register.d/hr-performance.json` (`x-humaniq-fragmen
 - **WHEN** the user executes Openen
 - **THEN** the page reflects status `open` and offers Sluiten; the "Beoordelingen in deze cyclus" list shows the reviews referencing this cycle
 
+@e2e exclude covered by tests/Unit/Settings/ReviewCycleDeclarationTest.php::testTheDetailPageDrivesTheCycleWorkflowFromTheExistingGroup (phpunit): a lifecycle and manifest declaration asserted without a browser
+
 #### Scenario: No invented edges
 - **WHEN** the manifest's `lifecycleActions` for `ReviewCycleDetail` are compared to the `x-openregister-lifecycle` in `lib/Settings/register.d/hr-performance.json`
 - **THEN** they match action-for-action (`openen`/`sluiten`, same from/to) with no additional action
+
+@e2e exclude covered by tests/Unit/Settings/ReviewCycleDeclarationTest.php::testTheDetailPageDrivesTheCycleWorkflowFromTheExistingGroup (phpunit): a lifecycle and manifest declaration asserted without a browser
 
 ### Requirement: Seed data SHALL provide one open 2026 cycle (REQ-PRC-003)
 
 `lib/Settings/register.d/hr-seed.json` SHALL gain `review-cycle-2026` (name "Jaargesprekken 2026", year 2026, type `jaargesprek`, status `open`, startDate `2026-01-01`, endDate `2026-12-31`) — the anchor object the two seeded reviews (spec'd in `performance-reviews`) reference via `cycleId`. The seed MUST stay an obvious placeholder and MUST import idempotently via the register Repair step.
 
 #### Scenario: Idempotent seed
+@e2e exclude covered by SeedIdempotencyTest::testTheReviewCycleIsSeededOnceAndOpen and ::testNoSlugIsSeededTwiceForOneSchema (OpenRegister's seed import finds each seed by schema + slug) (phpunit)
 - **WHEN** the register Repair import runs twice
 - **THEN** the cycle exists exactly once, status `open`

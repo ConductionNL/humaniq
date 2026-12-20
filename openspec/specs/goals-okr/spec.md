@@ -48,13 +48,15 @@ new objective (the `ReviewCycle` no-resurrection precedent).
 - **WHEN** `activeren` then `afsluiten` are applied
 - **THEN** the status is `afgesloten`, `afgesloten` has no outgoing transition, and the scored
   `uitkomst` (e.g. `behaald`) is recorded in its own field independent of `status`
-- @e2e exclude declarative lifecycle transition covered by OpenRegister's `x-openregister-lifecycle`
-  engine tests; app-level e2e suite does not exist yet (tracked by humaniq-test-coverage-baseline)
+
+@e2e exclude covered by tests/Unit/Settings/OkrDeclarationTest.php::testAnObjectiveClosesAndRecordsASeparateOutcome (phpunit): a register and manifest declaration, asserted without a browser
 
 #### Scenario: An objective can run without a review cycle
 - **GIVEN** an `Objective` with `cycleId` null and `period` set to `2026-Q1`
 - **WHEN** it is created
 - **THEN** it is valid and is not tied to any `ReviewCycle`
+
+@e2e exclude covered by tests/Unit/Settings/OkrDeclarationTest.php::testAnObjectiveCanRunWithoutAReviewCycle (phpunit): a register and manifest declaration, asserted without a browser
 
 ### Requirement: A KeyResult SHALL be a measurable child of exactly one Objective (REQ-OKR-002)
 
@@ -71,6 +73,8 @@ the reviews MVP). A `KeyResult` without an `objectiveId` SHALL be invalid.
 - **WHEN** a `KeyResult` is created with that `objectiveId`, `unit: aantal`, `startValue: 0`,
   `targetValue: 12`, `currentValue: 7` and `status: open`
 - **THEN** it is valid, resolves to its parent `Objective`, and stores the target/current pair
+
+@e2e exclude covered by tests/Unit/Settings/OkrDeclarationTest.php::testAKeyResultReferencesItsObjectiveAndCarriesMeasurableValues (phpunit): a register and manifest declaration, asserted without a browser
 
 #### Scenario: A key result without an objective is rejected
 - **GIVEN** a `KeyResult` payload with `objectiveId` omitted
@@ -98,6 +102,8 @@ named-fast-follow service. Each `progress` property description SHALL state this
 - **THEN** `progress` is a plain `number` with no `x-openregister-calculations`/`materialise`
   block, and its description states it is writer/UI-maintained because the percentage division and
   average are outside the `prop`/`+`/`-` calc vocabulary
+
+@e2e exclude covered by tests/Unit/Settings/OkrDeclarationTest.php::testProgressIsAStoredNumberWithoutACalculation (phpunit): a register and manifest declaration, asserted without a browser
 
 #### Scenario: The measurable source values are always present
 - **GIVEN** any `KeyResult`
@@ -134,6 +140,8 @@ child) with a `data` widget and a `related` widget resolving `objectiveId`; and 
 - **THEN** the "Key results" list shows both KeyResults with their current/target/progress and the
   `lifecycleActions` offer exactly `activeren` (and, once `actief`, `afsluiten`)
 
+@e2e exclude covered by tests/Unit/Settings/OkrDeclarationTest.php::testObjectiveDetailListsKeyResultsAndDrivesTheLifecycle (phpunit): a register and manifest declaration, asserted without a browser
+
 #### Scenario: The review cycle lists its tied OKRs
 - **GIVEN** an `Objective` whose `cycleId` is an open `ReviewCycle`
 - **WHEN** `ReviewCycleDetail` for that cycle is opened
@@ -153,6 +161,8 @@ mijn-hr precedent — and `deepLinks` for `Objective` (`/apps/humaniq/objectives
 - **GIVEN** two objectives whose `userId` values are different NC user ids
 - **WHEN** an employee opens `MijnDoelen`
 - **THEN** only the objective whose `userId` matches the `@me` token is listed
+
+@e2e exclude covered by tests/Unit/Settings/OkrDeclarationTest.php::testMijnDoelenListsOnlyTheCallersObjectives (phpunit): a register and manifest declaration, asserted without a browser
 
 #### Scenario: An objective is deep-linkable
 - **GIVEN** an `Objective` with a known uuid
@@ -177,5 +187,6 @@ app-manifest-v2.
   shows the seeded KeyResults with matching current/target/progress values
 
 #### Scenario: The manifest and register validate
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey; the ObjectiveDetail and KeyResultDetail pages and the Objective and KeyResult deep-links checked in src/manifest.effective.json, both schemas in lib/Settings/register.d/hr-okr.json
 - **WHEN** `npm run check:manifest` runs after this change
 - **THEN** it passes and the `Objective`/`KeyResult` schemas and their deep-links/pages are present

@@ -137,21 +137,11 @@ class ThirdPartyReportController extends Controller {
 			return new JSONResponse(['error' => 'reportId is verplicht.'], 400);
 		}
 
-		try {
-			$report = $this->objects()->find(
-				id: $reportId,
-				options: new ObjectFindOptions(register: $this->settings->getRegisterSlug(), schema: 'ThirdPartyReport')
-			);
-		} catch (\Throwable $e) {
-			$this->caller->logger->warning('ThirdPartyReportController: a report lookup failed and is answered as not found.', ['exceptionClass' => $e::class]);
-			$report = null;
-		}
-
-		if ($report === null || $this->settings->isOpenRegisterAvailable() === false) {
+		$report = $this->readableReport(reportId: $reportId);
+		if ($report === null) {
 			return new JSONResponse(['error' => 'Overzicht niet gevonden.'], 404);
 		}
 
-		$report = (is_object($report) === true && method_exists($report, 'jsonSerialize') === true) ? (array)$report->jsonSerialize() : (array)$report;
 		$outcome = $this->payments->statements->generateForReport($report, $uid);
 		if ($outcome['generated'] === 0) {
 			return new JSONResponse($outcome, 409);
@@ -159,6 +149,61 @@ class ThirdPartyReportController extends Controller {
 
 		return new JSONResponse($outcome);
 	}//end statements()
+
+	/**
+	 * The report as an array when it resolves for the caller: it exists,
+	 * OpenRegister is available and its administration is readable under
+	 * the caller's RBAC. Null otherwise, which the caller answers as 404.
+	 *
+	 * @param string $reportId The ThirdPartyReport id.
+	 *
+	 * @return array<string, mixed>|null
+	 *
+	 * @spec openspec/specs/third-party-payments/spec.md#REQ-UBD-003
+	 */
+	private function readableReport(string $reportId): ?array {
+		$report = $this->findReport(reportId: $reportId);
+		if ($report === null || $this->settings->isOpenRegisterAvailable() === false) {
+			return null;
+		}
+
+		$report = $this->asArray(report: $report);
+		if ($this->administrationReadable(trim((string)($report['administrationId'] ?? ''))) === false) {
+			return null;
+		}
+
+		return $report;
+	}//end readableReport()
+
+	/**
+	 * The report as OpenRegister returns it under the caller's RBAC, or null when it is not found or the lookup fails.
+	 *
+	 * @param string $reportId The ThirdPartyReport.
+	 *
+	 * @return mixed
+	 */
+	private function findReport(string $reportId): mixed {
+		try {
+			return $this->objects()->find(
+				id: $reportId,
+				options: new ObjectFindOptions(register: $this->settings->getRegisterSlug(), schema: 'ThirdPartyReport')
+			);
+		} catch (\Throwable $e) {
+			$this->caller->logger->warning('ThirdPartyReportController: a report lookup failed and is answered as not found.', ['exceptionClass' => $e::class]);
+			return null;
+		}
+	}//end findReport()
+
+	/**
+	 * A found report as a plain array.
+	 *
+	 * @param mixed $report An entity or an array.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function asArray(mixed $report): array {
+		return (is_object($report) === true && method_exists($report, 'jsonSerialize') === true) ? (array)$report->jsonSerialize() : (array)$report;
+	}//end asArray()
 
 	/**
 	 * The year as an integer between 2000 and 2100, or null.

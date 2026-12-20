@@ -17,6 +17,7 @@ SHALL stay unchanged.
 Rows: `dm-mutation-lineage` (humaniq matrix), changelog https://loket.nl/roadmap/.
 
 #### Scenario: Two corrections are two lines
+@e2e exclude covered by PayrollRunServiceTest::testTwoCorrectionsAreOneTotalAndTwoLines (retro 150.00, two correction lines naming adj-100 and adj-50) (phpunit)
 - **GIVEN** two applied retro corrections of 100.00 and 50.00 settling in 2026-06 for one
   employee
 - **WHEN** a payroll officer calculates the 2026-06 run and opens the employee's payslip
@@ -24,6 +25,7 @@ Rows: `dm-mutation-lineage` (humaniq matrix), changelog https://loket.nl/roadmap
   correction
 
 #### Scenario: Recalculation replaces lines
+@e2e exclude covered by tests/Unit/Service/PayslipLineageServiceTest.php::testARecalculationWithoutTheAssignmentLeavesNoBijtellingLine (phpunit): the lines are rewritten server-side on recalculation
 - **GIVEN** a draft run whose payslip has a bijtelling line
 - **WHEN** the vehicle assignment is ended and the run is recalculated
 - **THEN** the payslip has no bijtelling line any more
@@ -42,12 +44,16 @@ Rows: `dm-mutation-lineage` (humaniq matrix), changelog https://loket.nl/roadmap
 - **WHEN** the 2026-07 run is calculated
 - **THEN** the salary line of 3876.00 links to that raise
 
+@e2e exclude covered by tests/Unit/Service/PayslipLineageServiceTest.php::testASalarySetByAnAppliedRaiseNamesTheRaise (phpunit): a payslip lineage computation with no screen of its own
+
 #### Scenario: A direct edit explains the salary
 - **GIVEN** an administration whose `salaris` rule names no approver, and an HR adviser who
   edited an employee's salary directly on 3 July 2026
 - **WHEN** the 2026-07 run is calculated
 - **THEN** the salary line names the employee record, the audit entry of that edit, the HR
   adviser and the time of the edit
+
+@e2e exclude covered by tests/Unit/Service/PayslipLineageServiceTest.php::testASalarySetByADirectEditNamesTheAuditEntry (phpunit): a payslip lineage computation with no screen of its own
 
 ### Requirement: Corrections and mutation reports SHALL point at payslip lines (REQ-PML-003)
 
