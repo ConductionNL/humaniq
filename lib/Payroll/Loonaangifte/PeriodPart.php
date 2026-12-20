@@ -144,13 +144,34 @@ final class PeriodPart {
 			return ['IndArbovOnbepTd' => null, 'IndSchriftArbov' => null, 'IndOprov' => null];
 		}
 
-		$onCall = ((string)($facts->contract['type'] ?? '') === 'oproep' || $facts->contractHours() === 0.0);
 		return [
-			'IndArbovOnbepTd' => (trim((string)($facts->contract['endDate'] ?? '')) === '' ? 'J' : 'N'),
-			'IndSchriftArbov' => (($facts->contract['writtenContract'] ?? false) === true ? 'J' : 'N'),
-			'IndOprov' => ($onCall === true ? 'J' : 'N'),
+			'IndArbovOnbepTd' => self::yesNo(yes: (trim((string)($facts->contract['endDate'] ?? '')) === '')),
+			'IndSchriftArbov' => self::yesNo(yes: (($facts->contract['writtenContract'] ?? false) === true)),
+			'IndOprov' => self::yesNo(yes: self::isOnCall(facts: $facts)),
 		];
 	}//end indicators()
+
+	/**
+	 * The J/N indicator for a flag.
+	 *
+	 * @param bool $yes The flag.
+	 *
+	 * @return string
+	 */
+	private static function yesNo(bool $yes): string {
+		return ($yes === true) ? 'J' : 'N';
+	}//end yesNo()
+
+	/**
+	 * Whether the contract is an on-call (oproep) contract or has no contract hours.
+	 *
+	 * @param LineFacts $facts The line.
+	 *
+	 * @return bool
+	 */
+	private static function isOnCall(LineFacts $facts): bool {
+		return (string)($facts->contract['type'] ?? '') === 'oproep' || $facts->contractHours() === 0.0;
+	}//end isOnCall()
 
 	/**
 	 * The tax table code (GS p93-94): 940 for the anonymous rate, else
