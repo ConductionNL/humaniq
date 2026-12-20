@@ -227,11 +227,8 @@ class LearningPeopleFeed implements LearningPeopleFeedInterface {
 	 * @return int|null
 	 */
 	private function timestamp(?string $moment): ?int {
-		if ($moment === null || trim($moment) === '') {
-			return null;
-		}
-
-		$time = strtotime($moment);
+		// A null or blank moment parses to false, so it answers null as well.
+		$time = strtotime((string)$moment);
 
 		return $time === false ? null : $time;
 	}//end timestamp()
