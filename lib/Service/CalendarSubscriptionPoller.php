@@ -129,7 +129,7 @@ class CalendarSubscriptionPoller implements CalendarSubscriptionPollerInterface 
 		}
 
 		$periods = $this->parser->busyPeriods($body);
-		if ($periods === [] && str_contains($body, 'BEGIN:VCALENDAR') === false) {
+		if (self::notACalendar(periods: $periods, body: $body) === true) {
 			// Something answered, and it was not a calendar. Treated as a failed
 			// read rather than as an empty one, because an empty cache reads as
 			// "this person is free all week".
@@ -144,6 +144,21 @@ class CalendarSubscriptionPoller implements CalendarSubscriptionPollerInterface 
 
 		return $this->cached(subscription: $subscription, periods: $periods);
 	}//end poll()
+
+	/**
+	 * Whether the feed answered something that is not a calendar: no busy
+	 * period and no VCALENDAR in the body.
+	 *
+	 * @param array<int, mixed> $periods The busy periods parsed.
+	 * @param string            $body    The feed body.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-005
+	 */
+	private static function notACalendar(array $periods, string $body): bool {
+		return $periods === [] && str_contains($body, 'BEGIN:VCALENDAR') === false;
+	}//end notACalendar()
 
 	/**
 	 * The body the subscribed address answers to a GET, or null after the

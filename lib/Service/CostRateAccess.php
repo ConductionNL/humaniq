@@ -392,6 +392,21 @@ class CostRateAccess {
 			return [];
 		}
 
+		return $this->ownedBy(rows: $rows, uid: $uid);
+	}//end projectsOwnedBy()
+
+	/**
+	 * The rows, as arrays, whose owner is the user; [] when the read did
+	 * not answer a list.
+	 *
+	 * @param mixed  $rows The rows read.
+	 * @param string $uid  The user id.
+	 *
+	 * @return list<array<string, mixed>>
+	 *
+	 * @spec openspec/specs/employer-hourly-cost-rate/spec.md#Requirement:-A-project-manager-gets-the-derived-rate-of-the-people-on-the-project,-never-their-salary-(REQ-ECR-PM)
+	 */
+	private function ownedBy(mixed $rows, string $uid): array {
 		$owned = [];
 		foreach ((is_array($rows) === true ? $rows : []) as $row) {
 			$data = $this->toArray(row: $row);
@@ -401,7 +416,7 @@ class CostRateAccess {
 		}
 
 		return $owned;
-	}//end projectsOwnedBy()
+	}//end ownedBy()
 
 	/**
 	 * Normalise an ObjectService row to an array.
