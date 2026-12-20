@@ -52,7 +52,6 @@ fields, and SHALL never pass the original Payslip or PayrollRun to `saveObject`/
 SHALL, when `engineVersion` is present, assert the recorded delta equals recomputed − stored.
 
 #### Scenario: The delta is stored on a new object; the sealed payslip is byte-untouched
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/RetroAdjustmentServiceTest.php (testComputesDeltaAgainstOriginalTaxYearAndNeverTouchesSealedOriginal) (phpunit)
 - **GIVEN** an approved PayrollRun for 2026-02 with a sealed Payslip for the seeded employee
 - **WHEN** `humaniq:payroll:adjust` computes a correction for that employee/period
 - **THEN** a `PayrollAdjustment` is created carrying the cents-exact `delta*` fields, and the original
@@ -102,7 +101,6 @@ create it when absent — so re-running the same correction produces exactly one
 double-counts the delta.
 
 #### Scenario: Re-running the same correction is an idempotent no-op
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/RetroAdjustmentServiceTest.php (testReRunningTheSameCorrectionIsIdempotent) (phpunit)
 - **GIVEN** an adjustment already computed for (2026-02, seeded employee, correctionRef `t1`)
 - **WHEN** `humaniq:payroll:adjust --original-period 2026-02 --employee EID --correction-ref t1 --gross 4000`
   runs again
@@ -141,7 +139,6 @@ numeric `deltaGross` SHALL book `deltaNet + deltaLoonheffing` as its gross.
   liability holds only net pay plus employer charges
 
 #### Scenario: A draft (unsettled) adjustment does not affect any run
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/PayrollRunServiceTest.php (testDraftAdjustmentDoesNotAffectTheRun) (phpunit)
 - **GIVEN** a `draft` PayrollAdjustment for settlement period 2026-04
 - **WHEN** the 2026-04 draft run is generated
 - **THEN** no `retroAdjustment` component is added to that employee's payslip

@@ -56,7 +56,6 @@ The schema SHALL carry administrative case facts only and SHALL NOT carry medica
 Per the AVG and the Autoriteit Persoonsgegevens beleidsregels "De zieke werknemer" (and UWV beleidsregels), an employer may record that and how long an employee is sick and the re-integration process facts — never the nature or cause of the illness. The `SickLeaveCase` schema description states this explicitly, and the schema declares no diagnosis, symptom, cause, medical-note, or free-text illness field of any kind. The detail page's files widget description repeats the warning (gespreksverslagen and plan-van-aanpak documents only).
 
 #### Scenario: No diagnosis field exists
-@e2e exclude a schema inspection with no screen; covered by SickLeaveCaseNoMedicalDataTest::testTheAdministrativeFieldsArePresent, SickLeaveCaseNoMedicalDataTest::testNoPropertyDenotesMedicalData and SickLeaveCaseNoMedicalDataTest::testNoUnconstrainedFreeTextField (phpunit)
 - **WHEN** the `SickLeaveCase` properties in `lib/Settings/register.d/hr-verzuim.json` are enumerated
 - **THEN** they are exactly the administrative set of REQ-VWP-001 (employeeId, firstSickDay, recoveredDate, status, wachtdag, loondoorbetalingPercentage, and the eight milestone dates) — no property whose name or description denotes diagnosis, illness nature, symptoms, or medical findings, and no unconstrained free-text field for them
 

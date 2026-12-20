@@ -88,7 +88,6 @@ that Loonbeslag's `beslagvrijeVoet`.
 - **THEN** `Payslip.loonbeslag` is `null` and `nettoPay` is unchanged by the garnishment
 
 #### Scenario: A tampered payslip violates the floor check
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlWageGarnishmentChecksTest.php (testNettoPayBelowTheFloorViolates, testRealRuleEngineFiresTheFloorViolation) (phpunit)
 - **GIVEN** a Payslip referencing an `actief` Loonbeslag whose `nettoPay` was edited to fall below
   that Loonbeslag's `beslagvrijeVoet`
 - **WHEN** the RuleEngine audits it
@@ -121,7 +120,6 @@ new call sites and zero diff for this change; the deduction is entirely post-tax
 `PayrollRunService` and never touches `loonheffing`, `premies`, or any taxable-wage figure.
 
 #### Scenario: An unaffected payslip stays byte-identical
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/PayrollRunServiceTest.php (testNoActiveLoonbeslagLeavesThePayslipByteIdentical) (phpunit)
 - **GIVEN** an employee with no `actief` Loonbeslag covering the period
 - **WHEN** the payslip generates
 - **THEN** `loonbeslag` and `loonbeslagId` are both `null` and every other field is unchanged from
@@ -151,7 +149,6 @@ whose effective ranges overlap, so the MVP's single-active assumption is enforce
 silent doc note.
 
 #### Scenario: Recalculating a draft run reproduces the identical deduction
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/PayrollRunServiceTest.php (testRecalculatingALoonbeslagAffectedRunIsIdempotent) (phpunit)
 - **GIVEN** a draft PayrollRun already generated with a garnishment-affected Payslip
 - **WHEN** `humaniq:payroll:run --period 2026-08 --recalculate` runs again with no change to the
   Loonbeslag or the employee's other figures
@@ -160,7 +157,6 @@ silent doc note.
 @e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testRecalculatingALoonbeslagAffectedRunIsIdempotent (phpunit): a pure run calculation with no screen of its own
 
 #### Scenario: A second overlapping active beslag is flagged, not silently combined
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlWageGarnishmentChecksTest.php (testOverlappingActiveLoonbeslagenViolateBothWays, testRealRuleEngineFiresTheSingleActiveViolation) (phpunit)
 - **GIVEN** an employee with two `actief` Loonbeslag records whose effective ranges overlap
 - **WHEN** the RuleEngine audits the employee's garnishments
 - **THEN** `nl-loonbeslag-single-active` reports a violation naming both records
@@ -219,7 +215,6 @@ records for the same employee). `RuleAuditService::audit()` SHALL enrich its con
   among the enforced rules, with no edit to `Application.php` or any other registration file
 
 #### Scenario: Hand-entered or unaffected records stay out of scope
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlWageGarnishmentChecksTest.php (testNullLoonbeslagIdIsVacuouslyCompliant) (phpunit)
 - **GIVEN** a Payslip with `loonbeslagId` null
 - **WHEN** the audit runs
 - **THEN** `nl-loonbeslag-beslagvrije-voet-floor` reports no violation for it

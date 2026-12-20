@@ -82,7 +82,6 @@ it directly.
 - **THEN** the reference persists and resolves through the register the same way `cao` does
 
 #### Scenario: An unlinked contract is unaffected
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/NlHr21ChecksTest.php (testNullNormfunctieIdIsVacuous) (phpunit)
 
 @e2e exclude covered by tests/Unit/Standards/NlHr21ChecksTest.php::testNullNormfunctieIdIsVacuous (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
 
@@ -101,7 +100,6 @@ Otherwise it SHALL violate when the contract's own `caoSchaal` does not equal th
 `Normfunctie.caoSchaal`. `RuleCatalogue::VERSION` SHALL be bumped.
 
 #### Scenario: A mismatched schaal is flagged
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/NlHr21ChecksTest.php (testMismatchedSchaalRaisesMandatoryViolation) (phpunit)
 
 @e2e exclude covered by tests/Unit/Standards/NlHr21ChecksTest.php::testMismatchedSchaalRaisesMandatoryViolation (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
 
@@ -120,7 +118,6 @@ Otherwise it SHALL violate when the contract's own `caoSchaal` does not equal th
 - **THEN** no `nl-hr21-schaal-consistentie` violation is reported for that contract
 
 #### Scenario: An unlinked contract never violates
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/NlHr21ChecksTest.php (testNullNormfunctieIdIsVacuous) (phpunit)
 
 @e2e exclude covered by tests/Unit/Standards/NlHr21ChecksTest.php::testNullNormfunctieIdIsVacuous (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
 
@@ -130,7 +127,6 @@ Otherwise it SHALL violate when the contract's own `caoSchaal` does not equal th
   `caoSchaal`
 
 #### Scenario: A placeholder mapping is advisory, not enforced
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/NlHr21ChecksTest.php (testUnverifiedMappingIsVacuousEvenOnMismatch) (phpunit)
 
 @e2e exclude covered by tests/Unit/Standards/NlHr21ChecksTest.php::testUnverifiedMappingIsVacuousEvenOnMismatch (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
 
