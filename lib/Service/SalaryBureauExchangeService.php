@@ -364,15 +364,28 @@ class SalaryBureauExchangeService implements SalaryBureauExchangeServiceInterfac
 		$last = date('Y-m-t', (int)strtotime($first));
 		$out = [];
 		foreach ($this->gateway->findFiltered('Employee', ['administrationId' => $administrationId]) as $employee) {
-			$start = (string)($employee['startDate'] ?? '');
-			$end = (string)($employee['endDate'] ?? '');
-			if (($start === '' || $start <= $last) && ($end === '' || $end >= $first)) {
+			if ($this->employedBetween(employee: $employee, window: [$first, $last]) === true) {
 				$out[] = $employee;
 			}
 		}
 
 		return $out;
 	}//end employeesIn()
+
+	/**
+	 * Whether an employee is employed at some point in a window; an empty start or end is open.
+	 *
+	 * @param array<string, mixed>	   $employee The Employee.
+	 * @param array{0: string, 1: string} $window   The first and last day.
+	 *
+	 * @return bool
+	 */
+	private function employedBetween(array $employee, array $window): bool {
+		$start = (string)($employee['startDate'] ?? '');
+		$end = (string)($employee['endDate'] ?? '');
+
+		return ($start === '' || $start <= $window[1]) && ($end === '' || $end >= $window[0]);
+	}//end employedBetween()
 
 	/**
 	 * Stamp a returned payslip with the employee's account and its source.

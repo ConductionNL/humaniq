@@ -280,8 +280,8 @@ class LoonaangifteMessageService {
 	 *
 	 * @return array{0: string, 1: string}|null
 	 */
-	private function refusal(array $filing): ?array {
-		if ((string)($filing['jurisdiction'] ?? '') !== 'NL' || (string)($filing['filingType'] ?? '') !== 'loonaangifte') {
+	private function refusal(array $filing): array|null {
+		if ($this->isDutchReturn($filing) === false) {
 			return ['refused-not-nl', 'Alleen een Nederlandse loonaangifte heeft een aangiftebericht.'];
 		}
 
@@ -296,6 +296,17 @@ class LoonaangifteMessageService {
 
 		return null;
 	}//end refusal()
+
+	/**
+	 * Whether a filing is a Dutch loonaangifte.
+	 *
+	 * @param array<string, mixed> $filing The LoonaangifteFiling.
+	 *
+	 * @return bool
+	 */
+	private function isDutchReturn(array $filing): bool {
+		return (string)($filing['jurisdiction'] ?? '') === 'NL' && (string)($filing['filingType'] ?? '') === 'loonaangifte';
+	}//end isDutchReturn()
 
 	/**
 	 * The administration's approved, posted or paid run of a period; the

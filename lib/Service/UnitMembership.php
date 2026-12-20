@@ -185,8 +185,7 @@ class UnitMembership {
 		foreach ($rowsBySchema as $schema => $rows) {
 			$out[$schema] = [];
 			foreach ($rows as $row) {
-				$employeeId = ($schema === 'Employee') ? $this->rowId($row) : ($row['employeeId'] ?? null);
-				if ($employeeId === null || isset($shares[trim((string)$employeeId)]) === true) {
+				if ($this->shared(employeeId: $this->employeeIdOf(schema: (string)$schema, row: $row), shares: $shares) === true) {
 					$out[$schema][] = $row;
 				}
 			}
@@ -194,6 +193,30 @@ class UnitMembership {
 
 		return $out;
 	}//end restrict()
+
+	/**
+	 * The employee a row belongs to: an Employee row's own id, else its employeeId.
+	 *
+	 * @param string			   $schema The schema slug.
+	 * @param array<string, mixed> $row	The row.
+	 *
+	 * @return mixed
+	 */
+	private function employeeIdOf(string $schema, array $row): mixed {
+		return ($schema === 'Employee') ? $this->rowId($row) : ($row['employeeId'] ?? null);
+	}//end employeeIdOf()
+
+	/**
+	 * Whether a row stays: it belongs to no employee, or to one the caller shares.
+	 *
+	 * @param mixed				$employeeId The row's employee, or null.
+	 * @param array<string, mixed> $shares	 The shared employee ids as keys.
+	 *
+	 * @return bool
+	 */
+	private function shared(mixed $employeeId, array $shares): bool {
+		return $employeeId === null || isset($shares[trim((string)$employeeId)]) === true;
+	}//end shared()
 
 	/**
 	 * The whole days from the first to the last day.
