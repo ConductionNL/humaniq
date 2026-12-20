@@ -303,32 +303,35 @@ class HrDocumentService implements HrDocumentServiceInterface {
 			return [$this->outcome(['documentType' => $type], ['status' => 'usage-error', 'message' => $usageError])];
 		}
 
-		return $this->backlogFor(type: $type, employeeId: $employeeId, period: $period, year: (int)$yearInt);
+		return $this->backlogFor(type: $type, scope: ['employeeId' => $employeeId, 'period' => $period, 'year' => (int)$yearInt]);
 	}//end generateBacklog()
 
 	/**
 	 * The backlog run of one document type.
 	 *
-	 * @param string      $type       The document type.
-	 * @param string|null $employeeId Restrict to one Employee id.
-	 * @param string|null $period     The loonstrook period.
-	 * @param int         $year       The jaaropgaaf year.
+	 * @param string               $type  The document type.
+	 * @param array<string, mixed> $scope `employeeId` (restrict to one Employee id, or null), `period` (the loonstrook period, or null) and `year` (the jaaropgaaf year).
 	 *
 	 * @return array<int, array<string, mixed>> One outcome array per attempt.
 	 */
-	private function backlogFor(string $type, ?string $employeeId, ?string $period, int $year): array {
-		if ($type === self::LOONSTROOK_DOCUMENT_TYPE) {
-			return $this->loonstrookBacklog($employeeId, $period);
-		}
+	private function backlogFor(string $type, array $scope): array {
+		return match ($type) {
+			self::LOONSTROOK_DOCUMENT_TYPE => $this->loonstrookBacklog($scope['employeeId'], $scope['period']),
+			self::JAAROPGAAF_DOCUMENT_TYPE => $this->jaaropgaafBacklog($scope['employeeId'], $scope['year']),
+			self::BACKLOG_DOCUMENT_TYPE => $this->contractBacklog($scope['employeeId']),
+			default => $this->singleDocument(type: $type, employeeId: $scope['employeeId']),
+		};
+	}//end backlogFor()
 
-		if ($type === self::JAAROPGAAF_DOCUMENT_TYPE) {
-			return $this->jaaropgaafBacklog($employeeId, $year);
-		}
-
-		if ($type === self::BACKLOG_DOCUMENT_TYPE) {
-			return $this->contractBacklog($employeeId);
-		}
-
+	/**
+	 * One document of a type without backlog semantics, which needs an employee.
+	 *
+	 * @param string      $type       The document type.
+	 * @param string|null $employeeId The Employee id.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function singleDocument(string $type, ?string $employeeId): array {
 		if ($employeeId === null) {
 			return [
 				$this->outcome(['documentType' => $type], ['status' => 'usage-error', 'message' => sprintf('Documenttype "%s" heeft geen backlog-semantiek en vereist --employee.', $type)]),
@@ -336,7 +339,7 @@ class HrDocumentService implements HrDocumentServiceInterface {
 		}
 
 		return [$this->generate($employeeId, null, $type, null)];
-	}//end backlogFor()
+	}//end singleDocument()
 
 	/**
 	 * The trimmed value, or null when it is null or blank.
