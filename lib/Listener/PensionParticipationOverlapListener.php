@@ -128,13 +128,25 @@ class PensionParticipationOverlapListener implements IEventListener {
 		}
 
 		foreach ($stored as $row) {
-			if (($uuid === null || (string)($row['id'] ?? '') !== $uuid) && self::overlaps(range: $range, row: $row) === true) {
+			if (self::isOtherRow(row: $row, uuid: $uuid) === true && self::overlaps(range: $range, row: $row) === true) {
 				return $row;
 			}
 		}
 
 		return null;
 	}//end firstOverlap()
+
+	/**
+	 * Whether the stored row is not the one being written.
+	 *
+	 * @param array<string, mixed> $row  The stored participation.
+	 * @param string|null          $uuid The uuid of the row being written, or null on create.
+	 *
+	 * @return bool
+	 */
+	private static function isOtherRow(array $row, ?string $uuid): bool {
+		return $uuid === null || (string)($row['id'] ?? '') !== $uuid;
+	}//end isOtherRow()
 
 	/**
 	 * Whether a stored participation is the same employee's and shares a day
