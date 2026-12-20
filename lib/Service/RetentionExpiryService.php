@@ -210,18 +210,11 @@ class RetentionExpiryService implements RetentionExpiryServiceInterface {
 	 * @return string|null
 	 */
 	private function lapsedHumaniqFloor(mixed $object, DateTimeImmutable $today): ?string {
-		try {
-			$retention = ($object->getRetention() ?? []);
-		} catch (\Throwable $e) {
+		$reason = $this->activeHoldReason($object);
+		if ($reason === null) {
 			return null;
 		}
 
-		$hold = ($retention['legalHold'] ?? []);
-		if (is_array($hold) === false || ($hold['active'] ?? false) !== true) {
-			return null;
-		}
-
-		$reason = (string)($hold['reason'] ?? '');
 		if (str_starts_with($reason, PayrollRetentionGuardService::HOLD_REASON_MARKER) === false
 			|| preg_match('/tot (\d{4}-\d{2}-\d{2})/', $reason, $matches) !== 1
 		) {
@@ -234,6 +227,28 @@ class RetentionExpiryService implements RetentionExpiryServiceInterface {
 
 		return $matches[1];
 	}//end lapsedHumaniqFloor()
+
+	/**
+	 * The reason of the record's active legal hold, null when it has none or its retention cannot be read.
+	 *
+	 * @param mixed $object The OpenRegister ObjectEntity.
+	 *
+	 * @return string|null
+	 */
+	private function activeHoldReason(mixed $object): ?string {
+		try {
+			$retention = ($object->getRetention() ?? []);
+		} catch (\Throwable $e) {
+			return null;
+		}
+
+		$hold = ($retention['legalHold'] ?? []);
+		if (is_array($hold) === false || ($hold['active'] ?? false) !== true) {
+			return null;
+		}
+
+		return (string)($hold['reason'] ?? '');
+	}//end activeHoldReason()
 
 	/**
 	 * Whether the record's retention block already carries an appraisal.

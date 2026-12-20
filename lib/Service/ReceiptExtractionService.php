@@ -178,7 +178,7 @@ class ReceiptExtractionService implements ReceiptExtractionServiceInterface {
 	 * @spec openspec/specs/receipt-ocr/spec.md#REQ-RCPT-006
 	 */
 	public function backlog(?string $expenseId = null, ?string $userId = null): array {
-		$expenseId = ($expenseId !== null && trim($expenseId) !== '') ? trim($expenseId) : null;
+		$expenseId = self::blankToNull($expenseId);
 
 		if ($expenseId !== null) {
 			return [$this->extractForExpense($expenseId, $userId)];
@@ -186,7 +186,7 @@ class ReceiptExtractionService implements ReceiptExtractionServiceInterface {
 
 		$results = [];
 		foreach ($this->repository->eligibleBacklogExpenses() as $expense) {
-			$id = (string)($expense['id'] ?? $expense['@self']['id'] ?? '');
+			$id = self::expenseId($expense);
 			if ($id === '') {
 				continue;
 			}
@@ -196,6 +196,28 @@ class ReceiptExtractionService implements ReceiptExtractionServiceInterface {
 
 		return $results;
 	}//end backlog()
+
+	/**
+	 * The trimmed value, or null when it is null or blank.
+	 *
+	 * @param string|null $value The raw value.
+	 *
+	 * @return string|null
+	 */
+	private static function blankToNull(?string $value): ?string {
+		return ($value !== null && trim($value) !== '') ? trim($value) : null;
+	}//end blankToNull()
+
+	/**
+	 * The id of an Expense row, '' when it has none.
+	 *
+	 * @param array<string, mixed> $expense The Expense.
+	 *
+	 * @return string
+	 */
+	private static function expenseId(array $expense): string {
+		return (string)($expense['id'] ?? $expense['@self']['id'] ?? '');
+	}//end expenseId()
 
 	/**
 	 * Extract one Expense's receipt: idempotency pre-check, duck-typed

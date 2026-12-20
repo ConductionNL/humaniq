@@ -74,6 +74,19 @@ class LeaveSubmissionConditionService {
 
 		$label = trim((string)($type['label'] ?? ($type['code'] ?? 'dit verlof')));
 
+		return $this->missingRequirement(request: $request, type: $type, label: $label) ?? $this->noticeRefusal(request: $request, type: $type, today: $today, label: $label);
+	}//end refusal()
+
+	/**
+	 * The refusal for a required reason or document the request lacks, null when it has them.
+	 *
+	 * @param array<string, mixed> $request The LeaveRequest payload.
+	 * @param array<string, mixed> $type    The resolved LeaveType.
+	 * @param string               $label   What this kind of leave is called.
+	 *
+	 * @return string|null
+	 */
+	private function missingRequirement(array $request, array $type, string $label): ?string {
 		if (($type['requiresReason'] ?? false) === true && trim((string)($request['reason'] ?? '')) === '') {
 			return 'Voor ' . $label . ' is een reden verplicht. Vul de reden in en dien de aanvraag opnieuw in.';
 		}
@@ -82,8 +95,8 @@ class LeaveSubmissionConditionService {
 			return 'Voor ' . $label . ' is een document verplicht. Voeg het document toe en dien de aanvraag opnieuw in.';
 		}
 
-		return $this->noticeRefusal(request: $request, type: $type, today: $today, label: $label);
-	}//end refusal()
+		return null;
+	}//end missingRequirement()
 
 	/**
 	 * The refusal for a request made further ahead than its type allows.
