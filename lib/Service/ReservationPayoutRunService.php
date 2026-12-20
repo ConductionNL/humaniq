@@ -324,21 +324,19 @@ class ReservationPayoutRunService {
 			return null;
 		}
 
-		return $this->scheduledLine(kind: $kind, due: $due, payoutMonth: $payoutMonth, inMonth: $inMonth);
+		return $this->scheduledLine(kind: $kind, due: $due + ['payoutMonth' => $payoutMonth, 'inMonth' => $inMonth]);
 	}//end reserveLine()
 
 	/**
 	 * The scheduled or leaving payout line of a kind: the reserve of its basis period plus this period's own.
 	 *
-	 * @param string               $kind        The reserve kind.
-	 * @param array<string, mixed> $due         The due data, see reserveLine().
-	 * @param int                  $payoutMonth The month the kind is paid out.
-	 * @param bool                 $inMonth     Whether the period is that month.
+	 * @param string               $kind The reserve kind.
+	 * @param array<string, mixed> $due  The due data, see reserveLine(), plus `payoutMonth` (the month the kind is paid out) and `inMonth` (whether the period is that month).
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private function scheduledLine(string $kind, array $due, int $payoutMonth, bool $inMonth): ?array {
-		['period' => $period, 'leaving' => $leaving, 'history' => $history, 'currentCents' => $currentCents] = $due;
+	private function scheduledLine(string $kind, array $due): ?array {
+		['period' => $period, 'leaving' => $leaving, 'history' => $history, 'currentCents' => $currentCents, 'payoutMonth' => $payoutMonth, 'inMonth' => $inMonth] = $due;
 		$scheduled = $this->math->basisPeriod(kind: $kind, period: ($kind === ReservationPayoutService::KIND_END_OF_YEAR ? $period : ReservationPeriods::scheduledEnd(period: $period, month: $payoutMonth, leaving: $leaving)));
 		$from = ReservationPeriods::later(a: $scheduled['from'], b: ReservationPeriods::afterLastPayout(kind: $kind, payouts: $history['payouts']));
 		$open = $this->math->openBalance(kind: $kind, basis: ['from' => $from, 'to' => ReservationPeriods::previous(period: $period), 'payslips' => $history['payslips'], 'payouts' => $history['payouts']]);
