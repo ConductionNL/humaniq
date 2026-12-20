@@ -41,9 +41,7 @@ trait PicksCoveringContract {
 	private static function coveringOn(array $contracts, string $onDate): ?array {
 		$found = null;
 		foreach ($contracts as $contract) {
-			if (self::runsOn(contract: $contract, onDate: $onDate) === true
-				&& ($found === null || (string)$contract['startDate'] > (string)$found['startDate'])
-			) {
+			if (self::runsOn(contract: $contract, onDate: $onDate) === true && self::startsAfter(contract: $contract, found: $found) === true) {
 				$found = $contract;
 			}
 		}
@@ -64,4 +62,16 @@ trait PicksCoveringContract {
 		$end = trim((string)($contract['endDate'] ?? ''));
 		return $start !== '' && $start <= $onDate && ($end === '' || $end >= $onDate);
 	}//end runsOn()
+
+	/**
+	 * Whether the contract starts after the one found so far (or none is found).
+	 *
+	 * @param array<string, mixed>      $contract The contract, carrying a startDate.
+	 * @param array<string, mixed>|null $found    The contract found so far.
+	 *
+	 * @return bool
+	 */
+	private static function startsAfter(array $contract, ?array $found): bool {
+		return $found === null || (string)$contract['startDate'] > (string)$found['startDate'];
+	}//end startsAfter()
 }//end trait
