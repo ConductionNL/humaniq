@@ -84,13 +84,28 @@ class TrainingCompetenceWriter implements TrainingCompetenceWriterInterface {
 			$stamps['completedOn'] = $completedOn;
 		}
 
+		return array_merge($stamps, $this->validUntilStamp(record: $record, completedOn: $completedOn));
+	}//end stamps()
+
+	/**
+	 * The derived `validUntil` stamp: completion date plus the validity
+	 * months, only when the record has none yet and a positive validity.
+	 *
+	 * @param array<string, mixed> $record      The training record.
+	 * @param string               $completedOn The completion date (Y-m-d).
+	 *
+	 * @return array<string, string>
+	 *
+	 * @spec openspec/specs/training-and-lms-sync/spec.md#REQ-TRN-001
+	 */
+	private function validUntilStamp(array $record, string $completedOn): array {
 		$months = ($record['validityMonths'] ?? null);
-		if ($this->textOrNull($record['validUntil'] ?? null) === null && is_numeric($months) === true && (int)$months > 0) {
-			$stamps['validUntil'] = (new DateTimeImmutable($completedOn))->modify('+' . (int)$months . ' months')->format('Y-m-d');
+		if ($this->textOrNull($record['validUntil'] ?? null) !== null || is_numeric($months) === false || (int)$months <= 0) {
+			return [];
 		}
 
-		return $stamps;
-	}//end stamps()
+		return ['validUntil' => (new DateTimeImmutable($completedOn))->modify('+' . (int)$months . ' months')->format('Y-m-d')];
+	}//end validUntilStamp()
 
 	/**
 	 * The employee's administration when the record has none.

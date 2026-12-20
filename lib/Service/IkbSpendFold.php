@@ -54,7 +54,7 @@ final class IkbSpendFold {
 		$leaving = (bool)$inputs['leaving'];
 		[$fold, $spentNow] = $this->requestLines(fold: $fold, inputs: $inputs);
 
-		$remainderDue = ($leaving === true || ($inputs['schedule']['ikbPayOutRemainder'] === true && substr($period, 5, 2) === '12'));
+		$remainderDue = self::remainderDue(inputs: $inputs, period: $period, leaving: $leaving);
 		$budget = ($inputs['budgets'][$employeeId . '|' . $year] ?? null);
 		$remainder = ((int)round(((float)($budget['balance'] ?? 0)) * 100) + $fold['ikbAccruedCents'] - $spentNow);
 		if ($remainderDue === true && $remainder > 0) {
@@ -63,6 +63,22 @@ final class IkbSpendFold {
 
 		return $fold;
 	}//end withIkb()
+
+	/**
+	 * Whether the unspent budget pays out this period: on leaving, or in
+	 * December when the schedule pays the remainder out at year end.
+	 *
+	 * @param array<string, mixed> $inputs  The fold inputs.
+	 * @param string               $period  The period (YYYY-MM).
+	 * @param bool                 $leaving Whether the employee leaves this period.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-individual-choice-budget-shall-accrue-and-be-spent-by-approved-request-req-rsp-004
+	 */
+	private static function remainderDue(array $inputs, string $period, bool $leaving): bool {
+		return $leaving === true || ($inputs['schedule']['ikbPayOutRemainder'] === true && substr($period, 5, 2) === '12');
+	}//end remainderDue()
 
 	/**
 	 * The payout lines of the approved requests settling now; leave moves no money.

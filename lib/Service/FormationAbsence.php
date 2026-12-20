@@ -103,9 +103,7 @@ class FormationAbsence {
 	 * @return void
 	 */
 	private function addLeave(array $request, array $netLeaveTypes): void {
-		if (($request['status'] ?? '') !== 'approved'
-			|| in_array((string)($request['leaveType'] ?? ''), $netLeaveTypes, true) === false
-		) {
+		if (self::isApprovedNetLeave(request: $request, netLeaveTypes: $netLeaveTypes) === false) {
 			return;
 		}
 
@@ -118,6 +116,22 @@ class FormationAbsence {
 
 		$this->leave[$employeeId][] = [$start, $end];
 	}//end addLeave()
+
+	/**
+	 * Whether a leave request is approved and of a type that takes the
+	 * person out of the formation.
+	 *
+	 * @param array<string, mixed> $request       The leave request.
+	 * @param array<int, string>   $netLeaveTypes The leave types that count.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/formation-positions/spec.md#REQ-FRM-003
+	 */
+	private static function isApprovedNetLeave(array $request, array $netLeaveTypes): bool {
+		return ($request['status'] ?? '') === 'approved'
+			&& in_array((string)($request['leaveType'] ?? ''), $netLeaveTypes, true) === true;
+	}//end isApprovedNetLeave()
 
 	/**
 	 * Record a sickness case.

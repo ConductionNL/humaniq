@@ -79,16 +79,30 @@ class LearningController extends Controller {
 			return new JSONResponse(['error' => 'modifiedSince moet een datum en tijd zijn, bijvoorbeeld 2026-09-28T00:00:00+00:00.'], Http::STATUS_BAD_REQUEST);
 		}
 
-		$people = [];
 		$rows = $this->feed->people(today: $this->time->getDateTime()->format('Y-m-d'), modifiedSince: $since === '' ? null : $since);
+
+		return new JSONResponse(['people' => $this->readableRows(rows: $rows)]);
+	}//end people()
+
+	/**
+	 * The feed rows whose Employee the caller may read.
+	 *
+	 * @param iterable<array<string, mixed>> $rows The feed rows.
+	 *
+	 * @return list<array<string, mixed>>
+	 *
+	 * @spec openspec/specs/training-and-lms-sync/spec.md#REQ-TRN-002
+	 */
+	private function readableRows(iterable $rows): array {
+		$people = [];
 		foreach ($rows as $row) {
 			if ($this->rbac->findOrNull(id: (string)$row['id'], schema: 'Employee') !== null) {
 				$people[] = $row;
 			}
 		}
 
-		return new JSONResponse(['people' => $people]);
-	}//end people()
+		return $people;
+	}//end readableRows()
 
 	/**
 	 * Whether a moment can be read as a date and time.
