@@ -647,22 +647,8 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 			return 0;
 		}
 
-		return self::vatCentsOf(rows: $this->normaliseRows($rows), runId: $runId);
-	}//end reclaimableVatCents()
-
-	/**
-	 * The positive VAT of the run's claims, summed in cents.
-	 *
-	 * @param list<array<string, mixed>> $rows  The Expense rows.
-	 * @param string                     $runId The run.
-	 *
-	 * @return int
-	 *
-	 * @spec openspec/specs/receipt-ocr/spec.md#requirement-a-claim-shall-record-its-vat-and-finance-shall-see-the-vat-to-reclaim-per-period-req-rcpt-008
-	 */
-	private static function vatCentsOf(array $rows, string $runId): int {
 		$cents = 0;
-		foreach ($rows as $row) {
+		foreach ($this->normaliseRows($rows) as $row) {
 			$vat = ($row['vatAmount'] ?? null);
 			if ((string)($row['payrollRunId'] ?? '') === $runId && is_numeric($vat) === true && (float)$vat > 0.0) {
 				$cents += (int)round(((float)$vat) * 100);
@@ -670,7 +656,7 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 		}
 
 		return $cents;
-	}//end vatCentsOf()
+	}//end reclaimableVatCents()
 
 	/**
 	 * Build a `failed` buildLines() result shape.

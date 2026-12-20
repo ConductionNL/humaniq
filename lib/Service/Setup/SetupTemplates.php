@@ -407,27 +407,16 @@ class SetupTemplates {
 			return null;
 		}
 
-		return [
-			'id'          => $slug,
-			'name'        => (self::trimmedText(value: ($item['title'] ?? null)) ?? $slug),
-			'description' => (is_string($item['description'] ?? null) === true ? $item['description'] : ''),
-		];
-	}//end choiceOf()
-
-	/**
-	 * The trimmed text, or null when the value is not a string or blank.
-	 *
-	 * @param mixed $value The value.
-	 *
-	 * @return string|null
-	 *
-	 * @spec openspec/specs/first-time-setup/spec.md#requirement-the-setup-wizard-shall-offer-a-sjablonen-step-that-installs-chosen-sets-req-fts-007
-	 */
-	private static function trimmedText(mixed $value): string|null {
-		if (is_string($value) === false || trim($value) === '') {
-			return null;
+		$name = $slug;
+		if (is_string($item['title'] ?? null) === true && trim($item['title']) !== '') {
+			$name = trim($item['title']);
 		}
 
-		return trim($value);
-	}//end trimmedText()
+		$description = '';
+		if (is_string($item['description'] ?? null) === true) {
+			$description = $item['description'];
+		}
+
+		return ['id' => $slug, 'name' => $name, 'description' => $description];
+	}//end choiceOf()
 }//end class
