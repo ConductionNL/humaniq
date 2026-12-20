@@ -192,10 +192,14 @@ boundary `PayrollRunService::euros()` and `NlCaoChecks::minimumloonSchaalSatisfi
 - **WHEN** `occ humaniq:comp:effectuate --cycle <id>` (or the endpoint) runs
 - **THEN** the employee's `grossMonthlySalary` becomes 360000, the adjustment's `appliedAt` is stamped, and its status is `effective`
 
+@e2e exclude covered by tests/Unit/Service/CompAdjustmentServiceTest.php::testApprovedDueWithinBandWritesSalaryAndBecomesEffective (phpunit): a service with no screen of its own
+
 #### Scenario: An unauthorized adjustment id never reaches the write
 - **GIVEN** a caller whose RBAC cannot see adjustment X (or X does not exist)
 - **WHEN** they POST `/api/comp/effectuate` with `adjustmentId: X`
 - **THEN** the response is 404 and no salary is written and no transition occurs
+
+@e2e exclude covered by tests/Unit/Controller/CompControllerTest.php::testAnAdjustmentThatCannotBeReadIsNotFound (phpunit): an HTTP status on a controller whose effectuateOne must never be called, no screen of its own
 
 #### Scenario: Re-running effectuation is a no-op
 @e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/CompAdjustmentServiceTest.php (testAlreadyEffectiveAdjustmentIsIdempotentNoOp) (phpunit)
