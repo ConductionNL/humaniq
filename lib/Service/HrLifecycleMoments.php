@@ -170,14 +170,33 @@ class HrLifecycleMoments {
 			return [];
 		}
 
-		foreach ($others as $other) {
-			if (($this->day(value: $other['endDate'] ?? null) ?? '9999-12-31') >= $change->today) {
-				return [];
-			}
+		if ($this->anotherRunsOn(others: $others, today: $change->today) === true) {
+			return [];
 		}
 
 		return [$this->left(change: $change, last: $end)];
 	}//end contractEnded()
+
+	/**
+	 * Whether one of the other contracts runs on today or later (an open end
+	 * runs on forever).
+	 *
+	 * @param array<int, array<string, mixed>> $others The employee's other contracts.
+	 * @param string                           $today  Today (Y-m-d).
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/hr-lifecycle-events/spec.md#REQ-HLE-001
+	 */
+	private function anotherRunsOn(array $others, string $today): bool {
+		foreach ($others as $other) {
+			if (($this->day(value: $other['endDate'] ?? null) ?? '9999-12-31') >= $today) {
+				return true;
+			}
+		}
+
+		return false;
+	}//end anotherRunsOn()
 
 	/**
 	 * A new placement after an earlier one is a job change.

@@ -200,6 +200,25 @@ class CaoComponentCalculator {
 	 * @return string|null
 	 */
 	private static function windowBucket(array $windows, DateTimeImmutable $minute): string|null {
+		$best = self::bestWindow(windows: $windows, minute: $minute);
+		if ($best === null) {
+			return null;
+		}
+
+		return ($best['from'] . '-' . $best['to'] . ' ' . implode(', ', $best['days'])) . '|' . (float)$best['pct'];
+	}//end windowBucket()
+
+	/**
+	 * The best-paid window a minute falls in, or null when it falls in none.
+	 *
+	 * @param list<array<string, mixed>> $windows The windows.
+	 * @param DateTimeImmutable          $minute  The minute.
+	 *
+	 * @return array<string, mixed>|null
+	 *
+	 * @spec openspec/specs/payroll-cao-components/spec.md#REQ-CCP-003
+	 */
+	private static function bestWindow(array $windows, DateTimeImmutable $minute): array|null {
 		$time = $minute->format('H:i');
 		$today = strtolower($minute->format('l'));
 		$yesterday = strtolower($minute->sub(new DateInterval('P1D'))->format('l'));
@@ -210,12 +229,8 @@ class CaoComponentCalculator {
 			}
 		}
 
-		if ($best === null) {
-			return null;
-		}
-
-		return ($best['from'] . '-' . $best['to'] . ' ' . implode(', ', $best['days'])) . '|' . (float)$best['pct'];
-	}//end windowBucket()
+		return $best;
+	}//end bestWindow()
 
 	/**
 	 * Whether a minute at `time` on `today` falls in a window. A window with
