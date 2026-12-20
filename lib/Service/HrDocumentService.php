@@ -1197,24 +1197,37 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	private function activeDocumentFor(HrDocumentRequest $request): array|null {
 		$sickLeaveCaseId = $request->sickLeaveCaseId();
 		foreach ($this->loadAll(self::GENERATED_DOCUMENT_SCHEMA) as $row) {
-			if ((string)($row['documentType'] ?? '') !== $request->documentType) {
-				continue;
-			}
-
-			$matches = ($sickLeaveCaseId !== null)
-				? trim((string)($row['sickLeaveCaseId'] ?? '')) === $sickLeaveCaseId
-				: $this->rowMatchesKey($row, $request->subject);
-			if ($matches === false) {
-				continue;
-			}
-
-			if (in_array((string)($row['status'] ?? ''), self::ACTIVE_STATUSES, true) === true) {
+			if ($this->isActiveDocumentFor(row: $row, request: $request, sickLeaveCaseId: $sickLeaveCaseId) === true) {
 				return $row;
 			}
-		}//end foreach
+		}
 
 		return null;
 	}//end activeDocumentFor()
+
+	/**
+	 * Whether a GeneratedDocument row is an active document of the request's
+	 * type for its key (the sickness case when given, else the subject).
+	 *
+	 * @param array<string, mixed> $row             The GeneratedDocument.
+	 * @param HrDocumentRequest    $request         The request.
+	 * @param string|null          $sickLeaveCaseId The request's sickness case, null when none.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/payslip-pdf-docudesk/spec.md
+	 */
+	private function isActiveDocumentFor(array $row, HrDocumentRequest $request, string|null $sickLeaveCaseId): bool {
+		if ((string)($row['documentType'] ?? '') !== $request->documentType) {
+			return false;
+		}
+
+		$matches = ($sickLeaveCaseId !== null)
+			? trim((string)($row['sickLeaveCaseId'] ?? '')) === $sickLeaveCaseId
+			: $this->rowMatchesKey($row, $request->subject);
+
+		return $matches === true && in_array((string)($row['status'] ?? ''), self::ACTIVE_STATUSES, true) === true;
+	}//end isActiveDocumentFor()
 
 	/**
 	 * Whether one GeneratedDocument row carries the idempotency key we are
