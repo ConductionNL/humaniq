@@ -83,6 +83,8 @@ it directly.
 
 #### Scenario: An unlinked contract is unaffected
 
+@e2e exclude covered by tests/Unit/Standards/NlHr21ChecksTest.php::testNullNormfunctieIdIsVacuous (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
+
 - **GIVEN** an `EmploymentContract` with `normfunctieId` null
 - **WHEN** the record is read
 - **THEN** `nl-hr21-schaal-consistentie` (REQ-HR21-003) stays vacuous for it
@@ -98,6 +100,8 @@ Otherwise it SHALL violate when the contract's own `caoSchaal` does not equal th
 `Normfunctie.caoSchaal`. `RuleCatalogue::VERSION` SHALL be bumped.
 
 #### Scenario: A mismatched schaal is flagged
+
+@e2e exclude covered by tests/Unit/Standards/NlHr21ChecksTest.php::testMismatchedSchaalRaisesMandatoryViolation (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
 
 - **GIVEN** an `EmploymentContract` with `caoSchaal: "6"`, `normfunctieId` resolving to a
   `Normfunctie` with `caoSchaal: "8"` and `caoSchaalVerified: true`
@@ -115,12 +119,16 @@ Otherwise it SHALL violate when the contract's own `caoSchaal` does not equal th
 
 #### Scenario: An unlinked contract never violates
 
+@e2e exclude covered by tests/Unit/Standards/NlHr21ChecksTest.php::testNullNormfunctieIdIsVacuous (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
+
 - **GIVEN** an `EmploymentContract` with `normfunctieId` null
 - **WHEN** the audit runs
 - **THEN** no `nl-hr21-schaal-consistentie` violation is reported for it, regardless of its
   `caoSchaal`
 
 #### Scenario: A placeholder mapping is advisory, not enforced
+
+@e2e exclude covered by tests/Unit/Standards/NlHr21ChecksTest.php::testUnverifiedMappingIsVacuousEvenOnMismatch (phpunit): the audit rule runs through the real RuleEngine, no screen of its own
 
 - **GIVEN** an `EmploymentContract` whose `normfunctieId` resolves to a `Normfunctie` with
   `caoSchaalVerified: false` and a `caoSchaal` that disagrees with the contract's own `caoSchaal`
