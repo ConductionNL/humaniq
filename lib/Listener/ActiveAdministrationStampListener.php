@@ -35,6 +35,7 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use OCP\IUserSession;
+use Override;
 use Psr\Container\ContainerInterface;
 
 /**
@@ -87,6 +88,7 @@ class ActiveAdministrationStampListener implements IEventListener {
 	 *
 	 * @spec openspec/changes/create-stamps-active-administration/specs/multi-administratie/spec.md#requirement-a-created-record-lands-in-the-active-administratie-req-multi-021
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		if (($event instanceof ObjectCreatingEvent) === false
 			|| $this->marker->isInternal() === true
