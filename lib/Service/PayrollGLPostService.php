@@ -474,23 +474,75 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 			$this->costLines(allocations: $allocations, cost: ['runId' => $runId, 'field' => 'gross', 'totalCents' => $grossCents, 'account' => $this->bookkeeping->getGlPostAccountGross(), 'description' => 'Loonkosten bruto']),
 			$this->costLines(allocations: $allocations, cost: ['runId' => $runId, 'field' => 'employerCharges', 'totalCents' => $chargesCents, 'account' => $this->bookkeeping->getGlPostAccountEmployerCharges(), 'description' => 'Werkgeverslasten sociale premies'])
 		);
-		$liabilities = [
+		$candidates = array_merge(
+			$candidates,
+			$this->reimbursementCandidates(reimbursementCents: $reimbursementCents, vatCents: $vatCents),
+			$this->liabilityCandidates(loonheffingCents: $loonheffingCents, netLiabilityCents: $netLiabilityCents, pension: $pension)
+		);
+
+		return [
+			'lines' => $this->positiveLines(candidates: $candidates),
+			'error' => null,
+			'glExpensePosted' => round(($debitTotalCents / 100), 2),
+			'glLiabilityPosted' => round((($debitTotalCents - $netCents) / 100), 2),
+		];
+	}//end buildLines()
+
+	/**
+	 * The debit candidates for the reimbursements, the VAT split off the reimbursements account.
+	 *
+	 * @param int $reimbursementCents The run's reimbursements, in cents.
+	 * @param int $vatCents           The VAT on the claims, in cents; clamped to the reimbursements.
+	 *
+	 * @return list<array<string, mixed>> No candidates when the run reimburses nothing.
+	 *
+	 * @spec openspec/specs/payroll-expenses-and-allowances/spec.md#REQ-PEA-004
+	 */
+	private function reimbursementCandidates(int $reimbursementCents, int $vatCents): array {
+		if ($reimbursementCents <= 0) {
+			return [];
+		}
+
+		$vatCents = min(max(0, $vatCents), $reimbursementCents);
+
+		return [
+			['side' => 'debit', 'accountNumber' => $this->bookkeeping->getGlPostAccountReimbursements(), 'amount' => ($reimbursementCents - $vatCents), 'description' => 'Declaraties en onbelaste vergoedingen'],
+			['side' => 'debit', 'accountNumber' => $this->bookkeeping->getGlPostAccountVat(), 'amount' => $vatCents, 'description' => 'Te vorderen btw op declaraties'],
+		];
+	}//end reimbursementCandidates()
+
+	/**
+	 * The credit candidates: wage tax, net wages and the pension premium payable.
+	 *
+	 * @param int                                                       $loonheffingCents  The wage tax, in cents.
+	 * @param int                                                       $netLiabilityCents The net wages liability, in cents.
+	 * @param array{cents: int, account: string, error: string|null} $pension The pension liability.
+	 *
+	 * @return list<array<string, mixed>>
+	 *
+	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-002
+	 */
+	private function liabilityCandidates(int $loonheffingCents, int $netLiabilityCents, array $pension): array {
+		return [
 			['side' => 'credit', 'accountNumber' => $this->bookkeeping->getGlPostAccountWageTaxLiability(), 'amount' => $loonheffingCents, 'description' => 'Loonheffing-schuld'],
 			['side' => 'credit', 'accountNumber' => $this->bookkeeping->getGlPostAccountNetWagesLiability(), 'amount' => $netLiabilityCents, 'description' => 'Netto-loonschuld'],
 			['side' => 'credit', 'accountNumber' => $pension['account'], 'amount' => $pension['cents'], 'description' => 'Pensioenpremie te betalen'],
 		];
-		if ($reimbursementCents > 0) {
-			$vatCents = min(max(0, $vatCents), $reimbursementCents);
-			$candidates[] = ['side' => 'debit', 'accountNumber' => $this->bookkeeping->getGlPostAccountReimbursements(), 'amount' => ($reimbursementCents - $vatCents), 'description' => 'Declaraties en onbelaste vergoedingen'];
-			$candidates[] = ['side' => 'debit', 'accountNumber' => $this->bookkeeping->getGlPostAccountVat(), 'amount' => $vatCents, 'description' => 'Te vorderen btw op declaraties'];
-		}
+	}//end liabilityCandidates()
 
-		$candidates = array_merge($candidates, $liabilities);
-
+	/**
+	 * The candidates with an amount, in euros; zero-amount lines are dropped
+	 * (shillinq requires minItems: 2, which any run with totalGross > 0 satisfies).
+	 *
+	 * @param list<array<string, mixed>> $candidates The candidates, amounts in cents.
+	 *
+	 * @return list<array<string, mixed>>
+	 *
+	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-002
+	 */
+	private function positiveLines(array $candidates): array {
 		$lines = [];
 		foreach ($candidates as $candidate) {
-			// Zero-amount lines are dropped (shillinq requires minItems: 2, which
-			// any run with totalGross > 0 satisfies per design.md D2).
 			if ($candidate['amount'] <= 0) {
 				continue;
 			}
@@ -499,14 +551,8 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 			$lines[] = $candidate;
 		}
 
-		return [
-			'lines' => $lines,
-			'error' => null,
-			'glExpensePosted' => round(($debitTotalCents / 100), 2),
-			'glLiabilityPosted' => round((($debitTotalCents - $netCents) / 100), 2),
-		];
-
-	}//end buildLines()
+		return $lines;
+	}//end positiveLines()
 
 	/**
 	 * The pension payable credit of a run (payroll-engine-port-from-shillinq
