@@ -161,6 +161,7 @@ any mandatory violation, `0` otherwise (the `humaniq:rules:audit` exit-code conv
 registered in `appinfo/info.xml`.
 
 #### Scenario: A freshly generated run verifies clean
+@e2e exclude covered by tests/Unit/Service/RuleAuditServicePayrollScopeTest.php::testFreshEngineRunHasZeroMandatoryViolations and tests/Unit/Command/PayrollVerifyCommandTest.php::testCleanRun (the exit 0 branch) (phpunit): an occ verify with no screen of its own
 - **GIVEN** `occ humaniq:payroll:run --period 2026-02` generated a run from the seeded employee
 - **WHEN** `occ humaniq:payroll:verify --period 2026-02` runs
 - **THEN** it reports zero violations for the run and its payslips and exits `0`
