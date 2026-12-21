@@ -1931,37 +1931,24 @@ class PayrollRunService implements PayrollRunServiceInterface {
 		['employee' => $employee, 'contract' => $contract, 'result' => $result] = $slip;
 		$nextcloudUserId = trim((string)($employee['nextcloudUserId'] ?? ''));
 
-		$payload = [
-			'employeeId' => $this->idOf($employee),
-			'userId' => ($nextcloudUserId === '' ? null : $nextcloudUserId),
-			'payrollRunId' => $state['runId'],
-			'period' => $state['period'],
-			'jurisdiction' => 'NL',
-			'currency' => 'EUR',
-			'grossPay' => $this->euros($result->grossPayCents),
-			'loonheffing' => $this->euros($result->loonheffingCents),
-			'arbeidskorting' => $this->euros($result->arbeidskortingCents),
-			'volksverzekeringen' => $this->euros($result->volksverzekeringenCents),
-			'werknemersverzekeringen' => $this->euros($result->werknemersverzekeringenCents),
-			'isDga' => (($employee['isDga'] ?? false) === true),
-			'zvw' => $this->euros($result->zvwCents),
-			'zvwMode' => $result->zvwMode,
-			'zvwRate' => $result->zvwRate,
-			'anoniementariefApplied' => false,
-			'appliedTaxRate' => $result->appliedTaxRate,
-			'nettoPay' => $this->euros($result->nettoPayCents),
-			'vakantiegeldReserved' => $this->euros($result->vakantiegeldReservedCents),
-			'vakantiegeldRate' => $result->vakantiegeldRate,
-			'wkrUsed' => 0.0,
-			'wkrVrijeRuimteRemaining' => 0.0,
-			'wkrExcess' => 0.0,
-			'pensionContribution' => $this->euros($result->pensionEmployeeCents),
-			'statementProvided' => true,
-			'showsGrossWage' => true,
-			'showsDeductionBasis' => true,
-			'showsMinimumWage' => true,
-			'showsEmployerEmployeeIds' => true,
-		];
+		$payload = array_merge(
+			[
+				'employeeId' => $this->idOf($employee),
+				'userId' => ($nextcloudUserId === '' ? null : $nextcloudUserId),
+				'payrollRunId' => $state['runId'],
+				'period' => $state['period'],
+				'jurisdiction' => 'NL',
+				'currency' => 'EUR',
+			],
+			$this->resultFields(result: $result, isDga: (($employee['isDga'] ?? false) === true)),
+			[
+				'statementProvided' => true,
+				'showsGrossWage' => true,
+				'showsDeductionBasis' => true,
+				'showsMinimumWage' => true,
+				'showsEmployerEmployeeIds' => true,
+			]
+		);
 
 		$payload = array_merge($payload, $this->tijdvakFields($contract, $state['period']), $this->periodFactorFields($slip), $this->pensionFields($slip));
 
@@ -1975,6 +1962,40 @@ class PayrollRunService implements PayrollRunServiceInterface {
 
 		return array_merge($payload, self::reservationFields(result: $result), self::reserveFoldFields(fold: ($slip['reservations'] ?? null)));
 	}//end payslipPayload()
+
+	/**
+	 * The payslip fields the calculator result carries, in euros.
+	 *
+	 * @param CalculationResult $result The calculator result.
+	 * @param bool              $isDga  Whether the employee is a DGA (records why werknemersverzekeringen reads zero).
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-005
+	 * @spec openspec/specs/dga-payroll-mode/spec.md#REQ-DGA-001
+	 */
+	private function resultFields(CalculationResult $result, bool $isDga): array {
+		return [
+			'grossPay' => $this->euros($result->grossPayCents),
+			'loonheffing' => $this->euros($result->loonheffingCents),
+			'arbeidskorting' => $this->euros($result->arbeidskortingCents),
+			'volksverzekeringen' => $this->euros($result->volksverzekeringenCents),
+			'werknemersverzekeringen' => $this->euros($result->werknemersverzekeringenCents),
+			'isDga' => $isDga,
+			'zvw' => $this->euros($result->zvwCents),
+			'zvwMode' => $result->zvwMode,
+			'zvwRate' => $result->zvwRate,
+			'anoniementariefApplied' => false,
+			'appliedTaxRate' => $result->appliedTaxRate,
+			'nettoPay' => $this->euros($result->nettoPayCents),
+			'vakantiegeldReserved' => $this->euros($result->vakantiegeldReservedCents),
+			'vakantiegeldRate' => $result->vakantiegeldRate,
+			'wkrUsed' => 0.0,
+			'wkrVrijeRuimteRemaining' => 0.0,
+			'wkrExcess' => 0.0,
+			'pensionContribution' => $this->euros($result->pensionEmployeeCents),
+		];
+	}//end resultFields()
 
 	/**
 	 * The net pay when an untaxed IKB goal is paid with it
