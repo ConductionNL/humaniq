@@ -8,6 +8,7 @@
  * -----------------
  *   humaniq-test-coverage-baseline: The Timesheets index page renders via Playwright
  *   proforma-payslip: The menu entry opens the simulator without touching the register
+ *   humaniq-timesheet-approval: Humaniq is reachable from the app menu
  *
  * Both go through the real router, the effective manifest and CnPageRenderer:
  * the page is opened by URL and by clicking its navigation entry, never by
@@ -114,6 +115,39 @@ test.describe("pages opened from the app navigation", () => {
 			}),
 			"the navigation entry opens the same index",
 		).toBeVisible();
+	});
+
+	test("Humaniq is in Nextcloud's app menu and opens on the timesheets list", async ({
+		page,
+	}) => {
+		// @e2e humaniq-timesheet-approval::humaniq-is-reachable-from-the-app-menu
+		await page.goto("/index.php/apps/dashboard/");
+		const menu = page.getByRole("navigation", { name: "Applications" });
+		await expect(menu, "the Nextcloud app menu is drawn").toBeVisible({
+			timeout: 60_000,
+		});
+		// Nextcloud 35 draws the app menu as one button that opens a launcher.
+		await menu
+			.getByRole("button", { name: "Open apps menu", exact: true })
+			.click();
+		const entry = page
+			.getByRole("link", { name: "Humaniq", exact: true })
+			.or(page.getByRole("menuitem", { name: "Humaniq", exact: true }))
+			.first();
+		await expect(entry, "Humaniq is listed in the app menu").toBeVisible();
+		await entry.click();
+
+		await expect(page).toHaveURL(/\/apps\/humaniq\/timesheets$/, {
+			timeout: 60_000,
+		});
+		await expect(
+			page.getByRole("heading", {
+				level: 1,
+				name: "Timesheets",
+				exact: true,
+			}),
+			"the SPA shell opens at the timesheets list",
+		).toBeVisible({ timeout: 60_000 });
 	});
 
 	test("the simulator opens from the menu, shows the net pay and saves nothing", async ({
