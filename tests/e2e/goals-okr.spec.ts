@@ -16,12 +16,15 @@
  * @e2e goals-okr::the-review-cycle-lists-its-tied-okrs
  * @e2e goals-okr::an-employee-sees-only-their-own-objectives-on-mijndoelen
  * @e2e goals-okr::an-objective-is-deep-linkable
+ * @e2e goals-okr::a-clean-install-renders-the-seeded-okr-set
  */
 
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
 
 import { expect, request, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { ADMIN_CREDENTIALS, resolveBaseURL } from "./base-url.ts";
 
 const NC_URL = resolveBaseURL();
@@ -246,6 +249,44 @@ test.describe.serial("objectives and key results in the browser", () => {
 		expect(record.status).toBe("afgesloten");
 		expect(Object.keys(record)).toContain("status");
 		expect(record.uitkomst === undefined || record.uitkomst === null || typeof record.uitkomst === "string").toBe(true);
+	});
+
+	// @e2e goals-okr::a-clean-install-renders-the-seeded-okr-set
+	test("the seeded objective shows on its employee's dossier and its page lists the seeded key results", async ({ page }) => {
+		/* The seed is read from the register file the instance was seeded from,
+		   so the test follows the seed instead of a copy of it. */
+		const seedFile = path.resolve(__dirname, "../../lib/Settings/register.d/hr-seed.json");
+		const seed = JSON.parse(readFileSync(seedFile, "utf8")) as { components: { objects: Array<Record<string, any>> } };
+		const objects = seed.components.objects;
+		const seeded = objects.find((o) => o["@self"]?.schema === "Objective" && o.status === "actief");
+		expect(seeded, "the seed carries an active objective").toBeTruthy();
+		const results = objects.filter((o) => o["@self"]?.schema === "KeyResult" && o.objectiveId === `@ref:${seeded!["@self"].slug}`);
+		expect(results.length, "and key results under it").toBeGreaterThan(0);
+
+		const found = await api.get(`${OR_BASE}/Objective?title=${encodeURIComponent(seeded!.title)}&_limit=5`);
+		expect(found.ok()).toBeTruthy();
+		const live = (((await found.json()).results || []) as Array<Record<string, unknown>>).find((o) => o.title === seeded!.title);
+		expect(live, "the seeded objective is on the instance").toBeTruthy();
+		const id = idOf(live);
+		const owner = String(live!.employeeId || "");
+		expect(owner, "the seeded objective belongs to an employee").not.toBe("");
+
+		await page.goto(`/index.php/apps/humaniq/employees/${owner}`);
+		const dossier = await widget(page, "Goals & OKRs");
+		const row = dossier.locator("tr, [data-testid='cn-object-row']").filter({ hasText: seeded!.title });
+		await expect(row, "the dossier lists the seeded objective").toHaveCount(1, { timeout: 30_000 });
+		await row.click();
+		await expect(page).toHaveURL(new RegExp(`/objectives/${id}`), { timeout: 20_000 });
+		await expect(cell(page, "Status")).toContainText(/Actief|Active/i, { timeout: 30_000 });
+
+		const card = await widget(page, "Key results");
+		for (const kr of results) {
+			const line = card.locator("tr").filter({ hasText: kr.title });
+			await expect(line, `the key result "${kr.title}" is listed`).toHaveCount(1, { timeout: 30_000 });
+			for (const field of ["currentValue", "targetValue", "progress"]) {
+				await expect(line, `"${kr.title}" shows its ${field}`).toContainText(String(kr[field]));
+			}
+		}
 	});
 
 	// @e2e goals-okr::the-personnel-dossier-anchors-the-objectives-row
