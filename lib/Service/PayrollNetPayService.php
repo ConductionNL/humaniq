@@ -325,23 +325,9 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 		$runId = $this->idOf($run);
 		$runNumber = $this->runNumber($run);
 		$claim = $this->createBatch(['payrollRunId' => $runId, 'period' => trim((string)($run['period'] ?? '')), 'status' => 'pending', 'runNumber' => $runNumber]);
-		$claims = new PendingClaims(self::ACTIVE_STATUSES);
-		try {
-			$batches = $this->batchesWhere('runNumber', $runNumber);
-		} catch (HandoffLookupFailed $e) {
-			$withdrawn = $this->saveBatch($claim, ['status' => 'failed', 'errorMessage' => 'Ingetrokken: ' . $e->getMessage()]);
-			return $this->outcome($runId, 'pending', $e->getMessage(), $withdrawn);
-		}
-
-		foreach ($claims->staleOthers($batches, $claim) as $stale) {
-			$this->saveBatch($stale, ['status' => 'failed', 'errorMessage' => 'Verlopen pending-poging met hetzelfde runnummer vervangen.']);
-		}
-
-		$rival = $claims->rival($batches, $claim);
-		if ($rival !== null) {
-			$message = ($claims->isAnotherRun($rival, $claim) === true ? 'Dubbele loonrun: een andere loonrun van deze periode en administratie heeft runnummer ' . $runNumber . ' al.' : 'Deze loonrun wordt al door een andere verwerking klaargezet.');
-			$withdrawn = $this->saveBatch($claim, ['status' => 'failed', 'errorMessage' => 'Ingetrokken: ' . $message]);
-			return $this->outcome($runId, 'pending', $message, $withdrawn);
+		$withdrawn = $this->contestClaim(claim: $claim, runId: $runId, runNumber: $runNumber);
+		if ($withdrawn !== null) {
+			return $withdrawn;
 		}
 
 		try {
@@ -366,6 +352,41 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 		$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'configured', message: 'Shillinq took payment run ' . $runNumber . '.');
 		return $this->outcome($runId, 'created', 'Klaargezet in shillinq als PaymentRun ' . $runNumber . '.', $batch, $paymentRunId);
 	}//end createUnderClaim()
+
+	/**
+	 * Replace stale same-number claims and withdraw this claim when it finds
+	 * a rival, or when the batches cannot be read.
+	 *
+	 * @param array<string, mixed> $claim     The pending batch this process created.
+	 * @param string               $runId     The PayrollRun id.
+	 * @param string               $runNumber The shillinq run number.
+	 *
+	 * @return array<string, mixed>|null The withdrawn outcome, null when the claim stands.
+	 *
+	 * @spec openspec/changes/payroll-sepa-netpay-shillinq/specs/payroll-sepa-netpay-shillinq/spec.md#REQ-PNP-006
+	 */
+	private function contestClaim(array $claim, string $runId, string $runNumber): array|null {
+		$claims = new PendingClaims(self::ACTIVE_STATUSES);
+		try {
+			$batches = $this->batchesWhere('runNumber', $runNumber);
+		} catch (HandoffLookupFailed $e) {
+			$withdrawn = $this->saveBatch($claim, ['status' => 'failed', 'errorMessage' => 'Ingetrokken: ' . $e->getMessage()]);
+			return $this->outcome($runId, 'pending', $e->getMessage(), $withdrawn);
+		}
+
+		foreach ($claims->staleOthers($batches, $claim) as $stale) {
+			$this->saveBatch($stale, ['status' => 'failed', 'errorMessage' => 'Verlopen pending-poging met hetzelfde runnummer vervangen.']);
+		}
+
+		$rival = $claims->rival($batches, $claim);
+		if ($rival !== null) {
+			$message = ($claims->isAnotherRun($rival, $claim) === true ? 'Dubbele loonrun: een andere loonrun van deze periode en administratie heeft runnummer ' . $runNumber . ' al.' : 'Deze loonrun wordt al door een andere verwerking klaargezet.');
+			$withdrawn = $this->saveBatch($claim, ['status' => 'failed', 'errorMessage' => 'Ingetrokken: ' . $message]);
+			return $this->outcome($runId, 'pending', $message, $withdrawn);
+		}
+
+		return null;
+	}//end contestClaim()
 
 	/**
 	 * Collect one payment line per payable payslip in the run's period,
