@@ -62,6 +62,19 @@ class RosterDeclarationTest extends TestCase {
 	}//end testAShiftIsDefinedOnceAndAssignmentsReferenceIt()
 
 	/**
+	 * The competence set lives on the shift only, so an assignment inherits it through shiftId.
+	 *
+	 * @return void
+	 */
+	public function testTheRequiredCompetencesTravelWithTheShiftAndAreNotRestatedOnAssignments(): void {
+		$schemas = $this->load('lib/Settings/register.d/hr-roster.json')['components']['schemas'];
+
+		self::assertSame('array', $schemas['Shift']['properties']['requiredCompetences']['type']);
+		self::assertArrayNotHasKey('requiredCompetences', $schemas['RosterAssignment']['properties'], 'an assignment inherits the shift competences');
+		self::assertContains('shiftId', $schemas['RosterAssignment']['required']);
+	}//end testTheRequiredCompetencesTravelWithTheShiftAndAreNotRestatedOnAssignments()
+
+	/**
 	 * RosterDetail offers exactly the two edges the Roster lifecycle defines.
 	 *
 	 * @return void

@@ -227,7 +227,7 @@ Candidate C-tasks-and-phases-28 (`tasks-and-phases.tsv:42`), relevance `should`.
 here so no reader takes it for a measurement.
 
 #### Scenario: A shift names what it needs
-@e2e tests/e2e/spec-coverage/agenda-and-resource-booking.spec.ts
+@e2e exclude covered by tests/Unit/Settings/RosterDeclarationTest.php::testTheRequiredCompetencesTravelWithTheShiftAndAreNotRestatedOnAssignments (requiredCompetences is a Shift array property and an assignment carries none, only the shiftId) (phpunit)
 - **GIVEN** a `Shift` "Nachtcontrole horeca" with `requiredCompetences` `["boa-domein-1"]`
 - **WHEN** the shift is read
 - **THEN** the competence set travels with the shift, and every assignment that
