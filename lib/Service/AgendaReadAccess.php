@@ -38,6 +38,7 @@ namespace OCA\Humaniq\Service;
 use DateTimeImmutable;
 use OCA\Humaniq\Kernel\Contracts\AgendaReadAccessInterface;
 use OCP\IUserSession;
+use Override;
 
 /**
  * Decides whether the session user may read an agenda, and trims what they
@@ -99,6 +100,7 @@ class AgendaReadAccess implements AgendaReadAccessInterface {
 	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-007
 	 */
+	#[Override]
 	public function grant(string $subjectType, string $subjectId): array|null {
 		$viewer = $this->viewer();
 		if ($viewer === '') {
@@ -131,6 +133,7 @@ class AgendaReadAccess implements AgendaReadAccessInterface {
 	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-008
 	 */
+	#[Override]
 	public function employeeScope(string $orgUnitId, DateTimeImmutable $onDate): array|null {
 		if ($orgUnitId !== '') {
 			$grant = $this->grant(subjectType: 'orgUnit', subjectId: $orgUnitId);

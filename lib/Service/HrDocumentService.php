@@ -86,6 +86,7 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use OCA\Humaniq\Support\ResolvesObjectService;
 use OCA\Humaniq\Support\NormalisesRows;
+use Override;
 
 /**
  * Renders standard HR documents via docudesk and stores the result.
@@ -606,6 +607,7 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 *
 	 * @spec openspec/specs/absence-deadlines-and-signals/spec.md#REQ-ADS-002
 	 */
+	#[Override]
 	public function generateUwvNotification(string $caseId, string|null $userId = null): array {
 		$type = UwvNotificationData::DOCUMENT_TYPE;
 		$case = ($this->rowById('SickLeaveCase', $caseId) ?? []);

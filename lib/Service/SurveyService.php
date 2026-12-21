@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\SurveyServiceInterface;
+use Override;
 
 /**
  * Open, answer and read the results of a survey.
@@ -314,6 +315,7 @@ class SurveyService implements SurveyServiceInterface {
 	 *
 	 * @spec openspec/specs/engagement-surveys/spec.md#REQ-SRV-003
 	 */
+	#[Override]
 	public function results(string $surveyId): array|null {
 		$survey = $this->gateway->findObjectData($surveyId, self::SURVEY);
 		if ($survey === null) {

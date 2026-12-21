@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\ManagerDeputiesInterface;
+use Override;
 
 /**
  * Resolves active deputies and judges a deputy record before it is saved.
@@ -139,7 +140,7 @@ class ManagerDeputies implements ManagerDeputiesInterface {
 
 		$manager = $this->orgManagers[$employeeId];
 
-		return ((string)$manager === '') ? [] : [$manager];
+		return ((string)$manager === '') ? [] : [(string)$manager];
 	}//end managersOf()
 
 	/**
@@ -222,6 +223,7 @@ class ManagerDeputies implements ManagerDeputiesInterface {
 	 *
 	 * @spec openspec/specs/approvals-inbox/spec.md#REQ-API-002
 	 */
+	#[Override]
 	public function authorityRefusal(string $writer, array $record, array $stored): string|null {
 		if ($writer === '' || $this->roles->isHr($writer) === true) {
 			return null;

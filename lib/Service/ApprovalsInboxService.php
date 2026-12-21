@@ -33,6 +33,7 @@ namespace OCA\Humaniq\Service;
 
 use DateTimeImmutable;
 use OCA\Humaniq\Kernel\Contracts\ApprovalsInboxServiceInterface;
+use Override;
 
 /**
  * Composes the open and decided views of the approvals inbox.
@@ -93,6 +94,7 @@ class ApprovalsInboxService implements ApprovalsInboxServiceInterface {
 	 * @spec openspec/specs/approvals-inbox/spec.md#REQ-API-001
 	 * @spec openspec/specs/approvals-inbox/spec.md#REQ-API-002
 	 */
+	#[Override]
 	public function open(string $uid, string $today, string|null $kind = null): array {
 		$rows = [];
 		foreach ($this->sources(kind: $kind) as $schema => $source) {
@@ -148,6 +150,7 @@ class ApprovalsInboxService implements ApprovalsInboxServiceInterface {
 	 *
 	 * @spec openspec/specs/approvals-inbox/spec.md#REQ-API-001
 	 */
+	#[Override]
 	public function decided(string $uid, string $today, string|null $kind = null): array {
 		$since = (new DateTimeImmutable($today))->modify('-' . self::DECIDED_WINDOW_DAYS . ' days')->format('Y-m-d');
 		$rows = [];

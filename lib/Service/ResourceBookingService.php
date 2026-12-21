@@ -44,6 +44,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\ResourceBookingServiceInterface;
+use Override;
 
 /**
  * Decides whether a resource booking may be written.
@@ -63,6 +64,7 @@ class ResourceBookingService implements ResourceBookingServiceInterface {
 	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-004
 	 */
+	#[Override]
 	public function refusal(array $booking, array|null $resource, array $existing): string|null {
 		$incoming = $this->incoming(booking: $booking);
 		if ($incoming === null) {

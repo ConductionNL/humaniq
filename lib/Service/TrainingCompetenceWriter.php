@@ -32,6 +32,7 @@ namespace OCA\Humaniq\Service;
 use DateTimeImmutable;
 use OCA\Humaniq\Kernel\Contracts\TrainingCompetenceWriterInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
+use Override;
 
 /**
  * Grants or extends the competence of a followed training.
@@ -134,6 +135,7 @@ class TrainingCompetenceWriter implements TrainingCompetenceWriterInterface {
 	 *
 	 * @spec openspec/specs/training-and-lms-sync/spec.md#REQ-TRN-001
 	 */
+	#[Override]
 	public function apply(array $record): string|null {
 		$employeeId = trim((string)($record['employeeId'] ?? ''));
 		$code = trim((string)($record['competenceCode'] ?? ''));

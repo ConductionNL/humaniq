@@ -39,6 +39,7 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use OCA\Humaniq\Kernel\Contracts\HrDocumentSigningServiceInterface;
 use OCP\IUserManager;
+use Override;
 use Psr\Container\ContainerInterface;
 
 /**
@@ -212,6 +213,7 @@ class HrDocumentSigningService implements HrDocumentSigningServiceInterface {
 	 *
 	 * @spec openspec/specs/hr-document-signing/spec.md#REQ-HDS-003
 	 */
+	#[Override]
 	public function syncSignatures(string|null $documentId): array {
 		$targets = array_filter(
 			$this->register->loadAll(self::DOCUMENT_SCHEMA),

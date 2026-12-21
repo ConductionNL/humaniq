@@ -199,6 +199,7 @@ use OCA\Humaniq\Support\LoadsAllRows;
 use OCA\Humaniq\Support\ChecksPeriodCoverage;
 use OCA\Humaniq\Support\ReadsEmployeeKeys;
 use OCA\Humaniq\Support\FindsCoveringContract;
+use Override;
 
 /**
  * Generates draft payroll runs + engine payslips from the pure calculator.
@@ -347,6 +348,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-003
 	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-004
 	 */
+	#[Override]
 	public function runFor(string $period, string|null $administrationId = null, bool $recalculate = false): array {
 		$period = trim($period);
 		$administrationId = trim((string)($administrationId ?? ''));

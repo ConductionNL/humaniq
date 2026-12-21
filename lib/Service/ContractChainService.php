@@ -173,7 +173,7 @@ final class ContractChainService {
 	 *
 	 * @param array<string, mixed> $contract The contract.
 	 *
-	 * @return array{id: string, start: string, end: string}|null
+	 * @return array{id: string, start: DateTimeImmutable, end: DateTimeImmutable}|null
 	 *
 	 * @spec openspec/specs/flex-contract-rules/spec.md#REQ-FLX-001
 	 */
