@@ -370,6 +370,20 @@ class PayrollRunService implements PayrollRunServiceInterface {
 			return $this->existingRunOutcome(existing: $existing, request: ['period' => $period, 'administrationId' => $administrationId, 'recalculate' => $recalculate]);
 		}
 
+		return $this->createRun(period: $period, administrationId: $administrationId);
+	}//end runFor()
+
+	/**
+	 * Create the draft PayrollRun of a period and generate it.
+	 *
+	 * @param string $period           Wage period, `YYYY-MM`.
+	 * @param string $administrationId The administration.
+	 *
+	 * @return array<string, mixed> The generate() outcome, or a `failed` outcome when the run cannot be created.
+	 *
+	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-003
+	 */
+	private function createRun(string $period, string $administrationId): array {
 		try {
 			$created = $this->toArray(
 				$this->objectService()->saveObject(
@@ -390,7 +404,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 		}
 
 		return $this->generate($created);
-	}//end runFor()
+	}//end createRun()
 
 	/**
 	 * The outcome for a period that already has a run: refused unless a draft, a no-op unless recalculating.
