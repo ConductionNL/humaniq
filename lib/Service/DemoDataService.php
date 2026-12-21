@@ -114,12 +114,8 @@ class DemoDataService implements DemoDataServiceInterface {
 
 		$importer = $this->configurationService();
 		$version = $this->appManager->getAppVersion(Application::APP_ID);
-		$result = $this->marker->runShippedImport(
-			static fn (): mixed => (new OpenRegisterAppImport())->run(
-				importer: $importer,
-				import: ['appId' => self::CONFIG_APP_ID, 'data' => $data, 'version' => $version, 'force' => true]
-			)
-		);
+		$import = ['appId' => self::CONFIG_APP_ID, 'data' => $data, 'version' => $version, 'force' => true];
+		$result = $this->marker->runShippedImport(static fn (): mixed => (new OpenRegisterAppImport())->run(importer: $importer, import: $import));
 
 		$imported = [
 			'objects'   => $objects,
