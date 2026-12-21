@@ -262,32 +262,60 @@ class ReservationPayoutRunService {
 		$ikbRate = (float)($this->rates->rate(contract: $contract, allowance: 'ikb') ?? 0.0);
 		$leaving = ReservationPeriods::leavesIn(employee: (array)$slip['employee'], period: $period);
 
-		$fold = [
-			'specialCents' => 0,
-			'annualWageReferenceCents' => 0,
-			'endOfYearRate' => $endOfYearRate,
-			'ikbAccruedCents' => (int)round($grossCents * $ikbRate / 100),
-			'untaxedCents' => 0,
-			'lines' => [],
-			'wkr' => [],
-			'held' => [],
-		];
-
-		$reserves = [
-			ReservationPayoutService::KIND_HOLIDAY_ALLOWANCE => (int)round($grossCents * $holidayRate / 100),
-			ReservationPayoutService::KIND_END_OF_YEAR => (int)round($grossCents * $endOfYearRate / 100),
-		];
-		foreach ($reserves as $kind => $currentCents) {
-			$line = $this->reserveLines->reserveLine(kind: $kind, due: ['schedule' => $inputs['schedule'], 'period' => $period, 'leaving' => $leaving, 'history' => ['payslips' => $payslips, 'payouts' => $payouts], 'currentCents' => $currentCents]);
-			if ($line !== null) {
-				$fold['lines'][] = $line;
-			}
-		}
+		$fold = self::emptyFold(endOfYearRate: $endOfYearRate, ikbAccruedCents: (int)round($grossCents * $ikbRate / 100));
+		$fold['lines'] = $this->reserveLinesOf(
+			due: ['schedule' => $inputs['schedule'], 'period' => $period, 'leaving' => $leaving, 'history' => ['payslips' => $payslips, 'payouts' => $payouts]],
+			currents: [
+				ReservationPayoutService::KIND_HOLIDAY_ALLOWANCE => (int)round($grossCents * $holidayRate / 100),
+				ReservationPayoutService::KIND_END_OF_YEAR => (int)round($grossCents * $endOfYearRate / 100),
+			]
+		);
 
 		$fold = $this->ikb->withIkb(fold: $fold, inputs: ($inputs + ['employeeId' => $employeeId, 'leaving' => $leaving]));
 
 		return $this->settled(fold: $fold, slip: array_merge($slip, ['period' => $period, 'tables' => $tables, 'history' => $payslips]));
 	}//end foldFor()
+
+	/**
+	 * The fold of one employee's reservation payouts before any line is added.
+	 *
+	 * @param float $endOfYearRate    The end-of-year rate in percent.
+	 * @param int   $ikbAccruedCents  The individual choice budget accrued this period, in cents.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function emptyFold(float $endOfYearRate, int $ikbAccruedCents): array {
+		return [
+			'specialCents' => 0,
+			'annualWageReferenceCents' => 0,
+			'endOfYearRate' => $endOfYearRate,
+			'ikbAccruedCents' => $ikbAccruedCents,
+			'untaxedCents' => 0,
+			'lines' => [],
+			'wkr' => [],
+			'held' => [],
+		];
+	}//end emptyFold()
+
+	/**
+	 * The reserve lines that fall due, one per reserve kind that has one.
+	 *
+	 * @param array<string, mixed> $due      The schedule, period, leaving flag and payslip/payout history.
+	 * @param array<string, int>   $currents The current-period reserve in cents, per kind.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private function reserveLinesOf(array $due, array $currents): array {
+		$lines = [];
+		foreach ($currents as $kind => $currentCents) {
+			$line = $this->reserveLines->reserveLine(kind: $kind, due: ($due + ['currentCents' => $currentCents]));
+			if ($line !== null) {
+				$lines[] = $line;
+			}
+		}
+
+		return $lines;
+	}//end reserveLinesOf()
 
 	/**
 	 * Write the run's payouts and WKR rows after the payslips are saved, and
