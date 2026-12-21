@@ -24,6 +24,8 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Listener;
 
 use OCA\Humaniq\Listener\LeaveRequestProcessStampListener;
+use OCA\Humaniq\Support\HistoricImportScope;
+use OCA\OpenRegister\Kernel\Contracts\Core\LifecycleStatesQueryInterface;
 use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCA\Humaniq\Service\LeaveCoverageWarning;
 use OCA\Humaniq\Service\OrgResolutionService;
@@ -45,6 +47,7 @@ use RuntimeException;
  * @covers \OCA\Humaniq\Listener\LeaveRequestProcessStampListener
  * @uses \OCA\Humaniq\Service\HoursRegisterGateway
  * @uses \OCA\Humaniq\Service\OrgResolutionService
+ * @uses \OCA\Humaniq\Support\HistoricImportScope
  */
 class LeaveRequestProcessStampListenerTest extends TestCase {
 
@@ -68,6 +71,24 @@ class LeaveRequestProcessStampListenerTest extends TestCase {
 
 	private ?FakeObjectStore $store = null;
 
+	private const STATES_QUERY = 'OCA\OpenRegister\Kernel\Contracts\Core\LifecycleStatesQueryInterface';
+
+	/**
+	 * What OpenRegister answers to isKeepingStates(); null: no answer registered.
+	 */
+	private ?LifecycleStatesQueryInterface $historic = null;
+
+	private function keepingStates(bool $keeping): LifecycleStatesQueryInterface {
+		return new class($keeping) implements LifecycleStatesQueryInterface {
+			public function __construct(private readonly bool $keeping) {
+			}
+
+			public function isKeepingStates(): bool {
+				return $this->keeping;
+			}
+		};
+	}
+
 	private function listener(string $uid = 'manager1'): LeaveRequestProcessStampListener {
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn($uid);
@@ -84,7 +105,8 @@ class LeaveRequestProcessStampListenerTest extends TestCase {
 			),
 			userSession: $session,
 			logger: $this->logger ?? new NullLogger(),
-			coverage: $this->coverageWarning()
+			coverage: $this->coverageWarning(),
+			historic: new HistoricImportScope(new FakeContainer($this->historic === null ? [] : [self::STATES_QUERY => $this->historic]))
 		);
 	}
 
@@ -127,6 +149,23 @@ class LeaveRequestProcessStampListenerTest extends TestCase {
 			['status' => 'draft', 'decisions' => [], 'submittedAt' => null, 'approvedBy' => null, 'approvedAt' => null, 'rejectionReason' => null, 'coverageWarningAccepted' => null],
 			$event->getModifiedData()
 		);
+	}
+
+	public function testAHistoricImportKeepsTheStateAndProcessFieldsItCarries(): void {
+		$this->historic = $this->keepingStates(true);
+		$event = new ObjectCreatingEvent(self::entity(['status' => 'approved', 'approvedBy' => 'hr1', 'decisions' => [self::EARLIER]]));
+		$this->listener()->handle($event);
+
+		$this->assertSame([], $event->getModifiedData(), 'inside the historic-import scope the create keeps what it carries');
+	}
+
+	public function testOutsideAHistoricImportTheCreateIsStillADraft(): void {
+		$this->historic = $this->keepingStates(false);
+		$event = new ObjectCreatingEvent(self::entity(['status' => 'approved', 'approvedBy' => 'attacker']));
+		$this->listener()->handle($event);
+
+		$this->assertSame('draft', $event->getModifiedData()['status']);
+		$this->assertNull($event->getModifiedData()['approvedBy']);
 	}
 
 	public function testSubmittingStampsTheTimeAndClearsTheVerdict(): void {

@@ -494,6 +494,65 @@ class TimeEntryStampListenerTest extends TestCase {
 	}//end testLockedParentRefusesUpdateAndDelete()
 
 	/**
+	 * An importer may mark an entry of an approved timesheet as removed at
+	 * its source: an update that changes only sourceStatus passes the locked
+	 * parent unstamped, and the same mark carrying any other change is
+	 * still refused (time-entry-source-status D2).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/time-entry-source-status/specs/time-entry-capture/spec.md#Requirement:-An-importer-SHALL-mark-an-entry-whose-source-record-is-gone-(REQ-TEC-012)
+	 */
+	public function testOnlyTheSourceMarkPassesALockedParent(): void {
+		$this->store->seed('Timesheet', 'ts-approved', [
+			'employeeId' => 'employee-jansen',
+			'period' => '2026-04',
+			'status' => 'approved',
+		]);
+		$storedEntry = [
+			'employeeId' => 'employee-jansen',
+			'timesheetId' => 'ts-approved',
+			'startedAt' => '2026-04-01T09:00:00Z',
+			'endedAt' => '2026-04-01T17:00:00Z',
+			'hours' => 8,
+			'origin' => 'import',
+		];
+
+		$event = new ObjectUpdatingEvent(
+			$this->entryEntity(array_merge($storedEntry, ['sourceStatus' => 'removed-in-tempo']), 'entry-1'),
+			$this->entryEntity($storedEntry, 'entry-1')
+		);
+		$this->listener->handle($event);
+		$this->assertFalse($event->isPropagationStopped());
+		$this->assertSame([], $event->getModifiedData());
+
+		// Back to active when the worklog reappears.
+		$marked = array_merge($storedEntry, ['sourceStatus' => 'removed-in-tempo']);
+		$event = new ObjectUpdatingEvent(
+			$this->entryEntity(array_merge($marked, ['sourceStatus' => 'active']), 'entry-1'),
+			$this->entryEntity($marked, 'entry-1')
+		);
+		$this->listener->handle($event);
+		$this->assertFalse($event->isPropagationStopped());
+
+		// The mark plus an hours change is an ordinary edit: refused.
+		$event = new ObjectUpdatingEvent(
+			$this->entryEntity(array_merge($storedEntry, ['sourceStatus' => 'removed-in-tempo', 'endedAt' => '2026-04-01T18:00:00Z']), 'entry-1'),
+			$this->entryEntity($storedEntry, 'entry-1')
+		);
+		$this->listener->handle($event);
+		$this->assertTrue($event->isPropagationStopped());
+
+		// Re-saving the same mark is no mark at all: the normal guard refuses.
+		$event = new ObjectUpdatingEvent(
+			$this->entryEntity($marked, 'entry-1'),
+			$this->entryEntity($marked, 'entry-1')
+		);
+		$this->listener->handle($event);
+		$this->assertTrue($event->isPropagationStopped());
+	}//end testOnlyTheSourceMarkPassesALockedParent()
+
+	/**
 	 * Under the internal-writer marker the listener stands aside entirely:
 	 * no refusal (even for a locked parent) and no stamping — the internal
 	 * writer owns its values (migration synthesis, REQ-TEC-005 exemption).
@@ -888,5 +947,51 @@ class TimeEntryStampListenerTest extends TestCase {
 		$this->assertSame('rejected', $update->getModifiedData()['approvalState']);
 		$this->assertNull($update->getModifiedData()['approvedAt']);
 	}//end testAnEntryOnARejectedTimesheetCarriesRejected()
+
+	/**
+	 * A booking under a submitted timesheet cannot have its hours edited;
+	 * once `reopen` returns the timesheet to draft, the same edit passes
+	 * (time-entry-capture REQ-TEC-005).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/time-entry-capture/spec.md
+	 */
+	public function testASubmittedBookingIsLockedUntilTheTimesheetIsReopened(): void {
+		$this->store->seed('Timesheet', 'ts-05', [
+			'employeeId' => 'employee-jansen',
+			'period' => '2026-05',
+			'status' => 'submitted',
+		]);
+		$stored = [
+			'employeeId' => 'employee-jansen',
+			'timesheetId' => 'ts-05',
+			'date' => '2026-05-04',
+			'hours' => 8.0,
+		];
+		$edit = function () use ($stored): ObjectUpdatingEvent {
+			$event = new ObjectUpdatingEvent(
+				$this->entryEntity(array_merge($stored, ['hours' => 6.0]), 'entry-5'),
+				$this->entryEntity($stored, 'entry-5')
+			);
+			$this->listener->handle($event);
+			return $event;
+		};
+
+		$refused = $edit();
+		$this->assertTrue($refused->isPropagationStopped(), 'an hours edit under a submitted timesheet is refused');
+		$this->assertStringContainsString('heropenen', (string)$refused->getErrors()['message']);
+
+		// The reopen transition returns the timesheet to draft.
+		$this->store->seed('Timesheet', 'ts-05', [
+			'employeeId' => 'employee-jansen',
+			'period' => '2026-05',
+			'status' => 'draft',
+		]);
+
+		$accepted = $edit();
+		$this->assertFalse($accepted->isPropagationStopped(), 'after reopening, the entry accepts edits again');
+
+	}//end testASubmittedBookingIsLockedUntilTheTimesheetIsReopened()
 
 }//end class

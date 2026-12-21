@@ -59,6 +59,7 @@ A new fragment `lib/Settings/register.d/hr-attendance.json` (`x-humaniq-fragment
 The `x-openregister-calculations` operator vocabulary (`prop`/`+`/`-` over numeric properties, verified at HEAD via `LeaveBalance.remainingHours` and openregister's calculation validator) cannot express a date-time subtraction, so `workedHours` is NOT a declarative calculation: it is a stored nullable number the writer maintains as `(clockOut − clockIn)` in hours minus `breakMinutes / 60` (2 decimals). Its property description states this derivation, that the value is presentation/aggregation convenience, and that the ATW checks compute from the raw `clockIn`/`clockOut`/`breakMinutes` fields so a stale or wrong `workedHours` can neither mask nor fabricate a violation (design D2). No `x-openregister-calculations` annotation is declared on the schema.
 
 #### Scenario: Checks are independent of workedHours
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAttendanceChecksTest.php (testMaxWerkdagIgnoresAHandEditedWorkedHours) (phpunit)
 - **GIVEN** an AttendanceRecord with `clockIn: 2026-07-10T08:00:00Z`, `clockOut: 2026-07-10T21:00:00Z` (13h elapsed) and a hand-edited `workedHours: 8`
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** a `nl-atw-max-werkdag` violation is reported regardless of the `workedHours` value
@@ -70,6 +71,7 @@ Pinned by `tests/Unit/Standards/Checks/NlAttendanceChecksTest::testMaxWerkdagIgn
 `lib/Standards/rules/labour.json` gained `nl-atw-dagelijkse-rust` (ATW art. 5:3 lid 2 — ≥11 hours unbroken rest between consecutive working days: `clockIn(D) − clockOut(D−1) ≥ 11h` per employee; the statement notes the once-per-7-days 8-hour reduction is not modeled, so the check is the strict default norm), `nl-atw-max-werkdag` (ATW art. 5:7 lid 1 — `clockOut − clockIn ≤ 12h` per dienst) and `nl-atw-pauze` (ATW art. 5:4 lid 1 — work >5.5h requires ≥30 min break, >10h requires ≥45 min; tiers carried in `parameters.breakTiers` so the thresholds are rule data, not PHP constants — the `milestoneWeeks` convention). All three: `domain: labour`, `jurisdiction: NL`, `framework: nl-arbeidstijdenwet`, `severity: mandatory` (the corpus severity enum has no advisory tier — the `NlVerzuimChecks` precedent), `machineCheckable: true`, `effectiveDate: "1996-01-01"`, `sourceUrl: https://wetten.overheid.nl/BWBR0007671`. `lib/Standards/rules/SCHEMA.md`'s framework examples gained `nl-arbeidstijdenwet`. `RuleCatalogue::VERSION` was bumped `2026-07.2` → `2026-07.3` (HEAD had already advanced past the proposal's assumed `2026-07` baseline via intervening merges).
 
 #### Scenario: Corpus stays loadable and versioned
+@e2e exclude covered by tests/Unit/Standards/RuleCorpusIntegrityTest.php::testEveryCorpusEntryLoadsWithoutBeingSkipped and tests/Unit/Standards/RuleCorpusIntegrityTest.php::testTheAtwAndOffboardingRulesAreEnforced (phpunit): asserted from the corpus and the engine, no browser needed
 - **WHEN** `occ humaniq:rules:audit` runs after the corpus edit
 - **THEN** the RuleCatalogue loads payroll.json AND labour.json without error, reports version `2026-07.3`, and reports the three ATW rules as enforced (each has a CheckProvider predicate)
 
@@ -83,21 +85,25 @@ A new auto-discovered provider `lib/Standards/Checks/NlAttendanceChecks.php` (im
 `RuleAuditService` gained a private `buildAttendanceContext()` — consistent with the existing `buildRelatedContext()`/`buildGlPostContext()` pattern: loads `AttendanceRecord` objects once per audit run, returns `['clockByEmployeeDate' => [employeeId => [date => ['clockIn', 'clockOut']]]]`, wired into `audit()` as `$context['attendance']`, degrading to an empty index when the schema does not exist yet. Each predicate is side-effect free and keyed by its corpus rule id.
 
 #### Scenario: Short overnight rest raises mandatory violation
+@e2e exclude covered by tests/Unit/Standards/Checks/NlAttendanceChecksTest.php::testShortOvernightRestViolates and tests/Unit/Standards/Checks/NlRosterChecksTest.php::testRuleEngineReportsMandatoryRestViolation (phpunit): the 23:00Z clock-out and 07:00Z clock-in of the De Vries seed fail nl-atw-dagelijkse-rust, a rule the engine reports as mandatory
 - **GIVEN** the seed records `attendance-devries-0708` (`clockOut: 2026-07-08T23:00:00Z`) and `attendance-devries-0709` (`clockIn: 2026-07-09T07:00:00Z` — an 8-hour gap)
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** a `nl-atw-dagelijkse-rust` violation with mandatory severity is reported for `attendance-devries-0709`
 
 #### Scenario: Missing break flagged
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAttendanceChecksTest.php (testZeroBreakOnAnEightHourDayViolates) (phpunit)
 - **GIVEN** the seed record `attendance-bakker-0710` (8 hours elapsed, `breakMinutes: 0`)
 - **WHEN** the audit runs
 - **THEN** a `nl-atw-pauze` violation is reported for that object
 
 #### Scenario: Compliant closed day passes clean
+@e2e exclude covered by tests/Unit/Standards/AttendanceAndAtsSeedAuditTest.php::testTheCompliantSeededDayPassesClean (phpunit): the seed record through the real rule engine, no browser needed
 - **GIVEN** the seed record `attendance-jansen-0709` (8.5h elapsed ≤ 12, 30 min break, no adjacent working day within 11h)
 - **WHEN** the audit runs
 - **THEN** no attendance-rule violation is reported for that object
 
 #### Scenario: Open day passes vacuously
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlAttendanceChecksTest.php (testOpenDayPassesMaxWerkdagVacuously, testOpenDayPassesPauzeVacuously) (phpunit)
 - **GIVEN** an AttendanceRecord with `clockIn` set, `clockOut: null`, `status: open`
 - **WHEN** the audit runs
 - **THEN** no `nl-atw-max-werkdag` or `nl-atw-pauze` violation is reported for it (shift length not decidable while the day is open)
@@ -109,10 +115,12 @@ Pinned by `tests/Unit/Standards/Checks/NlAttendanceChecksTest.php` (15 tests —
 `src/manifest.json` gained: menu child `AttendanceRecords` ("Aanwezigheid", icon `ClockOutline`) under the existing `VerlofVerzuimGroup`; menu child `MijnAanwezigheid` ("Mijn aanwezigheid", icon `ClockOutline`) under the existing `MijnHrGroup`; page `AttendanceRecords` (index over `AttendanceRecord`, route `/attendance`: columns `employeeId`, `date`, `clockIn`, `clockOut`, `workedHours`, `status`; filters `status`, `location`; sort `date` desc); page `AttendanceRecordDetail` (detail, route `/attendance/:id`: "Attendance" data widget excluding `employeeId` — Related resolves the Employee —, related widget, `lifecycleActions` exposing exactly `sluiten` ("Sluiten") and `heropenen` ("Heropenen"), audit-history sidebar tab; no files widget — the schema carries no document/retention field, the EmploymentContractDetail no-fabricated-leaves reasoning); page `MijnAanwezigheid` (index, route `/mijn/aanwezigheid`, `filter: {userId: "@me"}`, columns `date`, `clockIn`, `clockOut`, `workedHours`, `status`, sort `date` desc — mirroring `MijnUren` exactly). An `AttendanceRecord` deepLink (`/apps/humaniq/attendance/{uuid}`) is registered. The manifest validates against app-manifest-v2 (`npm run check:manifest`).
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0
 
 #### Scenario: No invented edges
+@e2e exclude a manifest-to-register comparison with no runtime behaviour; covered by AttendanceLifecycleActionsTest::testEveryOfferedActionIsADeclaredEdge and AttendanceLifecycleActionsTest::testSluitenIsTheCloseHeaderAction (phpunit). sluiten is offered as the Close header action (it needs clockOut and workedHours), heropenen as the lifecycle action
 - **WHEN** the manifest's `lifecycleActions.transitions` for `AttendanceRecordDetail` are compared to the `x-openregister-lifecycle` in `lib/Settings/register.d/hr-attendance.json`
 - **THEN** they match action-for-action (`sluiten`/`heropenen`, same from/to) with no additional action
 
@@ -126,6 +134,7 @@ Pinned by `tests/Unit/Standards/Checks/NlAttendanceChecksTest.php` (15 tests —
 `lib/Settings/register.d/hr-seed.json` gained the four AttendanceRecord objects: `attendance-jansen-0709` (compliant closed day, `userId: "admin"` so `MijnAanwezigheid` is non-empty for the dev admin — matching employee-jansen's seeded `nextcloudUserId`), `attendance-devries-0708` + `attendance-devries-0709` (consecutive days with an 8-hour overnight gap → one `nl-atw-dagelijkse-rust` violation on the second record), and `attendance-bakker-0710` (8 hours with `breakMinutes: 0` → one `nl-atw-pauze` violation). Every `workedHours` equals its exact derivation, every shift is ≤ 12 hours, and all references stay obvious slug-style placeholders matching the existing seed employees.
 
 #### Scenario: Idempotent seed
+@e2e exclude covered by SeedIdempotencyTest::testEverySeedObjectCarriesASchemaAndASlug and ::testNoSlugIsSeededTwiceForOneSchema (OpenRegister's seed import finds each seed by schema + slug, so a second run updates instead of creating) (phpunit)
 - **WHEN** the register Repair import runs twice
 - **THEN** the four records exist exactly once
 
@@ -136,6 +145,8 @@ Pinned by `tests/Unit/Standards/Checks/NlAttendanceChecksTest.php` (15 tests —
 
 Pinned by `RuleAuditServiceTest::testSeededAttendanceDataFlagsExactlyTheIntendedViolations`, run against the exact seeded fixture shapes.
 
+@e2e exclude covered by tests/Unit/Service/RuleAuditServiceTest.php::testSeededAttendanceDataFlagsExactlyTheIntendedViolations (phpunit): the seeded fixture shapes run through the real audit, no screen involved
+
 ### Requirement: A manager SHALL see who is present, absent or late today (REQ-TA-007)
 
 The attendance page SHALL offer a today view for the manager's team. Each person SHALL read as
@@ -145,11 +156,14 @@ leave or sick) or not clocked in. Only people the caller may read SHALL be liste
 Rows: `tim-attendance-overview` (humaniq matrix).
 
 #### Scenario: A team at 09:30
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/AttendanceTodayServiceTest.php (testATeamAtHalfPastNine) (phpunit)
 - **GIVEN** a team of four: one clocked in at 08:00, one at 09:15 with a 09:00 shift, one on approved leave and one not clocked in
 - **WHEN** their manager opens the today view at 09:30
 - **THEN** they read as present, late, away and not clocked in
 
 #### Scenario: Another team stays hidden
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/AttendanceTodayServiceTest.php (testAnotherTeamStaysHidden) (phpunit)
 
 - **WHEN** a manager opens the today view
 - **THEN** people outside the units they may read are not listed
@@ -172,11 +186,13 @@ Rows: `tim-clock-in` (humaniq matrix).
 - **AND** the record is listed on their `My attendance` page
 
 #### Scenario: An employee clocks out at the end of the day
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/AttendanceClockServiceTest.php (testClockOutClosesTheDayThroughSluitenWithTheWorkedHours) (phpunit)
 - **GIVEN** the open record from 08:30 with a 30 minute break
 - **WHEN** they press Clock out at 17:00
 - **THEN** the record is `gesloten` with `clockOut` 17:00 and `workedHours` 8.0
 
 #### Scenario: A second clock in on an open day is refused
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/AttendanceClockServiceTest.php (testASecondClockInOnAnOpenDayIsRefused) (phpunit)
 - **GIVEN** an employee whose record for today is still open
 - **WHEN** they press Clock in again
 - **THEN** no second record is created and the answer says a day is already open

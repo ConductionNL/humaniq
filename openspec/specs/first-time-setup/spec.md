@@ -135,10 +135,14 @@ Rows: `plt-setup-wizard` (humaniq matrix).
 - **WHEN** they post to `/api/setup/action/format-disk`
 - **THEN** the reply is 404 with `success: false`
 
+@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testUnknownActionIs404 (phpunit): an endpoint or service rule asserted without a browser
+
 #### Scenario: An unknown dataset is not stored
 - **GIVEN** an administrator
 - **WHEN** they post `demo_dataset: other` to `/api/setup/config`
 - **THEN** the reply is 400 and the stored pick is unchanged
+
+@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testAnUnknownDatasetIsRefusedRatherThanStored (phpunit): an endpoint or service rule asserted without a browser
 
 ### Requirement: Each example data card loads itself
 
@@ -154,6 +158,7 @@ The `demo-data` setup step MUST be a cards choice step with `loadAction: load-de
 - @e2e exclude the card and its spinner are CnSetupWizard UI, tested in nextcloud-vue; the posted body is covered by tests/Unit/Controller/SetupControllerTest.php
 
 #### Scenario: An unknown dataset is refused
+@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testAnUnknownPostedDatasetIsRefusedAndNothingLoads (phpunit): a posted dataset no card offers answers 400 with success false, install is never called and no config is written
 
 - GIVEN a dataset id that no card offers
 - WHEN it is posted to `/api/setup/action/load-demo-data`
@@ -162,6 +167,7 @@ The `demo-data` setup step MUST be a cards choice step with `loadAction: load-de
 - @e2e tests/e2e/spec-coverage/demo-data-setup-step.spec.ts
 
 #### Scenario: A call without a body keeps working
+@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testLoadingAPickedDatasetImportsIt (phpunit): with a stored demo_dataset and no body, load-demo-data installs it once and answers success
 
 - GIVEN a dataset was stored through `/api/setup/config`
 - WHEN `/api/setup/action/load-demo-data` is called without a body
@@ -169,6 +175,7 @@ The `demo-data` setup step MUST be a cards choice step with `loadAction: load-de
 - @e2e tests/e2e/spec-coverage/demo-data-setup-step.spec.ts
 
 #### Scenario: A failed load leaves the step open
+@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testAFailedCardLoadStoresNothing (phpunit): an install that throws answers success false and stores no pick or decision
 
 - GIVEN the load of the posted dataset fails
 - WHEN the server answers
@@ -180,6 +187,7 @@ The `demo-data` setup step MUST be a cards choice step with `loadAction: load-de
 `GET /api/setup/status` MUST report a `done` state for every step id in `manifest.setup.steps`.
 
 #### Scenario: The status ids match the manifest
+@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testStatusReportsEveryStepTheManifestDeclares (phpunit): the status steps equal the manifest's setup step ids as sets, so no retired step is reported
 
 - GIVEN the Humaniq manifest
 - WHEN an administrator reads `/api/setup/status`
@@ -225,6 +233,8 @@ Rows: `plt-template-store` (humaniq matrix). Board: `humaniq/HuSetUp`, step Sjab
 - **WHEN** the wizard reads the setup status again
 - **THEN** the step reads done and the wizard does not reopen over the app
 
+@e2e exclude covered by tests/Unit/Service/Setup/SetupTemplatesTest.php::testSkippingIsRecordedAsAnAnswer and tests/Unit/Controller/SetupControllerTest.php::testStatusReportsTheTemplatesStepDoneOnceAnswered (phpunit): an endpoint or service rule asserted without a browser
+
 ### Requirement: The page carries the setup status for an administrator (REQ-FTS-012)
 
 The app page SHALL carry, for an administrator, the same document `GET /api/setup/status` answers,
@@ -241,11 +251,13 @@ cannot be built (OpenRegister missing or broken), the page SHALL carry nothing a
 - @e2e exclude initial state of the page render; covered by tests/Unit/Controller/PageControllerTest.php
 
 #### Scenario: Nobody else gets the setup status in the page
+@e2e exclude covered by tests/Unit/Listener/SetupStatusInitialStateListenerTest.php::testANonAdministratorsPageCarriesNothing (phpunit): a non-administrator's page event provides no setup_status initial state
 - **GIVEN** a signed-in user who is not an administrator
 - **WHEN** they open any humaniq page
 - **THEN** the page carries no `setup_status` and the setup endpoint answers them as before
 
 #### Scenario: A status that cannot be built carries nothing
+@e2e exclude covered by tests/Unit/Listener/SetupStatusInitialStateListenerTest.php::testAFailingStatusCarriesNothing (phpunit): a status() that throws leaves the page event handled and no setup_status initial state provided
 - **GIVEN** an administrator on an instance where the setup status cannot be built
 - **WHEN** they open a humaniq page
 - **THEN** the page renders and carries no `setup_status`
@@ -274,6 +286,8 @@ step Administraties.
   first is their active administration
 
 #### Scenario: Running the step twice creates no duplicates
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/Setup/SetupAdministrationsTest.php (testRunningTheStepTwiceCreatesNoDuplicates) (phpunit)
 - **GIVEN** an administration with loonheffingennummer 123456789L01 created by the wizard
 - **WHEN** the administrator reopens the wizard and posts the same entry again
 - **THEN** no second `hrAdministration` with that number is created
@@ -282,6 +296,8 @@ step Administraties.
 - **GIVEN** an administrator on the Administraties step
 - **WHEN** they post an entry with a name and no loonheffingennummer
 - **THEN** the reply is 400 with `success: false` and no object is created
+
+@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testARefusedAdministrationListCreatesNothing and tests/Unit/Service/Setup/SetupAdministrationsTest.php::testABadEntryRefusesTheList (phpunit): an endpoint or service rule asserted without a browser
 
 ### Requirement: The Werkwijze step SHALL set the mode of the wizard's administrations (REQ-FTS-009)
 
@@ -300,10 +316,14 @@ Rows: `plt-setup-wizard` (humaniq matrix). Board: `humaniq/HuSetUp`, step Werkwi
 - **THEN** that administration's `mode` reads `dga_single_person` and the team-only menu
   surfaces hide (REQ-SPM-003)
 
+@e2e exclude covered by tests/Unit/Service/Setup/SetupAdministrationsTest.php::testTheModeIsWrittenOnTheWizardsAdministrations, tests/Unit/Controller/SetupControllerTest.php::testAKnownModeIsStoredAndWrittenOnTheAdministrations and tests/Unit/Manifest/MenuModeVisibilityTest.php::testSinglePersonModeHidesOrgChartAndTeamApprovalMenus (phpunit): an endpoint or service rule asserted without a browser
+
 #### Scenario: An unknown mode is not stored
 - **GIVEN** an administrator
 - **WHEN** they post `working_mode: franchise` to `/api/setup/config`
 - **THEN** the reply is 400 and no administration's mode changes
+
+@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testAnUnknownModeIsNotStoredAndChangesNoAdministration (phpunit): an endpoint or service rule asserted without a browser
 
 ### Requirement: The Taal step SHALL set humaniq's fallback language (REQ-FTS-010)
 

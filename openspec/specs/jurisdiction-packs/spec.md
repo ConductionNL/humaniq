@@ -64,7 +64,11 @@ A jurisdiction pack SHALL be a single self-contained JSON artefact declaring `id
 - **THEN** it matches on the pack's declared `jurisdiction: "NL"` and `taxYear: 2026` fields
 - **AND** no code path parses the country out of the pack id or out of the run period
 
+@e2e exclude covered by tests/Unit/Payroll/NlPackTest.php::testThePackIsResolvedByItsDeclaredJurisdictionAndTaxYear (phpunit): a pure payroll computation with no screen of its own
+
 #### Scenario: A pack references parameters rather than copying them
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/NlPackTest.php (testThePackReferencesParametersRatherThanCopyingThem) (phpunit)
 - **GIVEN** the `nl-2026` pack and the verified `lib/Standards/tables/nl-2026.json`
 - **WHEN** the pack's steps resolve their rates, brackets and thresholds
 - **THEN** every parameter arrives through an `@table.*` ref into the existing tables file
@@ -84,11 +88,15 @@ The `expr` op SHALL be a closed, total arithmetic grammar (`+ - * /`, `min max a
 - **AND** no step of that pack is ever executed
 
 #### Scenario: The interpreter is deterministic
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/Dsl/PackInterpreterTest.php (testTheInterpreterIsDeterministic) (phpunit)
 - **GIVEN** the same input, pack and tables
 - **WHEN** the interpreter runs the chain a thousand times, on different days and hosts
 - **THEN** every run produces byte-identical integer-cents output
 
 #### Scenario: piecewiseAccrue rounds each term before capping it
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/Dsl/PackInterpreterTest.php (testPiecewiseAccrueRoundsEachTermBeforeCappingIt) (phpunit)
 - **GIVEN** the NL ARK segment 2 with tabelloon `L = 4557600` cents, where the accumulated term is 530001,58 cents and the segment cap `arkm2` is 530000 cents
 - **WHEN** `piecewiseAccrue` evaluates that segment with `roundTerm: 3`
 - **THEN** the term is rounded to 5 decimals of a euro first and the segment cap binds second, yielding 530000
@@ -101,18 +109,21 @@ Every step SHALL declare exactly one incidence: `reduces-net` (subtracted from g
 The interpreter SHALL derive net as `gross - sum(step.amount where incidence == 'reduces-net')` and employer charges as `sum(step.amount where incidence == 'employer-cost')`. A pack SHALL NOT declare a net step, and the interpreter SHALL NOT contain any jurisdiction-specific net rule. The Dutch property that employer charges never reduce net SHALL therefore hold as a consequence of NL's employer steps declaring `employer-cost`, not as interpreter logic.
 
 #### Scenario: NL net emerges from the incidence fold
+@e2e exclude covered by tests/Unit/Payroll/NlPackAnchorTest.php::testNlNetEmergesFromTheIncidenceFold (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** the NL anchor chain where `loonheffing` (71883 cents) is the only `reduces-net` step and zvw/awf/aof/wko/whk are all `employer-cost`
 - **WHEN** the interpreter folds incidence over a gross of 380000 cents
 - **THEN** net is 308117 cents (EUR 3.081,17), identical to `PayrollCalculator` Step 10 at HEAD
 - **AND** employer charges are 65094 cents, identical to `CalculationResult::$employerChargesCents` at HEAD
 
 #### Scenario: A contribution that reduces net needs no interpreter change
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/Dsl/PackInterpreterTest.php (testAContributionThatReducesNetNeedsNoInterpreterChange) (phpunit)
 - **GIVEN** a pack declaring an employee social contribution with `incidence: "reduces-net"`
 - **WHEN** the interpreter folds incidence
 - **THEN** that contribution is subtracted from gross alongside the tax step
 - **AND** no interpreter code changed to make that happen
 
 #### Scenario: A reservation affects neither net nor employer cost
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/Dsl/PackInterpreterTest.php (testAReservationAffectsNeitherNetNorEmployerCost) (phpunit)
 - **GIVEN** the NL vakantiegeld step (30400 cents) declaring `incidence: "reserve"`
 - **WHEN** the interpreter folds incidence
 - **THEN** net stays 308117 cents and employer charges stay 65094 cents
@@ -125,6 +136,7 @@ The interpreter SHALL derive net as `gross - sum(step.amount where incidence == 
 The AOW-age switch, the groen table-set switch, the `loonheffingskortingToegepast` gate and the `verzekeringsplichtig` (DGA) gate SHALL all be expressed as declared `when` predicates and `match` selections over bindings, not as interpreter branches. `PayrollCalculator`'s private helpers `arkChain()`, `selectBracket()`, `isAowAge()`, `schijvenSet()`, `floorEuroCents()`, `ceilEuroCents()`, `round5Cents()` and `round2Cents()` SHALL be deleted, their behaviour absorbed into interpreter ops — any survivor means NL logic stayed in PHP.
 
 #### Scenario: The NL pack uses no escape hatch
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/NlPackTest.php (testTheNlPackUsesNoEscapeHatchAndTheRegistryShipsEmpty) (phpunit)
 - **GIVEN** the bundled `nl-2026` pack
 - **WHEN** its steps are enumerated
 - **THEN** no step declares `op: "phpStep"`
@@ -136,7 +148,10 @@ The AOW-age switch, the groen table-set switch, the `loonheffingskortingToegepas
 - **THEN** all four are skipped and report 0 cents
 - **AND** loonheffing, arbeidskorting, zvw, vakantiegeldReserved and net are byte-identical to the non-DGA anchor, with net still 308117 cents
 
+@e2e exclude covered by tests/Unit/Payroll/PayrollCalculatorTest.php::testDgaAnchorZeroesWerknemersverzekeringenAndLeavesNettoUnchanged (phpunit): a pure payroll computation with no screen of its own
+
 #### Scenario: The AOW-age switch is a table-set selection
+@e2e exclude covered by tests/Unit/Payroll/NlPackTest.php::testTheAowAgeSwitchIsATableSetSelection and ::testTheBundledNlPackPassesEveryUploadGateIncludingItsNineGoldenVectors (phpunit): the aow binding is ageReached at month granularity on @table.aow.leeftijdJaren, schijvenSet is a match on it, and the aow-age vector (291,42 / 3.508,58) runs through the upload gate
 - **GIVEN** an employee born 1959-03-15 in period 2026-06 with the tables' AOW-leeftijd of 67
 - **WHEN** the `aow` binding evaluates `ageReached` at month granularity and the `schijvenSet` binding matches on it
 - **THEN** the AOW bracket set and AOW korting columns are selected by data, not by an interpreter branch
@@ -149,6 +164,7 @@ A pack step MAY declare `op: "phpStep"` with a `handler` name. The interpreter S
 Handler resolution SHALL happen at pack-validation time, never at runtime. A pack naming a handler that does not exist SHALL be rejected at upload with the offending handler name in the error, and SHALL NOT be stored, activated, or executed. The interpreter SHALL NOT skip, ignore, or degrade gracefully around an unresolvable handler at runtime.
 
 #### Scenario: A pack naming a missing handler is rejected loudly at upload
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/PackValidatorTest.php (testAPackNamingAMissingHandlerIsRejectedAtUploadNamingIt) (phpunit)
 - **GIVEN** an uploaded pack declaring `op: "phpStep"` with `handler: "fr-cotisations-speciales"`, which is not on the allow-list
 - **WHEN** the pack is validated
 - **THEN** the upload is rejected and the error names `fr-cotisations-speciales`
@@ -194,6 +210,7 @@ Validation SHALL additionally reject: a leaf failing JSON Schema, an unknown op,
 - **THEN** the upload is rejected and the error names the offending reference
 
 #### Scenario: Placeholder provenance is stamped, not silenced
+@e2e exclude covered by tests/Unit/Payroll/PackValidatorTest.php::testAPackResolvingAPlaceholderLeafValidatesAndReportsItsProvenance and tests/Unit/Payroll/Dsl/PackRunResultTest.php::testOnlyUnverifiedOrPlaceholderProvenanceIsFlagged (phpunit): asserted from the validator and the run result, no browser needed
 - **GIVEN** the NL pack resolving the employer Whk leaf, which carries `placeholder: true`
 - **WHEN** a run computes through that pack
 - **THEN** the run activates and stamps the placeholder provenance
@@ -206,6 +223,7 @@ Re-expressing NL as a pack SHALL reproduce all 9 existing golden fixtures under 
 `PayrollCalculator`'s public contract SHALL remain green and unchanged: `calculate(CalculationInput, TaxTables): CalculationResult` keeps its signature, `CalculationResult` keeps its 18 fields, and `PayrollRunService` is unchanged except for pack resolution. `tests/Unit/Payroll/PayrollCalculatorTest.php` and `tests/Unit/Payroll/BalancingInvariantTest.php` SHALL pass UNMODIFIED — needing to edit either to make the migration pass SHALL be treated as drift and SHALL fail the change. `SickPayCalculator` is out of pack scope and SHALL be provably untouched, with `tests/fixtures/sick-pay-2026/anchor.json` still green. This is a behaviour-identical migration, not a rewrite with drift.
 
 #### Scenario: The anchor contract survives the migration digit-for-digit
+@e2e exclude covered by tests/Unit/Payroll/NlPackAnchorTest.php::testTheAnchorContractSurvivesDigitForDigit (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** EUR 3.800,00 wit, korting toegepast, below AOW, period 2026-02, awf low, aof laag, whk 1,52
 - **WHEN** `calculate()` runs through the NL pack and the interpreter
 - **THEN** loonheffing is EUR 718,83, arbeidskorting EUR 473,75, volksverzekeringen EUR 470,86, zvw EUR 231,80, werknemersverzekeringen EUR 419,14, employerCharges EUR 650,94, vakantiegeldReserved EUR 304,00 and nettoPay EUR 3.081,17
@@ -217,13 +235,18 @@ Re-expressing NL as a pack SHALL reproduce all 9 existing golden fixtures under 
 - **THEN** every asserted component matches its `expected` block cents-exact
 - **AND** `PayrollCalculatorTest` passes without any modification
 
+@e2e exclude covered by tests/Unit/Payroll/PayrollCalculatorTest.php::testGoldenFixturesReproduceExpectedComponentsExactly and tests/Unit/Payroll/NlPackTest.php::testTheBundledNlPackPassesEveryUploadGateIncludingItsNineGoldenVectors (phpunit): a pure payroll computation with no screen of its own
+
 #### Scenario: The balancing invariants hold as the interpreter's own fold
 - **GIVEN** every payroll golden fixture
 - **WHEN** `BalancingInvariantTest` runs unmodified
 - **THEN** nettoPay equals grossPay minus loonheffing for every fixture
 - **AND** that equation holds because it is the interpreter's incidence fold, not because an NL rule asserts it
 
+@e2e exclude covered by tests/Unit/Payroll/BalancingInvariantTest.php::testNetEquationHoldsCentsExactAcrossAllFixtures and tests/Unit/Payroll/NlPackTest.php::testLoonheffingIsTheOnlyStepThatReducesNet (phpunit): a pure payroll computation with no screen of its own
+
 #### Scenario: Sick pay is out of scope and provably undisturbed
+@e2e exclude covered by tests/Unit/Payroll/PayrollSickPayCalculatorTest.php::testAnchorFixtureReproducesExpectedFiguresExactly and tests/Unit/Payroll/Dsl/PackBoundaryTest.php::testNoPackTakesPartInASickPayCalculation (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** `tests/fixtures/sick-pay-2026/anchor.json` and the unchanged `SickPayCalculator`
 - **WHEN** the sick-pay suite runs after the migration
 - **THEN** doorbetaaldLoon is EUR 2.660,00 and payableGross EUR 2.660,00, unchanged
@@ -236,11 +259,13 @@ Because a pack is authored outside humaniq and executed inside it, the interpret
 The interpreter SHALL perform no IO, no network access and no clock reads during evaluation. Validation rejections SHALL always name the offending op, reference, handler or bound, so a rejected pack is diagnosable by its author rather than opaquely refused.
 
 #### Scenario: An over-deep expression is rejected at upload
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/PackValidatorTest.php (testAnOverDeepExpressionIsRejectedAtUploadNamingTheBound) (phpunit)
 - **GIVEN** an uploaded pack whose `expr` step nests beyond the configured maximum depth
 - **WHEN** the pack is validated
 - **THEN** the upload is rejected and the error names the depth bound that was exceeded
 
 #### Scenario: Evaluation cannot reach the network or the clock
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/Dsl/PackBoundaryTest.php (testTheInterpreterReadsNoClockNetworkOrFile, testNoDateTimeIsBuiltFromTheClock, testTheOnlyExternalDataAreTheInjectedTablesAndInputs) and tests/Unit/Payroll/Dsl/PredicateEvaluatorTest.php (testNoDateIsResolvedAgainstTheClock) (phpunit)
 - **GIVEN** any validated pack
 - **WHEN** the interpreter evaluates its chain
 - **THEN** no IO, network call or clock read occurs

@@ -31,6 +31,7 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Standards;
 
+use OCA\Humaniq\Standards\Checks\CheckProvider;
 use OCA\Humaniq\Standards\RuleCatalogue;
 use OCA\Humaniq\Standards\RuleEngine;
 use OCA\Humaniq\Standards\TableCheckEvaluator;
@@ -263,6 +264,54 @@ final class RuleEngineTest extends TestCase {
 	}//end testHasMandatoryReflectsMandatorySeverity()
 
 	/**
+	 * The RuleEngine docblock names no guard class and says the engine is
+	 * advisory, reporting through the audit command only.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#scenario-the-ruleengine-docblock-matches-actual-behaviour
+	 */
+	public function testTheDocblockNamesNoGuardAndCallsTheAuditReportingOnly(): void {
+		$source = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/Standards/RuleEngine.php');
+		$docblock = substr($source, 0, (int)strpos($source, 'final class RuleEngine'));
+
+		$this->assertStringNotContainsString('RuleComplianceGuard', $docblock);
+		$this->assertStringContainsString('ADVISORY', $docblock);
+		$this->assertStringContainsString('occ humaniq:rules:audit', $docblock);
+		$this->assertStringContainsString('No lifecycle guard calls this engine', $docblock);
+	}//end testTheDocblockNamesNoGuardAndCallsTheAuditReportingOnly()
+
+	/**
+	 * The engine only decides: no guard class enforces its verdict, and no
+	 * code in lib/ calls hasMandatory() to refuse a write.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#scenario-the-engine-offers-a-decision-and-does-not-act-on-it
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#scenario-the-claim-matches-the-code
+	 */
+	public function testNoGuardActsOnTheVerdict(): void {
+		$lib = dirname(__DIR__, 3) . '/lib';
+		$this->assertFalse(class_exists('OCA\\Humaniq\\Lifecycle\\RuleComplianceGuard'));
+		$this->assertFileDoesNotExist($lib . '/Lifecycle/RuleComplianceGuard.php');
+
+		$callers = [];
+		$files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($lib, \FilesystemIterator::SKIP_DOTS));
+		foreach ($files as $file) {
+			if ($file->getExtension() !== 'php') {
+				continue;
+			}
+
+			$source = (string)file_get_contents($file->getPathname());
+			if (preg_match('/RuleEngine::hasMandatory\(\s*\$/', $source) === 1) {
+				$callers[] = substr($file->getPathname(), strlen($lib) + 1);
+			}
+		}
+
+		$this->assertSame([], $callers);
+	}//end testNoGuardActsOnTheVerdict()
+
+	/**
 	 * A late NL filing produces a mandatory violation, so hasMandatory() on the
 	 * engine's own output is true.
 	 *
@@ -341,4 +390,44 @@ final class RuleEngineTest extends TestCase {
 
 		$this->assertSame([], $missing, 'Add these to the @uses list of RuleEngineTest.');
 	}//end testEveryCheckClassIsListedUnderUses()
+
+	/**
+	 * Every CheckProvider in lib/Standards/Checks/ is picked up by the engine,
+	 * and the engine names none of them: a new domain is a new file only.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md
+	 */
+	public function testANewProviderFileIsDiscoveredWithoutChangingTheEngine(): void {
+		$expected = [];
+		foreach (glob(dirname(__DIR__, 3) . '/lib/Standards/Checks/*.php') ?: [] as $file) {
+			$class = '\\OCA\\Humaniq\\Standards\\Checks\\' . basename($file, '.php');
+			if (class_exists($class) === true && in_array(CheckProvider::class, class_implements($class), true) === true) {
+				$expected[] = $class;
+			}
+		}
+
+		$providers = (new \ReflectionMethod(RuleEngine::class, 'providers'))->invoke(null);
+		sort($expected);
+		sort($providers);
+		$this->assertGreaterThan(40, count($expected));
+		$this->assertSame($expected, $providers);
+
+		// Each provider's checks reach the engine's registry.
+		$registry = (new \ReflectionMethod(RuleEngine::class, 'checks'))->invoke(null);
+		foreach ($expected as $class) {
+			foreach ($class::checks() as $objectType => $ruleChecks) {
+				foreach (array_keys($ruleChecks) as $ruleId) {
+					$this->assertArrayHasKey($ruleId, ($registry[$objectType] ?? []), $class . ' ' . $ruleId);
+				}
+			}
+		}
+
+		// The engine source names no provider class.
+		$engine = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/Standards/RuleEngine.php');
+		foreach ($expected as $class) {
+			$this->assertStringNotContainsString(basename(str_replace('\\', '/', $class)) . '::', $engine);
+		}
+	}//end testANewProviderFileIsDiscoveredWithoutChangingTheEngine()
 }//end class

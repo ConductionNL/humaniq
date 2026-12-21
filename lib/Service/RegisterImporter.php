@@ -124,11 +124,9 @@ final class RegisterImporter implements RegisterImporterInterface {
 	private function importRegister(array $configLoad, bool $force): array {
 		$configurationService = $this->container->get('OCA\OpenRegister\Service\ConfigurationService');
 		$result = $this->marker->runShippedImport(
-			static fn (): mixed => $configurationService->importFromApp(
-				appId: Application::APP_ID,
-				data: $configLoad['data'],
-				version: $configLoad['version'],
-				force: $force
+			static fn (): mixed => (new OpenRegisterAppImport())->run(
+				importer: $configurationService,
+				import: ['appId' => Application::APP_ID, 'data' => $configLoad['data'], 'version' => $configLoad['version'], 'force' => $force]
 			)
 		);
 

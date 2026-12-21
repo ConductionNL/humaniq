@@ -65,7 +65,7 @@ schema SHALL be introduced.
 - **THEN** the disclosure's `status` becomes `gepubliceerd`
 
 #### Scenario: The annual report is the filtered set, not a separate object
-@e2e tests/e2e/spec-coverage/wnt-disclosure-records.spec.ts (the filtered rows; the absence of an aggregate schema is not asserted)
+@e2e tests/e2e/spec-coverage/wnt-disclosure-records.spec.ts (the filtered rows) and tests/Unit/Standards/WntSeedAndMenuTest.php::testNoAggregateReportSchemaExists (no aggregate schema)
 
 - **GIVEN** three `WntDisclosure` rows for `year: "2026"` across three topfunctionarissen
 - **WHEN** the `WntDisclosures` index page is filtered on `year: "2026"`
@@ -87,6 +87,7 @@ norm's annual (`jaar`) figure. `RuleAuditService::buildRelatedContext()`'s exist
 map SHALL gain `wntUitzonderingReden`. `RuleCatalogue::VERSION` SHALL be bumped.
 
 #### Scenario: Compensation above norm without exemption is flagged
+@e2e exclude covered by tests/Unit/Standards/NlWntChecksTest.php::testOverNormTopfunctionarisWithoutExemptionIsFlagged and tests/Unit/Standards/NlWntChecksTest.php::testRealRuleEngineFiresTheViolationForAnOverNormTopfunctionaris (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** a topfunctionaris `Employee` with `wntUitzonderingReden: null` and a `WntDisclosure`
   whose `totalCompensation` exceeds the WNT norm's annual figure
@@ -94,6 +95,7 @@ map SHALL gain `wntUitzonderingReden`. `RuleCatalogue::VERSION` SHALL be bumped.
 - **THEN** an `nl-wnt-norm-overschrijding` violation is reported for that disclosure
 
 #### Scenario: A valid transitional exemption clears the flag
+@e2e exclude covered by tests/Unit/Standards/NlWntChecksTest.php::testOverNormWithRecordedExemptionPasses (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** a topfunctionaris `Employee` with `wntUitzonderingReden: "overgangsrecht"` and a
   `WntDisclosure` whose `totalCompensation` exceeds the WNT norm's annual figure
@@ -101,6 +103,7 @@ map SHALL gain `wntUitzonderingReden`. `RuleCatalogue::VERSION` SHALL be bumped.
 - **THEN** no `nl-wnt-norm-overschrijding` violation is reported for that disclosure
 
 #### Scenario: Compensation at or below norm passes
+@e2e exclude covered by tests/Unit/Standards/NlWntChecksTest.php::testNormBoundaryIsTheRealTaxTablesAnnualLeaf (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** a topfunctionaris `Employee` with `wntUitzonderingReden: null` and a `WntDisclosure`
   whose `totalCompensation` is at or below the WNT norm's annual figure
@@ -108,6 +111,7 @@ map SHALL gain `wntUitzonderingReden`. `RuleCatalogue::VERSION` SHALL be bumped.
 - **THEN** no `nl-wnt-norm-overschrijding` violation is reported for that disclosure
 
 #### Scenario: A non-topfunctionaris employee's disclosure never violates
+@e2e exclude covered by tests/Unit/Standards/NlWntChecksTest.php::testNonTopfunctionarisIsVacuousRegardlessOfCompensation (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** a `WntDisclosure` whose referenced `Employee` has `wntTopfunctionaris: false`
 - **WHEN** the audit runs
@@ -115,6 +119,7 @@ map SHALL gain `wntUitzonderingReden`. `RuleCatalogue::VERSION` SHALL be bumped.
   `totalCompensation`
 
 #### Scenario: An unavailable norm degrades to a vacuous pass, never a fabricated figure
+@e2e exclude covered by tests/Unit/Standards/Checks/NlWntChecksNormSourceTest.php::testNoAvailableTableMakesTheCheckVacuous (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** the `30-procent-regeling` `TaxTables` accessor for `dertigProcentRegeling` does not yet
   exist (that change has not landed)
@@ -131,12 +136,14 @@ menu alongside `PensionFilings` and `LoonaangifteFilings` — not a new top-leve
 check:manifest` MUST pass.
 
 #### Scenario: No new top-level menu is added
+@e2e exclude covered by tests/Unit/Standards/WntSeedAndMenuTest.php::testDisclosuresSitInThePayrollGroup (phpunit): asserted from the declaration or the service, no browser needed
 
 - **WHEN** the manifest menu is read after this change
 - **THEN** the top-level menu count is unchanged and `WntDisclosures` appears as a sibling entry in
   the existing `PayrollGroup` menu
 
 #### Scenario: The manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey
 
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0
@@ -150,17 +157,20 @@ via the exemption gate), and one over the norm with `wntUitzonderingReden: null`
 branch). Every pre-existing seeded `Employee` SHALL keep `wntTopfunctionaris: false`.
 
 #### Scenario: Idempotent seed
-
+@e2e exclude covered by SeedIdempotencyTest::testEverySeedObjectCarriesASchemaAndASlug and ::testNoSlugIsSeededTwiceForOneSchema (OpenRegister's seed import finds each seed by schema + slug, so a second run updates instead of creating) (phpunit)
 - **WHEN** the register Repair import runs twice
 - **THEN** all three new `Employee` and `WntDisclosure` seed pairs exist exactly once
 
 #### Scenario: The seed reproduces exactly one violation
+@e2e exclude covered by tests/Unit/Standards/WntSeedAndMenuTest.php::testTheSeedReproducesExactlyOneViolation (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** the three seeded topfunctionarissen and their disclosures
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** exactly one `nl-wnt-norm-overschrijding` violation is reported
 
 #### Scenario: The pre-existing seed population stays silent
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/NlWntChecksTest.php (testPreExistingSeedPopulationStaysSilent) (phpunit)
 
 - **GIVEN** every pre-existing seeded `Employee` (all `wntTopfunctionaris: false`)
 - **WHEN** the audit runs

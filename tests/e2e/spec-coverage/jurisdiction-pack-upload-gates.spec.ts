@@ -93,6 +93,7 @@ test.describe("jurisdiction packs — the upload gates", () => {
 	}
 
 	test("an unknown op is rejected, naming it, and nothing is stored", async () => {
+		// @e2e jurisdiction-packs::an-unknown-op-is-rejected-rather-than-ignored
 		const bad = pack({ steps: [{ id: "x", op: "eval", incidence: "informative" }] });
 		const res = await upload(bad);
 
@@ -102,6 +103,7 @@ test.describe("jurisdiction packs — the upload gates", () => {
 	});
 
 	test("a pack cannot supply executable code", async () => {
+		// @e2e jurisdiction-packs::a-pack-cannot-supply-executable-code
 		const step = exprStep("x", "informative", "1");
 		step.class = "OCA\\Humaniq\\Payroll\\PayrollCalculator::calculate";
 		const res = await upload(pack({ steps: [step] }));
@@ -111,6 +113,7 @@ test.describe("jurisdiction packs — the upload gates", () => {
 	});
 
 	test("a pack whose self-tests fail is rejected with both values", async () => {
+		// @e2e jurisdiction-packs::a-pack-whose-self-tests-fail-is-rejected
 		const res = await upload(pack({ selfTest: { vectors: [vector(99999)] } }));
 
 		expect(res.status).toBe(400);
@@ -118,6 +121,7 @@ test.describe("jurisdiction packs — the upload gates", () => {
 	});
 
 	test("a pack with no self-test vectors is rejected", async () => {
+		// @e2e jurisdiction-packs::a-pack-with-no-self-test-vectors-is-rejected
 		const res = await upload(pack({ selfTest: { vectors: [] } }));
 
 		expect(res.status).toBe(400);
@@ -125,6 +129,7 @@ test.describe("jurisdiction packs — the upload gates", () => {
 	});
 
 	test("an upload cannot silently replace the bundled NL pack", async () => {
+		// @e2e jurisdiction-packs::an-upload-cannot-silently-replace-the-bundled-nl-pack
 		const res = await upload(pack({ id: "nl-2026", jurisdiction: "NL" }));
 
 		expect(res.status).toBe(400);
@@ -132,6 +137,7 @@ test.describe("jurisdiction packs — the upload gates", () => {
 	});
 
 	test("a dangling table reference is rejected, naming it", async () => {
+		// @e2e jurisdiction-packs::a-dangling-reference-is-rejected
 		const res = await upload(
 			pack({ steps: [exprStep("tax", "reduces-net", "@table.loonheffing.doesNotExist")] }),
 		);

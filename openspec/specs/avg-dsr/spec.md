@@ -81,6 +81,8 @@ a record still present past its own `retention.archiefactiedatum` (hrmq#99 hole 
 - **WHEN** `AvgDsrService` calls `Gdpr\DataSubjectRequestService::findSubjectData()` or `erase()` for that request
 - **THEN** the raw `bsn` value is passed as the `$subjectId` argument in memory and does not appear afterward in `DsrRequest.outcomeSummary`, `DsrRequest.retainedObjectRefs`, or any logged message
 
+@e2e exclude covered by tests/Unit/Service/AvgDsrServiceTest.php::testBsnValueNeverPersistedOrLogged (phpunit): a service or occ command with no screen of its own
+
 ### Requirement: Export SHALL call findSubjectData() once and render it for both inzage and portabiliteit (REQ-DSR-003)
 
 `AvgDsrService::exportForSubject()` SHALL call OpenRegister's guarded `Gdpr\DataSubjectRequestService::findSubjectData()` exactly once per export request and SHALL render the same result set as a human-readable grouped-by-object overview for `right: inzage` and as a flattened structured document for `right: portabiliteit`, without a second guarded-service call for the second right.
@@ -90,10 +92,14 @@ a record still present past its own `retention.archiefactiedatum` (hrmq#99 hole 
 - **WHEN** `occ humaniq:avg:export --employee <employeeNumber> --as-user admin --right inzage` runs
 - **THEN** the output groups matched objects with their `gdprEntities` annotations, and `DsrRequest.right` is `inzage`
 
+@e2e exclude covered by tests/Unit/Service/AvgDsrServiceTest.php::testInzageGroupsAnnotationsAndPortabiliteitFlattensTheSameObjects (phpunit): the export of an occ command, no screen of its own
+
 #### Scenario: Portabiliteit renders the same objects as a structured export
 - **GIVEN** the same employee and matched objects
 - **WHEN** `occ humaniq:avg:export --employee <employeeNumber> --as-user admin --right portabiliteit` runs
 - **THEN** the output is a single flattened structured document containing every object `findSubjectData()` returned, and `Gdpr\DataSubjectRequestService::findSubjectData()` is invoked exactly once for this request
+
+@e2e exclude covered by tests/Unit/Service/AvgDsrServiceTest.php::testInzageGroupsAnnotationsAndPortabiliteitFlattensTheSameObjects (phpunit): the export of an occ command, no screen of its own
 
 ### Requirement: An authenticated session SHALL back every guarded-service call; an unprivileged caller SHALL receive a controlled error, never a silent skip or an uncaught throw (REQ-DSR-004)
 
@@ -102,11 +108,14 @@ _(Revised hrmq#99: the previous title/body described `DsarService::assertPrivile
 Every `occ humaniq:avg:*` command SHALL require a `--as-user <uid>` option, resolve and validate that user as an actual Nextcloud administrator (`IUserManager::get()` + `IGroupManager::isAdmin()`) before calling `IUserSession::setUser()` — establishing the session the guarded service's ambient RBAC/tenant scoping and audit attribution need — and SHALL catch any `RuntimeException` as a defensive measure, translating it into a one-line stderr message with a non-zero exit code. `AvgDsrController` SHALL gate every method with `#[NoAdminRequired]` plus a manual admin-only 403 check before any resolve (humaniq policy, REQ-DSR-004), and SHALL catch the same `RuntimeException` defensively, translating it into a 403 JSON response.
 
 #### Scenario: An unresolvable --as-user is refused before any guarded-service call
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Command/AvgDsrExportCommandTest.php (testUnresolvableAsUserRefusedBeforeAnyServiceCall) (phpunit)
 - **GIVEN** `occ humaniq:avg:export --employee E1 --as-user nonexistent-uid`
 - **WHEN** the command runs
 - **THEN** it prints a one-line error naming the unknown user, exits with code 1, and `Gdpr\DataSubjectRequestService` is never invoked
 
 #### Scenario: A non-admin --as-user is refused before any guarded-service call
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Command/AvgDsrEraseCommandTest.php (testUnresolvableAsUserRefusedBeforeAnyServiceCall) (phpunit)
 - **GIVEN** `occ humaniq:avg:erase --employee E1 --as-user regular-user` where `regular-user` is a valid but non-admin Nextcloud account
 - **WHEN** the command runs
 - **THEN** it prints a one-line error stating administrator privileges are required, exits with code 1, and `Gdpr\DataSubjectRequestService` is never invoked
@@ -116,7 +125,11 @@ Every `occ humaniq:avg:*` command SHALL require a `--as-user <uid>` option, reso
 - **WHEN** the command runs
 - **THEN** `IUserSession::setUser()` is called with the resolved admin before `AvgDsrService` runs, and the command completes successfully
 
+@e2e exclude covered by tests/Unit/Command/PrivilegedSessionResolverTest.php::testAdminUserEstablishesSession and tests/Unit/Command/AvgDsrExportCommandTest.php::testValidAdminEstablishesSessionAndExports (phpunit): a service or occ command with no screen of its own
+
 #### Scenario: A non-admin HTTP caller is refused before any resolve
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Controller/AvgDsrControllerTest.php (testNonAdminCallerIsRefusedBeforeAnyResolve) (phpunit)
 - **GIVEN** a caller who is not a member of the admin group
 - **WHEN** they POST to `/api/dsr/export` with any `employeeId`, including one that does not exist
 - **THEN** the response is 403 and no ObjectService resolve, guarded-service call, or write occurs
@@ -126,6 +139,8 @@ Every `occ humaniq:avg:*` command SHALL require a `--as-user <uid>` option, reso
 - **WHEN** the controller calls `AvgDsrService`
 - **THEN** the resulting `RuntimeException` is caught and returned as a 403 JSON response, never an uncaught 500
 
+@e2e exclude covered by tests/Unit/Controller/AvgDsrControllerTest.php::testRuntimeExceptionIsTranslatedTo403 (phpunit): a service or occ command with no screen of its own
+
 ### Requirement: Erasure SHALL be enforced by OpenRegister's own guarded service — a legal hold or immutable archival status refuses the object, reported as held, never silently deleted or silently skipped (REQ-DSR-005)
 
 _(Revised hrmq#99, consume-not-rebuild correction: the original design computed retention-locking itself in a bespoke `AvgDsrRetentionClassifier` — a `retainedUntil`/`identityDocumentRetainedUntil` field plus a hand-rolled AWR art. 52 lid 4 "period year + 7" derivation — and excluded classified objects before calling the privileged, unguarded `DsarService`. `AvgDsrRetentionClassifier` is DELETED. `AvgDsrService::previewErasure()`/`eraseSubject()` now call OpenRegister's guarded `Gdpr\DataSubjectRequestService::erase()` directly, which refuses an object under an active legal hold (`RetentionService::hasActiveLegalHold()`) or an immutable archival status (`RetentionService::validateNotImmutable()`) on its own, reporting it in the `held` bucket. This guard does NOT itself check `retention.archiefactiedatum` (openregister#475) — a populated ceiling date alone is not protective. `PayrollRetentionGuardService` is the mechanism that turns an already-known ceiling (a populated `retainedUntil` field, or OpenRegister's own computed `retention.archiefactiedatum` for a schema with an `archive` config) into a real legal hold, so the guard above actually fires; it derives no retention duration itself.)_
@@ -133,6 +148,7 @@ _(Revised hrmq#99, consume-not-rebuild correction: the original design computed 
 `AvgDsrService::eraseSubject()` SHALL call `Gdpr\DataSubjectRequestService::erase()` directly (mode `pseudonymise`, `dryRun: false`) and SHALL NOT compute any retention classification of its own. Every object the guarded service reports in its `held` bucket SHALL be included in the outcome's `retained` list unchanged (uuid + hold/immutability reason) — never silently dropped.
 
 #### Scenario: A legal-hold-protected Payslip is refused and reported, not erased
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/AvgDsrServiceTest.php (testHeldObjectIsReportedRetainedNeverErased) (phpunit)
 - **GIVEN** an employee with a `Payslip` under an active OpenRegister legal hold (placed by `PayrollRetentionGuardService` for its still-open 7-year AWR window, or manually)
 - **WHEN** `occ humaniq:avg:erase --employee <employeeNumber> --as-user admin --confirm --dsr-request-id <id>` runs against a request whose preview already ran
 - **THEN** that Payslip's data is unchanged, the guarded service's `erase()` reports it in `held` (never in `erased`), and it appears in the outcome's `retained` list with its hold reason
@@ -143,11 +159,13 @@ _(Revised hrmq#99, consume-not-rebuild correction: the original design computed 
 - **THEN** the `GeneratedDocument` is ALSO reported in `held`, not `erased` — the PDF record does not evade the guard the underlying Payslip carries
 
 #### Scenario: A non-retained object among a mix is still erased
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/AvgDsrServiceTest.php (testHeldObjectIsReportedRetainedNeverErased) (phpunit)
 - **GIVEN** an employee with one legal-hold-protected Payslip and one object with no active hold and no immutable archival status
 - **WHEN** the erase executes
 - **THEN** the eligible object is pseudonymised by the guarded service's `erase()`, the Payslip is untouched and reported as held, and the outcome's `erased` and `retained` lists both name their respective objects — neither is silently omitted
 
 #### Scenario: No active hold uses the guarded service's own single-pass erase
+@e2e exclude covered by AvgDsrServiceTest::testNothingHeldReportsAnEmptyRetainedList (one non-dry-run erase() call, retained empty) (phpunit)
 - **GIVEN** an employee with matched objects, none of which carry an active legal hold or an immutable archival status
 - **WHEN** the erase executes
 - **THEN** `AvgDsrService` calls `Gdpr\DataSubjectRequestService::erase()` once for the whole subject, and the outcome's `retained` list is empty
@@ -157,11 +175,13 @@ _(Revised hrmq#99, consume-not-rebuild correction: the original design computed 
 `AvgDsrService::previewErasure()` SHALL perform zero writes by calling the guarded service's own `erase(..., dryRun: true)` and SHALL return the same `held`/`erased`/`failed` buckets `eraseSubject()` would produce, relabelled `retained`/`wouldErase`/`failed`. `occ humaniq:avg:erase` SHALL default to preview-only and SHALL require both `--confirm` and a `--dsr-request-id` referencing a `DsrRequest` with `status: in_behandeling` and a previously recorded preview before performing any write; `AvgDsrController::eraseConfirm()` SHALL enforce the identical precondition.
 
 #### Scenario: A bare erase command previews without writing
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Command/AvgDsrEraseCommandTest.php (testBareInvocationAlwaysPreviews) and tests/Unit/Service/AvgDsrServiceTest.php (testPreviewErasureCallsDryRunAndPerformsZeroObjectWrites) (phpunit)
 - **GIVEN** `occ humaniq:avg:erase --employee E1 --as-user admin` with no `--confirm`
 - **WHEN** the command runs
 - **THEN** it prints the `wouldErase`/`retained`/`failed` preview lists and no object's data changes (a dry run performs no object writes)
 
 #### Scenario: Confirm without a prior preview is refused
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/AvgDsrServiceTest.php (testEraseSubjectRefusedWithoutRecordedPreview) (phpunit)
 - **GIVEN** no `DsrRequest` exists yet for the employee, or the referenced request's preview was never recorded
 - **WHEN** `occ humaniq:avg:erase --employee E1 --as-user admin --confirm --dsr-request-id <id>` runs
 - **THEN** the command is refused with a controlled error and no write occurs
@@ -171,6 +191,8 @@ _(Revised hrmq#99, consume-not-rebuild correction: the original design computed 
 - **WHEN** `--confirm --dsr-request-id <id>` is supplied
 - **THEN** the erase executes per REQ-DSR-005's guarded behaviour, and `DsrRequest.status` becomes `voldaan` when `failed` is empty or `afgewezen` naming the failures otherwise
 
+@e2e exclude covered by tests/Unit/Command/AvgDsrEraseCommandTest.php::testConfirmExecutesErase and tests/Unit/Service/AvgDsrRequestStoreTest.php::testAnEraseWithFailuresIsRejected (phpunit): a service or occ command with no screen of its own
+
 ### Requirement: Rectification SHALL apply changes directly via the guarded service's rectify(), blocked only by an immutable archival status (REQ-DSR-007)
 
 _(Revised hrmq#99: `Gdpr\DataSubjectRequestService::rectify(string $objectIdentifier, array $changes)` takes the object's id/uuid directly, replacing `DsarService::rectifyObjectForSubject(int $objectId, ...)` — no internal-int-id resolution workaround is needed in humaniq anymore.)_
@@ -178,11 +200,14 @@ _(Revised hrmq#99: `Gdpr\DataSubjectRequestService::rectify(string $objectIdenti
 `AvgDsrService::rectifySubjectObject()` SHALL call `Gdpr\DataSubjectRequestService::rectify()` directly for the named object identifier and change set, SHALL NOT apply the legal-hold guard of REQ-DSR-005 (a correction does not remove data; only an immutable archival status blocks it, per the guarded service's own `rectify()`), and SHALL record only the changed field names, never before/after PII values, on `DsrRequest.outcomeSummary`.
 
 #### Scenario: A rectification updates the object and records only field names
+@e2e exclude covered by AvgDsrServiceTest::testRectifyCallsGuardedRectifyWithIdentifierDirectly (guarded rectify on the Employee, status voldaan, outcomeSummary names lastName and not the value) and AvgDsrRectifyCommandOutcomesTest::testRectificationListsTheChangedFields (phpunit)
 - **GIVEN** an `Employee` with a misspelled `lastName`
 - **WHEN** `occ humaniq:avg:rectify --employee E1 --as-user admin --changes '{"lastName":"Corrected"}'` runs
 - **THEN** the `Employee` object's `lastName` is updated, `DsrRequest.status` becomes `voldaan`, and `outcomeSummary` names `lastName` as changed without recording the old or new value
 
 #### Scenario: A failed rectification is reported, not silently dropped
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/AvgDsrServiceTest.php (testFailedRectificationIsReportedNotSilentlyDropped) (phpunit)
 - **GIVEN** `rectify()` returns `null` (the object could not be loaded, or is in an immutable archival status)
 - **WHEN** the rectify command runs
 - **THEN** `DsrRequest.status` becomes `afgewezen` with a `rejectionReason`, and the command exits with a non-zero code
@@ -196,7 +221,10 @@ humaniq SHALL expose `occ humaniq:avg:export`, `occ humaniq:avg:erase`, and `occ
 - **WHEN** `occ list humaniq:avg` runs
 - **THEN** `humaniq:avg:export`, `humaniq:avg:erase`, and `humaniq:avg:rectify` are listed, and each requires `--as-user`
 
+@e2e exclude covered by tests/Unit/Command/AvgDsrCommandRegistrationTest.php::testAllThreeCommandsAreRegisteredAndRequireAsUser (phpunit): a service or occ command with no screen of its own
+
 #### Scenario: The manifest surface wires guarded actions, not a lifecycle widget
+@e2e exclude covered by tests/Unit/Manifest/PageWiringManifestTest.php::testTheDsrPageWiresGuardedActionsNotALifecycleWidget (phpunit): every DsrRequestDetail header action is an api-call to /apps/humaniq/api/dsr/*, and the page config carries no lifecycleActions outside its _note
 - **GIVEN** `src/manifest.json`'s `DsrRequestDetail` page
 - **WHEN** the page renders for an admin caller
 - **THEN** its transition actions are `api-call` page actions targeting `/api/dsr/*` endpoints, and no `lifecycleActions` widget is present

@@ -102,6 +102,7 @@ Rows: `td-wpm-co2` (humaniq matrix), tender
 https://www.tenderned.nl/aankondigingen/overzicht/415227.
 
 #### Scenario: An HR adviser compiles the 2026 report
+@e2e exclude covered by tests/Unit/Service/WpmReportServiceTest.php::testTheReportSumsBusinessAndCommutingKilometresPerModeAndFuel (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** administration ADM-001 with 150 km of approved business claims by petrol car and
   one approved commuting arrangement of 18 km one way, 4 days a week, by petrol car, active all
   of 2026
@@ -110,6 +111,8 @@ https://www.tenderned.nl/aankondigingen/overzicht/415227.
   and gasoline, and states the employee count against the 100-employee threshold
 
 #### Scenario: A trip without a mode is listed, not dropped
+@e2e exclude covered by tests/Unit/Service/WpmReportServiceTest.php::testATripWithoutAModeIsListedAndNotCounted (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
+@e2e exclude covered by WpmReportServiceTest::testATripWithoutAModeIsListedAndNotCounted (phpunit)
 - **GIVEN** an approved business claim with a distance and no transport mode
 - **WHEN** the report is compiled
 - **THEN** its kilometres are not counted under any mode and the claim is listed as missing a

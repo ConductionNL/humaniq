@@ -60,6 +60,7 @@ The catalogue SHALL be read-only at runtime. It is data, not behaviour — a rul
 is added by editing the corpus, never by a caller registering one.
 
 #### Scenario: A rule traces back to its source
+@e2e exclude covered by RuleCatalogueTest::testEveryRuleCitesASourceAndASeverity (phpunit)
 
 - GIVEN any rule id in the catalogue
 - WHEN the rule is read
@@ -81,6 +82,7 @@ engine SHALL NOT enforce a rule the organisation is not subject to.
 The engine SHALL carry no built-in checks of its own.
 
 #### Scenario: A rule outside the organisation's jurisdiction is not enforced
+@e2e exclude covered by RuleEngineTest::testNlOnlyRuleDoesNotFireForUsContext and testEuRuleDoesNotFireForNonEuContext (phpunit)
 
 - GIVEN a rule scoped to a country the organisation does not operate in
 - WHEN an object is evaluated
@@ -98,6 +100,7 @@ catalogue rule id — a predicate that answers to no catalogued rule produces a
 finding nothing can explain.
 
 #### Scenario: Adding a domain does not modify the engine
+@e2e exclude covered by tests/Unit/Standards/RuleEngineTest.php::testANewProviderFileIsDiscoveredWithoutChangingTheEngine (phpunit): every CheckProvider file in lib/Standards/Checks/ is discovered by the engine, its checks reach the registry, and RuleEngine.php names no provider class
 
 - GIVEN a new provider file under `lib/Standards/Checks/`
 - WHEN the engine runs
@@ -126,6 +129,7 @@ ops gate on. Detection is therefore on a cadence rather than at the point of wri
 trade-off is recorded in this change's `design.md`.
 
 #### Scenario: The engine offers a decision, and does not act on it
+@e2e exclude covered by RuleEngineTest::testHasMandatoryTrueForLateNlFiling and testNoGuardActsOnTheVerdict (phpunit)
 
 - GIVEN an object that violates a rule with severity `mandatory`
 - WHEN `RuleEngine::evaluate()` runs over it
@@ -133,6 +137,7 @@ trade-off is recorded in this change's `design.md`.
 - AND no write is refused, because no guard is wired
 
 #### Scenario: The claim matches the code
+@e2e exclude covered by RuleEngineTest::testNoGuardActsOnTheVerdict (phpunit)
 
 - GIVEN a reader looks for the guard this requirement once named
 - WHEN they search the repository for `RuleComplianceGuard`
@@ -155,6 +160,7 @@ than a bare count. A report that omitted the denominator would describe a corpus
 with one implemented check as fully audited.
 
 #### Scenario: Coverage names both numbers
+@e2e exclude covered by RulesAuditCommandTest::testTheWholeReportText, which prints the machine-checkable and the enforceable count (phpunit)
 
 - WHEN `occ humaniq:rules:audit` runs
 - THEN the report states how many rules are enforced AND how many are
@@ -191,6 +197,7 @@ silent, because `InitializeSettings::run()` swallows the exception and
 `occ app:enable` still exits 0.
 
 #### Scenario: A fresh install has its register
+@e2e exclude covered by tests/Unit/AppInfoTest.php::testAFreshInstallImportsTheRegister and tests/Unit/Repair/InitializeRegisterTest.php::testAnImportReportsItsVersion (phpunit): asserted from the declaration or the service, no browser needed
 
 - GIVEN a Nextcloud instance where humaniq has never been installed
 - WHEN the app is enabled
@@ -211,11 +218,15 @@ wired into CI/ops pipelines as an enforceable gate rather than only human-read o
 - THEN the command MUST print the violation in its report
 - AND MUST exit with a non-zero status code
 
+@e2e exclude covered by tests/Unit/Command/RulesAuditCommandTest.php::testASingleMandatoryViolationExitsNonZero and ::testTheReportIsStillPrintedWhenTheGateFails (phpunit): an occ exit code, with no screen of its own
+
 #### Scenario: The audit exits zero when fully compliant
 
 - GIVEN the register contains no `mandatory`-severity rule violations
 - WHEN `occ humaniq:rules:audit` runs
 - THEN the command MUST exit with status code `0`
+
+@e2e exclude covered by tests/Unit/Command/RulesAuditCommandTest.php::testACleanAuditExitsZero (phpunit): an occ exit code, with no screen of its own
 
 ### Requirement: Documentation accurately describes enforcement scope (REQ-RULE-009)
 
@@ -227,6 +238,7 @@ referencing a non-existent `RuleComplianceGuard` class.
 **Feature tier**: MVP
 
 #### Scenario: The RuleEngine docblock matches actual behaviour
+@e2e exclude covered by tests/Unit/Standards/RuleEngineDocblockTest.php::testTheDocblockNamesNoMissingClassAndSaysItIsAdvisory (phpunit): asserted from the declaration or the service, no browser needed
 
 - GIVEN a reader inspects `lib/Standards/RuleEngine.php`'s class-level documentation
 - WHEN they check whether a lifecycle guard enforces mandatory violations at write time
@@ -245,6 +257,7 @@ violations.
 Rows: `cmp-rule-engine` (humaniq matrix).
 
 #### Scenario: HR finds a contract below the CAO minimum
+@e2e exclude covered by tests/Unit/Service/ComplianceCheckServiceTest.php::testHrSeesTheMandatoryContractViolationAndTheCoverage (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** a contract paid below the minimum of its CAO scale
 - **WHEN** an HR adviser runs the check on `Compliance check`
@@ -255,6 +268,8 @@ Rows: `cmp-rule-engine` (humaniq matrix).
 - **THEN** the page shows how many catalogued rules are enforced and how many are not
 
 #### Scenario: A manager sees only their own people
+@e2e exclude covered by tests/Unit/Controller/DossierControllerTest.php::testIncompleteListsOnlyReadableEmployeesWithAGap and tests/Unit/Service/ComplianceCheckServiceTest.php::testAManagerSeesOnlyRecordsTheyMayRead (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
+@e2e exclude covered by tests/Unit/Service/ComplianceCheckServiceTest.php::testAManagerSeesOnlyRecordsTheyMayRead (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** a manager of one team
 - **WHEN** they open `Compliance check`

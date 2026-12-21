@@ -62,6 +62,7 @@ migration, and both shapes answer "which day?" identically for the timesheet gra
 cost-centre lookup.
 
 #### Scenario: A worker logs and submits hours for approval
+@e2e exclude covered by TimeEntryStampListenerTest::testSelfServiceCreateStampsEverything (hours 8.0) and ::testAClockedBookingIsStampedWithItsDay (date 2026-05-04) (phpunit)
 
 - **GIVEN** an employee with a linked Nextcloud account
 - **WHEN** they book a TimeEntry with `startedAt` 2026-05-04T09:00Z, `endedAt` 2026-05-04T17:30Z
@@ -70,6 +71,7 @@ cost-centre lookup.
   2026-05-04
 
 #### Scenario: A manager may not approve their own hours
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Lifecycle/NoSelfApprovalGuardTest.php (testDeniesWhenTheClaimantsAccountIsTheActingUser) (phpunit)
 
 - **GIVEN** a submitted Timesheet whose `employeeId` resolves to the acting user
 - **WHEN** the acting user attempts the `approve` transition
@@ -77,11 +79,13 @@ cost-centre lookup.
   contract)
 
 #### Scenario: An impossible time span is refused
+@e2e exclude covered by TimeEntryStampListenerTest::testImpossibleSpansAreRefused (the creating event is stopped with a structured message, so nothing is persisted) (phpunit)
 
 - **WHEN** a TimeEntry is written whose `endedAt` is not after its `startedAt`
 - **THEN** the write is refused with a structured 422 and no object is persisted
 
 #### Scenario: A duration is booked to a day
+@e2e exclude covered by TimeEntryStampListenerTest::testADayBookingIsAcceptedWithoutClockTimes (phpunit)
 
 - **GIVEN** an employee with a linked Nextcloud account
 - **WHEN** they book a TimeEntry with `date` 2026-05-04 and `hours` 6.5, and no clock times
@@ -89,10 +93,13 @@ cost-centre lookup.
 
 #### Scenario: An entry in neither shape is refused
 
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Listener/TimeEntryStampListenerTest.php (testAnEntryWithNeitherShapeIsRefused) (phpunit)
+
 - **WHEN** a TimeEntry is written with no clock times and no date
 - **THEN** it is refused with a structured error naming the missing date
 
 #### Scenario: An impossible day booking is refused
+@e2e exclude covered by TimeEntryStampListenerTest::testADayBookingWithImpossibleHoursIsRefused (no hours, 0, -3, 25: each refused naming its reason) (phpunit)
 
 - **WHEN** a TimeEntry is booked to a day with no hours, with zero or negative hours, or with
   more than 24 hours
@@ -109,24 +116,28 @@ already-approved timesheet — SHALL NOT emit. A status change into `approved` o
 schema other than `Timesheet` SHALL NOT emit this event.
 
 #### Scenario: A submitted→approved timesheet emits the event
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/TimeEntryEventServiceTest.php (testSubmittedToApprovedEmitsEvent) (phpunit)
 
 - GIVEN a `Timesheet` at status `submitted`
 - WHEN it transitions to `approved`
 - THEN exactly one `nl.conduction.hrmq.timeentry.approved` CloudEvent is dispatched through OpenRegister's WebhookService
 
 #### Scenario: An unapproved change emits nothing
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/TimeEntryEventServiceTest.php (testUnapprovedTransitionDoesNotEmit) (phpunit)
 
 - GIVEN a `Timesheet` transitioning `draft → submitted`
 - WHEN the change is saved
 - THEN no `nl.conduction.hrmq.timeentry.approved` event is dispatched
 
 #### Scenario: Re-saving an already-approved timesheet does not re-emit
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/TimeEntryEventServiceTest.php (testAlreadyApprovedDoesNotReEmit) (phpunit)
 
 - GIVEN a `Timesheet` already at status `approved`
 - WHEN it is saved again (still `approved`)
 - THEN no event is dispatched (the emit is bound to the approval edge, idempotent)
 
 #### Scenario: Approval on a non-Timesheet schema does not emit
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/TimeEntryEventServiceTest.php (testNonTimesheetSchemaDoesNotEmit) (phpunit)
 
 - GIVEN a non-`Timesheet` object transitioning into a status `approved`
 - WHEN the change is saved
@@ -172,6 +183,7 @@ grow an entries array in this change.
   (neither empty)
 
 #### Scenario: The envelope is a valid CloudEvents 1.0 shape
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/TimeEntryEventServiceTest.php (testBuildApprovedEventEnvelope) (phpunit)
 
 - GIVEN any approved `Timesheet`
 - WHEN the event is built
@@ -201,6 +213,8 @@ to them is inert and overwritten by the recompute.
 - **THEN** the transition is refused with a message that there are no hours to submit
 - **AND** the timesheet remains in `draft`
 
+@e2e exclude covered by tests/Unit/Lifecycle/TimesheetNotEmptyGuardTest.php::testDeniesEmptyTimesheet (phpunit): a lifecycle guard asserted without a browser
+
 ### Requirement: Entries of a submitted or approved timesheet are immutable (REQ-TEC-005)
 
 The system SHALL refuse any create, update or delete of a TimeEntry whose parent Timesheet is
@@ -210,12 +224,14 @@ humaniq's own migration and aggregation writes are exempt via an internal-writer
 request-scoped, never global.
 
 #### Scenario: A booking cannot be edited after submission
+@e2e exclude covered by TimeEntryStampListenerTest::testASubmittedBookingIsLockedUntilTheTimesheetIsReopened (phpunit)
 
 - **GIVEN** a Timesheet in state `submitted` with an attached entry
 - **WHEN** the employee attempts to edit that entry's hours
 - **THEN** the write is refused and the entry is unchanged
 
 #### Scenario: Reopening restores editability
+@e2e exclude covered by TimeEntryStampListenerTest::testASubmittedBookingIsLockedUntilTheTimesheetIsReopened (phpunit)
 
 - **GIVEN** an approved Timesheet
 - **WHEN** the `reopen` transition returns it to `draft`

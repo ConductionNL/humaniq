@@ -4354,7 +4354,14 @@
         "Outcome of the step: approved or rejected.": "Uitkomst van de stap: goedgekeurd of afgewezen.",
         "Nextcloud user id of the person who decided.": "Nextcloud-gebruikers-id van de persoon die besliste.",
         "Moment the decision was recorded.": "Moment waarop het besluit is vastgelegd.",
-        "Optional remark the decider left with the decision.": "Optionele opmerking die de beslisser bij het besluit achterliet."
+        "Optional remark the decider left with the decision.": "Optionele opmerking die de beslisser bij het besluit achterliet.",
+        "Source status": "Bronstatus",
+        "Removed in Tempo": "Verwijderd in Tempo",
+        "Whether the record this booking was imported from still exists. Removed in Tempo means the worklog was deleted in Tempo; the booking is kept.": "Of het record waaruit deze boeking is geïmporteerd nog bestaat. Verwijderd in Tempo betekent dat de worklog in Tempo is verwijderd; de boeking blijft bewaard.",
+        "Every four weeks": "Elke vier weken",
+        "Weekly": "Wekelijks",
+        "On the period 13 payslip": "Op de loonstrook van periode 13",
+        "As a separate period 14": "Als aparte periode 14"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

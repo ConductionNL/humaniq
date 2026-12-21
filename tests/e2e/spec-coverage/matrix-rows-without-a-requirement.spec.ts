@@ -144,6 +144,7 @@ test.describe("matrix-rows-without-a-requirement", () => {
 	});
 
 	test("Scenario: Coverage is shown beside the findings", async ({ page }) => {
+		// @e2e hrm-rule-engine::coverage-is-shown-beside-the-findings
 		const check = await api.get(`${HUMANIQ_API}/compliance/check`, { headers: HEADERS });
 		expect(check.status()).toBe(200);
 		const body = await check.json();

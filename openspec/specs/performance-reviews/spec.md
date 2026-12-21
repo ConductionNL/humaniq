@@ -60,20 +60,26 @@ The fragment `lib/Settings/register.d/hr-performance.json` SHALL declare `Perfor
 - **GIVEN** a PerformanceReview written with `goals: [{"titel": "Certificering afronden", "status": "behaald", "toelichting": "Afgerond in mei."}]`
 - **THEN** the goals array round-trips on the object; **AND** no `Goal` schema exists anywhere in the register configuration
 
+@e2e exclude covered by tests/Unit/Settings/PerformanceReviewDeclarationTest.php::testGoalsAreEmbeddedAndThereIsNoGoalSchema (phpunit): a register declaration with no screen of its own
+
 #### Scenario: Incomplete review rejected
 - **WHEN** a PerformanceReview is written without `employeeId` or `cycleId`
 - **THEN** OpenRegister schema validation rejects it (required-property violation)
+
+@e2e exclude covered by tests/Unit/Settings/PerformanceReviewDeclarationTest.php::testEmployeeAndCycleAreRequired (phpunit): a register declaration with no screen of its own
 
 ### Requirement: The review lifecycle SHALL be declarative and `vaststellen` SHALL require the existing `NoSelfApprovalGuard` (REQ-PRV-002)
 
 `PerformanceReview.configuration` SHALL declare `x-openregister-lifecycle`: `field: status`, `initial: concept`, terminal `[]` (the Timesheet precedent — vastgesteld is re-openable), transitions `indienen` (concept→ingediend), `bespreken` (ingediend→besproken; description documents that `besprokenOp` is stamped on the carrying write), `vaststellen` (besproken→vastgesteld; **`requires: OCA\Humaniq\Lifecycle\NoSelfApprovalGuard`**; description documents that `vastgesteldDoor` is stamped on the carrying write) and `heropenen` (vastgesteld→besproken — the correction edge; every path back to vastgesteld passes the guard again). No other edges. The guard is reused **unchanged**: its contract — deny when the acting user equals the object's `employeeId`, fail closed on unknown actor or employee — is exactly the review separation-of-duties rule (the employee under review must not vaststellen their own beoordeling), and `PerformanceReview` deliberately names its subject field `employeeId` to match the guard's Timesheet/Expense contract. The guard's class docblock SHALL be updated to name the third consumer; no behavioural change to the guard. `indienen`/`bespreken`/`heropenen` carry no guard.
 
 #### Scenario: Review walks the full lifecycle
+@e2e exclude covered by tests/Unit/Settings/PerformanceReviewDeclarationTest.php::testTheLifecycleWalksConceptToVastgesteld (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a PerformanceReview in status `concept`
 - **WHEN** `indienen`, then `bespreken` (carrying write sets `besprokenOp`), then `vaststellen` (executed by a user whose id differs from `employeeId`; carrying write sets `vastgesteldDoor`) are executed
 - **THEN** the object ends in status `vastgesteld` with `besprokenOp` and `vastgesteldDoor` populated
 
 #### Scenario: Self-vaststellen denied
+@e2e exclude covered by PerformanceReviewDeclarationTest::testTheEmployeeCannotVaststellenTheirOwnReview (the guard the vaststellen edge declares, run on a besproken review) (phpunit)
 - **GIVEN** a PerformanceReview in status `besproken` whose `employeeId` equals the acting user's id
 - **WHEN** the `vaststellen` transition is attempted
 - **THEN** `NoSelfApprovalGuard` denies the transition and the object stays `besproken`
@@ -83,21 +89,27 @@ The fragment `lib/Settings/register.d/hr-performance.json` SHALL declare `Perfor
 - **WHEN** `heropenen` is executed
 - **THEN** the status is `besproken` again and `vaststellen` (guard included) is the only path back to `vastgesteld`
 
+@e2e exclude covered by tests/Unit/Settings/PerformanceReviewDeclarationTest.php::testHeropenenReturnsToBesproken (phpunit): a register declaration with no screen of its own
+
 ### Requirement: A machine-checkable dossiervorming rule SHALL flag vastgesteld reviews without rating + afspraken (REQ-PRV-003)
 
 `lib/Standards/rules/labour.json` SHALL gain rule `nl-performance-dossiervorming`: `domain: labour`, `jurisdiction: NL`, `framework: bw7-10`, source "BW art. 7:669 lid 3 sub d (redelijke grond disfunctioneren, ontslagrecht via Wet werk en zekerheid); vaste rechtspraak over dossieropbouw/verbetertraject", `sourceUrl: https://wetten.overheid.nl/BWBR0005290`, `severity: recommended` (no statute obliges recording a rating — but without the documented dossier a sub-d dismissal fails at the kantonrechter), `machineCheckable: true`, `effectiveDate: 2015-07-01`; statement: a `vastgesteld` PerformanceReview must carry a non-null `rating` and non-empty `afspraken`. A new check provider `lib/Standards/Checks/NlPerformanceChecks.php` (SPDX docblock, auto-discovered by `RuleEngine::providers()`) SHALL register the predicate, evaluated only on `status: vastgesteld` — all other statuses pass vacuously (an unfinished review legitimately lacks a rating). `RuleCatalogue::VERSION` bumps `2026-07.7` → `2026-07.8` (the HEAD value was re-verified at apply time — prior merges had already advanced it past the design's `2026-07.5`→`2026-07.6` baseline); violations surface via the existing `occ humaniq:rules:audit`.
 
 #### Scenario: Complete vastgesteld review passes
+@e2e exclude covered by NlPerformanceChecksTest::testCompleteVastgesteldReviewSatisfied (phpunit)
 - **GIVEN** a PerformanceReview with status `vastgesteld`, rating `goed` and non-empty `afspraken`
 - **WHEN** the rule audit runs
 - **THEN** `nl-performance-dossiervorming` reports no violation for the object
 
 #### Scenario: Vastgesteld without rating violates
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Standards/Checks/NlPerformanceChecksTest.php (testVastgesteldWithoutRatingViolates) (phpunit)
 - **GIVEN** a PerformanceReview with status `vastgesteld` and `rating: null` (or empty `afspraken`)
 - **WHEN** the rule audit runs
 - **THEN** `nl-performance-dossiervorming` reports a `recommended`-severity violation naming the object
 
 #### Scenario: Unfinished review passes vacuously
+@e2e exclude covered by NlPerformanceChecksTest::testConceptWithoutRatingPassesVacuously, ::testIngediendWithoutRatingPassesVacuously and ::testBesprokenWithoutRatingPassesVacuously (phpunit)
 - **GIVEN** a PerformanceReview in status `concept`, `ingediend` or `besproken` without a rating
 - **WHEN** the rule audit runs
 - **THEN** no violation is reported (the rule only evaluates vastgesteld reviews)
@@ -112,6 +124,7 @@ The fragment `lib/Settings/register.d/hr-performance.json` SHALL declare `Perfor
 - **THEN** the "Beoordelingen" row lists the review and its row navigates to `PerformanceReviewDetail`
 
 #### Scenario: No invented edges
+@e2e exclude covered by tests/Unit/Manifest/LifecycleActionsDeclaredEdgesTest.php::testReviewAndLeavePagesMatchTheirLifecycleExactly and ::testNoPageOffersAnUndeclaredEdge (phpunit): manifest against register declaration, no browser needed
 - **WHEN** the manifest's `lifecycleActions` for `PerformanceReviewDetail` are compared to the `x-openregister-lifecycle` in `hr-performance.json`
 - **THEN** they match action-for-action (`indienen`/`bespreken`/`vaststellen`/`heropenen`, same from/to) with no additional action
 
@@ -120,6 +133,7 @@ The fragment `lib/Settings/register.d/hr-performance.json` SHALL declare `Perfor
 `src/manifest.json` SHALL add child `MijnBeoordelingen` ("Mijn beoordelingen", icon `StarCheckOutline`, registered in `src/icons.js`) to the **existing** `MijnHrGroup`, backed by page `MijnBeoordelingen` (index over `PerformanceReview`, route `/mijn/beoordelingen`, filter `userId: @me`, columns `cycleId`/`status`/`rating`/`besprokenOp`, sort `besprokenOp` desc) — the established mijn-hr-self-service pattern (MijnUren/MijnVerlof et al.). This works because `PerformanceReview.userId` carries the denormalized NC uid per REQ-PRV-001; reviews of employees without a Nextcloud account keep `userId` null and never appear on a Mijn page (their portal view is ADR-046 portaliq territory, out of scope).
 
 #### Scenario: Employee sees own review only
+@e2e exclude covered by tests/Unit/Manifest/TeamApprovalScopeTest.php::testMijnBeoordelingenListsOnlyTheCallersReview (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** the seeded review with `userId: admin` and the seeded review with `userId: null`
 - **WHEN** the `admin` user opens `MijnBeoordelingen`
 - **THEN** exactly the `userId: admin` review is listed
@@ -129,10 +143,12 @@ The fragment `lib/Settings/register.d/hr-performance.json` SHALL declare `Perfor
 `lib/Settings/register.d/hr-seed.json` SHALL gain two PerformanceReviews, both `cycleId: review-cycle-2026` and both `vastgesteld` (placeholder content only): (1) `review-jansen-2026` — employeeId `employee-jansen`, reviewerId `employee-visser`, rating `goed`, placeholder sterktes/ontwikkelpunten, non-empty afspraken, a two-entry `goals` array (one `behaald`, one `open`), besprokenOp `2026-06-15`, vastgesteldDoor `manager-pietersen` (the seeds' established NC-uid placeholder), **userId `admin`** (copy of jansen's `nextcloudUserId` — feeds MijnBeoordelingen for the dev login) — the complete dossier; (2) `review-visser-2026` — employeeId `employee-visser`, reviewerId null, **rating null**, non-empty afspraken, `goals: []`, besprokenOp `2026-06-20`, vastgesteldDoor `manager-pietersen`, userId null — the intended violation. The seeded audit MUST show exactly one new violation: `nl-performance-dossiervorming` (recommended) on `review-visser-2026`; no pre-existing rule may regress. Seeds MUST import idempotently via the register Repair step.
 
 #### Scenario: Seeded audit shows exactly the intended violation
+@e2e exclude covered by tests/Unit/Standards/PerformanceReviewSeedAuditTest.php::testEachSeededReviewCarriesExactlyTheIntendedViolations (phpunit): the seeded reviews are run through the rule engine, no browser needed
 - **WHEN** the rule audit runs against the seeded register
 - **THEN** `review-visser-2026` carries exactly one `nl-performance-dossiervorming` violation, `review-jansen-2026` carries none, and no pre-existing payroll/labour/privacy rule reports a new violation
 
 #### Scenario: Idempotent seed
+@e2e exclude covered by SeedIdempotencyTest::testEverySeedObjectCarriesASchemaAndASlug and ::testNoSlugIsSeededTwiceForOneSchema (OpenRegister's seed import finds each seed by schema + slug, so a second run updates instead of creating) (phpunit)
 - **WHEN** the register Repair import runs twice
 - **THEN** each review exists exactly once
 

@@ -191,9 +191,11 @@ class TimeEntryStampListener implements IEventListener {
 	 */
 	private function stampWrite(\OCA\OpenRegister\Event\ObjectCreatingEvent|\OCA\OpenRegister\Event\ObjectUpdatingEvent $event): void {
 		$write = $this->writeOf(event: $event);
-		if ($write !== null) {
-			$event->setModifiedData($this->stamp(write: $write));
+		if ((new TimeEntrySourceMark())->standsAside(write: $write) === true) {
+			return;
 		}
+
+		$event->setModifiedData($this->stamp(write: $write));
 	}//end stampWrite()
 
 	/**

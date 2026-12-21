@@ -79,6 +79,7 @@ test.describe('a published vacancy without signing in', () => {
 	})
 
 	test('an anonymous feed lists only published vacancies', async () => {
+		// @e2e recruiting-vacancies::an-anonymous-feed-lists-only-published-vacancies
 		const seen = await admin.get(`${VACANCIES}?status=gepubliceerd&_limit=200`, { headers: HEADERS })
 		expect(seen.ok(), `admin lists vacancies: ${seen.status()}`).toBeTruthy()
 		const published = rowsOf(await seen.json()).map(idOf).filter((id) => id !== '')

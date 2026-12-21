@@ -242,12 +242,16 @@ lead and their own people, and HR and the accountant role read every unit of the
 Rows: `rep-billable-ratio` (humaniq matrix).
 
 #### Scenario: A manager compares the teams they lead
+@e2e exclude covered by tests/Unit/Service/BillableShareServiceTest.php::testAManagerComparesTheTeamsTheyLead (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
+@e2e exclude covered by BillableShareServiceTest::testAManagerComparesTheTeamsTheyLead (phpunit)
 - **GIVEN** a manager who leads Team Vergunningen and Team Burgerzaken, with 120 approved hours
   in October of which 84 are billable for Vergunningen and 60 of 100 for Burgerzaken
 - **WHEN** they open the billable share per team on the project hours page for October
 - **THEN** Vergunningen shows 70 percent and Burgerzaken 60 percent, each with its hours
 
 #### Scenario: The share per person in one team
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/BillableShareServiceTest.php (testTheSharePerPersonInOneTeam) (phpunit)
 
 - **GIVEN** the same October in Team Vergunningen
 - **WHEN** the manager opens the team's row

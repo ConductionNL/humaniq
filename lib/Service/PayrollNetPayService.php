@@ -213,7 +213,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 	 */
 	private function collectFor(array $run, string $period): array {
 		if ((new WagePeriod($period))->month() === null) {
-			return $this->collectFailure('PayrollRun-periode is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun.');
+			return $this->collectFailure('PayrollRun-periode "' . $period . '" is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun.');
 		}
 
 		return $this->collectLines($run);

@@ -231,6 +231,12 @@ if (class_exists('OCA\\OpenRegister\\Service\\Flow\\Timer\\WorkingCalendarServic
 	require __DIR__ . '/stubs/OpenRegisterWorkingCalendarStub.php';
 }
 
+// OpenRegisterAppImport builds openregister's AppImport for importApp()
+// (openregister#16550); the stub declares its constructor shape.
+if (class_exists('OCA\\OpenRegister\\Kernel\\Contracts\\Value\\AppImport') === false) {
+	require __DIR__ . '/stubs/OpenRegisterAppImportStub.php';
+}
+
 // HumaniqWorkingPatternProvider implements openregister's working-pattern
 // provider interface (working-calendar-admin REQ-WCA-006).
 if (interface_exists('OCA\\OpenRegister\\Service\\Flow\\Timer\\WorkingPatternProviderInterface') === false) {
@@ -264,6 +270,12 @@ if (class_exists('OCA\\OpenRegister\\Db\\SchemaMapper') === false) {
 // included, because the lookup calls it by name.
 if (interface_exists('OCA\\OpenRegister\\Contract\\RegisterSlugResolverInterface') === false) {
 	require __DIR__ . '/stubs/OpenRegisterSlugResolverStub.php';
+}
+
+// Same rule for HistoricImportScope: it asks OpenRegister's read-only
+// LifecycleStatesQueryInterface (openregister#16508) behind interface_exists().
+if (interface_exists('OCA\\OpenRegister\\Kernel\\Contracts\\Core\\LifecycleStatesQueryInterface') === false) {
+	require __DIR__ . '/stubs/OpenRegisterLifecycleStatesQueryStub.php';
 }
 
 // Same rule, one layer below: when that contract is NOT published (an

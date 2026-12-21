@@ -31,6 +31,7 @@ NOT be stored.
 Rows: `ppl-employee-timeline` (humaniq matrix).
 
 #### Scenario: An HR adviser reads a career in one place
+@e2e exclude covered by tests/Unit/Service/EmployeeHistoryServiceTest.php::testACareerReadsNewestFirstAndLinksEachRecord (phpunit): the service returns the events in that order, each with the route of its record
 - **GIVEN** an employee with a first contract from 2021, a move to another unit in 2023,
   an applied raise in 2024 and a second contract from 2025
 - **WHEN** an HR adviser opens that employee's page
@@ -38,6 +39,8 @@ Rows: `ppl-employee-timeline` (humaniq matrix).
   and the first contract start in that order, each linking to its record
 
 #### Scenario: Proposals and rejected requests do not count as history
+@e2e exclude covered by tests/Unit/Service/EmployeeHistoryServiceTest.php::testProposalsAndRejectedRequestsDoNotCount (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
+@e2e exclude covered by EmployeeHistoryServiceTest::testProposalsAndRejectedRequestsDoNotCount (phpunit)
 - **GIVEN** the same employee with a compensation proposal not yet applied and a rejected
   leave request
 - **WHEN** the history is read through `GET /api/employees/{id}/history`
@@ -52,6 +55,8 @@ record the caller may not read under OpenRegister RBAC.
 Rows: `ppl-employee-timeline` (humaniq matrix).
 
 #### Scenario: A manager outside the team gets nothing
+@e2e exclude covered by tests/Unit/Service/EmployeeHistoryServiceTest.php::testAManagerOutsideTheTeamGetsNothing (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
+@e2e exclude covered by EmployeeHistoryServiceTest::testAManagerOutsideTheTeamGetsNothing (404 without events, no source read) (phpunit)
 - **GIVEN** a manager who may not read an employee in another unit
 - **WHEN** they request that employee's history
 - **THEN** the response is 404 and carries no event
@@ -68,6 +73,7 @@ Rows: `td-multiple-employments` (humaniq matrix), tender
 https://www.tenderned.nl/aankondigingen/overzicht/415227.
 
 #### Scenario: A teacher with two appointments
+@e2e exclude covered by tests/Unit/Service/EmployeeHistoryServiceTest.php::testATeacherWithTwoAppointments (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
 - **GIVEN** an employee with a 20-hour contract in schaal 10 and a 16-hour contract in
   schaal 9, both active today
 - **WHEN** a payroll officer opens the employee's page
@@ -75,6 +81,8 @@ https://www.tenderned.nl/aankondigingen/overzicht/415227.
   of 36 hours per week, and the person's leave balance once
 
 #### Scenario: An ended contract is not concurrent
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/EmployeeHistoryServiceTest.php (testAnEndedContractIsNotConcurrent) (phpunit)
 - **GIVEN** an employee whose first contract ended last month and whose second is active
 - **WHEN** `GET /api/employees/{id}/employments` is called for today
 - **THEN** only the active contract is returned and `concurrent` is false

@@ -140,6 +140,28 @@ class TimesheetAggregationServiceTest extends TestCase {
 	}//end testEmptyEntrySetZeroesTheAggregates()
 
 	/**
+	 * A running timer entry (a start, no end, zero hours, or no hours at all
+	 * yet) counts as zero beside finished entries, so a timer in progress
+	 * never inflates the timesheet total.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/hours-leaf/spec.md#scenario-the-parent-timesheet-while-a-timer-runs
+	 */
+	public function testARunningTimerEntryCountsAsZero(): void {
+		$aggregates = $this->service->computeAggregates([
+			['hours' => 3.5, 'startedAt' => '2026-10-05T09:00:00+02:00', 'endedAt' => '2026-10-05T12:30:00+02:00', 'billable' => true],
+			['hours' => 0, 'origin' => 'timer', 'startedAt' => '2026-10-05T13:00:00+02:00', 'endedAt' => null, 'billable' => true],
+			['origin' => 'timer', 'startedAt' => '2026-10-05T14:00:00+02:00', 'billable' => true],
+			['hours' => 2, 'billable' => true],
+		]);
+
+		$this->assertSame(5.5, $aggregates['hours']);
+		$this->assertSame(4, $aggregates['entryCount']);
+		$this->assertSame(5.5, ($aggregates['projectHours'] + $aggregates['nonProjectHours']));
+	}//end testARunningTimerEntryCountsAsZero()
+
+	/**
 	 * Project and non-project hours follow the entry's activity, or its
 	 * project without one, and add up with the booked hours.
 	 *

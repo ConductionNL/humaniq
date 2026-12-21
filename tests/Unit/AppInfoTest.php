@@ -92,4 +92,67 @@ class AppInfoTest extends TestCase {
 		);
 	}
 
+
+	/**
+	 * The manifest depends on OpenRegister, so info.xml's dependencies block says so.
+	 *
+	 * App-info.xsd has no cross-app dependency element, so the block documents it
+	 * in a comment; this pins that the comment is inside <dependencies>.
+	 *
+	 * @spec openspec/specs/beta-alignment/spec.md
+	 *
+	 * @return void
+	 */
+	public function testTheOpenRegisterDependencyIsDocumentedInInfoXml(): void {
+		$manifest = json_decode((string)file_get_contents(__DIR__ . '/../../src/manifest.json'), true);
+		$this->assertContains('openregister', $manifest['dependencies']);
+
+		$xml = (string)file_get_contents(__DIR__ . '/../../appinfo/info.xml');
+		$this->assertSame(1, preg_match('#<dependencies>(.*?)</dependencies>#s', $xml, $block));
+		$this->assertMatchesRegularExpression('#<!--[^>]*OpenRegister#', $block[1]);
+	}//end testTheOpenRegisterDependencyIsDocumentedInInfoXml()
+
+
+	/**
+	 * Hrm-rule-engine "A fresh install has its register": enabling the app for the first time runs the
+	 * <install> repair steps, and InitializeRegister (the register import) is one of them. What the step
+	 * then does is InitializeRegisterTest::testAnImportReportsItsVersion.
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md
+	 *
+	 * @return void
+	 */
+	public function testAFreshInstallImportsTheRegister(): void {
+		$info = simplexml_load_string((string)file_get_contents(__DIR__ . '/../../appinfo/info.xml'));
+		$this->assertNotFalse($info);
+
+		$steps = array_map('strval', $info->xpath('/info/repair-steps/install/step'));
+		$this->assertContains('OCA\\Humaniq\\Repair\\InitializeRegister', $steps);
+		$this->assertTrue(
+			is_subclass_of('OCA\\Humaniq\\Repair\\InitializeRegister', 'OCP\\Migration\\IRepairStep'),
+			'the install step is a repair step Nextcloud can run'
+		);
+	}//end testAFreshInstallImportsTheRegister()
+
+
+	/**
+	 * Beta-alignment "Unimplemented compliance marks are not claimed": neither description in info.xml
+	 * (en, nl) names Peppol, SEPA, BBV or DigiD, vocabulary that belongs to other Conduction apps.
+	 *
+	 * @spec openspec/specs/beta-alignment/spec.md
+	 *
+	 * @return void
+	 */
+	public function testTheDescriptionClaimsNoOtherAppsComplianceMarks(): void {
+		$xml = (string)file_get_contents(__DIR__ . '/../../appinfo/info.xml');
+		$this->assertSame(2, preg_match_all('#<description lang="[a-z]+">(.*?)</description>#s', $xml, $descriptions));
+
+		foreach ($descriptions[1] as $description) {
+			$this->assertStringContainsString('OpenRegister', $description);
+			foreach (['Peppol', 'SEPA', 'BBV', 'DigiD'] as $mark) {
+				$this->assertDoesNotMatchRegularExpression('/\\b' . $mark . '\\b/i', $description, 'info.xml claims ' . $mark);
+			}
+		}
+	}//end testTheDescriptionClaimsNoOtherAppsComplianceMarks()
+
 }

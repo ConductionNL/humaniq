@@ -101,29 +101,33 @@
  */
 
 import { CnActionButtons, CnDeltaWidget, CnStatWidget } from '@conduction/nextcloud-vue'
-import CompCycleRunDialog from './dialogs/CompCycleRunDialog.vue'
-import HireApplicationDialog from './dialogs/HireApplicationDialog.vue'
-import AdministrationSwitcher from './views/AdministrationSwitcher.vue'
-import FlowDetailSidebar from './views/flows/FlowDetailSidebar.vue'
-import ProformaPayslip from './views/ProformaPayslip.vue'
-import ApplicationAnswersWidget from './widgets/ApplicationAnswersWidget.vue'
-import ApprovalsInboxWidget from './widgets/ApprovalsInboxWidget.vue'
-import DevicePushWidget from './widgets/DevicePushWidget.vue'
-import EmployeeHistoryWidget from './widgets/EmployeeHistoryWidget.vue'
-import LifecycleActionsWidget from './widgets/LifecycleActionsWidget.vue'
-import OnCallAverages from './widgets/OnCallAverages.vue'
-import OrgChartWidget from './widgets/OrgChartWidget.vue'
-import PayrollPacksWidget from './widgets/PayrollPacksWidget.vue'
-import SurveyAnswerWidget from './widgets/SurveyAnswerWidget.vue'
-import SurveyQuestionsWidget from './widgets/SurveyQuestionsWidget.vue'
-import TrendChartWidget from './widgets/TrendChartWidget.vue'
-import VacancyQuestionsWidget from './widgets/VacancyQuestionsWidget.vue'
-import YearTransitionWidget from './widgets/YearTransitionWidget.vue'
+import { defineAsyncComponent } from 'vue'
 import { proposeRaiseForSelection } from './dialogs/proposeRaiseForSelection.js'
 import { registerTrainingAttended, registerTrainingNotAttended } from './dialogs/registerTrainingAttendance.js'
 import { openIntegriqConnections } from './services/connectionRegistry.js'
 import EndpointTableWidget from './widgets/EndpointTableWidget.js'
 import RecordRouteTableWidget from './widgets/RecordRouteTableWidget.js'
+
+// The app's own SFCs load on first use, each in its own chunk: a page that
+// shows none of them no longer parses them with the main bundle.
+const CompCycleRunDialog = defineAsyncComponent(() => import(/* webpackChunkName: "registry-CompCycleRunDialog" */ './dialogs/CompCycleRunDialog.vue'))
+const HireApplicationDialog = defineAsyncComponent(() => import(/* webpackChunkName: "registry-HireApplicationDialog" */ './dialogs/HireApplicationDialog.vue'))
+const AdministrationSwitcher = defineAsyncComponent(() => import(/* webpackChunkName: "registry-AdministrationSwitcher" */ './views/AdministrationSwitcher.vue'))
+const FlowDetailSidebar = defineAsyncComponent(() => import(/* webpackChunkName: "registry-FlowDetailSidebar" */ './views/flows/FlowDetailSidebar.vue'))
+const ProformaPayslip = defineAsyncComponent(() => import(/* webpackChunkName: "registry-ProformaPayslip" */ './views/ProformaPayslip.vue'))
+const ApplicationAnswersWidget = defineAsyncComponent(() => import(/* webpackChunkName: "registry-ApplicationAnswersWidget" */ './widgets/ApplicationAnswersWidget.vue'))
+const ApprovalsInboxWidget = defineAsyncComponent(() => import(/* webpackChunkName: "registry-ApprovalsInboxWidget" */ './widgets/ApprovalsInboxWidget.vue'))
+const DevicePushWidget = defineAsyncComponent(() => import(/* webpackChunkName: "registry-DevicePushWidget" */ './widgets/DevicePushWidget.vue'))
+const EmployeeHistoryWidget = defineAsyncComponent(() => import(/* webpackChunkName: "registry-EmployeeHistoryWidget" */ './widgets/EmployeeHistoryWidget.vue'))
+const LifecycleActionsWidget = defineAsyncComponent(() => import(/* webpackChunkName: "registry-LifecycleActionsWidget" */ './widgets/LifecycleActionsWidget.vue'))
+const OnCallAverages = defineAsyncComponent(() => import(/* webpackChunkName: "registry-OnCallAverages" */ './widgets/OnCallAverages.vue'))
+const OrgChartWidget = defineAsyncComponent(() => import(/* webpackChunkName: "registry-OrgChartWidget" */ './widgets/OrgChartWidget.vue'))
+const PayrollPacksWidget = defineAsyncComponent(() => import(/* webpackChunkName: "registry-PayrollPacksWidget" */ './widgets/PayrollPacksWidget.vue'))
+const SurveyAnswerWidget = defineAsyncComponent(() => import(/* webpackChunkName: "registry-SurveyAnswerWidget" */ './widgets/SurveyAnswerWidget.vue'))
+const SurveyQuestionsWidget = defineAsyncComponent(() => import(/* webpackChunkName: "registry-SurveyQuestionsWidget" */ './widgets/SurveyQuestionsWidget.vue'))
+const TrendChartWidget = defineAsyncComponent(() => import(/* webpackChunkName: "registry-TrendChartWidget" */ './widgets/TrendChartWidget.vue'))
+const VacancyQuestionsWidget = defineAsyncComponent(() => import(/* webpackChunkName: "registry-VacancyQuestionsWidget" */ './widgets/VacancyQuestionsWidget.vue'))
+const YearTransitionWidget = defineAsyncComponent(() => import(/* webpackChunkName: "registry-YearTransitionWidget" */ './widgets/YearTransitionWidget.vue'))
 
 export default {
 	// --- Flows (ADR-110 Decision 4). Only the SIDEBAR is an app component;

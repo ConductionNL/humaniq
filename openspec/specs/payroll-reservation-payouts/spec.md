@@ -24,6 +24,8 @@ reason.
 Rows: `pay-holiday-allowance` (humaniq matrix).
 
 #### Scenario: The May holiday allowance is taxed at the special rate
+@e2e exclude covered by tests/Unit/Payroll/SpecialPaymentCalculationTest.php::testTheMayHolidayAllowanceIsTaxedAtTheSpecialRate (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
+@e2e exclude covered by SpecialPaymentCalculationTest::testTheMayHolidayAllowanceIsTaxedAtTheSpecialRate (phpunit)
 - **GIVEN** an employee paid 3800.00 a month for all of 2025 and a holiday allowance of
   3648.00 to pay in May 2026
 - **WHEN** a payroll officer calculates the 2026-05 run
@@ -103,6 +105,7 @@ https://www.tenderned.nl/aankondigingen/overzicht/415227.
 - **THEN** the approval is refused because it exceeds the balance
 
 #### Scenario: A payout is taxed at the special rate
+@e2e exclude covered by tests/Unit/Service/ReservationPayoutRunServiceTest.php::testIkbRequestsSettleAsSpecialUntaxedOrNoMoney (the approved 800.00 payout settling in 2026-06 is the special payment) and tests/Unit/Service/PayrollRunServiceTest.php::testReservePayoutsArePaidAtTheSpecialRate (a special payment is taxed at the special rate) (phpunit)
 - **GIVEN** an approved payout request of 800.00 settling in 2026-06
 - **WHEN** the 2026-06 run is calculated
 - **THEN** the payslip shows a special payment of 800.00 taxed at the employee's special rate

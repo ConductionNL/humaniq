@@ -59,6 +59,7 @@ that day. Two participations of one employee SHALL NOT overlap.
 @e2e exclude Adding a participation is the generic index page's create form; what this scenario asserts is which run reads it. `PensionPremiumLookupTest::testAParticipationCountsFromTheMonthItStarts` and `PensionPremiumLookupTest::testTheRowsInForceOnTheLastDayApply` assert it.
 
 #### Scenario: An overlapping participation is refused
+@e2e exclude covered by PensionParticipationOverlapListenerTest::testASecondOpenParticipationIsRefusedNamingTheStoredOne (phpunit)
 - **GIVEN** an employee in fund `pfab` from 1 January with no end date
 - **WHEN** HR adds a second participation from 1 June
 - **THEN** the save is refused with a message that names the existing participation
