@@ -106,7 +106,8 @@ property of the touched Timesheet schema MUST carry a `title` and
 - THEN `clientRef` is defined with `type` `string`, `format` `uuid`, `nullable` `true` and title "Client"
 - AND `clientRef` is absent from the `required` list
 - AND every Timesheet property carries a non-empty `title` and `description`
-- @e2e exclude declarative register configuration with no humaniq UI surface this change — verified mechanically by python3 json.load + the gate-28 helper; the client-facing read over this field renders inside portaliq
+
+@e2e exclude covered by tests/Unit/Settings/TimesheetClientRefDeclarationTest.php::testClientRefIsAdditiveAndOptional (phpunit): clientRef is a nullable uuid titled Client, outside required, and every Timesheet property carries a title and description
 
 ### Requirement: Version bumps gate the re-import (REQ-PSCH-004)
 
