@@ -97,64 +97,118 @@ final class NlPayrollChecks implements CheckProvider, ProvidesTables, SeedsObjec
 	 */
 	public static function tables(): array {
 		return [
-			'EmploymentContract' => [
-				// Wfsv (Wab), Handboek Loonheffingen 2026 par. 7.2 — the applied Awf tariff matches the contract.
-				'nl-awf-laag-hoog-tarief' => [
-					'derive' => static fn (array $o): array => ['tariffRecorded' => self::present($o, 'awfTariff'), 'tariffAsExpected' => ((string)($o['awfTariff'] ?? '') === self::expectedAwfTariff($o))],
-					'table' => self::satisfiedTable(
-						[['name' => 'tariffRecorded', 'type' => 'boolean'], ['name' => 'tariffAsExpected', 'type' => 'boolean']],
-						[
-							['id' => 'awf-tariff-missing', 'inputEntries' => ['false', '-'], 'outputEntries' => [false]],
-							['id' => 'awf-tariff-not-the-contracts', 'inputEntries' => ['true', 'false'], 'outputEntries' => [false]],
-						]
-					),
+			'EmploymentContract' => self::employmentContractTables(),
+			'PayrollRun' => self::payrollRunTables(),
+		];
+	}//end tables()
+
+	/**
+	 * The decision-table checks of the EmploymentContract schema.
+	 *
+	 * @return array<string, array{derive: callable, table: array<string, mixed>}>
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function employmentContractTables(): array {
+		return [
+			// Wfsv (Wab), Handboek Loonheffingen 2026 par. 7.2 — the applied Awf tariff matches the contract.
+			'nl-awf-laag-hoog-tarief' => self::ruleNlAwfLaagHoogTarief(),
+			// WML art. 8 — from 1 Jan 2026 the minimum hourly wage is EUR 14,71 (21+).
+			'nl-minimumloon-2026' => self::ruleNlMinimumloon2026(),
+			// Wet invoering minimumuurloon — contracted hours are a positive number, beside an hourly wage.
+			'nl-minimumuurloon-wet' => self::ruleNlMinimumuurloonWet(),
+		];
+	}//end employmentContractTables()
+
+	/**
+	 * The derivation and decision table of rule nl-awf-laag-hoog-tarief. Wfsv (Wab), Handboek Loonheffingen 2026 par. 7.2 — the applied Awf tariff matches the contract.
+	 *
+	 * @return array{derive: callable, table: array<string, mixed>}
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function ruleNlAwfLaagHoogTarief(): array {
+		return [
+			'derive' => static fn (array $o): array => ['tariffRecorded' => self::present($o, 'awfTariff'), 'tariffAsExpected' => ((string)($o['awfTariff'] ?? '') === self::expectedAwfTariff($o))],
+			'table' => self::satisfiedTable(
+				[['name' => 'tariffRecorded', 'type' => 'boolean'], ['name' => 'tariffAsExpected', 'type' => 'boolean']],
+				[
+					['id' => 'awf-tariff-missing', 'inputEntries' => ['false', '-'], 'outputEntries' => [false]],
+					['id' => 'awf-tariff-not-the-contracts', 'inputEntries' => ['true', 'false'], 'outputEntries' => [false]],
+				]
+			),
+		];
+	}//end ruleNlAwfLaagHoogTarief()
+
+	/**
+	 * The derivation and decision table of rule nl-minimumloon-2026. WML art. 8 — from 1 Jan 2026 the minimum hourly wage is EUR 14,71 (21+).
+	 *
+	 * @return array{derive: callable, table: array<string, mixed>}
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function ruleNlMinimumloon2026(): array {
+		return [
+			'derive' => static fn (array $o): array => ['wageRecorded' => self::numeric($o, 'hourlyWage'), 'hourlyWage' => (float)($o['hourlyWage'] ?? 0)],
+			'table' => self::satisfiedTable(
+				[['name' => 'wageRecorded', 'type' => 'boolean'], ['name' => 'hourlyWage', 'type' => 'number']],
+				[
+					['id' => 'hourly-wage-missing', 'inputEntries' => ['false', '-'], 'outputEntries' => [false]],
+					['id' => 'hourly-wage-below-minimum', 'inputEntries' => ['true', '< 14.71'], 'outputEntries' => [false]],
+				]
+			),
+		];
+	}//end ruleNlMinimumloon2026()
+
+	/**
+	 * The derivation and decision table of rule nl-minimumuurloon-wet. Wet invoering minimumuurloon — contracted hours are a positive number, beside an hourly wage.
+	 *
+	 * @return array{derive: callable, table: array<string, mixed>}
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function ruleNlMinimumuurloonWet(): array {
+		return [
+			'derive' => static fn (array $o): array => ['hoursRecorded' => self::numeric($o, 'hoursPerWeek'), 'hoursPerWeek' => (float)($o['hoursPerWeek'] ?? 0), 'wageRecorded' => self::numeric($o, 'hourlyWage')],
+			'table' => self::satisfiedTable(
+				[['name' => 'hoursRecorded', 'type' => 'boolean'], ['name' => 'hoursPerWeek', 'type' => 'number'], ['name' => 'wageRecorded', 'type' => 'boolean']],
+				[
+					['id' => 'contracted-hours-missing', 'inputEntries' => ['false', '-', '-'], 'outputEntries' => [false]],
+					['id' => 'contracted-hours-not-positive', 'inputEntries' => ['true', '<= 0', '-'], 'outputEntries' => [false]],
+					['id' => 'hourly-wage-missing', 'inputEntries' => ['-', '-', 'false'], 'outputEntries' => [false]],
+				]
+			),
+		];
+	}//end ruleNlMinimumuurloonWet()
+
+	/**
+	 * The decision-table checks of the PayrollRun schema.
+	 *
+	 * @return array<string, array{derive: callable, table: array<string, mixed>}>
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function payrollRunTables(): array {
+		return [
+			// Liability-clearing control — a posted or paid run carries a zero residual withholding liability.
+			'xc-withholding-liability-clearing' => [
+				'derive' => static fn (array $o): array => [
+					'posted' => self::isGlPosted($o),
+					'cleared' => (($o['withholdingsClearedToZero'] ?? false) === true),
+					'balanceRecorded' => self::numeric($o, 'withholdingLiabilityBalance'),
+					'balanceCents' => (int)round(((float)($o['withholdingLiabilityBalance'] ?? 0)) * 100),
 				],
-				// WML art. 8 — from 1 Jan 2026 the minimum hourly wage is EUR 14,71 (21+).
-				'nl-minimumloon-2026' => [
-					'derive' => static fn (array $o): array => ['wageRecorded' => self::numeric($o, 'hourlyWage'), 'hourlyWage' => (float)($o['hourlyWage'] ?? 0)],
-					'table' => self::satisfiedTable(
-						[['name' => 'wageRecorded', 'type' => 'boolean'], ['name' => 'hourlyWage', 'type' => 'number']],
-						[
-							['id' => 'hourly-wage-missing', 'inputEntries' => ['false', '-'], 'outputEntries' => [false]],
-							['id' => 'hourly-wage-below-minimum', 'inputEntries' => ['true', '< 14.71'], 'outputEntries' => [false]],
-						]
-					),
-				],
-				// Wet invoering minimumuurloon — contracted hours are a positive number, beside an hourly wage.
-				'nl-minimumuurloon-wet' => [
-					'derive' => static fn (array $o): array => ['hoursRecorded' => self::numeric($o, 'hoursPerWeek'), 'hoursPerWeek' => (float)($o['hoursPerWeek'] ?? 0), 'wageRecorded' => self::numeric($o, 'hourlyWage')],
-					'table' => self::satisfiedTable(
-						[['name' => 'hoursRecorded', 'type' => 'boolean'], ['name' => 'hoursPerWeek', 'type' => 'number'], ['name' => 'wageRecorded', 'type' => 'boolean']],
-						[
-							['id' => 'contracted-hours-missing', 'inputEntries' => ['false', '-', '-'], 'outputEntries' => [false]],
-							['id' => 'contracted-hours-not-positive', 'inputEntries' => ['true', '<= 0', '-'], 'outputEntries' => [false]],
-							['id' => 'hourly-wage-missing', 'inputEntries' => ['-', '-', 'false'], 'outputEntries' => [false]],
-						]
-					),
-				],
-			],
-			'PayrollRun' => [
-				// Liability-clearing control — a posted or paid run carries a zero residual withholding liability.
-				'xc-withholding-liability-clearing' => [
-					'derive' => static fn (array $o): array => [
-						'posted' => self::isGlPosted($o),
-						'cleared' => (($o['withholdingsClearedToZero'] ?? false) === true),
-						'balanceRecorded' => self::numeric($o, 'withholdingLiabilityBalance'),
-						'balanceCents' => (int)round(((float)($o['withholdingLiabilityBalance'] ?? 0)) * 100),
-					],
-					'table' => self::satisfiedTable(
-						[['name' => 'posted', 'type' => 'boolean'], ['name' => 'cleared', 'type' => 'boolean'], ['name' => 'balanceRecorded', 'type' => 'boolean'], ['name' => 'balanceCents', 'type' => 'number']],
-						[
-							['id' => 'withholdings-not-cleared', 'inputEntries' => ['true', 'false', '-', '-'], 'outputEntries' => [false]],
-							['id' => 'liability-balance-missing', 'inputEntries' => ['true', '-', 'false', '-'], 'outputEntries' => [false]],
-							['id' => 'liability-balance-not-zero', 'inputEntries' => ['true', '-', '-', '!= 0'], 'outputEntries' => [false]],
-						]
-					),
-				],
+				'table' => self::satisfiedTable(
+					[['name' => 'posted', 'type' => 'boolean'], ['name' => 'cleared', 'type' => 'boolean'], ['name' => 'balanceRecorded', 'type' => 'boolean'], ['name' => 'balanceCents', 'type' => 'number']],
+					[
+						['id' => 'withholdings-not-cleared', 'inputEntries' => ['true', 'false', '-', '-'], 'outputEntries' => [false]],
+						['id' => 'liability-balance-missing', 'inputEntries' => ['true', '-', 'false', '-'], 'outputEntries' => [false]],
+						['id' => 'liability-balance-not-zero', 'inputEntries' => ['true', '-', '-', '!= 0'], 'outputEntries' => [false]],
+					]
+				),
 			],
 		];
-
-	}//end tables()
+	}//end payrollRunTables()
 
 	/**
 	 * Payslip checks on the withheld loonheffing and the insurance premiums.
