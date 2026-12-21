@@ -191,15 +191,12 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 		// salaryRefusal() refused a non-numeric proposed salary above.
 		$proposedSalaryCents = (int)$adjustment['proposedSalary'];
 
-		$employeeId = trim((string)($adjustment['employeeId'] ?? ''));
-		if ($employeeId === '') {
-			return $this->outcome($adjustmentId, 'refused-employee-unresolvable', 'Aanpassing verwijst niet naar een medewerker.');
+		[$employee, $employeeRefusal] = $this->employeeFor(adjustment: $adjustment);
+		if ($employee === null) {
+			return $employeeRefusal;
 		}
 
-		$employee = $this->findById('Employee', $employeeId);
-		if ($employee === null) {
-			return $this->outcome($adjustmentId, 'refused-employee-unresolvable', 'De gekoppelde medewerker kon niet worden geladen.');
-		}
+		$employeeId = trim((string)($adjustment['employeeId'] ?? ''));
 
 		// Employee.grossMonthlySalary stores euros (seeded as 3800.00), not
 		// cents: the PayrollRunService::euros() conversion, rounded to 2 decimals.
@@ -211,10 +208,11 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 		}
 
 		if ($dryRun === true) {
-			$outcome = $this->outcome($adjustmentId, 'would-apply', 'Zou grossMonthlySalary bijwerken naar ' . $employee['grossMonthlySalary'] . ' en de aanpassing effectief maken (dry-run: niets geschreven).');
-			$outcome['employeeId'] = $employeeId;
-			$outcome['newGrossMonthlySalary'] = $employee['grossMonthlySalary'];
-			return $this->contractChange->describe($outcome, $contractChange);
+			return $this->effectuated(
+				outcome: $this->outcome($adjustmentId, 'would-apply', 'Zou grossMonthlySalary bijwerken naar ' . $employee['grossMonthlySalary'] . ' en de aanpassing effectief maken (dry-run: niets geschreven).'),
+				employee: ['id' => $employeeId, 'grossMonthlySalary' => $employee['grossMonthlySalary']],
+				contractChange: $contractChange
+			);
 		}
 
 		$writeFailure = $this->writeFailure(adjustment: $adjustment, write: ['adjustmentId' => $adjustmentId, 'employee' => $employee, 'employeeId' => $employeeId, 'contractChange' => $contractChange]);
@@ -222,12 +220,50 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 			return $writeFailure;
 		}
 
-		$outcome = $this->outcome($adjustmentId, 'applied', 'Brutomaandsalaris bijgewerkt naar ' . $employee['grossMonthlySalary'] . '; aanpassing is nu effectief.');
-		$outcome['employeeId'] = $employeeId;
+		return $this->effectuated(
+			outcome: $this->outcome($adjustmentId, 'applied', 'Brutomaandsalaris bijgewerkt naar ' . $employee['grossMonthlySalary'] . '; aanpassing is nu effectief.'),
+			employee: ['id' => $employeeId, 'grossMonthlySalary' => $employee['grossMonthlySalary']],
+			contractChange: $contractChange
+		);
+	}//end effectuate()
+
+	/**
+	 * The employee an adjustment names, or the refusal when it names none or the employee does not load.
+	 *
+	 * @param array<string, mixed> $adjustment The adjustment.
+	 *
+	 * @return array{0: array<string, mixed>|null, 1: array<string, mixed>|null} The employee and null, or null and the refusal.
+	 */
+	private function employeeFor(array $adjustment): array {
+		$adjustmentId = self::adjustmentId($adjustment);
+		$employeeId = trim((string)($adjustment['employeeId'] ?? ''));
+		if ($employeeId === '') {
+			return [null, $this->outcome($adjustmentId, 'refused-employee-unresolvable', 'Aanpassing verwijst niet naar een medewerker.')];
+		}
+
+		$employee = $this->findById('Employee', $employeeId);
+		if ($employee === null) {
+			return [null, $this->outcome($adjustmentId, 'refused-employee-unresolvable', 'De gekoppelde medewerker kon niet worden geladen.')];
+		}
+
+		return [$employee, null];
+	}//end employeeFor()
+
+	/**
+	 * The outcome carrying the employee, the new salary and the contract change.
+	 *
+	 * @param array<string, mixed> $outcome        The outcome so far.
+	 * @param array<string, mixed> $employee       The employee `id` and new `grossMonthlySalary`.
+	 * @param mixed                $contractChange The contract change to describe.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function effectuated(array $outcome, array $employee, mixed $contractChange): array {
+		$outcome['employeeId'] = $employee['id'];
 		$outcome['newGrossMonthlySalary'] = $employee['grossMonthlySalary'];
 
 		return $this->contractChange->describe($outcome, $contractChange);
-	}//end effectuate()
+	}//end effectuated()
 
 	/**
 	 * The refusal when the proposed salary is not a number or falls outside

@@ -147,6 +147,22 @@ final class ContractBindings {
 	 * @spec exclude Composition root wiring, no functional requirement.
 	 */
 	public function register(IRegistrationContext $context): void {
+		$this->registerAliasesAccessToExit($context);
+		$this->registerAliasesExpenseToOnCall($context);
+		$this->registerAliasesOpenRegisterToRule($context);
+		$this->registerAliasesRunningToYear($context);
+	}//end register()
+
+	/**
+	 * Alias the contracts from AccessRevocationService to ExitInterviewService.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec exclude Composition root wiring, no functional requirement.
+	 */
+	private function registerAliasesAccessToExit(IRegistrationContext $context): void {
 		$context->registerServiceAlias(AccessRevocationServiceInterface::class, AccessRevocationService::class);
 		$context->registerServiceAlias(AdministrationAccessTrustInterface::class, AdministrationAccessTrust::class);
 		$context->registerServiceAlias(AgendaComposerInterface::class, AgendaComposer::class);
@@ -171,6 +187,18 @@ final class ContractBindings {
 		$context->registerServiceAlias(EmployeeHistoryServiceInterface::class, EmployeeHistoryService::class);
 		$context->registerServiceAlias(EmploymentTermsResolverInterface::class, EmploymentTermsResolver::class);
 		$context->registerServiceAlias(ExitInterviewServiceInterface::class, ExitInterviewService::class);
+	}//end registerAliasesAccessToExit()
+
+	/**
+	 * Alias the contracts from ExpenseCategoryPolicy to OnCallAverageService.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec exclude Composition root wiring, no functional requirement.
+	 */
+	private function registerAliasesExpenseToOnCall(IRegistrationContext $context): void {
 		$context->registerServiceAlias(ExpenseCategoryPolicyInterface::class, ExpenseCategoryPolicy::class);
 		$context->registerServiceAlias(ExpenseSettingsInterface::class, ExpenseSettings::class);
 		$context->registerServiceAlias(ForwardCapacityServiceInterface::class, ForwardCapacityService::class);
@@ -195,6 +223,18 @@ final class ContractBindings {
 		$context->registerServiceAlias(ObligationsServiceInterface::class, ObligationsService::class);
 		$context->registerServiceAlias(OfferEsignServiceInterface::class, OfferEsignService::class);
 		$context->registerServiceAlias(OnCallAverageServiceInterface::class, OnCallAverageService::class);
+	}//end registerAliasesExpenseToOnCall()
+
+	/**
+	 * Alias the contracts from OpenRegisterAvailability to RuleTestDataSeeder.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec exclude Composition root wiring, no functional requirement.
+	 */
+	private function registerAliasesOpenRegisterToRule(IRegistrationContext $context): void {
 		$context->registerServiceAlias(OpenRegisterAvailabilityInterface::class, OpenRegisterAvailability::class);
 		$context->registerServiceAlias(OvertimeCreditServiceInterface::class, OvertimeCreditService::class);
 		$context->registerServiceAlias(PayrollExpenseFoldServiceInterface::class, PayrollExpenseFoldService::class);
@@ -219,6 +259,18 @@ final class ContractBindings {
 		$context->registerServiceAlias(RouteDistanceServiceInterface::class, RouteDistanceService::class);
 		$context->registerServiceAlias(RuleAuditServiceInterface::class, RuleAuditService::class);
 		$context->registerServiceAlias(RuleTestDataSeederInterface::class, RuleTestDataSeeder::class);
+	}//end registerAliasesOpenRegisterToRule()
+
+	/**
+	 * Alias the contracts from RunningTimerService to YearTransitionService.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec exclude Composition root wiring, no functional requirement.
+	 */
+	private function registerAliasesRunningToYear(IRegistrationContext $context): void {
 		$context->registerServiceAlias(RunningTimerServiceInterface::class, RunningTimerService::class);
 		$context->registerServiceAlias(SalaryBureauExchangeServiceInterface::class, SalaryBureauExchangeService::class);
 		$context->registerServiceAlias(SeriesLatestInterface::class, SeriesLatest::class);
@@ -241,5 +293,5 @@ final class ContractBindings {
 		$context->registerServiceAlias(WorkingHoursServiceInterface::class, WorkingHoursService::class);
 		$context->registerServiceAlias(WpmReportServiceInterface::class, WpmReportService::class);
 		$context->registerServiceAlias(YearTransitionServiceInterface::class, YearTransitionService::class);
-	}//end register()
+	}//end registerAliasesRunningToYear()
 }//end class

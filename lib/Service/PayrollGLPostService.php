@@ -374,6 +374,39 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 		$runId = (string)($run['id'] ?? $run['@self']['id'] ?? '');
 		$journalNumber = $this->journalNumber($run);
 		$claim = $this->records()->create(['payrollRunId' => $runId, 'period' => trim((string)($run['period'] ?? '')), 'status' => 'pending', 'journalNumber' => $journalNumber]);
+		$withdrawn = $this->contestClaim(claim: $claim, runId: $runId, journalNumber: $journalNumber);
+		if ($withdrawn !== null) {
+			return $withdrawn;
+		}
+
+		try {
+			$journalEntryId = $this->createOrAdoptJournalEntry($run, $built['lines']);
+		} catch (\Throwable $e) {
+			$glPost = $this->records()->save($claim, ['status' => 'failed', 'errorMessage' => 'Aanmaken van de shillinq JournalEntry is mislukt: ' . $e->getMessage()]);
+			$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'error', message: 'Shillinq refused the journal entry: ' . $e->getMessage());
+			return $this->outcome($runId, 'failed', (string)$glPost['errorMessage'], $glPost);
+		}
+
+		$glPost = $this->records()->save($claim, ['status' => 'posted', 'journalEntryId' => $journalEntryId, 'postedAt' => gmdate('Y-m-d\TH:i:s\Z'), 'lines' => $built['lines']]);
+		$this->applySuccessToRun($run, (float)$built['glExpensePosted'], (float)$built['glLiabilityPosted']);
+
+		$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'configured', message: 'Shillinq took journal entry ' . $journalNumber . '.');
+		return $this->outcome($runId, 'posted', 'Geboekt als shillinq journaalpost ' . $journalNumber . '.', $glPost, $journalEntryId);
+	}//end postUnderClaim()
+
+	/**
+	 * Replace stale same-number claims and withdraw this claim when it finds
+	 * a rival, or when the records cannot be read.
+	 *
+	 * @param array<string, mixed> $claim         The pending record this process created.
+	 * @param string               $runId         The PayrollRun id.
+	 * @param string               $journalNumber The journal number.
+	 *
+	 * @return array<string, mixed>|null The withdrawn outcome, null when the claim stands.
+	 *
+	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-007
+	 */
+	private function contestClaim(array $claim, string $runId, string $journalNumber): array|null {
 		$claims = new PendingClaims(self::ACTIVE_STATUSES);
 		try {
 			$records = $this->records()->where('journalNumber', $journalNumber);
@@ -393,20 +426,8 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 			return $this->outcome($runId, 'pending', $message, $withdrawn);
 		}
 
-		try {
-			$journalEntryId = $this->createOrAdoptJournalEntry($run, $built['lines']);
-		} catch (\Throwable $e) {
-			$glPost = $this->records()->save($claim, ['status' => 'failed', 'errorMessage' => 'Aanmaken van de shillinq JournalEntry is mislukt: ' . $e->getMessage()]);
-			$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'error', message: 'Shillinq refused the journal entry: ' . $e->getMessage());
-			return $this->outcome($runId, 'failed', (string)$glPost['errorMessage'], $glPost);
-		}
-
-		$glPost = $this->records()->save($claim, ['status' => 'posted', 'journalEntryId' => $journalEntryId, 'postedAt' => gmdate('Y-m-d\TH:i:s\Z'), 'lines' => $built['lines']]);
-		$this->applySuccessToRun($run, (float)$built['glExpensePosted'], (float)$built['glLiabilityPosted']);
-
-		$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'configured', message: 'Shillinq took journal entry ' . $journalNumber . '.');
-		return $this->outcome($runId, 'posted', 'Geboekt als shillinq journaalpost ' . $journalNumber . '.', $glPost, $journalEntryId);
-	}//end postUnderClaim()
+		return null;
+	}//end contestClaim()
 
 	/**
 	 * Build the balanced 4-line journal from a run's totals (design.md D2), pure
@@ -474,23 +495,75 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 			$this->costLines(allocations: $allocations, cost: ['runId' => $runId, 'field' => 'gross', 'totalCents' => $grossCents, 'account' => $this->bookkeeping->getGlPostAccountGross(), 'description' => 'Loonkosten bruto']),
 			$this->costLines(allocations: $allocations, cost: ['runId' => $runId, 'field' => 'employerCharges', 'totalCents' => $chargesCents, 'account' => $this->bookkeeping->getGlPostAccountEmployerCharges(), 'description' => 'Werkgeverslasten sociale premies'])
 		);
-		$liabilities = [
+		$candidates = array_merge(
+			$candidates,
+			$this->reimbursementCandidates(reimbursementCents: $reimbursementCents, vatCents: $vatCents),
+			$this->liabilityCandidates(loonheffingCents: $loonheffingCents, netLiabilityCents: $netLiabilityCents, pension: $pension)
+		);
+
+		return [
+			'lines' => $this->positiveLines(candidates: $candidates),
+			'error' => null,
+			'glExpensePosted' => round(($debitTotalCents / 100), 2),
+			'glLiabilityPosted' => round((($debitTotalCents - $netCents) / 100), 2),
+		];
+	}//end buildLines()
+
+	/**
+	 * The debit candidates for the reimbursements, the VAT split off the reimbursements account.
+	 *
+	 * @param int $reimbursementCents The run's reimbursements, in cents.
+	 * @param int $vatCents           The VAT on the claims, in cents; clamped to the reimbursements.
+	 *
+	 * @return list<array<string, mixed>> No candidates when the run reimburses nothing.
+	 *
+	 * @spec openspec/specs/payroll-expenses-and-allowances/spec.md#REQ-PEA-004
+	 */
+	private function reimbursementCandidates(int $reimbursementCents, int $vatCents): array {
+		if ($reimbursementCents <= 0) {
+			return [];
+		}
+
+		$vatCents = min(max(0, $vatCents), $reimbursementCents);
+
+		return [
+			['side' => 'debit', 'accountNumber' => $this->bookkeeping->getGlPostAccountReimbursements(), 'amount' => ($reimbursementCents - $vatCents), 'description' => 'Declaraties en onbelaste vergoedingen'],
+			['side' => 'debit', 'accountNumber' => $this->bookkeeping->getGlPostAccountVat(), 'amount' => $vatCents, 'description' => 'Te vorderen btw op declaraties'],
+		];
+	}//end reimbursementCandidates()
+
+	/**
+	 * The credit candidates: wage tax, net wages and the pension premium payable.
+	 *
+	 * @param int                                                       $loonheffingCents  The wage tax, in cents.
+	 * @param int                                                       $netLiabilityCents The net wages liability, in cents.
+	 * @param array{cents: int, account: string, error: string|null} $pension The pension liability.
+	 *
+	 * @return list<array<string, mixed>>
+	 *
+	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-002
+	 */
+	private function liabilityCandidates(int $loonheffingCents, int $netLiabilityCents, array $pension): array {
+		return [
 			['side' => 'credit', 'accountNumber' => $this->bookkeeping->getGlPostAccountWageTaxLiability(), 'amount' => $loonheffingCents, 'description' => 'Loonheffing-schuld'],
 			['side' => 'credit', 'accountNumber' => $this->bookkeeping->getGlPostAccountNetWagesLiability(), 'amount' => $netLiabilityCents, 'description' => 'Netto-loonschuld'],
 			['side' => 'credit', 'accountNumber' => $pension['account'], 'amount' => $pension['cents'], 'description' => 'Pensioenpremie te betalen'],
 		];
-		if ($reimbursementCents > 0) {
-			$vatCents = min(max(0, $vatCents), $reimbursementCents);
-			$candidates[] = ['side' => 'debit', 'accountNumber' => $this->bookkeeping->getGlPostAccountReimbursements(), 'amount' => ($reimbursementCents - $vatCents), 'description' => 'Declaraties en onbelaste vergoedingen'];
-			$candidates[] = ['side' => 'debit', 'accountNumber' => $this->bookkeeping->getGlPostAccountVat(), 'amount' => $vatCents, 'description' => 'Te vorderen btw op declaraties'];
-		}
+	}//end liabilityCandidates()
 
-		$candidates = array_merge($candidates, $liabilities);
-
+	/**
+	 * The candidates with an amount, in euros; zero-amount lines are dropped
+	 * (shillinq requires minItems: 2, which any run with totalGross > 0 satisfies).
+	 *
+	 * @param list<array<string, mixed>> $candidates The candidates, amounts in cents.
+	 *
+	 * @return list<array<string, mixed>>
+	 *
+	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-002
+	 */
+	private function positiveLines(array $candidates): array {
 		$lines = [];
 		foreach ($candidates as $candidate) {
-			// Zero-amount lines are dropped (shillinq requires minItems: 2, which
-			// any run with totalGross > 0 satisfies per design.md D2).
 			if ($candidate['amount'] <= 0) {
 				continue;
 			}
@@ -499,14 +572,8 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 			$lines[] = $candidate;
 		}
 
-		return [
-			'lines' => $lines,
-			'error' => null,
-			'glExpensePosted' => round(($debitTotalCents / 100), 2),
-			'glLiabilityPosted' => round((($debitTotalCents - $netCents) / 100), 2),
-		];
-
-	}//end buildLines()
+		return $lines;
+	}//end positiveLines()
 
 	/**
 	 * The pension payable credit of a run (payroll-engine-port-from-shillinq

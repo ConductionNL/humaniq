@@ -80,40 +80,61 @@ final class NlThirdPartyChecks implements CheckProvider, ProvidesTables {
 	 */
 	public static function tables(): array {
 		return [
-			'ThirdPartyPayment' => [
-				// Belastingdienst, opgaaf uitbetaalde bedragen aan derden: report by 31 January of the next year.
-				'nl-ubd-deadline' => [
-					'derive' => static fn (array $object, array $context): ?array => self::deadlineInputs($object, $context),
-					'table' => self::satisfiedTable(
-						[['name' => 'deadlinePassed', 'type' => 'boolean'], ['name' => 'reportSent', 'type' => 'boolean']],
-						[['id' => 'deadline-passed-without-report', 'inputEntries' => ['true', 'false'], 'outputEntries' => [false]]]
-					),
-				],
-			],
-			'ThirdPartyPayee' => [
-				// UBD message: ONTVANGER/geboortedatum and bSN are mandatory for a natural person.
-				'nl-ubd-payee-identification' => [
-					'derive' => static fn (array $object, array $context): array => [
-						'paid' => isset($context['ubd']['paidPayees'][self::payeeId($object)]),
-						'bsnRecorded' => (trim((string)($object['bsn'] ?? '')) !== ''),
-						'dateOfBirthRecorded' => (trim((string)($object['dateOfBirth'] ?? '')) !== ''),
-					],
-					'table' => self::satisfiedTable(
-						[
-							['name' => 'paid', 'type' => 'boolean'],
-							['name' => 'bsnRecorded', 'type' => 'boolean'],
-							['name' => 'dateOfBirthRecorded', 'type' => 'boolean'],
-						],
-						[
-							['id' => 'paid-without-bsn', 'inputEntries' => ['true', 'false', '-'], 'outputEntries' => [false]],
-							['id' => 'paid-without-date-of-birth', 'inputEntries' => ['true', '-', 'false'], 'outputEntries' => [false]],
-						]
-					),
-				],
+			'ThirdPartyPayment' => self::thirdPartyPaymentTables(),
+			'ThirdPartyPayee' => self::thirdPartyPayeeTables(),
+		];
+	}//end tables()
+
+	/**
+	 * The decision-table checks of the ThirdPartyPayment schema.
+	 *
+	 * @return array<string, array{derive: callable, table: array<string, mixed>}>
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function thirdPartyPaymentTables(): array {
+		return [
+			// Belastingdienst, opgaaf uitbetaalde bedragen aan derden: report by 31 January of the next year.
+			'nl-ubd-deadline' => [
+				'derive' => static fn (array $object, array $context): ?array => self::deadlineInputs($object, $context),
+				'table' => self::satisfiedTable(
+					[['name' => 'deadlinePassed', 'type' => 'boolean'], ['name' => 'reportSent', 'type' => 'boolean']],
+					[['id' => 'deadline-passed-without-report', 'inputEntries' => ['true', 'false'], 'outputEntries' => [false]]]
+				),
 			],
 		];
+	}//end thirdPartyPaymentTables()
 
-	}//end tables()
+	/**
+	 * The decision-table checks of the ThirdPartyPayee schema.
+	 *
+	 * @return array<string, array{derive: callable, table: array<string, mixed>}>
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function thirdPartyPayeeTables(): array {
+		return [
+			// UBD message: ONTVANGER/geboortedatum and bSN are mandatory for a natural person.
+			'nl-ubd-payee-identification' => [
+				'derive' => static fn (array $object, array $context): array => [
+					'paid' => isset($context['ubd']['paidPayees'][self::payeeId($object)]),
+					'bsnRecorded' => (trim((string)($object['bsn'] ?? '')) !== ''),
+					'dateOfBirthRecorded' => (trim((string)($object['dateOfBirth'] ?? '')) !== ''),
+				],
+				'table' => self::satisfiedTable(
+					[
+						['name' => 'paid', 'type' => 'boolean'],
+						['name' => 'bsnRecorded', 'type' => 'boolean'],
+						['name' => 'dateOfBirthRecorded', 'type' => 'boolean'],
+					],
+					[
+						['id' => 'paid-without-bsn', 'inputEntries' => ['true', 'false', '-'], 'outputEntries' => [false]],
+						['id' => 'paid-without-date-of-birth', 'inputEntries' => ['true', '-', 'false'], 'outputEntries' => [false]],
+					]
+				),
+			],
+		];
+	}//end thirdPartyPayeeTables()
 
 	/**
 	 * The pre-conversion closure predicates, kept as the PARITY ORACLE only:

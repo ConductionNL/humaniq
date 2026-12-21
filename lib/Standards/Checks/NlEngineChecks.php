@@ -124,37 +124,58 @@ final class NlEngineChecks implements CheckProvider, ProvidesTables {
 	 */
 	public static function tables(): array {
 		return [
-			'PayrollRun' => [
-				'nl-engine-table-version' => [
-					'derive' => static fn (array $o): array => [
-						'stamped' => (trim((string)($o['engineVersion'] ?? '')) !== ''),
-						'calculated' => (trim((string)($o['calculatedAt'] ?? '')) !== ''),
-						'knownArtefact' => self::namesAKnownEngineArtefact(self::artefactOf(trim((string)($o['engineVersion'] ?? '')))),
-					],
-					'table' => self::satisfiedTable(
-						[['name' => 'stamped', 'type' => 'boolean'], ['name' => 'calculated', 'type' => 'boolean'], ['name' => 'knownArtefact', 'type' => 'boolean']],
-						[
-							['id' => 'stamped-without-calculation', 'inputEntries' => ['true', 'false', '-'], 'outputEntries' => [false]],
-							['id' => 'unknown-engine-artefact', 'inputEntries' => ['true', 'true', 'false'], 'outputEntries' => [false]],
-						]
-					),
+			'PayrollRun' => self::payrollRunTables(),
+			'Payslip' => self::payslipTables(),
+		];
+	}//end tables()
+
+	/**
+	 * The decision-table checks of the PayrollRun schema.
+	 *
+	 * @return array<string, array{derive: callable, table: array<string, mixed>}>
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function payrollRunTables(): array {
+		return [
+			'nl-engine-table-version' => [
+				'derive' => static fn (array $o): array => [
+					'stamped' => (trim((string)($o['engineVersion'] ?? '')) !== ''),
+					'calculated' => (trim((string)($o['calculatedAt'] ?? '')) !== ''),
+					'knownArtefact' => self::namesAKnownEngineArtefact(self::artefactOf(trim((string)($o['engineVersion'] ?? '')))),
 				],
-			],
-			'Payslip' => [
-				'nl-engine-provenance-complete' => [
-					'derive' => static fn (array $o, array $context): ?array => self::provenanceInputs($o, $context),
-					'table' => self::satisfiedTable(
-						[['name' => 'snapshotReadable', 'type' => 'boolean'], ['name' => 'jurisdictionMatchesPack', 'type' => 'boolean']],
-						[
-							['id' => 'snapshot-missing', 'inputEntries' => ['false', '-'], 'outputEntries' => [false]],
-							['id' => 'jurisdiction-not-the-packs', 'inputEntries' => ['true', 'false'], 'outputEntries' => [false]],
-						]
-					),
-				],
+				'table' => self::satisfiedTable(
+					[['name' => 'stamped', 'type' => 'boolean'], ['name' => 'calculated', 'type' => 'boolean'], ['name' => 'knownArtefact', 'type' => 'boolean']],
+					[
+						['id' => 'stamped-without-calculation', 'inputEntries' => ['true', 'false', '-'], 'outputEntries' => [false]],
+						['id' => 'unknown-engine-artefact', 'inputEntries' => ['true', 'true', 'false'], 'outputEntries' => [false]],
+					]
+				),
 			],
 		];
+	}//end payrollRunTables()
 
-	}//end tables()
+	/**
+	 * The decision-table checks of the Payslip schema.
+	 *
+	 * @return array<string, array{derive: callable, table: array<string, mixed>}>
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function payslipTables(): array {
+		return [
+			'nl-engine-provenance-complete' => [
+				'derive' => static fn (array $o, array $context): ?array => self::provenanceInputs($o, $context),
+				'table' => self::satisfiedTable(
+					[['name' => 'snapshotReadable', 'type' => 'boolean'], ['name' => 'jurisdictionMatchesPack', 'type' => 'boolean']],
+					[
+						['id' => 'snapshot-missing', 'inputEntries' => ['false', '-'], 'outputEntries' => [false]],
+						['id' => 'jurisdiction-not-the-packs', 'inputEntries' => ['true', 'false'], 'outputEntries' => [false]],
+					]
+				),
+			],
+		];
+	}//end payslipTables()
 
 	/**
 	 * The provenance table's inputs: whether the payslip's input snapshot
