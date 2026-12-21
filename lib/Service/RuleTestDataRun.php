@@ -145,27 +145,46 @@ final class RuleTestDataRun {
 				continue;
 			}
 
-			unset($filled['@self']);
-			try {
-				$this->objectService->saveObject(
-					object: $filled,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: $this->register, schema: $objectType),
-						uuid: $rowId,
-						actor: new SaveActor(currentUser: $this->admin)
-					),
-					_rbac: false,
-					_multitenancy: false
-				);
+			if ($this->saveBackfilled(filled: $filled, objectType: $objectType, rowId: $rowId) === true) {
 				$added++;
-			} catch (\Throwable $e) {
-				$this->logger->warning('RuleTestDataSeeder: provider field backfill failed for ' . $objectType . ' ' . $rowId . ': ' . $e->getMessage());
 			}
 		}//end foreach
 
 		return $added;
 
 	}//end backfillFields()
+
+	/**
+	 * Save one backfilled row, logging and swallowing a failed write.
+	 *
+	 * @param array<string, mixed> $filled The row with its defaults filled in.
+	 * @param string $objectType The schema slug.
+	 * @param string $rowId The row id.
+	 *
+	 * @return bool Whether the write succeeded.
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-006
+	 */
+	private function saveBackfilled(array $filled, string $objectType, string $rowId): bool {
+		unset($filled['@self']);
+		try {
+			$this->objectService->saveObject(
+				object: $filled,
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: $this->register, schema: $objectType),
+					uuid: $rowId,
+					actor: new SaveActor(currentUser: $this->admin)
+				),
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (\Throwable $e) {
+			$this->logger->warning('RuleTestDataSeeder: provider field backfill failed for ' . $objectType . ' ' . $rowId . ': ' . $e->getMessage());
+			return false;
+		}
+
+		return true;
+	}//end saveBackfilled()
 
 	/**
 	 * One row with every missing or blank default field filled in.
