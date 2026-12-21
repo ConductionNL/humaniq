@@ -93,6 +93,7 @@ Rows: `td-ikb` (humaniq matrix), tender
 https://www.tenderned.nl/aankondigingen/overzicht/415227.
 
 #### Scenario: An employee buys extra leave with the budget
+@e2e exclude covered by tests/Unit/Service/ReservationPayoutApprovalServiceTest.php::testAnEmployeeBuysExtraLeaveWithTheBudget (16 hours credited, budget 1020.00 left, no payout row) (phpunit)
 - **GIVEN** an IKB balance of 1500.00 and a request for 16 hours of leave valued at 480.00
 - **WHEN** the manager approves the request and it is settled
 - **THEN** the employee's holiday balance gains 16 hours, the budget shows 1020.00 left, and
