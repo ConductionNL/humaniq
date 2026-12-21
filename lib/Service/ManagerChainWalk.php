@@ -195,8 +195,8 @@ final class ManagerChainWalk {
 	 * Whether a unit manager is the employee themself: the same Employee
 	 * record, or another one with the same Nextcloud account.
 	 *
-	 * @param string $managerId The unit's manager Employee id.
-	 * @param Chain  $chain     The employee and the indexes.
+	 * @param string     $managerId The unit's manager Employee id.
+	 * @param Chain|Walk $chain     The employee and the indexes.
 	 *
 	 * @return bool
 	 *
@@ -216,8 +216,8 @@ final class ManagerChainWalk {
 	 * The Nextcloud account of an Employee in the index, or null when the
 	 * Employee does not resolve or has no account.
 	 *
-	 * @param string $employeeId The Employee id.
-	 * @param Chain  $chain      The employee and the indexes.
+	 * @param string     $employeeId The Employee id.
+	 * @param Chain|Walk $chain      The employee and the indexes.
 	 *
 	 * @return string|null
 	 *

@@ -35,6 +35,7 @@ use OCP\App\IAppManager;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use OCA\Humaniq\Support\ResolvesObjectService;
+use Override;
 
 /**
  * Writes one draft shillinq APTransaction per confirmed wage tax return.
@@ -102,6 +103,7 @@ class WageTaxRemittanceService implements WageTaxRemittanceServiceInterface {
 	 *
 	 * @spec openspec/specs/payroll-wage-tax-remittance-shillinq/spec.md#REQ-PWR-001
 	 */
+	#[Override]
 	public function processPayableRuns(string|null $period=null): array {
 		$outcomes = [];
 		foreach ($this->rowsOf(schema: 'PayrollRun') as $run) {

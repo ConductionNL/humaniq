@@ -30,6 +30,7 @@ namespace OCA\Humaniq\Service;
 
 use DateTimeImmutable;
 use OCA\Humaniq\Kernel\Contracts\OnCallAverageServiceInterface;
+use Override;
 
 /**
  * Averages approved hours per on-call contract.
@@ -147,6 +148,7 @@ final class OnCallAverageService implements OnCallAverageServiceInterface {
 	 *
 	 * @spec openspec/specs/flex-contract-rules/spec.md#REQ-FLX-002
 	 */
+	#[Override]
 	public function window(string|null $from, string|null $to): array|null {
 		$last = ($to ?? (new DateTimeImmutable('today'))->format('Y-m-d'));
 		if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $last) !== 1) {

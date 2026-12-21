@@ -100,7 +100,7 @@ final class BandOp extends AbstractOp {
 	 * @param array<string, mixed> $spec The op spec.
 	 * @param StepContext          $ctx  The step context.
 	 *
-	 * @return array<int|string, mixed> The non-empty row list.
+	 * @return array<int, mixed> The non-empty row list.
 	 *
 	 * @throws DslException When the table is not a non-empty row list.
 	 *
@@ -112,7 +112,7 @@ final class BandOp extends AbstractOp {
 			throw new DslException('Pack: op "band" verwacht een niet-lege rijenlijst in "table".');
 		}
 
-		return $rows;
+		return array_values($rows);
 	}//end rowsOf()
 
 	/**

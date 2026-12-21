@@ -67,6 +67,10 @@ class InterviewInterviewersListener implements IEventListener {
 	 * @spec openspec/changes/interview-in-the-interviewers-calendars/specs/interview-scheduling/spec.md#requirement-an-interview-shall-be-a-calendar-event-with-the-interviewers-as-attendees-req-intv-010
 	 */
 	public function handle(Event $event): void {
+		if (($event instanceof ObjectCreatingEvent) === false && ($event instanceof ObjectUpdatingEvent) === false) {
+			return;
+		}
+
 		$record = $this->recordOf($event);
 		if (($record['interviewers'] ?? null) === null) {
 			return;
@@ -88,21 +92,17 @@ class InterviewInterviewersListener implements IEventListener {
 	/**
 	 * The Interview being created or updated, or an empty record for any other event.
 	 *
-	 * @param Event $event The event.
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event The event.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function recordOf(Event $event): array {
+	private function recordOf(ObjectCreatingEvent|ObjectUpdatingEvent $event): array {
 		// ObjectUpdatingEvent has no getObject(); calling it first fatals every update.
 		if ($event instanceof ObjectUpdatingEvent) {
 			return ($event->getNewObject()->getObject() ?? []);
 		}
 
-		if ($event instanceof ObjectCreatingEvent) {
-			return ($event->getObject()->getObject() ?? []);
-		}
-
-		return [];
+		return ($event->getObject()->getObject() ?? []);
 	}//end recordOf()
 
 	/**

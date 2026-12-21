@@ -89,6 +89,7 @@ namespace OCA\Humaniq\Service;
 use OCA\Humaniq\Kernel\Contracts\ReceiptExtractionServiceInterface;
 use OCA\Humaniq\Support\FleetAppId;
 use OCP\App\IAppManager;
+use Override;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 
@@ -177,6 +178,7 @@ class ReceiptExtractionService implements ReceiptExtractionServiceInterface {
 	 *
 	 * @spec openspec/specs/receipt-ocr/spec.md#REQ-RCPT-006
 	 */
+	#[Override]
 	public function backlog(string|null $expenseId = null, string|null $userId = null): array {
 		$expenseId = self::blankToNull($expenseId);
 

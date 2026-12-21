@@ -99,6 +99,7 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use OCA\Humaniq\Kernel\Contracts\OfferEsignServiceInterface;
 use OCP\App\IAppManager;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -178,6 +179,7 @@ class OfferEsignService implements OfferEsignServiceInterface {
 	 * @spec openspec/specs/offer-esign/spec.md#REQ-OFFR-005
 	 * @spec openspec/specs/offer-esign/spec.md#REQ-OFFR-006
 	 */
+	#[Override]
 	public function requestSignature(string $applicationId, string|null $userId = null): array {
 		$applicationId = trim($applicationId);
 		if ($applicationId === '') {
@@ -533,6 +535,7 @@ class OfferEsignService implements OfferEsignServiceInterface {
 	 *
 	 * @spec openspec/specs/offer-esign/spec.md#REQ-OFFR-006
 	 */
+	#[Override]
 	public function syncSignatureStatus(string|null $applicationId = null): array {
 		$applicationId = ($applicationId !== null && trim($applicationId) !== '') ? trim($applicationId) : null;
 

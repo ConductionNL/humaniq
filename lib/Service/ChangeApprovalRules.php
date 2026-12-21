@@ -28,6 +28,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\ChangeApprovalRulesInterface;
+use Override;
 
 /**
  * The approval rule per kind of change.
@@ -65,6 +66,7 @@ class ChangeApprovalRules implements ChangeApprovalRulesInterface {
 	 *
 	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-001
 	 */
+	#[Override]
 	public function forAdministration(string|null $administrationId): array {
 		$general = [];
 		$own = [];
