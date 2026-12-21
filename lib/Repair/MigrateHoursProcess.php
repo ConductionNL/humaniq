@@ -324,6 +324,35 @@ class MigrateHoursProcess implements IRepairStep {
 			return false;
 		}
 
+		$entry = $this->entryOf(timesheetId: $timesheetId, timesheet: $timesheet, startedAt: $startedAt);
+
+		$this->marker->runInternal(function () use ($entry): void {
+			$this->objects()->saveObject(
+				object: $entry,
+				options: new ObjectSaveOptions(target: new ObjectFindTarget(
+						register: $this->settingsService->getRegisterSlug(),
+						schema: 'TimeEntry'
+					)),
+				_rbac: false,
+				_multitenancy: false
+			);
+		});
+
+		return true;
+	}//end synthesizeEntry()
+
+	/**
+	 * The `origin: "migration"` entry payload for a legacy timesheet.
+	 *
+	 * @param string $timesheetId The timesheet uuid.
+	 * @param array<string, mixed> $timesheet The timesheet payload.
+	 * @param int $startedAt The period's UTC start timestamp.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/time-entry-capture/spec.md#Requirement:-A-time-entry's-parent-timesheet-aggregates-its-entries-(REQ-TEC-004)
+	 */
+	private function entryOf(string $timesheetId, array $timesheet, int $startedAt): array {
 		$hours = (float)($timesheet['hours'] ?? 0);
 		$endedAt = ($startedAt + (int)round($hours * 3600));
 
@@ -355,20 +384,8 @@ class MigrateHoursProcess implements IRepairStep {
 			$entry['employeeId'] = $employeeId;
 		}
 
-		$this->marker->runInternal(function () use ($entry): void {
-			$this->objects()->saveObject(
-				object: $entry,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(
-						register: $this->settingsService->getRegisterSlug(),
-						schema: 'TimeEntry'
-					)),
-				_rbac: false,
-				_multitenancy: false
-			);
-		});
-
-		return true;
-	}//end synthesizeEntry()
+		return $entry;
+	}//end entryOf()
 
 	/**
 	 * The period's first moment at 00:00 UTC — month grain (`YYYY-MM`),
