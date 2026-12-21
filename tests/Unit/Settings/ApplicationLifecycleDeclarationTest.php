@@ -85,6 +85,23 @@ class ApplicationLifecycleDeclarationTest extends TestCase {
 	}//end testAannemenIsOnlyDeclaredFromAanbod()
 
 	/**
+	 * Afwijzen leaves screening for the terminal afgewezen, and the Application stores the two retention dates it stamps.
+	 *
+	 * @return void
+	 */
+	public function testAfwijzenRejectsFromScreeningAndTheRetentionDatesAreStored(): void {
+		$application = $this->application();
+		$lifecycle   = $application['configuration']['x-openregister-lifecycle'];
+
+		self::assertContains('screening', $lifecycle['transitions']['afwijzen']['from']);
+		self::assertSame('afgewezen', $lifecycle['transitions']['afwijzen']['to']);
+		self::assertContains('afgewezen', $lifecycle['terminal']);
+		foreach (['rejectedDate', 'retentionExpiryDate'] as $name) {
+			self::assertArrayHasKey($name, $application['properties'], $name . ' is persisted on the Application');
+		}
+	}//end testAfwijzenRejectsFromScreeningAndTheRetentionDatesAreStored()
+
+	/**
 	 * Candidate data lives on the Application; no standalone Candidate schema exists in any fragment.
 	 *
 	 * @return void

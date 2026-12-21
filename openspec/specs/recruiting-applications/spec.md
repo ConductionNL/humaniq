@@ -41,6 +41,9 @@ automatic deletion job are explicitly out of scope.
 @e2e exclude covered by tests/Unit/Settings/ApplicationLifecycleDeclarationTest.php::testTheApplicationWalksThePipelineToHire (phpunit): a lifecycle and manifest declaration, asserted without a browser
 
 #### Scenario: Rejection stamps the retention clock
+
+@e2e exclude covered by tests/Unit/Settings/ApplicationLifecycleDeclarationTest.php::testAfwijzenRejectsFromScreeningAndTheRetentionDatesAreStored (afwijzen is declared from screening to the terminal afgewezen, and rejectedDate and retentionExpiryDate are Application properties) (phpunit)
+
 - **GIVEN** an Application in status `screening` with `talentPoolOptIn: false`
 - **WHEN** `afwijzen` is executed with the carrying write setting `rejectedDate` and `retentionExpiryDate` (= rejectedDate + 28 days)
 - **THEN** the object's `status` is `afgewezen` and both dates are persisted
