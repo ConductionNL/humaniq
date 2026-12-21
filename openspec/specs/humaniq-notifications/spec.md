@@ -54,6 +54,7 @@ Rows: `plt-configurable-notifications` (humaniq matrix).
 
 
 #### Scenario: The settings show only humaniq's rules
+@e2e tests/e2e/spec-coverage/notification-settings-scope.spec.ts
 - **GIVEN** a user with access to several apps' schemas
 - **WHEN** they open the notification settings in humaniq
 - **THEN** only humaniq's rules are listed

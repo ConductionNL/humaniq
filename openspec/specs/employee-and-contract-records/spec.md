@@ -160,6 +160,7 @@ Rows: `ppl-custom-fields` (humaniq matrix). Board: `humaniq/HuEmployee`, card Ei
 @e2e exclude Needs an administrator to change the shipped Employee schema on the shared e2e instance, which every other run would then see. That the card shows exactly the properties humaniq does not ship is pinned by tests/Unit/Manifest/EmployeeCustomFieldsManifestTest.php; the field is saved through the object API like any other; the live check is task 3.2.
 
 #### Scenario: Shipped fields do not show twice
+@e2e tests/e2e/spec-coverage/employee-own-fields.spec.ts
 - **GIVEN** no property added to the Employee schema
 - **WHEN** an HR adviser opens an employee page
 - **THEN** the Eigen velden card lists no field and the shipped fields show only in their own cards

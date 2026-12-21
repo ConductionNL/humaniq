@@ -94,6 +94,7 @@ translated label and SHALL store, sort and filter on the raw value.
 - THEN the persisted value MUST be the raw schema code, not the displayed label
 
 #### Scenario: An enum with a missing label fails the build
+@e2e exclude covered by SchemaEnumLabelsTest::testAnOmittedLabelIsReportedAgainstItsFileAndProperty and ::testEveryShippedEnumIsFullyLabelled (phpunit)
 
 - GIVEN an enum-bearing property whose `x-enum-labels` omits one of its values
 - WHEN the schema surface is validated

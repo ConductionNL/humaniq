@@ -17,6 +17,7 @@
  *
  * @spec openspec/specs/pension-filing-upa-mvp/spec.md
  * @spec openspec/specs/recruiting-applications/spec.md
+ * @spec openspec/specs/loonbeslag/spec.md
  */
 
 declare(strict_types=1);
@@ -47,6 +48,7 @@ class CorpusRulesEnforcedTest extends TestCase {
 			'onboarding-wizard' => ['labour.json', ['nl-onboarding-loonheffingenverklaring', 'nl-onboarding-proeftijd-bewaking', 'nl-onboarding-wid-check']],
 			'org-chart-basic' => ['labour.json', ['nl-org-assignment-consistency', 'nl-org-unit-cycle']],
 			'payroll-core-schema' => ['payroll.json', ['nl-engine-output-consistency', 'nl-engine-table-version']],
+			'loonbeslag' => ['loonbeslag.json', ['nl-loonbeslag-beslagvrije-voet-floor', 'nl-loonbeslag-single-active']],
 		];
 	}//end capabilities()
 
@@ -69,6 +71,7 @@ class CorpusRulesEnforcedTest extends TestCase {
 	 * @spec openspec/specs/onboarding-wizard/spec.md
 	 * @spec openspec/specs/org-chart-basic/spec.md
 	 * @spec openspec/specs/payroll-core-schema/spec.md
+	 * @spec openspec/specs/loonbeslag/spec.md
 	 */
 	public function testTheNamedRulesAreLoadedAndEnforced(string $file, array $ruleIds): void {
 		RuleCatalogue::reset();
