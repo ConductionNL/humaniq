@@ -114,6 +114,7 @@ Per documentType the service selects the docudesk template: (1) the `SettingsSer
 On a successful render the service writes the returned binary with `FileService::addFile()` into the `GeneratedDocument` object's OR folder as `{documentType}-{employeeNumber}-{YYYY-MM-DD}.pdf`, then records `filePath`, `generatedAt`, and `status: generated`. docudesk returns the binary and does not store it (its own audit entry in the docudesk register is informational only). A storage failure after a successful render records `failed` with a diagnostic `errorMessage`.
 
 #### Scenario: File lands on the object
+@e2e exclude covered by HrDocumentServiceTest::testGenerateStoresTheReturnedBinaryAndRecordsTheFilePath (phpunit): the stored file name pattern and filePath are asserted against the file service
 - **GIVEN** docudesk installed with one humaniq arbeidsovereenkomst template
 - **WHEN** generation succeeds for employee `EMP-0001`
 - **THEN** the `GeneratedDocument` is `generated`, its OR object folder contains `arbeidsovereenkomst-EMP-0001-<date>.pdf`, and `filePath` names that file
@@ -324,6 +325,7 @@ Rows: `fil-employer-statement` (humaniq matrix).
 - **THEN** the response is 404 and filinq is not called
 
 #### Scenario: Without the template the outcome says so
+@e2e exclude covered by HrDocumentServiceTest::testGenerateRecordsFailedWhenNoTemplateMatchesDiscovery (phpunit): a missing template is recorded as failed with the no-template reason
 - **GIVEN** filinq is installed without the employer statement template
 - **WHEN** HR confirms the action
 - **THEN** the document is recorded as `failed` with the reason that no template was found
