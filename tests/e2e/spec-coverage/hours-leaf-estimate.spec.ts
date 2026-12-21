@@ -79,13 +79,8 @@ test.describe.serial("estimate, spent and remaining on the hours leaf", () => {
 	const cleanup: Array<{ schema: string; id: string }> = [];
 
 	/** Create one object and register it for teardown. */
-	async function create(
-		schema: string,
-		data: Record<string, unknown>,
-	): Promise<string> {
-		const response = await api.post(`${OR_BASE}/${REGISTER}/${schema}`, {
-			data,
-		});
+	async function create(schema: string, data: Record<string, unknown>): Promise<string> {
+		const response = await api.post(`${OR_BASE}/${REGISTER}/${schema}`, { data });
 		expect(response.ok(), `${schema} fixture must be created`).toBeTruthy();
 		const id = idOf(await response.json());
 		expect(id, `${schema} fixture must have an id`).not.toBe("");
@@ -99,19 +94,13 @@ test.describe.serial("estimate, spent and remaining on the hours leaf", () => {
 		const response = await api.get(
 			`${ESTIMATE_URL}?domainObjectType=${encodeURIComponent(OBJECT_TYPE)}&domainObjectRef=${encodeURIComponent(OBJECT_REF)}`,
 		);
-		expect(
-			response.ok(),
-			"the estimate endpoint must be routed and readable",
-		).toBeTruthy();
+		expect(response.ok(), "the estimate endpoint must be routed and readable").toBeTruthy();
 
 		return (await response.json()) as Record<string, unknown>;
 	}
 
 	test.beforeAll(async () => {
-		api = await request.newContext({
-			extraHTTPHeaders: HEADERS,
-			httpCredentials: { ...AUTH, send: "always" },
-		});
+		api = await request.newContext({ extraHTTPHeaders: HEADERS, httpCredentials: { ...AUTH, send: "always" } });
 
 		employeeId = await create("Employee", {
 			firstName: "Schatting",
@@ -123,9 +112,7 @@ test.describe.serial("estimate, spent and remaining on the hours leaf", () => {
 
 	test.afterAll(async () => {
 		for (const row of cleanup.reverse()) {
-			await api
-				.delete(`${OR_BASE}/${REGISTER}/${row.schema}/${row.id}`)
-				.catch(() => undefined);
+			await api.delete(`${OR_BASE}/${REGISTER}/${row.schema}/${row.id}`).catch(() => undefined);
 		}
 
 		await api.dispose();
@@ -135,14 +122,8 @@ test.describe.serial("estimate, spent and remaining on the hours leaf", () => {
 		// @e2e hours-leaf::no-estimate-is-said-not-shown-as-zero
 		const body = await summary();
 
-		expect(
-			body.hasEstimate,
-			"nothing is estimated for this object yet",
-		).toBe(false);
-		expect(
-			body.remainingHours,
-			"a remaining of zero would say the estimate is used up",
-		).toBeNull();
+		expect(body.hasEstimate, "nothing is estimated for this object yet").toBe(false);
+		expect(body.remainingHours, "a remaining of zero would say the estimate is used up").toBeNull();
 		expect(body.spentHours, "the spent total still answers").toBe(0);
 	});
 
@@ -164,17 +145,14 @@ test.describe.serial("estimate, spent and remaining on the hours leaf", () => {
 			enforced: false,
 		});
 
-		const duplicate = await api.post(
-			`${OR_BASE}/${REGISTER}/TimeEstimate`,
-			{
-				data: {
-					domainObjectType: OBJECT_TYPE,
-					domainObjectRef: OBJECT_REF,
-					estimatedHours: 4,
-					role: "juridisch",
-				},
+		const duplicate = await api.post(`${OR_BASE}/${REGISTER}/TimeEstimate`, {
+			data: {
+				domainObjectType: OBJECT_TYPE,
+				domainObjectRef: OBJECT_REF,
+				estimatedHours: 4,
+				role: "juridisch",
 			},
-		);
+		});
 
 		expect(
 			duplicate.ok(),
@@ -182,17 +160,12 @@ test.describe.serial("estimate, spent and remaining on the hours leaf", () => {
 		).toBeFalsy();
 
 		if (duplicate.ok()) {
-			cleanup.push({
-				schema: "TimeEstimate",
-				id: idOf(await duplicate.json()),
-			});
+			cleanup.push({ schema: "TimeEstimate", id: idOf(await duplicate.json()) });
 		}
 
 		const body = await summary();
 		expect(body.hasEstimate).toBe(true);
-		expect(body.estimatedHours, "the total is the sum of the roles").toBe(
-			8,
-		);
+		expect(body.estimatedHours, "the total is the sum of the roles").toBe(8);
 		expect((body.roles as unknown[]).length).toBe(2);
 	});
 
@@ -210,14 +183,8 @@ test.describe.serial("estimate, spent and remaining on the hours leaf", () => {
 		});
 
 		const booked = await summary();
-		expect(
-			booked.spentHours,
-			"three hours are booked against the object",
-		).toBe(3);
-		expect(
-			booked.remainingHours,
-			"eight estimated minus three booked",
-		).toBe(5);
+		expect(booked.spentHours, "three hours are booked against the object").toBe(3);
+		expect(booked.remainingHours, "eight estimated minus three booked").toBe(5);
 
 		await api.delete(`${OR_BASE}/${REGISTER}/TimeEntry/${entryId}`);
 		const afterDeletion = await summary();
@@ -259,17 +226,11 @@ test.describe.serial("estimate, spent and remaining on the hours leaf", () => {
 			},
 		});
 
-		expect(
-			past.ok(),
-			"the juridisch estimate is capped at six hours",
-		).toBeFalsy();
+		expect(past.ok(), "the juridisch estimate is capped at six hours").toBeFalsy();
 		/* The leaf and a consuming app's own screen both book through this
 		   OpenRegister write path, so this one refusal is what each of them
 		   receives: it names the role's six-hour ceiling. */
-		expect(
-			await past.text(),
-			"the refusal names the ceiling it enforces",
-		).toContain(" is 6 uur en staat als plafond aan");
+		expect(await past.text(), "the refusal names the ceiling it enforces").toContain(" is 6 uur en staat als plafond aan");
 
 		if (past.ok()) {
 			cleanup.push({ schema: "TimeEntry", id: idOf(await past.json()) });
@@ -286,10 +247,7 @@ test.describe.serial("estimate, spent and remaining on the hours leaf", () => {
 			domainObjectRef: OBJECT_REF,
 		});
 
-		expect(
-			otherRole,
-			"a ceiling on one role does not block another",
-		).not.toBe("");
+		expect(otherRole, "a ceiling on one role does not block another").not.toBe("");
 	});
 
 	test("an overrun on an unenforced estimate reads as a negative remainder", async () => {
@@ -310,10 +268,7 @@ test.describe.serial("estimate, spent and remaining on the hours leaf", () => {
 	test("an anonymous reader cannot read what a case was estimated at", async () => {
 		/* The least privileged principal that should be refused: how long a case
 		   is expected to take, and how much of it is used up, is not public. */
-		const anonymous = await request.newContext({
-			extraHTTPHeaders: HEADERS,
-			storageState: { cookies: [], origins: [] },
-		});
+		const anonymous = await request.newContext({ extraHTTPHeaders: HEADERS, storageState: { cookies: [], origins: [] } });
 		const response = await anonymous.get(
 			`${ESTIMATE_URL}?domainObjectType=${encodeURIComponent(OBJECT_TYPE)}&domainObjectRef=${encodeURIComponent(OBJECT_REF)}`,
 		);
