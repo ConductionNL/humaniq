@@ -375,6 +375,27 @@ class LeaveBalanceProjectionService implements LeaveBalanceProjectionServiceInte
 	 * @return bool Whether a write was issued.
 	 */
 	private function writeAllocation(array $balance, array $figures): bool {
+		if ($this->figuresChanged(balance: $balance, figures: $figures) === false) {
+			// Idempotent: an unchanged projection issues no write, so a replayed
+			// event cannot churn the object store or its audit trail.
+			return false;
+		}
+
+		$payload = array_merge($balance, $figures);
+		unset($payload['@self']);
+
+		return $this->saveBalance(payload: $payload, uuid: trim((string)($balance['id'] ?? ($balance['@self']['id'] ?? ''))));
+	}//end writeAllocation()
+
+	/**
+	 * Whether any recomputed figure differs from the stored one.
+	 *
+	 * @param array<string, mixed> $balance The resolved LeaveBalance row.
+	 * @param array<string, mixed> $figures The recomputed figures.
+	 *
+	 * @return bool True when at least one figure changed.
+	 */
+	private function figuresChanged(array $balance, array $figures): bool {
 		$changed = false;
 		foreach ($figures as $field => $value) {
 			$current = $balance[$field] ?? null;
@@ -387,17 +408,18 @@ class LeaveBalanceProjectionService implements LeaveBalanceProjectionServiceInte
 			}
 		}
 
-		if ($changed === false) {
-			// Idempotent: an unchanged projection issues no write, so a replayed
-			// event cannot churn the object store or its audit trail.
-			return false;
-		}
+		return $changed;
+	}//end figuresChanged()
 
-		$payload = array_merge($balance, $figures);
-		unset($payload['@self']);
-
-		$uuid = trim((string)($balance['id'] ?? ($balance['@self']['id'] ?? '')));
-
+	/**
+	 * Save a LeaveBalance payload, logging and swallowing a failed write.
+	 *
+	 * @param array<string, mixed> $payload The balance with its new figures.
+	 * @param string $uuid The balance id, empty for none.
+	 *
+	 * @return bool Whether the write succeeded.
+	 */
+	private function saveBalance(array $payload, string $uuid): bool {
 		try {
 			$this->objectService()->saveObject(
 				object: $payload,
@@ -416,7 +438,7 @@ class LeaveBalanceProjectionService implements LeaveBalanceProjectionServiceInte
 		}
 
 		return true;
-	}//end writeAllocation()
+	}//end saveBalance()
 
 	/**
 	 * Load every row of one schema.
