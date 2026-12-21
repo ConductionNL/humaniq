@@ -675,35 +675,13 @@ class HrDocumentService implements HrDocumentServiceInterface {
 			return ['status' => 'failed', 'message' => 'Geen employeeId opgegeven; genereren is geweigerd.', 'document' => null];
 		}
 
-		$active = null;
-		if (in_array($request->documentType, self::NEVER_DEDUPLICATED, true) === false) {
-			$active = $this->activeDocumentFor($request);
-		}
-
-		if ($active !== null) {
-			if ((string)($active['status'] ?? '') === 'generated') {
-				return ['status' => 'already-generated', 'message' => 'Er bestaat al een gegenereerd document; geen nieuwe poging nodig.', 'document' => $active];
-			}
-
-			// Stale pending -- supersede, then fall through to a fresh attempt (design.md D6).
-			$this->saveGeneratedDocument(
-				$active,
-				['status' => 'failed', 'errorMessage' => 'Verlopen pending-poging vervangen door een nieuwe poging.']
-			);
+		$existing = $this->reuseOrSupersede($request);
+		if ($existing !== null) {
+			return $existing;
 		}
 
 		if ($this->docudeskAvailable() === false) {
-			$doc = $this->createGeneratedDocument(
-				array_merge(
-					$request->documentFields(),
-					[
-						'status' => 'skipped-no-docudesk',
-						'errorMessage' => 'Docudesk is niet geïnstalleerd of de renderer kon niet worden geladen; deze poging kan later opnieuw worden uitgevoerd.',
-					]
-				)
-			);
-
-			return ['status' => 'skipped-no-docudesk', 'message' => (string)$doc['errorMessage'], 'document' => $doc];
+			return $this->skippedNoDocudesk($request);
 		}
 
 		$selected = $this->selectTemplate($request->documentType);
@@ -716,6 +694,61 @@ class HrDocumentService implements HrDocumentServiceInterface {
 
 		return $this->renderAndStore($request, ['doc' => $doc, 'templateId' => $selected['templateId']]);
 	}//end runGeneration()
+
+	/**
+	 * Reuse the already generated document of the request, or supersede a stale pending attempt.
+	 *
+	 * @param HrDocumentRequest $request The normalised request.
+	 *
+	 * @return array{status: string, message: string, document: array<string, mixed>|null}|null The already-generated outcome, or null to carry on with a fresh attempt.
+	 *
+	 * @spec openspec/specs/humaniq-docudesk-documents/spec.md#REQ-HDD-012
+	 */
+	private function reuseOrSupersede(HrDocumentRequest $request): array|null {
+		if (in_array($request->documentType, self::NEVER_DEDUPLICATED, true) === true) {
+			return null;
+		}
+
+		$active = $this->activeDocumentFor($request);
+		if ($active === null) {
+			return null;
+		}
+
+		if ((string)($active['status'] ?? '') === 'generated') {
+			return ['status' => 'already-generated', 'message' => 'Er bestaat al een gegenereerd document; geen nieuwe poging nodig.', 'document' => $active];
+		}
+
+		// Stale pending -- supersede, then fall through to a fresh attempt (design.md D6).
+		$this->saveGeneratedDocument(
+			$active,
+			['status' => 'failed', 'errorMessage' => 'Verlopen pending-poging vervangen door een nieuwe poging.']
+		);
+
+		return null;
+	}//end reuseOrSupersede()
+
+	/**
+	 * Record the attempt as skipped because docudesk is not available.
+	 *
+	 * @param HrDocumentRequest $request The normalised request.
+	 *
+	 * @return array{status: string, message: string, document: array<string, mixed>|null}
+	 *
+	 * @spec openspec/specs/humaniq-docudesk-documents/spec.md#REQ-HDD-012
+	 */
+	private function skippedNoDocudesk(HrDocumentRequest $request): array {
+		$doc = $this->createGeneratedDocument(
+			array_merge(
+				$request->documentFields(),
+				[
+					'status' => 'skipped-no-docudesk',
+					'errorMessage' => 'Docudesk is niet geïnstalleerd of de renderer kon niet worden geladen; deze poging kan later opnieuw worden uitgevoerd.',
+				]
+			)
+		);
+
+		return ['status' => 'skipped-no-docudesk', 'message' => (string)$doc['errorMessage'], 'document' => $doc];
+	}//end skippedNoDocudesk()
 
 	/**
 	 * Render a pending GeneratedDocument through docudesk and store the PDF on it.
