@@ -374,6 +374,39 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 		$runId = (string)($run['id'] ?? $run['@self']['id'] ?? '');
 		$journalNumber = $this->journalNumber($run);
 		$claim = $this->records()->create(['payrollRunId' => $runId, 'period' => trim((string)($run['period'] ?? '')), 'status' => 'pending', 'journalNumber' => $journalNumber]);
+		$withdrawn = $this->contestClaim(claim: $claim, runId: $runId, journalNumber: $journalNumber);
+		if ($withdrawn !== null) {
+			return $withdrawn;
+		}
+
+		try {
+			$journalEntryId = $this->createOrAdoptJournalEntry($run, $built['lines']);
+		} catch (\Throwable $e) {
+			$glPost = $this->records()->save($claim, ['status' => 'failed', 'errorMessage' => 'Aanmaken van de shillinq JournalEntry is mislukt: ' . $e->getMessage()]);
+			$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'error', message: 'Shillinq refused the journal entry: ' . $e->getMessage());
+			return $this->outcome($runId, 'failed', (string)$glPost['errorMessage'], $glPost);
+		}
+
+		$glPost = $this->records()->save($claim, ['status' => 'posted', 'journalEntryId' => $journalEntryId, 'postedAt' => gmdate('Y-m-d\TH:i:s\Z'), 'lines' => $built['lines']]);
+		$this->applySuccessToRun($run, (float)$built['glExpensePosted'], (float)$built['glLiabilityPosted']);
+
+		$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'configured', message: 'Shillinq took journal entry ' . $journalNumber . '.');
+		return $this->outcome($runId, 'posted', 'Geboekt als shillinq journaalpost ' . $journalNumber . '.', $glPost, $journalEntryId);
+	}//end postUnderClaim()
+
+	/**
+	 * Replace stale same-number claims and withdraw this claim when it finds
+	 * a rival, or when the records cannot be read.
+	 *
+	 * @param array<string, mixed> $claim         The pending record this process created.
+	 * @param string               $runId         The PayrollRun id.
+	 * @param string               $journalNumber The journal number.
+	 *
+	 * @return array<string, mixed>|null The withdrawn outcome, null when the claim stands.
+	 *
+	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-007
+	 */
+	private function contestClaim(array $claim, string $runId, string $journalNumber): array|null {
 		$claims = new PendingClaims(self::ACTIVE_STATUSES);
 		try {
 			$records = $this->records()->where('journalNumber', $journalNumber);
@@ -393,20 +426,8 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 			return $this->outcome($runId, 'pending', $message, $withdrawn);
 		}
 
-		try {
-			$journalEntryId = $this->createOrAdoptJournalEntry($run, $built['lines']);
-		} catch (\Throwable $e) {
-			$glPost = $this->records()->save($claim, ['status' => 'failed', 'errorMessage' => 'Aanmaken van de shillinq JournalEntry is mislukt: ' . $e->getMessage()]);
-			$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'error', message: 'Shillinq refused the journal entry: ' . $e->getMessage());
-			return $this->outcome($runId, 'failed', (string)$glPost['errorMessage'], $glPost);
-		}
-
-		$glPost = $this->records()->save($claim, ['status' => 'posted', 'journalEntryId' => $journalEntryId, 'postedAt' => gmdate('Y-m-d\TH:i:s\Z'), 'lines' => $built['lines']]);
-		$this->applySuccessToRun($run, (float)$built['glExpensePosted'], (float)$built['glLiabilityPosted']);
-
-		$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'configured', message: 'Shillinq took journal entry ' . $journalNumber . '.');
-		return $this->outcome($runId, 'posted', 'Geboekt als shillinq journaalpost ' . $journalNumber . '.', $glPost, $journalEntryId);
-	}//end postUnderClaim()
+		return null;
+	}//end contestClaim()
 
 	/**
 	 * Build the balanced 4-line journal from a run's totals (design.md D2), pure
