@@ -14,6 +14,7 @@
  * @e2e humaniq-timesheet-approval::an-invalid-transition-is-refused
  * @e2e humaniq-timesheet-approval::a-manager-approves-another-employees-timesheet
  * @e2e humaniq-timesheet-approval::a-rejected-timesheet-can-be-corrected-and-re-submitted
+ * @e2e humaniq-timesheet-approval::rejecting-prompts-for-and-records-the-reason
  */
 
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
@@ -31,6 +32,8 @@ const RUN_ID = randomUUID().slice(0, 6);
 /** The labels the page gives each lifecycle edge (src/manifest.d/hr-timesheet.json). */
 const SUBMIT = "Submit";
 const APPROVE = "Approve";
+const REJECT = "Reject";
+const REASON = `Uren komen niet overeen met aanwezigheid ${RUN_ID}`;
 
 /** Read an object's id out of either payload shape OpenRegister returns. */
 function idOf(row: Record<string, unknown> | undefined): string {
@@ -195,15 +198,27 @@ test.describe.serial("a timesheet on its detail page", () => {
 		expect(String(row.approvedAt ?? "")).not.toBe("");
 	});
 
+	// @e2e humaniq-timesheet-approval::rejecting-prompts-for-and-records-the-reason
 	// @e2e humaniq-timesheet-approval::a-rejected-timesheet-can-be-corrected-and-re-submitted
-	test("Reject sends a submitted timesheet back, and Submit again clears the rejection", async ({ page }) => {
+	test("Reject asks for a reason and stores it, and Submit again clears the rejection", async ({ page }) => {
 		const id = await draft();
 		const sent = await api.post(`${OR_API}/${id}/transition`, { data: { action: "submit" } });
 		expect(sent.ok(), `submit must land: ${await sent.text()}`).toBeTruthy();
 
 		await page.goto(`/index.php/apps/humaniq/timesheets/${id}`);
 		await expect(await reveal(page)).toContainText(/submitted|Submitted/i, { timeout: 30_000 });
-		await press(page, id, "Reject", "rejected", /rejected|Rejected/i);
+
+		// Reject opens a dialog that asks for the reason; nothing moves until it is given.
+		const items = await actionsMenu(page);
+		await items.filter({ hasText: new RegExp(`^\\s*${REJECT}\\s*$`) }).click();
+		const dialog = page.getByRole("dialog").filter({ hasText: "Rejection reason" });
+		await expect(dialog).toBeVisible();
+		expect(await storedStatus(id)).toBe("submitted");
+		await dialog.getByRole("textbox").fill(REASON);
+		await dialog.getByRole("button", { name: REJECT }).click();
+		await expect.poll(() => storedStatus(id), { timeout: 20_000 }).toBe("rejected");
+		expect(String((await stored(id)).rejectionReason ?? "")).toBe(REASON);
+		await expect(await reveal(page)).toContainText(/rejected|Rejected/i, { timeout: 20_000 });
 
 		// The employee corrects the bookings and submits again: the page offers Submit and the engine moves it.
 		await press(page, id, SUBMIT, "submitted", /submitted|Submitted/i);
