@@ -68,6 +68,27 @@ class LeaveImportApprovalRepairTest extends TestCase {
 		$this->assertFalse(LeaveImportApprovalRepair::isImportStamp(array_merge(self::stamped(), ['approvedAt' => null]), 'admin'));
 	}
 
+	public function testTheDecisionTimeMatchesApprovedAtWhateverItsFormat(): void {
+		$stored = array_merge(self::stamped(), ['approvedAt' => '2026-12-22T14:31:46Z']);
+		$stored['decisions'][0]['at'] = '2026-12-22T14:31:46+00:00';
+		$this->assertTrue(LeaveImportApprovalRepair::isImportStamp($stored, 'admin'), 'Z against +00:00');
+
+		$swapped = array_merge(self::stamped(), ['approvedAt' => '2026-12-22T14:31:46+00:00']);
+		$swapped['decisions'][0]['at'] = '2026-12-22T14:31:46Z';
+		$this->assertTrue(LeaveImportApprovalRepair::isImportStamp($swapped, 'admin'), '+00:00 against Z');
+
+		$this->assertSame([], LeaveImportApprovalRepair::cleared($stored, 'admin')['decisions'], 'the stamped decision is the one removed');
+	}
+
+	public function testSameSecondComparesInstantsNotStrings(): void {
+		$this->assertTrue(LeaveImportApprovalRepair::sameSecond('2026-12-22T14:31:46Z', '2026-12-22T15:31:46+01:00'));
+		$this->assertTrue(LeaveImportApprovalRepair::sameSecond('2026-12-22T14:31:46.400Z', '2026-12-22T14:31:46+00:00'), 'second precision');
+		$this->assertFalse(LeaveImportApprovalRepair::sameSecond('2026-12-22T14:31:46Z', '2026-12-22T14:31:47Z'));
+		$this->assertFalse(LeaveImportApprovalRepair::sameSecond(null, null), 'no time is no match');
+		$this->assertFalse(LeaveImportApprovalRepair::sameSecond('', '2026-12-22T14:31:46Z'));
+		$this->assertFalse(LeaveImportApprovalRepair::sameSecond('not a time', 'not a time'));
+	}
+
 	public function testClearingKeepsOtherDecisions(): void {
 		$earlier = ['step' => 'manager', 'decision' => 'rejected', 'by' => 'manager0', 'at' => '2026-11-01T08:00:00Z', 'remark' => 'x'];
 		$row = self::stamped();
