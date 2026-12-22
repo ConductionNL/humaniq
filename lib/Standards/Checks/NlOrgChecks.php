@@ -129,20 +129,30 @@ final class NlOrgChecks implements CheckProvider, ProvidesTables {
 	public static function tables(): array {
 		return [
 			'OrgAssignment' => [
-				'nl-org-assignment-consistency' => [
-					'derive' => static fn (array $o, array $c): array => self::placementInputs(o: $o, c: $c),
-					'table' => self::satisfiedTable(
-						[['name' => 'endsBeforeStart', 'type' => 'boolean'], ['name' => 'active', 'type' => 'boolean'], ['name' => 'inActiveUnit', 'type' => 'boolean']],
-						[
-							['id' => 'ends-before-start', 'inputEntries' => ['true', '-', '-'], 'outputEntries' => [false]],
-							['id' => 'active-outside-an-active-unit', 'inputEntries' => ['false', 'true', 'false'], 'outputEntries' => [false]],
-						]
-					),
-				],
+				'nl-org-assignment-consistency' => self::nlOrgAssignmentConsistencyRule(),
 			],
 		];
 
 	}//end tables()
+
+	/**
+	 * The nl-org-assignment-consistency rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlOrgAssignmentConsistencyRule(): array {
+		return [
+			'derive' => static fn (array $o, array $c): array => self::placementInputs(o: $o, c: $c),
+			'table' => self::satisfiedTable(
+				[['name' => 'endsBeforeStart', 'type' => 'boolean'], ['name' => 'active', 'type' => 'boolean'], ['name' => 'inActiveUnit', 'type' => 'boolean']],
+				[
+					['id' => 'ends-before-start', 'inputEntries' => ['true', '-', '-'], 'outputEntries' => [false]],
+					['id' => 'active-outside-an-active-unit', 'inputEntries' => ['false', 'true', 'false'], 'outputEntries' => [false]],
+				]
+			),
+		];
+
+	}//end nlOrgAssignmentConsistencyRule()
 
 	/**
 	 * The placement table's inputs: whether the end date (when given) lies

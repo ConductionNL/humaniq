@@ -101,26 +101,46 @@ final class NlFlexContractChecks implements CheckProvider, ProvidesTables {
 	public static function tables(): array {
 		return [
 			'EmploymentContract' => [
-				'nl-signaal-ketenregeling' => [
-					'derive' => static fn (array $contract, array $context): array => self::chainInputs($contract, $context),
-					'table' => self::satisfiedTable(
-						[['name' => 'live', 'type' => 'boolean'], ['name' => 'position', 'type' => 'number'], ['name' => 'permanentWithinWindow', 'type' => 'boolean']],
-						[
-							['id' => 'chain-at-maximum', 'inputEntries' => ['true', '>= ' . ContractChainService::MAX_CONTRACTS, '-'], 'outputEntries' => [false]],
-							['id' => 'chain-turns-permanent-soon', 'inputEntries' => ['true', '>= 1', 'true'], 'outputEntries' => [false]],
-						]
-					),
-				],
-				'nl-signaal-oproep-vaste-uren' => [
-					'derive' => static fn (array $contract): ?array => self::onCallOfferInputs($contract),
-					'table' => self::satisfiedTable(
-						[['name' => 'onCall', 'type' => 'boolean'], ['name' => 'ended', 'type' => 'boolean'], ['name' => 'offerDue', 'type' => 'boolean'], ['name' => 'offerRecorded', 'type' => 'boolean']],
-						[['id' => 'on-call-offer-missing', 'inputEntries' => ['true', 'false', 'true', 'false'], 'outputEntries' => [false]]]
-					),
-				],
+				'nl-signaal-ketenregeling' => self::nlSignaalKetenregelingRule(),
+				'nl-signaal-oproep-vaste-uren' => self::nlSignaalOproepVasteUrenRule(),
 			],
 		];
 	}//end tables()
+
+	/**
+	 * The nl-signaal-ketenregeling rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlSignaalKetenregelingRule(): array {
+		return [
+			'derive' => static fn (array $contract, array $context): array => self::chainInputs($contract, $context),
+			'table' => self::satisfiedTable(
+				[['name' => 'live', 'type' => 'boolean'], ['name' => 'position', 'type' => 'number'], ['name' => 'permanentWithinWindow', 'type' => 'boolean']],
+				[
+					['id' => 'chain-at-maximum', 'inputEntries' => ['true', '>= ' . ContractChainService::MAX_CONTRACTS, '-'], 'outputEntries' => [false]],
+					['id' => 'chain-turns-permanent-soon', 'inputEntries' => ['true', '>= 1', 'true'], 'outputEntries' => [false]],
+				]
+			),
+		];
+
+	}//end nlSignaalKetenregelingRule()
+
+	/**
+	 * The nl-signaal-oproep-vaste-uren rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlSignaalOproepVasteUrenRule(): array {
+		return [
+			'derive' => static fn (array $contract): ?array => self::onCallOfferInputs($contract),
+			'table' => self::satisfiedTable(
+				[['name' => 'onCall', 'type' => 'boolean'], ['name' => 'ended', 'type' => 'boolean'], ['name' => 'offerDue', 'type' => 'boolean'], ['name' => 'offerRecorded', 'type' => 'boolean']],
+				[['id' => 'on-call-offer-missing', 'inputEntries' => ['true', 'false', 'true', 'false'], 'outputEntries' => [false]]]
+			),
+		];
+
+	}//end nlSignaalOproepVasteUrenRule()
 
 	/**
 	 * {@inheritDoc}

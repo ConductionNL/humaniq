@@ -162,21 +162,13 @@ class PensionMessageService {
 		['scheme' => $scheme, 'period' => $period] = $filing;
 		$employeeId = (string)($slip['employeeId'] ?? '');
 		$employee = ($this->gateway->findObjectData($employeeId, 'Employee') ?? []);
-		$name = trim((string)($employee['firstName'] ?? '') . ' ' . (string)($employee['lastName'] ?? ''));
-		if ($name === '') {
-			$name = $employeeId;
-		}
-
 		$contract = $this->contractOf(employeeId: $employeeId, period: $period);
-		if ($contract === []) {
-			return ['finding' => self::forEmployee(finding: self::finding(kind: 'no-contract', problem: $name . ' heeft geen arbeidsovereenkomst in deze periode, dus de deeltijdfactor ontbreekt.'), employeeId: $employeeId)];
+		$finding = self::contractFinding(contract: $contract, name: self::displayName(employee: $employee, employeeId: $employeeId), employeeId: $employeeId);
+		if ($finding !== null) {
+			return ['finding' => $finding];
 		}
 
-		$hours = ($contract['hoursPerWeek'] ?? null);
-		if (is_numeric($hours) === false || (float)$hours <= 0.0) {
-			return ['finding' => self::forEmployee(finding: self::finding(kind: 'no-part-time-factor', problem: $name . ' heeft een arbeidsovereenkomst zonder uren per week, dus de deeltijdfactor ontbreekt.'), employeeId: $employeeId)];
-		}
-
+		$hours = $contract['hoursPerWeek'];
 		$figures = PensionBase::of(
 			earnings: ['wage' => (float)($slip['grossPay'] ?? 0), 'hoursPerWeek' => (float)$hours, 'fullTimeHoursWeek' => $this->fullTimeHoursWeek],
 			scheme: $scheme
@@ -192,6 +184,43 @@ class PensionMessageService {
 			$figures
 		);
 	}//end line()
+
+	/**
+	 * The employee's full name, or the employee id when no name is stored.
+	 *
+	 * @param array<string, mixed> $employee   The employee object data.
+	 * @param string               $employeeId The employee id.
+	 *
+	 * @return string
+	 */
+	private static function displayName(array $employee, string $employeeId): string {
+		$name = trim((string)($employee['firstName'] ?? '') . ' ' . (string)($employee['lastName'] ?? ''));
+
+		return ($name === '') ? $employeeId : $name;
+	}//end displayName()
+
+	/**
+	 * The finding when the period's contract gives no part-time factor: no
+	 * contract at all, or one without positive hours per week.
+	 *
+	 * @param array<string, mixed> $contract   The contract in the period, or [] when none.
+	 * @param string               $name       The employee's display name.
+	 * @param string               $employeeId The employee id.
+	 *
+	 * @return array<string, mixed>|null The finding, or null when the contract has a part-time factor.
+	 */
+	private static function contractFinding(array $contract, string $name, string $employeeId): ?array {
+		if ($contract === []) {
+			return self::forEmployee(finding: self::finding(kind: 'no-contract', problem: $name . ' heeft geen arbeidsovereenkomst in deze periode, dus de deeltijdfactor ontbreekt.'), employeeId: $employeeId);
+		}
+
+		$hours = ($contract['hoursPerWeek'] ?? null);
+		if (is_numeric($hours) === false || (float)$hours <= 0.0) {
+			return self::forEmployee(finding: self::finding(kind: 'no-part-time-factor', problem: $name . ' heeft een arbeidsovereenkomst zonder uren per week, dus de deeltijdfactor ontbreekt.'), employeeId: $employeeId);
+		}
+
+		return null;
+	}//end contractFinding()
 
 	/**
 	 * The fund's scheme for the administration that applies in the period;

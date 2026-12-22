@@ -96,24 +96,34 @@ final class NlSinglePersonChecks implements CheckProvider, ProvidesTables {
 	public static function tables(): array {
 		return [
 			'Administration' => [
-				'nl-single-person-mode-employee-count' => [
-					'derive' => static fn (array $object, array $context): ?array => self::employeeCountInputs($object, $context),
-					'table' => self::satisfiedTable(
-						[
-							['name' => 'singlePersonMode', 'type' => 'boolean'],
-							['name' => 'activeEmployees', 'type' => 'number'],
-							['name' => 'soleEmployeeIsDga', 'type' => 'boolean'],
-						],
-						[
-							['id' => 'not-exactly-one-employee', 'inputEntries' => ['true', '!= 1', '-'], 'outputEntries' => [false]],
-							['id' => 'sole-employee-not-dga', 'inputEntries' => ['true', '-', 'false'], 'outputEntries' => [false]],
-						]
-					),
-				],
+				'nl-single-person-mode-employee-count' => self::nlSinglePersonModeEmployeeCountRule(),
 			],
 		];
 
 	}//end tables()
+
+	/**
+	 * The nl-single-person-mode-employee-count rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlSinglePersonModeEmployeeCountRule(): array {
+		return [
+			'derive' => static fn (array $object, array $context): ?array => self::employeeCountInputs($object, $context),
+			'table' => self::satisfiedTable(
+				[
+					['name' => 'singlePersonMode', 'type' => 'boolean'],
+					['name' => 'activeEmployees', 'type' => 'number'],
+					['name' => 'soleEmployeeIsDga', 'type' => 'boolean'],
+				],
+				[
+					['id' => 'not-exactly-one-employee', 'inputEntries' => ['true', '!= 1', '-'], 'outputEntries' => [false]],
+					['id' => 'sole-employee-not-dga', 'inputEntries' => ['true', '-', 'false'], 'outputEntries' => [false]],
+				]
+			),
+		];
+
+	}//end nlSinglePersonModeEmployeeCountRule()
 
 	/**
 	 * {@inheritDoc}

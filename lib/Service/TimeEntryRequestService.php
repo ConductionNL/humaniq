@@ -395,15 +395,40 @@ class TimeEntryRequestService {
 	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-010
 	 */
 	private function validBooking(array $request): array {
-		$user = $this->text(value: ($request['user'] ?? $request['employeeId'] ?? null));
-		$date = $this->text(value: ($request['date'] ?? null));
-		$hours = ($request['hours'] ?? null);
-		$type = $this->text(value: ($request['domainObjectType'] ?? null));
-		$ref = $this->text(value: ($request['domainObjectRef'] ?? null));
-		$origin = ($this->text(value: ($request['origin'] ?? null)) ?? self::ORIGINS[0]);
+		$booking = [
+			'user' => $this->text(value: ($request['user'] ?? $request['employeeId'] ?? null)),
+			'date' => $this->text(value: ($request['date'] ?? null)),
+			'hours' => ($request['hours'] ?? null),
+			'description' => $this->text(value: ($request['description'] ?? null)),
+			'origin' => ($this->text(value: ($request['origin'] ?? null)) ?? self::ORIGINS[0]),
+			'domainObjectType' => $this->text(value: ($request['domainObjectType'] ?? null)),
+			'domainObjectRef' => $this->text(value: ($request['domainObjectRef'] ?? null)),
+		];
 
-		$reason = match (true) {
-			$user === null => 'Geef de gebruiker van de uren mee.',
+		$reason = self::invalidReason(booking: $booking);
+		if ($reason !== null) {
+			return ['reason' => $reason];
+		}
+
+		$booking['hours'] = round((float)$booking['hours'], 4);
+
+		return $booking;
+	}//end validBooking()
+
+	/**
+	 * What is wrong with a booking, in the words shown to the caller.
+	 *
+	 * @param array<string, mixed> $booking The booking with its hours still as given.
+	 *
+	 * @return string|null The reason, or null when the booking is valid.
+	 *
+	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-010
+	 */
+	private static function invalidReason(array $booking): ?string {
+		['date' => $date, 'hours' => $hours, 'origin' => $origin, 'domainObjectType' => $type, 'domainObjectRef' => $ref] = $booking;
+
+		return match (true) {
+			$booking['user'] === null => 'Geef de gebruiker van de uren mee.',
 			(new TimeEntryRequestExtras())->isDay(date: $date) === false => 'Geef de dag als JJJJ-MM-DD.',
 			is_numeric($hours) === false || (float)$hours <= 0.0 || (float)$hours > self::MAX_HOURS => 'Geef meer dan 0 en hoogstens 24 uur.',
 			($type === null) !== ($ref === null) => 'Geef het type en de verwijzing van het object samen, of geen van beide.',
@@ -411,20 +436,7 @@ class TimeEntryRequestService {
 			in_array($origin, self::ORIGINS, true) === false => 'De herkomst is import of migration.',
 			default => null,
 		};
-		if ($reason !== null) {
-			return ['reason' => $reason];
-		}
-
-		return [
-			'user' => $user,
-			'date' => $date,
-			'hours' => round((float)$hours, 4),
-			'description' => $this->text(value: ($request['description'] ?? null)),
-			'origin' => $origin,
-			'domainObjectType' => $type,
-			'domainObjectRef' => $ref,
-		];
-	}//end validBooking()
+	}//end invalidReason()
 
 	/**
 	 * Whether the signed-in caller may book hours for the user.

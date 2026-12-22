@@ -131,12 +131,7 @@ class TimesheetWeekService {
 	public function compose(array $timesheet, array $records): array {
 		$period = trim((string)($timesheet['period'] ?? ''));
 		$range = self::periodRange(period: $period);
-		$entryKind = new EntryKind(kinds: ($records['kinds'] ?? []));
-
-		$lines = [];
-		foreach (($records['entries'] ?? []) as $entry) {
-			$lines[] = $this->entryLine(entry: $entry, entryKind: $entryKind);
-		}
+		$lines = $this->entryLines(records: $records);
 
 		$contract = [];
 		if ($range !== null) {
@@ -161,6 +156,24 @@ class TimesheetWeekService {
 			'totals' => $this->totalsOf(lines: $lines, contract: $contract),
 		];
 	}//end compose()
+
+	/**
+	 * One line per time entry of the timesheet.
+	 *
+	 * @param array<string, mixed> $records The records, with `entries` (TimeEntry) and `kinds` (kind by activity code).
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private function entryLines(array $records): array {
+		$entryKind = new EntryKind(kinds: ($records['kinds'] ?? []));
+
+		$lines = [];
+		foreach (($records['entries'] ?? []) as $entry) {
+			$lines[] = $this->entryLine(entry: $entry, entryKind: $entryKind);
+		}
+
+		return $lines;
+	}//end entryLines()
 
 	/**
 	 * The first and last day a period covers, or null when it is not a period.

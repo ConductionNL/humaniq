@@ -203,6 +203,24 @@ class TimeEntryRequestServiceTest extends TestCase {
 	}//end testABookingIsSavedForTheUsersEmployee()
 
 	/**
+	 * Booked hours are stored rounded to four decimals.
+	 *
+	 * @return void
+	 */
+	public function testBookedHoursAreRoundedToFourDecimals(): void {
+		$this->people->method('findEmployeeByUserId')->with('alice')->willReturn(['id' => 'emp-1']);
+		$this->store->method('findFiltered')->willReturn([]);
+		$this->store->expects($this->once())->method('save')
+			->with($this->callback(static fn (array $data): bool => $data['hours'] === 1.3333), 'TimeEntry')
+			->willReturn($this->entity(['id' => 'te-1', 'date' => '2026-11-20', 'hours' => 1.3333, 'userId' => 'alice']));
+
+		$event = $this->booking(['hours' => '1.333333']);
+		$this->service->book($event);
+
+		$this->assertNull($event->getRefusal());
+	}
+
+	/**
 	 * A booking without an object is saved without one, and a migration keeps
 	 * its origin.
 	 *

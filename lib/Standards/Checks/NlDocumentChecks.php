@@ -98,34 +98,54 @@ final class NlDocumentChecks implements CheckProvider, ProvidesTables {
 	public static function tables(): array {
 		return [
 			'EmploymentContract' => [
-				'nl-contract-schriftelijk' => [
-					'derive' => static fn (array $o, array $context): ?array => self::documentInputs(
-						$o,
-						(array)($context['documents']['generatedArbeidsovereenkomstByContract'] ?? []),
-						['permanentWritten' => ((string)($o['type'] ?? '') === 'permanent' && ($o['writtenContract'] ?? false) === true)]
-					),
-					'table' => self::satisfiedTable(
-						[['name' => 'permanentWritten', 'type' => 'boolean'], ['name' => 'documented', 'type' => 'boolean']],
-						[['id' => 'written-permanent-without-document', 'inputEntries' => ['true', 'false'], 'outputEntries' => [false]]]
-					),
-				],
+				'nl-contract-schriftelijk' => self::nlContractSchriftelijkRule(),
 			],
 			'Payslip' => [
-				'nl-loonstrook-verplicht' => [
-					'derive' => static fn (array $o, array $context): ?array => self::documentInputs(
-						$o,
-						(array)($context['documents']['generatedLoonstrookByPayslip'] ?? []),
-						[]
-					),
-					'table' => self::satisfiedTable(
-						[['name' => 'documented', 'type' => 'boolean']],
-						[['id' => 'payslip-without-loonstrook', 'inputEntries' => ['false'], 'outputEntries' => [false]]]
-					),
-				],
+				'nl-loonstrook-verplicht' => self::nlLoonstrookVerplichtRule(),
 			],
 		];
 
 	}//end tables()
+
+	/**
+	 * The nl-contract-schriftelijk rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlContractSchriftelijkRule(): array {
+		return [
+			'derive' => static fn (array $o, array $context): ?array => self::documentInputs(
+				$o,
+				(array)($context['documents']['generatedArbeidsovereenkomstByContract'] ?? []),
+				['permanentWritten' => ((string)($o['type'] ?? '') === 'permanent' && ($o['writtenContract'] ?? false) === true)]
+			),
+			'table' => self::satisfiedTable(
+				[['name' => 'permanentWritten', 'type' => 'boolean'], ['name' => 'documented', 'type' => 'boolean']],
+				[['id' => 'written-permanent-without-document', 'inputEntries' => ['true', 'false'], 'outputEntries' => [false]]]
+			),
+		];
+
+	}//end nlContractSchriftelijkRule()
+
+	/**
+	 * The nl-loonstrook-verplicht rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlLoonstrookVerplichtRule(): array {
+		return [
+			'derive' => static fn (array $o, array $context): ?array => self::documentInputs(
+				$o,
+				(array)($context['documents']['generatedLoonstrookByPayslip'] ?? []),
+				[]
+			),
+			'table' => self::satisfiedTable(
+				[['name' => 'documented', 'type' => 'boolean']],
+				[['id' => 'payslip-without-loonstrook', 'inputEntries' => ['false'], 'outputEntries' => [false]]]
+			),
+		];
+
+	}//end nlLoonstrookVerplichtRule()
 
 	/**
 	 * {@inheritDoc}
