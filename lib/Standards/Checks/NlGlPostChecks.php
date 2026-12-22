@@ -95,34 +95,44 @@ final class NlGlPostChecks implements CheckProvider, ProvidesTables {
 	public static function tables(): array {
 		return [
 			'PayrollGLPost' => [
-				'nl-glpost-idempotent-per-run' => [
-					'derive' => static fn (array $o, array $context): array => [
-						'status' => (string)($o['status'] ?? ''),
-						'activeCount' => (int)($context['glpost']['activeCountByRun'][(string)($o['payrollRunId'] ?? '')] ?? 0),
-						'journalEntryRecorded' => self::present($o, 'journalEntryId'),
-						'postedAtRecorded' => self::present($o, 'postedAt'),
-						'linesBalance' => self::linesBalance($o['lines'] ?? []),
-					],
-					'table' => self::satisfiedTable(
-						[
-							['name' => 'status', 'type' => 'string'],
-							['name' => 'activeCount', 'type' => 'number'],
-							['name' => 'journalEntryRecorded', 'type' => 'boolean'],
-							['name' => 'postedAtRecorded', 'type' => 'boolean'],
-							['name' => 'linesBalance', 'type' => 'boolean'],
-						],
-						[
-							['id' => 'second-active-post', 'inputEntries' => ['in ("pending","posted")', '> 1', '-', '-', '-'], 'outputEntries' => [false]],
-							['id' => 'posted-without-journal-entry', 'inputEntries' => ['in ("posted")', '-', 'false', '-', '-'], 'outputEntries' => [false]],
-							['id' => 'posted-without-moment', 'inputEntries' => ['in ("posted")', '-', '-', 'false', '-'], 'outputEntries' => [false]],
-							['id' => 'posted-unbalanced', 'inputEntries' => ['in ("posted")', '-', '-', '-', 'false'], 'outputEntries' => [false]],
-						]
-					),
-				],
+				'nl-glpost-idempotent-per-run' => self::nlGlpostIdempotentPerRunRule(),
 			],
 		];
 
 	}//end tables()
+
+	/**
+	 * The nl-glpost-idempotent-per-run rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlGlpostIdempotentPerRunRule(): array {
+		return [
+			'derive' => static fn (array $o, array $context): array => [
+				'status' => (string)($o['status'] ?? ''),
+				'activeCount' => (int)($context['glpost']['activeCountByRun'][(string)($o['payrollRunId'] ?? '')] ?? 0),
+				'journalEntryRecorded' => self::present($o, 'journalEntryId'),
+				'postedAtRecorded' => self::present($o, 'postedAt'),
+				'linesBalance' => self::linesBalance($o['lines'] ?? []),
+			],
+			'table' => self::satisfiedTable(
+				[
+					['name' => 'status', 'type' => 'string'],
+					['name' => 'activeCount', 'type' => 'number'],
+					['name' => 'journalEntryRecorded', 'type' => 'boolean'],
+					['name' => 'postedAtRecorded', 'type' => 'boolean'],
+					['name' => 'linesBalance', 'type' => 'boolean'],
+				],
+				[
+					['id' => 'second-active-post', 'inputEntries' => ['in ("pending","posted")', '> 1', '-', '-', '-'], 'outputEntries' => [false]],
+					['id' => 'posted-without-journal-entry', 'inputEntries' => ['in ("posted")', '-', 'false', '-', '-'], 'outputEntries' => [false]],
+					['id' => 'posted-without-moment', 'inputEntries' => ['in ("posted")', '-', '-', 'false', '-'], 'outputEntries' => [false]],
+					['id' => 'posted-unbalanced', 'inputEntries' => ['in ("posted")', '-', '-', '-', 'false'], 'outputEntries' => [false]],
+				]
+			),
+		];
+
+	}//end nlGlpostIdempotentPerRunRule()
 
 	/**
 	 * {@inheritDoc}

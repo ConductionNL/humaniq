@@ -110,31 +110,41 @@ final class NlFleetChecks implements CheckProvider, ProvidesTables {
 	public static function tables(): array {
 		return [
 			'Asset' => [
-				'nl-asset-voertuig-fiscale-velden-compleet' => [
-					'derive' => static fn (array $o): array => [
-						'vehicle' => ((string)($o['category'] ?? '') === 'vehicle'),
-						'listPriceRecorded' => self::fieldRecorded($o, 'listPrice'),
-						'fuelTypeRecorded' => self::fieldRecorded($o, 'fuelType'),
-						'taxCategoryRecorded' => self::fieldRecorded($o, 'companyCarTaxCategory'),
-					],
-					'table' => self::satisfiedTable(
-						[
-							['name' => 'vehicle', 'type' => 'boolean'],
-							['name' => 'listPriceRecorded', 'type' => 'boolean'],
-							['name' => 'fuelTypeRecorded', 'type' => 'boolean'],
-							['name' => 'taxCategoryRecorded', 'type' => 'boolean'],
-						],
-						[
-							['id' => 'vehicle-without-list-price', 'inputEntries' => ['true', 'false', '-', '-'], 'outputEntries' => [false]],
-							['id' => 'vehicle-without-fuel-type', 'inputEntries' => ['true', '-', 'false', '-'], 'outputEntries' => [false]],
-							['id' => 'vehicle-without-tax-category', 'inputEntries' => ['true', '-', '-', 'false'], 'outputEntries' => [false]],
-						]
-					),
-				],
+				'nl-asset-voertuig-fiscale-velden-compleet' => self::nlAssetVoertuigFiscaleVeldenCompleetRule(),
 			],
 		];
 
 	}//end tables()
+
+	/**
+	 * The nl-asset-voertuig-fiscale-velden-compleet rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlAssetVoertuigFiscaleVeldenCompleetRule(): array {
+		return [
+			'derive' => static fn (array $o): array => [
+				'vehicle' => ((string)($o['category'] ?? '') === 'vehicle'),
+				'listPriceRecorded' => self::fieldRecorded($o, 'listPrice'),
+				'fuelTypeRecorded' => self::fieldRecorded($o, 'fuelType'),
+				'taxCategoryRecorded' => self::fieldRecorded($o, 'companyCarTaxCategory'),
+			],
+			'table' => self::satisfiedTable(
+				[
+					['name' => 'vehicle', 'type' => 'boolean'],
+					['name' => 'listPriceRecorded', 'type' => 'boolean'],
+					['name' => 'fuelTypeRecorded', 'type' => 'boolean'],
+					['name' => 'taxCategoryRecorded', 'type' => 'boolean'],
+				],
+				[
+					['id' => 'vehicle-without-list-price', 'inputEntries' => ['true', 'false', '-', '-'], 'outputEntries' => [false]],
+					['id' => 'vehicle-without-fuel-type', 'inputEntries' => ['true', '-', 'false', '-'], 'outputEntries' => [false]],
+					['id' => 'vehicle-without-tax-category', 'inputEntries' => ['true', '-', '-', 'false'], 'outputEntries' => [false]],
+				]
+			),
+		];
+
+	}//end nlAssetVoertuigFiscaleVeldenCompleetRule()
 
 	/**
 	 * {@inheritDoc}

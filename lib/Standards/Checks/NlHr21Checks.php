@@ -94,25 +94,45 @@ final class NlHr21Checks implements CheckProvider, SeedsObjects, ProvidesTables 
 	public static function tables(): array {
 		return [
 			'EmploymentContract' => [
-				'nl-hr21-schaal-consistentie' => [
-					'derive' => static fn (array $contract, array $context): ?array => self::schaalInputs($contract, $context),
-					'table' => self::satisfiedTable(
-						[['name' => 'verifiedMapping', 'type' => 'boolean'], ['name' => 'schaalMatches', 'type' => 'boolean']],
-						[['id' => 'scale-differs-from-verified-mapping', 'inputEntries' => ['true', 'false'], 'outputEntries' => [false]]]
-					),
-				],
+				'nl-hr21-schaal-consistentie' => self::nlHr21SchaalConsistentieRule(),
 				// people-job-framework-maintenance D4: a live contract on a retired function.
-				'nl-hr21-vervallen-functie' => [
-					'derive' => static fn (array $contract, array $context): array => self::vervallenInputs($contract, $context),
-					'table' => self::satisfiedTable(
-						[['name' => 'functionRetired', 'type' => 'boolean'], ['name' => 'contractLive', 'type' => 'boolean']],
-						[['id' => 'live-contract-on-retired-function', 'inputEntries' => ['true', 'true'], 'outputEntries' => [false]]]
-					),
-				],
+				'nl-hr21-vervallen-functie' => self::nlHr21VervallenFunctieRule(),
 			],
 		];
 
 	}//end tables()
+
+	/**
+	 * The nl-hr21-schaal-consistentie rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlHr21SchaalConsistentieRule(): array {
+		return [
+			'derive' => static fn (array $contract, array $context): ?array => self::schaalInputs($contract, $context),
+			'table' => self::satisfiedTable(
+				[['name' => 'verifiedMapping', 'type' => 'boolean'], ['name' => 'schaalMatches', 'type' => 'boolean']],
+				[['id' => 'scale-differs-from-verified-mapping', 'inputEntries' => ['true', 'false'], 'outputEntries' => [false]]]
+			),
+		];
+
+	}//end nlHr21SchaalConsistentieRule()
+
+	/**
+	 * The nl-hr21-vervallen-functie rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlHr21VervallenFunctieRule(): array {
+		return [
+			'derive' => static fn (array $contract, array $context): array => self::vervallenInputs($contract, $context),
+			'table' => self::satisfiedTable(
+				[['name' => 'functionRetired', 'type' => 'boolean'], ['name' => 'contractLive', 'type' => 'boolean']],
+				[['id' => 'live-contract-on-retired-function', 'inputEntries' => ['true', 'true'], 'outputEntries' => [false]]]
+			),
+		];
+
+	}//end nlHr21VervallenFunctieRule()
 
 	/**
 	 * {@inheritDoc}

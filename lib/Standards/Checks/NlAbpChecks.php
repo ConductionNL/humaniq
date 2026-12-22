@@ -100,22 +100,32 @@ final class NlAbpChecks implements CheckProvider, ProvidesTables {
 	public static function tables(): array {
 		return [
 			'PayrollRun' => [
-				'nl-abp-fund-required' => [
-					'derive' => static fn (array $run, array $c): ?array => self::abpInputs($run, $c),
-					'table' => self::satisfiedTable(
-						[
-							['name' => 'nl', 'type' => 'boolean'],
-							['name' => 'status', 'type' => 'string'],
-							['name' => 'abpPlichtig', 'type' => 'boolean'],
-							['name' => 'abpFiled', 'type' => 'boolean'],
-						],
-						[['id' => 'plichtig-run-without-abp-filing', 'inputEntries' => ['true', 'in ("approved","posted","paid")', 'true', 'false'], 'outputEntries' => [false]]]
-					),
-				],
+				'nl-abp-fund-required' => self::nlAbpFundRequiredRule(),
 			],
 		];
 
 	}//end tables()
+
+	/**
+	 * The nl-abp-fund-required rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlAbpFundRequiredRule(): array {
+		return [
+			'derive' => static fn (array $run, array $c): ?array => self::abpInputs($run, $c),
+			'table' => self::satisfiedTable(
+				[
+					['name' => 'nl', 'type' => 'boolean'],
+					['name' => 'status', 'type' => 'string'],
+					['name' => 'abpPlichtig', 'type' => 'boolean'],
+					['name' => 'abpFiled', 'type' => 'boolean'],
+				],
+				[['id' => 'plichtig-run-without-abp-filing', 'inputEntries' => ['true', 'in ("approved","posted","paid")', 'true', 'false'], 'outputEntries' => [false]]]
+			),
+		];
+
+	}//end nlAbpFundRequiredRule()
 
 	/**
 	 * {@inheritDoc}

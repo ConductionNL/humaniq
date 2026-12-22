@@ -106,29 +106,49 @@ final class NlAtsChecks implements CheckProvider, ProvidesTables {
 			'job-application' => [
 				// AVG art. 5 lid 1 sub e; AP richtlijn sollicitatiegegevens — the
 				// retention clock derivation must be correct on a rejected application.
-				'nl-ats-retentie-derivatie' => [
-					'derive' => static fn (array $o): array => self::derivatieInputs($o),
-					'table' => self::satisfiedTable(
-						[['name' => 'rejected', 'type' => 'boolean'], ['name' => 'datesReadable', 'type' => 'boolean'], ['name' => 'clockMatches', 'type' => 'boolean']],
-						[
-							['id' => 'rejected-without-dates', 'inputEntries' => ['true', 'false', '-'], 'outputEntries' => [false]],
-							['id' => 'rejected-with-wrong-clock', 'inputEntries' => ['true', '-', 'false'], 'outputEntries' => [false]],
-						]
-					),
-				],
+				'nl-ats-retentie-derivatie' => self::nlAtsRetentieDerivatieRule(),
 				// AVG art. 5 lid 1 sub e; AP richtlijn sollicitatiegegevens — an
 				// application past its retention clock must no longer exist un-anonymised.
-				'nl-ats-retentie-verlopen' => [
-					'derive' => static fn (array $o): ?array => self::verlopenInputs($o),
-					'table' => self::satisfiedTable(
-						[['name' => 'expired', 'type' => 'boolean']],
-						[['id' => 'held-past-expiry', 'inputEntries' => ['true'], 'outputEntries' => [false]]]
-					),
-				],
+				'nl-ats-retentie-verlopen' => self::nlAtsRetentieVerlopenRule(),
 			],
 		];
 
 	}//end tables()
+
+	/**
+	 * The nl-ats-retentie-derivatie rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlAtsRetentieDerivatieRule(): array {
+		return [
+			'derive' => static fn (array $o): array => self::derivatieInputs($o),
+			'table' => self::satisfiedTable(
+				[['name' => 'rejected', 'type' => 'boolean'], ['name' => 'datesReadable', 'type' => 'boolean'], ['name' => 'clockMatches', 'type' => 'boolean']],
+				[
+					['id' => 'rejected-without-dates', 'inputEntries' => ['true', 'false', '-'], 'outputEntries' => [false]],
+					['id' => 'rejected-with-wrong-clock', 'inputEntries' => ['true', '-', 'false'], 'outputEntries' => [false]],
+				]
+			),
+		];
+
+	}//end nlAtsRetentieDerivatieRule()
+
+	/**
+	 * The nl-ats-retentie-verlopen rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlAtsRetentieVerlopenRule(): array {
+		return [
+			'derive' => static fn (array $o): ?array => self::verlopenInputs($o),
+			'table' => self::satisfiedTable(
+				[['name' => 'expired', 'type' => 'boolean']],
+				[['id' => 'held-past-expiry', 'inputEntries' => ['true'], 'outputEntries' => [false]]]
+			),
+		];
+
+	}//end nlAtsRetentieVerlopenRule()
 
 	/**
 	 * {@inheritDoc}
