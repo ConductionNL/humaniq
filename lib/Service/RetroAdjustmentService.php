@@ -267,17 +267,31 @@ class RetroAdjustmentService {
 			return $this->outcome($this->idOf($existing ?? []), $correction, 'failed', 'Opslaan van de correctie is mislukt: ' . $e->getMessage());
 		}
 
-		$status = ($apply === true) ? 'applied' : 'computed';
+		return $this->settledOutcome(correction: $correction, computed: $computed, saved: $saved);
+	}//end settle()
 
-		$outcome = $this->outcome($this->idOf($saved), $correction, $status, ($apply === true ? 'Correctie berekend en toegepast.' : 'Correctie berekend.'));
-		$outcome['idempotent'] = ($existing !== null);
+	/**
+	 * The outcome of a stored correction, with its delta and settlement details.
+	 *
+	 * @param RetroCorrection $correction The trimmed correction.
+	 * @param array{existing: array<string, mixed>|null, delta: array<string, mixed>, settlementPeriod: string, settlementLine: string, correctionType: string|null, apply: bool} $computed The computed correction.
+	 * @param array<string, mixed> $saved The stored PayrollAdjustment.
+	 *
+	 * @return array<string, mixed> Outcome (see adjustFor()).
+	 *
+	 * @spec openspec/specs/retro-adjustments/spec.md#REQ-RETRO-005
+	 */
+	private function settledOutcome(RetroCorrection $correction, array $computed, array $saved): array {
+		$apply = $computed['apply'];
+		$outcome = $this->outcome($this->idOf($saved), $correction, ($apply === true ? 'applied' : 'computed'), ($apply === true ? 'Correctie berekend en toegepast.' : 'Correctie berekend.'));
+		$outcome['idempotent'] = ($computed['existing'] !== null);
 		$outcome['delta'] = $computed['delta']['deltaEuros'];
 		$outcome['engineVersion'] = $computed['delta']['engineVersion'];
 		$outcome['settlementPeriod'] = $computed['settlementPeriod'];
 		$outcome['settlementLine'] = $computed['settlementLine'];
 
 		return $outcome;
-	}//end settle()
+	}//end settledOutcome()
 
 	/**
 	 * The PayrollAdjustment object of a computed correction, as a draft.
