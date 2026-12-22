@@ -881,23 +881,41 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	}//end nlSafeEmployee()
 
 	/**
+	 * A cross-border employee: the NL-safe base with identity, dates and salary set.
+	 *
+	 * @param string                      $number   The employee number.
+	 * @param array{0: string, 1: string, 2: string} $identity First name, last name, date of birth.
+	 * @param array{0: string, 1: string, 2: float}  $contract Start date, new-hire report date, gross monthly salary.
+	 *
 	 * @return array<string, mixed>
 	 */
-	private static function deEmployee(): array {
+	private static function employeeFixture(string $number, array $identity, array $contract): array {
 		return array_merge(self::nlSafeEmployee(), [
-			'employeeNumber' => 'EMP-DE-0001',
-			'firstName' => 'Lukas',
-			'lastName' => 'Schmidt',
-			'dateOfBirth' => '1988-09-03',
-			'startDate' => '2021-03-01',
+			'employeeNumber' => $number,
+			'firstName' => $identity[0],
+			'lastName' => $identity[1],
+			'dateOfBirth' => $identity[2],
+			'startDate' => $contract[0],
 			'endDate' => null,
-			'grossMonthlySalary' => 4200.00,
+			'grossMonthlySalary' => $contract[2],
 			'elstamRetrieved' => true,
 			'steuerklasse' => 'I',
 			'w4OnFile' => true,
 			'i9VerifiedWithinThreeDays' => true,
-			'newHireReportedDate' => '2021-03-05',
+			'newHireReportedDate' => $contract[1],
 		]);
+
+	}//end employeeFixture()
+
+	/**
+	 * @return array<string, mixed>
+	 */
+	private static function deEmployee(): array {
+		return self::employeeFixture(
+			'EMP-DE-0001',
+			['Lukas', 'Schmidt', '1988-09-03'],
+			['2021-03-01', '2021-03-05', 4200.00]
+		);
 
 	}//end deEmployee()
 
@@ -905,20 +923,11 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	 * @return array<string, mixed>
 	 */
 	private static function frEmployee(): array {
-		return array_merge(self::nlSafeEmployee(), [
-			'employeeNumber' => 'EMP-FR-0001',
-			'firstName' => 'Camille',
-			'lastName' => 'Dubois',
-			'dateOfBirth' => '1992-11-21',
-			'startDate' => '2023-06-01',
-			'endDate' => null,
-			'grossMonthlySalary' => 2600.00,
-			'elstamRetrieved' => true,
-			'steuerklasse' => 'I',
-			'w4OnFile' => true,
-			'i9VerifiedWithinThreeDays' => true,
-			'newHireReportedDate' => '2023-06-04',
-		]);
+		return self::employeeFixture(
+			'EMP-FR-0001',
+			['Camille', 'Dubois', '1992-11-21'],
+			['2023-06-01', '2023-06-04', 2600.00]
+		);
 
 	}//end frEmployee()
 
@@ -926,20 +935,11 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	 * @return array<string, mixed>
 	 */
 	private static function usEmployee(): array {
-		return array_merge(self::nlSafeEmployee(), [
-			'employeeNumber' => 'EMP-US-0001',
-			'firstName' => 'Taylor',
-			'lastName' => 'Johnson',
-			'dateOfBirth' => '1985-02-17',
-			'startDate' => '2020-08-15',
-			'endDate' => null,
-			'grossMonthlySalary' => 6000.00,
-			'elstamRetrieved' => true,
-			'steuerklasse' => 'I',
-			'w4OnFile' => true,
-			'i9VerifiedWithinThreeDays' => true,
-			'newHireReportedDate' => '2020-08-20',
-		]);
+		return self::employeeFixture(
+			'EMP-US-0001',
+			['Taylor', 'Johnson', '1985-02-17'],
+			['2020-08-15', '2020-08-20', 6000.00]
+		);
 
 	}//end usEmployee()
 
