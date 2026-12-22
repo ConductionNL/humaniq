@@ -483,13 +483,13 @@ class MigrateHoursProcess implements IRepairStep {
 	 * re-creates entries for timesheets whose entries fell outside the page.
 	 *
 	 * @param string $schema The schema slug.
-	 * @param bool|null $complete Set to false when a page could not be read.
+	 * @param bool $complete Set to false when a page could not be read.
 	 *
 	 * @param-out bool $complete
 	 *
 	 * @return array<int, array<string, mixed>> The rows.
 	 */
-	private function loadAll(string $schema, ?bool &$complete = null): array {
+	private function loadAll(string $schema, bool &$complete = true): array {
 		$complete = true;
 		$all = [];
 		for ($page = 0; $page < self::MAX_PAGES; $page++) {
