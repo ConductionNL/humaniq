@@ -78,6 +78,8 @@ class LeaveRequestProcessStampListenerTest extends TestCase {
 	 */
 	private ?LifecycleStatesQueryInterface $historic = null;
 
+	private ?\OCA\Humaniq\Support\ProcessFieldRepairScope $repair = null;
+
 	private function keepingStates(bool $keeping): LifecycleStatesQueryInterface {
 		return new class($keeping) implements LifecycleStatesQueryInterface {
 			public function __construct(private readonly bool $keeping) {
@@ -106,7 +108,8 @@ class LeaveRequestProcessStampListenerTest extends TestCase {
 			userSession: $session,
 			logger: $this->logger ?? new NullLogger(),
 			coverage: $this->coverageWarning(),
-			historic: new HistoricImportScope(new FakeContainer($this->historic === null ? [] : [self::STATES_QUERY => $this->historic]))
+			historic: new HistoricImportScope(new FakeContainer($this->historic === null ? [] : [self::STATES_QUERY => $this->historic])),
+			repair: $this->repair
 		);
 	}
 
@@ -157,6 +160,33 @@ class LeaveRequestProcessStampListenerTest extends TestCase {
 		$this->listener()->handle($event);
 
 		$this->assertSame([], $event->getModifiedData(), 'inside the historic-import scope the create keeps what it carries');
+	}
+
+	public function testAHistoricImportUpdateMovesTheStateWithoutInventingAnApproval(): void {
+		$this->historic = $this->keepingStates(true);
+		$modified = $this->update(['status' => 'approved', 'approvedBy' => 'attacker'], ['status' => 'draft']);
+
+		$this->assertArrayNotHasKey('status', $modified, 'the imported state is written as carried');
+		$this->assertNull($modified['approvedBy']);
+		$this->assertNull($modified['approvedAt']);
+		$this->assertSame([], $modified['decisions'], 'an import adds no decision for the acting user');
+	}
+
+	public function testOutsideAHistoricImportAnApprovalIsStillStamped(): void {
+		$this->historic = $this->keepingStates(false);
+		$modified = $this->update(['status' => 'approved'], ['status' => 'submitted']);
+
+		$this->assertSame('manager1', $modified['approvedBy']);
+		$this->assertCount(1, $modified['decisions']);
+	}
+
+	public function testARepairWriteIsNotStamped(): void {
+		$scope = new \OCA\Humaniq\Support\ProcessFieldRepairScope();
+		$this->repair = $scope;
+		$event = new ObjectUpdatingEvent(self::entity(['status' => 'approved', 'approvedBy' => null]), self::entity(['status' => 'approved', 'approvedBy' => 'admin']));
+		$scope->run(fn () => $this->listener()->handle($event));
+
+		$this->assertSame([], $event->getModifiedData(), 'inside the repair scope the write is left as it is');
 	}
 
 	public function testOutsideAHistoricImportTheCreateIsStillADraft(): void {
