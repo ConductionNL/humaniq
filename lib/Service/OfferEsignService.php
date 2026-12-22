@@ -609,25 +609,52 @@ class OfferEsignService implements OfferEsignServiceInterface {
 		try {
 			$request = $this->signing->read($requestId);
 		} catch (\Throwable $e) {
-			// Not-found (or any other read failure): log + leave the
-			// Application's fields unchanged rather than throwing (REQ-OFFR-006).
-			$this->logger->info('OfferEsignService: kon signing-request ' . $requestId . ' niet ophalen (status blijft ongewijzigd): ' . $e->getMessage());
-			return $this->outcome($appId, $application, 'not-found', 'Signing-request niet gevonden: ' . $requestId . '; status blijft ongewijzigd.');
+			return $this->readFailed(appId: $appId, application: $application, requestId: $requestId, error: $e);
 		}
 
 		if ($request === null) {
 			return $this->outcome($appId, $application, 'not-found', 'Signing-request niet toegankelijk: ' . $requestId . '; status blijft ongewijzigd.');
 		}
 
-		$newStatus = (string)($request['status'] ?? '');
-		if ($newStatus === '') {
+		return $this->applyStatus(appId: $appId, application: $application, status: (string)($request['status'] ?? ''));
+	}//end syncOne()
+
+	/**
+	 * Store the status of the signing request on the application.
+	 *
+	 * @param string               $appId       The application id.
+	 * @param array<string, mixed> $application The application.
+	 * @param string               $status      The status the signing request reports.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function applyStatus(string $appId, array $application, string $status): array {
+		if ($status === '') {
 			return $this->outcome($appId, $application, 'not-found', 'Signing-request bevat geen status; status blijft ongewijzigd.');
 		}
 
-		$updated = $this->applications->save($application, ['offerSigningStatus' => $newStatus]);
+		$updated = $this->applications->save($application, ['offerSigningStatus' => $status]);
 
-		return $this->outcome($appId, $updated, 'synced', 'offerSigningStatus bijgewerkt naar ' . $newStatus . '.');
-	}//end syncOne()
+		return $this->outcome($appId, $updated, 'synced', 'offerSigningStatus bijgewerkt naar ' . $status . '.');
+	}//end applyStatus()
+
+	/**
+	 * Report a signing request that could not be read, leaving the application unchanged.
+	 *
+	 * Not-found (or any other read failure) is logged rather than thrown (REQ-OFFR-006).
+	 *
+	 * @param string               $appId       The application id.
+	 * @param array<string, mixed> $application The application.
+	 * @param string               $requestId   The signing request id.
+	 * @param \Throwable           $error       The read failure.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function readFailed(string $appId, array $application, string $requestId, \Throwable $error): array {
+		$this->logger->info('OfferEsignService: kon signing-request ' . $requestId . ' niet ophalen (status blijft ongewijzigd): ' . $error->getMessage());
+
+		return $this->outcome($appId, $application, 'not-found', 'Signing-request niet gevonden: ' . $requestId . '; status blijft ongewijzigd.');
+	}//end readFailed()
 
 	/**
 	 * Duck-typed docudesk availability probe (design.md D5, REQ-OFFR-004):
