@@ -94,7 +94,7 @@ class HoursPayServiceTest extends TestCase {
 		];
 		$runs = ['run-april' => ['id' => 'run-april', 'status' => 'approved'], 'run-may' => ['id' => 'run-may', 'status' => 'draft']];
 
-		$selected = $this->service()->timesheetsToPay(timesheets: $timesheets, employeeId: 'emp-1', period: '2026-05', runId: 'run-may', runsById: $runs);
+		$selected = $this->service()->timesheetsToPay(timesheets: $timesheets, employeeId: 'emp-1', run: ['period' => '2026-05', 'runId' => 'run-may'], runsById: $runs);
 
 		self::assertSame(['ts-may', 'ts-april-late', 'ts-own', 'ts-orphan'], array_column($selected, 'id'));
 	}//end testWhichTimesheetsARunPays()
@@ -115,9 +115,9 @@ class HoursPayServiceTest extends TestCase {
 			self::timesheet('ts-june', '2026-06', 100),
 		];
 
-		$fourWeekly = $this->service()->timesheetsToPay(timesheets: $timesheets, employeeId: 'emp-1', period: '2026-P05', runId: 'run-p05', runsById: []);
-		$week21 = $this->service()->timesheetsToPay(timesheets: $timesheets, employeeId: 'emp-1', period: '2026-W21', runId: 'run-w21', runsById: []);
-		$week22 = $this->service()->timesheetsToPay(timesheets: $timesheets, employeeId: 'emp-1', period: '2026-W22', runId: 'run-w22', runsById: []);
+		$fourWeekly = $this->service()->timesheetsToPay(timesheets: $timesheets, employeeId: 'emp-1', run: ['period' => '2026-P05', 'runId' => 'run-p05'], runsById: []);
+		$week21 = $this->service()->timesheetsToPay(timesheets: $timesheets, employeeId: 'emp-1', run: ['period' => '2026-W21', 'runId' => 'run-w21'], runsById: []);
+		$week22 = $this->service()->timesheetsToPay(timesheets: $timesheets, employeeId: 'emp-1', run: ['period' => '2026-W22', 'runId' => 'run-w22'], runsById: []);
 
 		self::assertSame(['ts-april'], array_column($fourWeekly, 'id'));
 		self::assertSame(['ts-april'], array_column($week21, 'id'));

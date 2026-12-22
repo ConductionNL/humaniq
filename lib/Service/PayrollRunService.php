@@ -1450,8 +1450,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 		$toPay = $this->hoursPay->timesheetsToPay(
 			timesheets: $hours['timesheets'],
 			employeeId: $this->idOf($employee),
-			period: $run['period'],
-			runId: $run['runId'],
+			run: $run,
 			runsById: $hours['runsById']
 		);
 		if ($toPay === []) {
