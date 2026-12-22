@@ -100,8 +100,7 @@ final class PayrollAuditVerificationService {
 	public function verifyRun(string $runId): array {
 		$runId = trim($runId);
 
-		$run = $this->findById(self::RUN_SCHEMA, $runId);
-		if ($run === null) {
+		if ($this->findById(self::RUN_SCHEMA, $runId) === null) {
 			return [
 				'runId' => $runId,
 				'valid' => false,
@@ -111,14 +110,7 @@ final class PayrollAuditVerificationService {
 			];
 		}
 
-		$uuids = [$runId];
-		foreach ($this->loadAll(self::PAYSLIP_SCHEMA) as $payslip) {
-			if ((string)($payslip['payrollRunId'] ?? '') === $runId) {
-				$uuids[] = RegisterRows::idOf($payslip);
-			}
-		}
-
-		$ids = $this->auditRowIds($uuids);
+		$ids = $this->auditRowIds($this->runAndPayslipUuids($runId));
 
 		if ($ids === []) {
 			// No sealed audit rows found for this run/its payslips yet —
@@ -137,6 +129,26 @@ final class PayrollAuditVerificationService {
 
 		return $result;
 	}//end verifyRun()
+
+	/**
+	 * The uuids whose audit rows make up a run's chain: the run and its payslips.
+	 *
+	 * @param string $runId The run uuid.
+	 *
+	 * @return array<int, string>
+	 *
+	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-003
+	 */
+	private function runAndPayslipUuids(string $runId): array {
+		$uuids = [$runId];
+		foreach ($this->loadAll(self::PAYSLIP_SCHEMA) as $payslip) {
+			if ((string)($payslip['payrollRunId'] ?? '') === $runId) {
+				$uuids[] = RegisterRows::idOf($payslip);
+			}
+		}
+
+		return $uuids;
+	}//end runAndPayslipUuids()
 
 	/**
 	 * Collect the numeric `openregister_audit_trails` row ids covering the

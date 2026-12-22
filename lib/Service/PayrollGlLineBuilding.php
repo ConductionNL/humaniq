@@ -32,6 +32,44 @@ namespace OCA\Humaniq\Service;
 trait PayrollGlLineBuilding {
 
 	/**
+	 * The gross and employer-charge debit candidates, per cost centre and project when allocations exist.
+	 *
+	 * @param list<array<string, mixed>> $allocations The run's allocation lines.
+	 * @param array<string, mixed>       $run         The PayrollRun object.
+	 * @param array{gross: int, charges: int} $totals The run's gross and employer-charge totals in cents.
+	 *
+	 * @return list<array<string, mixed>>
+	 *
+	 * @spec openspec/specs/payroll-cost-allocation/spec.md#REQ-PCA-002
+	 */
+	private function costCandidates(array $allocations, array $run, array $totals): array {
+		$runId = (string)($run['id'] ?? $run['@self']['id'] ?? '');
+		return array_merge(
+			$this->costLines(allocations: $allocations, cost: ['runId' => $runId, 'field' => 'gross', 'totalCents' => $totals['gross'], 'account' => $this->bookkeeping->getGlPostAccountGross(), 'description' => 'Loonkosten bruto']),
+			$this->costLines(allocations: $allocations, cost: ['runId' => $runId, 'field' => 'employerCharges', 'totalCents' => $totals['charges'], 'account' => $this->bookkeeping->getGlPostAccountEmployerCharges(), 'description' => 'Werkgeverslasten sociale premies'])
+		);
+	}//end costCandidates()
+
+	/**
+	 * The diagnostic for a run whose credits exceed its debits.
+	 *
+	 * @param int $creditKnownCents The loonheffing + net credits in cents.
+	 * @param int $debitTotalCents  The debit total in cents.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-002
+	 */
+	private function inconsistentTotals(int $creditKnownCents, int $debitTotalCents): string {
+		return sprintf(
+			'Inconsistente runtotalen: loonheffing + netto (%.2f) overschrijdt bruto + werkgeverslasten (%.2f) met %.2f.',
+			($creditKnownCents / 100),
+			($debitTotalCents / 100),
+			(abs($creditKnownCents - $debitTotalCents) / 100)
+		);
+	}//end inconsistentTotals()
+
+	/**
 	 * The debit candidates for the reimbursements, the VAT split off the reimbursements account.
 	 *
 	 * @param int $reimbursementCents The run's reimbursements, in cents.

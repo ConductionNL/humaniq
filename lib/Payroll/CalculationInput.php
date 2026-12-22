@@ -220,7 +220,18 @@ final class CalculationInput {
 	 * @spec openspec/specs/payroll-pension-premium/spec.md#REQ-PPP-001
 	 */
 	public function toArray(): array {
-		$data = [
+		return array_merge($this->alwaysFields(), $this->conditionalFields());
+	}//end toArray()
+
+	/**
+	 * The keys every snapshot carries.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-001
+	 */
+	private function alwaysFields(): array {
+		return [
 			'grossMonthlySalaryCents' => $this->grossMonthlySalaryCents,
 			'taxTableColor' => $this->taxTableColor,
 			'loonheffingskortingToegepast' => $this->loonheffingskortingToegepast,
@@ -233,6 +244,19 @@ final class CalculationInput {
 			'jurisdiction' => $this->jurisdiction,
 			'thirtyPercentRulingRate' => $this->thirtyPercentRulingRate,
 		];
+	}//end alwaysFields()
+
+	/**
+	 * The keys present only for a special payment, a non-default ZVW mode,
+	 * an RVU threshold or a pension participant, in snapshot order.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-engine-shall-tax-a-special-payment-at-the-special-rate-req-rsp-001
+	 * @spec openspec/specs/payroll-pension-premium/spec.md#REQ-PPP-001
+	 */
+	private function conditionalFields(): array {
+		$data = [];
 		if ($this->special->isEmpty() === false) {
 			$data['specialPaymentCents'] = $this->special->specialPaymentCents;
 			$data['annualWageReferenceCents'] = $this->special->annualWageReferenceCents;
@@ -255,8 +279,7 @@ final class CalculationInput {
 		}
 
 		return $data;
-
-	}//end toArray()
+	}//end conditionalFields()
 
 	/**
 	 * The canonical-JSON serialization of this instance (audit-trail-payroll

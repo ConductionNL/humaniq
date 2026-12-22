@@ -58,21 +58,38 @@ class InterviewIcsRenderer {
 	 * @spec openspec/changes/interview-in-the-interviewers-calendars/specs/interview-scheduling/spec.md
 	 */
 	public function render(string $uid, array $event): string {
-		$dtstamp = gmdate('Ymd\THis\Z');
+		$lines = array_merge(
+			[
+				'BEGIN:VCALENDAR',
+				'VERSION:2.0',
+				'PRODID:-//Conduction//humaniq interview-scheduling//EN',
+				'CALSCALE:GREGORIAN',
+				'BEGIN:VEVENT',
+				'UID:' . $uid,
+				'DTSTAMP:' . gmdate('Ymd\THis\Z'),
+				'DTSTART:' . $event['dtstart'],
+				'DTEND:' . $event['dtend'],
+				'SUMMARY:' . IcsText::escape($event['summary']),
+			],
+			self::optionalLines($event),
+			['TRANSP:OPAQUE', 'SEQUENCE:0', 'END:VEVENT', 'END:VCALENDAR']
+		);
 
-		$lines = [
-			'BEGIN:VCALENDAR',
-			'VERSION:2.0',
-			'PRODID:-//Conduction//humaniq interview-scheduling//EN',
-			'CALSCALE:GREGORIAN',
-			'BEGIN:VEVENT',
-			'UID:' . $uid,
-			'DTSTAMP:' . $dtstamp,
-			'DTSTART:' . $event['dtstart'],
-			'DTEND:' . $event['dtend'],
-			'SUMMARY:' . IcsText::escape($event['summary']),
-		];
+		return implode("\r\n", $lines) . "\r\n";
+	}//end render()
 
+	/**
+	 * The LOCATION, DESCRIPTION, ORGANIZER and ATTENDEE lines an event has.
+	 *
+	 * @param array{location: string, interviewers: string, organizer?: string, attendees?: array<int, array{name: string, email: string}>} $event The event.
+	 *
+	 * @return array<int, string>
+	 *
+	 * @spec openspec/changes/interview-scheduling/specs/interview-scheduling/spec.md#REQ-INTV-005
+	 * @spec openspec/changes/interview-in-the-interviewers-calendars/specs/interview-scheduling/spec.md
+	 */
+	private static function optionalLines(array $event): array {
+		$lines = [];
 		if ($event['location'] !== '') {
 			$lines[] = 'LOCATION:' . IcsText::escape($event['location']);
 		}
@@ -91,13 +108,8 @@ class InterviewIcsRenderer {
 			$lines[] = 'ATTENDEE;CN=' . self::paramValue(value: $attendee['name']) . ';CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:' . $attendee['email'];
 		}
 
-		$lines[] = 'TRANSP:OPAQUE';
-		$lines[] = 'SEQUENCE:0';
-		$lines[] = 'END:VEVENT';
-		$lines[] = 'END:VCALENDAR';
-
-		return implode("\r\n", $lines) . "\r\n";
-	}//end render()
+		return $lines;
+	}//end optionalLines()
 
 	/**
 	 * Whether a stored VEVENT's DTSTART/DTEND/SUMMARY/LOCATION already match

@@ -198,8 +198,6 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 			return $employeeRefusal;
 		}
 
-		$employeeId = trim((string)($adjustment['employeeId'] ?? ''));
-
 		// Employee.grossMonthlySalary stores euros (seeded as 3800.00), not
 		// cents: the PayrollRunService::euros() conversion, rounded to 2 decimals.
 		$employee['grossMonthlySalary'] = round(($proposedSalaryCents / 100), 2);
@@ -209,10 +207,32 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 			return $this->outcome($adjustmentId, 'refused-contract-unresolvable', 'Het gekoppelde contract kon niet worden geladen; het uurloon of de trede kan niet worden bijgewerkt.');
 		}
 
+		return $this->applyOrPreview(adjustment: $adjustment, employee: $employee, contractChange: $contractChange, dryRun: $dryRun);
+	}//end effectuate()
+
+	/**
+	 * Write the salary change and effectuate the adjustment, or only report
+	 * what would be written on a dry-run.
+	 *
+	 * @param array<string, mixed> $adjustment     The CompAdjustment.
+	 * @param array<string, mixed> $employee       The employee with its new gross monthly salary.
+	 * @param mixed                $contractChange The resolved contract change.
+	 * @param bool                 $dryRun         When true, nothing is written.
+	 *
+	 * @return array<string, mixed> Outcome.
+	 *
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-006
+	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-002
+	 */
+	private function applyOrPreview(array $adjustment, array $employee, mixed $contractChange, bool $dryRun): array {
+		$adjustmentId = self::adjustmentId($adjustment);
+		$employeeId = trim((string)($adjustment['employeeId'] ?? ''));
+		$summary = ['id' => $employeeId, 'grossMonthlySalary' => $employee['grossMonthlySalary']];
+
 		if ($dryRun === true) {
 			return $this->effectuated(
 				outcome: $this->outcome($adjustmentId, 'would-apply', 'Zou grossMonthlySalary bijwerken naar ' . $employee['grossMonthlySalary'] . ' en de aanpassing effectief maken (dry-run: niets geschreven).'),
-				employee: ['id' => $employeeId, 'grossMonthlySalary' => $employee['grossMonthlySalary']],
+				employee: $summary,
 				contractChange: $contractChange
 			);
 		}
@@ -224,10 +244,10 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 
 		return $this->effectuated(
 			outcome: $this->outcome($adjustmentId, 'applied', 'Brutomaandsalaris bijgewerkt naar ' . $employee['grossMonthlySalary'] . '; aanpassing is nu effectief.'),
-			employee: ['id' => $employeeId, 'grossMonthlySalary' => $employee['grossMonthlySalary']],
+			employee: $summary,
 			contractChange: $contractChange
 		);
-	}//end effectuate()
+	}//end applyOrPreview()
 
 	/**
 	 * The employee an adjustment names, or the refusal when it names none or the employee does not load.
