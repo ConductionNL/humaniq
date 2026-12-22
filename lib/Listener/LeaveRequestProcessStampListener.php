@@ -170,8 +170,48 @@ class LeaveRequestProcessStampListener implements IEventListener {
 			return;
 		}
 
-		$event->setModifiedData($this->stampUpdate(incoming: ($entity->getObject() ?? []), stored: $stored));
+		$event->setModifiedData($this->updatedProcessFields(incoming: ($entity->getObject() ?? []), stored: $stored));
 	}//end stampUpdating()
+
+	/**
+	 * The process fields after an update: a historic import moves the state
+	 * but keeps the stored fields, so no approver, time or decision is invented
+	 * for the acting user; any other write is stamped.
+	 *
+	 * @param array<string, mixed> $incoming The written request.
+	 * @param array<string, mixed> $stored   The request as stored.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/leave-management/spec.md
+	 */
+	private function updatedProcessFields(array $incoming, array $stored): array {
+		if ($this->historic->isActive() === true) {
+			return $this->storedProcessFields(stored: $stored);
+		}
+
+		return $this->stampUpdate(incoming: $incoming, stored: $stored);
+	}//end updatedProcessFields()
+
+	/**
+	 * The process fields as stored; decisions is always a list.
+	 *
+	 * @param array<string, mixed> $stored The request as stored.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function storedProcessFields(array $stored): array {
+		$modified = [];
+		foreach (self::PROCESS_FIELDS as $field) {
+			$modified[$field] = ($stored[$field] ?? null);
+		}
+
+		if (is_array($modified['decisions']) === false) {
+			$modified['decisions'] = [];
+		}
+
+		return $modified;
+	}//end storedProcessFields()
 
 	/**
 	 * The process fields as they must be stored after this write.
@@ -184,14 +224,7 @@ class LeaveRequestProcessStampListener implements IEventListener {
 	 * @spec openspec/specs/leave-management/spec.md
 	 */
 	public function stampUpdate(array $incoming, array $stored): array {
-		$modified = [];
-		foreach (self::PROCESS_FIELDS as $field) {
-			$modified[$field] = ($stored[$field] ?? null);
-		}
-
-		if (is_array($modified['decisions']) === false) {
-			$modified['decisions'] = [];
-		}
+		$modified = $this->storedProcessFields(stored: $stored);
 
 		$edge = $this->stampEdge(incoming: $incoming, stored: $stored);
 		$decision = ($edge['decision'] ?? null);

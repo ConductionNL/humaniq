@@ -159,6 +159,24 @@ class LeaveRequestProcessStampListenerTest extends TestCase {
 		$this->assertSame([], $event->getModifiedData(), 'inside the historic-import scope the create keeps what it carries');
 	}
 
+	public function testAHistoricImportUpdateMovesTheStateWithoutInventingAnApproval(): void {
+		$this->historic = $this->keepingStates(true);
+		$modified = $this->update(['status' => 'approved', 'approvedBy' => 'attacker'], ['status' => 'draft']);
+
+		$this->assertArrayNotHasKey('status', $modified, 'the imported state is written as carried');
+		$this->assertNull($modified['approvedBy']);
+		$this->assertNull($modified['approvedAt']);
+		$this->assertSame([], $modified['decisions'], 'an import adds no decision for the acting user');
+	}
+
+	public function testOutsideAHistoricImportAnApprovalIsStillStamped(): void {
+		$this->historic = $this->keepingStates(false);
+		$modified = $this->update(['status' => 'approved'], ['status' => 'submitted']);
+
+		$this->assertSame('manager1', $modified['approvedBy']);
+		$this->assertCount(1, $modified['decisions']);
+	}
+
 	public function testOutsideAHistoricImportTheCreateIsStillADraft(): void {
 		$this->historic = $this->keepingStates(false);
 		$event = new ObjectCreatingEvent(self::entity(['status' => 'approved', 'approvedBy' => 'attacker']));
