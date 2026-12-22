@@ -69,6 +69,8 @@ use OCA\Humaniq\Support\ChecksShillinqAvailability;
  * @spec openspec/specs/payroll-sepa-netpay-shillinq/spec.md
  */
 class PayrollNetPayService implements PayrollNetPayServiceInterface {
+	use ResolvesPayrollPayees;
+
 
 	use ConvertsRowsToArrays;
 	use ResolvesObjectService;
@@ -480,7 +482,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 	private function sepaLine(array $employee, array $payment): array {
 		return [
 			'payeeId' => $this->idOf($employee),
-			'payeeName' => $this->payeeName($employee),
+			'payeeName' => (new PayeeNames())->payeeName($employee),
 			'creditorIban' => trim((string)$employee['iban']),
 			'amount' => round(((int)round($payment['amount'] * 100) / 100), 2),
 			'remittanceInfo' => 'Salaris ' . $payment['period'],
@@ -500,11 +502,11 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 	private function netAmount(array $payslip, string $payslipId): array {
 		$nettoPay = ($payslip['nettoPay'] ?? null);
 		if (is_numeric($nettoPay) === false) {
-			return [null, sprintf('Loonstrook %s: nettoPay ontbreekt of is niet numeriek.', $this->label($payslipId))];
+			return [null, sprintf('Loonstrook %s: nettoPay ontbreekt of is niet numeriek.', (new PayeeNames())->label($payslipId))];
 		}
 
 		if ((float)$nettoPay < 0.0) {
-			return [null, sprintf('Loonstrook %s: nettoPay is negatief.', $this->label($payslipId))];
+			return [null, sprintf('Loonstrook %s: nettoPay is negatief.', (new PayeeNames())->label($payslipId))];
 		}
 
 		return [((float)$nettoPay === 0.0 ? null : (float)$nettoPay), null];
@@ -521,13 +523,13 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 	 */
 	private function payee(array $payslip, array $context): array {
 		$employeeKey = trim((string)($payslip['employeeId'] ?? ''));
-		$employee = $this->resolveEmployee($employeeKey, ...$context['index']);
+		$employee = (new PayeeNames())->resolveEmployee($employeeKey, ...$context['index']);
 		if ($employee === null) {
-			return [null, sprintf('Loonstrook %s: werknemer "%s" niet gevonden.', $this->label($context['payslipId']), $employeeKey)];
+			return [null, sprintf('Loonstrook %s: werknemer "%s" niet gevonden.', (new PayeeNames())->label($context['payslipId']), $employeeKey)];
 		}
 
 		if (trim((string)($employee['iban'] ?? '')) === '') {
-			return [null, sprintf('Loonstrook %s: werknemer %s heeft geen IBAN.', $this->label($context['payslipId']), $this->employeeLabel($employee))];
+			return [null, sprintf('Loonstrook %s: werknemer %s heeft geen IBAN.', (new PayeeNames())->label($context['payslipId']), (new PayeeNames())->employeeLabel($employee))];
 		}
 
 		return [$employee, null];
@@ -930,104 +932,6 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 	}//end payslipsForPeriod()
 
 	/**
-	 * Build the Employee resolution indexes -- by object id, by slug, and by
-	 * employeeNumber -- covering both seed conventions (design.md Context).
-	 *
-	 * @return array{0: array<string, array<string, mixed>>, 1: array<string, array<string, mixed>>, 2: array<string, array<string, mixed>>}
-	 */
-	private function employeeIndex(): array {
-		try {
-			$rows = $this->objectService()->setRegister($this->register())->setSchema('Employee')->findAll(['limit' => 10000]);
-		} catch (\Throwable $e) {
-			$this->logger->warning('PayrollNetPayService: kon Employee niet laden: ' . $e->getMessage());
-			return [[], [], []];
-		}
-
-		$byId = [];
-		$bySlug = [];
-		$byNumber = [];
-		foreach ($this->normaliseRows($rows) as $employee) {
-			$id = $this->idOf($employee);
-			if ($id !== '') {
-				$byId[$id] = $employee;
-			}
-
-			$slug = $this->slugOf($employee);
-			if ($slug !== '') {
-				$bySlug[$slug] = $employee;
-			}
-
-			$number = trim((string)($employee['employeeNumber'] ?? ''));
-			if ($number !== '') {
-				$byNumber[$number] = $employee;
-			}
-		}
-
-		return [$byId, $bySlug, $byNumber];
-	}//end employeeIndex()
-
-	/**
-	 * Resolve a payslip's employeeId reference against the id/slug/
-	 * employeeNumber indexes, in that order (design.md D2).
-	 *
-	 * @param string $key The payslip's employeeId value.
-	 * @param array<string, array<string, mixed>> $byId Employees keyed by object id.
-	 * @param array<string, array<string, mixed>> $bySlug Employees keyed by slug.
-	 * @param array<string, array<string, mixed>> $byNumber Employees keyed by employeeNumber.
-	 *
-	 * @return array<string, mixed>|null
-	 */
-	private function resolveEmployee(string $key, array $byId, array $bySlug, array $byNumber): ?array {
-		if ($key === '') {
-			return null;
-		}
-
-		return $byId[$key] ?? $bySlug[$key] ?? $byNumber[$key] ?? null;
-	}//end resolveEmployee()
-
-	/**
-	 * The name printed as Cdtr/Nm on the SEPA credit transfer: `tenaamstelling`
-	 * when set, else `firstName + " " + lastName` (design.md D2).
-	 *
-	 * @param array<string, mixed> $employee The resolved Employee.
-	 *
-	 * @return string
-	 */
-	private function payeeName(array $employee): string {
-		$tenaamstelling = trim((string)($employee['tenaamstelling'] ?? ''));
-		if ($tenaamstelling !== '') {
-			return $tenaamstelling;
-		}
-
-		$name = trim(trim((string)($employee['firstName'] ?? '')) . ' ' . trim((string)($employee['lastName'] ?? '')));
-		return $name;
-	}//end payeeName()
-
-	/**
-	 * A human label for an Employee in diagnostics: tenaamstelling/name when
-	 * resolvable, else the raw key.
-	 *
-	 * @param array<string, mixed> $employee The resolved Employee.
-	 *
-	 * @return string
-	 */
-	private function employeeLabel(array $employee): string {
-		$name = $this->payeeName($employee);
-		return $name !== '' ? $name : $this->label($this->idOf($employee));
-	}//end employeeLabel()
-
-	/**
-	 * A human label for an id used in diagnostics ("onbekend" when empty).
-	 *
-	 * @param string $id The id.
-	 *
-	 * @return string
-	 */
-	private function label(string $id): string {
-		return $id === '' ? 'onbekend' : $id;
-	}//end label()
-
-	/**
 	 * Build the outcome array returned by processRun()/processPayableRuns().
 	 *
 	 * @param string $runId The PayrollRun id.
@@ -1065,17 +969,6 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 	private function idOf(array $row): string {
 		return (string)($row['id'] ?? $row['@self']['id'] ?? '');
 	}//end idOf()
-
-	/**
-	 * The slug of a row (entity or array), read from `@self.slug`.
-	 *
-	 * @param array<string, mixed> $row The row.
-	 *
-	 * @return string
-	 */
-	private function slugOf(array $row): string {
-		return (string)($row['@self']['slug'] ?? $row['slug'] ?? '');
-	}//end slugOf()
 
 	/**
 	 * @return string The configured humaniq register slug.
