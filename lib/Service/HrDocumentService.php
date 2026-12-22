@@ -1503,23 +1503,34 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 * @return array<string, mixed>
 	 */
 	private function outcome(array $about, array $result): array {
-		$documentId = null;
-		$document = ($result['document'] ?? null);
-		if ($document !== null) {
-			$documentId = (string)($document['id'] ?? $document['@self']['id'] ?? '');
-			$documentId = ($documentId === '' ? null : $documentId);
-		}
-
 		return [
 			'employeeId' => (string)($about['employeeId'] ?? ''),
 			'contractId' => ($about['contractId'] ?? null),
 			'documentType' => (string)$about['documentType'],
 			'status' => (string)$result['status'],
 			'message' => (string)$result['message'],
-			'generatedDocumentId' => $documentId,
+			'generatedDocumentId' => $this->generatedDocumentId($result),
 		];
 
 	}//end outcome()
+
+	/**
+	 * The id of the generated document in a result, or null when there is none.
+	 *
+	 * @param array<string, mixed> $result The generation result.
+	 *
+	 * @return string|null
+	 */
+	private function generatedDocumentId(array $result): ?string {
+		$document = ($result['document'] ?? null);
+		if ($document === null) {
+			return null;
+		}
+
+		$documentId = (string)($document['id'] ?? $document['@self']['id'] ?? '');
+		return ($documentId === '' ? null : $documentId);
+
+	}//end generatedDocumentId()
 
 	/**
 	 * Load all objects of a schema (capped), as plain arrays.
