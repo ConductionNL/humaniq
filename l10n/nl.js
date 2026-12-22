@@ -4356,6 +4356,7 @@ OC.L10N.register(
         "Source status": "Bronstatus",
         "Removed in Tempo": "Verwijderd in Tempo",
         "Whether the record this booking was imported from still exists. Removed in Tempo means the worklog was deleted in Tempo; the booking is kept.": "Of het record waaruit deze boeking is geïmporteerd nog bestaat. Verwijderd in Tempo betekent dat de worklog in Tempo is verwijderd; de boeking blijft bewaard.",
+        "The identifier of the record this booking was imported from, in its source system. Empty for bookings entered by hand.": "De identificatie van het record waaruit deze boeking is geïmporteerd, in het bronsysteem. Leeg voor boekingen die met de hand zijn ingevoerd.",
         "Every four weeks": "Elke vier weken",
         "Weekly": "Wekelijks",
         "On the period 13 payslip": "Op de loonstrook van periode 13",

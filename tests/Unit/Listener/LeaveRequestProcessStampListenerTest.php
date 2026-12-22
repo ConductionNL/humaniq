@@ -48,6 +48,7 @@ use RuntimeException;
  * @uses \OCA\Humaniq\Service\HoursRegisterGateway
  * @uses \OCA\Humaniq\Service\OrgResolutionService
  * @uses \OCA\Humaniq\Support\HistoricImportScope
+ * @uses \OCA\Humaniq\Support\ProcessFieldRepairScope
  */
 class LeaveRequestProcessStampListenerTest extends TestCase {
 
