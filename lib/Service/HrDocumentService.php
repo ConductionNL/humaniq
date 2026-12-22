@@ -781,8 +781,7 @@ class HrDocumentService implements HrDocumentServiceInterface {
 		$docId = (string)($doc['id'] ?? $doc['@self']['id'] ?? '');
 
 		try {
-			$file = $this->fileService()->addFile($docId, $fileName, $content);
-			$filePath = (is_object($file) === true && method_exists($file, 'getPath') === true) ? (string)$file->getPath() : $fileName;
+			$filePath = $this->storeFile($docId, $fileName, $content);
 		} catch (\Throwable $e) {
 			return $this->failGeneration($doc, 'Opslaan van het gegenereerde bestand is mislukt: ' . $e->getMessage());
 		}
@@ -799,6 +798,21 @@ class HrDocumentService implements HrDocumentServiceInterface {
 
 		return ['status' => 'generated', 'message' => 'Document gegenereerd en opgeslagen.', 'document' => $doc];
 	}//end renderAndStore()
+
+	/**
+	 * Attach the rendered content to the document and return its path.
+	 *
+	 * @param string $docId The document object id.
+	 * @param string $fileName The file name to store under.
+	 * @param string $content The rendered content.
+	 *
+	 * @return string The stored file's path, or the file name when it has none.
+	 */
+	private function storeFile(string $docId, string $fileName, string $content): string {
+		$file = $this->fileService()->addFile($docId, $fileName, $content);
+
+		return (is_object($file) === true && method_exists($file, 'getPath') === true) ? (string)$file->getPath() : $fileName;
+	}//end storeFile()
 
 	/**
 	 * Record a failed attempt on its GeneratedDocument.

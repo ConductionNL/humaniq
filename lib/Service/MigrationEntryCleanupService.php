@@ -128,7 +128,26 @@ class MigrationEntryCleanupService {
 	public function run(bool $dryRun = true): array {
 		$plan = $this->plan($this->loadEntries());
 
-		$report = [
+		$report = $this->dryRunReport($plan);
+
+		$this->refuseDatedRemovals($plan['removals']);
+
+		if ($dryRun === true) {
+			return $report;
+		}
+
+		return $this->removeSurplus($plan, $report);
+	}//end run()
+
+	/**
+	 * Build the report of what a run found, before anything is removed.
+	 *
+	 * @param array<string, mixed> $plan The plan from plan().
+	 *
+	 * @return array<string, mixed> The report with zero removed and failed.
+	 */
+	private function dryRunReport(array $plan): array {
+		return [
 			'timesheets' => count($plan['byTimesheet']),
 			'migrationEntries' => $plan['migrationEntries'],
 			'aggregates' => $plan['aggregates'],
@@ -143,13 +162,17 @@ class MigrationEntryCleanupService {
 				'notAggregate' => array_slice($plan['notAggregate'], 0, self::SAMPLE_SIZE),
 			],
 		];
+	}//end dryRunReport()
 
-		$this->refuseDatedRemovals($plan['removals']);
-
-		if ($dryRun === true) {
-			return $report;
-		}
-
+	/**
+	 * Delete the duplicate and shadowed rows and recompute the touched timesheets.
+	 *
+	 * @param array<string, mixed> $plan The plan from plan().
+	 * @param array<string, mixed> $report The dry-run report to complete.
+	 *
+	 * @return array<string, mixed> The report with removed and failed counts.
+	 */
+	private function removeSurplus(array $plan, array $report): array {
 		$touched = [];
 		foreach (array_merge($plan['duplicates'], $plan['shadowed']) as $uuid => $timesheetId) {
 			try {
@@ -170,7 +193,7 @@ class MigrationEntryCleanupService {
 		}
 
 		return $report;
-	}//end run()
+	}//end removeSurplus()
 
 	/**
 	 * Whether a migration row is one of the repair step's aggregate rows.
