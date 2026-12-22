@@ -128,10 +128,8 @@ class TravelAmountListener implements IEventListener {
 	 */
 	private function stamp(Event $event, object $entity): void {
 		try {
-			$modified = $this->stampsFor(
-				slug: strtolower($this->gateway->resolveSchemaSlug((string)$entity->getSchema())),
-				data: ($entity->getObject() ?? [])
-			);
+			$slug     = strtolower($this->gateway->resolveSchemaSlug((string)$entity->getSchema()));
+			$modified = $this->stampsFor(slug: $slug, data: ($entity->getObject() ?? []));
 		} catch (\Throwable $e) {
 			$this->logger->warning('humaniq: TravelAmountListener could not calculate a travel amount', ['exception' => $e->getMessage()]);
 			return;

@@ -312,16 +312,8 @@ class LoonbeslagController extends Controller {
 		$object = array_merge($loonbeslag, $updates);
 		unset($object['@self']);
 
-		$saved = $this->objectService()->saveObject(
-			object: $object,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(
-						register: $this->settingsService->getRegisterSlug(),
-						schema: 'Loonbeslag'
-					),
-				uuid: $id === '' ? null : $id
-			)
-		);
+		$target = new ObjectFindTarget(register: $this->settingsService->getRegisterSlug(), schema: 'Loonbeslag');
+		$saved  = $this->objectService()->saveObject(object: $object, options: new ObjectSaveOptions(target: $target, uuid: $id === '' ? null : $id));
 
 		return $this->toArray($saved);
 	}//end save()

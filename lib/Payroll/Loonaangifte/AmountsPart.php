@@ -114,8 +114,7 @@ final class AmountsPart {
 		$taxable = ($facts->result->taxableWageCents ?? 0);
 		$insuredFlag = (int)$insured;
 		$base = ($insuredFlag * ($facts->result->premiumWageCents ?? 0));
-		$aofLow = (int)self::aofLow($facts);
-		$awfLow = (int)self::awfLow($facts);
+		[$aofLow, $awfLow] = [(int)self::aofLow($facts), (int)self::awfLow($facts)];
 
 		return [
 			'LnLbPh' => $taxable,

@@ -196,14 +196,8 @@ class HireService implements HireServiceInterface {
 	 * @return array<string, mixed>
 	 */
 	private function startCase(HireRun $run, string $outcome): array {
-		$case = self::withoutEmpty(
-			[
-				'employeeId' => $run->employeeId,
-				'startDate' => $run->person['startDate'],
-				'status' => self::HIRED,
-				'administrationId' => self::text($run->application['administrationId'] ?? null),
-			]
-		);
+		$administrationId = self::text($run->application['administrationId'] ?? null);
+		$case = self::withoutEmpty(['employeeId' => $run->employeeId, 'startDate' => $run->person['startDate'], 'status' => self::HIRED, 'administrationId' => $administrationId]);
 		$onboardingId = (string)$this->gateway->save($case, self::ONBOARDING_SCHEMA)->getUuid();
 
 		$application = $run->application;

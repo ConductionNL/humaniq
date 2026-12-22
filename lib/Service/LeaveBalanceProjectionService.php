@@ -207,9 +207,7 @@ class LeaveBalanceProjectionService implements LeaveBalanceProjectionServiceInte
 	private function recompute(LeaveBalanceScope $scope, LeaveProjectionInputs $inputs): int {
 		$own = $inputs->withBalances($this->balancesOf(scope: $scope, balances: $inputs->balances));
 		if ($own->balances === []) {
-			$this->logger->info(
-				sprintf('humaniq: no LeaveBalance for employee %s, type %s, so nothing was projected.', $scope->employeeId, $scope->leaveType)
-			);
+			$this->logger->info(sprintf('humaniq: no LeaveBalance for employee %s, type %s, so nothing was projected.', $scope->employeeId, $scope->leaveType));
 			return 0;
 		}
 
