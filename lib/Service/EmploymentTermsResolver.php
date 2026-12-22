@@ -428,18 +428,13 @@ class EmploymentTermsResolver implements EmploymentTermsResolverInterface {
 			return;
 		}
 
-		$cao = CaoRegistry::get($caoId);
-		$leaf = ($cao['leaveEntitlement'] ?? null);
-		// Only a usable (verified, non-placeholder) leaf is a floor. An
-		// unconfirmed figure must not block a legitimate override — the same
-		// lever that keeps it from raising a false violation.
-		if (CaoRegistry::minLeaveHours($caoId, 40.0) === null || is_array($leaf) === false) {
+		// Only a usable leaf is a floor: an unconfirmed figure must not block a legitimate override.
+		$leave = self::caoLeaveDays(caoId: $caoId);
+		if ($leave === null) {
 			return;
 		}
 
-		$value = (array)($leaf['value'] ?? []);
-		$collectiveDays = ((float)($value['vakantiedagenWettelijk'] ?? 0)
-			+ (float)($value['vakantiedagenBovenwettelijk'] ?? 0));
+		$collectiveDays = ($leave['vakantiedagenWettelijk'] + $leave['vakantiedagenBovenwettelijk']);
 
 		if ($overrideTotal < $collectiveDays) {
 			throw new InvalidArgumentException(
