@@ -329,23 +329,39 @@ final class RuleTestDataRun {
 
 		$created = 0;
 		foreach ($samples as $sample) {
-			try {
-				$this->objectService->saveObject(
-					object: $sample,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: $this->register, schema: $objectType),
-						actor: new SaveActor(currentUser: $this->admin)
-					),
-					_rbac: false,
-					_multitenancy: false
-				);
+			if ($this->saveSample(objectType: $objectType, sample: $sample) === true) {
 				$created++;
-			} catch (\Throwable $e) {
-				$this->logger->warning('RuleTestDataSeeder: sample ' . $objectType . ' create failed: ' . $e->getMessage());
 			}
 		}
 
 		return $created;
 
 	}//end createMissingSamples()
+
+	/**
+	 * Create one sample as the admin, without RBAC or multitenancy.
+	 *
+	 * @param string               $objectType Schema name.
+	 * @param array<string, mixed> $sample     The sample object.
+	 *
+	 * @return bool Whether it was created; a failure is logged.
+	 */
+	private function saveSample(string $objectType, array $sample): bool {
+		try {
+			$this->objectService->saveObject(
+				object: $sample,
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: $this->register, schema: $objectType),
+					actor: new SaveActor(currentUser: $this->admin)
+				),
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (\Throwable $e) {
+			$this->logger->warning('RuleTestDataSeeder: sample ' . $objectType . ' create failed: ' . $e->getMessage());
+			return false;
+		}
+
+		return true;
+	}//end saveSample()
 }//end class
