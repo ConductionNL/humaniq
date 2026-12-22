@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Command;
 
 use OCA\Humaniq\Service\LeaveImportApprovalRepair;
+use Override;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -53,7 +54,7 @@ class LeaveClearImportApprovalsCommand extends Command {
 	 *
 	 * @return void
 	 */
-	#[\Override]
+	#[Override]
 	protected function configure(): void {
 		$this->setName(name: 'humaniq:leave:clear-import-approvals')
 			->setDescription(description: 'List (or with --apply clear) the approvals a historic import stamped on leave requests')
@@ -71,7 +72,7 @@ class LeaveClearImportApprovalsCommand extends Command {
 	 *
 	 * @spec openspec/changes/leave-stamp-keeps-historic-state/specs/leave-management/spec.md#requirement-a-historic-import-never-invents-an-approval-req-lvm-h02
 	 */
-	#[\Override]
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$by   = (string)$input->getOption('by');
 		$rows = $this->repair->candidates(by: $by);
