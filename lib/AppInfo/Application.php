@@ -102,6 +102,23 @@ class Application extends App implements IBootstrap {
 		$context->registerServiceAlias(\OCA\Humaniq\Service\RecordStoreInterface::class, \OCA\Humaniq\Service\HoursRegisterGateway::class);
 		$context->registerServiceAlias(\OCA\Humaniq\Service\OrgLookupInterface::class, \OCA\Humaniq\Service\HoursRegisterGateway::class);
 
+		$this->registerPayrollServices(context: $context);
+
+		// OpenRegister's ObjectService is registered in the server container and the
+		// compliance services resolve it lazily via $container->get('OCA\\OpenRegister
+		// \\Service\\ObjectService'); no app-level alias is needed (a self-alias would
+		// recurse). When OpenRegister is absent the lazy get() throws and fails soft.
+
+	}//end register()
+
+	/**
+	 * Registers the writer marker, the lifecycle guards and the payroll pack services.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 */
+	private function registerPayrollServices(IRegistrationContext $context): void {
 		// hours-process-redesign: the request-scoped internal-writer marker MUST
 		// be shared — the aggregation service / repair step set it and the
 		// pre-save listeners read it, so they have to see the same instance.
@@ -139,13 +156,7 @@ class Application extends App implements IBootstrap {
 				return new PayrollCalculator($c->get(PackRepository::class));
 			}
 		);
-
-		// OpenRegister's ObjectService is registered in the server container and the
-		// compliance services resolve it lazily via $container->get('OCA\\OpenRegister
-		// \\Service\\ObjectService'); no app-level alias is needed (a self-alias would
-		// recurse). When OpenRegister is absent the lazy get() throws and fails soft.
-
-	}//end register()
+	}//end registerPayrollServices()
 
 	/**
 	 * Boot the application — declare the filtered object-event subscriptions.
