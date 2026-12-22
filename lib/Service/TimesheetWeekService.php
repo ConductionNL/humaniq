@@ -279,6 +279,32 @@ class TimesheetWeekService {
 	 * @return list<array<string, mixed>>
 	 */
 	private function absenceLines(AbsenceWindow $window, array $absence): array {
+		$taken = [];
+		$lines = [];
+		foreach ($this->absenceRecords(window: $window, absence: $absence) as [$source, $hoursByDate]) {
+			foreach ($hoursByDate as $date => $hours) {
+				$hours = min($hours, (($window->contract[$date] ?? 0.0) - ($taken[$date] ?? 0.0)));
+				if ($hours <= 0.0) {
+					continue;
+				}
+
+				$taken[$date] = (($taken[$date] ?? 0.0) + $hours);
+				$lines[] = $this->absenceLine(source: $source, date: (string)$date, hours: $hours);
+			}
+		}
+
+		return $lines;
+	}//end absenceLines()
+
+	/**
+	 * The hours per date of every leave request, then of every sickness case.
+	 *
+	 * @param AbsenceWindow        $window  The employee, the range and its contracted hours.
+	 * @param array<string, mixed> $absence The employee's records: `leave` and `sickness`.
+	 *
+	 * @return list<array{0: string, 1: array<string, float>}> The source and its hours by ISO date.
+	 */
+	private function absenceRecords(AbsenceWindow $window, array $absence): array {
 		$byRecord = [];
 		foreach (($absence['leave'] ?? []) as $request) {
 			$byRecord[] = ['leave', $this->absenceDays->leave(request: $request, window: $window)];
@@ -288,32 +314,32 @@ class TimesheetWeekService {
 			$byRecord[] = ['sickness', $this->absenceDays->sickness(sickCase: $case, window: $window)];
 		}
 
+		return $byRecord;
+	}//end absenceRecords()
+
+	/**
+	 * One read-only absence line.
+	 *
+	 * @param string $source The record kind: `leave` or `sickness`.
+	 * @param string $date   The ISO date.
+	 * @param float  $hours  The hours taken on that date.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function absenceLine(string $source, string $date, float $hours): array {
 		$activityOf = ['leave' => self::ACTIVITY_LEAVE, 'sickness' => self::ACTIVITY_SICKNESS];
-		$taken = [];
-		$lines = [];
-		foreach ($byRecord as [$source, $hoursByDate]) {
-			foreach ($hoursByDate as $date => $hours) {
-				$hours = min($hours, (($window->contract[$date] ?? 0.0) - ($taken[$date] ?? 0.0)));
-				if ($hours <= 0.0) {
-					continue;
-				}
 
-				$taken[$date] = (($taken[$date] ?? 0.0) + $hours);
-				$lines[] = [
-					'date' => (string)$date,
-					'kind' => TimeActivityCatalog::KIND_ABSENCE,
-					'activityCode' => $activityOf[$source],
-					'projectId' => '',
-					'description' => '',
-					'hours' => round($hours, 2),
-					'source' => $source,
-					'readOnly' => true,
-				];
-			}
-		}
-
-		return $lines;
-	}//end absenceLines()
+		return [
+			'date' => $date,
+			'kind' => TimeActivityCatalog::KIND_ABSENCE,
+			'activityCode' => $activityOf[$source],
+			'projectId' => '',
+			'description' => '',
+			'hours' => round($hours, 2),
+			'source' => $source,
+			'readOnly' => true,
+		];
+	}//end absenceLine()
 
 	/**
 	 * Hours per kind and contract hours over all lines.

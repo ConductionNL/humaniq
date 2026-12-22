@@ -267,45 +267,61 @@ class AssetDialectMigrationService implements AssetDialectMigrationServiceInterf
 
 		foreach ($this->loadAll('AssetAssignment', $register) as $row) {
 			$report['inspected']++;
-			$id = $this->idOf($row);
-			if ($id === '') {
-				$report['skipped']++;
-				$report['skipReasons'][] = ['id' => '', 'reason' => 'row has no resolvable id/@self.id, skipped'];
-				continue;
-			}
-
-			$mapped = $this->mapper->mapAssignmentRow($row);
-
-			if ($mapped['hardSkipReason'] !== null) {
-				$report['skipped']++;
-				$report['skipReasons'][] = ['id' => $id, 'reason' => $mapped['hardSkipReason']];
-				continue;
-			}
-
-			if ($mapped['changed'] === false) {
-				$report['alreadyCurrent']++;
-				continue;
-			}
-
-			try {
-				$this->objectService()->saveObject(
-					object: $this->stripSelf($mapped['row']),
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: $register, schema: 'AssetAssignment'),
-						uuid: $id
-					),
-					_rbac: false,
-					_multitenancy: false
-				);
-				$report['rewritten']++;
-			} catch (\Throwable $e) {
-				$report['skipped']++;
-				$report['skipReasons'][] = ['id' => $id, 'reason' => 'field rewrite failed: ' . $e->getMessage()];
-			}
-		}//end foreach
+			$this->migrateAssignmentRow($row, $register, $report);
+		}
 
 		return $report;
 	}//end migrateAssignments()
+
+	/**
+	 * Migrate one `AssetAssignment` row and tally the outcome on the report.
+	 *
+	 * @param array<string, mixed> $row      The row.
+	 * @param string               $register The register slug.
+	 * @param array<string, mixed> $report   The per-schema report, updated in place.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
+	 */
+	private function migrateAssignmentRow(array $row, string $register, array &$report): void {
+		$id = $this->idOf($row);
+		if ($id === '') {
+			$report['skipped']++;
+			$report['skipReasons'][] = ['id' => '', 'reason' => 'row has no resolvable id/@self.id, skipped'];
+			return;
+		}
+
+		$mapped = $this->mapper->mapAssignmentRow($row);
+
+		if ($mapped['hardSkipReason'] !== null) {
+			$report['skipped']++;
+			$report['skipReasons'][] = ['id' => $id, 'reason' => $mapped['hardSkipReason']];
+			return;
+		}
+
+		if ($mapped['changed'] === false) {
+			$report['alreadyCurrent']++;
+			return;
+		}
+
+		try {
+			$this->objectService()->saveObject(
+				object: $this->stripSelf($mapped['row']),
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: $register, schema: 'AssetAssignment'),
+					uuid: $id
+				),
+				_rbac: false,
+				_multitenancy: false
+			);
+			$report['rewritten']++;
+		} catch (\Throwable $e) {
+			$report['skipped']++;
+			$report['skipReasons'][] = ['id' => $id, 'reason' => 'field rewrite failed: ' . $e->getMessage()];
+		}
+
+	}//end migrateAssignmentRow()
 
 	/**
 	 * @return array<string, mixed> An empty per-schema report shape.
