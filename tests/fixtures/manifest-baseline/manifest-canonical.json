@@ -13819,6 +13819,12 @@
 							"from": [
 								"submitted"
 							],
+							"inputs": [
+								{
+									"field": "rejectionReason",
+									"required": true
+								}
+							],
 							"label": "Reject",
 							"to": "rejected"
 						},
