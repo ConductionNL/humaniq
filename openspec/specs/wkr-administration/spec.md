@@ -91,6 +91,7 @@ data-only re-issue — a new `{jurisdiction}-{year}.json` with the year's figure
 @e2e exclude covered by tests/Unit/Standards/Checks/NlWkrChecksTest.php::testAvailableVrijeRuimteReadsFromTheRealTable and tests/Unit/Service/WkrServiceTest.php::testTranche2ArithmeticAboveGrens (phpunit): a server-side computation or audit rule with no screen of its own
 
 #### Scenario: A new tax year is a data-only change
+@e2e exclude covered by tests/Unit/Payroll/TaxYearIsDataOnlyTest.php::testAHypotheticalNextTaxYearIsReadFromData (an nl-2027 document with 2,16% is read with no PHP change) (phpunit)
 - **GIVEN** a hypothetical `nl-2027.json` with `vrijeRuimteTranche1Percent: 2.16`
 - **WHEN** it is added and `RuleCatalogue::VERSION` is bumped
 - **THEN** an assessment stamped `engineVersion: "nl-2027"` uses 2,16% with no PHP code change

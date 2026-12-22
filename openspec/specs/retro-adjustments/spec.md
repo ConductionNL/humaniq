@@ -173,6 +173,7 @@ by period), and confirm the immutable-stamp guard — changing no engine state. 
 - **THEN** it fails loudly naming the missing `nl-2027.json`, and changes no run or stamp
 
 #### Scenario: A stamped prior-year run keeps its engineVersion after the roll
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testApprovedRunRefusesRecalculationAndChangesNothing (phpunit): an approved run refuses recomputation and nothing is written, so its stamp stays; the year roll is data-only (PayrollYearTransitionCommandTest)
 - **GIVEN** an approved 2026-12 run stamped `engineVersion: nl-2026`
 - **WHEN** the year is rolled to 2027 (the 2027 table is shipped)
 - **THEN** the 2026-12 run's `engineVersion` and `calculatedAt` are unchanged and it still refuses
