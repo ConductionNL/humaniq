@@ -164,7 +164,22 @@ class Application extends App implements IBootstrap {
 		// payroll-pack-and-cao-updates D1: tables uploaded with a pack are the
 		// second home TaxTables::load() consults for an id no bundled file owns.
 		$this->registerTaxTableSource($context->getAppContainer());
+		$this->registerLeafListeners(dispatcher: $dispatcher);
+		$this->registerFlowListeners(dispatcher: $dispatcher);
 
+		// Every object-lifecycle subscription, in its original order.
+		(new ObjectListenerRegistrations())->register(dispatcher: $dispatcher);
+
+	}//end boot()
+
+	/**
+	 * Registers the server half of the humaniq leaves with OpenRegister.
+	 *
+	 * @param IEventDispatcher $dispatcher The event dispatcher.
+	 *
+	 * @return void
+	 */
+	private function registerLeafListeners(IEventDispatcher $dispatcher): void {
 		// The SERVER half of the `humaniq-hours` leaf (ADR-066). Its client half
 		// is src/integrations/registerHoursLeaf.js, bound by the shared id.
 		// Registering only the client half renders the surface but leaves it
@@ -191,7 +206,16 @@ class Application extends App implements IBootstrap {
 				RegisterAgendaLeafListener::class
 			);
 		}
+	}//end registerLeafListeners()
 
+	/**
+	 * Registers the working-pattern, principal and flow-node providers with OpenRegister.
+	 *
+	 * @param IEventDispatcher $dispatcher The event dispatcher.
+	 *
+	 * @return void
+	 */
+	private function registerFlowListeners(IEventDispatcher $dispatcher): void {
 		// openregister working-calendar-admin REQ-WCA-006 (decision D19): a
 		// person's working hours and absence are humaniq's, so OpenRegister's
 		// term engine reads them from this provider. Same boot()-time guard as
@@ -227,11 +251,7 @@ class Application extends App implements IBootstrap {
 				\OCA\Humaniq\Flow\HumaniqFlowNodeListener::class
 			);
 		}
-
-		// Every object-lifecycle subscription, in its original order.
-		(new ObjectListenerRegistrations())->register(dispatcher: $dispatcher);
-
-	}//end boot()
+	}//end registerFlowListeners()
 
 	/**
 	 * payroll-pack-and-cao-updates D1: install the uploaded tax tables as the
