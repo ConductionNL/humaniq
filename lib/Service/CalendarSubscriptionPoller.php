@@ -117,9 +117,8 @@ class CalendarSubscriptionPoller implements CalendarSubscriptionPollerInterface 
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-005
 	 */
 	public function poll(array $subscription): bool {
-		$url = trim((string)($subscription['feedUrl'] ?? ''));
 		$uuid = trim((string)($subscription['id'] ?? ''));
-		if ($url === '' || $uuid === '') {
+		if (trim((string)($subscription['feedUrl'] ?? '')) === '' || $uuid === '') {
 			return false;
 		}
 
@@ -130,20 +129,33 @@ class CalendarSubscriptionPoller implements CalendarSubscriptionPollerInterface 
 
 		$periods = $this->parser->busyPeriods($body);
 		if (self::notACalendar(periods: $periods, body: $body) === true) {
-			// Something answered, and it was not a calendar. Treated as a failed
-			// read rather than as an empty one, because an empty cache reads as
-			// "this person is free all week".
-			$this->degrade(
-				subscription: $subscription,
-				uuid: $uuid,
-				status: 'unreadable',
-				detail: 'the feed did not answer an iCalendar document'
-			);
-			return false;
+			return $this->unreadable(subscription: $subscription, uuid: $uuid);
 		}
 
 		return $this->cached(subscription: $subscription, periods: $periods);
 	}//end poll()
+
+	/**
+	 * Mark a feed that answered something other than a calendar as unreadable.
+	 *
+	 * Treated as a failed read rather than as an empty one, because an empty cache reads as
+	 * "this person is free all week".
+	 *
+	 * @param array<string, mixed> $subscription The subscription.
+	 * @param string               $uuid         Its id.
+	 *
+	 * @return bool Always false: nothing was cached.
+	 */
+	private function unreadable(array $subscription, string $uuid): bool {
+		$this->degrade(
+			subscription: $subscription,
+			uuid: $uuid,
+			status: 'unreadable',
+			detail: 'the feed did not answer an iCalendar document'
+		);
+
+		return false;
+	}//end unreadable()
 
 	/**
 	 * Whether the feed answered something that is not a calendar: no busy

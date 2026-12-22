@@ -253,7 +253,19 @@ class TimeEntryHoursDeriver implements TimeEntryHoursDeriverInterface {
 			);
 		}
 
-		$raw = ($incoming['hours'] ?? ($stored['hours'] ?? null));
+		return [$date, self::dayHours(raw: ($incoming['hours'] ?? ($stored['hours'] ?? null)))];
+	}//end fromDay()
+
+	/**
+	 * The validated hours of a booking without start and end time.
+	 *
+	 * @param mixed $raw The hours as the caller sent them.
+	 *
+	 * @return float The hours, rounded to two decimals.
+	 *
+	 * @throws HoursWriteRefusedException When the hours are missing, not above zero or beyond a day.
+	 */
+	private static function dayHours(mixed $raw): float {
 		if (is_numeric($raw) === false) {
 			throw new HoursWriteRefusedException(
 				'Een urenboeking zonder start- en eindtijd heeft een aantal uren nodig.'
@@ -269,7 +281,7 @@ class TimeEntryHoursDeriver implements TimeEntryHoursDeriverInterface {
 			throw new HoursWriteRefusedException('Een urenboeking kan niet meer dan 24 uur op één dag beslaan.');
 		}
 
-		return [$date, $hours];
-	}//end fromDay()
+		return $hours;
+	}//end dayHours()
 
 }//end class
