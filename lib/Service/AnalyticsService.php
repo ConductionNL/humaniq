@@ -166,10 +166,7 @@ class AnalyticsService implements AnalyticsServiceInterface {
 		}
 
 		$periodKeys = $this->calculators->periods->keys($period);
-		$rows = [];
-		foreach (self::METRIC_SCHEMAS[$metric] as $schema) {
-			$rows[$schema] = $this->loadFiltered($schema, $administrationId);
-		}
+		$rows = $this->rowsForMetric(metric: $metric, administrationId: $administrationId);
 
 		if ($unit === null || $unit['id'] === '') {
 			return ['metric' => $metric, 'period' => $period, 'series' => $this->seriesFor($metric, $periodKeys, $rows, null)];
@@ -187,6 +184,25 @@ class AnalyticsService implements AnalyticsServiceInterface {
 
 		return ['metric' => $metric, 'period' => $period, 'series' => $series];
 	}//end getTrends()
+
+	/**
+	 * The rows of every schema a trend metric reads, per schema.
+	 *
+	 * @param string $metric           One of ALLOWED_TREND_METRICS.
+	 * @param string $administrationId The authorised administration.
+	 *
+	 * @return array<string, array<int, array<string, mixed>>>
+	 *
+	 * @spec openspec/specs/department-figures/spec.md#REQ-DPF-001
+	 */
+	private function rowsForMetric(string $metric, string $administrationId): array {
+		$rows = [];
+		foreach (self::METRIC_SCHEMAS[$metric] as $schema) {
+			$rows[$schema] = $this->loadFiltered($schema, $administrationId);
+		}
+
+		return $rows;
+	}//end rowsForMetric()
 
 	/**
 	 * The rows of a schema in the caller's (already authorised)
