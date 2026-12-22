@@ -194,22 +194,13 @@ class TimesheetAggregationService implements TimesheetAggregationServiceInterfac
 	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/time-entry-capture/spec.md#Requirement:-A-time-entry's-parent-timesheet-aggregates-its-entries-(REQ-TEC-004)
 	 */
 	public function computeAggregates(array $entries, array $activityKinds = []): array {
-		$hours = 0.0;
-		$overtimeHours = 0.0;
-		$byKind = [TimeActivityCatalog::KIND_PROJECT => 0.0, TimeActivityCatalog::KIND_NON_PROJECT => 0.0, TimeActivityCatalog::KIND_ABSENCE => 0.0];
-		$entryKind = new EntryKind(kinds: $activityKinds);
+		$totals = $this->entryTotals(entries: $entries, activityKinds: $activityKinds);
+		$byKind = $totals['byKind'];
 		$billable = (count($entries) > 0);
 		$projects = [];
 		$costCenters = [];
 
 		foreach ($entries as $entry) {
-			$hours += (float)($entry['hours'] ?? 0);
-			$kind = $entryKind->kindOf(entry: $entry);
-			$byKind[$kind] = ($byKind[$kind] + (float)($entry['hours'] ?? 0));
-			if (($entry['overtime'] ?? false) === true) {
-				$overtimeHours += (float)($entry['hours'] ?? 0);
-			}
-
 			if ((bool)($entry['billable'] ?? false) === false) {
 				$billable = false;
 			}
@@ -219,8 +210,8 @@ class TimesheetAggregationService implements TimesheetAggregationServiceInterfac
 		}
 
 		return [
-			'hours' => round($hours, 2),
-			'overtimeHours' => round($overtimeHours, 2),
+			'hours' => round($totals['hours'], 2),
+			'overtimeHours' => round($totals['overtimeHours'], 2),
 			'entryCount' => count($entries),
 			'projectId' => $this->homogeneousOrNull($projects),
 			'costCenter' => $this->homogeneousOrNull($costCenters),
@@ -229,6 +220,35 @@ class TimesheetAggregationService implements TimesheetAggregationServiceInterfac
 			'nonProjectHours' => round($byKind[TimeActivityCatalog::KIND_NON_PROJECT], 2),
 		];
 	}//end computeAggregates()
+
+	/**
+	 * Total, overtime and per-activity-kind hours of the entries.
+	 *
+	 * @param array<int, array<string, mixed>> $entries       The entries.
+	 * @param array<string, string>            $activityKinds Activity id to kind.
+	 *
+	 * @return array{hours: float, overtimeHours: float, byKind: array<string, float>}
+	 *
+	 * @spec openspec/specs/time-hours-and-overtime-to-payroll/spec.md#REQ-HTP-002
+	 */
+	private function entryTotals(array $entries, array $activityKinds): array {
+		$hours = 0.0;
+		$overtimeHours = 0.0;
+		$byKind = [TimeActivityCatalog::KIND_PROJECT => 0.0, TimeActivityCatalog::KIND_NON_PROJECT => 0.0, TimeActivityCatalog::KIND_ABSENCE => 0.0];
+		$entryKind = new EntryKind(kinds: $activityKinds);
+
+		foreach ($entries as $entry) {
+			$entryHours = (float)($entry['hours'] ?? 0);
+			$hours += $entryHours;
+			$kind = $entryKind->kindOf(entry: $entry);
+			$byKind[$kind] = ($byKind[$kind] + $entryHours);
+			if (($entry['overtime'] ?? false) === true) {
+				$overtimeHours += $entryHours;
+			}
+		}
+
+		return ['hours' => $hours, 'overtimeHours' => $overtimeHours, 'byKind' => $byKind];
+	}//end entryTotals()
 
 	/**
 	 * The absence hours of the timesheet's period, or the stored value when
