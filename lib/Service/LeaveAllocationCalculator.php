@@ -242,8 +242,7 @@ class LeaveAllocationCalculator {
 	 *
 	 * @param array<int, array<string, mixed>> $requests   Every LeaveRequest.
 	 * @param array<int, array<string, mixed>> $balances   The employee's balances of this type.
-	 * @param string                           $employeeId The employee.
-	 * @param string                           $leaveType   The leave type.
+	 * @param LeaveBalanceScope                $scope       The employee and the leave type.
 	 * @param array<string, mixed>|null        $workingTime patterns, nonWorkingTimes and nonWorkingDates, to cost each day from the person's working time; null for the contract average.
 	 *
 	 * @return array{uses: array<int, array{date: string, year: int, hours: float}>, underivable: array<int, string>}
@@ -251,12 +250,12 @@ class LeaveAllocationCalculator {
 	 * @spec openspec/specs/leave-expiry-and-carry-over/spec.md#Requirement:-Leave-taken-SHALL-draw-from-the-hours-that-lapse-first-(REQ-LEX-001)
 	 * @spec openspec/specs/leave-hours-from-pattern/spec.md#REQ-LHP-001
 	 */
-	public function usesFrom(array $requests, array $balances, string $employeeId, string $leaveType, array|null $workingTime = null): array {
+	public function usesFrom(array $requests, array $balances, LeaveBalanceScope $scope, array|null $workingTime = null): array {
 		$contractHours = self::contractHoursByYear(balances: $balances);
 		$uses = [];
 		$underivable = [];
 		foreach ($requests as $request) {
-			if (self::isApprovedRequestOf(request: $request, balance: ['employeeId' => $employeeId, 'leaveType' => $leaveType]) === false) {
+			if (self::isApprovedRequestOf(request: $request, balance: ['employeeId' => $scope->employeeId, 'leaveType' => $scope->leaveType]) === false) {
 				continue;
 			}
 
