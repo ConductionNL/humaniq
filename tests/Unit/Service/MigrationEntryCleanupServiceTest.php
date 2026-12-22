@@ -3,11 +3,13 @@
 /**
  * MigrationEntryCleanupService unit tests
  *
- * The surplus rows two non-idempotent MigrateHoursProcess runs left behind:
- * a duplicated migration entry is reduced to exactly one (the deterministic
- * one when present, else the oldest), a migration entry next to per-worklog
- * entries is removed so the hours count once, other origins are never
- * touched, a dry run writes nothing, and a second apply finds nothing.
+ * The surplus aggregate rows two non-idempotent MigrateHoursProcess runs
+ * left behind: a duplicated aggregate is reduced to exactly one (the
+ * deterministic one when present, else the oldest), an aggregate next to
+ * dated entries is removed so the hours count once, dated migration entries
+ * (the Python load, the Tempo sync) are never touched, a plan that would
+ * remove a dated row is refused, a dry run writes nothing and reports sample
+ * uuids, and a second apply finds nothing.
  *
  * @category Test
  * @package  OCA\Humaniq\Tests\Unit\Service
@@ -96,8 +98,8 @@ class MigrationEntryCleanupServiceTest extends TestCase {
 
 		// A timesheet with Tempo worklogs AND a migration aggregate: counted twice.
 		$this->store->seed('Timesheet', 'ts-tempo', ['period' => '2026-05', 'hours' => 24.0]);
-		$this->store->seed('TimeEntry', 'worklog-1', ['timesheetId' => 'ts-tempo', 'hours' => 4.0, 'origin' => 'tempo']);
-		$this->store->seed('TimeEntry', 'worklog-2', ['timesheetId' => 'ts-tempo', 'hours' => 8.0, 'origin' => 'tempo']);
+		$this->store->seed('TimeEntry', 'worklog-1', ['timesheetId' => 'ts-tempo', 'date' => '2026-05-04', 'hours' => 4.0, 'origin' => 'tempo']);
+		$this->store->seed('TimeEntry', 'worklog-2', ['timesheetId' => 'ts-tempo', 'date' => '2026-05-05', 'hours' => 8.0, 'origin' => 'tempo']);
 		$this->store->seed('TimeEntry', 'tempo-migrated', $this->migrationEntry('ts-tempo', 12.0, '2026-12-20T10:00:00+00:00'));
 
 		// A healthy timesheet with exactly one migration entry.
@@ -117,9 +119,12 @@ class MigrationEntryCleanupServiceTest extends TestCase {
 
 		$this->assertSame(4, $report['timesheets']);
 		$this->assertSame(6, $report['migrationEntries']);
+		$this->assertSame(6, $report['aggregates']);
 		$this->assertSame(2, $report['duplicates']);
 		$this->assertSame(1, $report['shadowed']);
 		$this->assertSame(0, $report['removed']);
+		$this->assertSame(['old-run-2', 'aaa-legacy-dup'], $report['samples']['duplicates'], 'Sample uuids per reason, for the operator to check.');
+		$this->assertSame(['tempo-migrated'], $report['samples']['shadowed']);
 		$this->assertSame($before, $this->store->state->objects, 'Nothing is written on a dry run.');
 	}//end testDryRunCountsAndWritesNothing()
 
@@ -182,7 +187,7 @@ class MigrationEntryCleanupServiceTest extends TestCase {
 	 */
 	public function testReadsEveryPage(): void {
 		for ($i = 0; $i < 2100; $i++) {
-			$this->store->seed('TimeEntry', sprintf('bulk-%04d', $i), ['timesheetId' => 'ts-bulk', 'hours' => 1.0, 'origin' => 'tempo']);
+			$this->store->seed('TimeEntry', sprintf('bulk-%04d', $i), ['timesheetId' => 'ts-bulk', 'date' => '2026-05-04', 'hours' => 1.0, 'origin' => 'tempo']);
 		}
 
 		$this->store->seed('TimeEntry', 'bulk-migrated', $this->migrationEntry('ts-bulk', 2100.0, '2026-12-20T10:00:00+00:00'));
@@ -227,7 +232,136 @@ class MigrationEntryCleanupServiceTest extends TestCase {
 	}//end testFailedReadThrows()
 
 	/**
-	 * A migration-origin entry payload.
+	 * A timesheet with 39 dated migration entries (the per-worklog load) and
+	 * two aggregate rows loses only the two aggregates.
+	 *
+	 * @return void
+	 */
+	public function testDatedMigrationEntriesShadowOnlyTheAggregates(): void {
+		$this->seedLoadedTimesheet('ts-loaded', 39);
+		$this->store->seed('TimeEntry', 'agg-run-1', $this->migrationEntry('ts-loaded', 39.0, '2026-12-20T10:00:00+00:00'));
+		$this->store->seed('TimeEntry', 'agg-run-2', $this->migrationEntry('ts-loaded', 39.0, '2026-12-21T10:00:00+00:00'));
+
+		$report = $this->cleanup->run(dryRun: false);
+
+		$this->assertSame(47, $report['migrationEntries']);
+		$this->assertSame(39, $report['notAggregate'], 'The 39 dated load rows are not aggregates.');
+		$this->assertSame(3, $report['shadowed'], 'tempo-migrated plus the two aggregates of ts-loaded.');
+		$entries = $this->store->state->objects['TimeEntry'];
+		$this->assertArrayNotHasKey('agg-run-1', $entries);
+		$this->assertArrayNotHasKey('agg-run-2', $entries);
+		for ($i = 0; $i < 39; $i++) {
+			$this->assertArrayHasKey(sprintf('load-ts-loaded-%02d', $i), $entries, 'A dated entry is never removed.');
+		}
+	}//end testDatedMigrationEntriesShadowOnlyTheAggregates()
+
+	/**
+	 * Undated migration rows that do not have the repair's aggregate shape
+	 * (a description, or a span that is not their hours) are left alone, even
+	 * as the second migration row on a timesheet.
+	 *
+	 * @return void
+	 */
+	public function testRowsOutsideTheAggregateShapeAreLeftAlone(): void {
+		$described = $this->migrationEntry('ts-single', 2.0, '2026-12-01T10:00:00+00:00');
+		$described['description'] = 'Imported booking';
+		$this->store->seed('TimeEntry', 'described', $described);
+		$this->store->seed('TimeEntry', 'no-span', ['timesheetId' => 'ts-single', 'hours' => 3.0, 'origin' => MigrationEntryIdentity::ORIGIN]);
+
+		$report = $this->cleanup->run(dryRun: false);
+
+		$this->assertSame(2, $report['notAggregate']);
+		$this->assertSame(['described', 'no-span'], $report['samples']['notAggregate']);
+		$entries = $this->store->state->objects['TimeEntry'];
+		$this->assertArrayHasKey('described', $entries);
+		$this->assertArrayHasKey('no-span', $entries);
+		$this->assertArrayHasKey('single', $entries);
+	}//end testRowsOutsideTheAggregateShapeAreLeftAlone()
+
+	/**
+	 * A timesheet with only aggregate rows keeps exactly one of them.
+	 *
+	 * @return void
+	 */
+	public function testAggregatesWithoutDatedEntriesKeepOne(): void {
+		$this->store->seed('TimeEntry', 'agg-a', $this->migrationEntry('ts-only-agg', 8.0, '2026-12-20T10:00:00+00:00'));
+		$this->store->seed('TimeEntry', 'agg-b', $this->migrationEntry('ts-only-agg', 8.0, '2026-12-21T10:00:00+00:00'));
+
+		$this->cleanup->run(dryRun: false);
+
+		$entries = $this->store->state->objects['TimeEntry'];
+		$this->assertArrayHasKey('agg-a', $entries, 'The oldest aggregate stays.');
+		$this->assertArrayNotHasKey('agg-b', $entries);
+	}//end testAggregatesWithoutDatedEntriesKeepOne()
+
+	/**
+	 * Should the shape rule ever let a dated row through, the plan is refused
+	 * before anything is written, on a dry run and on apply.
+	 *
+	 * @return void
+	 */
+	public function testPlanRemovingADatedEntryIsRefused(): void {
+		$this->seedLoadedTimesheet('ts-loaded', 2);
+		$marker = new InternalWriteMarker();
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('getRegisterSlug')->willReturn('humaniq');
+		$container = new FakeContainer(['OCA\OpenRegister\Service\ObjectService' => $this->store]);
+		$careless = new class(container: $container, marker: $marker, aggregationService: new TimesheetAggregationService(container: $container, marker: $marker, settingsService: $settings), settingsService: $settings, logger: new NullLogger()) extends MigrationEntryCleanupService {
+
+			/**
+			 * A faulty shape rule that takes every migration row.
+			 *
+			 * @param string $timesheetId The timesheet uuid.
+			 * @param array<string, mixed> $row The row.
+			 *
+			 * @return bool Always true.
+			 */
+			protected function isAggregate(string $timesheetId, array $row): bool {
+				return true;
+			}//end isAggregate()
+
+		};
+		$before = $this->store->state->objects;
+
+		try {
+			$careless->run(dryRun: false);
+			$this->fail('A plan that removes a dated entry must be refused.');
+		} catch (\RuntimeException $e) {
+			$this->assertStringContainsString('dated', $e->getMessage());
+		}
+
+		$this->assertSame($before, $this->store->state->objects, 'Nothing is written when the plan is refused.');
+	}//end testPlanRemovingADatedEntryIsRefused()
+
+	/**
+	 * Seed a timesheet with dated per-worklog migration entries, the shape of
+	 * the one-off Python load.
+	 *
+	 * @param string $timesheetId The timesheet uuid.
+	 * @param int $count The number of dated entries.
+	 *
+	 * @return void
+	 */
+	private function seedLoadedTimesheet(string $timesheetId, int $count): void {
+		$this->store->seed('Timesheet', $timesheetId, ['period' => '2026-05', 'hours' => (float)$count]);
+		for ($i = 0; $i < $count; $i++) {
+			$this->store->seed(
+				'TimeEntry',
+				sprintf('load-%s-%02d', $timesheetId, $i),
+				[
+					'timesheetId' => $timesheetId,
+					'date' => sprintf('2026-05-%02d', (($i % 28) + 1)),
+					'hours' => 1.0,
+					'description' => 'Worklog ' . $i,
+					'origin' => MigrationEntryIdentity::ORIGIN,
+				]
+			);
+		}
+	}//end seedLoadedTimesheet()
+
+	/**
+	 * An aggregate row in the shape the repair step wrote: undated, no
+	 * description, no break, one block of the hours from the period start.
 	 *
 	 * @param string $timesheetId The parent timesheet.
 	 * @param float $hours The aggregate hours.
@@ -236,9 +370,15 @@ class MigrationEntryCleanupServiceTest extends TestCase {
 	 * @return array<string, mixed> The payload.
 	 */
 	private function migrationEntry(string $timesheetId, float $hours, string $created): array {
+		$startedAt = gmmktime(0, 0, 0, 5, 1, 2026);
+
 		return [
 			'timesheetId' => $timesheetId,
+			'startedAt' => gmdate('Y-m-d\TH:i:s\Z', $startedAt),
+			'endedAt' => gmdate('Y-m-d\TH:i:s\Z', ($startedAt + (int)round($hours * 3600))),
+			'breakMinutes' => 0,
 			'hours' => $hours,
+			'description' => '',
 			'origin' => MigrationEntryIdentity::ORIGIN,
 			'@self' => ['created' => $created],
 		];

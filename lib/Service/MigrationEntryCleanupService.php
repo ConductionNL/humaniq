@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Humaniq Migration Entry Cleanup Service
  *
@@ -8,17 +9,30 @@
  * again, because the "zero existing entries" guard only read the first 2000
  * TimeEntry rows.
  *
- * Which rows are surplus (only `origin === "migration"` rows are ever
- * touched; capture, Tempo sync and every other origin are left alone):
+ * Only the repair's own aggregate rows are ever candidates. `origin:
+ * "migration"` alone does not identify them: the one-off Python load of the
+ * per-worklog history and the integriq Tempo sync write that origin too, and
+ * those are real, dated bookings. A migration row is an aggregate only when
+ * it is undated (`date` empty) AND either
  *
- * - **duplicate**: a timesheet carries more than one migration entry. One is
- *   kept: the one under the deterministic uuid ({@see MigrationEntryIdentity})
- *   when it exists, else the oldest (by `@self.created`, then by uuid), and
- *   the rest are removed.
- * - **shadowed**: a timesheet carries a migration entry AND entries of any
- *   other origin. The migration entry stands in for hours that exist only as
- *   a timesheet total; next to per-worklog entries it counts the same hours
- *   twice, so every migration entry of that timesheet is removed.
+ * - carries the deterministic uuid of its timesheet
+ *   ({@see MigrationEntryIdentity}), which only the fixed repair step writes, or
+ * - has the shape the pre-fix repair step wrote: no description, no break, and
+ *   a start/end span of exactly its hours (the step anchored one block of the
+ *   timesheet total at the period start).
+ *
+ * Of the aggregate rows (every other row, of any origin, is left alone):
+ *
+ * - **shadowed**: the timesheet carries a dated entry of any origin. Those
+ *   per-day bookings already carry the hours, so every aggregate row of that
+ *   timesheet is removed.
+ * - **duplicate**: otherwise the timesheet keeps one aggregate row, the one
+ *   under the deterministic uuid when it exists, else the oldest (by
+ *   `@self.created`, then by uuid), and the rest are removed.
+ *
+ * A plan that would remove a dated row is refused before anything is
+ * written. The report carries a few sample uuids per reason, so an operator
+ * can check them before `--apply`.
  *
  * The aggregates of every touched timesheet are recomputed afterwards through
  * the same TimesheetAggregationService the runtime listener uses. A dry run
@@ -74,6 +88,13 @@ class MigrationEntryCleanupService {
 	private const MAX_PAGES = 1000;
 
 	/**
+	 * Sample uuids reported per reason.
+	 *
+	 * @var int
+	 */
+	private const SAMPLE_SIZE = 5;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ContainerInterface $container The DI container (lazy OpenRegister lookup).
@@ -94,13 +115,13 @@ class MigrationEntryCleanupService {
 	}//end __construct()
 
 	/**
-	 * Find, and unless dry-run remove, the surplus migration entries.
+	 * Find, and unless dry-run remove, the surplus aggregate rows.
 	 *
 	 * @param bool $dryRun True to count only, without writing.
 	 *
-	 * @return array{timesheets: int, migrationEntries: int, duplicates: int, shadowed: int, removed: int, failed: int} The counts.
+	 * @return array{timesheets: int, migrationEntries: int, aggregates: int, notAggregate: int, duplicates: int, shadowed: int, removed: int, failed: int, samples: array{duplicates: list<string>, shadowed: list<string>, notAggregate: list<string>}} The counts and sample uuids per reason.
 	 *
-	 * @throws RuntimeException When the TimeEntry rows cannot be read completely.
+	 * @throws RuntimeException When the TimeEntry rows cannot be read completely, or the plan would remove a dated entry.
 	 *
 	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-004
 	 */
@@ -110,11 +131,20 @@ class MigrationEntryCleanupService {
 		$report = [
 			'timesheets' => count($plan['byTimesheet']),
 			'migrationEntries' => $plan['migrationEntries'],
+			'aggregates' => $plan['aggregates'],
+			'notAggregate' => count($plan['notAggregate']),
 			'duplicates' => count($plan['duplicates']),
 			'shadowed' => count($plan['shadowed']),
 			'removed' => 0,
 			'failed' => 0,
+			'samples' => [
+				'duplicates' => array_slice(array_map('strval', array_keys($plan['duplicates'])), 0, self::SAMPLE_SIZE),
+				'shadowed' => array_slice(array_map('strval', array_keys($plan['shadowed'])), 0, self::SAMPLE_SIZE),
+				'notAggregate' => array_slice($plan['notAggregate'], 0, self::SAMPLE_SIZE),
+			],
 		];
+
+		$this->refuseDatedRemovals($plan['removals']);
 
 		if ($dryRun === true) {
 			return $report;
@@ -143,58 +173,148 @@ class MigrationEntryCleanupService {
 	}//end run()
 
 	/**
-	 * Decide which migration entries are surplus.
+	 * Whether a migration row is one of the repair step's aggregate rows.
+	 * Undated, and either under the deterministic uuid of its timesheet or in
+	 * the shape the pre-fix repair step wrote (no description, no break, a
+	 * start/end span of exactly its hours).
+	 *
+	 * @param string $timesheetId The row's timesheet uuid.
+	 * @param array<string, mixed> $row The migration row.
+	 *
+	 * @return bool True for an aggregate row.
+	 */
+	protected function isAggregate(string $timesheetId, array $row): bool {
+		if ($this->isDated($row) === true) {
+			return false;
+		}
+
+		if ($this->uuidOf($row) === $this->entryIdentity->uuidFor($timesheetId)) {
+			return true;
+		}
+
+		if (trim((string)($row['description'] ?? '')) !== '' || (int)($row['breakMinutes'] ?? 0) !== 0) {
+			return false;
+		}
+
+		$startedAt = strtotime((string)($row['startedAt'] ?? ''));
+		$endedAt = strtotime((string)($row['endedAt'] ?? ''));
+		if ($startedAt === false || $endedAt === false) {
+			return false;
+		}
+
+		// The repair step wrote endedAt = startedAt + round(hours * 3600); the
+		// stored hours are rounded to two decimals, so allow that rounding.
+		return abs(($endedAt - $startedAt) - ((float)($row['hours'] ?? 0) * 3600)) <= 18;
+	}//end isAggregate()
+
+	/**
+	 * Whether a row is booked to a day.
+	 *
+	 * @param array<string, mixed> $row The row.
+	 *
+	 * @return bool True when it carries a date.
+	 */
+	private function isDated(array $row): bool {
+		return trim((string)($row['date'] ?? '')) !== '';
+	}//end isDated()
+
+	/**
+	 * Refuse a plan that would remove a dated entry: those are real bookings,
+	 * never the repair's aggregate rows.
+	 *
+	 * @param array<int, array<string, mixed>> $removals The rows the plan removes.
+	 *
+	 * @return void
+	 *
+	 * @throws RuntimeException When a removal is dated.
+	 */
+	private function refuseDatedRemovals(array $removals): void {
+		$dated = [];
+		foreach ($removals as $row) {
+			if ($this->isDated($row) === true) {
+				$dated[] = $this->uuidOf($row);
+			}
+		}
+
+		if ($dated !== []) {
+			throw new RuntimeException(sprintf(
+				'Refusing: the plan would remove %d dated entries (for example %s); only undated aggregate rows may be removed.',
+				count($dated),
+				implode(', ', array_slice($dated, 0, self::SAMPLE_SIZE))
+			));
+		}
+	}//end refuseDatedRemovals()
+
+	/**
+	 * Decide which aggregate rows are surplus.
 	 *
 	 * @param array<int, array<string, mixed>> $entries All TimeEntry rows.
 	 *
-	 * @return array{byTimesheet: array<string, true>, migrationEntries: int, duplicates: array<string, string>, shadowed: array<string, string>} Surplus uuids mapped to their timesheet.
+	 * @return array{byTimesheet: array<string, true>, migrationEntries: int, aggregates: int, notAggregate: list<string>, duplicates: array<string, string>, shadowed: array<string, string>, removals: list<array<string, mixed>>} Surplus uuids mapped to their timesheet, and the rows to remove.
 	 */
 	private function plan(array $entries): array {
-		$migration = [];
-		$hasOther = [];
-		$count = 0;
+		$found = $this->classify($entries);
+
+		$plan = [
+			'byTimesheet' => array_fill_keys(array_map('strval', array_keys($found['aggregates'])), true),
+			'migrationEntries' => $found['migrationEntries'],
+			'aggregates' => array_sum(array_map('count', $found['aggregates'])),
+			'notAggregate' => $found['notAggregate'],
+			'duplicates' => [],
+			'shadowed' => [],
+			'removals' => [],
+		];
+
+		foreach ($found['aggregates'] as $timesheetId => $rows) {
+			$shadowed = isset($found['hasDated'][$timesheetId]);
+			$reason = ($shadowed === true) ? 'shadowed' : 'duplicates';
+			$keep = ($shadowed === true) ? null : $this->keeper((string)$timesheetId, $rows);
+			foreach ($rows as $row) {
+				if ($this->uuidOf($row) !== $keep) {
+					$plan[$reason][$this->uuidOf($row)] = (string)$timesheetId;
+					$plan['removals'][] = $row;
+				}
+			}
+		}
+
+		return $plan;
+	}//end plan()
+
+	/**
+	 * Sort the rows: the aggregate rows per timesheet, the timesheets that
+	 * carry a dated entry, and the migration rows outside the aggregate shape.
+	 *
+	 * @param array<int, array<string, mixed>> $entries All TimeEntry rows.
+	 *
+	 * @return array{aggregates: array<string, list<array<string, mixed>>>, hasDated: array<string, true>, notAggregate: list<string>, migrationEntries: int} The sorted rows.
+	 */
+	private function classify(array $entries): array {
+		$found = ['aggregates' => [], 'hasDated' => [], 'notAggregate' => [], 'migrationEntries' => 0];
 		foreach ($entries as $entry) {
 			$timesheetId = trim((string)($entry['timesheetId'] ?? ''));
-			$uuid = trim((string)($entry['id'] ?? $entry['@self']['id'] ?? ''));
-			if ($timesheetId === '' || $uuid === '') {
+			if ($timesheetId === '' || $this->uuidOf($entry) === '') {
 				continue;
+			}
+
+			if ($this->isDated($entry) === true) {
+				$found['hasDated'][$timesheetId] = true;
 			}
 
 			if ((string)($entry['origin'] ?? '') !== MigrationEntryIdentity::ORIGIN) {
-				$hasOther[$timesheetId] = true;
 				continue;
 			}
 
-			$count++;
-			$migration[$timesheetId][] = $entry;
-		}
-
-		$duplicates = [];
-		$shadowed = [];
-		foreach ($migration as $timesheetId => $rows) {
-			if (isset($hasOther[$timesheetId]) === true) {
-				foreach ($rows as $row) {
-					$shadowed[$this->uuidOf($row)] = (string)$timesheetId;
-				}
-
+			$found['migrationEntries']++;
+			if ($this->isAggregate($timesheetId, $entry) === true) {
+				$found['aggregates'][$timesheetId][] = $entry;
 				continue;
 			}
 
-			$keep = $this->keeper((string)$timesheetId, $rows);
-			foreach ($rows as $row) {
-				if ($this->uuidOf($row) !== $keep) {
-					$duplicates[$this->uuidOf($row)] = (string)$timesheetId;
-				}
-			}
+			$found['notAggregate'][] = $this->uuidOf($entry);
 		}
 
-		return [
-			'byTimesheet' => array_fill_keys(array_map('strval', array_keys($migration)), true),
-			'migrationEntries' => $count,
-			'duplicates' => $duplicates,
-			'shadowed' => $shadowed,
-		];
-	}//end plan()
+		return $found;
+	}//end classify()
 
 	/**
 	 * The uuid of the one migration entry a timesheet keeps: the
