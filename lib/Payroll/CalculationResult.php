@@ -252,35 +252,69 @@ final class CalculationResult {
 	public function __construct(PackRunResult|array $out) {
 		[$this->pensionBaseCents, $this->pensionEmployeeCents, $this->pensionEmployerCents] = self::pensionOf(out: $out);
 		if (is_array($out) === true) {
-			$this->grossPayCents = (int)$out['grossPayCents'];
-			$this->loonheffingCents = (int)$out['loonheffingCents'];
-			$this->arbeidskortingCents = (int)$out['arbeidskortingCents'];
-			$this->volksverzekeringenCents = (int)$out['volksverzekeringenCents'];
-			$this->zvwCents = (int)$out['zvwCents'];
-			$this->zvwMode = (string)$out['zvwMode'];
-			$this->zvwRate = (float)$out['zvwRate'];
-			$this->appliedTaxRate = (float)$out['appliedTaxRate'];
-			$this->nettoPayCents = (int)$out['nettoPayCents'];
-			$this->vakantiegeldReservedCents = (int)$out['vakantiegeldReservedCents'];
-			$this->vakantiegeldRate = (float)$out['vakantiegeldRate'];
-			$this->awfCents = (int)$out['awfCents'];
-			$this->aofCents = (int)$out['aofCents'];
-			$this->wkoCents = (int)$out['wkoCents'];
-			$this->whkCents = (int)$out['whkCents'];
-			$this->werknemersverzekeringenCents = (int)$out['werknemersverzekeringenCents'];
-			$this->employerChargesCents = (int)$out['employerChargesCents'];
-			$this->aboveLmax = (bool)$out['aboveLmax'];
-			$this->taxableWageCents = (int)$out['taxableWageCents'];
-			$this->premiumWageCents = (int)$out['premiumWageCents'];
-			$this->specialPaymentCents = (int)($out['specialPaymentCents'] ?? 0);
-			$this->specialTaxRate = (float)($out['specialTaxRate'] ?? 0.0);
-			$this->specialLoonheffingCents = (int)($out['specialLoonheffingCents'] ?? 0);
-			$this->eindejaarsuitkeringReservedCents = (int)($out['eindejaarsuitkeringReservedCents'] ?? 0);
-			$this->rvuFinalLevyCents = (int)($out['rvuFinalLevyCents'] ?? 0);
+			$this->fillFromArray($out);
 
 			return;
 		}
 
+		$this->fillFromPackRun($out);
+
+	}//end __construct()
+
+	/**
+	 * Reads a stored result array.
+	 *
+	 * @param array<string, mixed> $out The stored result.
+	 *
+	 * @return void
+	 */
+	private function fillFromArray(array $out): void {
+		$this->grossPayCents = (int)$out['grossPayCents'];
+		$this->loonheffingCents = (int)$out['loonheffingCents'];
+		$this->arbeidskortingCents = (int)$out['arbeidskortingCents'];
+		$this->volksverzekeringenCents = (int)$out['volksverzekeringenCents'];
+		$this->zvwCents = (int)$out['zvwCents'];
+		$this->zvwMode = (string)$out['zvwMode'];
+		$this->zvwRate = (float)$out['zvwRate'];
+		$this->appliedTaxRate = (float)$out['appliedTaxRate'];
+		$this->nettoPayCents = (int)$out['nettoPayCents'];
+		$this->vakantiegeldReservedCents = (int)$out['vakantiegeldReservedCents'];
+		$this->vakantiegeldRate = (float)$out['vakantiegeldRate'];
+		$this->awfCents = (int)$out['awfCents'];
+		$this->aofCents = (int)$out['aofCents'];
+		$this->wkoCents = (int)$out['wkoCents'];
+		$this->whkCents = (int)$out['whkCents'];
+		$this->werknemersverzekeringenCents = (int)$out['werknemersverzekeringenCents'];
+		$this->employerChargesCents = (int)$out['employerChargesCents'];
+		$this->aboveLmax = (bool)$out['aboveLmax'];
+		$this->taxableWageCents = (int)$out['taxableWageCents'];
+		$this->premiumWageCents = (int)$out['premiumWageCents'];
+		$this->fillSpecialFromArray($out);
+	}//end fillFromArray()
+
+	/**
+	 * Reads the special-payment fields of a stored result array.
+	 *
+	 * @param array<string, mixed> $out The stored result.
+	 *
+	 * @return void
+	 */
+	private function fillSpecialFromArray(array $out): void {
+		$this->specialPaymentCents = (int)($out['specialPaymentCents'] ?? 0);
+		$this->specialTaxRate = (float)($out['specialTaxRate'] ?? 0.0);
+		$this->specialLoonheffingCents = (int)($out['specialLoonheffingCents'] ?? 0);
+		$this->eindejaarsuitkeringReservedCents = (int)($out['eindejaarsuitkeringReservedCents'] ?? 0);
+		$this->rvuFinalLevyCents = (int)($out['rvuFinalLevyCents'] ?? 0);
+	}//end fillSpecialFromArray()
+
+	/**
+	 * Reads a pack run result.
+	 *
+	 * @param PackRunResult $out The pack run result.
+	 *
+	 * @return void
+	 */
+	private function fillFromPackRun(PackRunResult $out): void {
 		$this->grossPayCents = $out->gross();
 		$this->loonheffingCents = $out->cents('loonheffing');
 		$this->arbeidskortingCents = $out->cents('arbeidskorting');
@@ -299,6 +333,17 @@ final class CalculationResult {
 		$this->werknemersverzekeringenCents = $out->cents('werknemersverzekeringen');
 		$this->employerChargesCents = $out->employerCharges();
 		$this->aboveLmax = (bool)$out->binding('aboveLmax');
+		$this->fillSpecialFromPackRun($out);
+	}//end fillFromPackRun()
+
+	/**
+	 * Reads the special-payment and wage fields of a pack run result.
+	 *
+	 * @param PackRunResult $out The pack run result.
+	 *
+	 * @return void
+	 */
+	private function fillSpecialFromPackRun(PackRunResult $out): void {
 		$this->specialPaymentCents = self::specialPayment(out: $out);
 		$this->specialTaxRate = (float)self::optionalStep(out: $out, id: 'bijzonderPercentage');
 		$this->specialLoonheffingCents = (int)self::optionalStep(out: $out, id: 'loonheffingBijzonder');
@@ -308,8 +353,7 @@ final class CalculationResult {
 		$this->taxableWageCents = (self::optionalCents(out: $out, id: 'belastbaarLoon') + $this->specialPaymentCents);
 		$this->premiumWageCents = min((self::optionalCents(out: $out, id: 'belastbaarLoon') + $this->specialPaymentCents), self::optionalCents(out: $out, id: 'premieloonCap'));
 		$this->rvuFinalLevyCents = self::optionalStepCents(out: $out, id: 'rvuEindheffing');
-
-	}//end __construct()
+	}//end fillSpecialFromPackRun()
 
 	/**
 	 * The pension base and premiums (payroll-engine-port-from-shillinq D1):
