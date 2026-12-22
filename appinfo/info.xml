@@ -534,6 +534,7 @@ Vrij en open source onder de EUPL-1.2-licentie.
              calendar). Duck-typed no-op (skipped-no-calendar) when the
              calendar is not configured or cannot be resolved. -->
         <command>OCA\Humaniq\Command\InterviewCalendarSyncCommand</command>
+        <command>OCA\Humaniq\Command\LeaveClearImportApprovalsCommand</command>
     </commands>
 
     <!-- The admin page, /settings/admin/humaniq (board HuSettings). A plain

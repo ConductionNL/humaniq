@@ -7,7 +7,7 @@
                 "slug": "TimeEntry",
                 "authorization": {"read": ["humaniq-hr", "humaniq-payroll", {"group": "authenticated", "match": {"userId": "$userId"}}], "create": ["humaniq-hr", "authenticated"], "update": ["humaniq-hr", {"group": "authenticated", "match": {"userId": "$userId"}}], "delete": ["humaniq-hr", {"group": "authenticated", "match": {"userId": "$userId"}}]},
                 "icon": "ClockPlusOutline",
-                "version": "0.5.0",
+                "version": "0.6.0",
                 "title": "Time entry",
                 "description": "One individual booking of worked hours (urenregistratie): when the work started and ended, what it was, and optionally which project it was for. Bookings are collected automatically into the employee's monthly timesheet, which is what gets submitted for approval.",
                 "x-notes": "hours-process-redesign Decision 1: the booking granularity split out of the former all-in-one Timesheet schema. English property names per fleet decision; NL only via l10n labels (verb surface 'uren boeken'). No status and no lifecycle here — the process lives on the parent Timesheet, and entry mutability is governed by the parent's state (Decision 3, enforced by TimeEntryStampListener). approvalState/approvedAt are a read-only copy of the parent's state for one-schema queries (time-entry-approval-state), never a lifecycle of their own. Concurrency: the aggregate listener recomputes from truth on every entry write, so a stale intermediate total is self-healed by the next write (accepted for dev-stage volumes).",
@@ -209,6 +209,14 @@
                         "title": "Source status",
                         "description": "Whether the record this booking was imported from still exists. Removed in Tempo means the worklog was deleted in Tempo; the booking is kept.",
                         "x-notes": "time-entry-source-status D1 (coordinator DECIDED 20 Dec 2026, integriq jira-tempo-sync reconcile): a marker, never a delete. integriq's reconcile sets removed-in-tempo on an imported entry whose Tempo worklog is gone, and active again when it reappears. Bookings entered by hand stay active. TimeEntryStampListener lets an update that changes nothing but this property through a locked parent (D2): it moves no hours and no approval."
+                    },
+                    "sourceRef": {
+                        "type": "string",
+                        "order": 185,
+                        "maxLength": 255,
+                        "title": "Source reference",
+                        "description": "The identifier of the record this booking was imported from, in its source system. Empty for bookings entered by hand.",
+                        "x-notes": "time-entry-source-ref (22 Dec 2026, integriq paged tempo-reconcile): the import writes the source record id here, so the reconcile can read the entries a page at a time and ask the source which records of that page still exist. TimeEntryStampListener lets a write through a locked parent that only fills an empty sourceRef (REQ-TEC-013); replacing one is an ordinary edit."
                     }
                 }
             },

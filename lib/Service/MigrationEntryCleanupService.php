@@ -409,8 +409,14 @@ class MigrationEntryCleanupService {
 	 * A CLONED OpenRegister ObjectService — never the shared instance.
 	 *
 	 * @return object The cloned ObjectService.
+	 *
+	 * @throws RuntimeException When OpenRegister is not installed.
 	 */
 	private function objects(): object {
+		if (class_exists('OCA\OpenRegister\Service\ObjectService') === false) {
+			throw new RuntimeException('OpenRegister is not installed; the time entries cannot be read.');
+		}
+
 		$service = $this->container->get('OCA\OpenRegister\Service\ObjectService');
 
 		return clone $service;
