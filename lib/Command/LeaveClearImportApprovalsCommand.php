@@ -53,6 +53,7 @@ class LeaveClearImportApprovalsCommand extends Command {
 	 *
 	 * @return void
 	 */
+	#[\Override]
 	protected function configure(): void {
 		$this->setName(name: 'humaniq:leave:clear-import-approvals')
 			->setDescription(description: 'List (or with --apply clear) the approvals a historic import stamped on leave requests')
@@ -70,6 +71,7 @@ class LeaveClearImportApprovalsCommand extends Command {
 	 *
 	 * @spec openspec/changes/leave-stamp-keeps-historic-state/specs/leave-management/spec.md#requirement-a-historic-import-never-invents-an-approval-req-lvm-h02
 	 */
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$by   = (string)$input->getOption('by');
 		$rows = $this->repair->candidates(by: $by);
