@@ -263,9 +263,10 @@ class MigrateHoursProcess implements IRepairStep {
 			$run['tally']['unresolvableUserLinks']++;
 		}
 
-		// 2. Synthesize one migration entry for legacy hours. Only when every
-		// entry was read: an incomplete read cannot prove "zero entries".
-		if ($run['entriesComplete'] === true && $this->needsMigrationEntry($timesheet, ($run['entryCounts'][$id] ?? 0)) === true && $this->synthesizeEntry($id, $timesheet) === true) {
+		// 2. Synthesize one migration entry for legacy hours. An incomplete
+		// entry read counts as one unseen entry: it cannot prove "zero entries".
+		$seenEntries = (($run['entryCounts'][$id] ?? 0) + (int)($run['entriesComplete'] === false));
+		if ($this->needsMigrationEntry($timesheet, $seenEntries) === true && $this->synthesizeEntry($id, $timesheet) === true) {
 			$run['tally']['entriesCreated']++;
 		}
 
@@ -531,11 +532,11 @@ class MigrateHoursProcess implements IRepairStep {
 	 * re-creates entries for timesheets whose entries fell outside the page.
 	 *
 	 * @param string $schema The schema slug.
-	 * @param bool|null $complete Set to false when a page could not be read.
+	 * @param bool $complete Set to false when a page could not be read.
 	 *
 	 * @return array<int, array<string, mixed>> The rows.
 	 */
-	private function loadAll(string $schema, ?bool &$complete = null): array {
+	private function loadAll(string $schema, bool &$complete = true): array {
 		$complete = true;
 		$all = [];
 		for ($page = 0; $page < self::MAX_PAGES; $page++) {
@@ -550,7 +551,7 @@ class MigrateHoursProcess implements IRepairStep {
 				return $all;
 			}
 
-			$batch = (is_array($rows) === true) ? $rows : [];
+			$batch = (array)$rows;
 			array_push($all, ...$this->normaliseRows($batch));
 			if (count($batch) < self::LOOKUP_LIMIT) {
 				break;
