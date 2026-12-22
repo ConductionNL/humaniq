@@ -141,32 +141,10 @@ final class NlSignalChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
 	public static function tables(): array {
-		$windowTable = self::satisfiedTable(
-			[['name' => 'withinWindow', 'type' => 'boolean']],
-			[['id' => 'date-inside-window', 'inputEntries' => ['true'], 'outputEntries' => [false]]]
-		);
+		$windowTable = self::windowTable();
 
 		return [
-			'EmploymentContract' => [
-				'nl-signaal-contract-verloopt' => [
-					'derive' => static fn (array $o, array $context): ?array => self::expiryInputs($o, $context),
-					'table' => self::satisfiedTable(
-						[['name' => 'temporary', 'type' => 'boolean'], ['name' => 'withinWindow', 'type' => 'boolean'], ['name' => 'hasSuccessor', 'type' => 'boolean']],
-						[['id' => 'ends-soon-without-successor', 'inputEntries' => ['true', 'true', 'false'], 'outputEntries' => [false]]]
-					),
-				],
-				'nl-aanzegtermijn-bewaking' => [
-					'derive' => static fn (array $o): ?array => self::noticeInputs($o),
-					'table' => self::satisfiedTable(
-						[['name' => 'temporary', 'type' => 'boolean'], ['name' => 'ended', 'type' => 'boolean'], ['name' => 'pastDeadline', 'type' => 'boolean'], ['name' => 'notifiedInTime', 'type' => 'boolean']],
-						[['id' => 'notice-deadline-missed', 'inputEntries' => ['true', 'false', 'true', 'false'], 'outputEntries' => [false]]]
-					),
-				],
-				'nl-signaal-proeftijd-eindigt' => [
-					'derive' => static fn (array $o): ?array => self::windowInputs((string)($o['proeftijdEndDate'] ?? ''), self::PROBATION_WINDOW_DAYS),
-					'table' => $windowTable,
-				],
-			],
+			'EmploymentContract' => self::contractTables(),
 			'BhvCertificering' => [
 				'nl-bhv-certificaat-verloopt' => [
 					'derive' => static fn (array $o): ?array => self::windowInputs((string)($o['certificaatGeldigTot'] ?? ''), self::BHV_WINDOW_DAYS),
@@ -176,6 +154,48 @@ final class NlSignalChecks implements CheckProvider, ProvidesTables {
 		];
 
 	}//end tables()
+
+	/**
+	 * A table that flags a date inside the signal window.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function windowTable(): array {
+		return self::satisfiedTable(
+			[['name' => 'withinWindow', 'type' => 'boolean']],
+			[['id' => 'date-inside-window', 'inputEntries' => ['true'], 'outputEntries' => [false]]]
+		);
+	}//end windowTable()
+
+	/**
+	 * Signal tables of the EmploymentContract schema.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function contractTables(): array {
+		$windowTable = self::windowTable();
+
+		return [
+			'nl-signaal-contract-verloopt' => [
+				'derive' => static fn (array $o, array $context): ?array => self::expiryInputs($o, $context),
+				'table' => self::satisfiedTable(
+					[['name' => 'temporary', 'type' => 'boolean'], ['name' => 'withinWindow', 'type' => 'boolean'], ['name' => 'hasSuccessor', 'type' => 'boolean']],
+					[['id' => 'ends-soon-without-successor', 'inputEntries' => ['true', 'true', 'false'], 'outputEntries' => [false]]]
+				),
+			],
+			'nl-aanzegtermijn-bewaking' => [
+				'derive' => static fn (array $o): ?array => self::noticeInputs($o),
+				'table' => self::satisfiedTable(
+					[['name' => 'temporary', 'type' => 'boolean'], ['name' => 'ended', 'type' => 'boolean'], ['name' => 'pastDeadline', 'type' => 'boolean'], ['name' => 'notifiedInTime', 'type' => 'boolean']],
+					[['id' => 'notice-deadline-missed', 'inputEntries' => ['true', 'false', 'true', 'false'], 'outputEntries' => [false]]]
+				),
+			],
+			'nl-signaal-proeftijd-eindigt' => [
+				'derive' => static fn (array $o): ?array => self::windowInputs((string)($o['proeftijdEndDate'] ?? ''), self::PROBATION_WINDOW_DAYS),
+				'table' => $windowTable,
+			],
+		];
+	}//end contractTables()
 
 	/**
 	 * A window table's input: whether the date falls between today and the
