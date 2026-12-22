@@ -106,8 +106,27 @@ class ReferralService implements ReferralServiceInterface {
 			return $existing;
 		}
 
+		$application = $this->applicationOf(referral: $referral);
+		$applicationId = (string)$this->gateway->save($application, 'job-application')->getUuid();
+
+		// A save replaces the whole object, so the stored referral is carried in full.
+		$stored = ($this->gateway->findObjectData($referralId, 'Referral') ?? $referral);
+		unset($stored['id']);
+		$this->gateway->save(array_merge($stored, ['applicationId' => $applicationId]), 'Referral', $referralId);
+
+		return $applicationId;
+	}//end createApplication()
+
+	/**
+	 * The application a referral turns into, empty values left out.
+	 *
+	 * @param array<string, mixed> $referral The referral.
+	 *
+	 * @return array<string, mixed> The application payload.
+	 */
+	private function applicationOf(array $referral): array {
 		$vacancy = ($this->vacancy(referral: $referral) ?? []);
-		$application = array_filter(
+		return array_filter(
 			[
 				'vacancyId' => (string)($referral['vacancyId'] ?? ''),
 				'candidateName' => (string)($referral['candidateName'] ?? ''),
@@ -123,16 +142,7 @@ class ReferralService implements ReferralServiceInterface {
 			],
 			static fn ($value): bool => $value !== null && $value !== ''
 		);
-
-		$applicationId = (string)$this->gateway->save($application, 'job-application')->getUuid();
-
-		// A save replaces the whole object, so the stored referral is carried in full.
-		$stored = ($this->gateway->findObjectData($referralId, 'Referral') ?? $referral);
-		unset($stored['id']);
-		$this->gateway->save(array_merge($stored, ['applicationId' => $applicationId]), 'Referral', $referralId);
-
-		return $applicationId;
-	}//end createApplication()
+	}//end applicationOf()
 
 	/**
 	 * Carry an application's status onto the referral it came from.
