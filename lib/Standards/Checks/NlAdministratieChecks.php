@@ -121,15 +121,7 @@ final class NlAdministratieChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/changes/multi-administratie/specs/multi-administratie/spec.md#REQ-MULTI-007
 	 */
 	public static function tables(): array {
-		$table = self::satisfiedTable(
-			[['name' => 'sameAdministration', 'type' => 'boolean']],
-			[['id' => 'administratie-differs-from-parent', 'inputEntries' => ['false'], 'outputEntries' => [false]]]
-		);
-		$viaEmployee = [
-			'derive' => static fn (array $o, array $c): ?array => self::scopeInputs($o, 'employeeId', self::employeesById($c)),
-			'table' => $table,
-		];
-
+		$table = self::scopeTable();
 		$tables = [
 			'Payslip' => [
 				self::RULE_ID => [
@@ -138,6 +130,10 @@ final class NlAdministratieChecks implements CheckProvider, ProvidesTables {
 				],
 			],
 		];
+		$viaEmployee = [
+			'derive' => static fn (array $o, array $c): ?array => self::scopeInputs($o, 'employeeId', self::employeesById($c)),
+			'table' => $table,
+		];
 		foreach (self::EMPLOYEE_ANCHORED as $type) {
 			$tables[$type] = [self::RULE_ID => $viaEmployee];
 		}
@@ -145,6 +141,21 @@ final class NlAdministratieChecks implements CheckProvider, ProvidesTables {
 		return $tables;
 
 	}//end tables()
+
+	/**
+	 * The shared decision table: satisfied while the administratie matches.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/multi-administratie/specs/multi-administratie/spec.md#REQ-MULTI-007
+	 */
+	private static function scopeTable(): array {
+		return self::satisfiedTable(
+			[['name' => 'sameAdministration', 'type' => 'boolean']],
+			[['id' => 'administratie-differs-from-parent', 'inputEntries' => ['false'], 'outputEntries' => [false]]]
+		);
+
+	}//end scopeTable()
 
 	/**
 	 * The scope table's input: whether the record's own administratie equals
