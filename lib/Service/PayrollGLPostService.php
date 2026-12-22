@@ -477,12 +477,7 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 		$remainderCents = ($debitTotalCents - $creditKnownCents);
 
 		if ($remainderCents < 0) {
-			return $this->buildFailure(sprintf(
-				'Inconsistente runtotalen: loonheffing + netto (%.2f) overschrijdt bruto + werkgeverslasten (%.2f) met %.2f.',
-				($creditKnownCents / 100),
-				($debitTotalCents / 100),
-				(abs($remainderCents) / 100)
-			));
+			return $this->buildFailure($this->inconsistentTotals(creditKnownCents: $creditKnownCents, debitTotalCents: $debitTotalCents));
 		}
 
 		$pension = $this->pensionLiability(totals: $totals, remainderCents: $remainderCents);
@@ -492,24 +487,34 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 
 		$netLiabilityCents = ($netCents + $remainderCents - $pension['cents']);
 
-		$runId = (string)($run['id'] ?? $run['@self']['id'] ?? '');
 		$candidates = array_merge(
-			$this->costLines(allocations: $allocations, cost: ['runId' => $runId, 'field' => 'gross', 'totalCents' => $grossCents, 'account' => $this->bookkeeping->getGlPostAccountGross(), 'description' => 'Loonkosten bruto']),
-			$this->costLines(allocations: $allocations, cost: ['runId' => $runId, 'field' => 'employerCharges', 'totalCents' => $chargesCents, 'account' => $this->bookkeeping->getGlPostAccountEmployerCharges(), 'description' => 'Werkgeverslasten sociale premies'])
-		);
-		$candidates = array_merge(
-			$candidates,
+			$this->costCandidates(allocations: $allocations, run: $run, totals: ['gross' => $grossCents, 'charges' => $chargesCents]),
 			$this->reimbursementCandidates(reimbursementCents: $reimbursementCents, vatCents: $vatCents),
 			$this->liabilityCandidates(loonheffingCents: $loonheffingCents, netLiabilityCents: $netLiabilityCents, pension: $pension)
 		);
 
+		return $this->builtLines(lines: $this->positiveLines(candidates: $candidates), debitTotalCents: $debitTotalCents, netCents: $netCents);
+	}//end buildLines()
+
+	/**
+	 * The successful buildLines() result shape.
+	 *
+	 * @param list<array<string, mixed>> $lines           The journal lines.
+	 * @param int                        $debitTotalCents The debit total in cents.
+	 * @param int                        $netCents        The net pay in cents.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-002
+	 */
+	private function builtLines(array $lines, int $debitTotalCents, int $netCents): array {
 		return [
-			'lines' => $this->positiveLines(candidates: $candidates),
+			'lines' => $lines,
 			'error' => null,
 			'glExpensePosted' => round(($debitTotalCents / 100), 2),
 			'glLiabilityPosted' => round((($debitTotalCents - $netCents) / 100), 2),
 		];
-	}//end buildLines()
+	}//end builtLines()
 
 	/**
 	 * Build a `failed` buildLines() result shape.
