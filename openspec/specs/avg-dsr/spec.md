@@ -63,6 +63,9 @@ a record still present past its own `retention.archiefactiedatum` (hrmq#99 hole 
 `lib/Settings/register.d/hr-dsr.json` SHALL define a `DsrRequest` schema carrying `employeeId` (`$ref` Employee, the requesting subject), `right` (enum `inzage`/`verwijdering`/`rectificatie`/`portabiliteit`), a plain `status` enum (`ontvangen`/`in_behandeling`/`voldaan`/`afgewezen`, default `ontvangen`, no `x-openregister-lifecycle` map), `receivedDate`, `deadlineDate`, `handledBy`, `completedDate`, `outcomeSummary`, `retainedObjectRefs`, and `rejectionReason`.
 
 #### Scenario: A DsrRequest carries every required lifecycle field
+
+@e2e exclude covered by tests/Unit/Settings/DsrRequestRequiredFieldsTest.php::testARequestWithTheRequiredFieldsValidatesAndStartsAsReceived (the object validates against the DsrRequest schema and status defaults to ontvangen) (phpunit)
+
 - **GIVEN** an employee submits an AVG inzage request
 - **WHEN** a `DsrRequest` object is created with `employeeId`, `right: inzage`, and `receivedDate`
 - **THEN** the object validates against the schema and `status` defaults to `ontvangen`

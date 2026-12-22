@@ -68,6 +68,9 @@ row).
 - **THEN** the three figures are integer cents of gross monthly salary, `min ≤ reference ≤ max`, and no market-benchmark field is present
 
 #### Scenario: A band may reference a CAO scale
+
+@e2e exclude covered by tests/Unit/Settings/SalaryBandCaoScaleTest.php::testASeededBandLinksTheCorpusScaleItIsAtOrAbove and ::testTheSchemaStoresTheAgreementAndTheScale (the schema stores cao and caoSchaal, and a seeded band resolves a corpus scale it is at or above) (phpunit)
+
 - **GIVEN** a SalaryBand with `cao` = `cao-generiek` and `caoSchaal` = `A`
 - **WHEN** the band is read
 - **THEN** it links the CAO corpus entry whose `payScales.A` minimum maandloon the band's `minSalary` is at or above
