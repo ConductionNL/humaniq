@@ -67,16 +67,7 @@ class CompCycleBudget {
 		$cycleId = (string)($cycle['id'] ?? ($cycle['@self']['id'] ?? ''));
 		$budget = self::cents(value: $cycle['budgetAmount'] ?? null);
 
-		$used = 0;
-		$counted = 0;
-		foreach ($this->gateway->findFiltered('CompAdjustment', ['cycleId' => $cycleId]) as $adjustment) {
-			if (in_array((string)($adjustment['status'] ?? ''), self::SPENDING_STATES, true) === false) {
-				continue;
-			}
-
-			$used += self::raise(adjustment: $adjustment);
-			$counted++;
-		}
+		[$used, $counted] = $this->spent(cycleId: $cycleId);
 
 		$left = null;
 		$over = 0;
@@ -93,14 +84,50 @@ class CompCycleBudget {
 			'overBudget' => $over,
 			'isOverBudget' => $over > 0,
 			'adjustments' => $counted,
-			'euro' => [
-				'budget' => self::euro(cents: $budget),
-				'used' => self::euro(cents: $used),
-				'left' => self::euro(cents: $left),
-				'overBudget' => self::euro(cents: $over),
-			],
+			'euro' => self::euros(budget: $budget, used: $used, left: $left, over: $over),
 		];
 	}//end forCycle()
+
+	/**
+	 * The budget figures formatted as euros.
+	 *
+	 * @param int|null $budget The budget, in cents.
+	 * @param int      $used   The spent amount, in cents.
+	 * @param int|null $left   The remaining amount, in cents.
+	 * @param int      $over   The overspend, in cents.
+	 *
+	 * @return array<string, mixed> The euro figures by name.
+	 */
+	private static function euros(?int $budget, int $used, ?int $left, int $over): array {
+		return [
+			'budget' => self::euro(cents: $budget),
+			'used' => self::euro(cents: $used),
+			'left' => self::euro(cents: $left),
+			'overBudget' => self::euro(cents: $over),
+		];
+	}//end euros()
+
+	/**
+	 * The raise total and count of the adjustments that spend a cycle's budget.
+	 *
+	 * @param string $cycleId The cycle id.
+	 *
+	 * @return array{0: int, 1: int} The spent cents and the counted adjustments.
+	 */
+	private function spent(string $cycleId): array {
+		$used = 0;
+		$counted = 0;
+		foreach ($this->gateway->findFiltered('CompAdjustment', ['cycleId' => $cycleId]) as $adjustment) {
+			if (in_array((string)($adjustment['status'] ?? ''), self::SPENDING_STATES, true) === false) {
+				continue;
+			}
+
+			$used += self::raise(adjustment: $adjustment);
+			$counted++;
+		}
+
+		return [$used, $counted];
+	}//end spent()
 
 	/**
 	 * One adjustment's raise: proposed minus current monthly salary, never
