@@ -54,6 +54,7 @@ namespace OCA\Humaniq\Listener;
 use OCA\Humaniq\Kernel\Contracts\LeaveCoverageWarningInterface;
 use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCA\Humaniq\Support\HistoricImportScope;
+use OCA\Humaniq\Support\ProcessFieldRepairScope;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use OCP\IUserSession;
@@ -96,6 +97,7 @@ class LeaveRequestProcessStampListener implements IEventListener {
 	 * @param LoggerInterface               $logger      PSR logger.
 	 * @param LeaveCoverageWarningInterface $coverage    The coverage warning an approval accepts (REQ-LVM-S02).
 	 * @param HistoricImportScope           $historic    Whether OpenRegister runs a historic import (REQ-LVM-H01).
+	 * @param ProcessFieldRepairScope|null $repair     While a repair writes, the stamps are left alone (REQ-LVM-H02).
 	 */
 	public function __construct(
 		private readonly HoursRegisterGateway $gateway,
@@ -103,6 +105,7 @@ class LeaveRequestProcessStampListener implements IEventListener {
 		private readonly LoggerInterface $logger,
 		private readonly LeaveCoverageWarningInterface $coverage,
 		private readonly HistoricImportScope $historic,
+		private readonly ?ProcessFieldRepairScope $repair = null,
 	) {
 	}//end __construct()
 
@@ -154,7 +157,7 @@ class LeaveRequestProcessStampListener implements IEventListener {
 	 */
 	private function stampUpdating(\OCA\OpenRegister\Event\ObjectUpdatingEvent $event): void {
 		$entity = $event->getNewObject();
-		if ($this->isLeaveRequest(entity: $entity) === false) {
+		if ($this->isLeaveRequest(entity: $entity) === false || $this->repair?->isActive() === true) {
 			return;
 		}
 

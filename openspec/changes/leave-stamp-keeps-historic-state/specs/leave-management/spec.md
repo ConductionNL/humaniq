@@ -43,3 +43,8 @@ An update written inside OpenRegister's keeping-states scope (a `lifecycle: impo
 - GIVEN a submitted request and no historic-import scope
 - WHEN a manager approves it
 - THEN `approvedBy` is the manager, `approvedAt` is now, and one decision is appended
+
+#### Scenario: the import stamps already written are cleared, real approvals are not
+- GIVEN a request that was never submitted, approved by `admin`, with an approved decision by `admin` at exactly its `approvedAt`, and a request approved by a manager after it was submitted
+- WHEN `occ humaniq:leave:clear-import-approvals --apply` runs
+- THEN only the first loses `approvedBy`, `approvedAt` and that one decision, its state stays approved, and without `--apply` nothing is written
