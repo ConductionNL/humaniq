@@ -177,22 +177,34 @@ class AgendaController extends Controller {
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-001
 	 */
 	private function composedEntries(AgendaSubject $subject, array $window): array {
+		return $this->agenda->compose(
+			sources: $this->sources(from: $window[0], to: $window[1]),
+			query: $this->composeQuery(subject: $subject, window: $window)
+		);
+	}//end composedEntries()
+
+	/**
+	 * The compose query for a subject and window, with the org unit's members when asked about one.
+	 *
+	 * @param AgendaSubject                                   $subject The subject asked about.
+	 * @param array{0: DateTimeImmutable, 1: DateTimeImmutable} $window  The period.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function composeQuery(AgendaSubject $subject, array $window): array {
 		$members = [];
 		if ($subject->type === 'orgUnit') {
 			$members = $this->access->members(orgUnitId: $subject->id, onDate: $window[0]);
 		}
 
-		return $this->agenda->compose(
-			sources: $this->sources(from: $window[0], to: $window[1]),
-			query: [
-				'subjectType' => $subject->type,
-				'subjectId' => $subject->id,
-				'from' => $window[0]->format('Y-m-d'),
-				'to' => $window[1]->format('Y-m-d'),
-				'memberEmployeeIds' => $members,
-			]
-		);
-	}//end composedEntries()
+		return [
+			'subjectType' => $subject->type,
+			'subjectId' => $subject->id,
+			'from' => $window[0]->format('Y-m-d'),
+			'to' => $window[1]->format('Y-m-d'),
+			'memberEmployeeIds' => $members,
+		];
+	}//end composeQuery()
 
 	/**
 	 * `GET /api/availability` — who is free in a window, in hours.
