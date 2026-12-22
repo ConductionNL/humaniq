@@ -69,8 +69,7 @@ class HoursPayService {
 	 *
 	 * @param list<array<string, mixed>>          $timesheets Every Timesheet.
 	 * @param string                              $employeeId The employee.
-	 * @param string                              $period     The run's period: YYYY-MM, YYYY-Pnn or YYYY-Wnn.
-	 * @param string                              $runId      The run.
+	 * @param array{period: string, runId: string} $run       The run's period (YYYY-MM, YYYY-Pnn or YYYY-Wnn) and id.
 	 * @param array<string, array<string, mixed>> $runsById   Every PayrollRun by id.
 	 *
 	 * @return list<array<string, mixed>>
@@ -78,9 +77,9 @@ class HoursPayService {
 	 * @spec openspec/specs/time-hours-and-overtime-to-payroll/spec.md#REQ-HTP-001
 	 * @spec openspec/specs/payroll-period-edge-cases/spec.md#REQ-PPE-001
 	 */
-	public function timesheetsToPay(array $timesheets, string $employeeId, string $period, string $runId, array $runsById): array {
-		$window = new MonthEndWindow(period: $period);
-		$others = array_diff_key($runsById, [$runId => true]);
+	public function timesheetsToPay(array $timesheets, string $employeeId, array $run, array $runsById): array {
+		$window = new MonthEndWindow(period: $run['period']);
+		$others = array_diff_key($runsById, [$run['runId'] => true]);
 		$out    = [];
 		foreach ($timesheets as $timesheet) {
 			if ($this->isApprovedFor(timesheet: $timesheet, employeeId: $employeeId) === true

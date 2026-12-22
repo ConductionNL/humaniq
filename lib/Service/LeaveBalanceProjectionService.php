@@ -273,8 +273,7 @@ class LeaveBalanceProjectionService implements LeaveBalanceProjectionServiceInte
 		$found = (new LeaveAllocationCalculator())->usesFrom(
 			requests: $inputs->requests,
 			balances: $inputs->balances,
-			employeeId: $scope->employeeId,
-			leaveType: $scope->leaveType,
+			scope: $scope,
 			workingTime: $inputs->workingTime
 		);
 		if ($found['underivable'] !== []) {

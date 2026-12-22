@@ -739,7 +739,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 * @return array<string, mixed> The slip.
 	 */
 	private function withHoursPay(array $state, array $slip): array {
-		$slip['hoursPay'] = $this->hoursPayFor(employee: $slip['employee'], contract: $slip['contract'], period: $state['period'], runId: $state['runId'], hours: $state['hours']);
+		$slip['hoursPay'] = $this->hoursPayFor(employee: $slip['employee'], contract: $slip['contract'], run: ['period' => $state['period'], 'runId' => $state['runId']], hours: $state['hours']);
 		$slip['grossMonthly'] = ($slip['employee']['grossMonthlySalary'] ?? null);
 		$slip['salaried'] = (is_numeric($slip['grossMonthly']) === true && ((float)$slip['grossMonthly']) > 0.0);
 
@@ -1169,7 +1169,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 			($this->leavePayout?->payslipFields(payout: ($slip['leavePayout'] ?? null)) ?? []),
 			$this->loonbeslagFields($slip['loonbeslag'], $slip['loonbeslagDeductionCents'], $slip['nettoPaySoFarCents']),
 			$this->hoursPayFields(hoursPay: $slip['hoursPay'], salaried: $slip['salaried']),
-			$this->awfFields(awf: $slip['awf'], employeeId: $slip['employeeId'], contracts: $slip['employeeContracts'], period: $state['period'], paidHours: $slip['awfPaidHours']),
+			$this->awfFields(awf: $slip['awf'], employee: ['employeeId' => $slip['employeeId'], 'contracts' => $slip['employeeContracts'], 'period' => $state['period']], paidHours: $slip['awfPaidHours']),
 			($this->caoComponents?->payslipFields(fold: $slip['caoFold']) ?? []),
 			$this->expenseFields(fold: $slip['expenseFold'], netCents: ($slip['nettoPaySoFarCents'] - $slip['loonbeslagDeductionCents'])),
 			$this->reserveNetFields(slip: $slip),
@@ -1435,15 +1435,14 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 *
 	 * @param array<string, mixed> $employee The employee.
 	 * @param array<string, mixed> $contract The covering contract.
-	 * @param string               $period   The run's period.
-	 * @param string               $runId    The run.
+	 * @param array{period: string, runId: string} $run The run's period and id.
 	 * @param array<string, mixed> $hours    The inputs from hoursInputs().
 	 *
 	 * @return array<string, mixed>|null
 	 *
 	 * @spec openspec/specs/time-hours-and-overtime-to-payroll/spec.md#REQ-HTP-001
 	 */
-	private function hoursPayFor(array $employee, array $contract, string $period, string $runId, array $hours): ?array {
+	private function hoursPayFor(array $employee, array $contract, array $run, array $hours): ?array {
 		if ($this->hoursPay === null) {
 			return null;
 		}
@@ -1451,8 +1450,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 		$toPay = $this->hoursPay->timesheetsToPay(
 			timesheets: $hours['timesheets'],
 			employeeId: $this->idOf($employee),
-			period: $period,
-			runId: $runId,
+			run: $run,
 			runsById: $hours['runsById']
 		);
 		if ($toPay === []) {
@@ -3349,22 +3347,20 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 * wired the year-to-date hours the signal rule reads.
 	 *
 	 * @param array{tariff: string, basis: string} $awf        The resolved tariff.
-	 * @param string                               $employeeId The employee.
-	 * @param array<int, array<string, mixed>>     $contracts  The employee's contracts.
-	 * @param string                               $period     The period.
+	 * @param array{employeeId: string, contracts: array<int, array<string, mixed>>, period: string} $employee The employee, their contracts and the period.
 	 * @param float|null                           $paidHours  The hours paid, or null.
 	 *
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/specs/awf-premium-review/spec.md#REQ-AWF-102
 	 */
-	private function awfFields(array $awf, string $employeeId, array $contracts, string $period, ?float $paidHours): array {
+	private function awfFields(array $awf, array $employee, ?float $paidHours): array {
 		$fields = ['awfTariff' => $awf['tariff'], 'awfTariffBasis' => $awf['basis']];
 		if ($this->awfReview === null) {
 			return $fields;
 		}
 
-		$ytd = $this->awfReview->yearToDate(employeeId: $employeeId, contracts: $contracts, period: $period, paidHours: (float)$paidHours, low: $awf['tariff'] === 'low');
+		$ytd = $this->awfReview->yearToDate(employeeId: $employee['employeeId'], contracts: $employee['contracts'], period: $employee['period'], paidHours: (float)$paidHours, low: $awf['tariff'] === 'low');
 		return array_merge(
 			$fields,
 			[
