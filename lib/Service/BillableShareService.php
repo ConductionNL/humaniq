@@ -131,28 +131,53 @@ final class BillableShareService {
 
 		$data = $this->load(administrationId: $access['administrationId']);
 		$hours = self::hoursByEmployee(data: $data, period: $period);
-		$employees = [];
-		foreach ($data['Employee'] as $employee) {
-			$employees[$this->membership->rowId($employee)] = $employee;
-		}
+		$employees = $this->employeesById(employees: $data['Employee']);
 
 		$rows = [];
 		foreach (array_keys($this->peopleOf(unitId: $orgUnitId, data: $data, window: $window)) as $employeeId) {
-			$employee = ($employees[$employeeId] ?? []);
-			$rows[] = array_merge(
-				[
-					'id' => $employeeId,
-					'name' => trim((string)($employee['firstName'] ?? '') . ' ' . (string)($employee['lastName'] ?? '')),
-					'employeeNumber' => (string)($employee['employeeNumber'] ?? ''),
-				],
-				self::figures(hours: [$employeeId => ($hours[$employeeId] ?? ['approved' => 0.0, 'billable' => 0.0])])
-			);
+			$rows[] = self::personRow(employeeId: $employeeId, employee: ($employees[$employeeId] ?? []), hours: ($hours[$employeeId] ?? ['approved' => 0.0, 'billable' => 0.0]));
 		}
 
 		usort($rows, static fn (array $a, array $b): int => strcmp((string)$a['name'], (string)$b['name']));
 
 		return ['period' => $period, 'orgUnitId' => $orgUnitId, 'name' => $this->unitName(unitId: $orgUnitId, units: $data['OrgUnit']), 'people' => $rows];
 	}//end perEmployee()
+
+	/**
+	 * The employees keyed by their row id.
+	 *
+	 * @param array<int, array<string, mixed>> $employees The Employee rows.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function employeesById(array $employees): array {
+		$byId = [];
+		foreach ($employees as $employee) {
+			$byId[$this->membership->rowId($employee)] = $employee;
+		}
+
+		return $byId;
+	}//end employeesById()
+
+	/**
+	 * One person's row: id, name, employee number and their share figures.
+	 *
+	 * @param string               $employeeId The Employee id.
+	 * @param array<string, mixed> $employee   The Employee row, [] when unknown.
+	 * @param array<string, float> $hours      The person's approved and billable hours.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function personRow(string $employeeId, array $employee, array $hours): array {
+		return array_merge(
+			[
+				'id' => $employeeId,
+				'name' => trim((string)($employee['firstName'] ?? '') . ' ' . (string)($employee['lastName'] ?? '')),
+				'employeeNumber' => (string)($employee['employeeNumber'] ?? ''),
+			],
+			self::figures(hours: [$employeeId => $hours])
+		);
+	}//end personRow()
 
 	/**
 	 * Approved and billable hours per employee in the month's approved timesheets.
