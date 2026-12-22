@@ -89,6 +89,25 @@ class HoursDedupeMigrationEntriesCommand extends Command {
 		}
 
 		$output->writeln($apply === true ? '<info>Migration entry cleanup</info>' : '<info>Migration entry cleanup (dry run, nothing written; pass --apply to remove)</info>');
+		$this->writeReport($output, $report);
+
+		if ($report['failed'] > 0) {
+			$output->writeln(sprintf('<error>%d entries could not be removed; see the log.</error>', $report['failed']));
+			return 1;
+		}
+
+		return 0;
+	}//end execute()
+
+	/**
+	 * Write the counts line and the sample lines of a cleanup report.
+	 *
+	 * @param OutputInterface $output The command output.
+	 * @param array<string, mixed> $report The report from the cleanup service.
+	 *
+	 * @return void
+	 */
+	private function writeReport(OutputInterface $output, array $report): void {
 		$output->writeln(sprintf(
 			'  timesheets=%d migrationEntries=%d aggregates=%d notAggregate=%d duplicates=%d shadowed=%d removed=%d failed=%d',
 			$report['timesheets'],
@@ -105,13 +124,6 @@ class HoursDedupeMigrationEntriesCommand extends Command {
 				$output->writeln(sprintf('  sample %s: %s', $reason, implode(', ', $uuids)));
 			}
 		}
-
-		if ($report['failed'] > 0) {
-			$output->writeln(sprintf('<error>%d entries could not be removed; see the log.</error>', $report['failed']));
-			return 1;
-		}
-
-		return 0;
-	}//end execute()
+	}//end writeReport()
 
 }//end class
