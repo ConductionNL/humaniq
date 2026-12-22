@@ -34,6 +34,7 @@ namespace OCA\Humaniq\Tests\Unit\Repair;
 use OCA\Humaniq\Repair\MigrateHoursProcess;
 use OCA\Humaniq\Service\HoursMigrationRunner;
 use OCA\Humaniq\Service\InternalWriteMarker;
+use OCA\Humaniq\Service\MigrationEntryIdentity;
 use OCA\Humaniq\Service\OrgResolutionService;
 use OCA\Humaniq\Service\SettingsService;
 use OCA\Humaniq\Service\TimesheetAggregationService;
@@ -608,6 +609,8 @@ class MigrateHoursProcessTest extends TestCase {
 
 			/**
 			 * {@inheritDoc}
+			 *
+			 * @return self
 			 */
 			public function setSchema(mixed $schema): self {
 				$this->schemaSeen = (string)$schema;
@@ -617,6 +620,8 @@ class MigrateHoursProcessTest extends TestCase {
 
 			/**
 			 * {@inheritDoc}
+			 *
+			 * @return array<int, mixed>
 			 */
 			public function findAll(array $config = [], bool $_rbac = true, bool $_multitenancy = true): array {
 				if ($this->schemaSeen === 'OrgUnit') {
@@ -661,5 +666,153 @@ class MigrateHoursProcessTest extends TestCase {
 		$this->assertSame(0, $summary['unresolvableUserLinks'], 'The object-shaped Employee row was unwrapped and resolves the link.');
 		$this->assertSame('admin', $store->state->objects['Timesheet']['timesheet-jansen-2026-05']['userId']);
 	}//end testLoadAllDegradesFailuresAndUnwrapsObjectRows()
+
+	/**
+	 * The entry-count guard sees EVERY TimeEntry, not one capped page: with
+	 * 2500 unrelated entries in front, jansen's own entry sits past row 2000
+	 * and still stops the synthesis (the 22 Dec 2026 duplicate-entries bug).
+	 *
+	 * @return void
+	 */
+	public function testGuardSeesEntriesBeyondTheFirstPage(): void {
+		for ($i = 0; $i < 2500; $i++) {
+			$this->store->seed('TimeEntry', sprintf('entry-other-%04d', $i), [
+				'timesheetId' => sprintf('timesheet-other-%04d', $i),
+				'hours' => 1.0,
+			]);
+		}
+
+		$this->store->seed('TimeEntry', 'entry-jansen', [
+			'timesheetId' => 'timesheet-jansen-2026-05',
+			'hours' => 152.0,
+		]);
+
+		$first = $this->repair->migrate();
+		$second = $this->repair->migrate();
+
+		$this->assertSame(2, $first['entriesCreated'], 'jansen has an entry past the first page; only devries and bakker synthesize.');
+		$this->assertSame(0, $second['entriesCreated'], 'Nothing is created the second time.');
+		$jansen = array_filter(
+			$this->store->state->objects['TimeEntry'],
+			static fn (array $e): bool => ($e['timesheetId'] ?? '') === 'timesheet-jansen-2026-05'
+		);
+		$this->assertCount(1, $jansen, 'No migration entry next to the real one.');
+	}//end testGuardSeesEntriesBeyondTheFirstPage()
+
+	/**
+	 * The synthesized entry is saved under the deterministic uuid, so a run
+	 * whose read misses the earlier entry overwrites it instead of adding a
+	 * second: two runs over a store that never returns TimeEntry rows still
+	 * leave exactly one migration entry per timesheet.
+	 *
+	 * @return void
+	 */
+	public function testDeterministicUuidMakesARerunAnUpsert(): void {
+		$store = new class extends FakeObjectStore {
+
+			/**
+			 * The schema selected via setSchema.
+			 *
+			 * @var string
+			 */
+			private string $schemaSeen = '';
+
+			/**
+			 * {@inheritDoc}
+			 *
+			 * @return self
+			 */
+			public function setSchema(mixed $schema): self {
+				$this->schemaSeen = (string)$schema;
+
+				return parent::setSchema($schema);
+			}//end setSchema()
+
+			/**
+			 * {@inheritDoc}
+			 *
+			 * @return array<int, mixed>
+			 */
+			public function findAll(array $config = [], bool $_rbac = true, bool $_multitenancy = true): array {
+				if ($this->schemaSeen === 'TimeEntry' && isset($config['filters']) === false) {
+					return [];
+				}
+
+				return parent::findAll($config, $_rbac, $_multitenancy);
+			}//end findAll()
+
+		};
+		$store->seed('Timesheet', 'timesheet-jansen-2026-05', [
+			'period' => '2026-05',
+			'hours' => 152,
+			'status' => 'submitted',
+		]);
+
+		$repair = $this->repairWith($store);
+		$repair->migrate();
+		$repair->migrate();
+
+		$entries = array_values($store->state->objects['TimeEntry']);
+		$this->assertCount(1, $entries, 'The second save overwrote the first.');
+		$this->assertSame(
+			(new MigrationEntryIdentity())->uuidFor('timesheet-jansen-2026-05'),
+			$entries[0]['id'],
+			'The entry lives under the deterministic uuid.'
+		);
+		$this->assertSame(152.0, (float)$store->state->objects['Timesheet']['timesheet-jansen-2026-05']['hours'], 'Hours are not doubled.');
+	}//end testDeterministicUuidMakesARerunAnUpsert()
+
+	/**
+	 * A TimeEntry read that fails cannot prove "zero entries": nothing is
+	 * synthesized, so no hours are counted twice on a flaky read.
+	 *
+	 * @return void
+	 */
+	public function testFailedEntryReadSynthesizesNothing(): void {
+		$store = new class extends FakeObjectStore {
+
+			/**
+			 * The schema selected via setSchema.
+			 *
+			 * @var string
+			 */
+			private string $schemaSeen = '';
+
+			/**
+			 * {@inheritDoc}
+			 *
+			 * @return self
+			 */
+			public function setSchema(mixed $schema): self {
+				$this->schemaSeen = (string)$schema;
+
+				return parent::setSchema($schema);
+			}//end setSchema()
+
+			/**
+			 * {@inheritDoc}
+			 *
+			 * @return array<int, mixed>
+			 */
+			public function findAll(array $config = [], bool $_rbac = true, bool $_multitenancy = true): array {
+				if ($this->schemaSeen === 'TimeEntry' && isset($config['filters']) === false) {
+					throw new \RuntimeException('TimeEntry collection unavailable');
+				}
+
+				return parent::findAll($config, $_rbac, $_multitenancy);
+			}//end findAll()
+
+		};
+		$store->seed('Timesheet', 'timesheet-jansen-2026-05', [
+			'period' => '2026-05',
+			'hours' => 152,
+			'status' => 'submitted',
+		]);
+
+		$summary = $this->repairWith($store)->migrate();
+
+		$this->assertSame(1, $summary['processed']);
+		$this->assertSame(0, $summary['entriesCreated'], 'An incomplete read creates nothing.');
+	}//end testFailedEntryReadSynthesizesNothing()
 
 }//end class

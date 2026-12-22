@@ -26,8 +26,22 @@
  *    TimesheetAggregationService the runtime listener uses, so migration and
  *    runtime can never produce different totals.
  *
- * Idempotency: step 2's guard is "zero existing entries" (a re-run creates
- * nothing); steps 1 and 3 are pure recomputes. Warn-once semantics: exactly
+ * Idempotency: step 2's guard is "zero existing entries", checked against
+ * EVERY TimeEntry row (the loads page through the whole schema; a single
+ * capped page of 2000 rows once missed most of 41k entries, so every run
+ * re-created ~720 entries), and the entry is saved under a deterministic
+ * uuid ({@see MigrationEntryIdentity}) so even a run that misses an entry
+ * overwrites it instead of adding a second one. Steps 1 and 3 are pure
+ * recomputes. Surplus rows left by the earlier non-idempotent runs are
+ * removed by `occ humaniq:hours:dedupe-migration-entries`
+ * ({@see \OCA\Humaniq\Service\MigrationEntryCleanupService}).
+ *
+ * What the step creates, and why it never double-counts: ONE aggregate
+ * `origin: "migration"` entry per legacy timesheet that has hours and NO
+ * entry at all. It stands in for hours that were only ever recorded as a
+ * timesheet total. A timesheet that has per-worklog entries (from the Tempo
+ * sync or from capture) gets no migration entry, because its aggregate is
+ * already the sum of those entries. Warn-once semantics: exactly
  * ONE summary line per run — `humaniq: hours-process migration: N timesheets
  * processed, M entries created, K rows with unresolvable user link` — never
  * one warning per row.
@@ -62,6 +76,7 @@ namespace OCA\Humaniq\Repair;
 
 use OCA\Humaniq\Kernel\Contracts\TimesheetAggregationServiceInterface;
 use OCA\Humaniq\Service\InternalWriteMarker;
+use OCA\Humaniq\Service\MigrationEntryIdentity;
 use OCA\Humaniq\Service\OrgResolutionService;
 use OCA\Humaniq\Service\SettingsService;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
@@ -90,6 +105,13 @@ class MigrateHoursProcess implements IRepairStep {
 	private const LOOKUP_LIMIT = 2000;
 
 	/**
+	 * Safety stop for the paged loads (pages, not rows).
+	 *
+	 * @var int
+	 */
+	private const MAX_PAGES = 1000;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ContainerInterface $container The DI container (lazy OpenRegister lookup).
@@ -98,6 +120,7 @@ class MigrateHoursProcess implements IRepairStep {
 	 * @param TimesheetAggregationServiceInterface $aggregationService The shared aggregate recompute.
 	 * @param SettingsService $settingsService The humaniq settings (register slug).
 	 * @param LoggerInterface $logger The logger.
+	 * @param MigrationEntryIdentity $entryIdentity The deterministic migration-entry uuid.
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -106,6 +129,7 @@ class MigrateHoursProcess implements IRepairStep {
 		private readonly TimesheetAggregationServiceInterface $aggregationService,
 		private readonly SettingsService $settingsService,
 		private readonly LoggerInterface $logger,
+		private readonly MigrationEntryIdentity $entryIdentity = new MigrationEntryIdentity(),
 	) {
 
 	}//end __construct()
@@ -203,7 +227,8 @@ class MigrateHoursProcess implements IRepairStep {
 			unitsById: $this->indexById($this->loadAll('OrgUnit')),
 			assignmentsByEmployeeId: $this->assignmentsByEmployeeId($this->loadAll('OrgAssignment'))
 		);
-		$entryCountByTimesheetId = $this->entryCountsByTimesheetId($this->loadAll('TimeEntry'));
+		$entriesComplete = true;
+		$entryCountByTimesheetId = $this->entryCountsByTimesheetId($this->loadAll('TimeEntry', $entriesComplete));
 
 		$processed = 0;
 		$entriesCreated = 0;
@@ -224,8 +249,10 @@ class MigrateHoursProcess implements IRepairStep {
 			}
 
 			// 2. Synthesize one migration entry for legacy hours.
+			// Only when every entry was read: an incomplete read cannot prove
+			// "zero entries", and guessing would double-count the hours.
 			$hasEntries = (($entryCountByTimesheetId[$id] ?? 0) > 0);
-			if ($hasEntries === false && (float)($timesheet['hours'] ?? 0) > 0) {
+			if ($entriesComplete === true && $hasEntries === false && (float)($timesheet['hours'] ?? 0) > 0) {
 				if ($this->synthesizeEntry($id, $timesheet) === true) {
 					$entriesCreated++;
 				}
@@ -319,7 +346,7 @@ class MigrateHoursProcess implements IRepairStep {
 			'billable' => (bool)($timesheet['billable'] ?? false),
 			'userId' => $this->nullableTrim($timesheet['userId'] ?? null),
 			'administrationId' => $this->nullableTrim($timesheet['administrationId'] ?? null),
-			'origin' => 'migration',
+			'origin' => MigrationEntryIdentity::ORIGIN,
 		];
 
 		// The synthetic entry inherits the timesheet's employee link verbatim —
@@ -335,13 +362,20 @@ class MigrateHoursProcess implements IRepairStep {
 			$entry['employeeId'] = $employeeId;
 		}
 
-		$this->marker->runInternal(function () use ($entry): void {
+		// A deterministic uuid makes the save an upsert: a re-run overwrites the
+		// entry it created before instead of adding another one.
+		$uuid = $this->entryIdentity->uuidFor($timesheetId);
+
+		$this->marker->runInternal(function () use ($entry, $uuid): void {
 			$this->objects()->saveObject(
 				object: $entry,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(
 						register: $this->settingsService->getRegisterSlug(),
 						schema: 'TimeEntry'
-					)),
+					),
+					uuid: $uuid
+				),
 				_rbac: false,
 				_multitenancy: false
 			);
@@ -444,25 +478,38 @@ class MigrateHoursProcess implements IRepairStep {
 	}//end rowId()
 
 	/**
-	 * Load every row of a schema as arrays (the AssetDialectMigrationService
-	 * loadAll precedent).
+	 * Load EVERY row of a schema as arrays, page by page. One capped page is
+	 * not enough: the entry-count guard must see every TimeEntry, or it
+	 * re-creates entries for timesheets whose entries fell outside the page.
 	 *
 	 * @param string $schema The schema slug.
+	 * @param bool|null $complete Set to false when a page could not be read.
 	 *
 	 * @return array<int, array<string, mixed>> The rows.
 	 */
-	private function loadAll(string $schema): array {
-		try {
-			$rows = $this->objects()
-				->setRegister($this->settingsService->getRegisterSlug())
-				->setSchema($schema)
-				->findAll(['limit' => self::LOOKUP_LIMIT], false, false);
-		} catch (\Throwable $e) {
-			$this->logger->warning('humaniq: MigrateHoursProcess could not load ' . $schema . ': ' . $e->getMessage());
-			return [];
+	private function loadAll(string $schema, ?bool &$complete = null): array {
+		$complete = true;
+		$all = [];
+		for ($page = 0; $page < self::MAX_PAGES; $page++) {
+			try {
+				$rows = $this->objects()
+					->setRegister($this->settingsService->getRegisterSlug())
+					->setSchema($schema)
+					->findAll(['limit' => self::LOOKUP_LIMIT, 'offset' => ($page * self::LOOKUP_LIMIT)], false, false);
+			} catch (\Throwable $e) {
+				$this->logger->warning('humaniq: MigrateHoursProcess could not load ' . $schema . ': ' . $e->getMessage());
+				$complete = false;
+				return $all;
+			}
+
+			$batch = (is_array($rows) === true) ? $rows : [];
+			array_push($all, ...$this->normaliseRows($batch));
+			if (count($batch) < self::LOOKUP_LIMIT) {
+				break;
+			}
 		}
 
-		return $this->normaliseRows($rows);
+		return $all;
 	}//end loadAll()
 
 	/**
