@@ -211,11 +211,7 @@ class PayrollApproveNode extends PayrollFlowNodeBase {
 				fn () => $this->objectService()->saveObject(object: $runUpdate, options: new ObjectSaveOptions(target: $target, uuid: $runId), _rbac: false, _multitenancy: false)
 			);
 		} catch (\Throwable $e) {
-			throw new RuntimeException(
-				'Goedkeuren van loonrun ' . $runId . ' is mislukt: ' . $e->getMessage(),
-				0,
-				$e
-			);
+			throw new RuntimeException('Goedkeuren van loonrun ' . $runId . ' is mislukt: ' . $e->getMessage(), 0, $e);
 		}
 	}//end saveApproved()
 

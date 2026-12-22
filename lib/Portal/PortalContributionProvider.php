@@ -381,15 +381,8 @@ class PortalContributionProvider {
 			'label' => 'Verlof aanvragen',
 			'register' => 'humaniq',
 			'schema' => 'LeaveRequest',
-			'fields' => [
-				'leaveType',
-				'startDate',
-				'endDate',
-				'hours',
-				'reason',
-			],
+			'fields' => ['leaveType', 'startDate', 'endDate', 'hours', 'reason'],
 		];
-
 	}//end createLeaveRequestAction()
 
 	/**

@@ -257,18 +257,12 @@ class TimeEntryEventService implements TimeEntryEventServiceInterface {
 	private static function approvedData(array $timeEntry, string $approvedAt): array {
 		$uuid = (string)($timeEntry['id'] ?? $timeEntry['uuid'] ?? '');
 
+		$text = static fn (string $key): string => (string)($timeEntry[$key] ?? '');
+
 		return [
-			'timesheetId' => $uuid,
-			'employeeId' => (string)($timeEntry['employeeId'] ?? ''),
-			'period' => (string)($timeEntry['period'] ?? ''),
-			'hours' => (float)($timeEntry['hours'] ?? 0),
-			'billable' => (bool)($timeEntry['billable'] ?? false),
-			'projectId' => (string)($timeEntry['projectId'] ?? ''),
-			'costCenter' => (string)($timeEntry['costCenter'] ?? ''),
-			'clientRef' => (string)($timeEntry['clientRef'] ?? ''),
-			'description' => (string)($timeEntry['description'] ?? ''),
-			'approvedBy' => (string)($timeEntry['approvedBy'] ?? ''),
-			'approvedAt' => $approvedAt,
+			'timesheetId' => $uuid, 'employeeId' => $text('employeeId'), 'period' => $text('period'), 'hours' => (float)($timeEntry['hours'] ?? 0),
+			'billable' => (bool)($timeEntry['billable'] ?? false), 'projectId' => $text('projectId'), 'costCenter' => $text('costCenter'),
+			'clientRef' => $text('clientRef'), 'description' => $text('description'), 'approvedBy' => $text('approvedBy'), 'approvedAt' => $approvedAt,
 		];
 	}//end approvedData()
 
