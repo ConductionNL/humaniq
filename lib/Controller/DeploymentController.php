@@ -114,7 +114,7 @@ class DeploymentController extends Controller {
 				'orgUnitId'  => $id,
 				'name'       => ($unit['name'] ?? null),
 				'schoolYear' => $year,
-				'teachers'   => $this->plans->schoolView(assignments: $assignments, plans: $plans, readable: $readable, schoolYear: $year),
+				'teachers'   => $this->plans->schoolView(unit: ['assignments' => $assignments, 'plans' => $plans, 'readable' => $readable], schoolYear: $year),
 			]
 		);
 	}//end orgUnit()
