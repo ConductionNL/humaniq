@@ -93,12 +93,23 @@ class RightToWorkCheckListener implements IEventListener {
 			return;
 		}
 
+		$this->carryPass(data: $data);
+	}//end handle()
+
+	/**
+	 * Carry a passing check onto its onboarding case, logging instead of failing the save.
+	 *
+	 * @param array<string, mixed> $data The saved check.
+	 *
+	 * @return void
+	 */
+	private function carryPass(array $data): void {
 		try {
 			$this->marker->runInternal(fn () => $this->recorder->recordPass($data));
 		} catch (\Throwable $e) {
 			$this->logger->warning('humaniq: a passing right-to-work check could not be carried onto its onboarding case', ['exception' => $e->getMessage()]);
 		}
-	}//end handle()
+	}//end carryPass()
 
 	/**
 	 * Refuse a caller outside HR, else stamp the decision.
