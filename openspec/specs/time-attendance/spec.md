@@ -186,13 +186,11 @@ Rows: `tim-clock-in` (humaniq matrix).
 - **AND** the record is listed on their `My attendance` page
 
 #### Scenario: An employee clocks out at the end of the day
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/AttendanceClockServiceTest.php (testClockOutClosesTheDayThroughSluitenWithTheWorkedHours) (phpunit)
 - **GIVEN** the open record from 08:30 with a 30 minute break
 - **WHEN** they press Clock out at 17:00
 - **THEN** the record is `gesloten` with `clockOut` 17:00 and `workedHours` 8.0
 
 #### Scenario: A second clock in on an open day is refused
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/AttendanceClockServiceTest.php (testASecondClockInOnAnOpenDayIsRefused) (phpunit)
 - **GIVEN** an employee whose record for today is still open
 - **WHEN** they press Clock in again
 - **THEN** no second record is created and the answer says a day is already open

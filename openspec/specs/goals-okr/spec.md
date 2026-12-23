@@ -49,7 +49,6 @@ new objective (the `ReviewCycle` no-resurrection precedent).
 - **THEN** the status is `afgesloten`, `afgesloten` has no outgoing transition, and the scored
   `uitkomst` (e.g. `behaald`) is recorded in its own field independent of `status`
 
-@e2e exclude covered by tests/Unit/Settings/OkrDeclarationTest.php::testAnObjectiveClosesAndRecordsASeparateOutcome (phpunit): a register and manifest declaration, asserted without a browser
 
 #### Scenario: An objective can run without a review cycle
 - **GIVEN** an `Objective` with `cycleId` null and `period` set to `2026-Q1`
@@ -143,7 +142,6 @@ child) with a `data` widget and a `related` widget resolving `objectiveId`; and 
 - **THEN** the "Key results" list shows both KeyResults with their current/target/progress and the
   `lifecycleActions` offer exactly `activeren` (and, once `actief`, `afsluiten`)
 
-@e2e exclude covered by tests/Unit/Settings/OkrDeclarationTest.php::testObjectiveDetailListsKeyResultsAndDrivesTheLifecycle (phpunit): a register and manifest declaration, asserted without a browser
 
 #### Scenario: The review cycle lists its tied OKRs
 - **GIVEN** an `Objective` whose `cycleId` is an open `ReviewCycle`
@@ -165,7 +163,6 @@ mijn-hr precedent — and `deepLinks` for `Objective` (`/apps/humaniq/objectives
 - **WHEN** an employee opens `MijnDoelen`
 - **THEN** only the objective whose `userId` matches the `@me` token is listed
 
-@e2e exclude covered by tests/Unit/Settings/OkrDeclarationTest.php::testMijnDoelenListsOnlyTheCallersObjectives (phpunit): a register and manifest declaration, asserted without a browser
 
 #### Scenario: An objective is deep-linkable
 - **GIVEN** an `Objective` with a known uuid

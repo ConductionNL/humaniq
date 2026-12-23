@@ -266,7 +266,6 @@ reporting success.
 - AND pages contributed only by a `manifest.d/` fragment are present
 
 #### Scenario: A repeat call is answered 304
-@e2e exclude covered by tests/Unit/Controller/PageControllerTest.php::testTheManifestResponseIsConditionallyAndPrivatelyCacheable and tests/Unit/Controller/PageControllerTest.php::testTheManifestEtagIsTheContentHash (phpunit): an API response; Nextcloud answers 304 for a matching ETag, the test asserts the ETag the controller sets
 
 - GIVEN a first call returned an `ETag`
 - WHEN the caller repeats the request with that value in `If-None-Match`
