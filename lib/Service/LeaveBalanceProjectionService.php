@@ -164,18 +164,8 @@ class LeaveBalanceProjectionService implements LeaveBalanceProjectionServiceInte
 			workingTime: $this->workingTime(requests: $allRequests)
 		);
 
-		$groups = [];
-		foreach ($allBalances as $balance) {
-			$key = (string)($balance['employeeId'] ?? '') . '|' . (string)($balance['leaveType'] ?? '');
-			$groups[$key] = [(string)($balance['employeeId'] ?? ''), (string)($balance['leaveType'] ?? '')];
-		}
-
 		$written = 0;
-		foreach ($groups as [$employeeId, $leaveType]) {
-			if ($employeeId === '' || $leaveType === '') {
-				continue;
-			}
-
+		foreach ($this->balanceGroups(balances: $allBalances) as [$employeeId, $leaveType]) {
 			$type = $this->leaveTypes->resolve(request: ['leaveType' => $leaveType], types: $types);
 			if ($this->leaveTypes->drawsFromBalance($type) === false) {
 				continue;
@@ -189,6 +179,27 @@ class LeaveBalanceProjectionService implements LeaveBalanceProjectionServiceInte
 
 		return $written;
 	}//end recomputeAll()
+
+	/**
+	 * The distinct (employee, leave type) pairs among the balances, skipping
+	 * balances that name no employee or no leave type.
+	 *
+	 * @param array<int, array<string, mixed>> $balances The LeaveBalance objects.
+	 *
+	 * @return array<string, array{0: string, 1: string}> The pairs, keyed by `employee|type`.
+	 */
+	private function balanceGroups(array $balances): array {
+		$groups = [];
+		foreach ($balances as $balance) {
+			$employeeId = (string)($balance['employeeId'] ?? '');
+			$leaveType = (string)($balance['leaveType'] ?? '');
+			if ($employeeId !== '' && $leaveType !== '') {
+				$groups[$employeeId . '|' . $leaveType] = [$employeeId, $leaveType];
+			}
+		}
+
+		return $groups;
+	}//end balanceGroups()
 
 	/**
 	 * Recompute every balance of one employee and leave type: which bucket
