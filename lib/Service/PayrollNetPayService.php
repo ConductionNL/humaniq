@@ -173,9 +173,8 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 	public function processRun(array $run): array {
 		$runId = $this->idOf($run);
 		$period = trim((string)($run['period'] ?? ''));
-		$administrationId = trim((string)($run['administrationId'] ?? ''));
 
-		if ($runId === '' || $period === '' || $administrationId === '') {
+		if ($this->isIdentified(run: $run, runId: $runId, period: $period) === false) {
 			return $this->outcome($runId, 'failed', 'PayrollRun mist id/period/administrationId; kan niet worden verwerkt.');
 		}
 
@@ -195,6 +194,21 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 
 		return $this->createLocked(run: $run, collected: $collected + ['runId' => $runId]);
 	}//end processRun()
+
+	/**
+	 * Whether a run carries the id, period and administration a batch needs.
+	 *
+	 * @param array<string, mixed> $run    The PayrollRun object.
+	 * @param string               $runId  Its id, as read.
+	 * @param string               $period Its period, trimmed.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/payroll-sepa-netpay-shillinq/specs/payroll-sepa-netpay-shillinq/spec.md#REQ-PNP-003
+	 */
+	private function isIdentified(array $run, string $runId, string $period): bool {
+		return $runId !== '' && $period !== '' && trim((string)($run['administrationId'] ?? '')) !== '';
+	}//end isIdentified()
 
 	/**
 	 * Record a failed batch for a run whose payment lines could not be collected.
