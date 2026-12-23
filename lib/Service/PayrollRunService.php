@@ -795,7 +795,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 		// contract, the BBL and young part-timer exceptions and an early end.
 		$slip['employeeContracts'] = $this->employeeContracts($employee, $state['contracts']);
 		$slip['awfPaidHours'] = $this->awfPaidHours(contract: $slip['contract'], hoursPay: $slip['hoursPay'], salaried: $slip['salaried'], period: $state['period']);
-		$slip['awf'] = AwfTariffResolver::resolve($slip['contract'], (($employee['dateOfBirth'] ?? null) !== null ? (string)$employee['dateOfBirth'] : null), $state['period'], $slip['awfPaidHours'], AwfTariffResolver::endsEarly($slip['contract'], $slip['employeeContracts']));
+		$slip['awf'] = AwfTariffResolver::resolve($slip['contract'], ['dateOfBirth' => (($employee['dateOfBirth'] ?? null) !== null ? (string)$employee['dateOfBirth'] : null), 'period' => $state['period'], 'paidHours' => $slip['awfPaidHours'], 'endsEarly' => AwfTariffResolver::endsEarly($slip['contract'], $slip['employeeContracts'])]);
 
 		$slip = $this->foldSickPay(state: $state, slip: $slip);
 

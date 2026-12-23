@@ -677,7 +677,7 @@ class RetroAdjustmentService {
 
 		$paidHours = (is_numeric($payslip['hoursWorked'] ?? null) === true ? ((float)$payslip['hoursWorked'] + (float)($payslip['overtimeHours'] ?? 0.0)) : null);
 		$dateOfBirth = (($employee['dateOfBirth'] ?? null) !== null ? (string)$employee['dateOfBirth'] : null);
-		return AwfTariffResolver::resolve($contract, $dateOfBirth, $originalPeriod, $paidHours)['tariff'];
+		return AwfTariffResolver::resolve($contract, ['dateOfBirth' => $dateOfBirth, 'period' => $originalPeriod, 'paidHours' => $paidHours])['tariff'];
 	}//end awfTariffFor()
 
 	/**

@@ -117,18 +117,18 @@ final class AwfTariffResolver {
 	/**
 	 * The tariff for one period, and why.
 	 *
-	 * @param array<string, mixed> $contract    The covering EmploymentContract.
-	 * @param string|null          $dateOfBirth The employee's date of birth (Y-m-d), or null.
-	 * @param string               $period      The period, `YYYY-MM` or `YYYY-P##`.
-	 * @param float|null           $paidHours   The hours paid in the period, or null when unknown.
-	 * @param bool                 $endsEarly   Whether the employment ends within two months of its start.
+	 * @param array<string, mixed> $contract The covering EmploymentContract.
+	 * @param array<string, mixed> $slip     The period's facts: period (`YYYY-MM` or `YYYY-P##`), dateOfBirth
+	 *                                       (Y-m-d or null), paidHours (the hours paid in the period, or null
+	 *                                       when unknown) and endsEarly (whether the employment ends within two
+	 *                                       months of its start; false when absent).
 	 *
 	 * @return array{tariff: string, basis: string}
 	 * @spec openspec/specs/awf-premium-review/spec.md#REQ-AWF-101
 	 */
-	public static function resolve(array $contract, ?string $dateOfBirth, string $period, ?float $paidHours, bool $endsEarly=false): array {
-		$resolved = self::contractResolution($contract, $endsEarly);
-		if ($resolved['tariff'] === 'high' && self::youngWithinNorm(dateOfBirth: $dateOfBirth, period: $period, paidHours: $paidHours) === true) {
+	public static function resolve(array $contract, array $slip): array {
+		$resolved = self::contractResolution($contract, (bool)($slip['endsEarly'] ?? false));
+		if ($resolved['tariff'] === 'high' && self::youngWithinNorm(dateOfBirth: $slip['dateOfBirth'] ?? null, period: (string)$slip['period'], paidHours: $slip['paidHours'] ?? null) === true) {
 			return ['tariff' => 'low', 'basis' => self::BASIS_YOUNG];
 		}
 
