@@ -73,7 +73,6 @@ The fragment `lib/Settings/register.d/hr-performance.json` SHALL declare `Perfor
 `PerformanceReview.configuration` SHALL declare `x-openregister-lifecycle`: `field: status`, `initial: concept`, terminal `[]` (the Timesheet precedent — vastgesteld is re-openable), transitions `indienen` (concept→ingediend), `bespreken` (ingediend→besproken; description documents that `besprokenOp` is stamped on the carrying write), `vaststellen` (besproken→vastgesteld; **`requires: OCA\Humaniq\Lifecycle\NoSelfApprovalGuard`**; description documents that `vastgesteldDoor` is stamped on the carrying write) and `heropenen` (vastgesteld→besproken — the correction edge; every path back to vastgesteld passes the guard again). No other edges. The guard is reused **unchanged**: its contract — deny when the acting user equals the object's `employeeId`, fail closed on unknown actor or employee — is exactly the review separation-of-duties rule (the employee under review must not vaststellen their own beoordeling), and `PerformanceReview` deliberately names its subject field `employeeId` to match the guard's Timesheet/Expense contract. The guard's class docblock SHALL be updated to name the third consumer; no behavioural change to the guard. `indienen`/`bespreken`/`heropenen` carry no guard.
 
 #### Scenario: Review walks the full lifecycle
-@e2e exclude covered by tests/Unit/Settings/PerformanceReviewDeclarationTest.php::testTheLifecycleWalksConceptToVastgesteld (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a PerformanceReview in status `concept`
 - **WHEN** `indienen`, then `bespreken` (carrying write sets `besprokenOp`), then `vaststellen` (executed by a user whose id differs from `employeeId`; carrying write sets `vastgesteldDoor`) are executed
 - **THEN** the object ends in status `vastgesteld` with `besprokenOp` and `vastgesteldDoor` populated
@@ -88,8 +87,6 @@ The fragment `lib/Settings/register.d/hr-performance.json` SHALL declare `Perfor
 - **GIVEN** a PerformanceReview in status `vastgesteld`
 - **WHEN** `heropenen` is executed
 - **THEN** the status is `besproken` again and `vaststellen` (guard included) is the only path back to `vastgesteld`
-
-@e2e exclude covered by tests/Unit/Settings/PerformanceReviewDeclarationTest.php::testHeropenenReturnsToBesproken (phpunit): a register declaration with no screen of its own
 
 ### Requirement: A machine-checkable dossiervorming rule SHALL flag vastgesteld reviews without rating + afspraken (REQ-PRV-003)
 

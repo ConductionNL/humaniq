@@ -22,7 +22,6 @@ and `submittedAt`/`approvedBy`/`approvedAt`/`rejectionReason` are lifecycle-stam
 fields per the process-field requirement below — never hand-entered data.
 
 #### Scenario: Employee submits a draft timesheet
-@e2e exclude covered by TimesheetApprovalDeclarationTest::testADraftSubmitsBehindTheNotEmptyGuard, TimesheetNotEmptyGuardTest::testAllowsSubmitWithEntriesAndHours and TimesheetProcessStampListenerTest::testSubmitEdgeStampsSubmittedAt (submittedAt stamped server-side on the carrying write) (phpunit)
 
 - GIVEN a `Timesheet` in state `draft` with at least one booking (`entryCount` ≥ 1)
 - WHEN the employee applies the `submit` transition
@@ -31,7 +30,6 @@ fields per the process-field requirement below — never hand-entered data.
   the carrying write — not supplied by the client
 
 #### Scenario: A rejected timesheet can be corrected and re-submitted
-@e2e exclude covered by TimesheetApprovalDeclarationTest::testARejectedTimesheetResubmitsThroughSubmit and TimesheetProcessStampListenerTest::testSubmitEdgeStampsSubmittedAt (approvedBy, approvedAt, rejectionReason cleared) (phpunit)
 
 - GIVEN a `Timesheet` in state `rejected`
 - WHEN the employee corrects its bookings and applies the `submit` transition
@@ -44,8 +42,6 @@ fields per the process-field requirement below — never hand-entered data.
 - WHEN the `approve` transition is attempted (which requires state `submitted`)
 - THEN the lifecycle MUST refuse the transition and leave the state unchanged
 
-@e2e exclude covered by tests/Unit/Settings/TimesheetApprovalDeclarationTest.php::testApproveIsOnlyReachableFromSubmitted (phpunit): a lifecycle or manifest declaration and its guard, asserted without a browser
-
 ### Requirement: Separation of duties on approval
 
 The system SHALL prevent an employee from approving or rejecting their own timesheet. The
@@ -57,7 +53,6 @@ when the acting user or the claiming employee cannot be identified, the transiti
 **Feature tier**: MVP
 
 #### Scenario: A manager approves another employee's timesheet
-@e2e exclude covered by NoSelfApprovalGuardTest::testAllowsAnotherUserToApprove, TimesheetApprovalDeclarationTest::testApproveAndRejectRequireTheNoSelfApprovalGuard (approve -> approved) and TimesheetProcessStampListenerTest::testApproveEdgeStampsActingUser (approvedBy the session user, approvedAt set) (phpunit)
 
 - GIVEN a `Timesheet` in state `submitted` whose `employeeId` is employee A
 - WHEN a different user (manager B) applies the `approve` transition
@@ -109,8 +104,6 @@ change's design.md Decision 8.
 - AND MUST render the list generically from the `Timesheet` schema without a bespoke component
 - AND opening a row MUST land on `TimesheetDetail`, where the allowed transitions render as
   lifecycle actions
-
-@e2e exclude covered by tests/Unit/Settings/TimesheetApprovalDeclarationTest.php::testTheApprovalQueueListsSubmittedTimesheetsReadOnly (phpunit): a lifecycle or manifest declaration and its guard, asserted without a browser
 
 #### Scenario: Humaniq is reachable from the app menu
 

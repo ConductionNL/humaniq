@@ -121,15 +121,11 @@ conditions for the personal surface (see `hrmq-personal-dashboard` REQ-PDB-003).
 - **WHEN** the app shell renders the manifest menu
 - **THEN** Dashboard is the first entry and Mijn HR the second, before all pre-existing groups
 
-@e2e exclude covered by tests/Unit/Manifest/MijnHrSelfServiceDeclarationTest.php::testMenuOrderIsDashboardThenMijnHr (phpunit): asserted from the manifest or register declaration, no browser needed
-
 #### Scenario: Mijn HR is a routed group, not a bare parent
 
 - **WHEN** the app shell renders the manifest menu
 - **THEN** the `Mijn HR` entry navigates to `/mijn` on title click and still exposes its
   children under the collapse chevron
-
-@e2e exclude covered by tests/Unit/Manifest/MijnHrSelfServiceDeclarationTest.php::testMijnHrIsARoutedGroupWithChildren (phpunit): asserted from the manifest or register declaration, no browser needed
 
 ### Requirement: The four Mijn pages SHALL list only the current user's records via an `@me` base filter (REQ-MHS-004)
 

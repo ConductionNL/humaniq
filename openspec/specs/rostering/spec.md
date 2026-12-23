@@ -50,10 +50,7 @@ carries no dated instance data.
 - **THEN** the single `Shift` object supplies the times and break for every assignment that
   references it, without duplicating shift data on each assignment
 
-@e2e exclude covered by tests/Unit/Settings/RosterDeclarationTest.php::testAShiftIsDefinedOnceAndAssignmentsReferenceIt (phpunit): a declaration or pure computation with no screen of its own
-
 #### Scenario: A night shift is expressed by endTime not after startTime
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/RosterAssignmentProjectionServiceTest.php (testNightShiftRollsPlannedEndToNextDay) (phpunit)
 - **GIVEN** a `Shift` with startTime 22:00 and endTime 06:00
 - **WHEN** the shift is interpreted
 - **THEN** it denotes a dienst crossing midnight, and an assignment on a given date SHALL compose a
@@ -80,8 +77,6 @@ carries no hours of its own.
 - **THEN** it exposes exactly those two transitions and no approval or other edge the backend does
   not model
 
-@e2e exclude covered by tests/Unit/Settings/RosterDeclarationTest.php::testRosterDetailOffersOnlyTheModelledTransitions (phpunit): a declaration or pure computation with no screen of its own
-
 ### Requirement: A RosterAssignment SHALL assign an employee to a shift on a date with projected planned-clock fields (REQ-ROST-003)
 
 The system SHALL provide a `RosterAssignment` schema in register `hrmq` with `rosterId`
@@ -95,7 +90,6 @@ so the ATW cross-check is decidable from the assignment alone without a live shi
 assignment SHALL carry no approval status of its own.
 
 #### Scenario: Assignment projects the shift times onto its date
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Listener/RosterAssignmentProjectionListenerTest.php (testANewAssignmentProjectsTheShiftOntoItsDate) (phpunit)
 - **GIVEN** a `Shift` 07:00–15:30 break 30 and an assignment of an employee to it on 2026-07-13
 - **WHEN** the assignment is written
 - **THEN** `plannedStart` is 2026-07-13T07:00, `plannedEnd` is 2026-07-13T15:30 and
@@ -106,8 +100,6 @@ assignment SHALL carry no approval status of its own.
 - **WHEN** the underlying `Shift` template is later edited
 - **THEN** the existing assignment's `plannedStart`/`plannedEnd`/`plannedBreakMinutes` are unchanged
   until the assignment itself is re-written
-
-@e2e exclude covered by tests/Unit/Service/RosterAssignmentProjectionServiceTest.php::testWithProjectionFillsOnlyWhatIsMissing (phpunit): a declaration or pure computation with no screen of its own
 
 ### Requirement: The roster ATW cross-check SHALL reuse the three existing ATW corpus rules (REQ-ROST-004)
 

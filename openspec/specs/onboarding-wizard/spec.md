@@ -53,19 +53,16 @@ are explicitly out of scope.
 `configuration.x-openregister-lifecycle` on the schema declares `field: status`, `initial: aangenomen`, `terminal: [afgerond, geannuleerd]`, and transitions `contract_bevestigen` (aangenomen→contract_getekend), `gegevens_valideren` (contract_getekend→gegevens_gevalideerd), `gereed_melden` (gegevens_gevalideerd→gereed_eerste_werkdag), `starten` (gereed_eerste_werkdag→proeftijd_lopend), `afronden` (proeftijd_lopend→afgerond), `annuleren` (aangenomen|contract_getekend|gegevens_gevalideerd|gereed_eerste_werkdag|proeftijd_lopend→geannuleerd). Each forward transition's description documents its checklist gate (`contract_bevestigen`: contractSigned; `gegevens_valideren`: bsnValidated + ibanVerified; `gereed_melden`: widCheckDone + itProvisioned + pensioenAangemeld). **No transition carries a `requires:` guard** — gate enforcement stays in the audit rules because the active `humaniq-rule-compliance-enforcement` change owns write-time guard wiring for compliance-checked schemas.
 
 #### Scenario: Case walks the happy path
-@e2e exclude covered by OnboardingLifecycleDeclarationTest::testTheHappyPathEndsAfgerond, which walks the declared edges OpenRegister executes (phpunit)
 - **GIVEN** an `Onboarding` in status `aangenomen`
 - **WHEN** the actions `contract_bevestigen`, `gegevens_valideren`, `gereed_melden`, `starten`, `afronden` are executed in order via the OpenRegister lifecycle endpoint
 - **THEN** the object's `status` ends as `afgerond`
 
 #### Scenario: Illegal jump is rejected
-@e2e exclude covered by OnboardingLifecycleDeclarationTest::testNoEdgeJumpsFromAangenomenToProeftijdLopend: no declared edge, so OpenRegister has no transition to run (phpunit)
 - **GIVEN** a case in status `aangenomen`
 - **WHEN** the `starten` action is attempted
 - **THEN** OpenRegister rejects the transition (no `aangenomen→proeftijd_lopend` edge)
 
 #### Scenario: Cancellation from any pre-afgerond state
-@e2e exclude covered by OnboardingLifecycleDeclarationTest::testCancellationFromEveryOpenStateAndNotFromATerminal (phpunit)
 - **GIVEN** a case in status `gegevens_gevalideerd`
 - **WHEN** `annuleren` is executed
 - **THEN** status becomes `geannuleerd`; **AND** `annuleren` is not a declared edge from `afgerond` or `geannuleerd`
@@ -142,8 +139,6 @@ New auto-discovered provider `lib/Standards/Checks/NlOnboardingChecks.php` (impl
 - **GIVEN** a case in status `aangenomen` opened on `OnboardingDetail`
 - **WHEN** the user executes Contract bevestigen
 - **THEN** the page reflects status `contract_getekend` and offers Gegevens valideren
-
-@e2e exclude covered by tests/Unit/Settings/OnboardingDetailDeclarationTest.php::testTheDetailPageDrivesTheLifecycleFromAangenomen (phpunit): a register or manifest declaration asserted without a browser
 
 #### Scenario: Menu group tuple matches the coordination pin
 - **WHEN** the merged manifest menu is inspected

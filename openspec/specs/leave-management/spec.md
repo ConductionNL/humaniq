@@ -44,8 +44,6 @@ of scope.
 - **WHEN** the `LeaveApproval` page loads
 - **THEN** only the `submitted` request is listed, oldest submission first
 
-@e2e exclude covered by tests/Unit/Settings/LeaveManagementDeclarationTest.php::testTheApprovalQueueShowsOnlySubmittedRequestsOldestFirst (phpunit): a register or manifest declaration asserted without a browser
-
 ### Requirement: `LeaveRequestDetail` SHALL drive the EXISTING lifecycle — no new or altered transitions (REQ-LVM-002)
 
 `LeaveRequestDetail` SHALL drive the existing lifecycle and SHALL NOT add or alter transitions.

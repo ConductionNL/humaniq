@@ -51,8 +51,6 @@ automatic deletion job are explicitly out of scope.
 - **WHEN** the `aannemen` action is attempted
 - **THEN** OpenRegister rejects the transition (`aannemen` is only declared from `aanbod`)
 
-@e2e exclude covered by tests/Unit/Settings/ApplicationLifecycleDeclarationTest.php::testAannemenIsOnlyDeclaredFromAanbod (phpunit): a lifecycle and manifest declaration, asserted without a browser
-
 #### Scenario: No separate Candidate entity
 - **WHEN** the schemas of the hrmq register fragments in `lib/Settings/register.d/` are enumerated
 - **THEN** no `Candidate` (or equivalent standalone candidate-PII) schema exists — the candidate's name, email, phone, CV reference and motivation are properties of `Application` only

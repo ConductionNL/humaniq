@@ -113,8 +113,6 @@ bespoke Vue view or PHP status-writing SHALL implement these state changes.
 - **WHEN** `reject` is executed
 - **THEN** the status returns to `draft` and the proposal may be corrected and re-proposed
 
-@e2e exclude covered by tests/Unit/Settings/CompCyclesDeclarationTest.php::testARejectedProposalReturnsToDraft (phpunit): a register declaration asserted without a browser
-
 ### Requirement: The approve transition SHALL enforce separation of duties and the salary rule's approver role (REQ-COMP-004)
 
 The `approve` transition SHALL declare `requires: "OCA\\Humaniq\\Lifecycle\\CompApproverRoleGuard"`. The
@@ -129,7 +127,6 @@ employee or the rules cannot be read, the approval SHALL be refused. This change
 duplicate approver-not-equal-proposer logic.
 
 #### Scenario: The proposer cannot approve their own adjustment
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Lifecycle/CompApproverRoleGuardTest.php (testTheProposerAndTheEmployeeNeverApprove) (phpunit)
 - **GIVEN** a CompAdjustment `proposed` by uid `alice`
 - **WHEN** `alice` attempts the `approve` transition
 - **THEN** the guard denies it and the status stays `proposed`

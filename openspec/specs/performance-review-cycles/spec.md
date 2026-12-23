@@ -53,8 +53,6 @@ A new fragment `lib/Settings/register.d/hr-performance.json` (`x-humaniq-fragmen
 - **WHEN** `openen` is executed via the OpenRegister lifecycle endpoint
 - **THEN** the object's `status` is `open`; **AND WHEN** `sluiten` is executed **THEN** `status` is `gesloten` and no further transition is offered (terminal)
 
-@e2e exclude covered by tests/Unit/Settings/ReviewCycleDeclarationTest.php::testACycleWalksOpenAndClose (phpunit): a lifecycle and manifest declaration asserted without a browser
-
 #### Scenario: Illegal transition rejected
 - **GIVEN** a ReviewCycle in status `concept`
 - **WHEN** the `sluiten` action is attempted
@@ -81,8 +79,6 @@ A new fragment `lib/Settings/register.d/hr-performance.json` (`x-humaniq-fragmen
 - **GIVEN** a ReviewCycle in status `concept` opened on `ReviewCycleDetail`
 - **WHEN** the user executes Openen
 - **THEN** the page reflects status `open` and offers Sluiten; the "Beoordelingen in deze cyclus" list shows the reviews referencing this cycle
-
-@e2e exclude covered by tests/Unit/Settings/ReviewCycleDeclarationTest.php::testTheDetailPageDrivesTheCycleWorkflowFromTheExistingGroup (phpunit): a lifecycle and manifest declaration asserted without a browser
 
 #### Scenario: No invented edges
 - **WHEN** the manifest's `lifecycleActions` for `ReviewCycleDetail` are compared to the `x-openregister-lifecycle` in `lib/Settings/register.d/hr-performance.json`
