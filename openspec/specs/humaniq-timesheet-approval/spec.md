@@ -54,7 +54,6 @@ when the acting user or the claiming employee cannot be identified, the transiti
 **Feature tier**: MVP
 
 #### Scenario: A manager approves another employee's timesheet
-@e2e exclude covered by NoSelfApprovalGuardTest::testAllowsAnotherUserToApprove, TimesheetApprovalDeclarationTest::testApproveAndRejectRequireTheNoSelfApprovalGuard (approve -> approved) and TimesheetProcessStampListenerTest::testApproveEdgeStampsActingUser (approvedBy the session user, approvedAt set) (phpunit)
 
 - GIVEN a `Timesheet` in state `submitted` whose `employeeId` is employee A
 - WHEN a different user (manager B) applies the `approve` transition
