@@ -202,6 +202,7 @@ At most one `GeneratedDocument` in `{pending, generated}` SHALL exist per idempo
 - **THEN** the response is 404 and no docudesk call or `GeneratedDocument` write happens
 
 #### Scenario: Payslip action generates from the payslip page
+@e2e exclude covered by tests/Unit/Manifest/PayslipGenerateActionManifestTest.php::testThePayslipActionPostsTheLoonstrookRequestForThePageObject (the confirmed action posts {payslipId, documentType: loonstrook}) and tests/Unit/Controller/DocumentControllerGenerateGoldenTest.php::testReadablePayslipIsRenderedForTheCaller (the payslip resolves under the caller and the outcome is returned) (phpunit)
 - **GIVEN** a payslip's detail page with docudesk present
 - **WHEN** the user confirms the "Genereer PDF" action
 - **THEN** `POST /api/documents/generate` receives `{payslipId, documentType: "loonstrook"}`, the payslip resolves under the caller's RBAC, and the outcome names the created loonstrook `GeneratedDocument`
