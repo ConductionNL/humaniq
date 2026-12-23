@@ -125,12 +125,7 @@ class PayrollRunCheckService implements PayrollRunCheckServiceInterface {
 	private function skippedFindings(array $skipped): array {
 		$findings = [];
 		foreach ($skipped as $entry) {
-			$findings[] = self::finding(
-				employeeId: (string)($entry['employeeId'] ?? ''),
-				kind: 'skipped',
-				severity: 'blocking',
-				message: trim((string)($entry['employee'] ?? '') . ' wordt niet betaald: ' . (string)($entry['reason'] ?? 'onbekende reden') . '.')
-			);
+			$findings[] = self::finding(employeeId: (string)($entry['employeeId'] ?? ''), what: ['kind' => 'skipped', 'severity' => 'blocking', 'message' => trim((string)($entry['employee'] ?? '') . ' wordt niet betaald: ' . (string)($entry['reason'] ?? 'onbekende reden') . '.')]);
 		}
 
 		return $findings;
@@ -146,7 +141,7 @@ class PayrollRunCheckService implements PayrollRunCheckServiceInterface {
 	 */
 	private function unpaidInputFindings(string $period): array {
 		return array_map(
-			static fn (array $input): array => self::finding(employeeId: $input['employeeId'], kind: 'unpaid-input', severity: 'warning', message: $input['message'], ruleId: $input['ruleId']),
+			static fn (array $input): array => self::finding(employeeId: $input['employeeId'], what: ['kind' => 'unpaid-input', 'severity' => 'warning', 'message' => $input['message'], 'ruleId' => $input['ruleId']]),
 			$this->unpaidInputs->find(period: $period, timesheets: $this->rows('Timesheet'), claims: $this->rows('Expense'))
 		);
 	}//end unpaidInputFindings()
@@ -206,13 +201,7 @@ class PayrollRunCheckService implements PayrollRunCheckServiceInterface {
 	 * @return array<string, mixed>
 	 */
 	private static function violationFinding(array $violation, string $employeeId): array {
-		return self::finding(
-			employeeId: $employeeId,
-			kind: 'rule-violation',
-			severity: ((string)($violation['severity'] ?? '') === 'mandatory' ? 'blocking' : 'warning'),
-			message: (string)($violation['statement'] ?? ''),
-			ruleId: (string)($violation['ruleId'] ?? '')
-		);
+		return self::finding(employeeId: $employeeId, what: ['kind' => 'rule-violation', 'severity' => ((string)($violation['severity'] ?? '') === 'mandatory' ? 'blocking' : 'warning'), 'message' => (string)($violation['statement'] ?? ''), 'ruleId' => (string)($violation['ruleId'] ?? '')]);
 	}//end violationFinding()
 
 	/**
@@ -231,7 +220,7 @@ class PayrollRunCheckService implements PayrollRunCheckServiceInterface {
 		foreach ($current as $payslip) {
 			$employeeId = (string)($payslip['employeeId'] ?? '');
 			foreach ($this->detector->detect(payslip: $payslip, history: ($history[$employeeId] ?? []), thresholds: $thresholds, raiseApplied: isset($raised[$employeeId])) as $deviation) {
-				$findings[] = array_merge(self::finding(employeeId: $employeeId, kind: 'deviation', severity: $deviation['severity'], message: $deviation['message']), array_intersect_key($deviation, array_flip(['component', 'currentValue', 'baselineValue', 'explanation'])));
+				$findings[] = array_merge(self::finding(employeeId: $employeeId, what: ['kind' => 'deviation', 'severity' => $deviation['severity'], 'message' => $deviation['message']]), array_intersect_key($deviation, array_flip(['component', 'currentValue', 'baselineValue', 'explanation'])));
 			}
 		}
 
@@ -295,7 +284,7 @@ class PayrollRunCheckService implements PayrollRunCheckServiceInterface {
 			}
 
 			foreach ((array)($payslip['caoComponentsUnresolved'] ?? []) as $key) {
-				$findings[] = self::finding(employeeId: (string)($payslip['employeeId'] ?? ''), kind: 'unpaid-input', severity: 'warning', message: 'Het cao-onderdeel ' . $key . ' staat op het contract maar is niet betaald: het cao-bedrag is niet bevestigd of het onderdeel is onbekend.', ruleId: 'cao:' . $key);
+				$findings[] = self::finding(employeeId: (string)($payslip['employeeId'] ?? ''), what: ['kind' => 'unpaid-input', 'severity' => 'warning', 'message' => 'Het cao-onderdeel ' . $key . ' staat op het contract maar is niet betaald: het cao-bedrag is niet bevestigd of het onderdeel is onbekend.', 'ruleId' => 'cao:' . $key]);
 			}
 		}
 
@@ -377,16 +366,13 @@ class PayrollRunCheckService implements PayrollRunCheckServiceInterface {
 	/**
 	 * A finding.
 	 *
-	 * @param string      $employeeId The employee.
-	 * @param string      $kind       The kind.
-	 * @param string      $severity   The severity.
-	 * @param string      $message    The message.
-	 * @param string|null $ruleId     The rule or input type.
+	 * @param string               $employeeId The employee.
+	 * @param array<string, mixed> $what       kind, severity, message, and the rule or input type (ruleId) when there is one.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private static function finding(string $employeeId, string $kind, string $severity, string $message, ?string $ruleId = null): array {
-		return ['employeeId' => $employeeId, 'kind' => $kind, 'severity' => $severity, 'message' => $message, 'ruleId' => $ruleId, 'component' => null, 'currentValue' => null, 'baselineValue' => null, 'explanation' => null];
+	private static function finding(string $employeeId, array $what): array {
+		return ['employeeId' => $employeeId, 'kind' => (string)$what['kind'], 'severity' => (string)$what['severity'], 'message' => (string)$what['message'], 'ruleId' => (isset($what['ruleId']) ? (string)$what['ruleId'] : null), 'component' => null, 'currentValue' => null, 'baselineValue' => null, 'explanation' => null];
 	}//end finding()
 
 	/**

@@ -81,7 +81,7 @@ class CaoComponentCalculator {
 	private static function fixedLine(array $component, float $monthFraction): array {
 		$basis = 'fixed per month' . ($monthFraction < 1.0 ? ', ' . round($monthFraction * 100, 1) . '% of the month' : '');
 
-		return self::line(component: $component, basis: $basis, hours: null, pct: null, amountCents: (int)round((int)($component['amountCents'] ?? 0) * $monthFraction));
+		return self::line(component: $component, figures: ['basis' => $basis, 'amountCents' => (int)round((int)($component['amountCents'] ?? 0) * $monthFraction)]);
 	}//end fixedLine()
 
 	/**
@@ -104,7 +104,7 @@ class CaoComponentCalculator {
 			$basis .= ', at least ' . number_format($minimumCents / 100, 2, '.', '');
 		}
 
-		return self::line(component: $component, basis: $basis, hours: null, pct: $pct, amountCents: $amountCents);
+		return self::line(component: $component, figures: ['basis' => $basis, 'pct' => $pct, 'amountCents' => $amountCents]);
 	}//end percentageLine()
 
 	/**
@@ -124,15 +124,15 @@ class CaoComponentCalculator {
 			[$basis, $pct] = explode('|', (string)$bucket);
 			$hours = round($minutes / 60, 2);
 			if ($hourlyRate === null) {
-				$lines[] = self::line(component: $component, basis: 'no-hourly-rate', hours: $hours, pct: (float)$pct, amountCents: 0);
+				$lines[] = self::line(component: $component, figures: ['basis' => 'no-hourly-rate', 'hours' => $hours, 'pct' => (float)$pct, 'amountCents' => 0]);
 				continue;
 			}
 
-			$lines[] = self::line(component: $component, basis: $basis, hours: $hours, pct: (float)$pct, amountCents: (int)round($minutes / 60 * $hourlyRate * (float)$pct));
+			$lines[] = self::line(component: $component, figures: ['basis' => $basis, 'hours' => $hours, 'pct' => (float)$pct, 'amountCents' => (int)round($minutes / 60 * $hourlyRate * (float)$pct)]);
 		}
 
 		if ($noTimesHours > 0.0) {
-			$lines[] = self::line(component: $component, basis: 'no-times', hours: round($noTimesHours, 2), pct: null, amountCents: 0);
+			$lines[] = self::line(component: $component, figures: ['basis' => 'no-times', 'hours' => round($noTimesHours, 2), 'amountCents' => 0]);
 		}
 
 		return $lines;
@@ -310,17 +310,25 @@ class CaoComponentCalculator {
 	/**
 	 * A payslip line.
 	 *
-	 * @param array<string, mixed> $component   The component.
-	 * @param string               $basis       What the amount is computed on.
-	 * @param float|null           $hours       The premium hours.
-	 * @param float|null           $pct         The percentage.
-	 * @param int                  $amountCents The amount.
+	 * @param array<string, mixed> $component The component.
+	 * @param array<string, mixed> $figures   basis (what the amount is computed on), amountCents, and the premium hours and pct when known.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private static function line(array $component, string $basis, ?float $hours, ?float $pct, int $amountCents): array {
-		return ['key' => (string)($component['key'] ?? ''), 'kind' => (string)$component['kind'], 'basis' => $basis, 'hours' => $hours, 'pct' => $pct, 'amountCents' => $amountCents, 'source' => (string)($component['source'] ?? '')];
+	private static function line(array $component, array $figures): array {
+		return ['key' => (string)($component['key'] ?? ''), 'kind' => (string)$component['kind'], 'basis' => (string)$figures['basis'], 'hours' => self::floatOrNull(value: $figures['hours'] ?? null), 'pct' => self::floatOrNull(value: $figures['pct'] ?? null), 'amountCents' => (int)$figures['amountCents'], 'source' => (string)($component['source'] ?? '')];
 	}//end line()
+
+	/**
+	 * A float, or null when the value is not set.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return float|null
+	 */
+	private static function floatOrNull(mixed $value): ?float {
+		return ($value === null ? null : (float)$value);
+	}//end floatOrNull()
 
 	/**
 	 * A percentage in words.
