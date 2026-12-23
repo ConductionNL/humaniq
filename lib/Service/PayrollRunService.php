@@ -2103,10 +2103,12 @@ class PayrollRunService implements PayrollRunServiceInterface {
 
 		$this->retentionGuard->placeStatutoryFloorHold(
 			$saved,
-			'Payslip',
-			'period',
-			PayrollRetentionGuardService::AWR_RETENTION_YEARS,
-			PayrollRetentionGuardService::AWR_LAW_REFERENCE
+			new StatutoryFloorHold(
+				schema: 'Payslip',
+				periodField: 'period',
+				years: PayrollRetentionGuardService::AWR_RETENTION_YEARS,
+				lawReference: PayrollRetentionGuardService::AWR_LAW_REFERENCE
+			)
 		);
 
 		// The AWR floor above is the NL case: a plain NL Payslip carries no

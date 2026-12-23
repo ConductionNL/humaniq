@@ -40,6 +40,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @uses   \OCA\Humaniq\Support\ResolvesObjectService
  * @uses   \OCA\Humaniq\Support\NormalisesRows
  * @uses   \OCA\Humaniq\Support\ChecksShillinqAvailability
+ * @uses   \OCA\Humaniq\Service\PayeeNames
  */
 class PayrollNetPayRunGoldenTest extends TestCase {
 
