@@ -153,7 +153,7 @@ class WageTaxRemittanceService implements WageTaxRemittanceServiceInterface {
 
 		$created = $this->createdRecordFor(filingId: $this->payables->idOf(row: $filing));
 		if ($created !== null) {
-			return $this->outcome(runId: $runId, status: 'created', message: 'Already in shillinq.', record: $created);
+			return $this->recorded(outcome: $this->outcome(runId: $runId, status: 'created', message: 'Already in shillinq.'), record: $created);
 		}
 
 		$base = $this->baseFields(run: $run, filing: $filing);
@@ -349,7 +349,8 @@ class WageTaxRemittanceService implements WageTaxRemittanceServiceInterface {
 		$status = (string)$fields['status'];
 		$message = (string)($fields['errorMessage'] ?? ($status === 'created' ? 'Draft payable written to shillinq.' : 'Nothing to pay for this return.'));
 
-		return $this->outcome(runId: $runId, status: $status, message: $message, record: $this->payables->toArray(row: $saved), payableId: $payableId);
+		$outcome = array_replace($this->outcome(runId: $runId, status: $status, message: $message), ['payableId' => $payableId]);
+		return $this->recorded(outcome: $outcome, record: $this->payables->toArray(row: $saved));
 	}//end finish()
 
 	/**
@@ -371,25 +372,39 @@ class WageTaxRemittanceService implements WageTaxRemittanceServiceInterface {
 	}//end rowsOf()
 
 	/**
-	 * An outcome array.
+	 * An outcome array without a record.
 	 *
-	 * @param string                    $runId     The run.
-	 * @param string                    $status    The status.
-	 * @param string                    $message   The message.
-	 * @param array<string, mixed>|null $record    The record.
-	 * @param string|null               $payableId The payable.
+	 * @param string $runId   The run.
+	 * @param string $status  The status.
+	 * @param string $message The message.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function outcome(string $runId, string $status, string $message, ?array $record=null, ?string $payableId=null): array {
+	private function outcome(string $runId, string $status, string $message): array {
 		return [
 			'runId' => $runId,
 			'status' => $status,
 			'message' => $message,
-			'recordId' => ($record !== null ? $this->payables->idOf(row: $record) : null),
-			'payableId' => ($payableId ?? ($record['shillinqPayableRef'] ?? null)),
+			'recordId' => null,
+			'payableId' => null,
 		];
 	}//end outcome()
+
+	/**
+	 * The outcome with the remittance record it wrote or found.
+	 *
+	 * A payable id already on the outcome wins over the record's shillinqPayableRef.
+	 *
+	 * @param array<string, mixed> $outcome The outcome.
+	 * @param array<string, mixed> $record  The record.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function recorded(array $outcome, array $record): array {
+		$outcome['recordId'] = $this->payables->idOf(row: $record);
+		$outcome['payableId'] ??= ($record['shillinqPayableRef'] ?? null);
+		return $outcome;
+	}//end recorded()
 
 	/**
 	 * Null for an empty value.

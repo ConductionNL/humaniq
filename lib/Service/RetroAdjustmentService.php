@@ -122,9 +122,10 @@ class RetroAdjustmentService {
 	 * `humaniq:payroll:adjust` entry point (design.md D3/D4/D5).
 	 *
 	 * @param RetroCorrection $correction The period, employee and reference, and the corrected gross (reused from an existing adjustment when null).
-	 * @param string|null $correctionType Free-text correction classification.
-	 * @param string|null $settlementPeriod The period to settle into, or null to auto-resolve the open draft run's period.
-	 * @param bool $apply Whether to flip `status: draft -> applied` and stamp `settlementPayrollRunId`.
+	 * @param array{correctionType?: string|null, settlementPeriod?: string|null, apply?: bool} $settlement How to settle it:
+	 *     correctionType, a free-text correction classification; settlementPeriod, the period to settle into (null or
+	 *     absent to auto-resolve the open draft run's period); apply, whether to flip `status: draft -> applied` and
+	 *     stamp `settlementPayrollRunId` (false when absent).
 	 *
 	 * @return array<string, mixed> Outcome: {adjustmentId, originalPeriod, employeeId, correctionRef, status, message, idempotent, delta, engineVersion, settlementPeriod, settlementLine}.
 	 *
@@ -133,12 +134,7 @@ class RetroAdjustmentService {
 	 * @spec openspec/specs/retro-adjustments/spec.md#REQ-RETRO-003
 	 * @spec openspec/specs/retro-adjustments/spec.md#REQ-RETRO-005
 	 */
-	public function adjustFor(
-		RetroCorrection $correction,
-		string|null $correctionType = null,
-		string|null $settlementPeriod = null,
-		bool $apply = false,
-	): array {
+	public function adjustFor(RetroCorrection $correction, array $settlement = []): array {
 		$correction = $correction->trimmed();
 
 		$refusal = $this->correctionRefusal(correction: $correction);
@@ -161,14 +157,14 @@ class RetroAdjustmentService {
 			return $this->outcome($this->idOf($existing ?? []), $correction, $delta['status'], $delta['message']);
 		}
 
-		$resolvedSettlementPeriod = $this->resolveSettlementPeriod($settlementPeriod);
+		$resolvedSettlementPeriod = $this->resolveSettlementPeriod($settlement['settlementPeriod'] ?? null);
 		if ($resolvedSettlementPeriod === null) {
 			return $this->outcome($this->idOf($existing ?? []), $correction, 'settlement-period-required', 'Kon geen concept-loonrun vinden om de correctie in te verwerken -- geef --settlement-period expliciet op.');
 		}
 
 		return $this->settleComputed(
 			correction: $correction,
-			input: ['existing' => $existing, 'delta' => $delta, 'settlementPeriod' => $resolvedSettlementPeriod, 'correctionType' => $correctionType, 'apply' => $apply]
+			input: ['existing' => $existing, 'delta' => $delta, 'settlementPeriod' => $resolvedSettlementPeriod, 'correctionType' => ($settlement['correctionType'] ?? null), 'apply' => (bool)($settlement['apply'] ?? false)]
 		);
 	}//end adjustFor()
 
@@ -364,12 +360,7 @@ class RetroAdjustmentService {
 			return $this->outcome($adjustmentId, $correction, 'refused-applied', 'Correctie is al toegepast -- herrekenen is niet meer mogelijk.');
 		}
 
-		return $this->adjustFor(
-			$correction,
-			(($adjustment['correctionType'] ?? null) !== null ? (string)$adjustment['correctionType'] : null),
-			(string)($adjustment['settlementPeriod'] ?? ''),
-			false
-		);
+		return $this->adjustFor($correction, ['correctionType' => (($adjustment['correctionType'] ?? null) !== null ? (string)$adjustment['correctionType'] : null), 'settlementPeriod' => (string)($adjustment['settlementPeriod'] ?? ''), 'apply' => false]);
 
 	}//end recomputeAdjustment()
 
@@ -677,7 +668,7 @@ class RetroAdjustmentService {
 
 		$paidHours = (is_numeric($payslip['hoursWorked'] ?? null) === true ? ((float)$payslip['hoursWorked'] + (float)($payslip['overtimeHours'] ?? 0.0)) : null);
 		$dateOfBirth = (($employee['dateOfBirth'] ?? null) !== null ? (string)$employee['dateOfBirth'] : null);
-		return AwfTariffResolver::resolve($contract, $dateOfBirth, $originalPeriod, $paidHours)['tariff'];
+		return AwfTariffResolver::resolve($contract, ['dateOfBirth' => $dateOfBirth, 'period' => $originalPeriod, 'paidHours' => $paidHours])['tariff'];
 	}//end awfTariffFor()
 
 	/**

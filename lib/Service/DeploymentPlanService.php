@@ -199,39 +199,37 @@ class DeploymentPlanService {
 	 * A teacher with a plan is listed with its totals; a placed teacher without
 	 * one is listed with `hasPlan` false. Rows with a plan come first, the
 	 * largest difference (the worst overload) first; teachers without a plan
-	 * follow by name. Only the teachers in `$readable` are listed, so the
+	 * follow by name. Only the teachers in `$unit['readable']` are listed, so the
 	 * caller's read access decides who appears. A row's `id` is its plan's id
 	 * (null without a plan), so a table row opens the plan.
 	 *
-	 * @param array<int, array<string, mixed>>    $assignments The unit's OrgAssignment rows (`employeeId`, `startDate`, `endDate`).
-	 * @param array<int, array<string, mixed>>    $plans       The unit's DeploymentPlan rows for the school year.
-	 * @param array<string, array<string, mixed>> $readable    The teachers the caller may read, by employee id.
-	 * @param string                              $schoolYear  The school year, `YYYY-YYYY`.
+	 * @param array<string, array<mixed>> $unit       assignments (the unit's OrgAssignment rows: `employeeId`, `startDate`, `endDate`), plans (its DeploymentPlan rows for the school year) and readable (the teachers the caller may read, by employee id).
+	 * @param string                      $schoolYear The school year, `YYYY-YYYY`.
 	 *
 	 * @return array<int, array<string, mixed>>|null The rows, or null for a malformed school year.
 	 *
 	 * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#requirement-a-school-leader-shall-see-every-teacher-s-plan-for-their-school-req-edu-002
 	 * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#scenario-room-in-the-team
 	 */
-	public function schoolView(array $assignments, array $plans, array $readable, string $schoolYear): array|null {
+	public function schoolView(array $unit, string $schoolYear): array|null {
 		$year = self::schoolYearBounds(schoolYear: $schoolYear);
 		if ($year === null) {
 			return null;
 		}
 
 		$readableAssignments = array_filter(
-			$assignments,
-			static fn (array $assignment): bool => isset($readable[(string)($assignment['employeeId'] ?? '')]) === true && (string)($assignment['employeeId'] ?? '') !== ''
+			$unit['assignments'],
+			static fn (array $assignment): bool => isset($unit['readable'][(string)($assignment['employeeId'] ?? '')]) === true && (string)($assignment['employeeId'] ?? '') !== ''
 		);
 		$placed = self::placedIn(assignments: $readableAssignments, year: $year);
-		$plansOfYear = array_filter($plans, static fn (array $plan): bool => (string)($plan['schoolYear'] ?? '') === $schoolYear);
+		$plansOfYear = array_filter($unit['plans'], static fn (array $plan): bool => (string)($plan['schoolYear'] ?? '') === $schoolYear);
 		$plansByEmployee = self::plansByEmployee(plans: $plansOfYear, placed: $placed);
 
 		$withPlan = [];
 		$withoutPlan = [];
 		foreach (array_keys($placed) as $employeeId) {
 			$employeeId = (string)$employeeId;
-			$row = ['employeeId' => $employeeId, 'name' => self::employeeName(employee: $readable[$employeeId])];
+			$row = ['employeeId' => $employeeId, 'name' => self::employeeName(employee: $unit['readable'][$employeeId])];
 			if (isset($plansByEmployee[$employeeId]) === false) {
 				$withoutPlan[] = array_merge($row, self::NO_PLAN);
 				continue;

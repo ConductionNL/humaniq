@@ -294,6 +294,8 @@ class WageTaxRemittanceServiceTest extends TestCase {
 		$again = $service->processPayableRuns('2026-05');
 
 		self::assertSame('created', $again[0]['status']);
+		self::assertSame('Already in shillinq.', $again[0]['message']);
+		self::assertSame($this->rowsOf('WageTaxRemittance')[0]['shillinqPayableRef'], $again[0]['payableId']);
 		self::assertCount(1, $this->rowsOf('APTransaction'));
 		self::assertCount(1, $this->rowsOf('WageTaxRemittance'));
 	}//end testASecondHandOffIsANoOp()

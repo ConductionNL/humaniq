@@ -131,13 +131,7 @@ class HoursPayServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testHourlyPay(): void {
-		$pay = $this->service()->payFor(
-			employee: ['id' => 'emp-1'],
-			contract: ['hoursPerWeek' => 32, 'hourlyWage' => 16.00],
-			timesheets: [self::timesheet('ts-may', '2026-05', 128)],
-			entries: [],
-			nonWorkingDates: []
-		);
+		$pay = $this->service()->payFor(employee: ['id' => 'emp-1'], work: ['contract' => ['hoursPerWeek' => 32, 'hourlyWage' => 16.00], 'timesheets' => [self::timesheet('ts-may', '2026-05', 128)], 'entries' => [], 'nonWorkingDates' => []]);
 
 		self::assertSame(204800, $pay['hourlyCents']);
 		self::assertSame(0, $pay['overtimeCents']);
@@ -164,13 +158,7 @@ class HoursPayServiceTest extends TestCase {
 			['timesheetId' => 'ts-may', 'date' => '2026-05-18', 'hours' => 8],
 		];
 
-		$pay = $this->service()->payFor(
-			employee: ['id' => 'emp-1', 'grossMonthlySalary' => 3466.67],
-			contract: $contract,
-			timesheets: [self::timesheet('ts-may', '2026-05', 12, ['overtimeHours' => 4])],
-			entries: $entries,
-			nonWorkingDates: []
-		);
+		$pay = $this->service()->payFor(employee: ['id' => 'emp-1', 'grossMonthlySalary' => 3466.67], work: ['contract' => $contract, 'timesheets' => [self::timesheet('ts-may', '2026-05', 12, ['overtimeHours' => 4])], 'entries' => $entries, 'nonWorkingDates' => []]);
 
 		// 3466.67 / (40 x 52 / 12) = 20.00 an hour; 4 x 20.00 x 1.5 = 120.00.
 		self::assertSame(12000, $pay['overtimeCents']);
@@ -194,13 +182,7 @@ class HoursPayServiceTest extends TestCase {
 		];
 		$entries = [['timesheetId' => 'ts-may', 'date' => '2026-05-16', 'hours' => 4, 'overtime' => true, 'overtimeCompensation' => 'pay']];
 
-		$pay = $this->service()->payFor(
-			employee: ['id' => 'emp-1', 'grossMonthlySalary' => 3800.00],
-			contract: $contract,
-			timesheets: [self::timesheet('ts-may', '2026-05', 4, ['overtimeHours' => 4])],
-			entries: $entries,
-			nonWorkingDates: []
-		);
+		$pay = $this->service()->payFor(employee: ['id' => 'emp-1', 'grossMonthlySalary' => 3800.00], work: ['contract' => $contract, 'timesheets' => [self::timesheet('ts-may', '2026-05', 4, ['overtimeHours' => 4])], 'entries' => $entries, 'nonWorkingDates' => []]);
 
 		// 4 x (3800.00 / 156) x 1.5 = 146.1538..., to the cent 146.15.
 		self::assertSame((int)round(4 * (3800.00 / 156) * 1.5 * 100), $pay['overtimeCents']);
@@ -224,13 +206,7 @@ class HoursPayServiceTest extends TestCase {
 		];
 		$entries = [['timesheetId' => 'ts-apr', 'date' => '2026-04-27', 'hours' => 3, 'overtime' => true, 'overtimeCompensation' => 'time']];
 
-		$pay = $this->service()->payFor(
-			employee: ['id' => 'emp-1'],
-			contract: $contract,
-			timesheets: [self::timesheet('ts-apr', '2026-04', 3, ['overtimeHours' => 3])],
-			entries: $entries,
-			nonWorkingDates: ['2026-04-27']
-		);
+		$pay = $this->service()->payFor(employee: ['id' => 'emp-1'], work: ['contract' => $contract, 'timesheets' => [self::timesheet('ts-apr', '2026-04', 3, ['overtimeHours' => 3])], 'entries' => $entries, 'nonWorkingDates' => ['2026-04-27']]);
 
 		self::assertSame(0, $pay['overtimeCents']);
 		self::assertSame(0, $pay['hourlyCents'], 'The overtime hours are not also paid as regular hours.');
@@ -246,13 +222,7 @@ class HoursPayServiceTest extends TestCase {
 	public function testAPlaceholderCaoIsFlagged(): void {
 		$entries = [['timesheetId' => 'ts-may', 'date' => '2026-05-16', 'hours' => 2, 'overtime' => true, 'overtimeCompensation' => 'pay']];
 
-		$pay = $this->service()->payFor(
-			employee: ['id' => 'emp-1'],
-			contract: ['hoursPerWeek' => 32, 'hourlyWage' => 16.00, 'cao' => 'cao-gemeenten'],
-			timesheets: [self::timesheet('ts-may', '2026-05', 10, ['overtimeHours' => 2])],
-			entries: $entries,
-			nonWorkingDates: null
-		);
+		$pay = $this->service()->payFor(employee: ['id' => 'emp-1'], work: ['contract' => ['hoursPerWeek' => 32, 'hourlyWage' => 16.00, 'cao' => 'cao-gemeenten'], 'timesheets' => [self::timesheet('ts-may', '2026-05', 10, ['overtimeHours' => 2])], 'entries' => $entries]);
 
 		self::assertTrue($pay['surchargeUnresolved']);
 		self::assertSame(3200, $pay['overtimeCents'], '2 hours at 16.00, no surcharge.');
@@ -268,13 +238,7 @@ class HoursPayServiceTest extends TestCase {
 	public function testTheCaoDefaultIsTimeOff(): void {
 		$entries = [['timesheetId' => 'ts-may', 'date' => '2026-05-18', 'hours' => 2, 'overtime' => true]];
 
-		$pay = $this->service()->payFor(
-			employee: ['id' => 'emp-1'],
-			contract: ['hoursPerWeek' => 32, 'hourlyWage' => 16.00, 'cao' => 'cao-voorbeeld'],
-			timesheets: [self::timesheet('ts-may', '2026-05', 2, ['overtimeHours' => 2])],
-			entries: $entries,
-			nonWorkingDates: []
-		);
+		$pay = $this->service()->payFor(employee: ['id' => 'emp-1'], work: ['contract' => ['hoursPerWeek' => 32, 'hourlyWage' => 16.00, 'cao' => 'cao-voorbeeld'], 'timesheets' => [self::timesheet('ts-may', '2026-05', 2, ['overtimeHours' => 2])], 'entries' => $entries, 'nonWorkingDates' => []]);
 
 		self::assertSame(0, $pay['overtimeCents']);
 		self::assertSame([['timesheetId' => 'ts-may', 'hours' => 2.5]], $pay['timeCredits'], 'cao-voorbeeld: 25% on a weekday.');
@@ -317,17 +281,17 @@ class HoursPayServiceTest extends TestCase {
 		$service = $this->service();
 		$sunday = [['timesheetId' => 'ts-1', 'date' => '2026-05-17', 'hours' => 1, 'overtime' => true, 'overtimeCompensation' => 'pay']];
 		$override = ['hoursPerWeek' => 40, 'hourlyWage' => 10.00, 'overtimeToeslagPercentages' => ['zondag' => 100], 'overtimeTermsOverrideReason' => 'Regeling 2026.'];
-		self::assertSame(2000, $service->payFor(employee: ['id' => 'emp-1'], contract: $override, timesheets: [self::timesheet('ts-1', '2026-05', 1)], entries: $sunday, nonWorkingDates: [])['overtimeCents']);
+		self::assertSame(2000, $service->payFor(employee: ['id' => 'emp-1'], work: ['contract' => $override, 'timesheets' => [self::timesheet('ts-1', '2026-05', 1)], 'entries' => $sunday, 'nonWorkingDates' => []])['overtimeCents']);
 
 		$noReason = ['hoursPerWeek' => 40, 'hourlyWage' => 10.00, 'overtimeToeslagPercentages' => ['zondag' => 100]];
-		$pay = $service->payFor(employee: ['id' => 'emp-1'], contract: $noReason, timesheets: [self::timesheet('ts-1', '2026-05', 1)], entries: $sunday, nonWorkingDates: []);
+		$pay = $service->payFor(employee: ['id' => 'emp-1'], work: ['contract' => $noReason, 'timesheets' => [self::timesheet('ts-1', '2026-05', 1)], 'entries' => $sunday, 'nonWorkingDates' => []]);
 		self::assertTrue($pay['surchargeUnresolved']);
 		self::assertSame(1000, $pay['overtimeCents']);
 
-		$none = $service->payFor(employee: ['id' => 'emp-1'], contract: ['hoursPerWeek' => 0], timesheets: [self::timesheet('ts-1', '2026-05', 8)], entries: [], nonWorkingDates: null);
+		$none = $service->payFor(employee: ['id' => 'emp-1'], work: ['contract' => ['hoursPerWeek' => 0], 'timesheets' => [self::timesheet('ts-1', '2026-05', 8)], 'entries' => []]);
 		self::assertNull($none['hourlyRate']);
 		self::assertSame(0, $none['hourlyCents']);
-		self::assertNull($service->payFor(employee: ['id' => 'emp-1', 'grossMonthlySalary' => 3000], contract: ['hoursPerWeek' => 0], timesheets: [], entries: [], nonWorkingDates: null)['hourlyRate']);
+		self::assertNull($service->payFor(employee: ['id' => 'emp-1', 'grossMonthlySalary' => 3000], work: ['contract' => ['hoursPerWeek' => 0], 'timesheets' => [], 'entries' => []])['hourlyRate']);
 
 		$service->stamp(timesheets: [self::timesheet('ts-1', '2026-05', 8, ['payrollRunId' => self::RUN, 'paidInPeriod' => '2026-05'])], paid: ['ts-1' => 0.0], runId: self::RUN, period: '2026-05');
 		$service->stamp(timesheets: [self::timesheet('ts-2', '2026-05', 8, ['payrollRunId' => 'other-run'])], paid: [], runId: self::RUN, period: '2026-05');

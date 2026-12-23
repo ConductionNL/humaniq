@@ -308,7 +308,7 @@ class PayrollRunGenerateGoldenTest extends TestCase {
 			runCheck: $this->recorder(PayrollRunCheckService::class, ['check' => ($foldsThrow === true ? $throw : ['status' => 'checked'])]),
 			caoComponents: new CaoComponentPayService(new EmploymentTermsResolver(), new CaoComponentCalculator(), $logger),
 			costAllocation: $this->recorder(CostAllocationService::class, ['allocateRun' => ($foldsThrow === true ? $throw : 7)]),
-			awfReview: $this->recorder(AwfReviewService::class, ['yearToDate' => static fn (string $employeeId, array $contracts, string $period, float $paidHours, bool $low = true): array => ['paid' => $paidHours, 'contract' => count($contracts), 'averageHoursPerWeek' => ($low === true ? 1.5 : 2.5), 'overrunPercent' => strlen($employeeId)]]),
+			awfReview: $this->recorder(AwfReviewService::class, ['yearToDate' => static fn (array $employee, array $current): array => ['paid' => $current['hours'], 'contract' => count($employee['contracts']), 'averageHoursPerWeek' => (($current['low'] ?? true) === true ? 1.5 : 2.5), 'overrunPercent' => strlen($employee['employeeId'])]]),
 			calendar: ($calendar === true ? $this->recorder(WorkingCalendarReader::class, ['nonWorkingDates' => ['dates' => ['2026-02-16'], 'source' => 'test']]) : null),
 		);
 
