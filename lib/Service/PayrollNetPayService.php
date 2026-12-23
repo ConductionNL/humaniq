@@ -655,6 +655,26 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 			return $this->idOf($adopted);
 		}
 
+		$created = $this->objectService()->saveObject(
+			object: $this->paymentRunPayload(run: $run, collected: $collected, runNumber: $runNumber),
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::SHILLINQ_REGISTER, schema: self::SHILLINQ_SCHEMA)),
+			_rbac: false,
+			_multitenancy: false
+		);
+
+		return $this->idOf($this->toArray($created));
+	}//end createOrAdoptPaymentRun()
+
+	/**
+	 * The draft PaymentRun payload shillinq receives for a PayrollRun.
+	 *
+	 * @param array<string, mixed> $run       The PayrollRun.
+	 * @param array<string, mixed> $collected The collectLines() result (lines and totalAmount).
+	 * @param string               $runNumber The run number.
+	 *
+	 * @return array<string, mixed> The payload.
+	 */
+	private function paymentRunPayload(array $run, array $collected, string $runNumber): array {
 		$payload = [
 			'runNumber' => $runNumber,
 			'administrationId' => trim((string)($run['administrationId'] ?? '')),
@@ -671,15 +691,8 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 			$payload['debtorAccountIban'] = $debtorIban;
 		}
 
-		$created = $this->objectService()->saveObject(
-			object: $payload,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::SHILLINQ_REGISTER, schema: self::SHILLINQ_SCHEMA)),
-			_rbac: false,
-			_multitenancy: false
-		);
-
-		return $this->idOf($this->toArray($created));
-	}//end createOrAdoptPaymentRun()
+		return $payload;
+	}//end paymentRunPayload()
 
 	/**
 	 * Why a stale claim may not adopt the PaymentRun shillinq carries: the
