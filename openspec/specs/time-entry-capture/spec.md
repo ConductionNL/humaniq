@@ -201,6 +201,7 @@ to them is inert and overwritten by the recompute.
 
 #### Scenario: Booking updates the running total before submission
 
+@e2e exclude covered by TimesheetAggregationServiceTest::testRecomputePersistsOnceAndIsIdempotent (an 8-hour and a 4-hour entry persist hours 12.0 and entryCount 2 on a draft timesheet whose status stays draft) (phpunit)
 - **GIVEN** a draft Timesheet with one 8-hour entry
 - **WHEN** the employee books a second 4-hour entry in the same period
 - **THEN** the timesheet lists `hours` 12.00 and `entryCount` 2 without any submit having
