@@ -449,26 +449,14 @@ class MigrateHoursProcess implements IRepairStep {
 		}
 
 		if (preg_match('/^(\d{4})-W(\d{2})(?:-(\d))?$/', $period, $match) === 1) {
-			return $this->isoWeekStart($match);
+			// strtotime understands ISO week dates; anchor to UTC midnight.
+			$day = isset($match[3]) === true ? (int)$match[3] : 1;
+			$start = strtotime(sprintf('%d-W%02d-%dT00:00:00Z', (int)$match[1], (int)$match[2], $day));
+			return ($start === false) ? null : $start;
 		}
 
 		return null;
 	}//end periodStart()
-
-	/**
-	 * The UTC start of an ISO week period (`YYYY-Www`, optionally with `-d` for the weekday).
-	 *
-	 * @param array<int, string> $match The regex groups: year, week and the optional weekday.
-	 *
-	 * @return int|null The UTC start timestamp, or null when unparseable.
-	 */
-	private function isoWeekStart(array $match): int|null {
-		// strtotime understands ISO week dates; anchor to UTC midnight.
-		$day = isset($match[3]) === true ? (int)$match[3] : 1;
-		$start = strtotime(sprintf('%d-W%02d-%dT00:00:00Z', (int)$match[1], (int)$match[2], $day));
-
-		return ($start === false) ? null : $start;
-	}//end isoWeekStart()
 
 	/**
 	 * How many TimeEntry rows reference each timesheet.
