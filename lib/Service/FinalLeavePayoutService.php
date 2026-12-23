@@ -162,6 +162,25 @@ final class FinalLeavePayoutService {
 			return 0;
 		}
 
+		$keys = $this->keySet(employees: $employees);
+		$marked = 0;
+		foreach ($this->loadAll('Offboarding') as $case) {
+			if ($this->awaitsMark(case: $case, keys: $keys) === true) {
+				$marked += $this->stamp(case: $case);
+			}
+		}
+
+		return $marked;
+	}//end markPaid()
+
+	/**
+	 * Every key under which a paid employee can appear on an offboarding case.
+	 *
+	 * @param list<array<string, mixed>> $employees The paid employees.
+	 *
+	 * @return array<string, true>
+	 */
+	private function keySet(array $employees): array {
 		$keys = [];
 		foreach ($employees as $employee) {
 			foreach ($this->employeeKeys($employee) as $key) {
@@ -169,17 +188,21 @@ final class FinalLeavePayoutService {
 			}
 		}
 
-		$marked = 0;
-		foreach ($this->loadAll('Offboarding') as $case) {
-			if (isset($keys[trim((string)($case['employeeId'] ?? ''))]) === false || ($case['verlofsaldoUitbetaald'] ?? false) === true) {
-				continue;
-			}
+		return $keys;
+	}//end keySet()
 
-			$marked += $this->stamp(case: $case);
-		}
-
-		return $marked;
-	}//end markPaid()
+	/**
+	 * Whether the case belongs to a paid leaver and is not marked yet.
+	 *
+	 * @param array<string, mixed> $case The offboarding case.
+	 * @param array<string, true>  $keys The paid employees' keys.
+	 *
+	 * @return bool
+	 */
+	private function awaitsMark(array $case, array $keys): bool {
+		return isset($keys[trim((string)($case['employeeId'] ?? ''))]) === true
+			&& ($case['verlofsaldoUitbetaald'] ?? false) !== true;
+	}//end awaitsMark()
 
 	/**
 	 * Save one case with `verlofsaldoUitbetaald: true`.

@@ -3085,16 +3085,8 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	private function settledLeaveTransactionSourcesByEmployeeId(string $period): array {
 		$out = [];
 		foreach ($this->loadAll('LeaveTransaction') as $transaction) {
-			if ((string)($transaction['status'] ?? '') !== 'settled') {
-				continue;
-			}
-
-			if ((string)($transaction['settlementPeriod'] ?? '') !== $period) {
-				continue;
-			}
-
 			$employeeId = trim((string)($transaction['employeeId'] ?? ''));
-			if ($employeeId === '') {
+			if ($this->isSettledIn(transaction: $transaction, period: $period) === false || $employeeId === '') {
 				continue;
 			}
 
@@ -3107,6 +3099,19 @@ class PayrollRunService implements PayrollRunServiceInterface {
 
 		return $out;
 	}//end settledLeaveTransactionSourcesByEmployeeId()
+
+	/**
+	 * Whether a leave transaction is settled in the given period.
+	 *
+	 * @param array<string, mixed> $transaction The leave transaction.
+	 * @param string               $period      The settlement period.
+	 *
+	 * @return bool
+	 */
+	private function isSettledIn(array $transaction, string $period): bool {
+		return (string)($transaction['status'] ?? '') === 'settled'
+			&& (string)($transaction['settlementPeriod'] ?? '') === $period;
+	}//end isSettledIn()
 
 	/**
 	 * Every employee's summed signed settled LeaveTransaction amount (cents)

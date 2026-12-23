@@ -70,7 +70,7 @@ class ChangeRequestApplier implements ChangeRequestApplierInterface {
 	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-001
 	 */
 	public function apply(string $requestId, array $request): bool {
-		if (($request['status'] ?? null) !== 'goedgekeurd' || $this->text($request['appliedAt'] ?? null) !== null || $this->text($request['applyError'] ?? null) !== null) {
+		if ($this->isPending(request: $request) === false) {
 			return false;
 		}
 
@@ -97,6 +97,19 @@ class ChangeRequestApplier implements ChangeRequestApplierInterface {
 
 		return true;
 	}//end apply()
+
+	/**
+	 * Whether the request is approved and neither applied nor failed yet.
+	 *
+	 * @param array<string, mixed> $request The request as saved.
+	 *
+	 * @return bool
+	 */
+	private function isPending(array $request): bool {
+		return ($request['status'] ?? null) === 'goedgekeurd'
+			&& $this->text($request['appliedAt'] ?? null) === null
+			&& $this->text($request['applyError'] ?? null) === null;
+	}//end isPending()
 
 	/**
 	 * The fields whose stored value is no longer the one the request saw.
