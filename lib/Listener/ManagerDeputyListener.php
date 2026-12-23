@@ -72,11 +72,8 @@ class ManagerDeputyListener implements IEventListener {
 
 		[$record, $stored] = self::recordsOf($event);
 		$writer = trim((string)($this->userSession->getUser()?->getUID() ?? ''));
-		$stamps = [];
-		if (trim((string)($record['managerUserId'] ?? '')) === '' && $writer !== '') {
-			$stamps['managerUserId'] = $writer;
-			$record['managerUserId'] = $writer;
-		}
+		$stamps = self::managerStamp(record: $record, writer: $writer);
+		$record = ($stamps + $record);
 
 		$refusal = ($this->deputies->authorityRefusal(writer: $writer, record: $record, stored: $stored) ?? $this->deputies->refusal(record: $record));
 		if ($refusal !== null) {
@@ -86,6 +83,22 @@ class ManagerDeputyListener implements IEventListener {
 			$event->setModifiedData($stamps);
 		}
 	}//end handle()
+
+	/**
+	 * The manager stamp for a record that has none, defaulting to the writer.
+	 *
+	 * @param array<string, mixed> $record The record being written.
+	 * @param string               $writer The writing user's id.
+	 *
+	 * @return array<string, string> The stamp, or [].
+	 */
+	private static function managerStamp(array $record, string $writer): array {
+		if (trim((string)($record['managerUserId'] ?? '')) === '' && $writer !== '') {
+			return ['managerUserId' => $writer];
+		}
+
+		return [];
+	}//end managerStamp()
 
 	/**
 	 * The record being written and, on an update, the stored one.

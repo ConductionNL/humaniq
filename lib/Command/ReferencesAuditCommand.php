@@ -188,22 +188,31 @@ class ReferencesAuditCommand extends Command {
 
 			$verdict = $this->classifyRow($row, $run);
 			$counts[$verdict['outcome']]++;
-
-			if ($verdict['message'] !== '') {
-				$run->output->writeln($verdict['message']);
-			}
-
-			if ($verdict['outcome'] !== 'backfillable' || $run->write === false) {
-				continue;
-			}
-
-			if ($this->backfill($run, $verdict) === true) {
-				$counts['written']++;
-			}
-		}//end foreach
+			$counts['written'] += $this->reportAndBackfill(run: $run, verdict: $verdict);
+		}
 
 		return $counts;
 	}//end auditRows()
+
+	/**
+	 * Print a verdict's message and, for a backfillable row in write mode, write it.
+	 *
+	 * @param ReferenceAuditRun    $run     The collaborators and owner index of this run.
+	 * @param array{outcome: string, id: string, owner: string, message: string} $verdict The verdict of one row.
+	 *
+	 * @return int 1 when the row was written, otherwise 0.
+	 */
+	private function reportAndBackfill(ReferenceAuditRun $run, array $verdict): int {
+		if ($verdict['message'] !== '') {
+			$run->output->writeln($verdict['message']);
+		}
+
+		if ($verdict['outcome'] !== 'backfillable' || $run->write === false) {
+			return 0;
+		}
+
+		return (int)($this->backfill($run, $verdict) === true);
+	}//end reportAndBackfill()
 
 	/**
 	 * Decide what one satellite row is, against the index of owners.

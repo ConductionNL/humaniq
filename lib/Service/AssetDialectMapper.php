@@ -409,6 +409,18 @@ class AssetDialectMapper {
 			return (float)$a === (float)$b;
 		}
 
+		return $this->looselyEquivalent($a, $b);
+	}//end valuesEquivalent()
+
+	/**
+	 * Whether two non-identical, non-numeric values are the same as a flag, a day or text.
+	 *
+	 * @param mixed $a The first value.
+	 * @param mixed $b The second value.
+	 *
+	 * @return bool True when they are equivalent.
+	 */
+	private function looselyEquivalent(mixed $a, mixed $b): bool {
 		if (is_bool($a) === true || is_bool($b) === true) {
 			return (bool)$a === (bool)$b;
 		}
@@ -418,7 +430,7 @@ class AssetDialectMapper {
 		}
 
 		return (string)$a === (string)$b;
-	}//end valuesEquivalent()
+	}//end looselyEquivalent()
 
 	/**
 	 * Whether two values are the same calendar day at different precisions.

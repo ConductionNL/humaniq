@@ -229,8 +229,7 @@ final class LoonaangifteMessageBuilder {
 	 */
 	private static function headerFindings(array $administration, array $header): array {
 		$findings = [];
-		$taxNumber = (string)($administration['loonheffingennummer'] ?? '');
-		if (preg_match('/^(\d{9})L(\d{2})$/', $taxNumber, $match) !== 1 || $match[2] === '00' || PersonPart::elfproef($match[1]) === false) {
+		if (self::taxNumberValid((string)($administration['loonheffingennummer'] ?? '')) === false) {
 			$findings[] = self::finding('administration-tax-number-invalid', 'LhNr', 'Het loonheffingennummer van de administratie moet bestaan uit negen cijfers die aan de elfproef voldoen, de letter L en een subnummer van 01 tot en met 99.');
 		}
 
@@ -251,6 +250,21 @@ final class LoonaangifteMessageBuilder {
 
 		return $findings;
 	}//end headerFindings()
+
+	/**
+	 * Whether a loonheffingennummer is nine digits passing the elfproef, an L and a subnumber 01-99.
+	 *
+	 * @param string $taxNumber The loonheffingennummer.
+	 *
+	 * @return bool True when it is valid.
+	 */
+	private static function taxNumberValid(string $taxNumber): bool {
+		if (preg_match('/^(\d{9})L(\d{2})$/', $taxNumber, $match) !== 1 || $match[2] === '00') {
+			return false;
+		}
+
+		return PersonPart::elfproef($match[1]) !== false;
+	}//end taxNumberValid()
 
 	/**
 	 * A blocking finding about the administration or the software.
