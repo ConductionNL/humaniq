@@ -175,4 +175,81 @@ class OkrDeclarationTest extends TestCase {
 		self::assertSame('Objective', $mine['schema']);
 		self::assertSame(['userId' => '@me'], $mine['params']['filter']);
 	}//end testMijnDoelenListsOnlyTheCallersObjectives()
+
+	/**
+	 * The object-list widget of one shipped page that lists objectives.
+	 *
+	 * @param string $pageId The page id.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function objectiveList(string $pageId): array {
+		foreach ($this->load('src/manifest.effective.json')['pages'] as $page) {
+			if ($page['id'] !== $pageId) {
+				continue;
+			}
+
+			$found = [];
+			$stack = [$page];
+			while ($stack !== []) {
+				$node = array_pop($stack);
+				if (is_array($node) === false) {
+					continue;
+				}
+
+				if (($node['type'] ?? null) === 'object-list' && ($node['content']['schema'] ?? null) === 'Objective') {
+					$found[] = $node['content'];
+				}
+
+				foreach ($node as $child) {
+					$stack[] = $child;
+				}
+			}
+
+			self::assertCount(1, $found, $pageId . ' lists objectives in exactly one widget');
+			return $found[0];
+		}
+
+		self::fail('Page ' . $pageId . ' is not in the shipped manifest');
+	}//end objectiveList()
+
+	/**
+	 * The personnel dossier lists the employee's objectives and each row opens ObjectiveDetail.
+	 *
+	 * @return void
+	 */
+	public function testThePersonnelDossierAnchorsTheObjectivesRow(): void {
+		$list = $this->objectiveList('EmployeeDetail');
+
+		self::assertSame(['employeeId' => '@objectId'], $list['filter']);
+		self::assertSame('ObjectiveDetail', $list['rowRoute']);
+	}//end testThePersonnelDossierAnchorsTheObjectivesRow()
+
+	/**
+	 * The review cycle lists the objectives tied to it.
+	 *
+	 * @return void
+	 */
+	public function testTheReviewCycleListsItsTiedObjectives(): void {
+		$list = $this->objectiveList('ReviewCycleDetail');
+
+		self::assertSame(['cycleId' => '@objectId'], $list['filter']);
+		self::assertSame('ObjectiveDetail', $list['rowRoute']);
+	}//end testTheReviewCycleListsItsTiedObjectives()
+
+	/**
+	 * An objective deep link lands on the ObjectiveDetail route that takes the uuid.
+	 *
+	 * @return void
+	 */
+	public function testAnObjectiveIsDeepLinkable(): void {
+		$manifest = $this->load('src/manifest.effective.json');
+		$links    = array_values(array_filter($manifest['deepLinks'], static fn (array $link): bool => $link['schemaSlug'] === 'Objective'));
+		$pages    = array_values(array_filter($manifest['pages'], static fn (array $page): bool => $page['id'] === 'ObjectiveDetail'));
+
+		self::assertCount(1, $links);
+		self::assertCount(1, $pages);
+		self::assertSame('/apps/humaniq/objectives/{uuid}', $links[0]['urlTemplate']);
+		self::assertSame('/objectives/:id', $pages[0]['route']);
+	}//end testAnObjectiveIsDeepLinkable()
 }//end class

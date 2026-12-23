@@ -132,6 +132,7 @@ child) with a `data` widget and a `related` widget resolving `objectiveId`; and 
 `filter: {cycleId: "@objectId"}`, `rowRoute: ObjectiveDetail`). `npm run check:manifest` MUST pass.
 
 #### Scenario: The personnel dossier anchors the objectives row
+@e2e exclude covered by tests/Unit/Settings/OkrDeclarationTest.php::testThePersonnelDossierAnchorsTheObjectivesRow (phpunit): a manifest declaration, asserted without a browser
 - **GIVEN** an employee with an `Objective` whose `employeeId` is that employee
 - **WHEN** `EmployeeDetail` is opened
 - **THEN** the "Doelen & OKR's" object-list row lists that objective and its row navigates to
@@ -146,6 +147,7 @@ child) with a `data` widget and a `related` widget resolving `objectiveId`; and 
 @e2e exclude covered by tests/Unit/Settings/OkrDeclarationTest.php::testObjectiveDetailListsKeyResultsAndDrivesTheLifecycle (phpunit): a register and manifest declaration, asserted without a browser
 
 #### Scenario: The review cycle lists its tied OKRs
+@e2e exclude covered by tests/Unit/Settings/OkrDeclarationTest.php::testTheReviewCycleListsItsTiedObjectives (phpunit): a manifest declaration, asserted without a browser
 - **GIVEN** an `Objective` whose `cycleId` is an open `ReviewCycle`
 - **WHEN** `ReviewCycleDetail` for that cycle is opened
 - **THEN** the "OKR's in deze cyclus" list includes that objective
@@ -168,6 +170,7 @@ mijn-hr precedent — and `deepLinks` for `Objective` (`/apps/humaniq/objectives
 @e2e exclude covered by tests/Unit/Settings/OkrDeclarationTest.php::testMijnDoelenListsOnlyTheCallersObjectives (phpunit): a register and manifest declaration, asserted without a browser
 
 #### Scenario: An objective is deep-linkable
+@e2e exclude covered by tests/Unit/Settings/OkrDeclarationTest.php::testAnObjectiveIsDeepLinkable (phpunit): a manifest declaration, asserted without a browser
 - **GIVEN** an `Objective` with a known uuid
 - **WHEN** its deep-link `/apps/humaniq/objectives/{uuid}` is followed
 - **THEN** `ObjectiveDetail` for that objective opens
