@@ -166,27 +166,35 @@ final class NlSinglePersonChecks implements CheckProvider, ProvidesTables {
 			return true;
 		}
 
-		$matched = [];
-		foreach (self::employees($context) as $employee) {
-			if (trim((string)($employee['administrationId'] ?? '')) !== $administrationId) {
-				continue;
-			}
-
-			if (trim((string)($employee['endDate'] ?? '')) !== '') {
-				// Soft-deleted/offboarded: an ended employment is not an
-				// active headcount (the existing endDate-empty convention).
-				continue;
-			}
-
-			$matched[] = $employee;
-		}
-
+		$matched = self::activeEmployees(administrationId: $administrationId, context: $context);
 		if (count($matched) !== 1) {
 			return false;
 		}
 
 		return (($matched[0]['isDga'] ?? false) === true);
 	}//end exactlyOneDgaEmployee()
+
+	/**
+	 * The employees of an administration that have not ended.
+	 *
+	 * An ended employment is not an active headcount (the existing
+	 * endDate-empty convention).
+	 *
+	 * @param string               $administrationId The administration's business key.
+	 * @param array<string, mixed> $context          The audit context.
+	 *
+	 * @return list<array<string, mixed>> The active employees.
+	 */
+	private static function activeEmployees(string $administrationId, array $context): array {
+		$active = [];
+		foreach (self::employees($context) as $employee) {
+			if (trim((string)($employee['administrationId'] ?? '')) === $administrationId && trim((string)($employee['endDate'] ?? '')) === '') {
+				$active[] = $employee;
+			}
+		}
+
+		return $active;
+	}//end activeEmployees()
 
 	/**
 	 * The FULL Employee-row corpus from the shared `payroll.employeesById`

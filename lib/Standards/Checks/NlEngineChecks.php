@@ -464,13 +464,7 @@ final class NlEngineChecks implements CheckProvider, ProvidesTables {
 			return true;
 		}
 
-		$decoded = (new EngineInputSnapshot())->decode($o['engineInputSnapshot'] ?? null);
-		if ($decoded === null) {
-			// Missing snapshot, or one that failed to decode.
-			return false;
-		}
-
-		$snapshotJurisdiction = strtoupper(trim((string)($decoded['jurisdiction'] ?? '')));
+		$snapshotJurisdiction = self::snapshotJurisdiction($o);
 		if ($snapshotJurisdiction === '') {
 			return false;
 		}
@@ -488,6 +482,18 @@ final class NlEngineChecks implements CheckProvider, ProvidesTables {
 
 		return $snapshotJurisdiction === $pack->jurisdiction();
 	}//end hasCompleteProvenance()
+
+	/**
+	 * The jurisdiction recorded in a payslip's engine input snapshot, upper-cased.
+	 *
+	 * @param array<string, mixed> $o The payslip.
+	 *
+	 * @return string The jurisdiction, or '' when the snapshot is missing, failed to decode or names none.
+	 */
+	private static function snapshotJurisdiction(array $o): string {
+		$decoded = (new EngineInputSnapshot())->decode($o['engineInputSnapshot'] ?? null);
+		return strtoupper(trim((string)(($decoded ?? [])['jurisdiction'] ?? '')));
+	}//end snapshotJurisdiction()
 
 	/**
 	 * True when an object field holds a present, numeric value.

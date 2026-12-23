@@ -164,16 +164,29 @@ final class LeaveApprovalStepGuard implements LifecycleTransitionGuardInterface 
 			return GuardResult::deny('De verlofsoorten konden niet worden gelezen, dus de goedkeuringsstap is niet bepaald. Probeer het later opnieuw.');
 		}
 
+		$wrongRoute = $this->wrongRoute(action: $action, needsHr: $needsHr);
+		return ($wrongRoute === null) ? GuardResult::allow() : GuardResult::deny($wrongRoute);
+	}//end managerStep()
+
+	/**
+	 * Why an approval action does not fit the leave type's routing, or null when it does.
+	 *
+	 * @param string $action  The action.
+	 * @param bool   $needsHr Whether the leave type needs HR's approval after the manager's.
+	 *
+	 * @return string|null The refusal.
+	 */
+	private function wrongRoute(string $action, bool $needsHr): ?string {
 		if ($action === self::ACTION_APPROVE_MANAGER && $needsHr === false) {
-			return GuardResult::deny('Deze verlofsoort heeft geen goedkeuring door HR nodig; keur de aanvraag direct goed.');
+			return 'Deze verlofsoort heeft geen goedkeuring door HR nodig; keur de aanvraag direct goed.';
 		}
 
 		if ($action === 'approve' && $needsHr === true) {
-			return GuardResult::deny('Deze aanvraag moet na de manager ook door HR worden goedgekeurd; gebruik "Goedkeuren als manager".');
+			return 'Deze aanvraag moet na de manager ook door HR worden goedgekeurd; gebruik "Goedkeuren als manager".';
 		}
 
-		return GuardResult::allow();
-	}//end managerStep()
+		return null;
+	}//end wrongRoute()
 
 	/**
 	 * HR's step, from `manager-approved`: HR rights (the humaniq-hr group or an

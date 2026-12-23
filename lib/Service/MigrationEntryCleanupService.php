@@ -334,21 +334,32 @@ class MigrationEntryCleanupService {
 				$found['hasDated'][$timesheetId] = true;
 			}
 
-			if ((string)($entry['origin'] ?? '') !== MigrationEntryIdentity::ORIGIN) {
-				continue;
+			if ((string)($entry['origin'] ?? '') === MigrationEntryIdentity::ORIGIN) {
+				$this->tallyMigrationEntry(found: $found, timesheetId: $timesheetId, entry: $entry);
 			}
-
-			$found['migrationEntries']++;
-			if ($this->isAggregate($timesheetId, $entry) === true) {
-				$found['aggregates'][$timesheetId][] = $entry;
-				continue;
-			}
-
-			$found['notAggregate'][] = $this->uuidOf($entry);
 		}
 
 		return $found;
 	}//end classify()
+
+	/**
+	 * Count a migration entry and file it as an aggregate or as not one.
+	 *
+	 * @param array<string, mixed> $found       The sorted rows so far.
+	 * @param string               $timesheetId The parent timesheet.
+	 * @param array<string, mixed> $entry       The migration entry.
+	 *
+	 * @return void
+	 */
+	private function tallyMigrationEntry(array &$found, string $timesheetId, array $entry): void {
+		$found['migrationEntries']++;
+		if ($this->isAggregate($timesheetId, $entry) === true) {
+			$found['aggregates'][$timesheetId][] = $entry;
+			return;
+		}
+
+		$found['notAggregate'][] = $this->uuidOf($entry);
+	}//end tallyMigrationEntry()
 
 	/**
 	 * The uuid of the one migration entry a timesheet keeps: the
