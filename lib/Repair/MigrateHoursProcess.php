@@ -443,32 +443,18 @@ class MigrateHoursProcess implements IRepairStep {
 	 * @return int|null The UTC start timestamp, or null when unparseable.
 	 */
 	private function periodStart(string $period): int|null {
+		$start = false;
 		if (preg_match('/^(\d{4})-(\d{2})$/', $period, $match) === 1) {
 			$start = strtotime(sprintf('%s-%s-01T00:00:00Z', $match[1], $match[2]));
-			return ($start === false) ? null : $start;
 		}
 
 		if (preg_match('/^(\d{4})-W(\d{2})(?:-(\d))?$/', $period, $match) === 1) {
-			return $this->isoWeekStart($match);
+			// strtotime understands ISO week dates; anchor to UTC midnight. No weekday means Monday.
+			$start = strtotime(sprintf('%d-W%02d-%dT00:00:00Z', (int)$match[1], (int)$match[2], (int)($match[3] ?? 1)));
 		}
 
-		return null;
-	}//end periodStart()
-
-	/**
-	 * The UTC start of an ISO week period (`YYYY-Www`, optionally with `-d` for the weekday).
-	 *
-	 * @param array<int, string> $match The regex groups: year, week and the optional weekday.
-	 *
-	 * @return int|null The UTC start timestamp, or null when unparseable.
-	 */
-	private function isoWeekStart(array $match): int|null {
-		// strtotime understands ISO week dates; anchor to UTC midnight.
-		$day = isset($match[3]) === true ? (int)$match[3] : 1;
-		$start = strtotime(sprintf('%d-W%02d-%dT00:00:00Z', (int)$match[1], (int)$match[2], $day));
-
 		return ($start === false) ? null : $start;
-	}//end isoWeekStart()
+	}//end periodStart()
 
 	/**
 	 * How many TimeEntry rows reference each timesheet.

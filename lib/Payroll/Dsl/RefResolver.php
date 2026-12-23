@@ -138,7 +138,7 @@ final class RefResolver {
 	/**
 	 * Turn reference segments into path keys.
 	 *
-	 * @param array<int, string> $segments The segments after the namespace.
+	 * @param array<int, string|array<string, string>> $segments The segments after the namespace.
 	 * @param StepContext        $ctx      The run context.
 	 *
 	 * @return array<int, mixed> The path keys.

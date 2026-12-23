@@ -81,7 +81,7 @@ class InterviewIcsRenderer {
 	/**
 	 * The LOCATION, DESCRIPTION, ORGANIZER and ATTENDEE lines an event has.
 	 *
-	 * @param array{location: string, interviewers: string, organizer?: string, attendees?: array<int, array{name: string, email: string}>} $event The event.
+	 * @param array{dtstart: string, dtend: string, summary: string, location: string, interviewers: string, organizer?: string, attendees?: array<int, array{name: string, email: string}>} $event The event.
 	 *
 	 * @return array<int, string>
 	 *

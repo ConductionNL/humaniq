@@ -41,6 +41,7 @@ use OCP\IAppConfig;
 use OCP\IRequest;
 use OCP\IUserSession;
 use OCA\Humaniq\Service\Setup\SetupAdministrations;
+use OCA\Humaniq\Service\Setup\SetupDataset;
 use OCA\Humaniq\Service\Setup\SetupStepServices;
 use Psr\Log\LoggerInterface;
 
@@ -69,7 +70,7 @@ class SetupController extends Controller {
 	 *
 	 * @var string
 	 */
-	private const DEMO_DECIDED_KEY = 'demo_data_decided';
+	private const DEMO_DECIDED_KEY = SetupDataset::DECIDED_KEY;
 
 	/**
 	 * App-config key holding WHICH dataset the operator picked.
@@ -83,7 +84,7 @@ class SetupController extends Controller {
 	 *
 	 * @var string
 	 */
-	private const DATASET_KEY = 'demo_dataset';
+	private const DATASET_KEY = SetupDataset::DATASET_KEY;
 
 	/**
 	 * App-config key holding the Werkwijze answer, read back onto the administrations.
@@ -104,11 +105,11 @@ class SetupController extends Controller {
 	 *
 	 * @param IRequest        $request         The request.
 	 * @param IAppConfig      $appConfig       Records the demo-data decision.
-	 * @param LoggerInterface $logger          Records a failed import.
+	 * @param LoggerInterface $logger          Records a failed administrations create.
 	 * @param DemoDataServiceInterface $demoDataService Imports the shipped demo dataset.
 	 * @param SetupAdministrations $setupAdministrations Creates the Administraties step's administrations and writes the working mode.
 	 * @param IUserSession    $userSession     The administrator running the wizard.
-	 * @param SetupStepServices $steps        The Klaar step's health check and the Sjablonen step, which lists and installs configuration sets through OpenRegister's store.
+	 * @param SetupStepServices $steps        The Klaar step's health check, the Sjablonen step, which lists and installs configuration sets through OpenRegister's store, and the example-data step.
 	 *
 	 * @return void
 	 */
@@ -488,133 +489,11 @@ class SetupController extends Controller {
 	 * @spec openspec/changes/wizard-dataset-card-load/specs/first-time-setup/spec.md
 	 */
 	private function loadDataset(string $actionId): JSONResponse {
-		$picked = $this->appConfig->getValueString(Application::APP_ID, self::DATASET_KEY, '');
+		$outcome = $this->steps->dataset->load(actionId: $actionId, posted: $this->request->getParam('dataset'));
 
-		// The card's Load button names its dataset in the body. An older wizard
-		// posts nothing and relies on the pick stored a step earlier. Nothing is
-		// stored before the load succeeds: a failed load must leave the step
-		// open for an operator who asked for data and got none.
-		$picked = $this->postedDataset(stored: $picked);
-		if ($picked instanceof JSONResponse) {
-			return $picked;
-		}
-
-		// Declining is an answer, and the work is already done: record that the
-		// step is finished and import nothing.
-		if ($picked === DemoDataServiceInterface::NONE_DATASET) {
-			return $this->declineDataset();
-		}
-
-		// `install-demo-data` carries no answer of its own, so a caller that
-		// posts it has said which one by posting it. `load-demo-data` with
-		// nothing recorded has not been answered yet, and guessing would import
-		// data nobody asked for.
-		if ($picked === '' && $actionId === 'load-demo-data') {
-			return new JSONResponse(
-				data: ['success' => false, 'message' => 'Pick a dataset first.'],
-				statusCode: Http::STATUS_BAD_REQUEST,
-			);
-		}
-
-		if ($picked === '') {
-			$picked = DemoDataServiceInterface::DEMO_DATASET;
-		}
-
-		return $this->installDemoData(dataset: $picked);
-
+		return new JSONResponse(
+			data: ['success' => $outcome['success'], 'message' => $outcome['message']],
+			statusCode: $outcome['status'],
+		);
 	}//end loadDataset()
-
-	/**
-	 * The dataset the request names, else the one stored a step earlier.
-	 *
-	 * @param string $stored The stored pick.
-	 *
-	 * @return string|JSONResponse The pick, or the refusal of a posted value that is not a dataset.
-	 */
-	private function postedDataset(string $stored): string|JSONResponse {
-		$posted = $this->request->getParam('dataset');
-		if ($posted === null) {
-			return $stored;
-		}
-
-		return ($this->refuseDataset(value: $posted) ?? (string)$posted);
-	}//end postedDataset()
-
-	/**
-	 * Record that the operator declined example data, importing nothing.
-	 *
-	 * @return JSONResponse The outcome.
-	 */
-	private function declineDataset(): JSONResponse {
-		$this->appConfig->setValueString(Application::APP_ID, self::DATASET_KEY, DemoDataServiceInterface::NONE_DATASET);
-		$this->appConfig->setValueString(Application::APP_ID, self::DEMO_DECIDED_KEY, 'skipped');
-
-		return new JSONResponse(data: ['success' => true, 'message' => 'No example data imported, as chosen.']);
-	}//end declineDataset()
-
-	/**
-	 * Refuse a posted dataset id no dataset answers to.
-	 *
-	 * @param mixed $value The posted value.
-	 *
-	 * @return JSONResponse|null The refusal, or null when the dataset is known.
-	 *
-	 * @spec openspec/changes/wizard-dataset-card-load/specs/first-time-setup/spec.md
-	 */
-	private function refuseDataset(mixed $value): ?JSONResponse {
-		$named = 'that';
-		if (is_scalar($value) === true) {
-			$named = (string)$value;
-		}
-
-		$known = array_column($this->demoDataService->listChoices(), 'id');
-		if (is_scalar($value) === true && in_array($named, $known, true) === true) {
-			return null;
-		}
-
-		return new JSONResponse(
-			data: ['success' => false, 'message' => 'No dataset is called "' . $named . '".'],
-			statusCode: Http::STATUS_BAD_REQUEST,
-		);
-
-	}//end refuseDataset()
-
-	/**
-	 * Import the shipped demo dataset.
-	 *
-	 * Reports the FAILURE rather than a quiet success: an operator who asked for
-	 * demo data and got none must be told, which is why DemoDataService::install()
-	 * throws instead of returning an empty result.
-	 *
-	 * @param string $dataset The dataset id, recorded as the pick once the
-	 *                        import succeeded.
-	 *
-	 * @return JSONResponse `{ success, message }`.
-	 *
-	 * @spec openspec/changes/wizard-dataset-card-load/specs/first-time-setup/spec.md
-	 */
-	private function installDemoData(string $dataset): JSONResponse {
-		try {
-			$imported = $this->demoDataService->install();
-		} catch (\Throwable $e) {
-			$this->logger->error('SetupController: installing the demo data failed.', ['exceptionClass' => $e::class]);
-
-			return new JSONResponse(
-				data: ['success' => false, 'message' => 'Could not import the demo data: ' . $e->getMessage()],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR,
-			);
-		}
-
-		// Loading IS choosing the set, so the pick is recorded too.
-		$this->appConfig->setValueString(Application::APP_ID, self::DATASET_KEY, $dataset);
-		$this->appConfig->setValueString(Application::APP_ID, self::DEMO_DECIDED_KEY, 'installed');
-
-		return new JSONResponse(
-			data: [
-				'success' => true,
-				'message' => 'Imported ' . $imported['objects'] . ' demo object(s).',
-			]
-		);
-
-	}//end installDemoData()
 }//end class

@@ -33,6 +33,8 @@ namespace OCA\Humaniq\Listener;
 use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCA\Humaniq\Service\InternalWriteMarker;
 use OCA\Humaniq\Service\ProjectRateReader;
+use OCA\OpenRegister\Event\ObjectCreatingEvent;
+use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 
@@ -74,6 +76,21 @@ class TimeEntryRateListener implements IEventListener {
 			return;
 		}
 
+		if (($event instanceof ObjectCreatingEvent) === true || ($event instanceof ObjectUpdatingEvent) === true) {
+			$this->stampSave(event: $event);
+		}
+	}//end handle()
+
+	/**
+	 * Stamp or clear `hourlyRate` on the object a create or update is about to save, when it is a time entry.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event The save event.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/time-entry-capture/spec.md#requirement-a-billable-booking-shall-carry-the-rate-it-is-billed-at-req-tec-009
+	 */
+	private function stampSave(ObjectCreatingEvent|ObjectUpdatingEvent $event): void {
 		$entity = $this->timeEntryOf(event: $event);
 		if ($entity === null) {
 			return;
@@ -84,22 +101,18 @@ class TimeEntryRateListener implements IEventListener {
 		if ($stamp !== null) {
 			$event->setModifiedData(array_merge($stamped, $stamp));
 		}
-	}//end handle()
+	}//end stampSave()
 
 	/**
-	 * The time entry a create or update is about to save, or null for anything else.
+	 * The object a create or update is about to save when it is a time entry, or null.
 	 *
-	 * @param Event $event The dispatched event.
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event The dispatched event.
 	 *
 	 * @return object|null The entry's ObjectEntity.
 	 */
-	private function timeEntryOf(Event $event): ?object {
-		$creating = ($event instanceof \OCA\OpenRegister\Event\ObjectCreatingEvent);
-		if ($creating === false && ($event instanceof \OCA\OpenRegister\Event\ObjectUpdatingEvent) === false) {
-			return null;
-		}
+	private function timeEntryOf(ObjectCreatingEvent|ObjectUpdatingEvent $event): ?object {
+		$entity = ($event instanceof ObjectCreatingEvent) ? $event->getObject() : $event->getNewObject();
 
-		$entity = ($creating === true) ? $event->getObject() : $event->getNewObject();
 		if (strtolower($this->gateway->resolveSchemaSlug((string)$entity->getSchema())) !== TimeEntryStampListener::TIMEENTRY_SLUG) {
 			return null;
 		}
