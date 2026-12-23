@@ -73,13 +73,7 @@ class AbsenceProgression {
 			return [$this->fullAbsenceFrom(day: $firstSickDay)];
 		}
 
-		$steps = [];
-		foreach ($raw as $entry) {
-			$step = $this->parseStep(entry: $entry, firstSickDay: $firstSickDay);
-			if ($step !== null) {
-				$steps[] = $step;
-			}
-		}
+		$steps = $this->parsedSteps(raw: $raw, firstSickDay: $firstSickDay);
 
 		// A progression that is entirely malformed falls back to full absence,
 		// never to zero: a data-entry error must not read as a clean absence
@@ -99,6 +93,26 @@ class AbsenceProgression {
 
 		return $steps;
 	}//end steps()
+
+	/**
+	 * The well-formed steps of a raw progression, in input order.
+	 *
+	 * @param array<int|string, mixed> $raw The raw progression entries.
+	 * @param DateTimeImmutable $firstSickDay The case anchor date.
+	 *
+	 * @return list<array{from: DateTimeImmutable, percentage: float}>
+	 */
+	private function parsedSteps(array $raw, DateTimeImmutable $firstSickDay): array {
+		$steps = [];
+		foreach ($raw as $entry) {
+			$step = $this->parseStep(entry: $entry, firstSickDay: $firstSickDay);
+			if ($step !== null) {
+				$steps[] = $step;
+			}
+		}
+
+		return $steps;
+	}//end parsedSteps()
 
 	/**
 	 * Sum an ordered step list into FTE-weighted day-equivalents.

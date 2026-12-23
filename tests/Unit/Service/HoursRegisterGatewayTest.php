@@ -144,6 +144,18 @@ class HoursRegisterGatewayTest extends TestCase {
 	}//end testAWholeRegisterReadPagesPastTheLookupLimit()
 
 	/**
+	 * A row that converts to nothing is left out of a page, a real row is kept.
+	 *
+	 * @return void
+	 */
+	public function testARowThatConvertsToNothingIsLeftOutOfAPage(): void {
+		$method = new \ReflectionMethod(HoursRegisterGateway::class, 'nonEmptyRows');
+		$rows = $method->invoke($this->gateway, ['not a row', ['id' => 'a', 'hours' => 2]]);
+
+		$this->assertSame([['id' => 'a', 'hours' => 2]], $rows);
+	}//end testARowThatConvertsToNothingIsLeftOutOfAPage()
+
+	/**
 	 * delete() removes the object from the register.
 	 *
 	 * @return void
