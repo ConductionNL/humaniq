@@ -733,7 +733,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 * @return array<string, mixed> The slip.
 	 */
 	private function withHoursPay(array $state, array $slip): array {
-		$slip['hoursPay'] = $this->hoursPayFor(employee: $slip['employee'], contract: $slip['contract'], run: ['period' => $state['period'], 'runId' => $state['runId']], hours: $state['hours']);
+		$slip['hoursPay'] = $this->hoursPayFor(slip: $slip, state: $state);
 		$slip['grossMonthly'] = ($slip['employee']['grossMonthlySalary'] ?? null);
 		$slip['salaried'] = (is_numeric($slip['grossMonthly']) === true && ((float)$slip['grossMonthly']) > 0.0);
 
@@ -1427,31 +1427,29 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 * What the approved hours and overtime come to for one employee, or null
 	 * when this run pays no timesheet of theirs.
 	 *
-	 * @param array<string, mixed> $employee The employee.
-	 * @param array<string, mixed> $contract The covering contract.
-	 * @param array{period: string, runId: string} $run The run's period and id.
-	 * @param array<string, mixed> $hours    The inputs from hoursInputs().
+	 * @param array<string, mixed> $slip  The payslip being built: its employee and covering contract.
+	 * @param array<string, mixed> $state The run state: its period, runId and the inputs from hoursInputs() (hours).
 	 *
 	 * @return array<string, mixed>|null
 	 *
 	 * @spec openspec/specs/time-hours-and-overtime-to-payroll/spec.md#REQ-HTP-001
 	 */
-	private function hoursPayFor(array $employee, array $contract, array $run, array $hours): ?array {
+	private function hoursPayFor(array $slip, array $state): ?array {
 		if ($this->hoursPay === null) {
 			return null;
 		}
 
 		$toPay = $this->hoursPay->timesheetsToPay(
-			timesheets: $hours['timesheets'],
-			employeeId: $this->idOf($employee),
-			run: $run,
-			runsById: $hours['runsById']
+			timesheets: $state['hours']['timesheets'],
+			employeeId: $this->idOf($slip['employee']),
+			run: ['period' => $state['period'], 'runId' => $state['runId']],
+			runsById: $state['hours']['runsById']
 		);
 		if ($toPay === []) {
 			return null;
 		}
 
-		return $this->hoursPay->payFor(employee: $employee, work: ['contract' => $contract, 'timesheets' => $toPay, 'entries' => $hours['entries'], 'nonWorkingDates' => $hours['nonWorkingDates']]);
+		return $this->hoursPay->payFor(employee: $slip['employee'], work: ['contract' => $slip['contract'], 'timesheets' => $toPay, 'entries' => $state['hours']['entries'], 'nonWorkingDates' => $state['hours']['nonWorkingDates']]);
 	}//end hoursPayFor()
 
 	/**
