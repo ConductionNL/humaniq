@@ -69,13 +69,9 @@ class OrgLookups {
 		$assignments = $this->gateway->loadAll('OrgAssignment');
 		$units = $this->gateway->loadAll('OrgUnit');
 		$employees = $this->gateway->loadAll('Employee');
-		$byEmployee = [];
-		foreach ($assignments as $assignment) {
-			$byEmployee[trim((string)($assignment['employeeId'] ?? ''))][] = $assignment;
-		}
 
 		$this->lookups = [
-			'assignments' => $byEmployee,
+			'assignments' => self::byEmployee($assignments),
 			'units' => self::keyed(rows: $units),
 			'employees' => self::keyed(rows: $employees),
 			'complete' => (max(count($assignments), count($units), count($employees)) < HoursRegisterGateway::MAX_ROWS),
@@ -83,6 +79,23 @@ class OrgLookups {
 
 		return $this->lookups;
 	}//end read()
+
+	/**
+	 * Group assignments by their trimmed employee id.
+	 *
+	 * @param array<int, array<string, mixed>> $assignments The OrgAssignment rows.
+	 *
+	 * @return array<string, array<int, array<string, mixed>>>
+	 */
+	private static function byEmployee(array $assignments): array {
+		$byEmployee = [];
+		foreach ($assignments as $assignment) {
+			$byEmployee[trim((string)($assignment['employeeId'] ?? ''))][] = $assignment;
+		}
+
+		return $byEmployee;
+
+	}//end byEmployee()
 
 	/**
 	 * Read the lookups one employee's manager needs, and keep them for

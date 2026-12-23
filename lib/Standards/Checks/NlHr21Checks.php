@@ -94,25 +94,45 @@ final class NlHr21Checks implements CheckProvider, SeedsObjects, ProvidesTables 
 	public static function tables(): array {
 		return [
 			'EmploymentContract' => [
-				'nl-hr21-schaal-consistentie' => [
-					'derive' => static fn (array $contract, array $context): ?array => self::schaalInputs($contract, $context),
-					'table' => self::satisfiedTable(
-						[['name' => 'verifiedMapping', 'type' => 'boolean'], ['name' => 'schaalMatches', 'type' => 'boolean']],
-						[['id' => 'scale-differs-from-verified-mapping', 'inputEntries' => ['true', 'false'], 'outputEntries' => [false]]]
-					),
-				],
+				'nl-hr21-schaal-consistentie' => self::nlHr21SchaalConsistentieRule(),
 				// people-job-framework-maintenance D4: a live contract on a retired function.
-				'nl-hr21-vervallen-functie' => [
-					'derive' => static fn (array $contract, array $context): array => self::vervallenInputs($contract, $context),
-					'table' => self::satisfiedTable(
-						[['name' => 'functionRetired', 'type' => 'boolean'], ['name' => 'contractLive', 'type' => 'boolean']],
-						[['id' => 'live-contract-on-retired-function', 'inputEntries' => ['true', 'true'], 'outputEntries' => [false]]]
-					),
-				],
+				'nl-hr21-vervallen-functie' => self::nlHr21VervallenFunctieRule(),
 			],
 		];
 
 	}//end tables()
+
+	/**
+	 * The nl-hr21-schaal-consistentie rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlHr21SchaalConsistentieRule(): array {
+		return [
+			'derive' => static fn (array $contract, array $context): ?array => self::schaalInputs($contract, $context),
+			'table' => self::satisfiedTable(
+				[['name' => 'verifiedMapping', 'type' => 'boolean'], ['name' => 'schaalMatches', 'type' => 'boolean']],
+				[['id' => 'scale-differs-from-verified-mapping', 'inputEntries' => ['true', 'false'], 'outputEntries' => [false]]]
+			),
+		];
+
+	}//end nlHr21SchaalConsistentieRule()
+
+	/**
+	 * The nl-hr21-vervallen-functie rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlHr21VervallenFunctieRule(): array {
+		return [
+			'derive' => static fn (array $contract, array $context): array => self::vervallenInputs($contract, $context),
+			'table' => self::satisfiedTable(
+				[['name' => 'functionRetired', 'type' => 'boolean'], ['name' => 'contractLive', 'type' => 'boolean']],
+				[['id' => 'live-contract-on-retired-function', 'inputEntries' => ['true', 'true'], 'outputEntries' => [false]]]
+			),
+		];
+
+	}//end nlHr21VervallenFunctieRule()
 
 	/**
 	 * {@inheritDoc}
@@ -197,12 +217,25 @@ final class NlHr21Checks implements CheckProvider, SeedsObjects, ProvidesTables 
 			return true;
 		}
 
+		return self::notInForceToday($contract);
+	}//end vervallenFunctieSatisfied()
+
+	/**
+	 * Whether a contract is not in force today: it starts later or has already ended.
+	 *
+	 * @param array<string, mixed> $contract The EmploymentContract.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/functiehuis-hr21/spec.md#REQ-JFM-002
+	 */
+	private static function notInForceToday(array $contract): bool {
 		$today = date('Y-m-d');
 		$start = substr((string)($contract['startDate'] ?? ''), 0, 10);
 		$end = substr((string)($contract['endDate'] ?? ''), 0, 10);
 
 		return ($start !== '' && $start > $today) || ($end !== '' && $end < $today);
-	}//end vervallenFunctieSatisfied()
+	}//end notInForceToday()
 
 	/**
 	 * The `nl-hr21-schaal-consistentie` predicate (spec.md REQ-HR21-003):

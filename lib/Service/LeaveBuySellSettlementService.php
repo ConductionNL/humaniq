@@ -64,11 +64,10 @@ namespace OCA\Humaniq\Service;
 use OCA\Humaniq\Kernel\Contracts\LeaveBuySellSettlementServiceInterface;
 use OCA\Humaniq\Support\ConvertsRowsToArrays;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use OCA\Humaniq\Support\ResolvesObjectService;
+use OCA\Humaniq\Support\SavesWithoutRbac;
 use OCA\Humaniq\Support\LoadsAllRows;
 
 /**
@@ -80,6 +79,7 @@ class LeaveBuySellSettlementService implements LeaveBuySellSettlementServiceInte
 
 	use ConvertsRowsToArrays;
 	use ResolvesObjectService;
+	use SavesWithoutRbac;
 	use LoadsAllRows;
 
 	/**
@@ -117,16 +117,184 @@ class LeaveBuySellSettlementService implements LeaveBuySellSettlementServiceInte
 	 * @spec openspec/specs/leave-buy-sell/spec.md#REQ-BUYSELL-004
 	 */
 	public function settle(string $transactionId): array {
-		$transactionId = trim($transactionId);
+		$prepared = $this->prepare(trim($transactionId));
+		if (isset($prepared['outcome']) === true) {
+			return $prepared['outcome'];
+		}
+
+		$refusal = $this->sufficiencyRefusal($prepared);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		return $this->apply($prepared);
+	}//end settle()
+
+	/**
+	 * Load the transaction and its balance, or the refusal that stops the
+	 * settlement before anything is read further.
+	 *
+	 * @param string $transactionId The trimmed LeaveTransaction id.
+	 *
+	 * @return array<string, mixed> Either {outcome} or {transactionId, transaction, balance}.
+	 *
+	 * @spec openspec/specs/leave-buy-sell/spec.md#REQ-BUYSELL-002
+	 */
+	private function prepare(string $transactionId): array {
 		if ($transactionId === '') {
-			return $this->outcome('', 'failed', 'Geen transactionId opgegeven.');
+			return ['outcome' => $this->outcome('', 'failed', 'Geen transactionId opgegeven.')];
 		}
 
 		$transaction = $this->findById('LeaveTransaction', $transactionId);
 		if ($transaction === null) {
-			return $this->outcome($transactionId, 'failed', 'Transactie niet gevonden.');
+			return ['outcome' => $this->outcome($transactionId, 'failed', 'Transactie niet gevonden.')];
 		}
 
+		$refusal = ($this->statusRefusal(transaction: $transaction, transactionId: $transactionId) ?? $this->periodRefusal(transaction: $transaction, transactionId: $transactionId));
+		if ($refusal !== null) {
+			return ['outcome' => $refusal];
+		}
+
+		return $this->withBalance(transaction: $transaction, transactionId: $transactionId);
+	}//end prepare()
+
+	/**
+	 * The refusal for a transaction without a valid `YYYY-MM` settlement period.
+	 *
+	 * @param array<string, mixed> $transaction   The LeaveTransaction.
+	 * @param string               $transactionId Its id.
+	 *
+	 * @return array<string, mixed>|null The outcome, or null when the period is valid.
+	 *
+	 * @spec openspec/specs/leave-buy-sell/spec.md#REQ-BUYSELL-002
+	 */
+	private function periodRefusal(array $transaction, string $transactionId): ?array {
+		if (preg_match('/^\d{4}-\d{2}$/', trim((string)($transaction['settlementPeriod'] ?? ''))) === 1) {
+			return null;
+		}
+
+		return $this->outcome($transactionId, 'refused-no-settlement-period', 'Transactie heeft geen (geldige) verrekenperiode; verrekenen is geweigerd.');
+	}//end periodRefusal()
+
+	/**
+	 * Attach the transaction's LeaveBalance, or the refusal when none resolves.
+	 *
+	 * @param array<string, mixed> $transaction   The LeaveTransaction.
+	 * @param string               $transactionId Its id.
+	 *
+	 * @return array<string, mixed> Either {outcome} or {transactionId, transaction, balance}.
+	 *
+	 * @spec openspec/specs/leave-buy-sell/spec.md#REQ-BUYSELL-004
+	 */
+	private function withBalance(array $transaction, string $transactionId): array {
+		$key = self::balanceKeyOf($transaction);
+		$balance = $this->resolveBalance(['employeeId' => trim($key['employeeId']), 'year' => $key['year'], 'leaveType' => trim($key['leaveType'])]);
+		if ($balance === null) {
+			return ['outcome' => $this->outcome($transactionId, 'refused-balance-unresolvable', 'Er is geen verlofsaldo gevonden voor deze medewerker/jaar/verloftype; verrekenen is geweigerd.')];
+		}
+
+		return ['transactionId' => $transactionId, 'transaction' => $transaction, 'balance' => $balance];
+	}//end withBalance()
+
+	/**
+	 * The refusal for a sell that exceeds the bovenwettelijk hours left.
+	 *
+	 * @param array<string, mixed> $prepared {transactionId, transaction, balance}.
+	 *
+	 * @return array<string, mixed>|null The outcome, or null when the balance suffices.
+	 *
+	 * @spec openspec/specs/leave-buy-sell/spec.md#REQ-BUYSELL-004
+	 */
+	private function sufficiencyRefusal(array $prepared): ?array {
+		$hours = (float)($prepared['transaction']['hours'] ?? 0);
+		$available = (float)($prepared['balance']['bovenwettelijkHours'] ?? 0);
+		if (($prepared['transaction']['transactionType'] ?? '') !== 'sell' || $available >= $hours) {
+			return null;
+		}
+
+		return $this->outcome(
+			$prepared['transactionId'],
+			'refused-insufficient-bovenwettelijk',
+			sprintf('Onvoldoende bovenwettelijke verlofuren (%s beschikbaar, %s aangevraagd om te verkopen); verrekenen is geweigerd.', $available, $hours)
+		);
+	}//end sufficiencyRefusal()
+
+	/**
+	 * The balance with the transaction's hours taken off (sell) or added (buy).
+	 *
+	 * @param array<string, mixed> $prepared {transactionId, transaction, balance}.
+	 *
+	 * @return array<string, mixed> The updated LeaveBalance.
+	 */
+	private function adjustedBalance(array $prepared): array {
+		$hours = (float)($prepared['transaction']['hours'] ?? 0);
+		if (($prepared['transaction']['transactionType'] ?? '') === 'sell') {
+			$hours = -$hours;
+		}
+
+		$balance = $prepared['balance'];
+		$balance['bovenwettelijkHours'] = ((float)($balance['bovenwettelijkHours'] ?? 0) + $hours);
+		return $balance;
+	}//end adjustedBalance()
+
+	/**
+	 * Write the balance, then mark the transaction settled, and report.
+	 *
+	 * @param array<string, mixed> $prepared {transactionId, transaction, balance}.
+	 *
+	 * @return array<string, mixed> The outcome.
+	 *
+	 * @spec openspec/specs/leave-buy-sell/spec.md#REQ-BUYSELL-004
+	 */
+	private function apply(array $prepared): array {
+		$transactionId = $prepared['transactionId'];
+		$balanceError = $this->writeBalance(balance: $this->adjustedBalance($prepared), transactionId: $transactionId);
+		if ($balanceError !== null) {
+			return $this->outcome($transactionId, 'failed', 'Bijwerken van het verlofsaldo is mislukt: ' . $balanceError);
+		}
+
+		$transaction = $prepared['transaction'];
+		$transaction['settledAmount'] = round(((float)($transaction['hours'] ?? 0) * (float)($transaction['hourlyRate'] ?? 0)), 2);
+		$settledError = $this->markSettled(transaction: $transaction, transactionId: $transactionId);
+		if ($settledError !== null) {
+			return $this->outcome($transactionId, 'failed', 'Verlofsaldo is bijgewerkt, maar de transactie kon niet als verrekend worden gemarkeerd: ' . $settledError);
+		}
+
+		$prepared['transaction'] = $transaction;
+		return $this->settledOutcome($prepared);
+	}//end apply()
+
+	/**
+	 * The success outcome for a settled transaction.
+	 *
+	 * @param array<string, mixed> $prepared {transactionId, transaction carrying settledAmount, balance}.
+	 *
+	 * @return array<string, mixed> The outcome with settledAmount and employeeId.
+	 */
+	private function settledOutcome(array $prepared): array {
+		$transaction = $prepared['transaction'];
+		$outcome = $this->outcome(
+			$prepared['transactionId'],
+			'settled',
+			'Verlofsaldo bijgewerkt (' . (string)($transaction['transactionType'] ?? '') . ' ' . (float)($transaction['hours'] ?? 0) . ' uur); transactie is verrekend voor ' . $transaction['settledAmount'] . '.'
+		);
+		$outcome['settledAmount'] = $transaction['settledAmount'];
+		$outcome['employeeId'] = trim((string)($transaction['employeeId'] ?? ''));
+		return $outcome;
+	}//end settledOutcome()
+
+	/**
+	 * The refusal for a transaction whose status does not allow settling:
+	 * already settled (the idempotent no-op) or not approved.
+	 *
+	 * @param array<string, mixed> $transaction   The LeaveTransaction.
+	 * @param string               $transactionId Its id.
+	 *
+	 * @return array<string, mixed>|null The outcome, or null when it is approved.
+	 *
+	 * @spec openspec/specs/leave-buy-sell/spec.md#REQ-BUYSELL-002
+	 */
+	private function statusRefusal(array $transaction, string $transactionId): ?array {
 		$status = (string)($transaction['status'] ?? '');
 		if ($status === 'settled') {
 			return $this->outcome($transactionId, 'already-settled', 'Transactie is al verrekend; niets te doen (idempotent).');
@@ -140,114 +308,90 @@ class LeaveBuySellSettlementService implements LeaveBuySellSettlementServiceInte
 			);
 		}
 
-		$settlementPeriod = trim((string)($transaction['settlementPeriod'] ?? ''));
-		if ($settlementPeriod === '' || preg_match('/^\d{4}-\d{2}$/', $settlementPeriod) !== 1) {
-			return $this->outcome($transactionId, 'refused-no-settlement-period', 'Transactie heeft geen (geldige) verrekenperiode; verrekenen is geweigerd.');
+		return null;
+	}//end statusRefusal()
+
+	/**
+	 * Save the LeaveBalance carrying its new bovenwettelijkHours.
+	 *
+	 * @param array<string, mixed> $balance       The LeaveBalance, already updated.
+	 * @param string               $transactionId The transaction being settled, for the log.
+	 *
+	 * @return string|null The error message, or null on success.
+	 */
+	private function writeBalance(array $balance, string $transactionId): ?string {
+		$balanceUpdate = $balance;
+		unset($balanceUpdate['@self']);
+
+		$error = $this->save(object: $balanceUpdate, where: ['schema' => 'LeaveBalance', 'uuid' => $this->idOf($balance)]);
+		if ($error !== null) {
+			$this->logger->error('LeaveBuySellSettlementService: kon bovenwettelijkHours niet bijwerken voor transactie ' . $transactionId . ': ' . $error);
 		}
 
-		$employeeId = trim((string)($transaction['employeeId'] ?? ''));
-		$year = (int)($transaction['year'] ?? 0);
-		$leaveType = trim((string)($transaction['leaveType'] ?? ''));
+		return $error;
+	}//end writeBalance()
 
-		$balance = $this->resolveBalance($employeeId, $year, $leaveType);
-		if ($balance === null) {
-			return $this->outcome($transactionId, 'refused-balance-unresolvable', 'Er is geen verlofsaldo gevonden voor deze medewerker/jaar/verloftype; verrekenen is geweigerd.');
+	/**
+	 * Mark the transaction settled: its settledAmount (already set), the
+	 * timestamp, the status and the payroll run of its settlement period.
+	 *
+	 * @param array<string, mixed> $transaction   The LeaveTransaction, carrying settledAmount.
+	 * @param string               $transactionId Its id.
+	 *
+	 * @return string|null The error message, or null on success.
+	 */
+	private function markSettled(array $transaction, string $transactionId): ?string {
+		$transactionUpdate = $transaction;
+		$transactionUpdate['settledAt'] = gmdate('Y-m-d\TH:i:s\Z');
+		$transactionUpdate['status'] = 'settled';
+		$transactionUpdate['settlementPayrollRunId'] = $this->resolveRunForPeriod(trim((string)($transaction['settlementPeriod'] ?? '')));
+		unset($transactionUpdate['@self']);
+
+		$error = $this->save(object: $transactionUpdate, where: ['schema' => 'LeaveTransaction', 'uuid' => $transactionId]);
+		if ($error !== null) {
+			$this->logger->error('LeaveBuySellSettlementService: saldo bijgewerkt, maar transactie ' . $transactionId . ' kon niet verrekend worden gemarkeerd: ' . $error);
 		}
 
-		$transactionType = (string)($transaction['transactionType'] ?? '');
-		$hours = (float)($transaction['hours'] ?? 0);
-		$bovenwettelijkHours = (float)($balance['bovenwettelijkHours'] ?? 0);
-
-		if ($transactionType === 'sell' && $bovenwettelijkHours < $hours) {
-			return $this->outcome(
-				$transactionId,
-				'refused-insufficient-bovenwettelijk',
-				sprintf('Onvoldoende bovenwettelijke verlofuren (%s beschikbaar, %s aangevraagd om te verkopen); verrekenen is geweigerd.', $bovenwettelijkHours, $hours)
-			);
-		}
-
-		$hourlyRate = (float)($transaction['hourlyRate'] ?? 0);
-		$settledAmount = round(($hours * $hourlyRate), 2);
-
-		$newBovenwettelijkHours = $transactionType === 'sell'
-			? ($bovenwettelijkHours - $hours)
-			: ($bovenwettelijkHours + $hours);
-
-		try {
-			$balanceUpdate = $balance;
-			$balanceUpdate['bovenwettelijkHours'] = $newBovenwettelijkHours;
-			unset($balanceUpdate['@self']);
-
-			$this->objectService()->saveObject(
-				object: $balanceUpdate,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $this->register(), schema: 'LeaveBalance'),
-					uuid: $this->idOf($balance)
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (\Throwable $e) {
-			$this->logger->error('LeaveBuySellSettlementService: kon bovenwettelijkHours niet bijwerken voor transactie ' . $transactionId . ': ' . $e->getMessage());
-			return $this->outcome($transactionId, 'failed', 'Bijwerken van het verlofsaldo is mislukt: ' . $e->getMessage());
-		}
-
-		try {
-			$transactionUpdate = $transaction;
-			$transactionUpdate['settledAmount'] = $settledAmount;
-			$transactionUpdate['settledAt'] = gmdate('Y-m-d\TH:i:s\Z');
-			$transactionUpdate['status'] = 'settled';
-			$transactionUpdate['settlementPayrollRunId'] = $this->resolveRunForPeriod($settlementPeriod);
-			unset($transactionUpdate['@self']);
-
-			$this->objectService()->saveObject(
-				object: $transactionUpdate,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $this->register(), schema: 'LeaveTransaction'),
-					uuid: $transactionId
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (\Throwable $e) {
-			$this->logger->error('LeaveBuySellSettlementService: saldo bijgewerkt, maar transactie ' . $transactionId . ' kon niet verrekend worden gemarkeerd: ' . $e->getMessage());
-			return $this->outcome($transactionId, 'failed', 'Verlofsaldo is bijgewerkt, maar de transactie kon niet als verrekend worden gemarkeerd: ' . $e->getMessage());
-		}
-
-		$outcome = $this->outcome($transactionId, 'settled', 'Verlofsaldo bijgewerkt (' . $transactionType . ' ' . $hours . ' uur); transactie is verrekend voor ' . $settledAmount . '.');
-		$outcome['settledAmount'] = $settledAmount;
-		$outcome['employeeId'] = $employeeId;
-
-		return $outcome;
-	}//end settle()
+		return $error;
+	}//end markSettled()
 
 	/**
 	 * Resolve the LeaveBalance matching (employeeId, year, leaveType), or
 	 * null when none resolves — no composite-key `find()` exists on
 	 * ObjectService, so this scans `loadAll('LeaveBalance')`.
 	 *
-	 * @param string $employeeId The Employee id.
-	 * @param int $year The calendar year.
-	 * @param string $leaveType The leave type.
+	 * @param array{employeeId: string, year: int, leaveType: string} $key The balance key.
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private function resolveBalance(string $employeeId, int $year, string $leaveType): ?array {
-		if ($employeeId === '' || $year <= 0 || $leaveType === '') {
+	private function resolveBalance(array $key): array|null {
+		if (in_array('', [$key['employeeId'], $key['leaveType']], true) === true || $key['year'] <= 0) {
 			return null;
 		}
 
 		foreach ($this->loadAll('LeaveBalance') as $balance) {
-			if ((string)($balance['employeeId'] ?? '') === $employeeId
-				&& (int)($balance['year'] ?? 0) === $year
-				&& (string)($balance['leaveType'] ?? '') === $leaveType
-			) {
+			if (self::balanceKeyOf($balance) === $key) {
 				return $balance;
 			}
 		}
 
 		return null;
 	}//end resolveBalance()
+
+	/**
+	 * The (employeeId, year, leaveType) key of a LeaveBalance or LeaveTransaction.
+	 *
+	 * @param array<string, mixed> $row The row.
+	 *
+	 * @return array{employeeId: string, year: int, leaveType: string}
+	 */
+	private static function balanceKeyOf(array $row): array {
+		return [
+			'employeeId' => (string)($row['employeeId'] ?? ''),
+			'year' => (int)($row['year'] ?? 0),
+			'leaveType' => (string)($row['leaveType'] ?? ''),
+		];
+	}//end balanceKeyOf()
 
 	/**
 	 * The PayrollRun of a given period, any status — used only to stamp

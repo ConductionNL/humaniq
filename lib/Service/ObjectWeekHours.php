@@ -103,13 +103,12 @@ class ObjectWeekHours implements ObjectWeekHoursInterface {
 	 * @return array{hours: array<string, float>, employees: array<string, string>}
 	 */
 	private static function tallied(array $entries, array $week): array {
-		[$start, $end] = $week;
 		$hours         = [];
 		$employees     = [];
 		foreach ($entries as $entry) {
 			$uid  = trim((string)($entry['userId'] ?? ''));
 			$date = substr((string)($entry['date'] ?? ''), 0, 10);
-			if ($uid === '' || $date < $start || $date > $end || is_numeric($entry['hours'] ?? null) === false) {
+			if ($uid === '' || self::countsOn(entry: $entry, date: $date, week: $week) === false) {
 				continue;
 			}
 
@@ -123,6 +122,19 @@ class ObjectWeekHours implements ObjectWeekHoursInterface {
 
 		return ['hours' => $hours, 'employees' => $employees];
 	}//end tallied()
+
+	/**
+	 * Whether an entry falls in the week and carries a numeric hours figure.
+	 *
+	 * @param array<string, mixed>  $entry The entry.
+	 * @param string                $date  The entry's day, Y-m-d.
+	 * @param array{string, string} $week  The first and last day, Y-m-d.
+	 *
+	 * @return bool
+	 */
+	private static function countsOn(array $entry, string $date, array $week): bool {
+		return $date >= $week[0] && $date <= $week[1] && is_numeric($entry['hours'] ?? null) === true;
+	}//end countsOn()
 
 	/**
 	 * One line per person, in the tally's order, with their name and team on a date.
@@ -161,12 +173,7 @@ class ObjectWeekHours implements ObjectWeekHoursInterface {
 			return '';
 		}
 
-		if ($this->units === null) {
-			$this->units = [];
-			foreach ($this->gateway->loadAll('OrgUnit') as $unit) {
-				$this->units[trim((string)($unit['id'] ?? $unit['@self']['id'] ?? ''))] = trim((string)($unit['name'] ?? ''));
-			}
-		}
+		$this->units ??= $this->unitNames();
 
 		$names = [];
 		foreach ($this->gateway->findFiltered('OrgAssignment', ['employeeId' => $employeeId]) as $assignment) {
@@ -178,4 +185,18 @@ class ObjectWeekHours implements ObjectWeekHoursInterface {
 
 		return ($this->orgResolution->uniqueOrNull(array_values(array_unique($names))) ?? '');
 	}//end teamOf()
+
+	/**
+	 * Every org unit's name, keyed by its id.
+	 *
+	 * @return array<string, string>
+	 */
+	private function unitNames(): array {
+		$names = [];
+		foreach ($this->gateway->loadAll('OrgUnit') as $unit) {
+			$names[trim((string)($unit['id'] ?? $unit['@self']['id'] ?? ''))] = trim((string)($unit['name'] ?? ''));
+		}
+
+		return $names;
+	}//end unitNames()
 }//end class

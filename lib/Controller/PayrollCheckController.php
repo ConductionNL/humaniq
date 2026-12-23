@@ -74,7 +74,7 @@ class PayrollCheckController extends Controller {
 	 * @spec openspec/specs/payroll-run-checks/spec.md#REQ-PRK-001
 	 */
 	#[NoAdminRequired]
-	public function check(?string $runId = null): JSONResponse {
+	public function check(string|null $runId = null): JSONResponse {
 		$uid = $this->caller->userSession->getUser()?->getUID();
 		if ($this->caller->roles->isHr($uid) === false && $this->caller->roles->isPayroll($uid) === false) {
 			return new JSONResponse(['error' => 'Alleen HR, de salarisadministratie en beheerders mogen een loonrun controleren.'], Http::STATUS_FORBIDDEN);
@@ -85,6 +85,21 @@ class PayrollCheckController extends Controller {
 			return new JSONResponse(['error' => 'runId is verplicht.'], Http::STATUS_BAD_REQUEST);
 		}
 
+		if ($this->runExists($runId) === false) {
+			return new JSONResponse(['error' => 'Loonrun niet gevonden.'], Http::STATUS_NOT_FOUND);
+		}
+
+		return new JSONResponse($this->check->check($runId));
+	}//end check()
+
+	/**
+	 * Whether the payroll run exists and OpenRegister is available; a failed lookup counts as not found.
+	 *
+	 * @param string $runId The PayrollRun id.
+	 *
+	 * @return bool
+	 */
+	private function runExists(string $runId): bool {
 		try {
 			$run = $this->caller->container->get('OCA\OpenRegister\Service\ObjectService')->find(
 				id: $runId,
@@ -95,11 +110,7 @@ class PayrollCheckController extends Controller {
 			$run = null;
 		}
 
-		if ($run === null || $this->settings->isOpenRegisterAvailable() === false) {
-			return new JSONResponse(['error' => 'Loonrun niet gevonden.'], Http::STATUS_NOT_FOUND);
-		}
-
-		return new JSONResponse($this->check->check($runId));
-	}//end check()
+		return ($run !== null && $this->settings->isOpenRegisterAvailable() === true);
+	}//end runExists()
 
 }//end class

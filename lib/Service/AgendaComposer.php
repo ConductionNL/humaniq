@@ -220,13 +220,26 @@ class AgendaComposer implements AgendaComposerInterface {
 
 			$start = substr(trim((string)($request['startDate'] ?? '')), 0, 10);
 			$end = substr(trim((string)($request['endDate'] ?? '')), 0, 10);
-			if ($start !== '' && $end !== '' && $start <= $window->to && $end >= $window->from) {
+			if (self::overlapsWindow(span: [$start, $end], window: $window) === true) {
 				$entries[] = self::wholeDaysEntry(source: ['kind' => 'leave', 'subjectId' => $employeeId, 'label' => 'Verlof', 'sourceType' => 'LeaveRequest', 'sourceId' => trim((string)($request['id'] ?? ''))], days: [$start, $end]);
 			}
 		}
 
 		return $entries;
 	}//end leaveEntries()
+
+	/**
+	 * Whether a dated span is complete and touches the window.
+	 *
+	 * @param array{0: string, 1: string} $span   First and last day, `Y-m-d`, '' when unknown.
+	 * @param AgendaWindow                $window The subject's employees and the first and last day.
+	 *
+	 * @return bool
+	 */
+	private static function overlapsWindow(array $span, AgendaWindow $window): bool {
+		[$start, $end] = $span;
+		return ($start !== '' && $end !== '' && $start <= $window->to && $end >= $window->from);
+	}//end overlapsWindow()
 
 	/**
 	 * Open sick leave as agenda entries.
@@ -270,12 +283,25 @@ class AgendaComposer implements AgendaComposerInterface {
 			return null;
 		}
 
-		$recovered = substr(trim((string)($case['recoveredDate'] ?? '')), 0, 10);
-		$closed = (trim((string)($case['status'] ?? '')) === 'hersteld');
-		$end = (($closed === true && $recovered !== '') ? $recovered : $window->to);
+		$end = self::absenceEnd(case: $case, openEnd: $window->to);
 
 		return ($start > $window->to || $end < $window->from) ? null : [$start, $end];
 	}//end absenceDays()
+
+	/**
+	 * The last sick day of a case: the recovery date once it is closed as recovered, else the open end.
+	 *
+	 * @param array<string, mixed> $case    The SickLeaveCase.
+	 * @param string               $openEnd The day an open case runs to.
+	 *
+	 * @return string
+	 */
+	private static function absenceEnd(array $case, string $openEnd): string {
+		$recovered = substr(trim((string)($case['recoveredDate'] ?? '')), 0, 10);
+		$closed = (trim((string)($case['status'] ?? '')) === 'hersteld');
+
+		return (($closed === true && $recovered !== '') ? $recovered : $openEnd);
+	}//end absenceEnd()
 
 	/**
 	 * Interviews as agenda entries.
@@ -308,7 +334,7 @@ class AgendaComposer implements AgendaComposerInterface {
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private function interviewEntry(array $interview, AgendaWindow $window): ?array {
+	private function interviewEntry(array $interview, AgendaWindow $window): array|null {
 		$start = $this->stringOrNull(($interview['scheduledStart'] ?? ($interview['start'] ?? null)));
 		$end = $this->stringOrNull(($interview['scheduledEnd'] ?? ($interview['end'] ?? null)));
 		if ($start === null || substr($start, 0, 10) < $window->from || substr($start, 0, 10) > $window->to) {

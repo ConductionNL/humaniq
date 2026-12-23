@@ -104,7 +104,7 @@ class OfferSigningRecoveryService {
 	 *
 	 * @return string|null The recovered signing-request id, or null when it cannot be determined unambiguously.
 	 */
-	public function recoverOrphanedRequestId(mixed $signingService, string $applicationId, int $fileId): ?string {
+	public function recoverOrphanedRequestId(mixed $signingService, string $applicationId, int $fileId): string|null {
 		try {
 			$requests = $signingService->listRequests('', true);
 		} catch (\Throwable $e) {

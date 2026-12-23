@@ -102,10 +102,10 @@ class DocumentController extends Controller {
 	 */
 	#[NoAdminRequired]
 	public function generate(
-		?string $contractId = null,
+		string|null $contractId = null,
 		string $documentType = 'arbeidsovereenkomst',
-		?string $payslipId = null,
-		?string $jaaropgaafId = null,
+		string|null $payslipId = null,
+		string|null $jaaropgaafId = null,
 	): JSONResponse {
 		$documentType = trim($documentType);
 		$userId = $this->caller->userSession->getUser()?->getUID();
@@ -204,7 +204,7 @@ class DocumentController extends Controller {
 	 *
 	 * @spec openspec/specs/payroll-annual-statement-action/spec.md#REQ-JAO-001
 	 */
-	private function generateStatement(string $jaaropgaafId, ?string $userId): JSONResponse {
+	private function generateStatement(string $jaaropgaafId, string|null $userId): JSONResponse {
 		if ($jaaropgaafId === '') {
 			return new JSONResponse(['error' => 'jaaropgaafId is verplicht.'], Http::STATUS_BAD_REQUEST);
 		}

@@ -124,7 +124,7 @@ final class AttendanceClockService {
 	 *
 	 * @spec openspec/specs/time-attendance/spec.md#requirement-an-employee-shall-clock-in-and-clock-out-from-my-attendance-req-ta-008
 	 */
-	public function clockOut(string $uid, ?int $breakMinutes = null): array {
+	public function clockOut(string $uid, int|null $breakMinutes = null): array {
 		if ($breakMinutes !== null && $breakMinutes < 0) {
 			return self::answer(status: 400, body: ['error' => 'The break cannot be negative.']);
 		}

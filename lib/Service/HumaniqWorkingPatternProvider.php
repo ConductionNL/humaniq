@@ -98,13 +98,7 @@ class HumaniqWorkingPatternProvider implements WorkingPatternProviderInterface {
 				return null;
 			}
 
-			$time = new EmployeeWorkingTime(
-				employeeId: $employeeId,
-				sources: new WorkingTimeSources(
-					workingPatterns: $this->store->findFiltered(schema: 'WorkingPattern', filters: ['employeeId' => $employeeId]),
-					nonWorkingTimes: $this->store->findFiltered(schema: 'NonWorkingTime', filters: ['employeeId' => $employeeId])
-				)
-			);
+			$time = $this->workingTime(employeeId: $employeeId);
 			$leave = $this->store->findFiltered(schema: 'LeaveRequest', filters: ['employeeId' => $employeeId, 'status' => 'approved']);
 		} catch (Throwable $e) {
 			$this->logger->warning('humaniq: no working pattern for ' . $userId . ': ' . $e->getMessage());
@@ -117,4 +111,21 @@ class HumaniqWorkingPatternProvider implements WorkingPatternProviderInterface {
 			today: (new DateTimeImmutable())->setTimestamp($this->timeFactory->getTime())
 		);
 	}//end patternFor()
+
+	/**
+	 * The employee's working time from their stored patterns and non-working times.
+	 *
+	 * @param string $employeeId The Employee object id.
+	 *
+	 * @return EmployeeWorkingTime
+	 */
+	private function workingTime(string $employeeId): EmployeeWorkingTime {
+		return new EmployeeWorkingTime(
+			employeeId: $employeeId,
+			sources: new WorkingTimeSources(
+				workingPatterns: $this->store->findFiltered(schema: 'WorkingPattern', filters: ['employeeId' => $employeeId]),
+				nonWorkingTimes: $this->store->findFiltered(schema: 'NonWorkingTime', filters: ['employeeId' => $employeeId])
+			)
+		);
+	}//end workingTime()
 }//end class

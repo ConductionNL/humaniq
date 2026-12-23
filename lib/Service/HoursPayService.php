@@ -69,8 +69,7 @@ class HoursPayService {
 	 *
 	 * @param list<array<string, mixed>>          $timesheets Every Timesheet.
 	 * @param string                              $employeeId The employee.
-	 * @param string                              $period     The run's period: YYYY-MM, YYYY-Pnn or YYYY-Wnn.
-	 * @param string                              $runId      The run.
+	 * @param array{period: string, runId: string} $run       The run's period (YYYY-MM, YYYY-Pnn or YYYY-Wnn) and id.
 	 * @param array<string, array<string, mixed>> $runsById   Every PayrollRun by id.
 	 *
 	 * @return list<array<string, mixed>>
@@ -78,19 +77,15 @@ class HoursPayService {
 	 * @spec openspec/specs/time-hours-and-overtime-to-payroll/spec.md#REQ-HTP-001
 	 * @spec openspec/specs/payroll-period-edge-cases/spec.md#REQ-PPE-001
 	 */
-	public function timesheetsToPay(array $timesheets, string $employeeId, string $period, string $runId, array $runsById): array {
-		$window = new MonthEndWindow(period: $period);
+	public function timesheetsToPay(array $timesheets, string $employeeId, array $run, array $runsById): array {
+		$window = new MonthEndWindow(period: $run['period']);
+		$others = array_diff_key($runsById, [$run['runId'] => true]);
 		$out    = [];
 		foreach ($timesheets as $timesheet) {
-			if (($timesheet['status'] ?? null) !== 'approved'
-				|| (string)($timesheet['employeeId'] ?? '') !== $employeeId
-				|| $window->admits(month: substr((string)($timesheet['period'] ?? ''), 0, 7)) === false
+			if ($this->isApprovedFor(timesheet: $timesheet, employeeId: $employeeId) === true
+				&& $this->inWindow(timesheet: $timesheet, window: $window) === true
+				&& $this->stampedByLiveRun(timesheet: $timesheet, others: $others) === false
 			) {
-				continue;
-			}
-
-			$stamp = trim((string)($timesheet['payrollRunId'] ?? ''));
-			if ($stamp === '' || $stamp === $runId || isset($runsById[$stamp]) === false) {
 				$out[] = $timesheet;
 			}
 		}
@@ -99,24 +94,61 @@ class HoursPayService {
 	}//end timesheetsToPay()
 
 	/**
+	 * Whether the timesheet is approved and belongs to the employee.
+	 *
+	 * @param array<string, mixed> $timesheet  The Timesheet.
+	 * @param string               $employeeId The employee.
+	 *
+	 * @return bool
+	 */
+	private function isApprovedFor(array $timesheet, string $employeeId): bool {
+		return ($timesheet['status'] ?? null) === 'approved' && (string)($timesheet['employeeId'] ?? '') === $employeeId;
+	}//end isApprovedFor()
+
+	/**
+	 * Whether the timesheet's month has ended by the run's last day.
+	 *
+	 * @param array<string, mixed> $timesheet The Timesheet.
+	 * @param MonthEndWindow       $window    The run's window.
+	 *
+	 * @return bool
+	 */
+	private function inWindow(array $timesheet, MonthEndWindow $window): bool {
+		return $window->admits(month: substr((string)($timesheet['period'] ?? ''), 0, 7)) === true;
+	}//end inWindow()
+
+	/**
+	 * Whether another PayrollRun that still exists has stamped the timesheet.
+	 *
+	 * @param array<string, mixed>                $timesheet The Timesheet.
+	 * @param array<string, array<string, mixed>> $others    Every PayrollRun by id except this run.
+	 *
+	 * @return bool
+	 */
+	private function stampedByLiveRun(array $timesheet, array $others): bool {
+		$stamp = trim((string)($timesheet['payrollRunId'] ?? ''));
+		return $stamp !== '' && isset($others[$stamp]) === true;
+	}//end stampedByLiveRun()
+
+	/**
 	 * What the timesheets come to for this employee.
 	 *
-	 * @param array<string, mixed>       $employee        The Employee.
-	 * @param array<string, mixed>       $contract        The covering EmploymentContract.
-	 * @param list<array<string, mixed>> $timesheets      The timesheets this run pays.
-	 * @param list<array<string, mixed>> $entries         Every TimeEntry (filtered here by timesheet).
-	 * @param list<string>|null          $nonWorkingDates The calendar's non-working dates, null when unread.
+	 * @param array<string, mixed> $employee The Employee.
+	 * @param array<string, mixed> $work     contract (the covering EmploymentContract), timesheets (the timesheets
+	 *                                       this run pays), entries (every TimeEntry, filtered here by timesheet)
+	 *                                       and nonWorkingDates (the calendar's non-working dates; null or absent
+	 *                                       when unread).
 	 *
 	 * @return array{hourlyCents: int, overtimeCents: int, hoursPaid: float, overtimeHours: float, hourlyRate: ?float, surchargeUnresolved: bool, timesheetIds: list<string>, timeCredits: list<array{timesheetId: string, hours: float}>}
 	 *
 	 * @spec openspec/specs/time-hours-and-overtime-to-payroll/spec.md#REQ-HTP-001
 	 * @spec openspec/specs/time-hours-and-overtime-to-payroll/spec.md#REQ-HTP-003
 	 */
-	public function payFor(array $employee, array $contract, array $timesheets, array $entries, ?array $nonWorkingDates): array {
-		$run = $this->startRun(employee: $employee, contract: $contract);
-		$run->entries = $entries;
-		$run->nonWorkingDates = $nonWorkingDates;
-		foreach ($timesheets as $timesheet) {
+	public function payFor(array $employee, array $work): array {
+		$run = $this->startRun(employee: $employee, contract: $work['contract']);
+		$run->entries = $work['entries'];
+		$run->nonWorkingDates = ($work['nonWorkingDates'] ?? null);
+		foreach ($work['timesheets'] as $timesheet) {
 			$this->payTimesheet(run: $run, timesheet: $timesheet);
 		}
 
@@ -203,21 +235,15 @@ class HoursPayService {
 	 * @spec openspec/specs/time-hours-and-overtime-to-payroll/spec.md#REQ-HTP-001
 	 */
 	public function stamp(array $timesheets, array $paid, string $runId, string $period): void {
+		$stamps = new TimesheetStamp();
 		foreach ($timesheets as $timesheet) {
 			$timesheetId = (string)($timesheet['id'] ?? ($timesheet['@self']['id'] ?? ''));
-			$stamp = ['payrollRunId' => null, 'paidInPeriod' => null, 'overtimeCreditHours' => null];
-			if (array_key_exists($timesheetId, $paid) === true) {
-				$stamp = ['payrollRunId' => $runId, 'paidInPeriod' => $period, 'overtimeCreditHours' => ($paid[$timesheetId] > 0.0 ? $paid[$timesheetId] : null)];
-			} else if ((string)($timesheet['payrollRunId'] ?? '') !== $runId) {
+			if (array_key_exists($timesheetId, $paid) === false && (string)($timesheet['payrollRunId'] ?? '') !== $runId) {
 				continue;
 			}
 
-			$current = [
-				'payrollRunId' => ($timesheet['payrollRunId'] ?? null),
-				'paidInPeriod' => ($timesheet['paidInPeriod'] ?? null),
-				'overtimeCreditHours' => ($timesheet['overtimeCreditHours'] ?? null),
-			];
-			if ($current['payrollRunId'] === $stamp['payrollRunId'] && $current['paidInPeriod'] === $stamp['paidInPeriod'] && (float)$current['overtimeCreditHours'] === (float)$stamp['overtimeCreditHours']) {
+			$stamp = $stamps->wanted(credit: ($paid[$timesheetId] ?? null), run: [$runId, $period]);
+			if ($stamps->carriedBy(timesheet: $timesheet, stamp: $stamp) === true) {
 				continue;
 			}
 
@@ -329,16 +355,13 @@ class HoursPayService {
 	 * @return string
 	 */
 	private static function categoryOf(string $date, ?array $nonWorkingDates): string {
-		if ($nonWorkingDates !== null && in_array($date, $nonWorkingDates, true) === true) {
+		if (in_array($date, ($nonWorkingDates ?? []), true) === true) {
 			return 'feestdag';
 		}
 
 		$weekday = (int)gmdate('N', (int)strtotime($date . ' 00:00:00 UTC'));
-		if ($weekday === 6) {
-			return 'zaterdag';
-		}
 
-		return ($weekday === 7 ? 'zondag' : 'doordeweeks');
+		return ([6 => 'zaterdag', 7 => 'zondag'][$weekday] ?? 'doordeweeks');
 	}//end categoryOf()
 
 }//end class

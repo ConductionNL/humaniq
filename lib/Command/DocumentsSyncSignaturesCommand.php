@@ -83,6 +83,20 @@ class DocumentsSyncSignaturesCommand extends Command {
 			return 0;
 		}
 
+		return (self::printResults(output: $output, results: $results) > 0 ? 1 : 0);
+	}//end execute()
+
+	/**
+	 * Print one line per synced request and count the requests not found.
+	 *
+	 * @param OutputInterface            $output  The console output.
+	 * @param list<array<string, mixed>> $results The sync results.
+	 *
+	 * @return int How many requests were not found.
+	 *
+	 * @spec openspec/specs/hr-document-signing/spec.md#REQ-HDS-003
+	 */
+	private static function printResults(OutputInterface $output, array $results): int {
 		$failed = 0;
 		foreach ($results as $result) {
 			$output->writeln(sprintf('  %s: %s (%s)', (string)$result['signingRequestId'], $result['status'], $result['message']));
@@ -91,7 +105,7 @@ class DocumentsSyncSignaturesCommand extends Command {
 			}
 		}
 
-		return ($failed > 0 ? 1 : 0);
-	}//end execute()
+		return $failed;
+	}//end printResults()
 
 }//end class

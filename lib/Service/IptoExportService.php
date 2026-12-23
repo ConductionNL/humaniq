@@ -188,7 +188,7 @@ class IptoExportService {
 	private static function teachingLines(array $plan): array {
 		$lines = [];
 		foreach ((is_array($plan['lines'] ?? null) === true ? $plan['lines'] : []) as $line) {
-			if (is_array($line) === false || ($line['category'] ?? null) !== self::TEACHING_CATEGORY || is_numeric($line['hoursPerWeek'] ?? null) === false) {
+			if (self::isTeachingLine($line) === false) {
 				continue;
 			}
 
@@ -201,6 +201,17 @@ class IptoExportService {
 
 		return $lines;
 	}//end teachingLines()
+
+	/**
+	 * Whether a plan line is a teaching line with a number of hours per week.
+	 *
+	 * @param mixed $line The plan line.
+	 *
+	 * @return bool
+	 */
+	private static function isTeachingLine(mixed $line): bool {
+		return is_array($line) === true && ($line['category'] ?? null) === self::TEACHING_CATEGORY && is_numeric($line['hoursPerWeek'] ?? null) === true;
+	}//end isTeachingLine()
 
 	/**
 	 * A teacher's display name.

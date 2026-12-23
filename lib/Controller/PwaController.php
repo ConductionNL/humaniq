@@ -85,16 +85,6 @@ class PwaController extends Controller {
 		$scope = $this->scope();
 		$colour = $this->defaults->getColorPrimary();
 
-		$icons = [];
-		foreach (self::ICON_SIZES as $size) {
-			$icons[] = [
-				'src' => $this->urlGenerator->imagePath(appName: Application::APP_ID, file: 'pwa-icon-'.$size.'.png'),
-				'sizes' => $size.'x'.$size,
-				'type' => 'image/png',
-				'purpose' => 'any maskable',
-			];
-		}
-
 		$manifest = [
 			'name' => 'Mijn HR',
 			'short_name' => 'Mijn HR',
@@ -104,7 +94,7 @@ class PwaController extends Controller {
 			'display' => 'standalone',
 			'background_color' => $colour,
 			'theme_color' => $colour,
-			'icons' => $icons,
+			'icons' => $this->icons(),
 		];
 
 		$response = new DataDisplayResponse(
@@ -115,6 +105,25 @@ class PwaController extends Controller {
 
 		return $response;
 	}//end manifest()
+
+	/**
+	 * The install icons of the manifest, one per supported size.
+	 *
+	 * @return array<int, array<string, string>> The icon entries.
+	 */
+	private function icons(): array {
+		$icons = [];
+		foreach (self::ICON_SIZES as $size) {
+			$icons[] = [
+				'src' => $this->urlGenerator->imagePath(appName: Application::APP_ID, file: 'pwa-icon-'.$size.'.png'),
+				'sizes' => $size.'x'.$size,
+				'type' => 'image/png',
+				'purpose' => 'any maskable',
+			];
+		}
+
+		return $icons;
+	}//end icons()
 
 	/**
 	 * The service worker, allowed to control the whole app scope.

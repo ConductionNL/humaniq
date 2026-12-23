@@ -58,21 +58,38 @@ class InterviewIcsRenderer {
 	 * @spec openspec/changes/interview-in-the-interviewers-calendars/specs/interview-scheduling/spec.md
 	 */
 	public function render(string $uid, array $event): string {
-		$dtstamp = gmdate('Ymd\THis\Z');
+		$lines = array_merge(
+			[
+				'BEGIN:VCALENDAR',
+				'VERSION:2.0',
+				'PRODID:-//Conduction//humaniq interview-scheduling//EN',
+				'CALSCALE:GREGORIAN',
+				'BEGIN:VEVENT',
+				'UID:' . $uid,
+				'DTSTAMP:' . gmdate('Ymd\THis\Z'),
+				'DTSTART:' . $event['dtstart'],
+				'DTEND:' . $event['dtend'],
+				'SUMMARY:' . IcsText::escape($event['summary']),
+			],
+			self::optionalLines($event),
+			['TRANSP:OPAQUE', 'SEQUENCE:0', 'END:VEVENT', 'END:VCALENDAR']
+		);
 
-		$lines = [
-			'BEGIN:VCALENDAR',
-			'VERSION:2.0',
-			'PRODID:-//Conduction//humaniq interview-scheduling//EN',
-			'CALSCALE:GREGORIAN',
-			'BEGIN:VEVENT',
-			'UID:' . $uid,
-			'DTSTAMP:' . $dtstamp,
-			'DTSTART:' . $event['dtstart'],
-			'DTEND:' . $event['dtend'],
-			'SUMMARY:' . IcsText::escape($event['summary']),
-		];
+		return implode("\r\n", $lines) . "\r\n";
+	}//end render()
 
+	/**
+	 * The LOCATION, DESCRIPTION, ORGANIZER and ATTENDEE lines an event has.
+	 *
+	 * @param array{location: string, interviewers: string, organizer?: string, attendees?: array<int, array{name: string, email: string}>} $event The event.
+	 *
+	 * @return array<int, string>
+	 *
+	 * @spec openspec/changes/interview-scheduling/specs/interview-scheduling/spec.md#REQ-INTV-005
+	 * @spec openspec/changes/interview-in-the-interviewers-calendars/specs/interview-scheduling/spec.md
+	 */
+	private static function optionalLines(array $event): array {
+		$lines = [];
 		if ($event['location'] !== '') {
 			$lines[] = 'LOCATION:' . IcsText::escape($event['location']);
 		}
@@ -91,13 +108,8 @@ class InterviewIcsRenderer {
 			$lines[] = 'ATTENDEE;CN=' . self::paramValue(value: $attendee['name']) . ';CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:' . $attendee['email'];
 		}
 
-		$lines[] = 'TRANSP:OPAQUE';
-		$lines[] = 'SEQUENCE:0';
-		$lines[] = 'END:VEVENT';
-		$lines[] = 'END:VCALENDAR';
-
-		return implode("\r\n", $lines) . "\r\n";
-	}//end render()
+		return $lines;
+	}//end optionalLines()
 
 	/**
 	 * Whether a stored VEVENT's DTSTART/DTEND/SUMMARY/LOCATION already match
@@ -115,22 +127,54 @@ class InterviewIcsRenderer {
 	 * @spec openspec/specs/interview-scheduling/spec.md#REQ-INTV-003
 	 */
 	public function unchanged(string $ics, array $event): bool {
-		$existingDtstart = $this->extractIcsValue($ics, 'DTSTART');
-		$existingDtend = $this->extractIcsValue($ics, 'DTEND');
-		$existingSummary = $this->extractIcsValue($ics, 'SUMMARY');
-		$existingLocation = $this->extractIcsValue($ics, 'LOCATION');
-
-		if ($existingDtstart === null || $existingDtend === null || $existingSummary === null) {
+		$existing = $this->icsFields($ics);
+		if ($existing === null) {
 			return false;
 		}
 
-		$normalisedExistingLocation = ($existingLocation === null) ? '' : IcsText::unescape($existingLocation);
-		$summaryMatches = (IcsText::unescape($existingSummary) === $event['summary']);
-		$datesMatch = ($existingDtstart === $event['dtstart'] && $existingDtend === $event['dtend']);
-
-		return $datesMatch === true && $summaryMatches === true && $normalisedExistingLocation === $event['location']
+		return $this->sameFields(existing: $existing, event: $event) === true
 			&& $this->sameAttendees(ics: $ics, event: $event) === true;
 	}//end unchanged()
+
+	/**
+	 * Whether the stored event has the same start, end, summary and location.
+	 *
+	 * @param array<string, mixed> $existing The fields read from the stored ICS.
+	 * @param array<string, mixed> $event    The event as it would be written now.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/interview-scheduling/spec.md#REQ-INTV-003
+	 */
+	private function sameFields(array $existing, array $event): bool {
+		foreach (['dtstart', 'dtend', 'summary', 'location'] as $field) {
+			if ($existing[$field] !== $event[$field]) {
+				return false;
+			}
+		}
+
+		return true;
+	}//end sameFields()
+
+	/**
+	 * The stored event's start, end, summary and location (unescaped; '' when
+	 * no location), or null when start, end or summary is missing.
+	 *
+	 * @param string $ics The stored ICS.
+	 *
+	 * @return array{dtstart: string, dtend: string, summary: string, location: string}|null
+	 */
+	private function icsFields(string $ics): ?array {
+		$fields = ['dtstart' => $this->extractIcsValue($ics, 'DTSTART'), 'dtend' => $this->extractIcsValue($ics, 'DTEND'), 'summary' => $this->extractIcsValue($ics, 'SUMMARY')];
+		if (in_array(null, $fields, true) === true) {
+			return null;
+		}
+
+		$location = $this->extractIcsValue($ics, 'LOCATION');
+		$fields['summary'] = IcsText::unescape($fields['summary']);
+		$fields['location'] = ($location === null) ? '' : IcsText::unescape($location);
+		return $fields;
+	}//end icsFields()
 
 	/**
 	 * Whether the stored event names the same attendees, when the event says who attends.

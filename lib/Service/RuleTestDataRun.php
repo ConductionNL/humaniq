@@ -145,27 +145,46 @@ final class RuleTestDataRun {
 				continue;
 			}
 
-			unset($filled['@self']);
-			try {
-				$this->objectService->saveObject(
-					object: $filled,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: $this->register, schema: $objectType),
-						uuid: $rowId,
-						actor: new SaveActor(currentUser: $this->admin)
-					),
-					_rbac: false,
-					_multitenancy: false
-				);
+			if ($this->saveBackfilled(filled: $filled, objectType: $objectType, rowId: $rowId) === true) {
 				$added++;
-			} catch (\Throwable $e) {
-				$this->logger->warning('RuleTestDataSeeder: provider field backfill failed for ' . $objectType . ' ' . $rowId . ': ' . $e->getMessage());
 			}
 		}//end foreach
 
 		return $added;
 
 	}//end backfillFields()
+
+	/**
+	 * Save one backfilled row, logging and swallowing a failed write.
+	 *
+	 * @param array<string, mixed> $filled The row with its defaults filled in.
+	 * @param string $objectType The schema slug.
+	 * @param string $rowId The row id.
+	 *
+	 * @return bool Whether the write succeeded.
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-006
+	 */
+	private function saveBackfilled(array $filled, string $objectType, string $rowId): bool {
+		unset($filled['@self']);
+		try {
+			$this->objectService->saveObject(
+				object: $filled,
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: $this->register, schema: $objectType),
+					uuid: $rowId,
+					actor: new SaveActor(currentUser: $this->admin)
+				),
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (\Throwable $e) {
+			$this->logger->warning('RuleTestDataSeeder: provider field backfill failed for ' . $objectType . ' ' . $rowId . ': ' . $e->getMessage());
+			return false;
+		}
+
+		return true;
+	}//end saveBackfilled()
 
 	/**
 	 * One row with every missing or blank default field filled in.
@@ -177,7 +196,7 @@ final class RuleTestDataRun {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-006
 	 */
-	private static function withDefaults(array $object, array $defaults): ?array {
+	private static function withDefaults(array $object, array $defaults): array|null {
 		$changed = false;
 		foreach ($defaults as $field => $default) {
 			if (array_key_exists($field, $object) === false || trim((string)($object[$field] ?? '')) === '') {
@@ -245,7 +264,7 @@ final class RuleTestDataRun {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-006
 	 */
-	private function idsByKey(string $objectType, string $keyField): ?array {
+	private function idsByKey(string $objectType, string $keyField): array|null {
 		try {
 			$rows = $this->rows(objectType: $objectType, limit: 10000);
 		} catch (\Throwable $e) {
@@ -253,20 +272,34 @@ final class RuleTestDataRun {
 			return null;
 		}
 
+		return self::indexByKey(rows: (is_array($rows) === true ? $rows : []), keyField: $keyField);
+
+	}//end idsByKey()
+
+	/**
+	 * The ids of loaded rows (arrays or entities) by natural-key value; rows
+	 * without a key value are left out.
+	 *
+	 * @param array<int|string, mixed> $rows     The loaded rows.
+	 * @param string                   $keyField The natural-key field.
+	 *
+	 * @return array<string, string>
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-006
+	 */
+	private static function indexByKey(array $rows, string $keyField): array {
 		$idByKey = [];
-		foreach ((is_array($rows) === true ? $rows : []) as $row) {
+		foreach ($rows as $row) {
 			$obj = is_array($row) === true ? $row : $row->jsonSerialize();
 			$keyValue = trim((string)($obj[$keyField] ?? ''));
-			if ($keyValue === '') {
-				continue;
+			if ($keyValue !== '') {
+				$idByKey[$keyValue] = (string)($obj['id'] ?? $obj['@self']['id'] ?? '');
 			}
-
-			$idByKey[$keyValue] = (string)($obj['id'] ?? $obj['@self']['id'] ?? '');
 		}
 
 		return $idByKey;
 
-	}//end idsByKey()
+	}//end indexByKey()
 
 	/**
 	 * Create the provider's sample objects for one object type when the type
@@ -296,23 +329,39 @@ final class RuleTestDataRun {
 
 		$created = 0;
 		foreach ($samples as $sample) {
-			try {
-				$this->objectService->saveObject(
-					object: $sample,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: $this->register, schema: $objectType),
-						actor: new SaveActor(currentUser: $this->admin)
-					),
-					_rbac: false,
-					_multitenancy: false
-				);
+			if ($this->saveSample(objectType: $objectType, sample: $sample) === true) {
 				$created++;
-			} catch (\Throwable $e) {
-				$this->logger->warning('RuleTestDataSeeder: sample ' . $objectType . ' create failed: ' . $e->getMessage());
 			}
 		}
 
 		return $created;
 
 	}//end createMissingSamples()
+
+	/**
+	 * Create one sample as the admin, without RBAC or multitenancy.
+	 *
+	 * @param string               $objectType Schema name.
+	 * @param array<string, mixed> $sample     The sample object.
+	 *
+	 * @return bool Whether it was created; a failure is logged.
+	 */
+	private function saveSample(string $objectType, array $sample): bool {
+		try {
+			$this->objectService->saveObject(
+				object: $sample,
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: $this->register, schema: $objectType),
+					actor: new SaveActor(currentUser: $this->admin)
+				),
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (\Throwable $e) {
+			$this->logger->warning('RuleTestDataSeeder: sample ' . $objectType . ' create failed: ' . $e->getMessage());
+			return false;
+		}
+
+		return true;
+	}//end saveSample()
 }//end class

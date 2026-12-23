@@ -198,7 +198,7 @@ final class PayrollReproduceService implements PayrollReproduceServiceInterface 
 		$snapshot = ($payslip['engineInputSnapshot'] ?? null);
 
 		if ($runId === '' || empty($snapshot) === true) {
-			return 'Loonstrook heeft geen engineInputSnapshot (payrollRunId: ' . ($runId === '' ? 'null' : $runId) . ') — niets te reproduceren (handmatig ingevoerde loonstrook, of ouder dan audit-trail-payroll).';
+			return self::noSnapshotRefusal(runId: $runId);
 		}
 
 		$run = $this->findById(self::RUN_SCHEMA, $runId);
@@ -217,6 +217,21 @@ final class PayrollReproduceService implements PayrollReproduceServiceInterface 
 
 		return [$run, $snapshot];
 	}//end resolveRun()
+
+	/**
+	 * The refusal for a payslip without a snapshot or run to reproduce from.
+	 *
+	 * @param string $runId The payslip's run id, '' when it has none.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
+	 */
+	private static function noSnapshotRefusal(string $runId): string {
+		$shown = ($runId === '' ? 'null' : $runId);
+
+		return 'Loonstrook heeft geen engineInputSnapshot (payrollRunId: ' . $shown . ') — niets te reproduceren (handmatig ingevoerde loonstrook, of ouder dan audit-trail-payroll).';
+	}//end noSnapshotRefusal()
 
 	/**
 	 * Decode the snapshot, resolve the SAME jurisdiction-pack artefact that

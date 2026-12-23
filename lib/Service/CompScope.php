@@ -62,4 +62,48 @@ final class CompScope {
 	 * @var array<string, array<int, array<string, mixed>>>
 	 */
 	public array $contracts = [];
+
+	/**
+	 * Whether one employee matches every scope key that is set.
+	 *
+	 * @param array<string, mixed> $employee The employee.
+	 * @param CompProposalBuilder  $builder  The proposal arithmetic (finds the covering contract).
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md#REQ-CRS-001
+	 */
+	public function includes(array $employee, CompProposalBuilder $builder): bool {
+		$administrationId = ($this->keys['administrationId'] ?? '');
+		if ($administrationId !== '' && trim((string)($employee['administrationId'] ?? '')) !== $administrationId) {
+			return false;
+		}
+
+		if ($this->placed !== null && isset($this->placed[(string)($employee['id'] ?? '')]) === false) {
+			return false;
+		}
+
+		return $this->coveredByCao(employee: $employee, builder: $builder);
+	}//end includes()
+
+	/**
+	 * Whether the employee's contract on the effective date has the scope's
+	 * CAO; true when the scope names none.
+	 *
+	 * @param array<string, mixed> $employee The employee.
+	 * @param CompProposalBuilder  $builder  The proposal arithmetic.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md#REQ-CRS-001
+	 */
+	private function coveredByCao(array $employee, CompProposalBuilder $builder): bool {
+		$cao = ($this->keys['cao'] ?? '');
+		if ($cao === '') {
+			return true;
+		}
+
+		$covering = $builder->covering(($this->contracts[(string)($employee['id'] ?? '')] ?? []), $this->onDate);
+		return $covering !== null && trim((string)($covering['cao'] ?? '')) === $cao;
+	}//end coveredByCao()
 }//end class

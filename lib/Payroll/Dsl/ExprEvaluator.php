@@ -117,7 +117,7 @@ final class ExprEvaluator {
 			throw new DslException('Pack: expressie overschrijdt de maximale lengte van ' . self::MAX_LENGTH . ' tekens.');
 		}
 
-		$this->tokens = $this->tokenize($expression);
+		$this->tokens = (new ExprTokenizer())->tokenize($expression);
 		$this->cursor = 0;
 
 		if ($this->tokens === []) {
@@ -322,6 +322,33 @@ final class ExprEvaluator {
 	 * @throws DslException When the depth bound is exceeded or the token is unexpected.
 	 */
 	private function parsePrimary(int $depth): array {
+		$token = $this->takeToken($depth);
+		if ($token['t'] === 'ident') {
+			return $this->parseCall((string)$token['v'], $depth);
+		}
+
+		if ($token['t'] !== 'op') {
+			return $token;
+		}
+
+		if ($token['v'] === '(') {
+			return $this->parseGroup($depth);
+		}
+
+		throw new DslException('Pack: onverwacht teken "' . $token['v'] . '" in expressie.');
+	}//end parsePrimary()
+
+	/**
+	 * The next token, which the cursor moves past. The tokenizer only makes
+	 * `num`, `ref`, `ident` and `op` tokens.
+	 *
+	 * @param int $depth The current nesting depth.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @throws DslException When the depth bound is exceeded or the expression ends.
+	 */
+	private function takeToken(int $depth): array {
 		if ($depth > self::MAX_DEPTH) {
 			throw new DslException('Pack: expressie overschrijdt de maximale nestdiepte van ' . self::MAX_DEPTH . '.');
 		}
@@ -332,23 +359,23 @@ final class ExprEvaluator {
 		}
 
 		$this->cursor++;
+		return $token;
+	}//end takeToken()
 
-		if ($token['t'] === 'num' || $token['t'] === 'ref') {
-			return $token;
-		}
-
-		if ($token['t'] === 'ident') {
-			return $this->parseCall((string)$token['v'], $depth);
-		}
-
-		if ($token['t'] === 'op' && $token['v'] === '(') {
-			$node = $this->parseSum(($depth + 1));
-			$this->expect(')');
-			return $node;
-		}
-
-		throw new DslException('Pack: onverwacht teken "' . $token['v'] . '" in expressie.');
-	}//end parsePrimary()
+	/**
+	 * `'(' sum ')'`, after the opening parenthesis was taken.
+	 *
+	 * @param int $depth The current nesting depth.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @throws DslException When the group is malformed or not closed.
+	 */
+	private function parseGroup(int $depth): array {
+		$node = $this->parseSum(($depth + 1));
+		$this->expect(')');
+		return $node;
+	}//end parseGroup()
 
 	/**
 	 * `call := ident '(' sum (',' sum)* ')'`
@@ -418,188 +445,5 @@ final class ExprEvaluator {
 		$this->cursor++;
 
 	}//end expect()
-
-	/**
-	 * Split an expression into tokens: numbers, references, identifiers and
-	 * the fixed operator set. Any other character is rejected — that rejection
-	 * is what keeps the grammar closed.
-	 *
-	 * @param string $expression The declared expression.
-	 *
-	 * @return array<int, array<string, mixed>>
-	 *
-	 * @throws DslException When an unexpected character appears.
-	 */
-	private function tokenize(string $expression): array {
-		$tokens = [];
-		$index = 0;
-		$length = strlen($expression);
-
-		while ($index < $length) {
-			$token = $this->nextToken($expression, $index);
-			if ($token !== null) {
-				$tokens[] = $token;
-			}
-		}
-
-		return $tokens;
-	}//end tokenize()
-
-	/**
-	 * The token starting at the index, which it advances past; null for whitespace.
-	 *
-	 * @param string $expression The source.
-	 * @param int    $index      The read position (advanced past the token).
-	 *
-	 * @return array{t: string, v: mixed}|null
-	 *
-	 * @throws DslException On an unexpected character.
-	 */
-	private function nextToken(string $expression, int &$index): ?array {
-		$char = $expression[$index];
-
-		if (trim($char) === '') {
-			$index++;
-			return null;
-		}
-
-		if (str_contains('+-*/(),', $char) === true) {
-			$index++;
-			return [
-				't' => 'op',
-				'v' => $char,
-			];
-		}
-
-		return $this->readValueToken($expression, $index);
-
-	}//end nextToken()
-
-	/**
-	 * A ref, number or identifier token starting at the index, which it advances past.
-	 *
-	 * @param string $expression The source.
-	 * @param int    $index      The read position (advanced past the token).
-	 *
-	 * @return array{t: string, v: mixed}
-	 *
-	 * @throws DslException On an unexpected character.
-	 */
-	private function readValueToken(string $expression, int &$index): array {
-		$char = $expression[$index];
-
-		if ($char === '@') {
-			return [
-				't' => 'ref',
-				'v' => $this->readRef($expression, $index),
-			];
-		}
-
-		if (ctype_digit($char) === true) {
-			return [
-				't' => 'num',
-				'v' => $this->readNumber($expression, $index),
-			];
-		}
-
-		if (ctype_alpha($char) === true) {
-			return [
-				't' => 'ident',
-				'v' => $this->readIdent($expression, $index),
-			];
-		}
-
-		throw new DslException('Pack: onverwacht teken "' . $char . '" in expressie "' . $expression . '".');
-
-	}//end readValueToken()
-
-	/**
-	 * Read a reference token, including any `[...]` index groups and the
-	 * `:cents` cast suffix.
-	 *
-	 * @param string $expression The expression.
-	 * @param int $index The cursor, advanced past the token.
-	 *
-	 * @return string
-	 *
-	 * @throws DslException When a bracket group is unbalanced.
-	 */
-	private function readRef(string $expression, int &$index): string {
-		$start = $index;
-		$length = strlen($expression);
-		$index++;
-
-		while ($index < $length) {
-			$char = $expression[$index];
-
-			if (ctype_alnum($char) === true || $char === '_' || $char === '.') {
-				$index++;
-				continue;
-			}
-
-			if ($char === '[') {
-				$close = strpos($expression, ']', $index);
-				if ($close === false) {
-					throw new DslException('Pack: ongebalanceerde "[" in een expressie-verwijzing.');
-				}
-
-				$index = ($close + 1);
-				continue;
-			}
-
-			if (substr($expression, $index, 6) === ':cents') {
-				$index += 6;
-				continue;
-			}
-
-			break;
-		}//end while
-
-		return substr($expression, $start, ($index - $start));
-	}//end readRef()
-
-	/**
-	 * Read a numeric literal.
-	 *
-	 * @param string $expression The expression.
-	 * @param int $index The cursor, advanced past the token.
-	 *
-	 * @return int|float
-	 */
-	private function readNumber(string $expression, int &$index): int|float {
-		$start = $index;
-		$length = strlen($expression);
-
-		while ($index < $length && (ctype_digit($expression[$index]) === true || $expression[$index] === '.')) {
-			$index++;
-		}
-
-		$raw = substr($expression, $start, ($index - $start));
-
-		if (str_contains($raw, '.') === true) {
-			return (float)$raw;
-		}
-
-		return (int)$raw;
-	}//end readNumber()
-
-	/**
-	 * Read an identifier (a function name).
-	 *
-	 * @param string $expression The expression.
-	 * @param int $index The cursor, advanced past the token.
-	 *
-	 * @return string
-	 */
-	private function readIdent(string $expression, int &$index): string {
-		$start = $index;
-		$length = strlen($expression);
-
-		while ($index < $length && ctype_alpha($expression[$index]) === true) {
-			$index++;
-		}
-
-		return substr($expression, $start, ($index - $start));
-	}//end readIdent()
 
 }//end class

@@ -38,7 +38,7 @@ trait ReadsIcsValues {
 	 *
 	 * @return string|null
 	 */
-	private function extractIcsValue(string $ics, string $property): ?string {
+	private function extractIcsValue(string $ics, string $property): string|null {
 		$lines = preg_split('/\r\n|\n|\r/', $ics) ?: [];
 		foreach ($lines as $line) {
 			if (str_starts_with($line, $property . ':') === true) {

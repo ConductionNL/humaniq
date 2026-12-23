@@ -295,19 +295,8 @@ final class PackInterpreter {
 		$resolved = [];
 
 		foreach ($pack->inputs() as $name => $declared) {
-			$present = array_key_exists($name, $supplied);
-
-			if ($present === false && array_key_exists('default', $declared) === true) {
-				$resolved[$name] = $declared['default'];
-				continue;
-			}
-
-			if ($present === false) {
-				if (($declared['required'] ?? false) === true) {
-					throw new DslException('Pack: verplichte invoer "' . $name . '" ontbreekt.');
-				}
-
-				$resolved[$name] = null;
+			if (array_key_exists($name, $supplied) === false) {
+				$resolved[$name] = self::absentInput(name: (string)$name, declared: (array)$declared);
 				continue;
 			}
 
@@ -316,6 +305,31 @@ final class PackInterpreter {
 
 		return $resolved;
 	}//end inputs()
+
+	/**
+	 * The value of a declared input that was not supplied: its declared
+	 * default, else null for an optional input.
+	 *
+	 * @param string               $name     The input name.
+	 * @param array<string, mixed> $declared The input's declaration.
+	 *
+	 * @return mixed
+	 *
+	 * @throws DslException When the input is required and has no default.
+	 *
+	 * @spec openspec/specs/jurisdiction-packs/spec.md#REQ-JP-002
+	 */
+	private static function absentInput(string $name, array $declared): mixed {
+		if (array_key_exists('default', $declared) === true) {
+			return $declared['default'];
+		}
+
+		if (($declared['required'] ?? false) === true) {
+			throw new DslException('Pack: verplichte invoer "' . $name . '" ontbreekt.');
+		}
+
+		return null;
+	}//end absentInput()
 
 	/**
 	 * Coerce and check one supplied input against its declaration.

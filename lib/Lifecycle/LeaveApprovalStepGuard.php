@@ -164,16 +164,29 @@ final class LeaveApprovalStepGuard implements LifecycleTransitionGuardInterface 
 			return GuardResult::deny('De verlofsoorten konden niet worden gelezen, dus de goedkeuringsstap is niet bepaald. Probeer het later opnieuw.');
 		}
 
+		$wrongRoute = $this->wrongRoute(action: $action, needsHr: $needsHr);
+		return ($wrongRoute === null) ? GuardResult::allow() : GuardResult::deny($wrongRoute);
+	}//end managerStep()
+
+	/**
+	 * Why an approval action does not fit the leave type's routing, or null when it does.
+	 *
+	 * @param string $action  The action.
+	 * @param bool   $needsHr Whether the leave type needs HR's approval after the manager's.
+	 *
+	 * @return string|null The refusal.
+	 */
+	private function wrongRoute(string $action, bool $needsHr): ?string {
 		if ($action === self::ACTION_APPROVE_MANAGER && $needsHr === false) {
-			return GuardResult::deny('Deze verlofsoort heeft geen goedkeuring door HR nodig; keur de aanvraag direct goed.');
+			return 'Deze verlofsoort heeft geen goedkeuring door HR nodig; keur de aanvraag direct goed.';
 		}
 
 		if ($action === 'approve' && $needsHr === true) {
-			return GuardResult::deny('Deze aanvraag moet na de manager ook door HR worden goedgekeurd; gebruik "Goedkeuren als manager".');
+			return 'Deze aanvraag moet na de manager ook door HR worden goedgekeurd; gebruik "Goedkeuren als manager".';
 		}
 
-		return GuardResult::allow();
-	}//end managerStep()
+		return null;
+	}//end wrongRoute()
 
 	/**
 	 * HR's step, from `manager-approved`: HR rights (the humaniq-hr group or an
@@ -220,11 +233,23 @@ final class LeaveApprovalStepGuard implements LifecycleTransitionGuardInterface 
 			return true;
 		}
 
+		return $this->aboveHrThreshold(type: $type, object: $object);
+	}//end needsHr()
+
+	/**
+	 * Whether the request's hours exceed the type's HR-approval threshold.
+	 *
+	 * @param array<string, mixed> $type   The leave type.
+	 * @param array<string, mixed> $object The leave request.
+	 *
+	 * @return bool
+	 */
+	private function aboveHrThreshold(array $type, array $object): bool {
 		$above = ($type['hrApprovalAboveHours'] ?? null);
 		$hours = ($object['hours'] ?? null);
 
 		return is_numeric($above) === true && is_numeric($hours) === true && (float)$hours > (float)$above;
-	}//end needsHr()
+	}//end aboveHrThreshold()
 
 	/**
 	 * Who approved this request at the manager step.
@@ -241,11 +266,22 @@ final class LeaveApprovalStepGuard implements LifecycleTransitionGuardInterface 
 		}
 
 		foreach ($decisions as $decision) {
-			if (is_array($decision) === true && ($decision['step'] ?? '') === 'manager' && ($decision['decision'] ?? '') === 'approved') {
+			if (self::isManagerApproval($decision) === true) {
 				$approvers[] = (string)($decision['by'] ?? '');
 			}
 		}
 
 		return $approvers;
 	}//end managerApprovers()
+
+	/**
+	 * Whether a decision is an approval at the manager step.
+	 *
+	 * @param mixed $decision The decision entry.
+	 *
+	 * @return bool
+	 */
+	private static function isManagerApproval(mixed $decision): bool {
+		return is_array($decision) === true && ($decision['step'] ?? '') === 'manager' && ($decision['decision'] ?? '') === 'approved';
+	}//end isManagerApproval()
 }//end class

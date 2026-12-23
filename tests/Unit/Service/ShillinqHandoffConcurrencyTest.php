@@ -45,6 +45,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @uses   \OCA\Humaniq\Support\NormalisesRows
  * @uses   \OCA\Humaniq\Support\ChecksShillinqAvailability
  * @uses \OCA\Humaniq\Service\PayrollBookkeepingSettings
+ * @uses   \OCA\Humaniq\Service\JournalAdoption
+ * @uses   \OCA\Humaniq\Service\PayrollGLPostRecords
  */
 class ShillinqHandoffConcurrencyTest extends TestCase {
 
@@ -413,6 +415,7 @@ class ShillinqHandoffConcurrencyTest extends TestCase {
 		$this->assertSame([], $this->savesWithId($store, $ownSchema, 'done'), 'The other run\'s record is left alone.');
 		$ownClaims = array_values(array_filter($store->savesOf($ownSchema), static fn (array $row): bool => ($row['payrollRunId'] ?? null) === 'run-1'));
 		$this->assertSame('failed', end($ownClaims)['status'] ?? null, 'This run\'s claim is withdrawn as failed.');
+		$this->assertSame(($kind === 'netpay' ? 'Ingetrokken: ' : 'Withdrawn: ') . $blocked['message'], end($ownClaims)['errorMessage'] ?? null, 'The withdrawn claim records why.');
 
 		$store = $this->store();
 		$store->rows[$ownSchema] = [['id' => 'busy', 'payrollRunId' => 'run-1', 'status' => 'pending', $number => $value, '@self' => ['id' => 'busy', 'updated' => gmdate('c', time() - 60)]]];
@@ -781,12 +784,10 @@ class ShillinqHandoffConcurrencyTest extends TestCase {
 			}//end visibleRows()
 
 			/**
-			 * @param array<string, mixed> $object The object.
-			 * @param string|null $register The register.
-			 * @param string|null $schema The schema.
-			 * @param string|null $uuid The uuid.
-			 * @param bool $_rbac RBAC flag.
-			 * @param bool $_multitenancy Multitenancy flag.
+			 * @param array<string, mixed> $object        The object.
+			 * @param ObjectSaveOptions    $options       The save options (target and uuid).
+			 * @param bool                 $_rbac         RBAC flag.
+			 * @param bool                 $_multitenancy Multitenancy flag.
 			 *
 			 * @return array<string, mixed>
 			 */

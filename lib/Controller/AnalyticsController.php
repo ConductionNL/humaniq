@@ -166,13 +166,8 @@ class AnalyticsController extends Controller {
 			return new JSONResponse(['message' => 'Unauthorized'], Http::STATUS_UNAUTHORIZED);
 		}
 
-		$period = trim((string)$this->request->getParam('period', ''));
-		if ($period === '') {
-			$period = (new DateTimeImmutable('first day of last month'))->format('Y-m');
-		}
-
 		try {
-			$figures = $read($userId, $period);
+			$figures = $read($userId, $this->requestedMonth());
 		} catch (InvalidArgumentException $e) {
 			return new JSONResponse(['message' => 'Invalid period'], Http::STATUS_BAD_REQUEST);
 		} catch (\Throwable $e) {
@@ -186,6 +181,20 @@ class AnalyticsController extends Controller {
 
 		return new JSONResponse($figures);
 	}//end billableShareRead()
+
+	/**
+	 * The month the request names, or the previous month.
+	 *
+	 * @return string The month as `Y-m` (or whatever the caller sent, validated by the read).
+	 */
+	private function requestedMonth(): string {
+		$period = trim((string)$this->request->getParam('period', ''));
+		if ($period === '') {
+			return (new DateTimeImmutable('first day of last month'))->format('Y-m');
+		}
+
+		return $period;
+	}//end requestedMonth()
 
 	/**
 	 * The trend the caller asked for, inside the administration and unit

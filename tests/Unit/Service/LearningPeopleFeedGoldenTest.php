@@ -45,6 +45,7 @@ use PHPUnit\Framework\TestCase;
  * @uses   \OCA\Humaniq\Service\OrgResolutionService
  *
  * @spec openspec/specs/training-and-lms-sync/spec.md#REQ-TRN-002
+ * @uses   \OCA\Humaniq\Service\ManagerChainWalk
  */
 class LearningPeopleFeedGoldenTest extends TestCase {
 

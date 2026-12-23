@@ -62,55 +62,78 @@ final class NlPayslipStatementChecks implements CheckProvider, ProvidesTables {
 	public static function tables(): array {
 		return [
 			'Payslip' => [
-				// Wet LB 1964 art. 26b — the anoniementarief is exactly 52% when applied.
-				'nl-anoniementarief' => [
-					'derive' => static fn (array $payslip): array => [
-						'rateRecorded' => self::numeric($payslip, 'appliedTaxRate'),
-						'applied' => (($payslip['anoniementariefApplied'] ?? false) === true),
-						'rateIsAnonymous' => self::ratesEqual((float)($payslip['appliedTaxRate'] ?? 0), 52.0),
-						'rate' => (float)($payslip['appliedTaxRate'] ?? 0),
-					],
-					'table' => self::satisfiedTable(
-						[['name' => 'rateRecorded', 'type' => 'boolean'], ['name' => 'applied', 'type' => 'boolean'], ['name' => 'rateIsAnonymous', 'type' => 'boolean'], ['name' => 'rate', 'type' => 'number']],
-						[
-							['id' => 'applied-rate-missing', 'inputEntries' => ['false', '-', '-', '-'], 'outputEntries' => [false]],
-							['id' => 'anonymous-rate-not-52', 'inputEntries' => ['true', 'true', 'false', '-'], 'outputEntries' => [false]],
-							['id' => 'anonymous-rate-without-flag', 'inputEntries' => ['true', 'false', '-', '>= 52'], 'outputEntries' => [false]],
-						]
-					),
-				],
-				// Werkkostenregeling — the remaining vrije ruimte stays covered, or the excess is recorded.
-				'nl-wkr-vrije-ruimte' => [
-					'derive' => static fn (array $payslip): array => [
-						'remainingRecorded' => self::numeric($payslip, 'wkrVrijeRuimteRemaining'),
-						'remaining' => (float)($payslip['wkrVrijeRuimteRemaining'] ?? 0),
-						'excessRecorded' => self::numeric($payslip, 'wkrExcess'),
-					],
-					'table' => self::satisfiedTable(
-						[['name' => 'remainingRecorded', 'type' => 'boolean'], ['name' => 'remaining', 'type' => 'number'], ['name' => 'excessRecorded', 'type' => 'boolean']],
-						[
-							['id' => 'vrije-ruimte-missing', 'inputEntries' => ['false', '-', '-'], 'outputEntries' => [false]],
-							['id' => 'vrije-ruimte-overrun-unrecorded', 'inputEntries' => ['true', '< 0', 'false'], 'outputEntries' => [false]],
-						]
-					),
-				],
-				// Wet LB 1964 art. 31a — any WKR excess carries an 80% eindheffing.
-				'nl-wkr-eindheffing-80' => [
-					'derive' => static fn (array $payslip): array => [
-						'excess' => (float)($payslip['wkrExcess'] ?? 0),
-						'rateAsStatutory' => (self::numeric($payslip, 'wkrEindheffingRate') && self::ratesEqual((float)$payslip['wkrEindheffingRate'], 80.0)),
-					],
-					'table' => self::satisfiedTable(
-						[['name' => 'excess', 'type' => 'number'], ['name' => 'rateAsStatutory', 'type' => 'boolean']],
-						[['id' => 'excess-without-80-percent', 'inputEntries' => ['> 0', 'false'], 'outputEntries' => [false]]]
-					),
-				],
+				'nl-anoniementarief' => self::anoniementarief(),
+				'nl-wkr-vrije-ruimte' => self::wkrVrijeRuimte(),
+				'nl-wkr-eindheffing-80' => self::wkrEindheffing(),
 				// BW 7:626 lid 1 — the payslip states gross wage, deduction basis, minimum wage and identification.
 				'nl-loonstrook-inhoud' => self::loonstrookContent(),
 			],
 		];
-
 	}//end tables()
+
+	/**
+	 * Wet LB 1964 art. 26b — the anoniementarief is exactly 52% when applied.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function anoniementarief(): array {
+		return [
+			'derive' => static fn (array $payslip): array => [
+				'rateRecorded' => self::numeric($payslip, 'appliedTaxRate'),
+				'applied' => (($payslip['anoniementariefApplied'] ?? false) === true),
+				'rateIsAnonymous' => self::ratesEqual((float)($payslip['appliedTaxRate'] ?? 0), 52.0),
+				'rate' => (float)($payslip['appliedTaxRate'] ?? 0),
+			],
+			'table' => self::satisfiedTable(
+				[['name' => 'rateRecorded', 'type' => 'boolean'], ['name' => 'applied', 'type' => 'boolean'], ['name' => 'rateIsAnonymous', 'type' => 'boolean'], ['name' => 'rate', 'type' => 'number']],
+				[
+					['id' => 'applied-rate-missing', 'inputEntries' => ['false', '-', '-', '-'], 'outputEntries' => [false]],
+					['id' => 'anonymous-rate-not-52', 'inputEntries' => ['true', 'true', 'false', '-'], 'outputEntries' => [false]],
+					['id' => 'anonymous-rate-without-flag', 'inputEntries' => ['true', 'false', '-', '>= 52'], 'outputEntries' => [false]],
+				]
+			),
+		];
+	}//end anoniementarief()
+
+	/**
+	 * Werkkostenregeling — the remaining vrije ruimte stays covered, or the excess is recorded.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function wkrVrijeRuimte(): array {
+		return [
+			'derive' => static fn (array $payslip): array => [
+				'remainingRecorded' => self::numeric($payslip, 'wkrVrijeRuimteRemaining'),
+				'remaining' => (float)($payslip['wkrVrijeRuimteRemaining'] ?? 0),
+				'excessRecorded' => self::numeric($payslip, 'wkrExcess'),
+			],
+			'table' => self::satisfiedTable(
+				[['name' => 'remainingRecorded', 'type' => 'boolean'], ['name' => 'remaining', 'type' => 'number'], ['name' => 'excessRecorded', 'type' => 'boolean']],
+				[
+					['id' => 'vrije-ruimte-missing', 'inputEntries' => ['false', '-', '-'], 'outputEntries' => [false]],
+					['id' => 'vrije-ruimte-overrun-unrecorded', 'inputEntries' => ['true', '< 0', 'false'], 'outputEntries' => [false]],
+				]
+			),
+		];
+	}//end wkrVrijeRuimte()
+
+	/**
+	 * Wet LB 1964 art. 31a — any WKR excess carries an 80% eindheffing.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function wkrEindheffing(): array {
+		return [
+			'derive' => static fn (array $payslip): array => [
+				'excess' => (float)($payslip['wkrExcess'] ?? 0),
+				'rateAsStatutory' => (self::numeric($payslip, 'wkrEindheffingRate') && self::ratesEqual((float)$payslip['wkrEindheffingRate'], 80.0)),
+			],
+			'table' => self::satisfiedTable(
+				[['name' => 'excess', 'type' => 'number'], ['name' => 'rateAsStatutory', 'type' => 'boolean']],
+				[['id' => 'excess-without-80-percent', 'inputEntries' => ['> 0', 'false'], 'outputEntries' => [false]]]
+			),
+		];
+	}//end wkrEindheffing()
 
 	/**
 	 * {@inheritDoc}

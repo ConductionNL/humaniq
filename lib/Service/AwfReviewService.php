@@ -151,26 +151,24 @@ class AwfReviewService {
 	 * The year-to-date figures the signal rule reads, for the payslip of
 	 * the period being calculated.
 	 *
-	 * @param string                           $employeeId The employee.
-	 * @param array<int, array<string, mixed>> $contracts  The employee's contracts.
-	 * @param string                           $period     The period being calculated.
-	 * @param float                            $paidHours  The hours paid in this period.
-	 * @param bool                             $low        Whether this period is charged the low rate.
+	 * @param array{employeeId: string, contracts: array<int, array<string, mixed>>, period: string} $employee The employee, their contracts and the period being calculated.
+	 * @param array{hours: float, low?: bool}                                                         $current  The hours paid in this period, and whether it is charged the low rate (true when absent).
 	 *
 	 * @return array{paid: float, contract: float, averageHoursPerWeek: int, overrunPercent: int}
 	 * @spec openspec/specs/awf-premium-review/spec.md#REQ-AWF-102
 	 */
-	public function yearToDate(string $employeeId, array $contracts, string $period, float $paidHours, bool $low=true): array {
-		$year  = substr($period, 0, 4);
-		$slips = [['period' => $period, 'hours' => $paidHours, 'low' => $low]];
-		foreach ($this->payslipsByEmployee()[$employeeId] ?? [] as $slip) {
+	public function yearToDate(array $employee, array $current): array {
+		$period = (string)$employee['period'];
+		$year   = substr($period, 0, 4);
+		$slips  = [['period' => $period, 'hours' => (float)$current['hours'], 'low' => (bool)($current['low'] ?? true)]];
+		foreach ($this->payslipsByEmployee()[(string)$employee['employeeId']] ?? [] as $slip) {
 			$slipPeriod = (string)($slip['period'] ?? '');
 			if (substr($slipPeriod, 0, 4) === $year && $slipPeriod < $period) {
 				$slips[] = AwfHoursReview::hoursRow($slip);
 			}
 		}
 
-		return AwfHoursReview::figures(contracts: $contracts, slips: $slips, lastPeriod: $period);
+		return AwfHoursReview::figures(contracts: $employee['contracts'], slips: $slips, lastPeriod: $period);
 
 	}//end yearToDate()
 
@@ -202,16 +200,34 @@ class AwfReviewService {
 				continue;
 			}
 
-			foreach ($slips as $slip) {
-				if (AwfHoursReview::reviewable($slip) === true && AwfHoursReview::coversPeriod($contract, (string)($slip['period'] ?? '')) === true) {
-					$out[] = $slip;
-				}
-			}
+			array_push($out, ...self::slipsIn(contract: $contract, slips: $slips));
 		}
 
 		return $out;
 
 	}//end earlyEndSlips()
+
+	/**
+	 * The reviewable payslips whose period the contract covers.
+	 *
+	 * @param array<string, mixed>             $contract The contract.
+	 * @param array<int, array<string, mixed>> $slips    The sealed, not yet reviewed payslips.
+	 *
+	 * @return list<array<string, mixed>>
+	 *
+	 * @spec openspec/specs/awf-premium-review/spec.md#REQ-AWF-102
+	 */
+	private static function slipsIn(array $contract, array $slips): array {
+		$out = [];
+		foreach ($slips as $slip) {
+			if (AwfHoursReview::reviewable($slip) === true && AwfHoursReview::coversPeriod($contract, (string)($slip['period'] ?? '')) === true) {
+				$out[] = $slip;
+			}
+		}
+
+		return $out;
+
+	}//end slipsIn()
 
 	/**
 	 * The reviewable payslips of a year in which the paid hours ran more
@@ -361,15 +377,7 @@ class AwfReviewService {
 	 * @return array<string, array<int, array<string, mixed>>>
 	 */
 	private function contractsByEmployee(): array {
-		$idByKey = [];
-		foreach ($this->gateway->loadAll('Employee') as $employee) {
-			$id = (string)($employee['id'] ?? '');
-			foreach ([$id, (string)($employee['@self']['slug'] ?? ''), trim((string)($employee['employeeNumber'] ?? ''))] as $key) {
-				if ($key !== '') {
-					$idByKey[$key] = $id;
-				}
-			}
-		}
+		$idByKey = $this->employeeIdsByKey();
 
 		$out = [];
 		foreach ($this->gateway->loadAll('EmploymentContract') as $contract) {
@@ -382,6 +390,29 @@ class AwfReviewService {
 		return $out;
 
 	}//end contractsByEmployee()
+
+	/**
+	 * Every employee's object id, keyed by each way a contract may name the
+	 * employee: id, slug and employee number.
+	 *
+	 * @return array<string, string>
+	 *
+	 * @spec openspec/specs/awf-premium-review/spec.md#REQ-AWF-102
+	 */
+	private function employeeIdsByKey(): array {
+		$idByKey = [];
+		foreach ($this->gateway->loadAll('Employee') as $employee) {
+			$id = (string)($employee['id'] ?? '');
+			foreach ([$id, (string)($employee['@self']['slug'] ?? ''), trim((string)($employee['employeeNumber'] ?? ''))] as $key) {
+				if ($key !== '') {
+					$idByKey[$key] = $id;
+				}
+			}
+		}
+
+		return $idByKey;
+
+	}//end employeeIdsByKey()
 
 	/**
 	 * Every payslip, keyed by employee id.

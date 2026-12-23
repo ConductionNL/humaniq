@@ -246,15 +246,27 @@ final class BenefitEntitlementPay {
 	 *
 	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
-	private static function scheduledPercentage(array $schedule, int $month): ?float {
+	private static function scheduledPercentage(array $schedule, int $month): float|null {
 		foreach ($schedule as $stretch) {
-			if (is_array($stretch) === true && $month >= (int)($stretch['fromMonth'] ?? 0) && $month <= (int)($stretch['toMonth'] ?? 0)) {
+			if (is_array($stretch) === true && self::stretchCovers(stretch: $stretch, month: $month) === true) {
 				return (float)($stretch['percentage'] ?? 0.0);
 			}
 		}
 
 		return null;
 	}//end scheduledPercentage()
+
+	/**
+	 * Whether a schedule stretch runs through a month of the sickness.
+	 *
+	 * @param array<string, mixed> $stretch The stretch: fromMonth, toMonth, percentage.
+	 * @param int                  $month   The month of the sickness, 1-based.
+	 *
+	 * @return bool
+	 */
+	private static function stretchCovers(array $stretch, int $month): bool {
+		return $month >= (int)($stretch['fromMonth'] ?? 0) && $month <= (int)($stretch['toMonth'] ?? 0);
+	}//end stretchCovers()
 
 	/**
 	 * A euro amount less the offset, in cents, never below zero.

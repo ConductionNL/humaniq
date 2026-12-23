@@ -98,17 +98,8 @@ class PayrollRunApprovalGuard implements IEventListener {
 			return;
 		}
 
-		$entity = PreSaveEvents::entityOf($event);
-		if ($entity === null || $this->isRun(entity: $entity) === false) {
-			return;
-		}
-
-		$newStatus = (string)(($entity->getObject() ?? [])['status'] ?? '');
-		if ($this->approves(newStatus: $newStatus, oldStatus: $this->oldStatus(event: $event)) === false) {
-			return;
-		}
-
-		if ($this->flowAdopted() === false) {
+		$newStatus = $this->approvalStatus(event: $event);
+		if ($newStatus === null || $this->flowAdopted() === false) {
 			return;
 		}
 
@@ -118,6 +109,29 @@ class PayrollRunApprovalGuard implements IEventListener {
 			. 'Een directe statuswijziging naar "' . $newStatus . '" is geweigerd; rond de beoordelingstaak af.'
 		);
 	}//end handle()
+
+	/**
+	 * The approval status a write moves a loonrun to, or null when it is no direct approval.
+	 *
+	 * @param Event $event The pre-save event.
+	 *
+	 * @return string|null The new status, or null.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) PreSaveEvents::entityOf is the shared reader every pre-save guard uses.
+	 */
+	private function approvalStatus(Event $event): ?string {
+		$entity = PreSaveEvents::entityOf($event);
+		if ($entity === null || $this->isRun(entity: $entity) === false) {
+			return null;
+		}
+
+		$newStatus = (string)(($entity->getObject() ?? [])['status'] ?? '');
+		if ($this->approves(newStatus: $newStatus, oldStatus: $this->oldStatus(event: $event)) === false) {
+			return null;
+		}
+
+		return $newStatus;
+	}//end approvalStatus()
 
 	/**
 	 * Whether the write moves a run from draft (or nothing) to a status only

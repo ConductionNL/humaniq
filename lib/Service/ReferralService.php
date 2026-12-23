@@ -106,24 +106,7 @@ class ReferralService implements ReferralServiceInterface {
 			return $existing;
 		}
 
-		$vacancy = ($this->vacancy(referral: $referral) ?? []);
-		$application = array_filter(
-			[
-				'vacancyId' => (string)($referral['vacancyId'] ?? ''),
-				'candidateName' => (string)($referral['candidateName'] ?? ''),
-				'email' => (string)($referral['email'] ?? ''),
-				'phone' => ($referral['phone'] ?? null),
-				'motivation' => ($referral['motivation'] ?? null),
-				'status' => 'nieuw',
-				'talentPoolOptIn' => false,
-				'source' => 'referral',
-				'referredByUserId' => (string)($referral['referrerUserId'] ?? ''),
-				'candidateConsented' => true,
-				'administrationId' => ($vacancy['administrationId'] ?? null),
-			],
-			static fn ($value): bool => $value !== null && $value !== ''
-		);
-
+		$application = $this->applicationOf(referral: $referral);
 		$applicationId = (string)$this->gateway->save($application, 'job-application')->getUuid();
 
 		// A save replaces the whole object, so the stored referral is carried in full.
@@ -133,6 +116,42 @@ class ReferralService implements ReferralServiceInterface {
 
 		return $applicationId;
 	}//end createApplication()
+
+	/**
+	 * The application a referral turns into, empty values left out.
+	 *
+	 * @param array<string, mixed> $referral The referral.
+	 *
+	 * @return array<string, mixed> The application payload.
+	 */
+	private function applicationOf(array $referral): array {
+		$vacancy = ($this->vacancy(referral: $referral) ?? []);
+		$fields  = $this->applicationFields(referral: $referral) + ['administrationId' => ($vacancy['administrationId'] ?? null)];
+
+		return array_filter($fields, static fn ($value): bool => $value !== null && $value !== '');
+	}//end applicationOf()
+
+	/**
+	 * The application fields that come from the referral itself.
+	 *
+	 * @param array<string, mixed> $referral The referral.
+	 *
+	 * @return array<string, mixed> The fields, empty ones included.
+	 */
+	private function applicationFields(array $referral): array {
+		return [
+			'vacancyId' => (string)($referral['vacancyId'] ?? ''),
+			'candidateName' => (string)($referral['candidateName'] ?? ''),
+			'email' => (string)($referral['email'] ?? ''),
+			'phone' => ($referral['phone'] ?? null),
+			'motivation' => ($referral['motivation'] ?? null),
+			'status' => 'nieuw',
+			'talentPoolOptIn' => false,
+			'source' => 'referral',
+			'referredByUserId' => (string)($referral['referrerUserId'] ?? ''),
+			'candidateConsented' => true,
+		];
+	}//end applicationFields()
 
 	/**
 	 * Carry an application's status onto the referral it came from.

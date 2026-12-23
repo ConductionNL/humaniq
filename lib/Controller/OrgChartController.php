@@ -80,7 +80,7 @@ class OrgChartController extends Controller {
 	 * @spec openspec/specs/org-chart-view/spec.md#REQ-OCV-001
 	 */
 	#[NoAdminRequired]
-	public function chart(?string $rootId = null, ?string $date = null, ?string $withPeople = null): JSONResponse {
+	public function chart(string|null $rootId = null, string|null $date = null, string|null $withPeople = null): JSONResponse {
 		$administrationId = $this->callerAdministrationId();
 		if ($administrationId === null) {
 			return new JSONResponse(['message' => 'No active administration'], Http::STATUS_FORBIDDEN);

@@ -90,10 +90,7 @@ class ActiveAdministrationStampListener implements IEventListener {
 	 */
 	#[Override]
 	public function handle(Event $event): void {
-		if (($event instanceof ObjectCreatingEvent) === false
-			|| $this->marker->isInternal() === true
-			|| $this->marker->isShippedImport() === true
-		) {
+		if ($this->isStampable(event: $event) === false) {
 			return;
 		}
 
@@ -105,9 +102,38 @@ class ActiveAdministrationStampListener implements IEventListener {
 			return;
 		}
 
+		$activeId = $this->activeAdministrationFor(entity: $entity);
+		if ($activeId === null) {
+			return;
+		}
+
+		$event->setModifiedData(array_merge($event->getModifiedData(), [self::FIELD => $activeId]));
+	}//end handle()
+
+	/**
+	 * Whether the event is a user-driven create the listener may stamp.
+	 *
+	 * @param Event $event The event.
+	 *
+	 * @return bool
+	 */
+	private function isStampable(Event $event): bool {
+		return ($event instanceof ObjectCreatingEvent) === true
+			&& $this->marker->isInternal() === false
+			&& $this->marker->isShippedImport() === false;
+	}//end isStampable()
+
+	/**
+	 * The active administratie id for a record of humaniq's own register.
+	 *
+	 * @param mixed $entity The record being created.
+	 *
+	 * @return string|null Null when there is no user, no active administratie or the record is not ours.
+	 */
+	private function activeAdministrationFor(mixed $entity): ?string {
 		$user = $this->userSession->getUser();
 		if ($user === null) {
-			return;
+			return null;
 		}
 
 		$activeId = $this->administrations->getActiveAdministrationId($user->getUID());
@@ -115,11 +141,11 @@ class ActiveAdministrationStampListener implements IEventListener {
 			|| $this->isOwnRegister(registerId: (string)$entity->getRegister()) === false
 			|| $this->declaresField(schemaId: (string)$entity->getSchema()) === false
 		) {
-			return;
+			return null;
 		}
 
-		$event->setModifiedData(array_merge($event->getModifiedData(), [self::FIELD => $activeId]));
-	}//end handle()
+		return $activeId;
+	}//end activeAdministrationFor()
 
 	/**
 	 * Whether the record belongs to humaniq's own register.

@@ -53,12 +53,23 @@ final class MessageDrift {
 		}
 
 		$run = ($context['payroll']['runsById'][$runId] ?? null);
-		if (is_array($run) === false) {
-			return false;
-		}
 
+		return is_array($run) === true && self::sameCalculation(run: $run, filing: $filing) === true;
+	}//end matchesRun()
+
+	/**
+	 * Whether the message was built from the run as it stands: same calculation time and the same loonheffing total.
+	 *
+	 * @param array<string, mixed> $run    The PayrollRun.
+	 * @param array<string, mixed> $filing The LoonaangifteFiling.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/loonaangifte-message/spec.md#REQ-LAM-001
+	 */
+	private static function sameCalculation(array $run, array $filing): bool {
 		return (string)($run['calculatedAt'] ?? '') === (string)($filing['messageRunCalculatedAt'] ?? '')
 			&& abs((float)($run['totalLoonheffing'] ?? 0) - (float)($filing['messageRunTotalLoonheffing'] ?? 0)) < 0.005;
-	}//end matchesRun()
+	}//end sameCalculation()
 
 }//end class

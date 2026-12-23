@@ -202,13 +202,7 @@ class AvgDsrService implements AvgDsrServiceInterface {
 	 */
 	private function renderExport(array $envelopes, string $right): array {
 		if ($right === 'portabiliteit') {
-			$objects = array_map(static fn (array $envelope): array => (array)($envelope['object'] ?? []), $envelopes);
-			return [
-				'right' => 'portabiliteit',
-				'generated' => gmdate('c'),
-				'count' => count($objects),
-				'objects' => $objects,
-			];
+			return $this->portabilityExport($envelopes);
 		}
 
 		return [
@@ -218,6 +212,26 @@ class AvgDsrService implements AvgDsrServiceInterface {
 		];
 
 	}//end renderExport()
+
+	/**
+	 * The data-portability export: the bare subject objects, stamped with a generation time.
+	 *
+	 * @param array<int, array<string, mixed>> $envelopes `findSubjectData()`'s return value.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-003
+	 */
+	private function portabilityExport(array $envelopes): array {
+		$objects = array_map(static fn (array $envelope): array => (array)($envelope['object'] ?? []), $envelopes);
+		return [
+			'right' => 'portabiliteit',
+			'generated' => gmdate('c'),
+			'count' => count($objects),
+			'objects' => $objects,
+		];
+
+	}//end portabilityExport()
 
 	/**
 	 * Zero-write erasure preview (design.md D5, hrmq#99): calls the guarded

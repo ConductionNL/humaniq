@@ -114,13 +114,13 @@ class JurisdictionPackController extends Controller {
 	 * @spec openspec/specs/payroll-pack-and-table-updates/spec.md#REQ-PKU-001
 	 */
 	#[AuthorizedAdminSetting(Application::APP_ID)]
-	public function upload(?array $pack = null, bool $override = false, ?array $tables = null): JSONResponse {
+	public function upload(array|null $pack = null, bool $override = false, array|null $tables = null): JSONResponse {
 		if ($this->isAdmin() === false) {
 			return new JSONResponse(['error' => 'Alleen beheerders mogen jurisdictiepacks uploaden.'], Http::STATUS_FORBIDDEN);
 		}
 
 		// Tables alone are refused too: no golden vector can prove them.
-		if (is_array($pack) === false || $pack === []) {
+		if ($this->hasPack($pack) === false) {
 			return new JSONResponse(['error' => 'Een pack-document is verplicht; tabellen worden alleen samen met het pack dat ze gebruikt geaccepteerd.'], Http::STATUS_BAD_REQUEST);
 		}
 
@@ -149,6 +149,17 @@ class JurisdictionPackController extends Controller {
 		);
 
 	}//end upload()
+
+	/**
+	 * Whether the upload carries a pack document.
+	 *
+	 * @param array<string, mixed>|null $pack The uploaded pack.
+	 *
+	 * @return bool
+	 */
+	private function hasPack(?array $pack): bool {
+		return (is_array($pack) === true && $pack !== []);
+	}//end hasPack()
 
 	/**
 	 * `GET /api/payroll/packs` — every uploaded pack, for the Payroll packs page.

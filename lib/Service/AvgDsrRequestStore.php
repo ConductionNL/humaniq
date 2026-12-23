@@ -241,16 +241,8 @@ final class AvgDsrRequestStore {
 		$object = array_merge($dsrRequest, $updates);
 		unset($object['@self']);
 
-		$saved = $this->objectService()->saveObject(
-			object: $object,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(
-						register: $this->settingsService->getRegisterSlug(),
-						schema: 'DsrRequest'
-					),
-				uuid: $id === '' ? null : $id
-			)
-		);
+		$target = new ObjectFindTarget(register: $this->settingsService->getRegisterSlug(), schema: 'DsrRequest');
+		$saved  = $this->objectService()->saveObject(object: $object, options: new ObjectSaveOptions(target: $target, uuid: $id === '' ? null : $id));
 
 		return $this->toArray($saved);
 	}//end save()

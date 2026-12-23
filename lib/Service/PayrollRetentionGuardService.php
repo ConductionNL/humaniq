@@ -229,19 +229,31 @@ class PayrollRetentionGuardService {
 			return ['held' => $this->retentionService()->hasActiveLegalHold(object: $object), 'ceiling' => $ceiling->format('Y-m-d'), 'source' => $source];
 		}
 
+		return ['held' => $this->ensureHold(object: $object, ceiling: $ceiling, source: (string)$source, schema: $schema), 'ceiling' => $ceiling->format('Y-m-d'), 'source' => $source];
+	}//end syncLegalHold()
+
+	/**
+	 * Keep an active legal hold, or place one up to the ceiling and persist
+	 * it; whether a hold is active afterwards.
+	 *
+	 * @param object            $object  The object.
+	 * @param DateTimeImmutable $ceiling The retention ceiling (today or later).
+	 * @param string            $source  The field the ceiling came from.
+	 * @param string            $schema  The object's schema.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-005
+	 */
+	private function ensureHold(object $object, DateTimeImmutable $ceiling, string $source, string $schema): bool {
 		if ($this->retentionService()->hasActiveLegalHold(object: $object) === true) {
-			return ['held' => true, 'ceiling' => $ceiling->format('Y-m-d'), 'source' => $source];
+			return true;
 		}
 
 		$reason = self::HOLD_REASON_PREFIX . $ceiling->format('Y-m-d') . ' (' . $source . ')';
-		$held = $this->placeHold(object: $object, reason: $reason);
 
-		if ($this->persist(held: $held, schema: $schema) === false) {
-			return ['held' => false, 'ceiling' => $ceiling->format('Y-m-d'), 'source' => $source];
-		}
-
-		return ['held' => true, 'ceiling' => $ceiling->format('Y-m-d'), 'source' => $source];
-	}//end syncLegalHold()
+		return $this->persist(held: $this->placeHold(object: $object, reason: $reason), schema: $schema);
+	}//end ensureHold()
 
 	/**
 	 * Place a legal hold deriving the statutory floor directly from a
@@ -454,12 +466,9 @@ class PayrollRetentionGuardService {
 			$payload = [];
 		}
 
-		$retainedUntil = trim((string)($payload['retainedUntil'] ?? ''));
-		if ($retainedUntil !== '') {
-			$timestamp = strtotime($retainedUntil);
-			if ($timestamp !== false) {
-				return [(new DateTimeImmutable())->setTimestamp($timestamp), 'retainedUntil'];
-			}
+		$ceiling = $this->ceilingFrom(source: $payload, key: 'retainedUntil', label: 'retainedUntil');
+		if ($ceiling !== null) {
+			return $ceiling;
 		}
 
 		try {
@@ -468,16 +477,29 @@ class PayrollRetentionGuardService {
 			$retention = [];
 		}
 
-		$archiefactiedatum = trim((string)($retention['archiefactiedatum'] ?? ''));
-		if ($archiefactiedatum !== '') {
-			$timestamp = strtotime($archiefactiedatum);
-			if ($timestamp !== false) {
-				return [(new DateTimeImmutable())->setTimestamp($timestamp), 'retention.archiefactiedatum'];
-			}
+		$ceiling = $this->ceilingFrom(source: $retention, key: 'archiefactiedatum', label: 'retention.archiefactiedatum');
+
+		return ($ceiling ?? [null, null]);
+	}//end resolveCeiling()
+
+	/**
+	 * A ceiling date from one date-valued key, when it holds a parseable date.
+	 *
+	 * @param array<string, mixed> $source The payload or retention block.
+	 * @param string               $key    The key holding the date.
+	 * @param string               $label  The name reported for this source.
+	 *
+	 * @return array{0: DateTimeImmutable, 1: string}|null Null when the key is empty or unparseable.
+	 */
+	private function ceilingFrom(array $source, string $key, string $label): ?array {
+		$value = trim((string)($source[$key] ?? ''));
+		$timestamp = ($value === '') ? false : strtotime($value);
+		if ($timestamp === false) {
+			return null;
 		}
 
-		return [null, null];
-	}//end resolveCeiling()
+		return [(new DateTimeImmutable())->setTimestamp($timestamp), $label];
+	}//end ceilingFrom()
 
 	/**
 	 * Persist a mutated (held) entity via `MagicMapper::update()` -- shared
