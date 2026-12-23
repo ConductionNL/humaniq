@@ -135,13 +135,7 @@ class OrgLookups {
 	 */
 	public function managerOf(string $employeeId, string $onDate): ?string {
 		return $this->orgResolution->uniqueOrNull(
-			$this->orgResolution->resolveManagerUserIds(
-				employeeId: $employeeId,
-				assignmentsByEmployeeId: $this->lookups['assignments'],
-				unitsById: $this->lookups['units'],
-				employeesById: $this->lookups['employees'],
-				onDate: $onDate
-			)
+			$this->orgResolution->resolveManagerUserIds(employeeId: $employeeId, onDate: $onDate, indexes: ['assignments' => $this->lookups['assignments'], 'units' => $this->lookups['units'], 'employees' => $this->lookups['employees']])
 		);
 	}//end managerOf()
 

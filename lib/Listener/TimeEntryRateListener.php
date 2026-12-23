@@ -76,10 +76,21 @@ class TimeEntryRateListener implements IEventListener {
 			return;
 		}
 
-		if (($event instanceof ObjectCreatingEvent) === false && ($event instanceof ObjectUpdatingEvent) === false) {
-			return;
+		if (($event instanceof ObjectCreatingEvent) === true || ($event instanceof ObjectUpdatingEvent) === true) {
+			$this->stampSave(event: $event);
 		}
+	}//end handle()
 
+	/**
+	 * Stamp or clear `hourlyRate` on the object a create or update is about to save, when it is a time entry.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event The save event.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/time-entry-capture/spec.md#requirement-a-billable-booking-shall-carry-the-rate-it-is-billed-at-req-tec-009
+	 */
+	private function stampSave(ObjectCreatingEvent|ObjectUpdatingEvent $event): void {
 		$entity = $this->timeEntryOf(event: $event);
 		if ($entity === null) {
 			return;
@@ -90,7 +101,7 @@ class TimeEntryRateListener implements IEventListener {
 		if ($stamp !== null) {
 			$event->setModifiedData(array_merge($stamped, $stamp));
 		}
-	}//end handle()
+	}//end stampSave()
 
 	/**
 	 * The object a create or update is about to save when it is a time entry, or null.

@@ -67,12 +67,7 @@ final class TimesheetIdentityCaches {
 		return [
 			'userId' => $this->cacheValue($employee['nextcloudUserId'] ?? null),
 			'managerUserId' => $this->orgResolution->uniqueOrNull(
-				$this->orgResolution->resolveManagerUserIds(
-					employeeId: $employeeId,
-					assignmentsByEmployeeId: $this->assignmentsByEmployeeId,
-					unitsById: $this->unitsById,
-					employeesById: $this->employeesById,
-					onDate: gmdate('Y-m-d')
+				$this->orgResolution->resolveManagerUserIds(employeeId: $employeeId, onDate: gmdate('Y-m-d'), indexes: ['assignments' => $this->assignmentsByEmployeeId, 'units' => $this->unitsById, 'employees' => $this->employeesById]
 				)
 			),
 			'administrationId' => $this->cacheValue($employee['administrationId'] ?? null),

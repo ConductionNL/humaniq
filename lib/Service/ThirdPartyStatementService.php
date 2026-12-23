@@ -52,7 +52,7 @@ class ThirdPartyStatementService {
 	 *
 	 * @param RecordStoreInterface $gateway   The register plumbing.
 	 * @param ContainerInterface   $container Resolves filinq and OpenRegister's FileService.
-	 * @param SettingsService      $settings  The register slug.
+	 * @param SettingsService      $settings  The register slug, and whether OpenRegister is available.
 	 * @param LoggerInterface      $logger    The logger.
 	 */
 	public function __construct(
@@ -226,27 +226,44 @@ class ThirdPartyStatementService {
 	 * @param array<string, object>                         $services The filinq `templates` and `documents` services.
 	 * @param array{payeeId: string, year: int, userId: string, variables: array<string, mixed>} $request  What to render.
 	 *
-	 * @return array{status: string, message: string, fileName?: string} A failed outcome, or `['fileName' => ...]`.
+	 * @return array{status: string, message: string, fileName?: string} A failed outcome (also when OpenRegister is not available), or `['fileName' => ...]`.
 	 *
 	 * @throws \Throwable When filinq or the file service fails.
 	 */
 	private function storeStatement(array $services, array $request): array {
+		if ($this->settings->isOpenRegisterAvailable() === false) {
+			return ['status' => 'failed', 'message' => 'OpenRegister is niet beschikbaar; de jaaropgaaf kan niet bij de ontvanger worden opgeslagen.'];
+		}
+
 		$matches = $this->statementTemplates($services['templates']);
 		if (count($matches) !== 1) {
 			return ['status' => 'failed', 'message' => count($matches) . ' filinq-sjablonen voor "' . self::DOCUMENT_TYPE . '" in namespace "hrmq"; er moet er precies een zijn.'];
 		}
 
-		$variables = $request['variables'];
-		$content = $this->renderStatement($services['documents'], ['templateId' => (string)($matches[0]['id'] ?? ''), 'payeeId' => $request['payeeId'], 'userId' => $request['userId'], 'variables' => $variables]);
+		$content = $this->renderStatement($services['documents'], ['templateId' => (string)($matches[0]['id'] ?? ''), 'payeeId' => $request['payeeId'], 'userId' => $request['userId'], 'variables' => $request['variables']]);
 		if ($content === '') {
 			return ['status' => 'failed', 'message' => 'filinq leverde geen documentinhoud terug.'];
 		}
 
-		$fileName = sprintf('%s-%d-%s.pdf', self::DOCUMENT_TYPE, $request['year'], trim(strtolower((string)preg_replace('/[^A-Za-z0-9]+/', '-', $variables['payee']['lastName'])), '-'));
+		return $this->storeOnPayee(request: $request, content: $content);
+	}//end storeStatement()
+
+	/**
+	 * Store the rendered statement as a file on the payee.
+	 *
+	 * @param array{payeeId: string, year: int, userId: string, variables: array<string, mixed>} $request What was rendered.
+	 * @param string                                                                              $content The rendered PDF.
+	 *
+	 * @return array{status: string, message: string, fileName: string}
+	 *
+	 * @throws \Throwable When the file service fails.
+	 */
+	private function storeOnPayee(array $request, string $content): array {
+		$fileName = sprintf('%s-%d-%s.pdf', self::DOCUMENT_TYPE, $request['year'], trim(strtolower((string)preg_replace('/[^A-Za-z0-9]+/', '-', $request['variables']['payee']['lastName'])), '-'));
 		$this->container->get('OCA\OpenRegister\Service\FileService')->addFile($request['payeeId'], $fileName, $content);
 
 		return ['status' => 'generated', 'message' => '', 'fileName' => $fileName];
-	}//end storeStatement()
+	}//end storeOnPayee()
 
 	/**
 	 * Whether the statement variables are absent or list no payments.
