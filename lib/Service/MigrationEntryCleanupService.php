@@ -219,6 +219,17 @@ class MigrationEntryCleanupService {
 			return false;
 		}
 
+		return $this->spanMatchesHours($row);
+	}//end isAggregate()
+
+	/**
+	 * Whether a row's start-to-end span equals its hours, within rounding.
+	 *
+	 * @param array<string, mixed> $row The migration row.
+	 *
+	 * @return bool True when the span is the stored hours.
+	 */
+	private function spanMatchesHours(array $row): bool {
 		$startedAt = strtotime((string)($row['startedAt'] ?? ''));
 		$endedAt = strtotime((string)($row['endedAt'] ?? ''));
 		if ($startedAt === false || $endedAt === false) {
@@ -228,7 +239,7 @@ class MigrationEntryCleanupService {
 		// The repair step wrote endedAt = startedAt + round(hours * 3600); the
 		// stored hours are rounded to two decimals, so allow that rounding.
 		return abs(($endedAt - $startedAt) - ((float)($row['hours'] ?? 0) * 3600)) <= 18;
-	}//end isAggregate()
+	}//end spanMatchesHours()
 
 	/**
 	 * Whether a row is booked to a day.

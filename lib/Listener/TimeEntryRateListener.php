@@ -74,13 +74,8 @@ class TimeEntryRateListener implements IEventListener {
 			return;
 		}
 
-		$creating = ($event instanceof \OCA\OpenRegister\Event\ObjectCreatingEvent);
-		if ($creating === false && ($event instanceof \OCA\OpenRegister\Event\ObjectUpdatingEvent) === false) {
-			return;
-		}
-
-		$entity = ($creating === true) ? $event->getObject() : $event->getNewObject();
-		if (strtolower($this->gateway->resolveSchemaSlug((string)$entity->getSchema())) !== TimeEntryStampListener::TIMEENTRY_SLUG) {
+		$entity = $this->timeEntryOf(event: $event);
+		if ($entity === null) {
 			return;
 		}
 
@@ -90,6 +85,27 @@ class TimeEntryRateListener implements IEventListener {
 			$event->setModifiedData(array_merge($stamped, $stamp));
 		}
 	}//end handle()
+
+	/**
+	 * The time entry a create or update is about to save, or null for anything else.
+	 *
+	 * @param Event $event The dispatched event.
+	 *
+	 * @return object|null The entry's ObjectEntity.
+	 */
+	private function timeEntryOf(Event $event): ?object {
+		$creating = ($event instanceof \OCA\OpenRegister\Event\ObjectCreatingEvent);
+		if ($creating === false && ($event instanceof \OCA\OpenRegister\Event\ObjectUpdatingEvent) === false) {
+			return null;
+		}
+
+		$entity = ($creating === true) ? $event->getObject() : $event->getNewObject();
+		if (strtolower($this->gateway->resolveSchemaSlug((string)$entity->getSchema())) !== TimeEntryStampListener::TIMEENTRY_SLUG) {
+			return null;
+		}
+
+		return $entity;
+	}//end timeEntryOf()
 
 	/**
 	 * The `hourlyRate` change for the entry as it will be saved, or null for none.
