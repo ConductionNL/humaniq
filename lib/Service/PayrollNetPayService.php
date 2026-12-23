@@ -190,20 +190,33 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 
 		$collected = $this->collectFor(run: $run, period: $period);
 		if ($collected['error'] !== null) {
-			$batch = $this->createBatch(
-				[
-					'payrollRunId' => $runId,
-					'period' => $period,
-					'status' => 'failed',
-					'errorMessage' => $collected['error'],
-				]
-			);
-
-			return $this->outcome($runId, 'failed', (string)$collected['error'], $batch);
+			return $this->collectionFailed(runId: $runId, period: $period, error: (string)$collected['error']);
 		}
 
 		return $this->createLocked(run: $run, collected: $collected + ['runId' => $runId]);
 	}//end processRun()
+
+	/**
+	 * Record a failed batch for a run whose payment lines could not be collected.
+	 *
+	 * @param string $runId  The PayrollRun id.
+	 * @param string $period The run period.
+	 * @param string $error  Why collection failed.
+	 *
+	 * @return array<string, mixed> The failed outcome.
+	 */
+	private function collectionFailed(string $runId, string $period, string $error): array {
+		$batch = $this->createBatch(
+			[
+				'payrollRunId' => $runId,
+				'period' => $period,
+				'status' => 'failed',
+				'errorMessage' => $error,
+			]
+		);
+
+		return $this->outcome($runId, 'failed', $error, $batch);
+	}//end collectionFailed()
 
 	/**
 	 * Collect the payment lines, or fail when the period is not a month.
@@ -404,26 +417,11 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 	public function collectLines(array $run): array {
 		$period = trim((string)($run['period'] ?? ''));
 
-		[$byId, $bySlug, $byNumber] = $this->employeeIndex();
-
-		$lines = [];
-		$errors = [];
-		$totalCents = 0;
-		$anyPayslips = false;
-
-		foreach ($this->payslipsForPeriod($period) as $payslip) {
-			$anyPayslips = true;
-			[$line, $error] = $this->lineForPayslip(payslip: $payslip, context: ['period' => $period, 'index' => [$byId, $bySlug, $byNumber]]);
-			if ($error !== null) {
-				$errors[] = $error;
-				continue;
-			}
-
-			if ($line !== null) {
-				$totalCents += (int)round($line['amount'] * 100);
-				$lines[] = $line;
-			}
-		}//end foreach
+		$collected = $this->payslipLines(period: $period);
+		$lines = $collected['lines'];
+		$errors = $collected['errors'];
+		$totalCents = $collected['totalCents'];
+		$anyPayslips = $collected['anyPayslips'];
 
 		if ($errors !== []) {
 			return $this->collectFailure(implode(' ', $errors));
@@ -445,6 +443,38 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 		];
 
 	}//end collectLines()
+
+	/**
+	 * Walk the period's payslips and gather their payment lines and errors.
+	 *
+	 * @param string $period The run period (YYYY-MM).
+	 *
+	 * @return array{lines: list<array<string, mixed>>, errors: list<string>, totalCents: int, anyPayslips: bool}
+	 */
+	private function payslipLines(string $period): array {
+		[$byId, $bySlug, $byNumber] = $this->employeeIndex();
+
+		$lines = [];
+		$errors = [];
+		$totalCents = 0;
+		$anyPayslips = false;
+
+		foreach ($this->payslipsForPeriod($period) as $payslip) {
+			$anyPayslips = true;
+			[$line, $error] = $this->lineForPayslip(payslip: $payslip, context: ['period' => $period, 'index' => [$byId, $bySlug, $byNumber]]);
+			if ($error !== null) {
+				$errors[] = $error;
+				continue;
+			}
+
+			if ($line !== null) {
+				$totalCents += (int)round($line['amount'] * 100);
+				$lines[] = $line;
+			}
+		}//end foreach
+
+		return ['lines' => $lines, 'errors' => $errors, 'totalCents' => $totalCents, 'anyPayslips' => $anyPayslips];
+	}//end payslipLines()
 
 	/**
 	 * The payment line of one payslip, an error message, or neither when the
