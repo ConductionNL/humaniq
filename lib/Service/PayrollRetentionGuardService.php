@@ -466,12 +466,9 @@ class PayrollRetentionGuardService {
 			$payload = [];
 		}
 
-		$retainedUntil = trim((string)($payload['retainedUntil'] ?? ''));
-		if ($retainedUntil !== '') {
-			$timestamp = strtotime($retainedUntil);
-			if ($timestamp !== false) {
-				return [(new DateTimeImmutable())->setTimestamp($timestamp), 'retainedUntil'];
-			}
+		$ceiling = $this->ceilingFrom(source: $payload, key: 'retainedUntil', label: 'retainedUntil');
+		if ($ceiling !== null) {
+			return $ceiling;
 		}
 
 		try {
@@ -480,16 +477,29 @@ class PayrollRetentionGuardService {
 			$retention = [];
 		}
 
-		$archiefactiedatum = trim((string)($retention['archiefactiedatum'] ?? ''));
-		if ($archiefactiedatum !== '') {
-			$timestamp = strtotime($archiefactiedatum);
-			if ($timestamp !== false) {
-				return [(new DateTimeImmutable())->setTimestamp($timestamp), 'retention.archiefactiedatum'];
-			}
+		$ceiling = $this->ceilingFrom(source: $retention, key: 'archiefactiedatum', label: 'retention.archiefactiedatum');
+
+		return ($ceiling ?? [null, null]);
+	}//end resolveCeiling()
+
+	/**
+	 * A ceiling date from one date-valued key, when it holds a parseable date.
+	 *
+	 * @param array<string, mixed> $source The payload or retention block.
+	 * @param string               $key    The key holding the date.
+	 * @param string               $label  The name reported for this source.
+	 *
+	 * @return array{0: DateTimeImmutable, 1: string}|null Null when the key is empty or unparseable.
+	 */
+	private function ceilingFrom(array $source, string $key, string $label): ?array {
+		$value = trim((string)($source[$key] ?? ''));
+		$timestamp = ($value === '') ? false : strtotime($value);
+		if ($timestamp === false) {
+			return null;
 		}
 
-		return [null, null];
-	}//end resolveCeiling()
+		return [(new DateTimeImmutable())->setTimestamp($timestamp), $label];
+	}//end ceilingFrom()
 
 	/**
 	 * Persist a mutated (held) entity via `MagicMapper::update()` -- shared
