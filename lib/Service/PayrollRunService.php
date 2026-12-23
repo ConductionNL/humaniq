@@ -358,7 +358,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 
 		$refusal = $this->periodRefusal(period: $period, administrationId: $administrationId);
 		if ($refusal !== null) {
-			return $this->outcome('', $period, $administrationId, 'failed', $refusal);
+			return $this->outcome(['period' => $period, 'administrationId' => $administrationId], 'failed', $refusal);
 		}
 
 		$outsourced = $this->bureauRefusal(runId: '', period: $period, administrationId: $administrationId);
@@ -402,7 +402,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 			);
 		} catch (\Throwable $e) {
 			$this->logger->error('PayrollRunService: kon PayrollRun niet aanmaken: ' . $e->getMessage());
-			return $this->outcome('', $period, $administrationId, 'failed', 'Aanmaken van de loonrun is mislukt: ' . $e->getMessage());
+			return $this->outcome(['period' => $period, 'administrationId' => $administrationId], 'failed', 'Aanmaken van de loonrun is mislukt: ' . $e->getMessage());
 		}
 
 		return $this->generate($created);
@@ -427,7 +427,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 			return $this->generate($existing);
 		}
 
-		return $this->outcome($this->idOf($existing), $request['period'], $request['administrationId'], $refusal[0], $refusal[1]);
+		return $this->outcome(['runId' => $this->idOf($existing), 'period' => $request['period'], 'administrationId' => $request['administrationId']], $refusal[0], $refusal[1]);
 	}//end existingRunOutcome()
 
 	/**
@@ -451,7 +451,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 		}
 
 		if ($run === null) {
-			return $this->outcome($runId, '', '', 'failed', 'Loonrun niet gevonden.');
+			return $this->outcome(['runId' => $runId], 'failed', 'Loonrun niet gevonden.');
 		}
 
 		$outsourced = $this->bureauRefusal(runId: $runId, period: (string)($run['period'] ?? ''), administrationId: (string)($run['administrationId'] ?? ''));
@@ -461,13 +461,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 
 		$status = (string)($run['status'] ?? '');
 		if ($status !== 'draft') {
-			return $this->outcome(
-				$runId,
-				(string)($run['period'] ?? ''),
-				(string)($run['administrationId'] ?? ''),
-				'refused-not-draft',
-				'Loonrun heeft status "' . $status . '" — alleen concept-runs kunnen herberekend worden.'
-			);
+			return $this->outcome(['runId' => $runId, 'period' => (string)($run['period'] ?? ''), 'administrationId' => (string)($run['administrationId'] ?? '')], 'refused-not-draft', 'Loonrun heeft status "' . $status . '" — alleen concept-runs kunnen herberekend worden.');
 		}
 
 		return $this->generate($run);
@@ -556,7 +550,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 			$state['pack'] = $this->packs->resolve($state['jurisdiction'], $state['period']);
 			$state['tables'] = TaxTables::load($state['pack']->tablesId());
 		} catch (\Throwable $e) {
-			return ['failed' => $this->outcome($state['runId'], $state['period'], $state['administrationId'], 'failed', 'Geen jurisdictiepack of belastingtabellen voor ' . $state['jurisdiction'] . ' ' . $state['period'] . ': ' . $e->getMessage())];
+			return ['failed' => $this->outcome($state, 'failed', 'Geen jurisdictiepack of belastingtabellen voor ' . $state['jurisdiction'] . ' ' . $state['period'] . ': ' . $e->getMessage())];
 		}
 
 		return $this->withRunInputs($state);
@@ -1104,7 +1098,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 			unset($state['existing'][$slip['employeeId']]);
 		} catch (\Throwable $e) {
 			$this->logger->error('PayrollRunService: kon loonstrook niet opslaan voor ' . $slip['label'] . ': ' . $e->getMessage());
-			return $this->outcome($state['runId'], $state['period'], $state['administrationId'], 'failed', 'Opslaan van de loonstrook voor ' . $slip['label'] . ' is mislukt: ' . $e->getMessage());
+			return $this->outcome($state, 'failed', 'Opslaan van de loonstrook voor ' . $slip['label'] . ' is mislukt: ' . $e->getMessage());
 		}
 
 		$slip['payslipId'] = $this->idOf($saved);
@@ -1350,7 +1344,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 			);
 		} catch (\Throwable $e) {
 			$this->logger->error('PayrollRunService: kon PayrollRun-totalen niet opslaan: ' . $e->getMessage());
-			return $this->outcome($state['runId'], $state['period'], $state['administrationId'], 'failed', 'Opslaan van de loonrun-totalen is mislukt: ' . $e->getMessage());
+			return $this->outcome($state, 'failed', 'Opslaan van de loonrun-totalen is mislukt: ' . $e->getMessage());
 		}
 
 		return null;
@@ -1365,7 +1359,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 */
 	private function calculatedOutcome(array $state): array {
 		$runId = $state['runId'];
-		$outcome = $this->outcome($runId, $state['period'], $state['administrationId'], 'calculated', sprintf('%d loonstro(o)k(en) berekend, %d overgeslagen.', count($state['computed']), count($state['skipped'])));
+		$outcome = $this->outcome(['runId' => $runId, 'period' => $state['period'], 'administrationId' => $state['administrationId']], 'calculated', sprintf('%d loonstro(o)k(en) berekend, %d overgeslagen.', count($state['computed']), count($state['skipped'])));
 		$outcome['computed'] = $state['computed'];
 		$outcome['skipped'] = $state['skipped'];
 		if ($state['heldPayouts'] !== []) {
@@ -1531,13 +1525,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 			}
 
 			$bureau = trim((string)($administration['payrollBureauName'] ?? ''));
-			return $this->outcome(
-				$runId,
-				$period,
-				$administrationId,
-				'refused-external-bureau',
-				'De salarisverwerking van deze administratie ligt bij een extern bureau' . ($bureau === '' ? '' : ' (' . $bureau . ')') . '; humaniq berekent hier geen loonrun. Stuur de mutaties via een overdracht.'
-			);
+			return $this->outcome(['runId' => $runId, 'period' => $period, 'administrationId' => $administrationId], 'refused-external-bureau', 'De salarisverwerking van deze administratie ligt bij een extern bureau' . ($bureau === '' ? '' : ' (' . $bureau . ')') . '; humaniq berekent hier geen loonrun. Stuur de mutaties via een overdracht.');
 		}
 
 		return null;
@@ -2505,7 +2493,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 			unset($state['existingBenefits'][$slip['entitlementId']]);
 		} catch (\Throwable $e) {
 			$this->logger->error('PayrollRunService: kon uitkeringsstrook niet opslaan voor ' . $slip['label'] . ': ' . $e->getMessage());
-			return $this->outcome($state['runId'], $state['period'], $state['administrationId'], 'failed', 'Opslaan van de uitkeringsstrook voor ' . $slip['label'] . ' is mislukt: ' . $e->getMessage());
+			return $this->outcome($state, 'failed', 'Opslaan van de uitkeringsstrook voor ' . $slip['label'] . ' is mislukt: ' . $e->getMessage());
 		}
 
 		$slip['payslipId'] = $this->idOf($saved);
@@ -3399,19 +3387,18 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	/**
 	 * Build the base outcome array.
 	 *
-	 * @param string $runId The PayrollRun id ('' when unknown).
-	 * @param string $period The wage period.
-	 * @param string $administrationId The administration.
-	 * @param string $status Outcome status (calculated/exists/refused-not-draft/failed).
-	 * @param string $message Human-readable outcome message.
+	 * @param array<string, mixed> $run     The run's runId ('' or absent when unknown), period and administrationId.
+	 * @param string               $status  Outcome status (calculated/exists/refused-not-draft/failed).
+	 * @param string               $message Human-readable outcome message.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function outcome(string $runId, string $period, string $administrationId, string $status, string $message): array {
+	private function outcome(array $run, string $status, string $message): array {
+		$runId = (string)($run['runId'] ?? '');
 		return [
 			'runId' => ($runId === '' ? null : $runId),
-			'period' => $period,
-			'administrationId' => $administrationId,
+			'period' => (string)($run['period'] ?? ''),
+			'administrationId' => (string)($run['administrationId'] ?? ''),
 			'status' => $status,
 			'message' => $message,
 			'computed' => [],
