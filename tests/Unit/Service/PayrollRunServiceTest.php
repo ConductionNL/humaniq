@@ -2231,14 +2231,14 @@ class PayrollRunServiceTest extends TestCase {
 		$seen = [];
 		$hoursPay = $this->createMock(HoursPayService::class);
 		$hoursPay->method('timesheetsToPay')->willReturnCallback(
-			static function (array $timesheets, string $employeeId, string $period, string $runId, array $runsById) use (&$seen): array {
-				$seen['toPay'] = compact('timesheets', 'employeeId', 'period', 'runId', 'runsById');
+			static function (array $timesheets, string $employeeId, array $run, array $runsById) use (&$seen): array {
+				$seen['toPay'] = ['timesheets' => $timesheets, 'employeeId' => $employeeId, 'period' => $run['period'], 'runId' => $run['runId'], 'runsById' => $runsById];
 				return $timesheets;
 			}
 		);
 		$hoursPay->expects($this->once())->method('payFor')->willReturnCallback(
-			static function (array $employee, array $contract, array $timesheets, array $entries, ?array $nonWorkingDates) use (&$seen): array {
-				$seen['payFor'] = compact('timesheets', 'entries', 'nonWorkingDates');
+			static function (array $employee, array $work) use (&$seen): array {
+				$seen['payFor'] = $work;
 				return ['hourlyCents' => 204800, 'overtimeCents' => 0, 'hoursPaid' => 128.0, 'overtimeHours' => 0.0, 'hourlyRate' => 16.0, 'surchargeUnresolved' => false, 'timesheetIds' => ['ts-1'], 'timeCredits' => []];
 			}
 		);
