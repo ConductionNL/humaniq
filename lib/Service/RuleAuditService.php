@@ -645,37 +645,32 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 * @spec openspec/specs/30-procent-regeling/spec.md#REQ-30P-004
 	 */
 	private function buildPayrollContext(): array {
-		$runsById = [];
-		foreach ($this->loadAll('PayrollRun') as $run) {
-			$id = (string)($run['id'] ?? $run['@self']['id'] ?? '');
-			if ($id !== '') {
-				$runsById[$id] = $run;
-			}
-		}
-
-		$loonbeslagenById = [];
-		foreach ($this->loadAll('Loonbeslag') as $loonbeslag) {
-			$id = (string)($loonbeslag['id'] ?? $loonbeslag['@self']['id'] ?? '');
-			if ($id !== '') {
-				$loonbeslagenById[$id] = $loonbeslag;
-			}
-		}
-
-		$employeesById = [];
-		foreach ($this->loadAll('Employee') as $employee) {
-			$id = (string)($employee['id'] ?? $employee['@self']['id'] ?? '');
-			if ($id !== '') {
-				$employeesById[$id] = $employee;
-			}
-		}
-
 		return [
-			'runsById' => $runsById,
-			'loonbeslagenById' => $loonbeslagenById,
-			'employeesById' => $employeesById,
+			'runsById' => $this->indexById('PayrollRun'),
+			'loonbeslagenById' => $this->indexById('Loonbeslag'),
+			'employeesById' => $this->indexById('Employee'),
 		];
 
 	}//end buildPayrollContext()
+
+	/**
+	 * Every object of a schema, keyed by its id; objects without an id are left out.
+	 *
+	 * @param string $schema The schema name.
+	 *
+	 * @return array<string, array<string, mixed>> The objects by id.
+	 */
+	private function indexById(string $schema): array {
+		$byId = [];
+		foreach ($this->loadAll($schema) as $row) {
+			$id = (string)($row['id'] ?? $row['@self']['id'] ?? '');
+			if ($id !== '') {
+				$byId[$id] = $row;
+			}
+		}
+
+		return $byId;
+	}//end indexById()
 
 	/**
 	 * Build the CAO cross-object context consumed by NlCaoChecks
@@ -1325,24 +1320,12 @@ class RuleAuditService implements RuleAuditServiceInterface {
 				continue;
 			}
 
-			$documentType = (string)($document['documentType'] ?? '');
-
-			if ($documentType === 'arbeidsovereenkomst') {
-				$contractId = trim((string)($document['contractId'] ?? ''));
-				if ($contractId !== '') {
-					$byContract[$contractId] = true;
-				}
-
-				continue;
-			}
-
-			if ($documentType === 'loonstrook') {
-				$payslipId = trim((string)($document['payslipId'] ?? ''));
-				if ($payslipId !== '') {
-					$byPayslip[$payslipId] = true;
-				}
-			}
-		}//end foreach
+			match ((string)($document['documentType'] ?? '')) {
+				'arbeidsovereenkomst' => self::flag(map: $byContract, id: (string)($document['contractId'] ?? '')),
+				'loonstrook' => self::flag(map: $byPayslip, id: (string)($document['payslipId'] ?? '')),
+				default => null,
+			};
+		}
 
 		return [
 			'generatedArbeidsovereenkomstByContract' => $byContract,
@@ -1350,6 +1333,21 @@ class RuleAuditService implements RuleAuditServiceInterface {
 		];
 
 	}//end buildDocumentsContext()
+
+	/**
+	 * Mark an id as present in a lookup map; a blank id is ignored.
+	 *
+	 * @param array<string, bool> $map The lookup map.
+	 * @param string              $id  The id.
+	 *
+	 * @return void
+	 */
+	private static function flag(array &$map, string $id): void {
+		$id = trim($id);
+		if ($id !== '') {
+			$map[$id] = true;
+		}
+	}//end flag()
 
 	/**
 	 * Build the full-list per-employee EmploymentContract index consumed by
