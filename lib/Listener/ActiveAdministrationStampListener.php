@@ -90,7 +90,7 @@ class ActiveAdministrationStampListener implements IEventListener {
 	 */
 	#[Override]
 	public function handle(Event $event): void {
-		if ($this->isStampable(event: $event) === false) {
+		if (($event instanceof ObjectCreatingEvent) === false || $this->isUserWrite() === false) {
 			return;
 		}
 
@@ -111,17 +111,14 @@ class ActiveAdministrationStampListener implements IEventListener {
 	}//end handle()
 
 	/**
-	 * Whether the event is a user-driven create the listener may stamp.
-	 *
-	 * @param Event $event The event.
+	 * Whether the write is user-driven: neither internal nor a shipped import.
 	 *
 	 * @return bool
 	 */
-	private function isStampable(Event $event): bool {
-		return ($event instanceof ObjectCreatingEvent) === true
-			&& $this->marker->isInternal() === false
+	private function isUserWrite(): bool {
+		return $this->marker->isInternal() === false
 			&& $this->marker->isShippedImport() === false;
-	}//end isStampable()
+	}//end isUserWrite()
 
 	/**
 	 * The active administratie id for a record of humaniq's own register.
