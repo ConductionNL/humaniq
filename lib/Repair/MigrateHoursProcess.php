@@ -164,19 +164,7 @@ class MigrateHoursProcess implements IRepairStep {
 		try {
 			$summary = $this->runner()->runAsActingUser(fn (): array => $this->migrate());
 		} catch (\Throwable $e) {
-			if ($this->runner()->deferIfMaintenanceDenied($e, 'OCA\Humaniq\BackgroundJob\CompleteHoursMigrationJob') === true) {
-				$message = 'humaniq: hours-process migration deferred to a background job '
-					. '(object folders are unreachable while maintenance mode is on).';
-				$output->info($message);
-				$this->logger->info($message);
-				return;
-			}
-
-			$this->logger->warning(
-				'humaniq: hours-process migration failed',
-				['exception' => $e->getMessage()]
-			);
-			$output->warning('humaniq: hours-process migration failed: ' . $e->getMessage());
+			$this->reportFailure(error: $e, output: $output);
 			return;
 		}
 
@@ -189,6 +177,30 @@ class MigrateHoursProcess implements IRepairStep {
 		$output->info($line);
 		$this->logger->info($line);
 	}//end run()
+
+	/**
+	 * Report a failed migration: deferred to a job in maintenance mode, else a warning.
+	 *
+	 * @param \Throwable $error  The failure.
+	 * @param IOutput    $output The repair output.
+	 *
+	 * @return void
+	 */
+	private function reportFailure(\Throwable $error, IOutput $output): void {
+		if ($this->runner()->deferIfMaintenanceDenied($error, 'OCA\Humaniq\BackgroundJob\CompleteHoursMigrationJob') === true) {
+			$message = 'humaniq: hours-process migration deferred to a background job '
+				. '(object folders are unreachable while maintenance mode is on).';
+			$output->info($message);
+			$this->logger->info($message);
+			return;
+		}
+
+		$this->logger->warning(
+			'humaniq: hours-process migration failed',
+			['exception' => $error->getMessage()]
+		);
+		$output->warning('humaniq: hours-process migration failed: ' . $error->getMessage());
+	}//end reportFailure()
 
 	/**
 	 * Run the full migration pass for the background-job completion vehicle.

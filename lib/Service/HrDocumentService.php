@@ -786,6 +786,18 @@ class HrDocumentService implements HrDocumentServiceInterface {
 			return $this->failGeneration($doc, 'Opslaan van het gegenereerde bestand is mislukt: ' . $e->getMessage());
 		}
 
+		return $this->markGenerated($doc, $filePath);
+	}//end renderAndStore()
+
+	/**
+	 * Mark a GeneratedDocument as generated with its stored file path.
+	 *
+	 * @param array<string, mixed> $doc      The GeneratedDocument.
+	 * @param string               $filePath The stored file path.
+	 *
+	 * @return array{status: string, message: string, document: array<string, mixed>|null}
+	 */
+	private function markGenerated(array $doc, string $filePath): array {
 		$doc = $this->saveGeneratedDocument(
 			$doc,
 			[
@@ -797,7 +809,7 @@ class HrDocumentService implements HrDocumentServiceInterface {
 		);
 
 		return ['status' => 'generated', 'message' => 'Document gegenereerd en opgeslagen.', 'document' => $doc];
-	}//end renderAndStore()
+	}//end markGenerated()
 
 	/**
 	 * Attach the rendered content to the document and return its path.
