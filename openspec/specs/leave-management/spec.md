@@ -44,6 +44,7 @@ of scope.
 - **WHEN** the `LeaveApproval` page loads
 - **THEN** only the `submitted` request is listed, oldest submission first
 
+
 ### Requirement: `LeaveRequestDetail` SHALL drive the EXISTING lifecycle — no new or altered transitions (REQ-LVM-002)
 
 `LeaveRequestDetail` SHALL drive the existing lifecycle and SHALL NOT add or alter transitions.
@@ -54,6 +55,7 @@ of scope.
 - **GIVEN** a LeaveRequest in status `draft` opened on `LeaveRequestDetail`
 - **WHEN** the user executes Submit
 - **THEN** the page reflects status `submitted` and offers Approve and Reject
+
 
 #### Scenario: No invented edges
 @e2e exclude covered by tests/Unit/Manifest/LifecycleActionsDeclaredEdgesTest.php::testReviewAndLeavePagesMatchTheirLifecycleExactly and ::testNoPageOffersAnUndeclaredEdge (phpunit): manifest against register declaration, no browser needed

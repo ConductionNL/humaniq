@@ -146,6 +146,7 @@ New org pages SHALL surface the hierarchy and placements under Personeel.
 - **WHEN** the page renders
 - **THEN** the Child units list shows Consultancy and Backoffice, each row navigating to that unit's detail page
 
+
 ### Requirement: `EmployeeDetail` SHALL list the employee's assignments (REQ-ORG-007)
 
 `EmployeeDetail` SHALL list the employee's assignments.
@@ -156,6 +157,7 @@ The `EmployeeDetail` page gains an "Assignments" `object-list` widget (`register
 - **GIVEN** the seeded `employee-jansen` opened on `EmployeeDetail`
 - **WHEN** the page renders
 - **THEN** the Assignments list shows the Consultancy placement with its role and start date
+
 
 ### Requirement: Seed data SHALL provide the example hierarchy and one deliberately inconsistent placement (REQ-ORG-008)
 

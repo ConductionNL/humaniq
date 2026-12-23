@@ -113,6 +113,7 @@ bespoke Vue view or PHP status-writing SHALL implement these state changes.
 - **WHEN** `reject` is executed
 - **THEN** the status returns to `draft` and the proposal may be corrected and re-proposed
 
+
 ### Requirement: The approve transition SHALL enforce separation of duties and the salary rule's approver role (REQ-COMP-004)
 
 The `approve` transition SHALL declare `requires: "OCA\\Humaniq\\Lifecycle\\CompApproverRoleGuard"`. The

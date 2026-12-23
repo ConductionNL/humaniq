@@ -35,6 +35,7 @@ An Interview SHALL be a scheduling record tied to exactly one Application.
 - **WHEN** the available lifecycle transitions are inspected
 - **THEN** only `voltooien` and `annuleren` are available, both terminal, and no other status edge exists
 
+
 ### Requirement: A configured shared calendar SHALL be the sync target, resolved duck-typed (REQ-INTV-002)
 
 A configured shared calendar SHALL be the sync target, resolved duck-typed.

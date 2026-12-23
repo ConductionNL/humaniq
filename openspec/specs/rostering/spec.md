@@ -50,6 +50,7 @@ carries no dated instance data.
 - **THEN** the single `Shift` object supplies the times and break for every assignment that
   references it, without duplicating shift data on each assignment
 
+
 #### Scenario: A night shift is expressed by endTime not after startTime
 - **GIVEN** a `Shift` with startTime 22:00 and endTime 06:00
 - **WHEN** the shift is interpreted
@@ -77,6 +78,7 @@ carries no hours of its own.
 - **THEN** it exposes exactly those two transitions and no approval or other edge the backend does
   not model
 
+
 ### Requirement: A RosterAssignment SHALL assign an employee to a shift on a date with projected planned-clock fields (REQ-ROST-003)
 
 The system SHALL provide a `RosterAssignment` schema in register `hrmq` with `rosterId`
@@ -100,6 +102,7 @@ assignment SHALL carry no approval status of its own.
 - **WHEN** the underlying `Shift` template is later edited
 - **THEN** the existing assignment's `plannedStart`/`plannedEnd`/`plannedBreakMinutes` are unchanged
   until the assignment itself is re-written
+
 
 ### Requirement: The roster ATW cross-check SHALL reuse the three existing ATW corpus rules (REQ-ROST-004)
 

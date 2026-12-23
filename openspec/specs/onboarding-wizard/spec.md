@@ -140,6 +140,7 @@ New auto-discovered provider `lib/Standards/Checks/NlOnboardingChecks.php` (impl
 - **WHEN** the user executes Contract bevestigen
 - **THEN** the page reflects status `contract_getekend` and offers Gegevens valideren
 
+
 #### Scenario: Menu group tuple matches the coordination pin
 - **WHEN** the merged manifest menu is inspected
 - **THEN** exactly one group with id `OnboardingAtsGroup` exists, with label `Onboarding & ATS`, icon `AccountPlus`, order `106`

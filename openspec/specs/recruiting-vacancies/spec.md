@@ -72,6 +72,7 @@ The manifest SHALL add, under the group: `Vacancies` (index over `Vacancy`, rout
 - **WHEN** the user executes Publiceren
 - **THEN** the page reflects status `gepubliceerd` and offers Sluiten
 
+
 #### Scenario: No invented edges
 - **WHEN** the manifest's `lifecycleActions.transitions` for `VacancyDetail` are compared to the `x-openregister-lifecycle` in `lib/Settings/register.d/hr-ats.json`
 - **THEN** they match action-for-action (`publiceren`/`sluiten`, same from/to) with no additional action

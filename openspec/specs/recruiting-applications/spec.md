@@ -38,6 +38,7 @@ automatic deletion job are explicitly out of scope.
 - **WHEN** `screenen`, `uitnodigen`, `aanbieden` and `aannemen` are executed in order via the OpenRegister lifecycle endpoint
 - **THEN** the object's `status` is `aangenomen` and no further transition is offered (terminal)
 
+
 #### Scenario: Rejection stamps the retention clock
 @e2e exclude covered by tests/Unit/Settings/ApplicationLifecycleDeclarationTest.php::testRejectionFromScreeningStampsTheRetentionClock (phpunit): the afwijzen edge, the persisted dates and the 28-day derivation check, asserted without a browser
 - **GIVEN** an Application in status `screening` with `talentPoolOptIn: false`
@@ -48,6 +49,7 @@ automatic deletion job are explicitly out of scope.
 - **GIVEN** an Application in status `nieuw`
 - **WHEN** the `aannemen` action is attempted
 - **THEN** OpenRegister rejects the transition (`aannemen` is only declared from `aanbod`)
+
 
 #### Scenario: No separate Candidate entity
 - **WHEN** the schemas of the hrmq register fragments in `lib/Settings/register.d/` are enumerated
@@ -115,6 +117,7 @@ Each predicate is side-effect free and keyed by its corpus rule id.
 - **GIVEN** an Application in status `nieuw` opened on `ApplicationDetail`
 - **WHEN** the user executes Screenen
 - **THEN** the page reflects status `screening` and offers Uitnodigen and Afwijzen
+
 
 #### Scenario: No invented edges
 - **WHEN** the manifest's `lifecycleActions.transitions` for `ApplicationDetail` are compared to the `x-openregister-lifecycle` in `lib/Settings/register.d/hr-ats.json`

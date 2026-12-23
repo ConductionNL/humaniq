@@ -105,6 +105,7 @@ whenever `manifest.runtime.user.administrationMode` is not `standard`. `Medewerk
 - **THEN** every menu entry present before this change still renders — no regression for the existing
   multi-employee fixtures
 
+
 ### Requirement: Payroll-run generation surfaces SHALL additionally hide under eenmanszaak_no_payroll mode only (REQ-SPM-004)
 
 `src/manifest.json` SHALL carry a `visibleIf` condition hiding the whole `PayrollGroup` and

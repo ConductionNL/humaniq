@@ -233,6 +233,7 @@ Rows: `plt-template-store` (humaniq matrix). Board: `humaniq/HuSetUp`, step Sjab
 - **WHEN** the wizard reads the setup status again
 - **THEN** the step reads done and the wizard does not reopen over the app
 
+
 ### Requirement: The page carries the setup status for an administrator (REQ-FTS-012)
 
 The app page SHALL carry, for an administrator, the same document `GET /api/setup/status` answers,

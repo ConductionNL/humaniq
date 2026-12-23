@@ -49,6 +49,7 @@ new objective (the `ReviewCycle` no-resurrection precedent).
 - **THEN** the status is `afgesloten`, `afgesloten` has no outgoing transition, and the scored
   `uitkomst` (e.g. `behaald`) is recorded in its own field independent of `status`
 
+
 #### Scenario: An objective can run without a review cycle
 - **GIVEN** an `Objective` with `cycleId` null and `period` set to `2026-Q1`
 - **WHEN** it is created
@@ -141,6 +142,7 @@ child) with a `data` widget and a `related` widget resolving `objectiveId`; and 
 - **THEN** the "Key results" list shows both KeyResults with their current/target/progress and the
   `lifecycleActions` offer exactly `activeren` (and, once `actief`, `afsluiten`)
 
+
 #### Scenario: The review cycle lists its tied OKRs
 - **GIVEN** an `Objective` whose `cycleId` is an open `ReviewCycle`
 - **WHEN** `ReviewCycleDetail` for that cycle is opened
@@ -160,6 +162,7 @@ mijn-hr precedent — and `deepLinks` for `Objective` (`/apps/humaniq/objectives
 - **GIVEN** two objectives whose `userId` values are different NC user ids
 - **WHEN** an employee opens `MijnDoelen`
 - **THEN** only the objective whose `userId` matches the `@me` token is listed
+
 
 #### Scenario: An objective is deep-linkable
 - **GIVEN** an `Objective` with a known uuid

@@ -42,6 +42,7 @@ fields per the process-field requirement below — never hand-entered data.
 - WHEN the `approve` transition is attempted (which requires state `submitted`)
 - THEN the lifecycle MUST refuse the transition and leave the state unchanged
 
+
 ### Requirement: Separation of duties on approval
 
 The system SHALL prevent an employee from approving or rejecting their own timesheet. The
@@ -104,6 +105,7 @@ change's design.md Decision 8.
 - AND MUST render the list generically from the `Timesheet` schema without a bespoke component
 - AND opening a row MUST land on `TimesheetDetail`, where the allowed transitions render as
   lifecycle actions
+
 
 #### Scenario: Humaniq is reachable from the app menu
 

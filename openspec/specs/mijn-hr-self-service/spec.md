@@ -121,11 +121,13 @@ conditions for the personal surface (see `hrmq-personal-dashboard` REQ-PDB-003).
 - **WHEN** the app shell renders the manifest menu
 - **THEN** Dashboard is the first entry and Mijn HR the second, before all pre-existing groups
 
+
 #### Scenario: Mijn HR is a routed group, not a bare parent
 
 - **WHEN** the app shell renders the manifest menu
 - **THEN** the `Mijn HR` entry navigates to `/mijn` on title click and still exposes its
   children under the collapse chevron
+
 
 ### Requirement: The four Mijn pages SHALL list only the current user's records via an `@me` base filter (REQ-MHS-004)
 
@@ -161,6 +163,7 @@ authored in their manifest fragments.
 - **WHEN** the `admin` user opens `MijnUren`
 - **THEN** exactly Jansen's time entries are listed
 
+
 #### Scenario: Booking hours needs no identity fields
 @e2e exclude covered by TimeEntryStampListenerTest::testSelfServiceCreateStampsEverything (a form-shaped entry is stamped with employeeId employee-jansen, userId admin and administrationId ADM-001) (phpunit)
 
@@ -172,6 +175,7 @@ authored in their manifest fragments.
 
 - **WHEN** the `admin` user opens `MijnLoonstroken`
 - **THEN** their payslip rows render read-only — no Add button and no edit/delete row actions
+
 
 #### Scenario: Manifest stays valid
 
