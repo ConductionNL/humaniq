@@ -107,7 +107,6 @@ whenever `manifest.runtime.user.administrationMode` is not `standard`. `Medewerk
 - **THEN** every menu entry present before this change still renders — no regression for the existing
   multi-employee fixtures
 
-@e2e exclude covered by tests/Unit/Manifest/MenuModeVisibilityTest.php::testStandardModeSeesEveryMultiPersonEntry (phpunit): asserted from the declaration or the service, no browser needed
 
 ### Requirement: Payroll-run generation surfaces SHALL additionally hide under eenmanszaak_no_payroll mode only (REQ-SPM-004)
 

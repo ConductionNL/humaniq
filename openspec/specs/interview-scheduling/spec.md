@@ -35,7 +35,6 @@ An Interview SHALL be a scheduling record tied to exactly one Application.
 - **WHEN** the available lifecycle transitions are inspected
 - **THEN** only `voltooien` and `annuleren` are available, both terminal, and no other status edge exists
 
-@e2e exclude covered by tests/Unit/Settings/InterviewDeclarationTest.php::testTheLifecycleExposesExactlyTwoTerminalTransitions (phpunit): a declaration or calendar sync rule with no screen of its own
 
 ### Requirement: A configured shared calendar SHALL be the sync target, resolved duck-typed (REQ-INTV-002)
 

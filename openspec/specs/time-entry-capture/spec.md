@@ -62,7 +62,6 @@ migration, and both shapes answer "which day?" identically for the timesheet gra
 cost-centre lookup.
 
 #### Scenario: A worker logs and submits hours for approval
-@e2e exclude covered by TimeEntryStampListenerTest::testSelfServiceCreateStampsEverything (hours 8.0) and ::testAClockedBookingIsStampedWithItsDay (date 2026-05-04) (phpunit)
 
 - **GIVEN** an employee with a linked Nextcloud account
 - **WHEN** they book a TimeEntry with `startedAt` 2026-05-04T09:00Z, `endedAt` 2026-05-04T17:30Z
@@ -71,7 +70,6 @@ cost-centre lookup.
   2026-05-04
 
 #### Scenario: A manager may not approve their own hours
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Lifecycle/NoSelfApprovalGuardTest.php (testDeniesWhenTheClaimantsAccountIsTheActingUser) (phpunit)
 
 - **GIVEN** a submitted Timesheet whose `employeeId` resolves to the acting user
 - **WHEN** the acting user attempts the `approve` transition
@@ -79,7 +77,6 @@ cost-centre lookup.
   contract)
 
 #### Scenario: An impossible time span is refused
-@e2e exclude covered by TimeEntryStampListenerTest::testImpossibleSpansAreRefused (the creating event is stopped with a structured message, so nothing is persisted) (phpunit)
 
 - **WHEN** a TimeEntry is written whose `endedAt` is not after its `startedAt`
 - **THEN** the write is refused with a structured 422 and no object is persisted
@@ -201,7 +198,6 @@ to them is inert and overwritten by the recompute.
 
 #### Scenario: Booking updates the running total before submission
 
-@e2e exclude covered by TimesheetAggregationServiceTest::testRecomputePersistsOnceAndIsIdempotent (an 8-hour and a 4-hour entry persist hours 12.0 and entryCount 2 on a draft timesheet whose status stays draft) (phpunit)
 - **GIVEN** a draft Timesheet with one 8-hour entry
 - **WHEN** the employee books a second 4-hour entry in the same period
 - **THEN** the timesheet lists `hours` 12.00 and `entryCount` 2 without any submit having
@@ -214,7 +210,6 @@ to them is inert and overwritten by the recompute.
 - **THEN** the transition is refused with a message that there are no hours to submit
 - **AND** the timesheet remains in `draft`
 
-@e2e exclude covered by tests/Unit/Lifecycle/TimesheetNotEmptyGuardTest.php::testDeniesEmptyTimesheet (phpunit): a lifecycle guard asserted without a browser
 
 ### Requirement: Entries of a submitted or approved timesheet are immutable (REQ-TEC-005)
 
@@ -225,7 +220,6 @@ humaniq's own migration and aggregation writes are exempt via an internal-writer
 request-scoped, never global.
 
 #### Scenario: A booking cannot be edited after submission
-@e2e exclude covered by TimeEntryStampListenerTest::testASubmittedBookingIsLockedUntilTheTimesheetIsReopened (phpunit)
 
 - **GIVEN** a Timesheet in state `submitted` with an attached entry
 - **WHEN** the employee attempts to edit that entry's hours
