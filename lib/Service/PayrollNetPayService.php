@@ -215,7 +215,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 			]
 		);
 
-		return $this->outcome($runId, 'failed', $error, $batch);
+		return $this->batched($this->outcome($runId, 'failed', $error), $batch);
 	}//end collectionFailed()
 
 	/**
@@ -270,7 +270,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 		);
 
 		$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'unavailable', message: 'Shillinq is not installed, or its payment runs cannot be reached.');
-		return $this->outcome($runId, 'skipped-no-shillinq', (string)($batch['errorMessage'] ?? ''), $batch);
+		return $this->batched($this->outcome($runId, 'skipped-no-shillinq', (string)($batch['errorMessage'] ?? '')), $batch);
 	}//end skipWithoutShillinq()
 
 	/**
@@ -309,7 +309,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 		$active = $this->activeBatchForRun($runId);
 		$status = (string)($active['status'] ?? '');
 		if ($status === 'created') {
-			return $this->outcome($runId, 'created', 'Al klaargezet in shillinq (idempotent no-op).', $active, (string)($active['shillinqPaymentRunRef'] ?? null));
+			return $this->paidOut($this->batched($this->outcome($runId, 'created', 'Al klaargezet in shillinq (idempotent no-op).'), $active), (string)($active['shillinqPaymentRunRef'] ?? null));
 		}
 
 		if ($status !== 'pending') {
@@ -317,7 +317,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 		}
 
 		if ((new PendingClaims(self::ACTIVE_STATUSES))->isFresh($active) === true) {
-			return $this->outcome($runId, 'pending', 'Deze loonrun wordt al door een andere verwerking klaargezet.', $active);
+			return $this->batched($this->outcome($runId, 'pending', 'Deze loonrun wordt al door een andere verwerking klaargezet.'), $active);
 		}
 
 		return $this->recoverStalePending($active, $run);
@@ -350,7 +350,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 		} catch (\Throwable $e) {
 			$batch = $this->saveBatch($claim, ['status' => 'failed', 'errorMessage' => 'Aanmaken van de shillinq PaymentRun is mislukt: ' . $e->getMessage()]);
 			$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'error', message: 'Shillinq refused the payment run: ' . $e->getMessage());
-			return $this->outcome($runId, 'failed', (string)$batch['errorMessage'], $batch);
+			return $this->batched($this->outcome($runId, 'failed', (string)$batch['errorMessage']), $batch);
 		}
 
 		$batch = $this->saveBatch(
@@ -365,7 +365,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 		);
 
 		$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'configured', message: 'Shillinq took payment run ' . $runNumber . '.');
-		return $this->outcome($runId, 'created', 'Klaargezet in shillinq als PaymentRun ' . $runNumber . '.', $batch, $paymentRunId);
+		return $this->paidOut($this->batched($this->outcome($runId, 'created', 'Klaargezet in shillinq als PaymentRun ' . $runNumber . '.'), $batch), $paymentRunId);
 	}//end createUnderClaim()
 
 	/**
@@ -386,7 +386,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 			$batches = $this->batchesWhere('runNumber', $runNumber);
 		} catch (HandoffLookupFailed $e) {
 			$withdrawn = $this->saveBatch($claim, ['status' => 'failed', 'errorMessage' => 'Ingetrokken: ' . $e->getMessage()]);
-			return $this->outcome($runId, 'pending', $e->getMessage(), $withdrawn);
+			return $this->batched($this->outcome($runId, 'pending', $e->getMessage()), $withdrawn);
 		}
 
 		foreach ($claims->staleOthers($batches, $claim) as $stale) {
@@ -397,7 +397,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 		if ($rival !== null) {
 			$message = ($claims->isAnotherRun($rival, $claim) === true ? 'Dubbele loonrun: een andere loonrun van deze periode en administratie heeft runnummer ' . $runNumber . ' al.' : 'Deze loonrun wordt al door een andere verwerking klaargezet.');
 			$withdrawn = $this->saveBatch($claim, ['status' => 'failed', 'errorMessage' => 'Ingetrokken: ' . $message]);
-			return $this->outcome($runId, 'pending', $message, $withdrawn);
+			return $this->batched($this->outcome($runId, 'pending', $message), $withdrawn);
 		}
 
 		return null;
@@ -613,7 +613,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 		$refusal = $this->staleAdoptionRefusal(adopted: $adopted, run: $run, runNumber: $runNumber);
 		if ($refusal !== null) {
 			$batch = $this->saveBatch($stalePending, ['status' => 'failed', 'errorMessage' => $refusal]);
-			return $this->outcome($runId, 'failed', $refusal, $batch);
+			return $this->batched($this->outcome($runId, 'failed', $refusal), $batch);
 		}
 
 		$paymentRunId = $this->idOf($adopted);
@@ -629,7 +629,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 		);
 
 		$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'configured', message: 'Shillinq holds payment run ' . $runNumber . '.');
-		return $this->outcome($runId, 'created', 'Bestaande shillinq PaymentRun overgenomen (crash-recovery).', $batch, $paymentRunId);
+		return $this->paidOut($this->batched($this->outcome($runId, 'created', 'Bestaande shillinq PaymentRun overgenomen (crash-recovery).'), $batch), $paymentRunId);
 	}//end recoverStalePending()
 
 	/**
@@ -977,30 +977,54 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 	/**
 	 * Build the outcome array returned by processRun()/processPayableRuns().
 	 *
-	 * @param string $runId The PayrollRun id.
-	 * @param string $status The outcome status.
+	 * @param string $runId   The PayrollRun id.
+	 * @param string $status  The outcome status.
 	 * @param string $message A human-readable outcome message.
-	 * @param array<string, mixed>|null $batch The PayrollPaymentBatch record, if any.
-	 * @param string|null $paymentRunId The shillinq PaymentRun id, if any.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function outcome(string $runId, string $status, string $message, array|null $batch = null, string|null $paymentRunId = null): array {
-		$batchId = null;
-		if ($batch !== null) {
-			$batchId = $this->idOf($batch);
-			$batchId = ($batchId === '' ? null : $batchId);
-		}
-
+	private function outcome(string $runId, string $status, string $message): array {
 		return [
 			'runId' => $runId,
 			'status' => $status,
 			'message' => $message,
-			'batchId' => $batchId,
-			'paymentRunId' => ($paymentRunId === '' ? null : $paymentRunId),
+			'batchId' => null,
+			'paymentRunId' => null,
 		];
 
 	}//end outcome()
+
+	/**
+	 * The outcome with the id of the record it wrote or found.
+	 *
+	 * @param array<string, mixed>      $outcome The outcome.
+	 * @param array<string, mixed>|null $record  The record, if any.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function batched(array $outcome, array|null $record): array {
+		if ($record !== null) {
+			$recordId = $this->idOf($record);
+			$outcome['batchId'] = ($recordId === '' ? null : $recordId);
+		}
+
+		return $outcome;
+
+	}//end batched()
+
+	/**
+	 * The outcome with the shillinq id it points at.
+	 *
+	 * @param array<string, mixed> $outcome The outcome.
+	 * @param string|null          $ref     The shillinq id, if any.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function paidOut(array $outcome, string|null $ref): array {
+		$outcome['paymentRunId'] = ($ref === '' ? null : $ref);
+		return $outcome;
+
+	}//end paidOut()
 
 	/**
 	 * The object id of a row (entity or array), falling back to `@self.id`.
