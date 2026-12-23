@@ -1451,7 +1451,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 			return null;
 		}
 
-		return $this->hoursPay->payFor(employee: $employee, contract: $contract, timesheets: $toPay, entries: $hours['entries'], nonWorkingDates: $hours['nonWorkingDates']);
+		return $this->hoursPay->payFor(employee: $employee, work: ['contract' => $contract, 'timesheets' => $toPay, 'entries' => $hours['entries'], 'nonWorkingDates' => $hours['nonWorkingDates']]);
 	}//end hoursPayFor()
 
 	/**

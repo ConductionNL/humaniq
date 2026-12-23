@@ -133,22 +133,22 @@ class HoursPayService {
 	/**
 	 * What the timesheets come to for this employee.
 	 *
-	 * @param array<string, mixed>       $employee        The Employee.
-	 * @param array<string, mixed>       $contract        The covering EmploymentContract.
-	 * @param list<array<string, mixed>> $timesheets      The timesheets this run pays.
-	 * @param list<array<string, mixed>> $entries         Every TimeEntry (filtered here by timesheet).
-	 * @param list<string>|null          $nonWorkingDates The calendar's non-working dates, null when unread.
+	 * @param array<string, mixed> $employee The Employee.
+	 * @param array<string, mixed> $work     contract (the covering EmploymentContract), timesheets (the timesheets
+	 *                                       this run pays), entries (every TimeEntry, filtered here by timesheet)
+	 *                                       and nonWorkingDates (the calendar's non-working dates; null or absent
+	 *                                       when unread).
 	 *
 	 * @return array{hourlyCents: int, overtimeCents: int, hoursPaid: float, overtimeHours: float, hourlyRate: ?float, surchargeUnresolved: bool, timesheetIds: list<string>, timeCredits: list<array{timesheetId: string, hours: float}>}
 	 *
 	 * @spec openspec/specs/time-hours-and-overtime-to-payroll/spec.md#REQ-HTP-001
 	 * @spec openspec/specs/time-hours-and-overtime-to-payroll/spec.md#REQ-HTP-003
 	 */
-	public function payFor(array $employee, array $contract, array $timesheets, array $entries, ?array $nonWorkingDates): array {
-		$run = $this->startRun(employee: $employee, contract: $contract);
-		$run->entries = $entries;
-		$run->nonWorkingDates = $nonWorkingDates;
-		foreach ($timesheets as $timesheet) {
+	public function payFor(array $employee, array $work): array {
+		$run = $this->startRun(employee: $employee, contract: $work['contract']);
+		$run->entries = $work['entries'];
+		$run->nonWorkingDates = ($work['nonWorkingDates'] ?? null);
+		foreach ($work['timesheets'] as $timesheet) {
 			$this->payTimesheet(run: $run, timesheet: $timesheet);
 		}
 
