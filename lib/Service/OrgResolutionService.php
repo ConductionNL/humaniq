@@ -123,22 +123,17 @@ class OrgResolutionService {
 	 * an empty result means "the chain does not resolve", never an error.
 	 *
 	 * @param string $employeeId The employee whose managers to resolve.
-	 * @param array<string, array<int, array<string, mixed>>> $assignmentsByEmployeeId OrgAssignment index keyed by employeeId.
-	 * @param array<string, array<string, mixed>> $unitsById OrgUnit index keyed by id.
-	 * @param array<string, array<string, mixed>> $employeesById Employee index keyed by id.
 	 * @param string $onDate The reference date, `YYYY-MM-DD`.
+	 * @param array{assignments: array<string, array<int, array<string, mixed>>>, units: array<string, array<string, mixed>>, employees: array<string, array<string, mixed>>} $indexes The OrgAssignment index keyed by employeeId, the OrgUnit index by id and the Employee index by id.
 	 *
 	 * @return array<int, string> Distinct manager Nextcloud user ids (possibly empty).
 	 *
 	 * @spec openspec/specs/mss-team-scope/spec.md#Requirement:-The-approval-carrying-schemas-SHALL-gain-an-optional-denormalized-managerUserId-scoping-property-(REQ-MSS-001)
 	 */
-	public function resolveManagerUserIds(
-		string $employeeId,
-		array $assignmentsByEmployeeId,
-		array $unitsById,
-		array $employeesById,
-		string $onDate,
-	): array {
+	public function resolveManagerUserIds(string $employeeId, string $onDate, array $indexes): array {
+		$assignmentsByEmployeeId = $indexes['assignments'];
+		$unitsById = $indexes['units'];
+		$employeesById = $indexes['employees'];
 		$employeeId = trim($employeeId);
 		$chain = [
 			'employeeId'    => $employeeId,
