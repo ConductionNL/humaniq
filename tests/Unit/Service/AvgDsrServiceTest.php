@@ -111,6 +111,35 @@ class AvgDsrServiceTest extends TestCase {
 	}//end testHeldObjectIsReportedRetainedNeverErased()
 
 	/**
+	 * REQ-DSR-005: a generated payslip PDF that inherited its payslip's legal hold
+	 * is reported retained and never erased, so the PDF record does not evade the
+	 * guard (the inheritance itself is PayrollRetentionGuardServiceTest::testInheritLegalHoldPlacesHoldOnDerivedObject).
+	 *
+	 * @return void
+	 */
+	public function testAGeneratedPdfThatInheritedALegalHoldIsRetainedNotErased(): void {
+		$objectService = $this->fakeObjectService(
+			[
+				'emp-1' => $this->fakeEntity(['bsn' => self::SENTINEL_BSN], 'emp-1-uuid', 'Employee'),
+				'dsr-1' => $this->fakeEntity(['status' => 'in_behandeling', 'retainedObjectRefs' => '[]'], 'dsr-1', 'DsrRequest'),
+			]
+		);
+
+		$guarded = $this->fakeGuardedService(
+			erased: [],
+			held: [['uuid' => 'loonstrook-pdf-uuid', 'register' => 'humaniq', 'schema' => 'GeneratedDocument', 'reason' => 'legal-hold']],
+			failed: []
+		);
+
+		$outcome = $this->buildService($objectService, $guarded)->eraseSubject('emp-1', 'dsr-1');
+
+		$this->assertSame([], $outcome['erased']);
+		$this->assertCount(1, $outcome['retained']);
+		$this->assertSame('GeneratedDocument', $outcome['retained'][0]['schema']);
+		$this->assertSame('loonstrook-pdf-uuid', $outcome['retained'][0]['uuid']);
+	}//end testAGeneratedPdfThatInheritedALegalHoldIsRetainedNotErased()
+
+	/**
 	 * REQ-DSR-005: when nothing is held, the outcome's `retained` list is
 	 * empty and everything the guarded service erased is reported.
 	 *
