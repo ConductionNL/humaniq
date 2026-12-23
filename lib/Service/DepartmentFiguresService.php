@@ -152,7 +152,7 @@ class DepartmentFiguresService implements DepartmentFiguresServiceInterface {
 		$rows = [];
 		foreach ($run->data['OrgUnit'] as $unit) {
 			if (trim((string)($unit['parentUnitId'] ?? '')) === $run->parent) {
-				$rows[] = $this->unitRow($run->data, $this->membership->rowId($unit), $run->window, 0);
+				$rows[] = $this->unitRow($run->data, ['id' => $this->membership->rowId($unit), 'window' => $run->window, 'minimum' => 0]);
 			}
 		}
 
@@ -231,7 +231,7 @@ class DepartmentFiguresService implements DepartmentFiguresServiceInterface {
 
 		$rows = [];
 		foreach ($this->membership->managedUnitIds($userId, $data['OrgUnit'], $employees) as $unitId) {
-			$rows[] = $this->unitRow($data, $unitId, $window, $this->minimumMembers());
+			$rows[] = $this->unitRow($data, ['id' => $unitId, 'window' => $window, 'minimum' => $this->minimumMembers()]);
 		}
 
 		return ['period' => $period, 'units' => $rows];
@@ -255,7 +255,7 @@ class DepartmentFiguresService implements DepartmentFiguresServiceInterface {
 		$data = $this->load($administrationId);
 		foreach ($data['OrgUnit'] as $unit) {
 			if ($this->membership->rowId($unit) === $unitId) {
-				return $this->unitRow($data, $unitId, $this->window($period), $minimumMembers);
+				return $this->unitRow($data, ['id' => $unitId, 'window' => $this->window($period), 'minimum' => $minimumMembers]);
 			}
 		}
 
@@ -265,35 +265,33 @@ class DepartmentFiguresService implements DepartmentFiguresServiceInterface {
 	/**
 	 * One unit's row over the window.
 	 *
-	 * @param array<string, list<array<string, mixed>>>                                              $data    Rows per schema.
-	 * @param string                                                                                 $unitId  The unit.
-	 * @param array{months: list<string>, from: DateTimeImmutable, to: DateTimeImmutable}            $window  The window.
-	 * @param int                                                                                    $minimum The small-unit threshold.
+	 * @param array<string, list<array<string, mixed>>> $data Rows per schema.
+	 * @param array{id: string, window: array{months: list<string>, from: DateTimeImmutable, to: DateTimeImmutable}, minimum: int} $unit The unit, the window and the small-unit threshold.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function unitRow(array $data, string $unitId, array $window, int $minimum): array {
-		$subtree = $this->membership->subtree($unitId, $data['OrgUnit']);
-		$shares = $this->membership->sharesInWindow($subtree, $data['OrgAssignment'], $window['from'], $window['to']);
+	private function unitRow(array $data, array $unit): array {
+		$subtree = $this->membership->subtree($unit['id'], $data['OrgUnit']);
+		$shares = $this->membership->sharesInWindow($subtree, $data['OrgAssignment'], $unit['window']['from'], $unit['window']['to']);
 		$row = [
-			'id' => $unitId,
-			'name' => $this->unitName($data['OrgUnit'], $unitId),
+			'id' => $unit['id'],
+			'name' => $this->unitName($data['OrgUnit'], $unit['id']),
 			'members' => count($shares),
 			'openVacancies' => $this->openVacancies($data, $subtree),
 		];
 
-		if (count($shares) < $minimum) {
+		if (count($shares) < $unit['minimum']) {
 			return ($row + ['absenceRate' => null, 'absenceFrequency' => null, 'wageCost' => null, 'suppressed' => 'unit-too-small']);
 		}
 
 		$own = $this->membership->restrict(['SickLeaveCase' => $data['SickLeaveCase'], 'EmploymentContract' => $data['EmploymentContract']], $shares);
-		$rate = $this->calculators->absenceRate->absenceRate($own['SickLeaveCase'], $own['EmploymentContract'], new AbsencePeriod($window['from'], $window['to']));
+		$rate = $this->calculators->absenceRate->absenceRate($own['SickLeaveCase'], $own['EmploymentContract'], new AbsencePeriod($unit['window']['from'], $unit['window']['to']));
 
 		return ($row + [
 			'absenceRate' => $rate['percentage'],
-			'absenceFrequency' => $this->calculators->figures->frequency($data['SickLeaveCase'], $shares, $window['from'], $window['to']),
+			'absenceFrequency' => $this->calculators->figures->frequency($data['SickLeaveCase'], $shares, $unit['window']['from'], $unit['window']['to']),
 			'wageCost' => $this->sumMonths(
-				$window['months'],
+				$unit['window']['months'],
 				fn (string $month): ?float => $this->calculators->figures->wageCost(
 					$data['PayrollRun'],
 					$data['Payslip'],
@@ -348,12 +346,7 @@ class DepartmentFiguresService implements DepartmentFiguresServiceInterface {
 	 * @return int
 	 */
 	private function openVacancies(array $data, array $subtree): int {
-		$places = [];
-		foreach ($data['Formatieplaats'] as $place) {
-			if (in_array(trim((string)($place['orgUnitId'] ?? '')), $subtree, true) === true) {
-				$places[] = $this->membership->rowId($place);
-			}
-		}
+		$places = $this->placeIdsIn(places: $data['Formatieplaats'], subtree: $subtree);
 
 		$open = 0;
 		foreach ($data['Vacancy'] as $vacancy) {
@@ -366,6 +359,27 @@ class DepartmentFiguresService implements DepartmentFiguresServiceInterface {
 
 		return $open;
 	}//end openVacancies()
+
+	/**
+	 * The ids of the formation places on the units of a subtree.
+	 *
+	 * @param list<array<string, mixed>> $places  The Formatieplaats rows.
+	 * @param list<string>               $subtree The units.
+	 *
+	 * @return list<string>
+	 *
+	 * @spec openspec/specs/department-figures/spec.md#REQ-DPF-001
+	 */
+	private function placeIdsIn(array $places, array $subtree): array {
+		$ids = [];
+		foreach ($places as $place) {
+			if (in_array(trim((string)($place['orgUnitId'] ?? '')), $subtree, true) === true) {
+				$ids[] = $this->membership->rowId($place);
+			}
+		}
+
+		return $ids;
+	}//end placeIdsIn()
 
 	/**
 	 * A unit's name.

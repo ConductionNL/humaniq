@@ -90,6 +90,21 @@ class SignInProviderNames {
 			return [];
 		}
 
+		return $this->distinctNames(rows: $rows, source: $source);
+	}//end namesFor()
+
+	/**
+	 * The distinct non-empty provider names in the rows, in order of first
+	 * appearance.
+	 *
+	 * @param list<array<string, mixed>>                                 $rows   The table rows.
+	 * @param array{table: string, column: string, jsonKey: string|null} $source Where the name sits.
+	 *
+	 * @return list<string>
+	 *
+	 * @spec openspec/changes/sign-in-and-hosting-are-the-platforms/specs/irma-digid-auth/spec.md#REQ-AUTH-004
+	 */
+	private function distinctNames(array $rows, array $source): array {
 		$names = [];
 		foreach ($rows as $row) {
 			$name = $this->nameOf(value: ($row[$source['column']] ?? null), jsonKey: $source['jsonKey']);
@@ -99,7 +114,7 @@ class SignInProviderNames {
 		}
 
 		return $names;
-	}//end namesFor()
+	}//end distinctNames()
 
 	/**
 	 * The name in one row: the column itself, or the key inside its JSON.
@@ -111,7 +126,7 @@ class SignInProviderNames {
 	 *
 	 * @spec openspec/changes/sign-in-and-hosting-are-the-platforms/specs/irma-digid-auth/spec.md#REQ-AUTH-004
 	 */
-	private function nameOf(mixed $value, ?string $jsonKey): string {
+	private function nameOf(mixed $value, string|null $jsonKey): string {
 		if (is_string($value) === false) {
 			return '';
 		}

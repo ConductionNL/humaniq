@@ -91,29 +91,39 @@ final class NlPerformanceChecks implements CheckProvider, ProvidesTables {
 	public static function tables(): array {
 		return [
 			'PerformanceReview' => [
-				'nl-performance-dossiervorming' => [
-					'derive' => self::dossierInputs(...),
-					'table' => [
-						'hitPolicy' => 'FIRST',
-						'inputs' => [
-							['name' => 'status', 'type' => 'string'],
-							['name' => 'ratingRecorded', 'type' => 'boolean'],
-							['name' => 'afsprakenRecorded', 'type' => 'boolean'],
-						],
-						'outputs' => [
-							['name' => 'satisfied', 'type' => 'boolean'],
-						],
-						'rules' => [
-							['id' => 'complete', 'inputEntries' => [self::FINAL_STATUSES, 'true', 'true'], 'outputEntries' => [true]],
-							['id' => 'incomplete', 'inputEntries' => [self::FINAL_STATUSES, '-', '-'], 'outputEntries' => [false]],
-							['id' => 'not-final', 'inputEntries' => ['-', '-', '-'], 'outputEntries' => [true]],
-						],
-					],
-				],
+				'nl-performance-dossiervorming' => self::nlPerformanceDossiervormingRule(),
 			],
 		];
 
 	}//end tables()
+
+	/**
+	 * The nl-performance-dossiervorming rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlPerformanceDossiervormingRule(): array {
+		return [
+			'derive' => self::dossierInputs(...),
+			'table' => [
+				'hitPolicy' => 'FIRST',
+				'inputs' => [
+					['name' => 'status', 'type' => 'string'],
+					['name' => 'ratingRecorded', 'type' => 'boolean'],
+					['name' => 'afsprakenRecorded', 'type' => 'boolean'],
+				],
+				'outputs' => [
+					['name' => 'satisfied', 'type' => 'boolean'],
+				],
+				'rules' => [
+					['id' => 'complete', 'inputEntries' => [self::FINAL_STATUSES, 'true', 'true'], 'outputEntries' => [true]],
+					['id' => 'incomplete', 'inputEntries' => [self::FINAL_STATUSES, '-', '-'], 'outputEntries' => [false]],
+					['id' => 'not-final', 'inputEntries' => ['-', '-', '-'], 'outputEntries' => [true]],
+				],
+			],
+		];
+
+	}//end nlPerformanceDossiervormingRule()
 
 	/**
 	 * The table's inputs: the status and whether a non-blank rating and

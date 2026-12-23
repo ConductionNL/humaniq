@@ -96,4 +96,48 @@ class TimeEntrySourceMarkTest extends TestCase {
 		$incoming = ['hours' => 8, 'sourceStatus' => 'active'];
 		$this->assertFalse((new TimeEntrySourceMark())->standsAside(write: $this->write($incoming, $stored)));
 	}
+
+	/**
+	 * A sourceRef filled where none was stored, nothing else changed: stands aside.
+	 *
+	 * @return void
+	 */
+	public function testFillingAnEmptySourceRefStandsAside(): void {
+		$stored = ['hours' => 8, 'sourceStatus' => 'active'];
+		$incoming = ['hours' => 8, 'sourceStatus' => 'active', 'sourceRef' => '4711'];
+		$this->assertTrue((new TimeEntrySourceMark())->standsAside(write: $this->write($incoming, $stored)));
+	}
+
+	/**
+	 * A sourceRef that replaces another one: does not stand aside.
+	 *
+	 * @return void
+	 */
+	public function testReplacingASourceRefDoesNotStandAside(): void {
+		$stored = ['hours' => 8, 'sourceRef' => '4711'];
+		$incoming = ['hours' => 8, 'sourceRef' => '4712', 'sourceStatus' => 'removed-in-tempo'];
+		$this->assertFalse((new TimeEntrySourceMark())->standsAside(write: $this->write($incoming, $stored)));
+	}
+
+	/**
+	 * A sourceRef filled together with another change: does not stand aside.
+	 *
+	 * @return void
+	 */
+	public function testFillingASourceRefWithAnotherChangeDoesNotStandAside(): void {
+		$stored = ['hours' => 8];
+		$incoming = ['hours' => 9, 'sourceRef' => '4711'];
+		$this->assertFalse((new TimeEntrySourceMark())->standsAside(write: $this->write($incoming, $stored)));
+	}
+
+	/**
+	 * The mark changes while the stored sourceRef is kept: stands aside.
+	 *
+	 * @return void
+	 */
+	public function testMarkWithTheSameSourceRefStandsAside(): void {
+		$stored = ['hours' => 8, 'sourceRef' => '4711', 'sourceStatus' => 'active'];
+		$incoming = ['hours' => 8, 'sourceRef' => '4711', 'sourceStatus' => 'removed-in-tempo'];
+		$this->assertTrue((new TimeEntrySourceMark())->standsAside(write: $this->write($incoming, $stored)));
+	}
 }

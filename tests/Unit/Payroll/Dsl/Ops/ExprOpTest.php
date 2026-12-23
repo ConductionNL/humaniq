@@ -47,6 +47,7 @@ use PHPUnit\Framework\TestCase;
  * @uses   \OCA\Humaniq\Payroll\Dsl\StepContext
  * @uses   \OCA\Humaniq\Payroll\Dsl\DslException
  * @uses   \OCA\Humaniq\Payroll\TaxTables
+ * @uses   \OCA\Humaniq\Payroll\Dsl\ExprTokenizer
  */
 class ExprOpTest extends TestCase {
 

@@ -71,37 +71,55 @@ class PensionMessageService {
 	 * @spec openspec/changes/filings-pension-upa-message/specs/pension-upa-message/spec.md#REQ-PUM-002
 	 */
 	public function lines(array $filing): array {
-		$outcome = ['scheme' => null, 'messageFormat' => '', 'lines' => [], 'findings' => []];
 		$period = self::periodDates(period: (string)($filing['period'] ?? ''));
 		if ($period === null) {
-			$outcome['findings'][] = self::finding(kind: 'period', problem: 'De pensioenaangifte heeft geen geldige periode (JJJJ-MM).');
-			return $outcome;
+			$finding = self::finding(kind: 'period', problem: 'De pensioenaangifte heeft geen geldige periode (JJJJ-MM).');
+			return ['scheme' => null, 'messageFormat' => '', 'lines' => [], 'findings' => [$finding]];
 		}
 
+		$found = $this->schemeAndRun(filing: $filing, period: $period);
+		if ($found['findings'] !== []) {
+			return ['scheme' => null, 'messageFormat' => '', 'lines' => [], 'findings' => $found['findings']];
+		}
+
+		return $this->linesFor($found);
+	}//end lines()
+
+	/**
+	 * The filing's scheme and approved run, with a finding for each that is missing.
+	 *
+	 * @param array<string, mixed>       $filing The PensionFiling, with a valid period.
+	 * @param array{0: string, 1: string} $period The first and last day of the period.
+	 *
+	 * @return array{fund: string, period: array{0: string, 1: string}, scheme: array<string, mixed>|null, run: array<string, mixed>|null, findings: list<array{kind: string, severity: string, employeeId: string, problem: string}>}
+	 */
+	private function schemeAndRun(array $filing, array $period): array {
 		$fund = (string)($filing['fund'] ?? '');
 		$scheme = $this->schemeFor(of: ['administrationId' => (string)($filing['administrationId'] ?? ''), 'fund' => $fund], period: $period);
-		if ($scheme === null) {
-			$outcome['findings'][] = self::finding(kind: 'no-scheme', problem: 'Er is geen pensioenregeling voor fonds ' . $fund . ' die geldt in ' . (string)$filing['period'] . '.');
-		}
-
 		$run = $this->approvedRun(runId: trim((string)($filing['payrollRunId'] ?? '')));
+		$findings = [];
+		if ($scheme === null) {
+			$findings[] = self::finding(kind: 'no-scheme', problem: 'Er is geen pensioenregeling voor fonds ' . $fund . ' die geldt in ' . (string)$filing['period'] . '.');
+		}
+
 		if ($run === null) {
-			$outcome['findings'][] = self::finding(kind: 'run-not-approved', problem: 'De pensioenaangifte verwijst niet naar een goedgekeurde, geboekte of betaalde loonrun.');
+			$findings[] = self::finding(kind: 'run-not-approved', problem: 'De pensioenaangifte verwijst niet naar een goedgekeurde, geboekte of betaalde loonrun.');
 		}
 
-		if ($scheme === null || $run === null) {
-			return $outcome;
-		}
+		return ['fund' => $fund, 'period' => $period, 'scheme' => $scheme, 'run' => $run, 'findings' => $findings];
+	}//end schemeAndRun()
 
-		$outcome['scheme'] = $scheme;
-		$outcome['messageFormat'] = (string)($scheme['messageFormat'] ?? '');
-		$participants = $this->participants(fund: $fund, period: $period);
-		foreach ($this->gateway->findFiltered('Payslip', ['payrollRunId' => (string)($run['id'] ?? '')]) as $slip) {
-			if (isset($participants[(string)($slip['employeeId'] ?? '')]) === false) {
-				continue;
-			}
-
-			$line = $this->line(slip: $slip, filing: ['scheme' => $scheme, 'period' => $period]);
+	/**
+	 * One line per participating payslip of the run, or the finding that keeps it out.
+	 *
+	 * @param array<string, mixed> $found The fund, period, scheme and run (both present).
+	 *
+	 * @return array{scheme: array<string, mixed>, messageFormat: string, lines: list<array<string, mixed>>, findings: list<array<string, mixed>>}
+	 */
+	private function linesFor(array $found): array {
+		$outcome = ['scheme' => $found['scheme'], 'messageFormat' => (string)($found['scheme']['messageFormat'] ?? ''), 'lines' => [], 'findings' => []];
+		foreach ($this->participatingSlips($found) as $slip) {
+			$line = $this->line(slip: $slip, filing: ['scheme' => $found['scheme'], 'period' => $found['period']]);
 			if (isset($line['finding']) === true) {
 				$outcome['findings'][] = $line['finding'];
 				continue;
@@ -111,7 +129,26 @@ class PensionMessageService {
 		}
 
 		return $outcome;
-	}//end lines()
+	}//end linesFor()
+
+	/**
+	 * The run's payslips of employees who participate in the fund during the period.
+	 *
+	 * @param array<string, mixed> $found The fund, period and run.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private function participatingSlips(array $found): array {
+		$participants = $this->participants(fund: $found['fund'], period: $found['period']);
+		$slips = [];
+		foreach ($this->gateway->findFiltered('Payslip', ['payrollRunId' => (string)($found['run']['id'] ?? '')]) as $slip) {
+			if (isset($participants[(string)($slip['employeeId'] ?? '')]) === true) {
+				$slips[] = $slip;
+			}
+		}
+
+		return $slips;
+	}//end participatingSlips()
 
 	/**
 	 * One employee's line, or the finding that keeps it out.
@@ -125,21 +162,13 @@ class PensionMessageService {
 		['scheme' => $scheme, 'period' => $period] = $filing;
 		$employeeId = (string)($slip['employeeId'] ?? '');
 		$employee = ($this->gateway->findObjectData($employeeId, 'Employee') ?? []);
-		$name = trim((string)($employee['firstName'] ?? '') . ' ' . (string)($employee['lastName'] ?? ''));
-		if ($name === '') {
-			$name = $employeeId;
-		}
-
 		$contract = $this->contractOf(employeeId: $employeeId, period: $period);
-		if ($contract === []) {
-			return ['finding' => self::forEmployee(finding: self::finding(kind: 'no-contract', problem: $name . ' heeft geen arbeidsovereenkomst in deze periode, dus de deeltijdfactor ontbreekt.'), employeeId: $employeeId)];
+		$finding = self::contractFinding(contract: $contract, name: self::displayName(employee: $employee, employeeId: $employeeId), employeeId: $employeeId);
+		if ($finding !== null) {
+			return ['finding' => $finding];
 		}
 
-		$hours = ($contract['hoursPerWeek'] ?? null);
-		if (is_numeric($hours) === false || (float)$hours <= 0.0) {
-			return ['finding' => self::forEmployee(finding: self::finding(kind: 'no-part-time-factor', problem: $name . ' heeft een arbeidsovereenkomst zonder uren per week, dus de deeltijdfactor ontbreekt.'), employeeId: $employeeId)];
-		}
-
+		$hours = $contract['hoursPerWeek'];
 		$figures = PensionBase::of(
 			earnings: ['wage' => (float)($slip['grossPay'] ?? 0), 'hoursPerWeek' => (float)$hours, 'fullTimeHoursWeek' => $this->fullTimeHoursWeek],
 			scheme: $scheme
@@ -157,6 +186,43 @@ class PensionMessageService {
 	}//end line()
 
 	/**
+	 * The employee's full name, or the employee id when no name is stored.
+	 *
+	 * @param array<string, mixed> $employee   The employee object data.
+	 * @param string               $employeeId The employee id.
+	 *
+	 * @return string
+	 */
+	private static function displayName(array $employee, string $employeeId): string {
+		$name = trim((string)($employee['firstName'] ?? '') . ' ' . (string)($employee['lastName'] ?? ''));
+
+		return ($name === '') ? $employeeId : $name;
+	}//end displayName()
+
+	/**
+	 * The finding when the period's contract gives no part-time factor: no
+	 * contract at all, or one without positive hours per week.
+	 *
+	 * @param array<string, mixed> $contract   The contract in the period, or [] when none.
+	 * @param string               $name       The employee's display name.
+	 * @param string               $employeeId The employee id.
+	 *
+	 * @return array<string, mixed>|null The finding, or null when the contract has a part-time factor.
+	 */
+	private static function contractFinding(array $contract, string $name, string $employeeId): ?array {
+		if ($contract === []) {
+			return self::forEmployee(finding: self::finding(kind: 'no-contract', problem: $name . ' heeft geen arbeidsovereenkomst in deze periode, dus de deeltijdfactor ontbreekt.'), employeeId: $employeeId);
+		}
+
+		$hours = ($contract['hoursPerWeek'] ?? null);
+		if (is_numeric($hours) === false || (float)$hours <= 0.0) {
+			return self::forEmployee(finding: self::finding(kind: 'no-part-time-factor', problem: $name . ' heeft een arbeidsovereenkomst zonder uren per week, dus de deeltijdfactor ontbreekt.'), employeeId: $employeeId);
+		}
+
+		return null;
+	}//end contractFinding()
+
+	/**
 	 * The fund's scheme for the administration that applies in the period;
 	 * the latest started one when several do.
 	 *
@@ -165,7 +231,7 @@ class PensionMessageService {
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private function schemeFor(array $of, array $period): ?array {
+	private function schemeFor(array $of, array $period): array|null {
 		$found = null;
 		foreach ($this->gateway->findFiltered('PensionScheme', $of) as $scheme) {
 			if (self::covers(span: [(string)($scheme['validFrom'] ?? ''), (string)($scheme['validUntil'] ?? '')], period: $period) === false) {

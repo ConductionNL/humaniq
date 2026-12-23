@@ -49,9 +49,12 @@ use PHPUnit\Framework\TestCase;
  * `failOnRisky` turns one risky test into a red cell with zero failing
  * assertions. Locally the suite runs `--no-coverage`, so this never shows up.
  * The `@uses` lines below name exactly what the engine pulls in.
+ * ShellRegistrations is listed as used: its OpenRegister class loader, registered by an
+ * earlier test in the same process, answers testNoGuardActsOnTheVerdict's class_exists() probe.
  *
  * @covers \OCA\Humaniq\Standards\RuleEngine
  *
+ * @uses \OCA\Humaniq\AppInfo\ShellRegistrations
  * @uses \OCA\Humaniq\Standards\Checks\CompChecks
  * @uses \OCA\Humaniq\Standards\Checks\EuUsPayrollChecks
  * @uses \OCA\Humaniq\Standards\Checks\FilingDates

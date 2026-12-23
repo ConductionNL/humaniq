@@ -77,15 +77,7 @@ class CaseManagerResolver implements RecipientResolverInterface {
 		$employeeId = trim((string)($case['employeeId'] ?? ''));
 		$administrationId = trim((string)($case['administrationId'] ?? ''));
 
-		$uids = [];
-		if ($administrationId !== '') {
-			foreach ($this->trust->trusted($this->gateway->loadAll('AdministrationAccess')) as $access) {
-				if ((string)($access['administrationId'] ?? '') === $administrationId && trim((string)($access['role'] ?? '')) === 'hr') {
-					$uids[] = trim((string)($access['userId'] ?? ''));
-				}
-			}
-		}
-
+		$uids = $this->hrUidsOf($administrationId);
 		if ($employeeId !== '') {
 			$uids = array_merge($uids, $this->managersOf($employeeId));
 		}
@@ -93,6 +85,28 @@ class CaseManagerResolver implements RecipientResolverInterface {
 		$own = $this->accountOf($employeeId);
 		return array_values(array_unique(array_filter($uids, static fn (string $uid): bool => $uid !== '' && $uid !== $own)));
 	}//end resolve()
+
+	/**
+	 * The users holding the hr role on the administration.
+	 *
+	 * @param string $administrationId The administration, or blank.
+	 *
+	 * @return array<int, string>
+	 */
+	private function hrUidsOf(string $administrationId): array {
+		$uids = [];
+		if ($administrationId === '') {
+			return $uids;
+		}
+
+		foreach ($this->trust->trusted($this->gateway->loadAll('AdministrationAccess')) as $access) {
+			if ((string)($access['administrationId'] ?? '') === $administrationId && trim((string)($access['role'] ?? '')) === 'hr') {
+				$uids[] = trim((string)($access['userId'] ?? ''));
+			}
+		}
+
+		return $uids;
+	}//end hrUidsOf()
 
 	/**
 	 * The employee's managers from their placement today.

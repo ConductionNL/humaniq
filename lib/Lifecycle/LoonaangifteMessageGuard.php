@@ -52,7 +52,7 @@ class LoonaangifteMessageGuard implements LifecycleGuardInterface {
 	 * @spec openspec/specs/loonaangifte-message/spec.md#REQ-LAM-002
 	 */
 	public function check(array $object, string $action, string $userId): GuardResult {
-		if ((string)($object['jurisdiction'] ?? '') !== 'NL' || in_array((string)($object['filingType'] ?? ''), ['loonaangifte', 'correctie'], true) === false) {
+		if ($this->isDutchReturn($object) === false) {
 			return GuardResult::allow();
 		}
 
@@ -75,6 +75,17 @@ class LoonaangifteMessageGuard implements LifecycleGuardInterface {
 
 		return GuardResult::allow();
 	}//end check()
+
+	/**
+	 * Whether a filing is a Dutch loonaangifte or correction.
+	 *
+	 * @param array<string, mixed> $object The filing.
+	 *
+	 * @return bool True for a Dutch return.
+	 */
+	private function isDutchReturn(array $object): bool {
+		return (string)($object['jurisdiction'] ?? '') === 'NL' && in_array((string)($object['filingType'] ?? ''), ['loonaangifte', 'correctie'], true) === true;
+	}//end isDutchReturn()
 
 	/**
 	 * The problems of the blocking findings.

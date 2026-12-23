@@ -74,30 +74,62 @@ final class ExpenseVatService {
 			return null;
 		}
 
-		$claims = [];
-		$cents = 0;
-		foreach ($this->analytics->rowsFor('Expense', $administrationId) as $claim) {
-			$vat = ($claim['vatAmount'] ?? null);
-			if (is_numeric($vat) === false || (float)$vat <= 0.0 || self::reimbursedIn(claim: $claim, period: $period) === false) {
-				continue;
-			}
-
-			$cents += (int)round(((float)$vat) * 100);
-			$claims[] = [
-				'id' => (string)($claim['id'] ?? $claim['@self']['id'] ?? ''),
-				'title' => (string)($claim['title'] ?? ''),
-				'vendor' => (string)($claim['vendor'] ?? ''),
-				'employeeId' => (string)($claim['employeeId'] ?? ''),
-				'expenseDate' => (string)($claim['expenseDate'] ?? ''),
-				'amount' => round((float)($claim['amount'] ?? 0), 2),
-				'vatAmount' => round((float)$vat, 2),
-			];
-		}
-
-		usort($claims, static fn (array $a, array $b): int => [$a['expenseDate'], $a['id']] <=> [$b['expenseDate'], $b['id']]);
+		$claims = $this->vatClaims(administrationId: $administrationId, period: $period);
+		$cents = array_sum(array_map(static fn (array $claim): int => (int)round($claim['vatAmount'] * 100), $claims));
 
 		return ['period' => $period, 'administrationId' => $administrationId, 'count' => count($claims), 'totalVat' => round(($cents / 100), 2), 'claims' => $claims];
 	}//end overview()
+
+	/**
+	 * The month's claims with VAT to reclaim, ordered by date then id.
+	 *
+	 * @param string $administrationId The administration read.
+	 * @param string $period           The month, `YYYY-MM`.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private function vatClaims(string $administrationId, string $period): array {
+		$claims = [];
+		foreach ($this->analytics->rowsFor('Expense', $administrationId) as $claim) {
+			if (self::hasVatIn(claim: $claim, period: $period) === true) {
+				$claims[] = self::vatRow($claim);
+			}
+		}
+
+		usort($claims, static fn (array $a, array $b): int => [$a['expenseDate'], $a['id']] <=> [$b['expenseDate'], $b['id']]);
+		return $claims;
+	}//end vatClaims()
+
+	/**
+	 * Whether the claim carries a positive VAT amount and was reimbursed in the month.
+	 *
+	 * @param array<string, mixed> $claim  The Expense.
+	 * @param string               $period The month.
+	 *
+	 * @return bool
+	 */
+	private static function hasVatIn(array $claim, string $period): bool {
+		$vat = ($claim['vatAmount'] ?? null);
+		return is_numeric($vat) === true && (float)$vat > 0.0 && self::reimbursedIn(claim: $claim, period: $period) === true;
+	}//end hasVatIn()
+
+	/**
+	 * The overview row of one claim.
+	 *
+	 * @param array<string, mixed> $claim The Expense, carrying a numeric vatAmount.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function vatRow(array $claim): array {
+		$row = ['id' => (string)($claim['id'] ?? $claim['@self']['id'] ?? '')];
+		foreach (['title', 'vendor', 'employeeId', 'expenseDate'] as $field) {
+			$row[$field] = (string)($claim[$field] ?? '');
+		}
+
+		$row['amount'] = round((float)($claim['amount'] ?? 0), 2);
+		$row['vatAmount'] = round((float)$claim['vatAmount'], 2);
+		return $row;
+	}//end vatRow()
 
 	/**
 	 * Whether the claim was reimbursed in the month: paid on that month's

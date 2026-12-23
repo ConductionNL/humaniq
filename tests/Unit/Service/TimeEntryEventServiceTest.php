@@ -564,6 +564,37 @@ class TimeEntryEventServiceTest extends TestCase {
 	}//end testProjectAmountsDegradeToEmptyWhenTheBookingsCannotBeRead()
 
 	/**
+	 * Only billable bookings of a project count: hours per project, amount from each booking's rate.
+	 *
+	 * @return void
+	 */
+	public function testProjectAmountsSumOnlyBillableBookingsPerProject(): void {
+		$store = $this->createMock(RecordStoreInterface::class);
+		$store->method('findFiltered')->willReturn([
+			['projectId' => 'p1', 'billable' => true, 'hours' => 2.0, 'hourlyRate' => 5000],
+			['projectId' => 'p1', 'billable' => true, 'hours' => 1.5, 'hourlyRate' => 0],
+			['projectId' => 'p1', 'billable' => false, 'hours' => 8.0, 'hourlyRate' => 9900],
+			['projectId' => 'p2', 'billable' => true, 'hours' => 4.0, 'hourlyRate' => 2500],
+			['projectId' => '', 'billable' => true, 'hours' => 3.0, 'hourlyRate' => 1000],
+		]);
+
+		$service = new TimeEntryEventService(
+			container: $this->createMock(ContainerInterface::class),
+			eventDispatcher: $this->createMock(IEventDispatcher::class),
+			logger: $this->createMock(LoggerInterface::class),
+			store: $store
+		);
+
+		$this->assertSame(
+			[
+				['projectId' => 'p1', 'hours' => 3.5, 'amount' => 100.0],
+				['projectId' => 'p2', 'hours' => 4.0, 'amount' => 100.0],
+			],
+			$service->projectAmounts('ts-0001')
+		);
+	}//end testProjectAmountsSumOnlyBillableBookingsPerProject()
+
+	/**
 	 * Without OpenRegister's WebhookService the approval is not reported as dispatched, and is logged.
 	 *
 	 * @return void

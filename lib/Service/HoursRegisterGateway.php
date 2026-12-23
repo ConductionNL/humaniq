@@ -447,17 +447,10 @@ class HoursRegisterGateway implements RecordStoreInterface, OrgLookupInterface {
 		$offset = 0;
 		do {
 			$config['offset'] = $offset;
-			$rows = $this->objects()
-				->setRegister($this->settingsService->getRegisterSlug())
-				->setSchema($schema)
-				->findAll($config, $asCaller, $asCaller);
-			$rows = (is_array($rows) === true ? $rows : []);
+			$rows = $this->findPage(schema: $schema, config: $config, asCaller: $asCaller);
 			$pageSize = count($rows);
-			foreach ($rows as $row) {
-				$data = $this->toArray($row);
-				if ($data !== []) {
-					$out[] = $data;
-				}
+			foreach ($this->nonEmptyRows(rows: $rows) as $data) {
+				$out[] = $data;
 			}
 
 			$offset += self::LOOKUP_LIMIT;
@@ -465,6 +458,43 @@ class HoursRegisterGateway implements RecordStoreInterface, OrgLookupInterface {
 
 		return $out;
 	}//end query()
+
+	/**
+	 * Fetch one page of rows of a schema.
+	 *
+	 * @param string $schema The schema slug.
+	 * @param array<string, mixed> $config The findAll config, offset included.
+	 * @param bool $asCaller Whether OpenRegister applies the caller's access and tenancy.
+	 *
+	 * @return array<int|string, mixed> The raw rows, empty when the answer is not a list.
+	 */
+	private function findPage(string $schema, array $config, bool $asCaller): array {
+		$rows = $this->objects()
+			->setRegister($this->settingsService->getRegisterSlug())
+			->setSchema($schema)
+			->findAll($config, $asCaller, $asCaller);
+
+		return (is_array($rows) === true ? $rows : []);
+	}//end findPage()
+
+	/**
+	 * The rows that convert to a non-empty array.
+	 *
+	 * @param array<int|string, mixed> $rows The raw rows.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private function nonEmptyRows(array $rows): array {
+		$out = [];
+		foreach ($rows as $row) {
+			$data = $this->toArray($row);
+			if ($data !== []) {
+				$out[] = $data;
+			}
+		}
+
+		return $out;
+	}//end nonEmptyRows()
 
 	/**
 	 * Whether a row satisfies every top-level equality filter.

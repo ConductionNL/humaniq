@@ -184,6 +184,10 @@ class ExpensePayrollListenersTest extends TestCase {
 		$paid = $this->update($direct, array_merge($direct, ['status' => 'reimbursed']));
 		$this->routeListener()->handle($paid);
 		$this->assertFalse($paid->isPropagationStopped());
+
+		$kept = $this->update($inRun, array_merge($inRun, ['description' => 'Corrected text']));
+		$this->routeListener()->handle($kept);
+		$this->assertFalse($kept->isPropagationStopped(), 'an edit that keeps the route of a claim in a run passes');
 	}//end testAClaimInARunKeepsItsRouteAndIsNotReimbursedByHand()
 
 	/**

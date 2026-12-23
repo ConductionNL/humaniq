@@ -261,18 +261,48 @@ final class CorrectionDiff {
 				continue;
 			}
 
-			$name = $child->localName;
-			if ($name === 'Inkomstenperiode' && $tree['Inkomstenperiode'][0] === []) {
-				$tree['Inkomstenperiode'][0] = self::children($child);
-			} else if ($name === 'Werknemersgegevens' || $name === 'NatuurlijkPersoon') {
-				$tree[$name] = self::children($child);
-			} else if ($child->childElementCount === 0) {
-				$tree[$name] = $child->textContent;
-			}
+			$tree = self::withChild(tree: $tree, child: $child);
 		}
 
 		return self::fromTree($tree);
 	}//end fromElement()
+
+	/**
+	 * The tree with one child element of the employee element placed in it:
+	 * the first Inkomstenperiode, the two person groups, and every leaf by name.
+	 *
+	 * @param array<string, mixed> $tree  The tree so far.
+	 * @param DOMElement           $child The child element.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function withChild(array $tree, DOMElement $child): array {
+		if ($child->localName === 'Inkomstenperiode' && $tree['Inkomstenperiode'][0] === []) {
+			$tree['Inkomstenperiode'][0] = self::children($child);
+			return $tree;
+		}
+
+		return self::withNamedChild(tree: $tree, child: $child);
+	}//end withChild()
+
+	/**
+	 * The tree with a person group or a leaf element placed under its own name.
+	 *
+	 * @param array<string, mixed> $tree  The tree so far.
+	 * @param DOMElement           $child The child element.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function withNamedChild(array $tree, DOMElement $child): array {
+		$name = $child->localName;
+		if ($name === 'Werknemersgegevens' || $name === 'NatuurlijkPersoon') {
+			$tree[$name] = self::children($child);
+		} else if ($child->childElementCount === 0) {
+			$tree[$name] = $child->textContent;
+		}
+
+		return $tree;
+	}//end withNamedChild()
 
 	/**
 	 * The text children of an element.

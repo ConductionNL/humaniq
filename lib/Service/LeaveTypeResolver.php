@@ -63,20 +63,27 @@ class LeaveTypeResolver {
 			return null;
 		}
 
-		foreach ($types as $type) {
-			if (trim((string)($type['id'] ?? '')) === $stored) {
-				return $type;
-			}
-		}
+		return ($this->byKey(types: $types, key: 'id', value: $stored) ?? $this->byKey(types: $types, key: 'code', value: $stored));
+	}//end resolve()
 
+	/**
+	 * The first type whose field holds the value, or null.
+	 *
+	 * @param array<array<string, mixed>> $types The administered LeaveType objects.
+	 * @param string                      $key   The field.
+	 * @param string                      $value The wanted value.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function byKey(array $types, string $key, string $value): ?array {
 		foreach ($types as $type) {
-			if (trim((string)($type['code'] ?? '')) === $stored) {
+			if (trim((string)($type[$key] ?? '')) === $value) {
 				return $type;
 			}
 		}
 
 		return null;
-	}//end resolve()
+	}//end byKey()
 
 	/**
 	 * The types a new request may be given, which is the active ones.

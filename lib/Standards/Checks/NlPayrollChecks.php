@@ -65,6 +65,7 @@ use OCA\Humaniq\Support\RoundsToCents;
 final class NlPayrollChecks implements CheckProvider, ProvidesTables, SeedsObjects {
 	use BuildsSatisfiedTables;
 	use PayrollSampleFields;
+	use NlPayrollSeedRows;
 	use ReadsRecordedFields;
 	use RoundsToCents;
 
@@ -97,64 +98,118 @@ final class NlPayrollChecks implements CheckProvider, ProvidesTables, SeedsObjec
 	 */
 	public static function tables(): array {
 		return [
-			'EmploymentContract' => [
-				// Wfsv (Wab), Handboek Loonheffingen 2026 par. 7.2 — the applied Awf tariff matches the contract.
-				'nl-awf-laag-hoog-tarief' => [
-					'derive' => static fn (array $o): array => ['tariffRecorded' => self::present($o, 'awfTariff'), 'tariffAsExpected' => ((string)($o['awfTariff'] ?? '') === self::expectedAwfTariff($o))],
-					'table' => self::satisfiedTable(
-						[['name' => 'tariffRecorded', 'type' => 'boolean'], ['name' => 'tariffAsExpected', 'type' => 'boolean']],
-						[
-							['id' => 'awf-tariff-missing', 'inputEntries' => ['false', '-'], 'outputEntries' => [false]],
-							['id' => 'awf-tariff-not-the-contracts', 'inputEntries' => ['true', 'false'], 'outputEntries' => [false]],
-						]
-					),
+			'EmploymentContract' => self::employmentContractTables(),
+			'PayrollRun' => self::payrollRunTables(),
+		];
+	}//end tables()
+
+	/**
+	 * The decision-table checks of the EmploymentContract schema.
+	 *
+	 * @return array<string, array{derive: callable, table: array<string, mixed>}>
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function employmentContractTables(): array {
+		return [
+			// Wfsv (Wab), Handboek Loonheffingen 2026 par. 7.2 — the applied Awf tariff matches the contract.
+			'nl-awf-laag-hoog-tarief' => self::ruleNlAwfLaagHoogTarief(),
+			// WML art. 8 — from 1 Jan 2026 the minimum hourly wage is EUR 14,71 (21+).
+			'nl-minimumloon-2026' => self::ruleNlMinimumloon2026(),
+			// Wet invoering minimumuurloon — contracted hours are a positive number, beside an hourly wage.
+			'nl-minimumuurloon-wet' => self::ruleNlMinimumuurloonWet(),
+		];
+	}//end employmentContractTables()
+
+	/**
+	 * The derivation and decision table of rule nl-awf-laag-hoog-tarief. Wfsv (Wab), Handboek Loonheffingen 2026 par. 7.2 — the applied Awf tariff matches the contract.
+	 *
+	 * @return array{derive: callable, table: array<string, mixed>}
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function ruleNlAwfLaagHoogTarief(): array {
+		return [
+			'derive' => static fn (array $o): array => ['tariffRecorded' => self::present($o, 'awfTariff'), 'tariffAsExpected' => ((string)($o['awfTariff'] ?? '') === self::expectedAwfTariff($o))],
+			'table' => self::satisfiedTable(
+				[['name' => 'tariffRecorded', 'type' => 'boolean'], ['name' => 'tariffAsExpected', 'type' => 'boolean']],
+				[
+					['id' => 'awf-tariff-missing', 'inputEntries' => ['false', '-'], 'outputEntries' => [false]],
+					['id' => 'awf-tariff-not-the-contracts', 'inputEntries' => ['true', 'false'], 'outputEntries' => [false]],
+				]
+			),
+		];
+	}//end ruleNlAwfLaagHoogTarief()
+
+	/**
+	 * The derivation and decision table of rule nl-minimumloon-2026. WML art. 8 — from 1 Jan 2026 the minimum hourly wage is EUR 14,71 (21+).
+	 *
+	 * @return array{derive: callable, table: array<string, mixed>}
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function ruleNlMinimumloon2026(): array {
+		return [
+			'derive' => static fn (array $o): array => ['wageRecorded' => self::numeric($o, 'hourlyWage'), 'hourlyWage' => (float)($o['hourlyWage'] ?? 0)],
+			'table' => self::satisfiedTable(
+				[['name' => 'wageRecorded', 'type' => 'boolean'], ['name' => 'hourlyWage', 'type' => 'number']],
+				[
+					['id' => 'hourly-wage-missing', 'inputEntries' => ['false', '-'], 'outputEntries' => [false]],
+					['id' => 'hourly-wage-below-minimum', 'inputEntries' => ['true', '< 14.71'], 'outputEntries' => [false]],
+				]
+			),
+		];
+	}//end ruleNlMinimumloon2026()
+
+	/**
+	 * The derivation and decision table of rule nl-minimumuurloon-wet. Wet invoering minimumuurloon — contracted hours are a positive number, beside an hourly wage.
+	 *
+	 * @return array{derive: callable, table: array<string, mixed>}
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function ruleNlMinimumuurloonWet(): array {
+		return [
+			'derive' => static fn (array $o): array => ['hoursRecorded' => self::numeric($o, 'hoursPerWeek'), 'hoursPerWeek' => (float)($o['hoursPerWeek'] ?? 0), 'wageRecorded' => self::numeric($o, 'hourlyWage')],
+			'table' => self::satisfiedTable(
+				[['name' => 'hoursRecorded', 'type' => 'boolean'], ['name' => 'hoursPerWeek', 'type' => 'number'], ['name' => 'wageRecorded', 'type' => 'boolean']],
+				[
+					['id' => 'contracted-hours-missing', 'inputEntries' => ['false', '-', '-'], 'outputEntries' => [false]],
+					['id' => 'contracted-hours-not-positive', 'inputEntries' => ['true', '<= 0', '-'], 'outputEntries' => [false]],
+					['id' => 'hourly-wage-missing', 'inputEntries' => ['-', '-', 'false'], 'outputEntries' => [false]],
+				]
+			),
+		];
+	}//end ruleNlMinimumuurloonWet()
+
+	/**
+	 * The decision-table checks of the PayrollRun schema.
+	 *
+	 * @return array<string, array{derive: callable, table: array<string, mixed>}>
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function payrollRunTables(): array {
+		return [
+			// Liability-clearing control — a posted or paid run carries a zero residual withholding liability.
+			'xc-withholding-liability-clearing' => [
+				'derive' => static fn (array $o): array => [
+					'posted' => self::isGlPosted($o),
+					'cleared' => (($o['withholdingsClearedToZero'] ?? false) === true),
+					'balanceRecorded' => self::numeric($o, 'withholdingLiabilityBalance'),
+					'balanceCents' => (int)round(((float)($o['withholdingLiabilityBalance'] ?? 0)) * 100),
 				],
-				// WML art. 8 — from 1 Jan 2026 the minimum hourly wage is EUR 14,71 (21+).
-				'nl-minimumloon-2026' => [
-					'derive' => static fn (array $o): array => ['wageRecorded' => self::numeric($o, 'hourlyWage'), 'hourlyWage' => (float)($o['hourlyWage'] ?? 0)],
-					'table' => self::satisfiedTable(
-						[['name' => 'wageRecorded', 'type' => 'boolean'], ['name' => 'hourlyWage', 'type' => 'number']],
-						[
-							['id' => 'hourly-wage-missing', 'inputEntries' => ['false', '-'], 'outputEntries' => [false]],
-							['id' => 'hourly-wage-below-minimum', 'inputEntries' => ['true', '< 14.71'], 'outputEntries' => [false]],
-						]
-					),
-				],
-				// Wet invoering minimumuurloon — contracted hours are a positive number, beside an hourly wage.
-				'nl-minimumuurloon-wet' => [
-					'derive' => static fn (array $o): array => ['hoursRecorded' => self::numeric($o, 'hoursPerWeek'), 'hoursPerWeek' => (float)($o['hoursPerWeek'] ?? 0), 'wageRecorded' => self::numeric($o, 'hourlyWage')],
-					'table' => self::satisfiedTable(
-						[['name' => 'hoursRecorded', 'type' => 'boolean'], ['name' => 'hoursPerWeek', 'type' => 'number'], ['name' => 'wageRecorded', 'type' => 'boolean']],
-						[
-							['id' => 'contracted-hours-missing', 'inputEntries' => ['false', '-', '-'], 'outputEntries' => [false]],
-							['id' => 'contracted-hours-not-positive', 'inputEntries' => ['true', '<= 0', '-'], 'outputEntries' => [false]],
-							['id' => 'hourly-wage-missing', 'inputEntries' => ['-', '-', 'false'], 'outputEntries' => [false]],
-						]
-					),
-				],
-			],
-			'PayrollRun' => [
-				// Liability-clearing control — a posted or paid run carries a zero residual withholding liability.
-				'xc-withholding-liability-clearing' => [
-					'derive' => static fn (array $o): array => [
-						'posted' => self::isGlPosted($o),
-						'cleared' => (($o['withholdingsClearedToZero'] ?? false) === true),
-						'balanceRecorded' => self::numeric($o, 'withholdingLiabilityBalance'),
-						'balanceCents' => (int)round(((float)($o['withholdingLiabilityBalance'] ?? 0)) * 100),
-					],
-					'table' => self::satisfiedTable(
-						[['name' => 'posted', 'type' => 'boolean'], ['name' => 'cleared', 'type' => 'boolean'], ['name' => 'balanceRecorded', 'type' => 'boolean'], ['name' => 'balanceCents', 'type' => 'number']],
-						[
-							['id' => 'withholdings-not-cleared', 'inputEntries' => ['true', 'false', '-', '-'], 'outputEntries' => [false]],
-							['id' => 'liability-balance-missing', 'inputEntries' => ['true', '-', 'false', '-'], 'outputEntries' => [false]],
-							['id' => 'liability-balance-not-zero', 'inputEntries' => ['true', '-', '-', '!= 0'], 'outputEntries' => [false]],
-						]
-					),
-				],
+				'table' => self::satisfiedTable(
+					[['name' => 'posted', 'type' => 'boolean'], ['name' => 'cleared', 'type' => 'boolean'], ['name' => 'balanceRecorded', 'type' => 'boolean'], ['name' => 'balanceCents', 'type' => 'number']],
+					[
+						['id' => 'withholdings-not-cleared', 'inputEntries' => ['true', 'false', '-', '-'], 'outputEntries' => [false]],
+						['id' => 'liability-balance-missing', 'inputEntries' => ['true', '-', 'false', '-'], 'outputEntries' => [false]],
+						['id' => 'liability-balance-not-zero', 'inputEntries' => ['true', '-', '-', '!= 0'], 'outputEntries' => [false]],
+					]
+				),
 			],
 		];
-
-	}//end tables()
+	}//end payrollRunTables()
 
 	/**
 	 * Payslip checks on the withheld loonheffing and the insurance premiums.
@@ -340,162 +395,6 @@ final class NlPayrollChecks implements CheckProvider, ProvidesTables, SeedsObjec
 			'PayrollRun'         => [self::seedPayrollRun()],
 		];
 	}//end seedObjects()
-
-	/**
-	 * The seeded Dutch employee: identity, salary, tax table and 30%-ruling fields.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private static function seedEmployee(): array {
-		return [
-			'employeeNumber' => 'EMP-NL-0001',
-			'bsn' => '123456782',
-			'firstName' => 'Sanne',
-			'lastName' => 'de Vries',
-			'dateOfBirth' => '1990-04-12',
-			'startDate' => '2022-01-01',
-			'endDate' => null,
-			'grossMonthlySalary' => 3800.00,
-			'taxTableColor' => 'wit',
-			'identityDocumentVerified' => true,
-			'identityDocumentRetainedUntil' => '2035-12-31',
-			'loonheffingenVerklaringOnFile' => true,
-			'postedWorker' => false,
-			'a1CertificateNumber' => null,
-			'a1ValidUntil' => null,
-			'thirtyPercentRulingGranted' => true,
-			'thirtyPercentRulingRate' => 30.0,
-			'thirtyPercentCappedAtWntNorm' => true,
-			// 30-procent-regeling: the seeded ruling qualifies for the reduced
-			// (under-30 master's) salary norm, so its €45.600 annualised salary
-			// clears €36.497 -- nl-30-regeling-salarisnorm passes. (startDate/
-			// endDate are left absent: nl-30-regeling-looptijd-5jaar treats an
-			// incomplete-but-not-contradictory ruling as vacuous, D5.)
-			'thirtyPercentRulingReducedNormApplies' => true,
-		];
-	}//end seedEmployee()
-
-	/**
-	 * Employee fields the DE/FR/US checks read, plus placeholder bank details, so a cross-jurisdiction audit of the NL sample also passes.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private static function seedNeutralEmployee(): array {
-		return [
-			// Cross-jurisdiction-neutral fields so a DE/FR/US audit of this NL
-			// sample also reports zero violations (the matching country checks).
-			'elstamRetrieved' => true,
-			'steuerklasse' => 'I',
-			'w4OnFile' => true,
-			'i9VerifiedWithinThreeDays' => true,
-			'newHireReportedDate' => '2022-01-05',
-			// payroll-sepa-netpay-shillinq: placeholder bank details so
-			// `occ humaniq:rules:audit` stays green under nl-netpay-iban-present
-			// for this seeded run/payslip (both payable).
-			'iban' => 'NL00BANK0000000001',
-			'tenaamstelling' => 'S. de Vries',
-		];
-	}//end seedNeutralEmployee()
-
-	/**
-	 * The seeded employee's permanent contract.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private static function seedContract(): array {
-		return [
-			'employeeId' => 'EMP-NL-0001',
-			'type' => 'permanent',
-			'writtenContract' => true,
-			'startDate' => '2022-01-01',
-			'endDate' => null,
-			'hoursPerWeek' => 36.0,
-			'hourlyWage' => 24.36,
-			'cao' => 'CAO Metalektro',
-			'awfTariff' => 'low',
-			// Cross-jurisdiction-neutral fields (DE/FR/US contract checks).
-			'workingTimeDocumented' => true,
-			'overtimeMultiplier' => 1.5,
-			'ftePartOfYearMinijob' => false,
-			'dpaeFiledBeforeStart' => true,
-		];
-	}//end seedContract()
-
-	/**
-	 * The seeded January payslip: the Dutch wage, tax and statement fields.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private static function seedPayslip(): array {
-		return [
-			'employeeId' => 'EMP-NL-0001',
-			'period' => '2026-01',
-			'jurisdiction' => 'NL',
-			'currency' => 'EUR',
-			'grossPay' => 3800.00,
-			'hoursWorked' => 156.0,
-			'loonheffing' => 1102.00,
-			'volksverzekeringen' => 712.50,
-			'werknemersverzekeringen' => 418.00,
-			'zvw' => 231.80,
-			'zvwMode' => 'werkgeversheffing',
-			'zvwRate' => 6.10,
-			'anoniementariefApplied' => false,
-			'appliedTaxRate' => 29.0,
-			'nettoPay' => 2698.00,
-			'vakantiegeldReserved' => 304.00,
-			'vakantiegeldRate' => 8.0,
-			'wkrUsed' => 0.00,
-			'wkrVrijeRuimteRemaining' => 1200.00,
-			'wkrExcess' => 0.00,
-			'wkrEindheffingRate' => null,
-			'pensionContribution' => 190.00,
-			...self::statementFlags(),
-		];
-	}//end seedPayslip()
-
-	/**
-	 * Payslip fields the DE/FR/US checks read, so a cross-jurisdiction audit of the NL payslip also passes.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private static function seedNeutralPayslip(): array {
-		return [
-			// Cross-jurisdiction-neutral fields so a DE/FR/US audit of this NL
-			// payslip also reports zero violations (the matching country checks).
-			...self::germanTaxAbsent(),
-			...self::germanSocialRates(3800.00),
-			...self::usWithholding(3800.00, 0.00),
-			...self::frenchContributionsAbsent(),
-			'netImposable' => 3800.00,
-			'netAPayer' => 2698.00,
-			'montantNetSocial' => 3200.00,
-			'conventionCollective' => 'n/a',
-		];
-	}//end seedNeutralPayslip()
-
-	/**
-	 * The seeded posted payroll run for January.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private static function seedPayrollRun(): array {
-		return [
-			'period' => '2026-01',
-			'administrationId' => 'ADM-001',
-			'jurisdiction' => 'NL',
-			'status' => 'posted',
-			'totalGross' => 3800.00,
-			'totalLoonheffing' => 1102.00,
-			'totalEmployerCharges' => 649.80,
-			'totalWithholdings' => 1102.00,
-			'totalNet' => 2698.00,
-			'glExpensePosted' => 4449.80,
-			'glLiabilityPosted' => 1751.80,
-			'withholdingsClearedToZero' => true,
-			'withholdingLiabilityBalance' => 0.00,
-		];
-	}//end seedPayrollRun()
 
 	/**
 	 * Whether a PayrollRun has reached the GL-posting stage (posted/paid) —

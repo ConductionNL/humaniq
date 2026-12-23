@@ -117,18 +117,18 @@ final class AwfTariffResolver {
 	/**
 	 * The tariff for one period, and why.
 	 *
-	 * @param array<string, mixed> $contract    The covering EmploymentContract.
-	 * @param string|null          $dateOfBirth The employee's date of birth (Y-m-d), or null.
-	 * @param string               $period      The period, `YYYY-MM` or `YYYY-P##`.
-	 * @param float|null           $paidHours   The hours paid in the period, or null when unknown.
-	 * @param bool                 $endsEarly   Whether the employment ends within two months of its start.
+	 * @param array<string, mixed> $contract The covering EmploymentContract.
+	 * @param array<string, mixed> $slip     The period's facts: period (`YYYY-MM` or `YYYY-P##`), dateOfBirth
+	 *                                       (Y-m-d or null), paidHours (the hours paid in the period, or null
+	 *                                       when unknown) and endsEarly (whether the employment ends within two
+	 *                                       months of its start; false when absent).
 	 *
 	 * @return array{tariff: string, basis: string}
 	 * @spec openspec/specs/awf-premium-review/spec.md#REQ-AWF-101
 	 */
-	public static function resolve(array $contract, ?string $dateOfBirth, string $period, ?float $paidHours, bool $endsEarly=false): array {
-		$resolved = self::contractResolution($contract, $endsEarly);
-		if ($resolved['tariff'] === 'high' && self::youngWithinNorm(dateOfBirth: $dateOfBirth, period: $period, paidHours: $paidHours) === true) {
+	public static function resolve(array $contract, array $slip): array {
+		$resolved = self::contractResolution($contract, (bool)($slip['endsEarly'] ?? false));
+		if ($resolved['tariff'] === 'high' && self::youngWithinNorm(dateOfBirth: $slip['dateOfBirth'] ?? null, period: (string)$slip['period'], paidHours: $slip['paidHours'] ?? null) === true) {
 			return ['tariff' => 'low', 'basis' => self::BASIS_YOUNG];
 		}
 
@@ -236,10 +236,7 @@ final class AwfTariffResolver {
 	 */
 	private static function contractBasis(array $contract): string {
 		$type = (string)($contract['type'] ?? '');
-		if ($type === 'bbl'
-			&& ($contract['bpvOvereenkomstOndertekend'] ?? false) === true
-			&& ($contract['uitzendbedingVanToepassing'] ?? false) !== true
-		) {
+		if ($type === 'bbl' && self::bblQualifies($contract) === true) {
 			return self::BASIS_BBL;
 		}
 
@@ -252,6 +249,19 @@ final class AwfTariffResolver {
 	}//end contractBasis()
 
 	/**
+	 * Whether a BBL contract qualifies for the low tariff: the BPV agreement is signed and no agency clause applies.
+	 *
+	 * @param array<string, mixed> $contract The EmploymentContract.
+	 *
+	 * @return bool
+	 */
+	private static function bblQualifies(array $contract): bool {
+		return ($contract['bpvOvereenkomstOndertekend'] ?? false) === true
+			&& ($contract['uitzendbedingVanToepassing'] ?? false) !== true;
+
+	}//end bblQualifies()
+
+	/**
 	 * Whether the employee is under 21 on the first day of the period and
 	 * paid within the period's hours norm.
 	 *
@@ -261,7 +271,7 @@ final class AwfTariffResolver {
 	 *
 	 * @return bool
 	 */
-	private static function youngWithinNorm(?string $dateOfBirth, string $period, ?float $paidHours): bool {
+	private static function youngWithinNorm(string|null $dateOfBirth, string $period, float|null $paidHours): bool {
 		$born  = PayrollDate::fromYmd((string)$dateOfBirth);
 		$first = self::periodStart($period);
 		if ($born === null || $first === null || $paidHours === null) {
@@ -308,15 +318,7 @@ final class AwfTariffResolver {
 		$start = PayrollDate::fromYmd((string)($contract['startDate'] ?? ''));
 		$guard = count($contracts);
 		while ($start !== null && $guard-- > 0) {
-			$previous = null;
-			foreach ($contracts as $other) {
-				$otherEnd = PayrollDate::fromYmd((string)($other['endDate'] ?? ''));
-				if ($otherEnd !== null && $otherEnd->modify('+1 day')->format('Y-m-d') === $start->format('Y-m-d')) {
-					$previous = PayrollDate::fromYmd((string)($other['startDate'] ?? ''));
-					break;
-				}
-			}
-
+			$previous = self::previousStart(contracts: $contracts, start: $start);
 			if ($previous === null) {
 				break;
 			}
@@ -327,6 +329,25 @@ final class AwfTariffResolver {
 		return $start;
 
 	}//end employmentStart()
+
+	/**
+	 * The start of the contract that ended the day before the given start.
+	 *
+	 * @param array<int, array<string, mixed>> $contracts Every contract of the employee.
+	 * @param DateTimeImmutable                $start     The start to look behind.
+	 *
+	 * @return DateTimeImmutable|null
+	 */
+	private static function previousStart(array $contracts, DateTimeImmutable $start): ?DateTimeImmutable {
+		foreach ($contracts as $other) {
+			$otherEnd = PayrollDate::fromYmd((string)($other['endDate'] ?? ''));
+			if ($otherEnd !== null && $otherEnd->modify('+1 day')->format('Y-m-d') === $start->format('Y-m-d')) {
+				return PayrollDate::fromYmd((string)($other['startDate'] ?? ''));
+			}
+		}
+
+		return null;
+	}//end previousStart()
 
 	/**
 	 * Whether a period is a four-week period (`YYYY-P##`).

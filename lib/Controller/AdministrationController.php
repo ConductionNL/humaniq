@@ -76,7 +76,7 @@ class AdministrationController extends Controller {
 	 * @spec openspec/changes/multi-administratie/specs/multi-administratie/spec.md#REQ-MULTI-003
 	 */
 	#[NoAdminRequired]
-	public function setActive(?string $administrationId = null): JSONResponse {
+	public function setActive(string|null $administrationId = null): JSONResponse {
 		$administrationId = trim((string)$administrationId);
 		if ($administrationId === '') {
 			return new JSONResponse(['error' => 'administrationId is verplicht.'], Http::STATUS_BAD_REQUEST);

@@ -114,7 +114,7 @@ class OffboardingController extends Controller {
 			return new JSONResponse(['message' => 'Offboarding case not found.'], Http::STATUS_NOT_FOUND);
 		}
 
-		if ($this->roles->isHr($uid) === false && $this->roles->isPayroll($uid) === false) {
+		if ($this->isHrOrPayroll(uid: $uid) === false) {
 			return new JSONResponse(['message' => 'Only HR, payroll or an administrator can calculate the transition payment.'], Http::STATUS_FORBIDDEN);
 		}
 
@@ -130,6 +130,19 @@ class OffboardingController extends Controller {
 
 		return new JSONResponse($result);
 	}//end transitionPayment()
+
+	/**
+	 * Whether the caller is HR or payroll (an administrator is both).
+	 *
+	 * @param string $uid The caller.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-004
+	 */
+	private function isHrOrPayroll(string $uid): bool {
+		return $this->roles->isHr($uid) === true || $this->roles->isPayroll($uid) === true;
+	}//end isHrOrPayroll()
 
 	/**
 	 * The leavers' own reasons counted over the last months. HR only.

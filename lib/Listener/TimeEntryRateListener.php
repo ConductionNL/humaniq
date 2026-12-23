@@ -33,6 +33,8 @@ namespace OCA\Humaniq\Listener;
 use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCA\Humaniq\Service\InternalWriteMarker;
 use OCA\Humaniq\Service\ProjectRateReader;
+use OCA\OpenRegister\Event\ObjectCreatingEvent;
+use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 
@@ -74,13 +76,12 @@ class TimeEntryRateListener implements IEventListener {
 			return;
 		}
 
-		$creating = ($event instanceof \OCA\OpenRegister\Event\ObjectCreatingEvent);
-		if ($creating === false && ($event instanceof \OCA\OpenRegister\Event\ObjectUpdatingEvent) === false) {
+		if (($event instanceof ObjectCreatingEvent) === false && ($event instanceof ObjectUpdatingEvent) === false) {
 			return;
 		}
 
-		$entity = ($creating === true) ? $event->getObject() : $event->getNewObject();
-		if (strtolower($this->gateway->resolveSchemaSlug((string)$entity->getSchema())) !== TimeEntryStampListener::TIMEENTRY_SLUG) {
+		$entity = $this->timeEntryOf(event: $event);
+		if ($entity === null) {
 			return;
 		}
 
@@ -90,6 +91,23 @@ class TimeEntryRateListener implements IEventListener {
 			$event->setModifiedData(array_merge($stamped, $stamp));
 		}
 	}//end handle()
+
+	/**
+	 * The object a create or update is about to save when it is a time entry, or null.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event The dispatched event.
+	 *
+	 * @return object|null The entry's ObjectEntity.
+	 */
+	private function timeEntryOf(ObjectCreatingEvent|ObjectUpdatingEvent $event): ?object {
+		$entity = ($event instanceof ObjectCreatingEvent) ? $event->getObject() : $event->getNewObject();
+
+		if (strtolower($this->gateway->resolveSchemaSlug((string)$entity->getSchema())) !== TimeEntryStampListener::TIMEENTRY_SLUG) {
+			return null;
+		}
+
+		return $entity;
+	}//end timeEntryOf()
 
 	/**
 	 * The `hourlyRate` change for the entry as it will be saved, or null for none.
@@ -106,6 +124,19 @@ class TimeEntryRateListener implements IEventListener {
 			return ($rate === null) ? null : ['hourlyRate' => null];
 		}
 
+		return $this->billableStamp(entry: $entry, rate: $rate);
+	}//end rateStamp()
+
+	/**
+	 * The stamp of a billable entry: nothing when it already has a rate,
+	 * else the project's rate when there is one.
+	 *
+	 * @param array<string, mixed> $entry The TimeEntry.
+	 * @param mixed                $rate  The rate the entry carries.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function billableStamp(array $entry, mixed $rate): ?array {
 		if ($rate !== null && $rate !== '') {
 			return null;
 		}
@@ -113,5 +144,5 @@ class TimeEntryRateListener implements IEventListener {
 		$cents = $this->rates->rateCents(projectId: (string)($entry['projectId'] ?? ''));
 
 		return ($cents === null) ? null : ['hourlyRate' => $cents];
-	}//end rateStamp()
+	}//end billableStamp()
 }//end class

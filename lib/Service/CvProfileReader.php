@@ -83,15 +83,25 @@ class CvProfileReader {
 			return self::answer(status: 'no-cv', message: 'This application has no CV to read.');
 		}
 
+		return $this->readWithFilinq(application: $application, ask: ['reference' => $reference, 'userId' => $userId]);
+	}//end read()
+
+	/**
+	 * Ask filinq to read the CV, then fill the profile from what it read.
+	 *
+	 * @param array<string, mixed>                       $application The JobApplication.
+	 * @param array{reference: string, userId: string} $ask         The CV reference and the reader.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function readWithFilinq(array $application, array $ask): array {
 		$filinq = FleetAppId::getService($this->container, 'filinq', self::PROFILE_SERVICE);
 		if ($filinq === null || method_exists($filinq, 'extractProfile') === false) {
 			return self::answer(status: 'skipped-no-filinq', message: 'Reading a CV needs filinq, which is not installed. Type the profile instead.');
 		}
 
-		$request = ['competenceCodes' => $this->competencesOf(application: $application)];
-		$request[(ctype_digit($reference) === true ? 'fileId' : 'documentUri')] = $reference;
 		try {
-			$read = (array)$filinq->extractProfile($request, $userId);
+			$read = (array)$filinq->extractProfile($this->profileRequest(application: $application, reference: $ask['reference']), $ask['userId']);
 		} catch (Throwable $e) {
 			return self::answer(status: 'failed', message: 'The CV could not be read (' . $e->getMessage() . '). Type the profile instead.');
 		}
@@ -101,7 +111,22 @@ class CvProfileReader {
 		}
 
 		return $this->fill(application: $application, read: $read);
-	}//end read()
+	}//end readWithFilinq()
+
+	/**
+	 * The extraction request: the competences to look for and the CV, by
+	 * file id or by document uri.
+	 *
+	 * @param array<string, mixed> $application The JobApplication.
+	 * @param string               $reference   The CV's file id or document uri.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function profileRequest(array $application, string $reference): array {
+		$request = ['competenceCodes' => $this->competencesOf(application: $application)];
+		$request[(ctype_digit($reference) === true ? 'fileId' : 'documentUri')] = $reference;
+		return $request;
+	}//end profileRequest()
 
 	/**
 	 * Whether HR filled any part of the profile.

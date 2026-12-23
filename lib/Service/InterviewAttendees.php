@@ -67,15 +67,9 @@ class InterviewAttendees {
 			return [];
 		}
 
-		$ids = [];
-		foreach ($interviewers as $id) {
-			$id = (is_scalar($id) === true) ? trim((string)$id) : '';
-			if ($id !== '' && in_array($id, $ids, true) === false) {
-				$ids[] = $id;
-			}
-		}
+		$ids = array_map(static fn (mixed $id): string => (is_scalar($id) === true) ? trim((string)$id) : '', $interviewers);
 
-		return $ids;
+		return array_values(array_unique(array_filter($ids, static fn (string $id): bool => $id !== '')));
 	}//end ids()
 
 	/**

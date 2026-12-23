@@ -33,6 +33,7 @@ namespace OCA\Humaniq\Service;
 
 use DateTimeImmutable;
 use OCA\Humaniq\Kernel\Contracts\ApprovalsInboxServiceInterface;
+use Override;
 
 /**
  * Composes the open and decided views of the approvals inbox.
@@ -93,28 +94,49 @@ class ApprovalsInboxService implements ApprovalsInboxServiceInterface {
 	 * @spec openspec/specs/approvals-inbox/spec.md#REQ-API-001
 	 * @spec openspec/specs/approvals-inbox/spec.md#REQ-API-002
 	 */
-	public function open(string $uid, string $today, ?string $kind = null): array {
+	#[Override]
+	public function open(string $uid, string $today, string|null $kind = null): array {
 		$rows = [];
 		foreach ($this->sources(kind: $kind) as $schema => $source) {
-			foreach ($this->gateway->findFiltered($schema, ['status' => 'submitted']) as $request) {
-				$managers = $this->deputies->managersOf(request: $request, today: $today);
-				if (in_array($uid, $this->deputies->approversOf(request: $request, today: $today), true) === false
-					|| $this->readable(schema: $schema, request: $request) === false
-				) {
-					continue;
-				}
-
-				$row = $this->row(schema: $schema, source: $source, request: $request);
-				$row['waitingDays'] = $this->daysBetween(from: $request['submittedAt'] ?? null, until: $today);
-				$row['onBehalfOf'] = (in_array($uid, $managers, true) === true) ? null : implode(', ', $managers);
-				$rows[] = $row;
-			}
+			array_push($rows, ...$this->openIn(schema: $schema, source: $source, uid: $uid, today: $today));
 		}
 
 		usort($rows, static fn (array $a, array $b): int => [($a['submittedAt'] ?? '9999'), $a['id']] <=> [($b['submittedAt'] ?? '9999'), $b['id']]);
 
 		return $rows;
 	}//end open()
+
+	/**
+	 * The submitted requests on one schema that the caller may approve and
+	 * read, as inbox rows with waiting days and on whose behalf.
+	 *
+	 * @param string               $schema The schema slug.
+	 * @param array<string, mixed> $source The source definition.
+	 * @param string               $uid    The caller.
+	 * @param string               $today  The day, YYYY-MM-DD.
+	 *
+	 * @return list<array<string, mixed>>
+	 *
+	 * @spec openspec/specs/approvals-inbox/spec.md#REQ-API-001
+	 */
+	private function openIn(string $schema, array $source, string $uid, string $today): array {
+		$rows = [];
+		foreach ($this->gateway->findFiltered($schema, ['status' => 'submitted']) as $request) {
+			$managers = $this->deputies->managersOf(request: $request, today: $today);
+			if (in_array($uid, $this->deputies->approversOf(request: $request, today: $today), true) === false
+				|| $this->readable(schema: $schema, request: $request) === false
+			) {
+				continue;
+			}
+
+			$row = $this->row(schema: $schema, source: $source, request: $request);
+			$row['waitingDays'] = $this->daysBetween(from: $request['submittedAt'] ?? null, until: $today);
+			$row['onBehalfOf'] = (in_array($uid, $managers, true) === true) ? null : implode(', ', $managers);
+			$rows[] = $row;
+		}
+
+		return $rows;
+	}//end openIn()
 
 	/**
 	 * The requests this account decided in the last 90 days, newest first,
@@ -128,24 +150,45 @@ class ApprovalsInboxService implements ApprovalsInboxServiceInterface {
 	 *
 	 * @spec openspec/specs/approvals-inbox/spec.md#REQ-API-001
 	 */
-	public function decided(string $uid, string $today, ?string $kind = null): array {
+	#[Override]
+	public function decided(string $uid, string $today, string|null $kind = null): array {
 		$since = (new DateTimeImmutable($today))->modify('-' . self::DECIDED_WINDOW_DAYS . ' days')->format('Y-m-d');
 		$rows = [];
 		foreach ($this->sources(kind: $kind) as $schema => $source) {
-			foreach ($this->gateway->findFiltered($schema, ['approvedBy' => $uid]) as $request) {
-				$decidedAt = substr((string)($request['approvedAt'] ?? ''), 0, 10);
-				if ($decidedAt === '' || $decidedAt < $since || $this->readable(schema: $schema, request: $request) === false) {
-					continue;
-				}
-
-				$rows[] = $this->withTimeline(row: $this->row(schema: $schema, source: $source, request: $request), request: $request);
-			}
+			array_push($rows, ...$this->decidedIn(schema: $schema, source: $source, uid: $uid, since: $since));
 		}
 
 		usort($rows, static fn (array $a, array $b): int => [(string)$b['decidedAt'], $b['id']] <=> [(string)$a['decidedAt'], $a['id']]);
 
 		return $rows;
 	}//end decided()
+
+	/**
+	 * The caller's readable decisions on one schema since the given day, as
+	 * inbox rows with their timeline.
+	 *
+	 * @param string               $schema The schema slug.
+	 * @param array<string, mixed> $source The source definition.
+	 * @param string               $uid    The caller.
+	 * @param string               $since  The first day (Y-m-d).
+	 *
+	 * @return list<array<string, mixed>>
+	 *
+	 * @spec openspec/specs/approvals-inbox/spec.md#REQ-API-001
+	 */
+	private function decidedIn(string $schema, array $source, string $uid, string $since): array {
+		$rows = [];
+		foreach ($this->gateway->findFiltered($schema, ['approvedBy' => $uid]) as $request) {
+			$decidedAt = substr((string)($request['approvedAt'] ?? ''), 0, 10);
+			if ($decidedAt === '' || $decidedAt < $since || $this->readable(schema: $schema, request: $request) === false) {
+				continue;
+			}
+
+			$rows[] = $this->withTimeline(row: $this->row(schema: $schema, source: $source, request: $request), request: $request);
+		}
+
+		return $rows;
+	}//end decidedIn()
 
 	/**
 	 * The sources to read, narrowed to one kind when asked.

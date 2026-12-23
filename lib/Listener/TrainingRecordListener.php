@@ -87,21 +87,31 @@ class TrainingRecordListener implements IEventListener {
 			return;
 		}
 
-		$record = ($entity->getObject() ?? []);
 		try {
-			if ($event instanceof ObjectCreatingEvent || $event instanceof ObjectUpdatingEvent) {
-				$stamps = $this->writer->stamps($record);
-				if ($stamps !== []) {
-					$event->setModifiedData($stamps);
-				}
-
-				return;
-			}
-
-			$this->writer->apply($record);
+			$this->process(event: $event, record: ($entity->getObject() ?? []));
 		} catch (\Throwable $e) {
 			$this->logger->warning('humaniq: TrainingRecordListener could not process a training record', ['exception' => $e->getMessage()]);
 		}
 	}//end handle()
+
+	/**
+	 * Stamp a record about to be saved, or apply one that was saved.
+	 *
+	 * @param Event                $event  The event.
+	 * @param array<string, mixed> $record The training record.
+	 *
+	 * @return void
+	 */
+	private function process(Event $event, array $record): void {
+		if (($event instanceof ObjectCreatingEvent) === false && ($event instanceof ObjectUpdatingEvent) === false) {
+			$this->writer->apply($record);
+			return;
+		}
+
+		$stamps = $this->writer->stamps($record);
+		if ($stamps !== []) {
+			$event->setModifiedData($stamps);
+		}
+	}//end process()
 
 }//end class

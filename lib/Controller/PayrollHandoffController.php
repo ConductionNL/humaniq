@@ -91,7 +91,7 @@ class PayrollHandoffController extends Controller {
 	 * @spec openspec/specs/payroll-external-bureau-handoff/spec.md#REQ-PXB-002
 	 */
 	#[NoAdminRequired]
-	public function compile(?string $administrationId = null, ?string $period = null): JSONResponse {
+	public function compile(string|null $administrationId = null, string|null $period = null): JSONResponse {
 		$uid = $this->allowedCaller();
 		if ($uid === null) {
 			return $this->forbidden();
@@ -99,7 +99,25 @@ class PayrollHandoffController extends Controller {
 
 		$administrationId = trim((string)$administrationId);
 		$period = trim((string)$period);
-		if ($administrationId === '' || preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $period) !== 1) {
+		$refusal = $this->requestRefusal(administrationId: $administrationId, periodValid: preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $period) === 1);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		$outcome = $this->handoffs->compile($administrationId, $period, $uid);
+		return new JSONResponse($outcome, (($outcome['status'] ?? '') === 'compiled' ? Http::STATUS_OK : Http::STATUS_CONFLICT));
+	}//end compile()
+
+	/**
+	 * The response refusing a malformed request or an unreadable administration, or null.
+	 *
+	 * @param string $administrationId The administration asked for.
+	 * @param bool   $periodValid      Whether the period is a valid JJJJ-MM.
+	 *
+	 * @return JSONResponse|null
+	 */
+	private function requestRefusal(string $administrationId, bool $periodValid): ?JSONResponse {
+		if ($administrationId === '' || $periodValid === false) {
 			return new JSONResponse(['error' => 'administrationId en period (JJJJ-MM) zijn verplicht.'], Http::STATUS_BAD_REQUEST);
 		}
 
@@ -107,13 +125,8 @@ class PayrollHandoffController extends Controller {
 			return new JSONResponse(['error' => 'Administratie niet gevonden.'], Http::STATUS_NOT_FOUND);
 		}
 
-		$outcome = $this->handoffs->compile($administrationId, $period, $uid);
-		if (($outcome['status'] ?? '') !== 'compiled') {
-			return new JSONResponse($outcome, Http::STATUS_CONFLICT);
-		}
-
-		return new JSONResponse($outcome);
-	}//end compile()
+		return null;
+	}//end requestRefusal()
 
 	/**
 	 * Check the bureau's returned payslips of one handoff. 403 outside HR
@@ -127,7 +140,7 @@ class PayrollHandoffController extends Controller {
 	 * @spec openspec/specs/payroll-external-bureau-handoff/spec.md#REQ-PXB-004
 	 */
 	#[NoAdminRequired]
-	public function checkIntake(?string $handoffId = null): JSONResponse {
+	public function checkIntake(string|null $handoffId = null): JSONResponse {
 		if ($this->allowedCaller() === null) {
 			return $this->forbidden();
 		}

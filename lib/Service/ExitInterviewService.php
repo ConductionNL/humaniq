@@ -75,20 +75,14 @@ class ExitInterviewService implements ExitInterviewServiceInterface {
 	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-001
 	 */
 	public function fillIn(array $interview): array {
-		$case = $this->gateway->findObjectData((string)($interview['offboardingId'] ?? ''), 'Offboarding');
-		$employeeId = trim((string)($interview['employeeId'] ?? ''));
-		if ($employeeId === '' && $case !== null) {
-			$employeeId = (string)($case['employeeId'] ?? '');
-		}
-
+		$employeeId = $this->employeeOf($interview);
 		if ($employeeId === '') {
 			return [];
 		}
 
 		$stamps = ['employeeId' => $employeeId];
-		$employee = $this->gateway->findObjectData($employeeId, 'Employee');
-		if (trim((string)($interview['administrationId'] ?? '')) === '' && $employee !== null) {
-			$stamps['administrationId'] = ($employee['administrationId'] ?? null);
+		if (trim((string)($interview['administrationId'] ?? '')) === '') {
+			$stamps['administrationId'] = ($this->gateway->findObjectData($employeeId, 'Employee')['administrationId'] ?? null);
 		}
 
 		if (trim((string)($interview['orgUnitId'] ?? '')) === '') {
@@ -97,6 +91,23 @@ class ExitInterviewService implements ExitInterviewServiceInterface {
 
 		return array_filter($stamps, static fn (mixed $value): bool => $value !== null && $value !== '');
 	}//end fillIn()
+
+	/**
+	 * The interview's employee, falling back to the offboarding case's.
+	 *
+	 * @param array<string, mixed> $interview The ExitInterview.
+	 *
+	 * @return string The employee id, '' when neither names one.
+	 */
+	private function employeeOf(array $interview): string {
+		$employeeId = trim((string)($interview['employeeId'] ?? ''));
+		if ($employeeId !== '') {
+			return $employeeId;
+		}
+
+		$case = $this->gateway->findObjectData((string)($interview['offboardingId'] ?? ''), 'Offboarding');
+		return (string)($case['employeeId'] ?? '');
+	}//end employeeOf()
 
 	/**
 	 * Stamp the case's exit interview date with the day the interview was held.
@@ -135,17 +146,7 @@ class ExitInterviewService implements ExitInterviewServiceInterface {
 	 */
 	public function reasonCounts(string $today, int $months=12): array {
 		$from = (new DateTimeImmutable($today))->modify('-' . max(1, $months) . ' months')->format('Y-m-d');
-		$counts = [];
-		foreach ($this->gateway->loadAll(self::SCHEMA) as $interview) {
-			$heldOn = (string)($interview['heldOn'] ?? '');
-			$reason = (string)($interview['mainReason'] ?? '');
-			if ($reason === '' || $heldOn < $from || $heldOn > $today) {
-				continue;
-			}
-
-			$counts[$reason] = (($counts[$reason] ?? 0) + 1);
-		}
-
+		$counts = $this->countReasons(from: $from, until: $today);
 		arsort($counts);
 		$labels = $this->labels();
 		$rows = [];
@@ -155,6 +156,29 @@ class ExitInterviewService implements ExitInterviewServiceInterface {
 
 		return ['from' => $from, 'until' => $today, 'total' => array_sum($counts), 'reasons' => $rows];
 	}//end reasonCounts()
+
+	/**
+	 * How often each main reason was named in interviews held in the span.
+	 *
+	 * @param string $from  The first day, `YYYY-MM-DD`.
+	 * @param string $until The last day, `YYYY-MM-DD`.
+	 *
+	 * @return array<string, int>
+	 *
+	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-001
+	 */
+	private function countReasons(string $from, string $until): array {
+		$counts = [];
+		foreach ($this->gateway->loadAll(self::SCHEMA) as $interview) {
+			$heldOn = (string)($interview['heldOn'] ?? '');
+			$reason = (string)($interview['mainReason'] ?? '');
+			if ($reason !== '' && $heldOn >= $from && $heldOn <= $until) {
+				$counts[$reason] = (($counts[$reason] ?? 0) + 1);
+			}
+		}
+
+		return $counts;
+	}//end countReasons()
 
 	/**
 	 * Clear the person link and free text of every interview held more than
@@ -172,8 +196,7 @@ class ExitInterviewService implements ExitInterviewServiceInterface {
 		$before = (new DateTimeImmutable($today))->modify('-' . max(1, $afterDays) . ' days')->format('Y-m-d');
 		$done = [];
 		foreach ($this->gateway->loadAll(self::SCHEMA) as $interview) {
-			$heldOn = (string)($interview['heldOn'] ?? '');
-			if ($heldOn === '' || $heldOn >= $before || trim((string)($interview['anonymisedAt'] ?? '')) !== '') {
+			if (self::isAnonymiseDue(interview: $interview, before: $before) === false) {
 				continue;
 			}
 
@@ -192,6 +215,21 @@ class ExitInterviewService implements ExitInterviewServiceInterface {
 	}//end anonymiseDue()
 
 	/**
+	 * Whether an interview was held before the day and is not anonymised yet.
+	 *
+	 * @param array<string, mixed> $interview The ExitInterview.
+	 * @param string               $before    The day, `YYYY-MM-DD`.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-002
+	 */
+	private static function isAnonymiseDue(array $interview, string $before): bool {
+		$heldOn = (string)($interview['heldOn'] ?? '');
+		return $heldOn !== '' && $heldOn < $before && trim((string)($interview['anonymisedAt'] ?? '')) === '';
+	}//end isAnonymiseDue()
+
+	/**
 	 * The department the employee is placed in on a day, or null.
 	 *
 	 * @param string $employeeId The employee.
@@ -199,18 +237,31 @@ class ExitInterviewService implements ExitInterviewServiceInterface {
 	 *
 	 * @return string|null
 	 */
-	private function unitOn(string $employeeId, string $day): ?string {
+	private function unitOn(string $employeeId, string $day): string|null {
 		$day = ($day === '' ? gmdate('Y-m-d') : $day);
 		foreach ($this->gateway->findFiltered('OrgAssignment', ['employeeId' => $employeeId]) as $placement) {
-			$start = (string)($placement['startDate'] ?? '');
-			$end = (string)($placement['endDate'] ?? '');
-			if ($start <= $day && ($end === '' || $end >= $day)) {
+			if ($this->placedOn(placement: $placement, day: $day) === true) {
 				return ((string)($placement['orgUnitId'] ?? '') ?: null);
 			}
 		}
 
 		return null;
 	}//end unitOn()
+
+	/**
+	 * Whether a placement runs on a day: started on or before it, open-ended or ending on or after it.
+	 *
+	 * @param array<string, mixed> $placement The OrgAssignment.
+	 * @param string               $day       The day, `YYYY-MM-DD`.
+	 *
+	 * @return bool
+	 */
+	private function placedOn(array $placement, string $day): bool {
+		$start = (string)($placement['startDate'] ?? '');
+		$end = (string)($placement['endDate'] ?? '');
+
+		return $start <= $day && ($end === '' || $end >= $day);
+	}//end placedOn()
 
 	/**
 	 * The reason labels.

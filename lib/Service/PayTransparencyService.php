@@ -403,7 +403,7 @@ class PayTransparencyService implements PayTransparencyServiceInterface {
 	 *
 	 * @return float|null
 	 */
-	private function gap(?float $men, ?float $women): ?float {
+	private function gap(float|null $men, float|null $women): float|null {
 		if ($men === null || $women === null || $men <= 0.0) {
 			return null;
 		}

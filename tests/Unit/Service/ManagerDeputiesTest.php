@@ -98,4 +98,18 @@ class ManagerDeputiesTest extends TestCase {
 		self::assertSame([], $deputies->managersOf(['employeeId' => '  '], '2026-07-20'));
 		self::assertSame([], $deputies->approversOf(['userId' => 'sam'], '2026-07-20'));
 	}//end testARequestWithoutStampOrEmployeeHasNoManager()
+
+	/**
+	 * Without a stamp the manager comes from the org chart; an employee
+	 * placed in no unit has none, not an empty approver.
+	 *
+	 * @return void
+	 */
+	public function testAnUnstampedRequestTakesTheOrgManagerOrNone(): void {
+		$this->store->seed('Employee', 'emp-lone', ['firstName' => 'Lone', 'lastName' => 'Wolf']);
+		$deputies = $this->deputies();
+
+		self::assertSame(['mila'], $deputies->managersOf(['employeeId' => 'emp-sam'], '2026-07-20'));
+		self::assertSame([], $deputies->managersOf(['employeeId' => 'emp-lone'], '2026-07-20'));
+	}//end testAnUnstampedRequestTakesTheOrgManagerOrNone()
 }//end class

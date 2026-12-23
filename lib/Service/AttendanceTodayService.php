@@ -95,7 +95,7 @@ final class AttendanceTodayService {
 	 *
 	 * @spec openspec/specs/time-attendance/spec.md#requirement-a-manager-shall-see-who-is-present-absent-or-late-today-req-ta-007
 	 */
-	public function today(string $userId): ?array {
+	public function today(string $userId): array|null {
 		$administrationId = $this->access->activeAdministration($userId);
 		if ($administrationId === null) {
 			return null;
@@ -232,17 +232,37 @@ final class AttendanceTodayService {
 		$earliest = null;
 		foreach ($records as $record) {
 			$clockIn = trim((string)($record['clockIn'] ?? ''));
-			if ((string)($record['employeeId'] ?? '') !== $employeeId || (string)($record['date'] ?? '') !== $date || $clockIn === '') {
-				continue;
-			}
-
-			if ($earliest === null || strtotime($clockIn) < strtotime($earliest)) {
-				$earliest = $clockIn;
+			if ($clockIn !== '' && self::isRecordOf(record: $record, key: [$employeeId, $date]) === true) {
+				$earliest = self::earlier(current: $earliest, clockIn: $clockIn);
 			}
 		}
 
 		return $earliest;
 	}//end clockInOf()
+
+	/**
+	 * Whether the record belongs to the employee and date.
+	 *
+	 * @param array<string, mixed> $record The attendance record.
+	 * @param array<int, string>   $key    Employee id and date.
+	 *
+	 * @return bool
+	 */
+	private static function isRecordOf(array $record, array $key): bool {
+		return (string)($record['employeeId'] ?? '') === $key[0] && (string)($record['date'] ?? '') === $key[1];
+	}//end isRecordOf()
+
+	/**
+	 * The earlier of the current earliest clock-in and a new one.
+	 *
+	 * @param string|null $current The earliest so far, or null.
+	 * @param string      $clockIn A clock-in time.
+	 *
+	 * @return string
+	 */
+	private static function earlier(?string $current, string $clockIn): string {
+		return ($current === null || strtotime($clockIn) < strtotime($current)) ? $clockIn : $current;
+	}//end earlier()
 
 	/**
 	 * The earliest planned start of today's roster assignments, or null.
@@ -252,17 +272,29 @@ final class AttendanceTodayService {
 	 *
 	 * @return string|null
 	 */
-	private static function plannedStartOf(string $employeeId, array $roster): ?string {
+	private static function plannedStartOf(string $employeeId, array $roster): string|null {
 		$earliest = null;
 		foreach ($roster as $assignment) {
 			$start = trim((string)($assignment['plannedStart'] ?? ''));
-			if ((string)($assignment['employeeId'] ?? '') === $employeeId && $start !== '' && ($earliest === null || strtotime($start) < strtotime($earliest))) {
+			if ((string)($assignment['employeeId'] ?? '') === $employeeId && $start !== '' && self::startsBefore(start: $start, earliest: $earliest) === true) {
 				$earliest = $start;
 			}
 		}
 
 		return $earliest;
 	}//end plannedStartOf()
+
+	/**
+	 * Whether a planned start comes before the earliest one found so far (always, when none is found yet).
+	 *
+	 * @param string      $start    The planned start.
+	 * @param string|null $earliest The earliest start so far.
+	 *
+	 * @return bool
+	 */
+	private static function startsBefore(string $start, string|null $earliest): bool {
+		return $earliest === null || strtotime($start) < strtotime($earliest);
+	}//end startsBefore()
 
 	/**
 	 * Whether the employee is on approved leave today or has an open sick case.
@@ -274,27 +306,62 @@ final class AttendanceTodayService {
 	 * @return bool
 	 */
 	private static function isAway(string $employeeId, string $date, array $data): bool {
-		foreach ($data['LeaveRequest'] as $leave) {
-			if ((string)($leave['employeeId'] ?? '') === $employeeId
-				&& (string)($leave['status'] ?? '') === 'approved'
-				&& substr((string)($leave['startDate'] ?? ''), 0, 10) <= $date
-				&& substr((string)($leave['endDate'] ?? $leave['startDate'] ?? ''), 0, 10) >= $date
-			) {
-				return true;
-			}
-		}
+		return self::anyOf(
+			rows: $data['LeaveRequest'],
+			employeeId: $employeeId,
+			holds: static fn (array $leave): bool => self::isApprovedLeaveOn(leave: $leave, date: $date)
+		) || self::anyOf(
+			rows: $data['SickLeaveCase'],
+			employeeId: $employeeId,
+			holds: static fn (array $case): bool => self::isOpenSickCaseOn(case: $case, date: $date)
+		);
+	}//end isAway()
 
-		foreach ($data['SickLeaveCase'] as $case) {
-			if ((string)($case['employeeId'] ?? '') === $employeeId
-				&& (string)($case['status'] ?? '') === 'gemeld'
-				&& substr((string)($case['firstSickDay'] ?? ''), 0, 10) <= $date
-			) {
+	/**
+	 * Whether one of the employee's rows satisfies the check.
+	 *
+	 * @param list<array<string, mixed>>             $rows       The rows.
+	 * @param string                                 $employeeId The employee.
+	 * @param callable(array<string, mixed>): bool   $holds      The check on one row.
+	 *
+	 * @return bool
+	 */
+	private static function anyOf(array $rows, string $employeeId, callable $holds): bool {
+		foreach ($rows as $row) {
+			if ((string)($row['employeeId'] ?? '') === $employeeId && $holds($row) === true) {
 				return true;
 			}
 		}
 
 		return false;
-	}//end isAway()
+	}//end anyOf()
+
+	/**
+	 * Whether a leave request is approved and spans the date.
+	 *
+	 * @param array<string, mixed> $leave The LeaveRequest.
+	 * @param string               $date  The day.
+	 *
+	 * @return bool
+	 */
+	private static function isApprovedLeaveOn(array $leave, string $date): bool {
+		return (string)($leave['status'] ?? '') === 'approved'
+			&& substr((string)($leave['startDate'] ?? ''), 0, 10) <= $date
+			&& substr((string)($leave['endDate'] ?? $leave['startDate'] ?? ''), 0, 10) >= $date;
+	}//end isApprovedLeaveOn()
+
+	/**
+	 * Whether a sick case is reported (open) and started on or before the date.
+	 *
+	 * @param array<string, mixed> $case The SickLeaveCase.
+	 * @param string               $date The day.
+	 *
+	 * @return bool
+	 */
+	private static function isOpenSickCaseOn(array $case, string $date): bool {
+		return (string)($case['status'] ?? '') === 'gemeld'
+			&& substr((string)($case['firstSickDay'] ?? ''), 0, 10) <= $date;
+	}//end isOpenSickCaseOn()
 
 	/**
 	 * The rows the view reads: the administration's, and today's roster.

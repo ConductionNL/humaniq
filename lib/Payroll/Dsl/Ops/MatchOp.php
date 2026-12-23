@@ -63,15 +63,7 @@ final class MatchOp extends AbstractOp {
 	 * @throws DslException When no case matches and no default is declared.
 	 */
 	public function evaluate(array $spec, StepContext $ctx): mixed {
-		if (array_key_exists('on', $spec) === false) {
-			throw new DslException('Pack: op "match" mist de verplichte parameter "on".');
-		}
-
-		$cases = ($spec['cases'] ?? null);
-		if (is_array($cases) === false || $cases === []) {
-			throw new DslException('Pack: op "match" verwacht een niet-lege "cases"-map.');
-		}
-
+		$cases = self::casesOf(spec: $spec);
 		$key = $this->key($this->refs->value($spec['on'], $ctx));
 
 		if (array_key_exists($key, $cases) === true) {
@@ -84,6 +76,30 @@ final class MatchOp extends AbstractOp {
 
 		throw new DslException('Pack: op "match" heeft geen case voor "' . $key . '" en geen "default".');
 	}//end evaluate()
+
+	/**
+	 * The spec's cases, after checking it names what to match on.
+	 *
+	 * @param array<string, mixed> $spec The op spec.
+	 *
+	 * @return array<int|string, mixed> The non-empty cases map.
+	 *
+	 * @throws DslException When "on" is missing or "cases" is not a non-empty map.
+	 *
+	 * @spec openspec/specs/jurisdiction-packs/spec.md#REQ-JP-002
+	 */
+	private static function casesOf(array $spec): array {
+		if (array_key_exists('on', $spec) === false) {
+			throw new DslException('Pack: op "match" mist de verplichte parameter "on".');
+		}
+
+		$cases = ($spec['cases'] ?? null);
+		if (is_array($cases) === false || $cases === []) {
+			throw new DslException('Pack: op "match" verwacht een niet-lege "cases"-map.');
+		}
+
+		return $cases;
+	}//end casesOf()
 
 	/**
 	 * The canonical string form of a match subject.

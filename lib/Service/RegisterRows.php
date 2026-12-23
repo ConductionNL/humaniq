@@ -66,11 +66,15 @@ final class RegisterRows {
 			return $row;
 		}
 
-		if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
+		if (is_object($row) === false) {
+			return [];
+		}
+
+		if (method_exists($row, 'jsonSerialize') === true) {
 			return (array)$row->jsonSerialize();
 		}
 
-		if (is_object($row) === true && method_exists($row, 'getObject') === true) {
+		if (method_exists($row, 'getObject') === true) {
 			return (array)$row->getObject();
 		}
 

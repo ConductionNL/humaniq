@@ -94,7 +94,7 @@ class LeaveController extends Controller {
 	 * @spec openspec/specs/leave-buy-sell/spec.md#REQ-BUYSELL-004
 	 */
 	#[NoAdminRequired]
-	public function settle(?string $transactionId = null): JSONResponse {
+	public function settle(string|null $transactionId = null): JSONResponse {
 		$transactionId = trim((string)$transactionId);
 		if ($transactionId === '') {
 			return new JSONResponse(['error' => 'transactionId is verplicht.'], Http::STATUS_BAD_REQUEST);

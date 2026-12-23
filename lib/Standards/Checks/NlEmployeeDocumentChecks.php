@@ -86,41 +86,79 @@ final class NlEmployeeDocumentChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
 	public static function tables(): array {
-		$appliesButUnmet = self::satisfiedTable(
-			[['name' => 'applies', 'type' => 'boolean'], ['name' => 'met', 'type' => 'boolean']],
-			[['id' => 'applies-and-not-met', 'inputEntries' => ['true', 'false'], 'outputEntries' => [false]]]
-		);
-
 		return [
 			'Employee' => [
 				// Handboek Loonheffingen — a verified ID-document copy, kept 5 years after the year employment ends.
-				'nl-id-bewaarplicht-5jaar' => [
-					'derive' => static fn (array $employee): array => ['verified' => (($employee['identityDocumentVerified'] ?? false) === true), 'retained' => self::retainedFiveYears($employee, 'identityDocumentRetainedUntil')],
-					'table' => self::satisfiedTable(
-						[['name' => 'verified', 'type' => 'boolean'], ['name' => 'retained', 'type' => 'boolean']],
-						[
-							['id' => 'id-copy-not-verified', 'inputEntries' => ['false', '-'], 'outputEntries' => [false]],
-							['id' => 'id-copy-not-retained', 'inputEntries' => ['-', 'false'], 'outputEntries' => [false]],
-						]
-					),
-				],
+				'nl-id-bewaarplicht-5jaar' => self::nlIdBewaarplicht5jaarRule(),
 				// Uitvoeringsregeling loonbelasting 2011 art. 12.1 lid 5 — a statement on file is kept 5 years after the year employment ends.
-				'nl-loonbelastingverklaring-bewaarplicht-5jaar' => [
-					'derive' => static fn (array $employee): array => ['applies' => (($employee['loonheffingenVerklaringOnFile'] ?? false) === true), 'met' => self::retainedFiveYears($employee, 'loonheffingenVerklaringRetainedUntil')],
-					'table' => $appliesButUnmet,
-				],
+				'nl-loonbelastingverklaring-bewaarplicht-5jaar' => self::nlLoonbelastingverklaringBewaarplicht5jaarRule(),
 				// Regulation (EC) 883/2004 art. 12 — a posted worker's A1 runs at most 24 months.
-				'eu-a1-posted-worker' => [
-					'derive' => static fn (array $employee): array => [
-						'applies' => (($employee['postedWorker'] ?? false) === true),
-						'met' => (self::present($employee, 'a1CertificateNumber') && self::present($employee, 'a1ValidUntil') && self::withinMonths($employee, 'startDate', 'a1ValidUntil', 24)),
-					],
-					'table' => $appliesButUnmet,
-				],
+				'eu-a1-posted-worker' => self::euA1PostedWorkerRule(),
 			],
 		];
 
 	}//end tables()
+
+	/**
+	 * The nl-id-bewaarplicht-5jaar rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlIdBewaarplicht5jaarRule(): array {
+		return [
+			'derive' => static fn (array $employee): array => ['verified' => (($employee['identityDocumentVerified'] ?? false) === true), 'retained' => self::retainedFiveYears($employee, 'identityDocumentRetainedUntil')],
+			'table' => self::satisfiedTable(
+				[['name' => 'verified', 'type' => 'boolean'], ['name' => 'retained', 'type' => 'boolean']],
+				[
+					['id' => 'id-copy-not-verified', 'inputEntries' => ['false', '-'], 'outputEntries' => [false]],
+					['id' => 'id-copy-not-retained', 'inputEntries' => ['-', 'false'], 'outputEntries' => [false]],
+				]
+			),
+		];
+
+	}//end nlIdBewaarplicht5jaarRule()
+
+	/**
+	 * The nl-loonbelastingverklaring-bewaarplicht-5jaar rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlLoonbelastingverklaringBewaarplicht5jaarRule(): array {
+		return [
+			'derive' => static fn (array $employee): array => ['applies' => (($employee['loonheffingenVerklaringOnFile'] ?? false) === true), 'met' => self::retainedFiveYears($employee, 'loonheffingenVerklaringRetainedUntil')],
+			'table' => self::appliesButUnmetTable(),
+		];
+
+	}//end nlLoonbelastingverklaringBewaarplicht5jaarRule()
+
+	/**
+	 * The eu-a1-posted-worker rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function euA1PostedWorkerRule(): array {
+		return [
+			'derive' => static fn (array $employee): array => [
+				'applies' => (($employee['postedWorker'] ?? false) === true),
+				'met' => (self::present($employee, 'a1CertificateNumber') && self::present($employee, 'a1ValidUntil') && self::withinMonths($employee, 'startDate', 'a1ValidUntil', 24)),
+			],
+			'table' => self::appliesButUnmetTable(),
+		];
+
+	}//end euA1PostedWorkerRule()
+
+	/**
+	 * A table that fails when the rule applies and is not met.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function appliesButUnmetTable(): array {
+		return self::satisfiedTable(
+			[['name' => 'applies', 'type' => 'boolean'], ['name' => 'met', 'type' => 'boolean']],
+			[['id' => 'applies-and-not-met', 'inputEntries' => ['true', 'false'], 'outputEntries' => [false]]]
+		);
+
+	}//end appliesButUnmetTable()
 
 	/**
 	 * Whether a dated retention field is present and lies at least 5 years

@@ -136,21 +136,8 @@ class TimeEntryRequestService {
 	 */
 	public function read(TimeEntriesRequestedEvent $event): void {
 		$caller = $this->caller();
-		$readsAll = ($caller === '' || $this->roles->isHr($caller) === true || $this->roles->isPayroll($caller) === true);
-
-		$entries = [];
 		try {
-			foreach ($event->getIds() as $id) {
-				$row = $this->store->findObjectData($id, self::SLUG);
-				if ($row === null) {
-					continue;
-				}
-
-				$entry = (new TimeEntryView())->entryOf(row: $row, id: $id);
-				if ($readsAll === true || $entry['userId'] === $caller) {
-					$entries[$id] = $entry;
-				}
-			}
+			$entries = $this->readableEntries(ids: $event->getIds(), caller: $caller);
 		} catch (Throwable) {
 			$event->refuse(code: 'unavailable', reason: 'De urenboekingen konden niet worden gelezen.');
 			return;
@@ -158,6 +145,55 @@ class TimeEntryRequestService {
 
 		$event->setAnswer(['entries' => $entries]);
 	}//end read()
+
+	/**
+	 * The asked entries the caller may read, by id: all of them for HR,
+	 * payroll and the system, otherwise only the caller's own.
+	 *
+	 * @param iterable<string> $ids    The asked entry ids.
+	 * @param string           $caller The calling user, '' for the system.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function readableEntries(iterable $ids, string $caller): array {
+		$readsAll = $this->readsAll(caller: $caller);
+		$entries  = [];
+		foreach ($ids as $id) {
+			$entry = $this->storedEntry(id: $id);
+			if ($entry !== null && ($readsAll === true || $entry['userId'] === $caller)) {
+				$entries[$id] = $entry;
+			}
+		}
+
+		return $entries;
+	}//end readableEntries()
+
+	/**
+	 * The stored entry with this id, or null when it is gone.
+	 *
+	 * @param string $id The entry id.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function storedEntry(string $id): ?array {
+		$row = $this->store->findObjectData($id, self::SLUG);
+		if ($row === null) {
+			return null;
+		}
+
+		return (new TimeEntryView())->entryOf(row: $row, id: $id);
+	}//end storedEntry()
+
+	/**
+	 * Whether the caller reads every entry.
+	 *
+	 * @param string $caller The calling user, '' for the system.
+	 *
+	 * @return bool
+	 */
+	private function readsAll(string $caller): bool {
+		return ($caller === '' || $this->roles->isHr($caller) === true || $this->roles->isPayroll($caller) === true);
+	}//end readsAll()
 
 	/**
 	 * Store the booking, or answer with the entry its object already has.
@@ -359,36 +395,48 @@ class TimeEntryRequestService {
 	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-010
 	 */
 	private function validBooking(array $request): array {
-		$user = $this->text(value: ($request['user'] ?? $request['employeeId'] ?? null));
-		$date = $this->text(value: ($request['date'] ?? null));
-		$hours = ($request['hours'] ?? null);
-		$type = $this->text(value: ($request['domainObjectType'] ?? null));
-		$ref = $this->text(value: ($request['domainObjectRef'] ?? null));
-		$origin = ($this->text(value: ($request['origin'] ?? null)) ?? self::ORIGINS[0]);
+		$booking = [
+			'user' => $this->text(value: ($request['user'] ?? $request['employeeId'] ?? null)),
+			'date' => $this->text(value: ($request['date'] ?? null)),
+			'hours' => ($request['hours'] ?? null),
+			'description' => $this->text(value: ($request['description'] ?? null)),
+			'origin' => ($this->text(value: ($request['origin'] ?? null)) ?? self::ORIGINS[0]),
+			'domainObjectType' => $this->text(value: ($request['domainObjectType'] ?? null)),
+			'domainObjectRef' => $this->text(value: ($request['domainObjectRef'] ?? null)),
+		];
 
-		$reason = match (true) {
-			$user === null => 'Geef de gebruiker van de uren mee.',
-			$this->isDay(date: $date) === false => 'Geef de dag als JJJJ-MM-DD.',
+		$reason = self::invalidReason(booking: $booking);
+		if ($reason !== null) {
+			return ['reason' => $reason];
+		}
+
+		$booking['hours'] = round((float)$booking['hours'], 4);
+
+		return $booking;
+	}//end validBooking()
+
+	/**
+	 * What is wrong with a booking, in the words shown to the caller.
+	 *
+	 * @param array<string, mixed> $booking The booking with its hours still as given.
+	 *
+	 * @return string|null The reason, or null when the booking is valid.
+	 *
+	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-010
+	 */
+	private static function invalidReason(array $booking): ?string {
+		['date' => $date, 'hours' => $hours, 'origin' => $origin, 'domainObjectType' => $type, 'domainObjectRef' => $ref] = $booking;
+
+		return match (true) {
+			$booking['user'] === null => 'Geef de gebruiker van de uren mee.',
+			(new TimeEntryRequestExtras())->isDay(date: $date) === false => 'Geef de dag als JJJJ-MM-DD.',
 			is_numeric($hours) === false || (float)$hours <= 0.0 || (float)$hours > self::MAX_HOURS => 'Geef meer dan 0 en hoogstens 24 uur.',
 			($type === null) !== ($ref === null) => 'Geef het type en de verwijzing van het object samen, of geen van beide.',
 			$type !== null && preg_match('/^[a-z0-9_]+:[A-Za-z0-9_-]+$/', $type) !== 1 => 'Het objecttype heeft de vorm app:schema.',
 			in_array($origin, self::ORIGINS, true) === false => 'De herkomst is import of migration.',
 			default => null,
 		};
-		if ($reason !== null) {
-			return ['reason' => $reason];
-		}
-
-		return [
-			'user' => $user,
-			'date' => $date,
-			'hours' => round((float)$hours, 4),
-			'description' => $this->text(value: ($request['description'] ?? null)),
-			'origin' => $origin,
-			'domainObjectType' => $type,
-			'domainObjectRef' => $ref,
-		];
-	}//end validBooking()
+	}//end invalidReason()
 
 	/**
 	 * Whether the signed-in caller may book hours for the user.
@@ -413,21 +461,6 @@ class TimeEntryRequestService {
 	private function caller(): string {
 		return trim((string)($this->session->getUser()?->getUID() ?? ''));
 	}//end caller()
-
-	/**
-	 * Whether the value is a real calendar day written as Y-m-d.
-	 *
-	 * @param string|null $date The value.
-	 *
-	 * @return bool
-	 */
-	private function isDay(?string $date): bool {
-		if ($date === null || preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $parts) !== 1) {
-			return false;
-		}
-
-		return checkdate((int)$parts[2], (int)$parts[3], (int)$parts[1]);
-	}//end isDay()
 
 	/**
 	 * A trimmed string, or null when blank or not a string.

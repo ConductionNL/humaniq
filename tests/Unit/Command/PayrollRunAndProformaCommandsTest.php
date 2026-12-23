@@ -84,6 +84,7 @@ use Symfony\Component\Console\Tester\CommandTester;
  * @uses \OCA\Humaniq\Payroll\WageTaxElection
  * @uses \OCA\Humaniq\Service\EmployerPremiumSettings
  * @uses \OCA\Humaniq\Service\ProformaPayslipService
+ * @uses   \OCA\Humaniq\Payroll\Dsl\ExprTokenizer
  */
 class PayrollRunAndProformaCommandsTest extends TestCase {
 

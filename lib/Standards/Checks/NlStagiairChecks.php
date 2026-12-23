@@ -96,28 +96,48 @@ final class NlStagiairChecks implements CheckProvider, ProvidesTables {
 			'Stagiair' => [
 				// A stage placement that has started must have a signed
 				// BPV-overeenkomst on file (REQ-STAG-005).
-				'nl-bpv-overeenkomst-vereist' => [
-					'derive' => self::bpvInputs(...),
-					'table' => self::satisfiedTable(
-						[['name' => 'bpvSigned', 'type' => 'boolean'], ['name' => 'placementStarted', 'type' => 'boolean']],
-						[['id' => 'started-unsigned', 'inputEntries' => ['false', 'true'], 'outputEntries' => [false]]]
-					),
-				],
+				'nl-bpv-overeenkomst-vereist' => self::nlBpvOvereenkomstVereistStagiairRule(),
 			],
 			'EmploymentContract' => [
 				// The SAME rule, guarded to type: bbl -- vacuous for every
 				// other contract type (REQ-STAG-005, design.md D4).
-				'nl-bpv-overeenkomst-vereist' => [
-					'derive' => self::bblBpvInputs(...),
-					'table' => self::satisfiedTable(
-						[['name' => 'contractType', 'type' => 'string'], ['name' => 'bpvSigned', 'type' => 'boolean'], ['name' => 'placementStarted', 'type' => 'boolean']],
-						[['id' => 'bbl-started-unsigned', 'inputEntries' => ['"bbl"', 'false', 'true'], 'outputEntries' => [false]]]
-					),
-				],
+				'nl-bpv-overeenkomst-vereist' => self::nlBpvOvereenkomstVereistEmploymentContractRule(),
 			],
 		];
 
 	}//end tables()
+
+	/**
+	 * The nl-bpv-overeenkomst-vereist rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlBpvOvereenkomstVereistStagiairRule(): array {
+		return [
+			'derive' => self::bpvInputs(...),
+			'table' => self::satisfiedTable(
+				[['name' => 'bpvSigned', 'type' => 'boolean'], ['name' => 'placementStarted', 'type' => 'boolean']],
+				[['id' => 'started-unsigned', 'inputEntries' => ['false', 'true'], 'outputEntries' => [false]]]
+			),
+		];
+
+	}//end nlBpvOvereenkomstVereistStagiairRule()
+
+	/**
+	 * The nl-bpv-overeenkomst-vereist rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlBpvOvereenkomstVereistEmploymentContractRule(): array {
+		return [
+			'derive' => self::bblBpvInputs(...),
+			'table' => self::satisfiedTable(
+				[['name' => 'contractType', 'type' => 'string'], ['name' => 'bpvSigned', 'type' => 'boolean'], ['name' => 'placementStarted', 'type' => 'boolean']],
+				[['id' => 'bbl-started-unsigned', 'inputEntries' => ['"bbl"', 'false', 'true'], 'outputEntries' => [false]]]
+			),
+		];
+
+	}//end nlBpvOvereenkomstVereistEmploymentContractRule()
 
 	/**
 	 * Inputs of the Stagiair table: whether the BPV-overeenkomst is strictly
