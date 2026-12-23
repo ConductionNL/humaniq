@@ -202,25 +202,51 @@ class ThirdPartyStatementService {
 		}
 
 		try {
-			$matches = $this->statementTemplates($templates);
-			if (count($matches) !== 1) {
-				return ['status' => 'failed', 'message' => count($matches) . ' filinq-sjablonen voor "' . self::DOCUMENT_TYPE . '" in namespace "hrmq"; er moet er precies een zijn.'];
-			}
-
-			$content = $this->renderStatement($documents, ['templateId' => (string)($matches[0]['id'] ?? ''), 'payeeId' => $payeeId, 'userId' => $userId, 'variables' => $variables]);
-			if ($content === '') {
-				return ['status' => 'failed', 'message' => 'filinq leverde geen documentinhoud terug.'];
-			}
-
-			$fileName = sprintf('%s-%d-%s.pdf', self::DOCUMENT_TYPE, $year, trim(strtolower((string)preg_replace('/[^A-Za-z0-9]+/', '-', $variables['payee']['lastName'])), '-'));
-			$this->container->get('OCA\OpenRegister\Service\FileService')->addFile($payeeId, $fileName, $content);
+			$stored = $this->storeStatement(
+				services: ['templates' => $templates, 'documents' => $documents],
+				request: ['payeeId' => $payeeId, 'year' => $year, 'userId' => $userId, 'variables' => $variables]
+			);
 		} catch (\Throwable $e) {
 			$this->logger->warning('ThirdPartyStatementService: statement for ' . $payeeId . ' failed: ' . $e->getMessage());
 			return ['status' => 'failed', 'message' => 'De jaaropgaaf kon niet worden gemaakt: ' . $e->getMessage()];
 		}
 
+		if (isset($stored['fileName']) === false) {
+			return $stored;
+		}
+
+		$fileName = $stored['fileName'];
+
 		return ['status' => 'generated', 'message' => 'Jaaropgaaf gegenereerd en bij de ontvanger opgeslagen.', 'fileName' => $fileName];
 	}//end generate()
+
+	/**
+	 * Render the statement and store it on the payee.
+	 *
+	 * @param array<string, object>                         $services The filinq `templates` and `documents` services.
+	 * @param array{payeeId: string, year: int, userId: string, variables: array<string, mixed>} $request  What to render.
+	 *
+	 * @return array{status: string, message: string, fileName?: string} A failed outcome, or `['fileName' => ...]`.
+	 *
+	 * @throws \Throwable When filinq or the file service fails.
+	 */
+	private function storeStatement(array $services, array $request): array {
+		$matches = $this->statementTemplates($services['templates']);
+		if (count($matches) !== 1) {
+			return ['status' => 'failed', 'message' => count($matches) . ' filinq-sjablonen voor "' . self::DOCUMENT_TYPE . '" in namespace "hrmq"; er moet er precies een zijn.'];
+		}
+
+		$variables = $request['variables'];
+		$content = $this->renderStatement($services['documents'], ['templateId' => (string)($matches[0]['id'] ?? ''), 'payeeId' => $request['payeeId'], 'userId' => $request['userId'], 'variables' => $variables]);
+		if ($content === '') {
+			return ['status' => 'failed', 'message' => 'filinq leverde geen documentinhoud terug.'];
+		}
+
+		$fileName = sprintf('%s-%d-%s.pdf', self::DOCUMENT_TYPE, $request['year'], trim(strtolower((string)preg_replace('/[^A-Za-z0-9]+/', '-', $variables['payee']['lastName'])), '-'));
+		$this->container->get('OCA\OpenRegister\Service\FileService')->addFile($request['payeeId'], $fileName, $content);
+
+		return ['status' => 'generated', 'message' => '', 'fileName' => $fileName];
+	}//end storeStatement()
 
 	/**
 	 * Whether the statement variables are absent or list no payments.
