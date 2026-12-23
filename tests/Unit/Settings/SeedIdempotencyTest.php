@@ -213,6 +213,31 @@ class SeedIdempotencyTest extends TestCase {
 	}//end testThePaymentBatchIsSeededOnceAndTotalsTheSeededNetPay()
 
 	/**
+	 * The seeded jaaropgaaf and loonstrook exist once, and the jaaropgaaf totals the one seeded payslip.
+	 *
+	 * @spec openspec/specs/payslip-pdf-docudesk/spec.md
+	 *
+	 * @return void
+	 */
+	public function testTheJaaropgaafAndLoonstrookAreSeededOnceAndTotalTheSeededPayslip(): void {
+		$statements = $this->seedsWithSlug('jaaropgaaf-jansen-2026');
+		self::assertCount(1, $statements);
+		self::assertSame('Jaaropgaaf', $statements[0]['@self']['schema']);
+		$loonstrook = $this->seedsWithSlug('gendoc-loonstrook-jansen-2026-05');
+		self::assertCount(1, $loonstrook);
+		self::assertSame('@ref:payslip-jansen-2026-05', $loonstrook[0]['payslipId']);
+
+		$payslips = $this->seedsWithSlug('payslip-jansen-2026-05');
+		self::assertCount(1, $payslips);
+		$statement = $statements[0];
+		self::assertSame(1, $statement['payPeriodCount']);
+		self::assertSame($payslips[0]['employeeId'], $statement['employeeId']);
+		self::assertEqualsWithDelta((float) $payslips[0]['grossPay'], (float) $statement['totalGrossPay'], 0.001);
+		self::assertEqualsWithDelta((float) $payslips[0]['loonheffing'], (float) $statement['totalLoonheffing'], 0.001);
+		self::assertEqualsWithDelta((float) $payslips[0]['nettoPay'], (float) $statement['totalNettoPay'], 0.001);
+	}//end testTheJaaropgaafAndLoonstrookAreSeededOnceAndTotalTheSeededPayslip()
+
+	/**
 	 * Every IBAN a seeded employee carries is an obvious placeholder (NL00BANK...), never a real account.
 	 *
 	 * @spec openspec/specs/payroll-sepa-netpay-shillinq/spec.md
