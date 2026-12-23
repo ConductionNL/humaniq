@@ -14,11 +14,13 @@ configuration.
 Rows: `rep-standard-reports` (humaniq matrix).
 
 #### Scenario: A controller opens the wage cost report
+@e2e exclude covered by tests/js/hrReports.test.mjs 'REQ-HRP-001: wage costs sum the stored run totals per period, with no setup' (the Reports page card is asserted by 'the Reports page offers each new report as a card that opens its dashboard') (node)
 - **GIVEN** payroll runs for the last twelve months
 - **WHEN** a controller opens `Reports` and chooses "Wage costs"
 - **THEN** the report shows the wage cost per month with its components, without any setup
 
 #### Scenario: HR sees whose leave expires
+@e2e exclude covered by tests/js/hrReports.test.mjs 'REQ-HRP-001: the leave balance report lists balances per employee and type with their expiry date' (node)
 - **GIVEN** leave balances with hours expiring on 1 July
 - **WHEN** an HR adviser opens the "Leave balances" report
 - **THEN** it lists the balances per employee and leave type with their expiry date
