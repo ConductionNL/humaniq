@@ -601,11 +601,7 @@ class InterviewSyncEngine {
 		$calendar = ($storedIcs === null) ? null : $this->schedulingCalendar(run: $run, recipients: SchedulingCalendarWriter::attendeeEmails(ics: $storedIcs));
 		try {
 			$this->deleteFromBackend(target: $run->target, objectUri: $objectUri);
-			if ($calendar !== null && $storedIcs !== null) {
-				// REQ-INTV-010: a cancelled copy withdraws the event from every attendee's calendar.
-				$this->scheduler?->send($calendar, $objectUri, SchedulingCalendarWriter::cancelled(ics: $storedIcs));
-				$this->deleteFromBackend(target: $run->target, objectUri: $objectUri);
-			}
+			$this->withdrawFromAttendees(run: $run, calendar: $calendar, objectUri: $objectUri, storedIcs: $storedIcs);
 		} catch (Throwable $e) {
 			if ($storedIcs !== null) {
 				$this->restore(target: $run->target, objectUri: $objectUri, ics: $storedIcs);
@@ -617,6 +613,25 @@ class InterviewSyncEngine {
 
 		$run->results[] = $this->outcome($sync->id, 'removed', 'Kalenderafspraak verwijderd.');
 	}//end deleteEvent()
+
+	/**
+	 * Send the cancelled copy so the event leaves every attendee's calendar (REQ-INTV-010).
+	 *
+	 * @param InterviewSyncRun $run       The run: its target.
+	 * @param ICreateFromString|null $calendar  The scheduling calendar, null when there is nobody to tell.
+	 * @param string           $objectUri The calendar object URI.
+	 * @param string|null      $storedIcs The stored ICS text, null when it could not be read.
+	 *
+	 * @return void
+	 */
+	private function withdrawFromAttendees(InterviewSyncRun $run, ?ICreateFromString $calendar, string $objectUri, ?string $storedIcs): void {
+		if ($calendar === null || $storedIcs === null) {
+			return;
+		}
+
+		$this->scheduler?->send($calendar, $objectUri, SchedulingCalendarWriter::cancelled(ics: $storedIcs));
+		$this->deleteFromBackend(target: $run->target, objectUri: $objectUri);
+	}//end withdrawFromAttendees()
 
 	/**
 	 * Fetch a calendar object's raw ICS text, or null on any resolution

@@ -494,23 +494,15 @@ class SetupController extends Controller {
 		// posts nothing and relies on the pick stored a step earlier. Nothing is
 		// stored before the load succeeds: a failed load must leave the step
 		// open for an operator who asked for data and got none.
-		$posted = $this->request->getParam('dataset');
-		if ($posted !== null) {
-			$refusal = $this->refuseDataset(value: $posted);
-			if ($refusal !== null) {
-				return $refusal;
-			}
-
-			$picked = (string)$posted;
+		$picked = $this->postedDataset(stored: $picked);
+		if ($picked instanceof JSONResponse) {
+			return $picked;
 		}
 
 		// Declining is an answer, and the work is already done: record that the
 		// step is finished and import nothing.
 		if ($picked === DemoDataServiceInterface::NONE_DATASET) {
-			$this->appConfig->setValueString(Application::APP_ID, self::DATASET_KEY, DemoDataServiceInterface::NONE_DATASET);
-			$this->appConfig->setValueString(Application::APP_ID, self::DEMO_DECIDED_KEY, 'skipped');
-
-			return new JSONResponse(data: ['success' => true, 'message' => 'No example data imported, as chosen.']);
+			return $this->declineDataset();
 		}
 
 		// `install-demo-data` carries no answer of its own, so a caller that
@@ -531,6 +523,34 @@ class SetupController extends Controller {
 		return $this->installDemoData(dataset: $picked);
 
 	}//end loadDataset()
+
+	/**
+	 * The dataset the request names, else the one stored a step earlier.
+	 *
+	 * @param string $stored The stored pick.
+	 *
+	 * @return string|JSONResponse The pick, or the refusal of a posted value that is not a dataset.
+	 */
+	private function postedDataset(string $stored): string|JSONResponse {
+		$posted = $this->request->getParam('dataset');
+		if ($posted === null) {
+			return $stored;
+		}
+
+		return ($this->refuseDataset(value: $posted) ?? (string)$posted);
+	}//end postedDataset()
+
+	/**
+	 * Record that the operator declined example data, importing nothing.
+	 *
+	 * @return JSONResponse The outcome.
+	 */
+	private function declineDataset(): JSONResponse {
+		$this->appConfig->setValueString(Application::APP_ID, self::DATASET_KEY, DemoDataServiceInterface::NONE_DATASET);
+		$this->appConfig->setValueString(Application::APP_ID, self::DEMO_DECIDED_KEY, 'skipped');
+
+		return new JSONResponse(data: ['success' => true, 'message' => 'No example data imported, as chosen.']);
+	}//end declineDataset()
 
 	/**
 	 * Refuse a posted dataset id no dataset answers to.

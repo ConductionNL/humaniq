@@ -497,7 +497,8 @@ class PayrollRunGenerateGoldenTest extends TestCase {
 			'LeaveTransaction' => [
 				['id' => 'txn-1', 'employeeId' => 'emp-leave', 'transactionType' => 'sell', 'status' => 'settled', 'settlementPeriod' => '2026-02', 'settledAmount' => 200.00],
 				['id' => 'txn-2', 'employeeId' => 'emp-leave', 'transactionType' => 'buy', 'status' => 'settled', 'settlementPeriod' => '2026-02', 'settledAmount' => 50.00],
-				['id' => 'txn-3', 'employeeId' => 'emp-plain', 'transactionType' => 'sell', 'status' => 'approved', 'settlementPeriod' => '2026-02', 'settledAmount' => null],
+				['id' => 'txn-3', 'employeeId' => 'emp-plain', 'transactionType' => 'sell', 'status' => 'approved', 'settlementPeriod' => '2026-02', 'settledAmount' => 75.00],
+				['id' => 'txn-4', 'employeeId' => 'emp-leave', 'transactionType' => 'sell', 'status' => 'settled', 'settlementPeriod' => '2026-01', 'settledAmount' => 33.00],
 			],
 			'Loonbeslag' => [
 				['id' => 'lb-1', 'employeeId' => 'emp-beslag', 'creditor' => 'Creditor', 'dossierRef' => 'D-1', 'totalClaim' => 4200.00, 'orderedAmount' => 800.00, 'beslagvrijeVoet' => 2950.00, 'status' => 'actief', 'effectiveFrom' => '2026-01-01', 'effectiveTo' => null],
