@@ -240,17 +240,30 @@ class ThirdPartyStatementService {
 			return ['status' => 'failed', 'message' => count($matches) . ' filinq-sjablonen voor "' . self::DOCUMENT_TYPE . '" in namespace "hrmq"; er moet er precies een zijn.'];
 		}
 
-		$variables = $request['variables'];
-		$content = $this->renderStatement($services['documents'], ['templateId' => (string)($matches[0]['id'] ?? ''), 'payeeId' => $request['payeeId'], 'userId' => $request['userId'], 'variables' => $variables]);
+		$content = $this->renderStatement($services['documents'], ['templateId' => (string)($matches[0]['id'] ?? ''), 'payeeId' => $request['payeeId'], 'userId' => $request['userId'], 'variables' => $request['variables']]);
 		if ($content === '') {
 			return ['status' => 'failed', 'message' => 'filinq leverde geen documentinhoud terug.'];
 		}
 
-		$fileName = sprintf('%s-%d-%s.pdf', self::DOCUMENT_TYPE, $request['year'], trim(strtolower((string)preg_replace('/[^A-Za-z0-9]+/', '-', $variables['payee']['lastName'])), '-'));
+		return $this->storeOnPayee(request: $request, content: $content);
+	}//end storeStatement()
+
+	/**
+	 * Store the rendered statement as a file on the payee.
+	 *
+	 * @param array{payeeId: string, year: int, userId: string, variables: array<string, mixed>} $request What was rendered.
+	 * @param string                                                                              $content The rendered PDF.
+	 *
+	 * @return array{status: string, message: string, fileName: string}
+	 *
+	 * @throws \Throwable When the file service fails.
+	 */
+	private function storeOnPayee(array $request, string $content): array {
+		$fileName = sprintf('%s-%d-%s.pdf', self::DOCUMENT_TYPE, $request['year'], trim(strtolower((string)preg_replace('/[^A-Za-z0-9]+/', '-', $request['variables']['payee']['lastName'])), '-'));
 		$this->container->get('OCA\OpenRegister\Service\FileService')->addFile($request['payeeId'], $fileName, $content);
 
 		return ['status' => 'generated', 'message' => '', 'fileName' => $fileName];
-	}//end storeStatement()
+	}//end storeOnPayee()
 
 	/**
 	 * Whether the statement variables are absent or list no payments.

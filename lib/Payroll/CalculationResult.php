@@ -283,6 +283,18 @@ final class CalculationResult {
 		$this->nettoPayCents = (int)$out['nettoPayCents'];
 		$this->vakantiegeldReservedCents = (int)$out['vakantiegeldReservedCents'];
 		$this->vakantiegeldRate = (float)$out['vakantiegeldRate'];
+		$this->fillChargesFromArray($out);
+		$this->fillSpecialFromArray($out);
+	}//end fillFromArray()
+
+	/**
+	 * Reads the employee insurance, employer charge and wage fields of a stored result array.
+	 *
+	 * @param array<string, mixed> $out The stored result.
+	 *
+	 * @return void
+	 */
+	private function fillChargesFromArray(array $out): void {
 		$this->awfCents = (int)$out['awfCents'];
 		$this->aofCents = (int)$out['aofCents'];
 		$this->wkoCents = (int)$out['wkoCents'];
@@ -292,8 +304,7 @@ final class CalculationResult {
 		$this->aboveLmax = (bool)$out['aboveLmax'];
 		$this->taxableWageCents = (int)$out['taxableWageCents'];
 		$this->premiumWageCents = (int)$out['premiumWageCents'];
-		$this->fillSpecialFromArray($out);
-	}//end fillFromArray()
+	}//end fillChargesFromArray()
 
 	/**
 	 * Reads the special-payment fields of a stored result array.
@@ -329,6 +340,18 @@ final class CalculationResult {
 		$this->nettoPayCents = $out->net();
 		$this->vakantiegeldReservedCents = $out->cents('vakantiegeld');
 		$this->vakantiegeldRate = (float)$out->binding('vakantiegeldRate');
+		$this->fillChargesFromPackRun($out);
+		$this->fillSpecialFromPackRun($out);
+	}//end fillFromPackRun()
+
+	/**
+	 * Reads the employee insurance and employer charge fields of a pack run result.
+	 *
+	 * @param PackRunResult $out The pack run result.
+	 *
+	 * @return void
+	 */
+	private function fillChargesFromPackRun(PackRunResult $out): void {
 		$this->awfCents = $out->cents('awf');
 		$this->aofCents = $out->cents('aof');
 		$this->wkoCents = $out->cents('wko');
@@ -336,8 +359,7 @@ final class CalculationResult {
 		$this->werknemersverzekeringenCents = $out->cents('werknemersverzekeringen');
 		$this->employerChargesCents = $out->employerCharges();
 		$this->aboveLmax = (bool)$out->binding('aboveLmax');
-		$this->fillSpecialFromPackRun($out);
-	}//end fillFromPackRun()
+	}//end fillChargesFromPackRun()
 
 	/**
 	 * Reads the special-payment and wage fields of a pack run result.
