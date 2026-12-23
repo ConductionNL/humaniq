@@ -128,6 +128,7 @@ still touches both. `npm run check:manifest` SHALL stay green.
 - THEN the Obligations list includes a row for `contract-devries-tijdelijk` with its `endDate`, and activating the row opens `EmploymentContractDetail` — no separate "Aflopende contracten" widget exists on the page
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey
 
 - WHEN `npm run check:manifest` runs
 - THEN it exits 0 with the Dashboard's six-widget layout present and no `dash-expiring-contracts` widget id remaining

@@ -206,6 +206,7 @@ records for the same employee). `RuleAuditService::audit()` SHALL enrich its con
 `payroll.loonbeslagenById`.
 
 #### Scenario: The provider is reachable with no registration code
+@e2e exclude covered by CorpusRulesEnforcedTest::testTheNamedRulesAreLoadedAndEnforced (phpunit): the provider is NlWageGarnishmentChecks, discovered by RuleEngine's glob of lib/Standards/Checks
 - **GIVEN** `NlLoonbeslagChecks.php` exists under `lib/Standards/Checks/` implementing
   `CheckProvider`
 - **WHEN** `occ humaniq:rules:audit` runs

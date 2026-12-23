@@ -48,6 +48,7 @@ use RuntimeException;
  * @covers \OCA\Humaniq\Service\RegisterImporter
  * @covers \OCA\Humaniq\Service\RegisterConfigReader
  * @uses   \OCA\Humaniq\Service\SettingsService
+ * @uses   \OCA\Humaniq\Service\OpenRegisterAppImport
  * @uses   \OCA\Humaniq\Service\InternalWriteMarker
  * @uses   \OCA\Humaniq\Service\OpenRegisterAvailability
  *

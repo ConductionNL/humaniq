@@ -106,6 +106,9 @@ named-fast-follow service. Each `progress` property description SHALL state this
 @e2e exclude covered by tests/Unit/Settings/OkrDeclarationTest.php::testProgressIsAStoredNumberWithoutACalculation (phpunit): a register and manifest declaration, asserted without a browser
 
 #### Scenario: The measurable source values are always present
+
+@e2e exclude covered by tests/Unit/Settings/KeyResultMeasurableValuesTest.php::testEverySeededKeyResultCarriesTheSourceValues and ::testTheSchemaStoresTheSourceValuesBesideProgress (startValue, targetValue and currentValue are declared numbers beside progress and every seeded Key Result carries them) (phpunit)
+
 - **GIVEN** any `KeyResult`
 - **WHEN** it is read
 - **THEN** `startValue`, `targetValue` and `currentValue` are stored so `progress` can be recomputed

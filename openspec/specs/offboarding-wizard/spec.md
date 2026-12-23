@@ -85,10 +85,12 @@ out of scope.
 `lib/Standards/rules/labour.json` SHALL gain `nl-offboarding-transitievergoeding` (source BW art. 7:673; `severity: mandatory`; `parameters` carrying the formula constants as data: `wageFractionPerServiceYear: "1/3"`, `capEur: 98000` — a TODO-commented placeholder equal to the published 2025 indexed cap, to be replaced with the published 2026 Regeling indexering figure during implementation — `capAlternative` (one gross annual salary when higher), `dismissalInitiatedReasons: ["opzegging-werkgever", "einde-contract"]`), `nl-offboarding-verlofsaldo-uitbetaling` (source BW art. 7:641; `severity: mandatory`), `nl-offboarding-getuigschrift` (source BW art. 7:656; `severity: recommended` — the obligation is on-request and the MVP has no request field), and `nl-offboarding-einddatum-consistentie` (source BW art. 7:667; `severity: mandatory`). All four: framework `bw7-10`, `domain: labour`, `jurisdiction: NL`, `machineCheckable: true`, `sourceUrl: https://wetten.overheid.nl/BWBR0005290`. `RuleCatalogue::VERSION` bumped `2026-07.5` → `2026-07.6`.
 
 #### Scenario: Corpus stays loadable and versioned
+@e2e exclude covered by tests/Unit/Standards/RuleCorpusIntegrityTest.php::testEveryCorpusEntryLoadsWithoutBeingSkipped and tests/Unit/Standards/RuleCorpusIntegrityTest.php::testTheAtwAndOffboardingRulesAreEnforced (phpunit): asserted from the corpus and the engine, no browser needed
 - **WHEN** `occ humaniq:rules:audit` runs after the corpus edit
 - **THEN** the RuleCatalogue loads without error at version `2026-07.6` and reports the four new rules as enforced (each has a CheckProvider predicate)
 
 #### Scenario: Formula constants are data, not code
+@e2e exclude covered by tests/Unit/Standards/RuleCorpusIntegrityTest.php::testTransitievergoedingConstantsAreCorpusData (phpunit): asserted from the corpus entry and a scan of lib/, no browser needed
 - **WHEN** the `nl-offboarding-transitievergoeding` corpus entry is inspected
 - **THEN** its `parameters` object carries the 1/3-monthly-wage-per-service-year fraction, the EUR cap constant (TODO-marked pending the published 2026 figure), the annual-salary cap alternative and the dismissal-initiated reason list — and no PHP file hardcodes these constants
 

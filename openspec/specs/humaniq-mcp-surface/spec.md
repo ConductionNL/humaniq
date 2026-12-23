@@ -160,6 +160,7 @@ filter and the failure takes down the whole register import. The declared filter
 `category`.
 
 #### Scenario: The register imports cleanly
+@e2e exclude covered by McpSurfaceTest::testEverySearchFilterNamesADeclaredProperty, McpSurfaceTest::testEveryDeclaredVerbIsReadOnly (verb and scope) and McpSurfaceKeysTest::testNoMcpBlockCarriesAnUnknownKey (phpunit): the four error classes are asserted against the declarations; the validator itself lives in OpenRegister
 - **WHEN** humaniq's register and its `register.d` fragments are imported into OpenRegister
 - **THEN** `McpAnnotationValidator` returns zero errors
 - **AND** no `mcp-unknown-filter`, `mcp-unknown-verb`, `mcp-unknown-key` or `mcp-bad-scope`

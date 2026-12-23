@@ -119,6 +119,7 @@ test.describe.serial("estimate, spent and remaining on the hours leaf", () => {
 	});
 
 	test("no estimate is said, and not answered as zero", async () => {
+		// @e2e hours-leaf::no-estimate-is-said-not-shown-as-zero
 		const body = await summary();
 
 		expect(body.hasEstimate, "nothing is estimated for this object yet").toBe(false);
@@ -208,6 +209,7 @@ test.describe.serial("estimate, spent and remaining on the hours leaf", () => {
 
 	test("a booking past an enforced ceiling is refused, and another role is not", async () => {
 		// @e2e hours-leaf::a-ceiling-on-one-role-does-not-block-another
+		// @e2e hours-leaf::the-refusal-reads-the-same-wherever-the-booking-is-made
 		/* Five of the six juridisch hours are booked. A two-hour juridisch entry
 		   passes the ceiling; a vakafdeling entry meets its own unenforced
 		   estimate and lands. */
@@ -225,6 +227,10 @@ test.describe.serial("estimate, spent and remaining on the hours leaf", () => {
 		});
 
 		expect(past.ok(), "the juridisch estimate is capped at six hours").toBeFalsy();
+		/* The leaf and a consuming app's own screen both book through this
+		   OpenRegister write path, so this one refusal is what each of them
+		   receives: it names the role's six-hour ceiling. */
+		expect(await past.text(), "the refusal names the ceiling it enforces").toContain(" is 6 uur en staat als plafond aan");
 
 		if (past.ok()) {
 			cleanup.push({ schema: "TimeEntry", id: idOf(await past.json()) });
