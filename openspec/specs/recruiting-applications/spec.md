@@ -38,8 +38,6 @@ automatic deletion job are explicitly out of scope.
 - **WHEN** `screenen`, `uitnodigen`, `aanbieden` and `aannemen` are executed in order via the OpenRegister lifecycle endpoint
 - **THEN** the object's `status` is `aangenomen` and no further transition is offered (terminal)
 
-@e2e exclude covered by tests/Unit/Settings/ApplicationLifecycleDeclarationTest.php::testTheApplicationWalksThePipelineToHire (phpunit): a lifecycle and manifest declaration, asserted without a browser
-
 #### Scenario: Rejection stamps the retention clock
 @e2e exclude covered by tests/Unit/Settings/ApplicationLifecycleDeclarationTest.php::testRejectionFromScreeningStampsTheRetentionClock (phpunit): the afwijzen edge, the persisted dates and the 28-day derivation check, asserted without a browser
 - **GIVEN** an Application in status `screening` with `talentPoolOptIn: false`
@@ -117,8 +115,6 @@ Each predicate is side-effect free and keyed by its corpus rule id.
 - **GIVEN** an Application in status `nieuw` opened on `ApplicationDetail`
 - **WHEN** the user executes Screenen
 - **THEN** the page reflects status `screening` and offers Uitnodigen and Afwijzen
-
-@e2e exclude covered by tests/Unit/Settings/ApplicationLifecycleDeclarationTest.php::testTheDetailPageOffersExactlyTheDeclaredEdges (phpunit): a lifecycle and manifest declaration, asserted without a browser
 
 #### Scenario: No invented edges
 - **WHEN** the manifest's `lifecycleActions.transitions` for `ApplicationDetail` are compared to the `x-openregister-lifecycle` in `lib/Settings/register.d/hr-ats.json`

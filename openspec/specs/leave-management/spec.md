@@ -55,8 +55,6 @@ of scope.
 - **WHEN** the user executes Submit
 - **THEN** the page reflects status `submitted` and offers Approve and Reject
 
-@e2e exclude covered by tests/Unit/Settings/LeaveManagementDeclarationTest.php::testTheDetailPageWalksSubmitThenOffersApproveAndReject (phpunit): a register or manifest declaration asserted without a browser
-
 #### Scenario: No invented edges
 @e2e exclude covered by tests/Unit/Manifest/LifecycleActionsDeclaredEdgesTest.php::testReviewAndLeavePagesMatchTheirLifecycleExactly and ::testNoPageOffersAnUndeclaredEdge (phpunit): manifest against register declaration, no browser needed
 - **WHEN** the manifest's `lifecycleActions.transitions` for `LeaveRequestDetail` are compared to the `x-openregister-lifecycle` in `lib/Settings/register.d/hr-leave.json`
