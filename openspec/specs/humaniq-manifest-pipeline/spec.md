@@ -103,18 +103,17 @@ this change, see tasks.md) proves directly and repeatably against both git revis
 stronger check than any single e2e click-path would give for 113 pages.
 
 #### Scenario: Two routes that share a static/dynamic prefix still resolve to the correct page after reordering
+@e2e exclude covered by tests/verify-manifest-parity.js check 4 (npm run check:manifest-parity, a Node script that builds the vue-router and resolves every such route without a browser; 5 of 5 resolve to the static page)
 
-- **GIVEN** `/timesheets/approval` (a static index route) and `/timesheets/:id` (a parameterised
-  detail route) are declared in different `manifest.d` fragments, so their relative order in the
-  merged `pages[]` array can differ from the pre-change monolith's declaration order
-- **WHEN** vue-router 4 resolves `/timesheets/approval`
-- **THEN** it matches the `TimesheetApproval` route, not `TimesheetDetail` with `id: "approval"` —
-  the same outcome as before the fragment split, for all six such static/dynamic pairs in the
-  manifest (`/timesheets/approval`, `/timesheets/team-approval`, `/expenses/approval`,
-  `/expenses/team-approval`, `/leave-requests/approval`, `/leave-requests/team-approval`)
-
-verification script this change adds (construct the router, resolve each of the six paths, assert
-`route.name`), which exercises the actual vue-router matcher without a browser.
+- **GIVEN** a static index route and a parameterised detail route under the same parent (for
+  example `/timesheets/approval` and `/timesheets/:id`) are declared in different `manifest.d`
+  fragments, so their relative order in the merged `pages[]` array can differ from the
+  pre-change monolith's declaration order
+- **WHEN** vue-router 4 resolves the static route
+- **THEN** it matches the static page, not the detail page with `id` set to the last path
+  segment. The script derives the pairs from the effective manifest instead of naming them, so
+  a page that becomes a `menu[].query` preset (as the six approval routes did, ADR-097) leaves
+  the check instead of silently checking nothing
 
 ### Requirement: All pre-existing menu entries remain reachable after the pipeline adoption
 
