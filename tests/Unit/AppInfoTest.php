@@ -155,4 +155,42 @@ class AppInfoTest extends TestCase {
 		}
 	}//end testTheDescriptionClaimsNoOtherAppsComplianceMarks()
 
+	/**
+	 * Beta-alignment "Named legal frameworks are implemented": each framework info.xml names that the
+	 * rule corpus can show (GDPR, wage-tax law) is referenced by a rule in
+	 * lib/Standards/rules/ or a CheckProvider in lib/Standards/Checks/.
+	 *
+	 * @spec openspec/specs/beta-alignment/spec.md
+	 *
+	 * @return void
+	 */
+	public function testTheFrameworksInfoXmlNamesAreReferencedByRulesOrChecks(): void {
+		$root = __DIR__ . '/../../';
+		$xml  = (string)file_get_contents($root . 'appinfo/info.xml');
+		$this->assertSame(2, preg_match_all('#<description lang="[a-z]+">(.*?)</description>#s', $xml, $descriptions));
+
+		$corpus = '';
+		foreach ((array)glob($root . 'lib/Standards/rules/*.json') as $file) {
+			$corpus .= (string)file_get_contents($file);
+		}
+
+		foreach ((array)glob($root . 'lib/Standards/Checks/*.php') as $file) {
+			$corpus .= (string)file_get_contents($file);
+		}
+
+		$frameworks = [
+			'GDPR'     => '/GDPR/i',
+			'wage-tax' => '/Wet LB|loonheffing/i',
+		];
+		$named      = [
+			'GDPR'     => '/GDPR/',
+			'wage-tax' => '/wage-tax/',
+		];
+		$en         = $descriptions[1][0];
+		foreach ($frameworks as $name => $pattern) {
+			$this->assertSame(1, preg_match($named[$name], $en), 'the description no longer names ' . $name);
+			$this->assertSame(1, preg_match($pattern, $corpus), $name . ' is named in info.xml but no rule or check references it');
+		}
+	}//end testTheFrameworksInfoXmlNamesAreReferencedByRulesOrChecks()
+
 }
