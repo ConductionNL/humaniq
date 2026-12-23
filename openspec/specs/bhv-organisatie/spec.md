@@ -97,8 +97,6 @@ This change SHALL NOT add a rule, check, or manifest computation asserting a num
 
 **Verified 2026-07-17**: no rule id in `labour.json` matches `dekking`/`coverage`/`ratio` (asserted by `RuleAuditServiceTest::testNoCoverageRatioRuleExistsInTheCorpus`); `BhvCertificeringen`'s columns/filters are plain facts (`employeeId`/`rol`/`certificaatGeldigTot`/`orgUnitId`), no computed adequacy field or badge anywhere in the manifest/corpus/docs diff.
 
-@e2e exclude covered by tests/Unit/Settings/BhvCertificationDeclarationTest.php::testThePageListsCertifiedPersonnelGroupedByUnitWithoutAnAdequacyVerdict (phpunit): a register or manifest declaration or audit rule asserted without a browser
-
 ### Requirement: BHV coverage visibility SHALL be scoped by the existing OrgUnit concept, not an invented Location entity (REQ-BHV-004)
 
 The `BhvCertificeringen` index page SHALL support filtering and grouping by `BhvCertificering.orgUnitId` and `rol`. This change SHALL NOT introduce a `Location`/site/vestiging schema.
@@ -107,8 +105,6 @@ The `BhvCertificeringen` index page SHALL support filtering and grouping by `Bhv
 - **GIVEN** `BhvCertificering` records referencing different `OrgUnit`s
 - **WHEN** the `BhvCertificeringen` index page is filtered by a specific `orgUnitId`
 - **THEN** only certifications referencing that `OrgUnit` are shown
-
-@e2e exclude covered by tests/Unit/Settings/BhvCertificationDeclarationTest.php::testThePageListsCertifiedPersonnelGroupedByUnitWithoutAnAdequacyVerdict (phpunit): a register or manifest declaration or audit rule asserted without a browser
 
 #### Scenario: No Location schema exists in the register
 - **GIVEN** the hrmq register after this change

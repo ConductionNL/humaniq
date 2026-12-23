@@ -161,8 +161,6 @@ authored in their manifest fragments.
 - **WHEN** the `admin` user opens `MijnUren`
 - **THEN** exactly Jansen's time entries are listed
 
-@e2e exclude covered by tests/Unit/Manifest/MijnHrSelfServiceDeclarationTest.php::testTheMijnPagesFilterOnTheCallersUserId (phpunit): asserted from the manifest or register declaration, no browser needed
-
 #### Scenario: Booking hours needs no identity fields
 @e2e exclude covered by TimeEntryStampListenerTest::testSelfServiceCreateStampsEverything (a form-shaped entry is stamped with employeeId employee-jansen, userId admin and administrationId ADM-001) (phpunit)
 
@@ -174,8 +172,6 @@ authored in their manifest fragments.
 
 - **WHEN** the `admin` user opens `MijnLoonstroken`
 - **THEN** their payslip rows render read-only — no Add button and no edit/delete row actions
-
-@e2e exclude covered by tests/Unit/Manifest/MijnHrSelfServiceDeclarationTest.php::testThePayslipPageIsReadOnly (phpunit): asserted from the manifest or register declaration, no browser needed
 
 #### Scenario: Manifest stays valid
 
