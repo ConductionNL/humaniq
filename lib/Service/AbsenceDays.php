@@ -186,19 +186,32 @@ class AbsenceDays {
 	 *
 	 * @return array{0: DateTimeImmutable, 1: DateTimeImmutable}|null Null for a request that is not approved, has no dates or misses the range.
 	 */
-	private function leaveWindow(array $request, array $range): ?array {
+	private function leaveWindow(array $request, array $range): array|null {
 		if (($request['status'] ?? null) !== 'approved') {
 			return null;
 		}
 
 		$start = $this->progression->date(value: ($request['startDate'] ?? null));
 		$end = ($this->progression->date(value: ($request['endDate'] ?? null)) ?? $start);
-		if ($start === null || $end === null || $end < $start || $end < $range[0] || $start > $range[1]) {
+		if ($start === null || $end === null || self::missesRange(span: [$start, $end], range: $range) === true) {
 			return null;
 		}
 
 		return [$start, $end];
 	}//end leaveWindow()
+
+	/**
+	 * Whether a span is reversed or lies outside the range.
+	 *
+	 * @param array{0: DateTimeImmutable, 1: DateTimeImmutable} $span  First and last day of the span.
+	 * @param array{0: DateTimeImmutable, 1: DateTimeImmutable} $range First and last day, inclusive.
+	 *
+	 * @return bool
+	 */
+	private static function missesRange(array $span, array $range): bool {
+		[$start, $end] = $span;
+		return ($end < $start || $end < $range[0] || $start > $range[1]);
+	}//end missesRange()
 
 	/**
 	 * The part of each contracted day the request takes: all of it without

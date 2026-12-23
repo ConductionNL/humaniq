@@ -210,7 +210,7 @@ final class NlTravelExpenseChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @return float|null
 	 */
-	private static function rateEurPerKm(): ?float {
+	private static function rateEurPerKm(): float|null {
 		foreach (RuleCatalogue::all() as $rule) {
 			if ((string)($rule['id'] ?? '') !== self::RULE_ID) {
 				continue;

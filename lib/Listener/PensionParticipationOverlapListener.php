@@ -81,30 +81,53 @@ class PensionParticipationOverlapListener implements IEventListener {
 	 * @spec openspec/specs/payroll-pension-premium/spec.md#REQ-PPP-002
 	 */
 	public function handle(Event $event): void {
-		$isUpdate = ($event instanceof ObjectUpdatingEvent);
-		$entity   = match (true) {
-			$isUpdate => $event->getNewObject(),
-			($event instanceof ObjectCreatingEvent) => $event->getObject(),
-			default => null,
-		};
+		$entity = $this->entityOf($event);
 		if ($entity === null || strtolower($this->gateway->resolveSchemaSlug((string)$entity->getSchema())) !== self::SLUG) {
 			return;
 		}
 
-		$payload = ($entity->getObject() ?? []);
-		try {
-			$stored = $this->gateway->findFiltered('PensionParticipation', ['employeeId' => trim((string)($payload['employeeId'] ?? ''))]);
-			$clash  = self::firstOverlap(incoming: $payload, stored: $stored, uuid: ($isUpdate === true ? (string)$entity->getUuid() : null));
-			$reason = ($clash === null ? null : self::refusal($clash));
-		} catch (\Throwable $e) {
-			$this->logger->warning('humaniq: a PensionParticipation write could not be checked for overlap', ['exception' => $e->getMessage()]);
-			$reason = 'De pensioendeelname kon niet worden gecontroleerd op overlap; probeer het later opnieuw.';
-		}
-
+		$reason = $this->reasonFor(entity: $entity, isUpdate: ($event instanceof ObjectUpdatingEvent));
 		if ($reason !== null) {
 			PreSaveEvents::refuse($event, $reason);
 		}
 	}//end handle()
+
+	/**
+	 * The object a create or update writes, or null for any other event.
+	 *
+	 * @param Event $event The event.
+	 *
+	 * @return object|null
+	 */
+	private function entityOf(Event $event): ?object {
+		return match (true) {
+			($event instanceof ObjectUpdatingEvent) => $event->getNewObject(),
+			($event instanceof ObjectCreatingEvent) => $event->getObject(),
+			default => null,
+		};
+	}//end entityOf()
+
+	/**
+	 * Why the participation cannot be saved, or null when it does not overlap.
+	 * Fails closed when the stored participations cannot be read.
+	 *
+	 * @param object $entity   The participation being written.
+	 * @param bool   $isUpdate Whether the write updates a stored participation.
+	 *
+	 * @return string|null
+	 */
+	private function reasonFor(object $entity, bool $isUpdate): ?string {
+		$payload = ($entity->getObject() ?? []);
+		try {
+			$stored = $this->gateway->findFiltered('PensionParticipation', ['employeeId' => trim((string)($payload['employeeId'] ?? ''))]);
+			$clash  = self::firstOverlap(incoming: $payload, stored: $stored, uuid: ($isUpdate === true ? (string)$entity->getUuid() : null));
+		} catch (\Throwable $e) {
+			$this->logger->warning('humaniq: a PensionParticipation write could not be checked for overlap', ['exception' => $e->getMessage()]);
+			return 'De pensioendeelname kon niet worden gecontroleerd op overlap; probeer het later opnieuw.';
+		}
+
+		return ($clash === null ? null : self::refusal($clash));
+	}//end reasonFor()
 
 	/**
 	 * The first stored participation of the same employee whose dates overlap
@@ -121,20 +144,32 @@ class PensionParticipationOverlapListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/payroll-pension-premium/spec.md#REQ-PPP-002
 	 */
-	public static function firstOverlap(array $incoming, array $stored, ?string $uuid=null): ?array {
+	public static function firstOverlap(array $incoming, array $stored, string|null $uuid=null): array|null {
 		$range = self::rangeOf($incoming);
 		if ($range === null) {
 			return null;
 		}
 
 		foreach ($stored as $row) {
-			if (($uuid === null || (string)($row['id'] ?? '') !== $uuid) && self::overlaps(range: $range, row: $row) === true) {
+			if (self::isOtherRow(row: $row, uuid: $uuid) === true && self::overlaps(range: $range, row: $row) === true) {
 				return $row;
 			}
 		}
 
 		return null;
 	}//end firstOverlap()
+
+	/**
+	 * Whether the stored row is not the one being written.
+	 *
+	 * @param array<string, mixed> $row  The stored participation.
+	 * @param string|null          $uuid The uuid of the row being written, or null on create.
+	 *
+	 * @return bool
+	 */
+	private static function isOtherRow(array $row, ?string $uuid): bool {
+		return $uuid === null || (string)($row['id'] ?? '') !== $uuid;
+	}//end isOtherRow()
 
 	/**
 	 * Whether a stored participation is the same employee's and shares a day

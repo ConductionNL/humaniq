@@ -104,6 +104,20 @@ class AvgDsrEraseCommand extends Command {
 			return 1;
 		}
 
+		return $this->dispatch(output: $output, employeeId: $employeeId, dsrRequestId: $dsrRequestId, confirm: $confirm);
+	}//end execute()
+
+	/**
+	 * Run the preview or the erasure, turning a refusal into exit code 1.
+	 *
+	 * @param OutputInterface $output       The console output.
+	 * @param string          $employeeId   The employee id.
+	 * @param string|null     $dsrRequestId The DSR request id, when given.
+	 * @param bool            $confirm      Whether to execute rather than preview.
+	 *
+	 * @return int 0 on success, 1 on a controlled refusal.
+	 */
+	private function dispatch(OutputInterface $output, string $employeeId, ?string $dsrRequestId, bool $confirm): int {
 		try {
 			if ($confirm === false) {
 				return $this->runPreview($output, $employeeId, $dsrRequestId);
@@ -117,8 +131,7 @@ class AvgDsrEraseCommand extends Command {
 			$output->writeln('<error>' . $e->getMessage() . '</error>');
 			return 1;
 		}
-
-	}//end execute()
+	}//end dispatch()
 
 	/**
 	 * The mandatory preview path -- zero writes to any subject's data object;

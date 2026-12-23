@@ -102,46 +102,89 @@ final class NlOnboardingChecks implements CheckProvider, ProvidesTables {
 	 */
 	public static function tables(): array {
 		return [
-			'Onboarding' => [
-				'nl-onboarding-wid-check' => [
-					'derive' => static fn (array $o): array => self::widInputs($o),
-					'table' => self::satisfiedTable(
-						[
-							['name' => 'cancelled', 'type' => 'boolean'],
-							['name' => 'widCheckDone', 'type' => 'boolean'],
-							['name' => 'startDatePassed', 'type' => 'boolean'],
-							['name' => 'status', 'type' => 'string'],
-						],
-						[
-							['id' => 'started-without-wid-check', 'inputEntries' => ['false', 'false', 'true', '-'], 'outputEntries' => [false]],
-							['id' => 'ready-without-wid-check', 'inputEntries' => ['false', 'false', '-', self::READY_OR_LATER_TEST], 'outputEntries' => [false]],
-						]
-					),
-				],
-				'nl-onboarding-proeftijd-bewaking' => [
-					'derive' => static fn (array $o, array $c): array => [
-						'withinContractCap' => self::proeftijdWithinContractCap($o, $c),
-						'overdueUnclosed' => (self::proeftijdNotOverdueUnclosed($o) === false),
-					],
-					'table' => self::satisfiedTable(
-						[['name' => 'withinContractCap', 'type' => 'boolean'], ['name' => 'overdueUnclosed', 'type' => 'boolean']],
-						[
-							['id' => 'proeftijd-over-cap', 'inputEntries' => ['false', '-'], 'outputEntries' => [false]],
-							['id' => 'proeftijd-overdue', 'inputEntries' => ['-', 'true'], 'outputEntries' => [false]],
-						]
-					),
-				],
-				'nl-onboarding-loonheffingenverklaring' => [
-					'derive' => static fn (array $o, array $c): array => self::verklaringInputs($o, $c),
-					'table' => self::satisfiedTable(
-						[['name' => 'status', 'type' => 'string'], ['name' => 'verklaringOnFile', 'type' => 'boolean']],
-						[['id' => 'ready-without-verklaring', 'inputEntries' => [self::READY_OR_LATER_TEST, 'false'], 'outputEntries' => [false]]]
-					),
-				],
-			],
+			'Onboarding' => self::onboardingTables(),
 		];
-
 	}//end tables()
+
+	/**
+	 * The decision-table checks of the Onboarding schema.
+	 *
+	 * @return array<string, array{derive: callable, table: array<string, mixed>}>
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function onboardingTables(): array {
+		return [
+			'nl-onboarding-wid-check' => self::ruleNlOnboardingWidCheck(),
+			'nl-onboarding-proeftijd-bewaking' => self::ruleNlOnboardingProeftijdBewaking(),
+			'nl-onboarding-loonheffingenverklaring' => self::ruleNlOnboardingLoonheffingenverklaring(),
+		];
+	}//end onboardingTables()
+
+	/**
+	 * The derivation and decision table of rule nl-onboarding-wid-check.
+	 *
+	 * @return array{derive: callable, table: array<string, mixed>}
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function ruleNlOnboardingWidCheck(): array {
+		return [
+			'derive' => static fn (array $o): array => self::widInputs($o),
+			'table' => self::satisfiedTable(
+				[
+					['name' => 'cancelled', 'type' => 'boolean'],
+					['name' => 'widCheckDone', 'type' => 'boolean'],
+					['name' => 'startDatePassed', 'type' => 'boolean'],
+					['name' => 'status', 'type' => 'string'],
+				],
+				[
+					['id' => 'started-without-wid-check', 'inputEntries' => ['false', 'false', 'true', '-'], 'outputEntries' => [false]],
+					['id' => 'ready-without-wid-check', 'inputEntries' => ['false', 'false', '-', self::READY_OR_LATER_TEST], 'outputEntries' => [false]],
+				]
+			),
+		];
+	}//end ruleNlOnboardingWidCheck()
+
+	/**
+	 * The derivation and decision table of rule nl-onboarding-proeftijd-bewaking.
+	 *
+	 * @return array{derive: callable, table: array<string, mixed>}
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function ruleNlOnboardingProeftijdBewaking(): array {
+		return [
+			'derive' => static fn (array $o, array $c): array => [
+				'withinContractCap' => self::proeftijdWithinContractCap($o, $c),
+				'overdueUnclosed' => (self::proeftijdNotOverdueUnclosed($o) === false),
+			],
+			'table' => self::satisfiedTable(
+				[['name' => 'withinContractCap', 'type' => 'boolean'], ['name' => 'overdueUnclosed', 'type' => 'boolean']],
+				[
+					['id' => 'proeftijd-over-cap', 'inputEntries' => ['false', '-'], 'outputEntries' => [false]],
+					['id' => 'proeftijd-overdue', 'inputEntries' => ['-', 'true'], 'outputEntries' => [false]],
+				]
+			),
+		];
+	}//end ruleNlOnboardingProeftijdBewaking()
+
+	/**
+	 * The derivation and decision table of rule nl-onboarding-loonheffingenverklaring.
+	 *
+	 * @return array{derive: callable, table: array<string, mixed>}
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function ruleNlOnboardingLoonheffingenverklaring(): array {
+		return [
+			'derive' => static fn (array $o, array $c): array => self::verklaringInputs($o, $c),
+			'table' => self::satisfiedTable(
+				[['name' => 'status', 'type' => 'string'], ['name' => 'verklaringOnFile', 'type' => 'boolean']],
+				[['id' => 'ready-without-verklaring', 'inputEntries' => [self::READY_OR_LATER_TEST, 'false'], 'outputEntries' => [false]]]
+			),
+		];
+	}//end ruleNlOnboardingLoonheffingenverklaring()
 
 	/**
 	 * {@inheritDoc}

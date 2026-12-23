@@ -126,4 +126,21 @@ final class TimeEntryRequestExtras {
 
 		return null;
 	}//end reasonFor()
+
+	/**
+	 * Whether the value is a real calendar day written as Y-m-d.
+	 *
+	 * @param string|null $date The value.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-010
+	 */
+	public function isDay(?string $date): bool {
+		if ($date === null || preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $parts) !== 1) {
+			return false;
+		}
+
+		return checkdate((int)$parts[2], (int)$parts[3], (int)$parts[1]);
+	}//end isDay()
 }//end class

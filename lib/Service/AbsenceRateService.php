@@ -492,9 +492,7 @@ class AbsenceRateService {
 				continue;
 			}
 
-			$start = ($this->progression->date(value: ($contract['startDate'] ?? null)) ?? $period->start);
-			$end = ($this->progression->date(value: ($contract['endDate'] ?? null)) ?? $period->end);
-			if ($start > $period->end || $end < $period->start) {
+			if ($this->overlaps(contract: $contract, period: $period) === false) {
 				continue;
 			}
 
@@ -503,6 +501,23 @@ class AbsenceRateService {
 
 		return $out;
 	}//end fteByEmployee()
+
+	/**
+	 * Whether a contract runs on at least one day of the period (a missing
+	 * start or end runs to the period's edge).
+	 *
+	 * @param array<string, mixed> $contract The EmploymentContract.
+	 * @param AbsencePeriod        $period   The period.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/absence-rate/spec.md#REQ-ABSRATE-002
+	 */
+	private function overlaps(array $contract, AbsencePeriod $period): bool {
+		$start = ($this->progression->date(value: ($contract['startDate'] ?? null)) ?? $period->start);
+		$end = ($this->progression->date(value: ($contract['endDate'] ?? null)) ?? $period->end);
+		return $start <= $period->end && $end >= $period->start;
+	}//end overlaps()
 
 	/**
 	 * The FTE a contract represents.

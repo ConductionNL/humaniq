@@ -302,29 +302,55 @@ class LoonaangifteCorrectionService {
 	 * @return array{relationships: array<string, array{numIv: string, bsn: string, persNr: string, values: array<string, string>}>, totTeBet: int}|null
 	 */
 	private function baseline(array $correction): ?array {
-		$original = $this->gateway->findObjectData((string)($correction['corrects'] ?? ''), 'LoonaangifteFiling');
-		while ($original !== null && (string)($original['filingType'] ?? '') === 'correctie') {
-			$original = $this->gateway->findObjectData((string)($original['corrects'] ?? ''), 'LoonaangifteFiling');
-		}
-
+		$original = $this->originalReturn(correction: $correction);
 		$xml = (string)($original['messageXml'] ?? '');
 		if ($original === null || trim($xml) === '') {
 			return null;
 		}
 
 		$stand = ['relationships' => CorrectionDiff::fromXml($xml), 'totTeBet' => (int)($original['collectiveTotals']['TotTeBet'] ?? 0)];
-		$sent = array_filter(
-			$this->correctionsOf((string)($correction['administrationId'] ?? ''), (string)($correction['period'] ?? '')),
-			static fn (array $earlier): bool => (string)($earlier['status'] ?? '') === 'verzonden' && (string)($earlier['id'] ?? '') !== (string)($correction['id'] ?? '')
-		);
-		usort($sent, static fn (array $a, array $b): int => strcmp((string)($a['messageRenderedAt'] ?? ''), (string)($b['messageRenderedAt'] ?? '')));
-		foreach ($sent as $earlier) {
+		foreach ($this->sentEarlierCorrections(correction: $correction) as $earlier) {
 			$stand['relationships'] = CorrectionDiff::apply($stand['relationships'], (array)($earlier['correctionTree'] ?? []));
 			$stand['totTeBet'] = (int)($earlier['collectiveTotals']['TotTeBet'] ?? $stand['totTeBet']);
 		}
 
 		return $stand;
 	}//end baseline()
+
+	/**
+	 * The regular return a correction ultimately corrects: follows
+	 * `corrects` through earlier corrections. Null when the chain breaks.
+	 *
+	 * @param array<string, mixed> $correction The correction.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function originalReturn(array $correction): ?array {
+		$original = $this->gateway->findObjectData((string)($correction['corrects'] ?? ''), 'LoonaangifteFiling');
+		while ($original !== null && (string)($original['filingType'] ?? '') === 'correctie') {
+			$original = $this->gateway->findObjectData((string)($original['corrects'] ?? ''), 'LoonaangifteFiling');
+		}
+
+		return $original;
+	}//end originalReturn()
+
+	/**
+	 * The other corrections of the period that were sent, in the order their
+	 * messages were rendered.
+	 *
+	 * @param array<string, mixed> $correction The correction.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private function sentEarlierCorrections(array $correction): array {
+		$sent = array_filter(
+			$this->correctionsOf((string)($correction['administrationId'] ?? ''), (string)($correction['period'] ?? '')),
+			static fn (array $earlier): bool => (string)($earlier['status'] ?? '') === 'verzonden' && (string)($earlier['id'] ?? '') !== (string)($correction['id'] ?? '')
+		);
+		usort($sent, static fn (array $a, array $b): int => strcmp((string)($a['messageRenderedAt'] ?? ''), (string)($b['messageRenderedAt'] ?? '')));
+
+		return $sent;
+	}//end sentEarlierCorrections()
 
 	/**
 	 * The correction message of a closed year: only the corrected period;

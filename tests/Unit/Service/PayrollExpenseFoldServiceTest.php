@@ -224,12 +224,16 @@ class PayrollExpenseFoldServiceTest extends TestCase {
 			$this->claim(['id' => 'exp-2', 'payrollRunId' => 'run-5', 'paidInPeriod' => '2026-05', 'status' => 'submitted']),
 			$this->claim(['id' => 'exp-3', 'payrollRunId' => 'run-5', 'paidInPeriod' => '2026-05']),
 			$this->claim(['id' => 'exp-4']),
+			$this->claim(['id' => 'exp-5', 'payrollRunId' => 'run-5']),
+			$this->claim(['id' => 'exp-6', 'payrollRunId' => 'run-5', 'paidInPeriod' => '2026-04']),
 		];
 		$service = $this->service(['Expense' => $expenses]);
 
-		$service->stampClaims(expenses: $expenses, paidIds: ['exp-1', 'exp-3'], runId: 'run-5', period: '2026-05');
+		$service->stampClaims(expenses: $expenses, paidIds: ['exp-1', 'exp-3', 'exp-6'], runId: 'run-5', period: '2026-05');
 
-		$this->assertSame(['exp-1', 'exp-2'], array_column($this->saves, 'uuid'));
+		// exp-5 (run but no period) is unstamped; exp-6 (right run, stale period) is restamped.
+		$this->assertSame(['exp-1', 'exp-2', 'exp-5', 'exp-6'], array_column($this->saves, 'uuid'));
+		$this->assertSame('2026-05', $this->saves[3]['payload']['paidInPeriod']);
 		$this->assertSame('run-5', $this->saves[0]['payload']['payrollRunId']);
 		$this->assertSame('2026-05', $this->saves[0]['payload']['paidInPeriod']);
 		$this->assertArrayNotHasKey('id', $this->saves[0]['payload']);

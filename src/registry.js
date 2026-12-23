@@ -1,4 +1,4 @@
-/**
+/*!
  * Humaniq v2 component registry (ADR-036).
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V.

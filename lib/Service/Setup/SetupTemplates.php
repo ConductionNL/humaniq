@@ -232,20 +232,46 @@ class SetupTemplates {
 			return ['success' => false, 'message' => 'The store is not available on this server.', 'status' => 503];
 		}
 
-		$data = $response->getData();
-		if ($response->getStatus() >= 400 || (is_array($data) === true && ($data['success'] ?? true) === false)) {
-			$message = 'The template could not be installed.';
-			if (is_array($data) === true && is_string($data['message'] ?? null) === true) {
-				$message = $data['message'];
-			}
-
-			return ['success' => false, 'message' => $message, 'status' => max($response->getStatus(), 400)];
+		$failure = self::storeFailure($response);
+		if ($failure !== null) {
+			return $failure;
 		}
 
 		$this->record(slug: $slug);
 
 		return ['success' => true, 'message' => 'Template installed.', 'status' => 200];
 	}//end install()
+
+	/**
+	 * The failed outcome when the store refused the install, or null.
+	 *
+	 * @param JSONResponse $response The store's answer.
+	 *
+	 * @return array{success: bool, message: string, status: int}|null
+	 */
+	private static function storeFailure(JSONResponse $response): ?array {
+		$data = $response->getData();
+		if ($response->getStatus() >= 400 || (is_array($data) === true && ($data['success'] ?? true) === false)) {
+			return ['success' => false, 'message' => self::failureMessage($data), 'status' => max($response->getStatus(), 400)];
+		}
+
+		return null;
+	}//end storeFailure()
+
+	/**
+	 * The store's own failure message, or a general one.
+	 *
+	 * @param mixed $data The store's answer data.
+	 *
+	 * @return string
+	 */
+	private static function failureMessage(mixed $data): string {
+		if (is_array($data) === true && is_string($data['message'] ?? null) === true) {
+			return $data['message'];
+		}
+
+		return 'The template could not be installed.';
+	}//end failureMessage()
 
 	/**
 	 * The slugs of the sets the step installed, "none" left out.
@@ -375,7 +401,7 @@ class SetupTemplates {
 	 *
 	 * @spec openspec/specs/first-time-setup/spec.md#requirement-the-setup-wizard-shall-offer-a-sjablonen-step-that-installs-chosen-sets-req-fts-007
 	 */
-	private static function choiceOf(array $item): ?array {
+	private static function choiceOf(array $item): array|null {
 		$slug = $item['slug'] ?? null;
 		if (is_string($slug) === false || preg_match(self::SLUG_PATTERN, $slug) !== 1) {
 			return null;

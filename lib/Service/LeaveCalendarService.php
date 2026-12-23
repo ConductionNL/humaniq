@@ -143,23 +143,11 @@ class LeaveCalendarService implements LeaveCalendarServiceInterface {
 	 * @spec openspec/changes/leave-calendar-nc/specs/leave-calendar-nc/spec.md#REQ-LC-006
 	 */
 	public function sync(?string $from = null): array {
-		$principal = $this->calendars->getLeaveCalendarPrincipal();
-		$uri = $this->calendars->getLeaveCalendarUri();
-		if ($principal === '' || $uri === '') {
-			return [$this->skipOutcome('leave_calendar_principal/leave_calendar_uri is niet geconfigureerd.')];
+		$target = $this->targetOrSkip();
+		if (is_array($target) === true) {
+			return [$target];
 		}
 
-		$backend = $this->resolveBackend();
-		if ($backend === null) {
-			return [$this->skipOutcome('De CalDAV-back-end kon niet worden opgelost (dav-app afwezig of onverwachte methodesignatuur).')];
-		}
-
-		$calendar = $this->probeCalendar($backend, $principal, $uri);
-		if ($calendar === null) {
-			return [$this->skipOutcome(sprintf('Kalender "%s" niet gevonden voor principal "%s".', $uri, $principal))];
-		}
-
-		$target = new CalendarTarget(backend: $backend, calendarId: $calendar['id'], principal: $principal, calendarUri: $uri);
 		$run = new LeaveCalendarRun(target: $target, employeesById: $this->buildEmployeeIndex(), from: $from);
 
 		$liveIds = ['leave' => $this->syncSources($run, 'leave'), 'sick' => $this->syncSources($run, 'sick')];
@@ -174,6 +162,44 @@ class LeaveCalendarService implements LeaveCalendarServiceInterface {
 	}//end sync()
 
 	/**
+	 * The resolved calendar target, or the skip outcome row saying why there is none.
+	 *
+	 * @return CalendarTarget|array<string, mixed>
+	 */
+	private function targetOrSkip(): CalendarTarget|array {
+		$principal = $this->calendars->getLeaveCalendarPrincipal();
+		$uri = $this->calendars->getLeaveCalendarUri();
+		if ($principal === '' || $uri === '') {
+			return $this->skipOutcome('leave_calendar_principal/leave_calendar_uri is niet geconfigureerd.');
+		}
+
+		return $this->resolvedTarget(principal: $principal, uri: $uri);
+	}//end targetOrSkip()
+
+	/**
+	 * The configured leave calendar on the CalDAV back-end, or a skip outcome
+	 * when the back-end or the calendar cannot be found.
+	 *
+	 * @param string $principal The calendar's principal.
+	 * @param string $uri       The calendar's uri.
+	 *
+	 * @return CalendarTarget|array<string, mixed>
+	 */
+	private function resolvedTarget(string $principal, string $uri): CalendarTarget|array {
+		$backend = $this->resolveBackend();
+		if ($backend === null) {
+			return $this->skipOutcome('De CalDAV-back-end kon niet worden opgelost (dav-app afwezig of onverwachte methodesignatuur).');
+		}
+
+		$calendar = $this->probeCalendar($backend, $principal, $uri);
+		if ($calendar === null) {
+			return $this->skipOutcome(sprintf('Kalender "%s" niet gevonden voor principal "%s".', $uri, $principal));
+		}
+
+		return new CalendarTarget(backend: $backend, calendarId: $calendar['id'], principal: $principal, calendarUri: $uri);
+	}//end resolvedTarget()
+
+	/**
 	 * Sync every LeaveRequest (`leave`) or SickLeaveCase (`sick`) in the
 	 * register and return the ids seen, or null when the register could not
 	 * be read, so the orphan reconciliation never runs on a missing id set.
@@ -185,7 +211,7 @@ class LeaveCalendarService implements LeaveCalendarServiceInterface {
 	 *
 	 * @spec openspec/changes/leave-calendar-nc/specs/leave-calendar-nc/spec.md#REQ-LC-005
 	 */
-	private function syncSources(LeaveCalendarRun $run, string $type): ?array {
+	private function syncSources(LeaveCalendarRun $run, string $type): array|null {
 		$rows = $this->tryLoadAll($type === 'leave' ? self::LEAVE_SCHEMA : self::SICK_SCHEMA);
 		if ($rows === null) {
 			return null;
@@ -243,31 +269,78 @@ class LeaveCalendarService implements LeaveCalendarServiceInterface {
 			return;
 		}
 
+		$event = $this->leaveEvent(run: $run, source: ['ref' => $ref, 'leave' => $leave]);
+		if ($event !== null) {
+			$this->upsertEvent($run, $event);
+		}
+	}//end syncLeave()
+
+	/**
+	 * The calendar event of an approved LeaveRequest, null when it is invalid
+	 * (recorded as failed) or outside the run's `from` bound.
+	 *
+	 * @param LeaveCalendarRun     $run    The sync run.
+	 * @param array<string, mixed> $source `ref` (the LeaveCalendarEventRef) and `leave` (the LeaveRequest object).
+	 *
+	 * @return LeaveCalendarEvent|null
+	 */
+	private function leaveEvent(LeaveCalendarRun $run, array $source): ?LeaveCalendarEvent {
+		['ref' => $ref, 'leave' => $leave] = $source;
+		$dates = $this->eventDates(run: $run, leave: $leave);
+		if (is_string($dates) === true) {
+			$run->record($this->outcome('leave', $ref->sourceId, 'failed', $dates));
+			return null;
+		}
+
+		if ($dates === null) {
+			// Out of the --from bound; an already-synced event stays untouched.
+			return null;
+		}
+
+		$summary = 'Verlof — ' . $this->employeeName($run->employeesById, (string)($leave['employeeId'] ?? ''));
+		return new LeaveCalendarEvent(ref: $ref, dtstart: $dates[0], dtendExclusive: $dates[1], summary: $summary);
+	}//end leaveEvent()
+
+	/**
+	 * The event's first day and exclusive end, both compact; null when the
+	 * leave ends before the --from bound; the failure message when its dates
+	 * are missing or invalid.
+	 *
+	 * @param LeaveCalendarRun     $run   The run.
+	 * @param array<string, mixed> $leave The LeaveRequest.
+	 *
+	 * @return array{0: string, 1: string}|string|null
+	 */
+	private function eventDates(LeaveCalendarRun $run, array $leave): array|string|null {
 		$startDate = trim((string)($leave['startDate'] ?? ''));
 		$endDate = trim((string)($leave['endDate'] ?? ''));
 		if ($startDate === '' || $endDate === '') {
-			$run->record($this->outcome('leave', $ref->sourceId, 'failed', 'LeaveRequest mist startDate/endDate; kan niet gesynchroniseerd worden.'));
-			return;
+			return 'LeaveRequest mist startDate/endDate; kan niet gesynchroniseerd worden.';
 		}
 
-		if ($run->from !== null && $this->dateOnOrAfter($endDate, $run->from) === false) {
-			// Out of the --from bound; an already-synced event stays untouched.
-			return;
+		if ($this->beforeFromBound(run: $run, endDate: $endDate) === true) {
+			return null;
 		}
 
-		$dtstart = $this->compactDate($startDate);
-		$dtendExclusive = $this->compactDate($this->addDays($endDate, 1));
-		if ($dtstart === null || $dtendExclusive === null) {
-			$run->record($this->outcome('leave', $ref->sourceId, 'failed', 'LeaveRequest startDate/endDate is geen geldige datum.'));
-			return;
+		$dates = [$this->compactDate($startDate), $this->compactDate($this->addDays($endDate, 1))];
+		if (in_array(null, $dates, true) === true) {
+			return 'LeaveRequest startDate/endDate is geen geldige datum.';
 		}
 
-		$employeeId = (string)($leave['employeeId'] ?? '');
-		$summary = 'Verlof — ' . $this->employeeName($run->employeesById, $employeeId);
+		return $dates;
+	}//end eventDates()
 
-		$this->upsertEvent($run, new LeaveCalendarEvent(ref: $ref, dtstart: $dtstart, dtendExclusive: $dtendExclusive, summary: $summary));
-
-	}//end syncLeave()
+	/**
+	 * Whether the end date lies before the run's `from` bound.
+	 *
+	 * @param LeaveCalendarRun $run     The sync run.
+	 * @param string           $endDate The last day of the request.
+	 *
+	 * @return bool
+	 */
+	private function beforeFromBound(LeaveCalendarRun $run, string $endDate): bool {
+		return ($run->from !== null && $this->dateOnOrAfter($endDate, $run->from) === false);
+	}//end beforeFromBound()
 
 	/**
 	 * Upsert the event for one SickLeaveCase (design.md D4/D5,
@@ -329,7 +402,7 @@ class LeaveCalendarService implements LeaveCalendarServiceInterface {
 	 *
 	 * @spec openspec/changes/leave-calendar-nc/specs/leave-calendar-nc/spec.md#REQ-LC-004
 	 */
-	private function sickEndExclusive(LeaveCalendarRun $run, array $sick): ?string {
+	private function sickEndExclusive(LeaveCalendarRun $run, array $sick): string|null {
 		if ((string)($sick['status'] ?? '') !== 'hersteld') {
 			return $this->addDays(gmdate('Y-m-d'), 1);
 		}
@@ -529,30 +602,35 @@ class LeaveCalendarService implements LeaveCalendarServiceInterface {
 	 * @spec openspec/changes/leave-calendar-nc/specs/leave-calendar-nc/spec.md#REQ-LC-005
 	 */
 	private function reconcileOrphans(LeaveCalendarRun $run, array $liveIds): void {
+		$objects = $this->calendarObjects($run);
+		foreach (($objects ?? []) as $object) {
+			[$type, $sourceId] = $this->parseHrmqUri((string)(is_array($object) === true ? ($object['uri'] ?? '') : ''));
+			// An event without an hrmq uri was made by hand by a user; never touched.
+			if ($type !== null && $sourceId !== null && in_array($sourceId, $liveIds[$type], true) === false) {
+				$this->deleteOrphan($run, new LeaveCalendarEventRef(type: $type, sourceId: $sourceId));
+			}
+		}
+
+	}//end reconcileOrphans()
+
+	/**
+	 * The objects of the run's target calendar, null when they cannot be read.
+	 *
+	 * @param LeaveCalendarRun $run The calendar run.
+	 *
+	 * @return array<int, mixed>|null
+	 */
+	private function calendarObjects(LeaveCalendarRun $run): ?array {
 		$backend = $run->target->backend;
 		try {
 			$objects = (method_exists($backend, 'getCalendarObjects') === true) ? $backend->getCalendarObjects($run->target->calendarId) : [];
 		} catch (\Throwable $e) {
 			$this->logger->warning('LeaveCalendarService: kon kalenderobjecten niet ophalen voor reconciliatie: ' . $e->getMessage());
-			return;
+			return null;
 		}
 
-		foreach ((is_array($objects) === true ? $objects : []) as $object) {
-			$objectUri = (string)(is_array($object) === true ? ($object['uri'] ?? '') : '');
-			[$type, $sourceId] = $this->parseHrmqUri($objectUri);
-			if ($type === null || $sourceId === null) {
-				// Not an humaniq-managed event (manually created by a user); never touched.
-				continue;
-			}
-
-			if (in_array($sourceId, $liveIds[$type], true) === true) {
-				continue;
-			}
-
-			$this->deleteOrphan($run, new LeaveCalendarEventRef(type: $type, sourceId: $sourceId));
-		}//end foreach
-
-	}//end reconcileOrphans()
+		return (is_array($objects) === true ? $objects : []);
+	}//end calendarObjects()
 
 	/**
 	 * Delete the event of a source that is no longer in the register.
@@ -605,7 +683,7 @@ class LeaveCalendarService implements LeaveCalendarServiceInterface {
 	 *
 	 * @return string|null
 	 */
-	private function fetchCalendarData(CalendarTarget $target, string $objectUri): ?string {
+	private function fetchCalendarData(CalendarTarget $target, string $objectUri): string|null {
 		try {
 			if (method_exists($target->backend, 'getCalendarObject') === false) {
 				return null;

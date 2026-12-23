@@ -170,14 +170,31 @@ class PayAnomalyDetector {
 		$decoded = json_decode($setting, true);
 		$thresholds = [];
 		foreach (array_keys(self::DEFAULT_THRESHOLDS) as $component) {
-			$entry = (is_array($decoded) === true ? ($decoded[$component] ?? null) : null);
-			if (is_array($entry) === true && is_numeric($entry['relative'] ?? null) === true && is_numeric($entry['absolute'] ?? null) === true) {
-				$thresholds[$component] = ['relative' => (float)$entry['relative'], 'absolute' => (float)$entry['absolute']];
+			$threshold = $this->threshold(is_array($decoded) === true ? ($decoded[$component] ?? null) : null);
+			if ($threshold !== null) {
+				$thresholds[$component] = $threshold;
 			}
 		}
 
 		return $thresholds;
 	}//end thresholdsFrom()
+
+	/**
+	 * One component's threshold from the setting, or null when it is not a pair of numbers.
+	 *
+	 * @param mixed $entry The component's entry in the decoded setting.
+	 *
+	 * @return array{relative: float, absolute: float}|null
+	 *
+	 * @spec openspec/specs/payroll-run-checks/spec.md#REQ-PRK-003
+	 */
+	private function threshold(mixed $entry): array|null {
+		if (is_array($entry) === false || is_numeric($entry['relative'] ?? null) === false || is_numeric($entry['absolute'] ?? null) === false) {
+			return null;
+		}
+
+		return ['relative' => (float)$entry['relative'], 'absolute' => (float)$entry['absolute']];
+	}//end threshold()
 
 	/**
 	 * One component's finding, or null when it is within its threshold or
@@ -344,7 +361,7 @@ class PayAnomalyDetector {
 	 *
 	 * @return float|null
 	 */
-	private static function valueOf(array $payslip, string $component): ?float {
+	private static function valueOf(array $payslip, string $component): float|null {
 		if ($component === 'employerCost') {
 			$parts = [($payslip['werknemersverzekeringen'] ?? null), ($payslip['zvw'] ?? null)];
 			$numeric = array_filter($parts, 'is_numeric');

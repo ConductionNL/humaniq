@@ -32,7 +32,11 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
+ * ShellRegistrations is listed as used: its OpenRegister class loader, registered by an
+ * earlier test in the same process, answers the missing-contract probe.
+ *
  * @covers \OCA\Humaniq\Support\HistoricImportScope
+ * @uses   \OCA\Humaniq\AppInfo\ShellRegistrations
  *
  * @spec openspec/changes/leave-stamp-keeps-historic-state/specs/leave-management/spec.md#requirement-a-historic-import-keeps-a-leave-requests-own-state-req-lvm-h01
  */

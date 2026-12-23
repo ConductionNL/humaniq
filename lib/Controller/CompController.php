@@ -89,7 +89,7 @@ class CompController extends Controller {
 	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-006
 	 */
 	#[NoAdminRequired]
-	public function effectuate(?string $adjustmentId = null): JSONResponse {
+	public function effectuate(string|null $adjustmentId = null): JSONResponse {
 		$adjustmentId = trim((string)$adjustmentId);
 		if ($adjustmentId === '') {
 			return new JSONResponse(['error' => 'adjustmentId is verplicht.'], Http::STATUS_BAD_REQUEST);

@@ -71,7 +71,7 @@ class LoonaangifteMessageController extends Controller {
 	 * @spec openspec/specs/loonaangifte-message/spec.md#REQ-LAM-001
 	 */
 	#[NoAdminRequired]
-	public function render(?string $filingId=null): JSONResponse {
+	public function render(string|null $filingId=null): JSONResponse {
 		$uid = $this->caller->userSession->getUser()?->getUID();
 		if ($this->caller->roles->isHr($uid) === false && $this->caller->roles->isPayroll($uid) === false) {
 			return new JSONResponse(['error' => 'Alleen HR, de salarisadministratie en beheerders mogen het aangiftebericht maken.'], 403);
@@ -87,14 +87,24 @@ class LoonaangifteMessageController extends Controller {
 			return new JSONResponse(['error' => 'Aangifte niet gevonden.'], 404);
 		}
 
-		if ((string)($filing['filingType'] ?? '') === 'correctie') {
-			$outcome = $this->filings->corrections->render($filing, (string)$uid);
-			return new JSONResponse($outcome, (($outcome['status'] ?? '') === 'prepared' ? 200 : 409));
-		}
-
-		$outcome = $this->filings->messages->render($filing, (string)$uid);
-		return new JSONResponse($outcome, (($outcome['status'] ?? '') === 'rendered' ? 200 : 409));
+		return $this->renderedResponse(filing: $filing, uid: (string)$uid);
 	}//end render()
+
+	/**
+	 * Render the message of a filing (a correction renders its own kind) and answer 200, or 409 when it was refused.
+	 *
+	 * @param array<string, mixed> $filing The filing.
+	 * @param string               $uid    The caller.
+	 *
+	 * @return JSONResponse
+	 */
+	private function renderedResponse(array $filing, string $uid): JSONResponse {
+		$isCorrection = ((string)($filing['filingType'] ?? '') === 'correctie');
+		$outcome = $isCorrection ? $this->filings->corrections->render($filing, $uid) : $this->filings->messages->render($filing, $uid);
+		$goodStatus = $isCorrection ? 'prepared' : 'rendered';
+
+		return new JSONResponse($outcome, (($outcome['status'] ?? '') === $goodStatus ? 200 : 409));
+	}//end renderedResponse()
 
 	/**
 	 * Correct a sent return: open a linked correction, 201, or 200 with the
@@ -107,7 +117,7 @@ class LoonaangifteMessageController extends Controller {
 	 * @spec openspec/specs/loonaangifte-correction/spec.md#REQ-LHC-001
 	 */
 	#[NoAdminRequired]
-	public function correction(?string $filingId=null): JSONResponse {
+	public function correction(string|null $filingId=null): JSONResponse {
 		$uid = $this->caller->userSession->getUser()?->getUID();
 		if ($this->caller->roles->isHr($uid) === false && $this->caller->roles->isPayroll($uid) === false) {
 			return new JSONResponse(['error' => 'Alleen HR, de salarisadministratie en beheerders mogen een aangifte corrigeren.'], 403);
@@ -149,12 +159,25 @@ class LoonaangifteMessageController extends Controller {
 			return null;
 		}
 
-		$data = (is_object($filing) === true && method_exists($filing, 'jsonSerialize') === true) ? (array)$filing->jsonSerialize() : (array)$filing;
-		if (isset($data['id']) === false) {
-			$data['id'] = $filingId;
+		return $this->filingData(filing: $filing, filingId: $filingId);
+	}//end readableFiling()
+
+	/**
+	 * The found filing as data, carrying its id.
+	 *
+	 * @param mixed  $filing   The found filing object or array.
+	 * @param string $filingId The id asked for.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function filingData(mixed $filing, string $filingId): array {
+		$data = (array)$filing;
+		if (is_object($filing) === true && method_exists($filing, 'jsonSerialize') === true) {
+			$data = (array)$filing->jsonSerialize();
 		}
 
+		$data['id'] = ($data['id'] ?? $filingId);
 		return $data;
-	}//end readableFiling()
+	}//end filingData()
 
 }//end class

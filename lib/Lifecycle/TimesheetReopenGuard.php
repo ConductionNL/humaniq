@@ -89,6 +89,19 @@ class TimesheetReopenGuard implements LifecycleGuardInterface {
 			return GuardResult::allow();
 		}
 
+		return $this->runResult(runId: $runId);
+	}//end check()
+
+	/**
+	 * The result for a timesheet paid out in a run: denied once the run is final.
+	 *
+	 * @param string $runId The payroll run id.
+	 *
+	 * @return GuardResult The result.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) GuardResult::allow and ::deny are its named constructors.
+	 */
+	private function runResult(string $runId): GuardResult {
 		$run = $this->store->findObjectData($runId, 'PayrollRun');
 		if ($run === null || in_array((string)($run['status'] ?? ''), self::FINAL_RUN_STATES, true) === false) {
 			return GuardResult::allow();
@@ -101,5 +114,5 @@ class TimesheetReopenGuard implements LifecycleGuardInterface {
 				$runId
 			)
 		);
-	}//end check()
+	}//end runResult()
 }//end class

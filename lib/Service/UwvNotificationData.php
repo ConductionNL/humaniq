@@ -32,12 +32,15 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Service;
 
+use OCA\Humaniq\Support\PicksCoveringContract;
 /**
  * Picks the 42-week notification's fields.
  *
  * @spec openspec/specs/absence-deadlines-and-signals/spec.md#REQ-ADS-002
  */
 class UwvNotificationData {
+
+	use PicksCoveringContract;
 
 	/**
 	 * The HrGeneratedDocument type.
@@ -55,7 +58,7 @@ class UwvNotificationData {
 	 *
 	 * @spec openspec/specs/absence-deadlines-and-signals/spec.md#REQ-ADS-002
 	 */
-	public function refusal(array $case): ?array {
+	public function refusal(array $case): array|null {
 		if (trim((string)($case['employeeId'] ?? '')) === '' || trim((string)($case['firstSickDay'] ?? '')) === '') {
 			return ['status' => 'refused-not-found', 'message' => 'Ziektegeval niet gevonden of onvolledig.'];
 		}
@@ -173,17 +176,8 @@ class UwvNotificationData {
 	 * @spec openspec/specs/absence-deadlines-and-signals/spec.md#REQ-ADS-002
 	 */
 	public function coveringContract(array $contracts, string $onDate): ?array {
-		$found = null;
-		foreach ($contracts as $contract) {
-			$start = (string)($contract['startDate'] ?? '');
-			$end = trim((string)($contract['endDate'] ?? ''));
-			$runs = $start !== '' && $start <= $onDate && ($end === '' || $end >= $onDate);
-			if ($runs === true && ($found === null || $start > (string)$found['startDate'])) {
-				$found = $contract;
-			}
-		}
-
-		return $found;
+		return self::coveringOn(contracts: $contracts, onDate: $onDate);
 	}//end coveringContract()
+
 
 }//end class

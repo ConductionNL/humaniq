@@ -93,39 +93,71 @@ final class NlAssetChecks implements CheckProvider, ProvidesTables {
 	 */
 	public static function tables(): array {
 		return [
-			'AssetAssignment' => [
-				'nl-asset-assignment-consistency' => [
-					'derive' => static fn (array $o, array $c): array => [
-						'returned' => (trim((string)($o['returnedOn'] ?? '')) !== ''),
-						'datesInOrder' => self::datesInOrder(from: trim((string)($o['issuedOn'] ?? '')), to: trim((string)($o['returnedOn'] ?? ''))),
-						'holdsIssuedAsset' => self::holdsIssuedAsset(o: $o, c: $c),
-						'employeeResolves' => self::employeeResolves(o: $o, c: $c),
-					],
-					'table' => self::satisfiedTable(
-						[
-							['name' => 'returned', 'type' => 'boolean'],
-							['name' => 'datesInOrder', 'type' => 'boolean'],
-							['name' => 'holdsIssuedAsset', 'type' => 'boolean'],
-							['name' => 'employeeResolves', 'type' => 'boolean'],
-						],
-						[
-							['id' => 'returned-before-issued', 'inputEntries' => ['true', 'false', '-', '-'], 'outputEntries' => [false]],
-							['id' => 'open-without-issued-asset', 'inputEntries' => ['false', '-', 'false', '-'], 'outputEntries' => [false]],
-							['id' => 'open-without-employee', 'inputEntries' => ['false', '-', '-', 'false'], 'outputEntries' => [false]],
-						]
-					),
-				],
-				'nl-asset-inname-bij-offboarding' => [
-					'derive' => static fn (array $o, array $c): ?array => self::innameInputs($o, $c),
-					'table' => self::satisfiedTable(
-						[['name' => 'returned', 'type' => 'boolean'], ['name' => 'completionPassed', 'type' => 'boolean']],
-						[['id' => 'held-past-offboarding', 'inputEntries' => ['false', 'true'], 'outputEntries' => [false]]]
-					),
-				],
-			],
+			'AssetAssignment' => self::assetAssignmentTables(),
 		];
-
 	}//end tables()
+
+	/**
+	 * The decision-table checks of the AssetAssignment schema.
+	 *
+	 * @return array<string, array{derive: callable, table: array<string, mixed>}>
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function assetAssignmentTables(): array {
+		return [
+			'nl-asset-assignment-consistency' => self::ruleNlAssetAssignmentConsistency(),
+			'nl-asset-inname-bij-offboarding' => self::ruleNlAssetInnameBijOffboarding(),
+		];
+	}//end assetAssignmentTables()
+
+	/**
+	 * The derivation and decision table of rule nl-asset-assignment-consistency.
+	 *
+	 * @return array{derive: callable, table: array<string, mixed>}
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function ruleNlAssetAssignmentConsistency(): array {
+		return [
+			'derive' => static fn (array $o, array $c): array => [
+				'returned' => (trim((string)($o['returnedOn'] ?? '')) !== ''),
+				'datesInOrder' => self::datesInOrder(from: trim((string)($o['issuedOn'] ?? '')), to: trim((string)($o['returnedOn'] ?? ''))),
+				'holdsIssuedAsset' => self::holdsIssuedAsset(o: $o, c: $c),
+				'employeeResolves' => self::employeeResolves(o: $o, c: $c),
+			],
+			'table' => self::satisfiedTable(
+				[
+					['name' => 'returned', 'type' => 'boolean'],
+					['name' => 'datesInOrder', 'type' => 'boolean'],
+					['name' => 'holdsIssuedAsset', 'type' => 'boolean'],
+					['name' => 'employeeResolves', 'type' => 'boolean'],
+				],
+				[
+					['id' => 'returned-before-issued', 'inputEntries' => ['true', 'false', '-', '-'], 'outputEntries' => [false]],
+					['id' => 'open-without-issued-asset', 'inputEntries' => ['false', '-', 'false', '-'], 'outputEntries' => [false]],
+					['id' => 'open-without-employee', 'inputEntries' => ['false', '-', '-', 'false'], 'outputEntries' => [false]],
+				]
+			),
+		];
+	}//end ruleNlAssetAssignmentConsistency()
+
+	/**
+	 * The derivation and decision table of rule nl-asset-inname-bij-offboarding.
+	 *
+	 * @return array{derive: callable, table: array<string, mixed>}
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function ruleNlAssetInnameBijOffboarding(): array {
+		return [
+			'derive' => static fn (array $o, array $c): ?array => self::innameInputs($o, $c),
+			'table' => self::satisfiedTable(
+				[['name' => 'returned', 'type' => 'boolean'], ['name' => 'completionPassed', 'type' => 'boolean']],
+				[['id' => 'held-past-offboarding', 'inputEntries' => ['false', 'true'], 'outputEntries' => [false]]]
+			),
+		];
+	}//end ruleNlAssetInnameBijOffboarding()
 
 	/**
 	 * {@inheritDoc}

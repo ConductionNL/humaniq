@@ -71,7 +71,7 @@ final class PreSaveEvents {
 	 *
 	 * @spec openspec/specs/payroll-cost-allocation/spec.md#REQ-PCA-001
 	 */
-	public static function entityOf(Event $event): ?object {
+	public static function entityOf(Event $event): object|null {
 		if ($event instanceof ObjectCreatingEvent || $event instanceof ObjectCreatedEvent) {
 			return $event->getObject();
 		}

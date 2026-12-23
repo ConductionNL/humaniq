@@ -736,6 +736,30 @@ class LeaveBalanceProjectionServiceTest extends TestCase {
 	}//end testTheDailyRunLapsesLastYearsHoursUnlessWaived()
 
 	/**
+	 * The daily run leaves a balance alone that names no leave type.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/leave-expiry-and-carry-over/spec.md#Requirement:-Statutory-hours-SHALL-lapse-on-their-expiry-date-unless-HR-waives-it-(REQ-LEX-003)
+	 */
+	public function testTheDailyRunSkipsABalanceWithoutALeaveType(): void {
+		$rows = [
+			'LeaveBalance' => [
+				['id' => 'bal-typeless', 'employeeId' => 'emp-1', 'year' => 2025, 'entitledHours' => 8.0, 'bovenwettelijkHours' => 0.0, 'usedHours' => 0.0, 'expiryDate' => '2026-07-01'],
+				['id' => 'bal-ok', 'employeeId' => 'emp-1', 'leaveType' => 'holiday', 'year' => 2025, 'entitledHours' => 8.0, 'bovenwettelijkHours' => 0.0, 'usedHours' => 0.0, 'expiryDate' => '2026-07-01'],
+			],
+			'LeaveRequest' => [],
+		];
+
+		[$service, $fake] = $this->service($rows);
+		$written = $service->recomputeAll('2026-07-02');
+
+		$this->assertSame(1, $written);
+		$this->assertSame(8.0, $this->writtenBalance($fake, 'bal-ok')['expiredHours'] ?? null);
+		$this->assertNull($this->writtenBalance($fake, 'bal-typeless')['expiredHours'] ?? null);
+	}//end testTheDailyRunSkipsABalanceWithoutALeaveType()
+
+	/**
 	 * The daily run reads the working calendar once for every balance, costs
 	 * each request from the person's pattern, and logs an unread calendar once.
 	 *

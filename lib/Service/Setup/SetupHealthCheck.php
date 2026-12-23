@@ -113,23 +113,7 @@ class SetupHealthCheck {
 	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/tasks.md#task-5.2
 	 */
 	public static function report(int $schemas, bool $backgroundJobs, ?int $payrollTablesYear, ?callable $translate=null): array {
-		$failures = [];
-		if ($schemas === 0) {
-			$failures[] = 'the register was not imported';
-		}
-
-		if ($backgroundJobs === false) {
-			$failures[] = 'background jobs are not running';
-		}
-
-		if ($payrollTablesYear === null) {
-			$failures[] = 'no payroll tables are loaded';
-		}
-
-		$message = 'Check passed: register imported with ' . $schemas . ' schemas, background jobs running, payroll tables ' . $payrollTablesYear . ' loaded.';
-		if ($failures !== []) {
-			$message = 'Check failed: ' . implode(', ', $failures) . '.';
-		}
+		$failures = self::failuresOf(schemas: $schemas, backgroundJobs: $backgroundJobs, payrollTablesYear: $payrollTablesYear);
 
 		return [
 			'passed'            => ($failures === []),
@@ -146,9 +130,47 @@ class SetupHealthCheck {
 				payrollTablesYear: $payrollTablesYear,
 				translate: $translate ?? static fn (string $text, array $params): string => vsprintf($text, $params),
 			),
-			'message'           => $message,
+			'message'           => self::messageOf(schemas: $schemas, payrollTablesYear: $payrollTablesYear, failures: $failures),
 		];
 	}//end report()
+
+	/**
+	 * The failed findings, in the words of the summary message.
+	 *
+	 * @param integer      $schemas           Schemas in humaniq's register.
+	 * @param boolean      $backgroundJobs    Whether background jobs run.
+	 * @param integer|null $payrollTablesYear The loaded payroll tables year, or null.
+	 *
+	 * @return list<string>
+	 */
+	private static function failuresOf(int $schemas, bool $backgroundJobs, ?int $payrollTablesYear): array {
+		return array_keys(
+			array_filter(
+				[
+					'the register was not imported' => ($schemas === 0),
+					'background jobs are not running' => ($backgroundJobs === false),
+					'no payroll tables are loaded' => ($payrollTablesYear === null),
+				]
+			)
+		);
+	}//end failuresOf()
+
+	/**
+	 * The one-line summary: what passed, or which findings failed.
+	 *
+	 * @param integer      $schemas           Schemas in humaniq's register.
+	 * @param integer|null $payrollTablesYear The loaded payroll tables year, or null.
+	 * @param list<string> $failures          The failed findings.
+	 *
+	 * @return string
+	 */
+	private static function messageOf(int $schemas, ?int $payrollTablesYear, array $failures): string {
+		if ($failures !== []) {
+			return 'Check failed: ' . implode(', ', $failures) . '.';
+		}
+
+		return 'Check passed: register imported with ' . $schemas . ' schemas, background jobs running, payroll tables ' . $payrollTablesYear . ' loaded.';
+	}//end messageOf()
 
 	/**
 	 * One row per finding, labelled for what it found: the passing wording when it holds,
@@ -185,20 +207,15 @@ class SetupHealthCheck {
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-a-failed-health-check-is-shown-as-failed
 	 */
-	public static function latestYear(array $ids): ?int {
-		$latest = null;
+	public static function latestYear(array $ids): int|null {
+		$years = [];
 		foreach ($ids as $id) {
-			if (preg_match('/(?:^|\D)((?:19|20)\d{2})(?:\D|$)/', (string)$id, $match) !== 1) {
-				continue;
-			}
-
-			$year = (int)$match[1];
-			if ($latest === null || $year > $latest) {
-				$latest = $year;
+			if (preg_match('/(?:^|\D)((?:19|20)\d{2})(?:\D|$)/', (string)$id, $match) === 1) {
+				$years[] = (int)$match[1];
 			}
 		}
 
-		return $latest;
+		return ($years === [] ? null : max($years));
 	}//end latestYear()
 
 	/**

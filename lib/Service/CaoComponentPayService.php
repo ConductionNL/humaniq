@@ -81,19 +81,31 @@ class CaoComponentPayService {
 			return ['totalCents' => 0, 'lines' => [], 'unresolved' => array_values(array_map('strval', (array)$contract['caoComponents']))];
 		}
 
+		$result = $this->calculator->compute(components: $resolved['components'], basis: self::payBasis(contract: $contract, basis: $basis));
+
+		return ['totalCents' => $result['totalCents'], 'lines' => $result['lines'], 'unresolved' => $resolved['unresolved']];
+	}//end foldFor()
+
+	/**
+	 * The pay basis the calculator folds the components over.
+	 *
+	 * @param array<string, mixed> $contract The contract.
+	 * @param array<string, mixed> $basis    The payslip basis.
+	 *
+	 * @return CaoPayBasis The basis, limited to the entries of the timesheets that are paid.
+	 */
+	private static function payBasis(array $contract, array $basis): CaoPayBasis {
 		$paid = array_flip(array_map('strval', (array)($basis['hoursPay']['timesheetIds'] ?? [])));
-		$worked = array_values(array_filter($basis['entries'], static fn (array $entry): bool => isset($paid[(string)($entry['timesheetId'] ?? '')])));
 		$rate = ($basis['hoursPay']['hourlyRate'] ?? ($contract['hourlyWage'] ?? null));
 		$pay = new CaoPayBasis();
 		$pay->regularWageCents = (int)$basis['regularWageCents'];
 		$pay->hourlyRate = (is_numeric($rate) === true ? (float)$rate : null);
-		$pay->entries = $worked;
+		$pay->entries = array_values(array_filter($basis['entries'], static fn (array $entry): bool => isset($paid[(string)($entry['timesheetId'] ?? '')])));
 		$pay->nonWorkingDates = ($basis['nonWorkingDates'] ?? []);
 		$pay->monthFraction = self::monthFraction(contract: $contract, period: (string)$basis['period']);
-		$result = $this->calculator->compute(components: $resolved['components'], basis: $pay);
 
-		return ['totalCents' => $result['totalCents'], 'lines' => $result['lines'], 'unresolved' => $resolved['unresolved']];
-	}//end foldFor()
+		return $pay;
+	}//end payBasis()
 
 	/**
 	 * The payslip fields of a fold; none when the contract names no component.

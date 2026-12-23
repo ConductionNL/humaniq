@@ -56,14 +56,7 @@ class UbdReportReadyGuard implements LifecycleGuardInterface {
 		}
 
 		if ((int)$blocking > 0) {
-			$messages = [];
-			foreach ((array)($object['findings'] ?? []) as $finding) {
-				if (is_array($finding) === true && ($finding['severity'] ?? '') === 'blocking') {
-					$messages[] = (string)($finding['message'] ?? '');
-				}
-			}
-
-			return GuardResult::deny('Het overzicht heeft ' . (int)$blocking . ' blokkerende bevinding(en): ' . implode(' ', $messages));
+			return GuardResult::deny('Het overzicht heeft ' . (int)$blocking . ' blokkerende bevinding(en): ' . implode(' ', $this->blockingMessages($object)));
 		}
 
 		if (trim((string)($object['messageXml'] ?? '')) === '') {
@@ -72,5 +65,23 @@ class UbdReportReadyGuard implements LifecycleGuardInterface {
 
 		return GuardResult::allow();
 	}//end check()
+
+	/**
+	 * The messages of the blocking findings.
+	 *
+	 * @param array<string, mixed> $object The overview.
+	 *
+	 * @return array<int, string> The messages.
+	 */
+	private function blockingMessages(array $object): array {
+		$messages = [];
+		foreach ((array)($object['findings'] ?? []) as $finding) {
+			if (is_array($finding) === true && ($finding['severity'] ?? '') === 'blocking') {
+				$messages[] = (string)($finding['message'] ?? '');
+			}
+		}
+
+		return $messages;
+	}//end blockingMessages()
 
 }//end class

@@ -189,7 +189,7 @@ final class PayrollMutationTally {
 	 *
 	 * @spec openspec/specs/payroll-mutation-reports/spec.md#REQ-MUT-001
 	 */
-	private static function classify(?array $from, ?array $to): string {
+	private static function classify(array|null $from, array|null $to): string {
 		if ($from === null) {
 			return 'entered';
 		}

@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\LeaveAllocationCalculator;
+use OCA\Humaniq\Service\LeaveBalanceScope;
 use OCA\Humaniq\Service\LeaveHoursCalculator;
 use PHPUnit\Framework\TestCase;
 
@@ -175,8 +176,7 @@ class LeaveHoursFromPatternTest extends TestCase {
 		$found = (new LeaveAllocationCalculator())->usesFrom(
 			requests: [self::request('2026-03-02', '2026-03-03')],
 			balances: $balances,
-			employeeId: self::EMPLOYEE,
-			leaveType: 'holiday',
+			scope: new LeaveBalanceScope(employeeId: self::EMPLOYEE, leaveType: 'holiday'),
 			workingTime: $time
 		);
 

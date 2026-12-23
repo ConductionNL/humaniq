@@ -219,20 +219,33 @@ final class RuleEngine {
 				continue;
 			}
 
-			$satisfied = false;
-			try {
-				$satisfied = (bool)$predicate($object, $context);
-			} catch (\Throwable $e) {
-				$satisfied = false;
-			}
-
-			if ($satisfied === false) {
+			if (self::holds(predicate: $predicate, object: $object, context: $context) === false) {
 				$violations[] = self::violationFor($ruleId);
 			}
 		}
 
 		return $violations;
 	}//end evaluate()
+
+	/**
+	 * Whether a rule predicate holds for the object; a predicate that throws
+	 * counts as not satisfied.
+	 *
+	 * @param callable             $predicate The rule's predicate.
+	 * @param array<string, mixed> $object    The object being evaluated.
+	 * @param array<string, mixed> $context   The evaluation context.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md
+	 */
+	private static function holds(callable $predicate, array $object, array $context): bool {
+		try {
+			return (bool)$predicate($object, $context);
+		} catch (\Throwable) {
+			return false;
+		}
+	}//end holds()
 
 	/**
 	 * True when any violation is `mandatory` (i.e. a lifecycle guard must block).

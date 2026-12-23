@@ -77,21 +77,7 @@ final class NlPayslipWithholdingChecks implements CheckProvider, ProvidesTables 
 				// Wet LB 1964 art. 27 — a loonheffing must be withheld at each payment.
 				'nl-loonheffingen-inhouding' => self::nonNegativeAmount('loonheffing'),
 				// Wfsv / art. 27b — premie volksverzekeringen is levied inside the combined loonheffing.
-				'nl-loonheffingen-volksverzekeringen' => [
-					'derive' => static fn (array $payslip): array => [
-						'recorded' => (self::numeric($payslip, 'volksverzekeringen') && self::numeric($payslip, 'loonheffing')),
-						'volksverzekeringen' => (float)($payslip['volksverzekeringen'] ?? 0),
-						'headroom' => ((float)($payslip['loonheffing'] ?? 0) - (float)($payslip['volksverzekeringen'] ?? 0)),
-					],
-					'table' => self::satisfiedTable(
-						[['name' => 'recorded', 'type' => 'boolean'], ['name' => 'volksverzekeringen', 'type' => 'number'], ['name' => 'headroom', 'type' => 'number']],
-						[
-							['id' => 'premium-or-loonheffing-missing', 'inputEntries' => ['false', '-', '-'], 'outputEntries' => [false]],
-							['id' => 'premium-negative', 'inputEntries' => ['true', '< 0', '-'], 'outputEntries' => [false]],
-							['id' => 'premium-above-loonheffing', 'inputEntries' => ['true', '-', '< 0'], 'outputEntries' => [false]],
-						]
-					),
-				],
+				'nl-loonheffingen-volksverzekeringen' => self::nlLoonheffingenVolksverzekeringenRule(),
 				// Wfsv — employer-borne werknemersverzekeringen (WW/WIA/ZW) over the wage.
 				'nl-werknemersverzekeringen-werkgever' => self::nonNegativeAmount('werknemersverzekeringen'),
 				// Zvw werkgeversheffing — when the employer-levy mode applies, the 2026 rate is 6,10%.
@@ -102,6 +88,30 @@ final class NlPayslipWithholdingChecks implements CheckProvider, ProvidesTables 
 		];
 
 	}//end tables()
+
+	/**
+	 * The nl-loonheffingen-volksverzekeringen rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlLoonheffingenVolksverzekeringenRule(): array {
+		return [
+			'derive' => static fn (array $payslip): array => [
+				'recorded' => (self::numeric($payslip, 'volksverzekeringen') && self::numeric($payslip, 'loonheffing')),
+				'volksverzekeringen' => (float)($payslip['volksverzekeringen'] ?? 0),
+				'headroom' => ((float)($payslip['loonheffing'] ?? 0) - (float)($payslip['volksverzekeringen'] ?? 0)),
+			],
+			'table' => self::satisfiedTable(
+				[['name' => 'recorded', 'type' => 'boolean'], ['name' => 'volksverzekeringen', 'type' => 'number'], ['name' => 'headroom', 'type' => 'number']],
+				[
+					['id' => 'premium-or-loonheffing-missing', 'inputEntries' => ['false', '-', '-'], 'outputEntries' => [false]],
+					['id' => 'premium-negative', 'inputEntries' => ['true', '< 0', '-'], 'outputEntries' => [false]],
+					['id' => 'premium-above-loonheffing', 'inputEntries' => ['true', '-', '< 0'], 'outputEntries' => [false]],
+				]
+			),
+		];
+
+	}//end nlLoonheffingenVolksverzekeringenRule()
 
 	/**
 	 * A table-declared check that the field holds a numeric amount of at

@@ -104,6 +104,31 @@ final class TaxTableSetServiceTest extends TestCase {
 	}//end testStoringDeactivatesTheEarlierActiveSet()
 
 	/**
+	 * The stored provenance names every unverified leaf, nested or not, with
+	 * what to check it against; verified leaves and scalar notes are left out.
+	 *
+	 * @return void
+	 */
+	public function testTheProvenanceNamesEveryUnverifiedLeaf(): void {
+		$gateway = $this->createMock(RecordStoreInterface::class);
+		$gateway->method('findFiltered')->willReturn([]);
+		$document = PackFixtures::tables('nl-2027');
+		$document['parameters'] = [
+			'note' => 'scalar, not a leaf',
+			'zvw' => [
+				'inhouding' => ['value' => 4.85, 'verified' => true],
+				'maximum' => ['value' => 75864, 'verified' => false, 'checkAgainst' => 'Handboek 2027'],
+				'deep' => ['level' => ['value' => 1, 'checkAgainst' => 'Nieuwsbrief']],
+			],
+			'verified' => ['all' => ['value' => 1, 'verified' => true]],
+		];
+
+		$stored = (new TaxTableSetService($gateway))->store($document);
+
+		self::assertSame('zvw.maximum (Handboek 2027); zvw.deep.level (Nieuwsbrief)', $stored['provenance']);
+	}//end testTheProvenanceNamesEveryUnverifiedLeaf()
+
+	/**
 	 * A stored row whose document is not JSON is skipped; none left reads as null.
 	 *
 	 * @return void

@@ -213,7 +213,7 @@ class LeaveAllocationCalculator {
 	private function eligible(array $buckets, array $use): array {
 		$order = [];
 		foreach ($buckets as $index => $bucket) {
-			if ($bucket['year'] <= (int)$use['year'] && $bucket['lapses'] >= (string)$use['date'] && $bucket['hours'] > $bucket['used']) {
+			if ($this->usableFor(bucket: $bucket, use: $use) === true) {
 				$order[$index] = $bucket['lapses'] . ($bucket['statutory'] === true ? '0' : '1') . sprintf('%04d', $index);
 			}
 		}
@@ -223,13 +223,26 @@ class LeaveAllocationCalculator {
 	}//end eligible()
 
 	/**
+	 * Whether a bucket can absorb a use: from the use's year or earlier, not lapsed on its date, hours left.
+	 *
+	 * @param array<string, mixed>                          $bucket The bucket.
+	 * @param array{date: string, year: int, hours: float} $use    The use.
+	 *
+	 * @return bool
+	 */
+	private function usableFor(array $bucket, array $use): bool {
+		return $bucket['year'] <= (int)$use['year']
+			&& $bucket['lapses'] >= (string)$use['date']
+			&& $bucket['hours'] > $bucket['used'];
+	}//end usableFor()
+
+	/**
 	 * The hours each approved request of this employee and type takes, per
 	 * calendar year it touches, dated on its first day in that year.
 	 *
 	 * @param array<int, array<string, mixed>> $requests   Every LeaveRequest.
 	 * @param array<int, array<string, mixed>> $balances   The employee's balances of this type.
-	 * @param string                           $employeeId The employee.
-	 * @param string                           $leaveType   The leave type.
+	 * @param LeaveBalanceScope                $scope       The employee and the leave type.
 	 * @param array<string, mixed>|null        $workingTime patterns, nonWorkingTimes and nonWorkingDates, to cost each day from the person's working time; null for the contract average.
 	 *
 	 * @return array{uses: array<int, array{date: string, year: int, hours: float}>, underivable: array<int, string>}
@@ -237,12 +250,12 @@ class LeaveAllocationCalculator {
 	 * @spec openspec/specs/leave-expiry-and-carry-over/spec.md#Requirement:-Leave-taken-SHALL-draw-from-the-hours-that-lapse-first-(REQ-LEX-001)
 	 * @spec openspec/specs/leave-hours-from-pattern/spec.md#REQ-LHP-001
 	 */
-	public function usesFrom(array $requests, array $balances, string $employeeId, string $leaveType, ?array $workingTime = null): array {
+	public function usesFrom(array $requests, array $balances, LeaveBalanceScope $scope, array|null $workingTime = null): array {
 		$contractHours = self::contractHoursByYear(balances: $balances);
 		$uses = [];
 		$underivable = [];
 		foreach ($requests as $request) {
-			if (self::isApprovedRequestOf(request: $request, balance: ['employeeId' => $employeeId, 'leaveType' => $leaveType]) === false) {
+			if (self::isApprovedRequestOf(request: $request, balance: ['employeeId' => $scope->employeeId, 'leaveType' => $scope->leaveType]) === false) {
 				continue;
 			}
 
@@ -300,7 +313,7 @@ class LeaveAllocationCalculator {
 	 *
 	 * @return array<int, array{date: string, year: int, hours: float}|null>
 	 */
-	private function requestUses(array $request, array $contractHours, ?array $workingTime): array {
+	private function requestUses(array $request, array $contractHours, array|null $workingTime): array {
 		$start = substr((string)($request['startDate'] ?? ''), 0, 10);
 		$startYear = (int)substr($start, 0, 4);
 		$endYear = max($startYear, (int)substr((string)($request['endDate'] ?? ''), 0, 4));

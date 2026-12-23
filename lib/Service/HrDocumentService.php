@@ -86,6 +86,7 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use OCA\Humaniq\Support\ResolvesObjectService;
 use OCA\Humaniq\Support\NormalisesRows;
+use Override;
 
 /**
  * Renders standard HR documents via docudesk and stores the result.
@@ -156,6 +157,33 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 * @var string
 	 */
 	private const PAYSLIP_SCHEMA = 'Payslip';
+
+	/**
+	 * The Jaaropgaaf totals, in the statement's field order.
+	 *
+	 * @var array<int, string>
+	 */
+	private const JAAROPGAAF_TOTALS = [
+		'totalGrossPay',
+		'totalLoonheffing',
+		'totalNettoPay',
+		'totalZvwWithheld',
+		'totalPensionContribution',
+		'totalVakantiegeldReserved',
+	];
+
+	/**
+	 * The Jaaropgaaf totals that are a plain sum of one Payslip field.
+	 *
+	 * @var array<string, string>
+	 */
+	private const JAAROPGAAF_SUMMED_FIELDS = [
+		'totalGrossPay'             => 'grossPay',
+		'totalLoonheffing'          => 'loonheffing',
+		'totalNettoPay'             => 'nettoPay',
+		'totalPensionContribution'  => 'pensionContribution',
+		'totalVakantiegeldReserved' => 'vakantiegeldReserved',
+	];
 
 	/**
 	 * The Jaaropgaaf schema -- a jaaropgaaf's subject (payslip-pdf-docudesk).
@@ -260,46 +288,109 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 * @spec openspec/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-003
 	 */
 	public function generateBacklog(
-		?string $documentType = null,
-		?string $employeeId = null,
-		?string $period = null,
-		?string $year = null,
+		string|null $documentType = null,
+		string|null $employeeId = null,
+		string|null $period = null,
+		string|null $year = null,
 	): array {
-		$type = ($documentType !== null && trim($documentType) !== '') ? trim($documentType) : self::BACKLOG_DOCUMENT_TYPE;
-		$employeeId = ($employeeId !== null && trim($employeeId) !== '') ? trim($employeeId) : null;
-		$period = ($period !== null && trim($period) !== '') ? trim($period) : null;
-		$yearInt = ($year !== null && trim($year) !== '') ? (int)trim($year) : null;
+		$type = self::trimmedOrNull($documentType) ?? self::BACKLOG_DOCUMENT_TYPE;
+		$employeeId = self::trimmedOrNull($employeeId);
+		$period = self::trimmedOrNull($period);
+		$yearText = self::trimmedOrNull($year);
+		$yearInt = $yearText !== null ? (int)$yearText : null;
 
-		if ($period !== null && $type !== self::LOONSTROOK_DOCUMENT_TYPE) {
-			return [$this->outcome(['documentType' => $type], ['status' => 'usage-error', 'message' => '--period is alleen geldig bij --type loonstrook.'])];
+		$usageError = self::backlogUsageError(type: $type, given: ['period' => $period, 'year' => $yearInt]);
+		if ($usageError !== null) {
+			return [$this->outcome(['documentType' => $type], ['status' => 'usage-error', 'message' => $usageError])];
 		}
 
-		if ($yearInt !== null && $type !== self::JAAROPGAAF_DOCUMENT_TYPE) {
-			return [$this->outcome(['documentType' => $type], ['status' => 'usage-error', 'message' => '--year is alleen geldig bij --type jaaropgaaf.'])];
-		}
+		return $this->backlogFor(type: $type, scope: ['employeeId' => $employeeId, 'period' => $period, 'year' => (int)$yearInt]);
+	}//end generateBacklog()
 
-		if ($type === self::JAAROPGAAF_DOCUMENT_TYPE && $yearInt === null) {
-			return [$this->outcome(['documentType' => $type], ['status' => 'usage-error', 'message' => 'Documenttype "jaaropgaaf" vereist --year.'])];
-		}
+	/**
+	 * The backlog run of one document type.
+	 *
+	 * @param string               $type  The document type.
+	 * @param array<string, mixed> $scope `employeeId` (restrict to one Employee id, or null), `period` (the loonstrook period, or null) and `year` (the jaaropgaaf year).
+	 *
+	 * @return array<int, array<string, mixed>> One outcome array per attempt.
+	 */
+	private function backlogFor(string $type, array $scope): array {
+		return match ($type) {
+			self::LOONSTROOK_DOCUMENT_TYPE => $this->loonstrookBacklog($scope['employeeId'], $scope['period']),
+			self::JAAROPGAAF_DOCUMENT_TYPE => $this->jaaropgaafBacklog($scope['employeeId'], $scope['year']),
+			self::BACKLOG_DOCUMENT_TYPE => $this->contractBacklog($scope['employeeId']),
+			default => $this->singleDocument(type: $type, employeeId: $scope['employeeId']),
+		};
+	}//end backlogFor()
 
-		if ($type === self::LOONSTROOK_DOCUMENT_TYPE) {
-			return $this->loonstrookBacklog($employeeId, $period);
-		}
-
-		if ($type === self::JAAROPGAAF_DOCUMENT_TYPE) {
-			return $this->jaaropgaafBacklog($employeeId, (int)$yearInt);
-		}
-
-		if ($type !== self::BACKLOG_DOCUMENT_TYPE && $employeeId === null) {
+	/**
+	 * One document of a type without backlog semantics, which needs an employee.
+	 *
+	 * @param string      $type       The document type.
+	 * @param string|null $employeeId The Employee id.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function singleDocument(string $type, ?string $employeeId): array {
+		if ($employeeId === null) {
 			return [
 				$this->outcome(['documentType' => $type], ['status' => 'usage-error', 'message' => sprintf('Documenttype "%s" heeft geen backlog-semantiek en vereist --employee.', $type)]),
 			];
 		}
 
-		if ($type !== self::BACKLOG_DOCUMENT_TYPE) {
-			return [$this->generate($employeeId, null, $type, null)];
+		return [$this->generate($employeeId, null, $type, null)];
+	}//end singleDocument()
+
+	/**
+	 * The trimmed value, or null when it is null or blank.
+	 *
+	 * @param string|null $value The raw option value.
+	 *
+	 * @return string|null
+	 */
+	private static function trimmedOrNull(?string $value): ?string {
+		if ($value === null || trim($value) === '') {
+			return null;
 		}
 
+		return trim($value);
+	}//end trimmedOrNull()
+
+	/**
+	 * The usage error a backlog option combination earns, or null when the
+	 * options fit the document type: `--period` only with loonstrook,
+	 * `--year` only with jaaropgaaf, and jaaropgaaf never without `--year`.
+	 * The first rule broken wins, in that order.
+	 *
+	 * @param string                                   $type  The resolved document type.
+	 * @param array{period: string|null, year: int|null} $given The trimmed period and the year options.
+	 *
+	 * @return string|null The message, or null.
+	 */
+	private static function backlogUsageError(string $type, array $given): ?string {
+		$broken = array_keys(
+			array_filter(
+				[
+					'--period is alleen geldig bij --type loonstrook.' => ($given['period'] !== null && $type !== self::LOONSTROOK_DOCUMENT_TYPE),
+					'--year is alleen geldig bij --type jaaropgaaf.'    => ($given['year'] !== null && $type !== self::JAAROPGAAF_DOCUMENT_TYPE),
+					'Documenttype "jaaropgaaf" vereist --year.'         => ($type === self::JAAROPGAAF_DOCUMENT_TYPE && $given['year'] === null),
+				]
+			)
+		);
+
+		return ($broken[0] ?? null);
+	}//end backlogUsageError()
+
+	/**
+	 * The default arbeidsovereenkomst backlog: every eligible contract with
+	 * an employee and an id, each through generate()'s own idempotency check.
+	 *
+	 * @param string|null $employeeId Restrict to one Employee id, or null for all.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function contractBacklog(?string $employeeId): array {
 		$results = [];
 		foreach ($this->eligibleBacklogContracts($employeeId) as $contract) {
 			$contractEmployeeId = trim((string)($contract['employeeId'] ?? ''));
@@ -312,7 +403,7 @@ class HrDocumentService implements HrDocumentServiceInterface {
 		}
 
 		return $results;
-	}//end generateBacklog()
+	}//end contractBacklog()
 
 	/**
 	 * The loonstrook backlog (payslip-pdf-docudesk design.md D5): every
@@ -327,27 +418,31 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 *
 	 * @return array<int, array<string, mixed>>
 	 */
-	private function loonstrookBacklog(?string $employeeId, ?string $period): array {
+	private function loonstrookBacklog(string|null $employeeId, string|null $period): array {
 		$results = [];
 		foreach ($this->loadAll(self::PAYSLIP_SCHEMA) as $payslip) {
-			if ($employeeId !== null && trim((string)($payslip['employeeId'] ?? '')) !== $employeeId) {
-				continue;
-			}
-
-			if ($period !== null && (string)($payslip['period'] ?? '') !== $period) {
-				continue;
-			}
-
 			$payslipId = (string)($payslip['id'] ?? $payslip['@self']['id'] ?? '');
-			if ($payslipId === '') {
-				continue;
+			if ($payslipId !== '' && self::payslipMatches(payslip: $payslip, filter: [$employeeId, $period]) === true) {
+				$results[] = $this->generateLoonstrook($payslipId, null);
 			}
-
-			$results[] = $this->generateLoonstrook($payslipId, null);
 		}
 
 		return $results;
 	}//end loonstrookBacklog()
+
+	/**
+	 * Whether the payslip is of the employee and period asked for (null = any).
+	 *
+	 * @param array<string, mixed>               $payslip The payslip.
+	 * @param array{0: string|null, 1: string|null} $filter  The employee id and the period.
+	 *
+	 * @return bool
+	 */
+	private static function payslipMatches(array $payslip, array $filter): bool {
+		[$employeeId, $period] = $filter;
+		return ($employeeId === null || trim((string)($payslip['employeeId'] ?? '')) === $employeeId)
+			&& ($period === null || (string)($payslip['period'] ?? '') === $period);
+	}//end payslipMatches()
 
 	/**
 	 * The jaaropgaaf backlog (payslip-pdf-docudesk design.md D5): every
@@ -512,7 +607,8 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 *
 	 * @spec openspec/specs/absence-deadlines-and-signals/spec.md#REQ-ADS-002
 	 */
-	public function generateUwvNotification(string $caseId, ?string $userId = null): array {
+	#[Override]
+	public function generateUwvNotification(string $caseId, string|null $userId = null): array {
 		$type = UwvNotificationData::DOCUMENT_TYPE;
 		$case = ($this->rowById('SickLeaveCase', $caseId) ?? []);
 		$refusal = $this->uwvData->refusal($case);
@@ -581,35 +677,13 @@ class HrDocumentService implements HrDocumentServiceInterface {
 			return ['status' => 'failed', 'message' => 'Geen employeeId opgegeven; genereren is geweigerd.', 'document' => null];
 		}
 
-		$active = null;
-		if (in_array($request->documentType, self::NEVER_DEDUPLICATED, true) === false) {
-			$active = $this->activeDocumentFor($request);
-		}
-
-		if ($active !== null) {
-			if ((string)($active['status'] ?? '') === 'generated') {
-				return ['status' => 'already-generated', 'message' => 'Er bestaat al een gegenereerd document; geen nieuwe poging nodig.', 'document' => $active];
-			}
-
-			// Stale pending -- supersede, then fall through to a fresh attempt (design.md D6).
-			$this->saveGeneratedDocument(
-				$active,
-				['status' => 'failed', 'errorMessage' => 'Verlopen pending-poging vervangen door een nieuwe poging.']
-			);
+		$existing = $this->reuseOrSupersede($request);
+		if ($existing !== null) {
+			return $existing;
 		}
 
 		if ($this->docudeskAvailable() === false) {
-			$doc = $this->createGeneratedDocument(
-				array_merge(
-					$request->documentFields(),
-					[
-						'status' => 'skipped-no-docudesk',
-						'errorMessage' => 'Docudesk is niet geïnstalleerd of de renderer kon niet worden geladen; deze poging kan later opnieuw worden uitgevoerd.',
-					]
-				)
-			);
-
-			return ['status' => 'skipped-no-docudesk', 'message' => (string)$doc['errorMessage'], 'document' => $doc];
+			return $this->skippedNoDocudesk($request);
 		}
 
 		$selected = $this->selectTemplate($request->documentType);
@@ -622,6 +696,61 @@ class HrDocumentService implements HrDocumentServiceInterface {
 
 		return $this->renderAndStore($request, ['doc' => $doc, 'templateId' => $selected['templateId']]);
 	}//end runGeneration()
+
+	/**
+	 * Reuse the already generated document of the request, or supersede a stale pending attempt.
+	 *
+	 * @param HrDocumentRequest $request The normalised request.
+	 *
+	 * @return array{status: string, message: string, document: array<string, mixed>|null}|null The already-generated outcome, or null to carry on with a fresh attempt.
+	 *
+	 * @spec openspec/specs/humaniq-docudesk-documents/spec.md#REQ-HDD-012
+	 */
+	private function reuseOrSupersede(HrDocumentRequest $request): array|null {
+		if (in_array($request->documentType, self::NEVER_DEDUPLICATED, true) === true) {
+			return null;
+		}
+
+		$active = $this->activeDocumentFor($request);
+		if ($active === null) {
+			return null;
+		}
+
+		if ((string)($active['status'] ?? '') === 'generated') {
+			return ['status' => 'already-generated', 'message' => 'Er bestaat al een gegenereerd document; geen nieuwe poging nodig.', 'document' => $active];
+		}
+
+		// Stale pending -- supersede, then fall through to a fresh attempt (design.md D6).
+		$this->saveGeneratedDocument(
+			$active,
+			['status' => 'failed', 'errorMessage' => 'Verlopen pending-poging vervangen door een nieuwe poging.']
+		);
+
+		return null;
+	}//end reuseOrSupersede()
+
+	/**
+	 * Record the attempt as skipped because docudesk is not available.
+	 *
+	 * @param HrDocumentRequest $request The normalised request.
+	 *
+	 * @return array{status: string, message: string, document: array<string, mixed>|null}
+	 *
+	 * @spec openspec/specs/humaniq-docudesk-documents/spec.md#REQ-HDD-012
+	 */
+	private function skippedNoDocudesk(HrDocumentRequest $request): array {
+		$doc = $this->createGeneratedDocument(
+			array_merge(
+				$request->documentFields(),
+				[
+					'status' => 'skipped-no-docudesk',
+					'errorMessage' => 'Docudesk is niet geïnstalleerd of de renderer kon niet worden geladen; deze poging kan later opnieuw worden uitgevoerd.',
+				]
+			)
+		);
+
+		return ['status' => 'skipped-no-docudesk', 'message' => (string)$doc['errorMessage'], 'document' => $doc];
+	}//end skippedNoDocudesk()
 
 	/**
 	 * Render a pending GeneratedDocument through docudesk and store the PDF on it.
@@ -652,12 +781,23 @@ class HrDocumentService implements HrDocumentServiceInterface {
 		$docId = (string)($doc['id'] ?? $doc['@self']['id'] ?? '');
 
 		try {
-			$file = $this->fileService()->addFile($docId, $fileName, $content);
-			$filePath = (is_object($file) === true && method_exists($file, 'getPath') === true) ? (string)$file->getPath() : $fileName;
+			$filePath = $this->storeFile($docId, $fileName, $content);
 		} catch (\Throwable $e) {
 			return $this->failGeneration($doc, 'Opslaan van het gegenereerde bestand is mislukt: ' . $e->getMessage());
 		}
 
+		return $this->markGenerated($doc, $filePath);
+	}//end renderAndStore()
+
+	/**
+	 * Mark a GeneratedDocument as generated with its stored file path.
+	 *
+	 * @param array<string, mixed> $doc      The GeneratedDocument.
+	 * @param string               $filePath The stored file path.
+	 *
+	 * @return array{status: string, message: string, document: array<string, mixed>|null}
+	 */
+	private function markGenerated(array $doc, string $filePath): array {
 		$doc = $this->saveGeneratedDocument(
 			$doc,
 			[
@@ -669,7 +809,22 @@ class HrDocumentService implements HrDocumentServiceInterface {
 		);
 
 		return ['status' => 'generated', 'message' => 'Document gegenereerd en opgeslagen.', 'document' => $doc];
-	}//end renderAndStore()
+	}//end markGenerated()
+
+	/**
+	 * Attach the rendered content to the document and return its path.
+	 *
+	 * @param string $docId The document object id.
+	 * @param string $fileName The file name to store under.
+	 * @param string $content The rendered content.
+	 *
+	 * @return string The stored file's path, or the file name when it has none.
+	 */
+	private function storeFile(string $docId, string $fileName, string $content): string {
+		$file = $this->fileService()->addFile($docId, $fileName, $content);
+
+		return (is_object($file) === true && method_exists($file, 'getPath') === true) ? (string)$file->getPath() : $fileName;
+	}//end storeFile()
 
 	/**
 	 * Record a failed attempt on its GeneratedDocument.
@@ -695,26 +850,35 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 *
 	 * @return array<int, array<string, mixed>>
 	 */
-	private function eligibleBacklogContracts(?string $employeeId): array {
+	private function eligibleBacklogContracts(string|null $employeeId): array {
 		$out = [];
 		foreach ($this->loadAll(self::CONTRACT_SCHEMA) as $contract) {
-			if ((string)($contract['type'] ?? '') !== 'permanent') {
-				continue;
+			if (self::isBacklogContract(contract: $contract, employeeId: $employeeId) === true) {
+				$out[] = $contract;
 			}
-
-			if (($contract['writtenContract'] ?? false) !== true) {
-				continue;
-			}
-
-			if ($employeeId !== null && trim((string)($contract['employeeId'] ?? '')) !== $employeeId) {
-				continue;
-			}
-
-			$out[] = $contract;
 		}
 
 		return $out;
 	}//end eligibleBacklogContracts()
+
+	/**
+	 * Whether a contract is a permanent, written contract, of the employee
+	 * when one is given.
+	 *
+	 * @param array<string, mixed> $contract   The EmploymentContract.
+	 * @param string|null          $employeeId Restrict to one Employee id, or null for all.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/archive/2026-07-13-hrmq-docudesk-documents/specs/hrmq-docudesk-documents/spec.md
+	 */
+	private static function isBacklogContract(array $contract, string|null $employeeId): bool {
+		if ((string)($contract['type'] ?? '') !== 'permanent' || ($contract['writtenContract'] ?? false) !== true) {
+			return false;
+		}
+
+		return $employeeId === null || trim((string)($contract['employeeId'] ?? '')) === $employeeId;
+	}//end isBacklogContract()
 
 	/**
 	 * Resolve one Payslip by id (payslip-pdf-docudesk).
@@ -831,7 +995,7 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 *
 	 * @return string|null
 	 */
-	private function findHeldPayslipIdForYear(string $employeeId, int $year): ?string {
+	private function findHeldPayslipIdForYear(string $employeeId, int $year): string|null {
 		foreach ($this->loadAll(self::PAYSLIP_SCHEMA) as $payslip) {
 			$payslipId = $this->payslipIdIfInScope($payslip, $employeeId, $year);
 			if ($payslipId === null) {
@@ -935,56 +1099,12 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 * @spec openspec/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-003
 	 */
 	private function upsertJaaropgaaf(string $employeeId, int $year): ?array {
-		$totalGrossPay = 0.0;
-		$totalLoonheffing = 0.0;
-		$totalNettoPay = 0.0;
-		$totalZvwWithheld = 0.0;
-		$totalPensionContribution = 0.0;
-		$totalVakantiegeldReserved = 0.0;
-		$payPeriodCount = 0;
-
-		foreach ($this->loadAll(self::PAYSLIP_SCHEMA) as $payslip) {
-			if (trim((string)($payslip['employeeId'] ?? '')) !== $employeeId) {
-				continue;
-			}
-
-			if (str_starts_with((string)($payslip['period'] ?? ''), $year . '-') === false) {
-				continue;
-			}
-
-			$totalGrossPay += (float)($payslip['grossPay'] ?? 0);
-			$totalLoonheffing += (float)($payslip['loonheffing'] ?? 0);
-			$totalNettoPay += (float)($payslip['nettoPay'] ?? 0);
-			$totalPensionContribution += (float)($payslip['pensionContribution'] ?? 0);
-			$totalVakantiegeldReserved += (float)($payslip['vakantiegeldReserved'] ?? 0);
-
-			if ((string)($payslip['zvwMode'] ?? '') === 'inhouding') {
-				$totalZvwWithheld += (float)($payslip['zvw'] ?? 0);
-			}
-
-			$payPeriodCount++;
-		}//end foreach
-
-		$fields = [
-			'employeeId' => $employeeId,
-			'year' => $year,
-			'totalGrossPay' => $totalGrossPay,
-			'totalLoonheffing' => $totalLoonheffing,
-			'totalNettoPay' => $totalNettoPay,
-			'totalZvwWithheld' => $totalZvwWithheld,
-			'totalPensionContribution' => $totalPensionContribution,
-			'totalVakantiegeldReserved' => $totalVakantiegeldReserved,
-			'payPeriodCount' => $payPeriodCount,
-			// Never fabricated (design.md D2): no Payslip field carries
-			// arbeidskorting today, so this stays null on every aggregation.
-			'verrekendeArbeidskorting' => null,
-			'loonheffingennummer' => $this->settingsService->getDocumentsEmployerLoonheffingennummer(),
-			'aggregatedAt' => gmdate('Y-m-d\TH:i:s\Z'),
-		];
-
 		// payroll-period-edge-cases D6: the year-to-date figures a previous
 		// package paid before humaniq took over count towards the statement.
-		$fields = $this->withOpeningBalance(fields: $fields, opening: $this->openingBalanceOf(employeeId: $employeeId, year: $year));
+		$fields = $this->withOpeningBalance(
+			fields: $this->jaaropgaafFields(employeeId: $employeeId, year: $year),
+			opening: $this->openingBalanceOf(employeeId: $employeeId, year: $year)
+		);
 		if ($fields['payPeriodCount'] === 0) {
 			return null;
 		}
@@ -996,6 +1116,86 @@ class HrDocumentService implements HrDocumentServiceInterface {
 
 		return $this->createJaaropgaaf($fields);
 	}//end upsertJaaropgaaf()
+
+	/**
+	 * The statement fields from humaniq's own payslips of one employee and year.
+	 *
+	 * @param string $employeeId The Employee id.
+	 * @param int    $year       The calendar year.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function jaaropgaafFields(string $employeeId, int $year): array {
+		$payslips = $this->payslipsOf(employeeId: $employeeId, year: $year);
+		return array_merge(
+			['employeeId' => $employeeId, 'year' => $year],
+			$this->jaaropgaafTotals($payslips),
+			[
+				'payPeriodCount' => count($payslips),
+				// Never fabricated (design.md D2): no Payslip field carries
+				// arbeidskorting today, so this stays null on every aggregation.
+				'verrekendeArbeidskorting' => null,
+				'loonheffingennummer' => $this->settingsService->getDocumentsEmployerLoonheffingennummer(),
+				'aggregatedAt' => gmdate('Y-m-d\TH:i:s\Z'),
+			]
+		);
+	}//end jaaropgaafFields()
+
+	/**
+	 * The payslips of one employee whose period falls in the year.
+	 *
+	 * @param string $employeeId The Employee id.
+	 * @param int    $year       The calendar year.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function payslipsOf(string $employeeId, int $year): array {
+		$payslips = [];
+		foreach ($this->loadAll(self::PAYSLIP_SCHEMA) as $payslip) {
+			if (trim((string)($payslip['employeeId'] ?? '')) === $employeeId
+				&& str_starts_with((string)($payslip['period'] ?? ''), $year . '-') === true
+			) {
+				$payslips[] = $payslip;
+			}
+		}
+
+		return $payslips;
+	}//end payslipsOf()
+
+	/**
+	 * The summed statement totals over the payslips.
+	 *
+	 * @param array<int, array<string, mixed>> $payslips The payslips of the year.
+	 *
+	 * @return array<string, float>
+	 */
+	private function jaaropgaafTotals(array $payslips): array {
+		$totals = array_fill_keys(self::JAAROPGAAF_TOTALS, 0.0);
+		foreach ($payslips as $payslip) {
+			foreach (self::JAAROPGAAF_SUMMED_FIELDS as $total => $field) {
+				$totals[$total] += (float)($payslip[$field] ?? 0);
+			}
+
+			$totals['totalZvwWithheld'] += $this->zvwWithheldOf($payslip);
+		}
+
+		return $totals;
+	}//end jaaropgaafTotals()
+
+	/**
+	 * The Zvw a payslip withheld: only under the `inhouding` mode.
+	 *
+	 * @param array<string, mixed> $payslip The payslip.
+	 *
+	 * @return float
+	 */
+	private function zvwWithheldOf(array $payslip): float {
+		if ((string)($payslip['zvwMode'] ?? '') !== 'inhouding') {
+			return 0.0;
+		}
+
+		return (float)($payslip['zvw'] ?? 0);
+	}//end zvwWithheldOf()
 
 	/**
 	 * Add an imported opening balance to the statement's totals, and mark the
@@ -1055,27 +1255,40 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private function activeDocumentFor(HrDocumentRequest $request): ?array {
+	private function activeDocumentFor(HrDocumentRequest $request): array|null {
 		$sickLeaveCaseId = $request->sickLeaveCaseId();
 		foreach ($this->loadAll(self::GENERATED_DOCUMENT_SCHEMA) as $row) {
-			if ((string)($row['documentType'] ?? '') !== $request->documentType) {
-				continue;
-			}
-
-			$matches = ($sickLeaveCaseId !== null)
-				? trim((string)($row['sickLeaveCaseId'] ?? '')) === $sickLeaveCaseId
-				: $this->rowMatchesKey($row, $request->subject);
-			if ($matches === false) {
-				continue;
-			}
-
-			if (in_array((string)($row['status'] ?? ''), self::ACTIVE_STATUSES, true) === true) {
+			if ($this->isActiveDocumentFor(row: $row, request: $request, sickLeaveCaseId: $sickLeaveCaseId) === true) {
 				return $row;
 			}
-		}//end foreach
+		}
 
 		return null;
 	}//end activeDocumentFor()
+
+	/**
+	 * Whether a GeneratedDocument row is an active document of the request's
+	 * type for its key (the sickness case when given, else the subject).
+	 *
+	 * @param array<string, mixed> $row             The GeneratedDocument.
+	 * @param HrDocumentRequest    $request         The request.
+	 * @param string|null          $sickLeaveCaseId The request's sickness case, null when none.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/payslip-pdf-docudesk/spec.md
+	 */
+	private function isActiveDocumentFor(array $row, HrDocumentRequest $request, string|null $sickLeaveCaseId): bool {
+		if ((string)($row['documentType'] ?? '') !== $request->documentType) {
+			return false;
+		}
+
+		$matches = ($sickLeaveCaseId !== null)
+			? trim((string)($row['sickLeaveCaseId'] ?? '')) === $sickLeaveCaseId
+			: $this->rowMatchesKey($row, $request->subject);
+
+		return $matches === true && in_array((string)($row['status'] ?? ''), self::ACTIVE_STATUSES, true) === true;
+	}//end isActiveDocumentFor()
 
 	/**
 	 * Whether one GeneratedDocument row carries the idempotency key we are
@@ -1316,23 +1529,34 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 * @return array<string, mixed>
 	 */
 	private function outcome(array $about, array $result): array {
-		$documentId = null;
-		$document = ($result['document'] ?? null);
-		if ($document !== null) {
-			$documentId = (string)($document['id'] ?? $document['@self']['id'] ?? '');
-			$documentId = ($documentId === '' ? null : $documentId);
-		}
-
 		return [
 			'employeeId' => (string)($about['employeeId'] ?? ''),
 			'contractId' => ($about['contractId'] ?? null),
 			'documentType' => (string)$about['documentType'],
 			'status' => (string)$result['status'],
 			'message' => (string)$result['message'],
-			'generatedDocumentId' => $documentId,
+			'generatedDocumentId' => $this->generatedDocumentId($result),
 		];
 
 	}//end outcome()
+
+	/**
+	 * The id of the generated document in a result, or null when there is none.
+	 *
+	 * @param array<string, mixed> $result The generation result.
+	 *
+	 * @return string|null
+	 */
+	private function generatedDocumentId(array $result): ?string {
+		$document = ($result['document'] ?? null);
+		if ($document === null) {
+			return null;
+		}
+
+		$documentId = (string)($document['id'] ?? $document['@self']['id'] ?? '');
+		return ($documentId === '' ? null : $documentId);
+
+	}//end generatedDocumentId()
 
 	/**
 	 * Load all objects of a schema (capped), as plain arrays.

@@ -28,7 +28,6 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Service;
 
-use OCA\Humaniq\Payroll\Loonaangifte\PersonPart;
 use OCA\Humaniq\Support\FleetAppId;
 use Psr\Container\ContainerInterface;
 use Throwable;
@@ -123,7 +122,7 @@ class EmployeeDocumentExtractionService {
 			return ['status' => 'forbidden', 'message' => 'Only HR or an administrator can make a contract from a document.', 'contractId' => null];
 		}
 
-		$contracts = array_values(array_filter($this->documentsOf(onboarding: $onboarding), static fn (array $row): bool => (($row['docType'] ?? '') === 'employment-contract' && ($row['status'] ?? '') === 'extracted')));
+		$contracts = $this->readContracts(onboarding: $onboarding);
 		if ($contracts === []) {
 			return ['status' => 'no-document', 'message' => 'There is no read employment contract on this case. Add the contract and read it first.', 'contractId' => null];
 		}
@@ -136,6 +135,21 @@ class EmployeeDocumentExtractionService {
 
 		return ['status' => 'already-made', 'message' => 'A contract was already made from every read contract document of this case.', 'contractId' => (string)$contracts[0]['contractId']];
 	}//end contractFrom()
+
+	/**
+	 * The case's employment-contract documents that were read.
+	 *
+	 * @param array<string, mixed> $onboarding The Onboarding case.
+	 *
+	 * @return list<array<string, mixed>>
+	 *
+	 * @spec openspec/specs/hire-to-employee/spec.md#REQ-HTE-003
+	 */
+	private function readContracts(array $onboarding): array {
+		$isReadContract = static fn (array $row): bool => (($row['docType'] ?? '') === 'employment-contract' && ($row['status'] ?? '') === 'extracted');
+
+		return array_values(array_filter($this->documentsOf(onboarding: $onboarding), $isReadContract));
+	}//end readContracts()
 
 	/**
 	 * Read one document and record the outcome; write the empty employee
@@ -203,8 +217,6 @@ class EmployeeDocumentExtractionService {
 	 * @param array{docType: string, fields: array<string, mixed>} $read       The document type and filinq's values.
 	 *
 	 * @return array{appliedFields: list<string>, notAppliedFields: list<string>}
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) PersonPart::elfproef is the pure BSN check the wage tax return uses.
 	 */
 	private function fillEmployee(string $employeeId, array $read): array {
 		['docType' => $docType, 'fields' => $fields] = $read;
@@ -213,22 +225,8 @@ class EmployeeDocumentExtractionService {
 			return ['appliedFields' => [], 'notAppliedFields' => []];
 		}
 
-		$writes = [];
-		$notApplied = [];
-		foreach ((self::EMPLOYEE_FIELDS[$docType] ?? []) as $read => $target) {
-			$value = trim((string)($fields[$read]['value'] ?? ''));
-			if ($value === '' || ($target === 'bsn' && PersonPart::elfproef($value) === false)) {
-				continue;
-			}
-
-			if (trim((string)($employee[$target] ?? '')) !== '') {
-				$notApplied[] = $target;
-				continue;
-			}
-
-			$writes[$target] = $value;
-		}
-
+		$fill = new EmployeeFieldFill();
+		['writes' => $writes, 'notApplied' => $notApplied] = $fill->split($employee, $fill->candidates((self::EMPLOYEE_FIELDS[$docType] ?? []), $fields));
 		if ($writes !== []) {
 			$saved = array_merge($employee, $writes);
 			unset($saved['@self']);
@@ -247,34 +245,93 @@ class EmployeeDocumentExtractionService {
 	 * @return array{status: string, message: string, contractId: string|null}
 	 */
 	private function makeContract(array $extraction, array $onboarding): array {
-		$read = (array)($extraction['extractedFields'] ?? []);
-		$value = static fn (string $name): mixed => ($read[$name]['value'] ?? null);
-		$employeeId = trim((string)($onboarding['employeeId'] ?? $extraction['employeeId'] ?? ''));
-		$contract = array_filter(
-			[
-				'employeeId' => $employeeId,
-				'type' => (in_array($value('contractType'), ['permanent', 'temporary'], true) === true ? $value('contractType') : 'permanent'),
-				'writtenContract' => true,
-				'startDate' => ($value('startDate') ?? ($onboarding['startDate'] ?? null)),
-				'endDate' => $value('endDate'),
-				'hoursPerWeek' => (is_numeric($value('hoursPerWeek')) === true ? (float)$value('hoursPerWeek') : null),
-				'hourlyWage' => (is_numeric($value('hourlyWage')) === true ? (float)$value('hourlyWage') : null),
-				'administrationId' => ($onboarding['administrationId'] ?? null),
-			],
-			static fn (mixed $field): bool => ($field !== null && $field !== '')
-		);
-		if ($employeeId === '' || isset($contract['startDate']) === false) {
+		$contract = self::contractFieldsOf(extraction: $extraction, onboarding: $onboarding);
+		if (isset($contract['employeeId'], $contract['startDate']) === false) {
 			return ['status' => 'no-document', 'message' => 'The contract needs an employee and a start date. Fill them on the case first.', 'contractId' => null];
 		}
 
-		$made = $this->store->save($contract, 'EmploymentContract');
-		$contractId = (string)(method_exists($made, 'getUuid') === true ? $made->getUuid() : ($made->id ?? ''));
+		$contractId = $this->saveContract($contract);
 		$linked = array_merge($extraction, ['contractId' => $contractId]);
 		unset($linked['@self']);
 		$this->store->save($linked, self::SCHEMA, self::idOf(row: $extraction));
 
 		return ['status' => 'created', 'message' => 'The contract was made from the document. Check it before it is signed.', 'contractId' => $contractId];
 	}//end makeContract()
+
+	/**
+	 * The EmploymentContract fields read from the document, falling back to
+	 * the case; empty fields left out.
+	 *
+	 * @param array<string, mixed> $extraction The read contract document.
+	 * @param array<string, mixed> $onboarding The onboarding case.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function contractFieldsOf(array $extraction, array $onboarding): array {
+		$value = self::extractedValues($extraction);
+		return self::withoutEmpty(
+			[
+				'employeeId' => trim((string)($onboarding['employeeId'] ?? $extraction['employeeId'] ?? '')),
+				'type' => (in_array($value['contractType'], ['permanent', 'temporary'], true) === true ? $value['contractType'] : 'permanent'),
+				'writtenContract' => true,
+				'startDate' => ($value['startDate'] ?? ($onboarding['startDate'] ?? null)),
+				'endDate' => $value['endDate'],
+				'hoursPerWeek' => self::numberOrNull($value['hoursPerWeek']),
+				'hourlyWage' => self::numberOrNull($value['hourlyWage']),
+				'administrationId' => ($onboarding['administrationId'] ?? null),
+			]
+		);
+	}//end contractFieldsOf()
+
+	/**
+	 * The fields without the null and empty-string ones.
+	 *
+	 * @param array<string, mixed> $fields The fields.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function withoutEmpty(array $fields): array {
+		return array_filter($fields, static fn (mixed $field): bool => ($field !== null && $field !== ''));
+	}//end withoutEmpty()
+
+	/**
+	 * The read value of every contract field, null when it was not read.
+	 *
+	 * @param array<string, mixed> $extraction The read contract document.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function extractedValues(array $extraction): array {
+		$values = array_fill_keys(['contractType', 'startDate', 'endDate', 'hoursPerWeek', 'hourlyWage'], null);
+		foreach ((array)($extraction['extractedFields'] ?? []) as $name => $field) {
+			$values[$name] = (is_array($field) === true ? ($field['value'] ?? null) : null);
+		}
+
+		return $values;
+	}//end extractedValues()
+
+	/**
+	 * A numeric read value as a float, or null.
+	 *
+	 * @param mixed $value The read value.
+	 *
+	 * @return float|null
+	 */
+	private static function numberOrNull(mixed $value): ?float {
+		return (is_numeric($value) === true ? (float)$value : null);
+	}//end numberOrNull()
+
+	/**
+	 * Save the contract and return its id.
+	 *
+	 * @param array<string, mixed> $contract The EmploymentContract fields.
+	 *
+	 * @return string
+	 */
+	private function saveContract(array $contract): string {
+		$made = $this->store->save($contract, 'EmploymentContract');
+		return (string)(method_exists($made, 'getUuid') === true ? $made->getUuid() : ($made->id ?? ''));
+	}//end saveContract()
 
 	/**
 	 * The case's documents.

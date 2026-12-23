@@ -113,35 +113,55 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 			'LoonaangifteFiling' => [
 				// Wet LB 1964 art. 28 / AWR art. 19 — the loonaangifte is filed
 				// electronically for each wage period (a recognised NL tijdvak).
-				'nl-loonaangifte-tijdvak' => [
-					'derive' => static fn (array $o): array => [
-						'loonaangifte' => (($o['filingType'] ?? '') === 'loonaangifte'),
-						'electronic' => (($o['electronicallyFiled'] ?? false) === true),
-						'tijdvak' => (string)($o['tijdvak'] ?? ''),
-					],
-					'table' => self::satisfiedTable(
-						[['name' => 'loonaangifte', 'type' => 'boolean'], ['name' => 'electronic', 'type' => 'boolean'], ['name' => 'tijdvak', 'type' => 'string']],
-						[
-							['id' => 'electronic-for-a-known-tijdvak', 'inputEntries' => ['true', 'true', 'in ("maand","vierweken","kwartaal","jaar")'], 'outputEntries' => [true]],
-							['id' => 'not-electronic-or-unknown-tijdvak', 'inputEntries' => ['true', '-', '-'], 'outputEntries' => [false]],
-						]
-					),
-				],
+				'nl-loonaangifte-tijdvak' => self::nlLoonaangifteTijdvakRule(),
 				// Belastingdienst LH 210 (2026) — the tijdvakcode matches the period + tijdvak.
-				'nl-loonaangifte-tijdvakcode' => [
-					'derive' => static fn (array $o): array => self::tijdvakcodeInputs($o),
-					'table' => self::satisfiedTable(
-						[['name' => 'nlLoonaangifte', 'type' => 'boolean'], ['name' => 'codeRecorded', 'type' => 'boolean'], ['name' => 'concept', 'type' => 'boolean'], ['name' => 'codeAsExpected', 'type' => 'boolean']],
-						[
-							['id' => 'code-missing-after-concept', 'inputEntries' => ['true', 'false', 'false', '-'], 'outputEntries' => [false]],
-							['id' => 'code-not-the-expected', 'inputEntries' => ['true', 'true', '-', 'false'], 'outputEntries' => [false]],
-						]
-					),
-				],
+				'nl-loonaangifte-tijdvakcode' => self::nlLoonaangifteTijdvakcodeRule(),
 			],
 		];
 
 	}//end tables()
+
+	/**
+	 * The nl-loonaangifte-tijdvak rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlLoonaangifteTijdvakRule(): array {
+		return [
+			'derive' => static fn (array $o): array => [
+				'loonaangifte' => (($o['filingType'] ?? '') === 'loonaangifte'),
+				'electronic' => (($o['electronicallyFiled'] ?? false) === true),
+				'tijdvak' => (string)($o['tijdvak'] ?? ''),
+			],
+			'table' => self::satisfiedTable(
+				[['name' => 'loonaangifte', 'type' => 'boolean'], ['name' => 'electronic', 'type' => 'boolean'], ['name' => 'tijdvak', 'type' => 'string']],
+				[
+					['id' => 'electronic-for-a-known-tijdvak', 'inputEntries' => ['true', 'true', 'in ("maand","vierweken","kwartaal","jaar")'], 'outputEntries' => [true]],
+					['id' => 'not-electronic-or-unknown-tijdvak', 'inputEntries' => ['true', '-', '-'], 'outputEntries' => [false]],
+				]
+			),
+		];
+
+	}//end nlLoonaangifteTijdvakRule()
+
+	/**
+	 * The nl-loonaangifte-tijdvakcode rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlLoonaangifteTijdvakcodeRule(): array {
+		return [
+			'derive' => static fn (array $o): array => self::tijdvakcodeInputs($o),
+			'table' => self::satisfiedTable(
+				[['name' => 'nlLoonaangifte', 'type' => 'boolean'], ['name' => 'codeRecorded', 'type' => 'boolean'], ['name' => 'concept', 'type' => 'boolean'], ['name' => 'codeAsExpected', 'type' => 'boolean']],
+				[
+					['id' => 'code-missing-after-concept', 'inputEntries' => ['true', 'false', 'false', '-'], 'outputEntries' => [false]],
+					['id' => 'code-not-the-expected', 'inputEntries' => ['true', 'true', '-', 'false'], 'outputEntries' => [false]],
+				]
+			),
+		];
+
+	}//end nlLoonaangifteTijdvakcodeRule()
 
 	/**
 	 * The tijdvakcode table's inputs: whether this is an NL loonaangifte,

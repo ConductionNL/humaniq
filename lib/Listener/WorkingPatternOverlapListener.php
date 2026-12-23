@@ -132,7 +132,7 @@ class WorkingPatternOverlapListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/working-hours-per-person/spec.md#REQ-WHP-001
 	 */
-	private function incoming(Event $event): ?array {
+	private function incoming(Event $event): array|null {
 		if ($event instanceof \OCA\OpenRegister\Event\ObjectCreatingEvent) {
 			$entity = $event->getObject();
 			if ($this->isWorkingPattern($entity) === false) {
@@ -176,21 +176,32 @@ class WorkingPatternOverlapListener implements IEventListener {
 
 		$stored = $this->gateway->findFiltered('WorkingPattern', ['employeeId' => $employeeId]);
 
-		$candidates = [];
-		foreach ($stored as $row) {
-			$rowId = trim((string)($row['id'] ?? ''));
-			if ($uuid !== null && $rowId === $uuid) {
-				// The row being edited is not its own overlap.
-				continue;
-			}
-
-			$candidates[] = $row;
-		}
-
+		$candidates = $this->otherRows(stored: $stored, uuid: $uuid);
 		$candidates[] = $payload;
 
 		$this->workingHours->assertPatternsDoNotOverlap(patterns: $candidates);
 	}//end guard()
+
+	/**
+	 * The stored rows without the one being edited, which is not its own overlap.
+	 *
+	 * @param array<int, array<string, mixed>> $stored The employee's stored patterns.
+	 * @param string|null                      $uuid   The row being edited, or null on a create.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function otherRows(array $stored, ?string $uuid): array {
+		$rows = [];
+		foreach ($stored as $row) {
+			if ($uuid !== null && trim((string)($row['id'] ?? '')) === $uuid) {
+				continue;
+			}
+
+			$rows[] = $row;
+		}
+
+		return $rows;
+	}//end otherRows()
 
 	/**
 	 * Whether the entity is a WorkingPattern (slug gate, defence in depth

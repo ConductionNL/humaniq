@@ -68,7 +68,7 @@ class AwfTariffResolverTest extends TestCase {
 	 * @return void
 	 */
 	public function testAPermanentWrittenContractIsLow(): void {
-		$this->assertSame(['tariff' => 'low', 'basis' => 'contract'], AwfTariffResolver::resolve($this->contract(), '1990-04-12', '2026-06', 156.0));
+		$this->assertSame(['tariff' => 'low', 'basis' => 'contract'], AwfTariffResolver::resolve($this->contract(), ['dateOfBirth' => '1990-04-12', 'period' => '2026-06', 'paidHours' => 156.0]));
 
 	}//end testAPermanentWrittenContractIsLow()
 
@@ -76,8 +76,8 @@ class AwfTariffResolverTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFixedTermContractIsHigh(): void {
-		$this->assertSame(['tariff' => 'high', 'basis' => 'flex'], AwfTariffResolver::resolve($this->contract(['type' => 'temporary']), '1990-04-12', '2026-06', 156.0));
-		$this->assertSame(['tariff' => 'high', 'basis' => 'flex'], AwfTariffResolver::resolve($this->contract(['writtenContract' => false]), '1990-04-12', '2026-06', 156.0));
+		$this->assertSame(['tariff' => 'high', 'basis' => 'flex'], AwfTariffResolver::resolve($this->contract(['type' => 'temporary']), ['dateOfBirth' => '1990-04-12', 'period' => '2026-06', 'paidHours' => 156.0]));
+		$this->assertSame(['tariff' => 'high', 'basis' => 'flex'], AwfTariffResolver::resolve($this->contract(['writtenContract' => false]), ['dateOfBirth' => '1990-04-12', 'period' => '2026-06', 'paidHours' => 156.0]));
 
 	}//end testAFixedTermContractIsHigh()
 
@@ -86,11 +86,11 @@ class AwfTariffResolverTest extends TestCase {
 	 */
 	public function testASignedBblContractIsLowAndOneWithAnUitzendbedingIsHigh(): void {
 		$bbl = $this->contract(['type' => 'bbl', 'writtenContract' => true, 'bpvOvereenkomstOndertekend' => true]);
-		$this->assertSame(['tariff' => 'low', 'basis' => 'bbl'], AwfTariffResolver::resolve($bbl, '2005-03-01', '2026-06', 120.0));
+		$this->assertSame(['tariff' => 'low', 'basis' => 'bbl'], AwfTariffResolver::resolve($bbl, ['dateOfBirth' => '2005-03-01', 'period' => '2026-06', 'paidHours' => 120.0]));
 		$this->assertSame('low', AwfTariffResolver::contractTariff($bbl));
 
 		$agency = array_merge($bbl, ['uitzendbedingVanToepassing' => true]);
-		$this->assertSame(['tariff' => 'high', 'basis' => 'flex'], AwfTariffResolver::resolve($agency, '1990-04-12', '2026-06', 120.0));
+		$this->assertSame(['tariff' => 'high', 'basis' => 'flex'], AwfTariffResolver::resolve($agency, ['dateOfBirth' => '1990-04-12', 'period' => '2026-06', 'paidHours' => 120.0]));
 
 		$unsigned = array_merge($bbl, ['bpvOvereenkomstOndertekend' => false]);
 		$this->assertSame('high', AwfTariffResolver::contractTariff($unsigned));
@@ -106,11 +106,11 @@ class AwfTariffResolverTest extends TestCase {
 	 */
 	public function testAYoungPartTimerUnderTheHoursNormIsLow(): void {
 		$temporary = $this->contract(['type' => 'temporary', 'hoursPerWeek' => 10.0]);
-		$this->assertSame(['tariff' => 'low', 'basis' => 'young-part-time'], AwfTariffResolver::resolve($temporary, '2007-02-10', '2026-06', 43.33));
-		$this->assertSame(['tariff' => 'low', 'basis' => 'young-part-time'], AwfTariffResolver::resolve($temporary, '2007-02-10', '2026-06', 52.0));
+		$this->assertSame(['tariff' => 'low', 'basis' => 'young-part-time'], AwfTariffResolver::resolve($temporary, ['dateOfBirth' => '2007-02-10', 'period' => '2026-06', 'paidHours' => 43.33]));
+		$this->assertSame(['tariff' => 'low', 'basis' => 'young-part-time'], AwfTariffResolver::resolve($temporary, ['dateOfBirth' => '2007-02-10', 'period' => '2026-06', 'paidHours' => 52.0]));
 
 		$sixteen = $this->contract(['type' => 'temporary', 'hoursPerWeek' => 16.0]);
-		$this->assertSame(['tariff' => 'high', 'basis' => 'flex'], AwfTariffResolver::resolve($sixteen, '2007-02-10', '2026-06', 69.33));
+		$this->assertSame(['tariff' => 'high', 'basis' => 'flex'], AwfTariffResolver::resolve($sixteen, ['dateOfBirth' => '2007-02-10', 'period' => '2026-06', 'paidHours' => 69.33]));
 
 	}//end testAYoungPartTimerUnderTheHoursNormIsLow()
 
@@ -122,10 +122,10 @@ class AwfTariffResolverTest extends TestCase {
 	 */
 	public function testAgeIsTakenOnTheFirstDayOfThePeriod(): void {
 		$temporary = $this->contract(['type' => 'temporary', 'hoursPerWeek' => 10.0]);
-		$this->assertSame('high', AwfTariffResolver::resolve($temporary, '2005-06-01', '2026-06', 40.0)['tariff']);
-		$this->assertSame('low', AwfTariffResolver::resolve($temporary, '2005-06-02', '2026-06', 40.0)['tariff']);
-		$this->assertSame('high', AwfTariffResolver::resolve($temporary, null, '2026-06', 40.0)['tariff']);
-		$this->assertSame('high', AwfTariffResolver::resolve($temporary, '2007-02-10', '2026-06', null)['tariff']);
+		$this->assertSame('high', AwfTariffResolver::resolve($temporary, ['dateOfBirth' => '2005-06-01', 'period' => '2026-06', 'paidHours' => 40.0])['tariff']);
+		$this->assertSame('low', AwfTariffResolver::resolve($temporary, ['dateOfBirth' => '2005-06-02', 'period' => '2026-06', 'paidHours' => 40.0])['tariff']);
+		$this->assertSame('high', AwfTariffResolver::resolve($temporary, ['dateOfBirth' => null, 'period' => '2026-06', 'paidHours' => 40.0])['tariff']);
+		$this->assertSame('high', AwfTariffResolver::resolve($temporary, ['dateOfBirth' => '2007-02-10', 'period' => '2026-06', 'paidHours' => null])['tariff']);
 
 	}//end testAgeIsTakenOnTheFirstDayOfThePeriod()
 
@@ -136,8 +136,8 @@ class AwfTariffResolverTest extends TestCase {
 		$this->assertSame(52.0, AwfTariffResolver::hoursNorm('2026-06'));
 		$this->assertSame(48.0, AwfTariffResolver::hoursNorm('2026-P06'));
 		$temporary = $this->contract(['type' => 'temporary', 'hoursPerWeek' => 12.5]);
-		$this->assertSame('high', AwfTariffResolver::resolve($temporary, '2007-02-10', '2026-P06', 50.0)['tariff']);
-		$this->assertSame('low', AwfTariffResolver::resolve($temporary, '2007-02-10', '2026-P06', 48.0)['tariff']);
+		$this->assertSame('high', AwfTariffResolver::resolve($temporary, ['dateOfBirth' => '2007-02-10', 'period' => '2026-P06', 'paidHours' => 50.0])['tariff']);
+		$this->assertSame('low', AwfTariffResolver::resolve($temporary, ['dateOfBirth' => '2007-02-10', 'period' => '2026-P06', 'paidHours' => 48.0])['tariff']);
 
 	}//end testTheFourWeekNormIs48Hours()
 
@@ -145,10 +145,10 @@ class AwfTariffResolverTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnExplicitTariffWinsButTheYoungExceptionStillApplies(): void {
-		$this->assertSame(['tariff' => 'low', 'basis' => 'explicit'], AwfTariffResolver::resolve($this->contract(['type' => 'temporary', 'awfTariff' => 'low']), '1990-04-12', '2026-06', 156.0));
-		$this->assertSame(['tariff' => 'low', 'basis' => 'contract'], AwfTariffResolver::resolve($this->contract(['awfTariff' => 'low']), '1990-04-12', '2026-06', 156.0));
-		$this->assertSame(['tariff' => 'high', 'basis' => 'explicit'], AwfTariffResolver::resolve($this->contract(['awfTariff' => 'high']), '1990-04-12', '2026-06', 156.0));
-		$this->assertSame(['tariff' => 'low', 'basis' => 'young-part-time'], AwfTariffResolver::resolve($this->contract(['awfTariff' => 'high']), '2008-01-01', '2026-06', 30.0));
+		$this->assertSame(['tariff' => 'low', 'basis' => 'explicit'], AwfTariffResolver::resolve($this->contract(['type' => 'temporary', 'awfTariff' => 'low']), ['dateOfBirth' => '1990-04-12', 'period' => '2026-06', 'paidHours' => 156.0]));
+		$this->assertSame(['tariff' => 'low', 'basis' => 'contract'], AwfTariffResolver::resolve($this->contract(['awfTariff' => 'low']), ['dateOfBirth' => '1990-04-12', 'period' => '2026-06', 'paidHours' => 156.0]));
+		$this->assertSame(['tariff' => 'high', 'basis' => 'explicit'], AwfTariffResolver::resolve($this->contract(['awfTariff' => 'high']), ['dateOfBirth' => '1990-04-12', 'period' => '2026-06', 'paidHours' => 156.0]));
+		$this->assertSame(['tariff' => 'low', 'basis' => 'young-part-time'], AwfTariffResolver::resolve($this->contract(['awfTariff' => 'high']), ['dateOfBirth' => '2008-01-01', 'period' => '2026-06', 'paidHours' => 30.0]));
 
 	}//end testAnExplicitTariffWinsButTheYoungExceptionStillApplies()
 
@@ -166,7 +166,7 @@ class AwfTariffResolverTest extends TestCase {
 		$this->assertFalse(AwfTariffResolver::endsEarly($this->contract(['startDate' => '2026-01-01', 'endDate' => '2026-03-01']), []));
 		$this->assertFalse(AwfTariffResolver::endsEarly($this->contract(['startDate' => '2026-01-01', 'endDate' => null]), []));
 
-		$this->assertSame(['tariff' => 'high', 'basis' => 'early-end'], AwfTariffResolver::resolve($early, '1990-04-12', '2026-02', 156.0, true));
+		$this->assertSame(['tariff' => 'high', 'basis' => 'early-end'], AwfTariffResolver::resolve($early, ['dateOfBirth' => '1990-04-12', 'period' => '2026-02', 'paidHours' => 156.0, 'endsEarly' => true]));
 
 	}//end testAContractEndingWithinTwoMonthsEndsEarly()
 
@@ -178,14 +178,14 @@ class AwfTariffResolverTest extends TestCase {
 	public function testAnEarlyEndRaisesOnlyAReviewableLowTariff(): void {
 		$bbl = $this->contract(['type' => 'bbl', 'writtenContract' => false, 'bpvOvereenkomstOndertekend' => true]);
 
-		$this->assertSame(['tariff' => 'high', 'basis' => 'flex'], AwfTariffResolver::resolve($this->contract(['type' => 'temporary']), '1990-04-12', '2026-06', 156.0, true));
-		$this->assertSame(['tariff' => 'low', 'basis' => 'bbl'], AwfTariffResolver::resolve($bbl, '1990-04-12', '2026-06', 156.0, true));
-		$this->assertSame(['tariff' => 'high', 'basis' => 'early-end'], AwfTariffResolver::resolve($this->contract(['awfTariff' => 'low']), '1990-04-12', '2026-06', 156.0, true));
-		$this->assertSame(['tariff' => 'high', 'basis' => 'early-end'], AwfTariffResolver::resolve($this->contract(['type' => 'temporary', 'awfTariff' => 'low']), '1990-04-12', '2026-06', 156.0, true));
-		$this->assertSame(['tariff' => 'high', 'basis' => 'explicit'], AwfTariffResolver::resolve($this->contract(['awfTariff' => ' high ']), '1990-04-12', '2026-06', 156.0, true));
-		$this->assertSame(['tariff' => 'low', 'basis' => 'young-part-time'], AwfTariffResolver::resolve($this->contract(), '2008-01-01', '2026-06', 30.0, true));
-		$this->assertSame(['tariff' => 'low', 'basis' => 'contract'], AwfTariffResolver::resolve($this->contract(), '2008-01-01', '2026-06', 30.0, false));
-		$this->assertSame(['tariff' => 'low', 'basis' => 'explicit'], AwfTariffResolver::resolve($this->contract(['type' => 'temporary', 'awfTariff' => 'low']), 'geen datum', '2026-06', 30.0));
+		$this->assertSame(['tariff' => 'high', 'basis' => 'flex'], AwfTariffResolver::resolve($this->contract(['type' => 'temporary']), ['dateOfBirth' => '1990-04-12', 'period' => '2026-06', 'paidHours' => 156.0, 'endsEarly' => true]));
+		$this->assertSame(['tariff' => 'low', 'basis' => 'bbl'], AwfTariffResolver::resolve($bbl, ['dateOfBirth' => '1990-04-12', 'period' => '2026-06', 'paidHours' => 156.0, 'endsEarly' => true]));
+		$this->assertSame(['tariff' => 'high', 'basis' => 'early-end'], AwfTariffResolver::resolve($this->contract(['awfTariff' => 'low']), ['dateOfBirth' => '1990-04-12', 'period' => '2026-06', 'paidHours' => 156.0, 'endsEarly' => true]));
+		$this->assertSame(['tariff' => 'high', 'basis' => 'early-end'], AwfTariffResolver::resolve($this->contract(['type' => 'temporary', 'awfTariff' => 'low']), ['dateOfBirth' => '1990-04-12', 'period' => '2026-06', 'paidHours' => 156.0, 'endsEarly' => true]));
+		$this->assertSame(['tariff' => 'high', 'basis' => 'explicit'], AwfTariffResolver::resolve($this->contract(['awfTariff' => ' high ']), ['dateOfBirth' => '1990-04-12', 'period' => '2026-06', 'paidHours' => 156.0, 'endsEarly' => true]));
+		$this->assertSame(['tariff' => 'low', 'basis' => 'young-part-time'], AwfTariffResolver::resolve($this->contract(), ['dateOfBirth' => '2008-01-01', 'period' => '2026-06', 'paidHours' => 30.0, 'endsEarly' => true]));
+		$this->assertSame(['tariff' => 'low', 'basis' => 'contract'], AwfTariffResolver::resolve($this->contract(), ['dateOfBirth' => '2008-01-01', 'period' => '2026-06', 'paidHours' => 30.0, 'endsEarly' => false]));
+		$this->assertSame(['tariff' => 'low', 'basis' => 'explicit'], AwfTariffResolver::resolve($this->contract(['type' => 'temporary', 'awfTariff' => 'low']), ['dateOfBirth' => 'geen datum', 'period' => '2026-06', 'paidHours' => 30.0]));
 
 	}//end testAnEarlyEndRaisesOnlyAReviewableLowTariff()
 
@@ -238,9 +238,9 @@ class AwfTariffResolverTest extends TestCase {
 		$permanentUnwritten = $this->contract(['type' => 'permanent', 'writtenContract' => false, 'hoursPerWeek' => 32.0]);
 
 		// Aged 30 in June 2026 and paid a full month, so no youth exception applies.
-		$this->assertSame(['tariff' => 'low', 'basis' => 'contract'], AwfTariffResolver::resolve($permanentWritten, '1996-03-01', '2026-06', 138.67));
-		$this->assertSame(['tariff' => 'high', 'basis' => 'flex'], AwfTariffResolver::resolve($fixedTerm, '1996-03-01', '2026-06', 138.67));
-		$this->assertSame(['tariff' => 'high', 'basis' => 'flex'], AwfTariffResolver::resolve($permanentUnwritten, '1996-03-01', '2026-06', 138.67));
+		$this->assertSame(['tariff' => 'low', 'basis' => 'contract'], AwfTariffResolver::resolve($permanentWritten, ['dateOfBirth' => '1996-03-01', 'period' => '2026-06', 'paidHours' => 138.67]));
+		$this->assertSame(['tariff' => 'high', 'basis' => 'flex'], AwfTariffResolver::resolve($fixedTerm, ['dateOfBirth' => '1996-03-01', 'period' => '2026-06', 'paidHours' => 138.67]));
+		$this->assertSame(['tariff' => 'high', 'basis' => 'flex'], AwfTariffResolver::resolve($permanentUnwritten, ['dateOfBirth' => '1996-03-01', 'period' => '2026-06', 'paidHours' => 138.67]));
 
 		// The audit's expectation is the same resolver's: a high premium on an
 		// unwritten permanent contract is what it expects, so no violation.

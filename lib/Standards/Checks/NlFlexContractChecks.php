@@ -101,26 +101,46 @@ final class NlFlexContractChecks implements CheckProvider, ProvidesTables {
 	public static function tables(): array {
 		return [
 			'EmploymentContract' => [
-				'nl-signaal-ketenregeling' => [
-					'derive' => static fn (array $contract, array $context): array => self::chainInputs($contract, $context),
-					'table' => self::satisfiedTable(
-						[['name' => 'live', 'type' => 'boolean'], ['name' => 'position', 'type' => 'number'], ['name' => 'permanentWithinWindow', 'type' => 'boolean']],
-						[
-							['id' => 'chain-at-maximum', 'inputEntries' => ['true', '>= ' . ContractChainService::MAX_CONTRACTS, '-'], 'outputEntries' => [false]],
-							['id' => 'chain-turns-permanent-soon', 'inputEntries' => ['true', '>= 1', 'true'], 'outputEntries' => [false]],
-						]
-					),
-				],
-				'nl-signaal-oproep-vaste-uren' => [
-					'derive' => static fn (array $contract): ?array => self::onCallOfferInputs($contract),
-					'table' => self::satisfiedTable(
-						[['name' => 'onCall', 'type' => 'boolean'], ['name' => 'ended', 'type' => 'boolean'], ['name' => 'offerDue', 'type' => 'boolean'], ['name' => 'offerRecorded', 'type' => 'boolean']],
-						[['id' => 'on-call-offer-missing', 'inputEntries' => ['true', 'false', 'true', 'false'], 'outputEntries' => [false]]]
-					),
-				],
+				'nl-signaal-ketenregeling' => self::nlSignaalKetenregelingRule(),
+				'nl-signaal-oproep-vaste-uren' => self::nlSignaalOproepVasteUrenRule(),
 			],
 		];
 	}//end tables()
+
+	/**
+	 * The nl-signaal-ketenregeling rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlSignaalKetenregelingRule(): array {
+		return [
+			'derive' => static fn (array $contract, array $context): array => self::chainInputs($contract, $context),
+			'table' => self::satisfiedTable(
+				[['name' => 'live', 'type' => 'boolean'], ['name' => 'position', 'type' => 'number'], ['name' => 'permanentWithinWindow', 'type' => 'boolean']],
+				[
+					['id' => 'chain-at-maximum', 'inputEntries' => ['true', '>= ' . ContractChainService::MAX_CONTRACTS, '-'], 'outputEntries' => [false]],
+					['id' => 'chain-turns-permanent-soon', 'inputEntries' => ['true', '>= 1', 'true'], 'outputEntries' => [false]],
+				]
+			),
+		];
+
+	}//end nlSignaalKetenregelingRule()
+
+	/**
+	 * The nl-signaal-oproep-vaste-uren rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlSignaalOproepVasteUrenRule(): array {
+		return [
+			'derive' => static fn (array $contract): ?array => self::onCallOfferInputs($contract),
+			'table' => self::satisfiedTable(
+				[['name' => 'onCall', 'type' => 'boolean'], ['name' => 'ended', 'type' => 'boolean'], ['name' => 'offerDue', 'type' => 'boolean'], ['name' => 'offerRecorded', 'type' => 'boolean']],
+				[['id' => 'on-call-offer-missing', 'inputEntries' => ['true', 'false', 'true', 'false'], 'outputEntries' => [false]]]
+			),
+		];
+
+	}//end nlSignaalOproepVasteUrenRule()
 
 	/**
 	 * {@inheritDoc}
@@ -162,11 +182,25 @@ final class NlFlexContractChecks implements CheckProvider, ProvidesTables {
 			return false;
 		}
 
-		$permanentOn = strtotime((string)$chain['turnsPermanentOn']);
+		return self::outsideChainWindow(permanentOn: strtotime((string)$chain['turnsPermanentOn']), today: $today);
+	}//end ketenregelingSatisfied()
+
+	/**
+	 * Whether the day the chain turns permanent is unknown, past, or beyond
+	 * the CHAIN_WINDOW_DAYS warning window.
+	 *
+	 * @param int|false $permanentOn The day the chain turns permanent, false when unreadable.
+	 * @param int       $today       Today, as a timestamp.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/flex-contract-rules/spec.md#REQ-FLX-001
+	 */
+	private static function outsideChainWindow(int|false $permanentOn, int $today): bool {
 		$windowEnd = strtotime('+' . self::CHAIN_WINDOW_DAYS . ' days', $today);
 
 		return $permanentOn === false || $permanentOn < $today || $permanentOn > $windowEnd;
-	}//end ketenregelingSatisfied()
+	}//end outsideChainWindow()
 
 	/**
 	 * Whether a fixed-term contract runs on the given day.
@@ -205,8 +239,7 @@ final class NlFlexContractChecks implements CheckProvider, ProvidesTables {
 		}
 
 		$today = (new DateTimeImmutable('today'))->getTimestamp();
-		$end = strtotime((string)($contract['endDate'] ?? ''));
-		if ($end !== false && $end < $today) {
+		if (self::endedBefore(contract: $contract, today: $today) === true) {
 			return true;
 		}
 
@@ -216,6 +249,22 @@ final class NlFlexContractChecks implements CheckProvider, ProvidesTables {
 
 		return trim((string)($contract['vasteUrenAanbodOp'] ?? '')) !== '';
 	}//end oproepAanbodSatisfied()
+
+	/**
+	 * Whether the contract has a readable end date before today.
+	 *
+	 * @param array<string, mixed> $contract The EmploymentContract.
+	 * @param int                  $today    Today, as a timestamp.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/flex-contract-rules/spec.md#REQ-FLX-003
+	 */
+	private static function endedBefore(array $contract, int $today): bool {
+		$end = strtotime((string)($contract['endDate'] ?? ''));
+
+		return $end !== false && $end < $today;
+	}//end endedBefore()
 
 	/**
 	 * The chain table's inputs: whether the contract runs today, its position

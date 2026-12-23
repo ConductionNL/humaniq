@@ -168,7 +168,7 @@ class AdministrationService {
 	 *
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md#REQ-DSI-005
 	 */
-	public function getActiveAdministrationRole(string $userId): ?string {
+	public function getActiveAdministrationRole(string $userId): string|null {
 		$activeId = $this->getActiveAdministrationId($userId);
 		if ($activeId === null) {
 			return null;

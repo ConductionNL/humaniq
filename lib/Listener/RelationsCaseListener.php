@@ -98,18 +98,27 @@ class RelationsCaseListener implements IEventListener {
 			return;
 		}
 
-		$data = ($entity->getObject() ?? []);
-		try {
-			$stamps = array_merge($this->accounts($data), $this->retention($data));
-		} catch (\Throwable $e) {
-			$this->logger->warning('humaniq: a relations case could not be stamped', ['exception' => $e->getMessage()]);
-			return;
-		}
-
+		$stamps = $this->stampsFor(data: ($entity->getObject() ?? []));
 		if ($stamps !== []) {
 			$event->setModifiedData($stamps);
 		}
 	}//end handle()
+
+	/**
+	 * The stamps for a relations case, or [] when they could not be worked out.
+	 *
+	 * @param array<string, mixed> $data The case being saved.
+	 *
+	 * @return array<string, mixed> The stamps.
+	 */
+	private function stampsFor(array $data): array {
+		try {
+			return array_merge($this->accounts($data), $this->retention($data));
+		} catch (\Throwable $e) {
+			$this->logger->warning('humaniq: a relations case could not be stamped', ['exception' => $e->getMessage()]);
+			return [];
+		}
+	}//end stampsFor()
 
 	/**
 	 * The object a create or update is about to save.

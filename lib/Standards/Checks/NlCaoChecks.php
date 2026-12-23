@@ -154,7 +154,7 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function scaleInputs(array $o, array $context): ?array {
+	private static function scaleInputs(array $o, array $context): array|null {
 		$caoId = trim((string)($o['cao'] ?? ''));
 		$schaal = trim((string)($o['caoSchaal'] ?? ''));
 		$minCents = null;
@@ -162,8 +162,7 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 			$minCents = CaoRegistry::minMaandloonCents($caoId, $schaal);
 		}
 
-		$employee = ($context['cao']['employeesById'][trim((string)($o['employeeId'] ?? ''))] ?? null);
-		$salary = (is_array($employee) === true ? ($employee['grossMonthlySalary'] ?? null) : null);
+		$salary = self::monthlySalary(o: $o, context: $context);
 		if ($minCents === null || is_numeric($salary) === false) {
 			return null;
 		}
@@ -171,6 +170,20 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 		return ['shortfallCents' => ($minCents - (int)round(((float)$salary) * 100))];
 
 	}//end scaleInputs()
+
+	/**
+	 * The gross monthly salary of the record's employee, as the context holds it.
+	 *
+	 * @param array<string, mixed> $o       The record with an employeeId.
+	 * @param array<string, mixed> $context The check context.
+	 *
+	 * @return mixed
+	 */
+	private static function monthlySalary(array $o, array $context): mixed {
+		$employee = ($context['cao']['employeesById'][trim((string)($o['employeeId'] ?? ''))] ?? null);
+
+		return (is_array($employee) === true ? ($employee['grossMonthlySalary'] ?? null) : null);
+	}//end monthlySalary()
 
 	/**
 	 * The component table's input: how many of the components the contract
@@ -205,7 +218,7 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function leaveInputs(array $o, array $context): ?array {
+	private static function leaveInputs(array $o, array $context): array|null {
 		$caoId = trim((string)($context['cao']['caoByEmployeeId'][trim((string)($o['employeeId'] ?? ''))] ?? ''));
 		$hours = ($o['contractHoursPerWeek'] ?? null);
 		if ((string)($o['leaveType'] ?? '') !== self::ANNUAL_LEAVE_TYPE || $caoId === '' || is_numeric($hours) === false) {
@@ -310,21 +323,32 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 			return true;
 		}
 
-		$employeeId = trim((string)($o['employeeId'] ?? ''));
-		$employee = ($context['cao']['employeesById'][$employeeId] ?? null);
-		if (is_array($employee) === false) {
-			// Unresolvable employee -- nothing decidable from this object alone.
-			return true;
-		}
+		$salaryCents = self::monthlySalaryCents(o: $o, context: $context);
 
-		$salary = ($employee['grossMonthlySalary'] ?? null);
-		if (is_numeric($salary) === false) {
-			return true;
-		}
-
-		$salaryCents = (int)round(((float)$salary) * 100);
-		return $salaryCents >= $minCents;
+		// An unresolvable employee or a non-numeric salary leaves nothing decidable.
+		return $salaryCents === null || $salaryCents >= $minCents;
 	}//end minimumloonSchaalSatisfied()
+
+	/**
+	 * The gross monthly salary in cents of the contract's employee; null when
+	 * the employee does not resolve or carries no numeric salary.
+	 *
+	 * @param array<string, mixed> $o       The EmploymentContract.
+	 * @param array<string, mixed> $context Evaluation context; reads `cao.employeesById`.
+	 *
+	 * @return int|null
+	 *
+	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-003
+	 */
+	private static function monthlySalaryCents(array $o, array $context): int|null {
+		$employee = ($context['cao']['employeesById'][trim((string)($o['employeeId'] ?? ''))] ?? null);
+		$salary = (is_array($employee) === true ? ($employee['grossMonthlySalary'] ?? null) : null);
+		if (is_numeric($salary) === false) {
+			return null;
+		}
+
+		return (int)round(((float)$salary) * 100);
+	}//end monthlySalaryCents()
 
 	/**
 	 * The `nl-cao-component-onbekend` predicate: every component the contract
