@@ -70,6 +70,7 @@ class ThirdPartyStatementServiceTest extends TestCase {
 		$this->store = new FakeObjectStore();
 		$settings = $this->createMock(SettingsService::class);
 		$settings->method('getRegisterSlug')->willReturn('humaniq');
+		$settings->method('isOpenRegisterAvailable')->willReturn(true);
 		$this->container = new FakeContainer([
 			'OCA\OpenRegister\Service\ObjectService' => $this->store,
 			'OCA\OpenRegister\Db\SchemaMapper' => new FakeSchemaMapper(),
@@ -287,6 +288,7 @@ class ThirdPartyStatementServiceTest extends TestCase {
 		$this->container->set('OCA\OpenRegister\Service\FileService', $files);
 		$settings = $this->createMock(SettingsService::class);
 		$settings->method('getRegisterSlug')->willReturn('humaniq');
+		$settings->method('isOpenRegisterAvailable')->willReturn(true);
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects(self::once())->method('warning')->with('ThirdPartyStatementService: statement for payee-lecturer failed: renderer crashed');
 		$service = new ThirdPartyStatementService(gateway: new HoursRegisterGateway(container: $this->container, settingsService: $settings, orgResolution: new OrgResolutionService()), container: $this->container, settings: $settings, logger: $logger);
@@ -296,5 +298,47 @@ class ThirdPartyStatementServiceTest extends TestCase {
 		$documents->content = null;
 		self::assertSame(['status' => 'failed', 'message' => 'De jaaropgaaf kon niet worden gemaakt: renderer crashed'], $service->generate(payeeId: 'payee-lecturer', year: 2026, userId: 'payroll-1'));
 	}//end testAnEmptyOrFailingRenderFailsTheStatement()
+
+	/**
+	 * Without OpenRegister the statement fails before filinq renders it, and
+	 * nothing is stored on the payee.
+	 *
+	 * @return void
+	 */
+	public function testWithoutOpenRegisterTheStatementFailsUnrendered(): void {
+		$templates = new class {
+			public function getTemplatesByNamespace(string $namespace): array {
+				return [['id' => 'tpl-1', 'category' => 'ubd-jaaropgaaf']];
+			}
+		};
+		$documents = new class {
+			public int $calls = 0;
+			public function generateDocument(string $templateId, array $dataRefs, array $options): array {
+				$this->calls++;
+				return ['content' => '%PDF-1.7 statement'];
+			}
+		};
+		$this->container->set('OCA\Filinq\Service\TemplateService', $templates);
+		$this->container->set('OCA\Filinq\Service\DocumentService', $documents);
+		$files = new class {
+			public int $calls = 0;
+			public function addFile(string $objectId, string $fileName, string $content): mixed {
+				$this->calls++;
+				return null;
+			}
+		};
+		$this->container->set('OCA\OpenRegister\Service\FileService', $files);
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('getRegisterSlug')->willReturn('humaniq');
+		$settings->method('isOpenRegisterAvailable')->willReturn(false);
+		$service = new ThirdPartyStatementService(gateway: new HoursRegisterGateway(container: $this->container, settingsService: $settings, orgResolution: new OrgResolutionService()), container: $this->container, settings: $settings, logger: new NullLogger());
+
+		$outcome = $service->generate(payeeId: 'payee-lecturer', year: 2026, userId: 'payroll-1');
+
+		self::assertSame('failed', $outcome['status']);
+		self::assertStringContainsString('OpenRegister', $outcome['message']);
+		self::assertSame(0, $documents->calls);
+		self::assertSame(0, $files->calls);
+	}//end testWithoutOpenRegisterTheStatementFailsUnrendered()
 
 }//end class
