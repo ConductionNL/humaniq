@@ -3353,7 +3353,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 			return $fields;
 		}
 
-		$ytd = $this->awfReview->yearToDate(employeeId: $employee['employeeId'], contracts: $employee['contracts'], period: $employee['period'], paidHours: (float)$paidHours, low: $awf['tariff'] === 'low');
+		$ytd = $this->awfReview->yearToDate(employee: $employee, current: ['hours' => (float)$paidHours, 'low' => $awf['tariff'] === 'low']);
 		return array_merge(
 			$fields,
 			[

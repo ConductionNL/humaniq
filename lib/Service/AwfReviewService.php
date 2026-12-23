@@ -151,26 +151,24 @@ class AwfReviewService {
 	 * The year-to-date figures the signal rule reads, for the payslip of
 	 * the period being calculated.
 	 *
-	 * @param string                           $employeeId The employee.
-	 * @param array<int, array<string, mixed>> $contracts  The employee's contracts.
-	 * @param string                           $period     The period being calculated.
-	 * @param float                            $paidHours  The hours paid in this period.
-	 * @param bool                             $low        Whether this period is charged the low rate.
+	 * @param array{employeeId: string, contracts: array<int, array<string, mixed>>, period: string} $employee The employee, their contracts and the period being calculated.
+	 * @param array{hours: float, low?: bool}                                                         $current  The hours paid in this period, and whether it is charged the low rate (true when absent).
 	 *
 	 * @return array{paid: float, contract: float, averageHoursPerWeek: int, overrunPercent: int}
 	 * @spec openspec/specs/awf-premium-review/spec.md#REQ-AWF-102
 	 */
-	public function yearToDate(string $employeeId, array $contracts, string $period, float $paidHours, bool $low=true): array {
-		$year  = substr($period, 0, 4);
-		$slips = [['period' => $period, 'hours' => $paidHours, 'low' => $low]];
-		foreach ($this->payslipsByEmployee()[$employeeId] ?? [] as $slip) {
+	public function yearToDate(array $employee, array $current): array {
+		$period = (string)$employee['period'];
+		$year   = substr($period, 0, 4);
+		$slips  = [['period' => $period, 'hours' => (float)$current['hours'], 'low' => (bool)($current['low'] ?? true)]];
+		foreach ($this->payslipsByEmployee()[(string)$employee['employeeId']] ?? [] as $slip) {
 			$slipPeriod = (string)($slip['period'] ?? '');
 			if (substr($slipPeriod, 0, 4) === $year && $slipPeriod < $period) {
 				$slips[] = AwfHoursReview::hoursRow($slip);
 			}
 		}
 
-		return AwfHoursReview::figures(contracts: $contracts, slips: $slips, lastPeriod: $period);
+		return AwfHoursReview::figures(contracts: $employee['contracts'], slips: $slips, lastPeriod: $period);
 
 	}//end yearToDate()
 
