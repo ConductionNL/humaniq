@@ -30,6 +30,7 @@ use PHPUnit\Framework\TestCase;
  *
  * @covers \OCA\Humaniq\Service\LeaveAllocationCalculator
  * @uses   \OCA\Humaniq\Service\LeaveHoursCalculator
+ * @uses   \OCA\Humaniq\Service\LeaveBalanceScope
  */
 class LeaveAllocationCalculatorTest extends TestCase {
 
