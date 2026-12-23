@@ -314,6 +314,7 @@ The rename in REQ-AST-001/REQ-AST-002 changed schema field names and enum values
 - THEN the row is counted as already-current, not rewritten, and not skipped — OpenRegister's magic-table UPDATE generates a SET clause only for properties the CURRENT schema still declares, so a retired field name can never actually be cleared through `saveObject()` once the schema stops declaring it (measured: true whether the retired key is omitted from the payload or sent as an explicit null); its stale value is permanent, harmless debris, and treating its mere presence as unfinished work would retry a write that can never converge
 
 #### Scenario: The fiscal-fields rule audit reaches migrated data
+@e2e exclude covered by tests/Unit/Service/AssetDialectMigrationServiceTest.php::testTheFiscalFieldsRuleReachesMigratedVehicles (phpunit): the migration plus the rule predicate the audit runs, both vehicles flagged, no browser needed
 
 - GIVEN a pre-existing `Asset` with `category: voertuig` and no `listPrice`/`fuelType`/`companyCarTaxCategory`, alongside a newly-seeded `Asset` with `category: vehicle` and the same gap
 - WHEN the migration runs and `occ humaniq:rules:audit` runs afterward
