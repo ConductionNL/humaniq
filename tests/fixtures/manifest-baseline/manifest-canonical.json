@@ -22965,7 +22965,7 @@
 				"type": "info"
 			},
 			{
-				"body": "Example data fills the employee lists, contracts and dashboards so you can see the app working straight away. Each card has its own Load button. Pick \"None\" on a production install.",
+				"body": "Example data fills the employee lists, contracts and dashboards so you can see the app working straight away. Tick the sets you want and press Load. The ticked sets load one after the other, each with its progress on its own card. Pick \"None\" on a production install.",
 				"configKey": "demo_dataset",
 				"display": "cards",
 				"id": "demo-data",
@@ -23062,7 +23062,7 @@
 				"type": "choice"
 			},
 			{
-				"body": "Install configuration sets other organisations have published, such as a leave policy or a review cycle. Each card has its own Load button. Pick \"No templates\" to start without one; the Marketplace offers the same sets later.",
+				"body": "Install configuration sets other organisations have published, such as a leave policy or a review cycle. Tick the sets you want and press Load. The ticked sets load one after the other, each with its progress on its own card. Pick \"No templates\" to start without one; the Marketplace offers the same sets later.",
 				"configKey": "setup_templates",
 				"display": "cards",
 				"id": "templates",
