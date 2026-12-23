@@ -57,9 +57,7 @@ class PayrollAdjustCommandTest extends TestCase {
 						return true;
 					}
 				),
-				'x',
-				'2026-04',
-				true
+				['correctionType' => 'x', 'settlementPeriod' => '2026-04', 'apply' => true]
 			)
 			->willReturn(
 				[
@@ -136,9 +134,7 @@ class PayrollAdjustCommandTest extends TestCase {
 						return true;
 					}
 				),
-				null,
-				null,
-				false
+				['correctionType' => null, 'settlementPeriod' => null, 'apply' => false]
 			)
 			->willReturn(
 				[
