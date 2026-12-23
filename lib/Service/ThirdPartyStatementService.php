@@ -52,7 +52,7 @@ class ThirdPartyStatementService {
 	 *
 	 * @param RecordStoreInterface $gateway   The register plumbing.
 	 * @param ContainerInterface   $container Resolves filinq and OpenRegister's FileService.
-	 * @param SettingsService      $settings  The register slug.
+	 * @param SettingsService      $settings  The register slug, and whether OpenRegister is available.
 	 * @param LoggerInterface      $logger    The logger.
 	 */
 	public function __construct(
@@ -226,11 +226,15 @@ class ThirdPartyStatementService {
 	 * @param array<string, object>                         $services The filinq `templates` and `documents` services.
 	 * @param array{payeeId: string, year: int, userId: string, variables: array<string, mixed>} $request  What to render.
 	 *
-	 * @return array{status: string, message: string, fileName?: string} A failed outcome, or `['fileName' => ...]`.
+	 * @return array{status: string, message: string, fileName?: string} A failed outcome (also when OpenRegister is not available), or `['fileName' => ...]`.
 	 *
 	 * @throws \Throwable When filinq or the file service fails.
 	 */
 	private function storeStatement(array $services, array $request): array {
+		if ($this->settings->isOpenRegisterAvailable() === false) {
+			return ['status' => 'failed', 'message' => 'OpenRegister is niet beschikbaar; de jaaropgaaf kan niet bij de ontvanger worden opgeslagen.'];
+		}
+
 		$matches = $this->statementTemplates($services['templates']);
 		if (count($matches) !== 1) {
 			return ['status' => 'failed', 'message' => count($matches) . ' filinq-sjablonen voor "' . self::DOCUMENT_TYPE . '" in namespace "hrmq"; er moet er precies een zijn.'];
