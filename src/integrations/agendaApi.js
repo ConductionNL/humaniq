@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -17,6 +17,7 @@
  * The HOST object is read through OpenRegister's object API, because that is
  * how a leaf reads the page it is standing on (ADR-022).
  */
+
 import { generateUrl } from '@nextcloud/router'
 
 /**
