@@ -359,6 +359,9 @@ class PortalContributionProviderTest extends TestCase {
 
 		$client = $this->provider->getContribution(['audience' => 'client']);
 		$this->assertSame('Te beoordelen urenstaten', $client['pages'][0]['label']);
+
+		$manager = $this->provider->getContribution(['audience' => 'manager']);
+		$this->assertSame('Urenstaten van uw team', $manager['pages'][0]['label']);
 	}//end testEveryPageHasAGroupAndEveryLabelIsDutch()
 
 }//end class

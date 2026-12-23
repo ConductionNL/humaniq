@@ -164,11 +164,13 @@ MUST be that group, not the app name. Every collection and action label MUST be 
 MUST carry the page's name and the intro text MUST NOT repeat it as a heading.
 
 #### Scenario: A client reviews hours
+@e2e exclude covered by tests/Unit/Portal/PortalContributionProviderTest.php::testEveryPageHasAGroupAndEveryLabelIsDutch (phpunit): the contribution manifest is asserted without a browser
 - **GIVEN** a client contact signed in on the site
 - **WHEN** the site builds the menu
 - **THEN** "Te beoordelen urenstaten" MUST sit under "Werk en uren"
 
 #### Scenario: A manager's team hours
+@e2e exclude covered by tests/Unit/Portal/PortalContributionProviderTest.php::testEveryPageHasAGroupAndEveryLabelIsDutch (phpunit): the contribution manifest is asserted without a browser
 - **GIVEN** a manager signed in on the site
 - **WHEN** they open "Urenstaten van uw team"
 - **THEN** the page MUST show that name once
