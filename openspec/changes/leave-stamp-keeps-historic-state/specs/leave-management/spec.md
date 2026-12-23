@@ -48,3 +48,8 @@ An update written inside OpenRegister's keeping-states scope (a `lifecycle: impo
 - GIVEN a request that was never submitted, approved by `admin`, with an approved decision by `admin` at exactly its `approvedAt`, and a request approved by a manager after it was submitted
 - WHEN `occ humaniq:leave:clear-import-approvals --apply` runs
 - THEN only the first loses `approvedBy`, `approvedAt` and that one decision, its state stays approved, and without `--apply` nothing is written
+
+#### Scenario: the decision time matches approvedAt as an instant, not as a string
+- GIVEN an import stamp whose `approvedAt` is `2026-12-22T14:31:46Z` and whose decision `at` is `2026-12-22T14:31:46+00:00`
+- WHEN the repair looks for candidates
+- THEN the request is found, because the two name the same second; times a second or more apart, or unreadable, never match

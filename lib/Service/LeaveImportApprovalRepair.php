@@ -20,6 +20,8 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Service;
 
+use DateTimeImmutable;
+use Exception;
 use OCA\Humaniq\Support\ProcessFieldRepairScope;
 
 /**
@@ -30,7 +32,8 @@ use OCA\Humaniq\Support\ProcessFieldRepairScope;
  * (`submittedAt` is empty, and an approval through the lifecycle always
  * passes `submit`, which stamps it), it is approved by the given account,
  * and it carries an approved decision by that account at exactly
- * `approvedAt`. A real human approval was always submitted first, so it is
+ * `approvedAt` (compared as instants at second precision, since the
+ * stored values can differ only in format, `Z` against `+00:00`). A real human approval was always submitted first, so it is
  * never touched.
  *
  * @spec openspec/changes/leave-stamp-keeps-historic-state/specs/leave-management/spec.md#requirement-a-historic-import-never-invents-an-approval-req-lvm-h02
@@ -100,7 +103,7 @@ class LeaveImportApprovalRepair {
 	}//end isImportStamp()
 
 	/**
-	 * The index of the approved decision by the account at exactly approvedAt, or null.
+	 * The index of the approved decision by the account at the same second as approvedAt, or null.
 	 *
 	 * @param array<string, mixed> $row The leave request.
 	 * @param string               $by  The importing account.
@@ -110,13 +113,48 @@ class LeaveImportApprovalRepair {
 	private static function stampDecision(array $row, string $by): ?int {
 		foreach ((array)($row['decisions'] ?? []) as $index => $decision) {
 			$decision = (array)$decision;
-			if (($decision['by'] ?? null) === $by && ($decision['decision'] ?? null) === 'approved' && ($decision['at'] ?? null) === $row['approvedAt']) {
+			if (($decision['by'] ?? null) === $by && ($decision['decision'] ?? null) === 'approved' && self::sameSecond(first: ($decision['at'] ?? null), second: $row['approvedAt']) === true) {
 				return (int)$index;
 			}
 		}
 
 		return null;
 	}//end stampDecision()
+
+	/**
+	 * Whether two timestamps name the same instant at second precision, whatever their format.
+	 *
+	 * @param mixed $first A timestamp, for example 2026-12-22T14:31:46Z.
+	 * @param mixed $second A timestamp, for example 2026-12-22T14:31:46+00:00.
+	 *
+	 * @return bool False when either one is not a readable timestamp.
+	 *
+	 * @spec openspec/changes/leave-stamp-keeps-historic-state/specs/leave-management/spec.md#requirement-a-historic-import-never-invents-an-approval-req-lvm-h02
+	 */
+	public static function sameSecond(mixed $first, mixed $second): bool {
+		$instant = self::epoch(value: $first);
+
+		return $instant !== null && $instant === self::epoch(value: $second);
+	}//end sameSecond()
+
+	/**
+	 * The Unix second a timestamp names, or null when it is not one.
+	 *
+	 * @param mixed $value The timestamp.
+	 *
+	 * @return int|null
+	 */
+	private static function epoch(mixed $value): ?int {
+		if (is_string($value) === false || trim($value) === '') {
+			return null;
+		}
+
+		try {
+			return (new DateTimeImmutable($value))->getTimestamp();
+		} catch (Exception) {
+			return null;
+		}
+	}//end epoch()
 
 	/**
 	 * The request with the stamp cleared: no approver, no time, without that one decision.
