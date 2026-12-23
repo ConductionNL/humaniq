@@ -90,11 +90,11 @@ class SideActivityRegister implements SideActivityRegisterInterface {
 		}
 
 		$own = (string)($employee['nextcloudUserId'] ?? '');
-		if ($userId !== '' && $userId !== $own && $this->roles->isHr($userId) === false) {
+		if ($this->reportsForOthers(userId: $userId, own: $own) === true) {
 			return ['stamps' => [], 'error' => 'You can only report your own side activities.'];
 		}
 
-		if (($report['noneToReport'] ?? false) !== true && trim((string)($report['description'] ?? '')) === '') {
+		if ($this->isEmptyReport(report: $report) === true) {
 			return ['stamps' => [], 'error' => 'Describe the activity, or tick Nothing to report.'];
 		}
 
@@ -110,6 +110,29 @@ class SideActivityRegister implements SideActivityRegisterInterface {
 			'error' => null,
 		];
 	}//end place()
+
+	/**
+	 * Whether a non-HR user reports for an employee other than themselves.
+	 *
+	 * @param string $userId The acting user.
+	 * @param string $own    The employee's Nextcloud user id.
+	 *
+	 * @return bool
+	 */
+	private function reportsForOthers(string $userId, string $own): bool {
+		return $userId !== '' && $userId !== $own && $this->roles->isHr($userId) === false;
+	}//end reportsForOthers()
+
+	/**
+	 * Whether the report neither says nothing to report nor describes an activity.
+	 *
+	 * @param array<string, mixed> $report The side activity report.
+	 *
+	 * @return bool
+	 */
+	private function isEmptyReport(array $report): bool {
+		return ($report['noneToReport'] ?? false) !== true && trim((string)($report['description'] ?? '')) === '';
+	}//end isEmptyReport()
 
 	/**
 	 * Whether the employee has a report on file.
@@ -183,7 +206,7 @@ class SideActivityRegister implements SideActivityRegisterInterface {
 	 *
 	 * @return array<string, mixed>|null The employee, with its id.
 	 */
-	private function employeeFor(array $report, string $userId): ?array {
+	private function employeeFor(array $report, string $userId): array|null {
 		$employeeId = trim((string)($report['employeeId'] ?? ''));
 		if ($employeeId !== '') {
 			$employee = $this->gateway->findObjectData($employeeId, 'Employee');

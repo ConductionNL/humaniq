@@ -76,6 +76,18 @@ class WkrService implements WkrServiceInterface {
 	private const LIMIT = 10000;
 
 	/**
+	 * The aggregate of an administration-year without payslips or declarations.
+	 *
+	 * @var array<string, float>
+	 */
+	private const EMPTY_AGGREGATE = [
+		'loonsom' => 0.0,
+		'payslipWkrUsed' => 0.0,
+		'vrijeRuimteDeclared' => 0.0,
+		'eindheffingDeclared' => 0.0,
+	];
+
+	/**
 	 * The tables id the assessment stamps as `engineVersion` — the only NL
 	 * table shipped today (the `NlWkrChecks::tables()` precedent).
 	 *
@@ -114,66 +126,106 @@ class WkrService implements WkrServiceInterface {
 	 */
 	public function assess(string $administrationId, int $year): array {
 		$administrationId = trim($administrationId);
-		if ($administrationId === '') {
-			return $this->outcome('failed', 'administrationId is verplicht.');
+		$refusal = self::inputRefusal($administrationId, $year);
+		if ($refusal !== null) {
+			return $this->outcome('failed', $refusal);
 		}
 
-		if ($year <= 0) {
-			return $this->outcome('failed', 'year is verplicht en moet een positief jaartal zijn.');
-		}
-
-		$aggregate = ($this->buildAggregate()[$administrationId][$year] ?? [
-			'loonsom' => 0.0,
-			'payslipWkrUsed' => 0.0,
-			'vrijeRuimteDeclared' => 0.0,
-			'eindheffingDeclared' => 0.0,
-		]);
-
-		$loonsomCents = self::cents($aggregate['loonsom']);
-		$usedCents = (self::cents($aggregate['payslipWkrUsed']) + self::cents($aggregate['vrijeRuimteDeclared']));
-
-		$availableCents = NlWkrChecks::availableVrijeRuimteCents($loonsomCents);
-		$excessCents = max(0, ($usedCents - $availableCents));
-		$eindheffingCents = (int)round($excessCents * (NlWkrChecks::eindheffingPercent() / 100));
-		$remainingCents = max(0, ($availableCents - $usedCents));
-		$status = ($excessCents > 0) ? 'eindheffing-verschuldigd' : 'binnen-vrije-ruimte';
-
-		$payload = [
-			'administrationId' => $administrationId,
-			'year' => $year,
-			'fiscaleLoonsom' => self::euros($loonsomCents),
-			'vrijeRuimte' => self::euros($availableCents),
-			'vrijeRuimteUsed' => self::euros($usedCents),
-			'vrijeRuimteRemaining' => self::euros($remainingCents),
-			'excess' => self::euros($excessCents),
-			'eindheffingRate' => ($excessCents > 0) ? NlWkrChecks::eindheffingPercent() : null,
-			'eindheffingDue' => self::euros($eindheffingCents),
-			'status' => $status,
+		$aggregate = ($this->buildAggregate()[$administrationId][$year] ?? self::EMPTY_AGGREGATE);
+		$payload = ['administrationId' => $administrationId, 'year' => $year] + self::assessment($aggregate) + [
 			'engineVersion' => self::ENGINE_VERSION,
 			'assessedAt' => gmdate('Y-m-d\TH:i:s\Z'),
 		];
 
-		$existing = $this->findExistingAssessment($administrationId, $year);
+		return $this->saveAssessment($payload);
+	}//end assess()
 
+	/**
+	 * Why an assessment cannot be made for these inputs, or null.
+	 *
+	 * @param string $administrationId The trimmed administration id.
+	 * @param int    $year             The fiscal year.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-003
+	 */
+	private static function inputRefusal(string $administrationId, int $year): string|null {
+		if ($administrationId === '') {
+			return 'administrationId is verplicht.';
+		}
+
+		if ($year <= 0) {
+			return 'year is verplicht en moet een positief jaartal zijn.';
+		}
+
+		return null;
+	}//end inputRefusal()
+
+	/**
+	 * The assessed amounts of one administration-year: fiscal wage sum, the
+	 * available and used vrije ruimte, the excess and the eindheffing due.
+	 *
+	 * @param array<string, float> $aggregate The year's loonsom and WKR use.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-003
+	 */
+	private static function assessment(array $aggregate): array {
+		$cents = self::assessmentCents($aggregate);
+		$over = ($cents['excess'] > 0);
+
+		return [
+			'fiscaleLoonsom' => self::euros($cents['loonsom']),
+			'vrijeRuimte' => self::euros($cents['available']),
+			'vrijeRuimteUsed' => self::euros($cents['used']),
+			'vrijeRuimteRemaining' => self::euros(max(0, ($cents['available'] - $cents['used']))),
+			'excess' => self::euros($cents['excess']),
+			'eindheffingRate' => ($over === true ? NlWkrChecks::eindheffingPercent() : null),
+			'eindheffingDue' => self::euros((int)round($cents['excess'] * (NlWkrChecks::eindheffingPercent() / 100))),
+			'status' => ($over === true ? 'eindheffing-verschuldigd' : 'binnen-vrije-ruimte'),
+		];
+	}//end assessment()
+
+	/**
+	 * The year's figures in cents, through NlWkrChecks' tranche arithmetic.
+	 *
+	 * @param array<string, float> $aggregate The year's loonsom and WKR use.
+	 *
+	 * @return array{loonsom: int, available: int, used: int, excess: int}
+	 *
+	 * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-003
+	 */
+	private static function assessmentCents(array $aggregate): array {
+		$loonsomCents = self::cents($aggregate['loonsom']);
+		$usedCents = (self::cents($aggregate['payslipWkrUsed']) + self::cents($aggregate['vrijeRuimteDeclared']));
+		$availableCents = NlWkrChecks::availableVrijeRuimteCents($loonsomCents);
+
+		return ['loonsom' => $loonsomCents, 'available' => $availableCents, 'used' => $usedCents, 'excess' => max(0, ($usedCents - $availableCents))];
+	}//end assessmentCents()
+
+	/**
+	 * Upsert the WkrAssessment keyed on (administrationId, year).
+	 *
+	 * @param array<string, mixed> $payload The assessment.
+	 *
+	 * @return array<string, mixed> Outcome: {status, message, assessment}.
+	 *
+	 * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-003
+	 */
+	private function saveAssessment(array $payload): array {
+		$existing = $this->findExistingAssessment($payload['administrationId'], $payload['year']);
 		try {
-			$saved = $this->toArray(
-				$this->objectService()->saveObject(
-					object: $payload,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: $this->register(), schema: 'WkrAssessment'),
-						uuid: $existing === null ? null : $this->idOf($existing)
-					),
-					_rbac: false,
-					_multitenancy: false
-				)
-			);
+			$options = new ObjectSaveOptions(target: new ObjectFindTarget(register: $this->register(), schema: 'WkrAssessment'), uuid: ($existing === null ? null : $this->idOf($existing)));
+			$saved = $this->toArray($this->objectService()->saveObject(object: $payload, options: $options, _rbac: false, _multitenancy: false));
 		} catch (\Throwable $e) {
 			$this->logger->error('WkrService: kon WkrAssessment niet opslaan: ' . $e->getMessage());
 			return $this->outcome('failed', 'Opslaan van de WKR-beoordeling is mislukt: ' . $e->getMessage());
 		}
 
 		return $this->outcome('ok', 'WKR-beoordeling berekend.', $saved);
-	}//end assess()
+	}//end saveAssessment()
 
 	/**
 	 * `--all` path (spec.md REQ-WKR-005): assess every distinct

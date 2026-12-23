@@ -48,6 +48,7 @@ use PHPUnit\Framework\TestCase;
  * @uses \OCA\Humaniq\Service\InternalWriteMarker
  * @uses \OCA\Humaniq\Payroll\TaxTables
  * @uses \OCA\Humaniq\Standards\CaoRegistry
+ * @uses   \OCA\Humaniq\Service\ReserveLines
  */
 class ReservationPayoutRunServiceTest extends TestCase {
 

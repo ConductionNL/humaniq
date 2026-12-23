@@ -313,9 +313,12 @@ class AwfReviewServiceTest extends TestCase {
 		$this->store->setSchema('EmploymentContract');
 		$contracts = $this->store->findAll();
 
-		$ytd = $this->service->yearToDate(employeeId: 'emp-1', contracts: $contracts, period: '2026-06', paidHours: 147.33);
+		$ytd = $this->service->yearToDate(employee: ['employeeId' => 'emp-1', 'contracts' => $contracts, 'period' => '2026-06'], current: ['hours' => 147.33]);
 
 		self::assertSame(['paid' => 883.98, 'contract' => 624.0, 'averageHoursPerWeek' => 25, 'overrunPercent' => 41], $ytd);
+
+		$high = $this->service->yearToDate(employee: ['employeeId' => 'emp-1', 'contracts' => $contracts, 'period' => '2026-06'], current: ['hours' => 147.33, 'low' => false]);
+		self::assertSame(['paid' => 883.98, 'contract' => 624.0, 'averageHoursPerWeek' => 21, 'overrunPercent' => 41], $high, 'a period charged the high rate leaves its 104 contracted hours out of the low week (520 / 25,86)');
 		self::assertTrue(AwfReviewService::signals($ytd));
 		self::assertFalse(AwfReviewService::signals(['paid' => 800.0, 'contract' => 624.0, 'averageHoursPerWeek' => 24, 'overrunPercent' => 28]));
 		self::assertFalse(AwfReviewService::signals(['paid' => 1300.0, 'contract' => 624.0, 'averageHoursPerWeek' => 32, 'overrunPercent' => 108]));

@@ -32,6 +32,7 @@ namespace OCA\Humaniq\Tests\Unit\Payroll\Dsl;
 
 use OCA\Humaniq\Payroll\Dsl\DslException;
 use OCA\Humaniq\Payroll\Dsl\ExprEvaluator;
+use OCA\Humaniq\Payroll\Dsl\ExprTokenizer;
 use OCA\Humaniq\Payroll\Dsl\RefResolver;
 use OCA\Humaniq\Payroll\Dsl\StepContext;
 use OCA\Humaniq\Payroll\TaxTables;
@@ -252,8 +253,7 @@ class ExprEvaluatorTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheTokensOfAFewExpressions(): void {
-		$evaluator = new ExprEvaluator();
-		$tokenize  = new \ReflectionMethod($evaluator, 'tokenize');
+		$tokenizer = new ExprTokenizer();
 
 		$this->assertSame(
 			[
@@ -268,7 +268,7 @@ class ExprEvaluatorTest extends TestCase {
 				['t' => 'num', 'v' => 3],
 				['t' => 'op', 'v' => ')'],
 			],
-			$tokenize->invoke($evaluator, "  @gross.monthly + 12.5*(x, -3)\t")
+			$tokenizer->tokenize("  @gross.monthly + 12.5*(x, -3)\t")
 		);
 		$this->assertSame(
 			[
@@ -280,13 +280,13 @@ class ExprEvaluatorTest extends TestCase {
 				['t' => 'op', 'v' => ')'],
 				['t' => 'op', 'v' => '/'],
 			],
-			$tokenize->invoke($evaluator, 'round(@a,2)/')
+			$tokenizer->tokenize('round(@a,2)/')
 		);
-		$this->assertSame([], $tokenize->invoke($evaluator, '   '));
+		$this->assertSame([], $tokenizer->tokenize('   '));
 
 		$this->expectException(DslException::class);
 		$this->expectExceptionMessage('Pack: onverwacht teken ";" in expressie "1 ; 2".');
-		$tokenize->invoke($evaluator, '1 ; 2');
+		$tokenizer->tokenize('1 ; 2');
 
 	}//end testTheTokensOfAFewExpressions()
 

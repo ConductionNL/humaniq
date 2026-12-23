@@ -78,40 +78,83 @@ class AdministrationAccessTrust implements AdministrationAccessTrustInterface {
 	 * @spec openspec/changes/multi-administratie/specs/multi-administratie/spec.md#REQ-MULTI-003
 	 */
 	public function trusted(array $rows): array {
-		$systemUser = $this->systemUser();
-		$believed = [];
-		$granters = [];
-
+		$state = ['systemUser' => $this->systemUser(), 'believed' => [], 'granters' => []];
 		do {
-			$added = false;
-			foreach ($rows as $index => $row) {
-				if (isset($believed[$index]) === true) {
-					continue;
-				}
-
-				$administrationId = (string)($row['administrationId'] ?? '');
-				$owner = self::ownerOf($row);
-				if ($owner === '' || $administrationId === '') {
-					continue;
-				}
-
-				$standing = ($owner === $systemUser || isset($granters[$administrationId][$owner]) === true || $this->roles->isAdmin($owner) === true);
-				if ($standing === false) {
-					continue;
-				}
-
-				$believed[$index] = $row;
-				$added = true;
-				if (trim((string)($row['role'] ?? '')) === self::GRANTING_ROLE) {
-					$granters[$administrationId][(string)($row['userId'] ?? '')] = true;
-				}
-			}
+			$added = $this->believeNewRows($rows, $state);
 		} while ($added === true);
 
-		ksort($believed);
-		return array_values($believed);
+		ksort($state['believed']);
+		return array_values($state['believed']);
 
 	}//end trusted()
+
+	/**
+	 * One pass over the rows: believe every row whose owner now has standing.
+	 *
+	 * @param array<int, array<string, mixed>> $rows  Every AdministrationAccess row.
+	 * @param array<string, mixed>             $state The system identity, the rows believed so far by index and the believed granters per administration (grown here).
+	 *
+	 * @return bool Whether this pass believed a row it had not believed before.
+	 */
+	private function believeNewRows(array $rows, array &$state): bool {
+		$added = false;
+		foreach ($rows as $index => $row) {
+			if (isset($state['believed'][$index]) === false && $this->hasStanding(row: $row, state: $state) === true) {
+				$state = self::believe(state: $state, entry: [$index, $row]);
+				$added = true;
+			}
+		}
+
+		return $added;
+	}//end believeNewRows()
+
+	/**
+	 * The state with one more row believed; an `hr` row also makes its user a granter.
+	 *
+	 * @param array<string, mixed>                   $state The trust state.
+	 * @param array{0: int, 1: array<string, mixed>} $entry The row's index and the row.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function believe(array $state, array $entry): array {
+		[$index, $row] = $entry;
+		$state['believed'][$index] = $row;
+		if (trim((string)($row['role'] ?? '')) === self::GRANTING_ROLE) {
+			$state['granters'][(string)($row['administrationId'] ?? '')][(string)($row['userId'] ?? '')] = true;
+		}
+
+		return $state;
+	}//end believe()
+
+	/**
+	 * Whether the row's owner may stand behind it.
+	 *
+	 * @param array<string, mixed> $row   The row.
+	 * @param array<string, mixed> $state The trust state.
+	 *
+	 * @return bool
+	 */
+	private function hasStanding(array $row, array $state): bool {
+		$claim = [self::ownerOf($row), (string)($row['administrationId'] ?? '')];
+		if ($claim[0] === '' || $claim[1] === '') {
+			return false;
+		}
+
+		return $this->ownerStands(claim: $claim, state: $state);
+	}//end hasStanding()
+
+	/**
+	 * Whether the owner is the system identity, a believed granter for the administration, or an admin.
+	 *
+	 * @param array{0: string, 1: string} $claim The owner and the administration.
+	 * @param array<string, mixed>        $state The trust state.
+	 *
+	 * @return bool
+	 */
+	private function ownerStands(array $claim, array $state): bool {
+		[$owner, $administrationId] = $claim;
+		return ($owner === $state['systemUser'] || isset($state['granters'][$administrationId][$owner]) === true || $this->roles->isAdmin($owner) === true);
+	}//end ownerStands()
 
 	/**
 	 * Whether the user may grant or withdraw access to the administration:
@@ -134,18 +177,28 @@ class AdministrationAccessTrust implements AdministrationAccessTrustInterface {
 			return true;
 		}
 
+		return $this->grantedBy(rows: $rows, wanted: [$userId, $administrationId, self::GRANTING_ROLE]);
+
+	}//end mayGrant()
+
+	/**
+	 * Whether a trusted row matches the wanted user, administration and role.
+	 *
+	 * @param array<int, array<string, mixed>> $rows   The access rows.
+	 * @param array<int, string>               $wanted User id, administration id and role.
+	 *
+	 * @return bool
+	 */
+	private function grantedBy(array $rows, array $wanted): bool {
 		foreach ($this->trusted($rows) as $row) {
-			if ((string)($row['userId'] ?? '') === $userId
-				&& (string)($row['administrationId'] ?? '') === $administrationId
-				&& trim((string)($row['role'] ?? '')) === self::GRANTING_ROLE
-			) {
+			$triple = [(string)($row['userId'] ?? ''), (string)($row['administrationId'] ?? ''), trim((string)($row['role'] ?? ''))];
+			if ($triple === $wanted) {
 				return true;
 			}
 		}
 
 		return false;
-
-	}//end mayGrant()
+	}//end grantedBy()
 
 	/**
 	 * The owner OpenRegister stamped on the row, or ''.

@@ -144,6 +144,20 @@ class RosterCheckCommand extends Command {
 			return 0;
 		}
 
+		return self::printViolations(output: $output, report: $report);
+	}//end printReport()
+
+	/**
+	 * Print every violation and the totals; fail when one is mandatory.
+	 *
+	 * @param OutputInterface      $output The console output.
+	 * @param array<string, mixed> $report The check report.
+	 *
+	 * @return int The exit code.
+	 *
+	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-005
+	 */
+	private static function printViolations(OutputInterface $output, array $report): int {
 		foreach ($report['violations'] as $violation) {
 			self::printViolation(output: $output, violation: $violation);
 		}
@@ -151,7 +165,7 @@ class RosterCheckCommand extends Command {
 		$output->writeln(sprintf('  %d overtreding(en), waarvan %d verplicht.', count($report['violations']), $report['mandatoryViolations']));
 
 		return $report['mandatoryViolations'] > 0 ? 1 : 0;
-	}//end printReport()
+	}//end printViolations()
 
 	/**
 	 * Print one violation, mandatory ones as errors.

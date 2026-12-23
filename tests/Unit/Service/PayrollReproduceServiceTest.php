@@ -406,6 +406,7 @@ class PayrollReproduceServiceTest extends TestCase {
 
 		$this->assertSame('refused', $result['status']);
 		$this->assertStringContainsString('engineInputSnapshot', $result['message']);
+		$this->assertStringContainsString('(payrollRunId: null)', $result['message'], 'a payslip without a run says so');
 
 	}//end testAHandEnteredPayslipWithNoSnapshotIsRefused()
 

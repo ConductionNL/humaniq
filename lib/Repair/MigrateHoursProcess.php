@@ -164,19 +164,7 @@ class MigrateHoursProcess implements IRepairStep {
 		try {
 			$summary = $this->runner()->runAsActingUser(fn (): array => $this->migrate());
 		} catch (\Throwable $e) {
-			if ($this->runner()->deferIfMaintenanceDenied($e, 'OCA\Humaniq\BackgroundJob\CompleteHoursMigrationJob') === true) {
-				$message = 'humaniq: hours-process migration deferred to a background job '
-					. '(object folders are unreachable while maintenance mode is on).';
-				$output->info($message);
-				$this->logger->info($message);
-				return;
-			}
-
-			$this->logger->warning(
-				'humaniq: hours-process migration failed',
-				['exception' => $e->getMessage()]
-			);
-			$output->warning('humaniq: hours-process migration failed: ' . $e->getMessage());
+			$this->reportFailure(error: $e, output: $output);
 			return;
 		}
 
@@ -189,6 +177,30 @@ class MigrateHoursProcess implements IRepairStep {
 		$output->info($line);
 		$this->logger->info($line);
 	}//end run()
+
+	/**
+	 * Report a failed migration: deferred to a job in maintenance mode, else a warning.
+	 *
+	 * @param \Throwable $error  The failure.
+	 * @param IOutput    $output The repair output.
+	 *
+	 * @return void
+	 */
+	private function reportFailure(\Throwable $error, IOutput $output): void {
+		if ($this->runner()->deferIfMaintenanceDenied($error, 'OCA\Humaniq\BackgroundJob\CompleteHoursMigrationJob') === true) {
+			$message = 'humaniq: hours-process migration deferred to a background job '
+				. '(object folders are unreachable while maintenance mode is on).';
+			$output->info($message);
+			$this->logger->info($message);
+			return;
+		}
+
+		$this->logger->warning(
+			'humaniq: hours-process migration failed',
+			['exception' => $error->getMessage()]
+		);
+		$output->warning('humaniq: hours-process migration failed: ' . $error->getMessage());
+	}//end reportFailure()
 
 	/**
 	 * Run the full migration pass for the background-job completion vehicle.
@@ -230,44 +242,64 @@ class MigrateHoursProcess implements IRepairStep {
 		$entriesComplete = true;
 		$entryCountByTimesheetId = $this->entryCountsByTimesheetId($this->loadAll('TimeEntry', $entriesComplete));
 
-		$processed = 0;
-		$entriesCreated = 0;
-		$unresolvable = 0;
-
+		$tally = ['processed' => 0, 'entriesCreated' => 0, 'unresolvableUserLinks' => 0];
 		foreach ($this->loadAll('Timesheet') as $timesheet) {
-			$id = $this->rowId($timesheet);
-			if ($id === '') {
-				continue;
-			}
+			$tally = $this->migrateTimesheet($timesheet, ['identity' => $identity, 'entryCounts' => $entryCountByTimesheetId, 'entriesComplete' => $entriesComplete, 'tally' => $tally]);
+		}
 
-			$processed++;
-
-			// 1. Backfill the identity caches.
-			$resolvedUser = $this->backfillCaches(timesheet: $timesheet, identity: $identity);
-			if ($resolvedUser === false) {
-				$unresolvable++;
-			}
-
-			// 2. Synthesize one migration entry for legacy hours.
-			// Only when every entry was read: an incomplete read cannot prove
-			// "zero entries", and guessing would double-count the hours.
-			$hasEntries = (($entryCountByTimesheetId[$id] ?? 0) > 0);
-			if ($entriesComplete === true && $hasEntries === false && (float)($timesheet['hours'] ?? 0) > 0) {
-				if ($this->synthesizeEntry($id, $timesheet) === true) {
-					$entriesCreated++;
-				}
-			}
-
-			// 3. Recompute the aggregates through the shared service.
-			$this->aggregationService->recomputeForTimesheet($id);
-		}//end foreach
-
-		return [
-			'processed' => $processed,
-			'entriesCreated' => $entriesCreated,
-			'unresolvableUserLinks' => $unresolvable,
-		];
+		return $tally;
 	}//end migrate()
+
+	/**
+	 * Migrate one timesheet and count it: backfill its identity caches,
+	 * synthesize one migration entry for legacy hours, and recompute its
+	 * aggregates through the shared service.
+	 *
+	 * @param array<string, mixed>                                                                                     $timesheet The timesheet.
+	 * @param array{identity: TimesheetIdentityCaches, entryCounts: array<string, int>, entriesComplete: bool, tally: array<string, int>} $run       The run's caches and tally so far.
+	 *
+	 * @return array<string, int> The tally after this timesheet.
+	 *
+	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/time-entry-capture/spec.md#Requirement:-A-time-entry's-parent-timesheet-aggregates-its-entries-(REQ-TEC-004)
+	 */
+	private function migrateTimesheet(array $timesheet, array $run): array {
+		$id = $this->rowId($timesheet);
+		if ($id === '') {
+			return $run['tally'];
+		}
+
+		$run['tally']['processed']++;
+
+		// 1. Backfill the identity caches.
+		if ($this->backfillCaches(timesheet: $timesheet, identity: $run['identity']) === false) {
+			$run['tally']['unresolvableUserLinks']++;
+		}
+
+		// 2. Synthesize one migration entry for legacy hours. An incomplete
+		// entry read counts as one unseen entry: it cannot prove "zero entries".
+		$seenEntries = (($run['entryCounts'][$id] ?? 0) + (int)($run['entriesComplete'] === false));
+		if ($this->needsMigrationEntry($timesheet, $seenEntries) === true && $this->synthesizeEntry($id, $timesheet) === true) {
+			$run['tally']['entriesCreated']++;
+		}
+
+		// 3. Recompute the aggregates through the shared service.
+		$this->aggregationService->recomputeForTimesheet($id);
+		return $run['tally'];
+	}//end migrateTimesheet()
+
+	/**
+	 * Whether a timesheet carries legacy hours but no time entry yet.
+	 *
+	 * @param array<string, mixed> $timesheet  The timesheet.
+	 * @param int                  $entryCount Its time entries.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/time-entry-capture/spec.md#Requirement:-A-time-entry's-parent-timesheet-aggregates-its-entries-(REQ-TEC-004)
+	 */
+	private function needsMigrationEntry(array $timesheet, int $entryCount): bool {
+		return $entryCount <= 0 && (float)($timesheet['hours'] ?? 0) > 0;
+	}//end needsMigrationEntry()
 
 	/**
 	 * Backfill `userId` / `managerUserId` / `administrationId` on one row.
@@ -331,6 +363,42 @@ class MigrateHoursProcess implements IRepairStep {
 			return false;
 		}
 
+		$entry = $this->entryOf(timesheetId: $timesheetId, timesheet: $timesheet, startedAt: $startedAt);
+
+		// A deterministic uuid makes the save an upsert: a re-run overwrites the
+		// entry it created before instead of adding another one.
+		$uuid = $this->entryIdentity->uuidFor($timesheetId);
+
+		$this->marker->runInternal(function () use ($entry, $uuid): void {
+			$this->objects()->saveObject(
+				object: $entry,
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(
+						register: $this->settingsService->getRegisterSlug(),
+						schema: 'TimeEntry'
+					),
+					uuid: $uuid
+				),
+				_rbac: false,
+				_multitenancy: false
+			);
+		});
+
+		return true;
+	}//end synthesizeEntry()
+
+	/**
+	 * The `origin: "migration"` entry payload for a legacy timesheet.
+	 *
+	 * @param string $timesheetId The timesheet uuid.
+	 * @param array<string, mixed> $timesheet The timesheet payload.
+	 * @param int $startedAt The period's UTC start timestamp.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/time-entry-capture/spec.md#Requirement:-A-time-entry's-parent-timesheet-aggregates-its-entries-(REQ-TEC-004)
+	 */
+	private function entryOf(string $timesheetId, array $timesheet, int $startedAt): array {
 		$hours = (float)($timesheet['hours'] ?? 0);
 		$endedAt = ($startedAt + (int)round($hours * 3600));
 
@@ -362,27 +430,8 @@ class MigrateHoursProcess implements IRepairStep {
 			$entry['employeeId'] = $employeeId;
 		}
 
-		// A deterministic uuid makes the save an upsert: a re-run overwrites the
-		// entry it created before instead of adding another one.
-		$uuid = $this->entryIdentity->uuidFor($timesheetId);
-
-		$this->marker->runInternal(function () use ($entry, $uuid): void {
-			$this->objects()->saveObject(
-				object: $entry,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(
-						register: $this->settingsService->getRegisterSlug(),
-						schema: 'TimeEntry'
-					),
-					uuid: $uuid
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
-		});
-
-		return true;
-	}//end synthesizeEntry()
+		return $entry;
+	}//end entryOf()
 
 	/**
 	 * The period's first moment at 00:00 UTC — month grain (`YYYY-MM`),
@@ -393,21 +442,33 @@ class MigrateHoursProcess implements IRepairStep {
 	 *
 	 * @return int|null The UTC start timestamp, or null when unparseable.
 	 */
-	private function periodStart(string $period): ?int {
+	private function periodStart(string $period): int|null {
 		if (preg_match('/^(\d{4})-(\d{2})$/', $period, $match) === 1) {
 			$start = strtotime(sprintf('%s-%s-01T00:00:00Z', $match[1], $match[2]));
 			return ($start === false) ? null : $start;
 		}
 
 		if (preg_match('/^(\d{4})-W(\d{2})(?:-(\d))?$/', $period, $match) === 1) {
-			// strtotime understands ISO week dates; anchor to UTC midnight.
-			$day = isset($match[3]) === true ? (int)$match[3] : 1;
-			$start = strtotime(sprintf('%d-W%02d-%dT00:00:00Z', (int)$match[1], (int)$match[2], $day));
-			return ($start === false) ? null : $start;
+			return $this->isoWeekStart($match);
 		}
 
 		return null;
 	}//end periodStart()
+
+	/**
+	 * The UTC start of an ISO week period (`YYYY-Www`, optionally with `-d` for the weekday).
+	 *
+	 * @param array<int, string> $match The regex groups: year, week and the optional weekday.
+	 *
+	 * @return int|null The UTC start timestamp, or null when unparseable.
+	 */
+	private function isoWeekStart(array $match): int|null {
+		// strtotime understands ISO week dates; anchor to UTC midnight.
+		$day = isset($match[3]) === true ? (int)$match[3] : 1;
+		$start = strtotime(sprintf('%d-W%02d-%dT00:00:00Z', (int)$match[1], (int)$match[2], $day));
+
+		return ($start === false) ? null : $start;
+	}//end isoWeekStart()
 
 	/**
 	 * How many TimeEntry rows reference each timesheet.
@@ -504,7 +565,7 @@ class MigrateHoursProcess implements IRepairStep {
 				return $all;
 			}
 
-			$batch = (is_array($rows) === true) ? $rows : [];
+			$batch = (array)$rows;
 			array_push($all, ...$this->normaliseRows($batch));
 			if (count($batch) < self::LOOKUP_LIMIT) {
 				break;

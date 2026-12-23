@@ -280,6 +280,8 @@ class MigrateHoursProcessTest extends TestCase {
 		$this->assertSame('2026-05-01T00:00:00Z', $entries[0]['startedAt'], 'Month grain: first day at 00:00 UTC.');
 		$this->assertSame('project-alpha', $entries[0]['projectId'], 'Legacy allocation copied down.');
 		$this->assertSame(152.0, $entries[0]['hours']);
+		$this->assertSame(0, $entries[0]['breakMinutes'], 'A migrated entry books no break.');
+		$this->assertSame('2026-05-07T08:00:00Z', $entries[0]['endedAt'], 'The end is the start plus the legacy hours.');
 
 		// devries/bakker: fail-closed null links.
 		$this->assertNull($this->store->state->objects['Timesheet']['timesheet-devries-2026-05']['userId'] ?? null);

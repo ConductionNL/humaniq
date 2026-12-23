@@ -141,6 +141,7 @@ final class TimeEntryBillableRateTest extends TestCase {
 		self::assertNull($listener->rateStamp(['billable' => true, 'projectId' => 'p-free']), 'A project without a rate stamps none.');
 		self::assertNull($listener->rateStamp(['billable' => true, 'projectId' => 'p-missing']));
 		self::assertNull($listener->rateStamp(['billable' => true, 'projectId' => 'p-95', 'hourlyRate' => 12000]), 'A rate already on the booking stands.');
+		self::assertSame(['hourlyRate' => 9500], $listener->rateStamp(['billable' => true, 'projectId' => 'p-95', 'hourlyRate' => '']), 'An empty rate counts as none.');
 	}//end testABillableBookingTakesTheProjectsRate()
 
 	/**

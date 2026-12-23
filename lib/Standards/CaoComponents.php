@@ -167,16 +167,48 @@ final class CaoComponents {
 	 */
 	private static function normaliseWindow(mixed $raw): array {
 		$raw = (array)$raw;
-		$days = (is_array($raw['days'] ?? null) === true ? array_values(array_map(static fn (mixed $day): string => strtolower((string)$day), $raw['days'])) : null);
-		$time = static fn (mixed $value): ?string => ((is_string($value) === true && preg_match('/^([01]\d|2[0-4]):[0-5]\d$/', $value) === 1) ? $value : null);
 
 		return [
 			'label' => (isset($raw['label']) === true ? (string)$raw['label'] : null),
-			'days' => $days,
-			'from' => $time($raw['from'] ?? null),
-			'to' => $time($raw['to'] ?? null),
+			'days' => self::windowDays(days: ($raw['days'] ?? null)),
+			'from' => self::windowTime(value: ($raw['from'] ?? null)),
+			'to' => self::windowTime(value: ($raw['to'] ?? null)),
 			'pct' => (float)($raw['pct'] ?? 0),
 		];
 	}//end normaliseWindow()
+
+	/**
+	 * The weekday names of a window, lower-cased; null when not transcribed.
+	 *
+	 * @param mixed $days The days as written.
+	 *
+	 * @return list<string>|null
+	 *
+	 * @spec openspec/specs/payroll-cao-components/spec.md#REQ-CCP-001
+	 */
+	private static function windowDays(mixed $days): array|null {
+		if (is_array($days) === false) {
+			return null;
+		}
+
+		return array_values(array_map(static fn (mixed $day): string => strtolower((string)$day), $days));
+	}//end windowDays()
+
+	/**
+	 * A window time as HH:MM (up to 24:00); null when absent or malformed.
+	 *
+	 * @param mixed $value The time as written.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/specs/payroll-cao-components/spec.md#REQ-CCP-001
+	 */
+	private static function windowTime(mixed $value): string|null {
+		if (is_string($value) === true && preg_match('/^([01]\d|2[0-4]):[0-5]\d$/', $value) === 1) {
+			return $value;
+		}
+
+		return null;
+	}//end windowTime()
 
 }//end class

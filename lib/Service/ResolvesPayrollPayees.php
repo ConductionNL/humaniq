@@ -1,0 +1,81 @@
+<?php
+
+/**
+ * Employee lookup and payee naming for a payroll run's net-pay batch.
+ *
+ * Kept in a trait so the owning class stays under the class-size limits.
+ *
+ * @category Service
+ * @package  OCA\Humaniq\Service
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * @link https://conduction.nl
+ *
+ * @spec openspec/specs/payroll-sepa-netpay-shillinq/spec.md
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Humaniq\Service;
+
+/**
+ * Employee lookup and payee naming for a payroll run's net-pay batch.
+ *
+ * @spec openspec/specs/payroll-sepa-netpay-shillinq/spec.md
+ */
+trait ResolvesPayrollPayees {
+
+	/**
+	 * Build the Employee resolution indexes -- by object id, by slug, and by
+	 * employeeNumber -- covering both seed conventions (design.md Context).
+	 *
+	 * @return array{0: array<string, array<string, mixed>>, 1: array<string, array<string, mixed>>, 2: array<string, array<string, mixed>>}
+	 */
+	private function employeeIndex(): array {
+		try {
+			$rows = $this->objectService()->setRegister($this->register())->setSchema('Employee')->findAll(['limit' => 10000]);
+		} catch (\Throwable $e) {
+			$this->logger->warning('PayrollNetPayService: kon Employee niet laden: ' . $e->getMessage());
+			return [[], [], []];
+		}
+
+		$byId = [];
+		$bySlug = [];
+		$byNumber = [];
+		foreach ($this->normaliseRows($rows) as $employee) {
+			$id = $this->idOf($employee);
+			if ($id !== '') {
+				$byId[$id] = $employee;
+			}
+
+			$slug = $this->slugOf($employee);
+			if ($slug !== '') {
+				$bySlug[$slug] = $employee;
+			}
+
+			$number = trim((string)($employee['employeeNumber'] ?? ''));
+			if ($number !== '') {
+				$byNumber[$number] = $employee;
+			}
+		}
+
+		return [$byId, $bySlug, $byNumber];
+	}//end employeeIndex()
+
+	/**
+	 * The slug of a row (entity or array), read from `@self.slug`.
+	 *
+	 * @param array<string, mixed> $row The row.
+	 *
+	 * @return string
+	 */
+	private function slugOf(array $row): string {
+		return (string)($row['@self']['slug'] ?? $row['slug'] ?? '');
+	}//end slugOf()
+}//end trait

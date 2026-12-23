@@ -127,35 +127,49 @@ final class NlDossierRetentionChecks implements CheckProvider, ProvidesTables {
 			$tables[$schema] = ['nl-bewaartermijn-verstreken' => $ceilingTable];
 		}
 
-		$tables['Employee'] = [
-			'nl-bewaartermijn-verstreken' => [
-				'derive' => static fn (array $object): array => [
-					'identityDocumentHeldPast' => self::heldPastCeiling($object, 'identityDocumentVerified', 'identityDocumentRetainedUntil'),
-					'verklaringHeldPast' => self::heldPastCeiling($object, 'loonheffingenVerklaringOnFile', 'loonheffingenVerklaringRetainedUntil'),
-				],
-				'table' => self::satisfiedTable(
-					[['name' => 'identityDocumentHeldPast', 'type' => 'boolean'], ['name' => 'verklaringHeldPast', 'type' => 'boolean']],
-					[
-						['id' => 'identity-document-past-ceiling', 'inputEntries' => ['true', '-'], 'outputEntries' => [false]],
-						['id' => 'verklaring-past-ceiling', 'inputEntries' => ['-', 'true'], 'outputEntries' => [false]],
-					]
-				),
-			],
-		];
+		$tables['Employee'] = ['nl-bewaartermijn-verstreken' => self::employeeTable()];
 
-		$tables['EmployeeRelationsCase'] = [
-			'nl-bewaartermijn-verstreken' => [
-				'derive' => static fn (array $object): ?array => self::relationsCaseInputs($object),
-				'table' => self::satisfiedTable(
-					[['name' => 'closed', 'type' => 'boolean'], ['name' => 'retentionPassed', 'type' => 'boolean']],
-					[['id' => 'closed-case-past-retention', 'inputEntries' => ['true', 'true'], 'outputEntries' => [false]]]
-				),
-			],
-		];
+		$tables['EmployeeRelationsCase'] = ['nl-bewaartermijn-verstreken' => self::relationsCaseTable()];
 
 		return $tables;
 
 	}//end tables()
+
+	/**
+	 * The retention-ceiling table of the Employee schema.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function employeeTable(): array {
+		return [
+			'derive' => static fn (array $object): array => [
+				'identityDocumentHeldPast' => self::heldPastCeiling($object, 'identityDocumentVerified', 'identityDocumentRetainedUntil'),
+				'verklaringHeldPast' => self::heldPastCeiling($object, 'loonheffingenVerklaringOnFile', 'loonheffingenVerklaringRetainedUntil'),
+			],
+			'table' => self::satisfiedTable(
+				[['name' => 'identityDocumentHeldPast', 'type' => 'boolean'], ['name' => 'verklaringHeldPast', 'type' => 'boolean']],
+				[
+					['id' => 'identity-document-past-ceiling', 'inputEntries' => ['true', '-'], 'outputEntries' => [false]],
+					['id' => 'verklaring-past-ceiling', 'inputEntries' => ['-', 'true'], 'outputEntries' => [false]],
+				]
+			),
+		];
+	}//end employeeTable()
+
+	/**
+	 * The retention table of an employee relations case.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function relationsCaseTable(): array {
+		return [
+			'derive' => static fn (array $object): ?array => self::relationsCaseInputs($object),
+			'table' => self::satisfiedTable(
+				[['name' => 'closed', 'type' => 'boolean'], ['name' => 'retentionPassed', 'type' => 'boolean']],
+				[['id' => 'closed-case-past-retention', 'inputEntries' => ['true', 'true'], 'outputEntries' => [false]]]
+			),
+		];
+	}//end relationsCaseTable()
 
 	/**
 	 * {@inheritDoc}

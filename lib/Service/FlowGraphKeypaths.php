@@ -246,18 +246,34 @@ class FlowGraphKeypaths {
 				continue;
 			}
 
-			foreach ($node['exits'] as $exitIndex => $exit) {
-				if (is_array($exit) === false || isset($exit['condition']) === false) {
-					continue;
-				}
-
-				$nodes[$nodeIndex]['exits'][$exitIndex]['condition'] = $this->rewriteLogicVars($exit['condition'], $map);
-			}
+			$nodes[$nodeIndex]['exits'] = $this->rewriteExits(exits: $node['exits'], map: $map);
 		}
 
 		return $nodes;
 
 	}//end rewriteVarPaths()
+
+	/**
+	 * Rewrite the `{"var": ...}` paths in the conditions of one node's exits;
+	 * exits without a condition pass through unchanged.
+	 *
+	 * @param array<int|string, mixed> $exits The node's exits.
+	 * @param callable(string): string $map Old path in, new path out.
+	 *
+	 * @return array<int|string, mixed> The rewritten exits.
+	 *
+	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-007
+	 */
+	private function rewriteExits(array $exits, callable $map): array {
+		foreach ($exits as $exitIndex => $exit) {
+			if (is_array($exit) === true && isset($exit['condition']) === true) {
+				$exits[$exitIndex]['condition'] = $this->rewriteLogicVars($exit['condition'], $map);
+			}
+		}
+
+		return $exits;
+
+	}//end rewriteExits()
 
 	/**
 	 * Rewrite the `var` keypaths inside one JSONLogic expression.

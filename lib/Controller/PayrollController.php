@@ -174,7 +174,7 @@ class PayrollController extends Controller {
 	 * @spec openspec/specs/humaniq-roles-and-field-access/spec.md#REQ-RFA-001
 	 */
 	#[NoAdminRequired]
-	public function calculate(?string $runId = null): JSONResponse {
+	public function calculate(string|null $runId = null): JSONResponse {
 		if ($this->isPayrollStaff() === false) {
 			return new JSONResponse(['error' => 'Alleen de salarisadministratie en beheerders mogen een loonrun berekenen.'], Http::STATUS_FORBIDDEN);
 		}
@@ -438,17 +438,8 @@ class PayrollController extends Controller {
 		// exactly this one new caller).
 		$met = NlDgaChecks::meetsGebruikelijkloonNorm($employee);
 
-		$grossMonthly = ($employee['grossMonthlySalary'] ?? null);
-		$grossAnnualCents = is_numeric($grossMonthly) === true ? (int)round(((float)$grossMonthly) * 12 * 100) : 0;
-
-		// The SAME loaded-tables gebruikelijkloon norm the predicate reads —
-		// the ONE new call site of TaxTables::gebruikelijkloon() (this
-		// self-service wrapper), for display alongside the verdict.
-		$jaarnormCents = 0;
-		$ids = TaxTables::availableIds();
-		if ($ids !== []) {
-			$jaarnormCents = TaxTables::load(max($ids))->gebruikelijkloon()['jaarnormCents'];
-		}
+		$grossAnnualCents = self::grossAnnualCents($employee);
+		$jaarnormCents = self::jaarnormCents();
 
 		$justification = trim((string)($employee['gebruikelijkloonJustification'] ?? ''));
 
@@ -463,6 +454,30 @@ class PayrollController extends Controller {
 		);
 
 	}//end dgaStatus()
+
+	/**
+	 * The employee's gross annual salary in cents, 0 when no monthly salary is on record.
+	 *
+	 * @param array<string, mixed> $employee The Employee.
+	 *
+	 * @return int
+	 */
+	private static function grossAnnualCents(array $employee): int {
+		$grossMonthly = ($employee['grossMonthlySalary'] ?? null);
+		return (is_numeric($grossMonthly) === true ? (int)round(((float)$grossMonthly) * 12 * 100) : 0);
+	}//end grossAnnualCents()
+
+	/**
+	 * The gebruikelijkloon year norm of the newest loaded tax tables, 0 when none are loaded.
+	 *
+	 * This is the same norm the DGA predicate reads, shown next to the verdict.
+	 *
+	 * @return int Cents.
+	 */
+	private static function jaarnormCents(): int {
+		$ids = TaxTables::availableIds();
+		return ($ids === []) ? 0 : TaxTables::load(max($ids))->gebruikelijkloon()['jaarnormCents'];
+	}//end jaarnormCents()
 
 	/**
 	 * Resolve the caller's OWN `Employee` record by matching
@@ -480,7 +495,7 @@ class PayrollController extends Controller {
 	 *
 	 * @spec openspec/specs/single-person-modes/spec.md#REQ-SPM-006
 	 */
-	private function resolveOwnEmployee(string $userId): ?array {
+	private function resolveOwnEmployee(string $userId): array|null {
 		try {
 			$rows = $this->objectService()
 				->setRegister($this->settingsService->getRegisterSlug())
@@ -518,7 +533,7 @@ class PayrollController extends Controller {
 	 * @spec openspec/specs/retro-adjustments/spec.md#REQ-RETRO-007
 	 */
 	#[NoAdminRequired]
-	public function adjust(?string $adjustmentId = null): JSONResponse {
+	public function adjust(string|null $adjustmentId = null): JSONResponse {
 		$adjustmentId = trim((string)$adjustmentId);
 		if ($adjustmentId === '') {
 			return new JSONResponse(['error' => 'adjustmentId is verplicht.'], Http::STATUS_BAD_REQUEST);
@@ -601,7 +616,7 @@ class PayrollController extends Controller {
 	 * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-005
 	 */
 	#[NoAdminRequired]
-	public function wkrAssess(?string $assessmentId = null): JSONResponse {
+	public function wkrAssess(string|null $assessmentId = null): JSONResponse {
 		if ($this->isPayrollStaff() === false) {
 			return new JSONResponse(['error' => 'Alleen de salarisadministratie en beheerders mogen WKR-beoordelingen (her)berekenen.'], Http::STATUS_FORBIDDEN);
 		}

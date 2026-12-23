@@ -85,23 +85,43 @@ final class NlOpeningBalanceChecks implements CheckProvider, ProvidesTables {
 	public static function tables(): array {
 		return [
 			'Payslip' => [
-				'nl-openingsbalans-overlap' => [
-					'derive' => static fn (array $payslip, array $context): ?array => self::overlapInputs(payslip: $payslip, context: $context),
-					'table' => self::satisfiedTable(
-						[['name' => 'startsAfterPrevious', 'type' => 'boolean']],
-						[['id' => 'period-already-paid', 'inputEntries' => ['false'], 'outputEntries' => [false]]]
-					),
-				],
-				'nl-openingsbalans-ontbreekt' => [
-					'derive' => static fn (array $payslip, array $context): ?array => self::missingBalanceInputs(payslip: $payslip, context: $context),
-					'table' => self::satisfiedTable(
-						[['name' => 'firstOfYear', 'type' => 'boolean'], ['name' => 'yearStart', 'type' => 'boolean'], ['name' => 'hasBalance', 'type' => 'boolean']],
-						[['id' => 'mid-year-start-without-balance', 'inputEntries' => ['true', 'false', 'false'], 'outputEntries' => [false]]]
-					),
-				],
+				'nl-openingsbalans-overlap' => self::nlOpeningsbalansOverlapRule(),
+				'nl-openingsbalans-ontbreekt' => self::nlOpeningsbalansOntbreektRule(),
 			],
 		];
 	}//end tables()
+
+	/**
+	 * The nl-openingsbalans-overlap rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlOpeningsbalansOverlapRule(): array {
+		return [
+			'derive' => static fn (array $payslip, array $context): ?array => self::overlapInputs(payslip: $payslip, context: $context),
+			'table' => self::satisfiedTable(
+				[['name' => 'startsAfterPrevious', 'type' => 'boolean']],
+				[['id' => 'period-already-paid', 'inputEntries' => ['false'], 'outputEntries' => [false]]]
+			),
+		];
+
+	}//end nlOpeningsbalansOverlapRule()
+
+	/**
+	 * The nl-openingsbalans-ontbreekt rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlOpeningsbalansOntbreektRule(): array {
+		return [
+			'derive' => static fn (array $payslip, array $context): ?array => self::missingBalanceInputs(payslip: $payslip, context: $context),
+			'table' => self::satisfiedTable(
+				[['name' => 'firstOfYear', 'type' => 'boolean'], ['name' => 'yearStart', 'type' => 'boolean'], ['name' => 'hasBalance', 'type' => 'boolean']],
+				[['id' => 'mid-year-start-without-balance', 'inputEntries' => ['true', 'false', 'false'], 'outputEntries' => [false]]]
+			),
+		];
+
+	}//end nlOpeningsbalansOntbreektRule()
 
 	/**
 	 * {@inheritDoc}

@@ -128,7 +128,26 @@ class MigrationEntryCleanupService {
 	public function run(bool $dryRun = true): array {
 		$plan = $this->plan($this->loadEntries());
 
-		$report = [
+		$report = $this->dryRunReport($plan);
+
+		$this->refuseDatedRemovals($plan['removals']);
+
+		if ($dryRun === true) {
+			return $report;
+		}
+
+		return $this->removeSurplus($plan, $report);
+	}//end run()
+
+	/**
+	 * Build the report of what a run found, before anything is removed.
+	 *
+	 * @param array<string, mixed> $plan The plan from plan().
+	 *
+	 * @return array<string, mixed> The report with zero removed and failed.
+	 */
+	private function dryRunReport(array $plan): array {
+		return [
 			'timesheets' => count($plan['byTimesheet']),
 			'migrationEntries' => $plan['migrationEntries'],
 			'aggregates' => $plan['aggregates'],
@@ -143,13 +162,17 @@ class MigrationEntryCleanupService {
 				'notAggregate' => array_slice($plan['notAggregate'], 0, self::SAMPLE_SIZE),
 			],
 		];
+	}//end dryRunReport()
 
-		$this->refuseDatedRemovals($plan['removals']);
-
-		if ($dryRun === true) {
-			return $report;
-		}
-
+	/**
+	 * Delete the duplicate and shadowed rows and recompute the touched timesheets.
+	 *
+	 * @param array<string, mixed> $plan The plan from plan().
+	 * @param array<string, mixed> $report The dry-run report to complete.
+	 *
+	 * @return array<string, mixed> The report with removed and failed counts.
+	 */
+	private function removeSurplus(array $plan, array $report): array {
 		$touched = [];
 		foreach (array_merge($plan['duplicates'], $plan['shadowed']) as $uuid => $timesheetId) {
 			try {
@@ -170,7 +193,7 @@ class MigrationEntryCleanupService {
 		}
 
 		return $report;
-	}//end run()
+	}//end removeSurplus()
 
 	/**
 	 * Whether a migration row is one of the repair step's aggregate rows.
@@ -196,6 +219,17 @@ class MigrationEntryCleanupService {
 			return false;
 		}
 
+		return $this->spanMatchesHours($row);
+	}//end isAggregate()
+
+	/**
+	 * Whether a row's start-to-end span equals its hours, within rounding.
+	 *
+	 * @param array<string, mixed> $row The migration row.
+	 *
+	 * @return bool True when the span is the stored hours.
+	 */
+	private function spanMatchesHours(array $row): bool {
 		$startedAt = strtotime((string)($row['startedAt'] ?? ''));
 		$endedAt = strtotime((string)($row['endedAt'] ?? ''));
 		if ($startedAt === false || $endedAt === false) {
@@ -205,7 +239,7 @@ class MigrationEntryCleanupService {
 		// The repair step wrote endedAt = startedAt + round(hours * 3600); the
 		// stored hours are rounded to two decimals, so allow that rounding.
 		return abs(($endedAt - $startedAt) - ((float)($row['hours'] ?? 0) * 3600)) <= 18;
-	}//end isAggregate()
+	}//end spanMatchesHours()
 
 	/**
 	 * Whether a row is booked to a day.
@@ -300,21 +334,32 @@ class MigrationEntryCleanupService {
 				$found['hasDated'][$timesheetId] = true;
 			}
 
-			if ((string)($entry['origin'] ?? '') !== MigrationEntryIdentity::ORIGIN) {
-				continue;
+			if ((string)($entry['origin'] ?? '') === MigrationEntryIdentity::ORIGIN) {
+				$this->tallyMigrationEntry(found: $found, timesheetId: $timesheetId, entry: $entry);
 			}
-
-			$found['migrationEntries']++;
-			if ($this->isAggregate($timesheetId, $entry) === true) {
-				$found['aggregates'][$timesheetId][] = $entry;
-				continue;
-			}
-
-			$found['notAggregate'][] = $this->uuidOf($entry);
 		}
 
 		return $found;
 	}//end classify()
+
+	/**
+	 * Count a migration entry and file it as an aggregate or as not one.
+	 *
+	 * @param array<string, mixed> $found       The sorted rows so far.
+	 * @param string               $timesheetId The parent timesheet.
+	 * @param array<string, mixed> $entry       The migration entry.
+	 *
+	 * @return void
+	 */
+	private function tallyMigrationEntry(array &$found, string $timesheetId, array $entry): void {
+		$found['migrationEntries']++;
+		if ($this->isAggregate($timesheetId, $entry) === true) {
+			$found['aggregates'][$timesheetId][] = $entry;
+			return;
+		}
+
+		$found['notAggregate'][] = $this->uuidOf($entry);
+	}//end tallyMigrationEntry()
 
 	/**
 	 * The uuid of the one migration entry a timesheet keeps: the

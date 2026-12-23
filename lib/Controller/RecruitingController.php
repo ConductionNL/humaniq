@@ -125,16 +125,7 @@ class RecruitingController extends Controller {
 	public static function averages(array $evaluations): array {
 		$sums = [];
 		foreach ($evaluations as $evaluation) {
-			foreach ((array)($evaluation['scores'] ?? []) as $score) {
-				$criterion = trim((string)($score['criterion'] ?? ''));
-				if ($criterion === '' || is_numeric($score['score'] ?? null) === false) {
-					continue;
-				}
-
-				$sums[$criterion] = ($sums[$criterion] ?? ['total' => 0, 'count' => 0]);
-				$sums[$criterion]['total'] += (int)$score['score'];
-				$sums[$criterion]['count']++;
-			}
+			$sums = self::addScores(sums: $sums, scores: (array)($evaluation['scores'] ?? []));
 		}
 
 		$out = [];
@@ -144,6 +135,32 @@ class RecruitingController extends Controller {
 
 		return $out;
 	}//end averages()
+
+	/**
+	 * Add one evaluation's numeric scores to the running total and count per
+	 * criterion; scores without a criterion or a number are skipped.
+	 *
+	 * @param array<string, array{total: int, count: int}> $sums   The running sums.
+	 * @param array<int|string, mixed>                     $scores The evaluation's scores.
+	 *
+	 * @return array<string, array{total: int, count: int}>
+	 *
+	 * @spec openspec/specs/candidate-assessment/spec.md#REQ-CAS-001
+	 */
+	private static function addScores(array $sums, array $scores): array {
+		foreach ($scores as $score) {
+			$criterion = trim((string)($score['criterion'] ?? ''));
+			if ($criterion === '' || is_numeric($score['score'] ?? null) === false) {
+				continue;
+			}
+
+			$sums[$criterion] = ($sums[$criterion] ?? ['total' => 0, 'count' => 0]);
+			$sums[$criterion]['total'] += (int)$score['score'];
+			$sums[$criterion]['count']++;
+		}
+
+		return $sums;
+	}//end addScores()
 
 	/**
 	 * Whether the caller is HR or an administrator.

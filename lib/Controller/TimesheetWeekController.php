@@ -78,7 +78,7 @@ class TimesheetWeekController extends Controller {
 	 * @spec openspec/specs/time-activities/spec.md#requirement-leave-and-sickness-shall-show-on-the-weekly-timesheet-from-their-own-records-req-tac-002
 	 */
 	#[NoAdminRequired]
-	public function week(?string $id = null): JSONResponse {
+	public function week(string|null $id = null): JSONResponse {
 		$user = $this->userSession->getUser();
 		if ($user === null || trim((string)$user->getUID()) === '') {
 			return new JSONResponse(['error' => 'Log in om de urenstaat te bekijken.'], Http::STATUS_UNAUTHORIZED);
@@ -90,7 +90,7 @@ class TimesheetWeekController extends Controller {
 		}
 
 		try {
-			$view = ($this->callerMayRead(id: $id) === true) ? $this->weeks->weekFor($id) : null;
+			$view = $this->viewIfReadable(id: $id);
 		} catch (\Throwable $e) {
 			$this->logger->error('TimesheetWeekController: the week view could not be composed.', ['exceptionClass' => $e::class]);
 
@@ -103,6 +103,17 @@ class TimesheetWeekController extends Controller {
 
 		return new JSONResponse($view);
 	}//end week()
+
+	/**
+	 * The week view when the caller may read the timesheet, null otherwise.
+	 *
+	 * @param string $id The timesheet uuid.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function viewIfReadable(string $id): ?array {
+		return ($this->callerMayRead(id: $id) === true) ? $this->weeks->weekFor($id) : null;
+	}//end viewIfReadable()
 
 	/**
 	 * Whether the caller's own access rules return this timesheet.

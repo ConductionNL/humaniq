@@ -75,13 +75,8 @@ class ExpenseVatController extends Controller {
 			return new JSONResponse(['message' => 'Unauthorized'], Http::STATUS_UNAUTHORIZED);
 		}
 
-		$period = trim((string)$this->request->getParam('period', ''));
-		if ($period === '') {
-			$period = (new DateTimeImmutable('first day of last month'))->format('Y-m');
-		}
-
 		try {
-			$overview = $this->vat->overview(userId: $userId, period: $period);
+			$overview = $this->vat->overview(userId: $userId, period: $this->requestedMonth());
 		} catch (InvalidArgumentException $e) {
 			return new JSONResponse(['message' => 'Invalid period'], Http::STATUS_BAD_REQUEST);
 		} catch (\Throwable $e) {
@@ -95,4 +90,18 @@ class ExpenseVatController extends Controller {
 
 		return new JSONResponse($overview);
 	}//end overview()
+
+	/**
+	 * The month the request names, or the previous month.
+	 *
+	 * @return string The month as `Y-m` (or whatever the caller sent, validated by the read).
+	 */
+	private function requestedMonth(): string {
+		$period = trim((string)$this->request->getParam('period', ''));
+		if ($period === '') {
+			return (new DateTimeImmutable('first day of last month'))->format('Y-m');
+		}
+
+		return $period;
+	}//end requestedMonth()
 }//end class

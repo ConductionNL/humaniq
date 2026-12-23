@@ -74,13 +74,8 @@ class TimeEntryRateListener implements IEventListener {
 			return;
 		}
 
-		$creating = ($event instanceof \OCA\OpenRegister\Event\ObjectCreatingEvent);
-		if ($creating === false && ($event instanceof \OCA\OpenRegister\Event\ObjectUpdatingEvent) === false) {
-			return;
-		}
-
-		$entity = ($creating === true) ? $event->getObject() : $event->getNewObject();
-		if (strtolower($this->gateway->resolveSchemaSlug((string)$entity->getSchema())) !== TimeEntryStampListener::TIMEENTRY_SLUG) {
+		$entity = $this->timeEntryOf(event: $event);
+		if ($entity === null) {
 			return;
 		}
 
@@ -90,6 +85,27 @@ class TimeEntryRateListener implements IEventListener {
 			$event->setModifiedData(array_merge($stamped, $stamp));
 		}
 	}//end handle()
+
+	/**
+	 * The time entry a create or update is about to save, or null for anything else.
+	 *
+	 * @param Event $event The dispatched event.
+	 *
+	 * @return object|null The entry's ObjectEntity.
+	 */
+	private function timeEntryOf(Event $event): ?object {
+		$creating = ($event instanceof \OCA\OpenRegister\Event\ObjectCreatingEvent);
+		if ($creating === false && ($event instanceof \OCA\OpenRegister\Event\ObjectUpdatingEvent) === false) {
+			return null;
+		}
+
+		$entity = ($creating === true) ? $event->getObject() : $event->getNewObject();
+		if (strtolower($this->gateway->resolveSchemaSlug((string)$entity->getSchema())) !== TimeEntryStampListener::TIMEENTRY_SLUG) {
+			return null;
+		}
+
+		return $entity;
+	}//end timeEntryOf()
 
 	/**
 	 * The `hourlyRate` change for the entry as it will be saved, or null for none.
@@ -106,6 +122,19 @@ class TimeEntryRateListener implements IEventListener {
 			return ($rate === null) ? null : ['hourlyRate' => null];
 		}
 
+		return $this->billableStamp(entry: $entry, rate: $rate);
+	}//end rateStamp()
+
+	/**
+	 * The stamp of a billable entry: nothing when it already has a rate,
+	 * else the project's rate when there is one.
+	 *
+	 * @param array<string, mixed> $entry The TimeEntry.
+	 * @param mixed                $rate  The rate the entry carries.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function billableStamp(array $entry, mixed $rate): ?array {
 		if ($rate !== null && $rate !== '') {
 			return null;
 		}
@@ -113,5 +142,5 @@ class TimeEntryRateListener implements IEventListener {
 		$cents = $this->rates->rateCents(projectId: (string)($entry['projectId'] ?? ''));
 
 		return ($cents === null) ? null : ['hourlyRate' => $cents];
-	}//end rateStamp()
+	}//end billableStamp()
 }//end class

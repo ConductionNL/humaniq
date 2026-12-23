@@ -49,13 +49,7 @@ class UnitMembership {
 	 * @spec openspec/specs/department-figures/spec.md#REQ-DPF-001
 	 */
 	public function subtree(string $unitId, array $units): array {
-		$children = [];
-		foreach ($units as $unit) {
-			$parent = trim((string)($unit['parentUnitId'] ?? ''));
-			if ($parent !== '') {
-				$children[$parent][] = $this->rowId($unit);
-			}
-		}
+		$children = $this->childrenByParent(units: $units);
 
 		$found = [];
 		$queue = [$unitId];
@@ -71,6 +65,27 @@ class UnitMembership {
 
 		return $found;
 	}//end subtree()
+
+	/**
+	 * The ids of every unit's direct children, keyed by the parent id.
+	 *
+	 * @param list<array<string, mixed>> $units OrgUnit records.
+	 *
+	 * @return array<string, list<string>>
+	 *
+	 * @spec openspec/specs/department-figures/spec.md#REQ-DPF-001
+	 */
+	private function childrenByParent(array $units): array {
+		$children = [];
+		foreach ($units as $unit) {
+			$parent = trim((string)($unit['parentUnitId'] ?? ''));
+			if ($parent !== '') {
+				$children[$parent][] = $this->rowId($unit);
+			}
+		}
+
+		return $children;
+	}//end childrenByParent()
 
 	/**
 	 * Per employee, the share of the window's days they were placed in one
@@ -135,12 +150,7 @@ class UnitMembership {
 			return [];
 		}
 
-		$employeeIds = [];
-		foreach ($employees as $employee) {
-			if (trim((string)($employee['nextcloudUserId'] ?? '')) === $userId) {
-				$employeeIds[] = $this->rowId($employee);
-			}
-		}
+		$employeeIds = $this->employeeIdsOf(userId: $userId, employees: $employees);
 
 		$managed = [];
 		foreach ($units as $unit) {
@@ -152,6 +162,27 @@ class UnitMembership {
 
 		return $managed;
 	}//end managedUnitIds()
+
+	/**
+	 * The ids of the employee records linked to this Nextcloud user.
+	 *
+	 * @param string                     $userId    The Nextcloud user id.
+	 * @param list<array<string, mixed>> $employees Employee records.
+	 *
+	 * @return list<string>
+	 *
+	 * @spec openspec/specs/department-figures/spec.md#REQ-DPF-002
+	 */
+	private function employeeIdsOf(string $userId, array $employees): array {
+		$employeeIds = [];
+		foreach ($employees as $employee) {
+			if (trim((string)($employee['nextcloudUserId'] ?? '')) === $userId) {
+				$employeeIds[] = $this->rowId($employee);
+			}
+		}
+
+		return $employeeIds;
+	}//end employeeIdsOf()
 
 	/**
 	 * The id of a register row, whichever of the usual places it sits in.
@@ -185,8 +216,7 @@ class UnitMembership {
 		foreach ($rowsBySchema as $schema => $rows) {
 			$out[$schema] = [];
 			foreach ($rows as $row) {
-				$employeeId = ($schema === 'Employee') ? $this->rowId($row) : ($row['employeeId'] ?? null);
-				if ($employeeId === null || isset($shares[trim((string)$employeeId)]) === true) {
+				if ($this->shared(employeeId: $this->employeeIdOf(schema: (string)$schema, row: $row), shares: $shares) === true) {
 					$out[$schema][] = $row;
 				}
 			}
@@ -194,6 +224,30 @@ class UnitMembership {
 
 		return $out;
 	}//end restrict()
+
+	/**
+	 * The employee a row belongs to: an Employee row's own id, else its employeeId.
+	 *
+	 * @param string               $schema The schema slug.
+	 * @param array<string, mixed> $row    The row.
+	 *
+	 * @return mixed
+	 */
+	private function employeeIdOf(string $schema, array $row): mixed {
+		return ($schema === 'Employee') ? $this->rowId($row) : ($row['employeeId'] ?? null);
+	}//end employeeIdOf()
+
+	/**
+	 * Whether a row stays: it belongs to no employee, or to one the caller shares.
+	 *
+	 * @param mixed                $employeeId The row's employee, or null.
+	 * @param array<string, float> $shares     The shared employee ids as keys.
+	 *
+	 * @return bool
+	 */
+	private function shared(mixed $employeeId, array $shares): bool {
+		return $employeeId === null || isset($shares[trim((string)$employeeId)]) === true;
+	}//end shared()
 
 	/**
 	 * The whole days from the first to the last day.

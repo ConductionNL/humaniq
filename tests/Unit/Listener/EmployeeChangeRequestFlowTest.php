@@ -371,6 +371,28 @@ class EmployeeChangeRequestFlowTest extends TestCase {
 	}//end testAStaleRequestIsNotApplied()
 
 	/**
+	 * A request that failed to apply is not applied again, even when its values match later.
+	 *
+	 * @return void
+	 */
+	public function testAFailedRequestIsNotAppliedAgain(): void {
+		$this->uid = 'a.visser';
+		$this->create('req-bank', ['changeKind' => 'bankrekening', 'iban' => 'NL02RABO0123456789']);
+		$this->store->seed('Employee', self::EMPLOYEE, array_merge($this->employee(), ['iban' => 'NL44INGB0001234567']));
+
+		$this->uid = 'hr.user';
+		$this->update('req-bank', ['status' => 'goedgekeurd']);
+		$this->store->seed('Employee', self::EMPLOYEE, array_merge($this->employee(), ['iban' => 'NL91ABNA0417164300']));
+
+		$failed = $this->request('req-bank');
+		$saves = count($this->store->state->saves);
+		$this->requests->handle(new ObjectUpdatedEvent($this->entity('req-bank', $failed), $this->entity('req-bank', $failed)));
+
+		self::assertCount($saves, $this->store->state->saves, 'A failed request needs a new request, not a retry.');
+		self::assertSame('NL91ABNA0417164300', $this->employee()['iban']);
+	}//end testAFailedRequestIsNotAppliedAgain()
+
+	/**
 	 * A rejection needs a reason and writes nothing to the employee.
 	 *
 	 * @return void

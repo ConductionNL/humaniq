@@ -115,6 +115,23 @@ class TravelController extends Controller {
 			return new JSONResponse(['message' => $e->getMessage()], Http::STATUS_CONFLICT);
 		}
 
+		$this->storeDistance(arrangementId: $arrangementId, arrangement: $arrangement, route: $route);
+
+		// Read back what was stored, so the answer carries the allowance the
+		// save recalculated rather than the three fields sent.
+		return new JSONResponse(($this->gateway->findObjectData($arrangementId, 'CommuteArrangement') ?? []));
+	}//end routeDistance()
+
+	/**
+	 * Save the route planner's distance on the stored arrangement.
+	 *
+	 * @param string               $arrangementId The CommuteArrangement id.
+	 * @param array<string, mixed> $arrangement   The arrangement as read for the caller.
+	 * @param array<string, mixed> $route         The route planner's answer (distanceKm, provider).
+	 *
+	 * @return void
+	 */
+	private function storeDistance(string $arrangementId, array $arrangement, array $route): void {
 		// OpenRegister's save replaces the object and nulls every property
 		// the payload leaves out, so the distance goes on top of the stored
 		// arrangement (read unstripped) instead of on its own.
@@ -125,11 +142,7 @@ class TravelController extends Controller {
 			'CommuteArrangement',
 			$arrangementId
 		);
-
-		// Read back what was stored, so the answer carries the allowance the
-		// save recalculated rather than the three fields sent.
-		return new JSONResponse(($this->gateway->findObjectData($arrangementId, 'CommuteArrangement') ?? []));
-	}//end routeDistance()
+	}//end storeDistance()
 
 	/**
 	 * Compile the mobility report of an administration for a year.
@@ -154,12 +167,25 @@ class TravelController extends Controller {
 			return new JSONResponse(['message' => 'Alleen HR van deze administratie of een beheerder kan het mobiliteitsrapport opstellen.'], Http::STATUS_FORBIDDEN);
 		}
 
+		return new JSONResponse($this->reports->compile($administrationId, self::reportYear(year: $year), $uid));
+	}//end wpmReport()
+
+	/**
+	 * The requested report year, or the current year when it is out of range.
+	 *
+	 * @param int $year The requested year.
+	 *
+	 * @return int
+	 *
+	 * @spec openspec/specs/expenses-travel-calculation/spec.md#REQ-TRV-004
+	 */
+	private static function reportYear(int $year): int {
 		if ($year < 2000 || $year > 2100) {
-			$year = (int)gmdate('Y');
+			return (int)gmdate('Y');
 		}
 
-		return new JSONResponse($this->reports->compile($administrationId, $year, $uid));
-	}//end wpmReport()
+		return $year;
+	}//end reportYear()
 
 	/**
 	 * Whether the caller may change the arrangement: its own employee while it

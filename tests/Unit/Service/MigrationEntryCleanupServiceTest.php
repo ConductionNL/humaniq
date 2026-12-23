@@ -279,6 +279,24 @@ class MigrationEntryCleanupServiceTest extends TestCase {
 	}//end testRowsOutsideTheAggregateShapeAreLeftAlone()
 
 	/**
+	 * A span within the 18 seconds of rounding is still an aggregate; one a minute off is not.
+	 *
+	 * @return void
+	 */
+	public function testSpanToleranceIsEighteenSeconds(): void {
+		$near = $this->migrationEntry('ts-span', 1.0, '2026-12-01T10:00:00+00:00');
+		$near['endedAt'] = gmdate('Y-m-d\TH:i:s\Z', (gmmktime(0, 0, 0, 5, 1, 2026) + 3610));
+		$off = $this->migrationEntry('ts-span', 1.0, '2026-12-02T10:00:00+00:00');
+		$off['endedAt'] = gmdate('Y-m-d\TH:i:s\Z', (gmmktime(0, 0, 0, 5, 1, 2026) + 3660));
+		$this->store->seed('TimeEntry', 'near', $near);
+		$this->store->seed('TimeEntry', 'off', $off);
+
+		$report = $this->cleanup->run(dryRun: true);
+
+		$this->assertSame(['off'], $report['samples']['notAggregate']);
+	}//end testSpanToleranceIsEighteenSeconds()
+
+	/**
 	 * A timesheet with only aggregate rows keeps exactly one of them.
 	 *
 	 * @return void

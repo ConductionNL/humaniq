@@ -136,6 +136,17 @@ class DepartmentFiguresController extends Controller {
 			return new JSONResponse(['message' => 'Unauthorized'], Http::STATUS_UNAUTHORIZED);
 		}
 
+		return $this->unitFiguresFor(userId: $userId);
+	}//end unitFigures()
+
+	/**
+	 * One unit's figures for a signed-in user, or the refusal.
+	 *
+	 * @param string $userId The signed-in user's id.
+	 *
+	 * @return JSONResponse The figures or the refusal.
+	 */
+	private function unitFiguresFor(string $userId): JSONResponse {
 		$orgUnitId = trim((string)$this->request->getParam('orgUnitId', ''));
 		$access = $this->access->unitReader($userId, $orgUnitId);
 		if ($access === null || $orgUnitId === '') {
@@ -150,7 +161,7 @@ class DepartmentFiguresController extends Controller {
 		}
 
 		return $response;
-	}//end unitFigures()
+	}//end unitFiguresFor()
 
 	/**
 	 * Run a unit-figures read for the requested period and map its failures

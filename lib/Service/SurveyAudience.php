@@ -60,18 +60,11 @@ class SurveyAudience {
 	 * @spec openspec/specs/engagement-surveys/spec.md#REQ-SRV-001
 	 */
 	public function employeesFor(array $survey, string $today): array {
-		$administration = trim((string)($survey['administrationId'] ?? ''));
 		$scope = (string)($survey['scope'] ?? 'everyone');
 		$audience = ($scope === 'orgUnits') ? $this->audienceUnits(survey: $survey) : [];
 		$out = [];
 		foreach ($this->gateway->loadAll('Employee') as $employee) {
-			if ($this->isActive(employee: $employee, today: $today) === false
-				|| ($administration !== '' && $administration !== trim((string)($employee['administrationId'] ?? '')))
-			) {
-				continue;
-			}
-
-			if ($this->matchesScope(survey: $survey, employeeId: $this->membership->rowId($employee), audience: $audience, today: $today) === false) {
+			if ($this->inSurvey(employee: $employee, survey: $survey, audience: $audience, today: $today) === false) {
 				continue;
 			}
 
@@ -80,6 +73,25 @@ class SurveyAudience {
 
 		return $out;
 	}//end employeesFor()
+
+	/**
+	 * Whether an employee is active, in the survey's administration and in its scope.
+	 *
+	 * @param array<string, mixed> $employee The employee.
+	 * @param array<string, mixed> $survey   The survey.
+	 * @param list<string>         $audience The chosen departments with their teams.
+	 * @param string               $today    The day.
+	 *
+	 * @return bool
+	 */
+	private function inSurvey(array $employee, array $survey, array $audience, string $today): bool {
+		$administration = trim((string)($survey['administrationId'] ?? ''));
+		$own = trim((string)($employee['administrationId'] ?? ''));
+
+		return $this->isActive(employee: $employee, today: $today) === true
+			&& ($administration === '' || $administration === $own)
+			&& $this->matchesScope(survey: $survey, employeeId: $this->membership->rowId($employee), audience: $audience, today: $today);
+	}//end inSurvey()
 
 	/**
 	 * Whether an active employee falls in the survey's scope: everyone, the
@@ -169,13 +181,28 @@ class SurveyAudience {
 	 */
 	public function contractTypeOf(string $employeeId, string $today): ?string {
 		foreach ($this->gateway->findFiltered('EmploymentContract', ['employeeId' => $employeeId]) as $contract) {
-			$start = trim((string)($contract['startDate'] ?? ''));
-			$end = trim((string)($contract['endDate'] ?? ''));
-			if (($start === '' || $start <= $today) && ($end === '' || $end >= $today)) {
+			if ($this->inForceOn(contract: $contract, day: $today) === true) {
 				return (string)($contract['type'] ?? '');
 			}
 		}
 
 		return null;
 	}//end contractTypeOf()
+
+	/**
+	 * Whether a contract is in force on a day; an empty start or end is open.
+	 *
+	 * @param array<string, mixed> $contract The EmploymentContract.
+	 * @param string               $day      The day.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/engagement-surveys/spec.md#REQ-SRV-001
+	 */
+	private function inForceOn(array $contract, string $day): bool {
+		$start = trim((string)($contract['startDate'] ?? ''));
+		$end = trim((string)($contract['endDate'] ?? ''));
+
+		return ($start === '' || $start <= $day) && ($end === '' || $end >= $day);
+	}//end inForceOn()
 }//end class

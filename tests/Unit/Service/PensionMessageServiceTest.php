@@ -219,6 +219,19 @@ class PensionMessageServiceTest extends TestCase {
 	}
 
 	/**
+	 * A contract of zero hours per week gives no part time factor either.
+	 *
+	 * @return void
+	 */
+	public function testAContractOfZeroHoursPerWeekHasNoPartTimeFactor(): void {
+		$outcome = $this->service($this->register(secondHours: 0))->lines(self::FILING);
+
+		$this->assertCount(1, $outcome['lines']);
+		$this->assertSame(['no-part-time-factor'], array_column($outcome['findings'], 'kind'));
+		$this->assertSame(['e-2'], array_column($outcome['findings'], 'employeeId'));
+	}
+
+	/**
 	 * An employee without a contract in the period is named.
 	 *
 	 * @return void

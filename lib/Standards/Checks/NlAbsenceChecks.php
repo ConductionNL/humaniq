@@ -138,47 +138,68 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 	 */
 	public static function tables(): array {
 		return [
-			'SickLeaveCase' => [
-				// Regeling procesgang art. 2/4; ZW art. 38.
-				'nl-wvp-milestone-overdue' => [
-					'derive' => static fn (array $o): array => ['open' => self::isOpen($o), 'alertingMilestones' => self::alertingMilestones($o)],
-					'table' => self::satisfiedTable(
-						[['name' => 'open', 'type' => 'boolean'], ['name' => 'alertingMilestones', 'type' => 'number']],
-						[['id' => 'milestone-due-soon-or-overdue', 'inputEntries' => ['true', '> 0'], 'outputEntries' => [false]]]
-					),
-				],
-				// BW art. 7:629 lid 1.
-				'nl-loondoorbetaling-minimum' => [
-					'derive' => static fn (array $o): array => [
-						'open' => self::isOpen($o),
-						'percentageRecorded' => in_array(($o['loondoorbetalingPercentage'] ?? null), [null, ''], true) === false,
-						'percentage' => (float)($o['loondoorbetalingPercentage'] ?? 0),
-					],
-					'table' => self::satisfiedTable(
-						[['name' => 'open', 'type' => 'boolean'], ['name' => 'percentageRecorded', 'type' => 'boolean'], ['name' => 'percentage', 'type' => 'number']],
-						[
-							['id' => 'percentage-missing', 'inputEntries' => ['true', 'false', '-'], 'outputEntries' => [false]],
-							['id' => 'percentage-below-statutory', 'inputEntries' => ['true', 'true', '< 70'], 'outputEntries' => [false]],
-						]
-					),
-				],
+			'SickLeaveCase' => self::sickLeaveCaseTables(),
+			'Payslip' => self::payslipTables(),
+		];
+	}//end tables()
+
+	/**
+	 * The decision-table checks of the SickLeaveCase schema.
+	 *
+	 * @return array<string, array{derive: callable, table: array<string, mixed>}>
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function sickLeaveCaseTables(): array {
+		return [
+			// Regeling procesgang art. 2/4; ZW art. 38.
+			'nl-wvp-milestone-overdue' => [
+				'derive' => static fn (array $o): array => ['open' => self::isOpen($o), 'alertingMilestones' => self::alertingMilestones($o)],
+				'table' => self::satisfiedTable(
+					[['name' => 'open', 'type' => 'boolean'], ['name' => 'alertingMilestones', 'type' => 'number']],
+					[['id' => 'milestone-due-soon-or-overdue', 'inputEntries' => ['true', '> 0'], 'outputEntries' => [false]]]
+				),
 			],
-			'Payslip' => [
-				// BW art. 7:629 lid 1 jo. WML art. 12 (sick-pay-calc design.md D5).
-				'nl-loondoorbetaling-floor' => [
-					'derive' => static fn (array $o): ?array => (new SickPayFloor())->inputs($o, self::continuedWagePaymentFloorParameters()),
-					'table' => self::satisfiedTable(
-						[['name' => 'figuresRecorded', 'type' => 'boolean'], ['name' => 'shortfallCents', 'type' => 'number']],
-						[
-							['id' => 'sick-pay-figures-missing', 'inputEntries' => ['false', '-'], 'outputEntries' => [false]],
-							['id' => 'sick-pay-below-floor', 'inputEntries' => ['true', '> 0'], 'outputEntries' => [false]],
-						]
-					),
+			// BW art. 7:629 lid 1.
+			'nl-loondoorbetaling-minimum' => [
+				'derive' => static fn (array $o): array => [
+					'open' => self::isOpen($o),
+					'percentageRecorded' => in_array(($o['loondoorbetalingPercentage'] ?? null), [null, ''], true) === false,
+					'percentage' => (float)($o['loondoorbetalingPercentage'] ?? 0),
 				],
+				'table' => self::satisfiedTable(
+					[['name' => 'open', 'type' => 'boolean'], ['name' => 'percentageRecorded', 'type' => 'boolean'], ['name' => 'percentage', 'type' => 'number']],
+					[
+						['id' => 'percentage-missing', 'inputEntries' => ['true', 'false', '-'], 'outputEntries' => [false]],
+						['id' => 'percentage-below-statutory', 'inputEntries' => ['true', 'true', '< 70'], 'outputEntries' => [false]],
+					]
+				),
 			],
 		];
+	}//end sickLeaveCaseTables()
 
-	}//end tables()
+	/**
+	 * The decision-table checks of the Payslip schema.
+	 *
+	 * @return array<string, array{derive: callable, table: array<string, mixed>}>
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function payslipTables(): array {
+		return [
+			// BW art. 7:629 lid 1 jo. WML art. 12 (sick-pay-calc design.md D5).
+			'nl-loondoorbetaling-floor' => [
+				'derive' => static fn (array $o): ?array => (new SickPayFloor())->inputs($o, self::continuedWagePaymentFloorParameters()),
+				'table' => self::satisfiedTable(
+					[['name' => 'figuresRecorded', 'type' => 'boolean'], ['name' => 'shortfallCents', 'type' => 'number']],
+					[
+						['id' => 'sick-pay-figures-missing', 'inputEntries' => ['false', '-'], 'outputEntries' => [false]],
+						['id' => 'sick-pay-below-floor', 'inputEntries' => ['true', '> 0'], 'outputEntries' => [false]],
+					]
+				),
+			],
+		];
+	}//end payslipTables()
 
 	/**
 	 * Whether the sick case is still open (status `gemeld`, the default).
@@ -319,24 +340,35 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 		$today = (new DateTimeImmutable('today'))->getTimestamp();
 
 		foreach (self::MILESTONES as $milestone) {
-			$done = trim((string)($o[$milestone['done']] ?? ''));
-			if ($done !== '') {
-				continue;
-			}
-
-			$due = strtotime((string)($o[$milestone['due']] ?? ''));
-			if ($due === false) {
-				continue;
-			}
-
-			$daysRemaining = (int)floor(($due - $today) / 86400);
-			if ($daysRemaining <= self::ALERT_WINDOW_DAYS) {
+			if (self::milestoneAlerts(o: $o, milestone: $milestone, today: $today) === true) {
 				return false;
 			}
 		}
 
 		return true;
 	}//end overdueSatisfied()
+
+	/**
+	 * Whether one WVP milestone is open with a readable Due date that is past
+	 * or within the alert window.
+	 *
+	 * @param array<string, mixed>  $o         The SickLeaveCase.
+	 * @param array<string, string> $milestone The milestone's done and due field names.
+	 * @param int                   $today     Today, as a timestamp.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/verzuim-wvp/spec.md
+	 */
+	private static function milestoneAlerts(array $o, array $milestone, int $today): bool {
+		if (trim((string)($o[$milestone['done']] ?? '')) !== '') {
+			return false;
+		}
+
+		$due = strtotime((string)($o[$milestone['due']] ?? ''));
+
+		return $due !== false && (int)floor(($due - $today) / 86400) <= self::ALERT_WINDOW_DAYS;
+	}//end milestoneAlerts()
 
 	/**
 	 * True on a hersteld (closed) case, or when an open case's
@@ -366,7 +398,7 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private static function milestoneWeeks(): ?array {
+	private static function milestoneWeeks(): array|null {
 		foreach (RuleCatalogue::all() as $rule) {
 			if ((string)($rule['id'] ?? '') !== 'nl-wvp-milestone-derivation') {
 				continue;

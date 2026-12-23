@@ -162,27 +162,67 @@ class SettleShippedExampleClaim implements IRepairStep {
 	 */
 	private function unchangedClaim(): ?array {
 		$claim = $this->bySlug(schema: 'Expense', slug: self::CLAIM_SLUG);
-		$employee = $this->bySlug(schema: 'Employee', slug: self::EMPLOYEE_SLUG);
-		if ($claim === null || trim((string)($claim['payrollRunId'] ?? '')) !== '') {
+		if ($claim === null || $this->isShippedAsIs($claim) === false) {
 			return null;
-		}
-
-		if ((string)($claim['employeeId'] ?? '') !== (string)($employee['id'] ?? '') || is_numeric($claim['amount'] ?? null) === false) {
-			return null;
-		}
-
-		if ((int)round(((float)$claim['amount']) * 100) !== self::SHIPPED_CENTS) {
-			return null;
-		}
-
-		foreach (self::SHIPPED as $field => $value) {
-			if (($claim[$field] ?? null) !== $value) {
-				return null;
-			}
 		}
 
 		return $claim;
 	}//end unchangedClaim()
+
+	/**
+	 * Whether the claim is still the shipped example: unpaid, of the shipped
+	 * employee, with the shipped amount and fields.
+	 *
+	 * @param array<string, mixed> $claim The Expense.
+	 *
+	 * @return bool
+	 */
+	private function isShippedAsIs(array $claim): bool {
+		return trim((string)($claim['payrollRunId'] ?? '')) === ''
+			&& $this->isOfShippedEmployee($claim) === true
+			&& self::hasShippedAmount($claim) === true
+			&& self::hasShippedFields($claim) === true;
+	}//end isShippedAsIs()
+
+	/**
+	 * Whether the claim belongs to the shipped example employee.
+	 *
+	 * @param array<string, mixed> $claim The Expense.
+	 *
+	 * @return bool
+	 */
+	private function isOfShippedEmployee(array $claim): bool {
+		$employee = $this->bySlug(schema: 'Employee', slug: self::EMPLOYEE_SLUG);
+		return (string)($claim['employeeId'] ?? '') === (string)($employee['id'] ?? '');
+	}//end isOfShippedEmployee()
+
+	/**
+	 * Whether the claim carries the shipped amount.
+	 *
+	 * @param array<string, mixed> $claim The Expense.
+	 *
+	 * @return bool
+	 */
+	private static function hasShippedAmount(array $claim): bool {
+		return is_numeric($claim['amount'] ?? null) === true && (int)round(((float)$claim['amount']) * 100) === self::SHIPPED_CENTS;
+	}//end hasShippedAmount()
+
+	/**
+	 * Whether every shipped field still holds its shipped value.
+	 *
+	 * @param array<string, mixed> $claim The Expense.
+	 *
+	 * @return bool
+	 */
+	private static function hasShippedFields(array $claim): bool {
+		foreach (self::SHIPPED as $field => $value) {
+			if (($claim[$field] ?? null) !== $value) {
+				return false;
+			}
+		}
+
+		return true;
+	}//end hasShippedFields()
 
 	/**
 	 * The row of a schema whose slug is this one, or null.

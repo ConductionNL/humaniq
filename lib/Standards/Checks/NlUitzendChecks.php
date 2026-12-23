@@ -66,6 +66,11 @@ final class NlUitzendChecks implements CheckProvider, ProvidesTables {
 	private const AGENCY_TYPE = 'agency';
 
 	/**
+	 * The agency type as a quoted decision-table input entry.
+	 */
+	private const AGENCY_ENTRY = '"' . self::AGENCY_TYPE . '"';
+
+	/**
 	 * {@inheritDoc}
 	 *
 	 * Empty: every check this provider owns is table-declared (see tables()).
@@ -92,35 +97,53 @@ final class NlUitzendChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/specs/uitzend-flexpool/spec.md
 	 */
 	public static function tables(): array {
-		$agency = '"' . self::AGENCY_TYPE . '"';
-
 		return [
 			'EmploymentContract' => [
 				// BW art. 7:691 lid 2 -- the uitzendbeding only holds in fase A.
-				'nl-uitzendbeding-alleen-fase-a' => [
-					'derive' => self::faseInputs(...),
-					'table' => self::satisfiedTable(
-						[['name' => 'contractType', 'type' => 'string'], ['name' => 'bedingApplies', 'type' => 'boolean'], ['name' => 'inFaseA', 'type' => 'boolean']],
-						[
-							['id' => 'beding-in-fase-a', 'inputEntries' => [$agency, 'true', 'true'], 'outputEntries' => [true]],
-							['id' => 'beding-outside-fase-a', 'inputEntries' => [$agency, 'true', '-'], 'outputEntries' => [false]],
-						]
-					),
-				],
+				'nl-uitzendbeding-alleen-fase-a' => self::nlUitzendbedingAlleenFaseARule(),
 				// WAADI art. 8 -- an agency wage needs an inlenersbeloning reference.
-				'nl-inlenersbeloning-onderbouwing-vereist' => [
-					'derive' => self::inlenersbeloningInputs(...),
-					'table' => self::satisfiedTable(
-						[['name' => 'contractType', 'type' => 'string'], ['name' => 'wageSet', 'type' => 'boolean'], ['name' => 'referenceRecorded', 'type' => 'boolean']],
-						[
-							['id' => 'wage-without-reference', 'inputEntries' => [$agency, 'true', 'false'], 'outputEntries' => [false]],
-						]
-					),
-				],
+				'nl-inlenersbeloning-onderbouwing-vereist' => self::nlInlenersbeloningOnderbouwingVereistRule(),
 			],
 		];
 
 	}//end tables()
+
+	/**
+	 * The nl-uitzendbeding-alleen-fase-a rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlUitzendbedingAlleenFaseARule(): array {
+		return [
+			'derive' => self::faseInputs(...),
+			'table' => self::satisfiedTable(
+				[['name' => 'contractType', 'type' => 'string'], ['name' => 'bedingApplies', 'type' => 'boolean'], ['name' => 'inFaseA', 'type' => 'boolean']],
+				[
+					['id' => 'beding-in-fase-a', 'inputEntries' => [self::AGENCY_ENTRY, 'true', 'true'], 'outputEntries' => [true]],
+					['id' => 'beding-outside-fase-a', 'inputEntries' => [self::AGENCY_ENTRY, 'true', '-'], 'outputEntries' => [false]],
+				]
+			),
+		];
+
+	}//end nlUitzendbedingAlleenFaseARule()
+
+	/**
+	 * The nl-inlenersbeloning-onderbouwing-vereist rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlInlenersbeloningOnderbouwingVereistRule(): array {
+		return [
+			'derive' => self::inlenersbeloningInputs(...),
+			'table' => self::satisfiedTable(
+				[['name' => 'contractType', 'type' => 'string'], ['name' => 'wageSet', 'type' => 'boolean'], ['name' => 'referenceRecorded', 'type' => 'boolean']],
+				[
+					['id' => 'wage-without-reference', 'inputEntries' => [self::AGENCY_ENTRY, 'true', 'false'], 'outputEntries' => [false]],
+				]
+			),
+		];
+
+	}//end nlInlenersbeloningOnderbouwingVereistRule()
 
 	/**
 	 * Inputs of the fase-A rule: the contract type, whether the beding is

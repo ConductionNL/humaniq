@@ -29,12 +29,15 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Service;
 
+use OCA\Humaniq\Support\PicksCoveringContract;
 /**
  * Computes one proposal from a cycle, a contract and a band.
  *
  * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md#REQ-CRS-001
  */
 class CompProposalBuilder {
+
+	use PicksCoveringContract;
 
 	/**
 	 * A collective raise on the contract covering the cycle's effective date.
@@ -180,7 +183,7 @@ class CompProposalBuilder {
 	 *
 	 * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md#REQ-CRS-001
 	 */
-	public function raiseOf(array $cycle): ?array {
+	public function raiseOf(array $cycle): array|null {
 		$percentage = ($cycle['raisePercentage'] ?? null);
 		if (is_numeric($percentage) === true && (float)$percentage !== 0.0) {
 			return ['percentage' => (float)$percentage, 'amount' => null];
@@ -226,20 +229,7 @@ class CompProposalBuilder {
 	 * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md#REQ-CRS-001
 	 */
 	public function covering(array $contracts, string $onDate): ?array {
-		$found = null;
-		foreach ($contracts as $contract) {
-			$start = (string)($contract['startDate'] ?? '');
-			$end = trim((string)($contract['endDate'] ?? ''));
-			if ($start === '' || $start > $onDate || ($end !== '' && $end < $onDate)) {
-				continue;
-			}
-
-			if ($found === null || $start > (string)$found['startDate']) {
-				$found = $contract;
-			}
-		}
-
-		return $found;
+		return self::coveringOn(contracts: $contracts, onDate: $onDate);
 	}//end covering()
 
 	/**
@@ -251,10 +241,10 @@ class CompProposalBuilder {
 	 *
 	 * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md#REQ-CRS-004
 	 */
-	private function stepsOf(?array $band): array {
+	private function stepsOf(array|null $band): array {
 		$steps = [];
 		foreach ((is_array($band['steps'] ?? null) === true ? $band['steps'] : []) as $step) {
-			if (is_numeric($step['step'] ?? null) === true && is_numeric($step['monthlySalaryCents'] ?? null) === true) {
+			if ($this->isPricedStep($step) === true) {
 				$steps[(int)$step['step']] = (int)$step['monthlySalaryCents'];
 			}
 		}
@@ -262,6 +252,17 @@ class CompProposalBuilder {
 		ksort($steps);
 		return $steps;
 	}//end stepsOf()
+
+	/**
+	 * Whether a band step carries a step number and a monthly salary in cents.
+	 *
+	 * @param mixed $step The band step.
+	 *
+	 * @return bool
+	 */
+	private function isPricedStep(mixed $step): bool {
+		return is_numeric($step['step'] ?? null) === true && is_numeric($step['monthlySalaryCents'] ?? null) === true;
+	}//end isPricedStep()
 
 	/**
 	 * A number without trailing zeros, Dutch decimal comma.

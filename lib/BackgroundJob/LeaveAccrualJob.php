@@ -479,7 +479,7 @@ class LeaveAccrualJob extends TimedJob {
 	private function holidayBalancesByEmployeeId(int $year): array {
 		$out = [];
 		foreach ($this->loadAll('LeaveBalance') as $balance) {
-			if ((int)($balance['year'] ?? 0) !== $year || (string)($balance['leaveType'] ?? '') !== self::LEAVE_TYPE) {
+			if ($this->isHolidayBalanceOf(balance: $balance, year: $year) === false) {
 				continue;
 			}
 
@@ -491,6 +491,18 @@ class LeaveAccrualJob extends TimedJob {
 
 		return $out;
 	}//end holidayBalancesByEmployeeId()
+
+	/**
+	 * Whether a balance is the holiday balance of a year.
+	 *
+	 * @param array<string, mixed> $balance The LeaveBalance.
+	 * @param int                  $year    The year.
+	 *
+	 * @return bool
+	 */
+	private function isHolidayBalanceOf(array $balance, int $year): bool {
+		return (int)($balance['year'] ?? 0) === $year && (string)($balance['leaveType'] ?? '') === self::LEAVE_TYPE;
+	}//end isHolidayBalanceOf()
 
 	/**
 	 * One decimal place rounding for the bovenwettelijk slice (design.md D3)

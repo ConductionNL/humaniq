@@ -65,4 +65,64 @@ final class ReferralServiceTest extends TestCase {
 
 		(new ReferralService($gateway))->followStatus('app-1', 'gesprek');
 	}//end testOnlyAChangedReferralFollowsTheApplication()
+
+	/**
+	 * A referral turns into one application whose payload is pinned, empty values left out.
+	 *
+	 * @return void
+	 */
+	public function testAReferralBecomesAnApplication(): void {
+		$saved   = [];
+		$gateway = $this->createMock(RecordStoreInterface::class);
+		$gateway->method('findObjectData')->willReturnCallback(
+			static fn (string $uuid, string $schema): ?array => ($schema === 'Vacancy' ? ['administrationId' => 'adm-1'] : ['id' => 'ref-1', 'status' => 'nieuw'])
+		);
+		$gateway->method('save')->willReturnCallback(
+			function (array $payload, string $schema, ?string $uuid = null) use (&$saved): object {
+				$saved[$schema] = $payload;
+				return new class() {
+					/**
+					 * The saved object's uuid.
+					 *
+					 * @return string
+					 */
+					public function getUuid(): string {
+						return 'app-9';
+					}//end getUuid()
+				};
+			}
+		);
+		$referral = ['vacancyId' => 'vac-1', 'candidateName' => 'Sanne', 'email' => 's@x.nl', 'phone' => '', 'referrerUserId' => 'u1'];
+
+		$id = (new ReferralService($gateway))->createApplication($referral, 'ref-1');
+
+		self::assertSame('app-9', $id);
+		self::assertSame(
+			[
+				'vacancyId' => 'vac-1',
+				'candidateName' => 'Sanne',
+				'email' => 's@x.nl',
+				'status' => 'nieuw',
+				'talentPoolOptIn' => false,
+				'source' => 'referral',
+				'referredByUserId' => 'u1',
+				'candidateConsented' => true,
+				'administrationId' => 'adm-1',
+			],
+			$saved['job-application']
+		);
+		self::assertSame('app-9', $saved['Referral']['applicationId']);
+	}//end testAReferralBecomesAnApplication()
+
+	/**
+	 * A referral that already names its application is not turned into a second one.
+	 *
+	 * @return void
+	 */
+	public function testAReferralWithAnApplicationIsLeftAlone(): void {
+		$gateway = $this->createMock(RecordStoreInterface::class);
+		$gateway->expects(self::never())->method('save');
+
+		self::assertSame('app-1', (new ReferralService($gateway))->createApplication(['applicationId' => ' app-1 '], 'ref-1'));
+	}//end testAReferralWithAnApplicationIsLeftAlone()
 }//end class

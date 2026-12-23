@@ -70,12 +70,37 @@ class ProjectRateReader {
 	 *
 	 * @spec openspec/specs/time-entry-capture/spec.md#requirement-a-billable-booking-shall-carry-the-rate-it-is-billed-at-req-tec-009
 	 */
-	public function rateCents(string $projectId): ?int {
+	public function rateCents(string $projectId): int|null {
 		$projectId = trim($projectId);
-		if ($projectId === '' || $this->appManager->isInstalled(CostRateAccess::PLANNINQ_APP_ID) === false || $this->openRegister->isAvailable() === false) {
+		if ($projectId === '' || $this->planninqReadable() === false) {
 			return null;
 		}
 
+		$rate = ($this->project($projectId)['hourlyRate'] ?? null);
+		if (is_numeric($rate) === false || (float)$rate <= 0.0) {
+			return null;
+		}
+
+		return (int)round(((float)$rate) * 100);
+	}//end rateCents()
+
+	/**
+	 * Whether planninq is installed and OpenRegister is there to read it from.
+	 *
+	 * @return bool
+	 */
+	private function planninqReadable(): bool {
+		return $this->appManager->isInstalled(CostRateAccess::PLANNINQ_APP_ID) === true && $this->openRegister->isAvailable() === true;
+	}//end planninqReadable()
+
+	/**
+	 * The planninq project's data, null when it cannot be read.
+	 *
+	 * @param string $projectId The project id.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function project(string $projectId): ?array {
 		try {
 			$entity = $this->container->get('OCA\OpenRegister\Service\ObjectService')->find(
 				id: $projectId,
@@ -88,12 +113,18 @@ class ProjectRateReader {
 			return null;
 		}
 
-		$project = (is_object($entity) === true && method_exists($entity, 'getObject') === true) ? $entity->getObject() : null;
-		$rate = (is_array($project) === true) ? ($project['hourlyRate'] ?? null) : null;
-		if (is_numeric($rate) === false || (float)$rate <= 0.0) {
-			return null;
-		}
+		return self::dataOf($entity);
+	}//end project()
 
-		return (int)round(((float)$rate) * 100);
-	}//end rateCents()
+	/**
+	 * The object data of a found entity, null when it carries none.
+	 *
+	 * @param mixed $entity The found entity.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private static function dataOf(mixed $entity): ?array {
+		$project = (is_object($entity) === true && method_exists($entity, 'getObject') === true) ? $entity->getObject() : null;
+		return (is_array($project) === true) ? $project : null;
+	}//end dataOf()
 }//end class

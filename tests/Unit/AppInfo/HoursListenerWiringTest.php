@@ -64,7 +64,7 @@ namespace OCA\OpenRegister\Event {
 
 namespace OCA\Humaniq\Tests\Unit\AppInfo {
 
-	use OCA\Humaniq\AppInfo\Application;
+	use OCA\Humaniq\AppInfo\ObjectListenerRegistrations;
 	use OCA\Humaniq\Listener\TimeEntryStampListener;
 	use OCA\OpenRegister\Event\ObjectEventSubscription;
 	use OCP\EventDispatcher\IEventDispatcher;
@@ -86,8 +86,8 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 			}
 
 			ObjectEventSubscription::$recorded = [];
-			$app = (new \ReflectionClass(Application::class))->newInstanceWithoutConstructor();
-			$method = new \ReflectionMethod(Application::class, 'registerHoursListeners');
+			$app = (new \ReflectionClass(ObjectListenerRegistrations::class))->newInstanceWithoutConstructor();
+			$method = new \ReflectionMethod(ObjectListenerRegistrations::class, 'registerHoursListeners');
 			$method->invoke($app, $this->createMock(IEventDispatcher::class));
 
 			$events = [];

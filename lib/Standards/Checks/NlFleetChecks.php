@@ -110,31 +110,41 @@ final class NlFleetChecks implements CheckProvider, ProvidesTables {
 	public static function tables(): array {
 		return [
 			'Asset' => [
-				'nl-asset-voertuig-fiscale-velden-compleet' => [
-					'derive' => static fn (array $o): array => [
-						'vehicle' => ((string)($o['category'] ?? '') === 'vehicle'),
-						'listPriceRecorded' => self::fieldRecorded($o, 'listPrice'),
-						'fuelTypeRecorded' => self::fieldRecorded($o, 'fuelType'),
-						'taxCategoryRecorded' => self::fieldRecorded($o, 'companyCarTaxCategory'),
-					],
-					'table' => self::satisfiedTable(
-						[
-							['name' => 'vehicle', 'type' => 'boolean'],
-							['name' => 'listPriceRecorded', 'type' => 'boolean'],
-							['name' => 'fuelTypeRecorded', 'type' => 'boolean'],
-							['name' => 'taxCategoryRecorded', 'type' => 'boolean'],
-						],
-						[
-							['id' => 'vehicle-without-list-price', 'inputEntries' => ['true', 'false', '-', '-'], 'outputEntries' => [false]],
-							['id' => 'vehicle-without-fuel-type', 'inputEntries' => ['true', '-', 'false', '-'], 'outputEntries' => [false]],
-							['id' => 'vehicle-without-tax-category', 'inputEntries' => ['true', '-', '-', 'false'], 'outputEntries' => [false]],
-						]
-					),
-				],
+				'nl-asset-voertuig-fiscale-velden-compleet' => self::nlAssetVoertuigFiscaleVeldenCompleetRule(),
 			],
 		];
 
 	}//end tables()
+
+	/**
+	 * The nl-asset-voertuig-fiscale-velden-compleet rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlAssetVoertuigFiscaleVeldenCompleetRule(): array {
+		return [
+			'derive' => static fn (array $o): array => [
+				'vehicle' => ((string)($o['category'] ?? '') === 'vehicle'),
+				'listPriceRecorded' => self::fieldRecorded($o, 'listPrice'),
+				'fuelTypeRecorded' => self::fieldRecorded($o, 'fuelType'),
+				'taxCategoryRecorded' => self::fieldRecorded($o, 'companyCarTaxCategory'),
+			],
+			'table' => self::satisfiedTable(
+				[
+					['name' => 'vehicle', 'type' => 'boolean'],
+					['name' => 'listPriceRecorded', 'type' => 'boolean'],
+					['name' => 'fuelTypeRecorded', 'type' => 'boolean'],
+					['name' => 'taxCategoryRecorded', 'type' => 'boolean'],
+				],
+				[
+					['id' => 'vehicle-without-list-price', 'inputEntries' => ['true', 'false', '-', '-'], 'outputEntries' => [false]],
+					['id' => 'vehicle-without-fuel-type', 'inputEntries' => ['true', '-', 'false', '-'], 'outputEntries' => [false]],
+					['id' => 'vehicle-without-tax-category', 'inputEntries' => ['true', '-', '-', 'false'], 'outputEntries' => [false]],
+				]
+			),
+		];
+
+	}//end nlAssetVoertuigFiscaleVeldenCompleetRule()
 
 	/**
 	 * {@inheritDoc}
@@ -216,13 +226,27 @@ final class NlFleetChecks implements CheckProvider, ProvidesTables {
 		}
 
 		foreach (['listPrice', 'fuelType', 'companyCarTaxCategory'] as $field) {
-			if (array_key_exists($field, $o) === false || $o[$field] === null || trim((string)$o[$field]) === '') {
+			if (self::filled(o: $o, field: $field) === false) {
 				return false;
 			}
 		}
 
 		return true;
 	}//end vehicleFiscalFieldsComplete()
+
+	/**
+	 * Whether a field is present and holds a non-blank value.
+	 *
+	 * @param array<string, mixed> $o     The asset.
+	 * @param string               $field The field name.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-001
+	 */
+	private static function filled(array $o, string $field): bool {
+		return array_key_exists($field, $o) === true && $o[$field] !== null && trim((string)$o[$field]) !== '';
+	}//end filled()
 
 	/**
 	 * Load the versioned tax-year table for a Payslip's `period` (`YYYY-MM`

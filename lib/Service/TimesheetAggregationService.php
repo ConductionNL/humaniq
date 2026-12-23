@@ -107,44 +107,71 @@ class TimesheetAggregationService implements TimesheetAggregationServiceInterfac
 			return null;
 		}
 
-		$entries = $this->findEntries($timesheetId);
+		$aggregates = $this->aggregatesFor(stored: $stored, timesheetId: $timesheetId);
+		if ($this->isUnchanged(stored: $stored, aggregates: $aggregates) === false) {
+			// Recompute-from-truth is idempotent by construction — an unchanged
+			// timesheet skips the write rather than trusting a downstream no-op diff.
+			$this->saveTimesheet(timesheetId: $timesheetId, payload: array_merge($this->stripSelf($stored), $aggregates));
+		}
+
+		return $aggregates;
+	}//end recomputeForTimesheet()
+
+	/**
+	 * The timesheet's aggregates recomputed from its entries.
+	 *
+	 * @param array<string, mixed> $stored      The stored timesheet.
+	 * @param string               $timesheetId The timesheet uuid.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function aggregatesFor(array $stored, string $timesheetId): array {
+		$entries    = $this->findEntries($timesheetId);
 		$aggregates = $this->computeAggregates($entries, ($this->activities?->kindsByCode() ?? []));
 		if ($this->weekService !== null) {
 			$aggregates['absenceHours'] = $this->absenceHoursOf($stored, $entries);
 		}
 
-		$unchanged = true;
+		return $aggregates;
+	}//end aggregatesFor()
+
+	/**
+	 * Whether every aggregate already holds its stored value.
+	 *
+	 * @param array<string, mixed> $stored     The stored timesheet.
+	 * @param array<string, mixed> $aggregates The recomputed aggregates.
+	 *
+	 * @return bool
+	 */
+	private function isUnchanged(array $stored, array $aggregates): bool {
 		foreach ($aggregates as $field => $value) {
 			if (($stored[$field] ?? null) !== $value) {
-				$unchanged = false;
-				break;
+				return false;
 			}
 		}
 
-		if ($unchanged === true) {
-			// Recompute-from-truth is idempotent by construction — skip the
-			// write entirely rather than trusting a downstream no-op diff.
-			return $aggregates;
-		}
+		return true;
+	}//end isUnchanged()
 
-		$payload = array_merge($this->stripSelf($stored), $aggregates);
-		$this->marker->runInternal(function () use ($payload, $timesheetId): void {
+	/**
+	 * Save the timesheet as humaniq's own write.
+	 *
+	 * @param string               $timesheetId The timesheet uuid.
+	 * @param array<string, mixed> $payload     The timesheet to save.
+	 *
+	 * @return void
+	 */
+	private function saveTimesheet(string $timesheetId, array $payload): void {
+		$target = new ObjectFindTarget(register: $this->settingsService->getRegisterSlug(), schema: 'Timesheet');
+		$this->marker->runInternal(function () use ($payload, $timesheetId, $target): void {
 			$this->objects()->saveObject(
 				object: $payload,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(
-							register: $this->settingsService->getRegisterSlug(),
-							schema: 'Timesheet'
-						),
-					uuid: $timesheetId
-				),
+				options: new ObjectSaveOptions(target: $target, uuid: $timesheetId),
 				_rbac: false,
 				_multitenancy: false
 			);
 		});
-
-		return $aggregates;
-	}//end recomputeForTimesheet()
+	}//end saveTimesheet()
 
 	/**
 	 * The pure aggregate computation over a set of entry payloads.
@@ -167,22 +194,13 @@ class TimesheetAggregationService implements TimesheetAggregationServiceInterfac
 	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/time-entry-capture/spec.md#Requirement:-A-time-entry's-parent-timesheet-aggregates-its-entries-(REQ-TEC-004)
 	 */
 	public function computeAggregates(array $entries, array $activityKinds = []): array {
-		$hours = 0.0;
-		$overtimeHours = 0.0;
-		$byKind = [TimeActivityCatalog::KIND_PROJECT => 0.0, TimeActivityCatalog::KIND_NON_PROJECT => 0.0, TimeActivityCatalog::KIND_ABSENCE => 0.0];
-		$entryKind = new EntryKind(kinds: $activityKinds);
+		$totals = $this->entryTotals(entries: $entries, activityKinds: $activityKinds);
+		$byKind = $totals['byKind'];
 		$billable = (count($entries) > 0);
 		$projects = [];
 		$costCenters = [];
 
 		foreach ($entries as $entry) {
-			$hours += (float)($entry['hours'] ?? 0);
-			$kind = $entryKind->kindOf(entry: $entry);
-			$byKind[$kind] = ($byKind[$kind] + (float)($entry['hours'] ?? 0));
-			if (($entry['overtime'] ?? false) === true) {
-				$overtimeHours += (float)($entry['hours'] ?? 0);
-			}
-
 			if ((bool)($entry['billable'] ?? false) === false) {
 				$billable = false;
 			}
@@ -192,8 +210,8 @@ class TimesheetAggregationService implements TimesheetAggregationServiceInterfac
 		}
 
 		return [
-			'hours' => round($hours, 2),
-			'overtimeHours' => round($overtimeHours, 2),
+			'hours' => round($totals['hours'], 2),
+			'overtimeHours' => round($totals['overtimeHours'], 2),
 			'entryCount' => count($entries),
 			'projectId' => $this->homogeneousOrNull($projects),
 			'costCenter' => $this->homogeneousOrNull($costCenters),
@@ -202,6 +220,35 @@ class TimesheetAggregationService implements TimesheetAggregationServiceInterfac
 			'nonProjectHours' => round($byKind[TimeActivityCatalog::KIND_NON_PROJECT], 2),
 		];
 	}//end computeAggregates()
+
+	/**
+	 * Total, overtime and per-activity-kind hours of the entries.
+	 *
+	 * @param array<int, array<string, mixed>> $entries       The entries.
+	 * @param array<string, string>            $activityKinds Activity id to kind.
+	 *
+	 * @return array{hours: float, overtimeHours: float, byKind: array<string, float>}
+	 *
+	 * @spec openspec/specs/time-hours-and-overtime-to-payroll/spec.md#REQ-HTP-002
+	 */
+	private function entryTotals(array $entries, array $activityKinds): array {
+		$hours = 0.0;
+		$overtimeHours = 0.0;
+		$byKind = [TimeActivityCatalog::KIND_PROJECT => 0.0, TimeActivityCatalog::KIND_NON_PROJECT => 0.0, TimeActivityCatalog::KIND_ABSENCE => 0.0];
+		$entryKind = new EntryKind(kinds: $activityKinds);
+
+		foreach ($entries as $entry) {
+			$entryHours = (float)($entry['hours'] ?? 0);
+			$hours += $entryHours;
+			$kind = $entryKind->kindOf(entry: $entry);
+			$byKind[$kind] = ($byKind[$kind] + $entryHours);
+			if (($entry['overtime'] ?? false) === true) {
+				$overtimeHours += $entryHours;
+			}
+		}
+
+		return ['hours' => $hours, 'overtimeHours' => $overtimeHours, 'byKind' => $byKind];
+	}//end entryTotals()
 
 	/**
 	 * The absence hours of the timesheet's period, or the stored value when

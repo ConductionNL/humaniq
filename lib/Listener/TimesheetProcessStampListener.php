@@ -85,6 +85,21 @@ class TimesheetProcessStampListener implements IEventListener {
 	private const STAMP_REFUSAL = 'De urenstaat kon niet worden verwerkt; probeer het later opnieuw.';
 
 	/**
+	 * The lifecycle edges that stamp, keyed `<from>><to>` (lower case), with
+	 * the kind of stamp each one writes.
+	 *
+	 * @var array<string, string>
+	 */
+	private const EDGES = [
+		'draft>submitted'     => 'submit',
+		'rejected>submitted'  => 'submit',
+		'>submitted'          => 'submit',
+		'submitted>approved'  => 'verdict',
+		'submitted>rejected'  => 'verdict',
+		'approved>draft'      => 'clear',
+	];
+
+	/**
 	 * Lower-cased slug of the schema this listener stamps.
 	 *
 	 * @var string
@@ -291,21 +306,22 @@ class TimesheetProcessStampListener implements IEventListener {
 		$from = strtolower(trim((string)($stored['status'] ?? '')));
 		$to = strtolower(trim((string)($incoming['status'] ?? '')));
 
-		// Same-status writes and unknown pairs fall through to the empty
-		// default — only genuine lifecycle edges stamp.
-		switch ($from . '>' . $to) {
-			case 'draft>submitted':
-			case 'rejected>submitted':
-			case '>submitted':
-				return $this->submitStamps();
-			case 'submitted>approved':
-			case 'submitted>rejected':
-				return $this->verdictStamps($to, $incoming);
-			case 'approved>draft':
-				return $this->clearedProcessFields();
-			default:
-				return [];
+		// Same-status writes and unknown pairs map to no edge: only genuine
+		// lifecycle edges stamp.
+		$edge = (self::EDGES[$from . '>' . $to] ?? '');
+		if ($edge === 'submit') {
+			return $this->submitStamps();
 		}
+
+		if ($edge === 'verdict') {
+			return $this->verdictStamps($to, $incoming);
+		}
+
+		if ($edge === 'clear') {
+			return $this->clearedProcessFields();
+		}
+
+		return [];
 	}//end stampEdge()
 
 	/**

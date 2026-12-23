@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<files psalm-version="7.7.0@0fd455bdcb8d4385c1b4b2fd81e1cb85b8625518">
+<files psalm-version="7.16.0@708bf98874d359acbdcedb84f8624e9ec215867d">
   <file src="lib/AppInfo/Application.php">
     <MissingOverrideAttribute>
       <code><![CDATA[public function boot(IBootContext $context): void {]]></code>
@@ -686,8 +686,6 @@
   </file>
   <file src="lib/Service/AgendaReadAccess.php">
     <MissingOverrideAttribute>
-      <code><![CDATA[public function employeeScope(string $orgUnitId, DateTimeImmutable $onDate): ?array {]]></code>
-      <code><![CDATA[public function grant(string $subjectType, string $subjectId): ?array {]]></code>
       <code><![CDATA[public function members(string $orgUnitId, DateTimeImmutable $onDate): array {]]></code>
       <code><![CDATA[public function visibleEntries(array $entries, array $grant): array {]]></code>
       <code><![CDATA[public function visibleSources(array $sources, array $scope): array {]]></code>
@@ -704,12 +702,6 @@
       <code><![CDATA[public function mine(string $uid, string $today): array {]]></code>
       <code><![CDATA[public function overview(string $announcementId, string $today): ?array {]]></code>
       <code><![CDATA[public function place(array $confirmation, string $uid): array {]]></code>
-    </MissingOverrideAttribute>
-  </file>
-  <file src="lib/Service/ApprovalsInboxService.php">
-    <MissingOverrideAttribute>
-      <code><![CDATA[public function decided(string $uid, string $today, ?string $kind = null): array {]]></code>
-      <code><![CDATA[public function open(string $uid, string $today, ?string $kind = null): array {]]></code>
     </MissingOverrideAttribute>
   </file>
   <file src="lib/Service/AssetDialectMigrationService.php">
@@ -737,7 +729,6 @@
   </file>
   <file src="lib/Service/ChangeApprovalRules.php">
     <MissingOverrideAttribute>
-      <code><![CDATA[public function forAdministration(?string $administrationId): array {]]></code>
       <code><![CDATA[public function guardingKind(string $field, array $rules): ?string {]]></code>
     </MissingOverrideAttribute>
   </file>
@@ -872,14 +863,12 @@
       <code><![CDATA[public function generateBacklog(]]></code>
       <code><![CDATA[public function generateJaaropgaaf(string $employeeId, int $year, ?string $userId = null): array {]]></code>
       <code><![CDATA[public function generateLoonstrook(string $payslipId, ?string $userId = null): array {]]></code>
-      <code><![CDATA[public function generateUwvNotification(string $caseId, ?string $userId = null): array {]]></code>
       <code><![CDATA[public function jaaropgaafEmployeeIds(int $year): array {]]></code>
     </MissingOverrideAttribute>
   </file>
   <file src="lib/Service/HrDocumentSigningService.php">
     <MissingOverrideAttribute>
       <code><![CDATA[public function requestSignature(array $document, string $actingUserId): array {]]></code>
-      <code><![CDATA[public function syncSignatures(?string $documentId): array {]]></code>
     </MissingOverrideAttribute>
   </file>
   <file src="lib/Service/HrLifecycleEventService.php">
@@ -951,7 +940,6 @@
   <file src="lib/Service/ManagerDeputies.php">
     <MissingOverrideAttribute>
       <code><![CDATA[public function approversOf(array $request, string $today): array {]]></code>
-      <code><![CDATA[public function authorityRefusal(string $writer, array $record, array $stored): ?string {]]></code>
       <code><![CDATA[public function refusal(array $record): ?string {]]></code>
     </MissingOverrideAttribute>
   </file>
@@ -970,16 +958,9 @@
       <code><![CDATA[public function getObligations(string $administrationId): array {]]></code>
     </MissingOverrideAttribute>
   </file>
-  <file src="lib/Service/OfferEsignService.php">
-    <MissingOverrideAttribute>
-      <code><![CDATA[public function requestSignature(string $applicationId, ?string $userId = null): array {]]></code>
-      <code><![CDATA[public function syncSignatureStatus(?string $applicationId = null): array {]]></code>
-    </MissingOverrideAttribute>
-  </file>
   <file src="lib/Service/OnCallAverageService.php">
     <MissingOverrideAttribute>
       <code><![CDATA[public function averages(array $contracts, array $entries, array $approvedTimesheetIds, array $window): array {]]></code>
-      <code><![CDATA[public function window(?string $from, ?string $to): ?array {]]></code>
     </MissingOverrideAttribute>
   </file>
   <file src="lib/Service/OpenRegisterAvailability.php">
@@ -1035,17 +1016,6 @@
       <code><![CDATA[public function check(string $runId, array $skipped = []): array {]]></code>
     </MissingOverrideAttribute>
   </file>
-  <file src="lib/Service/PayrollRunService.php">
-    <MissingOverrideAttribute>
-      <code><![CDATA[public function runFor(string $period, ?string $administrationId = null, bool $recalculate = false): array {]]></code>
-    </MissingOverrideAttribute>
-  </file>
-  <file src="lib/Service/PayslipLineageService.php">
-    <InvalidArgument>
-      <code><![CDATA[$best]]></code>
-      <code><![CDATA[$row]]></code>
-    </InvalidArgument>
-  </file>
   <file src="lib/Service/PersonnelBudgetService.php">
     <MissingOverrideAttribute>
       <code><![CDATA[public function budget(array $scenario, array $rows, int $year): array {]]></code>
@@ -1059,7 +1029,6 @@
   </file>
   <file src="lib/Service/ReceiptExtractionService.php">
     <MissingOverrideAttribute>
-      <code><![CDATA[public function backlog(?string $expenseId = null, ?string $userId = null): array {]]></code>
       <code><![CDATA[public function extractForExpense(string $expenseId, ?string $userId = null): array {]]></code>
     </MissingOverrideAttribute>
   </file>
@@ -1092,11 +1061,6 @@
       <code><![CDATA[$basis]]></code>
       <code><![CDATA[$basis]]></code>
     </InvalidArgument>
-  </file>
-  <file src="lib/Service/ResourceBookingService.php">
-    <MissingOverrideAttribute>
-      <code><![CDATA[public function refusal(array $booking, ?array $resource, array $existing): ?string {]]></code>
-    </MissingOverrideAttribute>
   </file>
   <file src="lib/Service/RetentionExpiryService.php">
     <MissingOverrideAttribute>
@@ -1180,7 +1144,6 @@
     <MissingOverrideAttribute>
       <code><![CDATA[public function open(string $surveyId, string $today): array {]]></code>
       <code><![CDATA[public function respond(string $surveyId, string $uid, array $answers, string $today): array {]]></code>
-      <code><![CDATA[public function results(string $surveyId): ?array {]]></code>
     </MissingOverrideAttribute>
   </file>
   <file src="lib/Service/TaxTableSetService.php">
@@ -1218,7 +1181,6 @@
   </file>
   <file src="lib/Service/TrainingCompetenceWriter.php">
     <MissingOverrideAttribute>
-      <code><![CDATA[public function apply(array $record): ?string {]]></code>
       <code><![CDATA[public function stamps(array $record): array {]]></code>
     </MissingOverrideAttribute>
   </file>
@@ -1244,11 +1206,6 @@
   <file src="lib/Service/VacancyMatchService.php">
     <MissingOverrideAttribute>
       <code><![CDATA[public function matchesFor(string $vacancyId, string $today): array {]]></code>
-    </MissingOverrideAttribute>
-  </file>
-  <file src="lib/Service/WageTaxRemittanceService.php">
-    <MissingOverrideAttribute>
-      <code><![CDATA[public function processPayableRuns(?string $period=null): array {]]></code>
     </MissingOverrideAttribute>
   </file>
   <file src="lib/Service/WkrService.php">

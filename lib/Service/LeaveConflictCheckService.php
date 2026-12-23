@@ -152,18 +152,29 @@ class LeaveConflictCheckService {
 	 *
 	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-C05
 	 */
-	private function approvedLeaveOn(array $leaveRequests, RosteredDay $day): ?string {
+	private function approvedLeaveOn(array $leaveRequests, RosteredDay $day): string|null {
 		foreach ($leaveRequests as $request) {
-			if (trim((string)($request['employeeId'] ?? '')) === $day->employeeId
-				&& trim((string)($request['status'] ?? '')) === 'approved'
-				&& self::requestCovers(request: $request, date: $day->date) === true
-			) {
+			if ($this->approvedFor(request: $request, day: $day) === true) {
 				return trim((string)($request['id'] ?? ($request['@self']['id'] ?? '')));
 			}
 		}
 
 		return null;
 	}//end approvedLeaveOn()
+
+	/**
+	 * Whether a leave request is the employee's approved leave covering the rostered day.
+	 *
+	 * @param array<string, mixed> $request The LeaveRequest.
+	 * @param RosteredDay          $day     The rostered day.
+	 *
+	 * @return bool
+	 */
+	private function approvedFor(array $request, RosteredDay $day): bool {
+		return trim((string)($request['employeeId'] ?? '')) === $day->employeeId
+			&& trim((string)($request['status'] ?? '')) === 'approved'
+			&& self::requestCovers(request: $request, date: $day->date) === true;
+	}//end approvedFor()
 
 	/**
 	 * Whether a leave request's start and end dates include a date.

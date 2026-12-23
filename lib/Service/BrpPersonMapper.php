@@ -45,23 +45,61 @@ class BrpPersonMapper {
 	 * @spec openspec/specs/register-prefill/spec.md#REQ-RPF-002
 	 */
 	public function map(array $person): array {
+		$fields = array_merge($this->nameFields($person), ['dateOfBirth' => $this->birthDate($person)], $this->addressFields($person));
+
+		return array_filter($fields, static fn (string $value): bool => $value !== '');
+	}//end map()
+
+	/**
+	 * The first and last name, the prefix in front of the surname.
+	 *
+	 * @param array<string, mixed> $person One BRP person.
+	 *
+	 * @return array{firstName: string, lastName: string}
+	 */
+	private function nameFields(array $person): array {
 		$name = (is_array($person['naam'] ?? null) === true ? $person['naam'] : []);
+
+		return [
+			'firstName' => trim((string)($name['voornamen'] ?? '')),
+			'lastName' => trim(trim((string)($name['voorvoegsel'] ?? '')) . ' ' . trim((string)($name['geslachtsnaam'] ?? ''))),
+		];
+	}//end nameFields()
+
+	/**
+	 * The date of birth when the BRP gives a full date, else empty.
+	 *
+	 * @param array<string, mixed> $person One BRP person.
+	 *
+	 * @return string
+	 */
+	private function birthDate(array $person): string {
 		$birth = ($person['geboorte']['datum'] ?? []);
+		if (is_array($birth) === false || ($birth['type'] ?? '') !== 'Datum') {
+			return '';
+		}
+
+		return (string)($birth['datum'] ?? '');
+	}//end birthDate()
+
+	/**
+	 * The residential address fields.
+	 *
+	 * @param array<string, mixed> $person One BRP person.
+	 *
+	 * @return array{straat: string, huisnummer: string, postcode: string, woonplaats: string}
+	 */
+	private function addressFields(array $person): array {
 		$address = ($person['verblijfplaats']['verblijfadres'] ?? []);
 		$address = (is_array($address) === true ? $address : []);
 
-		$fields = [
-			'firstName' => trim((string)($name['voornamen'] ?? '')),
-			'lastName' => trim(trim((string)($name['voorvoegsel'] ?? '')) . ' ' . trim((string)($name['geslachtsnaam'] ?? ''))),
-			'dateOfBirth' => (is_array($birth) === true && ($birth['type'] ?? '') === 'Datum' ? (string)($birth['datum'] ?? '') : ''),
+		return [
 			'straat' => trim((string)($address['officieleStraatnaam'] ?? ($address['korteStraatnaam'] ?? ''))),
 			'huisnummer' => $this->houseNumber($address),
 			'postcode' => $this->postcode((string)($address['postcode'] ?? '')),
 			'woonplaats' => trim((string)($address['woonplaats'] ?? '')),
 		];
-
-		return array_filter($fields, static fn (string $value): bool => $value !== '');
-	}//end map()
+	}//end addressFields()
 
 	/**
 	 * The house number with its letter and addition.

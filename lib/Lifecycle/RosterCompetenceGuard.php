@@ -104,6 +104,18 @@ final class RosterCompetenceGuard implements LifecycleGuardInterface {
 			return GuardResult::allow();
 		}
 
+		return GuardResult::deny($this->refusalMessage(competence: $competence, leave: $leave));
+	}//end check()
+
+	/**
+	 * The refusal naming the blocking statements, with a pointer to the full list when cut.
+	 *
+	 * @param array<int, string> $competence The shifts without a valid competence.
+	 * @param array<int, string> $leave      The shifts on a day with approved leave.
+	 *
+	 * @return string The message.
+	 */
+	private function refusalMessage(array $competence, array $leave): string {
 		$message = 'Dit rooster kan niet worden gepubliceerd.'
 			. $this->named(label: 'Diensten zonder geldige bevoegdheid', statements: $competence)
 			. $this->named(label: 'Diensten op een dag met goedgekeurd verlof', statements: $leave);
@@ -111,8 +123,8 @@ final class RosterCompetenceGuard implements LifecycleGuardInterface {
 			$message .= ' Voer occ humaniq:roster:check uit voor de volledige lijst.';
 		}
 
-		return GuardResult::deny($message);
-	}//end check()
+		return $message;
+	}//end refusalMessage()
 
 	/**
 	 * Why the roster could not be checked, or null when it was.

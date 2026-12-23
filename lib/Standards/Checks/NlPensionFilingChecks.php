@@ -122,18 +122,7 @@ final class NlPensionFilingChecks implements CheckProvider, ProvidesTables {
 			'PensionFiling' => [
 				// UPA-specificatie (SIVI) / fund delivery terms — the delivery reports
 				// approved salary data, so its PayrollRun must be approved or later.
-				'nl-upa-payrollrun-approved' => [
-					'derive' => static fn (array $o, array $c): array => ['runStatus' => self::referencedRunStatus($o, $c)],
-					'table' => [
-						'hitPolicy' => 'FIRST',
-						'inputs' => [['name' => 'runStatus', 'type' => 'string']],
-						'outputs' => [['name' => 'satisfied', 'type' => 'boolean']],
-						'rules' => [
-							['id' => 'run-approved-or-later', 'inputEntries' => [self::APPROVED_OR_LATER_TEST], 'outputEntries' => [true]],
-							['id' => 'run-missing-or-not-approved', 'inputEntries' => ['-'], 'outputEntries' => [false]],
-						],
-					],
-				],
+				'nl-upa-payrollrun-approved' => self::nlUpaPayrollrunApprovedRule(),
 			],
 			// Additive on PayrollRun: NlPayrollChecks already registers
 			// xc-payroll-gl-reconciliation / xc-withholding-liability-clearing here;
@@ -141,17 +130,48 @@ final class NlPensionFilingChecks implements CheckProvider, ProvidesTables {
 			'PayrollRun' => [
 				// APG aanleververplichting (UPA, monthly delivery) — every period with an
 				// approved-or-later NL run must have at least one PensionFiling.
-				'nl-upa-monthly-completeness' => [
-					'derive' => static fn (array $o, array $c): ?array => self::completenessInputs($o, $c),
-					'table' => self::satisfiedTable(
-						[['name' => 'nl', 'type' => 'boolean'], ['name' => 'status', 'type' => 'string'], ['name' => 'periodFiled', 'type' => 'boolean']],
-						[['id' => 'approved-run-without-filing', 'inputEntries' => ['true', self::APPROVED_OR_LATER_TEST, 'false'], 'outputEntries' => [false]]]
-					),
-				],
+				'nl-upa-monthly-completeness' => self::nlUpaMonthlyCompletenessRule(),
 			],
 		];
 
 	}//end tables()
+
+	/**
+	 * The nl-upa-payrollrun-approved rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlUpaPayrollrunApprovedRule(): array {
+		return [
+			'derive' => static fn (array $o, array $c): array => ['runStatus' => self::referencedRunStatus($o, $c)],
+			'table' => [
+				'hitPolicy' => 'FIRST',
+				'inputs' => [['name' => 'runStatus', 'type' => 'string']],
+				'outputs' => [['name' => 'satisfied', 'type' => 'boolean']],
+				'rules' => [
+					['id' => 'run-approved-or-later', 'inputEntries' => [self::APPROVED_OR_LATER_TEST], 'outputEntries' => [true]],
+					['id' => 'run-missing-or-not-approved', 'inputEntries' => ['-'], 'outputEntries' => [false]],
+				],
+			],
+		];
+
+	}//end nlUpaPayrollrunApprovedRule()
+
+	/**
+	 * The nl-upa-monthly-completeness rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlUpaMonthlyCompletenessRule(): array {
+		return [
+			'derive' => static fn (array $o, array $c): ?array => self::completenessInputs($o, $c),
+			'table' => self::satisfiedTable(
+				[['name' => 'nl', 'type' => 'boolean'], ['name' => 'status', 'type' => 'string'], ['name' => 'periodFiled', 'type' => 'boolean']],
+				[['id' => 'approved-run-without-filing', 'inputEntries' => ['true', self::APPROVED_OR_LATER_TEST, 'false'], 'outputEntries' => [false]]]
+			),
+		];
+
+	}//end nlUpaMonthlyCompletenessRule()
 
 	/**
 	 * {@inheritDoc}

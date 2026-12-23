@@ -160,12 +160,27 @@ class ChangeApproverRoleGuard implements LifecycleTransitionGuardInterface {
 		}
 
 		foreach ($this->administrations->accessibleAdministrations($userId) as $access) {
-			if ($access['administrationId'] === $administrationId && $access['role'] === $role) {
+			if ($this->grantsRole(access: $access, role: $role, administrationId: $administrationId) === true) {
 				return true;
 			}
 		}
 
 		return false;
 	}//end holdsRole()
+
+	/**
+	 * Whether one accessible-administration entry is the role in the administration.
+	 *
+	 * @param array<string, mixed> $access           The entry.
+	 * @param string               $role             The role.
+	 * @param string               $administrationId The administration.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-001
+	 */
+	private function grantsRole(array $access, string $role, string $administrationId): bool {
+		return $access['administrationId'] === $administrationId && $access['role'] === $role;
+	}//end grantsRole()
 
 }//end class

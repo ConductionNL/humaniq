@@ -77,8 +77,8 @@ class JaaropgaafYearJob extends QueuedJob {
 	 * @spec openspec/specs/payroll-annual-statement-action/spec.md#REQ-JAO-002
 	 */
 	public function runForYear(mixed $argument): void {
-		$year = is_array($argument) === true ? ($argument['year'] ?? null) : null;
-		if (is_int($year) === false && (is_string($year) === false || ctype_digit($year) === false)) {
+		$year = $this->yearOf($argument);
+		if ($year === null) {
 			$this->logger->warning('humaniq: annual statement job without a year, nothing generated');
 			return;
 		}
@@ -90,4 +90,20 @@ class JaaropgaafYearJob extends QueuedJob {
 			['statuses' => $counts, 'queuedBy' => is_array($argument) === true ? ($argument['userId'] ?? null) : null]
 		);
 	}//end runForYear()
+
+	/**
+	 * The year the job was queued for: a whole number or a string of digits in the argument, else null.
+	 *
+	 * @param mixed $argument The job argument.
+	 *
+	 * @return int|string|null
+	 */
+	private function yearOf(mixed $argument): int|string|null {
+		$year = is_array($argument) === true ? ($argument['year'] ?? null) : null;
+		if (is_int($year) === true || (is_string($year) === true && ctype_digit($year) === true)) {
+			return $year;
+		}
+
+		return null;
+	}//end yearOf()
 }//end class

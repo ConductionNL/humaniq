@@ -187,7 +187,7 @@ class HourlyCostAdditions {
 	 *
 	 * @throws InvalidArgumentException When both forms are present.
 	 */
-	private function resolveCents(array $entry, int $wageCents): ?int {
+	private function resolveCents(array $entry, int $wageCents): int|null {
 		$fixed = ($entry['centsPerHour'] ?? null);
 		$percentage = ($entry['percentageOfWage'] ?? null);
 
