@@ -72,7 +72,6 @@ The manifest SHALL add, under the group: `Vacancies` (index over `Vacancy`, rout
 - **WHEN** the user executes Publiceren
 - **THEN** the page reflects status `gepubliceerd` and offers Sluiten
 
-@e2e exclude covered by tests/Unit/Settings/SignalRuleSeverityTest.php::testAVacancyPublishesAndClosesAndTheDetailPageOffersExactlyThoseEdges (phpunit): an audit rule or declaration asserted without a browser
 
 #### Scenario: No invented edges
 - **WHEN** the manifest's `lifecycleActions.transitions` for `VacancyDetail` are compared to the `x-openregister-lifecycle` in `lib/Settings/register.d/hr-ats.json`

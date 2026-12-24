@@ -4,7 +4,6 @@
 /**
  * A pension filing walked from concept to sent on its own page.
  *
- *   @e2e pension-filing-upa-mvp::filing-walks-the-happy-path
  *   @e2e pension-filing-upa-mvp::sent-filing-reopened-only-via-corrigeren
  *
  * The filing references the seeded, approved 2026-05 run of ADM-001 (load the
@@ -84,6 +83,7 @@ test.describe('a pension filing on its page', () => {
 		await page.keyboard.press('Escape')
 	})
 
+	// @e2e pension-filing-upa-mvp::sent-filing-reopened-only-via-corrigeren
 	test('a sent filing goes back to concept through Correct, never through Reopen', async ({ page }) => {
 		const res = await api.post(`${OR_BASE}/PensionFiling`, {
 			headers: HEADERS,

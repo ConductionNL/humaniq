@@ -38,9 +38,9 @@ automatic deletion job are explicitly out of scope.
 - **WHEN** `screenen`, `uitnodigen`, `aanbieden` and `aannemen` are executed in order via the OpenRegister lifecycle endpoint
 - **THEN** the object's `status` is `aangenomen` and no further transition is offered (terminal)
 
-@e2e exclude covered by tests/Unit/Settings/ApplicationLifecycleDeclarationTest.php::testTheApplicationWalksThePipelineToHire (phpunit): a lifecycle and manifest declaration, asserted without a browser
 
 #### Scenario: Rejection stamps the retention clock
+@e2e exclude covered by tests/Unit/Settings/ApplicationLifecycleDeclarationTest.php::testRejectionFromScreeningStampsTheRetentionClock (phpunit): the afwijzen edge, the persisted dates and the 28-day derivation check, asserted without a browser
 - **GIVEN** an Application in status `screening` with `talentPoolOptIn: false`
 - **WHEN** `afwijzen` is executed with the carrying write setting `rejectedDate` and `retentionExpiryDate` (= rejectedDate + 28 days)
 - **THEN** the object's `status` is `afgewezen` and both dates are persisted
@@ -50,7 +50,6 @@ automatic deletion job are explicitly out of scope.
 - **WHEN** the `aannemen` action is attempted
 - **THEN** OpenRegister rejects the transition (`aannemen` is only declared from `aanbod`)
 
-@e2e exclude covered by tests/Unit/Settings/ApplicationLifecycleDeclarationTest.php::testAannemenIsOnlyDeclaredFromAanbod (phpunit): a lifecycle and manifest declaration, asserted without a browser
 
 #### Scenario: No separate Candidate entity
 - **WHEN** the schemas of the hrmq register fragments in `lib/Settings/register.d/` are enumerated
@@ -119,7 +118,6 @@ Each predicate is side-effect free and keyed by its corpus rule id.
 - **WHEN** the user executes Screenen
 - **THEN** the page reflects status `screening` and offers Uitnodigen and Afwijzen
 
-@e2e exclude covered by tests/Unit/Settings/ApplicationLifecycleDeclarationTest.php::testTheDetailPageOffersExactlyTheDeclaredEdges (phpunit): a lifecycle and manifest declaration, asserted without a browser
 
 #### Scenario: No invented edges
 - **WHEN** the manifest's `lifecycleActions.transitions` for `ApplicationDetail` are compared to the `x-openregister-lifecycle` in `lib/Settings/register.d/hr-ats.json`

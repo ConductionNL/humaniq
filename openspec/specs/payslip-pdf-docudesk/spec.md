@@ -102,5 +102,6 @@ For `documentType: jaaropgaaf`, `HrDocumentService` SHALL first upsert the emplo
 - **THEN** it exits 0 and the `Jaaropgaven` menu entry, both new pages, and the `PayslipDetail` action are present
 
 #### Scenario: Seed consistency
+@e2e exclude covered by tests/Unit/Settings/SeedIdempotencyTest.php::testTheJaaropgaafAndLoonstrookAreSeededOnceAndTotalTheSeededPayslip and ::testNoSlugIsSeededTwiceForOneSchema (phpunit): the import finds each seed by schema + slug, so a second run updates instead of creating; the totals are asserted from the seeds
 - **WHEN** the register import runs twice
 - **THEN** the seeded `Jaaropgaaf` and loonstrook document exist exactly once, and the jaaropgaaf totals equal the seeded payslip's grossPay/loonheffing/nettoPay with `payPeriodCount: 1`
