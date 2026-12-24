@@ -237,9 +237,24 @@ class AgendaController extends Controller {
 			return self::hoursRefused();
 		}
 
-		$codes = $this->codes($competences);
+		return new JSONResponse($this->availabilityBody(window: $window, orgUnitId: $orgUnitId, scope: $scope, codes: $this->codes($competences)));
+	}//end availability()
 
-		return new JSONResponse([
+	/**
+	 * The availability answer for the employees in scope over the window.
+	 *
+	 * @param array{0: DateTimeImmutable, 1: DateTimeImmutable}   $window    The inclusive window.
+	 * @param string                                              $orgUnitId The org unit, '' for every visible employee.
+	 * @param array<string, mixed>                                $scope     The employee scope.
+	 * @param list<string>                                        $codes     The required competence codes.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-002
+	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-008
+	 */
+	private function availabilityBody(array $window, string $orgUnitId, array $scope, array $codes): array {
+		return [
 			'from' => $window[0]->format('Y-m-d'),
 			'to' => $window[1]->format('Y-m-d'),
 			'orgUnitId' => ($orgUnitId === '' ? null : $orgUnitId),
@@ -251,8 +266,9 @@ class AgendaController extends Controller {
 				sources: $this->visibleSourcesIn(scope: $scope, window: $window),
 				requiredCompetences: $codes
 			),
-		]);
-	}//end availability()
+		];
+	}//end availabilityBody()
+
 
 	/**
 	 * `GET /api/capacity` — planned against contracted, forward from a date.

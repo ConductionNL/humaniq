@@ -114,17 +114,31 @@ class CompController extends Controller {
 
 		$result = $this->compAdjustmentService->effectuateOne($adjustmentId);
 
+		return new JSONResponse($result, self::effectuateStatus(result: $result));
+	}//end effectuate()
+
+	/**
+	 * The HTTP status for an effectuation result: 500 failed, 400 refused, else 200.
+	 *
+	 * @param array<string, mixed> $result The effectuation result.
+	 *
+	 * @return int
+	 *
+	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-006
+	 */
+	private static function effectuateStatus(array $result): int {
 		$resultStatus = (string)($result['status'] ?? '');
 		if ($resultStatus === 'failed') {
-			return new JSONResponse($result, Http::STATUS_INTERNAL_SERVER_ERROR);
+			return Http::STATUS_INTERNAL_SERVER_ERROR;
 		}
 
 		if (str_starts_with($resultStatus, 'refused-') === true) {
-			return new JSONResponse($result, Http::STATUS_BAD_REQUEST);
+			return Http::STATUS_BAD_REQUEST;
 		}
 
-		return new JSONResponse($result);
-	}//end effectuate()
+		return Http::STATUS_OK;
+	}//end effectuateStatus()
+
 
 	/**
 	 * Resolve the posted adjustmentId through OpenRegister's ObjectService

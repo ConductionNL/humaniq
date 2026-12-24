@@ -115,10 +115,24 @@ class LeaveScheduleController extends Controller {
 			return new JSONResponse(['error' => 'Je hebt geen toegang tot het verlofrooster van deze afdeling.'], Http::STATUS_FORBIDDEN);
 		}
 
-		$members = $scope['ids'];
+		return new JSONResponse($this->scheduleBody(orgUnitId: $orgUnitId, window: $window, members: $scope['ids']));
+	}//end schedule()
+
+	/**
+	 * The leave schedule of the department's members over the window.
+	 *
+	 * @param string                                            $orgUnitId The department.
+	 * @param array{0: \DateTimeImmutable, 1: \DateTimeImmutable} $window The inclusive window.
+	 * @param list<string>                                      $members   The member employee ids.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S01
+	 */
+	private function scheduleBody(string $orgUnitId, array $window, array $members): array {
 		$requests = $this->gateway->loadAll('LeaveRequest');
 
-		return new JSONResponse([
+		return [
 			'orgUnitId' => $orgUnitId,
 			'from' => $window[0]->format('Y-m-d'),
 			'to' => $window[1]->format('Y-m-d'),
@@ -130,8 +144,9 @@ class LeaveScheduleController extends Controller {
 				to: $window[1],
 				visibleRequestIds: $this->visibleRequestIds(requests: $requests)
 			),
-		]);
-	}//end schedule()
+		];
+	}//end scheduleBody()
+
 
 	/**
 	 * `GET /api/leave/coverage` — what approving one request would leave the

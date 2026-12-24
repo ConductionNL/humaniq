@@ -147,17 +147,9 @@ class LoonbeslagController extends Controller {
 
 		$loonbeslagId = trim((string)$loonbeslagId);
 		$reason = trim((string)$reason);
-		$missing = $this->withdrawInputRefusal(loonbeslagId: $loonbeslagId, reason: $reason);
-		if ($missing !== null) {
-			return $missing;
-		}
-
-		// No-admin-idor guard (ADR-005 Rule 3): the loonbeslag must resolve
-		// through OpenRegister's ObjectService under the caller's RBAC before
-		// any write -- an unresolvable/unauthorized id never reaches it.
-		$loonbeslag = $this->authorizeLoonbeslag($loonbeslagId);
-		if ($loonbeslag === null) {
-			return new JSONResponse(['error' => 'Loonbeslag niet gevonden.'], Http::STATUS_NOT_FOUND);
+		$loonbeslag = $this->withdrawInputRefusal(loonbeslagId: $loonbeslagId, reason: $reason) ?? $this->resolveOrNotFound($loonbeslagId);
+		if ($loonbeslag instanceof JSONResponse) {
+			return $loonbeslag;
 		}
 
 		$refusal = self::statusRefusal(status: (string)($loonbeslag['status'] ?? ''));
@@ -165,19 +157,16 @@ class LoonbeslagController extends Controller {
 			return $refusal;
 		}
 
-		$uid = $this->currentUserId();
-
-		$saved = $this->save(
-			$loonbeslag,
-			[
+		return $this->savedResponse(
+			loonbeslag: $loonbeslag,
+			updates: [
 				'status' => 'ingetrokken',
-				'withdrawnBy' => $uid,
+				'withdrawnBy' => $this->currentUserId(),
 				'withdrawnAt' => gmdate('Y-m-d\TH:i:s\Z'),
 				'withdrawnReason' => $reason,
-			]
+			],
+			message: 'Loonbeslag ingetrokken.'
 		);
-
-		return new JSONResponse(['status' => 'ok', 'message' => 'Loonbeslag ingetrokken.', 'loonbeslag' => $saved]);
 	}//end withdraw()
 
 	/**
@@ -243,31 +232,23 @@ class LoonbeslagController extends Controller {
 			return new JSONResponse(['error' => 'loonbeslagId is verplicht.'], Http::STATUS_BAD_REQUEST);
 		}
 
-		// No-admin-idor guard (ADR-005 Rule 3): the loonbeslag must resolve
-		// through OpenRegister's ObjectService under the caller's RBAC before
-		// any write -- an unresolvable/unauthorized id never reaches it.
-		$loonbeslag = $this->authorizeLoonbeslag($loonbeslagId);
-		if ($loonbeslag === null) {
-			return new JSONResponse(['error' => 'Loonbeslag niet gevonden.'], Http::STATUS_NOT_FOUND);
+		$loonbeslag = $this->resolveOrNotFound($loonbeslagId);
+		if ($loonbeslag instanceof JSONResponse) {
+			return $loonbeslag;
 		}
 
-		$status = (string)($loonbeslag['status'] ?? '');
-		if ($status !== $step['from']) {
-			return new JSONResponse(
-				['error' => 'Loonbeslag heeft status "' . $status . '" — ' . $step['refusal'] . '.'],
-				Http::STATUS_BAD_REQUEST
-			);
+		$refusal = self::stepRefusal(status: (string)($loonbeslag['status'] ?? ''), step: $step);
+		if ($refusal !== null) {
+			return $refusal;
 		}
 
-		$uid = $this->currentUserId();
 		$stamp = $step['stamp'];
 
-		$saved = $this->save(
-			$loonbeslag,
-			array_merge(['status' => $step['to']], $stamp($uid, gmdate('Y-m-d\TH:i:s\Z')))
+		return $this->savedResponse(
+			loonbeslag: $loonbeslag,
+			updates: array_merge(['status' => $step['to']], $stamp($this->currentUserId(), gmdate('Y-m-d\TH:i:s\Z'))),
+			message: $step['done']
 		);
-
-		return new JSONResponse(['status' => 'ok', 'message' => $step['done'], 'loonbeslag' => $saved]);
 	}//end transition()
 
 	/**
@@ -287,6 +268,61 @@ class LoonbeslagController extends Controller {
 
 		return $this->caller->roles->isHr($uid);
 	}//end isAdminOrHr()
+
+	/**
+	 * The 400 refusal when the Loonbeslag is not in the step's required status.
+	 *
+	 * @param string                                  $status The current status.
+	 * @param array<string, mixed> $step   The transition step.
+	 *
+	 * @return JSONResponse|null Null when the status matches.
+	 *
+	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-006
+	 */
+	private static function stepRefusal(string $status, array $step): JSONResponse|null {
+		if ($status === $step['from']) {
+			return null;
+		}
+
+		return new JSONResponse(
+			['error' => 'Loonbeslag heeft status "' . $status . '" — ' . $step['refusal'] . '.'],
+			Http::STATUS_BAD_REQUEST
+		);
+	}
+
+	/**
+	 * Resolve a Loonbeslag under the caller's RBAC, or answer 404.
+	 *
+	 * No-admin-idor guard (ADR-005 Rule 3): the loonbeslag must resolve
+	 * through OpenRegister's ObjectService under the caller's RBAC before
+	 * any write; an unresolvable or unauthorized id never reaches it.
+	 *
+	 * @param string $loonbeslagId The Loonbeslag id.
+	 *
+	 * @return array<string, mixed>|JSONResponse The Loonbeslag, or the 404 response.
+	 *
+	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-006
+	 */
+	private function resolveOrNotFound(string $loonbeslagId): array|JSONResponse {
+		return $this->authorizeLoonbeslag($loonbeslagId) ?? new JSONResponse(['error' => 'Loonbeslag niet gevonden.'], Http::STATUS_NOT_FOUND);
+	}
+
+	/**
+	 * Write the updates onto the Loonbeslag and answer the ok response.
+	 *
+	 * @param array<string, mixed> $loonbeslag The resolved Loonbeslag.
+	 * @param array<string, mixed> $updates    The fields to write.
+	 * @param string               $message    The success message.
+	 *
+	 * @return JSONResponse
+	 *
+	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-006
+	 */
+	private function savedResponse(array $loonbeslag, array $updates, string $message): JSONResponse {
+		$saved = $this->save($loonbeslag, $updates);
+
+		return new JSONResponse(['status' => 'ok', 'message' => $message, 'loonbeslag' => $saved]);
+	}
 
 	/**
 	 * The current caller's Nextcloud user id, or '' when there is none.
