@@ -771,3 +771,4 @@ helm install humaniq charts/humaniq --set nextcloud.nextcloud.host=humaniq.examp
 ```
 
 Change the passwords in `charts/humaniq/values.yaml` before you install it anywhere that matters.
+
