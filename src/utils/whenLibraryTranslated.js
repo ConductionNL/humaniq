@@ -13,6 +13,7 @@
  *
  * @param {Promise|null|undefined} ready What registerTranslations() returned.
  * @param {() => void} mount Mounts the app.
+ * @spec openspec/specs/hrmq-i18n-locale-completeness/spec.md#requirement-the-app-nav-menu-renders-in-the-session-locale
  */
 export function whenLibraryTranslated(ready, mount) {
 	if (ready && typeof ready.then === "function") {
