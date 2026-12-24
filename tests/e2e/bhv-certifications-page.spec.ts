@@ -12,7 +12,6 @@
  *
  * @e2e bhv-organisatie::certifications-can-be-viewed-grouped-by-orgunit
  * @e2e bhv-organisatie::the-bhv-pages-present-certified-personnel-not-a-computed-adequacy-verdict
- * @e2e bhv-organisatie::bhv-pages-are-reachable-under-verlof-verzuim
  */
 
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
@@ -118,6 +117,7 @@ test.describe.serial("the emergency-response certifications page", () => {
 		await expect(nav.getByText("Emergency response certifications", { exact: true })).toHaveCount(1);
 	});
 
+	// @e2e bhv-organisatie::the-bhv-pages-present-certified-personnel-not-a-computed-adequacy-verdict
 	test("the list shows role and validity per certification and no adequacy verdict", async ({ page }) => {
 		await page.goto(PAGE);
 		await expect(page.getByRole("columnheader", { name: /Role/ })).toBeVisible();
@@ -149,6 +149,7 @@ test.describe.serial("the emergency-response certifications page", () => {
 		expect(await rows.count()).toBeLessThan(before);
 	});
 
+	// @e2e bhv-organisatie::certifications-can-be-viewed-grouped-by-orgunit
 	test("filtering by organisational unit shows only that unit's certifications", async ({ page }) => {
 		await page.goto(PAGE);
 		await expect(runRows(page).first()).toBeVisible({ timeout: 30_000 });

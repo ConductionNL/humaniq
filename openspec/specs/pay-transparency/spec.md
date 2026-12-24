@@ -15,6 +15,8 @@ receiving it, and the gender split per pay quartile.
 Rows: `dm-pay-transparency` (humaniq matrix).
 
 #### Scenario: HR prepares the yearly report
+@e2e exclude the indicators are computed server-side and shown by library widgets; covered by PayTransparencyServiceTest::testTheGapsOfASmallAdministrationByHand and PayTransparencyControllerTest::testHrReadsLastYearOfItsOwnAdministration and ::testTheExportIsACsv
+
 - **GIVEN** an administration whose functions are grouped into three pay categories and whose
   employees carry a gender
 - **WHEN** an HR adviser opens the "Pay transparency" report for 2026
