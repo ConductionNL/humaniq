@@ -647,17 +647,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 	 */
 	private function adoptStalePaymentRun(array $stalePending, array $adopted, string $runId, string $runNumber): array {
 		$paymentRunId = $this->idOf($adopted);
-		$batch = $this->saveBatch(
-			$stalePending,
-			[
-				'status' => 'created',
-				'shillinqPaymentRunRef' => $paymentRunId,
-				'runNumber' => $runNumber,
-				'createdAt' => gmdate('Y-m-d\TH:i:s\Z'),
-				'errorMessage' => null,
-			]
-		);
-
+		$batch = $this->saveBatch($stalePending, ['status' => 'created', 'shillinqPaymentRunRef' => $paymentRunId, 'runNumber' => $runNumber, 'createdAt' => gmdate('Y-m-d\TH:i:s\Z'), 'errorMessage' => null]);
 		$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'configured', message: 'Shillinq holds payment run ' . $runNumber . '.');
 		return $this->paidOut($this->batched($this->outcome($runId, 'created', 'Bestaande shillinq PaymentRun overgenomen (crash-recovery).'), $batch), $paymentRunId);
 	}//end adoptStalePaymentRun()
