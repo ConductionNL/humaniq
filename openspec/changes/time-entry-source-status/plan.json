@@ -1,0 +1,31 @@
+{
+  "change": "time-entry-source-status",
+  "project": "humaniq",
+  "repo": "ConductionNL/humaniq",
+  "base_branch": "main",
+  "tracking_issue": 1746,
+  "feature_branch": "feature/1746/time-entry-source-status",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "1.1 Add `sourceStatus` to `TimeEntry` in `register.d/hr-timesheet.json` (enum, English",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "1.2 Let an update that changes only `sourceStatus` pass a locked parent unstamped",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "2.1 Once merged, integriq builds the TimeEntry half of its reconcile against the field.",
+      "status": "pending"
+    },
+    {
+      "id": 4,
+      "title": "2.2 Archive the change into `openspec/specs/time-entry-capture/spec.md`.",
+      "status": "pending"
+    }
+  ]
+}
