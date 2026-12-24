@@ -14,7 +14,6 @@
  * created through OpenRegister and removed afterwards.
  *
  * @e2e wkr-administration::wkr-pages-appear-under-loonadministratie
- * @e2e wkr-administration::a-collective-allowance-is-recorded-against-the-vrije-ruimte
  */
 
 import type { APIRequestContext } from "@playwright/test";
@@ -89,6 +88,7 @@ test.describe.serial("the WKR pages", () => {
 		await api.dispose();
 	});
 
+	// @e2e wkr-administration::wkr-pages-appear-under-loonadministratie
 	test("both WKR pages are menu entries inside the Payroll group", async ({ page }) => {
 		await page.goto("/index.php/apps/humaniq/");
 		const nav = page.locator("#app-navigation-vue");

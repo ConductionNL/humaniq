@@ -70,6 +70,7 @@ test.describe.serial("a vacancy on its detail page", () => {
 		await api.dispose();
 	});
 
+	// @e2e recruiting-vacancies::detail-page-walks-the-publish-workflow
 	test("Publish moves a concept vacancy to published and offers Close, not Publish", async ({ page }) => {
 		await open(page);
 		let items = await actionsMenu(page);
