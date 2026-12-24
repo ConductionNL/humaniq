@@ -202,6 +202,7 @@ At most one `GeneratedDocument` in `{pending, generated}` SHALL exist per idempo
 - **THEN** the response is 404 and no docudesk call or `GeneratedDocument` write happens
 
 #### Scenario: Payslip action generates from the payslip page
+@e2e exclude covered by tests/Unit/Manifest/PayslipGenerateActionManifestTest.php::testThePayslipActionPostsTheLoonstrookRequestForThePageObject (the confirmed action posts {payslipId, documentType: loonstrook}) and tests/Unit/Controller/DocumentControllerGenerateGoldenTest.php::testReadablePayslipIsRenderedForTheCaller (the payslip resolves under the caller and the outcome is returned) (phpunit)
 - **GIVEN** a payslip's detail page with docudesk present
 - **WHEN** the user confirms the "Genereer PDF" action
 - **THEN** `POST /api/documents/generate` receives `{payslipId, documentType: "loonstrook"}`, the payslip resolves under the caller's RBAC, and the outcome names the created loonstrook `GeneratedDocument`
@@ -319,13 +320,11 @@ Rows: `fil-employer-statement` (humaniq matrix).
   created for the contract's employee, and the PDF opens from the contract page
 
 #### Scenario: A user without access to the contract gets nothing
-@e2e exclude covered by DocumentControllerTest::testAnUnreadableContractGivesNoEmployerStatement (phpunit)
 - **WHEN** a user who cannot read the contract calls the endpoint with its id and
   `documentType: werkgeversverklaring`
 - **THEN** the response is 404 and filinq is not called
 
 #### Scenario: Without the template the outcome says so
-@e2e exclude covered by HrDocumentServiceTest::testGenerateRecordsFailedWhenNoTemplateMatchesDiscovery (phpunit): a missing template is recorded as failed with the no-template reason
 - **GIVEN** filinq is installed without the employer statement template
 - **WHEN** HR confirms the action
 - **THEN** the document is recorded as `failed` with the reason that no template was found
@@ -336,7 +335,6 @@ Generation of `werkgeversverklaring` SHALL NOT be deduplicated. Each confirmed a
 create a new `GeneratedDocument`, and earlier statements SHALL stay.
 
 #### Scenario: A second statement a week later
-@e2e exclude covered by HrDocumentServiceTest::testEachEmployerStatementIsANewDocument (phpunit)
 - **GIVEN** a contract with a generated employer statement from last week
 - **WHEN** HR confirms the action again
 - **THEN** a second `generated` statement exists and the first is unchanged
