@@ -206,17 +206,7 @@ class PayrollMutationService implements PayrollMutationServiceInterface {
 		);
 
 		try {
-			$saved = $this->toArray(
-				$this->objectService()->saveObject(
-					object: $payload,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: $this->register(), schema: 'PayrollMutationReport'),
-						uuid: $existing === null ? null : $this->idOf($existing)
-					),
-					_rbac: false,
-					_multitenancy: false
-				)
-			);
+			$saved = $this->saveReport($payload, $existing === null ? null : $this->idOf($existing));
 		} catch (\Throwable $e) {
 			$this->logger->error('PayrollMutationService: kon PayrollMutationReport niet opslaan: ' . $e->getMessage());
 			return ['status' => 'failed', 'message' => 'Opslaan van het mutatierapport is mislukt: ' . $e->getMessage(), 'reportId' => null];
@@ -224,6 +214,28 @@ class PayrollMutationService implements PayrollMutationServiceInterface {
 
 		return ['status' => 'ok', 'message' => 'Mutatierapport opgeslagen.', 'reportId' => $this->idOf($saved)];
 	}//end persist()
+
+	/**
+	 * Save one report payload, updating the report with `$uuid` when given.
+	 *
+	 * @param array<string, mixed> $payload The report payload.
+	 * @param string|null          $uuid    The existing report id, or null to create.
+	 *
+	 * @return array<string, mixed> The saved report.
+	 */
+	private function saveReport(array $payload, ?string $uuid): array {
+		return $this->toArray(
+			$this->objectService()->saveObject(
+				object: $payload,
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: $this->register(), schema: 'PayrollMutationReport'),
+					uuid: $uuid
+				),
+				_rbac: false,
+				_multitenancy: false
+			)
+		);
+	}//end saveReport()
 
 	/**
 	 * Build the full diff payload for one (from, to) run pair. `$fromRun`

@@ -78,6 +78,24 @@ final class UbdMessage {
 		self::add($root, 'naamSwPakket', $header['software']);
 		self::add($root, 'versieSwPakket', $header['softwareVersion']);
 
+		$ihp = self::addSenderAndSource($root, $header);
+
+		foreach ($lines as $line) {
+			self::melding(self::add($ihp, 'Uitbetalingsmelding'), $line);
+		}
+
+		return (string)$doc->saveXML();
+	}//end render()
+
+	/**
+	 * Add the berichtgever and bronbericht blocks.
+	 *
+	 * @param DOMElement            $root   The UBD root element.
+	 * @param array<string, string> $header The message header.
+	 *
+	 * @return DOMElement The IHPbron element the payee lines go under.
+	 */
+	private static function addSenderAndSource(DOMElement $root, array $header): DOMElement {
 		$berichtgever = self::add($root, 'berichtgever');
 		self::add($berichtgever, 'naamBerichtgever', $header['name']);
 		self::add($berichtgever, 'LHnrBerichtgever', $header['loonheffingennummer']);
@@ -90,12 +108,8 @@ final class UbdMessage {
 		$ihp = self::add($bron, 'IHPbron');
 		self::add($ihp, 'LHnrBron', $header['loonheffingennummer']);
 
-		foreach ($lines as $line) {
-			self::melding(self::add($ihp, 'Uitbetalingsmelding'), $line);
-		}
-
-		return (string)$doc->saveXML();
-	}//end render()
+		return $ihp;
+	}//end addSenderAndSource()
 
 	/**
 	 * The XSD validation errors of a message; empty when it is valid.
