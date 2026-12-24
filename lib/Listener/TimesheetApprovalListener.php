@@ -79,24 +79,7 @@ class TimesheetApprovalListener implements IEventListener {
 		}
 
 		try {
-			$newEntity = $event->getNewObject();
-			$oldEntity = $event->getOldObject();
-			$schemaSlug = $this->resolveSchemaSlug((string)$newEntity->getSchema());
-			if ($schemaSlug === '') {
-				return;
-			}
-
-			$newData = $newEntity->getObject();
-			$oldData = null;
-			if ($oldEntity !== null) {
-				$oldData = $oldEntity->getObject();
-			}
-
-			$this->eventService->maybeDispatchApproved(
-				schemaSlug: $schemaSlug,
-				oldData: $oldData,
-				newData: $newData
-			);
+			$this->dispatchApproval($event);
 		} catch (\Throwable $e) {
 			// Never break the save path — a failure to resolve or emit is logged
 			// and swallowed (fire-and-forget per REQ-TEC-002).
@@ -107,4 +90,32 @@ class TimesheetApprovalListener implements IEventListener {
 		}//end try
 
 	}//end handle()
+
+	/**
+	 * Hand a timesheet update to the event service when its schema is known.
+	 *
+	 * @param ObjectUpdatedEvent $event The update event.
+	 *
+	 * @return void
+	 */
+	private function dispatchApproval(ObjectUpdatedEvent $event): void {
+		$newEntity = $event->getNewObject();
+		$oldEntity = $event->getOldObject();
+		$schemaSlug = $this->resolveSchemaSlug((string)$newEntity->getSchema());
+		if ($schemaSlug === '') {
+			return;
+		}
+
+		$newData = $newEntity->getObject();
+		$oldData = null;
+		if ($oldEntity !== null) {
+			$oldData = $oldEntity->getObject();
+		}
+
+		$this->eventService->maybeDispatchApproved(
+			schemaSlug: $schemaSlug,
+			oldData: $oldData,
+			newData: $newData
+		);
+	}//end dispatchApproval()
 }//end class
