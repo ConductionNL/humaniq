@@ -1946,9 +1946,30 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 */
 	private function payslipPayload(array $state, array $slip): array {
 		['employee' => $employee, 'contract' => $contract, 'result' => $result] = $slip;
+		$payload = $this->payslipHead(state: $state, employee: $employee, result: $result);
+
+		$payload = array_merge($payload, $this->tijdvakFields($contract, $state['period']), $this->periodFactorFields($slip), $this->pensionFields($slip));
+
+		$payload = $this->withWeek53Split($payload, $slip);
+
+		return array_merge($payload, self::reservationFields(result: $result), self::reserveFoldFields(fold: ($slip['reservations'] ?? null)));
+	}//end payslipPayload()
+
+	/**
+	 * The payslip's identity, period and statement-flag fields plus the calculator result.
+	 *
+	 * @param array<string, mixed> $state    The run state.
+	 * @param array<string, mixed> $employee The person.
+	 * @param CalculationResult    $result   The calculator result.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/payroll-partial-period/spec.md#REQ-PPR-001
+	 */
+	private function payslipHead(array $state, array $employee, CalculationResult $result): array {
 		$nextcloudUserId = trim((string)($employee['nextcloudUserId'] ?? ''));
 
-		$payload = array_merge(
+		return array_merge(
 			[
 				'employeeId' => $this->idOf($employee),
 				'userId' => ($nextcloudUserId === '' ? null : $nextcloudUserId),
@@ -1966,9 +1987,19 @@ class PayrollRunService implements PayrollRunServiceInterface {
 				'showsEmployerEmployeeIds' => true,
 			]
 		);
+	}//end payslipHead()
 
-		$payload = array_merge($payload, $this->tijdvakFields($contract, $state['period']), $this->periodFactorFields($slip), $this->pensionFields($slip));
-
+	/**
+	 * Add the extended period 13 split (four weeks plus week 53) when the slip carries one.
+	 *
+	 * @param array<string, mixed> $payload The payslip so far.
+	 * @param array<string, mixed> $slip    The computed slip.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/payroll-partial-period/spec.md#REQ-PPR-001
+	 */
+	private function withWeek53Split(array $payload, array $slip): array {
 		if (isset($slip['week53']) === true) {
 			// Extended period 13 (D3): the amounts above are the sum of these two.
 			$payload['week53'] = [
@@ -1977,8 +2008,8 @@ class PayrollRunService implements PayrollRunServiceInterface {
 			];
 		}
 
-		return array_merge($payload, self::reservationFields(result: $result), self::reserveFoldFields(fold: ($slip['reservations'] ?? null)));
-	}//end payslipPayload()
+		return $payload;
+	}//end withWeek53Split()
 
 	/**
 	 * The payslip fields the calculator result carries, in euros.
@@ -2309,15 +2340,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	private function benefitSlip(array $state, array $entitlement, array|null $employee): array {
-		$slip = [
-			'entitlement' => $entitlement,
-			'entitlementId' => $this->idOf($entitlement),
-			'employee' => ($employee ?? []),
-			'employeeId' => ($employee === null ? trim((string)($entitlement['employeeId'] ?? '')) : $this->idOf($employee)),
-			'label' => ($employee === null ? 'uitkering ' . $this->idOf($entitlement) : $this->employeeLabel($employee)),
-			'contract' => null,
-			'regimeKey' => BenefitEntitlementPay::regimeOfEntitlement($entitlement),
-		];
+		$slip = $this->benefitSlipBase(entitlement: $entitlement, employee: $employee);
 		$slip['skip'] = $this->benefitSkipReason(state: $state, slip: $slip);
 		if ($slip['skip'] !== null) {
 			return $slip;
@@ -2342,6 +2365,28 @@ class PayrollRunService implements PayrollRunServiceInterface {
 
 		return $slip;
 	}//end benefitSlip()
+
+	/**
+	 * The identity part of a benefit slip: entitlement, person, label and regime.
+	 *
+	 * @param array<string, mixed>      $entitlement The BenefitEntitlement row.
+	 * @param array<string, mixed>|null $employee    The person, when found.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
+	 */
+	private function benefitSlipBase(array $entitlement, array|null $employee): array {
+		return [
+			'entitlement' => $entitlement,
+			'entitlementId' => $this->idOf($entitlement),
+			'employee' => ($employee ?? []),
+			'employeeId' => ($employee === null ? trim((string)($entitlement['employeeId'] ?? '')) : $this->idOf($employee)),
+			'label' => ($employee === null ? 'uitkering ' . $this->idOf($entitlement) : $this->employeeLabel($employee)),
+			'contract' => null,
+			'regimeKey' => BenefitEntitlementPay::regimeOfEntitlement($entitlement),
+		];
+	}//end benefitSlipBase()
 
 	/**
 	 * Why a benefit slip is not paid: no person, an unknown kind, a lump sum
