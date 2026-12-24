@@ -1319,18 +1319,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 * @spec openspec/specs/payroll-pension-premium/spec.md#REQ-PPP-003
 	 */
 	private function saveRunTotals(array $state): ?array {
-		$runUpdate = array_merge(
-			$state['run'],
-			$this->euroTotals($state['totals']),
-			[
-				'totalReimbursements' => $this->euros($state['totals']['reimbursements']),
-				'totalPensionEmployee' => $this->euros($state['totals']['pensionEmployee']),
-				'totalPensionEmployer' => $this->euros($state['totals']['pensionEmployer']),
-				'engineVersion' => $state['pack']->engineVersion(),
-				'calculatedAt' => gmdate('Y-m-d\TH:i:s\Z'),
-			]
-		);
-		unset($runUpdate['@self']);
+		$runUpdate = $this->runTotalsUpdate($state);
 
 		try {
 			$this->objectService()->saveObject(
@@ -1349,6 +1338,32 @@ class PayrollRunService implements PayrollRunServiceInterface {
 
 		return null;
 	}//end saveRunTotals()
+
+	/**
+	 * The PayrollRun object carrying the run's roll-up totals and stamps.
+	 *
+	 * @param array<string, mixed> $state The run state after every employee.
+	 *
+	 * @return array<string, mixed> The run object ready to save, without its register metadata.
+	 *
+	 * @spec openspec/specs/payroll-pension-premium/spec.md#REQ-PPP-003
+	 */
+	private function runTotalsUpdate(array $state): array {
+		$runUpdate = array_merge(
+			$state['run'],
+			$this->euroTotals($state['totals']),
+			[
+				'totalReimbursements' => $this->euros($state['totals']['reimbursements']),
+				'totalPensionEmployee' => $this->euros($state['totals']['pensionEmployee']),
+				'totalPensionEmployer' => $this->euros($state['totals']['pensionEmployer']),
+				'engineVersion' => $state['pack']->engineVersion(),
+				'calculatedAt' => gmdate('Y-m-d\TH:i:s\Z'),
+			]
+		);
+		unset($runUpdate['@self']);
+
+		return $runUpdate;
+	}//end runTotalsUpdate()
 
 	/**
 	 * The outcome of a calculated run, with its check and cost allocation.
