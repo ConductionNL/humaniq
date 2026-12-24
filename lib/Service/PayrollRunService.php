@@ -1304,6 +1304,30 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	}//end stampPaidClaims()
 
 	/**
+	 * Build the PayrollRun record that carries the roll-up and stamps.
+	 *
+	 * @param array<string, mixed> $state The run state after every employee.
+	 *
+	 * @return array<string, mixed> The run record without its `@self` block.
+	 */
+	private function runTotalsRecord(array $state): array {
+		$runUpdate = array_merge(
+			$state['run'],
+			$this->euroTotals($state['totals']),
+			[
+				'totalReimbursements' => $this->euros($state['totals']['reimbursements']),
+				'totalPensionEmployee' => $this->euros($state['totals']['pensionEmployee']),
+				'totalPensionEmployer' => $this->euros($state['totals']['pensionEmployer']),
+				'engineVersion' => $state['pack']->engineVersion(),
+				'calculatedAt' => gmdate('Y-m-d\TH:i:s\Z'),
+			]
+		);
+		unset($runUpdate['@self']);
+
+		return $runUpdate;
+	}//end runTotalsRecord()
+
+	/**
 	 * Save the run's roll-up and stamps.
 	 *
 	 * Roll-up + stamps (design.md D4): totals cents-exact, calculatedAt = now.
@@ -1319,18 +1343,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 * @spec openspec/specs/payroll-pension-premium/spec.md#REQ-PPP-003
 	 */
 	private function saveRunTotals(array $state): ?array {
-		$runUpdate = array_merge(
-			$state['run'],
-			$this->euroTotals($state['totals']),
-			[
-				'totalReimbursements' => $this->euros($state['totals']['reimbursements']),
-				'totalPensionEmployee' => $this->euros($state['totals']['pensionEmployee']),
-				'totalPensionEmployer' => $this->euros($state['totals']['pensionEmployer']),
-				'engineVersion' => $state['pack']->engineVersion(),
-				'calculatedAt' => gmdate('Y-m-d\TH:i:s\Z'),
-			]
-		);
-		unset($runUpdate['@self']);
+		$runUpdate = $this->runTotalsRecord($state);
 
 		try {
 			$this->objectService()->saveObject(
@@ -1909,6 +1922,27 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	}//end creditFor()
 
 	/**
+	 * The payslip's identity block: who, which run, which period.
+	 *
+	 * @param array<string, mixed> $state    The run state (`runId`, `period`).
+	 * @param array<string, mixed> $employee The Employee object.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function payslipIdentityFields(array $state, array $employee): array {
+		$nextcloudUserId = trim((string)($employee['nextcloudUserId'] ?? ''));
+
+		return [
+			'employeeId' => $this->idOf($employee),
+			'userId' => ($nextcloudUserId === '' ? null : $nextcloudUserId),
+			'payrollRunId' => $state['runId'],
+			'period' => $state['period'],
+			'jurisdiction' => 'NL',
+			'currency' => 'EUR',
+		];
+	}//end payslipIdentityFields()
+
+	/**
 	 * Build the Payslip payload for one computed employee (design.md D4
 	 * "payslip stamping"): the D2 components, `payrollRunId`, `userId` from
 	 * the employee's `nextcloudUserId` (the mijn-hr convention), the
@@ -1931,17 +1965,9 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 */
 	private function payslipPayload(array $state, array $slip): array {
 		['employee' => $employee, 'contract' => $contract, 'result' => $result] = $slip;
-		$nextcloudUserId = trim((string)($employee['nextcloudUserId'] ?? ''));
 
 		$payload = array_merge(
-			[
-				'employeeId' => $this->idOf($employee),
-				'userId' => ($nextcloudUserId === '' ? null : $nextcloudUserId),
-				'payrollRunId' => $state['runId'],
-				'period' => $state['period'],
-				'jurisdiction' => 'NL',
-				'currency' => 'EUR',
-			],
+			$this->payslipIdentityFields(state: $state, employee: $employee),
 			$this->resultFields(result: $result, isDga: (($employee['isDga'] ?? false) === true)),
 			[
 				'statementProvided' => true,
@@ -2282,6 +2308,26 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	}//end employeesByKey()
 
 	/**
+	 * The identity part of a benefit slip: entitlement, person, label and regime key.
+	 *
+	 * @param array<string, mixed>      $entitlement The BenefitEntitlement row.
+	 * @param array<string, mixed>|null $employee    The person, when found.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function benefitSlipBase(array $entitlement, array|null $employee): array {
+		return [
+			'entitlement' => $entitlement,
+			'entitlementId' => $this->idOf($entitlement),
+			'employee' => ($employee ?? []),
+			'employeeId' => ($employee === null ? trim((string)($entitlement['employeeId'] ?? '')) : $this->idOf($employee)),
+			'label' => ($employee === null ? 'uitkering ' . $this->idOf($entitlement) : $this->employeeLabel($employee)),
+			'contract' => null,
+			'regimeKey' => BenefitEntitlementPay::regimeOfEntitlement($entitlement),
+		];
+	}//end benefitSlipBase()
+
+	/**
 	 * One entitlement's benefit slip: its regime, gross and calculation, or
 	 * the reason it is not paid this run.
 	 *
@@ -2294,15 +2340,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	private function benefitSlip(array $state, array $entitlement, array|null $employee): array {
-		$slip = [
-			'entitlement' => $entitlement,
-			'entitlementId' => $this->idOf($entitlement),
-			'employee' => ($employee ?? []),
-			'employeeId' => ($employee === null ? trim((string)($entitlement['employeeId'] ?? '')) : $this->idOf($employee)),
-			'label' => ($employee === null ? 'uitkering ' . $this->idOf($entitlement) : $this->employeeLabel($employee)),
-			'contract' => null,
-			'regimeKey' => BenefitEntitlementPay::regimeOfEntitlement($entitlement),
-		];
+		$slip = $this->benefitSlipBase(entitlement: $entitlement, employee: $employee);
 		$slip['skip'] = $this->benefitSkipReason(state: $state, slip: $slip);
 		if ($slip['skip'] !== null) {
 			return $slip;
