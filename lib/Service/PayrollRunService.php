@@ -501,17 +501,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 		// payroll-mutation-lineage: lineage reads raises and audit rows once per run.
 		$this->lineage?->beginRun();
 
-		$employees = $this->loadAll('Employee');
-		foreach ($employees as $employee) {
-			$failed = $this->payEmployee(state: $state, employee: $employee);
-			if ($failed !== null) {
-				return $failed;
-			}
-		}
-
-		// payroll-special-regimes D1: every active benefit entitlement
-		// covering the period gets its own payslip, employed or not.
-		$failed = $this->payBenefits(state: $state, employees: $employees);
+		$failed = $this->payEveryone($state);
 		if ($failed !== null) {
 			return $failed;
 		}
@@ -527,6 +517,28 @@ class PayrollRunService implements PayrollRunServiceInterface {
 
 		return $this->calculatedOutcome($state);
 	}//end generate()
+
+	/**
+	 * Pay every employee, then every active benefit entitlement of the period.
+	 *
+	 * @param array<string, mixed> $state The run state, tallies updated in place.
+	 *
+	 * @return array<string, mixed>|null The failure outcome, or null when all were paid.
+	 */
+	private function payEveryone(array &$state): ?array {
+		$employees = $this->loadAll('Employee');
+		foreach ($employees as $employee) {
+			$failed = $this->payEmployee(state: $state, employee: $employee);
+			if ($failed !== null) {
+				return $failed;
+			}
+		}
+
+		// payroll-special-regimes D1: every active benefit entitlement
+		// covering the period gets its own payslip, employed or not.
+		return $this->payBenefits(state: $state, employees: $employees);
+
+	}//end payEveryone()
 
 	/**
 	 * The run's identity, pack and tables, everything it reads once, and its
@@ -2111,21 +2123,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-005
 	 */
 	private function savePayslip(array $payload, ?array $existing): array {
-		$uuid = null;
-		if ($existing !== null) {
-			$existingId = $this->idOf($existing);
-			$uuid = ($existingId === '' ? null : $existingId);
-		}
-
-		$saved = $this->objectService()->saveObject(
-			object: $payload,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $this->register(), schema: 'Payslip'),
-				uuid: $uuid
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$saved = $this->upsertPayslip(payload: $payload, existing: $existing);
 
 		$this->retentionGuard->placeStatutoryFloorHold(
 			$saved,
@@ -2156,6 +2154,33 @@ class PayrollRunService implements PayrollRunServiceInterface {
 
 		return $this->toArray($saved);
 	}//end savePayslip()
+
+	/**
+	 * Write the payslip payload, updating the existing engine payslip when there is one.
+	 *
+	 * @param array<string, mixed> $payload The new payslip payload.
+	 * @param array<string, mixed>|null $existing The existing engine payslip, if any.
+	 *
+	 * @return mixed The saved object as the object service returns it.
+	 */
+	private function upsertPayslip(array $payload, ?array $existing): mixed {
+		$uuid = null;
+		if ($existing !== null) {
+			$existingId = $this->idOf($existing);
+			$uuid = ($existingId === '' ? null : $existingId);
+		}
+
+		return $this->objectService()->saveObject(
+			object: $payload,
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: $this->register(), schema: 'Payslip'),
+				uuid: $uuid
+			),
+			_rbac: false,
+			_multitenancy: false
+		);
+
+	}//end upsertPayslip()
 
 	/**
 	 * The existing PayrollRun for (period, administrationId), or null —

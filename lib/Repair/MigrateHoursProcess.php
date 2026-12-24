@@ -316,15 +316,7 @@ class MigrateHoursProcess implements IRepairStep {
 		$timesheetId = $this->rowId($timesheet);
 		$caches = $identity->resolve($timesheet);
 
-		$changed = false;
-		foreach ($caches as $field => $value) {
-			if ($this->nullableTrim($timesheet[$field] ?? null) !== $value) {
-				$changed = true;
-				break;
-			}
-		}
-
-		if ($changed === true) {
+		if ($this->cachesDiffer(timesheet: $timesheet, caches: $caches) === true) {
 			$payload = array_merge($this->stripSelf($timesheet), $caches);
 			$this->marker->runInternal(function () use ($payload, $timesheetId): void {
 				$this->objects()->saveObject(
@@ -344,6 +336,25 @@ class MigrateHoursProcess implements IRepairStep {
 
 		return $caches['userId'] !== null;
 	}//end backfillCaches()
+
+	/**
+	 * Whether any resolved cache differs from what the timesheet already carries.
+	 *
+	 * @param array<string, mixed> $timesheet The timesheet row.
+	 * @param array<string, mixed> $caches The resolved identity caches.
+	 *
+	 * @return bool True when at least one cache field differs.
+	 */
+	private function cachesDiffer(array $timesheet, array $caches): bool {
+		foreach ($caches as $field => $value) {
+			if ($this->nullableTrim($timesheet[$field] ?? null) !== $value) {
+				return true;
+			}
+		}
+
+		return false;
+
+	}//end cachesDiffer()
 
 	/**
 	 * Create the one `origin: "migration"` entry for a legacy timesheet.
