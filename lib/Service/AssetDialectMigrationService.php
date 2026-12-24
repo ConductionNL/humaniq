@@ -241,18 +241,31 @@ class AssetDialectMigrationService implements AssetDialectMigrationServiceInterf
 			$report['rewritten']++;
 		} catch (\Throwable $e) {
 			$report['skipped']++;
-			$report['skipReasons'][] = [
-				'id' => $id,
-				'reason' => sprintf(
-					'dialect rewrite failed (status %s -> %s): %s',
-					(string)($row['status'] ?? ''),
-					(string)($mapped['final']['status'] ?? ''),
-					$e->getMessage()
-				),
-			];
+			$report['skipReasons'][] = $this->rewriteFailure(id: $id, row: $row, mapped: $mapped, failure: $e);
 		}
-
 	}//end writeAssetRow()
+
+	/**
+	 * The skip-reason entry for an Asset row whose dialect rewrite failed.
+	 *
+	 * @param string               $id      The object uuid.
+	 * @param array<string, mixed> $row     The row as read.
+	 * @param array<string, mixed> $mapped  The mapper's result for the row.
+	 * @param \Throwable           $failure The failure.
+	 *
+	 * @return array{id: string, reason: string}
+	 */
+	private function rewriteFailure(string $id, array $row, array $mapped, \Throwable $failure): array {
+		return [
+			'id' => $id,
+			'reason' => sprintf(
+				'dialect rewrite failed (status %s -> %s): %s',
+				(string)($row['status'] ?? ''),
+				(string)($mapped['final']['status'] ?? ''),
+				$failure->getMessage()
+			),
+		];
+	}//end rewriteFailure()
 
 	/**
 	 * Migrate every `AssetAssignment` row (field renames only -- no enum,

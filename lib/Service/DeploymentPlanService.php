@@ -225,11 +225,29 @@ class DeploymentPlanService {
 		$plansOfYear = array_filter($unit['plans'], static fn (array $plan): bool => (string)($plan['schoolYear'] ?? '') === $schoolYear);
 		$plansByEmployee = self::plansByEmployee(plans: $plansOfYear, placed: $placed);
 
+		[$withPlan, $withoutPlan] = $this->schoolRows(placed: $placed, readable: $unit['readable'], plansByEmployee: $plansByEmployee);
+
+		usort($withPlan, self::byDifferenceThenName(...));
+		usort($withoutPlan, static fn (array $left, array $right): int => strcmp((string)$left['name'], (string)$right['name']));
+
+		return array_merge($withPlan, $withoutPlan);
+	}//end schoolView()
+
+	/**
+	 * Split the placed teachers into rows with a plan and rows without one.
+	 *
+	 * @param array<mixed>                     $placed          The placed employees, keyed by employee id.
+	 * @param array<mixed>                     $readable        The teachers the caller may read, by employee id.
+	 * @param array<string, array<mixed>>      $plansByEmployee The plan of each employee that has one.
+	 *
+	 * @return array{0: array<int, array<string, mixed>>, 1: array<int, array<string, mixed>>} The rows with a plan, then those without.
+	 */
+	private function schoolRows(array $placed, array $readable, array $plansByEmployee): array {
 		$withPlan = [];
 		$withoutPlan = [];
 		foreach (array_keys($placed) as $employeeId) {
 			$employeeId = (string)$employeeId;
-			$row = ['employeeId' => $employeeId, 'name' => self::employeeName(employee: $unit['readable'][$employeeId])];
+			$row = ['employeeId' => $employeeId, 'name' => self::employeeName(employee: $readable[$employeeId])];
 			if (isset($plansByEmployee[$employeeId]) === false) {
 				$withoutPlan[] = array_merge($row, self::NO_PLAN);
 				continue;
@@ -238,11 +256,8 @@ class DeploymentPlanService {
 			$withPlan[] = array_merge($row, $this->planColumns(plan: $plansByEmployee[$employeeId]));
 		}
 
-		usort($withPlan, self::byDifferenceThenName(...));
-		usort($withoutPlan, static fn (array $left, array $right): int => strcmp((string)$left['name'], (string)$right['name']));
-
-		return array_merge($withPlan, $withoutPlan);
-	}//end schoolView()
+		return [$withPlan, $withoutPlan];
+	}//end schoolRows()
 
 	/**
 	 * The employees with an assignment covering part of the school year.
