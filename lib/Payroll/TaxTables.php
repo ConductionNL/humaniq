@@ -692,6 +692,30 @@ final class TaxTables {
 		}
 
 		[$threshold, $rate] = $this->finalLevyOf(node: $node, regime: $regime);
+		[$treatment, $unverified] = $this->regimeTreatment(node: $node, regime: $regime, wageKind: $wageKind);
+		return [
+			'taxTableColor' => (string)$this->leaf([...$treatment, 'taxTableColor', 'value']),
+			'werknemersverzekeringen' => (bool)$this->leaf([...$treatment, 'werknemersverzekeringen', 'value']),
+			'zvwMode' => (string)$this->leaf([...$treatment, 'zvwMode', 'value']),
+			'thresholdPerMonthCents' => $threshold,
+			'finalLevyRate' => $rate,
+			'unverified' => $unverified,
+		];
+
+	}//end specialRegime()
+
+	/**
+	 * The leaf path a special regime reads (its wage kind when it has any) and the unverified leaves under it.
+	 *
+	 * @param array<string, mixed> $node     The regime node.
+	 * @param string               $regime   The regime name.
+	 * @param string|null          $wageKind The wage kind for a regime with `wageKinds`.
+	 *
+	 * @return array{0: array<int, string>, 1: array<int, string>}
+	 *
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
+	 */
+	private function regimeTreatment(array $node, string $regime, ?string $wageKind): array {
 		$treatment = ['specialRegimes', $regime];
 		$unverified = self::unverifiedLeaves(node: $node, path: 'specialRegimes.' . $regime);
 		if (array_key_exists('wageKinds', $node) === true) {
@@ -704,16 +728,9 @@ final class TaxTables {
 			);
 		}
 
-		return [
-			'taxTableColor' => (string)$this->leaf([...$treatment, 'taxTableColor', 'value']),
-			'werknemersverzekeringen' => (bool)$this->leaf([...$treatment, 'werknemersverzekeringen', 'value']),
-			'zvwMode' => (string)$this->leaf([...$treatment, 'zvwMode', 'value']),
-			'thresholdPerMonthCents' => $threshold,
-			'finalLevyRate' => $rate,
-			'unverified' => $unverified,
-		];
+		return [$treatment, $unverified];
 
-	}//end specialRegime()
+	}//end regimeTreatment()
 
 	/**
 	 * The wage kind a regime with `wageKinds` reads: the given one, or
