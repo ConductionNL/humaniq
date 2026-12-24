@@ -95,6 +95,32 @@ class WorkingCalendarReader implements WorkingCalendarReaderInterface {
 	 * @spec openspec/specs/working-hours-per-person/spec.md#REQ-WHP-004
 	 */
 	public function nonWorkingDates(DateTimeImmutable $from, DateTimeImmutable $to): array {
+		$service = $this->calendarService();
+		if (is_array($service) === true) {
+			return $service;
+		}
+
+		try {
+			$calendar = $service->resolve(calendarSlug: null, organisation: null);
+		} catch (FlowTimerValidationException $e) {
+			return $this->degraded(reason: 'call-failed', detail: $e->getMessage());
+		}
+
+		return [
+			'dates' => $this->datesInRange(calendar: $calendar, from: $from, to: $to),
+			'resolved' => true,
+			'reason' => null,
+		];
+	}//end nonWorkingDates()
+
+	/**
+	 * The working calendar service, or the degraded answer when the instance has none.
+	 *
+	 * @return WorkingCalendarService|array{dates: null, resolved: false, reason: string}
+	 *
+	 * @spec openspec/specs/working-hours-per-person/spec.md#REQ-WHP-004
+	 */
+	private function calendarService(): WorkingCalendarService|array {
 		try {
 			$service = $this->container->get(WorkingCalendarService::class);
 		} catch (ContainerExceptionInterface $e) {
@@ -111,18 +137,9 @@ class WorkingCalendarReader implements WorkingCalendarReaderInterface {
 			);
 		}
 
-		try {
-			$calendar = $service->resolve(calendarSlug: null, organisation: null);
-		} catch (FlowTimerValidationException $e) {
-			return $this->degraded(reason: 'call-failed', detail: $e->getMessage());
-		}
+		return $service;
 
-		return [
-			'dates' => $this->datesInRange(calendar: $calendar, from: $from, to: $to),
-			'resolved' => true,
-			'reason' => null,
-		];
-	}//end nonWorkingDates()
+	}//end calendarService()
 
 	/**
 	 * The calendar's non-working dates that fall inside the range.
