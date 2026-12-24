@@ -127,6 +127,9 @@ function runCase(spec) {
 		if (spec.script === 'build-l10n-js.js') {
 			// It reads the server keys through backend-l10n-keys.js.
 			writeFiles(root, { 'scripts/backend-l10n-keys.js': fs.readFileSync(path.join(REPO, 'scripts', 'backend-l10n-keys.js'), 'utf8') })
+			// It also merges the library's strings; an empty stand-in keeps this
+			// record independent of the installed library version.
+			writeFiles(root, { 'node_modules/@conduction/nextcloud-vue/scripts/library-l10n-entries.js': 'module.exports = { libraryEntries: () => ({}) }\n' })
 		}
 		writeFiles(root, spec.files)
 		const env = { ...process.env, GIT_CEILING_DIRECTORIES: os.tmpdir() }
