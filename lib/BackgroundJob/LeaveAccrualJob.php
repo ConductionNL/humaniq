@@ -427,6 +427,33 @@ class LeaveAccrualJob extends TimedJob {
 	 * @spec openspec/specs/leave-accrual-job/spec.md#REQ-ACCR-006
 	 */
 	private function accrueExisting(array $existing, array $grant): array {
+		$payload = $this->accruedPayload(existing: $existing, grant: $grant);
+
+		$uuid = $this->idOf($existing);
+
+		return $this->toArray(
+			$this->objectService()->saveObject(
+				object: $payload,
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: $this->register(), schema: 'LeaveBalance'),
+					uuid: $uuid === '' ? null : $uuid
+				),
+				_rbac: false,
+				_multitenancy: false
+			)
+		);
+
+	}//end accrueExisting()
+
+	/**
+	 * The existing balance row with this slice's accrual applied.
+	 *
+	 * @param array<string,mixed> $existing The current LeaveBalance row.
+	 * @param array<string,mixed> $grant    The slice's grant.
+	 *
+	 * @return array<string,mixed> The payload to save, without `@self`.
+	 */
+	private function accruedPayload(array $existing, array $grant): array {
 		$currentEntitled = (float)($existing['entitledHours'] ?? 0);
 		$currentContractHours = (float)($existing['contractHoursPerWeek'] ?? 0);
 		$currentBovenwettelijk = (float)($existing['bovenwettelijkHours'] ?? 0);
@@ -450,21 +477,9 @@ class LeaveAccrualJob extends TimedJob {
 		);
 		unset($payload['@self']);
 
-		$uuid = $this->idOf($existing);
+		return $payload;
 
-		return $this->toArray(
-			$this->objectService()->saveObject(
-				object: $payload,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $this->register(), schema: 'LeaveBalance'),
-					uuid: $uuid === '' ? null : $uuid
-				),
-				_rbac: false,
-				_multitenancy: false
-			)
-		);
-
-	}//end accrueExisting()
+	}//end accruedPayload()
 
 	/**
 	 * This year's `holiday` LeaveBalances, indexed by employeeId — the
