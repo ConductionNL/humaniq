@@ -1922,6 +1922,27 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	}//end creditFor()
 
 	/**
+	 * The payslip's identity block: who, which run, which period.
+	 *
+	 * @param array<string, mixed> $state    The run state (`runId`, `period`).
+	 * @param array<string, mixed> $employee The Employee object.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function payslipIdentityFields(array $state, array $employee): array {
+		$nextcloudUserId = trim((string)($employee['nextcloudUserId'] ?? ''));
+
+		return [
+			'employeeId' => $this->idOf($employee),
+			'userId' => ($nextcloudUserId === '' ? null : $nextcloudUserId),
+			'payrollRunId' => $state['runId'],
+			'period' => $state['period'],
+			'jurisdiction' => 'NL',
+			'currency' => 'EUR',
+		];
+	}//end payslipIdentityFields()
+
+	/**
 	 * Build the Payslip payload for one computed employee (design.md D4
 	 * "payslip stamping"): the D2 components, `payrollRunId`, `userId` from
 	 * the employee's `nextcloudUserId` (the mijn-hr convention), the
@@ -1944,17 +1965,9 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 */
 	private function payslipPayload(array $state, array $slip): array {
 		['employee' => $employee, 'contract' => $contract, 'result' => $result] = $slip;
-		$nextcloudUserId = trim((string)($employee['nextcloudUserId'] ?? ''));
 
 		$payload = array_merge(
-			[
-				'employeeId' => $this->idOf($employee),
-				'userId' => ($nextcloudUserId === '' ? null : $nextcloudUserId),
-				'payrollRunId' => $state['runId'],
-				'period' => $state['period'],
-				'jurisdiction' => 'NL',
-				'currency' => 'EUR',
-			],
+			$this->payslipIdentityFields(state: $state, employee: $employee),
 			$this->resultFields(result: $result, isDga: (($employee['isDga'] ?? false) === true)),
 			[
 				'statementProvided' => true,
