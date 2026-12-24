@@ -136,27 +136,32 @@ final class PayrollReproduceService implements PayrollReproduceServiceInterface 
 		}
 
 		[$input, $tables] = $artefact;
+		$mismatches       = $this->compareComponents($payslip, $this->calculator->calculate($input, $tables));
 
-		$result = $this->calculator->calculate($input, $tables);
-		$mismatches = $this->compareComponents($payslip, $result);
-
-		if ($mismatches !== []) {
-			return [
-				'payslipId' => $payslipId,
-				'status' => 'mismatch',
-				'message' => 'Reproductie mislukt: ' . count($mismatches) . ' component(en) wijken af van de gearchiveerde waarden.',
-				'mismatches' => $mismatches,
-			];
-		}
-
-		return [
-			'payslipId' => $payslipId,
-			'status' => 'reproduced',
-			'message' => 'Elke component is byte-voor-byte gereproduceerd vanuit de opgeslagen engineInputSnapshot.',
-			'mismatches' => [],
-		];
+		return $this->verdict(payslipId: $payslipId, mismatches: $mismatches);
 
 	}//end reproduce()
+
+	/**
+	 * The answer for a reproduced Payslip: reproduced when no component differs, mismatch otherwise.
+	 *
+	 * @param string                                                                $payslipId  The Payslip id (uuid).
+	 * @param array<int, array{component: string, stored: mixed, recomputed: float}> $mismatches The components that differ from the stored figures.
+	 *
+	 * @return array<string, mixed> `{payslipId, status: reproduced|mismatch, message, mismatches}`.
+	 *
+	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
+	 */
+	private function verdict(string $payslipId, array $mismatches): array {
+		$status  = 'reproduced';
+		$message = 'Elke component is byte-voor-byte gereproduceerd vanuit de opgeslagen engineInputSnapshot.';
+		if ($mismatches !== []) {
+			$status  = 'mismatch';
+			$message = 'Reproductie mislukt: ' . count($mismatches) . ' component(en) wijken af van de gearchiveerde waarden.';
+		}
+
+		return ['payslipId' => $payslipId, 'status' => $status, 'message' => $message, 'mismatches' => $mismatches];
+	}//end verdict()
 
 	/**
 	 * Resolve the exact engine artefact (jurisdiction pack + tax tables) and
