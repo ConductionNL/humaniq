@@ -2308,6 +2308,26 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	}//end employeesByKey()
 
 	/**
+	 * The identity part of a benefit slip: entitlement, person, label and regime key.
+	 *
+	 * @param array<string, mixed>      $entitlement The BenefitEntitlement row.
+	 * @param array<string, mixed>|null $employee    The person, when found.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function benefitSlipBase(array $entitlement, array|null $employee): array {
+		return [
+			'entitlement' => $entitlement,
+			'entitlementId' => $this->idOf($entitlement),
+			'employee' => ($employee ?? []),
+			'employeeId' => ($employee === null ? trim((string)($entitlement['employeeId'] ?? '')) : $this->idOf($employee)),
+			'label' => ($employee === null ? 'uitkering ' . $this->idOf($entitlement) : $this->employeeLabel($employee)),
+			'contract' => null,
+			'regimeKey' => BenefitEntitlementPay::regimeOfEntitlement($entitlement),
+		];
+	}//end benefitSlipBase()
+
+	/**
 	 * One entitlement's benefit slip: its regime, gross and calculation, or
 	 * the reason it is not paid this run.
 	 *
@@ -2320,15 +2340,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 * @spec openspec/specs/payroll-special-regimes/spec.md
 	 */
 	private function benefitSlip(array $state, array $entitlement, array|null $employee): array {
-		$slip = [
-			'entitlement' => $entitlement,
-			'entitlementId' => $this->idOf($entitlement),
-			'employee' => ($employee ?? []),
-			'employeeId' => ($employee === null ? trim((string)($entitlement['employeeId'] ?? '')) : $this->idOf($employee)),
-			'label' => ($employee === null ? 'uitkering ' . $this->idOf($entitlement) : $this->employeeLabel($employee)),
-			'contract' => null,
-			'regimeKey' => BenefitEntitlementPay::regimeOfEntitlement($entitlement),
-		];
+		$slip = $this->benefitSlipBase(entitlement: $entitlement, employee: $employee);
 		$slip['skip'] = $this->benefitSkipReason(state: $state, slip: $slip);
 		if ($slip['skip'] !== null) {
 			return $slip;
