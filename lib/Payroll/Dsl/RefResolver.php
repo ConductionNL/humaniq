@@ -316,9 +316,8 @@ final class RefResolver {
 			if ($char === '[') {
 				$segments = $this->flush($segments, $buffer);
 				$buffer = '';
-				$close = self::closingBracket(body: $body, open: [$index, $ref]);
-				$segments[] = ['index' => substr($body, ($index + 1), ($close - $index - 1))];
-				$index = ($close + 1);
+				[$group, $index] = self::bracketSegment(body: $body, open: [$index, $ref]);
+				$segments[] = $group;
 				continue;
 			}
 
@@ -328,6 +327,23 @@ final class RefResolver {
 
 		return $this->flush($segments, $buffer);
 	}//end segments()
+
+	/**
+	 * Read the `[...]` group opening at an index as one dynamic segment.
+	 *
+	 * @param string           $body The reference body.
+	 * @param array{0: int, 1: string} $open The index of the opening bracket and the original reference.
+	 *
+	 * @return array{0: array<string, string>, 1: int} The segment and the index after its closing bracket.
+	 *
+	 * @throws DslException When the bracket group is unbalanced.
+	 */
+	private static function bracketSegment(string $body, array $open): array {
+		$close = self::closingBracket(body: $body, open: $open);
+
+		return [['index' => substr($body, ($open[0] + 1), ($close - $open[0] - 1))], ($close + 1)];
+
+	}//end bracketSegment()
 
 	/**
 	 * Where the `[` group opened at an offset closes.
