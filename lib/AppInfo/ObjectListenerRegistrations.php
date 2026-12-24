@@ -714,7 +714,7 @@ final class ObjectListenerRegistrations {
 	 * @return void
 	 *
 	 * @spec openspec/changes/multi-administratie/specs/multi-administratie/spec.md#REQ-MULTI-003
-	 * @spec openspec/changes/create-stamps-active-administration/specs/multi-administratie/spec.md#requirement-a-created-record-lands-in-the-active-administratie-req-multi-021
+	 * @spec openspec/specs/multi-administratie/spec.md#requirement-a-created-record-lands-in-the-active-administratie-req-multi-021
 	 */
 	private function registerAdministrationAccessGuard(IEventDispatcher $dispatcher): void {
 		foreach ([ObjectCreatingEvent::class, ObjectUpdatingEvent::class, ObjectDeletingEvent::class] as $event) {
