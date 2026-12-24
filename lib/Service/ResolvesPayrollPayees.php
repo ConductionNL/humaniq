@@ -45,10 +45,21 @@ trait ResolvesPayrollPayees {
 			return [[], [], []];
 		}
 
+		return $this->indexEmployees($this->normaliseRows($rows));
+	}//end employeeIndex()
+
+	/**
+	 * Index Employee rows by object id, slug and employeeNumber, skipping a key a row lacks.
+	 *
+	 * @param array<int, array<string, mixed>> $employees The normalised Employee rows.
+	 *
+	 * @return array{0: array<string, array<string, mixed>>, 1: array<string, array<string, mixed>>, 2: array<string, array<string, mixed>>}
+	 */
+	private function indexEmployees(array $employees): array {
 		$byId = [];
 		$bySlug = [];
 		$byNumber = [];
-		foreach ($this->normaliseRows($rows) as $employee) {
+		foreach ($employees as $employee) {
 			$id = $this->idOf($employee);
 			if ($id !== '') {
 				$byId[$id] = $employee;
@@ -66,7 +77,7 @@ trait ResolvesPayrollPayees {
 		}
 
 		return [$byId, $bySlug, $byNumber];
-	}//end employeeIndex()
+	}//end indexEmployees()
 
 	/**
 	 * The slug of a row (entity or array), read from `@self.slug`.
