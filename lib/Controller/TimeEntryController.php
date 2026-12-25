@@ -126,13 +126,10 @@ class TimeEntryController extends Controller {
 	 */
 	private function estimateResponse(string $domainObjectType, string $domainObjectRef): JSONResponse {
 		try {
+			$filter = ['domainObjectRef' => $domainObjectRef];
+
 			return new JSONResponse(
-				$this->estimates->summary(
-					estimates: $this->gateway->findFiltered('TimeEstimate', ['domainObjectRef' => $domainObjectRef]),
-					entries: $this->gateway->findFiltered('TimeEntry', ['domainObjectRef' => $domainObjectRef]),
-					domainObjectType: $domainObjectType,
-					domainObjectRef: $domainObjectRef
-				)
+				$this->estimates->summary(estimates: $this->gateway->findFiltered('TimeEstimate', $filter), entries: $this->gateway->findFiltered('TimeEntry', $filter), domainObjectType: $domainObjectType, domainObjectRef: $domainObjectRef)
 			);
 		} catch (\Throwable $e) {
 			$this->logger->error('TimeEntryController: the estimate of an object could not be read.', ['exceptionClass' => $e::class]);

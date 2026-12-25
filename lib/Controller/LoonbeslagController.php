@@ -159,13 +159,15 @@ class LoonbeslagController extends Controller {
 
 		return $this->savedResponse(
 			loonbeslag: $loonbeslag,
-			updates: [
-				'status' => 'ingetrokken',
-				'withdrawnBy' => $this->currentUserId(),
-				'withdrawnAt' => gmdate('Y-m-d\TH:i:s\Z'),
-				'withdrawnReason' => $reason,
-			],
-			message: 'Loonbeslag ingetrokken.'
+			change: [
+				'updates' => [
+					'status' => 'ingetrokken',
+					'withdrawnBy' => $this->currentUserId(),
+					'withdrawnAt' => gmdate('Y-m-d\TH:i:s\Z'),
+					'withdrawnReason' => $reason,
+				],
+				'message' => 'Loonbeslag ingetrokken.',
+			]
 		);
 	}//end withdraw()
 
@@ -246,8 +248,10 @@ class LoonbeslagController extends Controller {
 
 		return $this->savedResponse(
 			loonbeslag: $loonbeslag,
-			updates: array_merge(['status' => $step['to']], $stamp($this->currentUserId(), gmdate('Y-m-d\TH:i:s\Z'))),
-			message: $step['done']
+			change: [
+				'updates' => array_merge(['status' => $step['to']], $stamp($this->currentUserId(), gmdate('Y-m-d\TH:i:s\Z'))),
+				'message' => $step['done'],
+			]
 		);
 	}//end transition()
 
@@ -311,17 +315,16 @@ class LoonbeslagController extends Controller {
 	 * Write the updates onto the Loonbeslag and answer the ok response.
 	 *
 	 * @param array<string, mixed> $loonbeslag The resolved Loonbeslag.
-	 * @param array<string, mixed> $updates    The fields to write.
-	 * @param string               $message    The success message.
+	 * @param array{updates: array<string, mixed>, message: string} $change The fields to write and the success message.
 	 *
 	 * @return JSONResponse
 	 *
 	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-006
 	 */
-	private function savedResponse(array $loonbeslag, array $updates, string $message): JSONResponse {
-		$saved = $this->save($loonbeslag, $updates);
+	private function savedResponse(array $loonbeslag, array $change): JSONResponse {
+		$saved = $this->save($loonbeslag, $change['updates']);
 
-		return new JSONResponse(['status' => 'ok', 'message' => $message, 'loonbeslag' => $saved]);
+		return new JSONResponse(['status' => 'ok', 'message' => $change['message'], 'loonbeslag' => $saved]);
 	}
 
 	/**

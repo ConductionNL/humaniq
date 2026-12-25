@@ -237,23 +237,23 @@ class AgendaController extends Controller {
 			return self::hoursRefused();
 		}
 
-		return new JSONResponse($this->availabilityBody(window: $window, orgUnitId: $orgUnitId, scope: $scope, codes: $this->codes($competences)));
+		return new JSONResponse($this->availabilityBody(query: ['window' => $window, 'orgUnitId' => $orgUnitId, 'scope' => $scope, 'codes' => $this->codes($competences)]));
 	}//end availability()
 
 	/**
 	 * The availability answer for the employees in scope over the window.
 	 *
-	 * @param array{0: DateTimeImmutable, 1: DateTimeImmutable}   $window    The inclusive window.
-	 * @param string                                              $orgUnitId The org unit, '' for every visible employee.
-	 * @param array<string, mixed>                                $scope     The employee scope.
-	 * @param list<string>                                        $codes     The required competence codes.
+	 * @param array{window: array{0: DateTimeImmutable, 1: DateTimeImmutable}, orgUnitId: string, scope: array<string, mixed>, codes: list<string>} $query
+	 *        The inclusive window, the org unit ('' for every visible employee), the employee scope and the required competence codes.
 	 *
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-002
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-008
 	 */
-	private function availabilityBody(array $window, string $orgUnitId, array $scope, array $codes): array {
+	private function availabilityBody(array $query): array {
+		['window' => $window, 'orgUnitId' => $orgUnitId, 'scope' => $scope, 'codes' => $codes] = $query;
+
 		return [
 			'from' => $window[0]->format('Y-m-d'),
 			'to' => $window[1]->format('Y-m-d'),

@@ -115,35 +115,29 @@ class LeaveScheduleController extends Controller {
 			return new JSONResponse(['error' => 'Je hebt geen toegang tot het verlofrooster van deze afdeling.'], Http::STATUS_FORBIDDEN);
 		}
 
-		return new JSONResponse($this->scheduleBody(orgUnitId: $orgUnitId, window: $window, members: $scope['ids']));
+		return new JSONResponse($this->scheduleBody(request: ['orgUnitId' => $orgUnitId, 'window' => $window, 'members' => $scope['ids']]));
 	}//end schedule()
 
 	/**
 	 * The leave schedule of the department's members over the window.
 	 *
-	 * @param string                                            $orgUnitId The department.
-	 * @param array{0: \DateTimeImmutable, 1: \DateTimeImmutable} $window The inclusive window.
-	 * @param list<string>                                      $members   The member employee ids.
+	 * @param array{orgUnitId: string, window: array{0: \DateTimeImmutable, 1: \DateTimeImmutable}, members: list<string>} $request
+	 *        The department, the inclusive window and the member employee ids.
 	 *
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S01
 	 */
-	private function scheduleBody(string $orgUnitId, array $window, array $members): array {
+	private function scheduleBody(array $request): array {
+		['orgUnitId' => $orgUnitId, 'window' => [$from, $to], 'members' => $members] = $request;
 		$requests = $this->gateway->loadAll('LeaveRequest');
 
 		return [
 			'orgUnitId' => $orgUnitId,
-			'from' => $window[0]->format('Y-m-d'),
-			'to' => $window[1]->format('Y-m-d'),
+			'from' => $from->format('Y-m-d'),
+			'to' => $to->format('Y-m-d'),
 			'memberCount' => count($members),
-			'entries' => $this->schedule->compose(
-				requests: $requests,
-				memberEmployeeIds: $members,
-				from: $window[0],
-				to: $window[1],
-				visibleRequestIds: $this->visibleRequestIds(requests: $requests)
-			),
+			'entries' => $this->schedule->compose(requests: $requests, memberEmployeeIds: $members, from: $from, to: $to, visibleRequestIds: $this->visibleRequestIds(requests: $requests)),
 		];
 	}//end scheduleBody()
 
