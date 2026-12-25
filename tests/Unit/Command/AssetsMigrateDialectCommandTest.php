@@ -48,6 +48,15 @@ class AssetsMigrateDialectCommandTest extends TestCase {
 	 */
 	public function testDelegatesToServiceAndPrintsCountsAndSkipReasons(): void {
 		$service = $this->createMock(AssetDialectMigrationService::class);
+		$service->method('reportLines')->willReturnCallback(
+			static fn (array $stat): array => [
+				'counts' => sprintf('inspected=%d rewritten=%d alreadyCurrent=%d skipped=%d', $stat['inspected'], $stat['rewritten'], $stat['alreadyCurrent'], $stat['skipped']),
+				'skips' => array_map(
+					static fn (array $skip): string => sprintf('skipped %s: %s', $skip['id'], $skip['reason']),
+					array_values($stat['skipReasons'])
+				),
+			]
+		);
 		$service->expects($this->once())->method('migrate')->willReturn([
 			'Asset' => [
 				'inspected' => 4,
@@ -91,6 +100,15 @@ class AssetsMigrateDialectCommandTest extends TestCase {
 	 */
 	public function testEmptyMigrationExitsZero(): void {
 		$service = $this->createMock(AssetDialectMigrationService::class);
+		$service->method('reportLines')->willReturnCallback(
+			static fn (array $stat): array => [
+				'counts' => sprintf('inspected=%d rewritten=%d alreadyCurrent=%d skipped=%d', $stat['inspected'], $stat['rewritten'], $stat['alreadyCurrent'], $stat['skipped']),
+				'skips' => array_map(
+					static fn (array $skip): string => sprintf('skipped %s: %s', $skip['id'], $skip['reason']),
+					array_values($stat['skipReasons'])
+				),
+			]
+		);
 		$service->method('migrate')->willReturn([
 			'Asset' => ['inspected' => 0, 'rewritten' => 0, 'alreadyCurrent' => 0, 'skipped' => 0, 'skipReasons' => []],
 			'AssetAssignment' => ['inspected' => 0, 'rewritten' => 0, 'alreadyCurrent' => 0, 'skipped' => 0, 'skipReasons' => []],

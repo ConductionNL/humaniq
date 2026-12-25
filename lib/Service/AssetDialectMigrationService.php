@@ -88,6 +88,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\IAppConfig;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use Override;
 use RuntimeException;
 use OCA\Humaniq\Support\ResolvesObjectServiceByClass;
 use OCA\Humaniq\Support\KeepsReadableRows;
@@ -168,6 +169,7 @@ class AssetDialectMigrationService implements AssetDialectMigrationServiceInterf
 	 *
 	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
 	 */
+	#[Override]
 	public function reportLines(array $stat): array {
 		return [
 			'counts' => sprintf(

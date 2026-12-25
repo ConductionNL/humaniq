@@ -210,6 +210,15 @@ class MigrateAssetDialectTest extends TestCase {
 	 */
 	public function testReportCountsAndSkipReasonsAreBothSurfaced(): void {
 		$migration = $this->createMock(AssetDialectMigrationService::class);
+		$migration->method('reportLines')->willReturnCallback(
+			static fn (array $stat): array => [
+				'counts' => sprintf('inspected=%d rewritten=%d alreadyCurrent=%d skipped=%d', $stat['inspected'], $stat['rewritten'], $stat['alreadyCurrent'], $stat['skipped']),
+				'skips' => array_map(
+					static fn (array $skip): string => sprintf('skipped %s: %s', $skip['id'], $skip['reason']),
+					array_values($stat['skipReasons'])
+				),
+			]
+		);
 		$migration->method('migrate')->willReturn([
 			'Asset' => [
 				'inspected' => 4,
