@@ -85,21 +85,28 @@ final class RuleCatalogue {
 
 		$rules = [];
 		foreach (glob(__DIR__ . '/rules/*.json') ?: [] as $file) {
-			$decoded = json_decode((string)file_get_contents($file), true);
-			if (is_array($decoded) === false || isset($decoded['rules']) === false || is_array($decoded['rules']) === false) {
-				continue;
-			}
-
-			foreach ($decoded['rules'] as $rule) {
-				if (self::isWellFormed($rule) === true) {
-					$rules[] = $rule;
-				}
-			}
+			$rules = array_merge($rules, self::wellFormedRulesIn(file: $file));
 		}
 
 		self::$cache = $rules;
 		return $rules;
 	}//end all()
+
+	/**
+	 * The well-formed rules of one rules file; none when the file is unreadable or has no rules list.
+	 *
+	 * @param string $file The rules file path.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function wellFormedRulesIn(string $file): array {
+		$decoded = json_decode((string)file_get_contents($file), true);
+		if (is_array($decoded) === false || isset($decoded['rules']) === false || is_array($decoded['rules']) === false) {
+			return [];
+		}
+
+		return array_values(array_filter($decoded['rules'], static fn ($rule): bool => self::isWellFormed($rule) === true));
+	}//end wellFormedRulesIn()
 
 	/**
 	 * Rules in a given domain (working-time, leave, pay, payroll, ...).

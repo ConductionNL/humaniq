@@ -28,10 +28,13 @@ An Interview SHALL be a scheduling record tied to exactly one Application.
 - **WHEN** an Interview is created with that Application's id as `applicationId`
 - **THEN** the Interview is created with `status: scheduled` and `calendarEventUid: null`
 
+@e2e exclude covered by tests/Unit/Settings/InterviewDeclarationTest.php::testAnInterviewReferencesItsApplicationAndStartsScheduled (phpunit): a declaration or calendar sync rule with no screen of its own
+
 #### Scenario: Interview lifecycle exposes exactly two transitions
 - **GIVEN** a scheduled Interview
 - **WHEN** the available lifecycle transitions are inspected
 - **THEN** only `voltooien` and `annuleren` are available, both terminal, and no other status edge exists
+
 
 ### Requirement: A configured shared calendar SHALL be the sync target, resolved duck-typed (REQ-INTV-002)
 
@@ -40,6 +43,7 @@ A configured shared calendar SHALL be the sync target, resolved duck-typed.
 `SettingsService` exposes `getInterviewCalendarPrincipal()` (app-config key `interview_calendar_principal`) and `getInterviewCalendarUri()` (key `interview_calendar_uri`), both defaulting to the empty string and kept separate from `leave_calendar_principal`/`leave_calendar_uri` so interviews and absence can target different shared calendars. `InterviewCalendarService` reaches the CalDAV store exclusively through a duck-typed, container-resolved `OCA\DAV\CalDAV\CalDavBackend` (string class name, try/catch, `method_exists` probes) — the same investigated OCP surface that blocks `leave-calendar-nc` (create-only, rejects duplicate UIDs on NC 28-34) blocks an idempotent interview upsert too, and OpenRegister's `CalendarLinkService::createAndLinkEvent()` is rejected as the sync path because it resolves the target calendar from the acting user's own session, never a configured shared calendar.
 
 #### Scenario: Dedicated config keys are independent of the leave calendar
+@e2e exclude covered by InterviewCalendarServiceTest::testTheLeaveCalendarKeysDoNotConfigureTheInterviewSync (leave keys set, interview keys unset, the real service through InterviewCalendarSyncCommand) (phpunit)
 - **GIVEN** `leave_calendar_principal`/`leave_calendar_uri` are configured to a company-wide absence calendar
 - **AND** `interview_calendar_principal`/`interview_calendar_uri` are unset
 - **WHEN** `occ humaniq:interview:sync` runs
@@ -52,6 +56,8 @@ Scheduling SHALL upsert one deterministic event, identified by a stored calendar
 For each Interview with `status: scheduled`, `InterviewCalendarService` upserts one VEVENT into the configured calendar: `calendarEventUid` null derives UID `hrmq-interview-{uuid}` and object URI `hrmq-interview-{uuid}.ics` (uuid = the Interview's OpenRegister object id), creates the calendar object, and persists the derived UID back onto the Interview's `calendarEventUid` field (the `OfferApplicationRepository::save()` PUT-semantic field-merge idiom — every other Interview field is carried forward unchanged); `calendarEventUid` already set looks the event up by that stored UID and calls `updateCalendarObject` only when the rendered DTSTART/DTEND/SUMMARY/LOCATION differ from the stored event, so a no-op resync writes nothing. Running the sync twice in a row with no data change produces zero calendar writes on the second run.
 
 #### Scenario: First sync creates and stamps the UID
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/InterviewCalendarServiceTest.php (testFirstSyncCreatesAndStampsTheUid) (phpunit)
 - **GIVEN** a configured calendar and a scheduled Interview with `calendarEventUid: null`
 - **WHEN** the sync runs
 - **THEN** the calendar contains one VEVENT with UID `hrmq-interview-{uuid}` and the Interview's `calendarEventUid` is persisted as that same value
@@ -65,6 +71,7 @@ For each Interview with `status: scheduled`, `InterviewCalendarService` upserts 
 - **THEN** the same UID's event now reflects the new DTSTART/DTEND and the calendar still contains exactly one `hrmq-interview-{uuid}` object
 
 #### Scenario: Second consecutive sync with no changes is a no-op
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/InterviewCalendarServiceTest.php (testSecondConsecutiveSyncIsANoOp) (phpunit)
 - **GIVEN** a scheduled Interview whose event already matches its current fields exactly
 - **WHEN** the sync runs twice in a row
 - **THEN** the second run reports `unchanged` for that Interview and issues no create/update call
@@ -80,12 +87,17 @@ The sync deletes the calendar object of any Interview whose `status` is `cancell
 - **WHEN** its status transitions to `cancelled` and the sync runs
 - **THEN** the `hrmq-interview-{uuid}` calendar object is deleted and the Interview's own record is retained (not deleted from the register)
 
+@e2e exclude covered by tests/Unit/Service/InterviewCalendarServiceTest.php::testCancellingRemovesTheEvent (phpunit): a declaration or calendar sync rule with no screen of its own
+
 #### Scenario: Completing an Interview leaves its event in place
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/InterviewCalendarServiceTest.php (testCompletingLeavesTheEventInPlace) (phpunit)
 - **GIVEN** a scheduled Interview whose event exists on the calendar
 - **WHEN** its status transitions to `completed` and the sync runs
 - **THEN** the calendar object is left unchanged and is not deleted
 
 #### Scenario: Deleted Interview is reconciled
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/InterviewCalendarServiceTest.php (testDeletedInterviewIsReconciled) (phpunit)
 - **GIVEN** an event `hrmq-interview-{uuid}.ics` whose Interview object was deleted from the register
 - **WHEN** the sync runs
 - **THEN** the orphaned event is deleted and manually created user events on the same calendar are untouched
@@ -97,11 +109,13 @@ The interview SHALL show the candidate's name and the role, and SHALL NOT show t
 Events render SUMMARY exactly `Sollicitatiegesprek — {candidateName} ({vacancyTitle})`, resolved from the referenced Application and its Vacancy, falling back to `Sollicitatiegesprek — kandidaat` when the Application cannot be resolved. The interviewers are the event's attendees and the candidate never is (REQ-INTV-010). No event of any Interview carries the referenced Application's `email`, `phone`, `cvFile`, `motivation`, `talentPoolOptIn`, `rejectedDate`, or `retentionExpiryDate` in any ICS property — the loading path (`InterviewRepository::loadApplicationIndex()`) never reads those fields into memory at all.
 
 #### Scenario: Summary carries name and role, nothing else from the Application
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/InterviewCalendarServiceTest.php (testSummaryCarriesNameAndRoleNothingElseFromApplication) (phpunit)
 - **GIVEN** a scheduled Interview for an Application with `candidateName: "Sam de Vries"`, `email`, `phone`, and `motivation` all populated, for a Vacancy titled "Backend Developer"
 - **WHEN** its event is rendered
 - **THEN** the ICS SUMMARY is `Sollicitatiegesprek — Sam de Vries (Backend Developer)` and no property anywhere in the ICS contains the email, phone, or motivation text
 
 #### Scenario: Unresolvable Application falls back safely
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/InterviewCalendarServiceTest.php (testUnresolvableApplicationFallsBackSafely) (phpunit)
 - **GIVEN** a scheduled Interview whose `applicationId` no longer resolves to an Application
 - **WHEN** its event is rendered
 - **THEN** the SUMMARY is `Sollicitatiegesprek — kandidaat` and no raw id or uuid appears in the SUMMARY
@@ -113,11 +127,14 @@ Absent calendar stack SHALL degrade to a recorded skip.
 Availability is duck-typed per run: `OCA\DAV\CalDAV\CalDavBackend` resolvable from the container AND `getCalendarByUri(principal, uri)` returning a calendar for the configured `interview_calendar_principal`/`interview_calendar_uri` values. Any miss (backend unresolvable, either config key unset, calendar deleted or URI wrong) ends the run `skipped-no-calendar` with an explanatory message — never an exception, nothing above INFO in the log. humaniq gains no info.xml or composer dependency on the calendar or dav apps from this change.
 
 #### Scenario: Unconfigured instance skips cleanly
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/InterviewCalendarServiceTest.php (testUnconfiguredInstanceSkipsCleanly) (phpunit)
 - **GIVEN** a fresh install where `interview_calendar_principal` and `interview_calendar_uri` are unset
 - **WHEN** `occ humaniq:interview:sync` runs
 - **THEN** the command exits `0`, reports `skipped-no-calendar`, and no calendar object is created, updated, or deleted
 
 #### Scenario: Misconfigured calendar URI
+@e2e exclude covered by InterviewCalendarServiceTest::testTheCommandSkipsCleanlyOnAMisconfiguredCalendar (exit 0, skipped-no-calendar naming the URI and principal) (phpunit)
 - **GIVEN** `interview_calendar_uri` pointing at a calendar that does not exist on the configured principal
 - **WHEN** `occ humaniq:interview:sync` runs
 - **THEN** the command exits `0`, reports `skipped-no-calendar` with the unresolved principal/URI, and throws no exception
@@ -133,7 +150,10 @@ An occ command SHALL mirror the leave-calendar sync trigger.
 - **WHEN** `occ humaniq:interview:sync --from 2026-07-01` runs
 - **THEN** only the August Interview is upserted, and the June Interview's existing event (if any) is not deleted by reconciliation
 
+@e2e exclude covered by tests/Unit/Service/InterviewCalendarServiceTest.php::testBoundedSyncOnlyUpsertsInterviewsStartingOnOrAfterFrom (phpunit): a declaration or calendar sync rule with no screen of its own
+
 #### Scenario: Failure surfaces in the exit code
+@e2e exclude covered by InterviewCalendarServiceTest::testAFailedInterviewMakesTheCommandExitOne (phpunit)
 - **GIVEN** a configured calendar where the backend write throws for one Interview
 - **WHEN** the command runs
 - **THEN** that Interview's line shows `failed` with the error message and the command exits `1`
@@ -193,6 +213,7 @@ Rows: `hir-interview-scheduling` (humaniq matrix).
 @e2e exclude Delivery into another user's calendar runs in the dav app's scheduling plugin on a live instance, which the e2e instance does not set up with mail addresses for its users. The ATTENDEE lines and the scheduling-aware create are asserted in tests/Unit/Service/InterviewAttendeesTest.php and tests/Unit/Service/InterviewSchedulingSyncTest.php.
 
 #### Scenario: Moving the interview moves it for every interviewer
+@e2e exclude Delivery into each interviewer's calendar runs in the dav app's scheduling plugin on a live instance; the replace-and-resend with a higher SEQUENCE to every attendee is covered by tests/Unit/Service/InterviewSchedulingSyncTest.php::testMovingTheInterviewReplacesTheStoredCopyAndSendsTheNewTimeWithAHigherSequence (phpunit)
 - **GIVEN** the Interview above has reached both calendars
 - **WHEN** HR changes `scheduledStart` and the sync runs again
 - **THEN** both interviewers' calendars show the new time and neither shows the old one

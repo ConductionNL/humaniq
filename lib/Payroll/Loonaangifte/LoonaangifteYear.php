@@ -99,22 +99,47 @@ final class LoonaangifteYear {
 	 * @spec openspec/specs/loonaangifte-message/spec.md#REQ-LAM-001
 	 */
 	public static function periodDates(string $period, string $tijdvak): ?array {
-		if (preg_match('/^(\d{4})(?:-(\d{2})|-P(\d{2}))?$/', $period, $match) !== 1 || isset(self::YEARS[(int)$match[1]]) === false) {
+		$parts = self::splitPeriod(period: $period);
+		if ($parts === null) {
 			return null;
 		}
 
-		$year = (int)$match[1];
-		$month = (int)($match[2] ?? 0);
-		$fourWeek = (int)($match[3] ?? 0);
-		$weeks = self::fourWeeks($year);
+		[$year, $month, $fourWeek] = $parts;
 		$dates = [
-			'maand' => ($month >= 1 && $month <= 12) ? self::month($year, $month) : null,
-			'vierweken' => ($weeks[($fourWeek - 1)] ?? null),
-			'jaar' => ($month === 0 && $fourWeek === 0) ? [$year . '-01-01', $year . '-12-31'] : null,
+			'maand' => self::monthDates(year: $year, month: $month),
+			'vierweken' => (self::fourWeeks($year)[($fourWeek - 1)] ?? null),
+			'jaar' => (($month === 0 && $fourWeek === 0) ? [$year . '-01-01', $year . '-12-31'] : null),
 		];
 
 		return ($dates[$tijdvak] ?? null);
 	}//end periodDates()
+
+	/**
+	 * Split a period id into year, month and four-week number.
+	 *
+	 * @param string $period The period id.
+	 *
+	 * @return array{0: int, 1: int, 2: int}|null Null when malformed or the year is unknown.
+	 */
+	private static function splitPeriod(string $period): ?array {
+		if (preg_match('/^(\d{4})(?:-(\d{2})|-P(\d{2}))?$/', $period, $match) !== 1 || isset(self::YEARS[(int)$match[1]]) === false) {
+			return null;
+		}
+
+		return [(int)$match[1], (int)($match[2] ?? 0), (int)($match[3] ?? 0)];
+	}//end splitPeriod()
+
+	/**
+	 * The first and last date of a month, or null for a month outside 1-12.
+	 *
+	 * @param int $year  The year.
+	 * @param int $month The month.
+	 *
+	 * @return array{0: string, 1: string}|null
+	 */
+	private static function monthDates(int $year, int $month): ?array {
+		return ($month >= 1 && $month <= 12) ? self::month($year, $month) : null;
+	}//end monthDates()
 
 	/**
 	 * The four-week periods of a year, in order.

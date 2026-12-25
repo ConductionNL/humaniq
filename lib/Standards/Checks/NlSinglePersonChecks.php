@@ -96,24 +96,34 @@ final class NlSinglePersonChecks implements CheckProvider, ProvidesTables {
 	public static function tables(): array {
 		return [
 			'Administration' => [
-				'nl-single-person-mode-employee-count' => [
-					'derive' => static fn (array $object, array $context): ?array => self::employeeCountInputs($object, $context),
-					'table' => self::satisfiedTable(
-						[
-							['name' => 'singlePersonMode', 'type' => 'boolean'],
-							['name' => 'activeEmployees', 'type' => 'number'],
-							['name' => 'soleEmployeeIsDga', 'type' => 'boolean'],
-						],
-						[
-							['id' => 'not-exactly-one-employee', 'inputEntries' => ['true', '!= 1', '-'], 'outputEntries' => [false]],
-							['id' => 'sole-employee-not-dga', 'inputEntries' => ['true', '-', 'false'], 'outputEntries' => [false]],
-						]
-					),
-				],
+				'nl-single-person-mode-employee-count' => self::nlSinglePersonModeEmployeeCountRule(),
 			],
 		];
 
 	}//end tables()
+
+	/**
+	 * The nl-single-person-mode-employee-count rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlSinglePersonModeEmployeeCountRule(): array {
+		return [
+			'derive' => static fn (array $object, array $context): ?array => self::employeeCountInputs($object, $context),
+			'table' => self::satisfiedTable(
+				[
+					['name' => 'singlePersonMode', 'type' => 'boolean'],
+					['name' => 'activeEmployees', 'type' => 'number'],
+					['name' => 'soleEmployeeIsDga', 'type' => 'boolean'],
+				],
+				[
+					['id' => 'not-exactly-one-employee', 'inputEntries' => ['true', '!= 1', '-'], 'outputEntries' => [false]],
+					['id' => 'sole-employee-not-dga', 'inputEntries' => ['true', '-', 'false'], 'outputEntries' => [false]],
+				]
+			),
+		];
+
+	}//end nlSinglePersonModeEmployeeCountRule()
 
 	/**
 	 * {@inheritDoc}
@@ -156,27 +166,35 @@ final class NlSinglePersonChecks implements CheckProvider, ProvidesTables {
 			return true;
 		}
 
-		$matched = [];
-		foreach (self::employees($context) as $employee) {
-			if (trim((string)($employee['administrationId'] ?? '')) !== $administrationId) {
-				continue;
-			}
-
-			if (trim((string)($employee['endDate'] ?? '')) !== '') {
-				// Soft-deleted/offboarded: an ended employment is not an
-				// active headcount (the existing endDate-empty convention).
-				continue;
-			}
-
-			$matched[] = $employee;
-		}
-
+		$matched = self::activeEmployees(administrationId: $administrationId, context: $context);
 		if (count($matched) !== 1) {
 			return false;
 		}
 
 		return (($matched[0]['isDga'] ?? false) === true);
 	}//end exactlyOneDgaEmployee()
+
+	/**
+	 * The employees of an administration that have not ended.
+	 *
+	 * An ended employment is not an active headcount (the existing
+	 * endDate-empty convention).
+	 *
+	 * @param string               $administrationId The administration's business key.
+	 * @param array<string, mixed> $context          The audit context.
+	 *
+	 * @return list<array<string, mixed>> The active employees.
+	 */
+	private static function activeEmployees(string $administrationId, array $context): array {
+		$active = [];
+		foreach (self::employees($context) as $employee) {
+			if (trim((string)($employee['administrationId'] ?? '')) === $administrationId && trim((string)($employee['endDate'] ?? '')) === '') {
+				$active[] = $employee;
+			}
+		}
+
+		return $active;
+	}//end activeEmployees()
 
 	/**
 	 * The FULL Employee-row corpus from the shared `payroll.employeesById`
@@ -204,7 +222,7 @@ final class NlSinglePersonChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function employeeCountInputs(array $object, array $context): ?array {
+	private static function employeeCountInputs(array $object, array $context): array|null {
 		$administrationId = trim((string)($object['administrationId'] ?? ''));
 		if ($administrationId === '') {
 			return null;

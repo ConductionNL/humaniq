@@ -100,20 +100,10 @@ class LeaveApprovalListener implements IEventListener {
 		}
 
 		try {
-			$entity = ($event instanceof ObjectUpdatedEvent)
-				? $event->getNewObject()
-				: $event->getObject();
-
-			if ($entity === null) {
-				return;
+			$entity = $this->leaveRequestOf(event: $event);
+			if ($entity !== null) {
+				$this->projection->projectForRequest($entity->getObject());
 			}
-
-			$schemaSlug = $this->resolveSchemaSlug((string)$entity->getSchema());
-			if (strtolower($schemaSlug) !== self::LEAVEREQUEST_SLUG) {
-				return;
-			}
-
-			$this->projection->projectForRequest($entity->getObject());
 		} catch (\Throwable $e) {
 			// Never break the save path: a failure to resolve or project is
 			// logged and swallowed, exactly as TimesheetApprovalListener does.
@@ -124,4 +114,23 @@ class LeaveApprovalListener implements IEventListener {
 		}//end try
 
 	}//end handle()
+
+	/**
+	 * The saved leave request an event is about, or null for any other object.
+	 *
+	 * @param ObjectCreatedEvent|ObjectUpdatedEvent $event The created or updated event.
+	 *
+	 * @return object|null The leave request's ObjectEntity.
+	 */
+	private function leaveRequestOf(ObjectCreatedEvent|ObjectUpdatedEvent $event): ?object {
+		$entity = ($event instanceof ObjectUpdatedEvent)
+			? $event->getNewObject()
+			: $event->getObject();
+
+		if ($entity === null || strtolower($this->resolveSchemaSlug((string)$entity->getSchema())) !== self::LEAVEREQUEST_SLUG) {
+			return null;
+		}
+
+		return $entity;
+	}//end leaveRequestOf()
 }//end class

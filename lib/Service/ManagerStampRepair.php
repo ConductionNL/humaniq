@@ -166,20 +166,7 @@ class ManagerStampRepair implements ManagerStampRepairInterface {
 			}
 
 			$change['schema'] = $schema;
-			if ($this->lookups['complete'] === false) {
-				$this->logger->error('humaniq: manager stamp not restamped, a lookup read was cut off', ['schema' => $schema, 'id' => $change['id']]);
-				return 'failed';
-			}
-
-			if ($this->dryRun === true) {
-				$this->logChange(message: 'humaniq: manager stamp would be restamped (dry run)', change: $change + ['dryRun' => true]);
-				return 'changed';
-			}
-
-			$this->write(record: array_merge($row, ['managerUserId' => $change['new']]), schema: $schema);
-			$this->logChange(message: 'humaniq: manager stamp restamped', change: $change + ['dryRun' => false]);
-
-			return 'changed';
+			return $this->applyChange(row: $row, schema: $schema, change: $change);
 		} catch (\Throwable $e) {
 			$this->logger->error(
 				'humaniq: manager stamp could not be restamped',
@@ -189,6 +176,32 @@ class ManagerStampRepair implements ManagerStampRepairInterface {
 			return 'failed';
 		}//end try
 	}//end restampRecord()
+
+	/**
+	 * Write one stamp change, or only log it on a dry run: 'changed' or 'failed'.
+	 *
+	 * @param array<string, mixed> $row    The record.
+	 * @param string               $schema The schema slug.
+	 * @param array{id: string, old: string, new: string|null, schema: string} $change The change.
+	 *
+	 * @return string
+	 */
+	private function applyChange(array $row, string $schema, array $change): string {
+		if ($this->lookups['complete'] === false) {
+			$this->logger->error('humaniq: manager stamp not restamped, a lookup read was cut off', ['schema' => $schema, 'id' => $change['id']]);
+			return 'failed';
+		}
+
+		if ($this->dryRun === true) {
+			$this->logChange(message: 'humaniq: manager stamp would be restamped (dry run)', change: $change + ['dryRun' => true]);
+			return 'changed';
+		}
+
+		$this->write(record: array_merge($row, ['managerUserId' => $change['new']]), schema: $schema);
+		$this->logChange(message: 'humaniq: manager stamp restamped', change: $change + ['dryRun' => false]);
+
+		return 'changed';
+	}//end applyChange()
 
 	/**
 	 * Log one change with its schema, id, old and new stamp.
@@ -236,7 +249,7 @@ class ManagerStampRepair implements ManagerStampRepairInterface {
 	 *
 	 * @return array{id: string, old: string, new: string|null}|null
 	 */
-	private function stampChange(array $row, string $schema): ?array {
+	private function stampChange(array $row, string $schema): array|null {
 		$id = trim((string)($row['id'] ?? ($row['@self']['id'] ?? '')));
 		$old = trim((string)($row['managerUserId'] ?? ''));
 		$employeeId = trim((string)($row['employeeId'] ?? ''));

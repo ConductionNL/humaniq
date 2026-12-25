@@ -69,6 +69,8 @@ use OCA\Humaniq\Support\ChecksShillinqAvailability;
  * @spec openspec/specs/payroll-sepa-netpay-shillinq/spec.md
  */
 class PayrollNetPayService implements PayrollNetPayServiceInterface {
+	use ResolvesPayrollPayees;
+
 
 	use ConvertsRowsToArrays;
 	use ResolvesObjectService;
@@ -177,44 +179,110 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 			return $this->outcome($runId, 'failed', 'PayrollRun mist id/period/administrationId; kan niet worden verwerkt.');
 		}
 
-		try {
-			$settled = $this->settledByActiveBatch($run);
-		} catch (HandoffLookupFailed $e) {
-			return $this->outcome($runId, 'pending', $e->getMessage());
-		}
-
+		$settled = $this->settledOrPending(run: $run, runId: $runId);
 		if ($settled !== null) {
 			return $settled;
 		}
 
 		if ($this->shillinqAvailable() === false) {
-			$batch = $this->createBatch(
-				[
-					'payrollRunId' => $runId,
-					'period' => $period,
-					'status' => 'skipped-no-shillinq',
-					'errorMessage' => 'Shillinq is niet geïnstalleerd of het PaymentRun-register is niet beschikbaar; de loonrun blijft betaalbaar voor een latere poging.',
-				]
-			);
-
-			$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'unavailable', message: 'Shillinq is not installed, or its payment runs cannot be reached.');
-			return $this->outcome($runId, 'skipped-no-shillinq', (string)($batch['errorMessage'] ?? ''), $batch);
+			return $this->skipWithoutShillinq(runId: $runId, period: $period);
 		}
 
-		$collected = ((new WagePeriod($period))->month() === null ? $this->collectFailure('PayrollRun-periode is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun.') : $this->collectLines($run));
+		$collected = $this->collectFor(run: $run, period: $period);
 		if ($collected['error'] !== null) {
-			$batch = $this->createBatch(
-				[
-					'payrollRunId' => $runId,
-					'period' => $period,
-					'status' => 'failed',
-					'errorMessage' => $collected['error'],
-				]
-			);
-
-			return $this->outcome($runId, 'failed', (string)$collected['error'], $batch);
+			return $this->collectionFailed(runId: $runId, period: $period, error: (string)$collected['error']);
 		}
 
+		return $this->createLocked(run: $run, collected: $collected + ['runId' => $runId]);
+	}//end processRun()
+
+	/**
+	 * Record a failed batch for a run whose payment lines could not be collected.
+	 *
+	 * @param string $runId  The PayrollRun id.
+	 * @param string $period The run period.
+	 * @param string $error  Why collection failed.
+	 *
+	 * @return array<string, mixed> The failed outcome.
+	 */
+	private function collectionFailed(string $runId, string $period, string $error): array {
+		$batch = $this->createBatch(
+			[
+				'payrollRunId' => $runId,
+				'period' => $period,
+				'status' => 'failed',
+				'errorMessage' => $error,
+			]
+		);
+
+		return $this->batched($this->outcome($runId, 'failed', $error), $batch);
+	}//end collectionFailed()
+
+	/**
+	 * Collect the payment lines, or fail when the period is not a month.
+	 *
+	 * @param array<string, mixed> $run    The PayrollRun.
+	 * @param string               $period Wage period.
+	 *
+	 * @return array<string, mixed> {lines, error, totalAmount, lineCount}.
+	 */
+	private function collectFor(array $run, string $period): array {
+		if ((new WagePeriod($period))->month() === null) {
+			return $this->collectFailure('PayrollRun-periode "' . $period . '" is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun.');
+		}
+
+		return $this->collectLines($run);
+	}//end collectFor()
+
+	/**
+	 * The outcome an active batch settles, a pending outcome when the lookup
+	 * failed, or null to go on.
+	 *
+	 * @param array<string, mixed> $run   The PayrollRun.
+	 * @param string               $runId The run id.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function settledOrPending(array $run, string $runId): ?array {
+		try {
+			return $this->settledByActiveBatch($run);
+		} catch (HandoffLookupFailed $e) {
+			return $this->outcome($runId, 'pending', $e->getMessage());
+		}
+	}//end settledOrPending()
+
+	/**
+	 * Record a skipped batch for an instance without shillinq.
+	 *
+	 * @param string $runId  The run id.
+	 * @param string $period Wage period.
+	 *
+	 * @return array<string, mixed> The outcome.
+	 */
+	private function skipWithoutShillinq(string $runId, string $period): array {
+		$batch = $this->createBatch(
+			[
+				'payrollRunId' => $runId,
+				'period' => $period,
+				'status' => 'skipped-no-shillinq',
+				'errorMessage' => 'Shillinq is niet geïnstalleerd of het PaymentRun-register is niet beschikbaar; de loonrun blijft betaalbaar voor een latere poging.',
+			]
+		);
+
+		$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'unavailable', message: 'Shillinq is not installed, or its payment runs cannot be reached.');
+		return $this->batched($this->outcome($runId, 'skipped-no-shillinq', (string)($batch['errorMessage'] ?? '')), $batch);
+	}//end skipWithoutShillinq()
+
+	/**
+	 * Create the batch while holding the handoff lock of the run number.
+	 *
+	 * @param array<string, mixed> $run       The PayrollRun.
+	 * @param array<string, mixed> $collected The collected lines, with the run id as `runId`.
+	 *
+	 * @return array<string, mixed> The outcome.
+	 */
+	private function createLocked(array $run, array $collected): array {
+		$runId = $collected['runId'];
 		try {
 			$locked = (new HandoffLock($this->container))->holding('netpay/' . $this->runNumber($run), fn (): array => $this->createUnderClaim($run, $collected));
 		} catch (HandoffLookupFailed $e) {
@@ -222,7 +290,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 		}
 
 		return ($locked ?? $this->outcome($runId, 'pending', 'Een andere verwerking houdt de overdrachtsvergrendeling voor dit runnummer vast.'));
-	}//end processRun()
+	}//end createLocked()
 
 	/**
 	 * The outcome an active batch of the run already settles, or null to go
@@ -241,7 +309,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 		$active = $this->activeBatchForRun($runId);
 		$status = (string)($active['status'] ?? '');
 		if ($status === 'created') {
-			return $this->outcome($runId, 'created', 'Al klaargezet in shillinq (idempotent no-op).', $active, (string)($active['shillinqPaymentRunRef'] ?? null));
+			return $this->paidOut($this->batched($this->outcome($runId, 'created', 'Al klaargezet in shillinq (idempotent no-op).'), $active), (string)($active['shillinqPaymentRunRef'] ?? null));
 		}
 
 		if ($status !== 'pending') {
@@ -249,7 +317,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 		}
 
 		if ((new PendingClaims(self::ACTIVE_STATUSES))->isFresh($active) === true) {
-			return $this->outcome($runId, 'pending', 'Deze loonrun wordt al door een andere verwerking klaargezet.', $active);
+			return $this->batched($this->outcome($runId, 'pending', 'Deze loonrun wordt al door een andere verwerking klaargezet.'), $active);
 		}
 
 		return $this->recoverStalePending($active, $run);
@@ -272,23 +340,9 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 		$runId = $this->idOf($run);
 		$runNumber = $this->runNumber($run);
 		$claim = $this->createBatch(['payrollRunId' => $runId, 'period' => trim((string)($run['period'] ?? '')), 'status' => 'pending', 'runNumber' => $runNumber]);
-		$claims = new PendingClaims(self::ACTIVE_STATUSES);
-		try {
-			$batches = $this->batchesWhere('runNumber', $runNumber);
-		} catch (HandoffLookupFailed $e) {
-			$withdrawn = $this->saveBatch($claim, ['status' => 'failed', 'errorMessage' => 'Ingetrokken: ' . $e->getMessage()]);
-			return $this->outcome($runId, 'pending', $e->getMessage(), $withdrawn);
-		}
-
-		foreach ($claims->staleOthers($batches, $claim) as $stale) {
-			$this->saveBatch($stale, ['status' => 'failed', 'errorMessage' => 'Verlopen pending-poging met hetzelfde runnummer vervangen.']);
-		}
-
-		$rival = $claims->rival($batches, $claim);
-		if ($rival !== null) {
-			$message = ($claims->isAnotherRun($rival, $claim) === true ? 'Dubbele loonrun: een andere loonrun van deze periode en administratie heeft runnummer ' . $runNumber . ' al.' : 'Deze loonrun wordt al door een andere verwerking klaargezet.');
-			$withdrawn = $this->saveBatch($claim, ['status' => 'failed', 'errorMessage' => 'Ingetrokken: ' . $message]);
-			return $this->outcome($runId, 'pending', $message, $withdrawn);
+		$withdrawn = $this->contestClaim(claim: $claim, runId: $runId, runNumber: $runNumber);
+		if ($withdrawn !== null) {
+			return $withdrawn;
 		}
 
 		try {
@@ -296,7 +350,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 		} catch (\Throwable $e) {
 			$batch = $this->saveBatch($claim, ['status' => 'failed', 'errorMessage' => 'Aanmaken van de shillinq PaymentRun is mislukt: ' . $e->getMessage()]);
 			$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'error', message: 'Shillinq refused the payment run: ' . $e->getMessage());
-			return $this->outcome($runId, 'failed', (string)$batch['errorMessage'], $batch);
+			return $this->batched($this->outcome($runId, 'failed', (string)$batch['errorMessage']), $batch);
 		}
 
 		$batch = $this->saveBatch(
@@ -311,8 +365,43 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 		);
 
 		$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'configured', message: 'Shillinq took payment run ' . $runNumber . '.');
-		return $this->outcome($runId, 'created', 'Klaargezet in shillinq als PaymentRun ' . $runNumber . '.', $batch, $paymentRunId);
+		return $this->paidOut($this->batched($this->outcome($runId, 'created', 'Klaargezet in shillinq als PaymentRun ' . $runNumber . '.'), $batch), $paymentRunId);
 	}//end createUnderClaim()
+
+	/**
+	 * Replace stale same-number claims and withdraw this claim when it finds
+	 * a rival, or when the batches cannot be read.
+	 *
+	 * @param array<string, mixed> $claim     The pending batch this process created.
+	 * @param string               $runId     The PayrollRun id.
+	 * @param string               $runNumber The shillinq run number.
+	 *
+	 * @return array<string, mixed>|null The withdrawn outcome, null when the claim stands.
+	 *
+	 * @spec openspec/changes/payroll-sepa-netpay-shillinq/specs/payroll-sepa-netpay-shillinq/spec.md#REQ-PNP-006
+	 */
+	private function contestClaim(array $claim, string $runId, string $runNumber): array|null {
+		$claims = new PendingClaims(self::ACTIVE_STATUSES);
+		try {
+			$batches = $this->batchesWhere('runNumber', $runNumber);
+		} catch (HandoffLookupFailed $e) {
+			$withdrawn = $this->saveBatch($claim, ['status' => 'failed', 'errorMessage' => 'Ingetrokken: ' . $e->getMessage()]);
+			return $this->batched($this->outcome($runId, 'pending', $e->getMessage()), $withdrawn);
+		}
+
+		foreach ($claims->staleOthers($batches, $claim) as $stale) {
+			$this->saveBatch($stale, ['status' => 'failed', 'errorMessage' => 'Verlopen pending-poging met hetzelfde runnummer vervangen.']);
+		}
+
+		$rival = $claims->rival($batches, $claim);
+		if ($rival !== null) {
+			$message = ($claims->isAnotherRun($rival, $claim) === true ? 'Dubbele loonrun: een andere loonrun van deze periode en administratie heeft runnummer ' . $runNumber . ' al.' : 'Deze loonrun wordt al door een andere verwerking klaargezet.');
+			$withdrawn = $this->saveBatch($claim, ['status' => 'failed', 'errorMessage' => 'Ingetrokken: ' . $message]);
+			return $this->batched($this->outcome($runId, 'pending', $message), $withdrawn);
+		}
+
+		return null;
+	}//end contestClaim()
 
 	/**
 	 * Collect one payment line per payable payslip in the run's period,
@@ -328,63 +417,11 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 	public function collectLines(array $run): array {
 		$period = trim((string)($run['period'] ?? ''));
 
-		[$byId, $bySlug, $byNumber] = $this->employeeIndex();
-
-		$lines = [];
-		$errors = [];
-		$totalCents = 0;
-		$anyPayslips = false;
-
-		foreach ($this->payslipsForPeriod($period) as $payslip) {
-			$anyPayslips = true;
-			$payslipId = $this->idOf($payslip);
-
-			$nettoPay = ($payslip['nettoPay'] ?? null);
-			if (is_numeric($nettoPay) === false) {
-				$errors[] = sprintf('Loonstrook %s: nettoPay ontbreekt of is niet numeriek.', $this->label($payslipId));
-				continue;
-			}
-
-			$amount = (float)$nettoPay;
-			if ($amount < 0.0) {
-				$errors[] = sprintf('Loonstrook %s: nettoPay is negatief.', $this->label($payslipId));
-				continue;
-			}
-
-			if ($amount === 0.0) {
-				// Zero-nettoPay payslips are excluded, not an error (design.md D2).
-				continue;
-			}
-
-			$employeeKey = trim((string)($payslip['employeeId'] ?? ''));
-			$employee = $this->resolveEmployee($employeeKey, $byId, $bySlug, $byNumber);
-			if ($employee === null) {
-				$errors[] = sprintf('Loonstrook %s: werknemer "%s" niet gevonden.', $this->label($payslipId), $employeeKey);
-				continue;
-			}
-
-			$iban = trim((string)($employee['iban'] ?? ''));
-			if ($iban === '') {
-				$errors[] = sprintf(
-					'Loonstrook %s: werknemer %s heeft geen IBAN.',
-					$this->label($payslipId),
-					$this->employeeLabel($employee)
-				);
-				continue;
-			}
-
-			$cents = (int)round($amount * 100);
-			$totalCents += $cents;
-
-			$lines[] = [
-				'payeeId' => $this->idOf($employee),
-				'payeeName' => $this->payeeName($employee),
-				'creditorIban' => $iban,
-				'amount' => round(($cents / 100), 2),
-				'remittanceInfo' => 'Salaris ' . $period,
-				'apTransactionRef' => $payslipId,
-			];
-		}//end foreach
+		$collected = $this->payslipLines(period: $period);
+		$lines = $collected['lines'];
+		$errors = $collected['errors'];
+		$totalCents = $collected['totalCents'];
+		$anyPayslips = $collected['anyPayslips'];
 
 		if ($errors !== []) {
 			return $this->collectFailure(implode(' ', $errors));
@@ -406,6 +443,127 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 		];
 
 	}//end collectLines()
+
+	/**
+	 * Walk the period's payslips and gather their payment lines and errors.
+	 *
+	 * @param string $period The run period (YYYY-MM).
+	 *
+	 * @return array{lines: list<array<string, mixed>>, errors: list<string>, totalCents: int, anyPayslips: bool}
+	 */
+	private function payslipLines(string $period): array {
+		[$byId, $bySlug, $byNumber] = $this->employeeIndex();
+
+		$lines = [];
+		$errors = [];
+		$totalCents = 0;
+		$anyPayslips = false;
+
+		foreach ($this->payslipsForPeriod($period) as $payslip) {
+			$anyPayslips = true;
+			[$line, $error] = $this->lineForPayslip(payslip: $payslip, context: ['period' => $period, 'index' => [$byId, $bySlug, $byNumber]]);
+			if ($error !== null) {
+				$errors[] = $error;
+				continue;
+			}
+
+			if ($line !== null) {
+				$totalCents += (int)round($line['amount'] * 100);
+				$lines[] = $line;
+			}
+		}//end foreach
+
+		return ['lines' => $lines, 'errors' => $errors, 'totalCents' => $totalCents, 'anyPayslips' => $anyPayslips];
+	}//end payslipLines()
+
+	/**
+	 * The payment line of one payslip, an error message, or neither when the
+	 * payslip has nothing to pay.
+	 *
+	 * @param array<string, mixed> $payslip The Payslip.
+	 * @param array<string, mixed> $context The wage `period` and the employee lookup `index`: by id, by slug, by number.
+	 *
+	 * @return array{0: array<string, mixed>|null, 1: string|null} The line and the error.
+	 */
+	private function lineForPayslip(array $payslip, array $context): array {
+		$payslipId = $this->idOf($payslip);
+		[$amount, $error] = $this->netAmount(payslip: $payslip, payslipId: $payslipId);
+		if ($amount === null) {
+			// A zero nettoPay is excluded without an error (design.md D2).
+			return [null, $error];
+		}
+
+		[$employee, $error] = $this->payee(payslip: $payslip, context: $context + ['payslipId' => $payslipId]);
+		if ($employee === null) {
+			return [null, $error];
+		}
+
+		return [$this->sepaLine(employee: $employee, payment: ['amount' => $amount, 'period' => $context['period'], 'payslipId' => $payslipId]), null];
+	}//end lineForPayslip()
+
+	/**
+	 * The SEPA line paying the employee.
+	 *
+	 * @param array<string, mixed> $employee The Employee, with an IBAN.
+	 * @param array<string, mixed> $payment  The net `amount` in euros, the wage `period` and the `payslipId`.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function sepaLine(array $employee, array $payment): array {
+		return [
+			'payeeId' => $this->idOf($employee),
+			'payeeName' => (new PayeeNames())->payeeName($employee),
+			'creditorIban' => trim((string)$employee['iban']),
+			'amount' => round(((int)round($payment['amount'] * 100) / 100), 2),
+			'remittanceInfo' => 'Salaris ' . $payment['period'],
+			'apTransactionRef' => $payment['payslipId'],
+		];
+	}//end sepaLine()
+
+	/**
+	 * The payslip's positive net pay; null with the error when it is missing,
+	 * not numeric or negative, null without an error when it is zero.
+	 *
+	 * @param array<string, mixed> $payslip   The Payslip.
+	 * @param string               $payslipId The payslip id.
+	 *
+	 * @return array{0: float|null, 1: string|null}
+	 */
+	private function netAmount(array $payslip, string $payslipId): array {
+		$nettoPay = ($payslip['nettoPay'] ?? null);
+		if (is_numeric($nettoPay) === false) {
+			return [null, sprintf('Loonstrook %s: nettoPay ontbreekt of is niet numeriek.', (new PayeeNames())->label($payslipId))];
+		}
+
+		if ((float)$nettoPay < 0.0) {
+			return [null, sprintf('Loonstrook %s: nettoPay is negatief.', (new PayeeNames())->label($payslipId))];
+		}
+
+		return [((float)$nettoPay === 0.0 ? null : (float)$nettoPay), null];
+	}//end netAmount()
+
+	/**
+	 * The payslip's employee with an IBAN; null with the error when the
+	 * employee is not found or has no IBAN.
+	 *
+	 * @param array<string, mixed> $payslip The Payslip.
+	 * @param array<string, mixed> $context The employee `index` (by id, slug and number) and the `payslipId`.
+	 *
+	 * @return array{0: array<string, mixed>|null, 1: string|null}
+	 */
+	private function payee(array $payslip, array $context): array {
+		$employeeKey = trim((string)($payslip['employeeId'] ?? ''));
+		$employee = (new PayeeNames())->resolveEmployee($employeeKey, ...$context['index']);
+		if ($employee === null) {
+			return [null, sprintf('Loonstrook %s: werknemer "%s" niet gevonden.', (new PayeeNames())->label($context['payslipId']), $employeeKey)];
+		}
+
+		if (trim((string)($employee['iban'] ?? '')) === '') {
+			return [null, sprintf('Loonstrook %s: werknemer %s heeft geen IBAN.', (new PayeeNames())->label($context['payslipId']), (new PayeeNames())->employeeLabel($employee))];
+		}
+
+		return [$employee, null];
+	}//end payee()
 
 	/**
 	 * Build a `failed` collectLines() result shape.
@@ -455,7 +613,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 		$refusal = $this->staleAdoptionRefusal(adopted: $adopted, run: $run, runNumber: $runNumber);
 		if ($refusal !== null) {
 			$batch = $this->saveBatch($stalePending, ['status' => 'failed', 'errorMessage' => $refusal]);
-			return $this->outcome($runId, 'failed', $refusal, $batch);
+			return $this->batched($this->outcome($runId, 'failed', $refusal), $batch);
 		}
 
 		$paymentRunId = $this->idOf($adopted);
@@ -471,7 +629,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 		);
 
 		$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'configured', message: 'Shillinq holds payment run ' . $runNumber . '.');
-		return $this->outcome($runId, 'created', 'Bestaande shillinq PaymentRun overgenomen (crash-recovery).', $batch, $paymentRunId);
+		return $this->paidOut($this->batched($this->outcome($runId, 'created', 'Bestaande shillinq PaymentRun overgenomen (crash-recovery).'), $batch), $paymentRunId);
 	}//end recoverStalePending()
 
 	/**
@@ -497,6 +655,26 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 			return $this->idOf($adopted);
 		}
 
+		$created = $this->objectService()->saveObject(
+			object: $this->paymentRunPayload(run: $run, collected: $collected, runNumber: $runNumber),
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::SHILLINQ_REGISTER, schema: self::SHILLINQ_SCHEMA)),
+			_rbac: false,
+			_multitenancy: false
+		);
+
+		return $this->idOf($this->toArray($created));
+	}//end createOrAdoptPaymentRun()
+
+	/**
+	 * The draft PaymentRun payload shillinq receives for a PayrollRun.
+	 *
+	 * @param array<string, mixed> $run       The PayrollRun.
+	 * @param array<string, mixed> $collected The collectLines() result (lines and totalAmount).
+	 * @param string               $runNumber The run number.
+	 *
+	 * @return array<string, mixed> The payload.
+	 */
+	private function paymentRunPayload(array $run, array $collected, string $runNumber): array {
 		$payload = [
 			'runNumber' => $runNumber,
 			'administrationId' => trim((string)($run['administrationId'] ?? '')),
@@ -513,15 +691,8 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 			$payload['debtorAccountIban'] = $debtorIban;
 		}
 
-		$created = $this->objectService()->saveObject(
-			object: $payload,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::SHILLINQ_REGISTER, schema: self::SHILLINQ_SCHEMA)),
-			_rbac: false,
-			_multitenancy: false
-		);
-
-		return $this->idOf($this->toArray($created));
-	}//end createOrAdoptPaymentRun()
+		return $payload;
+	}//end paymentRunPayload()
 
 	/**
 	 * Why a stale claim may not adopt the PaymentRun shillinq carries: the
@@ -754,19 +925,29 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 
 		$out = [];
 		foreach ($this->normaliseRows($rows) as $run) {
-			if (in_array((string)($run['status'] ?? ''), self::PAYABLE_STATUSES, true) === false) {
-				continue;
+			if ($this->isPayableIn($run, $period) === true) {
+				$out[] = $run;
 			}
-
-			if ($period !== null && $period !== '' && (string)($run['period'] ?? '') !== $period) {
-				continue;
-			}
-
-			$out[] = $run;
 		}
 
 		return $out;
 	}//end payableRuns()
+
+	/**
+	 * Whether a run has a payable status and, when a period is asked, is for it.
+	 *
+	 * @param array<string, mixed> $run    The PayrollRun.
+	 * @param string|null          $period Wage period (YYYY-MM), null or empty for any.
+	 *
+	 * @return bool
+	 */
+	private function isPayableIn(array $run, ?string $period): bool {
+		if (in_array((string)($run['status'] ?? ''), self::PAYABLE_STATUSES, true) === false) {
+			return false;
+		}
+
+		return ($period === null || $period === '' || (string)($run['period'] ?? '') === $period);
+	}//end isPayableIn()
 
 	/**
 	 * The Payslip objects for a given wage period.
@@ -794,130 +975,56 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 	}//end payslipsForPeriod()
 
 	/**
-	 * Build the Employee resolution indexes -- by object id, by slug, and by
-	 * employeeNumber -- covering both seed conventions (design.md Context).
-	 *
-	 * @return array{0: array<string, array<string, mixed>>, 1: array<string, array<string, mixed>>, 2: array<string, array<string, mixed>>}
-	 */
-	private function employeeIndex(): array {
-		try {
-			$rows = $this->objectService()->setRegister($this->register())->setSchema('Employee')->findAll(['limit' => 10000]);
-		} catch (\Throwable $e) {
-			$this->logger->warning('PayrollNetPayService: kon Employee niet laden: ' . $e->getMessage());
-			return [[], [], []];
-		}
-
-		$byId = [];
-		$bySlug = [];
-		$byNumber = [];
-		foreach ($this->normaliseRows($rows) as $employee) {
-			$id = $this->idOf($employee);
-			if ($id !== '') {
-				$byId[$id] = $employee;
-			}
-
-			$slug = $this->slugOf($employee);
-			if ($slug !== '') {
-				$bySlug[$slug] = $employee;
-			}
-
-			$number = trim((string)($employee['employeeNumber'] ?? ''));
-			if ($number !== '') {
-				$byNumber[$number] = $employee;
-			}
-		}
-
-		return [$byId, $bySlug, $byNumber];
-	}//end employeeIndex()
-
-	/**
-	 * Resolve a payslip's employeeId reference against the id/slug/
-	 * employeeNumber indexes, in that order (design.md D2).
-	 *
-	 * @param string $key The payslip's employeeId value.
-	 * @param array<string, array<string, mixed>> $byId Employees keyed by object id.
-	 * @param array<string, array<string, mixed>> $bySlug Employees keyed by slug.
-	 * @param array<string, array<string, mixed>> $byNumber Employees keyed by employeeNumber.
-	 *
-	 * @return array<string, mixed>|null
-	 */
-	private function resolveEmployee(string $key, array $byId, array $bySlug, array $byNumber): ?array {
-		if ($key === '') {
-			return null;
-		}
-
-		return $byId[$key] ?? $bySlug[$key] ?? $byNumber[$key] ?? null;
-	}//end resolveEmployee()
-
-	/**
-	 * The name printed as Cdtr/Nm on the SEPA credit transfer: `tenaamstelling`
-	 * when set, else `firstName + " " + lastName` (design.md D2).
-	 *
-	 * @param array<string, mixed> $employee The resolved Employee.
-	 *
-	 * @return string
-	 */
-	private function payeeName(array $employee): string {
-		$tenaamstelling = trim((string)($employee['tenaamstelling'] ?? ''));
-		if ($tenaamstelling !== '') {
-			return $tenaamstelling;
-		}
-
-		$name = trim(trim((string)($employee['firstName'] ?? '')) . ' ' . trim((string)($employee['lastName'] ?? '')));
-		return $name;
-	}//end payeeName()
-
-	/**
-	 * A human label for an Employee in diagnostics: tenaamstelling/name when
-	 * resolvable, else the raw key.
-	 *
-	 * @param array<string, mixed> $employee The resolved Employee.
-	 *
-	 * @return string
-	 */
-	private function employeeLabel(array $employee): string {
-		$name = $this->payeeName($employee);
-		return $name !== '' ? $name : $this->label($this->idOf($employee));
-	}//end employeeLabel()
-
-	/**
-	 * A human label for an id used in diagnostics ("onbekend" when empty).
-	 *
-	 * @param string $id The id.
-	 *
-	 * @return string
-	 */
-	private function label(string $id): string {
-		return $id === '' ? 'onbekend' : $id;
-	}//end label()
-
-	/**
 	 * Build the outcome array returned by processRun()/processPayableRuns().
 	 *
-	 * @param string $runId The PayrollRun id.
-	 * @param string $status The outcome status.
+	 * @param string $runId   The PayrollRun id.
+	 * @param string $status  The outcome status.
 	 * @param string $message A human-readable outcome message.
-	 * @param array<string, mixed>|null $batch The PayrollPaymentBatch record, if any.
-	 * @param string|null $paymentRunId The shillinq PaymentRun id, if any.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function outcome(string $runId, string $status, string $message, ?array $batch = null, ?string $paymentRunId = null): array {
-		$batchId = null;
-		if ($batch !== null) {
-			$batchId = $this->idOf($batch);
-			$batchId = ($batchId === '' ? null : $batchId);
-		}
-
+	private function outcome(string $runId, string $status, string $message): array {
 		return [
 			'runId' => $runId,
 			'status' => $status,
 			'message' => $message,
-			'batchId' => $batchId,
-			'paymentRunId' => ($paymentRunId === '' ? null : $paymentRunId),
+			'batchId' => null,
+			'paymentRunId' => null,
 		];
 
 	}//end outcome()
+
+	/**
+	 * The outcome with the id of the record it wrote or found.
+	 *
+	 * @param array<string, mixed>      $outcome The outcome.
+	 * @param array<string, mixed>|null $record  The record, if any.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function batched(array $outcome, array|null $record): array {
+		if ($record !== null) {
+			$recordId = $this->idOf($record);
+			$outcome['batchId'] = ($recordId === '' ? null : $recordId);
+		}
+
+		return $outcome;
+
+	}//end batched()
+
+	/**
+	 * The outcome with the shillinq id it points at.
+	 *
+	 * @param array<string, mixed> $outcome The outcome.
+	 * @param string|null          $ref     The shillinq id, if any.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function paidOut(array $outcome, string|null $ref): array {
+		$outcome['paymentRunId'] = ($ref === '' ? null : $ref);
+		return $outcome;
+
+	}//end paidOut()
 
 	/**
 	 * The object id of a row (entity or array), falling back to `@self.id`.
@@ -929,17 +1036,6 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 	private function idOf(array $row): string {
 		return (string)($row['id'] ?? $row['@self']['id'] ?? '');
 	}//end idOf()
-
-	/**
-	 * The slug of a row (entity or array), read from `@self.slug`.
-	 *
-	 * @param array<string, mixed> $row The row.
-	 *
-	 * @return string
-	 */
-	private function slugOf(array $row): string {
-		return (string)($row['@self']['slug'] ?? $row['slug'] ?? '');
-	}//end slugOf()
 
 	/**
 	 * @return string The configured humaniq register slug.

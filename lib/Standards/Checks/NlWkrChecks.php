@@ -170,34 +170,57 @@ final class NlWkrChecks implements CheckProvider, SeedsObjects {
 	 * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-004
 	 */
 	private static function isExposureRecorded(array $o, array $context): bool {
-		$administrationId = trim((string)($o['administrationId'] ?? ''));
-		$year = (int)($o['year'] ?? 0);
-
-		$aggregate = ($context['wkr'][$administrationId][$year] ?? null);
+		$aggregate = ($context['wkr'][trim((string)($o['administrationId'] ?? ''))][(int)($o['year'] ?? 0)] ?? null);
 		if (is_array($aggregate) === false) {
 			// No payslips/declarations resolve for this administration/year —
 			// out of scope (vacuous pass), design.md D4.
 			return true;
 		}
 
-		$loonsomCents = self::cents($aggregate['loonsom'] ?? 0);
-		$usedCents = (self::cents($aggregate['payslipWkrUsed'] ?? 0) + self::cents($aggregate['vrijeRuimteDeclared'] ?? 0));
-
-		$availableCents = self::availableVrijeRuimteCents($loonsomCents);
-
-		if ($usedCents <= $availableCents) {
+		$excessCents = self::excessCents($aggregate);
+		if ($excessCents <= 0) {
 			// Within budget — no exposure to record.
 			return true;
 		}
 
-		$expectedExcessCents = ($usedCents - $availableCents);
-
-		return (string)($o['status'] ?? '') === 'eindheffing-verschuldigd'
-			&& self::cents($o['excess'] ?? null) === $expectedExcessCents
-			&& self::ratesEqual((float)($o['eindheffingRate'] ?? 0), (float)self::eindheffingPercent())
-			&& self::cents($o['eindheffingDue'] ?? null) === (int)round($expectedExcessCents * (self::eindheffingPercent() / 100));
+		return self::recordsExcess(o: $o, excessCents: $excessCents);
 
 	}//end isExposureRecorded()
+
+	/**
+	 * The used vrije ruimte above the available budget, in cents (zero or
+	 * negative when within budget).
+	 *
+	 * @param array<string, mixed> $aggregate The (administration, year) WKR aggregate.
+	 *
+	 * @return int
+	 *
+	 * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-004
+	 */
+	private static function excessCents(array $aggregate): int {
+		$usedCents = (self::cents($aggregate['payslipWkrUsed'] ?? 0) + self::cents($aggregate['vrijeRuimteDeclared'] ?? 0));
+		return ($usedCents - self::availableVrijeRuimteCents(self::cents($aggregate['loonsom'] ?? 0)));
+
+	}//end excessCents()
+
+	/**
+	 * Whether the assessment recorded the exposure: status, excess, the
+	 * eindheffing rate and the eindheffing due, all cents-consistent.
+	 *
+	 * @param array<string, mixed> $o           The WkrAssessment object.
+	 * @param int                  $excessCents The expected excess in cents.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-004
+	 */
+	private static function recordsExcess(array $o, int $excessCents): bool {
+		return (string)($o['status'] ?? '') === 'eindheffing-verschuldigd'
+			&& self::cents($o['excess'] ?? null) === $excessCents
+			&& self::ratesEqual((float)($o['eindheffingRate'] ?? 0), (float)self::eindheffingPercent())
+			&& self::cents($o['eindheffingDue'] ?? null) === (int)round($excessCents * (self::eindheffingPercent() / 100));
+
+	}//end recordsExcess()
 
 	/**
 	 * The available vrije ruimte in integer cents for a given fiscale-loonsom

@@ -238,7 +238,7 @@ class LearniqCredentialListener implements IEventListener {
 	 *
 	 * @return string|null
 	 */
-	private function learniqRegisterOf(string $registerId): ?string {
+	private function learniqRegisterOf(string $registerId): string|null {
 		// ADR-083: establish availability before reaching into OpenRegister.
 		if ($registerId === '' || class_exists('OCA\OpenRegister\Db\RegisterMapper') === false) {
 			return null;
@@ -246,14 +246,31 @@ class LearniqCredentialListener implements IEventListener {
 
 		$ids = $this->container->get('OCA\OpenRegister\Db\RegisterMapper')->findIdsBySlugs(self::LEARNIQ_REGISTERS);
 		foreach (self::LEARNIQ_REGISTERS as $slug) {
-			$matches = array_map('strval', ($ids[strtolower($slug)] ?? []));
-			if (in_array($registerId, $matches, true) === true || strtolower($registerId) === $slug) {
+			if ($this->isRegister(registerId: $registerId, slug: $slug, ids: $ids) === true) {
 				return $slug;
 			}
 		}
 
 		return null;
 	}//end learniqRegisterOf()
+
+	/**
+	 * Whether the register id is the learniq register of the slug: one of
+	 * the ids the slug resolves to, or the slug itself.
+	 *
+	 * @param string                     $registerId The register id the credential carries.
+	 * @param string                     $slug       The learniq register slug.
+	 * @param array<string, list<mixed>> $ids        The resolved ids by lower-case slug.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/training-and-lms-sync/spec.md#REQ-TRN-003
+	 */
+	private function isRegister(string $registerId, string $slug, array $ids): bool {
+		$matches = array_map('strval', ($ids[strtolower($slug)] ?? []));
+
+		return in_array($registerId, $matches, true) === true || strtolower($registerId) === $slug;
+	}//end isRegister()
 
 	/**
 	 * One object of learniq's register, read without RBAC because the

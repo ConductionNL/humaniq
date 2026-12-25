@@ -25,12 +25,14 @@ Give every `Expense` with an attached `receiptFile` an automatic prefill of its 
 `lib/Settings/register.d/hr-expense.json` SHALL bump `Expense` from v0.5.0 to v0.6.0 with two additive, non-breaking, nullable fields — `vendor` (string) and `vatAmount` (number, `minimum: 0`) — without changing `required`, and SHALL declare a new `ReceiptExtraction` v0.1.0 schema (`icon: TextRecognition`, `x-schema-org: schema:Action`), required `[expenseId, status]`: `expenseId` (string, uuid, `$ref` Expense), `status` (string, enum `pending|extracted|failed|skipped-no-docudesk`), `overallConfidence` (number, nullable, `minimum: 0`, `maximum: 1`), `extractedAmount`/`extractedDate`/`extractedVendor`/`extractedVatAmount` (the raw extracted values, nullable), `appliedFields` (string, nullable — comma-separated Expense field names this attempt actually wrote), `requestedBy` (string, nullable), `errorMessage` (string, nullable), `extractedAt` (string, date-time, nullable).
 
 #### Scenario: Fragment merges and validates
+@e2e exclude covered by DocumentSchemasDeclarationTest::testTheReceiptFragmentMergesAndValidates (phpunit)
 
 - **GIVEN** the hrmq register import
 - **WHEN** the fragments under `lib/Settings/register.d/` are deep-merged and imported
 - **THEN** `Expense` carries `vendor` and `vatAmount`, the `ReceiptExtraction` schema exists in the hrmq register, and `{expenseId: "<uuid>", status: "extracted"}` validates against it
 
 #### Scenario: Existing Expense records stay valid
+@e2e exclude covered by DocumentSchemasDeclarationTest::testExistingExpensesStayValidWithoutTheNewFields (every seeded claim, without and with null vendor/vatAmount) (phpunit)
 
 - **GIVEN** an `Expense` record written before this change, with no `vendor`/`vatAmount` values
 - **WHEN** the v0.6.0 schema is applied
@@ -41,18 +43,21 @@ Give every `Expense` with an attached `receiptFile` an automatic prefill of its 
 For an `Expense` with a non-empty `receiptFile`, `ReceiptExtractionService` SHALL call `OCA\DocuDesk\Service\FinancialExtractionService::extractFinancial($data, $requestedBy)` — `$data` carrying `fileId` (int, when `receiptFile` is purely numeric) or `documentUri` (string, otherwise) plus `docType: 'receipt'` — and, for each of `amount`/`expenseDate`/`vendor`/`vatAmount`, SHALL write the corresponding extracted value (read from the REAL response keys `totalIncl`/`issueDate`/`supplierName`/`totalVat` respectively — see the Purpose section's implementation-verified correction) onto the Expense ONLY when that field's current value is empty (per design.md D4's per-field definition: `amount === 0`, `expenseDate` absent/empty, `vendor` null/empty, `vatAmount` null) — a field already carrying a non-empty value SHALL be left unchanged regardless of what was extracted for it. The raw extracted values and `overallConfidence` SHALL be recorded on a `ReceiptExtraction` row every time, and `appliedFields` SHALL name only the fields this attempt actually wrote.
 
 #### Scenario: All four target fields are empty
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/ReceiptExtractionServiceTest.php (testExtractionMapsTheCorrectedDocudeskFieldKeysOntoAllFourEmptyExpenseFields) (phpunit)
 
 - **GIVEN** an Expense with `amount: 0`, no `expenseDate`, `vendor: null`, `vatAmount: null`, and a `receiptFile` set
 - **WHEN** extraction runs and docudesk returns all four fields with values
 - **THEN** all four Expense fields are written from the extracted values, `appliedFields` lists all four, and the `ReceiptExtraction` row records `status: "extracted"` with `overallConfidence`
 
 #### Scenario: A human-entered value is never overwritten
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/ReceiptExtractionServiceTest.php (testAPreFilledAmountIsNeverOverwrittenButItsRawExtractedValueIsStillRecorded) (phpunit)
 
 - **GIVEN** an Expense with `amount: 45.50` already entered by the employee, and `vendor`/`vatAmount`/`expenseDate` empty
 - **WHEN** extraction runs and docudesk returns a DIFFERENT amount for the same receipt
 - **THEN** `Expense.amount` stays `45.50` (untouched), the other three empty fields are prefilled where extracted, `appliedFields` does NOT include `amount`, and the extraction's raw `extractedAmount` is still recorded on `ReceiptExtraction` for audit
 
 #### Scenario: Missing receiptFile fails closed
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/ReceiptExtractionServiceTest.php (testMissingReceiptFileFailsClosedWithoutCallingDocudesk) (phpunit)
 
 - **GIVEN** an Expense with no `receiptFile` set
 - **WHEN** extraction is requested for it
@@ -83,12 +88,14 @@ For an `Expense` with a non-empty `receiptFile`, `ReceiptExtractionService` SHAL
 `ReceiptExtractionService` SHALL enforce at most one `ReceiptExtraction` in `{pending, extracted}` per `expenseId`: an existing `extracted` row SHALL make a new request a no-op (`already-extracted` outcome, no docudesk call, no Expense write), and an existing stale `pending` row SHALL be superseded (marked `failed`) before a fresh attempt starts. A `failed` or `skipped-no-docudesk` row SHALL never block a subsequent attempt for the same Expense.
 
 #### Scenario: Re-running after a completed extraction is a no-op
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/ReceiptExtractionServiceTest.php (testReRunningAfterACompletedExtractionIsANoOp) (phpunit)
 
 - **GIVEN** an Expense with an existing `ReceiptExtraction` row in `status: "extracted"`
 - **WHEN** extraction is requested again for the same Expense
 - **THEN** the outcome is `already-extracted`, `extractFinancial()` is not called, and no second `ReceiptExtraction` row is created
 
 #### Scenario: A failed attempt is retryable
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/ReceiptExtractionServiceTest.php (testAFailedAttemptIsRetryable) (phpunit)
 
 - **GIVEN** an Expense with an existing `ReceiptExtraction` row in `status: "failed"`
 - **WHEN** extraction is requested again for the same Expense
@@ -104,23 +111,29 @@ For an `Expense` with a non-empty `receiptFile`, `ReceiptExtractionService` SHAL
 - **WHEN** extraction runs and successfully prefills `amount`/`vendor`
 - **THEN** `Expense.status` is still `"draft"` — the employee must still explicitly `submit` the claim
 
+@e2e exclude covered by tests/Unit/Service/ReceiptExtractionServiceTest.php::testExtractionNeverChangesExpenseStatusEvenWhenTheClaimIsInAnAdvancedState (phpunit): a server-side rule with no screen of its own
+
 #### Scenario: Low confidence does not block or auto-correct the write
 
 - **GIVEN** an extraction whose `overallConfidence` is low (e.g. 0.2)
 - **WHEN** the extracted fields are applied
 - **THEN** the low-confidence values are still written to the empty Expense fields (visible for review, `overallConfidence` recorded on `ReceiptExtraction`) and `Expense.status` is unaffected — no threshold in this leaf blocks the write or silently discards it
 
+@e2e exclude covered by tests/Unit/Service/ReceiptExtractionServiceTest.php::testLowConfidenceStillWritesTheEmptyFieldsAndDoesNotBlockTheSave (phpunit): a server-side rule with no screen of its own
+
 ### Requirement: An occ command SHALL trigger extraction, on demand or as a backlog (REQ-RCPT-006)
 
 `occ humaniq:expense:extract-receipt [--expense <id>]` SHALL, with no options, process the backlog of every `Expense` with a non-empty `receiptFile` and no active (`pending`/`extracted`) `ReceiptExtraction`; `--expense <id>` SHALL narrow processing to that one Expense, returning a single `failed` outcome with a diagnostic when that Expense has no `receiptFile`.
 
 #### Scenario: Default backlog run
+@e2e exclude covered by ReceiptExtractionServiceTest::testTheDefaultBacklogProcessesTheThreeEligibleExpenses (phpunit)
 
 - **GIVEN** three Expenses with receipts and no active extraction, and one Expense already `extracted`
 - **WHEN** `occ humaniq:expense:extract-receipt` runs with no options
 - **THEN** the three eligible Expenses are processed and the already-`extracted` one is skipped (its idempotency pre-check makes it a no-op)
 
 #### Scenario: Single-Expense run without a receipt
+@e2e exclude covered by ReceiptExtractionServiceTest::testBacklogNarrowedToOneExpenseIdIgnoresBacklogScope (one failed outcome) and ExpenseExtractReceiptCommandTest::testOutcomesReportedWithTotals (a failed outcome exits 1) (phpunit)
 
 - **GIVEN** an Expense with no `receiptFile`
 - **WHEN** `occ humaniq:expense:extract-receipt --expense <that-id>` runs
@@ -131,6 +144,7 @@ For an `Expense` with a non-empty `receiptFile`, `ReceiptExtractionService` SHAL
 `POST /api/expenses/extract-receipt` (`ExpenseController::extractReceipt()`) SHALL resolve the posted `expenseId` through OpenRegister's ObjectService under the caller's ambient RBAC BEFORE any docudesk call (unresolvable/unauthorized SHALL both return 404, never leaking existence), THEN SHALL apply an explicit ownership check — the caller SHALL be a Nextcloud admin OR the resolved `Expense.userId` SHALL equal the caller's Nextcloud user id — and SHALL return 403 for any other caller; `ExpenseDetail` in `src/manifest.json` SHALL expose a page-level `api-call` action ("Extract receipt data") posting `{expenseId: "@objectId"}` to this endpoint, mirroring the `PayslipDetail`/`generate-loonstrook` action shape.
 
 #### Scenario: The owning employee can trigger extraction
+@e2e exclude covered by ExpenseControllerTest::testOwnerMayExtractTheirOwnClaim (phpunit)
 
 - **GIVEN** an Expense whose `userId` equals the calling user's Nextcloud user id
 - **WHEN** that user calls `POST /api/expenses/extract-receipt` with the Expense's id
@@ -145,6 +159,7 @@ For an `Expense` with a non-empty `receiptFile`, `ReceiptExtractionService` SHAL
 - **THEN** the response is 403 and `ReceiptExtractionService` is never invoked
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey; the extract-receipt api-call action on ExpenseDetail checked in src/manifest.effective.json
 
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0 and the `ExpenseDetail` "Extract receipt data" action is present
@@ -166,6 +181,8 @@ Rows: `dm-expense-vat` (humaniq matrix).
 - **THEN** `ExpenseDetail` shows a VAT amount of 21.00 on the claim
 
 #### Scenario: Finance reads the VAT to reclaim for May
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/ExpenseVatServiceTest.php (testFinanceReadsTheVatToReclaimForMay) (phpunit)
 - **GIVEN** three claims reimbursed in May with 21.00, 9.00 and no VAT
 - **WHEN** finance opens the VAT overview for May
 - **THEN** it lists the two claims with VAT and a total of 30.00 to reclaim

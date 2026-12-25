@@ -129,20 +129,30 @@ final class NlOrgChecks implements CheckProvider, ProvidesTables {
 	public static function tables(): array {
 		return [
 			'OrgAssignment' => [
-				'nl-org-assignment-consistency' => [
-					'derive' => static fn (array $o, array $c): array => self::placementInputs(o: $o, c: $c),
-					'table' => self::satisfiedTable(
-						[['name' => 'endsBeforeStart', 'type' => 'boolean'], ['name' => 'active', 'type' => 'boolean'], ['name' => 'inActiveUnit', 'type' => 'boolean']],
-						[
-							['id' => 'ends-before-start', 'inputEntries' => ['true', '-', '-'], 'outputEntries' => [false]],
-							['id' => 'active-outside-an-active-unit', 'inputEntries' => ['false', 'true', 'false'], 'outputEntries' => [false]],
-						]
-					),
-				],
+				'nl-org-assignment-consistency' => self::nlOrgAssignmentConsistencyRule(),
 			],
 		];
 
 	}//end tables()
+
+	/**
+	 * The nl-org-assignment-consistency rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlOrgAssignmentConsistencyRule(): array {
+		return [
+			'derive' => static fn (array $o, array $c): array => self::placementInputs(o: $o, c: $c),
+			'table' => self::satisfiedTable(
+				[['name' => 'endsBeforeStart', 'type' => 'boolean'], ['name' => 'active', 'type' => 'boolean'], ['name' => 'inActiveUnit', 'type' => 'boolean']],
+				[
+					['id' => 'ends-before-start', 'inputEntries' => ['true', '-', '-'], 'outputEntries' => [false]],
+					['id' => 'active-outside-an-active-unit', 'inputEntries' => ['false', 'true', 'false'], 'outputEntries' => [false]],
+				]
+			),
+		];
+
+	}//end nlOrgAssignmentConsistencyRule()
 
 	/**
 	 * The placement table's inputs: whether the end date (when given) lies
@@ -284,13 +294,28 @@ final class NlOrgChecks implements CheckProvider, ProvidesTables {
 			return true;
 		}
 
-		$byId = self::relatedOrgUnitsById($c);
 		$visited = [];
 		if ($ownId !== '') {
 			$visited[$ownId] = true;
 		}
 
-		$current = $parentId;
+		return self::parentChainEnds(current: $parentId, visited: $visited, byId: self::relatedOrgUnitsById($c));
+	}//end unitCycleFree()
+
+	/**
+	 * Walk up the parent chain from a unit: false when it returns to a unit
+	 * already visited (a cycle), true when it reaches the top or a dangling
+	 * parent.
+	 *
+	 * @param string                              $current The unit to start from.
+	 * @param array<string, bool>                 $visited The units seen so far.
+	 * @param array<string, array<string, mixed>> $byId    The OrgUnits by id.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/mss-team-scope/spec.md#REQ-MSS-005
+	 */
+	private static function parentChainEnds(string $current, array $visited, array $byId): bool {
 		while ($current !== '') {
 			if (isset($visited[$current]) === true) {
 				return false;
@@ -308,7 +333,7 @@ final class NlOrgChecks implements CheckProvider, ProvidesTables {
 		}
 
 		return true;
-	}//end unitCycleFree()
+	}//end parentChainEnds()
 
 	/**
 	 * The `related.OrgUnit.byId` index from the context, or an empty array

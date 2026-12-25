@@ -122,7 +122,7 @@ class FlexContractController extends Controller {
 	 * @spec openspec/specs/flex-contract-rules/spec.md#REQ-FLX-002
 	 */
 	#[NoAdminRequired]
-	public function onCallAverages(?string $from = null, ?string $to = null, ?string $format = null): JSONResponse|DataDisplayResponse {
+	public function onCallAverages(string|null $from = null, string|null $to = null, string|null $format = null): JSONResponse|DataDisplayResponse {
 		if ($this->roles->isHr($this->session->getUser()?->getUID()) === false) {
 			return new JSONResponse(['message' => 'Only HR can read the on-call overview.'], Http::STATUS_FORBIDDEN);
 		}

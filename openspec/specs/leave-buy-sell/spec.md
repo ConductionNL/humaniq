@@ -82,6 +82,8 @@ reimplemented.
 - **THEN** `LeaveBuySellApprovalGuard` denies (delegating to `NoSelfApprovalGuard`) with the same
   message a self-approved `LeaveRequest` would receive
 
+@e2e exclude covered by tests/Unit/Lifecycle/LeaveBuySellApprovalGuardTest.php::testSelfApprovalDeniedViaDelegation (phpunit): a server-side rule with no screen of its own
+
 #### Scenario: A rejected request can be corrected and re-submitted
 - **GIVEN** a `LeaveTransaction` in status `rejected`
 - **WHEN** the employee corrects it and executes `submit`
@@ -130,11 +132,13 @@ balance, a race) that let a negative `bovenwettelijkHours` through despite them.
 SHALL bump to reflect the new rule.
 
 #### Scenario: A negative bovenwettelijk balance is flagged
+@e2e exclude covered by NlLeaveChecksTest::testNegativeBovenwettelijkProducesViolationThroughRuleEngine (phpunit)
 - **GIVEN** a `LeaveBalance` with `bovenwettelijkHours: -4` (however it arose)
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** an `nl-verlof-bovenwettelijk-niet-negatief` violation is reported for that object
 
 #### Scenario: A non-negative balance passes clean
+@e2e exclude covered by NlLeaveChecksTest::testEverySeededBalancePassesTheBovenwettelijkBackstop (every seeded LeaveBalance through the real RuleEngine) (phpunit)
 - **GIVEN** every seeded `LeaveBalance` (`bovenwettelijkHours >= 0`)
 - **WHEN** the audit runs
 - **THEN** no `nl-verlof-bovenwettelijk-niet-negatief` violation is reported
@@ -156,17 +160,20 @@ only settle path is a guarded `api-call` action, mirroring the `CompAdjustmentDe
 "Effectueren"/orphaned-capability precedent exactly.
 
 #### Scenario: Settling twice is a no-op
+@e2e exclude covered by LeaveBuySellSettlementServiceTest::testAlreadySettledIsIdempotentNoOp (phpunit)
 - **GIVEN** an already-`settled` `LeaveTransaction`
 - **WHEN** `settle()` is invoked again (occ retry or a duplicate API call)
 - **THEN** the outcome reports `already-settled`, `bovenwettelijkHours` is not written a second
   time, and `settledAmount`/`settledAt` do not change
 
 #### Scenario: Settling without a settlement period refuses
+@e2e exclude covered by LeaveBuySellSettlementServiceTest::testMissingSettlementPeriodRefusedWritesNothing (phpunit)
 - **GIVEN** an `approved` `LeaveTransaction` with `settlementPeriod` empty
 - **WHEN** `settle()` is invoked
 - **THEN** the outcome refuses with a no-settlement-period message and no write occurs
 
 #### Scenario: A sell's balance write is exact
+@e2e exclude covered by LeaveBuySellSettlementServiceTest::testSellSettlementWritesExactBalanceAndSettledAmount (phpunit)
 - **GIVEN** an `approved` sell `LeaveTransaction` `{hours: 8, hourlyRate: 25.00}` against a
   `LeaveBalance` with `bovenwettelijkHours: 20`
 - **WHEN** `settle()` succeeds
@@ -189,6 +196,7 @@ change. `PayrollCalculator` SHALL NOT be invoked to compute or verify a `settled
 is read as-is from the already-settled `LeaveTransaction`.
 
 #### Scenario: A settled sell is taxed as gross wage
+@e2e exclude covered by PayrollRunServiceTest::testSettledSellLeaveTransactionIsTaxedAsGrossWageBeforeTheCalculator (phpunit)
 - **GIVEN** a `LeaveTransaction` settled with `settledAmount: 200.00`, `transactionType: sell`,
   `settlementPeriod: 2026-06` for an employee earning `3800.00` a month
 - **WHEN** `occ humaniq:payroll:run --period 2026-06` generates that employee's payslip
@@ -196,6 +204,7 @@ is read as-is from the already-settled `LeaveTransaction`.
   equal the engine's figures for a `4000.00` gross, so `nettoPay` rises by less than `200.00`
 
 #### Scenario: A settled buy reduces the taxable gross
+@e2e exclude covered by PayrollRunServiceTest::testSettledBuyLeaveTransactionReducesTheTaxableGrossBeforeTheCalculator (phpunit)
 - **GIVEN** a `LeaveTransaction` settled with `settledAmount: 150.00`, `transactionType: buy`,
   `settlementPeriod: 2026-06` for an employee earning `3800.00` a month
 - **WHEN** the same run generates
@@ -203,6 +212,7 @@ is read as-is from the already-settled `LeaveTransaction`.
   equal the engine's figures for a `3650.00` gross
 
 #### Scenario: No settled transaction leaves the payslip unchanged
+@e2e exclude covered by PayrollRunServiceTest::testUnsettledOrWrongPeriodLeaveTransactionDoesNotFold (leaveBuySell null, nettoPay the 3081.17 anchor) (phpunit)
 - **GIVEN** an employee with no `settled` `LeaveTransaction` for the run's period
 - **WHEN** the run generates
 - **THEN** `leaveBuySell` is `null` and the payslip is otherwise identical to its pre-change shape

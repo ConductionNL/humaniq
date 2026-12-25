@@ -172,7 +172,7 @@ class MigrateAppConfigKeys implements IRepairStep {
 	 *
 	 * @return 'migrated'|'present'|'empty'|'reserved'|null What happened; null when the write failed.
 	 */
-	private function migrateKey(string $key): ?string {
+	private function migrateKey(string $key): string|null {
 		if (in_array($key, self::RESERVED_KEYS, strict: true) === true) {
 			return 'reserved';
 		}

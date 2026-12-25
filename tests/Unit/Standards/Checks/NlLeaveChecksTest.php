@@ -282,4 +282,34 @@ class NlLeaveChecksTest extends TestCase {
 
 	}//end testCompliantBalanceProducesNoBovenwettelijkViolationThroughRuleEngine()
 
+	/**
+	 * Every seeded LeaveBalance (register, fragments and mock register)
+	 * passes the bovenwettelijk backstop through the real RuleEngine.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/leave-buy-sell/spec.md
+	 */
+	public function testEverySeededBalancePassesTheBovenwettelijkBackstop(): void {
+		$root = dirname(__DIR__, 4);
+		$files = array_merge([$root . '/lib/Settings/humaniq_register.json', $root . '/lib/Settings/humaniq_mock_register.json'], (glob($root . '/lib/Settings/register.d/*.json') ?: []));
+		$balances = [];
+		foreach ($files as $file) {
+			$register = json_decode((string)file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
+			foreach (($register['components']['objects'] ?? []) as $object) {
+				if (($object['@self']['schema'] ?? '') === 'LeaveBalance') {
+					$balances[] = $object;
+				}
+			}
+		}
+
+		$this->assertNotEmpty($balances, 'the register seeds LeaveBalance objects');
+		foreach ($balances as $balance) {
+			$this->assertGreaterThanOrEqual(0, (float)($balance['bovenwettelijkHours'] ?? 0), (string)($balance['@self']['slug'] ?? ''));
+			$ruleIds = array_map(static fn ($v) => $v->ruleId, RuleEngine::evaluate('LeaveBalance', $balance, ['jurisdiction' => 'NL']));
+			$this->assertNotContains('nl-verlof-bovenwettelijk-niet-negatief', $ruleIds, (string)($balance['@self']['slug'] ?? ''));
+		}
+
+	}//end testEverySeededBalancePassesTheBovenwettelijkBackstop()
+
 }//end class

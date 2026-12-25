@@ -134,6 +134,23 @@ class ExitInterviewServiceTest extends TestCase {
 	}//end testAnInterviewOlderThanNinetyDaysIsAnonymised()
 
 	/**
+	 * The ninety days are a strict boundary: an interview held exactly ninety
+	 * days ago stays, one held a day earlier is anonymised.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-002
+	 */
+	public function testAnInterviewHeldExactlyNinetyDaysAgoStays(): void {
+		$this->store->seed('ExitInterview', 'ei-edge', ['heldOn' => '2026-07-02', 'mainReason' => 'salaris', 'employeeId' => self::EMP]);
+		$this->store->seed('ExitInterview', 'ei-past', ['heldOn' => '2026-07-01', 'mainReason' => 'salaris', 'employeeId' => self::EMP]);
+
+		$done = $this->service()->anonymiseDue(today: '2026-09-30', now: '2026-09-30T02:30:00+00:00', afterDays: 90);
+
+		self::assertSame(['ei-past'], $done);
+	}//end testAnInterviewHeldExactlyNinetyDaysAgoStays()
+
+	/**
 	 * The payload without the id the fake store adds.
 	 *
 	 * @param array<string, mixed> $payload The payload.

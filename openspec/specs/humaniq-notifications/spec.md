@@ -14,6 +14,7 @@ Nextcloud user in the request's `managerUserId` through a declared
 Rows: `ess-notifications` (humaniq matrix).
 
 #### Scenario: A manager learns a leave request waits
+@e2e exclude dispatched by OpenRegister's engine; covered by tests/Unit/Notification/ManagerOrDeputyRecipientResolverTest.php::testTheFourSubmittedRulesUseTheResolver and ::testTheActiveDeputyIsNotifiedAndTheExpiredOneIsNot (phpunit): the leave-submitted rule fires on the submit transition and resolves the managerUserId
 - **GIVEN** an employee whose leave request carries their manager's uid in `managerUserId`
 - **WHEN** the employee submits it on `MijnVerlof`
 - **THEN** the manager receives a notification that a leave request waits, which opens the
@@ -46,6 +47,8 @@ dialog, without affecting other users.
 Rows: `plt-configurable-notifications` (humaniq matrix).
 
 #### Scenario: A manager turns off email for waiting requests
+@e2e exclude the per-user switch is OpenRegister's notification preferences, rendered by the library's CnNotificationPreferences; covered by DecisionNotificationRulesTest::testTheMenuOpensTheUserSettings
+
 - **GIVEN** a manager receiving `expense-submitted` notifications
 - **WHEN** they switch that rule off in the humaniq settings dialog
 - **THEN** the next submitted claim in their queue produces no notification for them, and
@@ -53,6 +56,7 @@ Rows: `plt-configurable-notifications` (humaniq matrix).
 
 
 #### Scenario: The settings show only humaniq's rules
+@e2e tests/e2e/spec-coverage/notification-settings-scope.spec.ts
 - **GIVEN** a user with access to several apps' schemas
 - **WHEN** they open the notification settings in humaniq
 - **THEN** only humaniq's rules are listed

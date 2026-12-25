@@ -82,6 +82,7 @@ cost-centre lookup.
 - **THEN** the write is refused with a structured 422 and no object is persisted
 
 #### Scenario: A duration is booked to a day
+@e2e exclude covered by TimeEntryStampListenerTest::testADayBookingIsAcceptedWithoutClockTimes (phpunit)
 
 - **GIVEN** an employee with a linked Nextcloud account
 - **WHEN** they book a TimeEntry with `date` 2026-05-04 and `hours` 6.5, and no clock times
@@ -89,10 +90,13 @@ cost-centre lookup.
 
 #### Scenario: An entry in neither shape is refused
 
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Listener/TimeEntryStampListenerTest.php (testAnEntryWithNeitherShapeIsRefused) (phpunit)
+
 - **WHEN** a TimeEntry is written with no clock times and no date
 - **THEN** it is refused with a structured error naming the missing date
 
 #### Scenario: An impossible day booking is refused
+@e2e exclude covered by TimeEntryStampListenerTest::testADayBookingWithImpossibleHoursIsRefused (no hours, 0, -3, 25: each refused naming its reason) (phpunit)
 
 - **WHEN** a TimeEntry is booked to a day with no hours, with zero or negative hours, or with
   more than 24 hours
@@ -109,24 +113,28 @@ already-approved timesheet — SHALL NOT emit. A status change into `approved` o
 schema other than `Timesheet` SHALL NOT emit this event.
 
 #### Scenario: A submitted→approved timesheet emits the event
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/TimeEntryEventServiceTest.php (testSubmittedToApprovedEmitsEvent) (phpunit)
 
 - GIVEN a `Timesheet` at status `submitted`
 - WHEN it transitions to `approved`
 - THEN exactly one `nl.conduction.hrmq.timeentry.approved` CloudEvent is dispatched through OpenRegister's WebhookService
 
 #### Scenario: An unapproved change emits nothing
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/TimeEntryEventServiceTest.php (testUnapprovedTransitionDoesNotEmit) (phpunit)
 
 - GIVEN a `Timesheet` transitioning `draft → submitted`
 - WHEN the change is saved
 - THEN no `nl.conduction.hrmq.timeentry.approved` event is dispatched
 
 #### Scenario: Re-saving an already-approved timesheet does not re-emit
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/TimeEntryEventServiceTest.php (testAlreadyApprovedDoesNotReEmit) (phpunit)
 
 - GIVEN a `Timesheet` already at status `approved`
 - WHEN it is saved again (still `approved`)
 - THEN no event is dispatched (the emit is bound to the approval edge, idempotent)
 
 #### Scenario: Approval on a non-Timesheet schema does not emit
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/TimeEntryEventServiceTest.php (testNonTimesheetSchemaDoesNotEmit) (phpunit)
 
 - GIVEN a non-`Timesheet` object transitioning into a status `approved`
 - WHEN the change is saved
@@ -172,6 +180,7 @@ grow an entries array in this change.
   (neither empty)
 
 #### Scenario: The envelope is a valid CloudEvents 1.0 shape
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/TimeEntryEventServiceTest.php (testBuildApprovedEventEnvelope) (phpunit)
 
 - GIVEN any approved `Timesheet`
 - WHEN the event is built
@@ -201,6 +210,7 @@ to them is inert and overwritten by the recompute.
 - **THEN** the transition is refused with a message that there are no hours to submit
 - **AND** the timesheet remains in `draft`
 
+
 ### Requirement: Entries of a submitted or approved timesheet are immutable (REQ-TEC-005)
 
 The system SHALL refuse any create, update or delete of a TimeEntry whose parent Timesheet is
@@ -216,6 +226,7 @@ request-scoped, never global.
 - **THEN** the write is refused and the entry is unchanged
 
 #### Scenario: Reopening restores editability
+@e2e exclude covered by TimeEntryStampListenerTest::testASubmittedBookingIsLockedUntilTheTimesheetIsReopened (phpunit)
 
 - **GIVEN** an approved Timesheet
 - **WHEN** the `reopen` transition returns it to `draft`

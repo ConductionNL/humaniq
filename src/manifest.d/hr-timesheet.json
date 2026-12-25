@@ -387,7 +387,13 @@
 								"submitted"
 							],
 							"to": "rejected",
-							"label": "Reject"
+							"label": "Reject",
+							"inputs": [
+								{
+									"field": "rejectionReason",
+									"required": true
+								}
+							]
 						},
 						{
 							"action": "reopen",

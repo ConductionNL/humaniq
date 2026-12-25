@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\LeaveAllocationCalculator;
+use OCA\Humaniq\Service\LeaveBalanceScope;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -29,6 +30,7 @@ use PHPUnit\Framework\TestCase;
  *
  * @covers \OCA\Humaniq\Service\LeaveAllocationCalculator
  * @uses   \OCA\Humaniq\Service\LeaveHoursCalculator
+ * @uses   \OCA\Humaniq\Service\LeaveBalanceScope
  */
 class LeaveAllocationCalculatorTest extends TestCase {
 
@@ -247,7 +249,7 @@ class LeaveAllocationCalculatorTest extends TestCase {
 			['id' => 'lr-5', 'status' => 'pending'] + $base,
 		];
 
-		$result = (new LeaveAllocationCalculator())->usesFrom($requests, [], 'emp-1', 'vakantie');
+		$result = (new LeaveAllocationCalculator())->usesFrom($requests, [], new LeaveBalanceScope(employeeId: 'emp-1', leaveType: 'vakantie'));
 
 		self::assertSame(['lr-1', 'lr-2', 'unknown'], $result['underivable']);
 		self::assertSame([['date' => '2026-03-02', 'year' => 2026, 'hours' => 8.0]], $result['uses']);

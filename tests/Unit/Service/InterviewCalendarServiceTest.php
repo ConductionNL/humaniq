@@ -38,6 +38,7 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Service;
 
+use OCA\Humaniq\Command\InterviewCalendarSyncCommand;
 use OCA\Humaniq\Service\CalendarSettings;
 use OCA\Humaniq\Service\InterviewCalendarService;
 use OCA\Humaniq\Service\InterviewRepository;
@@ -50,6 +51,7 @@ use OCP\IUserManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\Console\Tester\CommandTester;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
@@ -483,6 +485,7 @@ class InterviewCalendarServiceTest extends TestCase {
 		?object $objectServiceOverride = null,
 		?IUserManager $users = null,
 		?IManager $calendarManager = null,
+		array $otherConfig = [],
 	): array {
 		$fakeObjects = ($objectServiceOverride ?? $this->fakeObjectService($rowsBySchema));
 		$fakeBackend = ($backendOverride ?? new InterviewFakeCalDavBackend($principal, $calendarUri, 1, $calendarExists));
@@ -508,7 +511,7 @@ class InterviewCalendarServiceTest extends TestCase {
 		// createMock() answers a bool method with false, so without this the
 		// guard trips and the test fails on a missing app, not on its subject.
 		$settings->method('isOpenRegisterAvailable')->willReturn(true);
-		$calendars = new CalendarSettings(AppConfigValues::answer($this->createMock(IAppConfig::class), ['interview_calendar_principal' => $principal, 'interview_calendar_uri' => $calendarUri]));
+		$calendars = new CalendarSettings(AppConfigValues::answer($this->createMock(IAppConfig::class), array_merge($otherConfig, ['interview_calendar_principal' => $principal, 'interview_calendar_uri' => $calendarUri])));
 
 		$logger = $this->createMock(LoggerInterface::class);
 
@@ -1091,5 +1094,84 @@ class InterviewCalendarServiceTest extends TestCase {
 		$this->assertSame('failed', $outcome['status']);
 
 	}//end testSyncOneReturnsFailedForUnknownInterview()
+
+	/**
+	 * The leave calendar's keys never configure the interview sync: with a
+	 * company-wide absence calendar configured and the interview keys unset,
+	 * `occ humaniq:interview:sync` ends skipped-no-calendar.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/interview-scheduling/spec.md
+	 */
+	public function testTheLeaveCalendarKeysDoNotConfigureTheInterviewSync(): void {
+		[$service, $backend] = $this->service(
+			['Interview' => [$this->scheduledInterview()]],
+			principal: '',
+			calendarUri: '',
+			otherConfig: ['leave_calendar_principal' => self::PRINCIPAL, 'leave_calendar_uri' => self::CALENDAR_URI]
+		);
+
+		$tester = new CommandTester(new InterviewCalendarSyncCommand($service));
+
+		$this->assertSame(0, $tester->execute([]));
+		$this->assertStringContainsString('run: skipped-no-calendar', $tester->getDisplay());
+		$this->assertSame([], $backend->created);
+
+	}//end testTheLeaveCalendarKeysDoNotConfigureTheInterviewSync()
+
+	/**
+	 * A calendar URI that does not exist on the principal: the command
+	 * exits 0, reports skipped-no-calendar naming the URI and the
+	 * principal, and nothing throws.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/interview-scheduling/spec.md
+	 */
+	public function testTheCommandSkipsCleanlyOnAMisconfiguredCalendar(): void {
+		[$service, $backend] = $this->service(
+			['Interview' => [$this->scheduledInterview()]],
+			calendarExists: false
+		);
+
+		$tester = new CommandTester(new InterviewCalendarSyncCommand($service));
+
+		$this->assertSame(0, $tester->execute([]));
+		$display = $tester->getDisplay();
+		$this->assertStringContainsString('run: skipped-no-calendar', $display);
+		$this->assertStringContainsString('"' . self::CALENDAR_URI . '"', $display);
+		$this->assertStringContainsString('"' . self::PRINCIPAL . '"', $display);
+		$this->assertSame([], $backend->created);
+
+	}//end testTheCommandSkipsCleanlyOnAMisconfiguredCalendar()
+
+	/**
+	 * A backend write that throws for one Interview: its line shows failed
+	 * with the error message and the command exits 1.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/interview-scheduling/spec.md
+	 */
+	public function testAFailedInterviewMakesTheCommandExitOne(): void {
+		$backend = new InterviewFakeCalDavBackend(self::PRINCIPAL, self::CALENDAR_URI);
+		$backend->failCreateForUri = ['hrmq-interview-intv-1.ics'];
+
+		[$service, ] = $this->service(
+			[
+				'Interview' => [$this->scheduledInterview()],
+				'job-application' => [$this->application()],
+				'Vacancy' => [$this->vacancy()],
+			],
+			backendOverride: $backend
+		);
+
+		$tester = new CommandTester(new InterviewCalendarSyncCommand($service));
+
+		$this->assertSame(1, $tester->execute([]));
+		$this->assertMatchesRegularExpression('/intv-1: failed — .*simulated create failure/', $tester->getDisplay());
+
+	}//end testAFailedInterviewMakesTheCommandExitOne()
 
 }//end class

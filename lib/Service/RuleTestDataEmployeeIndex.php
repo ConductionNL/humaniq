@@ -75,8 +75,22 @@ class RuleTestDataEmployeeIndex {
 			return [];
 		}
 
+		return $this->mapRows(rows: (is_array($rows) === true ? $rows : []));
+	}//end byNumber()
+
+	/**
+	 * Map loaded Employee rows (arrays or entities) by `employeeNumber` to
+	 * their id; rows without either are left out.
+	 *
+	 * @param array<int|string, mixed> $rows The loaded rows.
+	 *
+	 * @return array<string, string> employeeNumber => uuid.
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-006
+	 */
+	private function mapRows(array $rows): array {
 		$map = [];
-		foreach ((is_array($rows) === true ? $rows : []) as $row) {
+		foreach ($rows as $row) {
 			$obj = is_array($row) === true ? $row : $row->jsonSerialize();
 			$employeeNumber = trim((string)($obj['employeeNumber'] ?? ''));
 			$uuid = (string)($obj['id'] ?? $obj['@self']['id'] ?? '');
@@ -86,7 +100,7 @@ class RuleTestDataEmployeeIndex {
 		}
 
 		return $map;
-	}//end byNumber()
+	}//end mapRows()
 
 	/**
 	 * Substitute a sample's `employeeId` field when it carries a synthetic

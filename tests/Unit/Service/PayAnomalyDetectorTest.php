@@ -68,6 +68,26 @@ class PayAnomalyDetectorTest extends TestCase {
 	}//end testATwiceTheUsualNetIsAWarning()
 
 	/**
+	 * The spec's own figures: six net pays of 2750.00 and a new 5500.00
+	 * with nothing that explains it is a net warning, unexplained.
+	 *
+	 * @spec openspec/specs/payroll-run-checks/spec.md
+	 *
+	 * @return void
+	 */
+	public function testAnUnexplainedDoublingAgainstSixMonthsIsAWarning(): void {
+		$history = [];
+		foreach (['2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06'] as $period) {
+			$history[] = $this->payslip($period, 2750.0);
+		}
+
+		$findings = (new PayAnomalyDetector())->detect(payslip: $this->payslip('2026-07', 5500.0), history: $history);
+
+		$this->assertCount(1, $findings);
+		$this->assertSame(['warning', 'nettoPay', 5500.0, 2750.0, null], [$findings[0]['severity'], $findings[0]['component'], $findings[0]['currentValue'], $findings[0]['baselineValue'], $findings[0]['explanation']]);
+	}//end testAnUnexplainedDoublingAgainstSixMonthsIsAWarning()
+
+	/**
 	 * The same deviation with a retro correction the history lacks is
 	 * explained and drops to info; so is an applied raise.
 	 *

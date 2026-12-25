@@ -95,34 +95,44 @@ final class NlGlPostChecks implements CheckProvider, ProvidesTables {
 	public static function tables(): array {
 		return [
 			'PayrollGLPost' => [
-				'nl-glpost-idempotent-per-run' => [
-					'derive' => static fn (array $o, array $context): array => [
-						'status' => (string)($o['status'] ?? ''),
-						'activeCount' => (int)($context['glpost']['activeCountByRun'][(string)($o['payrollRunId'] ?? '')] ?? 0),
-						'journalEntryRecorded' => self::present($o, 'journalEntryId'),
-						'postedAtRecorded' => self::present($o, 'postedAt'),
-						'linesBalance' => self::linesBalance($o['lines'] ?? []),
-					],
-					'table' => self::satisfiedTable(
-						[
-							['name' => 'status', 'type' => 'string'],
-							['name' => 'activeCount', 'type' => 'number'],
-							['name' => 'journalEntryRecorded', 'type' => 'boolean'],
-							['name' => 'postedAtRecorded', 'type' => 'boolean'],
-							['name' => 'linesBalance', 'type' => 'boolean'],
-						],
-						[
-							['id' => 'second-active-post', 'inputEntries' => ['in ("pending","posted")', '> 1', '-', '-', '-'], 'outputEntries' => [false]],
-							['id' => 'posted-without-journal-entry', 'inputEntries' => ['in ("posted")', '-', 'false', '-', '-'], 'outputEntries' => [false]],
-							['id' => 'posted-without-moment', 'inputEntries' => ['in ("posted")', '-', '-', 'false', '-'], 'outputEntries' => [false]],
-							['id' => 'posted-unbalanced', 'inputEntries' => ['in ("posted")', '-', '-', '-', 'false'], 'outputEntries' => [false]],
-						]
-					),
-				],
+				'nl-glpost-idempotent-per-run' => self::nlGlpostIdempotentPerRunRule(),
 			],
 		];
 
 	}//end tables()
+
+	/**
+	 * The nl-glpost-idempotent-per-run rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlGlpostIdempotentPerRunRule(): array {
+		return [
+			'derive' => static fn (array $o, array $context): array => [
+				'status' => (string)($o['status'] ?? ''),
+				'activeCount' => (int)($context['glpost']['activeCountByRun'][(string)($o['payrollRunId'] ?? '')] ?? 0),
+				'journalEntryRecorded' => self::present($o, 'journalEntryId'),
+				'postedAtRecorded' => self::present($o, 'postedAt'),
+				'linesBalance' => self::linesBalance($o['lines'] ?? []),
+			],
+			'table' => self::satisfiedTable(
+				[
+					['name' => 'status', 'type' => 'string'],
+					['name' => 'activeCount', 'type' => 'number'],
+					['name' => 'journalEntryRecorded', 'type' => 'boolean'],
+					['name' => 'postedAtRecorded', 'type' => 'boolean'],
+					['name' => 'linesBalance', 'type' => 'boolean'],
+				],
+				[
+					['id' => 'second-active-post', 'inputEntries' => ['in ("pending","posted")', '> 1', '-', '-', '-'], 'outputEntries' => [false]],
+					['id' => 'posted-without-journal-entry', 'inputEntries' => ['in ("posted")', '-', 'false', '-', '-'], 'outputEntries' => [false]],
+					['id' => 'posted-without-moment', 'inputEntries' => ['in ("posted")', '-', '-', 'false', '-'], 'outputEntries' => [false]],
+					['id' => 'posted-unbalanced', 'inputEntries' => ['in ("posted")', '-', '-', '-', 'false'], 'outputEntries' => [false]],
+				]
+			),
+		];
+
+	}//end nlGlpostIdempotentPerRunRule()
 
 	/**
 	 * {@inheritDoc}
@@ -156,16 +166,24 @@ final class NlGlPostChecks implements CheckProvider, ProvidesTables {
 			return false;
 		}
 
-		if ($status !== 'posted') {
-			return true;
-		}
-
-		if (self::present($o, 'journalEntryId') === false || self::present($o, 'postedAt') === false) {
-			return false;
-		}
-
-		return self::linesBalance($o['lines'] ?? []);
+		return $status !== 'posted' || self::postedRecordComplete(o: $o);
 	}//end isCompliant()
+
+	/**
+	 * Whether a posted record carries its journal entry, its posting time and
+	 * balanced lines.
+	 *
+	 * @param array<string, mixed> $o The PayrollGLPost object.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-007
+	 */
+	private static function postedRecordComplete(array $o): bool {
+		return self::present($o, 'journalEntryId') === true
+			&& self::present($o, 'postedAt') === true
+			&& self::linesBalance($o['lines'] ?? []) === true;
+	}//end postedRecordComplete()
 
 	/**
 	 * True when a posted record's `lines` snapshot is non-empty, well-shaped,
@@ -189,8 +207,19 @@ final class NlGlPostChecks implements CheckProvider, ProvidesTables {
 			$totalCents[$line['side']] += (int)round(((float)$line['amount']) * 100);
 		}
 
-		return $totalCents['debit'] === $totalCents['credit'] && $totalCents['debit'] > 0;
+		return self::balanced($totalCents);
 	}//end linesBalance()
+
+	/**
+	 * Whether debit and credit totals are equal and not zero.
+	 *
+	 * @param array{debit: int, credit: int} $totalCents The totals in cents.
+	 *
+	 * @return bool
+	 */
+	private static function balanced(array $totalCents): bool {
+		return $totalCents['debit'] === $totalCents['credit'] && $totalCents['debit'] > 0;
+	}//end balanced()
 
 	/**
 	 * True when a `lines` entry is a row with a numeric amount on the debit or credit side.

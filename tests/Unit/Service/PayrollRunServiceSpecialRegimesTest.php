@@ -100,6 +100,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @uses \OCA\Humaniq\Payroll\WageTaxElection
  * @uses \OCA\Humaniq\Service\EmployerPremiumSettings
  * @uses \OCA\Humaniq\Service\ReservationPayoutService
+ * @uses   \OCA\Humaniq\Payroll\Dsl\ExprTokenizer
  */
 class PayrollRunServiceSpecialRegimesTest extends TestCase {
 

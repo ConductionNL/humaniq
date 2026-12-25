@@ -124,26 +124,63 @@ class PayrollOpeningBalanceUniqueGuard implements IEventListener {
 	 * @spec openspec/specs/payroll-period-edge-cases/spec.md#REQ-PPE-003
 	 */
 	private function duplicateOf(array $payload, ?string $uuid): bool {
-		$employeeId = trim((string)($payload['employeeId'] ?? ''));
-		$administrationId = trim((string)($payload['administrationId'] ?? ''));
-		$year = ($payload['year'] ?? null);
-		if ($employeeId === '' || $administrationId === '' || is_numeric($year) === false) {
+		$key = self::balanceKey($payload);
+		if ($key === null) {
 			// The schema requires all three; a balance missing one has no key to repeat.
 			return false;
 		}
 
-		foreach ($this->gateway->findFiltered('PayrollOpeningBalance', ['employeeId' => $employeeId]) as $row) {
-			if ($uuid !== null && trim((string)($row['id'] ?? '')) === $uuid) {
-				continue;
-			}
-
-			if (trim((string)($row['administrationId'] ?? '')) === $administrationId && (int)($row['year'] ?? 0) === (int)$year) {
+		foreach ($this->gateway->findFiltered('PayrollOpeningBalance', ['employeeId' => $key['employeeId']]) as $row) {
+			if (self::isOtherWithKey(row: $row, key: ($key + ['uuid' => $uuid])) === true) {
 				return true;
 			}
 		}
 
 		return false;
 	}//end duplicateOf()
+
+	/**
+	 * The balance's employee, administration and year, or null when one is missing.
+	 *
+	 * @param array<string, mixed> $payload The written balance.
+	 *
+	 * @return array{employeeId: string, administrationId: string, year: mixed}|null
+	 */
+	private static function balanceKey(array $payload): ?array {
+		$key = ['employeeId' => self::field($payload, 'employeeId'), 'administrationId' => self::field($payload, 'administrationId'), 'year' => ($payload['year'] ?? null)];
+		if ($key['employeeId'] === '' || $key['administrationId'] === '' || is_numeric($key['year']) === false) {
+			return null;
+		}
+
+		return $key;
+	}//end balanceKey()
+
+	/**
+	 * Whether a stored row is another balance (not the one being updated)
+	 * of the same administration and year.
+	 *
+	 * @param array<string, mixed>                                                                    $row The stored balance.
+	 * @param array{employeeId: string, administrationId: string, year: mixed, uuid: string|null} $key The written balance's key and id.
+	 *
+	 * @return bool
+	 */
+	private static function isOtherWithKey(array $row, array $key): bool {
+		return ($key['uuid'] === null || self::field($row, 'id') !== $key['uuid'])
+			&& self::field($row, 'administrationId') === $key['administrationId']
+			&& (int)($row['year'] ?? 0) === (int)$key['year'];
+	}//end isOtherWithKey()
+
+	/**
+	 * A field as trimmed text, empty when absent.
+	 *
+	 * @param array<string, mixed> $row  The row.
+	 * @param string               $name The field.
+	 *
+	 * @return string
+	 */
+	private static function field(array $row, string $name): string {
+		return trim((string)($row[$name] ?? ''));
+	}//end field()
 
 	/**
 	 * Whether the entity is a PayrollOpeningBalance.

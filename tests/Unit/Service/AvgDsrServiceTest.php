@@ -136,6 +136,8 @@ class AvgDsrServiceTest extends TestCase {
 		$this->assertSame('voldaan', $outcome['status']);
 		$this->assertSame([], $outcome['retained']);
 		$this->assertCount(1, $outcome['erased']);
+		$this->assertCount(1, $guarded->eraseCalls, 'one erase() for the whole subject, the guarded service\'s own single pass');
+		$this->assertFalse($guarded->eraseCalls[0]['dryRun']);
 
 	}//end testNothingHeldReportsAnEmptyRetainedList()
 
@@ -231,6 +233,46 @@ class AvgDsrServiceTest extends TestCase {
 		$this->assertSame(1, $portabiliteit['count']);
 
 	}//end testExportCallsFindSubjectDataExactlyOncePerRight()
+
+	/**
+	 * REQ-DSR-003: inzage keeps each matched object grouped with its
+	 * `gdprEntities` annotations; portabiliteit renders the same objects as
+	 * one flat structured document, from one `findSubjectData()` call each.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-003
+	 */
+	public function testInzageGroupsAnnotationsAndPortabiliteitFlattensTheSameObjects(): void {
+		$payslip  = $this->fakeEntity(['grossPay' => 3800], 'payslip-uuid', 'Payslip')->jsonSerialize();
+		$contract = $this->fakeEntity(['hoursPerWeek' => 36], 'contract-uuid', 'EmploymentContract')->jsonSerialize();
+		$entities = [['type' => 'bsn', 'field' => 'bsn']];
+
+		$objectService = $this->fakeObjectService(['emp-1' => $this->fakeEntity(['bsn' => self::SENTINEL_BSN], 'emp-1-uuid', 'Employee')]);
+		$guarded       = $this->fakeGuardedService(erased: [], held: [], failed: []);
+		$guarded->findSubjectDataResult = [
+			['object' => $payslip, 'gdprEntities' => $entities],
+			['object' => $contract, 'gdprEntities' => []],
+		];
+
+		$service = $this->buildService($objectService, $guarded);
+
+		$inzage = $service->exportForSubject('emp-1', 'inzage');
+		$this->assertSame(1, $guarded->findCallCount);
+		$this->assertSame('inzage', $inzage['right']);
+		$this->assertSame(2, $inzage['count']);
+		$this->assertSame($payslip, $inzage['objects'][0]['object'], 'Inzage keeps each object in its own group.');
+		$this->assertSame($entities, $inzage['objects'][0]['gdprEntities'], 'Inzage keeps the gdprEntities annotations beside the object.');
+		$this->assertSame([], $inzage['objects'][1]['gdprEntities']);
+
+		$portabiliteit = $service->exportForSubject('emp-1', 'portabiliteit');
+		$this->assertSame(2, $guarded->findCallCount, 'Portabiliteit makes exactly one more findSubjectData() call.');
+		$this->assertSame('portabiliteit', $portabiliteit['right']);
+		$this->assertSame(2, $portabiliteit['count']);
+		$this->assertSame([$payslip, $contract], $portabiliteit['objects'], 'Portabiliteit is the same objects, flattened, without annotations.');
+		$this->assertArrayHasKey('generated', $portabiliteit);
+
+	}//end testInzageGroupsAnnotationsAndPortabiliteitFlattensTheSameObjects()
 
 	/**
 	 * REQ-DSR-007: rectification calls the guarded service's `rectify()`

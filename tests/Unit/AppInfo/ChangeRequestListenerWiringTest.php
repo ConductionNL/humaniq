@@ -67,7 +67,7 @@ namespace OCA\OpenRegister\Event {
 
 namespace OCA\Humaniq\Tests\Unit\AppInfo {
 
-	use OCA\Humaniq\AppInfo\Application;
+	use OCA\Humaniq\AppInfo\ObjectListenerRegistrations;
 	use OCA\Humaniq\Listener\AnnouncementConfirmationListener;
 	use OCA\Humaniq\Listener\ApprovalDecisionStampListener;
 	use OCA\Humaniq\Service\AnnouncementService;
@@ -104,8 +104,8 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 			}
 
 			ObjectEventSubscription::$recorded = [];
-			$app = (new \ReflectionClass(Application::class))->newInstanceWithoutConstructor();
-			$method = new \ReflectionMethod(Application::class, 'registerChangeRequestListeners');
+			$app = (new \ReflectionClass(ObjectListenerRegistrations::class))->newInstanceWithoutConstructor();
+			$method = new \ReflectionMethod(ObjectListenerRegistrations::class, 'registerChangeRequestListeners');
 			$method->invoke($app, $this->createMock(IEventDispatcher::class));
 
 			$byListener = [];
@@ -139,8 +139,8 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 			}
 
 			ObjectEventSubscription::$recorded = [];
-			$app = (new \ReflectionClass(Application::class))->newInstanceWithoutConstructor();
-			$method = new \ReflectionMethod(Application::class, 'registerFieldAccessListener');
+			$app = (new \ReflectionClass(ObjectListenerRegistrations::class))->newInstanceWithoutConstructor();
+			$method = new \ReflectionMethod(ObjectListenerRegistrations::class, 'registerFieldAccessListener');
 			$method->invoke($app, $this->createMock(IEventDispatcher::class));
 
 			self::assertSame(
@@ -150,7 +150,7 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 			self::assertSame([FieldAccessListener::class, FieldAccessListener::class], array_column(ObjectEventSubscription::$recorded, 'listener'));
 			self::assertSame(['employee', 'employmentcontract', 'payslip', 'performancereview'], ObjectEventSubscription::$recorded[0]['schemas']);
 
-			$boot = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/AppInfo/Application.php');
+			$boot = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/AppInfo/ObjectListenerRegistrations.php');
 			self::assertStringContainsString('$this->registerFieldAccessListener($dispatcher);', $boot);
 		}//end testTheFieldAccessListenerIsSubscribed()
 
@@ -166,8 +166,8 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 			}
 
 			ObjectEventSubscription::$recorded = [];
-			$app = (new \ReflectionClass(Application::class))->newInstanceWithoutConstructor();
-			$method = new \ReflectionMethod(Application::class, 'registerDossierListeners');
+			$app = (new \ReflectionClass(ObjectListenerRegistrations::class))->newInstanceWithoutConstructor();
+			$method = new \ReflectionMethod(ObjectListenerRegistrations::class, 'registerDossierListeners');
 			$method->invoke($app, $this->createMock(IEventDispatcher::class));
 
 			self::assertSame(
@@ -182,7 +182,7 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 			self::assertSame([RightToWorkCheckListener::class], array_values(array_unique(array_column(ObjectEventSubscription::$recorded, 'listener'))));
 			self::assertSame(['righttoworkcheck'], ObjectEventSubscription::$recorded[0]['schemas']);
 
-			$boot = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/AppInfo/Application.php');
+			$boot = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/AppInfo/ObjectListenerRegistrations.php');
 			self::assertStringContainsString('$this->registerDossierListeners($dispatcher);', $boot);
 		}//end testTheRightToWorkListenerIsSubscribed()
 
@@ -198,8 +198,8 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 			}
 
 			ObjectEventSubscription::$recorded = [];
-			$app = (new \ReflectionClass(Application::class))->newInstanceWithoutConstructor();
-			$method = new \ReflectionMethod(Application::class, 'registerSideActivityListeners');
+			$app = (new \ReflectionClass(ObjectListenerRegistrations::class))->newInstanceWithoutConstructor();
+			$method = new \ReflectionMethod(ObjectListenerRegistrations::class, 'registerSideActivityListeners');
 			$method->invoke($app, $this->createMock(IEventDispatcher::class));
 
 			$bySchema = [];
@@ -219,7 +219,7 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 			);
 			self::assertSame(['OCA\OpenRegister\Event\ObjectUpdatingEvent'], $bySchema['employee']);
 
-			$boot = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/AppInfo/Application.php');
+			$boot = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/AppInfo/ObjectListenerRegistrations.php');
 			self::assertStringContainsString('$this->registerSideActivityListeners($dispatcher);', $boot);
 		}//end testTheSideActivityListenerIsSubscribed()
 
@@ -234,8 +234,8 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 			}
 
 			ObjectEventSubscription::$recorded = [];
-			$app = (new \ReflectionClass(Application::class))->newInstanceWithoutConstructor();
-			$method = new \ReflectionMethod(Application::class, 'registerRelationsCaseListeners');
+			$app = (new \ReflectionClass(ObjectListenerRegistrations::class))->newInstanceWithoutConstructor();
+			$method = new \ReflectionMethod(ObjectListenerRegistrations::class, 'registerRelationsCaseListeners');
 			$method->invoke($app, $this->createMock(IEventDispatcher::class));
 
 			$events = [];
@@ -246,7 +246,7 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 			}
 
 			self::assertSame(['OCA\OpenRegister\Event\ObjectCreatingEvent', 'OCA\OpenRegister\Event\ObjectUpdatingEvent'], $events);
-			$boot = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/AppInfo/Application.php');
+			$boot = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/AppInfo/ObjectListenerRegistrations.php');
 			self::assertStringContainsString('$this->registerRelationsCaseListeners($dispatcher);', $boot);
 		}//end testTheRelationsCaseListenerIsSubscribed()
 
@@ -261,8 +261,8 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 			}
 
 			ObjectEventSubscription::$recorded = [];
-			$app = (new \ReflectionClass(Application::class))->newInstanceWithoutConstructor();
-			$method = new \ReflectionMethod(Application::class, 'registerExitInterviewListeners');
+			$app = (new \ReflectionClass(ObjectListenerRegistrations::class))->newInstanceWithoutConstructor();
+			$method = new \ReflectionMethod(ObjectListenerRegistrations::class, 'registerExitInterviewListeners');
 			$method->invoke($app, $this->createMock(IEventDispatcher::class));
 
 			$events = [];
@@ -273,7 +273,7 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 			}
 
 			self::assertSame(['OCA\OpenRegister\Event\ObjectCreatingEvent', 'OCA\OpenRegister\Event\ObjectCreatedEvent'], $events);
-			$boot = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/AppInfo/Application.php');
+			$boot = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/AppInfo/ObjectListenerRegistrations.php');
 			self::assertStringContainsString('$this->registerExitInterviewListeners($dispatcher);', $boot);
 		}//end testTheExitInterviewListenerIsSubscribed()
 
@@ -289,8 +289,8 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 			}
 
 			ObjectEventSubscription::$recorded = [];
-			$app = (new \ReflectionClass(Application::class))->newInstanceWithoutConstructor();
-			$method = new \ReflectionMethod(Application::class, 'registerCandidateAssessmentListeners');
+			$app = (new \ReflectionClass(ObjectListenerRegistrations::class))->newInstanceWithoutConstructor();
+			$method = new \ReflectionMethod(ObjectListenerRegistrations::class, 'registerCandidateAssessmentListeners');
 			$method->invoke($app, $this->createMock(IEventDispatcher::class));
 
 			$seen = [];
@@ -308,7 +308,7 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 				],
 				$seen
 			);
-			$boot = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/AppInfo/Application.php');
+			$boot = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/AppInfo/ObjectListenerRegistrations.php');
 			self::assertStringContainsString('$this->registerCandidateAssessmentListeners($dispatcher);', $boot);
 		}//end testTheCandidateAssessmentListenersAreSubscribed()
 
@@ -323,15 +323,15 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 			}
 
 			ObjectEventSubscription::$recorded = [];
-			$app = (new \ReflectionClass(Application::class))->newInstanceWithoutConstructor();
-			$method = new \ReflectionMethod(Application::class, 'registerAnnouncementListener');
+			$app = (new \ReflectionClass(ObjectListenerRegistrations::class))->newInstanceWithoutConstructor();
+			$method = new \ReflectionMethod(ObjectListenerRegistrations::class, 'registerAnnouncementListener');
 			$method->invoke($app, $this->createMock(IEventDispatcher::class));
 
 			self::assertCount(1, ObjectEventSubscription::$recorded);
 			self::assertSame(AnnouncementConfirmationListener::class, ObjectEventSubscription::$recorded[0]['listener']);
 			self::assertSame([AnnouncementService::CONFIRMATION_SLUG], ObjectEventSubscription::$recorded[0]['schemas']);
 			self::assertSame('OCA\OpenRegister\Event\ObjectCreatingEvent', ObjectEventSubscription::$recorded[0]['event']);
-			$boot = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/AppInfo/Application.php');
+			$boot = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/AppInfo/ObjectListenerRegistrations.php');
 			self::assertStringContainsString('$this->registerAnnouncementListener($dispatcher);', $boot);
 		}//end testTheAnnouncementConfirmationListenerIsSubscribed()
 
@@ -346,15 +346,15 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 			}
 
 			ObjectEventSubscription::$recorded = [];
-			$app = (new \ReflectionClass(Application::class))->newInstanceWithoutConstructor();
-			$method = new \ReflectionMethod(Application::class, 'registerScenarioMutationListener');
+			$app = (new \ReflectionClass(ObjectListenerRegistrations::class))->newInstanceWithoutConstructor();
+			$method = new \ReflectionMethod(ObjectListenerRegistrations::class, 'registerScenarioMutationListener');
 			$method->invoke($app, $this->createMock(IEventDispatcher::class));
 
 			self::assertSame(['OCA\OpenRegister\Event\ObjectCreatingEvent', 'OCA\OpenRegister\Event\ObjectUpdatingEvent'], array_column(ObjectEventSubscription::$recorded, 'event'));
 			self::assertSame([ScenarioMutationListener::class, ScenarioMutationListener::class], array_column(ObjectEventSubscription::$recorded, 'listener'));
 			self::assertSame(['scenariomutation'], ObjectEventSubscription::$recorded[0]['schemas']);
 
-			$boot = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/AppInfo/Application.php');
+			$boot = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/AppInfo/ObjectListenerRegistrations.php');
 			self::assertStringContainsString('$this->registerScenarioMutationListener($dispatcher);', $boot);
 		}//end testTheScenarioMutationListenerIsSubscribed()
 
@@ -371,8 +371,8 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 			}
 
 			ObjectEventSubscription::$recorded = [];
-			$app = (new \ReflectionClass(Application::class))->newInstanceWithoutConstructor();
-			$method = new \ReflectionMethod(Application::class, 'registerApprovalsInboxListeners');
+			$app = (new \ReflectionClass(ObjectListenerRegistrations::class))->newInstanceWithoutConstructor();
+			$method = new \ReflectionMethod(ObjectListenerRegistrations::class, 'registerApprovalsInboxListeners');
 			$method->invoke($app, $this->createMock(IEventDispatcher::class));
 
 			$byListener = [];
@@ -388,7 +388,7 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 			self::assertSame(['OCA\OpenRegister\Event\ObjectUpdatingEvent'], array_column($byListener[ApprovalDecisionStampListener::class], 'event'));
 			self::assertSame(['leaverequest', 'expense', 'leavetransaction'], $byListener[ApprovalDecisionStampListener::class][0]['schemas']);
 
-			$boot = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/AppInfo/Application.php');
+			$boot = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/AppInfo/ObjectListenerRegistrations.php');
 			self::assertStringContainsString('$this->registerApprovalsInboxListeners($dispatcher);', $boot);
 		}//end testTheApprovalsInboxListenersAreSubscribed()
 
@@ -404,13 +404,13 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 			}
 
 			ObjectEventSubscription::$recorded = [];
-			$app = (new \ReflectionClass(Application::class))->newInstanceWithoutConstructor();
-			$method = new \ReflectionMethod(Application::class, 'registerOvertimeCreditListener');
+			$app = (new \ReflectionClass(ObjectListenerRegistrations::class))->newInstanceWithoutConstructor();
+			$method = new \ReflectionMethod(ObjectListenerRegistrations::class, 'registerOvertimeCreditListener');
 			$method->invoke($app, $this->createMock(IEventDispatcher::class));
 
 			self::assertSame([['listener' => \OCA\Humaniq\Listener\PayrollRunApprovedListener::class, 'event' => 'OCA\OpenRegister\Event\ObjectUpdatedEvent', 'schemas' => ['payrollrun']]], array_map(static fn (array $e): array => ['listener' => $e['listener'], 'event' => $e['event'], 'schemas' => $e['schemas']], ObjectEventSubscription::$recorded));
 
-			$boot = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/AppInfo/Application.php');
+			$boot = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/AppInfo/ObjectListenerRegistrations.php');
 			self::assertStringContainsString('$this->registerOvertimeCreditListener($dispatcher);', $boot);
 		}//end testThePayrollRunApprovedListenerIsSubscribed()
 
@@ -426,8 +426,8 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 			}
 
 			ObjectEventSubscription::$recorded = [];
-			$app = (new \ReflectionClass(Application::class))->newInstanceWithoutConstructor();
-			$method = new \ReflectionMethod(Application::class, 'registerExpensePayrollListeners');
+			$app = (new \ReflectionClass(ObjectListenerRegistrations::class))->newInstanceWithoutConstructor();
+			$method = new \ReflectionMethod(ObjectListenerRegistrations::class, 'registerExpensePayrollListeners');
 			$method->invoke($app, $this->createMock(IEventDispatcher::class));
 
 			$byListener = [];
@@ -441,7 +441,7 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 			self::assertSame($events, array_column($byListener[\OCA\Humaniq\Listener\RecurringAllowanceStampListener::class], 'event'));
 			self::assertSame(['recurringallowance'], $byListener[\OCA\Humaniq\Listener\RecurringAllowanceStampListener::class][0]['schemas']);
 
-			$boot = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/AppInfo/Application.php');
+			$boot = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/AppInfo/ObjectListenerRegistrations.php');
 			self::assertStringContainsString('$this->registerExpensePayrollListeners($dispatcher);', $boot);
 		}//end testTheExpensePayrollListenersAreSubscribed()
 
@@ -456,15 +456,15 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 			}
 
 			ObjectEventSubscription::$recorded = [];
-			$app = (new \ReflectionClass(Application::class))->newInstanceWithoutConstructor();
-			$method = new \ReflectionMethod(Application::class, 'registerHrLifecycleEventListener');
+			$app = (new \ReflectionClass(ObjectListenerRegistrations::class))->newInstanceWithoutConstructor();
+			$method = new \ReflectionMethod(ObjectListenerRegistrations::class, 'registerHrLifecycleEventListener');
 			$method->invoke($app, $this->createMock(IEventDispatcher::class));
 
 			self::assertSame(['OCA\OpenRegister\Event\ObjectCreatedEvent', 'OCA\OpenRegister\Event\ObjectUpdatedEvent'], array_column(ObjectEventSubscription::$recorded, 'event'));
 			self::assertSame([HrLifecycleEventListener::class], array_values(array_unique(array_column(ObjectEventSubscription::$recorded, 'listener'))));
 			self::assertSame(['employmentcontract', 'onboarding', 'offboarding', 'orgassignment', 'leaverequest', 'sickleavecase'], ObjectEventSubscription::$recorded[0]['schemas']);
 
-			$boot = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/AppInfo/Application.php');
+			$boot = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/AppInfo/ObjectListenerRegistrations.php');
 			self::assertStringContainsString('$this->registerHrLifecycleEventListener($dispatcher);', $boot);
 		}//end testTheHrLifecycleEventListenerIsSubscribed()
 

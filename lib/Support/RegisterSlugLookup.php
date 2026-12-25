@@ -145,7 +145,7 @@ final class RegisterSlugLookup {
 	 * @return string|null The slug, or null when this instance carries no
 	 *                     humaniq register under any of its known slugs.
 	 */
-	public function slugOrNull(): ?string {
+	public function slugOrNull(): string|null {
 		$configured = trim($this->appConfig->getValueString(Application::APP_ID, 'register', ''));
 		if ($configured !== '') {
 			return $configured;
@@ -218,13 +218,21 @@ final class RegisterSlugLookup {
 			return null;
 		}
 
-		if (is_array($found) === false) {
-			return null;
-		}
+		return is_array($found) === true ? $this->firstExisting(found: $found) : null;
+	}//end slugFromRegisterTable()
 
-		// CANDIDATES is newest first and the mapper keys its answer by
-		// lower-cased slug, so the first hit in this order is the same choice
-		// the contract makes when both rows exist.
+	/**
+	 * The newest candidate slug that has a register row.
+	 *
+	 * CANDIDATES is newest first and the mapper keys its answer by lower-cased
+	 * slug, so the first hit in this order is the same choice the contract
+	 * makes when both rows exist.
+	 *
+	 * @param array<string, mixed> $found The mapper's answer, keyed by lower-cased slug.
+	 *
+	 * @return string|null
+	 */
+	private function firstExisting(array $found): ?string {
 		foreach (self::CANDIDATES as $candidate) {
 			$ids = ($found[strtolower($candidate)] ?? []);
 			if (is_array($ids) === true && $ids !== []) {
@@ -233,7 +241,7 @@ final class RegisterSlugLookup {
 		}
 
 		return null;
-	}//end slugFromRegisterTable()
+	}//end firstExisting()
 
 	/**
 	 * OpenRegister's register mapper, or null when it cannot be reached.
@@ -241,7 +249,7 @@ final class RegisterSlugLookup {
 	 * @return object|null The mapper, guaranteed to carry `findIdsBySlugs()`,
 	 *                     or null.
 	 */
-	private function registerMapper(): ?object {
+	private function registerMapper(): object|null {
 		// ADR-083: establish availability before reaching.
 		if (class_exists(self::MAPPER) === false) {
 			return null;
@@ -265,7 +273,7 @@ final class RegisterSlugLookup {
 	 *
 	 * @return object|null The resolver, or null.
 	 */
-	private function resolver(): ?object {
+	private function resolver(): object|null {
 		// ADR-083: establish availability before reaching. An OpenRegister that
 		// predates the contract is not an error to shout about; it is an
 		// instance that cannot answer THIS way, and the caller then asks the

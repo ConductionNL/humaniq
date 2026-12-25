@@ -121,7 +121,7 @@ class HireService implements HireServiceInterface {
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private static function applicationRefusal(?array $application): ?array {
+	private static function applicationRefusal(array|null $application): array|null {
 		if ($application === null) {
 			return ['outcome' => 'not-found', 'message' => 'Application not found.'];
 		}
@@ -196,14 +196,8 @@ class HireService implements HireServiceInterface {
 	 * @return array<string, mixed>
 	 */
 	private function startCase(HireRun $run, string $outcome): array {
-		$case = self::withoutEmpty(
-			[
-				'employeeId' => $run->employeeId,
-				'startDate' => $run->person['startDate'],
-				'status' => self::HIRED,
-				'administrationId' => self::text($run->application['administrationId'] ?? null),
-			]
-		);
+		$administrationId = self::text($run->application['administrationId'] ?? null);
+		$case = self::withoutEmpty(['employeeId' => $run->employeeId, 'startDate' => $run->person['startDate'], 'status' => self::HIRED, 'administrationId' => $administrationId]);
 		$onboardingId = (string)$this->gateway->save($case, self::ONBOARDING_SCHEMA)->getUuid();
 
 		$application = $run->application;
@@ -242,7 +236,7 @@ class HireService implements HireServiceInterface {
 	 *
 	 * @return string|null
 	 */
-	private static function problemWith(array $person): ?string {
+	private static function problemWith(array $person): string|null {
 		if (self::isDate($person['startDate']) === false) {
 			return 'A start date is needed, as YYYY-MM-DD.';
 		}

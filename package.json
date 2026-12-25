@@ -40,7 +40,7 @@
   "dependencies": {
     "@babel/core": "^8.1.7",
     "@babel/preset-env": "^8.1.5",
-    "@conduction/nextcloud-vue": "2.312.2",
+    "@conduction/nextcloud-vue": "2.313.0-dev.18",
     "@nextcloud/auth": "^2.5.0",
     "@nextcloud/axios": "~2.6.0",
     "@nextcloud/capabilities": "^1.2.1",
@@ -71,7 +71,7 @@
   },
   "devDependencies": {
     "@nextcloud/browserslist-config": "^3.0.1",
-    "@nextcloud/eslint-config": "^9.0.1",
+    "@nextcloud/eslint-config": "^9.1.0",
     "@nextcloud/stylelint-config": "^3.2.2",
     "@nextcloud/webpack-vue-config": "^7.1.0",
     "@playwright/test": "^1.65.1",

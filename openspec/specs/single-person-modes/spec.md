@@ -38,12 +38,16 @@ top-level menu SHALL be introduced to represent the mode — it SHALL live as a 
 - **WHEN** it is read after this change ships
 - **THEN** `mode` resolves to `standard`
 
+@e2e exclude covered by tests/Unit/Service/AdministrationServiceTest.php::testActiveAdministrationModeDefaultsToStandardForLegacyAdministratie (phpunit): asserted from the declaration or the service, no browser needed
+
 #### Scenario: An administratie can be switched to dga_single_person
+@e2e exclude covered by tests/Unit/Settings/AdministrationModeDeclarationTest.php::testAnAdministrationValidatesInDgaSinglePersonMode (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an `Administration` record
 - **WHEN** an admin sets `mode: dga_single_person` and saves
 - **THEN** the record validates against the schema and `mode` reads back as `dga_single_person`
 
 #### Scenario: The mode is reversible with no data loss
+@e2e exclude covered by tests/Unit/Settings/AdministrationModeDeclarationTest.php::testTheModeIsOnlyEverRead (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an `Administration` in `dga_single_person` mode with a seeded DGA `Employee` and payroll history
 - **WHEN** an admin switches `mode` back to `standard`
 - **THEN** no `Employee`, `EmploymentContract`, or `Payslip` record is deleted or modified, and the administratie
@@ -63,16 +67,22 @@ resolved mode SHALL be exposed to `visibleIf` predicates as `manifest.runtime.us
 - **THEN** `activeAdministrationMode` initial state is `standard` (or absent, resolving to the same default), and
   no `visibleIf` predicate keyed on `administrationMode` hides a menu entry for this caller
 
+@e2e exclude covered by tests/Unit/Controller/PageControllerTest.php::testIndexStampsStandardModeButNoIdWhenNoActiveAdministration (phpunit): asserted from the declaration or the service, no browser needed
+
 #### Scenario: Switching administratie updates the stamped mode on next load
 - **GIVEN** a caller whose active administratie is a `standard` one
 - **WHEN** they switch their active administratie to one with `mode: dga_single_person` and reload
 - **THEN** `activeAdministrationMode` initial state is `dga_single_person` on the next page load
+
+@e2e exclude covered by tests/Unit/Controller/PageControllerTest.php::testIndexStampsBothActiveAdministrationIdAndMode (phpunit): asserted from the declaration or the service, no browser needed
 
 #### Scenario: The context endpoint reports mode per administratie
 - **GIVEN** a caller with `AdministrationAccess` to two administraties, one `standard` and one
   `eenmanszaak_no_payroll`
 - **WHEN** they call `GET /api/administration/context`
 - **THEN** the response's `administrations` array carries the correct `mode` value for each entry
+
+@e2e exclude covered by tests/Unit/Service/AdministrationServiceTest.php::testAccessibleAdministrationsCarryResolvedMode (phpunit): asserted from the declaration or the service, no browser needed
 
 ### Requirement: Multi-person-only menu surfaces SHALL hide when the active administratie's mode is not standard (REQ-SPM-003)
 
@@ -94,6 +104,7 @@ whenever `manifest.runtime.user.administrationMode` is not `standard`. `Medewerk
 - **WHEN** the app navigation renders
 - **THEN** every menu entry present before this change still renders — no regression for the existing
   multi-employee fixtures
+
 
 ### Requirement: Payroll-run generation surfaces SHALL additionally hide under eenmanszaak_no_payroll mode only (REQ-SPM-004)
 
@@ -123,18 +134,21 @@ satisfied only when that count is exactly 1 and the matching `Employee` has `isD
 block any write — it SHALL surface only through the existing `occ humaniq:rules:audit` report.
 
 #### Scenario: Exactly one DGA employee passes
+@e2e exclude covered by NlSinglePersonChecksTest::testExactlyOneActiveDgaPasses (phpunit)
 - **GIVEN** an `Administration` with `mode: dga_single_person` and exactly one active `Employee` with matching
   `administrationId` and `isDga: true`
 - **WHEN** the RuleEngine audits the corpus
 - **THEN** no `nl-single-person-mode-employee-count` violation is reported for that administratie
 
 #### Scenario: A second employee is flagged, not blocked
+@e2e exclude covered by tests/Unit/Settings/AdministrationModeDeclarationTest.php::testTheModeIsOnlyEverRead (no write is refused on a mode) and tests/Unit/Standards/Checks/NlSinglePersonChecksTest.php::testTwoEmployeesAreFlagged (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** the same administratie now has a second active `Employee` with matching `administrationId`
 - **WHEN** an admin saves that second `Employee` record
 - **THEN** the save succeeds (no write-time block), and the next `occ humaniq:rules:audit` run reports an
   `nl-single-person-mode-employee-count` violation for the administratie
 
 #### Scenario: A standard-mode administratie is never evaluated
+@e2e exclude covered by NlSinglePersonChecksTest::testStandardModeIsVacuousRegardlessOfHeadcount and testRealRuleEngineIsSilentForStandardMode (phpunit)
 - **GIVEN** an `Administration` with `mode: standard` and five active employees
 - **WHEN** the RuleEngine audits the corpus
 - **THEN** no `nl-single-person-mode-employee-count` violation is reported (vacuous — out of scope for this rule)
@@ -151,6 +165,7 @@ SHALL expose a `MijnGebruikelijkLoon` self-service page under `MijnHrGroup`, `vi
 `administrationMode: dga_single_person`, rendering the verdict without requiring `occ humaniq:rules:audit`.
 
 #### Scenario: A below-norm DGA sees a warning without running occ
+@e2e exclude covered by PayrollControllerDgaStatusTest::testBelowNormUnjustifiedDgaReturnsMetFalse (4200000 / 5800000 / met false / justification null) (phpunit)
 - **GIVEN** a caller whose own `Employee` record has `isDga: true`, `grossMonthlySalary: 3500.00` (annualised
   €42.000, below the €58.000 norm), and no `gebruikelijkloonJustification`
 - **WHEN** they call `GET /api/payroll/dga-status`
@@ -158,11 +173,13 @@ SHALL expose a `MijnGebruikelijkLoon` self-service page under `MijnHrGroup`, `vi
   justification: null}`, and the `MijnGebruikelijkLoon` page's banner renders the warning variant
 
 #### Scenario: A justified below-norm DGA is reported as met
+@e2e exclude covered by PayrollControllerDgaStatusTest::testJustifiedBelowNormDgaReturnsMetTrue (phpunit)
 - **GIVEN** the same below-norm caller now has a non-empty `gebruikelijkloonJustification`
 - **WHEN** they call `GET /api/payroll/dga-status`
 - **THEN** `met` is `true` (the existing `NlDgaChecks` vacuous-when-justified rule applies unchanged)
 
 #### Scenario: A non-DGA caller and a caller with no Employee record get the same not-a-DGA answer
+@e2e exclude covered by tests/Unit/Controller/PayrollControllerDgaStatusTest.php::testNonDgaEmployeeReturnsIdenticalAnswer and tests/Unit/Settings/AdministrationModeDeclarationTest.php::testTheDgaWarningBannerStaysHiddenForTheNotDgaAnswer (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** two callers — one with no `Employee` record linked via `nextcloudUserId`, one with an `Employee`
   record where `isDga` is `false`
 - **WHEN** either calls `GET /api/payroll/dga-status`
@@ -170,6 +187,8 @@ SHALL expose a `MijnGebruikelijkLoon` self-service page under `MijnHrGroup`, `vi
   response alone, and the `MijnGebruikelijkLoon` page's warning banner stays hidden
 
 #### Scenario: The status is computed fresh, never persisted
+@e2e exclude covered by tests/Unit/Controller/PayrollControllerDgaStatusTest.php::testStatusIsReadOnlyNoWrites (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
+@e2e exclude covered by PayrollControllerDgaStatusTest::testTheStatusIsComputedFreshOnEveryCall (the fake ObjectService throws on any write) (phpunit)
 - **GIVEN** a below-norm DGA caller
 - **WHEN** `GET /api/payroll/dga-status` is called twice, with `Employee.grossMonthlySalary` raised above the
   norm threshold between calls

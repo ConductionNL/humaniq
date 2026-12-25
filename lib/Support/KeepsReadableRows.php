@@ -40,16 +40,34 @@ trait KeepsReadableRows {
 	private function normaliseRows(mixed $rows): array {
 		$out = [];
 		foreach ((is_array($rows) === true ? $rows : []) as $row) {
-			if (is_array($row) === true) {
-				$out[] = $row;
-				continue;
-			}
-
-			if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
-				$out[] = (array)$row->jsonSerialize();
+			$normalised = self::normaliseRow(row: $row);
+			if ($normalised !== null) {
+				$out[] = $normalised;
 			}
 		}
 
 		return $out;
 	}//end normaliseRows()
+
+	/**
+	 * One row as an array: an array as is, an entity serialised, anything
+	 * else null.
+	 *
+	 * @param mixed $row The row.
+	 *
+	 * @return array<string, mixed>|null
+	 *
+	 * @spec exclude object row plumbing shared by services, no behavioural spec surface.
+	 */
+	private static function normaliseRow(mixed $row): array|null {
+		if (is_array($row) === true) {
+			return $row;
+		}
+
+		if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
+			return (array)$row->jsonSerialize();
+		}
+
+		return null;
+	}//end normaliseRow()
 }//end class

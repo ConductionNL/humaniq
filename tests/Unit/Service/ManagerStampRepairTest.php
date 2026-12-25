@@ -53,6 +53,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @uses \OCA\Humaniq\Service\HumaniqRoles
  * @uses \OCA\Humaniq\Service\ManagerDeputies
  * @uses \OCA\Humaniq\Service\OrgLookups
+ * @uses   \OCA\Humaniq\Service\ManagerChainWalk
  */
 class ManagerStampRepairTest extends TestCase {
 

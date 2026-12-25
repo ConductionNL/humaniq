@@ -97,7 +97,7 @@ class TimeEntryController extends Controller {
 	 * @spec openspec/specs/hours-leaf/spec.md#REQ-HL-EST-002
 	 */
 	#[NoAdminRequired]
-	public function estimate(?string $domainObjectType = null, ?string $domainObjectRef = null): JSONResponse {
+	public function estimate(string|null $domainObjectType = null, string|null $domainObjectRef = null): JSONResponse {
 		$domainObjectType = trim((string)$domainObjectType);
 		$domainObjectRef = trim((string)$domainObjectRef);
 		if ($domainObjectType === '' || $domainObjectRef === '') {
@@ -176,7 +176,7 @@ class TimeEntryController extends Controller {
 	 * @spec openspec/specs/hours-leaf/spec.md#requirement-a-user-has-at-most-one-running-timer
 	 */
 	#[NoAdminRequired]
-	public function startTimer(?string $domainObjectType = null, ?string $domainObjectRef = null): JSONResponse {
+	public function startTimer(string|null $domainObjectType = null, string|null $domainObjectRef = null): JSONResponse {
 		$uid = $this->callerUid();
 		if ($uid === '') {
 			return new JSONResponse(['error' => 'Log in om je timer te gebruiken.'], Http::STATUS_UNAUTHORIZED);

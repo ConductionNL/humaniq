@@ -39,6 +39,8 @@ The `Employee` schema SHALL carry an optional `nextcloudUserId` account link.
 - **WHEN** an Employee is written with `nextcloudUserId: "admin"`
 - **THEN** creation succeeds; **AND** an Employee written without the property remains valid (optional, nullable)
 
+@e2e exclude covered by tests/Unit/Manifest/MijnHrSelfServiceDeclarationTest.php::testTheEmployeeAccountLinkIsOptionalAndNullable (phpunit): asserted from the manifest or register declaration, no browser needed
+
 ### Requirement: Timesheet, TimeEntry, Expense, LeaveRequest, Payslip **and LeaveBalance** SHALL carry an optional denormalized `userId` (REQ-MHS-002)
 
 Property `userId` (string, nullable — the Nextcloud user id of the employee the record belongs
@@ -74,6 +76,7 @@ keeps `userId: null` and never appears on a personal surface (fail-closed).
   link resolves
 
 #### Scenario: Records without userId never leak onto a Mijn page
+@e2e exclude covered by tests/Unit/Settings/AdministrationModeDeclarationTest.php::testATimesheetWithoutUserIdNeverReachesMijnUrenstaten (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** a Timesheet with `userId: null`
 - **WHEN** any user opens `MijnUrenstaten`
@@ -118,11 +121,13 @@ conditions for the personal surface (see `hrmq-personal-dashboard` REQ-PDB-003).
 - **WHEN** the app shell renders the manifest menu
 - **THEN** Dashboard is the first entry and Mijn HR the second, before all pre-existing groups
 
+
 #### Scenario: Mijn HR is a routed group, not a bare parent
 
 - **WHEN** the app shell renders the manifest menu
 - **THEN** the `Mijn HR` entry navigates to `/mijn` on title click and still exposes its
   children under the collapse chevron
+
 
 ### Requirement: The four Mijn pages SHALL list only the current user's records via an `@me` base filter (REQ-MHS-004)
 
@@ -158,7 +163,9 @@ authored in their manifest fragments.
 - **WHEN** the `admin` user opens `MijnUren`
 - **THEN** exactly Jansen's time entries are listed
 
+
 #### Scenario: Booking hours needs no identity fields
+@e2e exclude covered by TimeEntryStampListenerTest::testSelfServiceCreateStampsEverything (a form-shaped entry is stamped with employeeId employee-jansen, userId admin and administrationId ADM-001) (phpunit)
 
 - **WHEN** the `admin` user creates a booking from `MijnUren`
 - **THEN** the persisted TimeEntry carries `employeeId` (Jansen), `userId: "admin"` and the
@@ -168,6 +175,7 @@ authored in their manifest fragments.
 
 - **WHEN** the `admin` user opens `MijnLoonstroken`
 - **THEN** their payslip rows render read-only — no Add button and no edit/delete row actions
+
 
 #### Scenario: Manifest stays valid
 
@@ -203,6 +211,7 @@ Seed data SHALL make the dev-instance `admin` login land on populated Mijn HR pa
 `lib/Settings/register.d/hr-seed.json` is extended (existing objects extended, not duplicated): (1) a new seed `Employee` with slug `employee-jansen` — the Employee the existing seeds already reference — carrying `nextcloudUserId: "admin"` and placeholder person/payroll values; (2) `userId: "admin"` added to `timesheet-jansen-2026-05` and `expense-jansen-hotel`; (3) one new `LeaveRequest` (`leave-jansen-zomer`, holiday 2026-08-03 → 2026-08-14, status submitted) and one new `Payslip` (`payslip-jansen-2026-05`, period 2026-05, placeholder gross/net) both with `employeeId: "employee-jansen"` and `userId: "admin"`. The De Vries and Bakker objects deliberately stay unstamped so the `@me` filter's exclusion is demonstrable.
 
 #### Scenario: Idempotent seed
+@e2e exclude covered by tests/Unit/Settings/SeedIdempotencyTest.php::testTheAdminLoginSeedsExistOnceEachAndCarryOneAdminStamp (phpunit): asserted from the declaration or the service, no browser needed
 - **WHEN** the register Repair import runs twice
 - **THEN** the new Employee, LeaveRequest and Payslip exist exactly once and the stamped objects carry `userId: "admin"` exactly once
 
@@ -233,6 +242,7 @@ instead of falling through to the catch-all default. The page's `visibleIf`
   renders
 
 #### Scenario: The DGA menu entry still resolves
+@e2e exclude covered by tests/Unit/Settings/AdministrationModeDeclarationTest.php::testTheDgaMenuEntryResolvesToItsRoute (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** a caller whose active administration mode is `dga_single_person`
 - **WHEN** they activate the "Mijn gebruikelijk loon" menu entry

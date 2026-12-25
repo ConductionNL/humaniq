@@ -72,23 +72,37 @@ class LearningController extends Controller {
 	 * @spec openspec/specs/training-and-lms-sync/spec.md#REQ-TRN-002
 	 */
 	#[NoAdminRequired]
-	public function people(?string $modifiedSince=null): JSONResponse {
+	public function people(string|null $modifiedSince=null): JSONResponse {
 		// A `+` offset that was not URL-encoded arrives as a space.
 		$since = (string)preg_replace('/ (\d{2}:\d{2})$/', '+$1', trim((string)$modifiedSince));
 		if ($since !== '' && $this->readable($since) === false) {
 			return new JSONResponse(['error' => 'modifiedSince moet een datum en tijd zijn, bijvoorbeeld 2026-09-28T00:00:00+00:00.'], Http::STATUS_BAD_REQUEST);
 		}
 
-		$people = [];
 		$rows = $this->feed->people(today: $this->time->getDateTime()->format('Y-m-d'), modifiedSince: $since === '' ? null : $since);
+
+		return new JSONResponse(['people' => $this->readableRows(rows: $rows)]);
+	}//end people()
+
+	/**
+	 * The feed rows whose Employee the caller may read.
+	 *
+	 * @param iterable<array<string, mixed>> $rows The feed rows.
+	 *
+	 * @return list<array<string, mixed>>
+	 *
+	 * @spec openspec/specs/training-and-lms-sync/spec.md#REQ-TRN-002
+	 */
+	private function readableRows(iterable $rows): array {
+		$people = [];
 		foreach ($rows as $row) {
 			if ($this->rbac->findOrNull(id: (string)$row['id'], schema: 'Employee') !== null) {
 				$people[] = $row;
 			}
 		}
 
-		return new JSONResponse(['people' => $people]);
-	}//end people()
+		return $people;
+	}//end readableRows()
 
 	/**
 	 * Whether a moment can be read as a date and time.

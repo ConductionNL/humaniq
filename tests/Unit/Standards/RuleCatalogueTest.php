@@ -79,6 +79,26 @@ final class RuleCatalogueTest extends TestCase {
 	}//end testEveryRuleIsWellFormed()
 
 	/**
+	 * Every rule names its source and one of the three severities, so a
+	 * violation can always be traced to the law or standard behind it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#scenario-a-rule-traces-back-to-its-source
+	 */
+	public function testEveryRuleCitesASourceAndASeverity(): void {
+		$untraceable = [];
+		foreach (RuleCatalogue::all() as $rule) {
+			if (trim((string)$rule['source']) === '' || in_array($rule['severity'], ['mandatory', 'conditional', 'recommended'], true) === false) {
+				$untraceable[] = $rule['id'];
+			}
+		}
+
+		$this->assertGreaterThan(0, RuleCatalogue::count());
+		$this->assertSame([], $untraceable);
+	}//end testEveryRuleCitesASourceAndASeverity()
+
+	/**
 	 * machineCheckable() only returns rules flagged machine-checkable, each of
 	 * which also appears in all().
 	 *

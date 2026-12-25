@@ -99,7 +99,7 @@ class LeaveScheduleController extends Controller {
 	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S01
 	 */
 	#[NoAdminRequired]
-	public function schedule(?string $orgUnitId = null, ?string $from = null, ?string $to = null): JSONResponse {
+	public function schedule(string|null $orgUnitId = null, string|null $from = null, string|null $to = null): JSONResponse {
 		$orgUnitId = trim((string)$orgUnitId);
 		if ($orgUnitId === '') {
 			return new JSONResponse(['error' => 'orgUnitId is verplicht.'], Http::STATUS_BAD_REQUEST);

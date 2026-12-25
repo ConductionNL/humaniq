@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -9,6 +9,7 @@
  *
  * @spec openspec/specs/hours-leaf-delivery/spec.md#requirement-every-registered-leaf-is-reachable-from-the-bundle-req-hld-002
  */
+
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -144,4 +145,35 @@ test('an app that declares leaves but ships no leaves bundle fails', () => {
 	assert.equal(status, 1)
 	assert.match(out, /src\/leaves\.js: missing/)
 	assert.match(out, /demo-hours/)
+})
+
+/**
+ * @spec openspec/specs/hours-leaf/spec.md#scenario-a-half-is-missing
+ */
+test('a leaf registered client-side only fails, naming the orphan', () => {
+	const root = tree({
+		'lib/Leaf.php': phpHalf('demo-hours'),
+		'src/integrations/registerDemo.js': jsHalf('demo-hours'),
+		'src/integrations/registerOrphan.js': jsHalf('demo-orphan'),
+		'src/leaves.js': "import { register } from './integrations/registerDemo.js'\nimport './integrations/registerOrphan.js'\nregister()\n",
+	})
+	const { status, out } = check(root)
+	assert.equal(status, 1)
+	assert.match(out, /'demo-orphan': registered by src\/integrations\/registerOrphan\.js but by no PHP half/)
+	assert.doesNotMatch(out, /'demo-hours'/)
+})
+
+/**
+ * @spec openspec/specs/hours-leaf/spec.md#scenario-the-halves-drift
+ */
+test('a bound value that differs between the halves fails, naming the field and both values', () => {
+	const root = tree({
+		'lib/Leaf.php': phpHalf('demo-hours').replace("'Hours'", "'Booked hours'"),
+		'src/integrations/registerDemo.js': jsHalf('demo-hours').replace("renderMode: 'mount'", "renderMode: 'link'"),
+		'src/leaves.js': "import { register } from './integrations/registerDemo.js'\nregister()\n",
+	})
+	const { status, out } = check(root)
+	assert.equal(status, 1)
+	assert.match(out, /'demo-hours'\.label: JS says "Hours", PHP says "Booked hours"/)
+	assert.match(out, /'demo-hours'\.renderMode: JS says "link", PHP says "mount"/)
 })

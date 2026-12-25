@@ -104,12 +104,7 @@ class TeamDigestComposer implements TeamDigestComposerInterface {
 	 * @return array<string, array<string, mixed>>
 	 */
 	private function members(array $unitIds, string $today): array {
-		$ids = [];
-		foreach ($this->gateway->loadAll('OrgAssignment') as $assignment) {
-			if (in_array((string)($assignment['orgUnitId'] ?? ''), $unitIds, true) === true && $this->orgResolution->isActiveOn($assignment, $today) === true) {
-				$ids[(string)($assignment['employeeId'] ?? '')] = true;
-			}
-		}
+		$ids = $this->assignedEmployeeIds($unitIds, $today);
 
 		$members = [];
 		foreach ($this->gateway->loadAll('Employee') as $employee) {
@@ -124,6 +119,25 @@ class TeamDigestComposer implements TeamDigestComposerInterface {
 
 		return $members;
 	}//end members()
+
+	/**
+	 * The ids of the employees with an active assignment in the units.
+	 *
+	 * @param array<int, string> $unitIds The units.
+	 * @param string             $today   The day.
+	 *
+	 * @return array<string, true>
+	 */
+	private function assignedEmployeeIds(array $unitIds, string $today): array {
+		$ids = [];
+		foreach ($this->gateway->loadAll('OrgAssignment') as $assignment) {
+			if (in_array((string)($assignment['orgUnitId'] ?? ''), $unitIds, true) === true && $this->orgResolution->isActiveOn($assignment, $today) === true) {
+				$ids[(string)($assignment['employeeId'] ?? '')] = true;
+			}
+		}
+
+		return $ids;
+	}//end assignedEmployeeIds()
 
 	/**
 	 * Whether an employee is away today: the last day of approved leave that
@@ -195,15 +209,29 @@ class TeamDigestComposer implements TeamDigestComposerInterface {
 	 */
 	private function leaveUntil(string $employeeId, string $today): string|null|false {
 		foreach ($this->gateway->findFiltered('LeaveRequest', ['employeeId' => $employeeId, 'status' => 'approved']) as $leave) {
-			$start = (string)($leave['startDate'] ?? '');
-			$end = (string)($leave['endDate'] ?? '');
-			if ($start !== '' && $start <= $today && ($end === '' || $end >= $today)) {
+			if ($this->coversDay(leave: $leave, day: $today) === true) {
+				$end = (string)($leave['endDate'] ?? '');
 				return ($end !== '' ? substr($end, 0, 10) : null);
 			}
 		}
 
 		return false;
 	}//end leaveUntil()
+
+	/**
+	 * Whether an approved leave covers a day: started on or before it, open-ended or ending on or after it.
+	 *
+	 * @param array<string, mixed> $leave The LeaveRequest.
+	 * @param string               $day   The day, YYYY-MM-DD.
+	 *
+	 * @return bool
+	 */
+	private function coversDay(array $leave, string $day): bool {
+		$start = (string)($leave['startDate'] ?? '');
+		$end = (string)($leave['endDate'] ?? '');
+
+		return $start !== '' && $start <= $day && ($end === '' || $end >= $day);
+	}//end coversDay()
 
 	/**
 	 * The message text, or '' when there is nothing to say.
@@ -221,9 +249,7 @@ class TeamDigestComposer implements TeamDigestComposerInterface {
 
 		$lines = [$this->l10n->t('Today in %s', [$unit])];
 		foreach ($away as $person) {
-			$lines[] = ($person['until'] === null)
-				? $this->l10n->t('Away: %s', [$person['name']])
-				: $this->l10n->t('Away: %1$s, back after %2$s', [$person['name'], $this->day($person['until'])]);
+			$lines[] = $this->awayLine(person: $person);
 		}
 
 		foreach ($birthdays as $name) {
@@ -232,6 +258,24 @@ class TeamDigestComposer implements TeamDigestComposerInterface {
 
 		return implode("\n", $lines);
 	}//end message()
+
+	/**
+	 * The digest line for one person who is away, with the day they are
+	 * back after when it is known.
+	 *
+	 * @param array{name: string, until: string|null} $person Who is away.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-003
+	 */
+	private function awayLine(array $person): string {
+		if ($person['until'] === null) {
+			return $this->l10n->t('Away: %s', [$person['name']]);
+		}
+
+		return $this->l10n->t('Away: %1$s, back after %2$s', [$person['name'], $this->day($person['until'])]);
+	}//end awayLine()
 
 	/**
 	 * A date as day-month-year without leading zeros.

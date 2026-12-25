@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -97,6 +97,7 @@ test.describe.serial("a working calendar per person", () => {
 	});
 
 	test("a part-timer's days are stored per weekday, and read back per weekday", async () => {
+		// @e2e working-hours-per-person::a-part-timers-days-are-recorded-not-their-fraction
 		const created = await api.post(`${OR_BASE}/${REGISTER}/WorkingPattern`, {
 			data: {
 				employeeId,
@@ -128,6 +129,7 @@ test.describe.serial("a working calendar per person", () => {
 	});
 
 	test("a second pattern covering the same days is refused", async () => {
+		// @e2e working-hours-per-person::two-answers-for-one-tuesday-are-refused
 		/* The first test left an open-ended pattern from 2026-01-01 on this
 		   employee. A pattern starting inside it would give two answers for the
 		   same Tuesday, and the resolution query would take whichever the store
@@ -153,6 +155,7 @@ test.describe.serial("a working calendar per person", () => {
 	});
 
 	test("a standing free Wednesday is recorded, and draws down no leave", async () => {
+		// @e2e working-hours-per-person::a-standing-free-wednesday-costs-no-leave
 		const created = await api.post(`${OR_BASE}/${REGISTER}/NonWorkingTime`, {
 			data: {
 				employeeId,
@@ -180,6 +183,7 @@ test.describe.serial("a working calendar per person", () => {
 	});
 
 	test("humaniq's register holds no organisation calendar of its own", async () => {
+		// @e2e working-hours-per-person::humaniq-never-defines-a-feestdag
 		/* The split in decision D19, asserted where it can actually be broken:
 		   a later change adding a feestdag schema to humaniq would pass every
 		   unit test in this repo and would still be the wrong app. */

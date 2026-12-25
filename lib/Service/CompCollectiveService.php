@@ -188,6 +188,26 @@ class CompCollectiveService implements CompCollectiveServiceInterface {
 			return $this->refusal('refused-cycle-closed', 'Deze beloningsronde is gesloten.');
 		}
 
+		$kindRefusal = $this->kindRefusal(cycle: $cycle);
+		if ($kindRefusal !== null) {
+			return $kindRefusal;
+		}
+
+		if (trim((string)($cycle['effectiveDate'] ?? '')) === '') {
+			return $this->refusal('refused-no-effective-date', 'Deze ronde heeft geen ingangsdatum.');
+		}
+
+		return null;
+	}//end cycleRefusal()
+
+	/**
+	 * The refusal for a cycle whose kind is not collective or step-increase, or a collective one without a raise.
+	 *
+	 * @param array<string, mixed> $cycle The cycle.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function kindRefusal(array $cycle): ?array {
 		$kind = (string)($cycle['kind'] ?? 'individual');
 		if (in_array($kind, ['collective', 'step-increase'], true) === false) {
 			return $this->refusal('refused-not-collective', 'Deze ronde is voor losse voorstellen. Kies een collectieve ronde of een ronde voor periodieken.');
@@ -197,12 +217,8 @@ class CompCollectiveService implements CompCollectiveServiceInterface {
 			return $this->refusal('refused-no-raise', 'Deze collectieve ronde heeft geen percentage of bedrag.');
 		}
 
-		if (trim((string)($cycle['effectiveDate'] ?? '')) === '') {
-			return $this->refusal('refused-no-effective-date', 'Deze ronde heeft geen ingangsdatum.');
-		}
-
 		return null;
-	}//end cycleRefusal()
+	}//end kindRefusal()
 
 	/**
 	 * The employees a run covers: the hand-picked selection, or everyone the
@@ -220,7 +236,7 @@ class CompCollectiveService implements CompCollectiveServiceInterface {
 
 		$scope = $this->scopeOf(run: $run);
 
-		return array_values(array_filter($employees, fn (array $employee): bool => $this->inScope(employee: $employee, scope: $scope)));
+		return array_values(array_filter($employees, fn (array $employee): bool => $scope->includes(employee: $employee, builder: $this->builder)));
 	}//end candidates()
 
 	/**
@@ -241,48 +257,6 @@ class CompCollectiveService implements CompCollectiveServiceInterface {
 
 		return $scope;
 	}//end scopeOf()
-
-	/**
-	 * Whether one employee matches every scope key that is set.
-	 *
-	 * @param array<string, mixed> $employee The employee.
-	 * @param CompScope            $scope    The cycle's scope.
-	 *
-	 * @return bool
-	 *
-	 * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md#REQ-CRS-001
-	 */
-	private function inScope(array $employee, CompScope $scope): bool {
-		$administrationId = ($scope->keys['administrationId'] ?? '');
-		if ($administrationId !== '' && trim((string)($employee['administrationId'] ?? '')) !== $administrationId) {
-			return false;
-		}
-
-		if ($scope->placed !== null && isset($scope->placed[(string)($employee['id'] ?? '')]) === false) {
-			return false;
-		}
-
-		return $this->coveredByCao(employee: $employee, scope: $scope);
-	}//end inScope()
-
-	/**
-	 * Whether the employee's contract on the effective date has the scope's
-	 * CAO; true when the scope names none.
-	 *
-	 * @param array<string, mixed> $employee The employee.
-	 * @param CompScope            $scope    The cycle's scope.
-	 *
-	 * @return bool
-	 */
-	private function coveredByCao(array $employee, CompScope $scope): bool {
-		$cao = ($scope->keys['cao'] ?? '');
-		if ($cao === '') {
-			return true;
-		}
-
-		$covering = $this->builder->covering(($scope->contracts[(string)($employee['id'] ?? '')] ?? []), $scope->onDate);
-		return $covering !== null && trim((string)($covering['cao'] ?? '')) === $cao;
-	}//end coveredByCao()
 
 	/**
 	 * The proposal for one employee, or ['skip' => reason].

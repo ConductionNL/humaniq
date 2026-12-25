@@ -184,6 +184,25 @@ class ReservationPayoutApprovalServiceTest extends TestCase {
 	}//end testApprovalPaysTicksAccruesAndSettles()
 
 	/**
+	 * Buying leave with the budget: 16 hours credited, 480.00 spent from 1500.00, nothing paid out.
+	 *
+	 * @return void
+	 */
+	public function testAnEmployeeBuysExtraLeaveWithTheBudget(): void {
+		$this->rows['ReservationPayout'] = [];
+		$this->rows['Payslip'][0]['ikbAccrued'] = 0.0;
+		$this->rows['IkbSpendRequest'] = [$this->rows['IkbSpendRequest'][1]];
+
+		$done = $this->service()->onRunApproved('run-sep');
+
+		self::assertSame(1, $done['settled']);
+		self::assertSame(0, $done['paid'], 'no amount appears on the payslip');
+		self::assertSame([], $this->rows['ReservationPayout']);
+		self::assertSame(24.0, $this->row('LeaveBalance', 'lb-1')['bovenwettelijkHours'], 'the holiday balance gains 16 hours');
+		self::assertSame(1020.0, $this->row('IkbBudget', 'b-1')['balance'], 'the budget shows 1020.00 left');
+	}//end testAnEmployeeBuysExtraLeaveWithTheBudget()
+
+	/**
 	 * A schema the register does not carry yet reads as no rows, and a leave
 	 * request without hours settles without crediting the balance.
 	 *

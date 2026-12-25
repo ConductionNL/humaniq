@@ -89,7 +89,7 @@ class SignInSettingsController extends Controller {
 	 * @auth admin-only the password policy is instance-wide, so only an instance administrator changes it
 	 */
 	public function update(mixed $passwordPolicy = null): JSONResponse {
-		if (is_array($passwordPolicy) === false || ($passwordPolicy !== [] && array_is_list($passwordPolicy) === true)) {
+		if (self::isNamedValues(value: $passwordPolicy) === false) {
 			return new JSONResponse(data: ['message' => 'Send the password policy values by name.'], statusCode: Http::STATUS_BAD_REQUEST);
 		}
 
@@ -101,5 +101,18 @@ class SignInSettingsController extends Controller {
 			return new JSONResponse(data: ['message' => $e->getMessage()], statusCode: Http::STATUS_BAD_REQUEST);
 		}
 	}//end update()
+
+	/**
+	 * Whether the value is a map of values by name (an empty array counts).
+	 *
+	 * @param mixed $value The posted value.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/sign-in-and-hosting-are-the-platforms/specs/irma-digid-auth/spec.md#REQ-AUTH-005
+	 */
+	private static function isNamedValues(mixed $value): bool {
+		return is_array($value) === true && ($value === [] || array_is_list($value) === false);
+	}//end isNamedValues()
 
 }//end class

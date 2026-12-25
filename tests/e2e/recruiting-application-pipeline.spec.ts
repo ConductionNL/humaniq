@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -124,6 +124,7 @@ test.describe.serial("a job application on its detail page", () => {
 		await expect(page.getByText(`Kandidaat ${RUN_ID}`).first()).toBeVisible({ timeout: 30_000 });
 	}
 
+	// @e2e recruiting-applications::detail-page-drives-the-pipeline
 	test("Screen moves a new application to screening and offers Invite and Reject", async ({ page }) => {
 		const id = await application("nieuw");
 		await openPage(page, id);
@@ -155,6 +156,7 @@ test.describe.serial("a job application on its detail page", () => {
 		expect(await storedStatus(id)).toBe("nieuw");
 	});
 
+	// @e2e recruiting-applications::application-walks-the-pipeline-to-hire
 	test("an application is walked from new to hired, and a hired one offers no further step", async ({ page }) => {
 		const id = await application("nieuw");
 		await openPage(page, id);

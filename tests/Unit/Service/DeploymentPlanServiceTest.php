@@ -198,7 +198,7 @@ class DeploymentPlanServiceTest extends TestCase {
 			'e-4' => ['name' => 'Bo'],
 		];
 
-		$rows = $this->service()->schoolView($assignments, $plans, $readable, '2026-2027');
+		$rows = $this->service()->schoolView(['assignments' => $assignments, 'plans' => $plans, 'readable' => $readable], '2026-2027');
 
 		$this->assertSame(['e-4', 'e-1'], array_column($rows, 'employeeId'));
 		$this->assertSame(-100.0, $rows[0]['differenceHours']);
@@ -213,7 +213,7 @@ class DeploymentPlanServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testSchoolViewRefusesAMalformedYear(): void {
-		$this->assertNull($this->service()->schoolView([], [], [], '2026'));
+		$this->assertNull($this->service()->schoolView(['assignments' => [], 'plans' => [], 'readable' => []], '2026'));
 	}//end testSchoolViewRefusesAMalformedYear()
 
 	/**
@@ -228,7 +228,7 @@ class DeploymentPlanServiceTest extends TestCase {
 			['employeeId' => 'b', 'schoolYear' => '2026-2027', 'normHours' => 1000, 'lines' => [['hours' => 100]]],
 		];
 
-		$rows = $this->service()->schoolView($assignments, $plans, ['a' => ['name' => 'A'], 'b' => ['name' => 'B']], '2026-2027');
+		$rows = $this->service()->schoolView(['assignments' => $assignments, 'plans' => $plans, 'readable' => ['a' => ['name' => 'A'], 'b' => ['name' => 'B']]], '2026-2027');
 
 		$this->assertSame(['b', 'a'], array_column($rows, 'employeeId'));
 		$this->assertSame(-900.0, $rows[0]['differenceHours']);
@@ -259,7 +259,7 @@ class DeploymentPlanServiceTest extends TestCase {
 			['employeeId' => 'z', 'schoolYear' => '2026-2027', 'normHours' => 500, 'lines' => [['hours' => 400]]],
 		];
 
-		$rows = $this->service()->schoolView($assignments, $plans, ['z' => ['name' => 'Anouk'], 'y' => ['name' => 'Bart']], '2026-2027');
+		$rows = $this->service()->schoolView(['assignments' => $assignments, 'plans' => $plans, 'readable' => ['z' => ['name' => 'Anouk'], 'y' => ['name' => 'Bart']]], '2026-2027');
 
 		$this->assertSame(['z', 'y'], array_column($rows, 'employeeId'));
 		$this->assertSame([-100.0, -100.0], array_column($rows, 'differenceHours'));

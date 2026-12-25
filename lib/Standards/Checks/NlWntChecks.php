@@ -95,21 +95,31 @@ final class NlWntChecks implements CheckProvider, ProvidesTables {
 	public static function tables(): array {
 		return [
 			'WntDisclosure' => [
-				'nl-wnt-norm-overschrijding' => [
-					'derive' => static fn (array $disclosure, array $context): ?array => self::normInputs($disclosure, $context),
-					'table' => self::satisfiedTable(
-						[
-							['name' => 'topfunctionaris', 'type' => 'boolean'],
-							['name' => 'exempt', 'type' => 'boolean'],
-							['name' => 'overNorm', 'type' => 'boolean'],
-						],
-						[['id' => 'topfunctionaris-over-norm', 'inputEntries' => ['true', 'false', 'true'], 'outputEntries' => [false]]]
-					),
-				],
+				'nl-wnt-norm-overschrijding' => self::nlWntNormOverschrijdingRule(),
 			],
 		];
 
 	}//end tables()
+
+	/**
+	 * The nl-wnt-norm-overschrijding rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlWntNormOverschrijdingRule(): array {
+		return [
+			'derive' => static fn (array $disclosure, array $context): ?array => self::normInputs($disclosure, $context),
+			'table' => self::satisfiedTable(
+				[
+					['name' => 'topfunctionaris', 'type' => 'boolean'],
+					['name' => 'exempt', 'type' => 'boolean'],
+					['name' => 'overNorm', 'type' => 'boolean'],
+				],
+				[['id' => 'topfunctionaris-over-norm', 'inputEntries' => ['true', 'false', 'true'], 'outputEntries' => [false]]]
+			),
+		];
+
+	}//end nlWntNormOverschrijdingRule()
 
 	/**
 	 * {@inheritDoc}
@@ -189,7 +199,7 @@ final class NlWntChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/wnt-disclosure/spec.md#REQ-WNT-003
 	 */
-	private static function wntNormJaarCents(): ?int {
+	private static function wntNormJaarCents(): int|null {
 		$ids = TaxTables::availableIds();
 		if ($ids === []) {
 			return null;

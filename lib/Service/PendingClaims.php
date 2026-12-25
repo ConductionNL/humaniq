@@ -82,16 +82,28 @@ final class PendingClaims {
 	 *
 	 * @spec openspec/specs/payroll-sepa-netpay-shillinq/spec.md#REQ-PNP-006
 	 */
-	public function rival(array $records, array $claim): ?array {
+	public function rival(array $records, array $claim): array|null {
 		foreach ($this->others($records, $claim) as $record) {
-			$status = (string)($record['status'] ?? '');
-			if (in_array($status, $this->activeStatuses, true) === true && ($status !== 'pending' || $this->isFresh($record) === true)) {
+			if ($this->holdsTheClaim($record) === true) {
 				return $record;
 			}
 		}
 
 		return null;
 	}//end rival()
+
+	/**
+	 * Whether a record still holds its claim: active, and when pending, not yet stale.
+	 *
+	 * @param array<string, mixed> $record The record.
+	 *
+	 * @return bool
+	 */
+	private function holdsTheClaim(array $record): bool {
+		$status = (string)($record['status'] ?? '');
+
+		return in_array($status, $this->activeStatuses, true) === true && ($status !== 'pending' || $this->isFresh($record) === true);
+	}//end holdsTheClaim()
 
 	/**
 	 * The stale pending records next to the claim, of this run or of

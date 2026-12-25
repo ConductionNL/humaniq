@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,6 +7,7 @@
  * removed afterwards; every THEN is read off the page.
  *
  * @e2e leave-management::detail-page-walks-the-existing-workflow
+ * @e2e leave-management::approval-queue-shows-only-submitted-requests
  */
 
 import type { APIRequestContext, Page } from "@playwright/test";
@@ -109,6 +110,7 @@ test.describe.serial("leave approval queue and the request page workflow", () =>
 		await api.dispose();
 	});
 
+	// @e2e leave-management::approval-queue-shows-only-submitted-requests
 	test("the Leave approval queue lists only submitted requests, the oldest submission first", async ({ page }) => {
 		const draftId = await leaveRequest(0, "01");
 		const approvedId = await leaveRequest(1, "02");
@@ -143,6 +145,7 @@ test.describe.serial("leave approval queue and the request page workflow", () =>
 		}
 	});
 
+	// @e2e leave-management::detail-page-walks-the-existing-workflow
 	test("a draft on its page is submitted, then offers Approve and Reject", async ({ page }) => {
 		const id = await leaveRequest(0, "07");
 

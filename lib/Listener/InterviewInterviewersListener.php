@@ -71,30 +71,57 @@ class InterviewInterviewersListener implements IEventListener {
 			return;
 		}
 
-		// ObjectUpdatingEvent has no getObject(); calling it first fatals every update.
-		$entity = ($event instanceof ObjectUpdatingEvent) ? $event->getNewObject() : $event->getObject();
-
-		$record = ($entity->getObject() ?? []);
-		if (array_key_exists('interviewers', $record) === false || $record['interviewers'] === null) {
+		$record = $this->recordOf($event);
+		if (($record['interviewers'] ?? null) === null) {
 			return;
 		}
 
-		if (is_array($record['interviewers']) === false) {
-			$event->setErrors(['message' => 'Interviewers moeten Nextcloud-gebruikers zijn, geen vrije tekst.']);
+		$refusal = $this->refusalFor(interviewers: $record['interviewers']);
+		if ($refusal !== null) {
+			$event->setErrors(['message' => $refusal]);
 			$event->stopPropagation();
 			return;
 		}
 
 		$ids = InterviewAttendees::ids(interviewers: $record['interviewers']);
-		$unknown = $this->attendees->unknown(ids: $ids);
-		if ($unknown !== []) {
-			$event->setErrors(['message' => 'Deze interviewers zijn geen Nextcloud-gebruikers: ' . implode(', ', $unknown) . '.']);
-			$event->stopPropagation();
-			return;
-		}
-
 		if ($ids !== $record['interviewers']) {
 			$event->setModifiedData(['interviewers' => $ids]);
 		}
 	}//end handle()
+
+	/**
+	 * The Interview being created or updated, or an empty record for any other event.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event The event.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function recordOf(ObjectCreatingEvent|ObjectUpdatingEvent $event): array {
+		// ObjectUpdatingEvent has no getObject(); calling it first fatals every update.
+		if ($event instanceof ObjectUpdatingEvent) {
+			return ($event->getNewObject()->getObject() ?? []);
+		}
+
+		return ($event->getObject()->getObject() ?? []);
+	}//end recordOf()
+
+	/**
+	 * Why the interviewers cannot be saved, if they cannot.
+	 *
+	 * @param mixed $interviewers The interviewers as written.
+	 *
+	 * @return string|null Null when every interviewer is a Nextcloud user.
+	 */
+	private function refusalFor(mixed $interviewers): ?string {
+		if (is_array($interviewers) === false) {
+			return 'Interviewers moeten Nextcloud-gebruikers zijn, geen vrije tekst.';
+		}
+
+		$unknown = $this->attendees->unknown(ids: InterviewAttendees::ids(interviewers: $interviewers));
+		if ($unknown !== []) {
+			return 'Deze interviewers zijn geen Nextcloud-gebruikers: ' . implode(', ', $unknown) . '.';
+		}
+
+		return null;
+	}//end refusalFor()
 }//end class

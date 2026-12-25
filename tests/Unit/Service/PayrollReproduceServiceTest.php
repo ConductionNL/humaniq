@@ -335,6 +335,8 @@ class PayrollReproduceServiceTest extends TestCase {
 	 */
 	public function testReproductionIsUnaffectedByALaterEmployeeEdit(): void {
 		[$fake, , $payslip] = $this->generateAnchorRunAndPayslip();
+		$snapshotAtGeneration = $payslip['engineInputSnapshot'];
+		$this->assertTrue($snapshotAtGeneration['loonheffingskortingToegepast']);
 
 		// Edit the source Employee AFTER generation -- taxTableColor flip,
 		// exactly the hrmq#98 scenario. The fake's Employee rows are never
@@ -347,6 +349,11 @@ class PayrollReproduceServiceTest extends TestCase {
 		$result = $service->reproduce((string)$payslip['id']);
 
 		$this->assertSame('reproduced', $result['status']);
+
+		// The stored snapshot is unchanged and still carries the value used at generation.
+		$stored = array_values(array_filter($fake->rowsBySchema['Payslip'], static fn (array $row): bool => (string)$row['id'] === (string)$payslip['id']));
+		$this->assertSame($snapshotAtGeneration, $stored[0]['engineInputSnapshot']);
+		$this->assertTrue($stored[0]['engineInputSnapshot']['loonheffingskortingToegepast']);
 
 	}//end testReproductionIsUnaffectedByALaterEmployeeEdit()
 
@@ -399,6 +406,7 @@ class PayrollReproduceServiceTest extends TestCase {
 
 		$this->assertSame('refused', $result['status']);
 		$this->assertStringContainsString('engineInputSnapshot', $result['message']);
+		$this->assertStringContainsString('(payrollRunId: null)', $result['message'], 'a payslip without a run says so');
 
 	}//end testAHandEnteredPayslipWithNoSnapshotIsRefused()
 

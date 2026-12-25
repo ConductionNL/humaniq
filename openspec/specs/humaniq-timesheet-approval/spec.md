@@ -42,6 +42,7 @@ fields per the process-field requirement below — never hand-entered data.
 - WHEN the `approve` transition is attempted (which requires state `submitted`)
 - THEN the lifecycle MUST refuse the transition and leave the state unchanged
 
+
 ### Requirement: Separation of duties on approval
 
 The system SHALL prevent an employee from approving or rejecting their own timesheet. The
@@ -66,11 +67,15 @@ when the acting user or the claiming employee cannot be identified, the transiti
 - THEN the guard MUST deny the transition with a separation-of-duties message
 - AND the timesheet MUST remain in state `submitted`
 
+@e2e exclude covered by tests/Unit/Lifecycle/NoSelfApprovalGuardTest.php::testDeniesWhenTheClaimantsAccountIsTheActingUser, tests/Unit/Lifecycle/NoSelfApprovalGuardTest.php::testDeniesSelfRejectionToo and tests/Unit/Settings/TimesheetApprovalDeclarationTest.php::testApproveAndRejectRequireTheNoSelfApprovalGuard (phpunit): a lifecycle or manifest declaration and its guard, asserted without a browser
+
 #### Scenario: The actor cannot be identified
 
 - GIVEN a transition is attempted with no resolvable acting user
 - WHEN the guard runs
 - THEN it MUST deny the transition (fail closed)
+
+@e2e exclude covered by tests/Unit/Lifecycle/NoSelfApprovalGuardTest.php::testDeniesAnAnonymousCaller (phpunit): a lifecycle or manifest declaration and its guard, asserted without a browser
 
 ### Requirement: Declarative timesheet pages
 
@@ -101,6 +106,7 @@ change's design.md Decision 8.
 - AND opening a row MUST land on `TimesheetDetail`, where the allowed transitions render as
   lifecycle actions
 
+
 #### Scenario: Humaniq is reachable from the app menu
 
 - GIVEN humaniq is installed and enabled
@@ -117,6 +123,8 @@ change's design.md Decision 8.
 - AND MUST NOT show `status`, `submittedAt`, `approvedBy`, `approvedAt`, `rejectionReason`,
   `employeeId`, `userId`, `managerUserId`, `administrationId`, `costCenter`, `hours` or
   `allocationKey`
+
+@e2e exclude covered by tests/Unit/Settings/TimesheetApprovalDeclarationTest.php::testTheBookingFormIsAnAllowlist (phpunit): a lifecycle or manifest declaration and its guard, asserted without a browser
 
 ### Requirement: Process fields are server-stamped and inert to client input
 
@@ -140,6 +148,7 @@ empty, whatever the client sent.
 - **THEN** the persisted object carries the stored (empty) approval fields — the input is inert
 
 #### Scenario: Approving stamps provenance on the carrying write
+@e2e exclude covered by tests/Unit/Listener/TimesheetProcessStampListenerTest.php::testApproveEdgeStampsActingUser (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** a submitted Timesheet of another employee
 - **WHEN** a manager applies the `approve` transition from `TimesheetDetail`

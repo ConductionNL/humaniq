@@ -87,18 +87,33 @@ class RecurringAllowanceStampListener implements IEventListener {
 		}
 
 		$allowance = ($event->getNewObject()->getObject() ?? []);
-		$old = ($event->getOldObject()?->getObject() ?? []);
+		$stamp = $this->updateStamp(allowance: $allowance, old: ($event->getOldObject()?->getObject() ?? []));
+		$changed = array_diff_assoc($stamp, array_intersect_key($allowance, $stamp));
+		if ($changed !== []) {
+			$event->setModifiedData($changed);
+		}
+	}//end handle()
+
+	/**
+	 * The stamp of an update: the employee stamp, and the original drafter
+	 * put back when the update would rewrite proposedBy.
+	 *
+	 * @param array<string, mixed> $allowance The allowance as it would be saved.
+	 * @param array<string, mixed> $old       The allowance as stored.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/payroll-expenses-and-allowances/spec.md#REQ-PEA-002
+	 */
+	private function updateStamp(array $allowance, array $old): array {
 		$stamp = $this->employeeStamp(allowance: $allowance);
 		$drafter = (string)($old['proposedBy'] ?? '');
 		if ($drafter !== '' && $drafter !== (string)($allowance['proposedBy'] ?? '')) {
 			$stamp['proposedBy'] = $drafter;
 		}
 
-		$changed = array_diff_assoc($stamp, array_intersect_key($allowance, $stamp));
-		if ($changed !== []) {
-			$event->setModifiedData($changed);
-		}
-	}//end handle()
+		return $stamp;
+	}//end updateStamp()
 
 	/**
 	 * The employee's account and administration, or nothing when the

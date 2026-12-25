@@ -41,7 +41,7 @@ Vrij en open source onder de EUPL-1.2-licentie.
 
 **Ondersteuning:** Voor ondersteuning, neem contact op via support@conduction.nl.
     ]]></description>
-    <version>0.3.0-dev.0</version>
+    <version>0.3.0-beta.1</version>
     <licence>EUPL-1.2</licence>
     <author mail="info@conduction.nl" homepage="https://www.conduction.nl/">Conduction</author>
     <namespace>Humaniq</namespace>
@@ -420,6 +420,9 @@ Vrij en open source onder de EUPL-1.2-licentie.
         <!-- mss-team-scope (REQ-MSS-007): the same restamp pass as the
              RestampOpenManagerRecords repair step, with dry-run. -->
         <command>OCA\Humaniq\Command\ManagerRestampCommand</command>
+        <!-- Dry-run-first removal of the surplus origin:migration time entries
+             that non-idempotent MigrateHoursProcess runs created. -->
+        <command>OCA\Humaniq\Command\HoursDedupeMigrationEntriesCommand</command>
         <!-- Post each approved PayrollRun as a balanced loonjournaalpost into
              shillinq's JournalEntry register (payroll-glpost-shillinq MVP
              trigger). Duck-typed no-op when shillinq is absent. -->
@@ -531,6 +534,7 @@ Vrij en open source onder de EUPL-1.2-licentie.
              calendar). Duck-typed no-op (skipped-no-calendar) when the
              calendar is not configured or cannot be resolved. -->
         <command>OCA\Humaniq\Command\InterviewCalendarSyncCommand</command>
+        <command>OCA\Humaniq\Command\LeaveClearImportApprovalsCommand</command>
     </commands>
 
     <!-- The admin page, /settings/admin/humaniq (board HuSettings). A plain

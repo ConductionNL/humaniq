@@ -308,20 +308,33 @@ class RosterCheckService {
 		$rows = [];
 		foreach ($projected as $assignment) {
 			foreach (RuleEngine::evaluate('RosterAssignment', $assignment, $context) as $violation) {
-				$rows[] = [
-					'kind' => CompetenceCheckService::WORKING_TIME_KIND,
-					'objectType' => 'RosterAssignment',
-					'objectId' => (string)($assignment['id'] ?? $assignment['@self']['id'] ?? ''),
-					'ruleId' => $violation->ruleId,
-					'severity' => $violation->severity,
-					'statement' => $violation->statement,
-				];
+				$rows[] = self::violationRow($assignment, $violation);
 			}
 		}
 
 		return $rows;
 
 	}//end workingTimeViolations()
+
+	/**
+	 * One working-time report row for a violated rule.
+	 *
+	 * @param array<string, mixed> $assignment The projected assignment.
+	 * @param object               $violation  The rule engine violation.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function violationRow(array $assignment, object $violation): array {
+		return [
+			'kind' => CompetenceCheckService::WORKING_TIME_KIND,
+			'objectType' => 'RosterAssignment',
+			'objectId' => (string)($assignment['id'] ?? $assignment['@self']['id'] ?? ''),
+			'ruleId' => $violation->ruleId,
+			'severity' => $violation->severity,
+			'statement' => $violation->statement,
+		];
+
+	}//end violationRow()
 
 	/**
 	 * Run one cross-check; a cross-check that throws costs its own findings and is logged.

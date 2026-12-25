@@ -941,6 +941,43 @@ class RuleAuditServiceTest extends TestCase {
 	}//end testSeededSignalsDataFlagsExactlyTheIntendedTwoViolations()
 
 	/**
+	 * A permanent written contract without a generated arbeidsovereenkomst is
+	 * flagged; one with a generated document passes, a failed attempt is not
+	 * evidence, and a temporary contract is never flagged.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/humaniq-docudesk-documents/spec.md#scenario-undocumented-written-contract-flagged
+	 * @spec openspec/specs/humaniq-docudesk-documents/spec.md#scenario-documented-contract-passes
+	 */
+	public function testOnlyTheUndocumentedPermanentWrittenContractIsFlagged(): void {
+		$service = $this->serviceWithRows([
+			'EmploymentContract' => [
+				['id' => 'contract-undocumented', 'employeeId' => 'emp-1', 'type' => 'permanent', 'writtenContract' => true],
+				['id' => 'contract-jansen-permanent', 'employeeId' => 'emp-2', 'type' => 'permanent', 'writtenContract' => true],
+				['id' => 'contract-failed-only', 'employeeId' => 'emp-3', 'type' => 'permanent', 'writtenContract' => true],
+				['id' => 'contract-temporary', 'employeeId' => 'emp-4', 'type' => 'temporary', 'writtenContract' => true],
+			],
+			'HrGeneratedDocument' => [
+				['id' => 'gd-1', 'documentType' => 'arbeidsovereenkomst', 'contractId' => 'contract-jansen-permanent', 'status' => 'generated'],
+				['id' => 'gd-2', 'documentType' => 'arbeidsovereenkomst', 'contractId' => 'contract-failed-only', 'status' => 'failed'],
+				['id' => 'gd-3', 'documentType' => 'werkgeversverklaring', 'contractId' => 'contract-undocumented', 'status' => 'generated'],
+			],
+		]);
+
+		$flagged = [];
+		foreach ($service->findings(['jurisdiction' => 'NL'])['violations'] as $row) {
+			if ($row['ruleId'] === 'nl-contract-schriftelijk') {
+				$flagged[] = $row['objectId'];
+			}
+		}
+
+		sort($flagged);
+		$this->assertSame(['contract-failed-only', 'contract-undocumented'], $flagged);
+
+	}//end testOnlyTheUndocumentedPermanentWrittenContractIsFlagged()
+
+	/**
 	 * @return void
 	 */
 	public function testSignalsSuccessorClearsTheExpiryViolationThroughAudit(): void {
@@ -1466,6 +1503,12 @@ class RuleAuditServiceTest extends TestCase {
 
 		$this->assertSame(1, ($byRule['nl-bhv-certificaat-verloopt'] ?? 0));
 
+		// The one flagged record is the certificate 45 days out, at severity recommended.
+		$matches = array_values(array_filter($service->findings(['jurisdiction' => 'NL'])['violations'], static fn (array $row): bool => $row['ruleId'] === 'nl-bhv-certificaat-verloopt'));
+		$this->assertCount(1, $matches);
+		$this->assertSame('bhv-visser-ehbo', $matches[0]['objectId']);
+		$this->assertSame('recommended', $matches[0]['severity']);
+
 	}//end testSeededBhvDataFlagsExactlyOneCertificateExpiryViolation()
 
 	/**
@@ -1481,6 +1524,25 @@ class RuleAuditServiceTest extends TestCase {
 		}
 
 	}//end testNoCoverageRatioRuleExistsInTheCorpus()
+
+	/**
+	 * The audit header counts the signal provider's two rules as enforceable
+	 * and reads the catalogue version from RuleCatalogue::VERSION.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/hr-signals/spec.md#REQ-SIG-004
+	 */
+	public function testTheSignalProviderIsDiscoveredAndCountedInTheAuditHeader(): void {
+		$report = $this->serviceWithRows([])->audit(['jurisdiction' => 'NL']);
+		$enforceable = \OCA\Humaniq\Standards\RuleEngine::checkedRuleIds();
+
+		$this->assertSame(\OCA\Humaniq\Standards\RuleCatalogue::VERSION, $report['catalogueVersion']);
+		$this->assertContains('nl-signaal-contract-verloopt', $enforceable);
+		$this->assertContains('nl-aanzegtermijn-bewaking', $enforceable);
+		$this->assertSame(count($enforceable), $report['enforceableRules']);
+
+	}//end testTheSignalProviderIsDiscoveredAndCountedInTheAuditHeader()
 
 	/**
 	 * @return void

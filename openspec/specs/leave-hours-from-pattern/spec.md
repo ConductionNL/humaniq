@@ -15,12 +15,14 @@ cost SHALL be the sum over the request's days in the balance year.
 Rows: `lve-hours-from-pattern` (humaniq matrix).
 
 #### Scenario: A part-timer's two days off
+@e2e exclude covered by tests/Unit/Service/LeaveHoursFromPatternTest.php::testThePatternDecidesTheHours and ::testTheAllocationUsesThePattern (phpunit): Monday and Tuesday on an eight-hour Mon-Wed pattern cost 16 hours, and the balance allocation uses that figure
 - **GIVEN** an employee whose pattern is eight hours on Monday, Tuesday and Wednesday
 - **WHEN** a manager approves leave for a Monday and Tuesday
 - **THEN** the leave balance shows 16 hours used for it, not 9.6
 
 
 #### Scenario: Days the person never works cost nothing
+@e2e exclude covered by tests/Unit/Service/LeaveHoursFromPatternTest.php::testThePatternDecidesTheHours (phpunit): Thursday and Friday off a Mon-Wed pattern cost 0 hours, each day reasoned vrije-dag
 - **GIVEN** the same employee
 - **WHEN** leave for a Thursday and Friday is approved
 - **THEN** it costs 0 hours

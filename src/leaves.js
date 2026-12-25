@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -24,6 +24,7 @@
  * leaf registrations and nothing else: no router, no pinia, no app shell, no
  * `./manifest.json`, and no component library.
  */
+
 import { loadTranslations } from '@nextcloud/l10n'
 import { registerAgendaLeaf } from './integrations/registerAgendaLeaf.js'
 import { registerHoursLeaf } from './integrations/registerHoursLeaf.js'

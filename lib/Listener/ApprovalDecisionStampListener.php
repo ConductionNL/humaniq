@@ -94,12 +94,24 @@ class ApprovalDecisionStampListener extends ObjectUpdatingListener {
 			return ['submittedAt' => $now, 'approvedBy' => null, 'approvedAt' => null];
 		}
 
-		if ($from === 'submitted' && ($to === 'approved' || $to === 'rejected')) {
-			$writer = trim((string)($this->userSession->getUser()?->getUID() ?? ''));
-			return ['approvedBy' => ($writer !== '' ? $writer : null), 'approvedAt' => $now];
+		if ($from === 'submitted' && in_array($to, ['approved', 'rejected'], true) === true) {
+			return $this->decisionStamps($now);
 		}
 
 		return [];
 	}//end stampsFor()
+
+	/**
+	 * The stamps of an approval or rejection: who decided (null for a system write) and when.
+	 *
+	 * @param string $now The decision time, ISO 8601 UTC.
+	 *
+	 * @return array<string, string|null>
+	 */
+	private function decisionStamps(string $now): array {
+		$writer = trim((string)($this->userSession->getUser()?->getUID() ?? ''));
+
+		return ['approvedBy' => ($writer !== '' ? $writer : null), 'approvedAt' => $now];
+	}//end decisionStamps()
 
 }//end class

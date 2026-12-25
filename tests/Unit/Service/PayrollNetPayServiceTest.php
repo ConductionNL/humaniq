@@ -756,6 +756,27 @@ class PayrollNetPayServiceTest extends TestCase {
 	}//end testAStaleClaimWithANonMonthPeriodAdoptsNothing()
 
 	/**
+	 * A fresh payable run whose period is not a YYYY-MM month fails closed: no PaymentRun, and the
+	 * failed batch names the period.
+	 *
+	 * @spec openspec/specs/payroll-sepa-netpay-shillinq/spec.md#requirement-batch-creation-shall-be-idempotent-per-run-with-crash-recovery-req-pnp-006
+	 *
+	 * @return void
+	 */
+	public function testAFreshRunWithANonMonthPeriodFailsClosedNamingThePeriod(): void {
+		[$service, $fake] = $this->service(['Employee' => [$this->employee()], 'Payslip' => [$this->payslip(['period' => 'mei'])]]);
+
+		$result = $service->processRun($this->payrollRun(['period' => 'mei']));
+
+		$this->assertSame('failed', $result['status']);
+		$this->assertCount(0, $this->savedFor($fake, 'PaymentRun'));
+		$batches = $this->savedFor($fake, 'PayrollPaymentBatch');
+		$last    = end($batches);
+		$this->assertSame('failed', $last['status'] ?? null);
+		$this->assertStringContainsString('mei', (string) ($last['errorMessage'] ?? ''));
+	}//end testAFreshRunWithANonMonthPeriodFailsClosedNamingThePeriod()
+
+	/**
 	 * @return void
 	 */
 	public function testAFailedPaymentRunLookupCreatesNoPaymentRun(): void {
