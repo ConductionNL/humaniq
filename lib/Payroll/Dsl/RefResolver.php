@@ -298,35 +298,44 @@ final class RefResolver {
 	 * @throws DslException When a bracket group is unbalanced.
 	 */
 	private function segments(string $body, string $ref): array {
-		$segments = [];
-		$buffer = '';
+		$state = ['segments' => [], 'buffer' => '', 'index' => 0];
 		$length = strlen($body);
-		$index = 0;
 
-		while ($index < $length) {
-			$char = $body[$index];
+		while ($state['index'] < $length) {
+			$state = $this->segmentStep(state: $state, body: $body, ref: $ref);
+		}
 
-			if ($char === '.') {
-				$segments = $this->flush($segments, $buffer);
-				$buffer = '';
-				$index++;
-				continue;
-			}
-
-			if ($char === '[') {
-				$segments = $this->flush($segments, $buffer);
-				$buffer = '';
-				[$group, $index] = self::bracketSegment(body: $body, open: [$index, $ref]);
-				$segments[] = $group;
-				continue;
-			}
-
-			$buffer .= $char;
-			$index++;
-		}//end while
-
-		return $this->flush($segments, $buffer);
+		return $this->flush($state['segments'], $state['buffer']);
 	}//end segments()
+
+	/**
+	 * Consume the character (or the whole `[...]` group) at the scan position.
+	 *
+	 * @param array{segments: array<int, string|array<string, string>>, buffer: string, index: int} $state The scan so far.
+	 * @param string $body The reference body.
+	 * @param string $ref The original reference (for errors).
+	 *
+	 * @return array{segments: array<int, string|array<string, string>>, buffer: string, index: int} The scan after the step.
+	 *
+	 * @throws DslException When a bracket group is unbalanced.
+	 */
+	private function segmentStep(array $state, string $body, string $ref): array {
+		$char = $body[$state['index']];
+
+		if ($char === '[') {
+			[$group, $index] = self::bracketSegment(body: $body, open: [$state['index'], $ref]);
+			return ['segments' => [...$this->flush($state['segments'], $state['buffer']), $group], 'buffer' => '', 'index' => $index];
+		}
+
+		if ($char === '.') {
+			return ['segments' => $this->flush($state['segments'], $state['buffer']), 'buffer' => '', 'index' => ($state['index'] + 1)];
+		}
+
+		$state['buffer'] .= $char;
+		$state['index']++;
+
+		return $state;
+	}//end segmentStep()
 
 	/**
 	 * Read the `[...]` group opening at an index as one dynamic segment.
