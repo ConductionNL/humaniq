@@ -258,14 +258,9 @@ class LoonbeslagController extends Controller {
 		}
 
 		$stamp = $step['stamp'];
+		$updates = array_merge(['status' => $step['to']], $stamp($this->currentUserId(), gmdate('Y-m-d\TH:i:s\Z')));
 
-		return $this->savedResponse(
-			loonbeslag: $loonbeslag,
-			change: [
-				'updates' => array_merge(['status' => $step['to']], $stamp($this->currentUserId(), gmdate('Y-m-d\TH:i:s\Z'))),
-				'message' => $step['done'],
-			]
-		);
+		return $this->savedResponse(loonbeslag: $loonbeslag, change: ['updates' => $updates, 'message' => $step['done']]);
 	}//end transition()
 
 	/**
