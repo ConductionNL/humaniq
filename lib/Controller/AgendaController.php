@@ -243,8 +243,7 @@ class AgendaController extends Controller {
 	/**
 	 * The availability answer for the employees in scope over the window.
 	 *
-	 * @param array{window: array{0: DateTimeImmutable, 1: DateTimeImmutable}, orgUnitId: string, scope: array<string, mixed>, codes: list<string>} $query
-	 *        The inclusive window, the org unit ('' for every visible employee), the employee scope and the required competence codes.
+	 * @param array{window: array{0: DateTimeImmutable, 1: DateTimeImmutable}, orgUnitId: string, scope: array<string, mixed>, codes: list<string>} $query The inclusive window, the org unit ('' for every visible employee), the employee scope and the required competence codes.
 	 *
 	 * @return array<string, mixed>
 	 *
