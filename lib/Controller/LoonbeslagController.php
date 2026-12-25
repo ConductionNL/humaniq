@@ -145,31 +145,54 @@ class LoonbeslagController extends Controller {
 			return new JSONResponse(['error' => 'Alleen HR en beheerders mogen loonbeslagen intrekken.'], Http::STATUS_FORBIDDEN);
 		}
 
-		$loonbeslagId = trim((string)$loonbeslagId);
 		$reason = trim((string)$reason);
+		$loonbeslag = $this->withdrawable(loonbeslagId: trim((string)$loonbeslagId), reason: $reason);
+		if ($loonbeslag instanceof JSONResponse) {
+			return $loonbeslag;
+		}
+
+		return $this->savedResponse(loonbeslag: $loonbeslag, change: $this->withdrawal(reason: $reason));
+	}//end withdraw()
+
+	/**
+	 * The loonbeslag a withdrawal may write, or the 400/404 answer that refuses it.
+	 *
+	 * @param string $loonbeslagId The trimmed loonbeslag id.
+	 * @param string $reason       The trimmed reason.
+	 *
+	 * @return array<string, mixed>|JSONResponse
+	 *
+	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-006
+	 */
+	private function withdrawable(string $loonbeslagId, string $reason): array|JSONResponse {
 		$loonbeslag = $this->withdrawInputRefusal(loonbeslagId: $loonbeslagId, reason: $reason) ?? $this->resolveOrNotFound($loonbeslagId);
 		if ($loonbeslag instanceof JSONResponse) {
 			return $loonbeslag;
 		}
 
-		$refusal = self::statusRefusal(status: (string)($loonbeslag['status'] ?? ''));
-		if ($refusal !== null) {
-			return $refusal;
-		}
+		return self::statusRefusal(status: (string)($loonbeslag['status'] ?? '')) ?? $loonbeslag;
+	}//end withdrawable()
 
-		return $this->savedResponse(
-			loonbeslag: $loonbeslag,
-			change: [
-				'updates' => [
-					'status' => 'ingetrokken',
-					'withdrawnBy' => $this->currentUserId(),
-					'withdrawnAt' => gmdate('Y-m-d\TH:i:s\Z'),
-					'withdrawnReason' => $reason,
-				],
-				'message' => 'Loonbeslag ingetrokken.',
-			]
-		);
-	}//end withdraw()
+	/**
+	 * The write of a withdrawal: terminal status, who, when and why.
+	 *
+	 * @param string $reason The trimmed reason.
+	 *
+	 * @return array{updates: array<string, string>, message: string}
+	 *
+	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-006
+	 */
+	private function withdrawal(string $reason): array {
+		return [
+			'updates' => [
+				'status' => 'ingetrokken',
+				'withdrawnBy' => $this->currentUserId(),
+				'withdrawnAt' => gmdate('Y-m-d\TH:i:s\Z'),
+				'withdrawnReason' => $reason,
+			],
+			'message' => 'Loonbeslag ingetrokken.',
+		];
+	}//end withdrawal()
 
 	/**
 	 * The refusal of a withdrawal from a status that cannot be withdrawn:
