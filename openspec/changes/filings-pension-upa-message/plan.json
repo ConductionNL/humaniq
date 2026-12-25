@@ -1,0 +1,46 @@
+{
+  "change": "filings-pension-upa-message",
+  "project": "humaniq",
+  "repo": "ConductionNL/humaniq",
+  "base_branch": "main",
+  "tracking_issue": 1742,
+  "feature_branch": "feature/1742/filings-pension-upa-message",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "1.1 Add `PensionScheme` and the three `PensionFiling` properties; seed the two schemes.",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "1.2 Add `PensionSchemes` pages. Verify: `npm run check:manifest` exits 0.",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "2.1 Ship the UPA and APG format schemas for 2026 under `lib/Standards/pension/`. Verify: a",
+      "status": "pending"
+    },
+    {
+      "id": 4,
+      "title": "2.2 Add `PensionMessageService` with the pension base of design D2. Verify: unit tests for",
+      "status": "done"
+    },
+    {
+      "id": 5,
+      "title": "2.3 Add `UpaMessageBuilder` and `ApgMessageBuilder`. Verify: golden-file tests that",
+      "status": "pending"
+    },
+    {
+      "id": 6,
+      "title": "2.4 Add `PensionMessageGuard` on `controleren`. Verify: tests for a stored file and a",
+      "status": "pending"
+    },
+    {
+      "id": 7,
+      "title": "3.1 e2e or reason-bearing `@e2e exclude` per scenario (gate 19), `@spec` tags (gate 16),",
+      "status": "pending"
+    }
+  ]
+}
