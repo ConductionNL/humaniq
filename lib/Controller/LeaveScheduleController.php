@@ -121,8 +121,7 @@ class LeaveScheduleController extends Controller {
 	/**
 	 * The leave schedule of the department's members over the window.
 	 *
-	 * @param array{orgUnitId: string, window: array{0: \DateTimeImmutable, 1: \DateTimeImmutable}, members: list<string>} $request
-	 *        The department, the inclusive window and the member employee ids.
+	 * @param array{orgUnitId: string, window: array{0: \DateTimeImmutable, 1: \DateTimeImmutable}, members: list<string>} $request The department, the inclusive window and the member employee ids.
 	 *
 	 * @return array<string, mixed>
 	 *
