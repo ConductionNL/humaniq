@@ -70,30 +70,49 @@ class ManagerDeputyListener implements IEventListener {
 			return;
 		}
 
-		$stored = [];
-		$entity = ($event instanceof ObjectUpdatingEvent) ? $event->getNewObject() : $event->getObject();
-		if ($event instanceof ObjectUpdatingEvent) {
-			$stored = ($event->getOldObject()?->getObject() ?? []);
-		}
-
-		$record = ($entity->getObject() ?? []);
+		[$record, $stored] = self::recordsOf($event);
 		$writer = trim((string)($this->userSession->getUser()?->getUID() ?? ''));
-		$stamps = [];
-		if (trim((string)($record['managerUserId'] ?? '')) === '' && $writer !== '') {
-			$stamps['managerUserId'] = $writer;
-			$record['managerUserId'] = $writer;
-		}
+		$stamps = self::managerStamp(record: $record, writer: $writer);
+		$record = ($stamps + $record);
 
 		$refusal = ($this->deputies->authorityRefusal(writer: $writer, record: $record, stored: $stored) ?? $this->deputies->refusal(record: $record));
 		if ($refusal !== null) {
 			$event->setErrors(['message' => $refusal]);
 			$event->stopPropagation();
-			return;
-		}
-
-		if ($stamps !== []) {
+		} else if ($stamps !== []) {
 			$event->setModifiedData($stamps);
 		}
 	}//end handle()
+
+	/**
+	 * The manager stamp for a record that has none, defaulting to the writer.
+	 *
+	 * @param array<string, mixed> $record The record being written.
+	 * @param string               $writer The writing user's id.
+	 *
+	 * @return array<string, string> The stamp, or [].
+	 */
+	private static function managerStamp(array $record, string $writer): array {
+		if (trim((string)($record['managerUserId'] ?? '')) === '' && $writer !== '') {
+			return ['managerUserId' => $writer];
+		}
+
+		return [];
+	}//end managerStamp()
+
+	/**
+	 * The record being written and, on an update, the stored one.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event The pre-save event.
+	 *
+	 * @return array{0: array<string, mixed>, 1: array<string, mixed>}
+	 */
+	private static function recordsOf(ObjectCreatingEvent|ObjectUpdatingEvent $event): array {
+		if ($event instanceof ObjectUpdatingEvent) {
+			return [($event->getNewObject()->getObject() ?? []), ($event->getOldObject()?->getObject() ?? [])];
+		}
+
+		return [($event->getObject()->getObject() ?? []), []];
+	}//end recordsOf()
 
 }//end class

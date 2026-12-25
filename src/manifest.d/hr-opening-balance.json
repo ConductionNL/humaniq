@@ -20,6 +20,7 @@
 					"field": "year",
 					"order": "desc"
 				},
+				"defaultOrder": "-year",
 				"filters": [
 					"year",
 					"source"

@@ -17,6 +17,7 @@ without OpenRegister still boots, and a node that cannot be constructed SHALL be
 skipped without costing the other nodes their registration.
 
 #### Scenario: nodes register when OpenRegister is present
+@e2e exclude covered by HumaniqFlowNodeListenerTest::testRegistersAllFourNodes (phpunit)
 
 - **GIVEN** OpenRegister is installed and dispatches `RegisterFlowNodesEvent`
 - **WHEN** humaniq's listener handles the event
@@ -40,6 +41,7 @@ optional administration id, and `recalculate` defaulting to true. Outcomes `calc
 write any object itself.
 
 #### Scenario: a draft run is calculated and the outcome travels with the item
+@e2e exclude covered by PayrollCalculateNodeTest::testConfiguredPeriodAndOutcomePassThrough (runFor once, payroll.status and payroll.runId on the item) (phpunit)
 
 - **GIVEN** a flow item and a period with computable employees
 - **WHEN** the calculate node executes
@@ -64,6 +66,7 @@ write `status: approved` and no other field. On any review outcome other than `a
 flow SHALL end with the run still `draft`.
 
 #### Scenario: an approved review commits the run
+@e2e exclude covered by PayrollApproveNodeTest::testApprovesDraftRunStatusOnly (status approved, every other field unchanged) (phpunit)
 
 - **GIVEN** a draft run and a review task completed with outcome `approved`
 - **WHEN** the approve node executes

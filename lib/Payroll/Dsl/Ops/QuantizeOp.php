@@ -91,23 +91,28 @@ final class QuantizeOp extends AbstractOp {
 	 * @return int
 	 */
 	private function exact(int $value, int $step, string $mode): int {
-		$quotient = intdiv($value, $step);
-		$exact = (($quotient * $step) === $value);
-
-		if ($mode === 'floor' && $exact === false && $value < 0) {
-			$quotient--;
-		}
-
-		if ($mode === 'ceil' && $exact === false && $value > 0) {
-			$quotient++;
-		}
-
 		if ($mode === 'nearest') {
 			return ((int)round($value / $step) * $step);
 		}
 
-		return ($quotient * $step);
+		return ((intdiv($value, $step) + self::carry(mode: $mode, remainder: ($value % $step))) * $step);
 	}//end exact()
+
+	/**
+	 * The step to add to the truncated quotient so floor and ceil round the right way.
+	 *
+	 * @param string $mode      The rounding mode.
+	 * @param int    $remainder The remainder of the division, signed like the dividend.
+	 *
+	 * @return int
+	 */
+	private static function carry(string $mode, int $remainder): int {
+		if ($mode === 'floor' && $remainder < 0) {
+			return -1;
+		}
+
+		return ($mode === 'ceil' && $remainder > 0) ? 1 : 0;
+	}//end carry()
 
 	/**
 	 * Apply the mode to a float quotient.

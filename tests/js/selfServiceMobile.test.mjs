@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,6 +10,7 @@
  * @spec openspec/specs/self-service-mobile/spec.md#requirement-the-app-shall-keep-no-personal-data-on-the-phone-req-mob-002
  * @spec openspec/specs/self-service-mobile/spec.md#requirement-notifications-shall-reach-the-installed-app-only-after-the-employee-turns-them-on-req-mob-004
  */
+
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { registerServiceWorker, registerServiceWorkers } from '../../src/pwa/registerServiceWorker.js'

@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -11,6 +11,7 @@
  * @e2e offboarding-wizard::detail-page-drives-the-lifecycle
  * @e2e offboarding-wizard::case-walks-the-happy-path
  * @e2e offboarding-wizard::cancellation-from-any-pre-afgerond-state
+ * @e2e offboarding-wizard::illegal-jump-is-rejected
  */
 
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
@@ -184,5 +185,24 @@ test.describe.serial("an offboarding case on its detail page", () => {
 		const refused = await api.post(`${OR_API}/${done}/transition`, { data: { action: "annuleren" } });
 		expect(refused.ok(), "annuleren is no edge from afgerond").toBe(false);
 		expect(await storedStatus(done)).toBe("afgerond");
+	});
+
+	// @e2e offboarding-wizard::illegal-jump-is-rejected
+	test("a jump from Announced to Complete is refused by the engine and the page stays on Announced", async ({ page }) => {
+		const id = await announced();
+		await page.goto(`/index.php/apps/humaniq/offboardings/${id}`);
+		await expect(status(page)).toContainText(/aangekondigd|Announced/i, { timeout: 30_000 });
+
+		// WHEN the afronden action is attempted from aangekondigd: no such edge.
+		const refused = await api.post(`${OR_API}/${id}/transition`, { data: { action: "afronden" } });
+		expect(refused.ok(), "afronden is no edge from aangekondigd").toBe(false);
+		expect(await storedStatus(id)).toBe("aangekondigd");
+
+		// THEN the case still reads Announced and still offers Plan completion, not Complete.
+		await page.reload();
+		await expect(status(page)).toContainText(/aangekondigd|Announced/i, { timeout: 30_000 });
+		const items = await actionsMenu(page);
+		await expect(items.filter({ hasText: new RegExp(`^\\s*${PLAN}\\s*$`) })).toHaveCount(1);
+		await expect(items.filter({ hasText: new RegExp(`^\\s*${COMPLETE}\\s*$`) })).toHaveCount(0);
 	});
 });

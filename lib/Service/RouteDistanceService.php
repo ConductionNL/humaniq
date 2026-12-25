@@ -82,13 +82,8 @@ class RouteDistanceService implements RouteDistanceServiceInterface {
 		}
 
 		$config = $this->settings->getRouteDistanceSource();
-		$environment = FleetAppId::getService(container: $this->container, canonical: 'integriq', relative: 'Service\EnvironmentService');
 		$caller = FleetAppId::getService(container: $this->container, canonical: 'integriq', relative: 'Service\CallService');
-		$source = null;
-		if ($config['source'] !== '' && $environment !== null && $caller !== null) {
-			$source = $environment->resolveSource($config['source']);
-		}
-
+		$source = ($caller === null) ? null : $this->configuredSource(name: $config['source']);
 		if ($source === null || $caller === null) {
 			throw new RouteDistanceUnavailableException('Er is geen routeplanner ingesteld. Vul de afstand zelf in, of vraag de beheerder een routeplanner te koppelen.');
 		}
@@ -104,6 +99,28 @@ class RouteDistanceService implements RouteDistanceServiceInterface {
 	}//end lookup()
 
 	/**
+	 * The integriq source the route distance setting names, or null when none
+	 * is set or integriq cannot resolve it.
+	 *
+	 * @param string $name The configured source.
+	 *
+	 * @return mixed
+	 *
+	 * @spec openspec/specs/expenses-travel-calculation/spec.md#REQ-TRV-003
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) FleetAppId is the fleet's static
+	 * resolver for an optional sibling app's service.
+	 */
+	private function configuredSource(string $name): mixed {
+		$environment = FleetAppId::getService(container: $this->container, canonical: 'integriq', relative: 'Service\EnvironmentService');
+		if ($name === '' || $environment === null) {
+			return null;
+		}
+
+		return $environment->resolveSource($name);
+	}//end configuredSource()
+
+	/**
 	 * The distance in a CallLog's response.
 	 *
 	 * @param object $log The CallLog integriq returned.
@@ -115,14 +132,30 @@ class RouteDistanceService implements RouteDistanceServiceInterface {
 	private function distanceFrom(object $log): float {
 		$data = method_exists($log, 'getObject') === true ? ($log->getObject() ?? []) : [];
 		$response = (is_array($data['response'] ?? null) === true ? $data['response'] : []);
-		$decoded = json_decode((string)($response['body'] ?? ''), true);
-		$distance = (is_array($decoded) === true ? ($decoded['distanceKm'] ?? null) : null);
-		if ((int)($response['statusCode'] ?? 0) >= 400 || is_numeric($distance) === false || (float)$distance <= 0.0) {
+		$distance = $this->reportedDistance($response);
+		if ($distance === null) {
 			throw new RouteDistanceUnavailableException('De routeplanner gaf geen afstand terug. Vul de afstand zelf in.');
 		}
 
-		return round((float)$distance, 1);
+		return round($distance, 1);
 	}//end distanceFrom()
+
+	/**
+	 * The positive distance a successful routeplanner response carries, or null.
+	 *
+	 * @param array<string, mixed> $response The CallLog response.
+	 *
+	 * @return float|null
+	 */
+	private function reportedDistance(array $response): float|null {
+		$decoded = json_decode((string)($response['body'] ?? ''), true);
+		$distance = (is_array($decoded) === true ? ($decoded['distanceKm'] ?? null) : null);
+		if ((int)($response['statusCode'] ?? 0) >= 400 || is_numeric($distance) === false || (float)$distance <= 0.0) {
+			return null;
+		}
+
+		return (float)$distance;
+	}//end reportedDistance()
 
 	/**
 	 * The name of the source that answered.

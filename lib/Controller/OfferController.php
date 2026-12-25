@@ -81,7 +81,7 @@ class OfferController extends Controller {
 	 * @spec openspec/specs/offer-esign/spec.md#REQ-OFFR-007
 	 */
 	#[NoAdminRequired]
-	public function requestSignature(?string $applicationId = null): JSONResponse {
+	public function requestSignature(string|null $applicationId = null): JSONResponse {
 		if ($this->isAdminOrHr() === false) {
 			return new JSONResponse(['error' => 'Alleen HR en beheerders mogen een aanbiedingsbrief/e-handtekening aanvragen.'], Http::STATUS_FORBIDDEN);
 		}

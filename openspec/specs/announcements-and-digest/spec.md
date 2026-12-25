@@ -14,6 +14,7 @@ administration or to chosen org units for a period. Employees in the audience SH
 Rows: `ess-announcements` (humaniq matrix).
 
 #### Scenario: A new expense policy reaches everyone
+@e2e exclude covered by tests/Unit/Service/AnnouncementServiceTest.php::testAnEmployeeSeesWhatIsPublishedToThemToday (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 - **GIVEN** HR publishes "Nieuwe declaratieregeling 2027" to the whole administration with the
   policy attached
 - **WHEN** an employee opens `MijnHr`
@@ -21,11 +22,10 @@ Rows: `ess-announcements` (humaniq matrix).
 
 
 #### Scenario: A team announcement stays in the team
+@e2e exclude the audience is filtered server-side before the page lists anything; covered by AnnouncementServiceTest::testAnEmployeeSeesWhatIsPublishedToThemToday and AnnouncementServiceTest::testTheAudienceMatrix (phpunit)
 - **GIVEN** an announcement for Team Burgerzaken only
 - **WHEN** an employee of another team opens `MijnMededelingen`
 - **THEN** it is not listed
-
-@e2e exclude the audience match is a backend read; covered by AnnouncementServiceTest::testAnEmployeeSeesWhatIsPublishedToThemToday (Financien does not see the Burgerzaken announcement)
 
 ### Requirement: Policies SHALL be confirmable and HR SHALL see who confirmed (REQ-AND-002)
 
@@ -35,6 +35,7 @@ that they read it, and HR SHALL see per announcement who confirmed and who did n
 Rows: `ess-announcements` (humaniq matrix).
 
 #### Scenario: HR follows up on unread policies
+@e2e exclude the list of who has not confirmed is composed by the overview endpoint; covered by AnnouncementServiceTest::testHrSeesWhoHasNotConfirmed and AnnouncementControllerTest::testOnlyHrSeesTheConfirmations (phpunit)
 - **GIVEN** a policy that requires confirmation, confirmed by 40 of 55 employees
 - **WHEN** HR opens the announcement
 - **THEN** it lists the 15 who have not confirmed

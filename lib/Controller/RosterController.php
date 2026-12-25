@@ -134,18 +134,37 @@ class RosterController extends Controller {
 
 		$rows = [];
 		foreach ($this->rosterCheckService->leaveFindingsOf($rosterId) as $finding) {
-			$onLeave = (($finding['absence'] ?? '') === 'leave');
-			$rows[] = [
-				'assignmentId' => (string)($finding['objectId'] ?? ''),
-				'date' => (string)($finding['date'] ?? ''),
-				'employeeId' => (string)($finding['employeeId'] ?? ''),
-				'absence' => ($onLeave === true ? $this->l10n->t('On approved leave') : $this->l10n->t('Absent')),
-				'effect' => ($onLeave === true ? $this->l10n->t('Blocks publishing') : $this->l10n->t('Reported')),
-			];
+			$rows[] = $this->leaveRow(finding: $finding);
 		}
 
 		return new JSONResponse(['rows' => $rows]);
 	}//end leave()
+
+	/**
+	 * One leave finding as a table row, with the absence and its effect in
+	 * words: approved leave blocks publishing, other absence is reported.
+	 *
+	 * @param array<string, mixed> $finding The leave finding.
+	 *
+	 * @return array<string, string>
+	 *
+	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-C05
+	 */
+	private function leaveRow(array $finding): array {
+		$row = [
+			'assignmentId' => (string)($finding['objectId'] ?? ''),
+			'date' => (string)($finding['date'] ?? ''),
+			'employeeId' => (string)($finding['employeeId'] ?? ''),
+			'absence' => $this->l10n->t('Absent'),
+			'effect' => $this->l10n->t('Reported'),
+		];
+		if (($finding['absence'] ?? '') === 'leave') {
+			$row['absence'] = $this->l10n->t('On approved leave');
+			$row['effect'] = $this->l10n->t('Blocks publishing');
+		}
+
+		return $row;
+	}//end leaveRow()
 
 	/**
 	 * Resolve the posted rosterId through OpenRegister's ObjectService under

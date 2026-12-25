@@ -37,7 +37,11 @@ use RuntimeException;
 /**
  * App-id resolution, enablement and path building.
  *
+ * ShellRegistrations is listed as used: its OpenRegister class loader, registered by an
+ * earlier test in the same process, answers this test's class_exists() probes.
+ *
  * @covers \OCA\Humaniq\Support\FleetAppId
+ * @uses   \OCA\Humaniq\AppInfo\ShellRegistrations
  */
 class FleetAppIdResolutionTest extends TestCase {
 

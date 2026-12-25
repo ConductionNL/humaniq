@@ -160,22 +160,27 @@ class HireController extends Controller {
 			return new JSONResponse(['message' => 'Only HR or an administrator can create an employee from an application.'], Http::STATUS_FORBIDDEN);
 		}
 
-		$params = $this->request->getParams();
-		$result = $this->hires->hire(
-			$id,
-			[
-				'startDate' => ($params['startDate'] ?? null),
-				'firstName' => ($params['firstName'] ?? null),
-				'lastName' => ($params['lastName'] ?? null),
-				'bsn' => ($params['bsn'] ?? null),
-				'dateOfBirth' => ($params['dateOfBirth'] ?? null),
-				'attachToEmployeeId' => ($params['attachToEmployeeId'] ?? null),
-				'createNew' => (($params['createNew'] ?? false) === true || ($params['createNew'] ?? null) === 'true'),
-			]
-		);
+		$result = $this->hires->hire($id, self::hireInput($this->request->getParams()));
 
 		return new JSONResponse($result, (self::STATUS_BY_OUTCOME[$result['outcome'] ?? ''] ?? Http::STATUS_INTERNAL_SERVER_ERROR));
 	}//end hire()
+
+	/**
+	 * The hire input from the request parameters.
+	 *
+	 * @param array<string, mixed> $params The request parameters.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function hireInput(array $params): array {
+		$input = [];
+		foreach (['startDate', 'firstName', 'lastName', 'bsn', 'dateOfBirth', 'attachToEmployeeId'] as $field) {
+			$input[$field] = ($params[$field] ?? null);
+		}
+
+		$input['createNew'] = in_array(($params['createNew'] ?? false), [true, 'true'], true);
+		return $input;
+	}//end hireInput()
 
 	/**
 	 * Whether the caller is HR or an administrator.

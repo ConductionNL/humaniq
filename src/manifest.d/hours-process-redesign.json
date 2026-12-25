@@ -181,6 +181,7 @@
 					"field": "period",
 					"order": "desc"
 				},
+				"defaultOrder": "-period",
 				"filter": {
 					"userId": "@me",
 					"administrationId": "@workspace.activeAdministrationId?"

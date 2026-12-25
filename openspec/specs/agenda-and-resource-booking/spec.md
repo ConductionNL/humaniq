@@ -24,7 +24,7 @@ driven passers glpi, otobo and znuny. Proving system znuny:
 `AgentAppointmentEdit.pm`.
 
 #### Scenario: A handler's week reads from five sources at once
-@e2e tests/e2e/spec-coverage/agenda-and-resource-booking.spec.ts
+@e2e exclude covered by tests/Unit/Service/AgendaAndAvailabilityTest.php::testAWeekReadsFromEverySourceAtOnce (phpunit): shift Monday, approved leave Wednesday and room booking Friday compose to exactly three entries naming kind and source type; the Playwright test asserts two kinds only
 - **GIVEN** an employee with a rostered shift on Monday, approved leave on Wednesday
   and a booked hoorzitting room on Friday
 - **WHEN** the agenda is asked for that employee and that week
@@ -38,6 +38,7 @@ driven passers glpi, otobo and znuny. Proving system znuny:
   between
 
 #### Scenario: The reason for an absence never reaches the agenda
+@e2e exclude covered by tests/Unit/Service/AgendaAndAvailabilityTest.php::testAnAbsenceEntryCarriesNoReason (phpunit): an open SickLeaveCase with a reason composes to one 'absent' entry naming the employee, with no reason or progression in it
 - **GIVEN** an open `SickLeaveCase` with a recorded reason
 - **WHEN** the agenda is read by anyone allowed to see it
 - **THEN** the entry carries the kind "absent" and the person's name, and carries no
@@ -102,7 +103,7 @@ The refusal SHALL happen on the write, not in a later report, and SHALL name the
 booking that blocks it.
 
 #### Scenario: The second booking of one room loses
-@e2e tests/e2e/spec-coverage/agenda-and-resource-booking.spec.ts
+@e2e exclude covered by tests/Unit/Service/AgendaAndAvailabilityTest.php::testTheSecondBookingOfOneRoomIsRefused (phpunit): the overlapping write is refused and the refusal names the room and the blocking booking; the Playwright test only asserts the refusal
 - **GIVEN** "Hoorzittingzaal 2" with quantity 1, booked Friday 10:00 to 12:00
 - **WHEN** a second booking is attempted for Friday 11:00 to 13:00
 - **THEN** the write is refused and the refusal names the existing booking
@@ -135,6 +136,7 @@ driven passers glpi (`src/Planning.php:1693-1989`) and otobo
 - **THEN** the period shows as busy and the title is absent from the answer
 
 #### Scenario: An unreachable feed does not empty an agenda
+@e2e exclude covered by tests/Unit/Service/CalendarSubscriptionPollerTest.php::testAnUnreachableFeedKeepsThePreviousCache (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a subscribed feed that has been polled successfully before
 - **WHEN** the next poll fails
 - **THEN** the cached busy periods stay in the agenda and a degradation is recorded
@@ -195,6 +197,7 @@ the unit and a deputy see the unit agenda in full, but open no employee's agenda
 that ground. A resource's agenda SHALL stay open to every signed-in user.
 
 #### Scenario: A colleague sees the week without the interview
+@e2e exclude covered by tests/Unit/Controller/AgendaReadAccessTest.php::testAColleagueSeesTheAgendaWithoutInterviewsOrSecondmentHours (phpunit): Bram reading Anna's agenda gets her absence, booking, secondment and shift, no interview and no hoursPerWeek
 - **GIVEN** Anna and Bram are placed in one unit, and Anna has an interview and an
   active secondment of 16 hours a week
 - **WHEN** Bram reads Anna's agenda
@@ -219,11 +222,13 @@ that ground. A resource's agenda SHALL stay open to every signed-in user.
 - **THEN** the answer is still 403
 
 #### Scenario: A member sees the unit with only their own interviews
+@e2e exclude covered by tests/Unit/Controller/AgendaReadAccessTest.php::testAMemberSeesTheUnitAgendaWithOnlyTheirOwnInterviewsAndHours (phpunit): the unit agenda for Bram holds his own interview and 8 secondment hours, Anna's entries without her interview or hours
 - **WHEN** Bram reads the agenda of the unit he and Anna are placed in
 - **THEN** he sees his own interview and secondment hours
 - **AND** he sees Anna's other entries without her interview or hours per week
 
 #### Scenario: The manager above the unit and a deputy open the unit
+@e2e exclude covered by tests/Unit/Controller/AgendaReadAccessTest.php::testParentManagersAndDeputiesSeeTheWholeUnitAgenda and ::testParentManagersAndDeputiesDoNotOpenAnEmployeeAgenda (phpunit): the parent manager and today's deputy read every member's entries in full and are refused Anna's own agenda
 - **GIVEN** Olga manages the unit above Zorg, and Dirk stands in for Zorg's manager today
 - **WHEN** Olga or Dirk reads the Zorg agenda
 - **THEN** they see every member's entries in full
@@ -277,6 +282,7 @@ hours per week, or an interview's date and length, off the answer.
 - **AND** HR gets every employee, and a user who may see nobody gets 403
 
 #### Scenario: A colleague cannot read hidden items off planned hours
+@e2e exclude covered by tests/Unit/Controller/AgendaReadAccessTest.php::testAColleagueCannotReadSecondmentHoursOffPlannedHours and ::testAColleagueCannotReadAnInterviewOffPlannedHours (phpunit): availability and capacity count neither Anna's secondment nor her interview for Bram, his own still count, manager and HR see both
 - **GIVEN** Anna is seconded 16 hours a week and has an interview on Tuesday
 - **WHEN** Bram asks Zorg's availability or capacity
 - **THEN** Anna's planned hours count neither, while his own items still count

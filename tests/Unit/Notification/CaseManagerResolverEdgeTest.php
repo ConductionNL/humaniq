@@ -40,6 +40,7 @@ use PHPUnit\Framework\TestCase;
  * @covers \OCA\Humaniq\Notification\CaseManagerResolver
  * @uses   \OCA\Humaniq\Service\AdministrationAccessTrust
  * @uses   \OCA\Humaniq\Service\OrgResolutionService
+ * @uses   \OCA\Humaniq\Service\ManagerChainWalk
  */
 class CaseManagerResolverEdgeTest extends TestCase {
 

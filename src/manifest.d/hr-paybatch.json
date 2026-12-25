@@ -19,6 +19,7 @@
 					"field": "createdAt",
 					"order": "desc"
 				},
+				"defaultOrder": "-createdAt",
 				"filters": [
 					"status"
 				],

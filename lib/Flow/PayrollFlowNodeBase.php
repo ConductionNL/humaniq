@@ -54,12 +54,6 @@ use RuntimeException;
 /**
  * Base adapter for the humaniq payroll flow nodes.
  *
- * @psalm-suppress MissingDependency IFlowNode is OpenRegister's, loaded at
- *     runtime and suppressed as an undefined class in psalm.xml, so psalm
- *     cannot verify the implements-relationship here. The declared contract
- *     is real: the vendored test stub mirrors it method-for-method and the
- *     unit suite compiles against it.
- *
  * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-001
  */
 abstract class PayrollFlowNodeBase implements ICallFlowNode {
@@ -147,6 +141,17 @@ abstract class PayrollFlowNodeBase implements ICallFlowNode {
 	public function getIcon(): string {
 		return $this->urls->imagePath('humaniq', 'app-dark.svg');
 	}//end getIcon()
+
+	/**
+	 * Run the node over the call's items.
+	 *
+	 * @param FlowNodeCall $call The items, the step config and the run context.
+	 *
+	 * @return array<int, array<string, mixed>> The resulting items.
+	 *
+	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-001
+	 */
+	abstract public function execute(FlowNodeCall $call): array;
 
 	/**
 	 * Payroll steps carry no extra privilege of their own: available in both
@@ -252,7 +257,7 @@ abstract class PayrollFlowNodeBase implements ICallFlowNode {
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private function findRun(string $runId): ?array {
+	private function findRun(string $runId): array|null {
 		try {
 			$rows = $this->objectService()->setRegister($this->register())->setSchema('PayrollRun')->findAll(['limit' => self::LIMIT]);
 		} catch (\Throwable $e) {

@@ -58,6 +58,7 @@
 				"title": "Deputies",
 				"columns": ["managerUserId", "deputyUserId", "from", "until", "note"],
 				"sort": {"field": "from", "order": "desc"},
+				"defaultOrder": "-from",
 				"filters": ["managerUserId", "deputyUserId"],
 				"description": "Colleagues who stand in for a manager for a period. During it they see the manager's waiting requests and are told when one is submitted.",
 				"note": "self-service-approvals-inbox (2026-09-29): REQ-API-002. My HR > My deputies is a preset on this page (managerUserId = @me), not a second index. ManagerDeputyListener makes a record without a manager the writer's own, lets only the manager or HR write one, and refuses a self-deputy or a last day before the first."

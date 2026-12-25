@@ -52,7 +52,7 @@ class ThirdPartyStatementService {
 	 *
 	 * @param RecordStoreInterface $gateway   The register plumbing.
 	 * @param ContainerInterface   $container Resolves filinq and OpenRegister's FileService.
-	 * @param SettingsService      $settings  The register slug.
+	 * @param SettingsService      $settings  The register slug, and whether OpenRegister is available.
 	 * @param LoggerInterface      $logger    The logger.
 	 */
 	public function __construct(
@@ -191,7 +191,7 @@ class ThirdPartyStatementService {
 	 */
 	public function generate(string $payeeId, int $year, string $userId): array {
 		$variables = $this->variables(payeeId: $payeeId, year: $year);
-		if ($variables === null || $variables['payments'] === []) {
+		if ($this->hasNothingToState($variables) === true) {
 			return ['status' => 'nothing-to-state', 'message' => 'Aan deze ontvanger is in ' . $year . ' niets betaald.'];
 		}
 
@@ -202,30 +202,108 @@ class ThirdPartyStatementService {
 		}
 
 		try {
-			$matches = array_values(array_filter((array)$templates->getTemplatesByNamespace('hrmq'), static fn (mixed $t): bool => is_array($t) === true && ($t['category'] ?? '') === self::DOCUMENT_TYPE));
-			if (count($matches) !== 1) {
-				return ['status' => 'failed', 'message' => count($matches) . ' filinq-sjablonen voor "' . self::DOCUMENT_TYPE . '" in namespace "hrmq"; er moet er precies een zijn.'];
-			}
-
-			$rendered = $documents->generateDocument(
-				(string)($matches[0]['id'] ?? ''),
-				[['register' => $this->settings->getRegisterSlug(), 'schema' => 'ThirdPartyPayee', 'id' => $payeeId]],
-				['format' => 'pdf', 'userId' => $userId, 'adHocData' => ['statement' => $variables]]
+			$stored = $this->storeStatement(
+				services: ['templates' => $templates, 'documents' => $documents],
+				request: ['payeeId' => $payeeId, 'year' => $year, 'userId' => $userId, 'variables' => $variables]
 			);
-			$content = (string)($rendered['content'] ?? '');
-			if ($content === '') {
-				return ['status' => 'failed', 'message' => 'filinq leverde geen documentinhoud terug.'];
-			}
-
-			$fileName = sprintf('%s-%d-%s.pdf', self::DOCUMENT_TYPE, $year, trim(strtolower((string)preg_replace('/[^A-Za-z0-9]+/', '-', $variables['payee']['lastName'])), '-'));
-			$this->container->get('OCA\OpenRegister\Service\FileService')->addFile($payeeId, $fileName, $content);
 		} catch (\Throwable $e) {
 			$this->logger->warning('ThirdPartyStatementService: statement for ' . $payeeId . ' failed: ' . $e->getMessage());
 			return ['status' => 'failed', 'message' => 'De jaaropgaaf kon niet worden gemaakt: ' . $e->getMessage()];
 		}
 
+		if (isset($stored['fileName']) === false) {
+			return $stored;
+		}
+
+		$fileName = $stored['fileName'];
+
 		return ['status' => 'generated', 'message' => 'Jaaropgaaf gegenereerd en bij de ontvanger opgeslagen.', 'fileName' => $fileName];
 	}//end generate()
+
+	/**
+	 * Render the statement and store it on the payee.
+	 *
+	 * @param array<string, object>                         $services The filinq `templates` and `documents` services.
+	 * @param array{payeeId: string, year: int, userId: string, variables: array<string, mixed>} $request  What to render.
+	 *
+	 * @return array{status: string, message: string, fileName?: string} A failed outcome (also when OpenRegister is not available), or `['fileName' => ...]`.
+	 *
+	 * @throws \Throwable When filinq or the file service fails.
+	 */
+	private function storeStatement(array $services, array $request): array {
+		if ($this->settings->isOpenRegisterAvailable() === false) {
+			return ['status' => 'failed', 'message' => 'OpenRegister is niet beschikbaar; de jaaropgaaf kan niet bij de ontvanger worden opgeslagen.'];
+		}
+
+		$matches = $this->statementTemplates($services['templates']);
+		if (count($matches) !== 1) {
+			return ['status' => 'failed', 'message' => count($matches) . ' filinq-sjablonen voor "' . self::DOCUMENT_TYPE . '" in namespace "hrmq"; er moet er precies een zijn.'];
+		}
+
+		$content = $this->renderStatement($services['documents'], ['templateId' => (string)($matches[0]['id'] ?? ''), 'payeeId' => $request['payeeId'], 'userId' => $request['userId'], 'variables' => $request['variables']]);
+		if ($content === '') {
+			return ['status' => 'failed', 'message' => 'filinq leverde geen documentinhoud terug.'];
+		}
+
+		return $this->storeOnPayee(request: $request, content: $content);
+	}//end storeStatement()
+
+	/**
+	 * Store the rendered statement as a file on the payee.
+	 *
+	 * @param array{payeeId: string, year: int, userId: string, variables: array<string, mixed>} $request What was rendered.
+	 * @param string                                                                              $content The rendered PDF.
+	 *
+	 * @return array{status: string, message: string, fileName: string}
+	 *
+	 * @throws \Throwable When the file service fails.
+	 */
+	private function storeOnPayee(array $request, string $content): array {
+		$fileName = sprintf('%s-%d-%s.pdf', self::DOCUMENT_TYPE, $request['year'], trim(strtolower((string)preg_replace('/[^A-Za-z0-9]+/', '-', $request['variables']['payee']['lastName'])), '-'));
+		$this->container->get('OCA\OpenRegister\Service\FileService')->addFile($request['payeeId'], $fileName, $content);
+
+		return ['status' => 'generated', 'message' => '', 'fileName' => $fileName];
+	}//end storeOnPayee()
+
+	/**
+	 * Whether the statement variables are absent or list no payments.
+	 *
+	 * @param array<string, mixed>|null $variables The statement variables.
+	 *
+	 * @return bool
+	 */
+	private function hasNothingToState(?array $variables): bool {
+		return ($variables === null || $variables['payments'] === []);
+	}//end hasNothingToState()
+
+	/**
+	 * The filinq templates of the statement's document type.
+	 *
+	 * @param object $templates The filinq TemplateService.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function statementTemplates(object $templates): array {
+		$all = (array)$templates->getTemplatesByNamespace('hrmq');
+		return array_values(array_filter($all, static fn (mixed $t): bool => is_array($t) === true && ($t['category'] ?? '') === self::DOCUMENT_TYPE));
+	}//end statementTemplates()
+
+	/**
+	 * Render the statement through filinq and return its PDF content.
+	 *
+	 * @param object               $documents The filinq DocumentService.
+	 * @param array<string, mixed> $request   The `templateId`, the payee object id `payeeId`, the generating account `userId` and the statement `variables`.
+	 *
+	 * @return string The rendered content, empty when filinq returned none.
+	 */
+	private function renderStatement(object $documents, array $request): string {
+		$rendered = $documents->generateDocument(
+			$request['templateId'],
+			[['register' => $this->settings->getRegisterSlug(), 'schema' => 'ThirdPartyPayee', 'id' => $request['payeeId']]],
+			['format' => 'pdf', 'userId' => $request['userId'], 'adHocData' => ['statement' => $request['variables']]]
+		);
+		return (string)($rendered['content'] ?? '');
+	}//end renderStatement()
 
 	/**
 	 * Generate the statement of every payee with payments in a report's

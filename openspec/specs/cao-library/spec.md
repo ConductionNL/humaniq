@@ -71,6 +71,7 @@ and `cao-horeca` (concrete sectors, placeholder-marked where unverified), plus t
 leaves) SHALL ship.
 
 #### Scenario: The corpus loads and resolves a verified minimum
+@e2e exclude a registry lookup with no screen; covered by CaoRegistryTest::testMinMaandloonCentsResolvesVerifiedAnchor, CaoRegistryTest::testAvailableCaosListsAllNineCaosIncludingTheSixSectorCaos and CaoRegistryTest::testSourcedSectorCaosCarryVersionAndEffectiveDate (phpunit)
 - **GIVEN** the `cao-generiek` corpus file with a `verified: true` `payScales` leaf
 - **WHEN** `CaoRegistry::minMaandloonCents('cao-generiek', <scale>)` is called
 - **THEN** it returns the scale's minimum maandloon in integer cents, and `availableCaos()` lists all
@@ -79,6 +80,7 @@ leaves) SHALL ship.
   `version`/`effectiveDate`
 
 #### Scenario: A placeholder figure resolves to null (advisory)
+@e2e exclude covered by CaoRegistryTest::testMinMaandloonCentsReturnsNullForPlaceholderScale and testEveryCorpusFileIsWellFormedAndSourced (checkAgainst on every unverified leaf) (phpunit)
 - **GIVEN** the `cao-metaal-techniek` corpus with a `payScales` leaf marked `verified: false` /
   `placeholder: true`
 - **WHEN** `CaoRegistry::minMaandloonCents('cao-metaal-techniek', <scale>)` is called
@@ -86,6 +88,7 @@ leaves) SHALL ship.
   carries a `checkAgainst` naming the official loontabel to confirm
 
 #### Scenario: A sector-specific scale identifier resolves like any other (cao-sector-datasets)
+@e2e exclude covered by CaoRegistryTest::testFwgFunctiegroepScaleIdentifierResolvesLikeAnyOtherSchaal (phpunit)
 - **GIVEN** `cao-ziekenhuizen.json` with a `payScales.value` keyed by FWG-functiegroep ids (e.g.
   `"FWG-40"`), placeholder-marked
 - **WHEN** `CaoRegistry::minMaandloonCents('cao-ziekenhuizen', 'FWG-40')` is called
@@ -100,12 +103,15 @@ a nullable `caoSchaal` field naming the pay scale within that CAO. A contract MA
 scale; the reference SHALL be a plain scalar link (no new schema), resolvable through `CaoRegistry`.
 
 #### Scenario: A contract links to a library CAO and scale
+@e2e exclude covered by tests/Unit/Standards/CaoRegistryTest.php::testGetResolvesKnownCaoAndNullForUnknown and tests/Unit/Standards/Checks/NlCaoChecksTest.php::testSalaryBelowVerifiedMinimumRaisesMandatoryViolation (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
+@e2e exclude covered by NlCaoConfirmedLeafTest::testAConfirmedMinimumIsEnforcedWithNoCodeChange with data set 'cao-metaal-techniek B' and ::testTheContractScaleSelectsItsOwnMinimum (phpunit)
 - **GIVEN** an `EmploymentContract` with `cao: "cao-metaal-techniek"` and `caoSchaal: "B"`
 - **WHEN** the contract is read
 - **THEN** `cao` resolves through `CaoRegistry::get()` to the CAO ruleset and `caoSchaal` selects the
   scale used by the pay-scale check
 
 #### Scenario: A contract with no CAO is out of scope
+@e2e exclude covered by NlCaoChecksTest::testNullCaoOrScaleIsVacuous and testLeaveVacuousWhenNoCaoOrPlaceholderCao (phpunit)
 - **GIVEN** an `EmploymentContract` with a null `cao`
 - **WHEN** the CAO checks run
 - **THEN** neither below-CAO check reports a violation for it (vacuous pass)
@@ -122,12 +128,14 @@ in `RuleAuditService::audit()`, the `payroll.runsById` precedent) and require
 violation.
 
 #### Scenario: Below the verified CAO minimum raises a mandatory violation
+@e2e exclude covered by NlCaoChecksTest::testSalaryBelowVerifiedMinimumRaisesMandatoryViolation, the rule engine the audit runs (phpunit)
 - **GIVEN** a contract `cao: "cao-generiek"`, `caoSchaal` set, whose employee's `grossMonthlySalary`
   is below the CAO's verified minimum maandloon for that scale
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** a mandatory `nl-cao-minimumloon-schaal` violation is reported for that contract
 
 #### Scenario: At or above the minimum passes; a placeholder scale is advisory
+@e2e exclude covered by NlCaoChecksTest::testSalaryAtOrAboveMinimumPasses and testPlaceholderScaleIsAdvisory (phpunit)
 - **GIVEN** one contract at/above its `cao-generiek` verified minimum and one contract on a
   `placeholder`-marked `cao-metaal-techniek` scale
 - **WHEN** the audit runs
@@ -135,6 +143,7 @@ violation.
   minimum; the second is advisory because the scale figure is unverified)
 
 #### Scenario: A verified minimum on any new sector CAO is enforced without a code change (cao-sector-datasets)
+@e2e exclude covered by NlCaoConfirmedLeafTest::testAConfirmedMinimumIsEnforcedWithNoCodeChange, which flips the real corpus leaf to verified in memory and drives the unchanged RuleEngine, with the shipped placeholder corpus as control (phpunit)
 - **GIVEN** a maintainer confirms `cao-rijk`'s `payScales` leaf against the official BBRA loontabel
   and flips it to `verified: true`, and a contract `cao: "cao-rijk"`, `caoSchaal` set, whose
   employee's `grossMonthlySalary` is below that confirmed minimum
@@ -154,6 +163,7 @@ LeaveBalance schema — the Dutch `vakantie`), when no CAO resolves for the empl
 the CAO minimum SHALL raise the violation.
 
 #### Scenario: Leave below the verified CAO minimum raises a violation
+@e2e exclude covered by NlCaoChecksTest::testLeaveBelowVerifiedMinimumRaisesMandatoryViolation, with testLeaveAtOrAboveMinimumPasses as the control (phpunit)
 - **GIVEN** a `LeaveBalance` (`leaveType: "holiday"`) whose employee's active contract is
   `cao: "cao-generiek"`, and whose `entitledHours + bovenwettelijkHours` is below the CAO's verified
   minimum for the contract's `contractHoursPerWeek`
@@ -161,11 +171,13 @@ the CAO minimum SHALL raise the violation.
 - **THEN** a mandatory `nl-cao-verlof-minimum` violation is reported for that balance
 
 #### Scenario: A non-annual balance is out of scope
+@e2e exclude covered by NlCaoChecksTest::testNonHolidayLeaveTypeIsVacuous (phpunit)
 - **GIVEN** a `LeaveBalance` with `leaveType` other than `holiday` (e.g. a special-leave type)
 - **WHEN** the audit runs
 - **THEN** no `nl-cao-verlof-minimum` violation is reported (vacuous pass)
 
 #### Scenario: A placeholder leave minimum on any new sector CAO never raises a violation (cao-sector-datasets)
+@e2e exclude covered by NlCaoChecksTest::testEachNewSectorCaoLeaveBalanceIsVacuous (phpunit)
 - **GIVEN** a `LeaveBalance` (`leaveType: "holiday"`) whose employee's active contract is
   `cao: "cao-zorg-vvt"`, whose `leaveEntitlement` leaf is `verified: false` / `placeholder: true`
 - **WHEN** the audit runs regardless of `entitledHours + bovenwettelijkHours`
@@ -211,12 +223,96 @@ the objects are a derived projection). Seeded `Cao` objects SHALL satisfy `NlCao
 vacuously.
 
 #### Scenario: Re-seeding creates no duplicates and converges values
+@e2e exclude covered by RuleTestDataSeederCaoTest::testSeedUpsertsCaoObjectsWithoutDuplicating (phpunit)
 - **GIVEN** the `Cao` display objects already seeded from the corpus
 - **WHEN** the seed runs again after a corpus figure changed
 - **THEN** no duplicate `Cao` object exists for any cao id and each object reflects the current corpus
   value
 
 #### Scenario: Seeding covers all nine CAOs with no duplicates (cao-sector-datasets)
+@e2e exclude covered by tests/Unit/Standards/Checks/NlCaoChecksTest.php::testSeedObjectsCoversAllNineCaosWithNoDuplicates (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
 - **GIVEN** the three original CAOs plus the six `cao-sector-datasets` sector CAOs in the corpus
 - **WHEN** `NlCaoChecks::seedObjects()` runs
 - **THEN** it projects exactly nine `Cao` rows, one per corpus id, with no duplicate `caoId`
+
+### Requirement: Six sector CAOs ship as corpus data in the leaf shape (REQ-CAOS-001)
+
+The corpus SHALL carry `cao-rijk`, `cao-gemeenten`, `cao-onderwijs-po`, `cao-onderwijs-vo`,
+`cao-ziekenhuizen` and `cao-zorg-vvt`, each as one `lib/Standards/cao/{cao-id}.json` file with the
+top-level shape and the four `{value, source, verified}` leaf groups (`payScales`, `allowances`,
+`leaveEntitlement`, `workingTime`) of `cao/SCHEMA.md`, loaded by `CaoRegistry` like every other
+CAO. A `schaal` key is an opaque string, so sector names such as numeric schalen (`1`), onderwijs
+schalen (`LB`, `L10`) and FWG groups (`FWG-40`) resolve the same way.
+
+#### Scenario: An FWG scale resolves like any other
+@e2e exclude covered by CaoRegistryTest::testFwgFunctiegroepScaleIdentifierResolvesLikeAnyOtherSchaal (phpunit)
+
+- GIVEN `cao-ziekenhuizen.json` keys its pay scales by FWG group
+- WHEN `CaoRegistry::get('cao-ziekenhuizen')` is called
+- THEN the ruleset resolves and its `payScales` value is keyed `FWG-15`, `FWG-20`, ...
+
+### Requirement: Unconfirmed sector-CAO leaves are advisory (REQ-CAOS-002)
+
+Every leaf of the six sector CAOs that is not confirmed against its primary source SHALL carry
+`verified: false`, `placeholder: true` and a `checkAgainst` pointer to a real sector source, and
+`CaoRegistry` SHALL resolve such a leaf to `null`, so it never raises a mandatory violation. On
+`cao-rijk` the `allowances` (IKB) and `workingTime` leaves are confirmed (`verified: true`); its pay
+scales and leave are placeholders, as are all leaves of the other five apart from the
+`workingTime` of `cao-onderwijs-po`.
+
+#### Scenario: A placeholder pay scale raises no violation
+@e2e exclude covered by NlCaoChecksTest::testEachNewSectorCaoPlaceholderScaleIsVacuous, cao-onderwijs-vo LB at a EUR 1.00 salary (phpunit)
+
+- GIVEN a contract with `cao` `cao-onderwijs-vo` and `caoSchaal` `LB`, whose `payScales` leaf is a placeholder
+- WHEN `occ humaniq:rules:audit` runs, whatever the salary
+- THEN no `nl-cao-minimumloon-schaal` violation is reported for that contract
+
+### Requirement: The below-CAO checks cover the sector CAOs (REQ-CAOS-003)
+
+`nl-cao-minimumloon-schaal` and `nl-cao-verlof-minimum` SHALL resolve a contract's `cao` and
+`caoSchaal` through `CaoRegistry` with no CAO-specific branch, so a sector-CAO leaf is enforced as
+soon as it is confirmed (`verified: true`).
+
+#### Scenario: A confirmed minimum is enforced
+@e2e exclude covered by NlCaoConfirmedLeafTest::testAConfirmedMinimumIsEnforcedWithNoCodeChange, which flips the real corpus leaf to verified in memory and drives the unchanged RuleEngine, with the shipped placeholder corpus as control (phpunit)
+
+- GIVEN `cao-rijk`'s `payScales` leaf confirmed and a contract on `cao-rijk` paid below its scale's minimum
+- WHEN `occ humaniq:rules:audit` runs
+- THEN a mandatory `nl-cao-minimumloon-schaal` violation is reported for that contract
+
+### Requirement: A contract names a sector CAO through its scalar fields (REQ-CAOS-004)
+
+`EmploymentContract.cao` and `EmploymentContract.caoSchaal` SHALL name any of the six sector CAOs
+and one of its scales the same way they name the other CAOs.
+
+#### Scenario: A contract on a hospital scale
+@e2e exclude covered by tests/Unit/Standards/CaoRegistryTest.php::testFwgFunctiegroepScaleIdentifierResolvesLikeAnyOtherSchaal (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
+@e2e exclude covered by NlCaoConfirmedLeafTest::testTheContractScaleSelectsItsOwnMinimum (FWG-40 fails, FWG-35 passes for the same salary) (phpunit)
+
+- GIVEN a contract with `cao` `cao-ziekenhuizen` and `caoSchaal` `FWG-40`
+- WHEN the pay-scale check reads it
+- THEN `cao` resolves to the `cao-ziekenhuizen` ruleset and `caoSchaal` selects the `FWG-40` scale
+
+### Requirement: The CAO reference pages list the sector CAOs (REQ-CAOS-005)
+
+The read-only `Caos` and `CaoDetail` pages SHALL show the sector CAOs once the `Cao` display
+objects are seeded from `CaoRegistry::availableCaos()` (REQ-CAO-006).
+
+#### Scenario: Seeded sector CAOs appear on the reference page
+
+- GIVEN the corpus with the six sector CAOs, seeded
+- WHEN a user opens the Collective agreements page
+- THEN the sector CAOs are listed with their sector and version, and creating a CAO is not offered
+
+### Requirement: CAO maintenance is a dataset change plus a version bump (REQ-CAOS-006)
+
+Confirming a placeholder leaf, moving a CAO to a new CAO-akkoord year or adding another sector CAO
+SHALL take only an edit of the `lib/Standards/cao/` file(s) and a bump of `CaoRegistry::VERSION`,
+per `cao/SCHEMA.md`; the checks, the rule catalogue, register.d and the manifest stay as they are.
+
+#### Scenario: Confirming a leaf is a data-only edit
+@e2e exclude covered by NlCaoConfirmedLeafTest::testAConfirmedMinimumIsEnforcedWithNoCodeChange, which flips the real corpus leaf to verified in memory and drives the unchanged RuleEngine, with the shipped placeholder corpus as control (phpunit)
+
+- GIVEN a maintainer has confirmed `cao-gemeenten`'s pay scales against the VNG salary table
+- WHEN they set `verified: true` on that leaf and bump `CaoRegistry::VERSION`
+- THEN `nl-cao-minimumloon-schaal` enforces those scales on the next audit run

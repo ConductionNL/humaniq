@@ -98,12 +98,7 @@ class PayrollAdjustCommand extends Command {
 			return 1;
 		}
 
-		$result = $this->service->adjustFor(
-			self::correction($input),
-			CommandOptions::trimmed($input, 'correction-type'),
-			CommandOptions::trimmed($input, 'settlement-period'),
-			(bool)$input->getOption('apply')
-		);
+		$result = $this->service->adjustFor(self::correction($input), ['correctionType' => CommandOptions::trimmed($input, 'correction-type'), 'settlementPeriod' => CommandOptions::trimmed($input, 'settlement-period'), 'apply' => (bool)$input->getOption('apply')]);
 
 		self::writeResult($output, $result);
 

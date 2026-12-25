@@ -64,6 +64,7 @@ allocation lines.
 Rows: `pay-cost-allocation` (humaniq matrix).
 
 #### Scenario: A controller reads May's wage costs
+@e2e exclude the totals are the register's wageCostByCostCenter aggregation over the stored lines, and each line's totalCost is gross plus charges to the cent; covered by CostAllocationDeclarationTest::testWageCostsAreAggregatedPerCostCentreAndPeriod and CostAllocationServiceTest::testThreeSharesAddUpToTheCent (phpunit)
 - **GIVEN** an approved 2026-05 run with allocations on CC-100 and CC-200
 - **WHEN** a controller opens the wage costs page and filters on 2026-05
 - **THEN** the page shows one total per cost centre, and together they equal the run's gross

@@ -600,7 +600,13 @@
 							"columns": [
 								{
 									"key": "orgUnitId",
-									"label": "Unit"
+									"label": "Unit",
+									"widget": "fkResolve",
+									"widgetProps": {
+										"register": "humaniq",
+										"schema": "OrgUnit",
+										"labelField": "name"
+									}
 								},
 								{
 									"key": "role",
@@ -3100,6 +3106,7 @@
 					"field": "period",
 					"order": "desc"
 				},
+				"defaultOrder": "-period",
 				"filter": {
 					"userId": "@me",
 					"administrationId": "@workspace.activeAdministrationId?"
@@ -3133,6 +3140,7 @@
 					"field": "lastName",
 					"order": "asc"
 				},
+				"defaultOrder": "lastName",
 				"filters": [
 					"taxTableColor"
 				],
@@ -3171,6 +3179,7 @@
 					"field": "startDate",
 					"order": "desc"
 				},
+				"defaultOrder": "-startDate",
 				"filters": [
 					"type",
 					"awfTariff",
@@ -3202,6 +3211,7 @@
 					"field": "period",
 					"order": "desc"
 				},
+				"defaultOrder": "-period",
 				"filters": [
 					"jurisdiction",
 					"period"
@@ -3233,6 +3243,7 @@
 					"field": "period",
 					"order": "desc"
 				},
+				"defaultOrder": "-period",
 				"filters": [
 					"status",
 					"jurisdiction"
@@ -3274,6 +3285,7 @@
 					"field": "deadline",
 					"order": "asc"
 				},
+				"defaultOrder": "deadline",
 				"filters": [
 					"jurisdiction",
 					"filingType",
@@ -3305,6 +3317,7 @@
 					"field": "generatedAt",
 					"order": "desc"
 				},
+				"defaultOrder": "-generatedAt",
 				"filters": [
 					"administrationId"
 				],
@@ -3334,6 +3347,7 @@
 					"field": "date",
 					"order": "desc"
 				},
+				"defaultOrder": "-date",
 				"filters": [
 					"wkrCategory",
 					"year"
@@ -3395,6 +3409,7 @@
 					"field": "year",
 					"order": "desc"
 				},
+				"defaultOrder": "-year",
 				"filters": [
 					"status",
 					"year"
@@ -3496,6 +3511,7 @@
 					"field": "period",
 					"order": "desc"
 				},
+				"defaultOrder": "-period",
 				"filters": [
 					"kind",
 					"reason",

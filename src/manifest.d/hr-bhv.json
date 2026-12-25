@@ -18,6 +18,7 @@
 					"field": "certificaatGeldigTot",
 					"order": "asc"
 				},
+				"defaultOrder": "certificaatGeldigTot",
 				"filters": [
 					"orgUnitId",
 					"rol"

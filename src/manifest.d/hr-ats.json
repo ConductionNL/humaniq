@@ -656,6 +656,7 @@
 					"field": "publishedDate",
 					"order": "desc"
 				},
+				"defaultOrder": "-publishedDate",
 				"filters": [
 					"status",
 					"department"
@@ -685,6 +686,7 @@
 					"field": "candidateName",
 					"order": "asc"
 				},
+				"defaultOrder": "candidateName",
 				"filters": [
 					"status"
 				],
@@ -713,6 +715,7 @@
 					"field": "scheduledStart",
 					"order": "desc"
 				},
+				"defaultOrder": "-scheduledStart",
 				"filters": [
 					"status",
 					"mode"

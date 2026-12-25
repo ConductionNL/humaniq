@@ -95,22 +95,55 @@ class SetupStatusInitialStateListener implements IEventListener {
 	 */
 	#[Override]
 	public function handle(Event $event): void {
-		if ($event instanceof BeforeTemplateRenderedEvent === false || $event->isLoggedIn() === false) {
+		if ($this->isAdminShellRender($event) === false) {
 			return;
+		}
+
+		$status = $this->setupStatus();
+		if (is_array($status) === true) {
+			$this->initialState->provideInitialState('setup_status', $status);
+		}
+
+	}//end handle()
+
+	/**
+	 * Whether the event renders humaniq's own page for a logged-in administrator.
+	 *
+	 * @param Event $event The event.
+	 *
+	 * @return bool
+	 */
+	private function isAdminShellRender(Event $event): bool {
+		if ($event instanceof BeforeTemplateRenderedEvent === false || $event->isLoggedIn() === false) {
+			return false;
 		}
 
 		$response = $event->getResponse();
 		if ($response->getApp() !== Application::APP_ID || $response->getTemplateName() !== self::PAGE_TEMPLATE) {
-			return;
+			return false;
 		}
 
+		return $this->isAdmin();
+	}//end isAdminShellRender()
+
+	/**
+	 * Whether the current user is an administrator.
+	 *
+	 * @return bool
+	 */
+	private function isAdmin(): bool {
 		$user = $this->userSession->getUser();
-		if ($user === null || $this->groupManager->isAdmin($user->getUID()) === false) {
-			return;
-		}
+		return $user !== null && $this->groupManager->isAdmin($user->getUID()) === true;
+	}//end isAdmin()
 
+	/**
+	 * The setup status the endpoint would answer, or null when it cannot be read.
+	 *
+	 * @return mixed
+	 */
+	private function setupStatus(): mixed {
 		try {
-			$status = $this->container->get(SetupController::class)->status()->getData();
+			return $this->container->get(SetupController::class)->status()->getData();
 		} catch (\Throwable $e) {
 			// Not an authorization decision: nothing is carried, and the shell
 			// asks the endpoint itself, which applies its own access check.
@@ -118,12 +151,7 @@ class SetupStatusInitialStateListener implements IEventListener {
 				'humaniq: setup status not carried; the shell asks the endpoint.',
 				['exceptionClass' => $e::class]
 			);
-			return;
+			return null;
 		}
-
-		if (is_array($status) === true) {
-			$this->initialState->provideInitialState('setup_status', $status);
-		}
-
-	}//end handle()
+	}//end setupStatus()
 }//end class

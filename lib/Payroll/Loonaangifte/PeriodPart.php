@@ -61,14 +61,13 @@ final class PeriodPart {
 	 */
 	public static function make(LineFacts $facts, string $code, string $start): array {
 		$kind = self::relationshipKind($facts, $code);
-		$insured = ($code !== '17' && $facts->insured() === true) ? 'J' : 'N';
-		$korting = (($facts->snapshot()['loonheffingskortingToegepast'] ?? false) === true && $facts->anonymous() === false);
+		$insured = self::yesNo(yes: ($code !== '17' && $facts->insured() === true));
 
 		return array_merge(
 			['DatAanv' => max($start, $facts->period[0]), 'SrtIV' => $code, 'CdAard' => $kind],
 			self::indicators($facts, $code, $kind),
 			[
-				'IndLhKort' => ($korting === true ? 'J' : 'N'),
+				'IndLhKort' => self::yesNo(yes: self::kortingApplied(facts: $facts)),
 				'LbTab' => self::table($facts),
 				'IndWAO' => $insured,
 				'IndWW' => $insured,
@@ -77,6 +76,20 @@ final class PeriodPart {
 			]
 		);
 	}//end make()
+
+	/**
+	 * Whether the loonheffingskorting was applied: recorded on the payslip
+	 * and the employee is not anonymous.
+	 *
+	 * @param LineFacts $facts The line.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/loonaangifte-message/spec.md#REQ-LAM-002
+	 */
+	private static function kortingApplied(LineFacts $facts): bool {
+		return ($facts->snapshot()['loonheffingskortingToegepast'] ?? false) === true && $facts->anonymous() === false;
+	}//end kortingApplied()
 
 	/**
 	 * The income code (GS p78): 17 for a DGA not insured for the employee
@@ -144,13 +157,34 @@ final class PeriodPart {
 			return ['IndArbovOnbepTd' => null, 'IndSchriftArbov' => null, 'IndOprov' => null];
 		}
 
-		$onCall = ((string)($facts->contract['type'] ?? '') === 'oproep' || $facts->contractHours() === 0.0);
 		return [
-			'IndArbovOnbepTd' => (trim((string)($facts->contract['endDate'] ?? '')) === '' ? 'J' : 'N'),
-			'IndSchriftArbov' => (($facts->contract['writtenContract'] ?? false) === true ? 'J' : 'N'),
-			'IndOprov' => ($onCall === true ? 'J' : 'N'),
+			'IndArbovOnbepTd' => self::yesNo(yes: (trim((string)($facts->contract['endDate'] ?? '')) === '')),
+			'IndSchriftArbov' => self::yesNo(yes: (($facts->contract['writtenContract'] ?? false) === true)),
+			'IndOprov' => self::yesNo(yes: self::isOnCall(facts: $facts)),
 		];
 	}//end indicators()
+
+	/**
+	 * The J/N indicator for a flag.
+	 *
+	 * @param bool $yes The flag.
+	 *
+	 * @return string
+	 */
+	private static function yesNo(bool $yes): string {
+		return ($yes === true) ? 'J' : 'N';
+	}//end yesNo()
+
+	/**
+	 * Whether the contract is an on-call (oproep) contract or has no contract hours.
+	 *
+	 * @param LineFacts $facts The line.
+	 *
+	 * @return bool
+	 */
+	private static function isOnCall(LineFacts $facts): bool {
+		return (string)($facts->contract['type'] ?? '') === 'oproep' || $facts->contractHours() === 0.0;
+	}//end isOnCall()
 
 	/**
 	 * The tax table code (GS p93-94): 940 for the anonymous rate, else

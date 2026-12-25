@@ -191,9 +191,11 @@ class TimeEntryStampListener implements IEventListener {
 	 */
 	private function stampWrite(\OCA\OpenRegister\Event\ObjectCreatingEvent|\OCA\OpenRegister\Event\ObjectUpdatingEvent $event): void {
 		$write = $this->writeOf(event: $event);
-		if ($write !== null) {
-			$event->setModifiedData($this->stamp(write: $write));
+		if ((new TimeEntrySourceMark())->standsAside(write: $write) === true) {
+			return;
 		}
+
+		$event->setModifiedData($this->stamp(write: $write));
 	}//end stampWrite()
 
 	/**
@@ -352,7 +354,7 @@ class TimeEntryStampListener implements IEventListener {
 	 *
 	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/mijn-hr-self-service/spec.md#REQ-MHS-002:-Timesheet,-Expense,-LeaveRequest-and-Payslip-SHALL-carry-an-optional-denormalized-userId
 	 */
-	private function resolveEmployee(array $incoming, ?array $stored): array {
+	private function resolveEmployee(array $incoming, array|null $stored): array {
 		$employeeId = trim((string)($incoming['employeeId'] ?? ''));
 		if ($employeeId === '' && $stored !== null) {
 			$employeeId = trim((string)($stored['employeeId'] ?? ''));

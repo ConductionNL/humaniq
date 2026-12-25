@@ -49,6 +49,7 @@ use Psr\Log\NullLogger;
  * @uses   \OCA\Humaniq\Service\InternalWriteMarker
  * @uses   \OCA\Humaniq\Service\OrgResolutionService
  * @uses \OCA\Humaniq\Listener\SchemaWriteFilter
+ * @uses   \OCA\Humaniq\Service\ManagerChainWalk
  */
 class ExpenseManagerStampListenerTest extends TestCase {
 

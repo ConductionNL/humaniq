@@ -36,7 +36,6 @@ every `Timesheet` index page already uses. No new backend endpoint SHALL be intr
 indicator.
 
 #### Scenario: The chart renders two series from one GraphQL document
-@e2e exclude declarative dataSource wiring is covered by nextcloud-vue's own useDataSource/CnChartWidget tests; humaniq's e2e suite does not exist yet
 - **GIVEN** Timesheet records across three periods, some billable and some not
 - **WHEN** the Billable-ratio widget resolves its `dataSource`
 - **THEN** it issues one GraphQL query with two aliased `timesheet(...)` fields and renders two series, billable-hours and total-hours, bucketed by the same period keys
@@ -56,7 +55,6 @@ time-bucket group-by queries against `Employee`, one on `startDate` and one on `
 introduced for this indicator.
 
 #### Scenario: Starters and leavers render as two series bucketed by month
-@e2e exclude declarative dataSource wiring is covered by nextcloud-vue's own useDataSource/CnChartWidget tests; humaniq's e2e suite does not exist yet
 - **GIVEN** Employee records with `startDate` and `endDate` values spread across several months
 - **WHEN** the Headcount & turnover widget resolves its `dataSource`
 - **THEN** it renders one series counting employees per `startDate` month and a second counting employees per `endDate` month, aligned on the same month keys
@@ -244,12 +242,16 @@ lead and their own people, and HR and the accountant role read every unit of the
 Rows: `rep-billable-ratio` (humaniq matrix).
 
 #### Scenario: A manager compares the teams they lead
+@e2e exclude covered by tests/Unit/Service/BillableShareServiceTest.php::testAManagerComparesTheTeamsTheyLead (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
+@e2e exclude covered by BillableShareServiceTest::testAManagerComparesTheTeamsTheyLead (phpunit)
 - **GIVEN** a manager who leads Team Vergunningen and Team Burgerzaken, with 120 approved hours
   in October of which 84 are billable for Vergunningen and 60 of 100 for Burgerzaken
 - **WHEN** they open the billable share per team on the project hours page for October
 - **THEN** Vergunningen shows 70 percent and Burgerzaken 60 percent, each with its hours
 
 #### Scenario: The share per person in one team
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/BillableShareServiceTest.php (testTheSharePerPersonInOneTeam) (phpunit)
 
 - **GIVEN** the same October in Team Vergunningen
 - **WHEN** the manager opens the team's row

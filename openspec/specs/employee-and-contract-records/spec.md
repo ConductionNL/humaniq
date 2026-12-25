@@ -48,7 +48,6 @@ Rows: `ppl-employee-record` (humaniq matrix).
   the create dialog
 
 #### Scenario: An HR adviser adds an employee
-@e2e exclude the create dialog is nextcloud-vue's generic form; the e2e journey opens and cancels it, the save itself is OpenRegister's object API
 - **GIVEN** an HR adviser on the Employees page
 - **WHEN** they open the create dialog, enter a last name and a start date and save
 - **THEN** a new Employee object exists in the humaniq register and appears in the list
@@ -161,6 +160,7 @@ Rows: `ppl-custom-fields` (humaniq matrix). Board: `humaniq/HuEmployee`, card Ei
 @e2e exclude Needs an administrator to change the shipped Employee schema on the shared e2e instance, which every other run would then see. That the card shows exactly the properties humaniq does not ship is pinned by tests/Unit/Manifest/EmployeeCustomFieldsManifestTest.php; the field is saved through the object API like any other; the live check is task 3.2.
 
 #### Scenario: Shipped fields do not show twice
+@e2e tests/e2e/spec-coverage/employee-own-fields.spec.ts
 - **GIVEN** no property added to the Employee schema
 - **WHEN** an HR adviser opens an employee page
 - **THEN** the Eigen velden card lists no field and the shipped fields show only in their own cards
@@ -174,6 +174,7 @@ Rows: `ppl-custom-fields` (humaniq matrix). Board: `humaniq/HuEmployee`, card Ei
 @e2e exclude An app update cannot run inside an e2e session. ConductionNL/openregister tests/Unit/Service/Configuration/ImportHandlerKeepsAddedPropertyTest.php (openregister#10564) imports, adds a property, imports the update and reads the property back.
 
 #### Scenario: Only an administrator sees the manage link
+@e2e exclude covered by tests/Unit/Manifest/EmployeeCustomFieldsManifestTest.php::testManageFieldsIsAnAdministratorOnlyLinkToTheSchemas (phpunit): the Velden beheren header action on EmployeeDetail is declared adminOnly, which CnDetailPage hides from a non-administrator
 - **GIVEN** an HR adviser who is not an administrator
 - **WHEN** they open an employee page
 - **THEN** the Eigen velden card shows no Velden beheren link

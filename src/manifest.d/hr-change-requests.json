@@ -21,6 +21,7 @@
 					"field": "decidedAt",
 					"order": "asc"
 				},
+				"defaultOrder": "decidedAt",
 				"filters": [
 					"status",
 					"changeKind",
@@ -130,6 +131,7 @@
 					"field": "changeKind",
 					"order": "asc"
 				},
+				"defaultOrder": "changeKind",
 				"filters": [
 					"changeKind",
 					"approverRole"

@@ -131,12 +131,7 @@ class TimesheetWeekService {
 	public function compose(array $timesheet, array $records): array {
 		$period = trim((string)($timesheet['period'] ?? ''));
 		$range = self::periodRange(period: $period);
-		$entryKind = new EntryKind(kinds: ($records['kinds'] ?? []));
-
-		$lines = [];
-		foreach (($records['entries'] ?? []) as $entry) {
-			$lines[] = $this->entryLine(entry: $entry, entryKind: $entryKind);
-		}
+		$lines = $this->entryLines(records: $records);
 
 		$contract = [];
 		if ($range !== null) {
@@ -163,6 +158,24 @@ class TimesheetWeekService {
 	}//end compose()
 
 	/**
+	 * One line per time entry of the timesheet.
+	 *
+	 * @param array<string, mixed> $records The records, with `entries` (TimeEntry) and `kinds` (kind by activity code).
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private function entryLines(array $records): array {
+		$entryKind = new EntryKind(kinds: ($records['kinds'] ?? []));
+
+		$lines = [];
+		foreach (($records['entries'] ?? []) as $entry) {
+			$lines[] = $this->entryLine(entry: $entry, entryKind: $entryKind);
+		}
+
+		return $lines;
+	}//end entryLines()
+
+	/**
 	 * The first and last day a period covers, or null when it is not a period.
 	 *
 	 * `YYYY-MM` is a month, `YYYY-Www` an ISO week and `YYYY-Www-D` one day of
@@ -174,7 +187,7 @@ class TimesheetWeekService {
 	 *
 	 * @spec openspec/specs/time-activities/spec.md#requirement-leave-and-sickness-shall-show-on-the-weekly-timesheet-from-their-own-records-req-tac-002
 	 */
-	public static function periodRange(string $period): ?array {
+	public static function periodRange(string $period): array|null {
 		$parts = [];
 		if (preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', $period, $parts) === 1) {
 			$first = (new DateTimeImmutable())->setDate((int)$parts[1], (int)$parts[2], 1)->setTime(0, 0);
@@ -183,23 +196,37 @@ class TimesheetWeekService {
 		}
 
 		if (preg_match('/^(\d{4})-W(\d{2})(?:-([1-7]))?$/', $period, $parts) === 1) {
-			$week = (int)$parts[2];
-			if ($week < 1 || $week > 53) {
-				return null;
-			}
-
-			$monday = (new DateTimeImmutable())->setISODate((int)$parts[1], $week, 1)->setTime(0, 0);
-			if (isset($parts[3]) === true) {
-				$day = $monday->add(new DateInterval('P' . ((int)$parts[3] - 1) . 'D'));
-
-				return [$day, $day];
-			}
-
-			return [$monday, $monday->add(new DateInterval('P6D'))];
+			return self::weekRange(parts: $parts);
 		}
 
 		return null;
 	}//end periodRange()
+
+	/**
+	 * The first and last day of an ISO week (`YYYY-Www`) or the one day of a
+	 * week day (`YYYY-Www-D`), or null for a week number out of range.
+	 *
+	 * @param array<int, string> $parts The year, the week and the optional day.
+	 *
+	 * @return array{0: DateTimeImmutable, 1: DateTimeImmutable}|null
+	 *
+	 * @spec openspec/specs/time-activities/spec.md#requirement-leave-and-sickness-shall-show-on-the-weekly-timesheet-from-their-own-records-req-tac-002
+	 */
+	private static function weekRange(array $parts): array|null {
+		$week = (int)$parts[2];
+		if ($week < 1 || $week > 53) {
+			return null;
+		}
+
+		$monday = (new DateTimeImmutable())->setISODate((int)$parts[1], $week, 1)->setTime(0, 0);
+		if (isset($parts[3]) === true) {
+			$day = $monday->add(new DateInterval('P' . ((int)$parts[3] - 1) . 'D'));
+
+			return [$day, $day];
+		}
+
+		return [$monday, $monday->add(new DateInterval('P6D'))];
+	}//end weekRange()
 
 	/**
 	 * The employee's leave, sickness and working-time records, and the
@@ -265,6 +292,32 @@ class TimesheetWeekService {
 	 * @return list<array<string, mixed>>
 	 */
 	private function absenceLines(AbsenceWindow $window, array $absence): array {
+		$taken = [];
+		$lines = [];
+		foreach ($this->absenceRecords(window: $window, absence: $absence) as [$source, $hoursByDate]) {
+			foreach ($hoursByDate as $date => $hours) {
+				$hours = min($hours, (($window->contract[$date] ?? 0.0) - ($taken[$date] ?? 0.0)));
+				if ($hours <= 0.0) {
+					continue;
+				}
+
+				$taken[$date] = (($taken[$date] ?? 0.0) + $hours);
+				$lines[] = $this->absenceLine(source: $source, date: (string)$date, hours: $hours);
+			}
+		}
+
+		return $lines;
+	}//end absenceLines()
+
+	/**
+	 * The hours per date of every leave request, then of every sickness case.
+	 *
+	 * @param AbsenceWindow        $window  The employee, the range and its contracted hours.
+	 * @param array<string, mixed> $absence The employee's records: `leave` and `sickness`.
+	 *
+	 * @return list<array{0: string, 1: array<string, float>}> The source and its hours by ISO date.
+	 */
+	private function absenceRecords(AbsenceWindow $window, array $absence): array {
 		$byRecord = [];
 		foreach (($absence['leave'] ?? []) as $request) {
 			$byRecord[] = ['leave', $this->absenceDays->leave(request: $request, window: $window)];
@@ -274,32 +327,32 @@ class TimesheetWeekService {
 			$byRecord[] = ['sickness', $this->absenceDays->sickness(sickCase: $case, window: $window)];
 		}
 
+		return $byRecord;
+	}//end absenceRecords()
+
+	/**
+	 * One read-only absence line.
+	 *
+	 * @param string $source The record kind: `leave` or `sickness`.
+	 * @param string $date   The ISO date.
+	 * @param float  $hours  The hours taken on that date.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function absenceLine(string $source, string $date, float $hours): array {
 		$activityOf = ['leave' => self::ACTIVITY_LEAVE, 'sickness' => self::ACTIVITY_SICKNESS];
-		$taken = [];
-		$lines = [];
-		foreach ($byRecord as [$source, $hoursByDate]) {
-			foreach ($hoursByDate as $date => $hours) {
-				$hours = min($hours, (($window->contract[$date] ?? 0.0) - ($taken[$date] ?? 0.0)));
-				if ($hours <= 0.0) {
-					continue;
-				}
 
-				$taken[$date] = (($taken[$date] ?? 0.0) + $hours);
-				$lines[] = [
-					'date' => (string)$date,
-					'kind' => TimeActivityCatalog::KIND_ABSENCE,
-					'activityCode' => $activityOf[$source],
-					'projectId' => '',
-					'description' => '',
-					'hours' => round($hours, 2),
-					'source' => $source,
-					'readOnly' => true,
-				];
-			}
-		}
-
-		return $lines;
-	}//end absenceLines()
+		return [
+			'date' => $date,
+			'kind' => TimeActivityCatalog::KIND_ABSENCE,
+			'activityCode' => $activityOf[$source],
+			'projectId' => '',
+			'description' => '',
+			'hours' => round($hours, 2),
+			'source' => $source,
+			'readOnly' => true,
+		];
+	}//end absenceLine()
 
 	/**
 	 * Hours per kind and contract hours over all lines.
@@ -333,15 +386,8 @@ class TimesheetWeekService {
 	 * @return list<array<string, mixed>> One row per week, in date order.
 	 */
 	private function weeksOf(array $lines, array $contract): array {
-		$linesByWeek = [];
+		$linesByWeek = $this->linesByWeek(lines: $lines);
 		$contractByWeek = [];
-		foreach ($lines as $line) {
-			$week = $this->isoWeekOf(date: (string)$line['date']);
-			if ($week !== null) {
-				$linesByWeek[$week][] = $line;
-			}
-		}
-
 		foreach ($contract as $date => $hours) {
 			$week = $this->isoWeekOf(date: (string)$date);
 			if ($week !== null) {
@@ -359,6 +405,27 @@ class TimesheetWeekService {
 
 		return $rows;
 	}//end weeksOf()
+
+	/**
+	 * The lines grouped by ISO week; a line without a readable date is left out.
+	 *
+	 * @param list<array<string, mixed>> $lines The lines.
+	 *
+	 * @return array<string, list<array<string, mixed>>>
+	 *
+	 * @spec openspec/specs/time-activities/spec.md#requirement-leave-and-sickness-shall-show-on-the-weekly-timesheet-from-their-own-records-req-tac-002
+	 */
+	private function linesByWeek(array $lines): array {
+		$byWeek = [];
+		foreach ($lines as $line) {
+			$week = $this->isoWeekOf(date: (string)$line['date']);
+			if ($week !== null) {
+				$byWeek[$week][] = $line;
+			}
+		}
+
+		return $byWeek;
+	}//end linesByWeek()
 
 	/**
 	 * The ISO week of a date, as `YYYY-Www`, or null for a date that is not one.

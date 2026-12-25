@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\ManagerDeputiesInterface;
+use Override;
 
 /**
  * Resolves active deputies and judges a deputy record before it is saved.
@@ -139,7 +140,7 @@ class ManagerDeputies implements ManagerDeputiesInterface {
 
 		$manager = $this->orgManagers[$employeeId];
 
-		return ($manager === null || $manager === '') ? [] : [$manager];
+		return ((string)$manager === '') ? [] : [(string)$manager];
 	}//end managersOf()
 
 	/**
@@ -187,18 +188,25 @@ class ManagerDeputies implements ManagerDeputiesInterface {
 			return 'A manager cannot be their own deputy.';
 		}
 
+		return $this->windowRefusal($record);
+	}//end refusal()
+
+	/**
+	 * Why the stand-in window of a deputy record is not valid, or null when it is.
+	 *
+	 * @param array<string, mixed> $record The deputy record.
+	 *
+	 * @return string|null
+	 */
+	private function windowRefusal(array $record): ?string {
 		$from = $this->day(value: $record['from'] ?? null);
 		$until = $this->day(value: $record['until'] ?? null);
 		if ($from === null || $until === null) {
 			return 'Give the first and the last day the deputy stands in.';
 		}
 
-		if ($until < $from) {
-			return 'The last day comes before the first day.';
-		}
-
-		return null;
-	}//end refusal()
+		return ($until < $from) ? 'The last day comes before the first day.' : null;
+	}//end windowRefusal()
 
 	/**
 	 * Why this account may not write this deputy record, or null when it may.
@@ -215,20 +223,35 @@ class ManagerDeputies implements ManagerDeputiesInterface {
 	 *
 	 * @spec openspec/specs/approvals-inbox/spec.md#REQ-API-002
 	 */
-	public function authorityRefusal(string $writer, array $record, array $stored): ?string {
+	#[Override]
+	public function authorityRefusal(string $writer, array $record, array $stored): string|null {
 		if ($writer === '' || $this->roles->isHr($writer) === true) {
 			return null;
 		}
 
 		foreach ([$record, $stored] as $version) {
-			$manager = trim((string)($version['managerUserId'] ?? ''));
-			if ($version !== [] && $manager !== $writer) {
+			if ($this->namesOtherManager(writer: $writer, version: $version) === true) {
 				return 'You can only name a deputy for yourself. HR can name one for another manager.';
 			}
 		}
 
 		return null;
 	}//end authorityRefusal()
+
+	/**
+	 * Whether a version of the record (new or stored, [] when absent) names
+	 * a manager other than the writer.
+	 *
+	 * @param string               $writer  The account saving the record.
+	 * @param array<string, mixed> $version The record version.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/approvals-inbox/spec.md#REQ-API-002
+	 */
+	private function namesOtherManager(string $writer, array $version): bool {
+		return $version !== [] && trim((string)($version['managerUserId'] ?? '')) !== $writer;
+	}//end namesOtherManager()
 
 	/**
 	 * The records whose period holds this day.

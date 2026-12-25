@@ -231,7 +231,22 @@ class PayrollCalculateNode extends PayrollFlowNodeBase {
 			return null;
 		}
 
-		foreach ((is_array($rows) === true ? $rows : []) as $row) {
+		return $this->payDayIn(rows: (is_array($rows) === true ? $rows : []), administrationId: $administrationId);
+	}//end payDayOf()
+
+	/**
+	 * The payment day of the administration among the loaded rows, or null
+	 * when it is not among them.
+	 *
+	 * @param array<int|string, mixed> $rows             The hrAdministration rows.
+	 * @param string                   $administrationId The administration id.
+	 *
+	 * @return mixed
+	 *
+	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-002
+	 */
+	private function payDayIn(array $rows, string $administrationId): mixed {
+		foreach ($rows as $row) {
 			$administration = $this->toArray($row);
 			if ((string)($administration['administrationId'] ?? '') === $administrationId) {
 				return ($administration['paymentDayOfMonth'] ?? null);
@@ -239,6 +254,6 @@ class PayrollCalculateNode extends PayrollFlowNodeBase {
 		}
 
 		return null;
-	}//end payDayOf()
+	}//end payDayIn()
 
 }//end class

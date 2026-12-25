@@ -33,6 +33,7 @@ Rows: `tim-hours-to-payroll` (humaniq matrix).
 @e2e exclude covered by HoursPayServiceTest::testWhichTimesheetsARunPays and HoursPayServiceTest::testStamping
 
 #### Scenario: No hours means a stated skip
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testAnHourlyEmployeeWithoutHoursIsSkippedWithAReason (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an hourly employee with no approved timesheet up to 2026-05
 - **WHEN** the 2026-05 run is calculated
 - **THEN** the employee is skipped with the reason `no-approved-hours`
@@ -65,13 +66,12 @@ at the base rate and the payslip SHALL state that the surcharge was not resolved
 Rows: `tim-overtime` (humaniq matrix).
 
 #### Scenario: Saturday overtime is paid at 150 percent
+@e2e exclude covered by tests/Unit/Service/HoursPayServiceTest.php::testSaturdayOvertimeWithTheSpecsFigures and tests/Unit/Service/PayrollRunServiceTest.php::testSaturdayOvertimeIsPaidInTheGross (phpunit): 36 hours, 3800.00 a month and 4 Saturday hours at a 50% override pay 146.15; the payslip shows 4 overtime hours, 146.15 overtime pay and a gross 146.15 higher
 - **GIVEN** a salaried employee on 36 hours a week earning 3800.00 a month, a contract
   override of 50% for Saturdays, and 4 approved Saturday overtime hours to be paid
 - **WHEN** the payroll officer calculates the run
 - **THEN** the payslip shows 4 overtime hours and an overtime pay of 4 x (3800.00 / 156) x 1.5,
   rounded to the cent, included in the gross
-
-@e2e exclude covered by HoursPayServiceTest::testSaturdayOvertimeUnderAFiftyPercentSurcharge and PayrollRunServiceTest::testASalariedEmployeeWithoutOvertimeKeepsAnIdenticalPayslip
 
 #### Scenario: Overtime becomes time off
 - **GIVEN** 3 approved weekday overtime hours to be taken off at a 25% surcharge
@@ -82,6 +82,7 @@ Rows: `tim-overtime` (humaniq matrix).
 @e2e exclude covered by HoursPayServiceTest::testTimeOffOnAFeestdag and OvertimeCreditServiceTest::testACreditLandsOnce, ::testTheListenerFiresOnApprovalOnly
 
 #### Scenario: An unconfirmed agreement is shown, not guessed
+@e2e exclude covered by tests/Unit/Service/HoursPayServiceTest.php::testAPlaceholderCaoIsFlagged (phpunit): 2 overtime hours on a placeholder agreement pay at the base rate with surchargeUnresolved set, which PayrollRunService stamps as Payslip.overtimeSurchargeUnresolved (PayrollRunGenerateGoldenTest); no browser needed
 - **GIVEN** a contract under an agreement whose overtime article is a placeholder and no
   contract override
 - **WHEN** the run pays 2 approved overtime hours

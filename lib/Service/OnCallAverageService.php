@@ -30,6 +30,7 @@ namespace OCA\Humaniq\Service;
 
 use DateTimeImmutable;
 use OCA\Humaniq\Kernel\Contracts\OnCallAverageServiceInterface;
+use Override;
 
 /**
  * Averages approved hours per on-call contract.
@@ -89,7 +90,7 @@ final class OnCallAverageService implements OnCallAverageServiceInterface {
 	 *
 	 * @return array{0: string, 1: string}|null
 	 */
-	private function counted(array $contract, array $window): ?array {
+	private function counted(array $contract, array $window): array|null {
 		if ((string)($contract['type'] ?? '') !== 'oproep') {
 			return null;
 		}
@@ -147,7 +148,8 @@ final class OnCallAverageService implements OnCallAverageServiceInterface {
 	 *
 	 * @spec openspec/specs/flex-contract-rules/spec.md#REQ-FLX-002
 	 */
-	public function window(?string $from, ?string $to): ?array {
+	#[Override]
+	public function window(string|null $from, string|null $to): array|null {
 		$last = ($to ?? (new DateTimeImmutable('today'))->format('Y-m-d'));
 		if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $last) !== 1) {
 			return null;
@@ -175,8 +177,7 @@ final class OnCallAverageService implements OnCallAverageServiceInterface {
 		[$start, $end] = $span;
 		$hours = 0.0;
 		foreach ($entries as $entry) {
-			$date = substr((string)($entry['date'] ?? ''), 0, 10);
-			if ((string)($entry['employeeId'] ?? '') !== $employeeId || $date < $start || $date > $end) {
+			if (self::entryIn(entry: $entry, employeeId: $employeeId, start: $start, end: $end) === false) {
 				continue;
 			}
 
@@ -187,6 +188,23 @@ final class OnCallAverageService implements OnCallAverageServiceInterface {
 
 		return $hours;
 	}//end approvedHours()
+
+	/**
+	 * Whether a time entry is the employee's and dated inside the span.
+	 *
+	 * @param array<string, mixed> $entry      The TimeEntry row.
+	 * @param string               $employeeId The employee.
+	 * @param string               $start      The first day (Y-m-d).
+	 * @param string               $end        The last day (Y-m-d).
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/flex-contract-rules/spec.md#REQ-FLX-002
+	 */
+	private static function entryIn(array $entry, string $employeeId, string $start, string $end): bool {
+		$date = substr((string)($entry['date'] ?? ''), 0, 10);
+		return (string)($entry['employeeId'] ?? '') === $employeeId && $date >= $start && $date <= $end;
+	}//end entryIn()
 
 	/**
 	 * Whether the contract ran twelve months by the given day without a recorded offer.

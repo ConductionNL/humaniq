@@ -110,10 +110,8 @@ final class RefResolver {
 	 */
 	public function resolve(string $ref, StepContext $ctx): mixed {
 		$body = substr($ref, 1);
-		$cents = false;
-
-		if (str_ends_with($body, self::CENTS_SUFFIX) === true) {
-			$cents = true;
+		$cents = str_ends_with($body, self::CENTS_SUFFIX);
+		if ($cents === true) {
 			$body = substr($body, 0, (0 - strlen(self::CENTS_SUFFIX)));
 		}
 
@@ -132,12 +130,27 @@ final class RefResolver {
 		$parsed->ref = $ref;
 		$parsed->namespace = $namespace;
 		$parsed->cents = $cents;
-		foreach ($segments as $segment) {
-			$parsed->path[] = $this->segmentKey($segment, $ctx);
-		}
+		$parsed->path = $this->pathKeys(segments: $segments, ctx: $ctx);
 
 		return $this->inNamespace(parsed: $parsed, ctx: $ctx);
 	}//end resolve()
+
+	/**
+	 * Turn reference segments into path keys.
+	 *
+	 * @param array<int, string|array<string, string>> $segments The segments after the namespace.
+	 * @param StepContext        $ctx      The run context.
+	 *
+	 * @return array<int, mixed> The path keys.
+	 */
+	private function pathKeys(array $segments, StepContext $ctx): array {
+		$path = [];
+		foreach ($segments as $segment) {
+			$path[] = $this->segmentKey($segment, $ctx);
+		}
+
+		return $path;
+	}//end pathKeys()
 
 	/**
 	 * Dispatch a parsed reference to its namespace.

@@ -19,19 +19,22 @@ Requested by shillinq `sales-time-and-expense-billing` through
 - **GIVEN** employee Visser's submitted timesheet for 2026-09 with three entries
 - **WHEN** her manager approves the timesheet in humaniq
 - **THEN** all three entries carry `approvalState: approved` and the approval time
-- @e2e exclude a listener fan-out with no screen of its own; pinned by the TimesheetEntryStateListener unit tests
+
+@e2e exclude covered by tests/Unit/Listener/TimesheetEntryStateListenerTest.php::testEveryStatusEdgeReachesTheEntries (phpunit): the approve edge sets every entry to approved with the approval time
 
 #### Scenario: Reopening takes the approval back
 - **GIVEN** the same approved timesheet
 - **WHEN** HR reopens it for a correction
 - **THEN** its entries carry `approvalState: draft` and no approval time
-- @e2e exclude pinned by the TimesheetEntryStateListener unit tests
+
+@e2e exclude covered by tests/Unit/Listener/TimesheetEntryStateListenerTest.php::testEveryStatusEdgeReachesTheEntries (phpunit): the reopen edge sets every entry to draft with no approval time
 
 #### Scenario: A client cannot approve its own entry
 - **GIVEN** an employee booking hours on a draft timesheet
 - **WHEN** the booking is sent with `approvalState: approved`
 - **THEN** the saved entry carries `approvalState: draft`
-- @e2e exclude a server-side stamp; pinned by the TimeEntryStampListener unit test
+
+@e2e exclude covered by tests/Unit/Listener/TimeEntryStampListenerTest.php::testAClientCannotApproveItsOwnEntry (phpunit): the saved entry carries draft and no approval time
 
 ### Requirement: Approved billable hours SHALL be readable per project and period in one query (REQ-TAS-002)
 

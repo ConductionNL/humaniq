@@ -15,6 +15,8 @@ action SHALL report that and SHALL render nothing new.
 Rows: `pay-annual-statement` (humaniq matrix).
 
 #### Scenario: A payroll officer generates one statement
+@e2e exclude the statement is resolved and rendered server-side; covered by DocumentControllerTest::testAReadableStatementIsGeneratedForItsEmployeeAndYear and HrDocumentServiceTest's jaaropgaaf cases
+
 - **GIVEN** a 2026 annual statement for one employee without a generated PDF
 - **WHEN** a payroll officer chooses "Generate PDF" on its `JaaropgaafDetail` page
 - **THEN** a generated document for that statement appears in the documents list

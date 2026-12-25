@@ -106,14 +106,44 @@ final class TaxTables {
 
 		$path = self::tablesDir() . '/' . $id . '.json';
 		if (file_exists($path) === false) {
-			$uploaded = self::uploaded($id);
-			if ($uploaded === null) {
-				throw new RuntimeException('TaxTables: tabelbestand niet gevonden en geen actieve geüploade tabellen voor ' . $id . ': ' . $path);
-			}
-
-			return self::fromDocument($uploaded, 'geüploade tabellen ' . $id);
+			return self::loadUploaded(id: $id, path: $path);
 		}
 
+		$decoded = self::readTableFile(path: $path);
+		$decoded['id'] = ($decoded['id'] ?? $id);
+
+		return self::fromDocument($decoded, $path);
+	}//end load()
+
+	/**
+	 * The active uploaded tables for an id that has no shipped table file.
+	 *
+	 * @param string $id   The table id.
+	 * @param string $path The shipped file path that does not exist.
+	 *
+	 * @return self
+	 *
+	 * @throws RuntimeException When no uploaded tables are active for the id.
+	 */
+	private static function loadUploaded(string $id, string $path): self {
+		$uploaded = self::uploaded($id);
+		if ($uploaded === null) {
+			throw new RuntimeException('TaxTables: tabelbestand niet gevonden en geen actieve geüploade tabellen voor ' . $id . ': ' . $path);
+		}
+
+		return self::fromDocument($uploaded, 'geüploade tabellen ' . $id);
+	}//end loadUploaded()
+
+	/**
+	 * The decoded contents of a shipped table file.
+	 *
+	 * @param string $path The table file.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @throws RuntimeException When the file cannot be read or parsed.
+	 */
+	private static function readTableFile(string $path): array {
 		$content = file_get_contents($path);
 		if ($content === false) {
 			throw new RuntimeException('TaxTables: kon tabelbestand niet lezen: ' . $path);
@@ -124,10 +154,8 @@ final class TaxTables {
 			throw new RuntimeException('TaxTables: kon tabelbestand niet parsen: ' . $path . ' (' . json_last_error_msg() . ')');
 		}
 
-		$decoded['id'] = ($decoded['id'] ?? $id);
-
-		return self::fromDocument($decoded, $path);
-	}//end load()
+		return $decoded;
+	}//end readTableFile()
 
 	/**
 	 * Shape-validate a decoded tables document and wrap it. Shared by the
@@ -481,8 +509,19 @@ final class TaxTables {
 			throw new RuntimeException('TaxTables (' . $this->id . '): bijzondereBeloningen.' . $colour . ' is geen bandenlijst.');
 		}
 
+		return ['bands' => self::bandsOf(rows: $leaf['value']), 'usable' => self::isVerified(provenance: ($leaf['provenance'] ?? null))];
+	}//end bijzondereBeloningen()
+
+	/**
+	 * The special-rate bands as cents and percentages.
+	 *
+	 * @param array<int, array<string, mixed>> $rows The raw bands.
+	 *
+	 * @return array<int, array{totCents: int|null, percentage: float}>
+	 */
+	private static function bandsOf(array $rows): array {
 		$bands = [];
-		foreach ($leaf['value'] as $band) {
+		foreach ($rows as $band) {
 			$tot = ($band['tot'] ?? null);
 			$bands[] = [
 				'totCents' => ($tot === null ? null : self::euroToCents((float)$tot)),
@@ -490,11 +529,19 @@ final class TaxTables {
 			];
 		}
 
-		$provenance = ($leaf['provenance'] ?? null);
-		$usable = is_array($provenance) === true && ($provenance['verified'] ?? false) === true && ($provenance['placeholder'] ?? false) === false;
+		return $bands;
+	}//end bandsOf()
 
-		return ['bands' => $bands, 'usable' => $usable];
-	}//end bijzondereBeloningen()
+	/**
+	 * Whether the provenance marks the figures verified and not placeholders.
+	 *
+	 * @param mixed $provenance The leaf's provenance block.
+	 *
+	 * @return bool
+	 */
+	private static function isVerified(mixed $provenance): bool {
+		return is_array($provenance) === true && ($provenance['verified'] ?? false) === true && ($provenance['placeholder'] ?? false) === false;
+	}//end isVerified()
 
 	/**
 	 * The WML (Wet minimumloon) parameters: `referentiemaandloon`, the
@@ -697,17 +744,24 @@ final class TaxTables {
 	private static function unverifiedLeaves(array $node, string $path): array {
 		$unverified = [];
 		foreach ($node as $key => $leaf) {
-			if (is_array($leaf) === false || array_key_exists('value', $leaf) === false) {
-				continue;
-			}
-
-			if (($leaf['verified'] ?? false) !== true || ($leaf['placeholder'] ?? false) === true) {
+			if (is_array($leaf) === true && array_key_exists('value', $leaf) === true && self::isUnverified($leaf) === true) {
 				$unverified[] = $path . '.' . $key;
 			}
 		}
 
 		return $unverified;
 	}//end unverifiedLeaves()
+
+	/**
+	 * Whether a value leaf is not verified yet or still a placeholder.
+	 *
+	 * @param array<string, mixed> $leaf The leaf.
+	 *
+	 * @return bool
+	 */
+	private static function isUnverified(array $leaf): bool {
+		return ($leaf['verified'] ?? false) !== true || ($leaf['placeholder'] ?? false) === true;
+	}//end isUnverified()
 
 	/**
 	 * A regime's final-levy threshold in cents and rate, or zero for a regime without one.

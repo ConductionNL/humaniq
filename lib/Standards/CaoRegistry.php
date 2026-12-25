@@ -48,7 +48,7 @@ final class CaoRegistry {
 	 *
 	 * @var string
 	 */
-	public const VERSION = '2026-09.20';
+	public const VERSION = '2026-12.1';
 
 	/**
 	 * Required top-level keys on every well-formed CAO file.
@@ -137,7 +137,7 @@ final class CaoRegistry {
 	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-001
 	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-003
 	 */
-	public static function minMaandloonCents(string $caoId, string $schaal): ?int {
+	public static function minMaandloonCents(string $caoId, string $schaal): int|null {
 		$cao = self::get($caoId);
 		if ($cao === null) {
 			return null;
@@ -313,7 +313,7 @@ final class CaoRegistry {
 	 *
 	 * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#requirement-each-teacher-shall-have-a-yearly-deployment-plan-against-the-norm-for-their-contract-req-edu-001
 	 */
-	public static function annualNormHoursOf(mixed $leaf): ?float {
+	public static function annualNormHoursOf(mixed $leaf): float|null {
 		if (self::isUsableLeaf($leaf) === false || is_array($leaf['value']) === false) {
 			return null;
 		}
@@ -402,6 +402,17 @@ final class CaoRegistry {
 			return false;
 		}
 
+		return self::leavesWellFormed($decoded);
+	}//end isWellFormed()
+
+	/**
+	 * Whether every leaf group of a decoded CAO is a well-formed leaf.
+	 *
+	 * @param array<string, mixed> $decoded The decoded CAO file.
+	 *
+	 * @return bool
+	 */
+	private static function leavesWellFormed(array $decoded): bool {
 		foreach (self::LEAF_GROUPS as $group) {
 			if (self::isLeaf(leaf: $decoded[$group]) === false) {
 				return false;
@@ -409,7 +420,7 @@ final class CaoRegistry {
 		}
 
 		return true;
-	}//end isWellFormed()
+	}//end leavesWellFormed()
 
 	/**
 	 * Whether a decoded CAO carries every required top-level key (a null value counts).

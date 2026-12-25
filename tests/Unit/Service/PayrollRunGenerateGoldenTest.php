@@ -308,7 +308,7 @@ class PayrollRunGenerateGoldenTest extends TestCase {
 			runCheck: $this->recorder(PayrollRunCheckService::class, ['check' => ($foldsThrow === true ? $throw : ['status' => 'checked'])]),
 			caoComponents: new CaoComponentPayService(new EmploymentTermsResolver(), new CaoComponentCalculator(), $logger),
 			costAllocation: $this->recorder(CostAllocationService::class, ['allocateRun' => ($foldsThrow === true ? $throw : 7)]),
-			awfReview: $this->recorder(AwfReviewService::class, ['yearToDate' => static fn (string $employeeId, array $contracts, string $period, float $paidHours, bool $low = true): array => ['paid' => $paidHours, 'contract' => count($contracts), 'averageHoursPerWeek' => ($low === true ? 1.5 : 2.5), 'overrunPercent' => strlen($employeeId)]]),
+			awfReview: $this->recorder(AwfReviewService::class, ['yearToDate' => static fn (array $employee, array $current): array => ['paid' => $current['hours'], 'contract' => count($employee['contracts']), 'averageHoursPerWeek' => (($current['low'] ?? true) === true ? 1.5 : 2.5), 'overrunPercent' => strlen($employee['employeeId'])]]),
 			calendar: ($calendar === true ? $this->recorder(WorkingCalendarReader::class, ['nonWorkingDates' => ['dates' => ['2026-02-16'], 'source' => 'test']]) : null),
 		);
 
@@ -497,7 +497,8 @@ class PayrollRunGenerateGoldenTest extends TestCase {
 			'LeaveTransaction' => [
 				['id' => 'txn-1', 'employeeId' => 'emp-leave', 'transactionType' => 'sell', 'status' => 'settled', 'settlementPeriod' => '2026-02', 'settledAmount' => 200.00],
 				['id' => 'txn-2', 'employeeId' => 'emp-leave', 'transactionType' => 'buy', 'status' => 'settled', 'settlementPeriod' => '2026-02', 'settledAmount' => 50.00],
-				['id' => 'txn-3', 'employeeId' => 'emp-plain', 'transactionType' => 'sell', 'status' => 'approved', 'settlementPeriod' => '2026-02', 'settledAmount' => null],
+				['id' => 'txn-3', 'employeeId' => 'emp-plain', 'transactionType' => 'sell', 'status' => 'approved', 'settlementPeriod' => '2026-02', 'settledAmount' => 75.00],
+				['id' => 'txn-4', 'employeeId' => 'emp-leave', 'transactionType' => 'sell', 'status' => 'settled', 'settlementPeriod' => '2026-01', 'settledAmount' => 33.00],
 			],
 			'Loonbeslag' => [
 				['id' => 'lb-1', 'employeeId' => 'emp-beslag', 'creditor' => 'Creditor', 'dossierRef' => 'D-1', 'totalClaim' => 4200.00, 'orderedAmount' => 800.00, 'beslagvrijeVoet' => 2950.00, 'status' => 'actief', 'effectiveFrom' => '2026-01-01', 'effectiveTo' => null],

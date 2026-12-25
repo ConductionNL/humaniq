@@ -106,6 +106,7 @@
 					"field": "functiecode",
 					"order": "asc"
 				},
+				"defaultOrder": "functiecode",
 				"filters": [
 					"functiegroep",
 					"bron",

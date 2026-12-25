@@ -174,7 +174,7 @@ final class NlDgaChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function normInputs(array $o): ?array {
+	private static function normInputs(array $o): array|null {
 		$inputs = [
 			'dga' => (($o['isDga'] ?? false) === true),
 			'justified' => (trim((string)($o['gebruikelijkloonJustification'] ?? '')) !== ''),

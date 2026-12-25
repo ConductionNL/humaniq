@@ -102,53 +102,107 @@ final class NlOffboardingChecks implements CheckProvider, ProvidesTables {
 	 */
 	public static function tables(): array {
 		return [
-			'Offboarding' => [
-				'nl-offboarding-transitievergoeding' => [
-					'derive' => static fn (array $o): array => [
-						'reason' => (string)($o['reason'] ?? ''),
-						'status' => (string)($o['status'] ?? ''),
-						'bedragRecorded' => (is_numeric($o['transitievergoedingBedrag'] ?? null) === true && (float)$o['transitievergoedingBedrag'] >= 0.0),
-					],
-					'table' => self::satisfiedTable(
-						[['name' => 'reason', 'type' => 'string'], ['name' => 'status', 'type' => 'string'], ['name' => 'bedragRecorded', 'type' => 'boolean']],
-						[['id' => 'dismissal-settled-without-bedrag', 'inputEntries' => ['in ("opzegging-werkgever","einde-contract")', 'in ("eindafrekening_gereed","afgerond")', 'false'], 'outputEntries' => [false]]]
-					),
-				],
-				'nl-offboarding-verlofsaldo-uitbetaling' => [
-					'derive' => static fn (array $o, array $c): array => [
-						'afgerond' => ((string)($o['status'] ?? '') === 'afgerond'),
-						'uitbetaald' => (($o['verlofsaldoUitbetaald'] ?? false) === true),
-						'openBalanceHours' => self::openBalanceHours($o, $c),
-					],
-					'table' => self::satisfiedTable(
-						[['name' => 'afgerond', 'type' => 'boolean'], ['name' => 'uitbetaald', 'type' => 'boolean'], ['name' => 'openBalanceHours', 'type' => 'number']],
-						[['id' => 'closed-with-unpaid-balance', 'inputEntries' => ['true', 'false', '> 0'], 'outputEntries' => [false]]]
-					),
-				],
-				'nl-offboarding-getuigschrift' => [
-					'derive' => static fn (array $o): array => [
-						'afgerond' => ((string)($o['status'] ?? '') === 'afgerond'),
-						'getuigschriftVerstrekt' => (($o['getuigschriftVerstrekt'] ?? false) === true),
-					],
-					'table' => self::satisfiedTable(
-						[['name' => 'afgerond', 'type' => 'boolean'], ['name' => 'getuigschriftVerstrekt', 'type' => 'boolean']],
-						[['id' => 'closed-without-getuigschrift', 'inputEntries' => ['true', 'false'], 'outputEntries' => [false]]]
-					),
-				],
-				'nl-offboarding-einddatum-consistentie' => [
-					'derive' => static fn (array $o, array $c): array => self::einddatumInputs($o, $c),
-					'table' => self::satisfiedTable(
-						[['name' => 'afgerond', 'type' => 'boolean'], ['name' => 'employeeResolves', 'type' => 'boolean'], ['name' => 'endDateMatches', 'type' => 'boolean']],
-						[
-							['id' => 'closed-employee-missing', 'inputEntries' => ['true', 'false', '-'], 'outputEntries' => [false]],
-							['id' => 'closed-end-date-differs', 'inputEntries' => ['true', '-', 'false'], 'outputEntries' => [false]],
-						]
-					),
-				],
-			],
+			'Offboarding' => self::offboardingTables(),
 		];
-
 	}//end tables()
+
+	/**
+	 * The decision-table checks of the Offboarding schema.
+	 *
+	 * @return array<string, array{derive: callable, table: array<string, mixed>}>
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function offboardingTables(): array {
+		return [
+			'nl-offboarding-transitievergoeding' => self::ruleNlOffboardingTransitievergoeding(),
+			'nl-offboarding-verlofsaldo-uitbetaling' => self::ruleNlOffboardingVerlofsaldoUitbetaling(),
+			'nl-offboarding-getuigschrift' => self::ruleNlOffboardingGetuigschrift(),
+			'nl-offboarding-einddatum-consistentie' => self::ruleNlOffboardingEinddatumConsistentie(),
+		];
+	}//end offboardingTables()
+
+	/**
+	 * The derivation and decision table of rule nl-offboarding-transitievergoeding.
+	 *
+	 * @return array{derive: callable, table: array<string, mixed>}
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function ruleNlOffboardingTransitievergoeding(): array {
+		return [
+			'derive' => static fn (array $o): array => [
+				'reason' => (string)($o['reason'] ?? ''),
+				'status' => (string)($o['status'] ?? ''),
+				'bedragRecorded' => (is_numeric($o['transitievergoedingBedrag'] ?? null) === true && (float)$o['transitievergoedingBedrag'] >= 0.0),
+			],
+			'table' => self::satisfiedTable(
+				[['name' => 'reason', 'type' => 'string'], ['name' => 'status', 'type' => 'string'], ['name' => 'bedragRecorded', 'type' => 'boolean']],
+				[['id' => 'dismissal-settled-without-bedrag', 'inputEntries' => ['in ("opzegging-werkgever","einde-contract")', 'in ("eindafrekening_gereed","afgerond")', 'false'], 'outputEntries' => [false]]]
+			),
+		];
+	}//end ruleNlOffboardingTransitievergoeding()
+
+	/**
+	 * The derivation and decision table of rule nl-offboarding-verlofsaldo-uitbetaling.
+	 *
+	 * @return array{derive: callable, table: array<string, mixed>}
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function ruleNlOffboardingVerlofsaldoUitbetaling(): array {
+		return [
+			'derive' => static fn (array $o, array $c): array => [
+				'afgerond' => ((string)($o['status'] ?? '') === 'afgerond'),
+				'uitbetaald' => (($o['verlofsaldoUitbetaald'] ?? false) === true),
+				'openBalanceHours' => self::openBalanceHours($o, $c),
+			],
+			'table' => self::satisfiedTable(
+				[['name' => 'afgerond', 'type' => 'boolean'], ['name' => 'uitbetaald', 'type' => 'boolean'], ['name' => 'openBalanceHours', 'type' => 'number']],
+				[['id' => 'closed-with-unpaid-balance', 'inputEntries' => ['true', 'false', '> 0'], 'outputEntries' => [false]]]
+			),
+		];
+	}//end ruleNlOffboardingVerlofsaldoUitbetaling()
+
+	/**
+	 * The derivation and decision table of rule nl-offboarding-getuigschrift.
+	 *
+	 * @return array{derive: callable, table: array<string, mixed>}
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function ruleNlOffboardingGetuigschrift(): array {
+		return [
+			'derive' => static fn (array $o): array => [
+				'afgerond' => ((string)($o['status'] ?? '') === 'afgerond'),
+				'getuigschriftVerstrekt' => (($o['getuigschriftVerstrekt'] ?? false) === true),
+			],
+			'table' => self::satisfiedTable(
+				[['name' => 'afgerond', 'type' => 'boolean'], ['name' => 'getuigschriftVerstrekt', 'type' => 'boolean']],
+				[['id' => 'closed-without-getuigschrift', 'inputEntries' => ['true', 'false'], 'outputEntries' => [false]]]
+			),
+		];
+	}//end ruleNlOffboardingGetuigschrift()
+
+	/**
+	 * The derivation and decision table of rule nl-offboarding-einddatum-consistentie.
+	 *
+	 * @return array{derive: callable, table: array<string, mixed>}
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function ruleNlOffboardingEinddatumConsistentie(): array {
+		return [
+			'derive' => static fn (array $o, array $c): array => self::einddatumInputs($o, $c),
+			'table' => self::satisfiedTable(
+				[['name' => 'afgerond', 'type' => 'boolean'], ['name' => 'employeeResolves', 'type' => 'boolean'], ['name' => 'endDateMatches', 'type' => 'boolean']],
+				[
+					['id' => 'closed-employee-missing', 'inputEntries' => ['true', 'false', '-'], 'outputEntries' => [false]],
+					['id' => 'closed-end-date-differs', 'inputEntries' => ['true', '-', 'false'], 'outputEntries' => [false]],
+				]
+			),
+		];
+	}//end ruleNlOffboardingEinddatumConsistentie()
 
 	/**
 	 * {@inheritDoc}
@@ -210,18 +264,32 @@ final class NlOffboardingChecks implements CheckProvider, ProvidesTables {
 
 		$employeeId = (string)($o['employeeId'] ?? '');
 		$rows = self::relatedLeaveBalancesByEmployeeId($c)[$employeeId] ?? null;
-		if (is_array($rows) === false || empty($rows) === true) {
+		if (is_array($rows) === false || $rows === []) {
 			return true;
 		}
 
+		return self::openLeaveHours(rows: $rows) <= 0.0;
+	}//end verlofsaldoSatisfied()
+
+	/**
+	 * The open leave hours over the balance rows: per row entitled plus
+	 * extra-statutory minus used, at least zero.
+	 *
+	 * @param array<int|string, array<string, mixed>> $rows The LeaveBalance rows.
+	 *
+	 * @return float
+	 *
+	 * @spec openspec/specs/offboarding-wizard/spec.md
+	 */
+	private static function openLeaveHours(array $rows): float {
 		$openBalance = 0.0;
 		foreach ($rows as $row) {
 			$remaining = ((float)($row['entitledHours'] ?? 0)) + ((float)($row['bovenwettelijkHours'] ?? 0)) - ((float)($row['usedHours'] ?? 0));
 			$openBalance += max(0.0, $remaining);
 		}
 
-		return $openBalance <= 0.0;
-	}//end verlofsaldoSatisfied()
+		return $openBalance;
+	}//end openLeaveHours()
 
 	/**
 	 * True unless `status` is afgerond and `getuigschriftVerstrekt` is not

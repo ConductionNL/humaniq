@@ -28,6 +28,20 @@
     "docsUrl": "openspec/specs/absence-rate/spec.md"
   },
   {
+    "slug": "admin-settings",
+    "title": "Admin Settings",
+    "summary": "The humaniq admin page at /settings/admin/humaniq (board HuSettings): one CnAdminSettingsShell with a tab per part of the page, as every Conduction admin page (hydra admin-settings-tabs, ADR-004 Settings).",
+    "status": "stable",
+    "docsUrl": "openspec/specs/admin-settings/spec.md"
+  },
+  {
+    "slug": "api-contract",
+    "title": "API contract",
+    "summary": "How Humaniq's JSON API meets the NL API Design Rules that apply to every endpoint, whatever it does: each path carries the major version, each response says which version answered it, errors come back as RFC 9457 problem details, and the OpenAPI document that describes the API is published by the API itself.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/api-contract/spec.md"
+  },
+  {
     "slug": "app-identity",
     "title": "App Identity",
     "summary": "The app's Nextcloud identity.",
@@ -128,7 +142,7 @@
   {
     "slug": "first-time-setup",
     "title": "First Time Setup",
-    "summary": "An administrator who installs humaniq gets a short guided first run: a welcome, a choice to load example data or start empty, and a closing step.",
+    "summary": "An administrator who installs humaniq gets a short guided first run: a welcome, a choice to load example data or start empty, the administrations, working mode, language and templates it starts with (board humaniq/HuSetUp), and a closing recap with a health check.",
     "status": "stable",
     "docsUrl": "openspec/specs/first-time-setup/spec.md"
   },
@@ -378,11 +392,25 @@
     "docsUrl": "openspec/specs/payroll-mutation-reports/spec.md"
   },
   {
+    "slug": "payroll-reservation-payouts",
+    "title": "Payroll Reservation Payouts",
+    "summary": "Pay out what humaniq reserves on every payslip: the holiday allowance on the administration's schedule and on leaving, a thirteenth month where a rate applies, and the individual choice budget (IKB) by approved request, each taxed at the special rate for one-off payments (tabel bijzondere beloningen).",
+    "status": "stable",
+    "docsUrl": "openspec/specs/payroll-reservation-payouts/spec.md"
+  },
+  {
     "slug": "payroll-sepa-netpay-shillinq",
     "title": "Payroll SEPA Netpay Shillinq",
     "summary": "Pay the salaries an approved payroll run owes.",
     "status": "stable",
     "docsUrl": "openspec/specs/payroll-sepa-netpay-shillinq/spec.md"
+  },
+  {
+    "slug": "payroll-special-regimes",
+    "title": "Payroll Special Regimes",
+    "summary": "Pay people outside a normal employment: early-retirement (RVU) benefits as their own payslip, whether or not the person is still employed, and political office holders under their own regime without employee insurance, each computed from sourced table data or not at all.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/payroll-special-regimes/spec.md"
   },
   {
     "slug": "payslip-pdf-docudesk",

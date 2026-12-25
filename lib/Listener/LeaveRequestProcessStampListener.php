@@ -10,7 +10,11 @@
  * TimesheetProcessStampListener. On create the request starts as a draft with
  * empty process fields. On update the stored `submittedAt`, `approvedBy`,
  * `approvedAt` and `decisions` are restored against client input, and the
- * lifecycle edge in the write is stamped from the session user and the clock:
+ * lifecycle edge in the write is stamped from the session user and the clock.
+ * A create inside OpenRegister's historic-import scope keeps the state and
+ * process fields it carries (REQ-LVM-H01).
+ *
+ * Update edges:
  *
  * | edge                               | stamps                                                   |
  * |------------------------------------|----------------------------------------------------------|
@@ -49,6 +53,8 @@ namespace OCA\Humaniq\Listener;
 
 use OCA\Humaniq\Kernel\Contracts\LeaveCoverageWarningInterface;
 use OCA\Humaniq\Service\HoursRegisterGateway;
+use OCA\Humaniq\Support\HistoricImportScope;
+use OCA\Humaniq\Support\ProcessFieldRepairScope;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use OCP\IUserSession;
@@ -90,12 +96,16 @@ class LeaveRequestProcessStampListener implements IEventListener {
 	 * @param IUserSession                  $userSession The deciding user.
 	 * @param LoggerInterface               $logger      PSR logger.
 	 * @param LeaveCoverageWarningInterface $coverage    The coverage warning an approval accepts (REQ-LVM-S02).
+	 * @param HistoricImportScope           $historic    Whether OpenRegister runs a historic import (REQ-LVM-H01).
+	 * @param ProcessFieldRepairScope|null $repair     While a repair writes, the stamps are left alone (REQ-LVM-H02).
 	 */
 	public function __construct(
 		private readonly HoursRegisterGateway $gateway,
 		private readonly IUserSession $userSession,
 		private readonly LoggerInterface $logger,
 		private readonly LeaveCoverageWarningInterface $coverage,
+		private readonly HistoricImportScope $historic,
+		private readonly ?ProcessFieldRepairScope $repair = null,
 	) {
 	}//end __construct()
 
@@ -113,7 +123,8 @@ class LeaveRequestProcessStampListener implements IEventListener {
 	}//end handle()
 
 	/**
-	 * A new request starts as a draft with empty process fields.
+	 * A new request starts as a draft with empty process fields, unless a
+	 * historic import carries its own state (REQ-LVM-H01).
 	 *
 	 * @param \OCA\OpenRegister\Event\ObjectCreatingEvent $event The event.
 	 *
@@ -123,7 +134,7 @@ class LeaveRequestProcessStampListener implements IEventListener {
 	 */
 	private function stampCreating(\OCA\OpenRegister\Event\ObjectCreatingEvent $event): void {
 		$entity = $event->getObject();
-		if ($this->isLeaveRequest(entity: $entity) === false) {
+		if ($this->isLeaveRequest(entity: $entity) === false || $this->historic->isActive() === true) {
 			return;
 		}
 
@@ -146,7 +157,7 @@ class LeaveRequestProcessStampListener implements IEventListener {
 	 */
 	private function stampUpdating(\OCA\OpenRegister\Event\ObjectUpdatingEvent $event): void {
 		$entity = $event->getNewObject();
-		if ($this->isLeaveRequest(entity: $entity) === false) {
+		if ($this->isLeaveRequest(entity: $entity) === false || $this->repair?->isActive() === true) {
 			return;
 		}
 
@@ -162,8 +173,48 @@ class LeaveRequestProcessStampListener implements IEventListener {
 			return;
 		}
 
-		$event->setModifiedData($this->stampUpdate(incoming: ($entity->getObject() ?? []), stored: $stored));
+		$event->setModifiedData($this->updatedProcessFields(incoming: ($entity->getObject() ?? []), stored: $stored));
 	}//end stampUpdating()
+
+	/**
+	 * The process fields after an update: a historic import moves the state
+	 * but keeps the stored fields, so no approver, time or decision is invented
+	 * for the acting user; any other write is stamped.
+	 *
+	 * @param array<string, mixed> $incoming The written request.
+	 * @param array<string, mixed> $stored   The request as stored.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/leave-management/spec.md
+	 */
+	private function updatedProcessFields(array $incoming, array $stored): array {
+		if ($this->historic->isActive() === true) {
+			return $this->storedProcessFields(stored: $stored);
+		}
+
+		return $this->stampUpdate(incoming: $incoming, stored: $stored);
+	}//end updatedProcessFields()
+
+	/**
+	 * The process fields as stored; decisions is always a list.
+	 *
+	 * @param array<string, mixed> $stored The request as stored.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function storedProcessFields(array $stored): array {
+		$modified = [];
+		foreach (self::PROCESS_FIELDS as $field) {
+			$modified[$field] = ($stored[$field] ?? null);
+		}
+
+		if (is_array($modified['decisions']) === false) {
+			$modified['decisions'] = [];
+		}
+
+		return $modified;
+	}//end storedProcessFields()
 
 	/**
 	 * The process fields as they must be stored after this write.
@@ -176,14 +227,7 @@ class LeaveRequestProcessStampListener implements IEventListener {
 	 * @spec openspec/specs/leave-management/spec.md
 	 */
 	public function stampUpdate(array $incoming, array $stored): array {
-		$modified = [];
-		foreach (self::PROCESS_FIELDS as $field) {
-			$modified[$field] = ($stored[$field] ?? null);
-		}
-
-		if (is_array($modified['decisions']) === false) {
-			$modified['decisions'] = [];
-		}
+		$modified = $this->storedProcessFields(stored: $stored);
 
 		$edge = $this->stampEdge(incoming: $incoming, stored: $stored);
 		$decision = ($edge['decision'] ?? null);

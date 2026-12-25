@@ -42,6 +42,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @uses   \OCA\Humaniq\Service\TimesheetAggregationService
  * @uses   \OCA\Humaniq\Support\KeepsReadableRows
  * @uses \OCA\Humaniq\Service\EntryKind
+ * @uses   \OCA\Humaniq\Service\ManagerChainWalk
  */
 class MigrateHoursBackfillGoldenTest extends TestCase {
 

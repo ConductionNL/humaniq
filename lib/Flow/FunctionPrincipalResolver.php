@@ -105,21 +105,7 @@ class FunctionPrincipalResolver implements IPrincipalResolver {
 		}
 
 		try {
-			$today = (new DateTimeImmutable())->setTimestamp($this->timeFactory->getTime())->format('Y-m-d');
-			$uids  = [];
-			foreach ($this->functionIds(name: $name) as $functionId) {
-				$contracts = $this->store->findFiltered(schema: 'EmploymentContract', filters: ['normfunctieId' => $functionId]);
-				foreach ($contracts as $contract) {
-					if ($this->runsOn(contract: $contract, today: $today) === false) {
-						continue;
-					}
-
-					$uid = $this->holderOf(contract: $contract);
-					if ($uid !== '') {
-						$uids[$uid] = true;
-					}
-				}
-			}
+			$uids = $this->holdersOf(name: $name);
 		} catch (Throwable $e) {
 			$this->logger->warning('humaniq: function principal ' . $name . ' not resolved: ' . $e->getMessage());
 			return [];
@@ -132,6 +118,50 @@ class FunctionPrincipalResolver implements IPrincipalResolver {
 	}//end resolve()
 
 	/**
+	 * The user ids holding a running contract on a function, as keys.
+	 *
+	 * @param string $name The function's object id, code or name.
+	 *
+	 * @return array<int|string, bool> The user ids as keys.
+	 */
+	private function holdersOf(string $name): array {
+		$today = (new DateTimeImmutable())->setTimestamp($this->timeFactory->getTime())->format('Y-m-d');
+		$uids  = [];
+		foreach ($this->functionIds(name: $name) as $functionId) {
+			$contracts = $this->store->findFiltered(schema: 'EmploymentContract', filters: ['normfunctieId' => $functionId]);
+			foreach ($this->runningHolders(contracts: $contracts, today: $today) as $uid) {
+				$uids[$uid] = true;
+			}
+		}
+
+		return $uids;
+	}//end holdersOf()
+
+	/**
+	 * The holders of the contracts that run on a day.
+	 *
+	 * @param iterable<array<string, mixed>> $contracts The contracts.
+	 * @param string                         $today     The day, `Y-m-d`.
+	 *
+	 * @return array<int, string> The non-empty holder user ids.
+	 */
+	private function runningHolders(iterable $contracts, string $today): array {
+		$holders = [];
+		foreach ($contracts as $contract) {
+			if ($this->runsOn(contract: $contract, today: $today) === false) {
+				continue;
+			}
+
+			$uid = $this->holderOf(contract: $contract);
+			if ($uid !== '') {
+				$holders[] = $uid;
+			}
+		}
+
+		return $holders;
+	}//end runningHolders()
+
+	/**
 	 * The ids of the functions a name, code or id points at.
 	 *
 	 * @param string $name The function's object id, code or name.
@@ -142,22 +172,32 @@ class FunctionPrincipalResolver implements IPrincipalResolver {
 		$ids = [];
 		foreach ($this->store->loadAll(schema: 'Normfunctie') as $function) {
 			$functionId = trim((string) ($function['id'] ?? ''));
-			if ($functionId === '') {
-				continue;
-			}
-
-			$code  = trim((string) ($function['functiecode'] ?? ''));
-			$label = trim((string) ($function['naam'] ?? ''));
-			if ($functionId === $name
-				|| ($code !== '' && strcasecmp($code, $name) === 0)
-				|| ($label !== '' && strcasecmp($label, $name) === 0)
-			) {
+			if ($functionId !== '' && ($functionId === $name || $this->codeOrLabelIs(function: $function, name: $name) === true)) {
 				$ids[$functionId] = true;
 			}
 		}
 
 		return array_map('strval', array_keys($ids));
 	}//end functionIds()
+
+	/**
+	 * Whether the function code or label equals the name, ignoring case.
+	 *
+	 * @param array<string, mixed> $function The Normfunctie row.
+	 * @param string               $name     The name to match.
+	 *
+	 * @return bool
+	 */
+	private function codeOrLabelIs(array $function, string $name): bool {
+		foreach (['functiecode', 'naam'] as $field) {
+			$value = trim((string) ($function[$field] ?? ''));
+			if ($value !== '' && strcasecmp($value, $name) === 0) {
+				return true;
+			}
+		}
+
+		return false;
+	}//end codeOrLabelIs()
 
 	/**
 	 * Whether a contract runs on the given day: started, and not yet ended.

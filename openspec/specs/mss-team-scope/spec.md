@@ -133,6 +133,7 @@ denormalization rationale in `x-notes`.
 - **THEN** the manager is `pieter`
 
 #### Scenario: Nobody else manages a unit up to the root
+@e2e exclude covered by tests/Unit/Service/OrgResolutionServiceTest.php::testNoOtherManagerUpToTheRootResolvesNothing (phpunit): Sanne managing Consultancy and its parentless parent Directie resolves no manager, so uniqueOrNull gives the null stamp
 
 - **GIVEN** Sanne manages Consultancy and its parent Directie, and Directie has no parent
 - **WHEN** Sanne's manager is resolved
@@ -214,11 +215,13 @@ denormalization rationale in `x-notes`.
 `src/manifest.json` SHALL gain three index pages that copy their global approval page's config and add the fixed base filter `{ "managerUserId": "@me" }` (the `MijnUren` base-filter mechanism, composing with the approval pages' `defaultFilters: { "status": "submitted" }` and user-facing `filters`): `TeamUrengoedkeuring` (`/timesheets/team-approval`, Timesheet, mirroring `TimesheetApproval`'s columns/filters/sort), `TeamDeclaratiegoedkeuring` (`/expenses/team-approval`, Expense, mirroring `ExpenseApproval`) and `TeamVerlofgoedkeuring` (`/leave-requests/team-approval`, LeaveRequest, mirroring `LeaveApproval`). Menu placement per ADR-001 Rule 2: one child per existing group (`TimesheetsGroup` / `ExpensesGroup` / `VerlofVerzuimGroup`), each directly after the global approval entry, icon `AccountCheckOutline`, labels `Team-urengoedkeuring` / `Team-declaratiegoedkeuring` / `Team-verlofgoedkeuring`. NO new top-level menu entry and no "Manager portaal". The global approval pages stay byte-identical.
 
 #### Scenario: Team queue shows only my team's submitted records
+@e2e exclude covered by tests/Unit/Manifest/TeamApprovalScopeTest.php::testTheTeamQueueListsOnlyMyTeamsSubmittedTimesheets (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a logged-in `admin` and the seeded records (three submitted seeds stamped `managerUserId: "admin"`)
 - **WHEN** `TeamUrengoedkeuring` renders
 - **THEN** only submitted timesheets stamped `managerUserId: "admin"` are listed (the base `@me` filter resolves to the current user at fetch time)
 
 #### Scenario: Manifest stays valid
+@e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0
 
@@ -236,6 +239,7 @@ On the existing `Dashboard` page (adjusted in place, not duplicated): `dash-appr
 `lib/Standards/rules/labour.json` SHALL gain `nl-mss-manager-consistency`: `domain: labour`, `jurisdiction: NL`, `framework: hr-org-core` (the EXISTING org-integrity slug from org-chart-basic — no new framework, no `SCHEMA.md` edit), `severity: recommended` (a stale stamp degrades list scoping only — it breaks no statutory duty, so it must not trip the `humaniq-rule-compliance-enforcement` mandatory exit gate), `machineCheckable: true`, control-style `source` (administration-integrity control, no `sourceUrl`). The statement: a Timesheet/Expense/LeaveRequest record's `managerUserId` SHOULD equal the `nextcloudUserId` of the manager of the record's employee's active OrgAssignment unit. `RuleCatalogue::VERSION` SHALL bump (checked fresh at HEAD: `2026-07.9` → `2026-07.10`, per SCHEMA.md's "bump on any change" rule).
 
 #### Scenario: Corpus stays loadable and versioned
+@e2e exclude covered by tests/Unit/Standards/CorpusRulesEnforcedTest.php::testTheNamedRulesAreLoadedAndEnforced (mss-team-scope row) (phpunit): the corpus loads with its version, and each rule this capability added is declared, machine-checkable and enforced by a registered check
 - **WHEN** `occ humaniq:rules:audit` runs after the corpus edit
 - **THEN** the RuleCatalogue loads without error, reports the current version, and reports `nl-mss-manager-consistency` as enforced (a CheckProvider predicate exists)
 

@@ -15,6 +15,7 @@ SHALL list the requests the caller decided with each request's timeline.
 Rows: `dm-approvals-dashboard` (humaniq matrix).
 
 #### Scenario: A manager clears the week's requests
+@e2e exclude covered by tests/Unit/Service/ApprovalsInboxServiceTest.php::testAManagerSeesAllSixWaitingRequestsOldestFirst (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 - **GIVEN** a manager with two leave requests, three timesheets and one expense claim waiting
 - **WHEN** they open `MijnGoedkeuringen`
 - **THEN** all six are listed oldest first, and approving one there applies the same
@@ -39,6 +40,8 @@ Rows: `td-manager-deputy` (humaniq matrix), tender
 https://www.tenderned.nl/aankondigingen/overzicht/415705.
 
 #### Scenario: A deputy covers the summer holiday
+@e2e exclude covered by tests/Unit/Service/ApprovalsInboxServiceTest.php::testADeputySeesTheManagersRequestsOnlyDuringThePeriod (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
+@e2e exclude covered by tests/Unit/Service/ApprovalsInboxServiceTest.php::testADeputySeesTheManagersRequestsOnlyDuringThePeriod and tests/Unit/Notification/ManagerOrDeputyRecipientResolverTest.php::testTheActiveDeputyIsNotifiedAndTheExpiredOneIsNot (phpunit): the deputy is notified and sees the requests during the period, and not after it
 - **GIVEN** a manager who records a colleague as deputy from 14 July to 1 August
 - **WHEN** an employee of the team submits leave on 20 July
 - **THEN** the deputy is notified and sees the request in their inbox, and on 2 August the

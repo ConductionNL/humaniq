@@ -37,6 +37,14 @@ if (is_dir(__DIR__ . '/../vendor/nextcloud/ocp/OCP') === true) {
 	$autoloader->addPsr4('NCU\\', __DIR__ . '/../vendor/nextcloud/ocp/NCU/');
 }
 
+// Namespaced pass-through shadows of PHP functions lib/ calls unqualified
+// (tests/Support/FunctionShadow.php), so a test can reach the arm where a
+// file read, a glob or a class_exists answers the other way. Defined before
+// any lib code runs; every call reaches the real function unless a test
+// registered an override.
+require_once __DIR__ . '/Support/FunctionShadow.php';
+\OCA\Humaniq\Tests\Support\FunctionShadow::loadShadows();
+
 // Integriq's connection status event, for the reporter's tests. Integriq is
 // optional and absent here; the stub mirrors its constructor and loads only
 // when the real class is not already loaded. The check must not autoload:
@@ -223,6 +231,12 @@ if (class_exists('OCA\\OpenRegister\\Service\\Flow\\Timer\\WorkingCalendarServic
 	require __DIR__ . '/stubs/OpenRegisterWorkingCalendarStub.php';
 }
 
+// OpenRegisterAppImport builds openregister's AppImport for importApp()
+// (openregister#16550); the stub declares its constructor shape.
+if (class_exists('OCA\\OpenRegister\\Kernel\\Contracts\\Value\\AppImport') === false) {
+	require __DIR__ . '/stubs/OpenRegisterAppImportStub.php';
+}
+
 // HumaniqWorkingPatternProvider implements openregister's working-pattern
 // provider interface (working-calendar-admin REQ-WCA-006).
 if (interface_exists('OCA\\OpenRegister\\Service\\Flow\\Timer\\WorkingPatternProviderInterface') === false) {
@@ -256,6 +270,12 @@ if (class_exists('OCA\\OpenRegister\\Db\\SchemaMapper') === false) {
 // included, because the lookup calls it by name.
 if (interface_exists('OCA\\OpenRegister\\Contract\\RegisterSlugResolverInterface') === false) {
 	require __DIR__ . '/stubs/OpenRegisterSlugResolverStub.php';
+}
+
+// Same rule for HistoricImportScope: it asks OpenRegister's read-only
+// LifecycleStatesQueryInterface (openregister#16508) behind interface_exists().
+if (interface_exists('OCA\\OpenRegister\\Kernel\\Contracts\\Core\\LifecycleStatesQueryInterface') === false) {
+	require __DIR__ . '/stubs/OpenRegisterLifecycleStatesQueryStub.php';
 }
 
 // Same rule, one layer below: when that contract is NOT published (an

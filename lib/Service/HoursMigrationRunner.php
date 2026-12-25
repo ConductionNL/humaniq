@@ -35,6 +35,7 @@ namespace OCA\Humaniq\Service;
 
 use OCP\BackgroundJob\IJobList;
 use OCP\IGroupManager;
+use OCP\IUser;
 use OCP\IUserSession;
 use Psr\Log\LoggerInterface;
 
@@ -83,22 +84,7 @@ class HoursMigrationRunner {
 			return $pass();
 		}
 
-		$actingUser = null;
-		try {
-			$adminGroup = $this->groupManager->get('admin');
-			if ($adminGroup !== null) {
-				$admins = $adminGroup->getUsers();
-				if (count($admins) > 0) {
-					$actingUser = reset($admins);
-				}
-			}
-		} catch (\Throwable $e) {
-			$this->logger->warning(
-				'humaniq: hours-process migration could not resolve an acting admin user',
-				['exception' => $e->getMessage()]
-			);
-		}
-
+		$actingUser = $this->actingAdmin();
 		if ($actingUser === null) {
 			return $pass();
 		}
@@ -110,6 +96,30 @@ class HoursMigrationRunner {
 			$this->userSession->setUser(null);
 		}
 	}//end runAsActingUser()
+
+	/**
+	 * The first member of the admin group, to act as when no user is logged
+	 * in; null when there is none or the group cannot be read.
+	 *
+	 * @return IUser|null
+	 *
+	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/mijn-hr-self-service/spec.md#REQ-MHS-002:-Timesheet,-Expense,-LeaveRequest-and-Payslip-SHALL-carry-an-optional-denormalized-userId
+	 */
+	private function actingAdmin(): IUser|null {
+		try {
+			$adminGroup = $this->groupManager->get('admin');
+			$admins = ($adminGroup === null ? [] : $adminGroup->getUsers());
+		} catch (\Throwable $e) {
+			$this->logger->warning(
+				'humaniq: hours-process migration could not resolve an acting admin user',
+				['exception' => $e->getMessage()]
+			);
+			return null;
+		}
+
+		$first = reset($admins);
+		return ($first === false ? null : $first);
+	}//end actingAdmin()
 
 	/**
 	 * Whether a failed pass should defer to the background completion job.

@@ -89,6 +89,7 @@ class OpenRegisterGuardContractTest extends TestCase {
 			'OCA\Humaniq\Service\OfferApplicationRepository',
 			'OCA\Humaniq\Service\PayrollAuditVerificationService',
 			'OCA\Humaniq\Service\PayrollGLPostService',
+			'OCA\Humaniq\Service\PayrollGLPostRecords',
 			'OCA\Humaniq\Service\PayrollMutationService',
 			'OCA\Humaniq\Service\PayrollNetPayService',
 			'OCA\Humaniq\Service\WageTaxRemittanceService',

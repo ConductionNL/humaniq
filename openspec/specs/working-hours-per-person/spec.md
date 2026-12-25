@@ -123,7 +123,7 @@ humaniq SHALL read the first and SHALL NOT hold any of the four.
 - **THEN** it reads openregister's working calendar, and makes no call to humaniq
 
 #### Scenario: The split holds in the register
-@e2e tests/e2e/spec-coverage/working-hours-per-person.spec.ts
+@e2e exclude covered by tests/Unit/Settings/WorkingHoursSplitTest.php::testTheSplitHoldsInTheRegister (phpunit; tests/e2e/spec-coverage/working-hours-per-person.spec.ts also asserts the live register publishes no calendar schema): asserted from the declaration, no browser needed
 - **WHEN** humaniq's register fragments are read
 - **THEN** they carry a working pattern and non-working times for people, and no
   organisation-level calendar, freeze period or week-numbering setting

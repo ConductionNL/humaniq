@@ -42,7 +42,7 @@ trait ResolvesAgendaWindow {
 	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-001
 	 */
-	private function window(?string $from, ?string $to): ?array {
+	private function window(string|null $from, string|null $to): array|null {
 		try {
 			$start = new DateTimeImmutable(substr(trim((string)$from), 0, 10));
 			$end = new DateTimeImmutable(substr(trim((string)$to), 0, 10));

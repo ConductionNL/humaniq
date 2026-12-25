@@ -48,7 +48,7 @@ final class SickPayFloor {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	public function inputs(array $payslip, ?array $parameters): ?array {
+	public function inputs(array $payslip, array|null $parameters): array|null {
 		if (trim((string)($payslip['sickLeaveCaseId'] ?? '')) === '' || $parameters === null) {
 			return null;
 		}

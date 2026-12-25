@@ -325,24 +325,12 @@ class CostAllocationService {
 	 * @return array<string, list<array<string, mixed>>>
 	 */
 	private function approvedHours(string $period, array $allocations): array {
-		$employees = [];
-		foreach ($allocations as $allocation) {
-			if (($allocation['basis'] ?? '') === 'hours') {
-				$employees[(string)($allocation['employeeId'] ?? '')] = true;
-			}
-		}
-
+		$employees = self::hoursBasedEmployees($allocations);
 		if ($employees === []) {
 			return [];
 		}
 
-		$timesheets = [];
-		foreach ($this->gateway->findFiltered('Timesheet', ['period' => $period, 'status' => 'approved']) as $timesheet) {
-			if (isset($employees[(string)($timesheet['employeeId'] ?? '')]) === true) {
-				$timesheets[(string)($timesheet['id'] ?? '')] = true;
-			}
-		}
-
+		$timesheets = $this->approvedTimesheetIds(period: $period, employees: $employees);
 		$byEmployee = [];
 		foreach ($this->gateway->loadAll('TimeEntry') as $entry) {
 			if (isset($timesheets[(string)($entry['timesheetId'] ?? '')]) === true) {
@@ -352,6 +340,43 @@ class CostAllocationService {
 
 		return $byEmployee;
 	}//end approvedHours()
+
+	/**
+	 * The employees whose allocation is hours-based, as a set.
+	 *
+	 * @param array<int, array<string, mixed>> $allocations The CostAllocation rows.
+	 *
+	 * @return array<string, true>
+	 */
+	private static function hoursBasedEmployees(array $allocations): array {
+		$employees = [];
+		foreach ($allocations as $allocation) {
+			if (($allocation['basis'] ?? '') === 'hours') {
+				$employees[(string)($allocation['employeeId'] ?? '')] = true;
+			}
+		}
+
+		return $employees;
+	}//end hoursBasedEmployees()
+
+	/**
+	 * The ids of the period's approved timesheets of those employees, as a set.
+	 *
+	 * @param string              $period    The period.
+	 * @param array<string, true> $employees The employees, as a set.
+	 *
+	 * @return array<string, true>
+	 */
+	private function approvedTimesheetIds(string $period, array $employees): array {
+		$timesheets = [];
+		foreach ($this->gateway->findFiltered('Timesheet', ['period' => $period, 'status' => 'approved']) as $timesheet) {
+			if (isset($employees[(string)($timesheet['employeeId'] ?? '')]) === true) {
+				$timesheets[(string)($timesheet['id'] ?? '')] = true;
+			}
+		}
+
+		return $timesheets;
+	}//end approvedTimesheetIds()
 
 	/**
 	 * The employee's allocation covering any day of the period, or null.

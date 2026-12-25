@@ -27,6 +27,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use DOMDocument;
+use OCA\Humaniq\Lifecycle\LoonaangifteMessageGuard;
 use OCA\Humaniq\Payroll\CalculationInput;
 use OCA\Humaniq\Payroll\CalculationLevies;
 use OCA\Humaniq\Payroll\CalculationWage;
@@ -236,6 +237,11 @@ class LoonaangifteMessageServiceTest extends TestCase {
 		self::assertSame('run-not-approved', $filing['messageFindings'][0]['kind']);
 		self::assertStringContainsString('goedgekeurd', $filing['messageFindings'][0]['problem']);
 		self::assertSame('', (string)($filing['messageXml'] ?? ''));
+
+		// Making the filing ready is then refused with that reason.
+		$ready = (new LoonaangifteMessageGuard())->check($filing, 'klaarzetten', 'payroll-1');
+		self::assertFalse($ready->isAllowed());
+		self::assertStringContainsString('goedgekeurd', (string)$ready->getMessage());
 	}//end testADraftRunIsNotFiled()
 
 	/**

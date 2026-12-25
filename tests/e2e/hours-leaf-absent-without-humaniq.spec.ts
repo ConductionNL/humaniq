@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -58,7 +58,8 @@ function idOf(row: Record<string, unknown> | undefined): string {
 }
 
 /**
- * Open a case and wait until the page has drawn its cards and gone quiet.
+ * Open a case and wait until the page has drawn its cards. Never networkidle:
+ * Nextcloud keeps polling, so it never settles (ADR-074 rule 4).
  *
  * @param page The page.
  * @param id The case uuid.
@@ -66,7 +67,6 @@ function idOf(row: Record<string, unknown> | undefined): string {
 async function openCase(page: Page, id: string): Promise<void> {
 	await page.goto(`/index.php/apps/dossiq/cases/${id}`, { waitUntil: "domcontentloaded" });
 	await expect(page.getByText("Case number").first(), "the case page draws its cards").toBeVisible({ timeout: 30_000 });
-	await page.waitForLoadState("networkidle");
 }
 
 test.describe.configure({ mode: "serial" });

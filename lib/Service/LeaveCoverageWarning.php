@@ -158,7 +158,7 @@ class LeaveCoverageWarning implements LeaveCoverageWarningInterface {
 	 *
 	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S02
 	 */
-	private function orgUnitOf(string $employeeId, DateTimeImmutable $onDate): ?string {
+	private function orgUnitOf(string $employeeId, DateTimeImmutable $onDate): string|null {
 		if ($employeeId === '') {
 			return null;
 		}
