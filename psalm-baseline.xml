@@ -570,6 +570,11 @@
       <code><![CDATA[public function name(): string {]]></code>
     </MissingOverrideAttribute>
   </file>
+  <file src="lib/Payroll/TaxTables.php">
+    <TaintedSSRF>
+      <code><![CDATA[file_get_contents($path)]]></code>
+    </TaintedSSRF>
+  </file>
   <file src="lib/Repair/EnsureRoleGroups.php">
     <MissingOverrideAttribute>
       <code><![CDATA[public function getName(): string {]]></code>
