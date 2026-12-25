@@ -233,7 +233,6 @@ Rows: `plt-template-store` (humaniq matrix). Board: `humaniq/HuSetUp`, step Sjab
 - **WHEN** the wizard reads the setup status again
 - **THEN** the step reads done and the wizard does not reopen over the app
 
-@e2e exclude covered by tests/Unit/Service/Setup/SetupTemplatesTest.php::testSkippingIsRecordedAsAnAnswer and tests/Unit/Controller/SetupControllerTest.php::testStatusReportsTheTemplatesStepDoneOnceAnswered (phpunit): an endpoint or service rule asserted without a browser
 
 ### Requirement: The page carries the setup status for an administrator (REQ-FTS-012)
 

@@ -709,6 +709,22 @@ class RuleAuditService implements RuleAuditServiceInterface {
 			];
 		}
 
+		return [
+			'caosById' => CaoRegistry::availableCaos(),
+			'employeesById' => $employeesById,
+			'caoByEmployeeId' => $this->caoByEmployeeId(),
+		];
+
+	}//end buildCaoContext()
+
+	/**
+	 * Each employee's active-contract CAO id (last-loaded contract wins).
+	 *
+	 * @return array<string, string>
+	 *
+	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-004
+	 */
+	private function caoByEmployeeId(): array {
 		$caoByEmployeeId = [];
 		foreach ($this->loadAll('EmploymentContract') as $contract) {
 			$employeeId = trim((string)($contract['employeeId'] ?? ''));
@@ -720,13 +736,9 @@ class RuleAuditService implements RuleAuditServiceInterface {
 			$caoByEmployeeId[$employeeId] = $caoId;
 		}
 
-		return [
-			'caosById' => CaoRegistry::availableCaos(),
-			'employeesById' => $employeesById,
-			'caoByEmployeeId' => $caoByEmployeeId,
-		];
+		return $caoByEmployeeId;
 
-	}//end buildCaoContext()
+	}//end caoByEmployeeId()
 
 	/**
 	 * Build the SalaryBand-by-id index consumed by

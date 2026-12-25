@@ -135,20 +135,33 @@ class JurisdictionPackController extends Controller {
 			return new JSONResponse(['error' => 'Pack-upload mislukt.'], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 
-		return new JSONResponse(
-			[
-				'packId' => $stored['packId'],
-				'jurisdiction' => $stored['jurisdiction'],
-				'taxYear' => $stored['taxYear'],
-				'packVersion' => $stored['packVersion'],
-				'engineVersion' => $stored['packId'] . '@' . $stored['packVersion'],
-				'overridesBundled' => $stored['overridesBundled'],
-				'provenance' => $stored['provenance'],
-				'tables' => $stored['tables'],
-			]
-		);
-
+		return new JSONResponse(self::storedSummary(stored: $stored));
 	}//end upload()
+
+	/**
+	 * The answer for a stored pack: its identity, provenance and tables.
+	 *
+	 * @param array<string, mixed> $stored The stored pack record.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/jurisdiction-packs/spec.md#REQ-JP-005
+	 * @spec openspec/specs/jurisdiction-packs/spec.md#REQ-JP-006
+	 * @spec openspec/specs/payroll-pack-and-table-updates/spec.md#REQ-PKU-001
+	 */
+	private static function storedSummary(array $stored): array {
+		return [
+			'packId' => $stored['packId'],
+			'jurisdiction' => $stored['jurisdiction'],
+			'taxYear' => $stored['taxYear'],
+			'packVersion' => $stored['packVersion'],
+			'engineVersion' => $stored['packId'] . '@' . $stored['packVersion'],
+			'overridesBundled' => $stored['overridesBundled'],
+			'provenance' => $stored['provenance'],
+			'tables' => $stored['tables'],
+		];
+	}//end storedSummary()
+
 
 	/**
 	 * Whether the upload carries a pack document.

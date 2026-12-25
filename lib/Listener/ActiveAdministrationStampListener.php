@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/create-stamps-active-administration/specs/multi-administratie/spec.md#requirement-a-created-record-lands-in-the-active-administratie-req-multi-021
+ * @spec openspec/specs/multi-administratie/spec.md#requirement-a-created-record-lands-in-the-active-administratie-req-multi-021
  */
 
 declare(strict_types=1);
@@ -43,7 +43,7 @@ use Psr\Container\ContainerInterface;
  *
  * @template-implements IEventListener<Event>
  *
- * @spec openspec/changes/create-stamps-active-administration/specs/multi-administratie/spec.md#requirement-a-created-record-lands-in-the-active-administratie-req-multi-021
+ * @spec openspec/specs/multi-administratie/spec.md#requirement-a-created-record-lands-in-the-active-administratie-req-multi-021
  */
 class ActiveAdministrationStampListener implements IEventListener {
 
@@ -68,7 +68,7 @@ class ActiveAdministrationStampListener implements IEventListener {
 	 * @param IUserSession          $userSession     The creating user.
 	 * @param ContainerInterface    $container       OpenRegister's mappers.
 	 *
-	 * @spec openspec/changes/create-stamps-active-administration/specs/multi-administratie/spec.md#requirement-a-created-record-lands-in-the-active-administratie-req-multi-021
+	 * @spec openspec/specs/multi-administratie/spec.md#requirement-a-created-record-lands-in-the-active-administratie-req-multi-021
 	 */
 	public function __construct(
 		private readonly AdministrationService $administrations,
@@ -86,7 +86,7 @@ class ActiveAdministrationStampListener implements IEventListener {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/create-stamps-active-administration/specs/multi-administratie/spec.md#requirement-a-created-record-lands-in-the-active-administratie-req-multi-021
+	 * @spec openspec/specs/multi-administratie/spec.md#requirement-a-created-record-lands-in-the-active-administratie-req-multi-021
 	 */
 	#[Override]
 	public function handle(Event $event): void {

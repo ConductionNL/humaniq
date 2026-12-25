@@ -220,30 +220,51 @@ class PageController extends Controller {
 			return new JSONResponse(data: ['error' => 'Not authenticated'], statusCode: Http::STATUS_UNAUTHORIZED);
 		}
 
-		$manifestPath = __DIR__ . '/../../src/manifest.effective.json';
-		if (is_readable($manifestPath) === false) {
-			return new JSONResponse(
-				data: ['error' => 'Effective manifest missing from this build'],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
+		$read = $this->readEffectiveManifest();
+		if ($read['error'] !== null) {
+			return new JSONResponse(data: ['error' => $read['error']], statusCode: Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 
-		$manifestJson = file_get_contents($manifestPath);
+		return $this->cacheableManifest(manifest: $read['manifest'], manifestJson: $read['json']);
+	}//end manifest()
+
+	/**
+	 * Read and decode the generated effective manifest of this build.
+	 *
+	 * @return array{error: ?string, json: string, manifest: array<mixed>} The blob and its decoded form, or the reason it cannot be served.
+	 *
+	 * @spec exclude framework glue — serves the generated effective manifest blob
+	 */
+	private function readEffectiveManifest(): array {
+		$manifestPath = __DIR__ . '/../../src/manifest.effective.json';
+		$manifestJson = false;
+		if (is_readable($manifestPath) === true) {
+			$manifestJson = file_get_contents($manifestPath);
+		}
+
 		if ($manifestJson === false) {
-			return new JSONResponse(
-				data: ['error' => 'Effective manifest missing from this build'],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
+			return ['error' => 'Effective manifest missing from this build', 'json' => '', 'manifest' => []];
 		}
 
 		$manifest = json_decode($manifestJson, associative: true);
 		if (is_array($manifest) === false) {
-			return new JSONResponse(
-				data: ['error' => 'Effective manifest is not valid JSON'],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
+			return ['error' => 'Effective manifest is not valid JSON', 'json' => '', 'manifest' => []];
 		}
 
+		return ['error' => null, 'json' => $manifestJson, 'manifest' => $manifest];
+	}//end readEffectiveManifest()
+
+	/**
+	 * The manifest response with its content ETag and private cache header.
+	 *
+	 * @param array<mixed> $manifest     The decoded manifest.
+	 * @param string       $manifestJson The blob as read, hashed for the ETag.
+	 *
+	 * @return JSONResponse
+	 *
+	 * @spec exclude framework glue — serves the generated effective manifest blob
+	 */
+	private function cacheableManifest(array $manifest, string $manifestJson): JSONResponse {
 		$response = new JSONResponse($manifest);
 
 		// The blob only changes when the app is rebuilt, so hash its CONTENT
@@ -261,6 +282,6 @@ class PageController extends Controller {
 		$response->addHeader('Cache-Control', 'private, max-age=3600, must-revalidate');
 
 		return $response;
-	}//end manifest()
+	}//end cacheableManifest()
 
 }//end class
