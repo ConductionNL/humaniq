@@ -120,17 +120,14 @@ class EmployeeHistoryController extends Controller {
 	 * @spec openspec/specs/employee-history/spec.md#REQ-EHI-003
 	 */
 	private function employmentsOn(string $employeeId, DateTimeImmutable $day): array {
-		$result = $this->history->activeEmploymentsOn(
-			employeeId: $employeeId,
-			contracts: $this->readable(schema: 'EmploymentContract', employeeId: $employeeId),
-			date: $day,
-			fullTimeHoursWeek: AbsenceRateService::DEFAULT_FULL_TIME_HOURS_PER_WEEK
-		);
+		$contracts = $this->readable(schema: 'EmploymentContract', employeeId: $employeeId);
+		$norm      = AbsenceRateService::DEFAULT_FULL_TIME_HOURS_PER_WEEK;
+		$result    = $this->history->activeEmploymentsOn(employeeId: $employeeId, contracts: $contracts, date: $day, fullTimeHoursWeek: $norm);
 
 		return array_merge(
 			$result,
 			[
-				'fullTimeHoursPerWeek' => AbsenceRateService::DEFAULT_FULL_TIME_HOURS_PER_WEEK,
+				'fullTimeHoursPerWeek' => $norm,
 				'normSource' => 'AbsenceRateService::DEFAULT_FULL_TIME_HOURS_PER_WEEK',
 				'leaveBalances' => $this->balancesOfYear(employeeId: $employeeId, year: (int)$day->format('Y')),
 			]
