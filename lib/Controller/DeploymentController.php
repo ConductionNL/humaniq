@@ -101,14 +101,9 @@ class DeploymentController extends Controller {
 			return new JSONResponse(['message' => 'schoolYear must be YYYY-YYYY'], Http::STATUS_BAD_REQUEST);
 		}
 
-		return new JSONResponse(
-			[
-				'orgUnitId'  => $id,
-				'name'       => ($unit['name'] ?? null),
-				'schoolYear' => $year,
-				'teachers'   => $this->teachersOf(orgUnitId: $id, schoolYear: $year),
-			]
-		);
+		$teachers = $this->teachersOf(orgUnitId: $id, schoolYear: $year);
+
+		return new JSONResponse(['orgUnitId' => $id, 'name' => ($unit['name'] ?? null), 'schoolYear' => $year, 'teachers' => $teachers]);
 	}//end orgUnit()
 
 	/**
