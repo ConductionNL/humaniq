@@ -252,19 +252,9 @@ class LoonbeslagController extends Controller {
 			return new JSONResponse(['error' => 'Alleen HR en beheerders mogen loonbeslagen wijzigen.'], Http::STATUS_FORBIDDEN);
 		}
 
-		$loonbeslagId = trim((string)$loonbeslagId);
-		if ($loonbeslagId === '') {
-			return new JSONResponse(['error' => 'loonbeslagId is verplicht.'], Http::STATUS_BAD_REQUEST);
-		}
-
-		$loonbeslag = $this->resolveOrNotFound($loonbeslagId);
+		$loonbeslag = $this->steppable(loonbeslagId: trim((string)$loonbeslagId), step: $step);
 		if ($loonbeslag instanceof JSONResponse) {
 			return $loonbeslag;
-		}
-
-		$refusal = self::stepRefusal(status: (string)($loonbeslag['status'] ?? ''), step: $step);
-		if ($refusal !== null) {
-			return $refusal;
 		}
 
 		$stamp = $step['stamp'];
@@ -277,6 +267,29 @@ class LoonbeslagController extends Controller {
 			]
 		);
 	}//end transition()
+
+	/**
+	 * The loonbeslag a transition step may write, or the 400/404 answer that refuses it.
+	 *
+	 * @param string               $loonbeslagId The trimmed loonbeslag id.
+	 * @param array<string, mixed> $step         The transition step.
+	 *
+	 * @return array<string, mixed>|JSONResponse
+	 *
+	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-006
+	 */
+	private function steppable(string $loonbeslagId, array $step): array|JSONResponse {
+		if ($loonbeslagId === '') {
+			return new JSONResponse(['error' => 'loonbeslagId is verplicht.'], Http::STATUS_BAD_REQUEST);
+		}
+
+		$loonbeslag = $this->resolveOrNotFound($loonbeslagId);
+		if ($loonbeslag instanceof JSONResponse) {
+			return $loonbeslag;
+		}
+
+		return self::stepRefusal(status: (string)($loonbeslag['status'] ?? ''), step: $step) ?? $loonbeslag;
+	}//end steppable()
 
 	/**
 	 * Whether the caller may take HR actions: a member of the `humaniq-hr`
