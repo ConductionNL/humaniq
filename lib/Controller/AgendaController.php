@@ -251,19 +251,17 @@ class AgendaController extends Controller {
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-008
 	 */
 	private function availabilityBody(array $query): array {
-		['window' => $window, 'orgUnitId' => $orgUnitId, 'scope' => $scope, 'codes' => $codes] = $query;
-
 		return [
-			'from' => $window[0]->format('Y-m-d'),
-			'to' => $window[1]->format('Y-m-d'),
-			'orgUnitId' => ($orgUnitId === '' ? null : $orgUnitId),
-			'competences' => $codes,
+			'from' => $query['window'][0]->format('Y-m-d'),
+			'to' => $query['window'][1]->format('Y-m-d'),
+			'orgUnitId' => ($query['orgUnitId'] === '' ? null : $query['orgUnitId']),
+			'competences' => $query['codes'],
 			'employees' => $this->availability->availability(
-				employeeIds: $scope['ids'],
-				from: $window[0],
-				to: $window[1],
-				sources: $this->visibleSourcesIn(scope: $scope, window: $window),
-				requiredCompetences: $codes
+				employeeIds: $query['scope']['ids'],
+				from: $query['window'][0],
+				to: $query['window'][1],
+				sources: $this->visibleSourcesIn(scope: $query['scope'], window: $query['window']),
+				requiredCompetences: $query['codes']
 			),
 		];
 	}//end availabilityBody()

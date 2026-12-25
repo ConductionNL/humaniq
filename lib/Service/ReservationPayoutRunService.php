@@ -333,7 +333,7 @@ class ReservationPayoutRunService {
 		$written = 0;
 		foreach ($paid as $slip) {
 			foreach ($slip['fold']['lines'] as $line) {
-				$row = $this->payoutRow(inputs: $inputs, slip: $slip, line: $line);
+				$row = $this->payoutRow(inputs: $inputs, entry: ['slip' => $slip, 'line' => $line]);
 				$key = ReservationPeriods::payoutKey(row: $row);
 				$this->save(payload: $row, schema: 'ReservationPayout', uuid: ($inputs['ownPayouts'][$key] ?? null));
 				unset($stale[$key]);
@@ -355,14 +355,14 @@ class ReservationPayoutRunService {
 	/**
 	 * One ReservationPayout row: a fold line stamped with its payslip, run and period.
 	 *
-	 * @param array<string, mixed> $inputs The run inputs.
-	 * @param array<string, mixed> $slip   The paid slip.
-	 * @param array<string, mixed> $line   One fold line.
+	 * @param array<string, mixed>                                            $inputs The run inputs.
+	 * @param array{slip: array<string, mixed>, line: array<string, mixed>} $entry  The paid slip and one fold line.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function payoutRow(array $inputs, array $slip, array $line): array {
-		return array_merge($line, [
+	private function payoutRow(array $inputs, array $entry): array {
+		$slip = $entry['slip'];
+		return array_merge($entry['line'], [
 			'employeeId' => $slip['employeeId'],
 			'userId' => ($slip['userId'] ?? null),
 			'administrationId' => (string)$inputs['administrationId'],
