@@ -631,22 +631,21 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 			return $this->batched($this->outcome($runId, 'failed', $refusal), $batch);
 		}
 
-		return $this->adoptStalePaymentRun(stalePending: $stalePending, adopted: $adopted, runId: $runId, runNumber: $runNumber);
+		return $this->adoptStalePaymentRun(stalePending: $stalePending, adoption: ['paymentRun' => $adopted, 'runId' => $runId, 'runNumber' => $runNumber]);
 	}//end recoverStalePending()
 
 	/**
 	 * Mark a stale pending batch as created against the shillinq PaymentRun already holding its run number.
 	 *
 	 * @param array<string, mixed> $stalePending The stale pending batch.
-	 * @param array<string, mixed> $adopted The existing shillinq PaymentRun.
-	 * @param string $runId The PayrollRun id.
-	 * @param string $runNumber The run number shared with shillinq.
+	 * @param array{paymentRun: array<string, mixed>, runId: string, runNumber: string} $adoption The existing shillinq PaymentRun, the PayrollRun id and the run number shared with shillinq.
 	 *
 	 * @return array<string, mixed> The paid-out outcome.
 	 *
 	 * @spec openspec/changes/payroll-sepa-netpay-shillinq/specs/payroll-sepa-netpay-shillinq/spec.md#REQ-PNP-004
 	 */
-	private function adoptStalePaymentRun(array $stalePending, array $adopted, string $runId, string $runNumber): array {
+	private function adoptStalePaymentRun(array $stalePending, array $adoption): array {
+		['paymentRun' => $adopted, 'runId' => $runId, 'runNumber' => $runNumber] = $adoption;
 		$paymentRunId = $this->idOf($adopted);
 		$batch = $this->saveBatch($stalePending, ['status' => 'created', 'shillinqPaymentRunRef' => $paymentRunId, 'runNumber' => $runNumber, 'createdAt' => gmdate('Y-m-d\TH:i:s\Z'), 'errorMessage' => null]);
 		$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'configured', message: 'Shillinq holds payment run ' . $runNumber . '.');

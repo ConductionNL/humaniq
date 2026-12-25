@@ -1067,7 +1067,7 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	 */
 	private static function dePayslip(): array {
 		return array_merge(self::nlSafePayslip(), [
-			...self::payslipHead('DE', 'EUR', [4200.00, 336.00, 160.0, 2700.00, 390.60]),
+			...self::payslipHead(['DE', 'EUR'], [4200.00, 336.00, 160.0, 2700.00, 390.60]),
 			'lohnsteuer' => 620.00,
 			'solzApplicable' => true,
 			'solidaritaetszuschlag' => 34.10,
@@ -1087,7 +1087,7 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	 */
 	private static function frPayslip(): array {
 		return array_merge(self::nlSafePayslip(), [
-			...self::payslipHead('FR', 'EUR', [2600.00, 208.00, 151.67, 2028.00, 0.00]),
+			...self::payslipHead(['FR', 'EUR'], [2600.00, 208.00, 151.67, 2028.00, 0.00]),
 			'cotisations' => 572.00,
 			'pasRate' => 5.0,
 			'netImposable' => 2080.00,
@@ -1123,7 +1123,7 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	 */
 	private static function usPayslip(): array {
 		return array_merge(self::nlSafePayslip(), [
-			...self::payslipHead('US', 'USD', [6000.00, 480.00, 173.33, 4400.00, 300.00]),
+			...self::payslipHead(['US', 'USD'], [6000.00, 480.00, 173.33, 4400.00, 300.00]),
 			...self::usWithholding(6000.00, 900.00),
 			...self::germanTaxAbsent(),
 			...self::germanSocialRates(5000.00),
@@ -1136,13 +1136,13 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	/**
 	 * The head every sample payslip shares: employee, period, jurisdiction, currency and the pay amounts.
 	 *
-	 * @param string            $jurisdiction The country code (DE, FR, US); also names the employee EMP-<code>-0001.
-	 * @param string            $currency     The payslip currency.
-	 * @param array<int, float> $pay          Gross pay, holiday pay reserved, hours worked, net pay and pension contribution.
+	 * @param array{0: string, 1: string} $locale The country code (DE, FR, US), which also names the employee EMP-<code>-0001, and the payslip currency.
+	 * @param array<int, float>          $pay    Gross pay, holiday pay reserved, hours worked, net pay and pension contribution.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private static function payslipHead(string $jurisdiction, string $currency, array $pay): array {
+	private static function payslipHead(array $locale, array $pay): array {
+		[$jurisdiction, $currency] = $locale;
 		return [
 			'employeeId' => 'EMP-' . $jurisdiction . '-0001',
 			'period' => '2026-01',

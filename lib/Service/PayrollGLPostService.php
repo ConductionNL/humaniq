@@ -552,7 +552,7 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 			return (string)($adopted['id'] ?? $adopted['@self']['id'] ?? '');
 		}
 
-		$payload = $this->journalPayload(run: $run, lines: $lines, journalNumber: $journalNumber);
+		$payload = $this->journalPayload(run: $run, entry: ['lines' => $lines, 'journalNumber' => $journalNumber]);
 
 		$created = $this->objectService()->saveObject(
 			object: $payload,
@@ -567,21 +567,20 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 	/**
 	 * The draft JournalEntry payload of a run's GL posting.
 	 *
-	 * @param array<string, mixed>       $run           The PayrollRun object.
-	 * @param list<array<string, mixed>> $lines         The journal lines.
-	 * @param string                     $journalNumber The run's idempotency key.
+	 * @param array<string, mixed>                                            $run   The PayrollRun object.
+	 * @param array{lines: list<array<string, mixed>>, journalNumber: string} $entry The journal lines and the run's idempotency key.
 	 *
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-003
 	 */
-	private function journalPayload(array $run, array $lines, string $journalNumber): array {
+	private function journalPayload(array $run, array $entry): array {
 		$period = trim((string)($run['period'] ?? ''));
 		return [
-			'journalNumber' => $journalNumber,
+			'journalNumber' => $entry['journalNumber'],
 			'entryDate' => $this->periodEndDate($period),
 			'description' => sprintf('Loonjournaalpost %s — humaniq loonrun %s', $period, (string)($run['id'] ?? $run['@self']['id'] ?? '')),
-			'lines' => $lines,
+			'lines' => $entry['lines'],
 			'journalType' => 'manual',
 			// The sub-ledger this journal comes from: shillinq's payroll
 			// control-account role admits only humaniq's postings (humaniq#549).
