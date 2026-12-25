@@ -464,11 +464,7 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 			return $this->buildFailure($refusal);
 		}
 
-		$grossCents = $totals->cents('totalGross');
-		$chargesCents = $totals->cents('totalEmployerCharges');
-		$loonheffingCents = $totals->cents('totalLoonheffing');
-		$netCents = $totals->cents('totalNet');
-		$reimbursementCents = $totals->cents('totalReimbursements');
+		[$grossCents, $chargesCents, $loonheffingCents, $netCents, $reimbursementCents] = $totals->centsInOrder();
 
 		// payroll-expenses-and-allowances D6: reimbursements raise net with no
 		// wage cost behind them, so they carry their own debit line.
@@ -556,8 +552,32 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 			return (string)($adopted['id'] ?? $adopted['@self']['id'] ?? '');
 		}
 
+		$payload = $this->journalPayload(run: $run, lines: $lines, journalNumber: $journalNumber);
+
+		$created = $this->objectService()->saveObject(
+			object: $payload,
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::SHILLINQ_REGISTER, schema: self::SHILLINQ_SCHEMA)),
+			_rbac: false,
+			_multitenancy: false
+		);
+
+		return (string)($this->toArray($created)['id'] ?? $this->toArray($created)['@self']['id'] ?? '');
+	}//end createOrAdoptJournalEntry()
+
+	/**
+	 * The draft JournalEntry payload of a run's GL posting.
+	 *
+	 * @param array<string, mixed>       $run           The PayrollRun object.
+	 * @param list<array<string, mixed>> $lines         The journal lines.
+	 * @param string                     $journalNumber The run's idempotency key.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-003
+	 */
+	private function journalPayload(array $run, array $lines, string $journalNumber): array {
 		$period = trim((string)($run['period'] ?? ''));
-		$payload = [
+		return [
 			'journalNumber' => $journalNumber,
 			'entryDate' => $this->periodEndDate($period),
 			'description' => sprintf('Loonjournaalpost %s — humaniq loonrun %s', $period, (string)($run['id'] ?? $run['@self']['id'] ?? '')),
@@ -570,16 +590,7 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 			'administrationId' => trim((string)($run['administrationId'] ?? '')),
 			'state' => 'draft',
 		];
-
-		$created = $this->objectService()->saveObject(
-			object: $payload,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::SHILLINQ_REGISTER, schema: self::SHILLINQ_SCHEMA)),
-			_rbac: false,
-			_multitenancy: false
-		);
-
-		return (string)($this->toArray($created)['id'] ?? $this->toArray($created)['@self']['id'] ?? '');
-	}//end createOrAdoptJournalEntry()
+	}//end journalPayload()
 
 
 	/**
