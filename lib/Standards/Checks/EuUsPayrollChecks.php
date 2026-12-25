@@ -1067,15 +1067,7 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	 */
 	private static function dePayslip(): array {
 		return array_merge(self::nlSafePayslip(), [
-			'employeeId' => 'EMP-DE-0001',
-			'period' => '2026-01',
-			'jurisdiction' => 'DE',
-			'currency' => 'EUR',
-			'grossPay' => 4200.00,
-			'vakantiegeldReserved' => 336.00,
-			'hoursWorked' => 160.0,
-			'nettoPay' => 2700.00,
-			'pensionContribution' => 390.60,
+			...self::payslipHead('DE', 'EUR', [4200.00, 336.00, 160.0, 2700.00, 390.60]),
 			'lohnsteuer' => 620.00,
 			'solzApplicable' => true,
 			'solidaritaetszuschlag' => 34.10,
@@ -1085,10 +1077,7 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 			// US/FR neutral fields so the sample is self-consistent if audited cross-context.
 			...self::usWithholding(4200.00, 0.00),
 			...self::frenchContributionsAbsent(),
-			'netImposable' => 4200.00,
-			'netAPayer' => 2700.00,
-			'montantNetSocial' => 3500.00,
-			'conventionCollective' => 'n/a',
+			...self::frenchNetFigures([4200.00, 2700.00, 3500.00]),
 		]);
 
 	}//end dePayslip()
@@ -1098,15 +1087,7 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	 */
 	private static function frPayslip(): array {
 		return array_merge(self::nlSafePayslip(), [
-			'employeeId' => 'EMP-FR-0001',
-			'period' => '2026-01',
-			'jurisdiction' => 'FR',
-			'currency' => 'EUR',
-			'grossPay' => 2600.00,
-			'vakantiegeldReserved' => 208.00,
-			'hoursWorked' => 151.67,
-			'nettoPay' => 2028.00,
-			'pensionContribution' => 0.00,
+			...self::payslipHead('FR', 'EUR', [2600.00, 208.00, 151.67, 2028.00, 0.00]),
 			'cotisations' => 572.00,
 			'pasRate' => 5.0,
 			'netImposable' => 2080.00,
@@ -1115,38 +1096,83 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 			'netAPayer' => 1924.00,
 			'montantNetSocial' => 2080.00,
 			'conventionCollective' => 'Syntec',
-			...self::germanTaxAbsent(),
-			...self::germanSocialRates(2600.00),
-			...self::usWithholding(2600.00, 0.00),
+			...self::germanAndUsNeutral(2600.00),
 		]);
 
 	}//end frPayslip()
+
+	/**
+	 * The German and US fields a French sample payslip carries so it stays self-consistent: no German tax, the
+	 * German social rates on the gross pay, and no US federal withholding.
+	 *
+	 * @param float $gross The gross pay.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function germanAndUsNeutral(float $gross): array {
+		return [
+			...self::germanTaxAbsent(),
+			...self::germanSocialRates($gross),
+			...self::usWithholding($gross, 0.00),
+		];
+
+	}//end germanAndUsNeutral()
 
 	/**
 	 * @return array<string, mixed>
 	 */
 	private static function usPayslip(): array {
 		return array_merge(self::nlSafePayslip(), [
-			'employeeId' => 'EMP-US-0001',
-			'period' => '2026-01',
-			'jurisdiction' => 'US',
-			'currency' => 'USD',
-			'grossPay' => 6000.00,
-			'vakantiegeldReserved' => 480.00,
-			'hoursWorked' => 173.33,
-			'nettoPay' => 4400.00,
-			'pensionContribution' => 300.00,
+			...self::payslipHead('US', 'USD', [6000.00, 480.00, 173.33, 4400.00, 300.00]),
 			...self::usWithholding(6000.00, 900.00),
 			...self::germanTaxAbsent(),
 			...self::germanSocialRates(5000.00),
 			...self::frenchContributionsAbsent(),
-			'netImposable' => 6000.00,
-			'netAPayer' => 4400.00,
-			'montantNetSocial' => 5000.00,
-			'conventionCollective' => 'n/a',
+			...self::frenchNetFigures([6000.00, 4400.00, 5000.00]),
 		]);
 
 	}//end usPayslip()
+
+	/**
+	 * The head every sample payslip shares: employee, period, jurisdiction, currency and the pay amounts.
+	 *
+	 * @param string            $jurisdiction The country code (DE, FR, US); also names the employee EMP-<code>-0001.
+	 * @param string            $currency     The payslip currency.
+	 * @param array<int, float> $pay          Gross pay, holiday pay reserved, hours worked, net pay and pension contribution.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function payslipHead(string $jurisdiction, string $currency, array $pay): array {
+		return [
+			'employeeId' => 'EMP-' . $jurisdiction . '-0001',
+			'period' => '2026-01',
+			'jurisdiction' => $jurisdiction,
+			'currency' => $currency,
+			'grossPay' => $pay[0],
+			'vakantiegeldReserved' => $pay[1],
+			'hoursWorked' => $pay[2],
+			'nettoPay' => $pay[3],
+			'pensionContribution' => $pay[4],
+		];
+
+	}//end payslipHead()
+
+	/**
+	 * The French net figures a non-French sample payslip carries so it stays self-consistent, without a collective agreement.
+	 *
+	 * @param array<int, float> $net Net taxable pay, net paid and net social amount.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function frenchNetFigures(array $net): array {
+		return [
+			'netImposable' => $net[0],
+			'netAPayer' => $net[1],
+			'montantNetSocial' => $net[2],
+			'conventionCollective' => 'n/a',
+		];
+
+	}//end frenchNetFigures()
 
 	/**
 	 * @return array<string, mixed>
