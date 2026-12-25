@@ -121,25 +121,24 @@ export async function turnOn(env, http, url) {
 		return 'unavailable'
 	}
 
-	return askAndSubscribe(env, http, url, publicKey)
+	return askAndSubscribe(env, { http, url, publicKey })
 }
 
 /**
  * Ask for notification permission, and subscribe this device when it is granted.
  *
  * @param {object} env The navigator and window.
- * @param {object} http An axios-like client with post.
- * @param {function(string): string} url Builds an instance URL from a path (generateUrl).
- * @param {string} publicKey The server's VAPID public key.
+ * @param {{http: object, url: function(string): string, publicKey: string}} server An axios-like client with post,
+ *        the instance URL builder (generateUrl) and the server's VAPID public key.
  * @return {Promise<string>} `on`, or `blocked` or `off` when permission was not granted.
  */
-async function askAndSubscribe(env, http, url, publicKey) {
+async function askAndSubscribe(env, server) {
 	const refused = await refusedPermission(env)
 	if (refused !== null) {
 		return refused
 	}
 
-	await subscribeDevice(env, http, url, publicKey)
+	await subscribeDevice(env, server)
 
 	return 'on'
 }
@@ -179,12 +178,11 @@ async function vapidPublicKey(http, url) {
  * Subscribe this browser to push and hand the subscription to the server.
  *
  * @param {object} env The navigator and window.
- * @param {object} http An axios-like client with post.
- * @param {function(string): string} url Builds an instance URL from a path (generateUrl).
- * @param {string} publicKey The server's VAPID public key.
+ * @param {{http: object, url: function(string): string, publicKey: string}} server An axios-like client with post,
+ *        the instance URL builder (generateUrl) and the server's VAPID public key.
  * @return {Promise<void>}
  */
-async function subscribeDevice(env, http, url, publicKey) {
+async function subscribeDevice(env, { http, url, publicKey }) {
 	const registration = await env.nav.serviceWorker.ready
 	const subscription = await registration.pushManager.subscribe({
 		userVisibleOnly: true,

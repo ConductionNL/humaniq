@@ -56,28 +56,32 @@ trait ResolvesPayrollPayees {
 	 * @return array{0: array<string, array<string, mixed>>, 1: array<string, array<string, mixed>>, 2: array<string, array<string, mixed>>}
 	 */
 	private function indexEmployees(array $employees): array {
-		$byId = [];
-		$bySlug = [];
-		$byNumber = [];
+		return [
+			$this->indexBy(employees: $employees, key: fn (array $row): string => $this->idOf($row)),
+			$this->indexBy(employees: $employees, key: fn (array $row): string => $this->slugOf($row)),
+			$this->indexBy(employees: $employees, key: fn (array $row): string => trim((string)($row['employeeNumber'] ?? ''))),
+		];
+	}//end indexEmployees()
+
+	/**
+	 * Index rows by the key a callback reads, skipping a row whose key is empty.
+	 *
+	 * @param array<int, array<string, mixed>>       $employees The normalised Employee rows.
+	 * @param callable(array<string, mixed>): string $key       Reads a row's key.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function indexBy(array $employees, callable $key): array {
+		$index = [];
 		foreach ($employees as $employee) {
-			$id = $this->idOf($employee);
-			if ($id !== '') {
-				$byId[$id] = $employee;
-			}
-
-			$slug = $this->slugOf($employee);
-			if ($slug !== '') {
-				$bySlug[$slug] = $employee;
-			}
-
-			$number = trim((string)($employee['employeeNumber'] ?? ''));
-			if ($number !== '') {
-				$byNumber[$number] = $employee;
+			$value = $key($employee);
+			if ($value !== '') {
+				$index[$value] = $employee;
 			}
 		}
 
-		return [$byId, $bySlug, $byNumber];
-	}//end indexEmployees()
+		return $index;
+	}//end indexBy()
 
 	/**
 	 * The slug of a row (entity or array), read from `@self.slug`.

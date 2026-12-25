@@ -46,6 +46,7 @@ namespace OCA\Humaniq\Repair;
 
 use OCA\Humaniq\Kernel\Contracts\AssetDialectMigrationServiceInterface;
 use OCA\Humaniq\Kernel\Contracts\OpenRegisterAvailabilityInterface;
+use OCA\Humaniq\Service\AssetDialectMigrationService;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
 use Psr\Log\LoggerInterface;
@@ -107,34 +108,13 @@ class MigrateAssetDialect implements IRepairStep {
 		}
 
 		foreach ($report as $schema => $stat) {
-			$this->reportSchema(output: $output, schema: (string) $schema, stat: $stat);
+			$lines = AssetDialectMigrationService::reportLines($stat);
+			$output->info($schema . ': ' . $lines['counts']);
+			foreach ($lines['skips'] as $skip) {
+				$output->info('  ' . $skip);
+			}
 		}
 
 	}//end run()
-
-	/**
-	 * Report one schema's migration counts and its skip reasons.
-	 *
-	 * @param IOutput $output The output interface for progress reporting.
-	 * @param string $schema The schema slug.
-	 * @param array<string, mixed> $stat The schema's migration statistics.
-	 *
-	 * @return void
-	 */
-	private function reportSchema(IOutput $output, string $schema, array $stat): void {
-		$output->info(sprintf(
-			'%s: inspected=%d rewritten=%d alreadyCurrent=%d skipped=%d',
-			$schema,
-			$stat['inspected'],
-			$stat['rewritten'],
-			$stat['alreadyCurrent'],
-			$stat['skipped']
-		));
-
-		foreach ($stat['skipReasons'] as $skip) {
-			$output->info(sprintf('  skipped %s: %s', $skip['id'], $skip['reason']));
-		}
-
-	}//end reportSchema()
 
 }//end class
