@@ -104,9 +104,7 @@ final class TaxTables {
 			throw new RuntimeException('TaxTables: ongeldige tabel-id "' . $id . '".');
 		}
 
-		// The id is checked against [a-zA-Z0-9_-] above, so the path stays inside the tables directory.
-		/** @psalm-taint-escape ssrf */
-		$path = self::tablesDir() . '/' . $id . '.json';
+		$path = self::tablePath(id: $id);
 		if (file_exists($path) === false) {
 			return self::loadUploaded(id: $id, path: $path);
 		}
@@ -116,6 +114,22 @@ final class TaxTables {
 
 		return self::fromDocument($decoded, $path);
 	}//end load()
+
+	/**
+	 * The shipped table file for a validated id.
+	 *
+	 * The caller checks the id against [a-zA-Z0-9_-], so the path stays inside the
+	 * tables directory; the escape tells psalm the id cannot steer the read.
+	 *
+	 * @param string $id The validated table id.
+	 *
+	 * @return string
+	 *
+	 * @psalm-taint-escape ssrf
+	 */
+	private static function tablePath(string $id): string {
+		return self::tablesDir() . '/' . $id . '.json';
+	}//end tablePath()
 
 	/**
 	 * The active uploaded tables for an id that has no shipped table file.
