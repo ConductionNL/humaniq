@@ -64,29 +64,9 @@ class LeaveCostService implements LeaveCostServiceInterface {
 	 * @spec openspec/specs/leave-hours-from-pattern/spec.md#REQ-LHP-003
 	 */
 	public function costOf(array $request): array {
-		$employeeId = (string)($request['employeeId'] ?? '');
-		$start = substr((string)($request['startDate'] ?? ''), 0, 10);
-		$end = substr((string)($request['endDate'] ?? $start), 0, 10);
-		$startYear = (int)substr($start, 0, 4);
-		$endYear = max($startYear, (int)substr($end, 0, 4));
-
-		$dates = null;
-		if ($startYear > 0) {
-			$dates = $this->calendar->nonWorkingDates(new DateTimeImmutable($start), new DateTimeImmutable($end))['dates'];
-		}
-
-		$workingTime   = $this->workingTimeOf(employeeId: $employeeId, nonWorkingDates: $dates);
-		$contractHours = $this->contractHoursByYear(employeeId: $employeeId, leaveType: (string)($request['leaveType'] ?? ''));
-
-		// The balance projection's own rule, referenced as a callable as
-		// LeaveAllocationCalculator does, so both answer the same per day.
-		$requestHours = [LeaveHoursCalculator::class, 'requestHours'];
-		$resolved     = [];
-		for ($year = $startYear; $startYear > 0 && $year <= $endYear; $year++) {
-			$resolved[$year] = $requestHours($request, ($contractHours[$year] ?? null), $year, $workingTime);
-		}
-
-		$tally = $this->tallied(resolvedByYear: $resolved);
+		$dates    = $this->nonWorkingDatesOf(request: $request);
+		$resolved = $this->resolvedByYear(request: $request, nonWorkingDates: $dates);
+		$tally    = $this->tallied(resolvedByYear: $resolved);
 
 		return [
 			'requestId' => (string)($request['id'] ?? ''),
@@ -97,6 +77,66 @@ class LeaveCostService implements LeaveCostServiceInterface {
 			'days' => $tally['days'],
 		];
 	}//end costOf()
+
+	/**
+	 * The request's first and last day and their years; the last year is never before the first.
+	 *
+	 * @param array<string, mixed> $request The LeaveRequest.
+	 *
+	 * @return array{0: string, 1: string, 2: int, 3: int} Start date, end date, start year (0 without a start), end year.
+	 */
+	private function spanOf(array $request): array {
+		$start     = substr((string)($request['startDate'] ?? ''), 0, 10);
+		$end       = substr((string)($request['endDate'] ?? $start), 0, 10);
+		$startYear = (int)substr($start, 0, 4);
+
+		return [$start, $end, $startYear, max($startYear, (int)substr($end, 0, 4))];
+	}//end spanOf()
+
+	/**
+	 * The organisation's non-working dates over the request, or null when the request has no start.
+	 *
+	 * @param array<string, mixed> $request The LeaveRequest.
+	 *
+	 * @return array<int, string>|null
+	 *
+	 * @spec openspec/specs/leave-hours-from-pattern/spec.md#REQ-LHP-003
+	 */
+	private function nonWorkingDatesOf(array $request): ?array {
+		[$start, $end, $startYear] = $this->spanOf(request: $request);
+		if ($startYear <= 0) {
+			return null;
+		}
+
+		return $this->calendar->nonWorkingDates(new DateTimeImmutable($start), new DateTimeImmutable($end))['dates'];
+	}//end nonWorkingDatesOf()
+
+	/**
+	 * The request's hours per year, by the balance projection's own rule.
+	 *
+	 * @param array<string, mixed>    $request         The LeaveRequest.
+	 * @param array<int, string>|null $nonWorkingDates The non-working dates over the request, null when not read.
+	 *
+	 * @return array<int, array{hours: float|int, basis: string, days: array<int, array<string, mixed>>}> The resolved hours, by year.
+	 *
+	 * @spec openspec/specs/leave-hours-from-pattern/spec.md#REQ-LHP-003
+	 */
+	private function resolvedByYear(array $request, ?array $nonWorkingDates): array {
+		$employeeId    = (string)($request['employeeId'] ?? '');
+		[, , $startYear, $endYear] = $this->spanOf(request: $request);
+		$workingTime   = $this->workingTimeOf(employeeId: $employeeId, nonWorkingDates: $nonWorkingDates);
+		$contractHours = $this->contractHoursByYear(employeeId: $employeeId, leaveType: (string)($request['leaveType'] ?? ''));
+
+		// The balance projection's own rule, referenced as a callable as
+		// LeaveAllocationCalculator does, so both answer the same per day.
+		$requestHours = [LeaveHoursCalculator::class, 'requestHours'];
+		$resolved     = [];
+		for ($year = $startYear; $startYear > 0 && $year <= $endYear; $year++) {
+			$resolved[$year] = $requestHours($request, ($contractHours[$year] ?? null), $year, $workingTime);
+		}
+
+		return $resolved;
+	}//end resolvedByYear()
 
 	/**
 	 * The employee's patterns and non-working times, read in that order, with the calendar's dates.

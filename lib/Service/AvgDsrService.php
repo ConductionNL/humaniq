@@ -288,19 +288,41 @@ class AvgDsrService implements AvgDsrServiceInterface {
 	public function eraseSubject(string $employeeId, string $dsrRequestId): array {
 		$dsrRequest = $this->requestStore->load($dsrRequestId);
 		if ($dsrRequest === null) {
-			return [
-				'status' => 'refused',
-				'message' => 'DsrRequest niet gevonden.',
-			];
+			return $this->refusal('DsrRequest niet gevonden.');
 		}
 
 		if ($this->hasRecordedPreview($dsrRequest) === false) {
-			return [
-				'status' => 'refused',
-				'message' => 'Geen geregistreerd voorbeeld gevonden voor dit verzoek — voer eerst een voorbeeldverwijdering uit.',
-			];
+			return $this->refusal('Geen geregistreerd voorbeeld gevonden voor dit verzoek — voer eerst een voorbeeldverwijdering uit.');
 		}
 
+		return $this->eraseAndRecord($dsrRequest, $employeeId);
+
+	}//end eraseSubject()
+
+	/**
+	 * A controlled refusal: the precondition is unmet and nothing is written.
+	 *
+	 * @param string $message The reason shown to the caller.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function refusal(string $message): array {
+		return [
+			'status' => 'refused',
+			'message' => $message,
+		];
+
+	}//end refusal()
+
+	/**
+	 * Erase the subject through the guarded service and record the outcome on the request.
+	 *
+	 * @param array<string, mixed> $dsrRequest The DsrRequest whose preview already ran.
+	 * @param string               $employeeId The Employee id.
+	 *
+	 * @return array<string, mixed> {status, erased, retained, failed}
+	 */
+	private function eraseAndRecord(array $dsrRequest, string $employeeId): array {
 		$subject = $this->resolveSubject($employeeId);
 		$summary = $this->guardedService()->erase(new ErasureRequest(subjectId: $subject, eraseMode: self::ERASE_MODE_PSEUDONYMISE, dryRun: false));
 
@@ -317,7 +339,7 @@ class AvgDsrService implements AvgDsrServiceInterface {
 			'failed' => $failed,
 		];
 
-	}//end eraseSubject()
+	}//end eraseAndRecord()
 
 	/**
 	 * Whether a `DsrRequest` has a recorded preview -- `in_behandeling` and a

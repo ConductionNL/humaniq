@@ -42,6 +42,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\PayrollRetentionGuardService;
+use OCA\Humaniq\Service\StatutoryFloorHold;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -178,7 +179,7 @@ class PayrollRetentionGuardServiceTest extends TestCase {
 		$objectMapper = $this->fakeObjectMapper();
 
 		$service = $this->buildService($retentionService, $objectMapper);
-		$result = $service->placeStatutoryFloorHold($entity, 'Payslip', 'period', 7, 'AWR art. 52 lid 4');
+		$result = $service->placeStatutoryFloorHold($entity, new StatutoryFloorHold(schema: 'Payslip', periodField: 'period', years: 7, lawReference: 'AWR art. 52 lid 4'));
 
 		$this->assertTrue($result['held']);
 		$this->assertSame('2033-12-31', $result['ceiling']);
@@ -204,7 +205,7 @@ class PayrollRetentionGuardServiceTest extends TestCase {
 		$held = [];
 		foreach ([['period' => '2026-08', 'retainedUntil' => null], ['period' => '2026-08', 'retainedUntil' => null, 'engineInputSnapshot' => $snapshot]] as $payslip) {
 			$retentionService = $this->fakeRetentionService(hasActiveLegalHold: false);
-			$result = $this->buildService($retentionService, $this->fakeObjectMapper())->placeStatutoryFloorHold($this->fakeEntity($payslip, []), 'Payslip', 'period', 7, 'AWR art. 52 lid 4');
+			$result = $this->buildService($retentionService, $this->fakeObjectMapper())->placeStatutoryFloorHold($this->fakeEntity($payslip, []), new StatutoryFloorHold(schema: 'Payslip', periodField: 'period', years: 7, lawReference: 'AWR art. 52 lid 4'));
 			$held[] = [$result['held'], $result['ceiling'], count($retentionService->placeLegalHoldCalls)];
 		}
 
@@ -243,7 +244,7 @@ class PayrollRetentionGuardServiceTest extends TestCase {
 		$objectMapper = $this->fakeObjectMapper();
 
 		$service = $this->buildService($retentionService, $objectMapper);
-		$result = $service->placeStatutoryFloorHold($entity, 'Payslip', 'period', 7, 'AWR art. 52 lid 4');
+		$result = $service->placeStatutoryFloorHold($entity, new StatutoryFloorHold(schema: 'Payslip', periodField: 'period', years: 7, lawReference: 'AWR art. 52 lid 4'));
 
 		$this->assertTrue($result['held']);
 		$this->assertSame([], $retentionService->placeLegalHoldCalls);
@@ -263,7 +264,7 @@ class PayrollRetentionGuardServiceTest extends TestCase {
 		$objectMapper = $this->fakeObjectMapper();
 
 		$service = $this->buildService($retentionService, $objectMapper);
-		$result = $service->placeStatutoryFloorHold($entity, 'Payslip', 'period', 7, 'AWR art. 52 lid 4');
+		$result = $service->placeStatutoryFloorHold($entity, new StatutoryFloorHold(schema: 'Payslip', periodField: 'period', years: 7, lawReference: 'AWR art. 52 lid 4'));
 
 		$this->assertFalse($result['held']);
 		$this->assertSame([], $retentionService->placeLegalHoldCalls);
@@ -285,7 +286,7 @@ class PayrollRetentionGuardServiceTest extends TestCase {
 
 		$this->assertSame(
 			['held' => true, 'ceiling' => '2031-12-31'],
-			$service->placeStatutoryFloorHold($this->fakeEntity(['loonperiode' => '2026-P03'], []), 'LoonaangifteFiling', 'loonperiode', 5, 'Wet LB art. 1')
+			$service->placeStatutoryFloorHold($this->fakeEntity(['loonperiode' => '2026-P03'], []), new StatutoryFloorHold(schema: 'LoonaangifteFiling', periodField: 'loonperiode', years: 5, lawReference: 'Wet LB art. 1'))
 		);
 		$this->assertSame(
 			[['reason' => 'Statutaire bewaarplicht (hrmq#99): Wet LB art. 1, tot 2031-12-31 (periode 2026-P03 + 5 jaar).']],
@@ -293,12 +294,12 @@ class PayrollRetentionGuardServiceTest extends TestCase {
 		);
 		$this->assertCount(1, $objectMapper->saved);
 
-		$this->assertSame(['held' => false, 'ceiling' => null], $service->placeStatutoryFloorHold(null, 'Payslip', 'period', 7, 'AWR art. 52 lid 4'));
-		$this->assertSame(['held' => false, 'ceiling' => null], $service->placeStatutoryFloorHold($this->fakeEntity(['period' => 'mei'], []), 'Payslip', 'period', 7, 'AWR art. 52 lid 4'));
+		$this->assertSame(['held' => false, 'ceiling' => null], $service->placeStatutoryFloorHold(null, new StatutoryFloorHold(schema: 'Payslip', periodField: 'period', years: 7, lawReference: 'AWR art. 52 lid 4')));
+		$this->assertSame(['held' => false, 'ceiling' => null], $service->placeStatutoryFloorHold($this->fakeEntity(['period' => 'mei'], []), new StatutoryFloorHold(schema: 'Payslip', periodField: 'period', years: 7, lawReference: 'AWR art. 52 lid 4')));
 		$this->assertCount(1, $retentionService->placeLegalHoldCalls, 'Neither refusal places a hold.');
 
 		$held = $this->buildService($this->fakeRetentionService(hasActiveLegalHold: true), $this->fakeObjectMapper());
-		$this->assertSame(['held' => true, 'ceiling' => null], $held->placeStatutoryFloorHold($this->fakeEntity(['period' => '2026-08'], []), 'Payslip', 'period', 7, 'AWR art. 52 lid 4'));
+		$this->assertSame(['held' => true, 'ceiling' => null], $held->placeStatutoryFloorHold($this->fakeEntity(['period' => '2026-08'], []), new StatutoryFloorHold(schema: 'Payslip', periodField: 'period', years: 7, lawReference: 'AWR art. 52 lid 4')));
 
 		$failingMapper = new class {
 			/**
@@ -311,7 +312,7 @@ class PayrollRetentionGuardServiceTest extends TestCase {
 			}//end update()
 		};
 		$failing = $this->buildService($this->fakeRetentionService(hasActiveLegalHold: false), $failingMapper);
-		$this->assertSame(['held' => false, 'ceiling' => '2033-12-31'], $failing->placeStatutoryFloorHold($this->fakeEntity(['period' => '2026-08'], []), 'Payslip', 'period', 7, 'AWR art. 52 lid 4'));
+		$this->assertSame(['held' => false, 'ceiling' => '2033-12-31'], $failing->placeStatutoryFloorHold($this->fakeEntity(['period' => '2026-08'], []), new StatutoryFloorHold(schema: 'Payslip', periodField: 'period', years: 7, lawReference: 'AWR art. 52 lid 4')));
 
 	}//end testPlaceStatutoryFloorHoldGolden()
 
@@ -678,7 +679,7 @@ class PayrollRetentionGuardServiceTest extends TestCase {
 		$service          = $this->buildService($retentionService, $objectMapper);
 
 		$this->assertSame(['held' => false, 'ceiling' => null, 'source' => null], $service->syncLegalHold($entity, 'Payslip'));
-		$this->assertSame(['held' => false, 'ceiling' => null], $service->placeStatutoryFloorHold($entity, 'Payslip', 'period', 7, 'AWR'));
+		$this->assertSame(['held' => false, 'ceiling' => null], $service->placeStatutoryFloorHold($entity, new StatutoryFloorHold(schema: 'Payslip', periodField: 'period', years: 7, lawReference: 'AWR')));
 		$this->assertFalse($service->isUnderActiveRetention($entity));
 		$this->assertSame([], $retentionService->placeLegalHoldCalls);
 		$this->assertSame([], $objectMapper->saved);

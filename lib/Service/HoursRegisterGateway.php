@@ -310,13 +310,7 @@ class HoursRegisterGateway implements RecordStoreInterface, OrgLookupInterface {
 	 */
 	public function uniqueManagerUserIdFor(string $employeeId, string $onDate): ?string {
 		return $this->orgResolution->uniqueOrNull(
-			$this->orgResolution->resolveManagerUserIds(
-				employeeId: $employeeId,
-				assignmentsByEmployeeId: $this->assignmentsIndexFor($employeeId),
-				unitsById: $this->indexById($this->loadAll('OrgUnit')),
-				employeesById: $this->indexById($this->loadAll('Employee')),
-				onDate: $onDate
-			)
+			$this->orgResolution->resolveManagerUserIds(employeeId: $employeeId, onDate: $onDate, indexes: ['assignments' => $this->assignmentsIndexFor($employeeId), 'units' => $this->indexById($this->loadAll('OrgUnit')), 'employees' => $this->indexById($this->loadAll('Employee'))])
 		);
 	}//end uniqueManagerUserIdFor()
 

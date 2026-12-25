@@ -298,36 +298,60 @@ final class RefResolver {
 	 * @throws DslException When a bracket group is unbalanced.
 	 */
 	private function segments(string $body, string $ref): array {
-		$segments = [];
-		$buffer = '';
+		$state = ['segments' => [], 'buffer' => '', 'index' => 0];
 		$length = strlen($body);
-		$index = 0;
 
-		while ($index < $length) {
-			$char = $body[$index];
+		while ($state['index'] < $length) {
+			$state = $this->segmentStep(state: $state, source: ['body' => $body, 'ref' => $ref]);
+		}
 
-			if ($char === '.') {
-				$segments = $this->flush($segments, $buffer);
-				$buffer = '';
-				$index++;
-				continue;
-			}
-
-			if ($char === '[') {
-				$segments = $this->flush($segments, $buffer);
-				$buffer = '';
-				$close = self::closingBracket(body: $body, open: [$index, $ref]);
-				$segments[] = ['index' => substr($body, ($index + 1), ($close - $index - 1))];
-				$index = ($close + 1);
-				continue;
-			}
-
-			$buffer .= $char;
-			$index++;
-		}//end while
-
-		return $this->flush($segments, $buffer);
+		return $this->flush($state['segments'], $state['buffer']);
 	}//end segments()
+
+	/**
+	 * Consume the character (or the whole `[...]` group) at the scan position.
+	 *
+	 * @param array{segments: array<int, string|array<string, string>>, buffer: string, index: int} $state The scan so far.
+	 * @param array{body: string, ref: string} $source The reference body and the original reference (for errors).
+	 *
+	 * @return array{segments: array<int, string|array<string, string>>, buffer: string, index: int} The scan after the step.
+	 *
+	 * @throws DslException When a bracket group is unbalanced.
+	 */
+	private function segmentStep(array $state, array $source): array {
+		$char = $source['body'][$state['index']];
+
+		if ($char === '[') {
+			[$group, $index] = self::bracketSegment(body: $source['body'], open: [$state['index'], $source['ref']]);
+			return ['segments' => [...$this->flush($state['segments'], $state['buffer']), $group], 'buffer' => '', 'index' => $index];
+		}
+
+		if ($char === '.') {
+			return ['segments' => $this->flush($state['segments'], $state['buffer']), 'buffer' => '', 'index' => ($state['index'] + 1)];
+		}
+
+		$state['buffer'] .= $char;
+		$state['index']++;
+
+		return $state;
+	}//end segmentStep()
+
+	/**
+	 * Read the `[...]` group opening at an index as one dynamic segment.
+	 *
+	 * @param string           $body The reference body.
+	 * @param array{0: int, 1: string} $open The index of the opening bracket and the original reference.
+	 *
+	 * @return array{0: array<string, string>, 1: int} The segment and the index after its closing bracket.
+	 *
+	 * @throws DslException When the bracket group is unbalanced.
+	 */
+	private static function bracketSegment(string $body, array $open): array {
+		$close = self::closingBracket(body: $body, open: $open);
+
+		return [['index' => substr($body, ($open[0] + 1), ($close - $open[0] - 1))], ($close + 1)];
+
+	}//end bracketSegment()
 
 	/**
 	 * Where the `[` group opened at an offset closes.

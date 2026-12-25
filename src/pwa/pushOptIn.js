@@ -116,25 +116,80 @@ export async function turnOn(env, http, url) {
 		return support
 	}
 
-	const { data } = await http.get(url(WEB_PUSH_PATH + '/vapid-public-key'))
-	if (!data || data.configured !== true || !data.publicKey) {
+	const publicKey = await vapidPublicKey(http, url)
+	if (publicKey === null) {
 		return 'unavailable'
 	}
 
-	const permission = await env.win.Notification.requestPermission()
-	if (permission !== 'granted') {
-		return permission === 'denied' ? 'blocked' : 'off'
+	return askAndSubscribe(env, { http, url, publicKey })
+}
+
+/**
+ * Ask for notification permission, and subscribe this device when it is granted.
+ *
+ * @param {object} env The navigator and window.
+ * @param {{http: object, url: function(string): string, publicKey: string}} server An axios-like client with post,
+ *        the instance URL builder (generateUrl) and the server's VAPID public key.
+ * @return {Promise<string>} `on`, or `blocked` or `off` when permission was not granted.
+ */
+async function askAndSubscribe(env, server) {
+	const refused = await refusedPermission(env)
+	if (refused !== null) {
+		return refused
 	}
 
+	await subscribeDevice(env, server)
+
+	return 'on'
+}
+
+/**
+ * Ask the user for notification permission.
+ *
+ * @param {object} env The navigator and window.
+ * @return {Promise<string|null>} `blocked` or `off` when it was not granted, null when it was.
+ */
+async function refusedPermission(env) {
+	const permission = await env.win.Notification.requestPermission()
+	if (permission === 'granted') {
+		return null
+	}
+
+	return permission === 'denied' ? 'blocked' : 'off'
+}
+
+/**
+ * The server's VAPID public key, or null when push is not configured.
+ *
+ * @param {object} http An axios-like client with get.
+ * @param {function(string): string} url Builds an instance URL from a path (generateUrl).
+ * @return {Promise<string|null>} The key, or null.
+ */
+async function vapidPublicKey(http, url) {
+	const { data } = await http.get(url(WEB_PUSH_PATH + '/vapid-public-key'))
+	if (!data || data.configured !== true || !data.publicKey) {
+		return null
+	}
+
+	return data.publicKey
+}
+
+/**
+ * Subscribe this browser to push and hand the subscription to the server.
+ *
+ * @param {object} env The navigator and window.
+ * @param {{http: object, url: function(string): string, publicKey: string}} server An axios-like client with post,
+ *        the instance URL builder (generateUrl) and the server's VAPID public key.
+ * @return {Promise<void>}
+ */
+async function subscribeDevice(env, { http, url, publicKey }) {
 	const registration = await env.nav.serviceWorker.ready
 	const subscription = await registration.pushManager.subscribe({
 		userVisibleOnly: true,
-		applicationServerKey: keyBytes(data.publicKey),
+		applicationServerKey: keyBytes(publicKey),
 	})
 	const body = subscription.toJSON()
 	await http.post(url(WEB_PUSH_PATH + '/subscription'), { endpoint: body.endpoint, keys: body.keys })
-
-	return 'on'
 }
 
 /**
