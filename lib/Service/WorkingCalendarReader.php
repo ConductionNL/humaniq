@@ -123,22 +123,17 @@ class WorkingCalendarReader implements WorkingCalendarReaderInterface {
 	private function calendarService(): WorkingCalendarService|array {
 		try {
 			$service = $this->container->get(WorkingCalendarService::class);
+			$detail  = 'the container answered something other than ' . WorkingCalendarService::class;
 		} catch (ContainerExceptionInterface $e) {
-			return $this->degraded(
-				reason: 'no-working-calendar-service',
-				detail: 'openregister publishes no working calendar on this instance: ' . $e->getMessage()
-			);
+			$service = null;
+			$detail  = 'openregister publishes no working calendar on this instance: ' . $e->getMessage();
 		}
 
-		if ($service instanceof WorkingCalendarService === false) {
-			return $this->degraded(
-				reason: 'no-working-calendar-service',
-				detail: 'the container answered something other than ' . WorkingCalendarService::class
-			);
+		if ($service instanceof WorkingCalendarService === true) {
+			return $service;
 		}
 
-		return $service;
-
+		return $this->degraded(reason: 'no-working-calendar-service', detail: $detail);
 	}//end calendarService()
 
 	/**

@@ -2164,17 +2164,13 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 * @return mixed The saved object as the object service returns it.
 	 */
 	private function upsertPayslip(array $payload, ?array $existing): mixed {
-		$uuid = null;
-		if ($existing !== null) {
-			$existingId = $this->idOf($existing);
-			$uuid = ($existingId === '' ? null : $existingId);
-		}
+		$existingId = ($existing === null ? '' : $this->idOf($existing));
 
 		return $this->objectService()->saveObject(
 			object: $payload,
 			options: new ObjectSaveOptions(
 				target: new ObjectFindTarget(register: $this->register(), schema: 'Payslip'),
-				uuid: $uuid
+				uuid: ($existingId === '' ? null : $existingId)
 			),
 			_rbac: false,
 			_multitenancy: false

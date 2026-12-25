@@ -155,38 +155,37 @@ class AnnouncementService implements AnnouncementServiceInterface {
 	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-002
 	 */
 	public function confirm(string $announcementId, string $uid, string $now): array {
-		$row     = $this->mineById(announcementId: $announcementId, uid: $uid, today: substr($now, 0, 10));
+		$row     = $this->rowById(announcementId: $announcementId, rows: $this->mine(uid: $uid, today: substr($now, 0, 10)));
 		$refusal = $this->confirmRefusal(row: $row);
 		if ($refusal !== null) {
 			return ['status' => $refusal['status'], 'message' => $refusal['message'], 'confirmation' => null];
 		}
 
-		$confirmation = $this->recordConfirmation(announcementId: $announcementId, uid: $uid, now: $now);
+		$confirmation = $this->recordConfirmation(['announcementId' => $announcementId, 'userId' => $uid, 'confirmedAt' => $now]);
 
 		return ['status' => 201, 'message' => null, 'confirmation' => $confirmation];
 	}//end confirm()
 
 	/**
-	 * The caller's row for one announcement they can read today, or null.
+	 * The caller's row for one announcement among the rows they can read today, or null.
 	 *
-	 * @param string $announcementId The announcement.
-	 * @param string $uid            The caller.
-	 * @param string $today          The day the audience is taken on.
+	 * @param string                           $announcementId The announcement.
+	 * @param array<int, array<string, mixed>> $rows           The caller's readable rows (mine()).
 	 *
 	 * @return array<string, mixed>|null The row, or null when the caller cannot read it.
 	 *
 	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-002
 	 */
-	private function mineById(string $announcementId, string $uid, string $today): ?array {
+	private function rowById(string $announcementId, array $rows): ?array {
 		$row = null;
-		foreach ($this->mine(uid: $uid, today: $today) as $candidate) {
+		foreach ($rows as $candidate) {
 			if ($candidate['id'] === $announcementId) {
 				$row = $candidate;
 			}
 		}
 
 		return $row;
-	}//end mineById()
+	}//end rowById()
 
 	/**
 	 * Why a confirmation is refused: not readable (404), not asking for one
@@ -215,23 +214,21 @@ class AnnouncementService implements AnnouncementServiceInterface {
 	}//end confirmRefusal()
 
 	/**
-	 * Save the caller's confirmation of an announcement.
+	 * Save the caller's confirmation of an announcement, adding the caller's employee and administration.
 	 *
-	 * @param string $announcementId The announcement.
-	 * @param string $uid            The caller.
-	 * @param string $now            The moment, ISO 8601.
+	 * @param array{announcementId: string, userId: string, confirmedAt: string} $confirmation The announcement, the caller and the moment (ISO 8601).
 	 *
 	 * @return array<string, mixed> The saved confirmation.
 	 *
 	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-002
 	 */
-	private function recordConfirmation(string $announcementId, string $uid, string $now): array {
-		$employee     = (array)$this->gateway->findEmployeeByUserId($uid);
+	private function recordConfirmation(array $confirmation): array {
+		$employee     = (array)$this->gateway->findEmployeeByUserId($confirmation['userId']);
 		$confirmation = [
-			'announcementId' => $announcementId,
+			'announcementId' => $confirmation['announcementId'],
 			'employeeId' => $this->membership->rowId($employee),
-			'userId' => $uid,
-			'confirmedAt' => $now,
+			'userId' => $confirmation['userId'],
+			'confirmedAt' => $confirmation['confirmedAt'],
 			'administrationId' => ($employee['administrationId'] ?? null),
 		];
 		$this->gateway->save($confirmation, self::CONFIRMATION);
