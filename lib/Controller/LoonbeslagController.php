@@ -145,31 +145,54 @@ class LoonbeslagController extends Controller {
 			return new JSONResponse(['error' => 'Alleen HR en beheerders mogen loonbeslagen intrekken.'], Http::STATUS_FORBIDDEN);
 		}
 
-		$loonbeslagId = trim((string)$loonbeslagId);
 		$reason = trim((string)$reason);
+		$loonbeslag = $this->withdrawable(loonbeslagId: trim((string)$loonbeslagId), reason: $reason);
+		if ($loonbeslag instanceof JSONResponse) {
+			return $loonbeslag;
+		}
+
+		return $this->savedResponse(loonbeslag: $loonbeslag, change: $this->withdrawal(reason: $reason));
+	}//end withdraw()
+
+	/**
+	 * The loonbeslag a withdrawal may write, or the 400/404 answer that refuses it.
+	 *
+	 * @param string $loonbeslagId The trimmed loonbeslag id.
+	 * @param string $reason       The trimmed reason.
+	 *
+	 * @return array<string, mixed>|JSONResponse
+	 *
+	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-006
+	 */
+	private function withdrawable(string $loonbeslagId, string $reason): array|JSONResponse {
 		$loonbeslag = $this->withdrawInputRefusal(loonbeslagId: $loonbeslagId, reason: $reason) ?? $this->resolveOrNotFound($loonbeslagId);
 		if ($loonbeslag instanceof JSONResponse) {
 			return $loonbeslag;
 		}
 
-		$refusal = self::statusRefusal(status: (string)($loonbeslag['status'] ?? ''));
-		if ($refusal !== null) {
-			return $refusal;
-		}
+		return self::statusRefusal(status: (string)($loonbeslag['status'] ?? '')) ?? $loonbeslag;
+	}//end withdrawable()
 
-		return $this->savedResponse(
-			loonbeslag: $loonbeslag,
-			change: [
-				'updates' => [
-					'status' => 'ingetrokken',
-					'withdrawnBy' => $this->currentUserId(),
-					'withdrawnAt' => gmdate('Y-m-d\TH:i:s\Z'),
-					'withdrawnReason' => $reason,
-				],
-				'message' => 'Loonbeslag ingetrokken.',
-			]
-		);
-	}//end withdraw()
+	/**
+	 * The write of a withdrawal: terminal status, who, when and why.
+	 *
+	 * @param string $reason The trimmed reason.
+	 *
+	 * @return array{updates: array<string, string>, message: string}
+	 *
+	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-006
+	 */
+	private function withdrawal(string $reason): array {
+		return [
+			'updates' => [
+				'status' => 'ingetrokken',
+				'withdrawnBy' => $this->currentUserId(),
+				'withdrawnAt' => gmdate('Y-m-d\TH:i:s\Z'),
+				'withdrawnReason' => $reason,
+			],
+			'message' => 'Loonbeslag ingetrokken.',
+		];
+	}//end withdrawal()
 
 	/**
 	 * The refusal of a withdrawal from a status that cannot be withdrawn:
@@ -229,7 +252,28 @@ class LoonbeslagController extends Controller {
 			return new JSONResponse(['error' => 'Alleen HR en beheerders mogen loonbeslagen wijzigen.'], Http::STATUS_FORBIDDEN);
 		}
 
-		$loonbeslagId = trim((string)$loonbeslagId);
+		$loonbeslag = $this->steppable(loonbeslagId: trim((string)$loonbeslagId), step: $step);
+		if ($loonbeslag instanceof JSONResponse) {
+			return $loonbeslag;
+		}
+
+		$stamp = $step['stamp'];
+		$updates = array_merge(['status' => $step['to']], $stamp($this->currentUserId(), gmdate('Y-m-d\TH:i:s\Z')));
+
+		return $this->savedResponse(loonbeslag: $loonbeslag, change: ['updates' => $updates, 'message' => $step['done']]);
+	}//end transition()
+
+	/**
+	 * The loonbeslag a transition step may write, or the 400/404 answer that refuses it.
+	 *
+	 * @param string               $loonbeslagId The trimmed loonbeslag id.
+	 * @param array<string, mixed> $step         The transition step.
+	 *
+	 * @return array<string, mixed>|JSONResponse
+	 *
+	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-006
+	 */
+	private function steppable(string $loonbeslagId, array $step): array|JSONResponse {
 		if ($loonbeslagId === '') {
 			return new JSONResponse(['error' => 'loonbeslagId is verplicht.'], Http::STATUS_BAD_REQUEST);
 		}
@@ -239,21 +283,8 @@ class LoonbeslagController extends Controller {
 			return $loonbeslag;
 		}
 
-		$refusal = self::stepRefusal(status: (string)($loonbeslag['status'] ?? ''), step: $step);
-		if ($refusal !== null) {
-			return $refusal;
-		}
-
-		$stamp = $step['stamp'];
-
-		return $this->savedResponse(
-			loonbeslag: $loonbeslag,
-			change: [
-				'updates' => array_merge(['status' => $step['to']], $stamp($this->currentUserId(), gmdate('Y-m-d\TH:i:s\Z'))),
-				'message' => $step['done'],
-			]
-		);
-	}//end transition()
+		return self::stepRefusal(status: (string)($loonbeslag['status'] ?? ''), step: $step) ?? $loonbeslag;
+	}//end steppable()
 
 	/**
 	 * Whether the caller may take HR actions: a member of the `humaniq-hr`
