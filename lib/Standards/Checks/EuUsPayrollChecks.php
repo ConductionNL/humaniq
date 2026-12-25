@@ -829,6 +829,26 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	 * @spec openspec/specs/hrm-rule-engine/spec.md
 	 */
 	public static function seedObjects(): array {
+		return array_merge(
+			self::peopleSeeds(),
+			[
+				'Payslip' => [
+					self::dePayslip(),
+					self::frPayslip(),
+					self::usPayslip(),
+				],
+				'LoonaangifteFiling' => self::filingSeeds(),
+			]
+		);
+
+	}//end seedObjects()
+
+	/**
+	 * The cross-border employees and their contracts.
+	 *
+	 * @return array<string, list<array<string, mixed>>>
+	 */
+	private static function peopleSeeds(): array {
 		return [
 			'Employee' => [
 				self::deEmployee(),
@@ -840,25 +860,29 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 				self::frContract(),
 				self::usContract(),
 			],
-			'Payslip' => [
-				self::dePayslip(),
-				self::frPayslip(),
-				self::usPayslip(),
-			],
-			'LoonaangifteFiling' => [
-				self::deAnmeldung(),
-				self::deBeitragsnachweis(),
-				self::deDeuv(),
-				self::deBescheinigung(),
-				self::frDsn(),
-				self::usForm941(),
-				self::usDeposit(),
-				self::usForm940(),
-				self::usFormW2(),
-			],
 		];
 
-	}//end seedObjects()
+	}//end peopleSeeds()
+
+	/**
+	 * The German, French and US filings.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private static function filingSeeds(): array {
+		return [
+			self::deAnmeldung(),
+			self::deBeitragsnachweis(),
+			self::deDeuv(),
+			self::deBescheinigung(),
+			self::frDsn(),
+			self::usForm941(),
+			self::usDeposit(),
+			self::usForm940(),
+			self::usFormW2(),
+		];
+
+	}//end filingSeeds()
 
 	/**
 	 * Base Employee fields satisfying the NL + EU rules that apply under the
@@ -1017,14 +1041,26 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 			'anoniementariefApplied' => false,
 			'appliedTaxRate' => 28.0,
 			'vakantiegeldRate' => 8.0,
-			'wkrUsed' => 0.00,
-			'wkrVrijeRuimteRemaining' => 1000.00,
-			'wkrExcess' => 0.00,
-			'wkrEindheffingRate' => null,
+			...self::wkrUnused(),
 			...self::statementFlags(),
 		];
 
 	}//end nlSafePayslip()
+
+	/**
+	 * Work-related costs scheme fields for a payslip that used none of the free space.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function wkrUnused(): array {
+		return [
+			'wkrUsed' => 0.00,
+			'wkrVrijeRuimteRemaining' => 1000.00,
+			'wkrExcess' => 0.00,
+			'wkrEindheffingRate' => null,
+		];
+
+	}//end wkrUnused()
 
 	/**
 	 * @return array<string, mixed>
