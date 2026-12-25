@@ -175,29 +175,58 @@ export async function fetchWeek(domainObjectType, domainObjectRef, date) {
  */
 export async function bookHours(booking) {
 	const url = generateUrl(`/apps/openregister/api/objects/${HOURS_REGISTER}/${TIME_ENTRY_SCHEMA}`)
-	const payload = {
+	const { data } = await axios.post(url, bookingPayload(booking))
+
+	return data
+}
+
+/**
+ * The entry a booking becomes: the day shape, plus the clocked and described parts when present.
+ *
+ * @param {object} booking The booking, as `bookHours` takes it.
+ * @return {object} The entry payload.
+ */
+export function bookingPayload(booking) {
+	return {
 		domainObjectType: booking.domainObjectType,
 		domainObjectRef: booking.domainObjectRef,
 		date: booking.date,
 		hours: booking.hours,
+		...clockedPart(booking),
+		...descriptionPart(booking),
 	}
-	// The clocked shape: a start and an end, from which the server derives the
-	// hours the same way it does for a stopped timer. Sent only when both are
-	// there, so a caller booking a bare count still writes the day shape.
+}
+
+/**
+ * The clocked shape: a start and an end, from which the server derives the
+ * hours the same way it does for a stopped timer. Sent only when both are
+ * there, so a caller booking a bare count still writes the day shape.
+ *
+ * @param {object} booking The booking.
+ * @return {object} `startedAt` and `endedAt`, or nothing.
+ */
+function clockedPart(booking) {
 	if (typeof booking.startedAt === 'string' && typeof booking.endedAt === 'string') {
-		payload.startedAt = booking.startedAt
-		payload.endedAt = booking.endedAt
+		return { startedAt: booking.startedAt, endedAt: booking.endedAt }
 	}
 
-	// Omitted rather than sent empty. OpenRegister refuses `{}`, `[]` and `null`
-	// for an absent value, and its own message suggests the null that fails.
+	return {}
+}
+
+/**
+ * The description, trimmed. Omitted rather than sent empty: OpenRegister
+ * refuses `{}`, `[]` and `null` for an absent value, and its own message
+ * suggests the null that fails.
+ *
+ * @param {object} booking The booking.
+ * @return {object} `description`, or nothing.
+ */
+function descriptionPart(booking) {
 	if (typeof booking.description === 'string' && booking.description.trim() !== '') {
-		payload.description = booking.description.trim()
+		return { description: booking.description.trim() }
 	}
 
-	const { data } = await axios.post(url, payload)
-
-	return data
+	return {}
 }
 
 /**

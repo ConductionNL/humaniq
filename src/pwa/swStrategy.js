@@ -44,11 +44,7 @@ export function classifyRequest(request, origin) {
 	}
 
 	const url = new URL(request.url, origin)
-	if (url.origin !== origin) {
-		return 'network'
-	}
-
-	if (NETWORK_ONLY_PATHS.some((path) => url.pathname.includes(path))) {
+	if (url.origin !== origin || NETWORK_ONLY_PATHS.some((path) => url.pathname.includes(path))) {
 		return 'network'
 	}
 
@@ -56,12 +52,18 @@ export function classifyRequest(request, origin) {
 		return 'navigate'
 	}
 
-	const ownFile = SHELL_ROOTS.some((root) => url.pathname.startsWith(root) || url.pathname.includes('/index.php' + root))
-	if (ownFile && SHELL_EXTENSION.test(url.pathname) && !url.pathname.endsWith('/service-worker.js')) {
-		return 'shell'
-	}
+	return isShellFile(url.pathname) ? 'shell' : 'network'
+}
 
-	return 'network'
+/**
+ * Whether a path is one of the app's own static files, apart from the worker itself.
+ *
+ * @param {string} pathname The request path.
+ * @return {boolean} True for a shell file.
+ */
+function isShellFile(pathname) {
+	const ownFile = SHELL_ROOTS.some((root) => pathname.startsWith(root) || pathname.includes('/index.php' + root))
+	return ownFile && SHELL_EXTENSION.test(pathname) && !pathname.endsWith('/service-worker.js')
 }
 
 /**

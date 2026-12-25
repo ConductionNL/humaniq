@@ -104,7 +104,7 @@ final class TaxTables {
 			throw new RuntimeException('TaxTables: ongeldige tabel-id "' . $id . '".');
 		}
 
-		$path = self::tablesDir() . '/' . $id . '.json';
+		$path = self::tablePath(id: $id);
 		if (file_exists($path) === false) {
 			return self::loadUploaded(id: $id, path: $path);
 		}
@@ -114,6 +114,22 @@ final class TaxTables {
 
 		return self::fromDocument($decoded, $path);
 	}//end load()
+
+	/**
+	 * The shipped table file for a validated id.
+	 *
+	 * The caller checks the id against [a-zA-Z0-9_-], so the path stays inside the
+	 * tables directory; the escape tells psalm the id cannot steer the read.
+	 *
+	 * @param string $id The validated table id.
+	 *
+	 * @return string
+	 *
+	 * @psalm-taint-escape ssrf
+	 */
+	private static function tablePath(string $id): string {
+		return self::tablesDir() . '/' . $id . '.json';
+	}//end tablePath()
 
 	/**
 	 * The active uploaded tables for an id that has no shipped table file.
@@ -692,7 +708,33 @@ final class TaxTables {
 		}
 
 		[$threshold, $rate] = $this->finalLevyOf(node: $node, regime: $regime);
+		[$treatment, $unverified] = $this->regimeTreatment(regime: $regime, wageKind: $wageKind);
+		return [
+			'taxTableColor' => (string)$this->leaf([...$treatment, 'taxTableColor', 'value']),
+			'werknemersverzekeringen' => (bool)$this->leaf([...$treatment, 'werknemersverzekeringen', 'value']),
+			'zvwMode' => (string)$this->leaf([...$treatment, 'zvwMode', 'value']),
+			'thresholdPerMonthCents' => $threshold,
+			'finalLevyRate' => $rate,
+			'unverified' => $unverified,
+		];
+
+	}//end specialRegime()
+
+	/**
+	 * The leaf path a special regime reads (its wage kind when it has any) and the unverified leaves under it.
+	 *
+	 * The caller has checked that the regime node exists (specialRegime()).
+	 *
+	 * @param string      $regime   The regime name.
+	 * @param string|null $wageKind The wage kind for a regime with `wageKinds`.
+	 *
+	 * @return array{0: array<int, string>, 1: array<int, string>}
+	 *
+	 * @spec openspec/specs/payroll-special-regimes/spec.md
+	 */
+	private function regimeTreatment(string $regime, ?string $wageKind): array {
 		$treatment = ['specialRegimes', $regime];
+		$node = (array)$this->leaf($treatment);
 		$unverified = self::unverifiedLeaves(node: $node, path: 'specialRegimes.' . $regime);
 		if (array_key_exists('wageKinds', $node) === true) {
 			$kind = self::wageKindOrDefault($wageKind);
@@ -704,16 +746,9 @@ final class TaxTables {
 			);
 		}
 
-		return [
-			'taxTableColor' => (string)$this->leaf([...$treatment, 'taxTableColor', 'value']),
-			'werknemersverzekeringen' => (bool)$this->leaf([...$treatment, 'werknemersverzekeringen', 'value']),
-			'zvwMode' => (string)$this->leaf([...$treatment, 'zvwMode', 'value']),
-			'thresholdPerMonthCents' => $threshold,
-			'finalLevyRate' => $rate,
-			'unverified' => $unverified,
-		];
+		return [$treatment, $unverified];
 
-	}//end specialRegime()
+	}//end regimeTreatment()
 
 	/**
 	 * The wage kind a regime with `wageKinds` reads: the given one, or

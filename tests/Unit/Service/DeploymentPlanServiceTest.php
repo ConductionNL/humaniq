@@ -208,6 +208,26 @@ class DeploymentPlanServiceTest extends TestCase {
 	}//end testSchoolViewKeepsPlacedReadableTeachersOfTheYear()
 
 	/**
+	 * A placed teacher without a plan is listed after every teacher with one, whatever their names.
+	 *
+	 * @return void
+	 */
+	public function testSchoolViewListsATeacherWithoutAPlanAfterThoseWithOne(): void {
+		$assignments = [
+			['employeeId' => 'a', 'startDate' => '2020-01-01'],
+			['employeeId' => 'z', 'startDate' => '2020-01-01'],
+		];
+		$plans = [['employeeId' => 'z', 'schoolYear' => '2026-2027', 'normHours' => 500, 'lines' => [['hours' => 400]]]];
+		$readable = ['a' => ['name' => 'Aaron'], 'z' => ['name' => 'Zed']];
+
+		$rows = $this->service()->schoolView(['assignments' => $assignments, 'plans' => $plans, 'readable' => $readable], '2026-2027');
+
+		$this->assertSame(['z', 'a'], array_column($rows, 'employeeId'));
+		$this->assertTrue($rows[0]['hasPlan']);
+		$this->assertFalse($rows[1]['hasPlan']);
+	}//end testSchoolViewListsATeacherWithoutAPlanAfterThoseWithOne()
+
+	/**
 	 * A malformed school year gives no view.
 	 *
 	 * @return void

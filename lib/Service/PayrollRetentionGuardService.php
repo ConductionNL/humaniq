@@ -266,21 +266,16 @@ class PayrollRetentionGuardService {
 	 * this method's callers instead. Idempotent (never re-places an
 	 * already-active hold) and safe to call on every save.
 	 *
-	 * @param mixed $object The OpenRegister ObjectEntity to place the hold on.
-	 * @param string $schema The schema name (for the warning log message only).
-	 * @param string $periodField The period-shaped field to read the year from (e.g. `period`).
-	 * @param int $years The statutory retention duration in years (e.g. 7 for AWR art. 52 lid 4).
-	 * @param string $lawReference A short citation recorded on the hold reason (e.g. "AWR art. 52 lid 4").
+	 * @param mixed              $object The OpenRegister ObjectEntity to place the hold on.
+	 * @param StatutoryFloorHold $floor  The schema (for the warning log only), the period field to read the year
+	 *                                   from, the retention in years (7 for AWR art. 52 lid 4) and the law cited.
 	 *
 	 * @return array{held: bool, ceiling: string|null} Whether a hold is (now) active and its derived ceiling date.
 	 *
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-005
 	 */
-	public function placeStatutoryFloorHold(mixed $object, string $schema, string $periodField, int $years, string $lawReference): array {
-		return $this->placeFloorHold(
-			object: $object,
-			floor: new StatutoryFloorHold(schema: $schema, periodField: $periodField, years: $years, lawReference: $lawReference)
-		);
+	public function placeStatutoryFloorHold(mixed $object, StatutoryFloorHold $floor): array {
+		return $this->placeFloorHold(object: $object, floor: $floor);
 	}//end placeStatutoryFloorHold()
 
 	/**

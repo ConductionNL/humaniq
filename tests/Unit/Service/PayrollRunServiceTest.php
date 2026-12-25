@@ -58,6 +58,7 @@ use OCA\Humaniq\Service\PayrollBookkeepingSettings;
 use OCA\Humaniq\Service\PayrollExpenseFoldService;
 use OCA\Humaniq\Service\PayrollGLPostService;
 use OCA\Humaniq\Service\PayrollRetentionGuardService;
+use OCA\Humaniq\Service\StatutoryFloorHold;
 use OCA\Humaniq\Service\PayrollRunCheckService;
 use OCA\Humaniq\Service\PayrollRunService;
 use OCA\Humaniq\Service\FinalLeavePayoutService;
@@ -868,10 +869,12 @@ class PayrollRunServiceTest extends TestCase {
 			->method('placeStatutoryFloorHold')
 			->with(
 				$this->anything(),
-				'Payslip',
-				'period',
-				PayrollRetentionGuardService::AWR_RETENTION_YEARS,
-				PayrollRetentionGuardService::AWR_LAW_REFERENCE
+				new StatutoryFloorHold(
+					schema: 'Payslip',
+					periodField: 'period',
+					years: PayrollRetentionGuardService::AWR_RETENTION_YEARS,
+					lawReference: PayrollRetentionGuardService::AWR_LAW_REFERENCE
+				)
 			)
 			->willReturn(['held' => true, 'ceiling' => '2033-12-31']);
 

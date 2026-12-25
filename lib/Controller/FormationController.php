@@ -96,6 +96,20 @@ class FormationController extends Controller {
 			return new JSONResponse(['error' => 'Eenheid of formatieplaats niet gevonden.'], Http::STATUS_NOT_FOUND);
 		}
 
+		return new JSONResponse($this->occupancyBody(places: $places, window: $window));
+	}//end occupancy()
+
+	/**
+	 * The occupancy of the places over the window, with the window echoed back.
+	 *
+	 * @param list<array<string, mixed>>                          $places The formation places.
+	 * @param array{0: DateTimeImmutable, 1: DateTimeImmutable} $window The inclusive window.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/formation-positions/spec.md#REQ-FRM-002
+	 */
+	private function occupancyBody(array $places, array $window): array {
 		$weeks = $this->settings->getFormationLongTermSickWeeks();
 		$result = $this->occupancy->occupancy(
 			places: $places,
@@ -104,13 +118,12 @@ class FormationController extends Controller {
 			period: new AbsencePeriod(start: $window[0], end: $window[1])
 		);
 
-		return new JSONResponse(
-			array_merge(
-				$result,
-				['from' => $window[0]->format('Y-m-d'), 'to' => $window[1]->format('Y-m-d'), 'longTermSickWeeks' => $weeks]
-			)
+		return array_merge(
+			$result,
+			['from' => $window[0]->format('Y-m-d'), 'to' => $window[1]->format('Y-m-d'), 'longTermSickWeeks' => $weeks]
 		);
-	}//end occupancy()
+	}//end occupancyBody()
+
 
 	/**
 	 * The leave and sickness rows and the settings that take FTE off a place.
