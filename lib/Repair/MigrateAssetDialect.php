@@ -108,7 +108,7 @@ class MigrateAssetDialect implements IRepairStep {
 		}
 
 		foreach ($report as $schema => $stat) {
-			$lines = AssetDialectMigrationService::reportLines($stat);
+			$lines = $this->migrationService->reportLines($stat);
 			$output->info($schema . ': ' . $lines['counts']);
 			foreach ($lines['skips'] as $skip) {
 				$output->info('  ' . $skip);

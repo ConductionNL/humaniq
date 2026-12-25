@@ -168,7 +168,7 @@ class AssetDialectMigrationService implements AssetDialectMigrationServiceInterf
 	 *
 	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
 	 */
-	public static function reportLines(array $stat): array {
+	public function reportLines(array $stat): array {
 		return [
 			'counts' => sprintf(
 				'inspected=%d rewritten=%d alreadyCurrent=%d skipped=%d',
