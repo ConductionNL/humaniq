@@ -19,3 +19,73 @@ parameters:
 			message: "#^Call to an undefined static method OCA\\\\Humaniq\\\\Standards\\\\Checks\\\\CheckProvider\\:\\:upsertKeys\\(\\)\\.$#"
 			count: 1
 			path: lib/Standards/RuleEngine.php
+
+		-
+			message: "#^Constant OCA\\\\Humaniq\\\\BackgroundJob\\\\LeaveAccrualJob\\:\\:LIMIT is unused\\.$#"
+			count: 1
+			path: lib/BackgroundJob/LeaveAccrualJob.php
+
+		-
+			message: "#^Property OCA\\\\Humaniq\\\\BackgroundJob\\\\LeaveAccrualJob\\:\\:\\$container is never read, only written\\.$#"
+			count: 1
+			path: lib/BackgroundJob/LeaveAccrualJob.php
+
+		-
+			message: "#^Property OCA\\\\Humaniq\\\\Controller\\\\CompController\\:\\:\\$container is never read, only written\\.$#"
+			count: 1
+			path: lib/Controller/CompController.php
+
+		-
+			message: "#^Constant OCA\\\\Humaniq\\\\Listener\\\\TimesheetProcessStampListener\\:\\:STAMP_FAILURE is unused\\.$#"
+			count: 1
+			path: lib/Listener/TimesheetProcessStampListener.php
+
+		-
+			message: "#^Constant OCA\\\\Humaniq\\\\Listener\\\\TimesheetProcessStampListener\\:\\:STAMP_REFUSAL is unused\\.$#"
+			count: 1
+			path: lib/Listener/TimesheetProcessStampListener.php
+
+		-
+			message: "#^Method OCA\\\\Humaniq\\\\Listener\\\\TimesheetProcessStampListener\\:\\:stampCreating\\(\\) is unused\\.$#"
+			count: 1
+			path: lib/Listener/TimesheetProcessStampListener.php
+
+		-
+			message: "#^Method OCA\\\\Humaniq\\\\Listener\\\\TimesheetProcessStampListener\\:\\:stampUpdating\\(\\) is unused\\.$#"
+			count: 1
+			path: lib/Listener/TimesheetProcessStampListener.php
+
+		-
+			message: "#^Constant OCA\\\\Humaniq\\\\Service\\\\PayrollNetPayService\\:\\:SHILLINQ_APP_ID is unused\\.$#"
+			count: 1
+			path: lib/Service/PayrollNetPayService.php
+
+		-
+			message: "#^Property OCA\\\\Humaniq\\\\Service\\\\PayrollNetPayService\\:\\:\\$appManager is never read, only written\\.$#"
+			count: 1
+			path: lib/Service/PayrollNetPayService.php
+
+		-
+			message: "#^Property OCA\\\\Humaniq\\\\Service\\\\PayrollReproduceService\\:\\:\\$container is never read, only written\\.$#"
+			count: 1
+			path: lib/Service/PayrollReproduceService.php
+
+		-
+			message: "#^Constant OCA\\\\Humaniq\\\\Service\\\\PayrollRunService\\:\\:LIMIT is unused\\.$#"
+			count: 1
+			path: lib/Service/PayrollRunService.php
+
+		-
+			message: "#^Property OCA\\\\Humaniq\\\\Service\\\\PayrollRunService\\:\\:\\$container is never read, only written\\.$#"
+			count: 1
+			path: lib/Service/PayrollRunService.php
+
+		-
+			message: "#^Constant OCA\\\\Humaniq\\\\Service\\\\RetroAdjustmentService\\:\\:LIMIT is unused\\.$#"
+			count: 1
+			path: lib/Service/RetroAdjustmentService.php
+
+		-
+			message: "#^Property OCA\\\\Humaniq\\\\Service\\\\RetroAdjustmentService\\:\\:\\$container is never read, only written\\.$#"
+			count: 1
+			path: lib/Service/RetroAdjustmentService.php

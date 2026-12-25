@@ -47,7 +47,8 @@ class AssetsMigrateDialectCommandTest extends TestCase {
 	 * @return void
 	 */
 	public function testDelegatesToServiceAndPrintsCountsAndSkipReasons(): void {
-		$service = $this->createMock(AssetDialectMigrationService::class);
+		// Partial mock: migrate() is stubbed, reportLines() runs for real and formats the output.
+		$service = $this->createPartialMock(AssetDialectMigrationService::class, ['migrate']);
 		$service->expects($this->once())->method('migrate')->willReturn([
 			'Asset' => [
 				'inspected' => 4,
@@ -90,7 +91,7 @@ class AssetsMigrateDialectCommandTest extends TestCase {
 	 * @return void
 	 */
 	public function testEmptyMigrationExitsZero(): void {
-		$service = $this->createMock(AssetDialectMigrationService::class);
+		$service = $this->createPartialMock(AssetDialectMigrationService::class, ['migrate']);
 		$service->method('migrate')->willReturn([
 			'Asset' => ['inspected' => 0, 'rewritten' => 0, 'alreadyCurrent' => 0, 'skipped' => 0, 'skipReasons' => []],
 			'AssetAssignment' => ['inspected' => 0, 'rewritten' => 0, 'alreadyCurrent' => 0, 'skipped' => 0, 'skipReasons' => []],

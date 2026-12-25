@@ -78,7 +78,11 @@ final class UbdMessage {
 		self::add($root, 'naamSwPakket', $header['software']);
 		self::add($root, 'versieSwPakket', $header['softwareVersion']);
 
-		$ihp = self::addSenderAndSource($root, $header);
+		$berichtgever = self::add($root, 'berichtgever');
+		self::add($berichtgever, 'naamBerichtgever', $header['name']);
+		self::add($berichtgever, 'LHnrBerichtgever', $header['loonheffingennummer']);
+
+		$ihp = self::bronbericht($root, $header);
 
 		foreach ($lines as $line) {
 			self::melding(self::add($ihp, 'Uitbetalingsmelding'), $line);
@@ -88,18 +92,14 @@ final class UbdMessage {
 	}//end render()
 
 	/**
-	 * Add the berichtgever and bronbericht blocks.
+	 * The bronbericht block; returns the IHPbron element the payee lines go into.
 	 *
-	 * @param DOMElement            $root   The UBD root element.
-	 * @param array<string, string> $header The message header.
+	 * @param DOMElement             $root   The UBD root element.
+	 * @param array<string, string> $header The header.
 	 *
-	 * @return DOMElement The IHPbron element the payee lines go under.
+	 * @return DOMElement
 	 */
-	private static function addSenderAndSource(DOMElement $root, array $header): DOMElement {
-		$berichtgever = self::add($root, 'berichtgever');
-		self::add($berichtgever, 'naamBerichtgever', $header['name']);
-		self::add($berichtgever, 'LHnrBerichtgever', $header['loonheffingennummer']);
-
+	private static function bronbericht(DOMElement $root, array $header): DOMElement {
 		$bron = self::add($root, 'bronbericht');
 		self::add($bron, 'naamBron', $header['name']);
 		$vrij = self::add(self::add($bron, 'adresBron'), 'adresvrij');
@@ -109,7 +109,7 @@ final class UbdMessage {
 		self::add($ihp, 'LHnrBron', $header['loonheffingennummer']);
 
 		return $ihp;
-	}//end addSenderAndSource()
+	}//end bronbericht()
 
 	/**
 	 * The XSD validation errors of a message; empty when it is valid.

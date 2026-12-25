@@ -131,12 +131,7 @@ class AssetDialectMapper {
 
 		// status (translated into $final only -- left untouched in
 		// $withoutStatusChange, see class docblock).
-		$statusResult = $this->mapEnumValue(
-			value: ($row['status'] ?? null),
-			map: self::ASSET_STATUS_MAP,
-			current: self::ASSET_STATUS_CURRENT,
-			label: 'status'
-		);
+		$statusResult = $this->statusResult(row: $row);
 		if ($statusResult['skipReason'] !== null) {
 			$state['skips'][] = $statusResult['skipReason'];
 		}
@@ -149,15 +144,43 @@ class AssetDialectMapper {
 			$final['status'] = $statusResult['value'];
 		}
 
+		return $this->assetRowResult(state: $state, statusChanged: $statusResult['changed'], shapes: [$withoutStatusChange, $final]);
+	}//end mapAssetRow()
+
+	/**
+	 * The result shape of one migrated Asset row.
+	 *
+	 * @param array{row: array<string, mixed>, changed: bool, skips: array<int, string>} $state The row so far.
+	 * @param bool $statusChanged Whether the status was translated.
+	 * @param array{0: array<string, mixed>, 1: array<string, mixed>} $shapes The shape without the status change, then the final shape.
+	 *
+	 * @return array{hardSkipReason: string|null, nonStatusChanged: bool, statusChanged: bool, withoutStatusChange: array<string, mixed>, final: array<string, mixed>}
+	 */
+	private function assetRowResult(array $state, bool $statusChanged, array $shapes): array {
 		return [
 			'hardSkipReason' => ($state['skips'] === [] ? null : implode('; ', $state['skips'])),
 			'nonStatusChanged' => $state['changed'],
-			'statusChanged' => $statusResult['changed'],
-			'withoutStatusChange' => $withoutStatusChange,
-			'final' => $final,
+			'statusChanged' => $statusChanged,
+			'withoutStatusChange' => $shapes[0],
+			'final' => $shapes[1],
 		];
+	}//end assetRowResult()
 
-	}//end mapAssetRow()
+	/**
+	 * Translate the row's status, recording whether it changed and any skip reason.
+	 *
+	 * @param array<string, mixed> $row The raw Asset row.
+	 *
+	 * @return array{value: string|null, changed: bool, skipReason: string|null}
+	 */
+	private function statusResult(array $row): array {
+		return $this->mapEnumValue(
+			value: ($row['status'] ?? null),
+			map: self::ASSET_STATUS_MAP,
+			current: self::ASSET_STATUS_CURRENT,
+			label: 'status'
+		);
+	}//end statusResult()
 
 	/**
 	 * Translate the row's category, recording a skip reason for an unknown value.

@@ -200,13 +200,8 @@ class PayrollMutationService implements PayrollMutationServiceInterface {
 
 		$existing = $this->findExistingReport($fromRunId === null ? null : (string)$fromRunId, $toRunId);
 
-		$payload = array_merge(
-			$report,
-			['generatedAt' => gmdate('Y-m-d\TH:i:s\Z')]
-		);
-
 		try {
-			$saved = $this->saveReport($payload, $existing === null ? null : $this->idOf($existing));
+			$saved = $this->saveReport(report: $report, existing: $existing);
 		} catch (\Throwable $e) {
 			$this->logger->error('PayrollMutationService: kon PayrollMutationReport niet opslaan: ' . $e->getMessage());
 			return ['status' => 'failed', 'message' => 'Opslaan van het mutatierapport is mislukt: ' . $e->getMessage(), 'reportId' => null];
@@ -216,26 +211,41 @@ class PayrollMutationService implements PayrollMutationServiceInterface {
 	}//end persist()
 
 	/**
-	 * Save one report payload, updating the report with `$uuid` when given.
+	 * Save a diff() report stamped with its generation time, updating the existing report in place.
 	 *
-	 * @param array<string, mixed> $payload The report payload.
-	 * @param string|null          $uuid    The existing report id, or null to create.
+	 * @param array<string, mixed> $report The `report` payload from `diff()`'s outcome.
+	 * @param array<string, mixed>|null $existing The report already stored for the run pair, or null.
 	 *
 	 * @return array<string, mixed> The saved report.
+	 *
+	 * @spec openspec/specs/payroll-mutation-reports/spec.md#REQ-MUT-005
 	 */
-	private function saveReport(array $payload, ?string $uuid): array {
+	private function saveReport(array $report, ?array $existing): array {
 		return $this->toArray(
 			$this->objectService()->saveObject(
-				object: $payload,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $this->register(), schema: 'PayrollMutationReport'),
-					uuid: $uuid
-				),
+				object: array_merge($report, ['generatedAt' => gmdate('Y-m-d\TH:i:s\Z')]),
+				options: $this->reportSaveOptions(existing: $existing),
 				_rbac: false,
 				_multitenancy: false
 			)
 		);
 	}//end saveReport()
+
+	/**
+	 * The save options for a mutation report: update the existing one in place, else create.
+	 *
+	 * @param array<string, mixed>|null $existing The report already stored for the run pair, or null.
+	 *
+	 * @return ObjectSaveOptions The options.
+	 *
+	 * @spec openspec/specs/payroll-mutation-reports/spec.md#REQ-MUT-005
+	 */
+	private function reportSaveOptions(?array $existing): ObjectSaveOptions {
+		return new ObjectSaveOptions(
+			target: new ObjectFindTarget(register: $this->register(), schema: 'PayrollMutationReport'),
+			uuid: $existing === null ? null : $this->idOf($existing)
+		);
+	}//end reportSaveOptions()
 
 	/**
 	 * Build the full diff payload for one (from, to) run pair. `$fromRun`

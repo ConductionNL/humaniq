@@ -97,10 +97,7 @@ final class LoonaangifteMessageBuilder {
 	public static function build(array $administration, array $header, array $return): array {
 		['period' => $period, 'lines' => $lines] = $return;
 		$corrections = ($return['corrections'] ?? []);
-		$findings = self::headerFindings($administration, $header);
-		foreach ($lines as $line) {
-			$findings = array_merge($findings, array_values((array)($line['findings'] ?? [])));
-		}
+		$findings = array_merge(self::headerFindings($administration, $header), self::lineFindings(lines: $lines));
 
 		[$collective, $collectivePart] = self::withCorrections(collective: self::collective($lines), corrections: $corrections);
 
@@ -123,6 +120,23 @@ final class LoonaangifteMessageBuilder {
 
 		return ['tree' => $tree, 'collective' => $collective, 'findings' => $findings];
 	}//end build()
+
+	/**
+	 * Every income relationship line's findings, in line order.
+	 *
+	 * @param list<array<string, mixed>> $lines The income relationship lines.
+	 *
+	 * @return list<array<string, string>>
+	 *
+	 * @spec openspec/specs/loonaangifte-message/spec.md#REQ-LAM-001
+	 */
+	private static function lineFindings(array $lines): array {
+		return array_merge(
+			[],
+			...array_map(static fn (array $line): array => array_values((array)($line['findings'] ?? [])), $lines)
+		);
+
+	}//end lineFindings()
 
 	/**
 	 * Add the corrections' saldi to the collective totals: one saldo per

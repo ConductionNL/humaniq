@@ -51,4 +51,15 @@ interface AssetDialectMigrationServiceInterface {
 	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
 	 */
 	public function migrate(): array;
+
+	/**
+	 * The report lines for one schema's statistics: its counts, then one line per skip reason.
+	 *
+	 * @param array<string, mixed> $stat One schema's statistics, as migrate() returns them.
+	 *
+	 * @return array{counts: string, skips: list<string>}
+	 *
+	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
+	 */
+	public function reportLines(array $stat): array;
 }//end interface

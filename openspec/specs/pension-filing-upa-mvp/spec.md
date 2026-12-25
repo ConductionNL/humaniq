@@ -57,7 +57,6 @@ A new `hr-pension` fragment SHALL define the `PensionFiling` schema.
 - **WHEN** the actions `controleren`, `bevestigen`, `verzenden` are executed in order via the OpenRegister lifecycle endpoint
 - **THEN** the object's `status` ends as `verzonden` and the write carrying `verzenden` records `submittedDate` and `verzondenDoor`
 
-@e2e exclude covered by tests/Unit/Settings/PensionFilingDeclarationTest.php::testTheHappyPathReachesVerzonden (phpunit): a declaration or lifecycle guard asserted without a browser
 
 #### Scenario: Illegal jump is rejected
 - **GIVEN** a filing in status `concept`
@@ -71,7 +70,6 @@ A new `hr-pension` fragment SHALL define the `PensionFiling` schema.
 - **WHEN** `corrigeren` is executed
 - **THEN** status returns to `concept`; **AND** `heropenen` from `verzonden` is not a declared edge
 
-@e2e exclude covered by tests/Unit/Settings/PensionFilingDeclarationTest.php::testASentFilingIsReopenedOnlyThroughCorrigeren (phpunit): a declaration or lifecycle guard asserted without a browser
 
 ### Requirement: `PayrollRunApprovedGuard` SHALL gate `controleren` on payroll-run approval, fail-closed (REQ-PFU-003)
 

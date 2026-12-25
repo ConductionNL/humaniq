@@ -85,6 +85,9 @@
 
 "use strict";
 
+const {
+	libraryEntries,
+} = require("@conduction/nextcloud-vue/scripts/library-l10n-entries.js");
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
@@ -591,12 +594,18 @@ function checkJsCatalogue(locale, translations, failures) {
 	// English ships only the entries that differ from their key
 	// (scripts/build-l10n-js.js): the browser answers a missing key with the
 	// key itself, so an identity entry is bytes for nothing.
-	const expected =
+	const own =
 		locale === "en" || locale.startsWith("en_")
 			? Object.fromEntries(
 					Object.entries(translations).filter(([key, value]) => value !== key),
 				)
 			: translations;
+	// The build merges the library's strings under the app's own keys.
+	const library = libraryEntries(locale);
+	for (const key of Object.keys(translations)) {
+		delete library[key];
+	}
+	const expected = { ...library, ...own };
 	const jsKeys = Object.keys(registered.pairs).sort();
 	const jsonKeys = Object.keys(expected).sort();
 	if (jsKeys.join("\u0000") !== jsonKeys.join("\u0000")) {

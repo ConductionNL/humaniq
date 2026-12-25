@@ -119,6 +119,24 @@ class LoonaangifteFilingDeclarationTest extends TestCase {
 	}//end testConceptCannotJumpToVerzonden()
 
 	/**
+	 * A sent filing is final: no edge leaves verzonden (a correction opens a linked
+	 * filing instead), so neither heropenen nor a corrigeren edge reopens it.
+	 *
+	 * @spec openspec/specs/loonaangifte-filing-lifecycle/spec.md#REQ-LFL-001
+	 *
+	 * @return void
+	 */
+	public function testASentFilingIsNeverReopened(): void {
+		$transitions = $this->transitions();
+
+		$this->assertArrayNotHasKey('corrigeren', $transitions);
+		foreach ($transitions as $name => $edge) {
+			$this->assertNotContains('verzonden', $edge['from'], $name);
+		}
+
+	}//end testASentFilingIsNeverReopened()
+
+	/**
 	 * Walking the declared edges from the initial status in order lands on
 	 * verzonden, and the verzenden edge documents the submittedDate stamp.
 	 *
