@@ -104,6 +104,8 @@ final class TaxTables {
 			throw new RuntimeException('TaxTables: ongeldige tabel-id "' . $id . '".');
 		}
 
+		// The id is checked against [a-zA-Z0-9_-] above, so the path stays inside the tables directory.
+		/** @psalm-taint-escape ssrf */
 		$path = self::tablesDir() . '/' . $id . '.json';
 		if (file_exists($path) === false) {
 			return self::loadUploaded(id: $id, path: $path);
