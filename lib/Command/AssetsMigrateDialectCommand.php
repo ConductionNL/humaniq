@@ -86,7 +86,7 @@ class AssetsMigrateDialectCommand extends Command {
 		$output->writeln('<info>Humaniq Asset/AssetAssignment dialect migration</info>');
 
 		foreach ($report as $schema => $stat) {
-			$lines = AssetDialectMigrationService::reportLines($stat);
+			$lines = $this->migrationService->reportLines($stat);
 			$output->writeln(sprintf('  %-16s %s', $schema, $lines['counts']));
 			foreach ($lines['skips'] as $skip) {
 				$output->writeln('    ' . $skip);
