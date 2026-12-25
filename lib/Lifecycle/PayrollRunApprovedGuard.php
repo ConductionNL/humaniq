@@ -46,6 +46,7 @@ namespace OCA\Humaniq\Lifecycle;
 use OCA\Humaniq\Support\RegisterSlugLookup;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Lifecycle\GuardResult;
+use OCA\OpenRegister\Lifecycle\LifecycleGuardInterface;
 use OCA\OpenRegister\Lifecycle\LifecycleTransitionGuardInterface;
 use OCP\IAppConfig;
 use Psr\Container\ContainerInterface;
@@ -58,7 +59,7 @@ use OCA\Humaniq\Support\ResolvesObjectServiceByClass;
  * Fails closed: when the reference is empty, dangling, or the run cannot be
  * loaded, the transition is denied rather than allowed on a guess.
  */
-final class PayrollRunApprovedGuard implements LifecycleTransitionGuardInterface {
+final class PayrollRunApprovedGuard implements LifecycleTransitionGuardInterface, LifecycleGuardInterface {
 	use DecidesOnStoredOwnership;
 
 	/**
@@ -110,42 +111,12 @@ final class PayrollRunApprovedGuard implements LifecycleTransitionGuardInterface
 	 * @spec openspec/specs/pension-filing-upa-mvp/spec.md
 	 */
 	public function check(array $object, string $action, string $userId): GuardResult {
-		$payrollRunId = trim((string)($object['payrollRunId'] ?? ''));
-		if ($payrollRunId === '') {
-			return GuardResult::deny(
-				'Deze pensioenaangifte verwijst niet naar een loonrun; controleren is geweigerd.'
-			);
+		$run = $this->linkedRun(trim((string)($object['payrollRunId'] ?? '')));
+		if (is_string($run) === true) {
+			return GuardResult::deny($run);
 		}
 
-		// An absent register is not "the run is not approved". It is this
-		// instance being unable to say where payroll runs live, and the guard
-		// denies rather than guessing — fail-CLOSED, the same direction every
-		// other branch here takes, but with a message that names the actual
-		// cause so an admin can act on it instead of hunting a phantom status.
-		$register = $this->registerSlug();
-		if ($register === null) {
-			return GuardResult::deny(
-				'Het humaniq-register is niet gevonden op deze instance, dus de gekoppelde loonrun kan niet '
-				. 'worden gecontroleerd; controleren is geweigerd. Voer de humaniq-reparatiestap uit of stel '
-				. 'het register in bij de humaniq-instellingen.'
-			);
-		}
-
-		try {
-			$run = $this->objectService()->find(id: $payrollRunId, options: new ObjectFindOptions(register: $register, schema: 'PayrollRun'));
-		} catch (\Throwable $e) {
-			return GuardResult::deny(
-				'De gekoppelde loonrun kon niet worden geladen; controleren is geweigerd.'
-			);
-		}
-
-		if ($run === null) {
-			return GuardResult::deny(
-				'De gekoppelde loonrun bestaat niet (meer); controleren is geweigerd.'
-			);
-		}
-
-		$status = (string)($this->toArray($run)['status'] ?? '');
+		$status = (string)($run['status'] ?? '');
 		if (in_array($status, self::ALLOWED_STATUSES, true) === false) {
 			return GuardResult::deny(sprintf(
 				'De loonrun heeft status "%s"; controleren kan pas nadat de loonrun is goedgekeurd, geboekt of uitbetaald.',
@@ -155,6 +126,59 @@ final class PayrollRunApprovedGuard implements LifecycleTransitionGuardInterface
 
 		return GuardResult::allow();
 	}//end check()
+
+	/**
+	 * The payroll run the object links to, or why it cannot be read.
+	 *
+	 * @param string $payrollRunId The trimmed payrollRunId.
+	 *
+	 * @return array<string, mixed>|string The run, or the refusal message.
+	 *
+	 * @spec openspec/specs/pension-filing-upa-mvp/spec.md
+	 */
+	private function linkedRun(string $payrollRunId): array|string {
+		if ($payrollRunId === '') {
+			return 'Deze pensioenaangifte verwijst niet naar een loonrun; controleren is geweigerd.';
+		}
+
+		// An absent register is not "the run is not approved". It is this
+		// instance being unable to say where payroll runs live, and the guard
+		// denies rather than guessing — fail-CLOSED, the same direction every
+		// other branch here takes, but with a message that names the actual
+		// cause so an admin can act on it instead of hunting a phantom status.
+		$register = $this->registerSlug();
+		if ($register === null) {
+			return 'Het humaniq-register is niet gevonden op deze instance, dus de gekoppelde loonrun kan niet '
+				. 'worden gecontroleerd; controleren is geweigerd. Voer de humaniq-reparatiestap uit of stel '
+				. 'het register in bij de humaniq-instellingen.';
+		}
+
+		return $this->loadedRun($payrollRunId, $register);
+	}//end linkedRun()
+
+	/**
+	 * Load the payroll run; a failed or empty read is a refusal message.
+	 *
+	 * @param string $payrollRunId The run id.
+	 * @param string $register     The humaniq register slug.
+	 *
+	 * @return array<string, mixed>|string The run, or the refusal message.
+	 *
+	 * @spec openspec/specs/pension-filing-upa-mvp/spec.md
+	 */
+	private function loadedRun(string $payrollRunId, string $register): array|string {
+		try {
+			$run = $this->objectService()->find(id: $payrollRunId, options: new ObjectFindOptions(register: $register, schema: 'PayrollRun'));
+		} catch (\Throwable $e) {
+			return 'De gekoppelde loonrun kon niet worden geladen; controleren is geweigerd.';
+		}
+
+		if ($run === null) {
+			return 'De gekoppelde loonrun bestaat niet (meer); controleren is geweigerd.';
+		}
+
+		return $this->toArray($run);
+	}//end loadedRun()
 
 	/**
 	 * Normalise an ObjectService lookup result (entity or array) to an array.

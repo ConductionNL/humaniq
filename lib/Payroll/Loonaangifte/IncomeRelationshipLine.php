@@ -133,7 +133,7 @@ final class IncomeRelationshipLine {
 	 *
 	 * @return string|null
 	 */
-	private static function endReason(LineFacts $facts, string $code, ?string $end): ?string {
+	private static function endReason(LineFacts $facts, string $code, string|null $end): string|null {
 		if ($end === null || in_array($code, PeriodPart::EMPLOYMENT_CODES, true) === false) {
 			return null;
 		}

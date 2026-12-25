@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -217,6 +217,7 @@ test.describe.serial("leave approval posts to the balance", () => {
 	});
 
 	test("a second identical projection writes nothing new", async () => {
+		// @e2e leave-management::a-second-identical-projection-writes-nothing
 		const before = await readBalance();
 		const updatedBefore = String(
 			((before["@self"] || {}) as Record<string, unknown>).updated || "",

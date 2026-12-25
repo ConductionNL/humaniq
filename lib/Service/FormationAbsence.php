@@ -103,9 +103,7 @@ class FormationAbsence {
 	 * @return void
 	 */
 	private function addLeave(array $request, array $netLeaveTypes): void {
-		if (($request['status'] ?? '') !== 'approved'
-			|| in_array((string)($request['leaveType'] ?? ''), $netLeaveTypes, true) === false
-		) {
+		if (self::isApprovedNetLeave(request: $request, netLeaveTypes: $netLeaveTypes) === false) {
 			return;
 		}
 
@@ -118,6 +116,22 @@ class FormationAbsence {
 
 		$this->leave[$employeeId][] = [$start, $end];
 	}//end addLeave()
+
+	/**
+	 * Whether a leave request is approved and of a type that takes the
+	 * person out of the formation.
+	 *
+	 * @param array<string, mixed> $request       The leave request.
+	 * @param array<int, string>   $netLeaveTypes The leave types that count.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/formation-positions/spec.md#REQ-FRM-003
+	 */
+	private static function isApprovedNetLeave(array $request, array $netLeaveTypes): bool {
+		return ($request['status'] ?? '') === 'approved'
+			&& in_array((string)($request['leaveType'] ?? ''), $netLeaveTypes, true) === true;
+	}//end isApprovedNetLeave()
 
 	/**
 	 * Record a sickness case.
@@ -156,14 +170,26 @@ class FormationAbsence {
 			return 0.0;
 		}
 
+		return max(0.0, ($this->percentageOn(steps: $case['steps'], day: $day) / 100.0));
+	}//end sickFraction()
+
+	/**
+	 * The sick percentage of the last step that started on or before a day, 0 before the first.
+	 *
+	 * @param list<array{from: DateTimeImmutable, percentage: float}> $steps The case's percentage steps, oldest first.
+	 * @param DateTimeImmutable                $day   The day.
+	 *
+	 * @return float
+	 */
+	private function percentageOn(array $steps, DateTimeImmutable $day): float {
 		$percentage = 0.0;
-		foreach ($case['steps'] as $step) {
+		foreach ($steps as $step) {
 			if ($step['from'] <= $day) {
 				$percentage = $step['percentage'];
 			}
 		}
 
-		return max(0.0, ($percentage / 100.0));
-	}//end sickFraction()
+		return (float)$percentage;
+	}//end percentageOn()
 
 }//end class

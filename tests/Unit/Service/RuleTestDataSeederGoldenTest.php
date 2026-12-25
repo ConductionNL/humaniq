@@ -124,6 +124,85 @@ class RuleTestDataSeederGoldenTest extends TestCase {
 	}//end testGolden()
 
 	/**
+	 * Seeding the real corpus twice into the same store writes every sample
+	 * object once: the second run creates nothing and the store keeps the
+	 * same rows with the same content (occ humaniq:rules:seed-testdata run twice).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-006
+	 */
+	public function testSeedingTwiceWritesEveryObjectOnce(): void {
+		// The golden double appends on every save; this one replaces the row a
+		// save with an id updates, as OpenRegister does.
+		$store = new class extends SeederGoldenObjectService {
+			/**
+			 * Save one object; a save with an id replaces that row.
+			 *
+			 * @param mixed $object The object.
+			 * @param ObjectSaveOptions $options Target, id and actor.
+			 * @param bool $_rbac RBAC flag.
+			 * @param bool $_multitenancy Multitenancy flag.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function saveObject(mixed $object = [], ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true, bool $_multitenancy = true): array {
+				$schema = $options->target->schema ?? '';
+				$before = $this->rows[$schema] ?? [];
+				$saved = parent::saveObject($object, $options, $_rbac, $_multitenancy);
+				if ($options->uuid !== null) {
+					$this->rows[$schema] = array_values(array_filter($before, static fn (array $row): bool => ($row['id'] ?? null) !== $options->uuid));
+					$this->rows[$schema][] = $saved;
+				}
+
+				return $saved;
+			}
+		};
+		$logger = $this->createMock(LoggerInterface::class);
+
+		$first = $this->seeder(case: 'real corpus only', store: $store, logger: $logger)->seed();
+		$rowsAfterFirst = array_map('count', $store->rows);
+		$contentAfterFirst = self::rowsById($store->rows);
+		$this->assertGreaterThan(0, $first['providerObjectsCreated']);
+
+		$callsBefore = count($store->calls);
+		$this->seeder(case: 'real corpus only', store: $store, logger: $logger)->seed();
+
+		// Nothing new: every type keeps its rows, and every save of the second
+		// run updates an existing row (the upserted CAO display objects).
+		$this->assertSame($rowsAfterFirst, array_map('count', $store->rows));
+		$saves = array_filter(array_slice($store->calls, $callsBefore), static fn (array $call): bool => $call[0] === 'saveObject');
+		foreach ($saves as $save) {
+			$this->assertNotNull($save[1]['uuid'], 'the second run created a ' . $save[1]['schema']);
+		}
+
+		// And none of them changed: every row holds what the first run wrote.
+		$this->assertEquals($contentAfterFirst, self::rowsById($store->rows));
+
+	}//end testSeedingTwiceWritesEveryObjectOnce()
+
+	/**
+	 * Index the store's rows by schema and id, so two snapshots compare regardless of row order.
+	 *
+	 * @param array<string, list<array<string, mixed>>> $rows Rows per schema.
+	 *
+	 * @return array<string, array<string, array<string, mixed>>>
+	 */
+	private static function rowsById(array $rows): array {
+		$indexed = [];
+		foreach ($rows as $schema => $list) {
+			foreach ($list as $position => $row) {
+				$indexed[$schema][(string) ($row['id'] ?? $position)] = $row;
+			}
+
+			ksort($indexed[$schema]);
+		}
+
+		ksort($indexed);
+		return $indexed;
+	}//end rowsById()
+
+	/**
 	 * Run the seeder for one case.
 	 *
 	 * @param string $case The case name.

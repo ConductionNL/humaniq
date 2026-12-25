@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -213,6 +213,9 @@ test.describe("app chrome (ADR-114)", () => {
 		await expect(
 			nav.locator('[data-testid="cn-nav-settings"]'),
 		).toBeAttached({ timeout: 15_000 });
+		// CnAppNav renders the foldout's list only once it has been opened
+		// (or while it holds the active page), so open it first.
+		await nav.locator('[data-testid="cn-nav-settings"]').click();
 		await expect(
 			nav.locator('[data-testid="cn-nav-personal-settings"]'),
 		).toBeAttached();

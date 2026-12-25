@@ -62,8 +62,8 @@ class HostObjectAccess {
 	 * @spec openspec/specs/hours-leaf/spec.md#requirement-the-week-is-answered-only-to-a-reader-of-the-object
 	 */
 	public function canRead(string $domainObjectType, string $domainObjectRef): bool {
-		$parts = explode(':', $domainObjectType);
-		if (count($parts) !== 2 || trim($parts[0]) === '' || trim($parts[1]) === '' || trim($domainObjectRef) === '') {
+		$parts = self::registerAndSchema(domainObjectType: $domainObjectType);
+		if ($parts === null || trim($domainObjectRef) === '') {
 			return false;
 		}
 
@@ -80,4 +80,23 @@ class HostObjectAccess {
 
 		return $found !== null;
 	}//end canRead()
+
+	/**
+	 * The register and schema of a `register:schema` object type, or null
+	 * when it is not of that form.
+	 *
+	 * @param string $domainObjectType The object type.
+	 *
+	 * @return array{0: string, 1: string}|null
+	 *
+	 * @spec openspec/specs/hours-leaf/spec.md#requirement-the-week-is-answered-only-to-a-reader-of-the-object
+	 */
+	private static function registerAndSchema(string $domainObjectType): array|null {
+		$parts = explode(':', $domainObjectType);
+		if (count($parts) !== 2 || trim($parts[0]) === '' || trim($parts[1]) === '') {
+			return null;
+		}
+
+		return [$parts[0], $parts[1]];
+	}//end registerAndSchema()
 }//end class

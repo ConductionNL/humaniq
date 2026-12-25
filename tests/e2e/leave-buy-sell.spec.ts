@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -225,5 +225,80 @@ test.describe.serial("buying and selling leave on the transaction page", () => {
 		await sell.click();
 		await expect(page).toHaveURL(new RegExp(`/leave-transactions/${second}$`));
 		await expect(status(page)).toContainText("Submitted");
+	});
+	// @e2e leave-buy-sell::no-invented-settle-button
+	test("an approved transaction is settled only through the Settle action, never as a lifecycle step", async ({ page }) => {
+		const submittedId = await submitted(worker, "buy", 5);
+		await page.goto(`/index.php/apps/humaniq/leave-transactions/${submittedId}`);
+		await expect(status(page)).toContainText("Submitted");
+		await page.getByRole("button", { name: "Actions" }).first().click();
+		const offered = page.getByRole("menuitem");
+		await expect(offered.filter({ hasText: /^\s*Approve\s*$/ })).toHaveCount(1);
+		await expect(offered.filter({ hasText: /^\s*Reject\s*$/ })).toHaveCount(1);
+		// Settle is offered once, as the api-call action; a settle lifecycle step would add a second item.
+		await expect(offered.filter({ hasText: /settle|verreken/i }), "settle is offered once, as the api-call action").toHaveCount(1);
+		await page.keyboard.press("Escape");
+
+		const approvedId = await submitted(worker, "buy", 4);
+		await transition(approvedId, "approve");
+		expect((await read("LeaveTransaction", approvedId)).status).toBe("approved");
+		await page.goto(`/index.php/apps/humaniq/leave-transactions/${approvedId}`);
+		await expect(status(page)).toContainText("Approved");
+		// The one way to settle is the guarded api-call action, which carries the balance write.
+		const actions = page.getByRole("button", { name: "Actions" }).first();
+		await actions.click();
+		const items = page.getByRole("menuitem");
+		await expect(items.filter({ hasText: /settle|verreken/i })).toHaveCount(1);
+		await expect(items.filter({ hasText: /^\s*(Submit|Approve|Reject)\s*$/ })).toHaveCount(0);
+	});
+
+	// @e2e leave-buy-sell::self-service-page-is-scoped-to-the-current-user-and-adds-no-top-level-menu
+	test("My buy/sell leave lists only the signed-in user's transactions and sits under My HR", async ({ page }) => {
+		const colleague = await create("Employee", {
+			firstName: "Collega",
+			lastName: `Ruil ${RUN_ID}`,
+			email: `collega.${RUN_ID}@example.invalid`,
+			startDate: "2026-01-01",
+			administrationId,
+		});
+		const own = await create("LeaveTransaction", {
+			employeeId: worker, 
+administrationId, 
+userId: ADMIN_CREDENTIALS.username,
+			transactionType: "buy", 
+year: 2026, 
+leaveType: "holiday", 
+hours: 11, 
+hourlyRate: 25, 
+status: "draft",
+		});
+		const theirs = await create("LeaveTransaction", {
+			employeeId: colleague, 
+administrationId, 
+userId: `collega-${RUN_ID}`,
+			transactionType: "sell", 
+year: 2026, 
+leaveType: "holiday", 
+hours: 13, 
+hourlyRate: 25, 
+status: "draft",
+		});
+
+		await page.goto("/index.php/apps/humaniq/mijn/verlof-kopen-verkopen");
+		await expect(page.locator(`[data-testid-row-id="${own}"]`), "the own transaction is listed").toBeVisible({ timeout: 30_000 });
+		await expect(page.locator(`[data-testid-row-id="${theirs}"]`), "a colleague's transaction is not").toHaveCount(0);
+
+		// The page is a child of the My HR group, not an entry of its own in the top level.
+		const nav = page.locator("#app-navigation-vue, .app-navigation").first();
+		const entry = nav.getByRole("link", { name: "Buy/sell leave", exact: true });
+		await expect(entry).toHaveCount(1);
+		const parents = await entry.evaluate((el) => {
+			let depth = 0;
+			for (let node: Element | null = el.parentElement; node; node = node.parentElement) {
+				if (node.tagName === "UL") depth++;
+			}
+			return depth;
+		});
+		expect(parents, "the entry is nested inside a group").toBeGreaterThan(1);
 	});
 });

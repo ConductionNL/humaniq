@@ -92,29 +92,49 @@ final class NlWageGarnishmentChecks implements CheckProvider, SeedsObjects, Prov
 	public static function tables(): array {
 		return [
 			'Payslip' => [
-				'nl-loonbeslag-beslagvrije-voet-floor' => [
-					'derive' => static fn (array $o, array $context): ?array => self::floorInputs($o, $context),
-					'table' => self::satisfiedTable(
-						[['name' => 'marginCents', 'type' => 'number']],
-						[['id' => 'net-pay-below-voet', 'inputEntries' => ['< 0'], 'outputEntries' => [false]]]
-					),
-				],
+				'nl-loonbeslag-beslagvrije-voet-floor' => self::nlLoonbeslagBeslagvrijeVoetFloorRule(),
 			],
 			'Loonbeslag' => [
-				'nl-loonbeslag-single-active' => [
-					'derive' => static fn (array $o, array $context): array => [
-						'canConflict' => self::canConflict(o: $o),
-						'overlappingActive' => self::overlappingActiveCount($o, $context),
-					],
-					'table' => self::satisfiedTable(
-						[['name' => 'canConflict', 'type' => 'boolean'], ['name' => 'overlappingActive', 'type' => 'number']],
-						[['id' => 'second-active-beslag', 'inputEntries' => ['true', '> 0'], 'outputEntries' => [false]]]
-					),
-				],
+				'nl-loonbeslag-single-active' => self::nlLoonbeslagSingleActiveRule(),
 			],
 		];
 
 	}//end tables()
+
+	/**
+	 * The nl-loonbeslag-beslagvrije-voet-floor rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlLoonbeslagBeslagvrijeVoetFloorRule(): array {
+		return [
+			'derive' => static fn (array $o, array $context): ?array => self::floorInputs($o, $context),
+			'table' => self::satisfiedTable(
+				[['name' => 'marginCents', 'type' => 'number']],
+				[['id' => 'net-pay-below-voet', 'inputEntries' => ['< 0'], 'outputEntries' => [false]]]
+			),
+		];
+
+	}//end nlLoonbeslagBeslagvrijeVoetFloorRule()
+
+	/**
+	 * The nl-loonbeslag-single-active rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlLoonbeslagSingleActiveRule(): array {
+		return [
+			'derive' => static fn (array $o, array $context): array => [
+				'canConflict' => self::canConflict(o: $o),
+				'overlappingActive' => self::overlappingActiveCount($o, $context),
+			],
+			'table' => self::satisfiedTable(
+				[['name' => 'canConflict', 'type' => 'boolean'], ['name' => 'overlappingActive', 'type' => 'number']],
+				[['id' => 'second-active-beslag', 'inputEntries' => ['true', '> 0'], 'outputEntries' => [false]]]
+			),
+		];
+
+	}//end nlLoonbeslagSingleActiveRule()
 
 	/**
 	 * {@inheritDoc}

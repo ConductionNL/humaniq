@@ -100,7 +100,7 @@ class CaoComponentTerms {
 	 *
 	 * @throws InvalidArgumentException When the override is below the agreement.
 	 */
-	private function resolveKey(string $key, array $declared, ?array $collective, ?array $override): ?array {
+	private function resolveKey(string $key, array $declared, array|null $collective, array|null $override): array|null {
 		if ($override !== null) {
 			$figures = array_merge(($collective ?? $declared), $override, ['kind' => $declared['kind']]);
 			if ($collective !== null) {
@@ -152,12 +152,26 @@ class CaoComponentTerms {
 			$overrides[(string)$key] = (array)$normalised;
 		}
 
-		if ($overrides !== [] && trim((string)($contract['caoComponentOverrideReason'] ?? '')) === '') {
-			throw new InvalidArgumentException('caoComponentOverrides is set without caoComponentOverrideReason; a contract departing from its CAO must give a reason');
-		}
+		$this->assertReasoned(contract: $contract, overrides: $overrides);
 
 		return $overrides;
 	}//end componentOverrides()
+
+	/**
+	 * Refuse overrides that come without a reason.
+	 *
+	 * @param array<string, mixed>               $contract  The contract.
+	 * @param array<string, array<string, mixed>> $overrides The normalised overrides.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When overrides are set without caoComponentOverrideReason.
+	 */
+	private function assertReasoned(array $contract, array $overrides): void {
+		if ($overrides !== [] && trim((string)($contract['caoComponentOverrideReason'] ?? '')) === '') {
+			throw new InvalidArgumentException('caoComponentOverrides is set without caoComponentOverrideReason; a contract departing from its CAO must give a reason');
+		}
+	}//end assertReasoned()
 
 	/**
 	 * Refuse a component override below the agreement: a lower percentage or
@@ -195,17 +209,54 @@ class CaoComponentTerms {
 	 */
 	private function assertWindowsNotWorse(string $key, array $override, array $collective): void {
 		foreach ((array)($collective['windows'] ?? []) as $window) {
-			$best = null;
-			foreach ((array)($override['windows'] ?? []) as $candidate) {
-				if ($candidate['days'] === $window['days'] && $candidate['from'] === $window['from'] && $candidate['to'] === $window['to']) {
-					$best = max(($best ?? 0.0), $candidate['pct']);
-				}
-			}
-
+			$best = $this->bestWindowPct(override: $override, window: $window);
 			if ($best === null || $best < $window['pct']) {
-				throw new InvalidArgumentException('the override of "' . $key . '" pays the ' . ($window['from'] ?? '?') . '-' . ($window['to'] ?? '?') . ' window below the ' . $window['pct'] . '% the collective labour agreement pays, or leaves it out; an individual contract may improve on collective terms, never undercut them');
+				throw new InvalidArgumentException($this->undercutMessage(key: $key, window: $window));
 			}
 		}
 	}//end assertWindowsNotWorse()
+
+	/**
+	 * The highest percentage the override pays for the same window, or null.
+	 *
+	 * @param array<string, mixed> $override The individual override.
+	 * @param array<string, mixed> $window   The collective window.
+	 *
+	 * @return float|null
+	 */
+	private function bestWindowPct(array $override, array $window): ?float {
+		$best = null;
+		foreach ((array)($override['windows'] ?? []) as $candidate) {
+			if ($this->sameWindow(a: $candidate, b: $window) === true) {
+				$best = max(($best ?? 0.0), $candidate['pct']);
+			}
+		}
+
+		return $best;
+	}//end bestWindowPct()
+
+	/**
+	 * Whether two windows cover the same days and hours.
+	 *
+	 * @param array<string, mixed> $a First window.
+	 * @param array<string, mixed> $b Second window.
+	 *
+	 * @return bool
+	 */
+	private function sameWindow(array $a, array $b): bool {
+		return $a['days'] === $b['days'] && $a['from'] === $b['from'] && $a['to'] === $b['to'];
+	}//end sameWindow()
+
+	/**
+	 * The refusal text for a window paid below the collective terms.
+	 *
+	 * @param string               $key    The override key.
+	 * @param array<string, mixed> $window The collective window.
+	 *
+	 * @return string
+	 */
+	private function undercutMessage(string $key, array $window): string {
+		return 'the override of "' . $key . '" pays the ' . ($window['from'] ?? '?') . '-' . ($window['to'] ?? '?') . ' window below the ' . $window['pct'] . '% the collective labour agreement pays, or leaves it out; an individual contract may improve on collective terms, never undercut them';
+	}//end undercutMessage()
 
 }//end class

@@ -118,7 +118,7 @@ class RetroAdjustmentGoldenTest extends TestCase {
 	 * @return array<string, mixed>
 	 */
 	private function adjust(RetroAdjustmentService $service, array $a): array {
-		return $service->adjustFor(new RetroCorrection($a[0], $a[1], $a[2], ($a[3] ?? null)), ($a[4] ?? null), ($a[5] ?? null), ($a[6] ?? false));
+		return $service->adjustFor(new RetroCorrection($a[0], $a[1], $a[2], ($a[3] ?? null)), ['correctionType' => ($a[4] ?? null), 'settlementPeriod' => ($a[5] ?? null), 'apply' => ($a[6] ?? false)]);
 
 	}//end adjust()
 

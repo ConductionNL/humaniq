@@ -51,31 +51,68 @@ class FlowStepSplicer {
 	 * @spec openspec/changes/archive/2026-11-27-payroll-run-pay-date-and-schedule/tasks.md
 	 */
 	public function withoutStep(array $nodes, array $edges, string $nodeId): array {
-		$outgoing = array_values(
-			array_filter($edges, static fn ($edge): bool => is_array($edge) === true && ($edge['from'] ?? null) === $nodeId)
-		);
 		$kept = array_values(
 			array_filter($nodes, static fn ($node): bool => is_array($node) === false || ($node['id'] ?? null) !== $nodeId)
 		);
-		if (count($outgoing) !== 1 || count($kept) === count($nodes)) {
+		if (count(self::edgesFrom(edges: $edges, nodeId: $nodeId)) !== 1 || count($kept) === count($nodes)) {
 			return ['nodes' => $nodes, 'edges' => $edges];
 		}
 
-		$next = $outgoing[0]['to'] ?? null;
+		return ['nodes' => $kept, 'edges' => self::spliceEdges(edges: $edges, nodeId: $nodeId)];
+
+	}//end withoutStep()
+
+	/**
+	 * The edges leaving a node.
+	 *
+	 * @param array<int, mixed> $edges  The flow's edges.
+	 * @param string            $nodeId The node.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private static function edgesFrom(array $edges, string $nodeId): array {
+		return array_values(array_filter($edges, static fn ($edge): bool => self::endpointIs(edge: $edge, end: ['from', $nodeId])));
+
+	}//end edgesFrom()
+
+	/**
+	 * The edges with the node's one outgoing edge dropped and every incoming
+	 * edge pointed at its successor.
+	 *
+	 * @param array<int, mixed> $edges  The flow's edges.
+	 * @param string            $nodeId The node removed.
+	 *
+	 * @return array<int, mixed>
+	 */
+	private static function spliceEdges(array $edges, string $nodeId): array {
+		$next = (self::edgesFrom(edges: $edges, nodeId: $nodeId)[0]['to'] ?? null);
 		$spliced = [];
 		foreach ($edges as $edge) {
-			if (is_array($edge) === true && ($edge['from'] ?? null) === $nodeId) {
+			if (self::endpointIs(edge: $edge, end: ['from', $nodeId]) === true) {
 				continue;
 			}
 
-			if (is_array($edge) === true && ($edge['to'] ?? null) === $nodeId) {
+			if (self::endpointIs(edge: $edge, end: ['to', $nodeId]) === true) {
 				$edge['to'] = $next;
 			}
 
 			$spliced[] = $edge;
 		}
 
-		return ['nodes' => $kept, 'edges' => $spliced];
+		return $spliced;
 
-	}//end withoutStep()
+	}//end spliceEdges()
+
+	/**
+	 * Whether an edge's `from` or `to` end is the node.
+	 *
+	 * @param mixed                     $edge The edge.
+	 * @param array{0: string, 1: string} $end  The end (`from` or `to`) and the node id.
+	 *
+	 * @return bool
+	 */
+	private static function endpointIs(mixed $edge, array $end): bool {
+		return is_array($edge) === true && ($edge[$end[0]] ?? null) === $end[1];
+
+	}//end endpointIs()
 }//end class

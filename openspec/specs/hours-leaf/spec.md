@@ -159,12 +159,14 @@ Both halves SHALL write the `surfaces` list out explicitly rather than relying o
 a default, because a set declared by omission cannot be compared.
 
 #### Scenario: A half is missing
+@e2e exclude covered by integrationParityLeavesBundle.test.mjs 'a leaf registered client-side only fails, naming the orphan' and 'a second leaf registered server-side only fails, naming that leaf' (node)
 - **WHEN** only one half declares the leaf
 - **THEN** `scripts/check-integration-parity.sh` fails, naming the orphan — a
   PHP-only leaf is invisible in the UI and a JS-only leaf is invisible to every
   server-side consumer, and neither errors at runtime.
 
 #### Scenario: The halves drift
+@e2e exclude covered by integrationParityLeavesBundle.test.mjs 'a bound value that differs between the halves fails, naming the field and both values' (node)
 - **WHEN** a bound value differs between the halves
 - **THEN** the parity check fails naming the field and both values, because every
   way they drift is silent: a changed `renderMode` blanks the surface, a changed
@@ -179,6 +181,7 @@ apps that consume OpenRegister. An app that ships no such artifact is skipped,
 by design, so that no page can ever enqueue a 404.
 
 #### Scenario: The providing app ships no leaf bundle
+@e2e tests/e2e/spec-coverage/hours-leaf-timer.spec.ts (the bundle must be served as JavaScript and register humaniq-hours)
 - **WHEN** Humaniq registers the `humaniq-hours` leaf on both halves but builds
   no `leaves` entry
 - **THEN** nothing loads the client half on a consuming page, so the surface is
@@ -186,6 +189,7 @@ by design, so that no page can ever enqueue a 404.
   check unchanged. Every instrument reports success and the feature is not there.
 
 #### Scenario: The bundle stays thin
+@e2e exclude covered by leavesBundleBuild.test.mjs 'a production build produces the leaves bundle the loader looks for', which builds the entry and asserts no vue-router, pinia, src/main.js, src/store, manifest.json or CnAppRoot module in it (node)
 - **WHEN** the `leaves` entry is built
 - **THEN** it imports the leaf registrations only, and neither the router, the
   Pinia stores, the app shell nor `manifest.json`, because whatever it imports
@@ -240,11 +244,13 @@ reload mid-request each defeat it, and each writes a second open entry that no
 stop will ever close.
 
 #### Scenario: Starting a second timer
+@e2e tests/e2e/spec-coverage/hours-leaf-timer.spec.ts (409 already-running naming the object, and no second row written)
 - **WHEN** a caller with a running entry asks to start another
 - **THEN** the request is refused, naming the object the running timer belongs
   to, and no second open entry is written.
 
 #### Scenario: Stopping someone else's timer
+@e2e tests/e2e/spec-coverage/hours-leaf-timer.spec.ts (a second user naming the admin's entry id is refused and the admin's timer stays running)
 - **WHEN** a caller asks to stop a running entry that is not theirs
 - **THEN** the request is refused, because the entry is resolved from the caller
   rather than from an id the caller sends.
@@ -261,23 +267,27 @@ ever close. So a missing end is refused exactly as it is today unless the write
 says it is a timer.
 
 #### Scenario: Writing the open entry
+@e2e tests/e2e/spec-coverage/hours-leaf-timer.spec.ts (origin timer, a start, no end, zero hours; the stamped employee fields are not asserted)
 - **WHEN** a timer start writes an entry with no end and `origin: timer`
 - **THEN** the entry is stamped with its employee, user, administration and
   parent timesheet as any entry is, its `hours` is `0`, and the span checks that
   refuse an end before a start are skipped rather than applied to a missing end.
 
 #### Scenario: A finished booking that lost its end
+@e2e tests/e2e/spec-coverage/hours-leaf-timer.spec.ts
 - **WHEN** a write carries a start, no end, and any origin other than `timer`
 - **THEN** it is refused with the message it is refused with today, because it is
   a booking that cannot say how long it lasted rather than one that is still
   running.
 
 #### Scenario: The parent timesheet while a timer runs
+@e2e exclude covered by TimesheetAggregationServiceTest::testARunningTimerEntryCountsAsZero (phpunit)
 - **WHEN** a timesheet holds a running entry alongside finished ones
 - **THEN** its total counts the running entry as zero, so a timer in progress
   never inflates a total that has not been worked yet.
 
 #### Scenario: Stopping the timer
+@e2e tests/e2e/spec-coverage/hours-leaf-timer.spec.ts (the same row is closed and the timer reads as none afterwards)
 - **WHEN** the end is written
 - **THEN** the ordinary derivation computes `hours` from the span and the parent
   timesheet's total takes it up, without the entry having been anything other
@@ -379,7 +389,7 @@ passer.** The evidence is easy-redmine's documented "How to restrict logging mor
 time than the estimate", admitted under decision D21 and labelled documented here.
 
 #### Scenario: A booking past a capped estimate is refused with the numbers in it
-@e2e tests/e2e/spec-coverage/hours-leaf-estimate.spec.ts (the refusal), TimeEstimateServiceTest::testABookingPastAnEnforcedCeilingIsRefusedWithTheNumbers (the numbers in it)
+@e2e exclude covered by tests/Unit/Service/TimeEstimateServiceTest.php::testABookingPastAnEnforcedCeilingIsRefusedWithTheNumbers (phpunit): with a four-hour enforced estimate and three booked, a one-hour entry fits and a two-hour entry is refused naming the 4 uur ceiling and the 1 uur left; the Playwright estimate test asserts the refusal only
 - **GIVEN** an enforced estimate of four hours with three booked
 - **WHEN** a two-hour entry is written
 - **THEN** the write is refused and the refusal names the estimate, the four-hour
@@ -432,11 +442,13 @@ NOT query the `hrmq` register to read one.
 `GET /api/time-entries/week` SHALL answer, for a signed-in caller, the ISO week holding `date` (`YYYY-MM-DD`, today when left out) on the object named by `domainObjectType` and `domainObjectRef`: `week`, `weekStart`, `weekEnd`, `total` and `people`, each person with `userId`, `displayName`, `team` and `hours`, most hours first. It SHALL count only the time entries OpenRegister lets the caller read, only those dated in the week and only those with numeric hours. Without a session it SHALL answer 401, without the object or with a date that is not a day 400, both before anything is read, and on a failed read 500, never a zero. The hours surface SHALL draw the week header, one row per person with a bar, and an inline booking form.
 
 #### Scenario: a week on a case
+@e2e exclude covered by ObjectWeekHoursTest::testTheWeekIsSummedPerPersonMostHoursFirst and ObjectHoursControllerTest::testACallerGetsTheWeek (phpunit)
 - **GIVEN** time entries on case-1 in week 41 of 2026: Pieter 4 and 2.5 hours, Lars 3, Marloes 2, and entries outside the week or without hours
 - **WHEN** a signed-in caller who may read them asks for the week of 8 October
 - **THEN** the answer is week 41, 5 to 11 October, 11.5 hours, Pieter 6.5, Lars 3, Marloes 2, each with a name and the team of their active placement
 
 #### Scenario: refused before reading
+@e2e exclude covered by ObjectHoursControllerTest::testRefusalsReadNothing and testTheWholeAnswerOfEveryRequest (phpunit)
 - **WHEN** a request has no session, names no object, or names a day that is not a day
 - **THEN** it is refused and no entry is read
 
@@ -453,11 +465,13 @@ NOT query the `hrmq` register to read one.
 `GET /api/time-entries/week` SHALL answer 404 to a signed-in caller who may not read the host object named by `domainObjectType` and `domainObjectRef`, as OpenRegister decides with the caller's access rules and tenancy, and SHALL read no time entry for that caller. A type that is not `<register>:<schema>`, or an OpenRegister that cannot answer, SHALL be treated as not readable. For a reader it SHALL count every time entry on the object in the week, however many the object holds.
 
 #### Scenario: a user who cannot open the case
+@e2e exclude covered by ObjectHoursControllerTest::testACallerWhoMayNotReadTheObjectGetsNotFound (phpunit)
 - **GIVEN** a case the caller may not read
 - **WHEN** they ask for the week's hours on it
 - **THEN** the answer is 404 and no entry is read
 
 #### Scenario: a busy object
+@e2e exclude covered by HoursRegisterGatewayTest::testACallerScopedReadPagesPastTheLookupLimit, 1,203 entries read as the caller (phpunit)
 - **GIVEN** 1,203 time entries on one object
 - **WHEN** a reader's week is read
 - **THEN** every entry is read, not the first 500
@@ -496,7 +510,7 @@ On a host's board look the week line SHALL be 14px, and the booking form's label
 
 On a host's board look the compact hours card SHALL set its title, week line and Actions button on one baseline, with the Actions button 34px high and the card's content 14px under the header row.
 
-#### Scenario: DqCase "Uren registreren"
+#### Scenario: DqCase "Uren registreren" (board look header sits on one baseline)
 - GIVEN dossiq shows the hours card on its board look
 - THEN the title's top is 32px under the card's edge and the form's first row stands 16px under the title, as drawn
 

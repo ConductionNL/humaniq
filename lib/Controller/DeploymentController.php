@@ -114,7 +114,7 @@ class DeploymentController extends Controller {
 				'orgUnitId'  => $id,
 				'name'       => ($unit['name'] ?? null),
 				'schoolYear' => $year,
-				'teachers'   => $this->plans->schoolView(assignments: $assignments, plans: $plans, readable: $readable, schoolYear: $year),
+				'teachers'   => $this->plans->schoolView(unit: ['assignments' => $assignments, 'plans' => $plans, 'readable' => $readable], schoolYear: $year),
 			]
 		);
 	}//end orgUnit()
@@ -130,13 +130,13 @@ class DeploymentController extends Controller {
 	 * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#scenario-a-draft-plan-is-left-out
 	 */
 	#[NoAdminRequired]
-	public function iptoExport(?string $referenceWeek = null): JSONResponse {
+	public function iptoExport(string|null $referenceWeek = null): JSONResponse {
 		$uid = $this->session->getUser()?->getUID();
 		if ($this->roles->isHr($uid) === false) {
 			return new JSONResponse(['message' => 'Only HR or an administrator can export the IPTO'], Http::STATUS_FORBIDDEN);
 		}
 
-		if ($referenceWeek === null || IptoExportService::weekStart(referenceWeek: $referenceWeek) === null) {
+		if (self::isIsoWeek(referenceWeek: $referenceWeek) === false) {
 			return new JSONResponse(['message' => 'referenceWeek must be YYYY-Www'], Http::STATUS_BAD_REQUEST);
 		}
 
@@ -153,6 +153,22 @@ class DeploymentController extends Controller {
 
 		return new JSONResponse((new IptoExportService())->export(administration: $administration, plans: $plans, employees: $this->employeesOf(plans: $plans), referenceWeek: $referenceWeek));
 	}//end iptoExport()
+
+	/**
+	 * Whether the reference week is an ISO week (`YYYY-Www`).
+	 *
+	 * @param string|null $referenceWeek The reference week.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true string $referenceWeek
+	 * @phpstan-assert-if-true string $referenceWeek
+	 *
+	 * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#requirement-the-ipto-staff-count-file-shall-be-produced-from-the-confirmed-plans-req-edu-003
+	 */
+	private static function isIsoWeek(string|null $referenceWeek): bool {
+		return $referenceWeek !== null && IptoExportService::weekStart(referenceWeek: $referenceWeek) !== null;
+	}//end isIsoWeek()
 
 	/**
 	 * The employees of a unit's assignments the caller may read, by employee id.

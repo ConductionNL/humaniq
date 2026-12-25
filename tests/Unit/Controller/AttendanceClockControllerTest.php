@@ -109,4 +109,19 @@ final class AttendanceClockControllerTest extends TestCase {
 		self::assertSame(409, $open->clockIn()->getStatus());
 		self::assertSame(409, $this->controller('sanne')->clockOut()->getStatus());
 	}//end testTheCallerClocksInAsThemselves()
+
+	/**
+	 * Closing a day needs a signed-in caller, and an unknown day is a 404.
+	 *
+	 * @return void
+	 */
+	public function testClosingADayNeedsACallerAndAnExistingDay(): void {
+		$refused = $this->controller(null)->close('day-1');
+		self::assertSame(401, $refused->getStatus());
+		self::assertSame(['error' => 'Sign in to close a day.'], $refused->getData());
+
+		$missing = $this->controller('sanne')->close('day-1');
+		self::assertSame(404, $missing->getStatus());
+		self::assertSame(['error' => 'This clock day does not exist.'], $missing->getData());
+	}//end testClosingADayNeedsACallerAndAnExistingDay()
 }//end class

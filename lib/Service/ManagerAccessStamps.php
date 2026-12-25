@@ -198,11 +198,7 @@ class ManagerAccessStamps implements ManagerAccessStampsInterface {
 				return 'failed';
 			}
 
-			if ($this->dryRun === false) {
-				$record = array_merge($row, $stamps);
-				unset($record['@self']);
-				$this->marker->runInternal(fn () => $this->gateway->save($record, $schema, $uuid));
-			}
+			$this->write(record: array_merge($row, $stamps), schema: $schema, uuid: $uuid);
 
 			return 'changed';
 		} catch (\Throwable $e) {
@@ -210,6 +206,26 @@ class ManagerAccessStamps implements ManagerAccessStampsInterface {
 			return 'failed';
 		}//end try
 	}//end restamp()
+
+	/**
+	 * Save a restamped record as the system; nothing on a dry run.
+	 *
+	 * @param array<string, mixed> $record The record with its new stamps.
+	 * @param string               $schema The schema.
+	 * @param string               $uuid   The record's uuid.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/manager-record-access/specs/mss-team-scope/spec.md#Requirement:-A-manager-and-their-deputies-SHALL-read-their-team's-records-through-stamped-access-fields-(REQ-MSS-009)
+	 */
+	private function write(array $record, string $schema, string $uuid): void {
+		if ($this->dryRun === true) {
+			return;
+		}
+
+		unset($record['@self']);
+		$this->marker->runInternal(fn () => $this->gateway->save($record, $schema, $uuid));
+	}//end write()
 
 	/**
 	 * Whether a stored record already carries these stamps.

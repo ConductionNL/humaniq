@@ -20,6 +20,7 @@
 					"field": "lastName",
 					"order": "asc"
 				},
+				"defaultOrder": "lastName",
 				"filters": [
 					"administrationId",
 					"city"
@@ -67,6 +68,7 @@
 					"field": "paidOn",
 					"order": "desc"
 				},
+				"defaultOrder": "-paidOn",
 				"filters": [
 					"payeeId",
 					"administrationId"
@@ -115,6 +117,7 @@
 					"field": "year",
 					"order": "desc"
 				},
+				"defaultOrder": "-year",
 				"filters": [
 					"status",
 					"year"

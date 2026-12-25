@@ -49,10 +49,14 @@ average). The file SHALL declare `id: nl-2026` and list its source documents und
 - **THEN** it parses as JSON with `id: "nl-2026"`, `jurisdiction: "NL"`, `year: 2026`
 - **AND** every parameter leaf carries `value`, `source` and `verified` fields
 
+@e2e exclude covered by tests/Unit/Settings/PayrollCoreSchemaDeclarationTest.php::testTheTablesFileIsVersionedAndEveryLeafIsSourced (phpunit): a data file or register declaration checked without a browser
+
 #### Scenario: Placeholder values are explicit, never silent
 - **WHEN** the `werknemersverzekeringen.whk` parameter is read
 - **THEN** it carries `placeholder: true` and a `checkAgainst` note naming the employer-specific
   Whk-beschikking / UWV nota as the document to substitute
+
+@e2e exclude covered by tests/Unit/Settings/PayrollCoreSchemaDeclarationTest.php::testThePlaceholderWhkNamesTheDocumentToSubstitute (phpunit): a data file or register declaration checked without a browser
 
 ### Requirement: The tables directory SHALL document its shape and re-issue discipline (REQ-PCS-002)
 
@@ -70,6 +74,8 @@ data file + `RuleCatalogue::VERSION` bump with no engine code change.
 - **THEN** the documented procedure is: add `nl-2027.json` with sourced values, bump the catalogue
   version — no PHP changes
 
+@e2e exclude covered by tests/Unit/Settings/PayrollCoreSchemaDeclarationTest.php::testANewYearIsDocumentedAsADataOnlyChange (phpunit): a data file or register declaration checked without a browser
+
 ### Requirement: Employee SHALL carry the loonheffingskorting election (REQ-PCS-003)
 
 `lib/Settings/register.d/hr-objects.json` SHALL add `loonheffingskortingToegepast` (boolean,
@@ -82,6 +88,8 @@ schema version to `0.4.0`. No other Employee property changes.
 - **WHEN** an existing seeded Employee is validated
 - **THEN** `loonheffingskortingToegepast` defaults to `true` and the object remains valid
 
+@e2e exclude covered by tests/Unit/Settings/PayrollCoreSchemaDeclarationTest.php::testExistingEmployeesKeepTheKortingAppliedByDefault (phpunit): a data file or register declaration checked without a browser
+
 ### Requirement: PayrollRun SHALL carry the engine traceability pair (REQ-PCS-004)
 
 `PayrollRun` SHALL gain `calculatedAt` (string, date-time, nullable) and `engineVersion` (string,
@@ -90,6 +98,8 @@ schema version SHALL bump to `0.2.0`. Hand-entered runs (all existing seeds) kee
 and remain valid.
 
 #### Scenario: A hand-entered run is untouched by the engine contract
+@e2e exclude covered by tests/Unit/Settings/PayrollCoreSchemaDeclarationTest.php::testAHandEnteredRunIsUntouchedByTheEngineContract (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
+@e2e exclude covered by tests/Unit/Settings/HandEnteredPayrollRunSeedTest.php::testTheSeededRunsAreUntouchedByTheEngineContract (phpunit): every seeded run validates with null calculatedAt/engineVersion and raises no engine finding; no browser needed
 - **GIVEN** the existing seeded PayrollRun objects
 - **WHEN** the register re-imports and `occ humaniq:rules:audit` runs
 - **THEN** the seeds validate with null `calculatedAt`/`engineVersion` and no new violations appear
@@ -108,10 +118,14 @@ No other Payslip property changes: every other engine output component maps to a
 - **WHEN** the register re-imports
 - **THEN** the object validates with `arbeidskorting` and `payrollRunId` null
 
+@e2e exclude covered by tests/Unit/Settings/PayrollCoreSchemaDeclarationTest.php::testPayslipsGainOnlyNullableArbeidskortingAndARunReference (phpunit): a data file or register declaration checked without a browser
+
 #### Scenario: The run reference resolves as a relation
 - **WHEN** a Payslip is written with `payrollRunId` set to an existing PayrollRun id
 - **THEN** OpenRegister accepts it and the `$ref` resolves to the PayrollRun (related-surface
   convention, ADR-062 rule 7)
+
+@e2e exclude covered by tests/Unit/Settings/PayrollCoreSchemaDeclarationTest.php::testPayslipsGainOnlyNullableArbeidskortingAndARunReference (phpunit): a data file or register declaration checked without a browser
 
 ### Requirement: The corpus SHALL pin the engine-output contract as two machine-checkable rules (REQ-PCS-006)
 
@@ -129,6 +143,7 @@ them is explicitly deferred to `payroll-core-engine` (chain split, ADR-032): aft
 audit reports both rules as machine-checkable but not yet enforced.
 
 #### Scenario: Corpus stays loadable and versioned
+@e2e exclude covered by tests/Unit/Standards/CorpusRulesEnforcedTest.php::testTheNamedRulesAreLoadedAndEnforced (payroll-core-schema row) (phpunit): the corpus loads with its version, and each rule this capability added is declared, machine-checkable and enforced by a registered check
 - **WHEN** `occ humaniq:rules:audit` runs after the corpus edit
 - **THEN** the RuleCatalogue loads without error, reports two more machine-checkable rules, and no
   existing rule regresses

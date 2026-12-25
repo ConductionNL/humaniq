@@ -28,9 +28,9 @@
  * openspec/changes/archive/2026-09-07-humaniq-rule-compliance-enforcement/design.md,
  * not something this class does.
  *
- * This docblock used to say the lifecycle wiring lived in
- * `OCA\Humaniq\Lifecycle\RuleComplianceGuard`. No such class has ever
- * existed, which made the engine read as enforcing when it is not.
+ * No lifecycle guard calls this engine: an earlier version of this docblock
+ * named one that never existed, which made the engine read as enforcing
+ * when it is not.
  *
  * @category Standards
  * @package  OCA\Humaniq\Standards
@@ -219,20 +219,33 @@ final class RuleEngine {
 				continue;
 			}
 
-			$satisfied = false;
-			try {
-				$satisfied = (bool)$predicate($object, $context);
-			} catch (\Throwable $e) {
-				$satisfied = false;
-			}
-
-			if ($satisfied === false) {
+			if (self::holds(predicate: $predicate, object: $object, context: $context) === false) {
 				$violations[] = self::violationFor($ruleId);
 			}
 		}
 
 		return $violations;
 	}//end evaluate()
+
+	/**
+	 * Whether a rule predicate holds for the object; a predicate that throws
+	 * counts as not satisfied.
+	 *
+	 * @param callable             $predicate The rule's predicate.
+	 * @param array<string, mixed> $object    The object being evaluated.
+	 * @param array<string, mixed> $context   The evaluation context.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md
+	 */
+	private static function holds(callable $predicate, array $object, array $context): bool {
+		try {
+			return (bool)$predicate($object, $context);
+		} catch (\Throwable) {
+			return false;
+		}
+	}//end holds()
 
 	/**
 	 * True when any violation is `mandatory` (i.e. a lifecycle guard must block).

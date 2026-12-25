@@ -114,13 +114,7 @@ class ReservationPayoutApprovalService {
 	 * @return int The cases ticked.
 	 */
 	private function settleOffboarding(array $payouts): int {
-		$leavers = [];
-		foreach ($payouts as $payout) {
-			if (($payout['reason'] ?? null) === 'leaving' && ($payout['kind'] ?? null) === ReservationPayoutService::KIND_HOLIDAY_ALLOWANCE) {
-				$leavers[(string)($payout['employeeId'] ?? '')] = true;
-			}
-		}
-
+		$leavers = $this->leaversPaid(payouts: $payouts);
 		$ticked = 0;
 		foreach ($this->rows('Offboarding') as $case) {
 			if (isset($leavers[(string)($case['employeeId'] ?? '')]) === false || ($case['vakantiegeldAfgerekend'] ?? false) === true) {
@@ -133,6 +127,24 @@ class ReservationPayoutApprovalService {
 
 		return $ticked;
 	}//end settleOffboarding()
+
+	/**
+	 * The employees whose leaving payout in the run paid out the holiday allowance, as a set.
+	 *
+	 * @param list<array<string, mixed>> $payouts The run's payouts.
+	 *
+	 * @return array<string, bool>
+	 */
+	private function leaversPaid(array $payouts): array {
+		$leavers = [];
+		foreach ($payouts as $payout) {
+			if (($payout['reason'] ?? null) === 'leaving' && ($payout['kind'] ?? null) === ReservationPayoutService::KIND_HOLIDAY_ALLOWANCE) {
+				$leavers[(string)($payout['employeeId'] ?? '')] = true;
+			}
+		}
+
+		return $leavers;
+	}//end leaversPaid()
 
 	/**
 	 * Add each payslip's IKB accrual to its employee's budget of the year,
@@ -166,18 +178,8 @@ class ReservationPayoutApprovalService {
 	 */
 	private function settleRequests(array $run): int {
 		['runId' => $runId, 'payouts' => $payouts, 'payslips' => $payslips, 'budgets' => $budgets] = $run;
-		$paidRequests = [];
-		foreach ($payouts as $payout) {
-			$requestId = (string)($payout['ikbSpendRequestId'] ?? '');
-			if ($requestId !== '') {
-				$paidRequests[$requestId] = true;
-			}
-		}
-
-		$periodByEmployee = [];
-		foreach ($payslips as $payslip) {
-			$periodByEmployee[(string)($payslip['employeeId'] ?? '')] = (string)($payslip['period'] ?? '');
-		}
+		$paidRequests     = $this->paidRequestIds(payouts: $payouts);
+		$periodByEmployee = $this->periodByEmployee(payslips: $payslips);
 
 		$settled = 0;
 		foreach ($this->rows('IkbSpendRequest') as $request) {
@@ -185,17 +187,65 @@ class ReservationPayoutApprovalService {
 				continue;
 			}
 
-			if (($request['goal'] ?? null) === 'leave') {
-				$this->creditLeave(request: $request);
-			}
-
-			$budgets->spend(request: $request);
-			$this->save(payload: array_merge($request, ['status' => 'settled', 'settledInRunId' => $runId]), schema: 'IkbSpendRequest', uuid: self::idOf(row: $request));
+			$this->settleRequest(request: $request, run: ['runId' => $runId, 'budgets' => $budgets]);
 			++$settled;
 		}
 
 		return $settled;
 	}//end settleRequests()
+
+	/**
+	 * The spend requests this run's payouts paid, as a set of ids.
+	 *
+	 * @param array<int, array<string, mixed>> $payouts The run's payouts.
+	 *
+	 * @return array<string, true>
+	 */
+	private function paidRequestIds(array $payouts): array {
+		$paid = [];
+		foreach ($payouts as $payout) {
+			$requestId = (string)($payout['ikbSpendRequestId'] ?? '');
+			if ($requestId !== '') {
+				$paid[$requestId] = true;
+			}
+		}
+
+		return $paid;
+	}//end paidRequestIds()
+
+	/**
+	 * The pay period of each employee's payslip in this run.
+	 *
+	 * @param array<int, array<string, mixed>> $payslips The run's payslips.
+	 *
+	 * @return array<string, string>
+	 */
+	private function periodByEmployee(array $payslips): array {
+		$periods = [];
+		foreach ($payslips as $payslip) {
+			$periods[(string)($payslip['employeeId'] ?? '')] = (string)($payslip['period'] ?? '');
+		}
+
+		return $periods;
+	}//end periodByEmployee()
+
+	/**
+	 * Settle one approved spend request in the run: credit leave bought with
+	 * it, spend the budget and mark it settled.
+	 *
+	 * @param array<string, mixed> $request The spend request.
+	 * @param array<string, mixed> $run     The run id and the budget ledger.
+	 *
+	 * @return void
+	 */
+	private function settleRequest(array $request, array $run): void {
+		if (($request['goal'] ?? null) === 'leave') {
+			$this->creditLeave(request: $request);
+		}
+
+		$run['budgets']->spend(request: $request);
+		$this->save(payload: array_merge($request, ['status' => 'settled', 'settledInRunId' => $run['runId']]), schema: 'IkbSpendRequest', uuid: self::idOf(row: $request));
+	}//end settleRequest()
 
 	/**
 	 * Whether this run settles an approved request: it paid it, or it is a
@@ -232,15 +282,26 @@ class ReservationPayoutApprovalService {
 		}
 
 		foreach ($this->rows('LeaveBalance') as $balance) {
-			if ((string)($balance['employeeId'] ?? '') === (string)($request['employeeId'] ?? '')
-				&& (int)($balance['year'] ?? 0) === (int)($request['year'] ?? 0)
-				&& (string)($balance['leaveType'] ?? '') === 'holiday'
-			) {
+			if ($this->isHolidayBalanceFor(balance: $balance, request: $request) === true) {
 				$this->save(payload: array_merge($balance, ['bovenwettelijkHours' => round(((float)($balance['bovenwettelijkHours'] ?? 0) + $hours), 2)]), schema: 'LeaveBalance', uuid: self::idOf(row: $balance));
 				return;
 			}
 		}
 	}//end creditLeave()
+
+	/**
+	 * Whether a balance is the holiday balance of the request's employee and year.
+	 *
+	 * @param array<string, mixed> $balance The LeaveBalance.
+	 * @param array<string, mixed> $request The payout request.
+	 *
+	 * @return bool
+	 */
+	private function isHolidayBalanceFor(array $balance, array $request): bool {
+		return (string)($balance['employeeId'] ?? '') === (string)($request['employeeId'] ?? '')
+			&& (int)($balance['year'] ?? 0) === (int)($request['year'] ?? 0)
+			&& (string)($balance['leaveType'] ?? '') === 'holiday';
+	}//end isHolidayBalanceFor()
 
 	/**
 	 * Save a row as humaniq's own write.

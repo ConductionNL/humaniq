@@ -367,12 +367,24 @@ class DossierCompletenessService implements DossierCompletenessServiceInterface 
 	 *
 	 * @return DateTimeImmutable|null
 	 */
-	private function startOf(array $employee, array $contracts): ?DateTimeImmutable {
+	private function startOf(array $employee, array $contracts): DateTimeImmutable|null {
 		$start = $this->progression->date(value: ($employee['startDate'] ?? null));
 		if ($start !== null) {
 			return $start;
 		}
 
+		return $this->earliestStart($contracts);
+	}//end startOf()
+
+	/**
+	 * The earliest start date among contracts, or null when none has one.
+	 *
+	 * @param array<int, array<string, mixed>> $contracts The EmploymentContracts.
+	 *
+	 * @return DateTimeImmutable|null
+	 */
+	private function earliestStart(array $contracts): DateTimeImmutable|null {
+		$start = null;
 		foreach ($contracts as $contract) {
 			$candidate = $this->progression->date(value: ($contract['startDate'] ?? null));
 			if ($candidate !== null && ($start === null || $candidate < $start)) {
@@ -381,7 +393,7 @@ class DossierCompletenessService implements DossierCompletenessServiceInterface 
 		}
 
 		return $start;
-	}//end startOf()
+	}//end earliestStart()
 
 	/**
 	 * A Y-m-d string, or null.

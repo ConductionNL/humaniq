@@ -218,7 +218,7 @@ final class RetroRecompute {
 	 *
 	 * @return string
 	 */
-	private static function awfTariffFor(?array $contract): string {
+	private static function awfTariffFor(array|null $contract): string {
 		if ($contract === null) {
 			return 'high';
 		}

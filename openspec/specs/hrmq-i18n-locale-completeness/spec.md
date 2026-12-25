@@ -29,6 +29,7 @@ app SHALL ship `l10n/en.json` + `l10n/nl.json` with an identical key set, per AD
 **Feature tier**: MVP
 
 #### Scenario: Manifest text is English, not Dutch
+@e2e exclude covered by tests/Unit/Manifest/ManifestTextIsEnglishTest.php::testMenuLabelsAndPageTitlesAreEnglishSourceStrings (phpunit): every menu label and page title is a sentence-case key of l10n/nl.js with a Dutch text of its own (eleven listed cognates aside); no browser needed
 
 - GIVEN a reader inspects `src/manifest.json`'s `menu[].label` and `pages[].title` fields
 - WHEN they check the source language
@@ -36,6 +37,7 @@ app SHALL ship `l10n/en.json` + `l10n/nl.json` with an identical key set, per AD
 - AND MUST NOT be a Dutch literal used as a translation key
 
 #### Scenario: en.json and nl.json have zero key gaps
+@e2e exclude Validated by `npm run check:l10n` (tests/validate-l10n-parity.js check 2, identical key sets) in CI (ci.yml frontend-checks), a Node validator, not a browser journey
 
 - GIVEN `l10n/en.json` and `l10n/nl.json`
 - WHEN their key sets are compared
@@ -71,6 +73,7 @@ supported `en`/`nl` locales.
 **Feature tier**: MVP
 
 #### Scenario: The locale fetch does not 404 for a supported locale
+@e2e exclude covered by tests/Unit/Settings/LocaleCatalogueFilesTest.php::testEveryBrowserCatalogueHasAServerCatalogueThatParses (phpunit): the served l10n/<locale>.json exists for every shipped locale, no browser needed
 
 - GIVEN a non-default supported locale (e.g. `nl`)
 - WHEN `src/main.js`'s `tryLoadTranslations()` fires on app boot

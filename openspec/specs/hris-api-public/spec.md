@@ -40,6 +40,8 @@ humaniq SHALL document OpenRegister's existing `/api/objects/{register}/{schema}
 - **WHEN** it is searched for any new file under `lib/Controller/` or `appinfo/routes.php` additions implementing object CRUD
 - **THEN** none exists — the only new PHP-adjacent artefact is the `IntegrationAccount` schema fragment
 
+@e2e exclude covered by tests/Unit/Settings/HrisApiPublicDeclarationTest.php::testTheDocumentedEndpointIsOpenRegistersAndAddsNoHumaniqRoute (phpunit): a declaration or documentation check, no browser needed
+
 #### Scenario: The documented endpoint matches the live one
 - **GIVEN** the README's "Public HRIS API" section
 - **WHEN** `GET /api/objects/humaniq/Vacancy` is called with a valid authenticated Nextcloud session or app password
@@ -54,10 +56,14 @@ humaniq's documentation SHALL describe Nextcloud app passwords (Settings › Per
 - **WHEN** it is searched for any schema or service implementing API-key issuance, scopes, or rate limiting
 - **THEN** none exists
 
+@e2e exclude covered by tests/Unit/Settings/HrisApiPublicDeclarationTest.php::testTheCatalogDoesNotGateTheApi (phpunit): a declaration or documentation check, no browser needed
+
 #### Scenario: Documentation names the real credential mechanism
 - **GIVEN** the README's "Public HRIS API" section
 - **WHEN** it describes how an external system authenticates
 - **THEN** it names Nextcloud app passwords issued via Settings › Personal › Security, not a custom humaniq-issued key
+
+@e2e exclude covered by tests/Unit/Settings/HrisApiPublicDeclarationTest.php::testTheDocumentationNamesTheRealCredentialMechanism (phpunit): a declaration or documentation check, no browser needed
 
 ### Requirement: An IntegrationAccount catalog SHALL record which external systems have HRIS access, for governance and audit, without enforcing that access (REQ-HRIS-003)
 
@@ -68,7 +74,10 @@ humaniq's documentation SHALL describe Nextcloud app passwords (Settings › Per
 - **WHEN** an `IntegrationAccount` object is created with `name`, `purpose`, `nextcloudUserId`, and `grantedSchemas`
 - **THEN** the object validates and `status` defaults to `actief`
 
+@e2e exclude covered by tests/Unit/Settings/HrisApiPublicDeclarationTest.php::testACatalogRecordValidatesAndDefaultsToActief (phpunit): a declaration or documentation check, no browser needed
+
 #### Scenario: The catalog does not gate the underlying API
+@e2e exclude covered by tests/Unit/Settings/HrisApiPublicDeclarationTest.php::testTheCatalogDoesNotGateTheApi (phpunit): the schema states the access is the app password and OpenRegister RBAC, a withdrawn status still needs the real revocation, and no lib/ code reads IntegrationAccount; the live GET is OpenRegister's own, outside humaniq
 - **GIVEN** an `IntegrationAccount` with `status: ingetrokken` (revoked) and `grantedSchemas: ["Vacancy"]`
 - **WHEN** the associated Nextcloud account's app password is still active and RBAC-granted at the OpenRegister level
 - **THEN** `GET /api/objects/humaniq/Vacancy` still succeeds for that account — the `IntegrationAccount` record alone changes nothing about actual access; revoking access requires revoking the app password and/or the RBAC grant, a fact the schema's description states
@@ -82,7 +91,10 @@ humaniq's documentation SHALL recommend, as the default starting grant for a new
 - **WHEN** it is read
 - **THEN** it names the same six schemas `humaniq-mcp-adoption`'s design.md allow-lists, with a direct reference to that change rather than a restated AVG analysis
 
+@e2e exclude covered by tests/Unit/Settings/HrisApiPublicDeclarationTest.php::testTheDocumentationCitesTheExistingClassification (phpunit): a declaration or documentation check, no browser needed
+
 #### Scenario: A wider grant is documented, not silently allowed
+@e2e exclude covered by tests/Unit/Settings/HrisApiPublicDeclarationTest.php::testAWiderGrantIsDocumentedNotSilentlyAllowed (phpunit): the seeded record grants Vacancy and OrgUnit, inside the recommended six, and the README asks a wider grant for a documented reason in purpose
 - **GIVEN** the seeded `IntegrationAccount` example
 - **WHEN** its `grantedSchemas` is limited to `["Vacancy", "OrgUnit"]` (within the recommended default)
 - **THEN** it requires no special justification in `purpose` beyond its stated business reason; a hypothetical future record naming `Payslip` would be expected to state why in `purpose`, per the documented guidance
@@ -100,6 +112,8 @@ humaniq's documentation SHALL recommend, as the default starting grant for a new
 - **GIVEN** the manifest after this change
 - **WHEN** an admin navigates to `Configuratie › Integraties`
 - **THEN** an `IntegrationAccounts` entry is present, and the top-level menu count is unchanged from ADR-001's frozen 9 (8 menus + Configuratie)
+
+@e2e exclude covered by tests/Unit/Settings/HrisApiPublicDeclarationTest.php::testIntegrationAccountsIsReachableFromTheIntegratiesSlot (phpunit): a declaration or documentation check, no browser needed
 
 ### Requirement: An integrator SHALL read and write HR records through the objects API with an app password (REQ-HRIS-006)
 
@@ -126,6 +140,8 @@ Rows: `plt-public-api` (humaniq matrix).
 - **THEN** the employee carries the new address and the audit trail names the service account
 
 #### Scenario: An account without the role gets nothing
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Integration/IntegratorObjectsApiTest.php (testAnAccountWithoutTheRoleGetsNothing) (phpunit)
 - **GIVEN** a service account in no humaniq group
 - **WHEN** it calls `GET /api/objects/humaniq/Employee`
 - **THEN** no employee is returned

@@ -19,6 +19,7 @@
                     "field": "estimatedHours",
                     "order": "desc"
                 },
+                "defaultOrder": "-estimatedHours",
                 "filters": [
                     "domainObjectType",
                     "enforced"

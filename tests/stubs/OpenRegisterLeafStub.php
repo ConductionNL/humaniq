@@ -3,7 +3,7 @@
 /**
  * OpenRegister leaf-catalogue stub, deliberately PRE-#3956
  *
- * Mirrors the `LeafDescriptor` / `RegisterLeafProvidersEvent` pair, with the
+ * Mirrors the `LeafDescriptor` (and loads the `RegisterLeafProvidersEvent` stub), with the
  * grouped `LeafIdentity` / `LeafAvailability` / `LeafRendering` constructor, but
  * WITHOUT what ConductionNL/openregister#3956 added: the `loadStrategy`
  * parameter and the `LOADS_*` constants.
@@ -135,46 +135,4 @@ if (class_exists('OCA\OpenRegister\Service\Integration\LeafDescriptor') === fals
 	}
 }//end if
 
-namespace OCA\OpenRegister\Event;
-
-
-if (class_exists('OCA\OpenRegister\Event\RegisterLeafProvidersEvent') === false) {
-	/**
-	 * The event OpenRegister dispatches to collect leaves.
-	 *
-	 * @spec openspec/specs/hours-leaf/spec.md#requirement-both-halves-of-the-leaf-agree
-	 */
-	class RegisterLeafProvidersEvent extends \OCP\EventDispatcher\Event {
-
-		/**
-		 * The leaves contributed so far.
-		 *
-		 * @var array<int, array{descriptor: mixed, provider: mixed}>
-		 */
-		private array $leaves = [];
-
-		/**
-		 * Contribute one leaf.
-		 *
-		 * @param mixed $descriptor The leaf descriptor.
-		 * @param mixed $provider The integration provider, or null for a render-only leaf.
-		 *
-		 * @return void
-		 */
-		public function registerLeaf(mixed $descriptor, mixed $provider = null): void {
-			$this->leaves[] = [
-				'descriptor' => $descriptor,
-				'provider' => $provider,
-			];
-		}//end registerLeaf()
-
-		/**
-		 * The leaves contributed so far.
-		 *
-		 * @return array<int, array{descriptor: mixed, provider: mixed}> The leaves.
-		 */
-		public function getLeaves(): array {
-			return $this->leaves;
-		}//end getLeaves()
-	}//end class
-}//end if
+require_once __DIR__ . '/OpenRegisterLeafProvidersEventStub.php';

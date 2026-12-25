@@ -33,7 +33,7 @@ namespace OCA\Humaniq\Service;
 interface RecordStoreInterface {
 	/**
 	 * Load one object's payload by uuid, or null when unresolvable. The
-	 * entity's uuid is echoed into `id`.
+	 * entity's uuid is echoed into `id`. The whole register is read.
 	 *
 	 * @param string $uuid   The object uuid.
 	 * @param string $schema The schema slug.
@@ -43,6 +43,19 @@ interface RecordStoreInterface {
 	 * @spec openspec/specs/time-entry-capture/spec.md#Requirement:-Entries-of-a-submitted-or-approved-timesheet-are-immutable-(REQ-TEC-005)
 	 */
 	public function findObjectData(string $uuid, string $schema): ?array;
+
+	/**
+	 * Like findObjectData, but limited to what the signed-in caller may see:
+	 * an object the caller may not see reads as null.
+	 *
+	 * @param string $uuid   The object uuid.
+	 * @param string $schema The schema slug.
+	 *
+	 * @return array<string, mixed>|null The payload, or null.
+	 *
+	 * @spec openspec/specs/time-entry-capture/spec.md#Requirement:-Entries-of-a-submitted-or-approved-timesheet-are-immutable-(REQ-TEC-005)
+	 */
+	public function findObjectDataAsCaller(string $uuid, string $schema): ?array;
 
 	/**
 	 * Every row of a schema, as arrays.

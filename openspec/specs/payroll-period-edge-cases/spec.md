@@ -39,6 +39,7 @@ tijdvak, separately from the four weeks of period 13.
 Rows: `dm-week-53` (humaniq matrix), changelog https://loket.nl/roadmap/.
 
 #### Scenario: Period 13 extended with week 53
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testAnExtendedPeriod13AddsWeek53AsAOneWeekCalculation (phpunit): asserted from the service, no browser needed
 - **GIVEN** a four-weekly administration set to extend period 13, and 2026, which has ISO
   week 53
 - **WHEN** the payroll officer calculates `2026-P13`
@@ -71,6 +72,7 @@ Rows: `dm-midyear-payroll-start` (humaniq matrix), changelog
 https://klant.afas.nl/update/profit-7/hrm.
 
 #### Scenario: A July switch gives a full-year statement
+@e2e exclude covered by tests/Unit/Service/HrDocumentServiceTest.php::testAJulySwitchGivesAFullYearStatement (phpunit): asserted from the service, no browser needed
 - **GIVEN** an employee with an opening balance for January to June 2026 of 22800.00 wage and
   humaniq payslips for July to December of 3800.00 each
 - **WHEN** a payroll officer generates the 2026 annual statement

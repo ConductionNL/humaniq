@@ -116,17 +116,33 @@ class AllowanceSplitter {
 	 * @spec openspec/specs/payroll-expenses-and-allowances/spec.md#REQ-PEA-002
 	 */
 	public function covers(array $allowance, string $period): bool {
-		$start = substr((string)($allowance['startDate'] ?? ''), 0, 10);
-		if ((string)($allowance['status'] ?? '') !== 'active' || $start === '' || preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $period) !== 1) {
+		if ($this->coverable(allowance: $allowance, period: $period) === false) {
 			return false;
 		}
 
+		$start = substr((string)$allowance['startDate'], 0, 10);
 		$first = $period . '-01';
 		$last = date('Y-m-t', (int)strtotime($first));
 		$end = substr((string)($allowance['endDate'] ?? ''), 0, 10);
 
 		return $start <= $last && ($end === '' || $end >= $first);
 	}//end covers()
+
+	/**
+	 * Whether an allowance is active, has a start date and the period is a valid month.
+	 *
+	 * @param array<string, mixed> $allowance The RecurringAllowance.
+	 * @param string               $period    The period, YYYY-MM.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/payroll-expenses-and-allowances/spec.md#REQ-PEA-002
+	 */
+	private function coverable(array $allowance, string $period): bool {
+		return (string)($allowance['status'] ?? '') === 'active'
+			&& substr((string)($allowance['startDate'] ?? ''), 0, 10) !== ''
+			&& preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $period) === 1;
+	}//end coverable()
 
 	/**
 	 * The home-working day norm from the tables, or null when the tables do
@@ -174,20 +190,31 @@ class AllowanceSplitter {
 	 *
 	 * @return int|null
 	 */
-	private function amountCents(array $allowance): ?int {
+	private function amountCents(array $allowance): int|null {
 		$perMonth = ($allowance['amountPerMonth'] ?? null);
-		if (is_numeric($perMonth) === true && (float)$perMonth > 0.0) {
+		if (self::positiveAmount($perMonth) === true) {
 			return self::cents($perMonth);
 		}
 
 		$perDay = ($allowance['amountPerDay'] ?? null);
 		$days = $this->days($allowance);
-		if (is_numeric($perDay) === true && (float)$perDay > 0.0 && $days !== null) {
+		if (self::positiveAmount($perDay) === true && $days !== null) {
 			return (self::cents($perDay) * $days);
 		}
 
 		return null;
 	}//end amountCents()
+
+	/**
+	 * Whether an amount is a number above zero.
+	 *
+	 * @param mixed $amount The amount in euros.
+	 *
+	 * @return bool
+	 */
+	private static function positiveAmount(mixed $amount): bool {
+		return is_numeric($amount) === true && (float)$amount > 0.0;
+	}//end positiveAmount()
 
 	/**
 	 * A home-working allowance: untaxed up to the day norm times the days,
@@ -223,7 +250,7 @@ class AllowanceSplitter {
 	 *
 	 * @return array{status: string, taxedCents: int, untaxedCents: int, wkrCategory: string|null}
 	 */
-	private function travelSplit(array $allowance, ?array $arrangement, string $treatment): array {
+	private function travelSplit(array $allowance, array|null $arrangement, string $treatment): array {
 		if ($arrangement === null || (string)($allowance['commuteArrangementId'] ?? '') === '') {
 			return self::unpaid('arrangement-missing');
 		}

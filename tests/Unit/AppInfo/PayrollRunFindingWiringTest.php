@@ -22,7 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\AppInfo;
 
-use OCA\Humaniq\AppInfo\Application;
+use OCA\Humaniq\AppInfo\ObjectListenerRegistrations;
 use OCA\Humaniq\Listener\PayrollRunFindingStampListener;
 use OCA\OpenRegister\Event\ObjectEventSubscription;
 use OCP\EventDispatcher\IEventDispatcher;
@@ -44,8 +44,8 @@ class PayrollRunFindingWiringTest extends TestCase {
 		}
 
 		ObjectEventSubscription::$recorded = [];
-		$app = (new \ReflectionClass(Application::class))->newInstanceWithoutConstructor();
-		$method = new \ReflectionMethod(Application::class, 'registerExpensePayrollListeners');
+		$app = (new \ReflectionClass(ObjectListenerRegistrations::class))->newInstanceWithoutConstructor();
+		$method = new \ReflectionMethod(ObjectListenerRegistrations::class, 'registerExpensePayrollListeners');
 		$method->invoke($app, $this->createMock(IEventDispatcher::class));
 
 		$events = [];

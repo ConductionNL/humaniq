@@ -156,23 +156,40 @@ final class ContractChainService {
 	private function links(array $contracts): array {
 		$links = [];
 		foreach ($contracts as $contract) {
-			if (in_array((string)($contract['type'] ?? ''), self::CHAIN_TYPES, true) === false) {
-				continue;
+			$link = self::linkOf(contract: $contract);
+			if ($link !== null) {
+				$links[] = $link;
 			}
-
-			$start = DateValues::leadingDate(value: (string)($contract['startDate'] ?? ''));
-			$end = DateValues::leadingDate(value: (string)($contract['endDate'] ?? ''));
-			if ($start === null || $end === null || $end < $start) {
-				continue;
-			}
-
-			$links[] = ['id' => (string)($contract['id'] ?? ''), 'start' => $start, 'end' => $end];
 		}
 
 		usort($links, static fn (array $a, array $b): int => $a['start'] <=> $b['start']);
 
 		return $links;
 	}//end links()
+
+	/**
+	 * One contract as a chain link, or null when its type does not count for
+	 * the chain or its dates are missing or reversed.
+	 *
+	 * @param array<string, mixed> $contract The contract.
+	 *
+	 * @return array{id: string, start: DateTimeImmutable, end: DateTimeImmutable}|null
+	 *
+	 * @spec openspec/specs/flex-contract-rules/spec.md#REQ-FLX-001
+	 */
+	private static function linkOf(array $contract): array|null {
+		if (in_array((string)($contract['type'] ?? ''), self::CHAIN_TYPES, true) === false) {
+			return null;
+		}
+
+		$start = DateValues::leadingDate(value: (string)($contract['startDate'] ?? ''));
+		$end = DateValues::leadingDate(value: (string)($contract['endDate'] ?? ''));
+		if ($start === null || $end === null || $end < $start) {
+			return null;
+		}
+
+		return ['id' => (string)($contract['id'] ?? ''), 'start' => $start, 'end' => $end];
+	}//end linkOf()
 
 	/**
 	 * Whether the next contract starts within six months after the previous one ended.

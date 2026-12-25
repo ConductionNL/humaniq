@@ -86,20 +86,30 @@ final class NlNetPayChecks implements CheckProvider, ProvidesTables {
 	public static function tables(): array {
 		return [
 			'Payslip' => [
-				'nl-netpay-iban-present' => [
-					'derive' => static fn (array $o, array $context): array => [
-						'payable' => in_array((string)($o['period'] ?? ''), (array)($context['netpay']['payablePeriods'] ?? []), true),
-						'ibanOnFile' => self::ibanOnFile($o, $context),
-					],
-					'table' => self::satisfiedTable(
-						[['name' => 'payable', 'type' => 'boolean'], ['name' => 'ibanOnFile', 'type' => 'boolean']],
-						[['id' => 'payable-without-iban', 'inputEntries' => ['true', 'false'], 'outputEntries' => [false]]]
-					),
-				],
+				'nl-netpay-iban-present' => self::nlNetpayIbanPresentRule(),
 			],
 		];
 
 	}//end tables()
+
+	/**
+	 * The nl-netpay-iban-present rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlNetpayIbanPresentRule(): array {
+		return [
+			'derive' => static fn (array $o, array $context): array => [
+				'payable' => in_array((string)($o['period'] ?? ''), (array)($context['netpay']['payablePeriods'] ?? []), true),
+				'ibanOnFile' => self::ibanOnFile($o, $context),
+			],
+			'table' => self::satisfiedTable(
+				[['name' => 'payable', 'type' => 'boolean'], ['name' => 'ibanOnFile', 'type' => 'boolean']],
+				[['id' => 'payable-without-iban', 'inputEntries' => ['true', 'false'], 'outputEntries' => [false]]]
+			),
+		];
+
+	}//end nlNetpayIbanPresentRule()
 
 	/**
 	 * {@inheritDoc}

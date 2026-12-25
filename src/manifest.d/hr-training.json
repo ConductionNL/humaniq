@@ -22,6 +22,7 @@
 					"field": "plannedOn",
 					"order": "desc"
 				},
+				"defaultOrder": "-plannedOn",
 				"filters": [
 					"employeeId",
 					"status",

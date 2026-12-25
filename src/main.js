@@ -7,6 +7,7 @@ import {
 	createLeanWebHistory,
 	defaultPageTypes,
 	registerBuiltinDashboardWidgets,
+	registerBuiltinIntegrations,
 	registerIcons,
 	registerTranslations,
 } from '@conduction/nextcloud-vue'
@@ -23,6 +24,7 @@ import menuLayout from './menu-layout.json'
 import pinia from './pinia.js'
 import { registerServiceWorkers } from './pwa/registerServiceWorker.js'
 import registry from './registry.js'
+import { whenLibraryTranslated } from './utils/whenLibraryTranslated.js'
 
 // Library CSS — must be explicit import (webpack tree-shakes side-effect imports from aliased packages)
 // The library stylesheet is linked by templates/index.php (css/nextcloud-vue.css,
@@ -55,6 +57,18 @@ import './assets/app.css'
 // bootstrap the same way.
 registerBuiltinDashboardWidgets()
 
+// Object sidebar tabs. CnObjectSidebar renders one tab per integration in the
+// registry (ADR-019). OpenRegister's bootstrap registers the built-ins (files,
+// notes, tags, tasks, audit trail) only on OpenRegister's own pages: on a
+// humaniq page `window.OCA.OpenRegister.integrations` is at most the queue stub
+// our leaves install, so the sidebar falls back to this bundle's own registry,
+// which was empty. Every detail sidebar rendered without a single tab (the
+// employee's Audit trail tab, record-audit-history REQ-RAH-002, among them).
+// Registering into the bundle's registry fills that fallback; when a real
+// shared registry is installed the sidebar reads that one, which already holds
+// the built-ins, and this is a no-op for it.
+registerBuiltinIntegrations()
+
 // Register the app's schema/menu icons + lib translations once at bootstrap.
 // Without the icon registration every manifest `icon` name fails the CnIcon
 // registry lookup and falls back to a help-circle.
@@ -66,8 +80,12 @@ registerIcons(appIcons)
 // has not initialised yet.
 registerHoursLeaf()
 registerAgendaLeaf()
+// With the app id, a library that reads its strings from humaniq's own
+// l10n/<lang>.js (or fetches only the reader's catalogue) can do so; the
+// mount waits for a returned promise, because t() is not reactive.
+let libraryTranslationsReady = null
 try {
-	registerTranslations()
+	libraryTranslationsReady = registerTranslations({ appId: 'humaniq' })
 } catch (e) {
 	// Non-fatal — lib translations fall back to English source.
 	 
@@ -222,7 +240,7 @@ app.use(router)
 // this template renders inside, and Vue 3 `mount()` renders INSIDE the match
 // (Vue 2 `$mount()` REPLACED it). Selecting `#content` therefore resolved to
 // core's wrapper, not ours. See the comment in templates/index.php.
-app.mount('#humaniq-app')
+whenLibraryTranslated(libraryTranslationsReady, () => app.mount('#humaniq-app'))
 
 // self-service-mobile (design.md D1): the installable Mijn HR. Registering asks
 // nothing of the employee; notification permission is only ever asked on a tap.

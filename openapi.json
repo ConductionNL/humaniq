@@ -2,7 +2,7 @@
     "openapi": "3.0.3",
     "info": {
         "title": "Humaniq",
-        "version": "0.3.0-dev.0",
+        "version": "0.3.0-beta.1",
         "description": "The JSON API of Humaniq, the HR app for Nextcloud: employees and contracts, leave and sick leave, time entries and expenses, payroll and payroll tax returns, recruitment, onboarding and offboarding, surveys and the reports behind them. The records themselves are stored in OpenRegister and read and written through its API; this document covers the endpoints Humaniq adds on top.\n\nEvery path is served under `/api/v1/`, the version this document describes. The unversioned `/api/` paths keep working, are deprecated, and name their `/api/v1/` successor in a `Link` header next to a `Deprecation` header. Errors are RFC 9457 problem details (`application/problem+json`), and every response carries an `API-Version` header. Paths that implement an external standard keep the formats of that standard and are not described here.",
         "contact": {
             "name": "Conduction B.V.",
@@ -1142,6 +1142,51 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/Problem401"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Problem409"
+                    }
+                }
+            }
+        },
+        "/attendance/{id}/close": {
+            "post": {
+                "operationId": "attendance-clock-close",
+                "summary": "`POST /api/attendance/{id}/close`: close one open clock day from its detail page.",
+                "description": "`POST /api/attendance/{id}/close`: close an open AttendanceRecord through its `sluiten` transition, supplying the record's own clockOut (or now) and workedHours computed on the server from the clock times and the break (REQ-TA-008). OpenRegister's update check applies. 404 unknown, 409 already closed. Needs a signed-in Nextcloud user.",
+                "tags": [
+                    "attendance-clock"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "The AttendanceRecord."
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The request succeeded.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem404"
                     },
                     "409": {
                         "$ref": "#/components/responses/Problem409"

@@ -1,12 +1,8 @@
 <?xml version="1.0"?>
 <phpmd-baseline>
-  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="lib/AppInfo/Application.php"/>
-  <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/AppInfo/Application.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/AppInfo/Application.php"/>
-  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="lib/AppInfo/Application.php" method="register"/>
-  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="lib/AppInfo/Application.php" method="boot"/>
-  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="lib/AppInfo/Application.php" method="registerHoursListeners"/>
-  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="lib/AppInfo/Application.php" method="registerHoursListeners"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/AppInfo/LifecycleGuardRegistrations.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/AppInfo/ObjectListenerRegistrations.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/AvgDsrEraseCommand.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/AvgDsrExportCommand.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/AvgDsrRectifyCommand.php"/>

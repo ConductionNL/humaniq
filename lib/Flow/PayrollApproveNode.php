@@ -140,52 +140,79 @@ class PayrollApproveNode extends PayrollFlowNodeBase {
 
 		$out = [];
 		foreach ($items as $item) {
-			$json = (array)(((array)$item)['json'] ?? []);
-			$run = $this->requireRun(config: $config, json: $json);
-			$runId = $this->idOf($run);
-
-			$status = (string)($run['status'] ?? '');
-			if ($status !== 'draft') {
-				throw new RuntimeException(
-					'Loonrun ' . $runId . ' heeft status "' . $status
-					. '" en kan niet goedgekeurd worden: alleen concept-runs zijn goed te keuren.'
-				);
-			}
-
-			// Status-only update: same wholesale-save idiom as
-			// PayrollRunService::generate()'s totals write, @self stripped.
-			$runUpdate = array_merge($run, ['status' => 'approved']);
-			unset($runUpdate['@self']);
-
-			// Under the internal-write marker: this step is the recorded review
-			// decision, which PayrollRunApprovalGuard lets through once the
-			// flow is adopted while it refuses a raw status edit (REQ-PRD-003).
-			$target = new ObjectFindTarget(register: $this->register(), schema: 'PayrollRun');
-			try {
-				$this->marker->runInternal(
-					fn () => $this->objectService()->saveObject(object: $runUpdate, options: new ObjectSaveOptions(target: $target, uuid: $runId), _rbac: false, _multitenancy: false)
-				);
-			} catch (\Throwable $e) {
-				throw new RuntimeException(
-					'Goedkeuren van loonrun ' . $runId . ' is mislukt: ' . $e->getMessage(),
-					0,
-					$e
-				);
-			}
-
-			$out[] = $this->withOutcome(
-				(array)$item,
-				self::OUTCOME_KEY,
-				[
-					'runId' => $runId,
-					'status' => 'approved',
-					'period' => (string)($run['period'] ?? ''),
-					'administrationId' => (string)($run['administrationId'] ?? ''),
-				]
-			);
-		}//end foreach
+			$out[] = $this->approveItem(item: (array)$item, config: $config);
+		}
 
 		return $out;
 	}//end execute()
+
+	/**
+	 * Approve the run one item names and attach the outcome to the item.
+	 *
+	 * @param array $item   The input item.
+	 * @param array $config The step configuration.
+	 *
+	 * @return array The item, carrying the approval outcome.
+	 *
+	 * @throws RuntimeException When the run is missing, not draft, or the write fails.
+	 *
+	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-003
+	 */
+	private function approveItem(array $item, array $config): array {
+		$json = (array)($item['json'] ?? []);
+		$run = $this->requireRun(config: $config, json: $json);
+		$runId = $this->idOf($run);
+
+		$status = (string)($run['status'] ?? '');
+		if ($status !== 'draft') {
+			throw new RuntimeException(
+				'Loonrun ' . $runId . ' heeft status "' . $status
+				. '" en kan niet goedgekeurd worden: alleen concept-runs zijn goed te keuren.'
+			);
+		}
+
+		$this->saveApproved(run: $run, runId: $runId);
+
+		return $this->withOutcome(
+			$item,
+			self::OUTCOME_KEY,
+			[
+				'runId' => $runId,
+				'status' => 'approved',
+				'period' => (string)($run['period'] ?? ''),
+				'administrationId' => (string)($run['administrationId'] ?? ''),
+			]
+		);
+	}//end approveItem()
+
+	/**
+	 * Write the approved status of a run under the internal-write marker.
+	 *
+	 * Status-only update (the wholesale-save idiom of PayrollRunService::generate()'s
+	 * totals write, @self stripped). The marker is what lets this recorded review
+	 * decision past PayrollRunApprovalGuard, which refuses a raw status edit.
+	 *
+	 * @param array  $run   The draft run.
+	 * @param string $runId The run id.
+	 *
+	 * @return void
+	 *
+	 * @throws RuntimeException When the write fails.
+	 *
+	 * @spec openspec/specs/payroll-run-pay-date-and-schedule/spec.md#REQ-PRD-003
+	 */
+	private function saveApproved(array $run, string $runId): void {
+		$runUpdate = array_merge($run, ['status' => 'approved']);
+		unset($runUpdate['@self']);
+
+		$target = new ObjectFindTarget(register: $this->register(), schema: 'PayrollRun');
+		try {
+			$this->marker->runInternal(
+				fn () => $this->objectService()->saveObject(object: $runUpdate, options: new ObjectSaveOptions(target: $target, uuid: $runId), _rbac: false, _multitenancy: false)
+			);
+		} catch (\Throwable $e) {
+			throw new RuntimeException('Goedkeuren van loonrun ' . $runId . ' is mislukt: ' . $e->getMessage(), 0, $e);
+		}
+	}//end saveApproved()
 
 }//end class

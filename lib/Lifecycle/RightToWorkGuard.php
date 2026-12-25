@@ -99,22 +99,53 @@ final class RightToWorkGuard implements LifecycleTransitionGuardInterface {
 			return GuardResult::deny('Er is nog geen right-to-work-controle (identiteit en recht op arbeid) voor deze medewerker. Voer de controle uit op de onboarding.');
 		}
 
-		$checkedOn = substr((string)($latest['checkedOn'] ?? ''), 0, 10);
-		if ($checkedOn === '' || $checkedOn > $startDate) {
-			return GuardResult::deny(sprintf('De right-to-work-controle moet op of voor de startdatum (%s) zijn gedaan.', $startDate));
-		}
-
-		if (($latest['result'] ?? '') !== RightToWorkServiceInterface::RESULT_PASS) {
-			return GuardResult::deny('De laatste right-to-work-controle is mislukt: ' . (string)($latest['reason'] ?? '') . ' Alleen een nieuwe controle met nieuw bewijs heft dit op.');
-		}
-
-		$again = $this->rule->decide(array_merge($latest, ['startDate' => $startDate, 'mrz' => null]));
-		if ($again['result'] !== RightToWorkServiceInterface::RESULT_PASS) {
-			return GuardResult::deny('De right-to-work-controle staat als geslaagd, maar de gegevens voldoen niet aan de regel: ' . (string)$again['reason']);
+		$refusal = $this->latestRefusal(latest: $latest, startDate: $startDate);
+		if ($refusal !== null) {
+			return GuardResult::deny($refusal);
 		}
 
 		return GuardResult::allow();
 	}//end check()
+
+	/**
+	 * Why the latest check does not clear the start, or null when it does: it
+	 * must be done on or before the start date, have passed, and still pass
+	 * the rule on its own data.
+	 *
+	 * @param array<string, mixed> $latest    The latest check.
+	 * @param string               $startDate The start date (Y-m-d).
+	 *
+	 * @return string|null
+	 */
+	private function latestRefusal(array $latest, string $startDate): ?string {
+		$checkedOn = substr((string)($latest['checkedOn'] ?? ''), 0, 10);
+		if ($checkedOn === '' || $checkedOn > $startDate) {
+			return sprintf('De right-to-work-controle moet op of voor de startdatum (%s) zijn gedaan.', $startDate);
+		}
+
+		if (($latest['result'] ?? '') !== RightToWorkServiceInterface::RESULT_PASS) {
+			return 'De laatste right-to-work-controle is mislukt: ' . (string)($latest['reason'] ?? '') . ' Alleen een nieuwe controle met nieuw bewijs heft dit op.';
+		}
+
+		return $this->ruleRefusal(latest: $latest, startDate: $startDate);
+	}//end latestRefusal()
+
+	/**
+	 * Why a passed check no longer passes the rule on its own data, or null.
+	 *
+	 * @param array<string, mixed> $latest    The latest check.
+	 * @param string               $startDate The start date (Y-m-d).
+	 *
+	 * @return string|null
+	 */
+	private function ruleRefusal(array $latest, string $startDate): ?string {
+		$again = $this->rule->decide(array_merge($latest, ['startDate' => $startDate, 'mrz' => null]));
+		if ($again['result'] !== RightToWorkServiceInterface::RESULT_PASS) {
+			return 'De right-to-work-controle staat als geslaagd, maar de gegevens voldoen niet aan de regel: ' . (string)$again['reason'];
+		}
+
+		return null;
+	}//end ruleRefusal()
 
 	/**
 	 * The newest check by checkedOn.

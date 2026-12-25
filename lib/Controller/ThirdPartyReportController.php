@@ -90,7 +90,7 @@ class ThirdPartyReportController extends Controller {
 	 * @spec openspec/specs/third-party-payments/spec.md#REQ-UBD-001
 	 */
 	#[NoAdminRequired]
-	public function assemble(?string $administrationId = null, ?string $year = null): JSONResponse {
+	public function assemble(string|null $administrationId = null, string|null $year = null): JSONResponse {
 		$uid = $this->allowedCaller();
 		if ($uid === null) {
 			return $this->forbidden();
@@ -98,7 +98,26 @@ class ThirdPartyReportController extends Controller {
 
 		$administrationId = trim((string)$administrationId);
 		$year = $this->year($year);
-		if ($administrationId === '' || $year === null) {
+		$refusal = $this->assembleRefusal(administrationId: $administrationId, yearValid: $year !== null);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		// The year is refused above when malformed, so it is an int here.
+		$outcome = $this->payments->reports->assemble($administrationId, (int)$year, $uid);
+		return new JSONResponse($outcome, (($outcome['status'] ?? '') === 'assembled' ? 200 : 409));
+	}//end assemble()
+
+	/**
+	 * The response refusing a malformed assemble request or an unreadable administration, or null.
+	 *
+	 * @param string   $administrationId The administration asked for.
+	 * @param bool   $yearValid        Whether the year is a valid JJJJ.
+	 *
+	 * @return JSONResponse|null
+	 */
+	private function assembleRefusal(string $administrationId, bool $yearValid): ?JSONResponse {
+		if ($administrationId === '' || $yearValid === false) {
 			return new JSONResponse(['error' => 'administrationId en year (JJJJ) zijn verplicht.'], 400);
 		}
 
@@ -106,13 +125,8 @@ class ThirdPartyReportController extends Controller {
 			return new JSONResponse(['error' => 'Administratie niet gevonden.'], 404);
 		}
 
-		$outcome = $this->payments->reports->assemble($administrationId, $year, $uid);
-		if (($outcome['status'] ?? '') !== 'assembled') {
-			return new JSONResponse($outcome, 409);
-		}
-
-		return new JSONResponse($outcome);
-	}//end assemble()
+		return null;
+	}//end assembleRefusal()
 
 	/**
 	 * Generate the yearly statement of every payee a report covers. 403
@@ -126,7 +140,7 @@ class ThirdPartyReportController extends Controller {
 	 * @spec openspec/specs/third-party-payments/spec.md#REQ-UBD-003
 	 */
 	#[NoAdminRequired]
-	public function statements(?string $reportId = null): JSONResponse {
+	public function statements(string|null $reportId = null): JSONResponse {
 		$uid = $this->allowedCaller();
 		if ($uid === null) {
 			return $this->forbidden();
@@ -137,21 +151,11 @@ class ThirdPartyReportController extends Controller {
 			return new JSONResponse(['error' => 'reportId is verplicht.'], 400);
 		}
 
-		try {
-			$report = $this->objects()->find(
-				id: $reportId,
-				options: new ObjectFindOptions(register: $this->settings->getRegisterSlug(), schema: 'ThirdPartyReport')
-			);
-		} catch (\Throwable $e) {
-			$this->caller->logger->warning('ThirdPartyReportController: a report lookup failed and is answered as not found.', ['exceptionClass' => $e::class]);
-			$report = null;
-		}
-
-		if ($report === null || $this->settings->isOpenRegisterAvailable() === false) {
+		$report = $this->readableReport(reportId: $reportId);
+		if ($report === null) {
 			return new JSONResponse(['error' => 'Overzicht niet gevonden.'], 404);
 		}
 
-		$report = (is_object($report) === true && method_exists($report, 'jsonSerialize') === true) ? (array)$report->jsonSerialize() : (array)$report;
 		$outcome = $this->payments->statements->generateForReport($report, $uid);
 		if ($outcome['generated'] === 0) {
 			return new JSONResponse($outcome, 409);
@@ -161,13 +165,68 @@ class ThirdPartyReportController extends Controller {
 	}//end statements()
 
 	/**
+	 * The report as an array when it resolves for the caller: it exists,
+	 * OpenRegister is available and its administration is readable under
+	 * the caller's RBAC. Null otherwise, which the caller answers as 404.
+	 *
+	 * @param string $reportId The ThirdPartyReport id.
+	 *
+	 * @return array<string, mixed>|null
+	 *
+	 * @spec openspec/specs/third-party-payments/spec.md#REQ-UBD-003
+	 */
+	private function readableReport(string $reportId): ?array {
+		$report = $this->findReport(reportId: $reportId);
+		if ($report === null || $this->settings->isOpenRegisterAvailable() === false) {
+			return null;
+		}
+
+		$report = $this->asArray(report: $report);
+		if ($this->administrationReadable(trim((string)($report['administrationId'] ?? ''))) === false) {
+			return null;
+		}
+
+		return $report;
+	}//end readableReport()
+
+	/**
+	 * The report as OpenRegister returns it under the caller's RBAC, or null when it is not found or the lookup fails.
+	 *
+	 * @param string $reportId The ThirdPartyReport.
+	 *
+	 * @return mixed
+	 */
+	private function findReport(string $reportId): mixed {
+		try {
+			return $this->objects()->find(
+				id: $reportId,
+				options: new ObjectFindOptions(register: $this->settings->getRegisterSlug(), schema: 'ThirdPartyReport')
+			);
+		} catch (\Throwable $e) {
+			$this->caller->logger->warning('ThirdPartyReportController: a report lookup failed and is answered as not found.', ['exceptionClass' => $e::class]);
+			return null;
+		}
+	}//end findReport()
+
+	/**
+	 * A found report as a plain array.
+	 *
+	 * @param mixed $report An entity or an array.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function asArray(mixed $report): array {
+		return (is_object($report) === true && method_exists($report, 'jsonSerialize') === true) ? (array)$report->jsonSerialize() : (array)$report;
+	}//end asArray()
+
+	/**
 	 * The year as an integer between 2000 and 2100, or null.
 	 *
 	 * @param string|null $year The raw year.
 	 *
 	 * @return int|null
 	 */
-	private function year(?string $year): ?int {
+	private function year(string|null $year): int|null {
 		$year = trim((string)$year);
 		if (preg_match('/^\d{4}$/', $year) !== 1 || (int)$year < 2000 || (int)$year > 2100) {
 			return null;

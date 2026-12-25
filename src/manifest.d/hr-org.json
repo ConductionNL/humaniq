@@ -97,7 +97,13 @@
 							"columns": [
 								{
 									"key": "employeeId",
-									"label": "Employee"
+									"label": "Employee",
+									"widget": "fkResolve",
+									"widgetProps": {
+										"register": "humaniq",
+										"schema": "Employee",
+										"labelTemplate": "{firstName} {lastName}"
+									}
 								},
 								{
 									"key": "role",
@@ -422,6 +428,7 @@
 					"field": "name",
 					"order": "asc"
 				},
+				"defaultOrder": "name",
 				"filters": [
 					"type",
 					"active"
@@ -451,6 +458,7 @@
 					"field": "startDate",
 					"order": "desc"
 				},
+				"defaultOrder": "-startDate",
 				"filters": [
 					"role"
 				],

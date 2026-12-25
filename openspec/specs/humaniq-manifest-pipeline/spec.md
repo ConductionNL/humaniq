@@ -91,6 +91,8 @@ value changed for an existing id.
 
 #### Scenario: A before/after dump of (id, route) pairs is equal as sets
 
+@e2e exclude covered by tests/verify-manifest-parity.js check 1, (id, route) pairs against the baseline (node): the counts in the scenario are those of the original adoption, the script holds the effective manifest to the current baseline (225 pages)
+
 - **GIVEN** a dump of `pages[].{id,route}` from the pre-change `src/manifest.json` (113 entries)
 - **WHEN** the same dump is taken from the post-change effective manifest (base + fragments +
   expanded template instantiations)
@@ -101,6 +103,7 @@ this change, see tasks.md) proves directly and repeatably against both git revis
 stronger check than any single e2e click-path would give for 113 pages.
 
 #### Scenario: Two routes that share a static/dynamic prefix still resolve to the correct page after reordering
+@e2e exclude covered by tests/js/staticRoutesBeatDynamic.test.mjs (node --test): builds the vue-router matcher from the merged manifest in both declaration orders and resolves every static route that shares a prefix with a `/:id` route (today /timesheets/approval and /timesheets/team-approval; the expense and leave approval pages listed below have since moved), no browser needed
 
 - **GIVEN** `/timesheets/approval` (a static index route) and `/timesheets/:id` (a parameterised
   detail route) are declared in different `manifest.d` fragments, so their relative order in the
@@ -125,6 +128,8 @@ structurally unchanged, not merely non-regressed.
 **Feature tier**: MVP
 
 #### Scenario: Menu tree shape is unchanged
+
+@e2e exclude covered by tests/verify-manifest-parity.js check 2, menu tree structurally equal to the baseline (node): the counts in the scenario are those of the original adoption, the script holds the menu to the current baseline (14 top-level nodes, 137 navigable entries)
 
 - **GIVEN** the pre-change monolith's `menu[]` (11 top-level groups, 64 navigable entries)
 - **WHEN** the effective menu is computed via `buildManifest()` with an empty `menu-layout.json`
@@ -215,6 +220,8 @@ fraction of the actual page surface.
 
 #### Scenario: Ajv validation passes on the effective manifest after the pipeline adoption
 
+@e2e exclude covered by tests/validate-manifest.js (node): exits 0 with 0 Ajv errors over the effective manifest; the 113 in the scenario is the page count at adoption, it validates 225 pages today
+
 - **GIVEN** the fragment split and `pageTemplates`/`pageInstances` are in place, and
   `tests/validate-manifest.js` has been updated to build the effective manifest before validating
 - **WHEN** `node tests/validate-manifest.js` runs
@@ -250,6 +257,8 @@ reporting success.
 **Feature tier**: MVP
 
 #### Scenario: The endpoint returns the app's real page set
+@e2e exclude covered by tests/Unit/Controller/PageControllerTest.php::testTheManifestEndpointServesTheEffectiveManifestNotTheBase (phpunit): an API response, no screen of its own
+@e2e exclude covered by PageControllerTest::testTheManifestEndpointServesTheEffectiveManifestNotTheBase (asserts TimeEntries and AssetDetail, fragment-only pages, are served) (phpunit)
 
 - GIVEN a caller requests `/apps/humaniq/api/manifest`
 - WHEN the response is read
@@ -263,6 +272,8 @@ reporting success.
 - THEN the response status is `304 Not Modified`
 
 #### Scenario: A missing generated manifest fails rather than degrading
+@e2e exclude covered by tests/Unit/Controller/PageControllerManifestFailureTest.php::testAMissingManifestIsAServerError (phpunit): an API response, no screen of its own
+@e2e exclude covered by PageControllerManifestFailureTest::testAMissingManifestIsAServerError, ::testAnUnreadableManifestIsAServerError and ::testAManifestThatIsNotJsonIsAServerError (500 with the cause as the only body, no base manifest) (phpunit)
 
 - GIVEN the generated effective manifest is absent from the build
 - WHEN the endpoint is called

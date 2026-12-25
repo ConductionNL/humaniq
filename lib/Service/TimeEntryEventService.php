@@ -230,6 +230,17 @@ class TimeEntryEventService implements TimeEntryEventServiceInterface {
 			return [];
 		}
 
+		return array_values(array_map(static fn (array $row): array => ['projectId' => $row['projectId'], 'hours' => round($row['hours'], 2), 'amount' => round(($row['cents'] / 100), 2)], $this->billableByProject(entries: $entries)));
+	}//end projectAmounts()
+
+	/**
+	 * Sum the billable bookings per project: hours, and cents from each booking's hourly rate.
+	 *
+	 * @param iterable<array<string, mixed>> $entries The bookings.
+	 *
+	 * @return array<string, array{projectId: string, hours: float, cents: int}>
+	 */
+	private function billableByProject(iterable $entries): array {
 		$projects = [];
 		foreach ($entries as $entry) {
 			$projectId = trim((string)($entry['projectId'] ?? ''));
@@ -243,8 +254,8 @@ class TimeEntryEventService implements TimeEntryEventServiceInterface {
 			$projects[$projectId]['cents'] += (int)round($hours * (int)($entry['hourlyRate'] ?? 0));
 		}
 
-		return array_values(array_map(static fn (array $row): array => ['projectId' => $row['projectId'], 'hours' => round($row['hours'], 2), 'amount' => round(($row['cents'] / 100), 2)], $projects));
-	}//end projectAmounts()
+		return $projects;
+	}//end billableByProject()
 
 	/**
 	 * The approved event's data: the timesheet's figures and references.
@@ -257,18 +268,12 @@ class TimeEntryEventService implements TimeEntryEventServiceInterface {
 	private static function approvedData(array $timeEntry, string $approvedAt): array {
 		$uuid = (string)($timeEntry['id'] ?? $timeEntry['uuid'] ?? '');
 
+		$text = static fn (string $key): string => (string)($timeEntry[$key] ?? '');
+
 		return [
-			'timesheetId' => $uuid,
-			'employeeId' => (string)($timeEntry['employeeId'] ?? ''),
-			'period' => (string)($timeEntry['period'] ?? ''),
-			'hours' => (float)($timeEntry['hours'] ?? 0),
-			'billable' => (bool)($timeEntry['billable'] ?? false),
-			'projectId' => (string)($timeEntry['projectId'] ?? ''),
-			'costCenter' => (string)($timeEntry['costCenter'] ?? ''),
-			'clientRef' => (string)($timeEntry['clientRef'] ?? ''),
-			'description' => (string)($timeEntry['description'] ?? ''),
-			'approvedBy' => (string)($timeEntry['approvedBy'] ?? ''),
-			'approvedAt' => $approvedAt,
+			'timesheetId' => $uuid, 'employeeId' => $text('employeeId'), 'period' => $text('period'), 'hours' => (float)($timeEntry['hours'] ?? 0),
+			'billable' => (bool)($timeEntry['billable'] ?? false), 'projectId' => $text('projectId'), 'costCenter' => $text('costCenter'),
+			'clientRef' => $text('clientRef'), 'description' => $text('description'), 'approvedBy' => $text('approvedBy'), 'approvedAt' => $approvedAt,
 		];
 	}//end approvedData()
 

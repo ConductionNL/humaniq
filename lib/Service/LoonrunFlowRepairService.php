@@ -329,7 +329,7 @@ class LoonrunFlowRepairService implements LoonrunFlowRepairServiceInterface {
 	 *
 	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-007
 	 */
-	private static function loonrunIn(mixed $flows): ?array {
+	private static function loonrunIn(mixed $flows): array|null {
 		if (is_array($flows) === false) {
 			return null;
 		}

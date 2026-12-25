@@ -1533,7 +1533,7 @@
         "outcome": {
             "runId": "run-1",
             "status": "failed",
-            "message": "PayrollRun-periode is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun.",
+            "message": "PayrollRun-periode \"mei\" is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun.",
             "batchId": "PayrollPaymentBatch-new-1",
             "paymentRunId": null
         },
@@ -1548,7 +1548,7 @@
                     "payrollRunId": "run-1",
                     "period": "mei",
                     "status": "failed",
-                    "errorMessage": "PayrollRun-periode is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun."
+                    "errorMessage": "PayrollRun-periode \"mei\" is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun."
                 }
             }
         ]
@@ -1557,7 +1557,7 @@
         "outcome": {
             "runId": "run-1",
             "status": "failed",
-            "message": "PayrollRun-periode is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun.",
+            "message": "PayrollRun-periode \"mei\" is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun.",
             "batchId": "PayrollPaymentBatch-new-1",
             "paymentRunId": null
         },
@@ -1572,7 +1572,7 @@
                     "payrollRunId": "run-1",
                     "period": "mei",
                     "status": "failed",
-                    "errorMessage": "PayrollRun-periode is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun."
+                    "errorMessage": "PayrollRun-periode \"mei\" is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun."
                 }
             }
         ]
@@ -1666,7 +1666,7 @@
         "outcome": {
             "runId": "run-1",
             "status": "failed",
-            "message": "PayrollRun-periode is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun.",
+            "message": "PayrollRun-periode \"202605\" is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun.",
             "batchId": "PayrollPaymentBatch-new-1",
             "paymentRunId": null
         },
@@ -1681,7 +1681,7 @@
                     "payrollRunId": "run-1",
                     "period": "202605",
                     "status": "failed",
-                    "errorMessage": "PayrollRun-periode is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun."
+                    "errorMessage": "PayrollRun-periode \"202605\" is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun."
                 }
             }
         ]
@@ -1690,7 +1690,7 @@
         "outcome": {
             "runId": "run-1",
             "status": "failed",
-            "message": "PayrollRun-periode is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun.",
+            "message": "PayrollRun-periode \"now\" is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun.",
             "batchId": "PayrollPaymentBatch-new-1",
             "paymentRunId": null
         },
@@ -1705,7 +1705,7 @@
                     "payrollRunId": "run-1",
                     "period": "now",
                     "status": "failed",
-                    "errorMessage": "PayrollRun-periode is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun."
+                    "errorMessage": "PayrollRun-periode \"now\" is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun."
                 }
             }
         ]
@@ -1714,7 +1714,7 @@
         "outcome": {
             "runId": "run-1",
             "status": "failed",
-            "message": "PayrollRun-periode is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun.",
+            "message": "PayrollRun-periode \"2026-00\" is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun.",
             "batchId": "PayrollPaymentBatch-new-1",
             "paymentRunId": null
         },
@@ -1729,7 +1729,7 @@
                     "payrollRunId": "run-1",
                     "period": "2026-00",
                     "status": "failed",
-                    "errorMessage": "PayrollRun-periode is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun."
+                    "errorMessage": "PayrollRun-periode \"2026-00\" is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun."
                 }
             }
         ]
@@ -1738,7 +1738,7 @@
         "outcome": {
             "runId": "run-1",
             "status": "failed",
-            "message": "PayrollRun-periode is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun.",
+            "message": "PayrollRun-periode \"2026-13\" is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun.",
             "batchId": "PayrollPaymentBatch-new-1",
             "paymentRunId": null
         },
@@ -1753,7 +1753,7 @@
                     "payrollRunId": "run-1",
                     "period": "2026-13",
                     "status": "failed",
-                    "errorMessage": "PayrollRun-periode is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun."
+                    "errorMessage": "PayrollRun-periode \"2026-13\" is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun."
                 }
             }
         ]
@@ -1762,7 +1762,7 @@
         "outcome": {
             "runId": "run-1",
             "status": "failed",
-            "message": "PayrollRun-periode is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun.",
+            "message": "PayrollRun-periode \"x2026-05\" is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun.",
             "batchId": "PayrollPaymentBatch-new-1",
             "paymentRunId": null
         },
@@ -1777,7 +1777,7 @@
                     "payrollRunId": "run-1",
                     "period": "x2026-05",
                     "status": "failed",
-                    "errorMessage": "PayrollRun-periode is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun."
+                    "errorMessage": "PayrollRun-periode \"x2026-05\" is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun."
                 }
             }
         ]
@@ -1786,7 +1786,7 @@
         "outcome": {
             "runId": "run-1",
             "status": "failed",
-            "message": "PayrollRun-periode is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun.",
+            "message": "PayrollRun-periode \"12026-05\" is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun.",
             "batchId": "PayrollPaymentBatch-new-1",
             "paymentRunId": null
         },
@@ -1801,7 +1801,7 @@
                     "payrollRunId": "run-1",
                     "period": "12026-05",
                     "status": "failed",
-                    "errorMessage": "PayrollRun-periode is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun."
+                    "errorMessage": "PayrollRun-periode \"12026-05\" is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun."
                 }
             }
         ]
@@ -1810,7 +1810,7 @@
         "outcome": {
             "runId": "run-1",
             "status": "failed",
-            "message": "PayrollRun-periode is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun.",
+            "message": "PayrollRun-periode \"2026-05x\" is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun.",
             "batchId": "PayrollPaymentBatch-new-1",
             "paymentRunId": null
         },
@@ -1825,7 +1825,7 @@
                     "payrollRunId": "run-1",
                     "period": "2026-05x",
                     "status": "failed",
-                    "errorMessage": "PayrollRun-periode is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun."
+                    "errorMessage": "PayrollRun-periode \"2026-05x\" is geen maand in de vorm JJJJ-MM; de betaalopdracht heeft een uitvoerdatum nodig. Corrigeer de periode van de loonrun."
                 }
             }
         ]

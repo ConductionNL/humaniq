@@ -321,6 +321,7 @@
 					"field": "startDate",
 					"order": "desc"
 				},
+				"defaultOrder": "-startDate",
 				"filters": [
 					"status",
 					"leaveType"
@@ -358,6 +359,7 @@
 					"field": "year",
 					"order": "desc"
 				},
+				"defaultOrder": "-year",
 				"filters": [
 					"year",
 					"leaveType"
@@ -451,6 +453,7 @@
 					"field": "submittedAt",
 					"order": "desc"
 				},
+				"defaultOrder": "-submittedAt",
 				"filter": {
 					"userId": "@me"
 				},
@@ -478,6 +481,7 @@
 					"field": "settlementPeriod",
 					"order": "desc"
 				},
+				"defaultOrder": "-settlementPeriod",
 				"filters": [
 					"status",
 					"goal",
@@ -557,6 +561,7 @@
 					"field": "year",
 					"order": "desc"
 				},
+				"defaultOrder": "-year",
 				"filters": [
 					"year"
 				],
@@ -586,6 +591,7 @@
 					"field": "name",
 					"order": "asc"
 				},
+				"defaultOrder": "name",
 				"filters": [
 					"taxTreatment",
 					"active"

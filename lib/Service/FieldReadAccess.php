@@ -111,13 +111,7 @@ class FieldReadAccess {
 	 * @spec openspec/specs/humaniq-roles-and-field-access/spec.md#REQ-RFA-002
 	 */
 	public function carriedForward(string $schemaId, array $old, array $new): array {
-		$nulled = [];
-		foreach ($old as $field => $value) {
-			if ($this->isEmpty($value) === false && $this->isEmpty($new[$field] ?? null) === true) {
-				$nulled[(string)$field] = $value;
-			}
-		}
-
+		$nulled = $this->nulledFields(old: $old, new: $new);
 		if ($nulled === []) {
 			return [];
 		}
@@ -129,6 +123,28 @@ class FieldReadAccess {
 
 		return array_intersect_key($nulled, array_flip($unreadable));
 	}//end carriedForward()
+
+	/**
+	 * The stored fields with a value that the write empties, with their
+	 * stored value.
+	 *
+	 * @param array<string, mixed> $old The stored object.
+	 * @param array<string, mixed> $new The object as it will be saved.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/humaniq-roles-and-field-access/spec.md#REQ-RFA-002
+	 */
+	private function nulledFields(array $old, array $new): array {
+		$nulled = [];
+		foreach ($old as $field => $value) {
+			if ($this->isEmpty($value) === false && $this->isEmpty($new[$field] ?? null) === true) {
+				$nulled[(string)$field] = $value;
+			}
+		}
+
+		return $nulled;
+	}//end nulledFields()
 
 	/**
 	 * Whether a value is absent: null, an empty string or an empty list.

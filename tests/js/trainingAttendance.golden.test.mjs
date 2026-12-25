@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,6 +10,7 @@
  *
  * @spec openspec/specs/training-and-lms-sync/spec.md#REQ-TRN-001
  */
+
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { register } from 'node:module'

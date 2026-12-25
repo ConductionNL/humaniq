@@ -261,6 +261,7 @@
 					"field": "code",
 					"order": "asc"
 				},
+				"defaultOrder": "code",
 				"filters": [
 					"scope",
 					"evidenceKind",
@@ -306,6 +307,7 @@
 					"field": "validUntil",
 					"order": "asc"
 				},
+				"defaultOrder": "validUntil",
 				"filters": [
 					"requirementCode",
 					"employeeId"
@@ -361,6 +363,7 @@
 					"field": "checkedOn",
 					"order": "desc"
 				},
+				"defaultOrder": "-checkedOn",
 				"filters": [
 					"result",
 					"documentType",

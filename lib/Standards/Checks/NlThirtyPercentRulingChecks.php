@@ -88,50 +88,104 @@ final class NlThirtyPercentRulingChecks implements CheckProvider, ProvidesTables
 	 */
 	public static function tables(): array {
 		return [
-			'Employee' => [
-				// Wet LB 1964 art. 31a (30%-regeling) — at most 30% tax-free for 2025-2026.
-				'nl-30-percent-regeling' => [
-					'derive' => static fn (array $employee): array => ['granted' => self::thirtyPercentGranted($employee), 'rateRecorded' => self::numeric($employee, 'thirtyPercentRulingRate'), 'rate' => (float)($employee['thirtyPercentRulingRate'] ?? 0)],
-					'table' => self::satisfiedTable(
-						[['name' => 'granted', 'type' => 'boolean'], ['name' => 'rateRecorded', 'type' => 'boolean'], ['name' => 'rate', 'type' => 'number']],
-						[
-							['id' => 'ruling-rate-missing', 'inputEntries' => ['true', 'false', '-'], 'outputEntries' => [false]],
-							['id' => 'ruling-rate-above-cap', 'inputEntries' => ['true', 'true', '> 30'], 'outputEntries' => [false]],
-						]
-					),
-				],
-				// Wet LB 1964 art. 31a (aftopping WNT-norm) — a granted ruling is capped at the WNT-norm.
-				'nl-30-regeling-aftoppingsgrens' => [
-					'derive' => static fn (array $employee): array => ['granted' => self::thirtyPercentGranted($employee), 'capped' => (($employee['thirtyPercentCappedAtWntNorm'] ?? false) === true)],
-					'table' => self::satisfiedTable(
-						[['name' => 'granted', 'type' => 'boolean'], ['name' => 'capped', 'type' => 'boolean']],
-						[['id' => 'ruling-not-capped-at-wnt-norm', 'inputEntries' => ['true', 'false'], 'outputEntries' => [false]]]
-					),
-				],
-				// Wet LB 1964 art. 31a (looptijd) — a granted ruling runs at most 60 months, and not past its end.
-				'nl-30-regeling-looptijd-5jaar' => [
-					'derive' => static fn (array $employee): ?array => self::thirtyPercentTermInputs($employee),
-					'table' => self::satisfiedTable(
-						[['name' => 'endReadable', 'type' => 'boolean'], ['name' => 'beyondMaximumTerm', 'type' => 'boolean'], ['name' => 'ended', 'type' => 'boolean']],
-						[
-							['id' => 'ruling-end-missing', 'inputEntries' => ['false', '-', '-'], 'outputEntries' => [false]],
-							['id' => 'ruling-beyond-60-months', 'inputEntries' => ['true', 'true', '-'], 'outputEntries' => [false]],
-							['id' => 'ruling-past-its-end', 'inputEntries' => ['true', 'false', 'true'], 'outputEntries' => [false]],
-						]
-					),
-				],
-				// Wet LB 1964 art. 31a (salarisnorm) — the annualised salary reaches the applicable norm.
-				'nl-30-regeling-salarisnorm' => [
-					'derive' => static fn (array $employee): ?array => self::thirtyPercentSalaryInputs($employee),
-					'table' => self::satisfiedTable(
-						[['name' => 'shortfallCents', 'type' => 'number']],
-						[['id' => 'salary-below-ruling-norm', 'inputEntries' => ['> 0'], 'outputEntries' => [false]]]
-					),
-				],
-			],
+			'Employee' => self::employeeTables(),
 		];
-
 	}//end tables()
+
+	/**
+	 * The decision-table checks of the Employee schema.
+	 *
+	 * @return array<string, array{derive: callable, table: array<string, mixed>}>
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function employeeTables(): array {
+		return [
+			// Wet LB 1964 art. 31a (30%-regeling) — at most 30% tax-free for 2025-2026.
+			'nl-30-percent-regeling' => self::ruleNl30PercentRegeling(),
+			// Wet LB 1964 art. 31a (aftopping WNT-norm) — a granted ruling is capped at the WNT-norm.
+			'nl-30-regeling-aftoppingsgrens' => self::ruleNl30RegelingAftoppingsgrens(),
+			// Wet LB 1964 art. 31a (looptijd) — a granted ruling runs at most 60 months, and not past its end.
+			'nl-30-regeling-looptijd-5jaar' => self::ruleNl30RegelingLooptijd5jaar(),
+			// Wet LB 1964 art. 31a (salarisnorm) — the annualised salary reaches the applicable norm.
+			'nl-30-regeling-salarisnorm' => self::ruleNl30RegelingSalarisnorm(),
+		];
+	}//end employeeTables()
+
+	/**
+	 * The derivation and decision table of rule nl-30-percent-regeling. Wet LB 1964 art. 31a (30%-regeling) — at most 30% tax-free for 2025-2026.
+	 *
+	 * @return array{derive: callable, table: array<string, mixed>}
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function ruleNl30PercentRegeling(): array {
+		return [
+			'derive' => static fn (array $employee): array => ['granted' => self::thirtyPercentGranted($employee), 'rateRecorded' => self::numeric($employee, 'thirtyPercentRulingRate'), 'rate' => (float)($employee['thirtyPercentRulingRate'] ?? 0)],
+			'table' => self::satisfiedTable(
+				[['name' => 'granted', 'type' => 'boolean'], ['name' => 'rateRecorded', 'type' => 'boolean'], ['name' => 'rate', 'type' => 'number']],
+				[
+					['id' => 'ruling-rate-missing', 'inputEntries' => ['true', 'false', '-'], 'outputEntries' => [false]],
+					['id' => 'ruling-rate-above-cap', 'inputEntries' => ['true', 'true', '> 30'], 'outputEntries' => [false]],
+				]
+			),
+		];
+	}//end ruleNl30PercentRegeling()
+
+	/**
+	 * The derivation and decision table of rule nl-30-regeling-aftoppingsgrens. Wet LB 1964 art. 31a (aftopping WNT-norm) — a granted ruling is capped at the WNT-norm.
+	 *
+	 * @return array{derive: callable, table: array<string, mixed>}
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function ruleNl30RegelingAftoppingsgrens(): array {
+		return [
+			'derive' => static fn (array $employee): array => ['granted' => self::thirtyPercentGranted($employee), 'capped' => (($employee['thirtyPercentCappedAtWntNorm'] ?? false) === true)],
+			'table' => self::satisfiedTable(
+				[['name' => 'granted', 'type' => 'boolean'], ['name' => 'capped', 'type' => 'boolean']],
+				[['id' => 'ruling-not-capped-at-wnt-norm', 'inputEntries' => ['true', 'false'], 'outputEntries' => [false]]]
+			),
+		];
+	}//end ruleNl30RegelingAftoppingsgrens()
+
+	/**
+	 * The derivation and decision table of rule nl-30-regeling-looptijd-5jaar. Wet LB 1964 art. 31a (looptijd) — a granted ruling runs at most 60 months, and not past its end.
+	 *
+	 * @return array{derive: callable, table: array<string, mixed>}
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function ruleNl30RegelingLooptijd5jaar(): array {
+		return [
+			'derive' => static fn (array $employee): ?array => self::thirtyPercentTermInputs($employee),
+			'table' => self::satisfiedTable(
+				[['name' => 'endReadable', 'type' => 'boolean'], ['name' => 'beyondMaximumTerm', 'type' => 'boolean'], ['name' => 'ended', 'type' => 'boolean']],
+				[
+					['id' => 'ruling-end-missing', 'inputEntries' => ['false', '-', '-'], 'outputEntries' => [false]],
+					['id' => 'ruling-beyond-60-months', 'inputEntries' => ['true', 'true', '-'], 'outputEntries' => [false]],
+					['id' => 'ruling-past-its-end', 'inputEntries' => ['true', 'false', 'true'], 'outputEntries' => [false]],
+				]
+			),
+		];
+	}//end ruleNl30RegelingLooptijd5jaar()
+
+	/**
+	 * The derivation and decision table of rule nl-30-regeling-salarisnorm. Wet LB 1964 art. 31a (salarisnorm) — the annualised salary reaches the applicable norm.
+	 *
+	 * @return array{derive: callable, table: array<string, mixed>}
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function ruleNl30RegelingSalarisnorm(): array {
+		return [
+			'derive' => static fn (array $employee): ?array => self::thirtyPercentSalaryInputs($employee),
+			'table' => self::satisfiedTable(
+				[['name' => 'shortfallCents', 'type' => 'number']],
+				[['id' => 'salary-below-ruling-norm', 'inputEntries' => ['> 0'], 'outputEntries' => [false]]]
+			),
+		];
+	}//end ruleNl30RegelingSalarisnorm()
 
 	/**
 	 * {@inheritDoc}
@@ -183,7 +237,7 @@ final class NlThirtyPercentRulingChecks implements CheckProvider, ProvidesTables
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function thirtyPercentTermInputs(array $employee): ?array {
+	private static function thirtyPercentTermInputs(array $employee): array|null {
 		$start = strtotime((string)($employee['thirtyPercentRulingStartDate'] ?? ''));
 		if (self::thirtyPercentGranted($employee) === false || $start === false) {
 			return null;
@@ -194,11 +248,25 @@ final class NlThirtyPercentRulingChecks implements CheckProvider, ProvidesTables
 
 		return [
 			'endReadable' => ($end !== false),
-			'beyondMaximumTerm' => ($end !== false && $maxEnd !== false && $end > $maxEnd),
+			'beyondMaximumTerm' => self::endsAfter(end: $end, limit: $maxEnd),
 			'ended' => ($end !== false && $end < time()),
 		];
 
 	}//end thirtyPercentTermInputs()
+
+	/**
+	 * Whether a readable end lies after a readable limit.
+	 *
+	 * @param int|false $end   The end timestamp, false when unreadable.
+	 * @param int|false $limit The limit timestamp, false when unreadable.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 */
+	private static function endsAfter(int|false $end, int|false $limit): bool {
+		return $end !== false && $limit !== false && $end > $limit;
+	}//end endsAfter()
 
 	/**
 	 * The salary-norm table's input: how far the annualised salary falls short
@@ -282,7 +350,7 @@ final class NlThirtyPercentRulingChecks implements CheckProvider, ProvidesTables
 		}
 
 		$maxEnd = strtotime('+' . self::THIRTY_PERCENT_MAX_DURATION_MONTHS . ' months', $start);
-		if ($maxEnd !== false && $end > $maxEnd) {
+		if (self::endsAfter(end: $end, limit: $maxEnd) === true) {
 			// End date runs beyond the 60-month statutory term — flag.
 			return false;
 		}

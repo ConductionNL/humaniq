@@ -489,8 +489,8 @@ class EmployeeCostRateService {
 	 *
 	 * @return float|null
 	 */
-	private static function positiveAmount(mixed $value): ?float {
-		if ($value !== null && $value !== '' && is_numeric($value) === true && (float)$value > 0.0) {
+	private static function positiveAmount(mixed $value): float|null {
+		if (is_numeric($value) === true && (float)$value > 0.0) {
 			return (float)$value;
 		}
 

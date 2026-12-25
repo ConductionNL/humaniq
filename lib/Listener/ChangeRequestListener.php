@@ -97,12 +97,27 @@ class ChangeRequestListener implements IEventListener {
 			return;
 		}
 
+		$this->applyLogged(uuid: (string)$entity->getUuid(), request: $request);
+	}//end handle()
+
+	/**
+	 * Apply a decided change request; a failure is logged, never thrown into
+	 * the save.
+	 *
+	 * @param string               $uuid    The change request's uuid.
+	 * @param array<string, mixed> $request The change request.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-001
+	 */
+	private function applyLogged(string $uuid, array $request): void {
 		try {
-			$this->applier->apply((string)$entity->getUuid(), $request);
+			$this->applier->apply($uuid, $request);
 		} catch (\Throwable $e) {
 			$this->logger->warning('humaniq: ChangeRequestListener could not apply a change request', ['exception' => $e->getMessage()]);
 		}
-	}//end handle()
+	}//end applyLogged()
 
 	/**
 	 * Run a pre-save step; a failure refuses the write.

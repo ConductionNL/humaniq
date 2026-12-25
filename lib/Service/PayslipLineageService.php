@@ -347,22 +347,48 @@ final class PayslipLineageService {
 		}
 
 		$this->raises ??= $this->loadAll('CompAdjustment');
-		$best           = null;
-		$bestAt         = null;
-		foreach ($this->raises as $raise) {
-			$appliedAt = $this->raiseAppliedAt(raise: $raise, employeeId: $employeeId);
-			if ($appliedAt === null || $this->proposesSalary(raise: $raise, salaryCents: $salaryCents) === false) {
-				continue;
-			}
+		return $this->latestAppliedRaise(employeeId: $employeeId, salaryCents: $salaryCents);
+	}//end appliedRaise()
 
-			if ($bestAt === null || $appliedAt > $bestAt) {
+	/**
+	 * The most recently applied raise of the employee that proposes the salary.
+	 *
+	 * @param string $employeeId  The employee.
+	 * @param int    $salaryCents The salary in cents.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function latestAppliedRaise(string $employeeId, int $salaryCents): ?array {
+		$best   = null;
+		$bestAt = PHP_INT_MIN;
+		foreach ($this->raises as $raise) {
+			$appliedAt = $this->qualifyingAppliedAt(raise: $raise, payslip: [$employeeId, $salaryCents]);
+			if ($appliedAt !== null && $appliedAt > $bestAt) {
 				$best   = $raise;
 				$bestAt = $appliedAt;
 			}
 		}
 
 		return $best;
-	}//end appliedRaise()
+	}//end latestAppliedRaise()
+
+	/**
+	 * When the raise was applied to the employee, or null when it was not or
+	 * does not propose the payslip's salary.
+	 *
+	 * @param array<string, mixed>     $raise   The CompAdjustment.
+	 * @param array{0: string, 1: int} $payslip The employee id and the salary in cents.
+	 *
+	 * @return integer|null
+	 */
+	private function qualifyingAppliedAt(array $raise, array $payslip): ?int {
+		$appliedAt = $this->raiseAppliedAt(raise: $raise, employeeId: $payslip[0]);
+		if ($appliedAt === null || $this->proposesSalary(raise: $raise, salaryCents: $payslip[1]) === false) {
+			return null;
+		}
+
+		return $appliedAt;
+	}//end qualifyingAppliedAt()
 
 	/**
 	 * When a raise of this employee was applied, null when it is another
@@ -427,23 +453,57 @@ final class PayslipLineageService {
 	 * @spec openspec/changes/archive/2026-11-24-payroll-mutation-lineage/design.md
 	 */
 	private function lastChange(string $uuid, ?string $field = null): ?array {
+		$best = $this->latestRow(uuid: $uuid, field: $field);
+		return ($best === null) ? null : ['id' => $best['id'], 'user' => $best['user'], 'at' => $best['at']];
+	}//end lastChange()
+
+	/**
+	 * The latest audit row that counts for the field, or null.
+	 *
+	 * @param string      $uuid  The object uuid.
+	 * @param string|null $field The field the row must touch, or null for any.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function latestRow(string $uuid, ?string $field): ?array {
 		$best = null;
 		foreach (($this->auditRows($uuid) ?? []) as $row) {
-			if ($this->isAfterCutoff(at: $row['at']) === true || ($field !== null && array_key_exists($field, $row['changed']) === false)) {
-				continue;
-			}
-
-			if ($best === null || $this->isLater(row: $row, than: $best) === true) {
-				$best = $row;
+			if ($this->counts(row: $row, field: $field) === true) {
+				$best = $this->laterOf(row: $row, best: $best);
 			}
 		}
 
-		if ($best === null) {
-			return null;
+		return $best;
+	}//end latestRow()
+
+	/**
+	 * The later of a row and the latest row so far.
+	 *
+	 * @param array<string, mixed>      $row  The row.
+	 * @param array<string, mixed>|null $best The latest row so far, null for none.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function laterOf(array $row, ?array $best): array {
+		if ($best === null || $this->isLater(row: $row, than: $best) === true) {
+			return $row;
 		}
 
-		return ['id' => $best['id'], 'user' => $best['user'], 'at' => $best['at']];
-	}//end lastChange()
+		return $best;
+	}//end laterOf()
+
+	/**
+	 * Whether an audit row counts: before the cutoff and, when a field is
+	 * asked for, one that changed it.
+	 *
+	 * @param array<string, mixed> $row   The audit row.
+	 * @param string|null          $field Only rows that changed this field.
+	 *
+	 * @return bool
+	 */
+	private function counts(array $row, ?string $field): bool {
+		return $this->isAfterCutoff(at: $row['at']) === false && ($field === null || array_key_exists($field, $row['changed']) === true);
+	}//end counts()
 
 	/**
 	 * Whether an audit row is later than another: by time, then by id.
@@ -501,12 +561,7 @@ final class PayslipLineageService {
 	 * @spec openspec/changes/archive/2026-11-24-payroll-mutation-lineage/design.md
 	 */
 	private function auditRow(mixed $entry): array {
-		$data = $entry;
-		if (is_object($entry) === true && method_exists($entry, 'jsonSerialize') === true) {
-			$data = $entry->jsonSerialize();
-		}
-
-		$data = (is_array($data) === true ? $data : []);
+		$data = self::entryData($entry);
 		$id   = self::entryValue(entry: $entry, getter: 'getId', fallback: ($data['id'] ?? null));
 		$user = ($data['userName'] ?? ($data['user'] ?? null));
 
@@ -517,6 +572,22 @@ final class PayslipLineageService {
 			'changed' => (is_array($data['changed'] ?? null) === true ? $data['changed'] : []),
 		];
 	}//end auditRow()
+
+	/**
+	 * An audit entry as a plain array, empty when it cannot be read.
+	 *
+	 * @param mixed $entry The entry.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function entryData(mixed $entry): array {
+		$data = $entry;
+		if (is_object($entry) === true && method_exists($entry, 'jsonSerialize') === true) {
+			$data = $entry->jsonSerialize();
+		}
+
+		return (is_array($data) === true ? $data : []);
+	}//end entryData()
 
 	/**
 	 * A value from an entity getter when the entry has it, else the fallback.
@@ -544,7 +615,7 @@ final class PayslipLineageService {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-payroll-mutation-lineage/design.md
 	 */
-	private function timestamp(mixed $value): ?int {
+	private function timestamp(mixed $value): int|null {
 		if ($value instanceof DateTimeInterface) {
 			return $value->getTimestamp();
 		}

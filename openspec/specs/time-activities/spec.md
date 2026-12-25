@@ -36,6 +36,8 @@ non-project and absence hours beside the contract hours.
 Rows: `tim-non-project` (planninq matrix, owned by humaniq).
 
 #### Scenario: A week that adds up
+@e2e exclude covered by tests/Unit/Service/TimesheetWeekServiceTest.php::testAWeekThatAddsUp (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
+@e2e exclude covered by TimesheetWeekServiceTest::testAWeekThatAddsUp (26 project, 2 non-project, 8 absence against 36 contract hours) (phpunit)
 - **GIVEN** a 36-hour employee with 26 project hours, 2 training hours and one approved leave day
   of 8 hours in a week
 - **WHEN** they open the week's `TimesheetDetail`

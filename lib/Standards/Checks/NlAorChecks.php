@@ -94,32 +94,52 @@ final class NlAorChecks implements CheckProvider, ProvidesTables {
 			'Employee' => [
 				// Ambtenarenwet 2017 art. 5 -- the ambtseed/-belofte must be
 				// recorded for every ambtenaar.
-				'nl-ambtenaar-eed-vereist' => [
-					'derive' => static fn (array $object): array => [
-						'ambtenaar' => self::isAmbtenaar($object),
-						'eedRecorded' => (trim((string)($object['ambtseedAfgelegdOp'] ?? '')) !== ''),
-					],
-					'table' => self::satisfiedTable(
-						[['name' => 'ambtenaar', 'type' => 'boolean'], ['name' => 'eedRecorded', 'type' => 'boolean']],
-						[['id' => 'ambtenaar-without-eed', 'inputEntries' => ['true', 'false'], 'outputEntries' => [false]]]
-					),
-				],
+				'nl-ambtenaar-eed-vereist' => self::nlAmbtenaarEedVereistRule(),
 				// Ambtenarenwet 2017 art. 9 -- the nevenwerkzaamheden
 				// integrity-disclosure attestation must be on file.
-				'nl-ambtenaar-nevenwerkzaamheden-melding' => [
-					'derive' => static fn (array $object): array => [
-						'ambtenaar' => self::isAmbtenaar($object),
-						'nevenwerkzaamhedenGemeld' => (($object['nevenwerkzaamhedenGemeld'] ?? false) === true),
-					],
-					'table' => self::satisfiedTable(
-						[['name' => 'ambtenaar', 'type' => 'boolean'], ['name' => 'nevenwerkzaamhedenGemeld', 'type' => 'boolean']],
-						[['id' => 'ambtenaar-without-melding', 'inputEntries' => ['true', 'false'], 'outputEntries' => [false]]]
-					),
-				],
+				'nl-ambtenaar-nevenwerkzaamheden-melding' => self::nlAmbtenaarNevenwerkzaamhedenMeldingRule(),
 			],
 		];
 
 	}//end tables()
+
+	/**
+	 * The nl-ambtenaar-eed-vereist rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlAmbtenaarEedVereistRule(): array {
+		return [
+			'derive' => static fn (array $object): array => [
+				'ambtenaar' => self::isAmbtenaar($object),
+				'eedRecorded' => (trim((string)($object['ambtseedAfgelegdOp'] ?? '')) !== ''),
+			],
+			'table' => self::satisfiedTable(
+				[['name' => 'ambtenaar', 'type' => 'boolean'], ['name' => 'eedRecorded', 'type' => 'boolean']],
+				[['id' => 'ambtenaar-without-eed', 'inputEntries' => ['true', 'false'], 'outputEntries' => [false]]]
+			),
+		];
+
+	}//end nlAmbtenaarEedVereistRule()
+
+	/**
+	 * The nl-ambtenaar-nevenwerkzaamheden-melding rule: its input derivation and decision table.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function nlAmbtenaarNevenwerkzaamhedenMeldingRule(): array {
+		return [
+			'derive' => static fn (array $object): array => [
+				'ambtenaar' => self::isAmbtenaar($object),
+				'nevenwerkzaamhedenGemeld' => (($object['nevenwerkzaamhedenGemeld'] ?? false) === true),
+			],
+			'table' => self::satisfiedTable(
+				[['name' => 'ambtenaar', 'type' => 'boolean'], ['name' => 'nevenwerkzaamhedenGemeld', 'type' => 'boolean']],
+				[['id' => 'ambtenaar-without-melding', 'inputEntries' => ['true', 'false'], 'outputEntries' => [false]]]
+			),
+		];
+
+	}//end nlAmbtenaarNevenwerkzaamhedenMeldingRule()
 
 	/**
 	 * The pre-conversion closure predicates, kept as the PARITY ORACLE only:

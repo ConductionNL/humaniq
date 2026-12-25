@@ -77,7 +77,7 @@ class RbacObjectReader {
 	 *
 	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S01
 	 */
-	public function findOrNull(string $id, string $schema): ?array {
+	public function findOrNull(string $id, string $schema): array|null {
 		try {
 			$entity = $this->objectService()->find(
 				id: $id,

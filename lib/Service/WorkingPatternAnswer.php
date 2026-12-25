@@ -100,7 +100,7 @@ class WorkingPatternAnswer {
 	 *
 	 * @spec openspec/specs/working-hours-per-person/spec.md#REQ-WHP-004
 	 */
-	public function answer(EmployeeWorkingTime $time, array $leave, DateTimeImmutable $today): ?array {
+	public function answer(EmployeeWorkingTime $time, array $leave, DateTimeImmutable $today): array|null {
 		$today   = $today->setTime(0, 0);
 		$pattern = $this->workingHours->patternInForce(employeeId: $time->employeeId, date: $today, patterns: $time->sources->workingPatterns);
 		if ($pattern === null) {
@@ -117,17 +117,30 @@ class WorkingPatternAnswer {
 			}
 		}
 
-		$perDay = 0.0;
-		if ($hours !== []) {
-			$perDay = round(num: (array_sum($hours) / count($hours)), precision: 4);
-		}
-
 		return [
 			'workingWeekdays' => $weekdays,
-			'hoursPerWorkingDay' => $perDay,
+			'hoursPerWorkingDay' => self::averageHours(hours: $hours),
 			'absences' => $this->absences(time: $time, leave: $leave, today: $today),
 		];
 	}//end answer()
+
+	/**
+	 * The average hours over the working days, to four decimals; 0.0 when
+	 * the pattern has no working day.
+	 *
+	 * @param array<int, float> $hours The hours per working day.
+	 *
+	 * @return float
+	 *
+	 * @spec openspec/specs/working-hours-per-person/spec.md#REQ-WHP-004
+	 */
+	private static function averageHours(array $hours): float {
+		if ($hours === []) {
+			return 0.0;
+		}
+
+		return round(num: (array_sum($hours) / count($hours)), precision: 4);
+	}//end averageHours()
 
 	/**
 	 * The dates in the window a pattern counts as working but the person does not work.
@@ -216,29 +229,50 @@ class WorkingPatternAnswer {
 	private function leaveDates(array $leave): array {
 		$dates = [];
 		foreach ($leave as $request) {
-			if (($request['status'] ?? '') !== 'approved') {
-				continue;
-			}
-
-			$start = substr((string) ($request['startDate'] ?? ''), 0, 10);
-			$end   = substr((string) ($request['endDate'] ?? $start), 0, 10);
-			$end = ($end === '' ? $start : $end);
-			if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $start) !== 1 || preg_match('/^\d{4}-\d{2}-\d{2}$/', $end) !== 1) {
-				continue;
-			}
-
-			$from  = new DateTimeImmutable($start);
-			$until = new DateTimeImmutable($end);
-
-			// A request spanning more than a year is a data error; stop at the window.
-			$guard = 0;
-			while ($from <= $until && $guard <= (self::DAYS_BACK + self::DAYS_AHEAD + 366)) {
-				$dates[$from->format('Y-m-d')] = true;
-				$from = $from->add(new DateInterval('P1D'));
-				$guard++;
+			if (($request['status'] ?? '') === 'approved') {
+				$dates += $this->requestDates($request);
 			}
 		}
 
 		return $dates;
 	}//end leaveDates()
+
+	/**
+	 * Every date one leave request covers, empty when its dates are malformed.
+	 *
+	 * @param array<string, mixed> $request The leave request.
+	 *
+	 * @return array<string, true> `Y-m-d` dates.
+	 */
+	private function requestDates(array $request): array {
+		$start = substr((string) ($request['startDate'] ?? ''), 0, 10);
+		$end   = substr((string) ($request['endDate'] ?? $start), 0, 10);
+		$end   = ($end === '' ? $start : $end);
+		if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $start) !== 1 || preg_match('/^\d{4}-\d{2}-\d{2}$/', $end) !== 1) {
+			return [];
+		}
+
+		return $this->daysBetween(from: new DateTimeImmutable($start), until: new DateTimeImmutable($end));
+	}//end requestDates()
+
+	/**
+	 * Every day from the first to the last, inclusive, as a set of `Y-m-d`.
+	 * A request spanning more than a year is a data error; it stops at the window.
+	 *
+	 * @param DateTimeImmutable $from  The first day.
+	 * @param DateTimeImmutable $until The last day.
+	 *
+	 * @return array<string, true>
+	 */
+	private function daysBetween(DateTimeImmutable $from, DateTimeImmutable $until): array {
+		$dates = [];
+		$guard = 0;
+		while ($from <= $until && $guard <= (self::DAYS_BACK + self::DAYS_AHEAD + 366)) {
+			$dates[$from->format('Y-m-d')] = true;
+			$from = $from->add(new DateInterval('P1D'));
+			$guard++;
+		}
+
+		return $dates;
+	}//end daysBetween()
 }//end class

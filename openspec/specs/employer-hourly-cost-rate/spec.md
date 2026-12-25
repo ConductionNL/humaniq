@@ -64,7 +64,8 @@ costed against a different contract than the caller believes is in force.
 - **GIVEN** an employee id outside the caller's RBAC
 - **WHEN** the caller requests its cost rate
 - **THEN** the response is `404` with no wage figure and no upstream error text
-- @e2e exclude backend authorization — asserted by PHPUnit
+
+@e2e exclude covered by tests/Unit/Controller/EmployerCostRateControllerTest.php::testAnUnauthorisedEmployeeIsIndistinguishableFromAMissingOne (phpunit): 404, no wage figure, no upstream error text
 
 ### Requirement: A project manager gets the derived rate of the people on the project, never their salary (REQ-ECR-PM)
 
@@ -82,13 +83,15 @@ still get 409.
 - **WHEN** `pm` requests the employee's cost rate
 - **THEN** the answer is 200 with `totalCentsPerHour` and `wageCostCents` and `access: "project-manager"`
 - **AND** it carries no `grossMonthlySalary`, no `wageBasis` and no contract
-- @e2e exclude backend authorization, asserted by EmployerCostRateControllerTest and ProjectManagerAccessTest
+
+@e2e exclude covered by tests/Unit/Controller/EmployerCostRateControllerTest.php::testAProjectManagerGetsTheDerivedRateWithoutTheSalary (phpunit): 200 with the total, the wage half and access project-manager, no salary, wage basis or contract
 
 #### Scenario: A manager of another project learns nothing
 - **GIVEN** a caller who owns no project the employee works on
 - **WHEN** the caller requests the employee's cost rate
 - **THEN** the answer is the same 404 or 409 as before
-- @e2e exclude backend authorization, asserted by EmployerCostRateControllerTest and ProjectManagerAccessTest
+
+@e2e exclude covered by tests/Unit/Controller/EmployerCostRateControllerTest.php::testSomeoneWhoManagesNoProjectOfTheEmployeeKeepsTheConflict (phpunit): the same refusal as before, no figure
 
 ### Requirement: An hour with no wage base is refused, not costed as zero
 
@@ -111,7 +114,8 @@ errors and MUST NOT surface as a `500`.
 - **AND GIVEN** an addition with no basis
 - **WHEN** a rate is requested with it
 - **THEN** the response is `400` and names the offending addition
-- @e2e exclude backend refusal semantics — asserted by PHPUnit
+
+@e2e exclude covered by tests/Unit/Controller/EmployerCostRateControllerTest.php::testNoWageBaseIsAConflictRatherThanAZeroRate and testAnIndefensibleAdditionOnTheProjectManagerPathIsABadRequest (phpunit): 409 without a total, 400 naming the addition
 
 ### Requirement: Cost-allocation references live on the time entry and are never employee-typed
 
@@ -129,6 +133,7 @@ form. The Timesheet-level `projectId`/`costCenter` denormalized aggregates exist
 approved-time-entry event contract (time-entry-capture REQ-TEC-003) and are server-recomputed.
 
 #### Scenario: The booking form offers no ledger fields
+@e2e exclude covered by tests/Unit/Settings/TimesheetApprovalDeclarationTest.php::testTheBookingFormIsAnAllowlist (phpunit; the includeFields allowlist is exact, so domainObjectRef/domainObjectType are excluded too): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** the `MijnUren` create dialog
 - **WHEN** an employee books hours

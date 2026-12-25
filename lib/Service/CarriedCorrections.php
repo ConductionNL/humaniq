@@ -75,16 +75,37 @@ class CarriedCorrections {
 	 * @return bool
 	 */
 	private function travelsWith(array $correction, array $filing): bool {
-		$period = (string)$filing['period'];
-		$other = (string)($correction['period'] ?? '');
 		$carrier = (string)($correction['carriedBy'] ?? '');
 
+		return $this->carriable($correction) === true
+			&& $this->earlierInYear(period: (string)($correction['period'] ?? ''), filingPeriod: (string)$filing['period']) === true
+			&& ($carrier === '' || $carrier === (string)($filing['id'] ?? ''));
+	}//end travelsWith()
+
+	/**
+	 * Whether a correction is routed to the next filing, ready and carries its tree.
+	 *
+	 * @param array<string, mixed> $correction The correction.
+	 *
+	 * @return bool
+	 */
+	private function carriable(array $correction): bool {
 		return (string)($correction['correctionRoute'] ?? '') === 'volgende-aangifte'
 			&& in_array((string)($correction['status'] ?? ''), ['klaargezet', 'bevestigd', 'verzonden'], true) === true
-			&& substr($other, 0, 4) === substr($period, 0, 4) && $other < $period
-			&& ($carrier === '' || $carrier === (string)($filing['id'] ?? ''))
 			&& is_array($correction['correctionTree'] ?? null) === true;
-	}//end travelsWith()
+	}//end carriable()
+
+	/**
+	 * Whether a period lies before the filing's period in the same year.
+	 *
+	 * @param string $period       The correction's period.
+	 * @param string $filingPeriod The filing's period.
+	 *
+	 * @return bool
+	 */
+	private function earlierInYear(string $period, string $filingPeriod): bool {
+		return substr($period, 0, 4) === substr($filingPeriod, 0, 4) && $period < $filingPeriod;
+	}//end earlierInYear()
 
 	/**
 	 * Record which return carries a correction.

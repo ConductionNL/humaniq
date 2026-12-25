@@ -91,36 +91,70 @@ class TimesheetEntryStateListener implements IEventListener {
 		}
 
 		try {
-			$new = $event->getNewObject();
-			if (strtolower($this->gateway->resolveSchemaSlug((string)$new->getSchema())) !== self::TIMESHEET_SLUG) {
-				return;
-			}
-
-			$newData = $new->getObject();
-			$newData = is_array($newData) === true ? $newData : [];
-			$oldData = $event->getOldObject()?->getObject();
-			$oldData = is_array($oldData) === true ? $oldData : [];
-
-			if ($this->statusOf(data: $newData) === $this->statusOf(data: $oldData)) {
-				return;
-			}
-
-			$report = $this->stamper->carryDown(timesheetId: (string)$new->getUuid(), timesheet: $newData);
-			if ($report['failed'] > 0) {
-				$this->logger->warning(
-					'humaniq: some time entries did not get their timesheet\'s approval state; occ maintenance:repair restamps them',
-					['timesheet' => (string)$new->getUuid(), 'failed' => $report['failed']]
-				);
-			}
+			$this->carryDownChangedStatus($event);
 		} catch (\Throwable $e) {
 			// Never break the timesheet transition; the repair step heals it.
 			$this->logger->warning(
 				'humaniq: TimesheetEntryStateListener could not carry a timesheet edge to its entries',
 				['exception' => $e->getMessage()]
 			);
-		}//end try
+		}
 
 	}//end handle()
+
+	/**
+	 * Carry the timesheet's new approval state down to its entries when its status changed.
+	 *
+	 * @param ObjectUpdatedEvent $event The post-save update.
+	 *
+	 * @return void
+	 */
+	private function carryDownChangedStatus(ObjectUpdatedEvent $event): void {
+		$new = $event->getNewObject();
+		if (strtolower($this->gateway->resolveSchemaSlug((string)$new->getSchema())) !== self::TIMESHEET_SLUG) {
+			return;
+		}
+
+		$newData = $this->dataOf(data: $new->getObject());
+		if ($this->statusOf(data: $newData) === $this->statusOf(data: $this->dataOf(data: $event->getOldObject()?->getObject()))) {
+			return;
+		}
+
+		$report = $this->stamper->carryDown(timesheetId: (string)$new->getUuid(), timesheet: $newData);
+		$this->warnUnstamped(timesheetId: (string)$new->getUuid(), failed: (int)$report['failed']);
+	}//end carryDownChangedStatus()
+
+	/**
+	 * Log the entries that did not get the timesheet's approval state.
+	 *
+	 * @param string $timesheetId The timesheet.
+	 * @param int    $failed      How many entries failed.
+	 *
+	 * @return void
+	 */
+	private function warnUnstamped(string $timesheetId, int $failed): void {
+		if ($failed > 0) {
+			$this->logger->warning(
+				'humaniq: some time entries did not get their timesheet\'s approval state; occ maintenance:repair restamps them',
+				['timesheet' => $timesheetId, 'failed' => $failed]
+			);
+		}
+	}//end warnUnstamped()
+
+	/**
+	 * The object's data as an array.
+	 *
+	 * @param mixed $data The stored object data.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function dataOf(mixed $data): array {
+		if (is_array($data) === true) {
+			return $data;
+		}
+
+		return [];
+	}//end dataOf()
 
 	/**
 	 * The normalised status of a timesheet payload.

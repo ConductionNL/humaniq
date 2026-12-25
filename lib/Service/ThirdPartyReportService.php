@@ -360,7 +360,7 @@ class ThirdPartyReportService {
 	 * @return list<string>
 	 */
 	private function missing(array $payee, int $amount): array {
-		if ($payee === [] || trim((string)($payee['lastName'] ?? '')) === '' || trim((string)($payee['initials'] ?? '')) === '') {
+		if ($this->named($payee) === false) {
 			return ['payee-not-found'];
 		}
 
@@ -377,6 +377,17 @@ class ThirdPartyReportService {
 
 		return array_keys($kinds);
 	}//end missing()
+
+	/**
+	 * Whether the payee was found with a last name and initials.
+	 *
+	 * @param array<string, mixed> $payee The payee, empty when not found.
+	 *
+	 * @return bool
+	 */
+	private function named(array $payee): bool {
+		return $payee !== [] && trim((string)($payee['lastName'] ?? '')) !== '' && trim((string)($payee['initials'] ?? '')) !== '';
+	}//end named()
 
 	/**
 	 * The Dutch message of a payee finding.

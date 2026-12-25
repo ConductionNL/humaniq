@@ -263,13 +263,25 @@ class PayrollExpenseFoldService implements PayrollExpenseFoldServiceInterface {
 				continue;
 			}
 
-			if (($claim['payrollRunId'] ?? null) === $stamp['payrollRunId'] && ($claim['paidInPeriod'] ?? null) === $stamp['paidInPeriod']) {
-				continue;
+			if (self::carriesStamp(claim: $claim, stamp: $stamp) === false) {
+				$this->write(payload: array_merge($claim, $stamp), schema: 'Expense', uuid: $claimId);
 			}
-
-			$this->write(payload: array_merge($claim, $stamp), schema: 'Expense', uuid: $claimId);
 		}
 	}//end stampClaims()
+
+	/**
+	 * Whether the claim already carries the stamp's run and period.
+	 *
+	 * @param array<string, mixed>                                          $claim The Expense.
+	 * @param array{payrollRunId: string|null, paidInPeriod: string|null} $stamp The stamp.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/payroll-expenses-and-allowances/spec.md#REQ-PEA-001
+	 */
+	private static function carriesStamp(array $claim, array $stamp): bool {
+		return ($claim['payrollRunId'] ?? null) === $stamp['payrollRunId'] && ($claim['paidInPeriod'] ?? null) === $stamp['paidInPeriod'];
+	}//end carriesStamp()
 
 	/**
 	 * Upsert the WKR declarations of the run's allowance payments on their

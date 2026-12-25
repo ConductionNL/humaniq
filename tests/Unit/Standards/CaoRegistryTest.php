@@ -84,6 +84,26 @@ class CaoRegistryTest extends TestCase {
 	}//end testAvailableCaosListsTheThreeSeedCaos()
 
 	/**
+	 * The two sector CAOs whose revision is named in their cited CAO text carry
+	 * that revision's version and effectiveDate (cao/SCHEMA.md requires both):
+	 * Cao PO 2025-2027 applies from 1 November 2025, the CAO VVT ORT rates the
+	 * file carries apply from 1 January 2026.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-001
+	 */
+	public function testSourcedSectorCaosCarryVersionAndEffectiveDate(): void {
+		$available = CaoRegistry::availableCaos();
+
+		$this->assertSame('2025-2027', $available['cao-onderwijs-po']['version']);
+		$this->assertSame('2025-11-01', $available['cao-onderwijs-po']['effectiveDate']);
+		$this->assertSame('2025-2026', $available['cao-zorg-vvt']['version']);
+		$this->assertSame('2026-01-01', $available['cao-zorg-vvt']['effectiveDate']);
+
+	}//end testSourcedSectorCaosCarryVersionAndEffectiveDate()
+
+	/**
 	 * get() returns the full record for a known CAO, null for an unknown one.
 	 *
 	 * @return void
@@ -183,7 +203,9 @@ class CaoRegistryTest extends TestCase {
 		// Bumped 2026-08-05 for the `overtime` leaf added to every corpus file.
 		// SCHEMA.md's re-issue discipline requires the bump on any cao/*.json
 		// change; this literal is the tripwire that makes it deliberate.
-		$this->assertSame('2026-09.20', CaoRegistry::VERSION);
+		// Bumped 2026-12-19 for the sourced version/effectiveDate on
+		// cao-onderwijs-po and cao-zorg-vvt.
+		$this->assertSame('2026-12.1', CaoRegistry::VERSION);
 
 	}//end testVersionConstantIsBumped()
 
@@ -225,7 +247,6 @@ class CaoRegistryTest extends TestCase {
 			$this->assertArrayHasKey($id, $available, $id . ' must be listed by availableCaos().');
 			$this->assertNotSame('', trim((string)$available[$id]['name']), $id . ' must carry a name.');
 			$this->assertNotSame('', trim((string)$available[$id]['sector']), $id . ' must carry a sector.');
-
 			$cao = CaoRegistry::get($id);
 			$this->assertIsArray($cao, $id . ' must resolve through get().');
 		}
@@ -302,6 +323,7 @@ class CaoRegistryTest extends TestCase {
 	public function testFwgFunctiegroepScaleIdentifierResolvesLikeAnyOtherSchaal(): void {
 		$cao = CaoRegistry::get('cao-ziekenhuizen');
 		$this->assertIsArray($cao);
+		$this->assertSame(['FWG-15', 'FWG-20'], array_slice(array_keys($cao['payScales']['value']), 0, 2));
 		$this->assertArrayHasKey('FWG-40', $cao['payScales']['value']);
 
 		// Placeholder -- resolves null, but the lookup path itself succeeds

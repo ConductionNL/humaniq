@@ -43,6 +43,20 @@ namespace OCA\Humaniq\Service;
 final class RosterAssignmentProjectionService {
 
 	/**
+	 * Instance entry point to project(), for callers that must not use static access.
+	 *
+	 * @param array<string, mixed> $shift The Shift (`startTime`, `endTime`, `breakMinutes`).
+	 * @param string $date The assignment date (`Y-m-d`).
+	 *
+	 * @return array{plannedStart: string|null, plannedEnd: string|null, plannedBreakMinutes: float|null}
+	 *
+	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-003
+	 */
+	public function projectShift(array $shift, string $date): array {
+		return self::project(shift: $shift, date: $date);
+	}//end projectShift()
+
+	/**
 	 * Compose `plannedStart`/`plannedEnd`/`plannedBreakMinutes` from the
 	 * given `$shift` (`startTime`/`endTime`/`breakMinutes`) and `$date`
 	 * (`Y-m-d`). Returns nulls for `plannedStart`/`plannedEnd` when either
@@ -55,34 +69,41 @@ final class RosterAssignmentProjectionService {
 	 */
 	public static function project(array $shift, string $date): array {
 		$date = trim($date);
+		$start = self::combine($date, trim((string)($shift['startTime'] ?? '')));
+		$end = self::combine($date, trim((string)($shift['endTime'] ?? '')));
 
-		$startTime = trim((string)($shift['startTime'] ?? ''));
-		$endTime = trim((string)($shift['endTime'] ?? ''));
-
-		$plannedStartTimestamp = self::combine($date, $startTime);
-		$plannedEndTimestamp = self::combine($date, $endTime);
-
-		if ($plannedStartTimestamp === null || $plannedEndTimestamp === null) {
-			return [
-				'plannedStart' => null,
-				'plannedEnd' => null,
-				'plannedBreakMinutes' => self::breakMinutes($shift),
-			];
-		}
-
-		if ($plannedEndTimestamp <= $plannedStartTimestamp) {
-			// endTime <= startTime denotes a night shift crossing midnight —
-			// roll plannedEnd to the following calendar day (design D2).
-			$plannedEndTimestamp = strtotime('+1 day', $plannedEndTimestamp);
+		$planned = ['plannedStart' => null, 'plannedEnd' => null];
+		if ($start !== null && $end !== null) {
+			$planned = self::plannedWindow(start: $start, end: $end);
 		}
 
 		return [
-			'plannedStart' => date('Y-m-d\TH:i:00', $plannedStartTimestamp),
-			'plannedEnd' => ($plannedEndTimestamp !== false) ? date('Y-m-d\TH:i:00', $plannedEndTimestamp) : null,
+			'plannedStart' => $planned['plannedStart'],
+			'plannedEnd' => $planned['plannedEnd'],
 			'plannedBreakMinutes' => self::breakMinutes($shift),
 		];
-
 	}//end project()
+
+	/**
+	 * The planned start and end as local timestamps strings.
+	 *
+	 * @param int $start The start timestamp.
+	 * @param int $end   The end timestamp.
+	 *
+	 * @return array{plannedStart: string, plannedEnd: string|null}
+	 */
+	private static function plannedWindow(int $start, int $end): array {
+		if ($end <= $start) {
+			// endTime <= startTime denotes a night shift crossing midnight —
+			// roll plannedEnd to the following calendar day (design D2).
+			$end = strtotime('+1 day', $end);
+		}
+
+		return [
+			'plannedStart' => date('Y-m-d\TH:i:00', $start),
+			'plannedEnd' => ($end !== false) ? date('Y-m-d\TH:i:00', $end) : null,
+		];
+	}//end plannedWindow()
 
 	/**
 	 * The Shift's `breakMinutes`, or null when absent/unparseable.

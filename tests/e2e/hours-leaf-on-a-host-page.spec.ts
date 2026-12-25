@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -180,6 +180,7 @@ test.describe("the hours leaf on a consuming page", () => {
 
 	// @e2e hours-leaf-delivery::a-caseworker-books-an-hour-and-sees-the-total-move
 	test("a caseworker books an hour and sees the total move", async ({ page }, testInfo) => {
+		// @e2e hours-leaf-delivery::a-complete-host-renders-the-hours-for-that-host
 		if (hostUnavailable !== "") {
 			testInfo.annotations.push({ type: "skip-reason", description: hostUnavailable });
 			test.skip(true, hostUnavailable);

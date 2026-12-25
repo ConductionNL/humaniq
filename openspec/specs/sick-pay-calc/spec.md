@@ -43,6 +43,7 @@ monetary arithmetic SHALL be integer cents with half-up rounding at the percenta
 wachtdag-divide steps — never accumulated floats. `PayrollCalculator` SHALL NOT be modified.
 
 #### Scenario: The anchor case reproduces the hand-computed doorbetaald loon
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/PayrollSickPayCalculatorTest.php (testAnchorFixtureReproducesExpectedFiguresExactly) (phpunit)
 - **GIVEN** a fully-sick employee with reference wage €3.800,00, `aangepastLoon` €0,00,
   `loondoorbetalingPercentage` 70, year 1, full-time, no wachtdag, and the `nl-2026` tables
 - **WHEN** `compute()` runs
@@ -50,6 +51,7 @@ wachtdag-divide steps — never accumulated floats. `PayrollCalculator` SHALL NO
   `payableGross` is €2.660,00 (`266000` cents — design.md D2 worked example)
 
 #### Scenario: The reference wage is untouched when no sick case applies
+@e2e exclude covered by tests/Unit/Service/PayrollRunServiceSickPayTest.php::testNoOpenCaseLeavesTheFullSalaryPathUnchanged (phpunit): the run is generated server-side; full salary in, anchor netto out, every sick-pay field null
 - **GIVEN** an employee with no open `SickLeaveCase` covering the run period
 - **WHEN** `PayrollRunService` generates their payslip
 - **THEN** `SickPayCalculator` is not invoked, the full `grossMonthlySalary` is fed to
@@ -65,6 +67,7 @@ is true when the run period falls within the first 52 weeks of `firstSickDay`. I
 term SHALL drop out, leaving the bare 70%-of-wage floor.
 
 #### Scenario: Year-1 sub-WML 70% is raised to the minimum wage
+@e2e exclude covered by PayrollSickPayCalculatorTest::testFloorBindingRaisesToMinimumWage (229440, floorApplied, payableGross 229440) with ::testYearTwoGetsNoMinimumWageFloor showing the raw 70% of the same wage, 210000 (phpunit)
 - **GIVEN** a fully-sick full-time employee, reference wage €3.000,00, 70%, year 1
   (`M` = €2.294,40)
 - **WHEN** `compute()` runs
@@ -72,6 +75,7 @@ term SHALL drop out, leaving the bare 70%-of-wage floor.
   cents), `floorApplied` is true and `payableGross` is €2.294,40
 
 #### Scenario: Year-2 sickness gets no minimum-wage floor
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/PayrollSickPayCalculatorTest.php (testYearTwoGetsNoMinimumWageFloor) (phpunit)
 - **GIVEN** the same €3.000,00 employee but the run period is past 52 weeks of `firstSickDay`
   (year 2)
 - **WHEN** `compute()` runs
@@ -88,6 +92,7 @@ equal `doorbetaaldLoon − wd`. In continuation months (the first sick day not i
 wachtdag SHALL be deducted.
 
 #### Scenario: The waiting day is deducted in the starting month
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/PayrollSickPayCalculatorTest.php (testWachtdagDeductedInTheStartingMonth) (phpunit)
 - **GIVEN** the anchor employee (`doorbetaaldLoon` €2.660,00) with `wachtdag: true` and
   `firstSickDay` inside the run period
 - **WHEN** `compute()` runs
@@ -95,6 +100,7 @@ wachtdag SHALL be deducted.
   is €2.537,70 (`253770` cents)
 
 #### Scenario: No wachtdag deduction in a continuation month
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/PayrollSickPayCalculatorTest.php (testNoWachtdagDeductionInAContinuationMonth) (phpunit)
 - **GIVEN** the same employee whose `firstSickDay` was in an earlier period (case still open)
 - **WHEN** `compute()` runs for the later period
 - **THEN** `wachtdagDeduction` is €0,00 and `payableGross` equals `doorbetaaldLoon`
@@ -109,12 +115,14 @@ the non-worked remainder (samengesteld/aangepast loon). `aangepastLoon` defaults
 (fully sick).
 
 #### Scenario: A 100% CAO pays the full wage
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/PayrollSickPayCalculatorTest.php (testCao100PercentPaysTheFullWage) (phpunit)
 - **GIVEN** the anchor employee with `loondoorbetalingPercentage` 100
 - **WHEN** `compute()` runs
 - **THEN** the continuation equals the full wage, `doorbetaaldLoon` and `payableGross` are €3.800,00
   (`380000` cents), floor non-binding
 
 #### Scenario: Adjusted wage composes worked and sick pay
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/PayrollSickPayCalculatorTest.php (testAangepastLoonComposesWorkedAndSickPay) (phpunit)
 - **GIVEN** the anchor employee, 70%, with `aangepastLoon` €1.000,00 from partial work
 - **WHEN** `compute()` runs
 - **THEN** the continuation is €1.960,00 (`round(280000 × 0,70)`), `doorbetaaldLoon` is €2.960,00
@@ -135,6 +143,7 @@ Payslip SHALL be stamped with `sickLeaveCaseId`, `doorbetaaldLoon`, `wachtdagDed
 and `npm run check:manifest` MUST pass.
 
 #### Scenario: The sick payslip carries the continued wage, not the salary
+@e2e exclude covered by PayrollRunServiceSickPayTest::testOpenCaseEmployeePayslipReflectsDoorbetaaldLoonNotFullSalary (grossPay and doorbetaaldLoon 2660.00, sickLeaveCaseId, loonheffing/net cross-checked against PayrollCalculator on 266000) (phpunit)
 - **GIVEN** an open `SickLeaveCase` (70%, year 1, no wachtdag) for a €3.800,00 full-time employee
 - **WHEN** `humaniq:payroll:run --period 2026-06` generates the run
 - **THEN** the employee's Payslip `grossPay` is €2.660,00 (the doorbetaald loon, not €3.800,00),
@@ -156,12 +165,14 @@ SHALL emit exactly one **mandatory** violation for any sub-floor payslip (the on
 engine constraint).
 
 #### Scenario: A sub-floor payslip is a mandatory violation
+@e2e exclude covered by NlAbsenceChecksTest::testLoondoorbetalingFloorFiresThroughTheRealRuleEngine (doorbetaaldLoon 2000.00 against a 3800.00 reference wage: mandatory) (phpunit)
 - **GIVEN** a generated sick-pay Payslip whose `doorbetaaldLoon` was hand-edited to €2.000,00 while
   `sickPayReferenceWage` €3.800,00 (70% floor €2.660,00) still stands
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** a mandatory `nl-loondoorbetaling-floor` violation is reported for that payslip
 
 #### Scenario: A correctly-floored payslip and a non-sick payslip both pass
+@e2e exclude covered by NlAbsenceChecksTest::testLoondoorbetalingFloorSatisfiedExactlyAtTheYearOneFloor and ::testLoondoorbetalingFloorVacuousOnNormalPayslip (phpunit)
 - **GIVEN** a freshly generated sick-pay Payslip at €2.294,40 (year-1 floor binding) and a normal
   payslip with null `sickLeaveCaseId`
 - **WHEN** the audit runs
@@ -181,12 +192,15 @@ same (period, administrationId) without `--recalculate` yields no second run and
 (idempotent).
 
 #### Scenario: The anchor fixture reproduces its expected figures exactly
+
+@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Payroll/PayrollSickPayCalculatorTest.php (testAnchorFixtureReproducesExpectedFiguresExactly) (phpunit)
 - **WHEN** `composer test` (or `vendor/bin/phpunit`) runs `PayrollSickPayCalculatorTest`
 - **THEN** the anchor fixture reproduces `doorbetaaldLoon` €2.660,00, `wachtdagDeduction` €0,00,
   `floorApplied` false and `payableGross` €2.660,00, and every cross-check row matches its
   design.md value
 
 #### Scenario: Re-running a sick payroll is idempotent
+@e2e exclude covered by PayrollRunServiceSickPayTest::testSecondSickPayRunWithoutRecalculateIsAnIdempotentNoOp (status exists, nothing saved or deleted) (phpunit)
 - **GIVEN** a draft run generated for (2026-06, ADM-001) containing an open-case employee's
   doorbetaald-loon payslip
 - **WHEN** `humaniq:payroll:run --period 2026-06` runs again without `--recalculate`

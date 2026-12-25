@@ -45,6 +45,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @uses   \OCA\Humaniq\Support\NormalisesRows
  * @uses   \OCA\Humaniq\Support\ChecksShillinqAvailability
  * @uses \OCA\Humaniq\Service\PayrollBookkeepingSettings
+ * @uses   \OCA\Humaniq\Service\JournalAdoption
+ * @uses   \OCA\Humaniq\Service\PayrollGLPostRecords
  */
 class PayrollGLPostRunGoldenTest extends TestCase {
 

@@ -43,7 +43,7 @@ class SetupControllerTest extends TestCase {
 			$this->demoData,
 			$this->createMock(\OCA\Humaniq\Service\Setup\SetupAdministrations::class),
 			$this->createMock(\OCP\IUserSession::class),
-			new \OCA\Humaniq\Service\Setup\SetupStepServices($this->createMock(SetupHealthCheck::class), $this->createMock(\OCA\Humaniq\Service\Setup\SetupTemplates::class), $this->createMock(\OCP\IL10N::class))
+			new \OCA\Humaniq\Service\Setup\SetupStepServices($this->createMock(SetupHealthCheck::class), $this->createMock(\OCA\Humaniq\Service\Setup\SetupTemplates::class), $this->createMock(\OCP\IL10N::class), new \OCA\Humaniq\Service\Setup\SetupDataset($this->appConfig, $this->demoData, $this->logger))
 		);
 	}
 
@@ -76,7 +76,7 @@ class SetupControllerTest extends TestCase {
 			$this->demoData,
 			$this->createMock(\OCA\Humaniq\Service\Setup\SetupAdministrations::class),
 			$this->createMock(\OCP\IUserSession::class),
-			new \OCA\Humaniq\Service\Setup\SetupStepServices($health, $this->createMock(\OCA\Humaniq\Service\Setup\SetupTemplates::class), $this->createMock(\OCP\IL10N::class))
+			new \OCA\Humaniq\Service\Setup\SetupStepServices($health, $this->createMock(\OCA\Humaniq\Service\Setup\SetupTemplates::class), $this->createMock(\OCP\IL10N::class), new \OCA\Humaniq\Service\Setup\SetupDataset($this->appConfig, $this->demoData, $this->logger))
 		);
 
 		$data = $controller->status()->getData();
@@ -219,7 +219,7 @@ class SetupControllerTest extends TestCase {
 		$request->method('getParam')->willReturn('no-such-set');
 		$this->demoData->method('listChoices')->willReturn([['id' => 'none'], ['id' => 'humaniq-demo']]);
 
-		$controller = new SetupController($request, $this->appConfig, $this->logger, $this->demoData, $this->createMock(\OCA\Humaniq\Service\Setup\SetupAdministrations::class), $this->createMock(\OCP\IUserSession::class), new \OCA\Humaniq\Service\Setup\SetupStepServices($this->createMock(SetupHealthCheck::class), $this->createMock(\OCA\Humaniq\Service\Setup\SetupTemplates::class), $this->createMock(\OCP\IL10N::class)));
+		$controller = new SetupController($request, $this->appConfig, $this->logger, $this->demoData, $this->createMock(\OCA\Humaniq\Service\Setup\SetupAdministrations::class), $this->createMock(\OCP\IUserSession::class), new \OCA\Humaniq\Service\Setup\SetupStepServices($this->createMock(SetupHealthCheck::class), $this->createMock(\OCA\Humaniq\Service\Setup\SetupTemplates::class), $this->createMock(\OCP\IL10N::class), new \OCA\Humaniq\Service\Setup\SetupDataset($this->appConfig, $this->demoData, $this->logger)));
 		$this->appConfig->expects($this->never())->method('setValueString');
 
 		$res = $controller->saveConfig();
@@ -246,7 +246,7 @@ class SetupControllerTest extends TestCase {
                 return true;
             });
 
-		$controller = new SetupController($request, $this->appConfig, $this->logger, $this->demoData, $this->createMock(\OCA\Humaniq\Service\Setup\SetupAdministrations::class), $this->createMock(\OCP\IUserSession::class), new \OCA\Humaniq\Service\Setup\SetupStepServices($this->createMock(SetupHealthCheck::class), $this->createMock(\OCA\Humaniq\Service\Setup\SetupTemplates::class), $this->createMock(\OCP\IL10N::class)));
+		$controller = new SetupController($request, $this->appConfig, $this->logger, $this->demoData, $this->createMock(\OCA\Humaniq\Service\Setup\SetupAdministrations::class), $this->createMock(\OCP\IUserSession::class), new \OCA\Humaniq\Service\Setup\SetupStepServices($this->createMock(SetupHealthCheck::class), $this->createMock(\OCA\Humaniq\Service\Setup\SetupTemplates::class), $this->createMock(\OCP\IL10N::class), new \OCA\Humaniq\Service\Setup\SetupDataset($this->appConfig, $this->demoData, $this->logger)));
 		$res = $controller->saveConfig();
 
 		$this->assertTrue($res->getData()['success']);
@@ -263,7 +263,7 @@ class SetupControllerTest extends TestCase {
 		$request->method('getParams')->willReturn(['some_other_key' => 'value']);
 		$this->demoData->expects($this->never())->method('listChoices');
 
-		$controller = new SetupController($request, $this->appConfig, $this->logger, $this->demoData, $this->createMock(\OCA\Humaniq\Service\Setup\SetupAdministrations::class), $this->createMock(\OCP\IUserSession::class), new \OCA\Humaniq\Service\Setup\SetupStepServices($this->createMock(SetupHealthCheck::class), $this->createMock(\OCA\Humaniq\Service\Setup\SetupTemplates::class), $this->createMock(\OCP\IL10N::class)));
+		$controller = new SetupController($request, $this->appConfig, $this->logger, $this->demoData, $this->createMock(\OCA\Humaniq\Service\Setup\SetupAdministrations::class), $this->createMock(\OCP\IUserSession::class), new \OCA\Humaniq\Service\Setup\SetupStepServices($this->createMock(SetupHealthCheck::class), $this->createMock(\OCA\Humaniq\Service\Setup\SetupTemplates::class), $this->createMock(\OCP\IL10N::class), new \OCA\Humaniq\Service\Setup\SetupDataset($this->appConfig, $this->demoData, $this->logger)));
 
 		$this->assertTrue($controller->saveConfig()->getData()['success']);
 	}
@@ -348,7 +348,7 @@ class SetupControllerTest extends TestCase {
 		$request->method('getParam')
 			->willReturnCallback(static fn (string $key) => ($params[$key] ?? null));
 
-		return new SetupController($request, $this->appConfig, $this->logger, $this->demoData, $this->createMock(\OCA\Humaniq\Service\Setup\SetupAdministrations::class), $this->createMock(\OCP\IUserSession::class), new \OCA\Humaniq\Service\Setup\SetupStepServices($this->createMock(SetupHealthCheck::class), $this->createMock(\OCA\Humaniq\Service\Setup\SetupTemplates::class), $this->createMock(\OCP\IL10N::class)));
+		return new SetupController($request, $this->appConfig, $this->logger, $this->demoData, $this->createMock(\OCA\Humaniq\Service\Setup\SetupAdministrations::class), $this->createMock(\OCP\IUserSession::class), new \OCA\Humaniq\Service\Setup\SetupStepServices($this->createMock(SetupHealthCheck::class), $this->createMock(\OCA\Humaniq\Service\Setup\SetupTemplates::class), $this->createMock(\OCP\IL10N::class), new \OCA\Humaniq\Service\Setup\SetupDataset($this->appConfig, $this->demoData, $this->logger)));
 	}
 
 	/**
@@ -394,6 +394,7 @@ class SetupControllerTest extends TestCase {
 
 		$this->assertSame(400, $response->getStatus());
 		$this->assertStringContainsString('atlantis', $response->getData()['message']);
+		$this->assertFalse($response->getData()['success']);
 	}
 
 	public function testAFailedCardLoadStoresNothing(): void {
@@ -405,6 +406,7 @@ class SetupControllerTest extends TestCase {
 		$response = $this->controllerPosting(['dataset' => 'humaniq-demo'])->runAction('load-demo-data');
 
 		$this->assertSame(500, $response->getStatus());
+		$this->assertFalse($response->getData()['success']);
 	}
 
 	/**
@@ -427,7 +429,7 @@ class SetupControllerTest extends TestCase {
 			$session->method('getUser')->willReturn($user);
 		}
 
-		return new SetupController($request, $this->appConfig, $this->logger, $this->demoData, $setup, $session, new \OCA\Humaniq\Service\Setup\SetupStepServices($this->createMock(SetupHealthCheck::class), $this->createMock(\OCA\Humaniq\Service\Setup\SetupTemplates::class), $this->createMock(\OCP\IL10N::class)));
+		return new SetupController($request, $this->appConfig, $this->logger, $this->demoData, $setup, $session, new \OCA\Humaniq\Service\Setup\SetupStepServices($this->createMock(SetupHealthCheck::class), $this->createMock(\OCA\Humaniq\Service\Setup\SetupTemplates::class), $this->createMock(\OCP\IL10N::class), new \OCA\Humaniq\Service\Setup\SetupDataset($this->appConfig, $this->demoData, $this->logger)));
 	}
 
 	public function testCreateAdministrationsCreatesForTheSignedInAdministrator(): void {
@@ -721,7 +723,7 @@ class SetupControllerTest extends TestCase {
 		$request->method('getParam')
 			->willReturnCallback(static fn (string $key) => ($params[$key] ?? null));
 
-		return new SetupController($request, $this->appConfig, $this->logger, $this->demoData, $this->createMock(\OCA\Humaniq\Service\Setup\SetupAdministrations::class), $this->createMock(\OCP\IUserSession::class), new \OCA\Humaniq\Service\Setup\SetupStepServices($this->createMock(SetupHealthCheck::class), $templates, $this->createMock(\OCP\IL10N::class)));
+		return new SetupController($request, $this->appConfig, $this->logger, $this->demoData, $this->createMock(\OCA\Humaniq\Service\Setup\SetupAdministrations::class), $this->createMock(\OCP\IUserSession::class), new \OCA\Humaniq\Service\Setup\SetupStepServices($this->createMock(SetupHealthCheck::class), $templates, $this->createMock(\OCP\IL10N::class), new \OCA\Humaniq\Service\Setup\SetupDataset($this->appConfig, $this->demoData, $this->logger)));
 	}
 
 	/**

@@ -125,12 +125,7 @@ class TimesheetAggregateListener implements IEventListener {
 	private function affectedTimesheetIds(Event $event): array {
 		$ids = [];
 		foreach ($this->subjectEntities($event) as $entity) {
-			if (strtolower($this->gateway->resolveSchemaSlug((string)$entity->getSchema())) !== self::TIMEENTRY_SLUG) {
-				continue;
-			}
-
-			$data = $entity->getObject();
-			$timesheetId = trim((string)((is_array($data) === true ? ($data['timesheetId'] ?? '') : '')));
+			$timesheetId = $this->timesheetIdOf(entity: $entity);
 			if ($timesheetId !== '' && in_array($timesheetId, $ids, true) === false) {
 				$ids[] = $timesheetId;
 			}
@@ -138,6 +133,25 @@ class TimesheetAggregateListener implements IEventListener {
 
 		return $ids;
 	}//end affectedTimesheetIds()
+
+	/**
+	 * The timesheet a time entry belongs to, or '' for another object or an
+	 * entry without one.
+	 *
+	 * @param object $entity The subject entity.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/time-entry-capture/spec.md#Requirement:-A-time-entry's-parent-timesheet-aggregates-its-entries-(REQ-TEC-004)
+	 */
+	private function timesheetIdOf(object $entity): string {
+		if (strtolower($this->gateway->resolveSchemaSlug((string)$entity->getSchema())) !== self::TIMEENTRY_SLUG) {
+			return '';
+		}
+
+		$data = $entity->getObject();
+		return trim((string)((is_array($data) === true ? ($data['timesheetId'] ?? '') : '')));
+	}//end timesheetIdOf()
 
 	/**
 	 * The event's subject entities: one for create/delete, both sides for

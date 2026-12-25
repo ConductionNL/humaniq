@@ -15,6 +15,8 @@ number, the month limit, the gap and the window SHALL be parameters of the rule.
 Rows: `ppl-chain-rule` (humaniq matrix).
 
 #### Scenario: A third contract is flagged before renewal
+@e2e exclude covered by tests/Unit/Standards/Checks/NlFlexContractSignalsTest.php::testALiveThirdContractIsFlagged (phpunit): the Then is decided server-side and the test asserts it on the service, guard or declaration result the page shows verbatim
+@e2e exclude covered by tests/Unit/Standards/Checks/NlFlexContractSignalsTest.php::testALiveThirdContractIsFlagged and tests/Unit/Controller/FlexContractControllerTest.php::testTheThirdContractsChainIsThreeOfThree (position 3 of 3, turnsPermanentOn) (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an employee on her third fixed-term contract, each following the last within
   two months
 - **WHEN** an HR adviser runs `occ humaniq:rules:audit` or opens the contract
@@ -46,6 +48,7 @@ Rows: `dm-oncall-average-hours` (humaniq matrix).
 - **THEN** the worker's row shows 18 hours per week, and the CSV export carries the same
   figure
 
+@e2e exclude covered by tests/Unit/Controller/FlexContractControllerTest.php::testTwelveMonthsAverageEighteenInTheOverviewAndTheCsv (phpunit): the overview row and the CSV are both served by FlexContractController::onCallAverages
 
 #### Scenario: Unapproved hours do not count
 - **GIVEN** the same worker with one week of hours still waiting for approval

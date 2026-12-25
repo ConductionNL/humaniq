@@ -87,8 +87,13 @@ class PayrollControllerProformaTest extends TestCase {
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
 		$data = $response->getData();
 		$this->assertSame(3081.17, $data['nettoPay']);
-		$this->assertArrayHasKey('loonheffing', $data);
-		$this->assertArrayHasKey('werknemersverzekeringen', $data);
+		foreach (['loonheffing', 'arbeidskorting', 'volksverzekeringen', 'zvw', 'werknemersverzekeringen', 'employerCharges', 'vakantiegeldReserved', 'nettoPay'] as $component) {
+			$this->assertIsFloat($data[$component], $component . ' is in the breakdown');
+		}
+
+		// The only register traffic is the one read-only capability probe;
+		// the fake ObjectService has no save method, so a write would error.
+		$this->assertSame([['humaniq', 'PayrollRun', ['limit' => 1]]], $this->probes);
 
 	}//end testAuthorizedCallerReceivesTheFullBreakdown()
 
@@ -122,6 +127,7 @@ class PayrollControllerProformaTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
 		$this->assertArrayHasKey('error', $response->getData());
+		$this->assertSame('Bruto maandsalaris is verplicht en moet numeriek zijn.', $response->getData()['error']);
 		$this->assertArrayNotHasKey('nettoPay', $response->getData());
 
 	}//end testMalformedGrossReturns400()
