@@ -106,24 +106,36 @@ class EmployeeHistoryController extends Controller {
 			return new JSONResponse(['error' => 'date moet een geldige datum zijn.'], Http::STATUS_BAD_REQUEST);
 		}
 
+		return new JSONResponse($this->employmentsOn(employeeId: $id, day: $day));
+	}//end employments()
+
+	/**
+	 * The employee's active employments on a day, with the full-time norm and the year's leave balances.
+	 *
+	 * @param string            $employeeId The employee.
+	 * @param DateTimeImmutable $day        The day.
+	 *
+	 * @return array<string, mixed> The employments document.
+	 *
+	 * @spec openspec/specs/employee-history/spec.md#REQ-EHI-003
+	 */
+	private function employmentsOn(string $employeeId, DateTimeImmutable $day): array {
 		$result = $this->history->activeEmploymentsOn(
-			employeeId: $id,
-			contracts: $this->readable(schema: 'EmploymentContract', employeeId: $id),
+			employeeId: $employeeId,
+			contracts: $this->readable(schema: 'EmploymentContract', employeeId: $employeeId),
 			date: $day,
 			fullTimeHoursWeek: AbsenceRateService::DEFAULT_FULL_TIME_HOURS_PER_WEEK
 		);
 
-		return new JSONResponse(
-			array_merge(
-				$result,
-				[
-					'fullTimeHoursPerWeek' => AbsenceRateService::DEFAULT_FULL_TIME_HOURS_PER_WEEK,
-					'normSource' => 'AbsenceRateService::DEFAULT_FULL_TIME_HOURS_PER_WEEK',
-					'leaveBalances' => $this->balancesOfYear(employeeId: $id, year: (int)$day->format('Y')),
-				]
-			)
+		return array_merge(
+			$result,
+			[
+				'fullTimeHoursPerWeek' => AbsenceRateService::DEFAULT_FULL_TIME_HOURS_PER_WEEK,
+				'normSource' => 'AbsenceRateService::DEFAULT_FULL_TIME_HOURS_PER_WEEK',
+				'leaveBalances' => $this->balancesOfYear(employeeId: $employeeId, year: (int)$day->format('Y')),
+			]
 		);
-	}//end employments()
+	}//end employmentsOn()
 
 	/**
 	 * The day asked about, today when none is given; null when it is not a date.
