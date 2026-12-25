@@ -302,7 +302,7 @@ final class RefResolver {
 		$length = strlen($body);
 
 		while ($state['index'] < $length) {
-			$state = $this->segmentStep(state: $state, body: $body, ref: $ref);
+			$state = $this->segmentStep(state: $state, source: ['body' => $body, 'ref' => $ref]);
 		}
 
 		return $this->flush($state['segments'], $state['buffer']);
@@ -312,14 +312,14 @@ final class RefResolver {
 	 * Consume the character (or the whole `[...]` group) at the scan position.
 	 *
 	 * @param array{segments: array<int, string|array<string, string>>, buffer: string, index: int} $state The scan so far.
-	 * @param string $body The reference body.
-	 * @param string $ref The original reference (for errors).
+	 * @param array{body: string, ref: string} $source The reference body and the original reference (for errors).
 	 *
 	 * @return array{segments: array<int, string|array<string, string>>, buffer: string, index: int} The scan after the step.
 	 *
 	 * @throws DslException When a bracket group is unbalanced.
 	 */
-	private function segmentStep(array $state, string $body, string $ref): array {
+	private function segmentStep(array $state, array $source): array {
+		['body' => $body, 'ref' => $ref] = $source;
 		$char = $body[$state['index']];
 
 		if ($char === '[') {

@@ -552,7 +552,7 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 			return (string)($adopted['id'] ?? $adopted['@self']['id'] ?? '');
 		}
 
-		$payload = $this->journalPayload(run: $run, lines: $lines, journalNumber: $journalNumber);
+		$payload = $this->journalPayload(run: $run, parts: ['lines' => $lines, 'journalNumber' => $journalNumber]);
 
 		$created = $this->objectService()->saveObject(
 			object: $payload,
@@ -568,14 +568,14 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 	 * The draft JournalEntry payload of a run's GL posting.
 	 *
 	 * @param array<string, mixed>       $run           The PayrollRun object.
-	 * @param list<array<string, mixed>> $lines         The journal lines.
-	 * @param string                     $journalNumber The run's idempotency key.
+	 * @param array{lines: list<array<string, mixed>>, journalNumber: string} $parts The journal lines and the run's idempotency key.
 	 *
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-003
 	 */
-	private function journalPayload(array $run, array $lines, string $journalNumber): array {
+	private function journalPayload(array $run, array $parts): array {
+		['lines' => $lines, 'journalNumber' => $journalNumber] = $parts;
 		$period = trim((string)($run['period'] ?? ''));
 		return [
 			'journalNumber' => $journalNumber,

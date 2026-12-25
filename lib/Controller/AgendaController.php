@@ -259,9 +259,7 @@ class AgendaController extends Controller {
 			'orgUnitId' => ($orgUnitId === '' ? null : $orgUnitId),
 			'competences' => $codes,
 			'employees' => $this->availability->availability(
-				employeeIds: $scope['ids'],
-				from: $window[0],
-				to: $window[1],
+				employeeIds: $scope['ids'], from: $window[0], to: $window[1],
 				sources: $this->visibleSourcesIn(scope: $scope, window: $window),
 				requiredCompetences: $codes
 			),

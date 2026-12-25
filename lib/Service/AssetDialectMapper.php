@@ -144,23 +144,22 @@ class AssetDialectMapper {
 			$final['status'] = $statusResult['value'];
 		}
 
-		return $this->assetRowResult(state: $state, statusChanged: $statusResult['changed'], shapes: [$withoutStatusChange, $final]);
+		return $this->assetRowResult(state: [...$state, 'statusChanged' => $statusResult['changed']], shapes: [$withoutStatusChange, $final]);
 	}//end mapAssetRow()
 
 	/**
 	 * The result shape of one migrated Asset row.
 	 *
-	 * @param array{row: array<string, mixed>, changed: bool, skips: array<int, string>} $state The row so far.
-	 * @param bool $statusChanged Whether the status was translated.
+	 * @param array{row: array<string, mixed>, changed: bool, skips: array<int, string>, statusChanged: bool} $state The row so far, and whether the status was translated.
 	 * @param array{0: array<string, mixed>, 1: array<string, mixed>} $shapes The shape without the status change, then the final shape.
 	 *
 	 * @return array{hardSkipReason: string|null, nonStatusChanged: bool, statusChanged: bool, withoutStatusChange: array<string, mixed>, final: array<string, mixed>}
 	 */
-	private function assetRowResult(array $state, bool $statusChanged, array $shapes): array {
+	private function assetRowResult(array $state, array $shapes): array {
 		return [
 			'hardSkipReason' => ($state['skips'] === [] ? null : implode('; ', $state['skips'])),
 			'nonStatusChanged' => $state['changed'],
-			'statusChanged' => $statusChanged,
+			'statusChanged' => $state['statusChanged'],
 			'withoutStatusChange' => $shapes[0],
 			'final' => $shapes[1],
 		];
