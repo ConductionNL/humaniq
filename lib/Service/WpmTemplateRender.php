@@ -96,6 +96,10 @@ final class WpmTemplateRender {
 	 * @spec openspec/changes/wpm-report-template/specs/expenses-travel-calculation/spec.md#requirement-the-wpm-report-is-a-report-template-on-openregisters-engine
 	 */
 	public function render(string $administrationId, int $year): array {
+		if (class_exists('OCA\OpenRegister\Service\ObjectService') === false) {
+			throw new RuntimeException('OpenRegister is not available to render the template ' . self::SLUG);
+		}
+
 		$template = (new ReportParameters())->bind(template: $this->template(), values: ['administrationId' => $administrationId]);
 		$period = new ReportPeriod(from: sprintf('%04d-01-01', $year), to: sprintf('%04d-12-31', $year));
 		$generator = $this->container->get(ReportTemplateGenerator::class);

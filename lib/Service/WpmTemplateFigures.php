@@ -97,29 +97,41 @@ final class WpmTemplateFigures {
 	 * @return list<array{transportMode: string, fuelType: string|null, km: float}>
 	 */
 	private function rows(array $section): array {
-		$groups = array_values((array)($section['groups'] ?? []));
 		$columns = array_slice((array)($section['table']['columns'] ?? []), 1, -1);
 		$tableRows = array_values((array)($section['table']['rows'] ?? []));
 		$result = [];
-		foreach ($groups as $index => $group) {
+		foreach (array_values((array)($section['groups'] ?? [])) as $index => $group) {
 			$mode = trim((string)(is_array($group) === true ? ($group['key'] ?? '') : ''));
-			if ($mode === '' || isset($tableRows[$index]) === false) {
-				continue;
-			}
-
-			$cells = array_slice((array)$tableRows[$index], 1, count($columns));
-			foreach ($columns as $position => $fuel) {
-				$km = (float)($cells[$position] ?? 0);
-				if ($km === 0.0) {
-					continue;
-				}
-
-				$fuel = trim((string)$fuel);
-				$result[$mode . '|' . $fuel] = ['transportMode' => $mode, 'fuelType' => ($fuel === '' ? null : $fuel), 'km' => round($km, 1)];
+			if ($mode !== '' && isset($tableRows[$index]) === true) {
+				$result = array_merge($result, $this->cells(mode: $mode, line: (array)$tableRows[$index], columns: $columns));
 			}
 		}
 
 		ksort($result);
 		return array_values($result);
 	}//end rows()
+
+	/**
+	 * The non-empty cells of one table row, keyed by mode and fuel type.
+	 *
+	 * The row's first cell is its label; the cells after it follow the columns.
+	 *
+	 * @param string            $mode    The row's transport mode.
+	 * @param array<int, mixed> $line    The table row.
+	 * @param array<int, mixed> $columns The fuel type of each column.
+	 *
+	 * @return array<string, array{transportMode: string, fuelType: string|null, km: float}>
+	 */
+	private function cells(string $mode, array $line, array $columns): array {
+		$cells = [];
+		foreach (array_values($columns) as $position => $fuel) {
+			$km = (float)($line[$position + 1] ?? 0);
+			$fuel = trim((string)$fuel);
+			if ($km !== 0.0) {
+				$cells[$mode . '|' . $fuel] = ['transportMode' => $mode, 'fuelType' => ($fuel === '' ? null : $fuel), 'km' => round($km, 1)];
+			}
+		}
+
+		return $cells;
+	}//end cells()
 }//end class
