@@ -126,7 +126,7 @@ class Application extends App implements IBootstrap {
 		// registration makes that load-bearing property visible.
 		$context->registerService(
 			InternalWriteMarker::class,
-			static function ($c): InternalWriteMarker {
+			static function (): InternalWriteMarker {
 				return new InternalWriteMarker();
 			}
 		);
