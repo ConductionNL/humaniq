@@ -1,0 +1,9 @@
+{
+  "change": "wpm-report-template",
+  "project": "humaniq",
+  "repo": "ConductionNL/humaniq",
+  "base_branch": "main",
+  "tracking_issue": 1779,
+  "feature_branch": "feature/1779/wpm-report-template",
+  "created": "2026-12-26"
+}
