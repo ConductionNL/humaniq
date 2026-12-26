@@ -304,14 +304,24 @@ final class LifecycleGuardRegistrations {
 			}
 		);
 
+		$this->registerHandoffAndFilingGuards(context: $context);
+	}//end registerWorkflowGuards()
+
+	/**
+	 * Register the payroll handoff, filing and survey guards, which need no services beyond the internal-write marker.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 */
+	private function registerHandoffAndFilingGuards(IRegistrationContext $context): void {
 		// payroll-external-bureau-handoff D3, D4 (four eyes, no afsluiten over blocking findings); filings-ib47 D2 (UBD report ready only when valid).
 		$context->registerService(HandoffReleaseGuard::class, static fn ($c): HandoffReleaseGuard => new HandoffReleaseGuard());
 		$context->registerService(HandoffCloseGuard::class, static fn ($c): HandoffCloseGuard => new HandoffCloseGuard());
 		$context->registerService(UbdReportReadyGuard::class, static fn ($c): UbdReportReadyGuard => new UbdReportReadyGuard());
 		$context->registerService(LoonaangifteMessageGuard::class, static fn ($c): LoonaangifteMessageGuard => new LoonaangifteMessageGuard());
 		$context->registerService(SurveyOpenGuard::class, static fn ($c): SurveyOpenGuard => new SurveyOpenGuard($c->get(InternalWriteMarker::class)));
-
-	}//end registerWorkflowGuards()
+	}//end registerHandoffAndFilingGuards()
 
 	/**
 	 * Register the lifecycle guards that read the register through the record store.

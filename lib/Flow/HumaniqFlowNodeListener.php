@@ -110,20 +110,34 @@ class HumaniqFlowNodeListener implements IEventListener {
 		}
 
 		foreach (self::NODES as $nodeClass) {
-			try {
-				$node = $this->container->get($nodeClass);
-			} catch (Throwable $e) {
-				$this->logger->warning(
-					'humaniq: flow node ' . $nodeClass . ' kon niet geregistreerd worden: ' . $e->getMessage(),
-					['app' => 'humaniq', 'exception' => $e]
-				);
-				continue;
+			$node = $this->nodeOrNull(nodeClass: $nodeClass);
+			if ($node !== null) {
+				$event->registerNode($node);
 			}
-
-			$event->registerNode($node);
 		}
 
 	}//end handle()
+
+	/**
+	 * The node from the container, or null (logged) when it cannot be built.
+	 *
+	 * @param string $nodeClass The node class.
+	 *
+	 * @return mixed The node, or null.
+	 *
+	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-001
+	 */
+	private function nodeOrNull(string $nodeClass): mixed {
+		try {
+			return $this->container->get($nodeClass);
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				'humaniq: flow node ' . $nodeClass . ' kon niet geregistreerd worden: ' . $e->getMessage(),
+				['app' => 'humaniq', 'exception' => $e]
+			);
+			return null;
+		}
+	}//end nodeOrNull()
 
 	/**
 	 * The node classes this listener registers — the declaration test's
