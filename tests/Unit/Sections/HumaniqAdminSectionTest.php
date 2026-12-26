@@ -44,7 +44,8 @@ class HumaniqAdminSectionTest extends TestCase {
 
 		$this->assertSame('humaniq', $section->getID());
 		$this->assertSame(Application::APP_ID, $section->getID());
-		$xml = simplexml_load_file(dirname(__DIR__, 3).'/appinfo/info.xml');
+		// OC::boot() blocks libxml's own file loading, so read the bytes first.
+		$xml = simplexml_load_string((string) file_get_contents(dirname(__DIR__, 3).'/appinfo/info.xml'));
 		$this->assertSame(HumaniqAdminSection::class, (string) $xml->settings->{'admin-section'});
 		$this->assertSame(55, $section->getPriority());
 	}//end testTheSectionCarriesTheIdTheAdminPageNames()
