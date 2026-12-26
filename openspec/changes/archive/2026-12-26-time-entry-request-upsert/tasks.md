@@ -20,4 +20,4 @@
 ## 2. Close
 
 - [ ] 2.1 integriq books Tempo worklogs through the event (lane integriq-jira-tempo-sync-1220).
-- [ ] 2.2 Archive the change into `openspec/specs/time-entry-capture/spec.md`.
+- [x] 2.2 Archive the change into `openspec/specs/time-entry-capture/spec.md`.
