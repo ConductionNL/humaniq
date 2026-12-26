@@ -54,6 +54,8 @@ use RuntimeException;
  * Route distance and the mobility report.
  *
  * @spec openspec/specs/expenses-travel-calculation/spec.md#REQ-TRV-003
+ *
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) It joins the two travel routes' services with the request, the session, the groups and the answers, and names the report engine's RuntimeException to answer 503 when OpenRegister cannot render the WPM report.
  */
 class TravelController extends Controller {
 
