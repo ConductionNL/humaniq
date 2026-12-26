@@ -125,6 +125,8 @@ design.md).
   `bovenwettelijkHours` sufficiency (only sells are constrained by it)
 @e2e exclude covered by tests/Unit/Lifecycle/LeaveBuySellApprovalGuardTest.php::testBuyIsNotGatedBySufficiencyCheck (phpunit): a server-side guard with no screen of its own
 
+@e2e exclude A server-side lifecycle guard, not a browser journey. `LeaveBuySellApprovalGuardTest::testBuyIsNotGatedBySufficiencyCheck` (phpunit) approves a buy of 1000 hours by a different manager with no balance at all, and `testBuyIsUnaffectedByAnAbsentRegister` does the same with the register absent, while `testSellExceedingBalanceDenies` shows a sell is still constrained. Sending a buy through the sufficiency check fails them.
+
 ### Requirement: A corpus rule SHALL audit-backstop the bovenwettelijk-hours invariant (REQ-BUYSELL-003)
 
 `lib/Standards/rules/labour.json` SHALL gain `nl-verlof-bovenwettelijk-niet-negatief`
