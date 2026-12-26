@@ -216,7 +216,7 @@
                         "maxLength": 255,
                         "title": "Source reference",
                         "description": "The identifier of the record this booking was imported from, in its source system. Empty for bookings entered by hand.",
-                        "x-notes": "time-entry-source-ref (22 Dec 2026, integriq paged tempo-reconcile): the import writes the source record id here, so the reconcile can read the entries a page at a time and ask the source which records of that page still exist. TimeEntryStampListener lets a write through a locked parent that only fills an empty sourceRef (REQ-TEC-013); replacing one is an ordinary edit."
+                        "x-notes": "time-entry-source-ref (22 Dec 2026, integriq paged tempo-reconcile): the import writes the source record id here, so the reconcile can read the entries a page at a time and ask the source which records of that page still exist. TimeEntryStampListener lets a write through a locked parent that only fills an empty sourceRef (REQ-TEC-017); replacing one is an ordinary edit."
                     }
                 }
             },
