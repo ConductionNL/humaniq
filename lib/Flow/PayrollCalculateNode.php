@@ -195,7 +195,7 @@ class PayrollCalculateNode extends PayrollFlowNodeBase {
 			new ExpectedStatus(['calculated', 'exists'], 'Loonrun berekenen voor ' . $period . ' is geweigerd')
 		);
 
-		return $this->withPayDate(outcome: $outcome, period: $period, administrationId: $administrationId);
+		return $this->withPayDate(outcome: $outcome, asked: ['period' => $period, 'administrationId' => $administrationId]);
 	}//end calculateFor()
 
 	/**
@@ -217,18 +217,18 @@ class PayrollCalculateNode extends PayrollFlowNodeBase {
 	/**
 	 * The outcome with the pay date of its period and administration added.
 	 *
-	 * @param array<string, mixed> $outcome          The service outcome.
-	 * @param string               $period           The period the step asked for.
-	 * @param string               $administrationId The administration the step asked for.
+	 * @param array<string, mixed>  $outcome The service outcome.
+	 * @param array<string, string> $asked   The `period` and `administrationId` the step asked for,
+	 *                                       used where the outcome names none.
 	 *
 	 * @return array<string, mixed> The outcome with `payDate`.
 	 *
 	 * @spec openspec/specs/payroll-run-pay-date-and-schedule/spec.md#REQ-PRD-001
 	 */
-	private function withPayDate(array $outcome, string $period, string $administrationId): array {
+	private function withPayDate(array $outcome, array $asked): array {
 		$outcome['payDate'] = (new PayDate())->forPeriod(
-			(string)($outcome['period'] ?? $period),
-			$this->payDayOf((string)($outcome['administrationId'] ?? $administrationId))
+			(string)($outcome['period'] ?? $asked['period']),
+			$this->payDayOf((string)($outcome['administrationId'] ?? $asked['administrationId']))
 		);
 
 		return $outcome;
