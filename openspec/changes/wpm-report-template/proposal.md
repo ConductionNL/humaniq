@@ -6,10 +6,9 @@ Humaniq compiles the yearly werkgebonden personenmobiliteit (WPM) report in its 
 
 ## What changes
 
-- Humaniq's register configuration ships a report template `wpm-report`, owned by humaniq, over the schemas the service reads today:
-  - business kilometres: a sum of `distanceKm` over `Expense` rows (category travel, travel type business, status approved or reimbursed, `expenseDate` in the year), grouped by `transportMode` and `fuelType`;
-  - the employee count: a count of `Employee` rows employed at any moment of the year, compared with the threshold of 100;
-  - total business kilometres, as a section without grouping.
+- Humaniq's register configuration ships a report template `wpm-report`, owned by humaniq, as a seed object of OpenRegister's `report-templates` register (`lib/Settings/register.d/hr-report-templates.json`, the way pipelinq ships `pos-staff-sales`). It takes one parameter, `administrationId`, and is rendered over the calendar year on `expenseDate`:
+  - business kilometres: one pivot section, the sum of `distanceKm` over `Expense` rows (category travel, travel type business, status approved or reimbursed), grouped by `transportMode` with a column per `fuelType`; the pivot's row and column totals are the totals.
+- `WpmTemplateFigures` reads that section out of the engine's json render into the report's own rows (transport mode, fuel type or null, kilometres) and the total business kilometres, leaving out the row without a transport mode.
 - The route that compiles the report, the screen and every export and schedule read the engine's render of that template.
 - A parity test runs the old service and the template over one fixture and compares every figure.
 - The old service, its run object, the contract binding and their tests are removed once the parity test is green.
@@ -24,10 +23,17 @@ The service does three things a plain grouped sum cannot:
 
 This change takes these ways forward, in order:
 
-- Business kilometres, the headcount and the totals move to the template now.
+- Business kilometres and their totals move to the template now.
+- The headcount stays in the same small step for now. "Employed at any moment of the year" is an overlap of the employment's start and end date with the year; a template period narrows one date property, and a filter cannot say "end date empty or on or after 1 January". The headcount moves when the engine can filter a period overlap.
 - The commuting kilometres stay in a small humaniq step (the `TravelAllowanceCalculator` call and the month count) until the engine gains per-row arithmetic. That story is opened under the report-engine epic; when it ships, the step goes and the template carries the commuting section.
 - The list of trips without a mode becomes an engine section filtered on an empty `transportMode`, if the engine can list rows; otherwise it stays in the same small step.
 - Keeping the `WpmReport` object stays a save of the engine's render by the route.
+
+## Deliberate differences
+
+- The old code rounds the running sum to one decimal after every trip; the template sums exactly and `WpmTemplateFigures` rounds each mode and fuel cell once. On the parity fixture the figures are the same; a long list of trips with hundredths can differ by 0.1 km in a cell.
+- The old code skips a trip with a distance of zero or below; the engine's sum adds a negative distance. A travel claim's `distanceKm` is not negative in practice, and a zero adds nothing.
+- The engine's pivot total also counts the trips without a transport mode; the report's `totalBusinessKm` keeps the old meaning (only trips with a mode), and those trips stay listed by the small step.
 
 ## Out of scope
 
