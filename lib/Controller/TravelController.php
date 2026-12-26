@@ -170,27 +170,26 @@ class TravelController extends Controller {
 			return new JSONResponse(['message' => 'Alleen HR van deze administratie of een beheerder kan het mobiliteitsrapport opstellen.'], Http::STATUS_FORBIDDEN);
 		}
 
-		return $this->compiledReport(administrationId: $administrationId, year: self::reportYear(year: $year), uid: $uid);
+		$reportYear = self::reportYear(year: $year);
+		return $this->unlessEngineDown(compile: fn (): array => $this->reports->compile($administrationId, $reportYear, $uid));
 	}//end wpmReport()
 
 	/**
 	 * The compiled report, or 503 when OpenRegister's report engine cannot render it.
 	 *
-	 * @param string $administrationId The administration.
-	 * @param int    $year             The report year.
-	 * @param string $uid              Who compiles it.
+	 * @param \Closure(): array<string, mixed> $compile Compiles the report.
 	 *
 	 * @return JSONResponse
 	 *
 	 * @spec openspec/changes/wpm-report-template/specs/expenses-travel-calculation/spec.md#requirement-the-wpm-report-is-a-report-template-on-openregisters-engine
 	 */
-	private function compiledReport(string $administrationId, int $year, string $uid): JSONResponse {
+	private function unlessEngineDown(\Closure $compile): JSONResponse {
 		try {
-			return new JSONResponse($this->reports->compile($administrationId, $year, $uid));
+			return new JSONResponse($compile());
 		} catch (RuntimeException) {
 			return new JSONResponse(['message' => 'Het mobiliteitsrapport kon niet worden opgesteld: de rapportage van OpenRegister is niet beschikbaar.'], Http::STATUS_SERVICE_UNAVAILABLE);
 		}
-	}//end compiledReport()
+	}//end unlessEngineDown()
 
 	/**
 	 * The requested report year, or the current year when it is out of range.

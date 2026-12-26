@@ -96,10 +96,6 @@ final class WpmTemplateRender {
 	 * @spec openspec/changes/wpm-report-template/specs/expenses-travel-calculation/spec.md#requirement-the-wpm-report-is-a-report-template-on-openregisters-engine
 	 */
 	public function render(string $administrationId, int $year): array {
-		if (class_exists('OCA\OpenRegister\Service\ObjectService') === false) {
-			throw new RuntimeException('OpenRegister is not available to render the template ' . self::SLUG);
-		}
-
 		$template = (new ReportParameters())->bind(template: $this->template(), values: ['administrationId' => $administrationId]);
 		$period = new ReportPeriod(from: sprintf('%04d-01-01', $year), to: sprintf('%04d-12-31', $year));
 		$generator = $this->container->get(ReportTemplateGenerator::class);
@@ -124,11 +120,11 @@ final class WpmTemplateRender {
 	 * @throws RuntimeException When the template is not installed.
 	 */
 	private function template(): array {
-		$rows = $this->container->get('OCA\OpenRegister\Service\ObjectService')
-			->setRegister(self::TEMPLATES)
-			->setSchema(self::TEMPLATES)
-			->findAll(['filters' => ['slug' => self::SLUG], 'limit' => 1]);
-		foreach ((is_array($rows) === true ? $rows : []) as $row) {
+		if (class_exists('OCA\OpenRegister\Service\ObjectService') === false) {
+			throw new RuntimeException('OpenRegister is not available to render the template ' . self::SLUG);
+		}
+
+		foreach ($this->templateRows() as $row) {
 			$data = $this->toArray(row: $row);
 			if (($data['slug'] ?? null) === self::SLUG) {
 				return $data;
@@ -137,6 +133,20 @@ final class WpmTemplateRender {
 
 		throw new RuntimeException('The report template ' . self::SLUG . ' is not installed; reimport the humaniq register');
 	}//end template()
+
+	/**
+	 * The report-templates objects with the template's slug, as the object service answers.
+	 *
+	 * @return array<int|string, mixed>
+	 */
+	private function templateRows(): array {
+		$rows = $this->container->get('OCA\OpenRegister\Service\ObjectService')
+			->setRegister(self::TEMPLATES)
+			->setSchema(self::TEMPLATES)
+			->findAll(['filters' => ['slug' => self::SLUG], 'limit' => 1]);
+
+		return (is_array($rows) === true ? $rows : []);
+	}//end templateRows()
 
 	/**
 	 * A row of the object service as an array.

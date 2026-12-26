@@ -103,7 +103,8 @@ final class WpmTemplateFigures {
 		foreach (array_values((array)($section['groups'] ?? [])) as $index => $group) {
 			$mode = trim((string)(is_array($group) === true ? ($group['key'] ?? '') : ''));
 			if ($mode !== '' && isset($tableRows[$index]) === true) {
-				$result = array_merge($result, $this->cells(mode: $mode, line: (array)$tableRows[$index], columns: $columns));
+				$line = array_slice((array)$tableRows[$index], 1, count($columns));
+				$result = array_merge($result, $this->cells(mode: $mode, kmByFuel: array_map(null, $columns, array_pad($line, count($columns), 0))));
 			}
 		}
 
@@ -114,18 +115,15 @@ final class WpmTemplateFigures {
 	/**
 	 * The non-empty cells of one table row, keyed by mode and fuel type.
 	 *
-	 * The row's first cell is its label; the cells after it follow the columns.
-	 *
-	 * @param string            $mode    The row's transport mode.
-	 * @param array<int, mixed> $line    The table row.
-	 * @param array<int, mixed> $columns The fuel type of each column.
+	 * @param string                   $mode     The row's transport mode.
+	 * @param array<int, array{0: mixed, 1: mixed}> $kmByFuel Each column's fuel type and kilometres.
 	 *
 	 * @return array<string, array{transportMode: string, fuelType: string|null, km: float}>
 	 */
-	private function cells(string $mode, array $line, array $columns): array {
+	private function cells(string $mode, array $kmByFuel): array {
 		$cells = [];
-		foreach (array_values($columns) as $position => $fuel) {
-			$km = (float)($line[$position + 1] ?? 0);
+		foreach ($kmByFuel as [$fuel, $value]) {
+			$km = (float)$value;
 			$fuel = trim((string)$fuel);
 			if ($km !== 0.0) {
 				$cells[$mode . '|' . $fuel] = ['transportMode' => $mode, 'fuelType' => ($fuel === '' ? null : $fuel), 'km' => round($km, 1)];
