@@ -449,3 +449,14 @@ SHALL on a locked timesheet still be refused (REQ-TEC-005).
 - **GIVEN** an entry with `sourceRef` `4711` on an approved Timesheet
 - **WHEN** an update sets `sourceRef` to `4712`
 - **THEN** the write is refused and the entry is unchanged
+
+### Requirement: An importer SHALL record that the source refused a write of an entry (REQ-TEC-018)
+
+A TimeEntry SHALL carry an optional `writeRefusal`, the reason the source system refused the last write of the entry to it. The system SHALL accept an update that changes nothing but `writeRefusal` (optionally together with the REQ-TEC-012 and REQ-TEC-017 marks), also when the parent Timesheet is submitted or approved, and SHALL leave the entry's other values unstamped.
+
+#### Scenario: A refused write is marked on an approved entry
+
+@e2e exclude Server-side pre-save guard written by an importer; no UI. Verified by TimeEntrySourceMarkTest::testWriteRefusalStandsAside.
+- **GIVEN** an entry on an approved Timesheet
+- **WHEN** the importer updates it with the same values plus `writeRefusal`
+- **THEN** the write is saved and the entry's hours and approval are unchanged
