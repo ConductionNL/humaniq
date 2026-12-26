@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/time-entry-source-status/specs/time-entry-capture/spec.md#Requirement:-An-importer-SHALL-mark-an-entry-whose-source-record-is-gone-(REQ-TEC-012)
+ * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-012
  */
 
 declare(strict_types=1);
