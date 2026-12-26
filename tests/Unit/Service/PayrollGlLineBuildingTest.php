@@ -28,6 +28,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\PayrollGlLineBuilding;
+use OCA\Humaniq\Service\PayrollJournalTotals;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -205,4 +206,89 @@ class PayrollGlLineBuildingTest extends TestCase {
 			$this->builder()->call('inconsistentTotals', ['creditKnownCents' => 450000, 'debitTotalCents' => 444980])
 		);
 	}//end testInconsistentTotalsNamesBothTotalsAndTheExcess()
+
+	/**
+	 * A builder whose bookkeeping settings carry the given pension payable account.
+	 *
+	 * @param string $account The pension payable account ('' when none is set).
+	 *
+	 * @return object
+	 */
+	private function pensionBuilder(string $account): object {
+		return new class($account) {
+			use PayrollGlLineBuilding;
+
+			public object $bookkeeping;
+
+			public function __construct(string $account) {
+				$this->bookkeeping = new class($account) {
+					public function __construct(private readonly string $account) {
+					}
+
+					public function getGlPostAccountPensionPayable(): string {
+						return $this->account;
+					}
+				};
+			}
+
+			public function call(string $name, array $args): mixed {
+				return $this->$name(...$args);
+			}
+		};
+	}//end pensionBuilder()
+
+	/**
+	 * A run without pension premium books no pension liability.
+	 *
+	 * @return void
+	 */
+	public function testNoPensionBooksNothing(): void {
+		$totals = new PayrollJournalTotals(['totalPensionEmployee' => 0, 'totalPensionEmployer' => 0]);
+
+		$this->assertSame(
+			['cents' => 0, 'account' => '', 'error' => null],
+			$this->pensionBuilder('2250')->call('pensionLiability', ['totals' => $totals, 'remainderCents' => 1000])
+		);
+	}//end testNoPensionBooksNothing()
+
+	/**
+	 * Employee and employer premium are credited together on the pension payable account when they fit the remainder.
+	 *
+	 * @return void
+	 */
+	public function testPensionIsBookedOnItsAccountWhenItFitsTheRemainder(): void {
+		$totals = new PayrollJournalTotals(['totalPensionEmployee' => 100.00, 'totalPensionEmployer' => 50.00]);
+
+		$this->assertSame(
+			['cents' => 15000, 'account' => '2250', 'error' => null],
+			$this->pensionBuilder('2250')->call('pensionLiability', ['totals' => $totals, 'remainderCents' => 20000])
+		);
+	}//end testPensionIsBookedOnItsAccountWhenItFitsTheRemainder()
+
+	/**
+	 * Premium without a pension payable account is not booked and the result says which setting is missing.
+	 *
+	 * @return void
+	 */
+	public function testPensionWithoutAnAccountIsNotBookedAndSaysSo(): void {
+		$totals = new PayrollJournalTotals(['totalPensionEmployee' => 100.00, 'totalPensionEmployer' => 0]);
+
+		$result = $this->pensionBuilder('')->call('pensionLiability', ['totals' => $totals, 'remainderCents' => 20000]);
+
+		$this->assertSame('', $result['account']);
+		$this->assertStringContainsString('glpost_account_pension_payable', (string)$result['error']);
+	}//end testPensionWithoutAnAccountIsNotBookedAndSaysSo()
+
+	/**
+	 * Premium above the remainder is an inconsistent run that names the premium.
+	 *
+	 * @return void
+	 */
+	public function testPensionAboveTheRemainderIsAnInconsistentRun(): void {
+		$totals = new PayrollJournalTotals(['totalPensionEmployee' => 300.00, 'totalPensionEmployer' => 0]);
+
+		$result = $this->pensionBuilder('2250')->call('pensionLiability', ['totals' => $totals, 'remainderCents' => 20000]);
+
+		$this->assertStringContainsString('Inconsistente runtotalen: pensioenpremie (300.00)', (string)$result['error']);
+	}//end testPensionAboveTheRemainderIsAnInconsistentRun()
 }//end class
