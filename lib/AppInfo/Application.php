@@ -134,6 +134,17 @@ class Application extends App implements IBootstrap {
 		// Every OpenRegister lifecycle guard, keyed by its FQCN for the `requires` tags.
 		(new LifecycleGuardRegistrations())->register(context: $context);
 
+		$this->registerPackServices(context: $context);
+	}//end registerPayrollServices()
+
+	/**
+	 * Registers the two-home pack repository and the payroll calculator that resolves through it.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 */
+	private function registerPackServices(IRegistrationContext $context): void {
 		// jurisdiction-packs (design.md D7): the pack resolver spans two homes —
 		// bundled packs in lib/Standards/packs/ (universal facts live in code)
 		// and uploaded packs as OpenRegister objects. lib/Payroll/ carries zero
@@ -156,7 +167,7 @@ class Application extends App implements IBootstrap {
 				return new PayrollCalculator($c->get(PackRepository::class));
 			}
 		);
-	}//end registerPayrollServices()
+	}//end registerPackServices()
 
 	/**
 	 * Boot the application — declare the filtered object-event subscriptions.
