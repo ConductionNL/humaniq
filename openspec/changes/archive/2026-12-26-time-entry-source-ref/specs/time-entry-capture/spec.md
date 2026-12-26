@@ -1,6 +1,6 @@
 ## ADDED Requirements
 
-### Requirement: An importer SHALL record the source record of an entry once (REQ-TEC-013)
+### Requirement: An importer SHALL record the source record of an entry once (REQ-TEC-017)
 
 A TimeEntry SHALL carry an optional `sourceRef`, the identifier of the record it was imported
 from in its source system. The system SHALL accept an update that changes nothing but filling an

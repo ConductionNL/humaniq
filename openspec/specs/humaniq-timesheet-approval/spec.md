@@ -157,15 +157,12 @@ empty, whatever the client sent.
 
 ### Requirement: Rejection reason is captured when the approver rejects
 
-The `reject` transition SHALL capture a `rejectionReason` from the approver at rejection time —
-never via the object's edit form. The Timesheet schema SHALL declare the reason as a transition
-input (`x-openregister-lifecycle.transitions.reject.inputs`), the transition endpoint SHALL
-merge only such allowlisted inputs into the carrying write (OpenRegister dependency work item
-D1), and the lifecycle actions UI SHALL prompt for the declared inputs before posting the
-transition (nextcloud-vue dependency work item D2). The reject-edge stamping accepts
-`rejectionReason` as the single allowlisted client-supplied process value. Until D1 and D2 ship,
-reject proceeds without a reason (matching the pre-redesign behaviour on the sanctioned path);
-this requirement is satisfied only when the dependency items land.
+The `reject` transition SHALL capture a `rejectionReason` from the approver at rejection time,
+never via the object's edit form. The Timesheet schema SHALL declare the reason as a required
+transition input (`x-openregister-lifecycle.transitions.reject.inputs`), `TimesheetDetail`'s
+Reject action SHALL declare the same input so the page prompts for it before posting the
+transition, and OpenRegister SHALL refuse a reject without it. The reject-edge stamping accepts
+`rejectionReason` as the single allowlisted client-supplied process value.
 
 #### Scenario: Rejecting prompts for and records the reason
 
@@ -174,6 +171,13 @@ this requirement is satisfied only when the dependency items land.
 - **THEN** the timesheet moves to `rejected` with that `rejectionReason` persisted on the
   carrying write
 - **AND** the employee sees the reason on their read-only Goedkeuring panel
+
+#### Scenario: A reject without a reason is refused
+@e2e exclude an API path with no screen of its own; the page cannot send it because the dialog requires the field
+
+- **GIVEN** a submitted Timesheet
+- **WHEN** a client posts the `reject` transition without a `rejectionReason`
+- **THEN** OpenRegister refuses it and the timesheet stays `submitted`
 
 #### Scenario: The reason cannot ride any other write
 
