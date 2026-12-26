@@ -63,6 +63,8 @@ that day. Two participations of one employee SHALL NOT overlap.
 - **WHEN** HR adds a second participation from 1 June
 - **THEN** the save is refused with a message that names the existing participation
 
+@e2e exclude A server-side refusal on the pre-save event, not a browser journey. `PensionParticipationOverlapListenerTest::testASecondOpenParticipationIsRefusedNamingTheStoredOne` (phpunit) stops the save of a second participation in fund `pfab` from 1 June while one from 1 January is open, and asserts the message names the stored participation, its fund and its start date; `testARangeEndingInsideTheStoredOneIsRefused` covers a closed range. Letting the overlap through fails them.
+
 ### Requirement: The pension premiums SHALL reach the payroll journal on their own lines (REQ-PPP-003)
 
 The journal entry humaniq writes into shillinq for a payroll run SHALL debit the employer
