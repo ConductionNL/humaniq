@@ -3,14 +3,14 @@
 /**
  * Parity of the `wpm-report` template with WpmReportService.
  *
- * Runs the old service over one fixture, then renders the shipped template over
- * the same objects the way OpenRegister's report engine does (the template's
- * filters and its parameter, the period on its date property, a sum grouped by
- * transport mode and fuel type, laid out as the engine's json writer lays out a
- * pivot section), reads it with WpmTemplateFigures and compares the business
- * kilometres. The render is done in the test because the engine does not run in
- * a unit test; it reads the template from the shipped register fragment, so a
- * change to the template's filters, period or grouping shows here.
+ * Compares the business kilometres the old service compiled for one fixture
+ * (kept as figures) with the shipped template, loaded from the register
+ * fragment and rendered by WpmTemplateRender over the same objects. The engine
+ * does not run in a unit test, so FakeReportEngine does what it does for this
+ * template (filters with the parameter bound, the period on the date property,
+ * a sum per transport mode with a column per fuel type, the json writer's
+ * pivot layout). A change to the template's filters, period or grouping
+ * shows here.
  *
  * @category Test
  * @package  OCA\Humaniq\Tests\Unit\Service
@@ -31,15 +31,12 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Service;
 
-use OCA\Humaniq\Service\HoursRegisterGateway;
-use OCA\Humaniq\Service\OrgResolutionService;
-use OCA\Humaniq\Service\SettingsService;
-use OCA\Humaniq\Service\TravelAllowanceCalculator;
-use OCA\Humaniq\Service\WpmReportService;
 use OCA\Humaniq\Service\WpmTemplateFigures;
+use OCA\Humaniq\Service\WpmTemplateRender;
 use OCA\Humaniq\Tests\Unit\Support\FakeContainer;
 use OCA\Humaniq\Tests\Unit\Support\FakeObjectStore;
-use OCA\Humaniq\Tests\Unit\Support\FakeSchemaMapper;
+use OCA\Humaniq\Tests\Unit\Support\FakeReportEngine;
+use OCA\OpenRegister\Search\Service\Reporting\ReportTemplateGenerator;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -48,6 +45,27 @@ use PHPUnit\Framework\TestCase;
 class WpmReportTemplateParityTest extends TestCase {
 
 	private const FRAGMENT = __DIR__ . '/../../../lib/Settings/register.d/hr-report-templates.json';
+
+	/**
+	 * The business kilometres the old WpmReportService (humaniq main at e2b4bf63,
+	 * before this change) compiled for this fixture, ADM-001 in 2026. Kept as
+	 * figures so the parity holds after the old aggregation code is removed.
+	 *
+	 * @var list<array{transportMode: string, fuelType: string|null, km: float}>
+	 */
+	private const OLD_BUSINESS_KM = [
+		['transportMode' => 'bicycle', 'fuelType' => null, 'km' => 12.4],
+		['transportMode' => 'car', 'fuelType' => 'electric', 'km' => 220.0],
+		['transportMode' => 'car', 'fuelType' => 'gasoline', 'km' => 149.8],
+		['transportMode' => 'train', 'fuelType' => null, 'km' => 310.0],
+	];
+
+	/**
+	 * The old service's total business kilometres for this fixture.
+	 *
+	 * @var float
+	 */
+	private const OLD_TOTAL_BUSINESS_KM = 692.2;
 
 	/**
 	 * The fixture's expense claims.
@@ -108,138 +126,26 @@ class WpmReportTemplateParityTest extends TestCase {
 	}//end fixture()
 
 	/**
-	 * The old service's report over the fixture.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function oldReport(): array {
-		$store = new FakeObjectStore();
-		foreach ($this->claims as $uuid => $claim) {
-			$store->seed('Expense', $uuid, $claim);
-		}
-
-		$settings = $this->createMock(SettingsService::class);
-		$settings->method('getRegisterSlug')->willReturn('humaniq');
-		$gateway = new HoursRegisterGateway(
-			container: new FakeContainer([
-				'OCA\OpenRegister\Service\ObjectService' => $store,
-				'OCA\OpenRegister\Db\SchemaMapper' => new FakeSchemaMapper(),
-			]),
-			settingsService: $settings,
-			orgResolution: new OrgResolutionService()
-		);
-
-		return (new WpmReportService(gateway: $gateway, calculator: new TravelAllowanceCalculator()))
-			->compile(administrationId: 'ADM-001', year: 2026, userId: 'hr');
-	}//end oldReport()
-
-	/**
-	 * The template rendered over the fixture for one administration and year, as the engine's json.
-	 *
-	 * @param string $administrationId The parameter value.
-	 * @param int    $year             The calendar year the period covers.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function render(string $administrationId, int $year): array {
-		$template = $this->template();
-		$filters = $template['dataSource']['filters'];
-		$dateField = $template['dateField'];
-		$sections = [];
-		foreach ($template['sections'] as $section) {
-			$cells = [];
-			foreach ($this->claims as $claim) {
-				if ($this->passesFilters(claim: $claim, filters: $filters, parameters: ['administrationId' => $administrationId]) === false) {
-					continue;
-				}
-
-				$date = substr((string)($claim[$dateField] ?? ''), 0, 10);
-				if ($date < $year . '-01-01' || $date > $year . '-12-31') {
-					continue;
-				}
-
-				$row = (string)($claim[$section['groupBy']] ?? '');
-				$column = (string)($claim[$section['columnBy']] ?? '');
-				$cells[$row][$column] = (($cells[$row][$column] ?? 0) + (float)($claim[$section['field']] ?? 0));
-			}
-
-			$sections[] = $this->pivotSection(section: $section, cells: $cells);
-		}
-
-		return ['version' => 1, 'sections' => $sections];
-	}//end render()
-
-	/**
-	 * Whether a claim passes the template's filters, parameters bound.
-	 *
-	 * @param array<string, mixed> $claim      The claim.
-	 * @param array<string, mixed> $filters    The template's data-source filters.
-	 * @param array<string, mixed> $parameters The parameter values.
-	 *
-	 * @return bool
-	 */
-	private function passesFilters(array $claim, array $filters, array $parameters): bool {
-		foreach ($filters as $field => $expected) {
-			if (is_array($expected) === true && isset($expected['$param']) === true) {
-				$expected = $parameters[$expected['$param']];
-			}
-
-			$value = ($claim[$field] ?? null);
-			$ok = is_array($expected) === true ? in_array($value, $expected, true) : $value === $expected;
-			if ($ok === false) {
-				return false;
-			}
-		}
-
-		return true;
-	}//end matches()
-
-	/**
-	 * A pivot section as the engine's json writer lays it out.
-	 *
-	 * @param array<string, mixed>                $section The template section.
-	 * @param array<string, array<string, float>> $cells   The sums per row and column key.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function pivotSection(array $section, array $cells): array {
-		$columns = [];
-		foreach ($cells as $byColumn) {
-			$columns = array_values(array_unique(array_merge($columns, array_map('strval', array_keys($byColumn)))));
-		}
-
-		$groups = [];
-		$rows = [];
-		foreach ($cells as $row => $byColumn) {
-			$total = array_sum($byColumn);
-			$groups[] = ['key' => (string)$row, 'label' => (string)$row, 'value' => $total];
-			$rows[] = array_merge([(string)$row], array_map(static fn (string $c): float|int => ($byColumn[$c] ?? 0), $columns), [$total]);
-		}
-
-		$rows[] = array_merge(['Total'], array_fill(0, count($columns), 0), [null]);
-
-		return [
-			'title' => $section['title'],
-			'type' => $section['type'],
-			'groups' => $groups,
-			'table' => ['columns' => array_merge([$section['groupBy']], $columns, ['Total']), 'rows' => $rows],
-		];
-	}//end pivotSection()
-
-	/**
 	 * The template, rendered over the fixture, gives the old report's business kilometres and total.
 	 *
 	 * @return void
 	 */
 	public function testTheTemplateGivesTheSameBusinessKilometresAsTheOldReport(): void {
 		$this->fixture();
-		$old = $this->oldReport();
+		$store = new FakeObjectStore();
+		FakeReportEngine::seedShippedTemplates($store);
+		foreach ($this->claims as $uuid => $claim) {
+			$store->seed('Expense', $uuid, $claim);
+		}
 
-		$new = (new WpmTemplateFigures())->business(render: $this->render(administrationId: 'ADM-001', year: 2026));
+		$render = new WpmTemplateRender(container: new FakeContainer([
+			'OCA\OpenRegister\Service\ObjectService' => $store,
+			ReportTemplateGenerator::class => new FakeReportEngine($store),
+		]));
+		$new = $render->business(administrationId: 'ADM-001', year: 2026);
 
-		self::assertNotSame([], $old['businessKm']);
-		self::assertSame($old['businessKm'], $new['businessKm']);
-		self::assertSame($old['totalBusinessKm'], $new['totalBusinessKm']);
+		self::assertSame(self::OLD_BUSINESS_KM, $new['businessKm']);
+		self::assertSame(self::OLD_TOTAL_BUSINESS_KM, $new['totalBusinessKm']);
 	}//end testTheTemplateGivesTheSameBusinessKilometresAsTheOldReport()
 
 	/**

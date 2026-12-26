@@ -48,6 +48,7 @@ use OCP\AppFramework\Http\JSONResponse;
 use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUserSession;
+use RuntimeException;
 
 /**
  * Route distance and the mobility report.
@@ -150,7 +151,7 @@ class TravelController extends Controller {
 	 * @param string $administrationId The administration; the active one when empty.
 	 * @param int    $year             The calendar year.
 	 *
-	 * @return JSONResponse The report; 403 for anyone but HR or an administrator.
+	 * @return JSONResponse The report; 403 for anyone but HR or an administrator; 503 when OpenRegister's report engine cannot render it.
 	 *
 	 * @spec openspec/specs/expenses-travel-calculation/spec.md#REQ-TRV-004
 	 */
@@ -167,7 +168,11 @@ class TravelController extends Controller {
 			return new JSONResponse(['message' => 'Alleen HR van deze administratie of een beheerder kan het mobiliteitsrapport opstellen.'], Http::STATUS_FORBIDDEN);
 		}
 
-		return new JSONResponse($this->reports->compile($administrationId, self::reportYear(year: $year), $uid));
+		try {
+			return new JSONResponse($this->reports->compile($administrationId, self::reportYear(year: $year), $uid));
+		} catch (RuntimeException) {
+			return new JSONResponse(['message' => 'Het mobiliteitsrapport kon niet worden opgesteld: de rapportage van OpenRegister is niet beschikbaar.'], Http::STATUS_SERVICE_UNAVAILABLE);
+		}
 	}//end wpmReport()
 
 	/**

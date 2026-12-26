@@ -231,6 +231,13 @@ if (class_exists('OCA\\OpenRegister\\Service\\Flow\\Timer\\WorkingCalendarServic
 	require __DIR__ . '/stubs/OpenRegisterWorkingCalendarStub.php';
 }
 
+// WpmTemplateRender renders the wpm-report template through openregister's
+// report engine (ReportPeriod, ReportParameters, ReportTemplateGenerator).
+// The stub declares their public shape; tests inject a generator double.
+if (class_exists('OCA\\OpenRegister\\Search\\Service\\Reporting\\ReportTemplateGenerator') === false) {
+	require __DIR__ . '/stubs/OpenRegisterReportingStub.php';
+}
+
 // OpenRegisterAppImport builds openregister's AppImport for importApp()
 // (openregister#16550); the stub declares its constructor shape.
 if (class_exists('OCA\\OpenRegister\\Kernel\\Contracts\\Value\\AppImport') === false) {
