@@ -8,5 +8,6 @@
 
 ## 2. Close
 
-- [ ] 2.1 integriq writes `sourceRef` from the import and pages `tempo-reconcile` on it.
-- [ ] 2.2 Archive the change into `openspec/specs/time-entry-capture/spec.md`.
+- [x] 2.1 integriq writes `sourceRef` from the import and pages `tempo-reconcile` on it
+      (integriq main: mapping `tempo-worklog-to-time-entry`, flow `tempo-reconcile`).
+- [x] 2.2 Archive the change into `openspec/specs/time-entry-capture/spec.md`.
