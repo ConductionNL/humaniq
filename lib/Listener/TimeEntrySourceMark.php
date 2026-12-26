@@ -24,6 +24,7 @@
  *
  * @spec openspec/changes/time-entry-source-status/specs/time-entry-capture/spec.md#Requirement:-An-importer-SHALL-mark-an-entry-whose-source-record-is-gone-(REQ-TEC-012)
  * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-017
+ * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-018
  */
 
 declare(strict_types=1);
@@ -42,7 +43,7 @@ final class TimeEntrySourceMark {
 	 *
 	 * @var array<string, true>
 	 */
-	private const IGNORED = ['sourceStatus' => true, 'sourceRef' => true, '@self' => true, 'id' => true];
+	private const IGNORED = ['sourceStatus' => true, 'sourceRef' => true, 'writeRefusal' => true, '@self' => true, 'id' => true];
 
 	/**
 	 * Whether the stamp listener stands aside for this write.
@@ -84,7 +85,8 @@ final class TimeEntrySourceMark {
 		$storedRest = array_diff_key($stored, self::IGNORED);
 		ksort($rest);
 		ksort($storedRest);
-		$moves = ($incoming['sourceStatus'] ?? 'active') !== ($stored['sourceStatus'] ?? 'active');
+		$moves = ($incoming['sourceStatus'] ?? 'active') !== ($stored['sourceStatus'] ?? 'active')
+			|| ($incoming['writeRefusal'] ?? '') !== ($stored['writeRefusal'] ?? '');
 
 		return $rest == $storedRest && $this->refKept(incoming: $incoming, stored: $stored) && ($moves || $this->refFilled(incoming: $incoming, stored: $stored));
 	}//end onlyMark()
