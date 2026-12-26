@@ -70,3 +70,5 @@ Rows: `dm-mutation-lineage` (humaniq matrix), changelog https://loket.nl/roadmap
 - **GIVEN** a retro correction on the 2026-05 payslip of one employee
 - **WHEN** an HR adviser sets it to correct a line of another employee's payslip
 - **THEN** the save is refused
+
+@e2e exclude A server-side refusal on the pre-save event, not a browser journey. `PayrollAdjustmentLineGuardTest::testALineOfAnotherPayslipIsRefused` (phpunit) refuses a correction whose line belongs to another payslip with the Dutch message, and `testHandleRefusesACreateNamingAForeignLine` stops the save through the event, reading the line by id; `testAnOwnLineOrNoLineIsAccepted` keeps the accepted case. Dropping the payslip comparison fails them.
