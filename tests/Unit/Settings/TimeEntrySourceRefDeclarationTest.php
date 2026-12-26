@@ -52,5 +52,6 @@ class TimeEntrySourceRefDeclarationTest extends TestCase {
 
 		$this->assertSame([], RegisterSchemaValidator::errorsAgainst($schema, ['sourceRef' => '4711']));
 		$this->assertSame([], RegisterSchemaValidator::errorsAgainst($schema, ['hours' => 8]));
+		$this->assertNotSame([], RegisterSchemaValidator::errorsAgainst($schema, ['sourceRef' => str_repeat('x', 256)]));
 	}
 }
