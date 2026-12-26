@@ -225,6 +225,14 @@
                         "title": "Write-back refusal",
                         "description": "Why Tempo refused the last write of this booking to its worklog. Empty when the last write was taken or none was tried. The next nightly retry sends the booking again and clears it.",
                         "x-notes": "integriq#5273 (humaniq#1794): integriq's tempo-worklog-outbound sets this when Tempo refuses a worklog and its nightly retry clears it. TimeEntryStampListener lets a write through a locked parent that only changes this property (REQ-TEC-018): it moves no hours and no approval."
+                    },
+                    "wbso": {
+                        "type": "boolean",
+                        "order": 200,
+                        "default": false,
+                        "title": "WBSO hours",
+                        "description": "Whether these hours count as research and development work for the WBSO subsidy.",
+                        "x-notes": "hours-to-humaniq (ADR-107 decision 6, DECIDED 26 Dec 2026): the WBSO tag of an hour lives here, with the hour. Shillinq's subsidy and urencriterium guards read it from humaniq. False by default, so an hour is never counted for the subsidy unless someone tagged it."
                     }
                 }
             },
