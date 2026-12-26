@@ -22,7 +22,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/time-entry-source-status/specs/time-entry-capture/spec.md#Requirement:-An-importer-SHALL-mark-an-entry-whose-source-record-is-gone-(REQ-TEC-012)
+ * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-012
  * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-017
  * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-018
  */
@@ -34,7 +34,7 @@ namespace OCA\Humaniq\Listener;
 /**
  * Whether a TimeEntry write is only a source mark.
  *
- * @spec openspec/changes/time-entry-source-status/specs/time-entry-capture/spec.md#Requirement:-An-importer-SHALL-mark-an-entry-whose-source-record-is-gone-(REQ-TEC-012)
+ * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-012
  */
 final class TimeEntrySourceMark {
 
@@ -57,7 +57,7 @@ final class TimeEntrySourceMark {
 	 *
 	 * @psalm-assert-if-false TimeEntryWrite $write
 	 *
-	 * @spec openspec/changes/time-entry-source-status/specs/time-entry-capture/spec.md#Requirement:-An-importer-SHALL-mark-an-entry-whose-source-record-is-gone-(REQ-TEC-012)
+	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-012
 	 */
 	public function standsAside(?TimeEntryWrite $write): bool {
 		if ($write === null) {

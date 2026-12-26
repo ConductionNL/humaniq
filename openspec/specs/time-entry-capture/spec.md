@@ -372,6 +372,29 @@ humaniq is not listening, which the asking app SHALL NOT read as zero hours.
 - **WHEN** the query names their entry and a colleague's
 - **THEN** only their own entry is answered
 
+### Requirement: An importer SHALL mark an entry whose source record is gone (REQ-TEC-012)
+
+A TimeEntry SHALL carry `sourceStatus`, `active` by default or `removed-in-tempo` when the Tempo
+worklog it was imported from has been deleted. The system SHALL accept an update that changes
+nothing but `sourceStatus`, also when the parent Timesheet is submitted or approved, and SHALL
+leave the entry's other values unstamped. Any other change to an entry of a locked timesheet
+SHALL still be refused (REQ-TEC-005). An entry SHALL never be deleted because its source record
+is gone.
+
+#### Scenario: A deleted Tempo worklog marks its approved entry
+
+@e2e exclude Server-side pre-save guard written by an importer; no UI. Verified by TimeEntryStampListenerTest::testOnlyTheSourceMarkPassesALockedParent.
+- **GIVEN** an imported entry on an approved Timesheet
+- **WHEN** the importer updates it with only `sourceStatus` `removed-in-tempo`
+- **THEN** the write is saved and the entry's hours and approval are unchanged
+
+#### Scenario: The mark cannot carry an edit
+
+@e2e exclude Server-side pre-save guard; no UI. Verified by TimeEntryStampListenerTest::testOnlyTheSourceMarkPassesALockedParent.
+- **GIVEN** an entry on an approved Timesheet
+- **WHEN** an update sets `sourceStatus` and also changes its end time
+- **THEN** the write is refused and the entry is unchanged
+
 ### Requirement: A sibling app MAY name the id of its entry to keep it in step (REQ-TEC-013)
 
 A `TimeEntryRequestedEvent` request MAY carry an `id` (a UUID) and a `sourceStatus`. With an `id`, humaniq SHALL skip the lookup by host object, SHALL create the entry under that id when it is new, SHALL update it with the request's fields over the stored ones when they differ, and SHALL otherwise answer `created: false, updated: false` without saving. An update SHALL go through the ordinary save, so a locked timesheet refuses it unless only `sourceStatus` changes (REQ-TEC-012).

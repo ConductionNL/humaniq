@@ -501,7 +501,7 @@ class TimeEntryStampListenerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/time-entry-source-status/specs/time-entry-capture/spec.md#Requirement:-An-importer-SHALL-mark-an-entry-whose-source-record-is-gone-(REQ-TEC-012)
+	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-012
 	 */
 	public function testOnlyTheSourceMarkPassesALockedParent(): void {
 		$this->store->seed('Timesheet', 'ts-approved', [

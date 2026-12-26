@@ -9,5 +9,6 @@
 
 ## 2. Close
 
-- [ ] 2.1 Once merged, integriq builds the TimeEntry half of its reconcile against the field.
-- [ ] 2.2 Archive the change into `openspec/specs/time-entry-capture/spec.md`.
+- [x] 2.1 Once merged, integriq builds the TimeEntry half of its reconcile against the field
+      (integriq main: flow `tempo-reconcile`, mapping `tempo-time-entry-held`).
+- [x] 2.2 Archive the change into `openspec/specs/time-entry-capture/spec.md`.
