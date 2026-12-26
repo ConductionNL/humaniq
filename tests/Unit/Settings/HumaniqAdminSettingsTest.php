@@ -61,7 +61,8 @@ class HumaniqAdminSettingsTest extends TestCase {
 	 * @return void
 	 */
 	public function testInfoXmlRegistersThePageAndNotTheMarker(): void {
-		$xml = simplexml_load_file(__DIR__ . '/../../../appinfo/info.xml');
+		// OC::boot() blocks libxml's own file loading, so read the bytes first.
+		$xml = simplexml_load_string((string) file_get_contents(__DIR__ . '/../../../appinfo/info.xml'));
 		$this->assertNotFalse($xml);
 
 		$admins = array_map('strval', iterator_to_array($xml->settings->admin, false));
