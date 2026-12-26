@@ -23,7 +23,7 @@
  * @link https://conduction.nl
  *
  * @spec openspec/changes/time-entry-source-status/specs/time-entry-capture/spec.md#Requirement:-An-importer-SHALL-mark-an-entry-whose-source-record-is-gone-(REQ-TEC-012)
- * @spec openspec/changes/time-entry-source-ref/specs/time-entry-capture/spec.md#Requirement:-An-importer-SHALL-record-the-source-record-of-an-entry-once-(REQ-TEC-013)
+ * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-017
  */
 
 declare(strict_types=1);
@@ -77,7 +77,7 @@ final class TimeEntrySourceMark {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/time-entry-source-ref/specs/time-entry-capture/spec.md#Requirement:-An-importer-SHALL-record-the-source-record-of-an-entry-once-(REQ-TEC-013)
+	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-017
 	 */
 	private function onlyMark(array $incoming, array $stored): bool {
 		$rest = array_diff_key($incoming, self::IGNORED);
