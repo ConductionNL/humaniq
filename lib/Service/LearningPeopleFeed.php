@@ -145,13 +145,7 @@ class LearningPeopleFeed implements LearningPeopleFeedInterface {
 			'nextcloudUserId' => $this->textOrNull($employee['nextcloudUserId'] ?? null),
 			'orgUnit' => $subject->unit === null ? null : ['id' => (string)$subject->unit['id'], 'name' => $this->textOrNull($subject->unit['name'] ?? null)],
 			'role' => $subject->placement === null ? null : $this->textOrNull($subject->placement['role'] ?? null),
-			'managerUserIds' => $this->orgResolution->resolveManagerUserIds(
-				employeeId: $subject->employeeId,
-				assignmentsByEmployeeId: $indexes->assignmentsByEmployeeId,
-				unitsById: $indexes->unitsById,
-				employeesById: $indexes->employeesById,
-				onDate: $indexes->today
-			),
+			'managerUserIds' => $this->orgResolution->resolveManagerUserIds(employeeId: $subject->employeeId, onDate: $indexes->today, indexes: ['assignments' => $indexes->assignmentsByEmployeeId, 'units' => $indexes->unitsById, 'employees' => $indexes->employeesById]),
 			'startDate' => $this->textOrNull($employee['startDate'] ?? null),
 			'endDate' => $this->textOrNull($employee['endDate'] ?? null),
 			'modified' => $this->latest($subject->records()),

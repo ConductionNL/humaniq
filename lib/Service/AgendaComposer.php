@@ -131,14 +131,27 @@ class AgendaComposer implements AgendaComposerInterface {
 
 		$entries = [];
 		foreach (($sources['assignments'] ?? []) as $assignment) {
-			$date = substr(trim((string)($assignment['date'] ?? '')), 0, 10);
-			if (self::employeeIn(row: $assignment, window: $window) !== null && $date !== '' && $date >= $window->from && $date <= $window->to) {
+			if (self::assignmentInWindow(assignment: $assignment, window: $window) === true) {
 				$entries[] = $this->shiftEntry(assignment: $assignment, shift: ($shiftsById[trim((string)($assignment['shiftId'] ?? ''))] ?? []));
 			}
 		}
 
 		return $entries;
 	}//end shiftEntries()
+
+	/**
+	 * Whether a roster assignment is for the window's employees and falls inside its days.
+	 *
+	 * @param array<string, mixed> $assignment The RosterAssignment.
+	 * @param AgendaWindow         $window     The subject's employees and the first and last day.
+	 *
+	 * @return bool
+	 */
+	private static function assignmentInWindow(array $assignment, AgendaWindow $window): bool {
+		$date = substr(trim((string)($assignment['date'] ?? '')), 0, 10);
+
+		return (self::employeeIn(row: $assignment, window: $window) !== null && $date >= $window->from && $date <= $window->to);
+	}//end assignmentInWindow()
 
 	/**
 	 * One rostered shift, at its planned times or over the whole day.

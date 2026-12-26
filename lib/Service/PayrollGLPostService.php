@@ -464,11 +464,7 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 			return $this->buildFailure($refusal);
 		}
 
-		$grossCents = $totals->cents('totalGross');
-		$chargesCents = $totals->cents('totalEmployerCharges');
-		$loonheffingCents = $totals->cents('totalLoonheffing');
-		$netCents = $totals->cents('totalNet');
-		$reimbursementCents = $totals->cents('totalReimbursements');
+		[$grossCents, $chargesCents, $loonheffingCents, $netCents, $reimbursementCents] = $totals->centsInOrder();
 
 		// payroll-expenses-and-allowances D6: reimbursements raise net with no
 		// wage cost behind them, so they carry their own debit line.
@@ -556,20 +552,7 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 			return (string)($adopted['id'] ?? $adopted['@self']['id'] ?? '');
 		}
 
-		$period = trim((string)($run['period'] ?? ''));
-		$payload = [
-			'journalNumber' => $journalNumber,
-			'entryDate' => $this->periodEndDate($period),
-			'description' => sprintf('Loonjournaalpost %s — humaniq loonrun %s', $period, (string)($run['id'] ?? $run['@self']['id'] ?? '')),
-			'lines' => $lines,
-			'journalType' => 'manual',
-			// The sub-ledger this journal comes from: shillinq's payroll
-			// control-account role admits only humaniq's postings (humaniq#549).
-			'sourceApp' => 'humaniq',
-			'approvalState' => 'not-required',
-			'administrationId' => trim((string)($run['administrationId'] ?? '')),
-			'state' => 'draft',
-		];
+		$payload = $this->journalPayload(run: $run, entry: ['lines' => $lines, 'journalNumber' => $journalNumber]);
 
 		$created = $this->objectService()->saveObject(
 			object: $payload,
@@ -580,6 +563,33 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 
 		return (string)($this->toArray($created)['id'] ?? $this->toArray($created)['@self']['id'] ?? '');
 	}//end createOrAdoptJournalEntry()
+
+	/**
+	 * The draft JournalEntry payload of a run's GL posting.
+	 *
+	 * @param array<string, mixed>                                            $run   The PayrollRun object.
+	 * @param array{lines: list<array<string, mixed>>, journalNumber: string} $entry The journal lines and the run's idempotency key.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-003
+	 */
+	private function journalPayload(array $run, array $entry): array {
+		$period = trim((string)($run['period'] ?? ''));
+		return [
+			'journalNumber' => $entry['journalNumber'],
+			'entryDate' => $this->periodEndDate($period),
+			'description' => sprintf('Loonjournaalpost %s — humaniq loonrun %s', $period, (string)($run['id'] ?? $run['@self']['id'] ?? '')),
+			'lines' => $entry['lines'],
+			'journalType' => 'manual',
+			// The sub-ledger this journal comes from: shillinq's payroll
+			// control-account role admits only humaniq's postings (humaniq#549).
+			'sourceApp' => 'humaniq',
+			'approvalState' => 'not-required',
+			'administrationId' => trim((string)($run['administrationId'] ?? '')),
+			'state' => 'draft',
+		];
+	}//end journalPayload()
 
 
 	/**

@@ -153,13 +153,7 @@ final class AgendaOrgView {
 			return true;
 		}
 
-		$managers = $this->orgResolution->resolveManagerUserIds(
-			employeeId: $employeeId,
-			assignmentsByEmployeeId: $this->placements,
-			unitsById: $this->units,
-			employeesById: $this->employees,
-			onDate: $this->today
-		);
+		$managers = $this->orgResolution->resolveManagerUserIds(employeeId: $employeeId, onDate: $this->today, indexes: ['assignments' => $this->placements, 'units' => $this->units, 'employees' => $this->employees]);
 
 		return in_array($this->viewer, $managers, true);
 	}//end isSelfOrManagerOf()

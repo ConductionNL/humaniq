@@ -329,20 +329,11 @@ class ReservationPayoutRunService {
 	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-holiday-allowance-shall-be-paid-out-on-the-administrations-schedule-and-on-leaving-req-rsp-002
 	 */
 	public function write(array $inputs, array $paid): int {
-		$administrationId = (string)$inputs['administrationId'];
 		$stale = $inputs['ownPayouts'];
 		$written = 0;
 		foreach ($paid as $slip) {
 			foreach ($slip['fold']['lines'] as $line) {
-				$row = array_merge($line, [
-					'employeeId' => $slip['employeeId'],
-					'userId' => ($slip['userId'] ?? null),
-					'administrationId' => $administrationId,
-					'period' => $inputs['period'],
-					'payrollRunId' => $inputs['runId'],
-					'payslipId' => $slip['payslipId'],
-					'status' => 'calculated',
-				]);
+				$row = $this->payoutRow(inputs: $inputs, entry: ['slip' => $slip, 'line' => $line]);
 				$key = ReservationPeriods::payoutKey(row: $row);
 				$this->save(payload: $row, schema: 'ReservationPayout', uuid: ($inputs['ownPayouts'][$key] ?? null));
 				unset($stale[$key]);
@@ -350,7 +341,7 @@ class ReservationPayoutRunService {
 			}
 
 			foreach ($slip['fold']['wkr'] as $wkr) {
-				$this->save(payload: array_merge($wkr, ['administrationId' => $administrationId]), schema: 'WkrDeclaration', uuid: ($inputs['wkrByReference'][(string)$wkr['sourceReference']] ?? null));
+				$this->save(payload: array_merge($wkr, ['administrationId' => (string)$inputs['administrationId']]), schema: 'WkrDeclaration', uuid: ($inputs['wkrByReference'][(string)$wkr['sourceReference']] ?? null));
 			}
 		}
 
@@ -360,6 +351,27 @@ class ReservationPayoutRunService {
 
 		return $written;
 	}//end write()
+
+	/**
+	 * One ReservationPayout row: a fold line stamped with its payslip, run and period.
+	 *
+	 * @param array<string, mixed>                                            $inputs The run inputs.
+	 * @param array{slip: array<string, mixed>, line: array<string, mixed>} $entry  The paid slip and one fold line.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function payoutRow(array $inputs, array $entry): array {
+		$slip = $entry['slip'];
+		return array_merge($entry['line'], [
+			'employeeId' => $slip['employeeId'],
+			'userId' => ($slip['userId'] ?? null),
+			'administrationId' => (string)$inputs['administrationId'],
+			'period' => $inputs['period'],
+			'payrollRunId' => $inputs['runId'],
+			'payslipId' => $slip['payslipId'],
+			'status' => 'calculated',
+		]);
+	}//end payoutRow()
 
 	/**
 	 * Sum the money into the special payment and the untaxed net amount, or
