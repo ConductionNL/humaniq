@@ -183,31 +183,56 @@ class PayrollCalculateNode extends PayrollFlowNodeBase {
 	 * @spec openspec/specs/payroll-run-pay-date-and-schedule/spec.md#REQ-PRD-001
 	 */
 	private function calculateFor(array $json, array $config): array {
-		$period = $this->render((string)($config['period'] ?? ''), $json);
-		if ($period === '') {
-			$period = gmdate('Y-m');
-		}
-
+		$period           = $this->periodOf(json: $json, config: $config);
 		$administrationId = $this->render((string)($config['administrationId'] ?? ''), $json);
-		$recalculate = (($config['recalculate'] ?? true) !== false);
-
-		$outcome = $this->payrollRunService->runFor(
-			$period,
-			($administrationId === '' ? null : $administrationId),
-			$recalculate
-		);
 
 		$outcome = $this->requireStatus(
-			$outcome,
+			$this->payrollRunService->runFor(
+				$period,
+				($administrationId === '' ? null : $administrationId),
+				(($config['recalculate'] ?? true) !== false)
+			),
 			new ExpectedStatus(['calculated', 'exists'], 'Loonrun berekenen voor ' . $period . ' is geweigerd')
 		);
+
+		return $this->withPayDate(outcome: $outcome, period: $period, administrationId: $administrationId);
+	}//end calculateFor()
+
+	/**
+	 * The period the step names for the item, or the current month when it names none.
+	 *
+	 * @param array<string, mixed> $json   The item's record, for the placeholders.
+	 * @param array<string, mixed> $config The step configuration.
+	 *
+	 * @return string The period as YYYY-MM.
+	 *
+	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-002
+	 */
+	private function periodOf(array $json, array $config): string {
+		$period = $this->render((string)($config['period'] ?? ''), $json);
+
+		return ($period === '' ? gmdate('Y-m') : $period);
+	}//end periodOf()
+
+	/**
+	 * The outcome with the pay date of its period and administration added.
+	 *
+	 * @param array<string, mixed> $outcome          The service outcome.
+	 * @param string               $period           The period the step asked for.
+	 * @param string               $administrationId The administration the step asked for.
+	 *
+	 * @return array<string, mixed> The outcome with `payDate`.
+	 *
+	 * @spec openspec/specs/payroll-run-pay-date-and-schedule/spec.md#REQ-PRD-001
+	 */
+	private function withPayDate(array $outcome, string $period, string $administrationId): array {
 		$outcome['payDate'] = (new PayDate())->forPeriod(
 			(string)($outcome['period'] ?? $period),
 			$this->payDayOf((string)($outcome['administrationId'] ?? $administrationId))
 		);
 
 		return $outcome;
-	}//end calculateFor()
+	}//end withPayDate()
 
 	/**
 	 * The administration's pay day of the month, or null when it has none or

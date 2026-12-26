@@ -104,18 +104,29 @@ class FunctionPrincipalResolver implements IPrincipalResolver {
 			return [];
 		}
 
-		try {
-			$uids = $this->holdersOf(name: $name);
-		} catch (Throwable $e) {
-			$this->logger->warning('humaniq: function principal ' . $name . ' not resolved: ' . $e->getMessage());
-			return [];
-		}
-
-		$uids = array_map('strval', array_keys($uids));
+		$uids = array_map('strval', array_keys($this->holdersOrNone(name: $name)));
 		sort($uids);
 
 		return $uids;
 	}//end resolve()
+
+	/**
+	 * The holders of a function as user-id keys, or none (logged) when they cannot be read.
+	 *
+	 * @param string $name The function's object id, code or name.
+	 *
+	 * @return array<int|string, bool> The user ids as keys.
+	 *
+	 * @spec openspec/specs/functiehuis-hr21/spec.md#requirement-a-flow-step-can-name-a-job-function-req-jfm-003
+	 */
+	private function holdersOrNone(string $name): array {
+		try {
+			return $this->holdersOf(name: $name);
+		} catch (Throwable $e) {
+			$this->logger->warning('humaniq: function principal ' . $name . ' not resolved: ' . $e->getMessage());
+			return [];
+		}
+	}//end holdersOrNone()
 
 	/**
 	 * The user ids holding a running contract on a function, as keys.
