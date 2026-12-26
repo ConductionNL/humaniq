@@ -163,13 +163,7 @@ class PayrollApproveNode extends PayrollFlowNodeBase {
 		$run = $this->requireRun(config: $config, json: $json);
 		$runId = $this->idOf($run);
 
-		$status = (string)($run['status'] ?? '');
-		if ($status !== 'draft') {
-			throw new RuntimeException(
-				'Loonrun ' . $runId . ' heeft status "' . $status
-				. '" en kan niet goedgekeurd worden: alleen concept-runs zijn goed te keuren.'
-			);
-		}
+		$this->requireDraft(run: $run, runId: $runId);
 
 		$this->saveApproved(run: $run, runId: $runId);
 
@@ -184,6 +178,26 @@ class PayrollApproveNode extends PayrollFlowNodeBase {
 			]
 		);
 	}//end approveItem()
+
+	/**
+	 * Refuse a run that is not a draft.
+	 *
+	 * @param array  $run   The run.
+	 * @param string $runId The run id.
+	 *
+	 * @return void
+	 *
+	 * @throws RuntimeException When the run is not a draft.
+	 */
+	private function requireDraft(array $run, string $runId): void {
+		$status = (string)($run['status'] ?? '');
+		if ($status !== 'draft') {
+			throw new RuntimeException(
+				'Loonrun ' . $runId . ' heeft status "' . $status
+				. '" en kan niet goedgekeurd worden: alleen concept-runs zijn goed te keuren.'
+			);
+		}
+	}//end requireDraft()
 
 	/**
 	 * Write the approved status of a run under the internal-write marker.
