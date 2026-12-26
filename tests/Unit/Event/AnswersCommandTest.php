@@ -1,9 +1,9 @@
 <?php
 
 /**
- * The answer-or-refuse state of a command event.
+ * AnswersCommand: the answer or refusal a command event carries back to its sender.
  *
- * @category Test
+ * @category Tests
  * @package  OCA\Humaniq\Tests\Unit\Event
  *
  * @author    Conduction Development Team <info@conduction.nl>
@@ -24,64 +24,63 @@ use OCA\Humaniq\Event\AnswersCommand;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A command is unhandled until it is answered or refused, and the last of the two wins.
+ * An answer and a refusal replace each other; either one marks the command handled.
  */
 class AnswersCommandTest extends TestCase {
 
 	/**
-	 * A fresh command that uses the trait.
+	 * A command event using the trait.
 	 *
 	 * @return object
 	 */
 	private function command(): object {
 		return new class {
-
 			use AnswersCommand;
 		};
 	}//end command()
 
-	public function testAFreshCommandIsUnhandled(): void {
+	/**
+	 * A fresh command is unhandled and carries nothing.
+	 *
+	 * @return void
+	 */
+	public function testFreshCommandIsUnhandled(): void {
 		$command = $this->command();
 
-		$this->assertFalse($command->isHandled());
-		$this->assertNull($command->getResult());
-		$this->assertNull($command->getRefusal());
-	}
+		self::assertFalse($command->isHandled());
+		self::assertNull($command->getResult());
+		self::assertNull($command->getRefusal());
+	}//end testFreshCommandIsUnhandled()
 
-	public function testAnAnswerIsHandledAndReadable(): void {
+	/**
+	 * An answer marks it handled and clears an earlier refusal.
+	 *
+	 * @return void
+	 */
+	public function testAnswerReplacesARefusal(): void {
 		$command = $this->command();
-		$command->setAnswer(['ok' => true]);
+		$command->refuse('forbidden', 'Not your time entry.');
 
-		$this->assertTrue($command->isHandled());
-		$this->assertSame(['ok' => true], $command->getResult());
-		$this->assertNull($command->getRefusal());
-	}
+		$command->setAnswer(['id' => 'te-1']);
 
-	public function testARefusalIsHandledAndCarriesCodeAndReason(): void {
+		self::assertTrue($command->isHandled());
+		self::assertSame(['id' => 'te-1'], $command->getResult());
+		self::assertNull($command->getRefusal());
+	}//end testAnswerReplacesARefusal()
+
+	/**
+	 * A refusal marks it handled and clears an earlier answer.
+	 *
+	 * @return void
+	 */
+	public function testRefusalReplacesAnAnswer(): void {
 		$command = $this->command();
-		$command->refuse('no-access', 'Not allowed.');
+		$command->setAnswer(['id' => 'te-1']);
 
-		$this->assertTrue($command->isHandled());
-		$this->assertSame(['code' => 'no-access', 'reason' => 'Not allowed.'], $command->getRefusal());
-		$this->assertNull($command->getResult());
-	}
+		$command->refuse('locked', 'The period is closed.');
 
-	public function testARefusalAfterAnAnswerReplacesIt(): void {
-		$command = $this->command();
-		$command->setAnswer(['ok' => true]);
-		$command->refuse('late', 'Too late.');
-
-		$this->assertNull($command->getResult());
-		$this->assertSame('late', $command->getRefusal()['code']);
-	}
-
-	public function testAnAnswerAfterARefusalReplacesIt(): void {
-		$command = $this->command();
-		$command->refuse('early', 'Too early.');
-		$command->setAnswer([]);
-
-		$this->assertNull($command->getRefusal());
-		$this->assertSame([], $command->getResult());
-		$this->assertTrue($command->isHandled());
-	}
-}
+		self::assertTrue($command->isHandled());
+		self::assertNull($command->getResult());
+		self::assertSame(['code' => 'locked', 'reason' => 'The period is closed.'], $command->getRefusal());
+	}//end testRefusalReplacesAnAnswer()
+}//end class

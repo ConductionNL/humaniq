@@ -1,7 +1,11 @@
 <?php
 
 /**
- * The journal line building of a payroll GL post.
+ * Payroll GL line building test
+ *
+ * The pure line-building steps of the payroll journal: cost lines per cost
+ * centre and project, the VAT split off reimbursements, the liability credits,
+ * and dropping zero lines while converting cents to euros.
  *
  * @category Test
  * @package  OCA\Humaniq\Tests\Unit\Service
@@ -15,7 +19,8 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-002
+ * @spec openspec/specs/payroll-cost-allocation/spec.md#REQ-PCA-002
+ * @spec openspec/specs/payroll-expenses-and-allowances/spec.md#REQ-PEA-004
  */
 
 declare(strict_types=1);
@@ -27,170 +32,263 @@ use OCA\Humaniq\Service\PayrollJournalTotals;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Cost lines split by cost centre and project with the uncoded remainder last,
- * reimbursements split off their VAT, zero lines drop out and a pension that
- * cannot be booked says why.
+ * The line-building steps of PayrollGlLineBuilding.
  *
- * @spec openspec/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-002
+ * @covers \OCA\Humaniq\Service\PayrollGlLineBuilding
  */
 class PayrollGlLineBuildingTest extends TestCase {
 
 	/**
-	 * A host class whose bookkeeping answers fixed account numbers.
+	 * A host for the trait with fixed ledger accounts, exposing its private steps.
 	 *
 	 * @return object
 	 */
-	private function host(string $pensionAccount='2250'): object {
-		$bookkeeping = new class($pensionAccount) {
-
-			public function __construct(private readonly string $pension) {
-			}
-
-			public function getGlPostAccountGross(): string {
-				return '4000';
-			}
-
-			public function getGlPostAccountEmployerCharges(): string {
-				return '4010';
-			}
-
-			public function getGlPostAccountReimbursements(): string {
-				return '4500';
-			}
-
-			public function getGlPostAccountVat(): string {
-				return '1520';
-			}
-
-			public function getGlPostAccountWageTaxLiability(): string {
-				return '2200';
-			}
-
-			public function getGlPostAccountNetWagesLiability(): string {
-				return '2210';
-			}
-
-			public function getGlPostAccountPensionPayable(): string {
-				return $this->pension;
-			}
-		};
-
-		return new class($bookkeeping) {
-
+	private function builder(): object {
+		return new class {
 			use PayrollGlLineBuilding;
 
-			public function __construct(private readonly object $bookkeeping) {
+			/**
+			 * The ledger accounts.
+			 *
+			 * @var object
+			 */
+			public object $bookkeeping;
+
+			/**
+			 * Set fixed ledger accounts.
+			 */
+			public function __construct() {
+				$this->bookkeeping = new class {
+					/**
+					 * @return string
+					 */
+					public function getGlPostAccountReimbursements(): string {
+						return '4400';
+					}
+
+					/**
+					 * @return string
+					 */
+					public function getGlPostAccountVat(): string {
+						return '1520';
+					}
+
+					/**
+					 * @return string
+					 */
+					public function getGlPostAccountWageTaxLiability(): string {
+						return '1610';
+					}
+
+					/**
+					 * @return string
+					 */
+					public function getGlPostAccountNetWagesLiability(): string {
+						return '1620';
+					}
+				};
 			}
 
-			public function call(string $method, mixed ...$args): mixed {
-				return $this->$method(...$args);
+			/**
+			 * @param string $name The private step.
+			 * @param array  $args Its named arguments.
+			 *
+			 * @return mixed
+			 */
+			public function call(string $name, array $args): mixed {
+				return $this->$name(...$args);
 			}
 		};
-	}//end host()
+	}//end builder()
 
-	public function testCostLinesSplitByCostCentreAndProjectAndKeepTheUncodedRemainderLast(): void {
+	/**
+	 * Allocated cents go per cost centre and project; the rest is one uncoded line.
+	 *
+	 * @return void
+	 */
+	public function testCostLinesSplitPerCostCentreAndProjectWithTheRestUncoded(): void {
 		$allocations = [
-			['payrollRunId' => 'r1', 'costCenter' => 'CC1', 'projectId' => 'P1', 'gross' => 1000.00],
-			['payrollRunId' => 'r1', 'costCenter' => 'CC1', 'projectId' => 'P1', 'gross' => 500.00],
-			['payrollRunId' => 'r1', 'costCenter' => 'CC2', 'projectId' => '', 'gross' => 250.00],
-			['payrollRunId' => 'other', 'costCenter' => 'CC9', 'projectId' => '', 'gross' => 9999.00],
+			['payrollRunId' => 'run-1', 'costCenter' => 'CC1', 'projectId' => 'P1', 'gross' => 1000.10],
+			['payrollRunId' => 'run-1', 'costCenter' => 'CC1', 'projectId' => 'P1', 'gross' => 500.00],
+			['payrollRunId' => 'run-1', 'costCenter' => 'CC2', 'projectId' => '', 'gross' => 800.00],
+			['payrollRunId' => 'run-1', 'costCenter' => '', 'projectId' => '', 'gross' => 300.00],
+			['payrollRunId' => 'run-2', 'costCenter' => 'CC9', 'projectId' => '', 'gross' => 999.00],
+			['payrollRunId' => 'run-1', 'costCenter' => 'CC3', 'projectId' => '', 'gross' => 'n/a'],
 		];
-		$cost = ['runId' => 'r1', 'field' => 'gross', 'totalCents' => 200000, 'account' => '4000', 'description' => 'Loonkosten bruto'];
+		$cost = ['runId' => 'run-1', 'field' => 'gross', 'totalCents' => 380000, 'account' => '4000', 'description' => 'Loonkosten bruto'];
 
-		$lines = $this->host()->call('costLines', $allocations, $cost);
+		$lines = $this->builder()->call('costLines', ['allocations' => $allocations, 'cost' => $cost]);
 
-		$this->assertCount(3, $lines);
-		$this->assertSame(150000, $lines[0]['amount']);
-		$this->assertSame('CC1', $lines[0]['costCenterCode']);
-		$this->assertSame('P1', $lines[0]['projectCode']);
-		$this->assertSame(25000, $lines[1]['amount']);
-		$this->assertArrayNotHasKey('projectCode', $lines[1]);
-		$this->assertSame(25000, $lines[2]['amount']);
-		$this->assertArrayNotHasKey('costCenterCode', $lines[2]);
-	}
+		$this->assertSame(
+			[
+				['side' => 'debit', 'accountNumber' => '4000', 'amount' => 150010, 'description' => 'Loonkosten bruto', 'costCenterCode' => 'CC1', 'projectCode' => 'P1'],
+				['side' => 'debit', 'accountNumber' => '4000', 'amount' => 80000, 'description' => 'Loonkosten bruto', 'costCenterCode' => 'CC2'],
+				['side' => 'debit', 'accountNumber' => '4000', 'amount' => 149990, 'description' => 'Loonkosten bruto'],
+			],
+			$lines
+		);
+		$this->assertSame(380000, array_sum(array_column($lines, 'amount')), 'The lines add up to the run total.');
+	}//end testCostLinesSplitPerCostCentreAndProjectWithTheRestUncoded()
 
-	public function testAnAllocationWithoutACostCentreJoinsTheUncodedRemainder(): void {
-		$allocations = [['payrollRunId' => 'r1', 'costCenter' => '', 'projectId' => '', 'gross' => 100.00]];
-		$cost        = ['runId' => 'r1', 'field' => 'gross', 'totalCents' => 30000, 'account' => '4000', 'description' => 'x'];
+	/**
+	 * Without allocations a cost total is one line.
+	 *
+	 * @return void
+	 */
+	public function testCostLinesWithoutAllocationsAreOneTotalLine(): void {
+		$cost = ['runId' => 'run-1', 'field' => 'employerCharges', 'totalCents' => 64980, 'account' => '4100', 'description' => 'Werkgeverslasten sociale premies'];
 
-		$lines = $this->host()->call('costLines', $allocations, $cost);
+		$this->assertSame(
+			[['side' => 'debit', 'accountNumber' => '4100', 'amount' => 64980, 'description' => 'Werkgeverslasten sociale premies']],
+			$this->builder()->call('costLines', ['allocations' => [], 'cost' => $cost])
+		);
+	}//end testCostLinesWithoutAllocationsAreOneTotalLine()
 
-		$this->assertCount(1, $lines);
-		$this->assertSame(30000, $lines[0]['amount']);
-	}
+	/**
+	 * The VAT is split off the reimbursements and clamped to them.
+	 *
+	 * @return void
+	 */
+	public function testReimbursementsSplitOffTheirVatClampedToTheReimbursement(): void {
+		$builder = $this->builder();
 
-	public function testCostCandidatesCoverGrossAndEmployerCharges(): void {
-		$lines = $this->host()->call('costCandidates', [], ['id' => 'r1'], ['gross' => 100000, 'charges' => 20000]);
+		$this->assertSame([], $builder->call('reimbursementCandidates', ['reimbursementCents' => 0, 'vatCents' => 500]));
 
-		$this->assertSame('4000', $lines[0]['accountNumber']);
-		$this->assertSame(100000, $lines[0]['amount']);
-		$this->assertSame('4010', $lines[1]['accountNumber']);
-		$this->assertSame(20000, $lines[1]['amount']);
-	}
+		$split = $builder->call('reimbursementCandidates', ['reimbursementCents' => 12100, 'vatCents' => 2100]);
+		$this->assertSame(['4400', 10000], [$split[0]['accountNumber'], $split[0]['amount']]);
+		$this->assertSame(['1520', 2100], [$split[1]['accountNumber'], $split[1]['amount']]);
 
-	public function testReimbursementIsSplitIntoNetAndReclaimableVat(): void {
-		$lines = $this->host()->call('reimbursementCandidates', 12100, 2100);
+		$clamped = $builder->call('reimbursementCandidates', ['reimbursementCents' => 1000, 'vatCents' => 5000]);
+		$this->assertSame([0, 1000], array_column($clamped, 'amount'));
 
-		$this->assertSame('4500', $lines[0]['accountNumber']);
-		$this->assertSame(10000, $lines[0]['amount']);
-		$this->assertSame('1520', $lines[1]['accountNumber']);
-		$this->assertSame(2100, $lines[1]['amount']);
-	}
+		$negative = $builder->call('reimbursementCandidates', ['reimbursementCents' => 1000, 'vatCents' => -50]);
+		$this->assertSame([1000, 0], array_column($negative, 'amount'));
+	}//end testReimbursementsSplitOffTheirVatClampedToTheReimbursement()
 
-	public function testVatIsCappedAtTheReimbursementAndNothingIsBookedForZero(): void {
-		$lines = $this->host()->call('reimbursementCandidates', 1000, 5000);
+	/**
+	 * Wage tax, net wages and pension are credited on their accounts.
+	 *
+	 * @return void
+	 */
+	public function testLiabilityCandidatesCreditWageTaxNetAndPension(): void {
+		$lines = $this->builder()->call('liabilityCandidates', ['loonheffingCents' => 110200, 'netLiabilityCents' => 269800, 'pension' => ['cents' => 19000, 'account' => '1630', 'error' => null]]);
 
-		$this->assertSame(0, $lines[0]['amount']);
-		$this->assertSame(1000, $lines[1]['amount']);
-		$this->assertSame([], $this->host()->call('reimbursementCandidates', 0, 100));
-	}
-
-	public function testLiabilityCandidatesNameTheThreeCreditAccounts(): void {
-		$lines = $this->host()->call('liabilityCandidates', 900, 2900, ['account' => '2250', 'cents' => 300]);
-
-		$this->assertSame(['2200', '2210', '2250'], array_column($lines, 'accountNumber'));
 		$this->assertSame(['credit', 'credit', 'credit'], array_column($lines, 'side'));
-		$this->assertSame([900, 2900, 300], array_column($lines, 'amount'));
-	}
+		$this->assertSame(['1610', '1620', '1630'], array_column($lines, 'accountNumber'));
+		$this->assertSame([110200, 269800, 19000], array_column($lines, 'amount'));
+	}//end testLiabilityCandidatesCreditWageTaxNetAndPension()
 
-	public function testPositiveLinesDropZeroAmountsAndTurnCentsIntoEuros(): void {
-		$lines = $this->host()->call('positiveLines', [['amount' => 0], ['amount' => 12345], ['amount' => -5]]);
+	/**
+	 * Zero and negative lines are dropped; the rest move from cents to euros.
+	 *
+	 * @return void
+	 */
+	public function testPositiveLinesDropEmptyLinesAndConvertToEuros(): void {
+		$lines = $this->builder()->call('positiveLines', ['candidates' => [
+			['side' => 'debit', 'amount' => 380001],
+			['side' => 'debit', 'amount' => 0],
+			['side' => 'credit', 'amount' => -5],
+			['side' => 'credit', 'amount' => 99],
+		]]);
 
-		$this->assertSame([['amount' => 123.45]], $lines);
-	}
+		$this->assertSame([3800.01, 0.99], array_column($lines, 'amount'));
+		$this->assertSame(['debit', 'credit'], array_column($lines, 'side'));
+	}//end testPositiveLinesDropEmptyLinesAndConvertToEuros()
 
-	public function testInconsistentTotalsNameBothSidesAndTheDifference(): void {
-		$message = $this->host()->call('inconsistentTotals', 150000, 100000);
+	/**
+	 * The diagnostic names both totals and the excess in euros.
+	 *
+	 * @return void
+	 */
+	public function testInconsistentTotalsNamesBothTotalsAndTheExcess(): void {
+		$this->assertSame(
+			'Inconsistente runtotalen: loonheffing + netto (4500.00) overschrijdt bruto + werkgeverslasten (4449.80) met 50.20.',
+			$this->builder()->call('inconsistentTotals', ['creditKnownCents' => 450000, 'debitTotalCents' => 444980])
+		);
+	}//end testInconsistentTotalsNamesBothTotalsAndTheExcess()
 
-		$this->assertSame('Inconsistente runtotalen: loonheffing + netto (1500.00) overschrijdt bruto + werkgeverslasten (1000.00) met 500.00.', $message);
-	}
+	/**
+	 * A builder whose bookkeeping settings carry the given pension payable account.
+	 *
+	 * @param string $account The pension payable account ('' when none is set).
+	 *
+	 * @return object
+	 */
+	private function pensionBuilder(string $account): object {
+		return new class($account) {
+			use PayrollGlLineBuilding;
 
+			public object $bookkeeping;
+
+			public function __construct(string $account) {
+				$this->bookkeeping = new class($account) {
+					public function __construct(private readonly string $account) {
+					}
+
+					public function getGlPostAccountPensionPayable(): string {
+						return $this->account;
+					}
+				};
+			}
+
+			public function call(string $name, array $args): mixed {
+				return $this->$name(...$args);
+			}
+		};
+	}//end pensionBuilder()
+
+	/**
+	 * A run without pension premium books no pension liability.
+	 *
+	 * @return void
+	 */
 	public function testNoPensionBooksNothing(): void {
 		$totals = new PayrollJournalTotals(['totalPensionEmployee' => 0, 'totalPensionEmployer' => 0]);
 
-		$this->assertSame(['cents' => 0, 'account' => '', 'error' => null], $this->host()->call('pensionLiability', $totals, 1000));
-	}
+		$this->assertSame(
+			['cents' => 0, 'account' => '', 'error' => null],
+			$this->pensionBuilder('2250')->call('pensionLiability', ['totals' => $totals, 'remainderCents' => 1000])
+		);
+	}//end testNoPensionBooksNothing()
 
+	/**
+	 * Employee and employer premium are credited together on the pension payable account when they fit the remainder.
+	 *
+	 * @return void
+	 */
 	public function testPensionIsBookedOnItsAccountWhenItFitsTheRemainder(): void {
 		$totals = new PayrollJournalTotals(['totalPensionEmployee' => 100.00, 'totalPensionEmployer' => 50.00]);
 
-		$this->assertSame(['cents' => 15000, 'account' => '2250', 'error' => null], $this->host()->call('pensionLiability', $totals, 20000));
-	}
+		$this->assertSame(
+			['cents' => 15000, 'account' => '2250', 'error' => null],
+			$this->pensionBuilder('2250')->call('pensionLiability', ['totals' => $totals, 'remainderCents' => 20000])
+		);
+	}//end testPensionIsBookedOnItsAccountWhenItFitsTheRemainder()
 
+	/**
+	 * Premium without a pension payable account is not booked and the result says which setting is missing.
+	 *
+	 * @return void
+	 */
 	public function testPensionWithoutAnAccountIsNotBookedAndSaysSo(): void {
 		$totals = new PayrollJournalTotals(['totalPensionEmployee' => 100.00, 'totalPensionEmployer' => 0]);
 
-		$result = $this->host('')->call('pensionLiability', $totals, 20000);
+		$result = $this->pensionBuilder('')->call('pensionLiability', ['totals' => $totals, 'remainderCents' => 20000]);
 
 		$this->assertSame('', $result['account']);
-		$this->assertStringContainsString('glpost_account_pension_payable', (string) $result['error']);
-	}
+		$this->assertStringContainsString('glpost_account_pension_payable', (string)$result['error']);
+	}//end testPensionWithoutAnAccountIsNotBookedAndSaysSo()
 
+	/**
+	 * Premium above the remainder is an inconsistent run that names the premium.
+	 *
+	 * @return void
+	 */
 	public function testPensionAboveTheRemainderIsAnInconsistentRun(): void {
 		$totals = new PayrollJournalTotals(['totalPensionEmployee' => 300.00, 'totalPensionEmployer' => 0]);
 
-		$result = $this->host()->call('pensionLiability', $totals, 20000);
+		$result = $this->pensionBuilder('2250')->call('pensionLiability', ['totals' => $totals, 'remainderCents' => 20000]);
 
-		$this->assertStringContainsString('Inconsistente runtotalen: pensioenpremie (300.00)', (string) $result['error']);
-	}
-}
+		$this->assertStringContainsString('Inconsistente runtotalen: pensioenpremie (300.00)', (string)$result['error']);
+	}//end testPensionAboveTheRemainderIsAnInconsistentRun()
+}//end class
