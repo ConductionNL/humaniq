@@ -123,6 +123,7 @@ design.md).
 - **WHEN** a different manager approves it
 - **THEN** `LeaveBuySellApprovalGuard` allows the transition without evaluating
   `bovenwettelijkHours` sufficiency (only sells are constrained by it)
+@e2e exclude covered by tests/Unit/Lifecycle/LeaveBuySellApprovalGuardTest.php::testBuyIsNotGatedBySufficiencyCheck (phpunit): a server-side guard with no screen of its own
 
 ### Requirement: A corpus rule SHALL audit-backstop the bovenwettelijk-hours invariant (REQ-BUYSELL-003)
 
