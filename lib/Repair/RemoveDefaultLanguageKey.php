@@ -29,6 +29,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Repair;
 
 use OCA\Humaniq\AppInfo\Application;
+use Override;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
@@ -62,7 +63,7 @@ class RemoveDefaultLanguageKey implements IRepairStep {
 	 *
 	 * @return string
 	 */
-	#[\Override]
+	#[Override]
 	public function getName(): string {
 		return 'Remove the stored answer of the removed Humaniq Taal step';
 	}//end getName()
@@ -74,7 +75,7 @@ class RemoveDefaultLanguageKey implements IRepairStep {
 	 *
 	 * @return void
 	 */
-	#[\Override]
+	#[Override]
 	public function run(IOutput $output): void {
 		if (in_array(self::KEY, $this->appConfig->getKeys(Application::APP_ID), true) === false) {
 			return;
