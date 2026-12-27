@@ -360,28 +360,48 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 			return $withdrawn;
 		}
 
+		return $this->settleClaim(claim: $claim, run: $run, collected: $collected);
+	}//end createUnderClaim()
+
+	/**
+	 * Create or adopt the shillinq PaymentRun for a standing claim and record the result on its batch.
+	 *
+	 * @param array<string, mixed> $claim     The pending batch this process holds.
+	 * @param array<string, mixed> $run       The PayrollRun.
+	 * @param array<string, mixed> $collected The collectLines() result.
+	 *
+	 * @return array<string, mixed> The outcome.
+	 */
+	private function settleClaim(array $claim, array $run, array $collected): array {
+		$runId = $this->idOf($run);
+		$runNumber = $this->runNumber($run);
 		try {
 			$paymentRunId = $this->createOrAdoptPaymentRun($run, $collected);
 		} catch (\Throwable $e) {
-			$batch = $this->saveBatch($claim, ['status' => 'failed', 'errorMessage' => 'Aanmaken van de shillinq PaymentRun is mislukt: ' . $e->getMessage()]);
-			$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'error', message: 'Shillinq refused the payment run: ' . $e->getMessage());
-			return $this->batched($this->outcome($runId, 'failed', (string)$batch['errorMessage']), $batch);
+			return $this->claimFailed(claim: $claim, runId: $runId, error: $e);
 		}
 
-		$batch = $this->saveBatch(
-			$claim,
-			[
-				'status' => 'created',
-				'shillinqPaymentRunRef' => $paymentRunId,
-				'totalAmount' => $collected['totalAmount'],
-				'lineCount' => $collected['lineCount'],
-				'createdAt' => gmdate('Y-m-d\TH:i:s\Z'),
-			]
-		);
+		$batch = $this->saveBatch($claim, ['status' => 'created', 'shillinqPaymentRunRef' => $paymentRunId, 'totalAmount' => $collected['totalAmount'], 'lineCount' => $collected['lineCount'], 'createdAt' => gmdate('Y-m-d\TH:i:s\Z')]);
 
 		$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'configured', message: 'Shillinq took payment run ' . $runNumber . '.');
 		return $this->paidOut($this->batched($this->outcome($runId, 'created', 'Klaargezet in shillinq als PaymentRun ' . $runNumber . '.'), $batch), $paymentRunId);
-	}//end createUnderClaim()
+	}//end settleClaim()
+
+	/**
+	 * Record that shillinq refused the payment run: the batch fails and the ledger connection reports an error.
+	 *
+	 * @param array<string, mixed> $claim The pending batch this process holds.
+	 * @param string               $runId The PayrollRun id.
+	 * @param \Throwable           $error The refusal.
+	 *
+	 * @return array<string, mixed> The outcome.
+	 */
+	private function claimFailed(array $claim, string $runId, \Throwable $error): array {
+		$batch = $this->saveBatch($claim, ['status' => 'failed', 'errorMessage' => 'Aanmaken van de shillinq PaymentRun is mislukt: ' . $error->getMessage()]);
+		$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'error', message: 'Shillinq refused the payment run: ' . $error->getMessage());
+
+		return $this->batched($this->outcome($runId, 'failed', (string)$batch['errorMessage']), $batch);
+	}//end claimFailed()
 
 	/**
 	 * Replace stale same-number claims and withdraw this claim when it finds
@@ -400,8 +420,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 		try {
 			$batches = $this->batchesWhere('runNumber', $runNumber);
 		} catch (HandoffLookupFailed $e) {
-			$withdrawn = $this->saveBatch($claim, ['status' => 'failed', 'errorMessage' => 'Ingetrokken: ' . $e->getMessage()]);
-			return $this->batched($this->outcome($runId, 'pending', $e->getMessage()), $withdrawn);
+			return $this->withdraw(claim: $claim, runId: $runId, message: $e->getMessage());
 		}
 
 		foreach ($claims->staleOthers($batches, $claim) as $stale) {
@@ -411,12 +430,26 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 		$rival = $claims->rival($batches, $claim);
 		if ($rival !== null) {
 			$message = ($claims->isAnotherRun($rival, $claim) === true ? 'Dubbele loonrun: een andere loonrun van deze periode en administratie heeft runnummer ' . $runNumber . ' al.' : 'Deze loonrun wordt al door een andere verwerking klaargezet.');
-			$withdrawn = $this->saveBatch($claim, ['status' => 'failed', 'errorMessage' => 'Ingetrokken: ' . $message]);
-			return $this->batched($this->outcome($runId, 'pending', $message), $withdrawn);
+			return $this->withdraw(claim: $claim, runId: $runId, message: $message);
 		}
 
 		return null;
 	}//end contestClaim()
+
+	/**
+	 * Withdraw the claim (mark its batch failed) and answer that the run stays pending.
+	 *
+	 * @param array<string, mixed> $claim   The pending batch this process created.
+	 * @param string               $runId   The PayrollRun id.
+	 * @param string               $message Why the claim is withdrawn.
+	 *
+	 * @return array<string, mixed> The outcome.
+	 */
+	private function withdraw(array $claim, string $runId, string $message): array {
+		$withdrawn = $this->saveBatch($claim, ['status' => 'failed', 'errorMessage' => 'Ingetrokken: ' . $message]);
+
+		return $this->batched($this->outcome($runId, 'pending', $message), $withdrawn);
+	}//end withdraw()
 
 	/**
 	 * Collect one payment line per payable payslip in the run's period,
@@ -434,28 +467,17 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 
 		$collected = $this->payslipLines(period: $period);
 		$lines = $collected['lines'];
-		$errors = $collected['errors'];
-		$totalCents = $collected['totalCents'];
-		$anyPayslips = $collected['anyPayslips'];
-
-		if ($errors !== []) {
-			return $this->collectFailure(implode(' ', $errors));
+		if ($collected['errors'] !== []) {
+			return $this->collectFailure(implode(' ', $collected['errors']));
 		}
 
 		if ($lines === []) {
-			$message = $anyPayslips === true
-				? sprintf('Geen te betalen loonstroken voor periode %s (alle bedragen zijn nul).', $period)
-				: sprintf('Geen loonstroken gevonden voor periode %s.', $period);
+			$none = ($collected['anyPayslips'] === true ? 'Geen te betalen loonstroken voor periode %s (alle bedragen zijn nul).' : 'Geen loonstroken gevonden voor periode %s.');
 
-			return $this->collectFailure($message);
+			return $this->collectFailure(sprintf($none, $period));
 		}
 
-		return [
-			'lines' => $lines,
-			'error' => null,
-			'totalAmount' => round(($totalCents / 100), 2),
-			'lineCount' => count($lines),
-		];
+		return ['lines' => $lines, 'error' => null, 'totalAmount' => round(($collected['totalCents'] / 100), 2), 'lineCount' => count($lines)];
 
 	}//end collectLines()
 
