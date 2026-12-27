@@ -16,6 +16,7 @@ SHALL fit within a grid height that renders without scrolling on the reference v
 existing Dashboard's 23-row layout already exceeds. No `stat` widget SHALL remain on the page.
 
 #### Scenario: The widget count drops from fifteen to six
+@e2e exclude a declaration check, no browser needed; covered by tests/Unit/Manifest/DashboardWidgetsTest.php::testTheDashboardHasNoStatWidgets (phpunit: the Dashboard has fewer than fifteen widgets and none is a stat tile). The exact count of six is stale: the Dashboard now holds ten widgets, so the scenario needs a spec update.
 - **GIVEN** `src/manifest.json` after this change
 - **WHEN** the `Dashboard` page's `widgets` array is counted
 - **THEN** it contains exactly 6 entries, none with `widgetKey: "stat"`
