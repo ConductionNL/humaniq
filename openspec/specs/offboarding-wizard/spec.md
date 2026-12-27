@@ -157,8 +157,11 @@ New auto-discovered provider `lib/Standards/Checks/NlOffboardingChecks.php` (imp
 - **THEN** the page reflects status `afronding_gepland` and offers Eindafrekening gereedmelden
 
 #### Scenario: Existing menu group is extended, not duplicated
+@e2e exclude covered by tests/js/menuAndReferencePages.test.mjs 'Onboardings and Offboardings each appear once and open an existing page' (node --test over the effective menu); the page is not driven in a browser
 - **WHEN** the merged manifest menu is inspected
-- **THEN** exactly one group with id `OnboardingAtsGroup` exists (label `Onboarding & ATS`, icon `AccountPlus`, order `106`) and its children include `Onboardings` and `Offboardings`
+- **THEN** the `Offboardings` entry appears exactly once, it opens an existing index page, and no menu id is declared twice
+
+The `OnboardingAtsGroup` this scenario once named no longer exists: the menu was regrouped and `Offboardings` now sits in the People group.
 
 ### Requirement: Seed data SHALL provide one mid-flow case exercising the transitievergoeding violation and one clean completed case (REQ-OFB-006)
 

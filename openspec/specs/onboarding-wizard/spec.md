@@ -142,8 +142,11 @@ New auto-discovered provider `lib/Standards/Checks/NlOnboardingChecks.php` (impl
 
 
 #### Scenario: Menu group tuple matches the coordination pin
+@e2e exclude covered by tests/js/menuAndReferencePages.test.mjs 'no menu id appears twice, so a wizard group is never duplicated' and 'Onboardings and Offboardings each appear once and open an existing page' (node --test over the effective menu); the page is not driven in a browser
 - **WHEN** the merged manifest menu is inspected
-- **THEN** exactly one group with id `OnboardingAtsGroup` exists, with label `Onboarding & ATS`, icon `AccountPlus`, order `106`
+- **THEN** the `Onboardings` entry appears exactly once, it opens an existing index page, and no menu id is declared twice
+
+The `OnboardingAtsGroup` tuple this scenario once pinned no longer exists: the menu was regrouped and `Onboardings` now sits in the People group.
 
 ### Requirement: Seed data SHALL provide one mid-flow case exercising the WID violation and one clean completed case (REQ-OBW-006)
 
