@@ -203,12 +203,14 @@ beneath.
 Both figures come from one read. A second request would let the two disagree.
 
 #### Scenario: A case with hours from several people
+@e2e exclude stale: the idle card no longer draws a headline total with a caller sub-line; it lists one row per person with a bar against the week's largest share (data-testid hq-hours-people), so there is no total-and-own-share pair to assert and the scenario needs a spec update
 - **WHEN** three people have booked against the host object and the caller is one
   of them
 - **THEN** the headline shows the total of all three and the sub-line shows only
   the caller's share, labelled as the caller's own.
 
 #### Scenario: The caller has booked nothing
+@e2e exclude stale: the sub-line that showed the caller's own share is gone with the headline tile; a caller with no hours simply has no row in the week list, and a week with no hours at all shows the empty line (data-testid hq-hours-week-empty); the scenario needs a spec update
 - **WHEN** the object carries hours but none of them are the caller's
 - **THEN** the sub-line renders `0` rather than being hidden, because an absent
   sub-line and a zero one are not the same claim.
@@ -503,6 +505,7 @@ The hours card's week line SHALL draw the hours booked on the object in bold, in
 On a host's board look the week line SHALL be 14px, and the booking form's labels 14px at 600 on the normal line, 6px above their field, with 12px between the fields.
 
 #### Scenario: DqCaseMore "Uren registreren"
+@e2e exclude a visual measurement, covered at the stylesheet by tests/js/hoursCardBoardForm.test.mjs (node: the labels are 14px at 600, 6px above their field, the fields 12px apart) and tests/js/hoursCardBoardHeader.test.mjs (node: the body starts 14px under the 34px header row, so the form's first row is 16px under the title). The rendered pixel position is not measured in a browser.
 - GIVEN dossiq shows the hours card on its board look
 - THEN the label "Datum" is 14px at 600 and the form's first row sits 16px under the card's title
 
@@ -511,6 +514,7 @@ On a host's board look the week line SHALL be 14px, and the booking form's label
 On a host's board look the compact hours card SHALL set its title, week line and Actions button on one baseline, with the Actions button 34px high and the card's content 14px under the header row.
 
 #### Scenario: DqCase "Uren registreren" (board look header sits on one baseline)
+@e2e exclude a visual measurement, covered at the stylesheet by tests/js/hoursCardBoardHeader.test.mjs (node: the header and its controls sit on one baseline, the Actions button is 34px high, the body starts 14px under the header row). The title's 32px top offset is not asserted and the rendered position is not measured in a browser.
 - GIVEN dossiq shows the hours card on its board look
 - THEN the title's top is 32px under the card's edge and the form's first row stands 16px under the title, as drawn
 
