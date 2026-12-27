@@ -64,14 +64,12 @@ Offboarding schema is absent.
 This is an **audit-time** guard, and deliberately weaker than what it replaces: before this change a `Vehicle` without a `cataloguswaarde` was rejected at write time by `Vehicle`'s own unconditional `required`. After the merge an incomplete vehicle `Asset` is writable, and is caught on the next `occ humaniq:rules:audit` instead. The consequence is bounded rather than silent — `PayrollRunService::bijtellingCentsFor()`'s existing `is_numeric` guard yields €0, a missing benefit rather than a wrong one — but the downgrade is real and is recorded as such.
 
 #### Scenario: Schema validates a new asset in stock
-@e2e exclude the rule is the declared schema, which OpenRegister validates on write; covered by tests/Unit/Settings/AssetDeclarationTest.php::testANewPhoneValidatesInStock (phpunit)
 
 - GIVEN the imported hrmq register
 - WHEN an object `{name: "Fairphone 5", category: "phone", status: "available"}` is created
 - THEN creation succeeds with `active` defaulted to `true` and `serialNumber`/`licencePlate`/`purchaseDate`/`purchaseValue`/`listPrice`/`fuelType`/`companyCarTaxCategory` null
 
 #### Scenario: Unknown category rejected
-@e2e exclude the rule is the declared category enum, which OpenRegister validates on write; covered by tests/Unit/Settings/AssetDeclarationTest.php::testAnUnknownCategoryIsRefused (phpunit)
 
 - WHEN an object is written with `category: "furniture"`
 - THEN OpenRegister schema validation rejects it (enum mismatch)
@@ -82,10 +80,7 @@ This is an **audit-time** guard, and deliberately weaker than what it replaces: 
 - WHEN the `writeOff` transition is attempted
 - THEN the lifecycle rejects it (`writeOff` is only reachable from `available` or `checkedIn`)
 
-@e2e exclude The rule is the lifecycle the register declares, so what humaniq can pin is the declaration; OpenRegister enforces it. `AssetLifecycleDeclarationTest::testAnIssuedAssetCannotBeWrittenOff` and `AssetDeclarationTest::testAnIssuedAssetCannotBeWrittenOff` (phpunit) assert `writeOff` has no step from `issued`, runs from `available` and `checkedIn` to `writtenOff`, and that `issued` only leads to `checkIn`. Declaring `writeOff` from `issued` fails them.
-
 #### Scenario: Returned asset can re-enter stock
-@e2e exclude the rule is the lifecycle the register declares, which OpenRegister enforces; covered by tests/Unit/Settings/AssetDeclarationTest.php::testAReturnedAssetReEntersStock (phpunit)
 
 - GIVEN an Asset in status `checkedIn`
 - WHEN the `release` transition is applied
@@ -107,7 +102,6 @@ This is an **audit-time** guard, and deliberately weaker than what it replaces: 
 - @e2e exclude a documentation invariant, verified by reading tasks.md
 
 #### Scenario: A non-vehicle Asset is unaffected by the conditional
-@e2e exclude the rule is the schema's required list, which OpenRegister validates on write; covered by tests/Unit/Settings/AssetDeclarationTest.php::testANonVehicleAssetNeedsNoFiscalFacts (phpunit)
 
 - WHEN an object `{name: "Werkschoenen", category: "clothing", status: "available"}` is created with no `listPrice`/`fuelType`/`companyCarTaxCategory`
 - THEN creation succeeds — the conditional-required block does not fire for a non-`vehicle` category
@@ -121,7 +115,6 @@ The same fragment declares `AssetAssignment` (slug `AssetAssignment`, icon `Hand
 `AssetAssignment` additionally gains `employeeContribution` (number, default `0`) absorbed from the retired `CarAssignment` schema (see the modified `fleet-bijtelling` capability) — the employee's own monthly contribution for private use of a company car. Unlike the three Asset-side fiscal fields, `employeeContribution` needs no conditional-required treatment: it already defaulted to `0` on `CarAssignment`, and `0` reads correctly as "no contribution" on any non-vehicle assignment (a laptop uitgifte has never had, and will never be asked for, an employee contribution).
 
 #### Scenario: Open uitgifte is valid
-@e2e exclude the rule is the declared schema and its defaults, which OpenRegister applies on write; covered by tests/Unit/Settings/AssetDeclarationTest.php::testAnOpenUitgifteIsValid (phpunit)
 
 - WHEN an object `{assetId: <asset uuid>, employeeId: <employee uuid>, issuedOn: "2026-06-15"}` is created
 - THEN creation succeeds with `returnedOn` null (an open, current uitgifte), `issueReceiptSigned` defaulted to `false`, and `employeeContribution` defaulted to `0`
@@ -130,8 +123,6 @@ The same fragment declares `AssetAssignment` (slug `AssetAssignment`, icon `Hand
 
 - WHEN an object is written without `assetId`
 - THEN OpenRegister schema validation rejects it (required property)
-
-@e2e exclude The rule is the required `assetId` of the AssetAssignment schema, which OpenRegister validates on write; humaniq pins the declaration. `AssetDeclarationTest::testAnUitgifteWithoutAnAssetIsRefused` (phpunit) runs a schema validation of an assignment without `assetId` and expects errors. Dropping `assetId` from the required list fails it.
 
 ### Requirement: The relations SHALL be canonical `$ref`s that the renderer's related machinery resolves (REQ-AST-003)
 

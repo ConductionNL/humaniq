@@ -88,7 +88,6 @@ reimplemented.
 - **GIVEN** a `LeaveTransaction` in status `rejected`
 - **WHEN** the employee corrects it and executes `submit`
 - **THEN** the status becomes `submitted` again, available for a fresh `approve`/`reject` decision
-@e2e exclude covered by tests/Unit/Settings/LeaveTransactionDeclarationTest.php::testARejectedRequestCanBeSubmittedAgain (phpunit): the lifecycle declaration allows `submit` from `rejected`
 
 ### Requirement: Selling leave SHALL only ever draw down bovenwettelijk hours, never the statutory minimum (REQ-BUYSELL-002)
 
@@ -105,31 +104,24 @@ design.md).
 
 #### Scenario: A sell exceeding available bovenwettelijk hours is refused at approval
 
-@e2e exclude A server-side lifecycle guard, not a browser journey. `LeaveBuySellApprovalGuardTest::testSellExceedingBalanceDenies` (phpunit) asks the guard to approve a sell of 30 hours against 20 bovenwettelijk hours and sees it denied with the bovenwettelijke-hours message. The guard is tested on its own: the status staying `submitted` is the lifecycle engine's part and is not asserted there.
 - **GIVEN** a `LeaveBalance` for the employee/year/leaveType with `bovenwettelijkHours: 20`
 - **AND** a submitted `LeaveTransaction` `{transactionType: sell, hours: 30}` against that balance
 - **WHEN** a different (non-self) manager attempts the `approve` transition
 - **THEN** `LeaveBuySellApprovalGuard` denies with an insufficient-bovenwettelijk message and the
   status stays `submitted`
-@e2e exclude covered by tests/Unit/Lifecycle/LeaveBuySellApprovalGuardTest.php::testSellExceedingBalanceDenies (phpunit): a server-side guard with no screen of its own
 
 #### Scenario: A sell within the available bovenwettelijk hours is approvable
 
-@e2e exclude A server-side lifecycle guard, not a browser journey. `LeaveBuySellApprovalGuardTest::testSellWithinSufficientBalanceAllows` (phpunit) approves a sell of 8 hours against 20 and sees it allowed, and `testSellAtExactlySufficientBalanceAllows` covers the exact boundary. The unchanged `entitledHours` is not asserted there.
 - **GIVEN** the same `LeaveBalance` with `bovenwettelijkHours: 20`
 - **AND** a submitted `LeaveTransaction` `{transactionType: sell, hours: 8}`
 - **WHEN** a different manager approves it
 - **THEN** the transition succeeds and `entitledHours` on the referenced balance is unchanged
-@e2e exclude covered by tests/Unit/Lifecycle/LeaveBuySellApprovalGuardTest.php::testSellWithinSufficientBalanceAllows (phpunit); entitledHours is never written, see tests/Unit/Service/LeaveBuySellSettlementServiceTest.php (phpunit)
 
 #### Scenario: Buying leave is not gated by the sufficiency check
 - **GIVEN** a submitted `LeaveTransaction` `{transactionType: buy, hours: 10}`
 - **WHEN** a different manager approves it
 - **THEN** `LeaveBuySellApprovalGuard` allows the transition without evaluating
   `bovenwettelijkHours` sufficiency (only sells are constrained by it)
-@e2e exclude covered by tests/Unit/Lifecycle/LeaveBuySellApprovalGuardTest.php::testBuyIsNotGatedBySufficiencyCheck (phpunit): a server-side guard with no screen of its own
-
-@e2e exclude A server-side lifecycle guard, not a browser journey. `LeaveBuySellApprovalGuardTest::testBuyIsNotGatedBySufficiencyCheck` (phpunit) approves a buy of 1000 hours by a different manager with no balance at all, and `testBuyIsUnaffectedByAnAbsentRegister` does the same with the register absent, while `testSellExceedingBalanceDenies` shows a sell is still constrained. Sending a buy through the sufficiency check fails them.
 
 ### Requirement: A corpus rule SHALL audit-backstop the bovenwettelijk-hours invariant (REQ-BUYSELL-003)
 
@@ -252,7 +244,6 @@ registered and `src/icons.js` registers one new icon. The manifest MUST validate
 
 #### Scenario: No invented settle button
 
-@e2e exclude A comparison of two declarations, with no browser journey. `LifecycleActionsMatchRegisterTest::testTheLeaveTransactionPageOffersNoSettleEdge` (phpunit) reads the effective manifest and sees `LeaveTransactionDetail` offer `submit`, `approve` and `reject` only, and `testNoPageOffersAnEdgeTheRegisterDoesNotDeclare` checks every page's actions against the register's transitions.
 - **WHEN** the manifest's `LeaveTransactionDetail.lifecycleActions.transitions` are compared to
   `LeaveTransaction`'s `x-openregister-lifecycle` transitions
 - **THEN** only `submit`/`approve`/`reject` appear in `lifecycleActions`; `settle` is reachable only
