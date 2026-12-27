@@ -94,13 +94,6 @@ class SetupController extends Controller {
 	private const WORKING_MODE_KEY = 'working_mode';
 
 	/**
-	 * App-config key holding the Taal answer, the fallback language of generated documents.
-	 *
-	 * @var string
-	 */
-	private const LANGUAGE_KEY = 'default_language';
-
-	/**
 	 * Constructor.
 	 *
 	 * @param IRequest        $request         The request.
@@ -174,10 +167,9 @@ class SetupController extends Controller {
 					// created through the step or the step was skipped: both
 					// write the decided key, so an answered step stays closed.
 					'administrations' => ['done' => $this->isAnswered(key: SetupAdministrations::DECIDED_KEY)],
-					// Werkwijze and Taal read done once answered: the choice
-					// the app reads back is stored.
+					// Werkwijze reads done once answered: the choice the app
+					// reads back is stored.
 					'working-mode'   => ['done' => $this->isAnswered(key: self::WORKING_MODE_KEY)],
-					'language'       => ['done' => $this->isAnswered(key: self::LANGUAGE_KEY)],
 					// Exactly the ids of `manifest.setup.steps`: a step the
 					// server never reports stays open and reopens the wizard.
 					'demo-data'      => ['done' => ($demoDecided === true || $picked !== '')],
@@ -303,12 +295,10 @@ class SetupController extends Controller {
 			}
 		}
 
-		// The working mode and the fallback language are read back by the app
-		// (the mode is written onto the administrations, the language picks the
-		// documents' language), so an unknown value is refused before anything
-		// is stored, like the dataset.
-		return $this->refuseChoice(key: self::WORKING_MODE_KEY, known: SetupAdministrations::MODES)
-			?? $this->refuseChoice(key: self::LANGUAGE_KEY, known: ['nl', 'en']);
+		// The working mode is read back by the app (it is written onto the
+		// administrations), so an unknown value is refused before anything is
+		// stored, like the dataset.
+		return $this->refuseChoice(key: self::WORKING_MODE_KEY, known: SetupAdministrations::MODES);
 	}//end refuseStoredChoices()
 
 	/**

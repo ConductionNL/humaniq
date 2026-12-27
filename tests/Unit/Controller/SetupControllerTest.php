@@ -493,14 +493,6 @@ class SetupControllerTest extends TestCase {
 		$this->assertFalse($res->getData()['success']);
 	}
 
-	public function testAnUnknownLanguageIsNotStored(): void {
-		$setup = $this->createMock(\OCA\Humaniq\Service\Setup\SetupAdministrations::class);
-		$this->appConfig->expects($this->never())->method('setValueString');
-
-		$this->assertSame(400, $this->wizard(['default_language' => 'de'], $setup)->saveConfig()->getStatus());
-		$this->assertSame(400, $this->wizard(['default_language' => ['nl']], $setup)->saveConfig()->getStatus());
-	}
-
 	public function testAKnownModeIsStoredAndWrittenOnTheAdministrations(): void {
 		$setup = $this->createMock(\OCA\Humaniq\Service\Setup\SetupAdministrations::class);
 		$setup->expects($this->once())->method('applyMode')->with('dga_single_person')->willReturn(1);
@@ -512,10 +504,10 @@ class SetupControllerTest extends TestCase {
 			}
 		);
 
-		$res = $this->wizard(['working_mode' => 'dga_single_person', 'default_language' => 'en'], $setup)->saveConfig();
+		$res = $this->wizard(['working_mode' => 'dga_single_person'], $setup)->saveConfig();
 
 		$this->assertTrue($res->getData()['success']);
-		$this->assertSame(['working_mode' => 'dga_single_person', 'default_language' => 'en'], $written);
+		$this->assertSame(['working_mode' => 'dga_single_person'], $written);
 	}
 
 	/**
@@ -531,7 +523,7 @@ class SetupControllerTest extends TestCase {
 		$steps = $this->controller->status()->getData()['steps'];
 
 		$this->assertSame(['done' => false], $steps['working-mode']);
-		$this->assertSame(['done' => false], $steps['language']);
+		$this->assertArrayNotHasKey('language', $steps);
 	}
 
 	/**
@@ -551,29 +543,28 @@ class SetupControllerTest extends TestCase {
 
 		$steps = $this->controller->status()->getData()['steps'];
 		$this->assertTrue($steps['working-mode']['done']);
-		$this->assertFalse($steps['language']['done']);
 
 		$stored = ['default_language' => 'en'];
 		$steps  = $this->controller->status()->getData()['steps'];
 		$this->assertFalse($steps['working-mode']['done']);
-		$this->assertTrue($steps['language']['done']);
+		$this->assertArrayNotHasKey('language', $steps);
 	}
 
 	/**
-	 * Both manifests declare the seven steps in their order: welcome and
+	 * Both manifests declare the six steps in their order: welcome and
 	 * the example data first (hydra ADR-111 rule 4), then the board's steps
 	 * in the board's order; none is required, so the wizard never gates.
 	 *
-	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-humaniq-shall-declare-a-seven-step-setup-wizard-that-never-gates-the-app-req-fts-001
+	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-humaniq-shall-declare-a-six-step-setup-wizard-that-never-gates-the-app-req-fts-001
 	 *
 	 * @return void
 	 */
-	public function testTheWizardDeclaresItsSevenStepsInOrder(): void {
+	public function testTheWizardDeclaresItsSixStepsInOrder(): void {
 		foreach (['manifest.json', 'manifest.effective.json'] as $file) {
 			$manifest = json_decode((string)file_get_contents(__DIR__ . '/../../../src/' . $file), true);
 			$steps    = $manifest['setup']['steps'];
 
-			$this->assertSame(['welcome', 'demo-data', 'administrations', 'working-mode', 'language', 'templates', 'done'], array_column($steps, 'id'), $file);
+			$this->assertSame(['welcome', 'demo-data', 'administrations', 'working-mode', 'templates', 'done'], array_column($steps, 'id'), $file);
 			foreach ($steps as $step) {
 				$this->assertNotTrue($step['required'] ?? false, $file . ' ' . $step['id']);
 			}
@@ -601,19 +592,14 @@ class SetupControllerTest extends TestCase {
 			$this->assertFalse($mode['required'], $file);
 			$this->assertSame(\OCA\Humaniq\Service\Setup\SetupAdministrations::MODES, array_column($mode['options'], 'value'), $file);
 
-			$language = $steps['language'];
-			$this->assertSame('choice', $language['type'], $file);
-			$this->assertSame('default_language', $language['configKey'], $file);
-			$this->assertFalse($language['required'], $file);
-			$this->assertSame(['nl', 'en'], array_column($language['options'], 'value'), $file);
+			$this->assertArrayNotHasKey('language', $steps, $file);
 
 			// The example data stays the step right after welcome (ADR-111
 			// rule 4); both are asked after it and before the summary.
 			$ids = array_keys($steps);
 			$this->assertSame(1, array_search('demo-data', $ids, true), $file);
 			$this->assertGreaterThan(array_search('demo-data', $ids, true), array_search('working-mode', $ids, true), $file);
-			$this->assertGreaterThan(array_search('working-mode', $ids, true), array_search('language', $ids, true), $file);
-			$this->assertLessThan(array_search('done', $ids, true), array_search('language', $ids, true), $file);
+			$this->assertLessThan(array_search('done', $ids, true), array_search('working-mode', $ids, true), $file);
 		}
 	}
 
