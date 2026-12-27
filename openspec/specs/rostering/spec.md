@@ -44,6 +44,7 @@ night-shift convention). Shifts are authored once and reused across many assignm
 carries no dated instance data.
 
 #### Scenario: A shift is defined once and reused
+@e2e exclude covered by tests/Unit/Settings/RosterDeclarationTest.php::testAShiftIsDefinedOnceAndAssignmentsReferenceIt (phpunit): a register declaration, asserted without a browser
 - **GIVEN** an administrator authors a `Shift` named "Vroege dienst" with startTime 07:00, endTime
   15:30 and breakMinutes 30
 - **WHEN** the shift is saved and later referenced by several assignments
@@ -52,6 +53,7 @@ carries no dated instance data.
 
 
 #### Scenario: A night shift is expressed by endTime not after startTime
+@e2e exclude covered by tests/Unit/Service/RosterAssignmentProjectionServiceTest.php::testNightShiftRollsPlannedEndToNextDay (phpunit): a server-side projection with no screen of its own
 - **GIVEN** a `Shift` with startTime 22:00 and endTime 06:00
 - **WHEN** the shift is interpreted
 - **THEN** it denotes a dienst crossing midnight, and an assignment on a given date SHALL compose a
@@ -73,6 +75,7 @@ carries no hours of its own.
 - **THEN** the roster status becomes `gepubliceerd` and the transition is recorded in the audit trail
 
 #### Scenario: An invented transition is never offered
+@e2e exclude covered by tests/Unit/Settings/RosterDeclarationTest.php::testRosterDetailOffersOnlyTheModelledTransitions (phpunit): a manifest declaration, asserted without a browser
 - **GIVEN** the `Roster` lifecycle defines only `publiceren` and `intrekken`
 - **WHEN** the `RosterDetail` page renders its `lifecycleActions` widget
 - **THEN** it exposes exactly those two transitions and no approval or other edge the backend does
@@ -92,6 +95,7 @@ so the ATW cross-check is decidable from the assignment alone without a live shi
 assignment SHALL carry no approval status of its own.
 
 #### Scenario: Assignment projects the shift times onto its date
+@e2e exclude covered by tests/Unit/Service/RosterAssignmentProjectionServiceTest.php::testDayShiftProjectsOntoItsDate (phpunit): a server-side projection with no screen of its own
 - **GIVEN** a `Shift` 07:00–15:30 break 30 and an assignment of an employee to it on 2026-07-13
 - **WHEN** the assignment is written
 - **THEN** `plannedStart` is 2026-07-13T07:00, `plannedEnd` is 2026-07-13T15:30 and
