@@ -751,16 +751,31 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 * @return array<string, array{id: string, grossMonthlySalary: mixed}>
 	 */
 	private function employeesById(): array {
-		$employeesById = [];
-		foreach ($this->loadAll('Employee') as $employee) {
-			$id = self::objectId($employee);
-			if ($id !== '') {
-				$employeesById[$id] = ['id' => $id, 'grossMonthlySalary' => ($employee['grossMonthlySalary'] ?? null)];
-			}
-		}
-
-		return $employeesById;
+		return $this->projectById(schema: 'Employee', fields: ['grossMonthlySalary' => null], withId: true);
 	}//end employeesById()
+
+	/**
+	 * The rows of a schema by id, each reduced to the named fields.
+	 *
+	 * @param string               $schema The schema name.
+	 * @param array<string, mixed> $fields The fields to keep, each with its default when the row lacks it.
+	 * @param bool                 $withId Whether each entry carries its own `id` first.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function projectById(string $schema, array $fields, bool $withId=false): array {
+		return array_map(
+			static function (array $row) use ($fields, $withId): array {
+				$entry = ($withId === true ? ['id' => self::objectId($row)] : []);
+				foreach ($fields as $field => $default) {
+					$entry[$field] = ($row[$field] ?? $default);
+				}
+
+				return $entry;
+			},
+			$this->indexById($schema)
+		);
+	}//end projectById()
 
 	/**
 	 * Each employee's active-contract CAO id (last-loaded contract wins).
@@ -796,21 +811,8 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-007
 	 */
 	private function buildCompContext(): array {
-		$salaryBandsById = [];
-		foreach ($this->loadAll('SalaryBand') as $band) {
-			$id = (string)($band['id'] ?? $band['@self']['id'] ?? '');
-			if ($id === '') {
-				continue;
-			}
-
-			$salaryBandsById[$id] = [
-				'minSalary' => ($band['minSalary'] ?? null),
-				'maxSalary' => ($band['maxSalary'] ?? null),
-			];
-		}
-
 		return [
-			'salaryBandsById' => $salaryBandsById,
+			'salaryBandsById' => $this->projectById(schema: 'SalaryBand', fields: ['minSalary' => null, 'maxSalary' => null]),
 		];
 
 	}//end buildCompContext()
@@ -826,22 +828,8 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 * @spec openspec/specs/functiehuis-hr21/spec.md#REQ-HR21-003
 	 */
 	private function buildHr21Context(): array {
-		$normfunctiesById = [];
-		foreach ($this->loadAll('Normfunctie') as $normfunctie) {
-			$id = (string)($normfunctie['id'] ?? $normfunctie['@self']['id'] ?? '');
-			if ($id === '') {
-				continue;
-			}
-
-			$normfunctiesById[$id] = [
-				'caoSchaal' => ($normfunctie['caoSchaal'] ?? null),
-				'caoSchaalVerified' => ($normfunctie['caoSchaalVerified'] ?? false),
-				'status' => ($normfunctie['status'] ?? null),
-			];
-		}
-
 		return [
-			'normfunctiesById' => $normfunctiesById,
+			'normfunctiesById' => $this->projectById(schema: 'Normfunctie', fields: ['caoSchaal' => null, 'caoSchaalVerified' => false, 'status' => null]),
 		];
 
 	}//end buildHr21Context()
