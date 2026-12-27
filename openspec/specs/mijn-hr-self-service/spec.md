@@ -98,6 +98,7 @@ keeps `userId: null` and never appears on a personal surface (fail-closed).
 - **THEN** the object still validates and is unchanged
 
 #### Scenario: Balances without userId never leak onto the personal dashboard
+@e2e tests/e2e/spec-coverage/personal-dashboard.spec.ts (the register holds several balances; Mijn verlofsaldo lists only the admin-stamped one and the unstamped rows are absent)
 
 - **GIVEN** the De Vries LeaveBalance with no `userId`
 - **WHEN** the `admin` user opens `/mijn`
@@ -117,12 +118,14 @@ remain the caller's own collections. This implements hydra ADR-097 Decision 3's 
 conditions for the personal surface (see `hrmq-personal-dashboard` REQ-PDB-003).
 
 #### Scenario: Menu order matches ADR-001
+@e2e tests/e2e/spec-coverage/personal-dashboard.spec.ts (the nav a user clicks: Dashboard first, Mijn HR second; also tests/Unit/Manifest/MijnHrSelfServiceDeclarationTest.php::testMenuOrderIsDashboardThenMijnHr)
 
 - **WHEN** the app shell renders the manifest menu
 - **THEN** Dashboard is the first entry and Mijn HR the second, before all pre-existing groups
 
 
 #### Scenario: Mijn HR is a routed group, not a bare parent
+@e2e tests/e2e/spec-coverage/personal-dashboard.spec.ts (the group title navigates to /mijn; the chevron toggles the children without navigating)
 
 - **WHEN** the app shell renders the manifest menu
 - **THEN** the `Mijn HR` entry navigates to `/mijn` on title click and still exposes its
@@ -157,6 +160,7 @@ The manifest MUST validate against app-manifest-v2 (`npm run check:manifest`), w
 authored in their manifest fragments.
 
 #### Scenario: Employee sees only their own records
+@e2e tests/e2e/spec-coverage/mijn-hr-self-service-pages.spec.ts (MijnUren shows exactly as many rows as the register holds admin-stamped entries, out of more)
 
 - **GIVEN** the seeded register where Jansen's records carry `userId: "admin"` and the
   De Vries / Bakker records carry no `userId`
@@ -172,6 +176,7 @@ authored in their manifest fragments.
   derived `administrationId` — none of which appeared on the form
 
 #### Scenario: Payslip page offers no authoring
+@e2e tests/e2e/spec-coverage/mijn-hr-self-service-pages.spec.ts (no Add button and no row actions on /mijn/loonstroken, with /mijn/uren as the control that shows both)
 
 - **WHEN** the `admin` user opens `MijnLoonstroken`
 - **THEN** their payslip rows render read-only — no Add button and no edit/delete row actions
@@ -216,6 +221,7 @@ Seed data SHALL make the dev-instance `admin` login land on populated Mijn HR pa
 - **THEN** the new Employee, LeaveRequest and Payslip exist exactly once and the stamped objects carry `userId: "admin"` exactly once
 
 #### Scenario: Fresh dev login is not empty
+@e2e tests/e2e/spec-coverage/mijn-hr-self-service-pages.spec.ts (each Mijn page lists at least one record for admin)
 - **GIVEN** a clean dev instance seeded by the Repair step
 - **WHEN** `admin` opens each of the four Mijn pages
 - **THEN** each lists at least one record
@@ -236,6 +242,7 @@ instead of falling through to the catch-all default. The page's `visibleIf`
 (`dga_single_person`) gating and content are unchanged.
 
 #### Scenario: The legacy path redirects
+@e2e tests/e2e/spec-coverage/personal-dashboard.spec.ts (a browser navigation to /mijn-hr/gebruikelijk-loon lands on /mijn/gebruikelijk-loon)
 
 - **WHEN** a user opens `/mijn-hr/gebruikelijk-loon` directly by URL
 - **THEN** the router lands on `/mijn/gebruikelijk-loon` and the gebruikelijk-loon dashboard
