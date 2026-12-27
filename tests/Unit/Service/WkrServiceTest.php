@@ -366,6 +366,37 @@ class WkrServiceTest extends TestCase {
 	}//end testGerichtVrijgestelldAndEindheffingDeclarationsAreExcluded()
 
 	/**
+	 * A collective allowance (a staff outing, booked with no employee) is
+	 * recorded against the administration and counts towards its vrije ruimte.
+	 *
+	 * @spec openspec/specs/wkr-administration/spec.md#requirement-a-wkrdeclaration-object-shall-record-each-vergoedingverstrekking-with-a-wkr-category-req-wkr-001
+	 *
+	 * @return void
+	 */
+	public function testACollectiveAllowanceWithoutAnEmployeeCountsTowardsTheVrijeRuimte(): void {
+		[$service] = $this->service(
+			[
+				'PayrollRun' => [
+					['id' => 'run-1', 'administrationId' => 'ADM-001'],
+				],
+				'Payslip' => [
+					['id' => 'ps-1', 'payrollRunId' => 'run-1', 'period' => '2026-01', 'grossPay' => 200000.00, 'wkrUsed' => 0.00],
+				],
+				'WkrDeclaration' => [
+					['id' => 'wd-1', 'administrationId' => 'ADM-001', 'year' => 2026, 'amount' => 300.00, 'wkrCategory' => 'vrije-ruimte', 'employeeId' => null],
+				],
+			]
+		);
+
+		$assessment = $service->assess('ADM-001', 2026)['assessment'];
+
+		self::assertSame(300.00, $assessment['vrijeRuimteUsed']);
+		self::assertSame('ADM-001', $assessment['administrationId']);
+		self::assertSame(2026, $assessment['year']);
+
+	}//end testACollectiveAllowanceWithoutAnEmployeeCountsTowardsTheVrijeRuimte()
+
+	/**
 	 * REQ-WKR-003 Scenario 2 — re-assessing the same (administrationId, year)
 	 * upserts the existing WkrAssessment in place; no second assessment for
 	 * that pair exists.
