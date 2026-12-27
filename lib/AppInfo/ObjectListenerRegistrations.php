@@ -52,6 +52,7 @@ use OCA\Humaniq\Listener\RightToWorkCheckListener;
 use OCA\Humaniq\Listener\ScenarioMutationListener;
 use OCA\Humaniq\Listener\ExitInterviewListener;
 use OCA\Humaniq\Listener\CandidateEvaluationStampListener;
+use OCA\Humaniq\Listener\DsrDeadlineListener;
 use OCA\Humaniq\Listener\ReferralListener;
 use OCA\Humaniq\Listener\ExpenseCategoryGuardListener;
 use OCA\Humaniq\Listener\ExpenseManagerStampListener;
@@ -590,6 +591,8 @@ final class ObjectListenerRegistrations {
 	 */
 	private function registerCandidateAssessmentListeners(IEventDispatcher $dispatcher): void {
 		$this->subscribeBeforeSave(dispatcher: $dispatcher, on: ['listener' => CandidateEvaluationStampListener::class, 'schemas' => [CandidateEvaluationStampListener::SLUG]]);
+		// avg-dsr REQ-DSR-001: the deadline is one calendar month after the request came in.
+		$this->subscribeBeforeSave(dispatcher: $dispatcher, on: ['listener' => DsrDeadlineListener::class, 'schemas' => [DsrDeadlineListener::SLUG]]);
 
 		foreach ([ObjectCreatingEvent::class, ObjectCreatedEvent::class] as $event) {
 			$this->registerFilteredObjectListener(
