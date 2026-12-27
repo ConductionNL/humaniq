@@ -76,6 +76,9 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\AssetDialectMigrationService;
+use OCA\Humaniq\Standards\Checks\NlFleetChecks;
+use OCA\Humaniq\Standards\RuleEngine;
+use OCA\Humaniq\Standards\TableCheckRegistry;
 use OCP\IAppConfig;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -423,6 +426,33 @@ class AssetDialectMigrationServiceTest extends TestCase {
 		self::assertTrue($fake->getCurrentSchemaEntity()->getHardValidation(), 'hardValidation untouched, never toggled');
 
 	}//end testOldDialectAssetIsRewrittenIncludingStatus()
+
+	/**
+	 * The fiscal-fields rule reaches migrated data: an old-dialect `voertuig`
+	 * without listPrice/fuelType/companyCarTaxCategory becomes `vehicle`, so
+	 * the audit flags it beside the vehicle that was already in the new
+	 * dialect with the same gap (two violations, not one).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/asset-management/spec.md
+	 */
+	public function testTheFiscalFieldsRuleReachesMigratedVehicles(): void {
+		$seeded = ['id' => 'car-1', 'name' => 'Seeded lease car', 'category' => 'vehicle', 'licencePlate' => 'K-111-ZZ', 'status' => 'available', 'active' => true, 'administrationId' => 'ADM-001'];
+		[$service, $fake] = $this->service(['Asset' => [$this->oldDialectBus(), $seeded], 'AssetAssignment' => []]);
+
+		$rule = TableCheckRegistry::checks([NlFleetChecks::class])['Asset']['nl-asset-voertuig-fiscale-velden-compleet'];
+		try {
+			self::assertTrue($rule($this->oldDialectBus(), []), 'before the migration the old dialect escapes the rule');
+
+			$service->migrate();
+
+			$violations = array_filter($fake->rowsBySchema['Asset'], static fn (array $asset): bool => $rule($asset, []) === false);
+			self::assertEqualsCanonicalizing(['bus-1', 'car-1'], array_column($violations, 'id'));
+		} finally {
+			RuleEngine::reset();
+		}
+	}//end testTheFiscalFieldsRuleReachesMigratedVehicles()
 
 	/**
 	 * Re-running converges: the fields already migrated on the first run

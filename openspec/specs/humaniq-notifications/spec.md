@@ -47,6 +47,8 @@ dialog, without affecting other users.
 Rows: `plt-configurable-notifications` (humaniq matrix).
 
 #### Scenario: A manager turns off email for waiting requests
+@e2e exclude the per-user switch is OpenRegister's notification preferences, rendered by the library's CnNotificationPreferences; covered by DecisionNotificationRulesTest::testTheMenuOpensTheUserSettings
+
 - **GIVEN** a manager receiving `expense-submitted` notifications
 - **WHEN** they switch that rule off in the humaniq settings dialog
 - **THEN** the next submitted claim in their queue produces no notification for them, and

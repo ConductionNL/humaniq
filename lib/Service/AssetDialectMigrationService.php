@@ -86,6 +86,7 @@ use OCA\Humaniq\Support\RegisterSlugLookup;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\IAppConfig;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -156,6 +157,34 @@ class AssetDialectMigrationService implements AssetDialectMigrationServiceInterf
 		];
 
 	}//end migrate()
+
+	/**
+	 * The report lines for one schema's statistics: its counts, then one line per skip reason.
+	 *
+	 * Shared by the occ command and the repair step, which each add their own prefix.
+	 *
+	 * @param array<string, mixed> $stat One schema's statistics, as migrate() returns them.
+	 *
+	 * @return array{counts: string, skips: list<string>}
+	 *
+	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
+	 */
+	#[Override]
+	public function reportLines(array $stat): array {
+		return [
+			'counts' => sprintf(
+				'inspected=%d rewritten=%d alreadyCurrent=%d skipped=%d',
+				$stat['inspected'],
+				$stat['rewritten'],
+				$stat['alreadyCurrent'],
+				$stat['skipped']
+			),
+			'skips' => array_map(
+				static fn (array $skip): string => sprintf('skipped %s: %s', $skip['id'], $skip['reason']),
+				array_values($stat['skipReasons'])
+			),
+		];
+	}//end reportLines()
 
 	/**
 	 * Migrate every `Asset` row.
@@ -241,18 +270,29 @@ class AssetDialectMigrationService implements AssetDialectMigrationServiceInterf
 			$report['rewritten']++;
 		} catch (\Throwable $e) {
 			$report['skipped']++;
-			$report['skipReasons'][] = [
-				'id' => $id,
-				'reason' => sprintf(
-					'dialect rewrite failed (status %s -> %s): %s',
-					(string)($row['status'] ?? ''),
-					(string)($mapped['final']['status'] ?? ''),
-					$e->getMessage()
-				),
-			];
+			$report['skipReasons'][] = $this->rewriteFailure(candidate: $candidate, failure: $e);
 		}
-
 	}//end writeAssetRow()
+
+	/**
+	 * The skip-reason entry for an Asset row whose dialect rewrite failed.
+	 *
+	 * @param array{id: string, row: array<string, mixed>, mapped: array<string, mixed>, register: string} $candidate The object uuid, the row as read, the mapper's result for it and the register slug.
+	 * @param \Throwable $failure The failure.
+	 *
+	 * @return array{id: string, reason: string}
+	 */
+	private function rewriteFailure(array $candidate, \Throwable $failure): array {
+		return [
+			'id' => $candidate['id'],
+			'reason' => sprintf(
+				'dialect rewrite failed (status %s -> %s): %s',
+				(string)($candidate['row']['status'] ?? ''),
+				(string)($candidate['mapped']['final']['status'] ?? ''),
+				$failure->getMessage()
+			),
+		];
+	}//end rewriteFailure()
 
 	/**
 	 * Migrate every `AssetAssignment` row (field renames only -- no enum,

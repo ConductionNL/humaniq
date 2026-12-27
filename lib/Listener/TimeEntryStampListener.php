@@ -465,20 +465,18 @@ class TimeEntryStampListener implements IEventListener {
 	private function findOrCreateTimesheet(string $employeeId, string $period): string {
 		$candidates = $this->gateway->findFiltered('Timesheet', ['employeeId' => $employeeId, 'period' => $period]);
 
-		foreach ($candidates as $candidate) {
-			$status = strtolower(trim((string)($candidate['status'] ?? '')));
-			if (in_array($status, self::MUTABLE_PARENT_STATES, true) === true) {
-				return (string)($candidate['id'] ?? $candidate['@self']['id'] ?? '');
-			}
-		}
+		return MutableTimesheetPicker::idOf(candidates: $candidates, mutable: self::MUTABLE_PARENT_STATES) ?? $this->newTimesheetId(employeeId: $employeeId, period: $period);
+	}//end findOrCreateTimesheet()
 
-		if (count($candidates) > 0) {
-			throw new HoursWriteRefusedException(
-				'De urenstaat voor deze periode is al ingediend of goedgekeurd. '
-				. 'Laat de urenstaat heropenen voordat u uren voor deze periode boekt.'
-			);
-		}
-
+	/**
+	 * Create a draft Timesheet for an employee and period.
+	 *
+	 * @param string $employeeId The employee id.
+	 * @param string $period     The month, `YYYY-MM`.
+	 *
+	 * @return string The new timesheet uuid.
+	 */
+	private function newTimesheetId(string $employeeId, string $period): string {
 		$saved = $this->gateway->save(
 			payload: [
 				'employeeId' => $employeeId,
@@ -491,7 +489,7 @@ class TimeEntryStampListener implements IEventListener {
 		);
 
 		return (string)$saved->getUuid();
-	}//end findOrCreateTimesheet()
+	}//end newTimesheetId()
 
 	/**
 	 * Refuse the write when the given parent Timesheet is not draft/rejected.

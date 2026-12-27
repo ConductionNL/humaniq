@@ -179,6 +179,7 @@ set. It is a development and test affordance; it is not a data-repair tool for
 production.
 
 #### Scenario: Running the seeder twice changes nothing the second time
+@e2e exclude covered by tests/Unit/Service/RuleTestDataSeederGoldenTest.php::testSeedingTwiceWritesEveryObjectOnce (phpunit): the second seed run creates no row and leaves every row's content as the first run wrote it
 
 - GIVEN a freshly seeded environment
 - WHEN the seeder runs again

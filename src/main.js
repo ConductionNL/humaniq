@@ -24,6 +24,7 @@ import menuLayout from './menu-layout.json'
 import pinia from './pinia.js'
 import { registerServiceWorkers } from './pwa/registerServiceWorker.js'
 import registry from './registry.js'
+import { whenLibraryTranslated } from './utils/whenLibraryTranslated.js'
 
 // Library CSS — must be explicit import (webpack tree-shakes side-effect imports from aliased packages)
 // The library stylesheet is linked by templates/index.php (css/nextcloud-vue.css,
@@ -79,8 +80,12 @@ registerIcons(appIcons)
 // has not initialised yet.
 registerHoursLeaf()
 registerAgendaLeaf()
+// With the app id, a library that reads its strings from humaniq's own
+// l10n/<lang>.js (or fetches only the reader's catalogue) can do so; the
+// mount waits for a returned promise, because t() is not reactive.
+let libraryTranslationsReady = null
 try {
-	registerTranslations()
+	libraryTranslationsReady = registerTranslations({ appId: 'humaniq' })
 } catch (e) {
 	// Non-fatal — lib translations fall back to English source.
 	 
@@ -235,7 +240,7 @@ app.use(router)
 // this template renders inside, and Vue 3 `mount()` renders INSIDE the match
 // (Vue 2 `$mount()` REPLACED it). Selecting `#content` therefore resolved to
 // core's wrapper, not ours. See the comment in templates/index.php.
-app.mount('#humaniq-app')
+whenLibraryTranslated(libraryTranslationsReady, () => app.mount('#humaniq-app'))
 
 // self-service-mobile (design.md D1): the installable Mijn HR. Registering asks
 // nothing of the employee; notification permission is only ever asked on a tap.

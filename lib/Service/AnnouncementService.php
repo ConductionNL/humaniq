@@ -155,37 +155,86 @@ class AnnouncementService implements AnnouncementServiceInterface {
 	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-002
 	 */
 	public function confirm(string $announcementId, string $uid, string $now): array {
+		$row     = $this->rowById(announcementId: $announcementId, rows: $this->mine(uid: $uid, today: substr($now, 0, 10)));
+		$refusal = $this->confirmRefusal(row: $row);
+		if ($refusal !== null) {
+			return ['status' => $refusal['status'], 'message' => $refusal['message'], 'confirmation' => null];
+		}
+
+		$confirmation = $this->recordConfirmation(['announcementId' => $announcementId, 'userId' => $uid, 'confirmedAt' => $now]);
+
+		return ['status' => 201, 'message' => null, 'confirmation' => $confirmation];
+	}//end confirm()
+
+	/**
+	 * The caller's row for one announcement among the rows they can read today, or null.
+	 *
+	 * @param string                           $announcementId The announcement.
+	 * @param array<int, array<string, mixed>> $rows           The caller's readable rows (mine()).
+	 *
+	 * @return array<string, mixed>|null The row, or null when the caller cannot read it.
+	 *
+	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-002
+	 */
+	private function rowById(string $announcementId, array $rows): ?array {
 		$row = null;
-		foreach ($this->mine(uid: $uid, today: substr($now, 0, 10)) as $candidate) {
+		foreach ($rows as $candidate) {
 			if ($candidate['id'] === $announcementId) {
 				$row = $candidate;
 			}
 		}
 
+		return $row;
+	}//end rowById()
+
+	/**
+	 * Why a confirmation is refused: not readable (404), not asking for one
+	 * or already given (409). Null when it may be recorded.
+	 *
+	 * @param array<string, mixed>|null $row The caller's row for the announcement.
+	 *
+	 * @return array{status: int, message: string}|null The refusal, or null.
+	 *
+	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-002
+	 */
+	private function confirmRefusal(?array $row): ?array {
 		if ($row === null) {
-			return ['status' => 404, 'message' => 'Announcement not found.', 'confirmation' => null];
+			return ['status' => 404, 'message' => 'Announcement not found.'];
 		}
 
 		if ($row['requiresConfirmation'] === false) {
-			return ['status' => 409, 'message' => 'This announcement does not ask for a confirmation.', 'confirmation' => null];
+			return ['status' => 409, 'message' => 'This announcement does not ask for a confirmation.'];
 		}
 
 		if ($row['confirmed'] === true) {
-			return ['status' => 409, 'message' => 'You already confirmed this announcement.', 'confirmation' => null];
+			return ['status' => 409, 'message' => 'You already confirmed this announcement.'];
 		}
 
-		$employee = (array)$this->gateway->findEmployeeByUserId($uid);
+		return null;
+	}//end confirmRefusal()
+
+	/**
+	 * Save the caller's confirmation of an announcement, adding the caller's employee and administration.
+	 *
+	 * @param array{announcementId: string, userId: string, confirmedAt: string} $confirmation The announcement, the caller and the moment (ISO 8601).
+	 *
+	 * @return array<string, mixed> The saved confirmation.
+	 *
+	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-002
+	 */
+	private function recordConfirmation(array $confirmation): array {
+		$employee     = (array)$this->gateway->findEmployeeByUserId($confirmation['userId']);
 		$confirmation = [
-			'announcementId' => $announcementId,
+			'announcementId' => $confirmation['announcementId'],
 			'employeeId' => $this->membership->rowId($employee),
-			'userId' => $uid,
-			'confirmedAt' => $now,
+			'userId' => $confirmation['userId'],
+			'confirmedAt' => $confirmation['confirmedAt'],
 			'administrationId' => ($employee['administrationId'] ?? null),
 		];
 		$this->gateway->save($confirmation, self::CONFIRMATION);
 
-		return ['status' => 201, 'message' => null, 'confirmation' => $confirmation];
-	}//end confirm()
+		return $confirmation;
+	}//end recordConfirmation()
 
 	/**
 	 * Who in the audience confirmed an announcement and who did not, those

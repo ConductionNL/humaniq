@@ -44,7 +44,6 @@ of scope.
 - **WHEN** the `LeaveApproval` page loads
 - **THEN** only the `submitted` request is listed, oldest submission first
 
-@e2e exclude covered by tests/Unit/Settings/LeaveManagementDeclarationTest.php::testTheApprovalQueueShowsOnlySubmittedRequestsOldestFirst (phpunit): a register or manifest declaration asserted without a browser
 
 ### Requirement: `LeaveRequestDetail` SHALL drive the EXISTING lifecycle — no new or altered transitions (REQ-LVM-002)
 
@@ -57,7 +56,6 @@ of scope.
 - **WHEN** the user executes Submit
 - **THEN** the page reflects status `submitted` and offers Approve and Reject
 
-@e2e exclude covered by tests/Unit/Settings/LeaveManagementDeclarationTest.php::testTheDetailPageWalksSubmitThenOffersApproveAndReject (phpunit): a register or manifest declaration asserted without a browser
 
 #### Scenario: No invented edges
 @e2e exclude covered by tests/Unit/Manifest/LifecycleActionsDeclaredEdgesTest.php::testReviewAndLeavePagesMatchTheirLifecycleExactly and ::testNoPageOffersAnUndeclaredEdge (phpunit): manifest against register declaration, no browser needed

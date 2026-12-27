@@ -42,6 +42,8 @@ class DsrRequestRequiredFieldsTest extends TestCase {
 		$request = ['employeeId' => self::EMPLOYEE, 'right' => 'inzage', 'receivedDate' => '2026-07-16', 'deadlineDate' => '2026-08-16'];
 
 		self::assertSame([], RegisterSchemaValidator::errors('DsrRequest', $request));
+		unset($request['deadlineDate']);
+		self::assertSame([], RegisterSchemaValidator::errors('DsrRequest', $request), 'the deadline is set by DsrDeadlineListener, after validation');
 		self::assertSame('ontvangen', RegisterSchemaValidator::schema('DsrRequest')['properties']['status']['default']);
 	}//end testARequestWithTheRequiredFieldsValidatesAndStartsAsReceived()
 
@@ -53,7 +55,7 @@ class DsrRequestRequiredFieldsTest extends TestCase {
 	public function testALeftOutRequiredFieldOrAnUnknownRightDoesNotValidate(): void {
 		$request = ['employeeId' => self::EMPLOYEE, 'right' => 'inzage', 'receivedDate' => '2026-07-16', 'deadlineDate' => '2026-08-16'];
 
-		foreach (['employeeId', 'right', 'receivedDate', 'deadlineDate'] as $required) {
+		foreach (['employeeId', 'right', 'receivedDate'] as $required) {
 			$without = $request;
 			unset($without[$required]);
 			self::assertNotSame([], RegisterSchemaValidator::errors('DsrRequest', $without), $required . ' is required');

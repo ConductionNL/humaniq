@@ -46,6 +46,7 @@ namespace OCA\Humaniq\Repair;
 
 use OCA\Humaniq\Kernel\Contracts\AssetDialectMigrationServiceInterface;
 use OCA\Humaniq\Kernel\Contracts\OpenRegisterAvailabilityInterface;
+use OCA\Humaniq\Service\AssetDialectMigrationService;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
 use Psr\Log\LoggerInterface;
@@ -107,17 +108,10 @@ class MigrateAssetDialect implements IRepairStep {
 		}
 
 		foreach ($report as $schema => $stat) {
-			$output->info(sprintf(
-				'%s: inspected=%d rewritten=%d alreadyCurrent=%d skipped=%d',
-				$schema,
-				$stat['inspected'],
-				$stat['rewritten'],
-				$stat['alreadyCurrent'],
-				$stat['skipped']
-			));
-
-			foreach ($stat['skipReasons'] as $skip) {
-				$output->info(sprintf('  skipped %s: %s', $skip['id'], $skip['reason']));
+			$lines = $this->migrationService->reportLines($stat);
+			$output->info($schema . ': ' . $lines['counts']);
+			foreach ($lines['skips'] as $skip) {
+				$output->info('  ' . $skip);
 			}
 		}
 

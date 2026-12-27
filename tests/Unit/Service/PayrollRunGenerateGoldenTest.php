@@ -46,6 +46,7 @@ use OCA\Humaniq\Service\PayrollExpenseFoldService;
 use OCA\Humaniq\Service\PayrollRetentionGuardService;
 use OCA\Humaniq\Service\PayrollRunCheckService;
 use OCA\Humaniq\Service\PayrollRunService;
+use OCA\Humaniq\Service\StatutoryFloorHold;
 use OCA\Humaniq\Service\SettingsService;
 use OCA\Humaniq\Service\WorkingCalendarReader;
 use OCP\AppFramework\Services\IAppConfig;
@@ -243,6 +244,10 @@ class PayrollRunGenerateGoldenTest extends TestCase {
 					if ($short === 'PayrollRetentionGuardService') {
 						// The held payslip is already in the saved list; its id is enough.
 						$args[0] = 'id:' . (string)($args[0]['id'] ?? '');
+						// A floor hold is recorded by its fields, so the golden pins them.
+						if (($args[1] ?? null) instanceof StatutoryFloorHold) {
+							$args[1] = get_object_vars($args[1]);
+						}
 					}
 
 					$this->calls[] = ['call' => $short . '::' . $name, 'args' => $args];

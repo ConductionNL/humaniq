@@ -48,6 +48,7 @@ Every standard, law, or framework named on the product page or in info.xml SHALL
 an implemented check in `lib/Standards/`.
 
 #### Scenario: Named legal frameworks are implemented
+@e2e exclude covered by tests/Unit/AppInfoTest.php::testTheFrameworksInfoXmlNamesAreReferencedByRulesOrChecks (phpunit): GDPR and wage-tax law, the frameworks info.xml names, are referenced by lib/Standards/rules or lib/Standards/Checks
 - **WHEN** the product page or info.xml names a legal framework (e.g. Wet minimumloon, Wet LB
   1964, GDPR, EU labour directives, ILO conventions)
 - **THEN** at least one rule in `lib/Standards/rules/payroll.json` or a `CheckProvider` in
