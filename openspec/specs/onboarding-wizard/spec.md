@@ -126,9 +126,9 @@ New auto-discovered provider `lib/Standards/Checks/NlOnboardingChecks.php` (impl
 - **WHEN** the audit runs
 - **THEN** `onboarding-visser` flags `nl-onboarding-wid-check` and no other new-rule violation is reported; **AND** no pre-existing check regresses
 
-### Requirement: New onboarding pages SHALL surface the case, its checklist, and the lifecycle under the `Onboarding & ATS` menu group (REQ-OBW-005)
+### Requirement: New onboarding pages SHALL surface the case, its checklist, and the lifecycle under the People menu group (REQ-OBW-005)
 
-`src/manifest.json` gains (a) a new menu group with the byte-identical tuple `{id: "OnboardingAtsGroup", label: "Onboarding & ATS", icon: "AccountPlus", order: 106}` — pinned for a clean union with the parallel `recruiting-ats-basic` change, which declares the same tuple (design.md D5) — containing an `Onboardings` child ("Onboardings", icon `AccountPlusOutline`); (b) an `Onboardings` index page (route `/onboardings`, register `hrmq`, schema `Onboarding`) with columns `employeeId`, `status`, `startDate`, `proeftijdEndDate`, filter `status`, default sort `startDate` descending; (c) an `OnboardingDetail` detail page (route `/onboardings/:id`) with a "Case" `data` widget (excluding the checklist fields), a "Checklist" `data` widget (including the six gate booleans + `widCheckDate` + `notes` — the SickLeaveCaseDetail grouped-data pattern), a `related` widget (the `$ref` Employee resolves there), a files widget for contract/WID artefacts (`type: integration`, `integrationId: files`), a `lifecycleActions` block exposing Contract bevestigen / Gegevens valideren / Gereed melden / Starten / Afronden / Annuleren (exactly the REQ-OBW-002 edges, no invented ones), and an audit-history sidebar tab. `src/icons.js` registers `AccountPlus` and `AccountPlusOutline`. The manifest validates (`npm run check:manifest`).
+The merged manifest menu has (a) an `Onboardings` entry ("Onboardings", icon `AccountPlusOutline`) in the People group (`EmployeesGroup`, `src/manifest.d/05-menu.json`), beside the other recruiting and leaving pages; (b) an `Onboardings` index page (route `/onboardings`, register `hrmq`, schema `Onboarding`) with columns `employeeId`, `status`, `startDate`, `proeftijdEndDate`, filter `status`, default sort `startDate` descending; (c) an `OnboardingDetail` detail page (route `/onboardings/:id`) with a "Case" `data` widget (excluding the checklist fields), a "Checklist" `data` widget (including the six gate booleans + `widCheckDate` + `notes` — the SickLeaveCaseDetail grouped-data pattern), a `related` widget (the `$ref` Employee resolves there), a files widget for contract/WID artefacts (`type: integration`, `integrationId: files`), a `lifecycleActions` block exposing Contract bevestigen / Gegevens valideren / Gereed melden / Starten / Afronden / Annuleren (exactly the REQ-OBW-002 edges, no invented ones), and an audit-history sidebar tab. `src/icons.js` registers `AccountPlus` and `AccountPlusOutline`. The manifest validates (`npm run check:manifest`).
 
 #### Scenario: Manifest stays valid
 @e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey
@@ -146,7 +146,7 @@ New auto-discovered provider `lib/Standards/Checks/NlOnboardingChecks.php` (impl
 - **WHEN** the merged manifest menu is inspected
 - **THEN** the `Onboardings` entry appears exactly once, it opens an existing index page, and no menu id is declared twice
 
-The `OnboardingAtsGroup` tuple this scenario once pinned no longer exists: the menu was regrouped and `Onboardings` now sits in the People group.
+The separate Onboarding & ATS group this scenario once pinned was folded into the People group when the menu was regrouped.
 
 ### Requirement: Seed data SHALL provide one mid-flow case exercising the WID violation and one clean completed case (REQ-OBW-006)
 

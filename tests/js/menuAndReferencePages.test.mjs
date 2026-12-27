@@ -49,6 +49,25 @@ test("Onboardings and Offboardings each appear once and open an existing page", 
 	}
 });
 
+test("the recruiting pages sit in the People group, and the old Onboarding & ATS group is gone", () => {
+	assert.equal(
+		entries.some((entry) => entry.id === "OnboardingAtsGroup"),
+		false,
+		"no OnboardingAtsGroup in the menu",
+	);
+	const people = manifest.menu.find((item) => item.id === "EmployeesGroup");
+	assert.ok(people, "the People group exists");
+	const children = (people.children ?? []).map((child) => child.id);
+	for (const id of ["Onboardings", "Vacancies", "Applications", "Interviews", "Offboardings"]) {
+		assert.ok(children.includes(id), `${id} sits in the People group`);
+		const matches = entries.filter((entry) => entry.id === id);
+		assert.equal(matches.length, 1, `${id} appears once in the menu`);
+		const page = manifest.pages.find((p) => p.id === matches[0].route);
+		assert.ok(page, `${id} points at a page that exists`);
+		assert.equal(page.type, "index");
+	}
+});
+
 test("the normfuncties page adds and edits but never deletes", () => {
 	const page = manifest.pages.find((p) => p.id === "Normfuncties");
 	assert.ok(page, "the Normfuncties page exists");
