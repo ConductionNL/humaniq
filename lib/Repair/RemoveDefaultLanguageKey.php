@@ -62,6 +62,7 @@ class RemoveDefaultLanguageKey implements IRepairStep {
 	 *
 	 * @return string
 	 */
+	#[\Override]
 	public function getName(): string {
 		return 'Remove the stored answer of the removed Humaniq Taal step';
 	}//end getName()
@@ -73,6 +74,7 @@ class RemoveDefaultLanguageKey implements IRepairStep {
 	 *
 	 * @return void
 	 */
+	#[\Override]
 	public function run(IOutput $output): void {
 		if (in_array(self::KEY, $this->appConfig->getKeys(Application::APP_ID), true) === false) {
 			return;
