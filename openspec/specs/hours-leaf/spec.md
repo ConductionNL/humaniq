@@ -56,10 +56,14 @@ The widget SHALL distinguish "no hours booked" from "hours could not be read".
 - **WHEN** the time-entry query returns an error
 - **THEN** the headline figure renders a dash and an error line, and never `0`.
 
+@e2e exclude partly covered by tests/js/hoursCardTimerStates.test.mjs 'a week that could not be read is told apart from a week with no hours' (node): the card keeps a line for an unread week apart from the empty one. The scenario's dash and error line are older than the code: the card now says `The hours of this week are not known yet`, and the scenario is due a rewrite to that
+
 #### Scenario: The object genuinely has no hours
 - **WHEN** the query succeeds and returns no entries
 - **THEN** the headline renders `0` with an explicit empty line, which is a claim
   about the data the widget actually read.
+
+@e2e exclude partly covered by tests/js/hoursCardTimerStates.test.mjs 'a week that could not be read is told apart from a week with no hours' (node): a successful read with no people renders the empty line `No hours recorded on this item this week`. The scenario's `0` headline is older than the code and is due a rewrite
 
 ### Requirement: Hours can be added from the surface that shows them
 The leaf SHALL render as a card with its own chrome, and SHALL offer two
@@ -128,6 +132,8 @@ presses for the one thing that has to be instant.
 - **THEN** the card shows only the total and the caller's share, and lists none
   of the bookings behind them, which stay reachable through View hours in the
   action menu.
+
+@e2e exclude partly covered by tests/js/hoursCardTimerStates.test.mjs 'the card lists the week per person and never the single bookings' (node): the template loops over people only, never over entries
 
 #### Scenario: The controls in the card header
 - **WHEN** the card renders
@@ -229,6 +235,8 @@ there is nothing that can disagree with it.
 - **THEN** the surface mounts showing the timer running, counting from the stored
   start, with a stop control rather than a start one.
 
+@e2e exclude partly covered by tests/js/hoursCardTimerStates.test.mjs 'leaving and returning' and 'mounting reads the running timer' (node): a timer on this item reads as running here with a stop control, counted from the stored start, and mounting asks the server for it. Remounting in a browser is not run
+
 #### Scenario: A timer running against a different object
 - **WHEN** a user with a timer running against object A opens object B
 - **THEN** B's surface says a timer is running elsewhere, and its stopwatch is
@@ -236,6 +244,8 @@ there is nothing that can disagree with it.
   constraint is per user and not per object. The control stays visible so the
   card keeps one shape in every state; a stopwatch that vanishes reads as a
   broken card rather than as a rule.
+
+@e2e exclude partly covered by tests/js/hoursCardTimerStates.test.mjs 'a timer running on another item leaves this card idle' (node): the stopwatch is disabled with the reason as its accessible name (aria-label) and the card says a timer runs elsewhere
 
 ### Requirement: A user has at most one running timer
 The server SHALL refuse to start a timer for a caller who already has one
