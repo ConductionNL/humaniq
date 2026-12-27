@@ -67,10 +67,12 @@ class WpmReportService implements WpmReportServiceInterface {
 	 *
 	 * @param RecordStoreInterface      $gateway    Reads and writes the register.
 	 * @param TravelAllowanceCalculator $calculator The 214-day arithmetic.
+	 * @param WpmTemplateRender         $engine     The business kilometres, from OpenRegister's report engine.
 	 */
 	public function __construct(
 		private readonly RecordStoreInterface $gateway,
 		private readonly TravelAllowanceCalculator $calculator,
+		private readonly WpmTemplateRender $engine,
 	) {
 
 	}//end __construct()
@@ -144,23 +146,30 @@ class WpmReportService implements WpmReportServiceInterface {
 	}//end storedReportId()
 
 	/**
-	 * Business kilometres per mode and fuel from the year's counted claims.
+	 * Business kilometres per mode and fuel, from the engine's render of the
+	 * `wpm-report` template; the year's counted claims without a mode are
+	 * listed on the run, as the template leaves them out.
 	 *
 	 * @param WpmReportRun $run The administration and year; collects the trips without a mode.
 	 *
 	 * @return array<string, array{transportMode: string, fuelType: string|null, km: float}>
+	 *
+	 * @spec openspec/changes/wpm-report-template/specs/expenses-travel-calculation/spec.md#requirement-the-wpm-report-is-a-report-template-on-openregisters-engine
 	 */
 	private function businessKm(WpmReportRun $run): array {
-		$tally = ['groups' => [], 'missing' => $run->missing];
+		$groups = [];
+		foreach ($this->engine->business(administrationId: $run->administrationId, year: $run->year)['businessKm'] as $row) {
+			$groups[$row['transportMode'] . '|' . ($row['fuelType'] ?? '')] = $row;
+		}
+
 		$claims = $this->gateway->findFiltered('Expense', ['administrationId' => $run->administrationId, 'category' => 'travel', 'travelType' => 'business']);
 		foreach ($claims as $claim) {
-			if ($this->isCountedTrip(claim: $claim, year: $run->year) === true) {
-				$this->add(tally: $tally, trip: ['schema' => 'Expense', 'row' => $claim, 'km' => (float)$claim['distanceKm']]);
+			if ($this->isCountedTrip(claim: $claim, year: $run->year) === true && trim((string)($claim['transportMode'] ?? '')) === '') {
+				$run->missing[] = ['schema' => 'Expense', 'id' => (string)($claim['id'] ?? ''), 'title' => $this->titleOf($claim), 'km' => round((float)$claim['distanceKm'], 1)];
 			}
 		}
 
-		$run->missing = $tally['missing'];
-		return $tally['groups'];
+		return $groups;
 	}//end businessKm()
 
 	/**

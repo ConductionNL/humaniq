@@ -88,19 +88,31 @@ class PayrollReproduceCommand extends Command {
 		$output->writeln(sprintf('  bericht   : %s', $result['message']));
 
 		if ($result['status'] === 'mismatch') {
-			foreach ($result['mismatches'] as $mismatch) {
-				$output->writeln(
-					sprintf(
-						'    <error>%s: gearchiveerd=%s, herberekend=%s</error>',
-						(string)$mismatch['component'],
-						json_encode($mismatch['stored']),
-						json_encode($mismatch['recomputed'])
-					)
-				);
-			}
+			$this->writeMismatches($output, $result['mismatches']);
 		}
 
 		return ($result['status'] === 'reproduced') ? 0 : 1;
 	}//end execute()
+
+	/**
+	 * Write one error line per component that did not reproduce.
+	 *
+	 * @param OutputInterface $output Console output.
+	 * @param array<int, array<string, mixed>> $mismatches The mismatching components.
+	 *
+	 * @return void
+	 */
+	private function writeMismatches(OutputInterface $output, array $mismatches): void {
+		foreach ($mismatches as $mismatch) {
+			$output->writeln(
+				sprintf(
+					'    <error>%s: gearchiveerd=%s, herberekend=%s</error>',
+					(string)$mismatch['component'],
+					json_encode($mismatch['stored']),
+					json_encode($mismatch['recomputed'])
+				)
+			);
+		}
+	}//end writeMismatches()
 
 }//end class

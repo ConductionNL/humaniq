@@ -284,23 +284,48 @@ class DepartmentFiguresService implements DepartmentFiguresServiceInterface {
 			return ($row + ['absenceRate' => null, 'absenceFrequency' => null, 'wageCost' => null, 'suppressed' => 'unit-too-small']);
 		}
 
-		$own = $this->membership->restrict(['SickLeaveCase' => $data['SickLeaveCase'], 'EmploymentContract' => $data['EmploymentContract']], $shares);
+		return ($row + $this->measures($data, $unit + ['subtree' => $subtree, 'shares' => $shares]));
+	}//end unitRow()
+
+	/**
+	 * One unit's absence rate, absence frequency and wage cost over the window.
+	 *
+	 * @param array<string, list<array<string, mixed>>> $data Rows per schema.
+	 * @param array<string, mixed> $unit The unit, window, small-unit threshold, subtree and member shares.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function measures(array $data, array $unit): array {
+		$own = $this->membership->restrict(['SickLeaveCase' => $data['SickLeaveCase'], 'EmploymentContract' => $data['EmploymentContract']], $unit['shares']);
 		$rate = $this->calculators->absenceRate->absenceRate($own['SickLeaveCase'], $own['EmploymentContract'], new AbsencePeriod($unit['window']['from'], $unit['window']['to']));
 
-		return ($row + [
+		return [
 			'absenceRate' => $rate['percentage'],
-			'absenceFrequency' => $this->calculators->figures->frequency($data['SickLeaveCase'], $shares, $unit['window']['from'], $unit['window']['to']),
-			'wageCost' => $this->sumMonths(
-				$unit['window']['months'],
-				fn (string $month): ?float => $this->calculators->figures->wageCost(
-					$data['PayrollRun'],
-					$data['Payslip'],
-					$this->monthShares($subtree, $data['OrgAssignment'], $month),
-					$month
-				)
-			),
-		]);
-	}//end unitRow()
+			'absenceFrequency' => $this->calculators->figures->frequency($data['SickLeaveCase'], $unit['shares'], $unit['window']['from'], $unit['window']['to']),
+			'wageCost' => $this->wageCost(data: $data, unit: $unit),
+		];
+
+	}//end measures()
+
+	/**
+	 * One unit's wage cost over the window, summed per month over the people placed in its subtree.
+	 *
+	 * @param array<string, list<array<string, mixed>>> $data Rows per schema.
+	 * @param array<string, mixed>                      $unit The unit, window and subtree.
+	 *
+	 * @return float|null
+	 */
+	private function wageCost(array $data, array $unit): ?float {
+		return $this->sumMonths(
+			$unit['window']['months'],
+			fn (string $month): ?float => $this->calculators->figures->wageCost(
+				$data['PayrollRun'],
+				$data['Payslip'],
+				$this->monthShares($unit['subtree'], $data['OrgAssignment'], $month),
+				$month
+			)
+		);
+	}//end wageCost()
 
 	/**
 	 * Shares of the people placed in a subtree during one month.

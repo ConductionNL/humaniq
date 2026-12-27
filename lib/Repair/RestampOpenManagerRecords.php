@@ -107,12 +107,7 @@ class RestampOpenManagerRecords implements IRepairStep {
 			return;
 		}
 
-		$failed = 0;
-		foreach ($report as $schema => $counts) {
-			$output->info(sprintf('%s: inspected=%d open=%d restamped=%d failed=%d', $schema, $counts['inspected'], $counts['open'], $counts['changed'], $counts['failed']));
-			$failed += $counts['failed'];
-		}
-
+		$failed = $this->reportCounts(output: $output, report: $report);
 		if ($failed > 0) {
 			$output->warning(sprintf('%d records could not be restamped; the step runs again on the next upgrade or repair.', $failed));
 			return;
@@ -120,5 +115,24 @@ class RestampOpenManagerRecords implements IRepairStep {
 
 		$this->appConfig->setValueBool(Application::APP_ID, self::DONE_KEY, true);
 	}//end run()
+
+	/**
+	 * Report the per-schema counts and total the failures.
+	 *
+	 * @param IOutput $output The output interface for progress reporting.
+	 * @param array<string, array{inspected: int, open: int, changed: int, failed: int}> $report The repair report.
+	 *
+	 * @return int The number of records that failed.
+	 */
+	private function reportCounts(IOutput $output, array $report): int {
+		$failed = 0;
+		foreach ($report as $schema => $counts) {
+			$output->info(sprintf('%s: inspected=%d open=%d restamped=%d failed=%d', $schema, $counts['inspected'], $counts['open'], $counts['changed'], $counts['failed']));
+			$failed += $counts['failed'];
+		}
+
+		return $failed;
+
+	}//end reportCounts()
 
 }//end class

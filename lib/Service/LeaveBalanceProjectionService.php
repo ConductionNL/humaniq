@@ -315,19 +315,7 @@ class LeaveBalanceProjectionService implements LeaveBalanceProjectionServiceInte
 	 * @spec openspec/specs/leave-hours-from-pattern/spec.md#REQ-LHP-001
 	 */
 	private function workingTime(array $requests): array {
-		$first = null;
-		$last = null;
-		foreach ($requests as $request) {
-			$start = substr((string)($request['startDate'] ?? ''), 0, 10);
-			$end = substr((string)($request['endDate'] ?? $start), 0, 10);
-			if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $start) !== 1) {
-				continue;
-			}
-
-			$first = min($first ?? $start, $start);
-			$last = max($last ?? $end, $end, $start);
-		}
-
+		[$first, $last] = $this->requestSpan($requests);
 		$dates = null;
 		if ($this->calendar !== null && $first !== null) {
 			$answer = $this->calendar->nonWorkingDates(new DateTimeImmutable($first), new DateTimeImmutable((string)$last));
@@ -346,6 +334,30 @@ class LeaveBalanceProjectionService implements LeaveBalanceProjectionServiceInte
 			'nonWorkingDates' => $dates,
 		];
 	}//end workingTime()
+
+	/**
+	 * The first start date and the last end date over the requests, or nulls when none is dated.
+	 *
+	 * @param array<int, array<string, mixed>> $requests The LeaveRequest rows.
+	 *
+	 * @return array{0: string|null, 1: string|null}
+	 */
+	private function requestSpan(array $requests): array {
+		$first = null;
+		$last = null;
+		foreach ($requests as $request) {
+			$start = substr((string)($request['startDate'] ?? ''), 0, 10);
+			$end = substr((string)($request['endDate'] ?? $start), 0, 10);
+			if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $start) !== 1) {
+				continue;
+			}
+
+			$first = min($first ?? $start, $start);
+			$last = max($last ?? $end, $end, $start);
+		}
+
+		return [$first, $last];
+	}//end requestSpan()
 
 	/**
 	 * The administered `LeaveType` a request means, or null when none is

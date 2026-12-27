@@ -390,12 +390,7 @@ final class NlOrgChecks implements CheckProvider, ProvidesTables {
 		// The service is pure/stateless; direct construction keeps this
 		// provider's static, container-free contract.
 		$resolver = new OrgResolutionService();
-		$resolvedManagerNextcloudUserIds = $resolver->resolveManagerUserIds(
-			employeeId: $employeeId,
-			assignmentsByEmployeeId: self::relatedOrgAssignmentsByEmployeeId($c),
-			unitsById: self::relatedOrgUnitsById($c),
-			employeesById: self::relatedEmployeesById($c),
-			onDate: (new DateTimeImmutable('today'))->format('Y-m-d')
+		$resolvedManagerNextcloudUserIds = $resolver->resolveManagerUserIds(employeeId: $employeeId, onDate: (new DateTimeImmutable('today'))->format('Y-m-d'), indexes: ['assignments' => self::relatedOrgAssignmentsByEmployeeId($c), 'units' => self::relatedOrgUnitsById($c), 'employees' => self::relatedEmployeesById($c)]
 		);
 
 		if (count($resolvedManagerNextcloudUserIds) === 0) {

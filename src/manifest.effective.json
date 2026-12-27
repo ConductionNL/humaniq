@@ -22959,7 +22959,7 @@
 		"enabled": true,
 		"steps": [
 			{
-				"body": "Manage your people, contracts, leave and payroll in one place. This takes a minute: pick whether to load example data, add your administrations, say how you work and pick a language, and you're ready.",
+				"body": "Manage your people, contracts, leave and payroll in one place. This takes a minute: pick whether to load example data, add your administrations, say how you work, and you're ready.",
 				"id": "welcome",
 				"title": "Welcome to Humaniq",
 				"type": "info"
@@ -23040,25 +23040,6 @@
 				"required": false,
 				"summaryHint": "You can change it later per administration under Configuration, Administrations.",
 				"title": "Way of working",
-				"type": "choice"
-			},
-			{
-				"body": "The language of the documents and notifications Humaniq makes for employees who did not pick one. Employees choose their own language in their personal settings.",
-				"configKey": "default_language",
-				"id": "language",
-				"options": [
-					{
-						"label": "Nederlands",
-						"value": "nl"
-					},
-					{
-						"label": "English",
-						"value": "en"
-					}
-				],
-				"required": false,
-				"summaryHint": "Employees who picked their own language keep it.",
-				"title": "Language",
 				"type": "choice"
 			},
 			{

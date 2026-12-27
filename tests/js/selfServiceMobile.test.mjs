@@ -77,6 +77,7 @@ test('openregister and OCS answers are personal data too and are never claimed',
 test('writes and other origins pass through untouched', () => {
 	assert.equal(classifyRequest({ method: 'POST', url: origin + '/custom_apps/humaniq/js/humaniq-main.js' }, origin), 'network')
 	assert.equal(classifyRequest({ method: 'GET', url: 'https://cdn.example.com/app.js' }, origin), 'network')
+	assert.equal(classifyRequest({ method: 'GET', url: 'https://cdn.example.com/apps/humaniq/js/humaniq-main.js' }, origin), 'network')
 })
 
 test('a shell file is served from cache when cached, without touching the network', async () => {

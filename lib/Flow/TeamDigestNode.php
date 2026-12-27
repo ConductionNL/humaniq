@@ -161,17 +161,23 @@ class TeamDigestNode implements ICallFlowNode {
 			return [];
 		}
 
-		return FlowItems::stampEach(
-			$items,
-			[
-				self::OUTCOME_KEY => [
-					'unit' => $digest['unit'],
-					'message' => $digest['message'],
-					'awayCount' => count($digest['away']),
-					'birthdayCount' => count($digest['birthdays']),
-				],
-			]
-		);
+		return FlowItems::stampEach($items, [self::OUTCOME_KEY => $this->outcomeOf($digest)]);
 	}//end execute()
+
+	/**
+	 * Summarise a composed digest into the outcome stamped on each item.
+	 *
+	 * @param array<string, mixed> $digest The composed digest.
+	 *
+	 * @return array<string, mixed> The unit, the message and the two counts.
+	 */
+	private function outcomeOf(array $digest): array {
+		return [
+			'unit' => $digest['unit'],
+			'message' => $digest['message'],
+			'awayCount' => count($digest['away']),
+			'birthdayCount' => count($digest['birthdays']),
+		];
+	}//end outcomeOf()
 
 }//end class

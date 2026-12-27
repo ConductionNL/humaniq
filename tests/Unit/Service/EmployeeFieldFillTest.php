@@ -67,4 +67,33 @@ class EmployeeFieldFillTest extends TestCase {
 		$this->assertSame(['city' => 'Utrecht'], $result['writes']);
 		$this->assertSame(['lastName'], $result['notApplied']);
 	}//end testSplitNeverOverwritesAHeldField()
+
+	/**
+	 * A BSN of the wrong length is not a candidate either.
+	 *
+	 * @return void
+	 */
+	public function testABsnOfEightDigitsIsDropped(): void {
+		$this->assertSame([], (new EmployeeFieldFill())->candidates(['bsn' => 'bsn'], ['bsn' => ['value' => '11122233']]));
+	}//end testABsnOfEightDigitsIsDropped()
+
+	/**
+	 * Only the bsn target is checked: a nine-digit value in another field is kept.
+	 *
+	 * @return void
+	 */
+	public function testTheElfproefAppliesToTheBsnFieldOnly(): void {
+		$candidates = (new EmployeeFieldFill())->candidates(['personeelsnummer' => 'employeeNumber'], ['personeelsnummer' => ['value' => '123456789']]);
+
+		$this->assertSame(['employeeNumber' => '123456789'], $candidates);
+	}//end testTheElfproefAppliesToTheBsnFieldOnly()
+
+	/**
+	 * No candidates means nothing to write and nothing held back.
+	 *
+	 * @return void
+	 */
+	public function testSplitWithoutCandidatesIsEmpty(): void {
+		$this->assertSame(['writes' => [], 'notApplied' => []], (new EmployeeFieldFill())->split(['lastName' => 'Bakker'], []));
+	}//end testSplitWithoutCandidatesIsEmpty()
 }//end class

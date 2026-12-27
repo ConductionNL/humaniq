@@ -427,28 +427,7 @@ class LeaveAccrualJob extends TimedJob {
 	 * @spec openspec/specs/leave-accrual-job/spec.md#REQ-ACCR-006
 	 */
 	private function accrueExisting(array $existing, array $grant): array {
-		$currentEntitled = (float)($existing['entitledHours'] ?? 0);
-		$currentContractHours = (float)($existing['contractHoursPerWeek'] ?? 0);
-		$currentBovenwettelijk = (float)($existing['bovenwettelijkHours'] ?? 0);
-
-		$payload = array_merge(
-			$existing,
-			[
-				'entitledHours' => max($currentEntitled, (4 * $grant['hoursPerWeek'])),
-				'bovenwettelijkHours' => ($currentBovenwettelijk + $grant['deltaBovenwettelijk']),
-				'contractHoursPerWeek' => max($currentContractHours, $grant['hoursPerWeek']),
-				'lastAccruedPeriod' => $grant['period'],
-				// REQ-ACCR-006: re-stamped on EVERY monthly slice, not only on
-				// create, so a balance written before the property existed
-				// self-heals on the next accrual run — no dedicated repair
-				// step. Overwrites unconditionally: the Employee row is the
-				// authority for the link, so a stale copy is corrected and an
-				// unlinked employee is reset to null rather than keeping a
-				// value that no longer names their account.
-				'userId' => $grant['userId'],
-			]
-		);
-		unset($payload['@self']);
+		$payload = $this->accruedPayload(existing: $existing, grant: $grant);
 
 		$uuid = $this->idOf($existing);
 
@@ -465,6 +444,38 @@ class LeaveAccrualJob extends TimedJob {
 		);
 
 	}//end accrueExisting()
+
+	/**
+	 * The existing balance row with this slice's accrual applied.
+	 *
+	 * @param array<string,mixed> $existing The current LeaveBalance row.
+	 * @param array<string,mixed> $grant    The slice's grant.
+	 *
+	 * @return array<string,mixed> The payload to save, without `@self`.
+	 */
+	private function accruedPayload(array $existing, array $grant): array {
+		$payload = array_merge(
+			$existing,
+			[
+				'entitledHours' => max((float)($existing['entitledHours'] ?? 0), (4 * $grant['hoursPerWeek'])),
+				'bovenwettelijkHours' => ((float)($existing['bovenwettelijkHours'] ?? 0) + $grant['deltaBovenwettelijk']),
+				'contractHoursPerWeek' => max((float)($existing['contractHoursPerWeek'] ?? 0), $grant['hoursPerWeek']),
+				'lastAccruedPeriod' => $grant['period'],
+				// REQ-ACCR-006: re-stamped on EVERY monthly slice, not only on
+				// create, so a balance written before the property existed
+				// self-heals on the next accrual run — no dedicated repair
+				// step. Overwrites unconditionally: the Employee row is the
+				// authority for the link, so a stale copy is corrected and an
+				// unlinked employee is reset to null rather than keeping a
+				// value that no longer names their account.
+				'userId' => $grant['userId'],
+			]
+		);
+		unset($payload['@self']);
+
+		return $payload;
+
+	}//end accruedPayload()
 
 	/**
 	 * This year's `holiday` LeaveBalances, indexed by employeeId — the

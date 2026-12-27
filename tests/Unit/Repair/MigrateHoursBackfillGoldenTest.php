@@ -142,18 +142,12 @@ class MigrateHoursBackfillGoldenTest extends TestCase {
 			 *
 			 * @return list<string>
 			 */
-			public function resolveManagerUserIds(
-				string $employeeId,
-				array $assignmentsByEmployeeId,
-				array $unitsById,
-				array $employeesById,
-				string $onDate,
-			): array {
-				$resolved = parent::resolveManagerUserIds($employeeId, $assignmentsByEmployeeId, $unitsById, $employeesById, $onDate);
+			public function resolveManagerUserIds(string $employeeId, string $onDate, array $indexes): array {
+				$resolved = parent::resolveManagerUserIds($employeeId, $onDate, $indexes);
 				$this->log->entries[] = [
 					'lookup' => $employeeId,
 					'onDateIsToday' => ($onDate === gmdate('Y-m-d')),
-					'indexes' => md5(json_encode([$assignmentsByEmployeeId, $unitsById, $employeesById])),
+					'indexes' => md5(json_encode([$indexes['assignments'], $indexes['units'], $indexes['employees']])),
 					'resolved' => $resolved,
 				];
 
