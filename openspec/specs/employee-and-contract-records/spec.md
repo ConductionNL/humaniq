@@ -53,7 +53,7 @@ Rows: `ppl-employee-record` (humaniq matrix).
 - **THEN** a new Employee object exists in the humaniq register and appears in the list
 
 #### Scenario: A record without a last name is refused
-@e2e exclude enforced by OpenRegister schema validation on the `required` list; no humaniq code runs
+@e2e exclude enforced by OpenRegister schema validation on the `required` list; no humaniq code runs — the list is pinned by tests/Unit/Settings/EmployeeContractRecordsDeclarationTest.php::testAnEmployeeNeedsALastNameAndAStartDate
 - **GIVEN** the create dialog on the Employees page
 - **WHEN** the adviser saves without a last name
 - **THEN** OpenRegister refuses the object and nothing is stored
@@ -85,7 +85,7 @@ Rows: `ppl-contracts` (humaniq matrix).
   employee's detail page
 
 #### Scenario: A contract without an employee is refused
-@e2e exclude enforced by OpenRegister schema validation on the `required` list; no humaniq code runs
+@e2e exclude enforced by OpenRegister schema validation on the `required` list; no humaniq code runs — the list is pinned by tests/Unit/Settings/EmployeeContractRecordsDeclarationTest.php::testAContractNeedsAnEmployeeATypeAndAStartDate
 - **GIVEN** the contract create dialog
 - **WHEN** the adviser saves without choosing an employee
 - **THEN** OpenRegister refuses the object and nothing is stored
@@ -104,13 +104,13 @@ Rows: `ppl-bsn-iban-validation` (humaniq matrix, rated partial for the missing B
 checks).
 
 #### Scenario: A malformed IBAN is refused
-@e2e exclude enforced by OpenRegister schema validation on the declared pattern; no humaniq code runs
+@e2e exclude enforced by OpenRegister schema validation on the declared pattern; no humaniq code runs — the pattern is pinned by tests/Unit/Settings/EmployeeContractRecordsDeclarationTest.php::testAMalformedIbanDoesNotMatchThePattern
 - **GIVEN** an employee record being edited
 - **WHEN** the adviser enters `NL12 3456` as the IBAN and saves
 - **THEN** OpenRegister refuses the save because the value does not match the pattern
 
 #### Scenario: A well-formed IBAN with a wrong checksum is accepted
-@e2e exclude documents a known gap rather than behaviour humaniq adds; see the row's note
+@e2e exclude documents a known gap rather than behaviour humaniq adds; see the row's note — pinned by tests/Unit/Settings/EmployeeContractRecordsDeclarationTest.php::testAnIbanWithAWrongCheckDigitStillMatchesThePattern
 - **GIVEN** an employee record being edited
 - **WHEN** the adviser enters an IBAN with the right shape and a wrong check digit
 - **THEN** the save succeeds, because only the shape is checked
@@ -130,7 +130,7 @@ existing keys.
 Rows: `dm-bsn-not-key` (humaniq matrix).
 
 #### Scenario: A contract points at its employee by UUID
-@e2e exclude a schema property, checked by reading `lib/Settings/register.d/hr-objects.json`; no runtime path to drive
+@e2e exclude a schema property, checked by reading `lib/Settings/register.d/hr-objects.json`; no runtime path to drive — pinned by tests/Unit/Settings/EmployeeContractRecordsDeclarationTest.php::testAContractReferencesItsEmployeeByUuidAndHoldsNoBsn
 - **GIVEN** an employee with a BSN
 - **WHEN** a contract is created for that employee
 - **THEN** the contract stores the employee's UUID in `employeeId` and no copy of the BSN
