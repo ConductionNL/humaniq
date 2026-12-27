@@ -75,6 +75,8 @@ a record still present past its own `retention.archiefactiedatum` (hrmq#99 hole 
 - **WHEN** the request is processed
 - **THEN** `deadlineDate` is 2026-08-16 (one calendar month, AVG art. 12 lid 3), with no extension applied by this MVP
 
+@e2e exclude partly covered by tests/Unit/Settings/DsrRequestRequiredFieldsTest.php::testARequestWithTheRequiredFieldsValidatesAndStartsAsReceived (phpunit): `deadlineDate` is a required field and 2026-08-16 validates beside a `receivedDate` of 2026-07-16. Nothing in lib/ derives it from the received date, so the caller supplies it and "derived" is not built; the scenario is due a rewrite to say the caller states the deadline, or a story that derives it
+
 ### Requirement: The subject identifier SHALL be the employee linkage, never a persisted raw BSN value (REQ-DSR-002)
 
 `DsrRequest.employeeId` SHALL be the only persisted subject-identifying field; `AvgDsrService` SHALL resolve the guarded service's subject value (`Employee.bsn`) transiently, in memory, from the RBAC-resolved `Employee` object at call time, and SHALL NOT write it, or any other special-category value, onto `DsrRequest` or into any log line.
