@@ -105,31 +105,38 @@ class ConnectionReporter {
 	 * @spec openspec/changes/archive/2026-11-24-platform-integrations-catalogue/design.md
 	 */
 	public function report(string $key, string $status, string $message = ''): bool {
-		if ($this->isValid(key: $key, status: $status) === false) {
-			return false;
-		}
-
-		$eventClass = $this->resolveEventClass(eventClass: self::STATUS_EVENT);
+		$eventClass = $this->isValid(key: $key, status: $status) === true ? $this->resolveEventClass(eventClass: self::STATUS_EVENT) : null;
 		if ($eventClass === null) {
 			return false;
 		}
 
 		try {
-			$event = new $eventClass(app: self::APP_ID, key: $key, status: $status, message: $message);
-			if ($event instanceof Event === false) {
-				return false;
-			}
-
-			$this->eventDispatcher->dispatchTyped($event);
-			return true;
+			return $this->dispatch(eventClass: $eventClass, key: $key, status: $status, message: $message);
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				'[ConnectionReporter] Could not send a connection report to integriq',
-				['key' => $key, 'exception' => $e->getMessage()]
-			);
+			$this->logger->warning('[ConnectionReporter] Could not send a connection report to integriq', ['key' => $key, 'exception' => $e->getMessage()]);
 			return false;
 		}
 	}//end report()
+
+	/**
+	 * Build the status event and dispatch it.
+	 *
+	 * @param string $eventClass The event class to instantiate.
+	 * @param string $key        The connection key.
+	 * @param string $status     The status.
+	 * @param string $message    What humaniq observed.
+	 *
+	 * @return bool True when an event was dispatched.
+	 */
+	private function dispatch(string $eventClass, string $key, string $status, string $message): bool {
+		$event = new $eventClass(app: self::APP_ID, key: $key, status: $status, message: $message);
+		if ($event instanceof Event === false) {
+			return false;
+		}
+
+		$this->eventDispatcher->dispatchTyped($event);
+		return true;
+	}//end dispatch()
 
 	/**
 	 * The event class to instantiate, or null when integriq does not ship it.
