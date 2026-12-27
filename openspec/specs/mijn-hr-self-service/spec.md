@@ -196,11 +196,13 @@ New `type: dashboard` page `Dashboard` (route `/dashboard`) using `config.widget
 6. `object-table` "Mijn recente uren" — `source` Timesheet, `filter: { "userId": "@me" }`, order `period` desc, limit 5, rows navigating to `TimesheetDetail`.
 
 #### Scenario: My KPIs are user-scoped, approver KPIs are not
+@e2e exclude stale: the Dashboard no longer carries stat tiles. tests/Unit/Manifest/DashboardWidgetsTest.php::testTheDashboardHasNoStatWidgets (phpunit) asserts that the effective manifest's Dashboard holds fewer than fifteen widgets and none of them is a stat, per humaniq-dashboard-steering-indicators; so there is no "Mijn ingediende uren" or "Te beoordelen declaraties" tile to count or to open, and the scenario needs a spec update, not a test
 - **GIVEN** the seeded register (Jansen/admin submitted timesheet + two other submitted/rejected timesheets without `userId`)
 - **WHEN** the `admin` user opens the Dashboard
 - **THEN** "Mijn ingediende uren" counts 1 while "Te beoordelen uren" counts every submitted timesheet
 
 #### Scenario: KPI deep-links land on the matching page
+@e2e exclude stale: the Dashboard no longer carries stat tiles. tests/Unit/Manifest/DashboardWidgetsTest.php::testTheDashboardHasNoStatWidgets (phpunit) asserts that the effective manifest's Dashboard holds fewer than fifteen widgets and none of them is a stat, per humaniq-dashboard-steering-indicators; so there is no "Mijn ingediende uren" or "Te beoordelen declaraties" tile to count or to activate, and the scenario needs a spec update, not a test
 - **WHEN** the user activates the "Te beoordelen declaraties" stat
 - **THEN** the router navigates to `ExpenseApproval`
 
