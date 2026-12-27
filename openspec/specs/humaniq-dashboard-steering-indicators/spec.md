@@ -37,6 +37,7 @@ every `Timesheet` index page already uses. No new backend endpoint SHALL be intr
 indicator.
 
 #### Scenario: The chart renders two series from one GraphQL document
+@e2e exclude stale: the widget no longer reads a GraphQL document. It is bound by `endpointSource` to `AnalyticsController::trends()` (metric billable-ratio) and draws one ratio series, because the dataSource form resolved the `Timesheet` type across registers and could not carry the tenant filter (the widget's `_note` in the manifest says so). The ratio itself, billable hours over all hours and `null` for a period without hours, is covered by tests/Unit/Service/AnalyticsServiceTest.php (testBillableRatioBucketWithNoHoursIsNullNotZero and its neighbours, phpunit); the scenario needs a spec update, not a test
 - **GIVEN** Timesheet records across three periods, some billable and some not
 - **WHEN** the Billable-ratio widget resolves its `dataSource`
 - **THEN** it issues one GraphQL query with two aliased `timesheet(...)` fields and renders two series, billable-hours and total-hours, bucketed by the same period keys
@@ -56,6 +57,7 @@ time-bucket group-by queries against `Employee`, one on `startDate` and one on `
 introduced for this indicator.
 
 #### Scenario: Starters and leavers render as two series bucketed by month
+@e2e exclude stale in part: the widget is bound by `endpointSource` to `AnalyticsController::trends()` (metric headcount) and draws three series, headcount, starters and leavers, not two aliased queries. What it computes is covered by tests/Unit/Service/AnalyticsServiceTest.php::testHeadcountSeparatesActiveFromStartersAndLeavers (phpunit): headcount at the period's end, starters and leavers within it; the scenario needs a spec update, not a test
 - **GIVEN** Employee records with `startDate` and `endDate` values spread across several months
 - **WHEN** the Headcount & turnover widget resolves its `dataSource`
 - **THEN** it renders one series counting employees per `startDate` month and a second counting employees per `endDate` month, aligned on the same month keys
