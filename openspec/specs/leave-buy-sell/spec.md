@@ -103,6 +103,8 @@ exists), not merely a runtime check, though the runtime check exists too (belt-a
 design.md).
 
 #### Scenario: A sell exceeding available bovenwettelijk hours is refused at approval
+
+@e2e exclude A server-side lifecycle guard, not a browser journey. `LeaveBuySellApprovalGuardTest::testSellExceedingBalanceDenies` (phpunit) asks the guard to approve a sell of 30 hours against 20 bovenwettelijk hours and sees it denied with the bovenwettelijke-hours message. The guard is tested on its own: the status staying `submitted` is the lifecycle engine's part and is not asserted there.
 - **GIVEN** a `LeaveBalance` for the employee/year/leaveType with `bovenwettelijkHours: 20`
 - **AND** a submitted `LeaveTransaction` `{transactionType: sell, hours: 30}` against that balance
 - **WHEN** a different (non-self) manager attempts the `approve` transition
@@ -110,6 +112,8 @@ design.md).
   status stays `submitted`
 
 #### Scenario: A sell within the available bovenwettelijk hours is approvable
+
+@e2e exclude A server-side lifecycle guard, not a browser journey. `LeaveBuySellApprovalGuardTest::testSellWithinSufficientBalanceAllows` (phpunit) approves a sell of 8 hours against 20 and sees it allowed, and `testSellAtExactlySufficientBalanceAllows` covers the exact boundary. The unchanged `entitledHours` is not asserted there.
 - **GIVEN** the same `LeaveBalance` with `bovenwettelijkHours: 20`
 - **AND** a submitted `LeaveTransaction` `{transactionType: sell, hours: 8}`
 - **WHEN** a different manager approves it
@@ -243,6 +247,8 @@ registered and `src/icons.js` registers one new icon. The manifest MUST validate
   `LeaveTransactionDetail`
 
 #### Scenario: No invented settle button
+
+@e2e exclude A comparison of two declarations, with no browser journey. `LifecycleActionsMatchRegisterTest::testTheLeaveTransactionPageOffersNoSettleEdge` (phpunit) reads the effective manifest and sees `LeaveTransactionDetail` offer `submit`, `approve` and `reject` only, and `testNoPageOffersAnEdgeTheRegisterDoesNotDeclare` checks every page's actions against the register's transitions.
 - **WHEN** the manifest's `LeaveTransactionDetail.lifecycleActions.transitions` are compared to
   `LeaveTransaction`'s `x-openregister-lifecycle` transitions
 - **THEN** only `submit`/`approve`/`reject` appear in `lifecycleActions`; `settle` is reachable only
