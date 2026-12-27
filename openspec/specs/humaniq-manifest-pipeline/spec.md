@@ -275,8 +275,6 @@ reporting success.
 - WHEN the caller repeats the request with that value in `If-None-Match`
 - THEN the response status is `304 Not Modified`
 
-@e2e exclude An API response, no screen of its own. The 304 itself is answered by Nextcloud's `NotModifiedMiddleware` from the response's ETag, so what humaniq owns is the ETag: `PageControllerTest::testTheManifestEtagIsTheContentHash` (phpunit) asserts the manifest response carries `md5` of the content as its ETag, and `testTheManifestResponseIsConditionallyAndPrivatelyCacheable` asserts the response has an ETag a repeat call can match, privately cacheable. Dropping the ETag fails them. The framework's own 304 answer is not re-tested here.
-
 #### Scenario: A missing generated manifest fails rather than degrading
 @e2e exclude covered by tests/Unit/Controller/PageControllerManifestFailureTest.php::testAMissingManifestIsAServerError (phpunit): an API response, no screen of its own
 @e2e exclude covered by PageControllerManifestFailureTest::testAMissingManifestIsAServerError, ::testAnUnreadableManifestIsAServerError and ::testAManifestThatIsNotJsonIsAServerError (500 with the cause as the only body, no base manifest) (phpunit)

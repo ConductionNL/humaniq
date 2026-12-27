@@ -23,8 +23,6 @@ fields per the process-field requirement below — never hand-entered data.
 
 #### Scenario: Employee submits a draft timesheet
 
-@e2e exclude covered by tests/Unit/Listener/TimesheetProcessStampListenerTest.php::testSubmitEdgeStampsSubmittedAt (phpunit): the stamp of `submittedAt` by the carrying write; the transition itself and the booking precondition are not asserted there
-
 - GIVEN a `Timesheet` in state `draft` with at least one booking (`entryCount` ≥ 1)
 - WHEN the employee applies the `submit` transition
 - THEN the timesheet MUST move to state `submitted`
@@ -32,8 +30,6 @@ fields per the process-field requirement below — never hand-entered data.
   the carrying write — not supplied by the client
 
 #### Scenario: A rejected timesheet can be corrected and re-submitted
-
-@e2e exclude covered by tests/Unit/Listener/TimesheetProcessStampListenerTest.php::testSubmitEdgeStampsSubmittedAt (phpunit): a fresh `submittedAt`, and `approvedBy`, `approvedAt` and `rejectionReason` cleared on a rejected sheet
 
 - GIVEN a `Timesheet` in state `rejected`
 - WHEN the employee corrects its bookings and applies the `submit` transition
@@ -45,8 +41,6 @@ fields per the process-field requirement below — never hand-entered data.
 - GIVEN a `Timesheet` in state `draft`
 - WHEN the `approve` transition is attempted (which requires state `submitted`)
 - THEN the lifecycle MUST refuse the transition and leave the state unchanged
-
-@e2e exclude A lifecycle declaration in the register; OpenRegister's lifecycle refuses an edge the declaration does not allow. `TimesheetApprovalDeclarationTest::testApproveIsOnlyReachableFromSubmitted` (phpunit) asserts `approve` and `reject` start only from `submitted`, so `approve` on a draft has no edge.
 
 
 ### Requirement: Separation of duties on approval
