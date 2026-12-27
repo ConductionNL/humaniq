@@ -22,7 +22,6 @@ and `submittedAt`/`approvedBy`/`approvedAt`/`rejectionReason` are lifecycle-stam
 fields per the process-field requirement below — never hand-entered data.
 
 #### Scenario: Employee submits a draft timesheet
-@e2e exclude covered by tests/Unit/Settings/TimesheetApprovalDeclarationTest.php::testADraftSubmitsBehindTheNotEmptyGuard and tests/Unit/Listener/TimesheetProcessStampListenerTest.php::testSubmitEdgeStampsSubmittedAt (phpunit): a lifecycle declaration and its stamping listener, asserted without a browser
 
 - GIVEN a `Timesheet` in state `draft` with at least one booking (`entryCount` ≥ 1)
 - WHEN the employee applies the `submit` transition
@@ -39,7 +38,6 @@ fields per the process-field requirement below — never hand-entered data.
 - AND the previous `approvedBy`/`approvedAt`/`rejectionReason` MUST be cleared by the stamping
 
 #### Scenario: An invalid transition is refused
-@e2e exclude covered by tests/Unit/Settings/TimesheetApprovalDeclarationTest.php::testApproveIsOnlyReachableFromSubmitted (phpunit): a lifecycle declaration, asserted without a browser
 
 - GIVEN a `Timesheet` in state `draft`
 - WHEN the `approve` transition is attempted (which requires state `submitted`)
