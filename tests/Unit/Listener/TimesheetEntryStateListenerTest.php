@@ -272,4 +272,44 @@ class TimesheetEntryStateListenerTest extends TestCase {
 		));
 	}//end testTheAggregateListenerDoesNotRecomputeForTheEntrySaves()
 
+	/**
+	 * Entries that could not be stamped are named in a warning that points at the repair step.
+	 *
+	 * @return void
+	 */
+	public function testEntriesThatCouldNotBeStampedAreWarnedAbout(): void {
+		$gateway = $this->createMock(HoursRegisterGateway::class);
+		$gateway->method('resolveSchemaSlug')->willReturn('Timesheet');
+		$gateway->method('findFiltered')->willReturn([
+			['id' => 'e1', 'timesheetId' => 'ts-visser', 'approvalState' => 'draft'],
+			['id' => 'e2', 'timesheetId' => 'ts-visser', 'approvalState' => 'draft'],
+		]);
+		$gateway->method('save')->willThrowException(new \RuntimeException('register down'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with($this->stringContains('maintenance:repair'), ['timesheet' => 'ts-visser', 'failed' => 2]);
+
+		$listener = new TimesheetEntryStateListener(
+			stamper: new TimeEntryApprovalStamper(gateway: $gateway, marker: $this->marker, logger: new NullLogger()),
+			gateway: $gateway,
+			logger: $logger
+		);
+		$listener->handle(new ObjectUpdatedEvent($this->timesheet(['status' => 'approved']), $this->timesheet(['status' => 'submitted'])));
+	}//end testEntriesThatCouldNotBeStampedAreWarnedAbout()
+
+	/**
+	 * A timesheet whose old object carries no data counts a first status as a change.
+	 *
+	 * @return void
+	 */
+	public function testAnOldObjectWithoutDataStillCarriesTheNewStatusDown(): void {
+		$old = new ObjectEntity();
+		$old->setUuid('ts-visser');
+		$old->setSchema('Timesheet');
+
+		$this->listener->handle(new ObjectUpdatedEvent($this->timesheet(['status' => 'submitted']), $old));
+
+		$this->assertSame(array_fill_keys(['e1', 'e2', 'e3'], ['submitted', null]), $this->entryStates());
+	}//end testAnOldObjectWithoutDataStillCarriesTheNewStatusDown()
+
 }//end class
