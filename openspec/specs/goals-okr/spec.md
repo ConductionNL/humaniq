@@ -77,7 +77,6 @@ the reviews MVP). A `KeyResult` without an `objectiveId` SHALL be invalid.
 @e2e exclude covered by tests/Unit/Settings/OkrDeclarationTest.php::testAKeyResultReferencesItsObjectiveAndCarriesMeasurableValues (phpunit): a register and manifest declaration, asserted without a browser
 
 #### Scenario: A key result without an objective is rejected
-@e2e exclude covered by tests/Unit/Settings/OkrDeclarationTest.php::testAKeyResultReferencesItsObjectiveAndCarriesMeasurableValues (phpunit): a register and manifest declaration, asserted without a browser
 - **GIVEN** a `KeyResult` payload with `objectiveId` omitted
 - **WHEN** it is validated
 - **THEN** it fails validation because `objectiveId` is required
