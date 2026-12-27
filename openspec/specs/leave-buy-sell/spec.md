@@ -88,6 +88,7 @@ reimplemented.
 - **GIVEN** a `LeaveTransaction` in status `rejected`
 - **WHEN** the employee corrects it and executes `submit`
 - **THEN** the status becomes `submitted` again, available for a fresh `approve`/`reject` decision
+@e2e exclude covered by tests/Unit/Settings/LeaveTransactionDeclarationTest.php::testARejectedRequestCanBeSubmittedAgain (phpunit): the lifecycle declaration allows `submit` from `rejected`
 
 ### Requirement: Selling leave SHALL only ever draw down bovenwettelijk hours, never the statutory minimum (REQ-BUYSELL-002)
 
@@ -110,6 +111,7 @@ design.md).
 - **WHEN** a different (non-self) manager attempts the `approve` transition
 - **THEN** `LeaveBuySellApprovalGuard` denies with an insufficient-bovenwettelijk message and the
   status stays `submitted`
+@e2e exclude covered by tests/Unit/Lifecycle/LeaveBuySellApprovalGuardTest.php::testSellExceedingBalanceDenies (phpunit): a server-side guard with no screen of its own
 
 #### Scenario: A sell within the available bovenwettelijk hours is approvable
 
@@ -118,12 +120,14 @@ design.md).
 - **AND** a submitted `LeaveTransaction` `{transactionType: sell, hours: 8}`
 - **WHEN** a different manager approves it
 - **THEN** the transition succeeds and `entitledHours` on the referenced balance is unchanged
+@e2e exclude covered by tests/Unit/Lifecycle/LeaveBuySellApprovalGuardTest.php::testSellWithinSufficientBalanceAllows (phpunit); entitledHours is never written, see tests/Unit/Service/LeaveBuySellSettlementServiceTest.php (phpunit)
 
 #### Scenario: Buying leave is not gated by the sufficiency check
 - **GIVEN** a submitted `LeaveTransaction` `{transactionType: buy, hours: 10}`
 - **WHEN** a different manager approves it
 - **THEN** `LeaveBuySellApprovalGuard` allows the transition without evaluating
   `bovenwettelijkHours` sufficiency (only sells are constrained by it)
+@e2e exclude covered by tests/Unit/Lifecycle/LeaveBuySellApprovalGuardTest.php::testBuyIsNotGatedBySufficiencyCheck (phpunit): a server-side guard with no screen of its own
 
 @e2e exclude A server-side lifecycle guard, not a browser journey. `LeaveBuySellApprovalGuardTest::testBuyIsNotGatedBySufficiencyCheck` (phpunit) approves a buy of 1000 hours by a different manager with no balance at all, and `testBuyIsUnaffectedByAnAbsentRegister` does the same with the register absent, while `testSellExceedingBalanceDenies` shows a sell is still constrained. Sending a buy through the sufficiency check fails them.
 
