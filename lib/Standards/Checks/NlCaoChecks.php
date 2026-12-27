@@ -400,14 +400,14 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 			return true;
 		}
 
-		$contractHoursPerWeek = ($o['contractHoursPerWeek'] ?? null);
-		if ($contractHoursPerWeek === null || $contractHoursPerWeek === '' || is_numeric($contractHoursPerWeek) === false) {
+		$contractHoursPerWeek = self::numericContractHours(o: $o);
+		if ($contractHoursPerWeek === null) {
 			// Not decidable from this object alone (matches the sibling
 			// nl-verlof-wettelijk-minimum vacuous-pass discipline).
 			return true;
 		}
 
-		$minHours = CaoRegistry::minLeaveHours($caoId, (float)$contractHoursPerWeek);
+		$minHours = CaoRegistry::minLeaveHours($caoId, $contractHoursPerWeek);
 		if ($minHours === null) {
 			// Unknown CAO, or the leave figure is unverified/placeholder -- advisory.
 			return true;
@@ -416,6 +416,22 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 		$granted = ((float)($o['entitledHours'] ?? 0) + (float)($o['bovenwettelijkHours'] ?? 0));
 		return $granted >= $minHours;
 	}//end verlofMinimumSatisfied()
+
+	/**
+	 * The contract hours per week when the object carries a numeric figure.
+	 *
+	 * @param array<string, mixed> $o The LeaveBalance.
+	 *
+	 * @return float|null The hours, or null when absent, empty or not numeric.
+	 */
+	private static function numericContractHours(array $o): ?float {
+		$hours = ($o['contractHoursPerWeek'] ?? null);
+		if ($hours === null || $hours === '' || is_numeric($hours) === false) {
+			return null;
+		}
+
+		return (float)$hours;
+	}//end numericContractHours()
 
 	/**
 	 * The `value` of a `{value, source, verified}` leaf, or an empty array
