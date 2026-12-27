@@ -84,15 +84,7 @@ class RightToWorkService implements RightToWorkServiceInterface {
 	 * @spec openspec/specs/dossier-completeness/spec.md#REQ-DCP-003
 	 */
 	public function decide(array $input): array {
-		$facts = [
-			'documentType' => $this->text(value: ($input['documentType'] ?? null)),
-			'nationality' => strtoupper($this->text(value: ($input['nationality'] ?? null))),
-			'documentExpiry' => $this->text(value: ($input['documentExpiry'] ?? null)),
-			'endorsement' => $this->text(value: ($input['endorsement'] ?? null)),
-			'twvValidUntil' => $this->text(value: ($input['twvValidUntil'] ?? null)),
-			'method' => 'handmatig',
-		];
-
+		$facts = $this->statedFacts(input: $input);
 		$lines = $this->mrzLines(value: ($input['mrz'] ?? null));
 		if ($lines !== []) {
 			$facts['method'] = 'extractie';
@@ -101,16 +93,31 @@ class RightToWorkService implements RightToWorkServiceInterface {
 				return $this->answer(facts: $facts, result: self::RESULT_FAIL, code: 'controlecijfer-onjuist', reason: $zone['error']);
 			}
 
-			$facts['documentType'] = $zone['documentType'];
-			$facts['nationality'] = $zone['nationality'];
-			$facts['documentExpiry'] = $zone['documentExpiry'];
+			$facts = array_merge($facts, array_intersect_key($zone, array_flip(['documentType', 'nationality', 'documentExpiry'])));
 		}
 
 		$facts['nationality'] = $this->canonicalNationality(code: $facts['nationality']);
-		$start = $this->date(value: ($input['startDate'] ?? null)) ?? new DateTimeImmutable('today');
 
-		return $this->apply(facts: $facts, start: $start);
+		return $this->apply(facts: $facts, start: ($this->date(value: ($input['startDate'] ?? null)) ?? new DateTimeImmutable('today')));
 	}//end decide()
+
+	/**
+	 * The document facts as the check was posted, before a pasted zone overrides them.
+	 *
+	 * @param array<string, mixed> $input The posted check.
+	 *
+	 * @return array<string, string>
+	 */
+	private function statedFacts(array $input): array {
+		return [
+			'documentType' => $this->text(value: ($input['documentType'] ?? null)),
+			'nationality' => strtoupper($this->text(value: ($input['nationality'] ?? null))),
+			'documentExpiry' => $this->text(value: ($input['documentExpiry'] ?? null)),
+			'endorsement' => $this->text(value: ($input['endorsement'] ?? null)),
+			'twvValidUntil' => $this->text(value: ($input['twvValidUntil'] ?? null)),
+			'method' => 'handmatig',
+		];
+	}//end statedFacts()
 
 	/**
 	 * Apply steps 1 to 5 to the facts.
