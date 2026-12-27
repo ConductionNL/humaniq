@@ -174,17 +174,9 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 		$runId = $this->idOf($run);
 		$period = trim((string)($run['period'] ?? ''));
 
-		if ($this->isIdentified(run: $run, runId: $runId) === false) {
-			return $this->outcome($runId, 'failed', 'PayrollRun mist id/period/administrationId; kan niet worden verwerkt.');
-		}
-
-		$settled = $this->settledOrPending(run: $run, runId: $runId);
-		if ($settled !== null) {
-			return $settled;
-		}
-
-		if ($this->shillinqAvailable() === false) {
-			return $this->skipWithoutShillinq(runId: $runId, period: $period);
+		$early = $this->earlyOutcome(run: $run, runId: $runId, period: $period);
+		if ($early !== null) {
+			return $early;
 		}
 
 		$collected = $this->collectFor(run: $run, period: $period);
@@ -194,6 +186,28 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 
 		return $this->createLocked(run: $run, collected: $collected + ['runId' => $runId]);
 	}//end processRun()
+
+	/**
+	 * The outcome of a run that needs no collecting: unidentified, already settled or pending, or no shillinq.
+	 *
+	 * @param array<string, mixed> $run    The PayrollRun object.
+	 * @param string               $runId  Its id, as read.
+	 * @param string               $period Its trimmed period.
+	 *
+	 * @return array<string, mixed>|null The outcome, or null when the run goes on to collection.
+	 */
+	private function earlyOutcome(array $run, string $runId, string $period): ?array {
+		if ($this->isIdentified(run: $run, runId: $runId) === false) {
+			return $this->outcome($runId, 'failed', 'PayrollRun mist id/period/administrationId; kan niet worden verwerkt.');
+		}
+
+		$settled = $this->settledOrPending(run: $run, runId: $runId);
+		if ($settled === null && $this->shillinqAvailable() === false) {
+			return $this->skipWithoutShillinq(runId: $runId, period: $period);
+		}
+
+		return $settled;
+	}//end earlyOutcome()
 
 	/**
 	 * Whether a run carries the id, period and administration a batch needs.
@@ -489,8 +503,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 	 * @return array{lines: list<array<string, mixed>>, errors: list<string>, totalCents: int, anyPayslips: bool}
 	 */
 	private function payslipLines(string $period): array {
-		[$byId, $bySlug, $byNumber] = $this->employeeIndex();
-
+		$context = ['period' => $period, 'index' => $this->employeeIndex()];
 		$lines = [];
 		$errors = [];
 		$totalCents = 0;
@@ -498,13 +511,9 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 
 		foreach ($this->payslipsForPeriod($period) as $payslip) {
 			$anyPayslips = true;
-			[$line, $error] = $this->lineForPayslip(payslip: $payslip, context: ['period' => $period, 'index' => [$byId, $bySlug, $byNumber]]);
-			if ($error !== null) {
-				$errors[] = $error;
-				continue;
-			}
-
-			if ($line !== null) {
+			[$line, $error] = $this->lineForPayslip(payslip: $payslip, context: $context);
+			$errors = array_merge($errors, ($error === null ? [] : [$error]));
+			if ($error === null && $line !== null) {
 				$totalCents += (int)round($line['amount'] * 100);
 				$lines[] = $line;
 			}
