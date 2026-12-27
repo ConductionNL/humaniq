@@ -215,18 +215,26 @@ final class ObjectListenerRegistrations {
 	): void {
 		$subscription = '\\OCA\\OpenRegister\\Event\\ObjectEventSubscription';
 		if (class_exists($subscription) === true) {
-			$subscription::subscribe(
-				dispatcher: $dispatcher,
-				event: $event,
-				listener: $listener,
-				registers: $registers,
-				schemas: $schemas
-			);
+			$subscription::subscribe(dispatcher: $dispatcher, event: $event, listener: $listener, registers: $registers, schemas: $schemas);
 			return;
 		}
 
-		// Loud on purpose. This fallback is correct but UNFILTERED, and while it
-		// was silent it was indistinguishable from a working narrowing.
+		$this->registerUnfiltered(dispatcher: $dispatcher, event: $event, listener: $listener);
+	}//end registerFilteredObjectListener()
+
+	/**
+	 * Register a listener for every object write, and say so in the log.
+	 *
+	 * Loud on purpose. This fallback is correct but UNFILTERED, and while it
+	 * was silent it was indistinguishable from a working narrowing.
+	 *
+	 * @param IEventDispatcher $dispatcher The live event dispatcher.
+	 * @param string           $event      OpenRegister event class name.
+	 * @param string           $listener   Listener class name.
+	 *
+	 * @return void
+	 */
+	private function registerUnfiltered(IEventDispatcher $dispatcher, string $event, string $listener): void {
 		\OCP\Server::get(\Psr\Log\LoggerInterface::class)->warning(
 			'OpenRegister ObjectEventSubscription unavailable: ' . $listener
 			. ' fell back to an UNFILTERED registration for ' . $event
@@ -235,8 +243,23 @@ final class ObjectListenerRegistrations {
 		);
 
 		$dispatcher->addServiceListener($event, $listener);
+	}//end registerUnfiltered()
 
-	}//end registerFilteredObjectListener()
+	/**
+	 * Subscribe one listener, narrowed to the given schemas, to each of several events.
+	 *
+	 * @param IEventDispatcher   $dispatcher The live event dispatcher.
+	 * @param array<int,string>  $events     OpenRegister event class names.
+	 * @param string             $listener   Listener class name.
+	 * @param array<int,string>  $schemas    Schema slugs.
+	 *
+	 * @return void
+	 */
+	private function subscribeEvents(IEventDispatcher $dispatcher, array $events, string $listener, array $schemas): void {
+		foreach ($events as $event) {
+			$this->registerFilteredObjectListener(dispatcher: $dispatcher, event: $event, listener: $listener, registers: null, schemas: $schemas);
+		}
+	}//end subscribeEvents()
 
 	/**
 	 * Subscribe a pre-save listener to both object-creating and
@@ -278,15 +301,8 @@ final class ObjectListenerRegistrations {
 		// the delete guard included). A move out of the schema is asked like a
 		// delete; the event is named as a string, so an OpenRegister without
 		// moves never dispatches it.
-		foreach ([ObjectCreatingEvent::class, ObjectUpdatingEvent::class, ObjectDeletingEvent::class, 'OCA\\OpenRegister\\Event\\ObjectLeavingEvent'] as $event) {
-			$this->registerFilteredObjectListener(
-				dispatcher: $dispatcher,
-				event: $event,
-				listener: TimeEntryStampListener::class,
-				registers: null,
-				schemas: [TimeEntryStampListener::TIMEENTRY_SLUG]
-			);
-		}
+		$moves = 'OCA\\OpenRegister\\Event\\ObjectLeavingEvent';
+		$this->subscribeEvents($dispatcher, [ObjectCreatingEvent::class, ObjectUpdatingEvent::class, ObjectDeletingEvent::class, $moves], TimeEntryStampListener::class, [TimeEntryStampListener::TIMEENTRY_SLUG]);
 
 		// matrix-rows-without-a-requirement REQ-TEC-009: a billable booking takes
 		// its project's rate. Registered after the stamp listener above, whose
@@ -307,15 +323,7 @@ final class ObjectListenerRegistrations {
 		// the parent Timesheet on every TimeEntry create/update/delete (both
 		// parents on a reparent). Reacts only to timeentry events and writes
 		// only Timesheet objects — no cycle.
-		foreach ([ObjectCreatedEvent::class, ObjectUpdatedEvent::class, ObjectDeletedEvent::class] as $event) {
-			$this->registerFilteredObjectListener(
-				dispatcher: $dispatcher,
-				event: $event,
-				listener: TimesheetAggregateListener::class,
-				registers: null,
-				schemas: [TimesheetAggregateListener::TIMEENTRY_SLUG]
-			);
-		}
+		$this->subscribeEvents($dispatcher, [ObjectCreatedEvent::class, ObjectUpdatedEvent::class, ObjectDeletedEvent::class], TimesheetAggregateListener::class, [TimesheetAggregateListener::TIMEENTRY_SLUG]);
 
 		// time-entry-approval-state D3: carry every Timesheet status edge
 		// (submit, approve, reject, reopen) down to its entries as
@@ -391,15 +399,7 @@ final class ObjectListenerRegistrations {
 	 * @spec openspec/specs/leave-management/spec.md#REQ-LEAVE-POST-001
 	 */
 	private function registerLeaveListeners(IEventDispatcher $dispatcher): void {
-		foreach ([ObjectCreatedEvent::class, ObjectUpdatedEvent::class] as $event) {
-			$this->registerFilteredObjectListener(
-				dispatcher: $dispatcher,
-				event: $event,
-				listener: LeaveApprovalListener::class,
-				registers: null,
-				schemas: [LeaveApprovalListener::LEAVEREQUEST_SLUG]
-			);
-		}
+		$this->subscribeEvents($dispatcher, [ObjectCreatedEvent::class, ObjectUpdatedEvent::class], LeaveApprovalListener::class, [LeaveApprovalListener::LEAVEREQUEST_SLUG]);
 
 	}//end registerLeaveListeners()
 
@@ -416,15 +416,7 @@ final class ObjectListenerRegistrations {
 	 * @spec openspec/specs/absence-deadlines-and-signals/spec.md#REQ-ADS-003
 	 */
 	private function registerAbsenceListeners(IEventDispatcher $dispatcher): void {
-		foreach ([ObjectCreatedEvent::class, ObjectUpdatedEvent::class] as $event) {
-			$this->registerFilteredObjectListener(
-				dispatcher: $dispatcher,
-				event: $event,
-				listener: FrequentAbsenceListener::class,
-				registers: null,
-				schemas: [FrequentAbsenceListener::SICKLEAVECASE_SLUG]
-			);
-		}
+		$this->subscribeEvents($dispatcher, [ObjectCreatedEvent::class, ObjectUpdatedEvent::class], FrequentAbsenceListener::class, [FrequentAbsenceListener::SICKLEAVECASE_SLUG]);
 
 	}//end registerAbsenceListeners()
 
@@ -456,15 +448,7 @@ final class ObjectListenerRegistrations {
 	 * @spec openspec/specs/training-and-lms-sync/spec.md#REQ-TRN-001
 	 */
 	private function registerTrainingListeners(IEventDispatcher $dispatcher): void {
-		foreach ([ObjectCreatingEvent::class, ObjectUpdatingEvent::class, ObjectCreatedEvent::class, ObjectUpdatedEvent::class] as $event) {
-			$this->registerFilteredObjectListener(
-				dispatcher: $dispatcher,
-				event: $event,
-				listener: TrainingRecordListener::class,
-				registers: null,
-				schemas: [TrainingRecordListener::TRAINING_SLUG]
-			);
-		}
+		$this->subscribeEvents($dispatcher, [ObjectCreatingEvent::class, ObjectUpdatingEvent::class, ObjectCreatedEvent::class, ObjectUpdatedEvent::class], TrainingRecordListener::class, [TrainingRecordListener::TRAINING_SLUG]);
 
 		// D4: a credential learniq issues comes back as a training record.
 		// Scoped to learniq's register, so humaniq never hears another app's
@@ -491,15 +475,7 @@ final class ObjectListenerRegistrations {
 	 * @spec openspec/specs/dossier-completeness/spec.md#REQ-DCP-003
 	 */
 	private function registerDossierListeners(IEventDispatcher $dispatcher): void {
-		foreach ([ObjectCreatingEvent::class, ObjectUpdatingEvent::class, ObjectCreatedEvent::class, ObjectUpdatedEvent::class] as $event) {
-			$this->registerFilteredObjectListener(
-				dispatcher: $dispatcher,
-				event: $event,
-				listener: RightToWorkCheckListener::class,
-				registers: null,
-				schemas: [RightToWorkCheckListener::CHECK_SLUG]
-			);
-		}
+		$this->subscribeEvents($dispatcher, [ObjectCreatingEvent::class, ObjectUpdatingEvent::class, ObjectCreatedEvent::class, ObjectUpdatedEvent::class], RightToWorkCheckListener::class, [RightToWorkCheckListener::CHECK_SLUG]);
 
 	}//end registerDossierListeners()
 
@@ -516,15 +492,7 @@ final class ObjectListenerRegistrations {
 	 * @spec openspec/specs/secondment-and-side-activities/spec.md#REQ-SEC-003
 	 */
 	private function registerSideActivityListeners(IEventDispatcher $dispatcher): void {
-		foreach ([ObjectCreatingEvent::class, ObjectCreatedEvent::class, ObjectUpdatedEvent::class, ObjectDeletedEvent::class] as $event) {
-			$this->registerFilteredObjectListener(
-				dispatcher: $dispatcher,
-				event: $event,
-				listener: SideActivityListener::class,
-				registers: null,
-				schemas: [SideActivityRegisterInterface::ACTIVITY_SLUG]
-			);
-		}
+		$this->subscribeEvents($dispatcher, [ObjectCreatingEvent::class, ObjectCreatedEvent::class, ObjectUpdatedEvent::class, ObjectDeletedEvent::class], SideActivityListener::class, [SideActivityRegisterInterface::ACTIVITY_SLUG]);
 
 		$this->registerFilteredObjectListener(
 			dispatcher: $dispatcher,
@@ -564,15 +532,7 @@ final class ObjectListenerRegistrations {
 	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-001
 	 */
 	private function registerExitInterviewListeners(IEventDispatcher $dispatcher): void {
-		foreach ([ObjectCreatingEvent::class, ObjectCreatedEvent::class] as $event) {
-			$this->registerFilteredObjectListener(
-				dispatcher: $dispatcher,
-				event: $event,
-				listener: ExitInterviewListener::class,
-				registers: null,
-				schemas: [ExitInterviewListener::SLUG]
-			);
-		}
+		$this->subscribeEvents($dispatcher, [ObjectCreatingEvent::class, ObjectCreatedEvent::class], ExitInterviewListener::class, [ExitInterviewListener::SLUG]);
 
 	}//end registerExitInterviewListeners()
 
@@ -591,15 +551,7 @@ final class ObjectListenerRegistrations {
 	private function registerCandidateAssessmentListeners(IEventDispatcher $dispatcher): void {
 		$this->subscribeBeforeSave(dispatcher: $dispatcher, on: ['listener' => CandidateEvaluationStampListener::class, 'schemas' => [CandidateEvaluationStampListener::SLUG]]);
 
-		foreach ([ObjectCreatingEvent::class, ObjectCreatedEvent::class] as $event) {
-			$this->registerFilteredObjectListener(
-				dispatcher: $dispatcher,
-				event: $event,
-				listener: ReferralListener::class,
-				registers: null,
-				schemas: [ReferralListener::SLUG]
-			);
-		}
+		$this->subscribeEvents($dispatcher, [ObjectCreatingEvent::class, ObjectCreatedEvent::class], ReferralListener::class, [ReferralListener::SLUG]);
 
 		$this->registerFilteredObjectListener(
 			dispatcher: $dispatcher,
@@ -717,15 +669,7 @@ final class ObjectListenerRegistrations {
 	 * @spec openspec/specs/multi-administratie/spec.md#requirement-a-created-record-lands-in-the-active-administratie-req-multi-021
 	 */
 	private function registerAdministrationAccessGuard(IEventDispatcher $dispatcher): void {
-		foreach ([ObjectCreatingEvent::class, ObjectUpdatingEvent::class, ObjectDeletingEvent::class] as $event) {
-			$this->registerFilteredObjectListener(
-				dispatcher: $dispatcher,
-				event: $event,
-				listener: AdministrationAccessWriteGuard::class,
-				registers: null,
-				schemas: [AdministrationAccessWriteGuard::SLUG]
-			);
-		}
+		$this->subscribeEvents($dispatcher, [ObjectCreatingEvent::class, ObjectUpdatingEvent::class, ObjectDeletingEvent::class], AdministrationAccessWriteGuard::class, [AdministrationAccessWriteGuard::SLUG]);
 
 		// REQ-MULTI-021: a record created without an administrationId lands in
 		// the creating user's active administratie. The listener checks the
@@ -791,15 +735,7 @@ final class ObjectListenerRegistrations {
 	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-002
 	 */
 	private function registerChangeRequestListeners(IEventDispatcher $dispatcher): void {
-		foreach ([ObjectCreatingEvent::class, ObjectUpdatingEvent::class, ObjectCreatedEvent::class, ObjectUpdatedEvent::class] as $event) {
-			$this->registerFilteredObjectListener(
-				dispatcher: $dispatcher,
-				event: $event,
-				listener: ChangeRequestListener::class,
-				registers: null,
-				schemas: [ChangeRequestListener::REQUEST_SLUG]
-			);
-		}
+		$this->subscribeEvents($dispatcher, [ObjectCreatingEvent::class, ObjectUpdatingEvent::class, ObjectCreatedEvent::class, ObjectUpdatedEvent::class], ChangeRequestListener::class, [ChangeRequestListener::REQUEST_SLUG]);
 
 		$this->registerFilteredObjectListener(
 			dispatcher: $dispatcher,
