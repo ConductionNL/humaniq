@@ -214,6 +214,37 @@ function lastCommitTime(rel) {
 	}
 }
 
+/**
+ * The files under src/ committed after the bundle was built, newest first.
+ *
+ * @param {Date} builtAt When the bundle was built.
+ * @return {Array<{file: string, committedAt: Date}>} Each file once, with its last commit time.
+ */
+function filesCommittedAfter(builtAt) {
+	let out;
+	try {
+		out = execFileSync(
+			"git",
+			["-C", REPO_ROOT, "log", `--since=${builtAt.toISOString()}`, "--name-only", "--format=@%cI", "--", "src"],
+			{ encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+		);
+	} catch {
+		return [];
+	}
+
+	const files = new Map();
+	let committedAt = null;
+	for (const line of out.split("\n")) {
+		if (line.startsWith("@")) {
+			committedAt = new Date(line.slice(1));
+		} else if (line !== "" && committedAt > builtAt && !files.has(line)) {
+			// git log lists newest first, so the first sighting is the last commit.
+			files.set(line, committedAt);
+		}
+	}
+	return [...files].map(([file, at]) => ({ file, committedAt: at }));
+}
+
 if (!fs.existsSync(BUNDLE)) {
 	console.error(
 		"[check-bundle-freshness] FAIL — js/humaniq-main.js does not exist. Run `npm run build`.",
@@ -271,6 +302,9 @@ if (builtAt < srcCommittedAt) {
 	console.error(
 		"  This is the exact shape of the 2026-08-19 incident: source correct, app broken.",
 	);
+	for (const { file, committedAt } of filesCommittedAfter(builtAt)) {
+		console.error(`  newer than the bundle: ${file} (${committedAt.toISOString()})`);
+	}
 	process.exit(1);
 }
 
