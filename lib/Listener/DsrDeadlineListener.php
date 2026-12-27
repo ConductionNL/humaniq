@@ -28,7 +28,6 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Listener;
 
 use OCA\Humaniq\Service\OrgLookupInterface;
-use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
@@ -87,9 +86,9 @@ class DsrDeadlineListener implements IEventListener {
 	 *
 	 * @param Event $event The OpenRegister event.
 	 *
-	 * @return ObjectEntity|null
+	 * @return object|null The ObjectEntity being saved.
 	 */
-	private static function savedObject(Event $event): ?ObjectEntity {
+	private static function savedObject(Event $event): ?object {
 		if ($event instanceof ObjectCreatingEvent) {
 			return $event->getObject();
 		}
