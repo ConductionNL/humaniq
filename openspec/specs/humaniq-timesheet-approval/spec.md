@@ -60,6 +60,8 @@ when the acting user or the claiming employee cannot be identified, the transiti
 - THEN the guard MUST allow the transition
 - AND the timesheet MUST move to state `approved` with `approvedBy` = B and `approvedAt` set
 
+@e2e exclude partly covered by tests/Unit/Lifecycle/NoSelfApprovalGuardTest.php::testAllowsAnotherUserToApprove (phpunit): the guard allows a different user to approve; that the timesheet then holds `approvedBy` and `approvedAt` is written by OpenRegister's transition and is not asserted here
+
 #### Scenario: An employee cannot approve their own timesheet
 
 - GIVEN a `Timesheet` in state `submitted` whose `employeeId` is employee A

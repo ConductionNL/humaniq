@@ -246,6 +246,8 @@ without them SHALL remain valid.
 - **WHEN** `TimeEntry` is filtered on that `domainObjectType` and `domainObjectRef`
 - **THEN** both entries are returned and the filter runs on the index
 
+@e2e exclude partly covered by tests/Unit/Service/ObjectWeekHoursTest.php::testTheWeekIsSummedPerPersonMostHoursFirst (phpunit): the week service reads `TimeEntry` filtered on exactly `domainObjectType` and `domainObjectRef`, as the caller, and sums what comes back; the register declares no index on the pair, so that the filter runs on the index is not asserted
+
 #### Scenario: A wrongly cased type is refused
 
 - **GIVEN** a write with `domainObjectType = Dossiq:Case`
