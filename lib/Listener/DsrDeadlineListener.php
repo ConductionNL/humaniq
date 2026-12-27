@@ -66,11 +66,25 @@ class DsrDeadlineListener implements IEventListener {
 	 */
 	#[Override]
 	public function handle(Event $event): void {
-		$entity = self::savedObject(event: $event);
-		if ($entity === null) {
+		if ($event instanceof ObjectCreatingEvent) {
+			$this->stamp(event: $event, entity: $event->getObject());
 			return;
 		}
 
+		if ($event instanceof ObjectUpdatingEvent) {
+			$this->stamp(event: $event, entity: $event->getNewObject());
+		}
+	}//end handle()
+
+	/**
+	 * Set the deadline on a DsrRequest that is about to be saved.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event  The pre-save event.
+	 * @param object                                  $entity The ObjectEntity being saved.
+	 *
+	 * @return void
+	 */
+	private function stamp(ObjectCreatingEvent|ObjectUpdatingEvent $event, object $entity): void {
 		if (strtolower($this->gateway->resolveSchemaSlug((string)$entity->getSchema())) !== self::SLUG) {
 			return;
 		}
@@ -79,26 +93,7 @@ class DsrDeadlineListener implements IEventListener {
 		if ($deadline !== null) {
 			$event->setModifiedData(['deadlineDate' => $deadline]);
 		}
-	}//end handle()
-
-	/**
-	 * The object a creating or updating event is about to save, or null for any other event.
-	 *
-	 * @param Event $event The OpenRegister event.
-	 *
-	 * @return object|null The ObjectEntity being saved.
-	 */
-	private static function savedObject(Event $event): ?object {
-		if ($event instanceof ObjectCreatingEvent) {
-			return $event->getObject();
-		}
-
-		if ($event instanceof ObjectUpdatingEvent) {
-			return $event->getNewObject();
-		}
-
-		return null;
-	}//end savedObject()
+	}//end stamp()
 
 	/**
 	 * One calendar month after the received date; the last day of the next month when it is shorter.
