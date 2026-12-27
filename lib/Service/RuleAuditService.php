@@ -1429,20 +1429,29 @@ class RuleAuditService implements RuleAuditServiceInterface {
 		$contractsByEmployeeId = [];
 		foreach ($this->loadAll('EmploymentContract') as $contract) {
 			$employeeId = (string)($contract['employeeId'] ?? '');
-			if ($employeeId === '') {
-				continue;
+			if ($employeeId !== '') {
+				$contractsByEmployeeId[$employeeId][] = self::contractSignal(contract: $contract);
 			}
-
-			$contractsByEmployeeId[$employeeId][] = [
-				'id' => (string)($contract['id'] ?? $contract['@self']['id'] ?? ''),
-				'type' => (string)($contract['type'] ?? ''),
-				'startDate' => (string)($contract['startDate'] ?? ''),
-				'endDate' => (string)($contract['endDate'] ?? ''),
-			];
 		}
 
 		return ['contractsByEmployeeId' => $contractsByEmployeeId];
 	}//end buildSignalsContext()
+
+	/**
+	 * The fields of a contract the signal predicates read, as strings.
+	 *
+	 * @param array<string, mixed> $contract The EmploymentContract.
+	 *
+	 * @return array{id: string, type: string, startDate: string, endDate: string}
+	 */
+	private static function contractSignal(array $contract): array {
+		return [
+			'id' => self::objectId($contract),
+			'type' => (string)($contract['type'] ?? ''),
+			'startDate' => (string)($contract['startDate'] ?? ''),
+			'endDate' => (string)($contract['endDate'] ?? ''),
+		];
+	}//end contractSignal()
 
 	/**
 	 * Load all objects of a schema (capped), as plain arrays.
