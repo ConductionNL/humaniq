@@ -229,6 +229,7 @@ Rows: `plt-template-store` (humaniq matrix). Board: `humaniq/HuSetUp`, step Sjab
 - **THEN** both sets are installed and the closing step names them
 
 #### Scenario: A skipped step stays closed
+@e2e exclude covered by tests/Unit/Service/Setup/SetupTemplatesTest.php::testSkippingIsRecordedAsAnAnswer (phpunit): the skip is stored as the step's answer, so the status reads it as done; no screen of its own
 - **GIVEN** an administrator who skipped the Sjablonen step
 - **WHEN** the wizard reads the setup status again
 - **THEN** the step reads done and the wizard does not reopen over the app
