@@ -46,6 +46,8 @@ fields per the process-field requirement below — never hand-entered data.
 - WHEN the `approve` transition is attempted (which requires state `submitted`)
 - THEN the lifecycle MUST refuse the transition and leave the state unchanged
 
+@e2e exclude A lifecycle declaration in the register; OpenRegister's lifecycle refuses an edge the declaration does not allow. `TimesheetApprovalDeclarationTest::testApproveIsOnlyReachableFromSubmitted` (phpunit) asserts `approve` and `reject` start only from `submitted`, so `approve` on a draft has no edge.
+
 
 ### Requirement: Separation of duties on approval
 
