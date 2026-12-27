@@ -62,6 +62,8 @@ class RemoveDefaultLanguageKey implements IRepairStep {
 	 * The step's name in the repair output.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/installation-default-language/specs/first-time-setup/spec.md#scenario-an-install-that-answered-the-old-taal-step
 	 */
 	#[Override]
 	public function getName(): string {
@@ -74,6 +76,8 @@ class RemoveDefaultLanguageKey implements IRepairStep {
 	 * @param IOutput $output The repair output.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/installation-default-language/specs/first-time-setup/spec.md#scenario-an-install-that-answered-the-old-taal-step
 	 */
 	#[Override]
 	public function run(IOutput $output): void {

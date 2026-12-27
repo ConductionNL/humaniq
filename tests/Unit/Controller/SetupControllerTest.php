@@ -555,7 +555,7 @@ class SetupControllerTest extends TestCase {
 	 * the example data first (hydra ADR-111 rule 4), then the board's steps
 	 * in the board's order; none is required, so the wizard never gates.
 	 *
-	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-humaniq-shall-declare-a-six-step-setup-wizard-that-never-gates-the-app-req-fts-001
+	 * @spec openspec/specs/first-time-setup/spec.md#requirement-humaniq-shall-declare-a-six-step-setup-wizard-that-never-gates-the-app-req-fts-001
 	 *
 	 * @return void
 	 */
