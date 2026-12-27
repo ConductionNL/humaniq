@@ -24,6 +24,7 @@ Rows: `dm-mutation-lineage` (humaniq matrix), changelog https://loket.nl/roadmap
   correction
 
 #### Scenario: Recalculation replaces lines
+@e2e exclude covered by tests/Unit/Service/PayslipLineageServiceTest.php::testARecalculationWithoutTheAssignmentLeavesNoBijtellingLine (phpunit): a server-side calculation and guard with no screen of its own
 - **GIVEN** a draft run whose payslip has a bijtelling line
 - **WHEN** the vehicle assignment is ended and the run is recalculated
 - **THEN** the payslip has no bijtelling line any more
@@ -38,12 +39,14 @@ record and SHALL leave the audit entry empty.
 Rows: `dm-mutation-lineage` (humaniq matrix), changelog https://loket.nl/roadmap/.
 
 #### Scenario: A raise explains the salary
+@e2e exclude covered by tests/Unit/Service/PayslipLineageServiceTest.php::testASalarySetByAnAppliedRaiseNamesTheRaise (phpunit): a server-side calculation and guard with no screen of its own
 - **GIVEN** a raise from 3800.00 to 3876.00 applied on 1 July 2026
 - **WHEN** the 2026-07 run is calculated
 - **THEN** the salary line of 3876.00 links to that raise
 
 
 #### Scenario: A direct edit explains the salary
+@e2e exclude covered by tests/Unit/Service/PayslipLineageServiceTest.php::testASalarySetByADirectEditNamesTheAuditEntry (phpunit): a server-side calculation and guard with no screen of its own
 - **GIVEN** an administration whose `salaris` rule names no approver, and an HR adviser who
   edited an employee's salary directly on 3 July 2026
 - **WHEN** the 2026-07 run is calculated
@@ -67,6 +70,7 @@ Rows: `dm-mutation-lineage` (humaniq matrix), changelog https://loket.nl/roadmap
 - **THEN** that employee's line lists the salary line with the raise as its cause
 
 #### Scenario: A correction must name a line of its own payslip
+@e2e exclude covered by tests/Unit/Listener/PayrollAdjustmentLineGuardTest.php::testALineOfAnotherPayslipIsRefused (phpunit): a server-side calculation and guard with no screen of its own
 - **GIVEN** a retro correction on the 2026-05 payslip of one employee
 - **WHEN** an HR adviser sets it to correct a line of another employee's payslip
 - **THEN** the save is refused
