@@ -107,6 +107,7 @@ humaniq's documentation SHALL recommend, as the default starting grant for a new
 - **GIVEN** `src/manifest.json` before this change
 - **WHEN** it is searched for "Integraties"
 - **THEN** no match exists — confirming this change is the first to occupy the reserved slot
+- @e2e exclude a precondition of the change that introduced the slot, true only of the manifest before it; nothing to run against today's app. The slot's current content is the next scenario, IntegrationAccounts is reachable after this change
 
 #### Scenario: IntegrationAccounts is reachable after this change
 - **GIVEN** the manifest after this change

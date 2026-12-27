@@ -158,6 +158,7 @@ _(Revised hrmq#99, consume-not-rebuild correction: the original design computed 
 - **THEN** that Payslip's data is unchanged, the guarded service's `erase()` reports it in `held` (never in `erased`), and it appears in the outcome's `retained` list with its hold reason
 
 #### Scenario: A generated PDF of a legal-hold-protected Payslip is also refused (hrmq#99 hole #1)
+@e2e exclude a legal hold and a guarded erase have no screen of their own; covered by tests/Unit/Service/HrDocumentServiceTest.php::testGenerateLoonstrookInheritsLegalHoldWhenSourcePayslipIsRetained (phpunit: the loonstrook GeneratedDocument of a held Payslip gets the hold), tests/Unit/Service/PayrollRetentionGuardServiceTest.php::testInheritLegalHoldPlacesHoldOnDerivedObject (phpunit: the hold is placed on the derived object) and tests/Unit/Service/AvgDsrServiceTest.php::testHeldObjectIsReportedRetainedNeverErased (phpunit: what the guarded erase holds is reported retained, never erased)
 - **GIVEN** a loonstrook `GeneratedDocument` whose source `Payslip` is under an active legal hold, generated after `HrDocumentService`'s hole-#1 inheritance ran (`PayrollRetentionGuardService::inheritLegalHold()`)
 - **WHEN** the same guarded erase runs for that employee
 - **THEN** the `GeneratedDocument` is ALSO reported in `held`, not `erased` — the PDF record does not evade the guard the underlying Payslip carries

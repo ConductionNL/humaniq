@@ -263,6 +263,8 @@ page SHALL NOT ask a worker to type them.
 
 #### Scenario: Hours booked from a case carry the case
 
+@e2e exclude no e2e drives the booking dialog on a case yet; covered by tests/js/hoursBooking.golden.test.mjs 'recordHours, ok' (node --test: CnHoursWidget books with domainObjectType dossiq:case and the case's id, then reloads the week so the leaf's total follows) and tests/Unit/Service/TimeEntryRequestServiceTest.php::testABookingIsSavedForTheUsersEmployee (phpunit: the pair is stored on the entry)
+
 - **GIVEN** the `humaniq-hours` leaf opens the booking dialog on a case
 - **WHEN** the worker saves two hours
 - **THEN** the entry carries the case's `domainObjectType` and `domainObjectRef` and the leaf's total rises by two
