@@ -168,25 +168,53 @@ class RuleAuditService implements RuleAuditServiceInterface {
 		$rows = [];
 		foreach (RuleEngine::supportedTypes() as $type) {
 			$tally->startType($type);
-			foreach ($this->loadAll($type) as $object) {
-				$violations = RuleEngine::evaluate($type, $object, $context);
-				$tally->record($type, $violations);
-				$objectId = (string)($object['id'] ?? $object['@self']['id'] ?? '');
-				foreach ($violations as $violation) {
-					$rows[] = [
-						'schema' => $type,
-						'objectId' => $objectId,
-						'ruleId' => $violation->ruleId,
-						'severity' => $violation->severity,
-						'source' => $violation->source,
-						'statement' => $violation->statement,
-					];
-				}
-			}
+			$rows = array_merge($rows, $this->typeFindings(type: $type, context: $context, tally: $tally));
 		}
 
 		return ['report' => $tally->report(), 'violations' => $rows];
 	}//end findings()
+
+	/**
+	 * Evaluate every object of one type, recording each outcome on the tally.
+	 *
+	 * @param string               $type    The schema name.
+	 * @param array<string, mixed> $context Evaluation context.
+	 * @param RuleAuditTally       $tally   The tally the audit report is built from.
+	 *
+	 * @return list<array{schema: string, objectId: string, ruleId: string, severity: string, source: string, statement: string}>
+	 */
+	private function typeFindings(string $type, array $context, RuleAuditTally $tally): array {
+		$rows = [];
+		foreach ($this->loadAll($type) as $object) {
+			$violations = RuleEngine::evaluate($type, $object, $context);
+			$tally->record($type, $violations);
+			foreach ($violations as $violation) {
+				$rows[] = self::findingRow(type: $type, objectId: self::objectId($object), violation: $violation);
+			}
+		}
+
+		return $rows;
+	}//end typeFindings()
+
+	/**
+	 * One violation as a row of the findings list.
+	 *
+	 * @param string $type      The schema name.
+	 * @param string $objectId  The object's id.
+	 * @param object $violation The violation (ruleId, severity, source, statement).
+	 *
+	 * @return array{schema: string, objectId: string, ruleId: string, severity: string, source: string, statement: string}
+	 */
+	private static function findingRow(string $type, string $objectId, object $violation): array {
+		return [
+			'schema' => $type,
+			'objectId' => $objectId,
+			'ruleId' => $violation->ruleId,
+			'severity' => $violation->severity,
+			'source' => $violation->source,
+			'statement' => $violation->statement,
+		];
+	}//end findingRow()
 
 	/**
 	 * Add the record-level sibling indexes the predicates read: related
@@ -566,13 +594,7 @@ class RuleAuditService implements RuleAuditServiceInterface {
 		foreach ($objectsByType as $type => $objects) {
 			foreach ($objects as $object) {
 				foreach (RuleEngine::evaluate($type, $object, $context) as $violation) {
-					$rows[] = [
-						'objectType' => $type,
-						'objectId' => self::objectId($object),
-						'ruleId' => $violation->ruleId,
-						'severity' => $violation->severity,
-						'statement' => $violation->statement,
-					];
+					$rows[] = self::violationRow(type: $type, objectId: self::objectId($object), violation: $violation);
 				}
 			}
 		}
@@ -580,6 +602,25 @@ class RuleAuditService implements RuleAuditServiceInterface {
 		return $rows;
 
 	}//end violationRows()
+
+	/**
+	 * One violation as a report row.
+	 *
+	 * @param string $type      The object type.
+	 * @param string $objectId  The object's id.
+	 * @param object $violation The violation (ruleId, severity, statement).
+	 *
+	 * @return array<string, string>
+	 */
+	private static function violationRow(string $type, string $objectId, object $violation): array {
+		return [
+			'objectType' => $type,
+			'objectId' => $objectId,
+			'ruleId' => $violation->ruleId,
+			'severity' => $violation->severity,
+			'statement' => $violation->statement,
+		];
+	}//end violationRow()
 
 	/**
 	 * A register row's id, from `id` or `@self.id`, or '' when it has none.
@@ -696,26 +737,45 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-004
 	 */
 	private function buildCaoContext(): array {
-		$employeesById = [];
-		foreach ($this->loadAll('Employee') as $employee) {
-			$id = (string)($employee['id'] ?? $employee['@self']['id'] ?? '');
-			if ($id === '') {
-				continue;
-			}
-
-			$employeesById[$id] = [
-				'id' => $id,
-				'grossMonthlySalary' => ($employee['grossMonthlySalary'] ?? null),
-			];
-		}
-
 		return [
 			'caosById' => CaoRegistry::availableCaos(),
-			'employeesById' => $employeesById,
+			'employeesById' => $this->employeesById(),
 			'caoByEmployeeId' => $this->caoByEmployeeId(),
 		];
 
 	}//end buildCaoContext()
+
+	/**
+	 * The employees with an id, by id, keeping only the fields the CAO predicates read.
+	 *
+	 * @return array<string, array{id: string, grossMonthlySalary: mixed}>
+	 */
+	private function employeesById(): array {
+		return $this->projectById(schema: 'Employee', fields: ['grossMonthlySalary' => null], withId: true);
+	}//end employeesById()
+
+	/**
+	 * The rows of a schema by id, each reduced to the named fields.
+	 *
+	 * @param string               $schema The schema name.
+	 * @param array<string, mixed> $fields The fields to keep, each with its default when the row lacks it.
+	 * @param bool                 $withId Whether each entry carries its own `id` first.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function projectById(string $schema, array $fields, bool $withId=false): array {
+		return array_map(
+			static function (array $row) use ($fields, $withId): array {
+				$entry = ($withId === true ? ['id' => self::objectId($row)] : []);
+				foreach ($fields as $field => $default) {
+					$entry[$field] = ($row[$field] ?? $default);
+				}
+
+				return $entry;
+			},
+			$this->indexById($schema)
+		);
+	}//end projectById()
 
 	/**
 	 * Each employee's active-contract CAO id (last-loaded contract wins).
@@ -751,21 +811,8 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-007
 	 */
 	private function buildCompContext(): array {
-		$salaryBandsById = [];
-		foreach ($this->loadAll('SalaryBand') as $band) {
-			$id = (string)($band['id'] ?? $band['@self']['id'] ?? '');
-			if ($id === '') {
-				continue;
-			}
-
-			$salaryBandsById[$id] = [
-				'minSalary' => ($band['minSalary'] ?? null),
-				'maxSalary' => ($band['maxSalary'] ?? null),
-			];
-		}
-
 		return [
-			'salaryBandsById' => $salaryBandsById,
+			'salaryBandsById' => $this->projectById(schema: 'SalaryBand', fields: ['minSalary' => null, 'maxSalary' => null]),
 		];
 
 	}//end buildCompContext()
@@ -781,22 +828,8 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 * @spec openspec/specs/functiehuis-hr21/spec.md#REQ-HR21-003
 	 */
 	private function buildHr21Context(): array {
-		$normfunctiesById = [];
-		foreach ($this->loadAll('Normfunctie') as $normfunctie) {
-			$id = (string)($normfunctie['id'] ?? $normfunctie['@self']['id'] ?? '');
-			if ($id === '') {
-				continue;
-			}
-
-			$normfunctiesById[$id] = [
-				'caoSchaal' => ($normfunctie['caoSchaal'] ?? null),
-				'caoSchaalVerified' => ($normfunctie['caoSchaalVerified'] ?? false),
-				'status' => ($normfunctie['status'] ?? null),
-			];
-		}
-
 		return [
-			'normfunctiesById' => $normfunctiesById,
+			'normfunctiesById' => $this->projectById(schema: 'Normfunctie', fields: ['caoSchaal' => null, 'caoSchaalVerified' => false, 'status' => null]),
 		];
 
 	}//end buildHr21Context()
@@ -1384,20 +1417,29 @@ class RuleAuditService implements RuleAuditServiceInterface {
 		$contractsByEmployeeId = [];
 		foreach ($this->loadAll('EmploymentContract') as $contract) {
 			$employeeId = (string)($contract['employeeId'] ?? '');
-			if ($employeeId === '') {
-				continue;
+			if ($employeeId !== '') {
+				$contractsByEmployeeId[$employeeId][] = self::contractSignal(contract: $contract);
 			}
-
-			$contractsByEmployeeId[$employeeId][] = [
-				'id' => (string)($contract['id'] ?? $contract['@self']['id'] ?? ''),
-				'type' => (string)($contract['type'] ?? ''),
-				'startDate' => (string)($contract['startDate'] ?? ''),
-				'endDate' => (string)($contract['endDate'] ?? ''),
-			];
 		}
 
 		return ['contractsByEmployeeId' => $contractsByEmployeeId];
 	}//end buildSignalsContext()
+
+	/**
+	 * The fields of a contract the signal predicates read, as strings.
+	 *
+	 * @param array<string, mixed> $contract The EmploymentContract.
+	 *
+	 * @return array{id: string, type: string, startDate: string, endDate: string}
+	 */
+	private static function contractSignal(array $contract): array {
+		return [
+			'id' => self::objectId($contract),
+			'type' => (string)($contract['type'] ?? ''),
+			'startDate' => (string)($contract['startDate'] ?? ''),
+			'endDate' => (string)($contract['endDate'] ?? ''),
+		];
+	}//end contractSignal()
 
 	/**
 	 * Load all objects of a schema (capped), as plain arrays.
@@ -1411,14 +1453,7 @@ class RuleAuditService implements RuleAuditServiceInterface {
 		// is not a schema this instance happens to lack; it is the whole audit
 		// being unreadable, and an empty list here would be summed into a
 		// report saying every rule passes.
-		$register = $this->registerSlug();
-		if ($register === null) {
-			$message = 'Het humaniq-register is niet gevonden op deze instance, dus er kan niets worden '
-				. 'geauditeerd. Voer de humaniq-reparatiestap uit of stel het register in bij de '
-				. 'humaniq-instellingen.';
-			$this->logger->error('RuleAuditService: ' . $message);
-			throw new RuntimeException($message);
-		}
+		$register = $this->requiredRegister();
 
 		try {
 			// Read past the per-field strip (compliance-roles-and-field-access
@@ -1437,6 +1472,26 @@ class RuleAuditService implements RuleAuditServiceInterface {
 
 		return $this->normaliseRows($rows);
 	}//end loadAll()
+
+	/**
+	 * The register slug, or a refusal that stops the whole audit.
+	 *
+	 * @return string
+	 *
+	 * @throws RuntimeException When this instance has no humaniq register.
+	 */
+	private function requiredRegister(): string {
+		$register = $this->registerSlug();
+		if ($register === null) {
+			$message = 'Het humaniq-register is niet gevonden op deze instance, dus er kan niets worden '
+				. 'geauditeerd. Voer de humaniq-reparatiestap uit of stel het register in bij de '
+				. 'humaniq-instellingen.';
+			$this->logger->error('RuleAuditService: ' . $message);
+			throw new RuntimeException($message);
+		}
+
+		return $register;
+	}//end requiredRegister()
 
 	/**
 	 * The slug this instance's humaniq register answers to, or null when absent.
