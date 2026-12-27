@@ -28,17 +28,17 @@ function flatten(items) {
 
 const entries = flatten(manifest.menu);
 
-// @e2e onboarding-wizard::menu-group-tuple-matches-the-coordination-pin
 test("no menu id appears twice, so a wizard group is never duplicated", () => {
 	const seen = new Map();
 	for (const entry of entries) {
 		seen.set(entry.id, (seen.get(entry.id) ?? 0) + 1);
 	}
-	const duplicates = [...seen].filter(([, count]) => count > 1).map(([id]) => id);
+	const duplicates = [...seen]
+		.filter(([, count]) => count > 1)
+		.map(([id]) => id);
 	assert.deepEqual(duplicates, []);
 });
 
-// @e2e offboarding-wizard::existing-menu-group-is-extended-not-duplicated
 test("Onboardings and Offboardings each appear once and open an existing page", () => {
 	for (const id of ["Onboardings", "Offboardings"]) {
 		const matches = entries.filter((entry) => entry.id === id);
@@ -49,7 +49,6 @@ test("Onboardings and Offboardings each appear once and open an existing page", 
 	}
 });
 
-// @e2e functiehuis-hr21::the-reference-page-carries-no-create-affordance
 test("the normfuncties page adds and edits but never deletes", () => {
 	const page = manifest.pages.find((p) => p.id === "Normfuncties");
 	assert.ok(page, "the Normfuncties page exists");

@@ -64,7 +64,7 @@ data SHALL assert or imply a claimed-complete function library.
 
 #### Scenario: The reference page carries no create affordance
 
-@e2e tests/js/menuAndReferencePages.test.mjs
+@e2e exclude covered by tests/js/menuAndReferencePages.test.mjs 'the normfuncties page adds and edits but never deletes' (node --test over the effective manifest); the page is not driven in a browser
 - **GIVEN** the `Normfuncties` index page
 - **WHEN** it is rendered
 - **THEN** HR can add and edit a function (`allowCreate: true`, `showAdd` and `showEditAction` on) but no delete action is offered, so a function is retired instead

@@ -157,7 +157,7 @@ New auto-discovered provider `lib/Standards/Checks/NlOffboardingChecks.php` (imp
 - **THEN** the page reflects status `afronding_gepland` and offers Eindafrekening gereedmelden
 
 #### Scenario: Existing menu group is extended, not duplicated
-@e2e tests/js/menuAndReferencePages.test.mjs
+@e2e exclude covered by tests/js/menuAndReferencePages.test.mjs 'Onboardings and Offboardings each appear once and open an existing page' (node --test over the effective menu); the page is not driven in a browser
 - **WHEN** the merged manifest menu is inspected
 - **THEN** the `Offboardings` entry appears exactly once, it opens an existing index page, and no menu id is declared twice
 

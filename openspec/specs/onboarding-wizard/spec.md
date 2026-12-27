@@ -142,7 +142,7 @@ New auto-discovered provider `lib/Standards/Checks/NlOnboardingChecks.php` (impl
 
 
 #### Scenario: Menu group tuple matches the coordination pin
-@e2e tests/js/menuAndReferencePages.test.mjs
+@e2e exclude covered by tests/js/menuAndReferencePages.test.mjs 'no menu id appears twice, so a wizard group is never duplicated' and 'Onboardings and Offboardings each appear once and open an existing page' (node --test over the effective menu); the page is not driven in a browser
 - **WHEN** the merged manifest menu is inspected
 - **THEN** the `Onboardings` entry appears exactly once, it opens an existing index page, and no menu id is declared twice
 
