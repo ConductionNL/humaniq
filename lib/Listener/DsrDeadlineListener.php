@@ -28,10 +28,12 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Listener;
 
 use OCA\Humaniq\Service\OrgLookupInterface;
+use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 
 /**
  * Sets DsrRequest.deadlineDate from its receivedDate before each save.
@@ -61,14 +63,12 @@ class DsrDeadlineListener implements IEventListener {
 	 *
 	 * @return void
 	 *
-	* @spec openspec/specs/avg-dsr/spec.md#requirement-a-dsrrequest-schema-shall-model-the-avg-data-subject-rights-request-lifecycle-req-dsr-001
+	 * @spec openspec/specs/avg-dsr/spec.md#requirement-a-dsrrequest-schema-shall-model-the-avg-data-subject-rights-request-lifecycle-req-dsr-001
 	 */
+	#[Override]
 	public function handle(Event $event): void {
-		if ($event instanceof ObjectCreatingEvent) {
-			$entity = $event->getObject();
-		} else if ($event instanceof ObjectUpdatingEvent) {
-			$entity = $event->getNewObject();
-		} else {
+		$entity = self::savedObject(event: $event);
+		if ($entity === null) {
 			return;
 		}
 
@@ -83,13 +83,32 @@ class DsrDeadlineListener implements IEventListener {
 	}//end handle()
 
 	/**
+	 * The object a creating or updating event is about to save, or null for any other event.
+	 *
+	 * @param Event $event The OpenRegister event.
+	 *
+	 * @return ObjectEntity|null
+	 */
+	private static function savedObject(Event $event): ?ObjectEntity {
+		if ($event instanceof ObjectCreatingEvent) {
+			return $event->getObject();
+		}
+
+		if ($event instanceof ObjectUpdatingEvent) {
+			return $event->getNewObject();
+		}
+
+		return null;
+	}//end savedObject()
+
+	/**
 	 * One calendar month after the received date; the last day of the next month when it is shorter.
 	 *
 	 * @param string $receivedDate The date the request came in, `Y-m-d` (a time part is ignored).
 	 *
 	 * @return string|null The deadline as `Y-m-d`, or null for a missing or malformed date.
 	 *
-	* @spec openspec/specs/avg-dsr/spec.md#requirement-a-dsrrequest-schema-shall-model-the-avg-data-subject-rights-request-lifecycle-req-dsr-001
+	 * @spec openspec/specs/avg-dsr/spec.md#requirement-a-dsrrequest-schema-shall-model-the-avg-data-subject-rights-request-lifecycle-req-dsr-001
 	 */
 	public static function deadlineFor(string $receivedDate): ?string {
 		if (preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $receivedDate, $parts) !== 1
