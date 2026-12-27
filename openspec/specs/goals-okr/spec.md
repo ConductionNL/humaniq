@@ -44,6 +44,7 @@ apart from its `status`. A closed (`afgesloten`) objective SHALL NOT be reopened
 new objective (the `ReviewCycle` no-resurrection precedent).
 
 #### Scenario: An objective walks concept to afgesloten and records a separate outcome
+@e2e exclude covered by tests/Unit/Settings/OkrDeclarationTest.php::testAnObjectiveClosesAndRecordsASeparateOutcome (phpunit): a register lifecycle declaration, asserted without a browser
 - **GIVEN** an `Objective` in status `concept`
 - **WHEN** `activeren` then `afsluiten` are applied
 - **THEN** the status is `afgesloten`, `afgesloten` has no outgoing transition, and the scored
@@ -131,12 +132,14 @@ child) with a `data` widget and a `related` widget resolving `objectiveId`; and 
 `filter: {cycleId: "@objectId"}`, `rowRoute: ObjectiveDetail`). `npm run check:manifest` MUST pass.
 
 #### Scenario: The personnel dossier anchors the objectives row
+@e2e exclude covered by tests/Unit/Settings/OkrDeclarationTest.php::testThePersonnelDossierAnchorsTheObjectivesRow (phpunit): the EmployeeDetail objectives list filters on the employee and opens ObjectiveDetail, and the only OKR menu entry is MijnDoelen; a manifest declaration, asserted without a browser
 - **GIVEN** an employee with an `Objective` whose `employeeId` is that employee
 - **WHEN** `EmployeeDetail` is opened
 - **THEN** the "Doelen & OKR's" object-list row lists that objective and its row navigates to
   `ObjectiveDetail`, and no new top-level menu entry has been added anywhere
 
 #### Scenario: The objective detail lists its key results and drives the lifecycle
+@e2e exclude covered by tests/Unit/Settings/OkrDeclarationTest.php::testObjectiveDetailListsKeyResultsAndDrivesTheLifecycle (phpunit): a manifest declaration, asserted without a browser
 - **GIVEN** an `Objective` in status `concept` with two `KeyResult`s referencing it
 - **WHEN** `ObjectiveDetail` is opened
 - **THEN** the "Key results" list shows both KeyResults with their current/target/progress and the
@@ -144,6 +147,7 @@ child) with a `data` widget and a `related` widget resolving `objectiveId`; and 
 
 
 #### Scenario: The review cycle lists its tied OKRs
+@e2e exclude covered by tests/Unit/Settings/OkrDeclarationTest.php::testTheReviewCycleListsItsTiedOkrs (phpunit): the ReviewCycleDetail objectives list filters on the cycle; a manifest declaration, asserted without a browser
 - **GIVEN** an `Objective` whose `cycleId` is an open `ReviewCycle`
 - **WHEN** `ReviewCycleDetail` for that cycle is opened
 - **THEN** the "OKR's in deze cyclus" list includes that objective
@@ -159,12 +163,14 @@ mijn-hr precedent — and `deepLinks` for `Objective` (`/apps/humaniq/objectives
 `src/icons.js` SHALL register `BullseyeArrow` and `TargetVariant`.
 
 #### Scenario: An employee sees only their own objectives on MijnDoelen
+@e2e exclude covered by tests/Unit/Settings/OkrDeclarationTest.php::testMijnDoelenListsOnlyTheCallersObjectives (phpunit): the @me filter is a manifest declaration, asserted without a browser
 - **GIVEN** two objectives whose `userId` values are different NC user ids
 - **WHEN** an employee opens `MijnDoelen`
 - **THEN** only the objective whose `userId` matches the `@me` token is listed
 
 
 #### Scenario: An objective is deep-linkable
+@e2e exclude covered by tests/Unit/Settings/OkrDeclarationTest.php::testAnObjectiveIsDeepLinkable (phpunit): the deep-link template and the ObjectiveDetail route are manifest declarations, asserted without a browser
 - **GIVEN** an `Objective` with a known uuid
 - **WHEN** its deep-link `/apps/humaniq/objectives/{uuid}` is followed
 - **THEN** `ObjectiveDetail` for that objective opens
@@ -181,6 +187,7 @@ MUST load (schemas import, seed `$ref`s resolve) and `npm run check:manifest` MU
 app-manifest-v2.
 
 #### Scenario: A clean install renders the seeded OKR set
+@e2e exclude covered by tests/Unit/Settings/OkrDeclarationTest.php::testACleanInstallSeedsARunnableOkrSet (phpunit): the seed holds one actief objective for the seeded employee with two to three key results whose progress matches their values; asserted from the seed without a browser
 - **GIVEN** a freshly seeded instance
 - **WHEN** the seeded employee's `EmployeeDetail` and then `ObjectiveDetail` are opened
 - **THEN** the "Doelen & OKR's" row shows the seeded `actief` objective and its "Key results" list
