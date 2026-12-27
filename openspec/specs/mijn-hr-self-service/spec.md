@@ -183,26 +183,16 @@ authored in their manifest fragments.
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0
 
-### Requirement: The Dashboard page SHALL surface self-service and approver KPIs from the built-in widget set (REQ-MHS-005)
+### Requirement: The Dashboard page SHALL carry steering indicators only; the personal counts live on the Mijn HR dashboard (REQ-MHS-005)
 
-The Dashboard page SHALL surface self-service and approver KPIs from the built-in widget set.
+The Dashboard page (route `/dashboard`) SHALL NOT carry stat tiles that count one person's own records or the depth of an approval queue. It carries steering indicators only: the three delta tiles (Absence rate, Billable ratio, Payroll cost), the trend charts, the open obligations table and the wage cost per department chart. The personal counts that this requirement used to list ("Mijn ingediende uren", "Mijn declaraties in behandeling", "Mijn verlofaanvragen", "Te beoordelen uren", "Te beoordelen declaraties" and the "Mijn recente uren" table) were removed by the change 2026-08-20-hrmq-dashboard-steering-indicators, and the caller-scoped counts are owned by the `MijnHr` page of the hrmq-personal-dashboard capability (REQ-PDB-001, REQ-PDB-002).
 
-New `type: dashboard` page `Dashboard` (route `/dashboard`) using `config.widgets` + `config.layout` with exactly this widget set (all from the schema's built-in widget enum — no custom widgets):
-1. `stat` "Mijn ingediende uren" — Timesheet count, `filter: { "userId": "@me", "status": "submitted" }`, route `MijnUren`.
-2. `stat` "Mijn declaraties in behandeling" — Expense count, `filter: { "userId": "@me", "status": "submitted" }`, route `MijnDeclaraties`.
-3. `stat` "Mijn verlofaanvragen" — LeaveRequest count, `filter: { "userId": "@me", "status": "submitted" }`, route `MijnVerlof`.
-4. `stat` "Te beoordelen uren" — Timesheet count, `filter: { "status": "submitted" }`, route `TimesheetApproval` (the approver surface per ADR-001 Rule 2).
-5. `stat` "Te beoordelen declaraties" — Expense count, `filter: { "status": "submitted" }`, route `ExpenseApproval`.
-6. `object-table` "Mijn recente uren" — `source` Timesheet, `filter: { "userId": "@me" }`, order `period` desc, limit 5, rows navigating to `TimesheetDetail`.
+#### Scenario: The Dashboard carries no personal or queue-depth tiles
 
-#### Scenario: My KPIs are user-scoped, approver KPIs are not
-- **GIVEN** the seeded register (Jansen/admin submitted timesheet + two other submitted/rejected timesheets without `userId`)
-- **WHEN** the `admin` user opens the Dashboard
-- **THEN** "Mijn ingediende uren" counts 1 while "Te beoordelen uren" counts every submitted timesheet
-
-#### Scenario: KPI deep-links land on the matching page
-- **WHEN** the user activates the "Te beoordelen declaraties" stat
-- **THEN** the router navigates to `ExpenseApproval`
+@e2e exclude covered by tests/Unit/Manifest/MijnHrSelfServiceDeclarationTest.php::testTheDashboardCarriesNoPersonalOrQueueDepthTiles (phpunit): asserted from the effective manifest, no browser needed
+- **GIVEN** the effective manifest
+- **WHEN** the widgets of the `Dashboard` page are read
+- **THEN** none is a `stat` tile, none filters on `@me`, and none carries one of the removed titles ("Mijn ingediende uren", "Te beoordelen declaraties" and the other queue-depth counts)
 
 ### Requirement: Seed data SHALL make the dev-instance `admin` login land on populated Mijn HR pages (REQ-MHS-006)
 
