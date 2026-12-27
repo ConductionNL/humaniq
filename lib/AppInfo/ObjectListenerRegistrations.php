@@ -162,6 +162,9 @@ final class ObjectListenerRegistrations {
 		$this->registerExitInterviewListeners($dispatcher);
 		$this->registerCandidateAssessmentListeners($dispatcher);
 
+		// avg-dsr REQ-DSR-001: the deadline is one calendar month after the request came in.
+		$this->subscribeBeforeSave(dispatcher: $dispatcher, on: ['listener' => DsrDeadlineListener::class, 'schemas' => [DsrDeadlineListener::SLUG]]);
+
 		// matrix-rows-without-a-requirement REQ-PRV-007: the reviewer's and the
 		// employee's sign-off on a performance review, stamped by the server.
 		$this->subscribeBeforeSave(dispatcher: $dispatcher, on: ['listener' => ReviewSignOffStampListener::class, 'schemas' => [ReviewSignOffStampListener::SLUG]]);
@@ -591,8 +594,6 @@ final class ObjectListenerRegistrations {
 	 */
 	private function registerCandidateAssessmentListeners(IEventDispatcher $dispatcher): void {
 		$this->subscribeBeforeSave(dispatcher: $dispatcher, on: ['listener' => CandidateEvaluationStampListener::class, 'schemas' => [CandidateEvaluationStampListener::SLUG]]);
-		// avg-dsr REQ-DSR-001: the deadline is one calendar month after the request came in.
-		$this->subscribeBeforeSave(dispatcher: $dispatcher, on: ['listener' => DsrDeadlineListener::class, 'schemas' => [DsrDeadlineListener::SLUG]]);
 
 		foreach ([ObjectCreatingEvent::class, ObjectCreatedEvent::class] as $event) {
 			$this->registerFilteredObjectListener(
