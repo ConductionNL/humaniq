@@ -12,6 +12,7 @@ canonical feature list, worded consistently, and SHALL NOT claim a capability th
 corresponding shipped code path.
 
 #### Scenario: Product page feature bullets match info.xml description
+@e2e exclude a comparison with the product page, which lives in conduction-website and not in this repository, so no assertion can read both sides here; the info.xml side is covered by tests/Unit/AppInfoTest.php::testTheDescriptionClaimsNoOtherAppsComplianceMarks (phpunit)
 - **WHEN** a reviewer compares the `<description>` in `humaniq/appinfo/info.xml` against the
   `FeatureList` items in `conduction-website/src/pages/apps/humaniq.mdx`
 - **THEN** both list the same three shipped feature areas — Timesheets with an approval workflow,
@@ -19,6 +20,7 @@ corresponding shipped code path.
   matching terminology.
 
 #### Scenario: Register-only schemas are not claimed as managed UI
+@e2e exclude stale: the manifest now ships index and detail pages for Employee, EmploymentContract, PayrollRun and Payslip, so the claim this scenario guards no longer holds and a test would assert the opposite; the scenario needs a spec update, not a test
 - **WHEN** the product page or info.xml describes the Employee / EmploymentContract / PayrollRun /
   Payslip / WageTaxFiling objects
 - **THEN** the copy describes them as OpenRegister data audited by the compliance rule engine, and
@@ -26,6 +28,7 @@ corresponding shipped code path.
   no page/route for any of those schemas (only `Timesheets`/`Expenses`).
 
 #### Scenario: Version is consistent across surfaces
+@e2e exclude the product page lives in conduction-website, so only info.xml can be read here; that side is covered by tests/Unit/AppInfoTest.php::testTheInfoXmlVersionIsAPreOneBeta (phpunit: one version, pre-1.0 and labelled beta; the 0.1.x line the scenario names has moved on to 0.3.x)
 - **WHEN** a reviewer compares the version shown on the product page against
   `humaniq/appinfo/info.xml`'s `<version>`
 - **THEN** the product page's `version` prop is derived from the same `0.1.x` line as
