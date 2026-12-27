@@ -108,8 +108,23 @@ final class ObjectListenerRegistrations {
 	public function register(IEventDispatcher $dispatcher): void {
 		$this->registerWorkAndAbsenceListeners(dispatcher: $dispatcher);
 		$this->registerCaseAndPayrollListeners(dispatcher: $dispatcher);
+		$this->registerDsrListeners(dispatcher: $dispatcher);
 
 	}//end register()
+
+	/**
+	 * Data-subject-rights requests: the deadline is one calendar month after the request came in.
+	 *
+	 * @param IEventDispatcher $dispatcher The live event dispatcher.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/avg-dsr/spec.md#requirement-a-dsrrequest-schema-shall-model-the-avg-data-subject-rights-request-lifecycle-req-dsr-001
+	 */
+	private function registerDsrListeners(IEventDispatcher $dispatcher): void {
+		$this->subscribeBeforeSave(dispatcher: $dispatcher, on: ['listener' => DsrDeadlineListener::class, 'schemas' => [DsrDeadlineListener::SLUG]]);
+
+	}//end registerDsrListeners()
 
 	/**
 	 * Timesheets, hours, leave, absence, travel, training, dossiers, side activities and relations cases.
@@ -161,9 +176,6 @@ final class ObjectListenerRegistrations {
 	private function registerCaseAndPayrollListeners(IEventDispatcher $dispatcher): void {
 		$this->registerExitInterviewListeners($dispatcher);
 		$this->registerCandidateAssessmentListeners($dispatcher);
-
-		// avg-dsr REQ-DSR-001: the deadline is one calendar month after the request came in.
-		$this->subscribeBeforeSave(dispatcher: $dispatcher, on: ['listener' => DsrDeadlineListener::class, 'schemas' => [DsrDeadlineListener::SLUG]]);
 
 		// matrix-rows-without-a-requirement REQ-PRV-007: the reviewer's and the
 		// employee's sign-off on a performance review, stamped by the server.
