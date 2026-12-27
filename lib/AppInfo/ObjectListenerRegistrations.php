@@ -52,7 +52,6 @@ use OCA\Humaniq\Listener\RightToWorkCheckListener;
 use OCA\Humaniq\Listener\ScenarioMutationListener;
 use OCA\Humaniq\Listener\ExitInterviewListener;
 use OCA\Humaniq\Listener\CandidateEvaluationStampListener;
-use OCA\Humaniq\Listener\DsrDeadlineListener;
 use OCA\Humaniq\Listener\ReferralListener;
 use OCA\Humaniq\Listener\ExpenseCategoryGuardListener;
 use OCA\Humaniq\Listener\ExpenseManagerStampListener;
@@ -108,23 +107,8 @@ final class ObjectListenerRegistrations {
 	public function register(IEventDispatcher $dispatcher): void {
 		$this->registerWorkAndAbsenceListeners(dispatcher: $dispatcher);
 		$this->registerCaseAndPayrollListeners(dispatcher: $dispatcher);
-		$this->registerDsrListeners(dispatcher: $dispatcher);
 
 	}//end register()
-
-	/**
-	 * Data-subject-rights requests: the deadline is one calendar month after the request came in.
-	 *
-	 * @param IEventDispatcher $dispatcher The live event dispatcher.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/avg-dsr/spec.md#requirement-a-dsrrequest-schema-shall-model-the-avg-data-subject-rights-request-lifecycle-req-dsr-001
-	 */
-	private function registerDsrListeners(IEventDispatcher $dispatcher): void {
-		$this->subscribeBeforeSave(dispatcher: $dispatcher, on: ['listener' => DsrDeadlineListener::class, 'schemas' => [DsrDeadlineListener::SLUG]]);
-
-	}//end registerDsrListeners()
 
 	/**
 	 * Timesheets, hours, leave, absence, travel, training, dossiers, side activities and relations cases.
