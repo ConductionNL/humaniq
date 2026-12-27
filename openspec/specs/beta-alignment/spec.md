@@ -18,18 +18,22 @@ corresponding shipped code path.
   Expense claims with an approval workflow, and the HR/payroll compliance rule engine — using
   matching terminology.
 
-#### Scenario: Register-only schemas are not claimed as managed UI
+#### Scenario: The manifest ships the pages the copy describes for the register schemas
+@e2e exclude covered by tests/js/specMatchesApp.test.mjs 'every named register schema has an index page and a detail page' (node): the manifest fragment `src/manifest.d/hr-objects.json` carries an index page and a detail page for Employee, EmploymentContract, PayrollRun and Payslip
 - **WHEN** the product page or info.xml describes the Employee / EmploymentContract / PayrollRun /
-  Payslip / WageTaxFiling objects
-- **THEN** the copy describes them as OpenRegister data audited by the compliance rule engine, and
-  does **not** imply a dedicated management UI exists for them, because `src/manifest.json` ships
-  no page/route for any of those schemas (only `Timesheets`/`Expenses`).
+  Payslip objects
+- **THEN** the copy may describe a list and a detail page for each, because `src/manifest.json`
+  plus its `src/manifest.d/` fragments ship an index page (`/employees`, `/contracts`,
+  `/payroll-runs`, `/payslips`) and a detail page for every one of them
+- **AND** the copy does not claim a capability beyond those pages, such as a payroll-run editor,
+  that has no shipped code path.
 
 #### Scenario: Version is consistent across surfaces
+@e2e exclude covered by tests/js/specMatchesApp.test.mjs 'info.xml is on the 0.3.x beta line' (node): info.xml's <version> is a 0.3.x beta
 - **WHEN** a reviewer compares the version shown on the product page against
   `humaniq/appinfo/info.xml`'s `<version>`
-- **THEN** the product page's `version` prop is derived from the same `0.1.x` line as
-  `info.xml`'s `<version>0.1.0</version>`, labelled "Beta".
+- **THEN** the product page's `version` prop is derived from the same `0.3.x` beta line as
+  `info.xml`'s `<version>` (`0.3.0-beta.2` at the time of writing), labelled "Beta".
 
 ### Requirement: Declared dependencies match actual code
 Any external app dependency the product page or docs assert SHALL be declared in
