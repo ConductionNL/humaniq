@@ -65,7 +65,7 @@ class OrgResolutionServiceTest extends TestCase {
 		$units = ['unit-1' => ['id' => 'unit-1', 'managerId' => 'emp-mgr', 'costCenter' => 'CC-100']];
 		$employees = ['emp-mgr' => ['id' => 'emp-mgr', 'nextcloudUserId' => 'admin']];
 
-		$managers = $this->service->resolveManagerUserIds('emp-1', $assignments, $units, $employees, '2026-08-21');
+		$managers = $this->service->resolveManagerUserIds('emp-1', '2026-08-21', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]);
 		$this->assertSame(['admin'], $managers);
 		$this->assertSame('admin', $this->service->uniqueOrNull($managers));
 
@@ -85,24 +85,24 @@ class OrgResolutionServiceTest extends TestCase {
 		$date = '2026-08-21';
 
 		// No assignments at all.
-		$this->assertSame([], $this->service->resolveManagerUserIds('emp-1', [], [], [], $date));
+		$this->assertSame([], $this->service->resolveManagerUserIds('emp-1', $date, ['assignments' => [], 'units' => [], 'employees' => []]));
 
 		// Dangling unit.
 		$assignments = ['emp-1' => [['orgUnitId' => 'unit-gone', 'endDate' => '']]];
-		$this->assertSame([], $this->service->resolveManagerUserIds('emp-1', $assignments, [], [], $date));
+		$this->assertSame([], $this->service->resolveManagerUserIds('emp-1', $date, ['assignments' => $assignments, 'units' => [], 'employees' => []]));
 
 		// Unmanaged unit.
 		$units = ['unit-1' => ['id' => 'unit-1', 'managerId' => '']];
 		$assignments = ['emp-1' => [['orgUnitId' => 'unit-1', 'endDate' => '']]];
-		$this->assertSame([], $this->service->resolveManagerUserIds('emp-1', $assignments, $units, [], $date));
+		$this->assertSame([], $this->service->resolveManagerUserIds('emp-1', $date, ['assignments' => $assignments, 'units' => $units, 'employees' => []]));
 
 		// Manager Employee unresolvable.
 		$units = ['unit-1' => ['id' => 'unit-1', 'managerId' => 'emp-mgr']];
-		$this->assertSame([], $this->service->resolveManagerUserIds('emp-1', $assignments, $units, [], $date));
+		$this->assertSame([], $this->service->resolveManagerUserIds('emp-1', $date, ['assignments' => $assignments, 'units' => $units, 'employees' => []]));
 
 		// Manager without a Nextcloud account.
 		$employees = ['emp-mgr' => ['id' => 'emp-mgr', 'nextcloudUserId' => '']];
-		$this->assertSame([], $this->service->resolveManagerUserIds('emp-1', $assignments, $units, $employees, $date));
+		$this->assertSame([], $this->service->resolveManagerUserIds('emp-1', $date, ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 
 		// Unit without a cost centre.
 		$this->assertSame([], $this->service->resolveCostCenters('emp-1', $assignments, $units, $date));
@@ -132,7 +132,7 @@ class OrgResolutionServiceTest extends TestCase {
 
 		$this->assertSame(
 			['new-manager'],
-			$this->service->resolveManagerUserIds('emp-1', $assignments, $units, $employees, '2026-08-21'),
+			$this->service->resolveManagerUserIds('emp-1', '2026-08-21', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]),
 			'An expired placement must not resolve a manager.'
 		);
 
@@ -140,7 +140,7 @@ class OrgResolutionServiceTest extends TestCase {
 		// (the new one has not started).
 		$this->assertSame(
 			['old-manager'],
-			$this->service->resolveManagerUserIds('emp-1', $assignments, $units, $employees, '2024-06-01'),
+			$this->service->resolveManagerUserIds('emp-1', '2024-06-01', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]),
 			'A placement that has not started yet must not resolve.'
 		);
 
@@ -172,7 +172,7 @@ class OrgResolutionServiceTest extends TestCase {
 			],
 		];
 
-		$managers = $this->service->resolveManagerUserIds('emp-1', $assignments, $units, $employees, '2026-08-21');
+		$managers = $this->service->resolveManagerUserIds('emp-1', '2026-08-21', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]);
 		$this->assertSame(['manager-a', 'manager-b'], $managers);
 		$this->assertNull($this->service->uniqueOrNull($managers), 'Two distinct managers must stamp NOTHING (never guessed).');
 		$this->assertNull($this->service->uniqueOrNull([]), 'An empty resolution must stamp nothing (fail-closed).');
@@ -185,7 +185,7 @@ class OrgResolutionServiceTest extends TestCase {
 				['orgUnitId' => 'unit-a', 'endDate' => ''],
 			],
 		];
-		$managers = $this->service->resolveManagerUserIds('emp-1', $assignments, $units, $employees, '2026-08-21');
+		$managers = $this->service->resolveManagerUserIds('emp-1', '2026-08-21', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]);
 		$this->assertSame('manager-a', $this->service->uniqueOrNull($managers));
 	}//end testMultiplePlacementsResolveAllButStampNothing()
 
@@ -220,7 +220,7 @@ class OrgResolutionServiceTest extends TestCase {
 		$employees = ['emp-mgr' => ['id' => 'emp-mgr', 'nextcloudUserId' => 'admin']];
 		foreach ([['startDate' => 'sinds kort'], ['startDate' => '2020-01-01', 'endDate' => 'tot nader order']] as $dates) {
 			$assignments = ['emp-1' => [['orgUnitId' => 'unit-1'] + $dates]];
-			$this->assertSame([], $this->service->resolveManagerUserIds('emp-1', $assignments, $units, $employees, '2026-08-21'));
+			$this->assertSame([], $this->service->resolveManagerUserIds('emp-1', '2026-08-21', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 			$this->assertSame([], $this->service->resolveCostCenters('emp-1', $assignments, $units, '2026-08-21'));
 		}
 	}//end testAPlacementWithAnUnreadableDateRoutesNoApproval()
@@ -261,29 +261,11 @@ class OrgResolutionServiceTest extends TestCase {
 		$unitsById = ['unit-1' => ['managerId' => 'employee-m', 'costCenter' => 'CC-1']];
 		$employeesById = ['employee-m' => ['nextcloudUserId' => 'manager1']];
 
-		$this->assertSame([], $this->service->resolveManagerUserIds(
-			employeeId: '',
-			assignmentsByEmployeeId: ['employee-x' => [['orgUnitId' => 'unit-1']]],
-			unitsById: $unitsById,
-			employeesById: $employeesById,
-			onDate: '2026-08-21'
-		), 'An empty employeeId resolves nothing.');
+		$this->assertSame([], $this->service->resolveManagerUserIds(employeeId: '', onDate: '2026-08-21', indexes: ['assignments' => ['employee-x' => [['orgUnitId' => 'unit-1']]], 'units' => $unitsById, 'employees' => $employeesById]), 'An empty employeeId resolves nothing.');
 
-		$this->assertSame([], $this->service->resolveManagerUserIds(
-			employeeId: 'employee-x',
-			assignmentsByEmployeeId: ['employee-x' => 'not-an-array'],
-			unitsById: $unitsById,
-			employeesById: $employeesById,
-			onDate: '2026-08-21'
-		), 'A non-array assignments entry resolves nothing.');
+		$this->assertSame([], $this->service->resolveManagerUserIds(employeeId: 'employee-x', onDate: '2026-08-21', indexes: ['assignments' => ['employee-x' => 'not-an-array'], 'units' => $unitsById, 'employees' => $employeesById]), 'A non-array assignments entry resolves nothing.');
 
-		$this->assertSame([], $this->service->resolveManagerUserIds(
-			employeeId: 'employee-x',
-			assignmentsByEmployeeId: ['employee-x' => [['orgUnitId' => '', 'endDate' => '']]],
-			unitsById: $unitsById,
-			employeesById: $employeesById,
-			onDate: '2026-08-21'
-		), 'A placement without an orgUnitId contributes no hop.');
+		$this->assertSame([], $this->service->resolveManagerUserIds(employeeId: 'employee-x', onDate: '2026-08-21', indexes: ['assignments' => ['employee-x' => [['orgUnitId' => '', 'endDate' => '']]], 'units' => $unitsById, 'employees' => $employeesById]), 'A placement without an orgUnitId contributes no hop.');
 	}//end testMalformedIndexShapesResolveNothing()
 
 	/**
@@ -325,7 +307,7 @@ class OrgResolutionServiceTest extends TestCase {
 		foreach ($indexes as $name => $index) {
 			foreach (['emp-1', ' emp-1 ', ''] as $employeeId) {
 				$got[$name . ':' . $employeeId] = [
-					$this->service->resolveManagerUserIds(employeeId: $employeeId, assignmentsByEmployeeId: $index, unitsById: $unitsById, employeesById: $employeesById, onDate: '2026-08-21'),
+					$this->service->resolveManagerUserIds(employeeId: $employeeId, onDate: '2026-08-21', indexes: ['assignments' => $index, 'units' => $unitsById, 'employees' => $employeesById]),
 					$this->service->resolveCostCenters(employeeId: $employeeId, assignmentsByEmployeeId: $index, unitsById: $unitsById, onDate: '2026-08-21'),
 				];
 			}
@@ -364,20 +346,20 @@ class OrgResolutionServiceTest extends TestCase {
 			'emp-pieter' => ['id' => 'emp-pieter', 'nextcloudUserId' => 'pieter'],
 		];
 
-		$this->assertSame(['pieter'], $this->service->resolveManagerUserIds('emp-sanne', $assignments, $units, $employees, '2026-11-02'));
+		$this->assertSame(['pieter'], $this->service->resolveManagerUserIds('emp-sanne', '2026-11-02', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 
 		// The same Employee record is self even without an account.
 		$employees['emp-sanne']['nextcloudUserId'] = '';
-		$this->assertSame(['pieter'], $this->service->resolveManagerUserIds('emp-sanne', $assignments, $units, $employees, '2026-11-02'));
+		$this->assertSame(['pieter'], $this->service->resolveManagerUserIds('emp-sanne', '2026-11-02', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 		$employees['emp-sanne']['nextcloudUserId'] = 'sanne';
 
 		// A team member of Consultancy still gets Sanne: only self climbs.
 		$assignments['emp-tim'] = [['orgUnitId' => 'unit-consultancy', 'endDate' => '']];
-		$this->assertSame(['sanne'], $this->service->resolveManagerUserIds('emp-tim', $assignments, $units, $employees, '2026-11-02'));
+		$this->assertSame(['sanne'], $this->service->resolveManagerUserIds('emp-tim', '2026-11-02', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 
 		// An unmanaged unit does not climb.
 		$units['unit-consultancy']['managerId'] = '';
-		$this->assertSame([], $this->service->resolveManagerUserIds('emp-tim', $assignments, $units, $employees, '2026-11-02'));
+		$this->assertSame([], $this->service->resolveManagerUserIds('emp-tim', '2026-11-02', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 	}//end testASelfManagedPlacementClimbsToTheParentUnitManager()
 
 	/**
@@ -397,7 +379,7 @@ class OrgResolutionServiceTest extends TestCase {
 			'emp-pieter' => ['id' => 'emp-pieter', 'nextcloudUserId' => 'pieter'],
 		];
 
-		$this->assertSame(['pieter'], $this->service->resolveManagerUserIds('emp-sanne', $assignments, $units, $employees, '2026-11-02'));
+		$this->assertSame(['pieter'], $this->service->resolveManagerUserIds('emp-sanne', '2026-11-02', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 	}//end testTheClimbRepeatsOverSeveralLevels()
 
 	/**
@@ -418,12 +400,12 @@ class OrgResolutionServiceTest extends TestCase {
 			'emp-pieter' => ['id' => 'emp-pieter', 'nextcloudUserId' => 'pieter'],
 		];
 
-		$this->assertSame(['pieter'], $this->service->resolveManagerUserIds('emp-sanne', $assignments, $units, $employees, '2026-11-02'));
+		$this->assertSame(['pieter'], $this->service->resolveManagerUserIds('emp-sanne', '2026-11-02', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 
 		// Two people without an account are not the same person.
 		$employees['emp-sanne']['nextcloudUserId'] = '';
 		$employees['emp-sanne-2']['nextcloudUserId'] = '';
-		$this->assertSame([], $this->service->resolveManagerUserIds('emp-sanne', $assignments, $units, $employees, '2026-11-02'));
+		$this->assertSame([], $this->service->resolveManagerUserIds('emp-sanne', '2026-11-02', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 	}//end testTheSameAccountOnAnotherEmployeeRecordCountsAsSelf()
 
 	/**
@@ -439,12 +421,12 @@ class OrgResolutionServiceTest extends TestCase {
 		];
 		$employees = ['emp-sanne' => ['id' => 'emp-sanne', 'nextcloudUserId' => 'sanne']];
 
-		$managers = $this->service->resolveManagerUserIds('emp-sanne', $assignments, $units, $employees, '2026-11-02');
+		$managers = $this->service->resolveManagerUserIds('emp-sanne', '2026-11-02', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]);
 		$this->assertSame([], $managers);
 		$this->assertNull($this->service->uniqueOrNull($managers));
 
 		$units['unit-directie']['parentUnitId'] = 'unit-gone';
-		$this->assertSame([], $this->service->resolveManagerUserIds('emp-sanne', $assignments, $units, $employees, '2026-11-02'));
+		$this->assertSame([], $this->service->resolveManagerUserIds('emp-sanne', '2026-11-02', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 	}//end testNoOtherManagerUpToTheRootResolvesNothing()
 
 	/**
@@ -460,10 +442,10 @@ class OrgResolutionServiceTest extends TestCase {
 		];
 		$employees = ['emp-sanne' => ['id' => 'emp-sanne', 'nextcloudUserId' => 'sanne']];
 
-		$this->assertSame([], $this->service->resolveManagerUserIds('emp-sanne', $assignments, $units, $employees, '2026-11-02'));
+		$this->assertSame([], $this->service->resolveManagerUserIds('emp-sanne', '2026-11-02', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 
 		$units['unit-consultancy']['parentUnitId'] = 'unit-consultancy';
-		$this->assertSame([], $this->service->resolveManagerUserIds('emp-sanne', $assignments, $units, $employees, '2026-11-02'));
+		$this->assertSame([], $this->service->resolveManagerUserIds('emp-sanne', '2026-11-02', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 	}//end testALoopInTheUnitTreeEndsTheClimb()
 
 	/**
@@ -484,24 +466,24 @@ class OrgResolutionServiceTest extends TestCase {
 			'emp-pieter' => ['id' => 'emp-pieter', 'nextcloudUserId' => 'pieter', 'administrationId' => 'ADM-1'],
 		];
 
-		$managers = $this->service->resolveManagerUserIds('emp-sanne', $assignments, $units, $employees, '2026-11-02');
+		$managers = $this->service->resolveManagerUserIds('emp-sanne', '2026-11-02', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]);
 		$this->assertSame([], $managers);
 		$this->assertNull($this->service->uniqueOrNull($managers));
 
 		$units['unit-directie']['administrationId'] = '';
-		$this->assertSame([], $this->service->resolveManagerUserIds('emp-sanne', $assignments, $units, $employees, '2026-11-02'));
+		$this->assertSame([], $this->service->resolveManagerUserIds('emp-sanne', '2026-11-02', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 
 		unset($units['unit-directie']['administrationId']);
-		$this->assertSame([], $this->service->resolveManagerUserIds('emp-sanne', $assignments, $units, $employees, '2026-11-02'));
+		$this->assertSame([], $this->service->resolveManagerUserIds('emp-sanne', '2026-11-02', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 
 		$units['unit-directie']['administrationId'] = ' ADM-1 ';
-		$this->assertSame(['pieter'], $this->service->resolveManagerUserIds('emp-sanne', $assignments, $units, $employees, '2026-11-02'));
+		$this->assertSame(['pieter'], $this->service->resolveManagerUserIds('emp-sanne', '2026-11-02', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 
 		// Without a placement unit administration and without an employee
 		// administration there is no boundary.
 		$units['unit-consultancy']['administrationId'] = '';
 		$units['unit-directie']['administrationId'] = 'ADM-2';
-		$this->assertSame(['pieter'], $this->service->resolveManagerUserIds('emp-sanne', $assignments, $units, $employees, '2026-11-02'));
+		$this->assertSame(['pieter'], $this->service->resolveManagerUserIds('emp-sanne', '2026-11-02', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 	}//end testTheClimbStopsAtTheAdministrationBoundary()
 
 	/**
@@ -525,18 +507,18 @@ class OrgResolutionServiceTest extends TestCase {
 			'emp-pieter' => ['id' => 'emp-pieter', 'nextcloudUserId' => 'pieter', 'administrationId' => 'ADM-2'],
 		];
 
-		$this->assertSame([], $this->service->resolveManagerUserIds('emp-sanne', $assignments, $units, $employees, '2026-11-02'));
+		$this->assertSame([], $this->service->resolveManagerUserIds('emp-sanne', '2026-11-02', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 
 		// The placement unit itself is never outside the boundary: a team
 		// member still gets the unit's own manager.
-		$this->assertSame(['sanne'], $this->service->resolveManagerUserIds('emp-tim', $assignments, $units, $employees, '2026-11-02'));
+		$this->assertSame(['sanne'], $this->service->resolveManagerUserIds('emp-tim', '2026-11-02', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 
 		$employees['emp-sanne']['administrationId'] = ' ADM-2 ';
-		$this->assertSame(['pieter'], $this->service->resolveManagerUserIds('emp-sanne', $assignments, $units, $employees, '2026-11-02'));
+		$this->assertSame(['pieter'], $this->service->resolveManagerUserIds('emp-sanne', '2026-11-02', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 
 		// The placement unit's own administration wins over the employee's.
 		$units['unit-consultancy']['administrationId'] = 'ADM-1';
-		$this->assertSame([], $this->service->resolveManagerUserIds('emp-sanne', $assignments, $units, $employees, '2026-11-02'));
+		$this->assertSame([], $this->service->resolveManagerUserIds('emp-sanne', '2026-11-02', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 	}//end testAPlacementUnitWithoutAnAdministrationUsesTheEmployeeAdministration()
 
 	/**
@@ -560,17 +542,17 @@ class OrgResolutionServiceTest extends TestCase {
 			'emp-pieter' => ['id' => 'emp-pieter', 'nextcloudUserId' => 'pieter', 'administrationId' => 'ADM-1'],
 		];
 
-		$this->assertSame([], $this->service->resolveManagerUserIds('emp-sanne', $assignments, $units, $employees, '2026-11-02'));
-		$this->assertSame(['sanne'], $this->service->resolveManagerUserIds('emp-tim', $assignments, $units, $employees, '2026-11-02'));
+		$this->assertSame([], $this->service->resolveManagerUserIds('emp-sanne', '2026-11-02', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
+		$this->assertSame(['sanne'], $this->service->resolveManagerUserIds('emp-tim', '2026-11-02', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 
 		// A middle unit in another administration ends the climb even when
 		// the unit above it is back in the placement's administration.
 		$units['unit-consultancy']['administrationId'] = 'ADM-2';
 		$units['unit-directie']['administrationId'] = 'ADM-1';
-		$this->assertSame([], $this->service->resolveManagerUserIds('emp-sanne', $assignments, $units, $employees, '2026-11-02'));
+		$this->assertSame([], $this->service->resolveManagerUserIds('emp-sanne', '2026-11-02', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 
 		$units['unit-consultancy']['administrationId'] = 'ADM-1';
-		$this->assertSame(['pieter'], $this->service->resolveManagerUserIds('emp-sanne', $assignments, $units, $employees, '2026-11-02'));
+		$this->assertSame(['pieter'], $this->service->resolveManagerUserIds('emp-sanne', '2026-11-02', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 	}//end testTheAdministrationBoundaryHoldsOverSeveralLevels()
 
 	/**
@@ -591,26 +573,26 @@ class OrgResolutionServiceTest extends TestCase {
 			'emp-pieter' => ['id' => 'emp-pieter', 'nextcloudUserId' => 'pieter', 'administrationId' => 'ADM-2'],
 		];
 
-		$this->assertSame([], $this->service->resolveManagerUserIds('emp-sanne', $assignments, $units, $employees, '2026-11-03'));
+		$this->assertSame([], $this->service->resolveManagerUserIds('emp-sanne', '2026-11-03', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 
 		$employees['emp-pieter']['administrationId'] = '';
-		$this->assertSame([], $this->service->resolveManagerUserIds('emp-sanne', $assignments, $units, $employees, '2026-11-03'));
+		$this->assertSame([], $this->service->resolveManagerUserIds('emp-sanne', '2026-11-03', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 
 		unset($employees['emp-pieter']['administrationId']);
-		$this->assertSame([], $this->service->resolveManagerUserIds('emp-sanne', $assignments, $units, $employees, '2026-11-03'));
+		$this->assertSame([], $this->service->resolveManagerUserIds('emp-sanne', '2026-11-03', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 
 		$employees['emp-pieter']['administrationId'] = ' ADM-1 ';
-		$this->assertSame(['pieter'], $this->service->resolveManagerUserIds('emp-sanne', $assignments, $units, $employees, '2026-11-03'));
+		$this->assertSame(['pieter'], $this->service->resolveManagerUserIds('emp-sanne', '2026-11-03', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 
 		// Units without an administration: the employee's own is the boundary.
 		$units['unit-consultancy']['administrationId'] = '';
 		$units['unit-directie']['administrationId'] = '';
 		$employees['emp-pieter']['administrationId'] = 'ADM-2';
-		$this->assertSame([], $this->service->resolveManagerUserIds('emp-sanne', $assignments, $units, $employees, '2026-11-03'));
+		$this->assertSame([], $this->service->resolveManagerUserIds('emp-sanne', '2026-11-03', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 
 		// No boundary at all: the manager's administration is not checked.
 		$employees['emp-sanne']['administrationId'] = '';
-		$this->assertSame(['pieter'], $this->service->resolveManagerUserIds('emp-sanne', $assignments, $units, $employees, '2026-11-03'));
+		$this->assertSame(['pieter'], $this->service->resolveManagerUserIds('emp-sanne', '2026-11-03', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 	}//end testAManagerAboveInAnotherAdministrationGivesNoManager()
 
 	/**
@@ -629,14 +611,14 @@ class OrgResolutionServiceTest extends TestCase {
 			'emp-sanne' => ['id' => 'emp-sanne', 'nextcloudUserId' => 'sanne', 'administrationId' => 'ADM-2'],
 		];
 
-		$this->assertSame([], $this->service->resolveManagerUserIds('emp-tim', $assignments, $units, $employees, '2026-11-03'));
+		$this->assertSame([], $this->service->resolveManagerUserIds('emp-tim', '2026-11-03', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 
 		// An employee without an administration is bounded by the unit's.
 		$employees['emp-tim']['administrationId'] = '';
-		$this->assertSame([], $this->service->resolveManagerUserIds('emp-tim', $assignments, $units, $employees, '2026-11-03'));
+		$this->assertSame([], $this->service->resolveManagerUserIds('emp-tim', '2026-11-03', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 
 		$employees['emp-sanne']['administrationId'] = 'ADM-1';
-		$this->assertSame(['sanne'], $this->service->resolveManagerUserIds('emp-tim', $assignments, $units, $employees, '2026-11-03'));
+		$this->assertSame(['sanne'], $this->service->resolveManagerUserIds('emp-tim', '2026-11-03', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 	}//end testADirectManagerInAnotherAdministrationGivesNoManager()
 
 	/**
@@ -658,21 +640,21 @@ class OrgResolutionServiceTest extends TestCase {
 			'emp-pieter' => ['id' => 'emp-pieter', 'nextcloudUserId' => 'pieter', 'administrationId' => 'ADM-2'],
 		];
 
-		$this->assertSame([], $this->service->resolveManagerUserIds('emp-tim', $assignments, $units, $employees, '2026-11-03'));
+		$this->assertSame([], $this->service->resolveManagerUserIds('emp-tim', '2026-11-03', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 
 		$assignments['emp-tim'][] = ['orgUnitId' => 'unit-consultancy', 'endDate' => ''];
-		$managers = $this->service->resolveManagerUserIds('emp-tim', $assignments, $units, $employees, '2026-11-03');
+		$managers = $this->service->resolveManagerUserIds('emp-tim', '2026-11-03', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]);
 		$this->assertSame(['sanne'], $managers);
 		$this->assertSame('sanne', $this->service->uniqueOrNull($managers));
 
 		// The same administration, written with spaces, is no conflict.
 		$assignments['emp-tim'] = [['orgUnitId' => 'unit-extern', 'endDate' => '']];
 		$employees['emp-tim']['administrationId'] = ' ADM-2 ';
-		$this->assertSame(['pieter'], $this->service->resolveManagerUserIds('emp-tim', $assignments, $units, $employees, '2026-11-03'));
+		$this->assertSame(['pieter'], $this->service->resolveManagerUserIds('emp-tim', '2026-11-03', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 
 		// An employee without an administration takes the unit's.
 		$employees['emp-tim']['administrationId'] = '';
-		$this->assertSame(['pieter'], $this->service->resolveManagerUserIds('emp-tim', $assignments, $units, $employees, '2026-11-03'));
+		$this->assertSame(['pieter'], $this->service->resolveManagerUserIds('emp-tim', '2026-11-03', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 	}//end testAPlacementInAnotherAdministrationsUnitGivesNoManager()
 
 }//end class

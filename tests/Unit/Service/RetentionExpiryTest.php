@@ -37,6 +37,7 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use DateTimeImmutable;
 use OCA\Humaniq\BackgroundJob\RetentionExpiryJob;
 use OCA\Humaniq\Service\PayrollRetentionGuardService;
+use OCA\Humaniq\Service\StatutoryFloorHold;
 use OCA\Humaniq\Service\RetentionExpiryService;
 use OCA\Humaniq\Service\SettingsService;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -68,7 +69,7 @@ class RetentionExpiryTest extends TestCase {
 	public function testALapsedHumaniqFloorHoldIsReleasedAndMarkedForDestruction(): void {
 		[$guard, $retention, $mapper, $expiry] = $this->guard();
 		$payslip = $this->entity(['period' => '2012-03'], []);
-		$guard->placeStatutoryFloorHold($payslip, 'Payslip', 'period', 7, PayrollRetentionGuardService::AWR_LAW_REFERENCE);
+		$guard->placeStatutoryFloorHold($payslip, new StatutoryFloorHold(schema: 'Payslip', periodField: 'period', years: 7, lawReference: PayrollRetentionGuardService::AWR_LAW_REFERENCE));
 
 		$result = $expiry->releaseLapsedFloorHold($payslip, 'Payslip', new DateTimeImmutable(self::TODAY), true);
 
@@ -91,7 +92,7 @@ class RetentionExpiryTest extends TestCase {
 	public function testAFloorHoldThatHasNotLapsedIsKept(): void {
 		[$guard, $retention, , $expiry] = $this->guard();
 		$payslip = $this->entity(['period' => '2024-03'], []);
-		$guard->placeStatutoryFloorHold($payslip, 'Payslip', 'period', 7, PayrollRetentionGuardService::AWR_LAW_REFERENCE);
+		$guard->placeStatutoryFloorHold($payslip, new StatutoryFloorHold(schema: 'Payslip', periodField: 'period', years: 7, lawReference: PayrollRetentionGuardService::AWR_LAW_REFERENCE));
 
 		$result = $expiry->releaseLapsedFloorHold($payslip, 'Payslip', new DateTimeImmutable(self::TODAY), true);
 
@@ -130,7 +131,7 @@ class RetentionExpiryTest extends TestCase {
 	public function testAnAppraisalAlreadyRecordedWins(): void {
 		[$guard, , , $expiry] = $this->guard();
 		$payslip = $this->entity(['period' => '2012-03'], ['archiefnominatie' => 'blijvend_bewaren', 'archiefactiedatum' => '2040-01-01']);
-		$guard->placeStatutoryFloorHold($payslip, 'Payslip', 'period', 7, PayrollRetentionGuardService::AWR_LAW_REFERENCE);
+		$guard->placeStatutoryFloorHold($payslip, new StatutoryFloorHold(schema: 'Payslip', periodField: 'period', years: 7, lawReference: PayrollRetentionGuardService::AWR_LAW_REFERENCE));
 
 		$expiry->releaseLapsedFloorHold($payslip, 'Payslip', new DateTimeImmutable(self::TODAY), true);
 
@@ -442,7 +443,7 @@ class RetentionExpiryTest extends TestCase {
 		$logger = $this->createMock(LoggerInterface::class);
 		$guard = new PayrollRetentionGuardService($this->container($retention, $mapper, null), $logger);
 		$payslip = $this->entity(['period' => '2012-03'], []);
-		$guard->placeStatutoryFloorHold($payslip, 'Payslip', 'period', 7, PayrollRetentionGuardService::AWR_LAW_REFERENCE);
+		$guard->placeStatutoryFloorHold($payslip, new StatutoryFloorHold(schema: 'Payslip', periodField: 'period', years: 7, lawReference: PayrollRetentionGuardService::AWR_LAW_REFERENCE));
 		$mapper->saved = [];
 		$employee = $this->entity(['endDate' => '2017-05-31'], []);
 

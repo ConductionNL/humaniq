@@ -209,7 +209,8 @@ class MigrateAssetDialectTest extends TestCase {
 	 * @return void
 	 */
 	public function testReportCountsAndSkipReasonsAreBothSurfaced(): void {
-		$migration = $this->createMock(AssetDialectMigrationService::class);
+		// Partial mock: migrate() is stubbed, reportLines() runs for real and formats the output.
+		$migration = $this->createPartialMock(AssetDialectMigrationService::class, ['migrate']);
 		$migration->method('migrate')->willReturn([
 			'Asset' => [
 				'inspected' => 4,

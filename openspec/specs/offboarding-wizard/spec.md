@@ -58,19 +58,16 @@ out of scope.
 `configuration.x-openregister-lifecycle` on the schema SHALL declare `field: status`, `initial: aangekondigd`, `terminal: [afgerond, geannuleerd]`, and transitions `afronding_plannen` (aangekondigd→afronding_gepland), `eindafrekening_gereedmelden` (afronding_gepland→eindafrekening_gereed), `afronden` (eindafrekening_gereed→afgerond), `annuleren` (aangekondigd|afronding_gepland|eindafrekening_gereed→geannuleerd). Each forward transition's description documents its gate (`eindafrekening_gereedmelden`: verlofsaldoUitbetaald when an open leave balance remains + vakantiegeldAfgerekend + transitievergoedingBedrag recorded for dismissal-initiated reasons; `afronden`: exitGesprekDone recorded + assetsIngeleverd + toegangIngetrokken + getuigschriftVerstrekt on request + Employee.endDate equals lastWorkingDay). **No transition SHALL carry a `requires:` guard** — gate enforcement stays in the audit rules because the active `humaniq-rule-compliance-enforcement` change owns write-time guard wiring for compliance-checked schemas (the onboarding-wizard-mvp D2 precedent).
 
 #### Scenario: Case walks the happy path
-@e2e exclude covered by OffboardingLifecycleDeclarationTest::testTheHappyPathEndsAfgerond, which walks the declared edges OpenRegister executes (phpunit)
 - **GIVEN** an `Offboarding` in status `aangekondigd`
 - **WHEN** the actions `afronding_plannen`, `eindafrekening_gereedmelden`, `afronden` are executed in order via the OpenRegister lifecycle endpoint
 - **THEN** the object's `status` ends as `afgerond`
 
 #### Scenario: Illegal jump is rejected
-@e2e exclude covered by OffboardingLifecycleDeclarationTest::testNoEdgeJumpsFromAangekondigdToAfgerond: no declared edge, so OpenRegister has no transition to run (phpunit)
 - **GIVEN** a case in status `aangekondigd`
 - **WHEN** the `afronden` action is attempted
 - **THEN** OpenRegister rejects the transition (no `aangekondigd→afgerond` edge)
 
 #### Scenario: Cancellation from any pre-afgerond state
-@e2e exclude covered by OffboardingLifecycleDeclarationTest::testCancellationFromEveryOpenStateAndNotFromATerminal (phpunit)
 - **GIVEN** a case in status `eindafrekening_gereed`
 - **WHEN** `annuleren` is executed
 - **THEN** status becomes `geannuleerd`; **AND** `annuleren` is not a declared edge from `afgerond` or `geannuleerd`

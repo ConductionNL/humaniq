@@ -22,7 +22,6 @@ and `submittedAt`/`approvedBy`/`approvedAt`/`rejectionReason` are lifecycle-stam
 fields per the process-field requirement below — never hand-entered data.
 
 #### Scenario: Employee submits a draft timesheet
-@e2e exclude covered by TimesheetApprovalDeclarationTest::testADraftSubmitsBehindTheNotEmptyGuard, TimesheetNotEmptyGuardTest::testAllowsSubmitWithEntriesAndHours and TimesheetProcessStampListenerTest::testSubmitEdgeStampsSubmittedAt (submittedAt stamped server-side on the carrying write) (phpunit)
 
 - GIVEN a `Timesheet` in state `draft` with at least one booking (`entryCount` ≥ 1)
 - WHEN the employee applies the `submit` transition
@@ -31,7 +30,6 @@ fields per the process-field requirement below — never hand-entered data.
   the carrying write — not supplied by the client
 
 #### Scenario: A rejected timesheet can be corrected and re-submitted
-@e2e exclude covered by TimesheetApprovalDeclarationTest::testARejectedTimesheetResubmitsThroughSubmit and TimesheetProcessStampListenerTest::testSubmitEdgeStampsSubmittedAt (approvedBy, approvedAt, rejectionReason cleared) (phpunit)
 
 - GIVEN a `Timesheet` in state `rejected`
 - WHEN the employee corrects its bookings and applies the `submit` transition
@@ -44,7 +42,6 @@ fields per the process-field requirement below — never hand-entered data.
 - WHEN the `approve` transition is attempted (which requires state `submitted`)
 - THEN the lifecycle MUST refuse the transition and leave the state unchanged
 
-@e2e exclude covered by tests/Unit/Settings/TimesheetApprovalDeclarationTest.php::testApproveIsOnlyReachableFromSubmitted (phpunit): a lifecycle or manifest declaration and its guard, asserted without a browser
 
 ### Requirement: Separation of duties on approval
 
@@ -57,7 +54,6 @@ when the acting user or the claiming employee cannot be identified, the transiti
 **Feature tier**: MVP
 
 #### Scenario: A manager approves another employee's timesheet
-@e2e exclude covered by NoSelfApprovalGuardTest::testAllowsAnotherUserToApprove, TimesheetApprovalDeclarationTest::testApproveAndRejectRequireTheNoSelfApprovalGuard (approve -> approved) and TimesheetProcessStampListenerTest::testApproveEdgeStampsActingUser (approvedBy the session user, approvedAt set) (phpunit)
 
 - GIVEN a `Timesheet` in state `submitted` whose `employeeId` is employee A
 - WHEN a different user (manager B) applies the `approve` transition
@@ -110,7 +106,6 @@ change's design.md Decision 8.
 - AND opening a row MUST land on `TimesheetDetail`, where the allowed transitions render as
   lifecycle actions
 
-@e2e exclude covered by tests/Unit/Settings/TimesheetApprovalDeclarationTest.php::testTheApprovalQueueListsSubmittedTimesheetsReadOnly (phpunit): a lifecycle or manifest declaration and its guard, asserted without a browser
 
 #### Scenario: Humaniq is reachable from the app menu
 
@@ -162,15 +157,12 @@ empty, whatever the client sent.
 
 ### Requirement: Rejection reason is captured when the approver rejects
 
-The `reject` transition SHALL capture a `rejectionReason` from the approver at rejection time —
-never via the object's edit form. The Timesheet schema SHALL declare the reason as a transition
-input (`x-openregister-lifecycle.transitions.reject.inputs`), the transition endpoint SHALL
-merge only such allowlisted inputs into the carrying write (OpenRegister dependency work item
-D1), and the lifecycle actions UI SHALL prompt for the declared inputs before posting the
-transition (nextcloud-vue dependency work item D2). The reject-edge stamping accepts
-`rejectionReason` as the single allowlisted client-supplied process value. Until D1 and D2 ship,
-reject proceeds without a reason (matching the pre-redesign behaviour on the sanctioned path);
-this requirement is satisfied only when the dependency items land.
+The `reject` transition SHALL capture a `rejectionReason` from the approver at rejection time,
+never via the object's edit form. The Timesheet schema SHALL declare the reason as a required
+transition input (`x-openregister-lifecycle.transitions.reject.inputs`), `TimesheetDetail`'s
+Reject action SHALL declare the same input so the page prompts for it before posting the
+transition, and OpenRegister SHALL refuse a reject without it. The reject-edge stamping accepts
+`rejectionReason` as the single allowlisted client-supplied process value.
 
 #### Scenario: Rejecting prompts for and records the reason
 
@@ -179,6 +171,13 @@ this requirement is satisfied only when the dependency items land.
 - **THEN** the timesheet moves to `rejected` with that `rejectionReason` persisted on the
   carrying write
 - **AND** the employee sees the reason on their read-only Goedkeuring panel
+
+#### Scenario: A reject without a reason is refused
+@e2e exclude an API path with no screen of its own; the page cannot send it because the dialog requires the field
+
+- **GIVEN** a submitted Timesheet
+- **WHEN** a client posts the `reject` transition without a `rejectionReason`
+- **THEN** OpenRegister refuses it and the timesheet stays `submitted`
 
 #### Scenario: The reason cannot ride any other write
 

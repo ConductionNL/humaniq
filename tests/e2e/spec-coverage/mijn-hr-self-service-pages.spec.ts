@@ -53,6 +53,7 @@ async function register(schema: string): Promise<Array<Record<string, unknown>>>
 
 test.describe("Mijn HR pages for the admin employee", () => {
 	// Scenario: Employee sees only their own records
+	// @e2e mijn-hr-self-service::employee-sees-only-their-own-records
 	test("MijnUren lists exactly the caller's time entries", async ({ page }) => {
 		const rows = await register("TimeEntry");
 		// The page also scopes to the active administration (ADM-001): admin's
@@ -73,6 +74,7 @@ test.describe("Mijn HR pages for the admin employee", () => {
 	});
 
 	// Scenario: Payslip page offers no authoring
+	// @e2e mijn-hr-self-service::payslip-page-offers-no-authoring
 	test("MijnLoonstroken renders payslips read-only", async ({ page }) => {
 		// Control: a page that does author shows both affordances.
 		await gotoRoute(page, "/mijn/uren");

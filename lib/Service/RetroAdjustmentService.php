@@ -239,9 +239,8 @@ class RetroAdjustmentService {
 	 */
 	private function settle(RetroCorrection $correction, array $computed): array {
 		$existing = $computed['existing'];
-		$apply = $computed['apply'];
 		$payload = $this->payload(correction: $correction, computed: $computed);
-		if ($apply === true) {
+		if ($computed['apply'] === true) {
 			$payload['status'] = 'applied';
 			$payload['settlementPayrollRunId'] = $this->resolveRunForPeriod($computed['settlementPeriod'], (string)($computed['delta']['administrationId'] ?? ''));
 		}
@@ -312,13 +311,7 @@ class RetroAdjustmentService {
 			'correctionType' => $computed['correctionType'],
 			'correctedGrossMonthlySalary' => $correction->correctedGrossMonthlySalary,
 			'correctionRef' => $correction->correctionRef,
-			'deltaGross' => $deltaEuros['gross'],
-			'deltaLoonheffing' => $deltaEuros['loonheffing'],
-			'deltaNet' => $deltaEuros['net'],
-			'deltaWerknemersverzekeringen' => $deltaEuros['werknemersverzekeringen'],
-			'deltaZvw' => $deltaEuros['zvw'],
-			'deltaVolksverzekeringen' => $deltaEuros['volksverzekeringen'],
-			'deltaVakantiegeldReserved' => $deltaEuros['vakantiegeldReserved'],
+			...RetroDeltaColumns::columns($deltaEuros),
 			'engineVersion' => $delta['engineVersion'],
 			'settlementPeriod' => $computed['settlementPeriod'],
 			'settlementLine' => $computed['settlementLine'],

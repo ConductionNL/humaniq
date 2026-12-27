@@ -103,6 +103,7 @@ this change, see tasks.md) proves directly and repeatably against both git revis
 stronger check than any single e2e click-path would give for 113 pages.
 
 #### Scenario: Two routes that share a static/dynamic prefix still resolve to the correct page after reordering
+@e2e exclude covered by tests/js/staticRoutesBeatDynamic.test.mjs (node --test): builds the vue-router matcher from the merged manifest in both declaration orders and resolves every static route that shares a prefix with a `/:id` route (today /timesheets/approval and /timesheets/team-approval; the expense and leave approval pages listed below have since moved), no browser needed
 
 - **GIVEN** `/timesheets/approval` (a static index route) and `/timesheets/:id` (a parameterised
   detail route) are declared in different `manifest.d` fragments, so their relative order in the
@@ -265,7 +266,6 @@ reporting success.
 - AND pages contributed only by a `manifest.d/` fragment are present
 
 #### Scenario: A repeat call is answered 304
-@e2e exclude covered by tests/Unit/Controller/PageControllerTest.php::testTheManifestResponseIsConditionallyAndPrivatelyCacheable and tests/Unit/Controller/PageControllerTest.php::testTheManifestEtagIsTheContentHash (phpunit): an API response; Nextcloud answers 304 for a matching ETag, the test asserts the ETag the controller sets
 
 - GIVEN a first call returned an `ETag`
 - WHEN the caller repeats the request with that value in `If-None-Match`

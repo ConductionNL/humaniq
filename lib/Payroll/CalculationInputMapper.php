@@ -77,22 +77,47 @@ final class CalculationInputMapper {
 			'rvuThreshold' => $input->rvuThresholdCents,
 			'rvuFinalLevyRate' => $input->rvuFinalLevyRate,
 		];
-		// Only when there is something to carry, so a pack without these
-		// inputs (a third-party one) still receives exactly what it declares.
-		if ($input->special->isEmpty() === false) {
-			$inputs['specialPayment'] = $input->special->specialPaymentCents;
-			$inputs['annualWageReference'] = $input->special->annualWageReferenceCents;
-			$inputs['endOfYearRate'] = $input->special->endOfYearRate;
-		}
-
-		if ($input->pension->isEmpty() === false) {
-			$inputs['pensionBase'] = $input->pension->pensionBaseCents;
-			$inputs['pensionEmployeePercentage'] = $input->pension->employeePercentage;
-			$inputs['pensionEmployerPercentage'] = $input->pension->employerPercentage;
-		}
-
-		return $inputs;
+		return array_merge($inputs, $this->specialInputs($input), $this->pensionInputs($input));
 
 	}//end toPackInputs()
+
+	/**
+	 * The special-payment inputs; empty when there is nothing to carry, so a
+	 * pack without these inputs (a third-party one) receives what it declares.
+	 *
+	 * @param CalculationInput $input The calculation input.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function specialInputs(CalculationInput $input): array {
+		if ($input->special->isEmpty() === true) {
+			return [];
+		}
+
+		return [
+			'specialPayment' => $input->special->specialPaymentCents,
+			'annualWageReference' => $input->special->annualWageReferenceCents,
+			'endOfYearRate' => $input->special->endOfYearRate,
+		];
+	}//end specialInputs()
+
+	/**
+	 * The pension-premium inputs; empty when there is nothing to carry.
+	 *
+	 * @param CalculationInput $input The calculation input.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function pensionInputs(CalculationInput $input): array {
+		if ($input->pension->isEmpty() === true) {
+			return [];
+		}
+
+		return [
+			'pensionBase' => $input->pension->pensionBaseCents,
+			'pensionEmployeePercentage' => $input->pension->employeePercentage,
+			'pensionEmployerPercentage' => $input->pension->employerPercentage,
+		];
+	}//end pensionInputs()
 
 }//end class

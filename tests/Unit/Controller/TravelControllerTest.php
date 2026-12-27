@@ -243,6 +243,21 @@ class TravelControllerTest extends TestCase {
 	}//end testOnlyHrCompilesTheMobilityReport()
 
 	/**
+	 * When OpenRegister's report engine cannot render the template the route answers 503.
+	 *
+	 * @return void
+	 */
+	public function testTheReportAnswersUnavailableWhenTheEngineCannotRender(): void {
+		$controller = $this->controller(null, false, 'hr');
+		$this->reports->method('compile')->willThrowException(new \RuntimeException('The report template wpm-report is not installed'));
+
+		$response = $controller->wpmReport('ADM-001', 2026);
+
+		self::assertSame(Http::STATUS_SERVICE_UNAVAILABLE, $response->getStatus());
+		self::assertStringContainsString('niet beschikbaar', (string)$response->getData()['message']);
+	}//end testTheReportAnswersUnavailableWhenTheEngineCannotRender()
+
+	/**
 	 * Without a logged-in user both endpoints answer 401 and do nothing.
 	 *
 	 * @return void

@@ -19,5 +19,5 @@ uuid derived from the worklog id, which cannot be turned back into the id.
 ## Impact
 
 - Schema `TimeEntry` 0.5.0 -> 0.6.0, one optional property, l10n en and nl.
-- `TimeEntrySourceMark` (the REQ-TEC-012 exception) widened by REQ-TEC-013.
+- `TimeEntrySourceMark` (the REQ-TEC-012 exception) widened by REQ-TEC-017 (REQ-TEC-013 while the change was open).
 - integriq: `tempo-worklog-to-time-entry` writes `sourceRef`; `tempo-reconcile` pages on it.

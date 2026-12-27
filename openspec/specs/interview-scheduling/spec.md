@@ -35,7 +35,6 @@ An Interview SHALL be a scheduling record tied to exactly one Application.
 - **WHEN** the available lifecycle transitions are inspected
 - **THEN** only `voltooien` and `annuleren` are available, both terminal, and no other status edge exists
 
-@e2e exclude covered by tests/Unit/Settings/InterviewDeclarationTest.php::testTheLifecycleExposesExactlyTwoTerminalTransitions (phpunit): a declaration or calendar sync rule with no screen of its own
 
 ### Requirement: A configured shared calendar SHALL be the sync target, resolved duck-typed (REQ-INTV-002)
 
@@ -190,7 +189,6 @@ Interview pages SHALL nest under the existing recruiting menu group.
 - **THEN** it lists `Onboardings`, `Vacatures`, `Sollicitaties`, an Interview entry, and `Offboardings`, with no new top-level menu item added anywhere else
 
 #### Scenario: An Application's interview rounds are reachable from its detail page
-@e2e exclude covered by tests/Unit/Manifest/PageWiringManifestTest.php::testAnApplicationListsItsInterviewRoundsWithARowLinkToTheDetail (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** an Application with two Interview objects referencing it
 - **WHEN** its detail page is opened
 - **THEN** both Interviews appear in the "Gesprekken" list widget, each linking to its own InterviewDetail page
