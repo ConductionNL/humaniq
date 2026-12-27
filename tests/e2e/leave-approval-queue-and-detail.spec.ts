@@ -145,6 +145,7 @@ test.describe.serial("leave approval queue and the request page workflow", () =>
 		}
 	});
 
+	// @e2e leave-management::detail-page-walks-the-existing-workflow
 	test("a draft on its page is submitted, then offers Approve and Reject", async ({ page }) => {
 		const id = await leaveRequest(0, "07");
 

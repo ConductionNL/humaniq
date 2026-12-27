@@ -62,7 +62,6 @@ migration, and both shapes answer "which day?" identically for the timesheet gra
 cost-centre lookup.
 
 #### Scenario: A worker logs and submits hours for approval
-@e2e exclude covered by TimeEntryStampListenerTest::testSelfServiceCreateStampsEverything (hours 8.0) and ::testAClockedBookingIsStampedWithItsDay (date 2026-05-04) (phpunit)
 
 - **GIVEN** an employee with a linked Nextcloud account
 - **WHEN** they book a TimeEntry with `startedAt` 2026-05-04T09:00Z, `endedAt` 2026-05-04T17:30Z
@@ -71,7 +70,6 @@ cost-centre lookup.
   2026-05-04
 
 #### Scenario: A manager may not approve their own hours
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Lifecycle/NoSelfApprovalGuardTest.php (testDeniesWhenTheClaimantsAccountIsTheActingUser) (phpunit)
 
 - **GIVEN** a submitted Timesheet whose `employeeId` resolves to the acting user
 - **WHEN** the acting user attempts the `approve` transition
@@ -79,7 +77,6 @@ cost-centre lookup.
   contract)
 
 #### Scenario: An impossible time span is refused
-@e2e exclude covered by TimeEntryStampListenerTest::testImpossibleSpansAreRefused (the creating event is stopped with a structured message, so nothing is persisted) (phpunit)
 
 - **WHEN** a TimeEntry is written whose `endedAt` is not after its `startedAt`
 - **THEN** the write is refused with a structured 422 and no object is persisted
@@ -213,7 +210,6 @@ to them is inert and overwritten by the recompute.
 - **THEN** the transition is refused with a message that there are no hours to submit
 - **AND** the timesheet remains in `draft`
 
-@e2e exclude covered by tests/Unit/Lifecycle/TimesheetNotEmptyGuardTest.php::testDeniesEmptyTimesheet (phpunit): a lifecycle guard asserted without a browser
 
 ### Requirement: Entries of a submitted or approved timesheet are immutable (REQ-TEC-005)
 
@@ -224,7 +220,6 @@ humaniq's own migration and aggregation writes are exempt via an internal-writer
 request-scoped, never global.
 
 #### Scenario: A booking cannot be edited after submission
-@e2e exclude covered by TimeEntryStampListenerTest::testASubmittedBookingIsLockedUntilTheTimesheetIsReopened (phpunit)
 
 - **GIVEN** a Timesheet in state `submitted` with an attached entry
 - **WHEN** the employee attempts to edit that entry's hours
@@ -376,3 +371,110 @@ humaniq is not listening, which the asking app SHALL NOT read as zero hours.
 - **GIVEN** a signed-in employee outside HR and payroll
 - **WHEN** the query names their entry and a colleague's
 - **THEN** only their own entry is answered
+
+### Requirement: A sibling app MAY name the id of its entry to keep it in step (REQ-TEC-013)
+
+A `TimeEntryRequestedEvent` request MAY carry an `id` (a UUID) and a `sourceStatus`. With an `id`, humaniq SHALL skip the lookup by host object, SHALL create the entry under that id when it is new, SHALL update it with the request's fields over the stored ones when they differ, and SHALL otherwise answer `created: false, updated: false` without saving. An update SHALL go through the ordinary save, so a locked timesheet refuses it unless only `sourceStatus` changes (REQ-TEC-012).
+
+#### Scenario: A synced worklog is created, then left alone
+
+@e2e exclude Server-side typed event between apps; no UI. Verified by TimeEntryRequestServiceTest::testANewIdCreatesTheEntryUnderIt and testAKnownIdIsUpdatedOnlyWhenItChanged.
+- **GIVEN** no entry with id `5b0c1f7e-...`
+- **WHEN** integriq dispatches the event with that id for 2.5 hours, and then again unchanged
+- **THEN** the first answer is `created: true` with the entry under that id
+- **AND** the second answer is `created: false, updated: false` and nothing is saved
+
+#### Scenario: A changed worklog updates its entry
+
+@e2e exclude Server-side typed event; verified by TimeEntryRequestServiceTest::testAKnownIdIsUpdatedOnlyWhenItChanged.
+- **GIVEN** an entry with origin `migration` under a known id, booked at 2.5 hours
+- **WHEN** the event names that id with 3 hours
+- **THEN** humaniq saves the entry with 3 hours and keeps its other stored fields
+- **AND** answers `updated: true`
+
+### Requirement: Only an entry an app booked can be kept in step by its id (REQ-TEC-014)
+
+Humaniq SHALL refuse with `not-allowed` a request whose `id` names an entry with an origin other than `import` or `migration`, and with `invalid-request` an `id` that is not a UUID or a `sourceStatus` other than `active` or `removed-in-tempo`. A request without an `id` SHALL be handled as REQ-TEC-010 describes.
+
+#### Scenario: An entry typed by hand is not taken over
+
+@e2e exclude Server-side typed event; verified by TimeEntryRequestServiceTest::testAHandTypedEntryAndBadShapesAreRefused.
+- **GIVEN** an entry with origin `manual`
+- **WHEN** the event names its id
+- **THEN** humaniq refuses with `not-allowed` and saves nothing
+
+### Requirement: A background sync MAY name the Employee and the booking details (REQ-TEC-015)
+
+A request MAY carry `employeeId` (a UUID) instead of `user`, and `billable` (a boolean), `projectId` and `allocationKey`. Humaniq SHALL accept `employeeId` only from a call without a signed-in user or from HR, SHALL then not look the Employee up by user, and SHALL store the details on the entry. Hours SHALL keep up to four decimals, so an entry synced again from its source compares equal to the historic load.
+
+#### Scenario: A Tempo worklog is booked for a known Employee
+
+@e2e exclude Server-side typed event; verified by TimeEntryRequestServiceTest::testASyncNamesTheEmployeeAndTheDetails.
+- **GIVEN** a background job without a signed-in user
+- **WHEN** it dispatches the event with `employeeId`, `billable` false, `projectId`, `allocationKey` and 1.3333 hours
+- **THEN** humaniq saves the entry for that Employee with those details and 1.3333 hours
+- **AND** the same request from a signed-in user who is not HR is refused with `not-allowed`
+
+### Requirement: A sync MAY mark an entry by its id alone (REQ-TEC-016)
+
+A request with only `id` and `sourceStatus` (no `date`, no `hours`) SHALL set that source status on the stored entry and change nothing else, so the mark passes a locked timesheet (REQ-TEC-012). Humaniq SHALL accept it only from a call without a signed-in user or from HR, and SHALL refuse with `not-allowed` an id with no entry an app booked.
+
+#### Scenario: A deleted Tempo worklog is marked through the command
+
+@e2e exclude Server-side typed event; verified by TimeEntryRequestServiceTest::testAnIdAloneMarksTheEntry.
+- **GIVEN** an entry with origin `migration` under a known id
+- **WHEN** integriq dispatches the event with that id and `sourceStatus` `removed-in-tempo`
+- **THEN** humaniq saves the stored fields with only `sourceStatus` changed and answers `updated: true`
+- **AND** the same mark again saves nothing, and an unknown id is refused with `not-allowed`
+
+### Requirement: An importer SHALL record the source record of an entry once (REQ-TEC-017)
+
+A TimeEntry SHALL carry an optional `sourceRef`, the identifier of the record it was imported
+from in its source system. The system SHALL accept an update that changes nothing but filling an
+empty `sourceRef` (optionally together with the REQ-TEC-012 source mark), also when the parent
+Timesheet is submitted or approved, and SHALL leave the entry's other values unstamped. An update
+that replaces a stored `sourceRef` with another value, or fills it together with any other change,
+SHALL on a locked timesheet still be refused (REQ-TEC-005).
+
+#### Scenario: The sync backfills the reference of an approved entry
+
+@e2e exclude Server-side pre-save guard written by an importer; no UI. Verified by TimeEntrySourceMarkTest::testFillingAnEmptySourceRefStandsAside.
+- **GIVEN** an imported entry without `sourceRef` on an approved Timesheet
+- **WHEN** the importer updates it with the same values plus `sourceRef`
+- **THEN** the write is saved and the entry's hours and approval are unchanged
+
+#### Scenario: A stored reference cannot be replaced through the exception
+
+@e2e exclude Server-side pre-save guard; no UI. Verified by TimeEntrySourceMarkTest::testReplacingASourceRefDoesNotStandAside.
+- **GIVEN** an entry with `sourceRef` `4711` on an approved Timesheet
+- **WHEN** an update sets `sourceRef` to `4712`
+- **THEN** the write is refused and the entry is unchanged
+
+### Requirement: An importer SHALL record that the source refused a write of an entry (REQ-TEC-018)
+
+A TimeEntry SHALL carry an optional `writeRefusal`, the reason the source system refused the last write of the entry to it. The system SHALL accept an update that changes nothing but `writeRefusal` (optionally together with the REQ-TEC-012 and REQ-TEC-017 marks), also when the parent Timesheet is submitted or approved, and SHALL leave the entry's other values unstamped.
+
+#### Scenario: A refused write is marked on an approved entry
+
+@e2e exclude Server-side pre-save guard written by an importer; no UI. Verified by TimeEntrySourceMarkTest::testWriteRefusalStandsAside.
+- **GIVEN** an entry on an approved Timesheet
+- **WHEN** the importer updates it with the same values plus `writeRefusal`
+- **THEN** the write is saved and the entry's hours and approval are unchanged
+
+### Requirement: A TimeEntry SHALL carry its WBSO tag (REQ-TEC-019)
+
+A TimeEntry SHALL carry an optional boolean `wbso`, default `false`, that says whether the hours count as WBSO (research and development) work. The tag is stored with the hour, so a consuming app that checks a subsidy rule reads it from humaniq and keeps no copy.
+
+#### Scenario: A new entry is not a WBSO hour
+
+@e2e exclude Register declaration read by another app's guard; no UI. Verified by TimeEntryWbsoDeclarationTest.
+- **GIVEN** a new TimeEntry saved without `wbso`
+- **WHEN** it is read back
+- **THEN** `wbso` is `false`
+
+#### Scenario: An entry can be tagged WBSO
+
+@e2e exclude Register declaration read by another app's guard; no UI. Verified by TimeEntryWbsoDeclarationTest.
+- **GIVEN** a TimeEntry
+- **WHEN** it is saved with `wbso` set to `true`
+- **THEN** a consumer reading the entry sees `wbso` `true`

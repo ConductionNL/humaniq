@@ -211,29 +211,41 @@ class DemoDataService implements DemoDataServiceInterface {
 
 		$objects = $this->shippedObjectCount();
 		if ($objects !== null) {
-			$choices[] = [
-				'id'    => self::DEMO_DATASET,
-				'label' => 'Example data',
-				// 🔴 NO NUMBER IN THIS SENTENCE. The wizard runs a card's
-				// description through the app's translation function, which is a
-				// literal lookup, so an interpolated count would make the string
-				// untranslatable and leave a Dutch operator reading English. The
-				// count travels as `objectCount` and the card renders it as a
-				// stat, with a label the library translates.
-				'description' => (
-					'Sample employees, contracts, leave requests and payroll records for every schema '
-					. 'this app supplies, generated from the schemas themselves. It shows the lists, '
-					. 'detail pages and dashboards working rather than telling a story. Safe to run '
-					. 'more than once, and you can delete it afterwards.'
-				),
-				'objectCount' => $objects,
-				'icon'        => 'DatabaseOutline',
-			];
+			$choices[] = $this->exampleDataChoice($objects);
 		}
 
 		return $choices;
 
 	}//end listChoices()
+
+	/**
+	 * The "Example data" wizard card for a descriptor carrying this many objects.
+	 *
+	 * @param integer $objects The shipped object count.
+	 *
+	 * @return array{id: string, label: string, description: string, objectCount: integer, icon: string} The card.
+	 */
+	private function exampleDataChoice(int $objects): array {
+		return [
+			'id'    => self::DEMO_DATASET,
+			'label' => 'Example data',
+			// 🔴 NO NUMBER IN THIS SENTENCE. The wizard runs a card's
+			// description through the app's translation function, which is a
+			// literal lookup, so an interpolated count would make the string
+			// untranslatable and leave a Dutch operator reading English. The
+			// count travels as `objectCount` and the card renders it as a
+			// stat, with a label the library translates.
+			'description' => (
+				'Sample employees, contracts, leave requests and payroll records for every schema '
+				. 'this app supplies, generated from the schemas themselves. It shows the lists, '
+				. 'detail pages and dashboards working rather than telling a story. Safe to run '
+				. 'more than once, and you can delete it afterwards.'
+			),
+			'objectCount' => $objects,
+			'icon'        => 'DatabaseOutline',
+		];
+
+	}//end exampleDataChoice()
 
 	/**
 	 * How many objects the shipped descriptor carries, or null when it ships none.

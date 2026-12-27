@@ -93,14 +93,7 @@ class ResourceBookingOverlapListener implements IEventListener {
 		}
 
 		try {
-			$refusal = $this->bookings->refusal(
-				booking: $incoming,
-				resource: $this->gateway->findObjectData(trim((string)($incoming['resourceId'] ?? '')), 'HrResource'),
-				existing: $this->gateway->findFiltered(
-					'ResourceBooking',
-					['resourceId' => trim((string)($incoming['resourceId'] ?? ''))]
-				)
-			);
+			$refusal = $this->refusalFor($incoming);
 		} catch (\Throwable $e) {
 			$this->logger->warning(
 				'humaniq: ResourceBookingOverlapListener could not check a booking',
@@ -114,6 +107,23 @@ class ResourceBookingOverlapListener implements IEventListener {
 			PreSaveEvents::refuse($event, $refusal);
 		}
 	}//end handle()
+
+	/**
+	 * The refusal for a booking against its resource and that resource's existing bookings, or null when it fits.
+	 *
+	 * @param array<string, mixed> $incoming The booking payload.
+	 *
+	 * @return string|null The refusal.
+	 */
+	private function refusalFor(array $incoming): ?string {
+		$resourceId = trim((string)($incoming['resourceId'] ?? ''));
+
+		return $this->bookings->refusal(
+			booking: $incoming,
+			resource: $this->gateway->findObjectData($resourceId, 'HrResource'),
+			existing: $this->gateway->findFiltered('ResourceBooking', ['resourceId' => $resourceId])
+		);
+	}//end refusalFor()
 
 	/**
 	 * The payload of a ResourceBooking write, or null for any other event or

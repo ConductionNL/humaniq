@@ -22,6 +22,10 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Settings;
 
+use OCA\Humaniq\Standards\Checks\NlAtsChecks;
+use OCA\Humaniq\Standards\RuleCatalogue;
+use OCA\Humaniq\Standards\TableCheckRegistry;
+use OCA\Humaniq\Tests\Unit\Support\RegisterSchemaValidator;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -129,4 +133,35 @@ class ApplicationLifecycleDeclarationTest extends TestCase {
 		$fromScreening = array_column(array_filter($actions, static fn (array $action): bool => in_array('screening', $action['from'], true)), 'action');
 		self::assertEqualsCanonicalizing(['uitnodigen', 'afwijzen'], $fromScreening);
 	}//end testTheDetailPageOffersExactlyTheDeclaredEdges()
+
+	/**
+	 * Rejecting from screening ends in afgewezen with both retention dates stamped and persisted.
+	 *
+	 * @return void
+	 */
+	public function testRejectionFromScreeningStampsTheRetentionClock(): void {
+		$edges = $this->application()['configuration']['x-openregister-lifecycle']['transitions'];
+		self::assertContains('screening', $edges['afwijzen']['from']);
+		self::assertSame('afgewezen', $edges['afwijzen']['to']);
+
+		$rejected = [
+			'vacancyId'           => '4c1d6a2e-7f0b-4e3a-9a51-2b8c0d6e1f37',
+			'candidateName'       => 'Jan Voorbeeld',
+			'email'               => 'voorbeeld@example.org',
+			'status'              => 'afgewezen',
+			'talentPoolOptIn'     => false,
+			'rejectedDate'        => '2026-06-01',
+			'retentionExpiryDate' => '2026-06-29',
+		];
+		self::assertSame([], RegisterSchemaValidator::errors('job-application', $rejected), 'both dates are persistable');
+
+		$derivation = TableCheckRegistry::checks([NlAtsChecks::class])['job-application']['nl-ats-retentie-derivatie'];
+		try {
+			self::assertTrue($derivation($rejected, []), 'rejectedDate + 28 days is the stamped clock');
+			self::assertFalse($derivation(array_merge($rejected, ['retentionExpiryDate' => null]), []), 'an unstamped rejection is refused');
+			self::assertFalse($derivation(array_merge($rejected, ['retentionExpiryDate' => '2026-06-30']), []), 'another offset is refused');
+		} finally {
+			RuleCatalogue::reset();
+		}
+	}//end testRejectionFromScreeningStampsTheRetentionClock()
 }//end class

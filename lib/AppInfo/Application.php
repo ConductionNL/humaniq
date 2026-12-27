@@ -126,7 +126,7 @@ class Application extends App implements IBootstrap {
 		// registration makes that load-bearing property visible.
 		$context->registerService(
 			InternalWriteMarker::class,
-			static function ($c): InternalWriteMarker {
+			static function (): InternalWriteMarker {
 				return new InternalWriteMarker();
 			}
 		);
@@ -134,6 +134,17 @@ class Application extends App implements IBootstrap {
 		// Every OpenRegister lifecycle guard, keyed by its FQCN for the `requires` tags.
 		(new LifecycleGuardRegistrations())->register(context: $context);
 
+		$this->registerPackServices(context: $context);
+	}//end registerPayrollServices()
+
+	/**
+	 * Registers the two-home pack repository and the payroll calculator that resolves through it.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 */
+	private function registerPackServices(IRegistrationContext $context): void {
 		// jurisdiction-packs (design.md D7): the pack resolver spans two homes —
 		// bundled packs in lib/Standards/packs/ (universal facts live in code)
 		// and uploaded packs as OpenRegister objects. lib/Payroll/ carries zero
@@ -156,7 +167,7 @@ class Application extends App implements IBootstrap {
 				return new PayrollCalculator($c->get(PackRepository::class));
 			}
 		);
-	}//end registerPayrollServices()
+	}//end registerPackServices()
 
 	/**
 	 * Boot the application — declare the filtered object-event subscriptions.
@@ -220,6 +231,25 @@ class Application extends App implements IBootstrap {
 	}//end registerLeafListeners()
 
 	/**
+	 * The OpenRegister provider events humaniq answers, each with its listener, in registration order.
+	 *
+	 * - Working patterns (openregister working-calendar-admin REQ-WCA-006, decision D19): a
+	 *   person's working hours and absence are humaniq's, so OpenRegister's term engine reads
+	 *   them from this provider.
+	 * - Principals (openregister flow-typed-principals 8.1): job functions are humaniq's, so
+	 *   the flow engine's `function` principal type resolves here.
+	 * - Flow nodes (payroll-run-as-a-flow REQ-PRF-001): the four payroll orchestration nodes
+	 *   join OpenRegister's flow catalogue.
+	 *
+	 * @var array<class-string, class-string>
+	 */
+	private const FLOW_LISTENERS = [
+		\OCA\OpenRegister\Service\Flow\Timer\RegisterWorkingPatternProvidersEvent::class => \OCA\Humaniq\Listener\RegisterWorkingPatternProviderListener::class,
+		\OCA\OpenRegister\Service\Flow\Principal\RegisterPrincipalResolversEvent::class    => \OCA\Humaniq\Listener\RegisterPrincipalResolverListener::class,
+		\OCA\OpenRegister\Service\Flow\RegisterFlowNodesEvent::class                       => \OCA\Humaniq\Flow\HumaniqFlowNodeListener::class,
+	];
+
+	/**
 	 * Registers the working-pattern, principal and flow-node providers with OpenRegister.
 	 *
 	 * @param IEventDispatcher $dispatcher The event dispatcher.
@@ -227,40 +257,15 @@ class Application extends App implements IBootstrap {
 	 * @return void
 	 */
 	private function registerFlowListeners(IEventDispatcher $dispatcher): void {
-		// openregister working-calendar-admin REQ-WCA-006 (decision D19): a
-		// person's working hours and absence are humaniq's, so OpenRegister's
-		// term engine reads them from this provider. Same boot()-time guard as
-		// the flow nodes below, for the same autoloader-ordering reason.
-		if (class_exists(\OCA\OpenRegister\Service\Flow\Timer\RegisterWorkingPatternProvidersEvent::class) === true) {
-			$dispatcher->addServiceListener(
-				\OCA\OpenRegister\Service\Flow\Timer\RegisterWorkingPatternProvidersEvent::class,
-				\OCA\Humaniq\Listener\RegisterWorkingPatternProviderListener::class
-			);
-		}
-
-		// openregister flow-typed-principals 8.1: job functions are humaniq's,
-		// so the flow engine's `function` principal type resolves here. Same
-		// boot()-time guard as the working-pattern provider above.
-		if (class_exists(\OCA\OpenRegister\Service\Flow\Principal\RegisterPrincipalResolversEvent::class) === true) {
-			$dispatcher->addServiceListener(
-				\OCA\OpenRegister\Service\Flow\Principal\RegisterPrincipalResolversEvent::class,
-				\OCA\Humaniq\Listener\RegisterPrincipalResolverListener::class
-			);
-		}
-
-		// payroll-run-as-a-flow (REQ-PRF-001): contribute the four payroll
-		// orchestration nodes to OpenRegister's flow catalogue. Registered
-		// here in boot() — never register() — for the same autoloader-ordering
-		// reason ObjectListenerRegistrations::registerFilteredObjectListener()
-		// documents: during register()
-		// OpenRegister's classes are only autoloadable to apps that register
-		// after it, so the class_exists() guard would silently resolve false
-		// purely because of this app's position in the enabled-app list.
-		if (class_exists(\OCA\OpenRegister\Service\Flow\RegisterFlowNodesEvent::class) === true) {
-			$dispatcher->addServiceListener(
-				\OCA\OpenRegister\Service\Flow\RegisterFlowNodesEvent::class,
-				\OCA\Humaniq\Flow\HumaniqFlowNodeListener::class
-			);
+		foreach (self::FLOW_LISTENERS as $event => $listener) {
+			// Registered in boot(), never register(): during register() OpenRegister's
+			// classes are only autoloadable to apps that register after it, so the
+			// class_exists() guard would resolve false purely because of this app's
+			// position in the enabled-app list (see
+			// ObjectListenerRegistrations::registerFilteredObjectListener()).
+			if (class_exists($event) === true) {
+				$dispatcher->addServiceListener($event, $listener);
+			}
 		}
 	}//end registerFlowListeners()
 

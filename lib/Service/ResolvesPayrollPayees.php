@@ -45,28 +45,43 @@ trait ResolvesPayrollPayees {
 			return [[], [], []];
 		}
 
-		$byId = [];
-		$bySlug = [];
-		$byNumber = [];
-		foreach ($this->normaliseRows($rows) as $employee) {
-			$id = $this->idOf($employee);
-			if ($id !== '') {
-				$byId[$id] = $employee;
-			}
+		return $this->indexEmployees($this->normaliseRows($rows));
+	}//end employeeIndex()
 
-			$slug = $this->slugOf($employee);
-			if ($slug !== '') {
-				$bySlug[$slug] = $employee;
-			}
+	/**
+	 * Index Employee rows by object id, slug and employeeNumber, skipping a key a row lacks.
+	 *
+	 * @param array<int, array<string, mixed>> $employees The normalised Employee rows.
+	 *
+	 * @return array{0: array<string, array<string, mixed>>, 1: array<string, array<string, mixed>>, 2: array<string, array<string, mixed>>}
+	 */
+	private function indexEmployees(array $employees): array {
+		return [
+			$this->indexBy(employees: $employees, key: fn (array $row): string => $this->idOf($row)),
+			$this->indexBy(employees: $employees, key: fn (array $row): string => $this->slugOf($row)),
+			$this->indexBy(employees: $employees, key: fn (array $row): string => trim((string)($row['employeeNumber'] ?? ''))),
+		];
+	}//end indexEmployees()
 
-			$number = trim((string)($employee['employeeNumber'] ?? ''));
-			if ($number !== '') {
-				$byNumber[$number] = $employee;
+	/**
+	 * Index rows by the key a callback reads, skipping a row whose key is empty.
+	 *
+	 * @param array<int, array<string, mixed>>       $employees The normalised Employee rows.
+	 * @param callable(array<string, mixed>): string $key       Reads a row's key.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function indexBy(array $employees, callable $key): array {
+		$index = [];
+		foreach ($employees as $employee) {
+			$value = $key($employee);
+			if ($value !== '') {
+				$index[$value] = $employee;
 			}
 		}
 
-		return [$byId, $bySlug, $byNumber];
-	}//end employeeIndex()
+		return $index;
+	}//end indexBy()
 
 	/**
 	 * The slug of a row (entity or array), read from `@self.slug`.

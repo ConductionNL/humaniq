@@ -85,7 +85,6 @@ reimplemented.
 @e2e exclude covered by tests/Unit/Lifecycle/LeaveBuySellApprovalGuardTest.php::testSelfApprovalDeniedViaDelegation (phpunit): a server-side rule with no screen of its own
 
 #### Scenario: A rejected request can be corrected and re-submitted
-@e2e exclude covered by tests/Unit/Settings/LeaveTransactionDeclarationTest.php::testARejectedRequestCanBeSubmittedAgain (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** a `LeaveTransaction` in status `rejected`
 - **WHEN** the employee corrects it and executes `submit`
 - **THEN** the status becomes `submitted` again, available for a fresh `approve`/`reject` decision
@@ -104,7 +103,6 @@ exists), not merely a runtime check, though the runtime check exists too (belt-a
 design.md).
 
 #### Scenario: A sell exceeding available bovenwettelijk hours is refused at approval
-@e2e exclude covered by LeaveBuySellApprovalGuardTest::testSellExceedingBalanceDenies (phpunit)
 - **GIVEN** a `LeaveBalance` for the employee/year/leaveType with `bovenwettelijkHours: 20`
 - **AND** a submitted `LeaveTransaction` `{transactionType: sell, hours: 30}` against that balance
 - **WHEN** a different (non-self) manager attempts the `approve` transition
@@ -112,14 +110,12 @@ design.md).
   status stays `submitted`
 
 #### Scenario: A sell within the available bovenwettelijk hours is approvable
-@e2e exclude covered by LeaveBuySellApprovalGuardTest::testSellWithinSufficientBalanceAllows; the guard writes nothing, so entitledHours stays as it was (phpunit)
 - **GIVEN** the same `LeaveBalance` with `bovenwettelijkHours: 20`
 - **AND** a submitted `LeaveTransaction` `{transactionType: sell, hours: 8}`
 - **WHEN** a different manager approves it
 - **THEN** the transition succeeds and `entitledHours` on the referenced balance is unchanged
 
 #### Scenario: Buying leave is not gated by the sufficiency check
-@e2e exclude covered by LeaveBuySellApprovalGuardTest::testBuyIsNotGatedBySufficiencyCheck (phpunit)
 - **GIVEN** a submitted `LeaveTransaction` `{transactionType: buy, hours: 10}`
 - **WHEN** a different manager approves it
 - **THEN** `LeaveBuySellApprovalGuard` allows the transition without evaluating
@@ -245,14 +241,12 @@ registered and `src/icons.js` registers one new icon. The manifest MUST validate
   `LeaveTransactionDetail`
 
 #### Scenario: No invented settle button
-@e2e exclude covered by tests/Unit/Settings/LeaveTransactionDeclarationTest.php::testSettleIsOnlyTheVerrekenenApiCall (phpunit): asserted from the declaration or the service, no browser needed
 - **WHEN** the manifest's `LeaveTransactionDetail.lifecycleActions.transitions` are compared to
   `LeaveTransaction`'s `x-openregister-lifecycle` transitions
 - **THEN** only `submit`/`approve`/`reject` appear in `lifecycleActions`; `settle` is reachable only
   through the "Verrekenen" `api-call` action
 
 #### Scenario: Self-service page is scoped to the current user and adds no top-level menu
-@e2e exclude covered by tests/Unit/Settings/LeaveTransactionDeclarationTest.php::testTheSelfServicePageIsScopedToTheCallerUnderMijnHr (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** two employees each with their own `LeaveTransaction` records
 - **WHEN** one employee opens `MijnVerlofKopenVerkopen`
 - **THEN** only that employee's own transactions are listed (`userId: "@me"`)

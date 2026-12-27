@@ -131,24 +131,35 @@ class FormationBudgetController extends Controller {
 		}
 
 		$compare = $this->budget->compare(a: $first, b: $second, rows: $this->rows(administrationId: $administrationId), year: ($year ?? (int)($first['year'] ?? 0)));
-		$compare['unitRows'] = array_map(
-			static fn (array $unit): array => [
-				'id' => $unit['orgUnitId'],
-				'name' => $unit['name'],
-				'baselineCost' => $unit['baseline']['cost'],
-				'aCost' => $unit['a']['cost'],
-				'bCost' => $unit['b']['cost'],
-				'diffACost' => $unit['diffA']['cost'],
-				'diffBCost' => $unit['diffB']['cost'],
-				'baselineFteDecember' => ($unit['baseline']['fteByMonth'][11] ?? 0.0),
-				'aFteDecember' => ($unit['a']['fteByMonth'][11] ?? 0.0),
-				'bFteDecember' => ($unit['b']['fteByMonth'][11] ?? 0.0),
-			],
-			array_values($compare['units'])
-		);
+		$compare['unitRows'] = array_map(self::unitRow(...), array_values($compare['units']));
 
 		return new JSONResponse($compare);
 	}//end compare()
+
+	/**
+	 * One unit's comparison flattened to the table row the page shows.
+	 *
+	 * @param array<string, mixed> $unit The unit's comparison.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/personnel-budget/spec.md#REQ-PBS-002
+	 */
+	private static function unitRow(array $unit): array {
+		return [
+			'id' => $unit['orgUnitId'],
+			'name' => $unit['name'],
+			'baselineCost' => $unit['baseline']['cost'],
+			'aCost' => $unit['a']['cost'],
+			'bCost' => $unit['b']['cost'],
+			'diffACost' => $unit['diffA']['cost'],
+			'diffBCost' => $unit['diffB']['cost'],
+			'baselineFteDecember' => ($unit['baseline']['fteByMonth'][11] ?? 0.0),
+			'aFteDecember' => ($unit['a']['fteByMonth'][11] ?? 0.0),
+			'bFteDecember' => ($unit['b']['fteByMonth'][11] ?? 0.0),
+		];
+	}//end unitRow()
+
 
 	/**
 	 * The caller's administration when they hold the hr or accountant role there.
