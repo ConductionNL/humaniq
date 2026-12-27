@@ -351,11 +351,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	#[Override]
 	public function runFor(string $period, string|null $administrationId = null, bool $recalculate = false): array {
 		$period = trim($period);
-		$administrationId = trim((string)($administrationId ?? ''));
-		if ($administrationId === '') {
-			$administrationId = self::DEFAULT_ADMINISTRATION;
-		}
-
+		$administrationId = $this->administrationOrDefault($administrationId);
 		$refusal = $this->periodRefusal(period: $period, administrationId: $administrationId);
 		if ($refusal !== null) {
 			return $this->outcome(['period' => $period, 'administrationId' => $administrationId], 'failed', $refusal);
@@ -374,6 +370,19 @@ class PayrollRunService implements PayrollRunServiceInterface {
 
 		return $this->createRun(period: $period, administrationId: $administrationId);
 	}//end runFor()
+
+	/**
+	 * The trimmed administration id, or the default one when none is given.
+	 *
+	 * @param string|null $administrationId The posted administration id.
+	 *
+	 * @return string
+	 */
+	private function administrationOrDefault(string|null $administrationId): string {
+		$trimmed = trim((string)($administrationId ?? ''));
+
+		return ($trimmed === '' ? self::DEFAULT_ADMINISTRATION : $trimmed);
+	}//end administrationOrDefault()
 
 	/**
 	 * Create the draft PayrollRun of a period and generate it.
@@ -1358,15 +1367,8 @@ class PayrollRunService implements PayrollRunServiceInterface {
 		$runUpdate = $this->runTotalsRecord($state);
 
 		try {
-			$this->objectService()->saveObject(
-				object: $runUpdate,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $this->register(), schema: 'PayrollRun'),
-					uuid: $state['runId'] === '' ? null : $state['runId']
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$options = new ObjectSaveOptions(target: new ObjectFindTarget(register: $this->register(), schema: 'PayrollRun'), uuid: ($state['runId'] === '' ? null : $state['runId']));
+			$this->objectService()->saveObject(object: $runUpdate, options: $options, _rbac: false, _multitenancy: false);
 		} catch (\Throwable $e) {
 			$this->logger->error('PayrollRunService: kon PayrollRun-totalen niet opslaan: ' . $e->getMessage());
 			return $this->outcome($state, 'failed', 'Opslaan van de loonrun-totalen is mislukt: ' . $e->getMessage());
@@ -2508,15 +2510,8 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 * @spec openspec/specs/payroll-special-regimes/spec.md#scenario-a-lump-sum-at-the-special-rate
 	 */
 	private function lumpSumPayment(array $state, array $slip): ?SpecialPayment {
-		$employeeId = (string)$slip['employeeId'];
-		$history = array_values(
-			array_filter(
-				$this->loadAll('Payslip'),
-				static fn (array $payslip): bool => (string)($payslip['employeeId'] ?? '') === $employeeId
-			)
-		);
 		$reference = (new ReservationPayoutService())->annualWageReference(
-			payslips: $history,
+			payslips: $this->payslipsOf(employeeId: (string)$slip['employeeId']),
 			wage: [
 				'period' => (string)$state['period'],
 				'regularWageCents' => (int)round(((float)($slip['employee']['grossMonthlySalary'] ?? 0)) * 100),
@@ -2529,6 +2524,17 @@ class PayrollRunService implements PayrollRunServiceInterface {
 
 		return new SpecialPayment(specialPaymentCents: (int)$slip['grossCents'], annualWageReferenceCents: $reference);
 	}//end lumpSumPayment()
+
+	/**
+	 * Every stored payslip of one employee.
+	 *
+	 * @param string $employeeId The employee id.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function payslipsOf(string $employeeId): array {
+		return array_values(array_filter($this->loadAll('Payslip'), static fn (array $payslip): bool => (string)($payslip['employeeId'] ?? '') === $employeeId));
+	}//end payslipsOf()
 
 	/**
 	 * Save one benefit payslip, keyed by its entitlement, and tally it.
