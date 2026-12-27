@@ -1264,14 +1264,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 		foreach ($orphans as $orphan) {
 			$orphanId = $this->idOf($orphan);
 			try {
-				$this->objectService()->deleteObject(
-					new ObjectDeletion(
-						uuid: $orphanId,
-						target: new ObjectFindTarget(register: $this->register(), schema: 'Payslip')
-					),
-					_rbac: false,
-					_multitenancy: false
-				);
+				$this->objectService()->deleteObject(new ObjectDeletion(uuid: $orphanId, target: new ObjectFindTarget(register: $this->register(), schema: 'Payslip')), _rbac: false, _multitenancy: false);
 			} catch (\Throwable $e) {
 				$this->logger->warning('PayrollRunService: kon verweesde loonstrook ' . $orphanId . ' niet verwijderen: ' . $e->getMessage());
 			}
@@ -2636,14 +2629,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 * @spec openspec/specs/sick-pay-calc/spec.md#REQ-SICK-005
 	 */
 	private function openSickCaseFor(array $employee, array $sickCasesByEmployeeKey, string $period): ?array {
-		$keys = array_filter(
-			[
-				$this->idOf($employee),
-				(string)($employee['@self']['slug'] ?? ''),
-				trim((string)($employee['employeeNumber'] ?? '')),
-			],
-			static fn (string $key): bool => $key !== ''
-		);
+		$keys = $this->employeeKeys($employee);
 
 		foreach ($keys as $key) {
 			foreach (($sickCasesByEmployeeKey[$key] ?? []) as $case) {
@@ -2803,14 +2789,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 * @spec openspec/specs/fleet-bijtelling/spec.md#REQ-FLEET-003
 	 */
 	private function openVehicleAssignmentFor(array $employee, array $assetAssignmentsByEmployeeKey, array $vehicleAssetsById, string $period): array|null {
-		$keys = array_filter(
-			[
-				$this->idOf($employee),
-				(string)($employee['@self']['slug'] ?? ''),
-				trim((string)($employee['employeeNumber'] ?? '')),
-			],
-			static fn (string $key): bool => $key !== ''
-		);
+		$keys = $this->employeeKeys($employee);
 
 		foreach ($keys as $key) {
 			foreach (($assetAssignmentsByEmployeeKey[$key] ?? []) as $assignment) {
@@ -2826,6 +2805,19 @@ class PayrollRunService implements PayrollRunServiceInterface {
 
 		return null;
 	}//end openVehicleAssignmentFor()
+
+	/**
+	 * The keys an employee is known by in a by-employee index: id, slug and employee number, without blanks.
+	 *
+	 * @param array<string, mixed> $employee The employee.
+	 *
+	 * @return array<int, string>
+	 */
+	private function employeeKeys(array $employee): array {
+		$keys = [$this->idOf($employee), (string)($employee['@self']['slug'] ?? ''), trim((string)($employee['employeeNumber'] ?? ''))];
+
+		return array_filter($keys, static fn (string $key): bool => $key !== '');
+	}//end employeeKeys()
 
 	/**
 	 * Every Asset whose `category` is `vehicle`, keyed by id (the
@@ -3255,14 +3247,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-005
 	 */
 	private function activeLoonbeslagFor(array $employee, array $loonbeslagenByEmployeeKey, string $period): ?array {
-		$keys = array_filter(
-			[
-				$this->idOf($employee),
-				(string)($employee['@self']['slug'] ?? ''),
-				trim((string)($employee['employeeNumber'] ?? '')),
-			],
-			static fn (string $key): bool => $key !== ''
-		);
+		$keys = $this->employeeKeys($employee);
 
 		$candidates = array_merge([], ...array_map(static fn (string $key): array => ($loonbeslagenByEmployeeKey[$key] ?? []), array_values($keys)));
 		$matches = $this->loonbeslagenCovering(candidates: $candidates, period: $period);
