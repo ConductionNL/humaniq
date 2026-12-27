@@ -497,6 +497,7 @@ description, and clear the field. An event for another object, or an empty or in
 The hours card's week line SHALL draw the hours booked on the object in bold, in the place the translated sentence puts them.
 
 #### Scenario: DqCase "Uren registreren"
+@e2e exclude covered by tests/js/weekLineParts.test.mjs (node): "splits the translated line around the hours, the hours strong" asserts the line "Week 41 · 5 okt tot en met 11 okt · 11,5 uur op deze zaak" splits with "11,5 uur" as the only strong part
 - GIVEN 11,5 hours are booked on the case in week 41
 - THEN the week line reads "Week 41 · 5 okt tot en met 11 okt · 11,5 uur op deze zaak" with "11,5 uur" in bold
 
@@ -525,6 +526,7 @@ reader's language when humaniq knows it, else as written; without it the line
 SHALL end "on this item".
 
 #### Scenario: a dossiq case
+@e2e exclude covered by tests/js/weekLineParts.test.mjs (node): "the Dutch catalogue writes the hours as uur" asserts the catalogue ends the week line "{hours} op {object}" and writes "{hours} h" as "{hours} uur", and nl.json maps "this case" to "deze zaak"
 - GIVEN the hours card on a case with `objectNoun: "this case"` and 11.5 h this week
 - WHEN a Dutch reader opens it
 - THEN the week line ends "11,5 uur op deze zaak"
