@@ -117,7 +117,7 @@ class TransitionPaymentCalculator {
 	 * @throws InvalidArgumentException When the end date is not a date.
 	 */
 	private function lastWorkingDay(array $departure): DateTimeImmutable {
-		$end = DateValues::leadingDate(value: $departure['endDate']);
+		$end = (new DateValues())->leadingDate(value: $departure['endDate']);
 		if ($end === null) {
 			throw new InvalidArgumentException('The last working day is not a date.');
 		}
@@ -212,7 +212,7 @@ class TransitionPaymentCalculator {
 	private function service(TransitionPaymentCase $case): array {
 		$spans = $this->contractSpans(case: $case);
 		if ($spans === []) {
-			$start = (DateValues::leadingDate(value: (string)($case->employee['startDate'] ?? '')) ?? $case->end);
+			$start = ((new DateValues())->leadingDate(value: (string)($case->employee['startDate'] ?? '')) ?? $case->end);
 			$spans[] = ['start' => $start, 'end' => $case->end];
 		}
 
@@ -231,12 +231,12 @@ class TransitionPaymentCalculator {
 		$end = $case->end;
 		$spans = [];
 		foreach ($case->contracts as $contract) {
-			$start = DateValues::leadingDate(value: (string)($contract['startDate'] ?? ''));
+			$start = (new DateValues())->leadingDate(value: (string)($contract['startDate'] ?? ''));
 			if ($start === null || $start > $end) {
 				continue;
 			}
 
-			$until = (DateValues::leadingDate(value: (string)($contract['endDate'] ?? '')) ?? $end);
+			$until = ((new DateValues())->leadingDate(value: (string)($contract['endDate'] ?? '')) ?? $end);
 			$spans[] = ['start' => $start, 'end' => min($until, $end)];
 		}
 

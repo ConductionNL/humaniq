@@ -211,7 +211,7 @@ class InterviewSyncEngine {
 	 * @param mixed  $interviewers The stored interviewers: user ids, or text stored before they were.
 	 * @param string $principal    The target calendar's owner, who organises.
 	 *
-	 * @return array<string, mixed> `interviewers`, and `organizer` and `attendees` when attendees are resolved.
+	 * @return array{interviewers: string, organizer?: string, attendees?: array<int, array{name: string, email: string}>} `interviewers`, and `organizer` and `attendees` when attendees are resolved.
 	 */
 	private function peopleFields(mixed $interviewers, string $principal): array {
 		if ($this->attendees === null) {

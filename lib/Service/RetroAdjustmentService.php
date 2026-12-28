@@ -501,7 +501,7 @@ class RetroAdjustmentService {
 			'status' => 'ok',
 			'message' => '',
 			'deltaEuros' => $this->deltaEuros(payslip: $context['payslip'], result: $result),
-			'engineVersion' => $context['tables']->id(),
+			'engineVersion' => $context['tables']->documentId(),
 			'originalPayrollRunId' => $context['runId'],
 			'originalPayslipId' => $this->idOf($context['payslip']),
 			'administrationId' => (string)($context['run']['administrationId'] ?? ''),

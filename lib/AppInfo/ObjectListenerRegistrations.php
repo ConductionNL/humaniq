@@ -138,8 +138,13 @@ final class ObjectListenerRegistrations {
 		// listener never inspects one.
 		$this->registerFilteredObjectListener(dispatcher: $dispatcher, event: ObjectUpdatedEvent::class, listener: TimesheetApprovalListener::class, registers: null, schemas: [TimeEntryEventServiceInterface::TIMESHEET_SLUG]);
 		$this->registerHoursListeners($dispatcher);
-		$this->registerLeaveListeners($dispatcher);
-		$this->registerAbsenceListeners($dispatcher);
+		// Leave balance (REQ-LEAVE-POST-001): every leaverequest create and update
+		// recomputes LeaveBalance.usedHours from the approved requests, so leaving
+		// `approved` restates the balance too. It writes only LeaveBalance objects.
+		$this->subscribeEvents($dispatcher, [ObjectCreatedEvent::class, ObjectUpdatedEvent::class], LeaveApprovalListener::class, [LeaveApprovalListener::LEAVEREQUEST_SLUG]);
+		// Frequent absence (REQ-ADS-003): a created or reopened SickLeaveCase is
+		// counted against the administration's threshold.
+		$this->subscribeEvents($dispatcher, [ObjectCreatedEvent::class, ObjectUpdatedEvent::class], FrequentAbsenceListener::class, [FrequentAbsenceListener::SICKLEAVECASE_SLUG]);
 		$this->registerTravelListeners($dispatcher);
 		$this->registerTrainingListeners($dispatcher);
 		$this->registerDossierListeners($dispatcher);
@@ -375,50 +380,6 @@ final class ObjectListenerRegistrations {
 		$this->subscribeBeforeSave(dispatcher: $dispatcher, on: ['listener' => TimeEstimateListener::class, 'schemas' => [TimeEstimateListener::TIMEESTIMATE_SLUG, TimeEstimateListener::TIMEENTRY_SLUG]]);
 
 	}//end registerHoursPlanningListeners()
-
-	/**
-	 * Register the leave-balance projection listeners.
-	 *
-	 * leave-approval-posts-to-the-balance: post-save recompute of
-	 * `LeaveBalance.usedHours` from the approved LeaveRequests behind it. Before
-	 * this, usedHours had no writer at all. LeaveAccrualJob seeds it to 0.0 on
-	 * create and LeaveBuySellSettlementService writes only bovenwettelijkHours,
-	 * so the calculated `remainingHours` reported the full entitlement forever
-	 * and three labour rule checks could never fire (REQ-LEAVE-POST-001).
-	 *
-	 * Registered on EVERY leaverequest create and update rather than the
-	 * approval edge alone: the projection is a recompute, so leaving `approved`
-	 * has to restate the balance just as entering it does. Reacts only to
-	 * leaverequest events and writes only LeaveBalance objects, so there is no
-	 * cycle.
-	 *
-	 * @param IEventDispatcher $dispatcher The live event dispatcher.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/leave-management/spec.md#REQ-LEAVE-POST-001
-	 */
-	private function registerLeaveListeners(IEventDispatcher $dispatcher): void {
-		$this->subscribeEvents($dispatcher, [ObjectCreatedEvent::class, ObjectUpdatedEvent::class], LeaveApprovalListener::class, [LeaveApprovalListener::LEAVEREQUEST_SLUG]);
-
-	}//end registerLeaveListeners()
-
-	/**
-	 * Register the frequent-absence listener (absence-deadlines-and-signals
-	 * D4): a created or reopened SickLeaveCase is counted against the
-	 * administration's threshold. It writes only the case it was given, under
-	 * InternalWriteMarker, so its own update is not counted again.
-	 *
-	 * @param IEventDispatcher $dispatcher The live event dispatcher.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/absence-deadlines-and-signals/spec.md#REQ-ADS-003
-	 */
-	private function registerAbsenceListeners(IEventDispatcher $dispatcher): void {
-		$this->subscribeEvents($dispatcher, [ObjectCreatedEvent::class, ObjectUpdatedEvent::class], FrequentAbsenceListener::class, [FrequentAbsenceListener::SICKLEAVECASE_SLUG]);
-
-	}//end registerAbsenceListeners()
 
 	/**
 	 * expenses-travel-calculation D1 and D2: a travel claim gets its amount

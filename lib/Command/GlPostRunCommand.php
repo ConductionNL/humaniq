@@ -43,6 +43,8 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 class GlPostRunCommand extends Command {
 
+	use TrimmedOptions;
+
 	/**
 	 * @param PayrollGLPostServiceInterface $service The GL-posting service.
 	 */
@@ -78,7 +80,7 @@ class GlPostRunCommand extends Command {
 	 */
 	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
-		$period = CommandOptions::trimmed($input, 'period');
+		$period = $this->trimmedOption($input, 'period');
 
 		$results = $this->service->postApprovedRuns($period);
 

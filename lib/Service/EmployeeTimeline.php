@@ -66,13 +66,13 @@ class EmployeeTimeline {
 		$placed = [];
 		$excluded = 0;
 		foreach ($rows as $row) {
-			$start = DateValues::parse($row['startDate'] ?? null);
+			$start = (new DateValues())->parse($row['startDate'] ?? null);
 			if ($start === null) {
 				$excluded++;
 				continue;
 			}
 
-			$placed[] = ['start' => $start, 'end' => DateValues::parse($row['endDate'] ?? null)];
+			$placed[] = ['start' => $start, 'end' => (new DateValues())->parse($row['endDate'] ?? null)];
 		}
 
 		return ['placed' => $placed, 'excluded' => $excluded];
