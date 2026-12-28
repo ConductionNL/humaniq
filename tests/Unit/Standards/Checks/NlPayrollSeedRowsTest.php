@@ -33,6 +33,8 @@ use PHPUnit\Framework\TestCase;
  * The NL seed rows describe one consistent person and payroll run.
  *
  * @covers \OCA\Humaniq\Standards\Checks\NlPayrollSeedRows
+ * @uses   \OCA\Humaniq\Standards\Checks\NlPayrollChecks
+ * @uses   \OCA\Humaniq\Standards\Checks\PayrollSampleFields
  */
 class NlPayrollSeedRowsTest extends TestCase {
 

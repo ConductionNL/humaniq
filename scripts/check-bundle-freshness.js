@@ -215,31 +215,55 @@ function lastCommitTime(rel) {
 }
 
 /**
+ * The git log of src/ since the bundle was built: each commit as a line `@<commit time>`
+ * followed by the files it touched, newest commit first.
+ *
+ * @param {Date} builtAt When the bundle was built.
+ * @return {string} The log, or an empty string when git cannot run.
+ */
+function srcLogSince(builtAt) {
+	try {
+		return execFileSync(
+			"git",
+			["-C", REPO_ROOT, "log", `--since=${builtAt.toISOString()}`, "--name-only", "--format=@%cI", "--", "src"],
+			{ encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+		);
+	} catch {
+		return "";
+	}
+}
+
+/**
+ * Each file a git log names, paired with the commit time of the line `@<time>` above it.
+ *
+ * @param {string} log The output of srcLogSince().
+ * @return {Array<[string, Date]>} File and commit time, in log order.
+ */
+function filesInLog(log) {
+	const pairs = [];
+	let committedAt = null;
+	for (const line of log.split("\n")) {
+		if (line.startsWith("@")) {
+			committedAt = new Date(line.slice(1));
+		} else if (line !== "") {
+			pairs.push([line, committedAt]);
+		}
+	}
+	return pairs;
+}
+
+/**
  * The files under src/ committed after the bundle was built, newest first.
  *
  * @param {Date} builtAt When the bundle was built.
  * @return {Array<{file: string, committedAt: Date}>} Each file once, with its last commit time.
  */
 function filesCommittedAfter(builtAt) {
-	let out;
-	try {
-		out = execFileSync(
-			"git",
-			["-C", REPO_ROOT, "log", `--since=${builtAt.toISOString()}`, "--name-only", "--format=@%cI", "--", "src"],
-			{ encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
-		);
-	} catch {
-		return [];
-	}
-
 	const files = new Map();
-	let committedAt = null;
-	for (const line of out.split("\n")) {
-		if (line.startsWith("@")) {
-			committedAt = new Date(line.slice(1));
-		} else if (line !== "" && committedAt > builtAt && !files.has(line)) {
-			// git log lists newest first, so the first sighting is the last commit.
-			files.set(line, committedAt);
+	for (const [file, committedAt] of filesInLog(srcLogSince(builtAt))) {
+		// git log lists newest first, so the first sighting is the last commit.
+		if (committedAt > builtAt && !files.has(file)) {
+			files.set(file, committedAt);
 		}
 	}
 	return [...files].map(([file, at]) => ({ file, committedAt: at }));
