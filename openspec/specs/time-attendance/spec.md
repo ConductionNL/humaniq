@@ -190,7 +190,6 @@ Rows: `tim-clock-in` (humaniq matrix).
 - **THEN** the record is `gesloten` with `clockOut` 17:00 and `workedHours` 8.0
 
 #### Scenario: A second clock in on an open day is refused
-@e2e exclude covered by tests/Unit/Service/AttendanceClockServiceTest.php::testASecondClockInOnAnOpenDayIsRefused (phpunit)
 - **GIVEN** an employee whose record for today is still open
 - **WHEN** they press Clock in again
 - **THEN** no second record is created and the answer says a day is already open

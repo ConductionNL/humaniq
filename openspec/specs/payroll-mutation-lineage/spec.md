@@ -17,7 +17,6 @@ SHALL stay unchanged.
 Rows: `dm-mutation-lineage` (humaniq matrix), changelog https://loket.nl/roadmap/.
 
 #### Scenario: Two corrections are two lines
-@e2e exclude covered by tests/Unit/Service/PayrollRunServiceTest.php::testTwoCorrectionsAreOneTotalAndTwoLines (phpunit)
 - **GIVEN** two applied retro corrections of 100.00 and 50.00 settling in 2026-06 for one
   employee
 - **WHEN** a payroll officer calculates the 2026-06 run and opens the employee's payslip
