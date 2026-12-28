@@ -42,16 +42,16 @@ final class FilingDates {
 	 * True when the date at $dateKey is present and on or before the
 	 * filing's `deadline`.
 	 *
-	 * @param array<string, mixed> $object The filing.
+	 * @param array<string, mixed> $filing The filing.
 	 * @param string $dateKey Actual-date field.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md
 	 */
-	public static function onOrBeforeDeadline(array $object, string $dateKey): bool {
-		$date = strtotime((string)($object[$dateKey] ?? ''));
-		$limit = strtotime((string)($object['deadline'] ?? ''));
+	public static function onOrBeforeDeadline(array $filing, string $dateKey): bool {
+		$date = strtotime((string)($filing[$dateKey] ?? ''));
+		$limit = strtotime((string)($filing['deadline'] ?? ''));
 		if ($date === false || $limit === false) {
 			return false;
 		}
@@ -63,21 +63,21 @@ final class FilingDates {
 	 * True when the retention date is at least $years after the end of the year
 	 * of the filing period (period in YYYY or YYYY-... form).
 	 *
-	 * @param array<string, mixed> $object The filing.
+	 * @param array<string, mixed> $filing The filing.
 	 * @param int $years Minimum retention years.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md
 	 */
-	public static function retainedYearsAfterPeriod(array $object, int $years): bool {
-		$retain = strtotime((string)($object['retainedUntil'] ?? ''));
-		$period = (string)($object['period'] ?? '');
-		if ($retain === false || preg_match('/^(\d{4})/', $period, $match) !== 1) {
+	public static function retainedYearsAfterPeriod(array $filing, int $years): bool {
+		$retain = strtotime((string)($filing['retainedUntil'] ?? ''));
+		$period = (string)($filing['period'] ?? '');
+		if ($retain === false || preg_match('/^(\d{4})/', $period, $matches) !== 1) {
 			return false;
 		}
 
-		$required = mktime(0, 0, 0, 12, 31, ((int)$match[1] + $years));
+		$required = mktime(0, 0, 0, 12, 31, ((int)$matches[1] + $years));
 		return $retain >= $required;
 	}//end retainedYearsAfterPeriod()
 

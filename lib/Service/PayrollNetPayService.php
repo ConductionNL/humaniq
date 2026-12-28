@@ -55,6 +55,7 @@ use OCA\Humaniq\Support\ConvertsRowsToArrays;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\App\IAppManager;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use OCA\Humaniq\Support\ResolvesObjectService;
@@ -147,7 +148,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 	 *
 	 * @spec openspec/changes/payroll-sepa-netpay-shillinq/specs/payroll-sepa-netpay-shillinq/spec.md#REQ-PNP-007
 	 */
-	#[\Override]
+	#[Override]
 	public function processPayableRuns(?string $period = null): array {
 		$results = [];
 		foreach ($this->payableRuns($period) as $run) {
@@ -172,7 +173,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 	 * @spec openspec/changes/payroll-sepa-netpay-shillinq/specs/payroll-sepa-netpay-shillinq/spec.md#REQ-PNP-005
 	 * @spec openspec/changes/payroll-sepa-netpay-shillinq/specs/payroll-sepa-netpay-shillinq/spec.md#REQ-PNP-006
 	 */
-	#[\Override]
+	#[Override]
 	public function processRun(array $run): array {
 		$runId = $this->idOf($run);
 		$period = trim((string)($run['period'] ?? ''));

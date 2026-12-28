@@ -74,6 +74,7 @@ namespace OCA\Humaniq\Standards\Checks;
 
 use DateTimeImmutable;
 use OCA\Humaniq\Standards\RuleCatalogue;
+use Override;
 
 /**
  * Dutch sickness / Wet verbetering poortwachter executable checks.
@@ -110,7 +111,7 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @return array<string, array<string, callable>>
 	 */
-	#[\Override]
+	#[Override]
 	public static function checks(): array {
 		return [
 			'SickLeaveCase' => [
@@ -137,7 +138,7 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	#[\Override]
+	#[Override]
 	public static function tables(): array {
 		return [
 			'SickLeaveCase' => self::sickLeaveCaseTables(),
@@ -244,7 +245,7 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
-	#[\Override]
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

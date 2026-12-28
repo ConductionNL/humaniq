@@ -30,6 +30,7 @@ use OCA\Humaniq\Service\HumaniqRoles;
 use OCP\IGroupManager;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 
 /**
  * Creates the HR and payroll groups once.
@@ -56,7 +57,7 @@ class EnsureRoleGroups implements IRepairStep {
 	 *
 	 * @spec openspec/specs/humaniq-roles-and-field-access/spec.md#REQ-RFA-001
 	 */
-	#[\Override]
+	#[Override]
 	public function getName(): string {
 		return 'Create the humaniq HR and payroll groups';
 	}//end getName()
@@ -70,7 +71,7 @@ class EnsureRoleGroups implements IRepairStep {
 	 *
 	 * @spec openspec/specs/humaniq-roles-and-field-access/spec.md#REQ-RFA-001
 	 */
-	#[\Override]
+	#[Override]
 	public function run(IOutput $output): void {
 		foreach ([HumaniqRoles::HR_GROUP => 'humaniq HR', HumaniqRoles::PAYROLL_GROUP => 'humaniq payroll'] as $gid => $name) {
 			if ($this->groupManager->groupExists($gid) === true) {

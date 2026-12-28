@@ -35,6 +35,7 @@ namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\PayrollExpenseFoldServiceInterface;
 use OCA\Humaniq\Payroll\TaxTables;
+use Override;
 
 /**
  * Selection, splitting and stamping of claims and allowances.
@@ -311,7 +312,7 @@ class PayrollExpenseFoldService implements PayrollExpenseFoldServiceInterface {
 	 *
 	 * @spec openspec/specs/payroll-expenses-and-allowances/spec.md#REQ-PEA-001
 	 */
-	#[\Override]
+	#[Override]
 	public function markReimbursed(string $runId): int {
 		if ($runId === '') {
 			return 0;

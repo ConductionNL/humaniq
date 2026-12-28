@@ -36,6 +36,7 @@ namespace OCA\Humaniq\Service;
 use OCA\Humaniq\AppInfo\Application;
 use OCA\Humaniq\Kernel\Contracts\PayrollRunCheckServiceInterface;
 use OCP\IAppConfig;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -86,7 +87,7 @@ class PayrollRunCheckService implements PayrollRunCheckServiceInterface {
 	 *
 	 * @spec openspec/specs/payroll-run-checks/spec.md#REQ-PRK-001
 	 */
-	#[\Override]
+	#[Override]
 	public function check(string $runId, array $skipped = []): array {
 		$counts = ['blocking' => 0, 'warning' => 0, 'info' => 0];
 		$run = $this->gateway->findObjectData($runId, 'PayrollRun');

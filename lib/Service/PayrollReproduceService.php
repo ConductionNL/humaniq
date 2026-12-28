@@ -49,6 +49,7 @@ use OCA\Humaniq\Payroll\CalculationResult;
 use OCA\Humaniq\Payroll\PackRepository;
 use OCA\Humaniq\Payroll\PayrollCalculator;
 use OCA\Humaniq\Payroll\TaxTables;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use OCA\Humaniq\Support\ResolvesObjectService;
@@ -122,7 +123,7 @@ final class PayrollReproduceService implements PayrollReproduceServiceInterface 
 	 *
 	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
 	 */
-	#[\Override]
+	#[Override]
 	public function reproduce(string $payslipId): array {
 		$payslipId = trim($payslipId);
 

@@ -54,6 +54,7 @@ use OCA\Humaniq\Event\TimesheetApprovedEvent;
 use OCA\Humaniq\Kernel\Contracts\TimeEntryEventServiceInterface;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventDispatcher;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -130,7 +131,7 @@ class TimeEntryEventService implements TimeEntryEventServiceInterface {
 	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-002
 	 * @spec openspec/specs/humaniq-timesheet-approved-typed-event/spec.md#Requirement:-A-typed-cross-app-event-SHALL-accompany-the-approved-timesheet-webhook
 	 */
-	#[\Override]
+	#[Override]
 	public function maybeDispatchApproved(string $schemaSlug, ?array $oldData, array $newData): bool {
 		if (strtolower($schemaSlug) !== self::TIMESHEET_SLUG) {
 			return false;

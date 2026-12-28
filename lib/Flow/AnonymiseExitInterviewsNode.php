@@ -117,6 +117,8 @@ class AnonymiseExitInterviewsNode extends AdminSweepNode implements ICallFlowNod
 		$now = ($today === gmdate('Y-m-d') ? gmdate('c') : $today . 'T00:00:00+00:00');
 		$done = $this->interviews->anonymiseDue(today: $today, now: $now, afterDays: (int)($config['afterDays'] ?? 90));
 
-		return FlowItems::stampEach($call->items, [self::OUTCOME_KEY => FlowItems::idsAndCount($done)]);
+		$flowItems = new FlowItems();
+
+		return $flowItems->stampEach($call->items, [self::OUTCOME_KEY => $flowItems->idsAndCount($done)]);
 	}//end execute()
 }//end class

@@ -32,6 +32,7 @@ namespace OCA\Humaniq\Service;
 use OCA\Humaniq\AppInfo\Application;
 use OCA\Humaniq\Kernel\Contracts\DemoDataServiceInterface;
 use OCP\App\IAppManager;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -103,7 +104,7 @@ class DemoDataService implements DemoDataServiceInterface {
 	 *
 	 * @spec exclude Demo-data import; ADR-111 rule 1 has no per-app behavioural spec.
 	 */
-	#[\Override]
+	#[Override]
 	public function install(): array {
 		$data = $this->descriptorData();
 
@@ -199,7 +200,7 @@ class DemoDataService implements DemoDataServiceInterface {
 	 *
 	 * @spec exclude Demo-data choice list; ADR-111 rule 1 has no per-app behavioural spec.
 	 */
-	#[\Override]
+	#[Override]
 	public function listChoices(): array {
 		$choices = [
 			[

@@ -42,6 +42,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Command;
 
 use OCA\Humaniq\Kernel\Contracts\ReceiptExtractionServiceInterface;
+use Override;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -79,7 +80,7 @@ class ExpenseExtractReceiptCommand extends Command {
 	 *
 	 * @return void
 	 */
-	#[\Override]
+	#[Override]
 	protected function configure(): void {
 		$this->setName('humaniq:expense:extract-receipt')
 			->setDescription(
@@ -99,7 +100,7 @@ class ExpenseExtractReceiptCommand extends Command {
 	 *
 	 * @spec openspec/specs/receipt-ocr/spec.md#REQ-RCPT-006
 	 */
-	#[\Override]
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		// Privileged-session establishment BEFORE any ReceiptExtractionService/
 		// docudesk/OpenRegister call (the humaniq:avg:* precedent, avg-dsr
