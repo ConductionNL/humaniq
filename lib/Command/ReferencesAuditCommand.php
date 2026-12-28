@@ -119,6 +119,7 @@ class ReferencesAuditCommand extends Command {
 	 *
 	 * @return void
 	 */
+	#[\Override]
 	protected function configure(): void {
 		$this->setName('humaniq:references:audit')
 			->setDescription(
@@ -142,6 +143,7 @@ class ReferencesAuditCommand extends Command {
 	 *
 	 * @spec openspec/specs/multi-administratie/spec.md
 	 */
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$write = (bool)$input->getOption('write');
 

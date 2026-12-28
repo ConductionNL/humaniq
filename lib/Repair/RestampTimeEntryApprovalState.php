@@ -64,6 +64,7 @@ class RestampTimeEntryApprovalState implements IRepairStep {
 	 *
 	 * @spec openspec/specs/time-entry-approval-state/spec.md#Requirement:-A-time-entry-SHALL-carry-the-approval-state-of-its-timesheet-(REQ-TAS-001)
 	 */
+	#[\Override]
 	public function getName(): string {
 		return 'Stamp the approval state of each timesheet on its time entries';
 	}//end getName()
@@ -77,6 +78,7 @@ class RestampTimeEntryApprovalState implements IRepairStep {
 	 *
 	 * @spec openspec/specs/time-entry-approval-state/spec.md#Requirement:-A-time-entry-SHALL-carry-the-approval-state-of-its-timesheet-(REQ-TAS-001)
 	 */
+	#[\Override]
 	public function run(IOutput $output): void {
 		if ($this->settingsService->isOpenRegisterAvailable() === false) {
 			return;

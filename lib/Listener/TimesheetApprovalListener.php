@@ -73,6 +73,7 @@ class TimesheetApprovalListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-002
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if (($event instanceof ObjectUpdatedEvent) === false) {
 			return;

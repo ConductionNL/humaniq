@@ -61,6 +61,7 @@ class LearningPeopleFeed implements LearningPeopleFeedInterface {
 	 *
 	 * @spec openspec/specs/training-and-lms-sync/spec.md#REQ-TRN-002
 	 */
+	#[\Override]
 	public function people(string $today, ?string $modifiedSince=null): array {
 		$indexes = $this->indexes(today: $today);
 		$since = $this->timestamp($modifiedSince);

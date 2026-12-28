@@ -54,6 +54,7 @@ class RulesSeedTestDataCommand extends Command {
 	 *
 	 * @return void
 	 */
+	#[\Override]
 	protected function configure(): void {
 		$this->setName('humaniq:rules:seed-testdata')
 			->setDescription('Backfill local test data to satisfy the enforced rules (idempotent; test/dev only).');
@@ -70,6 +71,7 @@ class RulesSeedTestDataCommand extends Command {
 	 *
 	 * @return int
 	 */
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$result = $this->seeder->seed();
 

@@ -67,6 +67,7 @@ class ApprovalDecisionStampListener extends ObjectUpdatingListener {
 	 *
 	 * @spec openspec/specs/approvals-inbox/spec.md#REQ-API-001
 	 */
+	#[\Override]
 	protected function onUpdating(ObjectUpdatingEvent $event): void {
 		$new = ($event->getNewObject()->getObject() ?? []);
 		$old = ($event->getOldObject()?->getObject() ?? []);

@@ -94,6 +94,7 @@ class FieldAccessListener implements IEventListener {
 	 * @spec openspec/specs/humaniq-roles-and-field-access/spec.md#REQ-RFA-002
 	 * @spec openspec/specs/humaniq-roles-and-field-access/spec.md#REQ-RFA-003
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectCreatingEvent) {
 			$entity = $event->getObject();

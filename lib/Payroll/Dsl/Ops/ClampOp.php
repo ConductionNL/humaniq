@@ -40,6 +40,7 @@ final class ClampOp extends AbstractOp {
 	 *
 	 * @return string
 	 */
+	#[\Override]
 	public function name(): string {
 		return 'clamp';
 	}//end name()
@@ -54,6 +55,7 @@ final class ClampOp extends AbstractOp {
 	 *
 	 * @throws DslException When neither bound is declared.
 	 */
+	#[\Override]
 	public function evaluate(array $spec, StepContext $ctx): mixed {
 		$value = $this->num($spec, 'value', $ctx);
 		$floor = $this->optionalNum($spec, 'min', $ctx);

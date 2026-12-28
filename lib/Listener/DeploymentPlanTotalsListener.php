@@ -66,6 +66,7 @@ class DeploymentPlanTotalsListener implements IEventListener {
 	 *
 	 * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#scenario-a-school-leader-sees-an-overload
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectCreatingEvent === true) {
 			$plan = ($event->getObject()->getObject() ?? []);

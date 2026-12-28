@@ -47,6 +47,7 @@ abstract class ObjectUpdatingListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/approvals-inbox/spec.md#REQ-API-001
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if (($event instanceof ObjectUpdatingEvent) === false) {
 			return;

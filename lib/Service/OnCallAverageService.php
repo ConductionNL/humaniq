@@ -65,6 +65,7 @@ final class OnCallAverageService implements OnCallAverageServiceInterface {
 	 *
 	 * @spec openspec/specs/flex-contract-rules/spec.md#REQ-FLX-002
 	 */
+	#[\Override]
 	public function averages(array $contracts, array $entries, array $approvedTimesheetIds, array $window): array {
 		$approved = array_flip($approvedTimesheetIds);
 		$rows = [];

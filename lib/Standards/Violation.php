@@ -53,6 +53,7 @@ final class Violation implements JsonSerializable {
 	/**
 	 * @return array<string, string>
 	 */
+	#[\Override]
 	public function jsonSerialize(): array {
 		return [
 			'ruleId' => $this->ruleId,

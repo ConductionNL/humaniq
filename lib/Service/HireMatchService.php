@@ -57,6 +57,7 @@ class HireMatchService implements HireMatchServiceInterface {
 	 *
 	 * @spec openspec/specs/hire-to-employee/spec.md#REQ-HTE-002
 	 */
+	#[\Override]
 	public function matches(array $person): array {
 		$run = new HireMatchRun();
 		$run->wanted = [

@@ -65,6 +65,7 @@ class InterviewCalendarSyncCommand extends Command {
 	 *
 	 * @return void
 	 */
+	#[\Override]
 	protected function configure(): void {
 		$this->setName('humaniq:interview:sync')
 			->setDescription('Sync scheduled recruiting interviews onto the configured shared Nextcloud calendar (operator trigger; run on demand). Calendar edits made by hand are overwritten by the next sync (one-way projection).')
@@ -80,6 +81,7 @@ class InterviewCalendarSyncCommand extends Command {
 	 *
 	 * @spec openspec/changes/interview-scheduling/specs/interview-scheduling/spec.md#REQ-INTV-007
 	 */
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$results = $this->service->sync(CommandOptions::trimmed($input, 'from'));
 

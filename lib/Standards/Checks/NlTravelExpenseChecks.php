@@ -76,6 +76,7 @@ final class NlTravelExpenseChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[\Override]
 	public static function checks(): array {
 		return [];
 
@@ -94,6 +95,7 @@ final class NlTravelExpenseChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 * @spec openspec/changes/mileage-rules/specs/mileage-rules/spec.md#REQ-MILE-003
 	 */
+	#[\Override]
 	public static function tables(): array {
 		return [
 			'Expense' => [
@@ -118,6 +120,7 @@ final class NlTravelExpenseChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/changes/mileage-rules/specs/mileage-rules/spec.md#REQ-MILE-003
 	 */
+	#[\Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

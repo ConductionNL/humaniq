@@ -118,6 +118,7 @@ class LeaveRequestProcessStampListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/leave-management/spec.md
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		$this->stampOrRefuse(event: $event);
 	}//end handle()

@@ -74,6 +74,7 @@ class PayrollRunApprovedListener implements IEventListener {
 	 * @spec openspec/specs/time-hours-and-overtime-to-payroll/spec.md#REQ-HTP-003
 	 * @spec openspec/specs/payroll-expenses-and-allowances/spec.md#REQ-PEA-001
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if (($event instanceof ObjectUpdatedEvent) === false || $this->isApproval(event: $event) === false) {
 			return;

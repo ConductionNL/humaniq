@@ -56,6 +56,7 @@ class EnsureRoleGroups implements IRepairStep {
 	 *
 	 * @spec openspec/specs/humaniq-roles-and-field-access/spec.md#REQ-RFA-001
 	 */
+	#[\Override]
 	public function getName(): string {
 		return 'Create the humaniq HR and payroll groups';
 	}//end getName()
@@ -69,6 +70,7 @@ class EnsureRoleGroups implements IRepairStep {
 	 *
 	 * @spec openspec/specs/humaniq-roles-and-field-access/spec.md#REQ-RFA-001
 	 */
+	#[\Override]
 	public function run(IOutput $output): void {
 		foreach ([HumaniqRoles::HR_GROUP => 'humaniq HR', HumaniqRoles::PAYROLL_GROUP => 'humaniq payroll'] as $gid => $name) {
 			if ($this->groupManager->groupExists($gid) === true) {

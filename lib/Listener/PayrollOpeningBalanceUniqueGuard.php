@@ -73,6 +73,7 @@ class PayrollOpeningBalanceUniqueGuard implements IEventListener {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) PreSaveEvents::entityOf and ::refuse are the shared reader and refusal every pre-save guard uses.
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		$entity = PreSaveEvents::entityOf($event);
 		if ($entity === null || $this->isBalance(entity: $entity) === false) {

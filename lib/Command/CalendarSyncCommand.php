@@ -63,6 +63,7 @@ class CalendarSyncCommand extends Command {
 	 *
 	 * @return void
 	 */
+	#[\Override]
 	protected function configure(): void {
 		$this->setName('humaniq:calendar:sync')
 			->setDescription('Sync approved leave and sickness absence onto the configured shared Nextcloud calendar (MVP trigger; run on operator demand). Calendar edits made by hand are overwritten by the next sync (one-way projection).')
@@ -78,6 +79,7 @@ class CalendarSyncCommand extends Command {
 	 *
 	 * @spec openspec/changes/leave-calendar-nc/specs/leave-calendar-nc/spec.md#REQ-LC-007
 	 */
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$results = $this->service->sync(CommandOptions::trimmed($input, 'from'));
 

@@ -78,6 +78,7 @@ class ExpenseCategoryGuardListener implements IEventListener {
 	 *
 	 * @spec openspec/changes/allowed-expense-categories/specs/humaniq-expenses/spec.md#Requirement:-The-employer-SHALL-choose-which-expense-categories-employees-may-claim
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if ((new SchemaWriteFilter($this->gateway, $this->marker))->judges($event, self::SLUG) === false) {
 			return;

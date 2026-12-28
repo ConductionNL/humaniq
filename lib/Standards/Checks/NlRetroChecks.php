@@ -72,6 +72,7 @@ final class NlRetroChecks implements CheckProvider {
 	 *
 	 * @spec openspec/specs/retro-adjustments/spec.md#REQ-RETRO-001
 	 */
+	#[\Override]
 	public static function checks(): array {
 		return [
 			'PayrollAdjustment' => [
@@ -88,6 +89,7 @@ final class NlRetroChecks implements CheckProvider {
 	 *
 	 * @spec openspec/specs/retro-adjustments/spec.md#REQ-RETRO-001
 	 */
+	#[\Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

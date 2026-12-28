@@ -136,6 +136,7 @@ class TaxTableSetService implements TaxTableSourceInterface {
 	 *
 	 * @spec openspec/specs/payroll-pack-and-table-updates/spec.md#REQ-PKU-001
 	 */
+	#[\Override]
 	public function activeTables(string $id): ?array {
 		foreach ($this->gateway->findFiltered(self::SCHEMA, ['tablesId' => $id, 'active' => true]) as $row) {
 			$document = json_decode((string)($row['document'] ?? ''), true);

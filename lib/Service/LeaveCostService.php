@@ -63,6 +63,7 @@ class LeaveCostService implements LeaveCostServiceInterface {
 	 *
 	 * @spec openspec/specs/leave-hours-from-pattern/spec.md#REQ-LHP-003
 	 */
+	#[\Override]
 	public function costOf(array $request): array {
 		$dates    = $this->nonWorkingDatesOf(request: $request);
 		$resolved = $this->resolvedByYear(request: $request, nonWorkingDates: $dates);

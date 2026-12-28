@@ -86,6 +86,7 @@ class AgendaComposer implements AgendaComposerInterface {
 	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-001
 	 */
+	#[\Override]
 	public function compose(array $sources, array $query): array {
 		$window = new AgendaWindow(
 			subject: new AgendaSubject(type: $query['subjectType'], id: $query['subjectId'], memberEmployeeIds: ($query['memberEmployeeIds'] ?? [])),

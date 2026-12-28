@@ -237,6 +237,7 @@ class ReceiptExtractionService implements ReceiptExtractionServiceInterface {
 	 * @spec openspec/specs/receipt-ocr/spec.md#REQ-RCPT-004
 	 * @spec openspec/specs/receipt-ocr/spec.md#REQ-RCPT-005
 	 */
+	#[\Override]
 	public function extractForExpense(string $expenseId, ?string $userId = null): array {
 		$attempt = new ReceiptExtractionAttempt();
 		$attempt->expenseId = trim($expenseId);

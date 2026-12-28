@@ -85,6 +85,7 @@ class AccessRevocationService implements AccessRevocationServiceInterface {
 	 *
 	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-003
 	 */
+	#[\Override]
 	public function revoke(string $offboardingId, string $actorUid, string $now): array {
 		$case = $this->gateway->findObjectData($offboardingId, self::SCHEMA);
 		if ($case === null) {
@@ -190,6 +191,7 @@ class AccessRevocationService implements AccessRevocationServiceInterface {
 	 *
 	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-003
 	 */
+	#[\Override]
 	public function revokeDue(string $today, string $now): array {
 		$done = [];
 		foreach ($this->gateway->loadAll(self::SCHEMA) as $case) {

@@ -76,6 +76,7 @@ final class NlPayrollChecks implements CheckProvider, ProvidesTables, SeedsObjec
 	 *
 	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-006
 	 */
+	#[\Override]
 	public static function checks(): array {
 		return [
 			'Payslip' => [...self::payslipWithholdingChecks(), ...self::payslipStatementChecks()],
@@ -96,6 +97,7 @@ final class NlPayrollChecks implements CheckProvider, ProvidesTables, SeedsObjec
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[\Override]
 	public static function tables(): array {
 		return [
 			'EmploymentContract' => self::employmentContractTables(),
@@ -376,6 +378,7 @@ final class NlPayrollChecks implements CheckProvider, ProvidesTables, SeedsObjec
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md
 	 */
+	#[\Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()
@@ -387,6 +390,7 @@ final class NlPayrollChecks implements CheckProvider, ProvidesTables, SeedsObjec
 	 *
 	 * @spec exclude Seed samples the standards self-test runs its checks against; no behavioural requirement.
 	 */
+	#[\Override]
 	public static function seedObjects(): array {
 		return [
 			'Employee'           => [array_merge(self::seedEmployee(), self::seedNeutralEmployee())],

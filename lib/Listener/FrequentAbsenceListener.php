@@ -80,6 +80,7 @@ class FrequentAbsenceListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/absence-deadlines-and-signals/spec.md#REQ-ADS-003
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if ($this->marker->isInternal() === true) {
 			return;

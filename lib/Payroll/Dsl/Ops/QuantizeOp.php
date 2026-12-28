@@ -47,6 +47,7 @@ final class QuantizeOp extends AbstractOp {
 	 *
 	 * @return string
 	 */
+	#[\Override]
 	public function name(): string {
 		return 'quantize';
 	}//end name()
@@ -61,6 +62,7 @@ final class QuantizeOp extends AbstractOp {
 	 *
 	 * @throws DslException When the step is not positive or the mode is unknown.
 	 */
+	#[\Override]
 	public function evaluate(array $spec, StepContext $ctx): mixed {
 		$value = $this->num($spec, 'value', $ctx);
 		$step = $this->num($spec, 'step', $ctx);

@@ -59,6 +59,7 @@ final class BracketOp extends AbstractOp {
 	 *
 	 * @return string
 	 */
+	#[\Override]
 	public function name(): string {
 		return 'bracket';
 	}//end name()
@@ -75,6 +76,7 @@ final class BracketOp extends AbstractOp {
 	 *
 	 * @throws DslException When the mode/unit is unknown or the table is malformed.
 	 */
+	#[\Override]
 	public function evaluate(array $spec, StepContext $ctx): mixed {
 		$mode = (string)($spec['mode'] ?? '');
 		if ($mode !== 'affine') {

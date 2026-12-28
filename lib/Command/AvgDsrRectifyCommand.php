@@ -72,6 +72,7 @@ class AvgDsrRectifyCommand extends Command {
 	 *
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-007
 	 */
+	#[\Override]
 	protected function configure(): void {
 		$this->setName('humaniq:avg:rectify')
 			->setDescription('Apply an AVG rectificatie (Art 16) directly to one employee\'s object -- no retention guard.')
@@ -90,6 +91,7 @@ class AvgDsrRectifyCommand extends Command {
 	 *
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-007
 	 */
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$request = AvgDsrRectifyRequest::fromInput($input);
 		$inputError = $request->inputError();

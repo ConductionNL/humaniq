@@ -87,6 +87,7 @@ class RuleTestDataSeeder implements RuleTestDataSeederInterface {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-006
 	 */
+	#[\Override]
 	public function seed(): array {
 		$register = $this->register();
 		$admin = $this->adminUser();

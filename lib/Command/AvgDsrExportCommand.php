@@ -60,6 +60,7 @@ class AvgDsrExportCommand extends Command {
 	 *
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-003
 	 */
+	#[\Override]
 	protected function configure(): void {
 		$this->setName('humaniq:avg:export')
 			->setDescription('Export the AVG data-subject-rights inzage/portabiliteit overview for one employee (Art 15 / Art 20 -- one findObjectsForSubject() call, rendered two ways).')
@@ -79,6 +80,7 @@ class AvgDsrExportCommand extends Command {
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-003
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-004
 	 */
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$employeeId = DsrOptions::requiredEmployeeId(input: $input, output: $output);
 		if ($employeeId === null) {

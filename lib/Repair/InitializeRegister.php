@@ -60,6 +60,7 @@ class InitializeRegister implements IRepairStep {
 	 *
 	 * @return string
 	 */
+	#[\Override]
 	public function getName(): string {
 		return 'Initialize humaniq register and schemas in OpenRegister';
 	}//end getName()
@@ -73,6 +74,7 @@ class InitializeRegister implements IRepairStep {
 	 *
 	 * @return void
 	 */
+	#[\Override]
 	public function run(IOutput $output): void {
 		$output->info('Initializing humaniq register...');
 

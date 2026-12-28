@@ -55,6 +55,7 @@ class RulesAuditCommand extends Command {
 	 *
 	 * @return void
 	 */
+	#[\Override]
 	protected function configure(): void {
 		$this->setName('humaniq:rules:audit')
 			->setDescription(
@@ -76,6 +77,7 @@ class RulesAuditCommand extends Command {
 	 *
 	 * @return int
 	 */
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$report = $this->auditService->audit(['jurisdiction' => (string)$input->getOption('jurisdiction')]);
 

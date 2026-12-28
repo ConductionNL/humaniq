@@ -164,6 +164,7 @@ class TimesheetProcessStampListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/humaniq-timesheet-approval/spec.md#Requirement:-Process-fields-are-server-stamped-and-inert-to-client-input
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		$this->stampOrRefuse(event: $event);
 	}//end handle()

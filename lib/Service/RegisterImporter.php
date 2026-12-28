@@ -71,6 +71,7 @@ final class RegisterImporter implements RegisterImporterInterface {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md
 	 */
+	#[\Override]
 	public function loadConfiguration(): array {
 		return $this->runLoadConfiguration(force: false);
 	}//end loadConfiguration()

@@ -81,6 +81,7 @@ class TrainingRecordListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/training-and-lms-sync/spec.md#REQ-TRN-001
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		$entity = PreSaveEvents::entityOf($event);
 		if ($entity === null || strtolower($this->gateway->resolveSchemaSlug((string)$entity->getSchema())) !== self::TRAINING_SLUG) {

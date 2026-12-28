@@ -70,6 +70,7 @@ class PayrollAdjustmentLineGuard implements IEventListener {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-payroll-mutation-lineage/tasks.md#task-2.4
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		$incoming = $this->incoming($event);
 		if ($incoming === null) {

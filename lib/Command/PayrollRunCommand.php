@@ -61,6 +61,7 @@ class PayrollRunCommand extends Command {
 	 *
 	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-006
 	 */
+	#[\Override]
 	protected function configure(): void {
 		$this->setName('humaniq:payroll:run')
 			->setDescription('Create (or with --recalculate regenerate) the draft PayrollRun + engine Payslips for a wage period.')
@@ -79,6 +80,7 @@ class PayrollRunCommand extends Command {
 	 *
 	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-006
 	 */
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$periodOption = $input->getOption('period');
 		$period = (is_string($periodOption) === true) ? trim($periodOption) : '';

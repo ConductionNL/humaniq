@@ -91,6 +91,7 @@ class TimeEstimateService implements TimeEstimateServiceInterface {
 	 *
 	 * @spec openspec/specs/hours-leaf/spec.md#REQ-HL-EST-002
 	 */
+	#[\Override]
 	public function summary(
 		array $estimates,
 		array $entries,
@@ -210,6 +211,7 @@ class TimeEstimateService implements TimeEstimateServiceInterface {
 	 *
 	 * @spec openspec/specs/hours-leaf/spec.md#REQ-HL-EST-001
 	 */
+	#[\Override]
 	public function refusalForEstimate(array $estimate, array $existing): ?string {
 		$target = $this->estimateTarget(estimate: $estimate);
 		if ($target === null) {
@@ -296,6 +298,7 @@ class TimeEstimateService implements TimeEstimateServiceInterface {
 	 *
 	 * @spec openspec/specs/hours-leaf/spec.md#REQ-HL-EST-004
 	 */
+	#[\Override]
 	public function refusalForEntry(array $entry, array $estimates, array $entries): ?string {
 		$target = $this->bookingTarget(entry: $entry);
 		$estimate = $this->enforcedEstimate(estimates: $estimates, target: $target);

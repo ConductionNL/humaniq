@@ -78,6 +78,7 @@ class PayTransparencyService implements PayTransparencyServiceInterface {
 	 *
 	 * @spec openspec/specs/pay-transparency/spec.md#REQ-PTR-001
 	 */
+	#[\Override]
 	public function report(array $rows, int $year, int $threshold): array {
 		$people = $this->people(rows: $rows, year: $year);
 		$byGender = $this->countByGender(people: $people);

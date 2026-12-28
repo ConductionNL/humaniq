@@ -80,6 +80,7 @@ class MigrateAssetDialect implements IRepairStep {
 	 *
 	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
 	 */
+	#[\Override]
 	public function getName(): string {
 		return 'Rewrite pre-existing humaniq Asset/AssetAssignment objects to the renamed English dialect';
 	}//end getName()
@@ -93,6 +94,7 @@ class MigrateAssetDialect implements IRepairStep {
 	 *
 	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
 	 */
+	#[\Override]
 	public function run(IOutput $output): void {
 		if ($this->openRegister->isAvailable() === false) {
 			$output->warning('OpenRegister is not installed or enabled. Skipping Asset dialect migration.');

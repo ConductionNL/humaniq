@@ -122,6 +122,7 @@ final class PayrollReproduceService implements PayrollReproduceServiceInterface 
 	 *
 	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
 	 */
+	#[\Override]
 	public function reproduce(string $payslipId): array {
 		$payslipId = trim($payslipId);
 

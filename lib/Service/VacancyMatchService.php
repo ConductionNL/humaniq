@@ -135,6 +135,7 @@ class VacancyMatchService implements VacancyMatchServiceInterface {
 	 *
 	 * @spec openspec/specs/candidate-assessment/spec.md#REQ-CAS-002
 	 */
+	#[\Override]
 	public function matchesFor(string $vacancyId, string $today): array {
 		$vacancy = $this->gateway->findObjectData($vacancyId, 'Vacancy');
 		if ($vacancy === null) {

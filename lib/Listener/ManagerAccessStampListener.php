@@ -85,6 +85,7 @@ class ManagerAccessStampListener implements IEventListener {
 	 *
 	 * @spec openspec/changes/manager-record-access/specs/mss-team-scope/spec.md#Requirement:-A-manager-and-their-deputies-SHALL-read-their-team's-records-through-stamped-access-fields-(REQ-MSS-009)
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if (($event instanceof ObjectCreatingEvent || $event instanceof ObjectUpdatingEvent) === false || $this->marker->isInternal() === true) {
 			return;

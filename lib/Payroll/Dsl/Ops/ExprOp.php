@@ -63,6 +63,7 @@ final class ExprOp extends AbstractOp {
 	 *
 	 * @return string
 	 */
+	#[\Override]
 	public function name(): string {
 		return 'expr';
 	}//end name()
@@ -77,6 +78,7 @@ final class ExprOp extends AbstractOp {
 	 *
 	 * @throws DslException When the expression is absent or malformed.
 	 */
+	#[\Override]
 	public function evaluate(array $spec, StepContext $ctx): mixed {
 		$expression = ($spec['expression'] ?? null);
 		if (is_string($expression) === false || trim($expression) === '') {

@@ -64,6 +64,7 @@ class HumaniqAdminSettings implements ISettings {
 	 *
 	 * @spec openspec/specs/humaniq-roles-and-field-access/spec.md#REQ-RFA-001
 	 */
+	#[\Override]
 	public function getForm(): TemplateResponse {
 		$this->initialState->provideInitialState('version', $this->appManager->getAppVersion(appId: Application::APP_ID));
 		$this->initialState->provideInitialState(
@@ -107,6 +108,7 @@ class HumaniqAdminSettings implements ISettings {
 	 *
 	 * @spec exclude ISettings contract method; no behavioural spec.
 	 */
+	#[\Override]
 	public function getSection(): string {
 		return Application::APP_ID;
 	}//end getSection()
@@ -118,6 +120,7 @@ class HumaniqAdminSettings implements ISettings {
 	 *
 	 * @spec exclude ISettings contract method; no behavioural spec.
 	 */
+	#[\Override]
 	public function getPriority(): int {
 		return 10;
 	}//end getPriority()

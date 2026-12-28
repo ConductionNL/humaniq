@@ -55,6 +55,7 @@ final class WorkforceReportSettings implements WorkforceReportSettingsInterface 
 	 *
 	 * @spec openspec/specs/formation-positions/spec.md#REQ-FRM-003
 	 */
+	#[\Override]
 	public function getFormationNetFteLeaveTypes(): array {
 		$raw = $this->appConfig->getAppValueString('formation_net_fte_leave_types', 'parental,zwangerschap');
 
@@ -71,6 +72,7 @@ final class WorkforceReportSettings implements WorkforceReportSettingsInterface 
 	 *
 	 * @spec openspec/specs/formation-positions/spec.md#REQ-FRM-003
 	 */
+	#[\Override]
 	public function getFormationLongTermSickWeeks(): int {
 		return max(0, $this->appConfig->getAppValueInt('formation_long_term_sick_weeks', 6));
 	}//end getFormationLongTermSickWeeks()

@@ -64,6 +64,7 @@ class PayrollRunFindingStampListener extends ObjectUpdatingListener {
 	 *
 	 * @spec openspec/specs/payroll-run-checks/spec.md#REQ-PRK-001
 	 */
+	#[\Override]
 	protected function onUpdating(ObjectUpdatingEvent $event): void {
 		$finding = ($event->getNewObject()->getObject() ?? []);
 		$old = ($event->getOldObject()?->getObject() ?? []);

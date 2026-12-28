@@ -75,6 +75,7 @@ class ExitInterviewListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-001
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if (($event instanceof ObjectCreatingEvent) === false && ($event instanceof ObjectCreatedEvent) === false) {
 			return;

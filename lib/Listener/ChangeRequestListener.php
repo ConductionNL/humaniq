@@ -79,6 +79,7 @@ class ChangeRequestListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-001
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		$entity = PreSaveEvents::entityOf($event);
 		if ($entity === null || strtolower($this->gateway->resolveSchemaSlug((string)$entity->getSchema())) !== self::REQUEST_SLUG) {

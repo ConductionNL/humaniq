@@ -71,6 +71,7 @@ class CandidateEvaluationStampListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/candidate-assessment/spec.md#REQ-CAS-001
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectCreatingEvent) {
 			if ($this->isEvaluation(entity: $event->getObject()) === false) {

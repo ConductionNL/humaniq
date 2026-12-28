@@ -100,6 +100,7 @@ class HrLifecycleEventService implements HrLifecycleEventServiceInterface {
 	 *
 	 * @spec openspec/specs/hr-lifecycle-events/spec.md#REQ-HLE-001
 	 */
+	#[\Override]
 	public function emit(string $slug, ?array $old, array $new): int {
 		$sent = 0;
 		foreach ($this->moments->moments(slug: $slug, old: $old, new: $new, today: gmdate('Y-m-d')) as $moment) {

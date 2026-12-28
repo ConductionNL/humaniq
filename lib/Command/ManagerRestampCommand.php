@@ -61,6 +61,7 @@ class ManagerRestampCommand extends Command {
 	 *
 	 * @spec openspec/changes/restamp-open-manager-records/specs/mss-team-scope/spec.md#Requirement:-Open-records-SHALL-be-restamped-with-the-manager-the-shared-resolution-gives-today-(REQ-MSS-007)
 	 */
+	#[\Override]
 	protected function configure(): void {
 		$this->setName('humaniq:manager:restamp')
 			->setDescription('Rewrite an outdated manager stamp on open records (idempotent). Exits 1 when a record failed.')
@@ -78,6 +79,7 @@ class ManagerRestampCommand extends Command {
 	 *
 	 * @spec openspec/changes/restamp-open-manager-records/specs/mss-team-scope/spec.md#Requirement:-Open-records-SHALL-be-restamped-with-the-manager-the-shared-resolution-gives-today-(REQ-MSS-007)
 	 */
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$dryRun = ($input->getOption('dry-run') === true);
 		$report = $this->repair->run($dryRun);

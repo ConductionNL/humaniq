@@ -74,6 +74,7 @@ class OfferRequestSignatureCommand extends Command {
 	 *
 	 * @return void
 	 */
+	#[\Override]
 	protected function configure(): void {
 		$this->setName('humaniq:offer:request-signature')
 			->setDescription(
@@ -94,6 +95,7 @@ class OfferRequestSignatureCommand extends Command {
 	 *
 	 * @spec openspec/specs/offer-esign/spec.md#REQ-OFFR-007
 	 */
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$applicationOption = $input->getOption('application');
 		$applicationId = (is_string($applicationOption) === true) ? trim($applicationOption) : '';

@@ -121,6 +121,7 @@ class FrequentAbsenceService implements FrequentAbsenceServiceInterface {
 	 *
 	 * @spec openspec/specs/absence-deadlines-and-signals/spec.md#REQ-ADS-003
 	 */
+	#[\Override]
 	public function stamp(string $caseId, array $case): void {
 		$result = $this->evaluate($case);
 		if ($result === null) {

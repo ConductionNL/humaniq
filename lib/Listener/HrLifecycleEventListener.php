@@ -70,6 +70,7 @@ class HrLifecycleEventListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/hr-lifecycle-events/spec.md#REQ-HLE-001
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if (($event instanceof ObjectCreatedEvent) === false && ($event instanceof ObjectUpdatedEvent) === false) {
 			return;

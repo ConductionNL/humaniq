@@ -86,6 +86,7 @@ class WpmReportService implements WpmReportServiceInterface {
 	 *
 	 * @spec openspec/specs/expenses-travel-calculation/spec.md#REQ-TRV-004
 	 */
+	#[\Override]
 	public function compile(string $administrationId, int $year, string $userId): array {
 		$run = new WpmReportRun();
 		$run->administrationId = $administrationId;

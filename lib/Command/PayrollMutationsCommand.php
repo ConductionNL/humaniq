@@ -55,6 +55,7 @@ class PayrollMutationsCommand extends Command {
 	 *
 	 * @spec openspec/specs/payroll-mutation-reports/spec.md#REQ-MUT-004
 	 */
+	#[\Override]
 	protected function configure(): void {
 		$this->setName('humaniq:payroll:mutations')
 			->setDescription('Print (and optionally persist) the payroll mutation report between two runs (--from omitted auto-resolves the prior period).')
@@ -72,6 +73,7 @@ class PayrollMutationsCommand extends Command {
 	 *
 	 * @spec openspec/specs/payroll-mutation-reports/spec.md#REQ-MUT-004
 	 */
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$toRunId = self::toRunIdOption($input);
 		if ($toRunId === '') {

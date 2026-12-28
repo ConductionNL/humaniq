@@ -83,6 +83,7 @@ class EmployeeGuardedFieldListener implements IEventListener {
 	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-002
 	 * @spec openspec/specs/humaniq-roles-and-field-access/spec.md#REQ-RFA-002
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if ($this->isGuardedUpdate($event) === false) {
 			return;

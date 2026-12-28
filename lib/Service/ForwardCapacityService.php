@@ -75,6 +75,7 @@ class ForwardCapacityService implements ForwardCapacityServiceInterface {
 	 *
 	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-C03
 	 */
+	#[\Override]
 	public function capacity(
 		array $employeeIds,
 		DateTimeImmutable $from,

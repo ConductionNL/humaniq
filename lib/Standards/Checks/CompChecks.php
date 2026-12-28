@@ -54,6 +54,7 @@ final class CompChecks implements CheckProvider {
 	 *
 	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-007
 	 */
+	#[\Override]
 	public static function checks(): array {
 		return [
 			'CompAdjustment' => [
@@ -68,6 +69,7 @@ final class CompChecks implements CheckProvider {
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
+	#[\Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

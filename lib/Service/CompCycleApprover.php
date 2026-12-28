@@ -74,6 +74,7 @@ class CompCycleApprover implements CompCycleApproverInterface {
 	 *
 	 * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md#REQ-CRS-002
 	 */
+	#[\Override]
 	public function approveCycle(string $cycleId, string $callerUid, ?string $decisionReason = null): array {
 		$approval = new CycleApproval();
 		$approval->callerUid = $callerUid;

@@ -40,6 +40,7 @@ final class RateOp extends AbstractOp {
 	 *
 	 * @return string
 	 */
+	#[\Override]
 	public function name(): string {
 		return 'rate';
 	}//end name()
@@ -52,6 +53,7 @@ final class RateOp extends AbstractOp {
 	 *
 	 * @return int|float
 	 */
+	#[\Override]
 	public function evaluate(array $spec, StepContext $ctx): mixed {
 		$base = $this->num($spec, 'base', $ctx);
 		$rate = $this->num($spec, 'rate', $ctx);

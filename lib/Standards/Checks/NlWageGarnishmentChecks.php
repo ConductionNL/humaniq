@@ -71,6 +71,7 @@ final class NlWageGarnishmentChecks implements CheckProvider, SeedsObjects, Prov
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[\Override]
 	public static function checks(): array {
 		return [];
 
@@ -89,6 +90,7 @@ final class NlWageGarnishmentChecks implements CheckProvider, SeedsObjects, Prov
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-005
 	 */
+	#[\Override]
 	public static function tables(): array {
 		return [
 			'Payslip' => [
@@ -143,6 +145,7 @@ final class NlWageGarnishmentChecks implements CheckProvider, SeedsObjects, Prov
 	 *
 	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-005
 	 */
+	#[\Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()
@@ -161,6 +164,7 @@ final class NlWageGarnishmentChecks implements CheckProvider, SeedsObjects, Prov
 	 *
 	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-001
 	 */
+	#[\Override]
 	public static function seedObjects(): array {
 		return [
 			'Loonbeslag' => [

@@ -125,6 +125,7 @@ class RegisterAgendaLeafListener extends RenderLeafListener {
 	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-006
 	 */
+	#[\Override]
 	protected function describe(array $arguments, array $rendering): LeafDescriptor {
 		// Vue 3 leaf under a possibly-Vue-2.7 host: the JS half renders
 		// through a mount/unmount DOM hand-off, so the server descriptor

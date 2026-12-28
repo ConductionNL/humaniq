@@ -70,6 +70,7 @@ class CostAllocationGuardListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/payroll-cost-allocation/spec.md#REQ-PCA-001
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		$incoming = $this->incoming($event);
 		if ($incoming === null) {

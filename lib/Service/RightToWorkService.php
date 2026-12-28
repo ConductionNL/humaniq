@@ -83,6 +83,7 @@ class RightToWorkService implements RightToWorkServiceInterface {
 	 *
 	 * @spec openspec/specs/dossier-completeness/spec.md#REQ-DCP-003
 	 */
+	#[\Override]
 	public function decide(array $input): array {
 		$facts = $this->statedFacts(input: $input);
 		$lines = $this->mrzLines(value: ($input['mrz'] ?? null));

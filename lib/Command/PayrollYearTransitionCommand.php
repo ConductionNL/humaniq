@@ -61,6 +61,7 @@ class PayrollYearTransitionCommand extends Command {
 	 * @spec openspec/specs/retro-adjustments/spec.md#REQ-RETRO-006
 	 * @spec openspec/specs/payroll-pack-and-table-updates/spec.md#REQ-PKU-002
 	 */
+	#[\Override]
 	protected function configure(): void {
 		$this->setName('humaniq:payroll:year-transition')
 			->setDescription('Preflight for the annual tax-year roll: which pack and tables the year resolves to, where each came from, and whether the pack passes its own golden vectors.')
@@ -78,6 +79,7 @@ class PayrollYearTransitionCommand extends Command {
 	 * @spec openspec/specs/retro-adjustments/spec.md#REQ-RETRO-006
 	 * @spec openspec/specs/payroll-pack-and-table-updates/spec.md#REQ-PKU-002
 	 */
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$year = trim((string)$input->getOption('year'));
 		if (preg_match('/^\d{4}$/', $year) !== 1) {

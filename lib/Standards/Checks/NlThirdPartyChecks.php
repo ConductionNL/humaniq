@@ -62,6 +62,7 @@ final class NlThirdPartyChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[\Override]
 	public static function checks(): array {
 		return [];
 
@@ -78,6 +79,7 @@ final class NlThirdPartyChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 * @spec openspec/specs/third-party-payments/spec.md#REQ-UBD-002
 	 */
+	#[\Override]
 	public static function tables(): array {
 		return [
 			'ThirdPartyPayment' => self::thirdPartyPaymentTables(),
@@ -169,6 +171,7 @@ final class NlThirdPartyChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/third-party-payments/spec.md#REQ-UBD-002
 	 */
+	#[\Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

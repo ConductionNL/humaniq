@@ -66,6 +66,7 @@ class TransitionPaymentService implements TransitionPaymentServiceInterface {
 	 *
 	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-004
 	 */
+	#[\Override]
 	public function calculateFor(string $offboardingId): ?array {
 		$case = $this->gateway->findObjectData($offboardingId, self::SCHEMA);
 		if ($case === null) {

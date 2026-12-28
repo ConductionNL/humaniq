@@ -212,6 +212,7 @@ class EmploymentTermsResolver implements EmploymentTermsResolverInterface {
 	 *
 	 * @spec openspec/specs/payroll-cao-components/spec.md#REQ-CCP-002
 	 */
+	#[\Override]
 	public function resolveComponents(array $contract): array {
 		return (new CaoComponentTerms())->resolve(contract: $contract);
 	}//end resolveComponents()

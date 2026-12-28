@@ -95,6 +95,7 @@ class TimesheetAggregationService implements TimesheetAggregationServiceInterfac
 	 *
 	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/time-entry-capture/spec.md#Requirement:-A-time-entry's-parent-timesheet-aggregates-its-entries-(REQ-TEC-004)
 	 */
+	#[\Override]
 	public function recomputeForTimesheet(string $timesheetId): ?array {
 		$timesheetId = trim($timesheetId);
 		if ($timesheetId === '') {

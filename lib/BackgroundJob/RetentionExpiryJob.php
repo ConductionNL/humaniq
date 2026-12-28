@@ -70,6 +70,7 @@ class RetentionExpiryJob extends TimedJob {
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter)
 	 */
+	#[\Override]
 	protected function run($argument): void {
 		$this->runExpiry();
 	}//end run()

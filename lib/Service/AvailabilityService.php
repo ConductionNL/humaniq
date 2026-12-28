@@ -91,6 +91,7 @@ class AvailabilityService implements AvailabilityServiceInterface {
 	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-002
 	 */
+	#[\Override]
 	public function availability(
 		array $employeeIds,
 		DateTimeImmutable $from,

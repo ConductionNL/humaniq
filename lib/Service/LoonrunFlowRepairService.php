@@ -123,6 +123,7 @@ class LoonrunFlowRepairService implements LoonrunFlowRepairServiceInterface {
 	 *
 	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-007
 	 */
+	#[\Override]
 	public function repair(): array {
 		if ($this->isOpenRegisterAvailable() === false) {
 			return ['status' => 'skipped', 'detail' => 'OpenRegister is not installed or enabled.'];

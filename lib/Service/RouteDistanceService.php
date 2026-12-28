@@ -76,6 +76,7 @@ class RouteDistanceService implements RouteDistanceServiceInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) FleetAppId is the fleet's static
 	 *  resolver for renamed apps; there is no instance to inject.
 	 */
+	#[\Override]
 	public function lookup(string $originPostcode, string $destinationPostcode): array {
 		if (FleetAppId::isInstalled(appManager: $this->appManager, canonical: 'integriq') === false) {
 			throw new RouteDistanceUnavailableException('Er is geen routeplanner beschikbaar: integriq is niet geïnstalleerd. Vul de afstand zelf in.');

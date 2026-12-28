@@ -130,6 +130,7 @@ class TimeEntryEventService implements TimeEntryEventServiceInterface {
 	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-002
 	 * @spec openspec/specs/humaniq-timesheet-approved-typed-event/spec.md#Requirement:-A-typed-cross-app-event-SHALL-accompany-the-approved-timesheet-webhook
 	 */
+	#[\Override]
 	public function maybeDispatchApproved(string $schemaSlug, ?array $oldData, array $newData): bool {
 		if (strtolower($schemaSlug) !== self::TIMESHEET_SLUG) {
 			return false;
