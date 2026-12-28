@@ -30,7 +30,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -39,8 +39,8 @@ use Psr\Log\LoggerInterface;
  * Tests for AvgDsrRequestStore.
  */
 #[CoversClass(\OCA\Humaniq\Service\AvgDsrRequestStore::class)]
-#[UsesClass(\OCA\Humaniq\Support\ConvertsRowsToArrays::class)]
-#[UsesClass(\OCA\Humaniq\Support\ResolvesObjectService::class)]
+#[UsesTrait(\OCA\Humaniq\Support\ConvertsRowsToArrays::class)]
+#[UsesTrait(\OCA\Humaniq\Support\ResolvesObjectService::class)]
 class AvgDsrRequestStoreTest extends TestCase {
 
 	/**

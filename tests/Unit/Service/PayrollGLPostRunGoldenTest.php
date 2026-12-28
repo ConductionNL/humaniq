@@ -27,6 +27,7 @@ use OCP\App\IAppManager;
 use OCP\AppFramework\Services\IAppConfig;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -38,14 +39,14 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * Golden test for {@see PayrollGLPostService::postRun()}.
  */
 #[CoversClass(\OCA\Humaniq\Service\PayrollGLPostService::class)]
-#[UsesClass(\OCA\Humaniq\Support\ConvertsRowsToArrays::class)]
+#[UsesTrait(\OCA\Humaniq\Support\ConvertsRowsToArrays::class)]
 #[UsesClass(\OCA\Humaniq\Service\PayrollJournalTotals::class)]
 #[UsesClass(\OCA\Humaniq\Service\PendingClaims::class)]
 #[UsesClass(\OCA\Humaniq\Service\HandoffLock::class)]
 #[UsesClass(\OCA\Humaniq\Service\WagePeriod::class)]
-#[UsesClass(\OCA\Humaniq\Support\ResolvesObjectService::class)]
-#[UsesClass(\OCA\Humaniq\Support\NormalisesRows::class)]
-#[UsesClass(\OCA\Humaniq\Support\ChecksShillinqAvailability::class)]
+#[UsesTrait(\OCA\Humaniq\Support\ResolvesObjectService::class)]
+#[UsesTrait(\OCA\Humaniq\Support\NormalisesRows::class)]
+#[UsesTrait(\OCA\Humaniq\Support\ChecksShillinqAvailability::class)]
 #[UsesClass(\OCA\Humaniq\Service\PayrollBookkeepingSettings::class)]
 #[UsesClass(\OCA\Humaniq\Service\JournalAdoption::class)]
 #[UsesClass(\OCA\Humaniq\Service\PayrollGLPostRecords::class)]

@@ -34,13 +34,14 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use OCA\Humaniq\Service\InterviewIcsRenderer;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Golden cases for the interview ICS renderer.
  */
 #[CoversClass(\OCA\Humaniq\Service\InterviewIcsRenderer::class)]
-#[UsesClass(\OCA\Humaniq\Support\ReadsIcsValues::class)]
+#[UsesTrait(\OCA\Humaniq\Support\ReadsIcsValues::class)]
 #[UsesClass(\OCA\Humaniq\Service\IcsText::class)]
 class InterviewIcsRendererGoldenTest extends TestCase {
 

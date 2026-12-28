@@ -17,14 +17,14 @@ namespace OCA\Humaniq\Tests\Unit\Standards;
 
 use OCA\Humaniq\Standards\Checks\EuUsPayrollChecks;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Golden test for EuUsPayrollChecks::seedObjects().
  */
 #[CoversClass(\OCA\Humaniq\Standards\Checks\EuUsPayrollChecks::class)]
-#[UsesClass(\OCA\Humaniq\Standards\Checks\PayrollSampleFields::class)]
+#[UsesTrait(\OCA\Humaniq\Standards\Checks\PayrollSampleFields::class)]
 class EuUsSeedObjectsGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/eu-us-seed-objects.json';

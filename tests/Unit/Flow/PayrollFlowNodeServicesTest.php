@@ -31,7 +31,7 @@ use OCA\Humaniq\Service\SettingsService;
 use OCP\IL10N;
 use OCP\IURLGenerator;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -45,7 +45,7 @@ use stdClass;
 #[CoversClass(\OCA\Humaniq\Flow\PayrollFlowNodeServices::class)]
 #[CoversClass(\OCA\Humaniq\Flow\PayrollFlowNodeBase::class)]
 #[CoversClass(\OCA\Humaniq\Flow\PayrollApproveNode::class)]
-#[UsesClass(\OCA\Humaniq\Support\ConvertsRowsToArrays::class)]
+#[UsesTrait(\OCA\Humaniq\Support\ConvertsRowsToArrays::class)]
 class PayrollFlowNodeServicesTest extends TestCase {
 
 	/**
