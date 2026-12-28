@@ -74,7 +74,7 @@ class ReservationPayoutApprovalService {
 		$done['paid'] = $this->markPaid(payouts: $payouts);
 		$done['offboarding'] = $this->settleOffboarding(payouts: $payouts);
 		$run = ['runId' => $runId, 'payouts' => $payouts, 'payslips' => $payslips, 'budgets' => $budgets];
-		$done['accrued'] = $this->accrue(run: ['runId' => $runId, 'payslips' => $payslips, 'budgets' => $budgets]);
+		$done['accrued'] = $this->accrue(run: $run);
 		$done['settled'] = $this->settleRequests(run: $run);
 
 		foreach ($budgets->changed() as $uuid => $budget) {
