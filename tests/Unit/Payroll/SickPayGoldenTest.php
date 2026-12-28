@@ -38,6 +38,7 @@ use OCA\Humaniq\Payroll\SickPayWage;
 use OCA\Humaniq\Payroll\SickPayResult;
 use OCA\Humaniq\Payroll\TaxTables;
 use OCA\Humaniq\Service\PayrollRunService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
@@ -77,9 +78,8 @@ class SickPayGoldenTest extends TestCase {
 	 * @param int $wage The reference wage in cents.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testGolden(string $year, int $wage): void {
 		$case = $year . ' W=' . $wage;
 		$flags = (JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);

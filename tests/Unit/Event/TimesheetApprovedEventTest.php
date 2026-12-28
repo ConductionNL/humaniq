@@ -32,6 +32,7 @@ use OCA\Humaniq\Event\TimesheetApproval;
 use OCA\Humaniq\Event\TimesheetBooking;
 use OCA\Humaniq\Event\TimesheetEventIds;
 use OCA\Humaniq\Event\TimesheetPeriodHours;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -81,10 +82,9 @@ class TimesheetApprovedEventTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider periodGrainProvider
-	 *
 	 * @spec openspec/specs/humaniq-timesheet-approved-typed-event/spec.md#Requirement:-The-typed-event-SHALL-carry-the-raw-period-plus-an-explicit-grain-marker
 	 */
+	#[DataProvider('periodGrainProvider')]
 	public function testClassifyPeriodGrain(string $period, string $expectedGrain): void {
 		$this->assertSame($expectedGrain, TimesheetApprovedEvent::classifyPeriodGrain($period));
 

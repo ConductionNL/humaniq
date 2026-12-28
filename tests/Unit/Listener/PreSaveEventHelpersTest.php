@@ -43,6 +43,7 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
@@ -86,9 +87,8 @@ class PreSaveEventHelpersTest extends TestCase {
 	 * @param class-string $listener The listener.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider refusing
 	 */
+	#[DataProvider('refusing')]
 	public function testRefuse(string $listener): void {
 		$full = new class {
 
@@ -164,9 +164,8 @@ class PreSaveEventHelpersTest extends TestCase {
 	 * @param class-string $listener The listener.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider resolving
 	 */
+	#[DataProvider('resolving')]
 	public function testEntityOf(string $listener): void {
 		$new = new ObjectEntity();
 		$old = new ObjectEntity();
