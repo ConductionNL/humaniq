@@ -102,6 +102,28 @@ class OkrDeclarationTest extends TestCase {
 	}//end testAnObjectiveCanRunWithoutAReviewCycle()
 
 	/**
+	 * A key result payload without an objectiveId is refused by the schema's required list.
+	 *
+	 * @return void
+	 */
+	public function testAKeyResultWithoutAnObjectiveIsRejected(): void {
+		$keyResult = $this->schema('KeyResult');
+		$payload   = [
+			'title'        => 'Close twelve deals',
+			'unit'         => 'aantal',
+			'startValue'   => 0,
+			'targetValue'  => 12,
+			'currentValue' => 7,
+			'status'       => 'open',
+		];
+
+		$missing = array_values(array_diff($keyResult['required'], array_keys($payload)));
+
+		self::assertSame(['objectiveId'], $missing);
+		self::assertArrayNotHasKey('default', $keyResult['properties']['objectiveId']);
+	}//end testAKeyResultWithoutAnObjectiveIsRejected()
+
+	/**
 	 * A key result references its objective and carries the measurable values.
 	 *
 	 * @return void
