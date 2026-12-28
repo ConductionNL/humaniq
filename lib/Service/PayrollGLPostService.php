@@ -54,6 +54,7 @@ use OCA\Humaniq\Support\ResolvesObjectService;
 use OCA\Humaniq\Support\NormalisesRows;
 use OCA\Humaniq\Service\Connection\ConnectionReporter;
 use OCA\Humaniq\Support\ChecksShillinqAvailability;
+use RuntimeException;
 
 /**
  * Builds and posts the balanced payroll-to-GL journal for approved runs.
@@ -546,7 +547,7 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 		if ($adopted !== null) {
 			$mismatch = (new JournalAdoption())->adoptionMismatch(adopted: $adopted, lines: $lines, journalNumber: $journalNumber);
 			if ($mismatch !== null) {
-				throw new \RuntimeException($mismatch);
+				throw new RuntimeException($mismatch);
 			}
 
 			return (string)($adopted['id'] ?? $adopted['@self']['id'] ?? '');

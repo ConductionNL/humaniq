@@ -69,9 +69,13 @@ class DeploymentPlanTotalsListener implements IEventListener {
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectCreatingEvent === true) {
 			$plan = ($event->getObject()->getObject() ?? []);
-		} else if ($event instanceof ObjectUpdatingEvent === true) {
+		}
+
+		if ($event instanceof ObjectUpdatingEvent === true) {
 			$plan = ($event->getNewObject()->getObject() ?? []);
-		} else {
+		}
+
+		if (isset($plan) === false) {
 			return;
 		}
 

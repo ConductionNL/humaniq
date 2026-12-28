@@ -1431,7 +1431,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 
 		$dates = null;
 		if ($this->calendar !== null) {
-			$from = new \DateTimeImmutable(((int)substr($period, 0, 4) - 1) . '-01-01');
+			$from = new DateTimeImmutable(((int)substr($period, 0, 4) - 1) . '-01-01');
 			$dates = $this->calendar->nonWorkingDates($from, $this->lastDayOf(period: $period))['dates'];
 		}
 
