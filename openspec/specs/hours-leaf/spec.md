@@ -43,6 +43,8 @@ object's uuid.
   `domainObjectType` and `domainObjectRef`, and the consuming app's own manifest
   contains no query against the `humaniq` register.
 
+@e2e exclude covered in part by `tests/Unit/Service/ObjectWeekHoursTest.php` (phpunit), which asserts the time-entry read is filtered on `domainObjectType` and `domainObjectRef`; the consuming app's manifest holding no humaniq query lives in that app's repository and is not asserted here
+
 #### Scenario: The surface is absent when Humaniq is
 - **WHEN** the consuming app is installed and Humaniq is not
 - **THEN** no `humaniq-hours` leaf is registered, so the host renders no hours
@@ -491,6 +493,8 @@ description, and clear the field. An event for another object, or an empty or in
 - **GIVEN** the "Advies boomdeskundige beoordelen" row with "1" in Uren and a note
 - **WHEN** the reader presses Vastleggen
 - **THEN** the note is recorded and 1 hour is booked on that task, described by the note
+
+@e2e exclude covered in part by `tests/js/rowHours.test.mjs` (node): the typed hours are read, and the leaf books only for its own object on the host's recorded-note event; the booking being described by the note is not asserted, and the row sits on a consuming app's page that humaniq does not host
 
 ### Requirement: The week line names the object's hours in bold
 
