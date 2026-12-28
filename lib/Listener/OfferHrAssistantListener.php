@@ -31,6 +31,7 @@ namespace OCA\Humaniq\Listener;
 
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 
 /**
  * Answers Hermiq's template collection with the HR question assistant.
@@ -65,7 +66,7 @@ class OfferHrAssistantListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/hr-policy-assistant/spec.md#requirement-the-assistant-shall-answer-from-the-employers-published-policies-and-cite-them-req-hpa-001
 	 */
-	#[\Override]
+	#[Override]
 	public function handle(Event $event): void {
 		if (method_exists($event, 'offer') === false) {
 			return;

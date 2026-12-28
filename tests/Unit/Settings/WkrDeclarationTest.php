@@ -48,7 +48,7 @@ class WkrDeclarationTest extends TestCase {
 		$this->assertSame([], RegisterSchemaValidator::errors('WkrDeclaration', $outing));
 		$this->assertNotContains('employeeId', RegisterSchemaValidator::schema('WkrDeclaration')['required']);
 
-		$buckets = (new WkrAggregate())->at($outing['administrationId'], $outing['year'])->addDeclared($outing['wkrCategory'], $outing['amount'])->toArray();
+		$buckets = (new WkrAggregate())->selectBucket($outing['administrationId'], $outing['year'])->addDeclared($outing['wkrCategory'], $outing['amount'])->toArray();
 		$this->assertSame(300.0, $buckets['ADM-001'][2026]['vrijeRuimteDeclared']);
 		$this->assertSame(0.0, $buckets['ADM-001'][2026]['eindheffingDeclared']);
 

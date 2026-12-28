@@ -50,6 +50,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Standards\Checks;
 
 use OCA\Humaniq\Standards\RuleCatalogue;
+use Override;
 
 /**
  * Dutch Arbeidstijdenwet (working time) executable checks over AttendanceRecord.
@@ -85,7 +86,7 @@ final class NlAttendanceChecks implements CheckProvider {
 	 *
 	 * @return array<string, array<string, callable>>
 	 */
-	#[\Override]
+	#[Override]
 	public static function checks(): array {
 		return [
 			'AttendanceRecord' => [
@@ -105,7 +106,7 @@ final class NlAttendanceChecks implements CheckProvider {
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
-	#[\Override]
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

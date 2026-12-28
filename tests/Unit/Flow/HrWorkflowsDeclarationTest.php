@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Flow;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -107,9 +108,8 @@ class HrWorkflowsDeclarationTest extends TestCase {
 	 * @param string $event    The trigger event.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider flows
 	 */
+	#[DataProvider('flows')]
 	public function testTheFlowStartsOnItsSchemaAndArrivesInert(string $fragment, string $schema, string $name, string $event): void {
 		$flow = $this->flow($this->schema($fragment, $schema), $name);
 
@@ -134,9 +134,8 @@ class HrWorkflowsDeclarationTest extends TestCase {
 	 * @param string $name     The flow name.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider flows
 	 */
+	#[DataProvider('flows')]
 	public function testTheGraphIsWired(string $fragment, string $schema, string $name): void {
 		$flow  = $this->flow($this->schema($fragment, $schema), $name);
 		$nodes = $this->nodes($flow);
@@ -180,9 +179,8 @@ class HrWorkflowsDeclarationTest extends TestCase {
 	 * @param string $name     The flow name.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider flows
 	 */
+	#[DataProvider('flows')]
 	public function testTasksAreAddressedAndGatesReadTheirOutcome(string $fragment, string $schema, string $name): void {
 		$flow = $this->flow($this->schema($fragment, $schema), $name);
 		$keys = [];
@@ -216,9 +214,8 @@ class HrWorkflowsDeclarationTest extends TestCase {
 	 * @param string $name     The flow name.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider flows
 	 */
+	#[DataProvider('flows')]
 	public function testWritesOnlyTouchTheCase(string $fragment, string $schema, string $name): void {
 		$declared = $this->schema($fragment, $schema);
 		$flow     = $this->flow($declared, $name);

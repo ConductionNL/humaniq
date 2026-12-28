@@ -76,6 +76,7 @@ use OCP\IUser;
 use OCP\IUserManager;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -139,7 +140,7 @@ class MigrateUserPreferences implements IRepairStep {
 	 *
 	 * @spec openspec/specs/app-identity/spec.md#REQ-AID-002
 	 */
-	#[\Override]
+	#[Override]
 	public function getName(): string {
 		return 'Copy Humaniq per-user preferences from the hrmq app id';
 	}//end getName()
@@ -153,7 +154,7 @@ class MigrateUserPreferences implements IRepairStep {
 	 *
 	 * @spec openspec/specs/app-identity/spec.md#REQ-AID-002
 	 */
-	#[\Override]
+	#[Override]
 	public function run(IOutput $output): void {
 		$counts = ['migrated' => 0, 'present' => 0];
 

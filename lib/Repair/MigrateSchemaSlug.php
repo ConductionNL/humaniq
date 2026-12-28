@@ -65,6 +65,7 @@ use OCP\DB\Exception;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -113,7 +114,7 @@ class MigrateSchemaSlug implements IRepairStep {
 	 * @spec exclude No canonical spec covers the schema-slug namespacing; it is
 	 *  a migration for a fleet-wide slug collision, not a product requirement.
 	 */
-	#[\Override]
+	#[Override]
 	public function getName(): string {
 		return 'Namespace Humaniq schema slugs that collide across the fleet';
 	}//end getName()
@@ -128,7 +129,7 @@ class MigrateSchemaSlug implements IRepairStep {
 	 * @spec exclude No canonical spec covers the schema-slug namespacing; it is
 	 *  a migration for a fleet-wide slug collision, not a product requirement.
 	 */
-	#[\Override]
+	#[Override]
 	public function run(IOutput $output): void {
 		$existing = $this->slugsOfThisApp();
 		if ($existing === null) {
