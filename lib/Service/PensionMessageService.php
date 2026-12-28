@@ -169,7 +169,7 @@ class PensionMessageService {
 		}
 
 		$hours = $contract['hoursPerWeek'];
-		$figures = PensionBase::of(
+		$figures = PensionBase::figuresOf(
 			earnings: ['wage' => (float)($slip['grossPay'] ?? 0), 'hoursPerWeek' => (float)$hours, 'fullTimeHoursWeek' => $this->fullTimeHoursWeek],
 			scheme: $scheme
 		);
