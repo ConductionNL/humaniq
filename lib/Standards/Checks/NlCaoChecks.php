@@ -158,13 +158,7 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
 	private static function scaleInputs(array $object, array $context): array|null {
-		$caoId = trim((string)($object['cao'] ?? ''));
-		$schaal = trim((string)($object['caoSchaal'] ?? ''));
-		$minCents = null;
-		if ($caoId !== '' && $schaal !== '') {
-			$minCents = CaoRegistry::minMaandloonCents($caoId, $schaal);
-		}
-
+		$minCents = self::scaleMinimumCents(object: $object);
 		$salary = self::monthlySalary(object: $object, context: $context);
 		if ($minCents === null || is_numeric($salary) === false) {
 			return null;
@@ -173,6 +167,24 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 		return ['shortfallCents' => ($minCents - (int)round(((float)$salary) * 100))];
 
 	}//end scaleInputs()
+
+	/**
+	 * The CAO minimum monthly wage in cents for the scale the contract names;
+	 * null when it names no CAO or scale, or the figure is unknown or unverified.
+	 *
+	 * @param array<string, mixed> $object The EmploymentContract.
+	 *
+	 * @return int|null
+	 */
+	private static function scaleMinimumCents(array $object): int|null {
+		$caoId = trim((string)($object['cao'] ?? ''));
+		$schaal = trim((string)($object['caoSchaal'] ?? ''));
+		if ($caoId === '' || $schaal === '') {
+			return null;
+		}
+
+		return CaoRegistry::minMaandloonCents($caoId, $schaal);
+	}//end scaleMinimumCents()
 
 	/**
 	 * The gross monthly salary of the record's employee, as the context holds it.
@@ -316,16 +328,9 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-003
 	 */
 	private static function minimumloonSchaalSatisfied(array $object, array $context): bool {
-		$caoId = trim((string)($object['cao'] ?? ''));
-		$schaal = trim((string)($object['caoSchaal'] ?? ''));
-		if ($caoId === '' || $schaal === '') {
-			// No CAO/scale named on this contract -- out of scope.
-			return true;
-		}
-
-		$minCents = CaoRegistry::minMaandloonCents($caoId, $schaal);
+		$minCents = self::scaleMinimumCents(object: $object);
 		if ($minCents === null) {
-			// Unknown CAO/scale, or the figure is unverified/placeholder -- advisory.
+			// No CAO/scale named, an unknown one, or an unverified figure -- advisory.
 			return true;
 		}
 
@@ -347,8 +352,7 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-003
 	 */
 	private static function monthlySalaryCents(array $object, array $context): int|null {
-		$employee = ($context['cao']['employeesById'][trim((string)($object['employeeId'] ?? ''))] ?? null);
-		$salary = (is_array($employee) === true ? ($employee['grossMonthlySalary'] ?? null) : null);
+		$salary = self::monthlySalary(object: $object, context: $context);
 		if (is_numeric($salary) === false) {
 			return null;
 		}
