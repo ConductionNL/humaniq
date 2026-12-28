@@ -28,6 +28,7 @@ use OCA\Humaniq\Tests\Unit\Support\RegisterSchemaValidator;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -220,9 +221,8 @@ class AccessRevocationServiceTest extends TestCase {
 	 * @param string      $message  The message expected.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider refusals
 	 */
+	#[DataProvider('refusals')]
 	public function testEveryRefusalKeepsItsStatusAndMessage(string $caseId, ?string $employee, ?string $uid, int $status, string $message): void {
 		if ($employee !== null) {
 			$this->store['case-1']['employeeId'] = $employee;

@@ -45,6 +45,7 @@ use OCA\Humaniq\Service\HrDocumentService;
 use OCA\Humaniq\Service\PayrollRetentionGuardService;
 use OCA\Humaniq\Service\SettingsService;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -829,9 +830,8 @@ class HrDocumentServiceTest extends TestCase {
 	 * @param string                 $error     The expected recorded message.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider failClosedDiscoveryCases
 	 */
+	#[DataProvider('failClosedDiscoveryCases')]
 	public function testGenerateRecordsTheExactDiscoveryFailure(?array $templates, string $error): void {
 		$documentService = $this->fakeDocumentService();
 		[$service, $fake] = $this->service(
