@@ -14,7 +14,7 @@ transition starts only from `approved`, so OpenRegister refuses it from `draft`.
 
 ## D3. The upload is a declared flow over openconnector
 The operator sets `notificationRequested` on an approved statement. The flow
-filters on that, maps the statement with the `humaniq-wbso-mededeling` mapping,
+filters on that, maps the statement with the `humaniq-wbso-notification` mapping,
 calls the `rvo` source, and writes `sent` with RvO's reference and amount, or
 `failed` with the reason. It clears the request either way, so a retry is a new
 request. The flow ships disabled; the source and mapping are integriq

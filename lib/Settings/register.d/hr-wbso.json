@@ -47,7 +47,7 @@
                         {
                             "name": "WBSO mededeling versturen",
                             "app": "humaniq",
-                            "description": "Sends the WBSO mededeling of an approved hours statement to RvO when an operator asks for it (notificationRequested), and records the outcome on the statement: sent with RvO's reference and the amount RvO confirmed, or failed with the reason. The flow arrives disabled. Before enabling it: in integriq, create a source named rvo and a mapping humaniq-wbso-mededeling, and set the send step's endpoint and responseMapping to RvO's API (wbso-administration D3).",
+                            "description": "Sends the WBSO mededeling of an approved hours statement to RvO when an operator asks for it (notificationRequested), and records the outcome on the statement: sent with RvO's reference and the amount RvO confirmed, or failed with the reason. The flow arrives disabled. Before enabling it: in integriq, create a source named rvo and a mapping humaniq-wbso-notification, and set the send step's endpoint and responseMapping to RvO's API (wbso-administration D3).",
                             "trigger": "object.updated",
                             "triggerRegister": "humaniq",
                             "executionMode": "async",
@@ -119,7 +119,7 @@
                                     "id": "map-mededeling",
                                     "type": "openconnector.apply-mapping",
                                     "config": {
-                                        "mapping": "humaniq-wbso-mededeling",
+                                        "mapping": "humaniq-wbso-notification",
                                         "output": "mededeling"
                                     }
                                 },
