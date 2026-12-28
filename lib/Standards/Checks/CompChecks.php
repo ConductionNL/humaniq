@@ -34,6 +34,8 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Standards\Checks;
 
+use Override;
+
 /**
  * Within-band executable check for compensation-review adjustments.
  */
@@ -54,7 +56,7 @@ final class CompChecks implements CheckProvider {
 	 *
 	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-007
 	 */
-	#[\Override]
+	#[Override]
 	public static function checks(): array {
 		return [
 			'CompAdjustment' => [
@@ -69,7 +71,7 @@ final class CompChecks implements CheckProvider {
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
-	#[\Override]
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

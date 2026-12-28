@@ -29,6 +29,7 @@ namespace OCA\Humaniq\Payroll\Dsl\Ops;
 
 use OCA\Humaniq\Payroll\Dsl\DslException;
 use OCA\Humaniq\Payroll\Dsl\StepContext;
+use Override;
 
 /**
  * Bound a value between an optional floor and an optional ceiling.
@@ -40,7 +41,7 @@ final class ClampOp extends AbstractOp {
 	 *
 	 * @return string
 	 */
-	#[\Override]
+	#[Override]
 	public function name(): string {
 		return 'clamp';
 	}//end name()
@@ -55,7 +56,7 @@ final class ClampOp extends AbstractOp {
 	 *
 	 * @throws DslException When neither bound is declared.
 	 */
-	#[\Override]
+	#[Override]
 	public function evaluate(array $spec, StepContext $ctx): mixed {
 		$value = $this->num($spec, 'value', $ctx);
 		$floor = $this->optionalNum($spec, 'min', $ctx);

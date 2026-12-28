@@ -43,6 +43,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\ShippedFlowPublisherInterface;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -90,7 +91,7 @@ class ShippedFlowPublisher implements ShippedFlowPublisherInterface {
 	 *
 	 * @spec openspec/specs/hr-workflows/spec.md#REQ-HWF-001
 	 */
-	#[\Override]
+	#[Override]
 	public function publishAll(): array {
 		if ($this->isOpenRegisterAvailable() === false) {
 			return [['flow' => '*', 'status' => 'skipped', 'detail' => 'OpenRegister is not installed or enabled.']];

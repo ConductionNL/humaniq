@@ -37,6 +37,7 @@ namespace OCA\Humaniq\Payroll\Dsl\Ops;
 
 use OCA\Humaniq\Payroll\Dsl\DslException;
 use OCA\Humaniq\Payroll\Dsl\StepContext;
+use Override;
 
 /**
  * Select a value by matching a subject against declared cases.
@@ -48,7 +49,7 @@ final class MatchOp extends AbstractOp {
 	 *
 	 * @return string
 	 */
-	#[\Override]
+	#[Override]
 	public function name(): string {
 		return 'match';
 	}//end name()
@@ -63,7 +64,7 @@ final class MatchOp extends AbstractOp {
 	 *
 	 * @throws DslException When no case matches and no default is declared.
 	 */
-	#[\Override]
+	#[Override]
 	public function evaluate(array $spec, StepContext $ctx): mixed {
 		$cases = self::casesOf(spec: $spec);
 		$key = $this->key($this->refs->value($spec['on'], $ctx));

@@ -39,6 +39,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\ManagerStampRepairInterface;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -108,7 +109,7 @@ class ManagerStampRepair implements ManagerStampRepairInterface {
 	 *
 	 * @spec openspec/changes/restamp-open-manager-records/specs/mss-team-scope/spec.md#Requirement:-Open-records-SHALL-be-restamped-with-the-manager-the-shared-resolution-gives-today-(REQ-MSS-007)
 	 */
-	#[\Override]
+	#[Override]
 	public function run(bool $dryRun): array {
 		$this->dryRun = $dryRun;
 		$this->lookups = $this->org->read();
