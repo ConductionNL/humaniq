@@ -110,8 +110,6 @@ design.md).
 - **THEN** `LeaveBuySellApprovalGuard` denies with an insufficient-bovenwettelijk message and the
   status stays `submitted`
 
-@e2e exclude covered by tests/Unit/Lifecycle/LeaveBuySellApprovalGuardTest.php::testSellExceedingBalanceDenies (phpunit): a server-side rule with no screen of its own
-
 #### Scenario: A sell within the available bovenwettelijk hours is approvable
 
 - **GIVEN** the same `LeaveBalance` with `bovenwettelijkHours: 20`
@@ -119,15 +117,11 @@ design.md).
 - **WHEN** a different manager approves it
 - **THEN** the transition succeeds and `entitledHours` on the referenced balance is unchanged
 
-@e2e exclude covered by tests/Unit/Lifecycle/LeaveBuySellApprovalGuardTest.php::testSellWithinSufficientBalanceAllows and testSellAtExactlySufficientBalanceAllows (phpunit); the guard has no write path to `entitledHours`, so it cannot change
-
 #### Scenario: Buying leave is not gated by the sufficiency check
 - **GIVEN** a submitted `LeaveTransaction` `{transactionType: buy, hours: 10}`
 - **WHEN** a different manager approves it
 - **THEN** `LeaveBuySellApprovalGuard` allows the transition without evaluating
   `bovenwettelijkHours` sufficiency (only sells are constrained by it)
-
-@e2e exclude covered by tests/Unit/Lifecycle/LeaveBuySellApprovalGuardTest.php::testBuyIsNotGatedBySufficiencyCheck (phpunit): a server-side rule with no screen of its own
 
 ### Requirement: A corpus rule SHALL audit-backstop the bovenwettelijk-hours invariant (REQ-BUYSELL-003)
 
