@@ -44,6 +44,7 @@ use OCA\Humaniq\Kernel\Contracts\ResourceBookingServiceInterface;
 use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -86,7 +87,7 @@ class ResourceBookingOverlapListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-004
 	 */
-	#[\Override]
+	#[Override]
 	public function handle(Event $event): void {
 		$incoming = $this->incoming($event);
 		if ($incoming === null) {

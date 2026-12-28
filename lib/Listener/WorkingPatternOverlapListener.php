@@ -52,6 +52,7 @@ use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCA\Humaniq\Service\OverlappingWorkingPatternException;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -95,7 +96,7 @@ class WorkingPatternOverlapListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/working-hours-per-person/spec.md#REQ-WHP-001
 	 */
-	#[\Override]
+	#[Override]
 	public function handle(Event $event): void {
 		$incoming = $this->incoming($event);
 		if ($incoming === null) {

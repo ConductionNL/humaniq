@@ -30,6 +30,7 @@ namespace OCA\Humaniq\Service;
 
 use DateTimeImmutable;
 use OCA\Humaniq\Kernel\Contracts\EmployeeHistoryServiceInterface;
+use Override;
 
 /**
  * Maps an employee's rows onto one chronological history.
@@ -68,7 +69,7 @@ class EmployeeHistoryService implements EmployeeHistoryServiceInterface {
 	 *
 	 * @spec openspec/specs/employee-history/spec.md#REQ-EHI-001
 	 */
-	#[\Override]
+	#[Override]
 	public function historyFor(string $employeeId, array $rowsBySchema): array {
 		$events = [];
 		foreach (self::SOURCES as $schema => $route) {
@@ -103,7 +104,7 @@ class EmployeeHistoryService implements EmployeeHistoryServiceInterface {
 	 *
 	 * @spec openspec/specs/employee-history/spec.md#REQ-EHI-003
 	 */
-	#[\Override]
+	#[Override]
 	public function activeEmploymentsOn(string $employeeId, array $contracts, DateTimeImmutable $date, float $fullTimeHoursWeek): array {
 		$day = $date->setTime(0, 0);
 		$active = [];

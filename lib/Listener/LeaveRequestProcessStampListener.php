@@ -58,6 +58,7 @@ use OCA\Humaniq\Support\ProcessFieldRepairScope;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use OCP\IUserSession;
+use Override;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -118,7 +119,7 @@ class LeaveRequestProcessStampListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/leave-management/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function handle(Event $event): void {
 		$this->stampOrRefuse(event: $event);
 	}//end handle()

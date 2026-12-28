@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Command;
 
 use OCA\Humaniq\Kernel\Contracts\LeaveBuySellSettlementServiceInterface;
+use Override;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -57,7 +58,7 @@ class LeaveBuySellSettleCommand extends Command {
 	 *
 	 * @return void
 	 */
-	#[\Override]
+	#[Override]
 	protected function configure(): void {
 		$this->setName('humaniq:leave:settle')
 			->setDescription('Settle one approved LeaveTransaction (buy/sell leave hours).')
@@ -73,7 +74,7 @@ class LeaveBuySellSettleCommand extends Command {
 	 *
 	 * @spec openspec/specs/leave-buy-sell/spec.md#REQ-BUYSELL-004
 	 */
-	#[\Override]
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$idOption = $input->getOption('id');
 		$id = is_string($idOption) === true ? trim($idOption) : '';

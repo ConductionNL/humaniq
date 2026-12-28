@@ -56,6 +56,7 @@ use OCA\Humaniq\Payroll\AwfHoursReview;
 use OCA\Humaniq\Payroll\AwfTariffResolver;
 use OCA\Humaniq\Payroll\TaxTables;
 use OCA\Humaniq\Support\RoundsToCents;
+use Override;
 
 /**
  * Dutch payroll / loonheffingen + global GL-control + EU A1 executable checks.
@@ -76,7 +77,7 @@ final class NlPayrollChecks implements CheckProvider, ProvidesTables, SeedsObjec
 	 *
 	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-006
 	 */
-	#[\Override]
+	#[Override]
 	public static function checks(): array {
 		return [
 			'Payslip' => [...self::payslipWithholdingChecks(), ...self::payslipStatementChecks()],
@@ -97,7 +98,7 @@ final class NlPayrollChecks implements CheckProvider, ProvidesTables, SeedsObjec
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	#[\Override]
+	#[Override]
 	public static function tables(): array {
 		return [
 			'EmploymentContract' => self::employmentContractTables(),
@@ -378,7 +379,7 @@ final class NlPayrollChecks implements CheckProvider, ProvidesTables, SeedsObjec
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()
@@ -390,7 +391,7 @@ final class NlPayrollChecks implements CheckProvider, ProvidesTables, SeedsObjec
 	 *
 	 * @spec exclude Seed samples the standards self-test runs its checks against; no behavioural requirement.
 	 */
-	#[\Override]
+	#[Override]
 	public static function seedObjects(): array {
 		return [
 			'Employee'           => [array_merge(self::seedEmployee(), self::seedNeutralEmployee())],
