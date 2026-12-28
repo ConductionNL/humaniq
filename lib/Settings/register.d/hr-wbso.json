@@ -344,9 +344,9 @@
                         ],
                         "default": "draft",
                         "x-enum-labels": {
-                            "draft": "Concept",
-                            "approved": "Goedgekeurd",
-                            "closed": "Afgesloten"
+                            "draft": "Draft",
+                            "approved": "Approved",
+                            "closed": "Closed"
                         },
                         "title": "Status",
                         "description": "Where the statement is: draft while hours are checked, approved when it may be sent, closed when the quarter is done."
@@ -372,9 +372,9 @@
                         ],
                         "default": "not-sent",
                         "x-enum-labels": {
-                            "not-sent": "Niet verstuurd",
-                            "sent": "Verstuurd",
-                            "failed": "Mislukt"
+                            "not-sent": "Not sent",
+                            "sent": "Sent",
+                            "failed": "Failed"
                         },
                         "title": "Mededeling status",
                         "description": "Whether the mededeling reached RvO."

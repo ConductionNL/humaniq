@@ -7,10 +7,30 @@
   "feature_branch": "feature/1907/wbso-administration",
   "created": "2026-12-28",
   "tasks": [
-    {"id": 1, "title": "1.1 HoursStatement schema with its lifecycle", "status": "done"},
-    {"id": 2, "title": "1.2 Mededeling flow through the rvo openconnector source", "status": "done"},
-    {"id": 3, "title": "2.1 Hours statements pages with the RvO comparison", "status": "todo"},
-    {"id": 4, "title": "2.2 wbso feature toggle gates the menu", "status": "todo"},
-    {"id": 5, "title": "2.3 Tests for the pages and the toggle", "status": "todo"}
+    {
+      "id": 1,
+      "title": "1.1 HoursStatement schema with its lifecycle",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "1.2 Mededeling flow through the rvo openconnector source",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "2.1 Hours statements pages with the RvO comparison",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "2.2 wbso feature toggle gates the menu",
+      "status": "done"
+    },
+    {
+      "id": 5,
+      "title": "2.3 Tests for the pages and the toggle",
+      "status": "done"
+    }
   ]
 }

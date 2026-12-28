@@ -89,6 +89,11 @@ class HoursStatementDeclarationTest extends TestCase {
 		return $from;
 	}//end fromStatesInto()
 
+	/**
+	 * A draft statement cannot be closed before approval.
+	 *
+	 * @return void
+	 */
 	public function testADraftStatementCannotBeClosedBeforeApproval(): void {
 		$lifecycle = $this->schema()['configuration']['x-openregister-lifecycle'];
 
@@ -103,6 +108,11 @@ class HoursStatementDeclarationTest extends TestCase {
 		}
 	}//end testADraftStatementCannotBeClosedBeforeApproval()
 
+	/**
+	 * The status list matches the lifecycle.
+	 *
+	 * @return void
+	 */
 	public function testTheStatusListMatchesTheLifecycle(): void {
 		$schema = $this->schema();
 		self::assertSame(['draft', 'approved', 'closed'], $schema['properties']['status']['enum']);
@@ -119,6 +129,11 @@ class HoursStatementDeclarationTest extends TestCase {
 		self::assertNotSame([], RegisterSchemaValidator::errors('HoursStatement', $statement), 'a quarter is YYYY-Qn');
 	}//end testTheStatusListMatchesTheLifecycle()
 
+	/**
+	 * Both amounts are kept side by side.
+	 *
+	 * @return void
+	 */
 	public function testBothAmountsAreKeptSideBySide(): void {
 		$properties = $this->schema()['properties'];
 
@@ -129,6 +144,11 @@ class HoursStatementDeclarationTest extends TestCase {
 		self::assertStringContainsString('"HoursStatement"', json_encode($register), 'the register lists HoursStatement');
 	}//end testBothAmountsAreKeptSideBySide()
 
+	/**
+	 * The mededeling goes through an openconnector source.
+	 *
+	 * @return void
+	 */
 	public function testTheMededelingGoesThroughAnOpenconnectorSource(): void {
 		$flow = $this->flow();
 		self::assertSame('humaniq', $flow['app']);

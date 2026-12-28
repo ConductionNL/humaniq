@@ -17,7 +17,7 @@ spec described all of this, and no code did it.
   approved statement through an openconnector source (`rvo`) when the operator
   asks for it, and records RvO's reference and amount, or the reason it failed.
   It arrives disabled, like every shipped flow.
-- Manifest pages under Uren: the hours statements list and detail, with the
+- Manifest pages under Leave & absence (Uren): the hours statements list and detail, with the
   projected and RvO amounts side by side and a reconciliation warning when they
   differ (board humaniq/HuWbsoAdministration, design-system#1609).
 - A `wbso` feature toggle, default off, that hides the WBSO menu entries.
