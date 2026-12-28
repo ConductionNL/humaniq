@@ -137,7 +137,6 @@
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/RetroAdjustmentService.php"/>
   <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/RetroAdjustmentService.php" method="computeDelta"/>
   <violation rule="PHPMD\Rule\Design\NPathComplexity" file="lib/Service/RetroAdjustmentService.php" method="computeDelta"/>
-  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Service/RetroAdjustmentService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/RosterCheckService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="lib/Service/RuleAuditService.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/RuleAuditService.php"/>

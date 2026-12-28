@@ -787,13 +787,13 @@ class RetroAdjustmentService {
 	 * A field's value converted to integer cents (round-half-away-from-zero),
 	 * defensively 0 for a missing/non-numeric value.
 	 *
-	 * @param array<string, mixed> $o Object.
+	 * @param array<string, mixed> $row Object.
 	 * @param string $key Field.
 	 *
 	 * @return int
 	 */
-	private function centsOf(array $o, string $key): int {
-		$value = ($o[$key] ?? null);
+	private function centsOf(array $row, string $key): int {
+		$value = ($row[$key] ?? null);
 		return is_numeric($value) === true ? (int)round(((float)$value) * 100) : 0;
 	}//end centsOf()
 
