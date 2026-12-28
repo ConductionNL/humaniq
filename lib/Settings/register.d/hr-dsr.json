@@ -14,8 +14,7 @@
                 "required": [
                     "employeeId",
                     "right",
-                    "receivedDate",
-                    "deadlineDate"
+                    "receivedDate"
                 ],
                 "properties": {
                     "employeeId": {"title": "Employee ID", "type": "string", "format": "uuid", "$ref": "Employee", "description": "The person making the request. This is the only identifying field stored here.", "x-notes": "The requesting data subject (design.md D1) -- the only persisted subject-identifying field; the raw bsn value is resolved transiently, in memory, by AvgDsrService and never written here."},

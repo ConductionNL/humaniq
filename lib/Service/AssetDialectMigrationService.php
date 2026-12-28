@@ -141,7 +141,7 @@ class AssetDialectMigrationService implements AssetDialectMigrationServiceInterf
 	 *
 	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
 	 */
-	#[\Override]
+	#[Override]
 	public function migrate(): array {
 		// Resolved ONCE, here, and deliberately OUTSIDE every try below.
 		// `register()` raises when this instance carries no humaniq register,

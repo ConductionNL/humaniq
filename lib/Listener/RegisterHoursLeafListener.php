@@ -51,6 +51,7 @@ namespace OCA\Humaniq\Listener;
 
 use OCA\OpenRegister\Service\Integration\LeafDescriptor;
 use OCA\OpenRegister\Service\Integration\LeafRendering;
+use Override;
 
 /**
  * Contributes the `humaniq-hours` leaf descriptor to OpenRegister.
@@ -131,7 +132,7 @@ class RegisterHoursLeafListener extends RenderLeafListener {
 	 *
 	 * @spec openspec/specs/hours-leaf/spec.md#requirement-both-halves-of-the-leaf-agree
 	 */
-	#[\Override]
+	#[Override]
 	protected function describe(array $arguments, array $rendering): LeafDescriptor {
 		// Vue 3 leaf under a possibly-Vue-2.7 host: the JS half renders
 		// through a mount/unmount DOM hand-off, so the server descriptor

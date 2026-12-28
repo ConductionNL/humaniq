@@ -39,6 +39,7 @@ namespace OCA\Humaniq\Settings;
 use OCA\Humaniq\AppInfo\Application;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\Settings\IDelegatedSettings;
+use Override;
 
 /**
  * Delegated-settings marker used by the setup wizard's admin-only endpoints.
@@ -55,7 +56,7 @@ class HumaniqAdmin implements IDelegatedSettings {
 	 *
 	 * @spec exclude IDelegatedSettings contract method; never rendered.
 	 */
-	#[\Override]
+	#[Override]
 	public function getForm(): TemplateResponse {
 		return new TemplateResponse(Application::APP_ID, 'index');
 	}//end getForm()
@@ -67,7 +68,7 @@ class HumaniqAdmin implements IDelegatedSettings {
 	 *
 	 * @spec exclude IDelegatedSettings contract method; no behavioural spec.
 	 */
-	#[\Override]
+	#[Override]
 	public function getSection(): string {
 		return Application::APP_ID;
 	}//end getSection()
@@ -79,7 +80,7 @@ class HumaniqAdmin implements IDelegatedSettings {
 	 *
 	 * @spec exclude IDelegatedSettings contract method; no behavioural spec.
 	 */
-	#[\Override]
+	#[Override]
 	public function getPriority(): int {
 		return 50;
 	}//end getPriority()
@@ -91,7 +92,7 @@ class HumaniqAdmin implements IDelegatedSettings {
 	 *
 	 * @spec exclude IDelegatedSettings contract method; no behavioural spec.
 	 */
-	#[\Override]
+	#[Override]
 	public function getName(): ?string {
 		return null;
 	}//end getName()
@@ -109,7 +110,7 @@ class HumaniqAdmin implements IDelegatedSettings {
 	 *
 	 * @spec exclude IDelegatedSettings contract method; no behavioural spec.
 	 */
-	#[\Override]
+	#[Override]
 	public function getAuthorizedAppConfig(): array {
 		return [];
 	}//end getAuthorizedAppConfig()

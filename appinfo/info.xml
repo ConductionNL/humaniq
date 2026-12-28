@@ -41,7 +41,7 @@ Vrij en open source onder de EUPL-1.2-licentie.
 
 **Ondersteuning:** Voor ondersteuning, neem contact op via support@conduction.nl.
     ]]></description>
-    <version>0.3.0-beta.1</version>
+    <version>0.3.0-beta.2</version>
     <licence>EUPL-1.2</licence>
     <author mail="info@conduction.nl" homepage="https://www.conduction.nl/">Conduction</author>
     <namespace>Humaniq</namespace>
@@ -270,6 +270,9 @@ Vrij en open source onder de EUPL-1.2-licentie.
                  reimbursed on the direct route, once, only while it still holds the
                  shipped content. Runs AFTER InitializeRegister. -->
             <step>OCA\Humaniq\Repair\SettleShippedExampleClaim</step>
+            <!-- installation-default-language: the removed Taal step stored
+                 `default_language`; nothing reads it any more. Deletes it once. -->
+            <step>OCA\Humaniq\Repair\RemoveDefaultLanguageKey</step>
             <!-- payroll-run-as-a-flow (design.md D8): the v1 Loonrun gate read
                  review.outcome where the engine writes json.review.outcome, so
                  every approval took the rejected exit. The schema re-import
@@ -388,6 +391,9 @@ Vrij en open source onder de EUPL-1.2-licentie.
                  reimbursed on the direct route, once, only while it still holds the
                  shipped content. Runs AFTER InitializeRegister. -->
             <step>OCA\Humaniq\Repair\SettleShippedExampleClaim</step>
+            <!-- installation-default-language: the removed Taal step stored
+                 `default_language`; nothing reads it any more. Deletes it once. -->
+            <step>OCA\Humaniq\Repair\RemoveDefaultLanguageKey</step>
             <!-- payroll-run-as-a-flow (design.md D8): on a fresh install the
                  flow imports already corrected and freshly published, so this
                  reports a no-op — it exists here for the rename path, where

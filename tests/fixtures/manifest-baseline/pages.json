@@ -264,6 +264,10 @@
 		"route": "/sick-leave/:id"
 	},
 	{
+		"id": "HoursStatementDetail",
+		"route": "/wbso/hours-statements/:id"
+	},
+	{
 		"id": "PayTransparencyReport",
 		"route": "/reports/pay-transparency"
 	},
@@ -858,6 +862,10 @@
 	{
 		"id": "SickLeaveCases",
 		"route": "/sick-leave"
+	},
+	{
+		"id": "HoursStatements",
+		"route": "/wbso/hours-statements"
 	},
 	{
 		"id": "WntDisclosures",

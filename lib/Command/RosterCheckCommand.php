@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Command;
 
 use OCA\Humaniq\Service\RosterCheckService;
+use Override;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -57,7 +58,7 @@ class RosterCheckCommand extends Command {
 	 *
 	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-005
 	 */
-	#[\Override]
+	#[Override]
 	protected function configure(): void {
 		$this->setName('humaniq:roster:check')
 			->setDescription('Audit one Roster (by id or period) and its RosterAssignments against the Arbeidstijdenwet corpus checks, regardless of publish status.')
@@ -76,7 +77,7 @@ class RosterCheckCommand extends Command {
 	 *
 	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-005
 	 */
-	#[\Override]
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$rosterId = self::trimmedOption(input: $input, name: 'roster');
 		$period = self::trimmedOption(input: $input, name: 'period');

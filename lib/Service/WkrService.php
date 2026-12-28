@@ -51,6 +51,7 @@ use OCA\Humaniq\Standards\Checks\NlWkrChecks;
 use OCA\Humaniq\Support\ConvertsRowsToArrays;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use OCA\Humaniq\Support\ResolvesObjectService;
@@ -124,7 +125,7 @@ class WkrService implements WkrServiceInterface {
 	 *
 	 * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-003
 	 */
-	#[\Override]
+	#[Override]
 	public function assess(string $administrationId, int $year): array {
 		$administrationId = trim($administrationId);
 		$refusal = self::inputRefusal($administrationId, $year);
@@ -236,7 +237,7 @@ class WkrService implements WkrServiceInterface {
 	 *
 	 * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-005
 	 */
-	#[\Override]
+	#[Override]
 	public function assessAll(): array {
 		$outcomes = [];
 		foreach ($this->buildAggregate() as $administrationId => $byYear) {
@@ -292,7 +293,7 @@ class WkrService implements WkrServiceInterface {
 				continue;
 			}
 
-			$aggregate->at($administrationId, $year)
+			$aggregate->selectBucket($administrationId, $year)
 				->add('loonsom', (float)($payslip['grossPay'] ?? 0))
 				->add('payslipWkrUsed', (float)($payslip['wkrUsed'] ?? 0));
 		}
@@ -317,7 +318,7 @@ class WkrService implements WkrServiceInterface {
 				continue;
 			}
 
-			$aggregate->at($administrationId, $year)->add('loonsom', (float)($balance['grossWage'] ?? 0));
+			$aggregate->selectBucket($administrationId, $year)->add('loonsom', (float)($balance['grossWage'] ?? 0));
 		}
 	}//end addOpeningBalances()
 
@@ -339,7 +340,7 @@ class WkrService implements WkrServiceInterface {
 				continue;
 			}
 
-			$aggregate->at($administrationId, $year)->addDeclared($category, (float)($declaration['amount'] ?? 0));
+			$aggregate->selectBucket($administrationId, $year)->addDeclared($category, (float)($declaration['amount'] ?? 0));
 		}
 	}//end addDeclarations()
 
