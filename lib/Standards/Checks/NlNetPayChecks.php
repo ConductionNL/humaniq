@@ -101,9 +101,9 @@ final class NlNetPayChecks implements CheckProvider, ProvidesTables {
 	 */
 	private static function nlNetpayIbanPresentRule(): array {
 		return [
-			'derive' => static fn (array $o, array $context): array => [
-				'payable' => in_array((string)($o['period'] ?? ''), (array)($context['netpay']['payablePeriods'] ?? []), true),
-				'ibanOnFile' => self::ibanOnFile($o, $context),
+			'derive' => static fn (array $object, array $context): array => [
+				'payable' => in_array((string)($object['period'] ?? ''), (array)($context['netpay']['payablePeriods'] ?? []), true),
+				'ibanOnFile' => self::ibanOnFile($object, $context),
 			],
 			'table' => self::satisfiedTable(
 				[['name' => 'payable', 'type' => 'boolean'], ['name' => 'ibanOnFile', 'type' => 'boolean']],
@@ -129,15 +129,15 @@ final class NlNetPayChecks implements CheckProvider, ProvidesTables {
 	 * Whether the payslip's employee resolves and has an IBAN on file. An
 	 * empty employee key or one that does not resolve counts as no IBAN.
 	 *
-	 * @param array<string, mixed> $o       The Payslip object.
+	 * @param array<string, mixed> $object       The Payslip object.
 	 * @param array<string, mixed> $context Evaluation context; reads `netpay.ibanByEmployeeKey`.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function ibanOnFile(array $o, array $context): bool {
-		$employeeKey = trim((string)($o['employeeId'] ?? ''));
+	private static function ibanOnFile(array $object, array $context): bool {
+		$employeeKey = trim((string)($object['employeeId'] ?? ''));
 		$ibanByEmployeeKey = (array)($context['netpay']['ibanByEmployeeKey'] ?? []);
 
 		return $employeeKey !== '' && ($ibanByEmployeeKey[$employeeKey] ?? null) === true;
@@ -147,20 +147,20 @@ final class NlNetPayChecks implements CheckProvider, ProvidesTables {
 	/**
 	 * The `nl-netpay-iban-present` predicate (spec.md REQ-PNP-008).
 	 *
-	 * @param array<string, mixed> $o The Payslip object.
+	 * @param array<string, mixed> $object The Payslip object.
 	 * @param array<string, mixed> $context Evaluation context; reads `netpay.ibanByEmployeeKey`/`netpay.payablePeriods`.
 	 *
 	 * @return bool
 	 */
-	private static function isCompliant(array $o, array $context): bool {
-		$period = (string)($o['period'] ?? '');
+	private static function isCompliant(array $object, array $context): bool {
+		$period = (string)($object['period'] ?? '');
 		$payablePeriods = (array)($context['netpay']['payablePeriods'] ?? []);
 		if (in_array($period, $payablePeriods, true) === false) {
 			// Nothing is payable yet on this period's run -- not a violation (design.md D4).
 			return true;
 		}
 
-		$employeeKey = trim((string)($o['employeeId'] ?? ''));
+		$employeeKey = trim((string)($object['employeeId'] ?? ''));
 		if ($employeeKey === '') {
 			return false;
 		}
@@ -188,7 +188,7 @@ final class NlNetPayChecks implements CheckProvider, ProvidesTables {
 	public static function legacyChecks(): array {
 		return [
 			'Payslip' => [
-				'nl-netpay-iban-present' => static fn (array $o, array $context): bool => self::isCompliant($o, $context),
+				'nl-netpay-iban-present' => static fn (array $object, array $context): bool => self::isCompliant($object, $context),
 			],
 		];
 

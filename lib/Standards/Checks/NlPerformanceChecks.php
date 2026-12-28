@@ -131,17 +131,17 @@ final class NlPerformanceChecks implements CheckProvider, ProvidesTables {
 	 * The table's inputs: the status and whether a non-blank rating and
 	 * afspraken are recorded.
 	 *
-	 * @param array<string, mixed> $o The PerformanceReview.
+	 * @param array<string, mixed> $object The PerformanceReview.
 	 *
 	 * @return array{status: string, ratingRecorded: bool, afsprakenRecorded: bool}
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function dossierInputs(array $o): array {
+	private static function dossierInputs(array $object): array {
 		return [
-			'status' => (string)($o['status'] ?? ''),
-			'ratingRecorded' => (trim((string)($o['rating'] ?? '')) !== ''),
-			'afsprakenRecorded' => (trim((string)($o['afspraken'] ?? '')) !== ''),
+			'status' => (string)($object['status'] ?? ''),
+			'ratingRecorded' => (trim((string)($object['rating'] ?? '')) !== ''),
+			'afsprakenRecorded' => (trim((string)($object['afspraken'] ?? '')) !== ''),
 		];
 
 	}//end dossierInputs()
@@ -160,7 +160,7 @@ final class NlPerformanceChecks implements CheckProvider, ProvidesTables {
 	public static function legacyChecks(): array {
 		return [
 			'PerformanceReview' => [
-				'nl-performance-dossiervorming' => static fn (array $o): bool => self::dossiervormingSatisfied($o),
+				'nl-performance-dossiervorming' => static fn (array $object): bool => self::dossiervormingSatisfied($object),
 			],
 		];
 
@@ -182,17 +182,17 @@ final class NlPerformanceChecks implements CheckProvider, ProvidesTables {
 	 * or `afspraken` is null/empty. All other statuses pass vacuously -- an
 	 * unfinished review legitimately has no rating or afspraken yet.
 	 *
-	 * @param array<string, mixed> $o The PerformanceReview.
+	 * @param array<string, mixed> $object The PerformanceReview.
 	 *
 	 * @return bool
 	 */
-	private static function dossiervormingSatisfied(array $o): bool {
-		if (in_array((string)($o['status'] ?? ''), ['vastgesteld', 'ondertekend'], true) === false) {
+	private static function dossiervormingSatisfied(array $object): bool {
+		if (in_array((string)($object['status'] ?? ''), ['vastgesteld', 'ondertekend'], true) === false) {
 			return true;
 		}
 
-		$rating = trim((string)($o['rating'] ?? ''));
-		$afspraken = trim((string)($o['afspraken'] ?? ''));
+		$rating = trim((string)($object['rating'] ?? ''));
+		$afspraken = trim((string)($object['afspraken'] ?? ''));
 
 		return $rating !== '' && $afspraken !== '';
 	}//end dossiervormingSatisfied()

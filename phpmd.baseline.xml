@@ -147,7 +147,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/WkrService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/CaoComponents.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Standards/CaoRegistry.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/CompChecks.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="lib/Standards/Checks/EuUsPayrollChecks.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Standards/Checks/EuUsPayrollChecks.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Standards/Checks/EuUsPayrollChecks.php"/>
@@ -156,15 +155,12 @@
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/FilingDates.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlAbsenceChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlAbsenceChecks.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlAdministratieChecks.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlAssetChecks.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlAtsChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlAtsChecks.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlAttendanceChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlAttendanceChecks.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlCaoChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlCaoChecks.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlDgaChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlDgaChecks.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlDocumentChecks.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlEngineChecks.php"/>
@@ -172,17 +168,12 @@
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlFleetChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlFleetChecks.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlGlPostChecks.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlLeaveChecks.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlNetPayChecks.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlOffboardingChecks.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlOnboardingChecks.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlOrgChecks.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlPayrollChecks.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlPensionFilingChecks.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlPerformanceChecks.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlRetroChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlRetroChecks.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlRosterChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlRosterChecks.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlSignalChecks.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlTravelExpenseChecks.php"/>
@@ -190,7 +181,6 @@
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlWageGarnishmentChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlWageTaxFilingChecks.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlWageTaxFilingChecks.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlWkrChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlWkrChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/RetroRecompute.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/RuleCatalogue.php"/>
