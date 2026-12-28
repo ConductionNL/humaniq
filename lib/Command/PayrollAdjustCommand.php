@@ -45,6 +45,8 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 class PayrollAdjustCommand extends Command {
 
+	use TrimmedOptions;
+
 	/**
 	 * The required options, in the order they are checked, with the refusal for a blank one.
 	 *
@@ -101,7 +103,7 @@ class PayrollAdjustCommand extends Command {
 			return 1;
 		}
 
-		$result = $this->service->adjustFor(self::correction($input), ['correctionType' => CommandOptions::trimmed($input, 'correction-type'), 'settlementPeriod' => CommandOptions::trimmed($input, 'settlement-period'), 'apply' => (bool)$input->getOption('apply')]);
+		$result = $this->service->adjustFor(self::correction($input), ['correctionType' => $this->trimmedOption($input, 'correction-type'), 'settlementPeriod' => $this->trimmedOption($input, 'settlement-period'), 'apply' => (bool)$input->getOption('apply')]);
 
 		self::writeResult($output, $result);
 

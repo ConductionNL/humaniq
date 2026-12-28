@@ -4,21 +4,7 @@
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/AppInfo/LifecycleGuardRegistrations.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/AppInfo/ObjectListenerRegistrations.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/AppInfo/ObjectListenerRegistrations.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/AvgDsrEraseCommand.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/AvgDsrExportCommand.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/AvgDsrRectifyCommand.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/CalendarSyncCommand.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/CompEffectuateCommand.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/DocumentsGenerateCommand.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/ExpenseExtractReceiptCommand.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/GlPostRunCommand.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/InterviewCalendarSyncCommand.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/NetPayRunCommand.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/OfferSyncSignatureCommand.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/PayrollAdjustCommand.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/PayrollMutationsCommand.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/PayrollRunCommand.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/PayrollVerifyCommand.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/DeploymentController.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Controller/PayrollController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/PayrollController.php"/>
