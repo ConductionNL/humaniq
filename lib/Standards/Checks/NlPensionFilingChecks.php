@@ -101,7 +101,7 @@ final class NlPensionFilingChecks implements CheckProvider, ProvidesTables {
 			'PensionFiling' => [
 				// Fund aanleverschema / uitvoeringsreglement — an unsent delivery does not
 				// sit within 14 days of, or past, its deadline.
-				'nl-upa-deadline-alert' => static fn (array $o, array $c): bool => self::deadlineNotAlerting($o),
+				'nl-upa-deadline-alert' => static fn (array $object, array $c): bool => self::deadlineNotAlerting($object),
 			],
 		];
 
@@ -145,7 +145,7 @@ final class NlPensionFilingChecks implements CheckProvider, ProvidesTables {
 	 */
 	private static function nlUpaPayrollrunApprovedRule(): array {
 		return [
-			'derive' => static fn (array $o, array $c): array => ['runStatus' => self::referencedRunStatus($o, $c)],
+			'derive' => static fn (array $object, array $c): array => ['runStatus' => self::referencedRunStatus($object, $c)],
 			'table' => [
 				'hitPolicy' => 'FIRST',
 				'inputs' => [['name' => 'runStatus', 'type' => 'string']],
@@ -166,7 +166,7 @@ final class NlPensionFilingChecks implements CheckProvider, ProvidesTables {
 	 */
 	private static function nlUpaMonthlyCompletenessRule(): array {
 		return [
-			'derive' => static fn (array $o, array $c): ?array => self::completenessInputs($o, $c),
+			'derive' => static fn (array $object, array $c): ?array => self::completenessInputs($object, $c),
 			'table' => self::satisfiedTable(
 				[['name' => 'nl', 'type' => 'boolean'], ['name' => 'status', 'type' => 'string'], ['name' => 'periodFiled', 'type' => 'boolean']],
 				[['id' => 'approved-run-without-filing', 'inputEntries' => ['true', self::APPROVED_OR_LATER_TEST, 'false'], 'outputEntries' => [false]]]
@@ -193,13 +193,13 @@ final class NlPensionFilingChecks implements CheckProvider, ProvidesTables {
 	 * Fail-closed: an empty or dangling reference, or a run in any other
 	 * status, is a violation.
 	 *
-	 * @param array<string, mixed> $o The PensionFiling.
+	 * @param array<string, mixed> $object The PensionFiling.
 	 * @param array<string, mixed> $c Evaluation context (carries `related`).
 	 *
 	 * @return bool
 	 */
-	private static function payrollRunApproved(array $o, array $c): bool {
-		$payrollRunId = trim((string)($o['payrollRunId'] ?? ''));
+	private static function payrollRunApproved(array $object, array $c): bool {
+		$payrollRunId = trim((string)($object['payrollRunId'] ?? ''));
 		if ($payrollRunId === '') {
 			return false;
 		}
@@ -219,21 +219,21 @@ final class NlPensionFilingChecks implements CheckProvider, ProvidesTables {
 	 * (MVP fund-blind check — the full per-configured-fund obligation is
 	 * recorded in the rule statement, not enforced field-by-field here).
 	 *
-	 * @param array<string, mixed> $o The PayrollRun.
+	 * @param array<string, mixed> $object The PayrollRun.
 	 * @param array<string, mixed> $c Evaluation context (carries `related`).
 	 *
 	 * @return bool
 	 */
-	private static function monthlyCompletenessSatisfied(array $o, array $c): bool {
-		if (strtoupper((string)($o['jurisdiction'] ?? '')) !== 'NL') {
+	private static function monthlyCompletenessSatisfied(array $object, array $c): bool {
+		if (strtoupper((string)($object['jurisdiction'] ?? '')) !== 'NL') {
 			return true;
 		}
 
-		if (in_array((string)($o['status'] ?? ''), self::APPROVED_OR_LATER, true) === false) {
+		if (in_array((string)($object['status'] ?? ''), self::APPROVED_OR_LATER, true) === false) {
 			return true;
 		}
 
-		$period = (string)($o['period'] ?? '');
+		$period = (string)($object['period'] ?? '');
 		if ($period === '') {
 			return true;
 		}
@@ -259,15 +259,15 @@ final class NlPensionFilingChecks implements CheckProvider, ProvidesTables {
 	 * The status of the PayrollRun a filing references, or '' when the
 	 * reference is empty or does not resolve.
 	 *
-	 * @param array<string, mixed> $o The PensionFiling.
+	 * @param array<string, mixed> $object The PensionFiling.
 	 * @param array<string, mixed> $c Evaluation context; reads `related.PayrollRun.byId`.
 	 *
 	 * @return string
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function referencedRunStatus(array $o, array $c): string {
-		$run = (self::relatedPayrollRunsById($c)[trim((string)($o['payrollRunId'] ?? ''))] ?? null);
+	private static function referencedRunStatus(array $object, array $c): string {
+		$run = (self::relatedPayrollRunsById($c)[trim((string)($object['payrollRunId'] ?? ''))] ?? null);
 
 		return is_array($run) === true ? (string)($run['status'] ?? '') : '';
 
@@ -276,22 +276,22 @@ final class NlPensionFilingChecks implements CheckProvider, ProvidesTables {
 	/**
 	 * The completeness table's inputs, or null for a run without a period.
 	 *
-	 * @param array<string, mixed> $o The PayrollRun.
+	 * @param array<string, mixed> $object The PayrollRun.
 	 * @param array<string, mixed> $c Evaluation context; reads `related.PensionFiling.filedPeriods`.
 	 *
 	 * @return array{nl: bool, status: string, periodFiled: bool}|null
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function completenessInputs(array $o, array $c): ?array {
-		$period = (string)($o['period'] ?? '');
+	private static function completenessInputs(array $object, array $c): ?array {
+		$period = (string)($object['period'] ?? '');
 		if ($period === '') {
 			return null;
 		}
 
 		return [
-			'nl' => (strtoupper((string)($o['jurisdiction'] ?? '')) === 'NL'),
-			'status' => (string)($o['status'] ?? ''),
+			'nl' => (strtoupper((string)($object['jurisdiction'] ?? '')) === 'NL'),
+			'status' => (string)($object['status'] ?? ''),
 			'periodFiled' => in_array($period, (array)($c['related']['PensionFiling']['filedPeriods'] ?? []), true),
 		];
 
@@ -311,10 +311,10 @@ final class NlPensionFilingChecks implements CheckProvider, ProvidesTables {
 	public static function legacyChecks(): array {
 		return [
 			'PensionFiling' => [
-				'nl-upa-payrollrun-approved' => static fn (array $o, array $c): bool => self::payrollRunApproved($o, $c),
+				'nl-upa-payrollrun-approved' => static fn (array $object, array $c): bool => self::payrollRunApproved($object, $c),
 			],
 			'PayrollRun' => [
-				'nl-upa-monthly-completeness' => static fn (array $o, array $c): bool => self::monthlyCompletenessSatisfied($o, $c),
+				'nl-upa-monthly-completeness' => static fn (array $object, array $c): bool => self::monthlyCompletenessSatisfied($object, $c),
 			],
 		];
 

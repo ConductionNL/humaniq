@@ -168,14 +168,10 @@
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlOffboardingChecks.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlOnboardingChecks.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlOrgChecks.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlPayrollChecks.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlPensionFilingChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlRetroChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlRosterChecks.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlSignalChecks.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlTravelExpenseChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlTravelExpenseChecks.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlWageGarnishmentChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlWageTaxFilingChecks.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlWageTaxFilingChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlWkrChecks.php"/>
