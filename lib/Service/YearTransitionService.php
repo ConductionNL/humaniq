@@ -99,7 +99,7 @@ class YearTransitionService implements YearTransitionServiceInterface {
 	private static function packFacts(JurisdictionPack $pack, bool $bundled): array {
 		return [
 			'resolves' => true,
-			'packId' => $pack->id(),
+			'packId' => $pack->packId(),
 			'packVersion' => $pack->packVersion(),
 			'engineVersion' => $pack->engineVersion(),
 			'packOrigin' => $pack->origin(),
