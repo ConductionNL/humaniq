@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Command;
 
 use OCA\Humaniq\Kernel\Contracts\PayrollNetPayServiceInterface;
+use Override;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -60,7 +61,7 @@ class NetPayRunCommand extends Command {
 	 *
 	 * @return void
 	 */
-	#[\Override]
+	#[Override]
 	protected function configure(): void {
 		$this->setName('humaniq:netpay:run')
 			->setDescription('Hand off each payable PayrollRun\'s payslips as a draft SEPA PaymentRun into shillinq (MVP trigger; run on operator demand).')
@@ -76,7 +77,7 @@ class NetPayRunCommand extends Command {
 	 *
 	 * @spec openspec/changes/payroll-sepa-netpay-shillinq/specs/payroll-sepa-netpay-shillinq/spec.md#REQ-PNP-007
 	 */
-	#[\Override]
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$period = CommandOptions::trimmed($input, 'period');
 

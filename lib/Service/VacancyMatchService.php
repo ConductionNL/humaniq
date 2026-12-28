@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\VacancyMatchServiceInterface;
+use Override;
 
 /**
  * The match score and the ranked list for one vacancy.
@@ -135,7 +136,7 @@ class VacancyMatchService implements VacancyMatchServiceInterface {
 	 *
 	 * @spec openspec/specs/candidate-assessment/spec.md#REQ-CAS-002
 	 */
-	#[\Override]
+	#[Override]
 	public function matchesFor(string $vacancyId, string $today): array {
 		$vacancy = $this->gateway->findObjectData($vacancyId, 'Vacancy');
 		if ($vacancy === null) {

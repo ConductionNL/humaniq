@@ -44,6 +44,7 @@ namespace OCA\Humaniq\Standards\Checks;
 
 use DateTimeImmutable;
 use OCA\Humaniq\Service\ContractChainService;
+use Override;
 
 /**
  * Fixed-term chain and on-call offer signals.
@@ -79,7 +80,7 @@ final class NlFlexContractChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	#[\Override]
+	#[Override]
 	public static function checks(): array {
 		return [];
 	}//end checks()
@@ -99,7 +100,7 @@ final class NlFlexContractChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/specs/flex-contract-rules/spec.md#REQ-FLX-001
 	 * @spec openspec/specs/flex-contract-rules/spec.md#REQ-FLX-003
 	 */
-	#[\Override]
+	#[Override]
 	public static function tables(): array {
 		return [
 			'EmploymentContract' => [
@@ -151,7 +152,7 @@ final class NlFlexContractChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec exclude no generated seed: the seeded contracts live in hr-seed.json
 	 */
-	#[\Override]
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

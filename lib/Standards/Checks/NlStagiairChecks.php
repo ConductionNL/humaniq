@@ -57,6 +57,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Standards\Checks;
 
 use DateTimeImmutable;
+use Override;
 
 /**
  * The single hr-stagiair BPV-overeenkomst obligation, over Stagiair + bbl EmploymentContract.
@@ -74,7 +75,7 @@ final class NlStagiairChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	#[\Override]
+	#[Override]
 	public static function checks(): array {
 		return [];
 
@@ -92,7 +93,7 @@ final class NlStagiairChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 * @spec openspec/specs/stagiair-bbl-admin/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public static function tables(): array {
 		return [
 			'Stagiair' => [
@@ -212,7 +213,7 @@ final class NlStagiairChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/stagiair-bbl-admin/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

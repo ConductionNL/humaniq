@@ -55,6 +55,8 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Standards\Checks;
 
+use Override;
+
 /**
  * The two ambtenarenwet-2017 presence-only obligations that survived Wnra.
  */
@@ -72,7 +74,7 @@ final class NlAorChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	#[\Override]
+	#[Override]
 	public static function checks(): array {
 		return [];
 
@@ -90,7 +92,7 @@ final class NlAorChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 * @spec openspec/specs/aor-ambtenarenrecht/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public static function tables(): array {
 		return [
 			'Employee' => [
@@ -176,7 +178,7 @@ final class NlAorChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/aor-ambtenarenrecht/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

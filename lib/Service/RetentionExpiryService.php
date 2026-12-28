@@ -33,6 +33,7 @@ namespace OCA\Humaniq\Service;
 
 use DateTimeImmutable;
 use OCA\Humaniq\Kernel\Contracts\RetentionExpiryServiceInterface;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use OCA\Humaniq\Support\ResolvesObjectService;
@@ -96,7 +97,7 @@ class RetentionExpiryService implements RetentionExpiryServiceInterface {
 	 *
 	 * @spec openspec/specs/personnel-retention-expiry/spec.md#REQ-RET-002
 	 */
-	#[\Override]
+	#[Override]
 	public function run(DateTimeImmutable $today): array {
 		$apply = $this->settingsService->isRetentionExpiryEnabled();
 		$summary = ['enabled' => $apply, 'released' => 0, 'marked' => 0, 'wouldRelease' => 0, 'wouldMark' => 0];

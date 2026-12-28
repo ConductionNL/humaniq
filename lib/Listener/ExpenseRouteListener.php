@@ -35,6 +35,7 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 
 /**
  * Stamps and judges the route of a claim before it is saved.
@@ -73,7 +74,7 @@ class ExpenseRouteListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/payroll-expenses-and-allowances/spec.md#REQ-PEA-001
 	 */
-	#[\Override]
+	#[Override]
 	public function handle(Event $event): void {
 		if ($this->marker->isInternal() === true) {
 			return;

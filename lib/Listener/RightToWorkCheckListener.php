@@ -38,6 +38,7 @@ use OCA\Humaniq\Service\InternalWriteMarker;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use OCP\IUserSession;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -77,7 +78,7 @@ class RightToWorkCheckListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/dossier-completeness/spec.md#REQ-DCP-003
 	 */
-	#[\Override]
+	#[Override]
 	public function handle(Event $event): void {
 		if ($this->marker->isInternal() === true) {
 			return;

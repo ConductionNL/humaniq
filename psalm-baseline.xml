@@ -15,49 +15,9 @@
       <code><![CDATA[$event]]></code>
     </InvalidArgument>
   </file>
-  <file src="lib/Service/ComplianceCheckService.php">
-    <InvalidReturnStatement>
-      <code><![CDATA[$cached]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[array{report: array<string, mixed>, violations: list<array<string, string>>}]]></code>
-    </InvalidReturnType>
-  </file>
-  <file src="lib/Service/ReservationPayoutApprovalService.php">
-    <InvalidArgument>
-      <code><![CDATA[$run]]></code>
-    </InvalidArgument>
-  </file>
-  <file src="lib/Service/ReservationPayoutService.php">
-    <InvalidArgument>
-      <code><![CDATA[$basis]]></code>
-      <code><![CDATA[$basis]]></code>
-    </InvalidArgument>
-  </file>
-  <file src="lib/Service/RightToWorkService.php">
-    <InvalidArgument>
-      <code><![CDATA[$facts]]></code>
-    </InvalidArgument>
-  </file>
   <file src="lib/Service/Setup/SetupAdministrations.php">
     <InvalidArgument>
       <code><![CDATA[$existing]]></code>
     </InvalidArgument>
-  </file>
-  <file src="lib/Service/SurveyResults.php">
-    <InvalidReturnStatement>
-      <code><![CDATA[$distribution]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[array<string, int>]]></code>
-    </InvalidReturnType>
-  </file>
-  <file src="lib/Service/TransitionPaymentCalculator.php">
-    <InvalidReturnStatement>
-      <code><![CDATA[$chain]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[array<int, array{start: DateTimeImmutable, end: DateTimeImmutable}>]]></code>
-    </InvalidReturnType>
   </file>
 </files>

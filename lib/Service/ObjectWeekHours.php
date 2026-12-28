@@ -27,6 +27,7 @@ namespace OCA\Humaniq\Service;
 use DateTimeImmutable;
 use OCA\Humaniq\Kernel\Contracts\ObjectWeekHoursInterface;
 use OCP\IUserManager;
+use Override;
 
 /**
  * Sums the visible time entries on an object over one ISO week, per person.
@@ -72,7 +73,7 @@ class ObjectWeekHours implements ObjectWeekHoursInterface {
 	 *
 	 * @spec openspec/specs/hours-leaf/spec.md#requirement-the-hours-surface-shows-the-week-per-person
 	 */
-	#[\Override]
+	#[Override]
 	public function forObject(string $domainObjectType, string $domainObjectRef, DateTimeImmutable $day): array {
 		$monday = $day->setTime(0, 0)->modify('monday this week');
 		$start  = $monday->format('Y-m-d');

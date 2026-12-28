@@ -56,6 +56,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Standards\Checks;
 
 use DateTimeImmutable;
+use Override;
 
 /**
  * Storage-limitation-ceiling check: an object still present past its own
@@ -94,7 +95,7 @@ final class NlDossierRetentionChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	#[\Override]
+	#[Override]
 	public static function checks(): array {
 		return [];
 
@@ -114,7 +115,7 @@ final class NlDossierRetentionChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-005
 	 */
-	#[\Override]
+	#[Override]
 	public static function tables(): array {
 		$ceilingTable = [
 			'derive' => static fn (array $object): ?array => self::ceilingInputs($object),
@@ -180,7 +181,7 @@ final class NlDossierRetentionChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-005
 	 */
-	#[\Override]
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

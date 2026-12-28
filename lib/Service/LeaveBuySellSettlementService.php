@@ -64,6 +64,7 @@ namespace OCA\Humaniq\Service;
 use OCA\Humaniq\Kernel\Contracts\LeaveBuySellSettlementServiceInterface;
 use OCA\Humaniq\Support\ConvertsRowsToArrays;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use OCA\Humaniq\Support\ResolvesObjectService;
@@ -116,7 +117,7 @@ class LeaveBuySellSettlementService implements LeaveBuySellSettlementServiceInte
 	 * @spec openspec/specs/leave-buy-sell/spec.md#REQ-BUYSELL-002
 	 * @spec openspec/specs/leave-buy-sell/spec.md#REQ-BUYSELL-004
 	 */
-	#[\Override]
+	#[Override]
 	public function settle(string $transactionId): array {
 		$prepared = $this->prepare(trim($transactionId));
 		if (isset($prepared['outcome']) === true) {
