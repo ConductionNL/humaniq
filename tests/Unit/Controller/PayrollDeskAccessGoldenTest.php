@@ -43,6 +43,7 @@ use OCA\Humaniq\Service\PayrollDeskAccess;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -91,9 +92,8 @@ class PayrollDeskAccessGoldenTest extends TestCase {
 	 * @param string $endpoint The controller under test.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider endpoints
 	 */
+	#[DataProvider('endpoints')]
 	public function testOnlyHrOrPayrollPassTheCallerCheck(string $endpoint): void {
 		$this->assertSame([403, false, null], $this->call($endpoint, null, [false, false]));
 		$this->assertSame([403, false, null], $this->call($endpoint, null, [true, true]));
@@ -112,9 +112,8 @@ class PayrollDeskAccessGoldenTest extends TestCase {
 	 * @param string $endpoint The controller under test.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider endpoints
 	 */
+	#[DataProvider('endpoints')]
 	public function testOnlyAReadableAdministrationPassesTheAdministrationCheck(string $endpoint): void {
 		$this->available = false;
 		$this->assertSame([404, false, null], $this->call($endpoint, 'hr-1', [true, false]));

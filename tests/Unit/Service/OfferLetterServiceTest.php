@@ -31,6 +31,7 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use OCA\Humaniq\Service\DocudeskTemplates;
 use OCA\Humaniq\Service\OfferLetterService;
 use OCA\Humaniq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
@@ -130,9 +131,8 @@ class OfferLetterServiceTest extends TestCase {
 	 * @param string                 $error     The expected failure message.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider failClosedCases
 	 */
+	#[DataProvider('failClosedCases')]
 	public function testDiscoveryFailsClosed(?array $templates, string $error): void {
 		$documents = $this->fakeDocumentService();
 

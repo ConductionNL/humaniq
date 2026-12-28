@@ -40,6 +40,7 @@ namespace OCA\Humaniq\Tests\Unit\Standards\Checks;
 use OCA\Humaniq\Standards\CaoRegistry;
 use OCA\Humaniq\Standards\RuleCatalogue;
 use OCA\Humaniq\Standards\RuleEngine;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
@@ -190,10 +191,9 @@ class NlCaoConfirmedLeafTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider sectorScales
-	 *
 	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-003
 	 */
+	#[DataProvider('sectorScales')]
 	public function testAConfirmedMinimumIsEnforcedWithNoCodeChange(string $caoId, string $schaal): void {
 		$belowEuro = ($this->fileMinimumCents($caoId, $schaal) / 100) - 1.0;
 
