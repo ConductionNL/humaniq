@@ -26,14 +26,12 @@ use OCA\Humaniq\Service\PayTransparencySettings;
 use OCA\Humaniq\Tests\Unit\Support\AppConfigValues;
 use OCP\AppFramework\Services\IAppConfig;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The smallest group the pay transparency report shows figures of.
  */
 #[CoversClass(\OCA\Humaniq\Service\PayTransparencySettings::class)]
-#[UsesClass(\OCA\Humaniq\Tests\Unit\Support\AppConfigValues::class)]
 class PayTransparencySettingsTest extends TestCase {
 
 	/**

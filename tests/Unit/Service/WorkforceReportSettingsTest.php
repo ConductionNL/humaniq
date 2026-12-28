@@ -26,14 +26,12 @@ use OCA\Humaniq\Service\WorkforceReportSettings;
 use OCA\Humaniq\Tests\Unit\Support\AppConfigValues;
 use OCP\AppFramework\Services\IAppConfig;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * What the formation and department figure settings read from app config.
  */
 #[CoversClass(\OCA\Humaniq\Service\WorkforceReportSettings::class)]
-#[UsesClass(\OCA\Humaniq\Tests\Unit\Support\AppConfigValues::class)]
 class WorkforceReportSettingsTest extends TestCase {
 
 	/**
