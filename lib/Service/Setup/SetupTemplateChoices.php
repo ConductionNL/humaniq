@@ -42,12 +42,7 @@ final class SetupTemplateChoices {
 	 * @spec openspec/specs/first-time-setup/spec.md#requirement-the-setup-wizard-shall-offer-a-sjablonen-step-that-installs-chosen-sets-req-fts-007
 	 */
 	public function fromListing(?array $data): array {
-		$choices = [[
-			'id'          => SetupTemplates::NONE,
-			'name'        => 'No templates',
-			'description' => 'Start without a published set. You can install one later from the Marketplace.',
-		],
-		];
+		$choices = [self::noneChoice()];
 		if ($data === null) {
 			return $choices;
 		}
@@ -63,6 +58,19 @@ final class SetupTemplateChoices {
 
 		return $choices;
 	}//end fromListing()
+
+	/**
+	 * The choice to start without a published set.
+	 *
+	 * @return array{id:string,name:string,description:string}
+	 */
+	private static function noneChoice(): array {
+		return [
+			'id'          => SetupTemplates::NONE,
+			'name'        => 'No templates',
+			'description' => 'Start without a published set. You can install one later from the Marketplace.',
+		];
+	}//end noneChoice()
 
 	/**
 	 * A list of arrays out of a value that should be one.

@@ -301,15 +301,7 @@ class InterviewSyncEngine {
 	 */
 	private function createEvent(InterviewSyncRun $run, InterviewEventSync $sync): void {
 		try {
-			$calendar = $this->schedulingCalendar(run: $run, recipients: ($sync->prepared->attendees ?? []));
-			$invited = false;
-			if ($calendar !== null && $this->scheduler !== null) {
-				// REQ-INTV-010: the scheduling-aware write invites every attendee.
-				$this->scheduler->send($calendar, $sync->prepared->objectUri, $sync->prepared->ics);
-				$invited = true;
-			}
-
-			if ($invited === false) {
+			if ($this->sendInvited(run: $run, sync: $sync) === false) {
 				$this->createInBackend(target: $run->target, prepared: $sync->prepared);
 			}
 		} catch (Throwable $e) {
@@ -321,6 +313,25 @@ class InterviewSyncEngine {
 		$run->results[] = $this->outcome($sync->id, 'created', 'Kalenderafspraak aangemaakt.');
 
 	}//end createEvent()
+
+	/**
+	 * Send the event through the scheduling-aware write, which invites every attendee (REQ-INTV-010).
+	 *
+	 * @param InterviewSyncRun   $run  The run: its target.
+	 * @param InterviewEventSync $sync The Interview being synced, its event prepared.
+	 *
+	 * @return bool True when it was sent; false when there is no scheduling calendar to send through.
+	 */
+	private function sendInvited(InterviewSyncRun $run, InterviewEventSync $sync): bool {
+		$calendar = $this->schedulingCalendar(run: $run, recipients: ($sync->prepared->attendees ?? []));
+		if ($calendar === null || $this->scheduler === null) {
+			return false;
+		}
+
+		$this->scheduler->send($calendar, $sync->prepared->objectUri, $sync->prepared->ics);
+
+		return true;
+	}//end sendInvited()
 
 	/**
 	 * Write a prepared event straight into the target calendar.
