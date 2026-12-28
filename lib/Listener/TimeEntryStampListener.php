@@ -399,10 +399,8 @@ class TimeEntryStampListener implements IEventListener {
 		$period = substr($this->day(write: $write), 0, 7);
 
 		$timesheetId = (new TimeEntryPlacement(store: $this->gateway))->parentFor(
-			named: trim((string)($write->incoming['timesheetId'] ?? '')),
-			storedParentId: $storedParentId,
-			employeeId: $write->employeeId,
-			period: $period
+			slot: new TimeEntrySlot(employeeId: $write->employeeId, period: $period, storedParentId: $storedParentId),
+			named: trim((string)($write->incoming['timesheetId'] ?? ''))
 		);
 
 		if ($timesheetId === '') {
