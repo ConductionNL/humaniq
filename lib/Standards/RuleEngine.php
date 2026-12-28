@@ -137,7 +137,7 @@ final class RuleEngine {
 	public static function providerSeedObjects(): array {
 		$objects = [];
 		foreach (self::providers() as $provider) {
-			if (in_array(\OCA\Humaniq\Standards\Checks\SeedsObjects::class, class_implements($provider), true) === false) {
+			if (is_a($provider, \OCA\Humaniq\Standards\Checks\SeedsObjects::class, true) === false) {
 				continue;
 			}
 
@@ -163,7 +163,7 @@ final class RuleEngine {
 	public static function providerUpsertKeys(): array {
 		$keys = [];
 		foreach (self::providers() as $provider) {
-			if (in_array(\OCA\Humaniq\Standards\Checks\UpsertsObjects::class, class_implements($provider), true) === false) {
+			if (is_a($provider, \OCA\Humaniq\Standards\Checks\UpsertsObjects::class, true) === false) {
 				continue;
 			}
 
