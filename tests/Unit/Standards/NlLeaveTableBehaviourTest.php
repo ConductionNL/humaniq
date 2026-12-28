@@ -32,6 +32,7 @@ namespace OCA\Humaniq\Tests\Unit\Standards;
 
 use OCA\Humaniq\Standards\Checks\NlLeaveChecks;
 use OCA\Humaniq\Standards\TableCheckEvaluator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -122,10 +123,9 @@ class NlLeaveTableBehaviourTest extends TestCase {
 	 * @param array<string, mixed> $balance  The fixture.
 	 * @param array<string, bool>  $expected The verdict per rule.
 	 *
-	 * @dataProvider fixtures
-	 *
 	 * @return void
 	 */
+	#[DataProvider('fixtures')]
 	public function testEveryRuleGivesThePinnedVerdict(array $balance, array $expected): void {
 		$tables = NlLeaveChecks::tables()['LeaveBalance'];
 

@@ -460,3 +460,21 @@ A TimeEntry SHALL carry an optional `writeRefusal`, the reason the source system
 - **GIVEN** an entry on an approved Timesheet
 - **WHEN** the importer updates it with the same values plus `writeRefusal`
 - **THEN** the write is saved and the entry's hours and approval are unchanged
+
+### Requirement: A TimeEntry SHALL carry its WBSO tag (REQ-TEC-019)
+
+A TimeEntry SHALL carry an optional boolean `wbso`, default `false`, that says whether the hours count as WBSO (research and development) work. The tag is stored with the hour, so a consuming app that checks a subsidy rule reads it from humaniq and keeps no copy.
+
+#### Scenario: A new entry is not a WBSO hour
+
+@e2e exclude Register declaration read by another app's guard; no UI. Verified by TimeEntryWbsoDeclarationTest.
+- **GIVEN** a new TimeEntry saved without `wbso`
+- **WHEN** it is read back
+- **THEN** `wbso` is `false`
+
+#### Scenario: An entry can be tagged WBSO
+
+@e2e exclude Register declaration read by another app's guard; no UI. Verified by TimeEntryWbsoDeclarationTest.
+- **GIVEN** a TimeEntry
+- **WHEN** it is saved with `wbso` set to `true`
+- **THEN** a consumer reading the entry sees `wbso` `true`
