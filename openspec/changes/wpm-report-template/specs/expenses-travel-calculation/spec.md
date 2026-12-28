@@ -8,6 +8,7 @@ Humaniq SHALL ship a report template `wpm-report` in its register configuration.
 - **GIVEN** a fixture of expense claims, commuting arrangements and employees, and the figures the current WPM report code produces for it
 - **WHEN** the template `wpm-report` renders through the engine for the same administration and year
 - **THEN** every figure equals the old output, or this change names each deliberate difference
+- @e2e exclude covered in part by `tests/Unit/Service/WpmReportTemplateParityTest.php::testTheTemplateGivesTheSameBusinessKilometresAsTheOldReport` (phpunit); the business kilometres equal the old service's figures for one fixture, with the engine replaced by a fake that mimics it; the other figures and a real engine run are not asserted
 
 #### Scenario: The screen and the route read the engine
 - **GIVEN** the WPM report in humaniq
