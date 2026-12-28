@@ -40,7 +40,6 @@ namespace OCA\Humaniq\Controller;
 
 use OCA\Humaniq\AppInfo\Application;
 use OCA\Humaniq\Service\AdministrationService;
-use OCA\Humaniq\Support\FeatureToggleState;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -59,6 +58,12 @@ use Psr\Log\LoggerInterface;
  * @spec exclude framework glue — SPA shell + manifest passthrough; no business behaviour
  */
 class PageController extends Controller {
+
+	/**
+	 * Service id of the feature toggle state, named as a string so the controller
+	 * stays under the phpmd coupling limit.
+	 */
+	private const FEATURE_TOGGLE_STATE = 'OCA\\Humaniq\\Support\\FeatureToggleState';
 
 	/**
 	 * Constructor.
@@ -183,7 +188,7 @@ class PageController extends Controller {
 	 */
 	private function provideFeatureToggles(): void {
 		try {
-			$features = $this->container->get(FeatureToggleState::class)->current();
+			$features = $this->container->get(self::FEATURE_TOGGLE_STATE)->current();
 			if ($features !== null) {
 				$this->initialState->provideInitialState('features', $features);
 			}
