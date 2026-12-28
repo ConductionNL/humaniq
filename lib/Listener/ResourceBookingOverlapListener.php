@@ -55,6 +55,8 @@ use Psr\Log\LoggerInterface;
  */
 class ResourceBookingOverlapListener implements IEventListener {
 
+	use PreSaveEvents;
+
 	/**
 	 * Lower-cased slug of the schema this listener guards.
 	 *
@@ -100,12 +102,12 @@ class ResourceBookingOverlapListener implements IEventListener {
 				'humaniq: ResourceBookingOverlapListener could not check a booking',
 				['exception' => $e->getMessage()]
 			);
-			PreSaveEvents::refuse($event, 'De reservering kon niet worden gecontroleerd; probeer het later opnieuw.');
+			$this->refuse($event, 'De reservering kon niet worden gecontroleerd; probeer het later opnieuw.');
 			return;
 		}
 
 		if ($refusal !== null) {
-			PreSaveEvents::refuse($event, $refusal);
+			$this->refuse($event, $refusal);
 		}
 	}//end handle()
 

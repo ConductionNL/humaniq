@@ -31,19 +31,11 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Flow/TeamDigestNode.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Lifecycle/LeaveApprovalStepGuard.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Lifecycle/LeaveBuySellApprovalGuard.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Listener/AdministrationAccessWriteGuard.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Listener/ChangeRequestListener.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Listener/CostAllocationGuardListener.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Listener/ExpenseCategoryGuardListener.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Listener/ExpenseManagerStampListener.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Listener/ExpensePayoutFieldsListener.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Listener/InterviewInterviewersListener.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Listener/PayrollAdjustmentLineGuard.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Listener/ResourceBookingOverlapListener.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Listener/TimeEntryStampListener.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Listener/TimeEstimateListener.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Listener/TrainingRecordListener.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Listener/WorkingPatternOverlapListener.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Middleware/ApiContractMiddleware.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Payroll/AwfTariffResolver.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Payroll/BenefitEntitlementPay.php"/>

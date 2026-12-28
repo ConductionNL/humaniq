@@ -41,6 +41,8 @@ use Psr\Log\LoggerInterface;
  */
 class CostAllocationGuardListener implements IEventListener {
 
+	use PreSaveEvents;
+
 	/**
 	 * Lower-cased slug of the schema this listener guards.
 	 *
@@ -81,7 +83,7 @@ class CostAllocationGuardListener implements IEventListener {
 
 		$refusal = $this->splitsRefusal($payload);
 		if ($refusal !== null) {
-			PreSaveEvents::refuse($event, $refusal);
+			$this->refuse($event, $refusal);
 			return;
 		}
 
@@ -95,7 +97,7 @@ class CostAllocationGuardListener implements IEventListener {
 		}
 
 		if ($refusal !== null) {
-			PreSaveEvents::refuse($event, $refusal);
+			$this->refuse($event, $refusal);
 		}
 	}//end handle()
 

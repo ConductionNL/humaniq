@@ -47,6 +47,8 @@ use Psr\Log\LoggerInterface;
  */
 class AdministrationAccessWriteGuard implements IEventListener {
 
+	use PreSaveEvents;
+
 	/**
 	 * Lower-cased slug of the schema this listener guards.
 	 *
@@ -99,7 +101,7 @@ class AdministrationAccessWriteGuard implements IEventListener {
 		}
 
 		if ($this->mayWriteAll($entities) === false) {
-			PreSaveEvents::refuse($event, self::REFUSAL);
+			$this->refuse($event, self::REFUSAL);
 		}
 
 	}//end handle()

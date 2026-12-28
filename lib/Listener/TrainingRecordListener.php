@@ -50,6 +50,8 @@ use Psr\Log\LoggerInterface;
  */
 class TrainingRecordListener implements IEventListener {
 
+	use PreSaveEvents;
+
 	/**
 	 * Lower-cased slug of the training schema.
 	 *
@@ -83,7 +85,7 @@ class TrainingRecordListener implements IEventListener {
 	 */
 	#[\Override]
 	public function handle(Event $event): void {
-		$entity = PreSaveEvents::entityOf($event);
+		$entity = $this->entityOf($event);
 		if ($entity === null || strtolower($this->gateway->resolveSchemaSlug((string)$entity->getSchema())) !== self::TRAINING_SLUG) {
 			return;
 		}

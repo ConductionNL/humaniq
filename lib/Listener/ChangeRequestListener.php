@@ -46,6 +46,8 @@ use Psr\Log\LoggerInterface;
  */
 class ChangeRequestListener implements IEventListener {
 
+	use PreSaveEvents;
+
 	/**
 	 * Lower-cased slug of the request schema.
 	 *
@@ -81,7 +83,7 @@ class ChangeRequestListener implements IEventListener {
 	 */
 	#[\Override]
 	public function handle(Event $event): void {
-		$entity = PreSaveEvents::entityOf($event);
+		$entity = $this->entityOf($event);
 		if ($entity === null || strtolower($this->gateway->resolveSchemaSlug((string)$entity->getSchema())) !== self::REQUEST_SLUG) {
 			return;
 		}

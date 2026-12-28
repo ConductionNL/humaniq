@@ -60,6 +60,8 @@ use Psr\Log\LoggerInterface;
  */
 class TimeEstimateListener implements IEventListener {
 
+	use PreSaveEvents;
+
 	/**
 	 * Lower-cased slug of the estimate schema.
 	 *
@@ -122,7 +124,7 @@ class TimeEstimateListener implements IEventListener {
 		}//end try
 
 		if ($refusal !== null) {
-			PreSaveEvents::refuse($event, $refusal);
+			$this->refuse($event, $refusal);
 		}
 	}//end handle()
 

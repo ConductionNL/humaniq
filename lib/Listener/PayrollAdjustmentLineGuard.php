@@ -41,6 +41,8 @@ use Psr\Log\LoggerInterface;
  */
 class PayrollAdjustmentLineGuard implements IEventListener {
 
+	use PreSaveEvents;
+
 	/**
 	 * The schema slug this guard watches, lower-cased as the filter compares.
 	 */
@@ -89,13 +91,13 @@ class PayrollAdjustmentLineGuard implements IEventListener {
 				'humaniq: PayrollAdjustmentLineGuard could not read a payslip line',
 				['exception' => $e->getMessage()]
 			);
-			PreSaveEvents::refuse($event, 'De loonstrookregel kon niet worden gecontroleerd; probeer het later opnieuw.');
+			$this->refuse($event, 'De loonstrookregel kon niet worden gecontroleerd; probeer het later opnieuw.');
 			return;
 		}
 
 		$refusal = self::refusal(adjustment: $incoming, line: $line);
 		if ($refusal !== null) {
-			PreSaveEvents::refuse($event, $refusal);
+			$this->refuse($event, $refusal);
 		}
 	}//end handle()
 
