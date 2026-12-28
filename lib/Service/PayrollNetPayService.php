@@ -512,10 +512,11 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 		$errors = [];
 		$totalCents = 0;
 		$anyPayslips = false;
+		$builder = new NetPayLines();
 
 		foreach ($this->payslipsForPeriod($period) as $payslip) {
 			$anyPayslips = true;
-			[$line, $error] = $this->lineForPayslip(payslip: $payslip, context: $context);
+			[$line, $error] = $builder->forPayslip(payslip: $payslip, context: $context);
 			$errors = array_merge($errors, ($error === null ? [] : [$error]));
 			if ($error === null && $line !== null) {
 				$totalCents += (int)round($line['amount'] * 100);
@@ -525,95 +526,6 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 
 		return ['lines' => $lines, 'errors' => $errors, 'totalCents' => $totalCents, 'anyPayslips' => $anyPayslips];
 	}//end payslipLines()
-
-	/**
-	 * The payment line of one payslip, an error message, or neither when the
-	 * payslip has nothing to pay.
-	 *
-	 * @param array<string, mixed> $payslip The Payslip.
-	 * @param array<string, mixed> $context The wage `period` and the employee lookup `index`: by id, by slug, by number.
-	 *
-	 * @return array{0: array<string, mixed>|null, 1: string|null} The line and the error.
-	 */
-	private function lineForPayslip(array $payslip, array $context): array {
-		$payslipId = $this->idOf($payslip);
-		[$amount, $error] = $this->netAmount(payslip: $payslip, payslipId: $payslipId);
-		if ($amount === null) {
-			// A zero nettoPay is excluded without an error (design.md D2).
-			return [null, $error];
-		}
-
-		[$employee, $error] = $this->payee(payslip: $payslip, context: $context + ['payslipId' => $payslipId]);
-		if ($employee === null) {
-			return [null, $error];
-		}
-
-		return [$this->sepaLine(employee: $employee, payment: ['amount' => $amount, 'period' => $context['period'], 'payslipId' => $payslipId]), null];
-	}//end lineForPayslip()
-
-	/**
-	 * The SEPA line paying the employee.
-	 *
-	 * @param array<string, mixed> $employee The Employee, with an IBAN.
-	 * @param array<string, mixed> $payment  The net `amount` in euros, the wage `period` and the `payslipId`.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function sepaLine(array $employee, array $payment): array {
-		return [
-			'payeeId' => $this->idOf($employee),
-			'payeeName' => (new PayeeNames())->payeeName($employee),
-			'creditorIban' => trim((string)$employee['iban']),
-			'amount' => round(((int)round($payment['amount'] * 100) / 100), 2),
-			'remittanceInfo' => 'Salaris ' . $payment['period'],
-			'apTransactionRef' => $payment['payslipId'],
-		];
-	}//end sepaLine()
-
-	/**
-	 * The payslip's positive net pay; null with the error when it is missing,
-	 * not numeric or negative, null without an error when it is zero.
-	 *
-	 * @param array<string, mixed> $payslip   The Payslip.
-	 * @param string               $payslipId The payslip id.
-	 *
-	 * @return array{0: float|null, 1: string|null}
-	 */
-	private function netAmount(array $payslip, string $payslipId): array {
-		$nettoPay = ($payslip['nettoPay'] ?? null);
-		if (is_numeric($nettoPay) === false) {
-			return [null, sprintf('Loonstrook %s: nettoPay ontbreekt of is niet numeriek.', (new PayeeNames())->label($payslipId))];
-		}
-
-		if ((float)$nettoPay < 0.0) {
-			return [null, sprintf('Loonstrook %s: nettoPay is negatief.', (new PayeeNames())->label($payslipId))];
-		}
-
-		return [((float)$nettoPay === 0.0 ? null : (float)$nettoPay), null];
-	}//end netAmount()
-
-	/**
-	 * The payslip's employee with an IBAN; null with the error when the
-	 * employee is not found or has no IBAN.
-	 *
-	 * @param array<string, mixed> $payslip The Payslip.
-	 * @param array<string, mixed> $context The employee `index` (by id, slug and number) and the `payslipId`.
-	 *
-	 * @return array{0: array<string, mixed>|null, 1: string|null}
-	 */
-	private function payee(array $payslip, array $context): array {
-		$employeeKey = trim((string)($payslip['employeeId'] ?? ''));
-		$employee = (new PayeeNames())->resolveEmployee($employeeKey, ...$context['index']);
-		if ($employee === null) {
-			return [null, sprintf('Loonstrook %s: werknemer "%s" niet gevonden.', (new PayeeNames())->label($context['payslipId']), $employeeKey)];
-		}
-
-		if (trim((string)($employee['iban'] ?? '')) === '') {
-			return [null, sprintf('Loonstrook %s: werknemer %s heeft geen IBAN.', (new PayeeNames())->label($context['payslipId']), (new PayeeNames())->employeeLabel($employee))];
-		}
-
-		return [$employee, null];
-	}//end payee()
 
 	/**
 	 * Build a `failed` collectLines() result shape.
