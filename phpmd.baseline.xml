@@ -151,16 +151,12 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/EuUsPayrollChecks.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/FilingDates.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlAbsenceChecks.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlAssetChecks.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlAtsChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlAtsChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlAttendanceChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlCaoChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlDgaChecks.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlDocumentChecks.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlEngineChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlEngineChecks.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlFleetChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlFleetChecks.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlOffboardingChecks.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlOnboardingChecks.php"/>
