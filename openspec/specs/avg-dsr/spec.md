@@ -76,6 +76,8 @@ a record still present past its own `retention.archiefactiedatum` (hrmq#99 hole 
 - **WHEN** the request is processed
 - **THEN** `deadlineDate` is 2026-08-16 (one calendar month, AVG art. 12 lid 3), with no extension applied by this MVP
 
+@e2e exclude covered by tests/Unit/Listener/DsrDeadlineListenerTest.php::testTheDeadlineIsOneCalendarMonthAfterTheReceivedDate (phpunit): a received date of 2026-07-16 gets the deadline 2026-08-16 whatever deadline the form sent, and an edit of the received date moves it (::testAnEditOfTheReceivedDateMovesTheDeadline). The listener and its test are on main and reach this branch when the stream takes main
+
 ### Requirement: The subject identifier SHALL be the employee linkage, never a persisted raw BSN value (REQ-DSR-002)
 
 `DsrRequest.employeeId` SHALL be the only persisted subject-identifying field; `AvgDsrService` SHALL resolve the guarded service's subject value (`Employee.bsn`) transiently, in memory, from the RBAC-resolved `Employee` object at call time, and SHALL NOT write it, or any other special-category value, onto `DsrRequest` or into any log line.
