@@ -50,6 +50,7 @@ namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\LeaveCalendarServiceInterface;
 use OCA\Humaniq\Support\ConvertsRowsToArrays;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -142,7 +143,7 @@ class LeaveCalendarService implements LeaveCalendarServiceInterface {
 	 * @spec openspec/changes/leave-calendar-nc/specs/leave-calendar-nc/spec.md#REQ-LC-005
 	 * @spec openspec/changes/leave-calendar-nc/specs/leave-calendar-nc/spec.md#REQ-LC-006
 	 */
-	#[\Override]
+	#[Override]
 	public function sync(?string $from = null): array {
 		$target = $this->targetOrSkip();
 		if (is_array($target) === true) {

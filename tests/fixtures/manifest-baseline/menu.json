@@ -581,6 +581,16 @@
 				"label": "Emergency response certifications",
 				"icon": "ShieldCheckOutline",
 				"route": "BhvCertificeringen"
+			},
+			{
+				"id": "HoursStatements",
+				"label": "WBSO hours statements",
+				"icon": "ClockCheckOutline",
+				"route": "HoursStatements",
+				"order": 22,
+				"visibleIf": {
+					"feature": "wbso"
+				}
 			}
 		]
 	},

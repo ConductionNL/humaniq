@@ -24,6 +24,7 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\ReceiptExtractionRepository;
 use OCA\Humaniq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -64,9 +65,8 @@ class ReceiptExtractionRepositoryReferenceTest extends TestCase {
 	 * @param string $expected The reference.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider values
 	 */
+	#[DataProvider('values')]
 	public function testReadsTheReference(mixed $value, string $expected): void {
 		$repository = new ReceiptExtractionRepository(
 			$this->createMock(ContainerInterface::class),

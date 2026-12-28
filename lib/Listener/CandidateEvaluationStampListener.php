@@ -33,6 +33,7 @@ use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use OCP\IUserSession;
+use Override;
 
 /**
  * Stamps the evaluator and the moment on a candidate evaluation.
@@ -71,7 +72,7 @@ class CandidateEvaluationStampListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/candidate-assessment/spec.md#REQ-CAS-001
 	 */
-	#[\Override]
+	#[Override]
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectCreatingEvent) {
 			if ($this->isEvaluation(entity: $event->getObject()) === false) {

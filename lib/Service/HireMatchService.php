@@ -29,6 +29,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\HireMatchServiceInterface;
+use Override;
 
 /**
  * The ordered duplicate check. *
@@ -57,7 +58,7 @@ class HireMatchService implements HireMatchServiceInterface {
 	 *
 	 * @spec openspec/specs/hire-to-employee/spec.md#REQ-HTE-002
 	 */
-	#[\Override]
+	#[Override]
 	public function matches(array $person): array {
 		$run = new HireMatchRun();
 		$run->wanted = [

@@ -61,6 +61,8 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Standards\Checks;
 
+use Override;
+
 /**
  * Written-permanent-contract document-evidence executable check.
  *
@@ -79,7 +81,7 @@ final class NlDocumentChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	#[\Override]
+	#[Override]
 	public static function checks(): array {
 		return [];
 
@@ -96,7 +98,7 @@ final class NlDocumentChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	#[\Override]
+	#[Override]
 	public static function tables(): array {
 		return [
 			'EmploymentContract' => [
@@ -116,10 +118,10 @@ final class NlDocumentChecks implements CheckProvider, ProvidesTables {
 	 */
 	private static function nlContractSchriftelijkRule(): array {
 		return [
-			'derive' => static fn (array $o, array $context): ?array => self::documentInputs(
-				$o,
+			'derive' => static fn (array $object, array $context): ?array => self::documentInputs(
+				$object,
 				(array)($context['documents']['generatedArbeidsovereenkomstByContract'] ?? []),
-				['permanentWritten' => ((string)($o['type'] ?? '') === 'permanent' && ($o['writtenContract'] ?? false) === true)]
+				['permanentWritten' => ((string)($object['type'] ?? '') === 'permanent' && ($object['writtenContract'] ?? false) === true)]
 			),
 			'table' => self::satisfiedTable(
 				[['name' => 'permanentWritten', 'type' => 'boolean'], ['name' => 'documented', 'type' => 'boolean']],
@@ -136,8 +138,8 @@ final class NlDocumentChecks implements CheckProvider, ProvidesTables {
 	 */
 	private static function nlLoonstrookVerplichtRule(): array {
 		return [
-			'derive' => static fn (array $o, array $context): ?array => self::documentInputs(
-				$o,
+			'derive' => static fn (array $object, array $context): ?array => self::documentInputs(
+				$object,
 				(array)($context['documents']['generatedLoonstrookByPayslip'] ?? []),
 				[]
 			),
@@ -156,7 +158,7 @@ final class NlDocumentChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	#[\Override]
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()
@@ -166,7 +168,7 @@ final class NlDocumentChecks implements CheckProvider, ProvidesTables {
 	 * inputs, then whether the object's id has a generated document in the
 	 * index. Null when the object has no id.
 	 *
-	 * @param array<string, mixed> $o       The object.
+	 * @param array<string, mixed> $object       The object.
 	 * @param array<string, mixed> $index   The generated-document index, keyed by object id.
 	 * @param array<string, bool>  $leading The inputs before `documented`.
 	 *
@@ -174,8 +176,8 @@ final class NlDocumentChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function documentInputs(array $o, array $index, array $leading): ?array {
-		$objectId = (string)($o['id'] ?? $o['@self']['id'] ?? '');
+	private static function documentInputs(array $object, array $index, array $leading): ?array {
+		$objectId = (string)($object['id'] ?? $object['@self']['id'] ?? '');
 		if ($objectId === '') {
 			return null;
 		}
@@ -189,21 +191,21 @@ final class NlDocumentChecks implements CheckProvider, ProvidesTables {
 	 * permanent, written contract must have an active generated
 	 * arbeidsovereenkomst GeneratedDocument on file.
 	 *
-	 * @param array<string, mixed> $o The EmploymentContract object.
+	 * @param array<string, mixed> $object The EmploymentContract object.
 	 * @param array<string, mixed> $context Evaluation context; reads `documents.generatedArbeidsovereenkomstByContract`.
 	 *
 	 * @return bool
 	 */
-	private static function isCompliant(array $o, array $context): bool {
-		$permanent = ((string)($o['type'] ?? '') === 'permanent');
-		$written = (($o['writtenContract'] ?? false) === true);
+	private static function isCompliant(array $object, array $context): bool {
+		$permanent = ((string)($object['type'] ?? '') === 'permanent');
+		$written = (($object['writtenContract'] ?? false) === true);
 		if ($permanent === false || $written === false) {
 			// Non-permanent or unwritten contracts carry no document-evidence
 			// obligation under this rule -- vacuously compliant.
 			return true;
 		}
 
-		$contractId = (string)($o['id'] ?? $o['@self']['id'] ?? '');
+		$contractId = (string)($object['id'] ?? $object['@self']['id'] ?? '');
 		if ($contractId === '') {
 			// No identity to key the document index on (e.g. an unpersisted
 			// sample) -- never fabricate a violation without a resolvable id.
@@ -218,13 +220,13 @@ final class NlDocumentChecks implements CheckProvider, ProvidesTables {
 	 * D7): every Payslip should have an active `generated` loonstrook
 	 * `GeneratedDocument` referencing it.
 	 *
-	 * @param array<string, mixed> $o The Payslip object.
+	 * @param array<string, mixed> $object The Payslip object.
 	 * @param array<string, mixed> $context Evaluation context; reads `documents.generatedLoonstrookByPayslip`.
 	 *
 	 * @return bool
 	 */
-	private static function isLoonstrookDocumented(array $o, array $context): bool {
-		$payslipId = (string)($o['id'] ?? $o['@self']['id'] ?? '');
+	private static function isLoonstrookDocumented(array $object, array $context): bool {
+		$payslipId = (string)($object['id'] ?? $object['@self']['id'] ?? '');
 		if ($payslipId === '') {
 			// No identity to key the document index on (e.g. an unpersisted
 			// sample) -- never fabricate a violation without a resolvable id.
@@ -248,10 +250,10 @@ final class NlDocumentChecks implements CheckProvider, ProvidesTables {
 	public static function legacyChecks(): array {
 		return [
 			'EmploymentContract' => [
-				'nl-contract-schriftelijk' => static fn (array $o, array $context): bool => self::isCompliant($o, $context),
+				'nl-contract-schriftelijk' => static fn (array $object, array $context): bool => self::isCompliant($object, $context),
 			],
 			'Payslip' => [
-				'nl-loonstrook-verplicht' => static fn (array $o, array $context): bool => self::isLoonstrookDocumented($o, $context),
+				'nl-loonstrook-verplicht' => static fn (array $object, array $context): bool => self::isLoonstrookDocumented($object, $context),
 			],
 		];
 

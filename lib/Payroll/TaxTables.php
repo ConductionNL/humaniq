@@ -300,9 +300,9 @@ final class TaxTables {
 	 *
 	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-001
 	 */
-	public function lv(): int {
+	public function roundingStepCents(): int {
 		return self::euroToCents((float)$this->leaf(['loonheffing', 'Lv', 'value']));
-	}//end lv()
+	}//end roundingStepCents()
 
 	/**
 	 * `Lmax` — the tabelloon ceiling above which the "systematiek 1" linear
