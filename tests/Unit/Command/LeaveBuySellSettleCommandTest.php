@@ -22,6 +22,7 @@ namespace OCA\Humaniq\Tests\Unit\Command;
 
 use OCA\Humaniq\Command\LeaveBuySellSettleCommand;
 use OCA\Humaniq\Service\LeaveBuySellSettlementService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Input\ArrayInput;
@@ -29,9 +30,8 @@ use Symfony\Component\Console\Output\BufferedOutput;
 
 /**
  * Tests for LeaveBuySellSettleCommand.
- *
- * @covers \OCA\Humaniq\Command\LeaveBuySellSettleCommand
  */
+#[CoversClass(\OCA\Humaniq\Command\LeaveBuySellSettleCommand::class)]
 class LeaveBuySellSettleCommandTest extends TestCase {
 
 	/**

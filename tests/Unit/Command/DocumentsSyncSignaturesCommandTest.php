@@ -22,6 +22,7 @@ namespace OCA\Humaniq\Tests\Unit\Command;
 
 use OCA\Humaniq\Command\DocumentsSyncSignaturesCommand;
 use OCA\Humaniq\Service\HrDocumentSigningService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Input\ArrayInput;
@@ -29,9 +30,8 @@ use Symfony\Component\Console\Output\BufferedOutput;
 
 /**
  * Tests for DocumentsSyncSignaturesCommand.
- *
- * @covers \OCA\Humaniq\Command\DocumentsSyncSignaturesCommand
  */
+#[CoversClass(\OCA\Humaniq\Command\DocumentsSyncSignaturesCommand::class)]
 class DocumentsSyncSignaturesCommandTest extends TestCase {
 
 	/**

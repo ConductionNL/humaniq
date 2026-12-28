@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Settings;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -28,9 +29,8 @@ use PHPUnit\Framework\TestCase;
  * not declare under `inputs` ("Transition "sluiten" does not accept input
  * field(s)"), so AttendanceClockService::clockOut() answered 502 on every
  * clock out until the three fields it writes were declared.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class AttendanceCloseInputsTest extends TestCase {
 
 	/**

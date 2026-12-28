@@ -26,13 +26,13 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Standards;
 
 use OCA\Humaniq\Standards\Violation;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The violated-rule value object.
- *
- * @covers \OCA\Humaniq\Standards\Violation
  */
+#[CoversClass(\OCA\Humaniq\Standards\Violation::class)]
 class ViolationTest extends TestCase {
 
 	/**

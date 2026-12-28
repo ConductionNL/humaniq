@@ -23,6 +23,8 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Command;
 
 use OCA\Humaniq\Command\ReferencesAuditCommand;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
@@ -35,10 +37,9 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectPatch;
  * A wrong cross-app link is worse than an empty one: an empty reference is
  * visibly absent, a wrong one silently attributes one record to another. Every
  * test below pins one refusal.
- *
- * @covers \OCA\Humaniq\Command\ReferencesAuditCommand
- * @uses   \OCA\Humaniq\Command\ReferenceAuditRun
  */
+#[CoversClass(\OCA\Humaniq\Command\ReferencesAuditCommand::class)]
+#[UsesClass(\OCA\Humaniq\Command\ReferenceAuditRun::class)]
 class ReferencesAuditCommandTest extends TestCase {
 	/**
 	 * Writes the fake ObjectService received, so a test can assert that a

@@ -28,22 +28,23 @@ use OCA\Humaniq\Service\SettingsService;
 use OCA\Humaniq\Service\TimesheetAggregationService;
 use OCA\Humaniq\Tests\Unit\Support\FakeContainer;
 use OCA\Humaniq\Tests\Unit\Support\FakeObjectStore;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Golden test for the identity-cache backfill of {@see MigrateHoursProcess::migrate()}.
- *
- * @covers \OCA\Humaniq\Repair\MigrateHoursProcess
- * @uses   \OCA\Humaniq\Repair\TimesheetIdentityCaches
- * @uses   \OCA\Humaniq\Service\InternalWriteMarker
- * @uses   \OCA\Humaniq\Service\OrgResolutionService
- * @uses   \OCA\Humaniq\Service\TimesheetAggregationService
- * @uses   \OCA\Humaniq\Support\KeepsReadableRows
- * @uses \OCA\Humaniq\Service\EntryKind
- * @uses   \OCA\Humaniq\Service\ManagerChainWalk
  */
+#[CoversClass(\OCA\Humaniq\Repair\MigrateHoursProcess::class)]
+#[UsesClass(\OCA\Humaniq\Repair\TimesheetIdentityCaches::class)]
+#[UsesClass(\OCA\Humaniq\Service\InternalWriteMarker::class)]
+#[UsesClass(\OCA\Humaniq\Service\OrgResolutionService::class)]
+#[UsesClass(\OCA\Humaniq\Service\TimesheetAggregationService::class)]
+#[UsesClass(\OCA\Humaniq\Support\KeepsReadableRows::class)]
+#[UsesClass(\OCA\Humaniq\Service\EntryKind::class)]
+#[UsesClass(\OCA\Humaniq\Service\ManagerChainWalk::class)]
 class MigrateHoursBackfillGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/migrate-hours-backfill.json';

@@ -30,15 +30,16 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Humaniq's own writes and failures after a save.
- *
- * @covers \OCA\Humaniq\Listener\ReferralListener
- * @uses   \OCA\Humaniq\Service\InternalWriteMarker
  */
+#[CoversClass(\OCA\Humaniq\Listener\ReferralListener::class)]
+#[UsesClass(\OCA\Humaniq\Service\InternalWriteMarker::class)]
 final class ReferralListenerTest extends TestCase {
 
 	/**

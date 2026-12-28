@@ -33,6 +33,8 @@ namespace OCA\Humaniq\Tests\Unit\Event;
 use OCA\Humaniq\Event\TimesheetApprovedEvent;
 use OCA\Humaniq\Service\TimeEntryEventService;
 use OCP\EventDispatcher\IEventDispatcher;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -40,14 +42,13 @@ use ReflectionObject;
 
 /**
  * Golden cases for the typed approved-timesheet event.
- *
- * @covers \OCA\Humaniq\Event\TimesheetApprovedEvent
- * @covers \OCA\Humaniq\Service\TimeEntryEventService
- * @uses   \OCA\Humaniq\Event\TimesheetApproval
- * @uses   \OCA\Humaniq\Event\TimesheetBooking
- * @uses   \OCA\Humaniq\Event\TimesheetEventIds
- * @uses   \OCA\Humaniq\Event\TimesheetPeriodHours
  */
+#[CoversClass(\OCA\Humaniq\Event\TimesheetApprovedEvent::class)]
+#[CoversClass(\OCA\Humaniq\Service\TimeEntryEventService::class)]
+#[UsesClass(\OCA\Humaniq\Event\TimesheetApproval::class)]
+#[UsesClass(\OCA\Humaniq\Event\TimesheetBooking::class)]
+#[UsesClass(\OCA\Humaniq\Event\TimesheetEventIds::class)]
+#[UsesClass(\OCA\Humaniq\Event\TimesheetPeriodHours::class)]
 class TimesheetApprovedEventGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/timesheet-approved-event.json';

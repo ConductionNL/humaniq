@@ -33,15 +33,15 @@ namespace OCA\Humaniq\Tests\Unit\Standards;
 
 use OCA\Humaniq\Standards\CaoRegistry;
 use OCA\Humaniq\Standards\Checks\NlSignalChecks;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 /**
  * Golden cases for the CAO file shape check and the contract-successor rule.
- *
- * @covers \OCA\Humaniq\Standards\CaoRegistry
- * @covers \OCA\Humaniq\Standards\Checks\NlSignalChecks
  */
+#[CoversClass(\OCA\Humaniq\Standards\CaoRegistry::class)]
+#[CoversClass(\OCA\Humaniq\Standards\Checks\NlSignalChecks::class)]
 class CaoAndSignalPredicatesGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/cao-and-signal-predicates.json';

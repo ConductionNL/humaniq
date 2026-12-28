@@ -31,6 +31,8 @@ use OCA\Humaniq\Service\OpenRegisterAvailability;
 use OCA\Humaniq\Service\ShippedFlowPublisher;
 use OCP\App\IAppManager;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -38,13 +40,12 @@ use Psr\Log\LoggerInterface;
 /**
  * The step prints the repair's report, and a failing repair warns instead of
  * aborting the upgrade.
- *
- * @covers \OCA\Humaniq\Repair\RepublishLoonrunFlow
- * @uses   \OCA\Humaniq\Service\LoonrunFlowRepairService
- * @uses   \OCA\Humaniq\Service\OpenRegisterAvailability
- * @uses   \OCA\Humaniq\Service\ShippedFlowPublisher
- * @uses   \OCA\Humaniq\Service\FlowGraphKeypaths
  */
+#[CoversClass(\OCA\Humaniq\Repair\RepublishLoonrunFlow::class)]
+#[UsesClass(\OCA\Humaniq\Service\LoonrunFlowRepairService::class)]
+#[UsesClass(\OCA\Humaniq\Service\OpenRegisterAvailability::class)]
+#[UsesClass(\OCA\Humaniq\Service\ShippedFlowPublisher::class)]
+#[UsesClass(\OCA\Humaniq\Service\FlowGraphKeypaths::class)]
 class RepublishLoonrunFlowTest extends TestCase {
 
 	/**

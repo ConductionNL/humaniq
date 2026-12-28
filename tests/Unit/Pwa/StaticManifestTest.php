@@ -18,13 +18,13 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Pwa;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The shipped manifest installs Mijn HR from any apps directory and webroot.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class StaticManifestTest extends TestCase {
 
 	/**

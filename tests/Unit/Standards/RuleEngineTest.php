@@ -37,6 +37,8 @@ use OCA\Humaniq\Standards\RuleEngine;
 use OCA\Humaniq\Standards\TableCheckEvaluator;
 use OCA\Humaniq\Standards\Violation;
 use OCA\Humaniq\Tests\Unit\Standards\Fixtures\ThrowingDecisionTableEvaluator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -48,72 +50,70 @@ use PHPUnit\Framework\TestCase;
  * class that is neither covered nor used makes the test risky, and
  * `failOnRisky` turns one risky test into a red cell with zero failing
  * assertions. Locally the suite runs `--no-coverage`, so this never shows up.
- * The `@uses` lines below name exactly what the engine pulls in.
+ * The `UsesClass` attributes below name exactly what the engine pulls in.
  * ShellRegistrations is listed as used: its OpenRegister class loader, registered by an
  * earlier test in the same process, answers testNoGuardActsOnTheVerdict's class_exists() probe.
- *
- * @covers \OCA\Humaniq\Standards\RuleEngine
- *
- * @uses \OCA\Humaniq\AppInfo\ShellRegistrations
- * @uses \OCA\Humaniq\Standards\Checks\CompChecks
- * @uses \OCA\Humaniq\Standards\Checks\EuUsPayrollChecks
- * @uses \OCA\Humaniq\Standards\Checks\FilingDates
- * @uses \OCA\Humaniq\Standards\Checks\NlAbpChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlAbsenceChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlAdministratieChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlAorChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlAssetChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlAtsChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlAttendanceChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlCaoChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlDgaChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlDocumentChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlDossierRetentionChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlEngineChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlFleetChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlFlexContractChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlGlPostChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlHr21Checks
- * @uses \OCA\Humaniq\Standards\Checks\NlLeaveChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlNetPayChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlOffboardingChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlOnboardingChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlOpeningBalanceChecks
- * @uses \OCA\Humaniq\Standards\Checks\DateWindow
- * @uses \OCA\Humaniq\Standards\Checks\SickPayFloor
- * @uses \OCA\Humaniq\Standards\Checks\EngineInputSnapshot
- * @uses \OCA\Humaniq\Standards\Checks\NlEmployeeDocumentChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlThirtyPercentRulingChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlPayslipWithholdingChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlPayslipStatementChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlOrgChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlPayrollChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlPensionFilingChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlPerformanceChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlRetroChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlRosterChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlSignalChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlSinglePersonChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlStagiairChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlThirdPartyChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlTravelExpenseChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlUitzendChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlWageGarnishmentChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlWageTaxFilingChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlWkrChecks
- * @uses \OCA\Humaniq\Standards\Checks\NlWntChecks
- * @uses \OCA\Humaniq\Standards\Checks\SickCaseClock
- * @uses \OCA\Humaniq\Standards\Checks\WorkingTimeRules
- * @uses \OCA\Humaniq\Standards\Checks\PayrollSampleFields
- * @uses \OCA\Humaniq\Standards\Checks\RetroRecompute
- * @uses \OCA\Humaniq\Standards\RuleCatalogue
- * @uses \OCA\Humaniq\Standards\TableCheckEvaluator
- * @uses \OCA\Humaniq\Standards\TableCheckRegistry
- * @uses \OCA\Humaniq\Standards\Violation
- * @uses   \OCA\Humaniq\Standards\Checks\WorkingTimeRules
- * @uses   \OCA\Humaniq\Support\RoundsToCents
- * @uses   \OCA\Humaniq\Support\ChecksFilingDeadlines
  */
+#[CoversClass(\OCA\Humaniq\Standards\RuleEngine::class)]
+#[UsesClass(\OCA\Humaniq\AppInfo\ShellRegistrations::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\CompChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\EuUsPayrollChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\FilingDates::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlAbpChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlAbsenceChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlAdministratieChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlAorChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlAssetChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlAtsChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlAttendanceChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlCaoChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlDgaChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlDocumentChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlDossierRetentionChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlEngineChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlFleetChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlFlexContractChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlGlPostChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlHr21Checks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlLeaveChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlNetPayChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlOffboardingChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlOnboardingChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlOpeningBalanceChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\DateWindow::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\SickPayFloor::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\EngineInputSnapshot::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlEmployeeDocumentChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlThirtyPercentRulingChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlPayslipWithholdingChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlPayslipStatementChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlOrgChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlPayrollChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlPensionFilingChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlPerformanceChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlRetroChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlRosterChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlSignalChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlSinglePersonChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlStagiairChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlThirdPartyChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlTravelExpenseChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlUitzendChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlWageGarnishmentChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlWageTaxFilingChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlWkrChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlWntChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\SickCaseClock::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\WorkingTimeRules::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\PayrollSampleFields::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\RetroRecompute::class)]
+#[UsesClass(\OCA\Humaniq\Standards\RuleCatalogue::class)]
+#[UsesClass(\OCA\Humaniq\Standards\TableCheckEvaluator::class)]
+#[UsesClass(\OCA\Humaniq\Standards\TableCheckRegistry::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Violation::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\WorkingTimeRules::class)]
+#[UsesClass(\OCA\Humaniq\Support\RoundsToCents::class)]
+#[UsesClass(\OCA\Humaniq\Support\ChecksFilingDeadlines::class)]
 final class RuleEngineTest extends TestCase {
 
 	/**
@@ -369,7 +369,7 @@ final class RuleEngineTest extends TestCase {
 	}//end testSupportedTypesCoverKnownObjectTypes()
 
 	/**
-	 * Every check class the engine discovers is named in this class's `@uses`.
+	 * Every check class the engine discovers is named in this class's `UsesClass` attributes.
 	 *
 	 * A new check class that is missing here only shows up in CI, as a risky
 	 * test under coverage (see the class docblock). This test makes the same
@@ -378,7 +378,11 @@ final class RuleEngineTest extends TestCase {
 	 * @return void
 	 */
 	public function testEveryCheckClassIsListedUnderUses(): void {
-		$docblock = (string)(new \ReflectionClass(self::class))->getDocComment();
+		$listed = [];
+		foreach ((new \ReflectionClass(self::class))->getAttributes(UsesClass::class) as $attribute) {
+			$listed[] = ltrim($attribute->getArguments()[0], '\\');
+		}
+
 		$missing = [];
 		foreach (glob(dirname(__DIR__, 3) . '/lib/Standards/Checks/*.php') ?: [] as $file) {
 			$class = 'OCA\\Humaniq\\Standards\\Checks\\' . basename($file, '.php');
@@ -386,12 +390,12 @@ final class RuleEngineTest extends TestCase {
 				continue;
 			}
 
-			if (str_contains($docblock, '@uses \\' . $class . "\n") === false) {
+			if (in_array($class, $listed, true) === false) {
 				$missing[] = $class;
 			}
 		}
 
-		$this->assertSame([], $missing, 'Add these to the @uses list of RuleEngineTest.');
+		$this->assertSame([], $missing, 'Add these as UsesClass attributes of RuleEngineTest.');
 	}//end testEveryCheckClassIsListedUnderUses()
 
 	/**

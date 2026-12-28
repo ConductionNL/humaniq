@@ -28,6 +28,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -36,9 +37,8 @@ use RuntimeException;
 
 /**
  * Leave requests reach the balance projection; other objects and events do not.
- *
- * @covers \OCA\Humaniq\Listener\LeaveApprovalListener
  */
+#[CoversClass(\OCA\Humaniq\Listener\LeaveApprovalListener::class)]
 class LeaveApprovalListenerTest extends TestCase {
 
 	/** @var LeaveBalanceProjectionService&MockObject */

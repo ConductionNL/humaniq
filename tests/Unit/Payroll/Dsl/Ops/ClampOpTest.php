@@ -31,19 +31,20 @@ use OCA\Humaniq\Payroll\Dsl\Ops\ClampOp;
 use OCA\Humaniq\Payroll\Dsl\RefResolver;
 use OCA\Humaniq\Payroll\Dsl\StepContext;
 use OCA\Humaniq\Payroll\TaxTables;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * `clamp(value, min?, max?)`, applying only the declared bounds.
- *
- * @covers \OCA\Humaniq\Payroll\Dsl\Ops\ClampOp
- * @uses   \OCA\Humaniq\Payroll\Dsl\Ops\AbstractOp
- * @uses   \OCA\Humaniq\Payroll\Dsl\RefResolver
- * @uses   \OCA\Humaniq\Payroll\Dsl\ParsedRef
- * @uses   \OCA\Humaniq\Payroll\Dsl\StepContext
- * @uses   \OCA\Humaniq\Payroll\Dsl\DslException
- * @uses   \OCA\Humaniq\Payroll\TaxTables
  */
+#[CoversClass(\OCA\Humaniq\Payroll\Dsl\Ops\ClampOp::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\Ops\AbstractOp::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\RefResolver::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\ParsedRef::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\StepContext::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\DslException::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\TaxTables::class)]
 class ClampOpTest extends TestCase {
 
 	/**

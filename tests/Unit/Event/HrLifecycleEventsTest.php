@@ -38,18 +38,18 @@ use OCA\Humaniq\Event\HrLifecycleEvent;
 use OCA\Humaniq\Event\LeaveApprovedEvent;
 use OCA\Humaniq\Event\SicknessReportedEvent;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The typed HR moments and their payload contract.
- *
- * @covers \OCA\Humaniq\Event\EmployeeJobChangedEvent
- * @covers \OCA\Humaniq\Event\EmployeeJoinedEvent
- * @covers \OCA\Humaniq\Event\EmployeeLeftEvent
- * @covers \OCA\Humaniq\Event\HrLifecycleEvent
- * @covers \OCA\Humaniq\Event\LeaveApprovedEvent
- * @covers \OCA\Humaniq\Event\SicknessReportedEvent
  */
+#[CoversClass(\OCA\Humaniq\Event\EmployeeJobChangedEvent::class)]
+#[CoversClass(\OCA\Humaniq\Event\EmployeeJoinedEvent::class)]
+#[CoversClass(\OCA\Humaniq\Event\EmployeeLeftEvent::class)]
+#[CoversClass(\OCA\Humaniq\Event\HrLifecycleEvent::class)]
+#[CoversClass(\OCA\Humaniq\Event\LeaveApprovedEvent::class)]
+#[CoversClass(\OCA\Humaniq\Event\SicknessReportedEvent::class)]
 class HrLifecycleEventsTest extends TestCase {
 
 	/**

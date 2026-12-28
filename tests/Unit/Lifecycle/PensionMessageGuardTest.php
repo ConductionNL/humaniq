@@ -30,15 +30,16 @@ use OCA\Humaniq\Lifecycle\PensionMessageGuard;
 use OCA\Humaniq\Service\PensionMessageService;
 use OCA\OpenRegister\Lifecycle\GuardResult;
 use OCA\OpenRegister\Lifecycle\LifecycleGuardInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * PensionMessageGuard over a stubbed run rule and message service.
  *
- * @covers \OCA\Humaniq\Lifecycle\PensionMessageGuard
  *
  * @spec openspec/changes/filings-pension-upa-message/specs/pension-upa-message/spec.md#REQ-PUM-001
  */
+#[CoversClass(\OCA\Humaniq\Lifecycle\PensionMessageGuard::class)]
 class PensionMessageGuardTest extends TestCase {
 
 	/**

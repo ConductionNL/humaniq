@@ -23,12 +23,12 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Standards\Checks;
 
 use OCA\Humaniq\Standards\Checks\NlOpeningBalanceChecks;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Humaniq\Standards\Checks\NlOpeningBalanceChecks
- * @uses   \OCA\Humaniq\Payroll\PayPeriod
- */
+#[CoversClass(\OCA\Humaniq\Standards\Checks\NlOpeningBalanceChecks::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\PayPeriod::class)]
 class NlOpeningBalanceChecksTest extends TestCase {
 
 	/**

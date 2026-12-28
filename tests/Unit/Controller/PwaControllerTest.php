@@ -26,17 +26,18 @@ use OCP\AppFramework\Http\Response;
 use OCP\Defaults;
 use OCP\IRequest;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use ReflectionProperty;
 
 /**
  * Pins what /manifest.webmanifest and /service-worker.js serve.
- *
- * @covers \OCA\Humaniq\Controller\PwaController
- * @uses \OCA\Humaniq\Middleware\Support\ApiPathAliases
- * @uses \OCA\Humaniq\Middleware\Support\StandardProtocolPaths
  */
+#[CoversClass(\OCA\Humaniq\Controller\PwaController::class)]
+#[UsesClass(\OCA\Humaniq\Middleware\Support\ApiPathAliases::class)]
+#[UsesClass(\OCA\Humaniq\Middleware\Support\StandardProtocolPaths::class)]
 class PwaControllerTest extends TestCase {
 
 	/**
