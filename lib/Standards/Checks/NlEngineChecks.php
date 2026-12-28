@@ -104,7 +104,7 @@ final class NlEngineChecks implements CheckProvider, ProvidesTables {
 	public static function checks(): array {
 		return [
 			'Payslip' => [
-				'nl-engine-output-consistency' => static fn (array $o, array $context): bool => self::isOutputConsistent($o, $context),
+				'nl-engine-output-consistency' => static fn (array $object, array $context): bool => self::isOutputConsistent($object, $context),
 			],
 		];
 
@@ -142,10 +142,10 @@ final class NlEngineChecks implements CheckProvider, ProvidesTables {
 	private static function payrollRunTables(): array {
 		return [
 			'nl-engine-table-version' => [
-				'derive' => static fn (array $o): array => [
-					'stamped' => (trim((string)($o['engineVersion'] ?? '')) !== ''),
-					'calculated' => (trim((string)($o['calculatedAt'] ?? '')) !== ''),
-					'knownArtefact' => self::namesAKnownEngineArtefact(self::artefactOf(trim((string)($o['engineVersion'] ?? '')))),
+				'derive' => static fn (array $object): array => [
+					'stamped' => (trim((string)($object['engineVersion'] ?? '')) !== ''),
+					'calculated' => (trim((string)($object['calculatedAt'] ?? '')) !== ''),
+					'knownArtefact' => self::namesAKnownEngineArtefact(self::artefactOf(trim((string)($object['engineVersion'] ?? '')))),
 				],
 				'table' => self::satisfiedTable(
 					[['name' => 'stamped', 'type' => 'boolean'], ['name' => 'calculated', 'type' => 'boolean'], ['name' => 'knownArtefact', 'type' => 'boolean']],
@@ -168,7 +168,7 @@ final class NlEngineChecks implements CheckProvider, ProvidesTables {
 	private static function payslipTables(): array {
 		return [
 			'nl-engine-provenance-complete' => [
-				'derive' => static fn (array $o, array $context): ?array => self::provenanceInputs($o, $context),
+				'derive' => static fn (array $object, array $context): ?array => self::provenanceInputs($object, $context),
 				'table' => self::satisfiedTable(
 					[['name' => 'snapshotReadable', 'type' => 'boolean'], ['name' => 'jurisdictionMatchesPack', 'type' => 'boolean']],
 					[
@@ -186,21 +186,21 @@ final class NlEngineChecks implements CheckProvider, ProvidesTables {
 	 * pack's. Null for a payslip outside an engine run, or when a readable
 	 * snapshot names a jurisdiction but the run's artefact is no bundled pack.
 	 *
-	 * @param array<string, mixed> $o       The Payslip.
+	 * @param array<string, mixed> $object       The Payslip.
 	 * @param array<string, mixed> $context Evaluation context; reads `payroll.runsById`.
 	 *
 	 * @return array{snapshotReadable: bool, jurisdictionMatchesPack: bool}|null
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function provenanceInputs(array $o, array $context): array|null {
-		if (self::isOfEngineRun(o: $o, context: $context) === false) {
+	private static function provenanceInputs(array $object, array $context): array|null {
+		if (self::isOfEngineRun(object: $object, context: $context) === false) {
 			return null;
 		}
 
-		$decoded = (new EngineInputSnapshot())->decode($o['engineInputSnapshot'] ?? null);
+		$decoded = (new EngineInputSnapshot())->decode($object['engineInputSnapshot'] ?? null);
 		$jurisdiction = strtoupper(trim((string)($decoded['jurisdiction'] ?? '')));
-		$run = $context['payroll']['runsById'][trim((string)($o['payrollRunId'] ?? ''))];
+		$run = $context['payroll']['runsById'][trim((string)($object['payrollRunId'] ?? ''))];
 		$pack = (self::bundledPacksById()[self::artefactOf(trim((string)$run['engineVersion']))] ?? null);
 		if ($jurisdiction !== '' && $pack === null) {
 			return null;
@@ -228,20 +228,20 @@ final class NlEngineChecks implements CheckProvider, ProvidesTables {
 	 * existing versioned table file; hand-entered runs (null engineVersion)
 	 * are vacuously compliant.
 	 *
-	 * @param array<string, mixed> $o The PayrollRun object.
+	 * @param array<string, mixed> $object The PayrollRun object.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-007
 	 */
-	private static function hasValidTableVersion(array $o): bool {
-		$engineVersion = trim((string)($o['engineVersion'] ?? ''));
+	private static function hasValidTableVersion(array $object): bool {
+		$engineVersion = trim((string)($object['engineVersion'] ?? ''));
 		if ($engineVersion === '') {
 			// Hand-entered run — out of scope (vacuous pass).
 			return true;
 		}
 
-		if (trim((string)($o['calculatedAt'] ?? '')) === '') {
+		if (trim((string)($object['calculatedAt'] ?? '')) === '') {
 			return false;
 		}
 
@@ -359,38 +359,38 @@ final class NlEngineChecks implements CheckProvider, ProvidesTables {
 	 * borne charges never reduce net. Vacuous when `payrollRunId` is null or
 	 * the referenced run is unresolvable/hand-entered.
 	 *
-	 * @param array<string, mixed> $o The Payslip object.
+	 * @param array<string, mixed> $object The Payslip object.
 	 * @param array<string, mixed> $context Evaluation context; reads `payroll.runsById`.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-007
 	 */
-	private static function isOutputConsistent(array $o, array $context): bool {
-		if (self::isOfEngineRun(o: $o, context: $context) === false) {
+	private static function isOutputConsistent(array $object, array $context): bool {
+		if (self::isOfEngineRun(object: $object, context: $context) === false) {
 			// Hand-entered payslip, or an unresolvable or hand-entered run — out of scope (vacuous pass).
 			return true;
 		}
 
-		if (self::hasAmounts(o: $o) === false) {
+		if (self::hasAmounts(object: $object) === false) {
 			return false;
 		}
 
-		$expectedNet = (((float)$o['grossPay']) - ((float)$o['loonheffing']) - self::deductions(o: $o));
+		$expectedNet = (((float)$object['grossPay']) - ((float)$object['loonheffing']) - self::deductions(object: $object));
 
-		return self::centsEqual((float)$o['nettoPay'], $expectedNet);
+		return self::centsEqual((float)$object['nettoPay'], $expectedNet);
 	}//end isOutputConsistent()
 
 	/**
 	 * Whether a payslip belongs to a resolvable run the engine calculated.
 	 *
-	 * @param array<string, mixed> $o The Payslip.
+	 * @param array<string, mixed> $object The Payslip.
 	 * @param array<string, mixed> $context The evaluation context, with `payroll.runsById`.
 	 *
 	 * @return bool
 	 */
-	private static function isOfEngineRun(array $o, array $context): bool {
-		$runId = trim((string)($o['payrollRunId'] ?? ''));
+	private static function isOfEngineRun(array $object, array $context): bool {
+		$runId = trim((string)($object['payrollRunId'] ?? ''));
 		$run = ($runId === '') ? null : ($context['payroll']['runsById'][$runId] ?? null);
 
 		return is_array($run) === true && trim((string)($run['engineVersion'] ?? '')) !== '';
@@ -399,28 +399,28 @@ final class NlEngineChecks implements CheckProvider, ProvidesTables {
 	/**
 	 * Whether the gross, the wage tax and the net are numeric.
 	 *
-	 * @param array<string, mixed> $o The Payslip.
+	 * @param array<string, mixed> $object The Payslip.
 	 *
 	 * @return bool
 	 */
-	private static function hasAmounts(array $o): bool {
-		return self::numeric($o, 'grossPay') === true
-			&& self::numeric($o, 'loonheffing') === true
-			&& self::numeric($o, 'nettoPay') === true;
+	private static function hasAmounts(array $object): bool {
+		return self::numeric($object, 'grossPay') === true
+			&& self::numeric($object, 'loonheffing') === true
+			&& self::numeric($object, 'nettoPay') === true;
 	}//end hasAmounts()
 
 	/**
 	 * The pension contribution (null counts as zero) plus the Zvw when it is withheld.
 	 *
-	 * @param array<string, mixed> $o The Payslip.
+	 * @param array<string, mixed> $object The Payslip.
 	 *
 	 * @return float
 	 */
-	private static function deductions(array $o): float {
-		$pension = is_numeric($o['pensionContribution'] ?? null) === true ? (float)$o['pensionContribution'] : 0.0;
+	private static function deductions(array $object): float {
+		$pension = is_numeric($object['pensionContribution'] ?? null) === true ? (float)$object['pensionContribution'] : 0.0;
 		$zvw = 0.0;
-		if ((string)($o['zvwMode'] ?? '') === 'inhouding' && is_numeric($o['zvw'] ?? null) === true) {
-			$zvw = (float)$o['zvw'];
+		if ((string)($object['zvwMode'] ?? '') === 'inhouding' && is_numeric($object['zvw'] ?? null) === true) {
+			$zvw = (float)$object['zvw'];
 		}
 
 		return ($pension + $zvw);
@@ -447,15 +447,15 @@ final class NlEngineChecks implements CheckProvider, ProvidesTables {
 	 * read of this field returns it pre-decoded. Both shapes are handled
 	 * here rather than assumed to always be a string.
 	 *
-	 * @param array<string, mixed> $o The Payslip object.
+	 * @param array<string, mixed> $object The Payslip object.
 	 * @param array<string, mixed> $context Evaluation context; reads `payroll.runsById`.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-005
 	 */
-	private static function hasCompleteProvenance(array $o, array $context): bool {
-		$runId = trim((string)($o['payrollRunId'] ?? ''));
+	private static function hasCompleteProvenance(array $object, array $context): bool {
+		$runId = trim((string)($object['payrollRunId'] ?? ''));
 		if ($runId === '') {
 			// Hand-entered payslip — out of scope (vacuous pass).
 			return true;
@@ -468,7 +468,7 @@ final class NlEngineChecks implements CheckProvider, ProvidesTables {
 			return true;
 		}
 
-		$snapshotJurisdiction = self::snapshotJurisdiction($o);
+		$snapshotJurisdiction = self::snapshotJurisdiction($object);
 		if ($snapshotJurisdiction === '') {
 			return false;
 		}
@@ -490,25 +490,25 @@ final class NlEngineChecks implements CheckProvider, ProvidesTables {
 	/**
 	 * The jurisdiction recorded in a payslip's engine input snapshot, upper-cased.
 	 *
-	 * @param array<string, mixed> $o The payslip.
+	 * @param array<string, mixed> $object The payslip.
 	 *
 	 * @return string The jurisdiction, or '' when the snapshot is missing, failed to decode or names none.
 	 */
-	private static function snapshotJurisdiction(array $o): string {
-		$decoded = (new EngineInputSnapshot())->decode($o['engineInputSnapshot'] ?? null);
+	private static function snapshotJurisdiction(array $object): string {
+		$decoded = (new EngineInputSnapshot())->decode($object['engineInputSnapshot'] ?? null);
 		return strtoupper(trim((string)(($decoded ?? [])['jurisdiction'] ?? '')));
 	}//end snapshotJurisdiction()
 
 	/**
 	 * True when an object field holds a present, numeric value.
 	 *
-	 * @param array<string, mixed> $o Object.
+	 * @param array<string, mixed> $object Object.
 	 * @param string $key Field.
 	 *
 	 * @return bool
 	 */
-	private static function numeric(array $o, string $key): bool {
-		return isset($o[$key]) === true && $o[$key] !== '' && is_numeric($o[$key]) === true;
+	private static function numeric(array $object, string $key): bool {
+		return isset($object[$key]) === true && $object[$key] !== '' && is_numeric($object[$key]) === true;
 	}//end numeric()
 
 	/**
@@ -535,10 +535,10 @@ final class NlEngineChecks implements CheckProvider, ProvidesTables {
 	public static function legacyChecks(): array {
 		return [
 			'PayrollRun' => [
-				'nl-engine-table-version' => static fn (array $o): bool => self::hasValidTableVersion($o),
+				'nl-engine-table-version' => static fn (array $object): bool => self::hasValidTableVersion($object),
 			],
 			'Payslip' => [
-				'nl-engine-provenance-complete' => static fn (array $o, array $context): bool => self::hasCompleteProvenance($o, $context),
+				'nl-engine-provenance-complete' => static fn (array $object, array $context): bool => self::hasCompleteProvenance($object, $context),
 			],
 		];
 
