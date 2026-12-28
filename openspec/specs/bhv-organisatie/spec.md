@@ -130,6 +130,7 @@ Dashboard (`humaniq-dashboard-steering-indicators` REQ-DSI-008) rather than as a
 - **GIVEN** the manifest after this change
 - **WHEN** a user navigates to `Verlof & verzuim`
 - **THEN** a `BhvCertificeringen` entry is present, and the top-level menu count is unchanged from ADR-001's frozen 9 (8 menus + Configuratie)
+- @e2e exclude covered by tests/js/bhvMenuEntry.test.mjs (node:test): the entry sits under `VerlofVerzuimGroup`, is ungated and leads to an existing index page, read from the effective manifest, no browser needed. The frozen count of 9 is not asserted: the effective manifest now carries 14 top-level entries (the platform menus Flows, Documentation, Store, Reports and Features & Roadmap came after this scenario was written), so that clause is out of date and needs a decision on the spec.
 
 
 #### Scenario: The dashboard widget mirrors the existing contracten-expiry widget shape
