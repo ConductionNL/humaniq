@@ -34,6 +34,7 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use DateTimeImmutable;
 use OCA\Humaniq\Service\AvailabilityService;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
@@ -77,9 +78,8 @@ class AvailabilityGoldenTest extends TestCase {
 	 * @param string $case The case name.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testGolden(string $case): void {
 		$flags = (JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
 		$actual = json_encode($this->free(self::scenarios()[$case]), $flags);

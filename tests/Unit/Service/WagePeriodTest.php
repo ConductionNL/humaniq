@@ -15,6 +15,7 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\WagePeriod;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -56,9 +57,8 @@ class WagePeriodTest extends TestCase {
 	 * @param string|null $firstDay The expected first day.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider periods
 	 */
+	#[DataProvider('periods')]
 	public function testAPeriodReadsAsAMonthOnlyWhenTheWholeTextIsOne(string $text, ?string $month, ?string $firstDay): void {
 		$period = new WagePeriod($text);
 

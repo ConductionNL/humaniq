@@ -40,6 +40,7 @@ use OCA\Humaniq\Service\LeaveCalendarService;
 use OCA\Humaniq\Service\SettingsService;
 use OCA\Humaniq\Tests\Unit\Support\AppConfigValues;
 use OCP\AppFramework\Services\IAppConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -699,9 +700,8 @@ class LeaveCalendarServiceTest extends TestCase {
 	 * @param string $schema The schema whose load fails.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider unreadableSchemas
 	 */
+	#[DataProvider('unreadableSchemas')]
 	public function testUnreadableRegisterKeepsEveryCalendarEvent(string $schema): void {
 		[$service, $backend] = $this->service([$schema => null]);
 		$backend->seedObject('hrmq-leave-kept-1.ics', 'hrmq-leave-kept-1', "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n");
@@ -768,9 +768,8 @@ class LeaveCalendarServiceTest extends TestCase {
 	 * @param string $type The source type.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider rolledOverDates
 	 */
+	#[DataProvider('rolledOverDates')]
 	public function testRolledOverDatesFailInsteadOfSyncing(array $rows, string $type): void {
 		[$service, $backend] = $this->service($rows);
 

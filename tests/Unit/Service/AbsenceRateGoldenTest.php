@@ -37,6 +37,7 @@ use OCA\Humaniq\Service\AbsencePeriod;
 use OCA\Humaniq\Service\AbsenceRateService;
 use OCA\Humaniq\Service\WorkingTimeSources;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
@@ -75,9 +76,8 @@ class AbsenceRateGoldenTest extends TestCase {
 	 * @param string $case The case name.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testGolden(string $case): void {
 		$flags = (JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
 		$actual = json_encode($this->rate(self::scenarios()[$case]), $flags);

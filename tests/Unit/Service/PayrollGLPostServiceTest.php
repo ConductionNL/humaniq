@@ -39,6 +39,7 @@ use OCA\Humaniq\Tests\Unit\Support\RegisterSchemaValidator;
 use OCA\Humaniq\Service\Connection\ConnectionReporter;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Services\IAppConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -519,10 +520,9 @@ class PayrollGLPostServiceTest extends TestCase {
 	 * @param array<string, mixed> $totals  The run totals.
 	 * @param string               $message The refusal.
 	 *
-	 * @dataProvider unpostableTotals
-	 *
 	 * @return void
 	 */
+	#[DataProvider('unpostableTotals')]
 	public function testBuildLinesRefusesTotalsThatCannotMakeAJournal(array $totals, string $message): void {
 		[$service] = $this->service();
 		$built = $service->buildLines($this->payrollRun($totals));
@@ -535,10 +535,9 @@ class PayrollGLPostServiceTest extends TestCase {
 	 * @param array<string, mixed> $totals  The run totals.
 	 * @param string               $message The refusal.
 	 *
-	 * @dataProvider unpostableTotals
-	 *
 	 * @return void
 	 */
+	#[DataProvider('unpostableTotals')]
 	public function testPostRunRefusesTotalsThatCannotMakeAJournalAndLeavesTheRunApproved(array $totals, string $message): void {
 		[$service, $fake] = $this->service(['PayrollRun' => [$this->payrollRun($totals)]]);
 
@@ -575,10 +574,9 @@ class PayrollGLPostServiceTest extends TestCase {
 	 * @param array<string, mixed> $totals   The run totals.
 	 * @param array<string, float> $expected Amount per account.
 	 *
-	 * @dataProvider postableEdgeTotals
-	 *
 	 * @return void
 	 */
+	#[DataProvider('postableEdgeTotals')]
 	public function testBuildLinesStillPostsZeroTotalsInsideAJournalWithADebit(array $totals, array $expected): void {
 		[$service] = $this->service();
 		$built = $service->buildLines($this->payrollRun($totals));
@@ -1252,9 +1250,8 @@ class PayrollGLPostServiceTest extends TestCase {
 	 * @param string $period The run's period.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider notAMonth
 	 */
+	#[DataProvider('notAMonth')]
 	public function testAPeriodThatIsNotAMonthFailsClosedWithoutPostingAnything(string $period): void {
 		[$service, $fake] = $this->service();
 
