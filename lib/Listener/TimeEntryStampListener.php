@@ -305,12 +305,12 @@ class TimeEntryStampListener implements IEventListener {
 			'administrationId' => $this->nullableTrim($write->employee['administrationId'] ?? null),
 			// The entry's own start date is the chain's reference date; null
 			// when it does not resolve to exactly one answer (never guessed).
-			'costCenter' => $this->gateway->uniqueCostCenterFor($write->employeeId, $this->day(write: $write)),
+			'costCenter' => $this->gateway->uniqueCostCenterFor($write->employeeId, (new TimeEntryPlacement(store: $this->gateway))->day(write: $write, timeZone: $this->timeZone->getDefaultTimeZone())),
 			// Stamped rather than required, so a clocked entry written before
 			// `date` existed gains one on its next write instead of needing a
 			// data migration, and both shapes end up answering "which day?"
 			// the same way.
-			'date' => $this->day(write: $write),
+			'date' => (new TimeEntryPlacement(store: $this->gateway))->day(write: $write, timeZone: $this->timeZone->getDefaultTimeZone()),
 			'approvalState' => (array_combine(self::MUTABLE_PARENT_STATES, self::MUTABLE_PARENT_STATES)[$parentStatus] ?? 'draft'),
 			'approvedAt' => null,
 		];
@@ -396,7 +396,7 @@ class TimeEntryStampListener implements IEventListener {
 	 */
 	private function resolveTimesheet(TimeEntryWrite $write): string {
 		$storedParentId = $this->guardedStoredParent(write: $write);
-		$period = substr($this->day(write: $write), 0, 7);
+		$period = substr((new TimeEntryPlacement(store: $this->gateway))->day(write: $write, timeZone: $this->timeZone->getDefaultTimeZone()), 0, 7);
 
 		$timesheetId = (new TimeEntryPlacement(store: $this->gateway))->parentFor(
 			named: trim((string)($write->incoming['timesheetId'] ?? '')),
@@ -414,19 +414,6 @@ class TimeEntryStampListener implements IEventListener {
 		$this->guardReparent(timesheetId: $timesheetId, storedParentId: $storedParentId);
 		return $timesheetId;
 	}//end resolveTimesheet()
-
-	/**
-	 * The booking's local day, `YYYY-MM-DD`.
-	 *
-	 * @param TimeEntryWrite $write The write, its start resolved.
-	 *
-	 * @return string
-	 *
-	 * @spec openspec/changes/time-entry-follows-employee-and-month/specs/time-entry-capture/spec.md#Requirement:-A-time-entry-SHALL-follow-its-employee-and-month-to-the-right-timesheet-(REQ-TEC-020)
-	 */
-	private function day(TimeEntryWrite $write): string {
-		return (new TimeEntryPlacement(store: $this->gateway))->day(write: $write, timeZone: $this->timeZone->getDefaultTimeZone());
-	}//end day()
 
 	/**
 	 * The stored entry's parent, refused when it is locked.
