@@ -197,25 +197,29 @@ by design, so that no page can ever enqueue a 404.
   Pinia stores, the app shell nor `manifest.json`, because whatever it imports
   lands on every page of every consuming app.
 
-### Requirement: The hours surface reads as a KPI tile
-The leaf SHALL render the hours booked against the host object as its headline
-figure, and the hours the CALLER booked against it as a subordinate figure
-beneath.
+### Requirement: The hours surface lists the week per person
+The leaf SHALL render the hours booked against the host object in the ISO week it shows as one
+row per person, most hours first, each with the person's name, their team when they have one,
+their hours and a bar against the week's largest share, and SHALL draw the week's total in the
+week line above (requirement "The week line names the object's hours in bold").
 
-Both figures come from one read. A second request would let the two disagree.
+The rows and the total come from one read of `GET /api/time-entries/week`. A second request would
+let the two disagree.
 
 #### Scenario: A case with hours from several people
-@e2e exclude stale: the idle card no longer draws a headline total with a caller sub-line; it lists one row per person with a bar against the week's largest share (data-testid hq-hours-people), so there is no total-and-own-share pair to assert and the scenario needs a spec update
-- **WHEN** three people have booked against the host object and the caller is one
-  of them
-- **THEN** the headline shows the total of all three and the sub-line shows only
-  the caller's share, labelled as the caller's own.
+@e2e exclude covered by ObjectWeekHoursTest::testTheWeekIsSummedPerPersonMostHoursFirst (phpunit) for the per-person sums and their order, and tests/e2e/hours-leaf-card.spec.ts 'the card shows the totals and none of the bookings behind them' for the rendered row and week line (one person)
+- **WHEN** three people have booked against the host object in the week shown
+- **THEN** the card lists three rows, the person with the most hours first, each with that
+  person's hours, and the week line shows the total of all three
+- **AND** the caller's own row is not set apart: the card has no separate figure for the caller.
 
 #### Scenario: The caller has booked nothing
-@e2e exclude stale: the sub-line that showed the caller's own share is gone with the headline tile; a caller with no hours simply has no row in the week list, and a week with no hours at all shows the empty line (data-testid hq-hours-week-empty); the scenario needs a spec update
-- **WHEN** the object carries hours but none of them are the caller's
-- **THEN** the sub-line renders `0` rather than being hidden, because an absent
-  sub-line and a zero one are not the same claim.
+@e2e exclude covered by ObjectWeekHoursTest::testTheWeekIsSummedPerPersonMostHoursFirst (phpunit): a person with no entries in the week has no row; the card draws the caller's absence as the absence of a row, not as a `0` line
+- **WHEN** the object carries hours that week but none of them are the caller's
+- **THEN** the card lists the people who did book and no row for the caller
+- **AND** when nobody booked, the card says "No hours recorded on this item this week" with the
+  week line at 0, and never an error line (a week that cannot be read says "The hours of this week
+  are not known yet" instead, requirement "An unreadable total is not rendered as a number").
 
 ### Requirement: A running timer survives leaving the page
 Starting the timer SHALL write a time entry carrying the host object's reference
