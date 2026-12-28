@@ -1,6 +1,6 @@
 {
     "x-humaniq-fragment": "hr-report-templates",
-    "x-notes": "Report templates humaniq ships as seed objects in OpenRegister's report-templates register (report_templates_register.json in openregister), so the report engine computes, exports and schedules them with the reader's rights. wpm-report: the business kilometres of the yearly WPM report (openspec/changes/wpm-report-template). Render it for one administration over the calendar year: parameter administrationId, period from <year>-01-01 to <year>-12-31 on expenseDate. The commuting kilometres (214-day rule), the list of trips without a transport mode and the headcount of people employed during the year are not in the template yet; the change names why.",
+    "x-notes": "Report templates humaniq ships as seed objects in OpenRegister's report-templates register (report_templates_register.json in openregister), so the report engine computes, exports and schedules them with the reader's rights. wpm-report: the business kilometres of the yearly WPM report (openspec/changes/wpm-report-template). Render it for one administration over the calendar year: parameter administrationId, period from <year>-01-01 to <year>-12-31 on expenseDate. The commuting kilometres (214-day rule), the list of trips without a transport mode and the headcount of people employed during the year are not in the template yet; the change names why. payroll-audit-report: the provenance of one payroll run for an auditor (openspec/changes/payroll-audit-report). Render it with parameter payrollRunId; it has no date field, a run is one period. The per-payslip engine version, calculation time and input snapshot are not in the template yet, because the engine cannot list rows; the change names the step that adds them.",
     "components": {
         "objects": [
             {
@@ -52,6 +52,68 @@
                     "xlsx",
                     "ods",
                     "csv",
+                    "html"
+                ]
+            },
+            {
+                "@self": {
+                    "register": "report-templates",
+                    "schema": "report-templates",
+                    "slug": "payroll-audit-report"
+                },
+                "name": "Payroll audit report",
+                "slug": "payroll-audit-report",
+                "app": "humaniq",
+                "description": "The provenance of one payroll run: how many payslips it holds, which engine version calculated them, and OpenRegister's check that the audit trail of the run and its payslips was not changed afterwards.",
+                "parameters": [
+                    {
+                        "name": "payrollRunId",
+                        "type": "string",
+                        "required": true
+                    }
+                ],
+                "dataSource": {
+                    "register": "humaniq",
+                    "schema": "Payslip",
+                    "filters": {
+                        "payrollRunId": {
+                            "$param": "payrollRunId"
+                        }
+                    }
+                },
+                "sections": [
+                    {
+                        "key": "payslips",
+                        "title": "Payslips in the run",
+                        "type": "total"
+                    },
+                    {
+                        "key": "engineVersions",
+                        "title": "Payslips per engine version",
+                        "type": "grouped",
+                        "groupBy": "engineVersion"
+                    },
+                    {
+                        "key": "payslipChain",
+                        "title": "Audit-trail chain of the payslips",
+                        "type": "audit-chain"
+                    },
+                    {
+                        "key": "runChain",
+                        "title": "Audit-trail chain of the payroll run",
+                        "type": "audit-chain",
+                        "register": "humaniq",
+                        "schema": "PayrollRun",
+                        "filters": {
+                            "_uuid": {
+                                "$param": "payrollRunId"
+                            }
+                        }
+                    }
+                ],
+                "formats": [
+                    "pdf",
+                    "json",
                     "html"
                 ]
             }

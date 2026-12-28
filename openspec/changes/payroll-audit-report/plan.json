@@ -1,0 +1,9 @@
+{
+  "change": "payroll-audit-report",
+  "project": "humaniq",
+  "repo": "ConductionNL/humaniq",
+  "base_branch": "main",
+  "tracking_issue": 1833,
+  "feature_branch": "feature/1833/payroll-audit-report",
+  "created": "2026-12-28"
+}
