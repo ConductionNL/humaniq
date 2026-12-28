@@ -38,6 +38,7 @@ use OCA\Humaniq\Event\HrLifecycleEvent;
 use OCA\Humaniq\Event\LeaveApprovedEvent;
 use OCA\Humaniq\Event\SicknessReportedEvent;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -59,12 +60,11 @@ class HrLifecycleEventsTest extends TestCase {
 	 *
 	 * @param class-string<HrLifecycleEvent> $class The event class.
 	 *
-	 * @dataProvider eventClasses
-	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/hr-lifecycle-events/spec.md#REQ-HLE-001
 	 */
+	#[DataProvider('eventClasses')]
 	public function testEachPositionalFieldReachesItsOwnReader(string $class): void {
 		$event = new $class(
 			'event-id',

@@ -35,6 +35,7 @@ use OCA\Humaniq\Service\InternalWriteMarker;
 use OCA\Humaniq\Service\RecordStoreInterface;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -114,6 +115,7 @@ class SettleShippedExampleClaim implements IRepairStep {
 	 *
 	 * @spec openspec/changes/settle-the-shipped-example-claim/specs/humaniq-expenses/spec.md#Requirement:-The-shipped-example-claim-SHALL-be-settled-once-on-tenants-that-imported-it-as-payable
 	 */
+	#[Override]
 	public function getName(): string {
 		return 'Settle the shipped example expense claim';
 	}//end getName()
@@ -127,6 +129,7 @@ class SettleShippedExampleClaim implements IRepairStep {
 	 *
 	 * @spec openspec/changes/settle-the-shipped-example-claim/specs/humaniq-expenses/spec.md#Requirement:-The-shipped-example-claim-SHALL-be-settled-once-on-tenants-that-imported-it-as-payable
 	 */
+	#[Override]
 	public function run(IOutput $output): void {
 		if ($this->openRegister->isAvailable() === false) {
 			$output->warning('OpenRegister is not installed or enabled. Skipping the example claim.');

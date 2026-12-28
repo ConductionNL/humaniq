@@ -40,6 +40,7 @@ use OCA\Humaniq\Kernel\Contracts\CalendarSubscriptionPollerInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJob;
 use OCP\BackgroundJob\TimedJob;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -85,6 +86,7 @@ class PollCalendarSubscriptionsJob extends TimedJob {
 	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-005
 	 */
+	#[Override]
 	protected function run($argument): void {
 		try {
 			$summary = $this->poller->pollAll();

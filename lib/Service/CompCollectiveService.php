@@ -44,6 +44,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\CompCollectiveServiceInterface;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -86,6 +87,7 @@ class CompCollectiveService implements CompCollectiveServiceInterface {
 	 * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md#REQ-CRS-001
 	 * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md#REQ-CRS-004
 	 */
+	#[Override]
 	public function proposeForCycle(string $cycleId, string $callerUid, bool $dryRun = false, array $employeeIds = []): array {
 		$cycle = $this->gateway->findObjectData($cycleId, 'CompReviewCycle');
 		if ($cycle === null) {

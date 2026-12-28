@@ -104,6 +104,7 @@ class SurveyService implements SurveyServiceInterface {
 	 *
 	 * @spec openspec/specs/engagement-surveys/spec.md#REQ-SRV-001
 	 */
+	#[Override]
 	public function open(string $surveyId, string $today): array {
 		$survey = $this->gateway->findObjectData($surveyId, self::SURVEY);
 		$refusal = self::openingRefusal(survey: $survey);
@@ -204,6 +205,7 @@ class SurveyService implements SurveyServiceInterface {
 	 *
 	 * @spec openspec/specs/engagement-surveys/spec.md#REQ-SRV-002
 	 */
+	#[Override]
 	public function respond(string $surveyId, string $uid, array $answers, string $today): array {
 		$reply = new SurveyReply();
 		$reply->surveyId = $surveyId;

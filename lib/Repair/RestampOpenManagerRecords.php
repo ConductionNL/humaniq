@@ -34,6 +34,7 @@ use OCA\Humaniq\Kernel\Contracts\OpenRegisterAvailabilityInterface;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -76,6 +77,7 @@ class RestampOpenManagerRecords implements IRepairStep {
 	 *
 	 * @spec openspec/changes/restamp-open-manager-records/specs/mss-team-scope/spec.md#Requirement:-Open-records-SHALL-be-restamped-with-the-manager-the-shared-resolution-gives-today-(REQ-MSS-007)
 	 */
+	#[Override]
 	public function getName(): string {
 		return 'Restamp the manager on open humaniq records';
 	}//end getName()
@@ -89,6 +91,7 @@ class RestampOpenManagerRecords implements IRepairStep {
 	 *
 	 * @spec openspec/changes/restamp-open-manager-records/specs/mss-team-scope/spec.md#Requirement:-Open-records-SHALL-be-restamped-with-the-manager-the-shared-resolution-gives-today-(REQ-MSS-007)
 	 */
+	#[Override]
 	public function run(IOutput $output): void {
 		if ($this->appConfig->getValueBool(Application::APP_ID, self::DONE_KEY, false) === true) {
 			return;

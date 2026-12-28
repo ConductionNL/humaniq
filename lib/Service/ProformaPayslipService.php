@@ -46,6 +46,7 @@ use OCA\Humaniq\Payroll\InsuranceTariffs;
 use OCA\Humaniq\Payroll\WageTaxElection;
 use OCA\Humaniq\Payroll\PayrollCalculator;
 use OCA\Humaniq\Payroll\TaxTables;
+use Override;
 
 /**
  * Stateless builder: hypothetical params in, full gross-to-net breakdown out,
@@ -94,6 +95,7 @@ class ProformaPayslipService implements ProformaPayslipServiceInterface {
 	 * @spec openspec/specs/proforma-payslip/spec.md#REQ-PRO-001
 	 * @spec openspec/specs/proforma-payslip/spec.md#REQ-PRO-006
 	 */
+	#[Override]
 	public function simulate(array $params): array {
 		$input = self::wageInput($params);
 		$tables = self::tablesFor($input['period']);

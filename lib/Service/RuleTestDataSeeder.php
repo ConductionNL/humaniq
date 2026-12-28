@@ -41,6 +41,7 @@ use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserManager;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -87,6 +88,7 @@ class RuleTestDataSeeder implements RuleTestDataSeederInterface {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-006
 	 */
+	#[Override]
 	public function seed(): array {
 		$register = $this->register();
 		$admin = $this->adminUser();

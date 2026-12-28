@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Payroll\Dsl\Ops;
 
 use OCA\Humaniq\Payroll\Dsl\StepContext;
+use Override;
 
 /**
  * A percentage of a base, capped at a ceiling.
@@ -43,6 +44,7 @@ final class CappedRateOp extends AbstractOp {
 	 *
 	 * @return string
 	 */
+	#[Override]
 	public function name(): string {
 		return 'cappedRate';
 	}//end name()
@@ -55,6 +57,7 @@ final class CappedRateOp extends AbstractOp {
 	 *
 	 * @return int|float
 	 */
+	#[Override]
 	public function evaluate(array $spec, StepContext $ctx): mixed {
 		$base = $this->num($spec, 'base', $ctx);
 		$rate = $this->num($spec, 'rate', $ctx);
