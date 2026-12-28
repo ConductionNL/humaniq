@@ -188,7 +188,7 @@ class RuleAuditService implements RuleAuditServiceInterface {
 			$violations = RuleEngine::evaluate($type, $object, $context);
 			$tally->record($type, $violations);
 			foreach ($violations as $violation) {
-				$rows[] = self::findingRow(type: $type, objectId: self::objectId($object), violation: $violation);
+				$rows[] = self::findingRow(subject: ['type' => $type, 'objectId' => self::objectId($object)], violation: $violation);
 			}
 		}
 
@@ -198,16 +198,15 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	/**
 	 * One violation as a row of the findings list.
 	 *
-	 * @param string $type      The schema name.
-	 * @param string $objectId  The object's id.
-	 * @param object $violation The violation (ruleId, severity, source, statement).
+	 * @param array{type: string, objectId: string} $subject   The schema name and the object's id.
+	 * @param object                                $violation The violation (ruleId, severity, source, statement).
 	 *
 	 * @return array{schema: string, objectId: string, ruleId: string, severity: string, source: string, statement: string}
 	 */
-	private static function findingRow(string $type, string $objectId, object $violation): array {
+	private static function findingRow(array $subject, object $violation): array {
 		return [
-			'schema' => $type,
-			'objectId' => $objectId,
+			'schema' => $subject['type'],
+			'objectId' => $subject['objectId'],
 			'ruleId' => $violation->ruleId,
 			'severity' => $violation->severity,
 			'source' => $violation->source,
@@ -594,7 +593,7 @@ class RuleAuditService implements RuleAuditServiceInterface {
 		foreach ($objectsByType as $type => $objects) {
 			foreach ($objects as $object) {
 				foreach (RuleEngine::evaluate($type, $object, $context) as $violation) {
-					$rows[] = self::violationRow(type: $type, objectId: self::objectId($object), violation: $violation);
+					$rows[] = self::violationRow(subject: ['type' => $type, 'objectId' => self::objectId($object)], violation: $violation);
 				}
 			}
 		}
@@ -606,16 +605,15 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	/**
 	 * One violation as a report row.
 	 *
-	 * @param string $type      The object type.
-	 * @param string $objectId  The object's id.
-	 * @param object $violation The violation (ruleId, severity, statement).
+	 * @param array{type: string, objectId: string} $subject   The object type and the object's id.
+	 * @param object                                $violation The violation (ruleId, severity, statement).
 	 *
 	 * @return array<string, string>
 	 */
-	private static function violationRow(string $type, string $objectId, object $violation): array {
+	private static function violationRow(array $subject, object $violation): array {
 		return [
-			'objectType' => $type,
-			'objectId' => $objectId,
+			'objectType' => $subject['type'],
+			'objectId' => $subject['objectId'],
 			'ruleId' => $violation->ruleId,
 			'severity' => $violation->severity,
 			'statement' => $violation->statement,
