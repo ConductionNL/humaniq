@@ -132,7 +132,7 @@ final class NlOnboardingChecks implements CheckProvider, ProvidesTables {
 	 */
 	private static function ruleNlOnboardingWidCheck(): array {
 		return [
-			'derive' => static fn (array $o): array => self::widInputs($o),
+			'derive' => static fn (array $object): array => self::widInputs($object),
 			'table' => self::satisfiedTable(
 				[
 					['name' => 'cancelled', 'type' => 'boolean'],
@@ -157,9 +157,9 @@ final class NlOnboardingChecks implements CheckProvider, ProvidesTables {
 	 */
 	private static function ruleNlOnboardingProeftijdBewaking(): array {
 		return [
-			'derive' => static fn (array $o, array $c): array => [
-				'withinContractCap' => self::proeftijdWithinContractCap($o, $c),
-				'overdueUnclosed' => (self::proeftijdNotOverdueUnclosed($o) === false),
+			'derive' => static fn (array $object, array $c): array => [
+				'withinContractCap' => self::proeftijdWithinContractCap($object, $c),
+				'overdueUnclosed' => (self::proeftijdNotOverdueUnclosed($object) === false),
 			],
 			'table' => self::satisfiedTable(
 				[['name' => 'withinContractCap', 'type' => 'boolean'], ['name' => 'overdueUnclosed', 'type' => 'boolean']],
@@ -180,7 +180,7 @@ final class NlOnboardingChecks implements CheckProvider, ProvidesTables {
 	 */
 	private static function ruleNlOnboardingLoonheffingenverklaring(): array {
 		return [
-			'derive' => static fn (array $o, array $c): array => self::verklaringInputs($o, $c),
+			'derive' => static fn (array $object, array $c): array => self::verklaringInputs($object, $c),
 			'table' => self::satisfiedTable(
 				[['name' => 'status', 'type' => 'string'], ['name' => 'verklaringOnFile', 'type' => 'boolean']],
 				[['id' => 'ready-without-verklaring', 'inputEntries' => [self::READY_OR_LATER_TEST, 'false'], 'outputEntries' => [false]]]
@@ -205,23 +205,23 @@ final class NlOnboardingChecks implements CheckProvider, ProvidesTables {
 	 * widCheckDone is true, or neither timing trigger has fired yet: startDate is
 	 * not in the past AND status has not reached gereed_eerste_werkdag or later.
 	 *
-	 * @param array<string, mixed> $o The Onboarding case.
+	 * @param array<string, mixed> $object The Onboarding case.
 	 *
 	 * @return bool
 	 */
-	private static function widCheckSatisfied(array $o): bool {
-		if ((string)($o['status'] ?? 'aangenomen') === 'geannuleerd') {
+	private static function widCheckSatisfied(array $object): bool {
+		if ((string)($object['status'] ?? 'aangenomen') === 'geannuleerd') {
 			return true;
 		}
 
-		if (($o['widCheckDone'] ?? false) === true) {
+		if (($object['widCheckDone'] ?? false) === true) {
 			return true;
 		}
 
-		$startDate = strtotime((string)($o['startDate'] ?? ''));
+		$startDate = strtotime((string)($object['startDate'] ?? ''));
 		$startDatePassed = $startDate !== false && $startDate < (new DateTimeImmutable('today'))->getTimestamp();
 
-		$readyOrLater = in_array((string)($o['status'] ?? ''), self::READY_OR_LATER, true);
+		$readyOrLater = in_array((string)($object['status'] ?? ''), self::READY_OR_LATER, true);
 
 		return $startDatePassed === false && $readyOrLater === false;
 	}//end widCheckSatisfied()
@@ -235,17 +235,17 @@ final class NlOnboardingChecks implements CheckProvider, ProvidesTables {
 	 * skipped — deliberately not fail-closed, contracts are optional MVP data
 	 * (design.md D3).
 	 *
-	 * @param array<string, mixed> $o The Onboarding case.
+	 * @param array<string, mixed> $object The Onboarding case.
 	 * @param array<string, mixed> $c Evaluation context (carries `related`).
 	 *
 	 * @return bool
 	 */
-	private static function proeftijdSatisfied(array $o, array $c): bool {
-		if (self::proeftijdWithinContractCap($o, $c) === false) {
+	private static function proeftijdSatisfied(array $object, array $c): bool {
+		if (self::proeftijdWithinContractCap($object, $c) === false) {
 			return false;
 		}
 
-		return self::proeftijdNotOverdueUnclosed($o);
+		return self::proeftijdNotOverdueUnclosed($object);
 	}//end proeftijdSatisfied()
 
 	/**
@@ -253,24 +253,24 @@ final class NlOnboardingChecks implements CheckProvider, ProvidesTables {
 	 * proeftijdEndDate is absent, or proeftijdEndDate does not exceed startDate
 	 * plus the resolved contract's BW 7:652 cap.
 	 *
-	 * @param array<string, mixed> $o The Onboarding case.
+	 * @param array<string, mixed> $object The Onboarding case.
 	 * @param array<string, mixed> $c Evaluation context (carries `related`).
 	 *
 	 * @return bool
 	 */
-	private static function proeftijdWithinContractCap(array $o, array $c): bool {
-		$proeftijdEndDate = trim((string)($o['proeftijdEndDate'] ?? ''));
+	private static function proeftijdWithinContractCap(array $object, array $c): bool {
+		$proeftijdEndDate = trim((string)($object['proeftijdEndDate'] ?? ''));
 		if ($proeftijdEndDate === '') {
 			return true;
 		}
 
-		$employeeId = (string)($o['employeeId'] ?? '');
+		$employeeId = (string)($object['employeeId'] ?? '');
 		$contract = self::relatedContractByEmployeeId($c)[$employeeId] ?? null;
 		if (is_array($contract) === false) {
 			return true;
 		}
 
-		$startDate = strtotime((string)($o['startDate'] ?? ''));
+		$startDate = strtotime((string)($object['startDate'] ?? ''));
 		$endDate = strtotime($proeftijdEndDate);
 		if ($startDate === false || $endDate === false) {
 			return true;
@@ -312,16 +312,16 @@ final class NlOnboardingChecks implements CheckProvider, ProvidesTables {
 	 * Branch (b): true unless the case is proeftijd_lopend and proeftijdEndDate
 	 * is before the audit-run date.
 	 *
-	 * @param array<string, mixed> $o The Onboarding case.
+	 * @param array<string, mixed> $object The Onboarding case.
 	 *
 	 * @return bool
 	 */
-	private static function proeftijdNotOverdueUnclosed(array $o): bool {
-		if ((string)($o['status'] ?? '') !== 'proeftijd_lopend') {
+	private static function proeftijdNotOverdueUnclosed(array $object): bool {
+		if ((string)($object['status'] ?? '') !== 'proeftijd_lopend') {
 			return true;
 		}
 
-		$proeftijdEndDate = strtotime((string)($o['proeftijdEndDate'] ?? ''));
+		$proeftijdEndDate = strtotime((string)($object['proeftijdEndDate'] ?? ''));
 		if ($proeftijdEndDate === false) {
 			return true;
 		}
@@ -334,17 +334,17 @@ final class NlOnboardingChecks implements CheckProvider, ProvidesTables {
 	 * resolved Employee lacks loonheffingenVerklaringOnFile = true. Fail-closed
 	 * on a dangling employeeId at those statuses (per REQ-OBW-004).
 	 *
-	 * @param array<string, mixed> $o The Onboarding case.
+	 * @param array<string, mixed> $object The Onboarding case.
 	 * @param array<string, mixed> $c Evaluation context (carries `related`).
 	 *
 	 * @return bool
 	 */
-	private static function loonheffingenverklaringSatisfied(array $o, array $c): bool {
-		if (in_array((string)($o['status'] ?? ''), self::READY_OR_LATER, true) === false) {
+	private static function loonheffingenverklaringSatisfied(array $object, array $c): bool {
+		if (in_array((string)($object['status'] ?? ''), self::READY_OR_LATER, true) === false) {
 			return true;
 		}
 
-		$employeeId = (string)($o['employeeId'] ?? '');
+		$employeeId = (string)($object['employeeId'] ?? '');
 		$employee = self::relatedEmployeesById($c)[$employeeId] ?? null;
 		if (is_array($employee) === false) {
 			return false;
@@ -382,20 +382,20 @@ final class NlOnboardingChecks implements CheckProvider, ProvidesTables {
 	/**
 	 * The WID-check table's inputs.
 	 *
-	 * @param array<string, mixed> $o The Onboarding.
+	 * @param array<string, mixed> $object The Onboarding.
 	 *
 	 * @return array{cancelled: bool, widCheckDone: bool, startDatePassed: bool, status: string}
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function widInputs(array $o): array {
-		$startDate = strtotime((string)($o['startDate'] ?? ''));
+	private static function widInputs(array $object): array {
+		$startDate = strtotime((string)($object['startDate'] ?? ''));
 
 		return [
-			'cancelled' => ((string)($o['status'] ?? 'aangenomen') === 'geannuleerd'),
-			'widCheckDone' => (($o['widCheckDone'] ?? false) === true),
+			'cancelled' => ((string)($object['status'] ?? 'aangenomen') === 'geannuleerd'),
+			'widCheckDone' => (($object['widCheckDone'] ?? false) === true),
 			'startDatePassed' => ($startDate !== false && $startDate < (new DateTimeImmutable('today'))->getTimestamp()),
-			'status' => (string)($o['status'] ?? ''),
+			'status' => (string)($object['status'] ?? ''),
 		];
 
 	}//end widInputs()
@@ -405,18 +405,18 @@ final class NlOnboardingChecks implements CheckProvider, ProvidesTables {
 	 * employee resolves with a verklaring on file (a missing employee counts
 	 * as none on file).
 	 *
-	 * @param array<string, mixed> $o The Onboarding.
+	 * @param array<string, mixed> $object The Onboarding.
 	 * @param array<string, mixed> $c Evaluation context; reads the Employee index.
 	 *
 	 * @return array{status: string, verklaringOnFile: bool}
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function verklaringInputs(array $o, array $c): array {
-		$employee = (self::relatedEmployeesById($c)[(string)($o['employeeId'] ?? '')] ?? null);
+	private static function verklaringInputs(array $object, array $c): array {
+		$employee = (self::relatedEmployeesById($c)[(string)($object['employeeId'] ?? '')] ?? null);
 
 		return [
-			'status' => (string)($o['status'] ?? ''),
+			'status' => (string)($object['status'] ?? ''),
 			'verklaringOnFile' => (is_array($employee) === true && ($employee['loonheffingenVerklaringOnFile'] ?? false) === true),
 		];
 
@@ -437,12 +437,12 @@ final class NlOnboardingChecks implements CheckProvider, ProvidesTables {
 			'Onboarding' => [
 				// Wet op de identificatieplicht art. 15 jo. Wet LB 1964 art. 28 lid 1
 				// onder f — the WID check must precede the first workday.
-				'nl-onboarding-wid-check' => static fn (array $o): bool => self::widCheckSatisfied($o),
+				'nl-onboarding-wid-check' => static fn (array $object): bool => self::widCheckSatisfied($object),
 				// BW art. 7:652 — proeftijd contract-type caps, plus overdue-unclosed.
-				'nl-onboarding-proeftijd-bewaking' => static fn (array $o, array $c): bool => self::proeftijdSatisfied($o, $c),
+				'nl-onboarding-proeftijd-bewaking' => static fn (array $object, array $c): bool => self::proeftijdSatisfied($object, $c),
 				// Wet LB 1964 art. 29 jo. 28 — loonheffingenverklaring on file before
 				// the first payroll run (proxied by status, D3).
-				'nl-onboarding-loonheffingenverklaring' => static fn (array $o, array $c): bool => self::loonheffingenverklaringSatisfied($o, $c),
+				'nl-onboarding-loonheffingenverklaring' => static fn (array $object, array $c): bool => self::loonheffingenverklaringSatisfied($object, $c),
 			],
 		];
 

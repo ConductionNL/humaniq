@@ -133,10 +133,10 @@ final class NlOffboardingChecks implements CheckProvider, ProvidesTables {
 	 */
 	private static function ruleNlOffboardingTransitievergoeding(): array {
 		return [
-			'derive' => static fn (array $o): array => [
-				'reason' => (string)($o['reason'] ?? ''),
-				'status' => (string)($o['status'] ?? ''),
-				'bedragRecorded' => (is_numeric($o['transitievergoedingBedrag'] ?? null) === true && (float)$o['transitievergoedingBedrag'] >= 0.0),
+			'derive' => static fn (array $object): array => [
+				'reason' => (string)($object['reason'] ?? ''),
+				'status' => (string)($object['status'] ?? ''),
+				'bedragRecorded' => (is_numeric($object['transitievergoedingBedrag'] ?? null) === true && (float)$object['transitievergoedingBedrag'] >= 0.0),
 			],
 			'table' => self::satisfiedTable(
 				[['name' => 'reason', 'type' => 'string'], ['name' => 'status', 'type' => 'string'], ['name' => 'bedragRecorded', 'type' => 'boolean']],
@@ -154,10 +154,10 @@ final class NlOffboardingChecks implements CheckProvider, ProvidesTables {
 	 */
 	private static function ruleNlOffboardingVerlofsaldoUitbetaling(): array {
 		return [
-			'derive' => static fn (array $o, array $c): array => [
-				'afgerond' => ((string)($o['status'] ?? '') === 'afgerond'),
-				'uitbetaald' => (($o['verlofsaldoUitbetaald'] ?? false) === true),
-				'openBalanceHours' => self::openBalanceHours($o, $c),
+			'derive' => static fn (array $object, array $c): array => [
+				'afgerond' => ((string)($object['status'] ?? '') === 'afgerond'),
+				'uitbetaald' => (($object['verlofsaldoUitbetaald'] ?? false) === true),
+				'openBalanceHours' => self::openBalanceHours($object, $c),
 			],
 			'table' => self::satisfiedTable(
 				[['name' => 'afgerond', 'type' => 'boolean'], ['name' => 'uitbetaald', 'type' => 'boolean'], ['name' => 'openBalanceHours', 'type' => 'number']],
@@ -175,9 +175,9 @@ final class NlOffboardingChecks implements CheckProvider, ProvidesTables {
 	 */
 	private static function ruleNlOffboardingGetuigschrift(): array {
 		return [
-			'derive' => static fn (array $o): array => [
-				'afgerond' => ((string)($o['status'] ?? '') === 'afgerond'),
-				'getuigschriftVerstrekt' => (($o['getuigschriftVerstrekt'] ?? false) === true),
+			'derive' => static fn (array $object): array => [
+				'afgerond' => ((string)($object['status'] ?? '') === 'afgerond'),
+				'getuigschriftVerstrekt' => (($object['getuigschriftVerstrekt'] ?? false) === true),
 			],
 			'table' => self::satisfiedTable(
 				[['name' => 'afgerond', 'type' => 'boolean'], ['name' => 'getuigschriftVerstrekt', 'type' => 'boolean']],
@@ -195,7 +195,7 @@ final class NlOffboardingChecks implements CheckProvider, ProvidesTables {
 	 */
 	private static function ruleNlOffboardingEinddatumConsistentie(): array {
 		return [
-			'derive' => static fn (array $o, array $c): array => self::einddatumInputs($o, $c),
+			'derive' => static fn (array $object, array $c): array => self::einddatumInputs($object, $c),
 			'table' => self::satisfiedTable(
 				[['name' => 'afgerond', 'type' => 'boolean'], ['name' => 'employeeResolves', 'type' => 'boolean'], ['name' => 'endDateMatches', 'type' => 'boolean']],
 				[
@@ -223,22 +223,22 @@ final class NlOffboardingChecks implements CheckProvider, ProvidesTables {
 	 * eindafrekening_gereed, and `transitievergoedingBedrag` is not a number
 	 * greater than or equal to zero.
 	 *
-	 * @param array<string, mixed> $o The Offboarding case.
+	 * @param array<string, mixed> $object The Offboarding case.
 	 *
 	 * @return bool
 	 */
-	private static function transitievergoedingSatisfied(array $o): bool {
-		$reason = (string)($o['reason'] ?? '');
+	private static function transitievergoedingSatisfied(array $object): bool {
+		$reason = (string)($object['reason'] ?? '');
 		if (in_array($reason, self::DISMISSAL_INITIATED_REASONS, true) === false) {
 			return true;
 		}
 
-		$status = (string)($o['status'] ?? '');
+		$status = (string)($object['status'] ?? '');
 		if (in_array($status, self::EINDAFREKENING_READY_OR_LATER, true) === false) {
 			return true;
 		}
 
-		$bedrag = $o['transitievergoedingBedrag'] ?? null;
+		$bedrag = $object['transitievergoedingBedrag'] ?? null;
 
 		return is_numeric($bedrag) === true && (float)$bedrag >= 0.0;
 	}//end transitievergoedingSatisfied()
@@ -251,21 +251,21 @@ final class NlOffboardingChecks implements CheckProvider, ProvidesTables {
 	 * resolves for the employee the check is skipped (not fail-closed —
 	 * balance rows are optional MVP data, design.md D3).
 	 *
-	 * @param array<string, mixed> $o The Offboarding case.
+	 * @param array<string, mixed> $object The Offboarding case.
 	 * @param array<string, mixed> $c Evaluation context (carries `related`).
 	 *
 	 * @return bool
 	 */
-	private static function verlofsaldoSatisfied(array $o, array $c): bool {
-		if ((string)($o['status'] ?? '') !== 'afgerond') {
+	private static function verlofsaldoSatisfied(array $object, array $c): bool {
+		if ((string)($object['status'] ?? '') !== 'afgerond') {
 			return true;
 		}
 
-		if (($o['verlofsaldoUitbetaald'] ?? false) === true) {
+		if (($object['verlofsaldoUitbetaald'] ?? false) === true) {
 			return true;
 		}
 
-		$employeeId = (string)($o['employeeId'] ?? '');
+		$employeeId = (string)($object['employeeId'] ?? '');
 		$rows = self::relatedLeaveBalancesByEmployeeId($c)[$employeeId] ?? null;
 		if (is_array($rows) === false || $rows === []) {
 			return true;
@@ -299,16 +299,16 @@ final class NlOffboardingChecks implements CheckProvider, ProvidesTables {
 	 * true. Advisory (recommended severity) — the MVP has no "requested"
 	 * field, so this flags every completed case without one.
 	 *
-	 * @param array<string, mixed> $o The Offboarding case.
+	 * @param array<string, mixed> $object The Offboarding case.
 	 *
 	 * @return bool
 	 */
-	private static function hasGetuigschriftSatisfied(array $o): bool {
-		if ((string)($o['status'] ?? '') !== 'afgerond') {
+	private static function hasGetuigschriftSatisfied(array $object): bool {
+		if ((string)($object['status'] ?? '') !== 'afgerond') {
 			return true;
 		}
 
-		return ($o['getuigschriftVerstrekt'] ?? false) === true;
+		return ($object['getuigschriftVerstrekt'] ?? false) === true;
 	}//end hasGetuigschriftSatisfied()
 
 	/**
@@ -316,24 +316,24 @@ final class NlOffboardingChecks implements CheckProvider, ProvidesTables {
 	 * does not equal `lastWorkingDay` (a missing/empty `endDate` counts as a
 	 * mismatch). Fail-closed when `employeeId` does not resolve at afgerond.
 	 *
-	 * @param array<string, mixed> $o The Offboarding case.
+	 * @param array<string, mixed> $object The Offboarding case.
 	 * @param array<string, mixed> $c Evaluation context (carries `related`).
 	 *
 	 * @return bool
 	 */
-	private static function einddatumSatisfied(array $o, array $c): bool {
-		if ((string)($o['status'] ?? '') !== 'afgerond') {
+	private static function einddatumSatisfied(array $object, array $c): bool {
+		if ((string)($object['status'] ?? '') !== 'afgerond') {
 			return true;
 		}
 
-		$employeeId = (string)($o['employeeId'] ?? '');
+		$employeeId = (string)($object['employeeId'] ?? '');
 		$employee = self::relatedEmployeesById($c)[$employeeId] ?? null;
 		if (is_array($employee) === false) {
 			return false;
 		}
 
 		$endDate = trim((string)($employee['endDate'] ?? ''));
-		$lastWorkingDay = trim((string)($o['lastWorkingDay'] ?? ''));
+		$lastWorkingDay = trim((string)($object['lastWorkingDay'] ?? ''));
 
 		return $endDate !== '' && $endDate === $lastWorkingDay;
 	}//end einddatumSatisfied()
@@ -369,15 +369,15 @@ final class NlOffboardingChecks implements CheckProvider, ProvidesTables {
 	 * entitled plus bovenwettelijk hours minus used, never below zero. Zero
 	 * when no rows resolve.
 	 *
-	 * @param array<string, mixed> $o The Offboarding.
+	 * @param array<string, mixed> $object The Offboarding.
 	 * @param array<string, mixed> $c Evaluation context; reads the LeaveBalance index.
 	 *
 	 * @return float
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function openBalanceHours(array $o, array $c): float {
-		$rows = (self::relatedLeaveBalancesByEmployeeId($c)[(string)($o['employeeId'] ?? '')] ?? null);
+	private static function openBalanceHours(array $object, array $c): float {
+		$rows = (self::relatedLeaveBalancesByEmployeeId($c)[(string)($object['employeeId'] ?? '')] ?? null);
 		if (is_array($rows) === false) {
 			return 0.0;
 		}
@@ -395,21 +395,21 @@ final class NlOffboardingChecks implements CheckProvider, ProvidesTables {
 	 * The end-date table's inputs: whether the offboarding is closed, its
 	 * employee resolves, and the employee's end date is the last working day.
 	 *
-	 * @param array<string, mixed> $o The Offboarding.
+	 * @param array<string, mixed> $object The Offboarding.
 	 * @param array<string, mixed> $c Evaluation context; reads the Employee index.
 	 *
 	 * @return array{afgerond: bool, employeeResolves: bool, endDateMatches: bool}
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function einddatumInputs(array $o, array $c): array {
-		$employee = (self::relatedEmployeesById($c)[(string)($o['employeeId'] ?? '')] ?? null);
+	private static function einddatumInputs(array $object, array $c): array {
+		$employee = (self::relatedEmployeesById($c)[(string)($object['employeeId'] ?? '')] ?? null);
 		$endDate = (is_array($employee) === true) ? trim((string)($employee['endDate'] ?? '')) : '';
 
 		return [
-			'afgerond' => ((string)($o['status'] ?? '') === 'afgerond'),
+			'afgerond' => ((string)($object['status'] ?? '') === 'afgerond'),
 			'employeeResolves' => is_array($employee),
-			'endDateMatches' => ($endDate !== '' && $endDate === trim((string)($o['lastWorkingDay'] ?? ''))),
+			'endDateMatches' => ($endDate !== '' && $endDate === trim((string)($object['lastWorkingDay'] ?? ''))),
 		];
 
 	}//end einddatumInputs()
@@ -429,13 +429,13 @@ final class NlOffboardingChecks implements CheckProvider, ProvidesTables {
 			'Offboarding' => [
 				// BW art. 7:673 — transitievergoeding presence for
 				// dismissal-initiated departures at/past eindafrekening_gereed.
-				'nl-offboarding-transitievergoeding' => static fn (array $o): bool => self::transitievergoedingSatisfied($o),
+				'nl-offboarding-transitievergoeding' => static fn (array $object): bool => self::transitievergoedingSatisfied($object),
 				// BW art. 7:641 — open leave balance paid out at afgerond.
-				'nl-offboarding-verlofsaldo-uitbetaling' => static fn (array $o, array $c): bool => self::verlofsaldoSatisfied($o, $c),
+				'nl-offboarding-verlofsaldo-uitbetaling' => static fn (array $object, array $c): bool => self::verlofsaldoSatisfied($object, $c),
 				// BW art. 7:656 — getuigschrift provided on request (advisory).
-				'nl-offboarding-getuigschrift' => static fn (array $o): bool => self::hasGetuigschriftSatisfied($o),
+				'nl-offboarding-getuigschrift' => static fn (array $object): bool => self::hasGetuigschriftSatisfied($object),
 				// BW art. 7:667 — Employee.endDate matches lastWorkingDay at afgerond.
-				'nl-offboarding-einddatum-consistentie' => static fn (array $o, array $c): bool => self::einddatumSatisfied($o, $c),
+				'nl-offboarding-einddatum-consistentie' => static fn (array $object, array $c): bool => self::einddatumSatisfied($object, $c),
 			],
 		];
 
