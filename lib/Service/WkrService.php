@@ -292,7 +292,7 @@ class WkrService implements WkrServiceInterface {
 				continue;
 			}
 
-			$aggregate->at($administrationId, $year)
+			$aggregate->selectBucket($administrationId, $year)
 				->add('loonsom', (float)($payslip['grossPay'] ?? 0))
 				->add('payslipWkrUsed', (float)($payslip['wkrUsed'] ?? 0));
 		}
@@ -317,7 +317,7 @@ class WkrService implements WkrServiceInterface {
 				continue;
 			}
 
-			$aggregate->at($administrationId, $year)->add('loonsom', (float)($balance['grossWage'] ?? 0));
+			$aggregate->selectBucket($administrationId, $year)->add('loonsom', (float)($balance['grossWage'] ?? 0));
 		}
 	}//end addOpeningBalances()
 
@@ -339,7 +339,7 @@ class WkrService implements WkrServiceInterface {
 				continue;
 			}
 
-			$aggregate->at($administrationId, $year)->addDeclared($category, (float)($declaration['amount'] ?? 0));
+			$aggregate->selectBucket($administrationId, $year)->addDeclared($category, (float)($declaration['amount'] ?? 0));
 		}
 	}//end addDeclarations()
 
