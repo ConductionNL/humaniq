@@ -35,6 +35,7 @@ use PHPUnit\Framework\TestCase;
  * The line-building steps of PayrollGlLineBuilding.
  *
  * @covers \OCA\Humaniq\Service\PayrollGlLineBuilding
+ * @uses   \OCA\Humaniq\Service\PayrollJournalTotals
  */
 class PayrollGlLineBuildingTest extends TestCase {
 
