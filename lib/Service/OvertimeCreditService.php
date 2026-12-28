@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\OvertimeCreditServiceInterface;
+use Override;
 
 /**
  * The time-off credit of an approved run.
@@ -63,7 +64,7 @@ class OvertimeCreditService implements OvertimeCreditServiceInterface {
 	 *
 	 * @spec openspec/specs/time-hours-and-overtime-to-payroll/spec.md#REQ-HTP-003
 	 */
-	#[\Override]
+	#[Override]
 	public function creditForRun(string $runId): int {
 		$credited = 0;
 		foreach ($this->gateway->findFiltered('Timesheet', ['payrollRunId' => $runId]) as $timesheet) {

@@ -61,7 +61,7 @@ class PackBoundaryTest extends TestCase {
 	private const FORBIDDEN_CLASSES = ['ITimeFactory', 'IClientService', 'IClient', 'ClockInterface'];
 
 	/**
-	 * Imports the interpreter may have: its own namespace, the injected pack data and core value types.
+	 * Imports the interpreter may have: its own namespace, the injected pack data, core value types and the `Override` attribute.
 	 *
 	 * @var string[]
 	 */
@@ -73,6 +73,7 @@ class PackBoundaryTest extends TestCase {
 		'OCA\\Humaniq\\Payroll\\StepHandlerRegistry',
 		'DateTimeImmutable',
 		'InvalidArgumentException',
+		'Override',
 		'RuntimeException',
 		'Throwable',
 	];

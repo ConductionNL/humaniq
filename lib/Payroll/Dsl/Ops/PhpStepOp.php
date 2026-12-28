@@ -39,6 +39,7 @@ use OCA\Humaniq\Payroll\Dsl\DslException;
 use OCA\Humaniq\Payroll\Dsl\RefResolver;
 use OCA\Humaniq\Payroll\Dsl\StepContext;
 use OCA\Humaniq\Payroll\StepHandlerRegistry;
+use Override;
 
 /**
  * Invoke an allow-listed national-exotica handler by name.
@@ -62,7 +63,7 @@ final class PhpStepOp extends AbstractOp {
 	 *
 	 * @return string
 	 */
-	#[\Override]
+	#[Override]
 	public function name(): string {
 		return 'phpStep';
 	}//end name()
@@ -78,7 +79,7 @@ final class PhpStepOp extends AbstractOp {
 	 * @throws DslException When no handler name is declared, or the name is
 	 *                      not on the allow-list.
 	 */
-	#[\Override]
+	#[Override]
 	public function evaluate(array $spec, StepContext $ctx): mixed {
 		$handler = ($spec['handler'] ?? null);
 		if (is_string($handler) === false || trim($handler) === '') {

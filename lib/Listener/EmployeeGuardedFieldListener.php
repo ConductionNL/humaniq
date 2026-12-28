@@ -36,6 +36,7 @@ use OCA\Humaniq\Service\InternalWriteMarker;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -83,7 +84,7 @@ class EmployeeGuardedFieldListener implements IEventListener {
 	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-002
 	 * @spec openspec/specs/humaniq-roles-and-field-access/spec.md#REQ-RFA-002
 	 */
-	#[\Override]
+	#[Override]
 	public function handle(Event $event): void {
 		if ($this->isGuardedUpdate($event) === false) {
 			return;

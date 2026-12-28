@@ -31,6 +31,7 @@ use DateTimeInterface;
 use OCA\Humaniq\Payroll\Dsl\DslException;
 use OCA\Humaniq\Payroll\TaxTables;
 use OCA\Humaniq\Payroll\TaxTableSourceInterface;
+use Override;
 use Throwable;
 
 /**
@@ -136,7 +137,7 @@ class TaxTableSetService implements TaxTableSourceInterface {
 	 *
 	 * @spec openspec/specs/payroll-pack-and-table-updates/spec.md#REQ-PKU-001
 	 */
-	#[\Override]
+	#[Override]
 	public function activeTables(string $id): ?array {
 		foreach ($this->gateway->findFiltered(self::SCHEMA, ['tablesId' => $id, 'active' => true]) as $row) {
 			$document = json_decode((string)($row['document'] ?? ''), true);

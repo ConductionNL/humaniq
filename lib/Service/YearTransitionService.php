@@ -32,6 +32,7 @@ use OCA\Humaniq\Payroll\JurisdictionPack;
 use OCA\Humaniq\Payroll\PackRepository;
 use OCA\Humaniq\Payroll\PackValidator;
 use OCA\Humaniq\Payroll\TaxTables;
+use Override;
 use Throwable;
 
 /**
@@ -63,7 +64,7 @@ class YearTransitionService implements YearTransitionServiceInterface {
 	 * @spec openspec/specs/payroll-pack-and-table-updates/spec.md#REQ-PKU-002
 	 * @SuppressWarnings(PHPMD.StaticAccess) TaxTables is a pure value-object factory with static load/fromDocument/isBundled, the precedent PayrollRunService and NlPayrollChecks already use.
 	 */
-	#[\Override]
+	#[Override]
 	public function resolution(string $jurisdiction, int $year): array {
 		$jurisdiction = strtoupper(trim($jurisdiction));
 		$answer = ['jurisdiction' => $jurisdiction, 'year' => $year, 'resolves' => false];

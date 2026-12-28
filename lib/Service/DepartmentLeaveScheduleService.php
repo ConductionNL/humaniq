@@ -46,6 +46,7 @@ namespace OCA\Humaniq\Service;
 
 use DateTimeImmutable;
 use OCA\Humaniq\Kernel\Contracts\DepartmentLeaveScheduleServiceInterface;
+use Override;
 
 /**
  * Composes one org unit's leave schedule from the requests themselves.
@@ -77,7 +78,7 @@ class DepartmentLeaveScheduleService implements DepartmentLeaveScheduleServiceIn
 	 *
 	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S01
 	 */
-	#[\Override]
+	#[Override]
 	public function compose(
 		array $requests,
 		array $memberEmployeeIds,

@@ -48,6 +48,7 @@ namespace OCA\Humaniq\Service;
 
 use DateTimeImmutable;
 use OCA\Humaniq\Kernel\Contracts\AvailabilityServiceInterface;
+use Override;
 
 /**
  * Answers free hours per employee over a window.
@@ -91,7 +92,7 @@ class AvailabilityService implements AvailabilityServiceInterface {
 	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-002
 	 */
-	#[\Override]
+	#[Override]
 	public function availability(
 		array $employeeIds,
 		DateTimeImmutable $from,

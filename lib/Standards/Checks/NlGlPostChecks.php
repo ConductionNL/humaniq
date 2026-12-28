@@ -48,6 +48,8 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Standards\Checks;
 
+use Override;
+
 /**
  * Payroll-to-GL posting idempotency executable check.
  *
@@ -74,7 +76,7 @@ final class NlGlPostChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	#[\Override]
+	#[Override]
 	public static function checks(): array {
 		return [];
 
@@ -93,7 +95,7 @@ final class NlGlPostChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-007
 	 */
-	#[\Override]
+	#[Override]
 	public static function tables(): array {
 		return [
 			'PayrollGLPost' => [
@@ -110,12 +112,12 @@ final class NlGlPostChecks implements CheckProvider, ProvidesTables {
 	 */
 	private static function nlGlpostIdempotentPerRunRule(): array {
 		return [
-			'derive' => static fn (array $o, array $context): array => [
-				'status' => (string)($o['status'] ?? ''),
-				'activeCount' => (int)($context['glpost']['activeCountByRun'][(string)($o['payrollRunId'] ?? '')] ?? 0),
-				'journalEntryRecorded' => self::present($o, 'journalEntryId'),
-				'postedAtRecorded' => self::present($o, 'postedAt'),
-				'linesBalance' => self::linesBalance($o['lines'] ?? []),
+			'derive' => static fn (array $object, array $context): array => [
+				'status' => (string)($object['status'] ?? ''),
+				'activeCount' => (int)($context['glpost']['activeCountByRun'][(string)($object['payrollRunId'] ?? '')] ?? 0),
+				'journalEntryRecorded' => self::present($object, 'journalEntryId'),
+				'postedAtRecorded' => self::present($object, 'postedAt'),
+				'linesBalance' => self::linesBalance($object['lines'] ?? []),
 			],
 			'table' => self::satisfiedTable(
 				[
@@ -143,7 +145,7 @@ final class NlGlPostChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-007
 	 */
-	#[\Override]
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()
@@ -151,41 +153,41 @@ final class NlGlPostChecks implements CheckProvider, ProvidesTables {
 	/**
 	 * The `nl-glpost-idempotent-per-run` predicate (spec.md REQ-PGP-007).
 	 *
-	 * @param array<string, mixed> $o The PayrollGLPost object.
+	 * @param array<string, mixed> $object The PayrollGLPost object.
 	 * @param array<string, mixed> $context Evaluation context; reads `glpost.activeCountByRun`.
 	 *
 	 * @return bool
 	 */
-	private static function isCompliant(array $o, array $context): bool {
-		$status = (string)($o['status'] ?? '');
+	private static function isCompliant(array $object, array $context): bool {
+		$status = (string)($object['status'] ?? '');
 		if (in_array($status, self::ACTIVE_STATUSES, true) === false) {
 			// failed / skipped-no-shillinq attempts are superseded, never a violation.
 			return true;
 		}
 
-		$runId = (string)($o['payrollRunId'] ?? '');
+		$runId = (string)($object['payrollRunId'] ?? '');
 		$activeCount = (int)($context['glpost']['activeCountByRun'][$runId] ?? 0);
 		if ($activeCount > 1) {
 			return false;
 		}
 
-		return $status !== 'posted' || self::postedRecordComplete(o: $o);
+		return $status !== 'posted' || self::postedRecordComplete(object: $object);
 	}//end isCompliant()
 
 	/**
 	 * Whether a posted record carries its journal entry, its posting time and
 	 * balanced lines.
 	 *
-	 * @param array<string, mixed> $o The PayrollGLPost object.
+	 * @param array<string, mixed> $object The PayrollGLPost object.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-007
 	 */
-	private static function postedRecordComplete(array $o): bool {
-		return self::present($o, 'journalEntryId') === true
-			&& self::present($o, 'postedAt') === true
-			&& self::linesBalance($o['lines'] ?? []) === true;
+	private static function postedRecordComplete(array $object): bool {
+		return self::present($object, 'journalEntryId') === true
+			&& self::present($object, 'postedAt') === true
+			&& self::linesBalance($object['lines'] ?? []) === true;
 	}//end postedRecordComplete()
 
 	/**
@@ -242,13 +244,13 @@ final class NlGlPostChecks implements CheckProvider, ProvidesTables {
 	/**
 	 * True when an object field holds a non-empty value.
 	 *
-	 * @param array<string, mixed> $o Object.
+	 * @param array<string, mixed> $object Object.
 	 * @param string $key Field.
 	 *
 	 * @return bool
 	 */
-	private static function present(array $o, string $key): bool {
-		return isset($o[$key]) === true && trim((string)$o[$key]) !== '';
+	private static function present(array $object, string $key): bool {
+		return isset($object[$key]) === true && trim((string)$object[$key]) !== '';
 	}//end present()
 
 	/**
@@ -264,7 +266,7 @@ final class NlGlPostChecks implements CheckProvider, ProvidesTables {
 	public static function legacyChecks(): array {
 		return [
 			'PayrollGLPost' => [
-				'nl-glpost-idempotent-per-run' => static fn (array $o, array $context): bool => self::isCompliant($o, $context),
+				'nl-glpost-idempotent-per-run' => static fn (array $object, array $context): bool => self::isCompliant($object, $context),
 			],
 		];
 

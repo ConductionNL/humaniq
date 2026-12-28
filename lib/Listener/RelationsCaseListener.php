@@ -37,6 +37,7 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -86,7 +87,7 @@ class RelationsCaseListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/employee-relations-cases/spec.md#REQ-ERC-002
 	 */
-	#[\Override]
+	#[Override]
 	public function handle(Event $event): void {
 		if ($this->marker->isInternal() === true
 			|| (($event instanceof ObjectCreatingEvent) === false && ($event instanceof ObjectUpdatingEvent) === false)

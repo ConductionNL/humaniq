@@ -30,6 +30,7 @@ namespace OCA\Humaniq\BackgroundJob;
 use OCA\Humaniq\Kernel\Contracts\HrDocumentServiceInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\QueuedJob;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -63,7 +64,7 @@ class JaaropgaafYearJob extends QueuedJob {
 	 *
 	 * @spec openspec/specs/payroll-annual-statement-action/spec.md#REQ-JAO-002
 	 */
-	#[\Override]
+	#[Override]
 	protected function run($argument): void {
 		$this->runForYear($argument);
 	}//end run()
