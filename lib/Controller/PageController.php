@@ -40,6 +40,7 @@ namespace OCA\Humaniq\Controller;
 
 use OCA\Humaniq\AppInfo\Application;
 use OCA\Humaniq\Service\AdministrationService;
+use OCA\Humaniq\Support\FeatureToggleState;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -165,8 +166,34 @@ class PageController extends Controller {
 			}
 		}
 
+		$this->provideFeatureToggles();
+
 		return new TemplateResponse(Application::APP_ID, 'index');
 	}//end index()
+
+	/**
+	 * Hand the effective feature toggles to the frontend as initial state `features`.
+	 *
+	 * Without a map the frontend uses each toggle's declared default, so a
+	 * failure here hides a default-off module and never breaks the page.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/feature-toggle-surface/specs/feature-toggle-surface/spec.md
+	 */
+	private function provideFeatureToggles(): void {
+		try {
+			$features = $this->container->get(FeatureToggleState::class)->current();
+			if ($features !== null) {
+				$this->initialState->provideInitialState('features', $features);
+			}
+		} catch (\Throwable $e) {
+			$this->logger->debug(
+				'humaniq: feature toggles not provided; the page uses the declared defaults.',
+				['exceptionClass' => $e::class]
+			);
+		}
+	}//end provideFeatureToggles()
 
 	/**
 	 * Serve the SPA for deep links (Vue history mode). Delegates to index().
