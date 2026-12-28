@@ -40,6 +40,7 @@ namespace OCA\Humaniq\Tests\Unit\Controller;
 
 use OCA\Humaniq\Controller\PageController;
 use OCA\Humaniq\Service\AdministrationService;
+use OCA\Humaniq\Support\FeatureToggleState;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\AppFramework\Services\IInitialState;
@@ -327,9 +328,11 @@ class PageControllerTest extends TestCase {
 		$userSession = $this->createMock(IUserSession::class);
 		$userSession->method('getUser')->willReturn($user);
 
+		$toggles = $this->createMock(FeatureToggleState::class);
+		$toggles->method('current')->willReturn(null);
 		$container = $this->createMock(ContainerInterface::class);
-		$container->expects($this->once())->method('get')->with(AdministrationService::class)
-			->willThrowException(new \RuntimeException('OpenRegister missing'));
+		$container->expects($this->exactly(2))->method('get')
+			->willReturnCallback(static fn (string $id): object => $id === AdministrationService::class ? throw new \RuntimeException('OpenRegister missing') : $toggles);
 
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('debug')->with(
@@ -345,6 +348,57 @@ class PageControllerTest extends TestCase {
 		$this->assertSame('index', $response->getTemplateName());
 
 	}//end testIndexRendersUnscopedWhenAdministrationServiceIsUnavailable()
+
+	/**
+	 * The page hands the effective feature toggles to the frontend.
+	 *
+	 * @return void
+	 */
+	public function testIndexProvidesTheFeatureToggles(): void {
+		$recorded     = [];
+		$initialState = $this->createMock(IInitialState::class);
+		$initialState->method('provideInitialState')->willReturnCallback(
+			static function (string $key, mixed $value) use (&$recorded): void {
+				$recorded[$key] = $value;
+			}
+		);
+		$toggles = $this->createMock(FeatureToggleState::class);
+		$toggles->method('current')->willReturn(['wbso' => true]);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			static fn (string $id): object => $id === FeatureToggleState::class ? $toggles : throw new \RuntimeException('no administration')
+		);
+		$userSession = $this->createMock(IUserSession::class);
+		$userSession->method('getUser')->willReturn(null);
+
+		$controller = new PageController($this->createMock(IRequest::class), $userSession, $initialState, $container, $this->createMock(LoggerInterface::class));
+		$controller->index();
+
+		$this->assertSame(['features' => ['wbso' => true]], $recorded);
+	}//end testIndexProvidesTheFeatureToggles()
+
+	/**
+	 * Without an answer from OpenRegister the page provides no toggle map and still opens.
+	 *
+	 * @return void
+	 */
+	public function testIndexOpensWithoutTogglesWhenTheyCannotBeRead(): void {
+		$initialState = $this->createMock(IInitialState::class);
+		$initialState->expects($this->never())->method('provideInitialState');
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willThrowException(new \RuntimeException('no OpenRegister'));
+		$userSession = $this->createMock(IUserSession::class);
+		$userSession->method('getUser')->willReturn(null);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('debug')->with(
+			'humaniq: feature toggles not provided; the page uses the declared defaults.',
+			['exceptionClass' => \RuntimeException::class]
+		);
+
+		$controller = new PageController($this->createMock(IRequest::class), $userSession, $initialState, $container, $logger);
+
+		$this->assertSame('index', $controller->index()->getTemplateName());
+	}//end testIndexOpensWithoutTogglesWhenTheyCannotBeRead()
 
 	/**
 	 * The manifest endpoint refuses an anonymous caller with a 401.
