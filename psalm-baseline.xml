@@ -49,20 +49,4 @@
       <code><![CDATA[$existing]]></code>
     </InvalidArgument>
   </file>
-  <file src="lib/Service/SurveyResults.php">
-    <InvalidReturnStatement>
-      <code><![CDATA[$distribution]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[array<string, int>]]></code>
-    </InvalidReturnType>
-  </file>
-  <file src="lib/Service/TransitionPaymentCalculator.php">
-    <InvalidReturnStatement>
-      <code><![CDATA[$chain]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[array<int, array{start: DateTimeImmutable, end: DateTimeImmutable}>]]></code>
-    </InvalidReturnType>
-  </file>
 </files>
