@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Command;
 
 use OCA\Humaniq\Kernel\Contracts\OfferEsignServiceInterface;
+use Override;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -68,7 +69,7 @@ class OfferSyncSignatureCommand extends Command {
 	 *
 	 * @return void
 	 */
-	#[\Override]
+	#[Override]
 	protected function configure(): void {
 		$this->setName('humaniq:offer:sync-signature')
 			->setDescription(
@@ -87,7 +88,7 @@ class OfferSyncSignatureCommand extends Command {
 	 *
 	 * @spec openspec/specs/offer-esign/spec.md#REQ-OFFR-006
 	 */
-	#[\Override]
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$results = $this->service->syncSignatureStatus($this->trimmedOption($input, 'application'));
 

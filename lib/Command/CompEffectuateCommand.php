@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Command;
 
 use OCA\Humaniq\Kernel\Contracts\CompAdjustmentServiceInterface;
+use Override;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -60,7 +61,7 @@ class CompEffectuateCommand extends Command {
 	 *
 	 * @return void
 	 */
-	#[\Override]
+	#[Override]
 	protected function configure(): void {
 		$this->setName('humaniq:comp:effectuate')
 			->setDescription('Effectuate every approved, due CompAdjustment in one compensation review cycle.')
@@ -78,7 +79,7 @@ class CompEffectuateCommand extends Command {
 	 *
 	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-006
 	 */
-	#[\Override]
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$cycleOption = $input->getOption('cycle');
 		$cycle = is_string($cycleOption) === true ? trim($cycleOption) : '';

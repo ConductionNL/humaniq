@@ -53,6 +53,8 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Standards\Checks;
 
+use Override;
+
 /**
  * Fund- and tenant-scoped ABP mandatory-affiliation completeness check.
  *
@@ -79,7 +81,7 @@ final class NlAbpChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	#[\Override]
+	#[Override]
 	public static function checks(): array {
 		return [];
 
@@ -98,7 +100,7 @@ final class NlAbpChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 * @spec openspec/changes/abp-aansluiting/specs/abp-aansluiting/spec.md#REQ-ABP-003
 	 */
-	#[\Override]
+	#[Override]
 	public static function tables(): array {
 		return [
 			'PayrollRun' => [
@@ -136,7 +138,7 @@ final class NlAbpChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/changes/abp-aansluiting/specs/abp-aansluiting/spec.md#REQ-ABP-003
 	 */
-	#[\Override]
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

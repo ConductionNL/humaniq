@@ -47,6 +47,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Standards\Checks;
 
 use OCA\Humaniq\Payroll\TaxTables;
+use Override;
 
 /**
  * The gebruikelijkloon-norm self-check: a DGA's annualised salary vs the
@@ -67,7 +68,7 @@ final class NlDgaChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	#[\Override]
+	#[Override]
 	public static function checks(): array {
 		return [];
 
@@ -86,7 +87,7 @@ final class NlDgaChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 * @spec openspec/specs/dga-payroll-mode/spec.md#REQ-DGA-004
 	 */
-	#[\Override]
+	#[Override]
 	public static function tables(): array {
 		return [
 			'Employee' => [
@@ -109,7 +110,7 @@ final class NlDgaChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/dga-payroll-mode/spec.md#REQ-DGA-004
 	 */
-	#[\Override]
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

@@ -30,6 +30,7 @@ namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\AppInfo\Application;
 use OCA\Humaniq\Kernel\Contracts\RegisterImporterInterface;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -71,7 +72,7 @@ final class RegisterImporter implements RegisterImporterInterface {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function loadConfiguration(): array {
 		return $this->runLoadConfiguration(force: false);
 	}//end loadConfiguration()

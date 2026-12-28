@@ -287,7 +287,7 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 * @spec openspec/changes/archive/2026-07-13-hrmq-docudesk-documents/specs/hrmq-docudesk-documents/spec.md#REQ-HDD-007
 	 * @spec openspec/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-003
 	 */
-	#[\Override]
+	#[Override]
 	public function generateBacklog(
 		string|null $documentType = null,
 		string|null $employeeId = null,
@@ -489,7 +489,7 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 * @spec openspec/changes/archive/2026-07-13-hrmq-docudesk-documents/specs/hrmq-docudesk-documents/spec.md#REQ-HDD-005
 	 * @spec openspec/changes/archive/2026-07-13-hrmq-docudesk-documents/specs/hrmq-docudesk-documents/spec.md#REQ-HDD-006
 	 */
-	#[\Override]
+	#[Override]
 	public function generate(string $employeeId, ?string $contractId, string $documentType, ?string $userId = null): array {
 		return $this->generateInternal(new HrDocumentRequest(subject: new HrDocumentSubject(employeeId: $employeeId, contractId: $contractId), documentType: $documentType, userId: $userId));
 	}//end generate()
@@ -508,7 +508,7 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 *
 	 * @spec openspec/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-002
 	 */
-	#[\Override]
+	#[Override]
 	public function generateLoonstrook(string $payslipId, ?string $userId = null): array {
 		$payslipId = trim($payslipId);
 		if ($payslipId === '') {
@@ -541,7 +541,7 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 *
 	 * @spec openspec/specs/payroll-annual-statement-action/spec.md#REQ-JAO-002
 	 */
-	#[\Override]
+	#[Override]
 	public function jaaropgaafEmployeeIds(int $year): array {
 		$employeeIds = [];
 		foreach ($this->loadAll(self::PAYSLIP_SCHEMA) as $payslip) {
@@ -572,7 +572,7 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 *
 	 * @spec openspec/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-003
 	 */
-	#[\Override]
+	#[Override]
 	public function generateJaaropgaaf(string $employeeId, int $year, ?string $userId = null): array {
 		$employeeId = trim($employeeId);
 		if ($employeeId === '') {

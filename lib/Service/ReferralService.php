@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\ReferralServiceInterface;
+use Override;
 
 /**
  * Referral checks, stamps, the application and the status mirror.
@@ -57,7 +58,7 @@ class ReferralService implements ReferralServiceInterface {
 	 *
 	 * @spec openspec/specs/candidate-assessment/spec.md#REQ-CAS-003
 	 */
-	#[\Override]
+	#[Override]
 	public function refusal(array $referral): ?string {
 		if (($referral['candidateConsented'] ?? false) !== true) {
 			return 'The candidate has to agree before you refer them. Tick that they agreed.';
@@ -81,7 +82,7 @@ class ReferralService implements ReferralServiceInterface {
 	 *
 	 * @spec openspec/specs/candidate-assessment/spec.md#REQ-CAS-003
 	 */
-	#[\Override]
+	#[Override]
 	public function stamp(array $referral, string $uid): array {
 		return [
 			'referrerUserId' => $uid,
@@ -100,7 +101,7 @@ class ReferralService implements ReferralServiceInterface {
 	 *
 	 * @spec openspec/specs/candidate-assessment/spec.md#REQ-CAS-003
 	 */
-	#[\Override]
+	#[Override]
 	public function createApplication(array $referral, string $referralId): string {
 		// A referral that already names its application (a seeded or imported
 		// one) is not turned into a second application.
@@ -166,7 +167,7 @@ class ReferralService implements ReferralServiceInterface {
 	 *
 	 * @spec openspec/specs/candidate-assessment/spec.md#REQ-CAS-003
 	 */
-	#[\Override]
+	#[Override]
 	public function followStatus(string $applicationId, string $status): void {
 		foreach ($this->gateway->findFiltered('Referral', ['applicationId' => $applicationId]) as $referral) {
 			$referralId = (string)($referral['id'] ?? '');

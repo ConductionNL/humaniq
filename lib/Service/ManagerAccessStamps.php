@@ -34,6 +34,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\ManagerAccessStampsInterface;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -94,7 +95,7 @@ class ManagerAccessStamps implements ManagerAccessStampsInterface {
 	 *
 	 * @spec openspec/changes/manager-record-access/specs/mss-team-scope/spec.md#Requirement:-A-manager-and-their-deputies-SHALL-read-their-team's-records-through-stamped-access-fields-(REQ-MSS-009)
 	 */
-	#[\Override]
+	#[Override]
 	public function stampsFor(array $record, string $schema): array {
 		$this->today = gmdate('Y-m-d');
 		$employeeId = $this->employeeIdOf(record: $record, schema: $schema);
@@ -112,7 +113,7 @@ class ManagerAccessStamps implements ManagerAccessStampsInterface {
 	 *
 	 * @spec openspec/changes/manager-record-access/specs/mss-team-scope/spec.md#Requirement:-A-manager-and-their-deputies-SHALL-read-their-team's-records-through-stamped-access-fields-(REQ-MSS-009)
 	 */
-	#[\Override]
+	#[Override]
 	public function schemaFor(string $schemaId): ?string {
 		$slug = strtolower($this->gateway->resolveSchemaSlug($schemaId));
 		foreach (self::SCHEMAS as $schema) {
@@ -133,7 +134,7 @@ class ManagerAccessStamps implements ManagerAccessStampsInterface {
 	 *
 	 * @spec openspec/changes/manager-record-access/specs/mss-team-scope/spec.md#Requirement:-A-manager-and-their-deputies-SHALL-read-their-team's-records-through-stamped-access-fields-(REQ-MSS-009)
 	 */
-	#[\Override]
+	#[Override]
 	public function refresh(string $today): void {
 		try {
 			$this->run(false, $today);
@@ -152,7 +153,7 @@ class ManagerAccessStamps implements ManagerAccessStampsInterface {
 	 *
 	 * @spec openspec/changes/manager-record-access/specs/mss-team-scope/spec.md#Requirement:-A-manager-and-their-deputies-SHALL-read-their-team's-records-through-stamped-access-fields-(REQ-MSS-009)
 	 */
-	#[\Override]
+	#[Override]
 	public function run(bool $dryRun, string $today): array {
 		$this->dryRun = $dryRun;
 		$this->today = $today;

@@ -28,6 +28,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Command;
 
 use OCA\Humaniq\Kernel\Contracts\RuleAuditServiceInterface;
+use Override;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -55,7 +56,7 @@ class RulesAuditCommand extends Command {
 	 *
 	 * @return void
 	 */
-	#[\Override]
+	#[Override]
 	protected function configure(): void {
 		$this->setName('humaniq:rules:audit')
 			->setDescription(
@@ -77,7 +78,7 @@ class RulesAuditCommand extends Command {
 	 *
 	 * @return int
 	 */
-	#[\Override]
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$report = $this->auditService->audit(['jurisdiction' => (string)$input->getOption('jurisdiction')]);
 
