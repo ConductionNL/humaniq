@@ -34,6 +34,7 @@ use OCA\Humaniq\Tests\Unit\Support\FakeObjectStore;
 use OCA\Humaniq\Tests\Unit\Support\RegisterSchemaValidator;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Services\IAppConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -204,10 +205,9 @@ class WageTaxRemittanceServiceTest extends TestCase {
 	 *
 	 * @param string $period The return's period.
 	 *
-	 * @dataProvider periodsWithoutAMonth
-	 *
 	 * @return void
 	 */
+	#[DataProvider('periodsWithoutAMonth')]
 	public function testAReturnWithoutAPeriodMonthWritesNothing(string $period): void {
 		$this->patchFiling(['period' => $period]);
 
