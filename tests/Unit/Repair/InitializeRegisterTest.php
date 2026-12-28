@@ -28,6 +28,8 @@ use OCA\Humaniq\Service\SettingsService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -35,15 +37,14 @@ use Psr\Log\NullLogger;
 
 /**
  * What the repair step reports for each answer of the register import.
- *
- * @covers \OCA\Humaniq\Repair\InitializeRegister
- * @uses   \OCA\Humaniq\Service\SettingsService
- * @uses   \OCA\Humaniq\Service\RegisterImporter
- * @uses   \OCA\Humaniq\Service\OpenRegisterAppImport
- * @uses   \OCA\Humaniq\Service\InternalWriteMarker
- * @uses   \OCA\Humaniq\Service\RegisterConfigReader
- * @uses   \OCA\Humaniq\Service\OpenRegisterAvailability
  */
+#[CoversClass(\OCA\Humaniq\Repair\InitializeRegister::class)]
+#[UsesClass(\OCA\Humaniq\Service\SettingsService::class)]
+#[UsesClass(\OCA\Humaniq\Service\RegisterImporter::class)]
+#[UsesClass(\OCA\Humaniq\Service\OpenRegisterAppImport::class)]
+#[UsesClass(\OCA\Humaniq\Service\InternalWriteMarker::class)]
+#[UsesClass(\OCA\Humaniq\Service\RegisterConfigReader::class)]
+#[UsesClass(\OCA\Humaniq\Service\OpenRegisterAvailability::class)]
 class InitializeRegisterTest extends TestCase {
 
 	/**

@@ -23,14 +23,14 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Command;
 
 use OCA\Humaniq\Command\ReferenceAuditRun;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Output\BufferedOutput;
 
 /**
  * Every owner id under any identity key is known; nothing else is.
- *
- * @covers \OCA\Humaniq\Command\ReferenceAuditRun
  */
+#[CoversClass(\OCA\Humaniq\Command\ReferenceAuditRun::class)]
 class ReferenceAuditRunTest extends TestCase {
 
 	/**

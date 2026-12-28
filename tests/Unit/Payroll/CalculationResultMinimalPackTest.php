@@ -25,15 +25,16 @@ namespace OCA\Humaniq\Tests\Unit\Payroll;
 
 use OCA\Humaniq\Payroll\CalculationResult;
 use OCA\Humaniq\Payroll\Dsl\PackRunResult;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Optional figures default to zero, and the Zvw mode to the employer's levy.
- *
- * @covers \OCA\Humaniq\Payroll\CalculationResult
- * @uses   \OCA\Humaniq\Payroll\Dsl\PackRunResult
- * @uses   \OCA\Humaniq\Payroll\Dsl\DslException
  */
+#[CoversClass(\OCA\Humaniq\Payroll\CalculationResult::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\PackRunResult::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\DslException::class)]
 class CalculationResultMinimalPackTest extends TestCase {
 
 	/**

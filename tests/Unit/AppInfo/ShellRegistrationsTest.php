@@ -17,13 +17,13 @@ use OCA\Humaniq\AppInfo\ShellRegistrations;
 use OCA\Humaniq\Listener\SetupStatusInitialStateListener;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\AppFramework\Http\Events\BeforeTemplateRenderedEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The setup-status carry and the store binding.
- *
- * @covers \OCA\Humaniq\AppInfo\ShellRegistrations
  */
+#[CoversClass(\OCA\Humaniq\AppInfo\ShellRegistrations::class)]
 final class ShellRegistrationsTest extends TestCase {
 
 	/**

@@ -25,13 +25,13 @@ use OCA\Humaniq\AppInfo\Application;
 use OCA\Humaniq\Sections\HumaniqAdminSection;
 use OCP\IL10N;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for HumaniqAdminSection.
- *
- * @covers \OCA\Humaniq\Sections\HumaniqAdminSection
  */
+#[CoversClass(\OCA\Humaniq\Sections\HumaniqAdminSection::class)]
 class HumaniqAdminSectionTest extends TestCase {
 
 	/**

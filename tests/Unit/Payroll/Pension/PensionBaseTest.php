@@ -26,15 +26,16 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Payroll\Pension;
 
 use OCA\Humaniq\Payroll\Pension\PensionBase;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The pension figures of one employee for one month.
  *
- * @covers \OCA\Humaniq\Payroll\Pension\PensionBase
  *
  * @spec openspec/changes/filings-pension-upa-message/specs/pension-upa-message/spec.md#REQ-PUM-001
  */
+#[CoversClass(\OCA\Humaniq\Payroll\Pension\PensionBase::class)]
 class PensionBaseTest extends TestCase {
 
 	/**

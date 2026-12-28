@@ -29,6 +29,8 @@ use OCP\App\IAppManager;
 use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -42,10 +44,9 @@ use OCA\Humaniq\Tests\Support\LegacyObjectArgs;
  * must be indistinguishable from an id that does not exist. That is ADR-005
  * Rule 3, and it is the shape gate-7 exists to catch: `#[NoAdminRequired]` on
  * a method with no per-object guard.
- *
- * @covers \OCA\Humaniq\Controller\EmployerCostRateController
- * @uses   \OCA\Humaniq\Service\CostRateAccess
  */
+#[CoversClass(\OCA\Humaniq\Controller\EmployerCostRateController::class)]
+#[UsesClass(\OCA\Humaniq\Service\CostRateAccess::class)]
 class EmployerCostRateControllerTest extends TestCase {
 
 	/**

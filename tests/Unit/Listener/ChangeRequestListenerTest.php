@@ -35,16 +35,17 @@ use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Routing and failures.
- *
- * @covers \OCA\Humaniq\Listener\ChangeRequestListener
- * @uses   \OCA\Humaniq\Listener\PreSaveEvents
  */
+#[CoversClass(\OCA\Humaniq\Listener\ChangeRequestListener::class)]
+#[UsesClass(\OCA\Humaniq\Listener\PreSaveEvents::class)]
 class ChangeRequestListenerTest extends TestCase {
 
 	/**

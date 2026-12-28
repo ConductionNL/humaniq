@@ -24,14 +24,14 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Flow;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The three HR flows are wired, start on their own schema, and only write fields their case has.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class HrWorkflowsDeclarationTest extends TestCase {
 
 	/**

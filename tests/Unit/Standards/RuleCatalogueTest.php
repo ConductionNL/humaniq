@@ -33,13 +33,13 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Standards;
 
 use OCA\Humaniq\Standards\RuleCatalogue;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for the RuleCatalogue accessors.
- *
- * @covers \OCA\Humaniq\Standards\RuleCatalogue
  */
+#[CoversClass(\OCA\Humaniq\Standards\RuleCatalogue::class)]
 final class RuleCatalogueTest extends TestCase {
 
 	/**

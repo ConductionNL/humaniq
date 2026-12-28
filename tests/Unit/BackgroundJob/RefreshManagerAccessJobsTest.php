@@ -31,14 +31,14 @@ use OCA\Humaniq\BackgroundJob\RefreshManagerAccessJob;
 use OCA\Humaniq\BackgroundJob\RefreshManagerAccessNowJob;
 use OCA\Humaniq\Service\ManagerAccessStamps;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The scheduled and one-off manager access refreshes.
- *
- * @covers \OCA\Humaniq\BackgroundJob\RefreshManagerAccessJob
- * @covers \OCA\Humaniq\BackgroundJob\RefreshManagerAccessNowJob
  */
+#[CoversClass(\OCA\Humaniq\BackgroundJob\RefreshManagerAccessJob::class)]
+#[CoversClass(\OCA\Humaniq\BackgroundJob\RefreshManagerAccessNowJob::class)]
 class RefreshManagerAccessJobsTest extends TestCase {
 
 	/**

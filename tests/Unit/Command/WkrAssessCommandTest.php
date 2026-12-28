@@ -25,14 +25,14 @@ namespace OCA\Humaniq\Tests\Unit\Command;
 
 use OCA\Humaniq\Command\WkrAssessCommand;
 use OCA\Humaniq\Service\WkrService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
  * WkrAssessCommand over a WkrService double.
- *
- * @covers \OCA\Humaniq\Command\WkrAssessCommand
  */
+#[CoversClass(\OCA\Humaniq\Command\WkrAssessCommand::class)]
 class WkrAssessCommandTest extends TestCase {
 
 	/**

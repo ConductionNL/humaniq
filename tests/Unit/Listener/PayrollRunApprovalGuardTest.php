@@ -29,17 +29,18 @@ use OCA\Humaniq\Service\ShippedFlowAdoption;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
 /**
  * Once the Loonrun flow is adopted, its review step is the only approver.
- *
- * @covers \OCA\Humaniq\Listener\PayrollRunApprovalGuard
- * @uses   \OCA\Humaniq\Listener\PreSaveEvents
- * @uses   \OCA\Humaniq\Service\InternalWriteMarker
  */
+#[CoversClass(\OCA\Humaniq\Listener\PayrollRunApprovalGuard::class)]
+#[UsesClass(\OCA\Humaniq\Listener\PreSaveEvents::class)]
+#[UsesClass(\OCA\Humaniq\Service\InternalWriteMarker::class)]
 class PayrollRunApprovalGuardTest extends TestCase {
 
 	/**

@@ -30,6 +30,8 @@ use OCA\Humaniq\Flow\PayrollFlowNodeServices;
 use OCA\Humaniq\Service\SettingsService;
 use OCP\IL10N;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -39,12 +41,11 @@ use stdClass;
 
 /**
  * The node reads every shared collaborator from its services.
- *
- * @covers \OCA\Humaniq\Flow\PayrollFlowNodeServices
- * @covers \OCA\Humaniq\Flow\PayrollFlowNodeBase
- * @covers \OCA\Humaniq\Flow\PayrollApproveNode
- * @uses   \OCA\Humaniq\Support\ConvertsRowsToArrays
  */
+#[CoversClass(\OCA\Humaniq\Flow\PayrollFlowNodeServices::class)]
+#[CoversClass(\OCA\Humaniq\Flow\PayrollFlowNodeBase::class)]
+#[CoversClass(\OCA\Humaniq\Flow\PayrollApproveNode::class)]
+#[UsesClass(\OCA\Humaniq\Support\ConvertsRowsToArrays::class)]
 class PayrollFlowNodeServicesTest extends TestCase {
 
 	/**

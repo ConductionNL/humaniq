@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Settings;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -28,10 +29,10 @@ use PHPUnit\Framework\TestCase;
  * `initial` nor one of its `createStates`. These are the states humaniq's own
  * code creates objects in; each must be declared, or the write is refused.
  *
- * @coversNothing
  *
  * @spec openspec/changes/lifecycle-create-states/specs/lifecycle-create-states/spec.md
  */
+#[CoversNothing]
 class LifecycleCreateStatesTest extends TestCase {
 
 	/**

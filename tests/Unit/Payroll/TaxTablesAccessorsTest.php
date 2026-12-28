@@ -29,14 +29,14 @@ namespace OCA\Humaniq\Tests\Unit\Payroll;
 
 use OCA\Humaniq\Payroll\TaxTables;
 use OCA\Humaniq\Tests\Unit\Support\PackFixtures;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * The accessors read the documented leaves, columns and units.
- *
- * @covers \OCA\Humaniq\Payroll\TaxTables
  */
+#[CoversClass(\OCA\Humaniq\Payroll\TaxTables::class)]
 class TaxTablesAccessorsTest extends TestCase {
 
 	/**

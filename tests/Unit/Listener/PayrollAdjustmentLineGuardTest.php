@@ -28,6 +28,8 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -35,11 +37,11 @@ use Psr\Log\LoggerInterface;
 /**
  * A correction may only name a line of its own original payslip.
  *
- * @covers \OCA\Humaniq\Listener\PayrollAdjustmentLineGuard
- * @uses   \OCA\Humaniq\Listener\PreSaveEvents
  *
  * @spec openspec/specs/payroll-mutation-lineage/spec.md#requirement-corrections-and-mutation-reports-shall-point-at-payslip-lines-req-pml-003
  */
+#[CoversClass(\OCA\Humaniq\Listener\PayrollAdjustmentLineGuard::class)]
+#[UsesClass(\OCA\Humaniq\Listener\PreSaveEvents::class)]
 final class PayrollAdjustmentLineGuardTest extends TestCase {
 
 	/**

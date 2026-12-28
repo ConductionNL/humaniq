@@ -28,6 +28,8 @@ namespace OCA\Humaniq\Tests\Unit\Support;
 
 use OCA\Humaniq\Support\HistoricImportScope;
 use OCA\OpenRegister\Kernel\Contracts\Core\LifecycleStatesQueryInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -35,11 +37,11 @@ use RuntimeException;
  * ShellRegistrations is listed as used: its OpenRegister class loader, registered by an
  * earlier test in the same process, answers the missing-contract probe.
  *
- * @covers \OCA\Humaniq\Support\HistoricImportScope
- * @uses   \OCA\Humaniq\AppInfo\ShellRegistrations
  *
  * @spec openspec/changes/leave-stamp-keeps-historic-state/specs/leave-management/spec.md#requirement-a-historic-import-keeps-a-leave-requests-own-state-req-lvm-h01
  */
+#[CoversClass(\OCA\Humaniq\Support\HistoricImportScope::class)]
+#[UsesClass(\OCA\Humaniq\AppInfo\ShellRegistrations::class)]
 final class HistoricImportScopeTest extends TestCase {
 
 	private const QUERY = 'OCA\OpenRegister\Kernel\Contracts\Core\LifecycleStatesQueryInterface';

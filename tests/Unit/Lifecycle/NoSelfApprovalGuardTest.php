@@ -31,13 +31,13 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Lifecycle;
 
 use OCA\Humaniq\Lifecycle\NoSelfApprovalGuard;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Separation of duties on approve/reject.
- *
- * @covers \OCA\Humaniq\Lifecycle\NoSelfApprovalGuard
  */
+#[CoversClass(\OCA\Humaniq\Lifecycle\NoSelfApprovalGuard::class)]
 class NoSelfApprovalGuardTest extends TestCase {
 
 	/**

@@ -18,16 +18,17 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Middleware\Support;
 
 use OCA\Humaniq\Middleware\Support\ApiPathAliases;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Every unversioned API route is also served under `/api/v1/`, the old paths
  * keep working, and no alias takes a request meant for another route.
- *
- * @covers \OCA\Humaniq\Middleware\Support\ApiPathAliases
- * @uses   \OCA\Humaniq\Middleware\Support\StandardProtocolPaths
  */
+#[CoversClass(\OCA\Humaniq\Middleware\Support\ApiPathAliases::class)]
+#[UsesClass(\OCA\Humaniq\Middleware\Support\StandardProtocolPaths::class)]
 class ApiPathAliasesTest extends TestCase {
 
 	/**
