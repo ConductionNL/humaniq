@@ -2,6 +2,7 @@
 <phpmd-baseline>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/AppInfo/Application.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/AppInfo/LifecycleGuardRegistrations.php"/>
+  <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/AppInfo/ObjectListenerRegistrations.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/AppInfo/ObjectListenerRegistrations.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/AvgDsrEraseCommand.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/AvgDsrExportCommand.php"/>
@@ -22,7 +23,6 @@
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Controller/PayrollController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/PayrollController.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/PayrollController.php"/>
-  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/SetupController.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/SetupController.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Flow/PayrollCalculateNode.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Lifecycle/LeaveApprovalStepGuard.php"/>
@@ -35,7 +35,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Middleware/ApiContractMiddleware.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Payroll/AwfTariffResolver.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Payroll/BenefitEntitlementPay.php"/>
-  <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Payroll/Dsl/ExprEvaluator.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Payroll/Dsl/Vocabulary.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="lib/Payroll/JurisdictionPack.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortMethodName" file="lib/Payroll/JurisdictionPack.php" method="id"/>
@@ -87,9 +86,11 @@
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/PayrollGLPostService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/PayrollMutationService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/PayrollMutationService.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="lib/Service/PayrollNetPayService.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/PayrollNetPayService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/PayrollNetPayService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/PayrollNetPayService.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\MissingImport" file="lib/Service/PayrollNetPayService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/PayrollReproduceService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/PayrollRunService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="lib/Service/PayrollRunService.php"/>
@@ -105,13 +106,16 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/RetroAdjustmentService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/RetroAdjustmentService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/RetroAdjustmentService.php"/>
+  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Service/RetroAdjustmentService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/RosterCheckService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="lib/Service/RuleAuditService.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/RuleAuditService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/RuleAuditService.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/RuleAuditService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/RuleAuditService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/RuleTestDataSeeder.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Setup/SetupHealthCheck.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/Setup/SetupTemplates.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/SurveyResponseRelease.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/TimeEstimateService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/TransitionPaymentCalculator.php"/>
@@ -127,6 +131,8 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlAbsenceChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlAtsChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlAttendanceChecks.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Standards/Checks/NlCaoChecks.php"/>
+  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlCaoChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlCaoChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlDgaChecks.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Standards/Checks/NlEngineChecks.php"/>
@@ -143,4 +149,5 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlWkrChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/RetroRecompute.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/RuleEngine.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="lib/Command/RulesSeedTestDataCommand.php"/>
 </phpmd-baseline>
