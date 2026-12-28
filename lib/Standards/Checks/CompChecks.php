@@ -34,6 +34,8 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Standards\Checks;
 
+use Override;
+
 /**
  * Within-band executable check for compensation-review adjustments.
  */
@@ -54,11 +56,11 @@ final class CompChecks implements CheckProvider {
 	 *
 	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-007
 	 */
-	#[\Override]
+	#[Override]
 	public static function checks(): array {
 		return [
 			'CompAdjustment' => [
-				'comp-adjustment-within-band' => static fn (array $o, array $context): bool => self::withinBandSatisfied($o, $context),
+				'comp-adjustment-within-band' => static fn (array $object, array $context): bool => self::withinBandSatisfied($object, $context),
 			],
 		];
 
@@ -69,7 +71,7 @@ final class CompChecks implements CheckProvider {
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
-	#[\Override]
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()
@@ -82,22 +84,22 @@ final class CompChecks implements CheckProvider {
 	 * sibling -> vacuous" precedent). Otherwise requires
 	 * `minSalary <= proposedSalary <= maxSalary`.
 	 *
-	 * @param array<string, mixed> $o The CompAdjustment.
+	 * @param array<string, mixed> $object The CompAdjustment.
 	 * @param array<string, mixed> $context Evaluation context; reads `comp.salaryBandsById`.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-007
 	 */
-	private static function withinBandSatisfied(array $o, array $context): bool {
-		$band = self::targetBand(o: $o, context: $context);
+	private static function withinBandSatisfied(array $object, array $context): bool {
+		$band = self::targetBand(object: $object, context: $context);
 		if ($band === null) {
 			// Still draft, no band targeted, or an unresolvable band -- out of
 			// scope or not decidable from this object alone (vacuous).
 			return true;
 		}
 
-		$salaries = self::salaries(o: $o, band: $band);
+		$salaries = self::salaries(object: $object, band: $band);
 
 		return $salaries === null || ($salaries[0] >= $salaries[1] && $salaries[0] <= $salaries[2]);
 	}//end withinBandSatisfied()
@@ -105,17 +107,17 @@ final class CompChecks implements CheckProvider {
 	/**
 	 * The band a proposed or later adjustment targets, or null when it is still draft, targets none, or the band is unresolvable.
 	 *
-	 * @param array<string, mixed> $o The CompAdjustment.
+	 * @param array<string, mixed> $object The CompAdjustment.
 	 * @param array<string, mixed> $context The evaluation context.
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private static function targetBand(array $o, array $context): array|null {
-		if (in_array((string)($o['status'] ?? ''), self::APPLICABLE_STATUSES, true) === false) {
+	private static function targetBand(array $object, array $context): array|null {
+		if (in_array((string)($object['status'] ?? ''), self::APPLICABLE_STATUSES, true) === false) {
 			return null;
 		}
 
-		$bandId = trim((string)($o['targetBandId'] ?? ''));
+		$bandId = trim((string)($object['targetBandId'] ?? ''));
 		if ($bandId === '') {
 			return null;
 		}
@@ -128,13 +130,13 @@ final class CompChecks implements CheckProvider {
 	/**
 	 * The proposed salary and the band's minimum and maximum, or null when any is not numeric.
 	 *
-	 * @param array<string, mixed> $o The CompAdjustment.
+	 * @param array<string, mixed> $object The CompAdjustment.
 	 * @param array<string, mixed> $band The targeted band.
 	 *
 	 * @return array{0: float, 1: float, 2: float}|null
 	 */
-	private static function salaries(array $o, array $band): array|null {
-		$proposedSalary = ($o['proposedSalary'] ?? null);
+	private static function salaries(array $object, array $band): array|null {
+		$proposedSalary = ($object['proposedSalary'] ?? null);
 		$minSalary = ($band['minSalary'] ?? null);
 		$maxSalary = ($band['maxSalary'] ?? null);
 		if (is_numeric($proposedSalary) === false || is_numeric($minSalary) === false || is_numeric($maxSalary) === false) {

@@ -59,6 +59,7 @@ namespace OCA\Humaniq\Service;
 use OCA\Humaniq\Kernel\Contracts\InterviewCalendarServiceInterface;
 use OCP\Calendar\IManager;
 use OCP\IUserManager;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -146,7 +147,7 @@ class InterviewCalendarService implements InterviewCalendarServiceInterface {
 	 * @spec openspec/changes/interview-scheduling/specs/interview-scheduling/spec.md#REQ-INTV-006
 	 * @spec openspec/changes/interview-scheduling/specs/interview-scheduling/spec.md#REQ-INTV-007
 	 */
-	#[\Override]
+	#[Override]
 	public function sync(?string $from = null): array {
 		$target = $this->resolveTarget();
 		if (is_string($target) === true) {
@@ -187,7 +188,7 @@ class InterviewCalendarService implements InterviewCalendarServiceInterface {
 	 *
 	 * @spec openspec/changes/interview-scheduling/specs/interview-scheduling/spec.md#REQ-INTV-008
 	 */
-	#[\Override]
+	#[Override]
 	public function syncOne(string $interviewId): array {
 		$target = $this->resolveTarget();
 		if (is_string($target) === true) {

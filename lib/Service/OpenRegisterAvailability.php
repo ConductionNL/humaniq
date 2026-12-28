@@ -27,6 +27,7 @@ namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\OpenRegisterAvailabilityInterface;
 use OCP\App\IAppManager;
+use Override;
 
 /**
  * Whether OpenRegister is installed.
@@ -51,7 +52,7 @@ final class OpenRegisterAvailability implements OpenRegisterAvailabilityInterfac
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function isAvailable(): bool {
 		return $this->appManager->isInstalled('openregister');
 	}//end isAvailable()

@@ -48,6 +48,7 @@ use OCA\Humaniq\Kernel\Contracts\LoonrunFlowRepairServiceInterface;
 use OCA\Humaniq\Kernel\Contracts\ShippedFlowPublisherInterface;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -82,7 +83,7 @@ class RepublishLoonrunFlow implements IRepairStep {
 	 *
 	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-007
 	 */
-	#[\Override]
+	#[Override]
 	public function getName(): string {
 		return 'Republish the shipped humaniq flows, so Loonrun approvals stop taking the rejected exit and new flows get published';
 	}//end getName()
@@ -97,7 +98,7 @@ class RepublishLoonrunFlow implements IRepairStep {
 	 *
 	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-007
 	 */
-	#[\Override]
+	#[Override]
 	public function run(IOutput $output): void {
 		try {
 			$report = $this->repairService->repair();

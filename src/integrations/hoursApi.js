@@ -93,7 +93,7 @@ export async function fetchEstimate(domainObjectType, domainObjectRef) {
  *
  * @return {Promise<object[]>} The entries, newest first is not guaranteed.
  *
- * @spec openspec/specs/hours-leaf/spec.md#requirement-the-hours-surface-reads-as-a-kpi-tile
+ * @spec openspec/specs/hours-leaf/spec.md#requirement-the-hours-surface-lists-the-week-per-person
  */
 export async function fetchEntries(domainObjectType, domainObjectRef) {
 	// BARE property names, not `filter[...]`. Measured against a live instance,

@@ -60,6 +60,8 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Standards\Checks;
 
+use Override;
+
 /**
  * Cross-object administratie-scope consistency checks.
  */
@@ -102,7 +104,7 @@ final class NlAdministratieChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	#[\Override]
+	#[Override]
 	public static function checks(): array {
 		return [];
 
@@ -121,19 +123,19 @@ final class NlAdministratieChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 * @spec openspec/changes/multi-administratie/specs/multi-administratie/spec.md#REQ-MULTI-007
 	 */
-	#[\Override]
+	#[Override]
 	public static function tables(): array {
 		$table = self::scopeTable();
 		$tables = [
 			'Payslip' => [
 				self::RULE_ID => [
-					'derive' => static fn (array $o, array $c): ?array => self::scopeInputs($o, 'payrollRunId', self::runsById($c)),
+					'derive' => static fn (array $object, array $c): ?array => self::scopeInputs($object, 'payrollRunId', self::runsById($c)),
 					'table' => $table,
 				],
 			],
 		];
 		$viaEmployee = [
-			'derive' => static fn (array $o, array $c): ?array => self::scopeInputs($o, 'employeeId', self::employeesById($c)),
+			'derive' => static fn (array $object, array $c): ?array => self::scopeInputs($object, 'employeeId', self::employeesById($c)),
 			'table' => $table,
 		];
 		foreach (self::EMPLOYEE_ANCHORED as $type) {
@@ -165,7 +167,7 @@ final class NlAdministratieChecks implements CheckProvider, ProvidesTables {
 	 * reference, the parent is not in the index, or the parent has no
 	 * administratie.
 	 *
-	 * @param array<string, mixed>                $o        The record.
+	 * @param array<string, mixed>                $object        The record.
 	 * @param string                              $refField The field naming the parent.
 	 * @param array<string, array<string, mixed>> $parents  The parent index, by id.
 	 *
@@ -173,9 +175,9 @@ final class NlAdministratieChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function scopeInputs(array $o, string $refField, array $parents): array|null {
-		$own = trim((string)($o['administrationId'] ?? ''));
-		$ref = trim((string)($o[$refField] ?? ''));
+	private static function scopeInputs(array $object, string $refField, array $parents): array|null {
+		$own = trim((string)($object['administrationId'] ?? ''));
+		$ref = trim((string)($object[$refField] ?? ''));
 		$parent = ($parents[$ref] ?? null);
 		if ($own === '' || $ref === '' || is_array($parent) === false) {
 			return null;
@@ -195,7 +197,7 @@ final class NlAdministratieChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
-	#[\Override]
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()
@@ -207,18 +209,18 @@ final class NlAdministratieChecks implements CheckProvider, ProvidesTables {
 	 * `payrollRunId` is empty/unresolvable (a hand-entered payslip, or the
 	 * run not yet loaded).
 	 *
-	 * @param array<string, mixed> $o The Payslip.
+	 * @param array<string, mixed> $object The Payslip.
 	 * @param array<string, mixed> $c Evaluation context (carries `payroll.runsById`).
 	 *
 	 * @return bool
 	 */
-	private static function consistentViaPayrollRun(array $o, array $c): bool {
-		$own = trim((string)($o['administrationId'] ?? ''));
+	private static function consistentViaPayrollRun(array $object, array $c): bool {
+		$own = trim((string)($object['administrationId'] ?? ''));
 		if ($own === '') {
 			return true;
 		}
 
-		$runId = trim((string)($o['payrollRunId'] ?? ''));
+		$runId = trim((string)($object['payrollRunId'] ?? ''));
 		if ($runId === '') {
 			return true;
 		}
@@ -242,18 +244,18 @@ final class NlAdministratieChecks implements CheckProvider, ProvidesTables {
 	 * non-empty values that differ. Vacuous when either is absent/empty, or
 	 * `employeeId` is empty/unresolvable.
 	 *
-	 * @param array<string, mixed> $o The Employee-anchored record.
+	 * @param array<string, mixed> $object The Employee-anchored record.
 	 * @param array<string, mixed> $c Evaluation context (carries `related.Employee.byId`).
 	 *
 	 * @return bool
 	 */
-	private static function consistentViaEmployee(array $o, array $c): bool {
-		$own = trim((string)($o['administrationId'] ?? ''));
+	private static function consistentViaEmployee(array $object, array $c): bool {
+		$own = trim((string)($object['administrationId'] ?? ''));
 		if ($own === '') {
 			return true;
 		}
 
-		$employeeId = trim((string)($o['employeeId'] ?? ''));
+		$employeeId = trim((string)($object['employeeId'] ?? ''));
 		if ($employeeId === '') {
 			return true;
 		}
@@ -309,8 +311,8 @@ final class NlAdministratieChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/changes/multi-administratie/specs/multi-administratie/spec.md#REQ-MULTI-007
 	 */
 	public static function legacyChecks(): array {
-		$viaEmployee = static fn (array $o, array $c): bool => self::consistentViaEmployee($o, $c);
-		$checks = ['Payslip' => [self::RULE_ID => static fn (array $o, array $c): bool => self::consistentViaPayrollRun($o, $c)]];
+		$viaEmployee = static fn (array $object, array $c): bool => self::consistentViaEmployee($object, $c);
+		$checks = ['Payslip' => [self::RULE_ID => static fn (array $object, array $c): bool => self::consistentViaPayrollRun($object, $c)]];
 		foreach (self::EMPLOYEE_ANCHORED as $type) {
 			$checks[$type] = [self::RULE_ID => $viaEmployee];
 		}

@@ -30,6 +30,7 @@ namespace OCA\Humaniq\Listener;
 use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -40,6 +41,8 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/specs/payroll-cost-allocation/spec.md#REQ-PCA-001
  */
 class CostAllocationGuardListener implements IEventListener {
+
+	use PreSaveEvents;
 
 	/**
 	 * Lower-cased slug of the schema this listener guards.
@@ -70,7 +73,7 @@ class CostAllocationGuardListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/payroll-cost-allocation/spec.md#REQ-PCA-001
 	 */
-	#[\Override]
+	#[Override]
 	public function handle(Event $event): void {
 		$incoming = $this->incoming($event);
 		if ($incoming === null) {
@@ -81,7 +84,7 @@ class CostAllocationGuardListener implements IEventListener {
 
 		$refusal = $this->splitsRefusal($payload);
 		if ($refusal !== null) {
-			PreSaveEvents::refuse($event, $refusal);
+			$this->refuse($event, $refusal);
 			return;
 		}
 
@@ -95,7 +98,7 @@ class CostAllocationGuardListener implements IEventListener {
 		}
 
 		if ($refusal !== null) {
-			PreSaveEvents::refuse($event, $refusal);
+			$this->refuse($event, $refusal);
 		}
 	}//end handle()
 

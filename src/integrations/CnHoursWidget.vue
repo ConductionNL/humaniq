@@ -718,7 +718,7 @@ export default {
 	 *
 	 * @return {void}
 	 *
-	 * @spec openspec/specs/hours-leaf/spec.md#requirement-the-hours-surface-reads-as-a-kpi-tile
+	 * @spec openspec/specs/hours-leaf/spec.md#requirement-the-hours-surface-lists-the-week-per-person
 	 */
 	mounted() {
 		if (this.isRow) {
