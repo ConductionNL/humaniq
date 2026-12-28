@@ -68,6 +68,11 @@ class WbsoAdministrationManifestTest extends TestCase {
 
 		self::assertArrayHasKey('wbso', $features, 'the base manifest declares the wbso toggle');
 		self::assertFalse($features['wbso']['default'], 'WBSO is off until an administrator switches it on');
+
+		// OpenRegister's settings plane reads the declarations from the register configuration.
+		$register = json_decode((string) file_get_contents(dirname(__DIR__, 3) . '/lib/Settings/register.d/hr-wbso.json'), true, 512, JSON_THROW_ON_ERROR);
+		$declared = array_column(($register['features'] ?? []), null, 'key');
+		self::assertSame($features['wbso'], ($declared['wbso'] ?? null), 'the register declares the same toggle as the manifest');
 	}//end testTheWbsoToggleIsDeclaredAndOffByDefault()
 
 	/**

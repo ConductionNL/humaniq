@@ -1,5 +1,13 @@
 {
     "x-humaniq-fragment": "hr-wbso",
+    "features": [
+        {
+            "key": "wbso",
+            "label": "WBSO administration",
+            "description": "Show the WBSO hours statements, the mededeling to RvO and the RvO comparison under Hours.",
+            "default": false
+        }
+    ],
     "components": {
         "schemas": {
             "HoursStatement": {
