@@ -1747,7 +1747,6 @@ OC.L10N.register(
         "{type} parts": "Onderdelen van {type}",
         "Cannot save: this record has no id, so the edit would create a duplicate instead of updating it.": "Opslaan kan niet: dit record heeft geen id, dus de wijziging zou een kopie maken in plaats van het record bij te werken.",
         "Save failed": "Opslaan is mislukt",
-        "Modules": "Modules",
         "In the menu": "In het menu",
         "Off": "Uit",
         "Pages": "Pagina's",
@@ -8551,7 +8550,9 @@ OC.L10N.register(
         "Every four weeks": "Elke vier weken",
         "Weekly": "Wekelijks",
         "On the period 13 payslip": "Op de loonstrook van periode 13",
-        "As a separate period 14": "Als aparte periode 14"
+        "As a separate period 14": "Als aparte periode 14",
+        "Modules": "Modules",
+        "Switch on the parts of Humaniq your organisation uses. A module that is off stays out of the menu.": "Zet de onderdelen van Humaniq aan die je organisatie gebruikt. Een onderdeel dat uit staat, blijft uit het menu."
     },
     "nplurals=2; plural=(n != 1);"
 )
