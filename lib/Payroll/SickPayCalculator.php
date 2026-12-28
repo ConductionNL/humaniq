@@ -97,23 +97,23 @@ final class SickPayCalculator {
 	 * @spec openspec/specs/sick-pay-calc/spec.md#REQ-SICK-004
 	 */
 	public function compute(SickPayInput $in, TaxTables $t): SickPayResult {
-		$w = max(0, $in->referenceWageCents);
-		$a = max(0, min($w, $in->aangepastLoonCents));
-		$p = $in->loondoorbetalingPercentage;
+		$wageCents = max(0, $in->referenceWageCents);
+		$a = max(0, min($wageCents, $in->aangepastLoonCents));
+		$percentage = $in->loondoorbetalingPercentage;
 
 		// Step 1-3 (design.md D2): non-worked base, continuation on it, and
 		// the samengesteld/aangepast loon composition (worked wage at 100% +
 		// continuation on the rest).
-		$b = ($w - $a);
-		$c = self::roundHalfUpCents(($b * $p) / 100);
+		$b = ($wageCents - $a);
+		$c = self::roundHalfUpCents(($b * $percentage) / 100);
 		$l0 = ($a + $c);
 
 		// Step 4 (design.md D2/D3): the statutory floor — always at least
 		// 70% of the wage; in year 1 additionally at least the WML monthly
 		// floor (capped at the wage itself).
-		$m = $this->wmlFloorCents($t, $in);
-		$statutoryFloor = self::roundHalfUpCents(($w * self::STATUTORY_FLOOR_PERCENTAGE) / 100);
-		$yearOneFloor = ($in->yearOne === true ? min($w, $m) : 0);
+		$floorCents = $this->wmlFloorCents($t, $in);
+		$statutoryFloor = self::roundHalfUpCents(($wageCents * self::STATUTORY_FLOOR_PERCENTAGE) / 100);
+		$yearOneFloor = ($in->yearOne === true ? min($wageCents, $floorCents) : 0);
 		$floor = max($statutoryFloor, $yearOneFloor);
 
 		// Step 5: floored doorbetaald.
@@ -121,17 +121,17 @@ final class SickPayCalculator {
 		$floorApplied = ($l > $l0);
 
 		// Step 6: the wachtdag deduction — once per case at its start.
-		$wd = 0;
+		$wachtdagCents = 0;
 		if ($in->wachtdag === true && $in->firstSickDayInPeriod === true) {
-			$wd = self::roundHalfUpCents($l / self::WORKING_DAYS_PER_MONTH);
+			$wachtdagCents = self::roundHalfUpCents($l / self::WORKING_DAYS_PER_MONTH);
 		}
 
 		// Step 7: payable gross, fed to PayrollCalculator unchanged.
-		$payableGross = ($l - $wd);
+		$payableGross = ($l - $wachtdagCents);
 
 		return new SickPayResult(
-			amounts: new SickPayAmounts(doorbetaaldLoonCents: $l, wachtdagDeductionCents: $wd, payableGrossCents: $payableGross, minimumWageFloorCents: $m),
-			basis: new SickPayBasis(floorApplied: $floorApplied, appliedPercentage: $p, yearOne: $in->yearOne, referenceWageCents: $w)
+			amounts: new SickPayAmounts(doorbetaaldLoonCents: $l, wachtdagDeductionCents: $wachtdagCents, payableGrossCents: $payableGross, minimumWageFloorCents: $floorCents),
+			basis: new SickPayBasis(floorApplied: $floorApplied, appliedPercentage: $percentage, yearOne: $in->yearOne, referenceWageCents: $wageCents)
 		);
 
 	}//end compute()
