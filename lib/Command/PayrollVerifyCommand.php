@@ -31,6 +31,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Command;
 
 use OCA\Humaniq\Kernel\Contracts\RuleAuditServiceInterface;
+use Override;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -56,6 +57,7 @@ class PayrollVerifyCommand extends Command {
 	 *
 	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-006
 	 */
+	#[Override]
 	protected function configure(): void {
 		$this->setName('humaniq:payroll:verify')
 			->setDescription('Audit one wage period\'s PayrollRun(s) + their payslips against the machine-checkable rule corpus (run-scoped).')
@@ -73,6 +75,7 @@ class PayrollVerifyCommand extends Command {
 	 *
 	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-006
 	 */
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$period = self::periodOption($input);
 		if ($period === '') {

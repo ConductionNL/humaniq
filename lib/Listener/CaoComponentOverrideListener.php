@@ -33,6 +33,7 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 
 /**
  * Judges the CAO component overrides of a contract before it is saved.
@@ -69,6 +70,7 @@ class CaoComponentOverrideListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/payroll-cao-components/spec.md#REQ-CCP-002
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		$preSave = self::preSave(event: $event);
 		if ($preSave === null) {

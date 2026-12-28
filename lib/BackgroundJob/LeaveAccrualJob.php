@@ -59,6 +59,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJob;
 use OCP\BackgroundJob\TimedJob;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use OCA\Humaniq\Support\ResolvesObjectService;
@@ -147,6 +148,7 @@ class LeaveAccrualJob extends TimedJob {
 	 * @spec openspec/specs/leave-accrual-job/spec.md#REQ-ACCR-001
 	 * @spec openspec/specs/leave-expiry-and-carry-over/spec.md#Requirement:-Statutory-hours-SHALL-lapse-on-their-expiry-date-unless-HR-waives-it-(REQ-LEX-003)
 	 */
+	#[Override]
 	protected function run($argument): void {
 		$summary = $this->runAccrual();
 

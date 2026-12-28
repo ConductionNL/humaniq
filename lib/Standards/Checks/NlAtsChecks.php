@@ -48,6 +48,7 @@ namespace OCA\Humaniq\Standards\Checks;
 
 use DateTimeImmutable;
 use OCA\Humaniq\Standards\RuleCatalogue;
+use Override;
 
 /**
  * Dutch ATS/recruitment AVG-retention executable checks.
@@ -83,6 +84,7 @@ final class NlAtsChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[Override]
 	public static function checks(): array {
 		return [];
 
@@ -101,6 +103,7 @@ final class NlAtsChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 * @spec openspec/specs/recruiting-applications/spec.md
 	 */
+	#[Override]
 	public static function tables(): array {
 		return [
 			'job-application' => [
@@ -122,7 +125,7 @@ final class NlAtsChecks implements CheckProvider, ProvidesTables {
 	 */
 	private static function nlAtsRetentieDerivatieRule(): array {
 		return [
-			'derive' => static fn (array $o): array => self::derivatieInputs($o),
+			'derive' => static fn (array $object): array => self::derivatieInputs($object),
 			'table' => self::satisfiedTable(
 				[['name' => 'rejected', 'type' => 'boolean'], ['name' => 'datesReadable', 'type' => 'boolean'], ['name' => 'clockMatches', 'type' => 'boolean']],
 				[
@@ -141,7 +144,7 @@ final class NlAtsChecks implements CheckProvider, ProvidesTables {
 	 */
 	private static function nlAtsRetentieVerlopenRule(): array {
 		return [
-			'derive' => static fn (array $o): ?array => self::verlopenInputs($o),
+			'derive' => static fn (array $object): ?array => self::verlopenInputs($object),
 			'table' => self::satisfiedTable(
 				[['name' => 'expired', 'type' => 'boolean']],
 				[['id' => 'held-past-expiry', 'inputEntries' => ['true'], 'outputEntries' => [false]]]
@@ -157,6 +160,7 @@ final class NlAtsChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/recruiting-applications/spec.md
 	 */
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()
@@ -167,23 +171,23 @@ final class NlAtsChecks implements CheckProvider, ProvidesTables {
 	 * when retentionExpiryDate does not equal rejectedDate plus the applicable
 	 * rule-parameterised offset (28 days, or 365 with talentPoolOptIn).
 	 *
-	 * @param array<string, mixed> $o The Application.
+	 * @param array<string, mixed> $object The Application.
 	 *
 	 * @return bool
 	 */
-	private static function derivatieSatisfied(array $o): bool {
-		if ((string)($o['status'] ?? 'nieuw') !== 'afgewezen') {
+	private static function derivatieSatisfied(array $object): bool {
+		if ((string)($object['status'] ?? 'nieuw') !== 'afgewezen') {
 			return true;
 		}
 
 		// strtotime('') is false, so an empty date fails the same check as an unreadable one.
-		$rejected = strtotime(trim((string)($o['rejectedDate'] ?? '')));
-		$expiry = strtotime(trim((string)($o['retentionExpiryDate'] ?? '')));
+		$rejected = strtotime(trim((string)($object['rejectedDate'] ?? '')));
+		$expiry = strtotime(trim((string)($object['retentionExpiryDate'] ?? '')));
 		if ($rejected === false || $expiry === false) {
 			return false;
 		}
 
-		$days = self::retentionDays(($o['talentPoolOptIn'] ?? false) === true);
+		$days = self::retentionDays(($object['talentPoolOptIn'] ?? false) === true);
 		$expected = strtotime('+' . $days . ' days', $rejected);
 
 		return $expiry === $expected;
@@ -194,12 +198,12 @@ final class NlAtsChecks implements CheckProvider, ProvidesTables {
 	 * gesprek/aanbod applications, or an aangenomen hire out of scope per D4), or
 	 * the date lies on/after the audit run date; false once it lies in the past.
 	 *
-	 * @param array<string, mixed> $o The Application.
+	 * @param array<string, mixed> $object The Application.
 	 *
 	 * @return bool
 	 */
-	private static function verlopenSatisfied(array $o): bool {
-		$retentionExpiryDate = trim((string)($o['retentionExpiryDate'] ?? ''));
+	private static function verlopenSatisfied(array $object): bool {
+		$retentionExpiryDate = trim((string)($object['retentionExpiryDate'] ?? ''));
 		if ($retentionExpiryDate === '') {
 			return true;
 		}
@@ -254,22 +258,22 @@ final class NlAtsChecks implements CheckProvider, ProvidesTables {
 	 * whether both dates read, and whether the expiry is the rejection date
 	 * plus the (opt-in dependent) retention days.
 	 *
-	 * @param array<string, mixed> $o The job application.
+	 * @param array<string, mixed> $object The job application.
 	 *
 	 * @return array{rejected: bool, datesReadable: bool, clockMatches: bool}
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function derivatieInputs(array $o): array {
-		$rejectedDate = trim((string)($o['rejectedDate'] ?? ''));
-		$expiryDate = trim((string)($o['retentionExpiryDate'] ?? ''));
+	private static function derivatieInputs(array $object): array {
+		$rejectedDate = trim((string)($object['rejectedDate'] ?? ''));
+		$expiryDate = trim((string)($object['retentionExpiryDate'] ?? ''));
 		$rejected = ($rejectedDate === '') ? false : strtotime($rejectedDate);
 		$expiry = ($expiryDate === '') ? false : strtotime($expiryDate);
 		$readable = ($rejected !== false && $expiry !== false);
-		$days = self::retentionDays(($o['talentPoolOptIn'] ?? false) === true);
+		$days = self::retentionDays(($object['talentPoolOptIn'] ?? false) === true);
 
 		return [
-			'rejected' => ((string)($o['status'] ?? 'nieuw') === 'afgewezen'),
+			'rejected' => ((string)($object['status'] ?? 'nieuw') === 'afgewezen'),
 			'datesReadable' => $readable,
 			'clockMatches' => ($readable === true && $expiry === strtotime('+' . $days . ' days', $rejected)),
 		];
@@ -279,14 +283,14 @@ final class NlAtsChecks implements CheckProvider, ProvidesTables {
 	/**
 	 * The expiry table's input, or null when there is no readable expiry.
 	 *
-	 * @param array<string, mixed> $o The job application.
+	 * @param array<string, mixed> $object The job application.
 	 *
 	 * @return array{expired: bool}|null
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function verlopenInputs(array $o): ?array {
-		$expiryDate = trim((string)($o['retentionExpiryDate'] ?? ''));
+	private static function verlopenInputs(array $object): ?array {
+		$expiryDate = trim((string)($object['retentionExpiryDate'] ?? ''));
 		$expiry = ($expiryDate === '') ? false : strtotime($expiryDate);
 		if ($expiry === false) {
 			return null;
@@ -311,10 +315,10 @@ final class NlAtsChecks implements CheckProvider, ProvidesTables {
 			'job-application' => [
 				// AVG art. 5 lid 1 sub e; AP richtlijn sollicitatiegegevens — the
 				// retention clock derivation must be correct on a rejected application.
-				'nl-ats-retentie-derivatie' => static fn (array $o): bool => self::derivatieSatisfied($o),
+				'nl-ats-retentie-derivatie' => static fn (array $object): bool => self::derivatieSatisfied($object),
 				// AVG art. 5 lid 1 sub e; AP richtlijn sollicitatiegegevens — an
 				// application past its retention clock must no longer exist un-anonymised.
-				'nl-ats-retentie-verlopen' => static fn (array $o): bool => self::verlopenSatisfied($o),
+				'nl-ats-retentie-verlopen' => static fn (array $object): bool => self::verlopenSatisfied($object),
 			],
 		];
 

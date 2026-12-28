@@ -64,6 +64,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Standards\Checks;
 
 use DateTimeImmutable;
+use Override;
 
 /**
  * Contract-expiry signal + statutory aanzegtermijn executable checks.
@@ -121,6 +122,7 @@ final class NlSignalChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[Override]
 	public static function checks(): array {
 		return [];
 
@@ -140,6 +142,7 @@ final class NlSignalChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[Override]
 	public static function tables(): array {
 		$windowTable = self::windowTable();
 
@@ -267,6 +270,7 @@ final class NlSignalChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

@@ -56,6 +56,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\LoonrunFlowRepairServiceInterface;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -123,6 +124,7 @@ class LoonrunFlowRepairService implements LoonrunFlowRepairServiceInterface {
 	 *
 	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-007
 	 */
+	#[Override]
 	public function repair(): array {
 		if ($this->isOpenRegisterAvailable() === false) {
 			return ['status' => 'skipped', 'detail' => 'OpenRegister is not installed or enabled.'];

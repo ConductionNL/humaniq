@@ -33,11 +33,11 @@ use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
 
 /**
- * Entity lookup and write refusal for OpenRegister object events.
+ * Entity lookup and write refusal for OpenRegister object events, for a pre-save listener to use.
  *
  * @spec openspec/specs/payroll-cost-allocation/spec.md#REQ-PCA-001
  */
-final class PreSaveEvents {
+trait PreSaveEvents {
 
 	/**
 	 * Stop the write and carry the reason back to the caller.
@@ -51,7 +51,7 @@ final class PreSaveEvents {
 	 *
 	 * @spec openspec/specs/payroll-cost-allocation/spec.md#REQ-PCA-001
 	 */
-	public static function refuse(object $event, string $message): void {
+	protected function refuse(object $event, string $message): void {
 		if (method_exists($event, 'setErrors') === false || method_exists($event, 'stopPropagation') === false) {
 			return;
 		}
@@ -71,7 +71,7 @@ final class PreSaveEvents {
 	 *
 	 * @spec openspec/specs/payroll-cost-allocation/spec.md#REQ-PCA-001
 	 */
-	public static function entityOf(Event $event): object|null {
+	protected function entityOf(Event $event): object|null {
 		if ($event instanceof ObjectCreatingEvent || $event instanceof ObjectCreatedEvent) {
 			return $event->getObject();
 		}
@@ -83,4 +83,4 @@ final class PreSaveEvents {
 		return null;
 
 	}//end entityOf()
-}//end class
+}//end trait

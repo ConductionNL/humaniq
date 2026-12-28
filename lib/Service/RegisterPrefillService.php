@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\RegisterPrefillServiceInterface;
+use Override;
 
 /**
  * Fill empty fields from a base register, report the differences.
@@ -94,6 +95,7 @@ class RegisterPrefillService implements RegisterPrefillServiceInterface {
 	 *
 	 * @spec openspec/specs/register-prefill/spec.md#REQ-RPF-001
 	 */
+	#[Override]
 	public function vehicle(array $asset): array {
 		$plate = strtoupper((string)preg_replace('/[^A-Za-z0-9]/', '', (string)($asset['licencePlate'] ?? '')));
 		if (($asset['category'] ?? '') !== 'vehicle' || $plate === '') {
@@ -141,6 +143,7 @@ class RegisterPrefillService implements RegisterPrefillServiceInterface {
 	 *
 	 * @spec openspec/specs/register-prefill/spec.md#REQ-RPF-002
 	 */
+	#[Override]
 	public function employee(array $employee): array {
 		$bsn = preg_replace('/\D/', '', (string)($employee['bsn'] ?? ''));
 		if ($bsn === null || $bsn === '') {

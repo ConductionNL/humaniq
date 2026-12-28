@@ -143,8 +143,8 @@ final class RuleCatalogue {
 			array_filter(
 				self::all(),
 				static function (array $rule) use ($code): bool {
-					$j = strtoupper((string)$rule['jurisdiction']);
-					return $j === $code || $j === 'GLOBAL' || ($code !== 'US' && $j === 'EU');
+					$ruleJurisdiction = strtoupper((string)$rule['jurisdiction']);
+					return $ruleJurisdiction === $code || $ruleJurisdiction === 'GLOBAL' || ($code !== 'US' && $ruleJurisdiction === 'EU');
 				}
 			)
 		);

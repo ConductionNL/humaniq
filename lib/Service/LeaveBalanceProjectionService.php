@@ -48,6 +48,7 @@ use OCA\Humaniq\Support\ConvertsRowsToArrays;
 use OCA\Humaniq\Support\NormalisesRows;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -108,6 +109,7 @@ class LeaveBalanceProjectionService implements LeaveBalanceProjectionServiceInte
 	 * @spec openspec/specs/leave-management/spec.md#REQ-LEAVE-POST-001
 	 * @spec openspec/specs/leave-expiry-and-carry-over/spec.md#Requirement:-Leave-taken-SHALL-draw-from-the-hours-that-lapse-first-(REQ-LEX-001)
 	 */
+	#[Override]
 	public function projectForRequest(array $request, ?string $today = null): void {
 		$employeeId = trim((string)($request['employeeId'] ?? ''));
 		$leaveType = trim((string)($request['leaveType'] ?? ''));
@@ -151,6 +153,7 @@ class LeaveBalanceProjectionService implements LeaveBalanceProjectionServiceInte
 	 *
 	 * @spec openspec/specs/leave-expiry-and-carry-over/spec.md#Requirement:-Statutory-hours-SHALL-lapse-on-their-expiry-date-unless-HR-waives-it-(REQ-LEX-003)
 	 */
+	#[Override]
 	public function recomputeAll(string $today): int {
 		$allBalances = $this->loadAll('LeaveBalance');
 		$allRequests = $this->loadAll('LeaveRequest');

@@ -32,6 +32,7 @@ namespace OCA\Humaniq\Command;
 
 use OCA\Humaniq\Service\RetroAdjustmentService;
 use OCA\Humaniq\Service\RetroCorrection;
+use Override;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -70,6 +71,7 @@ class PayrollAdjustCommand extends Command {
 	 *
 	 * @spec openspec/specs/retro-adjustments/spec.md#REQ-RETRO-007
 	 */
+	#[Override]
 	protected function configure(): void {
 		$this->setName('humaniq:payroll:adjust')
 			->setDescription('Compute (and, with --apply, settle) a terugwerkende kracht (TWK) correction for a sealed prior-period payslip.')
@@ -91,6 +93,7 @@ class PayrollAdjustCommand extends Command {
 	 *
 	 * @spec openspec/specs/retro-adjustments/spec.md#REQ-RETRO-007
 	 */
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$missing = self::missingRequiredOption($input);
 		if ($missing !== null) {

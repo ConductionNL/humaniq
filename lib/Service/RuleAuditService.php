@@ -40,6 +40,7 @@ use OCA\Humaniq\Standards\RuleCatalogue;
 use OCA\Humaniq\Standards\RuleEngine;
 use OCA\Humaniq\Support\RegisterSlugLookup;
 use OCP\IAppConfig;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -124,6 +125,7 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 *
 	 * @spec openspec/specs/time-attendance/spec.md#REQ-TA-004
 	 */
+	#[Override]
 	public function audit(array $context = []): array {
 		$context = $this->withPayrollIndexes($this->withRecordIndexes($context));
 
@@ -489,6 +491,7 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 *
 	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-006
 	 */
+	#[Override]
 	public function auditPayrollRunScope(string $period, ?string $administrationId = null, array $context = []): array {
 		$context = $this->withPayrollRunIndexes($context);
 		$runs = $this->runsInScope($period, $administrationId);

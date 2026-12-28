@@ -34,6 +34,7 @@ use OCA\Humaniq\Kernel\Contracts\TimeEntryEventServiceInterface;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use OCA\Humaniq\Support\ResolvesSchemaSlug;
@@ -73,6 +74,7 @@ class TimesheetApprovalListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-002
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		if (($event instanceof ObjectUpdatedEvent) === false) {
 			return;

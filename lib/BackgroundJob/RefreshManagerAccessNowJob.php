@@ -31,6 +31,7 @@ namespace OCA\Humaniq\BackgroundJob;
 use OCA\Humaniq\Kernel\Contracts\ManagerAccessStampsInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\QueuedJob;
+use Override;
 
 /**
  * One-off manager access refresh.
@@ -62,6 +63,7 @@ class RefreshManagerAccessNowJob extends QueuedJob {
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) -- $argument is mandated by the QueuedJob::run() signature.
 	 */
+	#[Override]
 	protected function run($argument): void {
 		$this->stamps->refresh(today: $this->time->getDateTime()->format('Y-m-d'));
 	}//end run()
