@@ -346,8 +346,7 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-003
 	 */
 	private static function monthlySalaryCents(array $object, array $context): int|null {
-		$employee = ($context['cao']['employeesById'][trim((string)($object['employeeId'] ?? ''))] ?? null);
-		$salary = (is_array($employee) === true ? ($employee['grossMonthlySalary'] ?? null) : null);
+		$salary = self::monthlySalary(object: $object, context: $context);
 		if (is_numeric($salary) === false) {
 			return null;
 		}
