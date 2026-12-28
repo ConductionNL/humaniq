@@ -132,7 +132,7 @@ final class NlPayrollChecks implements CheckProvider, ProvidesTables, SeedsObjec
 	 */
 	private static function ruleNlAwfLaagHoogTarief(): array {
 		return [
-			'derive' => static fn (array $o): array => ['tariffRecorded' => self::present($o, 'awfTariff'), 'tariffAsExpected' => ((string)($o['awfTariff'] ?? '') === self::expectedAwfTariff($o))],
+			'derive' => static fn (array $object): array => ['tariffRecorded' => self::present($object, 'awfTariff'), 'tariffAsExpected' => ((string)($object['awfTariff'] ?? '') === self::expectedAwfTariff($object))],
 			'table' => self::satisfiedTable(
 				[['name' => 'tariffRecorded', 'type' => 'boolean'], ['name' => 'tariffAsExpected', 'type' => 'boolean']],
 				[
@@ -152,7 +152,7 @@ final class NlPayrollChecks implements CheckProvider, ProvidesTables, SeedsObjec
 	 */
 	private static function ruleNlMinimumloon2026(): array {
 		return [
-			'derive' => static fn (array $o): array => ['wageRecorded' => self::numeric($o, 'hourlyWage'), 'hourlyWage' => (float)($o['hourlyWage'] ?? 0)],
+			'derive' => static fn (array $object): array => ['wageRecorded' => self::numeric($object, 'hourlyWage'), 'hourlyWage' => (float)($object['hourlyWage'] ?? 0)],
 			'table' => self::satisfiedTable(
 				[['name' => 'wageRecorded', 'type' => 'boolean'], ['name' => 'hourlyWage', 'type' => 'number']],
 				[
@@ -172,7 +172,7 @@ final class NlPayrollChecks implements CheckProvider, ProvidesTables, SeedsObjec
 	 */
 	private static function ruleNlMinimumuurloonWet(): array {
 		return [
-			'derive' => static fn (array $o): array => ['hoursRecorded' => self::numeric($o, 'hoursPerWeek'), 'hoursPerWeek' => (float)($o['hoursPerWeek'] ?? 0), 'wageRecorded' => self::numeric($o, 'hourlyWage')],
+			'derive' => static fn (array $object): array => ['hoursRecorded' => self::numeric($object, 'hoursPerWeek'), 'hoursPerWeek' => (float)($object['hoursPerWeek'] ?? 0), 'wageRecorded' => self::numeric($object, 'hourlyWage')],
 			'table' => self::satisfiedTable(
 				[['name' => 'hoursRecorded', 'type' => 'boolean'], ['name' => 'hoursPerWeek', 'type' => 'number'], ['name' => 'wageRecorded', 'type' => 'boolean']],
 				[
@@ -195,11 +195,11 @@ final class NlPayrollChecks implements CheckProvider, ProvidesTables, SeedsObjec
 		return [
 			// Liability-clearing control — a posted or paid run carries a zero residual withholding liability.
 			'xc-withholding-liability-clearing' => [
-				'derive' => static fn (array $o): array => [
-					'posted' => self::isGlPosted($o),
-					'cleared' => (($o['withholdingsClearedToZero'] ?? false) === true),
-					'balanceRecorded' => self::numeric($o, 'withholdingLiabilityBalance'),
-					'balanceCents' => (int)round(((float)($o['withholdingLiabilityBalance'] ?? 0)) * 100),
+				'derive' => static fn (array $object): array => [
+					'posted' => self::isGlPosted($object),
+					'cleared' => (($object['withholdingsClearedToZero'] ?? false) === true),
+					'balanceRecorded' => self::numeric($object, 'withholdingLiabilityBalance'),
+					'balanceCents' => (int)round(((float)($object['withholdingLiabilityBalance'] ?? 0)) * 100),
 				],
 				'table' => self::satisfiedTable(
 					[['name' => 'posted', 'type' => 'boolean'], ['name' => 'cleared', 'type' => 'boolean'], ['name' => 'balanceRecorded', 'type' => 'boolean'], ['name' => 'balanceCents', 'type' => 'number']],
@@ -289,85 +289,85 @@ final class NlPayrollChecks implements CheckProvider, ProvidesTables, SeedsObjec
 	/**
 	 * Whether the vakantiebijslag rate is at least 8% and the reserve matches it.
 	 *
-	 * @param array<string, mixed> $o The Payslip.
+	 * @param array<string, mixed> $object The Payslip.
 	 *
 	 * @return bool
 	 */
-	private static function vakantiebijslagReserved(array $o): bool {
-		return self::numeric($o, 'vakantiegeldRate')
-			&& ((float)$o['vakantiegeldRate']) >= 8.0
-			&& self::centsEqual((float)($o['vakantiegeldReserved'] ?? 0), (((float)($o['grossPay'] ?? 0)) * ((float)$o['vakantiegeldRate']) / 100));
+	private static function vakantiebijslagReserved(array $object): bool {
+		return self::numeric($object, 'vakantiegeldRate')
+			&& ((float)$object['vakantiegeldRate']) >= 8.0
+			&& self::centsEqual((float)($object['vakantiegeldReserved'] ?? 0), (((float)($object['grossPay'] ?? 0)) * ((float)$object['vakantiegeldRate']) / 100));
 
 	}//end vakantiebijslagReserved()
 
 	/**
 	 * Whether the contract carries the Awf tariff its terms call for.
 	 *
-	 * @param array<string, mixed> $o The EmploymentContract.
+	 * @param array<string, mixed> $object The EmploymentContract.
 	 *
 	 * @return bool
 	 */
-	private static function awfTariffMatches(array $o): bool {
-		return self::present($o, 'awfTariff')
-			&& ((string)$o['awfTariff'] === self::expectedAwfTariff($o));
+	private static function awfTariffMatches(array $object): bool {
+		return self::present($object, 'awfTariff')
+			&& ((string)$object['awfTariff'] === self::expectedAwfTariff($object));
 
 	}//end awfTariffMatches()
 
 	/**
 	 * Whether the contract hourly wage meets the 2026 statutory minimum.
 	 *
-	 * @param array<string, mixed> $o The EmploymentContract.
+	 * @param array<string, mixed> $object The EmploymentContract.
 	 *
 	 * @return bool
 	 */
-	private static function minimumHourlyWageMet(array $o): bool {
-		return self::numeric($o, 'hourlyWage')
-			&& ((float)$o['hourlyWage']) >= 14.71;
+	private static function minimumHourlyWageMet(array $object): bool {
+		return self::numeric($object, 'hourlyWage')
+			&& ((float)$object['hourlyWage']) >= 14.71;
 
 	}//end minimumHourlyWageMet()
 
 	/**
 	 * Whether the contract has positive contracted hours and an hourly wage.
 	 *
-	 * @param array<string, mixed> $o The EmploymentContract.
+	 * @param array<string, mixed> $object The EmploymentContract.
 	 *
 	 * @return bool
 	 */
-	private static function contractedHoursPositive(array $o): bool {
-		return self::numeric($o, 'hoursPerWeek')
-			&& ((float)$o['hoursPerWeek']) > 0.0
-			&& self::numeric($o, 'hourlyWage');
+	private static function contractedHoursPositive(array $object): bool {
+		return self::numeric($object, 'hoursPerWeek')
+			&& ((float)$object['hoursPerWeek']) > 0.0
+			&& self::numeric($object, 'hourlyWage');
 
 	}//end contractedHoursPositive()
 
 	/**
 	 * Whether a posted run's GL postings reconcile to its totals.
 	 *
-	 * @param array<string, mixed> $o The PayrollRun.
+	 * @param array<string, mixed> $object The PayrollRun.
 	 *
 	 * @return bool
 	 */
-	private static function glPostingsReconcile(array $o): bool {
-		return self::isGlPosted($o) === false
-			|| (self::numeric($o, 'glExpensePosted')
-			&& self::numeric($o, 'glLiabilityPosted')
-			&& self::centsEqual((float)$o['glExpensePosted'], (((float)($o['totalGross'] ?? 0)) + ((float)($o['totalEmployerCharges'] ?? 0))))
-			&& self::centsEqual((float)$o['glLiabilityPosted'], (((float)($o['totalGross'] ?? 0)) + ((float)($o['totalEmployerCharges'] ?? 0)) - ((float)($o['totalNet'] ?? 0)))));
+	private static function glPostingsReconcile(array $object): bool {
+		return self::isGlPosted($object) === false
+			|| (self::numeric($object, 'glExpensePosted')
+			&& self::numeric($object, 'glLiabilityPosted')
+			&& self::centsEqual((float)$object['glExpensePosted'], (((float)($object['totalGross'] ?? 0)) + ((float)($object['totalEmployerCharges'] ?? 0))))
+			&& self::centsEqual((float)$object['glLiabilityPosted'], (((float)($object['totalGross'] ?? 0)) + ((float)($object['totalEmployerCharges'] ?? 0)) - ((float)($object['totalNet'] ?? 0)))));
 
 	}//end glPostingsReconcile()
 
 	/**
 	 * Whether a posted run's withholding liability is cleared to zero.
 	 *
-	 * @param array<string, mixed> $o The PayrollRun.
+	 * @param array<string, mixed> $object The PayrollRun.
 	 *
 	 * @return bool
 	 */
-	private static function withholdingLiabilityCleared(array $o): bool {
-		return self::isGlPosted($o) === false
-			|| ((($o['withholdingsClearedToZero'] ?? false) === true)
-			&& self::numeric($o, 'withholdingLiabilityBalance')
-			&& self::centsEqual((float)$o['withholdingLiabilityBalance'], 0.0));
+	private static function withholdingLiabilityCleared(array $object): bool {
+		return self::isGlPosted($object) === false
+			|| ((($object['withholdingsClearedToZero'] ?? false) === true)
+			&& self::numeric($object, 'withholdingLiabilityBalance')
+			&& self::centsEqual((float)$object['withholdingLiabilityBalance'], 0.0));
 
 	}//end withholdingLiabilityCleared()
 
@@ -406,12 +406,12 @@ final class NlPayrollChecks implements CheckProvider, ProvidesTables, SeedsObjec
 	 * xc-withholding-liability-clearing controls (payroll-core-engine: draft
 	 * engine runs have no GL postings yet by definition).
 	 *
-	 * @param array<string, mixed> $o The PayrollRun.
+	 * @param array<string, mixed> $object The PayrollRun.
 	 *
 	 * @return bool
 	 */
-	private static function isGlPosted(array $o): bool {
-		return in_array((string)($o['status'] ?? ''), ['posted', 'paid'], true);
+	private static function isGlPosted(array $object): bool {
+		return in_array((string)($object['status'] ?? ''), ['posted', 'paid'], true);
 	}//end isGlPosted()
 
 	/**
@@ -419,7 +419,7 @@ final class NlPayrollChecks implements CheckProvider, ProvidesTables, SeedsObjec
 	 * (filings-premium-differentiation D1), low for a permanent written
 	 * contract and a signed BBL contract, high otherwise.
 	 *
-	 * @param array<string, mixed> $o The EmploymentContract.
+	 * @param array<string, mixed> $object The EmploymentContract.
 	 *
 	 * @return string 'low' or 'high'.
 	 *
@@ -427,8 +427,8 @@ final class NlPayrollChecks implements CheckProvider, ProvidesTables, SeedsObjec
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) The pure Awf helpers are static by design.
 	 */
-	private static function expectedAwfTariff(array $o): string {
-		return AwfTariffResolver::contractTariff($o);
+	private static function expectedAwfTariff(array $object): string {
+		return AwfTariffResolver::contractTariff($object);
 
 	}//end expectedAwfTariff()
 
@@ -436,7 +436,7 @@ final class NlPayrollChecks implements CheckProvider, ProvidesTables, SeedsObjec
 	 * Whether a payslip stays inside the extra-hours line: anything but a
 	 * reviewable low payslip with year-to-date figures passes.
 	 *
-	 * @param array<string, mixed> $o The Payslip.
+	 * @param array<string, mixed> $object The Payslip.
 	 *
 	 * @return bool
 	 *
@@ -444,19 +444,19 @@ final class NlPayrollChecks implements CheckProvider, ProvidesTables, SeedsObjec
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) The pure Awf helpers are static by design.
 	 */
-	private static function awfHoursWithinLine(array $o): bool {
-		if ((string)($o['awfTariff'] ?? '') !== 'low'
-			|| in_array((string)($o['awfTariffBasis'] ?? ''), AwfTariffResolver::REVIEWABLE_BASES, true) === false
-			|| self::numeric($o, 'awfContractHoursYearToDate') === false
+	private static function awfHoursWithinLine(array $object): bool {
+		if ((string)($object['awfTariff'] ?? '') !== 'low'
+			|| in_array((string)($object['awfTariffBasis'] ?? ''), AwfTariffResolver::REVIEWABLE_BASES, true) === false
+			|| self::numeric($object, 'awfContractHoursYearToDate') === false
 		) {
 			return true;
 		}
 
 		return AwfHoursReview::exceeds(
 			[
-				'contract' => (float)$o['awfContractHoursYearToDate'],
-				'averageHoursPerWeek' => (int)($o['awfAverageContractHoursPerWeek'] ?? 0),
-				'overrunPercent' => (int)($o['awfOverrunPercentYearToDate'] ?? 0),
+				'contract' => (float)$object['awfContractHoursYearToDate'],
+				'averageHoursPerWeek' => (int)($object['awfAverageContractHoursPerWeek'] ?? 0),
+				'overrunPercent' => (int)($object['awfOverrunPercentYearToDate'] ?? 0),
 			]
 		) === false;
 
@@ -486,20 +486,20 @@ final class NlPayrollChecks implements CheckProvider, ProvidesTables, SeedsObjec
 	 * reference or a non-resolvable tax-year table (the `NlFleetChecks`
 	 * vacuous-on-dangling posture).
 	 *
-	 * @param array<string, mixed> $o The Payslip object.
+	 * @param array<string, mixed> $object The Payslip object.
 	 * @param array<string, mixed> $context Evaluation context; reads `payroll.employeesById`.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/specs/30-procent-regeling/spec.md#REQ-30P-004
 	 */
-	private static function thirtyPercentExemptionMatchesFormula(array $o, array $context): bool {
-		if (($o['thirtyPercentRulingExemption'] ?? null) === null) {
+	private static function thirtyPercentExemptionMatchesFormula(array $object, array $context): bool {
+		if (($object['thirtyPercentRulingExemption'] ?? null) === null) {
 			// No 30%-ruling exemption recorded on this payslip — out of scope.
 			return true;
 		}
 
-		$employeeId = trim((string)($o['employeeId'] ?? ''));
+		$employeeId = trim((string)($object['employeeId'] ?? ''));
 		$employee = ($context['payroll']['employeesById'][$employeeId] ?? null);
 		if (is_array($employee) === false) {
 			// Dangling employee reference — a different data-integrity problem,
@@ -512,7 +512,7 @@ final class NlPayrollChecks implements CheckProvider, ProvidesTables, SeedsObjec
 			return true;
 		}
 
-		$tables = self::tablesFor((string)($o['period'] ?? ''));
+		$tables = self::tablesFor((string)($object['period'] ?? ''));
 		if ($tables === null) {
 			// No resolvable tax-year table — nl-engine-table-version's concern,
 			// not this arithmetic-consistency rule's. Vacuous.
@@ -520,9 +520,9 @@ final class NlPayrollChecks implements CheckProvider, ProvidesTables, SeedsObjec
 		}
 
 		$capCents = $tables->dertigProcentRegeling()['aftoppingsgrensMaandCents'];
-		$grossCents = self::cents($o['grossPay'] ?? null);
+		$grossCents = self::cents($object['grossPay'] ?? null);
 		$expectedCents = (int)round((min($grossCents, $capCents) * ((float)$rate)) / 100);
-		$recordedCents = self::cents($o['thirtyPercentRulingExemption'] ?? null);
+		$recordedCents = self::cents($object['thirtyPercentRulingExemption'] ?? null);
 
 		return $expectedCents === $recordedCents;
 	}//end thirtyPercentExemptionMatchesFormula()
