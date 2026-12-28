@@ -1,0 +1,427 @@
+{
+    "x-humaniq-fragment": "hr-wbso",
+    "components": {
+        "schemas": {
+            "HoursStatement": {
+                "configuration": {
+                    "exportable": true,
+                    "x-openregister-lifecycle": {
+                        "field": "status",
+                        "initial": "draft",
+                        "terminal": [
+                            "closed"
+                        ],
+                        "transitions": {
+                            "approve": {
+                                "from": [
+                                    "draft"
+                                ],
+                                "to": "approved",
+                                "description": "The hours statement is checked and approved. Only an approved statement can be sent to RvO or closed."
+                            },
+                            "reopen": {
+                                "from": [
+                                    "approved"
+                                ],
+                                "to": "draft",
+                                "description": "An approved statement goes back to draft to correct it, as long as it is not closed."
+                            },
+                            "close": {
+                                "from": [
+                                    "approved"
+                                ],
+                                "to": "closed",
+                                "description": "The quarter is closed. Terminal: a draft statement cannot be closed without approval, and a closed one is not reopened (wbso-administration D2)."
+                            }
+                        }
+                    },
+                    "x-openregister-flows": [
+                        {
+                            "name": "WBSO mededeling versturen",
+                            "app": "humaniq",
+                            "description": "Sends the WBSO mededeling of an approved hours statement to RvO when an operator asks for it (notificationRequested), and records the outcome on the statement: sent with RvO's reference and the amount RvO confirmed, or failed with the reason. The flow arrives disabled. Before enabling it: in integriq, create a source named rvo and a mapping humaniq-wbso-mededeling, and set the send step's endpoint and responseMapping to RvO's API (wbso-administration D3).",
+                            "trigger": "object.updated",
+                            "triggerRegister": "humaniq",
+                            "executionMode": "async",
+                            "limits": {
+                                "maxTransitions": 20
+                            },
+                            "nodes": [
+                                {
+                                    "id": "start",
+                                    "type": "openregister.trigger-object",
+                                    "config": {
+                                        "event": "object.updated",
+                                        "register": "humaniq",
+                                        "schema": "HoursStatement"
+                                    }
+                                },
+                                {
+                                    "id": "only-requested",
+                                    "type": "openregister.filter",
+                                    "config": {
+                                        "condition": {
+                                            "and": [
+                                                {
+                                                    "==": [
+                                                        {
+                                                            "var": "json.status"
+                                                        },
+                                                        "approved"
+                                                    ]
+                                                },
+                                                {
+                                                    "!!": {
+                                                        "var": "json.notificationRequested"
+                                                    }
+                                                },
+                                                {
+                                                    "!=": [
+                                                        {
+                                                            "var": "json.notificationStatus"
+                                                        },
+                                                        "sent"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": "stamp",
+                                    "type": "openregister.set-fields",
+                                    "config": {
+                                        "compute": {
+                                            "now": {
+                                                "now": []
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": "name-statement",
+                                    "type": "openregister.set-fields",
+                                    "config": {
+                                        "rename": {
+                                            "id": "statementId"
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": "map-mededeling",
+                                    "type": "openconnector.apply-mapping",
+                                    "config": {
+                                        "mapping": "humaniq-wbso-mededeling",
+                                        "output": "mededeling"
+                                    }
+                                },
+                                {
+                                    "id": "send-rvo",
+                                    "type": "openconnector.source-call",
+                                    "config": {
+                                        "source": "rvo",
+                                        "endpoint": "/mededelingen",
+                                        "method": "POST",
+                                        "body": {
+                                            "mededeling": "{{ mededeling }}"
+                                        },
+                                        "output": "rvoCall",
+                                        "onError": "continue",
+                                        "responseMapping": {
+                                            "rvoResponse.reference": "reference",
+                                            "rvoResponse.amount": "amount"
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": "outcome",
+                                    "type": "openregister.route",
+                                    "config": {
+                                        "rules": [
+                                            {
+                                                "output": "failed",
+                                                "condition": {
+                                                    "!!": {
+                                                        "var": "json.error"
+                                                    }
+                                                }
+                                            }
+                                        ],
+                                        "default": "sent"
+                                    },
+                                    "exits": [
+                                        {
+                                            "id": "failed"
+                                        },
+                                        {
+                                            "id": "sent"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "write-sent",
+                                    "type": "openregister.object-write",
+                                    "config": {
+                                        "register": "humaniq",
+                                        "schema": "HoursStatement",
+                                        "operation": "update",
+                                        "match": [
+                                            {
+                                                "property": "uuid",
+                                                "value": "{{ statementId }}"
+                                            }
+                                        ],
+                                        "fields": {
+                                            "uuid": "{{ statementId }}",
+                                            "notificationRequested": false,
+                                            "notificationStatus": "sent",
+                                            "rvoReference": "{{ rvoResponse.reference }}",
+                                            "rvoAmount": "{{ rvoResponse.amount }}",
+                                            "notificationSentAt": "{{ now }}",
+                                            "errorMessage": null
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": "write-failed",
+                                    "type": "openregister.object-write",
+                                    "config": {
+                                        "register": "humaniq",
+                                        "schema": "HoursStatement",
+                                        "operation": "update",
+                                        "match": [
+                                            {
+                                                "property": "uuid",
+                                                "value": "{{ statementId }}"
+                                            }
+                                        ],
+                                        "fields": {
+                                            "uuid": "{{ statementId }}",
+                                            "notificationRequested": false,
+                                            "notificationStatus": "failed",
+                                            "errorMessage": "{{ error }}"
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": "end",
+                                    "type": "openregister.end"
+                                }
+                            ],
+                            "edges": [
+                                {
+                                    "id": "e-start",
+                                    "from": "start",
+                                    "to": "only-requested"
+                                },
+                                {
+                                    "id": "e-filtered",
+                                    "from": "only-requested",
+                                    "to": "stamp"
+                                },
+                                {
+                                    "id": "e-named",
+                                    "from": "stamp",
+                                    "to": "name-statement"
+                                },
+                                {
+                                    "id": "e-stamped",
+                                    "from": "name-statement",
+                                    "to": "map-mededeling"
+                                },
+                                {
+                                    "id": "e-mapped",
+                                    "from": "map-mededeling",
+                                    "to": "send-rvo"
+                                },
+                                {
+                                    "id": "e-sent",
+                                    "from": "send-rvo",
+                                    "to": "outcome"
+                                },
+                                {
+                                    "id": "e-failed",
+                                    "from": "outcome",
+                                    "fromExit": "failed",
+                                    "to": "write-failed"
+                                },
+                                {
+                                    "id": "e-ok",
+                                    "from": "outcome",
+                                    "fromExit": "sent",
+                                    "to": "write-sent"
+                                },
+                                {
+                                    "id": "e-end-ok",
+                                    "from": "write-sent",
+                                    "to": "end"
+                                },
+                                {
+                                    "id": "e-end-failed",
+                                    "from": "write-failed",
+                                    "to": "end"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "slug": "HoursStatement",
+                "authorization": {
+                    "read": [
+                        "humaniq-hr",
+                        "humaniq-payroll"
+                    ],
+                    "create": [
+                        "humaniq-hr",
+                        "humaniq-payroll"
+                    ],
+                    "update": [
+                        "humaniq-hr",
+                        "humaniq-payroll"
+                    ],
+                    "delete": [
+                        "humaniq-hr",
+                        "humaniq-payroll"
+                    ]
+                },
+                "icon": "ClockCheckOutline",
+                "version": "0.1.0",
+                "title": "WBSO hours statement",
+                "description": "The WBSO hours of one S&O project in one quarter: the sum of the time entries tagged WBSO, the afdracht humaniq projects from them, and the mededeling sent to RvO with the amount RvO confirmed. It must be approved before it is sent or closed (wbso-administration).",
+                "x-notes": "wbso-administration, re-homed from shillinq (DECIDED 27 Dec 2026): the hours statement lives with the hours; shillinq only books the deduction. The Dutch names of the old spec (SoUrenStaat, goedgekeurd, afgesloten) became HoursStatement, approved and closed.",
+                "type": "object",
+                "x-schema-org": "schema:Report",
+                "required": [
+                    "projectId",
+                    "quarter",
+                    "status"
+                ],
+                "properties": {
+                    "projectId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "title": "S&O project",
+                        "description": "The S&O project these hours belong to, as the projectId on the time entries.",
+                        "x-notes": "A plain string: the project lives in the bookkeeping or project app, not in this register (ADR-062 rule 7)."
+                    },
+                    "quarter": {
+                        "type": "string",
+                        "pattern": "^[0-9]{4}-Q[1-4]$",
+                        "title": "Quarter",
+                        "description": "The quarter of the statement, as YYYY-Qn, for example 2026-Q1."
+                    },
+                    "administrationId": {
+                        "type": "string",
+                        "nullable": true,
+                        "title": "Administration ID",
+                        "description": "The administration whose employees wrote the hours."
+                    },
+                    "hours": {
+                        "type": "number",
+                        "minimum": 0,
+                        "nullable": true,
+                        "title": "WBSO hours",
+                        "description": "The total of the time entries tagged WBSO for this project and quarter."
+                    },
+                    "projectedAmount": {
+                        "type": "number",
+                        "nullable": true,
+                        "title": "Projected afdracht",
+                        "description": "The afdrachtvermindering humaniq expects for these hours, in euros."
+                    },
+                    "rvoAmount": {
+                        "type": "number",
+                        "nullable": true,
+                        "title": "RvO amount",
+                        "description": "The amount in RvO's mededeling, in euros. Shown next to the projected afdracht; a difference is a reconciliation warning."
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "draft",
+                            "approved",
+                            "closed"
+                        ],
+                        "default": "draft",
+                        "x-enum-labels": {
+                            "draft": "Concept",
+                            "approved": "Goedgekeurd",
+                            "closed": "Afgesloten"
+                        },
+                        "title": "Status",
+                        "description": "Where the statement is: draft while hours are checked, approved when it may be sent, closed when the quarter is done."
+                    },
+                    "notificationDocument": {
+                        "type": "string",
+                        "nullable": true,
+                        "title": "Mededeling document",
+                        "description": "The generated mededeling document that is sent to RvO."
+                    },
+                    "notificationRequested": {
+                        "type": "boolean",
+                        "default": false,
+                        "title": "Send to RvO",
+                        "description": "Set by the operator to send the mededeling of an approved statement to RvO. The send flow clears it again."
+                    },
+                    "notificationStatus": {
+                        "type": "string",
+                        "enum": [
+                            "not-sent",
+                            "sent",
+                            "failed"
+                        ],
+                        "default": "not-sent",
+                        "x-enum-labels": {
+                            "not-sent": "Niet verstuurd",
+                            "sent": "Verstuurd",
+                            "failed": "Mislukt"
+                        },
+                        "title": "Mededeling status",
+                        "description": "Whether the mededeling reached RvO."
+                    },
+                    "rvoReference": {
+                        "type": "string",
+                        "nullable": true,
+                        "title": "RvO reference",
+                        "description": "RvO's reference for the mededeling it received."
+                    },
+                    "notificationSentAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true,
+                        "title": "Sent at",
+                        "description": "When RvO accepted the mededeling."
+                    },
+                    "errorMessage": {
+                        "type": "string",
+                        "nullable": true,
+                        "title": "Reason",
+                        "description": "Why sending the mededeling failed, and what to fix."
+                    }
+                }
+            }
+        },
+        "objects": [
+            {
+                "@self": {
+                    "register": "humaniq",
+                    "schema": "HoursStatement",
+                    "slug": "hours-statement-2026-q1-rd-001"
+                },
+                "projectId": "rd-project-001",
+                "quarter": "2026-Q1",
+                "administrationId": "ADM-001",
+                "hours": 312.5,
+                "projectedAmount": 4062.5,
+                "rvoAmount": 3900.0,
+                "status": "approved",
+                "notificationDocument": null,
+                "notificationRequested": false,
+                "notificationStatus": "sent",
+                "rvoReference": "RVO-WBSO-2026-0001",
+                "notificationSentAt": "2026-04-20T09:00:00Z",
+                "errorMessage": null
+            }
+        ]
+    }
+}
