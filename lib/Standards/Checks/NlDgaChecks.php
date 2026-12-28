@@ -47,6 +47,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Standards\Checks;
 
 use OCA\Humaniq\Payroll\TaxTables;
+use Override;
 
 /**
  * The gebruikelijkloon-norm self-check: a DGA's annualised salary vs the
@@ -67,6 +68,7 @@ final class NlDgaChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[Override]
 	public static function checks(): array {
 		return [];
 
@@ -85,11 +87,12 @@ final class NlDgaChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 * @spec openspec/specs/dga-payroll-mode/spec.md#REQ-DGA-004
 	 */
+	#[Override]
 	public static function tables(): array {
 		return [
 			'Employee' => [
 				'nl-gebruikelijkloon-norm' => [
-					'derive' => static fn (array $o): ?array => self::normInputs($o),
+					'derive' => static fn (array $object): ?array => self::normInputs($object),
 					'table' => self::satisfiedTable(
 						[['name' => 'dga', 'type' => 'boolean'], ['name' => 'justified', 'type' => 'boolean'], ['name' => 'shortfallCents', 'type' => 'number']],
 						[['id' => 'dga-below-norm', 'inputEntries' => ['true', 'false', '> 0'], 'outputEntries' => [false]]]
@@ -107,6 +110,7 @@ final class NlDgaChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/dga-payroll-mode/spec.md#REQ-DGA-004
 	 */
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()
@@ -124,25 +128,25 @@ final class NlDgaChecks implements CheckProvider, ProvidesTables {
 	 * comparison is never reimplemented; only its invocation surface is new.
 	 * The predicate itself is unchanged.
 	 *
-	 * @param array<string, mixed> $o The Employee object.
+	 * @param array<string, mixed> $object The Employee object.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/specs/dga-payroll-mode/spec.md#REQ-DGA-004
 	 * @spec openspec/specs/single-person-modes/spec.md#REQ-SPM-006
 	 */
-	public static function meetsGebruikelijkloonNorm(array $o): bool {
-		if (($o['isDga'] ?? false) !== true) {
+	public static function meetsGebruikelijkloonNorm(array $object): bool {
+		if (($object['isDga'] ?? false) !== true) {
 			// Vacuous: not a DGA, the norm does not apply.
 			return true;
 		}
 
-		if (trim((string)($o['gebruikelijkloonJustification'] ?? '')) !== '') {
+		if (trim((string)($object['gebruikelijkloonJustification'] ?? '')) !== '') {
 			// MVP: presence-only exemption (Non-Goal: content validation).
 			return true;
 		}
 
-		$grossMonthly = ($o['grossMonthlySalary'] ?? null);
+		$grossMonthly = ($object['grossMonthlySalary'] ?? null);
 		if (is_numeric($grossMonthly) === false) {
 			// No salary to evaluate yet -- the hourly/no-salary path is out
 			// of scope; never a false violation.
@@ -168,16 +172,16 @@ final class NlDgaChecks implements CheckProvider, ProvidesTables {
 	 * (cents, zero or less when it meets it). Null when there is no numeric
 	 * salary or no norm table is loaded.
 	 *
-	 * @param array<string, mixed> $o The Employee.
+	 * @param array<string, mixed> $object The Employee.
 	 *
 	 * @return array{dga: bool, justified: bool, shortfallCents: int}|null
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function normInputs(array $o): array|null {
+	private static function normInputs(array $object): array|null {
 		$inputs = [
-			'dga' => (($o['isDga'] ?? false) === true),
-			'justified' => (trim((string)($o['gebruikelijkloonJustification'] ?? '')) !== ''),
+			'dga' => (($object['isDga'] ?? false) === true),
+			'justified' => (trim((string)($object['gebruikelijkloonJustification'] ?? '')) !== ''),
 			'shortfallCents' => 0,
 		];
 		if ($inputs['dga'] === false || $inputs['justified'] === true) {
@@ -185,7 +189,7 @@ final class NlDgaChecks implements CheckProvider, ProvidesTables {
 			return $inputs;
 		}
 
-		$grossMonthly = ($o['grossMonthlySalary'] ?? null);
+		$grossMonthly = ($object['grossMonthlySalary'] ?? null);
 		$ids = TaxTables::availableIds();
 		if (is_numeric($grossMonthly) === false || $ids === []) {
 			return null;
@@ -212,7 +216,7 @@ final class NlDgaChecks implements CheckProvider, ProvidesTables {
 	public static function legacyChecks(): array {
 		return [
 			'Employee' => [
-				'nl-gebruikelijkloon-norm' => static fn (array $o): bool => self::meetsGebruikelijkloonNorm($o),
+				'nl-gebruikelijkloon-norm' => static fn (array $object): bool => self::meetsGebruikelijkloonNorm($object),
 			],
 		];
 

@@ -48,12 +48,14 @@ use OCA\Humaniq\Support\ConvertsRowsToArrays;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\App\IAppManager;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use OCA\Humaniq\Support\ResolvesObjectService;
 use OCA\Humaniq\Support\NormalisesRows;
 use OCA\Humaniq\Service\Connection\ConnectionReporter;
 use OCA\Humaniq\Support\ChecksShillinqAvailability;
+use RuntimeException;
 
 /**
  * Builds and posts the balanced payroll-to-GL journal for approved runs.
@@ -132,6 +134,7 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 	 *
 	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-006
 	 */
+	#[Override]
 	public function postApprovedRuns(?string $period = null): array {
 		$results = [];
 		foreach ($this->records()->approvedRuns((string)$period) as $run) {
@@ -157,6 +160,7 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-005
 	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-007
 	 */
+	#[Override]
 	public function postRun(array $run): array {
 		$runId = (string)($run['id'] ?? $run['@self']['id'] ?? '');
 		if ($this->isPostable($run) === false) {
@@ -546,7 +550,7 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 		if ($adopted !== null) {
 			$mismatch = (new JournalAdoption())->adoptionMismatch(adopted: $adopted, lines: $lines, journalNumber: $journalNumber);
 			if ($mismatch !== null) {
-				throw new \RuntimeException($mismatch);
+				throw new RuntimeException($mismatch);
 			}
 
 			return (string)($adopted['id'] ?? $adopted['@self']['id'] ?? '');

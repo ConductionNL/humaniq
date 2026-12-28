@@ -116,6 +116,8 @@ class RevokeAccessNode extends AdminSweepNode implements ICallFlowNode {
 		$now = ($today === gmdate('Y-m-d') ? gmdate('c') : $today . 'T00:00:00+00:00');
 		$done = $this->revocation->revokeDue(today: $today, now: $now);
 
-		return FlowItems::stampEach($call->items, [self::OUTCOME_KEY => FlowItems::idsAndCount($done)]);
+		$flowItems = new FlowItems();
+
+		return $flowItems->stampEach($call->items, [self::OUTCOME_KEY => $flowItems->idsAndCount($done)]);
 	}//end execute()
 }//end class

@@ -53,6 +53,7 @@ namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\TimeEntryHoursDeriverInterface;
 use OCA\Humaniq\Listener\HoursWriteRefusedException;
+use Override;
 
 /**
  * Decides a booking's reference day and hours from each recorded shape.
@@ -85,6 +86,7 @@ class TimeEntryHoursDeriver implements TimeEntryHoursDeriverInterface {
 	 *
 	 * @spec openspec/specs/time-entry-capture/spec.md#requirement-humaniq-captures-time-entries-under-a-submit-approve-lifecycle-req-tec-001
 	 */
+	#[Override]
 	public function derive(array $incoming, ?array $stored): array {
 		$rawStart = (string)($incoming['startedAt'] ?? ($stored['startedAt'] ?? ''));
 		$rawEnd = (string)($incoming['endedAt'] ?? ($stored['endedAt'] ?? ''));
@@ -122,6 +124,7 @@ class TimeEntryHoursDeriver implements TimeEntryHoursDeriverInterface {
 	 *
 	 * @spec openspec/specs/hours-leaf/spec.md#requirement-an-entry-without-an-end-is-a-running-timer-not-a-defective-booking
 	 */
+	#[Override]
 	public function isRunningTimerWrite(array $incoming, ?array $stored): bool {
 		$rawStart = (string)($incoming['startedAt'] ?? ($stored['startedAt'] ?? ''));
 		$rawEnd = (string)($incoming['endedAt'] ?? ($stored['endedAt'] ?? ''));

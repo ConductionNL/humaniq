@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\FrequentAbsenceServiceInterface;
+use Override;
 
 /**
  * The frequent-absence count and signal for one sickness case.
@@ -121,6 +122,7 @@ class FrequentAbsenceService implements FrequentAbsenceServiceInterface {
 	 *
 	 * @spec openspec/specs/absence-deadlines-and-signals/spec.md#REQ-ADS-003
 	 */
+	#[Override]
 	public function stamp(string $caseId, array $case): void {
 		$result = $this->evaluate($case);
 		if ($result === null) {

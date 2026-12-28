@@ -43,6 +43,7 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
@@ -86,9 +87,8 @@ class PreSaveEventHelpersTest extends TestCase {
 	 * @param class-string $listener The listener.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider refusing
 	 */
+	#[DataProvider('refusing')]
 	public function testRefuse(string $listener): void {
 		$full = new class {
 
@@ -164,9 +164,8 @@ class PreSaveEventHelpersTest extends TestCase {
 	 * @param class-string $listener The listener.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider resolving
 	 */
+	#[DataProvider('resolving')]
 	public function testEntityOf(string $listener): void {
 		$new = new ObjectEntity();
 		$old = new ObjectEntity();
@@ -189,9 +188,25 @@ class PreSaveEventHelpersTest extends TestCase {
 	 * @return mixed
 	 */
 	private function call(string $listener, string $method, array $arguments): mixed {
-		$this->assertFalse((new ReflectionClass($listener))->hasMethod($method), $listener.' delegates '.$method.' to PreSaveEvents.');
+		$this->assertContains(PreSaveEvents::class, (new ReflectionClass($listener))->getTraitNames(), $listener.' uses PreSaveEvents for '.$method.'.');
 
-		return PreSaveEvents::$method(...$arguments);
+		$helper = new class () {
+			use PreSaveEvents;
+
+			/**
+			 * Opens the protected helpers to the test.
+			 *
+			 * @param string            $method    The helper.
+			 * @param array<int, mixed> $arguments The arguments.
+			 *
+			 * @return mixed
+			 */
+			public function run(string $method, array $arguments): mixed {
+				return $this->$method(...$arguments);
+			}//end run()
+		};
+
+		return $helper->run($method, $arguments);
 
 	}//end call()
 }//end class

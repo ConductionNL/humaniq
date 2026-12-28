@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\RightToWorkRecorderInterface;
+use Override;
 
 /**
  * Stamps and follows up a right-to-work check.
@@ -69,6 +70,7 @@ class RightToWorkRecorder implements RightToWorkRecorderInterface {
 	 *
 	 * @spec openspec/specs/dossier-completeness/spec.md#REQ-DCP-003
 	 */
+	#[Override]
 	public function isCheckSchema(string $schemaId): bool {
 		return strtolower($this->gateway->resolveSchemaSlug($schemaId)) === self::CHECK_SLUG;
 	}//end isCheckSchema()
@@ -82,6 +84,7 @@ class RightToWorkRecorder implements RightToWorkRecorderInterface {
 	 *
 	 * @spec openspec/specs/dossier-completeness/spec.md#REQ-DCP-003
 	 */
+	#[Override]
 	public function mayRecord(string $userId): bool {
 		return $userId === '' || $this->roles->isHr($userId) === true;
 	}//end mayRecord()
@@ -97,6 +100,7 @@ class RightToWorkRecorder implements RightToWorkRecorderInterface {
 	 *
 	 * @spec openspec/specs/dossier-completeness/spec.md#REQ-DCP-003
 	 */
+	#[Override]
 	public function stamp(array $check, string $userId, string $today): array {
 		$onboarding = $this->onboardingOf(check: $check);
 		$employeeId = trim((string)($check['employeeId'] ?? ''));
@@ -165,6 +169,7 @@ class RightToWorkRecorder implements RightToWorkRecorderInterface {
 	 *
 	 * @spec openspec/specs/dossier-completeness/spec.md#REQ-DCP-003
 	 */
+	#[Override]
 	public function recordPass(array $check): void {
 		if (($check['result'] ?? '') !== RightToWorkService::RESULT_PASS) {
 			return;

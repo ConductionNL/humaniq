@@ -73,11 +73,11 @@ final class FilingDates {
 	public static function retainedYearsAfterPeriod(array $filing, int $years): bool {
 		$retain = strtotime((string)($filing['retainedUntil'] ?? ''));
 		$period = (string)($filing['period'] ?? '');
-		if ($retain === false || preg_match('/^(\d{4})/', $period, $yearMatch) !== 1) {
+		if ($retain === false || preg_match('/^(\d{4})/', $period, $matches) !== 1) {
 			return false;
 		}
 
-		$required = mktime(0, 0, 0, 12, 31, ((int)$yearMatch[1] + $years));
+		$required = mktime(0, 0, 0, 12, 31, ((int)$matches[1] + $years));
 		return $retain >= $required;
 	}//end retainedYearsAfterPeriod()
 

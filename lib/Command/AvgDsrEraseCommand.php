@@ -37,6 +37,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Command;
 
 use OCA\Humaniq\Kernel\Contracts\AvgDsrServiceInterface;
+use Override;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -64,6 +65,7 @@ class AvgDsrEraseCommand extends Command {
 	 *
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-006
 	 */
+	#[Override]
 	protected function configure(): void {
 		$this->setName('humaniq:avg:erase')
 			->setDescription('Retention-guarded AVG vergetelheid erasure for one employee -- previews by default; --confirm with a --dsr-request-id whose preview already ran executes.')
@@ -83,6 +85,7 @@ class AvgDsrEraseCommand extends Command {
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-005
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-006
 	 */
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$employeeId = DsrOptions::requiredEmployeeId(input: $input, output: $output);
 		if ($employeeId === null) {

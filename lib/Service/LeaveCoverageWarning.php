@@ -37,6 +37,7 @@ namespace OCA\Humaniq\Service;
 
 use DateTimeImmutable;
 use OCA\Humaniq\Kernel\Contracts\LeaveCoverageWarningInterface;
+use Override;
 
 /**
  * Composes the coverage warning of one leave request.
@@ -72,6 +73,7 @@ class LeaveCoverageWarning implements LeaveCoverageWarningInterface {
 	 *
 	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S02
 	 */
+	#[Override]
 	public function forRequest(array $request, ?DateTimeImmutable $today = null): array {
 		$today = ($today ?? new DateTimeImmutable('today'));
 		$employeeId = trim((string)($request['employeeId'] ?? ''));
@@ -106,6 +108,7 @@ class LeaveCoverageWarning implements LeaveCoverageWarningInterface {
 	 *
 	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S02
 	 */
+	#[Override]
 	public function acceptedOnApproval(array $request, ?DateTimeImmutable $today = null): ?string {
 		$warning = $this->forRequest(request: $request, today: $today);
 		if (($warning['belowMinimum'] ?? false) !== true) {

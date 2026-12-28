@@ -30,6 +30,7 @@ namespace OCA\Humaniq\Listener;
 use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -40,6 +41,8 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/specs/payroll-mutation-lineage/spec.md#requirement-corrections-and-mutation-reports-shall-point-at-payslip-lines-req-pml-003
  */
 class PayrollAdjustmentLineGuard implements IEventListener {
+
+	use PreSaveEvents;
 
 	/**
 	 * The schema slug this guard watches, lower-cased as the filter compares.
@@ -70,6 +73,7 @@ class PayrollAdjustmentLineGuard implements IEventListener {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-payroll-mutation-lineage/tasks.md#task-2.4
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		$incoming = $this->incoming($event);
 		if ($incoming === null) {
@@ -88,13 +92,13 @@ class PayrollAdjustmentLineGuard implements IEventListener {
 				'humaniq: PayrollAdjustmentLineGuard could not read a payslip line',
 				['exception' => $e->getMessage()]
 			);
-			PreSaveEvents::refuse($event, 'De loonstrookregel kon niet worden gecontroleerd; probeer het later opnieuw.');
+			$this->refuse($event, 'De loonstrookregel kon niet worden gecontroleerd; probeer het later opnieuw.');
 			return;
 		}
 
 		$refusal = self::refusal(adjustment: $incoming, line: $line);
 		if ($refusal !== null) {
-			PreSaveEvents::refuse($event, $refusal);
+			$this->refuse($event, $refusal);
 		}
 	}//end handle()
 

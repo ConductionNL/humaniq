@@ -54,6 +54,8 @@ use Psr\Log\LoggerInterface;
  */
 class PayrollRunApprovalGuard implements IEventListener {
 
+	use PreSaveEvents;
+
 	public const SCHEMA_SLUG = 'payrollrun';
 
 	/**
@@ -90,7 +92,6 @@ class PayrollRunApprovalGuard implements IEventListener {
 	 *
 	 * @spec openspec/specs/payroll-run-pay-date-and-schedule/spec.md#REQ-PRD-003
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) PreSaveEvents::entityOf and ::refuse are the shared reader and refusal every pre-save guard uses.
 	 */
 	#[Override]
 	public function handle(Event $event): void {
@@ -103,7 +104,7 @@ class PayrollRunApprovalGuard implements IEventListener {
 			return;
 		}
 
-		PreSaveEvents::refuse(
+		$this->refuse(
 			$event,
 			'Een loonrun wordt goedgekeurd in de beoordelingsstap (review) van de Loonrun-flow. '
 			. 'Een directe statuswijziging naar "' . $newStatus . '" is geweigerd; rond de beoordelingstaak af.'
@@ -117,10 +118,9 @@ class PayrollRunApprovalGuard implements IEventListener {
 	 *
 	 * @return string|null The new status, or null.
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) PreSaveEvents::entityOf is the shared reader every pre-save guard uses.
 	 */
 	private function approvalStatus(Event $event): ?string {
-		$entity = PreSaveEvents::entityOf($event);
+		$entity = $this->entityOf($event);
 		if ($entity === null || $this->isRun(entity: $entity) === false) {
 			return null;
 		}

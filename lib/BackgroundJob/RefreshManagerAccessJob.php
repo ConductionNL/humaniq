@@ -31,6 +31,7 @@ use OCA\Humaniq\Kernel\Contracts\ManagerAccessStampsInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJob;
 use OCP\BackgroundJob\TimedJob;
+use Override;
 
 /**
  * Scheduled manager access refresh.
@@ -64,6 +65,7 @@ class RefreshManagerAccessJob extends TimedJob {
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) -- $argument is mandated by the TimedJob::run() signature.
 	 */
+	#[Override]
 	protected function run($argument): void {
 		$this->stamps->refresh(today: $this->time->getDateTime()->format('Y-m-d'));
 	}//end run()

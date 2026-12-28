@@ -51,6 +51,7 @@ namespace OCA\Humaniq\Standards\Checks;
 
 use OCA\Humaniq\Payroll\TaxTables;
 use OCA\Humaniq\Support\RoundsToCents;
+use Override;
 
 /**
  * Administration-level WKR eindheffing-exposure executable check.
@@ -74,10 +75,11 @@ final class NlWkrChecks implements CheckProvider, SeedsObjects {
 	 *
 	 * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-004
 	 */
+	#[Override]
 	public static function checks(): array {
 		return [
 			'WkrAssessment' => [
-				'nl-wkr-eindheffing-exposure' => static fn (array $o, array $context): bool => self::isExposureRecorded($o, $context),
+				'nl-wkr-eindheffing-exposure' => static fn (array $object, array $context): bool => self::isExposureRecorded($object, $context),
 			],
 		];
 
@@ -88,6 +90,7 @@ final class NlWkrChecks implements CheckProvider, SeedsObjects {
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()
@@ -100,6 +103,7 @@ final class NlWkrChecks implements CheckProvider, SeedsObjects {
 	 * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-001
 	 * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-003
 	 */
+	#[Override]
 	public static function seedObjects(): array {
 		return [
 			'WkrDeclaration' => [self::exampleDeclaration()],
@@ -162,15 +166,15 @@ final class NlWkrChecks implements CheckProvider, SeedsObjects {
 	 * assessment itself recorded the exposure (status, excess, eindheffingRate
 	 * 80, eindheffingDue all cents-consistent).
 	 *
-	 * @param array<string, mixed> $o The WkrAssessment object.
+	 * @param array<string, mixed> $object The WkrAssessment object.
 	 * @param array<string, mixed> $context Evaluation context; reads `wkr[administrationId][year]`.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-004
 	 */
-	private static function isExposureRecorded(array $o, array $context): bool {
-		$aggregate = ($context['wkr'][trim((string)($o['administrationId'] ?? ''))][(int)($o['year'] ?? 0)] ?? null);
+	private static function isExposureRecorded(array $object, array $context): bool {
+		$aggregate = ($context['wkr'][trim((string)($object['administrationId'] ?? ''))][(int)($object['year'] ?? 0)] ?? null);
 		if (is_array($aggregate) === false) {
 			// No payslips/declarations resolve for this administration/year —
 			// out of scope (vacuous pass), design.md D4.
@@ -183,7 +187,7 @@ final class NlWkrChecks implements CheckProvider, SeedsObjects {
 			return true;
 		}
 
-		return self::recordsExcess(o: $o, excessCents: $excessCents);
+		return self::recordsExcess(object: $object, excessCents: $excessCents);
 
 	}//end isExposureRecorded()
 
@@ -207,18 +211,18 @@ final class NlWkrChecks implements CheckProvider, SeedsObjects {
 	 * Whether the assessment recorded the exposure: status, excess, the
 	 * eindheffing rate and the eindheffing due, all cents-consistent.
 	 *
-	 * @param array<string, mixed> $o           The WkrAssessment object.
+	 * @param array<string, mixed> $object           The WkrAssessment object.
 	 * @param int                  $excessCents The expected excess in cents.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-004
 	 */
-	private static function recordsExcess(array $o, int $excessCents): bool {
-		return (string)($o['status'] ?? '') === 'eindheffing-verschuldigd'
-			&& self::cents($o['excess'] ?? null) === $excessCents
-			&& self::ratesEqual((float)($o['eindheffingRate'] ?? 0), (float)self::eindheffingPercent())
-			&& self::cents($o['eindheffingDue'] ?? null) === (int)round($excessCents * (self::eindheffingPercent() / 100));
+	private static function recordsExcess(array $object, int $excessCents): bool {
+		return (string)($object['status'] ?? '') === 'eindheffing-verschuldigd'
+			&& self::cents($object['excess'] ?? null) === $excessCents
+			&& self::ratesEqual((float)($object['eindheffingRate'] ?? 0), (float)self::eindheffingPercent())
+			&& self::cents($object['eindheffingDue'] ?? null) === (int)round($excessCents * (self::eindheffingPercent() / 100));
 
 	}//end recordsExcess()
 

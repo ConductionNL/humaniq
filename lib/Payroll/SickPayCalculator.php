@@ -86,8 +86,8 @@ final class SickPayCalculator {
 	 * Compute the loondoorbetaling-bij-ziekte chain for one employee in one
 	 * wage period (design.md D2).
 	 *
-	 * @param SickPayInput $in The calculation input.
-	 * @param TaxTables $t The tax-year parameter set (for the WML floor).
+	 * @param SickPayInput $input The calculation input.
+	 * @param TaxTables $tables The tax-year parameter set (for the WML floor).
 	 *
 	 * @return SickPayResult
 	 *
@@ -96,42 +96,42 @@ final class SickPayCalculator {
 	 * @spec openspec/specs/sick-pay-calc/spec.md#REQ-SICK-003
 	 * @spec openspec/specs/sick-pay-calc/spec.md#REQ-SICK-004
 	 */
-	public function compute(SickPayInput $in, TaxTables $t): SickPayResult {
-		$wageCents = max(0, $in->referenceWageCents);
-		$a = max(0, min($wageCents, $in->aangepastLoonCents));
-		$percentage = $in->loondoorbetalingPercentage;
+	public function compute(SickPayInput $input, TaxTables $tables): SickPayResult {
+		$wage = max(0, $input->referenceWageCents);
+		$adjusted = max(0, min($wage, $input->aangepastLoonCents));
+		$percentage = $input->loondoorbetalingPercentage;
 
 		// Step 1-3 (design.md D2): non-worked base, continuation on it, and
 		// the samengesteld/aangepast loon composition (worked wage at 100% +
 		// continuation on the rest).
-		$b = ($wageCents - $a);
-		$c = self::roundHalfUpCents(($b * $percentage) / 100);
-		$l0 = ($a + $c);
+		$nonWorked = ($wage - $adjusted);
+		$continuation = self::roundHalfUpCents(($nonWorked * $percentage) / 100);
+		$composed = ($adjusted + $continuation);
 
 		// Step 4 (design.md D2/D3): the statutory floor — always at least
 		// 70% of the wage; in year 1 additionally at least the WML monthly
 		// floor (capped at the wage itself).
-		$floorCents = $this->wmlFloorCents($t, $in);
-		$statutoryFloor = self::roundHalfUpCents(($wageCents * self::STATUTORY_FLOOR_PERCENTAGE) / 100);
-		$yearOneFloor = ($in->yearOne === true ? min($wageCents, $floorCents) : 0);
+		$wmlFloor = $this->wmlFloorCents($tables, $input);
+		$statutoryFloor = self::roundHalfUpCents(($wage * self::STATUTORY_FLOOR_PERCENTAGE) / 100);
+		$yearOneFloor = ($input->yearOne === true ? min($wage, $wmlFloor) : 0);
 		$floor = max($statutoryFloor, $yearOneFloor);
 
 		// Step 5: floored doorbetaald.
-		$l = max($l0, $floor);
-		$floorApplied = ($l > $l0);
+		$paid = max($composed, $floor);
+		$floorApplied = ($paid > $composed);
 
 		// Step 6: the wachtdag deduction — once per case at its start.
-		$wachtdagCents = 0;
-		if ($in->wachtdag === true && $in->firstSickDayInPeriod === true) {
-			$wachtdagCents = self::roundHalfUpCents($l / self::WORKING_DAYS_PER_MONTH);
+		$waitDayDeduction = 0;
+		if ($input->wachtdag === true && $input->firstSickDayInPeriod === true) {
+			$waitDayDeduction = self::roundHalfUpCents($paid / self::WORKING_DAYS_PER_MONTH);
 		}
 
 		// Step 7: payable gross, fed to PayrollCalculator unchanged.
-		$payableGross = ($l - $wachtdagCents);
+		$payableGross = ($paid - $waitDayDeduction);
 
 		return new SickPayResult(
-			amounts: new SickPayAmounts(doorbetaaldLoonCents: $l, wachtdagDeductionCents: $wachtdagCents, payableGrossCents: $payableGross, minimumWageFloorCents: $floorCents),
-			basis: new SickPayBasis(floorApplied: $floorApplied, appliedPercentage: $percentage, yearOne: $in->yearOne, referenceWageCents: $wageCents)
+			amounts: new SickPayAmounts(doorbetaaldLoonCents: $paid, wachtdagDeductionCents: $waitDayDeduction, payableGrossCents: $payableGross, minimumWageFloorCents: $wmlFloor),
+			basis: new SickPayBasis(floorApplied: $floorApplied, appliedPercentage: $percentage, yearOne: $input->yearOne, referenceWageCents: $wage)
 		);
 
 	}//end compute()
@@ -144,16 +144,16 @@ final class SickPayCalculator {
 	 * automatically. A non-positive `fulltimeHoursPerWeek` falls back to the
 	 * full-time basis so the factor never divides by zero.
 	 *
-	 * @param TaxTables $t The tax-year parameter set.
-	 * @param SickPayInput $in The calculation input.
+	 * @param TaxTables $tables The tax-year parameter set.
+	 * @param SickPayInput $input The calculation input.
 	 *
 	 * @return int
 	 */
-	private function wmlFloorCents(TaxTables $t, SickPayInput $in): int {
-		$fulltimeHours = ($in->fulltimeHoursPerWeek > 0.0 ? $in->fulltimeHoursPerWeek : self::DEFAULT_FULLTIME_HOURS_PER_WEEK);
-		$contractHours = ($in->contractHoursPerWeek > 0.0 ? $in->contractHoursPerWeek : $fulltimeHours);
+	private function wmlFloorCents(TaxTables $tables, SickPayInput $input): int {
+		$fulltimeHours = ($input->fulltimeHoursPerWeek > 0.0 ? $input->fulltimeHoursPerWeek : self::DEFAULT_FULLTIME_HOURS_PER_WEEK);
+		$contractHours = ($input->contractHoursPerWeek > 0.0 ? $input->contractHoursPerWeek : $fulltimeHours);
 
-		$referentiemaandloonCents = $t->wml()['referentiemaandloonCents'];
+		$referentiemaandloonCents = $tables->wml()['referentiemaandloonCents'];
 
 		return self::roundHalfUpCents(($referentiemaandloonCents * $contractHours) / $fulltimeHours);
 	}//end wmlFloorCents()

@@ -29,6 +29,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\AnnouncementServiceInterface;
+use Override;
 
 /**
  * Audience matching and read confirmations for announcements.
@@ -69,6 +70,7 @@ class AnnouncementService implements AnnouncementServiceInterface {
 	 *
 	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-001
 	 */
+	#[Override]
 	public function mine(string $uid, string $today): array {
 		$employee = $this->gateway->findEmployeeByUserId($uid);
 		if ($employee === null) {
@@ -154,6 +156,7 @@ class AnnouncementService implements AnnouncementServiceInterface {
 	 *
 	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-002
 	 */
+	#[Override]
 	public function confirm(string $announcementId, string $uid, string $now): array {
 		$row     = $this->rowById(announcementId: $announcementId, rows: $this->mine(uid: $uid, today: substr($now, 0, 10)));
 		$refusal = $this->confirmRefusal(row: $row);
@@ -247,6 +250,7 @@ class AnnouncementService implements AnnouncementServiceInterface {
 	 *
 	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-002
 	 */
+	#[Override]
 	public function overview(string $announcementId, string $today): ?array {
 		$announcement = $this->gateway->findObjectData($announcementId, self::ANNOUNCEMENT);
 		if ($announcement === null) {
@@ -327,6 +331,7 @@ class AnnouncementService implements AnnouncementServiceInterface {
 	 *
 	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-002
 	 */
+	#[Override]
 	public function place(array $confirmation, string $uid): array {
 		$employeeId = trim((string)($confirmation['employeeId'] ?? ''));
 		$employee = ($employeeId === '') ? $this->gateway->findEmployeeByUserId($uid) : $this->gateway->findObjectData($employeeId, 'Employee');

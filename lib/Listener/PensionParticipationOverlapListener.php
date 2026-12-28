@@ -33,6 +33,7 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -44,6 +45,8 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/specs/payroll-pension-premium/spec.md#REQ-PPP-002
  */
 class PensionParticipationOverlapListener implements IEventListener {
+
+	use PreSaveEvents;
 
 	/**
 	 * The lower-cased slug of the guarded schema.
@@ -76,10 +79,9 @@ class PensionParticipationOverlapListener implements IEventListener {
 	 *
 	 * @return void
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) PreSaveEvents::refuse is the shared, stateless way every pre-save guard here stops a write.
-	 *
 	 * @spec openspec/specs/payroll-pension-premium/spec.md#REQ-PPP-002
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		$entity = $this->entityOf($event);
 		if ($entity === null || strtolower($this->gateway->resolveSchemaSlug((string)$entity->getSchema())) !== self::SLUG) {
@@ -88,7 +90,7 @@ class PensionParticipationOverlapListener implements IEventListener {
 
 		$reason = $this->reasonFor(entity: $entity, isUpdate: ($event instanceof ObjectUpdatingEvent));
 		if ($reason !== null) {
-			PreSaveEvents::refuse($event, $reason);
+			$this->refuse($event, $reason);
 		}
 	}//end handle()
 
