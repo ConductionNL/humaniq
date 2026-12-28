@@ -37,14 +37,12 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Payroll/BenefitEntitlementPay.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Payroll/Dsl/Vocabulary.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="lib/Payroll/JurisdictionPack.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortMethodName" file="lib/Payroll/JurisdictionPack.php" method="id"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Payroll/PackValidator.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Payroll/PackValidator.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Payroll/PackValidator.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Payroll/TaxTables.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="lib/Payroll/TaxTables.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Payroll/TaxTables.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortMethodName" file="lib/Payroll/TaxTables.php" method="id"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Repair/MigrateHoursProcess.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/AnalyticsService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/AnnouncementService.php"/>

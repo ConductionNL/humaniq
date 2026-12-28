@@ -309,7 +309,7 @@ final class NlEngineChecks implements CheckProvider, ProvidesTables {
 
 		$ids = [];
 		foreach ((new PackRepository())->bundled() as $pack) {
-			$ids[] = $pack->id();
+			$ids[] = $pack->packId();
 		}
 
 		self::$bundledPackIdsCache = $ids;
@@ -318,7 +318,7 @@ final class NlEngineChecks implements CheckProvider, ProvidesTables {
 	}//end bundledPackIds()
 
 	/**
-	 * Every bundled jurisdiction pack, keyed by its own `id()` (audit-trail-payroll
+	 * Every bundled jurisdiction pack, keyed by its own `packId()` (audit-trail-payroll
 	 * REQ-AUDP-005) — the `bundledPackIds()` precedent, but keeping the pack
 	 * itself (needed for its declared `jurisdiction()`) instead of just ids.
 	 *
@@ -331,7 +331,7 @@ final class NlEngineChecks implements CheckProvider, ProvidesTables {
 
 		$packs = [];
 		foreach ((new PackRepository())->bundled() as $pack) {
-			$packs[$pack->id()] = $pack;
+			$packs[$pack->packId()] = $pack;
 		}
 
 		self::$bundledPacksByIdCache = $packs;
