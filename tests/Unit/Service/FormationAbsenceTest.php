@@ -28,15 +28,16 @@ use DateTimeImmutable;
 use OCA\Humaniq\Service\AbsenceProgression;
 use OCA\Humaniq\Service\FormationAbsence;
 use OCA\Humaniq\Service\FormationAbsenceSources;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Incomplete leave and sickness records never count as absence.
- *
- * @covers \OCA\Humaniq\Service\FormationAbsence
- * @uses   \OCA\Humaniq\Service\AbsenceProgression
- * @uses   \OCA\Humaniq\Service\FormationAbsenceSources
  */
+#[CoversClass(\OCA\Humaniq\Service\FormationAbsence::class)]
+#[UsesClass(\OCA\Humaniq\Service\AbsenceProgression::class)]
+#[UsesClass(\OCA\Humaniq\Service\FormationAbsenceSources::class)]
 class FormationAbsenceTest extends TestCase {
 
 	/**

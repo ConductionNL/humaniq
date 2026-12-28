@@ -23,16 +23,17 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\CaoComponentTerms;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * An override of a component the contract does not name, or one that is no
  * set of figures, is ignored and needs no reason.
- *
- * @covers \OCA\Humaniq\Service\CaoComponentTerms
- * @uses   \OCA\Humaniq\Standards\CaoComponents
- * @uses   \OCA\Humaniq\Standards\CaoRegistry
  */
+#[CoversClass(\OCA\Humaniq\Service\CaoComponentTerms::class)]
+#[UsesClass(\OCA\Humaniq\Standards\CaoComponents::class)]
+#[UsesClass(\OCA\Humaniq\Standards\CaoRegistry::class)]
 class CaoComponentTermsTest extends TestCase {
 
 	/**

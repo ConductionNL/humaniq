@@ -25,14 +25,15 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use OCA\Humaniq\Service\PayrollBookkeepingSettings;
 use OCA\Humaniq\Tests\Unit\Support\AppConfigValues;
 use OCP\AppFramework\Services\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The GL accounts the payroll journal posts to and the wage tax payee.
- *
- * @covers \OCA\Humaniq\Service\PayrollBookkeepingSettings
- * @uses   \OCA\Humaniq\Tests\Unit\Support\AppConfigValues
  */
+#[CoversClass(\OCA\Humaniq\Service\PayrollBookkeepingSettings::class)]
+#[UsesClass(\OCA\Humaniq\Tests\Unit\Support\AppConfigValues::class)]
 class PayrollBookkeepingSettingsTest extends TestCase {
 
 	/**

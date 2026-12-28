@@ -24,13 +24,13 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\RdwVehicleMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Unusable RDW values are left out.
- *
- * @covers \OCA\Humaniq\Service\RdwVehicleMapper
  */
+#[CoversClass(\OCA\Humaniq\Service\RdwVehicleMapper::class)]
 class RdwVehicleMapperTest extends TestCase {
 
 	/**

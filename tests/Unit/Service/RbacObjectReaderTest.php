@@ -24,15 +24,15 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\RbacObjectReader;
 use OCA\Humaniq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Tests for RbacObjectReader.
- *
- * @covers \OCA\Humaniq\Service\RbacObjectReader
  */
+#[CoversClass(\OCA\Humaniq\Service\RbacObjectReader::class)]
 class RbacObjectReaderTest extends TestCase {
 
 	/**

@@ -21,16 +21,18 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\IptoExportService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The staff count rows come from the teaching lines of the confirmed plans of the reference week's school year.
  *
- * @covers \OCA\Humaniq\Service\IptoExportService
- * @uses   \OCA\Humaniq\Service\DeploymentPlanService
  *
  * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#requirement-the-ipto-staff-count-file-shall-be-produced-from-the-confirmed-plans-req-edu-003
  */
+#[CoversClass(\OCA\Humaniq\Service\IptoExportService::class)]
+#[UsesClass(\OCA\Humaniq\Service\DeploymentPlanService::class)]
 class IptoExportServiceTest extends TestCase {
 
 	/**

@@ -30,12 +30,11 @@ use OCP\IGroup;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Humaniq\Service\HoursMigrationRunner
- */
+#[CoversClass(\OCA\Humaniq\Service\HoursMigrationRunner::class)]
 class HoursMigrationRunnerTest extends TestCase {
 
 	private const JOB_CLASS = 'OCA\Humaniq\BackgroundJob\CompleteHoursMigrationJob';

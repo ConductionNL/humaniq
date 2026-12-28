@@ -24,15 +24,15 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\InterviewRepository;
 use OCA\Humaniq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Tests for InterviewRepository.
- *
- * @covers \OCA\Humaniq\Service\InterviewRepository
  */
+#[CoversClass(\OCA\Humaniq\Service\InterviewRepository::class)]
 class InterviewRepositoryTest extends TestCase {
 
 	/**

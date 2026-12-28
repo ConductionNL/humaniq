@@ -23,13 +23,13 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\MachineReadableZone;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The ICAO 9303 check digit and the zone's expiry date.
- *
- * @covers \OCA\Humaniq\Service\MachineReadableZone
  */
+#[CoversClass(\OCA\Humaniq\Service\MachineReadableZone::class)]
 class MachineReadableZoneTest extends TestCase {
 
 	/**

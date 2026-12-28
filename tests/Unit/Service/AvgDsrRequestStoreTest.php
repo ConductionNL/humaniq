@@ -29,17 +29,18 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Tests for AvgDsrRequestStore.
- *
- * @covers \OCA\Humaniq\Service\AvgDsrRequestStore
- * @uses   \OCA\Humaniq\Support\ConvertsRowsToArrays
- * @uses   \OCA\Humaniq\Support\ResolvesObjectService
  */
+#[CoversClass(\OCA\Humaniq\Service\AvgDsrRequestStore::class)]
+#[UsesClass(\OCA\Humaniq\Support\ConvertsRowsToArrays::class)]
+#[UsesClass(\OCA\Humaniq\Support\ResolvesObjectService::class)]
 class AvgDsrRequestStoreTest extends TestCase {
 
 	/**

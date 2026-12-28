@@ -17,16 +17,17 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\WageTaxPayable;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../../fixtures/golden/wage-tax-payable.input.php';
 
 /**
  * Golden test for {@see WageTaxPayable::build()}.
- *
- * @covers \OCA\Humaniq\Service\WageTaxPayable
- * @uses   \OCA\Humaniq\Service\WagePeriod
  */
+#[CoversClass(\OCA\Humaniq\Service\WageTaxPayable::class)]
+#[UsesClass(\OCA\Humaniq\Service\WagePeriod::class)]
 class WageTaxPayableGoldenTest extends TestCase {
 
 	/**

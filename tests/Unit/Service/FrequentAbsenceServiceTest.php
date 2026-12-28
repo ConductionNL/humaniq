@@ -25,13 +25,13 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use OCA\Humaniq\Service\FrequentAbsenceService;
 use OCA\Humaniq\Service\InternalWriteMarker;
 use OCA\Humaniq\Service\RecordStoreInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A case without an employee or first sick day is neither counted nor stamped.
- *
- * @covers \OCA\Humaniq\Service\FrequentAbsenceService
  */
+#[CoversClass(\OCA\Humaniq\Service\FrequentAbsenceService::class)]
 class FrequentAbsenceServiceTest extends TestCase {
 
 	/**

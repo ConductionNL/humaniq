@@ -23,13 +23,13 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\IcsText;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * RFC 5545 TEXT escaping and its reverse.
- *
- * @covers \OCA\Humaniq\Service\IcsText
  */
+#[CoversClass(\OCA\Humaniq\Service\IcsText::class)]
 class IcsTextTest extends TestCase {
 
 	/**

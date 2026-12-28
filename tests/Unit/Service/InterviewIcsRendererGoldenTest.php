@@ -32,15 +32,16 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\InterviewIcsRenderer;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Golden cases for the interview ICS renderer.
- *
- * @covers \OCA\Humaniq\Service\InterviewIcsRenderer
- * @uses   \OCA\Humaniq\Support\ReadsIcsValues
- * @uses \OCA\Humaniq\Service\IcsText
  */
+#[CoversClass(\OCA\Humaniq\Service\InterviewIcsRenderer::class)]
+#[UsesClass(\OCA\Humaniq\Support\ReadsIcsValues::class)]
+#[UsesClass(\OCA\Humaniq\Service\IcsText::class)]
 class InterviewIcsRendererGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/interview-ics.json';

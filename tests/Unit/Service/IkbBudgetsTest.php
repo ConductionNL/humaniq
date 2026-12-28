@@ -23,13 +23,13 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\IkbBudgets;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A request without employee, year or a positive amount spends nothing.
- *
- * @covers \OCA\Humaniq\Service\IkbBudgets
  */
+#[CoversClass(\OCA\Humaniq\Service\IkbBudgets::class)]
 class IkbBudgetsTest extends TestCase {
 
 	/**

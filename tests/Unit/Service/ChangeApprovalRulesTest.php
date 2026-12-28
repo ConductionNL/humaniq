@@ -22,13 +22,13 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\ChangeApprovalRules;
 use OCA\Humaniq\Service\RecordStoreInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The change approval rules in force for an administration.
- *
- * @covers \OCA\Humaniq\Service\ChangeApprovalRules
  */
+#[CoversClass(\OCA\Humaniq\Service\ChangeApprovalRules::class)]
 final class ChangeApprovalRulesTest extends TestCase {
 
 	/**

@@ -26,6 +26,7 @@ use OCA\Humaniq\Service\SettingsService;
 use OCP\App\IAppManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -33,9 +34,8 @@ use Psr\Log\LoggerInterface;
 /**
  * A project manager is recognised from planninq's project owner and members,
  * or from the employee's own time entries, and nobody else is.
- *
- * @covers \OCA\Humaniq\Service\CostRateAccess
  */
+#[CoversClass(\OCA\Humaniq\Service\CostRateAccess::class)]
 class CostRateAccessTest extends TestCase {
 
 	/**

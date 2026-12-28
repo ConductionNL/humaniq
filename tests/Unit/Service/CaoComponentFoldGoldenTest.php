@@ -18,6 +18,8 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use OCA\Humaniq\Service\CaoComponentCalculator;
 use OCA\Humaniq\Service\CaoComponentPayService;
 use OCA\Humaniq\Service\EmploymentTermsResolver;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 
@@ -25,14 +27,13 @@ require_once __DIR__ . '/../../fixtures/golden/cao-fold.input.php';
 
 /**
  * Golden test for {@see CaoComponentPayService::foldFor()}.
- *
- * @covers \OCA\Humaniq\Service\CaoComponentPayService
- * @uses   \OCA\Humaniq\Service\CaoComponentCalculator
- * @uses   \OCA\Humaniq\Service\EmploymentTermsResolver
- * @uses   \OCA\Humaniq\Service\CaoComponentTerms
- * @uses   \OCA\Humaniq\Standards\CaoComponents
- * @uses   \OCA\Humaniq\Standards\CaoRegistry
  */
+#[CoversClass(\OCA\Humaniq\Service\CaoComponentPayService::class)]
+#[UsesClass(\OCA\Humaniq\Service\CaoComponentCalculator::class)]
+#[UsesClass(\OCA\Humaniq\Service\EmploymentTermsResolver::class)]
+#[UsesClass(\OCA\Humaniq\Service\CaoComponentTerms::class)]
+#[UsesClass(\OCA\Humaniq\Standards\CaoComponents::class)]
+#[UsesClass(\OCA\Humaniq\Standards\CaoRegistry::class)]
 class CaoComponentFoldGoldenTest extends TestCase {
 
 	/**
