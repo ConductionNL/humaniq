@@ -62,9 +62,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/AnalyticsService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/AnnouncementService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/AwfReviewService.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/CompAdjustmentService.php" method="effectuate"/>
-  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="lib/Service/CompAdjustmentService.php" method="effectuate"/>
-  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="lib/Service/CompAdjustmentService.php" method="effectuate"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/ContractChainService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/CostAllocationService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/DeploymentPlanService.php"/>
@@ -77,8 +74,6 @@
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/HrDocumentService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/HrDocumentService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/HrDocumentService.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/HrDocumentService.php" method="generateBacklog"/>
-  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="lib/Service/HrDocumentService.php" method="generateBacklog"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/HrDocumentSigningService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/InterviewCalendarService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/InterviewIcsRenderer.php"/>
@@ -88,9 +83,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/JurisdictionPackService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/LeaveAllocationCalculator.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/LeaveBalanceProjectionService.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/LeaveBuySellSettlementService.php" method="settle"/>
-  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="lib/Service/LeaveBuySellSettlementService.php" method="settle"/>
-  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="lib/Service/LeaveBuySellSettlementService.php" method="settle"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/LeaveCalendarService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/LeaveCalendarService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/LeaveCalendarService.php"/>
@@ -110,7 +102,6 @@
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/PayrollNetPayService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/PayrollNetPayService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/PayrollNetPayService.php"/>
-  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="lib/Service/PayrollNetPayService.php" method="processRun"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/PayrollReproduceService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/PayrollRunService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="lib/Service/PayrollRunService.php"/>
@@ -126,8 +117,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/RetroAdjustmentService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/RetroAdjustmentService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/RetroAdjustmentService.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/RetroAdjustmentService.php" method="computeDelta"/>
-  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="lib/Service/RetroAdjustmentService.php" method="computeDelta"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/RosterCheckService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="lib/Service/RuleAuditService.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/RuleAuditService.php"/>
