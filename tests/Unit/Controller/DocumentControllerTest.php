@@ -37,6 +37,7 @@ use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -240,10 +241,9 @@ class DocumentControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider failingLookupProvider
-	 *
 	 * @spec openspec/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-002
 	 */
+	#[DataProvider('failingLookupProvider')]
 	public function testAFailingLookupIs404AndLogsTheClassOnly(array $args, string $schema, string $message, string $error): void {
 		$controller        = $this->controller(row: ['id' => 'x', 'employeeId' => 'emp-1', 'year' => 2026]);
 		$this->store->fail = new \RuntimeException('secret detail');

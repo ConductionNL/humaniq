@@ -49,6 +49,7 @@ use OCA\Humaniq\Service\PayrollRetentionGuardService;
 use OCA\Humaniq\Service\PayrollRunService;
 use OCA\Humaniq\Service\SettingsService;
 use OCP\AppFramework\Services\IAppConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -416,10 +417,9 @@ class PayrollRunServiceSickPayTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider sickPayCircumstances
-	 *
 	 * @spec openspec/specs/sick-pay-calc/spec.md#REQ-SICK-005
 	 */
+	#[DataProvider('sickPayCircumstances')]
 	public function testStampedSickPayFollowsTheCaseAndTheContract(float $hours, string $firstSickDay, bool $wachtdag, bool $yearOne, bool $firstSickDayInPeriod): void {
 		[$service, $fake] = $this->service(
 			[

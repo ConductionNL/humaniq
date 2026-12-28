@@ -4,6 +4,14 @@
 	"dependencies": [
 		"openregister"
 	],
+	"features": [
+		{
+			"key": "wbso",
+			"label": "WBSO administration",
+			"description": "Show the WBSO hours statements, the mededeling to RvO and the RvO comparison under Hours.",
+			"default": false
+		}
+	],
 	"setup": {
 		"enabled": true,
 		"version": 1,

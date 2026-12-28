@@ -119,6 +119,7 @@
                     "Timesheet",
                     "Vacancy",
                     "VacancyPosting",
+                    "HoursStatement",
                     "CandidateEvaluation",
                     "Referral",
                     "WkrAssessment",

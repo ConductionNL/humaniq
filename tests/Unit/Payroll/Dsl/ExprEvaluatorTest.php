@@ -36,6 +36,7 @@ use OCA\Humaniq\Payroll\Dsl\ExprTokenizer;
 use OCA\Humaniq\Payroll\Dsl\RefResolver;
 use OCA\Humaniq\Payroll\Dsl\StepContext;
 use OCA\Humaniq\Payroll\TaxTables;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -168,9 +169,8 @@ class ExprEvaluatorTest extends TestCase {
 	 * @param string $message    The expected message.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider malformedExpressions
 	 */
+	#[DataProvider('malformedExpressions')]
 	public function testAMalformedExpressionIsRejectedAtParseTime(string $expression, string $message): void {
 		$this->expectException(DslException::class);
 		$this->expectExceptionMessage($message);
