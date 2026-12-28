@@ -227,6 +227,14 @@
 	"dependencies": [
 		"openregister"
 	],
+	"features": [
+		{
+			"default": false,
+			"description": "Show the WBSO hours statements, the mededeling to RvO and the RvO comparison under Hours.",
+			"key": "wbso",
+			"label": "WBSO administration"
+		}
+	],
 	"menu": [
 		{
 			"icon": "ViewDashboardOutline",
@@ -806,6 +814,16 @@
 					"id": "BhvCertificeringen",
 					"label": "Emergency response certifications",
 					"route": "BhvCertificeringen"
+				},
+				{
+					"icon": "ClockCheckOutline",
+					"id": "HoursStatements",
+					"label": "WBSO hours statements",
+					"order": 22,
+					"route": "HoursStatements",
+					"visibleIf": {
+						"feature": "wbso"
+					}
 				}
 			],
 			"icon": "CalendarWeekendOutline",
@@ -14446,6 +14464,220 @@
 			"type": "detail"
 		},
 		{
+			"config": {
+				"_note": "wbso-administration: the statement is approved before it is sent or closed (lifecycle, D2). Setting Send to RvO on an approved statement starts the WBSO mededeling versturen flow, which records RvO's reference and amount (D3). Status, the mededeling outcome and the RvO fields are written by the lifecycle and the flow, never by hand.",
+				"layout": [
+					{
+						"gridHeight": 1,
+						"gridWidth": 12,
+						"gridX": 0,
+						"gridY": 0,
+						"id": 1,
+						"widgetId": "reconciliation"
+					},
+					{
+						"gridHeight": 4,
+						"gridWidth": 8,
+						"gridX": 0,
+						"gridY": 1,
+						"id": 2,
+						"widgetId": "data"
+					},
+					{
+						"gridHeight": 4,
+						"gridWidth": 8,
+						"gridX": 0,
+						"gridY": 5,
+						"id": 3,
+						"widgetId": "amounts"
+					},
+					{
+						"gridHeight": 8,
+						"gridWidth": 4,
+						"gridX": 8,
+						"gridY": 1,
+						"id": 4,
+						"widgetId": "related"
+					},
+					{
+						"gridHeight": 4,
+						"gridWidth": 12,
+						"gridX": 0,
+						"gridY": 9,
+						"id": 5,
+						"widgetId": "files"
+					}
+				],
+				"lifecycleActions": {
+					"field": "status",
+					"transitions": [
+						{
+							"action": "approve",
+							"from": [
+								"draft"
+							],
+							"label": "Approve",
+							"to": "approved"
+						},
+						{
+							"action": "reopen",
+							"from": [
+								"approved"
+							],
+							"label": "Reopen",
+							"to": "draft"
+						},
+						{
+							"action": "close",
+							"from": [
+								"approved"
+							],
+							"label": "Close quarter",
+							"to": "closed"
+						}
+					]
+				},
+				"register": "humaniq",
+				"schema": "HoursStatement",
+				"sidebar": {
+					"showMetadata": true
+				},
+				"widgets": [
+					{
+						"content": {
+							"text": "The amount RvO confirmed differs from the afdracht we projected. Check the hours and the hourly rate before you book the deduction.",
+							"variant": "warning"
+						},
+						"id": "reconciliation",
+						"title": "Reconciliation",
+						"type": "banner",
+						"visibleWhen": {
+							"all": [
+								{
+									"field": "projectedAmount",
+									"op": "notEmpty"
+								},
+								{
+									"field": "rvoAmount",
+									"op": "notEmpty"
+								},
+								{
+									"field": "rvoAmount",
+									"op": "neq",
+									"value": "@object.projectedAmount"
+								}
+							]
+						}
+					},
+					{
+						"content": {
+							"columns": 2,
+							"include": [
+								"projectId",
+								"quarter",
+								"hours",
+								"notificationDocument",
+								"notificationRequested"
+							],
+							"overrides": {
+								"hours": {
+									"editable": false,
+									"order": 3
+								},
+								"notificationDocument": {
+									"order": 4
+								},
+								"notificationRequested": {
+									"order": 5
+								},
+								"projectId": {
+									"editable": false,
+									"order": 1
+								},
+								"quarter": {
+									"editable": false,
+									"order": 2
+								}
+							},
+							"title": "Hours statement"
+						},
+						"icon": "ClockCheckOutline",
+						"id": "data",
+						"title": "Hours statement",
+						"type": "data"
+					},
+					{
+						"content": {
+							"columns": 2,
+							"include": [
+								"projectedAmount",
+								"rvoAmount",
+								"status",
+								"notificationStatus",
+								"rvoReference",
+								"notificationSentAt",
+								"errorMessage"
+							],
+							"overrides": {
+								"errorMessage": {
+									"editable": false,
+									"order": 7
+								},
+								"notificationSentAt": {
+									"editable": false,
+									"order": 6
+								},
+								"notificationStatus": {
+									"editable": false,
+									"order": 4
+								},
+								"projectedAmount": {
+									"editable": false,
+									"order": 1
+								},
+								"rvoAmount": {
+									"editable": false,
+									"order": 2
+								},
+								"rvoReference": {
+									"editable": false,
+									"order": 5
+								},
+								"status": {
+									"editable": false,
+									"order": 3
+								}
+							},
+							"title": "Projected and RvO"
+						},
+						"icon": "ScaleBalance",
+						"id": "amounts",
+						"title": "Projected and RvO",
+						"type": "data"
+					},
+					{
+						"content": {
+							"title": "Related"
+						},
+						"icon": "LinkVariant",
+						"id": "related",
+						"title": "Related",
+						"type": "related"
+					},
+					{
+						"icon": "FolderOutline",
+						"id": "files",
+						"title": "Mededeling documents",
+						"type": "files"
+					}
+				]
+			},
+			"id": "HoursStatementDetail",
+			"route": "/wbso/hours-statements/:id",
+			"title": "WBSO hours statement",
+			"type": "detail"
+		},
+		{
 			"_note": "reporting-pay-transparency REQ-PTR-001/002. The gender pay gap per pay category of equal work, from GET /api/reports/pay-transparency (HR and accountants of the active administration; anyone else gets 403 and an empty page). Hourly pay is the year's gross pay over hours paid; gaps are the men's figure minus the women's, as a percentage of the men's. A category with fewer women or men than app config pay_transparency_minimum_group (default 5) shows 'Too small to report' and no figure; the overall stats and quartiles stay empty when the whole administration is below it. The year filter's 'last' means the previous calendar year. The CSV header action always exports the previous calendar year: CnDashboardPage hands header actions no workspace context, so it cannot read the filter.",
 			"config": {
 				"description": "The gender pay gap in hourly pay, overall and per pay category, as the pay transparency law asks. Groups too small to keep people anonymous show no figures.",
@@ -22408,6 +22640,40 @@
 			"id": "SickLeaveCases",
 			"route": "/sick-leave",
 			"title": "Sick leave cases",
+			"type": "index"
+		},
+		{
+			"config": {
+				"allowExport": true,
+				"columns": [
+					"quarter",
+					"projectId",
+					"hours",
+					"projectedAmount",
+					"rvoAmount",
+					"status",
+					"notificationStatus"
+				],
+				"defaultOrder": "-quarter",
+				"description": "The WBSO hours of each S&O project per quarter, the afdracht we expect and what RvO confirmed.",
+				"filter": {
+					"administrationId": "@workspace.activeAdministrationId?"
+				},
+				"filters": [
+					"status",
+					"notificationStatus",
+					"quarter"
+				],
+				"register": "humaniq",
+				"schema": "HoursStatement",
+				"sort": {
+					"field": "quarter",
+					"order": "desc"
+				}
+			},
+			"id": "HoursStatements",
+			"route": "/wbso/hours-statements",
+			"title": "WBSO hours statements",
 			"type": "index"
 		},
 		{
