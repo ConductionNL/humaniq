@@ -167,7 +167,7 @@ class RuleAuditService implements RuleAuditServiceInterface {
 		$rows = [];
 		foreach (RuleEngine::supportedTypes() as $type) {
 			$tally->startType($type);
-			$rows = array_merge($rows, $this->typeFindings(type: $type, context: $context, tally: $tally));
+			$rows = array_merge($rows, $this->typeFindings(type: $type, audit: ['context' => $context, 'tally' => $tally]));
 		}
 
 		return ['report' => $tally->report(), 'violations' => $rows];
@@ -176,13 +176,13 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	/**
 	 * Evaluate every object of one type, recording each outcome on the tally.
 	 *
-	 * @param string               $type    The schema name.
-	 * @param array<string, mixed> $context Evaluation context.
-	 * @param RuleAuditTally       $tally   The tally the audit report is built from.
+	 * @param string                                                  $type  The schema name.
+	 * @param array{context: array<string, mixed>, tally: RuleAuditTally} $audit The evaluation context and the tally the audit report is built from.
 	 *
 	 * @return list<array{schema: string, objectId: string, ruleId: string, severity: string, source: string, statement: string}>
 	 */
-	private function typeFindings(string $type, array $context, RuleAuditTally $tally): array {
+	private function typeFindings(string $type, array $audit): array {
+		['context' => $context, 'tally' => $tally] = $audit;
 		$rows = [];
 		foreach ($this->loadAll($type) as $object) {
 			$violations = RuleEngine::evaluate($type, $object, $context);
@@ -749,19 +749,22 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 * @return array<string, array{id: string, grossMonthlySalary: mixed}>
 	 */
 	private function employeesById(): array {
-		return $this->projectById(schema: 'Employee', fields: ['grossMonthlySalary' => null], withId: true);
+		return $this->projectById(schema: 'Employee', shape: ['fields' => ['grossMonthlySalary' => null], 'withId' => true]);
 	}//end employeesById()
 
 	/**
 	 * The rows of a schema by id, each reduced to the named fields.
 	 *
-	 * @param string               $schema The schema name.
-	 * @param array<string, mixed> $fields The fields to keep, each with its default when the row lacks it.
-	 * @param bool                 $withId Whether each entry carries its own `id` first.
+	 * @param string                                             $schema The schema name.
+	 * @param array{fields: array<string, mixed>, withId?: bool} $shape  The fields to keep, each with its default when the row lacks it,
+	 *                                                                   and whether each entry carries its own `id` first.
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
-	private function projectById(string $schema, array $fields, bool $withId=false): array {
+	private function projectById(string $schema, array $shape): array {
+		$fields = $shape['fields'];
+		$withId = ($shape['withId'] ?? false);
+
 		return array_map(
 			static function (array $row) use ($fields, $withId): array {
 				$entry = ($withId === true ? ['id' => self::objectId($row)] : []);
@@ -810,7 +813,7 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 */
 	private function buildCompContext(): array {
 		return [
-			'salaryBandsById' => $this->projectById(schema: 'SalaryBand', fields: ['minSalary' => null, 'maxSalary' => null]),
+			'salaryBandsById' => $this->projectById(schema: 'SalaryBand', shape: ['fields' => ['minSalary' => null, 'maxSalary' => null]]),
 		];
 
 	}//end buildCompContext()
@@ -827,7 +830,7 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 */
 	private function buildHr21Context(): array {
 		return [
-			'normfunctiesById' => $this->projectById(schema: 'Normfunctie', fields: ['caoSchaal' => null, 'caoSchaalVerified' => false, 'status' => null]),
+			'normfunctiesById' => $this->projectById(schema: 'Normfunctie', shape: ['fields' => ['caoSchaal' => null, 'caoSchaalVerified' => false, 'status' => null]]),
 		];
 
 	}//end buildHr21Context()
