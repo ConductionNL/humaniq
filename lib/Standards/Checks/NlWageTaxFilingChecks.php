@@ -130,10 +130,10 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	 */
 	private static function nlLoonaangifteTijdvakRule(): array {
 		return [
-			'derive' => static fn (array $o): array => [
-				'loonaangifte' => (($o['filingType'] ?? '') === 'loonaangifte'),
-				'electronic' => (($o['electronicallyFiled'] ?? false) === true),
-				'tijdvak' => (string)($o['tijdvak'] ?? ''),
+			'derive' => static fn (array $object): array => [
+				'loonaangifte' => (($object['filingType'] ?? '') === 'loonaangifte'),
+				'electronic' => (($object['electronicallyFiled'] ?? false) === true),
+				'tijdvak' => (string)($object['tijdvak'] ?? ''),
 			],
 			'table' => self::satisfiedTable(
 				[['name' => 'loonaangifte', 'type' => 'boolean'], ['name' => 'electronic', 'type' => 'boolean'], ['name' => 'tijdvak', 'type' => 'string']],
@@ -153,7 +153,7 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	 */
 	private static function nlLoonaangifteTijdvakcodeRule(): array {
 		return [
-			'derive' => static fn (array $o): array => self::tijdvakcodeInputs($o),
+			'derive' => static fn (array $object): array => self::tijdvakcodeInputs($object),
 			'table' => self::satisfiedTable(
 				[['name' => 'nlLoonaangifte', 'type' => 'boolean'], ['name' => 'codeRecorded', 'type' => 'boolean'], ['name' => 'concept', 'type' => 'boolean'], ['name' => 'codeAsExpected', 'type' => 'boolean']],
 				[
@@ -171,21 +171,21 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	 * whether the code is the one expected (also true when the corpus has no
 	 * code parameters or no code is expected for the period).
 	 *
-	 * @param array<string, mixed> $o The LoonaangifteFiling.
+	 * @param array<string, mixed> $object The LoonaangifteFiling.
 	 *
 	 * @return array{nlLoonaangifte: bool, codeRecorded: bool, concept: bool, codeAsExpected: bool}
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function tijdvakcodeInputs(array $o): array {
-		$tijdvakcode = trim((string)($o['tijdvakcode'] ?? ''));
+	private static function tijdvakcodeInputs(array $object): array {
+		$tijdvakcode = trim((string)($object['tijdvakcode'] ?? ''));
 		$parameters = self::tijdvakcodeParameters();
-		$expected = ($parameters === null ? null : self::expectedTijdvakcode($o, $parameters));
+		$expected = ($parameters === null ? null : self::expectedTijdvakcode($object, $parameters));
 
 		return [
-			'nlLoonaangifte' => self::isNlLoonaangifte($o),
+			'nlLoonaangifte' => self::isNlLoonaangifte($object),
 			'codeRecorded' => ($tijdvakcode !== ''),
-			'concept' => ((string)($o['status'] ?? 'concept') === 'concept'),
+			'concept' => ((string)($object['status'] ?? 'concept') === 'concept'),
 			'codeAsExpected' => ($expected === null || $tijdvakcode === $expected),
 		];
 
@@ -199,7 +199,7 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	 * @return \Closure(array<string, mixed>): bool
 	 */
 	private static function forLoonaangifte(callable $rule): \Closure {
-		return static fn (array $o): bool => (($o['filingType'] ?? '') !== 'loonaangifte') || $rule($o);
+		return static fn (array $object): bool => (($object['filingType'] ?? '') !== 'loonaangifte') || $rule($object);
 
 	}//end forLoonaangifte()
 
@@ -211,44 +211,44 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	 * @return \Closure(array<string, mixed>, array<string, mixed>=): bool
 	 */
 	private static function forNlLoonaangifte(callable $rule): \Closure {
-		return static fn (array $o, array $context = []): bool => self::isNlLoonaangifte($o) === false || $rule($o, $context);
+		return static fn (array $object, array $context = []): bool => self::isNlLoonaangifte($object) === false || $rule($object, $context);
 
 	}//end forNlLoonaangifte()
 
 	/**
 	 * Whether the filing was transmitted electronically for a recognised NL tijdvak.
 	 *
-	 * @param array<string, mixed> $o The filing.
+	 * @param array<string, mixed> $object The filing.
 	 *
 	 * @return bool
 	 */
-	private static function filedElectronicallyForNlTijdvak(array $o): bool {
-		return (($o['electronicallyFiled'] ?? false) === true)
-			&& in_array((string)($o['tijdvak'] ?? ''), ['maand', 'vierweken', 'kwartaal', 'jaar'], true);
+	private static function filedElectronicallyForNlTijdvak(array $object): bool {
+		return (($object['electronicallyFiled'] ?? false) === true)
+			&& in_array((string)($object['tijdvak'] ?? ''), ['maand', 'vierweken', 'kwartaal', 'jaar'], true);
 
 	}//end filedElectronicallyForNlTijdvak()
 
 	/**
 	 * Whether the filing was submitted on or before its deadline.
 	 *
-	 * @param array<string, mixed> $o The filing.
+	 * @param array<string, mixed> $object The filing.
 	 *
 	 * @return bool
 	 */
-	private static function submittedByDeadline(array $o): bool {
-		return FilingDates::onOrBeforeDeadline($o, 'submittedDate');
+	private static function submittedByDeadline(array $object): bool {
+		return FilingDates::onOrBeforeDeadline($object, 'submittedDate');
 
 	}//end submittedByDeadline()
 
 	/**
 	 * Whether the payroll administration is retained at least 7 years after the period.
 	 *
-	 * @param array<string, mixed> $o The filing.
+	 * @param array<string, mixed> $object The filing.
 	 *
 	 * @return bool
 	 */
-	private static function retainedSevenYears(array $o): bool {
-		return FilingDates::retainedYearsAfterPeriod($o, 7);
+	private static function retainedSevenYears(array $object): bool {
+		return FilingDates::retainedYearsAfterPeriod($object, 7);
 
 	}//end retainedSevenYears()
 
@@ -297,12 +297,12 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	 * lifecycle-related tijdvakcode/deadline checks — DE/FR/US filings and
 	 * non-loonaangifte filingTypes are unaffected).
 	 *
-	 * @param array<string, mixed> $o The filing.
+	 * @param array<string, mixed> $object The filing.
 	 *
 	 * @return bool
 	 */
-	private static function isNlLoonaangifte(array $o): bool {
-		return (string)($o['filingType'] ?? '') === 'loonaangifte' && (string)($o['jurisdiction'] ?? '') === 'NL';
+	private static function isNlLoonaangifte(array $object): bool {
+		return (string)($object['filingType'] ?? '') === 'loonaangifte' && (string)($object['jurisdiction'] ?? '') === 'NL';
 	}//end isNlLoonaangifte()
 
 	/**
@@ -314,14 +314,14 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	 * (e.g. an unrecognised vierweken period format), the check does not flag —
 	 * only structured, decidable mismatches are reported.
 	 *
-	 * @param array<string, mixed> $o The filing.
+	 * @param array<string, mixed> $object The filing.
 	 *
 	 * @return bool
 	 */
-	private static function tijdvakcodeConsistent(array $o): bool {
-		$tijdvakcode = trim((string)($o['tijdvakcode'] ?? ''));
+	private static function tijdvakcodeConsistent(array $object): bool {
+		$tijdvakcode = trim((string)($object['tijdvakcode'] ?? ''));
 		if ($tijdvakcode === '') {
-			return (string)($o['status'] ?? 'concept') === 'concept';
+			return (string)($object['status'] ?? 'concept') === 'concept';
 		}
 
 		$parameters = self::tijdvakcodeParameters();
@@ -329,7 +329,7 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 			return true;
 		}
 
-		$expected = self::expectedTijdvakcode($o, $parameters);
+		$expected = self::expectedTijdvakcode($object, $parameters);
 
 		return $expected === null || $tijdvakcode === $expected;
 	}//end tijdvakcodeConsistent()
@@ -360,15 +360,15 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	 * YYYY-MM, and `vierweken` needs a YYYY-P## period-index convention not
 	 * otherwise modelled on this schema).
 	 *
-	 * @param array<string, mixed> $o          The filing.
+	 * @param array<string, mixed> $object          The filing.
 	 * @param array<string, mixed> $parameters The rule's parameters.
 	 *
 	 * @return string|null
 	 */
-	private static function expectedTijdvakcode(array $o, array $parameters): ?string {
-		$period = (string)($o['period'] ?? '');
+	private static function expectedTijdvakcode(array $object, array $parameters): ?string {
+		$period = (string)($object['period'] ?? '');
 
-		return match ((string)($o['tijdvak'] ?? '')) {
+		return match ((string)($object['tijdvak'] ?? '')) {
 			'jaar' => self::jaarCode($parameters),
 			'maand' => self::maandCode($period, $parameters),
 			'vierweken' => self::vierwekenCode($period, $parameters),
@@ -398,12 +398,12 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	 * @return string|null
 	 */
 	private static function maandCode(string $period, array $parameters): ?string {
-		if (preg_match('/^\d{4}-(\d{2})$/', $period, $m) !== 1) {
+		if (preg_match('/^\d{4}-(\d{2})$/', $period, $match) !== 1) {
 			return null;
 		}
 
 		$maandCodes = (is_array($parameters['maandCodes'] ?? null) === true) ? $parameters['maandCodes'] : [];
-		return isset($maandCodes[$m[1]]) === true ? (string)$maandCodes[$m[1]] : null;
+		return isset($maandCodes[$match[1]]) === true ? (string)$maandCodes[$match[1]] : null;
 
 	}//end maandCode()
 
@@ -416,12 +416,12 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	 * @return string|null
 	 */
 	private static function vierwekenCode(string $period, array $parameters): ?string {
-		if (preg_match('/^\d{4}-P(\d{2})$/', $period, $m) !== 1) {
+		if (preg_match('/^\d{4}-P(\d{2})$/', $period, $match) !== 1) {
 			return null;
 		}
 
 		$codes = (is_array($parameters['vierwekenCodes'] ?? null) === true) ? $parameters['vierwekenCodes'] : [];
-		$index = ((int)$m[1] - 1);
+		$index = ((int)$match[1] - 1);
 		return isset($codes[$index]) === true ? (string)$codes[$index] : null;
 
 	}//end vierwekenCode()
@@ -432,20 +432,20 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	 * periods carry a calendar-derivable period end on this schema; `vierweken`
 	 * deadlines follow a different statutory table and are out of scope here.
 	 *
-	 * @param array<string, mixed> $o The filing.
+	 * @param array<string, mixed> $object The filing.
 	 *
 	 * @return bool
 	 */
-	private static function deadlineDerivationCorrect(array $o): bool {
-		$tijdvak = (string)($o['tijdvak'] ?? '');
-		$period = (string)($o['period'] ?? '');
+	private static function deadlineDerivationCorrect(array $object): bool {
+		$tijdvak = (string)($object['tijdvak'] ?? '');
+		$period = (string)($object['period'] ?? '');
 
-		if ($tijdvak === 'maand' && preg_match('/^(\d{4})-(\d{2})$/', $period, $m) === 1) {
-			return (string)($o['deadline'] ?? '') === self::expectedDeadline((int)$m[1], (int)$m[2]);
+		if ($tijdvak === 'maand' && preg_match('/^(\d{4})-(\d{2})$/', $period, $match) === 1) {
+			return (string)($object['deadline'] ?? '') === self::expectedDeadline((int)$match[1], (int)$match[2]);
 		}
 
-		if ($tijdvak === 'jaar' && preg_match('/^(\d{4})/', $period, $m) === 1) {
-			return (string)($o['deadline'] ?? '') === self::expectedDeadline((int)$m[1], 12);
+		if ($tijdvak === 'jaar' && preg_match('/^(\d{4})/', $period, $match) === 1) {
+			return (string)($object['deadline'] ?? '') === self::expectedDeadline((int)$match[1], 12);
 		}
 
 		// Any other tijdvak/period shape has no derivable deadline to check.
