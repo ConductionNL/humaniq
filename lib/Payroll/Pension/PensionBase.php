@@ -60,7 +60,7 @@ final class PensionBase {
 	 *
 	 * @spec openspec/changes/filings-pension-upa-message/specs/pension-upa-message/spec.md#REQ-PUM-001
 	 */
-	public static function of(array $earnings, array $scheme): array {
+	public static function figuresOf(array $earnings, array $scheme): array {
 		['wage' => $wage, 'hoursPerWeek' => $hoursPerWeek, 'fullTimeHoursWeek' => $fullTimeHoursWeek] = $earnings;
 		if ($hoursPerWeek <= 0.0 || $fullTimeHoursWeek <= 0.0) {
 			throw new InvalidArgumentException('A part-time factor needs positive hours per week and a positive full-time week.');
@@ -80,7 +80,7 @@ final class PensionBase {
 			'employerContribution' => round(($pensionBase * self::amount(scheme: $scheme, key: 'employerPercentage') / 100), 2),
 			'employeeContribution' => round(($pensionBase * self::amount(scheme: $scheme, key: 'employeePercentage') / 100), 2),
 		];
-	}//end of()
+	}//end figuresOf()
 
 	/**
 	 * A numeric figure of the scheme; absent or not a number counts as zero.
