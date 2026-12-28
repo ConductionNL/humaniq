@@ -13,6 +13,7 @@ An auditor asks a payroll administrator to show how every payslip of a run was c
   - `runChain`: an `audit-chain` section over the `PayrollRun` object itself.
 - A humaniq service renders the template through the engine for one run, and adds what the engine cannot list yet: each payslip's `engineVersion` and `calculatedAt` (from its run) and its `engineInputSnapshot`. The result is the report's `auditReport` data.
 - The report is rendered through docudesk when docudesk is installed. Without docudesk the request ends `skipped-no-docudesk` and nothing throws.
+- `occ humaniq:payroll:audit-report <runId>` requests the report and prints its status, the number of payslips and the chain verdict.
 - `GeneratedDocument.employeeId` stays required; this route does not need the four employee letters to change.
 
 ## Gaps the engine has today
