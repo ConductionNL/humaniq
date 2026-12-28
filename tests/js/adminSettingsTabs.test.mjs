@@ -68,11 +68,20 @@ test('the shell shows the version card, underlines the strip, mounts only the op
 })
 
 test('every section sits in the panel of its tab', () => {
-	assert.deepEqual(sectionNames(panel('general')), ['Sign-in'])
+	assert.deepEqual(sectionNames(panel('general')), ['Sign-in', 'Modules'])
 	assert.deepEqual(sectionNames(panel('roles')), ['Roles and rights'])
 	assert.deepEqual(sectionNames(panel('expenses')), ['Expense categories'])
 	assert.deepEqual(sectionNames(panel('audit')), ['Audit trail'])
-	assert.equal(sectionNames(TEMPLATE).length, 4)
+	assert.equal(sectionNames(TEMPLATE).length, 5)
+})
+
+test('the Modules section on General mounts the feature toggles for humaniq', () => {
+	const general = panel('general')
+	const modules = general.slice(general.indexOf("t('humaniq', 'Modules')"))
+	assert.match(modules, /data-testid="humaniq-admin-modules"/)
+	assert.match(modules, /<CnFeatureToggles\s+appId="humaniq"\s*\/>/)
+	assert.match(PAGE, /import \{[^}]*\bCnFeatureToggles\b[^}]*\} from '@conduction\/nextcloud-vue'/)
+	assert.match(PAGE, /components: \{[^}]*\bCnFeatureToggles,/s)
 })
 
 test('there is no slot for a tab the strip does not draw', () => {
