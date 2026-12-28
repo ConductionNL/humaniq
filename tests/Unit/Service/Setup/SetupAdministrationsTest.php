@@ -75,6 +75,13 @@ class SetupAdministrationsTest extends TestCase {
 			public array $patches = [];
 
 			/**
+			 * When true, saveObject answers nothing, as a refused save does.
+			 *
+			 * @var boolean
+			 */
+			public bool $failSave = false;
+
+			/**
 			 * @var string
 			 */
 			private string $schema = '';
@@ -108,9 +115,13 @@ class SetupAdministrationsTest extends TestCase {
 			 * @param array<string,mixed> $object   The object.
 			 * @param mixed               $register The register.
 			 * @param mixed               $schema   The schema.
-			 * @return array<string,mixed>
+			 * @return array<string,mixed>|null
 			 */
-			public function saveObject(array $object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true, bool $_multitenancy = true): array {
+			public function saveObject(array $object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true, bool $_multitenancy = true): ?array {
+				if ($this->failSave === true) {
+					return null;
+				}
+
 				$register = $options->target->register;
 				$schema = $options->target->schema;
 				$row = $object + ['@self' => ['id' => 'obj-' . (count($this->rows[$schema]) + 1) . '-' . $schema]];
@@ -219,6 +230,25 @@ class SetupAdministrationsTest extends TestCase {
 		$this->assertCount(2, $this->objects->rows['AdministrationAccess']);
 		$this->assertSame(['obj-1-hrAdministration'], json_decode($this->config['setup_administration_object_ids'], true));
 	}//end testRunningTheStepTwiceCreatesNoDuplicates()
+
+
+	/**
+	 * A refused save is not remembered as an administration, so the next entry still goes through.
+	 *
+	 * @return void
+	 */
+	public function testARefusedSaveLeavesNoAdministrationBehind(): void {
+		$this->objects->failSave = true;
+		$keys = $this->service()->create([self::two()[0]], 'admin');
+
+		$this->assertSame([''], $keys);
+		$this->assertSame([], $this->objects->rows['hrAdministration']);
+
+		$this->objects->failSave = false;
+		$keys = $this->service()->create(self::two(), 'admin');
+		$this->assertSame(['ADM-123456789L01', 'ADM-987654321L02'], $keys);
+		$this->assertCount(2, $this->objects->rows['hrAdministration']);
+	}//end testARefusedSaveLeavesNoAdministrationBehind()
 
 
 	/**
