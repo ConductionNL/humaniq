@@ -66,6 +66,7 @@ class OfferSyncSignatureCommand extends Command {
 	 *
 	 * @return void
 	 */
+	#[\Override]
 	protected function configure(): void {
 		$this->setName('humaniq:offer:sync-signature')
 			->setDescription(
@@ -84,6 +85,7 @@ class OfferSyncSignatureCommand extends Command {
 	 *
 	 * @spec openspec/specs/offer-esign/spec.md#REQ-OFFR-006
 	 */
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$results = $this->service->syncSignatureStatus(CommandOptions::trimmed($input, 'application'));
 

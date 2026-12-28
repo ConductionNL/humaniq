@@ -62,6 +62,7 @@ class RefreshManagerAccessNowJob extends QueuedJob {
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) -- $argument is mandated by the QueuedJob::run() signature.
 	 */
+	#[\Override]
 	protected function run($argument): void {
 		$this->stamps->refresh(today: $this->time->getDateTime()->format('Y-m-d'));
 	}//end run()

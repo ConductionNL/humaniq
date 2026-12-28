@@ -86,6 +86,7 @@ final class NlThirtyPercentRulingChecks implements CheckProvider, ProvidesTables
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[\Override]
 	public static function tables(): array {
 		return [
 			'Employee' => self::employeeTables(),
@@ -196,6 +197,7 @@ final class NlThirtyPercentRulingChecks implements CheckProvider, ProvidesTables
 	 *
 	 * @return array<string, array<string, callable>>
 	 */
+	#[\Override]
 	public static function checks(): array {
 		return [];
 	}//end checks()
@@ -210,6 +212,7 @@ final class NlThirtyPercentRulingChecks implements CheckProvider, ProvidesTables
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
+	#[\Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

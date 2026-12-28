@@ -71,6 +71,7 @@ class HandoffIntakeListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/payroll-external-bureau-handoff/spec.md#REQ-PXB-004
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if (($event instanceof ObjectUpdatedEvent) === false) {
 			return;

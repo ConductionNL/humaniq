@@ -120,6 +120,7 @@ abstract class RenderLeafListener implements IEventListener {
 	 * @spec openspec/specs/hours-leaf/spec.md#requirement-both-halves-of-the-leaf-agree
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-006
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if ($event instanceof RegisterLeafProvidersEvent === false) {
 			return;

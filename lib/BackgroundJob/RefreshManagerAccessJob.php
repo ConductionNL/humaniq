@@ -64,6 +64,7 @@ class RefreshManagerAccessJob extends TimedJob {
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) -- $argument is mandated by the TimedJob::run() signature.
 	 */
+	#[\Override]
 	protected function run($argument): void {
 		$this->stamps->refresh(today: $this->time->getDateTime()->format('Y-m-d'));
 	}//end run()

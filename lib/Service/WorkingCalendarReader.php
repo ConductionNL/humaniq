@@ -94,6 +94,7 @@ class WorkingCalendarReader implements WorkingCalendarReaderInterface {
 	 *
 	 * @spec openspec/specs/working-hours-per-person/spec.md#REQ-WHP-004
 	 */
+	#[\Override]
 	public function nonWorkingDates(DateTimeImmutable $from, DateTimeImmutable $to): array {
 		$service = $this->calendarService();
 		if (is_array($service) === true) {

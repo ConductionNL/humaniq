@@ -74,6 +74,7 @@ class RecurringAllowanceStampListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/payroll-expenses-and-allowances/spec.md#REQ-PEA-002
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectCreatingEvent) {
 			$allowance = ($event->getObject()->getObject() ?? []);

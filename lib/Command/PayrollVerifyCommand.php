@@ -56,6 +56,7 @@ class PayrollVerifyCommand extends Command {
 	 *
 	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-006
 	 */
+	#[\Override]
 	protected function configure(): void {
 		$this->setName('humaniq:payroll:verify')
 			->setDescription('Audit one wage period\'s PayrollRun(s) + their payslips against the machine-checkable rule corpus (run-scoped).')
@@ -73,6 +74,7 @@ class PayrollVerifyCommand extends Command {
 	 *
 	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-006
 	 */
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$period = self::periodOption($input);
 		if ($period === '') {

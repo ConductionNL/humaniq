@@ -90,6 +90,7 @@ class ShippedFlowPublisher implements ShippedFlowPublisherInterface {
 	 *
 	 * @spec openspec/specs/hr-workflows/spec.md#REQ-HWF-001
 	 */
+	#[\Override]
 	public function publishAll(): array {
 		if ($this->isOpenRegisterAvailable() === false) {
 			return [['flow' => '*', 'status' => 'skipped', 'detail' => 'OpenRegister is not installed or enabled.']];

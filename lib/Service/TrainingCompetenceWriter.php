@@ -73,6 +73,7 @@ class TrainingCompetenceWriter implements TrainingCompetenceWriterInterface {
 	 *
 	 * @spec openspec/specs/training-and-lms-sync/spec.md#REQ-TRN-001
 	 */
+	#[\Override]
 	public function stamps(array $record): array {
 		$stamps = $this->administrationStamp($record);
 		if (($record['status'] ?? null) !== 'gevolgd') {

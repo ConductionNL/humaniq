@@ -96,6 +96,7 @@ class RetentionExpiryService implements RetentionExpiryServiceInterface {
 	 *
 	 * @spec openspec/specs/personnel-retention-expiry/spec.md#REQ-RET-002
 	 */
+	#[\Override]
 	public function run(DateTimeImmutable $today): array {
 		$apply = $this->settingsService->isRetentionExpiryEnabled();
 		$summary = ['enabled' => $apply, 'released' => 0, 'marked' => 0, 'wouldRelease' => 0, 'wouldMark' => 0];

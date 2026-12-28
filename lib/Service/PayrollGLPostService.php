@@ -133,6 +133,7 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 	 *
 	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-006
 	 */
+	#[\Override]
 	public function postApprovedRuns(?string $period = null): array {
 		$results = [];
 		foreach ($this->records()->approvedRuns((string)$period) as $run) {
@@ -158,6 +159,7 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-005
 	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-007
 	 */
+	#[\Override]
 	public function postRun(array $run): array {
 		$runId = (string)($run['id'] ?? $run['@self']['id'] ?? '');
 		if ($this->isPostable($run) === false) {

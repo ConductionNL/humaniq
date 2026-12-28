@@ -86,6 +86,7 @@ class DossierCompletenessService implements DossierCompletenessServiceInterface 
 	 *
 	 * @spec openspec/specs/dossier-completeness/spec.md#REQ-DCP-002
 	 */
+	#[\Override]
 	public function statusFor(string $employeeId, string $date, array $rows): array {
 		$check = new DossierCheck();
 		$check->day = ($this->progression->date(value: $date) ?? new DateTimeImmutable('today'))->setTime(0, 0);
@@ -146,6 +147,7 @@ class DossierCompletenessService implements DossierCompletenessServiceInterface 
 	 *
 	 * @spec openspec/specs/dossier-completeness/spec.md#REQ-DCP-002
 	 */
+	#[\Override]
 	public function hasGap(array $status): bool {
 		foreach ($status as $row) {
 			if (($row['status'] ?? '') !== self::PRESENT) {

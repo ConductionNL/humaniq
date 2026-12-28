@@ -52,6 +52,7 @@ final class ExpenseSettings implements ExpenseSettingsInterface {
 	 *
 	 * @spec openspec/specs/payroll-expenses-and-allowances/spec.md#REQ-PEA-001
 	 */
+	#[\Override]
 	public function getExpenseReimbursementRoute(): string {
 		$value = $this->appConfig->getAppValueString('expense_reimbursement_route', 'direct');
 		return $value === 'payroll' ? 'payroll' : 'direct';
@@ -68,6 +69,7 @@ final class ExpenseSettings implements ExpenseSettingsInterface {
 	 *
 	 * @spec openspec/specs/expenses-travel-calculation/spec.md#REQ-TRV-001
 	 */
+	#[\Override]
 	public function getMileageRatePerKm(): ?float {
 		$raw = trim(str_replace(',', '.', $this->appConfig->getAppValueString('mileage_rate_per_km', '')));
 		if (is_numeric($raw) === false || (float)$raw <= 0.0) {

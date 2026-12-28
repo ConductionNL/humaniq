@@ -77,6 +77,7 @@ class AdministrationAccessTrust implements AdministrationAccessTrustInterface {
 	 *
 	 * @spec openspec/changes/multi-administratie/specs/multi-administratie/spec.md#REQ-MULTI-003
 	 */
+	#[\Override]
 	public function trusted(array $rows): array {
 		$state = ['systemUser' => $this->systemUser(), 'believed' => [], 'granters' => []];
 		do {
@@ -168,6 +169,7 @@ class AdministrationAccessTrust implements AdministrationAccessTrustInterface {
 	 *
 	 * @spec openspec/changes/multi-administratie/specs/multi-administratie/spec.md#REQ-MULTI-003
 	 */
+	#[\Override]
 	public function mayGrant(string $userId, string $administrationId, array $rows): bool {
 		if ($userId === '' || $administrationId === '') {
 			return false;

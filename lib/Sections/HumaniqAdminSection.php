@@ -55,6 +55,7 @@ class HumaniqAdminSection implements IIconSection {
 	 *
 	 * @spec exclude IIconSection contract method; no behavioural spec.
 	 */
+	#[\Override]
 	public function getIcon(): string {
 		return $this->urlGenerator->imagePath(appName: Application::APP_ID, file: 'app-dark.svg');
 	}//end getIcon()
@@ -66,6 +67,7 @@ class HumaniqAdminSection implements IIconSection {
 	 *
 	 * @spec exclude IIconSection contract method; no behavioural spec.
 	 */
+	#[\Override]
 	public function getID(): string {
 		return Application::APP_ID;
 	}//end getID()
@@ -77,6 +79,7 @@ class HumaniqAdminSection implements IIconSection {
 	 *
 	 * @spec exclude IIconSection contract method; no behavioural spec.
 	 */
+	#[\Override]
 	public function getName(): string {
 		return $this->l10n->t('Humaniq');
 	}//end getName()
@@ -88,6 +91,7 @@ class HumaniqAdminSection implements IIconSection {
 	 *
 	 * @spec exclude IIconSection contract method; no behavioural spec.
 	 */
+	#[\Override]
 	public function getPriority(): int {
 		return 55;
 	}//end getPriority()

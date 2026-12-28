@@ -86,6 +86,7 @@ class ResourceBookingOverlapListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-004
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		$incoming = $this->incoming($event);
 		if ($incoming === null) {

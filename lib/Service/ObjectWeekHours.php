@@ -72,6 +72,7 @@ class ObjectWeekHours implements ObjectWeekHoursInterface {
 	 *
 	 * @spec openspec/specs/hours-leaf/spec.md#requirement-the-hours-surface-shows-the-week-per-person
 	 */
+	#[\Override]
 	public function forObject(string $domainObjectType, string $domainObjectRef, DateTimeImmutable $day): array {
 		$monday = $day->setTime(0, 0)->modify('monday this week');
 		$start  = $monday->format('Y-m-d');

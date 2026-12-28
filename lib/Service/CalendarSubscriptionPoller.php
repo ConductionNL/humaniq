@@ -86,6 +86,7 @@ class CalendarSubscriptionPoller implements CalendarSubscriptionPollerInterface 
 	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-005
 	 */
+	#[\Override]
 	public function pollAll(): array {
 		$report = ['polled' => 0, 'ok' => 0, 'degraded' => 0];
 

@@ -79,6 +79,7 @@ class ExpenseExtractReceiptCommand extends Command {
 	 *
 	 * @return void
 	 */
+	#[\Override]
 	protected function configure(): void {
 		$this->setName('humaniq:expense:extract-receipt')
 			->setDescription(
@@ -98,6 +99,7 @@ class ExpenseExtractReceiptCommand extends Command {
 	 *
 	 * @spec openspec/specs/receipt-ocr/spec.md#REQ-RCPT-006
 	 */
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		// Privileged-session establishment BEFORE any ReceiptExtractionService/
 		// docudesk/OpenRegister call (the humaniq:avg:* precedent, avg-dsr

@@ -74,6 +74,7 @@ class CompleteHoursMigrationJob extends QueuedJob {
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) -- $argument is mandated by the QueuedJob::run() signature; this one-shot job takes no argument.
 	 */
+	#[\Override]
 	protected function run($argument): void {
 		try {
 			$step = $this->container->get(MigrateHoursProcess::class);

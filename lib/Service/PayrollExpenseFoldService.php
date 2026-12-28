@@ -311,6 +311,7 @@ class PayrollExpenseFoldService implements PayrollExpenseFoldServiceInterface {
 	 *
 	 * @spec openspec/specs/payroll-expenses-and-allowances/spec.md#REQ-PEA-001
 	 */
+	#[\Override]
 	public function markReimbursed(string $runId): int {
 		if ($runId === '') {
 			return 0;

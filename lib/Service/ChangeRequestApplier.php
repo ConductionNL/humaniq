@@ -69,6 +69,7 @@ class ChangeRequestApplier implements ChangeRequestApplierInterface {
 	 *
 	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-001
 	 */
+	#[\Override]
 	public function apply(string $requestId, array $request): bool {
 		if ($this->isPending(request: $request) === false) {
 			return false;

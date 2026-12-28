@@ -92,6 +92,7 @@ class LeaveApprovalListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/leave-management/spec.md#REQ-LEAVE-POST-001
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if (($event instanceof ObjectCreatedEvent) === false
 			&& ($event instanceof ObjectUpdatedEvent) === false

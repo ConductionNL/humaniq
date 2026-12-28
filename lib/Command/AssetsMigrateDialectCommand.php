@@ -60,6 +60,7 @@ class AssetsMigrateDialectCommand extends Command {
 	 *
 	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
 	 */
+	#[\Override]
 	protected function configure(): void {
 		$this->setName('humaniq:assets:migrate-dialect')
 			->setDescription('Rewrite pre-existing Asset/AssetAssignment objects from the old Dutch dialect to the renamed one (idempotent).');
@@ -80,6 +81,7 @@ class AssetsMigrateDialectCommand extends Command {
 	 *
 	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
 	 */
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$report = $this->migrationService->migrate();
 

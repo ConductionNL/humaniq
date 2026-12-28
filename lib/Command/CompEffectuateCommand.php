@@ -58,6 +58,7 @@ class CompEffectuateCommand extends Command {
 	 *
 	 * @return void
 	 */
+	#[\Override]
 	protected function configure(): void {
 		$this->setName('humaniq:comp:effectuate')
 			->setDescription('Effectuate every approved, due CompAdjustment in one compensation review cycle.')
@@ -75,6 +76,7 @@ class CompEffectuateCommand extends Command {
 	 *
 	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-006
 	 */
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$cycleOption = $input->getOption('cycle');
 		$cycle = is_string($cycleOption) === true ? trim($cycleOption) : '';

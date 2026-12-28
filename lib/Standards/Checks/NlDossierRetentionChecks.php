@@ -94,6 +94,7 @@ final class NlDossierRetentionChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[\Override]
 	public static function checks(): array {
 		return [];
 
@@ -113,6 +114,7 @@ final class NlDossierRetentionChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-005
 	 */
+	#[\Override]
 	public static function tables(): array {
 		$ceilingTable = [
 			'derive' => static fn (array $object): ?array => self::ceilingInputs($object),
@@ -178,6 +180,7 @@ final class NlDossierRetentionChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-005
 	 */
+	#[\Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

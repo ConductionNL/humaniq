@@ -51,6 +51,7 @@ final class OpenRegisterAvailability implements OpenRegisterAvailabilityInterfac
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md
 	 */
+	#[\Override]
 	public function isAvailable(): bool {
 		return $this->appManager->isInstalled('openregister');
 	}//end isAvailable()

@@ -72,6 +72,7 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	 *
 	 * @return array<string, array<string, callable>>
 	 */
+	#[\Override]
 	public static function checks(): array {
 		return [
 			'LoonaangifteFiling' => [
@@ -108,6 +109,7 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[\Override]
 	public static function tables(): array {
 		return [
 			'LoonaangifteFiling' => [
@@ -255,6 +257,7 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
+	#[\Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()
@@ -264,6 +267,7 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	 *
 	 * @return array<string, array<int, array<string, mixed>>>
 	 */
+	#[\Override]
 	public static function seedObjects(): array {
 		return [
 			'LoonaangifteFiling' => [

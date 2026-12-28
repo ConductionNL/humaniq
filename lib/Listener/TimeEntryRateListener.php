@@ -71,6 +71,7 @@ class TimeEntryRateListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/time-entry-capture/spec.md#requirement-a-billable-booking-shall-carry-the-rate-it-is-billed-at-req-tec-009
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if ($this->marker->isInternal() === true) {
 			return;

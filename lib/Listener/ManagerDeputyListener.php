@@ -65,6 +65,7 @@ class ManagerDeputyListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/approvals-inbox/spec.md#REQ-API-002
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if (($event instanceof ObjectCreatingEvent) === false && ($event instanceof ObjectUpdatingEvent) === false) {
 			return;

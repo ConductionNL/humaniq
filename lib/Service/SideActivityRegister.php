@@ -68,6 +68,7 @@ class SideActivityRegister implements SideActivityRegisterInterface {
 	 *
 	 * @spec openspec/specs/secondment-and-side-activities/spec.md#REQ-SEC-003
 	 */
+	#[\Override]
 	public function slugOf(string $schemaId): string {
 		return strtolower($this->gateway->resolveSchemaSlug($schemaId));
 	}//end slugOf()
@@ -83,6 +84,7 @@ class SideActivityRegister implements SideActivityRegisterInterface {
 	 *
 	 * @spec openspec/specs/secondment-and-side-activities/spec.md#REQ-SEC-003
 	 */
+	#[\Override]
 	public function place(array $report, string $userId, string $today): array {
 		$employee = $this->employeeFor(report: $report, userId: $userId);
 		if ($employee === null) {
@@ -162,6 +164,7 @@ class SideActivityRegister implements SideActivityRegisterInterface {
 	 *
 	 * @spec openspec/specs/secondment-and-side-activities/spec.md#REQ-SEC-003
 	 */
+	#[\Override]
 	public function attest(string $employeeId): void {
 		if ($employeeId === '') {
 			return;
@@ -188,6 +191,7 @@ class SideActivityRegister implements SideActivityRegisterInterface {
 	 *
 	 * @spec openspec/specs/secondment-and-side-activities/spec.md#REQ-SEC-003
 	 */
+	#[\Override]
 	public function correction(array $new, array $old, string $employeeId): ?bool {
 		if (array_key_exists(self::FLAG, $new) === false || (bool)$new[self::FLAG] === (bool)($old[self::FLAG] ?? false)) {
 			return null;

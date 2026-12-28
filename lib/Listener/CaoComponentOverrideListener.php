@@ -69,6 +69,7 @@ class CaoComponentOverrideListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/payroll-cao-components/spec.md#REQ-CCP-002
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		$preSave = self::preSave(event: $event);
 		if ($preSave === null) {

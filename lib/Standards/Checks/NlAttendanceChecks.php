@@ -85,6 +85,7 @@ final class NlAttendanceChecks implements CheckProvider {
 	 *
 	 * @return array<string, array<string, callable>>
 	 */
+	#[\Override]
 	public static function checks(): array {
 		return [
 			'AttendanceRecord' => [
@@ -104,6 +105,7 @@ final class NlAttendanceChecks implements CheckProvider {
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
+	#[\Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

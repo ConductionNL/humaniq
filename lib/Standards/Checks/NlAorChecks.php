@@ -72,6 +72,7 @@ final class NlAorChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[\Override]
 	public static function checks(): array {
 		return [];
 
@@ -89,6 +90,7 @@ final class NlAorChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 * @spec openspec/specs/aor-ambtenarenrecht/spec.md
 	 */
+	#[\Override]
 	public static function tables(): array {
 		return [
 			'Employee' => [
@@ -174,6 +176,7 @@ final class NlAorChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/aor-ambtenarenrecht/spec.md
 	 */
+	#[\Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

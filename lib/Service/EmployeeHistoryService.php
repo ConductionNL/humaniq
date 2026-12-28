@@ -68,6 +68,7 @@ class EmployeeHistoryService implements EmployeeHistoryServiceInterface {
 	 *
 	 * @spec openspec/specs/employee-history/spec.md#REQ-EHI-001
 	 */
+	#[\Override]
 	public function historyFor(string $employeeId, array $rowsBySchema): array {
 		$events = [];
 		foreach (self::SOURCES as $schema => $route) {
@@ -102,6 +103,7 @@ class EmployeeHistoryService implements EmployeeHistoryServiceInterface {
 	 *
 	 * @spec openspec/specs/employee-history/spec.md#REQ-EHI-003
 	 */
+	#[\Override]
 	public function activeEmploymentsOn(string $employeeId, array $contracts, DateTimeImmutable $date, float $fullTimeHoursWeek): array {
 		$day = $date->setTime(0, 0);
 		$active = [];

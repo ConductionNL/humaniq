@@ -63,6 +63,7 @@ class OvertimeCreditService implements OvertimeCreditServiceInterface {
 	 *
 	 * @spec openspec/specs/time-hours-and-overtime-to-payroll/spec.md#REQ-HTP-003
 	 */
+	#[\Override]
 	public function creditForRun(string $runId): int {
 		$credited = 0;
 		foreach ($this->gateway->findFiltered('Timesheet', ['payrollRunId' => $runId]) as $timesheet) {

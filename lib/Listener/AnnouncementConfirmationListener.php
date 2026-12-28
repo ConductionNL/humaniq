@@ -69,6 +69,7 @@ class AnnouncementConfirmationListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-002
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectCreatingEvent === false || $this->marker->isInternal() === true) {
 			return;

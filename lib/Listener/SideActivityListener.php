@@ -69,6 +69,7 @@ class SideActivityListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/secondment-and-side-activities/spec.md#REQ-SEC-003
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if ($this->marker->isInternal() === true) {
 			return;

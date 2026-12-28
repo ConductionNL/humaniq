@@ -77,6 +77,7 @@ class RightToWorkCheckListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/dossier-completeness/spec.md#REQ-DCP-003
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if ($this->marker->isInternal() === true) {
 			return;

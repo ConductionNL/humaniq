@@ -77,6 +77,7 @@ class DepartmentLeaveScheduleService implements DepartmentLeaveScheduleServiceIn
 	 *
 	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S01
 	 */
+	#[\Override]
 	public function compose(
 		array $requests,
 		array $memberEmployeeIds,

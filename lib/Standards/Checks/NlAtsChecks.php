@@ -83,6 +83,7 @@ final class NlAtsChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[\Override]
 	public static function checks(): array {
 		return [];
 
@@ -101,6 +102,7 @@ final class NlAtsChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 * @spec openspec/specs/recruiting-applications/spec.md
 	 */
+	#[\Override]
 	public static function tables(): array {
 		return [
 			'job-application' => [
@@ -157,6 +159,7 @@ final class NlAtsChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/recruiting-applications/spec.md
 	 */
+	#[\Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

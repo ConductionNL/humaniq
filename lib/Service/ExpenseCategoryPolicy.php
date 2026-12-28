@@ -71,6 +71,7 @@ class ExpenseCategoryPolicy implements ExpenseCategoryPolicyInterface {
 	 *
 	 * @spec openspec/changes/allowed-expense-categories/specs/humaniq-expenses/spec.md#Requirement:-The-employer-SHALL-choose-which-expense-categories-employees-may-claim
 	 */
+	#[\Override]
 	public function categories(): array {
 		$disabled = $this->disabled();
 
@@ -90,6 +91,7 @@ class ExpenseCategoryPolicy implements ExpenseCategoryPolicyInterface {
 	 *
 	 * @spec openspec/changes/allowed-expense-categories/specs/humaniq-expenses/spec.md#Requirement:-The-employer-SHALL-choose-which-expense-categories-employees-may-claim
 	 */
+	#[\Override]
 	public function isAllowed(string $category): bool {
 		$name = self::normalise(name: $category);
 
@@ -108,6 +110,7 @@ class ExpenseCategoryPolicy implements ExpenseCategoryPolicyInterface {
 	 *
 	 * @spec openspec/changes/allowed-expense-categories/specs/humaniq-expenses/spec.md#Requirement:-The-employer-SHALL-choose-which-expense-categories-employees-may-claim
 	 */
+	#[\Override]
 	public function saveAllowed(array $allowed): void {
 		$names = array_map(static fn (string $name): string => self::normalise(name: $name), $allowed);
 		$unknown = array_diff($names, self::CATEGORIES);

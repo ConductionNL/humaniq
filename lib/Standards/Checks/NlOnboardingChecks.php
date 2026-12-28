@@ -83,6 +83,7 @@ final class NlOnboardingChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[\Override]
 	public static function checks(): array {
 		return [];
 
@@ -100,6 +101,7 @@ final class NlOnboardingChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 * @spec openspec/specs/onboarding-wizard/spec.md
 	 */
+	#[\Override]
 	public static function tables(): array {
 		return [
 			'Onboarding' => self::onboardingTables(),
@@ -193,6 +195,7 @@ final class NlOnboardingChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/onboarding-wizard/spec.md
 	 */
+	#[\Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

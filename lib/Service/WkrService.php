@@ -124,6 +124,7 @@ class WkrService implements WkrServiceInterface {
 	 *
 	 * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-003
 	 */
+	#[\Override]
 	public function assess(string $administrationId, int $year): array {
 		$administrationId = trim($administrationId);
 		$refusal = self::inputRefusal($administrationId, $year);
@@ -235,6 +236,7 @@ class WkrService implements WkrServiceInterface {
 	 *
 	 * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-005
 	 */
+	#[\Override]
 	public function assessAll(): array {
 		$outcomes = [];
 		foreach ($this->buildAggregate() as $administrationId => $byYear) {

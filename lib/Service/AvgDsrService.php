@@ -175,6 +175,7 @@ class AvgDsrService implements AvgDsrServiceInterface {
 	 *
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-003
 	 */
+	#[\Override]
 	public function exportForSubject(string $employeeId, string $right, ?string $dsrRequestId = null): array {
 		$subject = $this->resolveSubject($employeeId);
 		$envelopes = $this->guardedService()->findSubjectData(new SubjectQuery(subjectId: $subject));
@@ -251,6 +252,7 @@ class AvgDsrService implements AvgDsrServiceInterface {
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-005
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-006
 	 */
+	#[\Override]
 	public function previewErasure(string $employeeId, ?string $dsrRequestId = null): array {
 		$subject = $this->resolveSubject($employeeId);
 		$summary = $this->guardedService()->erase(new ErasureRequest(subjectId: $subject, eraseMode: self::ERASE_MODE_PSEUDONYMISE, dryRun: true));
@@ -285,6 +287,7 @@ class AvgDsrService implements AvgDsrServiceInterface {
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-005
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-006
 	 */
+	#[\Override]
 	public function eraseSubject(string $employeeId, string $dsrRequestId): array {
 		$dsrRequest = $this->requestStore->load($dsrRequestId);
 		if ($dsrRequest === null) {
@@ -374,6 +377,7 @@ class AvgDsrService implements AvgDsrServiceInterface {
 	 *
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-007
 	 */
+	#[\Override]
 	public function rectifySubjectObject(string $objectIdentifier, array $changes, string $dsrRequestId): ?array {
 		$dsrRequest = $this->requestStore->load($dsrRequestId);
 		// people-record-change-approval: a rectification is an administrator's

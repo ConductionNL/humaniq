@@ -108,6 +108,7 @@ class ManagerStampRepair implements ManagerStampRepairInterface {
 	 *
 	 * @spec openspec/changes/restamp-open-manager-records/specs/mss-team-scope/spec.md#Requirement:-Open-records-SHALL-be-restamped-with-the-manager-the-shared-resolution-gives-today-(REQ-MSS-007)
 	 */
+	#[\Override]
 	public function run(bool $dryRun): array {
 		$this->dryRun = $dryRun;
 		$this->lookups = $this->org->read();

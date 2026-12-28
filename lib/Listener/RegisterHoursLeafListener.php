@@ -131,6 +131,7 @@ class RegisterHoursLeafListener extends RenderLeafListener {
 	 *
 	 * @spec openspec/specs/hours-leaf/spec.md#requirement-both-halves-of-the-leaf-agree
 	 */
+	#[\Override]
 	protected function describe(array $arguments, array $rendering): LeafDescriptor {
 		// Vue 3 leaf under a possibly-Vue-2.7 host: the JS half renders
 		// through a mount/unmount DOM hand-off, so the server descriptor

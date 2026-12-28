@@ -62,6 +62,7 @@ final class PhpStepOp extends AbstractOp {
 	 *
 	 * @return string
 	 */
+	#[\Override]
 	public function name(): string {
 		return 'phpStep';
 	}//end name()
@@ -77,6 +78,7 @@ final class PhpStepOp extends AbstractOp {
 	 * @throws DslException When no handler name is declared, or the name is
 	 *                      not on the allow-list.
 	 */
+	#[\Override]
 	public function evaluate(array $spec, StepContext $ctx): mixed {
 		$handler = ($spec['handler'] ?? null);
 		if (is_string($handler) === false || trim($handler) === '') {

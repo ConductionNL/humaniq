@@ -55,6 +55,7 @@ class WageTaxRemitCommand extends Command {
 	 *
 	 * @return void
 	 */
+	#[\Override]
 	protected function configure(): void {
 		$this->setName('humaniq:wagetax:remit')
 			->setDescription('Put the confirmed wage tax return of each payable payroll run into shillinq as a draft payable to the Belastingdienst.')
@@ -71,6 +72,7 @@ class WageTaxRemitCommand extends Command {
 	 *
 	 * @spec openspec/specs/payroll-wage-tax-remittance-shillinq/spec.md#REQ-PWR-001
 	 */
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$failed = 0;
 		foreach ($this->service->processPayableRuns(period: self::periodOption(input: $input)) as $outcome) {

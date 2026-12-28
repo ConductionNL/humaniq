@@ -57,6 +57,7 @@ class PayrollReproduceCommand extends Command {
 	 *
 	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
 	 */
+	#[\Override]
 	protected function configure(): void {
 		$this->setName('humaniq:payroll:reproduce')
 			->setDescription('Recompute a sealed Payslip from its stored engineInputSnapshot and compare cents-exact against the archived figures.')
@@ -72,6 +73,7 @@ class PayrollReproduceCommand extends Command {
 	 *
 	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
 	 */
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$payslipOption = $input->getOption('payslip');
 		$payslipId = (is_string($payslipOption) === true) ? trim($payslipOption) : '';

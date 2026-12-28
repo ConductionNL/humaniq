@@ -107,6 +107,7 @@ class TravelAmountListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/expenses-travel-calculation/spec.md#REQ-TRV-001
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if ($this->marker->isInternal() === true) {
 			return;

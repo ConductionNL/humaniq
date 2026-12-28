@@ -306,6 +306,7 @@ class WorkingHoursService implements WorkingHoursServiceInterface {
 	 *
 	 * @spec openspec/specs/working-hours-per-person/spec.md#REQ-WHP-001
 	 */
+	#[\Override]
 	public function assertPatternsDoNotOverlap(array $patterns): void {
 		foreach ($this->windowsByEmployee(patterns: $patterns) as $employeeId => $windows) {
 			(new WorkingPatternWindows())->assertNoOverlap(employeeId: $employeeId, windows: $windows);

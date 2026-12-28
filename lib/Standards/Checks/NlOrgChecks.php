@@ -89,6 +89,7 @@ final class NlOrgChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/changes/org-chart-basic/specs/org-chart-basic/spec.md#REQ-ORG-005
 	 * @spec openspec/specs/mss-team-scope/spec.md#REQ-MSS-005
 	 */
+	#[\Override]
 	public static function checks(): array {
 		return [
 			'OrgUnit' => [
@@ -126,6 +127,7 @@ final class NlOrgChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[\Override]
 	public static function tables(): array {
 		return [
 			'OrgAssignment' => [
@@ -184,6 +186,7 @@ final class NlOrgChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec exclude deliberately empty SeedsObjects contract stub — the seed OrgUnit/OrgAssignment hierarchy lives in hr-seed.json (ADR-001, see the class header)
 	 */
+	#[\Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

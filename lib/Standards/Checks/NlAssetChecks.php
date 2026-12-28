@@ -76,6 +76,7 @@ final class NlAssetChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[\Override]
 	public static function checks(): array {
 		return [];
 
@@ -91,6 +92,7 @@ final class NlAssetChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-005
 	 */
+	#[\Override]
 	public static function tables(): array {
 		return [
 			'AssetAssignment' => self::assetAssignmentTables(),
@@ -166,6 +168,7 @@ final class NlAssetChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-005
 	 */
+	#[\Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

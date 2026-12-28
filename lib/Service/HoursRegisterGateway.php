@@ -195,6 +195,7 @@ class HoursRegisterGateway implements RecordStoreInterface, OrgLookupInterface {
 	 *
 	 * @spec openspec/specs/mss-team-scope/spec.md#Requirement:-The-approval-carrying-schemas-SHALL-gain-an-optional-denormalized-managerUserId-scoping-property-(REQ-MSS-001)
 	 */
+	#[\Override]
 	public function loadAll(string $schema): array {
 		return $this->query($schema, []);
 	}//end loadAll()
@@ -216,6 +217,7 @@ class HoursRegisterGateway implements RecordStoreInterface, OrgLookupInterface {
 	 * @spec openspec/specs/time-entry-capture/spec.md#Requirement:-humaniq-captures-time-entries-under-a-submit→approve-lifecycle-(REQ-TEC-001)
 	 * @spec openspec/specs/hours-leaf/spec.md#requirement-the-hours-surface-shows-the-week-per-person
 	 */
+	#[\Override]
 	public function findFiltered(string $schema, array $filters, bool $asCaller = false): array {
 		$matches = [];
 		foreach ($this->query($schema, $filters, $asCaller) as $row) {
@@ -238,6 +240,7 @@ class HoursRegisterGateway implements RecordStoreInterface, OrgLookupInterface {
 	 *
 	 * @spec openspec/specs/time-entry-capture/spec.md#Requirement:-humaniq-captures-time-entries-under-a-submit→approve-lifecycle-(REQ-TEC-001)
 	 */
+	#[\Override]
 	public function save(array $payload, string $schema, ?string $uuid = null): object {
 		return $this->objects()->saveObject(
 			object: $payload,
@@ -262,6 +265,7 @@ class HoursRegisterGateway implements RecordStoreInterface, OrgLookupInterface {
 	 *
 	 * @spec openspec/specs/engagement-surveys/spec.md#REQ-SRV-002
 	 */
+	#[\Override]
 	public function createUnowned(array $payload, string $schema): object {
 		return $this->objects()->saveObject(
 			object: $payload,
@@ -284,6 +288,7 @@ class HoursRegisterGateway implements RecordStoreInterface, OrgLookupInterface {
 	 *
 	 * @spec openspec/specs/payroll-run-checks/spec.md#REQ-PRK-001
 	 */
+	#[\Override]
 	public function delete(string $uuid, string $schema): void {
 		$this->objects()->deleteObject(
 			new ObjectDeletion(
@@ -308,6 +313,7 @@ class HoursRegisterGateway implements RecordStoreInterface, OrgLookupInterface {
 	 *
 	 * @spec openspec/specs/mss-team-scope/spec.md#Requirement:-The-approval-carrying-schemas-SHALL-gain-an-optional-denormalized-managerUserId-scoping-property-(REQ-MSS-001)
 	 */
+	#[\Override]
 	public function uniqueManagerUserIdFor(string $employeeId, string $onDate): ?string {
 		return $this->orgResolution->uniqueOrNull(
 			$this->orgResolution->resolveManagerUserIds(employeeId: $employeeId, onDate: $onDate, indexes: ['assignments' => $this->assignmentsIndexFor($employeeId), 'units' => $this->indexById($this->loadAll('OrgUnit')), 'employees' => $this->indexById($this->loadAll('Employee'))])
@@ -325,6 +331,7 @@ class HoursRegisterGateway implements RecordStoreInterface, OrgLookupInterface {
 	 *
 	 * @spec openspec/specs/employer-hourly-cost-rate/spec.md#Requirement:-Cost-allocation-references-live-on-the-time-entry-and-are-never-employee-typed
 	 */
+	#[\Override]
 	public function uniqueCostCenterFor(string $employeeId, string $onDate): ?string {
 		return $this->orgResolution->uniqueOrNull(
 			$this->orgResolution->resolveCostCenters(
@@ -365,6 +372,7 @@ class HoursRegisterGateway implements RecordStoreInterface, OrgLookupInterface {
 	 *
 	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/mijn-hr-self-service/spec.md#REQ-MHS-002:-Timesheet,-Expense,-LeaveRequest-and-Payslip-SHALL-carry-an-optional-denormalized-userId
 	 */
+	#[\Override]
 	public function findEmployeeByUserId(string $uid): ?array {
 		if (trim($uid) === '') {
 			return null;
@@ -409,6 +417,7 @@ class HoursRegisterGateway implements RecordStoreInterface, OrgLookupInterface {
 	 *
 	 * @spec exclude cross-cutting OpenRegister plumbing (schema-slug resolution, the TimesheetApprovalListener precedent) shared by every hours-process listener; no single requirement owns it
 	 */
+	#[\Override]
 	public function resolveSchemaSlug(string $schemaId): string {
 		if ($schemaId === '') {
 			return '';

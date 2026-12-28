@@ -87,6 +87,7 @@ class ReferralListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/candidate-assessment/spec.md#REQ-CAS-003
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if ($this->marker->isInternal() === true) {
 			return;

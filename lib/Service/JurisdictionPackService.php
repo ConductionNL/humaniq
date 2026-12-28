@@ -163,6 +163,7 @@ class JurisdictionPackService implements PackSourceInterface {
 	 *
 	 * @spec openspec/specs/jurisdiction-packs/spec.md#REQ-JP-006
 	 */
+	#[\Override]
 	public function activePack(string $jurisdiction, int $taxYear): ?JurisdictionPack {
 		foreach ($this->activeRows($jurisdiction, $taxYear) as $row) {
 			$document = json_decode((string)($row['document'] ?? ''), true);

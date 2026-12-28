@@ -69,6 +69,7 @@ final class NlPerformanceChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[\Override]
 	public static function checks(): array {
 		return [];
 
@@ -88,6 +89,7 @@ final class NlPerformanceChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 * @spec openspec/specs/performance-reviews/spec.md#REQ-PRV-003
 	 */
+	#[\Override]
 	public static function tables(): array {
 		return [
 			'PerformanceReview' => [
@@ -169,6 +171,7 @@ final class NlPerformanceChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
+	#[\Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

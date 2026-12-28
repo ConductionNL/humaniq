@@ -147,6 +147,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 	 *
 	 * @spec openspec/changes/payroll-sepa-netpay-shillinq/specs/payroll-sepa-netpay-shillinq/spec.md#REQ-PNP-007
 	 */
+	#[\Override]
 	public function processPayableRuns(?string $period = null): array {
 		$results = [];
 		foreach ($this->payableRuns($period) as $run) {
@@ -171,6 +172,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 	 * @spec openspec/changes/payroll-sepa-netpay-shillinq/specs/payroll-sepa-netpay-shillinq/spec.md#REQ-PNP-005
 	 * @spec openspec/changes/payroll-sepa-netpay-shillinq/specs/payroll-sepa-netpay-shillinq/spec.md#REQ-PNP-006
 	 */
+	#[\Override]
 	public function processRun(array $run): array {
 		$runId = $this->idOf($run);
 		$period = trim((string)($run['period'] ?? ''));

@@ -142,6 +142,7 @@ class LeaveCalendarService implements LeaveCalendarServiceInterface {
 	 * @spec openspec/changes/leave-calendar-nc/specs/leave-calendar-nc/spec.md#REQ-LC-005
 	 * @spec openspec/changes/leave-calendar-nc/specs/leave-calendar-nc/spec.md#REQ-LC-006
 	 */
+	#[\Override]
 	public function sync(?string $from = null): array {
 		$target = $this->targetOrSkip();
 		if (is_array($target) === true) {

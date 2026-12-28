@@ -147,6 +147,7 @@ class ReviewSignOffStampListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/performance-reviews/spec.md
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		$this->stampOrRefuse(event: $event);
 	}//end handle()

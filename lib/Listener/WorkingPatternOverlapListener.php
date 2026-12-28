@@ -95,6 +95,7 @@ class WorkingPatternOverlapListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/working-hours-per-person/spec.md#REQ-WHP-001
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		$incoming = $this->incoming($event);
 		if ($incoming === null) {

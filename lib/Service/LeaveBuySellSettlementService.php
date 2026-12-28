@@ -116,6 +116,7 @@ class LeaveBuySellSettlementService implements LeaveBuySellSettlementServiceInte
 	 * @spec openspec/specs/leave-buy-sell/spec.md#REQ-BUYSELL-002
 	 * @spec openspec/specs/leave-buy-sell/spec.md#REQ-BUYSELL-004
 	 */
+	#[\Override]
 	public function settle(string $transactionId): array {
 		$prepared = $this->prepare(trim($transactionId));
 		if (isset($prepared['outcome']) === true) {

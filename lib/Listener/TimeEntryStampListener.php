@@ -132,6 +132,7 @@ class TimeEntryStampListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/time-entry-capture/spec.md#Requirement:-Entries-of-a-submitted-or-approved-timesheet-are-immutable-(REQ-TEC-005)
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if ($this->marker->isInternal() === true) {
 			// humaniq's own internal write (migration synthesis) — the internal

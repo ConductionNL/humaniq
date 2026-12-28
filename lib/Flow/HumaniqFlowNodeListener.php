@@ -104,6 +104,7 @@ class HumaniqFlowNodeListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-001
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if ($event instanceof RegisterFlowNodesEvent === false) {
 			return;

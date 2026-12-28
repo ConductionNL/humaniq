@@ -90,6 +90,7 @@ class LearniqCredentialListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/training-and-lms-sync/spec.md#REQ-TRN-003
 	 */
+	#[\Override]
 	public function handle(Event $event): void {
 		if (($event instanceof ObjectCreatedEvent) === false) {
 			return;

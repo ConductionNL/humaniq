@@ -122,6 +122,7 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 	 *
 	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-006
 	 */
+	#[\Override]
 	public function effectuateOne(string $adjustmentId, ?string $asOf = null): array {
 		$adjustmentId = trim($adjustmentId);
 		if ($adjustmentId === '') {
@@ -149,6 +150,7 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 	 *
 	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-006
 	 */
+	#[\Override]
 	public function effectuateCycle(string $cycleId, ?string $asOf = null, bool $dryRun = false): array {
 		$cycleId = trim($cycleId);
 		if ($cycleId === '') {

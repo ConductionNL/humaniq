@@ -63,6 +63,7 @@ class JaaropgaafYearJob extends QueuedJob {
 	 *
 	 * @spec openspec/specs/payroll-annual-statement-action/spec.md#REQ-JAO-002
 	 */
+	#[\Override]
 	protected function run($argument): void {
 		$this->runForYear($argument);
 	}//end run()

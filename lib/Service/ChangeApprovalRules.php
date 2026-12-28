@@ -115,6 +115,7 @@ class ChangeApprovalRules implements ChangeApprovalRulesInterface {
 	 *
 	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-002
 	 */
+	#[\Override]
 	public function guardingKind(string $field, array $rules): ?string {
 		foreach ($rules as $kind => $rule) {
 			if ($rule['approverRole'] !== self::NO_APPROVER && in_array($field, $rule['fields'], true) === true) {

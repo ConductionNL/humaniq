@@ -74,6 +74,7 @@ final class NlWkrChecks implements CheckProvider, SeedsObjects {
 	 *
 	 * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-004
 	 */
+	#[\Override]
 	public static function checks(): array {
 		return [
 			'WkrAssessment' => [
@@ -88,6 +89,7 @@ final class NlWkrChecks implements CheckProvider, SeedsObjects {
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
+	#[\Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()
@@ -100,6 +102,7 @@ final class NlWkrChecks implements CheckProvider, SeedsObjects {
 	 * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-001
 	 * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-003
 	 */
+	#[\Override]
 	public static function seedObjects(): array {
 		return [
 			'WkrDeclaration' => [self::exampleDeclaration()],
