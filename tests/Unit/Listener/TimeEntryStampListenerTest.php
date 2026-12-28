@@ -46,6 +46,7 @@ use OCA\OpenRegister\Event\ObjectDeletingEvent;
 use OCA\OpenRegister\Event\ObjectLeavingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\IUser;
+use OCP\IDateTimeZone;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -128,7 +129,8 @@ class TimeEntryStampListenerTest extends TestCase {
 			marker: $this->marker,
 			logger: new NullLogger(),
 			hoursDeriver: new TimeEntryHoursDeriver(),
-			activities: new TimeActivityCatalog(store: $gateway)
+			activities: new TimeActivityCatalog(store: $gateway),
+			timeZone: $this->amsterdam()
 		);
 	}//end setUp()
 
@@ -747,6 +749,107 @@ class TimeEntryStampListenerTest extends TestCase {
 	}//end testReparentChecksTheTargetParent()
 
 	/**
+	 * The instance time zone the stamps are read in.
+	 *
+	 * @return IDateTimeZone A zone that answers Europe/Amsterdam.
+	 */
+	private function amsterdam(): IDateTimeZone {
+		$zone = $this->createMock(IDateTimeZone::class);
+		$zone->method('getDefaultTimeZone')->willReturn(new \DateTimeZone('Europe/Amsterdam'));
+
+		return $zone;
+	}//end amsterdam()
+
+	/**
+	 * An update that changes the employee moves the entry to that employee's
+	 * timesheet for the month, and a locked target refuses.
+	 *
+	 * @return void
+	 */
+	public function testAnUpdateThatChangesTheEmployeeMovesTheEntry(): void {
+		$this->store->seed('Employee', 'employee-bakker', ['nextcloudUserId' => 'bakker', 'administrationId' => 'ADM-001']);
+		$this->store->seed('Timesheet', 'ts-jansen', ['employeeId' => 'employee-jansen', 'period' => '2026-05', 'status' => 'draft']);
+		$this->store->seed('Timesheet', 'ts-bakker', ['employeeId' => 'employee-bakker', 'period' => '2026-05', 'status' => 'rejected']);
+		$stored = [
+			'employeeId' => 'employee-jansen',
+			'timesheetId' => 'ts-jansen',
+			'startedAt' => '2026-05-06T08:00:00Z',
+			'endedAt' => '2026-05-06T12:00:00Z',
+		];
+
+		$event = new ObjectUpdatingEvent(
+			$this->entryEntity(array_merge($stored, ['employeeId' => 'employee-bakker']), 'entry-1'),
+			$this->entryEntity($stored, 'entry-1')
+		);
+		$this->listener->handle($event);
+
+		$this->assertFalse($event->isPropagationStopped());
+		$this->assertSame('ts-bakker', $event->getModifiedData()['timesheetId']);
+
+		$this->store->seed('Timesheet', 'ts-bakker', ['employeeId' => 'employee-bakker', 'period' => '2026-05', 'status' => 'approved']);
+		$event = new ObjectUpdatingEvent(
+			$this->entryEntity(array_merge($stored, ['employeeId' => 'employee-bakker']), 'entry-1'),
+			$this->entryEntity($stored, 'entry-1')
+		);
+		$this->listener->handle($event);
+		$this->assertTrue($event->isPropagationStopped(), 'a locked target timesheet refuses the move');
+	}//end testAnUpdateThatChangesTheEmployeeMovesTheEntry()
+
+	/**
+	 * An update that moves the start into another month moves the entry to
+	 * that month's timesheet, created when missing.
+	 *
+	 * @return void
+	 */
+	public function testAnUpdateThatChangesTheMonthMovesTheEntry(): void {
+		$this->store->seed('Timesheet', 'ts-may', ['employeeId' => 'employee-jansen', 'period' => '2026-05', 'status' => 'draft']);
+		$stored = [
+			'employeeId' => 'employee-jansen',
+			'timesheetId' => 'ts-may',
+			'startedAt' => '2026-05-06T08:00:00Z',
+			'endedAt' => '2026-05-06T12:00:00Z',
+		];
+		$moved = ['startedAt' => '2026-06-08T08:00:00Z', 'endedAt' => '2026-06-08T12:00:00Z'];
+
+		$event = new ObjectUpdatingEvent(
+			$this->entryEntity(array_merge($stored, $moved), 'entry-1'),
+			$this->entryEntity($stored, 'entry-1')
+		);
+		$this->listener->handle($event);
+
+		$this->assertFalse($event->isPropagationStopped());
+		$newId = $event->getModifiedData()['timesheetId'];
+		$this->assertNotSame('ts-may', $newId);
+		$this->assertCount(2, $this->store->state->objects['Timesheet'], 'the June timesheet is created');
+
+		$event = new ObjectUpdatingEvent(
+			$this->entryEntity(array_merge($stored, ['description' => 'same month']), 'entry-1'),
+			$this->entryEntity($stored, 'entry-1')
+		);
+		$this->listener->handle($event);
+		$this->assertSame('ts-may', $event->getModifiedData()['timesheetId'], 'an unchanged month stays put');
+	}//end testAnUpdateThatChangesTheMonthMovesTheEntry()
+
+	/**
+	 * A clocked entry just after local midnight lands on the local day and
+	 * in the local month's timesheet.
+	 *
+	 * @return void
+	 */
+	public function testAClockedEntryAfterLocalMidnightIsStampedWithTheLocalDay(): void {
+		$event = new ObjectCreatingEvent($this->entryEntity([
+			'startedAt' => '2026-11-30T23:30:00Z',
+			'endedAt' => '2026-12-01T07:30:00Z',
+		]));
+		$this->listener->handle($event);
+
+		$this->assertFalse($event->isPropagationStopped());
+		$this->assertSame('2026-12-01', $event->getModifiedData()['date']);
+		$timesheetId = $event->getModifiedData()['timesheetId'];
+		$this->assertSame('2026-12', $this->store->state->objects['Timesheet'][$timesheetId]['period'] ?? null);
+	}//end testAClockedEntryAfterLocalMidnightIsStampedWithTheLocalDay()
+
+	/**
 	 * A non-refusal failure (infrastructure, not validation) fails CLOSED
 	 * with the generic Dutch message — a half-stamped entry would silently
 	 * vanish from every @me page, which is worse than a refused write.
@@ -767,7 +870,8 @@ class TimeEntryStampListenerTest extends TestCase {
 			marker: new InternalWriteMarker(),
 			logger: new NullLogger(),
 			hoursDeriver: new TimeEntryHoursDeriver(),
-			activities: new TimeActivityCatalog(store: $gateway)
+			activities: new TimeActivityCatalog(store: $gateway),
+			timeZone: $this->amsterdam()
 		);
 
 		$event = new ObjectCreatingEvent($this->entryEntity([
