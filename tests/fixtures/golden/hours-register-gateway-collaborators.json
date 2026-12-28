@@ -26,6 +26,7 @@
     "OCA\\Humaniq\\Listener\\CandidateEvaluationStampListener::$gateway",
     "OCA\\Humaniq\\Listener\\ChangeRequestListener::$gateway",
     "OCA\\Humaniq\\Listener\\CostAllocationGuardListener::$gateway",
+    "OCA\\Humaniq\\Listener\\DsrDeadlineListener::$gateway",
     "OCA\\Humaniq\\Listener\\EmployeeGuardedFieldListener::$gateway",
     "OCA\\Humaniq\\Listener\\ExitInterviewListener::$gateway",
     "OCA\\Humaniq\\Listener\\ExpenseCategoryGuardListener::$gateway",

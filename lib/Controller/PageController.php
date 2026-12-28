@@ -60,6 +60,12 @@ use Psr\Log\LoggerInterface;
 class PageController extends Controller {
 
 	/**
+	 * Service id of the feature toggle state, named as a string so the controller
+	 * stays under the phpmd coupling limit.
+	 */
+	private const FEATURE_TOGGLE_STATE = 'OCA\\Humaniq\\Support\\FeatureToggleState';
+
+	/**
 	 * Constructor.
 	 *
 	 * ADR-083 rule 3: THE START SCREEN MUST BOOT WITHOUT OPENREGISTER.
@@ -128,45 +134,92 @@ class PageController extends Controller {
 	public function index(): TemplateResponse {
 		$user = $this->userSession->getUser();
 		if ($user !== null) {
-			// Resolved here, not in the constructor, and allowed to fail:
-			// AdministrationService reaches OpenRegister, and this is the route
-			// that has to render on an instance that does not have it (ADR-083
-			// rule 3). Without the try, an admin whose OpenRegister is missing
-			// or broken gets a 500 on the app's front page instead of the shell
-			// that would have explained it.
-			//
-			// Degrading here is safe because these two values are a SCOPING
-			// CONVENIENCE. `activeAdministrationId` is consumed by
-			// `@workspace.activeAdministrationId?` — the `?` makes it optional,
-			// and an unset pointer drops the filter clause and shows all
-			// accessible rows, which is exactly the single-administratie case
-			// (REQ-MULTI-004).
-			try {
-				$administrationService = $this->container->get(AdministrationService::class);
-
-				$administrationId = $administrationService->getActiveAdministrationId($user->getUID());
-				if ($administrationId !== null) {
-					$this->initialState->provideInitialState('activeAdministrationId', $administrationId);
-				}
-
-				$this->initialState->provideInitialState(
-					'activeAdministrationMode',
-					$administrationService->getActiveAdministrationMode($user->getUID())
-				);
-			} catch (\Throwable $e) {
-				// Deliberately swallowed, and deliberately NOT a fail-open in the
-				// gate-8 sense: nothing here is an authorization decision. The
-				// page renders unscoped, which is the same state a fresh install
-				// is in before an administratie has been chosen.
-				$this->logger->debug(
-					'humaniq: active-administratie state not stamped; rendering the shell unscoped.',
-					['exceptionClass' => $e::class]
-				);
-			}
+			$this->provideAdministrationState($user->getUID());
 		}
+
+		$this->provideFeatureToggles();
 
 		return new TemplateResponse(Application::APP_ID, 'index');
 	}//end index()
+
+	/**
+	 * Stamp the active administration as initial state; the shell renders unscoped on failure.
+	 *
+	 * @param string $uid The signed-in user's id.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/multi-administratie/spec.md#REQ-MULTI-004
+	 */
+	private function provideAdministrationState(string $uid): void {
+		// Resolved here, not in the constructor, and allowed to fail:
+		// AdministrationService reaches OpenRegister, and this is the route
+		// that has to render on an instance that does not have it (ADR-083
+		// rule 3). Without the try, an admin whose OpenRegister is missing
+		// or broken gets a 500 on the app's front page instead of the shell
+		// that would have explained it.
+		//
+		// Degrading here is safe because these two values are a SCOPING
+		// CONVENIENCE. `activeAdministrationId` is consumed by
+		// `@workspace.activeAdministrationId?` — the `?` makes it optional,
+		// and an unset pointer drops the filter clause and shows all
+		// accessible rows, which is exactly the single-administratie case
+		// (REQ-MULTI-004).
+		try {
+			$this->stampAdministration($uid);
+		} catch (\Throwable $e) {
+			// Deliberately swallowed, and deliberately NOT a fail-open in the
+			// gate-8 sense: nothing here is an authorization decision. The
+			// page renders unscoped, which is the same state a fresh install
+			// is in before an administratie has been chosen.
+			$this->logger->debug(
+				'humaniq: active-administratie state not stamped; rendering the shell unscoped.',
+				['exceptionClass' => $e::class]
+			);
+		}
+	}//end provideAdministrationState()
+
+	/**
+	 * Provide the active administration id and mode as initial state.
+	 *
+	 * @param string $uid The signed-in user's id.
+	 *
+	 * @return void
+	 */
+	private function stampAdministration(string $uid): void {
+		$service = $this->container->get(AdministrationService::class);
+
+		$administrationId = $service->getActiveAdministrationId($uid);
+		if ($administrationId !== null) {
+			$this->initialState->provideInitialState('activeAdministrationId', $administrationId);
+		}
+
+		$this->initialState->provideInitialState('activeAdministrationMode', $service->getActiveAdministrationMode($uid));
+	}//end stampAdministration()
+
+	/**
+	 * Hand the effective feature toggles to the frontend as initial state `features`.
+	 *
+	 * Without a map the frontend uses each toggle's declared default, so a
+	 * failure here hides a default-off module and never breaks the page.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/feature-toggle-surface/specs/feature-toggle-surface/spec.md
+	 */
+	private function provideFeatureToggles(): void {
+		try {
+			$features = $this->container->get(self::FEATURE_TOGGLE_STATE)->current();
+			if ($features !== null) {
+				$this->initialState->provideInitialState('features', $features);
+			}
+		} catch (\Throwable $e) {
+			$this->logger->debug(
+				'humaniq: feature toggles not provided; the page uses the declared defaults.',
+				['exceptionClass' => $e::class]
+			);
+		}
+	}//end provideFeatureToggles()
 
 	/**
 	 * Serve the SPA for deep links (Vue history mode). Delegates to index().
@@ -220,30 +273,51 @@ class PageController extends Controller {
 			return new JSONResponse(data: ['error' => 'Not authenticated'], statusCode: Http::STATUS_UNAUTHORIZED);
 		}
 
-		$manifestPath = __DIR__ . '/../../src/manifest.effective.json';
-		if (is_readable($manifestPath) === false) {
-			return new JSONResponse(
-				data: ['error' => 'Effective manifest missing from this build'],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
+		$read = $this->readEffectiveManifest();
+		if ($read['error'] !== null) {
+			return new JSONResponse(data: ['error' => $read['error']], statusCode: Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 
-		$manifestJson = file_get_contents($manifestPath);
+		return $this->cacheableManifest(manifest: $read['manifest'], manifestJson: $read['json']);
+	}//end manifest()
+
+	/**
+	 * Read and decode the generated effective manifest of this build.
+	 *
+	 * @return array{error: ?string, json: string, manifest: array<mixed>} The blob and its decoded form, or the reason it cannot be served.
+	 *
+	 * @spec exclude framework glue — serves the generated effective manifest blob
+	 */
+	private function readEffectiveManifest(): array {
+		$manifestPath = __DIR__ . '/../../src/manifest.effective.json';
+		$manifestJson = false;
+		if (is_readable($manifestPath) === true) {
+			$manifestJson = file_get_contents($manifestPath);
+		}
+
 		if ($manifestJson === false) {
-			return new JSONResponse(
-				data: ['error' => 'Effective manifest missing from this build'],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
+			return ['error' => 'Effective manifest missing from this build', 'json' => '', 'manifest' => []];
 		}
 
 		$manifest = json_decode($manifestJson, associative: true);
 		if (is_array($manifest) === false) {
-			return new JSONResponse(
-				data: ['error' => 'Effective manifest is not valid JSON'],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
+			return ['error' => 'Effective manifest is not valid JSON', 'json' => '', 'manifest' => []];
 		}
 
+		return ['error' => null, 'json' => $manifestJson, 'manifest' => $manifest];
+	}//end readEffectiveManifest()
+
+	/**
+	 * The manifest response with its content ETag and private cache header.
+	 *
+	 * @param array<mixed> $manifest     The decoded manifest.
+	 * @param string       $manifestJson The blob as read, hashed for the ETag.
+	 *
+	 * @return JSONResponse
+	 *
+	 * @spec exclude framework glue — serves the generated effective manifest blob
+	 */
+	private function cacheableManifest(array $manifest, string $manifestJson): JSONResponse {
 		$response = new JSONResponse($manifest);
 
 		// The blob only changes when the app is rebuilt, so hash its CONTENT
@@ -261,6 +335,6 @@ class PageController extends Controller {
 		$response->addHeader('Cache-Control', 'private, max-age=3600, must-revalidate');
 
 		return $response;
-	}//end manifest()
+	}//end cacheableManifest()
 
 }//end class

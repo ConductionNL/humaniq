@@ -43,6 +43,8 @@ object's uuid.
   `domainObjectType` and `domainObjectRef`, and the consuming app's own manifest
   contains no query against the `humaniq` register.
 
+@e2e exclude covered in part by `tests/Unit/Service/ObjectWeekHoursTest.php` (phpunit), which asserts the time-entry read is filtered on `domainObjectType` and `domainObjectRef`; the consuming app's manifest holding no humaniq query lives in that app's repository and is not asserted here
+
 #### Scenario: The surface is absent when Humaniq is
 - **WHEN** the consuming app is installed and Humaniq is not
 - **THEN** no `humaniq-hours` leaf is registered, so the host renders no hours
@@ -195,25 +197,29 @@ by design, so that no page can ever enqueue a 404.
   Pinia stores, the app shell nor `manifest.json`, because whatever it imports
   lands on every page of every consuming app.
 
-### Requirement: The hours surface reads as a KPI tile
-The leaf SHALL render the hours booked against the host object as its headline
-figure, and the hours the CALLER booked against it as a subordinate figure
-beneath.
+### Requirement: The hours surface lists the week per person
+The leaf SHALL render the hours booked against the host object in the ISO week it shows as one
+row per person, most hours first, each with the person's name, their team when they have one,
+their hours and a bar against the week's largest share, and SHALL draw the week's total in the
+week line above (requirement "The week line names the object's hours in bold").
 
-Both figures come from one read. A second request would let the two disagree.
+The rows and the total come from one read of `GET /api/time-entries/week`. A second request would
+let the two disagree.
 
 #### Scenario: A case with hours from several people
-@e2e exclude stale: the idle card no longer draws a headline total with a caller sub-line; it lists one row per person with a bar against the week's largest share (data-testid hq-hours-people), so there is no total-and-own-share pair to assert and the scenario needs a spec update
-- **WHEN** three people have booked against the host object and the caller is one
-  of them
-- **THEN** the headline shows the total of all three and the sub-line shows only
-  the caller's share, labelled as the caller's own.
+@e2e exclude covered by ObjectWeekHoursTest::testTheWeekIsSummedPerPersonMostHoursFirst (phpunit) for the per-person sums and their order, and tests/e2e/hours-leaf-card.spec.ts 'the card shows the totals and none of the bookings behind them' for the rendered row and week line (one person)
+- **WHEN** three people have booked against the host object in the week shown
+- **THEN** the card lists three rows, the person with the most hours first, each with that
+  person's hours, and the week line shows the total of all three
+- **AND** the caller's own row is not set apart: the card has no separate figure for the caller.
 
 #### Scenario: The caller has booked nothing
-@e2e exclude stale: the sub-line that showed the caller's own share is gone with the headline tile; a caller with no hours simply has no row in the week list, and a week with no hours at all shows the empty line (data-testid hq-hours-week-empty); the scenario needs a spec update
-- **WHEN** the object carries hours but none of them are the caller's
-- **THEN** the sub-line renders `0` rather than being hidden, because an absent
-  sub-line and a zero one are not the same claim.
+@e2e exclude covered by ObjectWeekHoursTest::testTheWeekIsSummedPerPersonMostHoursFirst (phpunit): a person with no entries in the week has no row; the card draws the caller's absence as the absence of a row, not as a `0` line
+- **WHEN** the object carries hours that week but none of them are the caller's
+- **THEN** the card lists the people who did book and no row for the caller
+- **AND** when nobody booked, the card says "No hours recorded on this item this week" with the
+  week line at 0, and never an error line (a week that cannot be read says "The hours of this week
+  are not known yet" instead, requirement "An unreadable total is not rendered as a number").
 
 ### Requirement: A running timer survives leaving the page
 Starting the timer SHALL write a time entry carrying the host object's reference
@@ -492,11 +498,14 @@ description, and clear the field. An event for another object, or an empty or in
 - **WHEN** the reader presses Vastleggen
 - **THEN** the note is recorded and 1 hour is booked on that task, described by the note
 
+@e2e exclude covered in part by `tests/js/rowHours.test.mjs` (node): the typed hours are read, and the leaf books only for its own object on the host's recorded-note event; the booking being described by the note is not asserted, and the row sits on a consuming app's page that humaniq does not host
+
 ### Requirement: The week line names the object's hours in bold
 
 The hours card's week line SHALL draw the hours booked on the object in bold, in the place the translated sentence puts them.
 
 #### Scenario: DqCase "Uren registreren"
+@e2e exclude covered by tests/js/weekLineParts.test.mjs (node): "splits the translated line around the hours, the hours strong" asserts the line "Week 41 · 5 okt tot en met 11 okt · 11,5 uur op deze zaak" splits with "11,5 uur" as the only strong part
 - GIVEN 11,5 hours are booked on the case in week 41
 - THEN the week line reads "Week 41 · 5 okt tot en met 11 okt · 11,5 uur op deze zaak" with "11,5 uur" in bold
 
@@ -525,6 +534,7 @@ reader's language when humaniq knows it, else as written; without it the line
 SHALL end "on this item".
 
 #### Scenario: a dossiq case
+@e2e exclude covered by tests/js/weekLineParts.test.mjs (node): "the Dutch catalogue writes the hours as uur" asserts the catalogue ends the week line "{hours} op {object}" and writes "{hours} h" as "{hours} uur", and nl.json maps "this case" to "deze zaak"
 - GIVEN the hours card on a case with `objectNoun: "this case"` and 11.5 h this week
 - WHEN a Dutch reader opens it
 - THEN the week line ends "11,5 uur op deze zaak"

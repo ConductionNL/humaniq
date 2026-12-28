@@ -47,6 +47,7 @@ final class FilteredObjectSubscriptions {
 	 *
 	 * @spec openspec/changes/interview-in-the-interviewers-calendars/specs/interview-scheduling/spec.md#requirement-an-interview-shall-be-a-calendar-event-with-the-interviewers-as-attendees-req-intv-010
 	 * @spec openspec/specs/payroll-run-pay-date-and-schedule/spec.md#REQ-PRD-003
+	 * @spec openspec/specs/avg-dsr/spec.md#requirement-a-dsrrequest-schema-shall-model-the-avg-data-subject-rights-request-lifecycle-req-dsr-001
 	 */
 	public function register(callable $subscribe): void {
 		// An Interview's interviewers are Nextcloud users, checked on every save.
@@ -66,6 +67,11 @@ final class FilteredObjectSubscriptions {
 		// review step is the only approval of a run; a raw status edit out of draft is refused.
 		foreach ([ObjectCreatingEvent::class, ObjectUpdatingEvent::class] as $event) {
 			$subscribe(['event' => $event, 'listener' => PayrollRunApprovalGuard::class, 'schemas' => [PayrollRunApprovalGuard::SCHEMA_SLUG]]);
+		}
+
+		// avg-dsr REQ-DSR-001: the deadline is one calendar month after the request came in.
+		foreach ([ObjectCreatingEvent::class, ObjectUpdatingEvent::class] as $event) {
+			$subscribe(['event' => $event, 'listener' => DsrDeadlineListener::class, 'schemas' => [DsrDeadlineListener::SLUG]]);
 		}
 	}//end register()
 

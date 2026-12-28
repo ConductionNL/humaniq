@@ -123,12 +123,7 @@ class CaseManagerResolver implements RecipientResolverInterface {
 			}
 		}
 
-		return $this->orgResolution->resolveManagerUserIds(
-			employeeId: $employeeId,
-			assignmentsByEmployeeId: $assignments,
-			unitsById: $this->indexById($this->gateway->loadAll('OrgUnit')),
-			employeesById: $this->indexById($this->gateway->loadAll('Employee')),
-			onDate: gmdate('Y-m-d')
+		return $this->orgResolution->resolveManagerUserIds(employeeId: $employeeId, onDate: gmdate('Y-m-d'), indexes: ['assignments' => $assignments, 'units' => $this->indexById($this->gateway->loadAll('OrgUnit')), 'employees' => $this->indexById($this->gateway->loadAll('Employee'))]
 		);
 	}//end managersOf()
 

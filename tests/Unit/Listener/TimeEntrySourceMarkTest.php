@@ -140,4 +140,28 @@ class TimeEntrySourceMarkTest extends TestCase {
 		$incoming = ['hours' => 8, 'sourceRef' => '4711', 'sourceStatus' => 'removed-in-tempo'];
 		$this->assertTrue((new TimeEntrySourceMark())->standsAside(write: $this->write($incoming, $stored)));
 	}
+
+	/**
+	 * A refusal reason set or cleared, nothing else changed: stands aside.
+	 *
+	 * @return void
+	 */
+	public function testWriteRefusalStandsAside(): void {
+		$stored = ['hours' => 8, 'sourceRef' => '4711', 'sourceStatus' => 'active'];
+		$set = $stored + ['writeRefusal' => 'Tempo refused the worklog'];
+		$mark = new TimeEntrySourceMark();
+		$this->assertTrue($mark->standsAside(write: $this->write($set, $stored)));
+		$this->assertTrue($mark->standsAside(write: $this->write($stored, $set)));
+	}
+
+	/**
+	 * A refusal reason together with another change: does not stand aside.
+	 *
+	 * @return void
+	 */
+	public function testWriteRefusalWithOtherChangeDoesNotStandAside(): void {
+		$stored = ['hours' => 8, 'sourceRef' => '4711'];
+		$incoming = ['hours' => 9, 'sourceRef' => '4711', 'writeRefusal' => 'Tempo refused the worklog'];
+		$this->assertFalse((new TimeEntrySourceMark())->standsAside(write: $this->write($incoming, $stored)));
+	}
 }

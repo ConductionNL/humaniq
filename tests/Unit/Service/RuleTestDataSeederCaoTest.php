@@ -244,6 +244,42 @@ class RuleTestDataSeederCaoTest extends TestCase {
 	}//end testSeedUpsertsCaoObjectsWithoutDuplicating()
 
 	/**
+	 * Seeding surfaces every shipped CAO, the sector ones included, and the
+	 * manifest names none of them: the Caos page lists whatever is seeded.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/cao-library/spec.md#scenario-re-seeding-after-adding-sector-caos-surfaces-them-with-no-manifest-edit-cao-sector-datasets
+	 */
+	public function testSeedSurfacesTheSectorCaosWithNoManifestEdit(): void {
+		$fake = $this->fakeObjectService(['Cao' => []]);
+
+		$this->seederWith($fake)->seed();
+
+		$seeded = array_column($fake->store['Cao'], 'caoId');
+		$named  = [
+			'cao-generiek',
+			'cao-metaal-techniek',
+			'cao-horeca',
+			'cao-rijk',
+			'cao-gemeenten',
+			'cao-onderwijs-po',
+			'cao-onderwijs-vo',
+			'cao-ziekenhuizen',
+			'cao-zorg-vvt',
+		];
+		foreach ($named as $caoId) {
+			$this->assertContains($caoId, $seeded, 'The seed creates a Cao object for ' . $caoId);
+		}
+
+		$manifest = (string) file_get_contents(dirname(__DIR__, 3) . '/src/manifest.json');
+		foreach ($named as $caoId) {
+			$this->assertStringNotContainsString($caoId, $manifest, 'The manifest names no CAO: ' . $caoId);
+		}
+
+	}//end testSeedSurfacesTheSectorCaosWithNoManifestEdit()
+
+	/**
 	 * Cao is the object type the CAO provider declares its upsert key for.
 	 *
 	 * @return void

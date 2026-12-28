@@ -113,8 +113,6 @@ bespoke Vue view or PHP status-writing SHALL implement these state changes.
 - **WHEN** `reject` is executed
 - **THEN** the status returns to `draft` and the proposal may be corrected and re-proposed
 
-@e2e exclude A lifecycle declaration in the register, not a browser journey. `CompCyclesDeclarationTest::testARejectedProposalReturnsToDraft` (phpunit) asserts the declared `reject` transition goes from `proposed` to `draft`, and that `propose` starts from `draft`, so the proposal can be corrected and proposed again.
-
 
 ### Requirement: The approve transition SHALL enforce separation of duties and the salary rule's approver role (REQ-COMP-004)
 
@@ -133,8 +131,6 @@ duplicate approver-not-equal-proposer logic.
 - **GIVEN** a CompAdjustment `proposed` by uid `alice`
 - **WHEN** `alice` attempts the `approve` transition
 - **THEN** the guard denies it and the status stays `proposed`
-
-@e2e exclude Enforced server-side in the lifecycle guard. `CompApproverRoleGuardTest::testTheProposerAndTheEmployeeNeverApprove` (phpunit) asserts the guard refuses `approve` for the proposer, for the employee the adjustment is for and for an empty uid, even when no salary rule names an approver role.
 
 #### Scenario: A different manager may approve when no rule guards the salary
 - **GIVEN** a CompAdjustment `proposed` by uid `alice` and no ChangeApprovalRule with an approver covering `grossMonthlySalary`
@@ -255,6 +251,8 @@ kept `allowCreate: false`. `npm run check:manifest` MUST pass.
 - **GIVEN** an EmployeeDetail page for an employee with an approved, due CompAdjustment
 - **WHEN** the user opens the comp-adjustments surface and executes "Effectueren" with confirm
 - **THEN** the endpoint effectuates the adjustment and the refreshed page shows it as `effective` with the new salary
+
+@e2e exclude the write is the endpoint's and the page only renders the adjustment's refreshed fields; covered by CompAdjustmentServiceTest::testApprovedDueWithinBandWritesSalaryAndBecomesEffective (an approved, due adjustment writes the new gross salary on the employee and becomes effective), CompControllerTest::testAnApprovedAdjustmentIsEffectuated and CompControllerTest::testOnlyAnApprovedAdjustmentIsEffectuated (the endpoint). The listing half and the confirm dialog are the page's, left to the live round
 
 ### Requirement: A review cycle SHALL carry a raise budget and show what is left of it (REQ-COMP-009)
 

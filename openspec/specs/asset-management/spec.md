@@ -80,8 +80,6 @@ This is an **audit-time** guard, and deliberately weaker than what it replaces: 
 - WHEN the `writeOff` transition is attempted
 - THEN the lifecycle rejects it (`writeOff` is only reachable from `available` or `checkedIn`)
 
-@e2e exclude The rule is the lifecycle the register declares, so what humaniq can pin is the declaration; OpenRegister enforces it. `AssetLifecycleDeclarationTest::testAnIssuedAssetCannotBeWrittenOff` and `AssetDeclarationTest::testAnIssuedAssetCannotBeWrittenOff` (phpunit) assert `writeOff` has no step from `issued`, runs from `available` and `checkedIn` to `writtenOff`, and that `issued` only leads to `checkIn`. Declaring `writeOff` from `issued` fails them.
-
 #### Scenario: Returned asset can re-enter stock
 
 - GIVEN an Asset in status `checkedIn`
@@ -125,8 +123,6 @@ The same fragment declares `AssetAssignment` (slug `AssetAssignment`, icon `Hand
 
 - WHEN an object is written without `assetId`
 - THEN OpenRegister schema validation rejects it (required property)
-
-@e2e exclude The rule is the required `assetId` of the AssetAssignment schema, which OpenRegister validates on write; humaniq pins the declaration. `AssetDeclarationTest::testAnUitgifteWithoutAnAssetIsRefused` (phpunit) runs a schema validation of an assignment without `assetId` and expects errors. Dropping `assetId` from the required list fails it.
 
 ### Requirement: The relations SHALL be canonical `$ref`s that the renderer's related machinery resolves (REQ-AST-003)
 
@@ -302,6 +298,8 @@ The rename in REQ-AST-001/REQ-AST-002 changed schema field names and enum values
 - GIVEN an `Asset` object whose stored `status` is an old-dialect value (e.g. `uitgegeven`)
 - WHEN the migration attempts to rewrite `status` to its renamed value (`issued`)
 - THEN OpenRegister's `LifecycleValidationListener` rejects the write — the schema's `x-openregister-lifecycle` transitions only declare `from` states in the new dialect, so no declared transition matches the old value regardless of write order or count — and the migration records this as skipped-with-reason using the rejection's own message, while still rewriting every other field on the same object
+
+@e2e exclude partly covered by tests/Unit/Settings/AssetDeclarationTest.php::testNoTransitionStartsFromTheOldDialect (phpunit): every state a transition starts from is a current status and the old `uitgegeven` is none of them, so no declared transition matches it. That OpenRegister's lifecycle listener then rejects the write is its own behaviour and is not run here
 
 #### Scenario: A retired field name is never cleared, and re-running does not keep retrying it
 @e2e exclude covered by tests/Unit/Service/AssetDialectMigrationServiceTest.php::testOldDialectAssetIsRewrittenIncludingStatus (retired key kept as read) and tests/Unit/Service/AssetDialectMigrationServiceTest.php::testSecondRunIsIdempotent (second run already-current, no write) (phpunit): asserted from the declaration or the service, no browser needed

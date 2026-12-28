@@ -186,17 +186,8 @@ class MigrateRegisterSlug implements IRepairStep {
 		$rekeyed = 0;
 
 		foreach (self::APPCONFIG_KEYS as $key) {
-			try {
-				$current = $this->appConfig->getValueString(Application::APP_ID, $key, '');
-			} catch (\Throwable $e) {
-				$this->logger->warning(
-					'MigrateRegisterSlug: could not read app config; leaving it alone.',
-					['key' => $key, 'exception' => $e->getMessage()]
-				);
-				continue;
-			}
-
-			$new = self::SLUG_MAP[$current] ?? null;
+			$current = $this->readStoredSlug($key);
+			$new     = self::SLUG_MAP[$current] ?? null;
 			if ($new === null) {
 				continue;
 			}
@@ -214,6 +205,26 @@ class MigrateRegisterSlug implements IRepairStep {
 
 		return $rekeyed;
 	}//end migrateStoredSlugValues()
+
+	/**
+	 * Read one app-config key, or an empty string when it cannot be read.
+	 *
+	 * @param string $key The app-config key.
+	 *
+	 * @return string The stored value, empty when unreadable.
+	 */
+	private function readStoredSlug(string $key): string {
+		try {
+			return $this->appConfig->getValueString(Application::APP_ID, $key, '');
+		} catch (\Throwable $e) {
+			$this->logger->warning(
+				'MigrateRegisterSlug: could not read app config; leaving it alone.',
+				['key' => $key, 'exception' => $e->getMessage()]
+			);
+			return '';
+		}
+
+	}//end readStoredSlug()
 
 	/**
 	 * Read the slugs currently held by the registers on both sides of the map.

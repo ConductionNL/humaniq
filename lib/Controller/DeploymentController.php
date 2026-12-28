@@ -101,23 +101,32 @@ class DeploymentController extends Controller {
 			return new JSONResponse(['message' => 'schoolYear must be YYYY-YYYY'], Http::STATUS_BAD_REQUEST);
 		}
 
-		$assignments = $this->gateway->findFiltered(schema: 'OrgAssignment', filters: ['orgUnitId' => $id]);
+		$teachers = $this->teachersOf(orgUnitId: $id, schoolYear: $year);
+
+		return new JSONResponse(['orgUnitId' => $id, 'name' => ($unit['name'] ?? null), 'schoolYear' => $year, 'teachers' => $teachers]);
+	}//end orgUnit()
+
+	/**
+	 * Every teacher's plan in one org unit for one school year, as the school view shows it.
+	 *
+	 * @param string $orgUnitId  The org unit.
+	 * @param string $schoolYear The school year, `YYYY-YYYY`.
+	 *
+	 * @return array<int, array<string, mixed>>|null The school view's teacher rows, or null for a malformed school year.
+	 *
+	 * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#requirement-a-school-leader-shall-see-every-teacher-s-plan-for-their-school-req-edu-002
+	 */
+	private function teachersOf(string $orgUnitId, string $schoolYear): ?array {
+		$assignments = $this->gateway->findFiltered(schema: 'OrgAssignment', filters: ['orgUnitId' => $orgUnitId]);
 		$readable = $this->readableEmployees(assignments: $assignments);
 		$plans = $this->gateway->findFiltered(
 			schema: 'DeploymentPlan',
-			filters: ['orgUnitId' => $id, 'schoolYear' => $year],
+			filters: ['orgUnitId' => $orgUnitId, 'schoolYear' => $schoolYear],
 			asCaller: true
 		);
 
-		return new JSONResponse(
-			[
-				'orgUnitId'  => $id,
-				'name'       => ($unit['name'] ?? null),
-				'schoolYear' => $year,
-				'teachers'   => $this->plans->schoolView(unit: ['assignments' => $assignments, 'plans' => $plans, 'readable' => $readable], schoolYear: $year),
-			]
-		);
-	}//end orgUnit()
+		return $this->plans->schoolView(unit: ['assignments' => $assignments, 'plans' => $plans, 'readable' => $readable], schoolYear: $schoolYear);
+	}//end teachersOf()
 
 	/**
 	 * POST /api/deployment/ipto-export {referenceWeek}.

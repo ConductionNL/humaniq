@@ -71,9 +71,12 @@ a record still present past its own `retention.archiefactiedatum` (hrmq#99 hole 
 - **THEN** the object validates against the schema and `status` defaults to `ontvangen`
 
 #### Scenario: The statutory deadline is derived from the received date
+@e2e exclude a server-side derivation with no screen of its own; covered by tests/Unit/Listener/DsrDeadlineListenerTest.php::testTheDeadlineIsOneCalendarMonthAfterTheReceivedDate (phpunit: received 2026-07-16 gives 2026-08-16 on create, overriding a sent deadline) and ::testDeadlineFor (month ends clamp to the last day of the next month)
 - **GIVEN** a `DsrRequest` with `receivedDate` 2026-07-16
 - **WHEN** the request is processed
 - **THEN** `deadlineDate` is 2026-08-16 (one calendar month, AVG art. 12 lid 3), with no extension applied by this MVP
+
+@e2e exclude covered by tests/Unit/Listener/DsrDeadlineListenerTest.php::testTheDeadlineIsOneCalendarMonthAfterTheReceivedDate (phpunit): a received date of 2026-07-16 gets the deadline 2026-08-16 whatever deadline the form sent, and an edit of the received date moves it (::testAnEditOfTheReceivedDateMovesTheDeadline). The listener and its test are on main and reach this branch when the stream takes main
 
 ### Requirement: The subject identifier SHALL be the employee linkage, never a persisted raw BSN value (REQ-DSR-002)
 

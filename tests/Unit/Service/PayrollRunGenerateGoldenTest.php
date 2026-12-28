@@ -46,9 +46,11 @@ use OCA\Humaniq\Service\PayrollExpenseFoldService;
 use OCA\Humaniq\Service\PayrollRetentionGuardService;
 use OCA\Humaniq\Service\PayrollRunCheckService;
 use OCA\Humaniq\Service\PayrollRunService;
+use OCA\Humaniq\Service\StatutoryFloorHold;
 use OCA\Humaniq\Service\SettingsService;
 use OCA\Humaniq\Service\WorkingCalendarReader;
 use OCP\AppFramework\Services\IAppConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -101,9 +103,8 @@ class PayrollRunGenerateGoldenTest extends TestCase {
 	 * @param string $case The case name.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testGolden(string $case): void {
 		$actual = json_encode($this->observe($case), (JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION));
 		$golden = (is_file(self::GOLDEN) === true ? json_decode((string)file_get_contents(self::GOLDEN), true) : []);
@@ -243,6 +244,10 @@ class PayrollRunGenerateGoldenTest extends TestCase {
 					if ($short === 'PayrollRetentionGuardService') {
 						// The held payslip is already in the saved list; its id is enough.
 						$args[0] = 'id:' . (string)($args[0]['id'] ?? '');
+						// A floor hold is recorded by its fields, so the golden pins them.
+						if (($args[1] ?? null) instanceof StatutoryFloorHold) {
+							$args[1] = get_object_vars($args[1]);
+						}
 					}
 
 					$this->calls[] = ['call' => $short . '::' . $name, 'args' => $args];

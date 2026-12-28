@@ -182,12 +182,12 @@ A guarded manifest action SHALL trigger a single-Interview sync.
 
 Interview pages SHALL nest under the existing recruiting menu group.
 
-`Interviews` (list) and `InterviewDetail` pages are children of the existing `OnboardingAtsGroup` menu group in `src/manifest.json`, alongside `Onboardings`/`Vacancies`/`Applications`/`Offboardings` — no new top-level menu group is added for this change, per ADR-001. `ApplicationDetail` gains an `object-list` widget ("Gesprekken") resolving `Interview.applicationId` for the current Application, so an interview round is reachable from its Application without a separate navigation path.
+`Interviews` (list) and `InterviewDetail` pages sit in the People menu group (`EmployeesGroup`, `src/manifest.d/05-menu.json`), alongside `Onboardings`/`Vacancies`/`Applications`/`Offboardings` — no new top-level menu group is added for this change, per ADR-001. `ApplicationDetail` gains an `object-list` widget ("Gesprekken") resolving `Interview.applicationId` for the current Application, so an interview round is reachable from its Application without a separate navigation path.
 
-#### Scenario: Interview pages appear under Onboarding & ATS
+#### Scenario: Interview pages appear in the People group
 @e2e exclude covered by tests/js/interviewSurface.test.mjs 'the Interviews entry sits in one group with the onboarding and ATS pages, and nowhere at the top level' (node --test over the effective menu). The separate Onboarding & ATS group was later folded into the People group (EmployeesGroup); the test holds the scenario's intent: Interviews sits beside Onboardings, Vacancies, Applications and Offboardings, with no top-level entry.
 - **GIVEN** the humaniq navigation menu
-- **WHEN** the "Onboarding & ATS" group is expanded
+- **WHEN** the People group is expanded
 - **THEN** it lists `Onboardings`, `Vacatures`, `Sollicitaties`, an Interview entry, and `Offboardings`, with no new top-level menu item added anywhere else
 
 #### Scenario: An Application's interview rounds are reachable from its detail page

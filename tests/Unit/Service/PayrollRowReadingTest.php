@@ -33,6 +33,7 @@ use OCA\Humaniq\Payroll\PayrollCalculator;
 use OCA\Humaniq\Service\PayrollAuditVerificationService;
 use OCA\Humaniq\Service\PayrollReproduceService;
 use OCA\Humaniq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -64,9 +65,8 @@ class PayrollRowReadingTest extends TestCase {
 	 * @param string $name The service.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider services
 	 */
+	#[DataProvider('services')]
 	public function testRowsNormaliseAndResolveById(string $name): void {
 		$serialisable = new class implements \JsonSerializable {
 
@@ -110,9 +110,8 @@ class PayrollRowReadingTest extends TestCase {
 	 * @param string $name The service.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider services
 	 */
+	#[DataProvider('services')]
 	public function testFailedReadsYieldNoRows(string $name): void {
 		[$service, $logger] = $this->service($name, $this->objectService(new \RuntimeException('weg')), 'warning');
 		$logger->expects($this->once())->method('warning')->with($name.': kon Payslip niet laden: weg');

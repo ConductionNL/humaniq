@@ -173,9 +173,8 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 	public function processRun(array $run): array {
 		$runId = $this->idOf($run);
 		$period = trim((string)($run['period'] ?? ''));
-		$administrationId = trim((string)($run['administrationId'] ?? ''));
 
-		if ($runId === '' || $period === '' || $administrationId === '') {
+		if ($this->isIdentified(run: $run, runId: $runId) === false) {
 			return $this->outcome($runId, 'failed', 'PayrollRun mist id/period/administrationId; kan niet worden verwerkt.');
 		}
 
@@ -195,6 +194,22 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 
 		return $this->createLocked(run: $run, collected: $collected + ['runId' => $runId]);
 	}//end processRun()
+
+	/**
+	 * Whether a run carries the id, period and administration a batch needs.
+	 *
+	 * @param array<string, mixed> $run   The PayrollRun object.
+	 * @param string               $runId Its id, as read.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/payroll-sepa-netpay-shillinq/specs/payroll-sepa-netpay-shillinq/spec.md#REQ-PNP-003
+	 */
+	private function isIdentified(array $run, string $runId): bool {
+		return $runId !== ''
+			&& trim((string)($run['period'] ?? '')) !== ''
+			&& trim((string)($run['administrationId'] ?? '')) !== '';
+	}//end isIdentified()
 
 	/**
 	 * Record a failed batch for a run whose payment lines could not be collected.
@@ -616,21 +631,26 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 			return $this->batched($this->outcome($runId, 'failed', $refusal), $batch);
 		}
 
-		$paymentRunId = $this->idOf($adopted);
-		$batch = $this->saveBatch(
-			$stalePending,
-			[
-				'status' => 'created',
-				'shillinqPaymentRunRef' => $paymentRunId,
-				'runNumber' => $runNumber,
-				'createdAt' => gmdate('Y-m-d\TH:i:s\Z'),
-				'errorMessage' => null,
-			]
-		);
+		return $this->adoptStalePaymentRun(stalePending: $stalePending, adoption: ['paymentRun' => $adopted, 'runId' => $runId, 'runNumber' => $runNumber]);
+	}//end recoverStalePending()
 
+	/**
+	 * Mark a stale pending batch as created against the shillinq PaymentRun already holding its run number.
+	 *
+	 * @param array<string, mixed> $stalePending The stale pending batch.
+	 * @param array{paymentRun: array<string, mixed>, runId: string, runNumber: string} $adoption The existing shillinq PaymentRun, the PayrollRun id and the run number shared with shillinq.
+	 *
+	 * @return array<string, mixed> The paid-out outcome.
+	 *
+	 * @spec openspec/changes/payroll-sepa-netpay-shillinq/specs/payroll-sepa-netpay-shillinq/spec.md#REQ-PNP-004
+	 */
+	private function adoptStalePaymentRun(array $stalePending, array $adoption): array {
+		['paymentRun' => $adopted, 'runId' => $runId, 'runNumber' => $runNumber] = $adoption;
+		$paymentRunId = $this->idOf($adopted);
+		$batch = $this->saveBatch($stalePending, ['status' => 'created', 'shillinqPaymentRunRef' => $paymentRunId, 'runNumber' => $runNumber, 'createdAt' => gmdate('Y-m-d\TH:i:s\Z'), 'errorMessage' => null]);
 		$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'configured', message: 'Shillinq holds payment run ' . $runNumber . '.');
 		return $this->paidOut($this->batched($this->outcome($runId, 'created', 'Bestaande shillinq PaymentRun overgenomen (crash-recovery).'), $batch), $paymentRunId);
-	}//end recoverStalePending()
+	}//end adoptStalePaymentRun()
 
 	/**
 	 * Find an existing shillinq PaymentRun by runNumber (idempotency probe,

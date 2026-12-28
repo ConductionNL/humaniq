@@ -2,7 +2,7 @@
     "openapi": "3.0.3",
     "info": {
         "title": "Humaniq",
-        "version": "0.3.0-beta.1",
+        "version": "0.3.0-beta.2",
         "description": "The JSON API of Humaniq, the HR app for Nextcloud: employees and contracts, leave and sick leave, time entries and expenses, payroll and payroll tax returns, recruitment, onboarding and offboarding, surveys and the reports behind them. The records themselves are stored in OpenRegister and read and written through its API; this document covers the endpoints Humaniq adds on top.\n\nEvery path is served under `/api/v1/`, the version this document describes. The unversioned `/api/` paths keep working, are deprecated, and name their `/api/v1/` successor in a `Link` header next to a `Deprecation` header. Errors are RFC 9457 problem details (`application/problem+json`), and every response carries an `API-Version` header. Paths that implement an external standard keep the formats of that standard and are not described here.",
         "contact": {
             "name": "Conduction B.V.",
@@ -35,6 +35,10 @@
         }
     ],
     "tags": [
+        {
+            "name": "settings",
+            "description": "The app settings and feature toggles, served by OpenRegister's settings plane."
+        },
         {
             "name": "administration",
             "description": "Guarded per-user active-administration selection + context endpoints."
@@ -257,6 +261,68 @@
         }
     ],
     "paths": {
+        "/settings": {
+            "get": {
+                "operationId": "settings-index",
+                "summary": "`GET /api/settings`: the app settings and its feature toggles",
+                "description": "`GET /api/settings`: humaniq's settings, the declared feature toggles (`featureDeclarations`) and their effective values (`features`). Served by OpenRegister's settings plane for this app; the register binding is left out for a caller who is not an administrator. Needs a signed-in user.",
+                "tags": [
+                    "settings"
+                ],
+                "x-provided-by": "openregister",
+                "responses": {
+                    "200": {
+                        "description": "The request succeeded.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "settings-update",
+                "summary": "`PUT /api/settings`: save the settings and the feature toggles",
+                "description": "`PUT /api/settings`: save an administrator's feature toggle choices (`features`, by key) and settings. 422 when a toggle key is not declared. Served by OpenRegister's settings plane for this app. Needs an administrator.",
+                "tags": [
+                    "settings"
+                ],
+                "x-provided-by": "openregister",
+                "responses": {
+                    "200": {
+                        "description": "The request succeeded.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
+                    },
+                    "422": {
+                        "description": "A toggle key is not declared."
+                    }
+                }
+            }
+        },
         "/administration/active": {
             "post": {
                 "operationId": "administration-set-active",

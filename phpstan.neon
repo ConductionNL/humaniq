@@ -25,6 +25,7 @@ parameters:
         - tests/stubs/OpenRegisterLifecycleTransitionStub.php
         - tests/stubs/OpenRegisterWorkingPatternProviderStub.php
         - tests/stubs/OpenRegisterPrincipalResolverStub.php
+        - tests/stubs/OpenRegisterReportingStub.php
 
     excludePaths:
         # These classes implement an OpenRegister interface that only exists at

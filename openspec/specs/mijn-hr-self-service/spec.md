@@ -98,6 +98,7 @@ keeps `userId: null` and never appears on a personal surface (fail-closed).
 - **THEN** the object still validates and is unchanged
 
 #### Scenario: Balances without userId never leak onto the personal dashboard
+@e2e tests/e2e/spec-coverage/personal-dashboard.spec.ts (the register holds several balances; Mijn verlofsaldo lists only the admin-stamped one and the unstamped rows are absent)
 
 - **GIVEN** the De Vries LeaveBalance with no `userId`
 - **WHEN** the `admin` user opens `/mijn`
@@ -117,12 +118,14 @@ remain the caller's own collections. This implements hydra ADR-097 Decision 3's 
 conditions for the personal surface (see `hrmq-personal-dashboard` REQ-PDB-003).
 
 #### Scenario: Menu order matches ADR-001
+@e2e tests/e2e/spec-coverage/personal-dashboard.spec.ts (the nav a user clicks: Dashboard first, Mijn HR second; also tests/Unit/Manifest/MijnHrSelfServiceDeclarationTest.php::testMenuOrderIsDashboardThenMijnHr)
 
 - **WHEN** the app shell renders the manifest menu
 - **THEN** Dashboard is the first entry and Mijn HR the second, before all pre-existing groups
 
 
 #### Scenario: Mijn HR is a routed group, not a bare parent
+@e2e tests/e2e/spec-coverage/personal-dashboard.spec.ts (the group title navigates to /mijn; the chevron toggles the children without navigating)
 
 - **WHEN** the app shell renders the manifest menu
 - **THEN** the `Mijn HR` entry navigates to `/mijn` on title click and still exposes its
@@ -157,6 +160,7 @@ The manifest MUST validate against app-manifest-v2 (`npm run check:manifest`), w
 authored in their manifest fragments.
 
 #### Scenario: Employee sees only their own records
+@e2e tests/e2e/spec-coverage/mijn-hr-self-service-pages.spec.ts (MijnUren shows exactly as many rows as the register holds admin-stamped entries, out of more)
 
 - **GIVEN** the seeded register where Jansen's records carry `userId: "admin"` and the
   De Vries / Bakker records carry no `userId`
@@ -172,6 +176,7 @@ authored in their manifest fragments.
   derived `administrationId` — none of which appeared on the form
 
 #### Scenario: Payslip page offers no authoring
+@e2e tests/e2e/spec-coverage/mijn-hr-self-service-pages.spec.ts (no Add button and no row actions on /mijn/loonstroken, with /mijn/uren as the control that shows both)
 
 - **WHEN** the `admin` user opens `MijnLoonstroken`
 - **THEN** their payslip rows render read-only — no Add button and no edit/delete row actions
@@ -183,28 +188,16 @@ authored in their manifest fragments.
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0
 
-### Requirement: The Dashboard page SHALL surface self-service and approver KPIs from the built-in widget set (REQ-MHS-005)
+### Requirement: The Dashboard page SHALL carry steering indicators only; the personal counts live on the Mijn HR dashboard (REQ-MHS-005)
 
-The Dashboard page SHALL surface self-service and approver KPIs from the built-in widget set.
+The Dashboard page (route `/dashboard`) SHALL NOT carry stat tiles that count one person's own records or the depth of an approval queue. It carries steering indicators only: the three delta tiles (Absence rate, Billable ratio, Payroll cost), the trend charts, the open obligations table and the wage cost per department chart. The personal counts that this requirement used to list ("Mijn ingediende uren", "Mijn declaraties in behandeling", "Mijn verlofaanvragen", "Te beoordelen uren", "Te beoordelen declaraties" and the "Mijn recente uren" table) were removed by the change 2026-08-20-hrmq-dashboard-steering-indicators, and the caller-scoped counts are owned by the `MijnHr` page of the hrmq-personal-dashboard capability (REQ-PDB-001, REQ-PDB-002).
 
-New `type: dashboard` page `Dashboard` (route `/dashboard`) using `config.widgets` + `config.layout` with exactly this widget set (all from the schema's built-in widget enum — no custom widgets):
-1. `stat` "Mijn ingediende uren" — Timesheet count, `filter: { "userId": "@me", "status": "submitted" }`, route `MijnUren`.
-2. `stat` "Mijn declaraties in behandeling" — Expense count, `filter: { "userId": "@me", "status": "submitted" }`, route `MijnDeclaraties`.
-3. `stat` "Mijn verlofaanvragen" — LeaveRequest count, `filter: { "userId": "@me", "status": "submitted" }`, route `MijnVerlof`.
-4. `stat` "Te beoordelen uren" — Timesheet count, `filter: { "status": "submitted" }`, route `TimesheetApproval` (the approver surface per ADR-001 Rule 2).
-5. `stat` "Te beoordelen declaraties" — Expense count, `filter: { "status": "submitted" }`, route `ExpenseApproval`.
-6. `object-table` "Mijn recente uren" — `source` Timesheet, `filter: { "userId": "@me" }`, order `period` desc, limit 5, rows navigating to `TimesheetDetail`.
+#### Scenario: The Dashboard carries no personal or queue-depth tiles
 
-#### Scenario: My KPIs are user-scoped, approver KPIs are not
-@e2e exclude stale: the Dashboard no longer carries stat tiles. tests/Unit/Manifest/DashboardWidgetsTest.php::testTheDashboardHasNoStatWidgets (phpunit) asserts that the effective manifest's Dashboard holds fewer than fifteen widgets and none of them is a stat, per humaniq-dashboard-steering-indicators; so there is no "Mijn ingediende uren" or "Te beoordelen declaraties" tile to count or to open, and the scenario needs a spec update, not a test
-- **GIVEN** the seeded register (Jansen/admin submitted timesheet + two other submitted/rejected timesheets without `userId`)
-- **WHEN** the `admin` user opens the Dashboard
-- **THEN** "Mijn ingediende uren" counts 1 while "Te beoordelen uren" counts every submitted timesheet
-
-#### Scenario: KPI deep-links land on the matching page
-@e2e exclude stale: the Dashboard no longer carries stat tiles. tests/Unit/Manifest/DashboardWidgetsTest.php::testTheDashboardHasNoStatWidgets (phpunit) asserts that the effective manifest's Dashboard holds fewer than fifteen widgets and none of them is a stat, per humaniq-dashboard-steering-indicators; so there is no "Mijn ingediende uren" or "Te beoordelen declaraties" tile to count or to activate, and the scenario needs a spec update, not a test
-- **WHEN** the user activates the "Te beoordelen declaraties" stat
-- **THEN** the router navigates to `ExpenseApproval`
+@e2e exclude covered by tests/Unit/Manifest/MijnHrSelfServiceDeclarationTest.php::testTheDashboardCarriesNoPersonalOrQueueDepthTiles (phpunit): asserted from the effective manifest, no browser needed
+- **GIVEN** the effective manifest
+- **WHEN** the widgets of the `Dashboard` page are read
+- **THEN** none is a `stat` tile, none filters on `@me`, and none carries one of the removed titles ("Mijn ingediende uren", "Te beoordelen declaraties" and the other queue-depth counts)
 
 ### Requirement: Seed data SHALL make the dev-instance `admin` login land on populated Mijn HR pages (REQ-MHS-006)
 
@@ -218,6 +211,7 @@ Seed data SHALL make the dev-instance `admin` login land on populated Mijn HR pa
 - **THEN** the new Employee, LeaveRequest and Payslip exist exactly once and the stamped objects carry `userId: "admin"` exactly once
 
 #### Scenario: Fresh dev login is not empty
+@e2e tests/e2e/spec-coverage/mijn-hr-self-service-pages.spec.ts (each Mijn page lists at least one record for admin)
 - **GIVEN** a clean dev instance seeded by the Repair step
 - **WHEN** `admin` opens each of the four Mijn pages
 - **THEN** each lists at least one record
@@ -238,6 +232,7 @@ instead of falling through to the catch-all default. The page's `visibleIf`
 (`dga_single_person`) gating and content are unchanged.
 
 #### Scenario: The legacy path redirects
+@e2e tests/e2e/spec-coverage/personal-dashboard.spec.ts (a browser navigation to /mijn-hr/gebruikelijk-loon lands on /mijn/gebruikelijk-loon)
 
 - **WHEN** a user opens `/mijn-hr/gebruikelijk-loon` directly by URL
 - **THEN** the router lands on `/mijn/gebruikelijk-loon` and the gebruikelijk-loon dashboard

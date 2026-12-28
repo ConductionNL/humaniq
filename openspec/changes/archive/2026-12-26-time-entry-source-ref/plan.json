@@ -1,0 +1,31 @@
+{
+  "change": "time-entry-source-ref",
+  "project": "humaniq",
+  "repo": "ConductionNL/humaniq",
+  "base_branch": "main",
+  "tracking_issue": 1745,
+  "feature_branch": "feature/1745/time-entry-source-ref",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "1.1 Add `sourceRef` to `TimeEntry` in `register.d/hr-timesheet.json` (string, English",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "1.2 Let a write that only fills an empty `sourceRef` pass a locked parent unstamped",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "2.1 integriq writes `sourceRef` from the import and pages `tempo-reconcile` on it.",
+      "status": "pending"
+    },
+    {
+      "id": 4,
+      "title": "2.2 Archive the change into `openspec/specs/time-entry-capture/spec.md`.",
+      "status": "pending"
+    }
+  ]
+}

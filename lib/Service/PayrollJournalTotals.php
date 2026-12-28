@@ -80,6 +80,23 @@ final class PayrollJournalTotals {
 	}//end cents()
 
 	/**
+	 * The totals in cents, in the order gross, employer charges, loonheffing, net, reimbursements.
+	 *
+	 * @return list<int>
+	 *
+	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-002
+	 */
+	public function centsInOrder(): array {
+		return [
+			$this->cents('totalGross'),
+			$this->cents('totalEmployerCharges'),
+			$this->cents('totalLoonheffing'),
+			$this->cents('totalNet'),
+			$this->cents('totalReimbursements'),
+		];
+	}//end centsInOrder()
+
+	/**
 	 * The first required total that is missing or not numeric, as a diagnostic.
 	 *
 	 * @return string|null

@@ -137,9 +137,13 @@ Seed data SHALL exercise recovery, an overdue milestone, and an approaching 42-w
 - **THEN** the three cases exist exactly once
 
 #### Scenario: Seeded audit shows exactly the intended verzuim violations
+
+@e2e exclude covered by tests/Unit/Standards/VerzuimSeedAuditTest.php::testTheSeededAuditFlagsExactlyTheIntendedVerzuimCases (phpunit): the seeded cases through the real rule engine, no screen involved
+
 - **GIVEN** a fresh import of the seed data
 - **WHEN** `occ humaniq:rules:audit` runs on 2026-07-12
-- **THEN** the verzuim violations are exactly: one mandatory + one advisory `nl-wvp-milestone-overdue` for `sickcase-devries-week7`, one advisory `nl-wvp-milestone-overdue` for `sickcase-bakker-longterm`, and no `nl-wvp-milestone-derivation` or `nl-loondoorbetaling-minimum` violations
+- **THEN** the verzuim violations are exactly: one `nl-wvp-milestone-overdue` for `sickcase-devries-week7`, one `nl-wvp-milestone-overdue` for `sickcase-bakker-longterm`, and no `nl-wvp-milestone-derivation` or `nl-loondoorbetaling-minimum` violations
+- **AND** each `nl-wvp-milestone-overdue` is a single mandatory violation, because one rule id reports one severity (see the note on the overdue check)
 
 ## Implementation Notes (2026-07-12)
 

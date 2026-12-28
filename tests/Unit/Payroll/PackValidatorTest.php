@@ -33,6 +33,7 @@ use OCA\Humaniq\Payroll\JurisdictionPack;
 use OCA\Humaniq\Payroll\PackRepository;
 use OCA\Humaniq\Payroll\PackValidator;
 use OCA\Humaniq\Payroll\TaxTables;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -195,9 +196,8 @@ class PackValidatorTest extends TestCase {
 	 * @param string $key The forbidden key.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider executableKeyProvider
 	 */
+	#[DataProvider('executableKeyProvider')]
 	public function testAPackCannotSupplyExecutableCode(string $key): void {
 		$this->expectException(DslException::class);
 		$this->expectExceptionMessageMatches('/nooit code, een class-pad of een callable/');
@@ -470,9 +470,8 @@ class PackValidatorTest extends TestCase {
 	 * @param string               $message   The expected message pattern.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider malformedEnvelopeProvider
 	 */
+	#[DataProvider('malformedEnvelopeProvider')]
 	public function testAMalformedEnvelopeIsRefused(array $overrides, ?string $drop, string $message): void {
 		$data = $this->pack($overrides)->raw();
 		if ($drop !== null) {
@@ -594,9 +593,8 @@ class PackValidatorTest extends TestCase {
 	 * @param string                $message The expected message pattern.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider badFixtureProvider
 	 */
+	#[DataProvider('badFixtureProvider')]
 	public function testABundledFixtureVectorIsGuarded(array $map, string $name, string $message): void {
 		$data = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Standards/packs/nl-2026.pack.json'), true);
 		$data['selfTest'] = ['fixtureMap' => $map, 'vectors' => [['$fixture' => $name]]];
