@@ -18,7 +18,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/PayrollMutationsCommand.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/PayrollRunCommand.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/PayrollVerifyCommand.php"/>
-  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="lib/Command/RulesSeedTestDataCommand.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/DeploymentController.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Controller/PayrollController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/PayrollController.php"/>
