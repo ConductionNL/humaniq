@@ -166,17 +166,7 @@ class PageController extends Controller {
 		// accessible rows, which is exactly the single-administratie case
 		// (REQ-MULTI-004).
 		try {
-			$administrationService = $this->container->get(AdministrationService::class);
-
-			$administrationId = $administrationService->getActiveAdministrationId($uid);
-			if ($administrationId !== null) {
-				$this->initialState->provideInitialState('activeAdministrationId', $administrationId);
-			}
-
-			$this->initialState->provideInitialState(
-				'activeAdministrationMode',
-				$administrationService->getActiveAdministrationMode($uid)
-			);
+			$this->stampAdministration($uid);
 		} catch (\Throwable $e) {
 			// Deliberately swallowed, and deliberately NOT a fail-open in the
 			// gate-8 sense: nothing here is an authorization decision. The
@@ -188,6 +178,24 @@ class PageController extends Controller {
 			);
 		}
 	}//end provideAdministrationState()
+
+	/**
+	 * Provide the active administration id and mode as initial state.
+	 *
+	 * @param string $uid The signed-in user's id.
+	 *
+	 * @return void
+	 */
+	private function stampAdministration(string $uid): void {
+		$service = $this->container->get(AdministrationService::class);
+
+		$administrationId = $service->getActiveAdministrationId($uid);
+		if ($administrationId !== null) {
+			$this->initialState->provideInitialState('activeAdministrationId', $administrationId);
+		}
+
+		$this->initialState->provideInitialState('activeAdministrationMode', $service->getActiveAdministrationMode($uid));
+	}//end stampAdministration()
 
 	/**
 	 * Hand the effective feature toggles to the frontend as initial state `features`.
