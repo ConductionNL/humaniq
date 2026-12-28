@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  *
  * @spec openspec/specs/bhv-organisatie/spec.md#scenario-bhv-pages-are-reachable-under-verlof--verzuim
  */
+
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { test } from 'node:test'
