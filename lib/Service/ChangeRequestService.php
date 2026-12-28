@@ -39,6 +39,7 @@ namespace OCA\Humaniq\Service;
 use OCA\Humaniq\Kernel\Contracts\ChangeRequestServiceInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUserSession;
+use Override;
 
 /**
  * Places and decides employee change requests.
@@ -80,7 +81,7 @@ class ChangeRequestService implements ChangeRequestServiceInterface {
 	 *
 	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-003
 	 */
-	#[\Override]
+	#[Override]
 	public function prepare(array $request): array {
 		$placement = $this->placementFor(request: $request);
 		if ($placement->employee === null) {
@@ -232,7 +233,7 @@ class ChangeRequestService implements ChangeRequestServiceInterface {
 	 *
 	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-001
 	 */
-	#[\Override]
+	#[Override]
 	public function decide(array $old, array $new): array {
 		$status = (string)($new['status'] ?? '');
 		if ($this->isDecision(old: $old, status: $status) === false) {

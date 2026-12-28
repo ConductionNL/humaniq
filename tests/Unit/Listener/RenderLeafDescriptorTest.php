@@ -33,6 +33,7 @@ use OCA\Humaniq\Listener\RegisterHoursLeafListener;
 use OCA\OpenRegister\Event\RegisterLeafProvidersEvent;
 use OCP\EventDispatcher\Event;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -90,9 +91,8 @@ class RenderLeafDescriptorTest extends TestCase {
 	 * @param array<string, mixed> $expected      The descriptor fields.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider leaves
 	 */
+	#[DataProvider('leaves')]
 	public function testContributesTheExactDescriptor(string $listenerClass, array $expected): void {
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnCallback(static fn (string $text): string => 'vertaald:'.$text);
@@ -115,9 +115,8 @@ class RenderLeafDescriptorTest extends TestCase {
 	 * @param class-string $listenerClass The listener.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider leaves
 	 */
+	#[DataProvider('leaves')]
 	public function testIgnoresOtherEvents(string $listenerClass): void {
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->expects($this->never())->method('t');
@@ -135,9 +134,8 @@ class RenderLeafDescriptorTest extends TestCase {
 	 * @param array<string, mixed> $expected      The descriptor fields.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider leaves
 	 */
+	#[DataProvider('leaves')]
 	public function testFailureCostsOnlyThisLeafAndIsLogged(string $listenerClass, array $expected): void {
 		$failure = new RuntimeException('boom');
 		$l10n    = $this->createMock(IL10N::class);

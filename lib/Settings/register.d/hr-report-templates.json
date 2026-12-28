@@ -1,0 +1,60 @@
+{
+    "x-humaniq-fragment": "hr-report-templates",
+    "x-notes": "Report templates humaniq ships as seed objects in OpenRegister's report-templates register (report_templates_register.json in openregister), so the report engine computes, exports and schedules them with the reader's rights. wpm-report: the business kilometres of the yearly WPM report (openspec/changes/wpm-report-template). Render it for one administration over the calendar year: parameter administrationId, period from <year>-01-01 to <year>-12-31 on expenseDate. The commuting kilometres (214-day rule), the list of trips without a transport mode and the headcount of people employed during the year are not in the template yet; the change names why.",
+    "components": {
+        "objects": [
+            {
+                "@self": {
+                    "register": "report-templates",
+                    "schema": "report-templates",
+                    "slug": "wpm-report"
+                },
+                "name": "WPM report",
+                "slug": "wpm-report",
+                "app": "humaniq",
+                "description": "Werkgebonden personenmobiliteit: the business kilometres of one administration in one calendar year, per transport mode and fuel type, from approved and reimbursed travel claims.",
+                "parameters": [
+                    {
+                        "name": "administrationId",
+                        "type": "string",
+                        "required": true
+                    }
+                ],
+                "dataSource": {
+                    "register": "humaniq",
+                    "schema": "Expense",
+                    "filters": {
+                        "administrationId": {
+                            "$param": "administrationId"
+                        },
+                        "category": "travel",
+                        "travelType": "business",
+                        "status": [
+                            "approved",
+                            "reimbursed"
+                        ]
+                    }
+                },
+                "dateField": "expenseDate",
+                "sections": [
+                    {
+                        "key": "businessKm",
+                        "title": "Business kilometres per transport mode and fuel type",
+                        "type": "grouped",
+                        "groupBy": "transportMode",
+                        "columnBy": "fuelType",
+                        "metric": "sum",
+                        "field": "distanceKm"
+                    }
+                ],
+                "formats": [
+                    "pdf",
+                    "xlsx",
+                    "ods",
+                    "csv",
+                    "html"
+                ]
+            }
+        ]
+    }
+}

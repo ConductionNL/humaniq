@@ -58,6 +58,7 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionNamedType;
@@ -401,10 +402,9 @@ class AgendaReadAccessTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider fullEmployeeViewers
-	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-007
 	 */
+	#[DataProvider('fullEmployeeViewers')]
 	public function testSelfManagerAndHrSeeTheWholeAgenda(string $viewer): void {
 		$response = $this->read($viewer, 'employee', 'emp-anna');
 
@@ -456,10 +456,9 @@ class AgendaReadAccessTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider refusedEmployeeViewers
-	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-007
 	 */
+	#[DataProvider('refusedEmployeeViewers')]
 	public function testAnyoneElseIsRefusedAnEmployeeAgenda(?string $viewer): void {
 		$this->assertRefused($this->read($viewer, 'employee', 'emp-anna'));
 	}//end testAnyoneElseIsRefusedAnEmployeeAgenda()
@@ -521,10 +520,9 @@ class AgendaReadAccessTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider fullUnitViewers
-	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-007
 	 */
+	#[DataProvider('fullUnitViewers')]
 	public function testTheUnitManagerAndHrSeeTheWholeUnitAgenda(string $viewer): void {
 		$response = $this->read($viewer, 'orgUnit', 'unit-zorg');
 
@@ -593,10 +591,9 @@ class AgendaReadAccessTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider refusedUnitViewers
-	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-007
 	 */
+	#[DataProvider('refusedUnitViewers')]
 	public function testAnyoneElseIsRefusedAUnitAgenda(?string $viewer): void {
 		$this->assertRefused($this->read($viewer, 'orgUnit', 'unit-zorg'));
 	}//end testAnyoneElseIsRefusedAUnitAgenda()
@@ -751,10 +748,9 @@ class AgendaReadAccessTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider unitManagersAndDeputies
-	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-007
 	 */
+	#[DataProvider('unitManagersAndDeputies')]
 	public function testParentManagersAndDeputiesSeeTheWholeUnitAgenda(string $viewer): void {
 		$response = $this->read($viewer, 'orgUnit', 'unit-zorg');
 
@@ -858,10 +854,9 @@ class AgendaReadAccessTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider hourEndpoints
-	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-008
 	 */
+	#[DataProvider('hourEndpoints')]
 	public function testAUnitsHoursOpenForWhoMayReadItsAgenda(string $endpoint): void {
 		foreach (['bram', 'mila', 'olga', 'dirk', 'hanna', 'admin'] as $viewer) {
 			$response = $this->hours($viewer, $endpoint, 'unit-zorg');
@@ -880,10 +875,9 @@ class AgendaReadAccessTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider hourEndpoints
-	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-008
 	 */
+	#[DataProvider('hourEndpoints')]
 	public function testAnyoneElseIsRefusedAUnitsHours(string $endpoint): void {
 		foreach (['carl', 'eva', 'evert', 'gina', 'ursula', 'stranger', null] as $viewer) {
 			$this->loaded = [];
@@ -901,10 +895,9 @@ class AgendaReadAccessTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider hourEndpoints
-	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-008
 	 */
+	#[DataProvider('hourEndpoints')]
 	public function testWithoutAUnitHrGetsEveryEmployee(string $endpoint): void {
 		$response = $this->hours('hanna', $endpoint, '');
 
@@ -923,10 +916,9 @@ class AgendaReadAccessTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider hourEndpoints
-	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-008
 	 */
+	#[DataProvider('hourEndpoints')]
 	public function testWithoutAUnitOthersGetOnlyWhoTheyMaySee(string $endpoint): void {
 		$this->assertSame(['emp-anna', 'emp-bram', 'emp-dora'], $this->covered($this->hours('bram', $endpoint, '')));
 		$this->assertSame(['emp-carl', 'emp-dirk', 'emp-evert', 'emp-hanna'], $this->covered($this->hours('carl', $endpoint, '')));
@@ -940,10 +932,9 @@ class AgendaReadAccessTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider hourEndpoints
-	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-008
 	 */
+	#[DataProvider('hourEndpoints')]
 	public function testWithoutAUnitSomeoneWhoMaySeeNobodyIsRefused(string $endpoint): void {
 		$this->assertHoursRefused($this->hours('stranger', $endpoint, ''));
 		$this->loaded = [];
@@ -1076,10 +1067,9 @@ class AgendaReadAccessTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider plannedHourFields
-	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-008
 	 */
+	#[DataProvider('plannedHourFields')]
 	public function testAColleagueCannotReadSecondmentHoursOffPlannedHours(string $endpoint, string $field): void {
 		$this->patch = [
 			'WorkingPattern' => [$this->fullWeek('emp-anna'), $this->fullWeek('emp-bram')],
@@ -1111,10 +1101,9 @@ class AgendaReadAccessTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider plannedHourFields
-	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-008
 	 */
+	#[DataProvider('plannedHourFields')]
 	public function testAColleagueCannotReadAnInterviewOffPlannedHours(string $endpoint, string $field): void {
 		$this->patch = [
 			'WorkingPattern' => [$this->fullWeek('emp-anna'), $this->fullWeek('emp-bram')],
@@ -1255,10 +1244,9 @@ class AgendaReadAccessTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider interviewRoles
-	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-008
 	 */
+	#[DataProvider('interviewRoles')]
 	public function testAnInterviewLedOrJoinedByAColleagueCountsOnlyForThem(string $field): void {
 		$this->patch = [
 			'WorkingPattern' => [$this->fullWeek('emp-anna'), $this->fullWeek('emp-bram')],

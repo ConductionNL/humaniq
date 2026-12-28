@@ -35,6 +35,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Payroll\Dsl\Ops;
 
 use OCA\Humaniq\Payroll\Dsl\StepContext;
+use Override;
 
 /**
  * A linear phase-out above a threshold, bounded below by a floor.
@@ -46,7 +47,7 @@ final class TaperOp extends AbstractOp {
 	 *
 	 * @return string
 	 */
-	#[\Override]
+	#[Override]
 	public function name(): string {
 		return 'taper';
 	}//end name()
@@ -61,7 +62,7 @@ final class TaperOp extends AbstractOp {
 	 *               `max((float)$floor, (float)$tapered)`, so both arms are already
 	 *               cast to float.
 	 */
-	#[\Override]
+	#[Override]
 	public function evaluate(array $spec, StepContext $ctx): mixed {
 		$base = $this->num($spec, 'base', $ctx);
 		$value = $this->num($spec, 'value', $ctx);

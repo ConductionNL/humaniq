@@ -38,6 +38,7 @@ namespace OCA\Humaniq\Service;
 
 use DateTimeImmutable;
 use OCA\Humaniq\Kernel\Contracts\RightToWorkServiceInterface;
+use Override;
 
 /**
  * Applies the right-to-work rule to one document.
@@ -83,7 +84,7 @@ class RightToWorkService implements RightToWorkServiceInterface {
 	 *
 	 * @spec openspec/specs/dossier-completeness/spec.md#REQ-DCP-003
 	 */
-	#[\Override]
+	#[Override]
 	public function decide(array $input): array {
 		$facts = $this->statedFacts(input: $input);
 		$lines = $this->mrzLines(value: ($input['mrz'] ?? null));
@@ -94,7 +95,11 @@ class RightToWorkService implements RightToWorkServiceInterface {
 				return $this->answer(facts: $facts, result: self::RESULT_FAIL, code: 'controlecijfer-onjuist', reason: $zone['error']);
 			}
 
-			$facts = array_merge($facts, array_intersect_key($zone, array_flip(['documentType', 'nationality', 'documentExpiry'])));
+			foreach (['documentType', 'nationality', 'documentExpiry'] as $key) {
+				if (array_key_exists($key, $zone) === true) {
+					$facts[$key] = (string)$zone[$key];
+				}
+			}
 		}
 
 		$facts['nationality'] = $this->canonicalNationality(code: $facts['nationality']);

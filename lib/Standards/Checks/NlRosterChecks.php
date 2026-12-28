@@ -54,6 +54,8 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Standards\Checks;
 
+use Override;
+
 /**
  * Dutch Arbeidstijdenwet (working time) executable checks over RosterAssignment,
  * reusing NlAttendanceChecks' constants and the corpus nl-atw-pauze breakTiers.
@@ -65,7 +67,7 @@ final class NlRosterChecks implements CheckProvider {
 	 *
 	 * @return array<string, array<string, callable>>
 	 */
-	#[\Override]
+	#[Override]
 	public static function checks(): array {
 		return [
 			'RosterAssignment' => [
@@ -85,7 +87,7 @@ final class NlRosterChecks implements CheckProvider {
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
-	#[\Override]
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

@@ -42,6 +42,7 @@ namespace OCA\Humaniq\Service;
 
 use DateTimeImmutable;
 use OCA\Humaniq\Kernel\Contracts\ForwardCapacityServiceInterface;
+use Override;
 
 /**
  * Reads planned hours against contracted hours, forward from a date.
@@ -75,7 +76,7 @@ class ForwardCapacityService implements ForwardCapacityServiceInterface {
 	 *
 	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-C03
 	 */
-	#[\Override]
+	#[Override]
 	public function capacity(
 		array $employeeIds,
 		DateTimeImmutable $from,
