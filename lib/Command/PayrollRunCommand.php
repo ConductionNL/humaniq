@@ -42,6 +42,8 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 class PayrollRunCommand extends Command {
 
+	use TrimmedOptions;
+
 	/**
 	 * @param PayrollRunServiceInterface $service         The draft-run generation service.
 	 * @param PrivilegedSessionResolver  $sessionResolver Establishes the --as-user session the run reads as.
@@ -96,7 +98,7 @@ class PayrollRunCommand extends Command {
 			return 1;
 		}
 
-		$result = $this->service->runFor($period, CommandOptions::trimmed($input, 'administration'), (bool)$input->getOption('recalculate'));
+		$result = $this->service->runFor($period, $this->trimmedOption($input, 'administration'), (bool)$input->getOption('recalculate'));
 
 		self::writeRun($output, $result);
 		self::writeTotals($output, $result['totals']);

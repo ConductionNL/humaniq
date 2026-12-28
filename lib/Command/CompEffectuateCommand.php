@@ -41,6 +41,8 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 class CompEffectuateCommand extends Command {
 
+	use TrimmedOptions;
+
 	/**
 	 * @param CompAdjustmentServiceInterface $service The effectuation service.
 	 */
@@ -86,7 +88,7 @@ class CompEffectuateCommand extends Command {
 		}
 
 		$dryRun = ((bool)$input->getOption('dry-run')) === true;
-		$results = $this->service->effectuateCycle($cycle, CommandOptions::trimmed($input, 'date'), $dryRun);
+		$results = $this->service->effectuateCycle($cycle, $this->trimmedOption($input, 'date'), $dryRun);
 
 		$output->writeln('<info>Humaniq compensation-cycle effectuation</info>' . ($dryRun === true ? ' <comment>(dry-run)</comment>' : ''));
 

@@ -43,6 +43,8 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 class NetPayRunCommand extends Command {
 
+	use TrimmedOptions;
+
 	/**
 	 * @param PayrollNetPayServiceInterface $service The net-pay service.
 	 */
@@ -78,7 +80,7 @@ class NetPayRunCommand extends Command {
 	 */
 	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
-		$period = CommandOptions::trimmed($input, 'period');
+		$period = $this->trimmedOption($input, 'period');
 
 		$results = $this->service->processPayableRuns($period);
 

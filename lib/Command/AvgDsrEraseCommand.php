@@ -86,12 +86,12 @@ class AvgDsrEraseCommand extends Command {
 	 */
 	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
-		$employeeId = DsrOptions::requiredEmployeeId(input: $input, output: $output);
+		$employeeId = (new DsrOptions())->requiredEmployeeId(input: $input, output: $output);
 		if ($employeeId === null) {
 			return 1;
 		}
 
-		$dsrRequestId = DsrOptions::dsrRequestId(input: $input);
+		$dsrRequestId = (new DsrOptions())->dsrRequestId(input: $input);
 		$confirm = (bool)$input->getOption('confirm');
 
 		if ($confirm === true && $dsrRequestId === null) {

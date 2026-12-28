@@ -46,6 +46,8 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 class CalendarSyncCommand extends Command {
 
+	use TrimmedOptions;
+
 	/**
 	 * @param LeaveCalendarServiceInterface $service The calendar-sync service.
 	 */
@@ -81,7 +83,7 @@ class CalendarSyncCommand extends Command {
 	 */
 	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
-		$results = $this->service->sync(CommandOptions::trimmed($input, 'from'));
+		$results = $this->service->sync($this->trimmedOption($input, 'from'));
 
 		$output->writeln('<info>Humaniq leave calendar sync</info>');
 

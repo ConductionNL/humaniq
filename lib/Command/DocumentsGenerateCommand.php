@@ -48,6 +48,8 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 class DocumentsGenerateCommand extends Command {
 
+	use TrimmedOptions;
+
 	/**
 	 * Valid `--type` values (GeneratedDocument.documentType enum).
 	 *
@@ -111,7 +113,7 @@ class DocumentsGenerateCommand extends Command {
 	 */
 	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
-		$type = CommandOptions::trimmed($input, 'type');
+		$type = $this->trimmedOption($input, 'type');
 
 		if ($type !== null && in_array($type, self::DOCUMENT_TYPES, true) === false) {
 			$output->writeln('<error>Onbekend documenttype "' . $type . '".</error>');
@@ -127,9 +129,9 @@ class DocumentsGenerateCommand extends Command {
 
 		$results = $this->service->generateBacklog(
 			$type,
-			CommandOptions::trimmed($input, 'employee'),
-			CommandOptions::trimmed($input, 'period'),
-			CommandOptions::trimmed($input, 'year')
+			$this->trimmedOption($input, 'employee'),
+			$this->trimmedOption($input, 'period'),
+			$this->trimmedOption($input, 'year')
 		);
 
 		$output->writeln('<info>Humaniq documentgeneratie</info>');

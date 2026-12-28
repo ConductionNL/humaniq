@@ -53,6 +53,8 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 class ExpenseExtractReceiptCommand extends Command {
 
+	use TrimmedOptions;
+
 	/**
 	 * Outcome statuses that count as a failure for the command's exit code.
 	 *
@@ -112,7 +114,7 @@ class ExpenseExtractReceiptCommand extends Command {
 			return 1;
 		}
 
-		$results = $this->service->backlog(CommandOptions::trimmed($input, 'expense'), $asUser);
+		$results = $this->service->backlog($this->trimmedOption($input, 'expense'), $asUser);
 
 		$output->writeln('<info>Humaniq receipt-extractie</info>');
 

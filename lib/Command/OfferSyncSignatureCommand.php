@@ -42,6 +42,8 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 class OfferSyncSignatureCommand extends Command {
 
+	use TrimmedOptions;
+
 	/**
 	 * Outcome statuses that count as a failure for the command's exit code.
 	 *
@@ -87,7 +89,7 @@ class OfferSyncSignatureCommand extends Command {
 	 */
 	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
-		$results = $this->service->syncSignatureStatus(CommandOptions::trimmed($input, 'application'));
+		$results = $this->service->syncSignatureStatus($this->trimmedOption($input, 'application'));
 
 		$output->writeln('<info>Humaniq offer-signature sync</info>');
 
