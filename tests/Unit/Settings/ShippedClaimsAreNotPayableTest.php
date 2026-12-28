@@ -32,7 +32,6 @@ use OCA\Humaniq\Service\PayrollExpenseFoldService;
 use OCA\Humaniq\Service\RecordStoreInterface;
 use OCA\Humaniq\Service\RegisterConfigReader;
 use PHPUnit\Framework\Attributes\CoversNothing;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -40,7 +39,6 @@ use Psr\Log\NullLogger;
  * No shipped claim is payable.
  */
 #[CoversNothing]
-#[UsesClass(\OCA\Humaniq\Service\RegisterConfigReader::class)]
 class ShippedClaimsAreNotPayableTest extends TestCase {
 
 	/**

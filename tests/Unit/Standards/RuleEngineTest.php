@@ -111,7 +111,6 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(\OCA\Humaniq\Standards\TableCheckEvaluator::class)]
 #[UsesClass(\OCA\Humaniq\Standards\TableCheckRegistry::class)]
 #[UsesClass(\OCA\Humaniq\Standards\Violation::class)]
-#[UsesClass(\OCA\Humaniq\Standards\Checks\WorkingTimeRules::class)]
 #[UsesClass(\OCA\Humaniq\Support\RoundsToCents::class)]
 #[UsesClass(\OCA\Humaniq\Support\ChecksFilingDeadlines::class)]
 final class RuleEngineTest extends TestCase {

@@ -159,11 +159,11 @@ class ZuidwaardStaffTest extends TestCase {
 		$validEnd = $dayOf($current['validUntil']);
 
 		$this->assertSame(expected: 'gevolgd', actual: $current['status']);
-		$this->assertGreaterThan(expected: 0, actual: $validEnd);
-		$this->assertLessThanOrEqual(expected: 42, actual: $validEnd);
+		$this->assertGreaterThan(minimum: 0, actual: $validEnd);
+		$this->assertLessThanOrEqual(maximum: 42, actual: $validEnd);
 		$this->assertSame(expected: $current['employeeId'], actual: $renewal['employeeId']);
 		$this->assertSame(expected: 'gepland', actual: $renewal['status']);
 		$this->assertSame(expected: $current['competenceCode'], actual: $renewal['competenceCode']);
-		$this->assertLessThan(expected: $validEnd, actual: $dayOf($renewal['plannedOn']));
+		$this->assertLessThan(maximum: $validEnd, actual: $dayOf($renewal['plannedOn']));
 	}//end testKeesFgasCertificateRunsOutAfterItsBookedRecertification()
 }//end class
