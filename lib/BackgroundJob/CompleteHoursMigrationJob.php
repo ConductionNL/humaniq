@@ -36,6 +36,7 @@ namespace OCA\Humaniq\BackgroundJob;
 use OCA\Humaniq\Repair\MigrateHoursProcess;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\QueuedJob;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -74,7 +75,7 @@ class CompleteHoursMigrationJob extends QueuedJob {
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) -- $argument is mandated by the QueuedJob::run() signature; this one-shot job takes no argument.
 	 */
-	#[\Override]
+	#[Override]
 	protected function run($argument): void {
 		try {
 			$step = $this->container->get(MigrateHoursProcess::class);

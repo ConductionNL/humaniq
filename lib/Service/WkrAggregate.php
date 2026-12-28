@@ -89,13 +89,13 @@ final class WkrAggregate {
 	 *
 	 * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-003
 	 */
-	public function at(string $administrationId, int $year): self {
+	public function selectBucket(string $administrationId, int $year): self {
 		$this->administrationId = $administrationId;
 		$this->year = $year;
 		$this->buckets[$administrationId][$year] ??= self::EMPTY_BUCKET;
 
 		return $this;
-	}//end at()
+	}//end selectBucket()
 
 	/**
 	 * Add an amount to one field of the selected bucket.

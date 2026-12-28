@@ -43,6 +43,8 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Standards\Checks;
 
+use Override;
+
 
 /**
  * The retro-adjustment delta's self-check: recompute, then compare.
@@ -72,7 +74,7 @@ final class NlRetroChecks implements CheckProvider {
 	 *
 	 * @spec openspec/specs/retro-adjustments/spec.md#REQ-RETRO-001
 	 */
-	#[\Override]
+	#[Override]
 	public static function checks(): array {
 		return [
 			'PayrollAdjustment' => [
@@ -89,7 +91,7 @@ final class NlRetroChecks implements CheckProvider {
 	 *
 	 * @spec openspec/specs/retro-adjustments/spec.md#REQ-RETRO-001
 	 */
-	#[\Override]
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

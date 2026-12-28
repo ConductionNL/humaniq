@@ -35,6 +35,7 @@ use OCA\Humaniq\Service\SettingsService;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -77,7 +78,7 @@ class StampManagerAccess implements IRepairStep {
 	 *
 	 * @spec openspec/changes/manager-record-access/specs/mss-team-scope/spec.md#Requirement:-A-manager-and-their-deputies-SHALL-read-their-team's-records-through-stamped-access-fields-(REQ-MSS-009)
 	 */
-	#[\Override]
+	#[Override]
 	public function getName(): string {
 		return 'Stamp the manager and deputies on humaniq records they may read';
 	}//end getName()
@@ -91,7 +92,7 @@ class StampManagerAccess implements IRepairStep {
 	 *
 	 * @spec openspec/changes/manager-record-access/specs/mss-team-scope/spec.md#Requirement:-A-manager-and-their-deputies-SHALL-read-their-team's-records-through-stamped-access-fields-(REQ-MSS-009)
 	 */
-	#[\Override]
+	#[Override]
 	public function run(IOutput $output): void {
 		if ($this->settingsService->isOpenRegisterAvailable() === false || $this->appConfig->getValueBool(Application::APP_ID, self::DONE_KEY, false) === true) {
 			return;

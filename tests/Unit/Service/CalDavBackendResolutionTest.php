@@ -35,6 +35,7 @@ use OCA\Humaniq\Service\InterviewRepository;
 use OCA\Humaniq\Service\LeaveCalendarService;
 use OCA\Humaniq\Service\SettingsService;
 use OCP\AppFramework\Services\IAppConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -64,9 +65,8 @@ class CalDavBackendResolutionTest extends TestCase {
 	 * @param class-string $class The service.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider services
 	 */
+	#[DataProvider('services')]
 	public function testBackendResolution(string $class): void {
 		$this->assertNull($this->resolve($class, new \RuntimeException('geen dav'), null));
 		$this->assertNull($this->resolve($class, 'geen object', null));

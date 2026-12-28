@@ -47,6 +47,7 @@ namespace OCA\Humaniq\Service;
 
 use DateTimeImmutable;
 use OCA\Humaniq\Kernel\Contracts\ObligationsServiceInterface;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use OCA\Humaniq\Support\KeepsReadableRows;
@@ -145,7 +146,7 @@ class ObligationsService implements ObligationsServiceInterface {
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md#REQ-DSI-008
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md#REQ-DSI-009
 	 */
-	#[\Override]
+	#[Override]
 	public function getObligations(string $administrationId): array {
 		$sickLeaveRows = $this->sickLeaveMilestoneRows($administrationId);
 		$contracts = $this->loadFiltered('EmploymentContract', $administrationId);

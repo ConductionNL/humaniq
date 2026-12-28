@@ -64,6 +64,7 @@ use OCA\Humaniq\Service\TimeActivityCatalog;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use OCP\IUserSession;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -86,6 +87,8 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/specs/time-entry-capture/spec.md#Requirement:-humaniq-captures-time-entries-under-a-submit→approve-lifecycle-(REQ-TEC-001)
  */
 class TimeEntryStampListener implements IEventListener {
+
+	use PreSaveEvents;
 
 	/**
 	 * Lower-cased slug of the schema this listener stamps.
@@ -132,7 +135,7 @@ class TimeEntryStampListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/time-entry-capture/spec.md#Requirement:-Entries-of-a-submitted-or-approved-timesheet-are-immutable-(REQ-TEC-005)
 	 */
-	#[\Override]
+	#[Override]
 	public function handle(Event $event): void {
 		if ($this->marker->isInternal() === true) {
 			// humaniq's own internal write (migration synthesis) — the internal
@@ -143,7 +146,7 @@ class TimeEntryStampListener implements IEventListener {
 		try {
 			$this->dispatch($event);
 		} catch (HoursWriteRefusedException $e) {
-			PreSaveEvents::refuse($event, $e->getMessage());
+			$this->refuse($event, $e->getMessage());
 		} catch (\Throwable $e) {
 			// Fail CLOSED: a half-stamped entry (no userId) silently vanishes
 			// from every @me page, which is worse than a refused write.
@@ -151,7 +154,7 @@ class TimeEntryStampListener implements IEventListener {
 				'humaniq: TimeEntryStampListener could not stamp a TimeEntry write',
 				['exception' => $e->getMessage()]
 			);
-			PreSaveEvents::refuse($event, 'De urenboeking kon niet worden verwerkt; probeer het later opnieuw.');
+			$this->refuse($event, 'De urenboeking kon niet worden verwerkt; probeer het later opnieuw.');
 		}//end try
 
 	}//end handle()
