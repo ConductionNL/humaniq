@@ -197,7 +197,7 @@ class InterviewSyncEngine {
 		$storedUid = trim((string)($interview['calendarEventUid'] ?? ''));
 		$uid = ($storedUid !== '') ? $storedUid : (self::URI_PREFIX . $sync->id);
 		$event = array_merge(
-			['dtstart' => $sync->dtstart, 'dtend' => $sync->dtend, 'summary' => $summary, 'location' => $location],
+			['dtstart' => (string)$sync->dtstart, 'dtend' => (string)$sync->dtend, 'summary' => $summary, 'location' => $location],
 			$this->peopleFields(interviewers: ($interview['interviewers'] ?? null), principal: $run->target->principal)
 		);
 		$ics = $this->icsRenderer->render($uid, $event);
@@ -211,7 +211,7 @@ class InterviewSyncEngine {
 	 * @param mixed  $interviewers The stored interviewers: user ids, or text stored before they were.
 	 * @param string $principal    The target calendar's owner, who organises.
 	 *
-	 * @return array<string, mixed> `interviewers`, and `organizer` and `attendees` when attendees are resolved.
+	 * @return array{interviewers: string, organizer?: string, attendees?: array<int, array{name: string, email: string}>} `interviewers`, and `organizer` and `attendees` when attendees are resolved.
 	 */
 	private function peopleFields(mixed $interviewers, string $principal): array {
 		if ($this->attendees === null) {
