@@ -122,11 +122,11 @@ final class NlAssetChecks implements CheckProvider, ProvidesTables {
 	 */
 	private static function ruleNlAssetAssignmentConsistency(): array {
 		return [
-			'derive' => static fn (array $o, array $c): array => [
-				'returned' => (trim((string)($o['returnedOn'] ?? '')) !== ''),
-				'datesInOrder' => self::datesInOrder(from: trim((string)($o['issuedOn'] ?? '')), to: trim((string)($o['returnedOn'] ?? ''))),
-				'holdsIssuedAsset' => self::holdsIssuedAsset(o: $o, c: $c),
-				'employeeResolves' => self::employeeResolves(o: $o, c: $c),
+			'derive' => static fn (array $object, array $context): array => [
+				'returned' => (trim((string)($object['returnedOn'] ?? '')) !== ''),
+				'datesInOrder' => self::datesInOrder(from: trim((string)($object['issuedOn'] ?? '')), to: trim((string)($object['returnedOn'] ?? ''))),
+				'holdsIssuedAsset' => self::holdsIssuedAsset(object: $object, context: $context),
+				'employeeResolves' => self::employeeResolves(object: $object, context: $context),
 			],
 			'table' => self::satisfiedTable(
 				[
@@ -153,7 +153,7 @@ final class NlAssetChecks implements CheckProvider, ProvidesTables {
 	 */
 	private static function ruleNlAssetInnameBijOffboarding(): array {
 		return [
-			'derive' => static fn (array $o, array $c): ?array => self::innameInputs($o, $c),
+			'derive' => static fn (array $object, array $context): ?array => self::innameInputs($object, $context),
 			'table' => self::satisfiedTable(
 				[['name' => 'returned', 'type' => 'boolean'], ['name' => 'completionPassed', 'type' => 'boolean']],
 				[['id' => 'held-past-offboarding', 'inputEntries' => ['false', 'true'], 'outputEntries' => [false]]]
@@ -184,14 +184,14 @@ final class NlAssetChecks implements CheckProvider, ProvidesTables {
 	 * checked against the asset's current status -- historical uitgiftes may
 	 * reference re-stocked or written-off assets.
 	 *
-	 * @param array<string, mixed> $o The AssetAssignment.
-	 * @param array<string, mixed> $c Evaluation context (carries `related`).
+	 * @param array<string, mixed> $object The AssetAssignment.
+	 * @param array<string, mixed> $context Evaluation context (carries `related`).
 	 *
 	 * @return bool
 	 */
-	private static function assignmentConsistent(array $o, array $c): bool {
-		$issuedOn = trim((string)($o['issuedOn'] ?? ''));
-		$returnedOn = trim((string)($o['returnedOn'] ?? ''));
+	private static function assignmentConsistent(array $object, array $context): bool {
+		$issuedOn = trim((string)($object['issuedOn'] ?? ''));
+		$returnedOn = trim((string)($object['returnedOn'] ?? ''));
 
 		if ($returnedOn !== '') {
 			// A closed uitgifte with coherent dates -- historical uitgiftes
@@ -199,13 +199,13 @@ final class NlAssetChecks implements CheckProvider, ProvidesTables {
 			return self::datesInOrder(from: $issuedOn, to: $returnedOn);
 		}
 
-		if (self::holdsIssuedAsset(o: $o, c: $c) === false) {
+		if (self::holdsIssuedAsset(object: $object, context: $context) === false) {
 			return false;
 		}
 
-		$employeeId = trim((string)($o['employeeId'] ?? ''));
+		$employeeId = trim((string)($object['employeeId'] ?? ''));
 
-		return $employeeId !== '' && array_key_exists($employeeId, self::relatedEmployeesById($c)) === true;
+		return $employeeId !== '' && array_key_exists($employeeId, self::relatedEmployeesById($context)) === true;
 	}//end assignmentConsistent()
 
 	/**
@@ -226,18 +226,18 @@ final class NlAssetChecks implements CheckProvider, ProvidesTables {
 	/**
 	 * Whether an open uitgifte names an asset that is marked issued.
 	 *
-	 * @param array<string, mixed> $o The uitgifte.
-	 * @param array<string, mixed> $c The evaluation context.
+	 * @param array<string, mixed> $object The uitgifte.
+	 * @param array<string, mixed> $context The evaluation context.
 	 *
 	 * @return bool
 	 */
-	private static function holdsIssuedAsset(array $o, array $c): bool {
-		$assetId = trim((string)($o['assetId'] ?? ''));
+	private static function holdsIssuedAsset(array $object, array $context): bool {
+		$assetId = trim((string)($object['assetId'] ?? ''));
 		if ($assetId === '') {
 			return false;
 		}
 
-		$asset = (self::relatedAssetsById($c)[$assetId] ?? null);
+		$asset = (self::relatedAssetsById($context)[$assetId] ?? null);
 
 		return is_array($asset) === true && ($asset['status'] ?? '') === 'issued';
 	}//end holdsIssuedAsset()
@@ -251,24 +251,24 @@ final class NlAssetChecks implements CheckProvider, ProvidesTables {
 	 * not yet landed, or the employee has no non-cancelled Offboarding case),
 	 * or the employee's planned completion date is today or in the future.
 	 *
-	 * @param array<string, mixed> $o The AssetAssignment.
-	 * @param array<string, mixed> $c Evaluation context (carries `related`).
+	 * @param array<string, mixed> $object The AssetAssignment.
+	 * @param array<string, mixed> $context Evaluation context (carries `related`).
 	 *
 	 * @return bool
 	 */
-	private static function innameBijOffboardingSatisfied(array $o, array $c): bool {
-		$returnedOn = trim((string)($o['returnedOn'] ?? ''));
+	private static function innameBijOffboardingSatisfied(array $object, array $context): bool {
+		$returnedOn = trim((string)($object['returnedOn'] ?? ''));
 		if ($returnedOn !== '') {
 			// Closed uitgifte — nothing outstanding to chase.
 			return true;
 		}
 
-		$employeeId = trim((string)($o['employeeId'] ?? ''));
+		$employeeId = trim((string)($object['employeeId'] ?? ''));
 		if ($employeeId === '') {
 			return true;
 		}
 
-		$plannedCompletion = (self::relatedPlannedCompletionByEmployeeId($c)[$employeeId] ?? null);
+		$plannedCompletion = (self::relatedPlannedCompletionByEmployeeId($context)[$employeeId] ?? null);
 		if ($plannedCompletion === null) {
 			// No non-cancelled Offboarding case resolves for this employee —
 			// vacuous pass (schema absent, or employee not offboarding).
@@ -290,12 +290,12 @@ final class NlAssetChecks implements CheckProvider, ProvidesTables {
 	 * when the pre-pass has not populated it (e.g. the schema is not yet
 	 * imported).
 	 *
-	 * @param array<string, mixed> $c Evaluation context.
+	 * @param array<string, mixed> $context Evaluation context.
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
-	private static function relatedAssetsById(array $c): array {
-		$byId = ($c['related']['Asset']['byId'] ?? []);
+	private static function relatedAssetsById(array $context): array {
+		$byId = ($context['related']['Asset']['byId'] ?? []);
 		return is_array($byId) === true ? $byId : [];
 	}//end relatedAssetsById()
 
@@ -303,12 +303,12 @@ final class NlAssetChecks implements CheckProvider, ProvidesTables {
 	 * The `related.Employee.byId` index from the context, or an empty array
 	 * when the pre-pass has not populated it.
 	 *
-	 * @param array<string, mixed> $c Evaluation context.
+	 * @param array<string, mixed> $context Evaluation context.
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
-	private static function relatedEmployeesById(array $c): array {
-		$byId = ($c['related']['Employee']['byId'] ?? []);
+	private static function relatedEmployeesById(array $context): array {
+		$byId = ($context['related']['Employee']['byId'] ?? []);
 		return is_array($byId) === true ? $byId : [];
 	}//end relatedEmployeesById()
 
@@ -317,29 +317,29 @@ final class NlAssetChecks implements CheckProvider, ProvidesTables {
 	 * context, or an empty array when the pre-pass has not populated it
 	 * (e.g. the Offboarding schema is not yet imported — vacuous pass).
 	 *
-	 * @param array<string, mixed> $c Evaluation context.
+	 * @param array<string, mixed> $context Evaluation context.
 	 *
 	 * @return array<string, string>
 	 */
-	private static function relatedPlannedCompletionByEmployeeId(array $c): array {
-		$byEmployeeId = ($c['related']['Offboarding']['plannedCompletionByEmployeeId'] ?? []);
+	private static function relatedPlannedCompletionByEmployeeId(array $context): array {
+		$byEmployeeId = ($context['related']['Offboarding']['plannedCompletionByEmployeeId'] ?? []);
 		return is_array($byEmployeeId) === true ? $byEmployeeId : [];
 	}//end relatedPlannedCompletionByEmployeeId()
 
 	/**
 	 * Whether the issue names an employee the Employee index knows.
 	 *
-	 * @param array<string, mixed> $o The AssetAssignment.
-	 * @param array<string, mixed> $c Evaluation context; reads the Employee index.
+	 * @param array<string, mixed> $object The AssetAssignment.
+	 * @param array<string, mixed> $context Evaluation context; reads the Employee index.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function employeeResolves(array $o, array $c): bool {
-		$employeeId = trim((string)($o['employeeId'] ?? ''));
+	private static function employeeResolves(array $object, array $context): bool {
+		$employeeId = trim((string)($object['employeeId'] ?? ''));
 
-		return $employeeId !== '' && array_key_exists($employeeId, self::relatedEmployeesById($c)) === true;
+		return $employeeId !== '' && array_key_exists($employeeId, self::relatedEmployeesById($context)) === true;
 
 	}//end employeeResolves()
 
@@ -348,23 +348,23 @@ final class NlAssetChecks implements CheckProvider, ProvidesTables {
 	 * no offboarding resolves for them, or its planned completion cannot be
 	 * read (vacuous, as before).
 	 *
-	 * @param array<string, mixed> $o The AssetAssignment.
-	 * @param array<string, mixed> $c Evaluation context; reads the Offboarding index.
+	 * @param array<string, mixed> $object The AssetAssignment.
+	 * @param array<string, mixed> $context Evaluation context; reads the Offboarding index.
 	 *
 	 * @return array{returned: bool, completionPassed: bool}|null
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function innameInputs(array $o, array $c): ?array {
-		$employeeId = trim((string)($o['employeeId'] ?? ''));
-		$plannedCompletion = (self::relatedPlannedCompletionByEmployeeId($c)[$employeeId] ?? null);
+	private static function innameInputs(array $object, array $context): ?array {
+		$employeeId = trim((string)($object['employeeId'] ?? ''));
+		$plannedCompletion = (self::relatedPlannedCompletionByEmployeeId($context)[$employeeId] ?? null);
 		$completion = ($plannedCompletion === null) ? false : strtotime((string)$plannedCompletion);
 		if ($employeeId === '' || $completion === false) {
 			return null;
 		}
 
 		return [
-			'returned' => (trim((string)($o['returnedOn'] ?? '')) !== ''),
+			'returned' => (trim((string)($object['returnedOn'] ?? '')) !== ''),
 			'completionPassed' => ($completion < (new DateTimeImmutable('today'))->getTimestamp()),
 		];
 
@@ -386,11 +386,11 @@ final class NlAssetChecks implements CheckProvider, ProvidesTables {
 				// Administration-integrity control (mandatory) — coherent
 				// dates + an open uitgifte must resolve to an issued asset
 				// and a known employee.
-				'nl-asset-assignment-consistency' => static fn (array $o, array $c): bool => self::assignmentConsistent($o, $c),
+				'nl-asset-assignment-consistency' => static fn (array $object, array $context): bool => self::assignmentConsistent($object, $context),
 				// Administration-integrity control (recommended) — an open
 				// uitgifte should not outlive the employee's planned
 				// offboarding completion.
-				'nl-asset-inname-bij-offboarding' => static fn (array $o, array $c): bool => self::innameBijOffboardingSatisfied($o, $c),
+				'nl-asset-inname-bij-offboarding' => static fn (array $object, array $context): bool => self::innameBijOffboardingSatisfied($object, $context),
 			],
 		];
 

@@ -90,7 +90,7 @@ final class NlFleetChecks implements CheckProvider, ProvidesTables {
 	public static function checks(): array {
 		return [
 			'Payslip' => [
-				'nl-bijtelling-auto-privegebruik' => static fn (array $o, array $context): bool => self::bijtellingMatchesFormula($o, $context),
+				'nl-bijtelling-auto-privegebruik' => static fn (array $object, array $context): bool => self::bijtellingMatchesFormula($object, $context),
 			],
 		];
 
@@ -125,11 +125,11 @@ final class NlFleetChecks implements CheckProvider, ProvidesTables {
 	 */
 	private static function nlAssetVoertuigFiscaleVeldenCompleetRule(): array {
 		return [
-			'derive' => static fn (array $o): array => [
-				'vehicle' => ((string)($o['category'] ?? '') === 'vehicle'),
-				'listPriceRecorded' => self::fieldRecorded($o, 'listPrice'),
-				'fuelTypeRecorded' => self::fieldRecorded($o, 'fuelType'),
-				'taxCategoryRecorded' => self::fieldRecorded($o, 'companyCarTaxCategory'),
+			'derive' => static fn (array $object): array => [
+				'vehicle' => ((string)($object['category'] ?? '') === 'vehicle'),
+				'listPriceRecorded' => self::fieldRecorded($object, 'listPrice'),
+				'fuelTypeRecorded' => self::fieldRecorded($object, 'fuelType'),
+				'taxCategoryRecorded' => self::fieldRecorded($object, 'companyCarTaxCategory'),
 			],
 			'table' => self::satisfiedTable(
 				[
@@ -166,15 +166,15 @@ final class NlFleetChecks implements CheckProvider, ProvidesTables {
 	 * reference is dangling; else asserts cents-exact `Payslip.bijtelling ===
 	 * recomputed monthly bijtelling` (REQ-FLEET-003's formula).
 	 *
-	 * @param array<string, mixed> $o The Payslip object.
+	 * @param array<string, mixed> $object The Payslip object.
 	 * @param array<string, mixed> $context Evaluation context; reads `related.AssetAssignment.byId` / `related.Asset.byId`.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/specs/fleet-bijtelling/spec.md#REQ-FLEET-004
 	 */
-	private static function bijtellingMatchesFormula(array $o, array $context): bool {
-		$assetAssignmentId = trim((string)($o['assetAssignmentId'] ?? ''));
+	private static function bijtellingMatchesFormula(array $object, array $context): bool {
+		$assetAssignmentId = trim((string)($object['assetAssignmentId'] ?? ''));
 		if ($assetAssignmentId === '') {
 			// No company car covered this payslip's period -- out of scope
 			// (vacuous pass).
@@ -195,7 +195,7 @@ final class NlFleetChecks implements CheckProvider, ProvidesTables {
 			return true;
 		}
 
-		$tables = self::tablesFor((string)($o['period'] ?? ''));
+		$tables = self::tablesFor((string)($object['period'] ?? ''));
 		if ($tables === null) {
 			// No resolvable tax-year table for this payslip's period -- an
 			// infra/traceability concern (nl-engine-table-version's job), not
@@ -204,7 +204,7 @@ final class NlFleetChecks implements CheckProvider, ProvidesTables {
 		}
 
 		$expectedCents = self::monthlyBijtellingCents($asset, $assetAssignment, $tables);
-		$recordedCents = self::cents($o['bijtelling'] ?? null);
+		$recordedCents = self::cents($object['bijtelling'] ?? null);
 
 		return $expectedCents === $recordedCents;
 	}//end bijtellingMatchesFormula()
@@ -217,19 +217,19 @@ final class NlFleetChecks implements CheckProvider, ProvidesTables {
 	 * Vacuously satisfied for every non-`vehicle` category -- the three
 	 * fields are meaningless there and are never required.
 	 *
-	 * @param array<string, mixed> $o The Asset object.
+	 * @param array<string, mixed> $object The Asset object.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-001
 	 */
-	private static function vehicleFiscalFieldsComplete(array $o): bool {
-		if ((string)($o['category'] ?? '') !== 'vehicle') {
+	private static function vehicleFiscalFieldsComplete(array $object): bool {
+		if ((string)($object['category'] ?? '') !== 'vehicle') {
 			return true;
 		}
 
 		foreach (['listPrice', 'fuelType', 'companyCarTaxCategory'] as $field) {
-			if (self::filled(o: $o, field: $field) === false) {
+			if (self::filled(object: $object, field: $field) === false) {
 				return false;
 			}
 		}
@@ -240,15 +240,15 @@ final class NlFleetChecks implements CheckProvider, ProvidesTables {
 	/**
 	 * Whether a field is present and holds a non-blank value.
 	 *
-	 * @param array<string, mixed> $o     The asset.
+	 * @param array<string, mixed> $object     The asset.
 	 * @param string               $field The field name.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-001
 	 */
-	private static function filled(array $o, string $field): bool {
-		return array_key_exists($field, $o) === true && $o[$field] !== null && trim((string)$o[$field]) !== '';
+	private static function filled(array $object, string $field): bool {
+		return array_key_exists($field, $object) === true && $object[$field] !== null && trim((string)$object[$field]) !== '';
 	}//end filled()
 
 	/**
@@ -324,15 +324,15 @@ final class NlFleetChecks implements CheckProvider, ProvidesTables {
 	/**
 	 * Whether a field is present, non-null and not blank.
 	 *
-	 * @param array<string, mixed> $o     The Asset.
+	 * @param array<string, mixed> $object     The Asset.
 	 * @param string               $field The field name.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function fieldRecorded(array $o, string $field): bool {
-		return array_key_exists($field, $o) === true && $o[$field] !== null && trim((string)$o[$field]) !== '';
+	private static function fieldRecorded(array $object, string $field): bool {
+		return array_key_exists($field, $object) === true && $object[$field] !== null && trim((string)$object[$field]) !== '';
 
 	}//end fieldRecorded()
 
@@ -349,7 +349,7 @@ final class NlFleetChecks implements CheckProvider, ProvidesTables {
 	public static function legacyChecks(): array {
 		return [
 			'Asset' => [
-				'nl-asset-voertuig-fiscale-velden-compleet' => static fn (array $o): bool => self::vehicleFiscalFieldsComplete($o),
+				'nl-asset-voertuig-fiscale-velden-compleet' => static fn (array $object): bool => self::vehicleFiscalFieldsComplete($object),
 			],
 		];
 
