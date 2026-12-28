@@ -108,7 +108,9 @@ final class ComplianceCheckService {
 
 		$key = 'findings-' . $jurisdiction;
 		$cached = $cache?->get($key);
-		if (is_array($cached) === true && isset($cached['report'], $cached['violations']) === true) {
+		if (is_array($cached) === true && is_array($cached['report'] ?? null) === true && is_array($cached['violations'] ?? null) === true) {
+			// Only this method writes the key, from the audit's own result, so its shape is the declared one.
+			/* @var array{report: array<string, mixed>, violations: list<array<string, string>>} $cached */
 			return $cached;
 		}
 
