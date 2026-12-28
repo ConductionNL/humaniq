@@ -32,6 +32,7 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 
 /**
  * Stamps a deployment plan's line hours, planned total and norm source.
@@ -66,20 +67,13 @@ class DeploymentPlanTotalsListener implements IEventListener {
 	 *
 	 * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#scenario-a-school-leader-sees-an-overload
 	 */
-	#[\Override]
+	#[Override]
 	public function handle(Event $event): void {
-		if ($event instanceof ObjectCreatingEvent === true) {
-			$plan = ($event->getObject()->getObject() ?? []);
-		}
-
-		if ($event instanceof ObjectUpdatingEvent === true) {
-			$plan = ($event->getNewObject()->getObject() ?? []);
-		}
-
-		if (isset($plan) === false) {
+		if ($event instanceof ObjectCreatingEvent === false && $event instanceof ObjectUpdatingEvent === false) {
 			return;
 		}
 
+		$plan = $this->planOf(event: $event);
 		$totals = $this->plans->totals(plan: $plan);
 		$stamp = ['lines' => $totals['lines'], 'plannedHours' => $totals['plannedHours']];
 		if (is_numeric($plan['normHours'] ?? null) === true && trim((string)($plan['normSource'] ?? '')) === '') {
@@ -88,4 +82,21 @@ class DeploymentPlanTotalsListener implements IEventListener {
 
 		$event->setModifiedData(array_merge($event->getModifiedData(), $stamp));
 	}//end handle()
+
+	/**
+	 * The plan as it will be written.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event The save being written.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#requirement-each-teacher-shall-have-a-yearly-deployment-plan-against-the-norm-for-their-contract-req-edu-001
+	 */
+	private function planOf(ObjectCreatingEvent|ObjectUpdatingEvent $event): array {
+		if ($event instanceof ObjectUpdatingEvent === true) {
+			return ($event->getNewObject()->getObject() ?? []);
+		}
+
+		return ($event->getObject()->getObject() ?? []);
+	}//end planOf()
 }//end class

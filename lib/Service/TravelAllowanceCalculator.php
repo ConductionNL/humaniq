@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\TravelAllowanceCalculatorInterface;
+use Override;
 
 /**
  * Claim, monthly allowance and yearly kilometre arithmetic.
@@ -57,7 +58,7 @@ class TravelAllowanceCalculator implements TravelAllowanceCalculatorInterface {
 	 *
 	 * @spec openspec/specs/expenses-travel-calculation/spec.md#REQ-TRV-001
 	 */
-	#[\Override]
+	#[Override]
 	public function claim(float $distanceKm, float $ratePerKm, float $taxFreeRatePerKm): array {
 		return $this->split(amount: ($distanceKm * $ratePerKm), taxFree: ($distanceKm * $taxFreeRatePerKm));
 	}//end claim()
@@ -74,7 +75,7 @@ class TravelAllowanceCalculator implements TravelAllowanceCalculatorInterface {
 	 *
 	 * @spec openspec/specs/expenses-travel-calculation/spec.md#REQ-TRV-002
 	 */
-	#[\Override]
+	#[Override]
 	public function monthly(float $distanceKmOneWay, float $daysPerWeek, float $ratePerKm, float $taxFreeRatePerKm): array {
 		$kmPerMonth = ($this->yearlyCommuteKm(distanceKmOneWay: $distanceKmOneWay, daysPerWeek: $daysPerWeek, monthsActive: 12, rounded: false) / 12);
 		$split = $this->split(amount: ($kmPerMonth * $ratePerKm), taxFree: ($kmPerMonth * $taxFreeRatePerKm));

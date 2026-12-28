@@ -52,6 +52,7 @@ use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCA\Humaniq\Service\OverlappingWorkingPatternException;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -63,6 +64,8 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/specs/working-hours-per-person/spec.md#REQ-WHP-001
  */
 class WorkingPatternOverlapListener implements IEventListener {
+
+	use PreSaveEvents;
 
 	/**
 	 * Lower-cased slug of the schema this listener guards.
@@ -95,7 +98,7 @@ class WorkingPatternOverlapListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/working-hours-per-person/spec.md#REQ-WHP-001
 	 */
-	#[\Override]
+	#[Override]
 	public function handle(Event $event): void {
 		$incoming = $this->incoming($event);
 		if ($incoming === null) {
@@ -107,7 +110,7 @@ class WorkingPatternOverlapListener implements IEventListener {
 		try {
 			$this->guard(payload: $payload, uuid: $uuid);
 		} catch (OverlappingWorkingPatternException $e) {
-			PreSaveEvents::refuse($event, $e->getMessage());
+			$this->refuse($event, $e->getMessage());
 		} catch (\Throwable $e) {
 			// Fail closed: an unchecked pattern is a second answer waiting to
 			// happen, and nothing downstream would report it.
@@ -115,7 +118,7 @@ class WorkingPatternOverlapListener implements IEventListener {
 				'humaniq: WorkingPatternOverlapListener could not check a WorkingPattern write',
 				['exception' => $e->getMessage()]
 			);
-			PreSaveEvents::refuse(
+			$this->refuse(
 				$event,
 				'Het werkpatroon kon niet worden gecontroleerd op overlap; probeer het later opnieuw.'
 			);
