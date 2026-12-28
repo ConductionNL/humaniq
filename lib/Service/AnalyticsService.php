@@ -170,7 +170,10 @@ class AnalyticsService implements AnalyticsServiceInterface {
 		$whole = ($unit === null || $unit['id'] === '');
 		$series = $whole === true
 			? $this->seriesFor($metric, $periodKeys, $rows, null)
-			: $this->unitSeries(unit: $unit, metric: $metric, administrationId: $administrationId, periodKeys: $periodKeys, rows: $rows);
+			: $this->unitSeries(
+				unit: $unit,
+				scope: ['metric' => $metric, 'administrationId' => $administrationId, 'periodKeys' => $periodKeys, 'rows' => $rows]
+			);
 
 		return ['metric' => $metric, 'period' => $period, 'series' => $series];
 	}//end getTrends()
@@ -193,15 +196,14 @@ class AnalyticsService implements AnalyticsServiceInterface {
 	/**
 	 * The trend series of one organisational unit, withholding thin periods.
 	 *
-	 * @param array{id: string, minimumMembers: int} $unit             The unit and its minimum member count.
-	 * @param string                                 $metric           One of ALLOWED_TREND_METRICS.
-	 * @param string                                 $administrationId The authorised administration.
-	 * @param array<int, string>                     $periodKeys       The period buckets, oldest first.
-	 * @param array<string, array<int, array<string, mixed>>> $rows    The rows per schema of the administration.
+	 * @param array{id: string, minimumMembers: int} $unit  The unit and its minimum member count.
+	 * @param array<string, mixed> $scope The metric (one of ALLOWED_TREND_METRICS), the authorised administration, the period buckets
+	 *                                    (oldest first) and the rows per schema of the administration.
 	 *
 	 * @return array<int, array<string, mixed>>
 	 */
-	private function unitSeries(array $unit, string $metric, string $administrationId, array $periodKeys, array $rows): array {
+	private function unitSeries(array $unit, array $scope): array {
+		['metric' => $metric, 'administrationId' => $administrationId, 'periodKeys' => $periodKeys, 'rows' => $rows] = $scope;
 		return $this->calculators->unitTrends->series(
 			unit: ['id' => $unit['id'], 'minimumMembers' => $unit['minimumMembers'], 'metric' => $metric],
 			sources: new UnitTrendSources(
