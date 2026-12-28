@@ -114,9 +114,9 @@ class DateReadersTest extends TestCase {
 		$this->assertFalse((new ReflectionClass($class))->hasMethod($method), $class.' delegates '.$method.' to DateValues.');
 
 		return match ($class) {
-			EmployeeTimeline::class, ObligationsService::class => DateValues::parse($value),
-			LeaveCoverageService::class, LeaveSubmissionConditionService::class => DateValues::datePart($value),
-			default => is_string($value) === true ? DateValues::leadingDate($value) : null,
+			EmployeeTimeline::class, ObligationsService::class => (new DateValues())->parse($value),
+			LeaveCoverageService::class, LeaveSubmissionConditionService::class => (new DateValues())->datePart($value),
+			default => is_string($value) === true ? (new DateValues())->leadingDate($value) : null,
 		};
 
 	}//end read()

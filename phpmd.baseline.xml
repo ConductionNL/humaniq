@@ -66,12 +66,10 @@
   <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/CompAdjustmentService.php" method="effectuate"/>
   <violation rule="PHPMD\Rule\Design\NPathComplexity" file="lib/Service/CompAdjustmentService.php" method="effectuate"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="lib/Service/CompAdjustmentService.php" method="effectuate"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/ContractChainService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/CostAllocationService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/DeploymentPlanService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/DeploymentPlanService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/DossierCompletenessService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/EmployeeTimeline.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/EmploymentTermsResolver.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="lib/Service/HoursRegisterGateway.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="lib/Service/HrDocumentService.php"/>
@@ -97,8 +95,6 @@
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/LeaveCalendarService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/LeaveCalendarService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/LeaveConflictCheckService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/LeaveCoverageService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/LeaveSubmissionConditionService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/ObligationsService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/OfferEsignService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/PayTransparencyService.php"/>
@@ -138,8 +134,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Setup/SetupHealthCheck.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/SurveyResponseRelease.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/TimeEstimateService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/TransitionPaymentCalculator.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/TrendPeriods.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/VacancyMatchService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/WkrService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/CaoComponents.php"/>
