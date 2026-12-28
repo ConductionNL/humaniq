@@ -88,6 +88,8 @@ use Psr\Log\LoggerInterface;
  */
 class TimeEntryStampListener implements IEventListener {
 
+	use PreSaveEvents;
+
 	/**
 	 * Lower-cased slug of the schema this listener stamps.
 	 *
@@ -144,7 +146,7 @@ class TimeEntryStampListener implements IEventListener {
 		try {
 			$this->dispatch($event);
 		} catch (HoursWriteRefusedException $e) {
-			PreSaveEvents::refuse($event, $e->getMessage());
+			$this->refuse($event, $e->getMessage());
 		} catch (\Throwable $e) {
 			// Fail CLOSED: a half-stamped entry (no userId) silently vanishes
 			// from every @me page, which is worse than a refused write.
@@ -152,7 +154,7 @@ class TimeEntryStampListener implements IEventListener {
 				'humaniq: TimeEntryStampListener could not stamp a TimeEntry write',
 				['exception' => $e->getMessage()]
 			);
-			PreSaveEvents::refuse($event, 'De urenboeking kon niet worden verwerkt; probeer het later opnieuw.');
+			$this->refuse($event, 'De urenboeking kon niet worden verwerkt; probeer het later opnieuw.');
 		}//end try
 
 	}//end handle()
