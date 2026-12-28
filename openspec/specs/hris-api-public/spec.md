@@ -47,6 +47,8 @@ humaniq SHALL document OpenRegister's existing `/api/objects/{register}/{schema}
 - **WHEN** `GET /api/objects/humaniq/Vacancy` is called with a valid authenticated Nextcloud session or app password
 - **THEN** it returns a paginated JSON response, exactly as documented, served entirely by OpenRegister's `ObjectsController` with no humaniq code in the request path
 
+@e2e exclude covered in part by tests/Unit/Settings/HrisApiPublicDeclarationTest.php::testTheDocumentedEndpointIsOpenRegistersAndAddsNoHumaniqRoute (phpunit): the README names `/api/objects/humaniq/{schema}` and `appinfo/routes.php` registers no such route, so humaniq has no code in the request path. The paginated JSON response itself is served by OpenRegister's `ObjectsController` and is not driven here; it needs a live instance and belongs to OpenRegister's own tests.
+
 ### Requirement: External integrator authentication SHALL use standard Nextcloud app passwords; no custom credential system SHALL be built (REQ-HRIS-002)
 
 humaniq's documentation SHALL describe Nextcloud app passwords (Settings › Personal › Security, Basic Auth) as the credential mechanism for external HRIS integrations. This change SHALL NOT introduce a bespoke API-key, token-scope, or rate-limit-tier system.
