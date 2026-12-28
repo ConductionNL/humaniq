@@ -4,10 +4,9 @@
  * The language humaniq writes to one employee in.
  *
  * The employee's own Nextcloud language always wins. An employee who chose
- * none gets the fallback the setup wizard's Taal step stored as
- * `default_language`, and an install that never answered that step gets
- * Dutch. Notifications and generated documents ask this resolver instead of
- * the instance default, so the Taal step's answer actually reaches them.
+ * none gets the installation's `default_language`, and an installation with
+ * none set gets Nextcloud's own language resolution. Notifications and
+ * generated documents ask this resolver.
  *
  * @category Service
  * @package  OCA\Humaniq\Service
@@ -21,7 +20,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-taal-step-shall-set-humaniqs-fallback-language-req-fts-010
+ * @spec openspec/changes/installation-default-language/specs/first-time-setup/spec.md#requirement-an-employee-without-a-language-shall-get-the-installation-default-req-fts-010
  */
 
 declare(strict_types=1);
@@ -29,51 +28,27 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\AppInfo\Application;
-use OCP\IAppConfig;
 use OCP\IConfig;
 use OCP\IL10N;
 use OCP\L10N\IFactory;
 
 /**
- * Resolves an employee's language: their own, else humaniq's fallback, else Dutch.
+ * Resolves an employee's language: their own, else the installation's default.
  *
- * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-taal-step-shall-set-humaniqs-fallback-language-req-fts-010
+ * @spec openspec/changes/installation-default-language/specs/first-time-setup/spec.md#requirement-an-employee-without-a-language-shall-get-the-installation-default-req-fts-010
  */
 class LanguageResolver {
 
 	/**
-	 * App-config key the Taal step stores the fallback language under.
-	 *
-	 * @var string
-	 */
-	public const DEFAULT_LANGUAGE_KEY = 'default_language';
-
-	/**
-	 * The language used when neither the employee nor the setup chose one.
-	 *
-	 * @var string
-	 */
-	public const FALLBACK = 'nl';
-
-	/**
-	 * The fallback languages the Taal step offers.
-	 *
-	 * @var array<int,string>
-	 */
-	public const LANGUAGES = ['nl', 'en'];
-
-	/**
 	 * Constructor.
 	 *
-	 * @param IConfig    $config    Holds each user's own Nextcloud language.
-	 * @param IAppConfig $appConfig Holds the Taal step's fallback language.
-	 * @param IFactory   $l10n      Serves humaniq's catalogue in a given language.
+	 * @param IConfig  $config Holds each user's own Nextcloud language.
+	 * @param IFactory $l10n   Serves humaniq's catalogue in a given language and finds the installation default.
 	 *
-	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-taal-step-shall-set-humaniqs-fallback-language-req-fts-010
+	 * @spec openspec/changes/installation-default-language/specs/first-time-setup/spec.md#requirement-an-employee-without-a-language-shall-get-the-installation-default-req-fts-010
 	 */
 	public function __construct(
 		private readonly IConfig $config,
-		private readonly IAppConfig $appConfig,
 		private readonly IFactory $l10n,
 	) {
 	}//end __construct()
@@ -85,7 +60,7 @@ class LanguageResolver {
 	 *
 	 * @return string A language code such as `nl` or `en`.
 	 *
-	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-the-employees-own-language-wins
+	 * @spec openspec/changes/installation-default-language/specs/first-time-setup/spec.md#scenario-the-employees-own-language-still-wins
 	 */
 	public function languageFor(string $userId): string {
 		if ($userId !== '') {
@@ -105,25 +80,25 @@ class LanguageResolver {
 	 *
 	 * @return IL10N
 	 *
-	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-an-employee-without-a-language-gets-the-fallback
+	 * @spec openspec/changes/installation-default-language/specs/first-time-setup/spec.md#scenario-an-employee-without-a-language-gets-the-installation-default
 	 */
 	public function l10nFor(string $userId): IL10N {
 		return $this->l10n->get(Application::APP_ID, $this->languageFor(userId: $userId));
 	}//end l10nFor()
 
 	/**
-	 * The Taal step's fallback language, or Dutch when it was never answered or holds an unknown value.
+	 * The installation's default language, else Nextcloud's own resolution.
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-an-employee-without-a-language-gets-the-fallback
+	 * @spec openspec/changes/installation-default-language/specs/first-time-setup/spec.md#scenario-no-installation-default-set
 	 */
 	public function fallback(): string {
-		$stored = $this->appConfig->getValueString(Application::APP_ID, self::DEFAULT_LANGUAGE_KEY, '');
-		if (in_array($stored, self::LANGUAGES, true) === true) {
-			return $stored;
+		$default = trim($this->config->getSystemValueString('default_language', ''));
+		if ($default !== '') {
+			return $default;
 		}
 
-		return self::FALLBACK;
+		return $this->l10n->findLanguage(Application::APP_ID);
 	}//end fallback()
 }//end class
