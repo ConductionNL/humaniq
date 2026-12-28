@@ -1,20 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <files psalm-version="7.16.0@708bf98874d359acbdcedb84f8624e9ec215867d">
-  <file src="lib/Listener/ExpenseCategoryGuardListener.php">
-    <InvalidArgument>
-      <code><![CDATA[$event]]></code>
-    </InvalidArgument>
-  </file>
-  <file src="lib/Listener/ExpenseManagerStampListener.php">
-    <InvalidArgument>
-      <code><![CDATA[$event]]></code>
-    </InvalidArgument>
-  </file>
-  <file src="lib/Listener/ExpensePayoutFieldsListener.php">
-    <InvalidArgument>
-      <code><![CDATA[$event]]></code>
-    </InvalidArgument>
-  </file>
   <file src="lib/Service/ComplianceCheckService.php">
     <InvalidReturnStatement>
       <code><![CDATA[$cached]]></code>
@@ -22,32 +7,6 @@
     <InvalidReturnType>
       <code><![CDATA[array{report: array<string, mixed>, violations: list<array<string, string>>}]]></code>
     </InvalidReturnType>
-  </file>
-  <file src="lib/Service/InterviewSyncEngine.php">
-    <InvalidArgument>
-      <code><![CDATA[$event]]></code>
-    </InvalidArgument>
-  </file>
-  <file src="lib/Service/ReservationPayoutApprovalService.php">
-    <InvalidArgument>
-      <code><![CDATA[$run]]></code>
-    </InvalidArgument>
-  </file>
-  <file src="lib/Service/ReservationPayoutService.php">
-    <InvalidArgument>
-      <code><![CDATA[$basis]]></code>
-      <code><![CDATA[$basis]]></code>
-    </InvalidArgument>
-  </file>
-  <file src="lib/Service/RightToWorkService.php">
-    <InvalidArgument>
-      <code><![CDATA[$facts]]></code>
-    </InvalidArgument>
-  </file>
-  <file src="lib/Service/Setup/SetupAdministrations.php">
-    <InvalidArgument>
-      <code><![CDATA[$existing]]></code>
-    </InvalidArgument>
   </file>
   <file src="lib/Service/SurveyResults.php">
     <InvalidReturnStatement>

@@ -161,8 +161,9 @@ class ReservationPayoutService {
 			throw new InvalidArgumentException('Unknown reserve kind: ' . $kind);
 		}
 
-		$reserved = self::reservedCents(payslips: $payslips, field: $field, basis: $basis);
-		$paid = self::paidCents(payouts: $payouts, kind: $kind, basis: $basis);
+		$period = ['from' => $basis['from'], 'to' => $basis['to']];
+		$reserved = self::reservedCents(payslips: $payslips, field: $field, basis: $period);
+		$paid = self::paidCents(payouts: $payouts, kind: $kind, basis: $period);
 
 		return max(0, $reserved - $paid);
 	}//end openBalance()
