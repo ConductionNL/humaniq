@@ -81,6 +81,7 @@ This is an **audit-time** guard, and deliberately weaker than what it replaces: 
 - THEN the lifecycle rejects it (`writeOff` is only reachable from `available` or `checkedIn`)
 
 #### Scenario: Returned asset can re-enter stock
+@e2e exclude covered by tests/Unit/Service/AssetRegisterDeclarationTest.php::testAReturnedAssetCanReenterStock (phpunit)
 
 - GIVEN an Asset in status `checkedIn`
 - WHEN the `release` transition is applied
@@ -115,6 +116,7 @@ The same fragment declares `AssetAssignment` (slug `AssetAssignment`, icon `Hand
 `AssetAssignment` additionally gains `employeeContribution` (number, default `0`) absorbed from the retired `CarAssignment` schema (see the modified `fleet-bijtelling` capability) — the employee's own monthly contribution for private use of a company car. Unlike the three Asset-side fiscal fields, `employeeContribution` needs no conditional-required treatment: it already defaulted to `0` on `CarAssignment`, and `0` reads correctly as "no contribution" on any non-vehicle assignment (a laptop uitgifte has never had, and will never be asked for, an employee contribution).
 
 #### Scenario: Open uitgifte is valid
+@e2e exclude covered by tests/Unit/Settings/AssetDeclarationTest.php::testAnOpenUitgifteIsValid (phpunit)
 
 - WHEN an object `{assetId: <asset uuid>, employeeId: <employee uuid>, issuedOn: "2026-06-15"}` is created
 - THEN creation succeeds with `returnedOn` null (an open, current uitgifte), `issueReceiptSigned` defaulted to `false`, and `employeeContribution` defaulted to `0`
