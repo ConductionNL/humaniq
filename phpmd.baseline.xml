@@ -60,7 +60,6 @@
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="lib/Payroll/TaxTables.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Payroll/TaxTables.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortMethodName" file="lib/Payroll/TaxTables.php" method="id"/>
-  <violation rule="PHPMD\Rule\Naming\ShortMethodName" file="lib/Payroll/TaxTables.php" method="lv"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Repair/MigrateHoursProcess.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/AnalyticsService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/AnnouncementService.php"/>
@@ -143,7 +142,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/TransitionPaymentCalculator.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/TrendPeriods.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/VacancyMatchService.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortMethodName" file="lib/Service/WkrAggregate.php" method="at"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/WkrService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/CaoComponents.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Standards/CaoRegistry.php"/>

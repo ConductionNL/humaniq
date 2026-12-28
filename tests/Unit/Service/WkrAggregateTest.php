@@ -36,7 +36,7 @@ class WkrAggregateTest extends TestCase {
 	 * @return void
 	 */
 	public function testSelectingABucketOpensItAtZero(): void {
-		$aggregate = (new WkrAggregate())->at('ADM-001', 2026);
+		$aggregate = (new WkrAggregate())->selectBucket('ADM-001', 2026);
 
 		self::assertSame(
 			['ADM-001' => [2026 => ['loonsom' => 0.0, 'payslipWkrUsed' => 0.0, 'vrijeRuimteDeclared' => 0.0, 'eindheffingDeclared' => 0.0]]],
@@ -51,10 +51,10 @@ class WkrAggregateTest extends TestCase {
 	 */
 	public function testAmountsAddUpPerAdministrationAndYear(): void {
 		$aggregate = new WkrAggregate();
-		$aggregate->at('ADM-001', 2026)->add('loonsom', 1000.0)->add('loonsom', 250.5);
-		$aggregate->at('ADM-001', 2025)->add('loonsom', 10.0);
-		$aggregate->at('ADM-002', 2026)->add('payslipWkrUsed', 7.0);
-		$aggregate->at('ADM-001', 2026)->add('payslipWkrUsed', 3.0);
+		$aggregate->selectBucket('ADM-001', 2026)->add('loonsom', 1000.0)->add('loonsom', 250.5);
+		$aggregate->selectBucket('ADM-001', 2025)->add('loonsom', 10.0);
+		$aggregate->selectBucket('ADM-002', 2026)->add('payslipWkrUsed', 7.0);
+		$aggregate->selectBucket('ADM-001', 2026)->add('payslipWkrUsed', 3.0);
 
 		$buckets = $aggregate->toArray();
 		self::assertSame(1250.5, $buckets['ADM-001'][2026]['loonsom']);
@@ -70,7 +70,7 @@ class WkrAggregateTest extends TestCase {
 	 * @return void
 	 */
 	public function testDeclaredCostsLandOnTheirCategoryField(): void {
-		$aggregate = (new WkrAggregate())->at('ADM-001', 2026)
+		$aggregate = (new WkrAggregate())->selectBucket('ADM-001', 2026)
 			->addDeclared('vrije-ruimte', 120.0)
 			->addDeclared('eindheffing', 30.0)
 			->addDeclared('vrije-ruimte', 5.0)
