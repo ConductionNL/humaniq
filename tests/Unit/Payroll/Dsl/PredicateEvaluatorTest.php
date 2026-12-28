@@ -28,6 +28,7 @@ use OCA\Humaniq\Payroll\Dsl\PredicateEvaluator;
 use OCA\Humaniq\Payroll\Dsl\RefResolver;
 use OCA\Humaniq\Payroll\Dsl\StepContext;
 use OCA\Humaniq\Payroll\TaxTables;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -178,9 +179,8 @@ class PredicateEvaluatorTest extends TestCase {
 	 * @param string               $message The expected message.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider malformedPredicates
 	 */
+	#[DataProvider('malformedPredicates')]
 	public function testAMalformedPredicateIsRejected(array $spec, string $message): void {
 		$this->expectException(DslException::class);
 		$this->expectExceptionMessage($message);

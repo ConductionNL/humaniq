@@ -40,6 +40,7 @@ use OCA\Humaniq\Service\Percentile;
 use OCA\Humaniq\Service\SettingsService;
 use OCA\Humaniq\Service\TrendPeriods;
 use OCA\Humaniq\Service\UnitTrends;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -95,9 +96,8 @@ class AnalyticsTrendsGoldenTest extends TestCase {
 	 * @param int $minimum The small-unit threshold.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testGolden(string $metric, string $period, string $admin, ?string $unit, int $minimum): void {
 		$case = $metric . ' | ' . $period . ' | ' . $admin . ' | ' . var_export($unit, true) . ' | ' . $minimum;
 		$flags = (JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);

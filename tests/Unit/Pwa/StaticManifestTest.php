@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Pwa;
 
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -103,9 +104,8 @@ class StaticManifestTest extends TestCase {
 	 * @param string $webroot      The instance's webroot.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider servedFrom
 	 */
+	#[DataProvider('servedFrom')]
 	public function testItOpensMijnInsideTheAppScope(string $manifestPath, string $webroot): void {
 		$manifest = $this->manifest();
 

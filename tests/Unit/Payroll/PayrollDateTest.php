@@ -24,6 +24,7 @@ namespace OCA\Humaniq\Tests\Unit\Payroll;
 
 use OCA\Humaniq\Payroll\PayrollDate;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -56,9 +57,8 @@ class PayrollDateTest extends TestCase {
 	 * @param string|null $expected The date it reads as, Y-m-d, or null.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider values
 	 */
+	#[DataProvider('values')]
 	public function testFromYmd(string $value, ?string $expected): void {
 		$this->assertSame($expected, PayrollDate::fromYmd($value)?->format('Y-m-d'));
 
