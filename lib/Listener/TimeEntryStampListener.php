@@ -305,12 +305,12 @@ class TimeEntryStampListener implements IEventListener {
 			'administrationId' => $this->nullableTrim($write->employee['administrationId'] ?? null),
 			// The entry's own start date is the chain's reference date; null
 			// when it does not resolve to exactly one answer (never guessed).
-			'costCenter' => $this->gateway->uniqueCostCenterFor($write->employeeId, $this->localFormat(timestamp: $write->startedAt, format: 'Y-m-d')),
+			'costCenter' => $this->gateway->uniqueCostCenterFor($write->employeeId, TimesheetPlacement::localFormat(zone: $this->timeZone->getDefaultTimeZone(), timestamp: $write->startedAt, format: 'Y-m-d')),
 			// Stamped rather than required, so a clocked entry written before
 			// `date` existed gains one on its next write instead of needing a
 			// data migration, and both shapes end up answering "which day?"
 			// the same way.
-			'date' => $this->localFormat(timestamp: $write->startedAt, format: 'Y-m-d'),
+			'date' => TimesheetPlacement::localFormat(zone: $this->timeZone->getDefaultTimeZone(), timestamp: $write->startedAt, format: 'Y-m-d'),
 			'approvalState' => (array_combine(self::MUTABLE_PARENT_STATES, self::MUTABLE_PARENT_STATES)[$parentStatus] ?? 'draft'),
 			'approvedAt' => null,
 		];
@@ -395,7 +395,7 @@ class TimeEntryStampListener implements IEventListener {
 	 */
 	private function resolveTimesheet(TimeEntryWrite $write): string {
 		$storedParentId = $this->guardedStoredParent(write: $write);
-		$period = $this->localFormat(timestamp: $write->startedAt, format: 'Y-m');
+		$period = TimesheetPlacement::localFormat(zone: $this->timeZone->getDefaultTimeZone(), timestamp: $write->startedAt, format: 'Y-m');
 
 		// A parent the write merely carries over from the stored entry is not a
 		// choice: only a different one is an explicit move.
@@ -404,7 +404,7 @@ class TimeEntryStampListener implements IEventListener {
 			$timesheetId = '';
 		}
 
-		if ($timesheetId === '' && $storedParentId !== '' && $this->parentStillFits(parentId: $storedParentId, employeeId: $write->employeeId, period: $period) === true) {
+		if ($timesheetId === '' && $storedParentId !== '' && TimesheetPlacement::fits(parent: $this->gateway->findObjectData($storedParentId, 'Timesheet'), employeeId: $write->employeeId, period: $period) === true) {
 			$timesheetId = $storedParentId;
 		}
 
@@ -417,42 +417,6 @@ class TimeEntryStampListener implements IEventListener {
 		$this->guardReparent(timesheetId: $timesheetId, storedParentId: $storedParentId);
 		return $timesheetId;
 	}//end resolveTimesheet()
-
-	/**
-	 * Whether the stored parent still belongs to the write's employee and month.
-	 *
-	 * A parent that cannot be read, or that does not record an employee or a
-	 * period, is kept: a dangling reference is a data problem, not a move.
-	 *
-	 * @param string $parentId   The stored parent uuid.
-	 * @param string $employeeId The employee the write resolves to.
-	 * @param string $period     The month the write books into, `YYYY-MM`.
-	 *
-	 * @return bool True when the entry may stay in its stored parent.
-	 */
-	private function parentStillFits(string $parentId, string $employeeId, string $period): bool {
-		$parent = $this->gateway->findObjectData($parentId, 'Timesheet');
-		if ($parent === null) {
-			return true;
-		}
-
-		$parentEmployee = trim((string)($parent['employeeId'] ?? ''));
-		$parentPeriod = trim((string)($parent['period'] ?? ''));
-
-		return ($parentEmployee === '' || $parentEmployee === $employeeId) && ($parentPeriod === '' || $parentPeriod === $period);
-	}//end parentStillFits()
-
-	/**
-	 * Format a timestamp in the instance time zone.
-	 *
-	 * @param int    $timestamp The unix timestamp.
-	 * @param string $format    The date format.
-	 *
-	 * @return string The formatted local date or month.
-	 */
-	private function localFormat(int $timestamp, string $format): string {
-		return (new \DateTimeImmutable('@'.$timestamp))->setTimezone($this->timeZone->getDefaultTimeZone())->format($format);
-	}//end localFormat()
 
 	/**
 	 * The stored entry's parent, refused when it is locked.
