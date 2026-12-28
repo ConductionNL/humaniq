@@ -78,6 +78,13 @@ class TimeEntryStampListenerTest extends TestCase {
 	private TimeEntryStampListener $listener;
 
 	/**
+	 * The listener's collaborators except the time zone.
+	 *
+	 * @var array{gateway: HoursRegisterGateway, session: IUserSession}
+	 */
+	private array $collaborators;
+
+	/**
 	 * {@inheritDoc}
 	 *
 	 * @return void
@@ -123,16 +130,31 @@ class TimeEntryStampListenerTest extends TestCase {
 			settingsService: $settings,
 			orgResolution: new OrgResolutionService()
 		);
-		$this->listener = new TimeEntryStampListener(
-			gateway: $gateway,
-			userSession: $session,
+		$this->collaborators = ['gateway' => $gateway, 'session' => $session];
+		$this->listener = $this->listenerIn(zone: 'Europe/Amsterdam');
+	}//end setUp()
+
+	/**
+	 * The subject on an instance whose default time zone is the given one.
+	 *
+	 * @param string $zone The time zone name.
+	 *
+	 * @return TimeEntryStampListener
+	 */
+	private function listenerIn(string $zone): TimeEntryStampListener {
+		$timeZone = $this->createMock(IDateTimeZone::class);
+		$timeZone->method('getDefaultTimeZone')->willReturn(new \DateTimeZone($zone));
+
+		return new TimeEntryStampListener(
+			gateway: $this->collaborators['gateway'],
+			userSession: $this->collaborators['session'],
 			marker: $this->marker,
 			logger: new NullLogger(),
 			hoursDeriver: new TimeEntryHoursDeriver(),
-			activities: new TimeActivityCatalog(store: $gateway),
-			timeZone: $this->amsterdam()
+			activities: new TimeActivityCatalog(store: $this->collaborators['gateway']),
+			timeZone: $timeZone
 		);
-	}//end setUp()
+	}//end listenerIn()
 
 	/**
 	 * Build a TimeEntry pre-save entity.
@@ -848,6 +870,103 @@ class TimeEntryStampListenerTest extends TestCase {
 		$timesheetId = $event->getModifiedData()['timesheetId'];
 		$this->assertSame('2026-12', $this->store->state->objects['Timesheet'][$timesheetId]['period'] ?? null);
 	}//end testAClockedEntryAfterLocalMidnightIsStampedWithTheLocalDay()
+
+	/**
+	 * A resync that replaces a derived employee id with the real Employee
+	 * moves the entry into a timesheet created for that employee and month.
+	 *
+	 * @return void
+	 */
+	public function testAnEmployeeChangeCreatesTheTargetTimesheetWhenMissing(): void {
+		$this->store->seed('Timesheet', 'ts-derived', ['employeeId' => 'employee-derived', 'period' => '2026-05', 'status' => 'draft']);
+		$stored = [
+			'employeeId' => 'employee-derived',
+			'timesheetId' => 'ts-derived',
+			'date' => '2026-05-06',
+			'hours' => 4,
+		];
+
+		$event = new ObjectUpdatingEvent(
+			$this->entryEntity(array_merge($stored, ['employeeId' => 'employee-jansen']), 'entry-1'),
+			$this->entryEntity($stored, 'entry-1')
+		);
+		$this->listener->handle($event);
+
+		$this->assertFalse($event->isPropagationStopped());
+		$newId = $event->getModifiedData()['timesheetId'];
+		$this->assertNotSame('ts-derived', $newId);
+		$this->assertSame('employee-jansen', $this->store->state->objects['Timesheet'][$newId]['employeeId'] ?? null);
+		$this->assertSame('2026-05', $this->store->state->objects['Timesheet'][$newId]['period'] ?? null);
+	}//end testAnEmployeeChangeCreatesTheTargetTimesheetWhenMissing()
+
+	/**
+	 * An entry in a submitted or approved timesheet cannot move out of it:
+	 * the employee change is refused until the timesheet is reopened.
+	 *
+	 * @return void
+	 */
+	public function testALockedStoredTimesheetRefusesTheMove(): void {
+		$this->store->seed('Employee', 'employee-bakker', ['nextcloudUserId' => 'bakker', 'administrationId' => 'ADM-001']);
+		$this->store->seed('Timesheet', 'ts-jansen', ['employeeId' => 'employee-jansen', 'period' => '2026-05', 'status' => 'approved']);
+		$this->store->seed('Timesheet', 'ts-bakker', ['employeeId' => 'employee-bakker', 'period' => '2026-05', 'status' => 'draft']);
+		$stored = [
+			'employeeId' => 'employee-jansen',
+			'timesheetId' => 'ts-jansen',
+			'origin' => 'migration',
+			'startedAt' => '2026-05-06T08:00:00Z',
+			'endedAt' => '2026-05-06T12:00:00Z',
+		];
+
+		$event = new ObjectUpdatingEvent(
+			$this->entryEntity(array_merge($stored, ['employeeId' => 'employee-bakker']), 'entry-1'),
+			$this->entryEntity($stored, 'entry-1')
+		);
+		$this->listener->handle($event);
+
+		$this->assertTrue($event->isPropagationStopped(), 'an approved stored timesheet refuses the move, also for an imported entry');
+	}//end testALockedStoredTimesheetRefusesTheMove()
+
+	/**
+	 * A month change into a period whose only timesheet is submitted is
+	 * refused rather than booked into a second timesheet for that month.
+	 *
+	 * @return void
+	 */
+	public function testAMonthChangeIntoALockedPeriodIsRefused(): void {
+		$this->store->seed('Timesheet', 'ts-may', ['employeeId' => 'employee-jansen', 'period' => '2026-05', 'status' => 'draft']);
+		$this->store->seed('Timesheet', 'ts-june', ['employeeId' => 'employee-jansen', 'period' => '2026-06', 'status' => 'submitted']);
+		$stored = [
+			'employeeId' => 'employee-jansen',
+			'timesheetId' => 'ts-may',
+			'startedAt' => '2026-05-06T08:00:00Z',
+			'endedAt' => '2026-05-06T12:00:00Z',
+		];
+
+		$event = new ObjectUpdatingEvent(
+			$this->entryEntity(array_merge($stored, ['startedAt' => '2026-06-08T08:00:00Z', 'endedAt' => '2026-06-08T12:00:00Z']), 'entry-1'),
+			$this->entryEntity($stored, 'entry-1')
+		);
+		$this->listener->handle($event);
+
+		$this->assertTrue($event->isPropagationStopped());
+		$this->assertCount(2, $this->store->state->objects['Timesheet'], 'no second June timesheet is created');
+	}//end testAMonthChangeIntoALockedPeriodIsRefused()
+
+	/**
+	 * A booking without start and end keeps its own date and month, also on
+	 * an instance west of UTC.
+	 *
+	 * @return void
+	 */
+	public function testADayBookingKeepsItsDateInAnyTimeZone(): void {
+		$event = new ObjectCreatingEvent($this->entryEntity(['date' => '2026-12-01', 'hours' => 8]));
+		$this->listenerIn(zone: 'America/New_York')->handle($event);
+
+		$this->assertFalse($event->isPropagationStopped());
+		$this->assertSame('2026-12-01', $event->getModifiedData()['date']);
+		$timesheetId = $event->getModifiedData()['timesheetId'];
+		$this->assertSame('2026-12', $this->store->state->objects['Timesheet'][$timesheetId]['period'] ?? null);
+	}//end testADayBookingKeepsItsDateInAnyTimeZone()
 
 	/**
 	 * A non-refusal failure (infrastructure, not validation) fails CLOSED
