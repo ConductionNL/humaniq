@@ -26,7 +26,7 @@
  *
  * The Employee corpus is read from the shared `payroll.employeesById` index
  * (`RuleAuditService::buildPayrollContext()`, the FULL Employee row keyed by
- * id) so this predicate stays a pure `fn(array $o, array $context): bool`
+ * id) so this predicate stays a pure `fn(array $object, array $context): bool`
  * that never re-queries the register -- the NlAdministratieChecks /
  * NlAbpChecks context-index precedent.
  *

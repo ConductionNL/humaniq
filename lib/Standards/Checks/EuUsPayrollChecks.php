@@ -90,11 +90,11 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 			// SGB VI §158 — RV 2026 rate 18,6% shared 9,3% / 9,3%.
 			'de-rv-beitragssatz-2026' => self::rentenversicherungRatesMatch(...),
 			// SGB V §241 — KV 2026 general base rate 14,6%.
-			'de-kv-beitragssatz-2026' => static fn (array $o): bool => self::rate($o, 'kvBaseRate', 14.6),
+			'de-kv-beitragssatz-2026' => static fn (array $object): bool => self::rate($object, 'kvBaseRate', 14.6),
 			// SGB III §341 — AV 2026 rate 2,6%.
-			'de-av-beitragssatz-2026' => static fn (array $o): bool => self::rate($o, 'avRate', 2.6),
+			'de-av-beitragssatz-2026' => static fn (array $object): bool => self::rate($object, 'avRate', 2.6),
 			// SGB XI §55 — PV 2026 base rate 3,6%.
-			'de-pv-beitragssatz-2026' => static fn (array $o): bool => self::rate($o, 'pvBaseRate', 3.6),
+			'de-pv-beitragssatz-2026' => static fn (array $object): bool => self::rate($object, 'pvBaseRate', 3.6),
 			// SVRechGrößen 2026 — RV/AV BBG EUR 8.450/month: contribution base is capped.
 			'de-bbg-rv-av-2026' => self::rvAvBaseCapped(...),
 			// SVRechGrößen 2026 — KV/PV BBG EUR 5.812,50/month: KV/PV base is capped.
@@ -111,11 +111,11 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	private static function usPayslipChecks(): array {
 		return [
 			// IRC §3101(a) — employee Social Security (OASDI) rate 6,2%.
-			'us-fica-social-security' => static fn (array $o): bool => self::rate($o, 'ficaSsRate', 6.2),
+			'us-fica-social-security' => static fn (array $object): bool => self::rate($object, 'ficaSsRate', 6.2),
 			// SSA 2026 wage base USD 184.500 — OASDI taxable wage is capped.
 			'us-social-security-wage-base-2026' => self::socialSecurityWageBaseCapped(...),
 			// IRC §3101(b)(1) — employee Medicare rate 1,45%.
-			'us-fica-medicare' => static fn (array $o): bool => self::rate($o, 'medicareRate', 1.45),
+			'us-fica-medicare' => static fn (array $object): bool => self::rate($object, 'medicareRate', 1.45),
 			// IRC §3101(b)(2) — additional 0,9% Medicare is a boolean applicability flag.
 			'us-additional-medicare-tax' => self::additionalMedicareFlagged(...),
 			// IRC §3402 — federal income tax is withheld (a non-negative amount present).
@@ -140,7 +140,7 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 			// Code du travail art. R3243-1 — mandatory bulletin mentions present.
 			'fr-bulletin-de-paie-mentions' => self::bulletinMentionsComplete(...),
 			// Arrêté 31/01/2023 — the montant net social is displayed.
-			'fr-montant-net-social' => static fn (array $o): bool => self::numeric($o, 'montantNetSocial'),
+			'fr-montant-net-social' => static fn (array $object): bool => self::numeric($object, 'montantNetSocial'),
 		];
 
 	}//end frenchPayslipChecks()
@@ -155,9 +155,9 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 			// EStG §39e — ELStAM retrieved and a Steuerklasse applied.
 			'de-elstam-abruf' => self::elstamRetrieved(...),
 			// IRS Form W-4 — a W-4 is on file (or the default highest withholding applies).
-			'us-w4-on-file' => static fn (array $o): bool => (($o['w4OnFile'] ?? false) === true),
+			'us-w4-on-file' => static fn (array $object): bool => (($object['w4OnFile'] ?? false) === true),
 			// IRCA / Form I-9 — work eligibility verified within 3 business days of start.
-			'us-i9-verification' => static fn (array $o): bool => (($o['i9VerifiedWithinThreeDays'] ?? false) === true),
+			'us-i9-verification' => static fn (array $object): bool => (($object['i9VerifiedWithinThreeDays'] ?? false) === true),
 			// PRWORA — the new hire is reported to the state Directory within 20 days of hire.
 			'us-new-hire-reporting' => self::newHireReportedInTime(...),
 		];
@@ -185,7 +185,7 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 			// FLSA §207 — non-exempt overtime at ≥1,5× the regular rate.
 			'us-flsa-overtime' => self::overtimeMultiplierMet(...),
 			// Code du travail art. L1221-10 — DPAE filed in the 8 days before the hire.
-			'fr-dpae' => static fn (array $o): bool => (($o['dpaeFiledBeforeStart'] ?? false) === true),
+			'fr-dpae' => static fn (array $object): bool => (($object['dpaeFiledBeforeStart'] ?? false) === true),
 		];
 
 	}//end contractChecks()
@@ -305,177 +305,177 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	/**
 	 * Whether a non-negative Lohnsteuer is withheld.
 	 *
-	 * @param array<string, mixed> $o The Payslip.
+	 * @param array<string, mixed> $object The Payslip.
 	 *
 	 * @return bool
 	 */
-	private static function lohnsteuerWithheld(array $o): bool {
-		return self::numeric($o, 'lohnsteuer') && ((float)$o['lohnsteuer']) >= 0.0;
+	private static function lohnsteuerWithheld(array $object): bool {
+		return self::numeric($object, 'lohnsteuer') && ((float)$object['lohnsteuer']) >= 0.0;
 
 	}//end lohnsteuerWithheld()
 
 	/**
 	 * Whether an applicable Soli is 5,5% of the Lohnsteuer.
 	 *
-	 * @param array<string, mixed> $o The Payslip.
+	 * @param array<string, mixed> $object The Payslip.
 	 *
 	 * @return bool
 	 */
-	private static function solidaritaetszuschlagMatches(array $o): bool {
-		return (($o['solzApplicable'] ?? false) !== true)
-			|| self::centsEqual((float)($o['solidaritaetszuschlag'] ?? 0), (((float)($o['lohnsteuer'] ?? 0)) * 0.055));
+	private static function solidaritaetszuschlagMatches(array $object): bool {
+		return (($object['solzApplicable'] ?? false) !== true)
+			|| self::centsEqual((float)($object['solidaritaetszuschlag'] ?? 0), (((float)($object['lohnsteuer'] ?? 0)) * 0.055));
 
 	}//end solidaritaetszuschlagMatches()
 
 	/**
 	 * Whether a church member's Kirchensteuer is 8% or 9% of the Lohnsteuer.
 	 *
-	 * @param array<string, mixed> $o The Payslip.
+	 * @param array<string, mixed> $object The Payslip.
 	 *
 	 * @return bool
 	 */
-	private static function kirchensteuerMatches(array $o): bool {
-		return (($o['churchMember'] ?? false) !== true)
-			|| (self::numeric($o, 'kirchensteuerRate')
-			&& in_array((int)round((float)$o['kirchensteuerRate']), [8, 9], true)
-			&& self::centsEqual((float)($o['kirchensteuer'] ?? 0), (((float)($o['lohnsteuer'] ?? 0)) * ((float)$o['kirchensteuerRate']) / 100)));
+	private static function kirchensteuerMatches(array $object): bool {
+		return (($object['churchMember'] ?? false) !== true)
+			|| (self::numeric($object, 'kirchensteuerRate')
+			&& in_array((int)round((float)$object['kirchensteuerRate']), [8, 9], true)
+			&& self::centsEqual((float)($object['kirchensteuer'] ?? 0), (((float)($object['lohnsteuer'] ?? 0)) * ((float)$object['kirchensteuerRate']) / 100)));
 
 	}//end kirchensteuerMatches()
 
 	/**
 	 * Whether the employee and employer RV rates are both 9,3%.
 	 *
-	 * @param array<string, mixed> $o The Payslip.
+	 * @param array<string, mixed> $object The Payslip.
 	 *
 	 * @return bool
 	 */
-	private static function rentenversicherungRatesMatch(array $o): bool {
-		return self::rate($o, 'rvEmployeeRate', 9.3) && self::rate($o, 'rvEmployerRate', 9.3);
+	private static function rentenversicherungRatesMatch(array $object): bool {
+		return self::rate($object, 'rvEmployeeRate', 9.3) && self::rate($object, 'rvEmployerRate', 9.3);
 
 	}//end rentenversicherungRatesMatch()
 
 	/**
 	 * Whether the RV/AV contribution base is within the 2026 BBG.
 	 *
-	 * @param array<string, mixed> $o The Payslip.
+	 * @param array<string, mixed> $object The Payslip.
 	 *
 	 * @return bool
 	 */
-	private static function rvAvBaseCapped(array $o): bool {
-		return self::numeric($o, 'svContributionBase') && ((float)$o['svContributionBase']) <= 8450.0;
+	private static function rvAvBaseCapped(array $object): bool {
+		return self::numeric($object, 'svContributionBase') && ((float)$object['svContributionBase']) <= 8450.0;
 
 	}//end rvAvBaseCapped()
 
 	/**
 	 * Whether the KV/PV contribution base is within the 2026 BBG.
 	 *
-	 * @param array<string, mixed> $o The Payslip.
+	 * @param array<string, mixed> $object The Payslip.
 	 *
 	 * @return bool
 	 */
-	private static function kvPvBaseCapped(array $o): bool {
-		return self::numeric($o, 'kvPvContributionBase') && ((float)$o['kvPvContributionBase']) <= 5812.50;
+	private static function kvPvBaseCapped(array $object): bool {
+		return self::numeric($object, 'kvPvContributionBase') && ((float)$object['kvPvContributionBase']) <= 5812.50;
 
 	}//end kvPvBaseCapped()
 
 	/**
 	 * Whether the OASDI taxable wage is within the 2026 wage base.
 	 *
-	 * @param array<string, mixed> $o The Payslip.
+	 * @param array<string, mixed> $object The Payslip.
 	 *
 	 * @return bool
 	 */
-	private static function socialSecurityWageBaseCapped(array $o): bool {
-		return self::numeric($o, 'ficaSsWageBaseApplied') && ((float)$o['ficaSsWageBaseApplied']) <= 184500.0;
+	private static function socialSecurityWageBaseCapped(array $object): bool {
+		return self::numeric($object, 'ficaSsWageBaseApplied') && ((float)$object['ficaSsWageBaseApplied']) <= 184500.0;
 
 	}//end socialSecurityWageBaseCapped()
 
 	/**
 	 * Whether the additional Medicare applicability is a recorded boolean.
 	 *
-	 * @param array<string, mixed> $o The Payslip.
+	 * @param array<string, mixed> $object The Payslip.
 	 *
 	 * @return bool
 	 */
-	private static function additionalMedicareFlagged(array $o): bool {
-		return array_key_exists('additionalMedicareApplied', $o) && is_bool($o['additionalMedicareApplied']);
+	private static function additionalMedicareFlagged(array $object): bool {
+		return array_key_exists('additionalMedicareApplied', $object) && is_bool($object['additionalMedicareApplied']);
 
 	}//end additionalMedicareFlagged()
 
 	/**
 	 * Whether a non-negative federal income tax is withheld.
 	 *
-	 * @param array<string, mixed> $o The Payslip.
+	 * @param array<string, mixed> $object The Payslip.
 	 *
 	 * @return bool
 	 */
-	private static function federalIncomeTaxWithheld(array $o): bool {
-		return self::numeric($o, 'federalIncomeTaxWithheld') && ((float)$o['federalIncomeTaxWithheld']) >= 0.0;
+	private static function federalIncomeTaxWithheld(array $object): bool {
+		return self::numeric($object, 'federalIncomeTaxWithheld') && ((float)$object['federalIncomeTaxWithheld']) >= 0.0;
 
 	}//end federalIncomeTaxWithheld()
 
 	/**
 	 * Whether non-negative URSSAF cotisations are present.
 	 *
-	 * @param array<string, mixed> $o The Payslip.
+	 * @param array<string, mixed> $object The Payslip.
 	 *
 	 * @return bool
 	 */
-	private static function cotisationsPresent(array $o): bool {
-		return self::numeric($o, 'cotisations') && ((float)$o['cotisations']) >= 0.0;
+	private static function cotisationsPresent(array $object): bool {
+		return self::numeric($object, 'cotisations') && ((float)$object['cotisations']) >= 0.0;
 
 	}//end cotisationsPresent()
 
 	/**
 	 * Whether the prélèvement à la source matches the PAS rate on the net imposable.
 	 *
-	 * @param array<string, mixed> $o The Payslip.
+	 * @param array<string, mixed> $object The Payslip.
 	 *
 	 * @return bool
 	 */
-	private static function prelevementMatchesRate(array $o): bool {
-		return self::numeric($o, 'pasRate')
-			&& self::centsEqual((float)($o['prelevementSource'] ?? 0), (((float)($o['netImposable'] ?? 0)) * ((float)$o['pasRate']) / 100));
+	private static function prelevementMatchesRate(array $object): bool {
+		return self::numeric($object, 'pasRate')
+			&& self::centsEqual((float)($object['prelevementSource'] ?? 0), (((float)($object['netImposable'] ?? 0)) * ((float)$object['pasRate']) / 100));
 
 	}//end prelevementMatchesRate()
 
 	/**
 	 * Whether the réduction générale applicability is a recorded boolean.
 	 *
-	 * @param array<string, mixed> $o The Payslip.
+	 * @param array<string, mixed> $object The Payslip.
 	 *
 	 * @return bool
 	 */
-	private static function reductionGeneraleFlagged(array $o): bool {
-		return array_key_exists('reductionGeneraleApplied', $o) && is_bool($o['reductionGeneraleApplied']);
+	private static function reductionGeneraleFlagged(array $object): bool {
+		return array_key_exists('reductionGeneraleApplied', $object) && is_bool($object['reductionGeneraleApplied']);
 
 	}//end reductionGeneraleFlagged()
 
 	/**
 	 * Whether the bulletin de paie carries every mandatory mention.
 	 *
-	 * @param array<string, mixed> $o The Payslip.
+	 * @param array<string, mixed> $object The Payslip.
 	 *
 	 * @return bool
 	 */
-	private static function bulletinMentionsComplete(array $o): bool {
-		return (($o['showsGrossWage'] ?? false) === true)
-			&& self::allNumeric($o, ['cotisations', 'netImposable', 'netAPayer', 'montantNetSocial'])
-			&& self::present($o, 'conventionCollective');
+	private static function bulletinMentionsComplete(array $object): bool {
+		return (($object['showsGrossWage'] ?? false) === true)
+			&& self::allNumeric($object, ['cotisations', 'netImposable', 'netAPayer', 'montantNetSocial'])
+			&& self::present($object, 'conventionCollective');
 
 	}//end bulletinMentionsComplete()
 
 	/**
 	 * Whether every named field of a record is a number.
 	 *
-	 * @param array<string, mixed> $o    The record.
+	 * @param array<string, mixed> $object    The record.
 	 * @param array<int, string>   $keys The field names.
 	 *
 	 * @return bool
 	 */
-	private static function allNumeric(array $o, array $keys): bool {
+	private static function allNumeric(array $object, array $keys): bool {
 		foreach ($keys as $key) {
-			if (self::numeric($o, $key) === false) {
+			if (self::numeric($object, $key) === false) {
 				return false;
 			}
 		}
@@ -487,25 +487,25 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	/**
 	 * Whether ELStAM is retrieved and a Steuerklasse applied.
 	 *
-	 * @param array<string, mixed> $o The Employee.
+	 * @param array<string, mixed> $object The Employee.
 	 *
 	 * @return bool
 	 */
-	private static function elstamRetrieved(array $o): bool {
-		return (($o['elstamRetrieved'] ?? false) === true) && self::present($o, 'steuerklasse');
+	private static function elstamRetrieved(array $object): bool {
+		return (($object['elstamRetrieved'] ?? false) === true) && self::present($object, 'steuerklasse');
 
 	}//end elstamRetrieved()
 
 	/**
 	 * Whether the new hire is reported within 20 days of the start.
 	 *
-	 * @param array<string, mixed> $o The Employee.
+	 * @param array<string, mixed> $object The Employee.
 	 *
 	 * @return bool
 	 */
-	private static function newHireReportedInTime(array $o): bool {
-		return self::present($o, 'newHireReportedDate')
-			&& self::withinDaysOf($o, 'startDate', 'newHireReportedDate', 20);
+	private static function newHireReportedInTime(array $object): bool {
+		return self::present($object, 'newHireReportedDate')
+			&& self::withinDaysOf($object, 'startDate', 'newHireReportedDate', 20);
 
 	}//end newHireReportedInTime()
 
@@ -517,45 +517,45 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	 * @return \Closure(array<string, mixed>): bool
 	 */
 	private static function hourlyWageAtLeast(float $minimum): \Closure {
-		return static fn (array $o): bool => self::numeric($o, 'hourlyWage') && ((float)$o['hourlyWage']) >= $minimum;
+		return static fn (array $object): bool => self::numeric($object, 'hourlyWage') && ((float)$object['hourlyWage']) >= $minimum;
 
 	}//end hourlyWageAtLeast()
 
 	/**
 	 * Whether a Minijob or agency contract documents the working time.
 	 *
-	 * @param array<string, mixed> $o The EmploymentContract.
+	 * @param array<string, mixed> $object The EmploymentContract.
 	 *
 	 * @return bool
 	 */
-	private static function workingTimeDocumentedWhereRequired(array $o): bool {
-		return (in_array((string)($o['type'] ?? ''), ['minijob', 'agency'], true) === false)
-			|| (($o['workingTimeDocumented'] ?? false) === true);
+	private static function workingTimeDocumentedWhereRequired(array $object): bool {
+		return (in_array((string)($object['type'] ?? ''), ['minijob', 'agency'], true) === false)
+			|| (($object['workingTimeDocumented'] ?? false) === true);
 
 	}//end workingTimeDocumentedWhereRequired()
 
 	/**
 	 * Whether a Minijob carries the flat-rate flag.
 	 *
-	 * @param array<string, mixed> $o The EmploymentContract.
+	 * @param array<string, mixed> $object The EmploymentContract.
 	 *
 	 * @return bool
 	 */
-	private static function minijobFlatRateFlagged(array $o): bool {
-		return ((string)($o['type'] ?? '') !== 'minijob')
-			|| (($o['ftePartOfYearMinijob'] ?? false) === true);
+	private static function minijobFlatRateFlagged(array $object): bool {
+		return ((string)($object['type'] ?? '') !== 'minijob')
+			|| (($object['ftePartOfYearMinijob'] ?? false) === true);
 
 	}//end minijobFlatRateFlagged()
 
 	/**
 	 * Whether overtime is paid at 1,5 times the regular rate or more.
 	 *
-	 * @param array<string, mixed> $o The EmploymentContract.
+	 * @param array<string, mixed> $object The EmploymentContract.
 	 *
 	 * @return bool
 	 */
-	private static function overtimeMultiplierMet(array $o): bool {
-		return self::numeric($o, 'overtimeMultiplier') && ((float)$o['overtimeMultiplier']) >= 1.5;
+	private static function overtimeMultiplierMet(array $object): bool {
+		return self::numeric($object, 'overtimeMultiplier') && ((float)$object['overtimeMultiplier']) >= 1.5;
 
 	}//end overtimeMultiplierMet()
 
@@ -568,7 +568,7 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	 * @return \Closure(array<string, mixed>): bool
 	 */
 	private static function forFilingType(string $filingType, callable $rule): \Closure {
-		return static fn (array $o): bool => (($o['filingType'] ?? '') !== $filingType) || $rule($o);
+		return static fn (array $object): bool => (($object['filingType'] ?? '') !== $filingType) || $rule($object);
 
 	}//end forFilingType()
 
@@ -580,7 +580,7 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	 * @return \Closure(array<string, mixed>): bool
 	 */
 	private static function retainedFor(int $years): \Closure {
-		return static fn (array $o): bool => FilingDates::retainedYearsAfterPeriod($o, $years);
+		return static fn (array $object): bool => FilingDates::retainedYearsAfterPeriod($object, $years);
 
 	}//end retainedFor()
 
@@ -592,7 +592,7 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	 * @return \Closure(array<string, mixed>): bool
 	 */
 	private static function submittedOnTimeForTijdvak(string $tijdvak): \Closure {
-		return static fn (array $o): bool => ((string)($o['tijdvak'] ?? '') === $tijdvak) && FilingDates::onOrBeforeDeadline($o, 'submittedDate');
+		return static fn (array $object): bool => ((string)($object['tijdvak'] ?? '') === $tijdvak) && FilingDates::onOrBeforeDeadline($object, 'submittedDate');
 
 	}//end submittedOnTimeForTijdvak()
 
@@ -604,205 +604,205 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	 * @return \Closure(array<string, mixed>): bool
 	 */
 	private static function datedByDeadline(string $dateKey): \Closure {
-		return static fn (array $o): bool => self::present($o, $dateKey) && FilingDates::onOrBeforeDeadline($o, $dateKey);
+		return static fn (array $object): bool => self::present($object, $dateKey) && FilingDates::onOrBeforeDeadline($object, $dateKey);
 
 	}//end datedByDeadline()
 
 	/**
 	 * Whether the filing was transmitted electronically.
 	 *
-	 * @param array<string, mixed> $o The filing.
+	 * @param array<string, mixed> $object The filing.
 	 *
 	 * @return bool
 	 */
-	private static function filedElectronically(array $o): bool {
-		return (($o['electronicallyFiled'] ?? false) === true);
+	private static function filedElectronically(array $object): bool {
+		return (($object['electronicallyFiled'] ?? false) === true);
 
 	}//end filedElectronically()
 
 	/**
 	 * Whether the filing was transmitted electronically and submitted by the deadline.
 	 *
-	 * @param array<string, mixed> $o The filing.
+	 * @param array<string, mixed> $object The filing.
 	 *
 	 * @return bool
 	 */
-	private static function filedElectronicallyByDeadline(array $o): bool {
-		return (($o['electronicallyFiled'] ?? false) === true) && FilingDates::onOrBeforeDeadline($o, 'submittedDate');
+	private static function filedElectronicallyByDeadline(array $object): bool {
+		return (($object['electronicallyFiled'] ?? false) === true) && FilingDates::onOrBeforeDeadline($object, 'submittedDate');
 
 	}//end filedElectronicallyByDeadline()
 
 	/**
 	 * Whether the filing was transmitted electronically for a monthly tijdvak.
 	 *
-	 * @param array<string, mixed> $o The filing.
+	 * @param array<string, mixed> $object The filing.
 	 *
 	 * @return bool
 	 */
-	private static function filedElectronicallyForMonth(array $o): bool {
-		return (($o['electronicallyFiled'] ?? false) === true) && ((string)($o['tijdvak'] ?? '') === 'month');
+	private static function filedElectronicallyForMonth(array $object): bool {
+		return (($object['electronicallyFiled'] ?? false) === true) && ((string)($object['tijdvak'] ?? '') === 'month');
 
 	}//end filedElectronicallyForMonth()
 
 	/**
 	 * Whether the Anmeldungszeitraum follows from the prior-year liability.
 	 *
-	 * @param array<string, mixed> $o The filing.
+	 * @param array<string, mixed> $object The filing.
 	 *
 	 * @return bool
 	 */
-	private static function anmeldungszeitraumMatches(array $o): bool {
-		return (string)($o['tijdvak'] ?? '') === self::expectedDeAnmeldungszeitraum($o);
+	private static function anmeldungszeitraumMatches(array $object): bool {
+		return (string)($object['tijdvak'] ?? '') === self::expectedDeAnmeldungszeitraum($object);
 
 	}//end anmeldungszeitraumMatches()
 
 	/**
 	 * Whether the statement was furnished to its recipient.
 	 *
-	 * @param array<string, mixed> $o The filing.
+	 * @param array<string, mixed> $object The filing.
 	 *
 	 * @return bool
 	 */
-	private static function furnishedToRecipient(array $o): bool {
-		return self::present($o, 'furnishedToRecipientDate');
+	private static function furnishedToRecipient(array $object): bool {
+		return self::present($object, 'furnishedToRecipientDate');
 
 	}//end furnishedToRecipient()
 
 	/**
 	 * Whether the filing carries a paid date.
 	 *
-	 * @param array<string, mixed> $o The filing.
+	 * @param array<string, mixed> $object The filing.
 	 *
 	 * @return bool
 	 */
-	private static function paid(array $o): bool {
-		return self::present($o, 'paidDate');
+	private static function paid(array $object): bool {
+		return self::present($object, 'paidDate');
 
 	}//end paid()
 
 	/**
 	 * Whether the filing was paid on or before the deadline.
 	 *
-	 * @param array<string, mixed> $o The filing.
+	 * @param array<string, mixed> $object The filing.
 	 *
 	 * @return bool
 	 */
-	private static function paidByDeadline(array $o): bool {
-		return FilingDates::onOrBeforeDeadline($o, 'paidDate');
+	private static function paidByDeadline(array $object): bool {
+		return FilingDates::onOrBeforeDeadline($object, 'paidDate');
 
 	}//end paidByDeadline()
 
 	/**
 	 * Whether the filing was submitted on or before the deadline.
 	 *
-	 * @param array<string, mixed> $o The filing.
+	 * @param array<string, mixed> $object The filing.
 	 *
 	 * @return bool
 	 */
-	private static function submittedByDeadline(array $o): bool {
-		return FilingDates::onOrBeforeDeadline($o, 'submittedDate');
+	private static function submittedByDeadline(array $object): bool {
+		return FilingDates::onOrBeforeDeadline($object, 'submittedDate');
 
 	}//end submittedByDeadline()
 
 	/**
 	 * Whether an event signal, when recorded, came within 5 working days.
 	 *
-	 * @param array<string, mixed> $o The filing.
+	 * @param array<string, mixed> $object The filing.
 	 *
 	 * @return bool
 	 */
-	private static function eventSignalledInTime(array $o): bool {
-		return (($o['eventSignalDays'] ?? null) === null)
-			|| (is_numeric($o['eventSignalDays']) && ((float)$o['eventSignalDays']) <= 5.0);
+	private static function eventSignalledInTime(array $object): bool {
+		return (($object['eventSignalDays'] ?? null) === null)
+			|| (is_numeric($object['eventSignalDays']) && ((float)$object['eventSignalDays']) <= 5.0);
 
 	}//end eventSignalledInTime()
 
 	/**
 	 * Whether the deposit schedule follows from the lookback liability.
 	 *
-	 * @param array<string, mixed> $o The filing.
+	 * @param array<string, mixed> $object The filing.
 	 *
 	 * @return bool
 	 */
-	private static function depositScheduleMatches(array $o): bool {
-		return (string)($o['depositSchedule'] ?? '') === self::expectedUsDepositSchedule($o);
+	private static function depositScheduleMatches(array $object): bool {
+		return (string)($object['depositSchedule'] ?? '') === self::expectedUsDepositSchedule($object);
 
 	}//end depositScheduleMatches()
 
 	/**
 	 * Whether a monthly depositor paid by the deadline.
 	 *
-	 * @param array<string, mixed> $o The filing.
+	 * @param array<string, mixed> $object The filing.
 	 *
 	 * @return bool
 	 */
-	private static function monthlyDepositOnTime(array $o): bool {
-		return ((string)($o['depositSchedule'] ?? '') !== 'monthly')
-			|| FilingDates::onOrBeforeDeadline($o, 'paidDate');
+	private static function monthlyDepositOnTime(array $object): bool {
+		return ((string)($object['depositSchedule'] ?? '') !== 'monthly')
+			|| FilingDates::onOrBeforeDeadline($object, 'paidDate');
 
 	}//end monthlyDepositOnTime()
 
 	/**
 	 * Whether a semiweekly depositor uses the semiweekly tijdvak.
 	 *
-	 * @param array<string, mixed> $o The filing.
+	 * @param array<string, mixed> $object The filing.
 	 *
 	 * @return bool
 	 */
-	private static function semiweeklyDepositPeriod(array $o): bool {
-		return ((string)($o['depositSchedule'] ?? '') !== 'semiweekly')
-			|| ((string)($o['tijdvak'] ?? '') === 'semiweekly');
+	private static function semiweeklyDepositPeriod(array $object): bool {
+		return ((string)($object['depositSchedule'] ?? '') !== 'semiweekly')
+			|| ((string)($object['tijdvak'] ?? '') === 'semiweekly');
 
 	}//end semiweeklyDepositPeriod()
 
 	/**
 	 * Whether a liability of USD 100.000 or more was deposited the next day.
 	 *
-	 * @param array<string, mixed> $o The filing.
+	 * @param array<string, mixed> $object The filing.
 	 *
 	 * @return bool
 	 */
-	private static function largeLiabilityDepositedNextDay(array $o): bool {
-		return (((float)($o['accumulatedLiability'] ?? 0)) < 100000.0)
-			|| (($o['nextDayDepositMade'] ?? false) === true);
+	private static function largeLiabilityDepositedNextDay(array $object): bool {
+		return (((float)($object['accumulatedLiability'] ?? 0)) < 100000.0)
+			|| (($object['nextDayDepositMade'] ?? false) === true);
 
 	}//end largeLiabilityDepositedNextDay()
 
 	/**
 	 * Whether the accumulated liability is a number.
 	 *
-	 * @param array<string, mixed> $o The filing.
+	 * @param array<string, mixed> $object The filing.
 	 *
 	 * @return bool
 	 */
-	private static function accumulatedLiabilityNumeric(array $o): bool {
-		return self::numeric($o, 'accumulatedLiability');
+	private static function accumulatedLiabilityNumeric(array $object): bool {
+		return self::numeric($object, 'accumulatedLiability');
 
 	}//end accumulatedLiabilityNumeric()
 
 	/**
 	 * Whether a FUTA liability over USD 500 carries a paid date.
 	 *
-	 * @param array<string, mixed> $o The filing.
+	 * @param array<string, mixed> $object The filing.
 	 *
 	 * @return bool
 	 */
-	private static function futaLiabilityDeposited(array $o): bool {
-		return (((float)($o['accumulatedLiability'] ?? 0)) <= 500.0)
-			|| self::present($o, 'paidDate');
+	private static function futaLiabilityDeposited(array $object): bool {
+		return (((float)($object['accumulatedLiability'] ?? 0)) <= 500.0)
+			|| self::present($object, 'paidDate');
 
 	}//end futaLiabilityDeposited()
 
 	/**
 	 * Whether ten or more returns in the year were filed electronically.
 	 *
-	 * @param array<string, mixed> $o The filing.
+	 * @param array<string, mixed> $object The filing.
 	 *
 	 * @return bool
 	 */
-	private static function manyReturnsFiledElectronically(array $o): bool {
-		return (((float)($o['returnCountInYear'] ?? 0)) < 10.0)
-			|| (($o['electronicallyFiled'] ?? false) === true);
+	private static function manyReturnsFiledElectronically(array $object): bool {
+		return (((float)($object['returnCountInYear'] ?? 0)) < 10.0)
+			|| (($object['electronicallyFiled'] ?? false) === true);
 
 	}//end manyReturnsFiledElectronically()
 
@@ -1348,12 +1348,12 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	 * The expected DE Anmeldungszeitraum from the prior-year Lohnsteuer thresholds
 	 * (EStG §41a Abs. 2): monthly >EUR 5.000, quarterly EUR 1.080-5.000, else annual.
 	 *
-	 * @param array<string, mixed> $o The filing.
+	 * @param array<string, mixed> $object The filing.
 	 *
 	 * @return string 'month' | 'quarter' | 'year'.
 	 */
-	private static function expectedDeAnmeldungszeitraum(array $o): string {
-		$liability = (float)($o['priorYearLiability'] ?? 0);
+	private static function expectedDeAnmeldungszeitraum(array $object): string {
+		$liability = (float)($object['priorYearLiability'] ?? 0);
 		if ($liability > 5000.0) {
 			return 'month';
 		}
@@ -1369,49 +1369,49 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	 * The expected US deposit schedule from the lookback liability
 	 * (us-deposit-schedule-lookback): monthly when ≤USD 50.000, else semiweekly.
 	 *
-	 * @param array<string, mixed> $o The filing.
+	 * @param array<string, mixed> $object The filing.
 	 *
 	 * @return string 'monthly' | 'semiweekly'.
 	 */
-	private static function expectedUsDepositSchedule(array $o): string {
-		return ((float)($o['lookbackLiability'] ?? 0)) <= 50000.0 ? 'monthly' : 'semiweekly';
+	private static function expectedUsDepositSchedule(array $object): string {
+		return ((float)($object['lookbackLiability'] ?? 0)) <= 50000.0 ? 'monthly' : 'semiweekly';
 	}//end expectedUsDepositSchedule()
 
 	/**
 	 * True when an object field holds a non-empty value.
 	 *
-	 * @param array<string, mixed> $o Object.
+	 * @param array<string, mixed> $object Object.
 	 * @param string $key Field.
 	 *
 	 * @return bool
 	 */
-	private static function present(array $o, string $key): bool {
-		return isset($o[$key]) === true && trim((string)$o[$key]) !== '';
+	private static function present(array $object, string $key): bool {
+		return isset($object[$key]) === true && trim((string)$object[$key]) !== '';
 	}//end present()
 
 	/**
 	 * True when an object field holds a present, numeric value.
 	 *
-	 * @param array<string, mixed> $o Object.
+	 * @param array<string, mixed> $object Object.
 	 * @param string $key Field.
 	 *
 	 * @return bool
 	 */
-	private static function numeric(array $o, string $key): bool {
-		return isset($o[$key]) === true && $o[$key] !== '' && is_numeric($o[$key]) === true;
+	private static function numeric(array $object, string $key): bool {
+		return isset($object[$key]) === true && $object[$key] !== '' && is_numeric($object[$key]) === true;
 	}//end numeric()
 
 	/**
 	 * True when a field holds the expected rate percentage (basis-point precision).
 	 *
-	 * @param array<string, mixed> $o Object.
+	 * @param array<string, mixed> $object Object.
 	 * @param string $key Field.
 	 * @param float $expected Expected rate.
 	 *
 	 * @return bool
 	 */
-	private static function rate(array $o, string $key, float $expected): bool {
-		return self::numeric($o, $key) && ((int)round(((float)$o[$key]) * 100) === (int)round($expected * 100));
+	private static function rate(array $object, string $key, float $expected): bool {
+		return self::numeric($object, $key) && ((int)round(((float)$object[$key]) * 100) === (int)round($expected * 100));
 	}//end rate()
 
 	/**
@@ -1430,16 +1430,16 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	 * True when the date at $endKey is present and within $days days of the date
 	 * at $startKey.
 	 *
-	 * @param array<string, mixed> $o The object.
+	 * @param array<string, mixed> $object The object.
 	 * @param string $startKey Start-date field.
 	 * @param string $endKey Event-date field.
 	 * @param int $days Maximum number of days.
 	 *
 	 * @return bool
 	 */
-	private static function withinDaysOf(array $o, string $startKey, string $endKey, int $days): bool {
-		$start = strtotime((string)($o[$startKey] ?? ''));
-		$end = strtotime((string)($o[$endKey] ?? ''));
+	private static function withinDaysOf(array $object, string $startKey, string $endKey, int $days): bool {
+		$start = strtotime((string)($object[$startKey] ?? ''));
+		$end = strtotime((string)($object[$endKey] ?? ''));
 		if ($start === false || $end === false || $end < $start) {
 			return false;
 		}

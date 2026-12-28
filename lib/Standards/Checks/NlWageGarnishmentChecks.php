@@ -108,7 +108,7 @@ final class NlWageGarnishmentChecks implements CheckProvider, SeedsObjects, Prov
 	 */
 	private static function nlLoonbeslagBeslagvrijeVoetFloorRule(): array {
 		return [
-			'derive' => static fn (array $o, array $context): ?array => self::floorInputs($o, $context),
+			'derive' => static fn (array $object, array $context): ?array => self::floorInputs($object, $context),
 			'table' => self::satisfiedTable(
 				[['name' => 'marginCents', 'type' => 'number']],
 				[['id' => 'net-pay-below-voet', 'inputEntries' => ['< 0'], 'outputEntries' => [false]]]
@@ -124,9 +124,9 @@ final class NlWageGarnishmentChecks implements CheckProvider, SeedsObjects, Prov
 	 */
 	private static function nlLoonbeslagSingleActiveRule(): array {
 		return [
-			'derive' => static fn (array $o, array $context): array => [
-				'canConflict' => self::canConflict(o: $o),
-				'overlappingActive' => self::overlappingActiveCount($o, $context),
+			'derive' => static fn (array $object, array $context): array => [
+				'canConflict' => self::canConflict(object: $object),
+				'overlappingActive' => self::overlappingActiveCount($object, $context),
 			],
 			'table' => self::satisfiedTable(
 				[['name' => 'canConflict', 'type' => 'boolean'], ['name' => 'overlappingActive', 'type' => 'number']],
@@ -188,15 +188,15 @@ final class NlWageGarnishmentChecks implements CheckProvider, SeedsObjects, Prov
 	 * or the reference is dangling; else asserts cents-exact `nettoPay >=
 	 * beslagvrijeVoet`.
 	 *
-	 * @param array<string, mixed> $o The Payslip object.
+	 * @param array<string, mixed> $object The Payslip object.
 	 * @param array<string, mixed> $context Evaluation context; reads `payroll.loonbeslagenById`.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-002
 	 */
-	private static function isFloorRespected(array $o, array $context): bool {
-		$loonbeslagId = trim((string)($o['loonbeslagId'] ?? ''));
+	private static function isFloorRespected(array $object, array $context): bool {
+		$loonbeslagId = trim((string)($object['loonbeslagId'] ?? ''));
 		if ($loonbeslagId === '') {
 			// No garnishment on this payslip -- out of scope (vacuous pass).
 			return true;
@@ -209,7 +209,7 @@ final class NlWageGarnishmentChecks implements CheckProvider, SeedsObjects, Prov
 			return true;
 		}
 
-		$nettoPayCents = self::cents($o['nettoPay'] ?? null);
+		$nettoPayCents = self::cents($object['nettoPay'] ?? null);
 		$voetCents = self::cents($loonbeslag['beslagvrijeVoet'] ?? null);
 
 		return $nettoPayCents >= $voetCents;
@@ -222,24 +222,24 @@ final class NlWageGarnishmentChecks implements CheckProvider, SeedsObjects, Prov
 	 * effective range; else a violation for every record in the overlapping
 	 * group.
 	 *
-	 * @param array<string, mixed> $o The Loonbeslag object.
+	 * @param array<string, mixed> $object The Loonbeslag object.
 	 * @param array<string, mixed> $context Evaluation context; reads `payroll.loonbeslagenById`.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-005
 	 */
-	private static function isSingleActive(array $o, array $context): bool {
-		if (self::canConflict(o: $o) === false) {
+	private static function isSingleActive(array $object, array $context): bool {
+		if (self::canConflict(object: $object) === false) {
 			// Only actief records of a named employee can conflict for the
 			// single-active-beslag MVP assumption.
 			return true;
 		}
 
-		$selfId = trim((string)($o['id'] ?? $o['@self']['id'] ?? ''));
+		$selfId = trim((string)($object['id'] ?? $object['@self']['id'] ?? ''));
 
 		foreach ((array)($context['payroll']['loonbeslagenById'] ?? []) as $id => $other) {
-			if ((string)$id !== $selfId && self::conflictsWith(o: $o, other: $other) === true) {
+			if ((string)$id !== $selfId && self::conflictsWith(object: $object, other: $other) === true) {
 				return false;
 			}
 		}
@@ -250,27 +250,27 @@ final class NlWageGarnishmentChecks implements CheckProvider, SeedsObjects, Prov
 	/**
 	 * Whether a garnishment is actief and names its employee.
 	 *
-	 * @param array<string, mixed> $o The Loonbeslag.
+	 * @param array<string, mixed> $object The Loonbeslag.
 	 *
 	 * @return bool
 	 */
-	private static function canConflict(array $o): bool {
-		return (string)($o['status'] ?? '') === 'actief' && trim((string)($o['employeeId'] ?? '')) !== '';
+	private static function canConflict(array $object): bool {
+		return (string)($object['status'] ?? '') === 'actief' && trim((string)($object['employeeId'] ?? '')) !== '';
 	}//end canConflict()
 
 	/**
 	 * Whether another record is an actief garnishment of the same employee over an overlapping range.
 	 *
-	 * @param array<string, mixed> $o The Loonbeslag.
+	 * @param array<string, mixed> $object The Loonbeslag.
 	 * @param mixed $other Another stored record.
 	 *
 	 * @return bool
 	 */
-	private static function conflictsWith(array $o, mixed $other): bool {
+	private static function conflictsWith(array $object, mixed $other): bool {
 		return is_array($other) === true
 			&& (string)($other['status'] ?? '') === 'actief'
-			&& trim((string)($other['employeeId'] ?? '')) === trim((string)($o['employeeId'] ?? ''))
-			&& self::rangesOverlap($o, $other) === true;
+			&& trim((string)($other['employeeId'] ?? '')) === trim((string)($object['employeeId'] ?? ''))
+			&& self::rangesOverlap($object, $other) === true;
 	}//end conflictsWith()
 
 	/**
@@ -317,39 +317,39 @@ final class NlWageGarnishmentChecks implements CheckProvider, SeedsObjects, Prov
 	 * The floor table's input: net pay minus the beslagvrije voet, in cents.
 	 * Null when the payslip carries no beslag or it does not resolve.
 	 *
-	 * @param array<string, mixed> $o       The Payslip.
+	 * @param array<string, mixed> $object       The Payslip.
 	 * @param array<string, mixed> $context Evaluation context; reads `payroll.loonbeslagenById`.
 	 *
 	 * @return array{marginCents: int}|null
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function floorInputs(array $o, array $context): ?array {
-		$loonbeslagId = trim((string)($o['loonbeslagId'] ?? ''));
+	private static function floorInputs(array $object, array $context): ?array {
+		$loonbeslagId = trim((string)($object['loonbeslagId'] ?? ''));
 		$loonbeslag = ($loonbeslagId === '') ? null : ($context['payroll']['loonbeslagenById'][$loonbeslagId] ?? null);
 		if (is_array($loonbeslag) === false) {
 			return null;
 		}
 
-		return ['marginCents' => (self::cents($o['nettoPay'] ?? null) - self::cents($loonbeslag['beslagvrijeVoet'] ?? null))];
+		return ['marginCents' => (self::cents($object['nettoPay'] ?? null) - self::cents($loonbeslag['beslagvrijeVoet'] ?? null))];
 
 	}//end floorInputs()
 
 	/**
 	 * How many other active beslagen of the same employee overlap this one.
 	 *
-	 * @param array<string, mixed> $o       The Loonbeslag.
+	 * @param array<string, mixed> $object       The Loonbeslag.
 	 * @param array<string, mixed> $context Evaluation context; reads `payroll.loonbeslagenById`.
 	 *
 	 * @return int
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function overlappingActiveCount(array $o, array $context): int {
-		$selfId = trim((string)($o['id'] ?? $o['@self']['id'] ?? ''));
+	private static function overlappingActiveCount(array $object, array $context): int {
+		$selfId = trim((string)($object['id'] ?? $object['@self']['id'] ?? ''));
 		$count = 0;
 		foreach ((array)($context['payroll']['loonbeslagenById'] ?? []) as $id => $other) {
-			if ((string)$id !== $selfId && self::conflictsWith(o: $o, other: $other) === true) {
+			if ((string)$id !== $selfId && self::conflictsWith(object: $object, other: $other) === true) {
 				$count++;
 			}
 		}
@@ -371,10 +371,10 @@ final class NlWageGarnishmentChecks implements CheckProvider, SeedsObjects, Prov
 	public static function legacyChecks(): array {
 		return [
 			'Payslip' => [
-				'nl-loonbeslag-beslagvrije-voet-floor' => static fn (array $o, array $context): bool => self::isFloorRespected($o, $context),
+				'nl-loonbeslag-beslagvrije-voet-floor' => static fn (array $object, array $context): bool => self::isFloorRespected($object, $context),
 			],
 			'Loonbeslag' => [
-				'nl-loonbeslag-single-active' => static fn (array $o, array $context): bool => self::isSingleActive($o, $context),
+				'nl-loonbeslag-single-active' => static fn (array $object, array $context): bool => self::isSingleActive($object, $context),
 			],
 		];
 
