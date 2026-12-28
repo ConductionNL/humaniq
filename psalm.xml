@@ -31,6 +31,8 @@
         <file name="tests/stubs/OpenRegisterFlowStub.php" />
         <!-- OpenRegister's app import value object (openregister#16550), the same stub the tests load. -->
         <file name="tests/stubs/OpenRegisterAppImportStub.php" />
+        <!-- OpenRegister's pre-save object events (ObjectCreatingEvent, ObjectUpdatingEvent), the same stub the tests load. -->
+        <file name="tests/stubs/OpenRegisterObjectEventsStub.php" />
     </stubs>
     <issueHandlers>
         <UndefinedDocblockClass errorLevel="suppress"/>
