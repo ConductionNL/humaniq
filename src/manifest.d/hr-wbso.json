@@ -1,0 +1,271 @@
+{
+	"_note": "wbso-administration (ADR-037 modular manifest fragment; SPDX EUPL-1.2, 2026 Conduction B.V.). The WBSO administration under Hours (humaniq#1907): the hours statements of the S&O projects per quarter. The menu entry shows only while the wbso feature is on (declared default-off in src/manifest.json). The detail page shows the projected afdracht next to the amount RvO confirmed, with a warning when both are set and differ; the two amounts stay the only source, no difference is stored (design D4).",
+	"menu": [
+		{
+			"id": "VerlofVerzuimGroup",
+			"children": [
+				{
+					"id": "HoursStatements",
+					"label": "WBSO hours statements",
+					"icon": "ClockCheckOutline",
+					"route": "HoursStatements",
+					"order": 22,
+					"visibleIf": {
+						"feature": "wbso"
+					}
+				}
+			]
+		}
+	],
+	"pageInstances": [
+		{
+			"templateRef": "indexScaffold",
+			"register": "humaniq",
+			"schema": "HoursStatement",
+			"params": {
+				"id": "HoursStatements",
+				"route": "/wbso/hours-statements",
+				"title": "WBSO hours statements",
+				"columns": [
+					"quarter",
+					"projectId",
+					"hours",
+					"projectedAmount",
+					"rvoAmount",
+					"status",
+					"notificationStatus"
+				],
+				"sort": {
+					"field": "quarter",
+					"order": "desc"
+				},
+				"defaultOrder": "-quarter",
+				"filters": [
+					"status",
+					"notificationStatus",
+					"quarter"
+				],
+				"filter": {
+					"administrationId": "@workspace.activeAdministrationId?"
+				},
+				"description": "The WBSO hours of each S&O project per quarter, the afdracht we expect and what RvO confirmed."
+			}
+		}
+	],
+	"pages": [
+		{
+			"id": "HoursStatementDetail",
+			"route": "/wbso/hours-statements/:id",
+			"type": "detail",
+			"title": "WBSO hours statement",
+			"config": {
+				"register": "humaniq",
+				"schema": "HoursStatement",
+				"_note": "wbso-administration: the statement is approved before it is sent or closed (lifecycle, D2). Setting Send to RvO on an approved statement starts the WBSO mededeling versturen flow, which records RvO's reference and amount (D3). Status, the mededeling outcome and the RvO fields are written by the lifecycle and the flow, never by hand.",
+				"widgets": [
+					{
+						"id": "reconciliation",
+						"type": "banner",
+						"title": "Reconciliation",
+						"visibleWhen": {
+							"all": [
+								{
+									"field": "projectedAmount",
+									"op": "notEmpty"
+								},
+								{
+									"field": "rvoAmount",
+									"op": "notEmpty"
+								},
+								{
+									"field": "rvoAmount",
+									"op": "neq",
+									"value": "@object.projectedAmount"
+								}
+							]
+						},
+						"content": {
+							"variant": "warning",
+							"text": "The amount RvO confirmed differs from the afdracht we projected. Check the hours and the hourly rate before you book the deduction."
+						}
+					},
+					{
+						"id": "data",
+						"type": "data",
+						"title": "Hours statement",
+						"icon": "ClockCheckOutline",
+						"content": {
+							"columns": 2,
+							"title": "Hours statement",
+							"include": [
+								"projectId",
+								"quarter",
+								"hours",
+								"notificationDocument",
+								"notificationRequested"
+							],
+							"overrides": {
+								"projectId": {
+									"editable": false,
+									"order": 1
+								},
+								"quarter": {
+									"editable": false,
+									"order": 2
+								},
+								"hours": {
+									"editable": false,
+									"order": 3
+								},
+								"notificationDocument": {
+									"order": 4
+								},
+								"notificationRequested": {
+									"order": 5
+								}
+							}
+						}
+					},
+					{
+						"id": "amounts",
+						"type": "data",
+						"title": "Projected and RvO",
+						"icon": "ScaleBalance",
+						"content": {
+							"columns": 2,
+							"title": "Projected and RvO",
+							"include": [
+								"projectedAmount",
+								"rvoAmount",
+								"status",
+								"notificationStatus",
+								"rvoReference",
+								"notificationSentAt",
+								"errorMessage"
+							],
+							"overrides": {
+								"projectedAmount": {
+									"editable": false,
+									"order": 1
+								},
+								"rvoAmount": {
+									"editable": false,
+									"order": 2
+								},
+								"status": {
+									"editable": false,
+									"order": 3
+								},
+								"notificationStatus": {
+									"editable": false,
+									"order": 4
+								},
+								"rvoReference": {
+									"editable": false,
+									"order": 5
+								},
+								"notificationSentAt": {
+									"editable": false,
+									"order": 6
+								},
+								"errorMessage": {
+									"editable": false,
+									"order": 7
+								}
+							}
+						}
+					},
+					{
+						"id": "related",
+						"type": "related",
+						"title": "Related",
+						"icon": "LinkVariant",
+						"content": {
+							"title": "Related"
+						}
+					},
+					{
+						"id": "files",
+						"type": "files",
+						"title": "Mededeling documents",
+						"icon": "FolderOutline"
+					}
+				],
+				"layout": [
+					{
+						"id": 1,
+						"widgetId": "reconciliation",
+						"gridX": 0,
+						"gridY": 0,
+						"gridWidth": 12,
+						"gridHeight": 1
+					},
+					{
+						"id": 2,
+						"widgetId": "data",
+						"gridX": 0,
+						"gridY": 1,
+						"gridWidth": 8,
+						"gridHeight": 4
+					},
+					{
+						"id": 3,
+						"widgetId": "amounts",
+						"gridX": 0,
+						"gridY": 5,
+						"gridWidth": 8,
+						"gridHeight": 4
+					},
+					{
+						"id": 4,
+						"widgetId": "related",
+						"gridX": 8,
+						"gridY": 1,
+						"gridWidth": 4,
+						"gridHeight": 8
+					},
+					{
+						"id": 5,
+						"widgetId": "files",
+						"gridX": 0,
+						"gridY": 9,
+						"gridWidth": 12,
+						"gridHeight": 4
+					}
+				],
+				"lifecycleActions": {
+					"field": "status",
+					"transitions": [
+						{
+							"action": "approve",
+							"from": [
+								"draft"
+							],
+							"to": "approved",
+							"label": "Approve"
+						},
+						{
+							"action": "reopen",
+							"from": [
+								"approved"
+							],
+							"to": "draft",
+							"label": "Reopen"
+						},
+						{
+							"action": "close",
+							"from": [
+								"approved"
+							],
+							"to": "closed",
+							"label": "Close quarter"
+						}
+					]
+				},
+				"sidebar": {
+					"showMetadata": true
+				}
+			}
+		}
+	]
+}
