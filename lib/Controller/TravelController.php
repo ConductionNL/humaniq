@@ -48,11 +48,14 @@ use OCP\AppFramework\Http\JSONResponse;
 use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUserSession;
+use RuntimeException;
 
 /**
  * Route distance and the mobility report.
  *
  * @spec openspec/specs/expenses-travel-calculation/spec.md#REQ-TRV-003
+ *
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) It joins the two travel routes' services with the request, the session, the groups and the answers, and names the report engine's RuntimeException to answer 503 when OpenRegister cannot render the WPM report.
  */
 class TravelController extends Controller {
 
@@ -150,7 +153,7 @@ class TravelController extends Controller {
 	 * @param string $administrationId The administration; the active one when empty.
 	 * @param int    $year             The calendar year.
 	 *
-	 * @return JSONResponse The report; 403 for anyone but HR or an administrator.
+	 * @return JSONResponse The report; 403 for anyone but HR or an administrator; 503 when OpenRegister's report engine cannot render it.
 	 *
 	 * @spec openspec/specs/expenses-travel-calculation/spec.md#REQ-TRV-004
 	 */
@@ -167,8 +170,26 @@ class TravelController extends Controller {
 			return new JSONResponse(['message' => 'Alleen HR van deze administratie of een beheerder kan het mobiliteitsrapport opstellen.'], Http::STATUS_FORBIDDEN);
 		}
 
-		return new JSONResponse($this->reports->compile($administrationId, self::reportYear(year: $year), $uid));
+		$reportYear = self::reportYear(year: $year);
+		return $this->unlessEngineDown(compile: fn (): array => $this->reports->compile($administrationId, $reportYear, $uid));
 	}//end wpmReport()
+
+	/**
+	 * The compiled report, or 503 when OpenRegister's report engine cannot render it.
+	 *
+	 * @param \Closure(): array<string, mixed> $compile Compiles the report.
+	 *
+	 * @return JSONResponse
+	 *
+	 * @spec openspec/changes/wpm-report-template/specs/expenses-travel-calculation/spec.md#requirement-the-wpm-report-is-a-report-template-on-openregisters-engine
+	 */
+	private function unlessEngineDown(\Closure $compile): JSONResponse {
+		try {
+			return new JSONResponse($compile());
+		} catch (RuntimeException) {
+			return new JSONResponse(['message' => 'Het mobiliteitsrapport kon niet worden opgesteld: de rapportage van OpenRegister is niet beschikbaar.'], Http::STATUS_SERVICE_UNAVAILABLE);
+		}
+	}//end unlessEngineDown()
 
 	/**
 	 * The requested report year, or the current year when it is out of range.

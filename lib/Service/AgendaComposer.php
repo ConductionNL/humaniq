@@ -47,6 +47,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\AgendaComposerInterface;
+use Override;
 
 /**
  * Composes one subject's agenda from the six sources that already hold it.
@@ -86,7 +87,7 @@ class AgendaComposer implements AgendaComposerInterface {
 	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-001
 	 */
-	#[\Override]
+	#[Override]
 	public function compose(array $sources, array $query): array {
 		$window = new AgendaWindow(
 			subject: new AgendaSubject(type: $query['subjectType'], id: $query['subjectId'], memberEmployeeIds: ($query['memberEmployeeIds'] ?? [])),

@@ -54,6 +54,7 @@ use OCA\Humaniq\Payroll\PackSourceInterface;
 use OCA\Humaniq\Payroll\PackValidator;
 use OCA\Humaniq\Payroll\TaxTables;
 use OutOfBoundsException;
+use Override;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -163,7 +164,7 @@ class JurisdictionPackService implements PackSourceInterface {
 	 *
 	 * @spec openspec/specs/jurisdiction-packs/spec.md#REQ-JP-006
 	 */
-	#[\Override]
+	#[Override]
 	public function activePack(string $jurisdiction, int $taxYear): ?JurisdictionPack {
 		foreach ($this->activeRows($jurisdiction, $taxYear) as $row) {
 			$document = json_decode((string)($row['document'] ?? ''), true);

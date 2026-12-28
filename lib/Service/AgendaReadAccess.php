@@ -186,7 +186,7 @@ class AgendaReadAccess implements AgendaReadAccessInterface {
 	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-007
 	 */
-	#[\Override]
+	#[Override]
 	public function visibleEntries(array $entries, array $grant): array {
 		if ($grant['all'] === true) {
 			return $entries;
@@ -218,7 +218,7 @@ class AgendaReadAccess implements AgendaReadAccessInterface {
 	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-008
 	 */
-	#[\Override]
+	#[Override]
 	public function visibleSources(array $sources, array $scope): array {
 		if ($scope['all'] === true) {
 			return $sources;
@@ -239,7 +239,7 @@ class AgendaReadAccess implements AgendaReadAccessInterface {
 	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-001
 	 */
-	#[\Override]
+	#[Override]
 	public function members(string $orgUnitId, DateTimeImmutable $onDate): array {
 		$day = $onDate->format('Y-m-d');
 		$members = [];

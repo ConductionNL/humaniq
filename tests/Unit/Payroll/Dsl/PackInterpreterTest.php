@@ -33,6 +33,7 @@ use OCA\Humaniq\Payroll\Dsl\DslException;
 use OCA\Humaniq\Payroll\Dsl\PackInterpreter;
 use OCA\Humaniq\Payroll\JurisdictionPack;
 use OCA\Humaniq\Payroll\TaxTables;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -394,9 +395,8 @@ class PackInterpreterTest extends TestCase {
 	 * @param string                             $message  The expected message (regex).
 	 *
 	 * @return void
-	 *
-	 * @dataProvider malformedRuns
 	 */
+	#[DataProvider('malformedRuns')]
 	public function testAMalformedRunIsRejected(array $supplied, array $inputs, array $bindings, array $steps, string $message): void {
 		$this->expectException(DslException::class);
 		$this->expectExceptionMessageMatches($message);

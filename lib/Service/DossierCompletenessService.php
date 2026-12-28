@@ -35,6 +35,7 @@ namespace OCA\Humaniq\Service;
 
 use DateTimeImmutable;
 use OCA\Humaniq\Kernel\Contracts\DossierCompletenessServiceInterface;
+use Override;
 
 /**
  * Computes the completeness of one personnel file.
@@ -86,7 +87,7 @@ class DossierCompletenessService implements DossierCompletenessServiceInterface 
 	 *
 	 * @spec openspec/specs/dossier-completeness/spec.md#REQ-DCP-002
 	 */
-	#[\Override]
+	#[Override]
 	public function statusFor(string $employeeId, string $date, array $rows): array {
 		$check = new DossierCheck();
 		$check->day = ($this->progression->date(value: $date) ?? new DateTimeImmutable('today'))->setTime(0, 0);
@@ -147,7 +148,7 @@ class DossierCompletenessService implements DossierCompletenessServiceInterface 
 	 *
 	 * @spec openspec/specs/dossier-completeness/spec.md#REQ-DCP-002
 	 */
-	#[\Override]
+	#[Override]
 	public function hasGap(array $status): bool {
 		foreach ($status as $row) {
 			if (($row['status'] ?? '') !== self::PRESENT) {

@@ -250,7 +250,7 @@ class SurveyResults {
 	 * @param array<string, mixed> $question The question.
 	 * @param list<mixed>          $values   The answers given.
 	 *
-	 * @return array<int|string, int> Keyed by the answer; PHP turns numeric answers into int keys.
+	 * @return array<int|string, int> The count per answer; a numeric answer is an integer key.
 	 */
 	private function distribution(array $question, array $values): array {
 		$distribution = [];

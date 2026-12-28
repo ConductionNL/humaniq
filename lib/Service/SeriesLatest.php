@@ -31,6 +31,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\SeriesLatestInterface;
+use Override;
 
 /**
  * Reduces a bucketed trend series to the two scalars a KPI tile needs.
@@ -66,7 +67,7 @@ final class SeriesLatest implements SeriesLatestInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	public function fromSeries(array $series): array {
 		$count = count($series);
 		if ($count === 0) {

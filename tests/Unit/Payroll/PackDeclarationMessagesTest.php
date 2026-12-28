@@ -28,6 +28,7 @@ use OCA\Humaniq\Payroll\Dsl\DslException;
 use OCA\Humaniq\Payroll\JurisdictionPack;
 use OCA\Humaniq\Payroll\PackValidator;
 use OCA\Humaniq\Payroll\TaxTables;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -42,9 +43,8 @@ class PackDeclarationMessagesTest extends TestCase {
 	 * @param string               $message   The exact refusal.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider refusals
 	 */
+	#[DataProvider('refusals')]
 	public function testEachDeclarationRefusal(array $overrides, string $message): void {
 		try {
 			(new PackValidator())->validate($this->pack($overrides), TaxTables::load('nl-2026'));

@@ -5,23 +5,23 @@
  * Changing an answer from the Klaar recap (setup-wizard-six-steps 5.1).
  *
  * openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md
- *   Scenario: The administrator changes the language from the recap
+ *   Scenario: The administrator changes an answer from the recap (Werkwijze)
  *
  * WRITTEN AHEAD OF THE FEATURE. The recap rows and their Wijzigen button come
  * from nextcloud-vue (tasks 1.1 and 1.3) and the six-step setup block from
- * tasks 2.1 to 2.5. Until those land this spec fails at the Taal step or at
+ * tasks 2.1 to 2.5. Until those land this spec fails at the Werkwijze step or at
  * the Wijzigen button. It is written from the scenario so the scenario has its
  * test the day the steps ship. Not run when written.
  *
  * WHY A CLICK-THROUGH AND NOT THE API. SetupControllerTest already proves that
- * a stored `default_language` reads back. What only a browser shows is that the
+ * a stored `working_mode` reads back. What only a browser shows is that the
  * recap row names the answer, that Wijzigen opens the step it belongs to, and
  * that the row follows a changed answer when the administrator comes back.
  *
  * HOW THE WIZARD OPENS. CnAppRoot opens the optional wizard only while an
  * optional step is outstanding and this manifest version was not dismissed in
- * this browser. The test clears `default_language` through the provisioning
- * API, which leaves the Taal step outstanding, and starts from an empty storage
+ * this browser. The test clears `working_mode` through the provisioning
+ * API, which leaves the Werkwijze step outstanding, and starts from an empty storage
  * state, so no dismissal is remembered. The value it found is put back
  * afterwards, and the wizard is closed with Annuleren, so
  * `setup_completed_version` is never stored by this test.
@@ -35,7 +35,7 @@ import { expect, request, test } from '@playwright/test'
 import { ADMIN_CREDENTIALS, resolveBaseURL } from '../base-url.ts'
 
 const NC_URL = resolveBaseURL()
-const CONFIG_URL = `${NC_URL}/ocs/v2.php/apps/provisioning_api/api/v1/config/apps/humaniq/default_language`
+const CONFIG_URL = `${NC_URL}/ocs/v2.php/apps/provisioning_api/api/v1/config/apps/humaniq/working_mode`
 const OCS = { 'OCS-APIRequest': 'true' }
 
 /** The most steps the wizard has; a walk that needs more has lost its way. */
@@ -61,7 +61,7 @@ function wizard(page: Page) {
  * wizard (storing setup_completed_version).
  *
  * @param page The page.
- * @param stepId The step's manifest id (language, done, ...).
+ * @param stepId The step's manifest id (working-mode, done, ...).
  * @return Resolves once the step shows.
  */
 async function nextUntil(page: Page, stepId: string): Promise<void> {
@@ -81,13 +81,13 @@ async function nextUntil(page: Page, stepId: string): Promise<void> {
 }
 
 /**
- * Pick a language on the Taal step.
+ * Pick a way of working on the Werkwijze step.
  *
  * @param page The page.
  * @param label The option's label.
  * @return Resolves once picked.
  */
-async function pickLanguage(page: Page, label: RegExp): Promise<void> {
+async function pickWorkingMode(page: Page, label: RegExp): Promise<void> {
 	const dialog = wizard(page)
 	const option = dialog.getByRole('radio', { name: label }).or(dialog.getByRole('option', { name: label })).first()
 	if (await option.isVisible()) {
@@ -123,7 +123,7 @@ test.describe('the setup recap', () => {
 			previous = typeof data?.data === 'string' && data.data !== '' ? data.data : null
 		}
 		const cleared = await admin.delete(`${CONFIG_URL}?format=json`, { headers: OCS })
-		expect(cleared.ok(), `clear default_language: ${cleared.status()}`).toBeTruthy()
+		expect(cleared.ok(), `clear working_mode: ${cleared.status()}`).toBeTruthy()
 	})
 
 	test.afterAll(async () => {
@@ -135,8 +135,8 @@ test.describe('the setup recap', () => {
 		await admin.dispose()
 	})
 
-	// @e2e first-time-setup::the-administrator-changes-the-language-from-the-recap
-	test('Wijzigen on the Taal row reopens the step and the row follows the new answer @spec REQ-FTS-011', async ({ browser }) => {
+	// @e2e first-time-setup::the-administrator-changes-the-working-mode-from-the-recap
+	test('Wijzigen on the Werkwijze row reopens the step and the row follows the new answer @spec REQ-FTS-011', async ({ browser }) => {
 		const context = await browser.newContext({ storageState: { cookies: [], origins: [] }, baseURL: NC_URL, httpCredentials: { ...ADMIN_CREDENTIALS, send: 'always' } })
 		const page = await context.newPage()
 		await page.goto('/index.php/login', { waitUntil: 'domcontentloaded' })
@@ -148,18 +148,18 @@ test.describe('the setup recap', () => {
 		])
 
 		await page.goto('/index.php/apps/humaniq/', { waitUntil: 'domcontentloaded' })
-		await expect(wizard(page), 'the outstanding Taal step opens the wizard').toBeVisible({ timeout: 30_000 })
+		await expect(wizard(page), 'the outstanding Werkwijze step opens the wizard').toBeVisible({ timeout: 30_000 })
 
-		await nextUntil(page, 'language')
-		await pickLanguage(page, /nederlands|dutch/i)
+		await nextUntil(page, 'working-mode')
+		await pickWorkingMode(page, /organisatie met personeel|organisation with staff/i)
 		await nextUntil(page, 'done')
-		await expect(recapRow(page, /taal|language/i), 'the Taal row names the answer').toContainText(/nederlands|dutch/i)
+		await expect(recapRow(page, /werkwijze|way of working/i), 'the Werkwijze row names the answer').toContainText(/organisatie met personeel|organisation with staff/i)
 
-		await recapRow(page, /taal|language/i).getByRole('button', { name: /wijzigen|change/i }).click()
-		await expect(wizard(page).locator('[aria-current="step"][data-step-id="language"]'), 'Wijzigen opens the Taal step').toBeVisible()
-		await pickLanguage(page, /english|engels/i)
+		await recapRow(page, /werkwijze|way of working/i).getByRole('button', { name: /wijzigen|change/i }).click()
+		await expect(wizard(page).locator('[aria-current="step"][data-step-id="working-mode"]'), 'Wijzigen opens the Werkwijze step').toBeVisible()
+		await pickWorkingMode(page, /eenmanszaak|sole proprietorship/i)
 		await nextUntil(page, 'done')
-		await expect(recapRow(page, /taal|language/i), 'the Taal row reads the new answer').toContainText(/english|engels/i)
+		await expect(recapRow(page, /werkwijze|way of working/i), 'the Werkwijze row reads the new answer').toContainText(/eenmanszaak|sole proprietorship/i)
 
 		// Annuleren: close without storing setup_completed_version.
 		await wizard(page).getByTestId('cn-wizard-cancel').click()

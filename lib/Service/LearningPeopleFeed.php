@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\LearningPeopleFeedInterface;
+use Override;
 
 /**
  * Composes the people feed for learning platforms.
@@ -61,7 +62,7 @@ class LearningPeopleFeed implements LearningPeopleFeedInterface {
 	 *
 	 * @spec openspec/specs/training-and-lms-sync/spec.md#REQ-TRN-002
 	 */
-	#[\Override]
+	#[Override]
 	public function people(string $today, ?string $modifiedSince=null): array {
 		$indexes = $this->indexes(today: $today);
 		$since = $this->timestamp($modifiedSince);

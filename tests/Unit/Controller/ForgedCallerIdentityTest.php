@@ -48,6 +48,7 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -172,9 +173,8 @@ class ForgedCallerIdentityTest extends TestCase {
 	 * @param array<int, string> $args Its arguments.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider guardedActions
 	 */
+	#[DataProvider('guardedActions')]
 	public function testForgedRequestIdentityIsRefusedBeforeAnyRead(string $kind, string $action, array $args): void {
 		$controller = $this->build($kind, $this->context('clerk', $this->untouchable()), true);
 		$response = $controller->$action(...$args);
@@ -189,9 +189,8 @@ class ForgedCallerIdentityTest extends TestCase {
 	 * @param array<int, string> $args Its arguments.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider guardedActions
 	 */
+	#[DataProvider('guardedActions')]
 	public function testSessionRoleHolderPassesTheGuard(string $kind, string $action, array $args): void {
 		$c = $this->createMock(ContainerInterface::class);
 		$c->method('get')->willThrowException(new \RuntimeException('reached the read'));
@@ -310,9 +309,8 @@ class ForgedCallerIdentityTest extends TestCase {
 	 * @param bool $allowed Whether the role is admitted.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider singleRole
 	 */
+	#[DataProvider('singleRole')]
 	public function testSingleRoleHolder(string $uid, string $kind, string $action, array $args, bool $allowed): void {
 		$c = $this->createMock(ContainerInterface::class);
 		$c->method('get')->willThrowException(new \RuntimeException('reached the read'));
