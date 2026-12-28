@@ -32,18 +32,15 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Service;
 
-use OCA\Humaniq\AppInfo\Application;
 use OCA\Humaniq\Kernel\Contracts\RuleAuditServiceInterface;
 use OCA\Humaniq\Payroll\OpeningBalanceIndex;
 use OCA\Humaniq\Standards\CaoRegistry;
 use OCA\Humaniq\Standards\RuleCatalogue;
 use OCA\Humaniq\Standards\RuleEngine;
-use OCA\Humaniq\Support\RegisterSlugLookup;
 use OCP\IAppConfig;
 use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
 use OCA\Humaniq\Support\KeepsReadableRows;
 use OCA\Humaniq\Support\ResolvesObjectServiceByClass;
 
@@ -1097,8 +1094,8 @@ class RuleAuditService implements RuleAuditServiceInterface {
 			'payslipsById' => self::rowsById($this->loadAll('Payslip')),
 			'employeesById' => self::retroEmployeesById($this->loadAll('Employee')),
 			'contractsByEmployeeId' => self::retroContractsByEmployeeId($this->loadAll('EmploymentContract')),
-			'aofTariff' => $this->configuredAofTariff(),
-			'whkPercentageOverride' => $this->configuredWhkPercentage(),
+			'aofTariff' => $this->configuration()->aofTariff(),
+			'whkPercentageOverride' => $this->configuration()->whkPercentage(),
 		];
 
 	}//end buildRetroContext()
@@ -1174,28 +1171,6 @@ class RuleAuditService implements RuleAuditServiceInterface {
 		return $contractsByEmployeeId;
 
 	}//end retroContractsByEmployeeId()
-
-	/**
-	 * The configured Aof tariff: `hoog` when set so, else `laag`.
-	 *
-	 * @return string
-	 */
-	private function configuredAofTariff(): string {
-		$aofValue = strtolower(trim($this->appConfig->getValueString(Application::APP_ID, 'payroll_aof_tariff', 'laag')));
-		return ($aofValue === 'hoog' ? 'hoog' : 'laag');
-
-	}//end configuredAofTariff()
-
-	/**
-	 * The configured whk percentage override, or null when it is unset, not a number or negative.
-	 *
-	 * @return float|null
-	 */
-	private function configuredWhkPercentage(): ?float {
-		$whkRaw = trim($this->appConfig->getValueString(Application::APP_ID, 'payroll_whk_percentage', ''));
-		return ($whkRaw !== '' && is_numeric($whkRaw) === true && ((float)$whkRaw) >= 0.0) ? (float)$whkRaw : null;
-
-	}//end configuredWhkPercentage()
 
 	/**
 	 * Build the per-employee date-indexed clock index consumed by
@@ -1456,7 +1431,7 @@ class RuleAuditService implements RuleAuditServiceInterface {
 		// is not a schema this instance happens to lack; it is the whole audit
 		// being unreadable, and an empty list here would be summed into a
 		// report saying every rule passes.
-		$register = $this->requiredRegister();
+		$register = $this->configuration()->requiredRegister();
 
 		try {
 			// Read past the per-field strip (compliance-roles-and-field-access
@@ -1477,48 +1452,11 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	}//end loadAll()
 
 	/**
-	 * The register slug, or a refusal that stops the whole audit.
+	 * The configuration the audit reads: its register and the premium settings.
 	 *
-	 * @return string
-	 *
-	 * @throws RuntimeException When this instance has no humaniq register.
+	 * @return RuleAuditConfiguration
 	 */
-	private function requiredRegister(): string {
-		$register = $this->registerSlug();
-		if ($register === null) {
-			$message = 'Het humaniq-register is niet gevonden op deze instance, dus er kan niets worden '
-				. 'geauditeerd. Voer de humaniq-reparatiestap uit of stel het register in bij de '
-				. 'humaniq-instellingen.';
-			$this->logger->error('RuleAuditService: ' . $message);
-			throw new RuntimeException($message);
-		}
-
-		return $register;
-	}//end requiredRegister()
-
-	/**
-	 * The slug this instance's humaniq register answers to, or null when absent.
-	 *
-	 * This used to end `return $register === '' ? 'hrmq' : $register;` under a
-	 * note saying the `hrmq` fallback was frozen across the rename — while the
-	 * `getValueString()` default beside it already said `humaniq`. So the frozen
-	 * branch was reachable only for a config value stored as the empty string,
-	 * and every ordinary instance took the canonical default instead. On an
-	 * instance that has not yet run `MigrateRegisterSlug` the register is still
-	 * `hrmq`, and OpenRegister does not raise for a register that is not there:
-	 * the read matches nothing and returns zero rows. See
-	 * ConductionNL/openregister#3579.
-	 *
-	 * The caller here is `loadAll()`, which feeds an audit REPORT. Zeros in a
-	 * compliance report are the worst possible way to say "the register was not
-	 * reachable", so `loadAll()` raises instead of degrading: an audit that
-	 * could not read anything must not be published as an audit that found
-	 * nothing.
-	 *
-	 * @return string|null The slug, or null when this instance carries no
-	 *                     humaniq register under any of its known slugs.
-	 */
-	private function registerSlug(): ?string {
-		return (new RegisterSlugLookup($this->container, $this->appConfig))->slugOrNull();
-	}//end registerSlug()
+	private function configuration(): RuleAuditConfiguration {
+		return new RuleAuditConfiguration($this->container, $this->appConfig, $this->logger);
+	}//end configuration()
 }//end class
