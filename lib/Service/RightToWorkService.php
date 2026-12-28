@@ -94,7 +94,11 @@ class RightToWorkService implements RightToWorkServiceInterface {
 				return $this->answer(facts: $facts, result: self::RESULT_FAIL, code: 'controlecijfer-onjuist', reason: $zone['error']);
 			}
 
-			$facts = array_merge($facts, array_intersect_key($zone, array_flip(['documentType', 'nationality', 'documentExpiry'])));
+			foreach (['documentType', 'nationality', 'documentExpiry'] as $key) {
+				if (array_key_exists($key, $zone) === true) {
+					$facts[$key] = (string)$zone[$key];
+				}
+			}
 		}
 
 		$facts['nationality'] = $this->canonicalNationality(code: $facts['nationality']);
