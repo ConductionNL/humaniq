@@ -73,15 +73,45 @@ final class SettingsControllerFactory {
 	 * @spec openspec/changes/feature-toggle-surface/specs/feature-toggle-surface/spec.md
 	 */
 	public function build(ContainerInterface $c, string $appId): object {
+		$this->assertAvailable();
+
+		$controller = $this->controllerClass;
+
+		return new $controller(
+			appName: $appId,
+			request: $c->get('OCP\\IRequest'),
+			settingsService: $this->plane($c, $appId)
+		);
+	}//end build()
+
+	/**
+	 * Refuse when one of OpenRegister's settings classes is missing.
+	 *
+	 * @return void
+	 *
+	 * @throws RuntimeException When OpenRegister does not provide the settings plane.
+	 */
+	private function assertAvailable(): void {
 		foreach ([$this->controllerClass, $this->settingsClass, $this->servicesClass] as $class) {
 			if (class_exists($class) === false) {
 				throw new RuntimeException('The settings API needs OpenRegister\'s settings plane (' . $class . ' is missing).');
 			}
 		}
+	}//end assertAvailable()
 
+	/**
+	 * Build the settings plane for one app.
+	 *
+	 * @param ContainerInterface $c     The app's container.
+	 * @param string             $appId The app id.
+	 *
+	 * @return object The settings plane.
+	 */
+	private function plane(ContainerInterface $c, string $appId): object {
 		$services = $this->servicesClass;
 		$settings = $this->settingsClass;
-		$plane    = new $settings(
+
+		return new $settings(
 			appId: $appId,
 			services: new $services(
 				appConfig: $c->get('OCP\\IAppConfig'),
@@ -92,13 +122,5 @@ final class SettingsControllerFactory {
 			groupManager: $c->get('OCP\\IGroupManager'),
 			userSession: $c->get('OCP\\IUserSession')
 		);
-
-		$controller = $this->controllerClass;
-
-		return new $controller(
-			appName: $appId,
-			request: $c->get('OCP\\IRequest'),
-			settingsService: $plane
-		);
-	}//end build()
+	}//end plane()
 }//end class

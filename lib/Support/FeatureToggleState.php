@@ -94,14 +94,7 @@ class FeatureToggleState {
 		}
 
 		try {
-			$declarations = $this->declarations();
-			if ($declarations === []) {
-				return null;
-			}
-
-			$toggles = $this->container->get($this->contract);
-
-			return $toggles->merged(Application::APP_ID, $declarations);
+			return $this->merged();
 		} catch (\Throwable $e) {
 			$this->logger->debug(
 				'humaniq: feature toggles not read; the page uses the declared defaults.',
@@ -111,4 +104,18 @@ class FeatureToggleState {
 			return null;
 		}
 	}//end current()
+
+	/**
+	 * Ask OpenRegister for the merged map; null when nothing is declared.
+	 *
+	 * @return array<string, bool>|null
+	 */
+	private function merged(): ?array {
+		$declarations = $this->declarations();
+		if ($declarations === []) {
+			return null;
+		}
+
+		return $this->container->get($this->contract)->merged(Application::APP_ID, $declarations);
+	}//end merged()
 }//end class

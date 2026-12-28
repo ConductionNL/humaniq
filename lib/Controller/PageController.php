@@ -134,47 +134,60 @@ class PageController extends Controller {
 	public function index(): TemplateResponse {
 		$user = $this->userSession->getUser();
 		if ($user !== null) {
-			// Resolved here, not in the constructor, and allowed to fail:
-			// AdministrationService reaches OpenRegister, and this is the route
-			// that has to render on an instance that does not have it (ADR-083
-			// rule 3). Without the try, an admin whose OpenRegister is missing
-			// or broken gets a 500 on the app's front page instead of the shell
-			// that would have explained it.
-			//
-			// Degrading here is safe because these two values are a SCOPING
-			// CONVENIENCE. `activeAdministrationId` is consumed by
-			// `@workspace.activeAdministrationId?` — the `?` makes it optional,
-			// and an unset pointer drops the filter clause and shows all
-			// accessible rows, which is exactly the single-administratie case
-			// (REQ-MULTI-004).
-			try {
-				$administrationService = $this->container->get(AdministrationService::class);
-
-				$administrationId = $administrationService->getActiveAdministrationId($user->getUID());
-				if ($administrationId !== null) {
-					$this->initialState->provideInitialState('activeAdministrationId', $administrationId);
-				}
-
-				$this->initialState->provideInitialState(
-					'activeAdministrationMode',
-					$administrationService->getActiveAdministrationMode($user->getUID())
-				);
-			} catch (\Throwable $e) {
-				// Deliberately swallowed, and deliberately NOT a fail-open in the
-				// gate-8 sense: nothing here is an authorization decision. The
-				// page renders unscoped, which is the same state a fresh install
-				// is in before an administratie has been chosen.
-				$this->logger->debug(
-					'humaniq: active-administratie state not stamped; rendering the shell unscoped.',
-					['exceptionClass' => $e::class]
-				);
-			}
+			$this->provideAdministrationState($user->getUID());
 		}
 
 		$this->provideFeatureToggles();
 
 		return new TemplateResponse(Application::APP_ID, 'index');
 	}//end index()
+
+	/**
+	 * Stamp the active administration as initial state; the shell renders unscoped on failure.
+	 *
+	 * @param string $uid The signed-in user's id.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/multi-administratie/spec.md#REQ-MULTI-004
+	 */
+	private function provideAdministrationState(string $uid): void {
+		// Resolved here, not in the constructor, and allowed to fail:
+		// AdministrationService reaches OpenRegister, and this is the route
+		// that has to render on an instance that does not have it (ADR-083
+		// rule 3). Without the try, an admin whose OpenRegister is missing
+		// or broken gets a 500 on the app's front page instead of the shell
+		// that would have explained it.
+		//
+		// Degrading here is safe because these two values are a SCOPING
+		// CONVENIENCE. `activeAdministrationId` is consumed by
+		// `@workspace.activeAdministrationId?` — the `?` makes it optional,
+		// and an unset pointer drops the filter clause and shows all
+		// accessible rows, which is exactly the single-administratie case
+		// (REQ-MULTI-004).
+		try {
+			$administrationService = $this->container->get(AdministrationService::class);
+
+			$administrationId = $administrationService->getActiveAdministrationId($uid);
+			if ($administrationId !== null) {
+				$this->initialState->provideInitialState('activeAdministrationId', $administrationId);
+			}
+
+			$this->initialState->provideInitialState(
+				'activeAdministrationMode',
+				$administrationService->getActiveAdministrationMode($uid)
+			);
+		} catch (\Throwable $e) {
+			// Deliberately swallowed, and deliberately NOT a fail-open in the
+			// gate-8 sense: nothing here is an authorization decision. The
+			// page renders unscoped, which is the same state a fresh install
+			// is in before an administratie has been chosen.
+			$this->logger->debug(
+				'humaniq: active-administratie state not stamped; rendering the shell unscoped.',
+				['exceptionClass' => $e::class]
+			);
+		}
+	}//end provideAdministrationState()
 
 	/**
 	 * Hand the effective feature toggles to the frontend as initial state `features`.
