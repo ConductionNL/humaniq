@@ -18,6 +18,7 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use OCA\Humaniq\Service\HandoffLock;
 use OCA\Humaniq\Tests\Unit\Service\Support\InMemoryLocks;
 use OCP\Lock\ILockingProvider;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Container\NotFoundExceptionInterface;
@@ -25,9 +26,8 @@ use RuntimeException;
 
 /**
  * HandoffLock.
- *
- * @covers \OCA\Humaniq\Service\HandoffLock
  */
+#[CoversClass(\OCA\Humaniq\Service\HandoffLock::class)]
 class HandoffLockTest extends TestCase {
 
 	/**

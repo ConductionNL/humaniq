@@ -25,6 +25,8 @@ use OCA\Humaniq\Service\PayrollGLPostService;
 use OCA\Humaniq\Service\SettingsService;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Services\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -34,20 +36,19 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Golden test for {@see PayrollGLPostService::postRun()}.
- *
- * @covers \OCA\Humaniq\Service\PayrollGLPostService
- * @uses   \OCA\Humaniq\Support\ConvertsRowsToArrays
- * @uses   \OCA\Humaniq\Service\PayrollJournalTotals
- * @uses   \OCA\Humaniq\Service\PendingClaims
- * @uses   \OCA\Humaniq\Service\HandoffLock
- * @uses   \OCA\Humaniq\Service\WagePeriod
- * @uses   \OCA\Humaniq\Support\ResolvesObjectService
- * @uses   \OCA\Humaniq\Support\NormalisesRows
- * @uses   \OCA\Humaniq\Support\ChecksShillinqAvailability
- * @uses \OCA\Humaniq\Service\PayrollBookkeepingSettings
- * @uses   \OCA\Humaniq\Service\JournalAdoption
- * @uses   \OCA\Humaniq\Service\PayrollGLPostRecords
  */
+#[CoversClass(\OCA\Humaniq\Service\PayrollGLPostService::class)]
+#[UsesClass(\OCA\Humaniq\Support\ConvertsRowsToArrays::class)]
+#[UsesClass(\OCA\Humaniq\Service\PayrollJournalTotals::class)]
+#[UsesClass(\OCA\Humaniq\Service\PendingClaims::class)]
+#[UsesClass(\OCA\Humaniq\Service\HandoffLock::class)]
+#[UsesClass(\OCA\Humaniq\Service\WagePeriod::class)]
+#[UsesClass(\OCA\Humaniq\Support\ResolvesObjectService::class)]
+#[UsesClass(\OCA\Humaniq\Support\NormalisesRows::class)]
+#[UsesClass(\OCA\Humaniq\Support\ChecksShillinqAvailability::class)]
+#[UsesClass(\OCA\Humaniq\Service\PayrollBookkeepingSettings::class)]
+#[UsesClass(\OCA\Humaniq\Service\JournalAdoption::class)]
+#[UsesClass(\OCA\Humaniq\Service\PayrollGLPostRecords::class)]
 class PayrollGLPostRunGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/gl-post-run.json';

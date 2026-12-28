@@ -25,13 +25,13 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use InvalidArgumentException;
 use OCA\Humaniq\Service\ExpenseCategoryPolicy;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Which expense categories are on.
- *
- * @covers \OCA\Humaniq\Service\ExpenseCategoryPolicy
  */
+#[CoversClass(\OCA\Humaniq\Service\ExpenseCategoryPolicy::class)]
 class ExpenseCategoryPolicyTest extends TestCase {
 
 	/**

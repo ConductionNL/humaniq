@@ -25,14 +25,15 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use OCA\Humaniq\Service\EmployerPremiumSettings;
 use OCA\Humaniq\Tests\Unit\Support\AppConfigValues;
 use OCP\AppFramework\Services\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * What the employer's Aof tariff and Whk percentage read from app config.
- *
- * @covers \OCA\Humaniq\Service\EmployerPremiumSettings
- * @uses   \OCA\Humaniq\Tests\Unit\Support\AppConfigValues
  */
+#[CoversClass(\OCA\Humaniq\Service\EmployerPremiumSettings::class)]
+#[UsesClass(\OCA\Humaniq\Tests\Unit\Support\AppConfigValues::class)]
 class EmployerPremiumSettingsTest extends TestCase {
 
 	/**

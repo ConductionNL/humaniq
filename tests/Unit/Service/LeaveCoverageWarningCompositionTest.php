@@ -34,17 +34,18 @@ use OCA\Humaniq\Service\LeaveCoverageService;
 use OCA\Humaniq\Service\LeaveCoverageWarning;
 use OCA\Humaniq\Service\OrgResolutionService;
 use OCA\Humaniq\Service\RecordStoreInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for composing one request's coverage warning.
- *
- * @covers \OCA\Humaniq\Service\LeaveCoverageWarning
- * @uses \OCA\Humaniq\Service\LeaveCoverageService
- * @uses \OCA\Humaniq\Service\DepartmentLeaveScheduleService
- * @uses \OCA\Humaniq\Service\OrgResolutionService
- * @uses \OCA\Humaniq\Service\DateValues
  */
+#[CoversClass(\OCA\Humaniq\Service\LeaveCoverageWarning::class)]
+#[UsesClass(\OCA\Humaniq\Service\LeaveCoverageService::class)]
+#[UsesClass(\OCA\Humaniq\Service\DepartmentLeaveScheduleService::class)]
+#[UsesClass(\OCA\Humaniq\Service\OrgResolutionService::class)]
+#[UsesClass(\OCA\Humaniq\Service\DateValues::class)]
 class LeaveCoverageWarningCompositionTest extends TestCase {
 
 	private const TODAY = '2026-07-20';

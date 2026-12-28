@@ -36,22 +36,24 @@ use DateTimeImmutable;
 use OCA\Humaniq\Service\AbsencePeriod;
 use OCA\Humaniq\Service\AbsenceRateService;
 use OCA\Humaniq\Service\WorkingTimeSources;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Golden cases for the FTE-weighted absence rate.
  *
- * @covers \OCA\Humaniq\Service\AbsenceRateService
- * @uses   \OCA\Humaniq\Service\AbsencePeriod
- * @uses   \OCA\Humaniq\Service\WorkingTimeSources
- * @uses   \OCA\Humaniq\Service\AbsenceProgression
- * @uses   \OCA\Humaniq\Service\WorkingHoursService
- * @uses   \OCA\Humaniq\Service\PatternDayEquivalents
- * @uses \OCA\Humaniq\Service\EmployeeWorkingTime
- * @uses \OCA\Humaniq\Service\WorkingDay
  *
  * @spec openspec/specs/absence-rate/spec.md#REQ-ABSRATE-001
  */
+#[CoversClass(\OCA\Humaniq\Service\AbsenceRateService::class)]
+#[UsesClass(\OCA\Humaniq\Service\AbsencePeriod::class)]
+#[UsesClass(\OCA\Humaniq\Service\WorkingTimeSources::class)]
+#[UsesClass(\OCA\Humaniq\Service\AbsenceProgression::class)]
+#[UsesClass(\OCA\Humaniq\Service\WorkingHoursService::class)]
+#[UsesClass(\OCA\Humaniq\Service\PatternDayEquivalents::class)]
+#[UsesClass(\OCA\Humaniq\Service\EmployeeWorkingTime::class)]
+#[UsesClass(\OCA\Humaniq\Service\WorkingDay::class)]
 class AbsenceRateGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/absence-rate.json';

@@ -27,14 +27,15 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use OCA\Humaniq\Service\HandoffEmployeeView;
 use OCA\Humaniq\Service\HandoffPeriodItems;
 use OCA\Humaniq\Service\RecordStoreInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Contract and leave mutations carry their own source and date.
- *
- * @covers \OCA\Humaniq\Service\HandoffEmployeeView
- * @uses   \OCA\Humaniq\Service\HandoffPeriodItems
  */
+#[CoversClass(\OCA\Humaniq\Service\HandoffEmployeeView::class)]
+#[UsesClass(\OCA\Humaniq\Service\HandoffPeriodItems::class)]
 class HandoffEmployeeViewTest extends TestCase {
 
 	/**

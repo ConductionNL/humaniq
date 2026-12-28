@@ -37,6 +37,8 @@ use OCA\Humaniq\Service\LeaveBalanceProjectionService;
 use OCA\Humaniq\Service\LeaveTypeResolver;
 use OCA\Humaniq\Service\SettingsService;
 use OCA\Humaniq\Service\WorkingCalendarReader;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -47,21 +49,21 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 /**
  * Golden cases for the leave balance projection.
  *
- * @covers \OCA\Humaniq\Service\LeaveBalanceProjectionService
- * @uses   \OCA\Humaniq\Service\LeaveAllocationCalculator
- * @uses   \OCA\Humaniq\Service\LeaveHoursCalculator
- * @uses   \OCA\Humaniq\Service\LeaveDayCosts
- * @uses   \OCA\Humaniq\Service\LeaveTypeResolver
- * @uses   \OCA\Humaniq\Service\WorkingHoursService
- * @uses   \OCA\Humaniq\Service\LeaveProjectionInputs
- * @uses   \OCA\Humaniq\Service\LeaveBalanceScope
- * @uses   \OCA\Humaniq\Support\ConvertsRowsToArrays
- * @uses \OCA\Humaniq\Service\EmployeeWorkingTime
- * @uses \OCA\Humaniq\Service\WorkingDay
- * @uses \OCA\Humaniq\Service\WorkingTimeSources
  *
  * @spec openspec/specs/leave-expiry-and-carry-over/spec.md#Requirement:-Leave-taken-SHALL-draw-from-the-hours-that-lapse-first-(REQ-LEX-001)
  */
+#[CoversClass(\OCA\Humaniq\Service\LeaveBalanceProjectionService::class)]
+#[UsesClass(\OCA\Humaniq\Service\LeaveAllocationCalculator::class)]
+#[UsesClass(\OCA\Humaniq\Service\LeaveHoursCalculator::class)]
+#[UsesClass(\OCA\Humaniq\Service\LeaveDayCosts::class)]
+#[UsesClass(\OCA\Humaniq\Service\LeaveTypeResolver::class)]
+#[UsesClass(\OCA\Humaniq\Service\WorkingHoursService::class)]
+#[UsesClass(\OCA\Humaniq\Service\LeaveProjectionInputs::class)]
+#[UsesClass(\OCA\Humaniq\Service\LeaveBalanceScope::class)]
+#[UsesClass(\OCA\Humaniq\Support\ConvertsRowsToArrays::class)]
+#[UsesClass(\OCA\Humaniq\Service\EmployeeWorkingTime::class)]
+#[UsesClass(\OCA\Humaniq\Service\WorkingDay::class)]
+#[UsesClass(\OCA\Humaniq\Service\WorkingTimeSources::class)]
 class LeaveBalanceProjectionGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/leave-balance-projection.json';

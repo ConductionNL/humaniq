@@ -24,16 +24,16 @@ use OCA\Humaniq\Service\OpenRegisterAvailability;
 use OCA\Humaniq\Service\SettingsService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
 
 /**
  * OpenRegister is available exactly when the openregister app is installed.
- *
- * @covers \OCA\Humaniq\Service\OpenRegisterAvailability
- * @covers \OCA\Humaniq\Service\SettingsService
  */
+#[CoversClass(\OCA\Humaniq\Service\OpenRegisterAvailability::class)]
+#[CoversClass(\OCA\Humaniq\Service\SettingsService::class)]
 class OpenRegisterAvailabilityTest extends TestCase {
 
 	/**

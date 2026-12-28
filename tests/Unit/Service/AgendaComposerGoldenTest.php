@@ -33,19 +33,21 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\AgendaComposer;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Golden cases for the agenda.
  *
- * @covers \OCA\Humaniq\Service\AgendaComposer
- * @uses   \OCA\Humaniq\Service\AgendaBookingEntries
- * @uses   \OCA\Humaniq\Service\AgendaSecondmentEntries
- * @uses   \OCA\Humaniq\Service\AgendaSubject
- * @uses   \OCA\Humaniq\Service\AgendaWindow
  *
  * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-001
  */
+#[CoversClass(\OCA\Humaniq\Service\AgendaComposer::class)]
+#[UsesClass(\OCA\Humaniq\Service\AgendaBookingEntries::class)]
+#[UsesClass(\OCA\Humaniq\Service\AgendaSecondmentEntries::class)]
+#[UsesClass(\OCA\Humaniq\Service\AgendaSubject::class)]
+#[UsesClass(\OCA\Humaniq\Service\AgendaWindow::class)]
 class AgendaComposerGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/agenda-composer.json';

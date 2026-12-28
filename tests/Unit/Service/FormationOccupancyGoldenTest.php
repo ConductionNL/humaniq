@@ -36,20 +36,22 @@ use OCA\Humaniq\Service\AbsencePeriod;
 use OCA\Humaniq\Service\AbsenceProgression;
 use OCA\Humaniq\Service\FormationAbsenceSources;
 use OCA\Humaniq\Service\FormationOccupancyService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Golden cases for formation occupancy.
  *
- * @covers \OCA\Humaniq\Service\FormationOccupancyService
- * @uses   \OCA\Humaniq\Service\FormationAbsence
- * @uses   \OCA\Humaniq\Service\FormationAbsenceSources
- * @uses   \OCA\Humaniq\Service\FormationWindow
- * @uses   \OCA\Humaniq\Service\AbsencePeriod
- * @uses   \OCA\Humaniq\Service\AbsenceProgression
  *
  * @spec openspec/specs/formation-positions/spec.md#REQ-FRM-002
  */
+#[CoversClass(\OCA\Humaniq\Service\FormationOccupancyService::class)]
+#[UsesClass(\OCA\Humaniq\Service\FormationAbsence::class)]
+#[UsesClass(\OCA\Humaniq\Service\FormationAbsenceSources::class)]
+#[UsesClass(\OCA\Humaniq\Service\FormationWindow::class)]
+#[UsesClass(\OCA\Humaniq\Service\AbsencePeriod::class)]
+#[UsesClass(\OCA\Humaniq\Service\AbsenceProgression::class)]
 class FormationOccupancyGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/formation-occupancy.json';
