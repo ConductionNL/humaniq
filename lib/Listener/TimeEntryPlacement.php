@@ -56,22 +56,20 @@ final class TimeEntryPlacement {
 	 * the write merely carries over from the stored entry is not a choice: the
 	 * stored parent is kept only while it fits the write's employee and month.
 	 *
-	 * @param string $named          The parent the write names, trimmed, or ''.
-	 * @param string $storedParentId The stored parent, or ''.
-	 * @param string $employeeId     The employee the write resolves to.
-	 * @param string $period         The month the write books into, `YYYY-MM`.
+	 * @param TimeEntrySlot $slot  The write's employee, month and stored parent.
+	 * @param string        $named The parent the write names, trimmed, or ''.
 	 *
 	 * @return string The parent to book into, or ''.
 	 *
 	 * @spec openspec/changes/time-entry-follows-employee-and-month/specs/time-entry-capture/spec.md#Requirement:-A-time-entry-SHALL-follow-its-employee-and-month-to-the-right-timesheet-(REQ-TEC-020)
 	 */
-	public function parentFor(string $named, string $storedParentId, string $employeeId, string $period): string {
-		if ($named !== '' && $named !== $storedParentId) {
+	public function parentFor(TimeEntrySlot $slot, string $named): string {
+		if ($named !== '' && $named !== $slot->storedParentId) {
 			return $named;
 		}
 
-		if ($storedParentId !== '' && $this->fits(parent: $this->store->findObjectData($storedParentId, 'Timesheet'), employeeId: $employeeId, period: $period) === true) {
-			return $storedParentId;
+		if ($slot->storedParentId !== '' && $this->fits(parent: $this->store->findObjectData($slot->storedParentId, 'Timesheet'), slot: $slot) === true) {
+			return $slot->storedParentId;
 		}
 
 		return '';
@@ -108,15 +106,14 @@ final class TimeEntryPlacement {
 	 * A parent that cannot be read, or that does not record an employee or a
 	 * period, is kept: a dangling reference is a data problem, not a move.
 	 *
-	 * @param array<string, mixed>|null $parent     The stored parent's data, or null.
-	 * @param string                    $employeeId The employee the write resolves to.
-	 * @param string                    $period     The month the write books into, `YYYY-MM`.
+	 * @param array<string, mixed>|null $parent The stored parent's data, or null.
+	 * @param TimeEntrySlot             $slot   The write's employee and month.
 	 *
 	 * @return bool True when the entry may stay in its stored parent.
 	 *
 	 * @spec openspec/changes/time-entry-follows-employee-and-month/specs/time-entry-capture/spec.md#Requirement:-A-time-entry-SHALL-follow-its-employee-and-month-to-the-right-timesheet-(REQ-TEC-020)
 	 */
-	public function fits(?array $parent, string $employeeId, string $period): bool {
+	public function fits(?array $parent, TimeEntrySlot $slot): bool {
 		if ($parent === null) {
 			return true;
 		}
@@ -124,7 +121,7 @@ final class TimeEntryPlacement {
 		$parentEmployee = trim((string)($parent['employeeId'] ?? ''));
 		$parentPeriod = trim((string)($parent['period'] ?? ''));
 
-		return ($parentEmployee === '' || $parentEmployee === $employeeId) && ($parentPeriod === '' || $parentPeriod === $period);
+		return ($parentEmployee === '' || $parentEmployee === $slot->employeeId) && ($parentPeriod === '' || $parentPeriod === $slot->period);
 	}//end fits()
 
 }//end class

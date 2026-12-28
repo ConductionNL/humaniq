@@ -24,6 +24,7 @@ namespace OCA\Humaniq\Tests\Unit\Listener;
 
 use DateTimeZone;
 use OCA\Humaniq\Listener\TimeEntryPlacement;
+use OCA\Humaniq\Listener\TimeEntrySlot;
 use OCA\Humaniq\Listener\TimeEntryWrite;
 use OCA\Humaniq\Service\RecordStoreInterface;
 use PHPUnit\Framework\TestCase;
@@ -56,12 +57,12 @@ class TimeEntryPlacementTest extends TestCase {
 	public function testTheParentForAWrite(): void {
 		$placement = $this->placement(timesheets: ['ts-a' => ['employeeId' => 'employee-a', 'period' => '2026-05']]);
 
-		$this->assertSame('ts-b', $placement->parentFor(named: 'ts-b', storedParentId: 'ts-a', employeeId: 'employee-a', period: '2026-05'));
-		$this->assertSame('ts-a', $placement->parentFor(named: 'ts-a', storedParentId: 'ts-a', employeeId: 'employee-a', period: '2026-05'));
-		$this->assertSame('ts-a', $placement->parentFor(named: '', storedParentId: 'ts-a', employeeId: 'employee-a', period: '2026-05'));
-		$this->assertSame('', $placement->parentFor(named: 'ts-a', storedParentId: 'ts-a', employeeId: 'employee-b', period: '2026-05'));
-		$this->assertSame('', $placement->parentFor(named: '', storedParentId: 'ts-a', employeeId: 'employee-a', period: '2026-06'));
-		$this->assertSame('', $placement->parentFor(named: '', storedParentId: '', employeeId: 'employee-a', period: '2026-05'));
+		$this->assertSame('ts-b', $placement->parentFor(slot: new TimeEntrySlot(employeeId: 'employee-a', period: '2026-05', storedParentId: 'ts-a'), named: 'ts-b'));
+		$this->assertSame('ts-a', $placement->parentFor(slot: new TimeEntrySlot(employeeId: 'employee-a', period: '2026-05', storedParentId: 'ts-a'), named: 'ts-a'));
+		$this->assertSame('ts-a', $placement->parentFor(slot: new TimeEntrySlot(employeeId: 'employee-a', period: '2026-05', storedParentId: 'ts-a'), named: ''));
+		$this->assertSame('', $placement->parentFor(slot: new TimeEntrySlot(employeeId: 'employee-b', period: '2026-05', storedParentId: 'ts-a'), named: 'ts-a'));
+		$this->assertSame('', $placement->parentFor(slot: new TimeEntrySlot(employeeId: 'employee-a', period: '2026-06', storedParentId: 'ts-a'), named: ''));
+		$this->assertSame('', $placement->parentFor(slot: new TimeEntrySlot(employeeId: 'employee-a', period: '2026-05', storedParentId: ''), named: ''));
 	}//end testTheParentForAWrite()
 
 	/**
@@ -104,11 +105,11 @@ class TimeEntryPlacementTest extends TestCase {
 		$placement = $this->placement(timesheets: []);
 		$parent = ['employeeId' => 'employee-a', 'period' => '2026-05'];
 
-		$this->assertTrue($placement->fits(parent: $parent, employeeId: 'employee-a', period: '2026-05'));
-		$this->assertFalse($placement->fits(parent: $parent, employeeId: 'employee-b', period: '2026-05'));
-		$this->assertFalse($placement->fits(parent: $parent, employeeId: 'employee-a', period: '2026-06'));
-		$this->assertTrue($placement->fits(parent: null, employeeId: 'employee-b', period: '2026-06'));
-		$this->assertTrue($placement->fits(parent: ['status' => 'draft'], employeeId: 'employee-b', period: '2026-06'));
+		$this->assertTrue($placement->fits(parent: $parent, slot: new TimeEntrySlot(employeeId: 'employee-a', period: '2026-05')));
+		$this->assertFalse($placement->fits(parent: $parent, slot: new TimeEntrySlot(employeeId: 'employee-b', period: '2026-05')));
+		$this->assertFalse($placement->fits(parent: $parent, slot: new TimeEntrySlot(employeeId: 'employee-a', period: '2026-06')));
+		$this->assertTrue($placement->fits(parent: null, slot: new TimeEntrySlot(employeeId: 'employee-b', period: '2026-06')));
+		$this->assertTrue($placement->fits(parent: ['status' => 'draft'], slot: new TimeEntrySlot(employeeId: 'employee-b', period: '2026-06')));
 	}//end testAParentFitsItsEmployeeAndMonth()
 
 }//end class
