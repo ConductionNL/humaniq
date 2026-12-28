@@ -36,6 +36,8 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Standards\Checks;
 
+use Override;
+
 /**
  * NL Employee Document rules, as decision tables.
  *
@@ -55,7 +57,7 @@ final class NlEmployeeDocumentChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	#[\Override]
+	#[Override]
 	public static function checks(): array {
 		return [];
 
@@ -70,7 +72,7 @@ final class NlEmployeeDocumentChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	#[\Override]
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 
@@ -87,7 +89,7 @@ final class NlEmployeeDocumentChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	#[\Override]
+	#[Override]
 	public static function tables(): array {
 		return [
 			'Employee' => [

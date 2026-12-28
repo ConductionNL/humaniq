@@ -36,7 +36,7 @@ class FlowItemsTest extends TestCase {
 	 * @return void
 	 */
 	public function testEveryItemIsStamped(): void {
-		$items = FlowItems::stampEach(
+		$items = (new FlowItems())->stampEach(
 			[['json' => ['a' => 1, 'status' => 'old'], 'binary' => 'x'], (object)['json' => ['b' => 2]], ['other' => true]],
 			['status' => 'done', 'count' => 3]
 		);
@@ -57,7 +57,7 @@ class FlowItemsTest extends TestCase {
 	 * @return void
 	 */
 	public function testNoItemsYieldsOneStampedItem(): void {
-		self::assertSame([['json' => ['status' => 'done']]], FlowItems::stampEach([], ['status' => 'done']));
+		self::assertSame([['json' => ['status' => 'done']]], (new FlowItems())->stampEach([], ['status' => 'done']));
 	}//end testNoItemsYieldsOneStampedItem()
 
 	/**
@@ -66,7 +66,7 @@ class FlowItemsTest extends TestCase {
 	 * @return void
 	 */
 	public function testIdsTravelWithTheirCount(): void {
-		self::assertSame(['ids' => ['a', 'b'], 'count' => 2], FlowItems::idsAndCount(['a', 'b']));
-		self::assertSame(['ids' => [], 'count' => 0], FlowItems::idsAndCount([]));
+		self::assertSame(['ids' => ['a', 'b'], 'count' => 2], (new FlowItems())->idsAndCount(['a', 'b']));
+		self::assertSame(['ids' => [], 'count' => 0], (new FlowItems())->idsAndCount([]));
 	}//end testIdsTravelWithTheirCount()
 }//end class

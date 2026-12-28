@@ -39,6 +39,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\PersonnelBudgetServiceInterface;
+use Override;
 
 /**
  * Computes a personnel budget and compares scenarios.
@@ -80,7 +81,7 @@ class PersonnelBudgetService implements PersonnelBudgetServiceInterface {
 	 *
 	 * @spec openspec/specs/personnel-budget/spec.md#REQ-PBS-001
 	 */
-	#[\Override]
+	#[Override]
 	public function budget(array $scenario, array $rows, int $year): array {
 		$raise = (1.0 + ((float)($scenario['caoRaisePercentage'] ?? 0) / 100.0));
 		$charges = $this->totals->chargesBasis(scenario: $scenario, runs: (array)($rows['runs'] ?? []));
@@ -164,7 +165,7 @@ class PersonnelBudgetService implements PersonnelBudgetServiceInterface {
 	 *
 	 * @spec openspec/specs/personnel-budget/spec.md#REQ-PBS-002
 	 */
-	#[\Override]
+	#[Override]
 	public function compare(array $a, array $b, array $rows, int $year): array {
 		$budgets = [
 			'baseline' => $this->budget(scenario: array_merge($a, ['id' => '']), rows: $rows, year: $year)['byUnit'],

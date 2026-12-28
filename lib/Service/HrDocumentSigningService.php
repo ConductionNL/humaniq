@@ -111,7 +111,7 @@ class HrDocumentSigningService implements HrDocumentSigningServiceInterface {
 	 * @spec openspec/specs/hr-document-signing/spec.md#REQ-HDS-001
 	 * @spec openspec/specs/hr-document-signing/spec.md#REQ-HDS-002
 	 */
-	#[\Override]
+	#[Override]
 	public function requestSignature(array $document, string $actingUserId): array {
 		$refusal = $this->stateRefusal(document: $document);
 		if ($refusal !== null) {
