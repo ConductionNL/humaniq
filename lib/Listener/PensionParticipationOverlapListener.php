@@ -33,6 +33,7 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -80,7 +81,7 @@ class PensionParticipationOverlapListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/payroll-pension-premium/spec.md#REQ-PPP-002
 	 */
-	#[\Override]
+	#[Override]
 	public function handle(Event $event): void {
 		$entity = $this->entityOf($event);
 		if ($entity === null || strtolower($this->gateway->resolveSchemaSlug((string)$entity->getSchema())) !== self::SLUG) {

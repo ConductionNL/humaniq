@@ -50,6 +50,7 @@ use DateTimeImmutable;
 use OCA\Humaniq\Payroll\Loonaangifte\MessageDrift;
 use OCA\Humaniq\Standards\RuleCatalogue;
 use OCA\Humaniq\Support\ChecksFilingDeadlines;
+use Override;
 
 /**
  * Dutch loonaangifte filing + payroll-record-retention executable checks.
@@ -72,7 +73,7 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	 *
 	 * @return array<string, array<string, callable>>
 	 */
-	#[\Override]
+	#[Override]
 	public static function checks(): array {
 		return [
 			'LoonaangifteFiling' => [
@@ -109,7 +110,7 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	#[\Override]
+	#[Override]
 	public static function tables(): array {
 		return [
 			'LoonaangifteFiling' => [
@@ -257,7 +258,7 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
-	#[\Override]
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()
@@ -267,7 +268,7 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	 *
 	 * @return array<string, array<int, array<string, mixed>>>
 	 */
-	#[\Override]
+	#[Override]
 	public static function seedObjects(): array {
 		return [
 			'LoonaangifteFiling' => [

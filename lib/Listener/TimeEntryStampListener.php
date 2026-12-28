@@ -64,6 +64,7 @@ use OCA\Humaniq\Service\TimeActivityCatalog;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use OCP\IUserSession;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -132,7 +133,7 @@ class TimeEntryStampListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/time-entry-capture/spec.md#Requirement:-Entries-of-a-submitted-or-approved-timesheet-are-immutable-(REQ-TEC-005)
 	 */
-	#[\Override]
+	#[Override]
 	public function handle(Event $event): void {
 		if ($this->marker->isInternal() === true) {
 			// humaniq's own internal write (migration synthesis) — the internal

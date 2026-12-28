@@ -63,6 +63,7 @@ namespace OCA\Humaniq\Standards\Checks;
 
 use OCA\Humaniq\Standards\CaoComponents;
 use OCA\Humaniq\Standards\CaoRegistry;
+use Override;
 
 /**
  * Below-CAO-minimum (pay scale + leave) executable checks, plus the CAO
@@ -89,7 +90,7 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	#[\Override]
+	#[Override]
 	public static function checks(): array {
 		return [];
 
@@ -111,7 +112,7 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-004
 	 * @spec openspec/specs/payroll-cao-components/spec.md#REQ-CCP-002
 	 */
-	#[\Override]
+	#[Override]
 	public static function tables(): array {
 		return [
 			'EmploymentContract' => [
@@ -241,7 +242,7 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
-	#[\Override]
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()
@@ -258,7 +259,7 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 	 *
 	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-006
 	 */
-	#[\Override]
+	#[Override]
 	public static function seedObjects(): array {
 		$rows = [];
 		foreach (CaoRegistry::availableCaos() as $caoId => $summary) {
@@ -293,7 +294,7 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 	 *
 	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-006
 	 */
-	#[\Override]
+	#[Override]
 	public static function upsertKeys(): array {
 		return ['Cao' => 'caoId'];
 	}//end upsertKeys()

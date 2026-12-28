@@ -49,6 +49,7 @@ use OCA\Humaniq\Kernel\Contracts\TimeEstimateServiceInterface;
 use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -98,7 +99,7 @@ class TimeEstimateListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/hours-leaf/spec.md#REQ-HL-EST-004
 	 */
-	#[\Override]
+	#[Override]
 	public function handle(Event $event): void {
 		$incoming = $this->incoming($event);
 		if ($incoming === null) {

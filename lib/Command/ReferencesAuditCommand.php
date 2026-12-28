@@ -25,6 +25,7 @@ namespace OCA\Humaniq\Command;
 
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectPatch;
+use Override;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -119,7 +120,7 @@ class ReferencesAuditCommand extends Command {
 	 *
 	 * @return void
 	 */
-	#[\Override]
+	#[Override]
 	protected function configure(): void {
 		$this->setName('humaniq:references:audit')
 			->setDescription(
@@ -143,7 +144,7 @@ class ReferencesAuditCommand extends Command {
 	 *
 	 * @spec openspec/specs/multi-administratie/spec.md
 	 */
-	#[\Override]
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$write = (bool)$input->getOption('write');
 

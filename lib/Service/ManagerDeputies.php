@@ -154,7 +154,7 @@ class ManagerDeputies implements ManagerDeputiesInterface {
 	 *
 	 * @spec openspec/specs/approvals-inbox/spec.md#REQ-API-002
 	 */
-	#[\Override]
+	#[Override]
 	public function approversOf(array $request, string $today): array {
 		$approvers = [];
 		foreach ($this->managersOf(request: $request, today: $today) as $manager) {
@@ -178,7 +178,7 @@ class ManagerDeputies implements ManagerDeputiesInterface {
 	 *
 	 * @spec openspec/specs/approvals-inbox/spec.md#REQ-API-002
 	 */
-	#[\Override]
+	#[Override]
 	public function refusal(array $record): ?string {
 		$manager = trim((string)($record['managerUserId'] ?? ''));
 		$deputy = trim((string)($record['deputyUserId'] ?? ''));

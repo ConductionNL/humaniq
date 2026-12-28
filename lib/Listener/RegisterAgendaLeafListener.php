@@ -50,6 +50,7 @@ namespace OCA\Humaniq\Listener;
 
 use OCA\OpenRegister\Service\Integration\LeafDescriptor;
 use OCA\OpenRegister\Service\Integration\LeafRendering;
+use Override;
 
 /**
  * Contributes the `humaniq-agenda` leaf descriptor to OpenRegister.
@@ -125,7 +126,7 @@ class RegisterAgendaLeafListener extends RenderLeafListener {
 	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-006
 	 */
-	#[\Override]
+	#[Override]
 	protected function describe(array $arguments, array $rendering): LeafDescriptor {
 		// Vue 3 leaf under a possibly-Vue-2.7 host: the JS half renders
 		// through a mount/unmount DOM hand-off, so the server descriptor

@@ -35,6 +35,7 @@ use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -73,7 +74,7 @@ class PayrollOpeningBalanceUniqueGuard implements IEventListener {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) PreSaveEvents::entityOf and ::refuse are the shared reader and refusal every pre-save guard uses.
 	 */
-	#[\Override]
+	#[Override]
 	public function handle(Event $event): void {
 		$entity = PreSaveEvents::entityOf($event);
 		if ($entity === null || $this->isBalance(entity: $entity) === false) {

@@ -32,6 +32,7 @@ namespace OCA\Humaniq\Service;
 use DateTimeImmutable;
 use OCA\Humaniq\Kernel\Contracts\ExitInterviewServiceInterface;
 use OCP\IL10N;
+use Override;
 
 /**
  * Exit interview fill-in, case stamp, reason counts and anonymisation.
@@ -74,7 +75,7 @@ class ExitInterviewService implements ExitInterviewServiceInterface {
 	 *
 	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-001
 	 */
-	#[\Override]
+	#[Override]
 	public function fillIn(array $interview): array {
 		$employeeId = $this->employeeOf($interview);
 		if ($employeeId === '') {
@@ -119,7 +120,7 @@ class ExitInterviewService implements ExitInterviewServiceInterface {
 	 *
 	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-001
 	 */
-	#[\Override]
+	#[Override]
 	public function stampCase(array $interview): bool {
 		$caseId = trim((string)($interview['offboardingId'] ?? ''));
 		$heldOn = trim((string)($interview['heldOn'] ?? ''));
@@ -146,7 +147,7 @@ class ExitInterviewService implements ExitInterviewServiceInterface {
 	 *
 	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-001
 	 */
-	#[\Override]
+	#[Override]
 	public function reasonCounts(string $today, int $months=12): array {
 		$from = (new DateTimeImmutable($today))->modify('-' . max(1, $months) . ' months')->format('Y-m-d');
 		$counts = $this->countReasons(from: $from, until: $today);
@@ -195,7 +196,7 @@ class ExitInterviewService implements ExitInterviewServiceInterface {
 	 *
 	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-002
 	 */
-	#[\Override]
+	#[Override]
 	public function anonymiseDue(string $today, string $now, int $afterDays=90): array {
 		$before = (new DateTimeImmutable($today))->modify('-' . max(1, $afterDays) . ' days')->format('Y-m-d');
 		$done = [];

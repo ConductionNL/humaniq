@@ -48,6 +48,7 @@ use OCA\Humaniq\Support\ConvertsRowsToArrays;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\App\IAppManager;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use OCA\Humaniq\Support\ResolvesObjectService;
@@ -133,7 +134,7 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 	 *
 	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-006
 	 */
-	#[\Override]
+	#[Override]
 	public function postApprovedRuns(?string $period = null): array {
 		$results = [];
 		foreach ($this->records()->approvedRuns((string)$period) as $run) {
@@ -159,7 +160,7 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-005
 	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-007
 	 */
-	#[\Override]
+	#[Override]
 	public function postRun(array $run): array {
 		$runId = (string)($run['id'] ?? $run['@self']['id'] ?? '');
 		if ($this->isPostable($run) === false) {

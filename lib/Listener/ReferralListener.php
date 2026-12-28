@@ -37,6 +37,7 @@ use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use OCP\IUserSession;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -87,7 +88,7 @@ class ReferralListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/candidate-assessment/spec.md#REQ-CAS-003
 	 */
-	#[\Override]
+	#[Override]
 	public function handle(Event $event): void {
 		if ($this->marker->isInternal() === true) {
 			return;

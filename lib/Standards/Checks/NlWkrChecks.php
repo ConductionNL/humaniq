@@ -51,6 +51,7 @@ namespace OCA\Humaniq\Standards\Checks;
 
 use OCA\Humaniq\Payroll\TaxTables;
 use OCA\Humaniq\Support\RoundsToCents;
+use Override;
 
 /**
  * Administration-level WKR eindheffing-exposure executable check.
@@ -74,7 +75,7 @@ final class NlWkrChecks implements CheckProvider, SeedsObjects {
 	 *
 	 * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-004
 	 */
-	#[\Override]
+	#[Override]
 	public static function checks(): array {
 		return [
 			'WkrAssessment' => [
@@ -89,7 +90,7 @@ final class NlWkrChecks implements CheckProvider, SeedsObjects {
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
-	#[\Override]
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()
@@ -102,7 +103,7 @@ final class NlWkrChecks implements CheckProvider, SeedsObjects {
 	 * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-001
 	 * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-003
 	 */
-	#[\Override]
+	#[Override]
 	public static function seedObjects(): array {
 		return [
 			'WkrDeclaration' => [self::exampleDeclaration()],
