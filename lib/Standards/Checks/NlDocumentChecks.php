@@ -61,6 +61,8 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Standards\Checks;
 
+use Override;
+
 /**
  * Written-permanent-contract document-evidence executable check.
  *
@@ -79,6 +81,7 @@ final class NlDocumentChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[Override]
 	public static function checks(): array {
 		return [];
 
@@ -95,6 +98,7 @@ final class NlDocumentChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[Override]
 	public static function tables(): array {
 		return [
 			'EmploymentContract' => [
@@ -154,6 +158,7 @@ final class NlDocumentChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

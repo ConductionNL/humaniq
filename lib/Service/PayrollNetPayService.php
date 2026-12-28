@@ -55,12 +55,14 @@ use OCA\Humaniq\Support\ConvertsRowsToArrays;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\App\IAppManager;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use OCA\Humaniq\Support\ResolvesObjectService;
 use OCA\Humaniq\Support\NormalisesRows;
 use OCA\Humaniq\Service\Connection\ConnectionReporter;
 use OCA\Humaniq\Support\ChecksShillinqAvailability;
+use RuntimeException;
 
 /**
  * Collects payslip net-pay lines and hands them off to shillinq as a draft
@@ -146,6 +148,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 	 *
 	 * @spec openspec/changes/payroll-sepa-netpay-shillinq/specs/payroll-sepa-netpay-shillinq/spec.md#REQ-PNP-007
 	 */
+	#[Override]
 	public function processPayableRuns(?string $period = null): array {
 		$results = [];
 		foreach ($this->payableRuns($period) as $run) {
@@ -170,6 +173,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 	 * @spec openspec/changes/payroll-sepa-netpay-shillinq/specs/payroll-sepa-netpay-shillinq/spec.md#REQ-PNP-005
 	 * @spec openspec/changes/payroll-sepa-netpay-shillinq/specs/payroll-sepa-netpay-shillinq/spec.md#REQ-PNP-006
 	 */
+	#[Override]
 	public function processRun(array $run): array {
 		$runId = $this->idOf($run);
 		$period = trim((string)($run['period'] ?? ''));
@@ -700,7 +704,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 		if ($adopted !== null) {
 			$mismatch = self::adoptionMismatch(adopted: $adopted, totalAmount: (float)$collected['totalAmount'], runNumber: $runNumber);
 			if ($mismatch !== null) {
-				throw new \RuntimeException($mismatch);
+				throw new RuntimeException($mismatch);
 			}
 
 			return $this->idOf($adopted);

@@ -37,6 +37,8 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Standards\Checks;
 
+use Override;
+
 /**
  * German + French + US payroll, social-security, filing and reporting checks.
  *
@@ -52,6 +54,7 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md
 	 */
+	#[Override]
 	public static function checks(): array {
 		return [
 			'Payslip' => self::payslipChecks(),
@@ -813,6 +816,7 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md
 	 */
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()
@@ -828,6 +832,7 @@ final class EuUsPayrollChecks implements CheckProvider, SeedsObjects {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md
 	 */
+	#[Override]
 	public static function seedObjects(): array {
 		return array_merge(
 			self::peopleSeeds(),

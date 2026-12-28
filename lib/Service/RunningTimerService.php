@@ -38,6 +38,7 @@ namespace OCA\Humaniq\Service;
 use OCA\Humaniq\Kernel\Contracts\RunningTimerServiceInterface;
 use OCA\Humaniq\Listener\HoursWriteRefusedException;
 use OCA\Humaniq\Support\ConvertsRowsToArrays;
+use Override;
 use Throwable;
 
 /**
@@ -99,6 +100,7 @@ class RunningTimerService implements RunningTimerServiceInterface {
 	 *
 	 * @spec openspec/specs/hours-leaf/spec.md#requirement-a-running-timer-survives-leaving-the-page
 	 */
+	#[Override]
 	public function running(string $uid): ?array {
 		$uid = trim($uid);
 		if ($uid === '') {
@@ -169,6 +171,7 @@ class RunningTimerService implements RunningTimerServiceInterface {
 	 *
 	 * @spec openspec/specs/hours-leaf/spec.md#requirement-a-user-has-at-most-one-running-timer
 	 */
+	#[Override]
 	public function start(string $uid, string $domainObjectType, string $domainObjectRef): array {
 		$uid = trim($uid);
 		$domainObjectType = trim($domainObjectType);
@@ -242,6 +245,7 @@ class RunningTimerService implements RunningTimerServiceInterface {
 	 *
 	 * @spec openspec/specs/hours-leaf/spec.md#requirement-a-running-timer-survives-leaving-the-page
 	 */
+	#[Override]
 	public function stop(string $uid): array {
 		$running = $this->running(trim($uid));
 		if ($running === null) {

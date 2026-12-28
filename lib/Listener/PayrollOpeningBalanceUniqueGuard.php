@@ -35,6 +35,7 @@ use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -45,6 +46,8 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/specs/payroll-period-edge-cases/spec.md#REQ-PPE-003
  */
 class PayrollOpeningBalanceUniqueGuard implements IEventListener {
+
+	use PreSaveEvents;
 
 	public const SCHEMA_SLUG = 'payrollopeningbalance';
 
@@ -71,10 +74,10 @@ class PayrollOpeningBalanceUniqueGuard implements IEventListener {
 	 *
 	 * @spec openspec/specs/payroll-period-edge-cases/spec.md#REQ-PPE-003
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) PreSaveEvents::entityOf and ::refuse are the shared reader and refusal every pre-save guard uses.
 	 */
+	#[Override]
 	public function handle(Event $event): void {
-		$entity = PreSaveEvents::entityOf($event);
+		$entity = $this->entityOf($event);
 		if ($entity === null || $this->isBalance(entity: $entity) === false) {
 			return;
 		}
@@ -85,12 +88,12 @@ class PayrollOpeningBalanceUniqueGuard implements IEventListener {
 			$duplicate = $this->duplicateOf(payload: $payload, uuid: $this->ownId(event: $event, entity: $entity));
 		} catch (\Throwable $e) {
 			$this->logger->warning('humaniq: PayrollOpeningBalanceUniqueGuard could not check an opening balance', ['exception' => $e->getMessage()]);
-			PreSaveEvents::refuse($event, 'Het beginsaldo kon niet worden gecontroleerd; probeer het later opnieuw.');
+			$this->refuse($event, 'Het beginsaldo kon niet worden gecontroleerd; probeer het later opnieuw.');
 			return;
 		}
 
 		if ($duplicate === true) {
-			PreSaveEvents::refuse($event, sprintf('Deze medewerker heeft al een beginsaldo voor administratie %s in %d.', (string)$payload['administrationId'], (int)$payload['year']));
+			$this->refuse($event, sprintf('Deze medewerker heeft al een beginsaldo voor administratie %s in %d.', (string)$payload['administrationId'], (int)$payload['year']));
 		}
 	}//end handle()
 

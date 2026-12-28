@@ -39,6 +39,7 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -49,6 +50,8 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/specs/training-and-lms-sync/spec.md#REQ-TRN-001
  */
 class TrainingRecordListener implements IEventListener {
+
+	use PreSaveEvents;
 
 	/**
 	 * Lower-cased slug of the training schema.
@@ -81,8 +84,9 @@ class TrainingRecordListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/training-and-lms-sync/spec.md#REQ-TRN-001
 	 */
+	#[Override]
 	public function handle(Event $event): void {
-		$entity = PreSaveEvents::entityOf($event);
+		$entity = $this->entityOf($event);
 		if ($entity === null || strtolower($this->gateway->resolveSchemaSlug((string)$entity->getSchema())) !== self::TRAINING_SLUG) {
 			return;
 		}

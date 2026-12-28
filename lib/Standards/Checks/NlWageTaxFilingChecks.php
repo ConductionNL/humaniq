@@ -50,6 +50,7 @@ use DateTimeImmutable;
 use OCA\Humaniq\Payroll\Loonaangifte\MessageDrift;
 use OCA\Humaniq\Standards\RuleCatalogue;
 use OCA\Humaniq\Support\ChecksFilingDeadlines;
+use Override;
 
 /**
  * Dutch loonaangifte filing + payroll-record-retention executable checks.
@@ -72,6 +73,7 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	 *
 	 * @return array<string, array<string, callable>>
 	 */
+	#[Override]
 	public static function checks(): array {
 		return [
 			'LoonaangifteFiling' => [
@@ -108,6 +110,7 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[Override]
 	public static function tables(): array {
 		return [
 			'LoonaangifteFiling' => [
@@ -255,6 +258,7 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()
@@ -264,6 +268,7 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	 *
 	 * @return array<string, array<int, array<string, mixed>>>
 	 */
+	#[Override]
 	public static function seedObjects(): array {
 		return [
 			'LoonaangifteFiling' => [
@@ -394,12 +399,12 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	 * @return string|null
 	 */
 	private static function maandCode(string $period, array $parameters): ?string {
-		if (preg_match('/^\d{4}-(\d{2})$/', $period, $periodMatch) !== 1) {
+		if (preg_match('/^\d{4}-(\d{2})$/', $period, $match) !== 1) {
 			return null;
 		}
 
 		$maandCodes = (is_array($parameters['maandCodes'] ?? null) === true) ? $parameters['maandCodes'] : [];
-		return isset($maandCodes[$periodMatch[1]]) === true ? (string)$maandCodes[$periodMatch[1]] : null;
+		return isset($maandCodes[$match[1]]) === true ? (string)$maandCodes[$match[1]] : null;
 
 	}//end maandCode()
 
@@ -412,12 +417,12 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	 * @return string|null
 	 */
 	private static function vierwekenCode(string $period, array $parameters): ?string {
-		if (preg_match('/^\d{4}-P(\d{2})$/', $period, $periodMatch) !== 1) {
+		if (preg_match('/^\d{4}-P(\d{2})$/', $period, $match) !== 1) {
 			return null;
 		}
 
 		$codes = (is_array($parameters['vierwekenCodes'] ?? null) === true) ? $parameters['vierwekenCodes'] : [];
-		$index = ((int)$periodMatch[1] - 1);
+		$index = ((int)$match[1] - 1);
 		return isset($codes[$index]) === true ? (string)$codes[$index] : null;
 
 	}//end vierwekenCode()
@@ -436,12 +441,12 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 		$tijdvak = (string)($object['tijdvak'] ?? '');
 		$period = (string)($object['period'] ?? '');
 
-		if ($tijdvak === 'maand' && preg_match('/^(\d{4})-(\d{2})$/', $period, $periodMatch) === 1) {
-			return (string)($object['deadline'] ?? '') === self::expectedDeadline((int)$periodMatch[1], (int)$periodMatch[2]);
+		if ($tijdvak === 'maand' && preg_match('/^(\d{4})-(\d{2})$/', $period, $match) === 1) {
+			return (string)($object['deadline'] ?? '') === self::expectedDeadline((int)$match[1], (int)$match[2]);
 		}
 
-		if ($tijdvak === 'jaar' && preg_match('/^(\d{4})/', $period, $periodMatch) === 1) {
-			return (string)($object['deadline'] ?? '') === self::expectedDeadline((int)$periodMatch[1], 12);
+		if ($tijdvak === 'jaar' && preg_match('/^(\d{4})/', $period, $match) === 1) {
+			return (string)($object['deadline'] ?? '') === self::expectedDeadline((int)$match[1], 12);
 		}
 
 		// Any other tijdvak/period shape has no derivable deadline to check.

@@ -150,7 +150,7 @@ class ReservationPayoutApprovalService {
 	 * Add each payslip's IKB accrual to its employee's budget of the year,
 	 * once per run (D8).
 	 *
-	 * @param array{runId: string, payslips: list<array<string, mixed>>, budgets: IkbBudgets} $run The run, its payslips
+	 * @param array{runId: string, payouts: list<array<string, mixed>>, payslips: list<array<string, mixed>>, budgets: IkbBudgets} $run The run, its payslips
 	 *                                                                                             and the budgets.
 	 *
 	 * @return int The payslips accrued.

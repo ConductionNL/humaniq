@@ -40,6 +40,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Command;
 
 use OCA\Humaniq\Kernel\Contracts\OfferEsignServiceInterface;
+use Override;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -74,6 +75,7 @@ class OfferRequestSignatureCommand extends Command {
 	 *
 	 * @return void
 	 */
+	#[Override]
 	protected function configure(): void {
 		$this->setName('humaniq:offer:request-signature')
 			->setDescription(
@@ -94,6 +96,7 @@ class OfferRequestSignatureCommand extends Command {
 	 *
 	 * @spec openspec/specs/offer-esign/spec.md#REQ-OFFR-007
 	 */
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$applicationOption = $input->getOption('application');
 		$applicationId = (is_string($applicationOption) === true) ? trim($applicationOption) : '';

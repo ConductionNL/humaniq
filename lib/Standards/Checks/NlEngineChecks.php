@@ -67,6 +67,7 @@ namespace OCA\Humaniq\Standards\Checks;
 
 use OCA\Humaniq\Payroll\PackRepository;
 use OCA\Humaniq\Payroll\TaxTables;
+use Override;
 
 /**
  * Payroll-engine traceability + output-consistency executable checks.
@@ -99,6 +100,7 @@ final class NlEngineChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-007
 	 */
+	#[Override]
 	public static function checks(): array {
 		return [
 			'Payslip' => [
@@ -122,6 +124,7 @@ final class NlEngineChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[Override]
 	public static function tables(): array {
 		return [
 			'PayrollRun' => self::payrollRunTables(),
@@ -214,6 +217,7 @@ final class NlEngineChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-007
 	 */
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

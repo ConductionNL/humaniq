@@ -66,6 +66,7 @@ namespace OCA\Humaniq\Standards\Checks;
 
 use OCA\Humaniq\Payroll\TaxTables;
 use OCA\Humaniq\Support\RoundsToCents;
+use Override;
 
 /**
  * Fleet bijtelling arithmetic-consistency + vehicle-fiscal-completeness
@@ -86,6 +87,7 @@ final class NlFleetChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/specs/fleet-bijtelling/spec.md#REQ-FLEET-004
 	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-001
 	 */
+	#[Override]
 	public static function checks(): array {
 		return [
 			'Payslip' => [
@@ -107,6 +109,7 @@ final class NlFleetChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-001
 	 */
+	#[Override]
 	public static function tables(): array {
 		return [
 			'Asset' => [
@@ -153,6 +156,7 @@ final class NlFleetChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/fleet-bijtelling/spec.md#REQ-FLEET-004
 	 */
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

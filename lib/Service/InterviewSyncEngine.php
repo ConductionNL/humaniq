@@ -302,10 +302,14 @@ class InterviewSyncEngine {
 	private function createEvent(InterviewSyncRun $run, InterviewEventSync $sync): void {
 		try {
 			$calendar = $this->schedulingCalendar(run: $run, recipients: ($sync->prepared->attendees ?? []));
+			$invited = false;
 			if ($calendar !== null && $this->scheduler !== null) {
 				// REQ-INTV-010: the scheduling-aware write invites every attendee.
 				$this->scheduler->send($calendar, $sync->prepared->objectUri, $sync->prepared->ics);
-			} else {
+				$invited = true;
+			}
+
+			if ($invited === false) {
 				$this->createInBackend(target: $run->target, prepared: $sync->prepared);
 			}
 		} catch (Throwable $e) {

@@ -28,6 +28,7 @@ use OCA\Humaniq\Payroll\Dsl\DslException;
 use OCA\Humaniq\Payroll\Dsl\RefResolver;
 use OCA\Humaniq\Payroll\Dsl\StepContext;
 use OCA\Humaniq\Payroll\TaxTables;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -117,9 +118,8 @@ class RefResolverTest extends TestCase {
 	 * @param string $message The expected message.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider malformedRefs
 	 */
+	#[DataProvider('malformedRefs')]
 	public function testAMalformedReferenceIsRejected(string $ref, string $message): void {
 		$ctx = $this->context();
 		$ctx->setBinding('rate', 0.5);
@@ -177,9 +177,8 @@ class RefResolverTest extends TestCase {
 	 * @param string $tijdvak The expected @period.tijdvak.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider grains
 	 */
+	#[DataProvider('grains')]
 	public function testEachGrainResolvesItsPeriodFields(string $period, int $year, string $lastDay, string $tijdvak): void {
 		$refs = new RefResolver();
 		$ctx = new StepContext([], $this->tables(), $period, []);

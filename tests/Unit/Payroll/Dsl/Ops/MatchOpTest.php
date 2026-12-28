@@ -33,6 +33,7 @@ use OCA\Humaniq\Payroll\Dsl\Ops\MatchOp;
 use OCA\Humaniq\Payroll\Dsl\RefResolver;
 use OCA\Humaniq\Payroll\Dsl\StepContext;
 use OCA\Humaniq\Payroll\TaxTables;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -212,10 +213,9 @@ class MatchOpTest extends TestCase {
 	 * @param array<string, mixed> $spec     The malformed spec.
 	 * @param string               $expected The fragment the refusal must carry.
 	 *
-	 * @dataProvider malformedSpecs
-	 *
 	 * @return void
 	 */
+	#[DataProvider('malformedSpecs')]
 	public function testAMalformedMatchIsRefused(array $spec, string $expected): void {
 		try {
 			$this->evaluate($spec);
