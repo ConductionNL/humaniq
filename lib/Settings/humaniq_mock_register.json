@@ -22248,7 +22248,9 @@
         "scheduledStart": "2026-03-01T09:00:00+00:00",
         "scheduledEnd": "2026-03-01T09:00:00+00:00",
         "status": "scheduled",
-        "interviewers": "Voorbeeld Interviewers 1",
+        "interviewers": [
+          "Voorbeeld Interviewers 1"
+        ],
         "mode": "onsite",
         "location": "Voorbeeld Location 1",
         "calendarEventUid": "Voorbeeld Calendareventuid 1"
@@ -22263,7 +22265,9 @@
         "scheduledStart": "2026-03-02T09:00:00+00:00",
         "scheduledEnd": "2026-03-02T09:00:00+00:00",
         "status": "completed",
-        "interviewers": "Voorbeeld Interviewers 2",
+        "interviewers": [
+          "Voorbeeld Interviewers 2"
+        ],
         "mode": "phone",
         "location": "Voorbeeld Location 2",
         "calendarEventUid": "Voorbeeld Calendareventuid 2"
@@ -22278,7 +22282,9 @@
         "scheduledStart": "2026-03-03T09:00:00+00:00",
         "scheduledEnd": "2026-03-03T09:00:00+00:00",
         "status": "cancelled",
-        "interviewers": "Voorbeeld Interviewers 3",
+        "interviewers": [
+          "Voorbeeld Interviewers 3"
+        ],
         "mode": "video",
         "location": "Voorbeeld Location 3",
         "calendarEventUid": "Voorbeeld Calendareventuid 3"
@@ -26457,6 +26463,141 @@
         "lumpSumAmount": 2.0,
         "lumpSumPeriod": "2345-03",
         "administrationId": "Voorbeeld Administrationid 3"
+      },
+      {
+        "@self": {
+          "register": "humaniq",
+          "schema": "DeploymentPlan",
+          "slug": "deploymentplan-deploymentplan-1-1"
+        },
+        "employeeId": "00000000-0000-4000-8000-000000000000",
+        "orgUnitId": "00000000-0000-4000-8000-000000000000",
+        "schoolYear": "0123-0123",
+        "status": "concept",
+        "differenceHours": 1.0,
+        "employeeUserId": "Voorbeeld Employeeuserid 1",
+        "normHours": 0.0,
+        "normSource": "cao",
+        "lines": [
+          {
+            "category": "lesgevend",
+            "subject": "Voorbeeld Subject 1",
+            "educationLevel": "Voorbeeld Educationlevel 1",
+            "hoursPerWeek": 0.0,
+            "weeks": 0.0,
+            "hours": 0.0
+          }
+        ],
+        "plannedHours": 1.0
+      },
+      {
+        "@self": {
+          "register": "humaniq",
+          "schema": "DeploymentPlan",
+          "slug": "deploymentplan-deploymentplan-2-2"
+        },
+        "employeeId": "00000000-0000-4000-8000-000000000001",
+        "orgUnitId": "00000000-0000-4000-8000-000000000001",
+        "schoolYear": "1234-1234",
+        "status": "vastgesteld",
+        "differenceHours": 2.0,
+        "employeeUserId": "Voorbeeld Employeeuserid 2",
+        "normHours": 1.0,
+        "normSource": "handmatig",
+        "lines": [
+          {
+            "category": "lesgebonden",
+            "subject": "Voorbeeld Subject 2",
+            "educationLevel": "Voorbeeld Educationlevel 2",
+            "hoursPerWeek": 1.0,
+            "weeks": 1.0,
+            "hours": 1.0
+          }
+        ],
+        "plannedHours": 2.0
+      },
+      {
+        "@self": {
+          "register": "humaniq",
+          "schema": "DeploymentPlan",
+          "slug": "deploymentplan-deploymentplan-3-3"
+        },
+        "employeeId": "00000000-0000-4000-8000-000000000002",
+        "orgUnitId": "00000000-0000-4000-8000-000000000002",
+        "schoolYear": "2345-2345",
+        "status": "concept",
+        "differenceHours": 3.0,
+        "employeeUserId": "Voorbeeld Employeeuserid 3",
+        "normHours": 2.0,
+        "normSource": "cao",
+        "lines": [
+          {
+            "category": "schooltaak",
+            "subject": "Voorbeeld Subject 3",
+            "educationLevel": "Voorbeeld Educationlevel 3",
+            "hoursPerWeek": 2.0,
+            "weeks": 2.0,
+            "hours": 2.0
+          }
+        ],
+        "plannedHours": 3.0
+      },
+      {
+        "@self": {
+          "register": "humaniq",
+          "schema": "PensionScheme",
+          "slug": "pensionscheme-pensionscheme-1-1"
+        },
+        "administrationId": "Voorbeeld Administrationid 1",
+        "fund": "abp",
+        "schemeCode": "Voorbeeld Schemecode 1",
+        "messageFormat": "upa",
+        "franchise": 0.0,
+        "maxPensionableSalary": 0.0,
+        "validFrom": "2026-03-01",
+        "employerPercentage": 0.0,
+        "employeePercentage": 0.0,
+        "validUntil": "2026-03-01",
+        "source": "Voorbeeld Source 1",
+        "verified": false
+      },
+      {
+        "@self": {
+          "register": "humaniq",
+          "schema": "PensionScheme",
+          "slug": "pensionscheme-pensionscheme-2-2"
+        },
+        "administrationId": "Voorbeeld Administrationid 2",
+        "fund": "spw",
+        "schemeCode": "Voorbeeld Schemecode 2",
+        "messageFormat": "apg",
+        "franchise": 1.0,
+        "maxPensionableSalary": 1.0,
+        "validFrom": "2026-03-02",
+        "employerPercentage": 1.0,
+        "employeePercentage": 1.0,
+        "validUntil": "2026-03-02",
+        "source": "Voorbeeld Source 2",
+        "verified": false
+      },
+      {
+        "@self": {
+          "register": "humaniq",
+          "schema": "PensionScheme",
+          "slug": "pensionscheme-pensionscheme-3-3"
+        },
+        "administrationId": "Voorbeeld Administrationid 3",
+        "fund": "bpf-bouw",
+        "schemeCode": "Voorbeeld Schemecode 3",
+        "messageFormat": "upa",
+        "franchise": 2.0,
+        "maxPensionableSalary": 2.0,
+        "validFrom": "2026-03-03",
+        "employerPercentage": 2.0,
+        "employeePercentage": 2.0,
+        "validUntil": "2026-03-03",
+        "source": "Voorbeeld Source 3",
+        "verified": false
       }
     ]
   }
