@@ -4407,7 +4407,14 @@
         "Your general timer runs since {time}. Choose what it was for when you book it.": "Your general timer runs since {time}. Choose what it was for when you book it.",
         "Your timer could not be read.": "Your timer could not be read.",
         "The timer could not be started.": "The timer could not be started.",
-        "The timer could not be stopped.": "The timer could not be stopped."
+        "The timer could not be stopped.": "The timer could not be stopped.",
+        "Hours without a case, ticket or project": "Hours without a case, ticket or project",
+        "Search a case, ticket or project": "Search a case, ticket or project",
+        "Your hours could not be read.": "Your hours could not be read.",
+        "The search failed. Try again.": "The search failed. Try again.",
+        "The hours could not be linked.": "The hours could not be linked.",
+        "Allow general time": "Allow general time",
+        "Employees may book hours from a stopped general timer without linking a case, ticket or project. Turn it off to make them choose an object first.": "Employees may book hours from a stopped general timer without linking a case, ticket or project. Turn it off to make them choose an object first."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

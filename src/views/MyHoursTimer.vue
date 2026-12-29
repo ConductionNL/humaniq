@@ -37,18 +37,20 @@
 		<p v-if="error" class="my-hours-timer__error" role="alert">
 			{{ error }}
 		</p>
+		<GeneralEntryLinker />
 	</div>
 </template>
 
 <script>
 import { NcButton } from '@nextcloud/vue'
+import GeneralEntryLinker from './GeneralEntryLinker.vue'
 import { fetchRunningTimer, startTimer, stopTimer } from '../integrations/hoursApi.js'
 import { asksToStartTimer, queryWithoutTimer, resolveTimer } from '../utils/generalTimerDeepLink.js'
 
 export default {
 	name: 'MyHoursTimer',
 
-	components: { NcButton },
+	components: { NcButton, GeneralEntryLinker },
 
 	data() {
 		return {
