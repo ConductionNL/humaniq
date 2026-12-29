@@ -215,28 +215,13 @@ class InterviewSyncEngine {
 	 */
 	private function peopleFields(mixed $interviewers, string $principal): array {
 		if ($this->attendees === null) {
-			return ['interviewers' => $this->interviewersText(interviewers: ($interviewers ?? ''))];
+			return ['interviewers' => InterviewAttendees::text(interviewers: ($interviewers ?? ''))];
 		}
 
 		// REQ-INTV-010: the interviewers are attendees, the calendar's owner organises.
 		$people = $this->attendees->forEvent(interviewers: $interviewers, principal: $principal);
 		return ['interviewers' => $people['description'], 'organizer' => $people['organizer'], 'attendees' => $people['attendees']];
 	}//end peopleFields()
-
-	/**
-	 * The interviewers as description text, for an engine that names no attendees.
-	 *
-	 * @param mixed $interviewers The stored value: user ids, or text stored before they were.
-	 *
-	 * @return string
-	 */
-	private function interviewersText(mixed $interviewers): string {
-		if (is_array($interviewers) === true) {
-			return implode(', ', InterviewAttendees::ids(interviewers: $interviewers));
-		}
-
-		return trim((string)$interviewers);
-	}//end interviewersText()
 
 	/**
 	 * Create or update one VEVENT, identified by the prepared UID
