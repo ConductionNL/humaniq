@@ -86,17 +86,49 @@ class DepartmentLeaveScheduleService implements DepartmentLeaveScheduleServiceIn
 		DateTimeImmutable $to,
 		?array $visibleRequestIds = null,
 	): array {
-		$members = array_flip(array_values($memberEmployeeIds));
-		$windowStart = $from->format('Y-m-d');
-		$windowEnd = $to->format('Y-m-d');
+		$entries = $this->scheduledEntries(
+			requests: $requests,
+			members: array_flip(array_values($memberEmployeeIds)),
+			window: [$from->format('Y-m-d'), $to->format('Y-m-d')],
+			visibleRequestIds: $visibleRequestIds
+		);
 
+		return self::inStartOrder(entries: $entries);
+	}//end compose()
+
+	/**
+	 * The entries of the unit's members' requests that stand in the window.
+	 *
+	 * @param array<array<string, mixed>> $requests          LeaveRequest objects.
+	 * @param array<string, int>          $members           The members' employee ids, as keys.
+	 * @param array{0: string, 1: string} $window            The first and last day, Y-m-d.
+	 * @param array<int, string>|null     $visibleRequestIds Ids the reader may see in full, or null for all.
+	 *
+	 * @return array<int, array<string, mixed>> The entries, in request order.
+	 *
+	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S01
+	 */
+	private function scheduledEntries(array $requests, array $members, array $window, ?array $visibleRequestIds): array {
 		$entries = [];
 		foreach ($requests as $request) {
-			if (self::isMemberRequest(request: $request, members: $members) === true && self::isScheduledIn(request: $request, window: [$windowStart, $windowEnd]) === true) {
+			if (self::isMemberRequest(request: $request, members: $members) === true && self::isScheduledIn(request: $request, window: $window) === true) {
 				$entries[] = $this->entry(request: $request, visibleRequestIds: $visibleRequestIds);
 			}
 		}
 
+		return $entries;
+	}//end scheduledEntries()
+
+	/**
+	 * The entries sorted by start date, then employee.
+	 *
+	 * @param array<int, array<string, mixed>> $entries The composed entries.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 *
+	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S01
+	 */
+	private static function inStartOrder(array $entries): array {
 		usort(
 			$entries,
 			static function (array $a, array $b): int {
@@ -105,7 +137,7 @@ class DepartmentLeaveScheduleService implements DepartmentLeaveScheduleServiceIn
 		);
 
 		return $entries;
-	}//end compose()
+	}//end inStartOrder()
 
 	/**
 	 * Whether a request is one of the unit's members'.
