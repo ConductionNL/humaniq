@@ -40,6 +40,7 @@ use OCA\Humaniq\Service\SettingsService;
 use OCA\Humaniq\Service\WkrService;
 use OCP\IGroupManager;
 use OCP\IRequest;
+use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -124,9 +125,24 @@ class PayrollControllerMutationsGoldenTest extends TestCase {
 			$runs,
 			$this->createMock(WkrService::class),
 			$settings,
-			new CallerContext($session, new HumaniqRoles($groups), $container, new NullLogger())
+			new CallerContext($session, new HumaniqRoles($groups), $container, new NullLogger()),
+			$this->urls()
 		);
 	}//end controller()
+
+	/**
+	 * A URL generator that answers the way an instance under /nextcloud without pretty URLs does.
+	 *
+	 * @return IURLGenerator
+	 */
+	private function urls(): IURLGenerator {
+		$urls = $this->createMock(IURLGenerator::class);
+		$urls->method('linkToRoute')->willReturnCallback(
+			static fn (string $route, array $params = []): string => '/nextcloud/index.php/apps/humaniq/'.$params['path'].'#'.$route
+		);
+
+		return $urls;
+	}//end urls()
 
 	/**
 	 * A caller outside payroll is refused before any lookup or diff.
@@ -243,7 +259,7 @@ class PayrollControllerMutationsGoldenTest extends TestCase {
 
 		self::assertSame(200, $response->getStatus());
 		self::assertSame(
-			['reportId' => 'rep-1', 'url' => '/apps/humaniq/payroll-mutations/rep-1', 'report' => ['lines' => 3]],
+			['reportId' => 'rep-1', 'url' => '/nextcloud/index.php/apps/humaniq/payroll-mutations/rep-1#humaniq.page.catchAll', 'report' => ['lines' => 3]],
 			$response->getData()
 		);
 		self::assertSame(['run-7', 'run-6'], $this->finds);
