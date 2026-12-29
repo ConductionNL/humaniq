@@ -564,7 +564,7 @@ class AnalyticsService implements AnalyticsServiceInterface {
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md
 	 */
 	private function loadFiltered(string $schema, string $administrationId): array {
-		return AdministrationRows::scopedTo($this->loadAll($schema), $administrationId);
+		return (new AdministrationRows())->scopedTo($this->loadAll($schema), $administrationId);
 	}//end loadFiltered()
 
 	/**
