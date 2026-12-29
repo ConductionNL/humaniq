@@ -24,15 +24,15 @@ namespace OCA\Humaniq\Tests\Unit\Command;
 
 use OCA\Humaniq\Command\ManagerRestampCommand;
 use OCA\Humaniq\Service\ManagerStampRepair;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 
 /**
  * The command passes the dry-run flag on and prints counts per schema.
- *
- * @covers \OCA\Humaniq\Command\ManagerRestampCommand
  */
+#[CoversClass(\OCA\Humaniq\Command\ManagerRestampCommand::class)]
 class ManagerRestampCommandTest extends TestCase {
 
 	/**

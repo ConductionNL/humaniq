@@ -35,20 +35,21 @@ use OCA\Humaniq\Tests\Unit\Support\FakeObjectStore;
 use OCA\Humaniq\Tests\Unit\Support\FakeSchemaMapper;
 use OCP\App\IAppManager;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Settling the shipped example claim.
- *
- * @covers \OCA\Humaniq\Repair\SettleShippedExampleClaim
- * @uses   \OCA\Humaniq\Service\HoursRegisterGateway
- * @uses   \OCA\Humaniq\Service\InternalWriteMarker
- * @uses   \OCA\Humaniq\Service\PayrollExpenseFoldService
- * @uses   \OCA\Humaniq\Service\AllowanceSplitter
- * @uses   \OCA\Humaniq\Service\OpenRegisterAvailability
  */
+#[CoversClass(\OCA\Humaniq\Repair\SettleShippedExampleClaim::class)]
+#[UsesClass(\OCA\Humaniq\Service\HoursRegisterGateway::class)]
+#[UsesClass(\OCA\Humaniq\Service\InternalWriteMarker::class)]
+#[UsesClass(\OCA\Humaniq\Service\PayrollExpenseFoldService::class)]
+#[UsesClass(\OCA\Humaniq\Service\AllowanceSplitter::class)]
+#[UsesClass(\OCA\Humaniq\Service\OpenRegisterAvailability::class)]
 class SettleShippedExampleClaimTest extends TestCase {
 
 	private const EMPLOYEE = 'b3f1c2d4-0000-4000-8000-00000000d001';

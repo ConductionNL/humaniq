@@ -27,6 +27,8 @@ use OCA\OpenRegister\Event\RegisterLeafProvidersEvent;
 use OCA\OpenRegister\Service\Integration\LeafDescriptor;
 use OCP\EventDispatcher\Event;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -34,11 +36,10 @@ use RuntimeException;
 /**
  * A render-only leaf is registered with the leaf catalogue under its own identity, and a
  * failure in one leaf never takes the catalogue down.
- *
- * @covers \OCA\Humaniq\Listener\RenderLeafListener
- * @uses   \OCA\Humaniq\Listener\RegisterHoursLeafListener
- * @uses   \OCA\Humaniq\Listener\RegisterAgendaLeafListener
  */
+#[CoversClass(\OCA\Humaniq\Listener\RenderLeafListener::class)]
+#[UsesClass(\OCA\Humaniq\Listener\RegisterHoursLeafListener::class)]
+#[UsesClass(\OCA\Humaniq\Listener\RegisterAgendaLeafListener::class)]
 class RenderLeafListenerTest extends TestCase {
 
 	/**

@@ -27,6 +27,7 @@ use OCA\Humaniq\Service\LeaveBuySellSettlementService;
 use OCA\Humaniq\Service\SettingsService;
 use OCP\AppFramework\Http;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -36,9 +37,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 
 /**
  * The settle endpoint refuses what it may not settle and reports the settlement.
- *
- * @covers \OCA\Humaniq\Controller\LeaveController
  */
+#[CoversClass(\OCA\Humaniq\Controller\LeaveController::class)]
 class LeaveControllerTest extends TestCase {
 
 	/** @var LeaveBuySellSettlementService&MockObject */

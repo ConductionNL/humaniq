@@ -36,17 +36,18 @@ use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Claims in a switched-off category are refused.
- *
- * @covers \OCA\Humaniq\Listener\ExpenseCategoryGuardListener
- * @uses   \OCA\Humaniq\Service\ExpenseCategoryPolicy
- * @uses   \OCA\Humaniq\Service\HoursRegisterGateway
- * @uses   \OCA\Humaniq\Service\InternalWriteMarker
- * @uses \OCA\Humaniq\Listener\SchemaWriteFilter
  */
+#[CoversClass(\OCA\Humaniq\Listener\ExpenseCategoryGuardListener::class)]
+#[UsesClass(\OCA\Humaniq\Service\ExpenseCategoryPolicy::class)]
+#[UsesClass(\OCA\Humaniq\Service\HoursRegisterGateway::class)]
+#[UsesClass(\OCA\Humaniq\Service\InternalWriteMarker::class)]
+#[UsesClass(\OCA\Humaniq\Listener\SchemaWriteFilter::class)]
 class ExpenseCategoryGuardListenerTest extends TestCase {
 
 	/**

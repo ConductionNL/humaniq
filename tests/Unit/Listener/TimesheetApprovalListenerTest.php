@@ -27,6 +27,7 @@ use OCA\Humaniq\Service\TimeEntryEventService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -35,9 +36,8 @@ use RuntimeException;
 
 /**
  * Updates reach the approval dispatch with their schema slug, old and new data.
- *
- * @covers \OCA\Humaniq\Listener\TimesheetApprovalListener
  */
+#[CoversClass(\OCA\Humaniq\Listener\TimesheetApprovalListener::class)]
 class TimesheetApprovalListenerTest extends TestCase {
 
 	/** @var TimeEntryEventService&MockObject */

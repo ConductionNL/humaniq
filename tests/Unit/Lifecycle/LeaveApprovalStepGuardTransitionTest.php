@@ -27,17 +27,18 @@ use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Lifecycle\LifecycleGuardContext;
 use OCP\IGroupManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * OpenRegister passes the incoming data, already at the target status, and the stored request.
  * The step must be read from the stored request.
- *
- * @covers \OCA\Humaniq\Lifecycle\LeaveApprovalStepGuard
- * @uses   \OCA\Humaniq\Lifecycle\NoSelfApprovalGuard
- * @uses   \OCA\Humaniq\Service\LeaveTypeResolver
- * @uses \OCA\Humaniq\Service\HumaniqRoles
  */
+#[CoversClass(\OCA\Humaniq\Lifecycle\LeaveApprovalStepGuard::class)]
+#[UsesClass(\OCA\Humaniq\Lifecycle\NoSelfApprovalGuard::class)]
+#[UsesClass(\OCA\Humaniq\Service\LeaveTypeResolver::class)]
+#[UsesClass(\OCA\Humaniq\Service\HumaniqRoles::class)]
 class LeaveApprovalStepGuardTransitionTest extends TestCase {
 
 	private const TYPES = [

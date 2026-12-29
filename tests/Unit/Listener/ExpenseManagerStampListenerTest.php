@@ -38,19 +38,20 @@ use OCA\Humaniq\Tests\Unit\Support\FakeSchemaMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * Expense claims get their approver the way timesheets do.
- *
- * @covers \OCA\Humaniq\Listener\ExpenseManagerStampListener
- * @uses   \OCA\Humaniq\Service\HoursRegisterGateway
- * @uses   \OCA\Humaniq\Service\InternalWriteMarker
- * @uses   \OCA\Humaniq\Service\OrgResolutionService
- * @uses \OCA\Humaniq\Listener\SchemaWriteFilter
- * @uses   \OCA\Humaniq\Service\ManagerChainWalk
  */
+#[CoversClass(\OCA\Humaniq\Listener\ExpenseManagerStampListener::class)]
+#[UsesClass(\OCA\Humaniq\Service\HoursRegisterGateway::class)]
+#[UsesClass(\OCA\Humaniq\Service\InternalWriteMarker::class)]
+#[UsesClass(\OCA\Humaniq\Service\OrgResolutionService::class)]
+#[UsesClass(\OCA\Humaniq\Listener\SchemaWriteFilter::class)]
+#[UsesClass(\OCA\Humaniq\Service\ManagerChainWalk::class)]
 class ExpenseManagerStampListenerTest extends TestCase {
 
 	/**

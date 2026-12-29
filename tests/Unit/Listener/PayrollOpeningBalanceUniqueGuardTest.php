@@ -27,14 +27,14 @@ use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
-/**
- * @covers \OCA\Humaniq\Listener\PayrollOpeningBalanceUniqueGuard
- * @uses   \OCA\Humaniq\Listener\PreSaveEvents
- */
+#[CoversClass(\OCA\Humaniq\Listener\PayrollOpeningBalanceUniqueGuard::class)]
+#[UsesClass(\OCA\Humaniq\Listener\PreSaveEvents::class)]
 class PayrollOpeningBalanceUniqueGuardTest extends TestCase {
 
 	/**

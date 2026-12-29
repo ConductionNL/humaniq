@@ -12,6 +12,7 @@ namespace OCA\Humaniq\Tests\Unit\Payroll;
 use OCA\Humaniq\Payroll\PackRepository;
 use OCA\Humaniq\Payroll\TaxTables;
 use OCA\Humaniq\Tests\Support\FunctionShadow;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use RuntimeException;
@@ -19,10 +20,9 @@ use RuntimeException;
 /**
  * A shipped payroll file that cannot be read or parsed fails loudly with its
  * path, never as an empty table or pack.
- *
- * @covers \OCA\Humaniq\Payroll\TaxTables
- * @covers \OCA\Humaniq\Payroll\PackRepository
  */
+#[CoversClass(\OCA\Humaniq\Payroll\TaxTables::class)]
+#[CoversClass(\OCA\Humaniq\Payroll\PackRepository::class)]
 class PayrollFileReadFailureTest extends TestCase {
 
 	protected function tearDown(): void {

@@ -23,15 +23,15 @@ use OCA\Humaniq\Repair\MigrateSchemaSlug;
 use OCP\DB\IResult;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * phpcs:disable CustomSniffs.Functions.NamedParameters
  *
- * @covers \OCA\Humaniq\Repair\MigrateSchemaSlug
  *
- * @uses \OCA\Humaniq\Repair\MigrateRegisterSlugDecisions
  *  MigrateSchemaSlug asks it which slug wins, so these tests execute it on
  *  purpose. Undeclared, a coverage-driver run reports both as RISKY and
  *  `failOnRisky` turns a green suite into a red one on all six CI cells,
@@ -40,6 +40,8 @@ use Psr\Log\LoggerInterface;
  * @spec exclude No canonical spec covers the schema-slug namespacing; it is a
  *  migration for a fleet-wide slug collision, not a product requirement.
  */
+#[CoversClass(\OCA\Humaniq\Repair\MigrateSchemaSlug::class)]
+#[UsesClass(\OCA\Humaniq\Repair\MigrateRegisterSlugDecisions::class)]
 final class MigrateSchemaSlugTest extends TestCase {
 
 	/**

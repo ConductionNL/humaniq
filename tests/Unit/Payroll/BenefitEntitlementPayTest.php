@@ -29,14 +29,15 @@ namespace OCA\Humaniq\Tests\Unit\Payroll;
 use OCA\Humaniq\Payroll\BenefitEntitlementPay;
 use OCA\Humaniq\Payroll\TaxTables;
 use OCA\Humaniq\Tests\Unit\Support\PackFixtures;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The period amount and regime of a benefit entitlement.
- *
- * @covers \OCA\Humaniq\Payroll\BenefitEntitlementPay
- * @uses   \OCA\Humaniq\Payroll\TaxTables
  */
+#[CoversClass(\OCA\Humaniq\Payroll\BenefitEntitlementPay::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\TaxTables::class)]
 class BenefitEntitlementPayTest extends TestCase {
 
 	/**

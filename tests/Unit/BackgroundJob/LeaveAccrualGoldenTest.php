@@ -25,6 +25,8 @@ use OCA\Humaniq\BackgroundJob\LeaveAccrualJob;
 use OCA\Humaniq\Service\LeaveBalanceProjectionService;
 use OCA\Humaniq\Service\SettingsService;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -32,17 +34,16 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Golden test for {@see LeaveAccrualJob::runAccrual()}.
- *
- * @covers \OCA\Humaniq\BackgroundJob\LeaveAccrualJob
- * @uses   \OCA\Humaniq\Support\ConvertsRowsToArrays
- * @uses   \OCA\Humaniq\Support\ResolvesObjectService
- * @uses   \OCA\Humaniq\Support\LoadsAllRows
- * @uses   \OCA\Humaniq\Support\ChecksPeriodCoverage
- * @uses   \OCA\Humaniq\Support\ReadsEmployeeKeys
- * @uses   \OCA\Humaniq\Support\FindsCoveringContract
- * @uses   \OCA\Humaniq\BackgroundJob\LeaveAccrualPass
- * @uses \OCA\Humaniq\Payroll\PayPeriod
  */
+#[CoversClass(\OCA\Humaniq\BackgroundJob\LeaveAccrualJob::class)]
+#[UsesClass(\OCA\Humaniq\Support\ConvertsRowsToArrays::class)]
+#[UsesClass(\OCA\Humaniq\Support\ResolvesObjectService::class)]
+#[UsesClass(\OCA\Humaniq\Support\LoadsAllRows::class)]
+#[UsesClass(\OCA\Humaniq\Support\ChecksPeriodCoverage::class)]
+#[UsesClass(\OCA\Humaniq\Support\ReadsEmployeeKeys::class)]
+#[UsesClass(\OCA\Humaniq\Support\FindsCoveringContract::class)]
+#[UsesClass(\OCA\Humaniq\BackgroundJob\LeaveAccrualPass::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\PayPeriod::class)]
 class LeaveAccrualGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/leave-accrual.json';

@@ -25,15 +25,16 @@ namespace OCA\Humaniq\Tests\Unit\Command;
 
 use OCA\Humaniq\Command\PayrollMutationsCommand;
 use OCA\Humaniq\Service\PayrollMutationService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
  * PayrollMutationsCommand over a PayrollMutationService double.
- *
- * @covers \OCA\Humaniq\Command\PayrollMutationsCommand
- * @uses \OCA\Humaniq\Command\TrimmedOptions
  */
+#[CoversClass(\OCA\Humaniq\Command\PayrollMutationsCommand::class)]
+#[UsesClass(\OCA\Humaniq\Command\TrimmedOptions::class)]
 class PayrollMutationsCommandTest extends TestCase {
 
 	/**

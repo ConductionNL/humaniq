@@ -25,15 +25,15 @@ namespace OCA\Humaniq\Tests\Unit\Lifecycle;
 use OCA\Humaniq\Lifecycle\LeaveApprovalStepGuard;
 use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCP\IGroupManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-/**
- * @covers \OCA\Humaniq\Lifecycle\LeaveApprovalStepGuard
- * @uses   \OCA\Humaniq\Lifecycle\NoSelfApprovalGuard
- * @uses   \OCA\Humaniq\Service\LeaveTypeResolver
- * @uses \OCA\Humaniq\Service\HumaniqRoles
- */
+#[CoversClass(\OCA\Humaniq\Lifecycle\LeaveApprovalStepGuard::class)]
+#[UsesClass(\OCA\Humaniq\Lifecycle\NoSelfApprovalGuard::class)]
+#[UsesClass(\OCA\Humaniq\Service\LeaveTypeResolver::class)]
+#[UsesClass(\OCA\Humaniq\Service\HumaniqRoles::class)]
 class LeaveApprovalStepGuardTest extends TestCase {
 
 	private const TYPES = [

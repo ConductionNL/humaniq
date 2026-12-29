@@ -27,11 +27,13 @@ use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \OCA\Humaniq\Controller\HostObjectSearchController
+ * HostObjectSearchController refuses a caller without a session and searches for the rest.
  */
+#[CoversClass(\OCA\Humaniq\Controller\HostObjectSearchController::class)]
 class HostObjectSearchControllerTest extends TestCase {
 
 	/**

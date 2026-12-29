@@ -30,14 +30,14 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * Both sides of a finished review are stamped by the server.
- *
- * @covers \OCA\Humaniq\Listener\ReviewSignOffStampListener
  */
+#[CoversClass(\OCA\Humaniq\Listener\ReviewSignOffStampListener::class)]
 class ReviewSignOffStampListenerTest extends TestCase {
 
 	/**

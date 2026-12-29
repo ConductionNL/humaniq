@@ -16,16 +16,17 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Payroll;
 
 use OCA\Humaniq\Payroll\Loonaangifte\LoonaangifteMessageBuilder;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../../fixtures/golden/loonaangifte-message.input.php';
 
 /**
  * Golden test for {@see LoonaangifteMessageBuilder::build()}.
- *
- * @covers \OCA\Humaniq\Payroll\Loonaangifte\LoonaangifteMessageBuilder
- * @uses   \OCA\Humaniq\Payroll\Loonaangifte\PersonPart
  */
+#[CoversClass(\OCA\Humaniq\Payroll\Loonaangifte\LoonaangifteMessageBuilder::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Loonaangifte\PersonPart::class)]
 class LoonaangifteMessageGoldenTest extends TestCase {
 
 	/**

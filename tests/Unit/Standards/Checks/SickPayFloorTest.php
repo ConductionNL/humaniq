@@ -23,11 +23,10 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Standards\Checks;
 
 use OCA\Humaniq\Standards\Checks\SickPayFloor;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Humaniq\Standards\Checks\SickPayFloor
- */
+#[CoversClass(\OCA\Humaniq\Standards\Checks\SickPayFloor::class)]
 class SickPayFloorTest extends TestCase {
 
 	/**

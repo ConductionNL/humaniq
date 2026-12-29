@@ -31,14 +31,14 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectDeletedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The stamp runs before every save of a stamped schema; the refresh after
  * every change of the org structure.
- *
- * @covers \OCA\Humaniq\Listener\ManagerAccessListeners
  */
+#[CoversClass(\OCA\Humaniq\Listener\ManagerAccessListeners::class)]
 class ManagerAccessListenersTest extends TestCase {
 
 	/**

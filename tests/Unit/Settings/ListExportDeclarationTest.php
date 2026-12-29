@@ -27,11 +27,13 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Settings;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @coversNothing Guards declarative register fragments, not a PHP class.
+ * Guards declarative register fragments, not a PHP class.
  */
+#[CoversNothing]
 class ListExportDeclarationTest extends TestCase {
 
 	/**

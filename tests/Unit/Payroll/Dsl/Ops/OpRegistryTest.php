@@ -31,14 +31,15 @@ use OCA\Humaniq\Payroll\Dsl\DslException;
 use OCA\Humaniq\Payroll\Dsl\Ops\OpRegistry;
 use OCA\Humaniq\Payroll\Dsl\Ops\StepOpInterface;
 use OCA\Humaniq\Payroll\Dsl\StepContext;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Registry construction, lookup and refusal.
- *
- * @covers \OCA\Humaniq\Payroll\Dsl\Ops\OpRegistry
- * @uses   \OCA\Humaniq\Payroll\Dsl\DslException
  */
+#[CoversClass(\OCA\Humaniq\Payroll\Dsl\Ops\OpRegistry::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\DslException::class)]
 class OpRegistryTest extends TestCase {
 
 	/**

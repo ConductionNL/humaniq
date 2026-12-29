@@ -15,11 +15,10 @@ namespace OCA\Humaniq\Tests\Unit\Listener;
 
 use OCA\Humaniq\Listener\OfferHrAssistantListener;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Humaniq\Listener\OfferHrAssistantListener
- */
+#[CoversClass(\OCA\Humaniq\Listener\OfferHrAssistantListener::class)]
 class OfferHrAssistantListenerTest extends TestCase {
 
 	public function testTheTemplateIsOfferedUnderHumaniqsOwnAppId(): void {

@@ -22,6 +22,7 @@ namespace OCA\Humaniq\Tests\Unit\Command;
 
 use OCA\Humaniq\Command\OfferRequestSignatureCommand;
 use OCA\Humaniq\Service\OfferEsignService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Input\ArrayInput;
@@ -29,9 +30,8 @@ use Symfony\Component\Console\Output\BufferedOutput;
 
 /**
  * Tests for OfferRequestSignatureCommand.
- *
- * @covers \OCA\Humaniq\Command\OfferRequestSignatureCommand
  */
+#[CoversClass(\OCA\Humaniq\Command\OfferRequestSignatureCommand::class)]
 class OfferRequestSignatureCommandTest extends TestCase {
 
 	/**

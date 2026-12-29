@@ -25,24 +25,24 @@ use OCA\Humaniq\Support\ResolvesObjectServiceThroughCaller;
 use OCA\Humaniq\Support\ResolvesObjectServiceWithReload;
 use OCA\Humaniq\Support\ResolvesSchemaSlug;
 use OCA\Humaniq\Support\RoundsToCents;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 
 /**
  * Shared plumbing traits.
- *
- * @covers \OCA\Humaniq\Support\ChecksFilingDeadlines
- * @covers \OCA\Humaniq\Support\ConvertsRowsToArrays
- * @covers \OCA\Humaniq\Support\LoadsAllRows
- * @covers \OCA\Humaniq\Support\ReadsEmployeeKeys
- * @covers \OCA\Humaniq\Support\ResolvesAgendaWindow
- * @covers \OCA\Humaniq\Support\ResolvesObjectService
- * @covers \OCA\Humaniq\Support\ResolvesObjectServiceThroughCaller
- * @covers \OCA\Humaniq\Support\ResolvesObjectServiceWithReload
- * @covers \OCA\Humaniq\Support\ResolvesSchemaSlug
- * @covers \OCA\Humaniq\Support\RoundsToCents
  */
+#[CoversClass(\OCA\Humaniq\Support\ChecksFilingDeadlines::class)]
+#[CoversClass(\OCA\Humaniq\Support\ConvertsRowsToArrays::class)]
+#[CoversClass(\OCA\Humaniq\Support\LoadsAllRows::class)]
+#[CoversClass(\OCA\Humaniq\Support\ReadsEmployeeKeys::class)]
+#[CoversClass(\OCA\Humaniq\Support\ResolvesAgendaWindow::class)]
+#[CoversClass(\OCA\Humaniq\Support\ResolvesObjectService::class)]
+#[CoversClass(\OCA\Humaniq\Support\ResolvesObjectServiceThroughCaller::class)]
+#[CoversClass(\OCA\Humaniq\Support\ResolvesObjectServiceWithReload::class)]
+#[CoversClass(\OCA\Humaniq\Support\ResolvesSchemaSlug::class)]
+#[CoversClass(\OCA\Humaniq\Support\RoundsToCents::class)]
 class SharedPlumbingTraitsTest extends TestCase {
 
 	/**
