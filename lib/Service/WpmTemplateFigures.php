@@ -130,20 +130,27 @@ final class WpmTemplateFigures {
 	}//end headcount()
 
 	/**
-	 * The listed trips of a `rows` section: each row's title and kilometres, as the engine lists them.
+	 * The records a `rows` section lists: each row's id, title and, when the section has a third column, its kilometres.
 	 *
 	 * @param array<string, mixed> $render The decoded json render.
 	 * @param string               $title  The title of the rows section.
+	 * @param string               $schema The record type the section lists, kept on every entry.
 	 *
-	 * @return list<array{title: string, km: float}>
+	 * @return list<array{schema: string, id: string, title: string|null, km: float}>
 	 *
 	 * @spec openspec/changes/wpm-report-template/specs/expenses-travel-calculation/spec.md#requirement-the-wpm-report-is-a-report-template-on-openregisters-engine
 	 */
-	public function listed(array $render, string $title): array {
+	public function listed(array $render, string $title, string $schema): array {
 		$listed = [];
 		foreach ((array)($this->section(render: $render, title: $title)['table']['rows'] ?? []) as $row) {
-			if (is_array($row) === true && count($row) >= 2 && is_numeric($row[1]) === true) {
-				$listed[] = ['title' => (string)$row[0], 'km' => round((float)$row[1], 1)];
+			if (is_array($row) === true && count($row) >= 2) {
+				$name = trim((string)($row[1] ?? ''));
+				$listed[] = [
+					'schema' => $schema,
+					'id' => (string)($row[0] ?? ''),
+					'title' => ($name === '' ? null : $name),
+					'km' => (is_numeric($row[2] ?? null) === true ? round((float)$row[2], 1) : 0.0),
+				];
 			}
 		}
 

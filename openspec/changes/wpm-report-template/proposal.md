@@ -36,6 +36,10 @@ This change takes these ways forward, in order:
 - The old code skips a trip with a distance of zero or below; the engine's sum adds a negative distance. A travel claim's `distanceKm` is not negative in practice, and a zero adds nothing.
 - The engine's pivot total also counts the trips without a transport mode; the report's `totalBusinessKm` keeps the old meaning (only trips with a mode), and those trips stay listed by the small step.
 
+- A commuting arrangement without a transport mode is listed with its id and title but with 0 kilometres. The engine lists the rows of a section, and cannot work out the per-row commuting kilometres in a list; the old code listed the kilometres the arrangement would have counted. The golden file records this one change (`tests/fixtures/golden/wpm-report.json`).
+- The list of trips without a mode now reads the engine's `rows` sections of `wpm-report` and `wpm-commute-report`, so each entry's id and title come from the engine; the kilometres of a business trip are its own `distanceKm`, as before.
+- The headcount and the commuting kilometres now come from `wpm-headcount-report` and `wpm-commute-report`. The expression writes the calculator's rule as `distance one way x days per week x months active x 214 / 30`, which equals the old `distance x 2 x 214 x (days / 5) x (months / 12)`; the 214 / 60 of the engine's own example leaves out the return trip.
+
 ## Out of scope
 
 The travel claim and commuting calculators themselves (`TravelAllowanceCalculator`), and the filing of the figures with RVO.

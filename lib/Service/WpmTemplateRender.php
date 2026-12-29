@@ -98,6 +98,37 @@ final class WpmTemplateRender {
 	}//end business()
 
 	/**
+	 * Every figure of the yearly report from the three templates: kilometres per mode and fuel, the headcount and the records without a mode.
+	 *
+	 * @param string $administrationId The administration.
+	 * @param int    $year             The calendar year.
+	 *
+	 * @return array{businessKm: list<array<string, mixed>>, totalBusinessKm: float, commuteKm: list<array<string, mixed>>, totalCommuteKm: float, employeeCount: int, tripsWithoutMode: list<array<string, mixed>>}
+	 *
+	 * @throws RuntimeException When a template is not installed or the engine answers no json.
+	 *
+	 * @spec openspec/changes/wpm-report-template/specs/expenses-travel-calculation/spec.md#requirement-the-wpm-report-is-a-report-template-on-openregisters-engine
+	 */
+	public function figures(string $administrationId, int $year): array {
+		$figures = new WpmTemplateFigures();
+		$business = $this->render(administrationId: $administrationId, year: $year);
+		$commuting = $this->render(administrationId: $administrationId, year: $year, slug: self::COMMUTE_SLUG);
+		$headcount = $this->render(administrationId: $administrationId, year: $year, slug: self::HEADCOUNT_SLUG);
+
+		return array_merge(
+			$figures->business(render: $business),
+			$figures->commuting(render: $commuting),
+			[
+				'employeeCount' => $figures->headcount(render: $headcount),
+				'tripsWithoutMode' => array_merge(
+					$figures->listed(render: $business, title: WpmTemplateFigures::BUSINESS_MISSING_SECTION, schema: 'Expense'),
+					$figures->listed(render: $commuting, title: WpmTemplateFigures::COMMUTE_MISSING_SECTION, schema: 'CommuteArrangement')
+				),
+			]
+		);
+	}//end figures()
+
+	/**
 	 * The commuting kilometres of one administration in one year, from the `wpm-commute-report` template.
 	 *
 	 * @param string $administrationId The administration.

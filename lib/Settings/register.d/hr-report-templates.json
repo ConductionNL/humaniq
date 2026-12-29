@@ -52,6 +52,7 @@
                         "type": "rows",
                         "condition": "transportMode IS NULL",
                         "columns": [
+                            "id",
                             "title",
                             {
                                 "field": "distanceKm",
@@ -119,9 +120,8 @@
                         "type": "rows",
                         "condition": "transportMode IS NULL",
                         "columns": [
-                            "title",
-                            "distanceKmOneWay",
-                            "daysPerWeek"
+                            "id",
+                            "title"
                         ],
                         "limit": 1000
                     }

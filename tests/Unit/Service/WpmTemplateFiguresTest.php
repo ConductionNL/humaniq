@@ -132,21 +132,38 @@ class WpmTemplateFiguresTest extends TestCase {
 	}//end testTheHeadcountIsTheMetricValue()
 
 	/**
-	 * A listed row keeps its title and rounded kilometres; the engine's "Showing the first" note row is skipped.
+	 * A listed row keeps its id, title and rounded kilometres; the engine's "Showing the first" note row is skipped.
 	 *
 	 * @return void
 	 */
-	public function testListedTripsKeepTitleAndKilometres(): void {
-		$render = ['sections' => [['title' => WpmTemplateFigures::BUSINESS_MISSING_SECTION, 'table' => ['columns' => ['title', 'Kilometres'], 'rows' => [
-			['Trip a', 12.34],
-			['Trip b', 5],
+	public function testListedRecordsKeepIdTitleAndKilometres(): void {
+		$render = ['sections' => [['title' => WpmTemplateFigures::BUSINESS_MISSING_SECTION, 'table' => ['columns' => ['id', 'title', 'Kilometres'], 'rows' => [
+			['c-1', 'Trip a', 12.34],
+			['c-2', '', 5],
 			['Showing the first 2 of 3 objects (limit 2).'],
 		]]]]];
 
 		self::assertSame(
-			[['title' => 'Trip a', 'km' => 12.3], ['title' => 'Trip b', 'km' => 5.0]],
-			(new WpmTemplateFigures())->listed(render: $render, title: WpmTemplateFigures::BUSINESS_MISSING_SECTION)
+			[
+				['schema' => 'Expense', 'id' => 'c-1', 'title' => 'Trip a', 'km' => 12.3],
+				['schema' => 'Expense', 'id' => 'c-2', 'title' => null, 'km' => 5.0],
+			],
+			(new WpmTemplateFigures())->listed(render: $render, title: WpmTemplateFigures::BUSINESS_MISSING_SECTION, schema: 'Expense')
 		);
-		self::assertSame([], (new WpmTemplateFigures())->listed(render: ['sections' => []], title: WpmTemplateFigures::BUSINESS_MISSING_SECTION));
-	}//end testListedTripsKeepTitleAndKilometres()
+		self::assertSame([], (new WpmTemplateFigures())->listed(render: ['sections' => []], title: WpmTemplateFigures::BUSINESS_MISSING_SECTION, schema: 'Expense'));
+	}//end testListedRecordsKeepIdTitleAndKilometres()
+
+	/**
+	 * A section without a kilometres column lists its records with zero kilometres.
+	 *
+	 * @return void
+	 */
+	public function testARecordWithoutAKilometresColumnListsZero(): void {
+		$render = ['sections' => [['title' => WpmTemplateFigures::COMMUTE_MISSING_SECTION, 'table' => ['columns' => ['id', 'title'], 'rows' => [['a-1', 'Arrangement']]]]]];
+
+		self::assertSame(
+			[['schema' => 'CommuteArrangement', 'id' => 'a-1', 'title' => 'Arrangement', 'km' => 0.0]],
+			(new WpmTemplateFigures())->listed(render: $render, title: WpmTemplateFigures::COMMUTE_MISSING_SECTION, schema: 'CommuteArrangement')
+		);
+	}//end testARecordWithoutAKilometresColumnListsZero()
 }//end class
