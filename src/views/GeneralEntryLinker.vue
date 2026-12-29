@@ -80,6 +80,8 @@ export default {
 		 * @param {object} entry The time entry.
 		 *
 		 * @return {string}
+		 *
+		 * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
 		 */
 		label(entry) {
 			const day = String(entry.startedAt ?? entry.date ?? '').slice(0, 10)
@@ -93,6 +95,8 @@ export default {
 		 * @param {string} id The entry's id.
 		 *
 		 * @return {Promise<void>}
+		 *
+		 * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
 		 */
 		async search(id) {
 			try {
@@ -111,6 +115,8 @@ export default {
 		 * @param {object} match The chosen object.
 		 *
 		 * @return {Promise<void>}
+		 *
+		 * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
 		 */
 		async link(entry, match) {
 			this.busy = entry.id

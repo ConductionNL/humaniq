@@ -172,6 +172,8 @@ export async function fetchWeek(domainObjectType, domainObjectRef, date) {
  * @return {Promise<object>} The created entry.
  *
  * @spec openspec/specs/hours-leaf/spec.md#requirement-hours-can-be-added-from-the-surface-that-shows-them
+ *
+ * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
  */
 export async function bookHours(booking) {
 	const url = generateUrl(`/apps/openregister/api/objects/${HOURS_REGISTER}/${TIME_ENTRY_SCHEMA}`)
@@ -334,6 +336,8 @@ export function administrationUrl(domainObjectType, domainObjectRef) {
  * @param {string} text The words typed by the employee.
  *
  * @return {Promise<Array<{type: string, ref: string, title: string, provider: string}>>} The matches.
+ *
+ * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
  */
 export async function searchHostObjects(text) {
 	const query = String(text ?? '').trim()
@@ -352,6 +356,8 @@ export async function searchHostObjects(text) {
  * @param {{type?: string, ref?: string}|null} choice The picked object, or null for general time.
  *
  * @return {{domainObjectType: string, domainObjectRef: string}|{}} Both fields, or neither.
+ *
+ * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
  */
 export function referenceFields(choice) {
 	const type = String(choice?.type ?? '').trim()
@@ -368,6 +374,8 @@ export function referenceFields(choice) {
  * @param {string} userId The caller's Nextcloud uid.
  *
  * @return {Promise<object[]>} The entries.
+ *
+ * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
  */
 export async function fetchGeneralEntries(userId) {
 	const url = generateUrl(`/apps/openregister/api/objects/${HOURS_REGISTER}/${TIME_ENTRY_SCHEMA}`)
@@ -384,6 +392,8 @@ export async function fetchGeneralEntries(userId) {
  * @param {{type: string, ref: string}} choice The picked object.
  *
  * @return {Promise<object>} The saved entry.
+ *
+ * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
  */
 export async function linkEntryToObject(id, choice) {
 	const fields = referenceFields(choice)

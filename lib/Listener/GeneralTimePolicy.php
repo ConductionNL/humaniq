@@ -51,9 +51,7 @@ class GeneralTimePolicy {
 	/**
 	 * Refuse a hand-made booking without a host object when the administration does not allow general time.
 	 *
-	 * @param array<string, mixed>      $incoming The values the write sends.
-	 * @param array<string, mixed>|null $stored   The stored entry, null on create.
-	 * @param string                    $administrationId The administration of the booking's employee.
+	 * @param TimeEntryWrite $write The write, with its employee resolved.
 	 *
 	 * @return void
 	 *
@@ -61,16 +59,12 @@ class GeneralTimePolicy {
 	 *
 	 * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
 	 */
-	public function assertAllowed(array $incoming, ?array $stored, string $administrationId): void {
-		if ($stored !== null || trim($administrationId) === '') {
+	public function assertAllowed(TimeEntryWrite $write): void {
+		if ($this->isGeneralBooking(write: $write) === false) {
 			return;
 		}
 
-		if (($incoming['origin'] ?? '') === 'timer' || trim((string)($incoming['domainObjectRef'] ?? '')) !== '') {
-			return;
-		}
-
-		if ($this->allowsGeneralTime(administrationId: trim($administrationId)) === false) {
+		if ($this->allowsGeneralTime(administrationId: trim((string)($write->employee['administrationId'] ?? ''))) === false) {
 			throw new HoursWriteRefusedException(
 				'Deze administratie laat geen algemene uren toe: kies een zaak, ticket of project.'
 			);
@@ -78,13 +72,34 @@ class GeneralTimePolicy {
 	}//end assertAllowed()
 
 	/**
-	 * Whether the administration allows general time; true unless it says false.
+	 * Whether the write creates a hand-made booking that names no object.
+	 *
+	 * @param TimeEntryWrite $write The write.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
+	 */
+	private function isGeneralBooking(TimeEntryWrite $write): bool {
+		return $write->stored === null
+			&& ($write->incoming['origin'] ?? '') !== 'timer'
+			&& trim((string)($write->incoming['domainObjectRef'] ?? '')) === '';
+	}//end isGeneralBooking()
+
+	/**
+	 * Whether the administration allows general time; true unless it says false, or is unknown.
 	 *
 	 * @param string $administrationId The administration's short code.
 	 *
 	 * @return bool
+	 *
+	 * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
 	 */
 	private function allowsGeneralTime(string $administrationId): bool {
+		if ($administrationId === '') {
+			return true;
+		}
+
 		try {
 			$rows = $this->records->findFiltered('hrAdministration', ['administrationId' => $administrationId]);
 		} catch (\Throwable $e) {

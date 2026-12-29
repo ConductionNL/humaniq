@@ -93,23 +93,31 @@ class HostObjectSearch {
 	 */
 	public function providers(): array {
 		$decoded = json_decode($this->appConfig->getValueString('humaniq', self::SETTING_PROVIDERS, ''), true);
-		if (is_array($decoded) === false) {
-			return self::DEFAULT_PROVIDERS;
-		}
-
-		$providers = [];
-		foreach ($decoded as $entry) {
-			$type = (is_array($entry) === true && is_string($entry['type'] ?? null) === true) ? trim($entry['type']) : '';
-			if (count(explode(':', $type)) !== 2 || str_starts_with($type, ':') === true || str_ends_with($type, ':') === true) {
-				continue;
-			}
-
-			$label = trim((string)($entry['label'] ?? ''));
-			$providers[] = ['label' => ($label === '') ? $type : $label, 'type' => $type];
-		}
+		$providers = array_values(array_filter(array_map([self::class, 'providerFrom'], is_array($decoded) === true ? $decoded : [])));
 
 		return ($providers === []) ? self::DEFAULT_PROVIDERS : $providers;
 	}//end providers()
+
+	/**
+	 * One setting entry as a provider, or null when its type is not `<register>:<schema>`.
+	 *
+	 * @param mixed $entry The decoded entry.
+	 *
+	 * @return array{label: string, type: string}|null
+	 *
+	 * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
+	 */
+	public static function providerFrom(mixed $entry): array|null {
+		$type = (is_array($entry) === true && is_string($entry['type'] ?? null) === true) ? trim($entry['type']) : '';
+		$parts = explode(':', $type);
+		if (count($parts) !== 2 || $parts[0] === '' || $parts[1] === '') {
+			return null;
+		}
+
+		$label = trim((string)($entry['label'] ?? ''));
+
+		return ['label' => ($label === '') ? $type : $label, 'type' => $type];
+	}//end providerFrom()
 
 	/**
 	 * One provider's matches; empty when OpenRegister or the schema is not there.
@@ -118,6 +126,8 @@ class HostObjectSearch {
 	 * @param string                             $text     The words typed.
 	 *
 	 * @return array<int, array{type: string, ref: string, title: string, provider: string}>
+	 *
+	 * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
 	 */
 	private function searchProvider(array $provider, string $text): array {
 		[$register, $schema] = explode(':', $provider['type']);
@@ -130,18 +140,30 @@ class HostObjectSearch {
 			return [];
 		}
 
-		$matches = [];
-		foreach ((is_array($rows) === true) ? $rows : [] as $row) {
-			$data = (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) ? $row->jsonSerialize() : $row;
-			$ref = (is_array($data) === true) ? trim((string)($data['uuid'] ?? $data['id'] ?? '')) : '';
-			if ($ref === '') {
-				continue;
-			}
+		$matches = array_map(static fn ($row): ?array => self::matchOf(row: $row, provider: $provider), is_array($rows) === true ? $rows : []);
 
-			$title = trim((string)($data['title'] ?? $data['name'] ?? ''));
-			$matches[] = ['type' => $provider['type'], 'ref' => $ref, 'title' => ($title === '') ? $ref : $title, 'provider' => $provider['label']];
+		return array_values(array_filter($matches));
+	}//end searchProvider()
+
+	/**
+	 * One found row as a match, or null when it carries no uuid.
+	 *
+	 * @param mixed                              $row      The row, an entity or an array.
+	 * @param array{label: string, type: string} $provider The provider it came from.
+	 *
+	 * @return array{type: string, ref: string, title: string, provider: string}|null
+	 *
+	 * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
+	 */
+	private static function matchOf(mixed $row, array $provider): array|null {
+		$data = (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) ? $row->jsonSerialize() : $row;
+		$ref = (is_array($data) === true) ? trim((string)($data['uuid'] ?? $data['id'] ?? '')) : '';
+		if ($ref === '') {
+			return null;
 		}
 
-		return $matches;
-	}//end searchProvider()
+		$title = trim((string)($data['title'] ?? $data['name'] ?? ''));
+
+		return ['type' => $provider['type'], 'ref' => $ref, 'title' => ($title === '') ? $ref : $title, 'provider' => $provider['label']];
+	}//end matchOf()
 }//end class

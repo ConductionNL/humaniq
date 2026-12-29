@@ -23,6 +23,7 @@ namespace OCA\Humaniq\Tests\Unit\Listener;
 
 use OCA\Humaniq\Listener\GeneralTimePolicy;
 use OCA\Humaniq\Listener\HoursWriteRefusedException;
+use OCA\Humaniq\Listener\TimeEntryWrite;
 use OCA\Humaniq\Service\RecordStoreInterface;
 use PHPUnit\Framework\TestCase;
 
@@ -50,13 +51,31 @@ class GeneralTimePolicyTest extends TestCase {
 	}//end policy()
 
 	/**
+	 * A write as the listener hands it over.
+	 *
+	 * @param array<string, mixed>      $incoming         The values sent.
+	 * @param array<string, mixed>|null $stored           The stored entry, null on create.
+	 * @param string                    $administrationId The employee's administration.
+	 *
+	 * @return TimeEntryWrite
+	 */
+	private function write(array $incoming, ?array $stored, string $administrationId): TimeEntryWrite {
+		$write = new TimeEntryWrite();
+		$write->incoming = $incoming;
+		$write->stored = $stored;
+		$write->employee = ['administrationId' => $administrationId];
+
+		return $write;
+	}//end write()
+
+	/**
 	 * With general time off, a hand-made booking without an object is refused.
 	 *
 	 * @return void
 	 */
 	public function testRefusedWhenSwitchedOff(): void {
 		$this->expectException(HoursWriteRefusedException::class);
-		$this->policy([['allowGeneralTime' => false]])->assertAllowed(['date' => '2026-12-29', 'hours' => 2], null, 'ADM-001');
+		$this->policy([['allowGeneralTime' => false]])->assertAllowed($this->write(['date' => '2026-12-29', 'hours' => 2], null, 'ADM-001'));
 	}//end testRefusedWhenSwitchedOff()
 
 	/**
@@ -66,14 +85,14 @@ class GeneralTimePolicyTest extends TestCase {
 	 */
 	public function testNeverRefusedOtherwise(): void {
 		$off = $this->policy([['allowGeneralTime' => false]]);
-		$off->assertAllowed(['domainObjectRef' => 'c-1', 'domainObjectType' => 'dossiq:case'], null, 'ADM-001');
-		$off->assertAllowed(['origin' => 'timer'], null, 'ADM-001');
-		$off->assertAllowed(['hours' => 2], ['id' => 'e-1'], 'ADM-001');
-		$off->assertAllowed(['hours' => 2], null, '  ');
-		$this->policy([['allowGeneralTime' => true]])->assertAllowed(['hours' => 2], null, 'ADM-001');
-		$this->policy([['name' => 'no setting']])->assertAllowed(['hours' => 2], null, 'ADM-001');
-		$this->policy([])->assertAllowed(['hours' => 2], null, 'ADM-001');
-		$this->policy(new \RuntimeException('down'))->assertAllowed(['hours' => 2], null, 'ADM-001');
+		$off->assertAllowed($this->write(['domainObjectRef' => 'c-1', 'domainObjectType' => 'dossiq:case'], null, 'ADM-001'));
+		$off->assertAllowed($this->write(['origin' => 'timer'], null, 'ADM-001'));
+		$off->assertAllowed($this->write(['hours' => 2], ['id' => 'e-1'], 'ADM-001'));
+		$off->assertAllowed($this->write(['hours' => 2], null, '  '));
+		$this->policy([['allowGeneralTime' => true]])->assertAllowed($this->write(['hours' => 2], null, 'ADM-001'));
+		$this->policy([['name' => 'no setting']])->assertAllowed($this->write(['hours' => 2], null, 'ADM-001'));
+		$this->policy([])->assertAllowed($this->write(['hours' => 2], null, 'ADM-001'));
+		$this->policy(new \RuntimeException('down'))->assertAllowed($this->write(['hours' => 2], null, 'ADM-001'));
 		$this->addToAssertionCount(1);
 	}//end testNeverRefusedOtherwise()
 }//end class
