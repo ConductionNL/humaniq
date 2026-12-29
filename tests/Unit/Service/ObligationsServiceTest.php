@@ -38,6 +38,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use DateTimeImmutable;
+use OCA\Humaniq\Service\AdministrationRows;
 use OCA\Humaniq\Service\ObligationsService;
 use OCA\Humaniq\Service\RuleAuditService;
 use OCA\Humaniq\Service\SettingsService;
@@ -316,7 +317,7 @@ class ObligationsServiceTest extends TestCase {
 		$appConfig = $this->createMock(IAppConfig::class);
 		$ruleAuditService = new RuleAuditService($container, $appConfig, $logger);
 
-		return new ObligationsService($container, $settings, $ruleAuditService, $logger);
+		return new ObligationsService($container, $settings, $ruleAuditService, $logger, new AdministrationRows());
 	}//end buildServiceWithObjectService()
 
 	/**
