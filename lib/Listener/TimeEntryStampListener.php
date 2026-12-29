@@ -254,6 +254,9 @@ class TimeEntryStampListener implements IEventListener {
 		// booked by hand (time-non-project-activities D2).
 		$this->activities->assertBookable(incoming: $write->incoming);
 
+		// 0b. The host object is named whole or not at all.
+		(new HostObjectReference())->assertWhole(incoming: $write->incoming, stored: $write->stored);
+
 		// 1. Employee resolution (Decision 5.1): explicit id (HR entry) or
 		// the acting user's own Employee (self-service).
 		$resolved = $this->resolveEmployee($write->incoming, $write->stored);
