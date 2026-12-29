@@ -110,7 +110,7 @@ test.describe("hours leaf — a general timer without an object", () => {
 		expect(running.status).toBe("none");
 	});
 
-	test("the link starts one general timer, and opening it again starts no second", async ({ page }) => {
+	test("MyHoursTimer: the link starts one general timer, and opening it again starts no second", async ({ page }) => {
 		// @e2e hours-leaf::launchpad-starts-the-timer-from-a-link
 		// @e2e hours-leaf::the-running-general-timer-is-visible
 		await page.goto(`${NC_URL}/index.php/apps/humaniq/mijn/uren?timer=start`);
