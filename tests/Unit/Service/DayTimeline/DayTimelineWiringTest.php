@@ -1,0 +1,77 @@
+<?php
+
+/**
+ * DayTimelineWiring unit tests
+ *
+ * @category Test
+ * @package  OCA\Humaniq\Tests\Unit\Service\DayTimeline
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * @link https://conduction.nl
+ *
+ * @spec openspec/changes/day-timeline/specs/day-timeline/spec.md#requirement-the-timeline-shall-be-built-from-what-the-caller-touched-req-dtl-002
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Humaniq\Tests\Unit\Service\DayTimeline;
+
+use DateTimeImmutable;
+use OCA\Humaniq\Kernel\Contracts\TimelineSourceInterface;
+use OCA\Humaniq\Service\DayTimeline\CalendarTimelineSource;
+use OCA\Humaniq\Service\DayTimeline\DayTimelineService;
+use OCA\Humaniq\Service\DayTimeline\DayTimelineSettings;
+use OCA\Humaniq\Service\DayTimeline\DayTimelineWiring;
+use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use OCP\AppFramework\Services\IAppConfig;
+use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
+
+/**
+ * The service is registered with the calendar source.
+ */
+class DayTimelineWiringTest extends TestCase {
+
+	/**
+	 * The registered factory builds a service that reads the calendar source.
+	 *
+	 * @return void
+	 */
+	public function testTheServiceReadsTheCalendarSource(): void {
+		$factory = null;
+		$context = $this->createMock(IRegistrationContext::class);
+		$context->expects($this->once())->method('registerService')->willReturnCallback(
+			static function (string $name, callable $callable) use (&$factory): void {
+				self::assertSame(expected: DayTimelineService::class, actual: $name);
+				$factory = $callable;
+			}
+		);
+		(new DayTimelineWiring())->register(context: $context);
+
+		$calendar = $this->createMock(TimelineSourceInterface::class);
+		$calendar->method('isAvailable')->willReturn(false);
+		$calendar->method('name')->willReturn('calendar');
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getAppValueBool')->willReturn(true);
+		$services  = [
+			CalendarTimelineSource::class => $calendar,
+			DayTimelineSettings::class    => new DayTimelineSettings(appConfig: $config),
+			LoggerInterface::class        => $this->createMock(LoggerInterface::class),
+		];
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnCallback(static fn (string $id): object => $services[$id]);
+
+		self::assertIsCallable($factory);
+		$service = $factory($container);
+		self::assertInstanceOf(expected: DayTimelineService::class, actual: $service);
+		self::assertSame(expected: ['calendar'], actual: $service->forCaller(userId: 'alice', day: new DateTimeImmutable('2026-12-29'))->missing);
+		self::assertSame(expected: [CalendarTimelineSource::class], actual: DayTimelineWiring::SOURCES);
+	}//end testTheServiceReadsTheCalendarSource()
+}//end class
