@@ -50,6 +50,13 @@ import { fetchGeneralEntries, linkEntryToObject, searchHostObjects } from '../in
 export default {
 	name: 'GeneralEntryLinker',
 
+	/**
+	 * The entries, the typed words, the matches, and the busy and error state.
+	 *
+	 * @return {object}
+	 *
+	 * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
+	 */
 	data() {
 		return {
 			entries: [],
@@ -60,6 +67,13 @@ export default {
 		}
 	},
 
+	/**
+	 * Read the caller's general entries once the linker is shown.
+	 *
+	 * @return {Promise<void>}
+	 *
+	 * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
+	 */
 	async mounted() {
 		const uid = getCurrentUser()?.uid ?? ''
 		if (uid === '') {
