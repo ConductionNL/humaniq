@@ -170,6 +170,57 @@ trait PayrollGlLineBuilding {
 	}//end pensionLiability()
 
 	/**
+	 * The run's balance: its totals in cents, the debit total, and the net
+	 * wages liability left after wage tax, net and the pension premiums, or
+	 * the reason the run cannot be booked.
+	 *
+	 * payroll-expenses-and-allowances D6: reimbursements raise net with no
+	 * wage cost behind them, so they carry their own debit line.
+	 *
+	 * @param PayrollJournalTotals $totals The run totals.
+	 *
+	 * @return array{error: string|null, cents?: list<int>, debitTotalCents?: int, netLiabilityCents?: int, pension?: array{cents: int, account: string, error: string|null}}
+	 *
+	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-002
+	 * @spec openspec/specs/payroll-pension-premium/spec.md#REQ-PPP-003
+	 */
+	private function ledgerBalance(PayrollJournalTotals $totals): array {
+		$cents = $totals->centsInOrder();
+		[$grossCents, $chargesCents, $loonheffingCents, $netCents, $reimbursementCents] = $cents;
+		$debitTotalCents = ($grossCents + $chargesCents + $reimbursementCents);
+		$remainderCents = ($debitTotalCents - $loonheffingCents - $netCents);
+		if ($remainderCents < 0) {
+			return ['error' => $this->inconsistentTotals(creditKnownCents: ($loonheffingCents + $netCents), debitTotalCents: $debitTotalCents)];
+		}
+
+		$pension = $this->pensionLiability(totals: $totals, remainderCents: $remainderCents);
+		$netLiabilityCents = ($netCents + $remainderCents - $pension['cents']);
+
+		return ['error' => $pension['error'], 'cents' => $cents, 'debitTotalCents' => $debitTotalCents, 'netLiabilityCents' => $netLiabilityCents, 'pension' => $pension];
+	}//end ledgerBalance()
+
+	/**
+	 * Every journal line the run could carry, before the zero lines are
+	 * dropped: the cost lines, the reimbursement lines and the liabilities.
+	 *
+	 * @param array{run: array<string, mixed>, allocations: list<array<string, mixed>>, vatCents: int} $input   The run, its allocation lines and the VAT on its claims in cents.
+	 * @param array{cents: list<int>, netLiabilityCents: int, pension: array{cents: int, account: string, error: string|null}} $balance The run's balance from ledgerBalance().
+	 *
+	 * @return list<array<string, mixed>> The candidate lines.
+	 *
+	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-002
+	 */
+	private function lineCandidates(array $input, array $balance): array {
+		[$grossCents, $chargesCents, $loonheffingCents, , $reimbursementCents] = $balance['cents'];
+
+		return array_merge(
+			$this->costCandidates(allocations: $input['allocations'], run: $input['run'], totals: ['gross' => $grossCents, 'charges' => $chargesCents]),
+			$this->reimbursementCandidates(reimbursementCents: $reimbursementCents, vatCents: $input['vatCents']),
+			$this->liabilityCandidates(loonheffingCents: $loonheffingCents, netLiabilityCents: $balance['netLiabilityCents'], pension: $balance['pension'])
+		);
+	}//end lineCandidates()
+
+	/**
 	 * The debit lines of one cost total, per cost centre and project of the
 	 * run's allocation lines in the order they first appear, plus one line
 	 * without codes for whatever they do not cover (payroll-cost-allocation
