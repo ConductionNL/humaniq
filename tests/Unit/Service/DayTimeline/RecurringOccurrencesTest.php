@@ -107,7 +107,17 @@ class RecurringOccurrencesTest extends TestCase {
 				until: self::on(time: '00:00')->modify('+1 day')
 			)
 		);
-		self::assertSame(expected: [], actual: self::spans(event: ['RRULE' => ['FREQ=WEEKLY', []]], start: '23:00', end: '23:59')[1] ?? []);
+		self::assertSame(
+			expected: [[self::on(time: '23:00')->getTimestamp(), self::on(time: '00:00')->modify('+1 day')->getTimestamp()]],
+			actual: (new RecurringOccurrences())->spans(
+				event: ['RRULE' => ['FREQ=DAILY', []]],
+				start: self::on(time: '23:00')->modify('-7 days'),
+				end: self::on(time: '00:00')->modify('-6 days'),
+				from: self::on(time: '00:00'),
+				until: self::on(time: '00:00')->modify('+1 day')
+			),
+			message: 'yesterday\'s occurrence ends at midnight and is not part of the day'
+		);
 	}//end testAnOccurrenceFromTheDayBeforeCountsOnlyWhenItRunsIntoTheDay()
 
 	/**
