@@ -446,6 +446,7 @@ class SetupControllerTest extends TestCase {
 	public function testARefusedAdministrationListCreatesNothing(): void {
 		$setup = $this->createMock(\OCA\Humaniq\Service\Setup\SetupAdministrations::class);
 		$setup->expects($this->never())->method('create');
+		$setup->method('refusal')->willReturn('Administration 1 has no loonheffingennummer.');
 
 		$res = $this->wizard(['administrations' => [['name' => 'Gemeente Zuiddrecht']]], $setup)->runAction('create-administrations');
 
