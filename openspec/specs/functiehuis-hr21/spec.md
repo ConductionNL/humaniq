@@ -152,6 +152,7 @@ entries in the `Personeel` menu. `EmploymentContractDetail` SHALL surface the as
   the existing `Personeel` menu
 
 #### Scenario: A contract detail shows its assigned normfunctie
+@e2e tests/e2e/comp-adjustment-and-job-framework.spec.ts (a contract with normfunctieId set shows that normfunctie's name in its Related widget)
 
 - **GIVEN** an `EmploymentContract` with `normfunctieId` set
 - **WHEN** its `EmploymentContractDetail` page is opened
