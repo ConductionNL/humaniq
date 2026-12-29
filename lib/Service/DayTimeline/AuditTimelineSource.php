@@ -29,7 +29,6 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Service\DayTimeline;
 
-use DateTimeImmutable;
 use Override;
 use Psr\Container\ContainerInterface;
 
@@ -104,21 +103,19 @@ final class AuditTimelineSource implements TimelineSourceInterface {
 	/**
 	 * The caller's own reads and writes of the day.
 	 *
-	 * @param string            $userId The caller.
-	 * @param DateTimeImmutable $from   Start of the day.
-	 * @param DateTimeImmutable $until  End of the day.
+	 * @param TimelineDay $day The caller and the day.
 	 *
 	 * @return TimelinePart
 	 *
 	 * @spec openspec/changes/day-timeline/specs/day-timeline/spec.md#requirement-the-timeline-shall-be-built-from-what-the-caller-touched-req-dtl-002
 	 */
 	#[Override]
-	public function read(string $userId, DateTimeImmutable $from, DateTimeImmutable $until): TimelinePart {
+	public function read(TimelineDay $day): TimelinePart {
 		$windowClass = $this->window;
-		$window      = new $windowClass($from, $until);
+		$window      = new $windowClass($day->from, $day->until);
 
 		$events = [];
-		foreach ($this->container->get($this->contract)->entriesOf($userId, $window) as $entry) {
+		foreach ($this->container->get($this->contract)->entriesOf($day->userId, $window) as $entry) {
 			$event = $this->event(entry: $entry);
 			if ($event !== null) {
 				$events[] = $event;
@@ -136,7 +133,7 @@ final class AuditTimelineSource implements TimelineSourceInterface {
 	 * @return TimelineEvent|null
 	 */
 	private function event(mixed $entry): ?TimelineEvent {
-		if (is_array($entry) === false || in_array(($entry['action'] ?? ''), self::ACTIONS, true) === false) {
+		if ($this->counts(entry: $entry) === false) {
 			return null;
 		}
 
@@ -146,14 +143,50 @@ final class AuditTimelineSource implements TimelineSourceInterface {
 			return null;
 		}
 
-		$title = (string)($entry['title'] ?? '');
-		$app   = (string)($entry['app'] ?? '');
+		return $this->build(entry: $entry, created: $created);
+	}//end event()
+
+	/**
+	 * The event of an entry that counts and names its object.
+	 *
+	 * @param array<string, mixed> $entry   The entry.
+	 * @param int                  $created When it happened.
+	 *
+	 * @return TimelineEvent
+	 */
+	private function build(array $entry, int $created): TimelineEvent {
+		$object = (string)$entry['object'];
 
 		return new TimelineEvent(
 			at: $created,
 			object: (string)($entry['register'] ?? '').'/'.(string)($entry['schema'] ?? '').'/'.$object,
-			title: ($title !== '' ? $title : $object),
-			app: ($app !== '' ? $app : 'openregister'),
+			title: self::orElse(value: ($entry['title'] ?? ''), fallback: $object),
+			app: self::orElse(value: ($entry['app'] ?? ''), fallback: 'openregister'),
 		);
-	}//end event()
+	}//end build()
+
+	/**
+	 * Whether an entry is an action that counts toward the timeline.
+	 *
+	 * @param mixed $entry The entry, as the contract answers it.
+	 *
+	 * @return bool
+	 */
+	private function counts(mixed $entry): bool {
+		return is_array($entry) === true && in_array(($entry['action'] ?? ''), self::ACTIONS, true) === true;
+	}//end counts()
+
+	/**
+	 * A value as text, or the fallback when it is empty.
+	 *
+	 * @param mixed  $value    The value.
+	 * @param string $fallback What to use instead of an empty value.
+	 *
+	 * @return string
+	 */
+	private static function orElse(mixed $value, string $fallback): string {
+		$text = (string)$value;
+
+		return ($text !== '' ? $text : $fallback);
+	}//end orElse()
 }//end class

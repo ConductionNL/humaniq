@@ -70,17 +70,76 @@ final class DayTimelineService {
 	 * @spec openspec/changes/day-timeline/specs/day-timeline/spec.md#requirement-the-timeline-shall-be-off-until-an-administrator-switches-it-on-req-dtl-004
 	 */
 	public function forCaller(string $userId, DateTimeImmutable $day): DayTimeline {
+		$this->assertOn();
+		$from   = $day->setTime(0, 0);
+		$window = new TimelineDay(userId: $userId, from: $from, until: $from->modify('+1 day'));
+		$part   = $this->gather(day: $window);
+		$events = self::chronological(events: $part->events);
+		$blocks = $this->blocksOf(events: $events, appointments: $part->appointments);
+
+		return new DayTimeline(
+			date: $window->from->format('Y-m-d'),
+			events: $events,
+			blocks: $blocks,
+			minutes: $this->division->minutesPerObject(blocks: $blocks),
+			missing: $part->missing,
+		);
+	}//end forCaller()
+
+	/**
+	 * Refuses while the day timeline is switched off.
+	 *
+	 * @return void
+	 *
+	 * @throws DayTimelineOffException When the day timeline is switched off.
+	 */
+	private function assertOn(): void {
 		if ($this->settings->isOn() === false) {
 			throw new DayTimelineOffException('The day timeline is switched off. An administrator can switch it on.');
 		}
+	}//end assertOn()
 
-		$from         = $day->setTime(0, 0);
-		$until        = $from->modify('+1 day');
+	/**
+	 * Events in the order they happened, then by object.
+	 *
+	 * @param list<TimelineEvent> $events The events.
+	 *
+	 * @return list<TimelineEvent>
+	 */
+	private static function chronological(array $events): array {
+		usort($events, static fn (TimelineEvent $left, TimelineEvent $right): int => [$left->at, $left->object] <=> [$right->at, $right->object]);
+
+		return $events;
+	}//end chronological()
+
+	/**
+	 * The blocks the events make together with the appointments, by start, then by object.
+	 *
+	 * @param list<TimelineEvent> $events       The events, in order.
+	 * @param list<TimelineBlock> $appointments The appointments.
+	 *
+	 * @return list<TimelineBlock>
+	 */
+	private function blocksOf(array $events, array $appointments): array {
+		$blocks = array_merge($this->builder->blocks(events: $events), $appointments);
+		usort($blocks, static fn (TimelineBlock $left, TimelineBlock $right): int => [$left->start, $left->object] <=> [$right->start, $right->object]);
+
+		return $blocks;
+	}//end blocksOf()
+
+	/**
+	 * Every available source's events and appointments, and the names of the sources that could not be read.
+	 *
+	 * @param TimelineDay $day The caller and the day.
+	 *
+	 * @return TimelinePart
+	 */
+	private function gather(TimelineDay $day): TimelinePart {
 		$events       = [];
 		$appointments = [];
 		$missing      = [];
 		foreach ($this->sources as $source) {
-			$part = $this->readSource(source: $source, userId: $userId, from: $from, until: $until);
+			$part = $this->readSource(source: $source, day: $day);
 			if ($part === null) {
 				$missing[] = $source->name();
 				continue;
@@ -90,36 +149,24 @@ final class DayTimelineService {
 			array_push($appointments, ...$part->appointments);
 		}
 
-		usort($events, static fn (TimelineEvent $left, TimelineEvent $right): int => [$left->at, $left->object] <=> [$right->at, $right->object]);
-		$blocks = array_merge($this->builder->blocks(events: $events), $appointments);
-		usort($blocks, static fn (TimelineBlock $left, TimelineBlock $right): int => [$left->start, $left->object] <=> [$right->start, $right->object]);
-
-		return new DayTimeline(
-			date: $from->format('Y-m-d'),
-			events: $events,
-			blocks: $blocks,
-			minutes: $this->division->minutesPerObject(blocks: $blocks),
-			missing: $missing,
-		);
-	}//end forCaller()
+		return new TimelinePart(events: $events, appointments: $appointments, missing: $missing);
+	}//end gather()
 
 	/**
 	 * One source's part, or null when it is unavailable or fails.
 	 *
 	 * @param TimelineSourceInterface $source The source.
-	 * @param string                  $userId The caller.
-	 * @param DateTimeImmutable       $from   Start of the day.
-	 * @param DateTimeImmutable       $until  End of the day.
+	 * @param TimelineDay             $day    The caller and the day.
 	 *
 	 * @return TimelinePart|null
 	 */
-	private function readSource(TimelineSourceInterface $source, string $userId, DateTimeImmutable $from, DateTimeImmutable $until): ?TimelinePart {
+	private function readSource(TimelineSourceInterface $source, TimelineDay $day): ?TimelinePart {
 		if ($source->isAvailable() === false) {
 			return null;
 		}
 
 		try {
-			return $source->read(userId: $userId, from: $from, until: $until);
+			return $source->read(day: $day);
 		} catch (Throwable $exception) {
 			$this->logger->warning('Day timeline source {source} failed: {message}', ['source' => $source->name(), 'message' => $exception->getMessage()]);
 			return null;

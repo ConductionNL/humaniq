@@ -68,6 +68,23 @@ final class DayTimelineWiring {
 	 * @spec openspec/changes/day-timeline/specs/day-timeline/spec.md#requirement-the-timeline-shall-be-built-from-what-the-caller-touched-req-dtl-002
 	 */
 	public function build(ContainerInterface $container): DayTimelineService {
+		return new DayTimelineService(
+			settings: $container->get(DayTimelineSettings::class),
+			builder: new TimelineBlockBuilder(),
+			division: new TimeDivision(),
+			logger: $container->get(LoggerInterface::class),
+			sources: $this->sources(container: $container),
+		);
+	}//end build()
+
+	/**
+	 * The sources the container can give, in the order of SOURCES.
+	 *
+	 * @param ContainerInterface $container The app container.
+	 *
+	 * @return list<TimelineSourceInterface>
+	 */
+	private function sources(ContainerInterface $container): array {
 		$sources = [];
 		foreach (self::SOURCES as $class) {
 			$source = $container->get($class);
@@ -76,12 +93,6 @@ final class DayTimelineWiring {
 			}
 		}
 
-		return new DayTimelineService(
-			settings: $container->get(DayTimelineSettings::class),
-			builder: new TimelineBlockBuilder(),
-			division: new TimeDivision(),
-			logger: $container->get(LoggerInterface::class),
-			sources: $sources,
-		);
-	}//end build()
+		return $sources;
+	}//end sources()
 }//end class

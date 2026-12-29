@@ -24,7 +24,9 @@ namespace OCA\Humaniq\Tests\Unit\Service\DayTimeline;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use OCA\Humaniq\Service\DayTimeline\AppointmentEvent;
 use OCA\Humaniq\Service\DayTimeline\RecurringOccurrences;
+use OCA\Humaniq\Service\DayTimeline\TimelineDay;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -54,15 +56,25 @@ class RecurringOccurrencesTest extends TestCase {
 	 * @return list<array{0: int, 1: int}>
 	 */
 	private static function spans(array $event, string $start, string $end, array $overridden=[]): array {
-		return (new RecurringOccurrences())->spans(
-			event: $event,
-			start: self::on(time: $start)->modify('-7 days'),
-			end: self::on(time: $end)->modify('-7 days'),
-			from: self::on(time: '00:00'),
-			until: self::on(time: '00:00')->modify('+1 day'),
-			overridden: $overridden
-		);
+		return self::expand(event: $event, start: self::on(time: $start)->modify('-7 days'), end: self::on(time: $end)->modify('-7 days'), overridden: $overridden);
 	}//end spans()
+
+	/**
+	 * The spans an event with the given start and end has on the day.
+	 *
+	 * @param array<string, mixed> $event      The event's other properties.
+	 * @param DateTimeImmutable    $start      The first occurrence's start.
+	 * @param DateTimeImmutable    $end        The first occurrence's end.
+	 * @param list<int>            $overridden Starts stored as their own event.
+	 *
+	 * @return list<array{0: int, 1: int}>
+	 */
+	private static function expand(array $event, DateTimeImmutable $start, DateTimeImmutable $end, array $overridden=[]): array {
+		return (new RecurringOccurrences())->spans(
+			appointment: new AppointmentEvent(event: ($event + ['DTSTART' => [$start, []], 'DTEND' => [$end, []]]), overridden: $overridden),
+			day: new TimelineDay(userId: 'alice', from: self::on(time: '00:00')->setTime(0, 0), until: self::on(time: '00:00')->setTime(0, 0)->modify('+1 day'))
+		);
+	}//end expand()
 
 	/**
 	 * An event without a rule is its own single span, wherever it lies.
@@ -99,22 +111,18 @@ class RecurringOccurrencesTest extends TestCase {
 	public function testAnOccurrenceFromTheDayBeforeCountsOnlyWhenItRunsIntoTheDay(): void {
 		self::assertSame(
 			expected: [[self::on(time: '23:00')->modify('-1 day')->getTimestamp(), self::on(time: '01:00')->getTimestamp()], [self::on(time: '23:00')->getTimestamp(), self::on(time: '01:00')->modify('+1 day')->getTimestamp()]],
-			actual: (new RecurringOccurrences())->spans(
+			actual: self::expand(
 				event: ['RRULE' => ['FREQ=DAILY', []]],
 				start: self::on(time: '23:00')->modify('-7 days'),
-				end: self::on(time: '01:00')->modify('-6 days'),
-				from: self::on(time: '00:00'),
-				until: self::on(time: '00:00')->modify('+1 day')
+				end: self::on(time: '01:00')->modify('-6 days')
 			)
 		);
 		self::assertSame(
 			expected: [[self::on(time: '23:00')->getTimestamp(), self::on(time: '00:00')->modify('+1 day')->getTimestamp()]],
-			actual: (new RecurringOccurrences())->spans(
+			actual: self::expand(
 				event: ['RRULE' => ['FREQ=DAILY', []]],
 				start: self::on(time: '23:00')->modify('-7 days'),
-				end: self::on(time: '00:00')->modify('-6 days'),
-				from: self::on(time: '00:00'),
-				until: self::on(time: '00:00')->modify('+1 day')
+				end: self::on(time: '00:00')->modify('-6 days')
 			),
 			message: 'yesterday\'s occurrence ends at midnight and is not part of the day'
 		);

@@ -27,7 +27,6 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Service\DayTimeline;
 
-use DateTimeImmutable;
 use DateTimeInterface;
 use OCP\Calendar\IManager;
 use OCP\IUserManager;
@@ -82,9 +81,7 @@ final class CalendarTimelineSource implements TimelineSourceInterface {
 	/**
 	 * The caller's appointments of the day, each clipped to the day.
 	 *
-	 * @param string            $userId The caller.
-	 * @param DateTimeImmutable $from   Start of the day.
-	 * @param DateTimeImmutable $until  End of the day.
+	 * @param TimelineDay $day The caller and the day.
 	 *
 	 * @return TimelinePart
 	 *
@@ -92,30 +89,77 @@ final class CalendarTimelineSource implements TimelineSourceInterface {
 	 * @spec openspec/changes/day-timeline/specs/day-timeline/spec.md#requirement-hours-shall-be-proposed-from-blocks-of-touched-objects-req-dtl-001
 	 */
 	#[Override]
-	public function read(string $userId, DateTimeImmutable $from, DateTimeImmutable $until): TimelinePart {
-		$query = $this->calendars->newQuery('principals/users/'.$userId);
-		$query->setTimerangeStart($from);
-		$query->setTimerangeEnd($until);
+	public function read(TimelineDay $day): TimelinePart {
+		$query = $this->calendars->newQuery('principals/users/'.$day->userId);
+		$query->setTimerangeStart($day->from);
+		$query->setTimerangeEnd($day->until);
 
-		$email        = strtolower((string)$this->users->get($userId)?->getEMailAddress());
+		$email        = strtolower((string)$this->users->get($day->userId)?->getEMailAddress());
 		$appointments = [];
 		foreach ($this->calendars->searchForPrincipal($query) as $result) {
-			$objects    = ($result['objects'] ?? []);
-			$overridden = $this->overridden(objects: $objects);
-			foreach ($objects as $event) {
-				$blocks = $this->appointment(
-					event: $event,
-					uid: (string)($result['uid'] ?? ''),
-					email: $email,
-					day: [$from, $until],
-					overridden: $overridden
-				);
-				array_push($appointments, ...$blocks);
+			foreach ($this->attended(result: $result, email: $email) as $appointment) {
+				array_push($appointments, ...$this->blocks(appointment: $appointment, day: $day));
 			}
 		}
 
 		return new TimelinePart(appointments: $appointments);
 	}//end read()
+
+	/**
+	 * The events of one search result that the caller attends and that are timed and not cancelled.
+	 *
+	 * @param array<string, mixed> $result The search result: the calendar object's uid and its events.
+	 * @param string               $email  The caller's e-mail address, lower case.
+	 *
+	 * @return list<AppointmentEvent>
+	 */
+	private function attended(array $result, string $email): array {
+		$objects      = ($result['objects'] ?? []);
+		$overridden   = $this->overridden(objects: $objects);
+		$appointments = [];
+		foreach ((is_array($objects) === true ? $objects : []) as $event) {
+			$appointment = new AppointmentEvent(event: (is_array($event) === true ? $event : []), uid: (string)($result['uid'] ?? ''), overridden: $overridden);
+			if ($this->counts(appointment: $appointment, email: $email) === true) {
+				$appointments[] = $appointment;
+			}
+		}
+
+		return $appointments;
+	}//end attended()
+
+	/**
+	 * Whether an appointment counts: it is timed, not cancelled, and the caller takes part.
+	 *
+	 * @param AppointmentEvent $appointment The appointment.
+	 * @param string           $email       The caller's e-mail address, lower case.
+	 *
+	 * @return bool
+	 */
+	private function counts(AppointmentEvent $appointment, string $email): bool {
+		return $appointment->isTimed() === true
+			&& $appointment->isCancelled() === false
+			&& $appointment->attendedBy(email: $email) === true;
+	}//end counts()
+
+	/**
+	 * The blocks one appointment makes on the day: one per occurrence that falls on it.
+	 *
+	 * @param AppointmentEvent $appointment The appointment.
+	 * @param TimelineDay      $day         The day.
+	 *
+	 * @return list<TimelineBlock>
+	 */
+	private function blocks(AppointmentEvent $appointment, TimelineDay $day): array {
+		$blocks = [];
+		foreach ($this->occurrences->spans(appointment: $appointment, day: $day) as $span) {
+			$block = $appointment->blockWithin(span: $span, day: $day);
+			if ($block !== null) {
+				$blocks[] = $block;
+			}
+		}
+
+		return $blocks;
+	}//end blocks()
 
 	/**
 	 * The starts of the occurrences that a calendar object stores as their own event.
@@ -135,106 +179,4 @@ final class CalendarTimelineSource implements TimelineSourceInterface {
 
 		return $starts;
 	}//end overridden()
-
-	/**
-	 * The blocks one event makes on the day: none, one, or one per occurrence of a recurring appointment.
-	 *
-	 * @param array<string, mixed>                       $event      The event, as the calendar search answers it.
-	 * @param string                                     $uid        The calendar object's uid.
-	 * @param string                                     $email      The caller's e-mail address, lower case.
-	 * @param array{0: DateTimeImmutable, 1: DateTimeImmutable} $day The day as [start, end).
-	 * @param list<int>                                  $overridden Starts of occurrences stored as their own event.
-	 *
-	 * @return list<TimelineBlock>
-	 */
-	private function appointment(array $event, string $uid, string $email, array $day, array $overridden): array {
-		[$from, $until] = $day;
-		$start          = ($event['DTSTART'][0] ?? null);
-		$end            = ($event['DTEND'][0] ?? null);
-		if (($start instanceof DateTimeInterface) === false || ($end instanceof DateTimeInterface) === false) {
-			return [];
-		}
-
-		if (strtoupper($this->parameter(property: $event['DTSTART'], name: 'VALUE')) === 'DATE'
-			|| strtoupper((string)($event['STATUS'][0] ?? '')) === 'CANCELLED'
-			|| $this->attends(event: $event, email: $email) === false
-		) {
-			return [];
-		}
-
-		$blocks = [];
-		$spans  = $this->occurrences->spans(event: $event, start: $start, end: $end, from: $from, until: $until, overridden: $overridden);
-		foreach ($spans as [$spanStart, $spanEnd]) {
-			$startAt = max($spanStart, $from->getTimestamp());
-			$endAt   = min($spanEnd, $until->getTimestamp());
-			if ($endAt > $startAt) {
-				$blocks[] = new TimelineBlock(
-					object: 'calendar/'.$uid,
-					title: (string)($event['SUMMARY'][0] ?? ''),
-					app: 'calendar',
-					start: $startAt,
-					end: $endAt,
-				);
-			}
-		}
-
-		return $blocks;
-	}//end appointment()
-
-	/**
-	 * Whether the caller takes part: the appointment has no attendees, the caller organised it, or accepted it.
-	 *
-	 * @param array<string, mixed> $event The event.
-	 * @param string               $email The caller's e-mail address, lower case.
-	 *
-	 * @return bool
-	 */
-	private function attends(array $event, string $email): bool {
-		$attendees = ($event['ATTENDEE'] ?? []);
-		if (is_array($attendees) === false || $attendees === []) {
-			return true;
-		}
-
-		if ($email !== '' && $this->address(value: ($event['ORGANIZER'][0] ?? '')) === $email) {
-			return true;
-		}
-
-		foreach ($attendees as $attendee) {
-			if (is_array($attendee) === true
-				&& $email !== ''
-				&& $this->address(value: ($attendee[0] ?? '')) === $email
-				&& strtoupper($this->parameter(property: $attendee, name: 'PARTSTAT')) === 'ACCEPTED'
-			) {
-				return true;
-			}
-		}
-
-		return false;
-	}//end attends()
-
-	/**
-	 * An organiser or attendee value as a lower-case address without "mailto:".
-	 *
-	 * @param mixed $value The value, for example "mailto:Alice@example.com".
-	 *
-	 * @return string
-	 */
-	private function address(mixed $value): string {
-		$address = strtolower(is_scalar($value) === true ? (string)$value : '');
-		return str_starts_with($address, 'mailto:') === true ? substr($address, 7) : $address;
-	}//end address()
-
-	/**
-	 * One parameter of a property as a string, '' when absent.
-	 *
-	 * @param mixed  $property The property as [value, parameters].
-	 * @param string $name     The parameter's name.
-	 *
-	 * @return string
-	 */
-	private function parameter(mixed $property, string $name): string {
-		$parameters = (is_array($property) === true ? ($property[1] ?? []) : []);
-		$value      = (is_array($parameters) === true ? ($parameters[$name] ?? '') : '');
-		return (is_scalar($value) === true || $value instanceof \Stringable) ? (string)$value : '';
-	}//end parameter()
 }//end class

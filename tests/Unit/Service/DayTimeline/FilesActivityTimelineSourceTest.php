@@ -25,6 +25,7 @@ namespace OCA\Humaniq\Tests\Unit\Service\DayTimeline;
 use DateTimeImmutable;
 use DateTimeZone;
 use OCA\Humaniq\Service\DayTimeline\FilesActivityTimelineSource;
+use OCA\Humaniq\Service\DayTimeline\TimelineDay;
 use OCA\Humaniq\Service\DayTimeline\TimelineEvent;
 use OCP\App\IAppManager;
 use OCP\DB\IResult;
@@ -146,7 +147,7 @@ class FilesActivityTimelineSourceTest extends TestCase {
 				['timestamp' => '1798534800', 'object_id' => '42', 'file' => '/Projects/D.docx'],
 				['timestamp' => '1798535400', 'object_id' => '42', 'file' => '/Projects/D.docx'],
 			]
-		)->read(userId: 'alice', from: $from, until: $until);
+		)->read(day: new TimelineDay(userId: 'alice', from: $from, until: $until));
 
 		self::assertSame(
 			expected: [[1798534800, 'file/42', 'D.docx', 'files'], [1798535400, 'file/42', 'D.docx', 'files']],
@@ -166,7 +167,7 @@ class FilesActivityTimelineSourceTest extends TestCase {
 		}
 
 		$from = new DateTimeImmutable('2026-12-29', new DateTimeZone('UTC'));
-		$this->source(rows: [])->read(userId: 'alice', from: $from, until: $from->modify('+1 day'));
+		$this->source(rows: [])->read(day: new TimelineDay(userId: 'alice', from: $from, until: $from->modify('+1 day')));
 
 		self::assertSame(expected: ['app eq', 'user eq', 'affecteduser eq', 'type in', 'timestamp gte', 'timestamp lt'], actual: $this->conditions);
 		self::assertSame(

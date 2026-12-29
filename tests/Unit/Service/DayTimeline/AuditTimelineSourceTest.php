@@ -25,6 +25,7 @@ namespace OCA\Humaniq\Tests\Unit\Service\DayTimeline;
 use DateTimeImmutable;
 use DateTimeZone;
 use OCA\Humaniq\Service\DayTimeline\AuditTimelineSource;
+use OCA\Humaniq\Service\DayTimeline\TimelineDay;
 use OCA\Humaniq\Service\DayTimeline\TimelineEvent;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -73,7 +74,7 @@ class AuditTimelineSourceTest extends TestCase {
 			]
 		);
 
-		$events = $this->source(activity: $activity)->read(userId: 'alice', from: $from, until: $from->modify('+1 day'))->events;
+		$events = $this->source(activity: $activity)->read(day: new TimelineDay(userId: 'alice', from: $from, until: $from->modify('+1 day')))->events;
 
 		self::assertSame(
 			expected: [

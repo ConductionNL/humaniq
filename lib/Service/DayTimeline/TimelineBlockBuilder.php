@@ -47,32 +47,7 @@ final class TimelineBlockBuilder {
 	 * @spec openspec/changes/day-timeline/specs/day-timeline/spec.md#requirement-hours-shall-be-proposed-from-blocks-of-touched-objects-req-dtl-001
 	 */
 	public function blocks(array $events): array {
-		usort(
-			$events,
-			static fn (TimelineEvent $left, TimelineEvent $right): int => [$left->object, $left->at] <=> [$right->object, $right->at]
-		);
-
-		$blocks = [];
-		$first  = null;
-		$last   = 0;
-		foreach ($events as $event) {
-			if ($first !== null && $first->object === $event->object && ($event->at - $last) <= self::MAX_GAP_SECONDS) {
-				$last = $event->at;
-				continue;
-			}
-
-			if ($first !== null) {
-				$blocks[] = $this->close(first: $first, last: $last);
-			}
-
-			$first = $event;
-			$last  = $event->at;
-		}
-
-		if ($first !== null) {
-			$blocks[] = $this->close(first: $first, last: $last);
-		}
-
+		$blocks = array_map(fn (array $run): TimelineBlock => $this->close(first: $run[0], last: $run[1]), self::runs(events: $events));
 		usort(
 			$blocks,
 			static fn (TimelineBlock $left, TimelineBlock $right): int => [$left->start, $left->object] <=> [$right->start, $right->object]
@@ -80,6 +55,41 @@ final class TimelineBlockBuilder {
 
 		return $blocks;
 	}//end blocks()
+
+	/**
+	 * The runs the events make: per object, events at most MAX_GAP_SECONDS apart.
+	 *
+	 * @param list<TimelineEvent> $events The events, in any order.
+	 *
+	 * @return array<int, array{0: TimelineEvent, 1: int}> Each run's first event and the time of its last.
+	 */
+	private static function runs(array $events): array {
+		usort($events, static fn (TimelineEvent $left, TimelineEvent $right): int => [$left->object, $left->at] <=> [$right->object, $right->at]);
+		$runs = [];
+		foreach ($events as $event) {
+			$current = array_key_last($runs);
+			if ($current !== null && self::continues(run: $runs[$current], event: $event) === true) {
+				$runs[$current] = [$runs[$current][0], $event->at];
+				continue;
+			}
+
+			$runs[] = [$event, $event->at];
+		}
+
+		return $runs;
+	}//end runs()
+
+	/**
+	 * Whether an event continues a run: same object, and at most MAX_GAP_SECONDS after the run's last event.
+	 *
+	 * @param array{0: TimelineEvent, 1: int} $run   The run.
+	 * @param TimelineEvent                   $event The next event.
+	 *
+	 * @return bool
+	 */
+	private static function continues(array $run, TimelineEvent $event): bool {
+		return $run[0]->object === $event->object && ($event->at - $run[1]) <= self::MAX_GAP_SECONDS;
+	}//end continues()
 
 	/**
 	 * The block a finished run makes.

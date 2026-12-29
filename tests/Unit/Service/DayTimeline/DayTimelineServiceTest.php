@@ -32,6 +32,7 @@ use OCA\Humaniq\Service\DayTimeline\TimeDivision;
 use OCA\Humaniq\Service\DayTimeline\TimelineBlock;
 use OCA\Humaniq\Service\DayTimeline\TimelineBlockBuilder;
 use OCA\Humaniq\Service\DayTimeline\TimelineEvent;
+use OCA\Humaniq\Service\DayTimeline\TimelineDay;
 use OCA\Humaniq\Service\DayTimeline\TimelinePart;
 use OCA\Humaniq\Support\FeatureToggleState;
 use PHPUnit\Framework\TestCase;
@@ -69,8 +70,8 @@ class DayTimelineServiceTest extends TestCase {
 		$source->method('name')->willReturn($name);
 		$source->method('isAvailable')->willReturn($available);
 		$source->method('read')->willReturnCallback(
-			static function (string $userId) use ($part, &$askedFor): TimelinePart {
-				$askedFor[] = $userId;
+			static function (TimelineDay $day) use ($part, &$askedFor): TimelinePart {
+				$askedFor[] = $day->userId;
 				if ($part === null) {
 					throw new RuntimeException('down');
 				}

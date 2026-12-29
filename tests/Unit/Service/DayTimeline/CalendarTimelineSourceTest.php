@@ -26,6 +26,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use OCA\Humaniq\Service\DayTimeline\CalendarTimelineSource;
 use OCA\Humaniq\Service\DayTimeline\TimelineBlock;
+use OCA\Humaniq\Service\DayTimeline\TimelineDay;
 use OCP\Calendar\ICalendarQuery;
 use OCP\Calendar\IManager;
 use OCP\IUser;
@@ -95,7 +96,7 @@ class CalendarTimelineSourceTest extends TestCase {
 		$users->method('get')->with('alice')->willReturn($user);
 
 		return (new CalendarTimelineSource(calendars: $calendar, users: $users))
-			->read(userId: 'alice', from: self::on(time: '00:00'), until: self::on(time: '00:00')->modify('+1 day'))
+			->read(day: new TimelineDay(userId: 'alice', from: self::on(time: '00:00')->setTime(0, 0), until: self::on(time: '00:00')->setTime(0, 0)->modify('+1 day')))
 			->appointments;
 	}//end read()
 

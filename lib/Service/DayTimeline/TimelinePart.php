@@ -26,7 +26,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service\DayTimeline;
 
 /**
- * Events and ready-made blocks from one source.
+ * Events and ready-made blocks from one source, or gathered from all of them.
  *
  * @spec openspec/changes/day-timeline/specs/day-timeline/spec.md#requirement-the-timeline-shall-be-built-from-what-the-caller-touched-req-dtl-002
  */
@@ -37,10 +37,12 @@ final class TimelinePart {
 	 *
 	 * @param list<TimelineEvent> $events       Moments the caller touched an object.
 	 * @param list<TimelineBlock> $appointments Appointments, each a block from its start to its end.
+	 * @param list<string>        $missing      Names of sources that could not be read (only when gathered).
 	 */
 	public function __construct(
 		public readonly array $events=[],
 		public readonly array $appointments=[],
+		public readonly array $missing=[],
 	) {
 
 	}//end __construct()

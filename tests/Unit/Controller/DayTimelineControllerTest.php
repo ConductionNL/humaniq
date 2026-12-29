@@ -30,6 +30,7 @@ use OCA\Humaniq\Service\DayTimeline\DayTimelineService;
 use OCA\Humaniq\Service\DayTimeline\DayTimelineSettings;
 use OCA\Humaniq\Service\DayTimeline\TimeDivision;
 use OCA\Humaniq\Service\DayTimeline\TimelineBlockBuilder;
+use OCA\Humaniq\Service\DayTimeline\TimelineDay;
 use OCA\Humaniq\Service\DayTimeline\TimelinePart;
 use OCA\Humaniq\Support\FeatureToggleState;
 use OCP\IDateTimeZone;
@@ -65,8 +66,8 @@ class DayTimelineControllerTest extends TestCase {
 		$source->method('name')->willReturn('audit');
 		$source->method('isAvailable')->willReturn(true);
 		$source->method('read')->willReturnCallback(
-			function (string $userId, DateTimeImmutable $from): TimelinePart {
-				$this->reads[] = [$userId, $from->format('Y-m-d')];
+			function (TimelineDay $day): TimelinePart {
+				$this->reads[] = [$day->userId, $day->from->format('Y-m-d')];
 				return new TimelinePart();
 			}
 		);

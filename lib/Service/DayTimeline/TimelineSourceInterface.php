@@ -25,8 +25,6 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Service\DayTimeline;
 
-use DateTimeImmutable;
-
 /**
  * A source of the caller's own activity for one day.
  *
@@ -55,13 +53,11 @@ interface TimelineSourceInterface {
 	/**
 	 * The caller's own activity between two moments. Reads only what the given user did.
 	 *
-	 * @param string            $userId The caller's user id.
-	 * @param DateTimeImmutable $from   The start of the day, inclusive.
-	 * @param DateTimeImmutable $until  The end of the day, exclusive.
+	 * @param TimelineDay $day The caller and the day: from inclusive, until exclusive.
 	 *
 	 * @return TimelinePart
 	 *
 	 * @spec openspec/changes/day-timeline/specs/day-timeline/spec.md#requirement-the-timeline-shall-be-built-from-what-the-caller-touched-req-dtl-002
 	 */
-	public function read(string $userId, DateTimeImmutable $from, DateTimeImmutable $until): TimelinePart;
+	public function read(TimelineDay $day): TimelinePart;
 }//end interface

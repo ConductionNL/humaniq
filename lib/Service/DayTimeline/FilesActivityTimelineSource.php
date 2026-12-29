@@ -26,7 +26,6 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Service\DayTimeline;
 
-use DateTimeImmutable;
 use OCP\App\IAppManager;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
@@ -84,28 +83,15 @@ final class FilesActivityTimelineSource implements TimelineSourceInterface {
 	/**
 	 * The caller's own file actions of the day.
 	 *
-	 * @param string            $userId The caller.
-	 * @param DateTimeImmutable $from   Start of the day.
-	 * @param DateTimeImmutable $until  End of the day.
+	 * @param TimelineDay $day The caller and the day.
 	 *
 	 * @return TimelinePart
 	 *
 	 * @spec openspec/changes/day-timeline/specs/day-timeline/spec.md#requirement-the-timeline-shall-be-built-from-what-the-caller-touched-req-dtl-002
 	 */
 	#[Override]
-	public function read(string $userId, DateTimeImmutable $from, DateTimeImmutable $until): TimelinePart {
-		$query = $this->db->getQueryBuilder();
-		$query->select('timestamp', 'object_id', 'file')
-			->from('activity')
-			->where($query->expr()->eq('app', $query->createNamedParameter('files')))
-			->andWhere($query->expr()->eq('user', $query->createNamedParameter($userId)))
-			->andWhere($query->expr()->eq('affecteduser', $query->createNamedParameter($userId)))
-			->andWhere($query->expr()->in('type', $query->createNamedParameter(self::TYPES, IQueryBuilder::PARAM_STR_ARRAY)))
-			->andWhere($query->expr()->gte('timestamp', $query->createNamedParameter($from->getTimestamp(), IQueryBuilder::PARAM_INT)))
-			->andWhere($query->expr()->lt('timestamp', $query->createNamedParameter($until->getTimestamp(), IQueryBuilder::PARAM_INT)))
-			->orderBy('timestamp', 'ASC');
-
-		$result = $query->executeQuery();
+	public function read(TimelineDay $day): TimelinePart {
+		$result = $this->query(day: $day)->executeQuery();
 		$events = [];
 		while (($row = $result->fetch()) !== false) {
 			$events[] = new TimelineEvent(
@@ -120,4 +106,26 @@ final class FilesActivityTimelineSource implements TimelineSourceInterface {
 
 		return new TimelinePart(events: $events);
 	}//end read()
+
+	/**
+	 * The query for the caller's own file actions of the day, oldest first.
+	 *
+	 * @param TimelineDay $day The caller and the day.
+	 *
+	 * @return IQueryBuilder
+	 */
+	private function query(TimelineDay $day): IQueryBuilder {
+		$query = $this->db->getQueryBuilder();
+		$query->select('timestamp', 'object_id', 'file')
+			->from('activity')
+			->where($query->expr()->eq('app', $query->createNamedParameter('files')))
+			->andWhere($query->expr()->eq('user', $query->createNamedParameter($day->userId)))
+			->andWhere($query->expr()->eq('affecteduser', $query->createNamedParameter($day->userId)))
+			->andWhere($query->expr()->in('type', $query->createNamedParameter(self::TYPES, IQueryBuilder::PARAM_STR_ARRAY)))
+			->andWhere($query->expr()->gte('timestamp', $query->createNamedParameter($day->from->getTimestamp(), IQueryBuilder::PARAM_INT)))
+			->andWhere($query->expr()->lt('timestamp', $query->createNamedParameter($day->until->getTimestamp(), IQueryBuilder::PARAM_INT)))
+			->orderBy('timestamp', 'ASC');
+
+		return $query;
+	}//end query()
 }//end class

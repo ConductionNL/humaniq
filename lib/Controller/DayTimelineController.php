@@ -80,16 +80,9 @@ class DayTimelineController extends Controller {
 			return new JSONResponse(['error' => 'Sign in to see your day.'], Http::STATUS_UNAUTHORIZED);
 		}
 
-		$zone = $this->timeZone->getTimeZone();
-		$day  = new DateTimeImmutable('now', $zone);
-		if ($date !== '') {
-			if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $parts) !== 1
-				|| checkdate((int)$parts[2], (int)$parts[3], (int)$parts[1]) === false
-			) {
-				return new JSONResponse(['error' => 'Give the date as YYYY-MM-DD.'], Http::STATUS_BAD_REQUEST);
-			}
-
-			$day = new DateTimeImmutable($date.' 12:00', $zone);
+		$day = $this->day(date: $date);
+		if ($day === null) {
+			return new JSONResponse(['error' => 'Give the date as YYYY-MM-DD.'], Http::STATUS_BAD_REQUEST);
 		}
 
 		try {
@@ -98,4 +91,26 @@ class DayTimelineController extends Controller {
 			return new JSONResponse(['error' => $exception->getMessage(), 'reason' => 'switched_off'], Http::STATUS_FORBIDDEN);
 		}
 	}//end timeline()
+
+	/**
+	 * The day asked for, at noon in the instance's time zone: now when no date is given, null for a malformed date.
+	 *
+	 * @param string $date The day as YYYY-MM-DD; empty for today.
+	 *
+	 * @return DateTimeImmutable|null
+	 */
+	private function day(string $date): ?DateTimeImmutable {
+		$zone = $this->timeZone->getTimeZone();
+		if ($date === '') {
+			return new DateTimeImmutable('now', $zone);
+		}
+
+		if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $parts) !== 1
+			|| checkdate((int)$parts[2], (int)$parts[3], (int)$parts[1]) === false
+		) {
+			return null;
+		}
+
+		return new DateTimeImmutable($date.' 12:00', $zone);
+	}//end day()
 }//end class
