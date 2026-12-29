@@ -24,6 +24,7 @@ namespace OCA\Humaniq\Tests\Unit\Service\DayTimeline;
 
 use DateTimeImmutable;
 use OCA\Humaniq\Kernel\Contracts\TimelineSourceInterface;
+use OCA\Humaniq\Service\DayTimeline\AuditTimelineSource;
 use OCA\Humaniq\Service\DayTimeline\CalendarTimelineSource;
 use OCA\Humaniq\Service\DayTimeline\DayTimelineService;
 use OCA\Humaniq\Service\DayTimeline\DayTimelineSettings;
@@ -36,7 +37,7 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The service is registered with the Files and calendar sources.
+ * The service is registered with the audit, Files and calendar sources.
  */
 class DayTimelineWiringTest extends TestCase {
 
@@ -61,10 +62,14 @@ class DayTimelineWiringTest extends TestCase {
 		$calendar->method('name')->willReturn('calendar');
 		$toggles = $this->createMock(FeatureToggleState::class);
 		$toggles->method('current')->willReturn(['dayTimeline' => true]);
+		$audit = $this->createMock(TimelineSourceInterface::class);
+		$audit->method('isAvailable')->willReturn(false);
+		$audit->method('name')->willReturn('audit');
 		$files = $this->createMock(TimelineSourceInterface::class);
 		$files->method('isAvailable')->willReturn(false);
 		$files->method('name')->willReturn('files');
 		$services  = [
+			AuditTimelineSource::class => $audit,
 			FilesActivityTimelineSource::class => $files,
 			CalendarTimelineSource::class => $calendar,
 			DayTimelineSettings::class    => new DayTimelineSettings(toggles: $toggles),
@@ -76,7 +81,7 @@ class DayTimelineWiringTest extends TestCase {
 		self::assertIsCallable($factory);
 		$service = $factory($container);
 		self::assertInstanceOf(expected: DayTimelineService::class, actual: $service);
-		self::assertSame(expected: ['files', 'calendar'], actual: $service->forCaller(userId: 'alice', day: new DateTimeImmutable('2026-12-29'))->missing);
-		self::assertSame(expected: [FilesActivityTimelineSource::class, CalendarTimelineSource::class], actual: DayTimelineWiring::SOURCES);
+		self::assertSame(expected: ['audit', 'files', 'calendar'], actual: $service->forCaller(userId: 'alice', day: new DateTimeImmutable('2026-12-29'))->missing);
+		self::assertSame(expected: [AuditTimelineSource::class, FilesActivityTimelineSource::class, CalendarTimelineSource::class], actual: DayTimelineWiring::SOURCES);
 	}//end testTheServiceReadsTheCalendarSource()
 }//end class
