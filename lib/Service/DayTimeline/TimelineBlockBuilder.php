@@ -53,22 +53,24 @@ final class TimelineBlockBuilder {
 		);
 
 		$blocks = [];
-		$run    = null;
+		$first  = null;
+		$last   = 0;
 		foreach ($events as $event) {
-			if ($run !== null && $run['first']->object === $event->object && ($event->at - $run['last']) <= self::MAX_GAP_SECONDS) {
-				$run['last'] = $event->at;
+			if ($first !== null && $first->object === $event->object && ($event->at - $last) <= self::MAX_GAP_SECONDS) {
+				$last = $event->at;
 				continue;
 			}
 
-			if ($run !== null) {
-				$blocks[] = $this->close(run: $run);
+			if ($first !== null) {
+				$blocks[] = $this->close(first: $first, last: $last);
 			}
 
-			$run = ['first' => $event, 'last' => $event->at];
+			$first = $event;
+			$last  = $event->at;
 		}
 
-		if ($run !== null) {
-			$blocks[] = $this->close(run: $run);
+		if ($first !== null) {
+			$blocks[] = $this->close(first: $first, last: $last);
 		}
 
 		usort(
@@ -82,18 +84,18 @@ final class TimelineBlockBuilder {
 	/**
 	 * The block a finished run makes.
 	 *
-	 * @param array{first: TimelineEvent, last: int} $run The run's first event and the time of its last one.
+	 * @param TimelineEvent $first The run's first event.
+	 * @param int           $last  The time of the run's last event.
 	 *
 	 * @return TimelineBlock
 	 */
-	private function close(array $run): TimelineBlock {
-		$first = $run['first'];
+	private function close(TimelineEvent $first, int $last): TimelineBlock {
 		return new TimelineBlock(
 			object: $first->object,
 			title: $first->title,
 			app: $first->app,
 			start: $first->at,
-			end: $run['last'],
+			end: $last,
 		);
 	}//end close()
 }//end class
