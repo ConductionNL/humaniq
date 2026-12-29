@@ -48,6 +48,7 @@ use OCA\Humaniq\Service\OrgLookupInterface;
 use OCA\Humaniq\Service\InternalWriteMarker;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -92,6 +93,7 @@ class TimesheetAggregateListener implements IEventListener {
 	 *
 	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/time-entry-capture/spec.md#Requirement:-A-time-entry's-parent-timesheet-aggregates-its-entries-(REQ-TEC-004)
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		if ($this->marker->isInternal() === true) {
 			// Migration synthesis — the repair step recomputes once, directly.

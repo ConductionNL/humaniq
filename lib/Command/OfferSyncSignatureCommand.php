@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Command;
 
 use OCA\Humaniq\Kernel\Contracts\OfferEsignServiceInterface;
+use Override;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -41,6 +42,8 @@ use Symfony\Component\Console\Output\OutputInterface;
  * occ command that polls docudesk signing-request status onto Applications.
  */
 class OfferSyncSignatureCommand extends Command {
+
+	use TrimmedOptions;
 
 	/**
 	 * Outcome statuses that count as a failure for the command's exit code.
@@ -66,6 +69,7 @@ class OfferSyncSignatureCommand extends Command {
 	 *
 	 * @return void
 	 */
+	#[Override]
 	protected function configure(): void {
 		$this->setName('humaniq:offer:sync-signature')
 			->setDescription(
@@ -84,8 +88,9 @@ class OfferSyncSignatureCommand extends Command {
 	 *
 	 * @spec openspec/specs/offer-esign/spec.md#REQ-OFFR-006
 	 */
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
-		$results = $this->service->syncSignatureStatus(CommandOptions::trimmed($input, 'application'));
+		$results = $this->service->syncSignatureStatus($this->trimmedOption($input, 'application'));
 
 		$output->writeln('<info>Humaniq offer-signature sync</info>');
 

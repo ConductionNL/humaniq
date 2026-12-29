@@ -182,8 +182,8 @@ final class ContractChainService {
 			return null;
 		}
 
-		$start = DateValues::leadingDate(value: (string)($contract['startDate'] ?? ''));
-		$end = DateValues::leadingDate(value: (string)($contract['endDate'] ?? ''));
+		$start = (new DateValues())->leadingDate(value: (string)($contract['startDate'] ?? ''));
+		$end = (new DateValues())->leadingDate(value: (string)($contract['endDate'] ?? ''));
 		if ($start === null || $end === null || $end < $start) {
 			return null;
 		}

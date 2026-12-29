@@ -32,6 +32,7 @@ namespace OCA\Humaniq\Command;
 
 use OCA\Humaniq\Service\RetroAdjustmentService;
 use OCA\Humaniq\Service\RetroCorrection;
+use Override;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -43,6 +44,8 @@ use Symfony\Component\Console\Output\OutputInterface;
  * @spec openspec/specs/retro-adjustments/spec.md#REQ-RETRO-001
  */
 class PayrollAdjustCommand extends Command {
+
+	use TrimmedOptions;
 
 	/**
 	 * The required options, in the order they are checked, with the refusal for a blank one.
@@ -70,6 +73,7 @@ class PayrollAdjustCommand extends Command {
 	 *
 	 * @spec openspec/specs/retro-adjustments/spec.md#REQ-RETRO-007
 	 */
+	#[Override]
 	protected function configure(): void {
 		$this->setName('humaniq:payroll:adjust')
 			->setDescription('Compute (and, with --apply, settle) a terugwerkende kracht (TWK) correction for a sealed prior-period payslip.')
@@ -91,6 +95,7 @@ class PayrollAdjustCommand extends Command {
 	 *
 	 * @spec openspec/specs/retro-adjustments/spec.md#REQ-RETRO-007
 	 */
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$missing = self::missingRequiredOption($input);
 		if ($missing !== null) {
@@ -98,7 +103,7 @@ class PayrollAdjustCommand extends Command {
 			return 1;
 		}
 
-		$result = $this->service->adjustFor(self::correction($input), ['correctionType' => CommandOptions::trimmed($input, 'correction-type'), 'settlementPeriod' => CommandOptions::trimmed($input, 'settlement-period'), 'apply' => (bool)$input->getOption('apply')]);
+		$result = $this->service->adjustFor(self::correction($input), ['correctionType' => $this->trimmedOption($input, 'correction-type'), 'settlementPeriod' => $this->trimmedOption($input, 'settlement-period'), 'apply' => (bool)$input->getOption('apply')]);
 
 		self::writeResult($output, $result);
 

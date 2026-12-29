@@ -47,6 +47,8 @@ humaniq SHALL document OpenRegister's existing `/api/objects/{register}/{schema}
 - **WHEN** `GET /api/objects/humaniq/Vacancy` is called with a valid authenticated Nextcloud session or app password
 - **THEN** it returns a paginated JSON response, exactly as documented, served entirely by OpenRegister's `ObjectsController` with no humaniq code in the request path
 
+@e2e exclude covered in part by tests/Unit/Settings/HrisApiPublicDeclarationTest.php::testTheDocumentedEndpointIsOpenRegistersAndAddsNoHumaniqRoute (phpunit): the README names `/api/objects/humaniq/{schema}` and `appinfo/routes.php` registers no such route, so humaniq has no code in the request path. The paginated JSON response itself is served by OpenRegister's `ObjectsController` and is not driven here; it needs a live instance and belongs to OpenRegister's own tests.
+
 ### Requirement: External integrator authentication SHALL use standard Nextcloud app passwords; no custom credential system SHALL be built (REQ-HRIS-002)
 
 humaniq's documentation SHALL describe Nextcloud app passwords (Settings › Personal › Security, Basic Auth) as the credential mechanism for external HRIS integrations. This change SHALL NOT introduce a bespoke API-key, token-scope, or rate-limit-tier system.
@@ -107,6 +109,7 @@ humaniq's documentation SHALL recommend, as the default starting grant for a new
 - **GIVEN** `src/manifest.json` before this change
 - **WHEN** it is searched for "Integraties"
 - **THEN** no match exists — confirming this change is the first to occupy the reserved slot
+- @e2e exclude a precondition of the change that introduced the slot, true only of the manifest before it; nothing to run against today's app. The slot's current content is the next scenario, IntegrationAccounts is reachable after this change
 
 #### Scenario: IntegrationAccounts is reachable after this change
 - **GIVEN** the manifest after this change

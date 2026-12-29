@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Command;
 
 use OCA\Humaniq\Kernel\Contracts\PayrollMutationServiceInterface;
+use Override;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -39,6 +40,8 @@ use Symfony\Component\Console\Output\OutputInterface;
  * occ command that prints (and optionally persists) a run-to-run payroll diff.
  */
 class PayrollMutationsCommand extends Command {
+
+	use TrimmedOptions;
 
 	/**
 	 * @param PayrollMutationServiceInterface $service The pure diff service.
@@ -55,6 +58,7 @@ class PayrollMutationsCommand extends Command {
 	 *
 	 * @spec openspec/specs/payroll-mutation-reports/spec.md#REQ-MUT-004
 	 */
+	#[Override]
 	protected function configure(): void {
 		$this->setName('humaniq:payroll:mutations')
 			->setDescription('Print (and optionally persist) the payroll mutation report between two runs (--from omitted auto-resolves the prior period).')
@@ -72,6 +76,7 @@ class PayrollMutationsCommand extends Command {
 	 *
 	 * @spec openspec/specs/payroll-mutation-reports/spec.md#REQ-MUT-004
 	 */
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$toRunId = self::toRunIdOption($input);
 		if ($toRunId === '') {
@@ -79,7 +84,7 @@ class PayrollMutationsCommand extends Command {
 			return 1;
 		}
 
-		$outcome = $this->service->diff($toRunId, CommandOptions::trimmed($input, 'from'));
+		$outcome = $this->service->diff($toRunId, $this->trimmedOption($input, 'from'));
 		if ((string)$outcome['status'] !== 'ok') {
 			$output->writeln('<error>' . (string)$outcome['message'] . '</error>');
 			return 1;

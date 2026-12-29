@@ -54,6 +54,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  *
  * @covers \OCA\Humaniq\Service\InterviewCalendarService
  * @covers \OCA\Humaniq\Service\InterviewSyncEngine
+ * @uses   \OCA\Humaniq\Service\InterviewAttendees
  * @uses   \OCA\Humaniq\Service\InterviewSyncRun
  * @uses   \OCA\Humaniq\Service\InterviewCalendarTarget
  * @uses   \OCA\Humaniq\Service\CalendarTarget

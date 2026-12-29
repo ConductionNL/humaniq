@@ -192,4 +192,28 @@ class AssetDeclarationTest extends TestCase {
 		$this->assertNotSame([], RegisterSchemaValidator::errors('AssetAssignment', ['employeeId' => '0b5e1f0c-7d2a-4c8e-8f1a-9e8d7c6b5a40', 'issuedOn' => '2026-06-15']));
 
 	}//end testAnUitgifteWithoutAnAssetIsRefused()
+
+	/**
+	 * Scenario "Asset.status cannot be rewritten through the guarded save path":
+	 * every state the lifecycle starts from is in the current dialect, and the
+	 * old Dutch state is none of them, so no declared transition matches it.
+	 *
+	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-001
+	 *
+	 * @return void
+	 */
+	public function testNoTransitionStartsFromTheOldDialect(): void {
+		$statuses = RegisterSchemaValidator::schema('Asset')['properties']['status']['enum'];
+		$this->assertNotContains('uitgegeven', $statuses);
+
+		$from = [];
+		foreach ($this->transitions() as $edge) {
+			$from = array_merge($from, $edge['from']);
+		}
+
+		$this->assertNotSame([], $from);
+		$this->assertSame([], array_values(array_diff($from, $statuses)), 'every from state is a current status');
+		$this->assertNotContains('uitgegeven', $from);
+
+	}//end testNoTransitionStartsFromTheOldDialect()
 }//end class

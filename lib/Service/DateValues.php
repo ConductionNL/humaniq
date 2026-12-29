@@ -48,7 +48,7 @@ final class DateValues {
 	 *
 	 * @spec openspec/specs/department-figures/spec.md#REQ-DPF-001
 	 */
-	public static function parse(mixed $value): ?DateTimeImmutable {
+	public function parse(mixed $value): ?DateTimeImmutable {
 		if (is_string($value) === false || trim($value) === '') {
 			return null;
 		}
@@ -70,7 +70,7 @@ final class DateValues {
 	 *
 	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S02
 	 */
-	public static function datePart(mixed $value): ?DateTimeImmutable {
+	public function datePart(mixed $value): ?DateTimeImmutable {
 		if (is_string($value) === false || trim($value) === '') {
 			return null;
 		}
@@ -92,7 +92,7 @@ final class DateValues {
 	 *
 	 * @spec openspec/specs/flex-contract-rules/spec.md#REQ-FLX-001
 	 */
-	public static function leadingDate(string $value): ?DateTimeImmutable {
+	public function leadingDate(string $value): ?DateTimeImmutable {
 		if (preg_match('/^\d{4}-\d{2}-\d{2}/', $value) !== 1) {
 			return null;
 		}

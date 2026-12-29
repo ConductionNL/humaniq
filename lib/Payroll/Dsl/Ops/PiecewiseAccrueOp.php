@@ -51,6 +51,7 @@ use OCA\Humaniq\Payroll\Dsl\DslException;
 use OCA\Humaniq\Payroll\Dsl\RefResolver;
 use OCA\Humaniq\Payroll\Dsl\Rounder;
 use OCA\Humaniq\Payroll\Dsl\StepContext;
+use Override;
 
 /**
  * A capped piecewise-linear accrual with a descending tail.
@@ -74,6 +75,7 @@ final class PiecewiseAccrueOp extends AbstractOp {
 	 *
 	 * @return string
 	 */
+	#[Override]
 	public function name(): string {
 		return 'piecewiseAccrue';
 	}//end name()
@@ -89,6 +91,7 @@ final class PiecewiseAccrueOp extends AbstractOp {
 	 *
 	 * @throws DslException When the segment list is malformed.
 	 */
+	#[Override]
 	public function evaluate(array $spec, StepContext $ctx): mixed {
 		$value = $this->num($spec, 'value', $ctx);
 		if ($value <= 0) {

@@ -29,6 +29,7 @@ namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\ChangeRequestApplierInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
+use Override;
 
 /**
  * Applies approved employee change requests.
@@ -69,6 +70,7 @@ class ChangeRequestApplier implements ChangeRequestApplierInterface {
 	 *
 	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-001
 	 */
+	#[Override]
 	public function apply(string $requestId, array $request): bool {
 		if ($this->isPending(request: $request) === false) {
 			return false;

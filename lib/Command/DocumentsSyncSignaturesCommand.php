@@ -29,6 +29,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Command;
 
 use OCA\Humaniq\Kernel\Contracts\HrDocumentSigningServiceInterface;
+use Override;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -59,6 +60,7 @@ class DocumentsSyncSignaturesCommand extends Command {
 	 *
 	 * @return void
 	 */
+	#[Override]
 	protected function configure(): void {
 		$this->setName('humaniq:documents:sync-signatures')
 			->setDescription('Read the status of running signing requests on generated HR documents and write it back; a signed employment contract marks its contract as written.')
@@ -75,6 +77,7 @@ class DocumentsSyncSignaturesCommand extends Command {
 	 *
 	 * @spec openspec/specs/hr-document-signing/spec.md#REQ-HDS-003
 	 */
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$option = $input->getOption('document');
 		$results = $this->service->syncSignatures(is_string($option) === true ? trim($option) : null);

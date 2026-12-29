@@ -1319,7 +1319,6 @@ OC.L10N.register(
         "This run recorded no steps.": "Deze uitvoering heeft geen stappen vastgelegd.",
         "Replay on the canvas": "Opnieuw afspelen op het canvas",
         "Add a step": "Een stap toevoegen",
-        "Stop timer": "Timer stoppen",
         "Version number. A semantic version appears once the flow is published.": "Versienummer. Een semantische versie verschijnt zodra de flow is gepubliceerd.",
         "Numbered when semantic versions were introduced, not derived from a comparison.": "Genummerd toen semantische versies werden ingevoerd, niet afgeleid uit een vergelijking.",
         "A major version means a step, a connection or a setting was removed.": "Een major versie betekent dat een stap, een verbinding of een instelling is verwijderd.",
@@ -8589,7 +8588,15 @@ OC.L10N.register(
         "RvO's reference for the mededeling it received.": "Het kenmerk dat RVO aan de ontvangen mededeling gaf.",
         "Sent at": "Verstuurd op",
         "When RvO accepted the mededeling.": "Wanneer RVO de mededeling heeft aangenomen.",
-        "Why sending the mededeling failed, and what to fix.": "Waarom het versturen van de mededeling mislukte, en wat je moet herstellen."
+        "Why sending the mededeling failed, and what to fix.": "Waarom het versturen van de mededeling mislukte, en wat je moet herstellen.",
+        "Checking your timer…": "Je timer wordt opgehaald…",
+        "Stop timer": "Timer stoppen",
+        "No timer is running.": "Er loopt geen timer.",
+        "Your timer runs since {time}, on an object.": "Je timer loopt sinds {time}, op een object.",
+        "Your general timer runs since {time}. Choose what it was for when you book it.": "Je algemene timer loopt sinds {time}. Kies bij het boeken waar de tijd voor was.",
+        "Your timer could not be read.": "Je timer kon niet worden opgehaald.",
+        "The timer could not be started.": "De timer kon niet worden gestart.",
+        "The timer could not be stopped.": "De timer kon niet worden gestopt."
     },
     "nplurals=2; plural=(n != 1);"
 )

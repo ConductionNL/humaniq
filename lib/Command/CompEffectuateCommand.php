@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Command;
 
 use OCA\Humaniq\Kernel\Contracts\CompAdjustmentServiceInterface;
+use Override;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -40,6 +41,8 @@ use Symfony\Component\Console\Output\OutputInterface;
  * CompAdjustments.
  */
 class CompEffectuateCommand extends Command {
+
+	use TrimmedOptions;
 
 	/**
 	 * @param CompAdjustmentServiceInterface $service The effectuation service.
@@ -58,6 +61,7 @@ class CompEffectuateCommand extends Command {
 	 *
 	 * @return void
 	 */
+	#[Override]
 	protected function configure(): void {
 		$this->setName('humaniq:comp:effectuate')
 			->setDescription('Effectuate every approved, due CompAdjustment in one compensation review cycle.')
@@ -75,6 +79,7 @@ class CompEffectuateCommand extends Command {
 	 *
 	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-006
 	 */
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$cycleOption = $input->getOption('cycle');
 		$cycle = is_string($cycleOption) === true ? trim($cycleOption) : '';
@@ -84,7 +89,7 @@ class CompEffectuateCommand extends Command {
 		}
 
 		$dryRun = ((bool)$input->getOption('dry-run')) === true;
-		$results = $this->service->effectuateCycle($cycle, CommandOptions::trimmed($input, 'date'), $dryRun);
+		$results = $this->service->effectuateCycle($cycle, $this->trimmedOption($input, 'date'), $dryRun);
 
 		$output->writeln('<info>Humaniq compensation-cycle effectuation</info>' . ($dryRun === true ? ' <comment>(dry-run)</comment>' : ''));
 

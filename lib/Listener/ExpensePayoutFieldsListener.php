@@ -51,6 +51,7 @@ use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use OCP\IUserSession;
+use Override;
 
 /**
  * Keeps the fields payroll pays from as they were decided.
@@ -134,6 +135,7 @@ class ExpensePayoutFieldsListener implements IEventListener {
 	 *
 	 * @spec openspec/changes/approved-claim-keeps-its-amounts/specs/humaniq-expenses/spec.md#Requirement:-An-approved-expense-claim-SHALL-keep-the-amounts-it-was-approved-for
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		if ((new SchemaWriteFilter($this->gateway, $this->marker))->judges($event, self::SLUG) === false) {
 			return;

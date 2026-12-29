@@ -43,6 +43,8 @@ object's uuid.
   `domainObjectType` and `domainObjectRef`, and the consuming app's own manifest
   contains no query against the `humaniq` register.
 
+@e2e exclude covered in part by `tests/Unit/Service/ObjectWeekHoursTest.php` (phpunit), which asserts the time-entry read is filtered on `domainObjectType` and `domainObjectRef`; the consuming app's manifest holding no humaniq query lives in that app's repository and is not asserted here
+
 #### Scenario: The surface is absent when Humaniq is
 - **WHEN** the consuming app is installed and Humaniq is not
 - **THEN** no `humaniq-hours` leaf is registered, so the host renders no hours
@@ -496,11 +498,14 @@ description, and clear the field. An event for another object, or an empty or in
 - **WHEN** the reader presses Vastleggen
 - **THEN** the note is recorded and 1 hour is booked on that task, described by the note
 
+@e2e exclude covered in part by `tests/js/rowHours.test.mjs` (node): the typed hours are read, and the leaf books only for its own object on the host's recorded-note event; the booking being described by the note is not asserted, and the row sits on a consuming app's page that humaniq does not host
+
 ### Requirement: The week line names the object's hours in bold
 
 The hours card's week line SHALL draw the hours booked on the object in bold, in the place the translated sentence puts them.
 
 #### Scenario: DqCase "Uren registreren"
+@e2e exclude covered by tests/js/weekLineParts.test.mjs (node): "splits the translated line around the hours, the hours strong" asserts the line "Week 41 · 5 okt tot en met 11 okt · 11,5 uur op deze zaak" splits with "11,5 uur" as the only strong part
 - GIVEN 11,5 hours are booked on the case in week 41
 - THEN the week line reads "Week 41 · 5 okt tot en met 11 okt · 11,5 uur op deze zaak" with "11,5 uur" in bold
 
@@ -509,6 +514,7 @@ The hours card's week line SHALL draw the hours booked on the object in bold, in
 On a host's board look the week line SHALL be 14px, and the booking form's labels 14px at 600 on the normal line, 6px above their field, with 12px between the fields.
 
 #### Scenario: DqCaseMore "Uren registreren"
+@e2e exclude a visual measurement, covered at the stylesheet by tests/js/hoursCardBoardForm.test.mjs (node: the labels are 14px at 600, 6px above their field, the fields 12px apart) and tests/js/hoursCardBoardHeader.test.mjs (node: the body starts 14px under the 34px header row, so the form's first row is 16px under the title). The rendered pixel position is not measured in a browser.
 - GIVEN dossiq shows the hours card on its board look
 - THEN the label "Datum" is 14px at 600 and the form's first row sits 16px under the card's title
 
@@ -517,6 +523,7 @@ On a host's board look the week line SHALL be 14px, and the booking form's label
 On a host's board look the compact hours card SHALL set its title, week line and Actions button on one baseline, with the Actions button 34px high and the card's content 14px under the header row.
 
 #### Scenario: DqCase "Uren registreren" (board look header sits on one baseline)
+@e2e exclude a visual measurement, covered at the stylesheet by tests/js/hoursCardBoardHeader.test.mjs (node: the header and its controls sit on one baseline, the Actions button is 34px high, the body starts 14px under the header row). The title's 32px top offset is not asserted and the rendered position is not measured in a browser.
 - GIVEN dossiq shows the hours card on its board look
 - THEN the title's top is 32px under the card's edge and the form's first row stands 16px under the title, as drawn
 
@@ -527,6 +534,7 @@ reader's language when humaniq knows it, else as written; without it the line
 SHALL end "on this item".
 
 #### Scenario: a dossiq case
+@e2e exclude covered by tests/js/weekLineParts.test.mjs (node): "the Dutch catalogue writes the hours as uur" asserts the catalogue ends the week line "{hours} op {object}" and writes "{hours} h" as "{hours} uur", and nl.json maps "this case" to "deze zaak"
 - GIVEN the hours card on a case with `objectNoun: "this case"` and 11.5 h this week
 - WHEN a Dutch reader opens it
 - THEN the week line ends "11,5 uur op deze zaak"

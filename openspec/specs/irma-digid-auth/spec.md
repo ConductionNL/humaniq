@@ -27,6 +27,7 @@ humaniq SHALL NOT introduce any `IdentityProvider`, `AuthenticationContext`, `Se
 humaniq's documentation SHALL name `user_saml` (SAML 2.0 — the transport for DigiD and eHerkenning via the Logius broker) and `user_oidc` (OIDC/OAuth2 — the transport for a Yivi-compatible broker, or an OIDC-fronted DigiD/eHerkenning broker) as the Nextcloud apps that deliver this federation, configured by the Nextcloud instance administrator entirely outside humaniq's install/deploy footprint. Once either backend authenticates a person, humaniq SHALL require no additional humaniq-side configuration, certificate, or setup step — it consumes the resulting authenticated `\OCP\IUser` exactly as it consumes a password-authenticated one.
 
 #### Scenario: A DigiD-authenticated employee reaches Mijn HR unmodified
+@e2e exclude a DigiD broker cannot be reached from e2e, and humaniq has no code on this path by design; covered by tests/Unit/Manifest/MijnHrSelfServiceDeclarationTest.php::testTheMijnPagesFilterOnTheCallersUserId (phpunit: MijnUren filters on `@me`, which OpenRegister resolves to the signed-in Nextcloud user id whatever backend signed them in)
 - **GIVEN** an NC instance with `user_saml` configured against the Logius DigiD broker
 - **WHEN** an employee authenticates via DigiD and opens `MijnUren`
 - **THEN** the page's `@me` base filter resolves to that employee's Nextcloud user id exactly as it would for a password-authenticated user, with zero humaniq-side auth configuration
@@ -101,6 +102,7 @@ Rows: `dm-password-policy` (humaniq matrix). Board: `humaniq/HuSettings`, tab In
 - **THEN** Nextcloud's Security settings show 12 and a new password of 11 characters is refused
 
 #### Scenario: The policy app is missing
+@e2e exclude password_policy cannot be disabled on the shared e2e instance; covered by tests/js/signInSettings.test.mjs 'the policy is only shown when its app is available' and 'the admin page carries the Inloggen section with the missing-app message' (node --test)
 - **GIVEN** `password_policy` disabled
 - **WHEN** an administrator opens the Inloggen section
 - **THEN** the section shows no password fields and says the policy needs Nextcloud's password policy app

@@ -112,6 +112,7 @@ import RecordRouteTableWidget from './widgets/RecordRouteTableWidget.js'
 // shows none of them no longer parses them with the main bundle.
 const CompCycleRunDialog = defineAsyncComponent(() => import(/* webpackChunkName: "registry-CompCycleRunDialog" */ './dialogs/CompCycleRunDialog.vue'))
 const HireApplicationDialog = defineAsyncComponent(() => import(/* webpackChunkName: "registry-HireApplicationDialog" */ './dialogs/HireApplicationDialog.vue'))
+const MyHoursTimer = defineAsyncComponent(() => import(/* webpackChunkName: "registry-MyHoursTimer" */ './views/MyHoursTimer.vue'))
 const AdministrationSwitcher = defineAsyncComponent(() => import(/* webpackChunkName: "registry-AdministrationSwitcher" */ './views/AdministrationSwitcher.vue'))
 const FlowDetailSidebar = defineAsyncComponent(() => import(/* webpackChunkName: "registry-FlowDetailSidebar" */ './views/flows/FlowDetailSidebar.vue'))
 const ProformaPayslip = defineAsyncComponent(() => import(/* webpackChunkName: "registry-ProformaPayslip" */ './views/ProformaPayslip.vue'))
@@ -179,6 +180,13 @@ export default {
 		kind: 'page',
 		component: ProformaPayslip,
 		_note: 'proforma-payslip design.md D6 — persist-nothing interactive gross-to-net compute-form. open-form persists its object and api-call only interpolates fixed/@token params + toast, so neither manifest action can express "gather hypothetical inputs → POST → render breakdown, save nothing". Host-app SFC calling POST /api/payroll/proforma.',
+	},
+	// general-timer-without-object: the running-timer bar under the Mijn uren
+	// header, and the `?timer=start` deep link the Launchpad hours widget opens.
+	MyHoursTimer: {
+		kind: 'page',
+		component: MyHoursTimer,
+		_note: 'An index page has no declarative primitive for the caller\'s running timer: it is one row resolved server-side from the caller, read and stopped through GET/POST /api/time-entries/timer*, and a deep link must start one only when none runs. Mounted through the MijnUren page\'s below-header slot.',
 	},
 	AdministrationSwitcher: {
 		kind: 'page',

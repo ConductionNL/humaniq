@@ -17,12 +17,14 @@ Rows: `fil-pension` (humaniq matrix).
 - **WHEN** the payroll officer checks the June `pfab` filing on `PensionFilingDetail`
 - **THEN** the filing carries a UPA file that validates, with one entry per employee in the
   scheme
+- @e2e exclude covered in part by `tests/Unit/Service/PensionMessageServiceTest.php::testEveryEmployeeOfTheApprovedRunGetsALineUnderTheSchemeOfThePeriod` (phpunit); one line per employee in the scheme, with the scheme's message format `upa`, is asserted; the file validating and the check on `PensionFilingDetail` are not; backend behaviour with no browser surface here
 
 #### Scenario: A filing that cannot be delivered stays open
 - **GIVEN** an approved run with an employee whose contract has no hours per week
 - **WHEN** the filing is checked
 - **THEN** the check is refused and the filing names that employee and the missing part-time
   factor
+- @e2e exclude covered in part by `tests/Unit/Service/PensionMessageServiceTest.php::testAContractWithoutHoursPerWeekNamesTheEmployeeAndTheMissingPartTimeFactor` (phpunit); the blocking finding names the employee and the missing part-time factor; the refusal of the check on the filing itself is not asserted; backend behaviour with no browser surface here
 
 ### Requirement: ABP SHALL be delivered through the same mechanism (REQ-PUM-002)
 

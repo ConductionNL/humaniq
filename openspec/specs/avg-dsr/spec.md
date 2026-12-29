@@ -76,6 +76,8 @@ a record still present past its own `retention.archiefactiedatum` (hrmq#99 hole 
 - **WHEN** the request is processed
 - **THEN** `deadlineDate` is 2026-08-16 (one calendar month, AVG art. 12 lid 3), with no extension applied by this MVP
 
+@e2e exclude covered by tests/Unit/Listener/DsrDeadlineListenerTest.php::testTheDeadlineIsOneCalendarMonthAfterTheReceivedDate (phpunit): a received date of 2026-07-16 gets the deadline 2026-08-16 whatever deadline the form sent, and an edit of the received date moves it (::testAnEditOfTheReceivedDateMovesTheDeadline). The listener and its test are on main and reach this branch when the stream takes main
+
 ### Requirement: The subject identifier SHALL be the employee linkage, never a persisted raw BSN value (REQ-DSR-002)
 
 `DsrRequest.employeeId` SHALL be the only persisted subject-identifying field; `AvgDsrService` SHALL resolve the guarded service's subject value (`Employee.bsn`) transiently, in memory, from the RBAC-resolved `Employee` object at call time, and SHALL NOT write it, or any other special-category value, onto `DsrRequest` or into any log line.
@@ -158,6 +160,7 @@ _(Revised hrmq#99, consume-not-rebuild correction: the original design computed 
 - **THEN** that Payslip's data is unchanged, the guarded service's `erase()` reports it in `held` (never in `erased`), and it appears in the outcome's `retained` list with its hold reason
 
 #### Scenario: A generated PDF of a legal-hold-protected Payslip is also refused (hrmq#99 hole #1)
+@e2e exclude a legal hold and a guarded erase have no screen of their own; covered by tests/Unit/Service/HrDocumentServiceTest.php::testGenerateLoonstrookInheritsLegalHoldWhenSourcePayslipIsRetained (phpunit: the loonstrook GeneratedDocument of a held Payslip gets the hold), tests/Unit/Service/PayrollRetentionGuardServiceTest.php::testInheritLegalHoldPlacesHoldOnDerivedObject (phpunit: the hold is placed on the derived object) and tests/Unit/Service/AvgDsrServiceTest.php::testHeldObjectIsReportedRetainedNeverErased (phpunit: what the guarded erase holds is reported retained, never erased)
 - **GIVEN** a loonstrook `GeneratedDocument` whose source `Payslip` is under an active legal hold, generated after `HrDocumentService`'s hole-#1 inheritance ran (`PayrollRetentionGuardService::inheritLegalHold()`)
 - **WHEN** the same guarded erase runs for that employee
 - **THEN** the `GeneratedDocument` is ALSO reported in `held`, not `erased` — the PDF record does not evade the guard the underlying Payslip carries

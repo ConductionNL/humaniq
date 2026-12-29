@@ -41,6 +41,8 @@ return \OCA\Humaniq\Middleware\Support\ApiPathAliases::withVersionedAliases([
         ['name' => 'attendanceClock#clockIn', 'url' => '/api/attendance/clock-in', 'verb' => 'POST'],
         ['name' => 'attendanceClock#clockOut', 'url' => '/api/attendance/clock-out', 'verb' => 'POST'],
         ['name' => 'attendanceClock#close', 'url' => '/api/attendance/{id}/close', 'verb' => 'POST'],
+        // day-timeline REQ-DTL-003: the caller's own day timeline; no user parameter, no admin path.
+        ['name' => 'dayTimeline#timeline', 'url' => '/api/my-day/timeline', 'verb' => 'GET'],
         // matrix-rows-without-a-requirement REQ-TA-007: who is present, late or away today.
         ['name' => 'attendanceClock#today', 'url' => '/api/attendance/today', 'verb' => 'GET'],
         // matrix-rows-without-a-requirement REQ-RULE-010: the Compliance check page's audit.

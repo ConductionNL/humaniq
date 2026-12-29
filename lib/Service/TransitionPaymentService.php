@@ -32,6 +32,7 @@ namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\TransitionPaymentServiceInterface;
 use OCA\Humaniq\Standards\RuleCatalogue;
+use Override;
 
 /**
  * Calculates and stores the payment on a case.
@@ -66,6 +67,7 @@ class TransitionPaymentService implements TransitionPaymentServiceInterface {
 	 *
 	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-004
 	 */
+	#[Override]
 	public function calculateFor(string $offboardingId): ?array {
 		$case = $this->gateway->findObjectData($offboardingId, self::SCHEMA);
 		if ($case === null) {

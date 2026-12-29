@@ -63,6 +63,7 @@ Rows: `pay-holiday-allowance` (humaniq matrix).
 - **WHEN** the 2026-09 run is calculated and approved
 - **THEN** the final payslip pays those four months' reserve and the offboarding case shows the
   holiday allowance as settled
+- @e2e exclude covered in part by `tests/Unit/Service/ReservationPayoutRunServiceTest.php::testALeaverTakesTheReserveSinceTheLastPayout` (phpunit); the final run folds in the reserve since the last payout as a `leaving` line; the offboarding case showing the allowance as settled is not asserted; backend behaviour with no browser surface here
 
 ### Requirement: An end-of-year payment SHALL be reserved and paid when a rate applies (REQ-RSP-003)
 

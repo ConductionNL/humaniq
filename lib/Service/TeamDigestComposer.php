@@ -30,6 +30,7 @@ namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\TeamDigestComposerInterface;
 use OCP\IL10N;
+use Override;
 use RuntimeException;
 
 /**
@@ -69,6 +70,7 @@ class TeamDigestComposer implements TeamDigestComposerInterface {
 	 *
 	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-003
 	 */
+	#[Override]
 	public function compose(string $orgUnitId, bool $includeChildren, string $today): array {
 		$units = $this->gateway->loadAll('OrgUnit');
 		$unit = $this->unitOf(orgUnitId: $orgUnitId, units: $units);

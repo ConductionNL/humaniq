@@ -63,6 +63,7 @@ use OCA\Humaniq\Kernel\Contracts\PayrollMutationServiceInterface;
 use OCA\Humaniq\Support\ConvertsRowsToArrays;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use OCA\Humaniq\Support\ResolvesObjectService;
@@ -113,6 +114,7 @@ class PayrollMutationService implements PayrollMutationServiceInterface {
 	 * @spec openspec/specs/payroll-mutation-reports/spec.md#REQ-MUT-006
 	 * @spec openspec/specs/payroll-mutation-reports/spec.md#REQ-MUT-007
 	 */
+	#[Override]
 	public function diff(string $toRunId, ?string $fromRunId = null): array {
 		$toRunId = trim($toRunId);
 		if ($toRunId === '') {
@@ -194,6 +196,7 @@ class PayrollMutationService implements PayrollMutationServiceInterface {
 	 *
 	 * @spec openspec/specs/payroll-mutation-reports/spec.md#REQ-MUT-005
 	 */
+	#[Override]
 	public function persist(array $report): array {
 		$fromRunId = ($report['fromRunId'] ?? null);
 		$toRunId = (string)($report['toRunId'] ?? '');

@@ -33,6 +33,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\WpmReportServiceInterface;
+use Override;
 
 /**
  * The yearly mobility figures of one administration.
@@ -88,6 +89,7 @@ class WpmReportService implements WpmReportServiceInterface {
 	 *
 	 * @spec openspec/specs/expenses-travel-calculation/spec.md#REQ-TRV-004
 	 */
+	#[Override]
 	public function compile(string $administrationId, int $year, string $userId): array {
 		$run = new WpmReportRun();
 		$run->administrationId = $administrationId;
