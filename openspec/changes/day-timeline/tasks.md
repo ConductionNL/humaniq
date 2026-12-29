@@ -6,6 +6,6 @@
 - [ ] OpenRegister audit source (reads and writes of the caller), with an OpenRegister addition if needed
 - [ ] Files activity source
 - [ ] Calendar source (organised or accepted, no all-day, no declined or cancelled)
-- [ ] Optional source seam for integriq code activity
-- [ ] Caller-only endpoint with route and auth attribute; no user parameter, no admin path
+- [x] Optional source seam for integriq code activity
+- [x] Caller-only endpoint with route and auth attribute; no user parameter, no admin path
 - [ ] Tests (PHPUnit)
