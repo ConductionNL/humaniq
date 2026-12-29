@@ -18,6 +18,7 @@
  * @spec openspec/specs/mijn-hr-self-service/spec.md#REQ-MHS-001
  * @spec openspec/specs/mijn-hr-self-service/spec.md#REQ-MHS-003
  * @spec openspec/specs/mijn-hr-self-service/spec.md#REQ-MHS-004
+ * @spec openspec/specs/mijn-hr-self-service/spec.md#REQ-MHS-005
  */
 
 declare(strict_types=1);
@@ -68,6 +69,30 @@ class MijnHrSelfServiceDeclarationTest extends TestCase {
 		self::assertSame('Dashboard', $menu[0]['id']);
 		self::assertSame('MijnHrGroup', $menu[1]['id']);
 	}//end testMenuOrderIsDashboardThenMijnHr()
+
+	/**
+	 * The Dashboard page carries no stat tile, no caller-scoped filter and none of the removed queue-depth titles (REQ-MHS-005).
+	 *
+	 * @return void
+	 */
+	public function testTheDashboardCarriesNoPersonalOrQueueDepthTiles(): void {
+		$removed = [
+			'Mijn ingediende uren',
+			'Mijn declaraties in behandeling',
+			'Mijn verlofaanvragen',
+			'Te beoordelen uren',
+			'Te beoordelen declaraties',
+			'Mijn recente uren',
+		];
+		$widgets = $this->page(id: 'Dashboard')['config']['widgets'];
+
+		self::assertNotEmpty($widgets);
+		foreach ($widgets as $widget) {
+			self::assertNotSame('stat', $widget['type'], 'widget ' . $widget['id'] . ' is a stat tile');
+			self::assertNotContains($widget['title'] ?? '', $removed, 'widget ' . $widget['id'] . ' has a removed title');
+			self::assertStringNotContainsString('@me', json_encode($widget, JSON_THROW_ON_ERROR), 'widget ' . $widget['id'] . ' is caller-scoped');
+		}
+	}//end testTheDashboardCarriesNoPersonalOrQueueDepthTiles()
 
 	/**
 	 * Mijn HR is a routed group: it has its own route and keeps its children.

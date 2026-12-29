@@ -180,6 +180,7 @@ under `configuration`; `OrgUnit` and `AssetAssignment` have no `configuration` o
 gain one containing only the MCP block.
 
 #### Scenario: Lifecycles survive the edit
+@e2e exclude covered by tests/Unit/Settings/McpSurfaceTest.php::testExposedSchemasKeepTheirLifecycles (phpunit)
 - **WHEN** the five touched `register.d` fragments are re-validated after the edit
 - **THEN** every pre-existing `configuration.x-openregister-lifecycle` block is unchanged
 - **AND** `python3 -m json.tool` reports valid JSON for each file

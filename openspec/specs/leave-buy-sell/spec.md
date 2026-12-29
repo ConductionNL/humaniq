@@ -103,6 +103,7 @@ exists), not merely a runtime check, though the runtime check exists too (belt-a
 design.md).
 
 #### Scenario: A sell exceeding available bovenwettelijk hours is refused at approval
+
 - **GIVEN** a `LeaveBalance` for the employee/year/leaveType with `bovenwettelijkHours: 20`
 - **AND** a submitted `LeaveTransaction` `{transactionType: sell, hours: 30}` against that balance
 - **WHEN** a different (non-self) manager attempts the `approve` transition
@@ -110,6 +111,7 @@ design.md).
   status stays `submitted`
 
 #### Scenario: A sell within the available bovenwettelijk hours is approvable
+
 - **GIVEN** the same `LeaveBalance` with `bovenwettelijkHours: 20`
 - **AND** a submitted `LeaveTransaction` `{transactionType: sell, hours: 8}`
 - **WHEN** a different manager approves it
@@ -241,6 +243,7 @@ registered and `src/icons.js` registers one new icon. The manifest MUST validate
   `LeaveTransactionDetail`
 
 #### Scenario: No invented settle button
+
 - **WHEN** the manifest's `LeaveTransactionDetail.lifecycleActions.transitions` are compared to
   `LeaveTransaction`'s `x-openregister-lifecycle` transitions
 - **THEN** only `submit`/`approve`/`reject` appear in `lifecycleActions`; `settle` is reachable only

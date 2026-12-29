@@ -248,6 +248,8 @@ without them SHALL remain valid.
 - **WHEN** `TimeEntry` is filtered on that `domainObjectType` and `domainObjectRef`
 - **THEN** both entries are returned and the filter runs on the index
 
+@e2e exclude partly covered by tests/Unit/Service/ObjectWeekHoursTest.php::testTheWeekIsSummedPerPersonMostHoursFirst (phpunit): the week service reads `TimeEntry` filtered on exactly `domainObjectType` and `domainObjectRef`, as the caller, and sums what comes back; the register declares no index on the pair, so that the filter runs on the index is not asserted
+
 #### Scenario: A wrongly cased type is refused
 
 - **GIVEN** a write with `domainObjectType = Dossiq:Case`
@@ -264,6 +266,8 @@ entry that carries them SHALL show them read-only. Humaniq's own timesheet
 page SHALL NOT ask a worker to type them.
 
 #### Scenario: Hours booked from a case carry the case
+
+@e2e exclude no e2e drives the booking dialog on a case yet; covered by tests/js/hoursBooking.golden.test.mjs 'recordHours, ok' (node --test: CnHoursWidget books with domainObjectType dossiq:case and the case's id, then reloads the week so the leaf's total follows) and tests/Unit/Service/TimeEntryRequestServiceTest.php::testABookingIsSavedForTheUsersEmployee (phpunit: the pair is stored on the entry)
 
 - **GIVEN** the `humaniq-hours` leaf opens the booking dialog on a case
 - **WHEN** the worker saves two hours

@@ -252,6 +252,8 @@ kept `allowCreate: false`. `npm run check:manifest` MUST pass.
 - **WHEN** the user opens the comp-adjustments surface and executes "Effectueren" with confirm
 - **THEN** the endpoint effectuates the adjustment and the refreshed page shows it as `effective` with the new salary
 
+@e2e exclude the write is the endpoint's and the page only renders the adjustment's refreshed fields; covered by CompAdjustmentServiceTest::testApprovedDueWithinBandWritesSalaryAndBecomesEffective (an approved, due adjustment writes the new gross salary on the employee and becomes effective), CompControllerTest::testAnApprovedAdjustmentIsEffectuated and CompControllerTest::testOnlyAnApprovedAdjustmentIsEffectuated (the endpoint). The listing half and the confirm dialog are the page's, left to the live round
+
 ### Requirement: A review cycle SHALL carry a raise budget and show what is left of it (REQ-COMP-009)
 
 `CompReviewCycle` SHALL carry an optional `budgetAmount` in integer cents. The cycle page SHALL
