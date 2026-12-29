@@ -229,7 +229,7 @@ class PayrollControllerMutationsGoldenTest extends TestCase {
 	}//end testFailedPersistIs500()
 
 	/**
-	 * A successful run answers the persisted report id and the report.
+	 * A successful run answers the persisted report id, the address of its page and the report.
 	 *
 	 * @return void
 	 */
@@ -242,7 +242,10 @@ class PayrollControllerMutationsGoldenTest extends TestCase {
 		$response = $controller->mutations(' run-7 ', ' run-6 ');
 
 		self::assertSame(200, $response->getStatus());
-		self::assertSame(['reportId' => 'rep-1', 'report' => ['lines' => 3]], $response->getData());
+		self::assertSame(
+			['reportId' => 'rep-1', 'url' => '/apps/humaniq/payroll-mutations/rep-1', 'report' => ['lines' => 3]],
+			$response->getData()
+		);
 		self::assertSame(['run-7', 'run-6'], $this->finds);
 	}//end testSuccessfulRunAnswersTheReport()
 }//end class
