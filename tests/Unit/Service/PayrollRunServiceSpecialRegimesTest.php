@@ -44,6 +44,8 @@ use OCA\Humaniq\Service\PayrollRunService;
 use OCA\Humaniq\Service\SettingsService;
 use OCA\Humaniq\Tests\Unit\Support\PackFixtures;
 use OCP\AppFramework\Services\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -53,56 +55,55 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Benefit payslips and the office-holder regime in the payroll run.
- *
- * @covers \OCA\Humaniq\Service\PayrollRunService
- * @uses   \OCA\Humaniq\Payroll\BenefitEntitlementPay
- * @uses \OCA\Humaniq\Payroll\AwfDayRange
- * @uses \OCA\Humaniq\Payroll\AwfHoursReview
- * @uses \OCA\Humaniq\Payroll\AwfTariffResolver
- * @uses \OCA\Humaniq\Payroll\CalculationInput
- * @uses \OCA\Humaniq\Payroll\CalculationInputMapper
- * @uses \OCA\Humaniq\Payroll\CalculationLevies
- * @uses \OCA\Humaniq\Payroll\CalculationResult
- * @uses \OCA\Humaniq\Payroll\CalculationWage
- * @uses \OCA\Humaniq\Payroll\Dsl\ExprEvaluator
- * @uses \OCA\Humaniq\Payroll\Dsl\Ops\AbstractOp
- * @uses \OCA\Humaniq\Payroll\Dsl\Ops\BandOp
- * @uses \OCA\Humaniq\Payroll\Dsl\Ops\BracketOp
- * @uses \OCA\Humaniq\Payroll\Dsl\Ops\CappedRateOp
- * @uses \OCA\Humaniq\Payroll\Dsl\Ops\ClampOp
- * @uses \OCA\Humaniq\Payroll\Dsl\Ops\ExprOp
- * @uses \OCA\Humaniq\Payroll\Dsl\Ops\MatchOp
- * @uses \OCA\Humaniq\Payroll\Dsl\Ops\OpRegistry
- * @uses \OCA\Humaniq\Payroll\Dsl\Ops\PhpStepOp
- * @uses \OCA\Humaniq\Payroll\Dsl\Ops\PiecewiseAccrueOp
- * @uses \OCA\Humaniq\Payroll\Dsl\Ops\QuantizeOp
- * @uses \OCA\Humaniq\Payroll\Dsl\Ops\RateOp
- * @uses \OCA\Humaniq\Payroll\Dsl\Ops\TaperOp
- * @uses \OCA\Humaniq\Payroll\Dsl\PackInterpreter
- * @uses \OCA\Humaniq\Payroll\Dsl\PackRunResult
- * @uses \OCA\Humaniq\Payroll\Dsl\PredicateEvaluator
- * @uses \OCA\Humaniq\Payroll\Dsl\RefResolver
- * @uses \OCA\Humaniq\Payroll\Dsl\Rounder
- * @uses \OCA\Humaniq\Payroll\Dsl\StepContext
- * @uses \OCA\Humaniq\Payroll\Dsl\Vocabulary
- * @uses \OCA\Humaniq\Payroll\InsuranceTariffs
- * @uses \OCA\Humaniq\Payroll\JurisdictionPack
- * @uses \OCA\Humaniq\Payroll\PackRepository
- * @uses \OCA\Humaniq\Payroll\PayPeriod
- * @uses \OCA\Humaniq\Payroll\PayrollCalculator
- * @uses \OCA\Humaniq\Payroll\PayrollDate
- * @uses \OCA\Humaniq\Payroll\PensionPremium
- * @uses \OCA\Humaniq\Payroll\Pension\PensionPremiumLookup
- * @uses \OCA\Humaniq\Payroll\PeriodFactor
- * @uses \OCA\Humaniq\Payroll\SpecialPayment
- * @uses \OCA\Humaniq\Payroll\StepHandlerRegistry
- * @uses \OCA\Humaniq\Payroll\TaxTables
- * @uses \OCA\Humaniq\Payroll\WageTaxElection
- * @uses \OCA\Humaniq\Service\EmployerPremiumSettings
- * @uses \OCA\Humaniq\Service\ReservationPayoutService
- * @uses \OCA\Humaniq\Service\StatutoryFloorHold
- * @uses   \OCA\Humaniq\Payroll\Dsl\ExprTokenizer
  */
+#[CoversClass(\OCA\Humaniq\Service\PayrollRunService::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\BenefitEntitlementPay::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\AwfDayRange::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\AwfHoursReview::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\AwfTariffResolver::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\CalculationInput::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\CalculationInputMapper::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\CalculationLevies::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\CalculationResult::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\CalculationWage::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\ExprEvaluator::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\Ops\AbstractOp::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\Ops\BandOp::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\Ops\BracketOp::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\Ops\CappedRateOp::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\Ops\ClampOp::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\Ops\ExprOp::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\Ops\MatchOp::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\Ops\OpRegistry::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\Ops\PhpStepOp::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\Ops\PiecewiseAccrueOp::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\Ops\QuantizeOp::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\Ops\RateOp::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\Ops\TaperOp::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\PackInterpreter::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\PackRunResult::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\PredicateEvaluator::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\RefResolver::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\Rounder::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\StepContext::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\Vocabulary::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\InsuranceTariffs::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\JurisdictionPack::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\PackRepository::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\PayPeriod::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\PayrollCalculator::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\PayrollDate::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\PensionPremium::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Pension\PensionPremiumLookup::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\PeriodFactor::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\SpecialPayment::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\StepHandlerRegistry::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\TaxTables::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\WageTaxElection::class)]
+#[UsesClass(\OCA\Humaniq\Service\EmployerPremiumSettings::class)]
+#[UsesClass(\OCA\Humaniq\Service\ReservationPayoutService::class)]
+#[UsesClass(\OCA\Humaniq\Service\StatutoryFloorHold::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\ExprTokenizer::class)]
 class PayrollRunServiceSpecialRegimesTest extends TestCase {
 
 	/**

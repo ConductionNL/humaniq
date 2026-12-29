@@ -16,15 +16,15 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\AssetDialectMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../../fixtures/golden/asset-dialect-rows.input.php';
 
 /**
  * Golden test for {@see AssetDialectMapper::mapAssetRow()}.
- *
- * @covers \OCA\Humaniq\Service\AssetDialectMapper
  */
+#[CoversClass(\OCA\Humaniq\Service\AssetDialectMapper::class)]
 class AssetDialectRowsGoldenTest extends TestCase {
 
 	/**

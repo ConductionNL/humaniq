@@ -31,13 +31,13 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\TimeEstimateService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Golden cases for the estimate ceiling.
- *
- * @covers \OCA\Humaniq\Service\TimeEstimateService
  */
+#[CoversClass(\OCA\Humaniq\Service\TimeEstimateService::class)]
 class TimeEstimateRefusalGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/time-estimate-refusal.json';

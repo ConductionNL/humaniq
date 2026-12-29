@@ -24,12 +24,11 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use OCA\Humaniq\Service\HostObjectSearch;
 use OCA\Humaniq\Tests\Unit\Support\FakeContainer;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-/**
- * @covers \OCA\Humaniq\Service\HostObjectSearch
- */
+#[CoversClass(\OCA\Humaniq\Service\HostObjectSearch::class)]
 class HostObjectSearchTest extends TestCase {
 
 	/**

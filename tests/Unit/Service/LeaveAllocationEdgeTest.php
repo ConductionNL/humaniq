@@ -26,13 +26,13 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\LeaveAllocationCalculator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Edge cases of the leave allocation.
- *
- * @covers \OCA\Humaniq\Service\LeaveAllocationCalculator
  */
+#[CoversClass(\OCA\Humaniq\Service\LeaveAllocationCalculator::class)]
 class LeaveAllocationEdgeTest extends TestCase {
 
 	/**

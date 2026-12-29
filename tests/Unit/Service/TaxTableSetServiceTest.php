@@ -24,14 +24,15 @@ use OCA\Humaniq\Payroll\Dsl\DslException;
 use OCA\Humaniq\Service\RecordStoreInterface;
 use OCA\Humaniq\Service\TaxTableSetService;
 use OCA\Humaniq\Tests\Unit\Support\PackFixtures;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Validating, storing and reading uploaded tax tables.
- *
- * @covers \OCA\Humaniq\Service\TaxTableSetService
- * @uses   \OCA\Humaniq\Payroll\TaxTables
  */
+#[CoversClass(\OCA\Humaniq\Service\TaxTableSetService::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\TaxTables::class)]
 final class TaxTableSetServiceTest extends TestCase {
 
 	/**

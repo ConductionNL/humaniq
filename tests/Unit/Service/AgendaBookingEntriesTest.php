@@ -29,15 +29,16 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use OCA\Humaniq\Service\AgendaBookingEntries;
 use OCA\Humaniq\Service\AgendaSubject;
 use OCA\Humaniq\Service\AgendaWindow;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Which bookings and busy periods reach an agenda.
- *
- * @covers \OCA\Humaniq\Service\AgendaBookingEntries
- * @uses   \OCA\Humaniq\Service\AgendaSubject
- * @uses   \OCA\Humaniq\Service\AgendaWindow
  */
+#[CoversClass(\OCA\Humaniq\Service\AgendaBookingEntries::class)]
+#[UsesClass(\OCA\Humaniq\Service\AgendaSubject::class)]
+#[UsesClass(\OCA\Humaniq\Service\AgendaWindow::class)]
 class AgendaBookingEntriesTest extends TestCase {
 
 	/**

@@ -29,14 +29,15 @@ use OCA\Humaniq\Service\OrgResolutionService;
 use OCA\Humaniq\Service\RecordStoreInterface;
 use OCA\Humaniq\Service\SurveyAudience;
 use OCA\Humaniq\Service\UnitMembership;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Department and contract type on a day.
- *
- * @covers \OCA\Humaniq\Service\SurveyAudience
- * @uses   \OCA\Humaniq\Service\OrgResolutionService
  */
+#[CoversClass(\OCA\Humaniq\Service\SurveyAudience::class)]
+#[UsesClass(\OCA\Humaniq\Service\OrgResolutionService::class)]
 class SurveyAudienceTest extends TestCase {
 
 	/**

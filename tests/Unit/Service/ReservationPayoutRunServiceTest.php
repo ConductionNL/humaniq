@@ -35,21 +35,22 @@ use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCA\Humaniq\Service\InternalWriteMarker;
 use OCA\Humaniq\Service\ReservationPayoutRunService;
 use OCA\Humaniq\Tests\Unit\Support\PackFixtures;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Due payouts, held payouts, IKB lines and the upsert.
- *
- * @covers \OCA\Humaniq\Service\ReservationPayoutRunService
- * @covers \OCA\Humaniq\Service\ReservationPeriods
- * @covers \OCA\Humaniq\Service\IkbSpendFold
- * @covers \OCA\Humaniq\Service\AllowanceRateResolver
- * @uses \OCA\Humaniq\Service\ReservationPayoutService
- * @uses \OCA\Humaniq\Service\InternalWriteMarker
- * @uses \OCA\Humaniq\Payroll\TaxTables
- * @uses \OCA\Humaniq\Standards\CaoRegistry
- * @uses   \OCA\Humaniq\Service\ReserveLines
  */
+#[CoversClass(\OCA\Humaniq\Service\ReservationPayoutRunService::class)]
+#[CoversClass(\OCA\Humaniq\Service\ReservationPeriods::class)]
+#[CoversClass(\OCA\Humaniq\Service\IkbSpendFold::class)]
+#[CoversClass(\OCA\Humaniq\Service\AllowanceRateResolver::class)]
+#[UsesClass(\OCA\Humaniq\Service\ReservationPayoutService::class)]
+#[UsesClass(\OCA\Humaniq\Service\InternalWriteMarker::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\TaxTables::class)]
+#[UsesClass(\OCA\Humaniq\Standards\CaoRegistry::class)]
+#[UsesClass(\OCA\Humaniq\Service\ReserveLines::class)]
 class ReservationPayoutRunServiceTest extends TestCase {
 
 	/**
