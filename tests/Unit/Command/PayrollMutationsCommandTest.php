@@ -34,7 +34,7 @@ use Symfony\Component\Console\Tester\CommandTester;
  * PayrollMutationsCommand over a PayrollMutationService double.
  */
 #[CoversClass(\OCA\Humaniq\Command\PayrollMutationsCommand::class)]
-#[UsesClass(\OCA\Humaniq\Command\CommandOptions::class)]
+#[UsesClass(\OCA\Humaniq\Command\TrimmedOptions::class)]
 class PayrollMutationsCommandTest extends TestCase {
 
 	/**

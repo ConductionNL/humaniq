@@ -39,7 +39,7 @@ class TaxYearIsDataOnlyTest extends TestCase {
 
 		$tables = TaxTables::fromDocument($document, 'nl-2027 (test)');
 
-		self::assertSame('nl-2027', $tables->id(), 'the engineVersion stamp is the document id');
+		self::assertSame('nl-2027', $tables->documentId(), 'the engineVersion stamp is the document id');
 		self::assertSame(2.16, $tables->wkr()['tranche1Percent'], 'the percentage comes from the data');
 		self::assertNotSame(
 			TaxTables::load('nl-2026')->wkr()['tranche1Percent'],

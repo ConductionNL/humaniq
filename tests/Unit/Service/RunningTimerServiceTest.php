@@ -228,7 +228,133 @@ class RunningTimerServiceTest extends TestCase {
 			RunningTimerService::STATUS_INVALID,
 			$this->timers->start('alice', 'dossiq:case', '')['status']
 		);
+		$this->assertSame(
+			RunningTimerService::STATUS_INVALID,
+			$this->timers->start('alice', '', 'case-uuid')['status'],
+			'A uuid without its type is half a reference too.'
+		);
 	}//end testAStartWithHalfAReferenceIsRefused()
+
+	/**
+	 * A start with neither half of the reference is a general timer: it writes
+	 * an open timer row that carries no object keys at all.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/hours-leaf/spec.md#requirement-a-user-has-at-most-one-running-timer
+	 */
+	public function testAStartWithoutAnObjectStartsAGeneralTimer(): void {
+		$this->gateway->method('findFiltered')->willReturn([]);
+
+		$written = null;
+		$this->gateway->expects($this->once())
+			->method('save')
+			->willReturnCallback(
+				function (array $payload, string $schema, ?string $uuid = null) use (&$written): object {
+					$written = $payload;
+					$this->assertNull($uuid);
+
+					return new class($payload) implements \JsonSerializable {
+						/**
+						 * @param array<string, mixed> $row The saved row.
+						 */
+						public function __construct(private array $row) {
+						}
+
+						/**
+						 * @return array<string, mixed>
+						 */
+						public function jsonSerialize(): array {
+							return ['id' => 'general-1'] + $this->row;
+						}
+					};
+				}
+			);
+
+		$result = $this->timers->start('alice', ' ', '');
+
+		$this->assertSame(RunningTimerService::STATUS_RUNNING, $result['status']);
+		$this->assertSame('general-1', $result['entry']['id']);
+		$this->assertSame(RunningTimerService::ORIGIN_TIMER, $written['origin']);
+		$this->assertNotSame('', $written['startedAt']);
+		$this->assertArrayNotHasKey('domainObjectType', $written, 'A general timer leaves the object out, not empty.');
+		$this->assertArrayNotHasKey('domainObjectRef', $written);
+		$this->assertArrayNotHasKey('endedAt', $written);
+	}//end testAStartWithoutAnObjectStartsAGeneralTimer()
+
+	/**
+	 * A running general timer blocks a second start, general or on an object,
+	 * and is handed back so the caller can show it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/hours-leaf/spec.md#requirement-a-user-has-at-most-one-running-timer
+	 */
+	public function testARunningGeneralTimerBlocksEverySecondStart(): void {
+		$this->gateway->method('findFiltered')->willReturn(
+			[['id' => 'general-1', 'startedAt' => '2026-12-29T09:00:00+00:00', 'origin' => RunningTimerService::ORIGIN_TIMER]]
+		);
+		$this->gateway->expects($this->never())->method('save');
+
+		$general = $this->timers->start('alice', '', '');
+		$onObject = $this->timers->start('alice', 'dossiq:case', 'case-uuid');
+
+		$this->assertSame(RunningTimerService::STATUS_ALREADY_RUNNING, $general['status']);
+		$this->assertSame('general-1', $general['entry']['id']);
+		$this->assertSame(RunningTimerService::STATUS_ALREADY_RUNNING, $onObject['status']);
+		$this->assertSame('general-1', $onObject['entry']['id']);
+	}//end testARunningGeneralTimerBlocksEverySecondStart()
+
+	/**
+	 * A general timer is found and stopped through the caller only: the query
+	 * is scoped to the caller, whoever else has a general timer running.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/hours-leaf/spec.md#requirement-a-user-has-at-most-one-running-timer
+	 */
+	public function testAGeneralTimerIsStoppedThroughTheCallerOnly(): void {
+		$filters = [];
+		$this->gateway->method('findFiltered')->willReturnCallback(
+			function (string $schema, array $filter) use (&$filters): array {
+				$filters[] = $filter;
+
+				return ($filter['userId'] === 'bob')
+					? [['id' => 'bob-general', 'startedAt' => '2026-12-29T09:00:00+00:00', 'origin' => RunningTimerService::ORIGIN_TIMER]]
+					: [];
+			}
+		);
+		$saved = [];
+		$this->gateway->method('save')->willReturnCallback(
+			function (array $payload, string $schema, ?string $uuid = null) use (&$saved): object {
+				$saved[] = $uuid;
+
+				return new class(array_merge($payload, ['id' => $uuid])) implements \JsonSerializable {
+					/**
+					 * @param array<string, mixed> $row The saved row.
+					 */
+					public function __construct(private array $row) {
+					}
+
+					/**
+					 * @return array<string, mixed>
+					 */
+					public function jsonSerialize(): array {
+						return $this->row;
+					}
+				};
+			}
+		);
+
+		$this->assertSame(RunningTimerService::STATUS_NONE, $this->timers->stop('alice')['status']);
+		$this->assertSame([], $saved, "Alice's stop must not touch Bob's general timer.");
+
+		$result = $this->timers->stop('bob');
+		$this->assertSame(RunningTimerService::STATUS_STOPPED, $result['status']);
+		$this->assertSame(['bob-general'], $saved);
+		$this->assertArrayNotHasKey('domainObjectType', $result['entry'], 'Stopping a general timer must not invent an object.');
+		$this->assertSame(['alice', 'bob'], array_column($filters, 'userId'));
+	}//end testAGeneralTimerIsStoppedThroughTheCallerOnly()
 
 	/**
 	 * Stopping writes the end onto the row that is already there, keeping its

@@ -62,6 +62,7 @@ namespace OCA\Humaniq\Repair;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -127,6 +128,7 @@ class MigrateAppConfigKeys implements IRepairStep {
 	 *
 	 * @spec openspec/specs/app-identity/spec.md#REQ-AID-001
 	 */
+	#[Override]
 	public function getName(): string {
 		return 'Copy Humaniq app configuration from the hrmq namespace to humaniq';
 	}//end getName()
@@ -140,6 +142,7 @@ class MigrateAppConfigKeys implements IRepairStep {
 	 *
 	 * @spec openspec/specs/app-identity/spec.md#REQ-AID-001
 	 */
+	#[Override]
 	public function run(IOutput $output): void {
 		$keys = $this->oldKeys();
 		if ($keys === []) {

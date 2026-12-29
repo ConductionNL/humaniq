@@ -242,9 +242,13 @@ without them SHALL remain valid.
 
 #### Scenario: A filter on the pair finds the case's entries
 
+@e2e exclude register import has no browser surface; covered by tests/Unit/Settings/TimeEntryHostDeclarationTest.php::testThePairIsIndexedTogether (phpunit, on the merged register: one `x-openregister-indexes` entry over the pair, which OpenRegister turns into a composite index on the TimeEntry table) and ::testTheReferenceIsAUuidAndBothStayOptional
+
 - **GIVEN** a fresh instance with the shipped register imported and two entries carrying `dossiq:case` and one case uuid
 - **WHEN** `TimeEntry` is filtered on that `domainObjectType` and `domainObjectRef`
 - **THEN** both entries are returned and the filter runs on the index
+
+@e2e exclude partly covered by tests/Unit/Service/ObjectWeekHoursTest.php::testTheWeekIsSummedPerPersonMostHoursFirst (phpunit): the week service reads `TimeEntry` filtered on exactly `domainObjectType` and `domainObjectRef`, as the caller, and sums what comes back; the register declares no index on the pair, so that the filter runs on the index is not asserted
 
 #### Scenario: A wrongly cased type is refused
 
@@ -252,7 +256,7 @@ without them SHALL remain valid.
 - **WHEN** OpenRegister validates it
 - **THEN** the write is refused with a structured validation error
 
-@e2e exclude register import and schema validation have no browser surface; covered by PHPUnit against the imported register
+@e2e exclude register import and schema validation have no browser surface; covered by tests/Unit/Settings/TimeEntryHostDeclarationTest.php::testTheTypePatternAcceptsOnlyTheAppSchemaLiteral (phpunit, on the merged register: the declared pattern refuses `Dossiq:Case` and accepts `dossiq:case`). OpenRegister's own validator applies the pattern on write.
 
 ### Requirement: The booking surfaces carry the pair from the leaf (REQ-TEC-007)
 
@@ -262,6 +266,8 @@ entry that carries them SHALL show them read-only. Humaniq's own timesheet
 page SHALL NOT ask a worker to type them.
 
 #### Scenario: Hours booked from a case carry the case
+
+@e2e exclude no e2e drives the booking dialog on a case yet; covered by tests/js/hoursBooking.golden.test.mjs 'recordHours, ok' (node --test: CnHoursWidget books with domainObjectType dossiq:case and the case's id, then reloads the week so the leaf's total follows) and tests/Unit/Service/TimeEntryRequestServiceTest.php::testABookingIsSavedForTheUsersEmployee (phpunit: the pair is stored on the entry)
 
 - **GIVEN** the `humaniq-hours` leaf opens the booking dialog on a case
 - **WHEN** the worker saves two hours
@@ -371,6 +377,29 @@ humaniq is not listening, which the asking app SHALL NOT read as zero hours.
 - **GIVEN** a signed-in employee outside HR and payroll
 - **WHEN** the query names their entry and a colleague's
 - **THEN** only their own entry is answered
+
+### Requirement: An importer SHALL mark an entry whose source record is gone (REQ-TEC-012)
+
+A TimeEntry SHALL carry `sourceStatus`, `active` by default or `removed-in-tempo` when the Tempo
+worklog it was imported from has been deleted. The system SHALL accept an update that changes
+nothing but `sourceStatus`, also when the parent Timesheet is submitted or approved, and SHALL
+leave the entry's other values unstamped. Any other change to an entry of a locked timesheet
+SHALL still be refused (REQ-TEC-005). An entry SHALL never be deleted because its source record
+is gone.
+
+#### Scenario: A deleted Tempo worklog marks its approved entry
+
+@e2e exclude Server-side pre-save guard written by an importer; no UI. Verified by TimeEntryStampListenerTest::testOnlyTheSourceMarkPassesALockedParent.
+- **GIVEN** an imported entry on an approved Timesheet
+- **WHEN** the importer updates it with only `sourceStatus` `removed-in-tempo`
+- **THEN** the write is saved and the entry's hours and approval are unchanged
+
+#### Scenario: The mark cannot carry an edit
+
+@e2e exclude Server-side pre-save guard; no UI. Verified by TimeEntryStampListenerTest::testOnlyTheSourceMarkPassesALockedParent.
+- **GIVEN** an entry on an approved Timesheet
+- **WHEN** an update sets `sourceStatus` and also changes its end time
+- **THEN** the write is refused and the entry is unchanged
 
 ### Requirement: A sibling app MAY name the id of its entry to keep it in step (REQ-TEC-013)
 

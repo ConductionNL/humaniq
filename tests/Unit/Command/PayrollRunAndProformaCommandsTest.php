@@ -46,7 +46,7 @@ use Symfony\Component\Console\Tester\CommandTester;
  */
 #[CoversClass(\OCA\Humaniq\Command\PayrollRunCommand::class)]
 #[CoversClass(\OCA\Humaniq\Command\ProformaPayslipCommand::class)]
-#[UsesClass(\OCA\Humaniq\Command\CommandOptions::class)]
+#[UsesClass(\OCA\Humaniq\Command\TrimmedOptions::class)]
 #[UsesClass(\OCA\Humaniq\Command\PrivilegedSessionResolver::class)]
 #[UsesClass(\OCA\Humaniq\Payroll\CalculationInput::class)]
 #[UsesClass(\OCA\Humaniq\Payroll\CalculationInputMapper::class)]

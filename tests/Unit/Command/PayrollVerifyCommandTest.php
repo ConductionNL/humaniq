@@ -34,7 +34,7 @@ use Symfony\Component\Console\Tester\CommandTester;
  * PayrollVerifyCommand over a RuleAuditService double.
  */
 #[CoversClass(\OCA\Humaniq\Command\PayrollVerifyCommand::class)]
-#[UsesClass(\OCA\Humaniq\Command\CommandOptions::class)]
+#[UsesClass(\OCA\Humaniq\Command\TrimmedOptions::class)]
 class PayrollVerifyCommandTest extends TestCase {
 
 	/**

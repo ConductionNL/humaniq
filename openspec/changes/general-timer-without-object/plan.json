@@ -1,0 +1,15 @@
+{
+  "change": "general-timer-without-object",
+  "tracking_issue": 2027,
+  "feature_branch": "feature/2027/general-timer-without-object",
+  "tasks": [
+    {"id": 1, "title": "OpenSpec change on hours-leaf: general timer, deep link, booking a general entry"},
+    {"id": 2, "title": "RunningTimerService and TimeEntryController accept a timer with no object"},
+    {"id": 3, "title": "Keep the 400 for a half reference and the 409 for a second timer"},
+    {"id": 4, "title": "Mijn uren shows the running timer with stop"},
+    {"id": 5, "title": "Booking a general entry lets the employee link the case, ticket or project"},
+    {"id": 6, "title": "?timer=start deep link on Mijn uren, idempotent"},
+    {"id": 7, "title": "Tests (PHPUnit, vitest or node test, Playwright)"},
+    {"id": 8, "title": "Screenshot in the PR"}
+  ]
+}

@@ -83,6 +83,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use OCA\Humaniq\Support\KeepsReadableRows;
@@ -141,6 +142,7 @@ class MigrateHoursProcess implements IRepairStep {
 	 *
 	 * @spec exclude IRepairStep boilerplate — a display label with no behaviour
 	 */
+	#[Override]
 	public function getName(): string {
 		return 'Migrate humaniq timesheets onto the hours-process entry/aggregate split';
 	}//end getName()
@@ -154,6 +156,7 @@ class MigrateHoursProcess implements IRepairStep {
 	 *
 	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/mijn-hr-self-service/spec.md#REQ-MHS-002:-Timesheet,-Expense,-LeaveRequest-and-Payslip-SHALL-carry-an-optional-denormalized-userId
 	 */
+	#[Override]
 	public function run(IOutput $output): void {
 		if (class_exists('OCA\OpenRegister\Service\ObjectService') === false) {
 			// Fail soft: OpenRegister not (yet) enabled — the InitializeRegister precedent.

@@ -28,6 +28,7 @@ namespace OCA\Humaniq\Listener;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 
 /**
  * Hands the pre-save update event to the listener and ignores any other.
@@ -47,6 +48,7 @@ abstract class ObjectUpdatingListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/approvals-inbox/spec.md#REQ-API-001
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		if (($event instanceof ObjectUpdatingEvent) === false) {
 			return;

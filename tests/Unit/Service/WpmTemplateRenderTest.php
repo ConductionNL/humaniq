@@ -124,4 +124,54 @@ class WpmTemplateRenderTest extends TestCase {
 
 		$this->render(store: $this->storeWithTemplate(), json: 'not json')->render(administrationId: 'ADM-001', year: 2026);
 	}//end testAnAnswerThatIsNotJsonIsRefused()
+
+	/**
+	 * A store holding every template the register fragment ships.
+	 *
+	 * @return FakeObjectStore
+	 */
+	private function storeWithAllTemplates(): FakeObjectStore {
+		$fragment = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/register.d/hr-report-templates.json'), true, 512, JSON_THROW_ON_ERROR);
+		$store = new FakeObjectStore();
+		foreach ($fragment['components']['objects'] as $index => $template) {
+			unset($template['@self']);
+			$store->seed('report-templates', 'tpl-' . $index, $template);
+		}
+
+		return $store;
+	}//end storeWithAllTemplates()
+
+	/**
+	 * The commuting kilometres render the commuting template, not the business one.
+	 *
+	 * @return void
+	 */
+	public function testTheCommutingKilometresRenderTheCommutingTemplate(): void {
+		$json = (string)json_encode(['version' => 1, 'sections' => [[
+			'title' => WpmTemplateFigures::COMMUTE_SECTION,
+			'groups' => [['key' => 'car', 'value' => 640.0]],
+			'table' => ['columns' => ['transportMode', 'gasoline', 'Total'], 'rows' => [['car', 640.0, 640.0], ['Total', 640.0, null]]],
+		]]]);
+
+		$figures = $this->render(store: $this->storeWithAllTemplates(), json: $json)->commuting(administrationId: 'ADM-001', year: 2026);
+
+		self::assertSame(['commuteKm' => [['transportMode' => 'car', 'fuelType' => 'gasoline', 'km' => 640.0]], 'totalCommuteKm' => 640.0], $figures);
+		self::assertSame(WpmTemplateRender::COMMUTE_SLUG, $this->asked['template']['slug']);
+		self::assertSame('CommuteArrangement', $this->asked['template']['dataSource']['schema']);
+	}//end testTheCommutingKilometresRenderTheCommutingTemplate()
+
+	/**
+	 * The headcount renders the headcount template and reads the metric value.
+	 *
+	 * @return void
+	 */
+	public function testTheHeadcountRendersTheHeadcountTemplate(): void {
+		$json = (string)json_encode(['version' => 1, 'sections' => [['title' => WpmTemplateFigures::HEADCOUNT_SECTION, 'groups' => [['key' => 'headcount', 'value' => 37.0]]]]]);
+
+		$count = $this->render(store: $this->storeWithAllTemplates(), json: $json)->headcount(administrationId: 'ADM-001', year: 2026);
+
+		self::assertSame(37, $count);
+		self::assertSame(WpmTemplateRender::HEADCOUNT_SLUG, $this->asked['template']['slug']);
+		self::assertSame('Employee', $this->asked['template']['dataSource']['schema']);
+	}//end testTheHeadcountRendersTheHeadcountTemplate()
 }//end class

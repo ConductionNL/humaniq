@@ -54,6 +54,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Standards\Checks;
 
 use OCA\Humaniq\Payroll\TaxTables;
+use Override;
 
 /**
  * The WNT norm-overschrijding self-check: a topfunctionaris's annual
@@ -74,6 +75,7 @@ final class NlWntChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[Override]
 	public static function checks(): array {
 		return [];
 
@@ -92,6 +94,7 @@ final class NlWntChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 * @spec openspec/specs/wnt-disclosure/spec.md#REQ-WNT-003
 	 */
+	#[Override]
 	public static function tables(): array {
 		return [
 			'WntDisclosure' => [
@@ -128,6 +131,7 @@ final class NlWntChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/wnt-disclosure/spec.md#REQ-WNT-003
 	 */
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

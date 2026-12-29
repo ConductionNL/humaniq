@@ -59,6 +59,7 @@ use OCA\Humaniq\Kernel\Contracts\WorkingCalendarReaderInterface;
 use OCA\OpenRegister\Exception\FlowTimerValidationException;
 use OCA\OpenRegister\Service\Flow\Timer\WorkingCalendarInterface;
 use OCA\OpenRegister\Service\Flow\Timer\WorkingCalendarService;
+use Override;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -94,6 +95,7 @@ class WorkingCalendarReader implements WorkingCalendarReaderInterface {
 	 *
 	 * @spec openspec/specs/working-hours-per-person/spec.md#REQ-WHP-004
 	 */
+	#[Override]
 	public function nonWorkingDates(DateTimeImmutable $from, DateTimeImmutable $to): array {
 		$service = $this->calendarService();
 		if (is_array($service) === true) {

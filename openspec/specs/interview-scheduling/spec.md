@@ -165,6 +165,7 @@ A guarded manifest action SHALL trigger a single-Interview sync.
 `InterviewDetail` exposes an `api-call` action ("Sync naar agenda") that calls `POST /api/interviews/sync` (`interviewId` as a body param, the established `request-offer-signature`/`payroll#calculate` shape used by every other guarded humaniq manifest action) backed by `InterviewController::sync()`. The endpoint rejects the request unless the acting user is an admin or a member of the established HR-role check (the `isAdminOrHr()` precedent shared with `PayrollController`/`LoonbeslagController`/`OfferController`) — BEFORE any resolve; the posted `interviewId` then resolves through OpenRegister's ObjectService under the caller's ambient RBAC (unresolvable/unauthorized collapses to the same 404, the `OfferController::authorizeApplication()` no-admin-idor shape). An authorized call invokes `InterviewCalendarService::syncOne()` for exactly the one Interview identified and returns its outcome.
 
 #### Scenario: Admin/HR user syncs one interview from the detail page
+@e2e exclude a live CalDAV calendar is not available in e2e; covered by tests/js/interviewSurface.test.mjs 'the interview detail page syncs that one interview to the calendar through a real POST route' (node --test: InterviewDetail's Sync naar agenda action posts this interview's id to the interview#sync route and reports success), tests/Unit/Controller/InterviewControllerTest.php::testHappyPathDelegatesToTheServiceAndReturnsItsOutcome (phpunit: an admin's call reaches syncOne and returns its outcome) and tests/Unit/Service/InterviewCalendarServiceTest.php::testSyncOneUpsertsExactlyOneInterview (phpunit)
 - **GIVEN** an admin or HR-group user viewing a scheduled Interview's detail page with a configured calendar
 - **WHEN** they trigger the "Sync naar agenda" action
 - **THEN** the endpoint upserts that Interview's event and the action reports success
@@ -181,11 +182,12 @@ A guarded manifest action SHALL trigger a single-Interview sync.
 
 Interview pages SHALL nest under the existing recruiting menu group.
 
-`Interviews` (list) and `InterviewDetail` pages are children of the existing `OnboardingAtsGroup` menu group in `src/manifest.json`, alongside `Onboardings`/`Vacancies`/`Applications`/`Offboardings` — no new top-level menu group is added for this change, per ADR-001. `ApplicationDetail` gains an `object-list` widget ("Gesprekken") resolving `Interview.applicationId` for the current Application, so an interview round is reachable from its Application without a separate navigation path.
+`Interviews` (list) and `InterviewDetail` pages sit in the People menu group (`EmployeesGroup`, `src/manifest.d/05-menu.json`), alongside `Onboardings`/`Vacancies`/`Applications`/`Offboardings` — no new top-level menu group is added for this change, per ADR-001. `ApplicationDetail` gains an `object-list` widget ("Gesprekken") resolving `Interview.applicationId` for the current Application, so an interview round is reachable from its Application without a separate navigation path.
 
-#### Scenario: Interview pages appear under Onboarding & ATS
+#### Scenario: Interview pages appear in the People group
+@e2e exclude covered by tests/js/interviewSurface.test.mjs 'the Interviews entry sits in one group with the onboarding and ATS pages, and nowhere at the top level' (node --test over the effective menu). The separate Onboarding & ATS group was later folded into the People group (EmployeesGroup); the test holds the scenario's intent: Interviews sits beside Onboardings, Vacancies, Applications and Offboardings, with no top-level entry.
 - **GIVEN** the humaniq navigation menu
-- **WHEN** the "Onboarding & ATS" group is expanded
+- **WHEN** the People group is expanded
 - **THEN** it lists `Onboardings`, `Vacatures`, `Sollicitaties`, an Interview entry, and `Offboardings`, with no new top-level menu item added anywhere else
 
 #### Scenario: An Application's interview rounds are reachable from its detail page

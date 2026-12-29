@@ -99,5 +99,6 @@ Rows: `ess-external-portal` (humaniq matrix).
 - **GIVEN** an employee whose `endDate` was last December and a `Jaaropgaaf` for that year
 - **WHEN** the former employee signs in to the portal in March
 - **THEN** they see their annual statement and payslips and no create or update action
+- @e2e exclude portaliq signs the leaver in and enforces the scopeField and scopeClaim on every read; humaniq's half is the contribution descriptor, covered by PortalAudiencesTest::testALeaverReadsTheirOwnPaperworkOnly (the `former-employee` audience reads Payslip and Jaaropgaaf, plus generated letters, each scoped on the `employeeId` claim, with no action and nothing anonymous). The descriptor carries no `endDate` condition, so the March sign-in itself belongs to the live round.
 
 

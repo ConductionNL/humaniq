@@ -35,6 +35,7 @@ namespace OCA\Humaniq\Payroll\Dsl\Ops;
 
 use OCA\Humaniq\Payroll\Dsl\DslException;
 use OCA\Humaniq\Payroll\Dsl\StepContext;
+use Override;
 
 /**
  * Selects a band's percentage by a threshold value.
@@ -57,6 +58,7 @@ final class BandOp extends AbstractOp {
 	 *
 	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-engine-shall-tax-a-special-payment-at-the-special-rate-req-rsp-001
 	 */
+	#[Override]
 	public function name(): string {
 		return 'band';
 	}//end name()
@@ -73,6 +75,7 @@ final class BandOp extends AbstractOp {
 	 *
 	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-engine-shall-tax-a-special-payment-at-the-special-rate-req-rsp-001
 	 */
+	#[Override]
 	public function evaluate(array $spec, StepContext $ctx): mixed {
 		$unit = (string)($spec['unit'] ?? '');
 		if (in_array($unit, self::UNITS, true) === false) {

@@ -35,7 +35,7 @@ use Symfony\Component\Console\Tester\CommandTester;
  */
 #[CoversClass(\OCA\Humaniq\Command\PayrollAdjustCommand::class)]
 #[UsesClass(\OCA\Humaniq\Service\RetroCorrection::class)]
-#[UsesClass(\OCA\Humaniq\Command\CommandOptions::class)]
+#[UsesClass(\OCA\Humaniq\Command\TrimmedOptions::class)]
 class PayrollAdjustCommandTest extends TestCase {
 
 	/**

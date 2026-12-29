@@ -33,6 +33,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Command;
 
 use OCA\Humaniq\Kernel\Contracts\AvgDsrServiceInterface;
+use Override;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -60,6 +61,7 @@ class AvgDsrExportCommand extends Command {
 	 *
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-003
 	 */
+	#[Override]
 	protected function configure(): void {
 		$this->setName('humaniq:avg:export')
 			->setDescription('Export the AVG data-subject-rights inzage/portabiliteit overview for one employee (Art 15 / Art 20 -- one findObjectsForSubject() call, rendered two ways).')
@@ -79,8 +81,9 @@ class AvgDsrExportCommand extends Command {
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-003
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-004
 	 */
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
-		$employeeId = DsrOptions::requiredEmployeeId(input: $input, output: $output);
+		$employeeId = (new DsrOptions())->requiredEmployeeId(input: $input, output: $output);
 		if ($employeeId === null) {
 			return 1;
 		}
@@ -98,7 +101,7 @@ class AvgDsrExportCommand extends Command {
 			return 1;
 		}
 
-		$dsrRequestId = DsrOptions::dsrRequestId(input: $input);
+		$dsrRequestId = (new DsrOptions())->dsrRequestId(input: $input);
 
 		// Defense-in-depth (design.md D3 step 4): a RuntimeException from
 		// assertPrivileged() (e.g. a stale race after step above) is still

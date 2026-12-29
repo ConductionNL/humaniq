@@ -174,16 +174,17 @@ class TimeEntryController extends Controller {
 	}//end timer()
 
 	/**
-	 * `POST /api/time-entries/timer/start` — start a timer against a host object.
+	 * `POST /api/time-entries/timer/start` — start a timer against a host object,
+	 * or a general timer when neither reference is given.
 	 *
 	 * Refuses a second timer with 409 and hands back the entry that is already
 	 * running, so the caller can say WHICH object is being timed rather than
 	 * only that something is.
 	 *
-	 * @param string|null $domainObjectType The `<app>:<schema>` literal of the host object.
-	 * @param string|null $domainObjectRef  The host object's uuid.
+	 * @param string|null $domainObjectType The `<app>:<schema>` literal of the host object; omit both for a general timer.
+	 * @param string|null $domainObjectRef  The host object's uuid; omit both for a general timer.
 	 *
-	 * @return JSONResponse The started entry, 400 on a missing reference, 409 when one is already running.
+	 * @return JSONResponse The started entry, 400 on half a reference, 409 when one is already running.
 	 *
 	 * @spec openspec/specs/hours-leaf/spec.md#requirement-a-user-has-at-most-one-running-timer
 	 */

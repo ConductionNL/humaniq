@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Command;
 
 use OCA\Humaniq\Kernel\Contracts\WkrServiceInterface;
+use Override;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -55,6 +56,7 @@ class WkrAssessCommand extends Command {
 	 *
 	 * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-005
 	 */
+	#[Override]
 	protected function configure(): void {
 		$this->setName('humaniq:wkr:assess')
 			->setDescription('Compute and persist the werkkostenregeling (WKR) vrije-ruimte assessment for one administration/year, or every distinct pair found across the payslips with --all.')
@@ -72,6 +74,7 @@ class WkrAssessCommand extends Command {
 	 *
 	 * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-005
 	 */
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		if ((bool)$input->getOption('all') === true) {
 			return $this->assessAll($output);
