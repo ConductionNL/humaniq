@@ -21,7 +21,7 @@ It reads only the person's own activity, and only for the day they ask for:
 
 - the objects they opened or changed in apps built on OpenRegister, from OpenRegister's audit trail;
 - the files they changed, from Files activity;
-- the appointments they have to themselves, organised or accepted, from Calendar.
+- the appointments they have to themselves, organised or accepted, from Calendar. A recurring appointment counts on every day it recurs, except on dates it skips or moves.
 
 A source that is not installed or not available is left out. The timeline says which one was missing.
 

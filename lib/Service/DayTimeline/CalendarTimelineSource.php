@@ -5,8 +5,8 @@
  *
  * The appointments of the caller's day from their own calendars: the ones
  * they organised, have to themselves, or accepted. Declined, cancelled and
- * all-day appointments make no block. Recurring appointments are not expanded
- * yet; only an occurrence stored as its own event on the day is read.
+ * all-day appointments make no block. A recurring appointment makes a block for
+ * each of its occurrences on the day (RecurringOccurrences).
  *
  * @category Service
  * @package  OCA\Humaniq\Service\DayTimeline
@@ -43,12 +43,14 @@ final class CalendarTimelineSource implements TimelineSourceInterface {
 	/**
 	 * Constructor.
 	 *
-	 * @param IManager     $calendars The calendar manager.
-	 * @param IUserManager $users     Finds the caller's e-mail address, as organiser and attendee name them.
+	 * @param IManager             $calendars   The calendar manager.
+	 * @param IUserManager         $users       Finds the caller's e-mail address, as organiser and attendee name them.
+	 * @param RecurringOccurrences $occurrences Expands a recurring appointment over the day.
 	 */
 	public function __construct(
 		private readonly IManager $calendars,
 		private readonly IUserManager $users,
+		private readonly RecurringOccurrences $occurrences=new RecurringOccurrences(),
 	) {
 
 	}//end __construct()
@@ -98,11 +100,17 @@ final class CalendarTimelineSource implements TimelineSourceInterface {
 		$email        = strtolower((string)$this->users->get($userId)?->getEMailAddress());
 		$appointments = [];
 		foreach ($this->calendars->searchForPrincipal($query) as $result) {
-			foreach (($result['objects'] ?? []) as $event) {
-				$block = $this->appointment(event: $event, uid: (string)($result['uid'] ?? ''), email: $email, from: $from, until: $until);
-				if ($block !== null) {
-					$appointments[] = $block;
-				}
+			$objects    = ($result['objects'] ?? []);
+			$overridden = $this->overridden(objects: $objects);
+			foreach ($objects as $event) {
+				$blocks = $this->appointment(
+					event: $event,
+					uid: (string)($result['uid'] ?? ''),
+					email: $email,
+					day: [$from, $until],
+					overridden: $overridden
+				);
+				array_push($appointments, ...$blocks);
 			}
 		}
 
@@ -110,43 +118,67 @@ final class CalendarTimelineSource implements TimelineSourceInterface {
 	}//end read()
 
 	/**
-	 * The block one event makes on the day, or null when it makes none.
+	 * The starts of the occurrences that a calendar object stores as their own event.
 	 *
-	 * @param array<string, mixed> $event The event, as the calendar search answers it.
-	 * @param string               $uid   The calendar object's uid.
-	 * @param string               $email The caller's e-mail address, lower case.
-	 * @param DateTimeImmutable    $from  Start of the day.
-	 * @param DateTimeImmutable    $until End of the day.
+	 * @param mixed $objects The object's events, as the calendar search answers them.
 	 *
-	 * @return TimelineBlock|null
+	 * @return list<int>
 	 */
-	private function appointment(array $event, string $uid, string $email, DateTimeImmutable $from, DateTimeImmutable $until): ?TimelineBlock {
-		$start = ($event['DTSTART'][0] ?? null);
-		$end   = ($event['DTEND'][0] ?? null);
+	private function overridden(mixed $objects): array {
+		$starts = [];
+		foreach ((is_array($objects) === true ? $objects : []) as $event) {
+			$recurrenceId = (is_array($event) === true ? ($event['RECURRENCE-ID'][0] ?? null) : null);
+			if ($recurrenceId instanceof DateTimeInterface) {
+				$starts[] = $recurrenceId->getTimestamp();
+			}
+		}
+
+		return $starts;
+	}//end overridden()
+
+	/**
+	 * The blocks one event makes on the day: none, one, or one per occurrence of a recurring appointment.
+	 *
+	 * @param array<string, mixed>                       $event      The event, as the calendar search answers it.
+	 * @param string                                     $uid        The calendar object's uid.
+	 * @param string                                     $email      The caller's e-mail address, lower case.
+	 * @param array{0: DateTimeImmutable, 1: DateTimeImmutable} $day The day as [start, end).
+	 * @param list<int>                                  $overridden Starts of occurrences stored as their own event.
+	 *
+	 * @return list<TimelineBlock>
+	 */
+	private function appointment(array $event, string $uid, string $email, array $day, array $overridden): array {
+		[$from, $until] = $day;
+		$start          = ($event['DTSTART'][0] ?? null);
+		$end            = ($event['DTEND'][0] ?? null);
 		if (($start instanceof DateTimeInterface) === false || ($end instanceof DateTimeInterface) === false) {
-			return null;
+			return [];
 		}
 
 		if (strtoupper($this->parameter(property: $event['DTSTART'], name: 'VALUE')) === 'DATE'
 			|| strtoupper((string)($event['STATUS'][0] ?? '')) === 'CANCELLED'
 			|| $this->attends(event: $event, email: $email) === false
 		) {
-			return null;
+			return [];
 		}
 
-		$startAt = max($start->getTimestamp(), $from->getTimestamp());
-		$endAt   = min($end->getTimestamp(), $until->getTimestamp());
-		if ($endAt <= $startAt) {
-			return null;
+		$blocks = [];
+		$spans  = $this->occurrences->spans(event: $event, start: $start, end: $end, from: $from, until: $until, overridden: $overridden);
+		foreach ($spans as [$spanStart, $spanEnd]) {
+			$startAt = max($spanStart, $from->getTimestamp());
+			$endAt   = min($spanEnd, $until->getTimestamp());
+			if ($endAt > $startAt) {
+				$blocks[] = new TimelineBlock(
+					object: 'calendar/'.$uid,
+					title: (string)($event['SUMMARY'][0] ?? ''),
+					app: 'calendar',
+					start: $startAt,
+					end: $endAt,
+				);
+			}
 		}
 
-		return new TimelineBlock(
-			object: 'calendar/'.$uid,
-			title: (string)($event['SUMMARY'][0] ?? ''),
-			app: 'calendar',
-			start: $startAt,
-			end: $endAt,
-		);
+		return $blocks;
 	}//end appointment()
 
 	/**

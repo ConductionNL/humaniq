@@ -140,4 +140,29 @@ class CalendarTimelineSourceTest extends TestCase {
 		self::assertCount(expectedCount: 1, haystack: $blocks);
 		self::assertSame(expected: self::on(time: '00:00')->modify('+1 day')->getTimestamp(), actual: $blocks[0]->end);
 	}//end testAnAppointmentIsClippedToTheDay()
+
+	/**
+	 * A daily stand-up that started a week ago is a block today, unless today's occurrence is stored as its own event.
+	 *
+	 * @return void
+	 */
+	public function testARecurringAppointmentIsABlockOnEveryDayItRecurs(): void {
+		$standUp            = self::event(summary: 'Stand-up', start: '09:00', end: '09:15', extra: ['RRULE' => ['FREQ=DAILY', []]]);
+		$standUp['DTSTART'] = [self::on(time: '09:00')->modify('-7 days'), []];
+		$standUp['DTEND']   = [self::on(time: '09:15')->modify('-7 days'), []];
+
+		$blocks = $this->read(results: [['uid' => 'standup', 'objects' => [$standUp]]]);
+		self::assertSame(
+			expected: [['calendar/standup', self::on(time: '09:00')->getTimestamp(), self::on(time: '09:15')->getTimestamp()]],
+			actual: array_map(static fn (TimelineBlock $block): array => [$block->object, $block->start, $block->end], $blocks)
+		);
+
+		$moved                  = self::event(summary: 'Stand-up', start: '10:00', end: '10:15');
+		$moved['RECURRENCE-ID'] = [self::on(time: '09:00'), []];
+		$blocks                 = $this->read(results: [['uid' => 'standup', 'objects' => [$standUp, $moved]]]);
+		self::assertSame(
+			expected: [[self::on(time: '10:00')->getTimestamp(), self::on(time: '10:15')->getTimestamp()]],
+			actual: array_map(static fn (TimelineBlock $block): array => [$block->start, $block->end], $blocks)
+		);
+	}//end testARecurringAppointmentIsABlockOnEveryDayItRecurs()
 }//end class
