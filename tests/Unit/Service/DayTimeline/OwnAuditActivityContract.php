@@ -22,10 +22,8 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Service\DayTimeline;
 
-use DateTimeImmutable;
-
 /**
- * Stands in for OCA\OpenRegister\Kernel\Contracts\Core\OwnAuditActivityInterface (openregister#21589).
+ * Stands in for OCA\OpenRegister\Kernel\Contracts\Core\Audit\OwnAuditActivityInterface (openregister#21589).
  */
 interface OwnAuditActivityContract {
 
@@ -37,13 +35,12 @@ interface OwnAuditActivityContract {
 	public function isEnabled(): bool;
 
 	/**
-	 * The user's own entries between two moments.
+	 * The user's own entries in the window.
 	 *
-	 * @param string            $userId The user.
-	 * @param DateTimeImmutable $from   Start, inclusive.
-	 * @param DateTimeImmutable $until  End, exclusive.
+	 * @param string          $userId The user.
+	 * @param OwnAuditWindow $window The stretch of time: from included, until not.
 	 *
 	 * @return list<array<string, string>>
 	 */
-	public function entriesOf(string $userId, DateTimeImmutable $from, DateTimeImmutable $until): array;
+	public function entriesOf(string $userId, OwnAuditWindow $window): array;
 }//end interface

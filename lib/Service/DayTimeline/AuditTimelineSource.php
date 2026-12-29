@@ -6,7 +6,8 @@
  * The objects the caller read, created, updated or deleted in any app built
  * on OpenRegister, from OpenRegister's audit trail. OpenRegister answers the
  * caller's own entries through an in-process contract
- * (ConductionNL/openregister#21589). It is checked with interface_exists()
+ * (ConductionNL/openregister#21589): entriesOf(user, AuditWindow), where the
+ * window is OpenRegister's own value object for [from, until). It is checked with interface_exists()
  * first (ADR-083), so without it this source is reported as missing.
  *
  * @category Service
@@ -42,7 +43,12 @@ final class AuditTimelineSource implements TimelineSourceInterface {
 	/**
 	 * OpenRegister's contract for a user's own audit entries.
 	 */
-	public const CONTRACT = 'OCA\\OpenRegister\\Kernel\\Contracts\\Core\\OwnAuditActivityInterface';
+	public const CONTRACT = 'OCA\\OpenRegister\\Kernel\\Contracts\\Core\\Audit\\OwnAuditActivityInterface';
+
+	/**
+	 * OpenRegister's value object for the stretch of time the contract reads.
+	 */
+	public const WINDOW = 'OCA\\OpenRegister\\Db\\AuditTrail\\AuditWindow';
 
 	/**
 	 * The actions that count as touching an object.
@@ -54,10 +60,12 @@ final class AuditTimelineSource implements TimelineSourceInterface {
 	 *
 	 * @param ContainerInterface $container Where OpenRegister's contract is found.
 	 * @param string             $contract  The contract to look up; a test names its own.
+	 * @param string             $window    The contract's window class; a test names its own.
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
 		private readonly string $contract=self::CONTRACT,
+		private readonly string $window=self::WINDOW,
 	) {
 
 	}//end __construct()
@@ -75,7 +83,7 @@ final class AuditTimelineSource implements TimelineSourceInterface {
 	}//end name()
 
 	/**
-	 * Whether OpenRegister offers the contract and its audit trail is on.
+	 * Whether OpenRegister offers the contract and its window, and its audit trail is on.
 	 *
 	 * @return bool
 	 *
@@ -83,7 +91,10 @@ final class AuditTimelineSource implements TimelineSourceInterface {
 	 */
 	#[Override]
 	public function isAvailable(): bool {
-		if (interface_exists($this->contract) === false || $this->container->has($this->contract) === false) {
+		if (interface_exists($this->contract) === false
+			|| class_exists($this->window) === false
+			|| $this->container->has($this->contract) === false
+		) {
 			return false;
 		}
 
@@ -103,8 +114,11 @@ final class AuditTimelineSource implements TimelineSourceInterface {
 	 */
 	#[Override]
 	public function read(string $userId, DateTimeImmutable $from, DateTimeImmutable $until): TimelinePart {
+		$windowClass = $this->window;
+		$window      = new $windowClass($from, $until);
+
 		$events = [];
-		foreach ($this->container->get($this->contract)->entriesOf($userId, $from, $until) as $entry) {
+		foreach ($this->container->get($this->contract)->entriesOf($userId, $window) as $entry) {
 			$event = $this->event(entry: $entry);
 			if ($event !== null) {
 				$events[] = $event;
@@ -132,11 +146,14 @@ final class AuditTimelineSource implements TimelineSourceInterface {
 			return null;
 		}
 
+		$title = (string)($entry['title'] ?? '');
+		$app   = (string)($entry['app'] ?? '');
+
 		return new TimelineEvent(
 			at: $created,
 			object: (string)($entry['register'] ?? '').'/'.(string)($entry['schema'] ?? '').'/'.$object,
-			title: (string)($entry['title'] ?? $object),
-			app: (string)($entry['app'] ?? 'openregister'),
+			title: ($title !== '' ? $title : $object),
+			app: ($app !== '' ? $app : 'openregister'),
 		);
 	}//end event()
 }//end class
