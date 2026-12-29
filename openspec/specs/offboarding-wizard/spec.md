@@ -142,9 +142,9 @@ New auto-discovered provider `lib/Standards/Checks/NlOffboardingChecks.php` (imp
 - **WHEN** the audit runs
 - **THEN** `offboarding-jansen` flags `nl-offboarding-transitievergoeding` and no other new-rule violation is reported; **AND** no pre-existing check regresses
 
-### Requirement: New offboarding pages SHALL surface the case, its checklist and eindafrekening, and the lifecycle under the existing `Onboarding & ATS` menu group (REQ-OFB-005)
+### Requirement: New offboarding pages SHALL surface the case, its checklist and eindafrekening, and the lifecycle under the People menu group (REQ-OFB-005)
 
-`src/manifest.json` SHALL gain (a) an `Offboardings` child (`label: "Offboardings"`, icon `AccountMinusOutline`) appended to the **existing** `OnboardingAtsGroup` — the group tuple `{id: OnboardingAtsGroup, label: "Onboarding & ATS", icon: AccountPlus, order: 106}` stays byte-identical; (b) an `Offboardings` index page (route `/offboardings`, register `hrmq`, schema `Offboarding`) with columns `employeeId`, `reason`, `status`, `lastWorkingDay`, filters `status` and `reason`, default sort `lastWorkingDay` descending; (c) an `OffboardingDetail` detail page (route `/offboardings/:id`) with a "Case" `data` widget (excluding `employeeId`, the checklist/eindafrekening fields and `notes`), a "Checklist" `data` widget (include: `exitGesprekDone`, `assetsIngeleverd`, `toegangIngetrokken`), an "Eindafrekening" `data` widget (include: `verlofsaldoUitbetaald`, `vakantiegeldAfgerekend`, `transitievergoedingBedrag`, `getuigschriftVerstrekt`, `notes`) — the OnboardingDetail grouped-data pattern — a `related` widget (the `$ref` Employee resolves there), a files widget for VSO/getuigschrift artefacts (`type: integration`, `integrationId: files`), a `lifecycleActions` block exposing Afronding plannen / Eindafrekening gereedmelden / Afronden / Annuleren (exactly the REQ-OFB-002 edges, no invented ones), and an audit-history sidebar tab. `src/icons.js` SHALL register `AccountMinus` and `AccountMinusOutline`. The manifest validates (`npm run check:manifest`).
+The merged manifest menu SHALL have (a) an `Offboardings` entry (`label: "Offboardings"`, icon `AccountMinusOutline`) in the People group (`EmployeesGroup`, `src/manifest.d/05-menu.json`), beside `Onboardings`; (b) an `Offboardings` index page (route `/offboardings`, register `hrmq`, schema `Offboarding`) with columns `employeeId`, `reason`, `status`, `lastWorkingDay`, filters `status` and `reason`, default sort `lastWorkingDay` descending; (c) an `OffboardingDetail` detail page (route `/offboardings/:id`) with a "Case" `data` widget (excluding `employeeId`, the checklist/eindafrekening fields and `notes`), a "Checklist" `data` widget (include: `exitGesprekDone`, `assetsIngeleverd`, `toegangIngetrokken`), an "Eindafrekening" `data` widget (include: `verlofsaldoUitbetaald`, `vakantiegeldAfgerekend`, `transitievergoedingBedrag`, `getuigschriftVerstrekt`, `notes`) — the OnboardingDetail grouped-data pattern — a `related` widget (the `$ref` Employee resolves there), a files widget for VSO/getuigschrift artefacts (`type: integration`, `integrationId: files`), a `lifecycleActions` block exposing Afronding plannen / Eindafrekening gereedmelden / Afronden / Annuleren (exactly the REQ-OFB-002 edges, no invented ones), and an audit-history sidebar tab. `src/icons.js` SHALL register `AccountMinus` and `AccountMinusOutline`. The manifest validates (`npm run check:manifest`).
 
 #### Scenario: Manifest stays valid
 @e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey
@@ -157,8 +157,11 @@ New auto-discovered provider `lib/Standards/Checks/NlOffboardingChecks.php` (imp
 - **THEN** the page reflects status `afronding_gepland` and offers Eindafrekening gereedmelden
 
 #### Scenario: Existing menu group is extended, not duplicated
+@e2e exclude covered by tests/js/menuAndReferencePages.test.mjs 'Onboardings and Offboardings each appear once and open an existing page' (node --test over the effective menu); the page is not driven in a browser
 - **WHEN** the merged manifest menu is inspected
-- **THEN** exactly one group with id `OnboardingAtsGroup` exists (label `Onboarding & ATS`, icon `AccountPlus`, order `106`) and its children include `Onboardings` and `Offboardings`
+- **THEN** the `Offboardings` entry appears exactly once, it opens an existing index page, and no menu id is declared twice
+
+The separate Onboarding & ATS group this scenario once named was folded into the People group when the menu was regrouped.
 
 ### Requirement: Seed data SHALL provide one mid-flow case exercising the transitievergoeding violation and one clean completed case (REQ-OFB-006)
 

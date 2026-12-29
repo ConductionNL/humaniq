@@ -1,0 +1,11 @@
+{
+    "x-humaniq-fragment": "day-timeline",
+    "features": [
+        {
+            "key": "dayTimeline",
+            "label": "Day timeline",
+            "description": "Let each person see a private timeline of their own day and proposed hours per object, built from what they opened and changed. This is an employee monitoring system under the Works Councils Act (WOR article 27): get your works council's consent first, and consider a DPIA. See docs/hr/day-timeline.md for what is read and who can see it.",
+            "default": false
+        }
+    ]
+}

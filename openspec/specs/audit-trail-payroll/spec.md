@@ -147,10 +147,14 @@ below for that follow-up.
 - **WHEN** a `payroll-audit-report` `GeneratedDocument` is generated for it
 - **THEN** `adHocData.auditReport` names all three payslips' `engineVersion`/`calculatedAt`/`engineInputSnapshot`, includes the chain-verification result, and includes the audit-trail entries for the run's scope
 
+@e2e exclude not built: REQ-AUDP-004 is deferred (see the note under the requirement: `GeneratedDocument.employeeId` is required and a run-scoped report has no employee), and a search of lib/ and tests/ on 27 Dec 2026 finds no `payroll-audit-report` path, so the scenario waits for the story that builds it
+
 #### Scenario: Absent docudesk degrades, never throws
 - **GIVEN** an instance without docudesk installed
 - **WHEN** a `payroll-audit-report` is requested for a run
 - **THEN** the `GeneratedDocument` ends `status: skipped-no-docudesk` with no exception
+
+@e2e exclude not built: REQ-AUDP-004 is deferred (see the note under the requirement: `GeneratedDocument.employeeId` is required and a run-scoped report has no employee), and a search of lib/ and tests/ on 27 Dec 2026 finds no `payroll-audit-report` path, so the scenario waits for the story that builds it
 
 #### Scenario: humaniq ships no PDF or ZIP machinery
 @e2e exclude covered by NoDocumentMachineryTest::testComposerRequiresNoPdfOrZipLibrary and ::testLibBuildsNoPdfOrZipAndRendersThroughDocudesk (phpunit)

@@ -413,6 +413,9 @@
 			"route": "/mijn/uren",
 			"type": "index",
 			"title": "My hours",
+			"slots": {
+				"below-header": "MyHoursTimer"
+			},
 			"config": {
 				"register": "humaniq",
 				"schema": "TimeEntry",

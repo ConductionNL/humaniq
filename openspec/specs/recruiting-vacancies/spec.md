@@ -13,7 +13,7 @@ built_by: openspec/changes/archive/2026-07-13-recruiting-ats-basic
 
 ## Purpose
 
-Open the frozen ADR-001 menu-6 `Onboarding & ATS` surface with the vacancy
+Give the recruiting pages in the People menu group the vacancy
 half of the recruiting MVP: a `Vacancy` schema with a declarative publish
 lifecycle (`publiceren` stamps `publishedDate` on the carrying write;
 `sluiten` closes; terminal), index/detail pages with the per-vacancy
@@ -50,18 +50,20 @@ A new fragment `lib/Settings/register.d/hr-ats.json` (`x-humaniq-fragment: hr-at
 
 @e2e exclude covered by tests/Unit/Settings/SignalRuleSeverityTest.php::testAVacancyPublishesAndClosesAndTheDetailPageOffersExactlyThoseEdges (phpunit): an audit rule or declaration asserted without a browser
 
-### Requirement: The manifest SHALL add the `Onboarding & ATS` menu group with the exact coordination tuple (REQ-RCV-002)
+### Requirement: The recruiting pages SHALL sit in the People menu group (REQ-RCV-002)
 
-`src/manifest.json` gains menu group `OnboardingAtsGroup` (label "Onboarding & ATS", icon `AccountPlus`, order 106 — the frozen ADR-001 menu-6 top-level entry, so no ADR amendment is needed; order 106 is the provisional slot between Verlof & verzuim 105 and Onkosten 110, final ordering owned by `humaniq-ia-navigation-alignment`) with children `Vacancies` ("Vacatures", `BriefcaseSearchOutline`) and `Applications` ("Sollicitaties", spec'd in `recruiting-applications`). The group already existed at HEAD (declared by the merged `onboarding-wizard-mvp` with an `Onboardings` child); this change adds `Vacancies` and `Applications` as further children without re-declaring the group's id/label/icon/order — a clean union (design D6). deepLinks for `Vacancy` (`/apps/humaniq/vacancies/{uuid}`) are registered, and `src/icons.js` registers `AccountPlus` (pre-existing) and `BriefcaseSearchOutline`. The manifest validates against app-manifest-v2 (`npm run check:manifest`).
+The merged manifest menu has `Vacancies` ("Vacatures", `BriefcaseSearchOutline`) and `Applications` ("Sollicitaties", spec'd in `recruiting-applications`) in the People group (`EmployeesGroup`, `src/manifest.d/05-menu.json`), beside `Onboardings`, `Interviews` and `Offboardings`. The separate Onboarding & ATS group this requirement once added was folded into the People group when the menu was regrouped (`humaniq-ia-navigation-alignment`); no recruiting page has a top-level entry of its own. deepLinks for `Vacancy` (`/apps/humaniq/vacancies/{uuid}`) are registered, and `src/icons.js` registers `AccountPlus` (pre-existing) and `BriefcaseSearchOutline`. The manifest validates against app-manifest-v2 (`npm run check:manifest`).
 
 #### Scenario: Manifest stays valid
 @e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it exits 0
 
-#### Scenario: Single union-merged group
-- **WHEN** `src/manifest.json` is inspected after this change
-- **THEN** exactly one menu group with id `OnboardingAtsGroup` exists, with label "Onboarding & ATS", icon `AccountPlus`, order 106, and it contains the `Onboardings`, `Vacancies` and `Applications` children
+#### Scenario: The recruiting pages share the People group
+@e2e exclude covered by tests/js/menuAndReferencePages.test.mjs 'the recruiting pages sit in the People group, and the old Onboarding & ATS group is gone' (node --test over the effective menu); the menu is not driven in a browser
+- **WHEN** the merged manifest menu is inspected
+- **THEN** the People group (`EmployeesGroup`) contains `Onboardings`, `Vacancies` and `Applications`, each appears once and opens an existing index page
+- **AND** no menu group with id `OnboardingAtsGroup` exists
 
 ### Requirement: `Vacancies` and `VacancyDetail` SHALL drive exactly the declared lifecycle (REQ-RCV-003)
 
