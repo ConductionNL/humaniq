@@ -159,14 +159,7 @@ class SignInSettingsService {
 	 * @spec openspec/changes/sign-in-and-hosting-are-the-platforms/specs/irma-digid-auth/spec.md#REQ-AUTH-005
 	 */
 	private function checked(array $values): array {
-		if ($values === []) {
-			throw new InvalidArgumentException('Send at least one password policy value.');
-		}
-
-		$unknown = array_diff(array_map('strval', array_keys($values)), array_keys(self::POLICY_KEYS));
-		if ($unknown !== []) {
-			throw new InvalidArgumentException('Unknown password policy setting: '.implode(', ', $unknown).'.');
-		}
+		$this->assertKnownKeys(values: $values);
 
 		$checked = [];
 		foreach ($values as $key => $value) {
@@ -175,6 +168,28 @@ class SignInSettingsService {
 
 		return $checked;
 	}//end checked()
+
+	/**
+	 * Refuse an empty write and any key that is not a password policy setting.
+	 *
+	 * @param array<string, mixed> $values The values by key.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When no value is sent or a key is unknown.
+	 *
+	 * @spec openspec/changes/sign-in-and-hosting-are-the-platforms/specs/irma-digid-auth/spec.md#REQ-AUTH-005
+	 */
+	private function assertKnownKeys(array $values): void {
+		if ($values === []) {
+			throw new InvalidArgumentException('Send at least one password policy value.');
+		}
+
+		$unknown = array_diff(array_map('strval', array_keys($values)), array_keys(self::POLICY_KEYS));
+		if ($unknown !== []) {
+			throw new InvalidArgumentException('Unknown password policy setting: '.implode(', ', $unknown).'.');
+		}
+	}//end assertKnownKeys()
 
 	/**
 	 * One value, checked for its key's type and range.
@@ -233,13 +248,7 @@ class SignInSettingsService {
 	 * @spec openspec/changes/sign-in-and-hosting-are-the-platforms/specs/irma-digid-auth/spec.md#REQ-AUTH-005
 	 */
 	private function write(string $key, int|bool $value): void {
-		try {
-			$type = $this->appConfig->getValueType(self::POLICY_APP, $key);
-		} catch (AppConfigUnknownKeyException) {
-			$type = 0;
-		}
-
-		if (($type & (IAppConfig::VALUE_STRING | IAppConfig::VALUE_MIXED)) !== 0) {
+		if (($this->storedType(key: $key) & (IAppConfig::VALUE_STRING | IAppConfig::VALUE_MIXED)) !== 0) {
 			$this->appConfig->setValueString(self::POLICY_APP, $key, $this->asString(value: $value));
 			return;
 		}
@@ -251,6 +260,23 @@ class SignInSettingsService {
 
 		$this->appConfig->setValueInt(self::POLICY_APP, $key, $value);
 	}//end write()
+
+	/**
+	 * The type `password_policy` keeps a key in, or 0 when the key is not set.
+	 *
+	 * @param string $key The key.
+	 *
+	 * @return int The IAppConfig value type flags.
+	 *
+	 * @spec openspec/changes/sign-in-and-hosting-are-the-platforms/specs/irma-digid-auth/spec.md#REQ-AUTH-005
+	 */
+	private function storedType(string $key): int {
+		try {
+			return $this->appConfig->getValueType(self::POLICY_APP, $key);
+		} catch (AppConfigUnknownKeyException) {
+			return 0;
+		}
+	}//end storedType()
 
 	/**
 	 * A value as the policy app writes it in a string: `1`/`0` for a switch.
