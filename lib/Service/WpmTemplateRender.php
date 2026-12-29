@@ -198,10 +198,8 @@ final class WpmTemplateRender {
 	 * @throws RuntimeException When the template is not installed or the engine answers no json.
 	 */
 	private function renderTemplate(string $slug, array $scope): array {
-		$administrationId = $scope['administrationId'];
-		$year = $scope['year'];
-		$template = (new ReportParameters())->bind(template: $this->template(slug: $slug), values: ['administrationId' => $administrationId]);
-		$period = new ReportPeriod(from: sprintf('%04d-01-01', $year), to: sprintf('%04d-12-31', $year));
+		$template = (new ReportParameters())->bind(template: $this->template(slug: $slug), values: ['administrationId' => $scope['administrationId']]);
+		$period = new ReportPeriod(from: sprintf('%04d-01-01', $scope['year']), to: sprintf('%04d-12-31', $scope['year']));
 		$generator = $this->container->get(ReportTemplateGenerator::class);
 		if (($generator instanceof ReportTemplateGenerator) === false) {
 			throw new RuntimeException('OpenRegister\'s report engine is not available');
@@ -217,7 +215,7 @@ final class WpmTemplateRender {
 	}//end renderTemplate()
 
 	/**
-	 * The installed `wpm-report` template's data.
+	 * The installed template's data, by slug.
 	 *
 	 * @param string $slug The template's slug.
 	 *
