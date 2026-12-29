@@ -43,6 +43,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 #[UsesClass(\OCA\Humaniq\Support\NormalisesRows::class)]
 #[UsesClass(\OCA\Humaniq\Support\ChecksShillinqAvailability::class)]
 #[UsesClass(\OCA\Humaniq\Service\PayeeNames::class)]
+#[UsesClass(\OCA\Humaniq\Service\NetPayLines::class)]
 class PayrollNetPayRunGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/netpay-process-run.json';

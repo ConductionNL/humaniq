@@ -161,7 +161,7 @@ class TeamDigestNode implements ICallFlowNode {
 			return [];
 		}
 
-		return FlowItems::stampEach($items, [self::OUTCOME_KEY => $this->outcomeOf($digest)]);
+		return (new FlowItems())->stampEach($items, [self::OUTCOME_KEY => $this->outcomeOf($digest)]);
 	}//end execute()
 
 	/**

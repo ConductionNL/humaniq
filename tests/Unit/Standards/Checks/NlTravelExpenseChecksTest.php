@@ -24,8 +24,8 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/mileage-rules/specs/mileage-rules/spec.md#REQ-MILE-002
- * @spec openspec/changes/mileage-rules/specs/mileage-rules/spec.md#REQ-MILE-003
+ * @spec openspec/specs/mileage-rules/spec.md#requirement-the-rule-corpus-shall-carry-the-onbelast-per-km-rate-as-versioned-data-req-mile-002
+ * @spec openspec/specs/mileage-rules/spec.md#requirement-a-check-provider-shall-flag-a-per-km-reimbursement-above-the-onbelast-rate-req-mile-003
  */
 
 declare(strict_types=1);
@@ -41,7 +41,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Tests for NlTravelExpenseChecks, driven through the real RuleEngine.
  *
- * @spec openspec/changes/mileage-rules/specs/mileage-rules/spec.md#REQ-MILE-003
+ * @spec openspec/specs/mileage-rules/spec.md#requirement-a-check-provider-shall-flag-a-per-km-reimbursement-above-the-onbelast-rate-req-mile-003
  */
 class NlTravelExpenseChecksTest extends TestCase {
 
@@ -177,7 +177,7 @@ class NlTravelExpenseChecksTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/mileage-rules/specs/mileage-rules/spec.md#REQ-MILE-003
+	 * @spec openspec/specs/mileage-rules/spec.md#requirement-a-check-provider-shall-flag-a-per-km-reimbursement-above-the-onbelast-rate-req-mile-003
 	 */
 	public function testRuleIsReachableFromTheEngine(): void {
 		$this->assertArrayHasKey(self::RULE_ID, (NlTravelExpenseChecks::tables()['Expense'] ?? []));
@@ -193,7 +193,9 @@ class NlTravelExpenseChecksTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/mileage-rules/specs/mileage-rules/spec.md#REQ-MILE-002
+	 * @spec openspec/specs/mileage-rules/spec.md#requirement-the-rule-corpus-shall-carry-the-onbelast-per-km-rate-as-versioned-data-req-mile-002
+	 *
+	 * @spec openspec/specs/mileage-rules/spec.md#scenario-the-rate-is-read-from-the-corpus
 	 */
 	public function testRateIsVersionedCatalogueData(): void {
 		$rule = null;
@@ -218,7 +220,9 @@ class NlTravelExpenseChecksTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/mileage-rules/specs/mileage-rules/spec.md#REQ-MILE-003
+	 * @spec openspec/specs/mileage-rules/spec.md#requirement-a-check-provider-shall-flag-a-per-km-reimbursement-above-the-onbelast-rate-req-mile-003
+	 *
+	 * @spec openspec/specs/mileage-rules/spec.md#scenario-an-over-rate-mileage-claim-is-flagged
 	 */
 	public function testOverRateMileageClaimViolates(): void {
 		$expense = [
@@ -267,7 +271,9 @@ class NlTravelExpenseChecksTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/mileage-rules/specs/mileage-rules/spec.md#REQ-MILE-003
+	 * @spec openspec/specs/mileage-rules/spec.md#requirement-a-check-provider-shall-flag-a-per-km-reimbursement-above-the-onbelast-rate-req-mile-003
+	 *
+	 * @spec openspec/specs/mileage-rules/spec.md#scenario-an-at-rate-mileage-claim-passes
 	 */
 	public function testAtRateMileageClaimPasses(): void {
 		$expense = [
@@ -288,7 +294,7 @@ class NlTravelExpenseChecksTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/mileage-rules/specs/mileage-rules/spec.md#REQ-MILE-003
+	 * @spec openspec/specs/mileage-rules/spec.md#requirement-a-check-provider-shall-flag-a-per-km-reimbursement-above-the-onbelast-rate-req-mile-003
 	 */
 	public function testUnderRateCommuteClaimPasses(): void {
 		$expense = [
@@ -309,7 +315,9 @@ class NlTravelExpenseChecksTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/mileage-rules/specs/mileage-rules/spec.md#REQ-MILE-003
+	 * @spec openspec/specs/mileage-rules/spec.md#requirement-a-check-provider-shall-flag-a-per-km-reimbursement-above-the-onbelast-rate-req-mile-003
+	 *
+	 * @spec openspec/specs/mileage-rules/spec.md#scenario-a-claim-that-is-not-mileage-is-out-of-scope
 	 */
 	public function testNonTravelCategoryIsVacuous(): void {
 		$expense = ['category' => 'meals', 'amount' => 500.00];
@@ -325,7 +333,7 @@ class NlTravelExpenseChecksTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/mileage-rules/specs/mileage-rules/spec.md#REQ-MILE-003
+	 * @spec openspec/specs/mileage-rules/spec.md#requirement-a-check-provider-shall-flag-a-per-km-reimbursement-above-the-onbelast-rate-req-mile-003
 	 */
 	public function testMissingTravelTypeIsVacuous(): void {
 		$expense = ['category' => 'travel', 'amount' => 999.00];
@@ -341,7 +349,7 @@ class NlTravelExpenseChecksTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/mileage-rules/specs/mileage-rules/spec.md#REQ-MILE-003
+	 * @spec openspec/specs/mileage-rules/spec.md#requirement-a-check-provider-shall-flag-a-per-km-reimbursement-above-the-onbelast-rate-req-mile-003
 	 */
 	public function testInvalidTravelTypeIsVacuous(): void {
 		$expense = [
@@ -362,7 +370,9 @@ class NlTravelExpenseChecksTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/mileage-rules/specs/mileage-rules/spec.md#REQ-MILE-003
+	 * @spec openspec/specs/mileage-rules/spec.md#requirement-a-check-provider-shall-flag-a-per-km-reimbursement-above-the-onbelast-rate-req-mile-003
+	 *
+	 * @spec openspec/specs/mileage-rules/spec.md#scenario-a-claim-that-is-not-mileage-is-out-of-scope
 	 */
 	public function testAbsentOrNonPositiveDistanceKmIsVacuous(): void {
 		$missing = ['category' => 'travel', 'travelType' => 'business', 'amount' => 999.00];
@@ -380,7 +390,7 @@ class NlTravelExpenseChecksTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/mileage-rules/specs/mileage-rules/spec.md#REQ-MILE-003
+	 * @spec openspec/specs/mileage-rules/spec.md#requirement-a-check-provider-shall-flag-a-per-km-reimbursement-above-the-onbelast-rate-req-mile-003
 	 */
 	public function testNonNumericAmountIsVacuous(): void {
 		$expense = [
@@ -408,7 +418,7 @@ class NlTravelExpenseChecksTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/mileage-rules/specs/mileage-rules/spec.md#REQ-MILE-003
+	 * @spec openspec/specs/mileage-rules/spec.md#requirement-a-check-provider-shall-flag-a-per-km-reimbursement-above-the-onbelast-rate-req-mile-003
 	 */
 	public function testPredicateContractToleratesMissingContext(): void {
 		$checks = self::tablePredicate();

@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\HireServiceInterface;
+use Override;
 
 /**
  * Create employee, attach to an existing one, or report the matches. *
@@ -69,6 +70,7 @@ class HireService implements HireServiceInterface {
 	 *
 	 * @spec openspec/specs/hire-to-employee/spec.md#REQ-HTE-001
 	 */
+	#[Override]
 	public function proposedName(string $candidateName): array {
 		$parts = explode(' ', (string)preg_replace('/\s+/', ' ', trim($candidateName)), 2);
 		if (count($parts) === 1) {
@@ -89,6 +91,7 @@ class HireService implements HireServiceInterface {
 	 * @spec openspec/specs/hire-to-employee/spec.md#REQ-HTE-001
 	 * @spec openspec/specs/hire-to-employee/spec.md#REQ-HTE-002
 	 */
+	#[Override]
 	public function hire(string $applicationId, array $input): array {
 		$application = $this->gateway->findObjectData($applicationId, self::APPLICATION_SCHEMA);
 		$refusal = self::applicationRefusal(application: $application);

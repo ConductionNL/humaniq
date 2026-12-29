@@ -287,6 +287,7 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 * @spec openspec/changes/archive/2026-07-13-hrmq-docudesk-documents/specs/hrmq-docudesk-documents/spec.md#REQ-HDD-007
 	 * @spec openspec/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-003
 	 */
+	#[Override]
 	public function generateBacklog(
 		string|null $documentType = null,
 		string|null $employeeId = null,
@@ -488,6 +489,7 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 * @spec openspec/changes/archive/2026-07-13-hrmq-docudesk-documents/specs/hrmq-docudesk-documents/spec.md#REQ-HDD-005
 	 * @spec openspec/changes/archive/2026-07-13-hrmq-docudesk-documents/specs/hrmq-docudesk-documents/spec.md#REQ-HDD-006
 	 */
+	#[Override]
 	public function generate(string $employeeId, ?string $contractId, string $documentType, ?string $userId = null): array {
 		return $this->generateInternal(new HrDocumentRequest(subject: new HrDocumentSubject(employeeId: $employeeId, contractId: $contractId), documentType: $documentType, userId: $userId));
 	}//end generate()
@@ -506,6 +508,7 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 *
 	 * @spec openspec/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-002
 	 */
+	#[Override]
 	public function generateLoonstrook(string $payslipId, ?string $userId = null): array {
 		$payslipId = trim($payslipId);
 		if ($payslipId === '') {
@@ -538,6 +541,7 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 *
 	 * @spec openspec/specs/payroll-annual-statement-action/spec.md#REQ-JAO-002
 	 */
+	#[Override]
 	public function jaaropgaafEmployeeIds(int $year): array {
 		$employeeIds = [];
 		foreach ($this->loadAll(self::PAYSLIP_SCHEMA) as $payslip) {
@@ -568,6 +572,7 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 *
 	 * @spec openspec/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-003
 	 */
+	#[Override]
 	public function generateJaaropgaaf(string $employeeId, int $year, ?string $userId = null): array {
 		$employeeId = trim($employeeId);
 		if ($employeeId === '') {
@@ -619,6 +624,22 @@ class HrDocumentService implements HrDocumentServiceInterface {
 		$employeeId = trim((string)$case['employeeId']);
 		$contracts = array_values(array_filter($this->loadAll(self::CONTRACT_SCHEMA), static fn (array $row): bool => trim((string)($row['employeeId'] ?? '')) === $employeeId));
 		$contract = $this->uwvData->coveringContract($contracts, (string)$case['firstSickDay']);
+		$administration = $this->administrationOf(case: $case);
+		$data = $this->uwvData->build($case, ($this->rowById(self::EMPLOYEE_SCHEMA, $employeeId) ?? []), $contract, $administration);
+		$contractId = ($contract === null ? null : (string)($contract['id'] ?? ''));
+
+		$subject = new HrDocumentSubject(employeeId: $employeeId, contractId: $contractId);
+		return $this->generateInternal(new HrDocumentRequest(subject: $subject, documentType: $type, userId: $userId, extra: ['sickLeaveCaseId' => $caseId, 'adHocData' => ['uwvMelding' => $data]]));
+	}//end generateUwvNotification()
+
+	/**
+	 * The administration a sick-leave case belongs to; the last match wins, empty when none.
+	 *
+	 * @param array<string, mixed> $case The SickLeaveCase.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function administrationOf(array $case): array {
 		$administration = [];
 		foreach ($this->loadAll('hrAdministration') as $row) {
 			if ((string)($row['administrationId'] ?? '') === trim((string)($case['administrationId'] ?? ''))) {
@@ -626,12 +647,8 @@ class HrDocumentService implements HrDocumentServiceInterface {
 			}
 		}
 
-		$data = $this->uwvData->build($case, ($this->rowById(self::EMPLOYEE_SCHEMA, $employeeId) ?? []), $contract, $administration);
-		$contractId = ($contract === null ? null : (string)($contract['id'] ?? ''));
-
-		$subject = new HrDocumentSubject(employeeId: $employeeId, contractId: $contractId);
-		return $this->generateInternal(new HrDocumentRequest(subject: $subject, documentType: $type, userId: $userId, extra: ['sickLeaveCaseId' => $caseId, 'adHocData' => ['uwvMelding' => $data]]));
-	}//end generateUwvNotification()
+		return $administration;
+	}//end administrationOf()
 
 	/**
 	 * The shared generation pipeline for every documentType (design.md
@@ -688,14 +705,27 @@ class HrDocumentService implements HrDocumentServiceInterface {
 
 		$selected = $this->selectTemplate($request->documentType);
 		if ($selected['error'] !== null) {
-			$doc = $this->createGeneratedDocument(array_merge($request->documentFields(), ['status' => 'failed', 'errorMessage' => $selected['error']]));
-			return ['status' => 'failed', 'message' => (string)$selected['error'], 'document' => $doc];
+			return $this->noTemplate(request: $request, error: (string)$selected['error']);
 		}
 
 		$doc = $this->createGeneratedDocument(array_merge($request->documentFields(), ['templateRef' => $selected['templateId'], 'status' => 'pending']));
 
 		return $this->renderAndStore($request, ['doc' => $doc, 'templateId' => $selected['templateId']]);
 	}//end runGeneration()
+
+	/**
+	 * Record a failed attempt for a request no template could be selected for.
+	 *
+	 * @param HrDocumentRequest $request The normalised request.
+	 * @param string            $error   Why no template was selected.
+	 *
+	 * @return array{status: string, message: string, document: array<string, mixed>|null}
+	 */
+	private function noTemplate(HrDocumentRequest $request, string $error): array {
+		$doc = $this->createGeneratedDocument(array_merge($request->documentFields(), ['status' => 'failed', 'errorMessage' => $error]));
+
+		return ['status' => 'failed', 'message' => $error, 'document' => $doc];
+	}//end noTemplate()
 
 	/**
 	 * Reuse the already generated document of the request, or supersede a stale pending attempt.
@@ -762,21 +792,24 @@ class HrDocumentService implements HrDocumentServiceInterface {
 	 */
 	private function renderAndStore(HrDocumentRequest $request, array $pending): array {
 		$doc = $pending['doc'];
-		$dataRefs = $this->buildDataRefs($request->subject);
-		$options = $this->buildOptions($request->documentType, $request->userId);
-		$options['adHocData'] = array_merge($options['adHocData'], ($request->extra['adHocData'] ?? []));
-
-		try {
-			$rendered = $this->documentService()->generateDocument($pending['templateId'], $dataRefs, $options);
-		} catch (\Throwable $e) {
-			return $this->failGeneration($doc, 'Genereren via docudesk is mislukt: ' . $e->getMessage());
+		$rendered = $this->renderContent(request: $request, templateId: $pending['templateId']);
+		if (isset($rendered['failure']) === true) {
+			return $this->failGeneration($doc, $rendered['failure']);
 		}
 
-		$content = (string)($rendered['content'] ?? '');
-		if ($content === '') {
-			return $this->failGeneration($doc, 'Docudesk leverde geen documentinhoud terug.');
-		}
+		return $this->storeRendered(request: $request, pending: ['doc' => $doc, 'content' => $rendered['content']]);
+	}//end renderAndStore()
 
+	/**
+	 * Store the rendered binary on the GeneratedDocument and mark it generated.
+	 *
+	 * @param HrDocumentRequest                                  $request The normalised request.
+	 * @param array{doc: array<string, mixed>, content: string} $pending The pending GeneratedDocument and the rendered content.
+	 *
+	 * @return array{status: string, message: string, document: array<string, mixed>|null}
+	 */
+	private function storeRendered(HrDocumentRequest $request, array $pending): array {
+		['doc' => $doc, 'content' => $content] = $pending;
 		$fileName = $this->fileName($request->documentType, $request->subject->employeeId);
 		$docId = (string)($doc['id'] ?? $doc['@self']['id'] ?? '');
 
@@ -787,7 +820,30 @@ class HrDocumentService implements HrDocumentServiceInterface {
 		}
 
 		return $this->markGenerated($doc, $filePath);
-	}//end renderAndStore()
+	}//end storeRendered()
+
+	/**
+	 * Render the request's document through docudesk.
+	 *
+	 * @param HrDocumentRequest $request    The normalised request.
+	 * @param mixed             $templateId The selected template.
+	 *
+	 * @return array{content?: string, failure?: string} The content, or why there is none.
+	 */
+	private function renderContent(HrDocumentRequest $request, mixed $templateId): array {
+		$options = $this->buildOptions($request->documentType, $request->userId);
+		$options['adHocData'] = array_merge($options['adHocData'], ($request->extra['adHocData'] ?? []));
+
+		try {
+			$rendered = $this->documentService()->generateDocument($templateId, $this->buildDataRefs($request->subject), $options);
+		} catch (\Throwable $e) {
+			return ['failure' => 'Genereren via docudesk is mislukt: ' . $e->getMessage()];
+		}
+
+		$content = (string)($rendered['content'] ?? '');
+
+		return ($content === '' ? ['failure' => 'Docudesk leverde geen documentinhoud terug.'] : ['content' => $content]);
+	}//end renderContent()
 
 	/**
 	 * Mark a GeneratedDocument as generated with its stored file path.

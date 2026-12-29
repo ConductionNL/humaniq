@@ -42,6 +42,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Command;
 
 use OCA\Humaniq\Kernel\Contracts\ReceiptExtractionServiceInterface;
+use Override;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -52,6 +53,8 @@ use Symfony\Component\Console\Output\OutputInterface;
  * Expense fields.
  */
 class ExpenseExtractReceiptCommand extends Command {
+
+	use TrimmedOptions;
 
 	/**
 	 * Outcome statuses that count as a failure for the command's exit code.
@@ -79,6 +82,7 @@ class ExpenseExtractReceiptCommand extends Command {
 	 *
 	 * @return void
 	 */
+	#[Override]
 	protected function configure(): void {
 		$this->setName('humaniq:expense:extract-receipt')
 			->setDescription(
@@ -98,6 +102,7 @@ class ExpenseExtractReceiptCommand extends Command {
 	 *
 	 * @spec openspec/specs/receipt-ocr/spec.md#REQ-RCPT-006
 	 */
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		// Privileged-session establishment BEFORE any ReceiptExtractionService/
 		// docudesk/OpenRegister call (the humaniq:avg:* precedent, avg-dsr
@@ -110,7 +115,7 @@ class ExpenseExtractReceiptCommand extends Command {
 			return 1;
 		}
 
-		$results = $this->service->backlog(CommandOptions::trimmed($input, 'expense'), $asUser);
+		$results = $this->service->backlog($this->trimmedOption($input, 'expense'), $asUser);
 
 		$output->writeln('<info>Humaniq receipt-extractie</info>');
 

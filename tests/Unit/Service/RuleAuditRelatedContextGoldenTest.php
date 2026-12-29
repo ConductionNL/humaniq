@@ -39,7 +39,6 @@ use ReflectionMethod;
 /**
  * Golden test for RuleAuditService::buildRelatedContext().
  *
- *
  * @spec openspec/specs/mss-team-scope/spec.md#REQ-MSS-005
  */
 #[CoversClass(\OCA\Humaniq\Service\RuleAuditService::class)]
@@ -47,6 +46,7 @@ use ReflectionMethod;
 #[UsesClass(\OCA\Humaniq\Support\RegisterSlugLookup::class)]
 #[UsesClass(\OCA\Humaniq\Support\KeepsReadableRows::class)]
 #[UsesClass(\OCA\Humaniq\Support\ResolvesObjectServiceByClass::class)]
+#[UsesClass(\OCA\Humaniq\Service\RuleAuditConfiguration::class)]
 class RuleAuditRelatedContextGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/rule-audit-related-context.json';

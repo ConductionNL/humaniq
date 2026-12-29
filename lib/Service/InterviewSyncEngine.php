@@ -211,32 +211,17 @@ class InterviewSyncEngine {
 	 * @param mixed  $interviewers The stored interviewers: user ids, or text stored before they were.
 	 * @param string $principal    The target calendar's owner, who organises.
 	 *
-	 * @return array<string, mixed> `interviewers`, and `organizer` and `attendees` when attendees are resolved.
+	 * @return array{interviewers: string, organizer?: string, attendees?: array<int, array{name: string, email: string}>} `interviewers`, and `organizer` and `attendees` when attendees are resolved.
 	 */
 	private function peopleFields(mixed $interviewers, string $principal): array {
 		if ($this->attendees === null) {
-			return ['interviewers' => $this->interviewersText(interviewers: ($interviewers ?? ''))];
+			return ['interviewers' => InterviewAttendees::text(interviewers: ($interviewers ?? ''))];
 		}
 
 		// REQ-INTV-010: the interviewers are attendees, the calendar's owner organises.
 		$people = $this->attendees->forEvent(interviewers: $interviewers, principal: $principal);
 		return ['interviewers' => $people['description'], 'organizer' => $people['organizer'], 'attendees' => $people['attendees']];
 	}//end peopleFields()
-
-	/**
-	 * The interviewers as description text, for an engine that names no attendees.
-	 *
-	 * @param mixed $interviewers The stored value: user ids, or text stored before they were.
-	 *
-	 * @return string
-	 */
-	private function interviewersText(mixed $interviewers): string {
-		if (is_array($interviewers) === true) {
-			return implode(', ', InterviewAttendees::ids(interviewers: $interviewers));
-		}
-
-		return trim((string)$interviewers);
-	}//end interviewersText()
 
 	/**
 	 * Create or update one VEVENT, identified by the prepared UID
@@ -301,11 +286,7 @@ class InterviewSyncEngine {
 	 */
 	private function createEvent(InterviewSyncRun $run, InterviewEventSync $sync): void {
 		try {
-			$calendar = $this->schedulingCalendar(run: $run, recipients: ($sync->prepared->attendees ?? []));
-			if ($calendar !== null && $this->scheduler !== null) {
-				// REQ-INTV-010: the scheduling-aware write invites every attendee.
-				$this->scheduler->send($calendar, $sync->prepared->objectUri, $sync->prepared->ics);
-			} else {
+			if ($this->sendInvited(run: $run, sync: $sync) === false) {
 				$this->createInBackend(target: $run->target, prepared: $sync->prepared);
 			}
 		} catch (Throwable $e) {
@@ -317,6 +298,25 @@ class InterviewSyncEngine {
 		$run->results[] = $this->outcome($sync->id, 'created', 'Kalenderafspraak aangemaakt.');
 
 	}//end createEvent()
+
+	/**
+	 * Send the event through the scheduling-aware write, which invites every attendee (REQ-INTV-010).
+	 *
+	 * @param InterviewSyncRun   $run  The run: its target.
+	 * @param InterviewEventSync $sync The Interview being synced, its event prepared.
+	 *
+	 * @return bool True when it was sent; false when there is no scheduling calendar to send through.
+	 */
+	private function sendInvited(InterviewSyncRun $run, InterviewEventSync $sync): bool {
+		$calendar = $this->schedulingCalendar(run: $run, recipients: ($sync->prepared->attendees ?? []));
+		if ($calendar === null || $this->scheduler === null) {
+			return false;
+		}
+
+		$this->scheduler->send($calendar, $sync->prepared->objectUri, $sync->prepared->ics);
+
+		return true;
+	}//end sendInvited()
 
 	/**
 	 * Write a prepared event straight into the target calendar.

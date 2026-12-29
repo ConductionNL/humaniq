@@ -276,7 +276,7 @@ class AwfReviewService {
 
 		[$tables, $result] = $recomputed;
 		$delta = round(($result->werknemersverzekeringenCents - (int)round(((float)($target->slip['werknemersverzekeringen'] ?? 0.0)) * 100)) / 100, 2);
-		$this->gateway->save(self::adjustmentOf(target: $target, delta: $delta) + self::settlementOf(run: $run, engineVersion: $tables->id()), 'PayrollAdjustment');
+		$this->gateway->save(self::adjustmentOf(target: $target, delta: $delta) + self::settlementOf(run: $run, engineVersion: $tables->documentId()), 'PayrollAdjustment');
 
 		return null;
 

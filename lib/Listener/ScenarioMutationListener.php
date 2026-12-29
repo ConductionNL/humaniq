@@ -30,6 +30,7 @@ namespace OCA\Humaniq\Listener;
 use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 
 /**
  * Refuses mutations on a fixed scenario.
@@ -62,6 +63,7 @@ class ScenarioMutationListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/personnel-budget/spec.md#REQ-PBS-002
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		if ($event instanceof \OCA\OpenRegister\Event\ObjectCreatingEvent) {
 			$this->check(event: $event, entity: $event->getObject());

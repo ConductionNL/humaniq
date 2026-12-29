@@ -121,6 +121,8 @@ The filing pages SHALL surface lifecycle actions and deadline KPIs.
 - **WHEN** the user executes Klaarzetten
 - **THEN** the page reflects status `klaargezet` and offers Bevestigen
 
+@e2e exclude covered by tests/Unit/Settings/LoonaangifteFilingPageLifecycleTest.php (phpunit): the detail page's lifecycle buttons are the register's transitions (Klaarzetten concept to klaargezet behind the message guard, then Bevestigen klaargezet to bevestigd), so the page offers Bevestigen exactly from klaargezet. The render after the click is the host's; the live round checks it
+
 ### Requirement: Seed data SHALL exercise every lifecycle state and both alert branches (REQ-LFL-006)
 
 Seed data SHALL exercise every lifecycle state and both alert branches.

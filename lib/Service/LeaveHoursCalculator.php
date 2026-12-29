@@ -224,27 +224,25 @@ final class LeaveHoursCalculator {
 	private static function contractAverageHours(array $request, array $balance): array {
 		$hoursPerWeek = $balance['hoursPerWeek'];
 		if ($hoursPerWeek === null || $hoursPerWeek <= 0) {
-			return [
-				'hours' => 0.0,
-				'derivable' => false,
-				'basis' => 'contract-average',
-				'days' => [],
-			];
+			return self::averageAnswer(hours: 0.0, derivable: false);
 		}
 
-		$workingDays = self::workingDaysBetween(
-			(string)($request['startDate'] ?? ''),
-			(string)($request['endDate'] ?? ''),
-			$balance['year']
-		);
+		$workingDays = self::workingDaysBetween((string)($request['startDate'] ?? ''), (string)($request['endDate'] ?? ''), $balance['year']);
 
-		return [
-			'hours' => ($workingDays * ($hoursPerWeek / 5)),
-			'derivable' => true,
-			'basis' => 'contract-average',
-			'days' => [],
-		];
+		return self::averageAnswer(hours: ($workingDays * ($hoursPerWeek / 5)), derivable: true);
 	}//end contractAverageHours()
+
+	/**
+	 * The answer of the contract-average basis, which never lists days.
+	 *
+	 * @param float $hours     The hours.
+	 * @param bool  $derivable Whether the hours could be derived.
+	 *
+	 * @return array{hours: float, derivable: bool, basis: string, days: list<array{date: string, hours: float, reason: string}>}
+	 */
+	private static function averageAnswer(float $hours, bool $derivable): array {
+		return ['hours' => $hours, 'derivable' => $derivable, 'basis' => 'contract-average', 'days' => []];
+	}//end averageAnswer()
 
 
 	/**

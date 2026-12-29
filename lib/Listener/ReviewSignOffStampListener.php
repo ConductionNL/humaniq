@@ -44,6 +44,7 @@ use OCA\Humaniq\Service\RecordStoreInterface;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use OCP\IUserSession;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -147,6 +148,7 @@ class ReviewSignOffStampListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/performance-reviews/spec.md
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		$this->stampOrRefuse(event: $event);
 	}//end handle()

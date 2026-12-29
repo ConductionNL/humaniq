@@ -54,7 +54,6 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 /**
  * Golden cases for the interview calendar sync.
  *
- *
  * @spec openspec/changes/interview-scheduling/specs/interview-scheduling/spec.md#REQ-INTV-003
  */
 #[CoversClass(\OCA\Humaniq\Service\InterviewCalendarService::class)]
@@ -73,6 +72,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 #[UsesClass(\OCA\Humaniq\Service\IcsText::class)]
 #[UsesClass(\OCA\Humaniq\Service\CalendarSettings::class)]
 #[UsesClass(\OCA\Humaniq\Service\SchedulingCalendarWriter::class)]
+#[UsesClass(\OCA\Humaniq\Service\InterviewAttendees::class)]
 class InterviewSyncGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/interview-sync.json';

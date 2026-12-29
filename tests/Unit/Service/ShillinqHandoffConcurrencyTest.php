@@ -51,6 +51,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 #[UsesClass(\OCA\Humaniq\Service\JournalAdoption::class)]
 #[UsesClass(\OCA\Humaniq\Service\PayeeNames::class)]
 #[UsesClass(\OCA\Humaniq\Service\PayrollGLPostRecords::class)]
+#[UsesClass(\OCA\Humaniq\Service\NetPayLines::class)]
 class ShillinqHandoffConcurrencyTest extends TestCase {
 
 	/**

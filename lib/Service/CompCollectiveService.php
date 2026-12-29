@@ -44,6 +44,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\CompCollectiveServiceInterface;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -86,6 +87,7 @@ class CompCollectiveService implements CompCollectiveServiceInterface {
 	 * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md#REQ-CRS-001
 	 * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md#REQ-CRS-004
 	 */
+	#[Override]
 	public function proposeForCycle(string $cycleId, string $callerUid, bool $dryRun = false, array $employeeIds = []): array {
 		$cycle = $this->gateway->findObjectData($cycleId, 'CompReviewCycle');
 		if ($cycle === null) {
@@ -97,21 +99,41 @@ class CompCollectiveService implements CompCollectiveServiceInterface {
 			return $refusal;
 		}
 
-		$run = new CompProposalRun();
-		$run->cycleId = $cycleId;
-		$run->cycle = $cycle;
-		$run->callerUid = $callerUid;
-		$run->dryRun = $dryRun;
-		$run->existing = $this->existingEmployeeIds(cycleId: $cycleId);
-		$run->selection = array_values(array_filter(array_map('strval', $employeeIds), static fn (string $id): bool => trim($id) !== ''));
-		$run->outcome = self::emptyOutcome(run: $run);
-		$run->contracts = $this->contractsByEmployee();
+		$run = $this->startRun(
+			cycle: $cycle,
+			request: ['cycleId' => $cycleId, 'callerUid' => $callerUid, 'dryRun' => $dryRun, 'employeeIds' => $employeeIds]
+		);
 		foreach ($this->candidates(run: $run) as $employee) {
 			$this->proposeFor(run: $run, employee: $employee);
 		}
 
 		return $run->outcome;
 	}//end proposeForCycle()
+
+	/**
+	 * The state of one proposal run over a cycle.
+	 *
+	 * @param array<string, mixed>                                                                    $cycle   The CompReviewCycle.
+	 * @param array{cycleId: string, callerUid: string, dryRun: bool, employeeIds: array<int, string>} $request The CompReviewCycle id, who
+	 *                                                                                                          proposes, whether to count and
+	 *                                                                                                          list only, and a hand-picked
+	 *                                                                                                          selection (empty uses the scope).
+	 *
+	 * @return CompProposalRun
+	 */
+	private function startRun(array $cycle, array $request): CompProposalRun {
+		$run = new CompProposalRun();
+		$run->cycleId = $request['cycleId'];
+		$run->cycle = $cycle;
+		$run->callerUid = $request['callerUid'];
+		$run->dryRun = $request['dryRun'];
+		$run->existing = $this->existingEmployeeIds(cycleId: $run->cycleId);
+		$run->selection = array_values(array_filter(array_map('strval', $request['employeeIds']), static fn (string $id): bool => trim($id) !== ''));
+		$run->outcome = self::emptyOutcome(run: $run);
+		$run->contracts = $this->contractsByEmployee();
+
+		return $run;
+	}//end startRun()
 
 	/**
 	 * The employees that already have an adjustment in the cycle, as keys.
@@ -279,19 +301,30 @@ class CompCollectiveService implements CompCollectiveServiceInterface {
 			return $proposal;
 		}
 
-		$userId = trim((string)($employee['nextcloudUserId'] ?? ''));
-		return array_merge(
-			[
-				'cycleId' => (string)$cycle['id'],
-				'employeeId' => (string)$employee['id'],
-				'currentSalary' => $current,
-				'status' => 'proposed',
-				'proposedBy' => $run->callerUid,
-				'employeeUserId' => ($userId === '' ? null : $userId),
-			],
-			$proposal
-		);
+		return array_merge(self::proposalHeader(run: $run, subject: ['employee' => $employee, 'current' => $current]), $proposal);
 	}//end buildProposal()
+
+	/**
+	 * The fields every proposal row starts with, before the computed ones.
+	 *
+	 * @param CompProposalRun                                              $run     The cycle and who proposes.
+	 * @param array{employee: array<string, mixed>, current: int|null} $subject The employee and the current salary in cents, or null when unknown.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function proposalHeader(CompProposalRun $run, array $subject): array {
+		['employee' => $employee, 'current' => $current] = $subject;
+		$userId = trim((string)($employee['nextcloudUserId'] ?? ''));
+
+		return [
+			'cycleId' => (string)$run->cycle['id'],
+			'employeeId' => (string)$employee['id'],
+			'currentSalary' => $current,
+			'status' => 'proposed',
+			'proposedBy' => $run->callerUid,
+			'employeeUserId' => ($userId === '' ? null : $userId),
+		];
+	}//end proposalHeader()
 
 	/**
 	 * The step proposal for an employee's contracts, or ['skip' => reason].
@@ -326,17 +359,8 @@ class CompCollectiveService implements CompCollectiveServiceInterface {
 	 * @return void
 	 */
 	private function record(CompProposalRun $run, CompProposal $proposal): void {
-		if ($run->dryRun === false) {
-			try {
-				$this->gateway->save($proposal->payload, 'CompAdjustment');
-			} catch (\Throwable $e) {
-				$this->logger->warning('CompCollectiveService: voorstel voor ' . (string)$proposal->employee['id'] . ' niet opgeslagen: ' . $e->getMessage());
-				$run->outcome['failed']++;
-				$run->outcome['skipped'][] = ['employeeId' => (string)$proposal->employee['id'], 'name' => $this->nameOf($proposal->employee), 'reason' => 'failed'];
-				return;
-			}
-
-			$run->outcome['created']++;
+		if ($run->dryRun === false && $this->saveProposal(run: $run, proposal: $proposal) === false) {
+			return;
 		}
 
 		$run->outcome['wouldCreate']++;
@@ -344,6 +368,28 @@ class CompCollectiveService implements CompCollectiveServiceInterface {
 			$run->outcome['rows'][] = $this->previewRow(proposal: $proposal);
 		}
 	}//end record()
+
+	/**
+	 * Save one proposal and count it as created; a failure is logged and counted as skipped.
+	 *
+	 * @param CompProposalRun $run      The run.
+	 * @param CompProposal    $proposal The employee and the CompAdjustment payload.
+	 *
+	 * @return bool Whether it was saved.
+	 */
+	private function saveProposal(CompProposalRun $run, CompProposal $proposal): bool {
+		try {
+			$this->gateway->save($proposal->payload, 'CompAdjustment');
+		} catch (\Throwable $e) {
+			$this->logger->warning('CompCollectiveService: voorstel voor ' . (string)$proposal->employee['id'] . ' niet opgeslagen: ' . $e->getMessage());
+			$run->outcome['failed']++;
+			$run->outcome['skipped'][] = ['employeeId' => (string)$proposal->employee['id'], 'name' => $this->nameOf($proposal->employee), 'reason' => 'failed'];
+			return false;
+		}
+
+		$run->outcome['created']++;
+		return true;
+	}//end saveProposal()
 
 	/**
 	 * The preview row of one proposal.

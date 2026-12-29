@@ -117,7 +117,7 @@ class TransitionPaymentCalculator {
 	 * @throws InvalidArgumentException When the end date is not a date.
 	 */
 	private function lastWorkingDay(array $departure): DateTimeImmutable {
-		$end = DateValues::leadingDate(value: $departure['endDate']);
+		$end = (new DateValues())->leadingDate(value: $departure['endDate']);
 		if ($end === null) {
 			throw new InvalidArgumentException('The last working day is not a date.');
 		}
@@ -212,7 +212,7 @@ class TransitionPaymentCalculator {
 	private function service(TransitionPaymentCase $case): array {
 		$spans = $this->contractSpans(case: $case);
 		if ($spans === []) {
-			$start = (DateValues::leadingDate(value: (string)($case->employee['startDate'] ?? '')) ?? $case->end);
+			$start = ((new DateValues())->leadingDate(value: (string)($case->employee['startDate'] ?? '')) ?? $case->end);
 			$spans[] = ['start' => $start, 'end' => $case->end];
 		}
 
@@ -231,12 +231,12 @@ class TransitionPaymentCalculator {
 		$end = $case->end;
 		$spans = [];
 		foreach ($case->contracts as $contract) {
-			$start = DateValues::leadingDate(value: (string)($contract['startDate'] ?? ''));
+			$start = (new DateValues())->leadingDate(value: (string)($contract['startDate'] ?? ''));
 			if ($start === null || $start > $end) {
 				continue;
 			}
 
-			$until = (DateValues::leadingDate(value: (string)($contract['endDate'] ?? '')) ?? $end);
+			$until = ((new DateValues())->leadingDate(value: (string)($contract['endDate'] ?? '')) ?? $end);
 			$spans[] = ['start' => $start, 'end' => min($until, $end)];
 		}
 
@@ -254,18 +254,30 @@ class TransitionPaymentCalculator {
 		usort($spans, static fn (array $a, array $b): int => $a['start'] <=> $b['start']);
 
 		// Walk back from the latest contract while the gap is six months or less.
-		$chain = [array_pop($spans)];
+		$chain = [];
 		while ($spans !== []) {
-			$previous = end($spans);
-			if ($chain[0]['start'] > $previous['end']->modify('+1 day')->modify('+' . self::MAX_GAP_MONTHS . ' months')) {
+			$previous = array_pop($spans);
+			if ($chain !== [] && $this->bridgesGap(earlier: $previous, later: $chain[0]) === false) {
 				break;
 			}
 
-			array_unshift($chain, array_pop($spans));
+			array_unshift($chain, $previous);
 		}
 
 		return $chain;
 	}//end chainToTheEnd()
+
+	/**
+	 * Whether the gap between two spans is the maximum gap or less.
+	 *
+	 * @param array{start: DateTimeImmutable, end: DateTimeImmutable} $earlier The earlier span.
+	 * @param array{start: DateTimeImmutable, end: DateTimeImmutable} $later   The later span.
+	 *
+	 * @return bool
+	 */
+	private function bridgesGap(array $earlier, array $later): bool {
+		return $later['start'] <= $earlier['end']->modify('+1 day')->modify('+' . self::MAX_GAP_MONTHS . ' months');
+	}//end bridgesGap()
 
 	/**
 	 * The months and days the chain spans, and where it starts.

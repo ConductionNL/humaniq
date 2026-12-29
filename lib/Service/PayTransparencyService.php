@@ -35,6 +35,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\PayTransparencyServiceInterface;
+use Override;
 
 /**
  * Computes the gender pay gap indicators for one administration and year.
@@ -78,6 +79,7 @@ class PayTransparencyService implements PayTransparencyServiceInterface {
 	 *
 	 * @spec openspec/specs/pay-transparency/spec.md#REQ-PTR-001
 	 */
+	#[Override]
 	public function report(array $rows, int $year, int $threshold): array {
 		$people = $this->people(rows: $rows, year: $year);
 		$byGender = $this->countByGender(people: $people);
