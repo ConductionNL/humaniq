@@ -2146,6 +2146,10 @@
 						"register": "humaniq",
 						"schema": "PayrollAdjustment",
 						"onSuccessRoute": "PayrollAdjustmentDetail",
+						"props": {
+							"originalPayrollRunId": "@objectId",
+							"originalPeriod": "@object.period"
+						},
 						"successMessage": "Draft correction created. Use Recompute to calculate the delta."
 					}
 				]

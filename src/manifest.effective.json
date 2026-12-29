@@ -9070,6 +9070,10 @@
 						"id": "book-correction",
 						"label": "Book retro correction",
 						"onSuccessRoute": "PayrollAdjustmentDetail",
+						"props": {
+							"originalPayrollRunId": "@objectId",
+							"originalPeriod": "@object.period"
+						},
 						"register": "humaniq",
 						"schema": "PayrollAdjustment",
 						"successMessage": "Draft correction created. Use Recompute to calculate the delta.",
