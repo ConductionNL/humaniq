@@ -70,7 +70,7 @@ class SetupTemplates {
 	 *
 	 * @var string
 	 */
-	private const SLUG_PATTERN = '/^[a-z0-9][a-z0-9-]*[a-z0-9]$/';
+	public const SLUG_PATTERN = '/^[a-z0-9][a-z0-9-]*[a-z0-9]$/';
 
 	/**
 	 * Cache key of the step's cards.
@@ -159,42 +159,8 @@ class SetupTemplates {
 	private function fetchChoices(): array {
 		$data = $this->ask(call: static fn (object $store): mixed => $store->search());
 
-		return [self::noTemplatesChoice(), ...($data === null ? [] : self::storeChoices(data: $data))];
+		return (new SetupTemplateChoices())->fromListing(data: $data);
 	}//end fetchChoices()
-
-	/**
-	 * The card that starts without a published set.
-	 *
-	 * @return array{id:string,name:string,description:string}
-	 */
-	private static function noTemplatesChoice(): array {
-		return [
-			'id'          => self::NONE,
-			'name'        => 'No templates',
-			'description' => 'Start without a published set. You can install one later from the Marketplace.',
-		];
-	}//end noTemplatesChoice()
-
-	/**
-	 * The distinct cards of a store listing, built-in sets first.
-	 *
-	 * @param array<string,mixed> $data The store's listing.
-	 *
-	 * @return array<int,array{id:string,name:string,description:string}>
-	 */
-	private static function storeChoices(array $data): array {
-		$seen    = [self::NONE => true];
-		$choices = [];
-		foreach ([...self::listOf(value: ($data['builtIn'] ?? [])), ...self::listOf(value: ($data['cards'] ?? []))] as $item) {
-			$choice = self::choiceOf(item: $item);
-			if ($choice !== null && isset($seen[$choice['id']]) === false) {
-				$seen[$choice['id']] = true;
-				$choices[]           = $choice;
-			}
-		}
-
-		return $choices;
-	}//end storeChoices()
 
 	/**
 	 * Whether the step holds an answer: a set installed, or "no templates" picked.
@@ -386,45 +352,4 @@ class SetupTemplates {
 
 		return ($response instanceof JSONResponse) ? $response : null;
 	}//end respond()
-
-	/**
-	 * A list of arrays out of a value that should be one.
-	 *
-	 * @param mixed $value The value.
-	 *
-	 * @return array<int,array<string,mixed>>
-	 *
-	 * @spec openspec/specs/first-time-setup/spec.md#requirement-the-setup-wizard-shall-offer-a-sjablonen-step-that-installs-chosen-sets-req-fts-007
-	 */
-	private static function listOf(mixed $value): array {
-		if (is_array($value) === false) {
-			return [];
-		}
-
-		return array_values(array_filter($value, static fn (mixed $item): bool => is_array($item) === true));
-	}//end listOf()
-
-	/**
-	 * One card of the step from one store item, or null for an item without a usable slug.
-	 *
-	 * @param array<string,mixed> $item The store item.
-	 *
-	 * @return array{id:string,name:string,description:string}|null
-	 *
-	 * @spec openspec/specs/first-time-setup/spec.md#requirement-the-setup-wizard-shall-offer-a-sjablonen-step-that-installs-chosen-sets-req-fts-007
-	 */
-	private static function choiceOf(array $item): array|null {
-		$slug = $item['slug'] ?? null;
-		if (is_string($slug) === false || preg_match(self::SLUG_PATTERN, $slug) !== 1) {
-			return null;
-		}
-
-		$title = is_string($item['title'] ?? null) === true ? trim($item['title']) : '';
-
-		return [
-			'id'          => $slug,
-			'name'        => ($title !== '' ? $title : $slug),
-			'description' => (is_string($item['description'] ?? null) === true ? $item['description'] : ''),
-		];
-	}//end choiceOf()
 }//end class

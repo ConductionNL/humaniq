@@ -99,7 +99,10 @@ class CompCollectiveService implements CompCollectiveServiceInterface {
 			return $refusal;
 		}
 
-		$run = $this->startRun(cycleId: $cycleId, cycle: $cycle, callerUid: $callerUid, dryRun: $dryRun, employeeIds: $employeeIds);
+		$run = $this->startRun(
+			cycle: $cycle,
+			request: ['cycleId' => $cycleId, 'callerUid' => $callerUid, 'dryRun' => $dryRun, 'employeeIds' => $employeeIds]
+		);
 		foreach ($this->candidates(run: $run) as $employee) {
 			$this->proposeFor(run: $run, employee: $employee);
 		}
@@ -110,22 +113,22 @@ class CompCollectiveService implements CompCollectiveServiceInterface {
 	/**
 	 * The state of one proposal run over a cycle.
 	 *
-	 * @param string               $cycleId     The CompReviewCycle id.
-	 * @param array<string, mixed> $cycle       The CompReviewCycle.
-	 * @param string               $callerUid   Who proposes.
-	 * @param bool                 $dryRun      Count and list, write nothing.
-	 * @param array<int, string>   $employeeIds A hand-picked selection; empty uses the scope.
+	 * @param array<string, mixed>                                                                    $cycle   The CompReviewCycle.
+	 * @param array{cycleId: string, callerUid: string, dryRun: bool, employeeIds: array<int, string>} $request The CompReviewCycle id, who
+	 *                                                                                                          proposes, whether to count and
+	 *                                                                                                          list only, and a hand-picked
+	 *                                                                                                          selection (empty uses the scope).
 	 *
 	 * @return CompProposalRun
 	 */
-	private function startRun(string $cycleId, array $cycle, string $callerUid, bool $dryRun, array $employeeIds): CompProposalRun {
+	private function startRun(array $cycle, array $request): CompProposalRun {
 		$run = new CompProposalRun();
-		$run->cycleId = $cycleId;
+		$run->cycleId = $request['cycleId'];
 		$run->cycle = $cycle;
-		$run->callerUid = $callerUid;
-		$run->dryRun = $dryRun;
+		$run->callerUid = $request['callerUid'];
+		$run->dryRun = $request['dryRun'];
 		$run->existing = $this->existingEmployeeIds(cycleId: $run->cycleId);
-		$run->selection = array_values(array_filter(array_map('strval', $employeeIds), static fn (string $id): bool => trim($id) !== ''));
+		$run->selection = array_values(array_filter(array_map('strval', $request['employeeIds']), static fn (string $id): bool => trim($id) !== ''));
 		$run->outcome = self::emptyOutcome(run: $run);
 		$run->contracts = $this->contractsByEmployee();
 
@@ -298,19 +301,19 @@ class CompCollectiveService implements CompCollectiveServiceInterface {
 			return $proposal;
 		}
 
-		return array_merge(self::proposalHeader(run: $run, employee: $employee, current: $current), $proposal);
+		return array_merge(self::proposalHeader(run: $run, subject: ['employee' => $employee, 'current' => $current]), $proposal);
 	}//end buildProposal()
 
 	/**
 	 * The fields every proposal row starts with, before the computed ones.
 	 *
-	 * @param CompProposalRun      $run      The cycle and who proposes.
-	 * @param array<string, mixed> $employee The employee.
-	 * @param int|null             $current  The current salary in cents, or null when unknown.
+	 * @param CompProposalRun                                              $run     The cycle and who proposes.
+	 * @param array{employee: array<string, mixed>, current: int|null} $subject The employee and the current salary in cents, or null when unknown.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private static function proposalHeader(CompProposalRun $run, array $employee, ?int $current): array {
+	private static function proposalHeader(CompProposalRun $run, array $subject): array {
+		['employee' => $employee, 'current' => $current] = $subject;
 		$userId = trim((string)($employee['nextcloudUserId'] ?? ''));
 
 		return [

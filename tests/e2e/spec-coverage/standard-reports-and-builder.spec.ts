@@ -193,7 +193,7 @@ test.describe('ready-made and own reports', () => {
 		await expect(page.getByText('Employer charges, all runs'), 'the employer charges are shown').toBeVisible()
 		await expect(page.getByText('Payroll tax, all runs'), 'the payroll tax is shown').toBeVisible()
 		for (const chart of ['Gross wages per period', 'Employer charges per period', 'Payroll tax per period', 'Net wages per period']) {
-			await expect(page.getByText(chart), `the "${chart}" chart is shown`).toBeVisible()
+			await expect(page.getByRole('heading', { name: chart, exact: true }), `the "${chart}" chart is shown`).toBeVisible()
 		}
 		const perRun = page.getByRole('table').last()
 		await expect(perRun, 'the costs per run table lists the runs').toBeVisible()

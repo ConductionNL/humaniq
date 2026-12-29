@@ -242,6 +242,8 @@ without them SHALL remain valid.
 
 #### Scenario: A filter on the pair finds the case's entries
 
+@e2e exclude register import has no browser surface; covered by tests/Unit/Settings/TimeEntryHostDeclarationTest.php::testThePairIsIndexedTogether (phpunit, on the merged register: one `x-openregister-indexes` entry over the pair, which OpenRegister turns into a composite index on the TimeEntry table) and ::testTheReferenceIsAUuidAndBothStayOptional
+
 - **GIVEN** a fresh instance with the shipped register imported and two entries carrying `dossiq:case` and one case uuid
 - **WHEN** `TimeEntry` is filtered on that `domainObjectType` and `domainObjectRef`
 - **THEN** both entries are returned and the filter runs on the index
@@ -252,7 +254,7 @@ without them SHALL remain valid.
 - **WHEN** OpenRegister validates it
 - **THEN** the write is refused with a structured validation error
 
-@e2e exclude register import and schema validation have no browser surface; covered by PHPUnit against the imported register
+@e2e exclude register import and schema validation have no browser surface; covered by tests/Unit/Settings/TimeEntryHostDeclarationTest.php::testTheTypePatternAcceptsOnlyTheAppSchemaLiteral (phpunit, on the merged register: the declared pattern refuses `Dossiq:Case` and accepts `dossiq:case`). OpenRegister's own validator applies the pattern on write.
 
 ### Requirement: The booking surfaces carry the pair from the leaf (REQ-TEC-007)
 

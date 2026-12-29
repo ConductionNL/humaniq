@@ -1,28 +1,2 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<files psalm-version="7.16.0@708bf98874d359acbdcedb84f8624e9ec215867d">
-  <file src="lib/Listener/ExpenseCategoryGuardListener.php">
-    <InvalidArgument>
-      <code><![CDATA[$event]]></code>
-    </InvalidArgument>
-  </file>
-  <file src="lib/Listener/ExpenseManagerStampListener.php">
-    <InvalidArgument>
-      <code><![CDATA[$event]]></code>
-    </InvalidArgument>
-  </file>
-  <file src="lib/Listener/ExpensePayoutFieldsListener.php">
-    <InvalidArgument>
-      <code><![CDATA[$event]]></code>
-    </InvalidArgument>
-  </file>
-  <file src="lib/Service/InterviewSyncEngine.php">
-    <InvalidArgument>
-      <code><![CDATA[$event]]></code>
-    </InvalidArgument>
-  </file>
-  <file src="lib/Service/Setup/SetupAdministrations.php">
-    <InvalidArgument>
-      <code><![CDATA[$existing]]></code>
-    </InvalidArgument>
-  </file>
-</files>
+<files psalm-version="7.16.0@708bf98874d359acbdcedb84f8624e9ec215867d"/>

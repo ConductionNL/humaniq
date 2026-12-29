@@ -129,7 +129,7 @@ class LeaveSubmissionConditionService {
 			return null;
 		}
 
-		$start = DateValues::datePart(value: ($request['startDate'] ?? null));
+		$start = (new DateValues())->datePart(value: ($request['startDate'] ?? null));
 		if ($start === null) {
 			// A request with no start date cannot be measured against a notice
 			// period. The schema requires one, so this is not the place to

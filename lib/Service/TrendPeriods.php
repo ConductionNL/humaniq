@@ -116,7 +116,7 @@ class TrendPeriods {
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md
 	 */
 	public function parseDate(mixed $value): ?DateTimeImmutable {
-		return DateValues::parse($value);
+		return (new DateValues())->parse($value);
 	}//end parseDate()
 
 }//end class

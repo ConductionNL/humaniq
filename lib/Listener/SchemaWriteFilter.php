@@ -76,13 +76,13 @@ final class SchemaWriteFilter {
 	/**
 	 * The object a create or update is about to save, or null for any other event.
 	 *
-	 * @param Event $event The dispatched event.
+	 * @param object $event The dispatched event, or an event already narrowed to a create or update.
 	 *
 	 * @return object|null
 	 *
 	 * @spec openspec/changes/allowed-expense-categories/specs/humaniq-expenses/spec.md#Requirement:-The-employer-SHALL-choose-which-expense-categories-employees-may-claim
 	 */
-	public static function pendingObject(Event $event): ?object {
+	public static function pendingObject(object $event): ?object {
 		if ($event instanceof ObjectCreatingEvent) {
 			return $event->getObject();
 		}

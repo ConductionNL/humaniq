@@ -158,7 +158,9 @@ test.describe('Mijn HR on a phone', () => {
 		expect(handedIn.ok(), `submit the leave request: ${handedIn.status()} ${await handedIn.text()}`).toBeTruthy()
 
 		await page.goto(`${APP_URL}/leave-requests`, { waitUntil: 'domcontentloaded' })
-		await expect(page.getByText('2026-12-21').or(page.getByText(/21[-/ ]12[-/ ]2026|21 dec/i)).first()).toBeVisible({ timeout: 30000 })
+		// The list may show the dates relative to today ("last week"), so the row
+		// is found by the link to this request rather than by its start date.
+		await expect(page.locator(`main a[href*="/leave-requests/${leaveId}"]`).first()).toBeVisible({ timeout: 30000 })
 		await testInfo.attach('mijn-verlof', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' })
 	})
 
