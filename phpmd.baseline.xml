@@ -12,7 +12,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/SetupController.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Flow/PayrollCalculateNode.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Lifecycle/LeaveApprovalStepGuard.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Lifecycle/LeaveBuySellApprovalGuard.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Listener/ExpenseCategoryGuardListener.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Listener/ExpenseManagerStampListener.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Listener/ExpensePayoutFieldsListener.php"/>
