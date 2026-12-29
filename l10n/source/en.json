@@ -4399,7 +4399,15 @@
         "RvO's reference for the mededeling it received.": "RvO's reference for the mededeling it received.",
         "Sent at": "Sent at",
         "When RvO accepted the mededeling.": "When RvO accepted the mededeling.",
-        "Why sending the mededeling failed, and what to fix.": "Why sending the mededeling failed, and what to fix."
+        "Why sending the mededeling failed, and what to fix.": "Why sending the mededeling failed, and what to fix.",
+        "Checking your timer…": "Checking your timer…",
+        "Stop timer": "Stop timer",
+        "No timer is running.": "No timer is running.",
+        "Your timer runs since {time}, on an object.": "Your timer runs since {time}, on an object.",
+        "Your general timer runs since {time}. Choose what it was for when you book it.": "Your general timer runs since {time}. Choose what it was for when you book it.",
+        "Your timer could not be read.": "Your timer could not be read.",
+        "The timer could not be started.": "The timer could not be started.",
+        "The timer could not be stopped.": "The timer could not be stopped."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }
