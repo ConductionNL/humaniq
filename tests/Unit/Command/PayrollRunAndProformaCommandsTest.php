@@ -44,7 +44,7 @@ use Symfony\Component\Console\Tester\CommandTester;
  *
  * @covers \OCA\Humaniq\Command\PayrollRunCommand
  * @covers \OCA\Humaniq\Command\ProformaPayslipCommand
- * @uses \OCA\Humaniq\Command\CommandOptions
+ * @uses \OCA\Humaniq\Command\TrimmedOptions
  * @uses \OCA\Humaniq\Command\PrivilegedSessionResolver
  * @uses \OCA\Humaniq\Payroll\CalculationInput
  * @uses \OCA\Humaniq\Payroll\CalculationInputMapper

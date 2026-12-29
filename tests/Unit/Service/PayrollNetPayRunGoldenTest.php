@@ -34,6 +34,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  *
  * @covers \OCA\Humaniq\Service\PayrollNetPayService
  * @uses   \OCA\Humaniq\Support\ConvertsRowsToArrays
+ * @uses   \OCA\Humaniq\Service\NetPayLines
  * @uses   \OCA\Humaniq\Service\PendingClaims
  * @uses   \OCA\Humaniq\Service\HandoffLock
  * @uses   \OCA\Humaniq\Service\WagePeriod

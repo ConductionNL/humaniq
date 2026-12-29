@@ -1,10 +1,7 @@
 <?php
 
 /**
- * Command Options
- *
- * Reads console options the way the humaniq occ commands treat them: a
- * non-blank string option is trimmed, anything else is absent.
+ * Typed reads of console options.
  *
  * @category Command
  * @package  OCA\Humaniq\Command
@@ -15,6 +12,8 @@
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
+ *
+ * @version GIT: <git-id>
  *
  * @link https://conduction.nl
  *
@@ -29,12 +28,12 @@ namespace OCA\Humaniq\Command;
 use Symfony\Component\Console\Input\InputInterface;
 
 /**
- * Typed reads of console options.
+ * Typed reads of console options, for a command to use.
  *
  * @spec openspec/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-003
  * @spec openspec/specs/receipt-ocr/spec.md#REQ-RCPT-006
  */
-final class CommandOptions {
+trait TrimmedOptions {
 
 	/**
 	 * The trimmed option value, or null when it is not a non-blank string.
@@ -46,10 +45,10 @@ final class CommandOptions {
 	 *
 	 * @spec openspec/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-003
 	 */
-	public static function trimmed(InputInterface $input, string $name): ?string {
+	protected function trimmedOption(InputInterface $input, string $name): ?string {
 		$value = $input->getOption($name);
 
 		return (is_string($value) === true && trim($value) !== '') ? trim($value) : null;
 
-	}//end trimmed()
-}//end class
+	}//end trimmedOption()
+}//end trait
