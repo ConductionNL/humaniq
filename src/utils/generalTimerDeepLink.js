@@ -41,6 +41,8 @@ export function asksToStartTimer(query) {
  * @param {object|null|undefined} query The route's query object.
  *
  * @return {object}
+ *
+ * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-timer-starts-from-a-link
  */
 export function queryWithoutTimer(query) {
 	const rest = { ...(query ?? {}) }
@@ -72,9 +74,23 @@ export async function resolveTimer({ query, fetchRunning, start }) {
 		return { entry: null, started: false, error: null }
 	}
 
-	const result = await start('', '')
-	if (result?.entry !== undefined && result?.entry !== null) {
-		return { entry: result.entry, started: result.status === 'running', error: null }
+	return startOutcome(await start('', ''))
+}
+
+/**
+ * What a general-timer start means for the bar: the entry the server handed
+ * back (started, or the one that already ran), or the error of a refusal.
+ *
+ * @param {object|null|undefined} result The start answer {status, entry?, error?}.
+ *
+ * @return {{entry: object|null, started: boolean, error: string|null}}
+ *
+ * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-timer-starts-from-a-link
+ */
+function startOutcome(result) {
+	const entry = result?.entry ?? null
+	if (entry !== null) {
+		return { entry, started: result.status === 'running', error: null }
 	}
 
 	return { entry: null, started: false, error: result?.error ?? null }
