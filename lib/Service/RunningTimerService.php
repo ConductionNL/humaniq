@@ -155,17 +155,19 @@ class RunningTimerService implements RunningTimerServiceInterface {
 	}//end newestOpen()
 
 	/**
-	 * Start a timer against a host object.
+	 * Start a timer, against a host object or as a general timer.
 	 *
 	 * Writes only what an integration knows: the moment, the marker, and the
-	 * host object's reference. Everything else on the entry, including the
+	 * host object's reference. Both halves of the reference empty starts a
+	 * general timer, whose object the person links when they book the entry.
+	 * Everything else on the entry, including the
 	 * employee, the user and the parent timesheet, is stamped by
 	 * {@see \OCA\Humaniq\Listener\TimeEntryStampListener} exactly as it is for a
 	 * booking typed by hand.
 	 *
 	 * @param string $uid               The calling user's Nextcloud id.
-	 * @param string $domainObjectType  The `<app>:<schema>` literal of the host object.
-	 * @param string $domainObjectRef   The host object's uuid.
+	 * @param string $domainObjectType  The `<app>:<schema>` literal of the host object, or '' for a general timer.
+	 * @param string $domainObjectRef   The host object's uuid, or '' for a general timer.
 	 *
 	 * @return array{status: string, entry?: array<string, mixed>, error?: string}
 	 *
@@ -186,23 +188,27 @@ class RunningTimerService implements RunningTimerServiceInterface {
 	}//end start()
 
 	/**
-	 * Save a new open time entry for a host object.
+	 * Save a new open time entry, for a host object or without one.
 	 *
-	 * @param string $domainObjectType The `<app>:<schema>` literal of the host object.
-	 * @param string $domainObjectRef  The host object's uuid.
+	 * A general timer leaves both reference keys out rather than writing empty
+	 * strings, so the entry reads exactly like a booking typed without an object.
+	 *
+	 * @param string $domainObjectType The `<app>:<schema>` literal of the host object, or ''.
+	 * @param string $domainObjectRef  The host object's uuid, or ''.
 	 *
 	 * @return array<string, mixed> The saved entry.
 	 */
 	private function openEntry(string $domainObjectType, string $domainObjectRef): array {
-		$saved = $this->gateway->save(
-			[
-				'startedAt' => gmdate('c'),
-				'origin' => self::ORIGIN_TIMER,
-				'domainObjectType' => $domainObjectType,
-				'domainObjectRef' => $domainObjectRef,
-			],
-			self::TIMEENTRY_SLUG
-		);
+		$entry = [
+			'startedAt' => gmdate('c'),
+			'origin' => self::ORIGIN_TIMER,
+		];
+		if ($domainObjectType !== '') {
+			$entry['domainObjectType'] = $domainObjectType;
+			$entry['domainObjectRef'] = $domainObjectRef;
+		}
+
+		$saved = $this->gateway->save($entry, self::TIMEENTRY_SLUG);
 
 		return $this->toArray($saved);
 	}//end openEntry()
@@ -221,9 +227,10 @@ class RunningTimerService implements RunningTimerServiceInterface {
 		}
 
 		// Both or neither, the same rule the schema states for the pair:
-		// a bare uuid nobody can resolve is worse than no reference.
-		if ($host['type'] === '' || $host['ref'] === '') {
-			return ['status' => self::STATUS_INVALID, 'error' => 'Een timer hoort bij een object. Geef het type en de verwijzing mee.'];
+		// a bare uuid nobody can resolve is worse than no reference. Neither
+		// is a general timer, whose object is chosen when it is booked.
+		if (($host['type'] === '') !== ($host['ref'] === '')) {
+			return ['status' => self::STATUS_INVALID, 'error' => 'Geef het type en de verwijzing van het object allebei mee, of geen van beide.'];
 		}
 
 		$existing = $this->running($uid);

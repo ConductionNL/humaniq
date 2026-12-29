@@ -14191,6 +14191,9 @@
 			},
 			"id": "MijnUren",
 			"route": "/mijn/uren",
+			"slots": {
+				"below-header": "MyHoursTimer"
+			},
 			"title": "My hours",
 			"type": "index"
 		},
