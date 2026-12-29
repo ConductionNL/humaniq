@@ -28,6 +28,7 @@ use OCA\Humaniq\Service\DayTimeline\CalendarTimelineSource;
 use OCA\Humaniq\Service\DayTimeline\DayTimelineService;
 use OCA\Humaniq\Service\DayTimeline\DayTimelineSettings;
 use OCA\Humaniq\Service\DayTimeline\DayTimelineWiring;
+use OCA\Humaniq\Service\DayTimeline\FilesActivityTimelineSource;
 use OCA\Humaniq\Support\FeatureToggleState;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use PHPUnit\Framework\TestCase;
@@ -35,7 +36,7 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The service is registered with the calendar source.
+ * The service is registered with the Files and calendar sources.
  */
 class DayTimelineWiringTest extends TestCase {
 
@@ -60,7 +61,11 @@ class DayTimelineWiringTest extends TestCase {
 		$calendar->method('name')->willReturn('calendar');
 		$toggles = $this->createMock(FeatureToggleState::class);
 		$toggles->method('current')->willReturn(['dayTimeline' => true]);
+		$files = $this->createMock(TimelineSourceInterface::class);
+		$files->method('isAvailable')->willReturn(false);
+		$files->method('name')->willReturn('files');
 		$services  = [
+			FilesActivityTimelineSource::class => $files,
 			CalendarTimelineSource::class => $calendar,
 			DayTimelineSettings::class    => new DayTimelineSettings(toggles: $toggles),
 			LoggerInterface::class        => $this->createMock(LoggerInterface::class),
@@ -71,7 +76,7 @@ class DayTimelineWiringTest extends TestCase {
 		self::assertIsCallable($factory);
 		$service = $factory($container);
 		self::assertInstanceOf(expected: DayTimelineService::class, actual: $service);
-		self::assertSame(expected: ['calendar'], actual: $service->forCaller(userId: 'alice', day: new DateTimeImmutable('2026-12-29'))->missing);
-		self::assertSame(expected: [CalendarTimelineSource::class], actual: DayTimelineWiring::SOURCES);
+		self::assertSame(expected: ['files', 'calendar'], actual: $service->forCaller(userId: 'alice', day: new DateTimeImmutable('2026-12-29'))->missing);
+		self::assertSame(expected: [FilesActivityTimelineSource::class, CalendarTimelineSource::class], actual: DayTimelineWiring::SOURCES);
 	}//end testTheServiceReadsTheCalendarSource()
 }//end class

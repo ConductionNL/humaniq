@@ -41,7 +41,7 @@ final class DayTimelineWiring {
 	/**
 	 * The source classes the day timeline reads, in order.
 	 */
-	public const SOURCES = [CalendarTimelineSource::class];
+	public const SOURCES = [FilesActivityTimelineSource::class, CalendarTimelineSource::class];
 
 	/**
 	 * Register DayTimelineService with its sources.
