@@ -468,32 +468,14 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 			return $this->buildFailure($refusal);
 		}
 
-		[$grossCents, $chargesCents, $loonheffingCents, $netCents, $reimbursementCents] = $totals->centsInOrder();
-
-		// payroll-expenses-and-allowances D6: reimbursements raise net with no
-		// wage cost behind them, so they carry their own debit line.
-		$debitTotalCents = ($grossCents + $chargesCents + $reimbursementCents);
-		$creditKnownCents = ($loonheffingCents + $netCents);
-		$remainderCents = ($debitTotalCents - $creditKnownCents);
-
-		if ($remainderCents < 0) {
-			return $this->buildFailure($this->inconsistentTotals(creditKnownCents: $creditKnownCents, debitTotalCents: $debitTotalCents));
+		$balance = $this->ledgerBalance(totals: $totals);
+		if ($balance['error'] !== null) {
+			return $this->buildFailure($balance['error']);
 		}
 
-		$pension = $this->pensionLiability(totals: $totals, remainderCents: $remainderCents);
-		if ($pension['error'] !== null) {
-			return $this->buildFailure($pension['error']);
-		}
+		$candidates = $this->lineCandidates(input: ['run' => $run, 'allocations' => $allocations, 'vatCents' => $vatCents], balance: $balance);
 
-		$netLiabilityCents = ($netCents + $remainderCents - $pension['cents']);
-
-		$candidates = array_merge(
-			$this->costCandidates(allocations: $allocations, run: $run, totals: ['gross' => $grossCents, 'charges' => $chargesCents]),
-			$this->reimbursementCandidates(reimbursementCents: $reimbursementCents, vatCents: $vatCents),
-			$this->liabilityCandidates(loonheffingCents: $loonheffingCents, netLiabilityCents: $netLiabilityCents, pension: $pension)
-		);
-
-		return $this->builtLines(lines: $this->positiveLines(candidates: $candidates), debitTotalCents: $debitTotalCents, netCents: $netCents);
+		return $this->builtLines(lines: $this->positiveLines(candidates: $candidates), debitTotalCents: $balance['debitTotalCents'], netCents: $balance['cents'][3]);
 	}//end buildLines()
 
 	/**
