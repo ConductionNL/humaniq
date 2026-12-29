@@ -57,6 +57,7 @@ namespace OCA\Humaniq\Service;
 use InvalidArgumentException;
 use OCA\Humaniq\Kernel\Contracts\EmploymentTermsResolverInterface;
 use OCA\Humaniq\Standards\CaoRegistry;
+use Override;
 
 /**
  * Resolves CAO-inherited employment terms with contract-level overrides.
@@ -212,6 +213,7 @@ class EmploymentTermsResolver implements EmploymentTermsResolverInterface {
 	 *
 	 * @spec openspec/specs/payroll-cao-components/spec.md#REQ-CCP-002
 	 */
+	#[Override]
 	public function resolveComponents(array $contract): array {
 		return (new CaoComponentTerms())->resolve(contract: $contract);
 	}//end resolveComponents()

@@ -38,6 +38,7 @@ namespace OCA\Humaniq\Service;
 use OCA\Humaniq\Kernel\Contracts\RunningTimerServiceInterface;
 use OCA\Humaniq\Listener\HoursWriteRefusedException;
 use OCA\Humaniq\Support\ConvertsRowsToArrays;
+use Override;
 use Throwable;
 
 /**
@@ -99,6 +100,7 @@ class RunningTimerService implements RunningTimerServiceInterface {
 	 *
 	 * @spec openspec/specs/hours-leaf/spec.md#requirement-a-running-timer-survives-leaving-the-page
 	 */
+	#[Override]
 	public function running(string $uid): ?array {
 		$uid = trim($uid);
 		if ($uid === '') {
@@ -169,26 +171,29 @@ class RunningTimerService implements RunningTimerServiceInterface {
 	 *
 	 * @spec openspec/specs/hours-leaf/spec.md#requirement-a-user-has-at-most-one-running-timer
 	 */
+	#[Override]
 	public function start(string $uid, string $domainObjectType, string $domainObjectRef): array {
 		$uid = trim($uid);
 		$domainObjectType = trim($domainObjectType);
 		$domainObjectRef = trim($domainObjectRef);
 
-		if ($uid === '') {
-			return ['status' => self::STATUS_INVALID, 'error' => 'Log in om een timer te starten.'];
+		$refusal = $this->startRefusal(uid: $uid, host: ['type' => $domainObjectType, 'ref' => $domainObjectRef]);
+		if ($refusal !== null) {
+			return $refusal;
 		}
 
-		if ($domainObjectType === '' || $domainObjectRef === '') {
-			// Both or neither, the same rule the schema states for the pair:
-			// a bare uuid nobody can resolve is worse than no reference.
-			return ['status' => self::STATUS_INVALID, 'error' => 'Een timer hoort bij een object. Geef het type en de verwijzing mee.'];
-		}
+		return ['status' => self::STATUS_RUNNING, 'entry' => $this->openEntry(domainObjectType: $domainObjectType, domainObjectRef: $domainObjectRef)];
+	}//end start()
 
-		$existing = $this->running($uid);
-		if ($existing !== null) {
-			return ['status' => self::STATUS_ALREADY_RUNNING, 'entry' => $existing];
-		}
-
+	/**
+	 * Save a new open time entry for a host object.
+	 *
+	 * @param string $domainObjectType The `<app>:<schema>` literal of the host object.
+	 * @param string $domainObjectRef  The host object's uuid.
+	 *
+	 * @return array<string, mixed> The saved entry.
+	 */
+	private function openEntry(string $domainObjectType, string $domainObjectRef): array {
 		$saved = $this->gateway->save(
 			[
 				'startedAt' => gmdate('c'),
@@ -199,8 +204,32 @@ class RunningTimerService implements RunningTimerServiceInterface {
 			self::TIMEENTRY_SLUG
 		);
 
-		return ['status' => self::STATUS_RUNNING, 'entry' => $this->toArray($saved)];
-	}//end start()
+		return $this->toArray($saved);
+	}//end openEntry()
+
+	/**
+	 * Why a timer cannot start for these (trimmed) values, or null when it can.
+	 *
+	 * @param string                           $uid  The calling user's Nextcloud id.
+	 * @param array{type: string, ref: string} $host The host object: its `<app>:<schema>` literal and its uuid.
+	 *
+	 * @return array{status: string, entry?: array<string, mixed>, error?: string}|null
+	 */
+	private function startRefusal(string $uid, array $host): ?array {
+		if ($uid === '') {
+			return ['status' => self::STATUS_INVALID, 'error' => 'Log in om een timer te starten.'];
+		}
+
+		// Both or neither, the same rule the schema states for the pair:
+		// a bare uuid nobody can resolve is worse than no reference.
+		if ($host['type'] === '' || $host['ref'] === '') {
+			return ['status' => self::STATUS_INVALID, 'error' => 'Een timer hoort bij een object. Geef het type en de verwijzing mee.'];
+		}
+
+		$existing = $this->running($uid);
+
+		return ($existing !== null) ? ['status' => self::STATUS_ALREADY_RUNNING, 'entry' => $existing] : null;
+	}//end startRefusal()
 
 	/**
 	 * Stop the caller's running timer.
@@ -215,6 +244,7 @@ class RunningTimerService implements RunningTimerServiceInterface {
 	 *
 	 * @spec openspec/specs/hours-leaf/spec.md#requirement-a-running-timer-survives-leaving-the-page
 	 */
+	#[Override]
 	public function stop(string $uid): array {
 		$running = $this->running(trim($uid));
 		if ($running === null) {

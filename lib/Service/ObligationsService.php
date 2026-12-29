@@ -47,6 +47,7 @@ namespace OCA\Humaniq\Service;
 
 use DateTimeImmutable;
 use OCA\Humaniq\Kernel\Contracts\ObligationsServiceInterface;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use OCA\Humaniq\Support\KeepsReadableRows;
@@ -145,6 +146,7 @@ class ObligationsService implements ObligationsServiceInterface {
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md#REQ-DSI-008
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md#REQ-DSI-009
 	 */
+	#[Override]
 	public function getObligations(string $administrationId): array {
 		$sickLeaveRows = $this->sickLeaveMilestoneRows($administrationId);
 		$contracts = $this->loadFiltered('EmploymentContract', $administrationId);
@@ -244,15 +246,13 @@ class ObligationsService implements ObligationsServiceInterface {
 	 *
 	 * @return array<int, array<string, mixed>>
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) DateValues is a static date-parsing helper.
-	 *
 	 * @spec openspec/specs/hr-signals/spec.md#REQ-SIG-007
 	 */
 	private function contractDueRows(array $contracts, string $dateField, int $windowDays, string|null $subject): array {
 		$rows = [];
 		[$today, $windowEnd] = $this->expiryWindow($windowDays);
 		foreach ($contracts as $contract) {
-			$dueDate = DateValues::parse($contract[$dateField] ?? null);
+			$dueDate = (new DateValues())->parse($contract[$dateField] ?? null);
 			if ($dueDate === null || $dueDate < $today || $dueDate > $windowEnd) {
 				continue;
 			}
@@ -284,7 +284,7 @@ class ObligationsService implements ObligationsServiceInterface {
 		$rows = [];
 		[$today, $windowEnd] = $this->expiryWindow(self::BHV_EXPIRY_WINDOW_DAYS);
 		foreach ($this->loadFiltered('BhvCertificering', $administrationId) as $certificate) {
-			$validUntil = DateValues::parse($certificate['certificaatGeldigTot'] ?? null);
+			$validUntil = (new DateValues())->parse($certificate['certificaatGeldigTot'] ?? null);
 			if ($validUntil === null || $validUntil < $today || $validUntil > $windowEnd) {
 				continue;
 			}

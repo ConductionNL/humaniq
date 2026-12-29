@@ -60,12 +60,12 @@ class DsrOptionsTest extends TestCase {
 	 */
 	public function testTheEmployeeIsRequired(): void {
 		$output = new BufferedOutput();
-		self::assertSame('emp-1', DsrOptions::requiredEmployeeId(self::input(['--employee' => ' emp-1 ']), $output));
+		self::assertSame('emp-1', (new DsrOptions())->requiredEmployeeId(self::input(['--employee' => ' emp-1 ']), $output));
 		self::assertSame('', $output->fetch());
 
-		self::assertNull(DsrOptions::requiredEmployeeId(self::input(['--employee' => '  ']), $output));
+		self::assertNull((new DsrOptions())->requiredEmployeeId(self::input(['--employee' => '  ']), $output));
 		self::assertSame("--employee is verplicht.\n", $output->fetch());
-		self::assertNull(DsrOptions::requiredEmployeeId(self::input([]), $output));
+		self::assertNull((new DsrOptions())->requiredEmployeeId(self::input([]), $output));
 		self::assertSame("--employee is verplicht.\n", $output->fetch());
 	}//end testTheEmployeeIsRequired()
 
@@ -75,8 +75,8 @@ class DsrOptionsTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheRequestIdIsOptional(): void {
-		self::assertSame('dsr-9', DsrOptions::dsrRequestId(self::input(['--dsr-request-id' => ' dsr-9 '])));
-		self::assertNull(DsrOptions::dsrRequestId(self::input(['--dsr-request-id' => ' '])));
-		self::assertNull(DsrOptions::dsrRequestId(self::input([])));
+		self::assertSame('dsr-9', (new DsrOptions())->dsrRequestId(self::input(['--dsr-request-id' => ' dsr-9 '])));
+		self::assertNull((new DsrOptions())->dsrRequestId(self::input(['--dsr-request-id' => ' '])));
+		self::assertNull((new DsrOptions())->dsrRequestId(self::input([])));
 	}//end testTheRequestIdIsOptional()
 }//end class

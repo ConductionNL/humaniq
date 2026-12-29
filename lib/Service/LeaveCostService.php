@@ -31,6 +31,7 @@ namespace OCA\Humaniq\Service;
 use DateTimeImmutable;
 use OCA\Humaniq\Kernel\Contracts\LeaveCostServiceInterface;
 use OCP\IL10N;
+use Override;
 
 /**
  * The cost of one request. *
@@ -63,6 +64,7 @@ class LeaveCostService implements LeaveCostServiceInterface {
 	 *
 	 * @spec openspec/specs/leave-hours-from-pattern/spec.md#REQ-LHP-003
 	 */
+	#[Override]
 	public function costOf(array $request): array {
 		$dates    = $this->nonWorkingDatesOf(request: $request);
 		$resolved = $this->resolvedByYear(request: $request, nonWorkingDates: $dates);
