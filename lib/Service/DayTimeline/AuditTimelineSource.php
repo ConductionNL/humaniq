@@ -48,7 +48,7 @@ final class AuditTimelineSource implements TimelineSourceInterface {
 	/**
 	 * OpenRegister's value object for the stretch of time the contract reads.
 	 */
-	public const WINDOW = 'OCA\\OpenRegister\\Db\\AuditTrail\\AuditWindow';
+	public const WINDOW = 'OCA\\OpenRegister\\Kernel\\Contracts\\Core\\Audit\\AuditWindow';
 
 	/**
 	 * The actions that count as touching an object.

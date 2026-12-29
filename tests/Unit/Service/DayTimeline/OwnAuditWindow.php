@@ -25,7 +25,7 @@ namespace OCA\Humaniq\Tests\Unit\Service\DayTimeline;
 use DateTimeImmutable;
 
 /**
- * Stands in for OCA\OpenRegister\Db\AuditTrail\AuditWindow (openregister#21589).
+ * Stands in for OCA\OpenRegister\Kernel\Contracts\Core\Audit\AuditWindow (openregister#21589).
  */
 final class OwnAuditWindow {
 

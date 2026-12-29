@@ -8,4 +8,4 @@
 - [x] Calendar source (organised or accepted, no all-day, no declined or cancelled)
 - [x] Optional source seam for integriq code activity
 - [x] Caller-only endpoint with route and auth attribute; no user parameter, no admin path
-- [ ] Tests (PHPUnit)
+- [x] Tests (PHPUnit)

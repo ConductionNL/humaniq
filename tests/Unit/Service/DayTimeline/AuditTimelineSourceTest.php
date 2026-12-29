@@ -108,6 +108,6 @@ class AuditTimelineSourceTest extends TestCase {
 		self::assertTrue($this->source(activity: $on)->isAvailable());
 		self::assertSame(expected: 'audit', actual: $this->source(activity: $on)->name());
 		self::assertSame(expected: 'OCA\\OpenRegister\\Kernel\\Contracts\\Core\\Audit\\OwnAuditActivityInterface', actual: AuditTimelineSource::CONTRACT);
-		self::assertSame(expected: 'OCA\\OpenRegister\\Db\\AuditTrail\\AuditWindow', actual: AuditTimelineSource::WINDOW);
+		self::assertSame(expected: 'OCA\\OpenRegister\\Kernel\\Contracts\\Core\\Audit\\AuditWindow', actual: AuditTimelineSource::WINDOW);
 	}//end testTheSourceIsMissingWithoutTheContractOrWithAuditOff()
 }//end class
