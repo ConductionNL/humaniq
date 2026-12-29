@@ -137,11 +137,12 @@ class ExpensePayoutFieldsListener implements IEventListener {
 	 */
 	#[Override]
 	public function handle(Event $event): void {
-		if ((new SchemaWriteFilter($this->gateway, $this->marker))->judges($event, self::SLUG) === false) {
+		$filter = new SchemaWriteFilter($this->gateway, $this->marker);
+		if ($filter->judges($event, self::SLUG) === false) {
 			return;
 		}
 
-		$entity = SchemaWriteFilter::pendingObject($event);
+		$entity = $filter->pendingObject($event);
 
 		if ($event instanceof ObjectCreatingEvent) {
 			$this->onCreate(event: $event, claim: ($entity->getObject() ?? []));

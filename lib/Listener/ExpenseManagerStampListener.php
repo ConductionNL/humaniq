@@ -101,11 +101,12 @@ class ExpenseManagerStampListener implements IEventListener {
 	 */
 	#[Override]
 	public function handle(Event $event): void {
-		if ((new SchemaWriteFilter($this->gateway, $this->marker))->judges($event, self::SLUG) === false) {
+		$filter = new SchemaWriteFilter($this->gateway, $this->marker);
+		if ($filter->judges($event, self::SLUG) === false) {
 			return;
 		}
 
-		$entity = SchemaWriteFilter::pendingObject($event);
+		$entity = $filter->pendingObject($event);
 
 		$stored = ($event instanceof ObjectUpdatingEvent) ? ($event->getOldObject()?->getObject() ?? []) : [];
 		$stamps = $this->stampsFor(claim: ($entity->getObject() ?? []), stored: $stored);
