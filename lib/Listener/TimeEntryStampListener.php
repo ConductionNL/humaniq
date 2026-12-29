@@ -263,6 +263,13 @@ class TimeEntryStampListener implements IEventListener {
 		$write->employeeId = $resolved[0];
 		$write->employee = $resolved[1];
 
+		// 1b. An administration can ask for the host object on a booking made by hand.
+		(new GeneralTimePolicy($this->gateway))->assertAllowed(
+			incoming: $write->incoming,
+			stored: $write->stored,
+			administrationId: (string)($write->employee['administrationId'] ?? '')
+		);
+
 		// 2. Hours derivation (Decision 5.5) — refuses impossible spans.
 		$derived = $this->hoursDeriver->derive(incoming: $write->incoming, stored: $write->stored);
 		$write->startedAt = $derived[0];
