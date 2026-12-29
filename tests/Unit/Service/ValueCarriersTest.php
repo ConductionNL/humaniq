@@ -31,19 +31,19 @@ use OCA\Humaniq\Payroll\SickPayBasis;
 use OCA\Humaniq\Service\AwfReviewTarget;
 use OCA\Humaniq\Service\CompProposal;
 use OCA\Humaniq\Service\HandoffLookupFailed;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Each carrier hands back what it was built with and refuses to change afterwards.
- *
- * @covers \OCA\Humaniq\Flow\ExpectedStatus
- * @covers \OCA\Humaniq\Payroll\SickPayAmounts
- * @covers \OCA\Humaniq\Payroll\SickPayBasis
- * @covers \OCA\Humaniq\Service\AwfReviewTarget
- * @covers \OCA\Humaniq\Service\CompProposal
- * @covers \OCA\Humaniq\Service\HandoffLookupFailed
  */
+#[CoversClass(\OCA\Humaniq\Flow\ExpectedStatus::class)]
+#[CoversClass(\OCA\Humaniq\Payroll\SickPayAmounts::class)]
+#[CoversClass(\OCA\Humaniq\Payroll\SickPayBasis::class)]
+#[CoversClass(\OCA\Humaniq\Service\AwfReviewTarget::class)]
+#[CoversClass(\OCA\Humaniq\Service\CompProposal::class)]
+#[CoversClass(\OCA\Humaniq\Service\HandoffLookupFailed::class)]
 class ValueCarriersTest extends TestCase {
 
 	/**
