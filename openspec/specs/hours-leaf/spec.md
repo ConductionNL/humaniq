@@ -126,6 +126,7 @@ presses for the one thing that has to be instant.
   widget's total reflects it without a page reload.
 
 #### Scenario: The card lists no bookings
+@e2e exclude covered by tests/js/hoursCardTimerStates.test.mjs ("the card lists the week per person and never the single bookings", node:test): the card's computed state and template branches are asserted on the component source, no browser needed
 - **WHEN** the host object carries several bookings
 - **THEN** the card shows only the total and the caller's share, and lists none
   of the bookings behind them, which stay reachable through View hours in the
@@ -230,12 +231,14 @@ The running entry is the timer. There is no second place the state lives, so
 there is nothing that can disagree with it.
 
 #### Scenario: Leaving and returning mid-timer
+@e2e exclude covered by tests/js/hoursCardTimerStates.test.mjs ("leaving and returning: the timer on this item shows as running here with a stop control", node:test): the card's computed state and template branches are asserted on the component source, no browser needed
 - **WHEN** a user starts the timer on a host object, navigates away, and later
   opens that object again
 - **THEN** the surface mounts showing the timer running, counting from the stored
   start, with a stop control rather than a start one.
 
 #### Scenario: A timer running against a different object
+@e2e exclude covered by tests/js/hoursCardTimerStates.test.mjs ("a timer running on another item leaves this card idle, with the stopwatch disabled and named", node:test): the card's computed state and template branches are asserted on the component source, no browser needed
 - **WHEN** a user with a timer running against object A opens object B
 - **THEN** B's surface says a timer is running elsewhere, and its stopwatch is
   present but disabled with that reason as its accessible name, because the
