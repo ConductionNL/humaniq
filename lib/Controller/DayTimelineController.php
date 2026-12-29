@@ -83,12 +83,13 @@ class DayTimelineController extends Controller {
 		$zone = $this->timeZone->getTimeZone();
 		$day  = new DateTimeImmutable('now', $zone);
 		if ($date !== '') {
-			$parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date, $zone);
-			if ($parsed === false || $parsed->format('Y-m-d') !== $date) {
+			if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $parts) !== 1
+				|| checkdate((int)$parts[2], (int)$parts[3], (int)$parts[1]) === false
+			) {
 				return new JSONResponse(['error' => 'Give the date as YYYY-MM-DD.'], Http::STATUS_BAD_REQUEST);
 			}
 
-			$day = $parsed;
+			$day = new DateTimeImmutable($date.' 12:00', $zone);
 		}
 
 		try {
