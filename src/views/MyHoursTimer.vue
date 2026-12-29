@@ -147,7 +147,8 @@ export default {
 	flex-wrap: wrap;
 	align-items: center;
 	gap: calc(var(--default-grid-baseline) * 3);
-	padding: calc(var(--default-grid-baseline) * 2) 0;
+	/* Clear the app-navigation toggle that sits in the content's top-left corner. */
+	padding: calc(var(--default-grid-baseline) * 2) 0 calc(var(--default-grid-baseline) * 2) calc(var(--default-clickable-area) + var(--default-grid-baseline) * 2);
 }
 
 .my-hours-timer__text {

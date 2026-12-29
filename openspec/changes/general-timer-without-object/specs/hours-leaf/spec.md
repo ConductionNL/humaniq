@@ -82,7 +82,7 @@ ticket or project it was for, and SHALL save the entry with that
 bookable as general time.
 
 #### Scenario: Link the object when booking
-@e2e exclude not built yet: the booking form's object picker is the open task of this change
+@e2e exclude built by ConductionNL/humaniq#2046 (the object picker on the booking form), which adds its Playwright test
 - **GIVEN** a stopped general timer, which leaves an entry with no host object
 - **WHEN** the employee books it in Mijn uren
 - **THEN** they can choose the case, ticket or project it was for, and the entry

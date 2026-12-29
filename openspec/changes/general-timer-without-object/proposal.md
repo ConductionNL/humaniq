@@ -19,7 +19,7 @@ So the action has nothing to call.
 - `/mijn/uren?timer=start` starts a general timer once: it shows a running timer instead of
   starting a second, and drops the query so a reload starts nothing.
 - Booking a stopped general entry lets the employee choose the object it was for (follow-up
-  task in this change).
+  story ConductionNL/humaniq#2046).
 
 ## Impact
 
