@@ -53,42 +53,57 @@ final class PayrollAuditReportFigures {
 	/**
 	 * The audit report.
 	 *
-	 * @param array<string, mixed>             $render   The engine's json render of the template, decoded.
-	 * @param array<string, mixed>             $run      The PayrollRun object.
-	 * @param list<array<string, mixed>>       $payslips The run's Payslip objects.
+	 * @param array<string, mixed>                                                        $render  The engine's json render of the template, decoded.
+	 * @param array{run: array<string, mixed>, payslips: list<array<string, mixed>>} $subject The PayrollRun object and its Payslip objects.
 	 *
-	 * @return array{runId: string, period: string|null, payslips: list<array{payslipId: string, employeeId: string|null, engineVersion: string|null, calculatedAt: string|null, engineInputSnapshot: string|null}>, chainVerification: array{payslips: array<string, mixed>|null, run: array<string, mixed>|null, valid: bool|null}, auditTrail: array{payslips: array{entries: int, range: array<string, mixed>|null}, run: array{entries: int, range: array<string, mixed>|null}}}
+	 * @return array{runId: string, period: string|null, payslips: list<array<string, string|null>>, chainVerification: array<string, mixed>, auditTrail: array<string, mixed>}
 	 *
 	 * @spec openspec/changes/payroll-audit-report/specs/audit-trail-payroll/spec.md#requirement-an-admin-facing-defensible-audit-export-shall-be-renderable-per-payrollrun-through-the-existing-docudesk-consumption-leaf-req-audp-004
 	 */
-	public function report(array $render, array $run, array $payslips): array {
-		$payslipChain = $this->chain(render: $render, title: self::PAYSLIP_CHAIN);
-		$runChain = $this->chain(render: $render, title: self::RUN_CHAIN);
+	public function report(array $render, array $subject): array {
+		$run = $subject['run'];
+		$checks = [
+			'payslips' => $this->chain(render: $render, title: self::PAYSLIP_CHAIN),
+			'run' => $this->chain(render: $render, title: self::RUN_CHAIN),
+		];
 
 		return [
-			'runId' => $this->text(value: $run['id'] ?? ($run['@self']['id'] ?? null)) ?? '',
+			'runId' => $this->idOf(row: $run) ?? '',
 			'period' => $this->text(value: $run['period'] ?? null),
-			'payslips' => array_map(
-				fn (array $payslip): array => [
-					'payslipId' => $this->text(value: $payslip['id'] ?? ($payslip['@self']['id'] ?? null)) ?? '',
-					'employeeId' => $this->text(value: $payslip['employeeId'] ?? null),
-					'engineVersion' => $this->text(value: $run['engineVersion'] ?? null),
-					'calculatedAt' => $this->text(value: $run['calculatedAt'] ?? null),
-					'engineInputSnapshot' => $this->snapshot(value: $payslip['engineInputSnapshot'] ?? null),
-				],
-				array_values($payslips)
-			),
-			'chainVerification' => [
-				'payslips' => $payslipChain,
-				'run' => $runChain,
-				'valid' => $this->valid(checks: [$payslipChain, $runChain]),
-			],
-			'auditTrail' => [
-				'payslips' => $this->scope(check: $payslipChain),
-				'run' => $this->scope(check: $runChain),
-			],
+			'payslips' => array_map(fn (array $payslip): array => $this->provenance(run: $run, payslip: $payslip), array_values($subject['payslips'])),
+			'chainVerification' => $checks + ['valid' => $this->valid(checks: array_values($checks))],
+			'auditTrail' => array_map(fn (?array $check): array => $this->scope(check: $check), $checks),
 		];
 	}//end report()
+
+	/**
+	 * One payslip's provenance: its run's engine version and calculation time, and its own input snapshot.
+	 *
+	 * @param array<string, mixed> $run     The PayrollRun object.
+	 * @param array<string, mixed> $payslip The Payslip object.
+	 *
+	 * @return array{payslipId: string, employeeId: string|null, engineVersion: string|null, calculatedAt: string|null, engineInputSnapshot: string|null}
+	 */
+	private function provenance(array $run, array $payslip): array {
+		return [
+			'payslipId' => $this->idOf(row: $payslip) ?? '',
+			'employeeId' => $this->text(value: $payslip['employeeId'] ?? null),
+			'engineVersion' => $this->text(value: $run['engineVersion'] ?? null),
+			'calculatedAt' => $this->text(value: $run['calculatedAt'] ?? null),
+			'engineInputSnapshot' => $this->snapshot(value: $payslip['engineInputSnapshot'] ?? null),
+		];
+	}//end provenance()
+
+	/**
+	 * An object's id, from its data or its metadata.
+	 *
+	 * @param array<string, mixed> $row The object.
+	 *
+	 * @return string|null
+	 */
+	private function idOf(array $row): ?string {
+		return $this->text(value: $row['id'] ?? ($row['@self']['id'] ?? null));
+	}//end idOf()
 
 	/**
 	 * The chain check of the section with this title, or null when the render has none.

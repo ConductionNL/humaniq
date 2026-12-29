@@ -31,11 +31,9 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Service;
 
-use JsonSerializable;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Search\Service\Reporting\ReportParameters;
 use OCA\OpenRegister\Search\Service\Reporting\ReportPeriod;
-use OCA\OpenRegister\Search\Service\Reporting\ReportTemplateGenerator;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 use Throwable;
@@ -60,13 +58,6 @@ final class PayrollAuditReportService {
 	 * @var string
 	 */
 	public const SKIPPED_NO_DOCUDESK = 'skipped-no-docudesk';
-
-	/**
-	 * OpenRegister's register and schema of report templates.
-	 *
-	 * @var string
-	 */
-	private const TEMPLATES = 'report-templates';
 
 	/**
 	 * Humaniq's register.
@@ -110,24 +101,10 @@ final class PayrollAuditReportService {
 		}
 
 		try {
-			$auditReport = $this->auditReport(runId: $runId);
-			$template = $this->docudesk->selectTemplate(self::SLUG);
-			if (($template['templateId'] ?? null) === null) {
-				return ['status' => 'failed', 'runId' => $runId, 'auditReport' => $auditReport, 'error' => (string)($template['error'] ?? 'No docudesk template for ' . self::SLUG)];
-			}
-
-			$options = $this->docudesk->renderOptions(self::SLUG, $userId);
-			$options['adHocData']['auditReport'] = $auditReport;
-			$rendered = $this->docudesk->documentService()->generateDocument(
-				$template['templateId'],
-				[['register' => self::REGISTER, 'schema' => 'PayrollRun', 'id' => $runId]],
-				$options
-			);
+			return $this->generated(runId: $runId, userId: $userId);
 		} catch (Throwable $e) {
 			return ['status' => 'failed', 'runId' => $runId, 'error' => $e->getMessage()];
 		}
-
-		return ['status' => 'generated', 'runId' => $runId, 'auditReport' => $auditReport, 'content' => (string)($rendered['content'] ?? '')];
 	}//end request()
 
 	/**
@@ -142,129 +119,60 @@ final class PayrollAuditReportService {
 	 * @spec openspec/changes/payroll-audit-report/specs/audit-trail-payroll/spec.md#requirement-an-admin-facing-defensible-audit-export-shall-be-renderable-per-payrollrun-through-the-existing-docudesk-consumption-leaf-req-audp-004
 	 */
 	public function auditReport(string $runId): array {
-		$run = $this->toArray(row: $this->objectService()->find(id: $runId, options: new ObjectFindOptions(register: self::REGISTER, schema: 'PayrollRun')));
+		$engine = new ReportTemplateEngine(container: $this->container);
+		$run = $engine->object(where: new ObjectFindOptions(register: self::REGISTER, schema: 'PayrollRun'), id: $runId);
 		if ($run === []) {
 			throw new RuntimeException('Payroll run ' . $runId . ' was not found');
 		}
 
-		$payslips = array_map(fn (mixed $row): array => $this->toArray(row: $row), $this->rows(register: self::REGISTER, schema: 'Payslip', filters: ['payrollRunId' => $runId], limit: self::PAYSLIP_LIMIT));
+		$template = (new ReportParameters())->bind(template: $engine->installed(slug: self::SLUG), values: ['payrollRunId' => $runId]);
+		$payslips = $engine->objects(query: ['register' => self::REGISTER, 'schema' => 'Payslip', 'filters' => ['payrollRunId' => $runId], 'limit' => self::PAYSLIP_LIMIT]);
 
-		return (new PayrollAuditReportFigures())->report(render: $this->render(runId: $runId, run: $run), run: $run, payslips: array_values($payslips));
+		return (new PayrollAuditReportFigures())->report(
+			render: $engine->rendered(template: $template, period: $this->period(run: $run)),
+			subject: ['run' => $run, 'payslips' => $payslips]
+		);
 	}//end auditReport()
 
 	/**
-	 * The engine's json render of the template for the run, decoded.
+	 * Render the report through docudesk.
+	 *
+	 * @param string      $runId  The PayrollRun.
+	 * @param string|null $userId The acting user, or null for the system.
+	 *
+	 * @return array{status: string, runId: string, auditReport: array<string, mixed>, content?: string, error?: string}
+	 *
+	 * @throws RuntimeException When the report cannot be assembled.
+	 */
+	private function generated(string $runId, ?string $userId): array {
+		$auditReport = $this->auditReport(runId: $runId);
+		$template = $this->docudesk->selectTemplate(self::SLUG);
+		if (($template['templateId'] ?? null) === null) {
+			return ['status' => 'failed', 'runId' => $runId, 'auditReport' => $auditReport, 'error' => (string)($template['error'] ?? 'No docudesk template for ' . self::SLUG)];
+		}
+
+		$options = $this->docudesk->renderOptions(self::SLUG, $userId);
+		$options['adHocData']['auditReport'] = $auditReport;
+		$dataRefs = [['register' => self::REGISTER, 'schema' => 'PayrollRun', 'id' => $runId]];
+		$rendered = $this->docudesk->documentService()->generateDocument($template['templateId'], $dataRefs, $options);
+
+		return ['status' => 'generated', 'runId' => $runId, 'auditReport' => $auditReport, 'content' => (string)($rendered['content'] ?? '')];
+	}//end generated()
+
+	/**
+	 * The render's period: from the run's creation to tomorrow.
 	 *
 	 * The engine narrows every section to a period on `_created`; the run and
 	 * its payslips are all created between the run's creation and now.
 	 *
-	 * @param string               $runId The PayrollRun.
-	 * @param array<string, mixed> $run   The PayrollRun object.
+	 * @param array<string, mixed> $run The PayrollRun object.
 	 *
-	 * @return array<string, mixed>
-	 *
-	 * @throws RuntimeException When the template is not installed or the engine answers no json.
+	 * @return ReportPeriod
 	 */
-	private function render(string $runId, array $run): array {
-		$template = (new ReportParameters())->bind(template: $this->template(), values: ['payrollRunId' => $runId]);
+	private function period(array $run): ReportPeriod {
 		$created = (string)($run['@self']['created'] ?? '');
 		$from = (preg_match('/^\d{4}-\d{2}-\d{2}/', $created) === 1 ? substr($created, 0, 10) : '2000-01-01');
-		$period = new ReportPeriod(from: $from, to: gmdate('Y-m-d', time() + 86400));
-		$generator = $this->container->get(ReportTemplateGenerator::class);
-		if (($generator instanceof ReportTemplateGenerator) === false) {
-			throw new RuntimeException('OpenRegister\'s report engine is not available');
-		}
 
-		$rendered = $generator->generate(template: $template, period: $period, format: 'json');
-		$document = json_decode((string)($rendered['bytes'] ?? ''), true);
-		if (is_array($document) === false) {
-			throw new RuntimeException('The report engine answered no json for the template ' . self::SLUG);
-		}
-
-		return $document;
-	}//end render()
-
-	/**
-	 * The installed template's data.
-	 *
-	 * @return array<string, mixed>
-	 *
-	 * @throws RuntimeException When the template is not installed.
-	 */
-	private function template(): array {
-		$template = $this->first(rows: $this->rows(register: self::TEMPLATES, schema: self::TEMPLATES, filters: ['slug' => self::SLUG], limit: 1));
-		if (($template['slug'] ?? null) !== self::SLUG) {
-			throw new RuntimeException('The report template ' . self::SLUG . ' is not installed; reimport the humaniq register');
-		}
-
-		return $template;
-	}//end template()
-
-	/**
-	 * Objects as the object service answers them.
-	 *
-	 * @param string               $register The register.
-	 * @param string               $schema   The schema.
-	 * @param array<string, mixed> $filters  The filters.
-	 * @param int                  $limit    The most rows.
-	 *
-	 * @return array<int|string, mixed>
-	 *
-	 * @throws RuntimeException When OpenRegister is not available.
-	 */
-	private function rows(string $register, string $schema, array $filters, int $limit): array {
-		$rows = $this->objectService()
-			->setRegister($register)
-			->setSchema($schema)
-			->findAll(['filters' => $filters, 'limit' => $limit]);
-
-		return (is_array($rows) === true ? $rows : []);
-	}//end rows()
-
-	/**
-	 * OpenRegister's object service.
-	 *
-	 * @return mixed
-	 *
-	 * @throws RuntimeException When OpenRegister is not available.
-	 */
-	private function objectService(): mixed {
-		if (class_exists('OCA\OpenRegister\Service\ObjectService') === false) {
-			throw new RuntimeException('OpenRegister is not available to render the template ' . self::SLUG);
-		}
-
-		return $this->container->get('OCA\OpenRegister\Service\ObjectService');
-	}//end objectService()
-
-	/**
-	 * The first row as an array, or an empty array.
-	 *
-	 * @param array<int|string, mixed> $rows The rows.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function first(array $rows): array {
-		foreach ($rows as $row) {
-			return $this->toArray(row: $row);
-		}
-
-		return [];
-	}//end first()
-
-	/**
-	 * A row of the object service as an array.
-	 *
-	 * @param mixed $row An array, or an object entity.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function toArray(mixed $row): array {
-		if (is_object($row) === true && method_exists($row, 'getObject') === true) {
-			$row = $row->getObject();
-		} else if ($row instanceof JsonSerializable) {
-			$row = $row->jsonSerialize();
-		}
-
-		return (is_array($row) === true ? $row : []);
-	}//end toArray()
+		return new ReportPeriod(from: $from, to: gmdate('Y-m-d', time() + 86400));
+	}//end period()
 }//end class

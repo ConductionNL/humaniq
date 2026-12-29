@@ -87,7 +87,7 @@ class PayrollAuditReportFiguresTest extends TestCase {
 	 * @return void
 	 */
 	public function testNamesEveryPayslipsProvenance(): void {
-		$report = (new PayrollAuditReportFigures())->report(render: $this->render(payslipsValid: true, runValid: true), run: self::RUN, payslips: $this->payslips());
+		$report = (new PayrollAuditReportFigures())->report(render: $this->render(payslipsValid: true, runValid: true), subject: ['run' => self::RUN, 'payslips' => $this->payslips()]);
 
 		self::assertSame('run-1', $report['runId']);
 		self::assertSame('2026-11', $report['period']);
@@ -110,7 +110,7 @@ class PayrollAuditReportFiguresTest extends TestCase {
 	 * @return void
 	 */
 	public function testIncludesTheChainCheckAndTheAuditTrailScope(): void {
-		$report = (new PayrollAuditReportFigures())->report(render: $this->render(payslipsValid: true, runValid: true), run: self::RUN, payslips: $this->payslips());
+		$report = (new PayrollAuditReportFigures())->report(render: $this->render(payslipsValid: true, runValid: true), subject: ['run' => self::RUN, 'payslips' => $this->payslips()]);
 
 		self::assertTrue($report['chainVerification']['valid']);
 		self::assertSame(9, $report['chainVerification']['payslips']['entriesVerified']);
@@ -126,10 +126,10 @@ class PayrollAuditReportFiguresTest extends TestCase {
 	public function testABrokenOrMissingChainIsNeverReportedValid(): void {
 		$figures = new PayrollAuditReportFigures();
 
-		self::assertFalse($figures->report(render: $this->render(payslipsValid: true, runValid: false), run: self::RUN, payslips: $this->payslips())['chainVerification']['valid']);
-		self::assertNull($figures->report(render: $this->render(payslipsValid: null, runValid: true), run: self::RUN, payslips: $this->payslips())['chainVerification']['valid']);
+		self::assertFalse($figures->report(render: $this->render(payslipsValid: true, runValid: false), subject: ['run' => self::RUN, 'payslips' => $this->payslips()])['chainVerification']['valid']);
+		self::assertNull($figures->report(render: $this->render(payslipsValid: null, runValid: true), subject: ['run' => self::RUN, 'payslips' => $this->payslips()])['chainVerification']['valid']);
 
-		$withoutChains = $figures->report(render: ['sections' => []], run: self::RUN, payslips: $this->payslips());
+		$withoutChains = $figures->report(render: ['sections' => []], subject: ['run' => self::RUN, 'payslips' => $this->payslips()]);
 		self::assertNull($withoutChains['chainVerification']['valid']);
 		self::assertNull($withoutChains['chainVerification']['run']);
 		self::assertSame(['entries' => 0, 'range' => null], $withoutChains['auditTrail']['payslips']);
