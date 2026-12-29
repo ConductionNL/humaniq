@@ -254,15 +254,10 @@ class TransitionPaymentCalculator {
 		usort($spans, static fn (array $a, array $b): int => $a['start'] <=> $b['start']);
 
 		// Walk back from the latest contract while the gap is six months or less.
-		$latest = array_pop($spans);
-		if ($latest === null) {
-			return [];
-		}
-
-		$chain = [$latest];
+		$chain = [];
 		while ($spans !== []) {
 			$previous = array_pop($spans);
-			if ($previous === null || $this->bridgesGap(earlier: $previous, later: $chain[0]) === false) {
+			if ($chain !== [] && $this->bridgesGap(earlier: $previous, later: $chain[0]) === false) {
 				break;
 			}
 
