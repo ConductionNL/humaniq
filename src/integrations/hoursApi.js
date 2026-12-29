@@ -323,3 +323,39 @@ export function administrationUrl(domainObjectType, domainObjectRef) {
 
 	return `${generateUrl('/apps/humaniq/time-entries')}?${query.toString()}`
 }
+
+/**
+ * Search the cases, tickets and projects an hours entry can be linked to.
+ *
+ * Asked of humaniq, which searches each provider app with the caller's own
+ * access rules, so every result is an object the caller may open. Fewer than
+ * two characters are not searched.
+ *
+ * @param {string} text The words typed by the employee.
+ *
+ * @return {Promise<Array<{type: string, ref: string, title: string, provider: string}>>} The matches.
+ */
+export async function searchHostObjects(text) {
+	const query = String(text ?? '').trim()
+	if (query.length < 2) {
+		return []
+	}
+
+	const response = await axios.get(generateUrl('/apps/humaniq/api/time-entries/host-objects'), { params: { q: query } })
+
+	return Array.isArray(response?.data?.results) === true ? response.data.results : []
+}
+
+/**
+ * The two reference fields of a chosen object, written together or not at all.
+ *
+ * @param {{type?: string, ref?: string}|null} choice The picked object, or null for general time.
+ *
+ * @return {{domainObjectType: string, domainObjectRef: string}|{}} Both fields, or neither.
+ */
+export function referenceFields(choice) {
+	const type = String(choice?.type ?? '').trim()
+	const ref = String(choice?.ref ?? '').trim()
+
+	return (type !== '' && ref !== '') ? { domainObjectType: type, domainObjectRef: ref } : {}
+}
