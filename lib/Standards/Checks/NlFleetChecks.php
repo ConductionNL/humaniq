@@ -261,6 +261,8 @@ final class NlFleetChecks implements CheckProvider, ProvidesTables {
 	 * @param string $period Wage period (YYYY-MM).
 	 *
 	 * @return TaxTables|null
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) TaxTables::load() is a pure value-object factory, the unguarded precedent of PayrollRunService and PayrollReproduceService.
 	 */
 	private static function tablesFor(string $period): ?TaxTables {
 		if (preg_match('/^(\d{4})/', trim($period), $matches) !== 1) {
