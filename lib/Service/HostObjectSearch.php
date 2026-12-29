@@ -132,7 +132,7 @@ class HostObjectSearch {
 			$rows = $this->container->get('OCA\OpenRegister\Service\ObjectService')
 				->setRegister($register)
 				->setSchema($schema)
-				->findAll(['_search' => $text, 'limit' => self::LIMIT_PER_PROVIDER, '_rbac' => true, '_multitenancy' => true]);
+				->findAll(config: ['search' => $text, 'limit' => self::LIMIT_PER_PROVIDER], _rbac: true, _multitenancy: true);
 		} catch (\Throwable $e) {
 			return [];
 		}

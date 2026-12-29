@@ -33,6 +33,13 @@ use RuntimeException;
 class HostObjectSearchTest extends TestCase {
 
 	/**
+	 * The fake object service of the last service() call.
+	 *
+	 * @var object
+	 */
+	private object $objects;
+
+	/**
 	 * A search service whose providers setting holds `$setting` and whose object service answers `$rows` per `register:schema`.
 	 *
 	 * @param string                              $setting The providers setting.
@@ -47,6 +54,9 @@ class HostObjectSearchTest extends TestCase {
 
 			/** @var string The schema set last. */
 			private string $schema = '';
+
+			/** @var array<int, array<string, mixed>> Every findAll call, in order. */
+			public array $calls = [];
 
 			/**
 			 * @param array<string, mixed> $rows Answers per provider type.
@@ -75,11 +85,14 @@ class HostObjectSearchTest extends TestCase {
 			}
 
 			/**
-			 * @param array<string, mixed> $query The query.
+			 * @param array<string, mixed> $config        The query.
+			 * @param bool                 $_rbac         Whether the caller's access rules apply.
+			 * @param bool                 $_multitenancy Whether the caller's tenancy applies.
 			 *
 			 * @return array<int, mixed>
 			 */
-			public function findAll(array $query): array {
+			public function findAll(array $config=[], bool $_rbac=true, bool $_multitenancy=true): array {
+				$this->calls[] = ['config' => $config, 'rbac' => $_rbac, 'multitenancy' => $_multitenancy];
 				$answer = ($this->rows[$this->register . ':' . $this->schema] ?? []);
 				if ($answer instanceof \Throwable) {
 					throw $answer;
@@ -88,6 +101,7 @@ class HostObjectSearchTest extends TestCase {
 				return $answer;
 			}
 		};
+		$this->objects = $objects;
 		$config = $this->createMock(IAppConfig::class);
 		$config->method('getValueString')->willReturn($setting);
 
@@ -119,6 +133,20 @@ class HostObjectSearchTest extends TestCase {
 			$service->search('vergunning')
 		);
 	}//end testMatchesNameTheirTypeAndRef()
+
+	/**
+	 * The words reach the object service as its `search` key, with the caller's access rules and tenancy on.
+	 *
+	 * @return void
+	 */
+	public function testTheWordsAreSearchedWithTheCallersAccessRules(): void {
+		$this->service('[{"label":"Zaak","type":"dossiq:case"}]', [])->search(' vergunning ');
+
+		$this->assertSame(
+			[['config' => ['search' => 'vergunning', 'limit' => 10], 'rbac' => true, 'multitenancy' => true]],
+			$this->objects->calls
+		);
+	}//end testTheWordsAreSearchedWithTheCallersAccessRules()
 
 	/**
 	 * A failing provider adds nothing and the others still answer.
