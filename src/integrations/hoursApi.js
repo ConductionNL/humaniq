@@ -341,7 +341,7 @@ export async function searchHostObjects(text) {
 		return []
 	}
 
-	const response = await axios.get(generateUrl('/apps/humaniq/api/time-entries/host-objects'), { params: { q: query } })
+	const response = await axios.get(generateUrl('/apps/humaniq/api/time-entries/host-objects'), { params: { text: query } })
 
 	return Array.isArray(response?.data?.results) === true ? response.data.results : []
 }

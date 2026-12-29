@@ -52,7 +52,7 @@ test.describe("hours — linking a general entry to its object", () => {
 
 	test("the search answers a list of objects with their type and uuid", async () => {
 		// @e2e hours-leaf::link-the-object-when-booking
-		const res = await api.get(`${HUMANIQ_API}/time-entries/host-objects`, { headers: HEADERS, params: { q: "a" } });
+		const res = await api.get(`${HUMANIQ_API}/time-entries/host-objects`, { headers: HEADERS, params: { text: "a" } });
 
 		expect(res.status()).toBe(200);
 		const body = await res.json();
@@ -66,7 +66,7 @@ test.describe("hours — linking a general entry to its object", () => {
 	test("Mijn uren links the entry to the chosen object", async ({ page }) => {
 		// @e2e hours-leaf::link-the-object-when-booking
 		expect(entryId, "the stopped general timer must be a stored row").toBeTruthy();
-		const probe = await (await api.get(`${HUMANIQ_API}/time-entries/host-objects`, { headers: HEADERS, params: { q: "a" } })).json();
+		const probe = await (await api.get(`${HUMANIQ_API}/time-entries/host-objects`, { headers: HEADERS, params: { text: "a" } })).json();
 		test.skip(probe.results.length === 0, "no provider app holds an object to link on this instance");
 
 		await page.goto(`${NC_URL}/index.php/apps/humaniq/mijn/uren`);

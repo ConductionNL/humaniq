@@ -55,20 +55,20 @@ class HostObjectSearchController extends Controller {
 	}//end __construct()
 
 	/**
-	 * `GET /api/time-entries/host-objects` — objects whose title matches `q`.
+	 * `GET /api/time-entries/host-objects` — objects whose title matches `text`.
 	 *
-	 * @param string|null $q The words typed by the employee.
+	 * @param string|null $text The words typed by the employee.
 	 *
 	 * @return JSONResponse `{results: [{type, ref, title, provider}]}`, 401 without a session.
 	 *
 	 * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
 	 */
 	#[NoAdminRequired]
-	public function search(?string $q = null): JSONResponse {
+	public function search(?string $text = null): JSONResponse {
 		if ($this->userSession->getUser() === null) {
 			return new JSONResponse(['error' => 'Log in om een item te zoeken.'], Http::STATUS_UNAUTHORIZED);
 		}
 
-		return new JSONResponse(['results' => $this->search->search(text: (string)$q)]);
+		return new JSONResponse(['results' => $this->search->search(text: (string)$text)]);
 	}//end search()
 }//end class

@@ -5526,14 +5526,14 @@
         "/time-entries/host-objects": {
             "get": {
                 "operationId": "host-object-search-search",
-                "summary": "`GET /api/time-entries/host-objects` — objects whose title matches `q`",
-                "description": "`GET /api/time-entries/host-objects` — objects whose title matches `q`. Searches the cases, tickets and projects of the provider apps with the caller's own access rules, so every result is an object the caller may open. Needs a signed-in Nextcloud user.",
+                "summary": "`GET /api/time-entries/host-objects` — objects whose title matches `text`",
+                "description": "`GET /api/time-entries/host-objects` — objects whose title matches `text`. Searches the cases, tickets and projects of the provider apps with the caller's own access rules, so every result is an object the caller may open. Needs a signed-in Nextcloud user.",
                 "tags": [
                     "host-object-search"
                 ],
                 "parameters": [
                     {
-                        "name": "q",
+                        "name": "text",
                         "in": "query",
                         "required": false,
                         "description": "The words typed by the employee.",
