@@ -16,16 +16,17 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\TransitionPaymentCalculator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../../fixtures/golden/transition-payment.input.php';
 
 /**
  * Golden test for {@see TransitionPaymentCalculator::calculate()}.
- *
- * @covers \OCA\Humaniq\Service\TransitionPaymentCalculator
- * @uses \OCA\Humaniq\Service\DateValues
  */
+#[CoversClass(\OCA\Humaniq\Service\TransitionPaymentCalculator::class)]
+#[UsesClass(\OCA\Humaniq\Service\DateValues::class)]
 class TransitionPaymentGoldenTest extends TestCase {
 
 	/**

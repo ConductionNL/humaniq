@@ -27,6 +27,8 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\InterviewCalendarTarget;
 use OCA\Humaniq\Service\InterviewOrphanReconciler;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -34,10 +36,9 @@ use RuntimeException;
 
 /**
  * The orphan sweep removes only gone hrmq-interview objects and reports each.
- *
- * @covers \OCA\Humaniq\Service\InterviewOrphanReconciler
- * @uses   \OCA\Humaniq\Service\CalendarTarget
  */
+#[CoversClass(\OCA\Humaniq\Service\InterviewOrphanReconciler::class)]
+#[UsesClass(\OCA\Humaniq\Service\CalendarTarget::class)]
 class InterviewOrphanReconcilerTest extends TestCase {
 
 	/**

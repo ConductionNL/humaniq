@@ -16,6 +16,8 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\PayrollGLPostService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
@@ -23,15 +25,14 @@ require_once __DIR__ . '/../../fixtures/golden/gl-cost-lines.input.php';
 
 /**
  * Golden test for PayrollGLPostService::costLines().
- *
- * @covers \OCA\Humaniq\Service\PayrollGLPostService
- * @uses   \OCA\Humaniq\Support\ConvertsRowsToArrays
- * @uses   \OCA\Humaniq\Service\PayrollJournalTotals
- * @uses   \OCA\Humaniq\Service\WagePeriod
- * @uses   \OCA\Humaniq\Support\ResolvesObjectService
- * @uses   \OCA\Humaniq\Support\NormalisesRows
- * @uses   \OCA\Humaniq\Support\ChecksShillinqAvailability
  */
+#[CoversClass(\OCA\Humaniq\Service\PayrollGLPostService::class)]
+#[UsesClass(\OCA\Humaniq\Support\ConvertsRowsToArrays::class)]
+#[UsesClass(\OCA\Humaniq\Service\PayrollJournalTotals::class)]
+#[UsesClass(\OCA\Humaniq\Service\WagePeriod::class)]
+#[UsesClass(\OCA\Humaniq\Support\ResolvesObjectService::class)]
+#[UsesClass(\OCA\Humaniq\Support\NormalisesRows::class)]
+#[UsesClass(\OCA\Humaniq\Support\ChecksShillinqAvailability::class)]
 class PayrollGLCostLinesGoldenTest extends TestCase {
 
 	/**

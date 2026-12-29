@@ -267,6 +267,73 @@ class AnalyticsControllerTest extends TestCase {
 	}//end testUnsupportedMetricReturns400()
 
 	/**
+	 * REQ-DSI-011: `metrics=` answers every listed trend in one response,
+	 * keyed by metric, each with its `latest` block; a repeated metric is
+	 * computed once.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/humaniq-dashboard-steering-indicators/spec.md#REQ-DSI-011
+	 */
+	public function testSeveralMetricsComeBackInOneResponse(): void {
+		$administrationService = $this->createMock(AdministrationService::class);
+		$administrationService->method('getActiveAdministrationId')->willReturn('ADM-001');
+		$administrationService->method('getActiveAdministrationRole')->willReturn('hr');
+
+		$analyticsService = $this->createMock(AnalyticsService::class);
+		$analyticsService->expects($this->exactly(2))->method('getTrends')->willReturnCallback(
+			static fn (string $metric, string $period, string $administrationId): array => [
+				'metric' => $metric,
+				'period' => $period.'@'.$administrationId,
+				'series' => [['date' => '2026-11', 'value' => 4.0], ['date' => '2026-12', 'value' => 5.0]],
+			]
+		);
+
+		$response = $this->buildController(
+			$analyticsService,
+			$this->createMock(ObligationsService::class),
+			$administrationService,
+			'hr-devries',
+			['metrics' => 'absence-rate, headcount,absence-rate,', 'metric' => 'payroll-cost']
+		)->trends();
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$data = $response->getData();
+		$this->assertSame(['absence-rate', 'headcount'], array_keys($data));
+		$this->assertSame('year@ADM-001', $data['headcount']['period']);
+		$this->assertSame(['date' => '2026-12', 'value' => 5.0, 'previous' => 4.0], $data['absence-rate']['latest']);
+	}//end testSeveralMetricsComeBackInOneResponse()
+
+	/**
+	 * REQ-DSI-011: one unsupported metric in the list refuses the whole
+	 * request with the static label, and no trend is returned.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/humaniq-dashboard-steering-indicators/spec.md#REQ-DSI-011
+	 */
+	public function testAnUnsupportedMetricInTheListRefusesTheRequest(): void {
+		$administrationService = $this->createMock(AdministrationService::class);
+		$administrationService->method('getActiveAdministrationId')->willReturn('ADM-001');
+		$administrationService->method('getActiveAdministrationRole')->willReturn('hr');
+
+		$analyticsService = $this->createMock(AnalyticsService::class);
+		$analyticsService->method('getTrends')->willReturnCallback(
+			static fn (string $metric): array => ($metric === 'not-real') ? throw new \InvalidArgumentException('Unsupported metric') : ['series' => []]
+		);
+
+		$response = $this->buildController(
+			$analyticsService,
+			$this->createMock(ObligationsService::class),
+			$administrationService,
+			'hr-devries',
+			['metrics' => 'absence-rate,not-real']
+		)->trends();
+
+		$this->assertSame([Http::STATUS_BAD_REQUEST, ['message' => 'Unsupported metric']], [$response->getStatus(), $response->getData()]);
+	}//end testAnUnsupportedMetricInTheListRefusesTheRequest()
+
+	/**
 	 * An invalid period and an unexpected failure keep their static labels.
 	 *
 	 * @return void

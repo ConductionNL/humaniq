@@ -28,6 +28,8 @@ Rows: `hir-exit-interview` (humaniq matrix).
 - **WHEN** an HR adviser opens `ExitInterviews`
 - **THEN** the reason count shows 4 for `leidinggevende`
 
+@e2e exclude the count is computed by the backend and the page only draws it as a chart from GET /api/offboarding/exit-reasons; covered by ExitInterviewServiceTest::testTheReasonsAreCountedOverTwelveMonths (six interviews, four naming the manager, count 4, an older one left out) and OffboardingControllerTest::testTheExitReasonsAreHrsOverAClampedWindow (HR only, window clamped)
+
 
 ### Requirement: An exit interview SHALL lose its person link after 90 days (REQ-OFC-002)
 

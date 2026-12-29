@@ -25,14 +25,15 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use OCA\Humaniq\Service\ExpenseSettings;
 use OCA\Humaniq\Tests\Unit\Support\AppConfigValues;
 use OCP\AppFramework\Services\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * What the expense settings read from app config.
- *
- * @covers \OCA\Humaniq\Service\ExpenseSettings
- * @uses   \OCA\Humaniq\Tests\Unit\Support\AppConfigValues
  */
+#[CoversClass(\OCA\Humaniq\Service\ExpenseSettings::class)]
+#[UsesClass(\OCA\Humaniq\Tests\Unit\Support\AppConfigValues::class)]
 class ExpenseSettingsTest extends TestCase {
 
 	/**

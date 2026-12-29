@@ -43,7 +43,7 @@ final class FlowItems {
 	 *
 	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-002
 	 */
-	public static function stampEach(array $items, array $fields): array {
+	public function stampEach(array $items, array $fields): array {
 		$out = [];
 		foreach (($items === [] ? [['json' => []]] : $items) as $item) {
 			$item = (array)$item;
@@ -68,7 +68,7 @@ final class FlowItems {
 	 *
 	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-002
 	 */
-	public static function idsAndCount(array $ids): array {
+	public function idsAndCount(array $ids): array {
 		return ['ids' => $ids, 'count' => count($ids)];
 	}//end idsAndCount()
 }//end class

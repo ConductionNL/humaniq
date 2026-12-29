@@ -124,7 +124,7 @@ final class PensionPremiumLookup {
 			$hours = $this->fullTimeHoursWeek;
 		}
 
-		$figures = PensionBase::of(
+		$figures = PensionBase::figuresOf(
 			earnings: ['wage' => (max(0, $slip['grossCents']) / 100 * $slip['participationFactor'] * $toMonth), 'hoursPerWeek' => (float)$hours, 'fullTimeHoursWeek' => $this->fullTimeHoursWeek],
 			scheme: $scheme
 		);

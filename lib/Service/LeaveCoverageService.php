@@ -120,8 +120,8 @@ class LeaveCoverageService {
 	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S02
 	 */
 	private function coverageCheck(array $request, array $orgUnit): ?LeaveCoverageCheck {
-		$start = DateValues::datePart(value: ($request['startDate'] ?? null));
-		$end = DateValues::datePart(value: ($request['endDate'] ?? null));
+		$start = (new DateValues())->datePart(value: ($request['startDate'] ?? null));
+		$end = (new DateValues())->datePart(value: ($request['endDate'] ?? null));
 		if ($start === null || $end === null || $start > $end) {
 			return null;
 		}

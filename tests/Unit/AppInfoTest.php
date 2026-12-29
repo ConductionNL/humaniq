@@ -156,6 +156,20 @@ class AppInfoTest extends TestCase {
 	}//end testTheDescriptionClaimsNoOtherAppsComplianceMarks()
 
 	/**
+	 * Beta-alignment "Version is consistent across surfaces": info.xml carries a single pre-1.0 version
+	 * that is labelled beta, the label the product page repeats.
+	 *
+	 * @spec openspec/specs/beta-alignment/spec.md
+	 *
+	 * @return void
+	 */
+	public function testTheInfoXmlVersionIsAPreOneBeta(): void {
+		$xml = (string)file_get_contents(__DIR__ . '/../../appinfo/info.xml');
+		$this->assertSame(1, preg_match_all('#<version>([^<]+)</version>#', $xml, $versions));
+		$this->assertMatchesRegularExpression('/^0\.\d+\.\d+-beta\.\d+$/', $versions[1][0]);
+	}//end testTheInfoXmlVersionIsAPreOneBeta()
+
+	/**
 	 * Beta-alignment "Named legal frameworks are implemented": each framework info.xml names that the
 	 * rule corpus can show (GDPR, wage-tax law) is referenced by a rule in
 	 * lib/Standards/rules/ or a CheckProvider in lib/Standards/Checks/.

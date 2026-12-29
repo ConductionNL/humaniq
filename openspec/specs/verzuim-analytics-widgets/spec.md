@@ -43,11 +43,13 @@ The existing `Dashboard` page in `src/manifest.json` SHALL gain one new row of f
 All four keep the proven `content.source` contract (`register: "hrmq"`, `metric`, token-resolved `filter`, `format: { "style": "number", "decimals": 0 }`); no chart, delta, or endpoint-bound widget is used.
 
 #### Scenario: Long-term widget counts only open cases past the 42-weken horizon
+@e2e exclude the four Dashboard stat widgets are removed by hrmq-dashboard-steering-indicators, so no rendered count exists to drive; the seed side is covered by tests/Unit/Settings/AbsenceSeedMilestonesTest.php::testOnlyTheLongTermCaseIsPastTheHorizon (phpunit: the degroot case first reported sick before the 294-day cutoff, the devries case after it)
 - **GIVEN** the seeded data including `sickcase-degroot-wvp42` (firstSickDay 2025-06-02, gemeld) and `sickcase-devries-week7` (firstSickDay 2026-05-25, gemeld)
 - **WHEN** the Dashboard renders
 - **THEN** `dash-verzuim-langdurig` shows 1 (only the degroot case satisfies `firstSickDay <= @today-294d`) while `dash-verzuim-open` counts every gemeld case
 
 #### Scenario: Monthly sum aggregates approved hours only
+@e2e exclude the this-month hours widget is removed by hrmq-dashboard-steering-indicators, so no rendered sum exists to drive; the seed side is covered by tests/Unit/Settings/AbsenceSeedMilestonesTest.php::testTheJulyLeaveRequestIsApprovedWithHours (phpunit: leave-jansen-juli is approved with 16 hours, leave-jansen-zomer is submitted with 80)
 - **GIVEN** the seeded `leave-jansen-juli` (approved, 16 hours, startDate 2026-07-16) and `leave-jansen-zomer` (submitted, 80 hours, startDate 2026-08-03)
 - **WHEN** the Dashboard renders during July 2026
 - **THEN** `dash-leave-hours-month` shows 16 (the submitted request and out-of-window dates are excluded by the filter)
@@ -77,6 +79,7 @@ All four keep the proven `content.source` contract (`register: "hrmq"`, `metric`
 Time-rot is accepted and documented: the month-window sum is demonstrably non-empty during July 2026 and legitimately zero later — the inherent property of every dated seed in this file.
 
 #### Scenario: No new audit violations from the seeds
+@e2e exclude covered by tests/Unit/Settings/AbsenceSeedMilestonesTest.php::testTheLongTermCaseDerivesAndMeetsEveryMilestone (phpunit: the degroot due dates are the first sick day plus 6, 8, 42 and 52 weeks and each milestone is done before it is due) and ::testTheJulyLeaveRequestIsApprovedWithHours (phpunit: no managerUserId on the leave request). It does not run `occ humaniq:rules:audit` itself.
 - **GIVEN** the extended seed data
 - **WHEN** `occ humaniq:rules:audit` runs
 - **THEN** the degroot case and the July leave request contribute zero violations, and no pre-existing check regresses

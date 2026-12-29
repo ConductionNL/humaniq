@@ -22,20 +22,21 @@ use OCA\Humaniq\Service\WorkingPatternAnswer;
 use OCA\OpenRegister\Service\Flow\Timer\RegisterWorkingPatternProvidersEvent;
 use OCA\OpenRegister\Service\Flow\Timer\WorkingPatternProviders;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * The provider answers OpenRegister's term engine from humaniq's records.
- *
- * @covers \OCA\Humaniq\Service\HumaniqWorkingPatternProvider
- * @covers \OCA\Humaniq\Service\WorkingPatternAnswer
- * @covers \OCA\Humaniq\Listener\RegisterWorkingPatternProviderListener
- * @uses \OCA\Humaniq\Service\EmployeeWorkingTime
- * @uses \OCA\Humaniq\Service\WorkingDay
- * @uses \OCA\Humaniq\Service\WorkingHoursService
- * @uses \OCA\Humaniq\Service\WorkingTimeSources
  */
+#[CoversClass(\OCA\Humaniq\Service\HumaniqWorkingPatternProvider::class)]
+#[CoversClass(\OCA\Humaniq\Service\WorkingPatternAnswer::class)]
+#[CoversClass(\OCA\Humaniq\Listener\RegisterWorkingPatternProviderListener::class)]
+#[UsesClass(\OCA\Humaniq\Service\EmployeeWorkingTime::class)]
+#[UsesClass(\OCA\Humaniq\Service\WorkingDay::class)]
+#[UsesClass(\OCA\Humaniq\Service\WorkingHoursService::class)]
+#[UsesClass(\OCA\Humaniq\Service\WorkingTimeSources::class)]
 class WorkingPatternProviderTest extends TestCase {
 
 	/**

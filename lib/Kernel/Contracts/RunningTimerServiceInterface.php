@@ -82,17 +82,18 @@ interface RunningTimerServiceInterface {
 	public function running(string $uid): ?array;
 
 	/**
-	 * Start a timer against a host object.
+	 * Start a timer, against a host object or as a general timer.
 	 *
 	 * Writes only what an integration knows: the moment, the marker, and the
-	 * host object's reference. Everything else on the entry, including the
+	 * host object's reference. Both halves of the reference empty starts a
+	 * general timer; one half alone is refused as invalid. Everything else on the entry, including the
 	 * employee, the user and the parent timesheet, is stamped by
 	 * {@see \OCA\Humaniq\Listener\TimeEntryStampListener} exactly as it is for a
 	 * booking typed by hand.
 	 *
 	 * @param string $uid               The calling user's Nextcloud id.
-	 * @param string $domainObjectType  The `<app>:<schema>` literal of the host object.
-	 * @param string $domainObjectRef   The host object's uuid.
+	 * @param string $domainObjectType  The `<app>:<schema>` literal of the host object, or '' for a general timer.
+	 * @param string $domainObjectRef   The host object's uuid, or '' for a general timer.
 	 *
 	 * @return array{status: string, entry?: array<string, mixed>, error?: string}
 	 *

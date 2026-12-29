@@ -29,15 +29,16 @@ use OCA\Humaniq\Service\FilinqSigningGateway;
 use OCA\Humaniq\Service\OfferSigningRecoveryService;
 use OCA\Humaniq\Tests\Unit\Support\FakeContainer;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Probe and cancel.
- *
- * @covers \OCA\Humaniq\Service\FilinqSigningGateway
- * @uses   \OCA\Humaniq\Support\FleetAppId
  */
+#[CoversClass(\OCA\Humaniq\Service\FilinqSigningGateway::class)]
+#[UsesClass(\OCA\Humaniq\Support\FleetAppId::class)]
 class FilinqSigningGatewayTest extends TestCase {
 
 	/**

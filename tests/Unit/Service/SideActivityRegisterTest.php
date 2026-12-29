@@ -25,13 +25,13 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCA\Humaniq\Service\HumaniqRoles;
 use OCA\Humaniq\Service\SideActivityRegister;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Placing side-activity reports and deriving the attestation.
- *
- * @covers \OCA\Humaniq\Service\SideActivityRegister
  */
+#[CoversClass(\OCA\Humaniq\Service\SideActivityRegister::class)]
 final class SideActivityRegisterTest extends TestCase {
 
 	/**

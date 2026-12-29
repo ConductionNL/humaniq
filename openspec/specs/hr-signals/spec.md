@@ -122,6 +122,7 @@ The 60-day window SHALL stay in sync with `nl-signaal-contract-verloopt`'s
 still touches both. `npm run check:manifest` SHALL stay green.
 
 #### Scenario: Widget lists the expiring seed contract
+@e2e exclude covered by tests/Unit/Service/ObligationsServiceTest.php::testTheSeededExpiringContractIsAnObligationOpeningItsDetailPage (phpunit): the Obligations rows come from one endpoint, asserted on the seeded contract, no browser needed
 
 - GIVEN the seeded data on a day inside the seed window
 - WHEN the Dashboard renders

@@ -167,8 +167,10 @@ MUST carry the page's name and the intro text MUST NOT repeat it as a heading.
 - **GIVEN** a client contact signed in on the site
 - **WHEN** the site builds the menu
 - **THEN** "Te beoordelen urenstaten" MUST sit under "Werk en uren"
+- @e2e exclude the menu is built and rendered by portaliq, not by any humaniq UI; covered by tests/Unit/Portal/PortalContributionProviderTest.php::testEveryPageHasAGroupAndEveryLabelIsDutch (phpunit: the client page is "Te beoordelen urenstaten" and every page's group is the contribution label "Werk en uren"; fails when the client manifest names another group)
 
 #### Scenario: A manager's team hours
 - **GIVEN** a manager signed in on the site
 - **WHEN** they open "Urenstaten van uw team"
 - **THEN** the page MUST show that name once
+- @e2e exclude the page is rendered by portaliq, not by any humaniq UI; covered by tests/Unit/Portal/PortalContributionProviderTest.php::testEveryPageHasAGroupAndEveryLabelIsDutch (phpunit: each page's collection carries the page's own name and no intro text repeats it as a heading)

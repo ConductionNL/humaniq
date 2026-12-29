@@ -106,7 +106,7 @@ class TaxTablesAccessorsTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheWageTaxLimitsAndPeriods(): void {
-		self::assertSame($this->c('loonheffing', 'Lv', 'value'), $this->tables->lv());
+		self::assertSame($this->c('loonheffing', 'Lv', 'value'), $this->tables->roundingStepCents());
 		self::assertSame($this->c('loonheffing', 'Lmax', 'value'), $this->tables->lmax());
 		self::assertSame(12, $this->tables->tijdvakFactor());
 		self::assertSame(52, $this->tables->tijdvakFactor('week'));

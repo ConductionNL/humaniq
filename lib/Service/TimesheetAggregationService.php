@@ -42,6 +42,7 @@ use OCA\Humaniq\Support\ConvertsRowsToArrays;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use Override;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 
@@ -95,6 +96,7 @@ class TimesheetAggregationService implements TimesheetAggregationServiceInterfac
 	 *
 	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/time-entry-capture/spec.md#Requirement:-A-time-entry's-parent-timesheet-aggregates-its-entries-(REQ-TEC-004)
 	 */
+	#[Override]
 	public function recomputeForTimesheet(string $timesheetId): ?array {
 		$timesheetId = trim($timesheetId);
 		if ($timesheetId === '') {

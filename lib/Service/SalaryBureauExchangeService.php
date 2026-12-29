@@ -31,6 +31,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\SalaryBureauExchangeServiceInterface;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -85,6 +86,7 @@ class SalaryBureauExchangeService implements SalaryBureauExchangeServiceInterfac
 	 *
 	 * @spec openspec/specs/payroll-external-bureau-handoff/spec.md#REQ-PXB-002
 	 */
+	#[Override]
 	public function compile(string $administrationId, string $period, string $userId): array {
 		if ($this->isOutsourced($administrationId) === false) {
 			return ['status' => 'refused-engine', 'handoffId' => '', 'mutationCount' => 0, 'message' => 'Deze administratie wordt door humaniq verloond; er is geen overdracht.'];
@@ -214,6 +216,7 @@ class SalaryBureauExchangeService implements SalaryBureauExchangeServiceInterfac
 	 *
 	 * @spec openspec/specs/payroll-external-bureau-handoff/spec.md#REQ-PXB-004
 	 */
+	#[Override]
 	public function checkIntake(string $handoffId): array {
 		$handoff = $this->gateway->findObjectData($handoffId, 'PayrollHandoff');
 		if ($handoff === null) {

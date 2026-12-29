@@ -35,6 +35,7 @@ use OCA\Humaniq\Kernel\Contracts\RegisterImporterInterface;
 use OCA\Humaniq\Service\SettingsService;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -60,6 +61,7 @@ class InitializeRegister implements IRepairStep {
 	 *
 	 * @return string
 	 */
+	#[Override]
 	public function getName(): string {
 		return 'Initialize humaniq register and schemas in OpenRegister';
 	}//end getName()
@@ -73,6 +75,7 @@ class InitializeRegister implements IRepairStep {
 	 *
 	 * @return void
 	 */
+	#[Override]
 	public function run(IOutput $output): void {
 		$output->info('Initializing humaniq register...');
 

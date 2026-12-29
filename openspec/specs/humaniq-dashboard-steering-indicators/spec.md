@@ -40,6 +40,7 @@ every `Timesheet` index page already uses. No new backend endpoint SHALL be intr
 indicator.
 
 #### Scenario: The chart renders two series from one GraphQL document
+@e2e exclude stale: the widget no longer reads a GraphQL document. It is bound by `endpointSource` to `AnalyticsController::trends()` (metric billable-ratio) and draws one ratio series, because the dataSource form resolved the `Timesheet` type across registers and could not carry the tenant filter (the widget's `_note` in the manifest says so). The ratio itself, billable hours over all hours and `null` for a period without hours, is covered by tests/Unit/Service/AnalyticsServiceTest.php (testBillableRatioBucketWithNoHoursIsNullNotZero and its neighbours, phpunit); the scenario needs a spec update, not a test
 - **GIVEN** Timesheet records across three periods, some billable and some not
 - **WHEN** the Billable-ratio widget resolves its `dataSource`
 - **THEN** it issues one GraphQL query with two aliased `timesheet(...)` fields and renders two series, billable-hours and total-hours, bucketed by the same period keys
@@ -59,6 +60,7 @@ time-bucket group-by queries against `Employee`, one on `startDate` and one on `
 introduced for this indicator.
 
 #### Scenario: Starters and leavers render as two series bucketed by month
+@e2e exclude stale in part: the widget is bound by `endpointSource` to `AnalyticsController::trends()` (metric headcount) and draws three series, headcount, starters and leavers, not two aliased queries. What it computes is covered by tests/Unit/Service/AnalyticsServiceTest.php::testHeadcountSeparatesActiveFromStartersAndLeavers (phpunit): headcount at the period's end, starters and leavers within it; the scenario needs a spec update, not a test
 - **GIVEN** Employee records with `startDate` and `endDate` values spread across several months
 - **WHEN** the Headcount & turnover widget resolves its `dataSource`
 - **THEN** it renders one series counting employees per `startDate` month and a second counting employees per `endDate` month, aligned on the same month keys
@@ -267,3 +269,25 @@ Rows: `rep-billable-ratio` (humaniq matrix).
 - **GIVEN** a manager who does not lead Team Belastingen
 - **WHEN** they request the billable share for Team Belastingen
 - **THEN** the request is refused and no figure is returned
+
+### Requirement: The Dashboard SHALL read its trends in one request (REQ-DSI-011)
+
+The trends endpoint SHALL answer `metrics=a,b,…` with every listed trend in one response, keyed by
+metric, each with the same `series` and `latest` blocks `metric=` answers, under the same guard
+(REQ-DSI-005). The Dashboard's KPI tiles and trend charts SHALL read their trends from that one
+request, so the page pays for one Nextcloud request instead of one per metric. `metric=` keeps
+answering a single trend.
+
+#### Scenario: Several trends come back in one response
+
+@e2e exclude server-side response shape; proven by tests/Unit/Controller/AnalyticsControllerTest.php (testSeveralMetricsComeBackInOneResponse) (phpunit), and the Dashboard's widgets are exercised by the performance spec
+- **GIVEN** an hr-role caller in administration ADM-001
+- **WHEN** they request `GET /apps/humaniq/api/analytics/trends?metrics=absence-rate,headcount`
+- **THEN** the response holds `absence-rate` and `headcount`, each with its series and its latest value
+
+#### Scenario: An unsupported metric in the list refuses the whole request
+
+@e2e exclude server-side refusal; proven by tests/Unit/Controller/AnalyticsControllerTest.php (testAnUnsupportedMetricInTheListRefusesTheRequest) (phpunit)
+- **GIVEN** an hr-role caller
+- **WHEN** they request `metrics=absence-rate,not-real`
+- **THEN** the request answers 400 with the label "Unsupported metric" and no trend

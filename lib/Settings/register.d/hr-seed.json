@@ -1071,8 +1071,8 @@
                 "probleemanalyseDone": "2026-01-29",
                 "planVanAanpakDue": "2026-02-16",
                 "planVanAanpakDone": "2026-02-12",
-                "uwv42WeekMeldingDue": "2026-10-05",
-                "eerstejaarsevaluatieDue": "2026-12-14",
+                "uwv42WeekMeldingDue": "2026-10-12",
+                "eerstejaarsevaluatieDue": "2026-12-21",
                 "absenceProgression": [
                     {"effectiveFrom": "2025-12-22", "absencePercentage": 100},
                     {"effectiveFrom": "2026-06-01", "absencePercentage": 50}
