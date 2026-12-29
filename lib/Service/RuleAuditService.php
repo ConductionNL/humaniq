@@ -32,18 +32,15 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Service;
 
-use OCA\Humaniq\AppInfo\Application;
 use OCA\Humaniq\Kernel\Contracts\RuleAuditServiceInterface;
 use OCA\Humaniq\Payroll\OpeningBalanceIndex;
 use OCA\Humaniq\Standards\CaoRegistry;
 use OCA\Humaniq\Standards\RuleCatalogue;
 use OCA\Humaniq\Standards\RuleEngine;
-use OCA\Humaniq\Support\RegisterSlugLookup;
 use OCP\IAppConfig;
 use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
 use OCA\Humaniq\Support\KeepsReadableRows;
 use OCA\Humaniq\Support\ResolvesObjectServiceByClass;
 
@@ -170,7 +167,7 @@ class RuleAuditService implements RuleAuditServiceInterface {
 		$rows = [];
 		foreach (RuleEngine::supportedTypes() as $type) {
 			$tally->startType($type);
-			$rows = array_merge($rows, $this->typeFindings(type: $type, context: $context, tally: $tally));
+			$rows = array_merge($rows, $this->typeFindings(type: $type, audit: ['context' => $context, 'tally' => $tally]));
 		}
 
 		return ['report' => $tally->report(), 'violations' => $rows];
@@ -179,19 +176,19 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	/**
 	 * Evaluate every object of one type, recording each outcome on the tally.
 	 *
-	 * @param string               $type    The schema name.
-	 * @param array<string, mixed> $context Evaluation context.
-	 * @param RuleAuditTally       $tally   The tally the audit report is built from.
+	 * @param string                                                  $type  The schema name.
+	 * @param array{context: array<string, mixed>, tally: RuleAuditTally} $audit The evaluation context and the tally the audit report is built from.
 	 *
 	 * @return list<array{schema: string, objectId: string, ruleId: string, severity: string, source: string, statement: string}>
 	 */
-	private function typeFindings(string $type, array $context, RuleAuditTally $tally): array {
+	private function typeFindings(string $type, array $audit): array {
+		['context' => $context, 'tally' => $tally] = $audit;
 		$rows = [];
 		foreach ($this->loadAll($type) as $object) {
 			$violations = RuleEngine::evaluate($type, $object, $context);
 			$tally->record($type, $violations);
 			foreach ($violations as $violation) {
-				$rows[] = self::findingRow(type: $type, objectId: self::objectId($object), violation: $violation);
+				$rows[] = self::findingRow(subject: ['type' => $type, 'objectId' => self::objectId($object)], violation: $violation);
 			}
 		}
 
@@ -201,16 +198,15 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	/**
 	 * One violation as a row of the findings list.
 	 *
-	 * @param string $type      The schema name.
-	 * @param string $objectId  The object's id.
-	 * @param object $violation The violation (ruleId, severity, source, statement).
+	 * @param array{type: string, objectId: string} $subject   The schema name and the object's id.
+	 * @param object                                $violation The violation (ruleId, severity, source, statement).
 	 *
 	 * @return array{schema: string, objectId: string, ruleId: string, severity: string, source: string, statement: string}
 	 */
-	private static function findingRow(string $type, string $objectId, object $violation): array {
+	private static function findingRow(array $subject, object $violation): array {
 		return [
-			'schema' => $type,
-			'objectId' => $objectId,
+			'schema' => $subject['type'],
+			'objectId' => $subject['objectId'],
 			'ruleId' => $violation->ruleId,
 			'severity' => $violation->severity,
 			'source' => $violation->source,
@@ -597,7 +593,7 @@ class RuleAuditService implements RuleAuditServiceInterface {
 		foreach ($objectsByType as $type => $objects) {
 			foreach ($objects as $object) {
 				foreach (RuleEngine::evaluate($type, $object, $context) as $violation) {
-					$rows[] = self::violationRow(type: $type, objectId: self::objectId($object), violation: $violation);
+					$rows[] = self::violationRow(subject: ['type' => $type, 'objectId' => self::objectId($object)], violation: $violation);
 				}
 			}
 		}
@@ -609,16 +605,15 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	/**
 	 * One violation as a report row.
 	 *
-	 * @param string $type      The object type.
-	 * @param string $objectId  The object's id.
-	 * @param object $violation The violation (ruleId, severity, statement).
+	 * @param array{type: string, objectId: string} $subject   The object type and the object's id.
+	 * @param object                                $violation The violation (ruleId, severity, statement).
 	 *
 	 * @return array<string, string>
 	 */
-	private static function violationRow(string $type, string $objectId, object $violation): array {
+	private static function violationRow(array $subject, object $violation): array {
 		return [
-			'objectType' => $type,
-			'objectId' => $objectId,
+			'objectType' => $subject['type'],
+			'objectId' => $subject['objectId'],
 			'ruleId' => $violation->ruleId,
 			'severity' => $violation->severity,
 			'statement' => $violation->statement,
@@ -754,19 +749,22 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 * @return array<string, array{id: string, grossMonthlySalary: mixed}>
 	 */
 	private function employeesById(): array {
-		return $this->projectById(schema: 'Employee', fields: ['grossMonthlySalary' => null], withId: true);
+		return $this->projectById(schema: 'Employee', shape: ['fields' => ['grossMonthlySalary' => null], 'withId' => true]);
 	}//end employeesById()
 
 	/**
 	 * The rows of a schema by id, each reduced to the named fields.
 	 *
-	 * @param string               $schema The schema name.
-	 * @param array<string, mixed> $fields The fields to keep, each with its default when the row lacks it.
-	 * @param bool                 $withId Whether each entry carries its own `id` first.
+	 * @param string                                             $schema The schema name.
+	 * @param array{fields: array<string, mixed>, withId?: bool} $shape  The fields to keep, each with its default when the row lacks it,
+	 *                                                                   and whether each entry carries its own `id` first.
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
-	private function projectById(string $schema, array $fields, bool $withId=false): array {
+	private function projectById(string $schema, array $shape): array {
+		$fields = $shape['fields'];
+		$withId = ($shape['withId'] ?? false);
+
 		return array_map(
 			static function (array $row) use ($fields, $withId): array {
 				$entry = ($withId === true ? ['id' => self::objectId($row)] : []);
@@ -815,7 +813,7 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 */
 	private function buildCompContext(): array {
 		return [
-			'salaryBandsById' => $this->projectById(schema: 'SalaryBand', fields: ['minSalary' => null, 'maxSalary' => null]),
+			'salaryBandsById' => $this->projectById(schema: 'SalaryBand', shape: ['fields' => ['minSalary' => null, 'maxSalary' => null]]),
 		];
 
 	}//end buildCompContext()
@@ -832,7 +830,7 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 */
 	private function buildHr21Context(): array {
 		return [
-			'normfunctiesById' => $this->projectById(schema: 'Normfunctie', fields: ['caoSchaal' => null, 'caoSchaalVerified' => false, 'status' => null]),
+			'normfunctiesById' => $this->projectById(schema: 'Normfunctie', shape: ['fields' => ['caoSchaal' => null, 'caoSchaalVerified' => false, 'status' => null]]),
 		];
 
 	}//end buildHr21Context()
@@ -1097,8 +1095,8 @@ class RuleAuditService implements RuleAuditServiceInterface {
 			'payslipsById' => self::rowsById($this->loadAll('Payslip')),
 			'employeesById' => self::retroEmployeesById($this->loadAll('Employee')),
 			'contractsByEmployeeId' => self::retroContractsByEmployeeId($this->loadAll('EmploymentContract')),
-			'aofTariff' => $this->configuredAofTariff(),
-			'whkPercentageOverride' => $this->configuredWhkPercentage(),
+			'aofTariff' => $this->configuration()->aofTariff(),
+			'whkPercentageOverride' => $this->configuration()->whkPercentage(),
 		];
 
 	}//end buildRetroContext()
@@ -1174,28 +1172,6 @@ class RuleAuditService implements RuleAuditServiceInterface {
 		return $contractsByEmployeeId;
 
 	}//end retroContractsByEmployeeId()
-
-	/**
-	 * The configured Aof tariff: `hoog` when set so, else `laag`.
-	 *
-	 * @return string
-	 */
-	private function configuredAofTariff(): string {
-		$aofValue = strtolower(trim($this->appConfig->getValueString(Application::APP_ID, 'payroll_aof_tariff', 'laag')));
-		return ($aofValue === 'hoog' ? 'hoog' : 'laag');
-
-	}//end configuredAofTariff()
-
-	/**
-	 * The configured whk percentage override, or null when it is unset, not a number or negative.
-	 *
-	 * @return float|null
-	 */
-	private function configuredWhkPercentage(): ?float {
-		$whkRaw = trim($this->appConfig->getValueString(Application::APP_ID, 'payroll_whk_percentage', ''));
-		return ($whkRaw !== '' && is_numeric($whkRaw) === true && ((float)$whkRaw) >= 0.0) ? (float)$whkRaw : null;
-
-	}//end configuredWhkPercentage()
 
 	/**
 	 * Build the per-employee date-indexed clock index consumed by
@@ -1456,7 +1432,7 @@ class RuleAuditService implements RuleAuditServiceInterface {
 		// is not a schema this instance happens to lack; it is the whole audit
 		// being unreadable, and an empty list here would be summed into a
 		// report saying every rule passes.
-		$register = $this->requiredRegister();
+		$register = $this->configuration()->requiredRegister();
 
 		try {
 			// Read past the per-field strip (compliance-roles-and-field-access
@@ -1477,48 +1453,11 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	}//end loadAll()
 
 	/**
-	 * The register slug, or a refusal that stops the whole audit.
+	 * The configuration the audit reads: its register and the premium settings.
 	 *
-	 * @return string
-	 *
-	 * @throws RuntimeException When this instance has no humaniq register.
+	 * @return RuleAuditConfiguration
 	 */
-	private function requiredRegister(): string {
-		$register = $this->registerSlug();
-		if ($register === null) {
-			$message = 'Het humaniq-register is niet gevonden op deze instance, dus er kan niets worden '
-				. 'geauditeerd. Voer de humaniq-reparatiestap uit of stel het register in bij de '
-				. 'humaniq-instellingen.';
-			$this->logger->error('RuleAuditService: ' . $message);
-			throw new RuntimeException($message);
-		}
-
-		return $register;
-	}//end requiredRegister()
-
-	/**
-	 * The slug this instance's humaniq register answers to, or null when absent.
-	 *
-	 * This used to end `return $register === '' ? 'hrmq' : $register;` under a
-	 * note saying the `hrmq` fallback was frozen across the rename — while the
-	 * `getValueString()` default beside it already said `humaniq`. So the frozen
-	 * branch was reachable only for a config value stored as the empty string,
-	 * and every ordinary instance took the canonical default instead. On an
-	 * instance that has not yet run `MigrateRegisterSlug` the register is still
-	 * `hrmq`, and OpenRegister does not raise for a register that is not there:
-	 * the read matches nothing and returns zero rows. See
-	 * ConductionNL/openregister#3579.
-	 *
-	 * The caller here is `loadAll()`, which feeds an audit REPORT. Zeros in a
-	 * compliance report are the worst possible way to say "the register was not
-	 * reachable", so `loadAll()` raises instead of degrading: an audit that
-	 * could not read anything must not be published as an audit that found
-	 * nothing.
-	 *
-	 * @return string|null The slug, or null when this instance carries no
-	 *                     humaniq register under any of its known slugs.
-	 */
-	private function registerSlug(): ?string {
-		return (new RegisterSlugLookup($this->container, $this->appConfig))->slugOrNull();
-	}//end registerSlug()
+	private function configuration(): RuleAuditConfiguration {
+		return new RuleAuditConfiguration($this->container, $this->appConfig, $this->logger);
+	}//end configuration()
 }//end class

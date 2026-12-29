@@ -187,7 +187,7 @@ final class BenefitEntitlementPay {
 			$values = $tables->specialRegime(regime: $regime, wageKind: $wageKind);
 		} catch (RuntimeException $e) {
 			$what = ($wageKind === null ? $regime : $regime . ' (' . $wageKind . ')');
-			return ['regime' => null, 'reason' => 'regime-unverified (de tabellen ' . $tables->id() . ' kennen het regime ' . $what . ' niet)'];
+			return ['regime' => null, 'reason' => 'regime-unverified (de tabellen ' . $tables->documentId() . ' kennen het regime ' . $what . ' niet)'];
 		}
 
 		if ($values['unverified'] !== []) {

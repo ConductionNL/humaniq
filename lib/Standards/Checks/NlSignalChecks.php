@@ -150,7 +150,7 @@ final class NlSignalChecks implements CheckProvider, ProvidesTables {
 			'EmploymentContract' => self::contractTables(),
 			'BhvCertificering' => [
 				'nl-bhv-certificaat-verloopt' => [
-					'derive' => static fn (array $o): ?array => self::windowInputs((string)($o['certificaatGeldigTot'] ?? ''), self::BHV_WINDOW_DAYS),
+					'derive' => static fn (array $object): ?array => self::windowInputs((string)($object['certificaatGeldigTot'] ?? ''), self::BHV_WINDOW_DAYS),
 					'table' => $windowTable,
 				],
 			],
@@ -180,21 +180,21 @@ final class NlSignalChecks implements CheckProvider, ProvidesTables {
 
 		return [
 			'nl-signaal-contract-verloopt' => [
-				'derive' => static fn (array $o, array $context): ?array => self::expiryInputs($o, $context),
+				'derive' => static fn (array $object, array $context): ?array => self::expiryInputs($object, $context),
 				'table' => self::satisfiedTable(
 					[['name' => 'temporary', 'type' => 'boolean'], ['name' => 'withinWindow', 'type' => 'boolean'], ['name' => 'hasSuccessor', 'type' => 'boolean']],
 					[['id' => 'ends-soon-without-successor', 'inputEntries' => ['true', 'true', 'false'], 'outputEntries' => [false]]]
 				),
 			],
 			'nl-aanzegtermijn-bewaking' => [
-				'derive' => static fn (array $o): ?array => self::noticeInputs($o),
+				'derive' => static fn (array $object): ?array => self::noticeInputs($object),
 				'table' => self::satisfiedTable(
 					[['name' => 'temporary', 'type' => 'boolean'], ['name' => 'ended', 'type' => 'boolean'], ['name' => 'pastDeadline', 'type' => 'boolean'], ['name' => 'notifiedInTime', 'type' => 'boolean']],
 					[['id' => 'notice-deadline-missed', 'inputEntries' => ['true', 'false', 'true', 'false'], 'outputEntries' => [false]]]
 				),
 			],
 			'nl-signaal-proeftijd-eindigt' => [
-				'derive' => static fn (array $o): ?array => self::windowInputs((string)($o['proeftijdEndDate'] ?? ''), self::PROBATION_WINDOW_DAYS),
+				'derive' => static fn (array $object): ?array => self::windowInputs((string)($object['proeftijdEndDate'] ?? ''), self::PROBATION_WINDOW_DAYS),
 				'table' => $windowTable,
 			],
 		];
@@ -223,20 +223,20 @@ final class NlSignalChecks implements CheckProvider, ProvidesTables {
 	 * ends inside the window, and whether a successor is on file. Null when
 	 * the end date does not read.
 	 *
-	 * @param array<string, mixed> $o       The EmploymentContract.
+	 * @param array<string, mixed> $object       The EmploymentContract.
 	 * @param array<string, mixed> $context Evaluation context; reads `signals.contractsByEmployeeId`.
 	 *
 	 * @return array{temporary: bool, withinWindow: bool, hasSuccessor: bool}|null
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function expiryInputs(array $o, array $context): ?array {
-		$window = self::windowInputs((string)($o['endDate'] ?? ''), self::WINDOW_DAYS);
+	private static function expiryInputs(array $object, array $context): ?array {
+		$window = self::windowInputs((string)($object['endDate'] ?? ''), self::WINDOW_DAYS);
 		if ($window === null) {
 			return null;
 		}
 
-		return ['temporary' => ((string)($o['type'] ?? '') === 'temporary'), 'withinWindow' => $window['withinWindow'], 'hasSuccessor' => self::hasSuccessor($o, $context)];
+		return ['temporary' => ((string)($object['type'] ?? '') === 'temporary'), 'withinWindow' => $window['withinWindow'], 'hasSuccessor' => self::hasSuccessor($object, $context)];
 
 	}//end expiryInputs()
 
@@ -246,14 +246,14 @@ final class NlSignalChecks implements CheckProvider, ProvidesTables {
 	 * and whether the aanzegging was given by that deadline. Null when the
 	 * term is unreadable or too short to monitor.
 	 *
-	 * @param array<string, mixed> $o The EmploymentContract.
+	 * @param array<string, mixed> $object The EmploymentContract.
 	 *
 	 * @return array{temporary: bool, ended: bool, pastDeadline: bool, notifiedInTime: bool}|null
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function noticeInputs(array $o): ?array {
-		$endDate = self::monitoredTermEnd($o);
+	private static function noticeInputs(array $object): ?array {
+		$endDate = self::monitoredTermEnd($object);
 		if ($endDate === null) {
 			return null;
 		}
@@ -261,7 +261,7 @@ final class NlSignalChecks implements CheckProvider, ProvidesTables {
 		$today = (new DateTimeImmutable('today'))->getTimestamp();
 		$deadline = strtotime('-' . self::NOTICE_MONTHS . ' months', $endDate);
 
-		return ['temporary' => ((string)($o['type'] ?? '') === 'temporary'), 'ended' => ($endDate < $today), 'pastDeadline' => ($today > $deadline), 'notifiedInTime' => self::aanzegdBy($o, $deadline)];
+		return ['temporary' => ((string)($object['type'] ?? '') === 'temporary'), 'ended' => ($endDate < $today), 'pastDeadline' => ($today > $deadline), 'notifiedInTime' => self::aanzegdBy($object, $deadline)];
 
 	}//end noticeInputs()
 
@@ -282,14 +282,14 @@ final class NlSignalChecks implements CheckProvider, ProvidesTables {
 	 * further out than the window, and one whose probation already ended all
 	 * pass.
 	 *
-	 * @param array<string, mixed> $o The EmploymentContract.
+	 * @param array<string, mixed> $object The EmploymentContract.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/specs/hr-signals/spec.md#REQ-SIG-007
 	 */
-	private static function proeftijdEindigtSatisfied(array $o): bool {
-		return (new DateWindow())->contains((string)($o['proeftijdEndDate'] ?? ''), self::PROBATION_WINDOW_DAYS) !== true;
+	private static function proeftijdEindigtSatisfied(array $object): bool {
+		return (new DateWindow())->contains((string)($object['proeftijdEndDate'] ?? ''), self::PROBATION_WINDOW_DAYS) !== true;
 	}//end proeftijdEindigtSatisfied()
 
 	/**
@@ -300,17 +300,17 @@ final class NlSignalChecks implements CheckProvider, ProvidesTables {
 	 * contracts, contracts further out than the window, and already-expired
 	 * contracts all pass vacuously (design.md D2).
 	 *
-	 * @param array<string, mixed> $o The EmploymentContract.
+	 * @param array<string, mixed> $object The EmploymentContract.
 	 * @param array<string, mixed> $context Evaluation context; reads `signals.contractsByEmployeeId`.
 	 *
 	 * @return bool
 	 */
-	private static function contractVerloeptSatisfied(array $o, array $context): bool {
-		if ((string)($o['type'] ?? '') !== 'temporary') {
+	private static function contractVerloeptSatisfied(array $object, array $context): bool {
+		if ((string)($object['type'] ?? '') !== 'temporary') {
 			return true;
 		}
 
-		$endDate = strtotime((string)($o['endDate'] ?? ''));
+		$endDate = strtotime((string)($object['endDate'] ?? ''));
 		if ($endDate === false) {
 			return true;
 		}
@@ -322,7 +322,7 @@ final class NlSignalChecks implements CheckProvider, ProvidesTables {
 			return true;
 		}
 
-		return self::hasSuccessor($o, $context);
+		return self::hasSuccessor($object, $context);
 	}//end contractVerloeptSatisfied()
 
 	/**
@@ -330,19 +330,19 @@ final class NlSignalChecks implements CheckProvider, ProvidesTables {
 	 * id) starts after this one AND either has no endDate or an endDate after
 	 * this one's -- the shape-based successor heuristic (design.md D2/Risks).
 	 *
-	 * @param array<string, mixed> $o The EmploymentContract being evaluated.
+	 * @param array<string, mixed> $object The EmploymentContract being evaluated.
 	 * @param array<string, mixed> $context Evaluation context; reads `signals.contractsByEmployeeId`.
 	 *
 	 * @return bool
 	 */
-	private static function hasSuccessor(array $o, array $context): bool {
-		$ownStart = strtotime((string)($o['startDate'] ?? ''));
+	private static function hasSuccessor(array $object, array $context): bool {
+		$ownStart = strtotime((string)($object['startDate'] ?? ''));
 		if ($ownStart === false) {
 			return false;
 		}
 
-		$own = ['id' => (string)($o['id'] ?? $o['@self']['id'] ?? ''), 'start' => $ownStart, 'end' => strtotime((string)($o['endDate'] ?? ''))];
-		foreach ((self::contractsByEmployeeId($context)[(string)($o['employeeId'] ?? '')] ?? []) as $sibling) {
+		$own = ['id' => (string)($object['id'] ?? $object['@self']['id'] ?? ''), 'start' => $ownStart, 'end' => strtotime((string)($object['endDate'] ?? ''))];
+		foreach ((self::contractsByEmployeeId($context)[(string)($object['employeeId'] ?? '')] ?? []) as $sibling) {
 			if (self::succeeds(sibling: $sibling, own: $own) === true) {
 				return true;
 			}
@@ -416,16 +416,16 @@ final class NlSignalChecks implements CheckProvider, ProvidesTables {
 	 * non-temporary contracts, contracts whose deadline has not yet passed,
 	 * and already-expired contracts all pass vacuously (design.md D2).
 	 *
-	 * @param array<string, mixed> $o The EmploymentContract.
+	 * @param array<string, mixed> $object The EmploymentContract.
 	 *
 	 * @return bool
 	 */
-	private static function aanzegtermijnSatisfied(array $o): bool {
-		if ((string)($o['type'] ?? '') !== 'temporary') {
+	private static function aanzegtermijnSatisfied(array $object): bool {
+		if ((string)($object['type'] ?? '') !== 'temporary') {
 			return true;
 		}
 
-		$endDate = self::monitoredTermEnd($o);
+		$endDate = self::monitoredTermEnd($object);
 		if ($endDate === null) {
 			return true;
 		}
@@ -443,20 +443,20 @@ final class NlSignalChecks implements CheckProvider, ProvidesTables {
 			return true;
 		}
 
-		return self::aanzegdBy($o, $deadline);
+		return self::aanzegdBy($object, $deadline);
 	}//end aanzegtermijnSatisfied()
 
 	/**
 	 * The end of a fixed term the check monitors, or null when its dates are
 	 * unreadable or the term is shorter than the statutory threshold.
 	 *
-	 * @param array<string, mixed> $o The EmploymentContract object.
+	 * @param array<string, mixed> $object The EmploymentContract object.
 	 *
 	 * @return int|null The end date as a timestamp.
 	 */
-	private static function monitoredTermEnd(array $o): ?int {
-		$startDate = strtotime((string)($o['startDate'] ?? ''));
-		$endDate = strtotime((string)($o['endDate'] ?? ''));
+	private static function monitoredTermEnd(array $object): ?int {
+		$startDate = strtotime((string)($object['startDate'] ?? ''));
+		$endDate = strtotime((string)($object['endDate'] ?? ''));
 		if ($startDate === false || $endDate === false) {
 			return null;
 		}
@@ -474,13 +474,13 @@ final class NlSignalChecks implements CheckProvider, ProvidesTables {
 	/**
 	 * Whether a readable aanzegdOn date lies on or before the deadline.
 	 *
-	 * @param array<string, mixed> $o        The EmploymentContract object.
+	 * @param array<string, mixed> $object        The EmploymentContract object.
 	 * @param int                  $deadline The aanzeg deadline, as a timestamp.
 	 *
 	 * @return bool
 	 */
-	private static function aanzegdBy(array $o, int $deadline): bool {
-		$aanzegdOn = trim((string)($o['aanzegdOn'] ?? ''));
+	private static function aanzegdBy(array $object, int $deadline): bool {
+		$aanzegdOn = trim((string)($object['aanzegdOn'] ?? ''));
 		if ($aanzegdOn === '') {
 			return false;
 		}
@@ -504,12 +504,12 @@ final class NlSignalChecks implements CheckProvider, ProvidesTables {
 	 * new record, bhv-organisatie design.md D4). Object-local: no context
 	 * needed.
 	 *
-	 * @param array<string, mixed> $o The BhvCertificering.
+	 * @param array<string, mixed> $object The BhvCertificering.
 	 *
 	 * @return bool
 	 */
-	private static function bhvCertificaatVerloeptSatisfied(array $o): bool {
-		return (new DateWindow())->contains((string)($o['certificaatGeldigTot'] ?? ''), self::BHV_WINDOW_DAYS) !== true;
+	private static function bhvCertificaatVerloeptSatisfied(array $object): bool {
+		return (new DateWindow())->contains((string)($object['certificaatGeldigTot'] ?? ''), self::BHV_WINDOW_DAYS) !== true;
 	}//end bhvCertificaatVerloeptSatisfied()
 
 	/**
@@ -524,12 +524,12 @@ final class NlSignalChecks implements CheckProvider, ProvidesTables {
 	public static function legacyChecks(): array {
 		return [
 			'EmploymentContract' => [
-				'nl-signaal-contract-verloopt' => static fn (array $o, array $context): bool => self::contractVerloeptSatisfied($o, $context),
-				'nl-aanzegtermijn-bewaking' => static fn (array $o): bool => self::aanzegtermijnSatisfied($o),
-				'nl-signaal-proeftijd-eindigt' => static fn (array $o): bool => self::proeftijdEindigtSatisfied($o),
+				'nl-signaal-contract-verloopt' => static fn (array $object, array $context): bool => self::contractVerloeptSatisfied($object, $context),
+				'nl-aanzegtermijn-bewaking' => static fn (array $object): bool => self::aanzegtermijnSatisfied($object),
+				'nl-signaal-proeftijd-eindigt' => static fn (array $object): bool => self::proeftijdEindigtSatisfied($object),
 			],
 			'BhvCertificering' => [
-				'nl-bhv-certificaat-verloopt' => static fn (array $o): bool => self::bhvCertificaatVerloeptSatisfied($o),
+				'nl-bhv-certificaat-verloopt' => static fn (array $object): bool => self::bhvCertificaatVerloeptSatisfied($object),
 			],
 		];
 

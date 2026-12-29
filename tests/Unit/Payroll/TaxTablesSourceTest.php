@@ -74,7 +74,7 @@ class TaxTablesSourceTest extends TestCase {
 
 		$loaded = TaxTables::load('nl-2027');
 
-		self::assertSame('nl-2027', $loaded->id());
+		self::assertSame('nl-2027', $loaded->documentId());
 		self::assertSame(5.0, $loaded->zvw()['inhouding']);
 		self::assertSame(['nl-2027'], $source->asked);
 	}//end testAnUnknownIdLoadsFromTheSource()
@@ -120,7 +120,7 @@ class TaxTablesSourceTest extends TestCase {
 		$method = new \ReflectionMethod(Application::class, 'registerTaxTableSource');
 		$method->invoke($app, new FakeContainer([TaxTableSetService::class => $service]));
 
-		self::assertSame('nl-2027', TaxTables::load('nl-2027')->id());
+		self::assertSame('nl-2027', TaxTables::load('nl-2027')->documentId());
 		$boot = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/AppInfo/Application.php');
 		self::assertStringContainsString('$this->registerTaxTableSource($context->getAppContainer());', $boot);
 	}//end testTheAppInstallsTheUploadedTablesAsTheSource()

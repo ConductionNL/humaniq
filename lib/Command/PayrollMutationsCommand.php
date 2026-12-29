@@ -41,6 +41,8 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 class PayrollMutationsCommand extends Command {
 
+	use TrimmedOptions;
+
 	/**
 	 * @param PayrollMutationServiceInterface $service The pure diff service.
 	 */
@@ -82,7 +84,7 @@ class PayrollMutationsCommand extends Command {
 			return 1;
 		}
 
-		$outcome = $this->service->diff($toRunId, CommandOptions::trimmed($input, 'from'));
+		$outcome = $this->service->diff($toRunId, $this->trimmedOption($input, 'from'));
 		if ((string)$outcome['status'] !== 'ok') {
 			$output->writeln('<error>' . (string)$outcome['message'] . '</error>');
 			return 1;

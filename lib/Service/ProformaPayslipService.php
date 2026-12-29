@@ -109,7 +109,7 @@ class ProformaPayslipService implements ProformaPayslipServiceInterface {
 			'input' => $input + [
 				'awfTariff' => 'low',
 				'awfTariffNote' => self::AWF_TARIFF_NOTE,
-				'engineVersion' => $tables->id(),
+				'engineVersion' => $tables->documentId(),
 			],
 			'bijzondereBeloningNote' => self::BIJZONDERE_BELONING_NOTE,
 		] + $this->employeeFigures($result) + $this->employerFigures($result);

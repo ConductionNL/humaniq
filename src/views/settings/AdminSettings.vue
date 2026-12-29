@@ -108,6 +108,15 @@
 						{{ signInMessage }}
 					</p>
 				</CnSettingsSection>
+				<!-- feature-toggle-surface: modules that ship off, such as the WBSO
+				     administration, are switched on here. CnFeatureToggles reads and
+				     saves through /api/settings, OpenRegister's settings plane. -->
+				<CnSettingsSection
+					:name="t('humaniq', 'Modules')"
+					:description="t('humaniq', 'Switch on the parts of Humaniq your organisation uses. A module that is off stays out of the menu.')"
+					data-testid="humaniq-admin-modules">
+					<CnFeatureToggles appId="humaniq" />
+				</CnSettingsSection>
 			</div>
 
 			<template #tab-roles>
@@ -215,7 +224,7 @@
 </template>
 
 <script>
-import { CnAdminSettingsShell, CnSettingsSection } from '@conduction/nextcloud-vue'
+import { CnAdminSettingsShell, CnFeatureToggles, CnSettingsSection } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { loadState } from '@nextcloud/initial-state'
 import { translate as t } from '@nextcloud/l10n'
@@ -235,6 +244,7 @@ export default defineComponent({
 
 	components: {
 		CnAdminSettingsShell,
+		CnFeatureToggles,
 		CnSettingsSection,
 		NcButton,
 		NcCheckboxRadioSwitch,

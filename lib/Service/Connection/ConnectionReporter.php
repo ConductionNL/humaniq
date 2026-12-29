@@ -111,7 +111,7 @@ class ConnectionReporter {
 		}
 
 		try {
-			return $this->dispatch(eventClass: $eventClass, key: $key, status: $status, message: $message);
+			return $this->dispatch(eventClass: $eventClass, report: ['key' => $key, 'status' => $status, 'message' => $message]);
 		} catch (Throwable $e) {
 			$this->logger->warning('[ConnectionReporter] Could not send a connection report to integriq', ['key' => $key, 'exception' => $e->getMessage()]);
 			return false;
@@ -121,15 +121,13 @@ class ConnectionReporter {
 	/**
 	 * Build the status event and dispatch it.
 	 *
-	 * @param string $eventClass The event class to instantiate.
-	 * @param string $key        The connection key.
-	 * @param string $status     The status.
-	 * @param string $message    What humaniq observed.
+	 * @param string                                          $eventClass The event class to instantiate.
+	 * @param array{key: string, status: string, message: string} $report  The connection key, the status and what humaniq observed.
 	 *
 	 * @return bool True when an event was dispatched.
 	 */
-	private function dispatch(string $eventClass, string $key, string $status, string $message): bool {
-		$event = new $eventClass(app: self::APP_ID, key: $key, status: $status, message: $message);
+	private function dispatch(string $eventClass, array $report): bool {
+		$event = new $eventClass(app: self::APP_ID, key: $report['key'], status: $report['status'], message: $report['message']);
 		if ($event instanceof Event === false) {
 			return false;
 		}

@@ -37,7 +37,7 @@ test.describe("FlowDetailSidebar", () => {
 		).toBeVisible();
 		await expect(
 			sidebar.getByText(
-				"Save the flow first — an unsaved flow has never run.",
+				"Save the flow first. An unsaved flow has never run.",
 			),
 			"an unsaved flow says it has no runs yet",
 		).toBeVisible();

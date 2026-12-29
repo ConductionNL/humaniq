@@ -83,7 +83,7 @@ class AvgDsrExportCommand extends Command {
 	 */
 	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
-		$employeeId = DsrOptions::requiredEmployeeId(input: $input, output: $output);
+		$employeeId = (new DsrOptions())->requiredEmployeeId(input: $input, output: $output);
 		if ($employeeId === null) {
 			return 1;
 		}
@@ -101,7 +101,7 @@ class AvgDsrExportCommand extends Command {
 			return 1;
 		}
 
-		$dsrRequestId = DsrOptions::dsrRequestId(input: $input);
+		$dsrRequestId = (new DsrOptions())->dsrRequestId(input: $input);
 
 		// Defense-in-depth (design.md D3 step 4): a RuntimeException from
 		// assertPrivileged() (e.g. a stale race after step above) is still

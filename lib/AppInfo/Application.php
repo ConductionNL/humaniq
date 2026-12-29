@@ -101,6 +101,13 @@ class Application extends App implements IBootstrap {
 		$context->registerService(RulesAuditCommand::class, static fn ($c): RulesAuditCommand => new RulesAuditCommand($c->get(\OCA\Humaniq\Kernel\Contracts\RuleAuditServiceInterface::class)));
 		$context->registerService(RulesSeedTestDataCommand::class, static fn ($c): RulesSeedTestDataCommand => new RulesSeedTestDataCommand($c->get(\OCA\Humaniq\Service\RuleTestDataSeeder::class)));
 		(new ContractBindings())->register(context: $context);
+
+		// feature-toggle-surface: the settings API CnFeatureToggles reads and saves,
+		// served by OpenRegister's settings plane for this app.
+		$context->registerService(
+			'OCA\\Humaniq\\Controller\\SettingsController',
+			static fn (ContainerInterface $c): object => (new SettingsControllerFactory())->build(c: $c, appId: self::APP_ID)
+		);
 		$context->registerServiceAlias(\OCA\Humaniq\Service\RecordStoreInterface::class, \OCA\Humaniq\Service\HoursRegisterGateway::class);
 		$context->registerServiceAlias(\OCA\Humaniq\Service\OrgLookupInterface::class, \OCA\Humaniq\Service\HoursRegisterGateway::class);
 

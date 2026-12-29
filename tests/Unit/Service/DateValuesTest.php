@@ -37,9 +37,9 @@ final class DateValuesTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheLeadingDateOrNull(): void {
-		self::assertSame('2026-03-04', DateValues::leadingDate('2026-03-04T10:00:00Z')?->format('Y-m-d'));
-		self::assertNull(DateValues::leadingDate('2026-99-99'));
-		self::assertNull(DateValues::leadingDate('4 maart 2026'));
+		self::assertSame('2026-03-04', (new DateValues())->leadingDate('2026-03-04T10:00:00Z')?->format('Y-m-d'));
+		self::assertNull((new DateValues())->leadingDate('2026-99-99'));
+		self::assertNull((new DateValues())->leadingDate('4 maart 2026'));
 	}//end testTheLeadingDateOrNull()
 
 }//end class

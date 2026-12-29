@@ -255,9 +255,9 @@ final class TaxTables {
 	 *
 	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-001
 	 */
-	public function id(): string {
+	public function documentId(): string {
 		return $this->id;
-	}//end id()
+	}//end documentId()
 
 	/**
 	 * All table ids present under `lib/Standards/tables/` (globbed once,

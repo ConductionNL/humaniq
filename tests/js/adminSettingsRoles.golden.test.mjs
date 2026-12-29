@@ -27,6 +27,7 @@ export const generateUrl = (path) => '/index.php' + path
 export const loadState = (_app, _key, fallback) => fallback
 export const defineComponent = (component) => component
 export const CnAdminSettingsShell = {}
+export const CnFeatureToggles = {}
 export const CnSettingsSection = {}
 export const NcButton = {}
 export const NcCheckboxRadioSwitch = {}

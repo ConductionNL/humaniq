@@ -1890,7 +1890,7 @@
 						"content": {
 							"endpointSource": {
 								"params": {
-									"metric": "absence-rate"
+									"metrics": "absence-rate,billable-ratio,payroll-cost,headcount,approval-lead-time"
 								},
 								"url": "/apps/humaniq/api/analytics/trends"
 							},
@@ -1903,8 +1903,8 @@
 							"icon": "AlertCircleOutline",
 							"label": "Absence rate",
 							"layout": "horizontal",
-							"previousField": "latest.previous",
-							"valueField": "latest.value"
+							"previousField": "absence-rate.latest.previous",
+							"valueField": "absence-rate.latest.value"
 						},
 						"id": "kpi-absence-rate",
 						"title": "Absence rate",
@@ -1915,7 +1915,7 @@
 						"content": {
 							"endpointSource": {
 								"params": {
-									"metric": "billable-ratio"
+									"metrics": "absence-rate,billable-ratio,payroll-cost,headcount,approval-lead-time"
 								},
 								"url": "/apps/humaniq/api/analytics/trends"
 							},
@@ -1928,8 +1928,8 @@
 							"icon": "Percent",
 							"label": "Billable ratio",
 							"layout": "horizontal",
-							"previousField": "latest.previous",
-							"valueField": "latest.value"
+							"previousField": "billable-ratio.latest.previous",
+							"valueField": "billable-ratio.latest.value"
 						},
 						"id": "kpi-billable-ratio",
 						"title": "Billable ratio",
@@ -1940,7 +1940,7 @@
 						"content": {
 							"endpointSource": {
 								"params": {
-									"metric": "payroll-cost"
+									"metrics": "absence-rate,billable-ratio,payroll-cost,headcount,approval-lead-time"
 								},
 								"url": "/apps/humaniq/api/analytics/trends"
 							},
@@ -1954,8 +1954,8 @@
 							"icon": "CashMultiple",
 							"label": "Payroll cost",
 							"layout": "horizontal",
-							"previousField": "latest.previous",
-							"valueField": "latest.value"
+							"previousField": "payroll-cost.latest.previous",
+							"valueField": "payroll-cost.latest.value"
 						},
 						"id": "kpi-payroll-cost",
 						"title": "Payroll cost",
@@ -1967,9 +1967,9 @@
 							"emptyLabel": "No hours registered yet",
 							"endpointSource": {
 								"params": {
-									"metric": "billable-ratio"
+									"metrics": "absence-rate,billable-ratio,payroll-cost,headcount,approval-lead-time"
 								},
-								"responsePath": "series",
+								"responsePath": "billable-ratio.series",
 								"url": "/apps/humaniq/api/analytics/trends"
 							},
 							"height": "100%",
@@ -1992,9 +1992,9 @@
 							"emptyLabel": "No absence data yet",
 							"endpointSource": {
 								"params": {
-									"metric": "absence-rate"
+									"metrics": "absence-rate,billable-ratio,payroll-cost,headcount,approval-lead-time"
 								},
-								"responsePath": "series",
+								"responsePath": "absence-rate.series",
 								"url": "/apps/humaniq/api/analytics/trends"
 							},
 							"height": "100%",
@@ -2018,9 +2018,9 @@
 							"emptyLabel": "No employees with a start date yet",
 							"endpointSource": {
 								"params": {
-									"metric": "headcount"
+									"metrics": "absence-rate,billable-ratio,payroll-cost,headcount,approval-lead-time"
 								},
-								"responsePath": "series",
+								"responsePath": "headcount.series",
 								"url": "/apps/humaniq/api/analytics/trends"
 							},
 							"height": "100%",
@@ -2050,9 +2050,9 @@
 							"emptyLabel": "No completed payroll runs yet",
 							"endpointSource": {
 								"params": {
-									"metric": "payroll-cost"
+									"metrics": "absence-rate,billable-ratio,payroll-cost,headcount,approval-lead-time"
 								},
-								"responsePath": "series",
+								"responsePath": "payroll-cost.series",
 								"url": "/apps/humaniq/api/analytics/trends"
 							},
 							"height": "100%",
@@ -2079,9 +2079,9 @@
 							"emptyLabel": "No approved requests yet",
 							"endpointSource": {
 								"params": {
-									"metric": "approval-lead-time"
+									"metrics": "absence-rate,billable-ratio,payroll-cost,headcount,approval-lead-time"
 								},
-								"responsePath": "series",
+								"responsePath": "approval-lead-time.series",
 								"url": "/apps/humaniq/api/analytics/trends"
 							},
 							"height": "100%",
