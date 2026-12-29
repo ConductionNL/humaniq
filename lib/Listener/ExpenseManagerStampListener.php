@@ -127,12 +127,7 @@ class ExpenseManagerStampListener implements IEventListener {
 	 * @spec openspec/changes/approved-claim-keeps-its-employee/specs/humaniq-expenses/spec.md#Requirement:-An-approved-expense-claim-SHALL-keep-its-employee
 	 */
 	private function stampsFor(array $claim, array $stored): array {
-		$kept = [
-			'userId' => ($stored['userId'] ?? null),
-			'managerUserId' => ($stored['managerUserId'] ?? null),
-			'administrationId' => ($stored['administrationId'] ?? null),
-		];
-
+		$kept = self::keptStamps(stored: $stored);
 		if ($this->keepsStoredIdentity(claim: $claim, stored: $stored) === true) {
 			return array_merge($kept, ['employeeId' => ($stored['employeeId'] ?? null)]);
 		}
@@ -140,22 +135,54 @@ class ExpenseManagerStampListener implements IEventListener {
 		$employeeId = trim((string)($claim['employeeId'] ?? ($stored['employeeId'] ?? '')));
 
 		try {
-			$employee = $this->gateway->findObjectData($employeeId, 'Employee');
-			if ($employee === null) {
-				return $kept;
-			}
-
-			return [
-				'userId' => $this->nullableTrim(value: $employee['nextcloudUserId'] ?? null),
-				'managerUserId' => $this->gateway->uniqueManagerUserIdFor($employeeId, $this->referenceDate(claim: $claim)),
-				'administrationId' => $this->nullableTrim(value: $employee['administrationId'] ?? null),
-			];
+			return ($this->derivedStamps(employeeId: $employeeId, claim: $claim) ?? $kept);
 		} catch (\Throwable $e) {
 			$this->logger->info('humaniq: expense approver stamp failed; keeping stored values', ['exception' => $e->getMessage()]);
 
 			return $kept;
 		}
 	}//end stampsFor()
+
+	/**
+	 * The identity stamps the claim already carries.
+	 *
+	 * @param array<string, mixed> $stored The claim as stored, [] on create.
+	 *
+	 * @return array<string, string|null>
+	 *
+	 * @spec openspec/changes/approved-claim-keeps-its-employee/specs/humaniq-expenses/spec.md#Requirement:-An-approved-expense-claim-SHALL-keep-its-employee
+	 */
+	private static function keptStamps(array $stored): array {
+		return [
+			'userId' => ($stored['userId'] ?? null),
+			'managerUserId' => ($stored['managerUserId'] ?? null),
+			'administrationId' => ($stored['administrationId'] ?? null),
+		];
+	}//end keptStamps()
+
+	/**
+	 * The identity stamps derived from the claim's Employee, or null when the
+	 * Employee cannot be read.
+	 *
+	 * @param string $employeeId The employee id.
+	 * @param array<string, mixed> $claim The claim as it will be saved.
+	 *
+	 * @return array<string, string|null>|null
+	 *
+	 * @spec openspec/changes/approved-claim-keeps-its-employee/specs/humaniq-expenses/spec.md#Requirement:-An-approved-expense-claim-SHALL-keep-its-employee
+	 */
+	private function derivedStamps(string $employeeId, array $claim): ?array {
+		$employee = $this->gateway->findObjectData($employeeId, 'Employee');
+		if ($employee === null) {
+			return null;
+		}
+
+		return [
+			'userId' => $this->nullableTrim(value: $employee['nextcloudUserId'] ?? null),
+			'managerUserId' => $this->gateway->uniqueManagerUserIdFor($employeeId, $this->referenceDate(claim: $claim)),
+			'administrationId' => $this->nullableTrim(value: $employee['administrationId'] ?? null),
+		];
+	}//end derivedStamps()
 
 	/**
 	 * Whether the write keeps the stored identity: the claim is stored as
