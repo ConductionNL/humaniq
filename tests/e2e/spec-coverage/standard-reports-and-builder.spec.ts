@@ -208,7 +208,7 @@ test.describe('ready-made and own reports', () => {
 
 		await openReportCard(page, 'Leave balances', '/reports/leave-balances')
 
-		await expect(page.getByText('Balances by expiry date'), 'the expiry table is shown').toBeVisible({ timeout: 30_000 })
+		await expect(page.getByRole('heading', { name: 'Balances by expiry date', exact: true }), 'the expiry table is shown').toBeVisible({ timeout: 30_000 })
 		const table = page.getByRole('table').last()
 		const header = (await table.getByRole('row').first().innerText()).toLowerCase()
 		expect(header, 'the table names the employee').toMatch(/employee/)
