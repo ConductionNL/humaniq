@@ -16,7 +16,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Listener/InterviewInterviewersListener.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Listener/TimeEntryStampListener.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Middleware/ApiContractMiddleware.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Payroll/AwfTariffResolver.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Payroll/BenefitEntitlementPay.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Payroll/Dsl/Vocabulary.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="lib/Payroll/JurisdictionPack.php"/>
