@@ -78,10 +78,24 @@ class WpmReportService implements WpmReportServiceInterface {
 	 */
 	#[Override]
 	public function compile(string $administrationId, int $year, string $userId): array {
-		$figures = $this->engine->figures(administrationId: $administrationId, year: $year);
-		$report = [
-			'administrationId' => $administrationId,
-			'year' => $year,
+		$report = $this->report(figures: $this->engine->figures(administrationId: $administrationId, year: $year), header: ['administrationId' => $administrationId, 'year' => $year, 'userId' => $userId]);
+		$saved = $this->gateway->save(payload: $report, schema: 'WpmReport', uuid: $this->storedReportId(administrationId: $administrationId, year: $year));
+
+		return array_merge($report, ['id' => (string)$saved->getUuid()]);
+	}//end compile()
+
+	/**
+	 * The report as it is saved.
+	 *
+	 * @param array<string, mixed>                                    $figures The engine's figures.
+	 * @param array{administrationId: string, year: int, userId: string} $header  The administration, the year and who compiles.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function report(array $figures, array $header): array {
+		return [
+			'administrationId' => $header['administrationId'],
+			'year' => $header['year'],
 			'employeeCount' => $figures['employeeCount'],
 			'meetsThreshold' => $figures['employeeCount'] >= self::THRESHOLD,
 			'businessKm' => $figures['businessKm'],
@@ -90,13 +104,9 @@ class WpmReportService implements WpmReportServiceInterface {
 			'totalCommuteKm' => $figures['totalCommuteKm'],
 			'tripsWithoutMode' => $figures['tripsWithoutMode'],
 			'compiledAt' => gmdate('Y-m-d\TH:i:s\Z'),
-			'compiledBy' => $userId,
+			'compiledBy' => $header['userId'],
 		];
-
-		$saved = $this->gateway->save(payload: $report, schema: 'WpmReport', uuid: $this->storedReportId(administrationId: $administrationId, year: $year));
-
-		return array_merge($report, ['id' => (string)$saved->getUuid()]);
-	}//end compile()
+	}//end report()
 
 	/**
 	 * The id of the report kept for the administration and year, or null when there is none yet.

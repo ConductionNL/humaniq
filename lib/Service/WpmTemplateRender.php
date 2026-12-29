@@ -112,21 +112,32 @@ final class WpmTemplateRender {
 	public function figures(string $administrationId, int $year): array {
 		$figures = new WpmTemplateFigures();
 		$business = $this->render(administrationId: $administrationId, year: $year);
-		$commuting = $this->render(administrationId: $administrationId, year: $year, slug: self::COMMUTE_SLUG);
-		$headcount = $this->render(administrationId: $administrationId, year: $year, slug: self::HEADCOUNT_SLUG);
+		$commuting = $this->renderTemplate(slug: self::COMMUTE_SLUG, scope: ['administrationId' => $administrationId, 'year' => $year]);
+		$headcount = $this->renderTemplate(slug: self::HEADCOUNT_SLUG, scope: ['administrationId' => $administrationId, 'year' => $year]);
 
 		return array_merge(
 			$figures->business(render: $business),
 			$figures->commuting(render: $commuting),
-			[
-				'employeeCount' => $figures->headcount(render: $headcount),
-				'tripsWithoutMode' => array_merge(
-					$figures->listed(render: $business, title: WpmTemplateFigures::BUSINESS_MISSING_SECTION, schema: 'Expense'),
-					$figures->listed(render: $commuting, title: WpmTemplateFigures::COMMUTE_MISSING_SECTION, schema: 'CommuteArrangement')
-				),
-			]
+			['employeeCount' => $figures->headcount(render: $headcount), 'tripsWithoutMode' => $this->withoutMode(business: $business, commuting: $commuting)]
 		);
 	}//end figures()
+
+	/**
+	 * The business trips and commuting arrangements the templates list for lack of a transport mode.
+	 *
+	 * @param array<string, mixed> $business  The json render of `wpm-report`.
+	 * @param array<string, mixed> $commuting The json render of `wpm-commute-report`.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private function withoutMode(array $business, array $commuting): array {
+		$figures = new WpmTemplateFigures();
+
+		return array_merge(
+			$figures->listed(render: $business, section: ['title' => WpmTemplateFigures::BUSINESS_MISSING_SECTION, 'schema' => 'Expense']),
+			$figures->listed(render: $commuting, section: ['title' => WpmTemplateFigures::COMMUTE_MISSING_SECTION, 'schema' => 'CommuteArrangement'])
+		);
+	}//end withoutMode()
 
 	/**
 	 * The commuting kilometres of one administration in one year, from the `wpm-commute-report` template.
@@ -141,7 +152,7 @@ final class WpmTemplateRender {
 	 * @spec openspec/changes/wpm-report-template/specs/expenses-travel-calculation/spec.md#requirement-the-wpm-report-is-a-report-template-on-openregisters-engine
 	 */
 	public function commuting(string $administrationId, int $year): array {
-		return (new WpmTemplateFigures())->commuting(render: $this->render(administrationId: $administrationId, year: $year, slug: self::COMMUTE_SLUG));
+		return (new WpmTemplateFigures())->commuting(render: $this->renderTemplate(slug: self::COMMUTE_SLUG, scope: ['administrationId' => $administrationId, 'year' => $year]));
 	}//end commuting()
 
 	/**
@@ -157,7 +168,7 @@ final class WpmTemplateRender {
 	 * @spec openspec/changes/wpm-report-template/specs/expenses-travel-calculation/spec.md#requirement-the-wpm-report-is-a-report-template-on-openregisters-engine
 	 */
 	public function headcount(string $administrationId, int $year): int {
-		return (new WpmTemplateFigures())->headcount(render: $this->render(administrationId: $administrationId, year: $year, slug: self::HEADCOUNT_SLUG));
+		return (new WpmTemplateFigures())->headcount(render: $this->renderTemplate(slug: self::HEADCOUNT_SLUG, scope: ['administrationId' => $administrationId, 'year' => $year]));
 	}//end headcount()
 
 	/**
@@ -165,7 +176,6 @@ final class WpmTemplateRender {
 	 *
 	 * @param string $administrationId The administration.
 	 * @param int    $year             The calendar year.
-	 * @param string $slug             The template's slug; the business kilometres template by default.
 	 *
 	 * @return array<string, mixed>
 	 *
@@ -173,7 +183,23 @@ final class WpmTemplateRender {
 	 *
 	 * @spec openspec/changes/wpm-report-template/specs/expenses-travel-calculation/spec.md#requirement-the-wpm-report-is-a-report-template-on-openregisters-engine
 	 */
-	public function render(string $administrationId, int $year, string $slug=self::SLUG): array {
+	public function render(string $administrationId, int $year): array {
+		return $this->renderTemplate(slug: self::SLUG, scope: ['administrationId' => $administrationId, 'year' => $year]);
+	}//end render()
+
+	/**
+	 * The engine's json render of one of humaniq's templates, decoded.
+	 *
+	 * @param string                                       $slug  The template's slug.
+	 * @param array{administrationId: string, year: int}   $scope The administration and the calendar year.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @throws RuntimeException When the template is not installed or the engine answers no json.
+	 */
+	private function renderTemplate(string $slug, array $scope): array {
+		$administrationId = $scope['administrationId'];
+		$year = $scope['year'];
 		$template = (new ReportParameters())->bind(template: $this->template(slug: $slug), values: ['administrationId' => $administrationId]);
 		$period = new ReportPeriod(from: sprintf('%04d-01-01', $year), to: sprintf('%04d-12-31', $year));
 		$generator = $this->container->get(ReportTemplateGenerator::class);
@@ -188,7 +214,7 @@ final class WpmTemplateRender {
 		}
 
 		return $document;
-	}//end render()
+	}//end renderTemplate()
 
 	/**
 	 * The installed `wpm-report` template's data.

@@ -148,9 +148,9 @@ class WpmTemplateFiguresTest extends TestCase {
 				['schema' => 'Expense', 'id' => 'c-1', 'title' => 'Trip a', 'km' => 12.3],
 				['schema' => 'Expense', 'id' => 'c-2', 'title' => null, 'km' => 5.0],
 			],
-			(new WpmTemplateFigures())->listed(render: $render, title: WpmTemplateFigures::BUSINESS_MISSING_SECTION, schema: 'Expense')
+			(new WpmTemplateFigures())->listed(render: $render, section: ['title' => WpmTemplateFigures::BUSINESS_MISSING_SECTION, 'schema' => 'Expense'])
 		);
-		self::assertSame([], (new WpmTemplateFigures())->listed(render: ['sections' => []], title: WpmTemplateFigures::BUSINESS_MISSING_SECTION, schema: 'Expense'));
+		self::assertSame([], (new WpmTemplateFigures())->listed(render: ['sections' => []], section: ['title' => WpmTemplateFigures::BUSINESS_MISSING_SECTION, 'schema' => 'Expense']));
 	}//end testListedRecordsKeepIdTitleAndKilometres()
 
 	/**
@@ -163,7 +163,7 @@ class WpmTemplateFiguresTest extends TestCase {
 
 		self::assertSame(
 			[['schema' => 'CommuteArrangement', 'id' => 'a-1', 'title' => 'Arrangement', 'km' => 0.0]],
-			(new WpmTemplateFigures())->listed(render: $render, title: WpmTemplateFigures::COMMUTE_MISSING_SECTION, schema: 'CommuteArrangement')
+			(new WpmTemplateFigures())->listed(render: $render, section: ['title' => WpmTemplateFigures::COMMUTE_MISSING_SECTION, 'schema' => 'CommuteArrangement'])
 		);
 	}//end testARecordWithoutAKilometresColumnListsZero()
 }//end class

@@ -132,30 +132,41 @@ final class WpmTemplateFigures {
 	/**
 	 * The records a `rows` section lists: each row's id, title and, when the section has a third column, its kilometres.
 	 *
-	 * @param array<string, mixed> $render The decoded json render.
-	 * @param string               $title  The title of the rows section.
-	 * @param string               $schema The record type the section lists, kept on every entry.
+	 * @param array<string, mixed>   $render  The decoded json render.
+	 * @param array{title: string, schema: string} $section The title of the rows section and the record type it lists, kept on every entry.
 	 *
 	 * @return list<array{schema: string, id: string, title: string|null, km: float}>
 	 *
 	 * @spec openspec/changes/wpm-report-template/specs/expenses-travel-calculation/spec.md#requirement-the-wpm-report-is-a-report-template-on-openregisters-engine
 	 */
-	public function listed(array $render, string $title, string $schema): array {
-		$listed = [];
-		foreach ((array)($this->section(render: $render, title: $title)['table']['rows'] ?? []) as $row) {
-			if (is_array($row) === true && count($row) >= 2) {
-				$name = trim((string)($row[1] ?? ''));
-				$listed[] = [
-					'schema' => $schema,
-					'id' => (string)($row[0] ?? ''),
-					'title' => ($name === '' ? null : $name),
-					'km' => (is_numeric($row[2] ?? null) === true ? round((float)$row[2], 1) : 0.0),
-				];
-			}
+	public function listed(array $render, array $section): array {
+		$rows = (array)($this->section(render: $render, title: $section['title'])['table']['rows'] ?? []);
+		$entries = array_map(fn (mixed $row): ?array => $this->entry(row: $row, schema: $section['schema']), $rows);
+
+		return array_values(array_filter($entries));
+	}//end listed()
+
+	/**
+	 * One listed record, or null for a row that is not a record (the engine's "Showing the first" note).
+	 *
+	 * @param mixed  $row    The table row.
+	 * @param string $schema The record type.
+	 *
+	 * @return array{schema: string, id: string, title: string|null, km: float}|null
+	 */
+	private function entry(mixed $row, string $schema): ?array {
+		if (is_array($row) === false || count($row) < 2) {
+			return null;
 		}
 
-		return $listed;
-	}//end listed()
+		$name = trim((string)$row[1]);
+		return [
+			'schema' => $schema,
+			'id' => (string)$row[0],
+			'title' => ($name === '' ? null : $name),
+			'km' => (is_numeric($row[2] ?? null) === true ? round((float)$row[2], 1) : 0.0),
+		];
+	}//end entry()
 
 	/**
 	 * The section with the given title, or an empty section.
