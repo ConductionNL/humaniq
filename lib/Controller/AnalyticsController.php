@@ -212,22 +212,14 @@ class AnalyticsController extends Controller {
 	 * @spec openspec/specs/humaniq-dashboard-steering-indicators/spec.md#REQ-DSI-011
 	 */
 	private function trendsWithin(array $access, string $orgUnitId): JSONResponse {
-		$period  = (string)$this->request->getParam('period', AnalyticsServiceInterface::DEFAULT_PERIOD);
-		$unit    = ($orgUnitId === '') ? null : ['id' => $orgUnitId, 'minimumMembers' => $access['minimumMembers']];
-		$metrics = $this->requestedMetrics();
+		$scope = [
+			'period'           => (string)$this->request->getParam('period', AnalyticsServiceInterface::DEFAULT_PERIOD),
+			'administrationId' => $access['administrationId'],
+			'unit'             => ($orgUnitId === '') ? null : ['id' => $orgUnitId, 'minimumMembers' => $access['minimumMembers']],
+		];
 
 		try {
-			if ($metrics === []) {
-				$metric = (string)$this->request->getParam('metric', '');
-				return new JSONResponse($this->trend(metric: $metric, period: $period, administrationId: $access['administrationId'], unit: $unit));
-			}
-
-			$trends = [];
-			foreach ($metrics as $metric) {
-				$trends[$metric] = $this->trend(metric: $metric, period: $period, administrationId: $access['administrationId'], unit: $unit);
-			}
-
-			return new JSONResponse($trends);
+			return new JSONResponse($this->requestedTrends(scope: $scope));
 		} catch (InvalidArgumentException $e) {
 			// Map the (static) service exception text onto a controller-owned
 			// static label so the response envelope never carries through any
@@ -237,8 +229,31 @@ class AnalyticsController extends Controller {
 		} catch (\Throwable $e) {
 			$this->logger->error('AnalyticsController: the trends could not be computed.', ['exceptionClass' => $e::class]);
 			return new JSONResponse(['message' => 'Analytics unavailable'], Http::STATUS_INTERNAL_SERVER_ERROR);
-		}//end try
+		}
 	}//end trendsWithin()
+
+	/**
+	 * The one trend `metric=` names, or every trend `metrics=a,b` lists keyed by metric.
+	 *
+	 * @param array{period: string, administrationId: string, unit: array{id: string, minimumMembers: int}|null} $scope The period, administration and unit asked about.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/humaniq-dashboard-steering-indicators/spec.md#REQ-DSI-011
+	 */
+	private function requestedTrends(array $scope): array {
+		$metrics = $this->requestedMetrics();
+		if ($metrics === []) {
+			return $this->trend(metric: (string)$this->request->getParam('metric', ''), scope: $scope);
+		}
+
+		$trends = [];
+		foreach ($metrics as $metric) {
+			$trends[$metric] = $this->trend(metric: $metric, scope: $scope);
+		}
+
+		return $trends;
+	}//end requestedTrends()
 
 	/**
 	 * The distinct metrics named in `metrics=a,b`, or [] when the parameter is absent.
@@ -262,17 +277,15 @@ class AnalyticsController extends Controller {
 	 * AnalyticsService took that class past phpmd's complexity ceiling and then
 	 * its coupling one.
 	 *
-	 * @param string                                       $metric           The metric.
-	 * @param string                                       $period           The bucket period.
-	 * @param string                                       $administrationId The caller's administration.
-	 * @param array{id: string, minimumMembers: int}|null $unit             The unit asked about, or null.
+	 * @param string                                                                                              $metric The metric.
+	 * @param array{period: string, administrationId: string, unit: array{id: string, minimumMembers: int}|null} $scope  The period, administration and unit asked about.
 	 *
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/specs/humaniq-dashboard-steering-indicators/spec.md#REQ-DSI-011
 	 */
-	private function trend(string $metric, string $period, string $administrationId, ?array $unit): array {
-		$trend = $this->analyticsService->getTrends($metric, $period, $administrationId, $unit);
+	private function trend(string $metric, array $scope): array {
+		$trend = $this->analyticsService->getTrends($metric, $scope['period'], $scope['administrationId'], $scope['unit']);
 		$trend['latest'] = $this->seriesLatest->fromSeries($trend['series']);
 
 		return $trend;
