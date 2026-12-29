@@ -25,7 +25,7 @@ namespace OCA\Humaniq\Tests\Unit\Controller;
 use DateTimeImmutable;
 use DateTimeZone;
 use OCA\Humaniq\Controller\DayTimelineController;
-use OCA\Humaniq\Kernel\Contracts\TimelineSourceInterface;
+use OCA\Humaniq\Service\DayTimeline\TimelineSourceInterface;
 use OCA\Humaniq\Service\DayTimeline\DayTimelineService;
 use OCA\Humaniq\Service\DayTimeline\DayTimelineSettings;
 use OCA\Humaniq\Service\DayTimeline\TimeDivision;

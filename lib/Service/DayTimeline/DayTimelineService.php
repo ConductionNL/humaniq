@@ -8,7 +8,7 @@
  * and never for anyone but the caller.
  *
  * @category Service
- * @package  OCA\\Humaniq\\Service\\DayTimeline
+ * @package  OCA\Humaniq\Service\DayTimeline
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -27,7 +27,6 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service\DayTimeline;
 
 use DateTimeImmutable;
-use OCA\Humaniq\Kernel\Contracts\TimelineSourceInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
 

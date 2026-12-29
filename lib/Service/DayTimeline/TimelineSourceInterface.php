@@ -6,8 +6,8 @@
  * One place the day timeline reads the caller's activity from: the OpenRegister
  * audit trail, Files activity, the calendar, or code activity through integriq.
  *
- * @category Kernel
- * @package  OCA\\Humaniq\\Kernel\\Contracts
+ * @category Service
+ * @package  OCA\Humaniq\Service\DayTimeline
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -23,10 +23,9 @@
 
 declare(strict_types=1);
 
-namespace OCA\Humaniq\Kernel\Contracts;
+namespace OCA\Humaniq\Service\DayTimeline;
 
 use DateTimeImmutable;
-use OCA\Humaniq\Service\DayTimeline\TimelinePart;
 
 /**
  * A source of the caller's own activity for one day.

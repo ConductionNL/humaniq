@@ -24,7 +24,7 @@ namespace OCA\Humaniq\Tests\Unit\Service\DayTimeline;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use OCA\Humaniq\Kernel\Contracts\TimelineSourceInterface;
+use OCA\Humaniq\Service\DayTimeline\TimelineSourceInterface;
 use OCA\Humaniq\Service\DayTimeline\DayTimelineOffException;
 use OCA\Humaniq\Service\DayTimeline\DayTimelineService;
 use OCA\Humaniq\Service\DayTimeline\DayTimelineSettings;

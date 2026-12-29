@@ -29,7 +29,6 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service\DayTimeline;
 
 use DateTimeImmutable;
-use OCA\Humaniq\Kernel\Contracts\TimelineSourceInterface;
 use Override;
 use Psr\Container\ContainerInterface;
 

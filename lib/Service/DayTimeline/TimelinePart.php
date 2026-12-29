@@ -7,7 +7,7 @@
  * appointments that are blocks by themselves.
  *
  * @category Service
- * @package  OCA\\Humaniq\\Service\\DayTimeline
+ * @package  OCA\Humaniq\Service\DayTimeline
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.

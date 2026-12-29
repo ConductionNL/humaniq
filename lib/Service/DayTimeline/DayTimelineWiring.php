@@ -26,7 +26,6 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Service\DayTimeline;
 
-use OCA\Humaniq\Kernel\Contracts\TimelineSourceInterface;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;

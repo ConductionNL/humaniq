@@ -23,7 +23,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service\DayTimeline;
 
 use DateTimeImmutable;
-use OCA\Humaniq\Kernel\Contracts\TimelineSourceInterface;
+use OCA\Humaniq\Service\DayTimeline\TimelineSourceInterface;
 use OCA\Humaniq\Service\DayTimeline\AuditTimelineSource;
 use OCA\Humaniq\Service\DayTimeline\CalendarTimelineSource;
 use OCA\Humaniq\Service\DayTimeline\DayTimelineService;

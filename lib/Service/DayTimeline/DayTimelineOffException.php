@@ -6,7 +6,7 @@
  * Thrown when the day timeline is asked for while it is switched off.
  *
  * @category Service
- * @package  OCA\\Humaniq\\Service\\DayTimeline
+ * @package  OCA\Humaniq\Service\DayTimeline
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.

@@ -29,7 +29,6 @@ namespace OCA\Humaniq\Service\DayTimeline;
 
 use DateTimeImmutable;
 use DateTimeInterface;
-use OCA\Humaniq\Kernel\Contracts\TimelineSourceInterface;
 use OCP\Calendar\IManager;
 use OCP\IUserManager;
 use Override;
