@@ -167,7 +167,7 @@ class RuleAuditService implements RuleAuditServiceInterface {
 		$rows = [];
 		foreach (RuleEngine::supportedTypes() as $type) {
 			$tally->startType($type);
-			$rows = array_merge($rows, $this->typeFindings(type: $type, context: $context, tally: $tally));
+			$rows = array_merge($rows, $this->typeFindings(scope: ['type' => $type, 'context' => $context], tally: $tally));
 		}
 
 		return ['report' => $tally->report(), 'violations' => $rows];
@@ -176,19 +176,20 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	/**
 	 * Evaluate every object of one type, recording each outcome on the tally.
 	 *
-	 * @param string               $type    The schema name.
-	 * @param array<string, mixed> $context Evaluation context.
-	 * @param RuleAuditTally       $tally   The tally the audit report is built from.
+	 * @param array{type: string, context: array<string, mixed>} $scope The schema name and the evaluation context.
+	 * @param RuleAuditTally                                     $tally The tally the audit report is built from.
 	 *
 	 * @return list<array{schema: string, objectId: string, ruleId: string, severity: string, source: string, statement: string}>
 	 */
-	private function typeFindings(string $type, array $context, RuleAuditTally $tally): array {
+	private function typeFindings(array $scope, RuleAuditTally $tally): array {
+		$type = $scope['type'];
+		$context = $scope['context'];
 		$rows = [];
 		foreach ($this->loadAll($type) as $object) {
 			$violations = RuleEngine::evaluate($type, $object, $context);
 			$tally->record($type, $violations);
 			foreach ($violations as $violation) {
-				$rows[] = self::findingRow(type: $type, objectId: self::objectId($object), violation: $violation);
+				$rows[] = self::findingRow(at: ['schema' => $type, 'objectId' => self::objectId($object)], violation: $violation);
 			}
 		}
 
@@ -198,16 +199,13 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	/**
 	 * One violation as a row of the findings list.
 	 *
-	 * @param string $type      The schema name.
-	 * @param string $objectId  The object's id.
-	 * @param object $violation The violation (ruleId, severity, source, statement).
+	 * @param array{schema: string, objectId: string} $at        The schema name and the object's id.
+	 * @param object                                  $violation The violation (ruleId, severity, source, statement).
 	 *
 	 * @return array{schema: string, objectId: string, ruleId: string, severity: string, source: string, statement: string}
 	 */
-	private static function findingRow(string $type, string $objectId, object $violation): array {
-		return [
-			'schema' => $type,
-			'objectId' => $objectId,
+	private static function findingRow(array $at, object $violation): array {
+		return $at + [
 			'ruleId' => $violation->ruleId,
 			'severity' => $violation->severity,
 			'source' => $violation->source,
@@ -594,7 +592,7 @@ class RuleAuditService implements RuleAuditServiceInterface {
 		foreach ($objectsByType as $type => $objects) {
 			foreach ($objects as $object) {
 				foreach (RuleEngine::evaluate($type, $object, $context) as $violation) {
-					$rows[] = self::violationRow(type: $type, objectId: self::objectId($object), violation: $violation);
+					$rows[] = self::violationRow(at: ['objectType' => $type, 'objectId' => self::objectId($object)], violation: $violation);
 				}
 			}
 		}
@@ -606,16 +604,13 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	/**
 	 * One violation as a report row.
 	 *
-	 * @param string $type      The object type.
-	 * @param string $objectId  The object's id.
-	 * @param object $violation The violation (ruleId, severity, statement).
+	 * @param array{objectType: string, objectId: string} $at        The object type and the object's id.
+	 * @param object                                      $violation The violation (ruleId, severity, statement).
 	 *
 	 * @return array<string, string>
 	 */
-	private static function violationRow(string $type, string $objectId, object $violation): array {
-		return [
-			'objectType' => $type,
-			'objectId' => $objectId,
+	private static function violationRow(array $at, object $violation): array {
+		return $at + [
 			'ruleId' => $violation->ruleId,
 			'severity' => $violation->severity,
 			'statement' => $violation->statement,
@@ -751,7 +746,12 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 * @return array<string, array{id: string, grossMonthlySalary: mixed}>
 	 */
 	private function employeesById(): array {
-		return $this->projectById(schema: 'Employee', fields: ['grossMonthlySalary' => null], withId: true);
+		$employees = [];
+		foreach ($this->projectById(schema: 'Employee', fields: ['grossMonthlySalary' => null]) as $id => $fields) {
+			$employees[(string)$id] = ['id' => (string)$id] + $fields;
+		}
+
+		return $employees;
 	}//end employeesById()
 
 	/**
@@ -759,14 +759,13 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 *
 	 * @param string               $schema The schema name.
 	 * @param array<string, mixed> $fields The fields to keep, each with its default when the row lacks it.
-	 * @param bool                 $withId Whether each entry carries its own `id` first.
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
-	private function projectById(string $schema, array $fields, bool $withId=false): array {
+	private function projectById(string $schema, array $fields): array {
 		return array_map(
-			static function (array $row) use ($fields, $withId): array {
-				$entry = ($withId === true ? ['id' => self::objectId($row)] : []);
+			static function (array $row) use ($fields): array {
+				$entry = [];
 				foreach ($fields as $field => $default) {
 					$entry[$field] = ($row[$field] ?? $default);
 				}
