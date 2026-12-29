@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs'
 
 // hoursApi.js imports browser-only modules, so the pure helper is read from source and evaluated alone.
 const source = readFileSync(new URL('../../src/integrations/hoursApi.js', import.meta.url), 'utf8')
-const body = source.slice(source.indexOf('export function referenceFields')).replace('export function', 'function')
+const start = source.indexOf('export function referenceFields')
+const body = source.slice(start, source.indexOf('\n}\n', start) + 3).replace('export function', 'function')
 const referenceFields = new Function(`${body}; return referenceFields`)()
 
 test('a chosen object writes both reference fields', () => {

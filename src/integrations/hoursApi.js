@@ -359,3 +359,40 @@ export function referenceFields(choice) {
 
 	return (type !== '' && ref !== '') ? { domainObjectType: type, domainObjectRef: ref } : {}
 }
+
+/**
+ * The caller's own entries that name no host object yet: general time waiting to be linked.
+ *
+ * A running timer is left out, it has nothing to link until it is stopped.
+ *
+ * @param {string} userId The caller's Nextcloud uid.
+ *
+ * @return {Promise<object[]>} The entries.
+ */
+export async function fetchGeneralEntries(userId) {
+	const url = generateUrl(`/apps/openregister/api/objects/${HOURS_REGISTER}/${TIME_ENTRY_SCHEMA}`)
+	const { data } = await axios.get(url, { params: { userId, _limit: 100 } })
+	const rows = Array.isArray(data?.results) === true ? data.results : (Array.isArray(data) === true ? data : [])
+
+	return rows.filter((row) => !row.domainObjectRef && !row.domainObjectType && row.origin !== ORIGIN_TIMER)
+}
+
+/**
+ * Link one entry to the chosen object; both reference fields are sent, or the call is refused here.
+ *
+ * @param {string}                  id     The entry's id.
+ * @param {{type: string, ref: string}} choice The picked object.
+ *
+ * @return {Promise<object>} The saved entry.
+ */
+export async function linkEntryToObject(id, choice) {
+	const fields = referenceFields(choice)
+	if (fields.domainObjectRef === undefined) {
+		throw new Error('Choose a case, ticket or project first.')
+	}
+
+	const url = generateUrl(`/apps/openregister/api/objects/${HOURS_REGISTER}/${TIME_ENTRY_SCHEMA}/${id}`)
+	const { data } = await axios.patch(url, fields)
+
+	return data
+}
