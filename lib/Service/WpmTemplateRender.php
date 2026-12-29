@@ -58,6 +58,20 @@ final class WpmTemplateRender {
 	public const SLUG = 'wpm-report';
 
 	/**
+	 * The slug of the commuting kilometres template.
+	 *
+	 * @var string
+	 */
+	public const COMMUTE_SLUG = 'wpm-commute-report';
+
+	/**
+	 * The slug of the headcount template.
+	 *
+	 * @var string
+	 */
+	public const HEADCOUNT_SLUG = 'wpm-headcount-report';
+
+	/**
 	 * Build the render.
 	 *
 	 * @param ContainerInterface $container The server container, for OpenRegister's object service and report engine.
@@ -84,10 +98,43 @@ final class WpmTemplateRender {
 	}//end business()
 
 	/**
+	 * The commuting kilometres of one administration in one year, from the `wpm-commute-report` template.
+	 *
+	 * @param string $administrationId The administration.
+	 * @param int    $year             The calendar year.
+	 *
+	 * @return array{commuteKm: list<array{transportMode: string, fuelType: string|null, km: float}>, totalCommuteKm: float}
+	 *
+	 * @throws RuntimeException When the template is not installed or the engine answers no json.
+	 *
+	 * @spec openspec/changes/wpm-report-template/specs/expenses-travel-calculation/spec.md#requirement-the-wpm-report-is-a-report-template-on-openregisters-engine
+	 */
+	public function commuting(string $administrationId, int $year): array {
+		return (new WpmTemplateFigures())->commuting(render: $this->render(administrationId: $administrationId, year: $year, slug: self::COMMUTE_SLUG));
+	}//end commuting()
+
+	/**
+	 * The people employed on at least one day of the year, from the `wpm-headcount-report` template.
+	 *
+	 * @param string $administrationId The administration.
+	 * @param int    $year             The calendar year.
+	 *
+	 * @return int
+	 *
+	 * @throws RuntimeException When the template is not installed or the engine answers no json.
+	 *
+	 * @spec openspec/changes/wpm-report-template/specs/expenses-travel-calculation/spec.md#requirement-the-wpm-report-is-a-report-template-on-openregisters-engine
+	 */
+	public function headcount(string $administrationId, int $year): int {
+		return (new WpmTemplateFigures())->headcount(render: $this->render(administrationId: $administrationId, year: $year, slug: self::HEADCOUNT_SLUG));
+	}//end headcount()
+
+	/**
 	 * The engine's json render of the template, decoded.
 	 *
 	 * @param string $administrationId The administration.
 	 * @param int    $year             The calendar year.
+	 * @param string $slug             The template's slug; the business kilometres template by default.
 	 *
 	 * @return array<string, mixed>
 	 *
@@ -95,8 +142,8 @@ final class WpmTemplateRender {
 	 *
 	 * @spec openspec/changes/wpm-report-template/specs/expenses-travel-calculation/spec.md#requirement-the-wpm-report-is-a-report-template-on-openregisters-engine
 	 */
-	public function render(string $administrationId, int $year): array {
-		$template = (new ReportParameters())->bind(template: $this->template(), values: ['administrationId' => $administrationId]);
+	public function render(string $administrationId, int $year, string $slug=self::SLUG): array {
+		$template = (new ReportParameters())->bind(template: $this->template(slug: $slug), values: ['administrationId' => $administrationId]);
 		$period = new ReportPeriod(from: sprintf('%04d-01-01', $year), to: sprintf('%04d-12-31', $year));
 		$generator = $this->container->get(ReportTemplateGenerator::class);
 		if (($generator instanceof ReportTemplateGenerator) === false) {
@@ -106,7 +153,7 @@ final class WpmTemplateRender {
 		$rendered = $generator->generate(template: $template, period: $period, format: 'json');
 		$document = json_decode((string)($rendered['bytes'] ?? ''), true);
 		if (is_array($document) === false) {
-			throw new RuntimeException('The report engine answered no json for the template ' . self::SLUG);
+			throw new RuntimeException('The report engine answered no json for the template ' . $slug);
 		}
 
 		return $document;
@@ -115,35 +162,39 @@ final class WpmTemplateRender {
 	/**
 	 * The installed `wpm-report` template's data.
 	 *
+	 * @param string $slug The template's slug.
+	 *
 	 * @return array<string, mixed>
 	 *
 	 * @throws RuntimeException When the template is not installed.
 	 */
-	private function template(): array {
+	private function template(string $slug): array {
 		if (class_exists('OCA\OpenRegister\Service\ObjectService') === false) {
-			throw new RuntimeException('OpenRegister is not available to render the template ' . self::SLUG);
+			throw new RuntimeException('OpenRegister is not available to render the template ' . $slug);
 		}
 
-		foreach ($this->templateRows() as $row) {
+		foreach ($this->templateRows(slug: $slug) as $row) {
 			$data = $this->toArray(row: $row);
-			if (($data['slug'] ?? null) === self::SLUG) {
+			if (($data['slug'] ?? null) === $slug) {
 				return $data;
 			}
 		}
 
-		throw new RuntimeException('The report template ' . self::SLUG . ' is not installed; reimport the humaniq register');
+		throw new RuntimeException('The report template ' . $slug . ' is not installed; reimport the humaniq register');
 	}//end template()
 
 	/**
 	 * The report-templates objects with the template's slug, as the object service answers.
 	 *
+	 * @param string $slug The template's slug.
+	 *
 	 * @return array<int|string, mixed>
 	 */
-	private function templateRows(): array {
+	private function templateRows(string $slug): array {
 		$rows = $this->container->get('OCA\OpenRegister\Service\ObjectService')
 			->setRegister(self::TEMPLATES)
 			->setSchema(self::TEMPLATES)
-			->findAll(['filters' => ['slug' => self::SLUG], 'limit' => 1]);
+			->findAll(['filters' => ['slug' => $slug], 'limit' => 1]);
 
 		return (is_array($rows) === true ? $rows : []);
 	}//end templateRows()

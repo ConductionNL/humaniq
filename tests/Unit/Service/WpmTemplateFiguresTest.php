@@ -99,4 +99,54 @@ class WpmTemplateFiguresTest extends TestCase {
 
 		self::assertSame(['businessKm' => [], 'totalBusinessKm' => 0.0], $figures);
 	}//end testARenderWithoutTheSectionGivesNoKilometres()
+
+	/**
+	 * The commuting render reads like the business one, under its own section title.
+	 *
+	 * @return void
+	 */
+	public function testTheCommutingKilometresAreReadFromTheirOwnSection(): void {
+		$render = $this->render(modes: ['car', 'bicycle'], fuels: ['gasoline'], cells: [[1000.04], [250.0]]);
+		$render['sections'][0]['title'] = WpmTemplateFigures::COMMUTE_SECTION;
+
+		$figures = (new WpmTemplateFigures())->commuting(render: $render);
+
+		self::assertSame([
+			['transportMode' => 'bicycle', 'fuelType' => 'gasoline', 'km' => 250.0],
+			['transportMode' => 'car', 'fuelType' => 'gasoline', 'km' => 1000.0],
+		], $figures['commuteKm']);
+		self::assertSame(1250.0, $figures['totalCommuteKm']);
+		self::assertSame(['commuteKm' => [], 'totalCommuteKm' => 0.0], (new WpmTemplateFigures())->commuting(render: ['sections' => []]));
+	}//end testTheCommutingKilometresAreReadFromTheirOwnSection()
+
+	/**
+	 * The headcount is the metric section's value, and zero when the section is missing.
+	 *
+	 * @return void
+	 */
+	public function testTheHeadcountIsTheMetricValue(): void {
+		$render = ['sections' => [['title' => WpmTemplateFigures::HEADCOUNT_SECTION, 'type' => 'metric', 'groups' => [['key' => 'headcount', 'value' => 42.0]]]]];
+
+		self::assertSame(42, (new WpmTemplateFigures())->headcount(render: $render));
+		self::assertSame(0, (new WpmTemplateFigures())->headcount(render: ['sections' => []]));
+	}//end testTheHeadcountIsTheMetricValue()
+
+	/**
+	 * A listed row keeps its title and rounded kilometres; the engine's "Showing the first" note row is skipped.
+	 *
+	 * @return void
+	 */
+	public function testListedTripsKeepTitleAndKilometres(): void {
+		$render = ['sections' => [['title' => WpmTemplateFigures::BUSINESS_MISSING_SECTION, 'table' => ['columns' => ['title', 'Kilometres'], 'rows' => [
+			['Trip a', 12.34],
+			['Trip b', 5],
+			['Showing the first 2 of 3 objects (limit 2).'],
+		]]]]];
+
+		self::assertSame(
+			[['title' => 'Trip a', 'km' => 12.3], ['title' => 'Trip b', 'km' => 5.0]],
+			(new WpmTemplateFigures())->listed(render: $render, title: WpmTemplateFigures::BUSINESS_MISSING_SECTION)
+		);
+		self::assertSame([], (new WpmTemplateFigures())->listed(render: ['sections' => []], title: WpmTemplateFigures::BUSINESS_MISSING_SECTION));
+	}//end testListedTripsKeepTitleAndKilometres()
 }//end class
