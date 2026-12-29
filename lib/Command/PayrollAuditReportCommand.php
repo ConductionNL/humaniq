@@ -29,6 +29,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Command;
 
 use OCA\Humaniq\Service\PayrollAuditReportService;
+use Override;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -55,9 +56,10 @@ class PayrollAuditReportCommand extends Command {
 	 *
 	 * @spec openspec/specs/audit-trail-payroll/spec.md#requirement-an-admin-facing-defensible-audit-export-shall-be-renderable-per-payrollrun-through-the-existing-docudesk-consumption-leaf-req-audp-004
 	 */
+	#[Override]
 	protected function configure(): void {
 		$this->setName('humaniq:payroll:audit-report')
-			->setDescription('Render the audit report of one payroll run: its payslips\' provenance and the audit-trail chain check.')
+			->setDescription('Render the audit report of one payroll run: its payslips\' provenance and the audit-trail chain check. The chain check reads the audit trail, which OpenRegister only lets an administrator or auditor do; without one it reports the chain as not verified.')
 			->addArgument('runId', InputArgument::REQUIRED, 'The PayrollRun id.');
 	}//end configure()
 
@@ -69,6 +71,7 @@ class PayrollAuditReportCommand extends Command {
 	 *
 	 * @spec openspec/specs/audit-trail-payroll/spec.md#requirement-an-admin-facing-defensible-audit-export-shall-be-renderable-per-payrollrun-through-the-existing-docudesk-consumption-leaf-req-audp-004
 	 */
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$result = $this->reports->request(runId: trim((string)$input->getArgument('runId')));
 
