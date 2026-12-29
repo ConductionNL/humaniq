@@ -47,7 +47,7 @@ class WorkingPatternProviderTest extends TestCase {
 	 * @return HumaniqWorkingPatternProvider
 	 */
 	private function provider(array $rows): HumaniqWorkingPatternProvider {
-		$store = $this->createMock(originalClassName: RecordStoreInterface::class);
+		$store = $this->createMock(type: RecordStoreInterface::class);
 		$store->method('findFiltered')->willReturnCallback(
 			static function (string $schema, array $filters) use ($rows): array {
 				return array_values(
@@ -66,14 +66,14 @@ class WorkingPatternProviderTest extends TestCase {
 				);
 			}
 		);
-		$clock = $this->createMock(originalClassName: ITimeFactory::class);
+		$clock = $this->createMock(type: ITimeFactory::class);
 		$clock->method('getTime')->willReturn((new DateTimeImmutable(datetime: '2026-12-07 10:00:00'))->getTimestamp());
 
 		return new HumaniqWorkingPatternProvider(
 			store: $store,
 			answer: new WorkingPatternAnswer(workingHours: new WorkingHoursService()),
 			timeFactory: $clock,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end provider()
 
@@ -190,14 +190,14 @@ class WorkingPatternProviderTest extends TestCase {
 	 * @return void
 	 */
 	public function testABlankUserOrAFailingStoreIsNoAnswer(): void {
-		$store = $this->createMock(originalClassName: RecordStoreInterface::class);
+		$store = $this->createMock(type: RecordStoreInterface::class);
 		$store->expects($this->once())->method('findFiltered')->willThrowException(new \RuntimeException('register down'));
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with('humaniq: no working pattern for sanne: register down');
 		$provider = new HumaniqWorkingPatternProvider(
 			store: $store,
 			answer: new WorkingPatternAnswer(workingHours: new WorkingHoursService()),
-			timeFactory: $this->createMock(originalClassName: ITimeFactory::class),
+			timeFactory: $this->createMock(type: ITimeFactory::class),
 			logger: $logger
 		);
 

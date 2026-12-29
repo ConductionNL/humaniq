@@ -31,6 +31,7 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
@@ -39,7 +40,7 @@ use RuntimeException;
  * Once the Loonrun flow is adopted, its review step is the only approver.
  */
 #[CoversClass(\OCA\Humaniq\Listener\PayrollRunApprovalGuard::class)]
-#[UsesClass(\OCA\Humaniq\Listener\PreSaveEvents::class)]
+#[UsesTrait(\OCA\Humaniq\Listener\PreSaveEvents::class)]
 #[UsesClass(\OCA\Humaniq\Service\InternalWriteMarker::class)]
 class PayrollRunApprovalGuardTest extends TestCase {
 

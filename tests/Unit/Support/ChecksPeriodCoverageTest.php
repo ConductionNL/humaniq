@@ -26,14 +26,14 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Support;
 
 use OCA\Humaniq\Support\ChecksPeriodCoverage;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Period coverage of a start/end date range.
  */
-#[CoversClass(\OCA\Humaniq\Support\ChecksPeriodCoverage::class)]
+#[CoversTrait(\OCA\Humaniq\Support\ChecksPeriodCoverage::class)]
 #[UsesClass(\OCA\Humaniq\Payroll\PayPeriod::class)]
 class ChecksPeriodCoverageTest extends TestCase {
 

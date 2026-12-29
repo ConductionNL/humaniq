@@ -26,14 +26,12 @@ use OCA\Humaniq\Service\CalendarSettings;
 use OCA\Humaniq\Tests\Unit\Support\AppConfigValues;
 use OCP\AppFramework\Services\IAppConfig;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Which shared calendars the leave and interview syncs write to.
  */
 #[CoversClass(\OCA\Humaniq\Service\CalendarSettings::class)]
-#[UsesClass(\OCA\Humaniq\Tests\Unit\Support\AppConfigValues::class)]
 class CalendarSettingsTest extends TestCase {
 
 	/**

@@ -30,6 +30,7 @@ use OCA\Humaniq\Tests\Unit\Support\FakeContainer;
 use OCA\Humaniq\Tests\Unit\Support\FakeObjectStore;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -42,7 +43,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 #[UsesClass(\OCA\Humaniq\Service\InternalWriteMarker::class)]
 #[UsesClass(\OCA\Humaniq\Service\OrgResolutionService::class)]
 #[UsesClass(\OCA\Humaniq\Service\TimesheetAggregationService::class)]
-#[UsesClass(\OCA\Humaniq\Support\KeepsReadableRows::class)]
+#[UsesTrait(\OCA\Humaniq\Support\KeepsReadableRows::class)]
 #[UsesClass(\OCA\Humaniq\Service\EntryKind::class)]
 #[UsesClass(\OCA\Humaniq\Service\ManagerChainWalk::class)]
 class MigrateHoursBackfillGoldenTest extends TestCase {

@@ -18,6 +18,7 @@ use OCA\Humaniq\Tests\Support\FunctionShadow;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use ReflectionClass;
@@ -28,7 +29,7 @@ use RuntimeException;
  * Without OpenRegister installed, every class that reaches its services
  * says so (ADR-083) instead of asking the container, which would fail fatally.
  */
-#[CoversClass(\OCA\Humaniq\Support\ResolvesObjectServiceByClass::class)]
+#[CoversTrait(\OCA\Humaniq\Support\ResolvesObjectServiceByClass::class)]
 #[CoversClass(\OCA\Humaniq\Support\RegisterSlugLookup::class)]
 #[CoversClass(\OCA\Humaniq\Service\HoursRegisterGateway::class)]
 #[CoversClass(\OCA\Humaniq\Service\TimesheetAggregationService::class)]

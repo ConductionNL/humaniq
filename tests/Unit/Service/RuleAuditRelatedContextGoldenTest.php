@@ -31,6 +31,7 @@ use OCA\Humaniq\Service\RuleAuditService;
 use OCP\IAppConfig;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -44,8 +45,8 @@ use ReflectionMethod;
 #[CoversClass(\OCA\Humaniq\Service\RuleAuditService::class)]
 #[UsesClass(\OCA\Humaniq\Service\RelatedContextIndexer::class)]
 #[UsesClass(\OCA\Humaniq\Support\RegisterSlugLookup::class)]
-#[UsesClass(\OCA\Humaniq\Support\KeepsReadableRows::class)]
-#[UsesClass(\OCA\Humaniq\Support\ResolvesObjectServiceByClass::class)]
+#[UsesTrait(\OCA\Humaniq\Support\KeepsReadableRows::class)]
+#[UsesTrait(\OCA\Humaniq\Support\ResolvesObjectServiceByClass::class)]
 #[UsesClass(\OCA\Humaniq\Service\RuleAuditConfiguration::class)]
 class RuleAuditRelatedContextGoldenTest extends TestCase {
 

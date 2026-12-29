@@ -27,16 +27,17 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Standards\Checks;
 
 use OCA\Humaniq\Standards\Checks\NlPayrollChecks;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The NL seed rows describe one consistent person and payroll run.
  */
-#[CoversClass(\OCA\Humaniq\Standards\Checks\NlPayrollSeedRows::class)]
+#[CoversTrait(\OCA\Humaniq\Standards\Checks\NlPayrollSeedRows::class)]
 #[UsesClass(\OCA\Humaniq\Standards\Checks\NlPayrollChecks::class)]
-#[UsesClass(\OCA\Humaniq\Standards\Checks\PayrollSampleFields::class)]
+#[UsesTrait(\OCA\Humaniq\Standards\Checks\PayrollSampleFields::class)]
 class NlPayrollSeedRowsTest extends TestCase {
 
 	/**

@@ -40,6 +40,7 @@ use OCA\Humaniq\Service\WorkingCalendarReader;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -61,7 +62,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 #[UsesClass(\OCA\Humaniq\Service\WorkingHoursService::class)]
 #[UsesClass(\OCA\Humaniq\Service\LeaveProjectionInputs::class)]
 #[UsesClass(\OCA\Humaniq\Service\LeaveBalanceScope::class)]
-#[UsesClass(\OCA\Humaniq\Support\ConvertsRowsToArrays::class)]
+#[UsesTrait(\OCA\Humaniq\Support\ConvertsRowsToArrays::class)]
 #[UsesClass(\OCA\Humaniq\Service\EmployeeWorkingTime::class)]
 #[UsesClass(\OCA\Humaniq\Service\WorkingDay::class)]
 #[UsesClass(\OCA\Humaniq\Service\WorkingTimeSources::class)]

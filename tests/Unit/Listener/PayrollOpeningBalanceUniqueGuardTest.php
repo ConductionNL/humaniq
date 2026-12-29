@@ -28,13 +28,13 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
 #[CoversClass(\OCA\Humaniq\Listener\PayrollOpeningBalanceUniqueGuard::class)]
-#[UsesClass(\OCA\Humaniq\Listener\PreSaveEvents::class)]
+#[UsesTrait(\OCA\Humaniq\Listener\PreSaveEvents::class)]
 class PayrollOpeningBalanceUniqueGuardTest extends TestCase {
 
 	/**

@@ -49,6 +49,15 @@ class HrWorkflowsDeclarationTest extends TestCase {
 	}//end flows()
 
 	/**
+	 * The flows without their trigger event, for the tests that do not read it.
+	 *
+	 * @return array<string, array<int, string>>
+	 */
+	public static function flowNames(): array {
+		return array_map(static fn (array $flow): array => array_slice($flow, 0, 3), self::flows());
+	}//end flowNames()
+
+	/**
 	 * Load a schema from a fragment.
 	 *
 	 * @param string $fragment The fragment file.
@@ -135,7 +144,7 @@ class HrWorkflowsDeclarationTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	#[DataProvider('flows')]
+	#[DataProvider('flowNames')]
 	public function testTheGraphIsWired(string $fragment, string $schema, string $name): void {
 		$flow  = $this->flow($this->schema($fragment, $schema), $name);
 		$nodes = $this->nodes($flow);
@@ -180,7 +189,7 @@ class HrWorkflowsDeclarationTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	#[DataProvider('flows')]
+	#[DataProvider('flowNames')]
 	public function testTasksAreAddressedAndGatesReadTheirOutcome(string $fragment, string $schema, string $name): void {
 		$flow = $this->flow($this->schema($fragment, $schema), $name);
 		$keys = [];
@@ -215,7 +224,7 @@ class HrWorkflowsDeclarationTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	#[DataProvider('flows')]
+	#[DataProvider('flowNames')]
 	public function testWritesOnlyTouchTheCase(string $fragment, string $schema, string $name): void {
 		$declared = $this->schema($fragment, $schema);
 		$flow     = $this->flow($declared, $name);

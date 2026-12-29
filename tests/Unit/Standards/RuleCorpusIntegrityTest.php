@@ -29,6 +29,7 @@ use OCA\Humaniq\Standards\RuleCatalogue;
 use OCA\Humaniq\Standards\RuleEngine;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -85,15 +86,13 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(\OCA\Humaniq\Standards\Checks\NlWntChecks::class)]
 #[UsesClass(\OCA\Humaniq\Standards\Checks\SickCaseClock::class)]
 #[UsesClass(\OCA\Humaniq\Standards\Checks\WorkingTimeRules::class)]
-#[UsesClass(\OCA\Humaniq\Standards\Checks\PayrollSampleFields::class)]
+#[UsesTrait(\OCA\Humaniq\Standards\Checks\PayrollSampleFields::class)]
 #[UsesClass(\OCA\Humaniq\Standards\Checks\RetroRecompute::class)]
-#[UsesClass(\OCA\Humaniq\Standards\RuleCatalogue::class)]
 #[UsesClass(\OCA\Humaniq\Standards\TableCheckEvaluator::class)]
 #[UsesClass(\OCA\Humaniq\Standards\TableCheckRegistry::class)]
 #[UsesClass(\OCA\Humaniq\Standards\Violation::class)]
-#[UsesClass(\OCA\Humaniq\Standards\Checks\WorkingTimeRules::class)]
-#[UsesClass(\OCA\Humaniq\Support\RoundsToCents::class)]
-#[UsesClass(\OCA\Humaniq\Support\ChecksFilingDeadlines::class)]
+#[UsesTrait(\OCA\Humaniq\Support\RoundsToCents::class)]
+#[UsesTrait(\OCA\Humaniq\Support\ChecksFilingDeadlines::class)]
 final class RuleCorpusIntegrityTest extends TestCase {
 
 	/**

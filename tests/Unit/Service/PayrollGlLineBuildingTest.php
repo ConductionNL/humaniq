@@ -29,14 +29,14 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\PayrollGlLineBuilding;
 use OCA\Humaniq\Service\PayrollJournalTotals;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The line-building steps of PayrollGlLineBuilding.
  */
-#[CoversClass(\OCA\Humaniq\Service\PayrollGlLineBuilding::class)]
+#[CoversTrait(\OCA\Humaniq\Service\PayrollGlLineBuilding::class)]
 #[UsesClass(\OCA\Humaniq\Service\PayrollJournalTotals::class)]
 class PayrollGlLineBuildingTest extends TestCase {
 
