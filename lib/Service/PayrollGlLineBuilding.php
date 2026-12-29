@@ -179,7 +179,7 @@ trait PayrollGlLineBuilding {
 	 *
 	 * @param PayrollJournalTotals $totals The run totals.
 	 *
-	 * @return array{error: string|null, cents?: list<int>, debitTotalCents?: int, netLiabilityCents?: int, pension?: array{cents: int, account: string, error: string|null}}
+	 * @return array{error: string|null, cents: list<int>, debitTotalCents: int, netLiabilityCents: int, pension: array{cents: int, account: string, error: string|null}}
 	 *
 	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-002
 	 * @spec openspec/specs/payroll-pension-premium/spec.md#REQ-PPP-003
@@ -190,7 +190,10 @@ trait PayrollGlLineBuilding {
 		$debitTotalCents = ($grossCents + $chargesCents + $reimbursementCents);
 		$remainderCents = ($debitTotalCents - $loonheffingCents - $netCents);
 		if ($remainderCents < 0) {
-			return ['error' => $this->inconsistentTotals(creditKnownCents: ($loonheffingCents + $netCents), debitTotalCents: $debitTotalCents)];
+			$error = $this->inconsistentTotals(creditKnownCents: ($loonheffingCents + $netCents), debitTotalCents: $debitTotalCents);
+			$noPension = ['cents' => 0, 'account' => '', 'error' => null];
+
+			return ['error' => $error, 'cents' => $cents, 'debitTotalCents' => $debitTotalCents, 'netLiabilityCents' => 0, 'pension' => $noPension];
 		}
 
 		$pension = $this->pensionLiability(totals: $totals, remainderCents: $remainderCents);
@@ -204,7 +207,7 @@ trait PayrollGlLineBuilding {
 	 * dropped: the cost lines, the reimbursement lines and the liabilities.
 	 *
 	 * @param array{run: array<string, mixed>, allocations: list<array<string, mixed>>, vatCents: int} $input   The run, its allocation lines and the VAT on its claims in cents.
-	 * @param array{cents: list<int>, netLiabilityCents: int, pension: array{cents: int, account: string, error: string|null}} $balance The run's balance from ledgerBalance().
+	 * @param array{error: string|null, cents: list<int>, debitTotalCents: int, netLiabilityCents: int, pension: array{cents: int, account: string, error: string|null}} $balance The run's balance from ledgerBalance().
 	 *
 	 * @return list<array<string, mixed>> The candidate lines.
 	 *
