@@ -53,10 +53,12 @@ class SurveyResponseRelease {
 	 *
 	 * @param HoursRegisterGateway $gateway Register reads and writes.
 	 * @param InternalWriteMarker  $marker  Marks the release writes as humaniq's own.
+	 * @param SurveyResults        $results Reads a survey's smallest releasable group.
 	 */
 	public function __construct(
 		private readonly HoursRegisterGateway $gateway,
 		private readonly InternalWriteMarker $marker,
+		private readonly SurveyResults $results,
 	) {
 	}//end __construct()
 
@@ -78,7 +80,7 @@ class SurveyResponseRelease {
 				continue;
 			}
 
-			$minimum = SurveyResults::minimumOf(survey: $survey);
+			$minimum = $this->results->minimumOf(survey: $survey);
 			if (count($batch) >= $minimum || self::takesAnswers(survey: $survey, today: $today) === false) {
 				$released += $this->releaseBatch(batch: $batch, today: $today, readable: count($batch) >= $minimum);
 			}
