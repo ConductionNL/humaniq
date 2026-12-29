@@ -61,38 +61,62 @@ final class PensionBase {
 	 * @spec openspec/changes/filings-pension-upa-message/specs/pension-upa-message/spec.md#REQ-PUM-001
 	 */
 	public static function figuresOf(array $earnings, array $scheme): array {
-		['wage' => $wage, 'hoursPerWeek' => $hoursPerWeek, 'fullTimeHoursWeek' => $fullTimeHoursWeek] = $earnings;
-		if ($hoursPerWeek <= 0.0 || $fullTimeHoursWeek <= 0.0) {
-			throw new InvalidArgumentException('A part-time factor needs positive hours per week and a positive full-time week.');
-		}
-
-		$partTimeFactor = round(min(1.0, ($hoursPerWeek / $fullTimeHoursWeek)), 4);
-		$maximum = (self::amount(scheme: $scheme, key: 'maxPensionableSalary') / self::PERIODS_PER_YEAR);
+		$partTimeFactor = self::partTimeFactor(earnings: $earnings);
+		$pensionableWage = self::pensionableWage(wage: $earnings['wage'], scheme: $scheme);
 		$franchise = (self::amount(scheme: $scheme, key: 'franchise') / self::PERIODS_PER_YEAR);
-
-		$pensionableWage = round(min(max(0.0, $wage), $maximum), 2);
 		$pensionBase = round(max(0.0, ($pensionableWage - ($franchise * $partTimeFactor))), 2);
 
 		return [
 			'partTimeFactor' => $partTimeFactor,
 			'pensionableWage' => $pensionableWage,
 			'pensionBase' => $pensionBase,
-			'employerContribution' => self::share(base: $pensionBase, scheme: $scheme, key: 'employerPercentage'),
-			'employeeContribution' => self::share(base: $pensionBase, scheme: $scheme, key: 'employeePercentage'),
+			'employerContribution' => self::share(base: $pensionBase, percentage: self::amount(scheme: $scheme, key: 'employerPercentage')),
+			'employeeContribution' => self::share(base: $pensionBase, percentage: self::amount(scheme: $scheme, key: 'employeePercentage')),
 		];
 	}//end figuresOf()
 
 	/**
-	 * The share of the pension base a percentage of the scheme names, rounded to cents.
+	 * The share of the employee's hours in a full-time week, at most one, to four decimals.
 	 *
-	 * @param float                $base   The pension base.
+	 * @param array{wage: float, hoursPerWeek: float, fullTimeHoursWeek: float} $earnings The period's earnings.
+	 *
+	 * @return float
+	 *
+	 * @throws \InvalidArgumentException When the hours or the full-time week are not positive.
+	 */
+	private static function partTimeFactor(array $earnings): float {
+		['hoursPerWeek' => $hoursPerWeek, 'fullTimeHoursWeek' => $fullTimeHoursWeek] = $earnings;
+		if ($hoursPerWeek <= 0.0 || $fullTimeHoursWeek <= 0.0) {
+			throw new InvalidArgumentException('A part-time factor needs positive hours per week and a positive full-time week.');
+		}
+
+		return round(min(1.0, ($hoursPerWeek / $fullTimeHoursWeek)), 4);
+	}//end partTimeFactor()
+
+	/**
+	 * The part of the month's wage the scheme's yearly maximum, spread over the periods, lets count.
+	 *
+	 * @param float                $wage   The period's gross wage.
 	 * @param array<string, mixed> $scheme The PensionScheme.
-	 * @param string               $key    The percentage's key.
 	 *
 	 * @return float
 	 */
-	private static function share(float $base, array $scheme, string $key): float {
-		return round(($base * self::amount(scheme: $scheme, key: $key) / 100), 2);
+	private static function pensionableWage(float $wage, array $scheme): float {
+		$maximum = (self::amount(scheme: $scheme, key: 'maxPensionableSalary') / self::PERIODS_PER_YEAR);
+
+		return round(min(max(0.0, $wage), $maximum), 2);
+	}//end pensionableWage()
+
+	/**
+	 * The share of the pension base a percentage names, rounded to cents.
+	 *
+	 * @param float $base       The pension base.
+	 * @param float $percentage The percentage.
+	 *
+	 * @return float
+	 */
+	private static function share(float $base, float $percentage): float {
+		return round(($base * $percentage / 100), 2);
 	}//end share()
 
 	/**
