@@ -30,7 +30,7 @@ use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -40,7 +40,7 @@ use RuntimeException;
  * Bookings are checked before they are written; other writes are not.
  */
 #[CoversClass(\OCA\Humaniq\Listener\ResourceBookingOverlapListener::class)]
-#[UsesClass(\OCA\Humaniq\Listener\PreSaveEvents::class)]
+#[UsesTrait(\OCA\Humaniq\Listener\PreSaveEvents::class)]
 class ResourceBookingOverlapListenerTest extends TestCase {
 
 	/** @var HoursRegisterGateway&MockObject */

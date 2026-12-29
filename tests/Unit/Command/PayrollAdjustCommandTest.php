@@ -27,6 +27,7 @@ use OCA\Humaniq\Service\RetroAdjustmentService;
 use OCA\Humaniq\Service\RetroCorrection;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -35,7 +36,7 @@ use Symfony\Component\Console\Tester\CommandTester;
  */
 #[CoversClass(\OCA\Humaniq\Command\PayrollAdjustCommand::class)]
 #[UsesClass(\OCA\Humaniq\Service\RetroCorrection::class)]
-#[UsesClass(\OCA\Humaniq\Command\TrimmedOptions::class)]
+#[UsesTrait(\OCA\Humaniq\Command\TrimmedOptions::class)]
 class PayrollAdjustCommandTest extends TestCase {
 
 	/**
