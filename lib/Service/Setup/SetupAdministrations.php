@@ -174,12 +174,12 @@ class SetupAdministrations {
 		$result   = [];
 		foreach (array_values($entries) as $entry) {
 			$number = self::text(value: $entry['loonheffingennummer']);
-			$found  = $this->byNumber(rows: $existing, number: $number) ?? $this->createOne(entry: $entry, number: $number);
+			$found  = (array)($this->byNumber(rows: $existing, number: $number) ?? $this->createOne(entry: $entry, number: $number));
 			if (in_array($found, $existing, true) === false) {
 				$existing[] = $found;
 			}
 
-			$result[] = (array)$found;
+			$result[] = $found;
 		}
 
 		return $result;

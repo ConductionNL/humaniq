@@ -49,6 +49,8 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 class InterviewCalendarSyncCommand extends Command {
 
+	use TrimmedOptions;
+
 	/**
 	 * @param InterviewCalendarServiceInterface $service The interview-calendar-sync service.
 	 */
@@ -84,7 +86,7 @@ class InterviewCalendarSyncCommand extends Command {
 	 */
 	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
-		$results = $this->service->sync(CommandOptions::trimmed($input, 'from'));
+		$results = $this->service->sync($this->trimmedOption($input, 'from'));
 
 		$output->writeln('<info>Humaniq interview calendar sync</info>');
 

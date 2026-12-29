@@ -24,6 +24,9 @@ return \OCA\Humaniq\Middleware\Support\ApiPathAliases::withVersionedAliases([
         ['name' => 'expenseCategory#index', 'url' => '/api/expense-categories', 'verb' => 'GET'],
         ['name' => 'expenseCategory#update', 'url' => '/api/expense-categories', 'verb' => 'PUT'],
         // sign-in-and-hosting-are-the-platforms: the Inloggen admin section reads and saves Nextcloud's own sign-in settings (admin only).
+        // feature-toggle-surface: OpenRegister's settings plane for humaniq, read and saved by CnFeatureToggles (update is admin only).
+        ['name' => 'settings#index', 'url' => '/api/settings', 'verb' => 'GET'],
+        ['name' => 'settings#update', 'url' => '/api/settings', 'verb' => 'PUT'],
         ['name' => 'signInSettings#show', 'url' => '/api/settings/sign-in', 'verb' => 'GET'],
         ['name' => 'signInSettings#update', 'url' => '/api/settings/sign-in', 'verb' => 'PUT'],
         ['name' => 'page#index',    'url' => '/',             'verb' => 'GET'],

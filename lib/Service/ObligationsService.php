@@ -246,15 +246,13 @@ class ObligationsService implements ObligationsServiceInterface {
 	 *
 	 * @return array<int, array<string, mixed>>
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) DateValues is a static date-parsing helper.
-	 *
 	 * @spec openspec/specs/hr-signals/spec.md#REQ-SIG-007
 	 */
 	private function contractDueRows(array $contracts, string $dateField, int $windowDays, string|null $subject): array {
 		$rows = [];
 		[$today, $windowEnd] = $this->expiryWindow($windowDays);
 		foreach ($contracts as $contract) {
-			$dueDate = DateValues::parse($contract[$dateField] ?? null);
+			$dueDate = (new DateValues())->parse($contract[$dateField] ?? null);
 			if ($dueDate === null || $dueDate < $today || $dueDate > $windowEnd) {
 				continue;
 			}
@@ -286,7 +284,7 @@ class ObligationsService implements ObligationsServiceInterface {
 		$rows = [];
 		[$today, $windowEnd] = $this->expiryWindow(self::BHV_EXPIRY_WINDOW_DAYS);
 		foreach ($this->loadFiltered('BhvCertificering', $administrationId) as $certificate) {
-			$validUntil = DateValues::parse($certificate['certificaatGeldigTot'] ?? null);
+			$validUntil = (new DateValues())->parse($certificate['certificaatGeldigTot'] ?? null);
 			if ($validUntil === null || $validUntil < $today || $validUntil > $windowEnd) {
 				continue;
 			}

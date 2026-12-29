@@ -135,7 +135,7 @@ final class RuleTestDataRun {
 
 		$added = 0;
 		foreach ($rows as $row) {
-			$added += $this->backfillRow(row: $row, objectType: $objectType, fields: $fields);
+			$added += $this->backfillRow(row: $row, target: ['objectType' => $objectType, 'fields' => $fields]);
 		}
 
 		return $added;
@@ -146,12 +146,12 @@ final class RuleTestDataRun {
 	 * Backfill one row, counting it as already compliant when it needs nothing.
 	 *
 	 * @param mixed $row The row, as an array or an entity.
-	 * @param string $objectType The schema slug.
-	 * @param array<string, mixed> $fields The field defaults.
+	 * @param array{objectType: string, fields: array<string, mixed>} $target The schema slug and the field defaults.
 	 *
 	 * @return int 1 when the row was updated, otherwise 0.
 	 */
-	private function backfillRow(mixed $row, string $objectType, array $fields): int {
+	private function backfillRow(mixed $row, array $target): int {
+		['objectType' => $objectType, 'fields' => $fields] = $target;
 		$obj = is_array($row) === true ? $row : $row->jsonSerialize();
 		$filled = self::withDefaults(object: $obj, defaults: $fields);
 		if ($filled === null) {
@@ -238,7 +238,7 @@ final class RuleTestDataRun {
 
 		$written = 0;
 		foreach ($samples as $sample) {
-			$written += $this->upsertSample(objectType: $objectType, sample: $sample, idByKey: $idByKey, keyField: $keyField);
+			$written += $this->upsertSample(sample: $sample, keys: ['objectType' => $objectType, 'idByKey' => $idByKey, 'keyField' => $keyField]);
 		}
 
 		return $written;
@@ -248,14 +248,13 @@ final class RuleTestDataRun {
 	/**
 	 * Write one sample over the row with its key, or create it; a failure is logged.
 	 *
-	 * @param string $objectType Schema name.
 	 * @param array<string, mixed> $sample The sample.
-	 * @param array<string, string> $idByKey Existing row ids by key value.
-	 * @param string $keyField The natural-key field.
+	 * @param array{objectType: string, idByKey: array<string, string>, keyField: string} $keys The schema name, the existing row ids by key value and the natural-key field.
 	 *
 	 * @return int 1 when it was written, 0 when it has no key or the write failed.
 	 */
-	private function upsertSample(string $objectType, array $sample, array $idByKey, string $keyField): int {
+	private function upsertSample(array $sample, array $keys): int {
+		['objectType' => $objectType, 'idByKey' => $idByKey, 'keyField' => $keyField] = $keys;
 		$keyValue = trim((string)($sample[$keyField] ?? ''));
 		if ($keyValue === '') {
 			return 0;

@@ -42,6 +42,8 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 class PayrollVerifyCommand extends Command {
 
+	use TrimmedOptions;
+
 	/**
 	 * @param RuleAuditServiceInterface $auditService The run-scoped compliance auditor.
 	 */
@@ -85,7 +87,7 @@ class PayrollVerifyCommand extends Command {
 
 		$report = $this->auditService->auditPayrollRunScope(
 			$period,
-			CommandOptions::trimmed($input, 'administration'),
+			$this->trimmedOption($input, 'administration'),
 			['jurisdiction' => (string)$input->getOption('jurisdiction')]
 		);
 

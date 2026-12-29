@@ -132,7 +132,7 @@ class JurisdictionPackService implements PackSourceInterface {
 		}
 
 		$object = [
-			'packId' => $pack->id(),
+			'packId' => $pack->packId(),
 			'jurisdiction' => $pack->jurisdiction(),
 			'taxYear' => $pack->taxYear(),
 			'packVersion' => $pack->packVersion(),
@@ -278,8 +278,8 @@ class JurisdictionPackService implements PackSourceInterface {
 	private function tablesFor(JurisdictionPack $pack, ?array $tablesDocument): TaxTables {
 		if ($tablesDocument !== null) {
 			$tables = $this->tableSets->validate($tablesDocument);
-			if ($tables->id() !== $pack->tablesId()) {
-				throw new DslException('Pack: de geüploade tabellen ' . $tables->id() . ' zijn niet de tabellen die het pack gebruikt (' . $pack->tablesId() . ').');
+			if ($tables->documentId() !== $pack->tablesId()) {
+				throw new DslException('Pack: de geüploade tabellen ' . $tables->documentId() . ' zijn niet de tabellen die het pack gebruikt (' . $pack->tablesId() . ').');
 			}
 
 			return $tables;
