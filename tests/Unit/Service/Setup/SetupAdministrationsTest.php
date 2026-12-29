@@ -241,12 +241,13 @@ class SetupAdministrationsTest extends TestCase {
 	 * @return void
 	 */
 	public function testABadEntryRefusesTheList(): void {
-		$this->assertNull(SetupAdministrations::refusal(self::two()));
-		$this->assertSame('Administration 2 has no loonheffingennummer.', SetupAdministrations::refusal([self::two()[0], ['name' => 'X', 'loonheffingennummer' => '  ']]));
-		$this->assertSame('Administration 1 has no name.', SetupAdministrations::refusal([['loonheffingennummer' => '1']]));
-		$this->assertSame('Administration 1 is not a set of fields.', SetupAdministrations::refusal(['x']));
-		$this->assertSame('Enter at least one administration.', SetupAdministrations::refusal([]));
-		$this->assertSame('Enter at least one administration.', SetupAdministrations::refusal('x'));
+		$service = $this->service();
+		$this->assertNull($service->refusal(self::two()));
+		$this->assertSame('Administration 2 has no loonheffingennummer.', $service->refusal([self::two()[0], ['name' => 'X', 'loonheffingennummer' => '  ']]));
+		$this->assertSame('Administration 1 has no name.', $service->refusal([['loonheffingennummer' => '1']]));
+		$this->assertSame('Administration 1 is not a set of fields.', $service->refusal(['x']));
+		$this->assertSame('Enter at least one administration.', $service->refusal([]));
+		$this->assertSame('Enter at least one administration.', $service->refusal('x'));
 	}//end testABadEntryRefusesTheList()
 
 
