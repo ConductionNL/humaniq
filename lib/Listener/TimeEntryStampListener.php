@@ -256,9 +256,7 @@ class TimeEntryStampListener implements IEventListener {
 
 		// 1. Employee resolution (Decision 5.1): explicit id (HR entry) or
 		// the acting user's own Employee (self-service).
-		$resolved = $this->resolveEmployee($write->incoming, $write->stored);
-		$write->employeeId = $resolved[0];
-		$write->employee = $resolved[1];
+		[$write->employeeId, $write->employee] = $this->resolveEmployee($write->incoming, $write->stored);
 		$this->assertHostObject(write: $write);
 
 		// 2. Hours derivation (Decision 5.5) — refuses impossible spans.

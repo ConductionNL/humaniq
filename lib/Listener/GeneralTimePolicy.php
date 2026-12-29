@@ -42,6 +42,8 @@ class GeneralTimePolicy {
 	 * Constructor.
 	 *
 	 * @param RecordStoreInterface $records Reads the administrations.
+	 *
+	 * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
 	 */
 	public function __construct(
 		private readonly RecordStoreInterface $records,

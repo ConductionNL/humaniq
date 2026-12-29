@@ -45,6 +45,8 @@ class HostObjectSearchController extends Controller {
 	 * @param IRequest         $request     The request object.
 	 * @param IUserSession     $userSession The calling user.
 	 * @param HostObjectSearch $search      The search over the providers.
+	 *
+	 * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
 	 */
 	public function __construct(
 		IRequest $request,

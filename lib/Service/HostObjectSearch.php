@@ -54,6 +54,8 @@ class HostObjectSearch {
 	 *
 	 * @param ContainerInterface $container Reaches OpenRegister's object service when it is installed.
 	 * @param IAppConfig         $appConfig The app settings that list the providers.
+	 *
+	 * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
