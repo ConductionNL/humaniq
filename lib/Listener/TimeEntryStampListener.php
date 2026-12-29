@@ -254,17 +254,12 @@ class TimeEntryStampListener implements IEventListener {
 		// booked by hand (time-non-project-activities D2).
 		$this->activities->assertBookable(incoming: $write->incoming);
 
-		// 0b. The host object is named whole or not at all.
-		(new HostObjectReference())->assertWhole(incoming: $write->incoming, stored: $write->stored);
-
 		// 1. Employee resolution (Decision 5.1): explicit id (HR entry) or
 		// the acting user's own Employee (self-service).
 		$resolved = $this->resolveEmployee($write->incoming, $write->stored);
 		$write->employeeId = $resolved[0];
 		$write->employee = $resolved[1];
-
-		// 1b. An administration can ask for the host object on a booking made by hand.
-		(new GeneralTimePolicy($this->gateway))->assertAllowed(write: $write);
+		$this->assertHostObject(write: $write);
 
 		// 2. Hours derivation (Decision 5.5) — refuses impossible spans.
 		$derived = $this->hoursDeriver->derive(incoming: $write->incoming, stored: $write->stored);
@@ -289,6 +284,20 @@ class TimeEntryStampListener implements IEventListener {
 
 		return $modified;
 	}//end stamp()
+
+	/**
+	 * The host object is named whole, and general time is allowed where it is booked.
+	 *
+	 * @param TimeEntryWrite $write The write, its employee resolved.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
+	 */
+	private function assertHostObject(TimeEntryWrite $write): void {
+		(new HostObjectReference())->assertWhole(incoming: $write->incoming, stored: $write->stored);
+		(new GeneralTimePolicy($this->gateway))->assertAllowed(write: $write);
+	}//end assertHostObject()
 
 	/**
 	 * 4. Identity + cost-centre stamps (Decision 5.2-5.4).

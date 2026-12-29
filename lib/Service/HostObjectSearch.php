@@ -108,15 +108,10 @@ class HostObjectSearch {
 	 * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
 	 */
 	public static function providerFrom(mixed $entry): array|null {
-		$type = (is_array($entry) === true && is_string($entry['type'] ?? null) === true) ? trim($entry['type']) : '';
-		$parts = explode(':', $type);
-		if (count($parts) !== 2 || $parts[0] === '' || $parts[1] === '') {
-			return null;
-		}
-
+		$type = trim((string)(is_array($entry) === true ? ($entry['type'] ?? '') : ''));
 		$label = trim((string)($entry['label'] ?? ''));
 
-		return ['label' => ($label === '') ? $type : $label, 'type' => $type];
+		return (preg_match('/^[^:]+:[^:]+$/', $type) === 1) ? ['label' => ($label === '') ? $type : $label, 'type' => $type] : null;
 	}//end providerFrom()
 
 	/**
@@ -157,13 +152,10 @@ class HostObjectSearch {
 	 */
 	private static function matchOf(mixed $row, array $provider): array|null {
 		$data = (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) ? $row->jsonSerialize() : $row;
-		$ref = (is_array($data) === true) ? trim((string)($data['uuid'] ?? $data['id'] ?? '')) : '';
-		if ($ref === '') {
-			return null;
-		}
+		$data = is_array($data) === true ? $data : [];
+		$ref = trim((string)($data['uuid'] ?? $data['id'] ?? ''));
+		$title = trim((string)($data['title'] ?? $data['name'] ?? $ref));
 
-		$title = trim((string)($data['title'] ?? $data['name'] ?? ''));
-
-		return ['type' => $provider['type'], 'ref' => $ref, 'title' => ($title === '') ? $ref : $title, 'provider' => $provider['label']];
+		return ($ref === '') ? null : ['type' => $provider['type'], 'ref' => $ref, 'title' => $title, 'provider' => $provider['label']];
 	}//end matchOf()
 }//end class

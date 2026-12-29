@@ -48,8 +48,9 @@ class HostObjectReference {
 	 * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
 	 */
 	public function assertWhole(array $incoming, ?array $stored): void {
-		$type = $this->isSet(field: 'domainObjectType', incoming: $incoming, stored: ($stored ?? []));
-		$ref  = $this->isSet(field: 'domainObjectRef', incoming: $incoming, stored: ($stored ?? []));
+		$merged = array_merge(($stored ?? []), $incoming);
+		$type = $this->isSet(field: 'domainObjectType', values: $merged);
+		$ref  = $this->isSet(field: 'domainObjectRef', values: $merged);
 		if ($type !== $ref) {
 			throw new HoursWriteRefusedException(
 				'Een urenboeking noemt het object met type en kenmerk samen, of geen van beide.'
@@ -58,19 +59,17 @@ class HostObjectReference {
 	}//end assertWhole()
 
 	/**
-	 * Whether the field holds a value after this write.
+	 * Whether the field holds a value in the stored entry with this write laid over it.
 	 *
-	 * @param string               $field    The field name.
-	 * @param array<string, mixed> $incoming The values the write sends.
-	 * @param array<string, mixed> $stored   The stored entry, empty on create.
+	 * @param string               $field  The field name.
+	 * @param array<string, mixed> $values The stored values overlaid with the incoming ones.
 	 *
 	 * @return bool
+	 *
+	 * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
 	 */
-	private function isSet(string $field, array $incoming, array $stored): bool {
-		$value = $stored[$field] ?? null;
-		if (array_key_exists($field, $incoming) === true) {
-			$value = $incoming[$field];
-		}
+	private function isSet(string $field, array $values): bool {
+		$value = $values[$field] ?? null;
 
 		return is_string($value) === true && trim($value) !== '';
 	}//end isSet()
