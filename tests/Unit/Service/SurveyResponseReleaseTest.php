@@ -266,7 +266,7 @@ class SurveyResponseReleaseTest extends TestCase {
 	 * @return SurveyResponseRelease
 	 */
 	private function release(): SurveyResponseRelease {
-		return new SurveyResponseRelease(gateway: $this->gateway(), marker: new InternalWriteMarker());
+		return new SurveyResponseRelease(gateway: $this->gateway(), marker: new InternalWriteMarker(), results: new SurveyResults(new SurveyAnswers()));
 	}//end release()
 
 	/**
