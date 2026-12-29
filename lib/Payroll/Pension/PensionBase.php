@@ -77,10 +77,23 @@ final class PensionBase {
 			'partTimeFactor' => $partTimeFactor,
 			'pensionableWage' => $pensionableWage,
 			'pensionBase' => $pensionBase,
-			'employerContribution' => round(($pensionBase * self::amount(scheme: $scheme, key: 'employerPercentage') / 100), 2),
-			'employeeContribution' => round(($pensionBase * self::amount(scheme: $scheme, key: 'employeePercentage') / 100), 2),
+			'employerContribution' => self::share(base: $pensionBase, scheme: $scheme, key: 'employerPercentage'),
+			'employeeContribution' => self::share(base: $pensionBase, scheme: $scheme, key: 'employeePercentage'),
 		];
 	}//end figuresOf()
+
+	/**
+	 * The share of the pension base a percentage of the scheme names, rounded to cents.
+	 *
+	 * @param float                $base   The pension base.
+	 * @param array<string, mixed> $scheme The PensionScheme.
+	 * @param string               $key    The percentage's key.
+	 *
+	 * @return float
+	 */
+	private static function share(float $base, array $scheme, string $key): float {
+		return round(($base * self::amount(scheme: $scheme, key: $key) / 100), 2);
+	}//end share()
 
 	/**
 	 * A numeric figure of the scheme; absent or not a number counts as zero.

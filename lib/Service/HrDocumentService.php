@@ -797,19 +797,19 @@ class HrDocumentService implements HrDocumentServiceInterface {
 			return $this->failGeneration($doc, $rendered['failure']);
 		}
 
-		return $this->storeRendered(request: $request, doc: $doc, content: $rendered['content']);
+		return $this->storeRendered(request: $request, pending: ['doc' => $doc, 'content' => $rendered['content']]);
 	}//end renderAndStore()
 
 	/**
 	 * Store the rendered binary on the GeneratedDocument and mark it generated.
 	 *
-	 * @param HrDocumentRequest    $request The normalised request.
-	 * @param array<string, mixed> $doc     The pending GeneratedDocument.
-	 * @param string               $content The rendered content.
+	 * @param HrDocumentRequest                                  $request The normalised request.
+	 * @param array{doc: array<string, mixed>, content: string} $pending The pending GeneratedDocument and the rendered content.
 	 *
 	 * @return array{status: string, message: string, document: array<string, mixed>|null}
 	 */
-	private function storeRendered(HrDocumentRequest $request, array $doc, string $content): array {
+	private function storeRendered(HrDocumentRequest $request, array $pending): array {
+		['doc' => $doc, 'content' => $content] = $pending;
 		$fileName = $this->fileName($request->documentType, $request->subject->employeeId);
 		$docId = (string)($doc['id'] ?? $doc['@self']['id'] ?? '');
 

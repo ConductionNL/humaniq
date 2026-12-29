@@ -262,7 +262,7 @@ class TransitionPaymentCalculator {
 		$chain = [$latest];
 		while ($spans !== []) {
 			$previous = array_pop($spans);
-			if ($previous === null || $chain[0]['start'] > $previous['end']->modify('+1 day')->modify('+' . self::MAX_GAP_MONTHS . ' months')) {
+			if ($previous === null || $this->bridgesGap(earlier: $previous, later: $chain[0]) === false) {
 				break;
 			}
 
@@ -271,6 +271,18 @@ class TransitionPaymentCalculator {
 
 		return $chain;
 	}//end chainToTheEnd()
+
+	/**
+	 * Whether the gap between two spans is the maximum gap or less.
+	 *
+	 * @param array{start: DateTimeImmutable, end: DateTimeImmutable} $earlier The earlier span.
+	 * @param array{start: DateTimeImmutable, end: DateTimeImmutable} $later   The later span.
+	 *
+	 * @return bool
+	 */
+	private function bridgesGap(array $earlier, array $later): bool {
+		return $later['start'] <= $earlier['end']->modify('+1 day')->modify('+' . self::MAX_GAP_MONTHS . ' months');
+	}//end bridgesGap()
 
 	/**
 	 * The months and days the chain spans, and where it starts.

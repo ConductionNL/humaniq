@@ -177,7 +177,7 @@ class RunningTimerService implements RunningTimerServiceInterface {
 		$domainObjectType = trim($domainObjectType);
 		$domainObjectRef = trim($domainObjectRef);
 
-		$refusal = $this->startRefusal(uid: $uid, domainObjectType: $domainObjectType, domainObjectRef: $domainObjectRef);
+		$refusal = $this->startRefusal(uid: $uid, host: ['type' => $domainObjectType, 'ref' => $domainObjectRef]);
 		if ($refusal !== null) {
 			return $refusal;
 		}
@@ -210,20 +210,19 @@ class RunningTimerService implements RunningTimerServiceInterface {
 	/**
 	 * Why a timer cannot start for these (trimmed) values, or null when it can.
 	 *
-	 * @param string $uid              The calling user's Nextcloud id.
-	 * @param string $domainObjectType The `<app>:<schema>` literal of the host object.
-	 * @param string $domainObjectRef  The host object's uuid.
+	 * @param string                           $uid  The calling user's Nextcloud id.
+	 * @param array{type: string, ref: string} $host The host object: its `<app>:<schema>` literal and its uuid.
 	 *
 	 * @return array{status: string, entry?: array<string, mixed>, error?: string}|null
 	 */
-	private function startRefusal(string $uid, string $domainObjectType, string $domainObjectRef): ?array {
+	private function startRefusal(string $uid, array $host): ?array {
 		if ($uid === '') {
 			return ['status' => self::STATUS_INVALID, 'error' => 'Log in om een timer te starten.'];
 		}
 
 		// Both or neither, the same rule the schema states for the pair:
 		// a bare uuid nobody can resolve is worse than no reference.
-		if ($domainObjectType === '' || $domainObjectRef === '') {
+		if ($host['type'] === '' || $host['ref'] === '') {
 			return ['status' => self::STATUS_INVALID, 'error' => 'Een timer hoort bij een object. Geef het type en de verwijzing mee.'];
 		}
 
