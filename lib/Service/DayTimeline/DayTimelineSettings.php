@@ -3,8 +3,10 @@
 /**
  * Humaniq DayTimelineSettings
  *
- * Whether the day timeline is switched on. It is off until an administrator
- * switches it on, because a timeline of what an employee touched is an
+ * Whether the day timeline is switched on: the feature toggle `dayTimeline`,
+ * declared in lib/Settings/register.d/day-timeline.json and switched in the
+ * admin settings through OpenRegister's settings plane. It is off until an
+ * administrator switches it on, and off whenever the toggles cannot be read, because a timeline of what an employee touched is an
  * employee monitoring system that needs the works council's consent first
  * (WOR article 27).
  *
@@ -27,52 +29,40 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Service\DayTimeline;
 
-use OCP\AppFramework\Services\IAppConfig;
+use OCA\Humaniq\Support\FeatureToggleState;
 
 /**
- * Reads and writes the "Day timeline" switch in humaniq's app config.
+ * Reads the "Day timeline" feature toggle.
  *
  * @spec openspec/changes/day-timeline/specs/day-timeline/spec.md#requirement-the-timeline-shall-be-off-until-an-administrator-switches-it-on-req-dtl-004
  */
 final class DayTimelineSettings {
 
 	/**
-	 * The app config key of the switch.
+	 * The feature toggle's key.
 	 */
-	public const KEY = 'day_timeline_enabled';
+	public const KEY = 'dayTimeline';
 
 	/**
 	 * Constructor.
 	 *
-	 * @param IAppConfig $appConfig humaniq's app config.
+	 * @param FeatureToggleState $toggles The effective feature toggles.
 	 */
 	public function __construct(
-		private readonly IAppConfig $appConfig,
+		private readonly FeatureToggleState $toggles,
 	) {
 
 	}//end __construct()
 
 	/**
-	 * Whether an administrator switched the day timeline on. False when the key was never set.
+	 * Whether an administrator switched the day timeline on. False when it was never
+	 * switched on, and false when OpenRegister cannot say (fail closed).
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/changes/day-timeline/specs/day-timeline/spec.md#requirement-the-timeline-shall-be-off-until-an-administrator-switches-it-on-req-dtl-004
 	 */
 	public function isOn(): bool {
-		return $this->appConfig->getAppValueBool(self::KEY, false);
+		return (($this->toggles->current() ?? [])[self::KEY] ?? false) === true;
 	}//end isOn()
-
-	/**
-	 * Switch the day timeline on or off.
-	 *
-	 * @param bool $on True to switch it on.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/day-timeline/specs/day-timeline/spec.md#requirement-the-timeline-shall-be-off-until-an-administrator-switches-it-on-req-dtl-004
-	 */
-	public function switchTo(bool $on): void {
-		$this->appConfig->setAppValueBool(self::KEY, $on);
-	}//end switchTo()
 }//end class

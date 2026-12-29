@@ -23,7 +23,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service\DayTimeline;
 
 use OCA\Humaniq\Service\DayTimeline\DayTimelineSettings;
-use OCP\AppFramework\Services\IAppConfig;
+use OCA\Humaniq\Support\FeatureToggleState;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -32,46 +32,51 @@ use PHPUnit\Framework\TestCase;
 class DayTimelineSettingsTest extends TestCase {
 
 	/**
-	 * A fresh installation reads the default, which is off.
+	 * Whether the settings say on, for what the toggles answer.
 	 *
-	 * @return void
+	 * @param array<string, bool>|null $current The effective toggles, null when OpenRegister cannot say.
+	 *
+	 * @return bool
 	 */
-	public function testItIsOffByDefault(): void {
-		$config = $this->createMock(IAppConfig::class);
-		$config->expects($this->once())
-			->method('getAppValueBool')
-			->with('day_timeline_enabled', false)
-			->willReturnArgument(1);
-
-		self::assertFalse((new DayTimelineSettings(appConfig: $config))->isOn());
-	}//end testItIsOffByDefault()
+	private function isOn(?array $current): bool {
+		$toggles = $this->createMock(FeatureToggleState::class);
+		$toggles->expects($this->once())->method('current')->willReturn($current);
+		return (new DayTimelineSettings(toggles: $toggles))->isOn();
+	}//end isOn()
 
 	/**
-	 * Switching it on stores true under the key, and reading it back says on.
+	 * Only the toggle switched on says on.
 	 *
 	 * @return void
 	 */
-	public function testSwitchingItOnIsStoredAndRead(): void {
-		$stored = [];
-		$config = $this->createMock(IAppConfig::class);
-		$config->method('setAppValueBool')->willReturnCallback(
-			static function (string $key, bool $value) use (&$stored): bool {
-				$stored[$key] = $value;
-				return true;
-			}
-		);
-		$config->method('getAppValueBool')->willReturnCallback(
-			static function (string $key, bool $default) use (&$stored): bool {
-				return ($stored[$key] ?? $default);
-			}
-		);
+	public function testOnlyTheSwitchedOnToggleSaysOn(): void {
+		self::assertTrue($this->isOn(current: ['dayTimeline' => true, 'wbso' => false]));
+		self::assertFalse($this->isOn(current: ['dayTimeline' => false]));
+	}//end testOnlyTheSwitchedOnToggleSaysOn()
 
-		$settings = new DayTimelineSettings(appConfig: $config);
-		$settings->switchTo(on: true);
-		self::assertSame(expected: ['day_timeline_enabled' => true], actual: $stored);
-		self::assertTrue($settings->isOn());
+	/**
+	 * Never switched, or toggles that cannot be read, say off.
+	 *
+	 * @return void
+	 */
+	public function testItIsOffByDefaultAndWhenTheTogglesCannotBeRead(): void {
+		self::assertFalse($this->isOn(current: ['wbso' => true]));
+		self::assertFalse($this->isOn(current: null));
+	}//end testItIsOffByDefaultAndWhenTheTogglesCannotBeRead()
 
-		$settings->switchTo(on: false);
-		self::assertFalse($settings->isOn());
-	}//end testSwitchingItOnIsStoredAndRead()
+	/**
+	 * The toggle is declared off by default, with the works council warning.
+	 *
+	 * @return void
+	 */
+	public function testTheToggleIsDeclaredOffWithTheWorksCouncilWarning(): void {
+		$fragment = json_decode((string)file_get_contents(dirname(__DIR__, 4).'/lib/Settings/register.d/day-timeline.json'), true);
+		$toggle   = $fragment['features'][0];
+
+		self::assertSame(expected: DayTimelineSettings::KEY, actual: $toggle['key']);
+		self::assertFalse($toggle['default']);
+		self::assertStringContainsString(needle: 'works council', haystack: $toggle['description']);
+		self::assertStringContainsString(needle: 'WOR article 27', haystack: $toggle['description']);
+		self::assertStringContainsString(needle: 'docs/hr/day-timeline.md', haystack: $toggle['description']);
+	}//end testTheToggleIsDeclaredOffWithTheWorksCouncilWarning()
 }//end class

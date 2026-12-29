@@ -33,7 +33,7 @@ use OCA\Humaniq\Service\DayTimeline\TimelineBlock;
 use OCA\Humaniq\Service\DayTimeline\TimelineBlockBuilder;
 use OCA\Humaniq\Service\DayTimeline\TimelineEvent;
 use OCA\Humaniq\Service\DayTimeline\TimelinePart;
-use OCP\AppFramework\Services\IAppConfig;
+use OCA\Humaniq\Support\FeatureToggleState;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -90,10 +90,10 @@ class DayTimelineServiceTest extends TestCase {
 	 * @return DayTimelineService
 	 */
 	private function service(bool $on, array $sources): DayTimelineService {
-		$config = $this->createMock(IAppConfig::class);
-		$config->method('getAppValueBool')->willReturn($on);
+		$toggles = $this->createMock(FeatureToggleState::class);
+		$toggles->method('current')->willReturn(['dayTimeline' => $on]);
 		return new DayTimelineService(
-			settings: new DayTimelineSettings(appConfig: $config),
+			settings: new DayTimelineSettings(toggles: $toggles),
 			builder: new TimelineBlockBuilder(),
 			division: new TimeDivision(),
 			logger: $this->createMock(LoggerInterface::class),

@@ -31,7 +31,7 @@ use OCA\Humaniq\Service\DayTimeline\DayTimelineSettings;
 use OCA\Humaniq\Service\DayTimeline\TimeDivision;
 use OCA\Humaniq\Service\DayTimeline\TimelineBlockBuilder;
 use OCA\Humaniq\Service\DayTimeline\TimelinePart;
-use OCP\AppFramework\Services\IAppConfig;
+use OCA\Humaniq\Support\FeatureToggleState;
 use OCP\IDateTimeZone;
 use OCP\IRequest;
 use OCP\IUser;
@@ -71,10 +71,10 @@ class DayTimelineControllerTest extends TestCase {
 			}
 		);
 
-		$config = $this->createMock(IAppConfig::class);
-		$config->method('getAppValueBool')->willReturn($on);
+		$toggles = $this->createMock(FeatureToggleState::class);
+		$toggles->method('current')->willReturn(['dayTimeline' => $on]);
 		$service = new DayTimelineService(
-			settings: new DayTimelineSettings(appConfig: $config),
+			settings: new DayTimelineSettings(toggles: $toggles),
 			builder: new TimelineBlockBuilder(),
 			division: new TimeDivision(),
 			logger: $this->createMock(LoggerInterface::class),

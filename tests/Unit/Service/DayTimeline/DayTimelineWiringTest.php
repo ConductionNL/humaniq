@@ -28,8 +28,8 @@ use OCA\Humaniq\Service\DayTimeline\CalendarTimelineSource;
 use OCA\Humaniq\Service\DayTimeline\DayTimelineService;
 use OCA\Humaniq\Service\DayTimeline\DayTimelineSettings;
 use OCA\Humaniq\Service\DayTimeline\DayTimelineWiring;
+use OCA\Humaniq\Support\FeatureToggleState;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
-use OCP\AppFramework\Services\IAppConfig;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -58,11 +58,11 @@ class DayTimelineWiringTest extends TestCase {
 		$calendar = $this->createMock(TimelineSourceInterface::class);
 		$calendar->method('isAvailable')->willReturn(false);
 		$calendar->method('name')->willReturn('calendar');
-		$config = $this->createMock(IAppConfig::class);
-		$config->method('getAppValueBool')->willReturn(true);
+		$toggles = $this->createMock(FeatureToggleState::class);
+		$toggles->method('current')->willReturn(['dayTimeline' => true]);
 		$services  = [
 			CalendarTimelineSource::class => $calendar,
-			DayTimelineSettings::class    => new DayTimelineSettings(appConfig: $config),
+			DayTimelineSettings::class    => new DayTimelineSettings(toggles: $toggles),
 			LoggerInterface::class        => $this->createMock(LoggerInterface::class),
 		];
 		$container = $this->createMock(ContainerInterface::class);
