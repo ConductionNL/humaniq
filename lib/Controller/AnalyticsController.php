@@ -95,6 +95,7 @@ class AnalyticsController extends Controller {
 	/**
 	 * `GET /api/analytics/trends?metric=&period=` — time-series data for
 	 * one of the three `endpointSource`-bound trend widgets.
+	 * `metrics=a,b` instead answers several trends at once, keyed by metric.
 	 *
 	 * @return JSONResponse The trend payload, or an error envelope.
 	 *
@@ -104,6 +105,7 @@ class AnalyticsController extends Controller {
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md#REQ-DSI-007
 	 * @spec openspec/specs/department-figures/spec.md#REQ-DPF-001
 	 * @spec openspec/specs/department-figures/spec.md#REQ-DPF-002
+	 * @spec openspec/specs/humaniq-dashboard-steering-indicators/spec.md#REQ-DSI-011
 	 */
 	#[NoAdminRequired]
 	public function trends(): JSONResponse {
@@ -199,31 +201,31 @@ class AnalyticsController extends Controller {
 	/**
 	 * The trend the caller asked for, inside the administration and unit
 	 * their access allows; service refusals and failures answer a static label.
+	 * `metrics=a,b` answers every listed trend in one response, keyed by
+	 * metric, so a page that charts several trends pays for one request.
 	 *
 	 * @param array{administrationId: string, minimumMembers: int} $access    The caller's administration and the small-unit rule.
 	 * @param string                                                $orgUnitId The unit asked about, or ''.
 	 *
 	 * @return JSONResponse
+	 *
+	 * @spec openspec/specs/humaniq-dashboard-steering-indicators/spec.md#REQ-DSI-011
 	 */
 	private function trendsWithin(array $access, string $orgUnitId): JSONResponse {
-		$metric = (string)$this->request->getParam('metric', '');
-		$period = (string)$this->request->getParam('period', AnalyticsServiceInterface::DEFAULT_PERIOD);
+		$period  = (string)$this->request->getParam('period', AnalyticsServiceInterface::DEFAULT_PERIOD);
+		$unit    = ($orgUnitId === '') ? null : ['id' => $orgUnitId, 'minimumMembers' => $access['minimumMembers']];
+		$metrics = $this->requestedMetrics();
 
 		try {
-			$trends = $this->analyticsService->getTrends(
-				$metric,
-				$period,
-				$access['administrationId'],
-				($orgUnitId === '') ? null : ['id' => $orgUnitId, 'minimumMembers' => $access['minimumMembers']]
-			);
+			if ($metrics === []) {
+				$metric = (string)$this->request->getParam('metric', '');
+				return new JSONResponse($this->trend(metric: $metric, period: $period, administrationId: $access['administrationId'], unit: $unit));
+			}
 
-			// The Dashboard's KPI tiles read a headline number from this same
-			// response rather than from an endpoint of their own, so a tile can
-			// never disagree with the chart drawn underneath it. Composed here
-			// because the envelope is the controller's, and because folding it
-			// into AnalyticsService took that class past phpmd's complexity
-			// ceiling and then its coupling one.
-			$trends['latest'] = $this->seriesLatest->fromSeries($trends['series']);
+			$trends = [];
+			foreach ($metrics as $metric) {
+				$trends[$metric] = $this->trend(metric: $metric, period: $period, administrationId: $access['administrationId'], unit: $unit);
+			}
 
 			return new JSONResponse($trends);
 		} catch (InvalidArgumentException $e) {
@@ -237,6 +239,44 @@ class AnalyticsController extends Controller {
 			return new JSONResponse(['message' => 'Analytics unavailable'], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}//end try
 	}//end trendsWithin()
+
+	/**
+	 * The distinct metrics named in `metrics=a,b`, or [] when the parameter is absent.
+	 *
+	 * @return list<string>
+	 *
+	 * @spec openspec/specs/humaniq-dashboard-steering-indicators/spec.md#REQ-DSI-011
+	 */
+	private function requestedMetrics(): array {
+		$listed = explode(',', (string)$this->request->getParam('metrics', ''));
+
+		return array_values(array_unique(array_filter(array_map('trim', $listed), static fn (string $metric): bool => $metric !== '')));
+	}//end requestedMetrics()
+
+	/**
+	 * One trend with the `latest` block the Dashboard's KPI tiles read.
+	 *
+	 * The tiles read their headline from the same response as the chart, so a
+	 * tile can never disagree with the chart drawn underneath it. Composed here
+	 * because the envelope is the controller's, and because folding it into
+	 * AnalyticsService took that class past phpmd's complexity ceiling and then
+	 * its coupling one.
+	 *
+	 * @param string                                       $metric           The metric.
+	 * @param string                                       $period           The bucket period.
+	 * @param string                                       $administrationId The caller's administration.
+	 * @param array{id: string, minimumMembers: int}|null $unit             The unit asked about, or null.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/humaniq-dashboard-steering-indicators/spec.md#REQ-DSI-011
+	 */
+	private function trend(string $metric, string $period, string $administrationId, ?array $unit): array {
+		$trend = $this->analyticsService->getTrends($metric, $period, $administrationId, $unit);
+		$trend['latest'] = $this->seriesLatest->fromSeries($trend['series']);
+
+		return $trend;
+	}//end trend()
 
 	/**
 	 * `GET /api/analytics/obligations` — the merged, rule-badged Obligations
