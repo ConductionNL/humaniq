@@ -160,6 +160,10 @@
             "description": "Guarded endpoint that activates/settles/withdraws one Loonbeslag."
         },
         {
+            "name": "host-object-search",
+            "description": "Answers a signed-in caller the objects their words match, per provider app."
+        },
+        {
             "name": "object-hours",
             "description": "Answers a signed-in caller the week's hours on an object, per person."
         },
@@ -5515,6 +5519,45 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/Problem404"
+                    }
+                }
+            }
+        },
+        "/time-entries/host-objects": {
+            "get": {
+                "operationId": "host-object-search-search",
+                "summary": "`GET /api/time-entries/host-objects` — objects whose title matches `q`",
+                "description": "`GET /api/time-entries/host-objects` — objects whose title matches `q`. Searches the cases, tickets and projects of the provider apps with the caller's own access rules, so every result is an object the caller may open. Needs a signed-in Nextcloud user.",
+                "tags": [
+                    "host-object-search"
+                ],
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "required": false,
+                        "description": "The words typed by the employee.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The request succeeded.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
                     }
                 }
             }
