@@ -175,9 +175,8 @@ class TimeEntryHoursDeriver implements TimeEntryHoursDeriverInterface {
 	 * @spec openspec/specs/time-entry-capture/spec.md#requirement-humaniq-captures-time-entries-under-a-submit-approve-lifecycle-req-tec-001
 	 */
 	private function fromClock(array $incoming, ?array $stored, string $rawStart, string $rawEnd): array {
-		// Plain strtotime: timestamps are timezone-agnostic, and the derived
-		// date strings downstream are formatted with gmdate() — no DateTime
-		// machinery needed.
+		// Plain strtotime: timestamps are timezone-agnostic; the stamp listener
+		// reads the day and month from them in the instance time zone.
 		[$start, $end] = $this->clockSpan(rawStart: $rawStart, rawEnd: $rawEnd);
 		$breakMinutes = $this->breakMinutesOf(incoming: $incoming, stored: $stored);
 		$spanMinutes = (($end - $start) / 60);

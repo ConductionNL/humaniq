@@ -197,11 +197,12 @@
                 }
             },
             "TimeEntry": {
-                "configuration": {"exportable": true},
+                "configuration": {"exportable": true, "x-openregister-indexes": [["domainObjectType", "domainObjectRef"]]},
                 "x-notes": "hours-process-redesign: this cost-allocation extension moved from Timesheet to TimeEntry — allocation describes what a specific booking was worked on, which is per-entry, not per-period. The former Timesheet-level copies were dropped rather than kept as denormalized aggregates: no PHP, manifest or event-contract consumer reads them (PayrollGLPostService and the approved-time-entry CloudEvent were checked), so a retained copy would be a dead declaration. None of these three properties ever appears on a form: they are written by integrations, not people.",
                 "properties": {
                     "domainObjectRef": {
                         "type": "string",
+                        "format": "uuid",
                         "nullable": true,
                         "title": "Domain object reference",
                         "description": "The external case or dossier this booking was worked on, when hours are logged from another application.",
@@ -209,6 +210,7 @@
                     },
                     "domainObjectType": {
                         "type": "string",
+                        "pattern": "^[a-z0-9-]+:[a-zA-Z0-9-]+$",
                         "nullable": true,
                         "title": "Domain object type",
                         "description": "Which app and record type the reference points at.",
