@@ -65,6 +65,8 @@ export default {
 		 * none runs.
 		 *
 		 * @return {string}
+		 *
+		 * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-mijn-uren-shows-the-running-timer
 		 */
 		stateText() {
 			if (this.entry === null) {
@@ -83,6 +85,14 @@ export default {
 		},
 	},
 
+	/**
+	 * Read the caller's running timer, start a general one when the
+	 * `?timer=start` link asks for it, and drop that query afterwards.
+	 *
+	 * @return {Promise<void>}
+	 *
+	 * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-timer-starts-from-a-link
+	 */
 	async mounted() {
 		const query = this.$route?.query ?? {}
 		try {
@@ -105,6 +115,8 @@ export default {
 		 * Start a general timer; a refusal hands back the one that runs.
 		 *
 		 * @return {Promise<void>}
+		 *
+		 * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-mijn-uren-shows-the-running-timer
 		 */
 		async start() {
 			this.busy = true
@@ -124,6 +136,8 @@ export default {
 		 * Stop the caller's timer. The stopped entry shows in the list below.
 		 *
 		 * @return {Promise<void>}
+		 *
+		 * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-mijn-uren-shows-the-running-timer
 		 */
 		async stop() {
 			this.busy = true
