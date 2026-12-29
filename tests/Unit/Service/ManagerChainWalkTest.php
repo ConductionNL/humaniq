@@ -169,10 +169,11 @@ class ManagerChainWalkTest extends TestCase {
 				'u1' => ['managerId' => 'e1', 'parentUnitId' => 'u2', 'administrationId' => 'adm-a'],
 				'u2' => ['managerId' => 'e3', 'administrationId' => 'adm-b'],
 			],
-			['e1' => ['nextcloudUserId' => 'ann'], 'e3' => ['nextcloudUserId' => 'cas', 'administrationId' => 'adm-b']],
+			['e1' => ['nextcloudUserId' => 'ann'], 'e3' => ['nextcloudUserId' => 'cas', 'administrationId' => 'adm-a']],
 			'adm-a'
 		);
 
+		// The parent's manager sits inside the boundary, so only the unit's own administration stops the climb.
 		$this->assertNull((new ManagerChainWalk())->managerOf(unitId: 'u1', chain: $chain));
 	}//end testTheClimbStopsAtAUnitOutsideTheBoundary()
 
