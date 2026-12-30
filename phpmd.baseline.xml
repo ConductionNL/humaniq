@@ -68,9 +68,6 @@
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/PersonnelBudgetService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/ProformaPayslipService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/ProformaPayslipService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/RetroAdjustmentService.php"/>
-  <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/RetroAdjustmentService.php"/>
-  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/RetroAdjustmentService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/RosterCheckService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="lib/Service/RuleAuditService.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/RuleAuditService.php"/>
