@@ -1782,15 +1782,7 @@
 								"style": "number",
 								"decimals": 2
 							},
-							"source": {
-								"register": "humaniq",
-								"schema": "PayrollRun",
-								"metric": "sum",
-								"field": "totalGross",
-								"filter": {
-									"id": "@objectId"
-								}
-							}
+							"objectField": "totalGross"
 						}
 					},
 					{
@@ -1807,15 +1799,7 @@
 								"style": "number",
 								"decimals": 2
 							},
-							"source": {
-								"register": "humaniq",
-								"schema": "PayrollRun",
-								"metric": "sum",
-								"field": "totalNet",
-								"filter": {
-									"id": "@objectId"
-								}
-							}
+							"objectField": "totalNet"
 						}
 					},
 					{
@@ -1832,15 +1816,7 @@
 								"style": "number",
 								"decimals": 2
 							},
-							"source": {
-								"register": "humaniq",
-								"schema": "PayrollRun",
-								"metric": "sum",
-								"field": "withholdingLiabilityBalance",
-								"filter": {
-									"id": "@objectId"
-								}
-							}
+							"objectField": "withholdingLiabilityBalance"
 						}
 					},
 					{
