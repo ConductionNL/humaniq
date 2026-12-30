@@ -101,12 +101,29 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 		}//end subscriptions()
 
 		/**
+		 * Run one registration method and answer what it subscribed for one listener.
+		 *
+		 * @param string $method   The private registration method.
+		 * @param string $listener The listener class to keep.
+		 *
+		 * @return list<array{event: string, listener: string, schemas: array<int, string>|null}>
+		 */
+		private function subscriptionsOf(string $method, string $listener): array {
+			return array_values(
+				array_filter(
+					$this->subscriptions($method),
+					static fn (array $entry): bool => $entry['listener'] === $listener
+				)
+			);
+		}//end subscriptionsOf()
+
+		/**
 		 * A leave request is approved from its created and updated events only.
 		 *
 		 * @return void
 		 */
 		public function testTheLeaveApprovalListenerIsSubscribedForLeaveRequests(): void {
-			$recorded = $this->subscriptions('registerLeaveListeners');
+			$recorded = $this->subscriptionsOf('registerWorkAndAbsenceListeners', LeaveApprovalListener::class);
 
 			self::assertSame(
 				['OCA\OpenRegister\Event\ObjectCreatedEvent', 'OCA\OpenRegister\Event\ObjectUpdatedEvent'],
@@ -124,7 +141,7 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 		 * @return void
 		 */
 		public function testTheFrequentAbsenceListenerIsSubscribedForSickLeaveCases(): void {
-			$recorded = $this->subscriptions('registerAbsenceListeners');
+			$recorded = $this->subscriptionsOf('registerWorkAndAbsenceListeners', FrequentAbsenceListener::class);
 
 			self::assertSame(
 				['OCA\OpenRegister\Event\ObjectCreatedEvent', 'OCA\OpenRegister\Event\ObjectUpdatedEvent'],

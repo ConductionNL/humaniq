@@ -33,14 +33,26 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
-use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * PreSaveEvents finds the entity of an object event and refuses a pre-save write.
  */
-#[CoversClass(PreSaveEvents::class)]
 class PreSaveEventsTest extends TestCase {
+
+	/**
+	 * A class that uses the trait and makes its helpers callable from the test.
+	 *
+	 * @return object
+	 */
+	private function subject(): object {
+		return new class () {
+			use PreSaveEvents {
+				entityOf as public;
+				refuse as public;
+			}
+		};
+	}//end subject()
 
 	/**
 	 * A create event, before or after the save, is about the object it carries.
@@ -50,8 +62,8 @@ class PreSaveEventsTest extends TestCase {
 	public function testACreateEventIsAboutItsObject(): void {
 		$entity = new ObjectEntity();
 
-		$this->assertSame($entity, PreSaveEvents::entityOf(new ObjectCreatingEvent($entity)));
-		$this->assertSame($entity, PreSaveEvents::entityOf(new ObjectCreatedEvent($entity)));
+		$this->assertSame($entity, $this->subject()->entityOf(new ObjectCreatingEvent($entity)));
+		$this->assertSame($entity, $this->subject()->entityOf(new ObjectCreatedEvent($entity)));
 	}//end testACreateEventIsAboutItsObject()
 
 	/**
@@ -63,8 +75,8 @@ class PreSaveEventsTest extends TestCase {
 		$old = new ObjectEntity();
 		$new = new ObjectEntity();
 
-		$this->assertSame($new, PreSaveEvents::entityOf(new ObjectUpdatingEvent($new, $old)));
-		$this->assertSame($new, PreSaveEvents::entityOf(new ObjectUpdatedEvent($new, $old)));
+		$this->assertSame($new, $this->subject()->entityOf(new ObjectUpdatingEvent($new, $old)));
+		$this->assertSame($new, $this->subject()->entityOf(new ObjectUpdatedEvent($new, $old)));
 	}//end testAnUpdateEventIsAboutTheNewObject()
 
 	/**
@@ -73,7 +85,7 @@ class PreSaveEventsTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnotherEventIsAboutNoEntity(): void {
-		$this->assertNull(PreSaveEvents::entityOf(new class () extends Event {
+		$this->assertNull($this->subject()->entityOf(new class () extends Event {
 		}));
 	}//end testAnotherEventIsAboutNoEntity()
 
@@ -85,7 +97,7 @@ class PreSaveEventsTest extends TestCase {
 	public function testARefusalStopsTheWriteAndCarriesItsMessage(): void {
 		$event = new ObjectCreatingEvent(new ObjectEntity());
 
-		PreSaveEvents::refuse($event, 'The split must add up to 100%.');
+		$this->subject()->refuse($event, 'The split must add up to 100%.');
 
 		$this->assertTrue($event->isPropagationStopped());
 		$this->assertSame(['message' => 'The split must add up to 100%.'], $event->getErrors());
@@ -115,7 +127,7 @@ class PreSaveEventsTest extends TestCase {
 
 		};
 
-		PreSaveEvents::refuse($event, 'Refused.');
+		$this->subject()->refuse($event, 'Refused.');
 
 		$this->assertSame([], $event->errors);
 	}//end testAnEventThatCannotBeStoppedIsLeftAlone()
@@ -142,7 +154,7 @@ class PreSaveEventsTest extends TestCase {
 
 		};
 
-		PreSaveEvents::refuse($event, 'Refused.');
+		$this->subject()->refuse($event, 'Refused.');
 
 		$this->assertFalse($event->stopped);
 	}//end testAnEventThatCannotCarryAnErrorIsLeftAlone()
