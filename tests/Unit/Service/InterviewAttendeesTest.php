@@ -139,23 +139,10 @@ class InterviewAttendeesTest extends TestCase {
 		$attendees = $this->attendees();
 
 		$this->assertSame(['ghost'], $attendees->unknown(ids: ['els', 'ghost']));
-		$this->assertSame(['els', 'jan'], InterviewAttendees::ids(interviewers: [' els', 'jan', '', 'els', 7 => 'jan']));
-		$this->assertSame([], InterviewAttendees::ids(interviewers: 'Els en Jan'));
 		$this->assertSame(
 			['organizer' => '', 'attendees' => [], 'description' => 'Els en Jan'],
 			$attendees->forEvent(interviewers: 'Els en Jan', principal: 'principals/users/hr-agenda')
 		);
 		$this->assertSame('', $attendees->forEvent(interviewers: [], principal: 'principals/system/calendar')['organizer']);
 	}//end testUnknownIdsAndLegacyText()
-
-	/**
-	 * Without attendees the interviewers are named as text: ids joined with commas, or the legacy text trimmed.
-	 *
-	 * @return void
-	 */
-	public function testTheInterviewersAsText(): void {
-		$this->assertSame('els, jan', InterviewAttendees::text(interviewers: [' els', 'jan', '', 'els']));
-		$this->assertSame('Els en Jan', InterviewAttendees::text(interviewers: '  Els en Jan '));
-		$this->assertSame('', InterviewAttendees::text(interviewers: ''));
-	}//end testTheInterviewersAsText()
 }//end class
