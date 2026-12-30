@@ -142,6 +142,26 @@ final class CloseDayBookingFlowTest extends TestCase {
 	}//end testRefusedBookingRestoresTheRow()
 
 	/**
+	 * A booking that fails for any other reason shows the row again and still throws.
+	 *
+	 * @return void
+	 */
+	public function testFailedBookingRestoresTheRowAndThrows(): void {
+		$gateway = $this->createMock(HoursRegisterGateway::class);
+		$gateway->method('save')->willThrowException(new \RuntimeException('store down'));
+		$service = $this->service($gateway);
+
+		try {
+			$service->book($this->booking('calendar-event'));
+			self::fail('The failure must reach the caller.');
+		} catch (\RuntimeException $failed) {
+			self::assertSame('store down', $failed->getMessage());
+		}
+
+		self::assertSame(['2026-12-30' => []], json_decode($this->prefs[CloseDayDiscards::KEY], true));
+	}//end testFailedBookingRestoresTheRowAndThrows()
+
+	/**
 	 * A failing preference write books nothing, so a retry cannot book twice.
 	 *
 	 * @return void

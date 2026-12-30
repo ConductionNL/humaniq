@@ -28,6 +28,7 @@ namespace OCA\Humaniq\Service\DayTimeline;
 
 use OCA\Humaniq\Listener\HoursWriteRefusedException;
 use OCA\Humaniq\Service\HoursRegisterGateway;
+use Throwable;
 
 /**
  * The close-day rows of one user and the booking of a confirmed row.
@@ -105,13 +106,27 @@ class CloseDayService {
 		try {
 			$this->gateway->save($booking->payload(), 'TimeEntry');
 		} catch (HoursWriteRefusedException $refused) {
-			if ($hide === true) {
-				$this->discards->restore(day: $booking->day, object: (string)$booking->row['object']);
-			}
-
+			$this->unhide(hide: $hide, booking: $booking);
 			return $refused->getMessage();
+		} catch (Throwable $failed) {
+			$this->unhide(hide: $hide, booking: $booking);
+			throw $failed;
 		}
 
 		return null;
 	}//end book()
+
+	/**
+	 * Show a row again after its booking failed, when booking it had hidden it.
+	 *
+	 * @param bool            $hide    Whether the booking hid the row.
+	 * @param CloseDayBooking $booking The booking that failed.
+	 *
+	 * @return void
+	 */
+	private function unhide(bool $hide, CloseDayBooking $booking): void {
+		if ($hide === true) {
+			$this->discards->restore(day: $booking->day, object: (string)$booking->row['object']);
+		}
+	}//end unhide()
 }//end class
