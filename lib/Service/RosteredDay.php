@@ -63,15 +63,6 @@ final class RosteredDay {
 	 * @spec openspec/specs/rostering/spec.md#REQ-ROST-C05
 	 */
 	public static function fromAssignment(array $assignment): ?self {
-		$day = new self();
-		$day->employeeId = trim((string)($assignment['employeeId'] ?? ''));
-		$day->date = substr(trim((string)($assignment['date'] ?? '')), 0, 10);
-		if ($day->employeeId === '' || $day->date === '') {
-			return null;
-		}
-
-		$day->assignmentId = trim((string)($assignment['id'] ?? ($assignment['@self']['id'] ?? '')));
-
-		return $day;
+		return (new RosteredDays())->read(assignment: $assignment);
 	}//end fromAssignment()
 }//end class
