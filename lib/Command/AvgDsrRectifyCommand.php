@@ -94,7 +94,7 @@ class AvgDsrRectifyCommand extends Command {
 	 */
 	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
-		$request = AvgDsrRectifyRequest::fromInput($input);
+		$request = new AvgDsrRectifyRequest($input);
 		$inputError = $request->inputError();
 		if ($inputError !== null) {
 			$output->writeln('<error>' . $inputError . '</error>');

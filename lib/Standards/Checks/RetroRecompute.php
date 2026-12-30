@@ -97,7 +97,7 @@ final class RetroRecompute {
 		$stored     = (array)$this->storedPayslip();
 		$expected   = [];
 		foreach ($recomputed as $component => $cents) {
-			$expected[$component] = ($cents - self::cents($stored, $component));
+			$expected[$component] = ($cents - $this->cents($stored, $component));
 		}
 
 		return $expected;
@@ -113,7 +113,7 @@ final class RetroRecompute {
 	 *
 	 * @return int
 	 */
-	public static function cents(array $row, string $key): int {
+	public function cents(array $row, string $key): int {
 		$value = ($row[$key] ?? null);
 		return is_numeric($value) === true ? (int)round(((float)$value) * 100) : 0;
 

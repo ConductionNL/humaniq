@@ -200,7 +200,7 @@ final class AwfHoursReview {
 	 * @return float
 	 */
 	private static function monthHours(array $contract, string $period): float {
-		$first = PayrollDate::fromYmd($period . '-01');
+		$first = (new PayrollDate())->fromYmd($period . '-01');
 		if ($first === null) {
 			return 0.0;
 		}
@@ -222,7 +222,7 @@ final class AwfHoursReview {
 	 * @spec openspec/specs/awf-premium-review/spec.md#REQ-AWF-102
 	 */
 	public static function coversPeriod(array $contract, string $period): bool {
-		$first = PayrollDate::fromYmd($period . '-01');
+		$first = (new PayrollDate())->fromYmd($period . '-01');
 		if ($first === null) {
 			return false;
 		}
@@ -241,8 +241,8 @@ final class AwfHoursReview {
 	 * @spec openspec/specs/awf-premium-review/spec.md#REQ-AWF-102
 	 */
 	public static function overlapDays(array $contract, AwfDayRange $range): int {
-		$start = (PayrollDate::fromYmd((string)($contract['startDate'] ?? '')) ?? $range->from);
-		$end   = (PayrollDate::fromYmd((string)($contract['endDate'] ?? '')) ?? $range->until);
+		$start = ((new PayrollDate())->fromYmd((string)($contract['startDate'] ?? '')) ?? $range->from);
+		$end   = ((new PayrollDate())->fromYmd((string)($contract['endDate'] ?? '')) ?? $range->until);
 		$start = max($start, $range->from);
 		$end   = min($end, $range->until);
 		if ($end < $start) {

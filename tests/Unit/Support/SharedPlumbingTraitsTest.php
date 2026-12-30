@@ -319,8 +319,6 @@ class SharedPlumbingTraitsTest extends TestCase {
 
 			use ChecksFilingDeadlines;
 
-			private const ALERT_WINDOW_DAYS = 7;
-
 			/**
 			 * @param array<string, mixed> $record The filing.
 			 *
@@ -333,6 +331,7 @@ class SharedPlumbingTraitsTest extends TestCase {
 		};
 
 		$this->assertFalse($reader->read(['deadline' => gmdate('Y-m-d', time() + 86400)]), 'Inside the window.');
+		$this->assertFalse($reader->read(['deadline' => gmdate('Y-m-d', time() + (10 * 86400))]), 'Inside the trait\'s 14-day window.');
 		$this->assertTrue($reader->read(['deadline' => gmdate('Y-m-d', time() + (30 * 86400))]), 'Far off.');
 		$this->assertTrue($reader->read(['deadline' => 'soon']), 'Unreadable.');
 		$this->assertTrue($reader->read(['status' => 'verzonden', 'deadline' => gmdate('Y-m-d', time() + 86400)]), 'Sent.');
