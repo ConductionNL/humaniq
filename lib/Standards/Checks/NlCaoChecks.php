@@ -12,14 +12,14 @@
  * placeholder-aware (design.md D4/D5):
  *
  * - `nl-cao-minimumloon-schaal` (EmploymentContract): vacuous when the contract
- *   names no CAO/scale, or `CaoRegistry::minMaandloonCents()` returns null
+ *   names no CAO/scale, or `(new CaoCorpus())->minMaandloonCents()` returns null
  *   (unknown CAO/scale, or the CAO's payScales figure is unverified/placeholder).
  *   Otherwise the owning employee's `grossMonthlySalary` — resolved via the
  *   `cao.employeesById` audit context (the `payroll.runsById` precedent,
  *   RuleAuditService::audit()) — must be at least the CAO minimum for that scale.
  * - `nl-cao-verlof-minimum` (LeaveBalance): vacuous when the balance is not the
  *   statutory annual leave type, when no CAO resolves for the employee (the
- *   `cao.caoByEmployeeId` audit context), or when `CaoRegistry::minLeaveHours()`
+ *   `cao.caoByEmployeeId` audit context), or when `(new CaoCorpus())->minLeaveHours()`
  *   returns null (unverified/placeholder). Otherwise `entitledHours +
  *   bovenwettelijkHours` must be at least the CAO minimum for the balance's
  *   `contractHoursPerWeek`. NOTE: the LeaveBalance schema's `leaveType` enum
@@ -29,7 +29,7 @@
  *   annual leave type and is what this predicate scopes to.
  *
  * Also implements `SeedsObjects` + `UpsertsObjects` (design.md D7/REQ-CAO-006):
- * projects one read-only `Cao` object per `CaoRegistry::availableCaos()` entry,
+ * projects one read-only `Cao` object per `(new CaoCorpus())->availableCaos()` entry,
  * upserted by the natural `caoId` key (NOT the OpenRegister object id) so
  * re-seeding after a corpus edit converges the display objects instead of
  * silently going stale after the first seed run.
@@ -61,8 +61,7 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Standards\Checks;
 
-use OCA\Humaniq\Standards\CaoComponents;
-use OCA\Humaniq\Standards\CaoRegistry;
+use OCA\Humaniq\Standards\CaoCorpus;
 use Override;
 
 /**
@@ -183,7 +182,7 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 			return null;
 		}
 
-		return CaoRegistry::minMaandloonCents($caoId, $schaal);
+		return (new CaoCorpus())->minMaandloonCents($caoId, $schaal);
 	}//end scaleMinimumCents()
 
 	/**
@@ -216,7 +215,7 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 			return ['undeclaredComponents' => 0];
 		}
 
-		return ['undeclaredComponents' => count(array_diff($named, array_keys(CaoComponents::declared(trim((string)($object['cao'] ?? ''))))))];
+		return ['undeclaredComponents' => count(array_diff($named, array_keys((new CaoCorpus())->declaredComponents(trim((string)($object['cao'] ?? ''))))))];
 
 	}//end componentInputs()
 
@@ -240,7 +239,7 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 			return null;
 		}
 
-		$minHours = CaoRegistry::minLeaveHours($caoId, (float)$hours);
+		$minHours = (new CaoCorpus())->minLeaveHours($caoId, (float)$hours);
 		if ($minHours === null) {
 			return null;
 		}
@@ -262,9 +261,9 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 	/**
 	 * {@inheritDoc}
 	 *
-	 * One `Cao` object per `CaoRegistry::availableCaos()` entry, keyed on the
+	 * One `Cao` object per `(new CaoCorpus())->availableCaos()` entry, keyed on the
 	 * natural `caoId` field (design.md D7). Values are read straight from
-	 * `CaoRegistry::get()` on every call — no local caching of the projection
+	 * `(new CaoCorpus())->get()` on every call — no local caching of the projection
 	 * — so re-seeding after a corpus edit converges the objects (REQ-CAO-006).
 	 *
 	 * @return array<string, array<int, array<string, mixed>>>
@@ -274,8 +273,8 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 	#[Override]
 	public static function seedObjects(): array {
 		$rows = [];
-		foreach (CaoRegistry::availableCaos() as $caoId => $summary) {
-			$cao = CaoRegistry::get($caoId);
+		foreach ((new CaoCorpus())->availableCaos() as $caoId => $summary) {
+			$cao = (new CaoCorpus())->get($caoId);
 			if ($cao === null) {
 				continue;
 			}
@@ -377,7 +376,7 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 			return true;
 		}
 
-		$declared = CaoComponents::declared(trim((string)($object['cao'] ?? '')));
+		$declared = (new CaoCorpus())->declaredComponents(trim((string)($object['cao'] ?? '')));
 		return array_diff($named, array_keys($declared)) === [];
 	}//end componentsKnown()
 
@@ -417,7 +416,7 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 			return true;
 		}
 
-		$minHours = CaoRegistry::minLeaveHours($caoId, $contractHoursPerWeek);
+		$minHours = (new CaoCorpus())->minLeaveHours($caoId, $contractHoursPerWeek);
 		if ($minHours === null) {
 			// Unknown CAO, or the leave figure is unverified/placeholder -- advisory.
 			return true;
