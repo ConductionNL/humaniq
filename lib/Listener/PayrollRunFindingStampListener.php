@@ -69,14 +69,43 @@ class PayrollRunFindingStampListener extends ObjectUpdatingListener {
 	protected function onUpdating(ObjectUpdatingEvent $event): void {
 		$finding = ($event->getNewObject()->getObject() ?? []);
 		$old = ($event->getOldObject()?->getObject() ?? []);
-		$reviewer = (string)($old['acknowledgedBy'] ?? '');
-		if (($old['status'] ?? '') !== 'acknowledged' && ($finding['status'] ?? '') === 'acknowledged') {
-			$reviewer = (string)($this->userSession->getUser()?->getUID() ?? '');
-		}
-
+		$reviewer = $this->reviewerOf(finding: $finding, old: $old);
 		if ($reviewer !== '' && $reviewer !== ($finding['acknowledgedBy'] ?? null)) {
 			$event->setModifiedData(['acknowledgedBy' => $reviewer]);
 		}
 	}//end onUpdating()
+
+	/**
+	 * The reviewer a finding carries: the acting user when this write
+	 * acknowledges it, else the reviewer it already had.
+	 *
+	 * @param array<string, mixed> $finding The finding as written.
+	 * @param array<string, mixed> $old     The finding as stored.
+	 *
+	 * @return string The reviewer's uid, '' when there is none.
+	 *
+	 * @spec openspec/specs/payroll-run-checks/spec.md#REQ-PRK-001
+	 */
+	private function reviewerOf(array $finding, array $old): string {
+		if (self::becomesAcknowledged(finding: $finding, old: $old) === true) {
+			return (string)($this->userSession->getUser()?->getUID() ?? '');
+		}
+
+		return (string)($old['acknowledgedBy'] ?? '');
+	}//end reviewerOf()
+
+	/**
+	 * Whether this write moves the finding into acknowledged.
+	 *
+	 * @param array<string, mixed> $finding The finding as written.
+	 * @param array<string, mixed> $old     The finding as stored.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/payroll-run-checks/spec.md#REQ-PRK-001
+	 */
+	private static function becomesAcknowledged(array $finding, array $old): bool {
+		return ($old['status'] ?? '') !== 'acknowledged' && ($finding['status'] ?? '') === 'acknowledged';
+	}//end becomesAcknowledged()
 
 }//end class

@@ -148,19 +148,46 @@ class ThirdPartyStatementService {
 	 * @return array<string, mixed>
 	 */
 	private static function payeeBlock(array $payee): array {
+		$field = static fn (string $key): string => self::textOf(row: $payee, key: $key);
+
 		return [
-			'name' => trim(implode(' ', array_filter([(string)($payee['initials'] ?? ''), (string)($payee['prefix'] ?? ''), (string)($payee['lastName'] ?? '')], static fn (string $part): bool => trim($part) !== ''))),
+			'name' => self::joinedParts(parts: [$field('initials'), $field('prefix'), $field('lastName')]),
 			'addressLines' => [
-				trim((string)($payee['street'] ?? '') . ' ' . (string)($payee['houseNumber'] ?? '') . (string)($payee['houseNumberAddition'] ?? '')),
-				trim((string)($payee['postcode'] ?? '') . ' ' . (string)($payee['city'] ?? '')),
+				trim($field('street') . ' ' . $field('houseNumber') . $field('houseNumberAddition')),
+				trim($field('postcode') . ' ' . $field('city')),
 			],
-			'lastName' => (string)($payee['lastName'] ?? ''),
-			'bsn' => (string)($payee['bsn'] ?? ''),
-			'dateOfBirth' => (string)($payee['dateOfBirth'] ?? ''),
-			'activity' => (string)($payee['activity'] ?? ''),
+			'lastName' => $field('lastName'),
+			'bsn' => $field('bsn'),
+			'dateOfBirth' => $field('dateOfBirth'),
+			'activity' => $field('activity'),
 		];
 
 	}//end payeeBlock()
+
+	/**
+	 * One field of a row as text, '' when it is missing.
+	 *
+	 * @param array<string, mixed> $row The row.
+	 * @param string               $key The field.
+	 *
+	 * @return string
+	 */
+	private static function textOf(array $row, string $key): string {
+		return (string)($row[$key] ?? '');
+
+	}//end textOf()
+
+	/**
+	 * The non-blank parts joined by single spaces.
+	 *
+	 * @param array<int, string> $parts The parts.
+	 *
+	 * @return string
+	 */
+	private static function joinedParts(array $parts): string {
+		return trim(implode(' ', array_filter($parts, static fn (string $part): bool => trim($part) !== '')));
+
+	}//end joinedParts()
 
 	/**
 	 * The administration as the statement names it.

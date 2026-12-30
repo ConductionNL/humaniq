@@ -127,6 +127,9 @@ final class LeaveApprovalStepGuard implements LifecycleTransitionGuardInterface 
 	 *
 	 * @return GuardResult
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) GuardResult exposes only the static
+	 *  allow()/deny() factories mandated by OpenRegister's contract.
+	 *
 	 * @spec openspec/specs/leave-management/spec.md
 	 */
 	public function check(array $object, string $action, string $userId): GuardResult {
@@ -153,6 +156,9 @@ final class LeaveApprovalStepGuard implements LifecycleTransitionGuardInterface 
 	 * @param string               $action The action.
 	 *
 	 * @return GuardResult
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) GuardResult exposes only the static
+	 *  allow()/deny() factories mandated by OpenRegister's contract.
 	 */
 	private function managerStep(array $object, string $action): GuardResult {
 		if ($action === 'reject') {
@@ -196,6 +202,9 @@ final class LeaveApprovalStepGuard implements LifecycleTransitionGuardInterface 
 	 * @param string               $userId The acting user.
 	 *
 	 * @return GuardResult
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) GuardResult exposes only the static
+	 *  allow()/deny() factories mandated by OpenRegister's contract.
 	 */
 	private function hrStep(array $object, string $userId): GuardResult {
 		if ($this->roles->isHr($userId) === false) {

@@ -129,8 +129,7 @@ final class PersonPart {
 	 * @return array<string, string|null>|null
 	 */
 	private static function address(LineFacts $facts): ?array {
-		$postcode = strtoupper(str_replace(' ', '', (string)($facts->employee['postcode'] ?? '')));
-		if (self::isDomesticAddress(facts: $facts, postcode: $postcode) === false) {
+		if (self::isDomesticAddress(facts: $facts) === false) {
 			return null;
 		}
 
@@ -140,21 +139,32 @@ final class PersonPart {
 			'Str' => mb_substr((string)$facts->filled('straat'), 0, 24),
 			'HuisNr' => $houseNumber,
 			'HuisNrToev' => $addition,
-			'Pc' => $postcode,
+			'Pc' => self::postcode(facts: $facts),
 			'Woonpl' => mb_substr((string)$facts->filled('woonplaats'), 0, 24),
 		];
 	}//end address()
 
 	/**
+	 * The employee's postcode, upper-cased without spaces.
+	 *
+	 * @param LineFacts $facts The income relationship's facts.
+	 *
+	 * @return string
+	 */
+	private static function postcode(LineFacts $facts): string {
+		return strtoupper(str_replace(' ', '', (string)($facts->employee['postcode'] ?? '')));
+	}//end postcode()
+
+	/**
 	 * Whether the employee has a complete Dutch address: a street, a place, a valid postcode and a Dutch country.
 	 *
 	 * @param LineFacts $facts The income relationship's facts.
-	 * @param string $postcode The postcode, upper-cased without spaces.
 	 *
 	 * @return bool
 	 */
-	private static function isDomesticAddress(LineFacts $facts, string $postcode): bool {
-		$country = strtoupper((string)($facts->employee['land'] ?? 'NL'));
+	private static function isDomesticAddress(LineFacts $facts): bool {
+		$country  = strtoupper((string)($facts->employee['land'] ?? 'NL'));
+		$postcode = self::postcode(facts: $facts);
 
 		return $facts->filled('straat') !== null
 			&& $facts->filled('woonplaats') !== null

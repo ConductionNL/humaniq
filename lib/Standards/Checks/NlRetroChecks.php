@@ -136,7 +136,7 @@ final class NlRetroChecks implements CheckProvider {
 		// Null when the recorded engineVersion no longer resolves to a real
 		// table file -- stale/tampered, not vacuous.
 		$expectedCents = $recompute->expectedDeltaCents($engineVersion);
-		return $expectedCents !== null && self::deltasMatch($object, $expectedCents);
+		return $expectedCents !== null && self::deltasMatch($object, $expectedCents, $recompute);
 	}//end isDeltaConsistent()
 
 	/**
@@ -144,12 +144,13 @@ final class NlRetroChecks implements CheckProvider {
 	 *
 	 * @param array<string, mixed> $object             The PayrollAdjustment object.
 	 * @param array<string, int>   $expectedCents Per component: recomputed minus stored cents.
+	 * @param RetroRecompute       $recompute     The recompute that supplies the cents conversion.
 	 *
 	 * @return bool
 	 */
-	private static function deltasMatch(array $object, array $expectedCents): bool {
+	private static function deltasMatch(array $object, array $expectedCents, RetroRecompute $recompute): bool {
 		foreach (self::DELTA_FIELDS as $deltaField => $component) {
-			if (self::numeric($object, $deltaField) === false || RetroRecompute::cents($object, $deltaField) !== $expectedCents[$component]) {
+			if (self::numeric($object, $deltaField) === false || $recompute->cents($object, $deltaField) !== $expectedCents[$component]) {
 				return false;
 			}
 		}

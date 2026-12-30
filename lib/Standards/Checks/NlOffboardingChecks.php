@@ -156,10 +156,10 @@ final class NlOffboardingChecks implements CheckProvider, ProvidesTables {
 	 */
 	private static function ruleNlOffboardingVerlofsaldoUitbetaling(): array {
 		return [
-			'derive' => static fn (array $object, array $c): array => [
+			'derive' => static fn (array $object, array $context): array => [
 				'afgerond' => ((string)($object['status'] ?? '') === 'afgerond'),
 				'uitbetaald' => (($object['verlofsaldoUitbetaald'] ?? false) === true),
-				'openBalanceHours' => self::openBalanceHours($object, $c),
+				'openBalanceHours' => self::openBalanceHours($object, $context),
 			],
 			'table' => self::satisfiedTable(
 				[['name' => 'afgerond', 'type' => 'boolean'], ['name' => 'uitbetaald', 'type' => 'boolean'], ['name' => 'openBalanceHours', 'type' => 'number']],
@@ -197,7 +197,7 @@ final class NlOffboardingChecks implements CheckProvider, ProvidesTables {
 	 */
 	private static function ruleNlOffboardingEinddatumConsistentie(): array {
 		return [
-			'derive' => static fn (array $object, array $c): array => self::einddatumInputs($object, $c),
+			'derive' => static fn (array $object, array $context): array => self::einddatumInputs($object, $context),
 			'table' => self::satisfiedTable(
 				[['name' => 'afgerond', 'type' => 'boolean'], ['name' => 'employeeResolves', 'type' => 'boolean'], ['name' => 'endDateMatches', 'type' => 'boolean']],
 				[
@@ -254,11 +254,11 @@ final class NlOffboardingChecks implements CheckProvider, ProvidesTables {
 	 * balance rows are optional MVP data, design.md D3).
 	 *
 	 * @param array<string, mixed> $object The Offboarding case.
-	 * @param array<string, mixed> $c Evaluation context (carries `related`).
+	 * @param array<string, mixed> $context Evaluation context (carries `related`).
 	 *
 	 * @return bool
 	 */
-	private static function verlofsaldoSatisfied(array $object, array $c): bool {
+	private static function verlofsaldoSatisfied(array $object, array $context): bool {
 		if ((string)($object['status'] ?? '') !== 'afgerond') {
 			return true;
 		}
@@ -268,7 +268,7 @@ final class NlOffboardingChecks implements CheckProvider, ProvidesTables {
 		}
 
 		$employeeId = (string)($object['employeeId'] ?? '');
-		$rows = self::relatedLeaveBalancesByEmployeeId($c)[$employeeId] ?? null;
+		$rows = self::relatedLeaveBalancesByEmployeeId($context)[$employeeId] ?? null;
 		if (is_array($rows) === false || $rows === []) {
 			return true;
 		}
@@ -319,17 +319,17 @@ final class NlOffboardingChecks implements CheckProvider, ProvidesTables {
 	 * mismatch). Fail-closed when `employeeId` does not resolve at afgerond.
 	 *
 	 * @param array<string, mixed> $object The Offboarding case.
-	 * @param array<string, mixed> $c Evaluation context (carries `related`).
+	 * @param array<string, mixed> $context Evaluation context (carries `related`).
 	 *
 	 * @return bool
 	 */
-	private static function einddatumSatisfied(array $object, array $c): bool {
+	private static function einddatumSatisfied(array $object, array $context): bool {
 		if ((string)($object['status'] ?? '') !== 'afgerond') {
 			return true;
 		}
 
 		$employeeId = (string)($object['employeeId'] ?? '');
-		$employee = self::relatedEmployeesById($c)[$employeeId] ?? null;
+		$employee = self::relatedEmployeesById($context)[$employeeId] ?? null;
 		if (is_array($employee) === false) {
 			return false;
 		}
@@ -344,12 +344,12 @@ final class NlOffboardingChecks implements CheckProvider, ProvidesTables {
 	 * The `related.Employee.byId` index from the context, or an empty array
 	 * when the pre-pass has not populated it.
 	 *
-	 * @param array<string, mixed> $c Evaluation context.
+	 * @param array<string, mixed> $context Evaluation context.
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
-	private static function relatedEmployeesById(array $c): array {
-		$byId = ($c['related']['Employee']['byId'] ?? []);
+	private static function relatedEmployeesById(array $context): array {
+		$byId = ($context['related']['Employee']['byId'] ?? []);
 		return is_array($byId) === true ? $byId : [];
 	}//end relatedEmployeesById()
 
@@ -357,12 +357,12 @@ final class NlOffboardingChecks implements CheckProvider, ProvidesTables {
 	 * The `related.LeaveBalance.byEmployeeId` index from the context, or an
 	 * empty array when the pre-pass has not populated it.
 	 *
-	 * @param array<string, mixed> $c Evaluation context.
+	 * @param array<string, mixed> $context Evaluation context.
 	 *
 	 * @return array<string, array<int, array<string, mixed>>>
 	 */
-	private static function relatedLeaveBalancesByEmployeeId(array $c): array {
-		$byEmployeeId = ($c['related']['LeaveBalance']['byEmployeeId'] ?? []);
+	private static function relatedLeaveBalancesByEmployeeId(array $context): array {
+		$byEmployeeId = ($context['related']['LeaveBalance']['byEmployeeId'] ?? []);
 		return is_array($byEmployeeId) === true ? $byEmployeeId : [];
 	}//end relatedLeaveBalancesByEmployeeId()
 
@@ -372,14 +372,14 @@ final class NlOffboardingChecks implements CheckProvider, ProvidesTables {
 	 * when no rows resolve.
 	 *
 	 * @param array<string, mixed> $object The Offboarding.
-	 * @param array<string, mixed> $c Evaluation context; reads the LeaveBalance index.
+	 * @param array<string, mixed> $context Evaluation context; reads the LeaveBalance index.
 	 *
 	 * @return float
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function openBalanceHours(array $object, array $c): float {
-		$rows = (self::relatedLeaveBalancesByEmployeeId($c)[(string)($object['employeeId'] ?? '')] ?? null);
+	private static function openBalanceHours(array $object, array $context): float {
+		$rows = (self::relatedLeaveBalancesByEmployeeId($context)[(string)($object['employeeId'] ?? '')] ?? null);
 		if (is_array($rows) === false) {
 			return 0.0;
 		}
@@ -398,14 +398,14 @@ final class NlOffboardingChecks implements CheckProvider, ProvidesTables {
 	 * employee resolves, and the employee's end date is the last working day.
 	 *
 	 * @param array<string, mixed> $object The Offboarding.
-	 * @param array<string, mixed> $c Evaluation context; reads the Employee index.
+	 * @param array<string, mixed> $context Evaluation context; reads the Employee index.
 	 *
 	 * @return array{afgerond: bool, employeeResolves: bool, endDateMatches: bool}
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function einddatumInputs(array $object, array $c): array {
-		$employee = (self::relatedEmployeesById($c)[(string)($object['employeeId'] ?? '')] ?? null);
+	private static function einddatumInputs(array $object, array $context): array {
+		$employee = (self::relatedEmployeesById($context)[(string)($object['employeeId'] ?? '')] ?? null);
 		$endDate = (is_array($employee) === true) ? trim((string)($employee['endDate'] ?? '')) : '';
 
 		return [
@@ -433,11 +433,11 @@ final class NlOffboardingChecks implements CheckProvider, ProvidesTables {
 				// dismissal-initiated departures at/past eindafrekening_gereed.
 				'nl-offboarding-transitievergoeding' => static fn (array $object): bool => self::transitievergoedingSatisfied($object),
 				// BW art. 7:641 — open leave balance paid out at afgerond.
-				'nl-offboarding-verlofsaldo-uitbetaling' => static fn (array $object, array $c): bool => self::verlofsaldoSatisfied($object, $c),
+				'nl-offboarding-verlofsaldo-uitbetaling' => static fn (array $object, array $context): bool => self::verlofsaldoSatisfied($object, $context),
 				// BW art. 7:656 — getuigschrift provided on request (advisory).
 				'nl-offboarding-getuigschrift' => static fn (array $object): bool => self::hasGetuigschriftSatisfied($object),
 				// BW art. 7:667 — Employee.endDate matches lastWorkingDay at afgerond.
-				'nl-offboarding-einddatum-consistentie' => static fn (array $object, array $c): bool => self::einddatumSatisfied($object, $c),
+				'nl-offboarding-einddatum-consistentie' => static fn (array $object, array $context): bool => self::einddatumSatisfied($object, $context),
 			],
 		];
 

@@ -81,11 +81,12 @@ class ExpenseCategoryGuardListener implements IEventListener {
 	 */
 	#[Override]
 	public function handle(Event $event): void {
-		if ((new SchemaWriteFilter($this->gateway, $this->marker))->judges($event, self::SLUG) === false) {
+		$filter = new SchemaWriteFilter($this->gateway, $this->marker);
+		if ($filter->judges($event, self::SLUG) === false) {
 			return;
 		}
 
-		$entity = SchemaWriteFilter::pendingObject($event);
+		$entity = $filter->pendingObject($event);
 
 		$claim = ($entity->getObject() ?? []);
 		$stored = ($event instanceof ObjectUpdatingEvent) ? ($event->getOldObject()?->getObject() ?? []) : null;

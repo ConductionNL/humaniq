@@ -201,40 +201,52 @@ final class RelatedContextIndexer {
 				continue;
 			}
 
-			$employeesById[$id] = [
-				'id' => $id,
-				'loonheffingenVerklaringOnFile' => (bool)($employee['loonheffingenVerklaringOnFile'] ?? false),
-				'startDate' => (string)($employee['startDate'] ?? ''),
-				// offboarding-wizard-mvp: the case's endDate, consumed by
-				// nl-offboarding-einddatum-consistentie (BW 7:667).
-				'endDate' => (string)($employee['endDate'] ?? ''),
-				// mss-team-scope: the employee's own Nextcloud account id
-				// (when this Employee IS a manager), consumed by
-				// NlOrgChecks::checks()['Timesheet'/'Expense'/'LeaveRequest']
-				// ['nl-mss-manager-consistency'] to resolve a manager
-				// Employee's account for comparison against a record's
-				// stamped managerUserId.
-				'nextcloudUserId' => (string)($employee['nextcloudUserId'] ?? ''),
-				// multi-administratie: the employee's own denormalized
-				// administratie key, consumed by
-				// NlAdministratieChecks::checks() (every Employee-anchored
-				// schema this change denormalizes onto)
-				// ['nl-administratie-scope-consistency'] to resolve the
-				// parent employee's expected administrationId.
-				'administrationId' => (string)($employee['administrationId'] ?? ''),
-				// wnt-disclosure: the topfunctionaris's recorded
-				// transitional-exemption ground (overgangsrecht |
-				// ontheffing-minister | null), consumed by
-				// NlWntChecks' table-declared nl-wnt-norm-overschrijding
-				// -- a non-null value clears the
-				// norm-overschrijding flag (design.md D4/D5).
-				'wntTopfunctionaris' => (bool)($employee['wntTopfunctionaris'] ?? false),
-				'wntUitzonderingReden' => (($employee['wntUitzonderingReden'] ?? null) === null) ? null : (string)$employee['wntUitzonderingReden'],
-			];
+			$employeesById[$id] = self::employeeEntry(employee: $employee, id: $id);
 		}
 
 		return ['byId' => $employeesById];
 	}//end employees()
+
+	/**
+	 * One Employee index entry: the fields the checks resolve an employee by.
+	 *
+	 * @param array<string, mixed> $employee The Employee row.
+	 * @param string               $id       The row's id or slug.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function employeeEntry(array $employee, string $id): array {
+		return [
+			'id' => $id,
+			'loonheffingenVerklaringOnFile' => (bool)($employee['loonheffingenVerklaringOnFile'] ?? false),
+			'startDate' => (string)($employee['startDate'] ?? ''),
+			// offboarding-wizard-mvp: the case's endDate, consumed by
+			// nl-offboarding-einddatum-consistentie (BW 7:667).
+			'endDate' => (string)($employee['endDate'] ?? ''),
+			// mss-team-scope: the employee's own Nextcloud account id
+			// (when this Employee IS a manager), consumed by
+			// NlOrgChecks::checks()['Timesheet'/'Expense'/'LeaveRequest']
+			// ['nl-mss-manager-consistency'] to resolve a manager
+			// Employee's account for comparison against a record's
+			// stamped managerUserId.
+			'nextcloudUserId' => (string)($employee['nextcloudUserId'] ?? ''),
+			// multi-administratie: the employee's own denormalized
+			// administratie key, consumed by
+			// NlAdministratieChecks::checks() (every Employee-anchored
+			// schema this change denormalizes onto)
+			// ['nl-administratie-scope-consistency'] to resolve the
+			// parent employee's expected administrationId.
+			'administrationId' => (string)($employee['administrationId'] ?? ''),
+			// wnt-disclosure: the topfunctionaris's recorded
+			// transitional-exemption ground (overgangsrecht |
+			// ontheffing-minister | null), consumed by
+			// NlWntChecks' table-declared nl-wnt-norm-overschrijding
+			// -- a non-null value clears the
+			// norm-overschrijding flag (design.md D4/D5).
+			'wntTopfunctionaris' => (bool)($employee['wntTopfunctionaris'] ?? false),
+			'wntUitzonderingReden' => (($employee['wntUitzonderingReden'] ?? null) === null) ? null : (string)$employee['wntUitzonderingReden'],
+		];
+	}//end employeeEntry()
 
 	/**
 	 * The EmploymentContract index by employee id.
