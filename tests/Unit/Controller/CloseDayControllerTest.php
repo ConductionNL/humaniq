@@ -55,6 +55,9 @@ use RuntimeException;
 #[CoversClass(CloseDayController::class)]
 #[CoversClass(CloseDayService::class)]
 #[CoversClass(CloseDayDiscards::class)]
+#[CoversClass(\OCA\Humaniq\Service\DayTimeline\UserDay::class)]
+#[CoversClass(\OCA\Humaniq\Service\DayTimeline\CloseDayBooking::class)]
+#[CoversClass(\OCA\Humaniq\Service\DayTimeline\DayParameter::class)]
 final class CloseDayControllerTest extends TestCase {
 
 	/**
@@ -92,10 +95,11 @@ final class CloseDayControllerTest extends TestCase {
 	 * @param bool        $on        Whether the day timeline is switched on.
 	 * @param bool        $storeDown Whether reading the booked entries fails.
 	 * @param \Throwable|null $saveFails What saving a booking throws, null to save.
+	 * @param array<string, string> $params The request parameters.
 	 *
 	 * @return CloseDayController
 	 */
-	private function controller(?string $uid, bool $on=true, bool $storeDown=false, ?\Throwable $saveFails=null): CloseDayController {
+	private function controller(?string $uid, bool $on=true, bool $storeDown=false, ?\Throwable $saveFails=null, array $params=[]): CloseDayController {
 		$source = $this->createStub(TimelineSourceInterface::class);
 		$source->method('name')->willReturn('calendar');
 		$source->method('isAvailable')->willReturn(true);
@@ -164,8 +168,11 @@ final class CloseDayControllerTest extends TestCase {
 		$zone = $this->createStub(IDateTimeZone::class);
 		$zone->method('getTimeZone')->willReturn(new DateTimeZone('Europe/Amsterdam'));
 
+		$request = $this->createStub(IRequest::class);
+		$request->method('getParam')->willReturnCallback(static fn (string $name, mixed $default=null): mixed => ($params[$name] ?? $default));
+
 		return new CloseDayController(
-			request: $this->createStub(IRequest::class),
+			request: $request,
 			closeDay: new CloseDayService(timelines: $timelines, proposal: new CloseDayProposal(), discards: new CloseDayDiscards(config: $config), gateway: $gateway),
 			session: $session,
 			timeZone: $zone,
@@ -264,7 +271,7 @@ final class CloseDayControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testNoEndpointTakesAUser(): void {
-		foreach (['rows' => ['date'], 'discard' => ['date', 'object'], 'answer' => ['date', 'object', 'answer', 'minutes', 'activityCode']] as $method => $expected) {
+		foreach (['rows' => ['date'], 'discard' => ['date', 'object'], 'answer' => []] as $method => $expected) {
 			$names = array_map(static fn ($parameter): string => $parameter->getName(), (new ReflectionMethod(CloseDayController::class, $method))->getParameters());
 			self::assertSame($expected, $names);
 		}
@@ -275,7 +282,7 @@ final class CloseDayControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testBookingSavesOneEntryOnTheRowsObject(): void {
-		$response = $this->controller(uid: 'anna')->answer(date: '2026-12-29', object: 'cal/n', answer: 'book', minutes: '25', activityCode: 'meeting');
+		$response = $this->controller(uid: 'anna', params: ['date' => '2026-12-29', 'object' => 'cal/n', 'answer' => 'book', 'minutes' => '25', 'activityCode' => 'meeting'])->answer();
 
 		self::assertSame(201, $response->getStatus());
 		self::assertSame(['object' => 'cal/n', 'bookedMinutes' => 25], $response->getData());
@@ -296,7 +303,7 @@ final class CloseDayControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testBookingAsProposedBooksTheRemainder(): void {
-		$response = $this->controller(uid: 'anna')->answer(date: '2026-12-29', object: 'cal/m', answer: 'book');
+		$response = $this->controller(uid: 'anna', params: ['date' => '2026-12-29', 'object' => 'cal/m', 'answer' => 'book'])->answer();
 
 		self::assertSame(['object' => 'cal/m', 'bookedMinutes' => 20], $response->getData());
 		self::assertArrayNotHasKey('activityCode', $this->saves[0][0]);
@@ -310,12 +317,12 @@ final class CloseDayControllerTest extends TestCase {
 	public function testInvalidAnswersBookNothing(): void {
 		$controller = $this->controller(uid: 'anna');
 
-		self::assertSame(404, $controller->answer(date: '2026-12-29', object: 'someone/else', answer: 'book')->getStatus());
-		self::assertSame(400, $controller->answer(date: '2026-12-29', object: 'cal/m', answer: 'book', minutes: '0')->getStatus());
-		self::assertSame(400, $controller->answer(date: '2026-12-29', object: 'cal/m', answer: 'book', minutes: '1.5')->getStatus());
-		self::assertSame(400, $controller->answer(date: '2026-12-29', object: 'cal/m', answer: 'book', minutes: '1441')->getStatus());
-		self::assertSame(400, $controller->answer(date: '2026-12-29', object: 'cal/m', answer: 'approve')->getStatus());
-		self::assertSame(401, $this->controller(uid: null)->answer(date: '2026-12-29', object: 'cal/m', answer: 'book')->getStatus());
+		self::assertSame(404, $this->controller(uid: 'anna', params: ['date' => '2026-12-29', 'object' => 'someone/else', 'answer' => 'book'])->answer()->getStatus());
+		self::assertSame(400, $this->controller(uid: 'anna', params: ['date' => '2026-12-29', 'object' => 'cal/m', 'answer' => 'book', 'minutes' => '0'])->answer()->getStatus());
+		self::assertSame(400, $this->controller(uid: 'anna', params: ['date' => '2026-12-29', 'object' => 'cal/m', 'answer' => 'book', 'minutes' => '1.5'])->answer()->getStatus());
+		self::assertSame(400, $this->controller(uid: 'anna', params: ['date' => '2026-12-29', 'object' => 'cal/m', 'answer' => 'book', 'minutes' => '1441'])->answer()->getStatus());
+		self::assertSame(400, $this->controller(uid: 'anna', params: ['date' => '2026-12-29', 'object' => 'cal/m', 'answer' => 'approve'])->answer()->getStatus());
+		self::assertSame(401, $this->controller(uid: null, params: ['date' => '2026-12-29', 'object' => 'cal/m', 'answer' => 'book'])->answer()->getStatus());
 		self::assertSame([], $this->saves);
 	}//end testInvalidAnswersBookNothing()
 
@@ -325,8 +332,8 @@ final class CloseDayControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testRefusedAndFailedBookings(): void {
-		$refused = $this->controller(uid: 'anna', saveFails: new HoursWriteRefusedException('The timesheet is approved.'))->answer(date: '2026-12-29', object: 'cal/n', answer: 'book');
-		$failed  = $this->controller(uid: 'anna', saveFails: new RuntimeException('down'))->answer(date: '2026-12-29', object: 'cal/n', answer: 'book');
+		$refused = $this->controller(uid: 'anna', saveFails: new HoursWriteRefusedException('The timesheet is approved.'), params: ['date' => '2026-12-29', 'object' => 'cal/n', 'answer' => 'book'])->answer();
+		$failed  = $this->controller(uid: 'anna', saveFails: new RuntimeException('down'), params: ['date' => '2026-12-29', 'object' => 'cal/n', 'answer' => 'book'])->answer();
 
 		self::assertSame(422, $refused->getStatus());
 		self::assertSame(['error' => 'The timesheet is approved.'], $refused->getData());
@@ -341,7 +348,7 @@ final class CloseDayControllerTest extends TestCase {
 	public function testDiscardAnswerHidesTheRow(): void {
 		$controller = $this->controller(uid: 'anna');
 
-		self::assertSame(200, $controller->answer(date: '2026-12-29', object: 'cal/m', answer: 'discard')->getStatus());
+		self::assertSame(200, $this->controller(uid: 'anna', params: ['date' => '2026-12-29', 'object' => 'cal/m', 'answer' => 'discard'])->answer()->getStatus());
 		self::assertSame(['cal/n'], array_column($controller->rows(date: '2026-12-29')->getData()['rows'], 'object'));
 		self::assertSame([], $this->saves);
 	}//end testDiscardAnswerHidesTheRow()

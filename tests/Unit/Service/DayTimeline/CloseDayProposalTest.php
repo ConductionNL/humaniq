@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service\DayTimeline;
 
 use OCA\Humaniq\Service\DayTimeline\CloseDayProposal;
+use OCA\Humaniq\Service\DayTimeline\DayLedger;
 use OCA\Humaniq\Service\DayTimeline\DayTimeline;
 use OCA\Humaniq\Service\DayTimeline\TimelineBlock;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -32,6 +33,8 @@ use PHPUnit\Framework\TestCase;
  * The close-day rows: one per proposed object, less what is booked, without what is discarded.
  */
 #[CoversClass(CloseDayProposal::class)]
+#[CoversClass(DayLedger::class)]
+#[CoversClass(\OCA\Humaniq\Service\DayTimeline\CloseDayRow::class)]
 final class CloseDayProposalTest extends TestCase {
 
 	/**
@@ -60,7 +63,7 @@ final class CloseDayProposalTest extends TestCase {
 	 * @return void
 	 */
 	public function testOneRowPerObjectWithTitleAppBlocksAndTotal(): void {
-		$result = (new CloseDayProposal())->rows(timeline: self::day(), booked: [], discarded: []);
+		$result = (new CloseDayProposal())->rows(timeline: self::day(), ledger: new DayLedger(booked: [], discarded: []));
 
 		self::assertSame('2026-12-30', $result['date']);
 		self::assertSame(['r/case/a', 'r/lead/b', 'cal/m'], array_column($result['rows'], 'object'));
@@ -84,7 +87,7 @@ final class CloseDayProposalTest extends TestCase {
 			['sourceRef' => 'other/object', 'hours' => 2],
 		];
 
-		$result = (new CloseDayProposal())->rows(timeline: self::day(), booked: $booked, discarded: []);
+		$result = (new CloseDayProposal())->rows(timeline: self::day(), ledger: new DayLedger(booked: $booked, discarded: []));
 
 		self::assertSame(30, $result['rows'][0]['bookedMinutes']);
 		self::assertSame(15, $result['rows'][0]['proposedMinutes']);
@@ -104,7 +107,7 @@ final class CloseDayProposalTest extends TestCase {
 			['sourceRef' => 'cal/m', 'hours' => 0.25],
 		];
 
-		$row = (new CloseDayProposal())->rows(timeline: self::day(), booked: $booked, discarded: [])['rows'][2];
+		$row = (new CloseDayProposal())->rows(timeline: self::day(), ledger: new DayLedger(booked: $booked, discarded: []))['rows'][2];
 
 		self::assertSame(60, $row['bookedMinutes']);
 		self::assertSame(0, $row['proposedMinutes']);
@@ -123,7 +126,7 @@ final class CloseDayProposalTest extends TestCase {
 			['sourceRef' => 'r/lead/b'],
 		];
 
-		$result = (new CloseDayProposal())->rows(timeline: self::day(), booked: $booked, discarded: []);
+		$result = (new CloseDayProposal())->rows(timeline: self::day(), ledger: new DayLedger(booked: $booked, discarded: []));
 
 		self::assertSame(0, $result['bookedMinutes']);
 		self::assertSame(140, $result['proposedMinutes']);
@@ -135,7 +138,7 @@ final class CloseDayProposalTest extends TestCase {
 	 * @return void
 	 */
 	public function testDiscardedRowIsHiddenAndLeavesTheTotal(): void {
-		$result = (new CloseDayProposal())->rows(timeline: self::day(), booked: [], discarded: ['r/lead/b']);
+		$result = (new CloseDayProposal())->rows(timeline: self::day(), ledger: new DayLedger(booked: [], discarded: ['r/lead/b']));
 
 		self::assertSame(['r/case/a', 'cal/m'], array_column($result['rows'], 'object'));
 		self::assertSame(95, $result['proposedMinutes']);
@@ -149,7 +152,7 @@ final class CloseDayProposalTest extends TestCase {
 	public function testObjectWithoutBlockFallsBackToItsKey(): void {
 		$timeline = new DayTimeline(date: '2026-12-29', events: [], blocks: [], minutes: ['x/y/z' => 12.6], missing: []);
 
-		$row = (new CloseDayProposal())->rows(timeline: $timeline, booked: [], discarded: [])['rows'][0];
+		$row = (new CloseDayProposal())->rows(timeline: $timeline, ledger: new DayLedger(booked: [], discarded: []))['rows'][0];
 
 		self::assertSame('x/y/z', $row['title']);
 		self::assertSame('', $row['app']);

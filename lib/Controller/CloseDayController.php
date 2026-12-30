@@ -26,10 +26,12 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Controller;
 
-use DateTimeImmutable;
 use OCA\Humaniq\AppInfo\Application;
+use OCA\Humaniq\Service\DayTimeline\CloseDayBooking;
 use OCA\Humaniq\Service\DayTimeline\CloseDayService;
+use OCA\Humaniq\Service\DayTimeline\DayParameter;
 use OCA\Humaniq\Service\DayTimeline\DayTimelineOffException;
+use OCA\Humaniq\Service\DayTimeline\UserDay;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -41,7 +43,7 @@ use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
- * The caller's close-day rows and discards.
+ * The caller's close-day rows, discards and bookings.
  *
  * @spec openspec/changes/close-day-page/specs/day-timeline/spec.md#requirement-the-close-day-page-shall-show-only-the-callers-own-day-req-dtl-cd-004
  */
@@ -77,137 +79,13 @@ class CloseDayController extends Controller {
 	 */
 	#[NoAdminRequired]
 	public function rows(string $date=''): JSONResponse {
-		$uid = $this->callerUid();
-		$day = $this->day(date: $date);
-		if ($uid === '' || $day === null) {
-			return $this->refusal(uid: $uid);
+		$rows = $this->callerRows(date: $date);
+		if ($rows instanceof JSONResponse) {
+			return $rows;
 		}
 
-		$proposal = $this->proposalOf(uid: $uid, day: $day);
-		if ($proposal instanceof JSONResponse) {
-			return $proposal;
-		}
-
-		return new JSONResponse($proposal);
+		return new JSONResponse($rows[1]);
 	}//end rows()
-
-	/**
-	 * `POST /api/my-day/close/answer` — the decision-list answer on one row: `book` or `discard`.
-	 *
-	 * `book` books one TimeEntry on the row's object through the hours store, so the
-	 * hours leaf's listeners stamp and validate it; it starts at the row's first block
-	 * and lasts the given minutes, or the proposed remainder when none are given.
-	 * `discard` hides the row for the day and books nothing.
-	 *
-	 * @param string $date         The day as YYYY-MM-DD; empty for today.
-	 * @param string $object       The row's object key.
-	 * @param string $answer       `book` or `discard`.
-	 * @param string $minutes      The minutes to book; empty for the proposed remainder.
-	 * @param string $activityCode The activity, empty for none.
-	 *
-	 * @return JSONResponse
-	 *
-	 * @spec openspec/changes/close-day-page/specs/day-timeline/spec.md#requirement-only-a-confirmed-row-shall-be-booked-req-dtl-cd-003
-	 */
-	#[NoAdminRequired]
-	public function answer(string $date='', string $object='', string $answer='', string $minutes='', string $activityCode=''): JSONResponse {
-		if ($answer === 'discard') {
-			return $this->discard(date: $date, object: $object);
-		}
-
-		if ($answer !== 'book') {
-			return new JSONResponse(['error' => 'Answer book or discard.'], Http::STATUS_BAD_REQUEST);
-		}
-
-		$uid = $this->callerUid();
-		$day = $this->day(date: $date);
-		if ($uid === '' || $day === null) {
-			return $this->refusal(uid: $uid);
-		}
-
-		$proposal = $this->proposalOf(uid: $uid, day: $day);
-		if ($proposal instanceof JSONResponse) {
-			return $proposal;
-		}
-
-		$row = (array_values(array_filter($proposal['rows'], static fn (array $row): bool => $row['object'] === trim($object)))[0] ?? null);
-		if ($row === null) {
-			return new JSONResponse(['error' => 'This row is not in your day.'], Http::STATUS_NOT_FOUND);
-		}
-
-		$booked = $this->minutesToBook(given: $minutes, proposed: (int)$row['proposedMinutes']);
-		if ($booked === null) {
-			return new JSONResponse(['error' => 'Give the minutes as a whole number from 1 to 1440.'], Http::STATUS_BAD_REQUEST);
-		}
-
-		return $this->book(row: $row, day: $day, minutes: $booked, activityCode: trim($activityCode));
-	}//end answer()
-
-	/**
-	 * The caller's close-day rows of the day, or the error response when they cannot be read.
-	 *
-	 * @param string            $uid The caller.
-	 * @param DateTimeImmutable $day The day.
-	 *
-	 * @return array{date: string, rows: list<array<string, mixed>>, proposedMinutes: int, bookedMinutes: int}|JSONResponse
-	 */
-	private function proposalOf(string $uid, DateTimeImmutable $day): array|JSONResponse {
-		try {
-			return $this->closeDay->rowsFor(uid: $uid, day: $day);
-		} catch (DayTimelineOffException $exception) {
-			return new JSONResponse(['error' => $exception->getMessage(), 'reason' => 'switched_off'], Http::STATUS_FORBIDDEN);
-		} catch (Throwable $e) {
-			$this->logger->error('CloseDayController: the booked hours of a day could not be read.', ['exceptionClass' => $e::class]);
-			return new JSONResponse(['error' => 'Your booked hours could not be read.'], Http::STATUS_INTERNAL_SERVER_ERROR);
-		}
-	}//end proposalOf()
-
-	/**
-	 * The minutes to book: the given whole number, or the proposed remainder when none is given; null when invalid.
-	 *
-	 * @param string $given    The minutes from the request.
-	 * @param int    $proposed The row's proposed remainder.
-	 *
-	 * @return int|null
-	 */
-	private function minutesToBook(string $given, int $proposed): ?int {
-		$given   = trim($given);
-		$minutes = $proposed;
-		if ($given !== '') {
-			$minutes = (preg_match('/^\d{1,4}$/', $given) === 1) ? (int)$given : 0;
-		}
-
-		if ($minutes < 1 || $minutes > 1440) {
-			return null;
-		}
-
-		return $minutes;
-	}//end minutesToBook()
-
-	/**
-	 * Book the row's minutes for the caller and answer 201, 422 with the hours leaf's reason, or 500.
-	 *
-	 * @param array<string, mixed> $row          The row.
-	 * @param DateTimeImmutable    $day          The day.
-	 * @param int                  $minutes      The minutes to book.
-	 * @param string               $activityCode The activity, empty for none.
-	 *
-	 * @return JSONResponse
-	 */
-	private function book(array $row, DateTimeImmutable $day, int $minutes, string $activityCode): JSONResponse {
-		try {
-			$refusal = $this->closeDay->book(row: $row, day: $day, minutes: $minutes, activityCode: $activityCode);
-		} catch (Throwable $e) {
-			$this->logger->error('CloseDayController: a confirmed row could not be booked.', ['exceptionClass' => $e::class]);
-			return new JSONResponse(['error' => 'Your hours could not be booked.'], Http::STATUS_INTERNAL_SERVER_ERROR);
-		}
-
-		if ($refusal !== null) {
-			return new JSONResponse(['error' => $refusal], Http::STATUS_UNPROCESSABLE_ENTITY);
-		}
-
-		return new JSONResponse(['object' => $row['object'], 'bookedMinutes' => $minutes], Http::STATUS_CREATED);
-	}//end book()
 
 	/**
 	 * `POST /api/my-day/close/discard` — hide one object's row for the caller on the day. Books nothing.
@@ -221,10 +99,9 @@ class CloseDayController extends Controller {
 	 */
 	#[NoAdminRequired]
 	public function discard(string $date='', string $object=''): JSONResponse {
-		$uid = $this->callerUid();
-		$day = $this->day(date: $date);
-		if ($uid === '' || $day === null) {
-			return $this->refusal(uid: $uid);
+		$day = $this->userDay(date: $date);
+		if ($day instanceof JSONResponse) {
+			return $day;
 		}
 
 		$object = trim($object);
@@ -232,55 +109,177 @@ class CloseDayController extends Controller {
 			return new JSONResponse(['error' => 'Name the row to discard.'], Http::STATUS_BAD_REQUEST);
 		}
 
-		$date = $day->format('Y-m-d');
-
-		return new JSONResponse(['date' => $date, 'discarded' => $this->closeDay->discard(uid: $uid, date: $date, object: $object)]);
+		return new JSONResponse(['date' => $day->date, 'discarded' => $this->closeDay->discard(day: $day, object: $object)]);
 	}//end discard()
 
 	/**
-	 * The signed-in caller's uid, or an empty string for none.
+	 * `POST /api/my-day/close/answer` — the decision-list answer on one row: `book` or `discard`.
 	 *
-	 * @return string
+	 * Reads `date`, `object`, `answer`, `minutes` and `activityCode` from the request. `book`
+	 * books one TimeEntry on the row's object through the hours store, so the hours leaf's
+	 * listeners stamp and validate it, for the given minutes or the proposed remainder.
+	 *
+	 * @return JSONResponse
+	 *
+	 * @spec openspec/changes/close-day-page/specs/day-timeline/spec.md#requirement-only-a-confirmed-row-shall-be-booked-req-dtl-cd-003
 	 */
-	private function callerUid(): string {
-		return (string)$this->session->getUser()?->getUID();
-	}//end callerUid()
+	#[NoAdminRequired]
+	public function answer(): JSONResponse {
+		$answer = $this->param(name: 'answer');
+		if ($answer === 'discard') {
+			return $this->discard(date: $this->param(name: 'date'), object: $this->param(name: 'object'));
+		}
+
+		if ($answer !== 'book') {
+			return new JSONResponse(['error' => 'Answer book or discard.'], Http::STATUS_BAD_REQUEST);
+		}
+
+		return $this->bookAnswer();
+	}//end answer()
 
 	/**
-	 * The answer to a request without a caller or with a malformed day.
-	 *
-	 * @param string $uid The caller's uid, empty for none.
+	 * Book the row the request names, for the minutes it gives or the proposed remainder.
 	 *
 	 * @return JSONResponse
 	 */
-	private function refusal(string $uid): JSONResponse {
+	private function bookAnswer(): JSONResponse {
+		$rows = $this->callerRows(date: $this->param(name: 'date'));
+		if ($rows instanceof JSONResponse) {
+			return $rows;
+		}
+
+		$row = self::rowOf(rows: $rows[1]['rows'], object: $this->param(name: 'object'));
+		if ($row === null) {
+			return new JSONResponse(['error' => 'This row is not in your day.'], Http::STATUS_NOT_FOUND);
+		}
+
+		$minutes = self::minutesToBook(given: $this->param(name: 'minutes'), proposed: (int)$row['proposedMinutes']);
+		if ($minutes === null) {
+			return new JSONResponse(['error' => 'Give the minutes as a whole number from 1 to 1440.'], Http::STATUS_BAD_REQUEST);
+		}
+
+		return $this->book(booking: new CloseDayBooking(row: $row, day: $rows[0], minutes: $minutes, activityCode: $this->param(name: 'activityCode')));
+	}//end bookAnswer()
+
+	/**
+	 * The caller's day and rows, or the error response when either cannot be had.
+	 *
+	 * @param string $date The day as YYYY-MM-DD; empty for today.
+	 *
+	 * @return array{0: UserDay, 1: array{date: string, rows: list<array<string, mixed>>, proposedMinutes: int, bookedMinutes: int}}|JSONResponse
+	 */
+	private function callerRows(string $date): array|JSONResponse {
+		$day = $this->userDay(date: $date);
+		if ($day instanceof JSONResponse) {
+			return $day;
+		}
+
+		try {
+			return [$day, $this->closeDay->rowsFor(day: $day)];
+		} catch (DayTimelineOffException $exception) {
+			return new JSONResponse(['error' => $exception->getMessage(), 'reason' => 'switched_off'], Http::STATUS_FORBIDDEN);
+		} catch (Throwable $e) {
+			$this->logger->error('CloseDayController: the booked hours of a day could not be read.', ['exceptionClass' => $e::class]);
+			return new JSONResponse(['error' => 'Your booked hours could not be read.'], Http::STATUS_INTERNAL_SERVER_ERROR);
+		}
+	}//end callerRows()
+
+	/**
+	 * The signed-in caller on the day asked for, or 401 without a caller and 400 for a malformed day.
+	 *
+	 * @param string $date The day as YYYY-MM-DD; empty for today.
+	 *
+	 * @return UserDay|JSONResponse
+	 */
+	private function userDay(string $date): UserDay|JSONResponse {
+		$uid = (string)$this->session->getUser()?->getUID();
 		if ($uid === '') {
 			return new JSONResponse(['error' => 'Sign in to close your day.'], Http::STATUS_UNAUTHORIZED);
 		}
 
-		return new JSONResponse(['error' => 'Give the date as YYYY-MM-DD.'], Http::STATUS_BAD_REQUEST);
-	}//end refusal()
+		$at = DayParameter::parse(date: $date, zone: $this->timeZone->getTimeZone());
+		if ($at === null) {
+			return new JSONResponse(['error' => 'Give the date as YYYY-MM-DD.'], Http::STATUS_BAD_REQUEST);
+		}
+
+		return new UserDay(uid: $uid, at: $at);
+	}//end userDay()
 
 	/**
-	 * The day asked for, at noon in the caller's zone, today when empty, or null when malformed.
+	 * A request parameter as trimmed text, empty when absent.
 	 *
-	 * @param string $date The day from the request.
+	 * @param string $name The parameter.
 	 *
-	 * @return DateTimeImmutable|null
+	 * @return string
 	 */
-	private function day(string $date): ?DateTimeImmutable {
-		$zone = $this->timeZone->getTimeZone();
-		$date = trim($date);
-		if ($date === '') {
-			return new DateTimeImmutable('now', $zone);
+	private function param(string $name): string {
+		$value = $this->request->getParam($name, '');
+
+		return is_scalar($value) === true ? trim((string)$value) : '';
+	}//end param()
+
+	/**
+	 * The row of the object, or null when the caller's day has none.
+	 *
+	 * @param list<array<string, mixed>> $rows   The caller's rows.
+	 * @param string                     $object The object's key.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private static function rowOf(array $rows, string $object): ?array {
+		foreach ($rows as $row) {
+			if ($object !== '' && $row['object'] === $object) {
+				return $row;
+			}
 		}
 
-		if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $parts) !== 1
-			|| checkdate((int)$parts[2], (int)$parts[3], (int)$parts[1]) === false
-		) {
-			return null;
+		return null;
+	}//end rowOf()
+
+	/**
+	 * The minutes to book: the given whole number, or the proposed remainder when none is given; null when invalid.
+	 *
+	 * @param string $given    The minutes from the request.
+	 * @param int    $proposed The row's proposed remainder.
+	 *
+	 * @return int|null
+	 */
+	private static function minutesToBook(string $given, int $proposed): ?int {
+		$minutes = ($given === '') ? $proposed : self::wholeMinutes(given: $given);
+
+		return ($minutes >= 1 && $minutes <= 1440) ? $minutes : null;
+	}//end minutesToBook()
+
+	/**
+	 * Typed minutes as a number, 0 when they are not a whole number of at most four digits.
+	 *
+	 * @param string $given The minutes from the request.
+	 *
+	 * @return int
+	 */
+	private static function wholeMinutes(string $given): int {
+		return (preg_match('/^\d{1,4}$/', $given) === 1) ? (int)$given : 0;
+	}//end wholeMinutes()
+
+	/**
+	 * Book a confirmed row and answer 201, 422 with the hours leaf's reason, or 500.
+	 *
+	 * @param CloseDayBooking $booking The row, the minutes and the activity.
+	 *
+	 * @return JSONResponse
+	 */
+	private function book(CloseDayBooking $booking): JSONResponse {
+		try {
+			$refusal = $this->closeDay->book(booking: $booking);
+		} catch (Throwable $e) {
+			$this->logger->error('CloseDayController: a confirmed row could not be booked.', ['exceptionClass' => $e::class]);
+			return new JSONResponse(['error' => 'Your hours could not be booked.'], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 
-		return new DateTimeImmutable($date.' 12:00', $zone);
-	}//end day()
+		if ($refusal !== null) {
+			return new JSONResponse(['error' => $refusal], Http::STATUS_UNPROCESSABLE_ENTITY);
+		}
+
+		return new JSONResponse(['object' => $booking->row['object'], 'bookedMinutes' => $booking->minutes], Http::STATUS_CREATED);
+	}//end book()
 }//end class

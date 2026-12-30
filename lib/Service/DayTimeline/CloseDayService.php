@@ -26,7 +26,6 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Service\DayTimeline;
 
-use DateTimeImmutable;
 use OCA\Humaniq\Listener\HoursWriteRefusedException;
 use OCA\Humaniq\Service\HoursRegisterGateway;
 
@@ -57,8 +56,7 @@ class CloseDayService {
 	/**
 	 * The user's close-day rows of the day.
 	 *
-	 * @param string            $uid The user.
-	 * @param DateTimeImmutable $day The day.
+	 * @param UserDay $day The user and day.
 	 *
 	 * @return array{date: string, rows: list<array<string, mixed>>, proposedMinutes: int, bookedMinutes: int}
 	 *
@@ -66,55 +64,39 @@ class CloseDayService {
 	 *
 	 * @spec openspec/changes/close-day-page/specs/day-timeline/spec.md#requirement-hours-already-booked-shall-not-be-proposed-twice-req-dtl-cd-002
 	 */
-	public function rowsFor(string $uid, DateTimeImmutable $day): array {
-		$timeline = $this->timelines->forCaller(userId: $uid, day: $day);
-		$booked   = $this->gateway->findFiltered('TimeEntry', ['userId' => $uid, 'date' => $timeline->date]);
+	public function rowsFor(UserDay $day): array {
+		$timeline = $this->timelines->forCaller(userId: $day->uid, day: $day->at);
+		$booked   = $this->gateway->findFiltered('TimeEntry', ['userId' => $day->uid, 'date' => $timeline->date]);
 
-		return $this->proposal->rows(timeline: $timeline, booked: $booked, discarded: $this->discards->forDay(userId: $uid, date: $timeline->date));
+		return $this->proposal->rows(timeline: $timeline, ledger: new DayLedger(booked: $booked, discarded: $this->discards->forDay(day: $day)));
 	}//end rowsFor()
 
 	/**
 	 * Hide one row for the user on the day.
 	 *
-	 * @param string $uid    The user.
-	 * @param string $date   The day, as YYYY-MM-DD.
-	 * @param string $object The row's object key.
+	 * @param UserDay $day    The user and day.
+	 * @param string  $object The row's object key.
 	 *
 	 * @return list<string> The objects discarded on the day afterwards.
 	 *
 	 * @spec openspec/changes/close-day-page/specs/day-timeline/spec.md#requirement-only-a-confirmed-row-shall-be-booked-req-dtl-cd-003
 	 */
-	public function discard(string $uid, string $date, string $object): array {
-		return $this->discards->discard(userId: $uid, date: $date, object: $object);
+	public function discard(UserDay $day, string $object): array {
+		return $this->discards->discard(day: $day, object: $object);
 	}//end discard()
 
 	/**
-	 * Book the row's minutes as one TimeEntry, from the row's first block, keyed to its object.
+	 * Book a confirmed row as one TimeEntry through the hours store.
 	 *
-	 * @param array<string, mixed> $row          The row, as rowsFor() gives it.
-	 * @param DateTimeImmutable    $day          The day, for a row without blocks.
-	 * @param int                  $minutes      The minutes to book.
-	 * @param string               $activityCode The activity, empty for none.
+	 * @param CloseDayBooking $booking The row, the minutes and the activity.
 	 *
 	 * @return string|null Null when booked; the hours leaf's reason when it refused.
 	 *
 	 * @spec openspec/changes/close-day-page/specs/day-timeline/spec.md#requirement-only-a-confirmed-row-shall-be-booked-req-dtl-cd-003
 	 */
-	public function book(array $row, DateTimeImmutable $day, int $minutes, string $activityCode): ?string {
-		$start   = (int)($row['blocks'][0]['start'] ?? $day->setTime(9, 0)->getTimestamp());
-		$payload = [
-			'startedAt'    => gmdate('c', $start),
-			'endedAt'      => gmdate('c', $start + $minutes * 60),
-			'breakMinutes' => 0,
-			'description'  => (string)$row['title'],
-			'sourceRef'    => (string)$row['object'],
-		];
-		if ($activityCode !== '') {
-			$payload['activityCode'] = $activityCode;
-		}
-
+	public function book(CloseDayBooking $booking): ?string {
 		try {
-			$this->gateway->save($payload, 'TimeEntry');
+			$this->gateway->save($booking->payload(), 'TimeEntry');
 		} catch (HoursWriteRefusedException $refused) {
 			return $refused->getMessage();
 		}

@@ -1,0 +1,72 @@
+<?php
+
+/**
+ * Humaniq CloseDayBooking
+ *
+ * A confirmed close-day row with the minutes and activity to book, and the TimeEntry it becomes.
+ *
+ * @category Service
+ * @package  OCA\Humaniq\Service\DayTimeline
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * @link https://conduction.nl
+ *
+ * @spec openspec/changes/close-day-page/specs/day-timeline/spec.md#requirement-only-a-confirmed-row-shall-be-booked-req-dtl-cd-003
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Humaniq\Service\DayTimeline;
+
+/**
+ * A row to book and how.
+ *
+ * @spec openspec/changes/close-day-page/specs/day-timeline/spec.md#requirement-only-a-confirmed-row-shall-be-booked-req-dtl-cd-003
+ */
+final class CloseDayBooking {
+
+	/**
+	 * Constructor.
+	 *
+	 * @param array<string, mixed> $row          The row, as the close-day rows give it.
+	 * @param UserDay              $day          The user and day, for a row without blocks.
+	 * @param int                  $minutes      The minutes to book.
+	 * @param string               $activityCode The activity, empty for none.
+	 */
+	public function __construct(
+		public readonly array $row,
+		public readonly UserDay $day,
+		public readonly int $minutes,
+		public readonly string $activityCode='',
+	) {
+	}//end __construct()
+
+	/**
+	 * The TimeEntry payload: from the row's first block for the minutes, keyed to the object by `sourceRef`.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/close-day-page/specs/day-timeline/spec.md#requirement-only-a-confirmed-row-shall-be-booked-req-dtl-cd-003
+	 */
+	public function payload(): array {
+		$start   = (int)($this->row['blocks'][0]['start'] ?? $this->day->at->setTime(9, 0)->getTimestamp());
+		$payload = [
+			'startedAt'    => gmdate('c', $start),
+			'endedAt'      => gmdate('c', $start + $this->minutes * 60),
+			'breakMinutes' => 0,
+			'description'  => (string)$this->row['title'],
+			'sourceRef'    => (string)$this->row['object'],
+		];
+		if ($this->activityCode !== '') {
+			$payload['activityCode'] = $this->activityCode;
+		}
+
+		return $payload;
+	}//end payload()
+}//end class

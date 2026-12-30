@@ -36,25 +36,15 @@ final class CloseDayProposal {
 	/**
 	 * The close-day rows and the day's totals.
 	 *
-	 * @param DayTimeline                       $timeline  The caller's timeline of the day.
-	 * @param array<int, array<string, mixed>>  $booked    The caller's TimeEntry rows of that day.
-	 * @param list<string>                      $discarded The objects the caller discarded that day.
+	 * @param DayTimeline $timeline The caller's timeline of the day.
+	 * @param DayLedger   $ledger   What the caller booked and discarded that day.
 	 *
 	 * @return array{date: string, rows: list<array<string, mixed>>, proposedMinutes: int, bookedMinutes: int}
 	 *
 	 * @spec openspec/changes/close-day-page/specs/day-timeline/spec.md#requirement-hours-already-booked-shall-not-be-proposed-twice-req-dtl-cd-002
 	 */
-	public function rows(DayTimeline $timeline, array $booked, array $discarded): array {
-		$bookedPerObject = self::bookedMinutes(entries: $booked);
-		$rows            = [];
-		foreach ($timeline->minutes as $object => $minutes) {
-			$object = (string)$object;
-			if (in_array($object, $discarded, true) === true) {
-				continue;
-			}
-
-			$rows[] = ['date' => $timeline->date] + $this->row(object: $object, minutes: (int)round((float)$minutes), booked: ($bookedPerObject[$object] ?? 0), blocks: $timeline->blocks);
-		}
+	public function rows(DayTimeline $timeline, DayLedger $ledger): array {
+		$rows = $this->rowsOf(timeline: $timeline, ledger: $ledger);
 
 		return [
 			'date'            => $timeline->date,
@@ -65,47 +55,27 @@ final class CloseDayProposal {
 	}//end rows()
 
 	/**
-	 * One row: the object, its blocks and what is left to book on it.
+	 * One row per proposed object the caller did not discard.
 	 *
-	 * @param string              $object  The object's key.
-	 * @param int                 $minutes The minutes the timeline proposes.
-	 * @param int                 $booked  The minutes already booked on it.
-	 * @param list<TimelineBlock> $blocks  Every block of the day.
+	 * @param DayTimeline $timeline The caller's timeline of the day.
+	 * @param DayLedger   $ledger   What the caller booked and discarded that day.
 	 *
-	 * @return array<string, mixed>
+	 * @return list<array<string, mixed>>
 	 */
-	private function row(string $object, int $minutes, int $booked, array $blocks): array {
-		$own   = array_values(array_filter($blocks, static fn (TimelineBlock $block): bool => $block->object === $object));
-		$first = ($own[0] ?? null);
-
-		return [
-			'object'          => $object,
-			'title'           => ($first->title ?? $object),
-			'app'             => ($first->app ?? ''),
-			'blocks'          => array_map(static fn (TimelineBlock $block): array => ['start' => $block->start, 'end' => $block->end], $own),
-			'proposedMinutes' => max(0, $minutes - $booked),
-			'bookedMinutes'   => $booked,
-		];
-	}//end row()
-
-	/**
-	 * The minutes booked per object, read from the entries' `sourceRef` and `hours`.
-	 *
-	 * @param array<int, array<string, mixed>> $entries The caller's TimeEntry rows of the day.
-	 *
-	 * @return array<string, int>
-	 */
-	private static function bookedMinutes(array $entries): array {
-		$minutes = [];
-		foreach ($entries as $entry) {
-			$object = (string)($entry['sourceRef'] ?? '');
-			if ($object === '' || is_numeric($entry['hours'] ?? null) === false) {
+	private function rowsOf(DayTimeline $timeline, DayLedger $ledger): array {
+		$booked = $ledger->bookedMinutes();
+		$rows   = [];
+		foreach ($timeline->minutes as $object => $minutes) {
+			$object = (string)$object;
+			if ($ledger->isDiscarded(object: $object) === true) {
 				continue;
 			}
 
-			$minutes[$object] = (($minutes[$object] ?? 0) + (int)round((float)$entry['hours'] * 60));
+			$own    = array_values(array_filter($timeline->blocks, static fn (TimelineBlock $block): bool => $block->object === $object));
+			$row    = new CloseDayRow(object: $object, minutes: (int)round((float)$minutes), booked: ($booked[$object] ?? 0), blocks: $own);
+			$rows[] = $row->toArray(date: $timeline->date);
 		}
 
-		return $minutes;
-	}//end bookedMinutes()
+		return $rows;
+	}//end rowsOf()
 }//end class

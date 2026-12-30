@@ -57,41 +57,39 @@ class CloseDayDiscards {
 	/**
 	 * The objects the user discarded on the day.
 	 *
-	 * @param string $userId The user.
-	 * @param string $date   The day, as YYYY-MM-DD.
+	 * @param UserDay $day The user and day.
 	 *
 	 * @return list<string>
 	 *
 	 * @spec openspec/changes/close-day-page/specs/day-timeline/spec.md#requirement-only-a-confirmed-row-shall-be-booked-req-dtl-cd-003
 	 */
-	public function forDay(string $userId, string $date): array {
-		return array_values(($this->all(userId: $userId)[$date] ?? []));
+	public function forDay(UserDay $day): array {
+		return array_values(($this->all(userId: $day->uid)[$day->date] ?? []));
 	}//end forDay()
 
 	/**
 	 * Discard one object on the day for the user. Discarding it twice changes nothing.
 	 *
-	 * @param string $userId The user.
-	 * @param string $date   The day, as YYYY-MM-DD.
-	 * @param string $object The object's key.
+	 * @param UserDay $day    The user and day.
+	 * @param string  $object The object's key.
 	 *
 	 * @return list<string> The objects discarded on the day afterwards.
 	 *
 	 * @spec openspec/changes/close-day-page/specs/day-timeline/spec.md#requirement-only-a-confirmed-row-shall-be-booked-req-dtl-cd-003
 	 */
-	public function discard(string $userId, string $date, string $object): array {
-		$all = $this->all(userId: $userId);
-		$day = ($all[$date] ?? []);
-		if (in_array($object, $day, true) === false) {
-			$day[] = $object;
+	public function discard(UserDay $day, string $object): array {
+		$all  = $this->all(userId: $day->uid);
+		$list = ($all[$day->date] ?? []);
+		if (in_array($object, $list, true) === false) {
+			$list[] = $object;
 		}
 
-		$all[$date] = array_values($day);
+		$all[$day->date] = array_values($list);
 		ksort($all);
 		$all = array_slice($all, -self::DAYS_KEPT, null, true);
-		$this->config->setUserValue($userId, Application::APP_ID, self::KEY, (string)json_encode($all));
+		$this->config->setUserValue($day->uid, Application::APP_ID, self::KEY, (string)json_encode($all));
 
-		return ($all[$date] ?? []);
+		return $all[$day->date];
 	}//end discard()
 
 	/**
