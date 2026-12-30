@@ -27,6 +27,9 @@ return \OCA\Humaniq\Middleware\Support\ApiPathAliases::withVersionedAliases([
         // feature-toggle-surface: OpenRegister's settings plane for humaniq, read and saved by CnFeatureToggles (update is admin only).
         ['name' => 'settings#index', 'url' => '/api/settings', 'verb' => 'GET'],
         ['name' => 'settings#update', 'url' => '/api/settings', 'verb' => 'PUT'],
+        // Per-user preferences (column layouts, saved-view menu, dashboard layouts), read and written by nextcloud-vue.
+        ['name' => 'preferences#getPreference', 'url' => '/api/preferences/{key}', 'verb' => 'GET'],
+        ['name' => 'preferences#setPreference', 'url' => '/api/preferences/{key}', 'verb' => 'PUT'],
         ['name' => 'signInSettings#show', 'url' => '/api/settings/sign-in', 'verb' => 'GET'],
         ['name' => 'signInSettings#update', 'url' => '/api/settings/sign-in', 'verb' => 'PUT'],
         ['name' => 'page#index',    'url' => '/',             'verb' => 'GET'],
@@ -43,6 +46,10 @@ return \OCA\Humaniq\Middleware\Support\ApiPathAliases::withVersionedAliases([
         ['name' => 'attendanceClock#close', 'url' => '/api/attendance/{id}/close', 'verb' => 'POST'],
         // day-timeline REQ-DTL-003: the caller's own day timeline; no user parameter, no admin path.
         ['name' => 'dayTimeline#timeline', 'url' => '/api/my-day/timeline', 'verb' => 'GET'],
+        // close-day-page REQ-DTL-CD-004: the caller's own close-day rows and discards; no user parameter, no admin path.
+        ['name' => 'closeDay#rows',    'url' => '/api/my-day/close',         'verb' => 'GET'],
+        ['name' => 'closeDay#discard', 'url' => '/api/my-day/close/discard', 'verb' => 'POST'],
+        ['name' => 'closeDay#answer',  'url' => '/api/my-day/close/answer',  'verb' => 'POST'],
         // matrix-rows-without-a-requirement REQ-TA-007: who is present, late or away today.
         ['name' => 'attendanceClock#today', 'url' => '/api/attendance/today', 'verb' => 'GET'],
         // matrix-rows-without-a-requirement REQ-RULE-010: the Compliance check page's audit.

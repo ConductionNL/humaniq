@@ -401,6 +401,8 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 	 * catalogue.
 	 *
 	 * @return array<string, mixed>|null
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleCatalogue::all() is the rule corpus, loaded once per process; every check provider reads its rule parameters from it statically.
 	 */
 	private static function milestoneWeeks(): array|null {
 		foreach (RuleCatalogue::all() as $rule) {
@@ -463,6 +465,8 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 	 * when the rule/parameters are missing from the catalogue.
 	 *
 	 * @return array<string, mixed>|null
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleCatalogue::all() is the rule corpus, loaded once per process; every check provider reads its rule parameters from it statically.
 	 */
 	private static function continuedWagePaymentFloorParameters(): ?array {
 		foreach (RuleCatalogue::all() as $rule) {

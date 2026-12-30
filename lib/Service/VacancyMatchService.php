@@ -39,21 +39,6 @@ use Override;
  */
 class VacancyMatchService implements VacancyMatchServiceInterface {
 
-	private const EDUCATION_POINTS = 25.0;
-	private const EXPERIENCE_POINTS = 25.0;
-	private const REQUIRED_POINTS = 40.0;
-	private const PREFERRED_POINTS = 10.0;
-
-	/**
-	 * The points pool of each competence part.
-	 *
-	 * @var array<string, float>
-	 */
-	private const POOLS = [
-		'required' => self::REQUIRED_POINTS,
-		'preferred' => self::PREFERRED_POINTS,
-	];
-
 	/**
 	 * Constructor.
 	 *
@@ -95,35 +80,8 @@ class VacancyMatchService implements VacancyMatchServiceInterface {
 	 * @spec openspec/specs/candidate-assessment/spec.md#REQ-CAS-002
 	 */
 	public static function score(array $requirements, MatchCandidate $candidate): array {
-		$scoring = new CandidateScoring();
-		$scoring->requirements = $requirements;
-		$scoring->candidate = $candidate;
-		$scoring->held = self::codes($candidate->competences);
-		$points = self::points(scoring: $scoring);
-
-		return [
-			'total' => (int)round($points['education'] + $points['experience'] + $points['required'] + $points['preferred']),
-			'points' => $points,
-			'missing' => $scoring->missing,
-		];
+		return (new VacancyScoring())->score(requirements: $requirements, candidate: $candidate, held: self::codes($candidate->competences));
 	}//end score()
-
-	/**
-	 * The points per part, collecting what is missing in this order:
-	 * education, experience, required and preferred competences.
-	 *
-	 * @param CandidateScoring $scoring The candidate being scored.
-	 *
-	 * @return array{education: float, experience: float, required: float, preferred: float}
-	 */
-	private static function points(CandidateScoring $scoring): array {
-		return [
-			'education' => ($scoring->requirements['education'] === null ? self::EDUCATION_POINTS : self::educationPoints(scoring: $scoring)),
-			'experience' => (($scoring->requirements['experience'] !== null && $scoring->requirements['experience'] > 0.0) ? self::experiencePoints(scoring: $scoring) : self::EXPERIENCE_POINTS),
-			'required' => self::share(scoring: $scoring, part: 'required'),
-			'preferred' => self::share(scoring: $scoring, part: 'preferred'),
-		];
-	}//end points()
 
 	/**
 	 * The ranked matches for one vacancy: applicants still in play or in the
@@ -318,93 +276,6 @@ class VacancyMatchService implements VacancyMatchServiceInterface {
 			'missing' => implode(', ', $result['missing']),
 		];
 	}//end row()
-
-	/**
-	 * Education points: all or nothing against the minimum.
-	 *
-	 * @param CandidateScoring $scoring The candidate being scored, against a vacancy with a minimum level; collects what is missing.
-	 *
-	 * @return float
-	 */
-	private static function educationPoints(CandidateScoring $scoring): float {
-		$minimum = (int)$scoring->requirements['education'];
-		$level = $scoring->candidate->educationLevel;
-		if ($level === null) {
-			$scoring->missing[] = 'education unknown';
-			return 0.0;
-		}
-
-		if ($level >= $minimum) {
-			return self::EDUCATION_POINTS;
-		}
-
-		$scoring->missing[] = 'education level ' . $minimum;
-		return 0.0;
-	}//end educationPoints()
-
-	/**
-	 * Experience points: pro rata up to the minimum.
-	 *
-	 * @param CandidateScoring $scoring The candidate being scored, against a vacancy with a minimum above zero; collects what is missing.
-	 *
-	 * @return float
-	 */
-	private static function experiencePoints(CandidateScoring $scoring): float {
-		$minimum = (float)$scoring->requirements['experience'];
-		$years = $scoring->candidate->experienceYears;
-		if ($years === null) {
-			$scoring->missing[] = 'experience unknown';
-			return 0.0;
-		}
-
-		if ($years < $minimum) {
-			$scoring->missing[] = $minimum . ' years of experience';
-		}
-
-		return round(self::EXPERIENCE_POINTS * min(1.0, $years / $minimum), 1);
-	}//end experiencePoints()
-
-	/**
-	 * A pool of points shared equally over the codes a part asks for, earned
-	 * per code held; in full when the part asks for none.
-	 *
-	 * @param CandidateScoring $scoring The candidate being scored; collects what is missing.
-	 * @param string           $part    `required` or `preferred`.
-	 *
-	 * @return float
-	 */
-	private static function share(CandidateScoring $scoring, string $part): float {
-		if ($scoring->requirements[$part] === []) {
-			return self::POOLS[$part];
-		}
-
-		return round(self::earned(scoring: $scoring, part: $part), 1);
-	}//end share()
-
-	/**
-	 * The points earned of a part's pool, one equal share per code held; a
-	 * code not held is missing.
-	 *
-	 * @param CandidateScoring $scoring The candidate being scored; collects what is missing.
-	 * @param string           $part    `required` or `preferred`, asking for at least one code.
-	 *
-	 * @return float
-	 */
-	private static function earned(CandidateScoring $scoring, string $part): float {
-		$pool = self::POOLS[$part];
-		$codes = $scoring->requirements[$part];
-		$earned = 0.0;
-		foreach ($codes as $code) {
-			if (in_array($code, $scoring->held, true) === true) {
-				$earned += ($pool / count($codes));
-				continue;
-			}
-
-			$scoring->missing[] = $code;
-		}
-
-		return $earned;
-	}//end earned()
 
 	/**
 	 * Clean competence codes.
