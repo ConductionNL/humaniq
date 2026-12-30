@@ -62,16 +62,16 @@ class CaoCorpus {
 	/**
 	 * The minimum monthly wage of a pay scale in cents, or null when the corpus does not state it.
 	 *
-	 * @param string $caoId  The CAO id.
-	 * @param string $schaal The pay scale within that CAO.
+	 * @param string $caoId The CAO id.
+	 * @param string $scale The pay scale within that CAO.
 	 *
 	 * @return int|null
 	 *
 	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-003
 	 */
-	public function minMaandloonCents(string $caoId, string $schaal): int|null {
-		return CaoRegistry::minMaandloonCents($caoId, $schaal);
-	}//end minMaandloonCents()
+	public function minMonthlyWageCents(string $caoId, string $scale): int|null {
+		return CaoRegistry::minMaandloonCents($caoId, $scale);
+	}//end minMonthlyWageCents()
 
 	/**
 	 * The minimum leave hours for a contract of this many hours a week, or null when not stated.

@@ -12,7 +12,7 @@
  * placeholder-aware (design.md D4/D5):
  *
  * - `nl-cao-minimumloon-schaal` (EmploymentContract): vacuous when the contract
- *   names no CAO/scale, or `(new CaoCorpus())->minMaandloonCents()` returns null
+ *   names no CAO/scale, or `(new CaoCorpus())->minMonthlyWageCents()` returns null
  *   (unknown CAO/scale, or the CAO's payScales figure is unverified/placeholder).
  *   Otherwise the owning employee's `grossMonthlySalary` — resolved via the
  *   `cao.employeesById` audit context (the `payroll.runsById` precedent,
@@ -182,7 +182,7 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 			return null;
 		}
 
-		return (new CaoCorpus())->minMaandloonCents($caoId, $schaal);
+		return (new CaoCorpus())->minMonthlyWageCents($caoId, $schaal);
 	}//end scaleMinimumCents()
 
 	/**

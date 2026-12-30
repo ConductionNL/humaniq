@@ -58,9 +58,18 @@ class CaoCorpusTest extends TestCase {
 		$corpus = new CaoCorpus();
 
 		$this->assertNull($corpus->get('no-such-cao'));
-		$this->assertNull($corpus->minMaandloonCents('no-such-cao', 'A'));
+		$this->assertNull($corpus->minMonthlyWageCents('no-such-cao', 'A'));
 		$this->assertNull($corpus->minLeaveHours('no-such-cao', 36.0));
 		$this->assertSame([], $corpus->declaredComponents('no-such-cao'));
 	}//end testAnUnknownCaoHasNothing()
+
+	/**
+	 * A stated scale minimum is the registry's figure.
+	 *
+	 * @return void
+	 */
+	public function testAStatedScaleMinimumIsTheRegistryFigure(): void {
+		$this->assertSame(229440, (new CaoCorpus())->minMonthlyWageCents('cao-generiek', 'generiek'));
+	}//end testAStatedScaleMinimumIsTheRegistryFigure()
 
 }//end class
