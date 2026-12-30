@@ -53,6 +53,13 @@ class RunningTimerServiceTest extends TestCase {
 	private RunningTimerService $timers;
 
 	/**
+	 * Employees by uid that differ from the linked default.
+	 *
+	 * @var array<string, array<string, mixed>|null>
+	 */
+	private array $employees = [];
+
+	/**
 	 * {@inheritDoc}
 	 *
 	 * @return void
@@ -60,8 +67,33 @@ class RunningTimerServiceTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->gateway = $this->createMock(HoursRegisterGateway::class);
-		$this->timers = new RunningTimerService($this->gateway);
+		$this->gateway->method('findEmployeeByUserId')->willReturnCallback(
+			fn (string $uid): ?array => array_key_exists($uid, $this->employees) ? $this->employees[$uid] : ['id' => 'employee-1']
+		);
+		$this->timers = new RunningTimerService($this->gateway, $this->gateway);
 	}//end setUp()
+
+	/**
+	 * A caller without an Employee is refused before anything is written,
+	 * with the reason the stamping listener would give, and an Employee
+	 * known only by its `@self` id counts as linked.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/hours-leaf/spec.md#requirement-a-user-has-at-most-one-running-timer
+	 */
+	public function testACallerWithoutAnEmployeeIsRefusedAndWritesNothing(): void {
+		$this->employees = ['alice' => null, 'bob' => ['@self' => ['id' => 'employee-2']]];
+		$this->gateway->method('findFiltered')->willReturn([]);
+		$this->gateway->expects($this->once())->method('save')->willReturn(new \ArrayObject(['id' => 'bob-1']));
+
+		$alice = $this->timers->start('alice', '', '');
+		$bob = $this->timers->start('bob', '', '');
+
+		$this->assertSame(RunningTimerService::STATUS_INVALID, $alice['status']);
+		$this->assertStringContainsString('geen medewerker gekoppeld', $alice['error']);
+		$this->assertSame(RunningTimerService::STATUS_RUNNING, $bob['status']);
+	}//end testACallerWithoutAnEmployeeIsRefusedAndWritesNothing()
 
 	/**
 	 * An entry with an end is a finished booking, not a running timer, even

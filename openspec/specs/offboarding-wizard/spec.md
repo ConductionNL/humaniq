@@ -58,16 +58,22 @@ out of scope.
 `configuration.x-openregister-lifecycle` on the schema SHALL declare `field: status`, `initial: aangekondigd`, `terminal: [afgerond, geannuleerd]`, and transitions `afronding_plannen` (aangekondigd→afronding_gepland), `eindafrekening_gereedmelden` (afronding_gepland→eindafrekening_gereed), `afronden` (eindafrekening_gereed→afgerond), `annuleren` (aangekondigd|afronding_gepland|eindafrekening_gereed→geannuleerd). Each forward transition's description documents its gate (`eindafrekening_gereedmelden`: verlofsaldoUitbetaald when an open leave balance remains + vakantiegeldAfgerekend + transitievergoedingBedrag recorded for dismissal-initiated reasons; `afronden`: exitGesprekDone recorded + assetsIngeleverd + toegangIngetrokken + getuigschriftVerstrekt on request + Employee.endDate equals lastWorkingDay). **No transition SHALL carry a `requires:` guard** — gate enforcement stays in the audit rules because the active `humaniq-rule-compliance-enforcement` change owns write-time guard wiring for compliance-checked schemas (the onboarding-wizard-mvp D2 precedent).
 
 #### Scenario: Case walks the happy path
+
+@e2e tests/e2e/offboarding-lifecycle.spec.ts "Plan completion, Mark final settlement ready and Complete walk the case to afgerond"
 - **GIVEN** an `Offboarding` in status `aangekondigd`
 - **WHEN** the actions `afronding_plannen`, `eindafrekening_gereedmelden`, `afronden` are executed in order via the OpenRegister lifecycle endpoint
 - **THEN** the object's `status` ends as `afgerond`
 
 #### Scenario: Illegal jump is rejected
+
+@e2e tests/e2e/offboarding-lifecycle.spec.ts "a jump from Announced to Complete is refused by the engine and the page stays on Announced"
 - **GIVEN** a case in status `aangekondigd`
 - **WHEN** the `afronden` action is attempted
 - **THEN** OpenRegister rejects the transition (no `aangekondigd→afgerond` edge)
 
 #### Scenario: Cancellation from any pre-afgerond state
+
+@e2e tests/e2e/offboarding-lifecycle.spec.ts "Cancel from eindafrekening_gereed ends geannuleerd, and a closed case offers no Cancel"
 - **GIVEN** a case in status `eindafrekening_gereed`
 - **WHEN** `annuleren` is executed
 - **THEN** status becomes `geannuleerd`; **AND** `annuleren` is not a declared edge from `afgerond` or `geannuleerd`
@@ -152,6 +158,8 @@ The merged manifest menu SHALL have (a) an `Offboardings` entry (`label: "Offboa
 - **THEN** it exits 0
 
 #### Scenario: Detail page drives the lifecycle
+
+@e2e tests/e2e/offboarding-lifecycle.spec.ts "Plan completion, Mark final settlement ready and Complete walk the case to afgerond"
 - **GIVEN** a case in status `aangekondigd` opened on `OffboardingDetail`
 - **WHEN** the user executes Afronding plannen
 - **THEN** the page reflects status `afronding_gepland` and offers Eindafrekening gereedmelden
