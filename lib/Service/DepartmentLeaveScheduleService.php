@@ -86,38 +86,33 @@ class DepartmentLeaveScheduleService implements DepartmentLeaveScheduleServiceIn
 		DateTimeImmutable $to,
 		?array $visibleRequestIds = null,
 	): array {
-		$entries = $this->scheduledEntries(
-			requests: $requests,
-			members: array_flip(array_values($memberEmployeeIds)),
-			window: [$from->format('Y-m-d'), $to->format('Y-m-d')],
-			visibleRequestIds: $visibleRequestIds
+		$members = array_flip(array_values($memberEmployeeIds));
+		$window  = [$from->format('Y-m-d'), $to->format('Y-m-d')];
+		$standing = array_filter(
+			$requests,
+			static fn (array $request): bool => self::isMemberRequest(request: $request, members: $members) === true
+				&& self::isScheduledIn(request: $request, window: $window) === true
 		);
 
-		return self::inStartOrder(entries: $entries);
+		return self::inStartOrder(entries: $this->entriesOf(requests: array_values($standing), visibleRequestIds: $visibleRequestIds));
 	}//end compose()
 
 	/**
-	 * The entries of the unit's members' requests that stand in the window.
+	 * One entry for each of the requests, in request order.
 	 *
-	 * @param array<array<string, mixed>> $requests          LeaveRequest objects.
-	 * @param array<string, int>          $members           The members' employee ids, as keys.
-	 * @param array{0: string, 1: string} $window            The first and last day, Y-m-d.
+	 * @param array<array<string, mixed>> $requests          The member requests that stand in the window.
 	 * @param array<int, string>|null     $visibleRequestIds Ids the reader may see in full, or null for all.
 	 *
-	 * @return array<int, array<string, mixed>> The entries, in request order.
+	 * @return array<int, array<string, mixed>> The entries.
 	 *
 	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S01
 	 */
-	private function scheduledEntries(array $requests, array $members, array $window, ?array $visibleRequestIds): array {
-		$entries = [];
-		foreach ($requests as $request) {
-			if (self::isMemberRequest(request: $request, members: $members) === true && self::isScheduledIn(request: $request, window: $window) === true) {
-				$entries[] = $this->entry(request: $request, visibleRequestIds: $visibleRequestIds);
-			}
-		}
-
-		return $entries;
-	}//end scheduledEntries()
+	private function entriesOf(array $requests, ?array $visibleRequestIds): array {
+		return array_map(
+			fn (array $request): array => $this->entry(request: $request, visibleRequestIds: $visibleRequestIds),
+			$requests
+		);
+	}//end entriesOf()
 
 	/**
 	 * The entries sorted by start date, then employee.

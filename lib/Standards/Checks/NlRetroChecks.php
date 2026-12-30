@@ -136,27 +136,47 @@ final class NlRetroChecks implements CheckProvider {
 		// Null when the recorded engineVersion no longer resolves to a real
 		// table file -- stale/tampered, not vacuous.
 		$expectedCents = $recompute->expectedDeltaCents($engineVersion);
-		return $expectedCents !== null && self::deltasMatch($object, $expectedCents, $recompute);
+		$storedCents = self::storedDeltaCents($object, $recompute);
+		return $expectedCents !== null && $storedCents !== null && self::deltasMatch($storedCents, $expectedCents);
 	}//end isDeltaConsistent()
 
 	/**
-	 * Whether every delta field is numeric and equals the expected cents of its component.
+	 * The stored delta fields in cents per component, or null when one is missing or not numeric.
 	 *
-	 * @param array<string, mixed> $object             The PayrollAdjustment object.
-	 * @param array<string, int>   $expectedCents Per component: recomputed minus stored cents.
-	 * @param RetroRecompute       $recompute     The recompute that supplies the cents conversion.
+	 * @param array<string, mixed> $object    The PayrollAdjustment object.
+	 * @param RetroRecompute       $recompute The recompute that supplies the cents conversion.
+	 *
+	 * @return array<string, int>|null
+	 */
+	private static function storedDeltaCents(array $object, RetroRecompute $recompute): ?array {
+		$cents = [];
+		foreach (self::DELTA_FIELDS as $deltaField => $component) {
+			if (self::numeric($object, $deltaField) === false) {
+				return null;
+			}
+
+			$cents[$component] = $recompute->cents($object, $deltaField);
+		}
+
+		return $cents;
+	}//end storedDeltaCents()
+
+	/**
+	 * Whether every stored delta equals the expected cents of its component.
+	 *
+	 * @param array<string, int> $storedCents   Per component: the stored delta in cents.
+	 * @param array<string, int> $expectedCents Per component: recomputed minus stored cents.
 	 *
 	 * @return bool
 	 */
-	private static function deltasMatch(array $object, array $expectedCents, RetroRecompute $recompute): bool {
-		foreach (self::DELTA_FIELDS as $deltaField => $component) {
-			if (self::numeric($object, $deltaField) === false || $recompute->cents($object, $deltaField) !== $expectedCents[$component]) {
+	private static function deltasMatch(array $storedCents, array $expectedCents): bool {
+		foreach ($storedCents as $component => $cents) {
+			if ($cents !== $expectedCents[$component]) {
 				return false;
 			}
 		}
 
 		return true;
-
 	}//end deltasMatch()
 
 	/**
