@@ -49,7 +49,7 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Standards\Checks;
 
-use OCA\Humaniq\Standards\RuleCatalogue;
+use OCA\Humaniq\Standards\RuleParameters;
 use Override;
 
 /**
@@ -91,11 +91,11 @@ final class NlAttendanceChecks implements CheckProvider {
 		return [
 			'AttendanceRecord' => [
 				// ATW art. 5:3 lid 2 — >= 11h unbroken rest between consecutive working days.
-				'nl-atw-dagelijkse-rust' => static fn (array $object, array $context): bool => WorkingTimeRules::dailyRestSatisfied($object, ($context['attendance']['clockByEmployeeDate'] ?? null)),
+				'nl-atw-dagelijkse-rust' => static fn (array $object, array $context): bool => (new WorkingTimeRules())->dailyRestSatisfied($object, ($context['attendance']['clockByEmployeeDate'] ?? null)),
 				// ATW art. 5:7 lid 1 — <= 12h per dienst, from raw clock fields.
-				'nl-atw-max-werkdag' => static fn (array $object, array $context): bool => WorkingTimeRules::maxShiftSatisfied($object),
+				'nl-atw-max-werkdag' => static fn (array $object, array $context): bool => (new WorkingTimeRules())->maxShiftSatisfied($object),
 				// ATW art. 5:4 lid 1 — statutory break tiers, read from rule parameters.
-				'nl-atw-pauze' => static fn (array $object, array $context): bool => WorkingTimeRules::pauzeSatisfied($object, self::breakTiers()),
+				'nl-atw-pauze' => static fn (array $object, array $context): bool => (new WorkingTimeRules())->pauzeSatisfied($object, self::breakTiers()),
 			],
 		];
 
@@ -118,20 +118,7 @@ final class NlAttendanceChecks implements CheckProvider {
 	 * @return array<int, array<string, mixed>>|null
 	 */
 	public static function breakTiers(): array|null {
-		foreach (RuleCatalogue::all() as $rule) {
-			if ((string)($rule['id'] ?? '') !== 'nl-atw-pauze') {
-				continue;
-			}
-
-			$parameters = ($rule['parameters'] ?? null);
-			if (is_array($parameters) === false) {
-				return null;
-			}
-
-			$tiers = ($parameters['breakTiers'] ?? null);
-			return is_array($tiers) === true ? $tiers : null;
-		}
-
-		return null;
+		$tiers = (new RuleParameters())->forRule('nl-atw-pauze')['breakTiers'] ?? null;
+		return is_array($tiers) === true ? $tiers : null;
 	}//end breakTiers()
 }//end class
