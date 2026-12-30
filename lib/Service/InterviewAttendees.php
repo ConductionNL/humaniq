@@ -55,7 +55,6 @@ class InterviewAttendees {
 	) {
 	}//end __construct()
 
-
 	/**
 	 * The ids among them that are not Nextcloud users.
 	 *
