@@ -97,6 +97,7 @@ final class PayslipLineageService {
 	 * @param ContainerInterface $container       Resolves OpenRegister's services.
 	 * @param SettingsService    $settingsService The register slug and OpenRegister availability.
 	 * @param LoggerInterface    $logger          Logger.
+	 * @param RegisterRows       $registerRows    Reads register rows as plain arrays.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-payroll-mutation-lineage/design.md
 	 */
@@ -104,6 +105,7 @@ final class PayslipLineageService {
 		private readonly ContainerInterface $container,
 		private readonly SettingsService $settingsService,
 		private readonly LoggerInterface $logger,
+		private readonly RegisterRows $registerRows = new RegisterRows(),
 	) {
 
 	}//end __construct()
@@ -136,11 +138,11 @@ final class PayslipLineageService {
 	 */
 	public function salarySource(array $employee, int $salaryCents, string $calculatedAt): array {
 		$this->cutoff = $this->timestamp($calculatedAt);
-		$employeeId   = RegisterRows::idOf($employee);
+		$employeeId   = $this->registerRows->idOf($employee);
 		$raise        = $this->appliedRaise(employeeId: $employeeId, salaryCents: $salaryCents);
 		$source       = ['component' => 'salary', 'amountCents' => $salaryCents];
 		if ($raise !== null) {
-			return $source + ['sourceSchema' => 'CompAdjustment', 'sourceId' => RegisterRows::idOf($raise), 'sourceKind' => 'raise'];
+			return $source + ['sourceSchema' => 'CompAdjustment', 'sourceId' => $this->registerRows->idOf($raise), 'sourceKind' => 'raise'];
 		}
 
 		return $source + [
@@ -167,11 +169,11 @@ final class PayslipLineageService {
 	 */
 	public function replaceLines(array $payslip, array $sources, string $calculatedAt): array {
 		$this->cutoff = $this->timestamp($calculatedAt);
-		if (RegisterRows::idOf($payslip) === '') {
+		if ($this->registerRows->idOf($payslip) === '') {
 			return [];
 		}
 
-		$this->deleteLinesOf(payslipId: RegisterRows::idOf($payslip));
+		$this->deleteLinesOf(payslipId: $this->registerRows->idOf($payslip));
 
 		$written = [];
 		foreach ($sources as $source) {
@@ -250,7 +252,7 @@ final class PayslipLineageService {
 		$audit    = $this->auditOf(source: $source, sourceId: $sourceId);
 
 		return [
-			'payslipId'          => RegisterRows::idOf($payslip),
+			'payslipId'          => $this->registerRows->idOf($payslip),
 			'payrollRunId'       => self::stringOrNull($payslip['payrollRunId'] ?? null),
 			'employeeId'         => (string)($payslip['employeeId'] ?? ''),
 			'period'             => self::stringOrNull($payslip['period'] ?? null),
@@ -310,7 +312,7 @@ final class PayslipLineageService {
 	 */
 	private function deleteLinesOf(string $payslipId): void {
 		foreach (($this->linesByPayslip([$payslipId])[$payslipId] ?? []) as $line) {
-			$lineId = RegisterRows::idOf($line);
+			$lineId = $this->registerRows->idOf($line);
 			if ($lineId === '') {
 				continue;
 			}

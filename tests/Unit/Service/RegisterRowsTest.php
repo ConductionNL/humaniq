@@ -59,9 +59,9 @@ class RegisterRowsTest extends TestCase {
 			}//end getObject()
 		};
 
-		self::assertSame([['id' => 'a-1'], ['id' => 's-1'], ['id' => 'e-1'], [], []], RegisterRows::fromRows([['id' => 'a-1'], $serialisable, $entity, 'text', new \stdClass()]));
-		self::assertSame([], RegisterRows::fromRows(null));
-		self::assertSame([], RegisterRows::fromRows('rows'));
+		self::assertSame([['id' => 'a-1'], ['id' => 's-1'], ['id' => 'e-1'], [], []], (new RegisterRows())->fromRows([['id' => 'a-1'], $serialisable, $entity, 'text', new \stdClass()]));
+		self::assertSame([], (new RegisterRows())->fromRows(null));
+		self::assertSame([], (new RegisterRows())->fromRows('rows'));
 	}//end testEveryRowShapeBecomesAnArray()
 
 	/**
@@ -72,11 +72,11 @@ class RegisterRowsTest extends TestCase {
 	public function testRowsAreFoundByTheirId(): void {
 		$rows = [['@self' => ['id' => 'x-1'], 'n' => 1], ['id' => 'x-2', '@self' => ['id' => 'other'], 'n' => 2], ['n' => 3], ['id' => 'x-2', 'n' => 4]];
 
-		self::assertSame('x-1', RegisterRows::idOf($rows[0]));
-		self::assertSame('x-2', RegisterRows::idOf($rows[1]));
-		self::assertSame('', RegisterRows::idOf($rows[2]));
-		self::assertSame(2, RegisterRows::byId($rows, 'x-2')['n']);
-		self::assertSame(1, RegisterRows::byId($rows, 'x-1')['n']);
-		self::assertNull(RegisterRows::byId($rows, 'other'));
+		self::assertSame('x-1', (new RegisterRows())->idOf($rows[0]));
+		self::assertSame('x-2', (new RegisterRows())->idOf($rows[1]));
+		self::assertSame('', (new RegisterRows())->idOf($rows[2]));
+		self::assertSame(2, (new RegisterRows())->byId($rows, 'x-2')['n']);
+		self::assertSame(1, (new RegisterRows())->byId($rows, 'x-1')['n']);
+		self::assertNull((new RegisterRows())->byId($rows, 'other'));
 	}//end testRowsAreFoundByTheirId()
 }//end class
