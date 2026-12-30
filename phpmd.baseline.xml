@@ -28,7 +28,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/DeploymentPlanService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/DossierCompletenessService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/EmploymentTermsResolver.php"/>
-  <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="lib/Service/HoursRegisterGateway.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="lib/Service/HrDocumentService.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/HrDocumentService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/HrDocumentService.php"/>
