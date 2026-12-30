@@ -75,6 +75,13 @@ class SetupAdministrationsTest extends TestCase {
 			public array $patches = [];
 
 			/**
+			 * When true, saveObject answers nothing, as a refused save does.
+			 *
+			 * @var boolean
+			 */
+			public bool $failSave = false;
+
+			/**
 			 * @var string
 			 */
 			private string $schema = '';
@@ -108,9 +115,13 @@ class SetupAdministrationsTest extends TestCase {
 			 * @param array<string,mixed> $object   The object.
 			 * @param mixed               $register The register.
 			 * @param mixed               $schema   The schema.
-			 * @return array<string,mixed>
+			 * @return array<string,mixed>|null
 			 */
-			public function saveObject(array $object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true, bool $_multitenancy = true): array {
+			public function saveObject(array $object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true, bool $_multitenancy = true): ?array {
+				if ($this->failSave === true) {
+					return null;
+				}
+
 				$register = $options->target->register;
 				$schema = $options->target->schema;
 				$row = $object + ['@self' => ['id' => 'obj-' . (count($this->rows[$schema]) + 1) . '-' . $schema]];
@@ -222,6 +233,25 @@ class SetupAdministrationsTest extends TestCase {
 
 
 	/**
+	 * A refused save is not remembered as an administration, so the next entry still goes through.
+	 *
+	 * @return void
+	 */
+	public function testARefusedSaveLeavesNoAdministrationBehind(): void {
+		$this->objects->failSave = true;
+		$keys = $this->service()->create([self::two()[0]], 'admin');
+
+		$this->assertSame([''], $keys);
+		$this->assertSame([], $this->objects->rows['hrAdministration']);
+
+		$this->objects->failSave = false;
+		$keys = $this->service()->create(self::two(), 'admin');
+		$this->assertSame(['ADM-123456789L01', 'ADM-987654321L02'], $keys);
+		$this->assertCount(2, $this->objects->rows['hrAdministration']);
+	}//end testARefusedSaveLeavesNoAdministrationBehind()
+
+
+	/**
 	 * Another administrator reusing an administration gets their own hr grant.
 	 *
 	 * @return void
@@ -241,12 +271,13 @@ class SetupAdministrationsTest extends TestCase {
 	 * @return void
 	 */
 	public function testABadEntryRefusesTheList(): void {
-		$this->assertNull(SetupAdministrations::refusal(self::two()));
-		$this->assertSame('Administration 2 has no loonheffingennummer.', SetupAdministrations::refusal([self::two()[0], ['name' => 'X', 'loonheffingennummer' => '  ']]));
-		$this->assertSame('Administration 1 has no name.', SetupAdministrations::refusal([['loonheffingennummer' => '1']]));
-		$this->assertSame('Administration 1 is not a set of fields.', SetupAdministrations::refusal(['x']));
-		$this->assertSame('Enter at least one administration.', SetupAdministrations::refusal([]));
-		$this->assertSame('Enter at least one administration.', SetupAdministrations::refusal('x'));
+		$service = $this->service();
+		$this->assertNull($service->refusal(self::two()));
+		$this->assertSame('Administration 2 has no loonheffingennummer.', $service->refusal([self::two()[0], ['name' => 'X', 'loonheffingennummer' => '  ']]));
+		$this->assertSame('Administration 1 has no name.', $service->refusal([['loonheffingennummer' => '1']]));
+		$this->assertSame('Administration 1 is not a set of fields.', $service->refusal(['x']));
+		$this->assertSame('Enter at least one administration.', $service->refusal([]));
+		$this->assertSame('Enter at least one administration.', $service->refusal('x'));
 	}//end testABadEntryRefusesTheList()
 
 

@@ -197,7 +197,7 @@ class InterviewSyncEngine {
 		$storedUid = trim((string)($interview['calendarEventUid'] ?? ''));
 		$uid = ($storedUid !== '') ? $storedUid : (self::URI_PREFIX . $sync->id);
 		$event = array_merge(
-			['dtstart' => $sync->dtstart, 'dtend' => $sync->dtend, 'summary' => $summary, 'location' => $location],
+			['dtstart' => (string)$sync->dtstart, 'dtend' => (string)$sync->dtend, 'summary' => $summary, 'location' => $location],
 			$this->peopleFields(interviewers: ($interview['interviewers'] ?? null), principal: $run->target->principal)
 		);
 		$ics = $this->icsRenderer->render($uid, $event);
