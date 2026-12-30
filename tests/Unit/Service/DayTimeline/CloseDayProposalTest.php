@@ -100,7 +100,7 @@ final class CloseDayProposalTest extends TestCase {
 	}//end testBookedTimeIsShownAndOnlyTheRestProposed()
 
 	/**
-	 * More booked than proposed proposes nothing, never a negative remainder.
+	 * A row booked in full, or more, proposes nothing and is left out; its booked minutes still count.
 	 *
 	 * @return void
 	 */
@@ -110,11 +110,29 @@ final class CloseDayProposalTest extends TestCase {
 			['domainObjectType' => 'r:lead', 'domainObjectRef' => 'b', 'hours' => 0.25],
 		];
 
-		$row = (new CloseDayProposal())->rows(timeline: self::day(), ledger: new DayLedger(booked: $booked, discarded: []))['rows'][1];
+		$result = (new CloseDayProposal())->rows(timeline: self::day(), ledger: new DayLedger(booked: $booked, discarded: []));
 
-		self::assertSame(60, $row['bookedMinutes']);
-		self::assertSame(0, $row['proposedMinutes']);
+		self::assertSame(['r/case/a', 'cal/m'], array_column($result['rows'], 'object'));
+		self::assertSame(95, $result['proposedMinutes']);
+		self::assertSame(60, $result['bookedMinutes']);
 	}//end testMoreBookedThanProposedLeavesNothingToPropose()
+
+	/**
+	 * A day booked in full has no rows left, so the page shows its empty state.
+	 *
+	 * @return void
+	 */
+	public function testAFullyBookedDayHasNoRows(): void {
+		$booked = [
+			['domainObjectType' => 'r:case', 'domainObjectRef' => 'a', 'hours' => 0.75],
+			['domainObjectType' => 'r:lead', 'domainObjectRef' => 'b', 'hours' => 0.75],
+		];
+		$result = (new CloseDayProposal())->rows(timeline: self::day(), ledger: new DayLedger(booked: $booked, discarded: ['cal/m']));
+
+		self::assertSame([], $result['rows']);
+		self::assertSame(0, $result['proposedMinutes']);
+		self::assertSame(90, $result['bookedMinutes']);
+	}//end testAFullyBookedDayHasNoRows()
 
 	/**
 	 * Entries without an object or without numeric hours count for nothing.

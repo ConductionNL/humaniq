@@ -36,6 +36,9 @@ final class CloseDayProposal {
 	/**
 	 * The close-day rows and the day's totals.
 	 *
+	 * A row with nothing left to propose is left out, so a fully booked day
+	 * shows its empty state; its booked minutes still count in the total.
+	 *
 	 * @param DayTimeline $timeline The caller's timeline of the day.
 	 * @param DayLedger   $ledger   What the caller booked and discarded that day.
 	 *
@@ -45,11 +48,12 @@ final class CloseDayProposal {
 	 */
 	public function rows(DayTimeline $timeline, DayLedger $ledger): array {
 		$rows = $this->rowsOf(timeline: $timeline, ledger: $ledger);
+		$open = array_values(array_filter($rows, static fn (array $row): bool => $row['proposedMinutes'] > 0));
 
 		return [
 			'date'            => $timeline->date,
-			'rows'            => $rows,
-			'proposedMinutes' => array_sum(array_column($rows, 'proposedMinutes')),
+			'rows'            => $open,
+			'proposedMinutes' => array_sum(array_column($open, 'proposedMinutes')),
 			'bookedMinutes'   => array_sum(array_column($rows, 'bookedMinutes')),
 		];
 	}//end rows()

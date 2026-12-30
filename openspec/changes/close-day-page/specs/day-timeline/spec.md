@@ -29,14 +29,21 @@ The close-day page SHALL show one row per object the caller's day timeline propo
 
 ### Requirement: Hours already booked SHALL NOT be proposed twice (REQ-DTL-CD-002)
 
-Time entries of the caller on that day whose `domainObjectType` and `domainObjectRef` name a row's register object SHALL be subtracted from that row's proposal; the row SHALL show the booked minutes and propose only the remainder, never less than zero.
+Time entries of the caller on that day whose `domainObjectType` and `domainObjectRef` name a row's register object SHALL be subtracted from that row's proposal; the row SHALL show the booked minutes and propose only the remainder, never less than zero. A row with nothing left to propose SHALL be left out of the rows, and its booked minutes SHALL still count in the day's booked total.
 
 #### Scenario: hours already booked are not proposed twice
-@e2e exclude covered by `tests/Unit/Service/DayTimeline/CloseDayProposalTest.php` (testBookedTimeIsShownAndOnlyTheRestProposed, testMoreBookedThanProposedLeavesNothingToPropose) and `tests/Unit/Controller/CloseDayControllerTest.php` (testRowsAreTheCallersOwnProposalLessBooked)
+@e2e exclude covered by `tests/Unit/Service/DayTimeline/CloseDayProposalTest.php` (testBookedTimeIsShownAndOnlyTheRestProposed, testMoreBookedThanProposedLeavesNothingToPropose, testAFullyBookedDayHasNoRows) and `tests/Unit/Controller/CloseDayControllerTest.php` (testRowsAreTheCallersOwnProposalLessBooked)
 
 - GIVEN the employee already booked 30 min on case A today
 - WHEN the page loads
 - THEN the row for A shows the 30 min booked and proposes only the rest
+
+#### Scenario: a row booked in full is left out
+@e2e exclude covered by `tests/Unit/Service/DayTimeline/CloseDayProposalTest.php` (testMoreBookedThanProposedLeavesNothingToPropose, testAFullyBookedDayHasNoRows)
+
+- GIVEN the employee already booked all 45 min of lead B today
+- WHEN the page loads
+- THEN lead B has no row, and the 45 min still count in the day's booked total
 
 ### Requirement: Only a confirmed row SHALL be booked (REQ-DTL-CD-003)
 
