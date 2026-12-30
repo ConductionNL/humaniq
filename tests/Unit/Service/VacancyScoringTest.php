@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Service;
 
+use OCA\Humaniq\Service\CandidateScoring;
 use OCA\Humaniq\Service\MatchCandidate;
 use OCA\Humaniq\Service\VacancyScoring;
 use PHPUnit\Framework\TestCase;
@@ -39,11 +40,9 @@ class VacancyScoringTest extends TestCase {
 	 * @return void
 	 */
 	public function testNothingRequiredScoresOneHundred(): void {
-		$result = (new VacancyScoring())->score(
-			requirements: ['education' => null, 'experience' => null, 'required' => [], 'preferred' => []],
-			candidate: new MatchCandidate(),
-			held: []
-		);
+		$scoring = new CandidateScoring();
+		$scoring->candidate = new MatchCandidate();
+		$result = (new VacancyScoring())->score(scoring: $scoring);
 
 		$this->assertSame(100, $result['total']);
 		$this->assertSame([], $result['missing']);
@@ -55,11 +54,11 @@ class VacancyScoringTest extends TestCase {
 	 * @return void
 	 */
 	public function testUnknownEducationAndExperienceScoreZero(): void {
-		$result = (new VacancyScoring())->score(
-			requirements: ['education' => 5, 'experience' => 3.0, 'required' => ['a'], 'preferred' => []],
-			candidate: new MatchCandidate(),
-			held: ['a']
-		);
+		$scoring = new CandidateScoring();
+		$scoring->requirements = ['education' => 5, 'experience' => 3.0, 'required' => ['a'], 'preferred' => []];
+		$scoring->candidate = new MatchCandidate();
+		$scoring->held = ['a'];
+		$result = (new VacancyScoring())->score(scoring: $scoring);
 
 		$this->assertSame(0.0, $result['points']['education']);
 		$this->assertSame(0.0, $result['points']['experience']);

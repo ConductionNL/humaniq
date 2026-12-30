@@ -199,6 +199,13 @@ class LeaveRequestProcessStampListenerTest extends TestCase {
 		$this->assertNull($event->getModifiedData()['approvedBy']);
 	}
 
+	/**
+	 * A resubmit keeps the earlier decisions (scenario: History survives a resubmit).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/leave-approval-steps/spec.md#REQ-LAS-001
+	 */
 	public function testSubmittingStampsTheTimeAndClearsTheVerdict(): void {
 		$modified = $this->update(
 			['status' => 'submitted', 'approvedBy' => 'attacker'],
@@ -220,6 +227,13 @@ class LeaveRequestProcessStampListenerTest extends TestCase {
 		$this->assertSame(['manager', 'approved', 'manager1', 'Akkoord'], [$modified['decisions'][1]['step'], $modified['decisions'][1]['decision'], $modified['decisions'][1]['by'], $modified['decisions'][1]['remark']]);
 	}
 
+	/**
+	 * A forged approver is overwritten with the signed-in user (scenario: A forged approver is overwritten).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/leave-approval-steps/spec.md#REQ-LAS-001
+	 */
 	public function testApprovingStampsTheSessionUserNotTheClient(): void {
 		$modified = $this->update(['status' => 'approved', 'approvedBy' => 'attacker', 'approvedAt' => '1999-01-01T00:00:00Z'], ['status' => 'submitted']);
 
@@ -229,6 +243,13 @@ class LeaveRequestProcessStampListenerTest extends TestCase {
 		$this->assertSame('approved', $modified['decisions'][0]['decision']);
 	}
 
+	/**
+	 * The HR step is listed after the manager's (scenario: HR completes the approval).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/leave-approval-steps/spec.md#REQ-LAS-002
+	 */
 	public function testTheHrStepIsRecordedAsHr(): void {
 		$manager = ['step' => 'manager', 'decision' => 'approved', 'by' => 'manager1', 'at' => '2026-11-01T09:00:00Z', 'remark' => null];
 		$modified = $this->update(['status' => 'approved'], ['status' => 'manager-approved', 'decisions' => [$manager]], 'hr-ellen');
@@ -238,6 +259,13 @@ class LeaveRequestProcessStampListenerTest extends TestCase {
 		$this->assertSame('hr-ellen', $modified['decisions'][1]['by']);
 	}
 
+	/**
+	 * A rejection is stamped with its remark (scenario: An employee sees who rejected their leave).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/leave-approval-steps/spec.md#REQ-LAS-001
+	 */
 	public function testRejectingKeepsTheReasonAsRemarkAndField(): void {
 		$modified = $this->update(['status' => 'rejected', 'rejectionReason' => ' Geen bezetting '], ['status' => 'submitted']);
 

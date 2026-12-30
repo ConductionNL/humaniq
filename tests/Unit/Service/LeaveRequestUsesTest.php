@@ -74,7 +74,7 @@ class LeaveRequestUsesTest extends TestCase {
 			['id' => 'lr-4', 'leaveType' => 'bijzonder'] + self::REQUEST,
 		];
 
-		$result = (new LeaveRequestUses())->usesFrom($requests, [], $this->scope());
+		$result = (new LeaveRequestUses())->usesFrom($requests, $this->scope());
 
 		$this->assertSame(['uses' => [['date' => '2026-12-30', 'year' => 2026, 'hours' => 8.0]], 'underivable' => []], $result);
 	}//end testOnlyApprovedRequestsOfTheEmployeeAndTypeAreUsed()
@@ -93,7 +93,7 @@ class LeaveRequestUsesTest extends TestCase {
 			['year' => 2027, 'contractHoursPerWeek' => 20],
 		];
 
-		$result = (new LeaveRequestUses())->usesFrom([$request], $balances, $this->scope());
+		$result = (new LeaveRequestUses(balances: $balances))->usesFrom([$request], $this->scope());
 
 		// 30 and 31 December at 8 hours a day; 1 January at 4 (2 January is a Saturday).
 		$this->assertSame(
@@ -114,7 +114,7 @@ class LeaveRequestUsesTest extends TestCase {
 		$request = ['endDate' => '2027-01-05'] + self::REQUEST;
 		unset($request['hours']);
 
-		$result = (new LeaveRequestUses())->usesFrom([$request], [], $this->scope());
+		$result = (new LeaveRequestUses())->usesFrom([$request], $this->scope());
 
 		$this->assertSame(['uses' => [], 'underivable' => ['lr-1']], $result);
 	}//end testAnUnderivableRequestIsReportedOnceById()

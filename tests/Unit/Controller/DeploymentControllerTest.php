@@ -44,6 +44,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(\OCA\Humaniq\Controller\DeploymentController::class)]
 #[UsesClass(\OCA\Humaniq\Service\DeploymentPlanService::class)]
 #[UsesClass(\OCA\Humaniq\Service\IptoExportService::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Humaniq\Service\SchoolYears::class)]
 class DeploymentControllerTest extends TestCase {
 
 	/**

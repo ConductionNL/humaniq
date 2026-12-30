@@ -101,8 +101,6 @@ class OpenRegisterGuardContractTest extends TestCase {
 			'OCA\Humaniq\Service\ReceiptExtractionRepository',
 			'OCA\Humaniq\Service\RetentionExpiryService',
 			'OCA\Humaniq\Service\RetroAdjustmentService',
-			'OCA\Humaniq\Service\RetroDeltaCalculator',
-			'OCA\Humaniq\Service\RetroSettlementRuns',
 			'OCA\Humaniq\Service\WkrService',
 		];
 
