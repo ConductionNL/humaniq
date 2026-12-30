@@ -42,7 +42,14 @@ class AnnouncementService implements AnnouncementServiceInterface {
 
 	public const CONFIRMATION = 'AnnouncementConfirmation';
 
-	private const PUBLISHED = 'gepubliceerd';
+	private const PUBLISHED = AnnouncementAudience::PUBLISHED;
+
+	/**
+	 * Who an announcement reaches.
+	 *
+	 * @var AnnouncementAudience
+	 */
+	private readonly AnnouncementAudience $audience;
 
 	/**
 	 * Constructor.
@@ -56,7 +63,7 @@ class AnnouncementService implements AnnouncementServiceInterface {
 		private readonly UnitMembership $membership,
 		private readonly OrgResolutionService $orgResolution,
 	) {
-
+		$this->audience = new AnnouncementAudience(gateway: $gateway, membership: $membership);
 	}//end __construct()
 
 	/**
@@ -114,7 +121,7 @@ class AnnouncementService implements AnnouncementServiceInterface {
 	private function rowsFor(AnnouncementReader $reader, array $confirmed): array {
 		$rows = [];
 		foreach ($this->gateway->findFiltered(self::ANNOUNCEMENT, ['status' => self::PUBLISHED]) as $announcement) {
-			if ($this->reaches(announcement: $announcement, reader: $reader) === true) {
+			if ($this->audience->reaches(announcement: $announcement, reader: $reader) === true) {
 				$rows[] = $this->readerRow(announcement: $announcement, confirmed: $confirmed);
 			}
 		}
@@ -261,7 +268,7 @@ class AnnouncementService implements AnnouncementServiceInterface {
 		$confirmed   = $this->confirmationTimes(announcementId: $announcementId);
 
 		$readers = array_map(fn (array $employee): AnnouncementReader => $this->readerOf(employee: $employee, units: $this->activeUnits(employeeId: $this->membership->rowId($employee), assignments: $assignments, today: $today)), $this->gateway->loadAll('Employee'));
-		$audience = array_filter($readers, fn (AnnouncementReader $reader): bool => $this->reaches(announcement: $announcement, reader: $reader));
+		$audience = array_filter($readers, fn (AnnouncementReader $reader): bool => $this->audience->reaches(announcement: $announcement, reader: $reader));
 		$rows = array_map(fn (AnnouncementReader $reader): array => $this->confirmationRow(reader: $reader, confirmed: $confirmed), array_values($audience));
 
 		return $this->overviewOf(announcementId: $announcementId, rows: $rows);
@@ -369,110 +376,6 @@ class AnnouncementService implements AnnouncementServiceInterface {
 			'administrationId' => ($confirmation['administrationId'] ?? ($employee['administrationId'] ?? null)),
 		];
 	}//end confirmationStamps()
-
-	/**
-	 * Whether an announcement reaches an employee: published and in period on
-	 * the day (skipped when the day is empty), in the employee's
-	 * administration, and to everyone or to a department they are in.
-	 *
-	 * @param array<string, mixed> $announcement The announcement.
-	 * @param AnnouncementReader   $reader       The employee, the units of their live assignments and the day ('' for audience only).
-	 *
-	 * @return bool
-	 */
-	private function reaches(array $announcement, AnnouncementReader $reader): bool {
-		if ($reader->today !== '' && $this->inPeriod(announcement: $announcement, today: $reader->today) === false) {
-			return false;
-		}
-
-		if (self::hasLeft(reader: $reader) === true || self::inAdministration(announcement: $announcement, employee: $reader->employee) === false) {
-			return false;
-		}
-
-		return $this->inAudience(announcement: $announcement, reader: $reader);
-	}//end reaches()
-
-	/**
-	 * Whether the reader is in the announcement's audience: everyone, or a
-	 * department (or a unit under it) the reader is placed in.
-	 *
-	 * @param array<string, mixed> $announcement The announcement.
-	 * @param AnnouncementReader   $reader       The units of the reader's live assignments.
-	 *
-	 * @return bool
-	 */
-	private function inAudience(array $announcement, AnnouncementReader $reader): bool {
-		if (($announcement['audience'] ?? 'administration') !== 'orgUnits') {
-			return true;
-		}
-
-		return array_intersect($reader->units, $this->audienceUnits(announcement: $announcement)) !== [];
-	}//end inAudience()
-
-	/**
-	 * Whether the employee left before the day (or before today when the
-	 * day is empty).
-	 *
-	 * @param AnnouncementReader $reader The employee and the day.
-	 *
-	 * @return bool
-	 */
-	private static function hasLeft(AnnouncementReader $reader): bool {
-		$ended = trim((string)($reader->employee['endDate'] ?? ''));
-
-		return $ended !== '' && $ended < ($reader->today !== '' ? $reader->today : gmdate('Y-m-d'));
-	}//end hasLeft()
-
-	/**
-	 * Whether the employee is in the announcement's administration; an
-	 * announcement without one is for every administration.
-	 *
-	 * @param array<string, mixed> $announcement The announcement.
-	 * @param array<string, mixed> $employee     The employee.
-	 *
-	 * @return bool
-	 */
-	private static function inAdministration(array $announcement, array $employee): bool {
-		$administration = trim((string)($announcement['administrationId'] ?? ''));
-
-		return $administration === '' || $administration === trim((string)($employee['administrationId'] ?? ''));
-	}//end inAdministration()
-
-	/**
-	 * Whether an announcement is published and shown on a day.
-	 *
-	 * @param array<string, mixed> $announcement The announcement.
-	 * @param string               $today        The day.
-	 *
-	 * @return bool
-	 */
-	private function inPeriod(array $announcement, string $today): bool {
-		if (($announcement['status'] ?? '') !== self::PUBLISHED) {
-			return false;
-		}
-
-		$from = trim((string)($announcement['publishFrom'] ?? ''));
-		$until = trim((string)($announcement['publishUntil'] ?? ''));
-
-		return ($from === '' || $from <= $today) && ($until === '' || $until >= $today);
-	}//end inPeriod()
-
-	/**
-	 * The chosen departments and every unit under them.
-	 *
-	 * @param array<string, mixed> $announcement The announcement.
-	 *
-	 * @return array<int, string>
-	 */
-	private function audienceUnits(array $announcement): array {
-		$units = $this->gateway->loadAll('OrgUnit');
-		$out = [];
-		foreach ((array)($announcement['orgUnitIds'] ?? []) as $unitId) {
-			$out = array_merge($out, $this->membership->subtree((string)$unitId, $units));
-		}
-
-		return array_values(array_unique($out));
-	}//end audienceUnits()
 
 	/**
 	 * The units of an employee's assignments active on a day.
