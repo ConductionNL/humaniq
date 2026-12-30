@@ -57,6 +57,7 @@ final class RegisterCallTest extends TestCase {
 	 */
 	public function testItCarriesWhatItIsGiven(): void {
 		$call = new RegisterCall();
+
 		$call->register   = 'brp';
 		$call->endpoint   = '/ingeschrevenpersonen/999993653';
 		$call->method     = 'POST';

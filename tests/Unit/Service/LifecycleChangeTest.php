@@ -56,6 +56,7 @@ final class LifecycleChangeTest extends TestCase {
 	 */
 	public function testItCarriesBothStatesAndTheIds(): void {
 		$change = new LifecycleChange();
+
 		$change->old        = ['status' => 'probation'];
 		$change->new        = ['status' => 'active'];
 		$change->today      = '2026-12-30';
