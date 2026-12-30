@@ -31,6 +31,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(\OCA\Humaniq\Service\PersonnelBudgetService::class)]
 #[UsesClass(\OCA\Humaniq\Service\PersonnelBudgetTotals::class)]
 #[UsesClass(\OCA\Humaniq\Service\AbsenceProgression::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Humaniq\Service\PersonnelBudgetRows::class)]
 class PersonnelBudgetGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/personnel-budget.json';

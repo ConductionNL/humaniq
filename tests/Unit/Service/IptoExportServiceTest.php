@@ -33,6 +33,7 @@ use PHPUnit\Framework\TestCase;
  */
 #[CoversClass(\OCA\Humaniq\Service\IptoExportService::class)]
 #[UsesClass(\OCA\Humaniq\Service\DeploymentPlanService::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Humaniq\Service\SchoolYears::class)]
 class IptoExportServiceTest extends TestCase {
 
 	/**
