@@ -104,6 +104,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 #[UsesClass(\OCA\Humaniq\Service\ReservationPayoutService::class)]
 #[UsesClass(\OCA\Humaniq\Service\StatutoryFloorHold::class)]
 #[UsesClass(\OCA\Humaniq\Payroll\Dsl\ExprTokenizer::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Humaniq\Payroll\Dsl\Ops\NumericOps::class)]
 class PayrollRunServiceSpecialRegimesTest extends TestCase {
 
 	/**

@@ -32,18 +32,11 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Payroll\Dsl;
 
-use OCA\Humaniq\Payroll\Dsl\Ops\BandOp;
-use OCA\Humaniq\Payroll\Dsl\Ops\BracketOp;
-use OCA\Humaniq\Payroll\Dsl\Ops\CappedRateOp;
-use OCA\Humaniq\Payroll\Dsl\Ops\ClampOp;
 use OCA\Humaniq\Payroll\Dsl\Ops\ExprOp;
 use OCA\Humaniq\Payroll\Dsl\Ops\MatchOp;
+use OCA\Humaniq\Payroll\Dsl\Ops\NumericOps;
 use OCA\Humaniq\Payroll\Dsl\Ops\OpRegistry;
 use OCA\Humaniq\Payroll\Dsl\Ops\PhpStepOp;
-use OCA\Humaniq\Payroll\Dsl\Ops\PiecewiseAccrueOp;
-use OCA\Humaniq\Payroll\Dsl\Ops\QuantizeOp;
-use OCA\Humaniq\Payroll\Dsl\Ops\RateOp;
-use OCA\Humaniq\Payroll\Dsl\Ops\TaperOp;
 use OCA\Humaniq\Payroll\StepHandlerRegistry;
 
 /**
@@ -97,14 +90,7 @@ final class Vocabulary {
 
 		$this->ops = new OpRegistry(
 			[
-				new RateOp($this->refs),
-				new CappedRateOp($this->refs),
-				new BracketOp($this->refs),
-				new BandOp($this->refs),
-				new TaperOp($this->refs),
-				new PiecewiseAccrueOp($this->refs, $this->rounder),
-				new QuantizeOp($this->refs),
-				new ClampOp($this->refs),
+				...(new NumericOps($this->refs, $this->rounder))->ops(),
 				new MatchOp($this->refs),
 				new ExprOp($this->refs, $this->expr),
 				new PhpStepOp($this->refs, ($handlers ?? new StepHandlerRegistry())),

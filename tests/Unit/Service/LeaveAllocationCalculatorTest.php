@@ -33,6 +33,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(\OCA\Humaniq\Service\LeaveAllocationCalculator::class)]
 #[UsesClass(\OCA\Humaniq\Service\LeaveHoursCalculator::class)]
 #[UsesClass(\OCA\Humaniq\Service\LeaveBalanceScope::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Humaniq\Service\LeaveRequestUses::class)]
 class LeaveAllocationCalculatorTest extends TestCase {
 
 	/**
