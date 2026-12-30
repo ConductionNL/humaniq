@@ -53,16 +53,22 @@ are explicitly out of scope.
 `configuration.x-openregister-lifecycle` on the schema declares `field: status`, `initial: aangenomen`, `terminal: [afgerond, geannuleerd]`, and transitions `contract_bevestigen` (aangenomen→contract_getekend), `gegevens_valideren` (contract_getekend→gegevens_gevalideerd), `gereed_melden` (gegevens_gevalideerd→gereed_eerste_werkdag), `starten` (gereed_eerste_werkdag→proeftijd_lopend), `afronden` (proeftijd_lopend→afgerond), `annuleren` (aangenomen|contract_getekend|gegevens_gevalideerd|gereed_eerste_werkdag|proeftijd_lopend→geannuleerd). Each forward transition's description documents its checklist gate (`contract_bevestigen`: contractSigned; `gegevens_valideren`: bsnValidated + ibanVerified; `gereed_melden`: widCheckDone + itProvisioned + pensioenAangemeld). **No transition carries a `requires:` guard** — gate enforcement stays in the audit rules because the active `humaniq-rule-compliance-enforcement` change owns write-time guard wiring for compliance-checked schemas.
 
 #### Scenario: Case walks the happy path
+
+@e2e tests/e2e/onboarding-lifecycle.spec.ts "a case with a passing right-to-work check walks the page from Hired to Completed"
 - **GIVEN** an `Onboarding` in status `aangenomen`
 - **WHEN** the actions `contract_bevestigen`, `gegevens_valideren`, `gereed_melden`, `starten`, `afronden` are executed in order via the OpenRegister lifecycle endpoint
 - **THEN** the object's `status` ends as `afgerond`
 
 #### Scenario: Illegal jump is rejected
+
+@e2e tests/e2e/onboarding-lifecycle.spec.ts "a jump from Hired to Complete is refused by the engine and the page stays on Hired"
 - **GIVEN** a case in status `aangenomen`
 - **WHEN** the `starten` action is attempted
 - **THEN** OpenRegister rejects the transition (no `aangenomen→proeftijd_lopend` edge)
 
 #### Scenario: Cancellation from any pre-afgerond state
+
+@e2e tests/e2e/onboarding-lifecycle.spec.ts "Cancel from Details verified ends Cancelled, and a cancelled case offers no Cancel"
 - **GIVEN** a case in status `gegevens_gevalideerd`
 - **WHEN** `annuleren` is executed
 - **THEN** status becomes `geannuleerd`; **AND** `annuleren` is not a declared edge from `afgerond` or `geannuleerd`
@@ -136,6 +142,8 @@ The merged manifest menu has (a) an `Onboardings` entry ("Onboardings", icon `Ac
 - **THEN** it exits 0
 
 #### Scenario: Detail page drives the lifecycle
+
+@e2e tests/e2e/onboarding-lifecycle.spec.ts "Confirm contract moves the page to Contract signed and offers Validate data"
 - **GIVEN** a case in status `aangenomen` opened on `OnboardingDetail`
 - **WHEN** the user executes Contract bevestigen
 - **THEN** the page reflects status `contract_getekend` and offers Gegevens valideren

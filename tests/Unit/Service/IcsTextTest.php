@@ -38,10 +38,10 @@ class IcsTextTest extends TestCase {
 	public function testEscapeAndUnescape(): void {
 		$raw = "De Vries; Jansen, a\\b\nnieuwe regel";
 
-		$this->assertSame('De Vries\; Jansen\\, a\\\\b\\nnieuwe regel', IcsText::escape($raw));
-		$this->assertSame($raw, IcsText::unescape(IcsText::escape($raw)));
-		$this->assertSame('Afwezig', IcsText::escape('Afwezig'));
-		$this->assertSame("a\nb", IcsText::unescape('a\\nb'));
+		$this->assertSame('De Vries\; Jansen\\, a\\\\b\\nnieuwe regel', (new IcsText())->escape($raw));
+		$this->assertSame($raw, (new IcsText())->unescape((new IcsText())->escape($raw)));
+		$this->assertSame('Afwezig', (new IcsText())->escape('Afwezig'));
+		$this->assertSame("a\nb", (new IcsText())->unescape('a\\nb'));
 
 	}//end testEscapeAndUnescape()
 }//end class

@@ -50,6 +50,16 @@ class LeaveConflictCheckService {
 	public const FINDING_KIND = 'leave';
 
 	/**
+	 * Constructor.
+	 *
+	 * @param RosteredDays $rosteredDays Reads an assignment into its rostered day.
+	 */
+	public function __construct(
+		private readonly RosteredDays $rosteredDays = new RosteredDays(),
+	) {
+	}//end __construct()
+
+	/**
 	 * Findings for a set of assignments, at most one per assignment.
 	 *
 	 * @param array<array<string, mixed>> $assignments RosterAssignment rows.
@@ -63,7 +73,7 @@ class LeaveConflictCheckService {
 	public function findings(array $assignments, array $leaveRequests, array $sickLeaveCases): array {
 		$findings = [];
 		foreach ($assignments as $assignment) {
-			$day = RosteredDay::fromAssignment($assignment);
+			$day = $this->rosteredDays->read(assignment: $assignment);
 			if ($day === null) {
 				continue;
 			}
