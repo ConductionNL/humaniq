@@ -30,8 +30,6 @@ namespace OCA\Humaniq\Standards;
 /**
  * Reads and normalises CAO components.
  *
- * @SuppressWarnings(PHPMD.StaticAccess) CaoRegistry is the corpus's static accessor; every reader of the corpus calls it statically.
- *
  * @spec openspec/specs/payroll-cao-components/spec.md#REQ-CCP-001
  */
 final class CaoComponents {
@@ -53,9 +51,12 @@ final class CaoComponents {
 	 * @return array<string, array<string, mixed>>|null
 	 *
 	 * @spec openspec/specs/payroll-cao-components/spec.md#REQ-CCP-001
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) CaoRegistry is the static accessor of the CAO corpus, loaded once per process; every reader of the corpus calls it statically.
 	 */
 	public static function confirmed(string $caoId): ?array {
-		$leaf = (CaoRegistry::get($caoId)['allowances'] ?? null);
+		$cao = CaoRegistry::get($caoId);
+		$leaf = ($cao['allowances'] ?? null);
 		if (CaoRegistry::isUsableLeaf($leaf) === false) {
 			return null;
 		}
@@ -73,9 +74,12 @@ final class CaoComponents {
 	 * @return array<string, array<string, mixed>>
 	 *
 	 * @spec openspec/specs/payroll-cao-components/spec.md#REQ-CCP-001
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) CaoRegistry is the static accessor of the CAO corpus, loaded once per process; every reader of the corpus calls it statically.
 	 */
 	public static function declared(string $caoId): array {
-		$value = ((CaoRegistry::get($caoId)['allowances'] ?? [])['value'] ?? []);
+		$cao = CaoRegistry::get($caoId);
+		$value = (($cao['allowances'] ?? [])['value'] ?? []);
 		$components = [];
 		foreach ((array)$value as $key => $raw) {
 			$component = self::normalise(raw: $raw);

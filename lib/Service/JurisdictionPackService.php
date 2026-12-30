@@ -274,6 +274,8 @@ class JurisdictionPackService implements PackSourceInterface {
 	 * @return TaxTables
 	 *
 	 * @throws DslException When the uploaded tables fail or are not the pack's, or the declared corpus does not exist.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) TaxTables is a pure value-object factory with static load/fromDocument/isBundled, the precedent PayrollRunService and NlPayrollChecks already use.
 	 */
 	private function tablesFor(JurisdictionPack $pack, ?array $tablesDocument): TaxTables {
 		if ($tablesDocument !== null) {

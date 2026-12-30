@@ -261,6 +261,37 @@ cannot be built (OpenRegister missing or broken), the page SHALL carry nothing a
 - **WHEN** they open a humaniq page
 - **THEN** the page renders and carries no `setup_status`
 
+### Requirement: humaniq SHALL serve and carry the reader's stored preferences (REQ-FTS-013)
+
+humaniq SHALL serve `GET` and `PUT /api/preferences/{key}` for the signed-in user, answering
+`{value: string|null}`, through OpenRegister's preferences controller under humaniq's app id, so a
+column layout, the saved-view menu or a dashboard layout is stored and read as JSON rather than
+answered with the app page. The app page SHALL carry every preference the reader stored as initial
+state `user_preferences`, shaped `{values: {<key>: <value>}}` with `values` always a JSON object
+and a key never set absent, so the shell reads them without a request before it loads the page's
+data (hydra ADR-124 page budget). When two stored keys reduce to one lookup key, when the values
+together exceed 32 KB, or when they cannot be read, the page SHALL carry nothing and still render;
+the shell then asks the endpoint.
+
+#### Scenario: A preference is stored and read as JSON
+@e2e exclude route and controller wiring; covered by tests/Unit/AppInfo/PreferencesControllerFactoryTest.php and OpenRegister's GenericPreferencesControllerTest
+- **GIVEN** a signed-in user
+- **WHEN** nextcloud-vue reads `GET /api/preferences/columns.Employees`
+- **THEN** humaniq answers `{value: null}` as JSON, not the app page
+
+#### Scenario: Stored preferences travel with the page
+@e2e exclude initial state of the page render; covered by tests/Unit/Support/CarriedUserPreferencesTest.php and tests/Unit/Controller/PageControllerTest.php
+- **GIVEN** a signed-in user with a stored saved-view menu and list columns
+- **WHEN** a humaniq page renders
+- **THEN** `user_preferences.values` holds both under their keys
+- **AND** nextcloud-vue answers those reads without `GET /api/preferences/{key}`
+
+#### Scenario: Preferences that cannot all be carried are not carried
+@e2e exclude covered by tests/Unit/Support/CarriedUserPreferencesTest.php
+- **GIVEN** a signed-in user whose stored preferences exceed 32 KB together
+- **WHEN** a humaniq page renders
+- **THEN** the page carries no `user_preferences` and the shell asks the endpoint for each one
+
 ### Requirement: The Administraties step SHALL create the administrations humaniq starts with (REQ-FTS-008)
 
 The `administrations` step SHALL let the administrator enter one or more administrations, each

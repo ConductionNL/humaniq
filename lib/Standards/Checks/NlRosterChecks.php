@@ -66,17 +66,19 @@ final class NlRosterChecks implements CheckProvider {
 	 * {@inheritDoc}
 	 *
 	 * @return array<string, array<string, callable>>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) WorkingTimeRules holds the working-time arithmetic as pure functions, shared with NlAttendanceChecks, whose breakTiers() reads the memoised rule corpus; check providers are static by contract.
 	 */
 	#[Override]
 	public static function checks(): array {
 		return [
 			'RosterAssignment' => [
 				// ATW art. 5:3 lid 2 — >= 11h unbroken rest between consecutive planned working days.
-				'nl-atw-dagelijkse-rust' => static fn (array $object, array $context): bool => WorkingTimeRules::dailyRestSatisfied(self::plannedClock($object), ($context['rostering']['plannedClockByEmployeeDate'] ?? null)),
+				'nl-atw-dagelijkse-rust' => static fn (array $object, array $context): bool => (new WorkingTimeRules())->dailyRestSatisfied(self::plannedClock($object), ($context['rostering']['plannedClockByEmployeeDate'] ?? null)),
 				// ATW art. 5:7 lid 1 — <= 12h per dienst, from the projected planned-clock fields.
-				'nl-atw-max-werkdag' => static fn (array $object, array $context): bool => WorkingTimeRules::maxShiftSatisfied(self::plannedClock($object)),
+				'nl-atw-max-werkdag' => static fn (array $object, array $context): bool => (new WorkingTimeRules())->maxShiftSatisfied(self::plannedClock($object)),
 				// ATW art. 5:4 lid 1 — statutory break tiers, read from rule parameters.
-				'nl-atw-pauze' => static fn (array $object, array $context): bool => WorkingTimeRules::pauzeSatisfied(self::plannedClock($object), NlAttendanceChecks::breakTiers()),
+				'nl-atw-pauze' => static fn (array $object, array $context): bool => (new WorkingTimeRules())->pauzeSatisfied(self::plannedClock($object), NlAttendanceChecks::breakTiers()),
 			],
 		];
 
