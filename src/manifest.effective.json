@@ -9057,7 +9057,7 @@
 						"id": "mutations",
 						"label": "Mutation report",
 						"method": "POST",
-						"onSuccessRoute": "PayrollMutationReportDetail",
+						"openResponse": true,
 						"params": {
 							"toRunId": "@objectId"
 						},

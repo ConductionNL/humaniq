@@ -47,7 +47,7 @@ final class WorkingTimeRules {
 	 *
 	 * @return bool
 	 */
-	public static function dailyRestSatisfied(array $clock, mixed $index): bool {
+	public function dailyRestSatisfied(array $clock, mixed $index): bool {
 		$sibling = (is_array($index) === true) ? self::previousDayClock(clock: $clock, index: $index) : null;
 		// No sibling on the immediately preceding calendar day — rest is
 		// implied to be >= 24h (or a free day sits in between); a sibling day
@@ -89,7 +89,7 @@ final class WorkingTimeRules {
 	 *
 	 * @return bool
 	 */
-	public static function maxShiftSatisfied(array $clock): bool {
+	public function maxShiftSatisfied(array $clock): bool {
 		$elapsedHours = self::elapsedHours($clock);
 		if ($elapsedHours === null) {
 			return true;
@@ -109,7 +109,7 @@ final class WorkingTimeRules {
 	 *
 	 * @return bool
 	 */
-	public static function pauzeSatisfied(array $clock, ?array $tiers): bool {
+	public function pauzeSatisfied(array $clock, ?array $tiers): bool {
 		$elapsedHours = self::elapsedHours($clock);
 		if ($elapsedHours === null || $tiers === null) {
 			return true;

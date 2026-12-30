@@ -75,12 +75,12 @@ class WorkingTimeRulesGoldenTest extends TestCase {
 		$got = [];
 		foreach ($cases as $name => $case) {
 			$got[$name] = [
-				'rest' => WorkingTimeRules::dailyRestSatisfied($case, $index),
-				'restNoIndex' => WorkingTimeRules::dailyRestSatisfied($case, 'none'),
-				'shift' => WorkingTimeRules::maxShiftSatisfied($case),
-				'pauze' => WorkingTimeRules::pauzeSatisfied($case, $tiers),
-				'pauzeNoTiers' => WorkingTimeRules::pauzeSatisfied($case, null),
-				'pauzeEmptyTiers' => WorkingTimeRules::pauzeSatisfied($case, []),
+				'rest' => (new WorkingTimeRules())->dailyRestSatisfied($case, $index),
+				'restNoIndex' => (new WorkingTimeRules())->dailyRestSatisfied($case, 'none'),
+				'shift' => (new WorkingTimeRules())->maxShiftSatisfied($case),
+				'pauze' => (new WorkingTimeRules())->pauzeSatisfied($case, $tiers),
+				'pauzeNoTiers' => (new WorkingTimeRules())->pauzeSatisfied($case, null),
+				'pauzeEmptyTiers' => (new WorkingTimeRules())->pauzeSatisfied($case, []),
 			];
 		}
 

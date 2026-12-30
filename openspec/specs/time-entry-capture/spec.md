@@ -62,6 +62,7 @@ migration, and both shapes answer "which day?" identically for the timesheet gra
 cost-centre lookup.
 
 #### Scenario: A worker logs and submits hours for approval
+@e2e exclude covered by tests/Unit/Listener/TimeEntryStampListenerTest.php::testSelfServiceCreateStampsEverything (09:00 to 17:30 with a 30 minute break stamps 8.00 hours, the day and a draft timesheet) (phpunit): a server-side rule asserted on the listener or guard, no browser needed
 
 - **GIVEN** an employee with a linked Nextcloud account
 - **WHEN** they book a TimeEntry with `startedAt` 2026-05-04T09:00Z, `endedAt` 2026-05-04T17:30Z
@@ -70,6 +71,7 @@ cost-centre lookup.
   2026-05-04
 
 #### Scenario: A manager may not approve their own hours
+@e2e exclude covered by tests/Unit/Lifecycle/NoSelfApprovalGuardTest.php::testDeniesWhenTheClaimantsAccountIsTheActingUser and tests/Unit/Settings/TimesheetApprovalDeclarationTest.php::testApproveAndRejectRequireTheNoSelfApprovalGuard (phpunit): a server-side rule asserted on the listener or guard, no browser needed
 
 - **GIVEN** a submitted Timesheet whose `employeeId` resolves to the acting user
 - **WHEN** the acting user attempts the `approve` transition
@@ -77,6 +79,7 @@ cost-centre lookup.
   contract)
 
 #### Scenario: An impossible time span is refused
+@e2e exclude covered by tests/Unit/Listener/TimeEntryStampListenerTest.php::testImpossibleSpansAreRefused (an end before the start and a break longer than the span are both stopped) (phpunit): a server-side rule asserted on the listener or guard, no browser needed
 
 - **WHEN** a TimeEntry is written whose `endedAt` is not after its `startedAt`
 - **THEN** the write is refused with a structured 422 and no object is persisted
@@ -197,6 +200,7 @@ over unchanged entries is a no-op. The aggregates SHALL never be client-writable
 to them is inert and overwritten by the recompute.
 
 #### Scenario: Booking updates the running total before submission
+@e2e exclude covered by tests/Unit/Service/TimesheetAggregationServiceTest.php::testComputesHomogeneousAggregates (8 and 4.25 hours give 12.25 hours and 2 entries) and tests/Unit/Listener/TimesheetAggregateListenerTest.php::testCreateRecomputesTheParentValues (phpunit): a server-side rule asserted on the listener or guard, no browser needed
 
 - **GIVEN** a draft Timesheet with one 8-hour entry
 - **WHEN** the employee books a second 4-hour entry in the same period
@@ -204,6 +208,7 @@ to them is inert and overwritten by the recompute.
   happened
 
 #### Scenario: An empty timesheet cannot be submitted
+@e2e exclude covered by tests/Unit/Lifecycle/TimesheetNotEmptyGuardTest.php::testDeniesEmptyTimesheet and tests/Unit/Settings/TimesheetApprovalDeclarationTest.php::testADraftSubmitsBehindTheNotEmptyGuard (phpunit): a server-side rule asserted on the listener or guard, no browser needed
 
 - **GIVEN** a draft Timesheet whose entries have all been deleted (`entryCount` 0)
 - **WHEN** the employee attempts the `submit` transition
@@ -220,6 +225,7 @@ humaniq's own migration and aggregation writes are exempt via an internal-writer
 request-scoped, never global.
 
 #### Scenario: A booking cannot be edited after submission
+@e2e exclude covered by tests/Unit/Listener/TimeEntryStampListenerTest.php::testASubmittedBookingIsLockedUntilTheTimesheetIsReopened (phpunit): a server-side rule asserted on the listener or guard, no browser needed
 
 - **GIVEN** a Timesheet in state `submitted` with an attached entry
 - **WHEN** the employee attempts to edit that entry's hours

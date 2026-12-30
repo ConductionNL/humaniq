@@ -169,6 +169,8 @@ test.describe('Mijn HR on a phone', () => {
 		await page.getByRole('button', { name: /Add Expense|Declaratie toevoegen|Nieuwe declaratie/i }).first().click()
 		const dialog = page.getByRole('dialog').last()
 		await dialog.getByLabel(/^(Title|Titel)/i).first().fill(`Parkeren ${RUN_ID}`)
+		// A claim without an amount or a distance is refused (REQ-TRV-001).
+		await dialog.getByRole('spinbutton', { name: /^(Amount|Bedrag)$/i }).fill('7.50')
 		// The claimant is a required relation; the employee's own record is the only one they may read.
 		const claimant = dialog.locator('#cn-form-employeeId')
 		await claimant.click()
