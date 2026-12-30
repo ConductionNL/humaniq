@@ -229,7 +229,7 @@ class RetroDeltaCalculator {
 			'deltaEuros' => $this->deltaEuros(payslip: $context['payslip'], result: $result),
 			'engineVersion' => $context['tables']->documentId(),
 			'originalPayrollRunId' => $context['runId'],
-			'originalPayslipId' => RegisterRows::idOf($context['payslip']),
+			'originalPayslipId' => $this->idOf($context['payslip']),
 			'administrationId' => (string)($context['run']['administrationId'] ?? ''),
 		];
 	}//end deltaOutcome()
@@ -313,7 +313,7 @@ class RetroDeltaCalculator {
 	 */
 	private function findRunById(string $runId): ?array {
 		foreach ($this->loadAll('PayrollRun') as $run) {
-			if (RegisterRows::idOf($run) === $runId) {
+			if ($this->idOf($run) === $runId) {
 				return $run;
 			}
 		}
@@ -330,7 +330,7 @@ class RetroDeltaCalculator {
 	 */
 	private function findEmployeeById(string $employeeId): ?array {
 		foreach ($this->loadAll('Employee') as $employee) {
-			if (RegisterRows::idOf($employee) === $employeeId) {
+			if ($this->idOf($employee) === $employeeId) {
 				return $employee;
 			}
 		}
@@ -413,5 +413,16 @@ class RetroDeltaCalculator {
 	private function euros(int $cents): float {
 		return round(($cents / 100), 2);
 	}//end euros()
+
+	/**
+	 * The id of a stored row; ReadsEmployeeKeys reads it through this method.
+	 *
+	 * @param array<string, mixed> $row The stored row.
+	 *
+	 * @return string
+	 */
+	private function idOf(array $row): string {
+		return RegisterRows::idOf($row);
+	}//end idOf()
 
 }//end class
