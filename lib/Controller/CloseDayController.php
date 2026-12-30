@@ -27,18 +27,16 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Controller;
 
 use OCA\Humaniq\AppInfo\Application;
+use OCA\Humaniq\Service\DayTimeline\CallerDay;
 use OCA\Humaniq\Service\DayTimeline\CloseDayBooking;
 use OCA\Humaniq\Service\DayTimeline\CloseDayService;
-use OCA\Humaniq\Service\DayTimeline\DayParameter;
 use OCA\Humaniq\Service\DayTimeline\DayTimelineOffException;
 use OCA\Humaniq\Service\DayTimeline\UserDay;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
-use OCP\IDateTimeZone;
 use OCP\IRequest;
-use OCP\IUserSession;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -54,15 +52,13 @@ class CloseDayController extends Controller {
 	 *
 	 * @param IRequest        $request  The request.
 	 * @param CloseDayService $closeDay The caller's rows, discards and bookings.
-	 * @param IUserSession    $session  The signed-in caller.
-	 * @param IDateTimeZone   $timeZone The caller's time zone, for today.
+	 * @param CallerDay       $caller   The signed-in caller and the day asked for.
 	 * @param LoggerInterface $logger   Logs a failed read or booking.
 	 */
 	public function __construct(
 		IRequest $request,
 		private readonly CloseDayService $closeDay,
-		private readonly IUserSession $session,
-		private readonly IDateTimeZone $timeZone,
+		private readonly CallerDay $caller,
 		private readonly LoggerInterface $logger,
 	) {
 		parent::__construct(appName: Application::APP_ID, request: $request);
@@ -192,17 +188,16 @@ class CloseDayController extends Controller {
 	 * @return UserDay|JSONResponse
 	 */
 	private function userDay(string $date): UserDay|JSONResponse {
-		$uid = (string)$this->session->getUser()?->getUID();
-		if ($uid === '') {
+		if ($this->caller->uid() === '') {
 			return new JSONResponse(['error' => 'Sign in to close your day.'], Http::STATUS_UNAUTHORIZED);
 		}
 
-		$at = DayParameter::parse(date: $date, zone: $this->timeZone->getTimeZone());
-		if ($at === null) {
+		$day = $this->caller->dayOf(date: $date);
+		if ($day === null) {
 			return new JSONResponse(['error' => 'Give the date as YYYY-MM-DD.'], Http::STATUS_BAD_REQUEST);
 		}
 
-		return new UserDay(uid: $uid, at: $at);
+		return $day;
 	}//end userDay()
 
 	/**

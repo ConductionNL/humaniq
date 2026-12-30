@@ -44,7 +44,7 @@ final class DayParameter {
 	 *
 	 * @spec openspec/changes/day-timeline/specs/day-timeline/spec.md#requirement-the-timeline-shall-be-built-from-what-the-caller-touched-req-dtl-002
 	 */
-	public static function parse(string $date, DateTimeZone $zone): ?DateTimeImmutable {
+	public function parse(string $date, DateTimeZone $zone): ?DateTimeImmutable {
 		$date = trim($date);
 		if ($date === '') {
 			return new DateTimeImmutable('now', $zone);

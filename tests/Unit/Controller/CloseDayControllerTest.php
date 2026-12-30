@@ -25,6 +25,7 @@ namespace OCA\Humaniq\Tests\Unit\Controller;
 use DateTimeZone;
 use OCA\Humaniq\Controller\CloseDayController;
 use OCA\Humaniq\Listener\HoursWriteRefusedException;
+use OCA\Humaniq\Service\DayTimeline\CallerDay;
 use OCA\Humaniq\Service\DayTimeline\CloseDayDiscards;
 use OCA\Humaniq\Service\DayTimeline\CloseDayProposal;
 use OCA\Humaniq\Service\DayTimeline\CloseDayService;
@@ -56,6 +57,7 @@ use RuntimeException;
 #[CoversClass(CloseDayController::class)]
 #[CoversClass(CloseDayService::class)]
 #[CoversClass(CloseDayDiscards::class)]
+#[CoversClass(CallerDay::class)]
 #[CoversClass(\OCA\Humaniq\Service\DayTimeline\UserDay::class)]
 #[CoversClass(\OCA\Humaniq\Service\DayTimeline\CloseDayBooking::class)]
 #[CoversClass(\OCA\Humaniq\Service\DayTimeline\DayParameter::class)]
@@ -186,8 +188,7 @@ final class CloseDayControllerTest extends TestCase {
 		return new CloseDayController(
 			request: $request,
 			closeDay: new CloseDayService(timelines: $timelines, proposal: new CloseDayProposal(), discards: new CloseDayDiscards(config: $config), gateway: $gateway),
-			session: $session,
-			timeZone: $zone,
+			caller: new CallerDay(session: $session, timeZone: $zone),
 			logger: $this->createStub(LoggerInterface::class),
 		);
 	}//end controller()

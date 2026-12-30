@@ -101,6 +101,6 @@ class DayTimelineController extends Controller {
 	 * @return DateTimeImmutable|null
 	 */
 	private function day(string $date): ?DateTimeImmutable {
-		return DayParameter::parse(date: $date, zone: $this->timeZone->getTimeZone());
+		return (new DayParameter())->parse(date: $date, zone: $this->timeZone->getTimeZone());
 	}//end day()
 }//end class
