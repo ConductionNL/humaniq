@@ -125,6 +125,17 @@ class CloseDayService {
 			return 'Only '.$left.' minutes of this row are left to book.';
 		}
 
+		return $this->save(booking: $booking);
+	}//end bookRow()
+
+	/**
+	 * Save the booking as a TimeEntry, hiding a hostless row first and showing it again on failure.
+	 *
+	 * @param CloseDayBooking $booking The row, the minutes and the activity.
+	 *
+	 * @return string|null Null when booked; the hours leaf's reason when it refused.
+	 */
+	private function save(CloseDayBooking $booking): ?string {
 		$hide = $this->hideIfHostless(booking: $booking);
 
 		try {
@@ -138,7 +149,7 @@ class CloseDayService {
 		}
 
 		return null;
-	}//end bookRow()
+	}//end save()
 
 	/**
 	 * The minutes still proposed for a register row, read again just before it is booked.
@@ -147,7 +158,7 @@ class CloseDayService {
 	 *
 	 * @param CloseDayBooking $booking The booking about to be saved.
 	 *
-	 * @return int|null Null when the row has no host or the timeline is off, so nothing is checked.
+	 * @return int|null Null when the row has no host, no lock is held or the timeline is off, so nothing is checked.
 	 */
 	private function minutesLeft(CloseDayBooking $booking): ?int {
 		if ($this->lock === null || $booking->host() === null) {
@@ -160,14 +171,26 @@ class CloseDayService {
 			return null;
 		}
 
+		return $this->proposedFor(rows: $rows, object: (string)$booking->row['object']);
+	}//end minutesLeft()
+
+	/**
+	 * The minutes proposed on the row of an object; none when the row is no longer proposed.
+	 *
+	 * @param list<array<string, mixed>> $rows   The close-day rows.
+	 * @param string                     $object The row's object key.
+	 *
+	 * @return int The proposed minutes.
+	 */
+	private function proposedFor(array $rows, string $object): int {
 		foreach ($rows as $row) {
-			if ($row['object'] === $booking->row['object']) {
+			if ($row['object'] === $object) {
 				return (int)$row['proposedMinutes'];
 			}
 		}
 
 		return 0;
-	}//end minutesLeft()
+	}//end proposedFor()
 
 	/**
 	 * Hide a row without a host object before it is booked, and say whether it was hidden.
