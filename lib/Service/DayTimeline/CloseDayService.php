@@ -95,15 +95,21 @@ class CloseDayService {
 	 * @spec openspec/changes/close-day-page/specs/day-timeline/spec.md#requirement-only-a-confirmed-row-shall-be-booked-req-dtl-cd-003
 	 */
 	public function book(CloseDayBooking $booking): ?string {
+		// A row without a host object cannot be subtracted later, so booking it hides it for the day.
+		// Hide it first: a failing preference write then books nothing, and a retry cannot book twice.
+		$hide = ($booking->host() === null);
+		if ($hide === true) {
+			$this->discards->discard(day: $booking->day, object: (string)$booking->row['object']);
+		}
+
 		try {
 			$this->gateway->save($booking->payload(), 'TimeEntry');
 		} catch (HoursWriteRefusedException $refused) {
-			return $refused->getMessage();
-		}
+			if ($hide === true) {
+				$this->discards->restore(day: $booking->day, object: (string)$booking->row['object']);
+			}
 
-		// A row without a host object cannot be subtracted later, so booking it hides it for the day.
-		if ($booking->host() === null) {
-			$this->discards->discard(day: $booking->day, object: (string)$booking->row['object']);
+			return $refused->getMessage();
 		}
 
 		return null;

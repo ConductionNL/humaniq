@@ -46,6 +46,11 @@ class CloseDayDiscards {
 	public const DAYS_KEPT = 62;
 
 	/**
+	 * The longest object key that is stored; a longer one is not a row key and is ignored.
+	 */
+	public const MAX_OBJECT_LENGTH = 255;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IConfig $config Nextcloud's configuration, for the user preference.
@@ -80,6 +85,10 @@ class CloseDayDiscards {
 	public function discard(UserDay $day, string $object): array {
 		$all  = $this->all(userId: $day->uid);
 		$list = ($all[$day->date] ?? []);
+		if ($object === '' || strlen($object) > self::MAX_OBJECT_LENGTH) {
+			return array_values($list);
+		}
+
 		if (in_array($object, $list, true) === false) {
 			$list[] = $object;
 		}
@@ -91,6 +100,29 @@ class CloseDayDiscards {
 
 		return $all[$day->date];
 	}//end discard()
+
+	/**
+	 * Show one discarded object again on the day. Restoring one that is not discarded changes nothing.
+	 *
+	 * @param UserDay $day    The user and day.
+	 * @param string  $object The object's key.
+	 *
+	 * @return list<string> The objects discarded on the day afterwards.
+	 *
+	 * @spec openspec/changes/close-day-page/specs/day-timeline/spec.md#requirement-only-a-confirmed-row-shall-be-booked-req-dtl-cd-003
+	 */
+	public function restore(UserDay $day, string $object): array {
+		$all  = $this->all(userId: $day->uid);
+		$list = array_values(array_diff(($all[$day->date] ?? []), [$object]));
+		if (($all[$day->date] ?? []) === $list) {
+			return $list;
+		}
+
+		$all[$day->date] = $list;
+		$this->config->setUserValue($day->uid, Application::APP_ID, self::KEY, (string)json_encode($all));
+
+		return $list;
+	}//end restore()
 
 	/**
 	 * Every kept day of the user, with its discarded objects. A damaged value reads as none.
