@@ -108,6 +108,11 @@ class Application extends App implements IBootstrap {
 			'OCA\\Humaniq\\Controller\\SettingsController',
 			static fn (ContainerInterface $c): object => (new SettingsControllerFactory())->build(c: $c, appId: self::APP_ID)
 		);
+		// The preferences API nextcloud-vue reads and writes, served by OpenRegister for this app.
+		$context->registerService(
+			'OCA\\Humaniq\\Controller\\PreferencesController',
+			static fn (ContainerInterface $c): object => (new PreferencesControllerFactory())->build(c: $c, appId: self::APP_ID)
+		);
 		$context->registerServiceAlias(\OCA\Humaniq\Service\RecordStoreInterface::class, \OCA\Humaniq\Service\HoursRegisterGateway::class);
 		$context->registerServiceAlias(\OCA\Humaniq\Service\OrgLookupInterface::class, \OCA\Humaniq\Service\HoursRegisterGateway::class);
 
