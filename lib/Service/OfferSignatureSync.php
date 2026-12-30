@@ -186,7 +186,6 @@ class OfferSignatureSync {
 		return $this->outcome($appId, $application, 'not-found', 'Signing-request niet gevonden: ' . $requestId . '; status blijft ongewijzigd.');
 	}//end readFailed()
 
-
 	/**
 	 * Docudesk can sign and render letters.
 	 *
