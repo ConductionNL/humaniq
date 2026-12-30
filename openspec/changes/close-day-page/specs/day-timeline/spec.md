@@ -56,6 +56,13 @@ Confirming a row, as proposed or with changed minutes or activity, SHALL book on
 - WHEN the employee confirms it, as proposed or after changing the minutes or the activity
 - THEN one TimeEntry is booked on that object through Humaniq's hours leaf, and the row shows as booked after a reload
 
+#### Scenario: two quick answers on one row do not book it twice
+@e2e exclude covered by `tests/Unit/Service/DayTimeline/CloseDayConcurrentBookingTest.php` (testSecondBookingOfTheWholeRowIsRefused, testBookingThatFitsWhatIsLeftIsBooked, testRowHeldByAnotherBookingIsNotBooked)
+
+- GIVEN a register row of 60 proposed minutes and a first answer that books all of them
+- WHEN a second answer on the same row books 60 minutes
+- THEN nothing is saved and the answer says how many minutes of the row are left
+
 #### Scenario: nothing is booked without confirming
 @e2e exclude covered by `tests/Unit/Controller/CloseDayControllerTest.php` (testInvalidAnswersBookNothing, testDiscardAnswerHidesTheRow): reading the rows and every refused or discarded answer leave no save
 

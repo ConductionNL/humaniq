@@ -66,6 +66,8 @@ final class NlRosterChecks implements CheckProvider {
 	 * {@inheritDoc}
 	 *
 	 * @return array<string, array<string, callable>>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) WorkingTimeRules holds the working-time arithmetic as pure functions, shared with NlAttendanceChecks, whose breakTiers() reads the memoised rule corpus; check providers are static by contract.
 	 */
 	#[Override]
 	public static function checks(): array {
