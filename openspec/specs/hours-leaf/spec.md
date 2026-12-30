@@ -468,6 +468,8 @@ NOT query the `hrmq` register to read one.
 `CnHoursWidget` SHALL title its card with the `title` its host passes and SHALL fall back to "Hours booked" without one.
 
 #### Scenario: dossiq titles the card
+@e2e exclude covered by tests/js/hoursCardHostTitleAndCompactTimer.test.mjs ("the card reads the title its host passes" and "without a host title the card falls back to \"Hours booked\"", node:test): the caption is the title the host passes, so the Dutch wording is the host's own translation; the card sits on a consuming app's page that humaniq does not host
+
 - **GIVEN** dossiq places the leaf with the title "Record hours"
 - **THEN** the card reads "Uren registreren" in Dutch, not "Geboekte uren"
 
@@ -550,6 +552,8 @@ menu only. The timer SHALL stay reachable as an Actions menu item and as a
 "Stop the timer" button.
 
 #### Scenario: starting a timer from under the form
+@e2e exclude covered by tests/js/hoursCardHostTitleAndCompactTimer.test.mjs ("with a compact header the timer is a button under the form that starts the timer", node:test): the button is the compact header's own control and calls the same toggleTimer as the header stopwatch; the card sits on a consuming app's page that humaniq does not host
+
 - GIVEN the hours card with `compactHeader` and no timer running
 - WHEN the reader presses "Timer starten" under the form
 - THEN a timer starts on this object, as the header stopwatch did
