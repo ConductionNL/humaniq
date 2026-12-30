@@ -59,6 +59,16 @@ class IptoExportService {
 	public const CONFIRMED_STATUS = 'vastgesteld';
 
 	/**
+	 * Constructor.
+	 *
+	 * @param SchoolYears $schoolYears Names the school year the reference week falls in.
+	 */
+	public function __construct(
+		private readonly SchoolYears $schoolYears = new SchoolYears(),
+	) {
+	}//end __construct()
+
+	/**
 	 * The Monday of an ISO week (`YYYY-Www`), or null for a malformed one.
 	 *
 	 * @param string $referenceWeek The week, for example `2026-W46`.
@@ -100,7 +110,7 @@ class IptoExportService {
 			return null;
 		}
 
-		$schoolYear = DeploymentPlanService::schoolYearOf(day: $monday);
+		$schoolYear = $this->schoolYears->yearOf(day: $monday);
 		$ofYear = array_filter($plans, static fn (array $plan): bool => (string)($plan['schoolYear'] ?? '') === $schoolYear);
 		$confirmed = array_filter($ofYear, static fn (array $plan): bool => ($plan['status'] ?? null) === self::CONFIRMED_STATUS);
 		$notConfirmed = array_map(
