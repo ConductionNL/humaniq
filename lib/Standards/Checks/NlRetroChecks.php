@@ -133,12 +133,26 @@ final class NlRetroChecks implements CheckProvider {
 			return true;
 		}
 
-		// Null when the recorded engineVersion no longer resolves to a real
-		// table file -- stale/tampered, not vacuous.
-		$expectedCents = $recompute->expectedDeltaCents($engineVersion);
+		return self::matchesRecompute($object, $recompute);
+	}//end isDeltaConsistent()
+
+	/**
+	 * Whether the stored delta fields equal the recompute against the object's `engineVersion`.
+	 * False when the engineVersion no longer resolves to a real table file
+	 * (stale or tampered, not vacuous) or when a stored delta is missing.
+	 *
+	 * @param array<string, mixed> $object    The PayrollAdjustment object, with a non-empty `engineVersion`.
+	 * @param RetroRecompute       $recompute The verifiable recompute.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/retro-adjustments/spec.md#REQ-RETRO-001
+	 */
+	private static function matchesRecompute(array $object, RetroRecompute $recompute): bool {
+		$expectedCents = $recompute->expectedDeltaCents(trim((string)$object['engineVersion']));
 		$storedCents = self::storedDeltaCents($object, $recompute);
 		return $expectedCents !== null && $storedCents !== null && self::deltasMatch($storedCents, $expectedCents);
-	}//end isDeltaConsistent()
+	}//end matchesRecompute()
 
 	/**
 	 * The stored delta fields in cents per component, or null when one is missing or not numeric.
