@@ -1,0 +1,81 @@
+<?php
+
+/**
+ * Humaniq CloseDayProposal
+ *
+ * The rows of the close-day page: the day timeline's proposal per object, less
+ * what the caller already booked on that object that day, without the rows the
+ * caller discarded.
+ *
+ * @category Service
+ * @package  OCA\Humaniq\Service\DayTimeline
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * @link https://conduction.nl
+ *
+ * @spec openspec/changes/close-day-page/specs/day-timeline/spec.md#requirement-the-close-day-page-shall-show-the-days-proposal-per-object-req-dtl-cd-001
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Humaniq\Service\DayTimeline;
+
+/**
+ * Turns a day timeline into the rows the caller confirms or discards.
+ *
+ * @spec openspec/changes/close-day-page/specs/day-timeline/spec.md#requirement-hours-already-booked-shall-not-be-proposed-twice-req-dtl-cd-002
+ */
+final class CloseDayProposal {
+
+	/**
+	 * The close-day rows and the day's totals.
+	 *
+	 * @param DayTimeline $timeline The caller's timeline of the day.
+	 * @param DayLedger   $ledger   What the caller booked and discarded that day.
+	 *
+	 * @return array{date: string, rows: list<array<string, mixed>>, proposedMinutes: int, bookedMinutes: int}
+	 *
+	 * @spec openspec/changes/close-day-page/specs/day-timeline/spec.md#requirement-hours-already-booked-shall-not-be-proposed-twice-req-dtl-cd-002
+	 */
+	public function rows(DayTimeline $timeline, DayLedger $ledger): array {
+		$rows = $this->rowsOf(timeline: $timeline, ledger: $ledger);
+
+		return [
+			'date'            => $timeline->date,
+			'rows'            => $rows,
+			'proposedMinutes' => array_sum(array_column($rows, 'proposedMinutes')),
+			'bookedMinutes'   => array_sum(array_column($rows, 'bookedMinutes')),
+		];
+	}//end rows()
+
+	/**
+	 * One row per proposed object the caller did not discard.
+	 *
+	 * @param DayTimeline $timeline The caller's timeline of the day.
+	 * @param DayLedger   $ledger   What the caller booked and discarded that day.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private function rowsOf(DayTimeline $timeline, DayLedger $ledger): array {
+		$booked = $ledger->bookedMinutes();
+		$rows   = [];
+		foreach ($timeline->minutes as $object => $minutes) {
+			$object = (string)$object;
+			if ($ledger->isDiscarded(object: $object) === true) {
+				continue;
+			}
+
+			$own    = array_values(array_filter($timeline->blocks, static fn (TimelineBlock $block): bool => $block->object === $object));
+			$row    = new CloseDayRow(object: $object, minutes: (int)round((float)$minutes), booked: ($booked[$object] ?? 0), blocks: $own);
+			$rows[] = $row->toArray(date: $timeline->date);
+		}
+
+		return $rows;
+	}//end rowsOf()
+}//end class
