@@ -86,38 +86,54 @@ class DepartmentLeaveScheduleService implements DepartmentLeaveScheduleServiceIn
 		DateTimeImmutable $to,
 		?array $visibleRequestIds = null,
 	): array {
-		$entries = $this->scheduledEntries(
-			requests: $requests,
-			members: array_flip(array_values($memberEmployeeIds)),
-			window: [$from->format('Y-m-d'), $to->format('Y-m-d')],
-			visibleRequestIds: $visibleRequestIds
-		);
+		$scope     = [
+			'members' => array_flip(array_values($memberEmployeeIds)),
+			'window'  => [$from->format('Y-m-d'), $to->format('Y-m-d')],
+		];
+		$scheduled = self::scheduledRequests(requests: $requests, scope: $scope);
 
-		return self::inStartOrder(entries: $entries);
+		return self::inStartOrder(entries: $this->entries(requests: $scheduled, visibleRequestIds: $visibleRequestIds));
 	}//end compose()
 
 	/**
-	 * The entries of the unit's members' requests that stand in the window.
+	 * The schedule entries of the given requests, in request order.
 	 *
-	 * @param array<array<string, mixed>> $requests          LeaveRequest objects.
-	 * @param array<string, int>          $members           The members' employee ids, as keys.
-	 * @param array{0: string, 1: string} $window            The first and last day, Y-m-d.
-	 * @param array<int, string>|null     $visibleRequestIds Ids the reader may see in full, or null for all.
+	 * @param array<int, array<string, mixed>> $requests          The scheduled LeaveRequest objects.
+	 * @param array<int, string>|null          $visibleRequestIds Ids the reader may see in full, or null for all.
 	 *
-	 * @return array<int, array<string, mixed>> The entries, in request order.
+	 * @return array<int, array<string, mixed>> The entries.
 	 *
 	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S01
 	 */
-	private function scheduledEntries(array $requests, array $members, array $window, ?array $visibleRequestIds): array {
+	private function entries(array $requests, ?array $visibleRequestIds): array {
 		$entries = [];
 		foreach ($requests as $request) {
-			if (self::isMemberRequest(request: $request, members: $members) === true && self::isScheduledIn(request: $request, window: $window) === true) {
-				$entries[] = $this->entry(request: $request, visibleRequestIds: $visibleRequestIds);
-			}
+			$entries[] = $this->entry(request: $request, visibleRequestIds: $visibleRequestIds);
 		}
 
 		return $entries;
-	}//end scheduledEntries()
+	}//end entries()
+
+	/**
+	 * The unit's members' requests that stand on a schedule in the window, in request order.
+	 *
+	 * @param array<array<string, mixed>>                                               $requests LeaveRequest objects.
+	 * @param array{members: array<string, int>, window: array{0: string, 1: string}} $scope    The members' employee ids as keys, and the first and last day, Y-m-d.
+	 *
+	 * @return array<int, array<string, mixed>> The requests.
+	 *
+	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S01
+	 */
+	private static function scheduledRequests(array $requests, array $scope): array {
+		$scheduled = [];
+		foreach ($requests as $request) {
+			if (self::isMemberRequest(request: $request, members: $scope['members']) === true && self::isScheduledIn(request: $request, window: $scope['window']) === true) {
+				$scheduled[] = $request;
+			}
+		}
+
+		return $scheduled;
+	}//end scheduledRequests()
 
 	/**
 	 * The entries sorted by start date, then employee.
