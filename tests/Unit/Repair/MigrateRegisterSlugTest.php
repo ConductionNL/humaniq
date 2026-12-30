@@ -25,6 +25,7 @@ use OCP\IAppConfig;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionClass;
@@ -37,13 +38,13 @@ use ReflectionClass;
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
  *
- * @covers \OCA\Humaniq\Repair\MigrateRegisterSlug
- * @covers \OCA\Humaniq\Repair\MigrateRegisterSlugDecisions
  *
  * @spec exclude No canonical spec covers the `hrmq` -> `humaniq` register-slug
  *  migration. Pointing this at an existing spec would report conformance to a
  *  requirement that says nothing about it.
  */
+#[CoversClass(\OCA\Humaniq\Repair\MigrateRegisterSlug::class)]
+#[CoversClass(\OCA\Humaniq\Repair\MigrateRegisterSlugDecisions::class)]
 final class MigrateRegisterSlugTest extends TestCase {
 
 	/**

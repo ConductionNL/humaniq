@@ -30,15 +30,15 @@ namespace OCA\Humaniq\Tests\Unit\BackgroundJob;
 use OCA\Humaniq\BackgroundJob\PollCalendarSubscriptionsJob;
 use OCA\Humaniq\Service\CalendarSubscriptionPoller;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * The quarter-hourly busy-time refresh.
- *
- * @covers \OCA\Humaniq\BackgroundJob\PollCalendarSubscriptionsJob
  */
+#[CoversClass(\OCA\Humaniq\BackgroundJob\PollCalendarSubscriptionsJob::class)]
 class PollCalendarSubscriptionsJobTest extends TestCase {
 
 	/**

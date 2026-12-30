@@ -18,6 +18,7 @@ Rows: `pay-run-check` (humaniq matrix).
 - **GIVEN** a draft run for 2026-05
 - **WHEN** a payroll officer chooses "(Re)calculate" on `PayrollRunDetail`
 - **THEN** the page lists the run's findings with a count of blocking and warning findings
+- @e2e exclude covered in part by `tests/Unit/Service/PayrollRunCheckServiceTest.php::testTheFourSourcesBecomeFindingsAndCounts` (phpunit); the findings and the blocking and warning counts on the run are asserted; the (Re)calculate action and the listing on `PayrollRunDetail` are not
 
 
 #### Scenario: An acknowledged finding stays acknowledged

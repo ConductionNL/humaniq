@@ -23,14 +23,14 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Payroll;
 
 use OCA\Humaniq\Payroll\PayrollDate;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The Y-m-d reading of payroll dates.
- *
- * @covers \OCA\Humaniq\Payroll\PayrollDate
  */
+#[CoversClass(\OCA\Humaniq\Payroll\PayrollDate::class)]
 class PayrollDateTest extends TestCase {
 
 	/**

@@ -104,7 +104,7 @@ class OffboardingControllerTest extends TestCase {
 	public function testHrRevokesAsThemselves(): void {
 		$controller = $this->controller(readable: true, hr: true);
 		$this->revocation->expects(self::once())->method('revoke')
-			->with('case-1', 'hr-demo', self::isType('string'))
+			->with('case-1', 'hr-demo', self::callback(callback: 'is_string'))
 			->willReturn(['status' => 409, 'message' => 'You cannot disable your own account.', 'offboarding' => null]);
 
 		$response = $controller->revokeAccess('case-1');

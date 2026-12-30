@@ -15,15 +15,15 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\TimeEstimateService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../../fixtures/golden/time-estimate-summary.input.php';
 
 /**
  * Golden test for {@see TimeEstimateService::summary()}.
- *
- * @covers \OCA\Humaniq\Service\TimeEstimateService
  */
+#[CoversClass(\OCA\Humaniq\Service\TimeEstimateService::class)]
 class TimeEstimateSummaryGoldenTest extends TestCase {
 
 	/**

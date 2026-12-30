@@ -26,15 +26,15 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use OCA\Humaniq\Service\SettingsService;
 use OCA\Humaniq\Service\ShillinqPayables;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Probe, failing reads and row shapes.
- *
- * @covers \OCA\Humaniq\Service\ShillinqPayables
  */
+#[CoversClass(\OCA\Humaniq\Service\ShillinqPayables::class)]
 class ShillinqPayablesTest extends TestCase {
 
 	/**

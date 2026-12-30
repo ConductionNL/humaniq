@@ -22,16 +22,17 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\LeaveAllocationCalculator;
 use OCA\Humaniq\Service\LeaveBalanceScope;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Leave draws from the hours that lapse first, carries over by the leave
  * type's rule, and lapses on the date.
- *
- * @covers \OCA\Humaniq\Service\LeaveAllocationCalculator
- * @uses   \OCA\Humaniq\Service\LeaveHoursCalculator
- * @uses   \OCA\Humaniq\Service\LeaveBalanceScope
  */
+#[CoversClass(\OCA\Humaniq\Service\LeaveAllocationCalculator::class)]
+#[UsesClass(\OCA\Humaniq\Service\LeaveHoursCalculator::class)]
+#[UsesClass(\OCA\Humaniq\Service\LeaveBalanceScope::class)]
 class LeaveAllocationCalculatorTest extends TestCase {
 
 	/**

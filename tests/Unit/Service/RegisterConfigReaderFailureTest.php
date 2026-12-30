@@ -28,15 +28,15 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\RegisterConfigReader;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 
 /**
  * Failure branches of the register config reader.
- *
- * @covers \OCA\Humaniq\Service\RegisterConfigReader
  */
+#[CoversClass(\OCA\Humaniq\Service\RegisterConfigReader::class)]
 class RegisterConfigReaderFailureTest extends TestCase {
 
 	/**

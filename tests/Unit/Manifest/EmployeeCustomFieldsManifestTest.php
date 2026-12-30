@@ -22,15 +22,15 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Manifest;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Reads the shipped register fragments and the EmployeeDetail page, so a newly
  * shipped Employee property that is not added to the exclude list fails here
  * instead of showing twice on the page.
- *
- * @coversNothing
  */
+#[CoversNothing]
 final class EmployeeCustomFieldsManifestTest extends TestCase {
 
 	/**

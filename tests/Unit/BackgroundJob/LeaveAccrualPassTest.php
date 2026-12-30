@@ -28,13 +28,13 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\BackgroundJob;
 
 use OCA\Humaniq\BackgroundJob\LeaveAccrualPass;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * One accrual pass's state and summary.
- *
- * @covers \OCA\Humaniq\BackgroundJob\LeaveAccrualPass
  */
+#[CoversClass(\OCA\Humaniq\BackgroundJob\LeaveAccrualPass::class)]
 class LeaveAccrualPassTest extends TestCase {
 
 	/**

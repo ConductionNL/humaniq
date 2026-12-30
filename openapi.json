@@ -2,7 +2,7 @@
     "openapi": "3.0.3",
     "info": {
         "title": "Humaniq",
-        "version": "0.3.0-beta.5",
+        "version": "0.3.0-beta.6",
         "description": "The JSON API of Humaniq, the HR app for Nextcloud: employees and contracts, leave and sick leave, time entries and expenses, payroll and payroll tax returns, recruitment, onboarding and offboarding, surveys and the reports behind them. The records themselves are stored in OpenRegister and read and written through its API; this document covers the endpoints Humaniq adds on top.\n\nEvery path is served under `/api/v1/`, the version this document describes. The unversioned `/api/` paths keep working, are deprecated, and name their `/api/v1/` successor in a `Link` header next to a `Deprecation` header. Errors are RFC 9457 problem details (`application/problem+json`), and every response carries an `API-Version` header. Paths that implement an external standard keep the formats of that standard and are not described here.",
         "contact": {
             "name": "Conduction B.V.",
@@ -160,6 +160,10 @@
             "description": "Guarded endpoint that activates/settles/withdraws one Loonbeslag."
         },
         {
+            "name": "host-object-search",
+            "description": "Answers a signed-in caller the objects their words match, per provider app."
+        },
+        {
             "name": "object-hours",
             "description": "Answers a signed-in caller the week's hours on an object, per person."
         },
@@ -258,6 +262,10 @@
         {
             "name": "store",
             "description": "Configuration sets offered and installed through OpenRegister's store plane."
+        },
+        {
+            "name": "day-timeline",
+            "description": "The caller's own day timeline: a private proposal of hours per object."
         }
     ],
     "paths": {
@@ -5515,6 +5523,45 @@
                 }
             }
         },
+        "/time-entries/host-objects": {
+            "get": {
+                "operationId": "host-object-search-search",
+                "summary": "`GET /api/time-entries/host-objects` — objects whose title matches `text`",
+                "description": "`GET /api/time-entries/host-objects` — objects whose title matches `text`. Searches the cases, tickets and projects of the provider apps with the caller's own access rules, so every result is an object the caller may open. Needs a signed-in Nextcloud user.",
+                "tags": [
+                    "host-object-search"
+                ],
+                "parameters": [
+                    {
+                        "name": "text",
+                        "in": "query",
+                        "required": false,
+                        "description": "The words typed by the employee.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The request succeeded.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    }
+                }
+            }
+        },
         "/time-entries/week": {
             "get": {
                 "operationId": "object-hours-week",
@@ -5896,6 +5943,52 @@
                     },
                     "422": {
                         "description": "The profile was left unchanged; the body says why."
+                    }
+                }
+            }
+        },
+        "/my-day/timeline": {
+            "get": {
+                "operationId": "day-timeline-timeline",
+                "summary": "`GET /api/my-day/timeline`: the caller's own day timeline and proposed hours.",
+                "description": "`GET /api/my-day/timeline?date=YYYY-MM-DD`: the signed-in person's own timeline for one day (today when no date is given), from the objects they opened and changed, their own file actions and their appointments, with proposed minutes per object and the sources that could not be read. It answers for the caller only: there is no user parameter and no administrator path. Off until an administrator switches on the Day timeline feature toggle (REQ-DTL-003, REQ-DTL-004). Needs a signed-in Nextcloud user.",
+                "tags": [
+                    "day-timeline"
+                ],
+                "parameters": [
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "required": false,
+                        "description": "The day, as YYYY-MM-DD. Today in the caller's time zone when omitted.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The request succeeded.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem400"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
                     }
                 }
             }

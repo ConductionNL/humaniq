@@ -16,16 +16,17 @@ namespace OCA\Humaniq\Tests\Unit\Standards;
 
 use OCA\Humaniq\Standards\Checks\NlHr21Checks;
 use OCA\Humaniq\Standards\Checks\NlPayrollChecks;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Golden test for the standards checks' seedObjects().
- *
- * @covers \OCA\Humaniq\Standards\Checks\NlPayrollChecks
- * @covers \OCA\Humaniq\Standards\Checks\NlHr21Checks
- * @uses   \OCA\Humaniq\Standards\Checks\PayrollSampleFields
- * @uses   \OCA\Humaniq\Support\RoundsToCents
  */
+#[CoversClass(\OCA\Humaniq\Standards\Checks\NlPayrollChecks::class)]
+#[CoversClass(\OCA\Humaniq\Standards\Checks\NlHr21Checks::class)]
+#[UsesTrait(\OCA\Humaniq\Standards\Checks\PayrollSampleFields::class)]
+#[UsesTrait(\OCA\Humaniq\Support\RoundsToCents::class)]
 class StandardsSeedObjectsGoldenTest extends TestCase {
 
 	/**

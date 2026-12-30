@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\AccessRevocationServiceInterface;
+use OCA\Humaniq\Service\DayTimeline\DayTimelineWiring;
 use OCA\Humaniq\Kernel\Contracts\AdministrationAccessTrustInterface;
 use OCA\Humaniq\Kernel\Contracts\AgendaComposerInterface;
 use OCA\Humaniq\Kernel\Contracts\AgendaReadAccessInterface;
@@ -138,7 +139,7 @@ use OCP\AppFramework\Bootstrap\IRegistrationContext;
 final class ContractBindings {
 
 	/**
-	 * Alias every Kernel contract to its implementation.
+	 * Alias every Kernel contract to its implementation, and wire the day timeline service with its sources.
 	 *
 	 * @param IRegistrationContext $context The registration context.
 	 *
@@ -151,6 +152,7 @@ final class ContractBindings {
 		$this->registerAliasesExpenseToOnCall($context);
 		$this->registerAliasesOpenRegisterToRule($context);
 		$this->registerAliasesRunningToYear($context);
+		(new DayTimelineWiring())->register(context: $context);
 	}//end register()
 
 	/**

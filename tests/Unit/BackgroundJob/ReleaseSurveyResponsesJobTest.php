@@ -28,13 +28,14 @@ use DateTime;
 use OCA\Humaniq\BackgroundJob\ReleaseSurveyResponsesJob;
 use OCA\Humaniq\Service\SurveyResponseRelease;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \OCA\Humaniq\BackgroundJob\ReleaseSurveyResponsesJob
  *
  * @spec openspec/specs/engagement-surveys/spec.md#REQ-SRV-002
  */
+#[CoversClass(\OCA\Humaniq\BackgroundJob\ReleaseSurveyResponsesJob::class)]
 class ReleaseSurveyResponsesJobTest extends TestCase {
 
 	/**

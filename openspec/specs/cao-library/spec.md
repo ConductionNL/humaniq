@@ -201,6 +201,7 @@ working-time norms. The selected CAO (`cao` + `caoSchaal`) SHALL render on `Empl
   CAO's scales, allowances, leave and working-time
 
 #### Scenario: Re-seeding after adding sector CAOs surfaces them with no manifest edit (cao-sector-datasets)
+@e2e exclude covered by tests/Unit/Service/RuleTestDataSeederCaoTest.php::testSeedSurfacesTheSectorCaosWithNoManifestEdit (phpunit: every CAO the spec names is seeded and src/manifest.json names none of them)
 - **GIVEN** the six `cao-sector-datasets` corpus files exist and `occ humaniq:rules:seed-test-data` has
   been run
 - **WHEN** a user opens the `Caos` page

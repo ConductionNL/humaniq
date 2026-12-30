@@ -32,16 +32,17 @@ use OCA\Humaniq\Service\OrgResolutionService;
 use OCA\Humaniq\Service\RecordStoreInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Who hears about a sickness case, at the edges.
- *
- * @covers \OCA\Humaniq\Notification\CaseManagerResolver
- * @uses   \OCA\Humaniq\Service\AdministrationAccessTrust
- * @uses   \OCA\Humaniq\Service\OrgResolutionService
- * @uses   \OCA\Humaniq\Service\ManagerChainWalk
  */
+#[CoversClass(\OCA\Humaniq\Notification\CaseManagerResolver::class)]
+#[UsesClass(\OCA\Humaniq\Service\AdministrationAccessTrust::class)]
+#[UsesClass(\OCA\Humaniq\Service\OrgResolutionService::class)]
+#[UsesClass(\OCA\Humaniq\Service\ManagerChainWalk::class)]
 class CaseManagerResolverEdgeTest extends TestCase {
 
 	/**

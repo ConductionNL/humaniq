@@ -23,13 +23,13 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Lifecycle;
 
 use OCA\Humaniq\Lifecycle\ReviewSignOffGuard;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Only the reviewed employee signs their own review.
- *
- * @covers \OCA\Humaniq\Lifecycle\ReviewSignOffGuard
  */
+#[CoversClass(\OCA\Humaniq\Lifecycle\ReviewSignOffGuard::class)]
 class ReviewSignOffGuardTest extends TestCase {
 
 	/**

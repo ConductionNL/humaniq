@@ -29,13 +29,13 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Only an outside create or update of the named schema is judged.
- *
- * @covers \OCA\Humaniq\Listener\SchemaWriteFilter
  */
+#[CoversClass(\OCA\Humaniq\Listener\SchemaWriteFilter::class)]
 class SchemaWriteFilterTest extends TestCase {
 
 	private function filter(bool $internal): SchemaWriteFilter {

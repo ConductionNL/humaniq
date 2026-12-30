@@ -55,6 +55,7 @@ gerichte vrijstellingen, `nl-wkr-gerichte-vrijstelling`) and `eindheffing` (alre
 eindheffingsloon) amounts SHALL be excluded from the vrije-ruimte used-total.
 
 #### Scenario: A collective allowance is recorded against the vrije ruimte
+@e2e exclude a declaration and its roll-up have no screen of their own; covered by tests/Unit/Service/WkrServiceTest.php::testACollectiveAllowanceWithoutAnEmployeeCountsTowardsTheVrijeRuimte (phpunit: a €300,00 vrije-ruimte declaration with no employee lands in ADM-001's 2026 vrije-ruimte used) and tests/js/wkrSurface.test.mjs 'a WkrDeclaration needs no employee and records its category and amount' (node --test, the shipped schema)
 - **GIVEN** an administration `ADM-001` in year 2026
 - **WHEN** a staff-outing allowance of €300,00 is recorded as a `WkrDeclaration` with
   `wkrCategory: "vrije-ruimte"` and `employeeId: null`
@@ -200,6 +201,7 @@ MUST pass.
   group and no new top-level menu group has been introduced
 
 #### Scenario: The assessment detail shows the eindheffing headline
+@e2e exclude covered by tests/js/wkrSurface.test.mjs 'the assessment detail shows the four headline figures and a Beoordelen action' (node --test over the effective manifest: four stat widgets on fiscaleLoonsom, vrijeRuimte, vrijeRuimteUsed and eindheffingDue for this assessment, and an Assess action, Beoordelen in Dutch, posting to the wkr-assess route); the page is not driven in a browser
 - **GIVEN** a WkrAssessment for `(ADM-001, 2026)` with `status: eindheffing-verschuldigd`
 - **WHEN** `WkrAssessmentDetail` renders it
 - **THEN** the fiscale loonsom, vrije ruimte, vrije-ruimte used and eindheffing due are shown as stat

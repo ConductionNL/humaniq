@@ -22,15 +22,15 @@ namespace OCA\Humaniq\Tests\Unit\Command;
 
 use OCA\Humaniq\Command\RulesSeedTestDataCommand;
 use OCA\Humaniq\Service\RuleTestDataSeeder;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 
 /**
  * Tests for RulesSeedTestDataCommand.
- *
- * @covers \OCA\Humaniq\Command\RulesSeedTestDataCommand
  */
+#[CoversClass(\OCA\Humaniq\Command\RulesSeedTestDataCommand::class)]
 class RulesSeedTestDataCommandTest extends TestCase {
 
 	/**

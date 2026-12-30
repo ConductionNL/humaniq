@@ -27,6 +27,7 @@ use OCA\Humaniq\Service\CompAdjustmentService;
 use OCA\Humaniq\Service\SettingsService;
 use OCP\AppFramework\Http;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -36,9 +37,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 
 /**
  * The effectuate endpoint refuses what it may not effectuate and reports the outcome.
- *
- * @covers \OCA\Humaniq\Controller\CompController
  */
+#[CoversClass(\OCA\Humaniq\Controller\CompController::class)]
 class CompControllerTest extends TestCase {
 
 	/** @var CompAdjustmentService&MockObject */

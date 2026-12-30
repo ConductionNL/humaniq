@@ -25,16 +25,18 @@ namespace OCA\Humaniq\Tests\Unit\Command;
 use OCA\Humaniq\Command\PayrollAdjustCommand;
 use OCA\Humaniq\Service\RetroAdjustmentService;
 use OCA\Humaniq\Service\RetroCorrection;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
  * PayrollAdjustCommand over a RetroAdjustmentService double.
- *
- * @covers \OCA\Humaniq\Command\PayrollAdjustCommand
- * @uses   \OCA\Humaniq\Service\RetroCorrection
- * @uses \OCA\Humaniq\Command\TrimmedOptions
  */
+#[CoversClass(\OCA\Humaniq\Command\PayrollAdjustCommand::class)]
+#[UsesClass(\OCA\Humaniq\Service\RetroCorrection::class)]
+#[UsesTrait(\OCA\Humaniq\Command\TrimmedOptions::class)]
 class PayrollAdjustCommandTest extends TestCase {
 
 	/**

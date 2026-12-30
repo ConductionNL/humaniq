@@ -34,21 +34,22 @@ use OCA\Humaniq\Payroll\Dsl\Ops\ExprOp;
 use OCA\Humaniq\Payroll\Dsl\RefResolver;
 use OCA\Humaniq\Payroll\Dsl\StepContext;
 use OCA\Humaniq\Payroll\TaxTables;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * `expr(expression)`.
- *
- * @covers \OCA\Humaniq\Payroll\Dsl\Ops\ExprOp
- * @uses   \OCA\Humaniq\Payroll\Dsl\Ops\AbstractOp
- * @uses   \OCA\Humaniq\Payroll\Dsl\ExprEvaluator
- * @uses   \OCA\Humaniq\Payroll\Dsl\RefResolver
- * @uses   \OCA\Humaniq\Payroll\Dsl\ParsedRef
- * @uses   \OCA\Humaniq\Payroll\Dsl\StepContext
- * @uses   \OCA\Humaniq\Payroll\Dsl\DslException
- * @uses   \OCA\Humaniq\Payroll\TaxTables
- * @uses   \OCA\Humaniq\Payroll\Dsl\ExprTokenizer
  */
+#[CoversClass(\OCA\Humaniq\Payroll\Dsl\Ops\ExprOp::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\Ops\AbstractOp::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\ExprEvaluator::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\RefResolver::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\ParsedRef::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\StepContext::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\DslException::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\TaxTables::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\ExprTokenizer::class)]
 class ExprOpTest extends TestCase {
 
 	/**

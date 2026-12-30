@@ -15,13 +15,13 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\AssetDialectMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The rename engine's answer per recorded assignment row.
- *
- * @covers \OCA\Humaniq\Service\AssetDialectMapper
  */
+#[CoversClass(\OCA\Humaniq\Service\AssetDialectMapper::class)]
 class AssetAssignmentRenamesGoldenTest extends TestCase {
 
 	/**

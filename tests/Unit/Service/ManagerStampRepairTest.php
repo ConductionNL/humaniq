@@ -39,22 +39,23 @@ use OCA\Humaniq\Service\SettingsService;
 use OCA\Humaniq\Tests\Unit\Support\FakeContainer;
 use OCA\Humaniq\Tests\Unit\Support\FakeObjectStore;
 use OCA\Humaniq\Tests\Unit\Support\FakeSchemaMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Restamping open records.
- *
- * @covers \OCA\Humaniq\Service\ManagerStampRepair
- * @uses   \OCA\Humaniq\Service\HoursRegisterGateway
- * @uses   \OCA\Humaniq\Service\InternalWriteMarker
- * @uses   \OCA\Humaniq\Service\OrgResolutionService
- * @uses \OCA\Humaniq\Service\HumaniqRoles
- * @uses \OCA\Humaniq\Service\ManagerDeputies
- * @uses \OCA\Humaniq\Service\OrgLookups
- * @uses   \OCA\Humaniq\Service\ManagerChainWalk
  */
+#[CoversClass(\OCA\Humaniq\Service\ManagerStampRepair::class)]
+#[UsesClass(\OCA\Humaniq\Service\HoursRegisterGateway::class)]
+#[UsesClass(\OCA\Humaniq\Service\InternalWriteMarker::class)]
+#[UsesClass(\OCA\Humaniq\Service\OrgResolutionService::class)]
+#[UsesClass(\OCA\Humaniq\Service\HumaniqRoles::class)]
+#[UsesClass(\OCA\Humaniq\Service\ManagerDeputies::class)]
+#[UsesClass(\OCA\Humaniq\Service\OrgLookups::class)]
+#[UsesClass(\OCA\Humaniq\Service\ManagerChainWalk::class)]
 class ManagerStampRepairTest extends TestCase {
 
 	/**

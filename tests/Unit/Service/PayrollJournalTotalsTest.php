@@ -27,14 +27,15 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\PayrollJournalTotals;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The refusal diagnostics of a payroll journal, in order.
- *
- * @covers \OCA\Humaniq\Service\PayrollJournalTotals
- * @uses   \OCA\Humaniq\Service\WagePeriod
  */
+#[CoversClass(\OCA\Humaniq\Service\PayrollJournalTotals::class)]
+#[UsesClass(\OCA\Humaniq\Service\WagePeriod::class)]
 class PayrollJournalTotalsTest extends TestCase {
 
 	/**

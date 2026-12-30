@@ -79,8 +79,7 @@ the reviews MVP). A `KeyResult` without an `objectiveId` SHALL be invalid.
 - **GIVEN** a `KeyResult` payload with `objectiveId` omitted
 - **WHEN** it is validated
 - **THEN** it fails validation because `objectiveId` is required
-- @e2e exclude schema-level required-property validation covered by OpenRegister's own JSON-schema
-  validation tests; app-level e2e suite does not exist yet (tracked by humaniq-test-coverage-baseline)
+- @e2e exclude covered by tests/Unit/Settings/OkrDeclarationTest.php::testAKeyResultWithoutAnObjectiveIsRejected (phpunit): the KeyResult schema requires objectiveId, asserted without a browser
 
 ### Requirement: Progress SHALL be a writer-maintained number, not a declarative calculation (REQ-OKR-003)
 

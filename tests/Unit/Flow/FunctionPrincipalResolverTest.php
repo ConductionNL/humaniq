@@ -61,7 +61,7 @@ class FunctionPrincipalResolverTest extends TestCase {
 	 * @return FunctionPrincipalResolver
 	 */
 	private function resolver(array $rows): FunctionPrincipalResolver {
-		$store = $this->createMock(originalClassName: RecordStoreInterface::class);
+		$store = $this->createMock(type: RecordStoreInterface::class);
 		$store->method('loadAll')->willReturnCallback(
 			static fn (string $schema): array => ($rows[$schema] ?? [])
 		);
@@ -87,13 +87,13 @@ class FunctionPrincipalResolverTest extends TestCase {
 			static fn (string $uuid, string $schema): ?array => ($uuid === 'emp-1' && $schema === 'Employee') ? ['nextcloudUserId' => 'noor'] : null
 		);
 
-		$clock = $this->createMock(originalClassName: ITimeFactory::class);
+		$clock = $this->createMock(type: ITimeFactory::class);
 		$clock->method('getTime')->willReturn((new \DateTimeImmutable('2026-12-05 10:00:00'))->getTimestamp());
 
 		return new FunctionPrincipalResolver(
 			store: $store,
 			timeFactory: $clock,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end resolver()
 
@@ -150,7 +150,7 @@ class FunctionPrincipalResolverTest extends TestCase {
 		$resolver = $this->resolver(rows: []);
 		$listener = new RegisterPrincipalResolverListener(
 			resolver: $resolver,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 
 		$listener->handle(event: new Event());
@@ -190,11 +190,11 @@ class FunctionPrincipalResolverTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailingReadResolvesToNobodyAndIsLogged(): void {
-		$store = $this->createMock(originalClassName: RecordStoreInterface::class);
+		$store = $this->createMock(type: RecordStoreInterface::class);
 		$store->method('loadAll')->willThrowException(new \RuntimeException('register down'));
-		$clock = $this->createMock(originalClassName: ITimeFactory::class);
+		$clock = $this->createMock(type: ITimeFactory::class);
 		$clock->method('getTime')->willReturn(0);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')
 			->with('humaniq: function principal Teamleider not resolved: register down');
 

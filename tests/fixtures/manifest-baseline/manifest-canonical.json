@@ -9070,6 +9070,10 @@
 						"id": "book-correction",
 						"label": "Book retro correction",
 						"onSuccessRoute": "PayrollAdjustmentDetail",
+						"props": {
+							"originalPayrollRunId": "@objectId",
+							"originalPeriod": "@object.period"
+						},
 						"register": "humaniq",
 						"schema": "PayrollAdjustment",
 						"successMessage": "Draft correction created. Use Recompute to calculate the delta.",
@@ -9166,15 +9170,7 @@
 							},
 							"icon": "CashMultiple",
 							"label": "Total gross",
-							"source": {
-								"field": "totalGross",
-								"filter": {
-									"id": "@objectId"
-								},
-								"metric": "sum",
-								"register": "humaniq",
-								"schema": "PayrollRun"
-							},
+							"objectField": "totalGross",
 							"valueColor": "#0082c9"
 						},
 						"icon": "CashMultiple",
@@ -9191,15 +9187,7 @@
 							},
 							"icon": "CurrencyEur",
 							"label": "Total net",
-							"source": {
-								"field": "totalNet",
-								"filter": {
-									"id": "@objectId"
-								},
-								"metric": "sum",
-								"register": "humaniq",
-								"schema": "PayrollRun"
-							},
+							"objectField": "totalNet",
 							"valueColor": "#46ba61"
 						},
 						"icon": "CurrencyEur",
@@ -9216,15 +9204,7 @@
 							},
 							"icon": "ScaleBalance",
 							"label": "Liability balance",
-							"source": {
-								"field": "withholdingLiabilityBalance",
-								"filter": {
-									"id": "@objectId"
-								},
-								"metric": "sum",
-								"register": "humaniq",
-								"schema": "PayrollRun"
-							},
+							"objectField": "withholdingLiabilityBalance",
 							"valueColor": "#e9322d"
 						},
 						"icon": "ScaleBalance",
@@ -14191,6 +14171,9 @@
 			},
 			"id": "MijnUren",
 			"route": "/mijn/uren",
+			"slots": {
+				"below-header": "MyHoursTimer"
+			},
 			"title": "My hours",
 			"type": "index"
 		},

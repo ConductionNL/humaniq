@@ -169,6 +169,11 @@ test.describe('Mijn HR on a phone', () => {
 		await page.getByRole('button', { name: /Add Expense|Declaratie toevoegen|Nieuwe declaratie/i }).first().click()
 		const dialog = page.getByRole('dialog').last()
 		await dialog.getByLabel(/^(Title|Titel)/i).first().fill(`Parkeren ${RUN_ID}`)
+		// The claimant is a required relation; the employee's own record is the only one they may read.
+		const claimant = dialog.locator('#cn-form-employeeId')
+		await claimant.click()
+		await claimant.fill(`Medewerker-${RUN_ID}`)
+		await page.getByRole('option').filter({ hasText: `Medewerker-${RUN_ID}` }).first().click()
 
 		const camera = dialog.locator('input[type="file"][capture]').first()
 		await expect(camera, 'the receipt field asks for the rear camera').toHaveAttribute('capture', 'environment')

@@ -232,6 +232,61 @@ class MigrationEntryCleanupServiceTest extends TestCase {
 	}//end testFailedReadThrows()
 
 	/**
+	 * A row that cannot be deleted is counted as failed and logged, and the
+	 * rest of the surplus is still removed.
+	 *
+	 * @return void
+	 */
+	public function testARowThatCannotBeDeletedIsCountedAndTheRestIsStillRemoved(): void {
+		$store = new class extends FakeObjectStore {
+
+			/**
+			 * {@inheritDoc}
+			 */
+			public function deleteObject(
+				\OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion $deletion,
+				bool $_rbac = true,
+				bool $_multitenancy = true,
+				bool $_retentionSweep = false
+			): bool {
+				if ($deletion->uuid === 'old-run-2') {
+					throw new \RuntimeException('locked');
+				}
+
+				return parent::deleteObject($deletion, $_rbac, $_multitenancy, $_retentionSweep);
+			}//end deleteObject()
+
+		};
+		$marker = new InternalWriteMarker();
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('getRegisterSlug')->willReturn('humaniq');
+		$container = new FakeContainer(['OCA\OpenRegister\Service\ObjectService' => $store]);
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with($this->stringContains('could not remove'), ['uuid' => 'old-run-2', 'exception' => 'locked']);
+		$cleanup = new MigrationEntryCleanupService(
+			container: $container,
+			marker: $marker,
+			aggregationService: new TimesheetAggregationService(container: $container, marker: $marker, settingsService: $settings),
+			settingsService: $settings,
+			logger: $logger
+		);
+		$store->seed('Timesheet', 'ts-legacy', ['period' => '2026-05', 'hours' => 2100.0]);
+		$store->seed('TimeEntry', 'old-run-2', $this->migrationEntry('ts-legacy', 1050.0, '2026-12-21T10:00:00+00:00'));
+		$store->seed('TimeEntry', 'old-run-1', $this->migrationEntry('ts-legacy', 1050.0, '2026-12-20T10:00:00+00:00'));
+		$store->seed('Timesheet', 'ts-new', ['period' => '2026-06', 'hours' => 80.0]);
+		$store->seed('TimeEntry', 'aaa-legacy-dup', $this->migrationEntry('ts-new', 40.0, '2026-12-01T10:00:00+00:00'));
+		$store->seed('TimeEntry', (new MigrationEntryIdentity())->uuidFor('ts-new'), $this->migrationEntry('ts-new', 40.0, '2026-12-22T10:00:00+00:00'));
+
+		$report = $cleanup->run(dryRun: false);
+
+		$this->assertSame(1, $report['removed']);
+		$this->assertSame(1, $report['failed']);
+		$this->assertArrayHasKey('old-run-2', $store->state->objects['TimeEntry']);
+		$this->assertArrayNotHasKey('aaa-legacy-dup', $store->state->objects['TimeEntry']);
+	}//end testARowThatCannotBeDeletedIsCountedAndTheRestIsStillRemoved()
+
+	/**
 	 * A timesheet with 39 dated migration entries (the per-worklog load) and
 	 * two aggregate rows loses only the two aggregates.
 	 *

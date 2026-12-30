@@ -149,6 +149,10 @@ audit reports both rules as machine-checkable but not yet enforced.
   existing rule regresses
 
 #### Scenario: The unenforced gap is honest
+@e2e exclude covered by tests/Unit/Standards/CorpusRulesEnforcedTest.php (the 'payroll-core-schema' case: both rules load as machine-checkable and the engine enforces each) and tests/Unit/Standards/Checks/NlEngineChecksTest.php (phpunit): asserted from the rule corpus and the checks, no browser needed
 - **WHEN** the audit coverage summary is printed before `payroll-core-engine` lands
 - **THEN** `nl-engine-table-version` and `nl-engine-output-consistency` count in
   machine-checkable but NOT in enforced (no vacuous always-true predicate is registered)
+
+`payroll-core-engine` has since landed, so both rules are now enforced by real checks; the
+tests above hold the end state, and the gap this scenario described is closed.

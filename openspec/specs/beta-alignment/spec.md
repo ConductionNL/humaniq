@@ -12,6 +12,7 @@ canonical feature list, worded consistently, and SHALL NOT claim a capability th
 corresponding shipped code path.
 
 #### Scenario: Product page feature bullets match info.xml description
+@e2e exclude a comparison with the product page, which lives in conduction-website and not in this repository, so no assertion can read both sides here; the info.xml side is covered by tests/Unit/AppInfoTest.php::testTheDescriptionClaimsNoOtherAppsComplianceMarks (phpunit)
 - **WHEN** a reviewer compares the `<description>` in `humaniq/appinfo/info.xml` against the
   `FeatureList` items in `conduction-website/src/pages/apps/humaniq.mdx`
 - **THEN** both list the same three shipped feature areas — Timesheets with an approval workflow,

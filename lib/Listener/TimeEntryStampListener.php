@@ -256,9 +256,8 @@ class TimeEntryStampListener implements IEventListener {
 
 		// 1. Employee resolution (Decision 5.1): explicit id (HR entry) or
 		// the acting user's own Employee (self-service).
-		$resolved = $this->resolveEmployee($write->incoming, $write->stored);
-		$write->employeeId = $resolved[0];
-		$write->employee = $resolved[1];
+		[$write->employeeId, $write->employee] = $this->resolveEmployee($write->incoming, $write->stored);
+		$this->assertHostObject(write: $write);
 
 		// 2. Hours derivation (Decision 5.5) — refuses impossible spans.
 		$derived = $this->hoursDeriver->derive(incoming: $write->incoming, stored: $write->stored);
@@ -285,6 +284,20 @@ class TimeEntryStampListener implements IEventListener {
 	}//end stamp()
 
 	/**
+	 * The host object is named whole, and general time is allowed where it is booked.
+	 *
+	 * @param TimeEntryWrite $write The write, its employee resolved.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
+	 */
+	private function assertHostObject(TimeEntryWrite $write): void {
+		(new HostObjectReference())->assertWhole(incoming: $write->incoming, stored: $write->stored);
+		(new GeneralTimePolicy($this->gateway))->assertAllowed(write: $write);
+	}//end assertHostObject()
+
+	/**
 	 * 4. Identity + cost-centre stamps (Decision 5.2-5.4).
 	 *
 	 * @param TimeEntryWrite $write The write, its employee, start, hours and parent resolved.
@@ -309,12 +322,12 @@ class TimeEntryStampListener implements IEventListener {
 			'administrationId' => $this->nullableTrim($write->employee['administrationId'] ?? null),
 			// The entry's own start date is the chain's reference date; null
 			// when it does not resolve to exactly one answer (never guessed).
-			'costCenter' => $this->gateway->uniqueCostCenterFor($write->employeeId, $this->day(write: $write)),
+			'costCenter' => $this->gateway->uniqueCostCenterFor($write->employeeId, (new TimeEntryPlacement(store: $this->gateway))->day(write: $write, timeZone: $this->timeZone->getDefaultTimeZone())),
 			// Stamped rather than required, so a clocked entry written before
 			// `date` existed gains one on its next write instead of needing a
 			// data migration, and both shapes end up answering "which day?"
 			// the same way.
-			'date' => $this->day(write: $write),
+			'date' => (new TimeEntryPlacement(store: $this->gateway))->day(write: $write, timeZone: $this->timeZone->getDefaultTimeZone()),
 			'approvalState' => (array_combine(self::MUTABLE_PARENT_STATES, self::MUTABLE_PARENT_STATES)[$parentStatus] ?? 'draft'),
 			'approvedAt' => null,
 		];
@@ -428,7 +441,7 @@ class TimeEntryStampListener implements IEventListener {
 	 */
 	private function resolveTimesheet(TimeEntryWrite $write): string {
 		$storedParentId = $this->guardedStoredParent(write: $write);
-		$period = substr($this->day(write: $write), 0, 7);
+		$period = substr((new TimeEntryPlacement(store: $this->gateway))->day(write: $write, timeZone: $this->timeZone->getDefaultTimeZone()), 0, 7);
 
 		$timesheetId = (new TimeEntryPlacement(store: $this->gateway))->parentFor(
 			slot: new TimeEntrySlot(employeeId: $write->employeeId, period: $period, storedParentId: $storedParentId),
@@ -444,19 +457,6 @@ class TimeEntryStampListener implements IEventListener {
 		$this->guardReparent(timesheetId: $timesheetId, storedParentId: $storedParentId);
 		return $timesheetId;
 	}//end resolveTimesheet()
-
-	/**
-	 * The booking's local day, `YYYY-MM-DD`.
-	 *
-	 * @param TimeEntryWrite $write The write, its start resolved.
-	 *
-	 * @return string
-	 *
-	 * @spec openspec/changes/time-entry-follows-employee-and-month/specs/time-entry-capture/spec.md#Requirement:-A-time-entry-SHALL-follow-its-employee-and-month-to-the-right-timesheet-(REQ-TEC-020)
-	 */
-	private function day(TimeEntryWrite $write): string {
-		return (new TimeEntryPlacement(store: $this->gateway))->day(write: $write, timeZone: $this->timeZone->getDefaultTimeZone());
-	}//end day()
 
 	/**
 	 * The stored entry's parent, refused when it is locked.

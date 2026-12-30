@@ -23,11 +23,10 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Standards\Checks;
 
 use OCA\Humaniq\Standards\Checks\DateWindow;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Humaniq\Standards\Checks\DateWindow
- */
+#[CoversClass(\OCA\Humaniq\Standards\Checks\DateWindow::class)]
 class DateWindowTest extends TestCase {
 
 	/**

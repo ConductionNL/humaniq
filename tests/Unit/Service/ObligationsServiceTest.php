@@ -462,4 +462,49 @@ class ObligationsServiceTest extends TestCase {
 		$this->assertSame(['BhvCertificering'], array_column($obligations, 'type'));
 	}//end testASchemaThatCannotBeLoadedIsLoggedAndSkipped()
 
+	/**
+	 * hr-signals scenario: the seeded temporary contract `contract-devries-tijdelijk`
+	 * is an Obligations row with its end date, and the row opens
+	 * `EmploymentContractDetail`. The seed's own date lies in the past by now,
+	 * so its end date is moved to a week from today and everything else is the
+	 * seeded row.
+	 *
+	 * @return void
+	 */
+	public function testTheSeededExpiringContractIsAnObligationOpeningItsDetailPage(): void {
+		$seed = json_decode((string)file_get_contents(dirname(__DIR__, 3) . '/lib/Settings/register.d/hr-seed.json'), true);
+		$contract = null;
+		$stack = [$seed];
+		while ($stack !== [] && $contract === null) {
+			$node = array_pop($stack);
+			if (is_array($node) === false) {
+				continue;
+			}
+
+			if (($node['@self']['slug'] ?? null) === 'contract-devries-tijdelijk') {
+				$contract = $node;
+				break;
+			}
+
+			foreach ($node as $child) {
+				$stack[] = $child;
+			}
+		}
+
+		$this->assertNotNull($contract, 'the seed carries contract-devries-tijdelijk');
+		$this->assertSame('temporary', $contract['type']);
+
+		$endDate = (new DateTimeImmutable('today'))->modify('+7 days')->format('Y-m-d');
+		$contract['endDate'] = $endDate;
+		$service = $this->buildService(['EmploymentContract' => [$contract]]);
+
+		$obligations = $service->getObligations($contract['administrationId']);
+
+		$this->assertCount(1, $obligations);
+		$this->assertSame('EmploymentContract', $obligations[0]['type']);
+		$this->assertSame($endDate, $obligations[0]['dueDate']);
+		$this->assertSame('EmploymentContractDetail', $obligations[0]['route']);
+		$this->assertSame('@ref:employee-devries', $obligations[0]['employeeId']);
+	}//end testTheSeededExpiringContractIsAnObligationOpeningItsDetailPage()
+
 }//end class

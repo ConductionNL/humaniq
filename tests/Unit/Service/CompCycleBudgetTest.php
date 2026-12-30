@@ -24,13 +24,13 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\CompCycleBudget;
 use OCA\Humaniq\Service\RecordStoreInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A cycle's raises against its budget.
- *
- * @covers \OCA\Humaniq\Service\CompCycleBudget
  */
+#[CoversClass(\OCA\Humaniq\Service\CompCycleBudget::class)]
 class CompCycleBudgetTest extends TestCase {
 
 	/**

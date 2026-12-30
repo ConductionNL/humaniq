@@ -40,18 +40,19 @@ use OCA\Humaniq\Service\ProformaPayslipService;
 use OCA\Humaniq\Service\RetroAdjustmentService;
 use OCA\Humaniq\Service\WkrService;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Every refusal and failure branch answers with its own status and never reaches the engine.
- *
- * @covers \OCA\Humaniq\Controller\PayrollController
- * @uses   \OCA\Humaniq\Service\CallerContext
- * @uses   \OCA\Humaniq\Service\HumaniqRoles
- * @uses   \OCA\Humaniq\Service\PayrollRunServices
  */
+#[CoversClass(\OCA\Humaniq\Controller\PayrollController::class)]
+#[UsesClass(\OCA\Humaniq\Service\CallerContext::class)]
+#[UsesClass(\OCA\Humaniq\Service\HumaniqRoles::class)]
+#[UsesClass(\OCA\Humaniq\Service\PayrollRunServices::class)]
 class PayrollControllerGuardBranchesTest extends CallerIdentityTestCase {
 
 	/**

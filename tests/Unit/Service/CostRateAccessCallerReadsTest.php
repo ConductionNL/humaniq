@@ -32,6 +32,7 @@ use OCA\Humaniq\Service\SettingsService;
 use OCP\App\IAppManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -41,9 +42,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 
 /**
  * Reads as the caller answer the row or nothing, never an exception.
- *
- * @covers \OCA\Humaniq\Service\CostRateAccess
  */
+#[CoversClass(\OCA\Humaniq\Service\CostRateAccess::class)]
 class CostRateAccessCallerReadsTest extends TestCase {
 
 	/** @var RecordStoreInterface&MockObject */
