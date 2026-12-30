@@ -98,7 +98,8 @@ class CloseDayDiscards {
 		$all = array_slice($all, -self::DAYS_KEPT, null, true);
 		$this->config->setUserValue($day->uid, Application::APP_ID, self::KEY, (string)json_encode($all));
 
-		return $all[$day->date];
+		// A day older than the kept window is trimmed away; the answer is still its list.
+		return ($all[$day->date] ?? $list);
 	}//end discard()
 
 	/**
