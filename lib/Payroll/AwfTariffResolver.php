@@ -197,7 +197,7 @@ final class AwfTariffResolver {
 	 * @spec openspec/specs/awf-premium-review/spec.md#REQ-AWF-101
 	 */
 	public static function endsEarly(array $contract, array $contracts): bool {
-		$end   = PayrollDate::fromYmd((string)($contract['endDate'] ?? ''));
+		$end   = (new PayrollDate())->fromYmd((string)($contract['endDate'] ?? ''));
 		$start = self::employmentStart($contract, $contracts);
 		if ($end === null || $start === null) {
 			return false;
@@ -272,7 +272,7 @@ final class AwfTariffResolver {
 	 * @return bool
 	 */
 	private static function youngWithinNorm(string|null $dateOfBirth, string $period, float|null $paidHours): bool {
-		$born  = PayrollDate::fromYmd((string)$dateOfBirth);
+		$born  = (new PayrollDate())->fromYmd((string)$dateOfBirth);
 		$first = self::periodStart($period);
 		if ($born === null || $first === null || $paidHours === null) {
 			return false;
@@ -297,11 +297,11 @@ final class AwfTariffResolver {
 	 */
 	private static function periodStart(string $period): ?DateTimeImmutable {
 		if (preg_match('/^(\d{4})-P(\d{2})$/', $period, $match) === 1) {
-			$year = PayrollDate::fromYmd($match[1] . '-01-01');
+			$year = (new PayrollDate())->fromYmd($match[1] . '-01-01');
 			return $year?->modify('+' . (((int)$match[2] - 1) * 28) . ' days');
 		}
 
-		return PayrollDate::fromYmd($period . '-01');
+		return (new PayrollDate())->fromYmd($period . '-01');
 
 	}//end periodStart()
 
@@ -315,7 +315,7 @@ final class AwfTariffResolver {
 	 * @return DateTimeImmutable|null
 	 */
 	private static function employmentStart(array $contract, array $contracts): ?DateTimeImmutable {
-		$start = PayrollDate::fromYmd((string)($contract['startDate'] ?? ''));
+		$start = (new PayrollDate())->fromYmd((string)($contract['startDate'] ?? ''));
 		$guard = count($contracts);
 		while ($start !== null && $guard-- > 0) {
 			$previous = self::previousStart(contracts: $contracts, start: $start);
@@ -340,9 +340,9 @@ final class AwfTariffResolver {
 	 */
 	private static function previousStart(array $contracts, DateTimeImmutable $start): ?DateTimeImmutable {
 		foreach ($contracts as $other) {
-			$otherEnd = PayrollDate::fromYmd((string)($other['endDate'] ?? ''));
+			$otherEnd = (new PayrollDate())->fromYmd((string)($other['endDate'] ?? ''));
 			if ($otherEnd !== null && $otherEnd->modify('+1 day')->format('Y-m-d') === $start->format('Y-m-d')) {
-				return PayrollDate::fromYmd((string)($other['startDate'] ?? ''));
+				return (new PayrollDate())->fromYmd((string)($other['startDate'] ?? ''));
 			}
 		}
 

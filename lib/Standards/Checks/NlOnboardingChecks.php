@@ -158,8 +158,8 @@ final class NlOnboardingChecks implements CheckProvider, ProvidesTables {
 	 */
 	private static function ruleNlOnboardingProeftijdBewaking(): array {
 		return [
-			'derive' => static fn (array $object, array $c): array => [
-				'withinContractCap' => self::proeftijdWithinContractCap($object, $c),
+			'derive' => static fn (array $object, array $context): array => [
+				'withinContractCap' => self::proeftijdWithinContractCap($object, $context),
 				'overdueUnclosed' => (self::proeftijdNotOverdueUnclosed($object) === false),
 			],
 			'table' => self::satisfiedTable(
@@ -181,7 +181,7 @@ final class NlOnboardingChecks implements CheckProvider, ProvidesTables {
 	 */
 	private static function ruleNlOnboardingLoonheffingenverklaring(): array {
 		return [
-			'derive' => static fn (array $object, array $c): array => self::verklaringInputs($object, $c),
+			'derive' => static fn (array $object, array $context): array => self::verklaringInputs($object, $context),
 			'table' => self::satisfiedTable(
 				[['name' => 'status', 'type' => 'string'], ['name' => 'verklaringOnFile', 'type' => 'boolean']],
 				[['id' => 'ready-without-verklaring', 'inputEntries' => [self::READY_OR_LATER_TEST, 'false'], 'outputEntries' => [false]]]
@@ -237,12 +237,12 @@ final class NlOnboardingChecks implements CheckProvider, ProvidesTables {
 	 * (design.md D3).
 	 *
 	 * @param array<string, mixed> $object The Onboarding case.
-	 * @param array<string, mixed> $c Evaluation context (carries `related`).
+	 * @param array<string, mixed> $context Evaluation context (carries `related`).
 	 *
 	 * @return bool
 	 */
-	private static function proeftijdSatisfied(array $object, array $c): bool {
-		if (self::proeftijdWithinContractCap($object, $c) === false) {
+	private static function proeftijdSatisfied(array $object, array $context): bool {
+		if (self::proeftijdWithinContractCap($object, $context) === false) {
 			return false;
 		}
 
@@ -255,18 +255,18 @@ final class NlOnboardingChecks implements CheckProvider, ProvidesTables {
 	 * plus the resolved contract's BW 7:652 cap.
 	 *
 	 * @param array<string, mixed> $object The Onboarding case.
-	 * @param array<string, mixed> $c Evaluation context (carries `related`).
+	 * @param array<string, mixed> $context Evaluation context (carries `related`).
 	 *
 	 * @return bool
 	 */
-	private static function proeftijdWithinContractCap(array $object, array $c): bool {
+	private static function proeftijdWithinContractCap(array $object, array $context): bool {
 		$proeftijdEndDate = trim((string)($object['proeftijdEndDate'] ?? ''));
 		if ($proeftijdEndDate === '') {
 			return true;
 		}
 
 		$employeeId = (string)($object['employeeId'] ?? '');
-		$contract = self::relatedContractByEmployeeId($c)[$employeeId] ?? null;
+		$contract = self::relatedContractByEmployeeId($context)[$employeeId] ?? null;
 		if (is_array($contract) === false) {
 			return true;
 		}
@@ -336,17 +336,17 @@ final class NlOnboardingChecks implements CheckProvider, ProvidesTables {
 	 * on a dangling employeeId at those statuses (per REQ-OBW-004).
 	 *
 	 * @param array<string, mixed> $object The Onboarding case.
-	 * @param array<string, mixed> $c Evaluation context (carries `related`).
+	 * @param array<string, mixed> $context Evaluation context (carries `related`).
 	 *
 	 * @return bool
 	 */
-	private static function loonheffingenverklaringSatisfied(array $object, array $c): bool {
+	private static function loonheffingenverklaringSatisfied(array $object, array $context): bool {
 		if (in_array((string)($object['status'] ?? ''), self::READY_OR_LATER, true) === false) {
 			return true;
 		}
 
 		$employeeId = (string)($object['employeeId'] ?? '');
-		$employee = self::relatedEmployeesById($c)[$employeeId] ?? null;
+		$employee = self::relatedEmployeesById($context)[$employeeId] ?? null;
 		if (is_array($employee) === false) {
 			return false;
 		}
@@ -358,12 +358,12 @@ final class NlOnboardingChecks implements CheckProvider, ProvidesTables {
 	 * The `related.Employee.byId` index from the context, or an empty array
 	 * when the pre-pass has not populated it.
 	 *
-	 * @param array<string, mixed> $c Evaluation context.
+	 * @param array<string, mixed> $context Evaluation context.
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
-	private static function relatedEmployeesById(array $c): array {
-		$byId = ($c['related']['Employee']['byId'] ?? []);
+	private static function relatedEmployeesById(array $context): array {
+		$byId = ($context['related']['Employee']['byId'] ?? []);
 		return is_array($byId) === true ? $byId : [];
 	}//end relatedEmployeesById()
 
@@ -371,12 +371,12 @@ final class NlOnboardingChecks implements CheckProvider, ProvidesTables {
 	 * The `related.EmploymentContract.byEmployeeId` index from the context, or
 	 * an empty array when the pre-pass has not populated it.
 	 *
-	 * @param array<string, mixed> $c Evaluation context.
+	 * @param array<string, mixed> $context Evaluation context.
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
-	private static function relatedContractByEmployeeId(array $c): array {
-		$byEmployeeId = ($c['related']['EmploymentContract']['byEmployeeId'] ?? []);
+	private static function relatedContractByEmployeeId(array $context): array {
+		$byEmployeeId = ($context['related']['EmploymentContract']['byEmployeeId'] ?? []);
 		return is_array($byEmployeeId) === true ? $byEmployeeId : [];
 	}//end relatedContractByEmployeeId()
 
@@ -407,14 +407,14 @@ final class NlOnboardingChecks implements CheckProvider, ProvidesTables {
 	 * as none on file).
 	 *
 	 * @param array<string, mixed> $object The Onboarding.
-	 * @param array<string, mixed> $c Evaluation context; reads the Employee index.
+	 * @param array<string, mixed> $context Evaluation context; reads the Employee index.
 	 *
 	 * @return array{status: string, verklaringOnFile: bool}
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function verklaringInputs(array $object, array $c): array {
-		$employee = (self::relatedEmployeesById($c)[(string)($object['employeeId'] ?? '')] ?? null);
+	private static function verklaringInputs(array $object, array $context): array {
+		$employee = (self::relatedEmployeesById($context)[(string)($object['employeeId'] ?? '')] ?? null);
 
 		return [
 			'status' => (string)($object['status'] ?? ''),
@@ -440,10 +440,10 @@ final class NlOnboardingChecks implements CheckProvider, ProvidesTables {
 				// onder f — the WID check must precede the first workday.
 				'nl-onboarding-wid-check' => static fn (array $object): bool => self::widCheckSatisfied($object),
 				// BW art. 7:652 — proeftijd contract-type caps, plus overdue-unclosed.
-				'nl-onboarding-proeftijd-bewaking' => static fn (array $object, array $c): bool => self::proeftijdSatisfied($object, $c),
+				'nl-onboarding-proeftijd-bewaking' => static fn (array $object, array $context): bool => self::proeftijdSatisfied($object, $context),
 				// Wet LB 1964 art. 29 jo. 28 — loonheffingenverklaring on file before
 				// the first payroll run (proxied by status, D3).
-				'nl-onboarding-loonheffingenverklaring' => static fn (array $object, array $c): bool => self::loonheffingenverklaringSatisfied($object, $c),
+				'nl-onboarding-loonheffingenverklaring' => static fn (array $object, array $context): bool => self::loonheffingenverklaringSatisfied($object, $context),
 			],
 		];
 

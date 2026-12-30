@@ -54,7 +54,7 @@ class AvgDsrRectifyRequestTest extends TestCase {
 			['--employee' => $employee, '--dsr-request-id' => $dsr, '--changes' => $changes],
 			$definition
 		);
-		return AvgDsrRectifyRequest::fromInput($input);
+		return new AvgDsrRectifyRequest($input);
 	}
 
 	/**

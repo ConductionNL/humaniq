@@ -45,9 +45,9 @@ class AdministrationRowsTest extends TestCase {
 			['id' => 6, 'administrationId' => 'ADM-001'],
 		];
 
-		self::assertSame([1, 6], array_column(AdministrationRows::scopedTo($rows, 'ADM-001'), 'id'));
-		self::assertSame([3, 4], array_column(AdministrationRows::scopedTo($rows, ''), 'id'));
-		self::assertSame([], AdministrationRows::scopedTo([], 'ADM-001'));
-		self::assertSame([], AdministrationRows::scopedTo([['administrationId' => '1e1']], '10'), 'numeric-looking ids are compared as text');
+		self::assertSame([1, 6], array_column((new AdministrationRows())->scopedTo($rows, 'ADM-001'), 'id'));
+		self::assertSame([3, 4], array_column((new AdministrationRows())->scopedTo($rows, ''), 'id'));
+		self::assertSame([], (new AdministrationRows())->scopedTo([], 'ADM-001'));
+		self::assertSame([], (new AdministrationRows())->scopedTo([['administrationId' => '1e1']], '10'), 'numeric-looking ids are compared as text');
 	}//end testOnlyTheAdministrationsOwnRowsStay()
 }//end class

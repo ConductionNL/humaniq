@@ -134,6 +134,9 @@ final class LeaveBuySellApprovalGuard implements LifecycleTransitionGuardInterfa
 	 *                     sell with a sufficient resolvable balance); deny
 	 *                     otherwise (fail-closed).
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) GuardResult exposes only the static
+	 *  allow()/deny() factories mandated by OpenRegister's contract.
+	 *
 	 * @spec openspec/specs/leave-buy-sell/spec.md#REQ-BUYSELL-001
 	 * @spec openspec/specs/leave-buy-sell/spec.md#REQ-BUYSELL-002
 	 */
@@ -160,6 +163,9 @@ final class LeaveBuySellApprovalGuard implements LifecycleTransitionGuardInterfa
 	 * @param array<string, mixed> $object The LeaveTransaction.
 	 *
 	 * @return GuardResult
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) GuardResult exposes only the static
+	 *  allow()/deny() factories mandated by OpenRegister's contract.
 	 */
 	private function sellDecision(array $object): GuardResult {
 		// An absent register is not "there is no balance". It is this instance
@@ -189,6 +195,9 @@ final class LeaveBuySellApprovalGuard implements LifecycleTransitionGuardInterfa
 	 * @param array<string, mixed> $balance The matching LeaveBalance.
 	 *
 	 * @return GuardResult
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) GuardResult exposes only the static
+	 *  allow()/deny() factories mandated by OpenRegister's contract.
 	 */
 	private static function sufficientHours(array $object, array $balance): GuardResult {
 		$hours = (float)($object['hours'] ?? 0);

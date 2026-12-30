@@ -31,6 +31,14 @@ use DateTimeImmutable;
  */
 trait ChecksFilingDeadlines {
 	/**
+	 * Days before (and including) the deadline that an unsent filing starts
+	 * alerting (nl-loonaangifte-deadline-alert, nl-upa-deadline-alert).
+	 *
+	 * @var int
+	 */
+	private const ALERT_WINDOW_DAYS = 14;
+
+	/**
 	 * True when the filing is already sent, or its deadline is more than 14
 	 * days away — false (a violation) once it is within the alert window or
 	 * already overdue, evaluated against the current date (the audit run

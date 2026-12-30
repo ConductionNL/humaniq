@@ -99,12 +99,23 @@ class ReferralListener implements IEventListener {
 			return;
 		}
 
+		$this->afterSaveLogged(event: $event);
+	}//end handle()
+
+	/**
+	 * Run the post-save step, logging a failure instead of failing the user's save.
+	 *
+	 * @param Event $event The post-save event.
+	 *
+	 * @return void
+	 */
+	private function afterSaveLogged(Event $event): void {
 		try {
 			$this->afterSave(event: $event);
 		} catch (\Throwable $e) {
 			$this->logger->warning('humaniq: a referral could not create or follow its application', ['exception' => $e->getMessage()]);
 		}
-	}//end handle()
+	}//end afterSaveLogged()
 
 	/**
 	 * A stored referral creates its application; an updated application a referral led to is followed.

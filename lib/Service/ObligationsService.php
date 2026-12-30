@@ -120,6 +120,7 @@ class ObligationsService implements ObligationsServiceInterface {
 	 * @param SettingsService $settingsService The register-slug source.
 	 * @param RuleAuditService $ruleAuditService Supplies the per-row mandatory-violation badge.
 	 * @param LoggerInterface $logger Logger.
+	 * @param AdministrationRows $administrationRows Scopes the loaded rows to the caller's administration.
 	 *
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md
 	 */
@@ -128,6 +129,7 @@ class ObligationsService implements ObligationsServiceInterface {
 		private readonly SettingsService $settingsService,
 		private readonly RuleAuditService $ruleAuditService,
 		private readonly LoggerInterface $logger,
+		private readonly AdministrationRows $administrationRows,
 	) {
 
 	}//end __construct()
@@ -335,7 +337,7 @@ class ObligationsService implements ObligationsServiceInterface {
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md
 	 */
 	private function loadFiltered(string $schema, string $administrationId): array {
-		return AdministrationRows::scopedTo($this->loadAll($schema), $administrationId);
+		return $this->administrationRows->scopedTo($this->loadAll($schema), $administrationId);
 	}//end loadFiltered()
 
 	/**

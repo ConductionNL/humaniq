@@ -70,18 +70,14 @@ final class AvgDsrRectifyRequest {
 	 *
 	 * @param InputInterface $input Console input.
 	 *
-	 * @return self
-	 *
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-007
 	 */
-	public static function fromInput(InputInterface $input): self {
-		$request = new self();
-		$request->employeeId = trim((string)$input->getOption('employee'));
-		$request->dsrRequestId = trim((string)$input->getOption('dsr-request-id'));
-		$request->changes = json_decode((string)$input->getOption('changes'), true);
+	public function __construct(InputInterface $input) {
+		$this->employeeId = trim((string)$input->getOption('employee'));
+		$this->dsrRequestId = trim((string)$input->getOption('dsr-request-id'));
+		$this->changes = json_decode((string)$input->getOption('changes'), true);
 
-		return $request;
-	}//end fromInput()
+	}//end __construct()
 
 	/**
 	 * Why the options cannot be used, in the order they are checked, or null.
