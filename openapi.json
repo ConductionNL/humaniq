@@ -36,6 +36,10 @@
     ],
     "tags": [
         {
+            "name": "preferences",
+            "description": "The caller's own preferences (column layouts, saved-view menu, dashboard layouts), served by OpenRegister's preferences controller."
+        },
+        {
             "name": "settings",
             "description": "The app settings and feature toggles, served by OpenRegister's settings plane."
         },
@@ -327,6 +331,90 @@
                     },
                     "422": {
                         "description": "A toggle key is not declared."
+                    }
+                }
+            }
+        },
+        "/preferences/{key}": {
+            "get": {
+                "operationId": "preferences-get",
+                "summary": "`GET /api/preferences/{key}`: one of the caller's own preferences",
+                "description": "`GET /api/preferences/{key}`: `{value}` for the signed-in user, null when never set. Column layouts, the saved-view menu and dashboard layouts are stored this way. Served by OpenRegister's preferences controller for this app. Needs a signed-in user.",
+                "tags": [
+                    "preferences"
+                ],
+                "x-provided-by": "openregister",
+                "parameters": [
+                    {
+                        "name": "key",
+                        "in": "path",
+                        "required": true,
+                        "description": "The preference key; lower-cased, and every character outside a-z, 0-9 and - is dropped.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The request succeeded.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The key is empty once sanitised."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "preferences-set",
+                "summary": "`PUT /api/preferences/{key}`: store one of the caller's own preferences",
+                "description": "`PUT /api/preferences/{key}`: store `value` for the signed-in user; an empty value clears it. Served by OpenRegister's preferences controller for this app. Needs a signed-in user.",
+                "tags": [
+                    "preferences"
+                ],
+                "x-provided-by": "openregister",
+                "parameters": [
+                    {
+                        "name": "key",
+                        "in": "path",
+                        "required": true,
+                        "description": "The preference key; lower-cased, and every character outside a-z, 0-9 and - is dropped.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The request succeeded.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The key is empty once sanitised."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
                     }
                 }
             }
