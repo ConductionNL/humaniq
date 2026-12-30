@@ -46,6 +46,7 @@ return \OCA\Humaniq\Middleware\Support\ApiPathAliases::withVersionedAliases([
         // close-day-page REQ-DTL-CD-004: the caller's own close-day rows and discards; no user parameter, no admin path.
         ['name' => 'closeDay#rows',    'url' => '/api/my-day/close',         'verb' => 'GET'],
         ['name' => 'closeDay#discard', 'url' => '/api/my-day/close/discard', 'verb' => 'POST'],
+        ['name' => 'closeDay#answer',  'url' => '/api/my-day/close/answer',  'verb' => 'POST'],
         // matrix-rows-without-a-requirement REQ-TA-007: who is present, late or away today.
         ['name' => 'attendanceClock#today', 'url' => '/api/attendance/today', 'verb' => 'GET'],
         // matrix-rows-without-a-requirement REQ-RULE-010: the Compliance check page's audit.

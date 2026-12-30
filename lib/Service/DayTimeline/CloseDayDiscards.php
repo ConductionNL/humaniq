@@ -64,9 +64,9 @@ class CloseDayDiscards {
 	 *
 	 * @spec openspec/changes/close-day-page/specs/day-timeline/spec.md#requirement-only-a-confirmed-row-shall-be-booked-req-dtl-cd-003
 	 */
-	public function of(string $userId, string $date): array {
+	public function forDay(string $userId, string $date): array {
 		return array_values(($this->all(userId: $userId)[$date] ?? []));
-	}//end of()
+	}//end forDay()
 
 	/**
 	 * Discard one object on the day for the user. Discarding it twice changes nothing.

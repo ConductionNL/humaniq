@@ -28,11 +28,8 @@ namespace OCA\Humaniq\Controller;
 
 use DateTimeImmutable;
 use OCA\Humaniq\AppInfo\Application;
-use OCA\Humaniq\Service\DayTimeline\CloseDayDiscards;
-use OCA\Humaniq\Service\DayTimeline\CloseDayProposal;
+use OCA\Humaniq\Service\DayTimeline\CloseDayService;
 use OCA\Humaniq\Service\DayTimeline\DayTimelineOffException;
-use OCA\Humaniq\Service\DayTimeline\DayTimelineService;
-use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -53,21 +50,15 @@ class CloseDayController extends Controller {
 	/**
 	 * Constructor.
 	 *
-	 * @param IRequest             $request   The request.
-	 * @param DayTimelineService   $timelines The caller's day timeline.
-	 * @param CloseDayProposal     $proposal  Turns the timeline into rows.
-	 * @param CloseDayDiscards     $discards  The rows the caller discarded.
-	 * @param HoursRegisterGateway $gateway   The caller's booked time entries.
-	 * @param IUserSession         $session   The signed-in caller.
-	 * @param IDateTimeZone        $timeZone  The caller's time zone, for today.
-	 * @param LoggerInterface      $logger    Logs a failed read.
+	 * @param IRequest        $request  The request.
+	 * @param CloseDayService $closeDay The caller's rows, discards and bookings.
+	 * @param IUserSession    $session  The signed-in caller.
+	 * @param IDateTimeZone   $timeZone The caller's time zone, for today.
+	 * @param LoggerInterface $logger   Logs a failed read or booking.
 	 */
 	public function __construct(
 		IRequest $request,
-		private readonly DayTimelineService $timelines,
-		private readonly CloseDayProposal $proposal,
-		private readonly CloseDayDiscards $discards,
-		private readonly HoursRegisterGateway $gateway,
+		private readonly CloseDayService $closeDay,
 		private readonly IUserSession $session,
 		private readonly IDateTimeZone $timeZone,
 		private readonly LoggerInterface $logger,
@@ -92,23 +83,131 @@ class CloseDayController extends Controller {
 			return $this->refusal(uid: $uid);
 		}
 
-		try {
-			$timeline = $this->timelines->forCaller(userId: $uid, day: $day);
-		} catch (DayTimelineOffException $exception) {
-			return new JSONResponse(['error' => $exception->getMessage(), 'reason' => 'switched_off'], Http::STATUS_FORBIDDEN);
+		$proposal = $this->proposalOf(uid: $uid, day: $day);
+		if ($proposal instanceof JSONResponse) {
+			return $proposal;
 		}
 
+		return new JSONResponse($proposal);
+	}//end rows()
+
+	/**
+	 * `POST /api/my-day/close/answer` — the decision-list answer on one row: `book` or `discard`.
+	 *
+	 * `book` books one TimeEntry on the row's object through the hours store, so the
+	 * hours leaf's listeners stamp and validate it; it starts at the row's first block
+	 * and lasts the given minutes, or the proposed remainder when none are given.
+	 * `discard` hides the row for the day and books nothing.
+	 *
+	 * @param string $date         The day as YYYY-MM-DD; empty for today.
+	 * @param string $object       The row's object key.
+	 * @param string $answer       `book` or `discard`.
+	 * @param string $minutes      The minutes to book; empty for the proposed remainder.
+	 * @param string $activityCode The activity, empty for none.
+	 *
+	 * @return JSONResponse
+	 *
+	 * @spec openspec/changes/close-day-page/specs/day-timeline/spec.md#requirement-only-a-confirmed-row-shall-be-booked-req-dtl-cd-003
+	 */
+	#[NoAdminRequired]
+	public function answer(string $date='', string $object='', string $answer='', string $minutes='', string $activityCode=''): JSONResponse {
+		if ($answer === 'discard') {
+			return $this->discard(date: $date, object: $object);
+		}
+
+		if ($answer !== 'book') {
+			return new JSONResponse(['error' => 'Answer book or discard.'], Http::STATUS_BAD_REQUEST);
+		}
+
+		$uid = $this->callerUid();
+		$day = $this->day(date: $date);
+		if ($uid === '' || $day === null) {
+			return $this->refusal(uid: $uid);
+		}
+
+		$proposal = $this->proposalOf(uid: $uid, day: $day);
+		if ($proposal instanceof JSONResponse) {
+			return $proposal;
+		}
+
+		$row = (array_values(array_filter($proposal['rows'], static fn (array $row): bool => $row['object'] === trim($object)))[0] ?? null);
+		if ($row === null) {
+			return new JSONResponse(['error' => 'This row is not in your day.'], Http::STATUS_NOT_FOUND);
+		}
+
+		$booked = $this->minutesToBook(given: $minutes, proposed: (int)$row['proposedMinutes']);
+		if ($booked === null) {
+			return new JSONResponse(['error' => 'Give the minutes as a whole number from 1 to 1440.'], Http::STATUS_BAD_REQUEST);
+		}
+
+		return $this->book(row: $row, day: $day, minutes: $booked, activityCode: trim($activityCode));
+	}//end answer()
+
+	/**
+	 * The caller's close-day rows of the day, or the error response when they cannot be read.
+	 *
+	 * @param string            $uid The caller.
+	 * @param DateTimeImmutable $day The day.
+	 *
+	 * @return array{date: string, rows: list<array<string, mixed>>, proposedMinutes: int, bookedMinutes: int}|JSONResponse
+	 */
+	private function proposalOf(string $uid, DateTimeImmutable $day): array|JSONResponse {
 		try {
-			$booked = $this->gateway->findFiltered('TimeEntry', ['userId' => $uid, 'date' => $timeline->date]);
+			return $this->closeDay->rowsFor(uid: $uid, day: $day);
+		} catch (DayTimelineOffException $exception) {
+			return new JSONResponse(['error' => $exception->getMessage(), 'reason' => 'switched_off'], Http::STATUS_FORBIDDEN);
 		} catch (Throwable $exception) {
 			$this->logger->error('CloseDayController: the booked hours of a day could not be read.', ['exceptionClass' => $exception::class]);
 			return new JSONResponse(['error' => 'Your booked hours could not be read.'], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
+	}//end proposalOf()
 
-		$discarded = $this->discards->of(userId: $uid, date: $timeline->date);
+	/**
+	 * The minutes to book: the given whole number, or the proposed remainder when none is given; null when invalid.
+	 *
+	 * @param string $given    The minutes from the request.
+	 * @param int    $proposed The row's proposed remainder.
+	 *
+	 * @return int|null
+	 */
+	private function minutesToBook(string $given, int $proposed): ?int {
+		$given   = trim($given);
+		$minutes = $proposed;
+		if ($given !== '') {
+			$minutes = (preg_match('/^\d{1,4}$/', $given) === 1) ? (int)$given : 0;
+		}
 
-		return new JSONResponse($this->proposal->rows(timeline: $timeline, booked: $booked, discarded: $discarded));
-	}//end rows()
+		if ($minutes < 1 || $minutes > 1440) {
+			return null;
+		}
+
+		return $minutes;
+	}//end minutesToBook()
+
+	/**
+	 * Book the row's minutes for the caller and answer 201, 422 with the hours leaf's reason, or 500.
+	 *
+	 * @param array<string, mixed> $row          The row.
+	 * @param DateTimeImmutable    $day          The day.
+	 * @param int                  $minutes      The minutes to book.
+	 * @param string               $activityCode The activity, empty for none.
+	 *
+	 * @return JSONResponse
+	 */
+	private function book(array $row, DateTimeImmutable $day, int $minutes, string $activityCode): JSONResponse {
+		try {
+			$refusal = $this->closeDay->book(row: $row, day: $day, minutes: $minutes, activityCode: $activityCode);
+		} catch (Throwable $exception) {
+			$this->logger->error('CloseDayController: a confirmed row could not be booked.', ['exceptionClass' => $exception::class]);
+			return new JSONResponse(['error' => 'Your hours could not be booked.'], Http::STATUS_INTERNAL_SERVER_ERROR);
+		}
+
+		if ($refusal !== null) {
+			return new JSONResponse(['error' => $refusal], Http::STATUS_UNPROCESSABLE_ENTITY);
+		}
+
+		return new JSONResponse(['object' => $row['object'], 'bookedMinutes' => $minutes], Http::STATUS_CREATED);
+	}//end book()
 
 	/**
 	 * `POST /api/my-day/close/discard` — hide one object's row for the caller on the day. Books nothing.
@@ -135,7 +234,7 @@ class CloseDayController extends Controller {
 
 		$date = $day->format('Y-m-d');
 
-		return new JSONResponse(['date' => $date, 'discarded' => $this->discards->discard(userId: $uid, date: $date, object: $object)]);
+		return new JSONResponse(['date' => $date, 'discarded' => $this->closeDay->discard(uid: $uid, date: $date, object: $object)]);
 	}//end discard()
 
 	/**
