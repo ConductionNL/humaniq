@@ -96,12 +96,7 @@ class CloseDayService {
 	 * @spec openspec/changes/close-day-page/specs/day-timeline/spec.md#requirement-only-a-confirmed-row-shall-be-booked-req-dtl-cd-003
 	 */
 	public function book(CloseDayBooking $booking): ?string {
-		// A row without a host object cannot be subtracted later, so booking it hides it for the day.
-		// Hide it first: a failing preference write then books nothing, and a retry cannot book twice.
-		$hide = ($booking->host() === null);
-		if ($hide === true) {
-			$this->discards->discard(day: $booking->day, object: (string)$booking->row['object']);
-		}
+		$hide = $this->hideIfHostless(booking: $booking);
 
 		try {
 			$this->gateway->save($booking->payload(), 'TimeEntry');
@@ -115,6 +110,26 @@ class CloseDayService {
 
 		return null;
 	}//end book()
+
+	/**
+	 * Hide a row without a host object before it is booked, and say whether it was hidden.
+	 *
+	 * Such a row cannot be subtracted later, so booking it hides it for the day. Hiding comes
+	 * first: a failing preference write then books nothing, and a retry cannot book twice.
+	 *
+	 * @param CloseDayBooking $booking The booking about to be saved.
+	 *
+	 * @return bool Whether the row was hidden.
+	 */
+	private function hideIfHostless(CloseDayBooking $booking): bool {
+		if ($booking->host() !== null) {
+			return false;
+		}
+
+		$this->discards->discard(day: $booking->day, object: (string)$booking->row['object']);
+
+		return true;
+	}//end hideIfHostless()
 
 	/**
 	 * Show a row again after its booking failed, when booking it had hidden it.
