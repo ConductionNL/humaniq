@@ -28,6 +28,7 @@ namespace OCA\Humaniq\Controller;
 
 use DateTimeImmutable;
 use OCA\Humaniq\AppInfo\Application;
+use OCA\Humaniq\Service\DayTimeline\DayParameter;
 use OCA\Humaniq\Service\DayTimeline\DayTimelineOffException;
 use OCA\Humaniq\Service\DayTimeline\DayTimelineService;
 use OCP\AppFramework\Controller;
@@ -100,17 +101,6 @@ class DayTimelineController extends Controller {
 	 * @return DateTimeImmutable|null
 	 */
 	private function day(string $date): ?DateTimeImmutable {
-		$zone = $this->timeZone->getTimeZone();
-		if ($date === '') {
-			return new DateTimeImmutable('now', $zone);
-		}
-
-		if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $parts) !== 1
-			|| checkdate((int)$parts[2], (int)$parts[3], (int)$parts[1]) === false
-		) {
-			return null;
-		}
-
-		return new DateTimeImmutable($date.' 12:00', $zone);
+		return (new DayParameter())->parse(date: $date, zone: $this->timeZone->getTimeZone());
 	}//end day()
 }//end class

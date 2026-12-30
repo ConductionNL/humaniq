@@ -238,7 +238,7 @@ class LeaveAllocationCalculator {
 
 	/**
 	 * The hours each approved request of this employee and type takes, per
-	 * calendar year it touches, dated on its first day in that year.
+	 * calendar year it touches, dated on its first day in that year (see `LeaveRequestUses`).
 	 *
 	 * @param array<int, array<string, mixed>> $requests   Every LeaveRequest.
 	 * @param array<int, array<string, mixed>> $balances   The employee's balances of this type.
@@ -251,91 +251,8 @@ class LeaveAllocationCalculator {
 	 * @spec openspec/specs/leave-hours-from-pattern/spec.md#REQ-LHP-001
 	 */
 	public function usesFrom(array $requests, array $balances, LeaveBalanceScope $scope, array|null $workingTime = null): array {
-		$contractHours = self::contractHoursByYear(balances: $balances);
-		$uses = [];
-		$underivable = [];
-		foreach ($requests as $request) {
-			if (self::isApprovedRequestOf(request: $request, balance: ['employeeId' => $scope->employeeId, 'leaveType' => $scope->leaveType]) === false) {
-				continue;
-			}
-
-			foreach ($this->requestUses(request: $request, contractHours: $contractHours, workingTime: $workingTime) as $use) {
-				if ($use === null) {
-					$underivable[] = (string)($request['id'] ?? ($request['@self']['id'] ?? 'unknown'));
-					continue;
-				}
-
-				$uses[] = $use;
-			}
-		}
-
-		return ['uses' => $uses, 'underivable' => array_values(array_unique($underivable))];
+		return (new LeaveRequestUses())->usesFrom(requests: $requests, balances: $balances, scope: $scope, workingTime: $workingTime);
 	}//end usesFrom()
-
-	/**
-	 * The contract hours per week of each balance year that records them.
-	 *
-	 * @param array<int, array<string, mixed>> $balances The employee's balances of this type.
-	 *
-	 * @return array<int, float>
-	 */
-	private static function contractHoursByYear(array $balances): array {
-		$contractHours = [];
-		foreach ($balances as $balance) {
-			if (($balance['contractHoursPerWeek'] ?? null) !== null) {
-				$contractHours[(int)($balance['year'] ?? 0)] = (float)$balance['contractHoursPerWeek'];
-			}
-		}
-
-		return $contractHours;
-	}//end contractHoursByYear()
-
-	/**
-	 * Whether a request is an approved one of the balance's employee and type.
-	 *
-	 * @param array<string, mixed>                          $request The LeaveRequest.
-	 * @param array{employeeId: string, leaveType: string} $balance The employee and leave type.
-	 *
-	 * @return bool
-	 */
-	private static function isApprovedRequestOf(array $request, array $balance): bool {
-		return (string)($request['status'] ?? '') === 'approved'
-			&& (string)($request['employeeId'] ?? '') === $balance['employeeId']
-			&& (string)($request['leaveType'] ?? '') === $balance['leaveType'];
-	}//end isApprovedRequestOf()
-
-	/**
-	 * The uses of one request, one per year it touches; null for a year whose hours cannot be derived.
-	 *
-	 * @param array<string, mixed> $request       The LeaveRequest.
-	 * @param array<int, float>    $contractHours Contract hours per week by balance year.
-	 * @param array<string, mixed>|null $workingTime The person's working time, or null.
-	 *
-	 * @return array<int, array{date: string, year: int, hours: float}|null>
-	 */
-	private function requestUses(array $request, array $contractHours, array|null $workingTime): array {
-		$start = substr((string)($request['startDate'] ?? ''), 0, 10);
-		$startYear = (int)substr($start, 0, 4);
-		$endYear = max($startYear, (int)substr((string)($request['endDate'] ?? ''), 0, 4));
-		$out = [];
-		// The hours per year are LeaveHoursCalculator's, the rule the balance
-		// projection has always used; referenced as a callable to keep this
-		// class free of static access.
-		$requestHours = [LeaveHoursCalculator::class, 'requestHours'];
-		for ($year = $startYear; $startYear > 0 && $year <= $endYear; $year++) {
-			$resolved = $requestHours($request, ($contractHours[$year] ?? null), $year, $workingTime);
-			if ($resolved['derivable'] === false) {
-				$out[] = null;
-				continue;
-			}
-
-			if ($resolved['hours'] > 0) {
-				$out[] = ['date' => max($start, $year . '-01-01'), 'year' => $year, 'hours' => (float)$resolved['hours']];
-			}
-		}
-
-		return $out;
-	}//end requestUses()
 
 	/**
 	 * The buckets of one balance.
