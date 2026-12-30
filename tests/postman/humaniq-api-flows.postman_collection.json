@@ -1870,7 +1870,7 @@
 					]
 				},
 				{
-					"name": "POST timer/start without a host object is 400",
+					"name": "POST timer/start with half a host reference is 400",
 					"protocolProfileBehavior": {
 						"disableCookies": true
 					},
@@ -1907,7 +1907,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{}"
+							"raw": "{\"domainObjectRef\": \"{{employee_id}}\"}"
 						},
 						"auth": {
 							"type": "basic",
