@@ -170,7 +170,7 @@ no-admin-idor pattern), refuse cross-administration pairs (400, REQ-MUT-006), th
 and return the report id. `src/manifest.json` SHALL add a `PayrollMutations` report page and a
 `PayrollMutationReportDetail` detail page (run-level deltas as stat KPIs + the per-employee mutation
 table), both admin-scoped under the Payroll nav group, and a `PayrollRunDetail` `api-call` action
-"Mutatieoverzicht" (`params: {toRunId: "@objectId"}`, onSuccessRoute `PayrollMutationReportDetail`).
+"Mutatieoverzicht" (`params: {toRunId: "@objectId"}`, `openResponse` on the answer's `url`, the stored report's page `/payroll-mutations/<reportId>`).
 `npm run check:manifest` MUST pass.
 
 #### Scenario: A non-admin caller is refused

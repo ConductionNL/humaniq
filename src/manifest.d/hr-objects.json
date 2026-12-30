@@ -2110,7 +2110,7 @@
 							"toRunId": "@objectId"
 						},
 						"confirm": true,
-						"onSuccessRoute": "PayrollMutationReportDetail",
+						"openResponse": true,
 						"successMessage": "Mutation report generated, compared with the previous period.",
 						"errorMessage": "Generating the mutation report failed."
 					},
