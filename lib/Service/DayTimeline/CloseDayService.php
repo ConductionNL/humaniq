@@ -27,6 +27,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service\DayTimeline;
 
 use OCA\Humaniq\Listener\HoursWriteRefusedException;
+use OCA\Humaniq\Service\HandoffLock;
 use OCA\Humaniq\Service\HoursRegisterGateway;
 use Throwable;
 
@@ -44,12 +45,14 @@ class CloseDayService {
 	 * @param CloseDayProposal     $proposal  Turns the timeline into rows.
 	 * @param CloseDayDiscards     $discards  The rows the user discarded.
 	 * @param HoursRegisterGateway $gateway   Reads and writes the time entries.
+	 * @param HandoffLock|null     $lock      Serialises the bookings of one register row; none books without it.
 	 */
 	public function __construct(
 		private readonly DayTimelineService $timelines,
 		private readonly CloseDayProposal $proposal,
 		private readonly CloseDayDiscards $discards,
 		private readonly HoursRegisterGateway $gateway,
+		private readonly ?HandoffLock $lock=null,
 	) {
 
 	}//end __construct()
@@ -96,6 +99,43 @@ class CloseDayService {
 	 * @spec openspec/changes/close-day-page/specs/day-timeline/spec.md#requirement-only-a-confirmed-row-shall-be-booked-req-dtl-cd-003
 	 */
 	public function book(CloseDayBooking $booking): ?string {
+		$host = $booking->host();
+		if ($this->lock === null || $host === null) {
+			return $this->bookRow(booking: $booking);
+		}
+
+		$locked = $this->lock->holding(key: 'closeday/'.$booking->day->uid.'/'.$host['ref'], work: fn (): array => ['refusal' => $this->bookRow(booking: $booking)]);
+		if ($locked === null) {
+			return 'This row is being booked. Try again in a moment.';
+		}
+
+		return $locked['refusal'];
+	}//end book()
+
+	/**
+	 * Book one row, after checking a register row's minutes still fit what is left of it.
+	 *
+	 * @param CloseDayBooking $booking The row, the minutes and the activity.
+	 *
+	 * @return string|null Null when booked; the reason when it was refused.
+	 */
+	private function bookRow(CloseDayBooking $booking): ?string {
+		$left = $this->minutesLeft(booking: $booking);
+		if ($left !== null && $booking->minutes > $left) {
+			return 'Only '.$left.' minutes of this row are left to book.';
+		}
+
+		return $this->save(booking: $booking);
+	}//end bookRow()
+
+	/**
+	 * Save the booking as a TimeEntry, hiding a hostless row first and showing it again on failure.
+	 *
+	 * @param CloseDayBooking $booking The row, the minutes and the activity.
+	 *
+	 * @return string|null Null when booked; the hours leaf's reason when it refused.
+	 */
+	private function save(CloseDayBooking $booking): ?string {
 		$hide = $this->hideIfHostless(booking: $booking);
 
 		try {
@@ -109,7 +149,48 @@ class CloseDayService {
 		}
 
 		return null;
-	}//end book()
+	}//end save()
+
+	/**
+	 * The minutes still proposed for a register row, read again just before it is booked.
+	 *
+	 * A second answer on the row that arrived while the first was booking reads the first's entry here.
+	 *
+	 * @param CloseDayBooking $booking The booking about to be saved.
+	 *
+	 * @return int|null Null when the row has no host, no lock is held or the timeline is off, so nothing is checked.
+	 */
+	private function minutesLeft(CloseDayBooking $booking): ?int {
+		if ($this->lock === null || $booking->host() === null) {
+			return null;
+		}
+
+		try {
+			$rows = $this->rowsFor(day: $booking->day)['rows'];
+		} catch (DayTimelineOffException) {
+			return null;
+		}
+
+		return $this->proposedFor(rows: $rows, object: (string)$booking->row['object']);
+	}//end minutesLeft()
+
+	/**
+	 * The minutes proposed on the row of an object; none when the row is no longer proposed.
+	 *
+	 * @param list<array<string, mixed>> $rows   The close-day rows.
+	 * @param string                     $object The row's object key.
+	 *
+	 * @return int The proposed minutes.
+	 */
+	private function proposedFor(array $rows, string $object): int {
+		foreach ($rows as $row) {
+			if ($row['object'] === $object) {
+				return (int)$row['proposedMinutes'];
+			}
+		}
+
+		return 0;
+	}//end proposedFor()
 
 	/**
 	 * Hide a row without a host object before it is booked, and say whether it was hidden.

@@ -44,7 +44,7 @@ class MutableTimesheetPickerTest extends TestCase {
 			['@self' => ['id' => 'b'], 'status' => ' Draft '],
 		];
 
-		$this->assertSame('b', MutableTimesheetPicker::idOf($candidates, ['draft', 'rejected']));
+		$this->assertSame('b', (new MutableTimesheetPicker())->idOf($candidates, ['draft', 'rejected']));
 
 	}//end testPicksTheFirstMutableCandidate()
 
@@ -54,7 +54,7 @@ class MutableTimesheetPickerTest extends TestCase {
 	 * @return void
 	 */
 	public function testReturnsNullWithoutCandidates(): void {
-		$this->assertNull(MutableTimesheetPicker::idOf([], ['draft', 'rejected']));
+		$this->assertNull((new MutableTimesheetPicker())->idOf([], ['draft', 'rejected']));
 
 	}//end testReturnsNullWithoutCandidates()
 
@@ -66,7 +66,7 @@ class MutableTimesheetPickerTest extends TestCase {
 	public function testRefusesWhenEveryCandidateIsLocked(): void {
 		$this->expectException(HoursWriteRefusedException::class);
 
-		MutableTimesheetPicker::idOf([['id' => 'a', 'status' => 'submitted']], ['draft', 'rejected']);
+		(new MutableTimesheetPicker())->idOf([['id' => 'a', 'status' => 'submitted']], ['draft', 'rejected']);
 
 	}//end testRefusesWhenEveryCandidateIsLocked()
 

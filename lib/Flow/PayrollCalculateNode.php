@@ -124,6 +124,9 @@ class PayrollCalculateNode extends PayrollFlowNodeBase {
 	 *
 	 * @throws UnexpectedValueException When a literal `period` is malformed.
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) PayPeriod is an immutable value object with a private
+	 *  constructor; parse() is its only way in, so there is nothing to inject.
+	 *
 	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-002
 	 */
 	public function validateConfig(array $config): void {
