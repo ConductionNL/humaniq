@@ -33,13 +33,11 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
-use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * PreSaveEvents finds the entity of an object event and refuses a pre-save write.
  */
-#[CoversClass(PreSaveEvents::class)]
 class PreSaveEventsTest extends TestCase {
 
 	/**
