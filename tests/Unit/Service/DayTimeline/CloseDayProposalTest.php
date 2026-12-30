@@ -86,8 +86,8 @@ final class CloseDayProposalTest extends TestCase {
 	 */
 	public function testBookedTimeIsShownAndOnlyTheRestProposed(): void {
 		$booked = [
-			['sourceRef' => 'r/case/a', 'hours' => 0.5],
-			['sourceRef' => 'other/object', 'hours' => 2],
+			['domainObjectType' => 'r:case', 'domainObjectRef' => 'a', 'hours' => 0.5],
+			['domainObjectType' => 'other:object', 'domainObjectRef' => 'x', 'hours' => 2],
 		];
 
 		$result = (new CloseDayProposal())->rows(timeline: self::day(), ledger: new DayLedger(booked: $booked, discarded: []));
@@ -106,11 +106,11 @@ final class CloseDayProposalTest extends TestCase {
 	 */
 	public function testMoreBookedThanProposedLeavesNothingToPropose(): void {
 		$booked = [
-			['sourceRef' => 'cal/m', 'hours' => '0.75'],
-			['sourceRef' => 'cal/m', 'hours' => 0.25],
+			['domainObjectType' => 'r:lead', 'domainObjectRef' => 'b', 'hours' => '0.75'],
+			['domainObjectType' => 'r:lead', 'domainObjectRef' => 'b', 'hours' => 0.25],
 		];
 
-		$row = (new CloseDayProposal())->rows(timeline: self::day(), ledger: new DayLedger(booked: $booked, discarded: []))['rows'][2];
+		$row = (new CloseDayProposal())->rows(timeline: self::day(), ledger: new DayLedger(booked: $booked, discarded: []))['rows'][1];
 
 		self::assertSame(60, $row['bookedMinutes']);
 		self::assertSame(0, $row['proposedMinutes']);
@@ -124,9 +124,9 @@ final class CloseDayProposalTest extends TestCase {
 	public function testEntriesWithoutObjectOrNumericHoursCountForNothing(): void {
 		$booked = [
 			['hours' => 1],
-			['sourceRef' => '', 'hours' => 1],
-			['sourceRef' => 'r/lead/b', 'hours' => 'none'],
-			['sourceRef' => 'r/lead/b'],
+			['domainObjectType' => 'r:lead', 'domainObjectRef' => '', 'hours' => 1],
+			['domainObjectType' => 'r:lead', 'domainObjectRef' => 'b', 'hours' => 'none'],
+			['domainObjectType' => 'r:lead', 'domainObjectRef' => 'b'],
 		];
 
 		$result = (new CloseDayProposal())->rows(timeline: self::day(), ledger: new DayLedger(booked: $booked, discarded: []));

@@ -101,6 +101,11 @@ class CloseDayService {
 			return $refused->getMessage();
 		}
 
+		// A row without a host object cannot be subtracted later, so booking it hides it for the day.
+		if ($booking->host() === null) {
+			$this->discards->discard(day: $booking->day, object: (string)$booking->row['object']);
+		}
+
 		return null;
 	}//end book()
 }//end class

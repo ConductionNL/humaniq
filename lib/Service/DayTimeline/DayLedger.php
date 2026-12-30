@@ -44,7 +44,7 @@ final class DayLedger {
 	}//end __construct()
 
 	/**
-	 * The minutes booked per object, read from the entries' `sourceRef` and `hours`.
+	 * The minutes booked per object, read from the entries' `domainObjectType`, `domainObjectRef` and `hours`.
 	 *
 	 * @return array<string, int>
 	 *
@@ -53,7 +53,9 @@ final class DayLedger {
 	public function bookedMinutes(): array {
 		$minutes = [];
 		foreach ($this->booked as $entry) {
-			$object = (string)($entry['sourceRef'] ?? '');
+			$type   = (string)($entry['domainObjectType'] ?? '');
+			$ref    = (string)($entry['domainObjectRef'] ?? '');
+			$object = ($type === '' || $ref === '') ? '' : str_replace(':', '/', $type).'/'.$ref;
 			if ($object === '' || is_numeric($entry['hours'] ?? null) === false) {
 				continue;
 			}

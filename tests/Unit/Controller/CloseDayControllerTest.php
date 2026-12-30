@@ -75,6 +75,11 @@ use RuntimeException;
 final class CloseDayControllerTest extends TestCase {
 
 	/**
+	 * A register object's row key: its register, schema and uuid.
+	 */
+	private const M = 'r/case/11111111-1111-1111-1111-111111111111';
+
+	/**
 	 * The user ids and days the timeline source was read for.
 	 *
 	 * @var list<array{0: string, 1: string}>
@@ -123,7 +128,7 @@ final class CloseDayControllerTest extends TestCase {
 				$start         = $day->from->getTimestamp() + 9 * 3600;
 				return new TimelinePart(
 					appointments: [
-						new TimelineBlock(object: 'cal/m', title: 'Meeting M', app: 'calendar', start: $start, end: $start + 50 * 60),
+						new TimelineBlock(object: self::M, title: 'Meeting M', app: 'calendar', start: $start, end: $start + 50 * 60),
 						new TimelineBlock(object: 'cal/n', title: 'Meeting N', app: 'calendar', start: $start + 3600, end: $start + 3600 + 30 * 60),
 					]
 				);
@@ -148,7 +153,7 @@ final class CloseDayControllerTest extends TestCase {
 				}
 
 				$this->filters[] = ['schema' => $schema] + $filters;
-				return [['sourceRef' => 'cal/m', 'hours' => 0.5, 'userId' => $filters['userId']]];
+				return [['domainObjectType' => 'r:case', 'domainObjectRef' => '11111111-1111-1111-1111-111111111111', 'hours' => 0.5, 'userId' => $filters['userId']]];
 			}
 		);
 
@@ -205,7 +210,7 @@ final class CloseDayControllerTest extends TestCase {
 		self::assertSame([['anna', '2026-12-29']], $this->reads);
 		self::assertSame([['schema' => 'TimeEntry', 'userId' => 'anna', 'date' => '2026-12-29']], $this->filters);
 		$body = $response->getData();
-		self::assertSame(['cal/m', 'cal/n'], array_column($body['rows'], 'object'));
+		self::assertSame([self::M, 'cal/n'], array_column($body['rows'], 'object'));
 		self::assertSame([20, 30], array_column($body['rows'], 'proposedMinutes'));
 		self::assertSame([30, 0], array_column($body['rows'], 'bookedMinutes'));
 	}//end testRowsAreTheCallersOwnProposalLessBooked()
@@ -222,8 +227,8 @@ final class CloseDayControllerTest extends TestCase {
 		$controller->discard(date: '2026-12-29', object: 'cal/n');
 
 		self::assertSame(['date' => '2026-12-29', 'discarded' => ['cal/n']], $answer->getData());
-		self::assertSame(['cal/m'], array_column($controller->rows(date: '2026-12-29')->getData()['rows'], 'object'));
-		self::assertSame(['cal/m', 'cal/n'], array_column($controller->rows(date: '2026-12-28')->getData()['rows'], 'object'));
+		self::assertSame([self::M], array_column($controller->rows(date: '2026-12-29')->getData()['rows'], 'object'));
+		self::assertSame([self::M, 'cal/n'], array_column($controller->rows(date: '2026-12-28')->getData()['rows'], 'object'));
 		self::assertSame(['anna'], array_keys($this->prefs));
 	}//end testDiscardHidesTheRowForThatDayOnly()
 
@@ -237,7 +242,7 @@ final class CloseDayControllerTest extends TestCase {
 
 		$rows = $this->controller(uid: 'anna')->rows(date: '2026-12-29')->getData()['rows'];
 
-		self::assertSame(['cal/m', 'cal/n'], array_column($rows, 'object'));
+		self::assertSame([self::M, 'cal/n'], array_column($rows, 'object'));
 	}//end testAnotherUsersDiscardDoesNotTouchTheCaller()
 
 	/**
@@ -249,7 +254,7 @@ final class CloseDayControllerTest extends TestCase {
 		$controller = $this->controller(uid: null);
 
 		self::assertSame(401, $controller->rows(date: '2026-12-29')->getStatus());
-		self::assertSame(401, $controller->discard(date: '2026-12-29', object: 'cal/m')->getStatus());
+		self::assertSame(401, $controller->discard(date: '2026-12-29', object: self::M)->getStatus());
 		self::assertSame([], $this->reads);
 		self::assertSame([], $this->prefs);
 	}//end testNoCallerIsRefused()
@@ -263,7 +268,7 @@ final class CloseDayControllerTest extends TestCase {
 		$controller = $this->controller(uid: 'anna');
 
 		self::assertSame(400, $controller->rows(date: '2026-02-30')->getStatus());
-		self::assertSame(400, $controller->discard(date: '29-12-2026', object: 'cal/m')->getStatus());
+		self::assertSame(400, $controller->discard(date: '29-12-2026', object: self::M)->getStatus());
 		self::assertSame(400, $controller->discard(date: '2026-12-29', object: '  ')->getStatus());
 		self::assertSame([], $this->prefs);
 	}//end testMalformedDayOrMissingObjectIsRefused()
@@ -302,7 +307,8 @@ final class CloseDayControllerTest extends TestCase {
 		self::assertCount(1, $this->saves);
 		[$payload, $schema] = $this->saves[0];
 		self::assertSame('TimeEntry', $schema);
-		self::assertSame('cal/n', $payload['sourceRef']);
+		self::assertArrayNotHasKey('sourceRef', $payload);
+		self::assertArrayNotHasKey('domainObjectType', $payload);
 		self::assertSame('Meeting N', $payload['description']);
 		self::assertSame('meeting', $payload['activityCode']);
 		self::assertSame(25 * 60, strtotime($payload['endedAt']) - strtotime($payload['startedAt']));
@@ -316,9 +322,12 @@ final class CloseDayControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testBookingAsProposedBooksTheRemainder(): void {
-		$response = $this->controller(uid: 'anna', params: ['date' => '2026-12-29', 'object' => 'cal/m', 'answer' => 'book'])->answer();
+		$response = $this->controller(uid: 'anna', params: ['date' => '2026-12-29', 'object' => self::M, 'answer' => 'book'])->answer();
 
-		self::assertSame(['object' => 'cal/m', 'bookedMinutes' => 20], $response->getData());
+		self::assertSame(['object' => self::M, 'bookedMinutes' => 20], $response->getData());
+		self::assertSame('r:case', $this->saves[0][0]['domainObjectType']);
+		self::assertSame('11111111-1111-1111-1111-111111111111', $this->saves[0][0]['domainObjectRef']);
+		self::assertArrayNotHasKey('sourceRef', $this->saves[0][0]);
 		self::assertArrayNotHasKey('activityCode', $this->saves[0][0]);
 	}//end testBookingAsProposedBooksTheRemainder()
 
@@ -331,11 +340,11 @@ final class CloseDayControllerTest extends TestCase {
 		$controller = $this->controller(uid: 'anna');
 
 		self::assertSame(404, $this->controller(uid: 'anna', params: ['date' => '2026-12-29', 'object' => 'someone/else', 'answer' => 'book'])->answer()->getStatus());
-		self::assertSame(400, $this->controller(uid: 'anna', params: ['date' => '2026-12-29', 'object' => 'cal/m', 'answer' => 'book', 'minutes' => '0'])->answer()->getStatus());
-		self::assertSame(400, $this->controller(uid: 'anna', params: ['date' => '2026-12-29', 'object' => 'cal/m', 'answer' => 'book', 'minutes' => '1.5'])->answer()->getStatus());
-		self::assertSame(400, $this->controller(uid: 'anna', params: ['date' => '2026-12-29', 'object' => 'cal/m', 'answer' => 'book', 'minutes' => '1441'])->answer()->getStatus());
-		self::assertSame(400, $this->controller(uid: 'anna', params: ['date' => '2026-12-29', 'object' => 'cal/m', 'answer' => 'approve'])->answer()->getStatus());
-		self::assertSame(401, $this->controller(uid: null, params: ['date' => '2026-12-29', 'object' => 'cal/m', 'answer' => 'book'])->answer()->getStatus());
+		self::assertSame(400, $this->controller(uid: 'anna', params: ['date' => '2026-12-29', 'object' => self::M, 'answer' => 'book', 'minutes' => '0'])->answer()->getStatus());
+		self::assertSame(400, $this->controller(uid: 'anna', params: ['date' => '2026-12-29', 'object' => self::M, 'answer' => 'book', 'minutes' => '1.5'])->answer()->getStatus());
+		self::assertSame(400, $this->controller(uid: 'anna', params: ['date' => '2026-12-29', 'object' => self::M, 'answer' => 'book', 'minutes' => '1441'])->answer()->getStatus());
+		self::assertSame(400, $this->controller(uid: 'anna', params: ['date' => '2026-12-29', 'object' => self::M, 'answer' => 'approve'])->answer()->getStatus());
+		self::assertSame(401, $this->controller(uid: null, params: ['date' => '2026-12-29', 'object' => self::M, 'answer' => 'book'])->answer()->getStatus());
 		self::assertSame([], $this->saves);
 	}//end testInvalidAnswersBookNothing()
 
@@ -361,7 +370,7 @@ final class CloseDayControllerTest extends TestCase {
 	public function testDiscardAnswerHidesTheRow(): void {
 		$controller = $this->controller(uid: 'anna');
 
-		self::assertSame(200, $this->controller(uid: 'anna', params: ['date' => '2026-12-29', 'object' => 'cal/m', 'answer' => 'discard'])->answer()->getStatus());
+		self::assertSame(200, $this->controller(uid: 'anna', params: ['date' => '2026-12-29', 'object' => self::M, 'answer' => 'discard'])->answer()->getStatus());
 		self::assertSame(['cal/n'], array_column($controller->rows(date: '2026-12-29')->getData()['rows'], 'object'));
 		self::assertSame([], $this->saves);
 	}//end testDiscardAnswerHidesTheRow()

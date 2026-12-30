@@ -48,7 +48,7 @@ final class CloseDayBooking {
 	}//end __construct()
 
 	/**
-	 * The TimeEntry payload: from the row's first block for the minutes, keyed to the object by `sourceRef`.
+	 * The TimeEntry payload: from the row's first block for the minutes, keyed to a register object by `domainObjectType`/`domainObjectRef`.
 	 *
 	 * @return array<string, mixed>
 	 *
@@ -61,12 +61,35 @@ final class CloseDayBooking {
 			'endedAt'      => gmdate('c', $start + $this->minutes * 60),
 			'breakMinutes' => 0,
 			'description'  => (string)$this->row['title'],
-			'sourceRef'    => (string)$this->row['object'],
 		];
+		$host = $this->host();
+		if ($host !== null) {
+			$payload['domainObjectType'] = $host['type'];
+			$payload['domainObjectRef']  = $host['ref'];
+		}
+
 		if ($this->activityCode !== '') {
 			$payload['activityCode'] = $this->activityCode;
 		}
 
 		return $payload;
 	}//end payload()
+
+	/**
+	 * The host object of a register row: its `<register>:<schema>` literal and uuid.
+	 *
+	 * A file or calendar row has no such literal and no uuid, so it books without a host.
+	 *
+	 * @return array{type: string, ref: string}|null Null when the row is not a register object.
+	 *
+	 * @spec openspec/changes/close-day-page/specs/day-timeline/spec.md#requirement-hours-already-booked-shall-not-be-proposed-twice-req-dtl-cd-002
+	 */
+	public function host(): ?array {
+		$parts = explode('/', (string)$this->row['object']);
+		if (count($parts) !== 3 || preg_match('/^[a-z0-9-]+$/', $parts[0]) !== 1 || preg_match('/^[a-zA-Z0-9-]+$/', $parts[1]) !== 1 || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $parts[2]) !== 1) {
+			return null;
+		}
+
+		return ['type' => $parts[0].':'.$parts[1], 'ref' => $parts[2]];
+	}//end host()
 }//end class

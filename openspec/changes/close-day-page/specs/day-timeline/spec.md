@@ -29,7 +29,7 @@ The close-day page SHALL show one row per object the caller's day timeline propo
 
 ### Requirement: Hours already booked SHALL NOT be proposed twice (REQ-DTL-CD-002)
 
-Time entries of the caller on that day whose `sourceRef` is a row's object SHALL be subtracted from that row's proposal; the row SHALL show the booked minutes and propose only the remainder, never less than zero.
+Time entries of the caller on that day whose `domainObjectType` and `domainObjectRef` name a row's register object SHALL be subtracted from that row's proposal; the row SHALL show the booked minutes and propose only the remainder, never less than zero.
 
 #### Scenario: hours already booked are not proposed twice
 @e2e exclude covered by `tests/Unit/Service/DayTimeline/CloseDayProposalTest.php` (testBookedTimeIsShownAndOnlyTheRestProposed, testMoreBookedThanProposedLeavesNothingToPropose) and `tests/Unit/Controller/CloseDayControllerTest.php` (testRowsAreTheCallersOwnProposalLessBooked)
