@@ -62,18 +62,29 @@ final class CloseDayBooking {
 			'breakMinutes' => 0,
 			'description'  => (string)$this->row['title'],
 		];
-		$host = $this->host();
+
+		return $payload + $this->extras();
+	}//end payload()
+
+	/**
+	 * The optional fields: the host object of a register row and the activity, each only when there is one.
+	 *
+	 * @return array<string, string>
+	 */
+	private function extras(): array {
+		$extras = [];
+		$host   = $this->host();
 		if ($host !== null) {
-			$payload['domainObjectType'] = $host['type'];
-			$payload['domainObjectRef']  = $host['ref'];
+			$extras['domainObjectType'] = $host['type'];
+			$extras['domainObjectRef']  = $host['ref'];
 		}
 
 		if ($this->activityCode !== '') {
-			$payload['activityCode'] = $this->activityCode;
+			$extras['activityCode'] = $this->activityCode;
 		}
 
-		return $payload;
-	}//end payload()
+		return $extras;
+	}//end extras()
 
 	/**
 	 * The host object of a register row: its `<register>:<schema>` literal and uuid.

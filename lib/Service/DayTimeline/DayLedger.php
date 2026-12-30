@@ -53,9 +53,7 @@ final class DayLedger {
 	public function bookedMinutes(): array {
 		$minutes = [];
 		foreach ($this->booked as $entry) {
-			$type   = (string)($entry['domainObjectType'] ?? '');
-			$ref    = (string)($entry['domainObjectRef'] ?? '');
-			$object = ($type === '' || $ref === '') ? '' : str_replace(':', '/', $type).'/'.$ref;
+			$object = self::objectOf(entry: $entry);
 			if ($object === '' || is_numeric($entry['hours'] ?? null) === false) {
 				continue;
 			}
@@ -65,6 +63,20 @@ final class DayLedger {
 
 		return $minutes;
 	}//end bookedMinutes()
+
+	/**
+	 * The timeline key of an entry's host object (`<register>/<schema>/<uuid>`), empty without one.
+	 *
+	 * @param array<string, mixed> $entry A TimeEntry row.
+	 *
+	 * @return string
+	 */
+	private static function objectOf(array $entry): string {
+		$type = (string)($entry['domainObjectType'] ?? '');
+		$ref  = (string)($entry['domainObjectRef'] ?? '');
+
+		return ($type === '' || $ref === '') ? '' : str_replace(':', '/', $type).'/'.$ref;
+	}//end objectOf()
 
 	/**
 	 * Whether the user discarded the object's row.
