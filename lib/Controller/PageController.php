@@ -66,6 +66,11 @@ class PageController extends Controller {
 	private const FEATURE_TOGGLE_STATE = 'OCA\\Humaniq\\Support\\FeatureToggleState';
 
 	/**
+	 * Service id of the carried user preferences, named as a string for the same reason.
+	 */
+	private const CARRIED_PREFERENCES = 'OCA\\Humaniq\\Support\\CarriedUserPreferences';
+
+	/**
 	 * Constructor.
 	 *
 	 * ADR-083 rule 3: THE START SCREEN MUST BOOT WITHOUT OPENREGISTER.
@@ -128,6 +133,7 @@ class PageController extends Controller {
 	 *
 	 * @spec openspec/specs/multi-administratie/spec.md#REQ-MULTI-004
 	 * @spec openspec/specs/single-person-modes/spec.md#REQ-SPM-002
+	 * @spec openspec/specs/first-time-setup/spec.md#REQ-FTS-013
 	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
@@ -135,6 +141,7 @@ class PageController extends Controller {
 		$user = $this->userSession->getUser();
 		if ($user !== null) {
 			$this->provideAdministrationState($user->getUID());
+			$this->provideUserPreferences($user->getUID());
 		}
 
 		$this->provideFeatureToggles();
@@ -196,6 +203,33 @@ class PageController extends Controller {
 
 		$this->initialState->provideInitialState('activeAdministrationMode', $service->getActiveAdministrationMode($uid));
 	}//end stampAdministration()
+
+	/**
+	 * Carry the reader's stored preferences as initial state `user_preferences`.
+	 *
+	 * What the page does not carry, nextcloud-vue asks `GET /api/preferences/{key}` for.
+	 *
+	 * @param string $uid The signed-in user's id.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md#REQ-FTS-013
+	 */
+	private function provideUserPreferences(string $uid): void {
+		try {
+			$carried = $this->container->get(self::CARRIED_PREFERENCES)->carried($uid);
+		} catch (\Throwable $e) {
+			$this->logger->debug(
+				'humaniq: user preferences not carried; the shell asks for each one.',
+				['exceptionClass' => $e::class]
+			);
+			return;
+		}
+
+		if ($carried !== null) {
+			$this->initialState->provideInitialState('user_preferences', $carried);
+		}
+	}//end provideUserPreferences()
 
 	/**
 	 * Hand the effective feature toggles to the frontend as initial state `features`.
