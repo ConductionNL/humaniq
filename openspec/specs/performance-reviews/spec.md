@@ -73,6 +73,8 @@ The fragment `lib/Settings/register.d/hr-performance.json` SHALL declare `Perfor
 `PerformanceReview.configuration` SHALL declare `x-openregister-lifecycle`: `field: status`, `initial: concept`, terminal `[]` (the Timesheet precedent — vastgesteld is re-openable), transitions `indienen` (concept→ingediend), `bespreken` (ingediend→besproken; description documents that `besprokenOp` is stamped on the carrying write), `vaststellen` (besproken→vastgesteld; **`requires: OCA\Humaniq\Lifecycle\NoSelfApprovalGuard`**; description documents that `vastgesteldDoor` is stamped on the carrying write) and `heropenen` (vastgesteld→besproken — the correction edge; every path back to vastgesteld passes the guard again). No other edges. The guard is reused **unchanged**: its contract — deny when the acting user equals the object's `employeeId`, fail closed on unknown actor or employee — is exactly the review separation-of-duties rule (the employee under review must not vaststellen their own beoordeling), and `PerformanceReview` deliberately names its subject field `employeeId` to match the guard's Timesheet/Expense contract. The guard's class docblock SHALL be updated to name the third consumer; no behavioural change to the guard. `indienen`/`bespreken`/`heropenen` carry no guard.
 
 #### Scenario: Review walks the full lifecycle
+
+@e2e tests/e2e/performance-review-lifecycle.spec.ts "Submit, Discuss and Finalise walk a review to vastgesteld and stamp besprokenOp and vastgesteldDoor"
 - **GIVEN** a PerformanceReview in status `concept`
 - **WHEN** `indienen`, then `bespreken` (carrying write sets `besprokenOp`), then `vaststellen` (executed by a user whose id differs from `employeeId`; carrying write sets `vastgesteldDoor`) are executed
 - **THEN** the object ends in status `vastgesteld` with `besprokenOp` and `vastgesteldDoor` populated
@@ -84,6 +86,8 @@ The fragment `lib/Settings/register.d/hr-performance.json` SHALL declare `Perfor
 - **THEN** `NoSelfApprovalGuard` denies the transition and the object stays `besproken`
 
 #### Scenario: Heropenen allows correction
+
+@e2e tests/e2e/performance-review-lifecycle.spec.ts "Reopen takes a vastgesteld review back to besproken, from where Finalise is the only way back"
 - **GIVEN** a PerformanceReview in status `vastgesteld`
 - **WHEN** `heropenen` is executed
 - **THEN** the status is `besproken` again and `vaststellen` (guard included) is the only path back to `vastgesteld`
@@ -117,6 +121,8 @@ The fragment `lib/Settings/register.d/hr-performance.json` SHALL declare `Perfor
 `src/manifest.json` SHALL add to `EmployeeDetail` an object-list widget `emp-reviews` ("Beoordelingen", icon `ClipboardAccountOutline`; schema `PerformanceReview`, filter `employeeId: @objectId`, sort `besprokenOp` desc, columns `cycleId`/`status`/`rating`/`besprokenOp`, `rowRoute: PerformanceReviewDetail`) as a full-width layout row inserted before the personnel-file Files leaf, which shifts down — the exact `emp-assignments` insertion pattern of the org-chart build. The row deliberately carries no `viewAllRoute`: there is no org-wide reviews index in the MVP (reviews are dossier-anchored per ADR-001 Rule 6; the per-cycle list lives on `ReviewCycleDetail`). The manifest SHALL further add `PerformanceReviewDetail` (detail over `PerformanceReview`, route `/reviews/:id`, **not** a menu child — the TimesheetDetail convention): a "Beoordeling" data widget (rating/sterktes/ontwikkelpunten/afspraken/goals/besprokenOp/vastgesteldDoor; exclude `employeeId`/`cycleId`/`reviewerId` — Related resolves them — and `userId`), a related widget, `lifecycleActions` exposing **exactly** `indienen`/`bespreken`/`vaststellen`/`heropenen` with Dutch labels, and an audit-history sidebar tab; a page `_note` documents the goals-inside-review decision and the guard on vaststellen. A deepLink `PerformanceReview` → `/apps/humaniq/reviews/{uuid}` is registered and `src/icons.js` registers `ClipboardAccountOutline`. No new menu group and no new top-level menu entry is created anywhere in this change. The manifest MUST validate (`npm run check:manifest`).
 
 #### Scenario: Dossier shows the employee's reviews
+
+@e2e tests/e2e/performance-review-lifecycle.spec.ts "the employee's dossier lists the review under Reviews and the row opens it"
 - **GIVEN** a seeded employee with one PerformanceReview
 - **WHEN** `EmployeeDetail` renders for that employee
 - **THEN** the "Beoordelingen" row lists the review and its row navigates to `PerformanceReviewDetail`

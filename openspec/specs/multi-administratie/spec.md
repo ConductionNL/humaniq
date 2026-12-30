@@ -121,6 +121,7 @@ owned by the access-control change later in this programme; naming it here stops
 citing this requirement as evidence that unscoped listing was intended.
 
 #### Scenario: An active administratie resolves into the request and scopes the result
+@e2e tests/e2e/spec-coverage/administration-scoped-list.spec.ts (the session's active administratie is read from the context route, and filtering Employee on it returns fewer rows than the unscoped list but more than none; it builds the request itself, so the /employees page's own request is not asserted, nor the exact seed total of 10)
 - **GIVEN** a session whose active administratie is `ADM-001` (initial state seeded, as measured 2026-08-19)
 - **WHEN** `/employees` fetches its list against the rebuilt bundle
 - **THEN** the request carries `administrationId=ADM-001` and the result is that administratie's

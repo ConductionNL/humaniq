@@ -265,6 +265,7 @@ Rows: `cmp-rule-engine` (humaniq matrix).
 - **THEN** the page lists a mandatory `nl-cao-minimumloon-schaal` violation that opens the contract
 
 #### Scenario: Coverage is shown beside the findings
+@e2e tests/e2e/spec-coverage/matrix-rows-without-a-requirement.spec.ts (the compliance check reports catalogued rules split into enforced and not enforced, and the compliance-check page shows both counts)
 - **WHEN** the check has run
 - **THEN** the page shows how many catalogued rules are enforced and how many are not
 
