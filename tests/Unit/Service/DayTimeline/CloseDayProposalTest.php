@@ -27,6 +27,7 @@ use OCA\Humaniq\Service\DayTimeline\DayLedger;
 use OCA\Humaniq\Service\DayTimeline\DayTimeline;
 use OCA\Humaniq\Service\DayTimeline\TimelineBlock;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -35,6 +36,8 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(CloseDayProposal::class)]
 #[CoversClass(DayLedger::class)]
 #[CoversClass(\OCA\Humaniq\Service\DayTimeline\CloseDayRow::class)]
+#[UsesClass(\OCA\Humaniq\Service\DayTimeline\DayTimeline::class)]
+#[UsesClass(\OCA\Humaniq\Service\DayTimeline\TimelineBlock::class)]
 final class CloseDayProposalTest extends TestCase {
 
 	/**

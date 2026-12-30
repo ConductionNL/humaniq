@@ -44,6 +44,7 @@ use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
@@ -58,6 +59,17 @@ use RuntimeException;
 #[CoversClass(\OCA\Humaniq\Service\DayTimeline\UserDay::class)]
 #[CoversClass(\OCA\Humaniq\Service\DayTimeline\CloseDayBooking::class)]
 #[CoversClass(\OCA\Humaniq\Service\DayTimeline\DayParameter::class)]
+#[UsesClass(\OCA\Humaniq\Service\DayTimeline\CloseDayProposal::class)]
+#[UsesClass(\OCA\Humaniq\Service\DayTimeline\CloseDayRow::class)]
+#[UsesClass(\OCA\Humaniq\Service\DayTimeline\DayLedger::class)]
+#[UsesClass(\OCA\Humaniq\Service\DayTimeline\DayTimeline::class)]
+#[UsesClass(\OCA\Humaniq\Service\DayTimeline\DayTimelineService::class)]
+#[UsesClass(\OCA\Humaniq\Service\DayTimeline\DayTimelineSettings::class)]
+#[UsesClass(\OCA\Humaniq\Service\DayTimeline\TimeDivision::class)]
+#[UsesClass(\OCA\Humaniq\Service\DayTimeline\TimelineBlock::class)]
+#[UsesClass(\OCA\Humaniq\Service\DayTimeline\TimelineBlockBuilder::class)]
+#[UsesClass(\OCA\Humaniq\Service\DayTimeline\TimelineDay::class)]
+#[UsesClass(\OCA\Humaniq\Service\DayTimeline\TimelinePart::class)]
 final class CloseDayControllerTest extends TestCase {
 
 	/**
