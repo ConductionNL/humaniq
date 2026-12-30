@@ -116,6 +116,7 @@ class TimeEntryStampListener implements IEventListener {
 	 *  in either recorded shape.
 	 * @param TimeActivityCatalog $activities The activity kinds (absence is never booked by hand).
 	 * @param IDateTimeZone $timeZone The instance time zone the booking's day and month are read in.
+	 * @param MutableTimesheetPicker $timesheetPicker Picks the timesheet a booking may still join.
 	 */
 	public function __construct(
 		private readonly HoursRegisterGateway $gateway,
@@ -125,6 +126,7 @@ class TimeEntryStampListener implements IEventListener {
 		private readonly TimeEntryHoursDeriverInterface $hoursDeriver,
 		private readonly TimeActivityCatalog $activities,
 		private readonly IDateTimeZone $timeZone,
+		private readonly MutableTimesheetPicker $timesheetPicker = new MutableTimesheetPicker(),
 	) {
 
 	}//end __construct()
@@ -517,7 +519,7 @@ class TimeEntryStampListener implements IEventListener {
 	private function findOrCreateTimesheet(string $employeeId, string $period): string {
 		$candidates = $this->gateway->findFiltered('Timesheet', ['employeeId' => $employeeId, 'period' => $period]);
 
-		return MutableTimesheetPicker::idOf(candidates: $candidates, mutable: self::MUTABLE_PARENT_STATES) ?? $this->newTimesheetId(employeeId: $employeeId, period: $period);
+		return $this->timesheetPicker->idOf(candidates: $candidates, mutable: self::MUTABLE_PARENT_STATES) ?? $this->newTimesheetId(employeeId: $employeeId, period: $period);
 	}//end findOrCreateTimesheet()
 
 	/**

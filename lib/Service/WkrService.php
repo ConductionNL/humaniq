@@ -173,6 +173,8 @@ class WkrService implements WkrServiceInterface {
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-003
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) NlWkrChecks holds the WKR tranche arithmetic as pure functions over the memoised tax tables, so the assessment and the audit rule compute with one formula; the NlFleetChecks precedent.
 	 */
 	private static function assessment(array $aggregate): array {
 		$cents = self::assessmentCents($aggregate);
@@ -198,6 +200,8 @@ class WkrService implements WkrServiceInterface {
 	 * @return array{loonsom: int, available: int, used: int, excess: int}
 	 *
 	 * @spec openspec/specs/wkr-administration/spec.md#REQ-WKR-003
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) NlWkrChecks holds the WKR tranche arithmetic as pure functions over the memoised tax tables, so the assessment and the audit rule compute with one formula; the NlFleetChecks precedent.
 	 */
 	private static function assessmentCents(array $aggregate): array {
 		$loonsomCents = self::cents($aggregate['loonsom']);
