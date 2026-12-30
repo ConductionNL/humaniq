@@ -53,7 +53,7 @@ final class CloseDayProposal {
 				continue;
 			}
 
-			$rows[] = $this->row(object: $object, minutes: (int)round((float)$minutes), booked: ($bookedPerObject[$object] ?? 0), blocks: $timeline->blocks);
+			$rows[] = ['date' => $timeline->date] + $this->row(object: $object, minutes: (int)round((float)$minutes), booked: ($bookedPerObject[$object] ?? 0), blocks: $timeline->blocks);
 		}
 
 		return [

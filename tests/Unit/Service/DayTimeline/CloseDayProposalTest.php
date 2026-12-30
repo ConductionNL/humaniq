@@ -64,6 +64,7 @@ final class CloseDayProposalTest extends TestCase {
 
 		self::assertSame('2026-12-30', $result['date']);
 		self::assertSame(['r/case/a', 'r/lead/b', 'cal/m'], array_column($result['rows'], 'object'));
+		self::assertSame(['2026-12-30'], array_values(array_unique(array_column($result['rows'], 'date'))));
 		self::assertSame('Case A', $result['rows'][0]['title']);
 		self::assertSame('dossiq', $result['rows'][0]['app']);
 		self::assertSame([['start' => 1000, 'end' => 1600], ['start' => 5000, 'end' => 7100]], $result['rows'][0]['blocks']);

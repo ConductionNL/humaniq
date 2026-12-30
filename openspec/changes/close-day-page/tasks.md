@@ -6,6 +6,6 @@
 - [x] Confirm (as is or edited) books a TimeEntry through the hours leaf
 - [x] Discard per user and date
 - [x] Booked time subtracted from the proposal
-- [ ] Menu entry under Mijn
+- [x] Menu entry under Mijn
 - [ ] Tests (PHPUnit, vitest)
 - [ ] Screenshot in the PR
