@@ -52,7 +52,7 @@
     "@vueuse/core": "^15.1.0",
     "babel-loader": "^10.1.1",
     "dexie": "^4.4.7",
-    "dompurify": "^3.5.1",
+    "dompurify": "^3.5.2",
     "gridstack": "^14.1.1",
     "marked": "^18.4.2",
     "node-polyfill-webpack-plugin": "4.0.0",
