@@ -50,19 +50,13 @@ class VacancyScoring {
 	/**
 	 * Score one candidate.
 	 *
-	 * @param array{education: ?int, experience: ?float, required: list<string>, preferred: list<string>} $requirements The vacancy's requirements.
-	 * @param MatchCandidate                                                                                 $candidate    The candidate: education level and years (null when unknown).
-	 * @param list<string>                                                                                   $held         The competence codes the candidate holds.
+	 * @param CandidateScoring $scoring The vacancy's requirements, the candidate and the competence codes the candidate holds.
 	 *
 	 * @return array{total: int, points: array{education: float, experience: float, required: float, preferred: float}, missing: list<string>}
 	 *
 	 * @spec openspec/specs/candidate-assessment/spec.md#REQ-CAS-002
 	 */
-	public function score(array $requirements, MatchCandidate $candidate, array $held): array {
-		$scoring = new CandidateScoring();
-		$scoring->requirements = $requirements;
-		$scoring->candidate = $candidate;
-		$scoring->held = $held;
+	public function score(CandidateScoring $scoring): array {
 		$points = $this->points(scoring: $scoring);
 
 		return [

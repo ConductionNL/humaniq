@@ -33,36 +33,41 @@ namespace OCA\Humaniq\Service;
 class LeaveRequestUses {
 
 	/**
+	 * The leave context of one employee and type.
+	 *
+	 * @param array<int, array<string, mixed>> $balances    The employee's balances of this type.
+	 * @param array<string, mixed>|null        $workingTime patterns, nonWorkingTimes and nonWorkingDates, to cost each day from the person's working time; null for the contract average.
+	 */
+	public function __construct(
+		private readonly array $balances=[],
+		private readonly array|null $workingTime=null,
+	) {
+	}//end __construct()
+
+	/**
 	 * The hours each approved request of this employee and type takes, per
 	 * calendar year it touches, dated on its first day in that year.
 	 *
-	 * @param array<int, array<string, mixed>> $requests   Every LeaveRequest.
-	 * @param array<int, array<string, mixed>> $balances   The employee's balances of this type.
-	 * @param LeaveBalanceScope                $scope       The employee and the leave type.
-	 * @param array<string, mixed>|null        $workingTime patterns, nonWorkingTimes and nonWorkingDates, to cost each day from the person's working time; null for the contract average.
+	 * @param array<int, array<string, mixed>> $requests Every LeaveRequest.
+	 * @param LeaveBalanceScope                $scope    The employee and the leave type.
 	 *
 	 * @return array{uses: array<int, array{date: string, year: int, hours: float}>, underivable: array<int, string>}
 	 *
 	 * @spec openspec/specs/leave-expiry-and-carry-over/spec.md#Requirement:-Leave-taken-SHALL-draw-from-the-hours-that-lapse-first-(REQ-LEX-001)
 	 * @spec openspec/specs/leave-hours-from-pattern/spec.md#REQ-LHP-001
 	 */
-	public function usesFrom(array $requests, array $balances, LeaveBalanceScope $scope, array|null $workingTime = null): array {
-		$contractHours = $this->contractHoursByYear(balances: $balances);
+	public function usesFrom(array $requests, LeaveBalanceScope $scope): array {
+		$contractHours = $this->contractHoursByYear(balances: $this->balances);
+		$balance = ['employeeId' => $scope->employeeId, 'leaveType' => $scope->leaveType];
 		$uses = [];
 		$underivable = [];
-		foreach ($requests as $request) {
-			if ($this->isApprovedRequestOf(request: $request, balance: ['employeeId' => $scope->employeeId, 'leaveType' => $scope->leaveType]) === false) {
-				continue;
+		foreach (array_filter($requests, fn (array $request): bool => $this->isApprovedRequestOf(request: $request, balance: $balance)) as $request) {
+			$found = $this->requestUses(request: $request, contractHours: $contractHours, workingTime: $this->workingTime);
+			if (in_array(null, $found, true) === true) {
+				$underivable[] = (string)($request['id'] ?? ($request['@self']['id'] ?? 'unknown'));
 			}
 
-			foreach ($this->requestUses(request: $request, contractHours: $contractHours, workingTime: $workingTime) as $use) {
-				if ($use === null) {
-					$underivable[] = (string)($request['id'] ?? ($request['@self']['id'] ?? 'unknown'));
-					continue;
-				}
-
-				$uses[] = $use;
-			}
+			$uses = array_merge($uses, array_filter($found, static fn (array|null $use): bool => $use !== null));
 		}
 
 		return ['uses' => $uses, 'underivable' => array_values(array_unique($underivable))];

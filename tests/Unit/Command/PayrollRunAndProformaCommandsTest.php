@@ -88,6 +88,7 @@ use Symfony\Component\Console\Tester\CommandTester;
 #[UsesClass(\OCA\Humaniq\Service\EmployerPremiumSettings::class)]
 #[UsesClass(\OCA\Humaniq\Service\ProformaPayslipService::class)]
 #[UsesClass(\OCA\Humaniq\Payroll\Dsl\ExprTokenizer::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Humaniq\Payroll\Dsl\Ops\NumericOps::class)]
 class PayrollRunAndProformaCommandsTest extends TestCase {
 
 	/**

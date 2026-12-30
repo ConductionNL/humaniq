@@ -111,7 +111,7 @@ class RightToWorkRecorder implements RightToWorkRecorderInterface {
 		return array_merge(
 			['employeeId' => $employeeId],
 			$this->decisionFields($decision),
-			$this->checkedFields(check: $check, userId: $userId, today: $today)
+			$this->checkedFields(check: $check, defaults: ['checkedBy' => $userId, 'checkedOn' => $today])
 		);
 	}//end stamp()
 
@@ -135,16 +135,15 @@ class RightToWorkRecorder implements RightToWorkRecorderInterface {
 	/**
 	 * Who checked and when: what HR entered, else the caller and today.
 	 *
-	 * @param array<string, mixed> $check  What HR entered.
-	 * @param string               $userId The caller.
-	 * @param string               $today  Today (Y-m-d).
+	 * @param array<string, mixed>                         $check    What HR entered.
+	 * @param array{checkedBy: string, checkedOn: string} $defaults The caller and today (Y-m-d).
 	 *
 	 * @return array<string, string> The checkedBy and checkedOn fields.
 	 */
-	private function checkedFields(array $check, string $userId, string $today): array {
+	private function checkedFields(array $check, array $defaults): array {
 		return [
-			'checkedBy' => $this->orNull(value: ($check['checkedBy'] ?? null)) ?? $userId,
-			'checkedOn' => $this->orNull(value: ($check['checkedOn'] ?? null)) ?? $today,
+			'checkedBy' => $this->orNull(value: ($check['checkedBy'] ?? null)) ?? $defaults['checkedBy'],
+			'checkedOn' => $this->orNull(value: ($check['checkedOn'] ?? null)) ?? $defaults['checkedOn'],
 		];
 	}//end checkedFields()
 

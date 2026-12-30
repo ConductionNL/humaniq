@@ -88,6 +88,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(\OCA\Humaniq\Payroll\TaxTables::class)]
 #[UsesClass(\OCA\Humaniq\Payroll\WageTaxElection::class)]
 #[UsesClass(\OCA\Humaniq\Payroll\Dsl\ExprTokenizer::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Humaniq\Payroll\Dsl\Ops\NumericOps::class)]
 class SpecialPaymentCalculationTest extends TestCase {
 
 	/**
