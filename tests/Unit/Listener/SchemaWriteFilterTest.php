@@ -73,8 +73,8 @@ class SchemaWriteFilterTest extends TestCase {
 		$created = self::entity('5');
 		$updated = self::entity('6');
 
-		self::assertSame($created, SchemaWriteFilter::pendingObject(new ObjectCreatingEvent($created)));
-		self::assertSame($updated, SchemaWriteFilter::pendingObject(new ObjectUpdatingEvent($updated, $created)));
-		self::assertNull(SchemaWriteFilter::pendingObject(new ObjectCreatedEvent($created)));
+		self::assertSame($created, $this->filter(false)->pendingObject(new ObjectCreatingEvent($created)));
+		self::assertSame($updated, $this->filter(false)->pendingObject(new ObjectUpdatingEvent($updated, $created)));
+		self::assertNull($this->filter(false)->pendingObject(new ObjectCreatedEvent($created)));
 	}
 }

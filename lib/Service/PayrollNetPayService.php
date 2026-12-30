@@ -63,6 +63,7 @@ use OCA\Humaniq\Support\NormalisesRows;
 use OCA\Humaniq\Service\Connection\ConnectionReporter;
 use OCA\Humaniq\Support\ChecksShillinqAvailability;
 use RuntimeException;
+use Throwable;
 
 /**
  * Collects payslip net-pay lines and hands them off to shillinq as a draft
@@ -394,7 +395,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 		$runNumber = $this->runNumber($run);
 		try {
 			$paymentRunId = $this->createOrAdoptPaymentRun($run, $collected);
-		} catch (\Throwable $e) {
+		} catch (Throwable $e) {
 			return $this->claimFailed(hold: ['claim' => $claim, 'runId' => $runId], error: $e);
 		}
 
@@ -408,11 +409,11 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 	 * Record that shillinq refused the payment run: the batch fails and the ledger connection reports an error.
 	 *
 	 * @param array{claim: array<string, mixed>, runId: string} $hold  The pending batch this process holds and the PayrollRun id.
-	 * @param \Throwable                                        $error The refusal.
+	 * @param Throwable                                        $error The refusal.
 	 *
 	 * @return array<string, mixed> The outcome.
 	 */
-	private function claimFailed(array $hold, \Throwable $error): array {
+	private function claimFailed(array $hold, Throwable $error): array {
 		['claim' => $claim, 'runId' => $runId] = $hold;
 		$batch = $this->saveBatch($claim, ['status' => 'failed', 'errorMessage' => 'Aanmaken van de shillinq PaymentRun is mislukt: ' . $error->getMessage()]);
 		$this->connections?->report(key: ConnectionReporter::LEDGER, status: 'error', message: 'Shillinq refused the payment run: ' . $error->getMessage());
@@ -765,7 +766,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 	private function findPaymentRunByNumber(string $runNumber): ?array {
 		try {
 			$rows = $this->objectService()->setRegister(self::SHILLINQ_REGISTER)->setSchema(self::SHILLINQ_SCHEMA)->findAll(['limit' => 10000, 'filters' => ['runNumber' => $runNumber]], false, false);
-		} catch (\Throwable $e) {
+		} catch (Throwable $e) {
 			$this->logger->warning('PayrollNetPayService: the shillinq PaymentRun lookup failed.', ['exceptionClass' => $e::class]);
 			throw new HandoffLookupFailed('Een opzoeking is mislukt; de loonrun wordt later opnieuw geprobeerd.');
 		}
@@ -795,7 +796,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 	private function batchesWhere(string $field, string $value): array {
 		try {
 			$rows = $this->objectService()->setRegister($this->register())->setSchema(self::BATCH_SCHEMA)->findAll(['limit' => 10000, 'filters' => [$field => $value]], false, false);
-		} catch (\Throwable $e) {
+		} catch (Throwable $e) {
 			$this->logger->warning('PayrollNetPayService: the PayrollPaymentBatch lookup failed.', ['exceptionClass' => $e::class]);
 			throw new HandoffLookupFailed('Een opzoeking is mislukt; de loonrun wordt later opnieuw geprobeerd.');
 		}
@@ -884,7 +885,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 	private function payableRuns(?string $period): array {
 		try {
 			$rows = $this->objectService()->setRegister($this->register())->setSchema('PayrollRun')->findAll(['limit' => 10000]);
-		} catch (\Throwable $e) {
+		} catch (Throwable $e) {
 			$this->logger->warning('PayrollNetPayService: kon PayrollRun niet laden: ' . $e->getMessage());
 			return [];
 		}
@@ -925,7 +926,7 @@ class PayrollNetPayService implements PayrollNetPayServiceInterface {
 	private function payslipsForPeriod(string $period): array {
 		try {
 			$rows = $this->objectService()->setRegister($this->register())->setSchema('Payslip')->findAll(['limit' => 10000]);
-		} catch (\Throwable $e) {
+		} catch (Throwable $e) {
 			$this->logger->warning('PayrollNetPayService: kon Payslip niet laden: ' . $e->getMessage());
 			return [];
 		}

@@ -61,14 +61,6 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	use ChecksFilingDeadlines;
 
 	/**
-	 * Number of days before (and including) the deadline that an unsent filing
-	 * starts alerting (nl-loonaangifte-deadline-alert).
-	 *
-	 * @var int
-	 */
-	private const ALERT_WINDOW_DAYS = 14;
-
-	/**
 	 * {@inheritDoc}
 	 *
 	 * @return array<string, array<string, callable>>
