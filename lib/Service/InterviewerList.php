@@ -19,7 +19,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/interview-in-the-interviewers-calendars/specs/interview-scheduling/spec.md#requirement-an-interview-shall-be-a-calendar-event-with-the-interviewers-as-attendees-req-intv-010
+ * @spec openspec/specs/interview-scheduling/spec.md#requirement-an-interview-shall-be-a-calendar-event-with-the-interviewers-as-attendees-req-intv-010
  */
 
 declare(strict_types=1);
@@ -29,7 +29,7 @@ namespace OCA\Humaniq\Service;
 /**
  * Reads the stored interviewers of an Interview.
  *
- * @spec openspec/changes/interview-in-the-interviewers-calendars/specs/interview-scheduling/spec.md#requirement-an-interview-shall-be-a-calendar-event-with-the-interviewers-as-attendees-req-intv-010
+ * @spec openspec/specs/interview-scheduling/spec.md#requirement-an-interview-shall-be-a-calendar-event-with-the-interviewers-as-attendees-req-intv-010
  */
 final class InterviewerList {
 
@@ -40,7 +40,7 @@ final class InterviewerList {
 	 *
 	 * @return string[]
 	 *
-	 * @spec openspec/changes/interview-in-the-interviewers-calendars/specs/interview-scheduling/spec.md#requirement-an-interview-shall-be-a-calendar-event-with-the-interviewers-as-attendees-req-intv-010
+	 * @spec openspec/specs/interview-scheduling/spec.md#requirement-an-interview-shall-be-a-calendar-event-with-the-interviewers-as-attendees-req-intv-010
 	 */
 	public function ids(mixed $interviewers): array {
 		if (is_array($interviewers) === false) {
@@ -60,7 +60,7 @@ final class InterviewerList {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/interview-in-the-interviewers-calendars/specs/interview-scheduling/spec.md#requirement-an-interview-shall-be-a-calendar-event-with-the-interviewers-as-attendees-req-intv-010
+	 * @spec openspec/specs/interview-scheduling/spec.md#requirement-an-interview-shall-be-a-calendar-event-with-the-interviewers-as-attendees-req-intv-010
 	 */
 	public function text(mixed $interviewers): string {
 		if (is_array($interviewers) === true) {
