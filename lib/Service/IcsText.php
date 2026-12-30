@@ -43,7 +43,7 @@ final class IcsText {
 	 *
 	 * @spec openspec/specs/leave-calendar-nc/spec.md#REQ-LC-002
 	 */
-	public static function escape(string $value): string {
+	public function escape(string $value): string {
 		$value = str_replace('\\', '\\\\', $value);
 		$value = str_replace([';', ',', "\n"], ['\\;', '\\,', '\\n'], $value);
 		return $value;
@@ -59,7 +59,7 @@ final class IcsText {
 	 *
 	 * @spec openspec/specs/leave-calendar-nc/spec.md#REQ-LC-002
 	 */
-	public static function unescape(string $value): string {
+	public function unescape(string $value): string {
 		$value = str_replace(['\\n', '\\,', '\\;'], ["\n", ',', ';'], $value);
 		$value = str_replace('\\\\', '\\', $value);
 		return $value;

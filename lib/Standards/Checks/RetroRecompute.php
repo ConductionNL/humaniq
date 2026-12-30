@@ -85,6 +85,8 @@ final class RetroRecompute {
 	 * @param string $engineVersion The adjustment's recorded engine version.
 	 *
 	 * @return array<string, int>|null
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) TaxTables::load() is a pure value-object factory for the recorded tax-year table, the unguarded precedent of PayrollRunService and NlFleetChecks.
 	 */
 	public function expectedDeltaCents(string $engineVersion): ?array {
 		try {
