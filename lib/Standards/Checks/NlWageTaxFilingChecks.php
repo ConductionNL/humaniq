@@ -48,7 +48,7 @@ namespace OCA\Humaniq\Standards\Checks;
 
 use DateTimeImmutable;
 use OCA\Humaniq\Payroll\Loonaangifte\MessageDrift;
-use OCA\Humaniq\Standards\RuleCatalogue;
+use OCA\Humaniq\Standards\RuleParameters;
 use OCA\Humaniq\Support\ChecksFilingDeadlines;
 use Override;
 
@@ -334,16 +334,7 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	 * @return array<string, mixed>|null
 	 */
 	private static function tijdvakcodeParameters(): ?array {
-		foreach (RuleCatalogue::all() as $rule) {
-			if ((string)($rule['id'] ?? '') !== 'nl-loonaangifte-tijdvakcode') {
-				continue;
-			}
-
-			$parameters = ($rule['parameters'] ?? null);
-			return is_array($parameters) === true ? $parameters : null;
-		}
-
-		return null;
+		return (new RuleParameters())->forRule('nl-loonaangifte-tijdvakcode');
 	}//end tijdvakcodeParameters()
 
 	/**

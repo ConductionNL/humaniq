@@ -251,7 +251,7 @@ class LeaveAllocationCalculator {
 	 * @spec openspec/specs/leave-hours-from-pattern/spec.md#REQ-LHP-001
 	 */
 	public function usesFrom(array $requests, array $balances, LeaveBalanceScope $scope, array|null $workingTime = null): array {
-		return (new LeaveRequestUses())->usesFrom(requests: $requests, balances: $balances, scope: $scope, workingTime: $workingTime);
+		return (new LeaveRequestUses(balances: $balances, workingTime: $workingTime))->usesFrom(requests: $requests, scope: $scope);
 	}//end usesFrom()
 
 	/**

@@ -80,7 +80,12 @@ class VacancyMatchService implements VacancyMatchServiceInterface {
 	 * @spec openspec/specs/candidate-assessment/spec.md#REQ-CAS-002
 	 */
 	public static function score(array $requirements, MatchCandidate $candidate): array {
-		return (new VacancyScoring())->score(requirements: $requirements, candidate: $candidate, held: self::codes($candidate->competences));
+		$scoring = new CandidateScoring();
+		$scoring->requirements = $requirements;
+		$scoring->candidate = $candidate;
+		$scoring->held = self::codes($candidate->competences);
+
+		return (new VacancyScoring())->score(scoring: $scoring);
 	}//end score()
 
 	/**
