@@ -375,15 +375,43 @@ class TimeEntryStampListener implements IEventListener {
 	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/mijn-hr-self-service/spec.md#REQ-MHS-002:-Timesheet,-Expense,-LeaveRequest-and-Payslip-SHALL-carry-an-optional-denormalized-userId
 	 */
 	private function resolveEmployee(array $incoming, array|null $stored): array {
+		$employeeId = self::explicitEmployeeId(incoming: $incoming, stored: $stored);
+		if ($employeeId !== '') {
+			return [$employeeId, ($this->gateway->findObjectData($employeeId, 'Employee') ?? [])];
+		}
+
+		return $this->ownEmployee();
+	}//end resolveEmployee()
+
+	/**
+	 * The employee id the write names, else the one already stored, else ''.
+	 *
+	 * @param array<string, mixed> $incoming The incoming payload.
+	 * @param array<string, mixed>|null $stored The stored payload (update only).
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/mijn-hr-self-service/spec.md#REQ-MHS-002:-Timesheet,-Expense,-LeaveRequest-and-Payslip-SHALL-carry-an-optional-denormalized-userId
+	 */
+	private static function explicitEmployeeId(array $incoming, array|null $stored): string {
 		$employeeId = trim((string)($incoming['employeeId'] ?? ''));
 		if ($employeeId === '' && $stored !== null) {
 			$employeeId = trim((string)($stored['employeeId'] ?? ''));
 		}
 
-		if ($employeeId !== '') {
-			return [$employeeId, ($this->gateway->findObjectData($employeeId, 'Employee') ?? [])];
-		}
+		return $employeeId;
+	}//end explicitEmployeeId()
 
+	/**
+	 * The acting user's own Employee (self-service booking).
+	 *
+	 * @return array{0: string, 1: array<string, mixed>} Employee id + payload.
+	 *
+	 * @throws HoursWriteRefusedException When no employee is linked to the account.
+	 *
+	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/mijn-hr-self-service/spec.md#REQ-MHS-002:-Timesheet,-Expense,-LeaveRequest-and-Payslip-SHALL-carry-an-optional-denormalized-userId
+	 */
+	private function ownEmployee(): array {
 		$uid = trim((string)($this->userSession->getUser()?->getUID() ?? ''));
 		$employee = ($this->gateway->findEmployeeByUserId($uid) ?? []);
 		$employeeId = trim((string)($employee['id'] ?? $employee['@self']['id'] ?? ''));
@@ -395,7 +423,7 @@ class TimeEntryStampListener implements IEventListener {
 		}
 
 		return [$employeeId, $employee];
-	}//end resolveEmployee()
+	}//end ownEmployee()
 
 
 	/**

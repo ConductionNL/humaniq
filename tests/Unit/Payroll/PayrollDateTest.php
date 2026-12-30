@@ -60,7 +60,7 @@ class PayrollDateTest extends TestCase {
 	 */
 	#[DataProvider('values')]
 	public function testFromYmd(string $value, ?string $expected): void {
-		$this->assertSame($expected, PayrollDate::fromYmd($value)?->format('Y-m-d'));
+		$this->assertSame($expected, (new PayrollDate())->fromYmd($value)?->format('Y-m-d'));
 
 	}//end testFromYmd()
 }//end class

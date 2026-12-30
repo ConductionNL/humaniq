@@ -79,14 +79,6 @@ final class NlPensionFilingChecks implements CheckProvider, ProvidesTables {
 	private const APPROVED_OR_LATER_TEST = 'in ("approved","posted","paid")';
 
 	/**
-	 * Number of days before (and including) the deadline that an unsent
-	 * filing starts alerting (nl-upa-deadline-alert).
-	 *
-	 * @var int
-	 */
-	private const ALERT_WINDOW_DAYS = 14;
-
-	/**
 	 * {@inheritDoc}
 	 *
 	 * Only the deadline alert: the other two UPA rules are table-declared

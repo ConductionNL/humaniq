@@ -67,7 +67,7 @@ final class SchemaWriteFilter {
 			return false;
 		}
 
-		$entity = self::pendingObject($event);
+		$entity = $this->pendingObject($event);
 
 		return $entity !== null && strtolower($this->gateway->resolveSchemaSlug((string)$entity->getSchema())) === $slug;
 
@@ -82,7 +82,7 @@ final class SchemaWriteFilter {
 	 *
 	 * @spec openspec/changes/allowed-expense-categories/specs/humaniq-expenses/spec.md#Requirement:-The-employer-SHALL-choose-which-expense-categories-employees-may-claim
 	 */
-	public static function pendingObject(object $event): ?object {
+	public function pendingObject(object $event): ?object {
 		if ($event instanceof ObjectCreatingEvent) {
 			return $event->getObject();
 		}
