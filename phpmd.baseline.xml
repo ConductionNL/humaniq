@@ -7,7 +7,6 @@
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Controller/PayrollController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/PayrollController.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/PayrollController.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Listener/InterviewInterviewersListener.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Payroll/BenefitEntitlementPay.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="lib/Payroll/JurisdictionPack.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Payroll/PackValidator.php"/>
