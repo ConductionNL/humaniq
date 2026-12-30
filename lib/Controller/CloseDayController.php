@@ -156,8 +156,8 @@ class CloseDayController extends Controller {
 			return $this->closeDay->rowsFor(uid: $uid, day: $day);
 		} catch (DayTimelineOffException $exception) {
 			return new JSONResponse(['error' => $exception->getMessage(), 'reason' => 'switched_off'], Http::STATUS_FORBIDDEN);
-		} catch (Throwable $exception) {
-			$this->logger->error('CloseDayController: the booked hours of a day could not be read.', ['exceptionClass' => $exception::class]);
+		} catch (Throwable $e) {
+			$this->logger->error('CloseDayController: the booked hours of a day could not be read.', ['exceptionClass' => $e::class]);
 			return new JSONResponse(['error' => 'Your booked hours could not be read.'], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 	}//end proposalOf()
@@ -197,8 +197,8 @@ class CloseDayController extends Controller {
 	private function book(array $row, DateTimeImmutable $day, int $minutes, string $activityCode): JSONResponse {
 		try {
 			$refusal = $this->closeDay->book(row: $row, day: $day, minutes: $minutes, activityCode: $activityCode);
-		} catch (Throwable $exception) {
-			$this->logger->error('CloseDayController: a confirmed row could not be booked.', ['exceptionClass' => $exception::class]);
+		} catch (Throwable $e) {
+			$this->logger->error('CloseDayController: a confirmed row could not be booked.', ['exceptionClass' => $e::class]);
 			return new JSONResponse(['error' => 'Your hours could not be booked.'], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 

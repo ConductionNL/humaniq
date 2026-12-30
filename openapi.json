@@ -5992,6 +5992,208 @@
                     }
                 }
             }
+        },
+        "/my-day/close": {
+            "get": {
+                "operationId": "close-day-rows",
+                "summary": "`GET /api/my-day/close`: the caller's close-day rows of one day.",
+                "description": "`GET /api/my-day/close?date=YYYY-MM-DD`: the signed-in person's day timeline proposal per object, less the minutes already booked on that object that day, without the rows they discarded, with the day's totals. Caller-scoped: no user parameter and no administrator path (REQ-DTL-CD-001, REQ-DTL-CD-002, REQ-DTL-CD-004). Off while the Day timeline feature toggle is off.",
+                "tags": [
+                    "day-timeline"
+                ],
+                "parameters": [
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "required": false,
+                        "description": "The day, as YYYY-MM-DD. Today in the caller's time zone when omitted.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The request succeeded.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem400"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Problem500"
+                    }
+                }
+            }
+        },
+        "/my-day/close/discard": {
+            "post": {
+                "operationId": "close-day-discard",
+                "summary": "`POST /api/my-day/close/discard`: hide one of the caller's close-day rows for the day.",
+                "description": "Hides the row of one object for the signed-in person on one day. Books nothing. Caller-scoped: no user parameter (REQ-DTL-CD-003, REQ-DTL-CD-004).",
+                "tags": [
+                    "day-timeline"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "description": "The day, as YYYY-MM-DD. Today in the caller's time zone when empty."
+                                    },
+                                    "object": {
+                                        "type": "string",
+                                        "description": "The row's object key, as the rows give it."
+                                    }
+                                },
+                                "required": [
+                                    "object"
+                                ],
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The request succeeded.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem400"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    }
+                }
+            }
+        },
+        "/my-day/close/answer": {
+            "post": {
+                "operationId": "close-day-answer",
+                "summary": "`POST /api/my-day/close/answer`: book or discard one of the caller's close-day rows.",
+                "description": "`book` saves one TimeEntry of the signed-in person on the row's object through the hours store, starting at the row's first block, for the given minutes or the proposed remainder; the hours leaf's rules can refuse it (422). `discard` hides the row for the day. Caller-scoped: no user parameter (REQ-DTL-CD-003, REQ-DTL-CD-004).",
+                "tags": [
+                    "day-timeline"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "description": "The day, as YYYY-MM-DD. Today in the caller's time zone when empty."
+                                    },
+                                    "object": {
+                                        "type": "string",
+                                        "description": "The row's object key, as the rows give it."
+                                    },
+                                    "answer": {
+                                        "type": "string",
+                                        "enum": [
+                                            "book",
+                                            "discard"
+                                        ]
+                                    },
+                                    "minutes": {
+                                        "type": "string",
+                                        "description": "Whole minutes from 1 to 1440; empty for the proposed remainder."
+                                    },
+                                    "activityCode": {
+                                        "type": "string",
+                                        "description": "The activity, empty for none."
+                                    }
+                                },
+                                "required": [
+                                    "object",
+                                    "answer"
+                                ],
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The request succeeded.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "The row was booked.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem400"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem404"
+                    },
+                    "422": {
+                        "description": "The hours leaf refused the booking, for example because the timesheet is approved; the reason is in `error`."
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Problem500"
+                    }
+                }
+            }
         }
     },
     "components": {
