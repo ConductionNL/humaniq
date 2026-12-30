@@ -229,7 +229,7 @@ class RetroDeltaCalculator {
 			'deltaEuros' => $this->deltaEuros(payslip: $context['payslip'], result: $result),
 			'engineVersion' => $context['tables']->documentId(),
 			'originalPayrollRunId' => $context['runId'],
-			'originalPayslipId' => $this->idOf($context['payslip']),
+			'originalPayslipId' => RegisterRows::idOf($context['payslip']),
 			'administrationId' => (string)($context['run']['administrationId'] ?? ''),
 		];
 	}//end deltaOutcome()
@@ -313,7 +313,7 @@ class RetroDeltaCalculator {
 	 */
 	private function findRunById(string $runId): ?array {
 		foreach ($this->loadAll('PayrollRun') as $run) {
-			if ($this->idOf($run) === $runId) {
+			if (RegisterRows::idOf($run) === $runId) {
 				return $run;
 			}
 		}
@@ -330,7 +330,7 @@ class RetroDeltaCalculator {
 	 */
 	private function findEmployeeById(string $employeeId): ?array {
 		foreach ($this->loadAll('Employee') as $employee) {
-			if ($this->idOf($employee) === $employeeId) {
+			if (RegisterRows::idOf($employee) === $employeeId) {
 				return $employee;
 			}
 		}
