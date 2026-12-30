@@ -102,12 +102,7 @@ class Application extends App implements IBootstrap {
 		$context->registerService(RulesSeedTestDataCommand::class, static fn ($c): RulesSeedTestDataCommand => new RulesSeedTestDataCommand($c->get(\OCA\Humaniq\Service\RuleTestDataSeeder::class)));
 		(new ContractBindings())->register(context: $context);
 
-		// feature-toggle-surface: the settings API CnFeatureToggles reads and saves,
-		// served by OpenRegister's settings plane for this app.
-		$context->registerService(
-			'OCA\\Humaniq\\Controller\\SettingsController',
-			static fn (ContainerInterface $c): object => (new SettingsControllerFactory())->build(c: $c, appId: self::APP_ID)
-		);
+		$this->registerOpenRegisterControllers(context: $context);
 		$context->registerServiceAlias(\OCA\Humaniq\Service\RecordStoreInterface::class, \OCA\Humaniq\Service\HoursRegisterGateway::class);
 		$context->registerServiceAlias(\OCA\Humaniq\Service\OrgLookupInterface::class, \OCA\Humaniq\Service\HoursRegisterGateway::class);
 
@@ -119,6 +114,29 @@ class Application extends App implements IBootstrap {
 		// recurse). When OpenRegister is absent the lazy get() throws and fails soft.
 
 	}//end register()
+
+	/**
+	 * Registers the controllers OpenRegister serves under humaniq's app id.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md#REQ-FTS-013
+	 */
+	private function registerOpenRegisterControllers(IRegistrationContext $context): void {
+		// feature-toggle-surface: the settings API CnFeatureToggles reads and saves,
+		// served by OpenRegister's settings plane for this app.
+		$context->registerService(
+			'OCA\\Humaniq\\Controller\\SettingsController',
+			static fn (ContainerInterface $c): object => (new SettingsControllerFactory())->build(c: $c, appId: self::APP_ID)
+		);
+		// The preferences API nextcloud-vue reads and writes, served by OpenRegister for this app.
+		$context->registerService(
+			'OCA\\Humaniq\\Controller\\PreferencesController',
+			static fn (ContainerInterface $c): object => (new PreferencesControllerFactory())->build(c: $c, appId: self::APP_ID)
+		);
+	}//end registerOpenRegisterControllers()
 
 	/**
 	 * Registers the writer marker, the lifecycle guards and the payroll pack services.
