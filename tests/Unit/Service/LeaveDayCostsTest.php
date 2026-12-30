@@ -26,17 +26,18 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\LeaveDayCosts;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Days of a request.
- *
- * @covers \OCA\Humaniq\Service\LeaveDayCosts
- * @uses   \OCA\Humaniq\Service\EmployeeWorkingTime
- * @uses   \OCA\Humaniq\Service\WorkingDay
- * @uses   \OCA\Humaniq\Service\WorkingHoursService
- * @uses   \OCA\Humaniq\Service\WorkingTimeSources
  */
+#[CoversClass(\OCA\Humaniq\Service\LeaveDayCosts::class)]
+#[UsesClass(\OCA\Humaniq\Service\EmployeeWorkingTime::class)]
+#[UsesClass(\OCA\Humaniq\Service\WorkingDay::class)]
+#[UsesClass(\OCA\Humaniq\Service\WorkingHoursService::class)]
+#[UsesClass(\OCA\Humaniq\Service\WorkingTimeSources::class)]
 class LeaveDayCostsTest extends TestCase {
 
 	/**

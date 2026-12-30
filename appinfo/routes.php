@@ -41,6 +41,8 @@ return \OCA\Humaniq\Middleware\Support\ApiPathAliases::withVersionedAliases([
         ['name' => 'attendanceClock#clockIn', 'url' => '/api/attendance/clock-in', 'verb' => 'POST'],
         ['name' => 'attendanceClock#clockOut', 'url' => '/api/attendance/clock-out', 'verb' => 'POST'],
         ['name' => 'attendanceClock#close', 'url' => '/api/attendance/{id}/close', 'verb' => 'POST'],
+        // day-timeline REQ-DTL-003: the caller's own day timeline; no user parameter, no admin path.
+        ['name' => 'dayTimeline#timeline', 'url' => '/api/my-day/timeline', 'verb' => 'GET'],
         // matrix-rows-without-a-requirement REQ-TA-007: who is present, late or away today.
         ['name' => 'attendanceClock#today', 'url' => '/api/attendance/today', 'verb' => 'GET'],
         // matrix-rows-without-a-requirement REQ-RULE-010: the Compliance check page's audit.
@@ -249,6 +251,8 @@ return \OCA\Humaniq\Middleware\Support\ApiPathAliases::withVersionedAliases([
         ['name' => 'timeEntry#summary',    'url' => '/api/time-entries/summary',     'verb' => 'GET'],
         // hours-per-person-week: the week's hours on one object, per person, as far as the caller may see them.
         ['name' => 'objectHours#week',     'url' => '/api/time-entries/week',        'verb' => 'GET'],
+        // general-timer-without-object: the case, ticket or project an entry without an object is linked to when booked.
+        ['name' => 'hostObjectSearch#search', 'url' => '/api/time-entries/host-objects', 'verb' => 'GET'],
         // time-non-project-activities D2/D3: one timesheet's week view (booked entries, leave and sickness lines, totals per kind), for a caller who may read that timesheet.
         ['name' => 'timesheetWeek#week',   'url' => '/api/timesheets/week',          'verb' => 'GET'],
         ['name' => 'timeEntry#timer',      'url' => '/api/time-entries/timer',       'verb' => 'GET'],

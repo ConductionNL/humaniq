@@ -2523,7 +2523,7 @@ class PayrollRunServiceTest extends TestCase {
 		$rows = ['Employee' => [$this->employee(), ['id' => 'emp-nocontract', 'firstName' => 'Kees', 'lastName' => 'Zonder', 'startDate' => '2020-01-01']], 'EmploymentContract' => [$this->contract()], 'PayrollRun' => [], 'Payslip' => []];
 		$check = $this->createMock(PayrollRunCheckService::class);
 		$check->expects($this->once())->method('check')->with(
-			$this->isType('string'),
+			$this->callback(callback: 'is_string'),
 			$this->callback(static fn (array $skipped): bool => $skipped !== [] && ($skipped[0]['employeeId'] ?? '') === 'emp-nocontract')
 		)->willReturn(['blocking' => 1, 'warning' => 0, 'info' => 0]);
 		[$service] = $this->service($rows, null, null, null, $check);
@@ -2552,9 +2552,9 @@ class PayrollRunServiceTest extends TestCase {
 		$rows = ['Employee' => [$this->employee()], 'EmploymentContract' => [$this->contract()], 'PayrollRun' => [], 'Payslip' => []];
 		$allocation = $this->createMock(CostAllocationService::class);
 		$allocation->expects($this->once())->method('allocateRun')->with(
-			$this->isType('string'),
+			$this->callback(callback: 'is_string'),
 			'2026-05',
-			$this->isType('string'),
+			$this->callback(callback: 'is_string'),
 			$this->callback(static fn (array $payslips): bool => count($payslips) === 1 && $payslips[0]['grossCents'] > 0 && $payslips[0]['chargesCents'] > 0 && ($payslips[0]['payslipId'] ?? '') !== '' && ($payslips[0]['employeeId'] ?? '') !== '')
 		)->willReturn(1);
 		[$service] = $this->service($rows, null, null, null, null, null, $allocation);

@@ -49,6 +49,7 @@ use OCA\Humaniq\Kernel\Contracts\TimeEstimateServiceInterface;
 use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -59,6 +60,8 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/specs/hours-leaf/spec.md#REQ-HL-EST-001
  */
 class TimeEstimateListener implements IEventListener {
+
+	use PreSaveEvents;
 
 	/**
 	 * Lower-cased slug of the estimate schema.
@@ -98,6 +101,7 @@ class TimeEstimateListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/hours-leaf/spec.md#REQ-HL-EST-004
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		$incoming = $this->incoming($event);
 		if ($incoming === null) {
@@ -121,7 +125,7 @@ class TimeEstimateListener implements IEventListener {
 		}//end try
 
 		if ($refusal !== null) {
-			PreSaveEvents::refuse($event, $refusal);
+			$this->refuse($event, $refusal);
 		}
 	}//end handle()
 

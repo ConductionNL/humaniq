@@ -27,13 +27,13 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\CarriedCorrections;
 use OCA\Humaniq\Service\RecordStoreInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Stamping the carrying return.
- *
- * @covers \OCA\Humaniq\Service\CarriedCorrections
  */
+#[CoversClass(\OCA\Humaniq\Service\CarriedCorrections::class)]
 class CarriedCorrectionsTest extends TestCase {
 
 	/**

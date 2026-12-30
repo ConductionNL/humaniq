@@ -25,14 +25,13 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use OCA\Humaniq\Service\RegisterPrefillSettings;
 use OCA\Humaniq\Tests\Unit\Support\AppConfigValues;
 use OCP\AppFramework\Services\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Which integriq source a base register is called through.
- *
- * @covers \OCA\Humaniq\Service\RegisterPrefillSettings
- * @uses   \OCA\Humaniq\Tests\Unit\Support\AppConfigValues
  */
+#[CoversClass(\OCA\Humaniq\Service\RegisterPrefillSettings::class)]
 class RegisterPrefillSettingsTest extends TestCase {
 
 	/**

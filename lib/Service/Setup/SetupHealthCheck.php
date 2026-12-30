@@ -84,6 +84,8 @@ class SetupHealthCheck {
 	 *
 	 * @return array{passed:bool,ok:bool,schemas:int,backgroundJobs:bool,payrollTablesYear:int|null,failures:array<int,string>,checks:array<int,array{id:string,ok:bool,label:string}>,message:string}
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) TaxTables::availableIds() reads the one process-wide tax table registry (TaxTables::useSource), which has no instance to inject; the other payroll services read it the same way.
+	 *
 	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-a-failed-health-check-is-shown-as-failed
 	 */
 	public function check(IL10N $l10n): array {
@@ -124,15 +126,21 @@ class SetupHealthCheck {
 			'backgroundJobs'    => $backgroundJobs,
 			'payrollTablesYear' => $payrollTablesYear,
 			'failures'          => $failures,
-			'checks'            => self::checks(
-				schemas: $schemas,
-				backgroundJobs: $backgroundJobs,
-				payrollTablesYear: $payrollTablesYear,
-				translate: $translate ?? static fn (string $text, array $params): string => vsprintf($text, $params),
-			),
+			'checks'            => self::checks($schemas, $backgroundJobs, $payrollTablesYear, self::translatorOf(translate: $translate)),
 			'message'           => self::messageOf(schemas: $schemas, payrollTablesYear: $payrollTablesYear, failures: $failures),
 		];
 	}//end report()
+
+	/**
+	 * The given translator, or one that only fills the parameters into the English template.
+	 *
+	 * @param callable|null $translate The translator, or null.
+	 *
+	 * @return callable
+	 */
+	private static function translatorOf(?callable $translate): callable {
+		return ($translate ?? static fn (string $text, array $params): string => vsprintf($text, $params));
+	}//end translatorOf()
 
 	/**
 	 * The failed findings, in the words of the summary message.
@@ -231,17 +239,12 @@ class SetupHealthCheck {
 		}
 
 		try {
-			$register = $this->container->get(self::REGISTER_MAPPER)->find($this->settings->getRegisterSlug(), _rbac: false, _multitenancy: false);
+			$schemas = $this->container->get(self::REGISTER_MAPPER)->find($this->settings->getRegisterSlug(), _rbac: false, _multitenancy: false)->getSchemas();
 		} catch (Throwable) {
 			return 0;
 		}
 
-		$schemas = $register->getSchemas();
-		if (is_array($schemas) === false) {
-			return 0;
-		}
-
-		return count($schemas);
+		return (is_array($schemas) === true ? count($schemas) : 0);
 	}//end schemaCount()
 
 	/**

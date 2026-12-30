@@ -48,28 +48,29 @@ use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\AppFramework\Services\IAppConfig;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * The Expense pre-save listeners keep each other's stamps.
- *
- * @covers \OCA\Humaniq\Listener\TravelAmountListener
- * @covers \OCA\Humaniq\Listener\ApprovalDecisionStampListener
- * @covers \OCA\Humaniq\Listener\ExpenseRouteListener
- * @covers \OCA\Humaniq\Listener\ExpensePayoutFieldsListener
- * @uses   \OCA\Humaniq\Service\HoursRegisterGateway
- * @uses   \OCA\Humaniq\Service\InternalWriteMarker
- * @uses   \OCA\Humaniq\Service\OrgResolutionService
- * @uses   \OCA\Humaniq\Service\PayrollExpenseFoldService
- * @uses   \OCA\Humaniq\Service\AllowanceSplitter
- * @uses   \OCA\Humaniq\Service\TravelAllowanceCalculator
- * @uses   \OCA\Humaniq\Standards\Checks\NlTravelExpenseChecks
- * @uses   \OCA\Humaniq\Standards\RuleCatalogue
- * @uses \OCA\Humaniq\Listener\ObjectUpdatingListener
- * @uses \OCA\Humaniq\Listener\SchemaWriteFilter
- * @uses   \OCA\Humaniq\Service\ExpenseSettings
  */
+#[CoversClass(\OCA\Humaniq\Listener\TravelAmountListener::class)]
+#[CoversClass(\OCA\Humaniq\Listener\ApprovalDecisionStampListener::class)]
+#[CoversClass(\OCA\Humaniq\Listener\ExpenseRouteListener::class)]
+#[CoversClass(\OCA\Humaniq\Listener\ExpensePayoutFieldsListener::class)]
+#[UsesClass(\OCA\Humaniq\Service\HoursRegisterGateway::class)]
+#[UsesClass(\OCA\Humaniq\Service\InternalWriteMarker::class)]
+#[UsesClass(\OCA\Humaniq\Service\OrgResolutionService::class)]
+#[UsesClass(\OCA\Humaniq\Service\PayrollExpenseFoldService::class)]
+#[UsesClass(\OCA\Humaniq\Service\AllowanceSplitter::class)]
+#[UsesClass(\OCA\Humaniq\Service\TravelAllowanceCalculator::class)]
+#[UsesClass(\OCA\Humaniq\Standards\Checks\NlTravelExpenseChecks::class)]
+#[UsesClass(\OCA\Humaniq\Standards\RuleCatalogue::class)]
+#[UsesClass(\OCA\Humaniq\Listener\ObjectUpdatingListener::class)]
+#[UsesClass(\OCA\Humaniq\Listener\SchemaWriteFilter::class)]
+#[UsesClass(\OCA\Humaniq\Service\ExpenseSettings::class)]
 class ExpensePreSaveChainTest extends TestCase {
 
 	private const EMPLOYEE = '0127394a-be27-48b4-a592-b6a41774b221';

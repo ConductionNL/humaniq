@@ -32,14 +32,14 @@ use DateTimeImmutable;
 use OCA\Humaniq\BackgroundJob\RetentionExpiryJob;
 use OCA\Humaniq\Service\RetentionExpiryService;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * The daily retention expiry walk.
- *
- * @covers \OCA\Humaniq\BackgroundJob\RetentionExpiryJob
  */
+#[CoversClass(\OCA\Humaniq\BackgroundJob\RetentionExpiryJob::class)]
 class RetentionExpiryJobTest extends TestCase {
 
 	/**

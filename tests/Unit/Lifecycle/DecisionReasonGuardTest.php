@@ -27,14 +27,14 @@ namespace OCA\Humaniq\Tests\Unit\Lifecycle;
 
 use OCA\Humaniq\Lifecycle\DecisionReasonGuard;
 use OCA\Humaniq\Lifecycle\NoSelfApprovalGuard;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Refusal with a reason, never by the proposer.
- *
- * @covers \OCA\Humaniq\Lifecycle\DecisionReasonGuard
- * @covers \OCA\Humaniq\Lifecycle\NoSelfApprovalGuard
  */
+#[CoversClass(\OCA\Humaniq\Lifecycle\DecisionReasonGuard::class)]
+#[CoversClass(\OCA\Humaniq\Lifecycle\NoSelfApprovalGuard::class)]
 class DecisionReasonGuardTest extends TestCase {
 
 	/**

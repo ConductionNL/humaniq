@@ -96,13 +96,13 @@ class SetupAdministrations {
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#scenario-an-entry-without-a-loonheffingennummer-is-refused
 	 */
-	public static function refusal(mixed $entries): string|null {
+	public function refusal(mixed $entries): string|null {
 		if (is_array($entries) === false || $entries === []) {
 			return 'Enter at least one administration.';
 		}
 
 		foreach (array_values($entries) as $index => $entry) {
-			$refused = self::entryRefusal(entry: $entry, row: ($index + 1));
+			$refused = $this->entryRefusal(entry: $entry, row: ($index + 1));
 			if ($refused !== null) {
 				return $refused;
 			}
@@ -148,29 +148,54 @@ class SetupAdministrations {
 	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-administraties-step-shall-create-the-administrations-humaniq-starts-with-req-fts-008
 	 */
 	public function create(array $entries, string $userId): array {
-		$existing  = $this->rows(schema: 'hrAdministration');
 		$keys      = [];
 		$objectIds = [];
-		foreach (array_values($entries) as $entry) {
-			$number = self::text(value: $entry['loonheffingennummer']);
-			$found  = $this->byNumber(rows: $existing, number: $number);
-			if ($found === null) {
-				$found      = $this->createOne(entry: $entry, number: $number);
-				$existing[] = $found;
-			}
-
+		foreach ($this->createOrReuseAll(entries: $entries) as $found) {
 			$keys[]      = (string)($found['administrationId'] ?? '');
 			$objectIds[] = (string)($found['@self']['id'] ?? ($found['id'] ?? ($found['uuid'] ?? '')));
 		}
 
 		$this->grantHr(keys: $keys, userId: $userId);
 		$this->activateFirst(keys: $keys, userId: $userId);
-
-		$this->appConfig->setValueString(Application::APP_ID, self::IDS_KEY, (string)json_encode(array_values(array_filter($objectIds))));
-		$this->appConfig->setValueString(Application::APP_ID, self::DECIDED_KEY, 'created');
+		$this->rememberCreated(objectIds: $objectIds);
 
 		return $keys;
 	}//end create()
+
+	/**
+	 * Reuse the administration with each entry's loonheffingennummer, or create it.
+	 *
+	 * @param array<int,array<string,mixed>> $entries The entries.
+	 *
+	 * @return array<int,array<string,mixed>> The administrations, in the entries' order.
+	 */
+	private function createOrReuseAll(array $entries): array {
+		$existing = $this->rows(schema: 'hrAdministration');
+		$result   = [];
+		foreach (array_values($entries) as $entry) {
+			$number = self::text(value: $entry['loonheffingennummer']);
+			$found  = (array)($this->byNumber(rows: $existing, number: $number) ?? $this->createOne(entry: $entry, number: $number));
+			if (in_array($found, $existing, true) === false) {
+				$existing[] = $found;
+			}
+
+			$result[] = $found;
+		}
+
+		return $result;
+	}//end createOrReuseAll()
+
+	/**
+	 * Remember which administration objects the step created or reused, and that it decided to create.
+	 *
+	 * @param array<int,string> $objectIds The object ids, in order.
+	 *
+	 * @return void
+	 */
+	private function rememberCreated(array $objectIds): void {
+		$this->appConfig->setValueString(Application::APP_ID, self::IDS_KEY, (string)json_encode(array_values(array_filter($objectIds))));
+		$this->appConfig->setValueString(Application::APP_ID, self::DECIDED_KEY, 'created');
+	}//end rememberCreated()
 
 	/**
 	 * Create one administration in the standard working mode.
@@ -183,25 +208,45 @@ class SetupAdministrations {
 	 * @spec openspec/changes/archive/2026-11-28-setup-wizard-six-steps/specs/first-time-setup/spec.md#requirement-the-administraties-step-shall-create-the-administrations-humaniq-starts-with-req-fts-008
 	 */
 	private function createOne(array $entry, string $number): ?array {
-		$kvkNumber = self::text(value: ($entry['kvkNumber'] ?? null));
-
 		return $this->row(
 			value: $this->objects()->saveObject(
-				object: [
-					'administrationId' => 'ADM-' . $number,
-					'name' => self::text(value: $entry['name']),
-					'loonheffingennummer' => $number,
-					'kvkNumber' => ($kvkNumber !== '' ? $kvkNumber : null),
-					'active' => true,
-					'mode' => 'standard',
-				],
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(
-						register: $this->settings->getRegisterSlug(),
-						schema: 'hrAdministration'
-					))
+				object: $this->standardAdministration(entry: $entry, number: $number),
+				options: new ObjectSaveOptions(target: $this->target(schema: 'hrAdministration'))
 			)
 		);
 	}//end createOne()
+
+	/**
+	 * The data of a new administration in the standard working mode.
+	 *
+	 * @param array<string,mixed> $entry  The entry.
+	 * @param string              $number Its trimmed loonheffingennummer.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function standardAdministration(array $entry, string $number): array {
+		$kvkNumber = self::text(value: ($entry['kvkNumber'] ?? null));
+
+		return [
+			'administrationId' => 'ADM-' . $number,
+			'name' => self::text(value: $entry['name']),
+			'loonheffingennummer' => $number,
+			'kvkNumber' => ($kvkNumber !== '' ? $kvkNumber : null),
+			'active' => true,
+			'mode' => 'standard',
+		];
+	}//end standardAdministration()
+
+	/**
+	 * The register and schema an administration object is written to.
+	 *
+	 * @param string $schema The schema slug.
+	 *
+	 * @return ObjectFindTarget
+	 */
+	private function target(string $schema): ObjectFindTarget {
+		return new ObjectFindTarget(register: $this->settings->getRegisterSlug(), schema: $schema);
+	}//end target()
 
 	/**
 	 * Make the first administration the administrator's active one.
@@ -245,14 +290,7 @@ class SetupAdministrations {
 		$written = 0;
 		foreach ($this->createdIds() as $id) {
 			$this->objects()->patchObject(
-				new ObjectPatch(
-					objectId: $id,
-					data: ['mode' => $mode],
-					target: new ObjectFindTarget(
-							register: $this->settings->getRegisterSlug(),
-							schema: 'hrAdministration'
-						)
-				)
+				new ObjectPatch(objectId: $id, data: ['mode' => $mode], target: $this->target(schema: 'hrAdministration'))
 			);
 			$written++;
 		}
@@ -291,10 +329,7 @@ class SetupAdministrations {
 
 			$this->objects()->saveObject(
 				object: ['userId' => $userId, 'administrationId' => $key, 'role' => 'hr'],
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(
-						register: $this->settings->getRegisterSlug(),
-						schema: 'AdministrationAccess'
-					))
+				options: new ObjectSaveOptions(target: $this->target(schema: 'AdministrationAccess'))
 			);
 		}
 	}//end grantHr()

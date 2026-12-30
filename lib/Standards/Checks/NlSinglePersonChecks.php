@@ -26,7 +26,7 @@
  *
  * The Employee corpus is read from the shared `payroll.employeesById` index
  * (`RuleAuditService::buildPayrollContext()`, the FULL Employee row keyed by
- * id) so this predicate stays a pure `fn(array $o, array $context): bool`
+ * id) so this predicate stays a pure `fn(array $object, array $context): bool`
  * that never re-queries the register -- the NlAdministratieChecks /
  * NlAbpChecks context-index precedent.
  *
@@ -57,6 +57,8 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Standards\Checks;
 
+use Override;
+
 /**
  * DGA-single-person headcount drift check (recommended-severity lamp).
  *
@@ -75,6 +77,7 @@ final class NlSinglePersonChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[Override]
 	public static function checks(): array {
 		return [];
 
@@ -93,6 +96,7 @@ final class NlSinglePersonChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 * @spec openspec/specs/single-person-modes/spec.md#REQ-SPM-005
 	 */
+	#[Override]
 	public static function tables(): array {
 		return [
 			'Administration' => [
@@ -132,6 +136,7 @@ final class NlSinglePersonChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/single-person-modes/spec.md#REQ-SPM-005
 	 */
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

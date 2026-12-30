@@ -133,6 +133,49 @@ class TimeEntryControllerTest extends TestCase {
 	}//end testTimerResolvesWithTheCallersOwnId()
 
 	/**
+	 * A start without an object reaches the service as a general timer, with
+	 * the caller's own id, and answers 200 with the running entry.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/hours-leaf/spec.md#requirement-a-user-has-at-most-one-running-timer
+	 */
+	public function testAStartWithoutAnObjectStartsAGeneralTimer(): void {
+		$this->timers->expects($this->once())
+			->method('start')
+			->with('alice', '', '')
+			->willReturn(['status' => RunningTimerService::STATUS_RUNNING, 'entry' => ['id' => 'general-1']]);
+
+		$response = $this->controller('alice')->startTimer();
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame('general-1', $response->getData()['entry']['id']);
+	}//end testAStartWithoutAnObjectStartsAGeneralTimer()
+
+	/**
+	 * Half a reference answers 400; a second timer answers 409 with the
+	 * entry that is running.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/hours-leaf/spec.md#requirement-a-user-has-at-most-one-running-timer
+	 */
+	public function testStartRefusalsMapToTheirStatusCodes(): void {
+		$this->timers->method('start')->willReturnCallback(
+			static fn (string $uid, string $type, string $ref): array => ($type === '' && $ref !== '')
+				? ['status' => RunningTimerService::STATUS_INVALID, 'error' => 'half']
+				: ['status' => RunningTimerService::STATUS_ALREADY_RUNNING, 'entry' => ['id' => 'general-1']]
+		);
+
+		$half = $this->controller('alice')->startTimer(null, 'case-uuid');
+		$second = $this->controller('alice')->startTimer();
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $half->getStatus());
+		$this->assertSame(Http::STATUS_CONFLICT, $second->getStatus());
+		$this->assertSame('general-1', $second->getData()['entry']['id']);
+	}//end testStartRefusalsMapToTheirStatusCodes()
+
+	/**
 	 * No session, no timer. The endpoints are NoAdminRequired, not public.
 	 *
 	 * @return void

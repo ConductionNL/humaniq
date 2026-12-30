@@ -29,14 +29,15 @@ use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\IAppConfig;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Reading and saving the category switches.
- *
- * @covers \OCA\Humaniq\Controller\ExpenseCategoryController
- * @uses   \OCA\Humaniq\Service\ExpenseCategoryPolicy
  */
+#[CoversClass(\OCA\Humaniq\Controller\ExpenseCategoryController::class)]
+#[UsesClass(\OCA\Humaniq\Service\ExpenseCategoryPolicy::class)]
 class ExpenseCategoryControllerTest extends TestCase {
 
 	/**

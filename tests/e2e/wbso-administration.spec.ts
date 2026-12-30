@@ -7,7 +7,8 @@
  * The hours statement detail page shows the projected afdracht next to the
  * amount RvO confirmed, with a warning only when both are set and differ. The
  * WBSO menu entry follows the wbso feature toggle, which is off by default.
- * Fixtures are two run-scoped hours statements, created through OpenRegister
+ * Fixtures are two run-scoped draft hours statements (the lifecycle starts
+ * every statement in draft), created through OpenRegister
  * and removed afterwards.
  *
  * @e2e wbso-administration::projected-and-rvo-amounts-appear-side-by-side
@@ -41,7 +42,7 @@ test.describe.serial("the WBSO administration", () => {
 
 	async function statement(data: Record<string, unknown>): Promise<string> {
 		const response = await api.post(`${OR_BASE}/HoursStatement`, {
-			data: { administrationId, projectId: `rd-${RUN_ID}`, status: "approved", ...data },
+			data: { administrationId, projectId: `rd-${RUN_ID}`, status: "draft", ...data },
 		});
 		expect(response.ok(), `HoursStatement fixture must be created: ${await response.text()}`).toBeTruthy();
 		const id = idOf(await response.json());

@@ -44,7 +44,7 @@ final class AdministrationRows {
 	 *
 	 * @spec openspec/changes/multi-administratie/specs/multi-administratie/spec.md#REQ-MULTI-004
 	 */
-	public static function scopedTo(array $rows, string $administrationId): array {
+	public function scopedTo(array $rows, string $administrationId): array {
 		$scoped = [];
 		foreach ($rows as $row) {
 			if ((string)($row['administrationId'] ?? '') === $administrationId) {

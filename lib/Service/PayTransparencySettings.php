@@ -25,6 +25,7 @@ namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\PayTransparencySettingsInterface;
 use OCP\AppFramework\Services\IAppConfig;
+use Override;
 
 /**
  * Reads the pay transparency report settings from humaniq's app config.
@@ -51,6 +52,7 @@ final class PayTransparencySettings implements PayTransparencySettingsInterface 
 	 *
 	 * @spec openspec/specs/pay-transparency/spec.md#REQ-PTR-002
 	 */
+	#[Override]
 	public function getPayTransparencyMinimumGroup(): int {
 		return max(1, $this->appConfig->getAppValueInt('pay_transparency_minimum_group', 5));
 	}//end getPayTransparencyMinimumGroup()

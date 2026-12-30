@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Command;
 
 use OCA\Humaniq\Kernel\Contracts\PayrollGLPostServiceInterface;
+use Override;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -41,6 +42,8 @@ use Symfony\Component\Console\Output\OutputInterface;
  * occ command that posts approved payroll runs into shillinq's GL journal.
  */
 class GlPostRunCommand extends Command {
+
+	use TrimmedOptions;
 
 	/**
 	 * @param PayrollGLPostServiceInterface $service The GL-posting service.
@@ -59,6 +62,7 @@ class GlPostRunCommand extends Command {
 	 *
 	 * @return void
 	 */
+	#[Override]
 	protected function configure(): void {
 		$this->setName('humaniq:glpost:run')
 			->setDescription('Post each approved PayrollRun as a balanced loonjournaalpost into shillinq (MVP trigger; run on operator demand).')
@@ -74,8 +78,9 @@ class GlPostRunCommand extends Command {
 	 *
 	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-006
 	 */
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
-		$period = CommandOptions::trimmed($input, 'period');
+		$period = $this->trimmedOption($input, 'period');
 
 		$results = $this->service->postApprovedRuns($period);
 

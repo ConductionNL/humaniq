@@ -16,6 +16,8 @@ namespace OCA\Humaniq\Tests\Unit\Service\Connection;
 use OCA\Humaniq\Service\Connection\ConnectionReporter;
 use OCA\Integriq\Event\ConnectionStatusReportedEvent;
 use OCP\EventDispatcher\IEventDispatcher;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -24,10 +26,9 @@ use RuntimeException;
 /**
  * ShellRegistrations is listed as used: its OpenRegister class loader, registered by an
  * earlier test in the same process, answers this test's class_exists() probes.
- *
- * @covers \OCA\Humaniq\Service\Connection\ConnectionReporter
- * @uses   \OCA\Humaniq\AppInfo\ShellRegistrations
  */
+#[CoversClass(\OCA\Humaniq\Service\Connection\ConnectionReporter::class)]
+#[UsesClass(\OCA\Humaniq\AppInfo\ShellRegistrations::class)]
 class ConnectionReporterTest extends TestCase {
 
 	/**

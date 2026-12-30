@@ -51,6 +51,7 @@ namespace OCA\Humaniq\Service;
 
 use InvalidArgumentException;
 use OCA\Humaniq\Kernel\Contracts\AnalyticsServiceInterface;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use OCA\Humaniq\Support\KeepsReadableRows;
@@ -155,24 +156,55 @@ class AnalyticsService implements AnalyticsServiceInterface {
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md#REQ-DSI-006
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md#REQ-DSI-007
 	 */
+	#[Override]
 	public function getTrends(
 		string $metric,
 		string $period,
 		string $administrationId,
 		array|null $unit=null,
 	): array {
-		if (in_array($metric, self::ALLOWED_TREND_METRICS, true) === false) {
-			throw new InvalidArgumentException('Unsupported metric');
-		}
-
+		$this->assertTrendMetric(metric: $metric);
 		$periodKeys = $this->calculators->periods->keys($period);
 		$rows = $this->rowsForMetric(metric: $metric, administrationId: $administrationId);
 
-		if ($unit === null || $unit['id'] === '') {
-			return ['metric' => $metric, 'period' => $period, 'series' => $this->seriesFor($metric, $periodKeys, $rows, null)];
-		}
+		$whole = ($unit === null || $unit['id'] === '');
+		$series = $whole === true
+			? $this->seriesFor($metric, $periodKeys, $rows, null)
+			: $this->unitSeries(
+				unit: $unit,
+				scope: ['metric' => $metric, 'administrationId' => $administrationId, 'periodKeys' => $periodKeys, 'rows' => $rows]
+			);
 
-		$series = $this->calculators->unitTrends->series(
+		return ['metric' => $metric, 'period' => $period, 'series' => $series];
+	}//end getTrends()
+
+	/**
+	 * Refuse a metric the trend charts do not offer.
+	 *
+	 * @param string $metric The requested metric.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When the metric is not one of ALLOWED_TREND_METRICS.
+	 */
+	private function assertTrendMetric(string $metric): void {
+		if (in_array($metric, self::ALLOWED_TREND_METRICS, true) === false) {
+			throw new InvalidArgumentException('Unsupported metric');
+		}
+	}//end assertTrendMetric()
+
+	/**
+	 * The trend series of one organisational unit, withholding thin periods.
+	 *
+	 * @param array{id: string, minimumMembers: int} $unit  The unit and its minimum member count.
+	 * @param array<string, mixed> $scope The metric (one of ALLOWED_TREND_METRICS), the authorised administration, the period buckets
+	 *                                    (oldest first) and the rows per schema of the administration.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function unitSeries(array $unit, array $scope): array {
+		['metric' => $metric, 'administrationId' => $administrationId, 'periodKeys' => $periodKeys, 'rows' => $rows] = $scope;
+		return $this->calculators->unitTrends->series(
 			unit: ['id' => $unit['id'], 'minimumMembers' => $unit['minimumMembers'], 'metric' => $metric],
 			sources: new UnitTrendSources(
 				periodKeys: $periodKeys,
@@ -181,9 +213,7 @@ class AnalyticsService implements AnalyticsServiceInterface {
 				seriesFor: fn (array $keys, array $unitRows, array $shares): array => $this->seriesFor($metric, $keys, $unitRows, $shares)
 			)
 		);
-
-		return ['metric' => $metric, 'period' => $period, 'series' => $series];
-	}//end getTrends()
+	}//end unitSeries()
 
 	/**
 	 * The rows of every schema a trend metric reads, per schema.
@@ -362,32 +392,36 @@ class AnalyticsService implements AnalyticsServiceInterface {
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md#REQ-DSI-002
 	 */
 	private function billableRatioSeries(array $periodKeys, array $timesheets): array {
-		$billable = array_fill_keys($periodKeys, 0.0);
-		$total = array_fill_keys($periodKeys, 0.0);
+		$hours = self::hoursPerPeriod(periodKeys: $periodKeys, timesheets: $timesheets);
 
+		return array_map(
+			static fn (string $period): array => ['date' => $period, 'value' => self::percentOf(part: $hours['billable'][$period], total: $hours['total'][$period])],
+			$periodKeys
+		);
+	}//end billableRatioSeries()
+
+	/**
+	 * The billable and the total hours per period bucket; rows outside the buckets are ignored.
+	 *
+	 * @param array<int, string>               $periodKeys `YYYY-MM` buckets.
+	 * @param array<int, array<string, mixed>> $timesheets Timesheet rows.
+	 *
+	 * @return array{billable: array<string, float>, total: array<string, float>}
+	 */
+	private static function hoursPerPeriod(array $periodKeys, array $timesheets): array {
+		$billable = array_fill_keys($periodKeys, 0.0);
+		$total    = $billable;
 		foreach ($timesheets as $row) {
 			$period = (string)($row['period'] ?? '');
-			if (array_key_exists($period, $total) === false) {
-				continue;
-			}
-
-			$hours = (float)($row['hours'] ?? 0);
-			$total[$period] += $hours;
-			if (($row['billable'] ?? false) === true) {
-				$billable[$period] += $hours;
+			if (array_key_exists($period, $total) === true) {
+				$hours = (float)($row['hours'] ?? 0);
+				$total[$period] += $hours;
+				$billable[$period] += (($row['billable'] ?? false) === true ? $hours : 0.0);
 			}
 		}
 
-		$series = [];
-		foreach ($periodKeys as $period) {
-			$series[] = [
-				'date' => $period,
-				'value' => self::percentOf(part: $billable[$period], total: $total[$period]),
-			];
-		}
-
-		return $series;
-	}//end billableRatioSeries()
+		return ['billable' => $billable, 'total' => $total];
+	}//end hoursPerPeriod()
 
 	/**
 	 * The part as a percentage of the total, to one decimal; null when there
@@ -530,7 +564,7 @@ class AnalyticsService implements AnalyticsServiceInterface {
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md
 	 */
 	private function loadFiltered(string $schema, string $administrationId): array {
-		return AdministrationRows::scopedTo($this->loadAll($schema), $administrationId);
+		return (new AdministrationRows())->scopedTo($this->loadAll($schema), $administrationId);
 	}//end loadFiltered()
 
 	/**

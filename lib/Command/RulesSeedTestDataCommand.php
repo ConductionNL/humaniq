@@ -29,6 +29,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Command;
 
 use OCA\Humaniq\Kernel\Contracts\RuleTestDataSeederInterface;
+use Override;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -54,6 +55,7 @@ class RulesSeedTestDataCommand extends Command {
 	 *
 	 * @return void
 	 */
+	#[Override]
 	protected function configure(): void {
 		$this->setName('humaniq:rules:seed-testdata')
 			->setDescription('Backfill local test data to satisfy the enforced rules (idempotent; test/dev only).');
@@ -70,6 +72,7 @@ class RulesSeedTestDataCommand extends Command {
 	 *
 	 * @return int
 	 */
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$result = $this->seeder->seed();
 

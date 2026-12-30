@@ -25,24 +25,24 @@ use OCA\Humaniq\Support\ResolvesObjectServiceThroughCaller;
 use OCA\Humaniq\Support\ResolvesObjectServiceWithReload;
 use OCA\Humaniq\Support\ResolvesSchemaSlug;
 use OCA\Humaniq\Support\RoundsToCents;
+use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 
 /**
  * Shared plumbing traits.
- *
- * @covers \OCA\Humaniq\Support\ChecksFilingDeadlines
- * @covers \OCA\Humaniq\Support\ConvertsRowsToArrays
- * @covers \OCA\Humaniq\Support\LoadsAllRows
- * @covers \OCA\Humaniq\Support\ReadsEmployeeKeys
- * @covers \OCA\Humaniq\Support\ResolvesAgendaWindow
- * @covers \OCA\Humaniq\Support\ResolvesObjectService
- * @covers \OCA\Humaniq\Support\ResolvesObjectServiceThroughCaller
- * @covers \OCA\Humaniq\Support\ResolvesObjectServiceWithReload
- * @covers \OCA\Humaniq\Support\ResolvesSchemaSlug
- * @covers \OCA\Humaniq\Support\RoundsToCents
  */
+#[CoversTrait(\OCA\Humaniq\Support\ChecksFilingDeadlines::class)]
+#[CoversTrait(\OCA\Humaniq\Support\ConvertsRowsToArrays::class)]
+#[CoversTrait(\OCA\Humaniq\Support\LoadsAllRows::class)]
+#[CoversTrait(\OCA\Humaniq\Support\ReadsEmployeeKeys::class)]
+#[CoversTrait(\OCA\Humaniq\Support\ResolvesAgendaWindow::class)]
+#[CoversTrait(\OCA\Humaniq\Support\ResolvesObjectService::class)]
+#[CoversTrait(\OCA\Humaniq\Support\ResolvesObjectServiceThroughCaller::class)]
+#[CoversTrait(\OCA\Humaniq\Support\ResolvesObjectServiceWithReload::class)]
+#[CoversTrait(\OCA\Humaniq\Support\ResolvesSchemaSlug::class)]
+#[CoversTrait(\OCA\Humaniq\Support\RoundsToCents::class)]
 class SharedPlumbingTraitsTest extends TestCase {
 
 	/**
@@ -319,8 +319,6 @@ class SharedPlumbingTraitsTest extends TestCase {
 
 			use ChecksFilingDeadlines;
 
-			private const ALERT_WINDOW_DAYS = 7;
-
 			/**
 			 * @param array<string, mixed> $record The filing.
 			 *
@@ -333,6 +331,7 @@ class SharedPlumbingTraitsTest extends TestCase {
 		};
 
 		$this->assertFalse($reader->read(['deadline' => gmdate('Y-m-d', time() + 86400)]), 'Inside the window.');
+		$this->assertFalse($reader->read(['deadline' => gmdate('Y-m-d', time() + (10 * 86400))]), 'Inside the trait\'s 14-day window.');
 		$this->assertTrue($reader->read(['deadline' => gmdate('Y-m-d', time() + (30 * 86400))]), 'Far off.');
 		$this->assertTrue($reader->read(['deadline' => 'soon']), 'Unreadable.');
 		$this->assertTrue($reader->read(['status' => 'verzonden', 'deadline' => gmdate('Y-m-d', time() + 86400)]), 'Sent.');

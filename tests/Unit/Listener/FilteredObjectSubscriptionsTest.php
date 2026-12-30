@@ -34,15 +34,16 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectDeletedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The interviewer check is subscribed before every save of an Interview, and
  * the manager access subscriptions still follow it unchanged.
- *
- * @covers \OCA\Humaniq\Listener\FilteredObjectSubscriptions
- * @uses   \OCA\Humaniq\Listener\ManagerAccessListeners
  */
+#[CoversClass(\OCA\Humaniq\Listener\FilteredObjectSubscriptions::class)]
+#[UsesClass(\OCA\Humaniq\Listener\ManagerAccessListeners::class)]
 class FilteredObjectSubscriptionsTest extends TestCase {
 
 	/**

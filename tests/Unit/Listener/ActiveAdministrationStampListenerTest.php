@@ -32,14 +32,15 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A new scoped record lands in the creating user's active administratie.
- *
- * @covers \OCA\Humaniq\Listener\ActiveAdministrationStampListener
- * @uses   \OCA\Humaniq\Service\InternalWriteMarker
  */
+#[CoversClass(\OCA\Humaniq\Listener\ActiveAdministrationStampListener::class)]
+#[UsesClass(\OCA\Humaniq\Service\InternalWriteMarker::class)]
 class ActiveAdministrationStampListenerTest extends TestCase {
 
 	private const SCOPED = '12';

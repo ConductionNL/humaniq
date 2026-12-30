@@ -36,16 +36,17 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A decided claim keeps what payroll pays from.
- *
- * @covers \OCA\Humaniq\Listener\ExpensePayoutFieldsListener
- * @uses   \OCA\Humaniq\Service\HoursRegisterGateway
- * @uses   \OCA\Humaniq\Service\InternalWriteMarker
- * @uses \OCA\Humaniq\Listener\SchemaWriteFilter
  */
+#[CoversClass(\OCA\Humaniq\Listener\ExpensePayoutFieldsListener::class)]
+#[UsesClass(\OCA\Humaniq\Service\HoursRegisterGateway::class)]
+#[UsesClass(\OCA\Humaniq\Service\InternalWriteMarker::class)]
+#[UsesClass(\OCA\Humaniq\Listener\SchemaWriteFilter::class)]
 class ExpensePayoutFieldsListenerTest extends TestCase {
 
 	/**

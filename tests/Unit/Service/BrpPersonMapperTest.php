@@ -25,13 +25,13 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\BrpPersonMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * BRP person to employee fields.
- *
- * @covers \OCA\Humaniq\Service\BrpPersonMapper
  */
+#[CoversClass(\OCA\Humaniq\Service\BrpPersonMapper::class)]
 class BrpPersonMapperTest extends TestCase {
 
 	/**

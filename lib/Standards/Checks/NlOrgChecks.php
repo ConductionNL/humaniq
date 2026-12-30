@@ -69,6 +69,7 @@ namespace OCA\Humaniq\Standards\Checks;
 
 use DateTimeImmutable;
 use OCA\Humaniq\Service\OrgResolutionService;
+use Override;
 
 /**
  * Organisational-structure integrity executable checks (assignment
@@ -89,12 +90,13 @@ final class NlOrgChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/changes/org-chart-basic/specs/org-chart-basic/spec.md#REQ-ORG-005
 	 * @spec openspec/specs/mss-team-scope/spec.md#REQ-MSS-005
 	 */
+	#[Override]
 	public static function checks(): array {
 		return [
 			'OrgUnit' => [
 				// Administration-integrity control — the parentUnitId chain
 				// must never re-enter a unit already walked.
-				'nl-org-unit-cycle' => static fn (array $o, array $c): bool => self::unitCycleFree($o, $c),
+				'nl-org-unit-cycle' => static fn (array $object, array $context): bool => self::unitCycleFree($object, $context),
 			],
 			// mss-team-scope: one shared manager-consistency predicate,
 			// registered under the three approval-carrying schemas. A
@@ -103,13 +105,13 @@ final class NlOrgChecks implements CheckProvider, ProvidesTables {
 			// fail-open (vacuous pass) on absent org data, fail-closed only
 			// on a provable mismatch.
 			'Timesheet' => [
-				'nl-mss-manager-consistency' => static fn (array $o, array $c): bool => self::managerConsistent($o, $c),
+				'nl-mss-manager-consistency' => static fn (array $object, array $context): bool => self::managerConsistent($object, $context),
 			],
 			'Expense' => [
-				'nl-mss-manager-consistency' => static fn (array $o, array $c): bool => self::managerConsistent($o, $c),
+				'nl-mss-manager-consistency' => static fn (array $object, array $context): bool => self::managerConsistent($object, $context),
 			],
 			'LeaveRequest' => [
-				'nl-mss-manager-consistency' => static fn (array $o, array $c): bool => self::managerConsistent($o, $c),
+				'nl-mss-manager-consistency' => static fn (array $object, array $context): bool => self::managerConsistent($object, $context),
 			],
 		];
 
@@ -126,6 +128,7 @@ final class NlOrgChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[Override]
 	public static function tables(): array {
 		return [
 			'OrgAssignment' => [
@@ -142,7 +145,7 @@ final class NlOrgChecks implements CheckProvider, ProvidesTables {
 	 */
 	private static function nlOrgAssignmentConsistencyRule(): array {
 		return [
-			'derive' => static fn (array $o, array $c): array => self::placementInputs(o: $o, c: $c),
+			'derive' => static fn (array $object, array $context): array => self::placementInputs(object: $object, context: $context),
 			'table' => self::satisfiedTable(
 				[['name' => 'endsBeforeStart', 'type' => 'boolean'], ['name' => 'active', 'type' => 'boolean'], ['name' => 'inActiveUnit', 'type' => 'boolean']],
 				[
@@ -159,20 +162,20 @@ final class NlOrgChecks implements CheckProvider, ProvidesTables {
 	 * before the start, whether the placement is still active today, and
 	 * whether it resolves to an active unit.
 	 *
-	 * @param array<string, mixed> $o The OrgAssignment.
-	 * @param array<string, mixed> $c Evaluation context; reads `related.OrgUnit.byId`.
+	 * @param array<string, mixed> $object The OrgAssignment.
+	 * @param array<string, mixed> $context Evaluation context; reads `related.OrgUnit.byId`.
 	 *
 	 * @return array{endsBeforeStart: bool, active: bool, inActiveUnit: bool}
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function placementInputs(array $o, array $c): array {
-		$endDate = trim((string)($o['endDate'] ?? ''));
+	private static function placementInputs(array $object, array $context): array {
+		$endDate = trim((string)($object['endDate'] ?? ''));
 
 		return [
-			'endsBeforeStart' => ($endDate !== '' && self::endsBeforeStart(startDate: trim((string)($o['startDate'] ?? '')), endDate: $endDate) === true),
+			'endsBeforeStart' => ($endDate !== '' && self::endsBeforeStart(startDate: trim((string)($object['startDate'] ?? '')), endDate: $endDate) === true),
 			'active' => self::isCurrentlyActive($endDate),
-			'inActiveUnit' => self::placedInActiveUnit(o: $o, c: $c),
+			'inActiveUnit' => self::placedInActiveUnit(object: $object, context: $context),
 		];
 
 	}//end placementInputs()
@@ -184,6 +187,7 @@ final class NlOrgChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec exclude deliberately empty SeedsObjects contract stub — the seed OrgUnit/OrgAssignment hierarchy lives in hr-seed.json (ADR-001, see the class header)
 	 */
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()
@@ -197,14 +201,14 @@ final class NlOrgChecks implements CheckProvider, ProvidesTables {
 	 * already-ended placement is never checked against the unit's current
 	 * `active` flag — historical placements may point at retired units.
 	 *
-	 * @param array<string, mixed> $o The OrgAssignment.
-	 * @param array<string, mixed> $c Evaluation context (carries `related`).
+	 * @param array<string, mixed> $object The OrgAssignment.
+	 * @param array<string, mixed> $context Evaluation context (carries `related`).
 	 *
 	 * @return bool
 	 */
-	private static function assignmentConsistent(array $o, array $c): bool {
-		$startDate = trim((string)($o['startDate'] ?? ''));
-		$endDate = trim((string)($o['endDate'] ?? ''));
+	private static function assignmentConsistent(array $object, array $context): bool {
+		$startDate = trim((string)($object['startDate'] ?? ''));
+		$endDate = trim((string)($object['endDate'] ?? ''));
 
 		if ($endDate !== '' && self::endsBeforeStart(startDate: $startDate, endDate: $endDate) === true) {
 			return false;
@@ -216,7 +220,7 @@ final class NlOrgChecks implements CheckProvider, ProvidesTables {
 			return true;
 		}
 
-		return self::placedInActiveUnit(o: $o, c: $c);
+		return self::placedInActiveUnit(object: $object, context: $context);
 	}//end assignmentConsistent()
 
 	/**
@@ -237,18 +241,18 @@ final class NlOrgChecks implements CheckProvider, ProvidesTables {
 	/**
 	 * Whether a placement names a known, active unit.
 	 *
-	 * @param array<string, mixed> $o The placement.
-	 * @param array<string, mixed> $c The evaluation context.
+	 * @param array<string, mixed> $object The placement.
+	 * @param array<string, mixed> $context The evaluation context.
 	 *
 	 * @return bool
 	 */
-	private static function placedInActiveUnit(array $o, array $c): bool {
-		$orgUnitId = trim((string)($o['orgUnitId'] ?? ''));
+	private static function placedInActiveUnit(array $object, array $context): bool {
+		$orgUnitId = trim((string)($object['orgUnitId'] ?? ''));
 		if ($orgUnitId === '') {
 			return false;
 		}
 
-		$unit = (self::relatedOrgUnitsById($c)[$orgUnitId] ?? null);
+		$unit = (self::relatedOrgUnitsById($context)[$orgUnitId] ?? null);
 
 		return is_array($unit) === true && ($unit['active'] ?? false) === true;
 	}//end placedInActiveUnit()
@@ -282,14 +286,14 @@ final class NlOrgChecks implements CheckProvider, ProvidesTables {
 	 * (not present in the context's OrgUnit index) simply ends the walk
 	 * without a violation: a missing node, not a cycle.
 	 *
-	 * @param array<string, mixed> $o The OrgUnit.
-	 * @param array<string, mixed> $c Evaluation context (carries `related`).
+	 * @param array<string, mixed> $object The OrgUnit.
+	 * @param array<string, mixed> $context Evaluation context (carries `related`).
 	 *
 	 * @return bool
 	 */
-	private static function unitCycleFree(array $o, array $c): bool {
-		$ownId = trim((string)($o['id'] ?? $o['@self']['id'] ?? ''));
-		$parentId = trim((string)($o['parentUnitId'] ?? ''));
+	private static function unitCycleFree(array $object, array $context): bool {
+		$ownId = trim((string)($object['id'] ?? $object['@self']['id'] ?? ''));
+		$parentId = trim((string)($object['parentUnitId'] ?? ''));
 		if ($parentId === '') {
 			return true;
 		}
@@ -299,7 +303,7 @@ final class NlOrgChecks implements CheckProvider, ProvidesTables {
 			$visited[$ownId] = true;
 		}
 
-		return self::parentChainEnds(current: $parentId, visited: $visited, byId: self::relatedOrgUnitsById($c));
+		return self::parentChainEnds(current: $parentId, visited: $visited, byId: self::relatedOrgUnitsById($context));
 	}//end unitCycleFree()
 
 	/**
@@ -340,12 +344,12 @@ final class NlOrgChecks implements CheckProvider, ProvidesTables {
 	 * when the pre-pass has not populated it (e.g. the schema is not yet
 	 * imported).
 	 *
-	 * @param array<string, mixed> $c Evaluation context.
+	 * @param array<string, mixed> $context Evaluation context.
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
-	private static function relatedOrgUnitsById(array $c): array {
-		$byId = ($c['related']['OrgUnit']['byId'] ?? []);
+	private static function relatedOrgUnitsById(array $context): array {
+		$byId = ($context['related']['OrgUnit']['byId'] ?? []);
 		return is_array($byId) === true ? $byId : [];
 	}//end relatedOrgUnitsById()
 
@@ -368,21 +372,21 @@ final class NlOrgChecks implements CheckProvider, ProvidesTables {
 	 * and cannot disagree. This predicate keeps only its audit posture: the
 	 * vacuous-pass wrapping and the any-match verdict.
 	 *
-	 * @param array<string, mixed> $o The Timesheet/Expense/LeaveRequest record.
-	 * @param array<string, mixed> $c Evaluation context (carries `related`).
+	 * @param array<string, mixed> $object The Timesheet/Expense/LeaveRequest record.
+	 * @param array<string, mixed> $context Evaluation context (carries `related`).
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/specs/mss-team-scope/spec.md#Requirement:-The-approval-carrying-schemas-SHALL-gain-an-optional-denormalized-managerUserId-scoping-property-(REQ-MSS-001)
 	 */
-	private static function managerConsistent(array $o, array $c): bool {
-		$managerUserId = trim((string)($o['managerUserId'] ?? ''));
+	private static function managerConsistent(array $object, array $context): bool {
+		$managerUserId = trim((string)($object['managerUserId'] ?? ''));
 		if ($managerUserId === '') {
 			// Optional field, not stamped — vacuous pass.
 			return true;
 		}
 
-		$employeeId = trim((string)($o['employeeId'] ?? ''));
+		$employeeId = trim((string)($object['employeeId'] ?? ''));
 		if ($employeeId === '') {
 			return true;
 		}
@@ -390,7 +394,7 @@ final class NlOrgChecks implements CheckProvider, ProvidesTables {
 		// The service is pure/stateless; direct construction keeps this
 		// provider's static, container-free contract.
 		$resolver = new OrgResolutionService();
-		$resolvedManagerNextcloudUserIds = $resolver->resolveManagerUserIds(employeeId: $employeeId, onDate: (new DateTimeImmutable('today'))->format('Y-m-d'), indexes: ['assignments' => self::relatedOrgAssignmentsByEmployeeId($c), 'units' => self::relatedOrgUnitsById($c), 'employees' => self::relatedEmployeesById($c)]
+		$resolvedManagerNextcloudUserIds = $resolver->resolveManagerUserIds(employeeId: $employeeId, onDate: (new DateTimeImmutable('today'))->format('Y-m-d'), indexes: ['assignments' => self::relatedOrgAssignmentsByEmployeeId($context), 'units' => self::relatedOrgUnitsById($context), 'employees' => self::relatedEmployeesById($context)]
 		);
 
 		if (count($resolvedManagerNextcloudUserIds) === 0) {
@@ -408,12 +412,12 @@ final class NlOrgChecks implements CheckProvider, ProvidesTables {
 	 * of `{orgUnitId, endDate}`), or an empty array when the pre-pass has not
 	 * populated it.
 	 *
-	 * @param array<string, mixed> $c Evaluation context.
+	 * @param array<string, mixed> $context Evaluation context.
 	 *
 	 * @return array<string, array<int, array<string, mixed>>>
 	 */
-	private static function relatedOrgAssignmentsByEmployeeId(array $c): array {
-		$byEmployeeId = ($c['related']['OrgAssignment']['byEmployeeId'] ?? []);
+	private static function relatedOrgAssignmentsByEmployeeId(array $context): array {
+		$byEmployeeId = ($context['related']['OrgAssignment']['byEmployeeId'] ?? []);
 		return is_array($byEmployeeId) === true ? $byEmployeeId : [];
 	}//end relatedOrgAssignmentsByEmployeeId()
 
@@ -421,12 +425,12 @@ final class NlOrgChecks implements CheckProvider, ProvidesTables {
 	 * The `related.Employee.byId` index from the context, or an empty array
 	 * when the pre-pass has not populated it.
 	 *
-	 * @param array<string, mixed> $c Evaluation context.
+	 * @param array<string, mixed> $context Evaluation context.
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
-	private static function relatedEmployeesById(array $c): array {
-		$byId = ($c['related']['Employee']['byId'] ?? []);
+	private static function relatedEmployeesById(array $context): array {
+		$byId = ($context['related']['Employee']['byId'] ?? []);
 		return is_array($byId) === true ? $byId : [];
 	}//end relatedEmployeesById()
 
@@ -441,7 +445,7 @@ final class NlOrgChecks implements CheckProvider, ProvidesTables {
 	public static function legacyChecks(): array {
 		return [
 			'OrgAssignment' => [
-				'nl-org-assignment-consistency' => static fn (array $o, array $c): bool => self::assignmentConsistent($o, $c),
+				'nl-org-assignment-consistency' => static fn (array $object, array $context): bool => self::assignmentConsistent($object, $context),
 			],
 		];
 

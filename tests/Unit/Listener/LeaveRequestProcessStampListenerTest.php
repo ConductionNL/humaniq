@@ -38,18 +38,18 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
-/**
- * @covers \OCA\Humaniq\Listener\LeaveRequestProcessStampListener
- * @uses \OCA\Humaniq\Service\HoursRegisterGateway
- * @uses \OCA\Humaniq\Service\OrgResolutionService
- * @uses \OCA\Humaniq\Support\HistoricImportScope
- * @uses \OCA\Humaniq\Support\ProcessFieldRepairScope
- */
+#[CoversClass(\OCA\Humaniq\Listener\LeaveRequestProcessStampListener::class)]
+#[UsesClass(\OCA\Humaniq\Service\HoursRegisterGateway::class)]
+#[UsesClass(\OCA\Humaniq\Service\OrgResolutionService::class)]
+#[UsesClass(\OCA\Humaniq\Support\HistoricImportScope::class)]
+#[UsesClass(\OCA\Humaniq\Support\ProcessFieldRepairScope::class)]
 class LeaveRequestProcessStampListenerTest extends TestCase {
 
 	private const EARLIER = ['step' => 'manager', 'decision' => 'rejected', 'by' => 'manager0', 'at' => '2026-10-01T09:00:00Z', 'remark' => 'Te kort dag'];

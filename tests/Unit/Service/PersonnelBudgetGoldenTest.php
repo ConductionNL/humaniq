@@ -21,15 +21,16 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use OCA\Humaniq\Service\AbsenceProgression;
 use OCA\Humaniq\Service\CaoScaleLookup;
 use OCA\Humaniq\Service\PersonnelBudgetService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Golden test for {@see PersonnelBudgetService::budget()}.
- *
- * @covers \OCA\Humaniq\Service\PersonnelBudgetService
- * @uses   \OCA\Humaniq\Service\PersonnelBudgetTotals
- * @uses   \OCA\Humaniq\Service\AbsenceProgression
  */
+#[CoversClass(\OCA\Humaniq\Service\PersonnelBudgetService::class)]
+#[UsesClass(\OCA\Humaniq\Service\PersonnelBudgetTotals::class)]
+#[UsesClass(\OCA\Humaniq\Service\AbsenceProgression::class)]
 class PersonnelBudgetGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/personnel-budget.json';

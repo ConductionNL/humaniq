@@ -16,6 +16,7 @@ use OCA\Humaniq\Service\RegisterConfigReader;
 use OCA\Humaniq\Service\ShippedFlowPublisher;
 use OCA\Humaniq\Tests\Support\FunctionShadow;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -26,13 +27,12 @@ use RuntimeException;
 /**
  * The shipped settings files (register config, register.d fragments, the
  * demo dataset) answer a failed read or glob with their documented fallback.
- *
- * @covers \OCA\Humaniq\Service\RegisterConfigReader
- * @covers \OCA\Humaniq\Service\LoonrunFlowRepairService
- * @covers \OCA\Humaniq\Service\ShippedFlowPublisher
- * @covers \OCA\Humaniq\Service\DemoDataService
- * @covers \OCA\Humaniq\Service\RegisterImporter
  */
+#[CoversClass(\OCA\Humaniq\Service\RegisterConfigReader::class)]
+#[CoversClass(\OCA\Humaniq\Service\LoonrunFlowRepairService::class)]
+#[CoversClass(\OCA\Humaniq\Service\ShippedFlowPublisher::class)]
+#[CoversClass(\OCA\Humaniq\Service\DemoDataService::class)]
+#[CoversClass(\OCA\Humaniq\Service\RegisterImporter::class)]
 class ServiceFileReadFailureTest extends TestCase {
 
 	protected function tearDown(): void {

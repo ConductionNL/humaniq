@@ -143,7 +143,7 @@ class AgendaAndLeaveScheduleContractTest extends TestCase {
 		$composer->expects($this->once())
 			->method('compose')
 			->with(
-				$this->isType('array'),
+				$this->callback(callback: 'is_array'),
 				['subjectType' => 'employee', 'subjectId' => 'emp-1', 'from' => '2026-09-01', 'to' => '2026-09-07', 'memberEmployeeIds' => []]
 			)
 			->willReturn([['kind' => 'leave']]);

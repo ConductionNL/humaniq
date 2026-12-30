@@ -25,7 +25,6 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCA\Humaniq\Service\OrgResolutionService;
 use OCA\Humaniq\Service\SettingsService;
-use OCA\Humaniq\Service\TravelAllowanceCalculator;
 use OCA\Humaniq\Service\WpmReportService;
 use OCA\Humaniq\Service\WpmTemplateRender;
 use OCA\Humaniq\Tests\Unit\Support\FakeContainer;
@@ -104,11 +103,11 @@ class WpmReportReadsEngineTest extends TestCase {
 			)
 		);
 
-		return new WpmReportService(gateway: $gateway, calculator: new TravelAllowanceCalculator(), engine: $render);
+		return new WpmReportService(gateway: $gateway, engine: $render);
 	}//end service()
 
 	/**
-	 * One compile makes one engine render of the installed template, as json, for the year, and reports its kilometres.
+	 * One compile makes one engine render of each of the three installed templates, as json, for the year, and reports its kilometres.
 	 *
 	 * @return void
 	 */
@@ -144,7 +143,14 @@ class WpmReportReadsEngineTest extends TestCase {
 
 		$report = $this->service(engine: $engine)->compile(administrationId: 'ADM-001', year: 2026, userId: 'hr');
 
-		self::assertSame([['slug' => 'wpm-report', 'from' => '2026-01-01', 'to' => '2026-12-31', 'format' => 'json']], $calls);
+		self::assertSame(
+			[
+				['slug' => 'wpm-report', 'from' => '2026-01-01', 'to' => '2026-12-31', 'format' => 'json'],
+				['slug' => 'wpm-commute-report', 'from' => '2026-01-01', 'to' => '2026-12-31', 'format' => 'json'],
+				['slug' => 'wpm-headcount-report', 'from' => '2026-01-01', 'to' => '2026-12-31', 'format' => 'json'],
+			],
+			$calls
+		);
 		self::assertSame([['transportMode' => 'car', 'fuelType' => 'gasoline', 'km' => 80.0]], $report['businessKm']);
 		self::assertSame(80.0, $report['totalBusinessKm']);
 	}//end testCompileAsksTheEngineForTheTemplateAndReportsItsFigures()

@@ -26,6 +26,8 @@ use OCA\Humaniq\Service\FlowGraphKeypaths;
 use OCA\Humaniq\Service\OpenRegisterAvailability;
 use OCA\Humaniq\Service\ShippedFlowPublisher;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -33,11 +35,10 @@ use RuntimeException;
 
 /**
  * Every declared flow gets a published version, guarded, and a second run changes nothing.
- *
- * @covers \OCA\Humaniq\Service\ShippedFlowPublisher
- * @uses   \OCA\Humaniq\Service\FlowGraphKeypaths
- * @uses   \OCA\Humaniq\Service\OpenRegisterAvailability
  */
+#[CoversClass(\OCA\Humaniq\Service\ShippedFlowPublisher::class)]
+#[UsesClass(\OCA\Humaniq\Service\FlowGraphKeypaths::class)]
+#[UsesClass(\OCA\Humaniq\Service\OpenRegisterAvailability::class)]
 class ShippedFlowPublisherTest extends TestCase {
 
 	/**

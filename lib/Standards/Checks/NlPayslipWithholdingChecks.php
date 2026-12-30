@@ -36,6 +36,8 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Standards\Checks;
 
+use Override;
+
 /**
  * The payslip withholding rules, as decision tables.
  *
@@ -55,6 +57,7 @@ final class NlPayslipWithholdingChecks implements CheckProvider, ProvidesTables 
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()
@@ -71,6 +74,7 @@ final class NlPayslipWithholdingChecks implements CheckProvider, ProvidesTables 
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[Override]
 	public static function tables(): array {
 		return [
 			'Payslip' => [
@@ -175,6 +179,7 @@ final class NlPayslipWithholdingChecks implements CheckProvider, ProvidesTables 
 	 *
 	 * @return array<string, array<string, callable>>
 	 */
+	#[Override]
 	public static function checks(): array {
 		return [];
 	}//end checks()

@@ -50,6 +50,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Standards\Checks;
 
 use OCA\Humaniq\Standards\RuleCatalogue;
+use Override;
 
 /**
  * Dutch onbelaste-kilometervergoeding executable check for Expense.
@@ -76,6 +77,7 @@ final class NlTravelExpenseChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[Override]
 	public static function checks(): array {
 		return [];
 
@@ -94,13 +96,14 @@ final class NlTravelExpenseChecks implements CheckProvider, ProvidesTables {
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 * @spec openspec/changes/mileage-rules/specs/mileage-rules/spec.md#REQ-MILE-003
 	 */
+	#[Override]
 	public static function tables(): array {
 		return [
 			'Expense' => [
 				// Wet LB 1964 art. 31a lid 2 -- a mileage claim reimbursed at more
 				// than the onbelaste kilometervergoeding per km is a violation.
 				self::RULE_ID => [
-					'derive' => static fn (array $o): ?array => self::mileageInputs($o),
+					'derive' => static fn (array $object): ?array => self::mileageInputs($object),
 					'table' => self::satisfiedTable(
 						[['name' => 'mileageClaim', 'type' => 'boolean'], ['name' => 'withinRate', 'type' => 'boolean']],
 						[['id' => 'mileage-above-rate', 'inputEntries' => ['true', 'false'], 'outputEntries' => [false]]]
@@ -118,6 +121,7 @@ final class NlTravelExpenseChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/changes/mileage-rules/specs/mileage-rules/spec.md#REQ-MILE-003
 	 */
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()
@@ -127,12 +131,12 @@ final class NlTravelExpenseChecks implements CheckProvider, ProvidesTables {
 	 * when in scope -- its per-km reimbursement is at or under the corpus's
 	 * onbelast rate.
 	 *
-	 * @param array<string, mixed> $o The Expense.
+	 * @param array<string, mixed> $object The Expense.
 	 *
 	 * @return bool
 	 */
-	private static function onbelastTariefSatisfied(array $o): bool {
-		if (self::isMileageClaim(o: $o) === false || self::hasDistanceAndAmount(o: $o) === false) {
+	private static function onbelastTariefSatisfied(array $object): bool {
+		if (self::isMileageClaim(object: $object) === false || self::hasDistanceAndAmount(object: $object) === false) {
 			return true;
 		}
 
@@ -141,7 +145,7 @@ final class NlTravelExpenseChecks implements CheckProvider, ProvidesTables {
 			return true;
 		}
 
-		$perKm = (self::taxFreePaid(o: $o) / (float)$o['distanceKm']);
+		$perKm = (self::taxFreePaid(object: $object) / (float)$object['distanceKm']);
 
 		return self::perKmWithinRate($perKm, $rateEurPerKm);
 	}//end onbelastTariefSatisfied()
@@ -149,25 +153,25 @@ final class NlTravelExpenseChecks implements CheckProvider, ProvidesTables {
 	/**
 	 * Whether an expense is a business or commute travel claim.
 	 *
-	 * @param array<string, mixed> $o The Expense.
+	 * @param array<string, mixed> $object The Expense.
 	 *
 	 * @return bool
 	 */
-	private static function isMileageClaim(array $o): bool {
-		return (string)($o['category'] ?? '') === 'travel' && in_array(($o['travelType'] ?? null), ['business', 'commute'], true) === true;
+	private static function isMileageClaim(array $object): bool {
+		return (string)($object['category'] ?? '') === 'travel' && in_array(($object['travelType'] ?? null), ['business', 'commute'], true) === true;
 	}//end isMileageClaim()
 
 	/**
 	 * Whether a claim states a positive distance and a numeric amount.
 	 *
-	 * @param array<string, mixed> $o The Expense.
+	 * @param array<string, mixed> $object The Expense.
 	 *
 	 * @return bool
 	 */
-	private static function hasDistanceAndAmount(array $o): bool {
-		$distanceKm = ($o['distanceKm'] ?? null);
+	private static function hasDistanceAndAmount(array $object): bool {
+		$distanceKm = ($object['distanceKm'] ?? null);
 
-		return is_numeric($distanceKm) === true && (float)$distanceKm > 0.0 && is_numeric($o['amount'] ?? null) === true;
+		return is_numeric($distanceKm) === true && (float)$distanceKm > 0.0 && is_numeric($object['amount'] ?? null) === true;
 	}//end hasDistanceAndAmount()
 
 	/**
@@ -177,17 +181,17 @@ final class NlTravelExpenseChecks implements CheckProvider, ProvidesTables {
 	 * taxable is not a tax-free reimbursement, so only the rest is held
 	 * to the rate. A claim without the split is held whole, as before.
 	 *
-	 * @param array<string, mixed> $o The Expense, with a numeric amount.
+	 * @param array<string, mixed> $object The Expense, with a numeric amount.
 	 *
 	 * @return float
 	 */
-	private static function taxFreePaid(array $o): float {
-		$taxable = ($o['taxableAmount'] ?? null);
+	private static function taxFreePaid(array $object): float {
+		$taxable = ($object['taxableAmount'] ?? null);
 		if (is_numeric($taxable) === true && (float)$taxable > 0.0) {
-			return ((float)$o['amount'] - (float)$taxable);
+			return ((float)$object['amount'] - (float)$taxable);
 		}
 
-		return (float)$o['amount'];
+		return (float)$object['amount'];
 	}//end taxFreePaid()
 
 	/**
@@ -245,21 +249,21 @@ final class NlTravelExpenseChecks implements CheckProvider, ProvidesTables {
 	 * The mileage table's inputs, or null when the claim has no usable
 	 * distance and amount or the rate cannot be read.
 	 *
-	 * @param array<string, mixed> $o The Expense.
+	 * @param array<string, mixed> $object The Expense.
 	 *
 	 * @return array{mileageClaim: bool, withinRate: bool}|null
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function mileageInputs(array $o): ?array {
+	private static function mileageInputs(array $object): ?array {
 		$rateEurPerKm = self::rateEurPerKm();
-		if (self::hasDistanceAndAmount(o: $o) === false || $rateEurPerKm === null) {
+		if (self::hasDistanceAndAmount(object: $object) === false || $rateEurPerKm === null) {
 			return null;
 		}
 
 		return [
-			'mileageClaim' => self::isMileageClaim(o: $o),
-			'withinRate' => self::perKmWithinRate((self::taxFreePaid(o: $o) / (float)$o['distanceKm']), $rateEurPerKm),
+			'mileageClaim' => self::isMileageClaim(object: $object),
+			'withinRate' => self::perKmWithinRate((self::taxFreePaid(object: $object) / (float)$object['distanceKm']), $rateEurPerKm),
 		];
 
 	}//end mileageInputs()
@@ -280,7 +284,7 @@ final class NlTravelExpenseChecks implements CheckProvider, ProvidesTables {
 				// Wet LB 1964 art. 31a lid 2 -- a mileage claim reimbursed at more
 				// than the onbelaste kilometervergoeding per km is a violation;
 				// vacuous outside the mileage scope or when the rate is unreadable.
-				self::RULE_ID => static fn (array $o): bool => self::onbelastTariefSatisfied($o),
+				self::RULE_ID => static fn (array $object): bool => self::onbelastTariefSatisfied($object),
 			],
 		];
 

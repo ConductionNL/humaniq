@@ -23,13 +23,13 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\PersonnelBudgetTotals;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Budget amounts round to the same cents on every PHP version.
- *
- * @covers \OCA\Humaniq\Service\PersonnelBudgetTotals
  */
+#[CoversClass(\OCA\Humaniq\Service\PersonnelBudgetTotals::class)]
 class PersonnelBudgetCentsTest extends TestCase {
 
 	/**

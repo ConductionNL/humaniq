@@ -31,13 +31,13 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\ResourceBookingService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Golden cases for the booking refusal.
- *
- * @covers \OCA\Humaniq\Service\ResourceBookingService
  */
+#[CoversClass(\OCA\Humaniq\Service\ResourceBookingService::class)]
 class ResourceBookingGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/resource-booking.json';

@@ -25,13 +25,13 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\OrgChartLayout;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Cycles.
- *
- * @covers \OCA\Humaniq\Service\OrgChartLayout
  */
+#[CoversClass(\OCA\Humaniq\Service\OrgChartLayout::class)]
 class OrgChartLayoutTest extends TestCase {
 
 	/**

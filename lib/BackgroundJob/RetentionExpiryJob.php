@@ -32,6 +32,7 @@ use OCA\Humaniq\Kernel\Contracts\RetentionExpiryServiceInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJob;
 use OCP\BackgroundJob\TimedJob;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -70,6 +71,7 @@ class RetentionExpiryJob extends TimedJob {
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter)
 	 */
+	#[Override]
 	protected function run($argument): void {
 		$this->runExpiry();
 	}//end run()

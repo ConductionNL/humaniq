@@ -443,7 +443,7 @@ class SetupController extends Controller {
 	 */
 	private function createAdministrations(): JSONResponse {
 		$entries = $this->request->getParam('administrations');
-		$refusal = SetupAdministrations::refusal(entries: $entries);
+		$refusal = $this->setupAdministrations->refusal(entries: $entries);
 		if ($refusal !== null) {
 			return new JSONResponse(data: ['success' => false, 'message' => $refusal], statusCode: Http::STATUS_BAD_REQUEST);
 		}

@@ -269,3 +269,25 @@ Rows: `rep-billable-ratio` (humaniq matrix).
 - **GIVEN** a manager who does not lead Team Belastingen
 - **WHEN** they request the billable share for Team Belastingen
 - **THEN** the request is refused and no figure is returned
+
+### Requirement: The Dashboard SHALL read its trends in one request (REQ-DSI-011)
+
+The trends endpoint SHALL answer `metrics=a,b,…` with every listed trend in one response, keyed by
+metric, each with the same `series` and `latest` blocks `metric=` answers, under the same guard
+(REQ-DSI-005). The Dashboard's KPI tiles and trend charts SHALL read their trends from that one
+request, so the page pays for one Nextcloud request instead of one per metric. `metric=` keeps
+answering a single trend.
+
+#### Scenario: Several trends come back in one response
+
+@e2e exclude server-side response shape; proven by tests/Unit/Controller/AnalyticsControllerTest.php (testSeveralMetricsComeBackInOneResponse) (phpunit), and the Dashboard's widgets are exercised by the performance spec
+- **GIVEN** an hr-role caller in administration ADM-001
+- **WHEN** they request `GET /apps/humaniq/api/analytics/trends?metrics=absence-rate,headcount`
+- **THEN** the response holds `absence-rate` and `headcount`, each with its series and its latest value
+
+#### Scenario: An unsupported metric in the list refuses the whole request
+
+@e2e exclude server-side refusal; proven by tests/Unit/Controller/AnalyticsControllerTest.php (testAnUnsupportedMetricInTheListRefusesTheRequest) (phpunit)
+- **GIVEN** an hr-role caller
+- **WHEN** they request `metrics=absence-rate,not-real`
+- **THEN** the request answers 400 with the label "Unsupported metric" and no trend

@@ -114,19 +114,10 @@ class PersonnelBudgetTotals {
 	 * @spec openspec/specs/personnel-budget/spec.md#REQ-PBS-001
 	 */
 	public function chargesBasis(array $scenario, array $runs): array {
-		$administrationId = (string)($scenario['administrationId'] ?? '');
-		$final = array_values(
-			array_filter(
-				$runs,
-				static fn (array $run): bool => in_array(($run['status'] ?? ''), self::FINAL_RUN_STATES, true)
-					&& ($administrationId === '' || (string)($run['administrationId'] ?? $administrationId) === $administrationId)
-			)
-		);
-		usort($final, static fn (array $left, array $right): int => strcmp((string)($right['period'] ?? ''), (string)($left['period'] ?? '')));
-		$final = array_slice($final, 0, 12);
-		$gross = array_sum(array_map(static fn (array $run): float => (float)($run['totalGross'] ?? 0), $final));
+		$final = $this->lastFinalRuns(administrationId: (string)($scenario['administrationId'] ?? ''), runs: $runs);
+		$gross = $this->sumOf(runs: $final, field: 'totalGross');
 		if ($gross > 0.0) {
-			return ['ratio' => (array_sum(array_map(static fn (array $run): float => (float)($run['totalEmployerCharges'] ?? 0), $final)) / $gross), 'basis' => 'payroll-history'];
+			return ['ratio' => ($this->sumOf(runs: $final, field: 'totalEmployerCharges') / $gross), 'basis' => 'payroll-history'];
 		}
 
 		if (is_numeric($scenario['employerChargesPercentage'] ?? null) === true) {
@@ -135,6 +126,60 @@ class PersonnelBudgetTotals {
 
 		return ['ratio' => 0.0, 'basis' => 'none'];
 	}//end chargesBasis()
+
+	/**
+	 * The twelve most recent finalised runs of the administration, newest first.
+	 *
+	 * @param string $administrationId The administration, or '' for every administration.
+	 * @param array<int, array<string, mixed>> $runs The payroll runs.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 *
+	 * @spec openspec/specs/personnel-budget/spec.md#REQ-PBS-001
+	 */
+	private function lastFinalRuns(string $administrationId, array $runs): array {
+		$final = array_values(
+			array_filter(
+				$runs,
+				static fn (array $run): bool => self::isFinalRunOf(run: $run, administrationId: $administrationId)
+			)
+		);
+		usort($final, static fn (array $left, array $right): int => strcmp((string)($right['period'] ?? ''), (string)($left['period'] ?? '')));
+
+		return array_slice($final, 0, 12);
+	}//end lastFinalRuns()
+
+	/**
+	 * Whether a run is finalised and belongs to the administration.
+	 *
+	 * @param array<string, mixed> $run The payroll run.
+	 * @param string $administrationId The administration, or '' for every administration.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/personnel-budget/spec.md#REQ-PBS-001
+	 */
+	private static function isFinalRunOf(array $run, string $administrationId): bool {
+		if (in_array(($run['status'] ?? ''), self::FINAL_RUN_STATES, true) === false) {
+			return false;
+		}
+
+		return $administrationId === '' || (string)($run['administrationId'] ?? $administrationId) === $administrationId;
+	}//end isFinalRunOf()
+
+	/**
+	 * The sum of one numeric field over the runs.
+	 *
+	 * @param array<int, array<string, mixed>> $runs The payroll runs.
+	 * @param string $field The field to sum.
+	 *
+	 * @return float
+	 *
+	 * @spec openspec/specs/personnel-budget/spec.md#REQ-PBS-001
+	 */
+	private function sumOf(array $runs, string $field): float {
+		return (float)array_sum(array_map(static fn (array $run): float => (float)($run[$field] ?? 0), $runs));
+	}//end sumOf()
 
 	/**
 	 * Sum lines per key, with the unit's budgeted FTE per month.

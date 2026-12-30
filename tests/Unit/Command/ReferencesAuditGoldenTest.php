@@ -33,7 +33,9 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Command;
 
 use OCA\Humaniq\Command\ReferencesAuditCommand;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
@@ -42,10 +44,9 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectPatch;
 
 /**
  * Golden cases for the reference audit.
- *
- * @covers \OCA\Humaniq\Command\ReferencesAuditCommand
- * @uses   \OCA\Humaniq\Command\ReferenceAuditRun
  */
+#[CoversClass(\OCA\Humaniq\Command\ReferencesAuditCommand::class)]
+#[UsesClass(\OCA\Humaniq\Command\ReferenceAuditRun::class)]
 class ReferencesAuditGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/references-audit.json';

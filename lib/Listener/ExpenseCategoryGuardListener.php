@@ -37,6 +37,7 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 
 /**
  * Refuses a claim in a switched-off category.
@@ -78,12 +79,14 @@ class ExpenseCategoryGuardListener implements IEventListener {
 	 *
 	 * @spec openspec/changes/allowed-expense-categories/specs/humaniq-expenses/spec.md#Requirement:-The-employer-SHALL-choose-which-expense-categories-employees-may-claim
 	 */
+	#[Override]
 	public function handle(Event $event): void {
-		if ((new SchemaWriteFilter($this->gateway, $this->marker))->judges($event, self::SLUG) === false) {
+		$filter = new SchemaWriteFilter($this->gateway, $this->marker);
+		if ($filter->judges($event, self::SLUG) === false) {
 			return;
 		}
 
-		$entity = SchemaWriteFilter::pendingObject($event);
+		$entity = $filter->pendingObject($event);
 
 		$claim = ($entity->getObject() ?? []);
 		$stored = ($event instanceof ObjectUpdatingEvent) ? ($event->getOldObject()?->getObject() ?? []) : null;

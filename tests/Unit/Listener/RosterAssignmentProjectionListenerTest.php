@@ -27,15 +27,16 @@ use OCA\Humaniq\Service\RecordStoreInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * A roster assignment takes its planned times from its shift when it is written.
- *
- * @covers \OCA\Humaniq\Listener\RosterAssignmentProjectionListener
- * @uses   \OCA\Humaniq\Service\RosterAssignmentProjectionService
  */
+#[CoversClass(\OCA\Humaniq\Listener\RosterAssignmentProjectionListener::class)]
+#[UsesClass(\OCA\Humaniq\Service\RosterAssignmentProjectionService::class)]
 class RosterAssignmentProjectionListenerTest extends TestCase {
 
 	/**

@@ -40,25 +40,27 @@ use OCA\Humaniq\Tests\Unit\Support\FakeContainer;
 use OCA\Humaniq\Tests\Unit\Support\FakeObjectStore;
 use OCA\Humaniq\Tests\Unit\Support\FakeSchemaMapper;
 use OCA\Humaniq\Tests\Unit\Support\RegisterSchemaValidator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \OCA\Humaniq\Service\SurveyResponseRelease
- * @uses   \OCA\Humaniq\Service\HoursRegisterGateway
- * @uses   \OCA\Humaniq\Service\InternalWriteMarker
- * @uses   \OCA\Humaniq\Service\OrgResolutionService
- * @uses   \OCA\Humaniq\Service\SurveyAnswers
- * @uses   \OCA\Humaniq\Service\SurveyAudience
- * @uses   \OCA\Humaniq\Service\SurveyOpening
- * @uses   \OCA\Humaniq\Service\SurveyReply
- * @uses   \OCA\Humaniq\Service\SurveyResults
- * @uses   \OCA\Humaniq\Service\SurveyResultsRun
- * @uses   \OCA\Humaniq\Service\SurveyRules
- * @uses   \OCA\Humaniq\Service\SurveyService
- * @uses   \OCA\Humaniq\Service\UnitMembership
  *
  * @spec openspec/specs/engagement-surveys/spec.md#REQ-SRV-002
  */
+#[CoversClass(\OCA\Humaniq\Service\SurveyResponseRelease::class)]
+#[UsesClass(\OCA\Humaniq\Service\HoursRegisterGateway::class)]
+#[UsesClass(\OCA\Humaniq\Service\InternalWriteMarker::class)]
+#[UsesClass(\OCA\Humaniq\Service\OrgResolutionService::class)]
+#[UsesClass(\OCA\Humaniq\Service\SurveyAnswers::class)]
+#[UsesClass(\OCA\Humaniq\Service\SurveyAudience::class)]
+#[UsesClass(\OCA\Humaniq\Service\SurveyOpening::class)]
+#[UsesClass(\OCA\Humaniq\Service\SurveyReply::class)]
+#[UsesClass(\OCA\Humaniq\Service\SurveyResults::class)]
+#[UsesClass(\OCA\Humaniq\Service\SurveyResultsRun::class)]
+#[UsesClass(\OCA\Humaniq\Service\SurveyRules::class)]
+#[UsesClass(\OCA\Humaniq\Service\SurveyService::class)]
+#[UsesClass(\OCA\Humaniq\Service\UnitMembership::class)]
 class SurveyResponseReleaseTest extends TestCase {
 
 	/**
@@ -266,7 +268,7 @@ class SurveyResponseReleaseTest extends TestCase {
 	 * @return SurveyResponseRelease
 	 */
 	private function release(): SurveyResponseRelease {
-		return new SurveyResponseRelease(gateway: $this->gateway(), marker: new InternalWriteMarker());
+		return new SurveyResponseRelease(gateway: $this->gateway(), marker: new InternalWriteMarker(), results: new SurveyResults(new SurveyAnswers()));
 	}//end release()
 
 	/**

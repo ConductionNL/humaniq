@@ -24,13 +24,13 @@ namespace OCA\Humaniq\Tests\Unit\Payroll;
 
 use DOMDocument;
 use OCA\Humaniq\Payroll\XsdFile;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A missing or empty schema file is invalid, a readable one decides.
- *
- * @covers \OCA\Humaniq\Payroll\XsdFile
  */
+#[CoversClass(\OCA\Humaniq\Payroll\XsdFile::class)]
 class XsdFileTest extends TestCase {
 
 	/**

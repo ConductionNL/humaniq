@@ -65,6 +65,7 @@ use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use OCP\IDateTimeZone;
 use OCP\IUserSession;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -87,6 +88,8 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/specs/time-entry-capture/spec.md#Requirement:-humaniq-captures-time-entries-under-a-submit→approve-lifecycle-(REQ-TEC-001)
  */
 class TimeEntryStampListener implements IEventListener {
+
+	use PreSaveEvents;
 
 	/**
 	 * Lower-cased slug of the schema this listener stamps.
@@ -135,6 +138,7 @@ class TimeEntryStampListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/time-entry-capture/spec.md#Requirement:-Entries-of-a-submitted-or-approved-timesheet-are-immutable-(REQ-TEC-005)
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		if ($this->marker->isInternal() === true) {
 			// humaniq's own internal write (migration synthesis) — the internal
@@ -145,7 +149,7 @@ class TimeEntryStampListener implements IEventListener {
 		try {
 			$this->dispatch($event);
 		} catch (HoursWriteRefusedException $e) {
-			PreSaveEvents::refuse($event, $e->getMessage());
+			$this->refuse($event, $e->getMessage());
 		} catch (\Throwable $e) {
 			// Fail CLOSED: a half-stamped entry (no userId) silently vanishes
 			// from every @me page, which is worse than a refused write.
@@ -153,7 +157,7 @@ class TimeEntryStampListener implements IEventListener {
 				'humaniq: TimeEntryStampListener could not stamp a TimeEntry write',
 				['exception' => $e->getMessage()]
 			);
-			PreSaveEvents::refuse($event, 'De urenboeking kon niet worden verwerkt; probeer het later opnieuw.');
+			$this->refuse($event, 'De urenboeking kon niet worden verwerkt; probeer het later opnieuw.');
 		}//end try
 
 	}//end handle()
@@ -252,9 +256,8 @@ class TimeEntryStampListener implements IEventListener {
 
 		// 1. Employee resolution (Decision 5.1): explicit id (HR entry) or
 		// the acting user's own Employee (self-service).
-		$resolved = $this->resolveEmployee($write->incoming, $write->stored);
-		$write->employeeId = $resolved[0];
-		$write->employee = $resolved[1];
+		[$write->employeeId, $write->employee] = $this->resolveEmployee($write->incoming, $write->stored);
+		$this->assertHostObject(write: $write);
 
 		// 2. Hours derivation (Decision 5.5) — refuses impossible spans.
 		$derived = $this->hoursDeriver->derive(incoming: $write->incoming, stored: $write->stored);
@@ -281,6 +284,20 @@ class TimeEntryStampListener implements IEventListener {
 	}//end stamp()
 
 	/**
+	 * The host object is named whole, and general time is allowed where it is booked.
+	 *
+	 * @param TimeEntryWrite $write The write, its employee resolved.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
+	 */
+	private function assertHostObject(TimeEntryWrite $write): void {
+		(new HostObjectReference())->assertWhole(incoming: $write->incoming, stored: $write->stored);
+		(new GeneralTimePolicy($this->gateway))->assertAllowed(write: $write);
+	}//end assertHostObject()
+
+	/**
 	 * 4. Identity + cost-centre stamps (Decision 5.2-5.4).
 	 *
 	 * @param TimeEntryWrite $write The write, its employee, start, hours and parent resolved.
@@ -305,12 +322,12 @@ class TimeEntryStampListener implements IEventListener {
 			'administrationId' => $this->nullableTrim($write->employee['administrationId'] ?? null),
 			// The entry's own start date is the chain's reference date; null
 			// when it does not resolve to exactly one answer (never guessed).
-			'costCenter' => $this->gateway->uniqueCostCenterFor($write->employeeId, $this->day(write: $write)),
+			'costCenter' => $this->gateway->uniqueCostCenterFor($write->employeeId, (new TimeEntryPlacement(store: $this->gateway))->day(write: $write, timeZone: $this->timeZone->getDefaultTimeZone())),
 			// Stamped rather than required, so a clocked entry written before
 			// `date` existed gains one on its next write instead of needing a
 			// data migration, and both shapes end up answering "which day?"
 			// the same way.
-			'date' => $this->day(write: $write),
+			'date' => (new TimeEntryPlacement(store: $this->gateway))->day(write: $write, timeZone: $this->timeZone->getDefaultTimeZone()),
 			'approvalState' => (array_combine(self::MUTABLE_PARENT_STATES, self::MUTABLE_PARENT_STATES)[$parentStatus] ?? 'draft'),
 			'approvedAt' => null,
 		];
@@ -358,15 +375,43 @@ class TimeEntryStampListener implements IEventListener {
 	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/mijn-hr-self-service/spec.md#REQ-MHS-002:-Timesheet,-Expense,-LeaveRequest-and-Payslip-SHALL-carry-an-optional-denormalized-userId
 	 */
 	private function resolveEmployee(array $incoming, array|null $stored): array {
+		$employeeId = self::explicitEmployeeId(incoming: $incoming, stored: $stored);
+		if ($employeeId !== '') {
+			return [$employeeId, ($this->gateway->findObjectData($employeeId, 'Employee') ?? [])];
+		}
+
+		return $this->ownEmployee();
+	}//end resolveEmployee()
+
+	/**
+	 * The employee id the write names, else the one already stored, else ''.
+	 *
+	 * @param array<string, mixed> $incoming The incoming payload.
+	 * @param array<string, mixed>|null $stored The stored payload (update only).
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/mijn-hr-self-service/spec.md#REQ-MHS-002:-Timesheet,-Expense,-LeaveRequest-and-Payslip-SHALL-carry-an-optional-denormalized-userId
+	 */
+	private static function explicitEmployeeId(array $incoming, array|null $stored): string {
 		$employeeId = trim((string)($incoming['employeeId'] ?? ''));
 		if ($employeeId === '' && $stored !== null) {
 			$employeeId = trim((string)($stored['employeeId'] ?? ''));
 		}
 
-		if ($employeeId !== '') {
-			return [$employeeId, ($this->gateway->findObjectData($employeeId, 'Employee') ?? [])];
-		}
+		return $employeeId;
+	}//end explicitEmployeeId()
 
+	/**
+	 * The acting user's own Employee (self-service booking).
+	 *
+	 * @return array{0: string, 1: array<string, mixed>} Employee id + payload.
+	 *
+	 * @throws HoursWriteRefusedException When no employee is linked to the account.
+	 *
+	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/mijn-hr-self-service/spec.md#REQ-MHS-002:-Timesheet,-Expense,-LeaveRequest-and-Payslip-SHALL-carry-an-optional-denormalized-userId
+	 */
+	private function ownEmployee(): array {
 		$uid = trim((string)($this->userSession->getUser()?->getUID() ?? ''));
 		$employee = ($this->gateway->findEmployeeByUserId($uid) ?? []);
 		$employeeId = trim((string)($employee['id'] ?? $employee['@self']['id'] ?? ''));
@@ -378,7 +423,7 @@ class TimeEntryStampListener implements IEventListener {
 		}
 
 		return [$employeeId, $employee];
-	}//end resolveEmployee()
+	}//end ownEmployee()
 
 
 	/**
@@ -396,13 +441,11 @@ class TimeEntryStampListener implements IEventListener {
 	 */
 	private function resolveTimesheet(TimeEntryWrite $write): string {
 		$storedParentId = $this->guardedStoredParent(write: $write);
-		$period = substr($this->day(write: $write), 0, 7);
+		$period = substr((new TimeEntryPlacement(store: $this->gateway))->day(write: $write, timeZone: $this->timeZone->getDefaultTimeZone()), 0, 7);
 
 		$timesheetId = (new TimeEntryPlacement(store: $this->gateway))->parentFor(
-			named: trim((string)($write->incoming['timesheetId'] ?? '')),
-			storedParentId: $storedParentId,
-			employeeId: $write->employeeId,
-			period: $period
+			slot: new TimeEntrySlot(employeeId: $write->employeeId, period: $period, storedParentId: $storedParentId),
+			named: trim((string)($write->incoming['timesheetId'] ?? ''))
 		);
 
 		if ($timesheetId === '') {
@@ -414,19 +457,6 @@ class TimeEntryStampListener implements IEventListener {
 		$this->guardReparent(timesheetId: $timesheetId, storedParentId: $storedParentId);
 		return $timesheetId;
 	}//end resolveTimesheet()
-
-	/**
-	 * The booking's local day, `YYYY-MM-DD`.
-	 *
-	 * @param TimeEntryWrite $write The write, its start resolved.
-	 *
-	 * @return string
-	 *
-	 * @spec openspec/changes/time-entry-follows-employee-and-month/specs/time-entry-capture/spec.md#Requirement:-A-time-entry-SHALL-follow-its-employee-and-month-to-the-right-timesheet-(REQ-TEC-020)
-	 */
-	private function day(TimeEntryWrite $write): string {
-		return (new TimeEntryPlacement(store: $this->gateway))->day(write: $write, timeZone: $this->timeZone->getDefaultTimeZone());
-	}//end day()
 
 	/**
 	 * The stored entry's parent, refused when it is locked.
