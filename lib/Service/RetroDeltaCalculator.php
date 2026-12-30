@@ -32,10 +32,8 @@ use OCA\Humaniq\Payroll\CalculationInput;
 use OCA\Humaniq\Payroll\CalculationResult;
 use OCA\Humaniq\Payroll\PayrollCalculator;
 use OCA\Humaniq\Support\ChecksPeriodCoverage;
-use OCA\Humaniq\Support\ConvertsRowsToArrays;
-use OCA\Humaniq\Support\LoadsAllRows;
 use OCA\Humaniq\Support\ReadsEmployeeKeys;
-use OCA\Humaniq\Support\ResolvesObjectService;
+use OCA\Humaniq\Support\ReadsRegisterRows;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -46,18 +44,9 @@ use Psr\Log\LoggerInterface;
  */
 class RetroDeltaCalculator {
 
-	use ConvertsRowsToArrays;
-	use ResolvesObjectService;
-	use LoadsAllRows;
+	use ReadsRegisterRows;
 	use ChecksPeriodCoverage;
 	use ReadsEmployeeKeys;
-
-	/**
-	 * Max objects loaded per type.
-	 *
-	 * @var int
-	 */
-	private const LIMIT = 10000;
 
 	/**
 	 * The delta figures: report key => the Payslip field (the engine result
@@ -424,27 +413,5 @@ class RetroDeltaCalculator {
 	private function euros(int $cents): float {
 		return round(($cents / 100), 2);
 	}//end euros()
-
-	/**
-	 * The id of a stored row.
-	 *
-	 * @param array<string, mixed> $row The stored row.
-	 *
-	 * @return string
-	 */
-	private function idOf(array $row): string {
-		return (string)($row['id'] ?? $row['@self']['id'] ?? '');
-	}//end idOf()
-
-	/**
-	 * The register slug.
-	 *
-	 * @SuppressWarnings(PHPMD.UnusedPrivateMethod) Called from LoadsAllRows::loadAll().
-	 *
-	 * @return string
-	 */
-	private function register(): string {
-		return $this->settingsService->getRegisterSlug();
-	}//end register()
 
 }//end class
