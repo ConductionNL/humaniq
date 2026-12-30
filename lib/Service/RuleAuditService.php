@@ -101,6 +101,8 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 * @return array<int, string> Rule ids of any mandatory violation.
 	 *
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md#REQ-DSI-009
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleEngine, RuleCatalogue and CaoRegistry are the static accessors of the rule corpus and the CAO corpus, loaded once per process; the audit reads them as every check provider does.
 	 */
 	public function mandatoryViolationIds(string $type, array $object): array {
 		$ruleIds = [];
@@ -121,6 +123,8 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/specs/time-attendance/spec.md#REQ-TA-004
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleEngine, RuleCatalogue and CaoRegistry are the static accessors of the rule corpus and the CAO corpus, loaded once per process; the audit reads them as every check provider does.
 	 */
 	#[Override]
 	public function audit(array $context = []): array {
@@ -159,6 +163,8 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 * @return array{report: array<string, mixed>, violations: list<array{schema: string, objectId: string, ruleId: string, severity: string, source: string, statement: string}>}
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#requirement-hr-shall-see-the-audits-violations-and-coverage-on-a-page-req-rule-010
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleEngine, RuleCatalogue and CaoRegistry are the static accessors of the rule corpus and the CAO corpus, loaded once per process; the audit reads them as every check provider does.
 	 */
 	public function findings(array $context = []): array {
 		$context = $this->withPayrollIndexes($this->withRecordIndexes($context));
@@ -180,6 +186,8 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 * @param array{context: array<string, mixed>, tally: RuleAuditTally} $audit The evaluation context and the tally the audit report is built from.
 	 *
 	 * @return list<array{schema: string, objectId: string, ruleId: string, severity: string, source: string, statement: string}>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleEngine, RuleCatalogue and CaoRegistry are the static accessors of the rule corpus and the CAO corpus, loaded once per process; the audit reads them as every check provider does.
 	 */
 	private function typeFindings(string $type, array $audit): array {
 		['context' => $context, 'tally' => $tally] = $audit;
@@ -350,6 +358,8 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 * The catalogue and coverage figures that open the audit report.
 	 *
 	 * @return array<string, mixed>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleEngine, RuleCatalogue and CaoRegistry are the static accessors of the rule corpus and the CAO corpus, loaded once per process; the audit reads them as every check provider does.
 	 */
 	private static function auditReportHeader(): array {
 		$corpusTotal = RuleCatalogue::count();
@@ -587,6 +597,8 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 * @param array<string, mixed>                      $context       Evaluation context.
 	 *
 	 * @return list<array<string, string>>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleEngine, RuleCatalogue and CaoRegistry are the static accessors of the rule corpus and the CAO corpus, loaded once per process; the audit reads them as every check provider does.
 	 */
 	private static function violationRows(array $objectsByType, array $context): array {
 		$rows = [];
@@ -733,6 +745,8 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 *
 	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-003
 	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-004
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleEngine, RuleCatalogue and CaoRegistry are the static accessors of the rule corpus and the CAO corpus, loaded once per process; the audit reads them as every check provider does.
 	 */
 	private function buildCaoContext(): array {
 		return [
