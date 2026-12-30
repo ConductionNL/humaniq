@@ -21,8 +21,10 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\ReservationPayoutService;
+use OCA\Humaniq\Service\ReservationPeriods;
 use OCA\Humaniq\Service\ReserveLines;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -33,6 +35,7 @@ use PHPUnit\Framework\TestCase;
  * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-holiday-allowance-shall-be-paid-out-on-the-administrations-schedule-and-on-leaving-req-rsp-002
  */
 #[CoversClass(ReserveLines::class)]
+#[UsesClass(ReservationPeriods::class)]
 class ReserveLinesTest extends TestCase {
 
 	private ReservationPayoutService&Stub $math;
