@@ -117,6 +117,7 @@
     "OCA\\Humaniq\\Service\\ReservationPayoutRunService::$records",
     "OCA\\Humaniq\\Service\\RightToWorkRecorder::$gateway",
     "OCA\\Humaniq\\Service\\RunningTimerService::$gateway",
+    "OCA\\Humaniq\\Service\\RunningTimerService::$people",
     "OCA\\Humaniq\\Service\\SalaryBureauExchangeService::$gateway",
     "OCA\\Humaniq\\Service\\SideActivityRegister::$gateway",
     "OCA\\Humaniq\\Service\\SurveyAudience::$gateway",
