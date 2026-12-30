@@ -81,7 +81,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/RuleAuditService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/RuleTestDataSeeder.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Setup/SetupHealthCheck.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/SurveyResponseRelease.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/TimeEstimateService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/VacancyMatchService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/WkrService.php"/>

@@ -64,7 +64,7 @@ class SurveyResults {
 	 *
 	 * @spec openspec/specs/engagement-surveys/spec.md#REQ-SRV-003
 	 */
-	public static function minimumOf(array $survey): int {
+	public function minimumOf(array $survey): int {
 		return max(3, (int)($survey['minGroupSize'] ?? self::DEFAULT_MIN));
 	}//end minimumOf()
 
@@ -81,7 +81,7 @@ class SurveyResults {
 	 */
 	public function compute(array $survey, array $responses, array $unitNames): array {
 		$run = new SurveyResultsRun();
-		$run->min = self::minimumOf(survey: $survey);
+		$run->min = $this->minimumOf(survey: $survey);
 		$run->questions = array_values(array_filter((array)($survey['questions'] ?? []), static fn (mixed $question): bool => is_array($question) === true && trim((string)($question['key'] ?? '')) !== ''));
 		$run->unitNames = $unitNames;
 		[$units, $notes] = $this->breakdown(run: $run, responses: $responses);
