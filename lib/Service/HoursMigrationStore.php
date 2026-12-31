@@ -86,7 +86,8 @@ final class HoursMigrationStore {
 	 */
 	public function saveTimesheet(array $timesheet, array $caches): void {
 		$timesheetId = trim((string)($timesheet['id'] ?? $timesheet['@self']['id'] ?? ''));
-		$payload = array_merge($this->stripSelf($timesheet), $caches);
+		unset($timesheet['@self']);
+		$payload = array_merge($timesheet, $caches);
 		$this->save(object: $payload, options: $this->optionsFor(schema: 'Timesheet', uuid: $timesheetId));
 	}//end saveTimesheet()
 
@@ -221,19 +222,6 @@ final class HoursMigrationStore {
 
 		return $entry;
 	}//end entryOf()
-
-	/**
-	 * Drop the read-model `@self` envelope before writing back.
-	 *
-	 * @param array<string, mixed> $row The row as read.
-	 *
-	 * @return array<string, mixed> The writable payload.
-	 */
-	private function stripSelf(array $row): array {
-		unset($row['@self']);
-
-		return $row;
-	}//end stripSelf()
 
 	/**
 	 * A CLONED OpenRegister ObjectService — never the shared instance, whose
