@@ -265,6 +265,8 @@ class PayrollMutationService implements PayrollMutationServiceInterface {
 	 * @spec openspec/specs/payroll-mutation-reports/spec.md#REQ-MUT-002
 	 * @spec openspec/specs/payroll-mutation-reports/spec.md#REQ-MUT-003
 	 * @spec openspec/specs/payroll-mutation-reports/spec.md#REQ-MUT-007
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) PayrollMutationTally::summarise is the named constructor of a pure calculator over the two runs' cents; it holds no state between calls.
 	 */
 	private function buildReport(?array $fromRun, array $toRun): array {
 		$toRunId = $this->idOf($toRun);
@@ -295,6 +297,8 @@ class PayrollMutationService implements PayrollMutationServiceInterface {
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-payroll-mutation-lineage/tasks.md#task-2.5
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) PayslipLineCauses::between is a pure, stateless comparison of two payslips' lines.
 	 */
 	private function withCauses(array $report, array $runIds): array {
 		$changed = array_filter((array)($report['lines'] ?? []), static fn (array $line): bool => ($line['classification'] ?? '') === 'changed');

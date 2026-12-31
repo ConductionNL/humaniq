@@ -56,6 +56,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  */
 #[CoversClass(\OCA\Humaniq\Service\LeaveBalanceProjectionService::class)]
 #[UsesClass(\OCA\Humaniq\Service\LeaveAllocationCalculator::class)]
+#[UsesClass(\OCA\Humaniq\Service\LeaveBalanceStore::class)]
+#[\PHPUnit\Framework\Attributes\UsesTrait(\OCA\Humaniq\Support\NormalisesRows::class)]
 #[UsesClass(\OCA\Humaniq\Service\LeaveHoursCalculator::class)]
 #[UsesClass(\OCA\Humaniq\Service\LeaveDayCosts::class)]
 #[UsesClass(\OCA\Humaniq\Service\LeaveTypeResolver::class)]

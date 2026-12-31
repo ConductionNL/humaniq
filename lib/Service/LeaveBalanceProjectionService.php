@@ -76,7 +76,7 @@ class LeaveBalanceProjectionService implements LeaveBalanceProjectionServiceInte
 		private readonly LeaveTypeResolver $leaveTypes = new LeaveTypeResolver(),
 		private readonly ?WorkingCalendarReader $calendar = null,
 	) {
-		$this->store = new LeaveBalanceStore($container, $settingsService, $logger);
+		$this->store = new LeaveBalanceStore($settingsService, $container, $logger);
 
 	}//end __construct()
 
