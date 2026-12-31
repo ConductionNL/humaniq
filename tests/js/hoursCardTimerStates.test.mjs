@@ -97,3 +97,39 @@ test('the card lists the week per person and never the single bookings', () => {
 	assert.ok(lists.some((l) => l.startsWith('person in people')))
 	assert.equal(lists.some((l) => /entr(y|ies)|booking/i.test(l)), false)
 })
+
+/**
+ * The computed property `name` of the component, run against a fake instance.
+ *
+ * @param {string} name The computed property.
+ * @param {object} state The instance state it reads.
+ * @return {*} What it returns.
+ */
+function computed(name, state) {
+	const vm = { ...state }
+	for (const dependency of ['weekUnread']) {
+		const fn = new Function(`return function () {${body(dependency)}}`)()
+		Object.defineProperty(vm, dependency, { get: () => fn.call(vm) })
+	}
+	return new Function(`return function () {${body(name)}}`)().call(vm)
+}
+
+/**
+ * @spec openspec/specs/hours-leaf/spec.md#scenario-the-read-fails
+ */
+test('an unreadable week says nothing instead of a total of 0', () => {
+	const week = { week: 52, weekStart: '2026-12-21', weekEnd: '2026-12-27', total: 0 }
+
+	assert.equal(computed('weekUnread', { week: null, error: '' }), true, 'no answer yet reads as unreadable')
+	assert.equal(computed('weekUnread', { week, error: 'The request failed' }), true, 'an error reads as unreadable')
+	assert.equal(computed('weekLine', { week: null, error: '' }), '', 'no week line is drawn for an unreadable week')
+})
+
+/**
+ * @spec openspec/specs/hours-leaf/spec.md#scenario-the-object-genuinely-has-no-hours
+ */
+test('a week that was read with no hours is a read week, not an unreadable one', () => {
+	const week = { week: 52, weekStart: '2026-12-21', weekEnd: '2026-12-27', total: 0 }
+
+	assert.equal(computed('weekUnread', { week, error: '' }), false, 'a successful empty read is not unreadable')
+})

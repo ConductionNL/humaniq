@@ -63,7 +63,6 @@ when the acting user or the claiming employee cannot be identified, the transiti
 - THEN the guard MUST allow the transition
 - AND the timesheet MUST move to state `approved` with `approvedBy` = B and `approvedAt` set
 
-@e2e exclude covered by tests/Unit/Lifecycle/NoSelfApprovalGuardTest.php::testAllowsAnotherUserToApprove (the guard allows manager B), tests/Unit/Settings/TimesheetApprovalDeclarationTest.php::testApproveAndRejectRequireTheNoSelfApprovalGuard (approve ends in `approved`) and tests/Unit/Listener/TimesheetProcessStampListenerTest.php::testApproveEdgeStampsActingUser (`approvedBy` is the acting user, `approvedAt` is set) (phpunit): a lifecycle declaration, its guard and its stamp listener, asserted without a browser
 
 
 #### Scenario: An employee cannot approve their own timesheet
@@ -104,7 +103,6 @@ change's design.md Decision 8.
 **Feature tier**: MVP
 
 #### Scenario: The approval queue lists pending timesheets
-@e2e exclude covered by tests/Unit/Settings/TimesheetApprovalDeclarationTest.php::testTheApprovalQueueListsSubmittedTimesheetsReadOnly (phpunit): a manifest declaration, asserted without a browser
 
 - GIVEN submitted, approved and rejected timesheets exist in the `hrmq` register
 - WHEN a manager opens the "Urengoedkeuring" (TimesheetApproval) page

@@ -64,6 +64,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 #[UsesClass(\OCA\Humaniq\Service\WorkingHoursService::class)]
 #[UsesClass(\OCA\Humaniq\Service\LeaveProjectionInputs::class)]
 #[UsesClass(\OCA\Humaniq\Service\LeaveBalanceScope::class)]
+#[UsesClass(\OCA\Humaniq\Service\LeaveBalanceStore::class)]
+#[UsesTrait(\OCA\Humaniq\Support\NormalisesRows::class)]
 #[UsesTrait(\OCA\Humaniq\Support\ConvertsRowsToArrays::class)]
 #[UsesClass(\OCA\Humaniq\Service\EmployeeWorkingTime::class)]
 #[UsesClass(\OCA\Humaniq\Service\WorkingDay::class)]
