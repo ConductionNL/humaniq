@@ -220,11 +220,25 @@ test.describe("payroll mutation reports: the run page generates a report", () =>
 			})
 			.last()
 			.click();
-		const { reportId } = (await (await generated).json()) as Row;
-		await expect(page, "the action opens the report it made").toHaveURL(
-			new RegExp(`/payroll-mutations/${String(reportId)}`),
+		expect(
+			(await generated).ok(),
+			"the mutations endpoint generated the report",
+		).toBeTruthy();
+		// The action navigates away on success, so the answer's body is gone by
+		// now; the stored reports for the run say which id the page must show.
+		await expect(page, "the action routes to a report page").toHaveURL(
+			/\/payroll-mutations\/[0-9a-f-]{36}/,
 			{ timeout: 30_000 },
 		);
+		const shownId = new URL(page.url()).pathname.split("/").pop();
+		const reportIds = (
+			await list(api, "PayrollMutationReport", { toRunId })
+		).map(idOf);
+		expect(shownId, "the page is not the run's own id").not.toBe(toRunId);
+		expect(
+			reportIds,
+			"the page shows a report stored for the run",
+		).toContain(shownId);
 		await expect(
 			page.locator("main.app-content").first(),
 			"the report page shows the run-level deltas",
