@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Unit tests for TrimmedOptions, the shared option reading of the occ commands.
+ * Tests for TrimmedOptions.
  *
  * @category Test
  * @package  OCA\Humaniq\Tests\Unit\Command
@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/specs/payslip-pdf-docudesk/spec.md#REQ-PPD-003
+ * @spec exclude helper trait, no behavioural spec surface.
  */
 
 declare(strict_types=1);
@@ -27,6 +27,7 @@ use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Input\InputDefinition;
+use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 
 /**
@@ -36,42 +37,57 @@ use Symfony\Component\Console\Input\InputOption;
 class TrimmedOptionsTest extends TestCase {
 
 	/**
-	 * The trait's reader, called on a command-shaped object.
+	 * Read the `name` option from an input carrying the given value.
 	 *
-	 * @param array<string, mixed> $options The given options, e.g. ['--period' => '2026-01'].
-	 * @param string               $name    The option to read.
+	 * @param mixed $value The option value.
 	 *
 	 * @return string|null
 	 */
-	private static function read(array $options, string $name): ?string {
-		$input   = new ArrayInput($options, new InputDefinition([new InputOption('period', null, InputOption::VALUE_REQUIRED)]));
-		$command = new class () {
+	private function read(mixed $value): ?string {
+		$input = new ArrayInput(['--name' => $value], new InputDefinition([new InputOption('name', null, InputOption::VALUE_OPTIONAL)]));
+		$host  = new class {
 			use TrimmedOptions;
 
 			/**
-			 * Opens the protected reader to the test.
+			 * Public door to the trait method.
 			 *
-			 * @param ArrayInput $input Console input.
-			 * @param string     $name  The option name.
+			 * @param InputInterface $input Console input.
 			 *
 			 * @return string|null
 			 */
-			public function read(ArrayInput $input, string $name): ?string {
-				return $this->trimmedOption($input, $name);
-			}//end read()
+			public function run(InputInterface $input): ?string {
+				return $this->trimmedOption($input, 'name');
+			}//end run()
 		};
 
-		return $command->read($input, $name);
+		return $host->run($input);
 	}//end read()
 
 	/**
-	 * A value is trimmed; a blank or absent option reads as null.
+	 * A padded string comes back trimmed.
 	 *
 	 * @return void
 	 */
-	public function testAValueIsTrimmedAndABlankOneIsAbsent(): void {
-		self::assertSame('2026-01', self::read(['--period' => '  2026-01 '], 'period'));
-		self::assertNull(self::read(['--period' => '   '], 'period'));
-		self::assertNull(self::read([], 'period'));
-	}//end testAValueIsTrimmedAndABlankOneIsAbsent()
+	public function testPaddedValueIsTrimmed(): void {
+		$this->assertSame('abc', $this->read('  abc '));
+	}//end testPaddedValueIsTrimmed()
+
+	/**
+	 * A blank string gives null.
+	 *
+	 * @return void
+	 */
+	public function testBlankValueGivesNull(): void {
+		$this->assertNull($this->read('   '));
+	}//end testBlankValueGivesNull()
+
+	/**
+	 * A missing option or one that is no string gives null.
+	 *
+	 * @return void
+	 */
+	public function testNonStringGivesNull(): void {
+		$this->assertNull($this->read(null));
+		$this->assertNull($this->read(12));
+	}//end testNonStringGivesNull()
 }//end class
