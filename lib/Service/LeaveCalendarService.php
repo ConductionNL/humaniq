@@ -777,7 +777,7 @@ class LeaveCalendarService implements LeaveCalendarServiceInterface {
 	 * @return \DateTimeImmutable|null
 	 */
 	private function parseDate(string $date): ?\DateTimeImmutable {
-		$parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+		$parsed = date_create_immutable_from_format(format: '!Y-m-d', datetime: $date);
 		if ($parsed === false || $parsed->format('Y-m-d') !== $date) {
 			return null;
 		}
