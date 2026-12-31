@@ -75,18 +75,15 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Repair;
 
 use OCA\Humaniq\Kernel\Contracts\TimesheetAggregationServiceInterface;
+use OCA\Humaniq\Service\HoursMigrationStore;
 use OCA\Humaniq\Service\InternalWriteMarker;
-use OCA\Humaniq\Service\MigrationEntryIdentity;
 use OCA\Humaniq\Service\OrgResolutionService;
 use OCA\Humaniq\Service\SettingsService;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
 use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use OCA\Humaniq\Support\KeepsReadableRows;
 
 /**
  * Backfills identity caches, synthesizes migration entries, recomputes
@@ -96,21 +93,10 @@ use OCA\Humaniq\Support\KeepsReadableRows;
  */
 class MigrateHoursProcess implements IRepairStep {
 
-	use KeepsReadableRows;
-
 	/**
-	 * Upper bound for lookup queries (dev-stage volumes).
-	 *
-	 * @var int
+	 * @var HoursMigrationStore
 	 */
-	private const LOOKUP_LIMIT = 2000;
-
-	/**
-	 * Safety stop for the paged loads (pages, not rows).
-	 *
-	 * @var int
-	 */
-	private const MAX_PAGES = 1000;
+	private readonly HoursMigrationStore $store;
 
 	/**
 	 * Constructor.
@@ -121,17 +107,16 @@ class MigrateHoursProcess implements IRepairStep {
 	 * @param TimesheetAggregationServiceInterface $aggregationService The shared aggregate recompute.
 	 * @param SettingsService $settingsService The humaniq settings (register slug).
 	 * @param LoggerInterface $logger The logger.
-	 * @param MigrationEntryIdentity $entryIdentity The deterministic migration-entry uuid.
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
-		private readonly InternalWriteMarker $marker,
+		InternalWriteMarker $marker,
 		private readonly OrgResolutionService $orgResolution,
 		private readonly TimesheetAggregationServiceInterface $aggregationService,
-		private readonly SettingsService $settingsService,
+		SettingsService $settingsService,
 		private readonly LoggerInterface $logger,
-		private readonly MigrationEntryIdentity $entryIdentity = new MigrationEntryIdentity(),
 	) {
+		$this->store = new HoursMigrationStore($container, $marker, $settingsService, $logger);
 
 	}//end __construct()
 
@@ -238,15 +223,15 @@ class MigrateHoursProcess implements IRepairStep {
 	public function migrate(): array {
 		$identity = new TimesheetIdentityCaches(
 			orgResolution: $this->orgResolution,
-			employeesById: $this->indexById($this->loadAll('Employee')),
-			unitsById: $this->indexById($this->loadAll('OrgUnit')),
-			assignmentsByEmployeeId: $this->assignmentsByEmployeeId($this->loadAll('OrgAssignment'))
+			employeesById: $this->indexById($this->store->loadAll('Employee')),
+			unitsById: $this->indexById($this->store->loadAll('OrgUnit')),
+			assignmentsByEmployeeId: $this->assignmentsByEmployeeId($this->store->loadAll('OrgAssignment'))
 		);
 		$entriesComplete = true;
-		$entryCountByTimesheetId = $this->entryCountsByTimesheetId($this->loadAll('TimeEntry', $entriesComplete));
+		$entryCountByTimesheetId = $this->entryCountsByTimesheetId($this->store->loadAll('TimeEntry', $entriesComplete));
 
 		$tally = ['processed' => 0, 'entriesCreated' => 0, 'unresolvableUserLinks' => 0];
-		foreach ($this->loadAll('Timesheet') as $timesheet) {
+		foreach ($this->store->loadAll('Timesheet') as $timesheet) {
 			$tally = $this->migrateTimesheet($timesheet, ['identity' => $identity, 'entryCounts' => $entryCountByTimesheetId, 'entriesComplete' => $entriesComplete, 'tally' => $tally]);
 		}
 
@@ -316,25 +301,10 @@ class MigrateHoursProcess implements IRepairStep {
 	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/mijn-hr-self-service/spec.md#REQ-MHS-002:-Timesheet,-Expense,-LeaveRequest-and-Payslip-SHALL-carry-an-optional-denormalized-userId
 	 */
 	private function backfillCaches(array $timesheet, TimesheetIdentityCaches $identity): bool {
-		$timesheetId = $this->rowId($timesheet);
 		$caches = $identity->resolve($timesheet);
 
 		if ($this->cachesDiffer(timesheet: $timesheet, caches: $caches) === true) {
-			$payload = array_merge($this->stripSelf($timesheet), $caches);
-			$this->marker->runInternal(function () use ($payload, $timesheetId): void {
-				$this->objects()->saveObject(
-					object: $payload,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(
-								register: $this->settingsService->getRegisterSlug(),
-								schema: 'Timesheet'
-							),
-						uuid: $timesheetId
-					),
-					_rbac: false,
-					_multitenancy: false
-				);
-			});
+			$this->store->saveTimesheet(timesheet: $timesheet, caches: $caches);
 		}
 
 		return $caches['userId'] !== null;
@@ -377,75 +347,10 @@ class MigrateHoursProcess implements IRepairStep {
 			return false;
 		}
 
-		$entry = $this->entryOf(timesheetId: $timesheetId, timesheet: $timesheet, startedAt: $startedAt);
-
-		// A deterministic uuid makes the save an upsert: a re-run overwrites the
-		// entry it created before instead of adding another one.
-		$uuid = $this->entryIdentity->uuidFor($timesheetId);
-
-		$this->marker->runInternal(function () use ($entry, $uuid): void {
-			$this->objects()->saveObject(
-				object: $entry,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(
-						register: $this->settingsService->getRegisterSlug(),
-						schema: 'TimeEntry'
-					),
-					uuid: $uuid
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
-		});
+		$this->store->saveMigrationEntry(entry: $this->store->entryOf(timesheetId: $timesheetId, timesheet: $timesheet, startedAt: $startedAt));
 
 		return true;
 	}//end synthesizeEntry()
-
-	/**
-	 * The `origin: "migration"` entry payload for a legacy timesheet.
-	 *
-	 * @param string $timesheetId The timesheet uuid.
-	 * @param array<string, mixed> $timesheet The timesheet payload.
-	 * @param int $startedAt The period's UTC start timestamp.
-	 *
-	 * @return array<string, mixed>
-	 *
-	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/time-entry-capture/spec.md#Requirement:-A-time-entry's-parent-timesheet-aggregates-its-entries-(REQ-TEC-004)
-	 */
-	private function entryOf(string $timesheetId, array $timesheet, int $startedAt): array {
-		$hours = (float)($timesheet['hours'] ?? 0);
-		$endedAt = ($startedAt + (int)round($hours * 3600));
-
-		$entry = [
-			'timesheetId' => $timesheetId,
-			'startedAt' => gmdate('Y-m-d\TH:i:s\Z', $startedAt),
-			'endedAt' => gmdate('Y-m-d\TH:i:s\Z', $endedAt),
-			'breakMinutes' => 0,
-			'hours' => round($hours, 2),
-			'description' => (string)($timesheet['description'] ?? ''),
-			'projectId' => $this->nullableTrim($timesheet['projectId'] ?? null),
-			'costCenter' => $this->nullableTrim($timesheet['costCenter'] ?? null),
-			'billable' => (bool)($timesheet['billable'] ?? false),
-			'userId' => $this->nullableTrim($timesheet['userId'] ?? null),
-			'administrationId' => $this->nullableTrim($timesheet['administrationId'] ?? null),
-			'origin' => MigrationEntryIdentity::ORIGIN,
-		];
-
-		// The synthetic entry inherits the timesheet's employee link verbatim —
-		// it is the SAME person's hours, and `TimeEntry.employeeId` is
-		// `$ref: Employee` + `format: uuid`, so the value carried over is the
-		// target's uuid. A legacy timesheet with no employee link contributes no
-		// key at all rather than an empty string: `employeeId` is deliberately
-		// absent from TimeEntry's `required` list (the stamp listener resolves it
-		// after validation), so omitting it is legal, whereas writing "" would be
-		// a uuid-format violation that fails the whole migration write.
-		$employeeId = trim((string)($timesheet['employeeId'] ?? ''));
-		if ($employeeId !== '') {
-			$entry['employeeId'] = $employeeId;
-		}
-
-		return $entry;
-	}//end entryOf()
 
 	/**
 	 * The period's first moment at 00:00 UTC — month grain (`YYYY-MM`),
@@ -537,68 +442,6 @@ class MigrateHoursProcess implements IRepairStep {
 	private function rowId(array $row): string {
 		return trim((string)($row['id'] ?? $row['@self']['id'] ?? ''));
 	}//end rowId()
-
-	/**
-	 * Load EVERY row of a schema as arrays, page by page. One capped page is
-	 * not enough: the entry-count guard must see every TimeEntry, or it
-	 * re-creates entries for timesheets whose entries fell outside the page.
-	 *
-	 * @param string $schema The schema slug.
-	 * @param bool $complete Set to false when a page could not be read.
-	 *
-	 * @param-out bool $complete
-	 *
-	 * @return array<int, array<string, mixed>> The rows.
-	 */
-	private function loadAll(string $schema, bool &$complete = true): array {
-		$complete = true;
-		$all = [];
-		for ($page = 0; $page < self::MAX_PAGES; $page++) {
-			try {
-				$rows = $this->objects()
-					->setRegister($this->settingsService->getRegisterSlug())
-					->setSchema($schema)
-					->findAll(['limit' => self::LOOKUP_LIMIT, 'offset' => ($page * self::LOOKUP_LIMIT)], false, false);
-			} catch (\Throwable $e) {
-				$this->logger->warning('humaniq: MigrateHoursProcess could not load ' . $schema . ': ' . $e->getMessage());
-				$complete = false;
-				return $all;
-			}
-
-			$batch = (array)$rows;
-			array_push($all, ...$this->normaliseRows($batch));
-			if (count($batch) < self::LOOKUP_LIMIT) {
-				break;
-			}
-		}
-
-		return $all;
-	}//end loadAll()
-
-	/**
-	 * Drop the read-model `@self` envelope before writing back.
-	 *
-	 * @param array<string, mixed> $row The row as read.
-	 *
-	 * @return array<string, mixed> The writable payload.
-	 */
-	private function stripSelf(array $row): array {
-		unset($row['@self']);
-
-		return $row;
-	}//end stripSelf()
-
-	/**
-	 * A CLONED OpenRegister ObjectService — never the shared instance, whose
-	 * register/schema context may be someone else's live state.
-	 *
-	 * @return object The cloned ObjectService.
-	 */
-	private function objects(): object {
-		$service = $this->container->get('OCA\OpenRegister\Service\ObjectService');
-
-		return clone $service;
-	}//end objects()
 
 	/**
 	 * Trim to a non-empty string or null.
