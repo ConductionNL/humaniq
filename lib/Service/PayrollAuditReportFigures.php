@@ -5,7 +5,7 @@
  *
  * Assembles the `auditReport` of one payroll run from the engine's json render
  * of the report template `payroll-audit-report` and the run's own payslips.
- * The engine gives the payslip count, the count per engine version and the
+ * The engine gives the payslip count and the
  * audit-trail chain check of the payslips and of the run. The engine cannot
  * list rows yet, so each payslip's engine version, calculation time and input
  * snapshot are read from the run and the payslips here.
