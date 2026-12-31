@@ -8,7 +8,6 @@ An auditor asks a payroll administrator to show how every payslip of a run was c
 
 - Humaniq ships a second report template, `payroll-audit-report`, as a seed object of OpenRegister's `report-templates` register, next to `wpm-report` in `lib/Settings/register.d/hr-report-templates.json`. It takes one parameter, `payrollRunId`, and reads the `Payslip` objects of that run:
   - `payslips`: the number of payslips in the run.
-  - `engineVersions`: the payslips counted per engine version they were calculated with.
   - `payslipChain`: an `audit-chain` section, OpenRegister's check of the audit-trail hash chain over the run's payslips.
   - `runChain`: an `audit-chain` section over the `PayrollRun` object itself.
 - A humaniq service renders the template through the engine for one run, and adds what the engine cannot list yet: each payslip's `engineVersion` and `calculatedAt` (from its run) and its `engineInputSnapshot`. The result is the report's `auditReport` data.

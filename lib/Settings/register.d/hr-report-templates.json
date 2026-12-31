@@ -207,12 +207,6 @@
                         "type": "total"
                     },
                     {
-                        "key": "engineVersions",
-                        "title": "Payslips per engine version",
-                        "type": "grouped",
-                        "groupBy": "engineVersion"
-                    },
-                    {
                         "key": "payslipChain",
                         "title": "Audit-trail chain of the payslips",
                         "type": "audit-chain"
