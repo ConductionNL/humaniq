@@ -146,6 +146,8 @@ class ProformaPayslipService implements ProformaPayslipServiceInterface {
 	 * @return TaxTables
 	 *
 	 * @throws InvalidArgumentException When the year has no tables.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) TaxTables is a pure value-object factory with static load/fromDocument/isBundled, the precedent PayrollRunService and NlPayrollChecks already use.
 	 */
 	private static function tablesFor(string $period): TaxTables {
 		$tableId = 'nl-' . substr($period, 0, 4);
