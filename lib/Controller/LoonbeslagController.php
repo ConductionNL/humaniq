@@ -339,7 +339,12 @@ class LoonbeslagController extends Controller {
 	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-006
 	 */
 	private function resolveOrNotFound(string $loonbeslagId): array|JSONResponse {
-		return $this->authorizeLoonbeslag($loonbeslagId) ?? new JSONResponse(['error' => 'Loonbeslag niet gevonden.'], Http::STATUS_NOT_FOUND);
+		$loonbeslag = $this->authorizeLoonbeslag($loonbeslagId);
+		if ($loonbeslag === null) {
+			return new JSONResponse(['error' => 'Loonbeslag niet gevonden.'], Http::STATUS_NOT_FOUND);
+		}
+
+		return $loonbeslag;
 	}
 
 	/**
