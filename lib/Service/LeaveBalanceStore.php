@@ -55,13 +55,13 @@ final class LeaveBalanceStore {
 	private const LIMIT = 10000;
 
 	/**
-	 * @param ContainerInterface $container DI container for lazy ObjectService resolution.
 	 * @param SettingsService $settingsService Register slug source.
+	 * @param ContainerInterface $container DI container for lazy ObjectService resolution.
 	 * @param LoggerInterface $logger Logger.
 	 */
 	public function __construct(
-		private readonly ContainerInterface $container,
 		private readonly SettingsService $settingsService,
+		private readonly ContainerInterface $container,
 		private readonly LoggerInterface $logger,
 	) {
 
@@ -77,14 +77,12 @@ final class LeaveBalanceStore {
 	 * @spec openspec/specs/leave-management/spec.md#REQ-LEAVE-POST-001
 	 */
 	public function loadAll(string $schema): array {
+		$rows = [];
 		try {
-			$rows = $this->objectService()
-				->setRegister($this->register())
-				->setSchema($schema)
-				->findAll(['limit' => self::LIMIT]);
+			$service = $this->objectService()->setRegister($this->register())->setSchema($schema);
+			$rows = $service->findAll(['limit' => self::LIMIT]);
 		} catch (\Throwable $e) {
 			$this->logger->warning('humaniq: could not load ' . $schema . ': ' . $e->getMessage());
-			return [];
 		}
 
 		return $this->normaliseRows($rows);

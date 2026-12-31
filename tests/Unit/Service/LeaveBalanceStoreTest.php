@@ -132,7 +132,7 @@ class LeaveBalanceStoreTest extends TestCase {
 		$settings->method('getRegisterSlug')->willReturn('humaniq');
 		$settings->method('isOpenRegisterAvailable')->willReturn($available);
 
-		return new LeaveBalanceStore($container, $settings, ($logger ?? $this->createMock(LoggerInterface::class)));
+		return new LeaveBalanceStore($settings, $container, ($logger ?? $this->createMock(LoggerInterface::class)));
 	}//end store()
 
 	/**
