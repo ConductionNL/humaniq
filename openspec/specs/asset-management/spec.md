@@ -65,11 +65,15 @@ This is an **audit-time** guard, and deliberately weaker than what it replaces: 
 
 #### Scenario: Schema validates a new asset in stock
 
+@e2e tests/e2e/asset-schema-validation.spec.ts "a new phone in stock is stored active, with every optional field empty"
+
 - GIVEN the imported hrmq register
 - WHEN an object `{name: "Fairphone 5", category: "phone", status: "available"}` is created
 - THEN creation succeeds with `active` defaulted to `true` and `serialNumber`/`licencePlate`/`purchaseDate`/`purchaseValue`/`listPrice`/`fuelType`/`companyCarTaxCategory` null
 
 #### Scenario: Unknown category rejected
+
+@e2e tests/e2e/asset-schema-validation.spec.ts "a category outside the list is refused and nothing is stored"
 
 - WHEN an object is written with `category: "furniture"`
 - THEN OpenRegister schema validation rejects it (enum mismatch)
@@ -81,6 +85,8 @@ This is an **audit-time** guard, and deliberately weaker than what it replaces: 
 - THEN the lifecycle rejects it (`writeOff` is only reachable from `available` or `checkedIn`)
 
 #### Scenario: Returned asset can re-enter stock
+
+@e2e tests/e2e/asset-detail-and-custody.spec.ts "a checked-in phone goes back into stock with Release and can be issued again"
 
 - GIVEN an Asset in status `checkedIn`
 - WHEN the `release` transition is applied
@@ -103,6 +109,8 @@ This is an **audit-time** guard, and deliberately weaker than what it replaces: 
 
 #### Scenario: A non-vehicle Asset is unaffected by the conditional
 
+@e2e tests/e2e/asset-schema-validation.spec.ts "work shoes are accepted without any company-car facts"
+
 - WHEN an object `{name: "Werkschoenen", category: "clothing", status: "available"}` is created with no `listPrice`/`fuelType`/`companyCarTaxCategory`
 - THEN creation succeeds — the conditional-required block does not fire for a non-`vehicle` category
 
@@ -116,10 +124,14 @@ The same fragment declares `AssetAssignment` (slug `AssetAssignment`, icon `Hand
 
 #### Scenario: Open uitgifte is valid
 
+@e2e tests/e2e/asset-schema-validation.spec.ts "an open uitgifte is stored not returned, receipt unsigned and no contribution"
+
 - WHEN an object `{assetId: <asset uuid>, employeeId: <employee uuid>, issuedOn: "2026-06-15"}` is created
 - THEN creation succeeds with `returnedOn` null (an open, current uitgifte), `issueReceiptSigned` defaulted to `false`, and `employeeContribution` defaulted to `0`
 
 #### Scenario: Missing asset reference rejected
+
+@e2e tests/e2e/asset-schema-validation.spec.ts "an uitgifte without an asset is refused"
 
 - WHEN an object is written without `assetId`
 - THEN OpenRegister schema validation rejects it (required property)
@@ -129,6 +141,8 @@ The same fragment declares `AssetAssignment` (slug `AssetAssignment`, icon `Hand
 Both reference fields (`AssetAssignment.assetId`→Asset, `AssetAssignment.employeeId`→Employee) are declared as `$ref` relations per ADR-062 rule 7 (both target schemas exist in this register set), stored as UUIDs. Outbound refs resolve in the `related` widget on `AssetAssignmentDetail` (the OrgAssignmentDetail behaviour); the inbound relation surfaces as an FK-scoped `object-list` of uitgiftes on `AssetDetail`.
 
 #### Scenario: Assignment detail resolves both ends
+
+@e2e tests/e2e/asset-detail-and-custody.spec.ts "the uitgifte's Related panel names the bus and Visser, each opening its page"
 
 - GIVEN a seeded AssetAssignment opened on `AssetAssignmentDetail`
 - WHEN the page renders
@@ -221,17 +235,23 @@ The `ExpensesGroup` menu's `Vehicles`/`CarAssignments` children, the `Vehicles`/
 
 #### Scenario: Asset detail shows lifecycle actions and uitgifte history
 
+@e2e tests/e2e/asset-detail-and-custody.spec.ts "the bus's page shows its plate, offers only Check in while issued, and lists the Visser uitgifte"
+
 - GIVEN the seeded `asset-bus-transit` opened on `AssetDetail`
 - WHEN the page renders
 - THEN the data card shows the licence plate, the lifecycle actions offer only the transitions valid from the current status, and the Uitgiftes list shows the closed visser assignment linking to its detail page
 
 #### Scenario: A non-vehicle asset's detail page hides the fiscal fields
 
+@e2e tests/e2e/asset-detail-and-custody.spec.ts "the laptop's page leaves out the three company-car fields"
+
 - GIVEN the seeded `asset-laptop-latitude` (category `laptop`) opened on `AssetDetail`
 - WHEN the page renders
 - THEN the data card does not render `listPrice`/`fuelType`/`companyCarTaxCategory` as empty fields (hideEmpty)
 
 #### Scenario: A stale Vehicle URL redirects instead of 404ing
+
+@e2e tests/e2e/asset-detail-and-custody.spec.ts "an old vehicle address opens the same asset"
 
 - GIVEN a browser navigates to `/apps/humaniq/vehicles/<any-uuid>`
 - WHEN vue-router resolves the route
@@ -298,6 +318,8 @@ The rename in REQ-AST-001/REQ-AST-002 changed schema field names and enum values
 - GIVEN an `Asset` object whose stored `status` is an old-dialect value (e.g. `uitgegeven`)
 - WHEN the migration attempts to rewrite `status` to its renamed value (`issued`)
 - THEN OpenRegister's `LifecycleValidationListener` rejects the write — the schema's `x-openregister-lifecycle` transitions only declare `from` states in the new dialect, so no declared transition matches the old value regardless of write order or count — and the migration records this as skipped-with-reason using the rejection's own message, while still rewriting every other field on the same object
+
+@e2e exclude partly covered by tests/Unit/Settings/AssetDeclarationTest.php::testNoTransitionStartsFromTheOldDialect (phpunit): every state a transition starts from is a current status and the old `uitgegeven` is none of them, so no declared transition matches it. That OpenRegister's lifecycle listener then rejects the write is its own behaviour and is not run here
 
 #### Scenario: A retired field name is never cleared, and re-running does not keep retrying it
 @e2e exclude covered by tests/Unit/Service/AssetDialectMigrationServiceTest.php::testOldDialectAssetIsRewrittenIncludingStatus (retired key kept as read) and tests/Unit/Service/AssetDialectMigrationServiceTest.php::testSecondRunIsIdempotent (second run already-current, no write) (phpunit): asserted from the declaration or the service, no browser needed

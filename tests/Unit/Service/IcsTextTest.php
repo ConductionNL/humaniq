@@ -23,13 +23,13 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\IcsText;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * RFC 5545 TEXT escaping and its reverse.
- *
- * @covers \OCA\Humaniq\Service\IcsText
  */
+#[CoversClass(\OCA\Humaniq\Service\IcsText::class)]
 class IcsTextTest extends TestCase {
 
 	/**
@@ -38,10 +38,10 @@ class IcsTextTest extends TestCase {
 	public function testEscapeAndUnescape(): void {
 		$raw = "De Vries; Jansen, a\\b\nnieuwe regel";
 
-		$this->assertSame('De Vries\; Jansen\\, a\\\\b\\nnieuwe regel', IcsText::escape($raw));
-		$this->assertSame($raw, IcsText::unescape(IcsText::escape($raw)));
-		$this->assertSame('Afwezig', IcsText::escape('Afwezig'));
-		$this->assertSame("a\nb", IcsText::unescape('a\\nb'));
+		$this->assertSame('De Vries\; Jansen\\, a\\\\b\\nnieuwe regel', (new IcsText())->escape($raw));
+		$this->assertSame($raw, (new IcsText())->unescape((new IcsText())->escape($raw)));
+		$this->assertSame('Afwezig', (new IcsText())->escape('Afwezig'));
+		$this->assertSame("a\nb", (new IcsText())->unescape('a\\nb'));
 
 	}//end testEscapeAndUnescape()
 }//end class

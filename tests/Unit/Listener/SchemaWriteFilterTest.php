@@ -29,13 +29,13 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Only an outside create or update of the named schema is judged.
- *
- * @covers \OCA\Humaniq\Listener\SchemaWriteFilter
  */
+#[CoversClass(\OCA\Humaniq\Listener\SchemaWriteFilter::class)]
 class SchemaWriteFilterTest extends TestCase {
 
 	private function filter(bool $internal): SchemaWriteFilter {
@@ -73,8 +73,8 @@ class SchemaWriteFilterTest extends TestCase {
 		$created = self::entity('5');
 		$updated = self::entity('6');
 
-		self::assertSame($created, SchemaWriteFilter::pendingObject(new ObjectCreatingEvent($created)));
-		self::assertSame($updated, SchemaWriteFilter::pendingObject(new ObjectUpdatingEvent($updated, $created)));
-		self::assertNull(SchemaWriteFilter::pendingObject(new ObjectCreatedEvent($created)));
+		self::assertSame($created, $this->filter(false)->pendingObject(new ObjectCreatingEvent($created)));
+		self::assertSame($updated, $this->filter(false)->pendingObject(new ObjectUpdatingEvent($updated, $created)));
+		self::assertNull($this->filter(false)->pendingObject(new ObjectCreatedEvent($created)));
 	}
 }

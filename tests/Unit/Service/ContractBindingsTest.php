@@ -24,11 +24,12 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\ContractBindings;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Humaniq\Service\ContractBindings
- */
+#[CoversClass(\OCA\Humaniq\Service\ContractBindings::class)]
+#[UsesClass(\OCA\Humaniq\Service\DayTimeline\DayTimelineWiring::class)]
 final class ContractBindingsTest extends TestCase {
 
 	/**

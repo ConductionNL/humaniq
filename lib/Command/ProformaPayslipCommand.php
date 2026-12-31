@@ -31,6 +31,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Command;
 
 use OCA\Humaniq\Kernel\Contracts\ProformaPayslipServiceInterface;
+use Override;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -74,6 +75,7 @@ class ProformaPayslipCommand extends Command {
 	 *
 	 * @spec openspec/specs/proforma-payslip/spec.md#REQ-PRO-003
 	 */
+	#[Override]
 	protected function configure(): void {
 		$this->setName('humaniq:payroll:proforma')
 			->setDescription('Simuleer een loonstrook (bruto-naar-netto) zonder iets op te slaan.')
@@ -96,6 +98,7 @@ class ProformaPayslipCommand extends Command {
 	 *
 	 * @spec openspec/specs/proforma-payslip/spec.md#REQ-PRO-003
 	 */
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		try {
 			$breakdown = $this->service->simulate(self::simulationParams($input));

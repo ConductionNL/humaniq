@@ -22,20 +22,21 @@ use OCA\Humaniq\Service\WorkingPatternAnswer;
 use OCA\OpenRegister\Service\Flow\Timer\RegisterWorkingPatternProvidersEvent;
 use OCA\OpenRegister\Service\Flow\Timer\WorkingPatternProviders;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * The provider answers OpenRegister's term engine from humaniq's records.
- *
- * @covers \OCA\Humaniq\Service\HumaniqWorkingPatternProvider
- * @covers \OCA\Humaniq\Service\WorkingPatternAnswer
- * @covers \OCA\Humaniq\Listener\RegisterWorkingPatternProviderListener
- * @uses \OCA\Humaniq\Service\EmployeeWorkingTime
- * @uses \OCA\Humaniq\Service\WorkingDay
- * @uses \OCA\Humaniq\Service\WorkingHoursService
- * @uses \OCA\Humaniq\Service\WorkingTimeSources
  */
+#[CoversClass(\OCA\Humaniq\Service\HumaniqWorkingPatternProvider::class)]
+#[CoversClass(\OCA\Humaniq\Service\WorkingPatternAnswer::class)]
+#[CoversClass(\OCA\Humaniq\Listener\RegisterWorkingPatternProviderListener::class)]
+#[UsesClass(\OCA\Humaniq\Service\EmployeeWorkingTime::class)]
+#[UsesClass(\OCA\Humaniq\Service\WorkingDay::class)]
+#[UsesClass(\OCA\Humaniq\Service\WorkingHoursService::class)]
+#[UsesClass(\OCA\Humaniq\Service\WorkingTimeSources::class)]
 class WorkingPatternProviderTest extends TestCase {
 
 	/**
@@ -46,7 +47,7 @@ class WorkingPatternProviderTest extends TestCase {
 	 * @return HumaniqWorkingPatternProvider
 	 */
 	private function provider(array $rows): HumaniqWorkingPatternProvider {
-		$store = $this->createMock(originalClassName: RecordStoreInterface::class);
+		$store = $this->createMock(type: RecordStoreInterface::class);
 		$store->method('findFiltered')->willReturnCallback(
 			static function (string $schema, array $filters) use ($rows): array {
 				return array_values(
@@ -65,14 +66,14 @@ class WorkingPatternProviderTest extends TestCase {
 				);
 			}
 		);
-		$clock = $this->createMock(originalClassName: ITimeFactory::class);
+		$clock = $this->createMock(type: ITimeFactory::class);
 		$clock->method('getTime')->willReturn((new DateTimeImmutable(datetime: '2026-12-07 10:00:00'))->getTimestamp());
 
 		return new HumaniqWorkingPatternProvider(
 			store: $store,
 			answer: new WorkingPatternAnswer(workingHours: new WorkingHoursService()),
 			timeFactory: $clock,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end provider()
 
@@ -189,14 +190,14 @@ class WorkingPatternProviderTest extends TestCase {
 	 * @return void
 	 */
 	public function testABlankUserOrAFailingStoreIsNoAnswer(): void {
-		$store = $this->createMock(originalClassName: RecordStoreInterface::class);
+		$store = $this->createMock(type: RecordStoreInterface::class);
 		$store->expects($this->once())->method('findFiltered')->willThrowException(new \RuntimeException('register down'));
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with('humaniq: no working pattern for sanne: register down');
 		$provider = new HumaniqWorkingPatternProvider(
 			store: $store,
 			answer: new WorkingPatternAnswer(workingHours: new WorkingHoursService()),
-			timeFactory: $this->createMock(originalClassName: ITimeFactory::class),
+			timeFactory: $this->createMock(type: ITimeFactory::class),
 			logger: $logger
 		);
 

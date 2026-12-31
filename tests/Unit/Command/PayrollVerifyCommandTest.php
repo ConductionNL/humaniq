@@ -25,15 +25,16 @@ namespace OCA\Humaniq\Tests\Unit\Command;
 
 use OCA\Humaniq\Command\PayrollVerifyCommand;
 use OCA\Humaniq\Service\RuleAuditService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
  * PayrollVerifyCommand over a RuleAuditService double.
- *
- * @covers \OCA\Humaniq\Command\PayrollVerifyCommand
- * @uses \OCA\Humaniq\Command\CommandOptions
  */
+#[CoversClass(\OCA\Humaniq\Command\PayrollVerifyCommand::class)]
+#[UsesTrait(\OCA\Humaniq\Command\TrimmedOptions::class)]
 class PayrollVerifyCommandTest extends TestCase {
 
 	/**

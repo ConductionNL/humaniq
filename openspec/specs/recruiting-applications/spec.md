@@ -34,6 +34,7 @@ automatic deletion job are explicitly out of scope.
 `lib/Settings/register.d/hr-ats.json` SHALL declare `Application` (version 0.1.0, icon `FileAccountOutline`): `vacancyId` (string, format uuid, `$ref` Vacancy, required), `candidateName` (string, required), `email` (string, format email, required), `phone` (string, nullable), `cvFile` (string, nullable — reference (Nextcloud Files path or OpenRegister file id) to the uploaded CV, the `Expense.receiptFile` pattern), `motivation` (string, nullable — free-text motivation), `status` (enum `nieuw`/`screening`/`gesprek`/`aanbod`/`aangenomen`/`afgewezen`, default `nieuw`, required), `rejectedDate` (string, format date, nullable — description documents that it is stamped on the carrying write of `afwijzen`), `talentPoolOptIn` (boolean, default false — description documents explicit candidate consent to extended talent-pool retention, AP maximum 1 year), `retentionExpiryDate` (string, format date, nullable — description cites the AP 4-weken richtlijn and the stored-but-rule-checked decision, design D4). Required: `vacancyId`, `candidateName`, `email`, `status`. The schema description states that candidate PII lives on this object and deleting the application deletes the candidate's data (design D2); **no `Candidate` schema exists anywhere in the register**. `configuration` declares `x-openregister-lifecycle`: `field: status`, `initial: nieuw`, transitions `screenen` (nieuw→screening), `uitnodigen` (screening→gesprek), `aanbieden` (gesprek→aanbod), `aannemen` (aanbod→aangenomen; description documents the MANUAL onboarding hand-off — Employee creation from the application data is a manual follow-up action in the MVP) and `afwijzen` (nieuw|screening|gesprek|aanbod→afgewezen; description documents that `rejectedDate` and `retentionExpiryDate` are stamped on the carrying write), terminal `aangenomen` and `afgewezen`. Every property carries title + description (gate-28).
 
 #### Scenario: Application walks the pipeline to hire
+@e2e exclude covered by tests/Unit/Settings/ApplicationLifecycleDeclarationTest.php::testTheApplicationWalksThePipelineToHire (phpunit): the declared edges lead nieuw, screening, gesprek, aanbod to aangenomen in order, aangenomen is terminal and no edge leaves it, asserted without a browser
 - **GIVEN** an Application created against the seeded vacancy (status defaults to `nieuw`)
 - **WHEN** `screenen`, `uitnodigen`, `aanbieden` and `aannemen` are executed in order via the OpenRegister lifecycle endpoint
 - **THEN** the object's `status` is `aangenomen` and no further transition is offered (terminal)
@@ -46,6 +47,7 @@ automatic deletion job are explicitly out of scope.
 - **THEN** the object's `status` is `afgewezen` and both dates are persisted
 
 #### Scenario: Illegal transition rejected
+@e2e exclude covered in part by tests/Unit/Settings/ApplicationLifecycleDeclarationTest.php::testAannemenIsOnlyDeclaredFromAanbod (phpunit): `aannemen` is declared only from `aanbod`, so the lifecycle offers it from no other status; the refusal itself is OpenRegister behaviour and is not run here
 - **GIVEN** an Application in status `nieuw`
 - **WHEN** the `aannemen` action is attempted
 - **THEN** OpenRegister rejects the transition (`aannemen` is only declared from `aanbod`)
@@ -104,9 +106,9 @@ Each predicate is side-effect free and keyed by its corpus rule id.
 - **WHEN** the audit runs
 - **THEN** no ATS-rule violation is reported for that object
 
-### Requirement: The application pages SHALL surface the pipeline, the retention clock, and the CV under `Onboarding & ATS` (REQ-RCA-004)
+### Requirement: The application pages SHALL surface the pipeline, the retention clock, and the CV under the People menu group (REQ-RCA-004)
 
-`src/manifest.json` gains, under the `OnboardingAtsGroup` menu group (REQ-RCV-002): `Applications` (index over `Application`, route `/applications`: columns `candidateName`, `vacancyId`, `status`, `talentPoolOptIn`, `retentionExpiryDate`; filters `status` — the MVP pipeline surface: each stage is one filter value, the kanban board is a deferred nc-vue widget follow-up (design D7); sort `candidateName` asc — submission time is OpenRegister object metadata, no fake recency column (design D8)) and `ApplicationDetail` (detail, route `/applications/:id`: an "Application" data widget excluding `vacancyId` and the three privacy fields, a "Privacy & retention" data widget with `talentPoolOptIn`/`rejectedDate`/`retentionExpiryDate`, a related widget, a files widget "CV & motivatiebrief", `lifecycleActions` exposing exactly `screenen`/`uitnodigen`/`aanbieden`/`aannemen`/`afwijzen` with Dutch labels, an audit-history sidebar tab, and a page `_note` documenting the PII-inside-Application decision and the manual onboarding hand-off on `aannemen`). An `Application` deepLink (`/apps/humaniq/applications/{uuid}`) is registered, and `src/icons.js` registers `FileAccountOutline`. The manifest validates (`npm run check:manifest`).
+`src/manifest.json` gains, with its menu entry in the People group (`EmployeesGroup`, REQ-RCV-002): `Applications` (index over `Application`, route `/applications`: columns `candidateName`, `vacancyId`, `status`, `talentPoolOptIn`, `retentionExpiryDate`; filters `status` — the MVP pipeline surface: each stage is one filter value, the kanban board is a deferred nc-vue widget follow-up (design D7); sort `candidateName` asc — submission time is OpenRegister object metadata, no fake recency column (design D8)) and `ApplicationDetail` (detail, route `/applications/:id`: an "Application" data widget excluding `vacancyId` and the three privacy fields, a "Privacy & retention" data widget with `talentPoolOptIn`/`rejectedDate`/`retentionExpiryDate`, a related widget, a files widget "CV & motivatiebrief", `lifecycleActions` exposing exactly `screenen`/`uitnodigen`/`aanbieden`/`aannemen`/`afwijzen` with Dutch labels, an audit-history sidebar tab, and a page `_note` documenting the PII-inside-Application decision and the manual onboarding hand-off on `aannemen`). An `Application` deepLink (`/apps/humaniq/applications/{uuid}`) is registered, and `src/icons.js` registers `FileAccountOutline`. The manifest validates (`npm run check:manifest`).
 
 #### Scenario: Manifest stays valid
 @e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey
@@ -114,6 +116,7 @@ Each predicate is side-effect free and keyed by its corpus rule id.
 - **THEN** it exits 0
 
 #### Scenario: Detail page drives the pipeline
+@e2e exclude covered in part by tests/Unit/Settings/ApplicationLifecycleDeclarationTest.php::testTheDetailPageOffersExactlyTheDeclaredEdges (phpunit): ApplicationDetail offers exactly the declared edges, and from screening only Uitnodigen and Afwijzen; the page re-rendering after the click is screen behaviour and is not asserted here
 - **GIVEN** an Application in status `nieuw` opened on `ApplicationDetail`
 - **WHEN** the user executes Screenen
 - **THEN** the page reflects status `screening` and offers Uitnodigen and Afwijzen

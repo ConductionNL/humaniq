@@ -35,21 +35,22 @@ use OCA\Humaniq\Payroll\Dsl\RefResolver;
 use OCA\Humaniq\Payroll\Dsl\Rounder;
 use OCA\Humaniq\Payroll\Dsl\StepContext;
 use OCA\Humaniq\Payroll\TaxTables;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * `piecewiseAccrue(value, segments[], tail?, roundTerm?, zeroAbove?)`.
- *
- * @covers \OCA\Humaniq\Payroll\Dsl\Ops\PiecewiseAccrueOp
- * @covers \OCA\Humaniq\Payroll\Dsl\Ops\AccrualRun
- * @uses   \OCA\Humaniq\Payroll\Dsl\Ops\AbstractOp
- * @uses   \OCA\Humaniq\Payroll\Dsl\RefResolver
- * @uses   \OCA\Humaniq\Payroll\Dsl\ParsedRef
- * @uses   \OCA\Humaniq\Payroll\Dsl\Rounder
- * @uses   \OCA\Humaniq\Payroll\Dsl\StepContext
- * @uses   \OCA\Humaniq\Payroll\Dsl\DslException
- * @uses   \OCA\Humaniq\Payroll\TaxTables
  */
+#[CoversClass(\OCA\Humaniq\Payroll\Dsl\Ops\PiecewiseAccrueOp::class)]
+#[CoversClass(\OCA\Humaniq\Payroll\Dsl\Ops\AccrualRun::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\Ops\AbstractOp::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\RefResolver::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\ParsedRef::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\Rounder::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\StepContext::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\DslException::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\TaxTables::class)]
 class PiecewiseAccrueOpTest extends TestCase {
 
 	/**

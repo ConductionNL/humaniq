@@ -22,6 +22,7 @@ and `submittedAt`/`approvedBy`/`approvedAt`/`rejectionReason` are lifecycle-stam
 fields per the process-field requirement below — never hand-entered data.
 
 #### Scenario: Employee submits a draft timesheet
+@e2e tests/e2e/timesheet-approval-lifecycle.spec.ts "Submit moves a draft timesheet with a booking to submitted and stamps when"
 
 - GIVEN a `Timesheet` in state `draft` with at least one booking (`entryCount` ≥ 1)
 - WHEN the employee applies the `submit` transition
@@ -30,6 +31,7 @@ fields per the process-field requirement below — never hand-entered data.
   the carrying write — not supplied by the client
 
 #### Scenario: A rejected timesheet can be corrected and re-submitted
+@e2e tests/e2e/timesheet-approval-lifecycle.spec.ts "Reject asks for a reason and stores it, and Submit again clears the rejection"
 
 - GIVEN a `Timesheet` in state `rejected`
 - WHEN the employee corrects its bookings and applies the `submit` transition
@@ -37,6 +39,7 @@ fields per the process-field requirement below — never hand-entered data.
 - AND the previous `approvedBy`/`approvedAt`/`rejectionReason` MUST be cleared by the stamping
 
 #### Scenario: An invalid transition is refused
+@e2e tests/e2e/timesheet-approval-lifecycle.spec.ts "a draft timesheet offers no Approve and the engine refuses it"; unit: tests/Unit/Settings/TimesheetApprovalDeclarationTest.php::testApproveIsOnlyReachableFromSubmitted (phpunit)
 
 - GIVEN a `Timesheet` in state `draft`
 - WHEN the `approve` transition is attempted (which requires state `submitted`)
@@ -59,6 +62,8 @@ when the acting user or the claiming employee cannot be identified, the transiti
 - WHEN a different user (manager B) applies the `approve` transition
 - THEN the guard MUST allow the transition
 - AND the timesheet MUST move to state `approved` with `approvedBy` = B and `approvedAt` set
+
+
 
 #### Scenario: An employee cannot approve their own timesheet
 
@@ -165,6 +170,7 @@ transition, and OpenRegister SHALL refuse a reject without it. The reject-edge s
 `rejectionReason` as the single allowlisted client-supplied process value.
 
 #### Scenario: Rejecting prompts for and records the reason
+@e2e tests/e2e/timesheet-approval-lifecycle.spec.ts "Reject asks for a reason and stores it, and Submit again clears the rejection"
 
 - **GIVEN** a submitted Timesheet and a manager on `TimesheetDetail`
 - **WHEN** the manager chooses Reject and enters "Uren komen niet overeen met aanwezigheid"

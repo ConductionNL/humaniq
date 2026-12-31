@@ -24,17 +24,18 @@ use OCA\Humaniq\Service\CompCycleApprover;
 use OCA\Humaniq\Service\OpenRegisterAvailability;
 use OCA\Humaniq\Service\RecordStoreInterface;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Approving a cycle without OpenRegister fails every proposed adjustment.
- *
- * @covers \OCA\Humaniq\Service\CompCycleApprover
- * @uses   \OCA\Humaniq\Service\OpenRegisterAvailability
- * @uses   \OCA\Humaniq\Service\CycleApproval
  */
+#[CoversClass(\OCA\Humaniq\Service\CompCycleApprover::class)]
+#[UsesClass(\OCA\Humaniq\Service\OpenRegisterAvailability::class)]
+#[UsesClass(\OCA\Humaniq\Service\CycleApproval::class)]
 class CompCycleApproverTest extends TestCase {
 
 	/**

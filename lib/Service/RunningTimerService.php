@@ -38,6 +38,7 @@ namespace OCA\Humaniq\Service;
 use OCA\Humaniq\Kernel\Contracts\RunningTimerServiceInterface;
 use OCA\Humaniq\Listener\HoursWriteRefusedException;
 use OCA\Humaniq\Support\ConvertsRowsToArrays;
+use Override;
 use Throwable;
 
 /**
@@ -79,9 +80,11 @@ class RunningTimerService implements RunningTimerServiceInterface {
 	 * Constructor.
 	 *
 	 * @param RecordStoreInterface $gateway The hours process's door to OpenRegister.
+	 * @param OrgLookupInterface   $people  Resolves the caller's Employee.
 	 */
 	public function __construct(
 		private readonly RecordStoreInterface $gateway,
+		private readonly OrgLookupInterface $people,
 	) {
 	}//end __construct()
 
@@ -99,6 +102,7 @@ class RunningTimerService implements RunningTimerServiceInterface {
 	 *
 	 * @spec openspec/specs/hours-leaf/spec.md#requirement-a-running-timer-survives-leaving-the-page
 	 */
+	#[Override]
 	public function running(string $uid): ?array {
 		$uid = trim($uid);
 		if ($uid === '') {
@@ -153,35 +157,82 @@ class RunningTimerService implements RunningTimerServiceInterface {
 	}//end newestOpen()
 
 	/**
-	 * Start a timer against a host object.
+	 * Start a timer, against a host object or as a general timer.
 	 *
 	 * Writes only what an integration knows: the moment, the marker, and the
-	 * host object's reference. Everything else on the entry, including the
+	 * host object's reference. Both halves of the reference empty starts a
+	 * general timer, whose object the person links when they book the entry.
+	 * Everything else on the entry, including the
 	 * employee, the user and the parent timesheet, is stamped by
 	 * {@see \OCA\Humaniq\Listener\TimeEntryStampListener} exactly as it is for a
 	 * booking typed by hand.
 	 *
 	 * @param string $uid               The calling user's Nextcloud id.
-	 * @param string $domainObjectType  The `<app>:<schema>` literal of the host object.
-	 * @param string $domainObjectRef   The host object's uuid.
+	 * @param string $domainObjectType  The `<app>:<schema>` literal of the host object, or '' for a general timer.
+	 * @param string $domainObjectRef   The host object's uuid, or '' for a general timer.
 	 *
 	 * @return array{status: string, entry?: array<string, mixed>, error?: string}
 	 *
 	 * @spec openspec/specs/hours-leaf/spec.md#requirement-a-user-has-at-most-one-running-timer
 	 */
+	#[Override]
 	public function start(string $uid, string $domainObjectType, string $domainObjectRef): array {
 		$uid = trim($uid);
 		$domainObjectType = trim($domainObjectType);
 		$domainObjectRef = trim($domainObjectRef);
 
+		$refusal = $this->startRefusal(uid: $uid, host: ['type' => $domainObjectType, 'ref' => $domainObjectRef]);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		return ['status' => self::STATUS_RUNNING, 'entry' => $this->openEntry(domainObjectType: $domainObjectType, domainObjectRef: $domainObjectRef)];
+	}//end start()
+
+	/**
+	 * Save a new open time entry, for a host object or without one.
+	 *
+	 * A general timer leaves both reference keys out rather than writing empty
+	 * strings, so the entry reads exactly like a booking typed without an object.
+	 *
+	 * @param string $domainObjectType The `<app>:<schema>` literal of the host object, or ''.
+	 * @param string $domainObjectRef  The host object's uuid, or ''.
+	 *
+	 * @return array<string, mixed> The saved entry.
+	 */
+	private function openEntry(string $domainObjectType, string $domainObjectRef): array {
+		$entry = [
+			'startedAt' => gmdate('c'),
+			'origin' => self::ORIGIN_TIMER,
+		];
+		if ($domainObjectType !== '') {
+			$entry['domainObjectType'] = $domainObjectType;
+			$entry['domainObjectRef'] = $domainObjectRef;
+		}
+
+		$saved = $this->gateway->save($entry, self::TIMEENTRY_SLUG);
+
+		return $this->toArray($saved);
+	}//end openEntry()
+
+	/**
+	 * Why a timer cannot start for these (trimmed) values, or null when it can.
+	 *
+	 * @param string                           $uid  The calling user's Nextcloud id.
+	 * @param array{type: string, ref: string} $host The host object: its `<app>:<schema>` literal and its uuid.
+	 *
+	 * @return array{status: string, entry?: array<string, mixed>, error?: string}|null
+	 */
+	private function startRefusal(string $uid, array $host): ?array {
 		if ($uid === '') {
 			return ['status' => self::STATUS_INVALID, 'error' => 'Log in om een timer te starten.'];
 		}
 
-		if ($domainObjectType === '' || $domainObjectRef === '') {
-			// Both or neither, the same rule the schema states for the pair:
-			// a bare uuid nobody can resolve is worse than no reference.
-			return ['status' => self::STATUS_INVALID, 'error' => 'Een timer hoort bij een object. Geef het type en de verwijzing mee.'];
+		// Both or neither, the same rule the schema states for the pair:
+		// a bare uuid nobody can resolve is worse than no reference. Neither
+		// is a general timer, whose object is chosen when it is booked.
+		if (($host['type'] === '') !== ($host['ref'] === '')) {
+			return ['status' => self::STATUS_INVALID, 'error' => 'Geef het type en de verwijzing van het object allebei mee, of geen van beide.'];
 		}
 
 		$existing = $this->running($uid);
@@ -189,18 +240,33 @@ class RunningTimerService implements RunningTimerServiceInterface {
 			return ['status' => self::STATUS_ALREADY_RUNNING, 'entry' => $existing];
 		}
 
-		$saved = $this->gateway->save(
-			[
-				'startedAt' => gmdate('c'),
-				'origin' => self::ORIGIN_TIMER,
-				'domainObjectType' => $domainObjectType,
-				'domainObjectRef' => $domainObjectRef,
-			],
-			self::TIMEENTRY_SLUG
-		);
+		return $this->employeeRefusal(uid: $uid);
+	}//end startRefusal()
 
-		return ['status' => self::STATUS_RUNNING, 'entry' => $this->toArray($saved)];
-	}//end start()
+	/**
+	 * Why a timer cannot start for a caller without an Employee, or null.
+	 *
+	 * The stamping listener refuses the write of such an entry; asking first
+	 * answers the caller with that reason instead of a failed save.
+	 *
+	 * @param string $uid The calling user's Nextcloud id.
+	 *
+	 * @return array{status: string, error: string}|null
+	 *
+	 * @spec openspec/specs/hours-leaf/spec.md#requirement-a-user-has-at-most-one-running-timer
+	 */
+	private function employeeRefusal(string $uid): ?array {
+		$employee = ($this->people->findEmployeeByUserId($uid) ?? []);
+		$employeeId = trim((string)($employee['id'] ?? $employee['@self']['id'] ?? ''));
+		if ($employeeId !== '') {
+			return null;
+		}
+
+		return [
+			'status' => self::STATUS_INVALID,
+			'error' => 'Er is geen medewerker gekoppeld aan uw account; uren boeken is niet mogelijk. Vraag HR om uw medewerkersprofiel te koppelen.',
+		];
+	}//end employeeRefusal()
 
 	/**
 	 * Stop the caller's running timer.
@@ -215,6 +281,7 @@ class RunningTimerService implements RunningTimerServiceInterface {
 	 *
 	 * @spec openspec/specs/hours-leaf/spec.md#requirement-a-running-timer-survives-leaving-the-page
 	 */
+	#[Override]
 	public function stop(string $uid): array {
 		$running = $this->running(trim($uid));
 		if ($running === null) {

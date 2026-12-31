@@ -29,14 +29,14 @@ namespace OCA\Humaniq\Tests\Unit\Payroll;
 
 use OCA\Humaniq\Payroll\TaxTables;
 use OCA\Humaniq\Tests\Unit\Support\PackFixtures;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * The accessors read the documented leaves, columns and units.
- *
- * @covers \OCA\Humaniq\Payroll\TaxTables
  */
+#[CoversClass(\OCA\Humaniq\Payroll\TaxTables::class)]
 class TaxTablesAccessorsTest extends TestCase {
 
 	/**
@@ -106,7 +106,7 @@ class TaxTablesAccessorsTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheWageTaxLimitsAndPeriods(): void {
-		self::assertSame($this->c('loonheffing', 'Lv', 'value'), $this->tables->lv());
+		self::assertSame($this->c('loonheffing', 'Lv', 'value'), $this->tables->roundingStepCents());
 		self::assertSame($this->c('loonheffing', 'Lmax', 'value'), $this->tables->lmax());
 		self::assertSame(12, $this->tables->tijdvakFactor());
 		self::assertSame(52, $this->tables->tijdvakFactor('week'));

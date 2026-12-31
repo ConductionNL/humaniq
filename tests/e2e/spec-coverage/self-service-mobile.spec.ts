@@ -158,7 +158,9 @@ test.describe('Mijn HR on a phone', () => {
 		expect(handedIn.ok(), `submit the leave request: ${handedIn.status()} ${await handedIn.text()}`).toBeTruthy()
 
 		await page.goto(`${APP_URL}/leave-requests`, { waitUntil: 'domcontentloaded' })
-		await expect(page.getByText('2026-12-21').or(page.getByText(/21[-/ ]12[-/ ]2026|21 dec/i)).first()).toBeVisible({ timeout: 30000 })
+		// The list may show the dates relative to today ("last week"), so the row
+		// is found by the link to this request rather than by its start date.
+		await expect(page.locator(`main a[href*="/leave-requests/${leaveId}"]`).first()).toBeVisible({ timeout: 30000 })
 		await testInfo.attach('mijn-verlof', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' })
 	})
 
@@ -167,6 +169,13 @@ test.describe('Mijn HR on a phone', () => {
 		await page.getByRole('button', { name: /Add Expense|Declaratie toevoegen|Nieuwe declaratie/i }).first().click()
 		const dialog = page.getByRole('dialog').last()
 		await dialog.getByLabel(/^(Title|Titel)/i).first().fill(`Parkeren ${RUN_ID}`)
+		// A claim without an amount or a distance is refused (REQ-TRV-001).
+		await dialog.getByRole('spinbutton', { name: /^(Amount|Bedrag)$/i }).fill('7.50')
+		// The claimant is a required relation; the employee's own record is the only one they may read.
+		const claimant = dialog.locator('#cn-form-employeeId')
+		await claimant.click()
+		await claimant.fill(`Medewerker-${RUN_ID}`)
+		await page.getByRole('option').filter({ hasText: `Medewerker-${RUN_ID}` }).first().click()
 
 		const camera = dialog.locator('input[type="file"][capture]').first()
 		await expect(camera, 'the receipt field asks for the rear camera').toHaveAttribute('capture', 'environment')

@@ -44,6 +44,7 @@ use OCA\Humaniq\Kernel\Contracts\ResourceBookingServiceInterface;
 use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -54,6 +55,8 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-004
  */
 class ResourceBookingOverlapListener implements IEventListener {
+
+	use PreSaveEvents;
 
 	/**
 	 * Lower-cased slug of the schema this listener guards.
@@ -86,6 +89,7 @@ class ResourceBookingOverlapListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-004
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		$incoming = $this->incoming($event);
 		if ($incoming === null) {
@@ -99,12 +103,12 @@ class ResourceBookingOverlapListener implements IEventListener {
 				'humaniq: ResourceBookingOverlapListener could not check a booking',
 				['exception' => $e->getMessage()]
 			);
-			PreSaveEvents::refuse($event, 'De reservering kon niet worden gecontroleerd; probeer het later opnieuw.');
+			$this->refuse($event, 'De reservering kon niet worden gecontroleerd; probeer het later opnieuw.');
 			return;
 		}
 
 		if ($refusal !== null) {
-			PreSaveEvents::refuse($event, $refusal);
+			$this->refuse($event, $refusal);
 		}
 	}//end handle()
 

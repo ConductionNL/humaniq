@@ -42,6 +42,16 @@ class InterviewIcsRenderer {
 	use ReadsIcsValues;
 
 	/**
+	 * Constructor.
+	 *
+	 * @param IcsText $icsText Escapes and unescapes iCalendar text values.
+	 */
+	public function __construct(
+		private readonly IcsText $icsText = new IcsText(),
+	) {
+	}//end __construct()
+
+	/**
 	 * Render one timed VEVENT wrapped in a VCALENDAR (design.md D5):
 	 * hand-built RFC 5545, `DTSTART`/`DTEND` as UTC DATE-TIME, `DTSTAMP`
 	 * (current UTC time), `SEQUENCE:0`, `LOCATION` when present,
@@ -69,9 +79,9 @@ class InterviewIcsRenderer {
 				'DTSTAMP:' . gmdate('Ymd\THis\Z'),
 				'DTSTART:' . $event['dtstart'],
 				'DTEND:' . $event['dtend'],
-				'SUMMARY:' . IcsText::escape($event['summary']),
+				'SUMMARY:' . $this->icsText->escape($event['summary']),
 			],
-			self::optionalLines($event),
+			$this->optionalLines($event),
 			['TRANSP:OPAQUE', 'SEQUENCE:0', 'END:VEVENT', 'END:VCALENDAR']
 		);
 
@@ -88,14 +98,14 @@ class InterviewIcsRenderer {
 	 * @spec openspec/changes/interview-scheduling/specs/interview-scheduling/spec.md#REQ-INTV-005
 	 * @spec openspec/changes/interview-in-the-interviewers-calendars/specs/interview-scheduling/spec.md
 	 */
-	private static function optionalLines(array $event): array {
+	private function optionalLines(array $event): array {
 		$lines = [];
 		if ($event['location'] !== '') {
-			$lines[] = 'LOCATION:' . IcsText::escape($event['location']);
+			$lines[] = 'LOCATION:' . $this->icsText->escape($event['location']);
 		}
 
 		if ($event['interviewers'] !== '') {
-			$lines[] = 'DESCRIPTION:' . IcsText::escape($event['interviewers']);
+			$lines[] = 'DESCRIPTION:' . $this->icsText->escape($event['interviewers']);
 		}
 
 		// REQ-INTV-010: the calendar's owner organises, each interviewer attends.
@@ -171,8 +181,8 @@ class InterviewIcsRenderer {
 		}
 
 		$location = $this->extractIcsValue($ics, 'LOCATION');
-		$fields['summary'] = IcsText::unescape($fields['summary']);
-		$fields['location'] = ($location === null) ? '' : IcsText::unescape($location);
+		$fields['summary'] = $this->icsText->unescape($fields['summary']);
+		$fields['location'] = ($location === null) ? '' : $this->icsText->unescape($location);
 		return $fields;
 	}//end icsFields()
 

@@ -31,14 +31,14 @@ namespace OCA\Humaniq\Tests\Unit\Command;
 
 use OCA\Humaniq\Command\RosterCheckCommand;
 use OCA\Humaniq\Service\RosterCheckService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
  * Golden cases for the roster check command.
- *
- * @covers \OCA\Humaniq\Command\RosterCheckCommand
  */
+#[CoversClass(\OCA\Humaniq\Command\RosterCheckCommand::class)]
 class RosterCheckCommandGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/roster-check-command.json';

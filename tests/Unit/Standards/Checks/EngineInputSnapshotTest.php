@@ -23,11 +23,10 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Standards\Checks;
 
 use OCA\Humaniq\Standards\Checks\EngineInputSnapshot;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Humaniq\Standards\Checks\EngineInputSnapshot
- */
+#[CoversClass(\OCA\Humaniq\Standards\Checks\EngineInputSnapshot::class)]
 class EngineInputSnapshotTest extends TestCase {
 
 	/**

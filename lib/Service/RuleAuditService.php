@@ -32,17 +32,15 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Service;
 
-use OCA\Humaniq\AppInfo\Application;
 use OCA\Humaniq\Kernel\Contracts\RuleAuditServiceInterface;
 use OCA\Humaniq\Payroll\OpeningBalanceIndex;
 use OCA\Humaniq\Standards\CaoRegistry;
 use OCA\Humaniq\Standards\RuleCatalogue;
 use OCA\Humaniq\Standards\RuleEngine;
-use OCA\Humaniq\Support\RegisterSlugLookup;
 use OCP\IAppConfig;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
 use OCA\Humaniq\Support\KeepsReadableRows;
 use OCA\Humaniq\Support\ResolvesObjectServiceByClass;
 
@@ -103,6 +101,8 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 * @return array<int, string> Rule ids of any mandatory violation.
 	 *
 	 * @spec openspec/changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/specs/hrmq-dashboard-steering-indicators/spec.md#REQ-DSI-009
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleEngine, RuleCatalogue and CaoRegistry are the static accessors of the rule corpus and the CAO corpus, loaded once per process; the audit reads them as every check provider does.
 	 */
 	public function mandatoryViolationIds(string $type, array $object): array {
 		$ruleIds = [];
@@ -123,7 +123,10 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/specs/time-attendance/spec.md#REQ-TA-004
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleEngine, RuleCatalogue and CaoRegistry are the static accessors of the rule corpus and the CAO corpus, loaded once per process; the audit reads them as every check provider does.
 	 */
+	#[Override]
 	public function audit(array $context = []): array {
 		$context = $this->withPayrollIndexes($this->withRecordIndexes($context));
 
@@ -160,6 +163,8 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 * @return array{report: array<string, mixed>, violations: list<array{schema: string, objectId: string, ruleId: string, severity: string, source: string, statement: string}>}
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#requirement-hr-shall-see-the-audits-violations-and-coverage-on-a-page-req-rule-010
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleEngine, RuleCatalogue and CaoRegistry are the static accessors of the rule corpus and the CAO corpus, loaded once per process; the audit reads them as every check provider does.
 	 */
 	public function findings(array $context = []): array {
 		$context = $this->withPayrollIndexes($this->withRecordIndexes($context));
@@ -168,25 +173,54 @@ class RuleAuditService implements RuleAuditServiceInterface {
 		$rows = [];
 		foreach (RuleEngine::supportedTypes() as $type) {
 			$tally->startType($type);
-			foreach ($this->loadAll($type) as $object) {
-				$violations = RuleEngine::evaluate($type, $object, $context);
-				$tally->record($type, $violations);
-				$objectId = (string)($object['id'] ?? $object['@self']['id'] ?? '');
-				foreach ($violations as $violation) {
-					$rows[] = [
-						'schema' => $type,
-						'objectId' => $objectId,
-						'ruleId' => $violation->ruleId,
-						'severity' => $violation->severity,
-						'source' => $violation->source,
-						'statement' => $violation->statement,
-					];
-				}
-			}
+			$rows = array_merge($rows, $this->typeFindings(type: $type, audit: ['context' => $context, 'tally' => $tally]));
 		}
 
 		return ['report' => $tally->report(), 'violations' => $rows];
 	}//end findings()
+
+	/**
+	 * Evaluate every object of one type, recording each outcome on the tally.
+	 *
+	 * @param string                                                  $type  The schema name.
+	 * @param array{context: array<string, mixed>, tally: RuleAuditTally} $audit The evaluation context and the tally the audit report is built from.
+	 *
+	 * @return list<array{schema: string, objectId: string, ruleId: string, severity: string, source: string, statement: string}>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleEngine, RuleCatalogue and CaoRegistry are the static accessors of the rule corpus and the CAO corpus, loaded once per process; the audit reads them as every check provider does.
+	 */
+	private function typeFindings(string $type, array $audit): array {
+		['context' => $context, 'tally' => $tally] = $audit;
+		$rows = [];
+		foreach ($this->loadAll($type) as $object) {
+			$violations = RuleEngine::evaluate($type, $object, $context);
+			$tally->record($type, $violations);
+			foreach ($violations as $violation) {
+				$rows[] = self::findingRow(subject: ['type' => $type, 'objectId' => self::objectId($object)], violation: $violation);
+			}
+		}
+
+		return $rows;
+	}//end typeFindings()
+
+	/**
+	 * One violation as a row of the findings list.
+	 *
+	 * @param array{type: string, objectId: string} $subject   The schema name and the object's id.
+	 * @param object                                $violation The violation (ruleId, severity, source, statement).
+	 *
+	 * @return array{schema: string, objectId: string, ruleId: string, severity: string, source: string, statement: string}
+	 */
+	private static function findingRow(array $subject, object $violation): array {
+		return [
+			'schema' => $subject['type'],
+			'objectId' => $subject['objectId'],
+			'ruleId' => $violation->ruleId,
+			'severity' => $violation->severity,
+			'source' => $violation->source,
+			'statement' => $violation->statement,
+		];
+	}//end findingRow()
 
 	/**
 	 * Add the record-level sibling indexes the predicates read: related
@@ -324,6 +358,8 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 * The catalogue and coverage figures that open the audit report.
 	 *
 	 * @return array<string, mixed>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleEngine, RuleCatalogue and CaoRegistry are the static accessors of the rule corpus and the CAO corpus, loaded once per process; the audit reads them as every check provider does.
 	 */
 	private static function auditReportHeader(): array {
 		$corpusTotal = RuleCatalogue::count();
@@ -461,6 +497,7 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 *
 	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-006
 	 */
+	#[Override]
 	public function auditPayrollRunScope(string $period, ?string $administrationId = null, array $context = []): array {
 		$context = $this->withPayrollRunIndexes($context);
 		$runs = $this->runsInScope($period, $administrationId);
@@ -560,19 +597,15 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 * @param array<string, mixed>                      $context       Evaluation context.
 	 *
 	 * @return list<array<string, string>>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleEngine, RuleCatalogue and CaoRegistry are the static accessors of the rule corpus and the CAO corpus, loaded once per process; the audit reads them as every check provider does.
 	 */
 	private static function violationRows(array $objectsByType, array $context): array {
 		$rows = [];
 		foreach ($objectsByType as $type => $objects) {
 			foreach ($objects as $object) {
 				foreach (RuleEngine::evaluate($type, $object, $context) as $violation) {
-					$rows[] = [
-						'objectType' => $type,
-						'objectId' => self::objectId($object),
-						'ruleId' => $violation->ruleId,
-						'severity' => $violation->severity,
-						'statement' => $violation->statement,
-					];
+					$rows[] = self::violationRow(subject: ['type' => $type, 'objectId' => self::objectId($object)], violation: $violation);
 				}
 			}
 		}
@@ -580,6 +613,24 @@ class RuleAuditService implements RuleAuditServiceInterface {
 		return $rows;
 
 	}//end violationRows()
+
+	/**
+	 * One violation as a report row.
+	 *
+	 * @param array{type: string, objectId: string} $subject   The object type and the object's id.
+	 * @param object                                $violation The violation (ruleId, severity, statement).
+	 *
+	 * @return array<string, string>
+	 */
+	private static function violationRow(array $subject, object $violation): array {
+		return [
+			'objectType' => $subject['type'],
+			'objectId' => $subject['objectId'],
+			'ruleId' => $violation->ruleId,
+			'severity' => $violation->severity,
+			'statement' => $violation->statement,
+		];
+	}//end violationRow()
 
 	/**
 	 * A register row's id, from `id` or `@self.id`, or '' when it has none.
@@ -694,28 +745,52 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 *
 	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-003
 	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-004
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleEngine, RuleCatalogue and CaoRegistry are the static accessors of the rule corpus and the CAO corpus, loaded once per process; the audit reads them as every check provider does.
 	 */
 	private function buildCaoContext(): array {
-		$employeesById = [];
-		foreach ($this->loadAll('Employee') as $employee) {
-			$id = (string)($employee['id'] ?? $employee['@self']['id'] ?? '');
-			if ($id === '') {
-				continue;
-			}
-
-			$employeesById[$id] = [
-				'id' => $id,
-				'grossMonthlySalary' => ($employee['grossMonthlySalary'] ?? null),
-			];
-		}
-
 		return [
 			'caosById' => CaoRegistry::availableCaos(),
-			'employeesById' => $employeesById,
+			'employeesById' => $this->employeesById(),
 			'caoByEmployeeId' => $this->caoByEmployeeId(),
 		];
 
 	}//end buildCaoContext()
+
+	/**
+	 * The employees with an id, by id, keeping only the fields the CAO predicates read.
+	 *
+	 * @return array<string, array{id: string, grossMonthlySalary: mixed}>
+	 */
+	private function employeesById(): array {
+		return $this->projectById(schema: 'Employee', shape: ['fields' => ['grossMonthlySalary' => null], 'withId' => true]);
+	}//end employeesById()
+
+	/**
+	 * The rows of a schema by id, each reduced to the named fields.
+	 *
+	 * @param string                                             $schema The schema name.
+	 * @param array{fields: array<string, mixed>, withId?: bool} $shape  The fields to keep, each with its default when the row lacks it,
+	 *                                                                   and whether each entry carries its own `id` first.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function projectById(string $schema, array $shape): array {
+		$fields = $shape['fields'];
+		$withId = ($shape['withId'] ?? false);
+
+		return array_map(
+			static function (array $row) use ($fields, $withId): array {
+				$entry = ($withId === true ? ['id' => self::objectId($row)] : []);
+				foreach ($fields as $field => $default) {
+					$entry[$field] = ($row[$field] ?? $default);
+				}
+
+				return $entry;
+			},
+			$this->indexById($schema)
+		);
+	}//end projectById()
 
 	/**
 	 * Each employee's active-contract CAO id (last-loaded contract wins).
@@ -751,21 +826,8 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-007
 	 */
 	private function buildCompContext(): array {
-		$salaryBandsById = [];
-		foreach ($this->loadAll('SalaryBand') as $band) {
-			$id = (string)($band['id'] ?? $band['@self']['id'] ?? '');
-			if ($id === '') {
-				continue;
-			}
-
-			$salaryBandsById[$id] = [
-				'minSalary' => ($band['minSalary'] ?? null),
-				'maxSalary' => ($band['maxSalary'] ?? null),
-			];
-		}
-
 		return [
-			'salaryBandsById' => $salaryBandsById,
+			'salaryBandsById' => $this->projectById(schema: 'SalaryBand', shape: ['fields' => ['minSalary' => null, 'maxSalary' => null]]),
 		];
 
 	}//end buildCompContext()
@@ -781,22 +843,8 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	 * @spec openspec/specs/functiehuis-hr21/spec.md#REQ-HR21-003
 	 */
 	private function buildHr21Context(): array {
-		$normfunctiesById = [];
-		foreach ($this->loadAll('Normfunctie') as $normfunctie) {
-			$id = (string)($normfunctie['id'] ?? $normfunctie['@self']['id'] ?? '');
-			if ($id === '') {
-				continue;
-			}
-
-			$normfunctiesById[$id] = [
-				'caoSchaal' => ($normfunctie['caoSchaal'] ?? null),
-				'caoSchaalVerified' => ($normfunctie['caoSchaalVerified'] ?? false),
-				'status' => ($normfunctie['status'] ?? null),
-			];
-		}
-
 		return [
-			'normfunctiesById' => $normfunctiesById,
+			'normfunctiesById' => $this->projectById(schema: 'Normfunctie', shape: ['fields' => ['caoSchaal' => null, 'caoSchaalVerified' => false, 'status' => null]]),
 		];
 
 	}//end buildHr21Context()
@@ -1061,8 +1109,8 @@ class RuleAuditService implements RuleAuditServiceInterface {
 			'payslipsById' => self::rowsById($this->loadAll('Payslip')),
 			'employeesById' => self::retroEmployeesById($this->loadAll('Employee')),
 			'contractsByEmployeeId' => self::retroContractsByEmployeeId($this->loadAll('EmploymentContract')),
-			'aofTariff' => $this->configuredAofTariff(),
-			'whkPercentageOverride' => $this->configuredWhkPercentage(),
+			'aofTariff' => $this->configuration()->aofTariff(),
+			'whkPercentageOverride' => $this->configuration()->whkPercentage(),
 		];
 
 	}//end buildRetroContext()
@@ -1138,28 +1186,6 @@ class RuleAuditService implements RuleAuditServiceInterface {
 		return $contractsByEmployeeId;
 
 	}//end retroContractsByEmployeeId()
-
-	/**
-	 * The configured Aof tariff: `hoog` when set so, else `laag`.
-	 *
-	 * @return string
-	 */
-	private function configuredAofTariff(): string {
-		$aofValue = strtolower(trim($this->appConfig->getValueString(Application::APP_ID, 'payroll_aof_tariff', 'laag')));
-		return ($aofValue === 'hoog' ? 'hoog' : 'laag');
-
-	}//end configuredAofTariff()
-
-	/**
-	 * The configured whk percentage override, or null when it is unset, not a number or negative.
-	 *
-	 * @return float|null
-	 */
-	private function configuredWhkPercentage(): ?float {
-		$whkRaw = trim($this->appConfig->getValueString(Application::APP_ID, 'payroll_whk_percentage', ''));
-		return ($whkRaw !== '' && is_numeric($whkRaw) === true && ((float)$whkRaw) >= 0.0) ? (float)$whkRaw : null;
-
-	}//end configuredWhkPercentage()
 
 	/**
 	 * Build the per-employee date-indexed clock index consumed by
@@ -1384,20 +1410,29 @@ class RuleAuditService implements RuleAuditServiceInterface {
 		$contractsByEmployeeId = [];
 		foreach ($this->loadAll('EmploymentContract') as $contract) {
 			$employeeId = (string)($contract['employeeId'] ?? '');
-			if ($employeeId === '') {
-				continue;
+			if ($employeeId !== '') {
+				$contractsByEmployeeId[$employeeId][] = self::contractSignal(contract: $contract);
 			}
-
-			$contractsByEmployeeId[$employeeId][] = [
-				'id' => (string)($contract['id'] ?? $contract['@self']['id'] ?? ''),
-				'type' => (string)($contract['type'] ?? ''),
-				'startDate' => (string)($contract['startDate'] ?? ''),
-				'endDate' => (string)($contract['endDate'] ?? ''),
-			];
 		}
 
 		return ['contractsByEmployeeId' => $contractsByEmployeeId];
 	}//end buildSignalsContext()
+
+	/**
+	 * The fields of a contract the signal predicates read, as strings.
+	 *
+	 * @param array<string, mixed> $contract The EmploymentContract.
+	 *
+	 * @return array{id: string, type: string, startDate: string, endDate: string}
+	 */
+	private static function contractSignal(array $contract): array {
+		return [
+			'id' => self::objectId($contract),
+			'type' => (string)($contract['type'] ?? ''),
+			'startDate' => (string)($contract['startDate'] ?? ''),
+			'endDate' => (string)($contract['endDate'] ?? ''),
+		];
+	}//end contractSignal()
 
 	/**
 	 * Load all objects of a schema (capped), as plain arrays.
@@ -1411,14 +1446,7 @@ class RuleAuditService implements RuleAuditServiceInterface {
 		// is not a schema this instance happens to lack; it is the whole audit
 		// being unreadable, and an empty list here would be summed into a
 		// report saying every rule passes.
-		$register = $this->registerSlug();
-		if ($register === null) {
-			$message = 'Het humaniq-register is niet gevonden op deze instance, dus er kan niets worden '
-				. 'geauditeerd. Voer de humaniq-reparatiestap uit of stel het register in bij de '
-				. 'humaniq-instellingen.';
-			$this->logger->error('RuleAuditService: ' . $message);
-			throw new RuntimeException($message);
-		}
+		$register = $this->configuration()->requiredRegister();
 
 		try {
 			// Read past the per-field strip (compliance-roles-and-field-access
@@ -1439,28 +1467,11 @@ class RuleAuditService implements RuleAuditServiceInterface {
 	}//end loadAll()
 
 	/**
-	 * The slug this instance's humaniq register answers to, or null when absent.
+	 * The configuration the audit reads: its register and the premium settings.
 	 *
-	 * This used to end `return $register === '' ? 'hrmq' : $register;` under a
-	 * note saying the `hrmq` fallback was frozen across the rename — while the
-	 * `getValueString()` default beside it already said `humaniq`. So the frozen
-	 * branch was reachable only for a config value stored as the empty string,
-	 * and every ordinary instance took the canonical default instead. On an
-	 * instance that has not yet run `MigrateRegisterSlug` the register is still
-	 * `hrmq`, and OpenRegister does not raise for a register that is not there:
-	 * the read matches nothing and returns zero rows. See
-	 * ConductionNL/openregister#3579.
-	 *
-	 * The caller here is `loadAll()`, which feeds an audit REPORT. Zeros in a
-	 * compliance report are the worst possible way to say "the register was not
-	 * reachable", so `loadAll()` raises instead of degrading: an audit that
-	 * could not read anything must not be published as an audit that found
-	 * nothing.
-	 *
-	 * @return string|null The slug, or null when this instance carries no
-	 *                     humaniq register under any of its known slugs.
+	 * @return RuleAuditConfiguration
 	 */
-	private function registerSlug(): ?string {
-		return (new RegisterSlugLookup($this->container, $this->appConfig))->slugOrNull();
-	}//end registerSlug()
+	private function configuration(): RuleAuditConfiguration {
+		return new RuleAuditConfiguration($this->container, $this->appConfig, $this->logger);
+	}//end configuration()
 }//end class

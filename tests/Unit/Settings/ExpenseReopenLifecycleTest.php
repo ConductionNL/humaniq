@@ -19,13 +19,13 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Settings;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The Expense lifecycle declares the HR reopen.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class ExpenseReopenLifecycleTest extends TestCase {
 
 	/**

@@ -33,19 +33,20 @@ use OCA\Humaniq\Payroll\Dsl\Ops\BracketOp;
 use OCA\Humaniq\Payroll\Dsl\RefResolver;
 use OCA\Humaniq\Payroll\Dsl\StepContext;
 use OCA\Humaniq\Payroll\TaxTables;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * `bracket(value, table, unit, mode: affine)`.
- *
- * @covers \OCA\Humaniq\Payroll\Dsl\Ops\BracketOp
- * @uses   \OCA\Humaniq\Payroll\Dsl\Ops\AbstractOp
- * @uses   \OCA\Humaniq\Payroll\Dsl\RefResolver
- * @uses   \OCA\Humaniq\Payroll\Dsl\ParsedRef
- * @uses   \OCA\Humaniq\Payroll\Dsl\StepContext
- * @uses   \OCA\Humaniq\Payroll\Dsl\DslException
- * @uses   \OCA\Humaniq\Payroll\TaxTables
  */
+#[CoversClass(\OCA\Humaniq\Payroll\Dsl\Ops\BracketOp::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\Ops\AbstractOp::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\RefResolver::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\ParsedRef::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\StepContext::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\DslException::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\TaxTables::class)]
 class BracketOpTest extends TestCase {
 
 	/**

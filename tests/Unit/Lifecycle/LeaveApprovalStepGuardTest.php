@@ -25,15 +25,15 @@ namespace OCA\Humaniq\Tests\Unit\Lifecycle;
 use OCA\Humaniq\Lifecycle\LeaveApprovalStepGuard;
 use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCP\IGroupManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-/**
- * @covers \OCA\Humaniq\Lifecycle\LeaveApprovalStepGuard
- * @uses   \OCA\Humaniq\Lifecycle\NoSelfApprovalGuard
- * @uses   \OCA\Humaniq\Service\LeaveTypeResolver
- * @uses \OCA\Humaniq\Service\HumaniqRoles
- */
+#[CoversClass(\OCA\Humaniq\Lifecycle\LeaveApprovalStepGuard::class)]
+#[UsesClass(\OCA\Humaniq\Lifecycle\NoSelfApprovalGuard::class)]
+#[UsesClass(\OCA\Humaniq\Service\LeaveTypeResolver::class)]
+#[UsesClass(\OCA\Humaniq\Service\HumaniqRoles::class)]
 class LeaveApprovalStepGuardTest extends TestCase {
 
 	private const TYPES = [
@@ -61,6 +61,13 @@ class LeaveApprovalStepGuardTest extends TestCase {
 		return ['employeeId' => 'emp-1', 'userId' => 'anna', 'leaveType' => $type, 'status' => $status, 'hours' => $hours, 'decisions' => $decisions];
 	}
 
+	/**
+	 * A type that needs HR goes through the manager step; a short holiday skips it (scenarios: Unpaid leave waits for HR, A short holiday skips the HR step).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/leave-approval-steps/spec.md#REQ-LAS-002
+	 */
 	public function testATypeNeedingHrGoesThroughTheManagerStep(): void {
 		$guard = $this->guard();
 
@@ -78,6 +85,13 @@ class LeaveApprovalStepGuardTest extends TestCase {
 		$this->assertTrue($guard->check(self::request('special'), 'reject', 'manager1')->isAllowed());
 	}
 
+	/**
+	 * Only HR, and not the approving manager, takes the HR step (scenario: HR completes the approval).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/leave-approval-steps/spec.md#REQ-LAS-002
+	 */
 	public function testOnlyHrAndNotTheApprovingManagerTakesTheHrStep(): void {
 		$guard = $this->guard();
 		$waiting = self::request('unpaid', 'manager-approved', decisions: [['step' => 'manager', 'decision' => 'approved', 'by' => 'manager-hr']]);

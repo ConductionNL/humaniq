@@ -27,7 +27,10 @@ use OCA\Humaniq\Tests\Unit\Service\Support\InMemoryLocks;
 use OCP\AppFramework\Services\IAppConfig;
 use OCP\Lock\ILockingProvider;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -35,21 +38,21 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Concurrency of the net pay and GL post hand-offs.
- *
- * @covers \OCA\Humaniq\Service\PayrollNetPayService
- * @covers \OCA\Humaniq\Service\PayrollGLPostService
- * @uses   \OCA\Humaniq\Service\PayrollJournalTotals
- * @uses   \OCA\Humaniq\Service\PendingClaims
- * @uses   \OCA\Humaniq\Service\WagePeriod
- * @uses   \OCA\Humaniq\Service\HandoffLock
- * @uses   \OCA\Humaniq\Support\ResolvesObjectService
- * @uses   \OCA\Humaniq\Support\NormalisesRows
- * @uses   \OCA\Humaniq\Support\ChecksShillinqAvailability
- * @uses \OCA\Humaniq\Service\PayrollBookkeepingSettings
- * @uses   \OCA\Humaniq\Service\JournalAdoption
- * @uses   \OCA\Humaniq\Service\PayeeNames
- * @uses   \OCA\Humaniq\Service\PayrollGLPostRecords
  */
+#[CoversClass(\OCA\Humaniq\Service\PayrollNetPayService::class)]
+#[CoversClass(\OCA\Humaniq\Service\PayrollGLPostService::class)]
+#[UsesClass(\OCA\Humaniq\Service\PayrollJournalTotals::class)]
+#[UsesClass(\OCA\Humaniq\Service\PendingClaims::class)]
+#[UsesClass(\OCA\Humaniq\Service\WagePeriod::class)]
+#[UsesClass(\OCA\Humaniq\Service\HandoffLock::class)]
+#[UsesTrait(\OCA\Humaniq\Support\ResolvesObjectService::class)]
+#[UsesTrait(\OCA\Humaniq\Support\NormalisesRows::class)]
+#[UsesTrait(\OCA\Humaniq\Support\ChecksShillinqAvailability::class)]
+#[UsesClass(\OCA\Humaniq\Service\PayrollBookkeepingSettings::class)]
+#[UsesClass(\OCA\Humaniq\Service\JournalAdoption::class)]
+#[UsesClass(\OCA\Humaniq\Service\PayeeNames::class)]
+#[UsesClass(\OCA\Humaniq\Service\PayrollGLPostRecords::class)]
+#[UsesClass(\OCA\Humaniq\Service\NetPayLines::class)]
 class ShillinqHandoffConcurrencyTest extends TestCase {
 
 	/**

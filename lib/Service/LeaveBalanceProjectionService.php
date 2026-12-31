@@ -44,13 +44,9 @@ namespace OCA\Humaniq\Service;
 
 use DateTimeImmutable;
 use OCA\Humaniq\Kernel\Contracts\LeaveBalanceProjectionServiceInterface;
-use OCA\Humaniq\Support\ConvertsRowsToArrays;
-use OCA\Humaniq\Support\NormalisesRows;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
 
 /**
  * Recomputes `LeaveBalance.usedHours` from the approved LeaveRequests behind it.
@@ -59,18 +55,10 @@ use RuntimeException;
  */
 class LeaveBalanceProjectionService implements LeaveBalanceProjectionServiceInterface {
 
-	use ConvertsRowsToArrays;
-	use NormalisesRows;
-
 	/**
-	 * Max objects loaded per type when scanning for the requests behind a balance.
-	 *
-	 * Mirrors LeaveBuySellSettlementService::LIMIT: the manifest filter grammar
-	 * cannot express the employee/year/leaveType triple, so the match happens here.
-	 *
-	 * @var int
+	 * @var LeaveBalanceStore
 	 */
-	private const LIMIT = 10000;
+	private readonly LeaveBalanceStore $store;
 
 	/**
 	 * Constructor.
@@ -82,12 +70,13 @@ class LeaveBalanceProjectionService implements LeaveBalanceProjectionServiceInte
 	 * @param WorkingCalendarReader|null $calendar openregister's working calendar, for the feestdagen a leave day does not cost.
 	 */
 	public function __construct(
-		private readonly ContainerInterface $container,
-		private readonly SettingsService $settingsService,
+		ContainerInterface $container,
+		SettingsService $settingsService,
 		private readonly LoggerInterface $logger,
 		private readonly LeaveTypeResolver $leaveTypes = new LeaveTypeResolver(),
 		private readonly ?WorkingCalendarReader $calendar = null,
 	) {
+		$this->store = new LeaveBalanceStore($container, $settingsService, $logger);
 
 	}//end __construct()
 
@@ -108,6 +97,7 @@ class LeaveBalanceProjectionService implements LeaveBalanceProjectionServiceInte
 	 * @spec openspec/specs/leave-management/spec.md#REQ-LEAVE-POST-001
 	 * @spec openspec/specs/leave-expiry-and-carry-over/spec.md#Requirement:-Leave-taken-SHALL-draw-from-the-hours-that-lapse-first-(REQ-LEX-001)
 	 */
+	#[Override]
 	public function projectForRequest(array $request, ?string $today = null): void {
 		$employeeId = trim((string)($request['employeeId'] ?? ''));
 		$leaveType = trim((string)($request['leaveType'] ?? ''));
@@ -127,8 +117,8 @@ class LeaveBalanceProjectionService implements LeaveBalanceProjectionServiceInte
 			return;
 		}
 
-		$allRequests = $this->loadAll('LeaveRequest');
-		$allBalances = $this->loadAll('LeaveBalance');
+		$allRequests = $this->store->loadAll('LeaveRequest');
+		$allBalances = $this->store->loadAll('LeaveBalance');
 		$this->recompute(
 			scope: new LeaveBalanceScope(employeeId: $employeeId, leaveType: $leaveType, type: $this->resolveLeaveType($request)),
 			inputs: new LeaveProjectionInputs(
@@ -151,12 +141,13 @@ class LeaveBalanceProjectionService implements LeaveBalanceProjectionServiceInte
 	 *
 	 * @spec openspec/specs/leave-expiry-and-carry-over/spec.md#Requirement:-Statutory-hours-SHALL-lapse-on-their-expiry-date-unless-HR-waives-it-(REQ-LEX-003)
 	 */
+	#[Override]
 	public function recomputeAll(string $today): int {
-		$allBalances = $this->loadAll('LeaveBalance');
-		$allRequests = $this->loadAll('LeaveRequest');
+		$allBalances = $this->store->loadAll('LeaveBalance');
+		$allRequests = $this->store->loadAll('LeaveRequest');
 		// loadAll answers an empty list on a read failure, and no type means
 		// "draws from the balance", as before types existed.
-		$types = $this->loadAll('LeaveType');
+		$types = $this->store->loadAll('LeaveType');
 		$inputs = new LeaveProjectionInputs(
 			requests: $allRequests,
 			balances: $allBalances,
@@ -229,7 +220,7 @@ class LeaveBalanceProjectionService implements LeaveBalanceProjectionServiceInte
 			today: $own->today
 		);
 
-		return $this->writeAllocations(balances: $own->balances, allocation: $allocation);
+		return $this->store->writeAllocations(balances: $own->balances, allocation: $allocation);
 	}//end recompute()
 
 	/**
@@ -250,26 +241,6 @@ class LeaveBalanceProjectionService implements LeaveBalanceProjectionServiceInte
 
 		return $own;
 	}//end balancesOf()
-
-	/**
-	 * Write each balance's recomputed figures, and count the writes.
-	 *
-	 * @param array<int, array<string, mixed>> $balances The employee's balances of this type.
-	 * @param array<string, array<string, mixed>> $allocation The figures per balance id.
-	 *
-	 * @return int The number of balances written.
-	 */
-	private function writeAllocations(array $balances, array $allocation): int {
-		$written = 0;
-		foreach ($balances as $balance) {
-			$id = trim((string)($balance['id'] ?? ($balance['@self']['id'] ?? '')));
-			if (isset($allocation[$id]) === true && $this->writeAllocation(balance: $balance, figures: $allocation[$id]) === true) {
-				$written++;
-			}
-		}
-
-		return $written;
-	}//end writeAllocations()
 
 	/**
 	 * The hours taken per request per year, naming the requests whose hours
@@ -329,8 +300,8 @@ class LeaveBalanceProjectionService implements LeaveBalanceProjectionServiceInte
 		}
 
 		return [
-			'patterns' => $this->loadAll('WorkingPattern'),
-			'nonWorkingTimes' => $this->loadAll('NonWorkingTime'),
+			'patterns' => $this->store->loadAll('WorkingPattern'),
+			'nonWorkingTimes' => $this->store->loadAll('NonWorkingTime'),
 			'nonWorkingDates' => $dates,
 		];
 	}//end workingTime()
@@ -375,7 +346,7 @@ class LeaveBalanceProjectionService implements LeaveBalanceProjectionServiceInte
 	 */
 	private function resolveLeaveType(array $request): ?array {
 		try {
-			$types = $this->loadAll('LeaveType');
+			$types = $this->store->loadAll('LeaveType');
 		} catch (\Throwable $e) {
 			$this->logger->info(
 				'humaniq: the leave types could not be read, so the balance projection ran as before: ' . $e->getMessage()
@@ -385,132 +356,5 @@ class LeaveBalanceProjectionService implements LeaveBalanceProjectionServiceInte
 
 		return $this->leaveTypes->resolve(request: $request, types: $types);
 	}//end resolveLeaveType()
-
-	/**
-	 * Write the recomputed allocation and lapse onto a balance, skipping an unchanged one.
-	 *
-	 * @param array<string, mixed> $balance The resolved LeaveBalance row.
-	 * @param array<string, mixed> $figures usedStatutoryHours, usedBovenwettelijkHours, usedHours, expiredHours, bovenwettelijkExpiryDate.
-	 *
-	 * @return bool Whether a write was issued.
-	 */
-	private function writeAllocation(array $balance, array $figures): bool {
-		if ($this->figuresChanged(balance: $balance, figures: $figures) === false) {
-			// Idempotent: an unchanged projection issues no write, so a replayed
-			// event cannot churn the object store or its audit trail.
-			return false;
-		}
-
-		$payload = array_merge($balance, $figures);
-		unset($payload['@self']);
-
-		return $this->saveBalance(payload: $payload, uuid: trim((string)($balance['id'] ?? ($balance['@self']['id'] ?? ''))));
-	}//end writeAllocation()
-
-	/**
-	 * Whether any recomputed figure differs from the stored one.
-	 *
-	 * @param array<string, mixed> $balance The resolved LeaveBalance row.
-	 * @param array<string, mixed> $figures The recomputed figures.
-	 *
-	 * @return bool True when at least one figure changed.
-	 */
-	private function figuresChanged(array $balance, array $figures): bool {
-		$changed = false;
-		foreach ($figures as $field => $value) {
-			$current = $balance[$field] ?? null;
-			if (is_float($value) === true) {
-				$current = round((float)($current ?? 0), 2);
-			}
-
-			if ($current !== $value) {
-				$changed = true;
-			}
-		}
-
-		return $changed;
-	}//end figuresChanged()
-
-	/**
-	 * Save a LeaveBalance payload, logging and swallowing a failed write.
-	 *
-	 * @param array<string, mixed> $payload The balance with its new figures.
-	 * @param string $uuid The balance id, empty for none.
-	 *
-	 * @return bool Whether the write succeeded.
-	 */
-	private function saveBalance(array $payload, string $uuid): bool {
-		try {
-			$this->objectService()->saveObject(
-				object: $payload,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $this->register(), schema: 'LeaveBalance'),
-					uuid: $uuid === '' ? null : $uuid
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (\Throwable $e) {
-			$this->logger->warning(
-				'humaniq: could not write the allocation onto LeaveBalance ' . $uuid . ': ' . $e->getMessage()
-			);
-			return false;
-		}
-
-		return true;
-	}//end saveBalance()
-
-	/**
-	 * Load every row of one schema.
-	 *
-	 * @param string $schema The schema slug.
-	 *
-	 * @return array<int, array<string, mixed>> The rows, empty when unreadable.
-	 */
-	private function loadAll(string $schema): array {
-		try {
-			$rows = $this->objectService()
-				->setRegister($this->register())
-				->setSchema($schema)
-				->findAll(['limit' => self::LIMIT]);
-		} catch (\Throwable $e) {
-			$this->logger->warning('humaniq: could not load ' . $schema . ': ' . $e->getMessage());
-			return [];
-		}
-
-		return $this->normaliseRows($rows);
-
-	}//end loadAll()
-
-	/**
-	 * The configured register slug.
-	 *
-	 * @return string The register slug.
-	 */
-	private function register(): string {
-		return $this->settingsService->getRegisterSlug();
-
-	}//end register()
-
-	/**
-	 * Resolve OpenRegister's ObjectService, explaining itself when absent.
-	 *
-	 * @return mixed The ObjectService.
-	 *
-	 * @throws RuntimeException When OpenRegister is not installed.
-	 */
-	private function objectService(): mixed {
-		// ADR-083: establish availability before reaching, so an instance
-		// without OpenRegister is told which app to install rather than handed
-		// a container exception naming a class the admin has never heard of.
-		if ($this->settingsService->isOpenRegisterAvailable() === false) {
-			throw new RuntimeException(
-				'humaniq requires the OpenRegister app, which is not installed on this instance.'
-			);
-		}
-
-		return $this->container->get('OCA\OpenRegister\Service\ObjectService');
-
-	}//end objectService()
 
 }//end class

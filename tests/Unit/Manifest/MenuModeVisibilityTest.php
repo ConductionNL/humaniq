@@ -95,6 +95,8 @@ class MenuModeVisibilityTest extends TestCase {
 	/**
 	 * A dga_single_person caller loses the multi-person entries but keeps Employees and contracts.
 	 *
+	 * @spec openspec/specs/single-person-modes/spec.md#scenario-a-dga_single_person-caller-does-not-see-org-chart-or-team-approval-menus
+	 *
 	 * @return void
 	 */
 	public function testSinglePersonModeHidesOrgChartAndTeamApprovalMenus(): void {
@@ -110,6 +112,8 @@ class MenuModeVisibilityTest extends TestCase {
 	/**
 	 * A standard caller sees every entry; the mode-only entry stays hidden.
 	 *
+	 * @spec openspec/specs/single-person-modes/spec.md#scenario-a-standard-caller-sees-every-existing-menu-entry-unchanged
+	 *
 	 * @return void
 	 */
 	public function testStandardModeSeesEveryMultiPersonEntry(): void {
@@ -123,6 +127,8 @@ class MenuModeVisibilityTest extends TestCase {
 	/**
 	 * An eenmanszaak_no_payroll caller sees no payroll group entries and no pro-forma payslip.
 	 *
+	 * @spec openspec/specs/single-person-modes/spec.md#scenario-an-eenmanszaak_no_payroll-caller-sees-no-payroll-menus
+	 *
 	 * @return void
 	 */
 	public function testNoPayrollModeHidesPayrollMenus(): void {
@@ -135,6 +141,8 @@ class MenuModeVisibilityTest extends TestCase {
 
 	/**
 	 * A dga_single_person caller still sees the payroll entries.
+	 *
+	 * @spec openspec/specs/single-person-modes/spec.md#scenario-a-dga_single_person-caller-still-sees-salarissen
 	 *
 	 * @return void
 	 */

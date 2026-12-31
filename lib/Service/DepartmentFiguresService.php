@@ -42,6 +42,7 @@ namespace OCA\Humaniq\Service;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use OCA\Humaniq\Kernel\Contracts\DepartmentFiguresServiceInterface;
+use Override;
 
 /**
  * Unit figures for the comparison, the manager's units and one unit.
@@ -128,6 +129,7 @@ class DepartmentFiguresService implements DepartmentFiguresServiceInterface {
 	 *
 	 * @spec openspec/specs/department-figures/spec.md#REQ-DPF-001
 	 */
+	#[Override]
 	public function compare(string $administrationId, string $period, ?string $parentUnitId): array {
 		$run = new DepartmentComparison();
 		$run->period = $period;
@@ -224,6 +226,7 @@ class DepartmentFiguresService implements DepartmentFiguresServiceInterface {
 	 *
 	 * @spec openspec/specs/department-figures/spec.md#REQ-DPF-002
 	 */
+	#[Override]
 	public function managedUnits(string $userId, string $administrationId, string $period): array {
 		$window = $this->window($period);
 		$data = $this->load($administrationId);
@@ -251,6 +254,7 @@ class DepartmentFiguresService implements DepartmentFiguresServiceInterface {
 	 *
 	 * @spec openspec/specs/department-figures/spec.md#REQ-DPF-002
 	 */
+	#[Override]
 	public function unitFigures(string $administrationId, string $unitId, string $period, int $minimumMembers): ?array {
 		$data = $this->load($administrationId);
 		foreach ($data['OrgUnit'] as $unit) {

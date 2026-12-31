@@ -16,6 +16,7 @@ use OCP\AppFramework\Services\IInitialState;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -23,9 +24,8 @@ use Psr\Log\LoggerInterface;
 /**
  * The manifest endpoint answers 500 with a reason when the shipped effective
  * manifest is missing, unreadable or not JSON.
- *
- * @covers \OCA\Humaniq\Controller\PageController
  */
+#[CoversClass(\OCA\Humaniq\Controller\PageController::class)]
 class PageControllerManifestFailureTest extends TestCase {
 
 	protected function tearDown(): void {

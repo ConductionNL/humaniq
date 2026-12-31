@@ -24,15 +24,16 @@ namespace OCA\Humaniq\Tests\Unit\Support;
 
 use OCA\Humaniq\Support\ReadsTypedRequestParameters;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for ReadsTypedRequestParameters.
  *
- * @covers \OCA\Humaniq\Support\ReadsTypedRequestParameters
  *
  * @spec exclude request-parameter plumbing shared by controller actions, no behavioural spec surface.
  */
+#[CoversTrait(\OCA\Humaniq\Support\ReadsTypedRequestParameters::class)]
 class ReadsTypedRequestParametersTest extends TestCase {
 
 	private const SPEC = [

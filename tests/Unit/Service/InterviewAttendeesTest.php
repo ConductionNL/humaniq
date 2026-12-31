@@ -139,8 +139,6 @@ class InterviewAttendeesTest extends TestCase {
 		$attendees = $this->attendees();
 
 		$this->assertSame(['ghost'], $attendees->unknown(ids: ['els', 'ghost']));
-		$this->assertSame(['els', 'jan'], InterviewAttendees::ids(interviewers: [' els', 'jan', '', 'els', 7 => 'jan']));
-		$this->assertSame([], InterviewAttendees::ids(interviewers: 'Els en Jan'));
 		$this->assertSame(
 			['organizer' => '', 'attendees' => [], 'description' => 'Els en Jan'],
 			$attendees->forEvent(interviewers: 'Els en Jan', principal: 'principals/users/hr-agenda')

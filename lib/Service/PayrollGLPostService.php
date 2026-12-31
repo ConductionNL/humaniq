@@ -48,12 +48,14 @@ use OCA\Humaniq\Support\ConvertsRowsToArrays;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\App\IAppManager;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use OCA\Humaniq\Support\ResolvesObjectService;
 use OCA\Humaniq\Support\NormalisesRows;
 use OCA\Humaniq\Service\Connection\ConnectionReporter;
 use OCA\Humaniq\Support\ChecksShillinqAvailability;
+use RuntimeException;
 
 /**
  * Builds and posts the balanced payroll-to-GL journal for approved runs.
@@ -132,6 +134,7 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 	 *
 	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-006
 	 */
+	#[Override]
 	public function postApprovedRuns(?string $period = null): array {
 		$results = [];
 		foreach ($this->records()->approvedRuns((string)$period) as $run) {
@@ -157,6 +160,7 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-005
 	 * @spec openspec/changes/payroll-glpost-shillinq/specs/payroll-glpost-shillinq/spec.md#REQ-PGP-007
 	 */
+	#[Override]
 	public function postRun(array $run): array {
 		$runId = (string)($run['id'] ?? $run['@self']['id'] ?? '');
 		if ($this->isPostable($run) === false) {
@@ -464,32 +468,14 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 			return $this->buildFailure($refusal);
 		}
 
-		[$grossCents, $chargesCents, $loonheffingCents, $netCents, $reimbursementCents] = $totals->centsInOrder();
-
-		// payroll-expenses-and-allowances D6: reimbursements raise net with no
-		// wage cost behind them, so they carry their own debit line.
-		$debitTotalCents = ($grossCents + $chargesCents + $reimbursementCents);
-		$creditKnownCents = ($loonheffingCents + $netCents);
-		$remainderCents = ($debitTotalCents - $creditKnownCents);
-
-		if ($remainderCents < 0) {
-			return $this->buildFailure($this->inconsistentTotals(creditKnownCents: $creditKnownCents, debitTotalCents: $debitTotalCents));
+		$balance = $this->ledgerBalance(totals: $totals);
+		if ($balance['error'] !== null) {
+			return $this->buildFailure($balance['error']);
 		}
 
-		$pension = $this->pensionLiability(totals: $totals, remainderCents: $remainderCents);
-		if ($pension['error'] !== null) {
-			return $this->buildFailure($pension['error']);
-		}
+		$candidates = $this->lineCandidates(input: ['run' => $run, 'allocations' => $allocations, 'vatCents' => $vatCents], balance: $balance);
 
-		$netLiabilityCents = ($netCents + $remainderCents - $pension['cents']);
-
-		$candidates = array_merge(
-			$this->costCandidates(allocations: $allocations, run: $run, totals: ['gross' => $grossCents, 'charges' => $chargesCents]),
-			$this->reimbursementCandidates(reimbursementCents: $reimbursementCents, vatCents: $vatCents),
-			$this->liabilityCandidates(loonheffingCents: $loonheffingCents, netLiabilityCents: $netLiabilityCents, pension: $pension)
-		);
-
-		return $this->builtLines(lines: $this->positiveLines(candidates: $candidates), debitTotalCents: $debitTotalCents, netCents: $netCents);
+		return $this->builtLines(lines: $this->positiveLines(candidates: $candidates), debitTotalCents: $balance['debitTotalCents'], netCents: $balance['cents'][3]);
 	}//end buildLines()
 
 	/**
@@ -546,7 +532,7 @@ class PayrollGLPostService implements PayrollGLPostServiceInterface {
 		if ($adopted !== null) {
 			$mismatch = (new JournalAdoption())->adoptionMismatch(adopted: $adopted, lines: $lines, journalNumber: $journalNumber);
 			if ($mismatch !== null) {
-				throw new \RuntimeException($mismatch);
+				throw new RuntimeException($mismatch);
 			}
 
 			return (string)($adopted['id'] ?? $adopted['@self']['id'] ?? '');

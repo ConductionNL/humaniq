@@ -54,6 +54,7 @@ use OCA\Humaniq\Payroll\PackSourceInterface;
 use OCA\Humaniq\Payroll\PackValidator;
 use OCA\Humaniq\Payroll\TaxTables;
 use OutOfBoundsException;
+use Override;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -131,7 +132,7 @@ class JurisdictionPackService implements PackSourceInterface {
 		}
 
 		$object = [
-			'packId' => $pack->id(),
+			'packId' => $pack->packId(),
 			'jurisdiction' => $pack->jurisdiction(),
 			'taxYear' => $pack->taxYear(),
 			'packVersion' => $pack->packVersion(),
@@ -163,6 +164,7 @@ class JurisdictionPackService implements PackSourceInterface {
 	 *
 	 * @spec openspec/specs/jurisdiction-packs/spec.md#REQ-JP-006
 	 */
+	#[Override]
 	public function activePack(string $jurisdiction, int $taxYear): ?JurisdictionPack {
 		foreach ($this->activeRows($jurisdiction, $taxYear) as $row) {
 			$document = json_decode((string)($row['document'] ?? ''), true);
@@ -272,12 +274,14 @@ class JurisdictionPackService implements PackSourceInterface {
 	 * @return TaxTables
 	 *
 	 * @throws DslException When the uploaded tables fail or are not the pack's, or the declared corpus does not exist.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) TaxTables is a pure value-object factory with static load/fromDocument/isBundled, the precedent PayrollRunService and NlPayrollChecks already use.
 	 */
 	private function tablesFor(JurisdictionPack $pack, ?array $tablesDocument): TaxTables {
 		if ($tablesDocument !== null) {
 			$tables = $this->tableSets->validate($tablesDocument);
-			if ($tables->id() !== $pack->tablesId()) {
-				throw new DslException('Pack: de geüploade tabellen ' . $tables->id() . ' zijn niet de tabellen die het pack gebruikt (' . $pack->tablesId() . ').');
+			if ($tables->documentId() !== $pack->tablesId()) {
+				throw new DslException('Pack: de geüploade tabellen ' . $tables->documentId() . ' zijn niet de tabellen die het pack gebruikt (' . $pack->tablesId() . ').');
 			}
 
 			return $tables;

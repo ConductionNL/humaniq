@@ -29,16 +29,18 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\PensionMessageService;
 use OCA\Humaniq\Service\RecordStoreInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * PensionMessageService over a register held in memory.
  *
- * @covers \OCA\Humaniq\Service\PensionMessageService
- * @uses   \OCA\Humaniq\Payroll\Pension\PensionBase
  *
  * @spec openspec/changes/filings-pension-upa-message/specs/pension-upa-message/spec.md#REQ-PUM-001
  */
+#[CoversClass(\OCA\Humaniq\Service\PensionMessageService::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Pension\PensionBase::class)]
 class PensionMessageServiceTest extends TestCase {
 
 	/**

@@ -29,11 +29,13 @@ source templates. Without integriq the page SHALL NOT be shown.
 Rows: `plt-marketplace` (humaniq matrix).
 
 #### Scenario: Linking a source from humaniq
+
 - **GIVEN** a declared connection with no source
 - **WHEN** the administrator chooses "Add integration" and picks a source template
 - **THEN** integriq links the source, probes it, and humaniq's page shows the new status
 
 #### Scenario: No integriq, no page
+
 - **GIVEN** an instance without integriq
 - **WHEN** a user opens the Configuratie menu
 - **THEN** there is no Integrations entry, and "Access grants" is still there

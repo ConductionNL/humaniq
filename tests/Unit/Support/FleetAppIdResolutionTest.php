@@ -30,6 +30,8 @@ namespace OCA\Humaniq\Tests\Unit\Support;
 
 use OCA\Humaniq\Support\FleetAppId;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
@@ -39,10 +41,9 @@ use RuntimeException;
  *
  * ShellRegistrations is listed as used: its OpenRegister class loader, registered by an
  * earlier test in the same process, answers this test's class_exists() probes.
- *
- * @covers \OCA\Humaniq\Support\FleetAppId
- * @uses   \OCA\Humaniq\AppInfo\ShellRegistrations
  */
+#[CoversClass(\OCA\Humaniq\Support\FleetAppId::class)]
+#[UsesClass(\OCA\Humaniq\AppInfo\ShellRegistrations::class)]
 class FleetAppIdResolutionTest extends TestCase {
 
 	/**

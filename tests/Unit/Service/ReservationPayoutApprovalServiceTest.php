@@ -36,17 +36,18 @@ use OCA\Humaniq\Service\OvertimeCreditService;
 use OCA\Humaniq\Service\ReservationPayoutApprovalService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * Paid, ticked, accrued and settled once.
- *
- * @covers \OCA\Humaniq\Service\ReservationPayoutApprovalService
- * @covers \OCA\Humaniq\Service\IkbBudgets
- * @covers \OCA\Humaniq\Listener\PayrollRunApprovedListener
- * @uses \OCA\Humaniq\Service\InternalWriteMarker
  */
+#[CoversClass(\OCA\Humaniq\Service\ReservationPayoutApprovalService::class)]
+#[CoversClass(\OCA\Humaniq\Service\IkbBudgets::class)]
+#[CoversClass(\OCA\Humaniq\Listener\PayrollRunApprovedListener::class)]
+#[UsesClass(\OCA\Humaniq\Service\InternalWriteMarker::class)]
 class ReservationPayoutApprovalServiceTest extends TestCase {
 
 	/**

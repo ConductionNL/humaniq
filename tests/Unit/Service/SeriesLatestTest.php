@@ -25,11 +25,10 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\SeriesLatest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Humaniq\Service\SeriesLatest
- */
+#[CoversClass(\OCA\Humaniq\Service\SeriesLatest::class)]
 class SeriesLatestTest extends TestCase {
 
 	/**

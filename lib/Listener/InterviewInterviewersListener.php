@@ -23,10 +23,12 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Listener;
 
 use OCA\Humaniq\Service\InterviewAttendees;
+use OCA\Humaniq\Service\InterviewerList;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 
 /**
  * Refuses a save whose interviewers name a user id that is not a Nextcloud user, naming it.
@@ -50,10 +52,12 @@ class InterviewInterviewersListener implements IEventListener {
 	/**
 	 * Constructor.
 	 *
-	 * @param InterviewAttendees $attendees Tells which ids are Nextcloud users.
+	 * @param InterviewAttendees $attendees       Tells which ids are Nextcloud users.
+	 * @param InterviewerList    $interviewerList Reads the stored interviewers as user ids.
 	 */
 	public function __construct(
 		private readonly InterviewAttendees $attendees,
+		private readonly InterviewerList $interviewerList = new InterviewerList(),
 	) {
 	}//end __construct()
 
@@ -66,6 +70,7 @@ class InterviewInterviewersListener implements IEventListener {
 	 *
 	 * @spec openspec/changes/interview-in-the-interviewers-calendars/specs/interview-scheduling/spec.md#requirement-an-interview-shall-be-a-calendar-event-with-the-interviewers-as-attendees-req-intv-010
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		if (($event instanceof ObjectCreatingEvent) === false && ($event instanceof ObjectUpdatingEvent) === false) {
 			return;
@@ -83,7 +88,7 @@ class InterviewInterviewersListener implements IEventListener {
 			return;
 		}
 
-		$ids = InterviewAttendees::ids(interviewers: $record['interviewers']);
+		$ids = $this->interviewerList->ids(interviewers: $record['interviewers']);
 		if ($ids !== $record['interviewers']) {
 			$event->setModifiedData(['interviewers' => $ids]);
 		}
@@ -117,7 +122,7 @@ class InterviewInterviewersListener implements IEventListener {
 			return 'Interviewers moeten Nextcloud-gebruikers zijn, geen vrije tekst.';
 		}
 
-		$unknown = $this->attendees->unknown(ids: InterviewAttendees::ids(interviewers: $interviewers));
+		$unknown = $this->attendees->unknown(ids: $this->interviewerList->ids(interviewers: $interviewers));
 		if ($unknown !== []) {
 			return 'Deze interviewers zijn geen Nextcloud-gebruikers: ' . implode(', ', $unknown) . '.';
 		}

@@ -45,6 +45,7 @@ use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IBootstrap;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\EventDispatcher\IEventDispatcher;
+use Override;
 use Psr\Container\ContainerInterface;
 
 /**
@@ -84,6 +85,7 @@ class Application extends App implements IBootstrap {
 	 *
 	 * @spec exclude composition root — registers services owned by many capabilities (rule engine, lifecycle guards, jurisdiction packs, hours process); each registration cites its own change in the adjacent comment
 	 */
+	#[Override]
 	public function register(IRegistrationContext $context): void {
 		// The API contract (version header, deprecation of unversioned paths,
 		// problem details). Registered first: Nextcloud runs afterController in
@@ -100,12 +102,7 @@ class Application extends App implements IBootstrap {
 		$context->registerService(RulesSeedTestDataCommand::class, static fn ($c): RulesSeedTestDataCommand => new RulesSeedTestDataCommand($c->get(\OCA\Humaniq\Service\RuleTestDataSeeder::class)));
 		(new ContractBindings())->register(context: $context);
 
-		// feature-toggle-surface: the settings API CnFeatureToggles reads and saves,
-		// served by OpenRegister's settings plane for this app.
-		$context->registerService(
-			'OCA\\Humaniq\\Controller\\SettingsController',
-			static fn (ContainerInterface $c): object => (new SettingsControllerFactory())->build(c: $c, appId: self::APP_ID)
-		);
+		$this->registerOpenRegisterControllers(context: $context);
 		$context->registerServiceAlias(\OCA\Humaniq\Service\RecordStoreInterface::class, \OCA\Humaniq\Service\HoursRegisterGateway::class);
 		$context->registerServiceAlias(\OCA\Humaniq\Service\OrgLookupInterface::class, \OCA\Humaniq\Service\HoursRegisterGateway::class);
 
@@ -117,6 +114,29 @@ class Application extends App implements IBootstrap {
 		// recurse). When OpenRegister is absent the lazy get() throws and fails soft.
 
 	}//end register()
+
+	/**
+	 * Registers the controllers OpenRegister serves under humaniq's app id.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md#REQ-FTS-013
+	 */
+	private function registerOpenRegisterControllers(IRegistrationContext $context): void {
+		// feature-toggle-surface: the settings API CnFeatureToggles reads and saves,
+		// served by OpenRegister's settings plane for this app.
+		$context->registerService(
+			'OCA\\Humaniq\\Controller\\SettingsController',
+			static fn (ContainerInterface $c): object => (new SettingsControllerFactory())->build(c: $c, appId: self::APP_ID)
+		);
+		// The preferences API nextcloud-vue reads and writes, served by OpenRegister for this app.
+		$context->registerService(
+			'OCA\\Humaniq\\Controller\\PreferencesController',
+			static fn (ContainerInterface $c): object => (new PreferencesControllerFactory())->build(c: $c, appId: self::APP_ID)
+		);
+	}//end registerOpenRegisterControllers()
 
 	/**
 	 * Registers the writer marker, the lifecycle guards and the payroll pack services.
@@ -187,6 +207,7 @@ class Application extends App implements IBootstrap {
 	 * @spec openspec/specs/humaniq-timesheet-approval/spec.md#Requirement:-Process-fields-are-server-stamped-and-inert-to-client-input
 	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/time-entry-capture/spec.md#Requirement:-A-time-entry's-parent-timesheet-aggregates-its-entries-(REQ-TEC-004)
 	 */
+	#[Override]
 	public function boot(IBootContext $context): void {
 		$dispatcher = $context->getServerContainer()->get(IEventDispatcher::class);
 

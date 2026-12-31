@@ -100,6 +100,7 @@ whenever `manifest.runtime.user.administrationMode` is not `standard`. `Medewerk
   appear, while `Employees` and `EmploymentContracts` do
 
 #### Scenario: A standard caller sees every existing menu entry unchanged
+
 - **GIVEN** a caller whose active administratie has `mode: standard` (or no `mode` set)
 - **WHEN** the app navigation renders
 - **THEN** every menu entry present before this change still renders — no regression for the existing

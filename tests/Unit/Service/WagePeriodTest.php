@@ -14,14 +14,14 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\WagePeriod;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * WagePeriod.
- *
- * @covers \OCA\Humaniq\Service\WagePeriod
  */
+#[CoversClass(\OCA\Humaniq\Service\WagePeriod::class)]
 class WagePeriodTest extends TestCase {
 
 	/**

@@ -85,6 +85,15 @@ class RenderLeafDescriptorTest extends TestCase {
 	}//end leaves()
 
 	/**
+	 * The listener classes alone, for the test that does not read the descriptor.
+	 *
+	 * @return array<string, array<int, string>>
+	 */
+	public static function leafClasses(): array {
+		return array_map(static fn (array $leaf): array => array_slice($leaf, 0, 1), self::leaves());
+	}//end leafClasses()
+
+	/**
 	 * The contributed descriptor carries every expected field and no provider.
 	 *
 	 * @param class-string         $listenerClass The listener.
@@ -116,7 +125,7 @@ class RenderLeafDescriptorTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	#[DataProvider('leaves')]
+	#[DataProvider('leafClasses')]
 	public function testIgnoresOtherEvents(string $listenerClass): void {
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->expects($this->never())->method('t');

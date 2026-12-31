@@ -29,14 +29,15 @@ use OCA\Humaniq\Service\SignInSettingsService;
 use OCP\App\IAppManager;
 use OCP\Exceptions\AppConfigUnknownKeyException;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Reading and saving Nextcloud's own sign-in settings.
- *
- * @covers \OCA\Humaniq\Service\SignInSettingsService
- * @uses   \OCA\Humaniq\Service\PolicyAppMissingException
  */
+#[CoversClass(\OCA\Humaniq\Service\SignInSettingsService::class)]
+#[UsesClass(\OCA\Humaniq\Service\PolicyAppMissingException::class)]
 class SignInSettingsServiceTest extends TestCase {
 
 	/**

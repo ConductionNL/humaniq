@@ -70,7 +70,7 @@ class SetupTemplates {
 	 *
 	 * @var string
 	 */
-	private const SLUG_PATTERN = '/^[a-z0-9][a-z0-9-]*[a-z0-9]$/';
+	public const SLUG_PATTERN = '/^[a-z0-9][a-z0-9-]*[a-z0-9]$/';
 
 	/**
 	 * Cache key of the step's cards.
@@ -157,30 +157,9 @@ class SetupTemplates {
 	 * @spec openspec/specs/first-time-setup/spec.md#requirement-the-setup-wizard-shall-offer-a-sjablonen-step-that-installs-chosen-sets-req-fts-007
 	 */
 	private function fetchChoices(): array {
-		$choices = [[
-			'id'          => self::NONE,
-			'name'        => 'No templates',
-			'description' => 'Start without a published set. You can install one later from the Marketplace.',
-		],
-		];
-
 		$data = $this->ask(call: static fn (object $store): mixed => $store->search());
-		if ($data === null) {
-			return $choices;
-		}
 
-		$seen = [self::NONE => true];
-		foreach ([...self::listOf(value: ($data['builtIn'] ?? [])), ...self::listOf(value: ($data['cards'] ?? []))] as $item) {
-			$choice = self::choiceOf(item: $item);
-			if ($choice === null || isset($seen[$choice['id']]) === true) {
-				continue;
-			}
-
-			$seen[$choice['id']] = true;
-			$choices[] = $choice;
-		}
-
-		return $choices;
+		return (new SetupTemplateChoices())->fromListing(data: $data);
 	}//end fetchChoices()
 
 	/**
@@ -223,24 +202,31 @@ class SetupTemplates {
 			return ['success' => true, 'message' => 'No template installed, as chosen.', 'status' => 200];
 		}
 
-		if (is_string($slug) === false || preg_match(self::SLUG_PATTERN, $slug) !== 1) {
-			return ['success' => false, 'message' => 'Pick a template first.', 'status' => 400];
+		$failure = (is_string($slug) === false || preg_match(self::SLUG_PATTERN, $slug) !== 1)
+			? ['success' => false, 'message' => 'Pick a template first.', 'status' => 400]
+			: $this->installFailure(slug: $slug);
+		if ($failure === null) {
+			$this->record(slug: (string)$slug);
 		}
 
+		return ($failure ?? ['success' => true, 'message' => 'Template installed.', 'status' => 200]);
+	}//end install()
+
+	/**
+	 * Install a valid slug through the store; the failed outcome, or null when it installed.
+	 *
+	 * @param string $slug The slug.
+	 *
+	 * @return array{success: bool, message: string, status: int}|null
+	 */
+	private function installFailure(string $slug): ?array {
 		$response = $this->respond(call: static fn (object $store): mixed => $store->install($slug));
 		if ($response === null) {
 			return ['success' => false, 'message' => 'The store is not available on this server.', 'status' => 503];
 		}
 
-		$failure = self::storeFailure($response);
-		if ($failure !== null) {
-			return $failure;
-		}
-
-		$this->record(slug: $slug);
-
-		return ['success' => true, 'message' => 'Template installed.', 'status' => 200];
-	}//end install()
+		return self::storeFailure($response);
+	}//end installFailure()
 
 	/**
 	 * The failed outcome when the store refused the install, or null.
@@ -357,66 +343,13 @@ class SetupTemplates {
 	 */
 	private function respond(callable $call): ?JSONResponse {
 		try {
-			if ($this->container->has(self::STORE_CONTROLLER) === false) {
-				return null;
-			}
-
-			$response = $call($this->container->get(self::STORE_CONTROLLER));
+			$response = ($this->container->has(self::STORE_CONTROLLER) === true) ? $call($this->container->get(self::STORE_CONTROLLER)) : null;
 		} catch (\Throwable $e) {
 			$this->logger->warning('Setup: the configuration store failed: ' . $e::class);
 
 			return null;
 		}
 
-		if ($response instanceof JSONResponse === false) {
-			return null;
-		}
-
-		return $response;
+		return ($response instanceof JSONResponse) ? $response : null;
 	}//end respond()
-
-	/**
-	 * A list of arrays out of a value that should be one.
-	 *
-	 * @param mixed $value The value.
-	 *
-	 * @return array<int,array<string,mixed>>
-	 *
-	 * @spec openspec/specs/first-time-setup/spec.md#requirement-the-setup-wizard-shall-offer-a-sjablonen-step-that-installs-chosen-sets-req-fts-007
-	 */
-	private static function listOf(mixed $value): array {
-		if (is_array($value) === false) {
-			return [];
-		}
-
-		return array_values(array_filter($value, static fn (mixed $item): bool => is_array($item) === true));
-	}//end listOf()
-
-	/**
-	 * One card of the step from one store item, or null for an item without a usable slug.
-	 *
-	 * @param array<string,mixed> $item The store item.
-	 *
-	 * @return array{id:string,name:string,description:string}|null
-	 *
-	 * @spec openspec/specs/first-time-setup/spec.md#requirement-the-setup-wizard-shall-offer-a-sjablonen-step-that-installs-chosen-sets-req-fts-007
-	 */
-	private static function choiceOf(array $item): array|null {
-		$slug = $item['slug'] ?? null;
-		if (is_string($slug) === false || preg_match(self::SLUG_PATTERN, $slug) !== 1) {
-			return null;
-		}
-
-		$name = $slug;
-		if (is_string($item['title'] ?? null) === true && trim($item['title']) !== '') {
-			$name = trim($item['title']);
-		}
-
-		$description = '';
-		if (is_string($item['description'] ?? null) === true) {
-			$description = $item['description'];
-		}
-
-		return ['id' => $slug, 'name' => $name, 'description' => $description];
-	}//end choiceOf()
 }//end class

@@ -28,15 +28,16 @@ use OCA\Humaniq\Service\OpenRegisterAvailability;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * The repair step runs the restamp pass for real and never aborts an upgrade.
- *
- * @covers \OCA\Humaniq\Repair\RestampOpenManagerRecords
- * @uses   \OCA\Humaniq\Service\OpenRegisterAvailability
  */
+#[CoversClass(\OCA\Humaniq\Repair\RestampOpenManagerRecords::class)]
+#[UsesClass(\OCA\Humaniq\Service\OpenRegisterAvailability::class)]
 class RestampOpenManagerRecordsTest extends TestCase {
 
 	/**

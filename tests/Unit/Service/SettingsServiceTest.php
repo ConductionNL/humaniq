@@ -27,14 +27,15 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use OCA\Humaniq\Service\SettingsService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Each setting answers its stored value, or its default when that is unusable.
- *
- * @covers \OCA\Humaniq\Service\SettingsService
- * @uses   \OCA\Humaniq\Service\OpenRegisterAvailability
  */
+#[CoversClass(\OCA\Humaniq\Service\SettingsService::class)]
+#[UsesClass(\OCA\Humaniq\Service\OpenRegisterAvailability::class)]
 class SettingsServiceTest extends TestCase {
 
 	/**

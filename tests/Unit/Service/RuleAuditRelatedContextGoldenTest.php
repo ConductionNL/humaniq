@@ -29,6 +29,9 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\RuleAuditService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -37,14 +40,14 @@ use ReflectionMethod;
 /**
  * Golden test for RuleAuditService::buildRelatedContext().
  *
- * @covers \OCA\Humaniq\Service\RuleAuditService
- * @uses   \OCA\Humaniq\Service\RelatedContextIndexer
- * @uses   \OCA\Humaniq\Support\RegisterSlugLookup
- * @uses   \OCA\Humaniq\Support\KeepsReadableRows
- * @uses   \OCA\Humaniq\Support\ResolvesObjectServiceByClass
- *
  * @spec openspec/specs/mss-team-scope/spec.md#REQ-MSS-005
  */
+#[CoversClass(\OCA\Humaniq\Service\RuleAuditService::class)]
+#[UsesClass(\OCA\Humaniq\Service\RelatedContextIndexer::class)]
+#[UsesClass(\OCA\Humaniq\Support\RegisterSlugLookup::class)]
+#[UsesTrait(\OCA\Humaniq\Support\KeepsReadableRows::class)]
+#[UsesTrait(\OCA\Humaniq\Support\ResolvesObjectServiceByClass::class)]
+#[UsesClass(\OCA\Humaniq\Service\RuleAuditConfiguration::class)]
 class RuleAuditRelatedContextGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/rule-audit-related-context.json';

@@ -23,13 +23,13 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use OCA\Humaniq\Service\RecordStoreInterface;
 use OCA\Humaniq\Service\TrainingCompetenceWriter;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Stamps on a training record and the competence it grants.
- *
- * @covers \OCA\Humaniq\Service\TrainingCompetenceWriter
  */
+#[CoversClass(\OCA\Humaniq\Service\TrainingCompetenceWriter::class)]
 final class TrainingCompetenceWriterTest extends TestCase {
 
 	/**

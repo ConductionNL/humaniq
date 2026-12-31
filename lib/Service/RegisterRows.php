@@ -42,10 +42,10 @@ final class RegisterRows {
 	 *
 	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-006
 	 */
-	public static function fromRows(mixed $rows): array {
+	public function fromRows(mixed $rows): array {
 		$out = [];
 		foreach ((is_array($rows) === true ? $rows : []) as $row) {
-			$out[] = self::fromRow($row);
+			$out[] = $this->fromRow($row);
 		}
 
 		return $out;
@@ -61,7 +61,7 @@ final class RegisterRows {
 	 *
 	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-006
 	 */
-	public static function fromRow(mixed $row): array {
+	public function fromRow(mixed $row): array {
 		if (is_array($row) === true) {
 			return $row;
 		}
@@ -92,9 +92,9 @@ final class RegisterRows {
 	 *
 	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-006
 	 */
-	public static function byId(array $rows, string $id): ?array {
+	public function byId(array $rows, string $id): ?array {
 		foreach ($rows as $row) {
-			if (self::idOf($row) === $id) {
+			if ($this->idOf($row) === $id) {
 				return $row;
 			}
 		}
@@ -112,7 +112,7 @@ final class RegisterRows {
 	 *
 	 * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-006
 	 */
-	public static function idOf(array $row): string {
+	public function idOf(array $row): string {
 		return (string)($row['id'] ?? $row['@self']['id'] ?? '');
 
 	}//end idOf()

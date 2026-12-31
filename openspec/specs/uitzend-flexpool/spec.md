@@ -128,6 +128,7 @@ An uitzendkracht placed via an uitzendbureau SHALL be represented as an `Employe
 - **THEN** it validates and behaves identically to a `RosterAssignment` for a `permanent`-type employee — no additional field or check is required
 
 #### Scenario: This change touches neither capability's files
+@e2e exclude describes the diff of the one change that introduced this capability, not a behaviour of the running app: it was checked when that change was reviewed and no test can re-run it
 - **GIVEN** this change's full diff
 - **WHEN** it is searched for any file under a rostering- or attendance-related path
 - **THEN** none is present — the overlap required zero code

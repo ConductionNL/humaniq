@@ -64,6 +64,13 @@ class AwfReviewService {
 	public const CORRECTION_TYPE = 'awf-herziening';
 
 	/**
+	 * The stored records a review reads.
+	 *
+	 * @var AwfReviewRecords
+	 */
+	private readonly AwfReviewRecords $records;
+
+	/**
 	 * @param RecordStoreInterface $gateway    The register plumbing.
 	 * @param PayrollCalculator    $calculator The engine that recomputes a payslip.
 	 * @param LoggerInterface      $logger     The logger.
@@ -75,7 +82,7 @@ class AwfReviewService {
 		private readonly LoggerInterface $logger,
 		private readonly PackRepository $packs=new PackRepository(),
 	) {
-
+		$this->records = new AwfReviewRecords($gateway);
 	}//end __construct()
 
 	/**
@@ -93,12 +100,12 @@ class AwfReviewService {
 		$run         = new AwfReviewRun();
 		$run->period = $period;
 		$run->runId  = $runId;
-		$sealed      = $this->sealedRunIds();
-		$run->done   = $this->reviewedPayslipIds();
-		$slipsByEmployee = $this->payslipsByEmployee();
+		$sealed      = $this->records->sealedRunIds();
+		$run->done   = $this->records->reviewedPayslipIds();
+		$slipsByEmployee = $this->records->payslipsByEmployee();
 		$reviewYear      = (substr($period, 5, 2) === '01' ? (string)((int)substr($period, 0, 4) - 1) : null);
 
-		foreach ($this->contractsByEmployee() as $employeeId => $contracts) {
+		foreach ($this->records->contractsByEmployee() as $employeeId => $contracts) {
 			$slips = array_values(
 				array_filter(
 					($slipsByEmployee[$employeeId] ?? []),
@@ -161,7 +168,7 @@ class AwfReviewService {
 		$period = (string)$employee['period'];
 		$year   = substr($period, 0, 4);
 		$slips  = [['period' => $period, 'hours' => (float)$current['hours'], 'low' => (bool)($current['low'] ?? true)]];
-		foreach ($this->payslipsByEmployee()[(string)$employee['employeeId']] ?? [] as $slip) {
+		foreach ($this->records->payslipsByEmployee()[(string)$employee['employeeId']] ?? [] as $slip) {
 			$slipPeriod = (string)($slip['period'] ?? '');
 			if (substr($slipPeriod, 0, 4) === $year && $slipPeriod < $period) {
 				$slips[] = AwfHoursReview::hoursRow($slip);
@@ -276,7 +283,7 @@ class AwfReviewService {
 
 		[$tables, $result] = $recomputed;
 		$delta = round(($result->werknemersverzekeringenCents - (int)round(((float)($target->slip['werknemersverzekeringen'] ?? 0.0)) * 100)) / 100, 2);
-		$this->gateway->save(self::adjustmentOf(target: $target, delta: $delta) + self::settlementOf(run: $run, engineVersion: $tables->id()), 'PayrollAdjustment');
+		$this->gateway->save(self::adjustmentOf(target: $target, delta: $delta) + self::settlementOf(run: $run, engineVersion: $tables->documentId()), 'PayrollAdjustment');
 
 		return null;
 
@@ -370,99 +377,4 @@ class AwfReviewService {
 		];
 	}//end settlementOf()
 
-	/**
-	 * Every employee's contracts, keyed by the employee's object id (a
-	 * contract may name the employee by id, slug or employee number).
-	 *
-	 * @return array<string, array<int, array<string, mixed>>>
-	 */
-	private function contractsByEmployee(): array {
-		$idByKey = $this->employeeIdsByKey();
-
-		$out = [];
-		foreach ($this->gateway->loadAll('EmploymentContract') as $contract) {
-			$employeeId = ($idByKey[trim((string)($contract['employeeId'] ?? ''))] ?? '');
-			if ($employeeId !== '') {
-				$out[$employeeId][] = $contract;
-			}
-		}
-
-		return $out;
-
-	}//end contractsByEmployee()
-
-	/**
-	 * Every employee's object id, keyed by each way a contract may name the
-	 * employee: id, slug and employee number.
-	 *
-	 * @return array<string, string>
-	 *
-	 * @spec openspec/specs/awf-premium-review/spec.md#REQ-AWF-102
-	 */
-	private function employeeIdsByKey(): array {
-		$idByKey = [];
-		foreach ($this->gateway->loadAll('Employee') as $employee) {
-			$id = (string)($employee['id'] ?? '');
-			foreach ([$id, (string)($employee['@self']['slug'] ?? ''), trim((string)($employee['employeeNumber'] ?? ''))] as $key) {
-				if ($key !== '') {
-					$idByKey[$key] = $id;
-				}
-			}
-		}
-
-		return $idByKey;
-
-	}//end employeeIdsByKey()
-
-	/**
-	 * Every payslip, keyed by employee id.
-	 *
-	 * @return array<string, array<int, array<string, mixed>>>
-	 */
-	private function payslipsByEmployee(): array {
-		$out = [];
-		foreach ($this->gateway->loadAll('Payslip') as $slip) {
-			$employeeId = (string)($slip['employeeId'] ?? '');
-			if ($employeeId !== '') {
-				$out[$employeeId][] = $slip;
-			}
-		}
-
-		return $out;
-
-	}//end payslipsByEmployee()
-
-	/**
-	 * The ids of every run that is no longer a draft.
-	 *
-	 * @return array<string, bool>
-	 */
-	private function sealedRunIds(): array {
-		$out = [];
-		foreach ($this->gateway->loadAll('PayrollRun') as $run) {
-			if (in_array((string)($run['status'] ?? ''), ['approved', 'posted', 'paid'], true) === true) {
-				$out[(string)($run['id'] ?? '')] = true;
-			}
-		}
-
-		return $out;
-
-	}//end sealedRunIds()
-
-	/**
-	 * The payslips a review adjustment already settles.
-	 *
-	 * @return array<string, bool>
-	 */
-	private function reviewedPayslipIds(): array {
-		$out = [];
-		foreach ($this->gateway->loadAll('PayrollAdjustment') as $adjustment) {
-			if ((string)($adjustment['correctionType'] ?? '') === self::CORRECTION_TYPE) {
-				$out[(string)($adjustment['originalPayslipId'] ?? '')] = true;
-			}
-		}
-
-		return $out;
-
-	}//end reviewedPayslipIds()
 }//end class

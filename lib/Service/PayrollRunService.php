@@ -351,11 +351,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	#[Override]
 	public function runFor(string $period, string|null $administrationId = null, bool $recalculate = false): array {
 		$period = trim($period);
-		$administrationId = trim((string)($administrationId ?? ''));
-		if ($administrationId === '') {
-			$administrationId = self::DEFAULT_ADMINISTRATION;
-		}
-
+		$administrationId = $this->administrationOrDefault($administrationId);
 		$refusal = $this->periodRefusal(period: $period, administrationId: $administrationId);
 		if ($refusal !== null) {
 			return $this->outcome(['period' => $period, 'administrationId' => $administrationId], 'failed', $refusal);
@@ -374,6 +370,19 @@ class PayrollRunService implements PayrollRunServiceInterface {
 
 		return $this->createRun(period: $period, administrationId: $administrationId);
 	}//end runFor()
+
+	/**
+	 * The trimmed administration id, or the default one when none is given.
+	 *
+	 * @param string|null $administrationId The posted administration id.
+	 *
+	 * @return string
+	 */
+	private function administrationOrDefault(string|null $administrationId): string {
+		$trimmed = trim((string)($administrationId ?? ''));
+
+		return ($trimmed === '' ? self::DEFAULT_ADMINISTRATION : $trimmed);
+	}//end administrationOrDefault()
 
 	/**
 	 * Create the draft PayrollRun of a period and generate it.
@@ -1255,14 +1264,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 		foreach ($orphans as $orphan) {
 			$orphanId = $this->idOf($orphan);
 			try {
-				$this->objectService()->deleteObject(
-					new ObjectDeletion(
-						uuid: $orphanId,
-						target: new ObjectFindTarget(register: $this->register(), schema: 'Payslip')
-					),
-					_rbac: false,
-					_multitenancy: false
-				);
+				$this->objectService()->deleteObject(new ObjectDeletion(uuid: $orphanId, target: new ObjectFindTarget(register: $this->register(), schema: 'Payslip')), _rbac: false, _multitenancy: false);
 			} catch (\Throwable $e) {
 				$this->logger->warning('PayrollRunService: kon verweesde loonstrook ' . $orphanId . ' niet verwijderen: ' . $e->getMessage());
 			}
@@ -1358,15 +1360,8 @@ class PayrollRunService implements PayrollRunServiceInterface {
 		$runUpdate = $this->runTotalsRecord($state);
 
 		try {
-			$this->objectService()->saveObject(
-				object: $runUpdate,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $this->register(), schema: 'PayrollRun'),
-					uuid: $state['runId'] === '' ? null : $state['runId']
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$options = new ObjectSaveOptions(target: new ObjectFindTarget(register: $this->register(), schema: 'PayrollRun'), uuid: ($state['runId'] === '' ? null : $state['runId']));
+			$this->objectService()->saveObject(object: $runUpdate, options: $options, _rbac: false, _multitenancy: false);
 		} catch (\Throwable $e) {
 			$this->logger->error('PayrollRunService: kon PayrollRun-totalen niet opslaan: ' . $e->getMessage());
 			return $this->outcome($state, 'failed', 'Opslaan van de loonrun-totalen is mislukt: ' . $e->getMessage());
@@ -1436,7 +1431,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 
 		$dates = null;
 		if ($this->calendar !== null) {
-			$from = new \DateTimeImmutable(((int)substr($period, 0, 4) - 1) . '-01-01');
+			$from = new DateTimeImmutable(((int)substr($period, 0, 4) - 1) . '-01-01');
 			$dates = $this->calendar->nonWorkingDates($from, $this->lastDayOf(period: $period))['dates'];
 		}
 
@@ -2508,15 +2503,8 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 * @spec openspec/specs/payroll-special-regimes/spec.md#scenario-a-lump-sum-at-the-special-rate
 	 */
 	private function lumpSumPayment(array $state, array $slip): ?SpecialPayment {
-		$employeeId = (string)$slip['employeeId'];
-		$history = array_values(
-			array_filter(
-				$this->loadAll('Payslip'),
-				static fn (array $payslip): bool => (string)($payslip['employeeId'] ?? '') === $employeeId
-			)
-		);
 		$reference = (new ReservationPayoutService())->annualWageReference(
-			payslips: $history,
+			payslips: $this->payslipsOf(employeeId: (string)$slip['employeeId']),
 			wage: [
 				'period' => (string)$state['period'],
 				'regularWageCents' => (int)round(((float)($slip['employee']['grossMonthlySalary'] ?? 0)) * 100),
@@ -2529,6 +2517,17 @@ class PayrollRunService implements PayrollRunServiceInterface {
 
 		return new SpecialPayment(specialPaymentCents: (int)$slip['grossCents'], annualWageReferenceCents: $reference);
 	}//end lumpSumPayment()
+
+	/**
+	 * Every stored payslip of one employee.
+	 *
+	 * @param string $employeeId The employee id.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function payslipsOf(string $employeeId): array {
+		return array_values(array_filter($this->loadAll('Payslip'), static fn (array $payslip): bool => (string)($payslip['employeeId'] ?? '') === $employeeId));
+	}//end payslipsOf()
 
 	/**
 	 * Save one benefit payslip, keyed by its entitlement, and tally it.
@@ -2630,14 +2629,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 * @spec openspec/specs/sick-pay-calc/spec.md#REQ-SICK-005
 	 */
 	private function openSickCaseFor(array $employee, array $sickCasesByEmployeeKey, string $period): ?array {
-		$keys = array_filter(
-			[
-				$this->idOf($employee),
-				(string)($employee['@self']['slug'] ?? ''),
-				trim((string)($employee['employeeNumber'] ?? '')),
-			],
-			static fn (string $key): bool => $key !== ''
-		);
+		$keys = $this->employeeKeys($employee);
 
 		foreach ($keys as $key) {
 			foreach (($sickCasesByEmployeeKey[$key] ?? []) as $case) {
@@ -2797,14 +2789,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 * @spec openspec/specs/fleet-bijtelling/spec.md#REQ-FLEET-003
 	 */
 	private function openVehicleAssignmentFor(array $employee, array $assetAssignmentsByEmployeeKey, array $vehicleAssetsById, string $period): array|null {
-		$keys = array_filter(
-			[
-				$this->idOf($employee),
-				(string)($employee['@self']['slug'] ?? ''),
-				trim((string)($employee['employeeNumber'] ?? '')),
-			],
-			static fn (string $key): bool => $key !== ''
-		);
+		$keys = $this->employeeKeys($employee);
 
 		foreach ($keys as $key) {
 			foreach (($assetAssignmentsByEmployeeKey[$key] ?? []) as $assignment) {
@@ -2820,6 +2805,19 @@ class PayrollRunService implements PayrollRunServiceInterface {
 
 		return null;
 	}//end openVehicleAssignmentFor()
+
+	/**
+	 * The keys an employee is known by in a by-employee index: id, slug and employee number, without blanks.
+	 *
+	 * @param array<string, mixed> $employee The employee.
+	 *
+	 * @return array<int, string>
+	 */
+	private function employeeKeys(array $employee): array {
+		$keys = [$this->idOf($employee), (string)($employee['@self']['slug'] ?? ''), trim((string)($employee['employeeNumber'] ?? ''))];
+
+		return array_filter($keys, static fn (string $key): bool => $key !== '');
+	}//end employeeKeys()
 
 	/**
 	 * Every Asset whose `category` is `vehicle`, keyed by id (the
@@ -3249,14 +3247,7 @@ class PayrollRunService implements PayrollRunServiceInterface {
 	 * @spec openspec/specs/loonbeslag/spec.md#REQ-BESLAG-005
 	 */
 	private function activeLoonbeslagFor(array $employee, array $loonbeslagenByEmployeeKey, string $period): ?array {
-		$keys = array_filter(
-			[
-				$this->idOf($employee),
-				(string)($employee['@self']['slug'] ?? ''),
-				trim((string)($employee['employeeNumber'] ?? '')),
-			],
-			static fn (string $key): bool => $key !== ''
-		);
+		$keys = $this->employeeKeys($employee);
 
 		$candidates = array_merge([], ...array_map(static fn (string $key): array => ($loonbeslagenByEmployeeKey[$key] ?? []), array_values($keys)));
 		$matches = $this->loonbeslagenCovering(candidates: $candidates, period: $period);

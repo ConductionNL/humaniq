@@ -32,16 +32,17 @@ use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\Exceptions\AppConfigUnknownKeyException;
 use OCP\IAppConfig;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 /**
  * The Inloggen section's endpoint.
- *
- * @covers \OCA\Humaniq\Controller\SignInSettingsController
- * @uses   \OCA\Humaniq\Service\SignInSettingsService
- * @uses   \OCA\Humaniq\Service\PolicyAppMissingException
  */
+#[CoversClass(\OCA\Humaniq\Controller\SignInSettingsController::class)]
+#[UsesClass(\OCA\Humaniq\Service\SignInSettingsService::class)]
+#[UsesClass(\OCA\Humaniq\Service\PolicyAppMissingException::class)]
 class SignInSettingsControllerTest extends TestCase {
 
 	/**

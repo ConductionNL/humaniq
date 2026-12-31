@@ -331,4 +331,37 @@ class McpSurfaceTest extends TestCase {
 
 	}//end testTheDerivedSurfaceIsTwentyTools()
 
+	/**
+	 * Adding the MCP block leaves each pre-existing lifecycle in place beside it, and every
+	 * fragment is still valid JSON.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/humaniq-mcp-surface/spec.md#scenario-lifecycles-survive-the-edit
+	 */
+	public function testExposedSchemasKeepTheirLifecycles(): void {
+		$dir = dirname(__DIR__, 3) . '/lib/Settings/register.d';
+		foreach ((glob($dir . '/*.json') ?: []) as $file) {
+			json_decode((string)file_get_contents($file), true);
+			$this->assertSame(JSON_ERROR_NONE, json_last_error(), basename($file) . ' must be valid JSON');
+		}
+
+		$schemas = $this->schemas();
+		foreach (['Vacancy', 'Asset', 'Timesheet', 'Expense'] as $name) {
+			$configuration = $schemas[$name]['configuration'];
+			$this->assertArrayHasKey('x-openregister-mcp', $configuration, $name . ' keeps its MCP block');
+			$lifecycle = ($configuration['x-openregister-lifecycle'] ?? null);
+			$this->assertIsArray($lifecycle, $name . ' keeps its lifecycle beside the MCP block');
+			$this->assertNotSame('', (string)($lifecycle['initial'] ?? ''), $name . ' lifecycle names its initial state');
+			$this->assertNotEmpty($lifecycle['transitions'] ?? [], $name . ' lifecycle keeps its transitions');
+		}
+
+		foreach (['OrgUnit', 'AssetAssignment'] as $name) {
+			$configuration = $schemas[$name]['configuration'];
+			$this->assertArrayHasKey('x-openregister-mcp', $configuration, $name . ' carries the MCP block');
+			$this->assertArrayNotHasKey('x-openregister-lifecycle', $configuration, $name . ' had no lifecycle and gained none');
+		}
+
+	}//end testExposedSchemasKeepTheirLifecycles()
+
 }//end class

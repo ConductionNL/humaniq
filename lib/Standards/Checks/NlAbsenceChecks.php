@@ -74,6 +74,8 @@ namespace OCA\Humaniq\Standards\Checks;
 
 use DateTimeImmutable;
 use OCA\Humaniq\Standards\RuleCatalogue;
+use OCA\Humaniq\Standards\RuleParameters;
+use Override;
 
 /**
  * Dutch sickness / Wet verbetering poortwachter executable checks.
@@ -110,13 +112,14 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @return array<string, array<string, callable>>
 	 */
+	#[Override]
 	public static function checks(): array {
 		return [
 			'SickLeaveCase' => [
 				// Regeling procesgang art. 2/4; ZW art. 38 — each Due equals
 				// firstSickDay + its rule-parameterised week offset; no null Due
 				// on an open case.
-				'nl-wvp-milestone-derivation' => static fn (array $o): bool => self::derivationSatisfied($o),
+				'nl-wvp-milestone-derivation' => static fn (array $object): bool => self::derivationSatisfied($object),
 			],
 		];
 
@@ -136,6 +139,7 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[Override]
 	public static function tables(): array {
 		return [
 			'SickLeaveCase' => self::sickLeaveCaseTables(),
@@ -154,7 +158,7 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 		return [
 			// Regeling procesgang art. 2/4; ZW art. 38.
 			'nl-wvp-milestone-overdue' => [
-				'derive' => static fn (array $o): array => ['open' => self::isOpen($o), 'alertingMilestones' => self::alertingMilestones($o)],
+				'derive' => static fn (array $object): array => ['open' => self::isOpen($object), 'alertingMilestones' => self::alertingMilestones($object)],
 				'table' => self::satisfiedTable(
 					[['name' => 'open', 'type' => 'boolean'], ['name' => 'alertingMilestones', 'type' => 'number']],
 					[['id' => 'milestone-due-soon-or-overdue', 'inputEntries' => ['true', '> 0'], 'outputEntries' => [false]]]
@@ -162,10 +166,10 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 			],
 			// BW art. 7:629 lid 1.
 			'nl-loondoorbetaling-minimum' => [
-				'derive' => static fn (array $o): array => [
-					'open' => self::isOpen($o),
-					'percentageRecorded' => in_array(($o['loondoorbetalingPercentage'] ?? null), [null, ''], true) === false,
-					'percentage' => (float)($o['loondoorbetalingPercentage'] ?? 0),
+				'derive' => static fn (array $object): array => [
+					'open' => self::isOpen($object),
+					'percentageRecorded' => in_array(($object['loondoorbetalingPercentage'] ?? null), [null, ''], true) === false,
+					'percentage' => (float)($object['loondoorbetalingPercentage'] ?? 0),
 				],
 				'table' => self::satisfiedTable(
 					[['name' => 'open', 'type' => 'boolean'], ['name' => 'percentageRecorded', 'type' => 'boolean'], ['name' => 'percentage', 'type' => 'number']],
@@ -189,7 +193,7 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 		return [
 			// BW art. 7:629 lid 1 jo. WML art. 12 (sick-pay-calc design.md D5).
 			'nl-loondoorbetaling-floor' => [
-				'derive' => static fn (array $o): ?array => (new SickPayFloor())->inputs($o, self::continuedWagePaymentFloorParameters()),
+				'derive' => static fn (array $object): ?array => (new SickPayFloor())->inputs($object, self::continuedWagePaymentFloorParameters()),
 				'table' => self::satisfiedTable(
 					[['name' => 'figuresRecorded', 'type' => 'boolean'], ['name' => 'shortfallCents', 'type' => 'number']],
 					[
@@ -204,12 +208,12 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 	/**
 	 * Whether the sick case is still open (status `gemeld`, the default).
 	 *
-	 * @param array<string, mixed> $o The SickLeaveCase.
+	 * @param array<string, mixed> $object The SickLeaveCase.
 	 *
 	 * @return bool
 	 */
-	private static function isOpen(array $o): bool {
-		return (string)($o['status'] ?? 'gemeld') === 'gemeld';
+	private static function isOpen(array $object): bool {
+		return (string)($object['status'] ?? 'gemeld') === 'gemeld';
 
 	}//end isOpen()
 
@@ -217,18 +221,18 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 	 * How many undone milestones with a readable due date fall within the
 	 * alert window from today, or before it.
 	 *
-	 * @param array<string, mixed> $o The SickLeaveCase.
+	 * @param array<string, mixed> $object The SickLeaveCase.
 	 *
 	 * @return int
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function alertingMilestones(array $o): int {
+	private static function alertingMilestones(array $object): int {
 		$today = (new DateTimeImmutable('today'))->getTimestamp();
 		$count = 0;
 		foreach (self::MILESTONES as $milestone) {
-			$due = strtotime((string)($o[$milestone['due']] ?? ''));
-			if (trim((string)($o[$milestone['done']] ?? '')) === '' && $due !== false && (int)floor(($due - $today) / 86400) <= self::ALERT_WINDOW_DAYS) {
+			$due = strtotime((string)($object[$milestone['due']] ?? ''));
+			if (trim((string)($object[$milestone['done']] ?? '')) === '' && $due !== false && (int)floor(($due - $today) / 86400) <= self::ALERT_WINDOW_DAYS) {
 				$count++;
 			}
 		}
@@ -242,6 +246,7 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()
@@ -253,12 +258,12 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 	 * mattered). Passes vacuously when firstSickDay is unparseable or the
 	 * corpus rule/parameters are missing (not decidable).
 	 *
-	 * @param array<string, mixed> $o The SickLeaveCase.
+	 * @param array<string, mixed> $object The SickLeaveCase.
 	 *
 	 * @return bool
 	 */
-	private static function derivationSatisfied(array $o): bool {
-		$clock = self::clockOf(o: $o);
+	private static function derivationSatisfied(array $object): bool {
+		$clock = self::clockOf(object: $object);
 		if ($clock === null) {
 			return true;
 		}
@@ -275,25 +280,25 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 	/**
 	 * The case's clock, or null when the corpus weeks are missing or the first sick day is unparseable.
 	 *
-	 * @param array<string, mixed> $o The SickLeaveCase.
+	 * @param array<string, mixed> $object The SickLeaveCase.
 	 *
 	 * @return SickCaseClock|null
 	 */
-	private static function clockOf(array $o): SickCaseClock|null {
+	private static function clockOf(array $object): SickCaseClock|null {
 		$milestoneWeeks = self::milestoneWeeks();
 		if ($milestoneWeeks === null) {
 			return null;
 		}
 
-		$firstSickDay = strtotime((string)($o['firstSickDay'] ?? ''));
+		$firstSickDay = strtotime((string)($object['firstSickDay'] ?? ''));
 		if ($firstSickDay === false) {
 			return null;
 		}
 
 		$clock = new SickCaseClock();
-		$clock->case = $o;
+		$clock->case = $object;
 		$clock->firstSickDay = $firstSickDay;
-		$clock->isOpen = (string)($o['status'] ?? 'gemeld') === 'gemeld';
+		$clock->isOpen = (string)($object['status'] ?? 'gemeld') === 'gemeld';
 		$clock->weeks = $milestoneWeeks;
 
 		return $clock;
@@ -328,19 +333,19 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 	 * pattern: "past OR within the alert window" collapses to one boolean
 	 * condition, evaluated against the audit run date.
 	 *
-	 * @param array<string, mixed> $o The SickLeaveCase.
+	 * @param array<string, mixed> $object The SickLeaveCase.
 	 *
 	 * @return bool
 	 */
-	private static function overdueSatisfied(array $o): bool {
-		if ((string)($o['status'] ?? 'gemeld') !== 'gemeld') {
+	private static function overdueSatisfied(array $object): bool {
+		if ((string)($object['status'] ?? 'gemeld') !== 'gemeld') {
 			return true;
 		}
 
 		$today = (new DateTimeImmutable('today'))->getTimestamp();
 
 		foreach (self::MILESTONES as $milestone) {
-			if (self::milestoneAlerts(o: $o, milestone: $milestone, today: $today) === true) {
+			if (self::milestoneAlerts(object: $object, milestone: $milestone, today: $today) === true) {
 				return false;
 			}
 		}
@@ -352,7 +357,7 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 	 * Whether one WVP milestone is open with a readable Due date that is past
 	 * or within the alert window.
 	 *
-	 * @param array<string, mixed>  $o         The SickLeaveCase.
+	 * @param array<string, mixed>  $object         The SickLeaveCase.
 	 * @param array<string, string> $milestone The milestone's done and due field names.
 	 * @param int                   $today     Today, as a timestamp.
 	 *
@@ -360,12 +365,12 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/verzuim-wvp/spec.md
 	 */
-	private static function milestoneAlerts(array $o, array $milestone, int $today): bool {
-		if (trim((string)($o[$milestone['done']] ?? '')) !== '') {
+	private static function milestoneAlerts(array $object, array $milestone, int $today): bool {
+		if (trim((string)($object[$milestone['done']] ?? '')) !== '') {
 			return false;
 		}
 
-		$due = strtotime((string)($o[$milestone['due']] ?? ''));
+		$due = strtotime((string)($object[$milestone['due']] ?? ''));
 
 		return $due !== false && (int)floor(($due - $today) / 86400) <= self::ALERT_WINDOW_DAYS;
 	}//end milestoneAlerts()
@@ -374,16 +379,16 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 	 * True on a hersteld (closed) case, or when an open case's
 	 * loondoorbetalingPercentage is present and at least 70.
 	 *
-	 * @param array<string, mixed> $o The SickLeaveCase.
+	 * @param array<string, mixed> $object The SickLeaveCase.
 	 *
 	 * @return bool
 	 */
-	private static function continuedWagePaymentSatisfied(array $o): bool {
-		if ((string)($o['status'] ?? 'gemeld') !== 'gemeld') {
+	private static function continuedWagePaymentSatisfied(array $object): bool {
+		if ((string)($object['status'] ?? 'gemeld') !== 'gemeld') {
 			return true;
 		}
 
-		$percentage = ($o['loondoorbetalingPercentage'] ?? null);
+		$percentage = ($object['loondoorbetalingPercentage'] ?? null);
 		if ($percentage === null || $percentage === '') {
 			return false;
 		}
@@ -397,6 +402,8 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 	 * catalogue.
 	 *
 	 * @return array<string, mixed>|null
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleCatalogue::all() is the rule corpus, loaded once per process; every check provider reads its rule parameters from it statically.
 	 */
 	private static function milestoneWeeks(): array|null {
 		foreach (RuleCatalogue::all() as $rule) {
@@ -426,14 +433,14 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 	 * answer echoed back). Passes vacuously when the corpus rule/parameters
 	 * are missing (not decidable).
 	 *
-	 * @param array<string, mixed> $o The Payslip.
+	 * @param array<string, mixed> $object The Payslip.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/specs/sick-pay-calc/spec.md#REQ-SICK-006
 	 */
-	private static function continuedWagePaymentFloorSatisfied(array $o): bool {
-		$sickLeaveCaseId = trim((string)($o['sickLeaveCaseId'] ?? ''));
+	private static function continuedWagePaymentFloorSatisfied(array $object): bool {
+		$sickLeaveCaseId = trim((string)($object['sickLeaveCaseId'] ?? ''));
 		if ($sickLeaveCaseId === '') {
 			return true;
 		}
@@ -443,13 +450,13 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 			return true;
 		}
 
-		$referenceWage = ($o['sickPayReferenceWage'] ?? null);
-		$doorbetaald = ($o['doorbetaaldLoon'] ?? null);
+		$referenceWage = ($object['sickPayReferenceWage'] ?? null);
+		$doorbetaald = ($object['doorbetaaldLoon'] ?? null);
 		if (is_numeric($referenceWage) === false || is_numeric($doorbetaald) === false) {
 			return false;
 		}
 
-		$floorCents = (new SickPayFloor())->cents($o, $parameters);
+		$floorCents = (new SickPayFloor())->cents($object, $parameters);
 
 		return self::euroToCents((float)$doorbetaald) >= $floorCents;
 	}//end continuedWagePaymentFloorSatisfied()
@@ -459,18 +466,11 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 	 * when the rule/parameters are missing from the catalogue.
 	 *
 	 * @return array<string, mixed>|null
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleCatalogue::all() is the rule corpus, loaded once per process; every check provider reads its rule parameters from it statically.
 	 */
 	private static function continuedWagePaymentFloorParameters(): ?array {
-		foreach (RuleCatalogue::all() as $rule) {
-			if ((string)($rule['id'] ?? '') !== 'nl-loondoorbetaling-floor') {
-				continue;
-			}
-
-			$parameters = ($rule['parameters'] ?? null);
-			return is_array($parameters) === true ? $parameters : null;
-		}
-
-		return null;
+		return (new RuleParameters())->forRule('nl-loondoorbetaling-floor');
 	}//end continuedWagePaymentFloorParameters()
 
 	/**
@@ -496,11 +496,11 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 	public static function legacyChecks(): array {
 		return [
 			'SickLeaveCase' => [
-				'nl-wvp-milestone-overdue' => static fn (array $o): bool => self::overdueSatisfied($o),
-				'nl-loondoorbetaling-minimum' => static fn (array $o): bool => self::continuedWagePaymentSatisfied($o),
+				'nl-wvp-milestone-overdue' => static fn (array $object): bool => self::overdueSatisfied($object),
+				'nl-loondoorbetaling-minimum' => static fn (array $object): bool => self::continuedWagePaymentSatisfied($object),
 			],
 			'Payslip' => [
-				'nl-loondoorbetaling-floor' => static fn (array $o): bool => self::continuedWagePaymentFloorSatisfied($o),
+				'nl-loondoorbetaling-floor' => static fn (array $object): bool => self::continuedWagePaymentFloorSatisfied($object),
 			],
 		];
 

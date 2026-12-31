@@ -41,7 +41,10 @@ use OCA\Humaniq\Service\SettingsService;
 use OCA\Humaniq\Tests\Unit\Support\AppConfigValues;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Services\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -52,25 +55,26 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 /**
  * Golden cases for the interview calendar sync.
  *
- * @covers \OCA\Humaniq\Service\InterviewCalendarService
- * @covers \OCA\Humaniq\Service\InterviewSyncEngine
- * @uses   \OCA\Humaniq\Service\InterviewSyncRun
- * @uses   \OCA\Humaniq\Service\InterviewCalendarTarget
- * @uses   \OCA\Humaniq\Service\CalendarTarget
- * @uses   \OCA\Humaniq\Service\InterviewIcsRenderer
- * @uses   \OCA\Humaniq\Service\InterviewOrphanReconciler
- * @uses   \OCA\Humaniq\Service\InterviewRepository
- * @uses   \OCA\Humaniq\Service\PreparedInterviewEvent
- * @uses   \OCA\Humaniq\Support\ResolvesObjectService
- * @uses   \OCA\Humaniq\Support\NormalisesRows
- * @uses   \OCA\Humaniq\Support\ReadsIcsValues
- * @uses \OCA\Humaniq\Service\CalDavBackendResolver
- * @uses \OCA\Humaniq\Service\IcsText
- * @uses   \OCA\Humaniq\Service\CalendarSettings
- *
  * @spec openspec/changes/interview-scheduling/specs/interview-scheduling/spec.md#REQ-INTV-003
- * @uses \OCA\Humaniq\Service\SchedulingCalendarWriter
  */
+#[CoversClass(\OCA\Humaniq\Service\InterviewCalendarService::class)]
+#[CoversClass(\OCA\Humaniq\Service\InterviewSyncEngine::class)]
+#[UsesClass(\OCA\Humaniq\Service\InterviewSyncRun::class)]
+#[UsesClass(\OCA\Humaniq\Service\InterviewCalendarTarget::class)]
+#[UsesClass(\OCA\Humaniq\Service\CalendarTarget::class)]
+#[UsesClass(\OCA\Humaniq\Service\InterviewIcsRenderer::class)]
+#[UsesClass(\OCA\Humaniq\Service\InterviewOrphanReconciler::class)]
+#[UsesClass(\OCA\Humaniq\Service\InterviewRepository::class)]
+#[UsesClass(\OCA\Humaniq\Service\PreparedInterviewEvent::class)]
+#[UsesTrait(\OCA\Humaniq\Support\ResolvesObjectService::class)]
+#[UsesTrait(\OCA\Humaniq\Support\NormalisesRows::class)]
+#[UsesTrait(\OCA\Humaniq\Support\ReadsIcsValues::class)]
+#[UsesClass(\OCA\Humaniq\Service\CalDavBackendResolver::class)]
+#[UsesClass(\OCA\Humaniq\Service\IcsText::class)]
+#[UsesClass(\OCA\Humaniq\Service\CalendarSettings::class)]
+#[UsesClass(\OCA\Humaniq\Service\SchedulingCalendarWriter::class)]
+#[UsesClass(\OCA\Humaniq\Service\InterviewAttendees::class)]
+#[UsesClass(\OCA\Humaniq\Service\InterviewerList::class)]
 class InterviewSyncGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/interview-sync.json';

@@ -46,7 +46,7 @@ final class DsrOptions {
 	 *
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-004
 	 */
-	public static function requiredEmployeeId(InputInterface $input, OutputInterface $output): ?string {
+	public function requiredEmployeeId(InputInterface $input, OutputInterface $output): ?string {
 		$employeeId = trim((string)$input->getOption('employee'));
 		if ($employeeId === '') {
 			$output->writeln('<error>--employee is verplicht.</error>');
@@ -65,7 +65,7 @@ final class DsrOptions {
 	 *
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-004
 	 */
-	public static function dsrRequestId(InputInterface $input): ?string {
+	public function dsrRequestId(InputInterface $input): ?string {
 		$option = $input->getOption('dsr-request-id');
 
 		return (is_string($option) === true && trim($option) !== '') ? trim($option) : null;

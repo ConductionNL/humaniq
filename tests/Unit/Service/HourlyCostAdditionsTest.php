@@ -22,13 +22,13 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 
 use InvalidArgumentException;
 use OCA\Humaniq\Service\HourlyCostAdditions;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Hourly cost additions on top of the wage base.
- *
- * @covers \OCA\Humaniq\Service\HourlyCostAdditions
  */
+#[CoversClass(\OCA\Humaniq\Service\HourlyCostAdditions::class)]
 final class HourlyCostAdditionsTest extends TestCase {
 
 	/**

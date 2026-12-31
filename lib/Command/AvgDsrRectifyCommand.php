@@ -36,6 +36,7 @@ namespace OCA\Humaniq\Command;
 use OCA\Humaniq\Kernel\Contracts\AvgDsrServiceInterface;
 use OCA\Humaniq\Service\SettingsService;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use Override;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 use Symfony\Component\Console\Command\Command;
@@ -72,6 +73,7 @@ class AvgDsrRectifyCommand extends Command {
 	 *
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-007
 	 */
+	#[Override]
 	protected function configure(): void {
 		$this->setName('humaniq:avg:rectify')
 			->setDescription('Apply an AVG rectificatie (Art 16) directly to one employee\'s object -- no retention guard.')
@@ -90,8 +92,9 @@ class AvgDsrRectifyCommand extends Command {
 	 *
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-007
 	 */
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
-		$request = AvgDsrRectifyRequest::fromInput($input);
+		$request = new AvgDsrRectifyRequest($input);
 		$inputError = $request->inputError();
 		if ($inputError !== null) {
 			$output->writeln('<error>' . $inputError . '</error>');

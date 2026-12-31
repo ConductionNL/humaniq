@@ -63,6 +63,7 @@ use OCA\Humaniq\Support\ConvertsRowsToArrays;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use OCA\Humaniq\Support\ResolvesObjectService;
@@ -122,6 +123,7 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 	 *
 	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-006
 	 */
+	#[Override]
 	public function effectuateOne(string $adjustmentId, ?string $asOf = null): array {
 		$adjustmentId = trim($adjustmentId);
 		if ($adjustmentId === '') {
@@ -149,6 +151,7 @@ class CompAdjustmentService implements CompAdjustmentServiceInterface {
 	 *
 	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-006
 	 */
+	#[Override]
 	public function effectuateCycle(string $cycleId, ?string $asOf = null, bool $dryRun = false): array {
 		$cycleId = trim($cycleId);
 		if ($cycleId === '') {

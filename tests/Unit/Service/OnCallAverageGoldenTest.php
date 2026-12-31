@@ -16,15 +16,15 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\OnCallAverageService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../../fixtures/golden/on-call-averages.input.php';
 
 /**
  * Golden test for {@see OnCallAverageService::averages()}.
- *
- * @covers \OCA\Humaniq\Service\OnCallAverageService
  */
+#[CoversClass(\OCA\Humaniq\Service\OnCallAverageService::class)]
 class OnCallAverageGoldenTest extends TestCase {
 
 	/**

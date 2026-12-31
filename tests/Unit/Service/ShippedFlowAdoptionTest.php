@@ -24,14 +24,14 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Kernel\Contracts\OpenRegisterAvailabilityInterface;
 use OCA\Humaniq\Service\ShippedFlowAdoption;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
 /**
  * A shipped flow is adopted once it is enabled.
- *
- * @covers \OCA\Humaniq\Service\ShippedFlowAdoption
  */
+#[CoversClass(\OCA\Humaniq\Service\ShippedFlowAdoption::class)]
 class ShippedFlowAdoptionTest extends TestCase {
 
 	/**
