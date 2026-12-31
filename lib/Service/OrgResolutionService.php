@@ -240,6 +240,28 @@ class OrgResolutionService {
 	}//end uniqueOrNull()
 
 	/**
+	 * Rows keyed by their id (falling back to `@self.id`), the shape of the
+	 * `units` and `employees` indexes; rows without an id are left out.
+	 *
+	 * @param array<int, array<string, mixed>> $rows The rows.
+	 *
+	 * @return array<string, array<string, mixed>> The byId index.
+	 *
+	 * @spec openspec/specs/mss-team-scope/spec.md#Requirement:-The-approval-carrying-schemas-SHALL-gain-an-optional-denormalized-managerUserId-scoping-property-(REQ-MSS-001)
+	 */
+	public function indexById(array $rows): array {
+		$index = [];
+		foreach ($rows as $row) {
+			$id = trim((string)($row['id'] ?? $row['@self']['id'] ?? ''));
+			if ($id !== '') {
+				$index[$id] = $row;
+			}
+		}
+
+		return $index;
+	}//end indexById()
+
+	/**
 	 * The employee's placements from the index, or none when the employee or the entry is unusable.
 	 *
 	 * @param string $employeeId The employee.
