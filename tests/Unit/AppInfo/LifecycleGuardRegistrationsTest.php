@@ -38,21 +38,39 @@ use Psr\Container\ContainerInterface;
 class LifecycleGuardRegistrationsTest extends TestCase {
 
 	/**
-	 * Run register() and collect the service factories by class name.
+	 * Run register() and collect every registerService() call, in order.
 	 *
-	 * @return array<string, callable>
+	 * A list, not a map keyed by name: a map would fold a second registration
+	 * of the same guard into the first and hide it.
+	 *
+	 * @return array<int, array{0: string, 1: callable}>
 	 */
-	private function registered(): array {
-		$factories = [];
+	private function calls(): array {
+		$calls = [];
 		$context = $this->createStub(IRegistrationContext::class);
 		$context->method('registerService')->willReturnCallback(
-			function (string $name, callable $factory) use (&$factories, $context): IRegistrationContext {
-				$factories[$name] = $factory;
+			function (string $name, callable $factory) use (&$calls, $context): IRegistrationContext {
+				$calls[] = [$name, $factory];
 				return $context;
 			}
 		);
 
 		(new LifecycleGuardRegistrations())->register($context);
+
+		return $calls;
+
+	}//end calls()
+
+	/**
+	 * The service factories by class name.
+	 *
+	 * @return array<string, callable>
+	 */
+	private function registered(): array {
+		$factories = [];
+		foreach ($this->calls() as [$name, $factory]) {
+			$factories[$name] = $factory;
+		}
 
 		return $factories;
 
@@ -62,7 +80,7 @@ class LifecycleGuardRegistrationsTest extends TestCase {
 	 * @return void
 	 */
 	public function testEveryGuardIsRegisteredOnce(): void {
-		$names = array_keys($this->registered());
+		$names = array_column($this->calls(), 0);
 
 		$this->assertSame(count($names), count(array_unique($names)));
 		foreach ($names as $name) {
