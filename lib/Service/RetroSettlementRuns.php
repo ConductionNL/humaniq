@@ -103,7 +103,9 @@ class RetroSettlementRuns {
 			if ((string)($run['period'] ?? '') === $period
 				&& (string)($run['administrationId'] ?? '') === $administrationId
 			) {
-				return (RegisterRows::idOf($run) === '' ? null : RegisterRows::idOf($run));
+				$runId = (new RegisterRows())->idOf($run);
+
+				return ($runId === '' ? null : $runId);
 			}
 		}
 
