@@ -70,9 +70,11 @@ class DeploymentPlanService {
 	 * Constructor.
 	 *
 	 * @param Closure|null $annualNorm Resolves a CAO id to its annual norm in hours, or null; CaoRegistry::annualNormHours by default.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) CaoRegistry is the read-only registry of the bundled CAO data; the norm is injected as a closure and only defaults to it.
 	 */
 	public function __construct(?Closure $annualNorm = null) {
-		$this->annualNorm = ($annualNorm ?? Closure::fromCallable([CaoRegistry::class, 'annualNormHours']));
+		$this->annualNorm = ($annualNorm ?? CaoRegistry::annualNormHours(...));
 	}//end __construct()
 
 	/**
@@ -464,7 +466,7 @@ class DeploymentPlanService {
 			return null;
 		}
 
-		$date = DateTimeImmutable::createFromFormat('!Y-m-d', substr($value, 0, 10));
+		$date = date_create_immutable_from_format(format: '!Y-m-d', datetime: substr($value, 0, 10));
 		if ($date === false) {
 			return null;
 		}
