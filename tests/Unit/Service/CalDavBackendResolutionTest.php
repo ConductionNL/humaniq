@@ -29,9 +29,10 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Service;
 
+use OCA\Humaniq\Service\CalDavBackendResolver;
 use OCA\Humaniq\Service\CalendarSettings;
 use OCA\Humaniq\Service\InterviewCalendarService;
-use OCA\Humaniq\Service\InterviewRepository;
+use OCA\Humaniq\Service\InterviewCalendarTargetResolver;
 use OCA\Humaniq\Service\LeaveCalendarService;
 use OCA\Humaniq\Service\SettingsService;
 use OCP\AppFramework\Services\IAppConfig;
@@ -152,7 +153,10 @@ class CalDavBackendResolutionTest extends TestCase {
 	}//end testBackendResolution()
 
 	/**
-	 * Resolve the backend through the service's private resolveBackend().
+	 * Resolve the backend the way the service does.
+	 *
+	 * The leave service resolves it through its private resolveBackend(); the
+	 * interview service hands it to CalDavBackendResolver, under its own name.
 	 *
 	 * @param class-string $class   The service.
 	 * @param mixed        $backend What the container answers, or a Throwable it throws.
@@ -161,14 +165,19 @@ class CalDavBackendResolutionTest extends TestCase {
 	 * @return mixed
 	 */
 	private function resolve(string $class, mixed $backend, ?string $info): mixed {
-		$service = $this->service($class, $backend, $info);
+		if ($class === LeaveCalendarService::class) {
+			$service = $this->service($class, $backend, $info);
 
-		return (new ReflectionMethod($service, 'resolveBackend'))->invoke($service);
+			return (new ReflectionMethod($service, 'resolveBackend'))->invoke($service);
+		}
+
+		return (new CalDavBackendResolver($this->container($backend), $this->logger($info)))->resolve('InterviewCalendarService');
 
 	}//end resolve()
 
 	/**
-	 * The service over a container answering the CalDAV backend class with the given value.
+	 * The object that probes the calendar: the leave service itself, or the
+	 * interview service's target resolver.
 	 *
 	 * @param class-string $class   The service.
 	 * @param mixed        $backend What the container answers, or a Throwable it throws.
@@ -177,6 +186,25 @@ class CalDavBackendResolutionTest extends TestCase {
 	 * @return object
 	 */
 	private function service(string $class, mixed $backend, ?string $info): object {
+		$container = $this->container($backend);
+		$logger    = $this->logger($info);
+		$calendars = new CalendarSettings($this->createMock(IAppConfig::class));
+		if ($class === LeaveCalendarService::class) {
+			return new LeaveCalendarService($container, $this->createMock(SettingsService::class), $calendars, $logger);
+		}
+
+		return new InterviewCalendarTargetResolver($container, $calendars, $logger);
+
+	}//end service()
+
+	/**
+	 * A container answering the CalDAV backend class with the given value.
+	 *
+	 * @param mixed $backend What the container answers, or a Throwable it throws.
+	 *
+	 * @return ContainerInterface
+	 */
+	private function container(mixed $backend): ContainerInterface {
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			static function (string $id) use ($backend): mixed {
@@ -189,6 +217,18 @@ class CalDavBackendResolutionTest extends TestCase {
 			}
 		);
 
+		return $container;
+
+	}//end container()
+
+	/**
+	 * A logger that expects exactly the given INFO line, or nothing at all.
+	 *
+	 * @param string|null $info The one INFO line expected, or null for no log at all.
+	 *
+	 * @return LoggerInterface
+	 */
+	private function logger(?string $info): LoggerInterface {
 		$logger = $this->createMock(LoggerInterface::class);
 		foreach (['warning', 'error', 'notice', 'debug'] as $level) {
 			$logger->expects($this->never())->method($level);
@@ -200,13 +240,7 @@ class CalDavBackendResolutionTest extends TestCase {
 			$logger->expects($this->once())->method('info')->with($info);
 		}
 
-		$settings = $this->createMock(SettingsService::class);
-		$calendars = new CalendarSettings($this->createMock(IAppConfig::class));
-		if ($class === LeaveCalendarService::class) {
-			return new LeaveCalendarService($container, $settings, $calendars, $logger);
-		}
+		return $logger;
 
-		return new InterviewCalendarService($container, $calendars, new InterviewRepository($container, $settings, $logger), $logger);
-
-	}//end service()
+	}//end logger()
 }//end class
