@@ -109,6 +109,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesTrait(\OCA\Humaniq\Standards\Checks\PayrollSampleFields::class)]
 #[UsesClass(\OCA\Humaniq\Standards\Checks\RetroRecompute::class)]
 #[UsesClass(\OCA\Humaniq\Standards\RuleCatalogue::class)]
+#[UsesClass(\OCA\Humaniq\Standards\RuleParameters::class)]
 #[UsesClass(\OCA\Humaniq\Standards\TableCheckEvaluator::class)]
 #[UsesClass(\OCA\Humaniq\Standards\TableCheckRegistry::class)]
 #[UsesClass(\OCA\Humaniq\Standards\Violation::class)]
