@@ -64,7 +64,7 @@ class SurveyResults {
 	 *
 	 * @spec openspec/specs/engagement-surveys/spec.md#REQ-SRV-003
 	 */
-	public static function minimumOf(array $survey): int {
+	public function minimumOf(array $survey): int {
 		return max(3, (int)($survey['minGroupSize'] ?? self::DEFAULT_MIN));
 	}//end minimumOf()
 
@@ -81,7 +81,7 @@ class SurveyResults {
 	 */
 	public function compute(array $survey, array $responses, array $unitNames): array {
 		$run = new SurveyResultsRun();
-		$run->min = self::minimumOf(survey: $survey);
+		$run->min = $this->minimumOf(survey: $survey);
 		$run->questions = array_values(array_filter((array)($survey['questions'] ?? []), static fn (mixed $question): bool => is_array($question) === true && trim((string)($question['key'] ?? '')) !== ''));
 		$run->unitNames = $unitNames;
 		[$units, $notes] = $this->breakdown(run: $run, responses: $responses);
@@ -250,7 +250,7 @@ class SurveyResults {
 	 * @param array<string, mixed> $question The question.
 	 * @param list<mixed>          $values   The answers given.
 	 *
-	 * @return array<string, int>
+	 * @return array<int|string, int> The count per answer; a numeric answer is an integer key.
 	 */
 	private function distribution(array $question, array $values): array {
 		$distribution = [];

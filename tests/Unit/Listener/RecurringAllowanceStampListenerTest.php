@@ -29,15 +29,15 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
 /**
  * The drafter, the employee's account and the administration on a recurring allowance.
- *
- * @covers \OCA\Humaniq\Listener\RecurringAllowanceStampListener
  */
+#[CoversClass(\OCA\Humaniq\Listener\RecurringAllowanceStampListener::class)]
 final class RecurringAllowanceStampListenerTest extends TestCase {
 
 	/**

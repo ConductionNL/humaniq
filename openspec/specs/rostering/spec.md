@@ -44,16 +44,18 @@ night-shift convention). Shifts are authored once and reused across many assignm
 carries no dated instance data.
 
 #### Scenario: A shift is defined once and reused
+
+@e2e tests/e2e/roster-shifts-and-publishing.spec.ts "a shift made with Add Shift supplies the times and break of every assignment that refers to it"; unit: tests/Unit/Settings/RosterDeclarationTest.php::testAShiftIsDefinedOnceAndAssignmentsReferenceIt (phpunit)
 - **GIVEN** an administrator authors a `Shift` named "Vroege dienst" with startTime 07:00, endTime
   15:30 and breakMinutes 30
 - **WHEN** the shift is saved and later referenced by several assignments
 - **THEN** the single `Shift` object supplies the times and break for every assignment that
   references it, without duplicating shift data on each assignment
 
-@e2e exclude covered by tests/Unit/Settings/RosterDeclarationTest.php::testAShiftIsDefinedOnceAndAssignmentsReferenceIt (phpunit): a declaration or pure computation with no screen of its own
 
 #### Scenario: A night shift is expressed by endTime not after startTime
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Service/RosterAssignmentProjectionServiceTest.php (testNightShiftRollsPlannedEndToNextDay) (phpunit)
+
+@e2e tests/e2e/roster-shifts-and-publishing.spec.ts "a night shift from 22:00 to 06:00 ends on the next calendar day on the assignment's page"; unit: tests/Unit/Service/RosterAssignmentProjectionServiceTest.php::testNightShiftRollsPlannedEndToNextDay (phpunit)
 - **GIVEN** a `Shift` with startTime 22:00 and endTime 06:00
 - **WHEN** the shift is interpreted
 - **THEN** it denotes a dienst crossing midnight, and an assignment on a given date SHALL compose a
@@ -70,17 +72,19 @@ be the act that freezes the plan and makes it the team's roster; `intrekken` SHA
 carries no hours of its own.
 
 #### Scenario: Publishing moves the roster to gepubliceerd
+
+@e2e tests/e2e/roster-shifts-and-publishing.spec.ts "Publish moves a draft roster to published and back only through Withdraw, and the audit trail records it"
 - **GIVEN** a `Roster` for period 2026-W28 in status `concept`
 - **WHEN** the `publiceren` transition runs
 - **THEN** the roster status becomes `gepubliceerd` and the transition is recorded in the audit trail
 
 #### Scenario: An invented transition is never offered
+
 - **GIVEN** the `Roster` lifecycle defines only `publiceren` and `intrekken`
 - **WHEN** the `RosterDetail` page renders its `lifecycleActions` widget
 - **THEN** it exposes exactly those two transitions and no approval or other edge the backend does
   not model
 
-@e2e exclude covered by tests/Unit/Settings/RosterDeclarationTest.php::testRosterDetailOffersOnlyTheModelledTransitions (phpunit): a declaration or pure computation with no screen of its own
 
 ### Requirement: A RosterAssignment SHALL assign an employee to a shift on a date with projected planned-clock fields (REQ-ROST-003)
 
@@ -95,19 +99,20 @@ so the ATW cross-check is decidable from the assignment alone without a live shi
 assignment SHALL carry no approval status of its own.
 
 #### Scenario: Assignment projects the shift times onto its date
-@e2e exclude server-side rule or computation with no screen of its own; proven by tests/Unit/Listener/RosterAssignmentProjectionListenerTest.php (testANewAssignmentProjectsTheShiftOntoItsDate) (phpunit)
+
 - **GIVEN** a `Shift` 07:00–15:30 break 30 and an assignment of an employee to it on 2026-07-13
 - **WHEN** the assignment is written
 - **THEN** `plannedStart` is 2026-07-13T07:00, `plannedEnd` is 2026-07-13T15:30 and
   `plannedBreakMinutes` is 30
 
 #### Scenario: A published plan is stable against later shift edits
+
+@e2e tests/e2e/roster-shifts-and-publishing.spec.ts "editing the shift on its page leaves a planned assignment's times as they were"
 - **GIVEN** a published assignment whose projected planned fields were copied from its shift
 - **WHEN** the underlying `Shift` template is later edited
 - **THEN** the existing assignment's `plannedStart`/`plannedEnd`/`plannedBreakMinutes` are unchanged
   until the assignment itself is re-written
 
-@e2e exclude covered by tests/Unit/Service/RosterAssignmentProjectionServiceTest.php::testWithProjectionFillsOnlyWhatIsMissing (phpunit): a declaration or pure computation with no screen of its own
 
 ### Requirement: The roster ATW cross-check SHALL reuse the three existing ATW corpus rules (REQ-ROST-004)
 
@@ -185,6 +190,8 @@ success/error toasts), and an FK-scoped `RosterAssignments` child object-list
 under the planning group. `npm run check:manifest` MUST pass.
 
 #### Scenario: The roster detail drives publish and the ATW check
+
+@e2e tests/e2e/roster-shifts-and-publishing.spec.ts "a draft roster's page offers Publish, runs the working hours check and lists its own assignments"
 - **GIVEN** a `concept` `Roster` opened on `RosterDetail`
 - **WHEN** the page renders
 - **THEN** it offers the `publiceren` lifecycle action, the "ATW-controle" api-call action bound to

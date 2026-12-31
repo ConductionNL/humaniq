@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -11,6 +11,7 @@
  *
  * @spec openspec/specs/hours-leaf/spec.md
  */
+
 import { translate } from '@nextcloud/l10n'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'

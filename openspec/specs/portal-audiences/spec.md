@@ -17,6 +17,8 @@ starts at `nieuw` under the existing lifecycle.
 Rows: `hir-career-page`, `ess-external-portal` (humaniq matrix).
 
 #### Scenario: A job seeker applies from the careers page
+@e2e exclude the careers page and apply form are rendered by portaliq; humaniq's half is the contribution descriptor, covered by PortalAudiencesTest::testTheCareersSurfaceIsAnonymousAndNarrow (only status gepubliceerd, anonymous, projected) and PortalAudiencesTest::testAPortalApplicationWithAnswersIsValid; the live round is task 4.2
+
 - **GIVEN** a vacancy "Payroll adviser" with status `gepubliceerd` and a vacancy "Controller"
   with status `concept`
 - **WHEN** an applicant who is not signed in opens the careers page and applies to "Payroll
@@ -43,6 +45,8 @@ with the application that holds them.
 Rows: `dm-applicant-questions` (humaniq matrix).
 
 #### Scenario: A driving licence question reaches the recruiter
+@e2e exclude the question list and answers are schema data rendered by host widgets; covered by PortalAudiencesTest::testAVacancyCarriesItsQuestions and PortalAudiencesTest::testAPortalApplicationWithAnswersIsValid, seeded as vacancy-vue-developer and application-portal-nieuw
+
 - **GIVEN** an HR adviser who adds a required yes or no question "Do you hold a driving
   licence?" to a published vacancy
 - **WHEN** an applicant answers yes on the careers page
@@ -95,5 +99,6 @@ Rows: `ess-external-portal` (humaniq matrix).
 - **GIVEN** an employee whose `endDate` was last December and a `Jaaropgaaf` for that year
 - **WHEN** the former employee signs in to the portal in March
 - **THEN** they see their annual statement and payslips and no create or update action
+- @e2e exclude portaliq signs the leaver in and enforces the scopeField and scopeClaim on every read; humaniq's half is the contribution descriptor, covered by PortalAudiencesTest::testALeaverReadsTheirOwnPaperworkOnly (the `former-employee` audience reads Payslip and Jaaropgaaf, plus generated letters, each scoped on the `employeeId` claim, with no action and nothing anonymous). The descriptor carries no `endDate` condition, so the March sign-in itself belongs to the live round.
 
 

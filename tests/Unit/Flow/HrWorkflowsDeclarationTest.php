@@ -24,13 +24,14 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Flow;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The three HR flows are wired, start on their own schema, and only write fields their case has.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class HrWorkflowsDeclarationTest extends TestCase {
 
 	/**
@@ -46,6 +47,15 @@ class HrWorkflowsDeclarationTest extends TestCase {
 		];
 
 	}//end flows()
+
+	/**
+	 * The flows without their trigger event, for the tests that do not read it.
+	 *
+	 * @return array<string, array<int, string>>
+	 */
+	public static function flowNames(): array {
+		return array_map(static fn (array $flow): array => array_slice($flow, 0, 3), self::flows());
+	}//end flowNames()
 
 	/**
 	 * Load a schema from a fragment.
@@ -107,9 +117,8 @@ class HrWorkflowsDeclarationTest extends TestCase {
 	 * @param string $event    The trigger event.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider flows
 	 */
+	#[DataProvider('flows')]
 	public function testTheFlowStartsOnItsSchemaAndArrivesInert(string $fragment, string $schema, string $name, string $event): void {
 		$flow = $this->flow($this->schema($fragment, $schema), $name);
 
@@ -134,9 +143,8 @@ class HrWorkflowsDeclarationTest extends TestCase {
 	 * @param string $name     The flow name.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider flows
 	 */
+	#[DataProvider('flowNames')]
 	public function testTheGraphIsWired(string $fragment, string $schema, string $name): void {
 		$flow  = $this->flow($this->schema($fragment, $schema), $name);
 		$nodes = $this->nodes($flow);
@@ -180,9 +188,8 @@ class HrWorkflowsDeclarationTest extends TestCase {
 	 * @param string $name     The flow name.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider flows
 	 */
+	#[DataProvider('flowNames')]
 	public function testTasksAreAddressedAndGatesReadTheirOutcome(string $fragment, string $schema, string $name): void {
 		$flow = $this->flow($this->schema($fragment, $schema), $name);
 		$keys = [];
@@ -216,9 +223,8 @@ class HrWorkflowsDeclarationTest extends TestCase {
 	 * @param string $name     The flow name.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider flows
 	 */
+	#[DataProvider('flowNames')]
 	public function testWritesOnlyTouchTheCase(string $fragment, string $schema, string $name): void {
 		$declared = $this->schema($fragment, $schema);
 		$flow     = $this->flow($declared, $name);

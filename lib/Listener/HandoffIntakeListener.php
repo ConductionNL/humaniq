@@ -32,6 +32,7 @@ use OCA\Humaniq\Kernel\Contracts\SalaryBureauExchangeServiceInterface;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -71,6 +72,7 @@ class HandoffIntakeListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/payroll-external-bureau-handoff/spec.md#REQ-PXB-004
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		if (($event instanceof ObjectUpdatedEvent) === false) {
 			return;

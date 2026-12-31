@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -9,6 +9,7 @@
  *
  * @spec openspec/specs/hours-leaf-delivery/spec.md#requirement-every-registered-leaf-is-reachable-from-the-bundle-req-hld-002
  */
+
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'

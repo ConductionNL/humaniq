@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  *
  * @spec openspec/specs/record-audit-history/spec.md#requirement-every-humaniq-detail-page-shall-show-the-records-history-req-rah-002
  */
+
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'

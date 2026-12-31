@@ -70,6 +70,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\Gdpr\ErasureRequest;
 use OCA\OpenRegister\Service\Gdpr\SubjectQuery;
 use OCP\IUserSession;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use OCA\Humaniq\Support\ResolvesObjectService;
@@ -175,6 +176,7 @@ class AvgDsrService implements AvgDsrServiceInterface {
 	 *
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-003
 	 */
+	#[Override]
 	public function exportForSubject(string $employeeId, string $right, ?string $dsrRequestId = null): array {
 		$subject = $this->resolveSubject($employeeId);
 		$envelopes = $this->guardedService()->findSubjectData(new SubjectQuery(subjectId: $subject));
@@ -251,6 +253,7 @@ class AvgDsrService implements AvgDsrServiceInterface {
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-005
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-006
 	 */
+	#[Override]
 	public function previewErasure(string $employeeId, ?string $dsrRequestId = null): array {
 		$subject = $this->resolveSubject($employeeId);
 		$summary = $this->guardedService()->erase(new ErasureRequest(subjectId: $subject, eraseMode: self::ERASE_MODE_PSEUDONYMISE, dryRun: true));
@@ -285,22 +288,45 @@ class AvgDsrService implements AvgDsrServiceInterface {
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-005
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-006
 	 */
+	#[Override]
 	public function eraseSubject(string $employeeId, string $dsrRequestId): array {
 		$dsrRequest = $this->requestStore->load($dsrRequestId);
 		if ($dsrRequest === null) {
-			return [
-				'status' => 'refused',
-				'message' => 'DsrRequest niet gevonden.',
-			];
+			return $this->refusal('DsrRequest niet gevonden.');
 		}
 
 		if ($this->hasRecordedPreview($dsrRequest) === false) {
-			return [
-				'status' => 'refused',
-				'message' => 'Geen geregistreerd voorbeeld gevonden voor dit verzoek — voer eerst een voorbeeldverwijdering uit.',
-			];
+			return $this->refusal('Geen geregistreerd voorbeeld gevonden voor dit verzoek — voer eerst een voorbeeldverwijdering uit.');
 		}
 
+		return $this->eraseAndRecord($dsrRequest, $employeeId);
+
+	}//end eraseSubject()
+
+	/**
+	 * A controlled refusal: the precondition is unmet and nothing is written.
+	 *
+	 * @param string $message The reason shown to the caller.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function refusal(string $message): array {
+		return [
+			'status' => 'refused',
+			'message' => $message,
+		];
+
+	}//end refusal()
+
+	/**
+	 * Erase the subject through the guarded service and record the outcome on the request.
+	 *
+	 * @param array<string, mixed> $dsrRequest The DsrRequest whose preview already ran.
+	 * @param string               $employeeId The Employee id.
+	 *
+	 * @return array<string, mixed> {status, erased, retained, failed}
+	 */
+	private function eraseAndRecord(array $dsrRequest, string $employeeId): array {
 		$subject = $this->resolveSubject($employeeId);
 		$summary = $this->guardedService()->erase(new ErasureRequest(subjectId: $subject, eraseMode: self::ERASE_MODE_PSEUDONYMISE, dryRun: false));
 
@@ -317,7 +343,7 @@ class AvgDsrService implements AvgDsrServiceInterface {
 			'failed' => $failed,
 		];
 
-	}//end eraseSubject()
+	}//end eraseAndRecord()
 
 	/**
 	 * Whether a `DsrRequest` has a recorded preview -- `in_behandeling` and a
@@ -352,6 +378,7 @@ class AvgDsrService implements AvgDsrServiceInterface {
 	 *
 	 * @spec openspec/specs/avg-dsr/spec.md#REQ-DSR-007
 	 */
+	#[Override]
 	public function rectifySubjectObject(string $objectIdentifier, array $changes, string $dsrRequestId): ?array {
 		$dsrRequest = $this->requestStore->load($dsrRequestId);
 		// people-record-change-approval: a rectification is an administrator's

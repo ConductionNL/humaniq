@@ -26,6 +26,7 @@ namespace OCA\Humaniq\Tests\Unit\Standards;
 
 use OCA\Humaniq\Standards\RuleCatalogue;
 use OCA\Humaniq\Standards\RuleEngine;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -61,8 +62,6 @@ class CorpusRulesEnforcedTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider capabilities
-	 *
 	 * @spec openspec/specs/pension-filing-upa-mvp/spec.md
 	 * @spec openspec/specs/recruiting-applications/spec.md
 	 * @spec openspec/specs/asset-management/spec.md
@@ -73,6 +72,7 @@ class CorpusRulesEnforcedTest extends TestCase {
 	 * @spec openspec/specs/payroll-core-schema/spec.md
 	 * @spec openspec/specs/loonbeslag/spec.md
 	 */
+	#[DataProvider('capabilities')]
 	public function testTheNamedRulesAreLoadedAndEnforced(string $file, array $ruleIds): void {
 		RuleCatalogue::reset();
 		RuleEngine::reset();

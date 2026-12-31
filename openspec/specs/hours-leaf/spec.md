@@ -43,6 +43,8 @@ object's uuid.
   `domainObjectType` and `domainObjectRef`, and the consuming app's own manifest
   contains no query against the `humaniq` register.
 
+@e2e exclude covered in part by `tests/Unit/Service/ObjectWeekHoursTest.php` (phpunit), which asserts the time-entry read is filtered on `domainObjectType` and `domainObjectRef`; the consuming app's manifest holding no humaniq query lives in that app's repository and is not asserted here
+
 #### Scenario: The surface is absent when Humaniq is
 - **WHEN** the consuming app is installed and Humaniq is not
 - **THEN** no `humaniq-hours` leaf is registered, so the host renders no hours
@@ -53,10 +55,12 @@ object's uuid.
 The widget SHALL distinguish "no hours booked" from "hours could not be read".
 
 #### Scenario: The read fails
+@e2e exclude covered in part by tests/js/hoursCardTimerStates.test.mjs ("an unreadable week says nothing instead of a total of 0", node:test): a missing week or an error reads as unreadable and draws no week line, and the template shows the unread line before the people and the empty line; the card on a consuming app's page is not rendered here
 - **WHEN** the time-entry query returns an error
 - **THEN** the headline figure renders a dash and an error line, and never `0`.
 
 #### Scenario: The object genuinely has no hours
+@e2e exclude covered in part by tests/js/hoursCardTimerStates.test.mjs ("a week that was read with no hours is a read week, not an unreadable one" and "a week that could not be read is told apart from a week with no hours", node:test): a successful empty read is not unreadable and the template carries the explicit empty line after the people list; the card on a consuming app's page is not rendered here
 - **WHEN** the query succeeds and returns no entries
 - **THEN** the headline renders `0` with an explicit empty line, which is a claim
   about the data the widget actually read.
@@ -124,6 +128,7 @@ presses for the one thing that has to be instant.
   widget's total reflects it without a page reload.
 
 #### Scenario: The card lists no bookings
+
 - **WHEN** the host object carries several bookings
 - **THEN** the card shows only the total and the caller's share, and lists none
   of the bookings behind them, which stay reachable through View hours in the
@@ -195,23 +200,29 @@ by design, so that no page can ever enqueue a 404.
   Pinia stores, the app shell nor `manifest.json`, because whatever it imports
   lands on every page of every consuming app.
 
-### Requirement: The hours surface reads as a KPI tile
-The leaf SHALL render the hours booked against the host object as its headline
-figure, and the hours the CALLER booked against it as a subordinate figure
-beneath.
+### Requirement: The hours surface lists the week per person
+The leaf SHALL render the hours booked against the host object in the ISO week it shows as one
+row per person, most hours first, each with the person's name, their team when they have one,
+their hours and a bar against the week's largest share, and SHALL draw the week's total in the
+week line above (requirement "The week line names the object's hours in bold").
 
-Both figures come from one read. A second request would let the two disagree.
+The rows and the total come from one read of `GET /api/time-entries/week`. A second request would
+let the two disagree.
 
 #### Scenario: A case with hours from several people
-- **WHEN** three people have booked against the host object and the caller is one
-  of them
-- **THEN** the headline shows the total of all three and the sub-line shows only
-  the caller's share, labelled as the caller's own.
+@e2e exclude covered by ObjectWeekHoursTest::testTheWeekIsSummedPerPersonMostHoursFirst (phpunit) for the per-person sums and their order, and tests/e2e/hours-leaf-card.spec.ts 'the card shows the totals and none of the bookings behind them' for the rendered row and week line (one person)
+- **WHEN** three people have booked against the host object in the week shown
+- **THEN** the card lists three rows, the person with the most hours first, each with that
+  person's hours, and the week line shows the total of all three
+- **AND** the caller's own row is not set apart: the card has no separate figure for the caller.
 
 #### Scenario: The caller has booked nothing
-- **WHEN** the object carries hours but none of them are the caller's
-- **THEN** the sub-line renders `0` rather than being hidden, because an absent
-  sub-line and a zero one are not the same claim.
+@e2e exclude covered by ObjectWeekHoursTest::testTheWeekIsSummedPerPersonMostHoursFirst (phpunit): a person with no entries in the week has no row; the card draws the caller's absence as the absence of a row, not as a `0` line
+- **WHEN** the object carries hours that week but none of them are the caller's
+- **THEN** the card lists the people who did book and no row for the caller
+- **AND** when nobody booked, the card says "No hours recorded on this item this week" with the
+  week line at 0, and never an error line (a week that cannot be read says "The hours of this week
+  are not known yet" instead, requirement "An unreadable total is not rendered as a number").
 
 ### Requirement: A running timer survives leaving the page
 Starting the timer SHALL write a time entry carrying the host object's reference
@@ -222,12 +233,14 @@ The running entry is the timer. There is no second place the state lives, so
 there is nothing that can disagree with it.
 
 #### Scenario: Leaving and returning mid-timer
+
 - **WHEN** a user starts the timer on a host object, navigates away, and later
   opens that object again
 - **THEN** the surface mounts showing the timer running, counting from the stored
   start, with a stop control rather than a start one.
 
 #### Scenario: A timer running against a different object
+
 - **WHEN** a user with a timer running against object A opens object B
 - **THEN** B's surface says a timer is running elsewhere, and its stopwatch is
   present but disabled with that reason as its accessible name, because the
@@ -457,6 +470,8 @@ NOT query the `hrmq` register to read one.
 `CnHoursWidget` SHALL title its card with the `title` its host passes and SHALL fall back to "Hours booked" without one.
 
 #### Scenario: dossiq titles the card
+@e2e exclude covered by tests/js/hoursCardHostTitleAndCompactTimer.test.mjs ("the card reads the title its host passes" and "without a host title the card falls back to \"Hours booked\"", node:test): the caption is the title the host passes, so the Dutch wording is the host's own translation; the card sits on a consuming app's page that humaniq does not host
+
 - **GIVEN** dossiq places the leaf with the title "Record hours"
 - **THEN** the card reads "Uren registreren" in Dutch, not "Geboekte uren"
 
@@ -490,11 +505,14 @@ description, and clear the field. An event for another object, or an empty or in
 - **WHEN** the reader presses Vastleggen
 - **THEN** the note is recorded and 1 hour is booked on that task, described by the note
 
+@e2e exclude covered in part by `tests/js/rowHours.test.mjs` (node): the typed hours are read, and the leaf books only for its own object on the host's recorded-note event; the booking being described by the note is not asserted, and the row sits on a consuming app's page that humaniq does not host
+
 ### Requirement: The week line names the object's hours in bold
 
 The hours card's week line SHALL draw the hours booked on the object in bold, in the place the translated sentence puts them.
 
 #### Scenario: DqCase "Uren registreren"
+@e2e exclude covered by tests/js/weekLineParts.test.mjs (node): "splits the translated line around the hours, the hours strong" asserts the line "Week 41 · 5 okt tot en met 11 okt · 11,5 uur op deze zaak" splits with "11,5 uur" as the only strong part
 - GIVEN 11,5 hours are booked on the case in week 41
 - THEN the week line reads "Week 41 · 5 okt tot en met 11 okt · 11,5 uur op deze zaak" with "11,5 uur" in bold
 
@@ -503,6 +521,7 @@ The hours card's week line SHALL draw the hours booked on the object in bold, in
 On a host's board look the week line SHALL be 14px, and the booking form's labels 14px at 600 on the normal line, 6px above their field, with 12px between the fields.
 
 #### Scenario: DqCaseMore "Uren registreren"
+@e2e exclude a visual measurement, covered at the stylesheet by tests/js/hoursCardBoardForm.test.mjs (node: the labels are 14px at 600, 6px above their field, the fields 12px apart) and tests/js/hoursCardBoardHeader.test.mjs (node: the body starts 14px under the 34px header row, so the form's first row is 16px under the title). The rendered pixel position is not measured in a browser.
 - GIVEN dossiq shows the hours card on its board look
 - THEN the label "Datum" is 14px at 600 and the form's first row sits 16px under the card's title
 
@@ -511,6 +530,7 @@ On a host's board look the week line SHALL be 14px, and the booking form's label
 On a host's board look the compact hours card SHALL set its title, week line and Actions button on one baseline, with the Actions button 34px high and the card's content 14px under the header row.
 
 #### Scenario: DqCase "Uren registreren" (board look header sits on one baseline)
+@e2e exclude a visual measurement, covered at the stylesheet by tests/js/hoursCardBoardHeader.test.mjs (node: the header and its controls sit on one baseline, the Actions button is 34px high, the body starts 14px under the header row). The title's 32px top offset is not asserted and the rendered position is not measured in a browser.
 - GIVEN dossiq shows the hours card on its board look
 - THEN the title's top is 32px under the card's edge and the form's first row stands 16px under the title, as drawn
 
@@ -521,6 +541,7 @@ reader's language when humaniq knows it, else as written; without it the line
 SHALL end "on this item".
 
 #### Scenario: a dossiq case
+@e2e exclude covered by tests/js/weekLineParts.test.mjs (node): "the Dutch catalogue writes the hours as uur" asserts the catalogue ends the week line "{hours} op {object}" and writes "{hours} h" as "{hours} uur", and nl.json maps "this case" to "deze zaak"
 - GIVEN the hours card on a case with `objectNoun: "this case"` and 11.5 h this week
 - WHEN a Dutch reader opens it
 - THEN the week line ends "11,5 uur op deze zaak"
@@ -533,6 +554,8 @@ menu only. The timer SHALL stay reachable as an Actions menu item and as a
 "Stop the timer" button.
 
 #### Scenario: starting a timer from under the form
+@e2e exclude covered by tests/js/hoursCardHostTitleAndCompactTimer.test.mjs ("with a compact header the timer is a button under the form that starts the timer", node:test): the button is the compact header's own control and calls the same toggleTimer as the header stopwatch; the card sits on a consuming app's page that humaniq does not host
+
 - GIVEN the hours card with `compactHeader` and no timer running
 - WHEN the reader presses "Timer starten" under the form
 - THEN a timer starts on this object, as the header stopwatch did

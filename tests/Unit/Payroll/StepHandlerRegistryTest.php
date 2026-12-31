@@ -23,13 +23,13 @@ namespace OCA\Humaniq\Tests\Unit\Payroll;
 use OCA\Humaniq\Payroll\Dsl\DslException;
 use OCA\Humaniq\Payroll\JurisdictionStepHandlerInterface;
 use OCA\Humaniq\Payroll\StepHandlerRegistry;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for StepHandlerRegistry.
- *
- * @covers \OCA\Humaniq\Payroll\StepHandlerRegistry
  */
+#[CoversClass(\OCA\Humaniq\Payroll\StepHandlerRegistry::class)]
 class StepHandlerRegistryTest extends TestCase {
 
 	/**

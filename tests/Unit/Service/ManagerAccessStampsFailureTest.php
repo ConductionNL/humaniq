@@ -30,6 +30,8 @@ use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCA\Humaniq\Service\InternalWriteMarker;
 use OCA\Humaniq\Service\ManagerAccessStamps;
 use OCA\Humaniq\Service\OrgLookups;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -37,10 +39,9 @@ use RuntimeException;
 
 /**
  * A pass never restamps on partial or failing reads, and says so in the log.
- *
- * @covers \OCA\Humaniq\Service\ManagerAccessStamps
- * @uses   \OCA\Humaniq\Service\InternalWriteMarker
  */
+#[CoversClass(\OCA\Humaniq\Service\ManagerAccessStamps::class)]
+#[UsesClass(\OCA\Humaniq\Service\InternalWriteMarker::class)]
 class ManagerAccessStampsFailureTest extends TestCase {
 
 	/**

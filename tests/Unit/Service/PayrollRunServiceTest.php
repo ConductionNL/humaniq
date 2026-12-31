@@ -51,12 +51,14 @@ use OCA\Humaniq\Service\CostAllocationService;
 use OCA\Humaniq\Service\EmployerPremiumSettings;
 use OCA\Humaniq\Service\EmploymentTermsResolver;
 use OCA\Humaniq\Service\HoursPayService;
+use OCA\Humaniq\Service\WorkingCalendarReader;
 use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCA\Humaniq\Service\InternalWriteMarker;
 use OCA\Humaniq\Service\PayrollBookkeepingSettings;
 use OCA\Humaniq\Service\PayrollExpenseFoldService;
 use OCA\Humaniq\Service\PayrollGLPostService;
 use OCA\Humaniq\Service\PayrollRetentionGuardService;
+use OCA\Humaniq\Service\StatutoryFloorHold;
 use OCA\Humaniq\Service\PayrollRunCheckService;
 use OCA\Humaniq\Service\PayrollRunService;
 use OCA\Humaniq\Service\FinalLeavePayoutService;
@@ -281,10 +283,11 @@ class PayrollRunServiceTest extends TestCase {
 	 * @param ReservationPayoutRunService|null $reservations The reserve payouts, or null for a run without them.
 	 * @param bool $withLineage Whether the run writes payslip lines (payroll-mutation-lineage).
 	 * @param bool $withLeavePayout Whether the run pays a leaver's open leave balance (REQ-OFC-005).
+	 * @param WorkingCalendarReader|null $calendar The working calendar, or null for a run without it.
 	 *
 	 * @return array{0: PayrollRunService, 1: object, 2: PayrollRetentionGuardService&\PHPUnit\Framework\MockObject\MockObject}
 	 */
-	private function service(array $rowsBySchema = [], ?PayrollRetentionGuardService $retentionGuard = null, ?HoursPayService $hoursPay = null, ?PayrollExpenseFoldService $expenses = null, ?PayrollRunCheckService $runCheck = null, ?CaoComponentPayService $caoComponents = null, ?CostAllocationService $costAllocation = null, ?AwfReviewService $awfReview = null, ?ReservationPayoutRunService $reservations = null, bool $withLineage = false, bool $withLeavePayout = false): array {
+	private function service(array $rowsBySchema = [], ?PayrollRetentionGuardService $retentionGuard = null, ?HoursPayService $hoursPay = null, ?PayrollExpenseFoldService $expenses = null, ?PayrollRunCheckService $runCheck = null, ?CaoComponentPayService $caoComponents = null, ?CostAllocationService $costAllocation = null, ?AwfReviewService $awfReview = null, ?ReservationPayoutRunService $reservations = null, bool $withLineage = false, bool $withLeavePayout = false, ?WorkingCalendarReader $calendar = null): array {
 		$fake = $this->fakeObjectService($rowsBySchema);
 
 		$container = $this->createMock(ContainerInterface::class);
@@ -330,7 +333,7 @@ class PayrollRunServiceTest extends TestCase {
 		}
 
 		return [
-			new PayrollRunService($container, $settings, new EmployerPremiumSettings($this->createMock(IAppConfig::class)), new PayrollCalculator(), new SickPayCalculator(), $retentionGuard, $logger, hoursPay: $hoursPay, expenses: $expenses, runCheck: $runCheck, caoComponents: $caoComponents, costAllocation: $costAllocation, awfReview: $awfReview, reservations: $reservations, lineage: $lineage, leavePayout: $leavePayout),
+			new PayrollRunService($container, $settings, new EmployerPremiumSettings($this->createMock(IAppConfig::class)), new PayrollCalculator(), new SickPayCalculator(), $retentionGuard, $logger, hoursPay: $hoursPay, calendar: $calendar, expenses: $expenses, runCheck: $runCheck, caoComponents: $caoComponents, costAllocation: $costAllocation, awfReview: $awfReview, reservations: $reservations, lineage: $lineage, leavePayout: $leavePayout),
 			$fake,
 			$retentionGuard,
 		];
@@ -866,10 +869,12 @@ class PayrollRunServiceTest extends TestCase {
 			->method('placeStatutoryFloorHold')
 			->with(
 				$this->anything(),
-				'Payslip',
-				'period',
-				PayrollRetentionGuardService::AWR_RETENTION_YEARS,
-				PayrollRetentionGuardService::AWR_LAW_REFERENCE
+				new StatutoryFloorHold(
+					schema: 'Payslip',
+					periodField: 'period',
+					years: PayrollRetentionGuardService::AWR_RETENTION_YEARS,
+					lawReference: PayrollRetentionGuardService::AWR_LAW_REFERENCE
+				)
 			)
 			->willReturn(['held' => true, 'ceiling' => '2033-12-31']);
 
@@ -2208,6 +2213,67 @@ class PayrollRunServiceTest extends TestCase {
 	}//end testAnHourlyEmployeeIsPaidTheApprovedHours()
 
 	/**
+	 * The hours fold is handed what the run read: its own run id, every run by
+	 * id (so a timesheet another run already paid is told apart), and the
+	 * calendar's non-working dates for the overtime categories.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/time-hours-and-overtime-to-payroll/spec.md#REQ-HTP-001
+	 */
+	public function testTheHoursFoldReceivesTheRunsAndTheNonWorkingDates(): void {
+		$paidRun = ['id' => 'run-2026-01', 'period' => '2026-01', 'status' => 'approved'];
+		$timesheet = ['id' => 'ts-1', 'employeeId' => 'emp-1', 'period' => '2026-02', 'hours' => 128, 'status' => 'approved'];
+		$entry = ['id' => 'te-1', 'employeeId' => 'emp-1', 'date' => '2026-02-16', 'hours' => 8];
+
+		$calendar = $this->createMock(WorkingCalendarReader::class);
+		$calendar->expects($this->once())->method('nonWorkingDates')
+			->with(new \DateTimeImmutable('2025-01-01'), $this->anything())
+			->willReturn(['dates' => ['2026-02-16']]);
+
+		$seen = [];
+		$hoursPay = $this->createMock(HoursPayService::class);
+		$hoursPay->method('timesheetsToPay')->willReturnCallback(
+			static function (array $timesheets, string $employeeId, array $run, array $runsById) use (&$seen): array {
+				$seen['toPay'] = ['timesheets' => $timesheets, 'employeeId' => $employeeId, 'period' => $run['period'], 'runId' => $run['runId'], 'runsById' => $runsById];
+				return $timesheets;
+			}
+		);
+		$hoursPay->expects($this->once())->method('payFor')->willReturnCallback(
+			static function (array $employee, array $work) use (&$seen): array {
+				$seen['payFor'] = $work;
+				return ['hourlyCents' => 204800, 'overtimeCents' => 0, 'hoursPaid' => 128.0, 'overtimeHours' => 0.0, 'hourlyRate' => 16.0, 'surchargeUnresolved' => false, 'timesheetIds' => ['ts-1'], 'timeCredits' => []];
+			}
+		);
+
+		[$service] = $this->service(
+			[
+				'Employee' => [$this->employee(['grossMonthlySalary' => null])],
+				'EmploymentContract' => [$this->contract(['hourlyWage' => 16.00])],
+				'Timesheet' => [$timesheet],
+				'TimeEntry' => [$entry],
+				'PayrollRun' => [$paidRun],
+				'Payslip' => [],
+			],
+			null,
+			$hoursPay,
+			calendar: $calendar
+		);
+
+		$result = $service->runFor('2026-02');
+
+		$this->assertSame('emp-1', $seen['toPay']['employeeId']);
+		$this->assertSame('2026-02', $seen['toPay']['period']);
+		$this->assertSame([$timesheet], $seen['toPay']['timesheets']);
+		$this->assertArrayHasKey('run-2026-01', $seen['toPay']['runsById']);
+		$this->assertSame('approved', $seen['toPay']['runsById']['run-2026-01']['status']);
+		$this->assertSame((string) $result['runId'], $seen['toPay']['runId']);
+		$this->assertSame([$timesheet], $seen['payFor']['timesheets']);
+		$this->assertSame([$entry], $seen['payFor']['entries']);
+		$this->assertSame(['2026-02-16'], $seen['payFor']['nonWorkingDates']);
+	}//end testTheHoursFoldReceivesTheRunsAndTheNonWorkingDates()
+
+	/**
 	 * An hourly employee with no approved hours is skipped with a reason, never
 	 * paid zero; one with neither a salary nor an hourly wage says so.
 	 *
@@ -2457,7 +2523,7 @@ class PayrollRunServiceTest extends TestCase {
 		$rows = ['Employee' => [$this->employee(), ['id' => 'emp-nocontract', 'firstName' => 'Kees', 'lastName' => 'Zonder', 'startDate' => '2020-01-01']], 'EmploymentContract' => [$this->contract()], 'PayrollRun' => [], 'Payslip' => []];
 		$check = $this->createMock(PayrollRunCheckService::class);
 		$check->expects($this->once())->method('check')->with(
-			$this->isType('string'),
+			$this->callback(callback: 'is_string'),
 			$this->callback(static fn (array $skipped): bool => $skipped !== [] && ($skipped[0]['employeeId'] ?? '') === 'emp-nocontract')
 		)->willReturn(['blocking' => 1, 'warning' => 0, 'info' => 0]);
 		[$service] = $this->service($rows, null, null, null, $check);
@@ -2486,9 +2552,9 @@ class PayrollRunServiceTest extends TestCase {
 		$rows = ['Employee' => [$this->employee()], 'EmploymentContract' => [$this->contract()], 'PayrollRun' => [], 'Payslip' => []];
 		$allocation = $this->createMock(CostAllocationService::class);
 		$allocation->expects($this->once())->method('allocateRun')->with(
-			$this->isType('string'),
+			$this->callback(callback: 'is_string'),
 			'2026-05',
-			$this->isType('string'),
+			$this->callback(callback: 'is_string'),
 			$this->callback(static fn (array $payslips): bool => count($payslips) === 1 && $payslips[0]['grossCents'] > 0 && $payslips[0]['chargesCents'] > 0 && ($payslips[0]['payslipId'] ?? '') !== '' && ($payslips[0]['employeeId'] ?? '') !== '')
 		)->willReturn(1);
 		[$service] = $this->service($rows, null, null, null, null, null, $allocation);

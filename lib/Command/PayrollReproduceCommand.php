@@ -31,6 +31,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Command;
 
 use OCA\Humaniq\Kernel\Contracts\PayrollReproduceServiceInterface;
+use Override;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -57,6 +58,7 @@ class PayrollReproduceCommand extends Command {
 	 *
 	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
 	 */
+	#[Override]
 	protected function configure(): void {
 		$this->setName('humaniq:payroll:reproduce')
 			->setDescription('Recompute a sealed Payslip from its stored engineInputSnapshot and compare cents-exact against the archived figures.')
@@ -72,6 +74,7 @@ class PayrollReproduceCommand extends Command {
 	 *
 	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
 	 */
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$payslipOption = $input->getOption('payslip');
 		$payslipId = (is_string($payslipOption) === true) ? trim($payslipOption) : '';
@@ -88,19 +91,31 @@ class PayrollReproduceCommand extends Command {
 		$output->writeln(sprintf('  bericht   : %s', $result['message']));
 
 		if ($result['status'] === 'mismatch') {
-			foreach ($result['mismatches'] as $mismatch) {
-				$output->writeln(
-					sprintf(
-						'    <error>%s: gearchiveerd=%s, herberekend=%s</error>',
-						(string)$mismatch['component'],
-						json_encode($mismatch['stored']),
-						json_encode($mismatch['recomputed'])
-					)
-				);
-			}
+			$this->writeMismatches($output, $result['mismatches']);
 		}
 
 		return ($result['status'] === 'reproduced') ? 0 : 1;
 	}//end execute()
+
+	/**
+	 * Write one error line per component that did not reproduce.
+	 *
+	 * @param OutputInterface $output Console output.
+	 * @param array<int, array<string, mixed>> $mismatches The mismatching components.
+	 *
+	 * @return void
+	 */
+	private function writeMismatches(OutputInterface $output, array $mismatches): void {
+		foreach ($mismatches as $mismatch) {
+			$output->writeln(
+				sprintf(
+					'    <error>%s: gearchiveerd=%s, herberekend=%s</error>',
+					(string)$mismatch['component'],
+					json_encode($mismatch['stored']),
+					json_encode($mismatch['recomputed'])
+				)
+			);
+		}
+	}//end writeMismatches()
 
 }//end class

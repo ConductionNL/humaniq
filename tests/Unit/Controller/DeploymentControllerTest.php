@@ -34,15 +34,17 @@ use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for DeploymentController.
- *
- * @covers \OCA\Humaniq\Controller\DeploymentController
- * @uses   \OCA\Humaniq\Service\DeploymentPlanService
- * @uses   \OCA\Humaniq\Service\IptoExportService
  */
+#[CoversClass(\OCA\Humaniq\Controller\DeploymentController::class)]
+#[UsesClass(\OCA\Humaniq\Service\DeploymentPlanService::class)]
+#[UsesClass(\OCA\Humaniq\Service\IptoExportService::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Humaniq\Service\SchoolYears::class)]
 class DeploymentControllerTest extends TestCase {
 
 	/**

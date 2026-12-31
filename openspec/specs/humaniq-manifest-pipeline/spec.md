@@ -58,6 +58,8 @@ page-template expansion inline (ADR-044 Decision 1).
 
 #### Scenario: The app boots from the merged manifest, not the monolith
 
+@e2e exclude a boot-path assertion with nothing to click; covered by tests/js/manifestPipeline.test.mjs 'main.js passes the merged manifest, not the base import, to the router and to CnAppRoot' and 'the merged manifest is assembled from the fragments plus the base' (node --test: handing the base import to the router or to CnAppRoot turns it red)
+
 - **GIVEN** `src/manifest.json` no longer declares the full `pages[]`/`menu[]` content on its own
 - **WHEN** `src/main.js` runs `buildManifest(bundledManifest, fragments, menuLayout)`
 - **THEN** the resulting manifest's `pages[]` and `menu[]` are assembled from `src/manifest.d/*.json`
@@ -103,6 +105,7 @@ this change, see tasks.md) proves directly and repeatably against both git revis
 stronger check than any single e2e click-path would give for 113 pages.
 
 #### Scenario: Two routes that share a static/dynamic prefix still resolve to the correct page after reordering
+@e2e exclude covered by tests/js/staticRoutesBeatDynamic.test.mjs (node --test): builds the vue-router matcher from the merged manifest in both declaration orders and resolves every static route that shares a prefix with a `/:id` route (today /timesheets/approval and /timesheets/team-approval; the expense and leave approval pages listed below have since moved), no browser needed
 
 - **GIVEN** `/timesheets/approval` (a static index route) and `/timesheets/:id` (a parameterised
   detail route) are declared in different `manifest.d` fragments, so their relative order in the
@@ -149,6 +152,8 @@ hand-written concrete page.
 **Feature tier**: MVP
 
 #### Scenario: All 60 index pages expand from one template
+
+@e2e exclude a build-time expansion with nothing to click; covered by tests/js/manifestPipeline.test.mjs 'every indexScaffold instance expands into one concrete index page from the one template' (node --test, through the real buildManifest: one template, each instance one index page with its own id, route, register, schema and columns). The app has grown from 60 to 95 templated index pages since this scenario was written; the test asserts at least 60.
 
 - **GIVEN** one `pageTemplates[]` entry declaring the shared index-page shape (`register`, `schema`,
   `columns`, `filters`, `sort`, plus optional `filter`, `description`, `allowCreate`,
@@ -265,7 +270,6 @@ reporting success.
 - AND pages contributed only by a `manifest.d/` fragment are present
 
 #### Scenario: A repeat call is answered 304
-@e2e exclude covered by tests/Unit/Controller/PageControllerTest.php::testTheManifestResponseIsConditionallyAndPrivatelyCacheable and tests/Unit/Controller/PageControllerTest.php::testTheManifestEtagIsTheContentHash (phpunit): an API response; Nextcloud answers 304 for a matching ETag, the test asserts the ETag the controller sets
 
 - GIVEN a first call returned an `ETag`
 - WHEN the caller repeats the request with that value in `If-None-Match`
@@ -295,6 +299,8 @@ recorded here so a later reader does not re-open it as unbuilt work.
 **Feature tier**: MVP
 
 #### Scenario: The manifest object is not deep-observed at boot
+
+@e2e exclude reactivity internals are not visible in a browser; covered by tests/js/manifestPipeline.test.mjs 'the manifest prop is not deep-observed when the root component mounts' (node --test with jsdom and Vue 3: the props object is reactive, the manifest, its pages and a page config are not, and every page still renders; passing reactive(manifest) turns it red)
 
 - GIVEN the app-boot sequence hands the bundled manifest to the root component as a prop
 - WHEN the component mounts

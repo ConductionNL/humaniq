@@ -44,12 +44,12 @@ apart from its `status`. A closed (`afgesloten`) objective SHALL NOT be reopened
 new objective (the `ReviewCycle` no-resurrection precedent).
 
 #### Scenario: An objective walks concept to afgesloten and records a separate outcome
+@e2e tests/e2e/goals-okr.spec.ts "Activate then Close walk an objective to afgesloten, the outcome stays apart and nothing re-opens it"; unit: tests/Unit/Settings/OkrDeclarationTest.php::testAnObjectiveClosesAndRecordsASeparateOutcome (phpunit)
 - **GIVEN** an `Objective` in status `concept`
 - **WHEN** `activeren` then `afsluiten` are applied
 - **THEN** the status is `afgesloten`, `afgesloten` has no outgoing transition, and the scored
   `uitkomst` (e.g. `behaald`) is recorded in its own field independent of `status`
 
-@e2e exclude covered by tests/Unit/Settings/OkrDeclarationTest.php::testAnObjectiveClosesAndRecordsASeparateOutcome (phpunit): a register and manifest declaration, asserted without a browser
 
 #### Scenario: An objective can run without a review cycle
 - **GIVEN** an `Objective` with `cycleId` null and `period` set to `2026-Q1`
@@ -80,8 +80,7 @@ the reviews MVP). A `KeyResult` without an `objectiveId` SHALL be invalid.
 - **GIVEN** a `KeyResult` payload with `objectiveId` omitted
 - **WHEN** it is validated
 - **THEN** it fails validation because `objectiveId` is required
-- @e2e exclude schema-level required-property validation covered by OpenRegister's own JSON-schema
-  validation tests; app-level e2e suite does not exist yet (tracked by humaniq-test-coverage-baseline)
+- @e2e exclude covered by tests/Unit/Settings/OkrDeclarationTest.php::testAKeyResultWithoutAnObjectiveIsRejected (phpunit): the KeyResult schema requires objectiveId, asserted without a browser
 
 ### Requirement: Progress SHALL be a writer-maintained number, not a declarative calculation (REQ-OKR-003)
 
@@ -132,20 +131,22 @@ child) with a `data` widget and a `related` widget resolving `objectiveId`; and 
 `filter: {cycleId: "@objectId"}`, `rowRoute: ObjectiveDetail`). `npm run check:manifest` MUST pass.
 
 #### Scenario: The personnel dossier anchors the objectives row
+@e2e tests/e2e/goals-okr.spec.ts "the employee's dossier lists the objective under Goals & OKRs and the row opens it"; unit: tests/Unit/Settings/OkrDeclarationTest.php::testThePersonnelDossierAnchorsTheObjectivesRow (phpunit)
 - **GIVEN** an employee with an `Objective` whose `employeeId` is that employee
 - **WHEN** `EmployeeDetail` is opened
 - **THEN** the "Doelen & OKR's" object-list row lists that objective and its row navigates to
   `ObjectiveDetail`, and no new top-level menu entry has been added anywhere
 
 #### Scenario: The objective detail lists its key results and drives the lifecycle
+@e2e tests/e2e/goals-okr.spec.ts "the objective page lists both key results with current, target and progress and offers Activate only"; unit: tests/Unit/Settings/OkrDeclarationTest.php::testObjectiveDetailListsKeyResultsAndDrivesTheLifecycle (phpunit)
 - **GIVEN** an `Objective` in status `concept` with two `KeyResult`s referencing it
 - **WHEN** `ObjectiveDetail` is opened
 - **THEN** the "Key results" list shows both KeyResults with their current/target/progress and the
   `lifecycleActions` offer exactly `activeren` (and, once `actief`, `afsluiten`)
 
-@e2e exclude covered by tests/Unit/Settings/OkrDeclarationTest.php::testObjectiveDetailListsKeyResultsAndDrivesTheLifecycle (phpunit): a register and manifest declaration, asserted without a browser
 
 #### Scenario: The review cycle lists its tied OKRs
+@e2e tests/e2e/goals-okr.spec.ts "the review cycle page lists the objective tied to it under OKRs in this cycle"; unit: tests/Unit/Settings/OkrDeclarationTest.php::testTheReviewCycleListsItsTiedOkrs (phpunit)
 - **GIVEN** an `Objective` whose `cycleId` is an open `ReviewCycle`
 - **WHEN** `ReviewCycleDetail` for that cycle is opened
 - **THEN** the "OKR's in deze cyclus" list includes that objective
@@ -161,13 +162,14 @@ mijn-hr precedent — and `deepLinks` for `Objective` (`/apps/humaniq/objectives
 `src/icons.js` SHALL register `BullseyeArrow` and `TargetVariant`.
 
 #### Scenario: An employee sees only their own objectives on MijnDoelen
+@e2e tests/e2e/goals-okr.spec.ts "My goals lists the objective whose user is the signed-in user and not another person's"; unit: tests/Unit/Settings/OkrDeclarationTest.php::testMijnDoelenListsOnlyTheCallersObjectives (phpunit)
 - **GIVEN** two objectives whose `userId` values are different NC user ids
 - **WHEN** an employee opens `MijnDoelen`
 - **THEN** only the objective whose `userId` matches the `@me` token is listed
 
-@e2e exclude covered by tests/Unit/Settings/OkrDeclarationTest.php::testMijnDoelenListsOnlyTheCallersObjectives (phpunit): a register and manifest declaration, asserted without a browser
 
 #### Scenario: An objective is deep-linkable
+@e2e tests/e2e/goals-okr.spec.ts "following the deep link /objectives/{id} opens that objective's page"; unit: tests/Unit/Settings/OkrDeclarationTest.php::testAnObjectiveIsDeepLinkable (phpunit)
 - **GIVEN** an `Objective` with a known uuid
 - **WHEN** its deep-link `/apps/humaniq/objectives/{uuid}` is followed
 - **THEN** `ObjectiveDetail` for that objective opens
@@ -184,6 +186,7 @@ MUST load (schemas import, seed `$ref`s resolve) and `npm run check:manifest` MU
 app-manifest-v2.
 
 #### Scenario: A clean install renders the seeded OKR set
+@e2e tests/e2e/goals-okr.spec.ts "the seeded objective shows on its employee's dossier and its page lists the seeded key results"; unit: tests/Unit/Settings/OkrDeclarationTest.php::testACleanInstallSeedsARunnableOkrSet (phpunit)
 - **GIVEN** a freshly seeded instance
 - **WHEN** the seeded employee's `EmployeeDetail` and then `ObjectiveDetail` are opened
 - **THEN** the "Doelen & OKR's" row shows the seeded `actief` objective and its "Key results" list

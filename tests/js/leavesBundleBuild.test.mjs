@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -14,6 +14,7 @@
  *
  * @spec openspec/specs/hours-leaf-delivery/spec.md#requirement-humaniq-ships-a-leaves-bundle-req-hld-001
  */
+
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'

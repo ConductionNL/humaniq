@@ -111,12 +111,25 @@ class TimeEntryController extends Controller {
 			return new JSONResponse(['error' => 'Log in om de uren te bekijken.'], Http::STATUS_UNAUTHORIZED);
 		}
 
+		return $this->estimateResponse(domainObjectType: $domainObjectType, domainObjectRef: $domainObjectRef);
+	}//end estimate()
+
+	/**
+	 * The estimate summary of one object, or 500 when it cannot be read.
+	 *
+	 * @param string $domainObjectType The object type.
+	 * @param string $domainObjectRef  The object reference.
+	 *
+	 * @return JSONResponse
+	 *
+	 * @spec openspec/specs/hours-leaf/spec.md#REQ-HL-EST-002
+	 */
+	private function estimateResponse(string $domainObjectType, string $domainObjectRef): JSONResponse {
 		try {
-			$summary = $this->estimates->summary(
-				estimates: $this->gateway->findFiltered('TimeEstimate', ['domainObjectRef' => $domainObjectRef]),
-				entries: $this->gateway->findFiltered('TimeEntry', ['domainObjectRef' => $domainObjectRef]),
-				domainObjectType: $domainObjectType,
-				domainObjectRef: $domainObjectRef
+			$filter = ['domainObjectRef' => $domainObjectRef];
+
+			return new JSONResponse(
+				$this->estimates->summary(estimates: $this->gateway->findFiltered('TimeEstimate', $filter), entries: $this->gateway->findFiltered('TimeEntry', $filter), domainObjectType: $domainObjectType, domainObjectRef: $domainObjectRef)
 			);
 		} catch (\Throwable $e) {
 			$this->logger->error('TimeEntryController: the estimate of an object could not be read.', ['exceptionClass' => $e::class]);
@@ -126,9 +139,8 @@ class TimeEntryController extends Controller {
 				Http::STATUS_INTERNAL_SERVER_ERROR
 			);
 		}
+	}//end estimateResponse()
 
-		return new JSONResponse($summary);
-	}//end estimate()
 
 	/**
 	 * `GET /api/time-entries/timer` — the caller's running timer, or none.
@@ -162,16 +174,17 @@ class TimeEntryController extends Controller {
 	}//end timer()
 
 	/**
-	 * `POST /api/time-entries/timer/start` — start a timer against a host object.
+	 * `POST /api/time-entries/timer/start` — start a timer against a host object,
+	 * or a general timer when neither reference is given.
 	 *
 	 * Refuses a second timer with 409 and hands back the entry that is already
 	 * running, so the caller can say WHICH object is being timed rather than
 	 * only that something is.
 	 *
-	 * @param string|null $domainObjectType The `<app>:<schema>` literal of the host object.
-	 * @param string|null $domainObjectRef  The host object's uuid.
+	 * @param string|null $domainObjectType The `<app>:<schema>` literal of the host object; omit both for a general timer.
+	 * @param string|null $domainObjectRef  The host object's uuid; omit both for a general timer.
 	 *
-	 * @return JSONResponse The started entry, 400 on a missing reference, 409 when one is already running.
+	 * @return JSONResponse The started entry, 400 on half a reference, 409 when one is already running.
 	 *
 	 * @spec openspec/specs/hours-leaf/spec.md#requirement-a-user-has-at-most-one-running-timer
 	 */

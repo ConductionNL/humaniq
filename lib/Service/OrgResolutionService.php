@@ -123,22 +123,17 @@ class OrgResolutionService {
 	 * an empty result means "the chain does not resolve", never an error.
 	 *
 	 * @param string $employeeId The employee whose managers to resolve.
-	 * @param array<string, array<int, array<string, mixed>>> $assignmentsByEmployeeId OrgAssignment index keyed by employeeId.
-	 * @param array<string, array<string, mixed>> $unitsById OrgUnit index keyed by id.
-	 * @param array<string, array<string, mixed>> $employeesById Employee index keyed by id.
 	 * @param string $onDate The reference date, `YYYY-MM-DD`.
+	 * @param array{assignments: array<string, array<int, array<string, mixed>>>, units: array<string, array<string, mixed>>, employees: array<string, array<string, mixed>>} $indexes The OrgAssignment index keyed by employeeId, the OrgUnit index by id and the Employee index by id.
 	 *
 	 * @return array<int, string> Distinct manager Nextcloud user ids (possibly empty).
 	 *
 	 * @spec openspec/specs/mss-team-scope/spec.md#Requirement:-The-approval-carrying-schemas-SHALL-gain-an-optional-denormalized-managerUserId-scoping-property-(REQ-MSS-001)
 	 */
-	public function resolveManagerUserIds(
-		string $employeeId,
-		array $assignmentsByEmployeeId,
-		array $unitsById,
-		array $employeesById,
-		string $onDate,
-	): array {
+	public function resolveManagerUserIds(string $employeeId, string $onDate, array $indexes): array {
+		$assignmentsByEmployeeId = $indexes['assignments'];
+		$unitsById = $indexes['units'];
+		$employeesById = $indexes['employees'];
 		$employeeId = trim($employeeId);
 		$chain = [
 			'employeeId'    => $employeeId,
@@ -243,6 +238,28 @@ class OrgResolutionService {
 
 		return (string)reset($values);
 	}//end uniqueOrNull()
+
+	/**
+	 * Rows keyed by their id (falling back to `@self.id`), the shape of the
+	 * `units` and `employees` indexes; rows without an id are left out.
+	 *
+	 * @param array<int, array<string, mixed>> $rows The rows.
+	 *
+	 * @return array<string, array<string, mixed>> The byId index.
+	 *
+	 * @spec openspec/specs/mss-team-scope/spec.md#Requirement:-The-approval-carrying-schemas-SHALL-gain-an-optional-denormalized-managerUserId-scoping-property-(REQ-MSS-001)
+	 */
+	public function indexById(array $rows): array {
+		$index = [];
+		foreach ($rows as $row) {
+			$id = trim((string)($row['id'] ?? $row['@self']['id'] ?? ''));
+			if ($id !== '') {
+				$index[$id] = $row;
+			}
+		}
+
+		return $index;
+	}//end indexById()
 
 	/**
 	 * The employee's placements from the index, or none when the employee or the entry is unusable.

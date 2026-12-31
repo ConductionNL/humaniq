@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,6 +7,7 @@
  *
  * @spec openspec/specs/hours-leaf/spec.md#requirement-the-week-line-names-the-objects-hours-in-bold
  */
+
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { HOURS_MARK, weekLineParts } from '../../src/integrations/weekLineParts.mjs'

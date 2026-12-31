@@ -204,18 +204,32 @@ class FlexContractController extends Controller {
 		],
 		];
 		foreach ($rows as $row) {
-			$lines[] = [
-				$row['name'],
-				(string)($row['employeeNumber'] ?? ''),
-				$row['countedFrom'],
-				$row['countedTo'],
-				(string)$row['hours'],
-				(string)$row['hoursPerWeek'],
-				(string)$row['hoursPerMonth'],
-				$row['offerDue'] === true ? $this->l10n->t('Yes') : $this->l10n->t('No'),
-			];
+			$lines[] = $this->csvLine(row: $row);
 		}
 
 		return implode("\n", array_map(static fn (array $line): string => implode(',', array_map(static fn (string $cell): string => '"' . str_replace('"', '""', $cell) . '"', $line)), $lines)) . "\n";
 	}//end csv()
+
+	/**
+	 * One employee's CSV cells, in the header's column order.
+	 *
+	 * @param array<string, mixed> $row The employee's flex-contract row.
+	 *
+	 * @return list<string>
+	 *
+	 * @spec openspec/specs/flex-contract-rules/spec.md#REQ-FLX-002
+	 */
+	private function csvLine(array $row): array {
+		return [
+			$row['name'],
+			(string)($row['employeeNumber'] ?? ''),
+			$row['countedFrom'],
+			$row['countedTo'],
+			(string)$row['hours'],
+			(string)$row['hoursPerWeek'],
+			(string)$row['hoursPerMonth'],
+			$row['offerDue'] === true ? $this->l10n->t('Yes') : $this->l10n->t('No'),
+		];
+	}//end csvLine()
+
 }//end class

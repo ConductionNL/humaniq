@@ -27,6 +27,10 @@ use OCA\Humaniq\Tests\Unit\Service\Support\InMemoryLocks;
 use OCP\AppFramework\Services\IAppConfig;
 use OCP\Lock\ILockingProvider;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -34,20 +38,21 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Concurrency of the net pay and GL post hand-offs.
- *
- * @covers \OCA\Humaniq\Service\PayrollNetPayService
- * @covers \OCA\Humaniq\Service\PayrollGLPostService
- * @uses   \OCA\Humaniq\Service\PayrollJournalTotals
- * @uses   \OCA\Humaniq\Service\PendingClaims
- * @uses   \OCA\Humaniq\Service\WagePeriod
- * @uses   \OCA\Humaniq\Service\HandoffLock
- * @uses   \OCA\Humaniq\Support\ResolvesObjectService
- * @uses   \OCA\Humaniq\Support\NormalisesRows
- * @uses   \OCA\Humaniq\Support\ChecksShillinqAvailability
- * @uses \OCA\Humaniq\Service\PayrollBookkeepingSettings
- * @uses   \OCA\Humaniq\Service\JournalAdoption
- * @uses   \OCA\Humaniq\Service\PayrollGLPostRecords
  */
+#[CoversClass(\OCA\Humaniq\Service\PayrollNetPayService::class)]
+#[CoversClass(\OCA\Humaniq\Service\PayrollGLPostService::class)]
+#[UsesClass(\OCA\Humaniq\Service\PayrollJournalTotals::class)]
+#[UsesClass(\OCA\Humaniq\Service\PendingClaims::class)]
+#[UsesClass(\OCA\Humaniq\Service\WagePeriod::class)]
+#[UsesClass(\OCA\Humaniq\Service\HandoffLock::class)]
+#[UsesTrait(\OCA\Humaniq\Support\ResolvesObjectService::class)]
+#[UsesTrait(\OCA\Humaniq\Support\NormalisesRows::class)]
+#[UsesTrait(\OCA\Humaniq\Support\ChecksShillinqAvailability::class)]
+#[UsesClass(\OCA\Humaniq\Service\PayrollBookkeepingSettings::class)]
+#[UsesClass(\OCA\Humaniq\Service\JournalAdoption::class)]
+#[UsesClass(\OCA\Humaniq\Service\PayeeNames::class)]
+#[UsesClass(\OCA\Humaniq\Service\PayrollGLPostRecords::class)]
+#[UsesClass(\OCA\Humaniq\Service\NetPayLines::class)]
 class ShillinqHandoffConcurrencyTest extends TestCase {
 
 	/**
@@ -73,9 +78,8 @@ class ShillinqHandoffConcurrencyTest extends TestCase {
 	 * @param string $handOff    The hand-off method.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider handoffs
 	 */
+	#[DataProvider('handoffs')]
 	public function testASecondProcessDuringTheShillinqWriteCreatesNothing(string $kind, string $target, string $ownSchema, string $handOff): void {
 		$store = $this->store();
 		$second = null;
@@ -103,9 +107,8 @@ class ShillinqHandoffConcurrencyTest extends TestCase {
 	 * @param string $handOff    The hand-off method.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider handoffs
 	 */
+	#[DataProvider('handoffs')]
 	public function testAClaimNextToAnotherActiveRecordWithdraws(string $kind, string $target, string $ownSchema, string $handOff): void {
 		$store = $this->store();
 		$ran = false;
@@ -136,9 +139,8 @@ class ShillinqHandoffConcurrencyTest extends TestCase {
 	 * @param string $handOff    The hand-off method.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider handoffs
 	 */
+	#[DataProvider('handoffs')]
 	public function testTwoClaimsWrittenBeforeEitherCheckBothWithdraw(string $kind, string $target, string $ownSchema, string $handOff): void {
 		$store = $this->store();
 		$store->beforeSave = static function (string $schema): void {
@@ -213,9 +215,8 @@ class ShillinqHandoffConcurrencyTest extends TestCase {
 	 * @param string $handOff    The hand-off method.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider handoffs
 	 */
+	#[DataProvider('handoffs')]
 	public function testACronRunAndAUserRunInAnotherOrganisationHandOffOnce(string $kind, string $target, string $ownSchema, string $handOff): void {
 		$store = $this->store();
 
@@ -239,9 +240,8 @@ class ShillinqHandoffConcurrencyTest extends TestCase {
 	 * @param string $handOff    The hand-off method.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider handoffs
 	 */
+	#[DataProvider('handoffs')]
 	public function testAUserInAnotherOrganisationSeesWhatACronRunWrote(string $kind, string $target, string $ownSchema, string $handOff): void {
 		$number = ($kind === 'netpay' ? 'runNumber' : 'journalNumber');
 		$value = ($kind === 'netpay' ? 'HRMQ-NETPAY-2026-05-ADM-001' : 'HRMQ-LOON-2026-05-ADM-001');
@@ -275,9 +275,8 @@ class ShillinqHandoffConcurrencyTest extends TestCase {
 	 * @param string $handOff    The hand-off method.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider handoffs
 	 */
+	#[DataProvider('handoffs')]
 	public function testOlderRecordsBeyondOnePageDoNotHideTheRunsRecords(string $kind, string $target, string $ownSchema, string $handOff): void {
 		$number = ($kind === 'netpay' ? 'runNumber' : 'journalNumber');
 		$value = ($kind === 'netpay' ? 'HRMQ-NETPAY-2026-05-ADM-001' : 'HRMQ-LOON-2026-05-ADM-001');
@@ -313,9 +312,8 @@ class ShillinqHandoffConcurrencyTest extends TestCase {
 	 * @param string $handOff    The hand-off method.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider handoffs
 	 */
+	#[DataProvider('handoffs')]
 	public function testAStalePendingRecordDoesNotBlockTheRun(string $kind, string $target, string $ownSchema, string $handOff): void {
 		$store = $this->store();
 		$store->rows[$ownSchema] = [['id' => 'old', 'payrollRunId' => 'run-1', 'status' => 'pending', '@self' => ['id' => 'old', 'updated' => gmdate('c', time() - 3600)]]];
@@ -337,9 +335,8 @@ class ShillinqHandoffConcurrencyTest extends TestCase {
 	 * @param string $handOff    The hand-off method.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider handoffs
 	 */
+	#[DataProvider('handoffs')]
 	public function testAFreshPendingRecordBlocksTheRun(string $kind, string $target, string $ownSchema, string $handOff): void {
 		$store = $this->store();
 		$store->rows[$ownSchema] = [['id' => 'busy', 'payrollRunId' => 'run-1', 'status' => 'pending', '@self' => ['id' => 'busy', 'updated' => gmdate('c', time() - 60)]]];
@@ -361,9 +358,8 @@ class ShillinqHandoffConcurrencyTest extends TestCase {
 	 * @param string $handOff    The hand-off method.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider handoffs
 	 */
+	#[DataProvider('handoffs')]
 	public function testAStaleClaimOfAnotherRunWithTheSameNumberIsSuperseded(string $kind, string $target, string $ownSchema, string $handOff): void {
 		[$number, $value] = $this->numberOf($kind);
 		$stale = ['id' => 'crashed', 'payrollRunId' => 'run-2', 'status' => 'pending', $number => $value, '@self' => ['id' => 'crashed', 'updated' => gmdate('c', time() - 3600)]];
@@ -397,9 +393,8 @@ class ShillinqHandoffConcurrencyTest extends TestCase {
 	 * @param string $handOff    The hand-off method.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider handoffs
 	 */
+	#[DataProvider('handoffs')]
 	public function testARecordOfAnotherRunWithTheSameNumberIsADuplicateRun(string $kind, string $target, string $ownSchema, string $handOff): void {
 		[$number, $value] = $this->numberOf($kind);
 		$done = ($kind === 'netpay' ? 'created' : 'posted');
@@ -437,9 +432,8 @@ class ShillinqHandoffConcurrencyTest extends TestCase {
 	 * @param string $handOff    The hand-off method.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider handoffs
 	 */
+	#[DataProvider('handoffs')]
 	public function testAOneDigitMonthSharesTheNumberOfItsTwoDigitForm(string $kind, string $target, string $ownSchema, string $handOff): void {
 		[$number, $value] = $this->numberOf($kind);
 		$store = $this->store();
@@ -464,9 +458,8 @@ class ShillinqHandoffConcurrencyTest extends TestCase {
 	 * @param string $handOff    The hand-off method.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider handoffs
 	 */
+	#[DataProvider('handoffs')]
 	public function testAUserWithoutReadRightsSeesWhatACronRunWrote(string $kind, string $target, string $ownSchema, string $handOff): void {
 		[$number, $value] = $this->numberOf($kind);
 		$store = $this->store();
@@ -539,9 +532,8 @@ class ShillinqHandoffConcurrencyTest extends TestCase {
 	 * @param string $handOff    The hand-off method.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider handoffs
 	 */
+	#[DataProvider('handoffs')]
 	public function testASlowOwnerPastTheClaimWindowKeepsTheLock(string $kind, string $target, string $ownSchema, string $handOff): void {
 		$store = $this->store();
 		$store->locks = new InMemoryLocks();

@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\RightToWorkRecorderInterface;
+use Override;
 
 /**
  * Stamps and follows up a right-to-work check.
@@ -69,6 +70,7 @@ class RightToWorkRecorder implements RightToWorkRecorderInterface {
 	 *
 	 * @spec openspec/specs/dossier-completeness/spec.md#REQ-DCP-003
 	 */
+	#[Override]
 	public function isCheckSchema(string $schemaId): bool {
 		return strtolower($this->gateway->resolveSchemaSlug($schemaId)) === self::CHECK_SLUG;
 	}//end isCheckSchema()
@@ -82,6 +84,7 @@ class RightToWorkRecorder implements RightToWorkRecorderInterface {
 	 *
 	 * @spec openspec/specs/dossier-completeness/spec.md#REQ-DCP-003
 	 */
+	#[Override]
 	public function mayRecord(string $userId): bool {
 		return $userId === '' || $this->roles->isHr($userId) === true;
 	}//end mayRecord()
@@ -97,12 +100,10 @@ class RightToWorkRecorder implements RightToWorkRecorderInterface {
 	 *
 	 * @spec openspec/specs/dossier-completeness/spec.md#REQ-DCP-003
 	 */
+	#[Override]
 	public function stamp(array $check, string $userId, string $today): array {
 		$onboarding = $this->onboardingOf(check: $check);
-		$employeeId = trim((string)($check['employeeId'] ?? ''));
-		if ($employeeId === '') {
-			$employeeId = (string)($onboarding['employeeId'] ?? '');
-		}
+		$employeeId = $this->employeeIdOf(check: $check, onboarding: $onboarding);
 
 		$startDate = $this->startDateOf(onboarding: $onboarding, employeeId: $employeeId);
 		$decision = $this->rule->decide(array_merge($check, ['startDate' => ($startDate !== '' ? $startDate : $today)]));
@@ -110,12 +111,41 @@ class RightToWorkRecorder implements RightToWorkRecorderInterface {
 		return array_merge(
 			['employeeId' => $employeeId],
 			$this->decisionFields($decision),
-			[
-				'checkedBy' => $this->orNull(value: ($check['checkedBy'] ?? null)) ?? $userId,
-				'checkedOn' => $this->orNull(value: ($check['checkedOn'] ?? null)) ?? $today,
-			]
+			$this->checkedFields(check: $check, defaults: ['checkedBy' => $userId, 'checkedOn' => $today])
 		);
 	}//end stamp()
+
+	/**
+	 * The employee the check is about: the check's own, else the onboarding case's.
+	 *
+	 * @param array<string, mixed>      $check      What HR entered.
+	 * @param array<string, mixed>|null $onboarding The onboarding case, if any.
+	 *
+	 * @return string The employee id, '' when neither carries one.
+	 */
+	private function employeeIdOf(array $check, ?array $onboarding): string {
+		$employeeId = trim((string)($check['employeeId'] ?? ''));
+		if ($employeeId === '') {
+			$employeeId = (string)($onboarding['employeeId'] ?? '');
+		}
+
+		return $employeeId;
+	}//end employeeIdOf()
+
+	/**
+	 * Who checked and when: what HR entered, else the caller and today.
+	 *
+	 * @param array<string, mixed>                         $check    What HR entered.
+	 * @param array{checkedBy: string, checkedOn: string} $defaults The caller and today (Y-m-d).
+	 *
+	 * @return array<string, string> The checkedBy and checkedOn fields.
+	 */
+	private function checkedFields(array $check, array $defaults): array {
+		return [
+			'checkedBy' => $this->orNull(value: ($check['checkedBy'] ?? null)) ?? $defaults['checkedBy'],
+			'checkedOn' => $this->orNull(value: ($check['checkedOn'] ?? null)) ?? $defaults['checkedOn'],
+		];
+	}//end checkedFields()
 
 	/**
 	 * The employment start date: the onboarding case's, else the employee's.
@@ -165,6 +195,7 @@ class RightToWorkRecorder implements RightToWorkRecorderInterface {
 	 *
 	 * @spec openspec/specs/dossier-completeness/spec.md#REQ-DCP-003
 	 */
+	#[Override]
 	public function recordPass(array $check): void {
 		if (($check['result'] ?? '') !== RightToWorkService::RESULT_PASS) {
 			return;
@@ -192,19 +223,27 @@ class RightToWorkRecorder implements RightToWorkRecorderInterface {
 			return;
 		}
 
-		$this->gateway->save(
-			[
-				'employeeId' => (string)$check['employeeId'],
-				'requirementCode' => self::RESIDENCE_REQUIREMENT,
-				'validUntil' => (string)$check['documentExpiry'],
-				'verifiedBy' => $this->orNull(value: ($check['checkedBy'] ?? null)),
-				'verifiedOn' => $this->orNull(value: ($check['checkedOn'] ?? null)),
-				'note' => 'Filed by the right-to-work check.',
-				'administrationId' => $this->orNull(value: ($check['administrationId'] ?? null)),
-			],
-			'PersonnelDocument'
-		);
+		$this->gateway->save($this->residenceDocument(check: $check), 'PersonnelDocument');
 	}//end fileResidenceDocument()
+
+	/**
+	 * The PersonnelDocument that records the check's residence permit.
+	 *
+	 * @param array<string, mixed> $check The saved, passing check.
+	 *
+	 * @return array<string, mixed> The document fields.
+	 */
+	private function residenceDocument(array $check): array {
+		return [
+			'employeeId' => (string)$check['employeeId'],
+			'requirementCode' => self::RESIDENCE_REQUIREMENT,
+			'validUntil' => (string)$check['documentExpiry'],
+			'verifiedBy' => $this->orNull(value: ($check['checkedBy'] ?? null)),
+			'verifiedOn' => $this->orNull(value: ($check['checkedOn'] ?? null)),
+			'note' => 'Filed by the right-to-work check.',
+			'administrationId' => $this->orNull(value: ($check['administrationId'] ?? null)),
+		];
+	}//end residenceDocument()
 
 	/**
 	 * Whether the check is a free-to-work residence permit with an employee and an expiry.

@@ -39,6 +39,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\PersonnelBudgetServiceInterface;
+use Override;
 
 /**
  * Computes a personnel budget and compares scenarios.
@@ -51,6 +52,13 @@ class PersonnelBudgetService implements PersonnelBudgetServiceInterface {
 	 * The CAO whose scale key space the HR21 reference jobs use.
 	 */
 	public const REFERENCE_JOB_CAO = 'cao-gemeenten';
+
+	/**
+	 * Span and row lookups over the shared date parser.
+	 *
+	 * @var PersonnelBudgetRows
+	 */
+	private readonly PersonnelBudgetRows $rows;
 
 	/**
 	 * Constructor.
@@ -66,7 +74,7 @@ class PersonnelBudgetService implements PersonnelBudgetServiceInterface {
 		private readonly PersonnelBudgetTotals $totals = new PersonnelBudgetTotals(),
 		private readonly float $fullTimeHoursWeek = AbsenceRateService::DEFAULT_FULL_TIME_HOURS_PER_WEEK,
 	) {
-
+		$this->rows = new PersonnelBudgetRows($progression);
 	}//end __construct()
 
 	/**
@@ -80,6 +88,7 @@ class PersonnelBudgetService implements PersonnelBudgetServiceInterface {
 	 *
 	 * @spec openspec/specs/personnel-budget/spec.md#REQ-PBS-001
 	 */
+	#[Override]
 	public function budget(array $scenario, array $rows, int $year): array {
 		$raise = (1.0 + ((float)($scenario['caoRaisePercentage'] ?? 0) / 100.0));
 		$charges = $this->totals->chargesBasis(scenario: $scenario, runs: (array)($rows['runs'] ?? []));
@@ -163,6 +172,7 @@ class PersonnelBudgetService implements PersonnelBudgetServiceInterface {
 	 *
 	 * @spec openspec/specs/personnel-budget/spec.md#REQ-PBS-002
 	 */
+	#[Override]
 	public function compare(array $a, array $b, array $rows, int $year): array {
 		$budgets = [
 			'baseline' => $this->budget(scenario: array_merge($a, ['id' => '']), rows: $rows, year: $year)['byUnit'],
@@ -236,7 +246,7 @@ class PersonnelBudgetService implements PersonnelBudgetServiceInterface {
 	 */
 	private function emptyLine(PersonnelBudgetMonth $month): array {
 		$place = $month->place;
-		$unit = $this->find(rows: (array)($month->rows['orgUnits'] ?? []), id: (string)($place['orgUnitId'] ?? ''));
+		$unit = $this->rows->find(rows: (array)($month->rows['orgUnits'] ?? []), id: (string)($place['orgUnitId'] ?? ''));
 		$month->minimum = $this->scaleMinimum(place: $place, normfuncties: (array)($month->rows['normfuncties'] ?? []));
 		return [
 			'placeId' => (string)($place['id'] ?? ''), 'title' => (string)($place['title'] ?? ''), 'proposed' => (($place['proposed'] ?? false) === true),
@@ -277,7 +287,7 @@ class PersonnelBudgetService implements PersonnelBudgetServiceInterface {
 	 */
 	private function budgetedOn(PersonnelBudgetMonth $month): float {
 		$place = $month->place;
-		$fte = $this->runsOn(span: [($place['validFrom'] ?? null), ($place['validUntil'] ?? null)], day: $month->day) ? (float)($place['budgetedFte'] ?? 0) : 0.0;
+		$fte = $this->rows->runsOn(span: [($place['validFrom'] ?? null), ($place['validUntil'] ?? null)], day: $month->day) ? (float)($place['budgetedFte'] ?? 0) : 0.0;
 		foreach ($month->mutations as $mutation) {
 			if ($this->changesPlaceBy(mutation: $mutation, month: $month) === true) {
 				$fte += (float)($mutation['fteDelta'] ?? 0);
@@ -316,7 +326,7 @@ class PersonnelBudgetService implements PersonnelBudgetServiceInterface {
 		$placeId = (string)($month->place['id'] ?? '');
 		$out = ['fte' => 0.0, 'cost' => 0.0];
 		foreach ((array)($month->rows['contracts'] ?? []) as $contract) {
-			if ((string)($contract['formatieplaatsId'] ?? '') !== $placeId || $this->contractRunsOn(contract: $contract, day: $month->day) === false) {
+			if ((string)($contract['formatieplaatsId'] ?? '') !== $placeId || $this->rows->contractRunsOn(contract: $contract, day: $month->day) === false) {
 				continue;
 			}
 
@@ -359,7 +369,7 @@ class PersonnelBudgetService implements PersonnelBudgetServiceInterface {
 	private function hoursOn(string $employeeId, PersonnelBudgetMonth $month): float {
 		$hours = 0.0;
 		foreach ((array)($month->rows['contracts'] ?? []) as $contract) {
-			if ((string)($contract['employeeId'] ?? '') === $employeeId && $this->contractRunsOn(contract: $contract, day: $month->day) === true) {
+			if ((string)($contract['employeeId'] ?? '') === $employeeId && $this->rows->contractRunsOn(contract: $contract, day: $month->day) === true) {
 				$hours += (float)($contract['hoursPerWeek'] ?? 0);
 			}
 		}
@@ -376,7 +386,7 @@ class PersonnelBudgetService implements PersonnelBudgetServiceInterface {
 	 * @return float
 	 */
 	private function salaryOn(string $employeeId, PersonnelBudgetMonth $month): float {
-		$salary = (float)($this->find(rows: (array)($month->rows['employees'] ?? []), id: $employeeId)['grossMonthlySalary'] ?? 0);
+		$salary = (float)($this->rows->find(rows: (array)($month->rows['employees'] ?? []), id: $employeeId)['grossMonthlySalary'] ?? 0);
 		$latest = '';
 		foreach ((array)($month->rows['compAdjustments'] ?? []) as $adjustment) {
 			$from = $this->approvedRaiseFrom(adjustment: $adjustment, employeeId: $employeeId);
@@ -414,7 +424,7 @@ class PersonnelBudgetService implements PersonnelBudgetServiceInterface {
 	 * @return float|null
 	 */
 	private function scaleMinimum(array $place, array $normfuncties): ?float {
-		$schaal = trim((string)($this->find(rows: $normfuncties, id: (string)($place['normfunctieId'] ?? ''))['caoSchaal'] ?? ''));
+		$schaal = trim((string)($this->rows->find(rows: $normfuncties, id: (string)($place['normfunctieId'] ?? ''))['caoSchaal'] ?? ''));
 		if ($schaal === '') {
 			return null;
 		}
@@ -423,51 +433,5 @@ class PersonnelBudgetService implements PersonnelBudgetServiceInterface {
 
 		return ($cents === null) ? null : ($cents / 100.0);
 	}//end scaleMinimum()
-
-	/**
-	 * Whether a contract applies on a day.
-	 *
-	 * @param array<string, mixed> $contract The contract.
-	 * @param string               $day      The day (Y-m-d).
-	 *
-	 * @return bool
-	 */
-	private function contractRunsOn(array $contract, string $day): bool {
-		return $this->runsOn(span: [($contract['startDate'] ?? null), ($contract['endDate'] ?? null)], day: $day);
-	}//end contractRunsOn()
-
-	/**
-	 * Whether a span of a from and an until date applies on a day; a missing
-	 * date does not limit it.
-	 *
-	 * @param array{0: mixed, 1: mixed} $span The raw from and until values.
-	 * @param string                    $day  The day (Y-m-d).
-	 *
-	 * @return bool
-	 */
-	private function runsOn(array $span, string $day): bool {
-		$start = $this->progression->date(value: $span[0])?->format('Y-m-d');
-		$end = $this->progression->date(value: $span[1])?->format('Y-m-d');
-
-		return ($start === null || $start <= $day) && ($end === null || $end >= $day);
-	}//end runsOn()
-
-	/**
-	 * A row by id.
-	 *
-	 * @param array<int, array<string, mixed>> $rows The rows.
-	 * @param string $id The id.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function find(array $rows, string $id): array {
-		foreach ($rows as $row) {
-			if ($id !== '' && (string)($row['id'] ?? '') === $id) {
-				return $row;
-			}
-		}
-
-		return [];
-	}//end find()
 
 }//end class

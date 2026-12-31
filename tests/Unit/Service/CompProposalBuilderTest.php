@@ -23,13 +23,13 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\CompProposalBuilder;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The pure proposal arithmetic of a compensation cycle.
- *
- * @covers \OCA\Humaniq\Service\CompProposalBuilder
  */
+#[CoversClass(\OCA\Humaniq\Service\CompProposalBuilder::class)]
 final class CompProposalBuilderTest extends TestCase {
 
 	/**

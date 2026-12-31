@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -12,6 +12,7 @@
  * (ADR-113). A leaf cannot render when its app is absent, so an empty agenda and
  * a missing humaniq cannot look the same (REQ-AGD-006).
  */
+
 import { translate as t } from '@nextcloud/l10n'
 import CnAgendaWidget from './CnAgendaWidget.vue'
 import { leafMounting, openRegisterIntegrations } from './integrationLeaf.js'

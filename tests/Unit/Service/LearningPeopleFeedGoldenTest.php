@@ -34,19 +34,22 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCA\Humaniq\Service\LearningPeopleFeed;
 use OCA\Humaniq\Service\OrgResolutionService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Golden cases for the learning people feed.
  *
- * @covers \OCA\Humaniq\Service\LearningPeopleFeed
- * @uses   \OCA\Humaniq\Service\PeopleFeedIndexes
- * @uses   \OCA\Humaniq\Service\PeopleFeedSubject
- * @uses   \OCA\Humaniq\Service\OrgResolutionService
  *
  * @spec openspec/specs/training-and-lms-sync/spec.md#REQ-TRN-002
- * @uses   \OCA\Humaniq\Service\ManagerChainWalk
  */
+#[CoversClass(\OCA\Humaniq\Service\LearningPeopleFeed::class)]
+#[UsesClass(\OCA\Humaniq\Service\PeopleFeedIndexes::class)]
+#[UsesClass(\OCA\Humaniq\Service\PeopleFeedSubject::class)]
+#[UsesClass(\OCA\Humaniq\Service\OrgResolutionService::class)]
+#[UsesClass(\OCA\Humaniq\Service\ManagerChainWalk::class)]
 class LearningPeopleFeedGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/learning-people-feed.json';
@@ -68,9 +71,8 @@ class LearningPeopleFeedGoldenTest extends TestCase {
 	 * @param string $case The case name.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testGolden(string $case): void {
 		$flags = (JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
 		$actual = json_encode($this->free(self::scenarios()[$case]), $flags);

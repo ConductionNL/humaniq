@@ -28,17 +28,18 @@ use OCA\Humaniq\Service\EmployeeWorkingTime;
 use OCA\Humaniq\Service\WorkingHoursService;
 use OCA\Humaniq\Service\WorkingPatternAnswer;
 use OCA\Humaniq\Service\WorkingTimeSources;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Absences inside the pattern's own period, from approved, dated leave.
- *
- * @covers \OCA\Humaniq\Service\WorkingPatternAnswer
- * @uses   \OCA\Humaniq\Service\EmployeeWorkingTime
- * @uses   \OCA\Humaniq\Service\WorkingDay
- * @uses   \OCA\Humaniq\Service\WorkingHoursService
- * @uses   \OCA\Humaniq\Service\WorkingTimeSources
  */
+#[CoversClass(\OCA\Humaniq\Service\WorkingPatternAnswer::class)]
+#[UsesClass(\OCA\Humaniq\Service\EmployeeWorkingTime::class)]
+#[UsesClass(\OCA\Humaniq\Service\WorkingDay::class)]
+#[UsesClass(\OCA\Humaniq\Service\WorkingHoursService::class)]
+#[UsesClass(\OCA\Humaniq\Service\WorkingTimeSources::class)]
 class WorkingPatternAnswerTest extends TestCase {
 
 	/**

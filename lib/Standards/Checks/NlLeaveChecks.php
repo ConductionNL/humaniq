@@ -48,6 +48,8 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Standards\Checks;
 
+use Override;
+
 /**
  * Dutch statutory-leave (verlofsaldo) executable checks.
  */
@@ -89,6 +91,7 @@ final class NlLeaveChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @return array<string, array<string, callable>>
 	 */
+	#[Override]
 	public static function checks(): array {
 		return [];
 	}//end checks()
@@ -105,6 +108,7 @@ final class NlLeaveChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[Override]
 	public static function tables(): array {
 		return [
 			'LeaveBalance' => [
@@ -144,30 +148,30 @@ final class NlLeaveChecks implements CheckProvider, ProvidesTables {
 	/**
 	 * How many hours the entitlement falls short of four contractual weeks; null without a weekly snapshot.
 	 *
-	 * @param array<string, mixed> $o The LeaveBalance.
+	 * @param array<string, mixed> $object The LeaveBalance.
 	 *
 	 * @return array<string, float>|null
 	 */
-	private static function statutoryShortfall(array $o): ?array {
-		$contractHoursPerWeek = ($o['contractHoursPerWeek'] ?? null);
+	private static function statutoryShortfall(array $object): ?array {
+		$contractHoursPerWeek = ($object['contractHoursPerWeek'] ?? null);
 		if ($contractHoursPerWeek === null || $contractHoursPerWeek === '') {
 			return null;
 		}
 
-		return ['shortfallHours' => ((4 * (float)$contractHoursPerWeek) - (float)($o['entitledHours'] ?? 0))];
+		return ['shortfallHours' => ((4 * (float)$contractHoursPerWeek) - (float)($object['entitledHours'] ?? 0))];
 
 	}//end statutoryShortfall()
 
 	/**
 	 * How many hours the used hours exceed the statutory and extra entitlement together.
 	 *
-	 * @param array<string, mixed> $o The LeaveBalance.
+	 * @param array<string, mixed> $object The LeaveBalance.
 	 *
 	 * @return array<string, float>
 	 */
-	private static function overdraft(array $o): array {
+	private static function overdraft(array $object): array {
 		return [
-			'overdraftHours' => ((float)($o['usedHours'] ?? 0) - ((float)($o['entitledHours'] ?? 0) + (float)($o['bovenwettelijkHours'] ?? 0))),
+			'overdraftHours' => ((float)($object['usedHours'] ?? 0) - ((float)($object['entitledHours'] ?? 0) + (float)($object['bovenwettelijkHours'] ?? 0))),
 		];
 
 	}//end overdraft()
@@ -175,36 +179,36 @@ final class NlLeaveChecks implements CheckProvider, ProvidesTables {
 	/**
 	 * Whether the expiry date is 1 July of the following year; null when nothing can lapse or the year is absent.
 	 *
-	 * @param array<string, mixed> $o The LeaveBalance.
+	 * @param array<string, mixed> $object The LeaveBalance.
 	 *
 	 * @return array<string, bool>|null
 	 */
-	private static function expiryOnStatutoryDate(array $o): ?array {
-		$entitledHours = (float)($o['entitledHours'] ?? 0);
+	private static function expiryOnStatutoryDate(array $object): ?array {
+		$entitledHours = (float)($object['entitledHours'] ?? 0);
 		if ($entitledHours <= 0) {
 			return null;
 		}
 
-		$year = (int)($o['year'] ?? 0);
+		$year = (int)($object['year'] ?? 0);
 		if ($year <= 0) {
 			return null;
 		}
 
 		$expected = sprintf('%04d-07-01', ($year + 1));
-		return ['expiryOnStatutoryDate' => ((string)($o['expiryDate'] ?? '') === $expected)];
+		return ['expiryOnStatutoryDate' => ((string)($object['expiryDate'] ?? '') === $expected)];
 
 	}//end expiryOnStatutoryDate()
 
 	/**
 	 * The bovenwettelijk balance.
 	 *
-	 * @param array<string, mixed> $o The LeaveBalance.
+	 * @param array<string, mixed> $object The LeaveBalance.
 	 *
 	 * @return array<string, float>
 	 */
-	private static function bovenwettelijkBalance(array $o): array {
+	private static function bovenwettelijkBalance(array $object): array {
 		return [
-			'bovenwettelijkHours' => (float)($o['bovenwettelijkHours'] ?? 0),
+			'bovenwettelijkHours' => (float)($object['bovenwettelijkHours'] ?? 0),
 		];
 
 	}//end bovenwettelijkBalance()
@@ -214,6 +218,7 @@ final class NlLeaveChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()

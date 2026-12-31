@@ -43,6 +43,7 @@ use OCP\IGroup;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -98,9 +99,8 @@ class RuleTestDataSeederGoldenTest extends TestCase {
 	 * @param string $case The case name.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testGolden(string $case): void {
 		$flags = (JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
 		$actual = (string)json_encode($this->seedCase($case), $flags);
@@ -126,7 +126,7 @@ class RuleTestDataSeederGoldenTest extends TestCase {
 	/**
 	 * Seeding the real corpus twice into the same store writes every sample
 	 * object once: the second run creates nothing and the store keeps the
-	 * same rows (occ humaniq:rules:seed-testdata run twice).
+	 * same rows with the same content (occ humaniq:rules:seed-testdata run twice).
 	 *
 	 * @return void
 	 *
@@ -162,6 +162,7 @@ class RuleTestDataSeederGoldenTest extends TestCase {
 
 		$first = $this->seeder(case: 'real corpus only', store: $store, logger: $logger)->seed();
 		$rowsAfterFirst = array_map('count', $store->rows);
+		$contentAfterFirst = self::rowsById($store->rows);
 		$this->assertGreaterThan(0, $first['providerObjectsCreated']);
 
 		$callsBefore = count($store->calls);
@@ -175,7 +176,31 @@ class RuleTestDataSeederGoldenTest extends TestCase {
 			$this->assertNotNull($save[1]['uuid'], 'the second run created a ' . $save[1]['schema']);
 		}
 
+		// And none of them changed: every row holds what the first run wrote.
+		$this->assertEquals($contentAfterFirst, self::rowsById($store->rows));
+
 	}//end testSeedingTwiceWritesEveryObjectOnce()
+
+	/**
+	 * Index the store's rows by schema and id, so two snapshots compare regardless of row order.
+	 *
+	 * @param array<string, list<array<string, mixed>>> $rows Rows per schema.
+	 *
+	 * @return array<string, array<string, array<string, mixed>>>
+	 */
+	private static function rowsById(array $rows): array {
+		$indexed = [];
+		foreach ($rows as $schema => $list) {
+			foreach ($list as $position => $row) {
+				$indexed[$schema][(string) ($row['id'] ?? $position)] = $row;
+			}
+
+			ksort($indexed[$schema]);
+		}
+
+		ksort($indexed);
+		return $indexed;
+	}//end rowsById()
 
 	/**
 	 * Run the seeder for one case.

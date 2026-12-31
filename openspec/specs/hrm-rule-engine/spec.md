@@ -179,6 +179,7 @@ set. It is a development and test affordance; it is not a data-repair tool for
 production.
 
 #### Scenario: Running the seeder twice changes nothing the second time
+@e2e exclude covered by tests/Unit/Service/RuleTestDataSeederGoldenTest.php::testSeedingTwiceWritesEveryObjectOnce (phpunit): the second seed run creates no row and leaves every row's content as the first run wrote it
 
 - GIVEN a freshly seeded environment
 - WHEN the seeder runs again
@@ -264,6 +265,7 @@ Rows: `cmp-rule-engine` (humaniq matrix).
 - **THEN** the page lists a mandatory `nl-cao-minimumloon-schaal` violation that opens the contract
 
 #### Scenario: Coverage is shown beside the findings
+@e2e tests/e2e/spec-coverage/matrix-rows-without-a-requirement.spec.ts (the compliance check reports catalogued rules split into enforced and not enforced, and the compliance-check page shows both counts)
 - **WHEN** the check has run
 - **THEN** the page shows how many catalogued rules are enforced and how many are not
 

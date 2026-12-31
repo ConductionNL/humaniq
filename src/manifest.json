@@ -4,6 +4,14 @@
 	"dependencies": [
 		"openregister"
 	],
+	"features": [
+		{
+			"key": "wbso",
+			"label": "WBSO administration",
+			"description": "Show the WBSO hours statements, the mededeling to RvO and the RvO comparison under Hours.",
+			"default": false
+		}
+	],
 	"setup": {
 		"enabled": true,
 		"version": 1,
@@ -13,7 +21,7 @@
 				"id": "welcome",
 				"type": "info",
 				"title": "Welcome to Humaniq",
-				"body": "Manage your people, contracts, leave and payroll in one place. This takes a minute: pick whether to load example data, add your administrations, say how you work and pick a language, and you're ready."
+				"body": "Manage your people, contracts, leave and payroll in one place. This takes a minute: pick whether to load example data, add your administrations, say how you work, and you're ready."
 			},
 			{
 				"id": "demo-data",
@@ -90,25 +98,6 @@
 					{
 						"value": "dga_single_person",
 						"label": "Director-major shareholder without an HR structure"
-					}
-				]
-			},
-			{
-				"id": "language",
-				"summaryHint": "Employees who picked their own language keep it.",
-				"type": "choice",
-				"configKey": "default_language",
-				"required": false,
-				"title": "Language",
-				"body": "The language of the documents and notifications Humaniq makes for employees who did not pick one. Employees choose their own language in their personal settings.",
-				"options": [
-					{
-						"value": "nl",
-						"label": "Nederlands"
-					},
-					{
-						"value": "en",
-						"label": "English"
 					}
 				]
 			},
@@ -515,11 +504,11 @@
 							"endpointSource": {
 								"url": "/apps/humaniq/api/analytics/trends",
 								"params": {
-									"metric": "absence-rate"
+									"metrics": "absence-rate,billable-ratio,payroll-cost,headcount,approval-lead-time"
 								}
 							},
-							"valueField": "latest.value",
-							"previousField": "latest.previous",
+							"valueField": "absence-rate.latest.value",
+							"previousField": "absence-rate.latest.previous",
 							"goodDirection": "down"
 						}
 					},
@@ -540,11 +529,11 @@
 							"endpointSource": {
 								"url": "/apps/humaniq/api/analytics/trends",
 								"params": {
-									"metric": "billable-ratio"
+									"metrics": "absence-rate,billable-ratio,payroll-cost,headcount,approval-lead-time"
 								}
 							},
-							"valueField": "latest.value",
-							"previousField": "latest.previous",
+							"valueField": "billable-ratio.latest.value",
+							"previousField": "billable-ratio.latest.previous",
 							"goodDirection": "up"
 						}
 					},
@@ -566,11 +555,11 @@
 							"endpointSource": {
 								"url": "/apps/humaniq/api/analytics/trends",
 								"params": {
-									"metric": "payroll-cost"
+									"metrics": "absence-rate,billable-ratio,payroll-cost,headcount,approval-lead-time"
 								}
 							},
-							"valueField": "latest.value",
-							"previousField": "latest.previous",
+							"valueField": "payroll-cost.latest.value",
+							"previousField": "payroll-cost.latest.previous",
 							"goodDirection": "down"
 						}
 					},
@@ -586,9 +575,9 @@
 							"endpointSource": {
 								"url": "/apps/humaniq/api/analytics/trends",
 								"params": {
-									"metric": "billable-ratio"
+									"metrics": "absence-rate,billable-ratio,payroll-cost,headcount,approval-lead-time"
 								},
-								"responsePath": "series"
+								"responsePath": "billable-ratio.series"
 							},
 							"labelsPath": "date",
 							"seriesFields": [
@@ -611,9 +600,9 @@
 							"endpointSource": {
 								"url": "/apps/humaniq/api/analytics/trends",
 								"params": {
-									"metric": "absence-rate"
+									"metrics": "absence-rate,billable-ratio,payroll-cost,headcount,approval-lead-time"
 								},
-								"responsePath": "series"
+								"responsePath": "absence-rate.series"
 							},
 							"labelsPath": "date",
 							"seriesFields": [
@@ -636,9 +625,9 @@
 							"endpointSource": {
 								"url": "/apps/humaniq/api/analytics/trends",
 								"params": {
-									"metric": "headcount"
+									"metrics": "absence-rate,billable-ratio,payroll-cost,headcount,approval-lead-time"
 								},
-								"responsePath": "series"
+								"responsePath": "headcount.series"
 							},
 							"labelsPath": "date",
 							"seriesFields": [
@@ -673,9 +662,9 @@
 							"endpointSource": {
 								"url": "/apps/humaniq/api/analytics/trends",
 								"params": {
-									"metric": "payroll-cost"
+									"metrics": "absence-rate,billable-ratio,payroll-cost,headcount,approval-lead-time"
 								},
-								"responsePath": "series"
+								"responsePath": "payroll-cost.series"
 							},
 							"labelsPath": "date",
 							"seriesFields": [
@@ -697,9 +686,9 @@
 							"endpointSource": {
 								"url": "/apps/humaniq/api/analytics/trends",
 								"params": {
-									"metric": "approval-lead-time"
+									"metrics": "absence-rate,billable-ratio,payroll-cost,headcount,approval-lead-time"
 								},
-								"responsePath": "series"
+								"responsePath": "approval-lead-time.series"
 							},
 							"labelsPath": "date",
 							"seriesFields": [

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,6 +7,7 @@
  *
  * @spec openspec/specs/hours-leaf/spec.md#requirement-the-hours-leaf-on-a-row-is-one-hours-field-booked-with-the-rows-note
  */
+
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { isForObject, parseHours, ROW_RECORDED_EVENT } from '../../src/integrations/rowHours.mjs'

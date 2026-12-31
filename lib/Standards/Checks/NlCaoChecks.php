@@ -12,14 +12,14 @@
  * placeholder-aware (design.md D4/D5):
  *
  * - `nl-cao-minimumloon-schaal` (EmploymentContract): vacuous when the contract
- *   names no CAO/scale, or `CaoRegistry::minMaandloonCents()` returns null
+ *   names no CAO/scale, or `(new CaoCorpus())->minMonthlyWageCents()` returns null
  *   (unknown CAO/scale, or the CAO's payScales figure is unverified/placeholder).
  *   Otherwise the owning employee's `grossMonthlySalary` — resolved via the
  *   `cao.employeesById` audit context (the `payroll.runsById` precedent,
  *   RuleAuditService::audit()) — must be at least the CAO minimum for that scale.
  * - `nl-cao-verlof-minimum` (LeaveBalance): vacuous when the balance is not the
  *   statutory annual leave type, when no CAO resolves for the employee (the
- *   `cao.caoByEmployeeId` audit context), or when `CaoRegistry::minLeaveHours()`
+ *   `cao.caoByEmployeeId` audit context), or when `(new CaoCorpus())->minLeaveHours()`
  *   returns null (unverified/placeholder). Otherwise `entitledHours +
  *   bovenwettelijkHours` must be at least the CAO minimum for the balance's
  *   `contractHoursPerWeek`. NOTE: the LeaveBalance schema's `leaveType` enum
@@ -29,7 +29,7 @@
  *   annual leave type and is what this predicate scopes to.
  *
  * Also implements `SeedsObjects` + `UpsertsObjects` (design.md D7/REQ-CAO-006):
- * projects one read-only `Cao` object per `CaoRegistry::availableCaos()` entry,
+ * projects one read-only `Cao` object per `(new CaoCorpus())->availableCaos()` entry,
  * upserted by the natural `caoId` key (NOT the OpenRegister object id) so
  * re-seeding after a corpus edit converges the display objects instead of
  * silently going stale after the first seed run.
@@ -61,8 +61,8 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Standards\Checks;
 
-use OCA\Humaniq\Standards\CaoComponents;
-use OCA\Humaniq\Standards\CaoRegistry;
+use OCA\Humaniq\Standards\CaoCorpus;
+use Override;
 
 /**
  * Below-CAO-minimum (pay scale + leave) executable checks, plus the CAO
@@ -89,6 +89,7 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
+	#[Override]
 	public static function checks(): array {
 		return [];
 
@@ -110,18 +111,19 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-004
 	 * @spec openspec/specs/payroll-cao-components/spec.md#REQ-CCP-002
 	 */
+	#[Override]
 	public static function tables(): array {
 		return [
 			'EmploymentContract' => [
 				'nl-cao-minimumloon-schaal' => [
-					'derive' => static fn (array $o, array $context): ?array => self::scaleInputs($o, $context),
+					'derive' => static fn (array $object, array $context): ?array => self::scaleInputs($object, $context),
 					'table' => self::satisfiedTable(
 						[['name' => 'shortfallCents', 'type' => 'number']],
 						[['id' => 'salary-below-scale-minimum', 'inputEntries' => ['> 0'], 'outputEntries' => [false]]]
 					),
 				],
 				'nl-cao-component-onbekend' => [
-					'derive' => static fn (array $o): array => self::componentInputs($o),
+					'derive' => static fn (array $object): array => self::componentInputs($object),
 					'table' => self::satisfiedTable(
 						[['name' => 'undeclaredComponents', 'type' => 'number']],
 						[['id' => 'component-not-declared', 'inputEntries' => ['> 0'], 'outputEntries' => [false]]]
@@ -130,7 +132,7 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 			],
 			'LeaveBalance' => [
 				'nl-cao-verlof-minimum' => [
-					'derive' => static fn (array $o, array $context): ?array => self::leaveInputs($o, $context),
+					'derive' => static fn (array $object, array $context): ?array => self::leaveInputs($object, $context),
 					'table' => self::satisfiedTable(
 						[['name' => 'shortfallHours', 'type' => 'number']],
 						[['id' => 'leave-below-cao-minimum', 'inputEntries' => ['> 0'], 'outputEntries' => [false]]]
@@ -147,22 +149,16 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 	 * contract names no CAO or scale, the minimum is unknown or unverified, or
 	 * the employee or a numeric salary does not resolve.
 	 *
-	 * @param array<string, mixed> $o       The EmploymentContract.
+	 * @param array<string, mixed> $object       The EmploymentContract.
 	 * @param array<string, mixed> $context Evaluation context; reads `cao.employeesById`.
 	 *
 	 * @return array{shortfallCents: int}|null
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function scaleInputs(array $o, array $context): array|null {
-		$caoId = trim((string)($o['cao'] ?? ''));
-		$schaal = trim((string)($o['caoSchaal'] ?? ''));
-		$minCents = null;
-		if ($caoId !== '' && $schaal !== '') {
-			$minCents = CaoRegistry::minMaandloonCents($caoId, $schaal);
-		}
-
-		$salary = self::monthlySalary(o: $o, context: $context);
+	private static function scaleInputs(array $object, array $context): array|null {
+		$minCents = self::scaleMinimumCents(object: $object);
+		$salary = self::monthlySalary(object: $object, context: $context);
 		if ($minCents === null || is_numeric($salary) === false) {
 			return null;
 		}
@@ -172,15 +168,33 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 	}//end scaleInputs()
 
 	/**
+	 * The CAO minimum monthly wage in cents for the scale the contract names;
+	 * null when it names no CAO or scale, or the figure is unknown or unverified.
+	 *
+	 * @param array<string, mixed> $object The EmploymentContract.
+	 *
+	 * @return int|null
+	 */
+	private static function scaleMinimumCents(array $object): int|null {
+		$caoId = trim((string)($object['cao'] ?? ''));
+		$schaal = trim((string)($object['caoSchaal'] ?? ''));
+		if ($caoId === '' || $schaal === '') {
+			return null;
+		}
+
+		return (new CaoCorpus())->minMonthlyWageCents($caoId, $schaal);
+	}//end scaleMinimumCents()
+
+	/**
 	 * The gross monthly salary of the record's employee, as the context holds it.
 	 *
-	 * @param array<string, mixed> $o       The record with an employeeId.
+	 * @param array<string, mixed> $object       The record with an employeeId.
 	 * @param array<string, mixed> $context The check context.
 	 *
 	 * @return mixed
 	 */
-	private static function monthlySalary(array $o, array $context): mixed {
-		$employee = ($context['cao']['employeesById'][trim((string)($o['employeeId'] ?? ''))] ?? null);
+	private static function monthlySalary(array $object, array $context): mixed {
+		$employee = ($context['cao']['employeesById'][trim((string)($object['employeeId'] ?? ''))] ?? null);
 
 		return (is_array($employee) === true ? ($employee['grossMonthlySalary'] ?? null) : null);
 	}//end monthlySalary()
@@ -189,19 +203,19 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 	 * The component table's input: how many of the components the contract
 	 * names its agreement does not declare (zero when it names none).
 	 *
-	 * @param array<string, mixed> $o The EmploymentContract.
+	 * @param array<string, mixed> $object The EmploymentContract.
 	 *
 	 * @return array{undeclaredComponents: int}
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function componentInputs(array $o): array {
-		$named = array_filter(array_map('strval', (array)($o['caoComponents'] ?? [])), static fn (string $key): bool => trim($key) !== '');
+	private static function componentInputs(array $object): array {
+		$named = array_filter(array_map('strval', (array)($object['caoComponents'] ?? [])), static fn (string $key): bool => trim($key) !== '');
 		if ($named === []) {
 			return ['undeclaredComponents' => 0];
 		}
 
-		return ['undeclaredComponents' => count(array_diff($named, array_keys(CaoComponents::declared(trim((string)($o['cao'] ?? ''))))))];
+		return ['undeclaredComponents' => count(array_diff($named, array_keys((new CaoCorpus())->declaredComponents(trim((string)($object['cao'] ?? ''))))))];
 
 	}//end componentInputs()
 
@@ -211,26 +225,26 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 	 * contract hours. Null for another leave type, an employee without a CAO,
 	 * non-numeric contract hours, or an unknown or unverified minimum.
 	 *
-	 * @param array<string, mixed> $o       The LeaveBalance.
+	 * @param array<string, mixed> $object       The LeaveBalance.
 	 * @param array<string, mixed> $context Evaluation context; reads `cao.caoByEmployeeId`.
 	 *
 	 * @return array{shortfallHours: float}|null
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
 	 */
-	private static function leaveInputs(array $o, array $context): array|null {
-		$caoId = trim((string)($context['cao']['caoByEmployeeId'][trim((string)($o['employeeId'] ?? ''))] ?? ''));
-		$hours = ($o['contractHoursPerWeek'] ?? null);
-		if ((string)($o['leaveType'] ?? '') !== self::ANNUAL_LEAVE_TYPE || $caoId === '' || is_numeric($hours) === false) {
+	private static function leaveInputs(array $object, array $context): array|null {
+		$caoId = trim((string)($context['cao']['caoByEmployeeId'][trim((string)($object['employeeId'] ?? ''))] ?? ''));
+		$hours = ($object['contractHoursPerWeek'] ?? null);
+		if ((string)($object['leaveType'] ?? '') !== self::ANNUAL_LEAVE_TYPE || $caoId === '' || is_numeric($hours) === false) {
 			return null;
 		}
 
-		$minHours = CaoRegistry::minLeaveHours($caoId, (float)$hours);
+		$minHours = (new CaoCorpus())->minLeaveHours($caoId, (float)$hours);
 		if ($minHours === null) {
 			return null;
 		}
 
-		return ['shortfallHours' => ((float)$minHours - ((float)($o['entitledHours'] ?? 0) + (float)($o['bovenwettelijkHours'] ?? 0)))];
+		return ['shortfallHours' => ((float)$minHours - ((float)($object['entitledHours'] ?? 0) + (float)($object['bovenwettelijkHours'] ?? 0)))];
 
 	}//end leaveInputs()
 
@@ -239,6 +253,7 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()
@@ -246,19 +261,20 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 	/**
 	 * {@inheritDoc}
 	 *
-	 * One `Cao` object per `CaoRegistry::availableCaos()` entry, keyed on the
+	 * One `Cao` object per `(new CaoCorpus())->availableCaos()` entry, keyed on the
 	 * natural `caoId` field (design.md D7). Values are read straight from
-	 * `CaoRegistry::get()` on every call — no local caching of the projection
+	 * `(new CaoCorpus())->get()` on every call — no local caching of the projection
 	 * — so re-seeding after a corpus edit converges the objects (REQ-CAO-006).
 	 *
 	 * @return array<string, array<int, array<string, mixed>>>
 	 *
 	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-006
 	 */
+	#[Override]
 	public static function seedObjects(): array {
 		$rows = [];
-		foreach (CaoRegistry::availableCaos() as $caoId => $summary) {
-			$cao = CaoRegistry::get($caoId);
+		foreach ((new CaoCorpus())->availableCaos() as $caoId => $summary) {
+			$cao = (new CaoCorpus())->get($caoId);
 			if ($cao === null) {
 				continue;
 			}
@@ -289,6 +305,7 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 	 *
 	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-006
 	 */
+	#[Override]
 	public static function upsertKeys(): array {
 		return ['Cao' => 'caoId'];
 	}//end upsertKeys()
@@ -302,28 +319,21 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 	 * `NlEngineChecks` "unresolvable sibling -> vacuous" precedent). Otherwise
 	 * requires round(grossMonthlySalary x 100) >= minMaandloonCents.
 	 *
-	 * @param array<string, mixed> $o The EmploymentContract.
+	 * @param array<string, mixed> $object The EmploymentContract.
 	 * @param array<string, mixed> $context Evaluation context; reads `cao.employeesById`.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-003
 	 */
-	private static function minimumloonSchaalSatisfied(array $o, array $context): bool {
-		$caoId = trim((string)($o['cao'] ?? ''));
-		$schaal = trim((string)($o['caoSchaal'] ?? ''));
-		if ($caoId === '' || $schaal === '') {
-			// No CAO/scale named on this contract -- out of scope.
-			return true;
-		}
-
-		$minCents = CaoRegistry::minMaandloonCents($caoId, $schaal);
+	private static function minimumloonSchaalSatisfied(array $object, array $context): bool {
+		$minCents = self::scaleMinimumCents(object: $object);
 		if ($minCents === null) {
-			// Unknown CAO/scale, or the figure is unverified/placeholder -- advisory.
+			// No CAO/scale named, an unknown one, or an unverified figure -- advisory.
 			return true;
 		}
 
-		$salaryCents = self::monthlySalaryCents(o: $o, context: $context);
+		$salaryCents = self::monthlySalaryCents(object: $object, context: $context);
 
 		// An unresolvable employee or a non-numeric salary leaves nothing decidable.
 		return $salaryCents === null || $salaryCents >= $minCents;
@@ -333,16 +343,15 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 	 * The gross monthly salary in cents of the contract's employee; null when
 	 * the employee does not resolve or carries no numeric salary.
 	 *
-	 * @param array<string, mixed> $o       The EmploymentContract.
+	 * @param array<string, mixed> $object       The EmploymentContract.
 	 * @param array<string, mixed> $context Evaluation context; reads `cao.employeesById`.
 	 *
 	 * @return int|null
 	 *
 	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-003
 	 */
-	private static function monthlySalaryCents(array $o, array $context): int|null {
-		$employee = ($context['cao']['employeesById'][trim((string)($o['employeeId'] ?? ''))] ?? null);
-		$salary = (is_array($employee) === true ? ($employee['grossMonthlySalary'] ?? null) : null);
+	private static function monthlySalaryCents(array $object, array $context): int|null {
+		$salary = self::monthlySalary(object: $object, context: $context);
 		if (is_numeric($salary) === false) {
 			return null;
 		}
@@ -355,19 +364,19 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 	 * names is declared in its agreement's allowances, confirmed or not.
 	 * Vacuous when the contract names none.
 	 *
-	 * @param array<string, mixed> $o The EmploymentContract.
+	 * @param array<string, mixed> $object The EmploymentContract.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/specs/payroll-cao-components/spec.md#REQ-CCP-002
 	 */
-	private static function componentsKnown(array $o): bool {
-		$named = array_filter(array_map('strval', (array)($o['caoComponents'] ?? [])), static fn (string $key): bool => trim($key) !== '');
+	private static function componentsKnown(array $object): bool {
+		$named = array_filter(array_map('strval', (array)($object['caoComponents'] ?? [])), static fn (string $key): bool => trim($key) !== '');
 		if ($named === []) {
 			return true;
 		}
 
-		$declared = CaoComponents::declared(trim((string)($o['cao'] ?? '')));
+		$declared = (new CaoCorpus())->declaredComponents(trim((string)($object['cao'] ?? '')));
 		return array_diff($named, array_keys($declared)) === [];
 	}//end componentsKnown()
 
@@ -380,42 +389,58 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 	 * Otherwise requires entitledHours + bovenwettelijkHours >=
 	 * minLeaveHours(cao, contractHoursPerWeek).
 	 *
-	 * @param array<string, mixed> $o The LeaveBalance.
+	 * @param array<string, mixed> $object The LeaveBalance.
 	 * @param array<string, mixed> $context Evaluation context; reads `cao.caoByEmployeeId`.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/specs/cao-library/spec.md#REQ-CAO-004
 	 */
-	private static function verlofMinimumSatisfied(array $o, array $context): bool {
-		if ((string)($o['leaveType'] ?? '') !== self::ANNUAL_LEAVE_TYPE) {
+	private static function verlofMinimumSatisfied(array $object, array $context): bool {
+		if ((string)($object['leaveType'] ?? '') !== self::ANNUAL_LEAVE_TYPE) {
 			// Not the statutory annual leave type -- out of scope.
 			return true;
 		}
 
-		$employeeId = trim((string)($o['employeeId'] ?? ''));
+		$employeeId = trim((string)($object['employeeId'] ?? ''));
 		$caoId = trim((string)($context['cao']['caoByEmployeeId'][$employeeId] ?? ''));
 		if ($caoId === '') {
 			// No CAO resolves for this employee's active contract -- out of scope.
 			return true;
 		}
 
-		$contractHoursPerWeek = ($o['contractHoursPerWeek'] ?? null);
-		if ($contractHoursPerWeek === null || $contractHoursPerWeek === '' || is_numeric($contractHoursPerWeek) === false) {
+		$contractHoursPerWeek = self::numericContractHours(object: $object);
+		if ($contractHoursPerWeek === null) {
 			// Not decidable from this object alone (matches the sibling
 			// nl-verlof-wettelijk-minimum vacuous-pass discipline).
 			return true;
 		}
 
-		$minHours = CaoRegistry::minLeaveHours($caoId, (float)$contractHoursPerWeek);
+		$minHours = (new CaoCorpus())->minLeaveHours($caoId, $contractHoursPerWeek);
 		if ($minHours === null) {
 			// Unknown CAO, or the leave figure is unverified/placeholder -- advisory.
 			return true;
 		}
 
-		$granted = ((float)($o['entitledHours'] ?? 0) + (float)($o['bovenwettelijkHours'] ?? 0));
+		$granted = ((float)($object['entitledHours'] ?? 0) + (float)($object['bovenwettelijkHours'] ?? 0));
 		return $granted >= $minHours;
 	}//end verlofMinimumSatisfied()
+
+	/**
+	 * The contract hours per week when the object carries a numeric figure.
+	 *
+	 * @param array<string, mixed> $object The LeaveBalance.
+	 *
+	 * @return float|null The hours, or null when absent, empty or not numeric.
+	 */
+	private static function numericContractHours(array $object): ?float {
+		$hours = ($object['contractHoursPerWeek'] ?? null);
+		if ($hours === null || $hours === '' || is_numeric($hours) === false) {
+			return null;
+		}
+
+		return (float)$hours;
+	}//end numericContractHours()
 
 	/**
 	 * The `value` of a `{value, source, verified}` leaf, or an empty array
@@ -482,11 +507,11 @@ final class NlCaoChecks implements CheckProvider, ProvidesTables, SeedsObjects, 
 	public static function legacyChecks(): array {
 		return [
 			'EmploymentContract' => [
-				'nl-cao-minimumloon-schaal' => static fn (array $o, array $context): bool => self::minimumloonSchaalSatisfied($o, $context),
-				'nl-cao-component-onbekend' => static fn (array $o): bool => self::componentsKnown($o),
+				'nl-cao-minimumloon-schaal' => static fn (array $object, array $context): bool => self::minimumloonSchaalSatisfied($object, $context),
+				'nl-cao-component-onbekend' => static fn (array $object): bool => self::componentsKnown($object),
 			],
 			'LeaveBalance' => [
-				'nl-cao-verlof-minimum' => static fn (array $o, array $context): bool => self::verlofMinimumSatisfied($o, $context),
+				'nl-cao-verlof-minimum' => static fn (array $object, array $context): bool => self::verlofMinimumSatisfied($object, $context),
 			],
 		];
 

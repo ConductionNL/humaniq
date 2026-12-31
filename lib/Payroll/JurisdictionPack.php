@@ -71,9 +71,9 @@ final class JurisdictionPack {
 	 *
 	 * @return string
 	 */
-	public function id(): string {
+	public function packId(): string {
 		return (string)($this->data['id'] ?? '');
-	}//end id()
+	}//end packId()
 
 	/**
 	 * The declared ISO 3166-1 alpha-2 jurisdiction (never parsed from the id).
@@ -174,7 +174,7 @@ final class JurisdictionPack {
 	 */
 	public function meta(): array {
 		return [
-			'id' => $this->id(),
+			'id' => $this->packId(),
 			'jurisdiction' => $this->jurisdiction(),
 			'taxYear' => $this->taxYear(),
 			'packVersion' => $this->packVersion(),
@@ -209,7 +209,7 @@ final class JurisdictionPack {
 	 * @return string
 	 */
 	public function engineVersion(): string {
-		return $this->id() . '@' . $this->packVersion();
+		return $this->packId() . '@' . $this->packVersion();
 	}//end engineVersion()
 
 	/**

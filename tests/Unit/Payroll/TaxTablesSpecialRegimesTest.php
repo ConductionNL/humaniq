@@ -29,14 +29,14 @@ namespace OCA\Humaniq\Tests\Unit\Payroll;
 
 use OCA\Humaniq\Payroll\TaxTables;
 use OCA\Humaniq\Tests\Unit\Support\PackFixtures;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Each special regime is read from the tables with its unverified leaves.
- *
- * @covers \OCA\Humaniq\Payroll\TaxTables
  */
+#[CoversClass(\OCA\Humaniq\Payroll\TaxTables::class)]
 class TaxTablesSpecialRegimesTest extends TestCase {
 
 	/**

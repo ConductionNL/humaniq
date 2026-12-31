@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,6 +10,7 @@
  *
  * @spec openspec/specs/humaniq-roles-and-field-access/spec.md#REQ-RFA-001
  */
+
 import { parse } from '@vue/compiler-sfc'
 import assert from 'node:assert/strict'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -26,6 +27,7 @@ export const generateUrl = (path) => '/index.php' + path
 export const loadState = (_app, _key, fallback) => fallback
 export const defineComponent = (component) => component
 export const CnAdminSettingsShell = {}
+export const CnFeatureToggles = {}
 export const CnSettingsSection = {}
 export const NcButton = {}
 export const NcCheckboxRadioSwitch = {}

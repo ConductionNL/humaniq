@@ -17,7 +17,7 @@ SHALL stay unchanged.
 Rows: `dm-mutation-lineage` (humaniq matrix), changelog https://loket.nl/roadmap/.
 
 #### Scenario: Two corrections are two lines
-@e2e exclude covered by PayrollRunServiceTest::testTwoCorrectionsAreOneTotalAndTwoLines (retro 150.00, two correction lines naming adj-100 and adj-50) (phpunit)
+@e2e tests/e2e/spec-coverage/payroll-mutation-lineage.spec.ts ("two corrections are two lines")
 - **GIVEN** two applied retro corrections of 100.00 and 50.00 settling in 2026-06 for one
   employee
 - **WHEN** a payroll officer calculates the 2026-06 run and opens the employee's payslip
@@ -25,7 +25,7 @@ Rows: `dm-mutation-lineage` (humaniq matrix), changelog https://loket.nl/roadmap
   correction
 
 #### Scenario: Recalculation replaces lines
-@e2e exclude covered by tests/Unit/Service/PayslipLineageServiceTest.php::testARecalculationWithoutTheAssignmentLeavesNoBijtellingLine (phpunit): the lines are rewritten server-side on recalculation
+@e2e tests/e2e/spec-coverage/payroll-mutation-lineage.spec.ts ("recalculation replaces lines")
 - **GIVEN** a draft run whose payslip has a bijtelling line
 - **WHEN** the vehicle assignment is ended and the run is recalculated
 - **THEN** the payslip has no bijtelling line any more
@@ -40,20 +40,20 @@ record and SHALL leave the audit entry empty.
 Rows: `dm-mutation-lineage` (humaniq matrix), changelog https://loket.nl/roadmap/.
 
 #### Scenario: A raise explains the salary
+@e2e tests/e2e/spec-coverage/payroll-mutation-lineage.spec.ts ("a raise explains the salary")
 - **GIVEN** a raise from 3800.00 to 3876.00 applied on 1 July 2026
 - **WHEN** the 2026-07 run is calculated
 - **THEN** the salary line of 3876.00 links to that raise
 
-@e2e exclude covered by tests/Unit/Service/PayslipLineageServiceTest.php::testASalarySetByAnAppliedRaiseNamesTheRaise (phpunit): a payslip lineage computation with no screen of its own
 
 #### Scenario: A direct edit explains the salary
+@e2e tests/e2e/spec-coverage/payroll-mutation-lineage.spec.ts ("a direct edit explains the salary")
 - **GIVEN** an administration whose `salaris` rule names no approver, and an HR adviser who
   edited an employee's salary directly on 3 July 2026
 - **WHEN** the 2026-07 run is calculated
 - **THEN** the salary line names the employee record, the audit entry of that edit, the HR
   adviser and the time of the edit
 
-@e2e exclude covered by tests/Unit/Service/PayslipLineageServiceTest.php::testASalarySetByADirectEditNamesTheAuditEntry (phpunit): a payslip lineage computation with no screen of its own
 
 ### Requirement: Corrections and mutation reports SHALL point at payslip lines (REQ-PML-003)
 
@@ -65,12 +65,14 @@ payslips have no lines SHALL show that the causes are unknown rather than empty.
 Rows: `dm-mutation-lineage` (humaniq matrix), changelog https://loket.nl/roadmap/.
 
 #### Scenario: The mutation report names the cause
+@e2e tests/e2e/spec-coverage/payroll-mutation-lineage.spec.ts ("the mutation report names the cause")
 - **GIVEN** a 2026-06 and a 2026-07 run where one employee's only difference is the applied
   raise
 - **WHEN** an HR adviser generates the mutation report for 2026-07
 - **THEN** that employee's line lists the salary line with the raise as its cause
 
 #### Scenario: A correction must name a line of its own payslip
+@e2e tests/e2e/spec-coverage/payroll-mutation-lineage.spec.ts ("a correction must name a line of its own payslip")
 - **GIVEN** a retro correction on the 2026-05 payslip of one employee
 - **WHEN** an HR adviser sets it to correct a line of another employee's payslip
 - **THEN** the save is refused

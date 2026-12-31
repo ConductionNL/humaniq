@@ -22,12 +22,19 @@
         <!-- OpenRegister's working calendar contract (Flow\Timer), the same stub the tests load;
              it mirrors the public shape WorkingCalendarReader calls. -->
         <file name="tests/stubs/OpenRegisterWorkingCalendarStub.php" />
+        <!-- OpenRegister's report engine (Search\Service\Reporting), the same stub the tests load. -->
+        <file name="tests/stubs/OpenRegisterReportingStub.php" />
         <!-- OpenRegister's lifecycle transition guard contract, the same stub phpstan loads. -->
         <file name="tests/stubs/OpenRegisterLifecycleTransitionStub.php" />
         <file name="tests/stubs/OpenRegisterWorkingPatternProviderStub.php" />
         <file name="tests/stubs/OpenRegisterPrincipalResolverStub.php" />
+        <!-- OpenRegister's leaf provider and flow node events, the same stubs the tests load. -->
+        <file name="tests/stubs/OpenRegisterLeafProvidersEventStub.php" />
+        <file name="tests/stubs/OpenRegisterFlowStub.php" />
         <!-- OpenRegister's app import value object (openregister#16550), the same stub the tests load. -->
         <file name="tests/stubs/OpenRegisterAppImportStub.php" />
+        <!-- OpenRegister's pre-save object events (ObjectCreatingEvent, ObjectUpdatingEvent), the same stub the tests load. -->
+        <file name="tests/stubs/OpenRegisterObjectEventsStub.php" />
     </stubs>
     <issueHandlers>
         <UndefinedDocblockClass errorLevel="suppress"/>

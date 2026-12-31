@@ -24,13 +24,13 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\RecordStoreInterface;
 use OCA\Humaniq\Service\ReferralService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Referral refusals and status following.
- *
- * @covers \OCA\Humaniq\Service\ReferralService
  */
+#[CoversClass(\OCA\Humaniq\Service\ReferralService::class)]
 final class ReferralServiceTest extends TestCase {
 
 	/**

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,6 +10,7 @@
  * @spec openspec/specs/self-service-mobile/spec.md#requirement-the-app-shall-keep-no-personal-data-on-the-phone-req-mob-002
  * @spec openspec/specs/self-service-mobile/spec.md#requirement-notifications-shall-reach-the-installed-app-only-after-the-employee-turns-them-on-req-mob-004
  */
+
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { registerServiceWorker, registerServiceWorkers } from '../../src/pwa/registerServiceWorker.js'
@@ -76,6 +77,7 @@ test('openregister and OCS answers are personal data too and are never claimed',
 test('writes and other origins pass through untouched', () => {
 	assert.equal(classifyRequest({ method: 'POST', url: origin + '/custom_apps/humaniq/js/humaniq-main.js' }, origin), 'network')
 	assert.equal(classifyRequest({ method: 'GET', url: 'https://cdn.example.com/app.js' }, origin), 'network')
+	assert.equal(classifyRequest({ method: 'GET', url: 'https://cdn.example.com/apps/humaniq/js/humaniq-main.js' }, origin), 'network')
 })
 
 test('a shell file is served from cache when cached, without touching the network', async () => {

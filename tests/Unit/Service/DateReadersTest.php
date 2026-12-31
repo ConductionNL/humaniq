@@ -32,6 +32,7 @@ use OCA\Humaniq\Service\LeaveSubmissionConditionService;
 use OCA\Humaniq\Service\ObligationsService;
 use OCA\Humaniq\Service\TransitionPaymentCalculator;
 use OCA\Humaniq\Service\TrendPeriods;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
@@ -80,9 +81,8 @@ class DateReadersTest extends TestCase {
 	 * @param int          $reading Which column of CASES it follows.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider readers
 	 */
+	#[DataProvider('readers')]
 	public function testReader(string $class, string $method, int $reading): void {
 		foreach (self::CASES as $case) {
 			$this->assertSame($case[$reading], $this->read($class, $method, $case[0])?->format('Y-m-d H:i:s'), $class.'::'.$method.'('.var_export($case[0], true).')');
@@ -114,9 +114,9 @@ class DateReadersTest extends TestCase {
 		$this->assertFalse((new ReflectionClass($class))->hasMethod($method), $class.' delegates '.$method.' to DateValues.');
 
 		return match ($class) {
-			EmployeeTimeline::class, ObligationsService::class => DateValues::parse($value),
-			LeaveCoverageService::class, LeaveSubmissionConditionService::class => DateValues::datePart($value),
-			default => is_string($value) === true ? DateValues::leadingDate($value) : null,
+			EmployeeTimeline::class, ObligationsService::class => (new DateValues())->parse($value),
+			LeaveCoverageService::class, LeaveSubmissionConditionService::class => (new DateValues())->datePart($value),
+			default => is_string($value) === true ? (new DateValues())->leadingDate($value) : null,
 		};
 
 	}//end read()

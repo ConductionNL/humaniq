@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -12,6 +12,7 @@
  * leaf cannot render when its app is absent, so that failure mode does not
  * exist here rather than being handled.
  */
+
 import { translate as t } from '@nextcloud/l10n'
 import CnHoursWidget from './CnHoursWidget.vue'
 import { leafMounting, openRegisterIntegrations } from './integrationLeaf.js'

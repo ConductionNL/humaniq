@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Listener;
 
+use OCA\Humaniq\Listener\DsrDeadlineListener;
 use OCA\Humaniq\Listener\FilteredObjectSubscriptions;
 use OCA\Humaniq\Listener\InterviewInterviewersListener;
 use OCA\Humaniq\Listener\ManagerAccessOrgChangeListener;
@@ -33,15 +34,16 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectDeletedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The interviewer check is subscribed before every save of an Interview, and
  * the manager access subscriptions still follow it unchanged.
- *
- * @covers \OCA\Humaniq\Listener\FilteredObjectSubscriptions
- * @uses   \OCA\Humaniq\Listener\ManagerAccessListeners
  */
+#[CoversClass(\OCA\Humaniq\Listener\FilteredObjectSubscriptions::class)]
+#[UsesClass(\OCA\Humaniq\Listener\ManagerAccessListeners::class)]
 class FilteredObjectSubscriptionsTest extends TestCase {
 
 	/**
@@ -127,7 +129,22 @@ class FilteredObjectSubscriptionsTest extends TestCase {
 				['event' => ObjectCreatingEvent::class, 'listener' => PayrollRunApprovalGuard::class, 'schemas' => ['payrollrun']],
 				['event' => ObjectUpdatingEvent::class, 'listener' => PayrollRunApprovalGuard::class, 'schemas' => ['payrollrun']],
 			],
-			array_slice($this->subscriptions(), 9)
+			array_slice($this->subscriptions(), 9, 2)
 		);
 	}//end testThePayrollRunApprovalGuardIsSubscribedBeforeEverySave()
+
+	/**
+	 * A DSR request's deadline is set before every save, from its received date.
+	 *
+	 * @return void
+	 */
+	public function testTheDsrDeadlineListenerIsSubscribedBeforeEverySave(): void {
+		self::assertSame(
+			[
+				['event' => ObjectCreatingEvent::class, 'listener' => DsrDeadlineListener::class, 'schemas' => ['dsrrequest']],
+				['event' => ObjectUpdatingEvent::class, 'listener' => DsrDeadlineListener::class, 'schemas' => ['dsrrequest']],
+			],
+			array_slice($this->subscriptions(), 11)
+		);
+	}//end testTheDsrDeadlineListenerIsSubscribedBeforeEverySave()
 }//end class

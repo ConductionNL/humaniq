@@ -61,6 +61,7 @@ use OCA\Humaniq\Service\InternalWriteMarker;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use OCP\IUserSession;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -164,6 +165,7 @@ class TimesheetProcessStampListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/humaniq-timesheet-approval/spec.md#Requirement:-Process-fields-are-server-stamped-and-inert-to-client-input
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		$this->stampOrRefuse(event: $event);
 	}//end handle()
@@ -389,11 +391,7 @@ class TimesheetProcessStampListener implements IEventListener {
 	 * @spec openspec/specs/mss-team-scope/spec.md#Requirement:-The-approval-carrying-schemas-SHALL-gain-an-optional-denormalized-managerUserId-scoping-property-(REQ-MSS-001)
 	 */
 	private function deriveIdentityCaches(string $employeeId, array $fallback): array {
-		$kept = [
-			'userId' => ($fallback['userId'] ?? null),
-			'managerUserId' => ($fallback['managerUserId'] ?? null),
-			'administrationId' => ($fallback['administrationId'] ?? null),
-		];
+		$kept = $this->storedCaches($fallback);
 
 		if ($employeeId === '') {
 			return $kept;
@@ -424,5 +422,20 @@ class TimesheetProcessStampListener implements IEventListener {
 		}//end try
 
 	}//end deriveIdentityCaches()
+
+	/**
+	 * The identity caches a payload already holds.
+	 *
+	 * @param array<string, mixed> $fallback The stored payload, or [] on create.
+	 *
+	 * @return array<string, mixed> The three cache values, null where absent.
+	 */
+	private function storedCaches(array $fallback): array {
+		return [
+			'userId' => ($fallback['userId'] ?? null),
+			'managerUserId' => ($fallback['managerUserId'] ?? null),
+			'administrationId' => ($fallback['administrationId'] ?? null),
+		];
+	}//end storedCaches()
 
 }//end class

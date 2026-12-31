@@ -36,6 +36,7 @@ namespace OCA\Humaniq\Payroll\Dsl\Ops;
 use OCA\Humaniq\Payroll\Dsl\DslException;
 use OCA\Humaniq\Payroll\Dsl\Rounder;
 use OCA\Humaniq\Payroll\Dsl\StepContext;
+use Override;
 
 /**
  * Round a value to a multiple of a declared step.
@@ -47,6 +48,7 @@ final class QuantizeOp extends AbstractOp {
 	 *
 	 * @return string
 	 */
+	#[Override]
 	public function name(): string {
 		return 'quantize';
 	}//end name()
@@ -61,6 +63,7 @@ final class QuantizeOp extends AbstractOp {
 	 *
 	 * @throws DslException When the step is not positive or the mode is unknown.
 	 */
+	#[Override]
 	public function evaluate(array $spec, StepContext $ctx): mixed {
 		$value = $this->num($spec, 'value', $ctx);
 		$step = $this->num($spec, 'step', $ctx);

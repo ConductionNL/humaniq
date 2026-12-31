@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -14,6 +14,7 @@
  * own copy, a total and the rows behind it could be read from two different
  * places and nothing would say so.
  */
+
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 
@@ -92,7 +93,7 @@ export async function fetchEstimate(domainObjectType, domainObjectRef) {
  *
  * @return {Promise<object[]>} The entries, newest first is not guaranteed.
  *
- * @spec openspec/specs/hours-leaf/spec.md#requirement-the-hours-surface-reads-as-a-kpi-tile
+ * @spec openspec/specs/hours-leaf/spec.md#requirement-the-hours-surface-lists-the-week-per-person
  */
 export async function fetchEntries(domainObjectType, domainObjectRef) {
 	// BARE property names, not `filter[...]`. Measured against a live instance,
@@ -171,32 +172,63 @@ export async function fetchWeek(domainObjectType, domainObjectRef, date) {
  * @return {Promise<object>} The created entry.
  *
  * @spec openspec/specs/hours-leaf/spec.md#requirement-hours-can-be-added-from-the-surface-that-shows-them
+ *
+ * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
  */
 export async function bookHours(booking) {
 	const url = generateUrl(`/apps/openregister/api/objects/${HOURS_REGISTER}/${TIME_ENTRY_SCHEMA}`)
-	const payload = {
+	const { data } = await axios.post(url, bookingPayload(booking))
+
+	return data
+}
+
+/**
+ * The entry a booking becomes: the day shape, plus the clocked and described parts when present.
+ *
+ * @param {object} booking The booking, as `bookHours` takes it.
+ * @return {object} The entry payload.
+ */
+export function bookingPayload(booking) {
+	return {
 		domainObjectType: booking.domainObjectType,
 		domainObjectRef: booking.domainObjectRef,
 		date: booking.date,
 		hours: booking.hours,
+		...clockedPart(booking),
+		...descriptionPart(booking),
 	}
-	// The clocked shape: a start and an end, from which the server derives the
-	// hours the same way it does for a stopped timer. Sent only when both are
-	// there, so a caller booking a bare count still writes the day shape.
+}
+
+/**
+ * The clocked shape: a start and an end, from which the server derives the
+ * hours the same way it does for a stopped timer. Sent only when both are
+ * there, so a caller booking a bare count still writes the day shape.
+ *
+ * @param {object} booking The booking.
+ * @return {object} `startedAt` and `endedAt`, or nothing.
+ */
+function clockedPart(booking) {
 	if (typeof booking.startedAt === 'string' && typeof booking.endedAt === 'string') {
-		payload.startedAt = booking.startedAt
-		payload.endedAt = booking.endedAt
+		return { startedAt: booking.startedAt, endedAt: booking.endedAt }
 	}
 
-	// Omitted rather than sent empty. OpenRegister refuses `{}`, `[]` and `null`
-	// for an absent value, and its own message suggests the null that fails.
+	return {}
+}
+
+/**
+ * The description, trimmed. Omitted rather than sent empty: OpenRegister
+ * refuses `{}`, `[]` and `null` for an absent value, and its own message
+ * suggests the null that fails.
+ *
+ * @param {object} booking The booking.
+ * @return {object} `description`, or nothing.
+ */
+function descriptionPart(booking) {
 	if (typeof booking.description === 'string' && booking.description.trim() !== '') {
-		payload.description = booking.description.trim()
+		return { description: booking.description.trim() }
 	}
 
-	const { data } = await axios.post(url, payload)
-
-	return data
+	return {}
 }
 
 /**
@@ -292,4 +324,85 @@ export function administrationUrl(domainObjectType, domainObjectRef) {
 	})
 
 	return `${generateUrl('/apps/humaniq/time-entries')}?${query.toString()}`
+}
+
+/**
+ * Search the cases, tickets and projects an hours entry can be linked to.
+ *
+ * Asked of humaniq, which searches each provider app with the caller's own
+ * access rules, so every result is an object the caller may open. Fewer than
+ * two characters are not searched.
+ *
+ * @param {string} text The words typed by the employee.
+ *
+ * @return {Promise<Array<{type: string, ref: string, title: string, provider: string}>>} The matches.
+ *
+ * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
+ */
+export async function searchHostObjects(text) {
+	const query = String(text ?? '').trim()
+	if (query.length < 2) {
+		return []
+	}
+
+	const response = await axios.get(generateUrl('/apps/humaniq/api/time-entries/host-objects'), { params: { text: query } })
+
+	return Array.isArray(response?.data?.results) === true ? response.data.results : []
+}
+
+/**
+ * The two reference fields of a chosen object, written together or not at all.
+ *
+ * @param {{type?: string, ref?: string}|null} choice The picked object, or null for general time.
+ *
+ * @return {{domainObjectType: string, domainObjectRef: string}|{}} Both fields, or neither.
+ *
+ * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
+ */
+export function referenceFields(choice) {
+	const type = String(choice?.type ?? '').trim()
+	const ref = String(choice?.ref ?? '').trim()
+
+	return (type !== '' && ref !== '') ? { domainObjectType: type, domainObjectRef: ref } : {}
+}
+
+/**
+ * The caller's own entries that name no host object yet: general time waiting to be linked.
+ *
+ * A running timer is left out, it has nothing to link until it is stopped.
+ *
+ * @param {string} userId The caller's Nextcloud uid.
+ *
+ * @return {Promise<object[]>} The entries.
+ *
+ * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
+ */
+export async function fetchGeneralEntries(userId) {
+	const url = generateUrl(`/apps/openregister/api/objects/${HOURS_REGISTER}/${TIME_ENTRY_SCHEMA}`)
+	const { data } = await axios.get(url, { params: { userId, _limit: 100 } })
+	const rows = Array.isArray(data?.results) === true ? data.results : (Array.isArray(data) === true ? data : [])
+
+	return rows.filter((row) => !row.domainObjectRef && !row.domainObjectType && row.origin !== ORIGIN_TIMER)
+}
+
+/**
+ * Link one entry to the chosen object; both reference fields are sent, or the call is refused here.
+ *
+ * @param {string}                  id     The entry's id.
+ * @param {{type: string, ref: string}} choice The picked object.
+ *
+ * @return {Promise<object>} The saved entry.
+ *
+ * @spec openspec/changes/general-timer-without-object/specs/hours-leaf/spec.md#requirement-a-general-entry-is-linked-to-its-object-when-booked
+ */
+export async function linkEntryToObject(id, choice) {
+	const fields = referenceFields(choice)
+	if (fields.domainObjectRef === undefined) {
+		throw new Error('Choose a case, ticket or project first.')
+	}
+
+	const url = generateUrl(`/apps/openregister/api/objects/${HOURS_REGISTER}/${TIME_ENTRY_SCHEMA}/${id}`)
+	const { data } = await axios.patch(url, fields)
+
+	return data
 }

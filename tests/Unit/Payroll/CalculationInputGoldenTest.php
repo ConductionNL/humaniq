@@ -39,6 +39,7 @@ use OCA\Humaniq\Payroll\InsuranceTariffs;
 use OCA\Humaniq\Payroll\WageTaxElection;
 use OCA\Humaniq\Payroll\PayrollCalculator;
 use OCA\Humaniq\Payroll\TaxTables;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -72,9 +73,8 @@ class CalculationInputGoldenTest extends TestCase {
 	 * @param int $gross The gross monthly wage in cents.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testGolden(int $gross): void {
 		$case = 'gross ' . $gross;
 		$flags = (JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);

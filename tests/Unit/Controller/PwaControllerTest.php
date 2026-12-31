@@ -26,17 +26,18 @@ use OCP\AppFramework\Http\Response;
 use OCP\Defaults;
 use OCP\IRequest;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use ReflectionProperty;
 
 /**
  * Pins what /manifest.webmanifest and /service-worker.js serve.
- *
- * @covers \OCA\Humaniq\Controller\PwaController
- * @uses \OCA\Humaniq\Middleware\Support\ApiPathAliases
- * @uses \OCA\Humaniq\Middleware\Support\StandardProtocolPaths
  */
+#[CoversClass(\OCA\Humaniq\Controller\PwaController::class)]
+#[UsesClass(\OCA\Humaniq\Middleware\Support\ApiPathAliases::class)]
+#[UsesClass(\OCA\Humaniq\Middleware\Support\StandardProtocolPaths::class)]
 class PwaControllerTest extends TestCase {
 
 	/**
@@ -77,20 +78,20 @@ class PwaControllerTest extends TestCase {
 	 * @return PwaController The controller.
 	 */
 	private function controller(string $appRoot = '/apps/humaniq/'): PwaController {
-		$urlGenerator = $this->createMock(originalClassName: IURLGenerator::class);
+		$urlGenerator = $this->createMock(type: IURLGenerator::class);
 		$urlGenerator->method('linkToRoute')->with('humaniq.page.index')->willReturn($appRoot);
 		$urlGenerator->method('imagePath')->willReturnCallback(
 			static fn (string $appName, string $file): string => '/custom_apps/'.$appName.'/img/'.$file
 		);
 
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->method('getAppPath')->with('humaniq')->willReturn($this->appPath);
 
-		$defaults = $this->createMock(originalClassName: Defaults::class);
+		$defaults = $this->createMock(type: Defaults::class);
 		$defaults->method('getColorPrimary')->willReturn('#00679e');
 
 		return new PwaController(
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(type: IRequest::class),
 			urlGenerator: $urlGenerator,
 			appManager: $appManager,
 			defaults: $defaults

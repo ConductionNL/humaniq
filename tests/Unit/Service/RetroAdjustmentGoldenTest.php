@@ -41,8 +41,12 @@ use OCA\Humaniq\Payroll\PayrollCalculator;
 use OCA\Humaniq\Service\EmployerPremiumSettings;
 use OCA\Humaniq\Service\RetroAdjustmentService;
 use OCA\Humaniq\Service\RetroCorrection;
+use OCA\Humaniq\Service\RetroDeltaCalculator;
+use OCA\Humaniq\Service\RetroEngineInputs;
+use OCA\Humaniq\Service\RetroSettlementRuns;
 use OCA\Humaniq\Service\SettingsService;
 use OCP\AppFramework\Services\IAppConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -84,9 +88,8 @@ class RetroAdjustmentGoldenTest extends TestCase {
 	 * @param string $case The case name.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testGolden(string $case): void {
 		$flags = (JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
 		$actual = json_encode($this->free(self::scenarios()[$case]), $flags);
@@ -138,7 +141,7 @@ class RetroAdjustmentGoldenTest extends TestCase {
 		$settings->method('getRegisterSlug')->willReturn('humaniq');
 		$settings->method('isOpenRegisterAvailable')->willReturn(true);
 
-		$service = new RetroAdjustmentService($container, $settings, new EmployerPremiumSettings($this->createMock(IAppConfig::class)), new PayrollCalculator(), $this->logger());
+		$service = new RetroAdjustmentService($container, $settings, $this->deltaCalculator($container, $settings, $this->logger()), new RetroSettlementRuns($container, $settings, $this->logger()), new RetroEngineInputs(), $this->logger());
 		$results = [];
 		foreach ($s['calls'] as $call) {
 			$results[] = ($call[0] === 'recompute') ? $service->recomputeAdjustment($call[1]) : $this->adjust($service, $call[1]);
@@ -343,4 +346,17 @@ class RetroAdjustmentGoldenTest extends TestCase {
 
 	}//end scenarios()
 
+
+	/**
+	 * The delta calculator over the same container, settings and logger.
+	 *
+	 * @param ContainerInterface $container The container.
+	 * @param SettingsService    $settings  The settings.
+	 * @param mixed              $logger    The logger.
+	 *
+	 * @return RetroDeltaCalculator
+	 */
+	private function deltaCalculator(ContainerInterface $container, SettingsService $settings, mixed $logger): RetroDeltaCalculator {
+		return new RetroDeltaCalculator($container, $settings, new EmployerPremiumSettings($this->createMock(IAppConfig::class)), new PayrollCalculator(), new RetroEngineInputs(), $logger);
+	}
 }//end class

@@ -54,12 +54,6 @@ use RuntimeException;
 /**
  * Base adapter for the humaniq payroll flow nodes.
  *
- * @psalm-suppress MissingDependency IFlowNode is OpenRegister's, loaded at
- *     runtime and suppressed as an undefined class in psalm.xml, so psalm
- *     cannot verify the implements-relationship here. The declared contract
- *     is real: the vendored test stub mirrors it method-for-method and the
- *     unit suite compiles against it.
- *
  * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-001
  */
 abstract class PayrollFlowNodeBase implements ICallFlowNode {
@@ -149,6 +143,17 @@ abstract class PayrollFlowNodeBase implements ICallFlowNode {
 	}//end getIcon()
 
 	/**
+	 * Run the node over the call's items.
+	 *
+	 * @param FlowNodeCall $call The items, the step config and the run context.
+	 *
+	 * @return array<int, array<string, mixed>> The resulting items.
+	 *
+	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-001
+	 */
+	abstract public function execute(FlowNodeCall $call): array;
+
+	/**
 	 * Payroll steps carry no extra privilege of their own: available in both
 	 * scopes, like every action-bearing node in the fleet. Authorisation is
 	 * the acting identity's, applied by the dispatcher's FlowRunAsScope.
@@ -197,23 +202,36 @@ abstract class PayrollFlowNodeBase implements ICallFlowNode {
 	protected function render(string $value, array $json): string {
 		$rendered = preg_replace_callback(
 			self::PLACEHOLDER,
-			static function (array $match) use ($json): string {
-				$cursor = $json;
-				foreach (explode('.', $match[1]) as $segment) {
-					if (is_array($cursor) === false || array_key_exists($segment, $cursor) === false) {
-						return '';
-					}
-
-					$cursor = $cursor[$segment];
-				}
-
-				return is_scalar($cursor) === true ? (string)$cursor : '';
-			},
+			static fn (array $match): string => self::valueAt(json: $json, path: $match[1]),
 			$value
 		);
 
 		return trim((string)$rendered);
 	}//end render()
+
+	/**
+	 * The scalar at a dotted path in the item's record, as a string, or ''
+	 * when the path does not resolve or ends on something that is not scalar.
+	 *
+	 * @param array<string, mixed> $json The item's record.
+	 * @param string               $path The dotted path.
+	 *
+	 * @return string The value, or ''.
+	 *
+	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-002
+	 */
+	private static function valueAt(array $json, string $path): string {
+		$cursor = $json;
+		foreach (explode('.', $path) as $segment) {
+			if (is_array($cursor) === false || array_key_exists($segment, $cursor) === false) {
+				return '';
+			}
+
+			$cursor = $cursor[$segment];
+		}
+
+		return (is_scalar($cursor) === true ? (string)$cursor : '');
+	}//end valueAt()
 
 	/**
 	 * Resolve the run id from config (default `{{ payroll.runId }}`, the key
@@ -253,13 +271,7 @@ abstract class PayrollFlowNodeBase implements ICallFlowNode {
 	 * @return array<string, mixed>|null
 	 */
 	private function findRun(string $runId): array|null {
-		try {
-			$rows = $this->objectService()->setRegister($this->register())->setSchema('PayrollRun')->findAll(['limit' => self::LIMIT]);
-		} catch (\Throwable $e) {
-			throw new RuntimeException('Loonrun ' . $runId . ' kon niet geladen worden: ' . $e->getMessage(), 0, $e);
-		}
-
-		foreach ((is_array($rows) === true ? $rows : []) as $row) {
+		foreach ($this->payrollRunRows(runId: $runId) as $row) {
 			$run = $this->toArray($row);
 			if ($this->idOf($run) === $runId) {
 				return $run;
@@ -268,6 +280,25 @@ abstract class PayrollFlowNodeBase implements ICallFlowNode {
 
 		return null;
 	}//end findRun()
+
+	/**
+	 * Every PayrollRun row, refusing loudly when they cannot be loaded.
+	 *
+	 * @param string $runId The run id the caller looks for, for the refusal.
+	 *
+	 * @return array<int|string, mixed> The rows as the object service returns them.
+	 *
+	 * @throws RuntimeException When the rows cannot be loaded.
+	 */
+	private function payrollRunRows(string $runId): array {
+		try {
+			$rows = $this->objectService()->setRegister($this->register())->setSchema('PayrollRun')->findAll(['limit' => self::LIMIT]);
+		} catch (\Throwable $e) {
+			throw new RuntimeException('Loonrun ' . $runId . ' kon niet geladen worden: ' . $e->getMessage(), 0, $e);
+		}
+
+		return (is_array($rows) === true ? $rows : []);
+	}//end payrollRunRows()
 
 	/**
 	 * The object id of a row, falling back to `@self.id`.

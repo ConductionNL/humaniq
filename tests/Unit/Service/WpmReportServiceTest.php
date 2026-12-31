@@ -29,12 +29,14 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCA\Humaniq\Service\OrgResolutionService;
 use OCA\Humaniq\Service\SettingsService;
-use OCA\Humaniq\Service\TravelAllowanceCalculator;
 use OCA\Humaniq\Service\WpmReportService;
+use OCA\Humaniq\Service\WpmTemplateRender;
 use OCA\Humaniq\Tests\Unit\Support\FakeContainer;
 use OCA\Humaniq\Tests\Unit\Support\FakeObjectStore;
+use OCA\Humaniq\Tests\Unit\Support\FakeReportEngine;
 use OCA\Humaniq\Tests\Unit\Support\FakeSchemaMapper;
 use OCA\Humaniq\Tests\Unit\Support\RegisterSchemaValidator;
+use OCA\OpenRegister\Search\Service\Reporting\ReportTemplateGenerator;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -75,7 +77,8 @@ class WpmReportServiceTest extends TestCase {
 			settingsService: $settings,
 			orgResolution: new OrgResolutionService()
 		);
-		$this->service = new WpmReportService(gateway: $gateway, calculator: new TravelAllowanceCalculator());
+		FakeReportEngine::seedShippedTemplates($this->store);
+		$this->service = new WpmReportService(gateway: $gateway, engine: new WpmTemplateRender(container: new FakeContainer(['OCA\\OpenRegister\\Service\\ObjectService' => $this->store, ReportTemplateGenerator::class => new FakeReportEngine($this->store)])));
 
 		$this->store->seed('Employee', 'emp-1', ['administrationId' => 'ADM-001', 'startDate' => '2020-01-01']);
 		$this->store->seed('Employee', 'emp-2', ['administrationId' => 'ADM-001', 'startDate' => '2024-01-01', 'endDate' => '2025-06-30']);

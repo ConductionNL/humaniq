@@ -43,7 +43,7 @@ final class PayrollDate {
 	 *
 	 * @spec openspec/specs/awf-premium-review/spec.md#REQ-AWF-101
 	 */
-	public static function fromYmd(string $value): ?DateTimeImmutable {
+	public function fromYmd(string $value): ?DateTimeImmutable {
 		$value = substr(trim($value), 0, 10);
 		if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
 			return null;

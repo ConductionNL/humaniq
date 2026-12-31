@@ -33,19 +33,22 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\AgendaComposer;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Golden cases for the agenda.
  *
- * @covers \OCA\Humaniq\Service\AgendaComposer
- * @uses   \OCA\Humaniq\Service\AgendaBookingEntries
- * @uses   \OCA\Humaniq\Service\AgendaSecondmentEntries
- * @uses   \OCA\Humaniq\Service\AgendaSubject
- * @uses   \OCA\Humaniq\Service\AgendaWindow
  *
  * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-001
  */
+#[CoversClass(\OCA\Humaniq\Service\AgendaComposer::class)]
+#[UsesClass(\OCA\Humaniq\Service\AgendaBookingEntries::class)]
+#[UsesClass(\OCA\Humaniq\Service\AgendaSecondmentEntries::class)]
+#[UsesClass(\OCA\Humaniq\Service\AgendaSubject::class)]
+#[UsesClass(\OCA\Humaniq\Service\AgendaWindow::class)]
 class AgendaComposerGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/agenda-composer.json';
@@ -67,9 +70,8 @@ class AgendaComposerGoldenTest extends TestCase {
 	 * @param string $case The case name.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testGolden(string $case): void {
 		$flags = (JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
 		$actual = (string)json_encode($this->agenda(self::scenarios()[$case]), $flags);

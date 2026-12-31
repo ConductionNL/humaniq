@@ -29,6 +29,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Service;
 
 use OCA\Humaniq\Kernel\Contracts\AnnouncementServiceInterface;
+use Override;
 
 /**
  * Audience matching and read confirmations for announcements.
@@ -41,7 +42,14 @@ class AnnouncementService implements AnnouncementServiceInterface {
 
 	public const CONFIRMATION = 'AnnouncementConfirmation';
 
-	private const PUBLISHED = 'gepubliceerd';
+	private const PUBLISHED = AnnouncementAudience::PUBLISHED;
+
+	/**
+	 * Who an announcement reaches.
+	 *
+	 * @var AnnouncementAudience
+	 */
+	private readonly AnnouncementAudience $audience;
 
 	/**
 	 * Constructor.
@@ -55,7 +63,7 @@ class AnnouncementService implements AnnouncementServiceInterface {
 		private readonly UnitMembership $membership,
 		private readonly OrgResolutionService $orgResolution,
 	) {
-
+		$this->audience = new AnnouncementAudience(gateway: $gateway, membership: $membership);
 	}//end __construct()
 
 	/**
@@ -69,6 +77,7 @@ class AnnouncementService implements AnnouncementServiceInterface {
 	 *
 	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-001
 	 */
+	#[Override]
 	public function mine(string $uid, string $today): array {
 		$employee = $this->gateway->findEmployeeByUserId($uid);
 		if ($employee === null) {
@@ -112,7 +121,7 @@ class AnnouncementService implements AnnouncementServiceInterface {
 	private function rowsFor(AnnouncementReader $reader, array $confirmed): array {
 		$rows = [];
 		foreach ($this->gateway->findFiltered(self::ANNOUNCEMENT, ['status' => self::PUBLISHED]) as $announcement) {
-			if ($this->reaches(announcement: $announcement, reader: $reader) === true) {
+			if ($this->audience->reaches(announcement: $announcement, reader: $reader) === true) {
 				$rows[] = $this->readerRow(announcement: $announcement, confirmed: $confirmed);
 			}
 		}
@@ -154,38 +163,88 @@ class AnnouncementService implements AnnouncementServiceInterface {
 	 *
 	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-002
 	 */
+	#[Override]
 	public function confirm(string $announcementId, string $uid, string $now): array {
+		$row     = $this->rowById(announcementId: $announcementId, rows: $this->mine(uid: $uid, today: substr($now, 0, 10)));
+		$refusal = $this->confirmRefusal(row: $row);
+		if ($refusal !== null) {
+			return ['status' => $refusal['status'], 'message' => $refusal['message'], 'confirmation' => null];
+		}
+
+		$confirmation = $this->recordConfirmation(['announcementId' => $announcementId, 'userId' => $uid, 'confirmedAt' => $now]);
+
+		return ['status' => 201, 'message' => null, 'confirmation' => $confirmation];
+	}//end confirm()
+
+	/**
+	 * The caller's row for one announcement among the rows they can read today, or null.
+	 *
+	 * @param string                           $announcementId The announcement.
+	 * @param array<int, array<string, mixed>> $rows           The caller's readable rows (mine()).
+	 *
+	 * @return array<string, mixed>|null The row, or null when the caller cannot read it.
+	 *
+	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-002
+	 */
+	private function rowById(string $announcementId, array $rows): ?array {
 		$row = null;
-		foreach ($this->mine(uid: $uid, today: substr($now, 0, 10)) as $candidate) {
+		foreach ($rows as $candidate) {
 			if ($candidate['id'] === $announcementId) {
 				$row = $candidate;
 			}
 		}
 
+		return $row;
+	}//end rowById()
+
+	/**
+	 * Why a confirmation is refused: not readable (404), not asking for one
+	 * or already given (409). Null when it may be recorded.
+	 *
+	 * @param array<string, mixed>|null $row The caller's row for the announcement.
+	 *
+	 * @return array{status: int, message: string}|null The refusal, or null.
+	 *
+	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-002
+	 */
+	private function confirmRefusal(?array $row): ?array {
 		if ($row === null) {
-			return ['status' => 404, 'message' => 'Announcement not found.', 'confirmation' => null];
+			return ['status' => 404, 'message' => 'Announcement not found.'];
 		}
 
 		if ($row['requiresConfirmation'] === false) {
-			return ['status' => 409, 'message' => 'This announcement does not ask for a confirmation.', 'confirmation' => null];
+			return ['status' => 409, 'message' => 'This announcement does not ask for a confirmation.'];
 		}
 
 		if ($row['confirmed'] === true) {
-			return ['status' => 409, 'message' => 'You already confirmed this announcement.', 'confirmation' => null];
+			return ['status' => 409, 'message' => 'You already confirmed this announcement.'];
 		}
 
-		$employee = (array)$this->gateway->findEmployeeByUserId($uid);
+		return null;
+	}//end confirmRefusal()
+
+	/**
+	 * Save the caller's confirmation of an announcement, adding the caller's employee and administration.
+	 *
+	 * @param array{announcementId: string, userId: string, confirmedAt: string} $confirmation The announcement, the caller and the moment (ISO 8601).
+	 *
+	 * @return array<string, mixed> The saved confirmation.
+	 *
+	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-002
+	 */
+	private function recordConfirmation(array $confirmation): array {
+		$employee     = (array)$this->gateway->findEmployeeByUserId($confirmation['userId']);
 		$confirmation = [
-			'announcementId' => $announcementId,
+			'announcementId' => $confirmation['announcementId'],
 			'employeeId' => $this->membership->rowId($employee),
-			'userId' => $uid,
-			'confirmedAt' => $now,
+			'userId' => $confirmation['userId'],
+			'confirmedAt' => $confirmation['confirmedAt'],
 			'administrationId' => ($employee['administrationId'] ?? null),
 		];
 		$this->gateway->save($confirmation, self::CONFIRMATION);
 
-		return ['status' => 201, 'message' => null, 'confirmation' => $confirmation];
-	}//end confirm()
+		return $confirmation;
+	}//end recordConfirmation()
 
 	/**
 	 * Who in the audience confirmed an announcement and who did not, those
@@ -198,6 +257,7 @@ class AnnouncementService implements AnnouncementServiceInterface {
 	 *
 	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-002
 	 */
+	#[Override]
 	public function overview(string $announcementId, string $today): ?array {
 		$announcement = $this->gateway->findObjectData($announcementId, self::ANNOUNCEMENT);
 		if ($announcement === null) {
@@ -208,7 +268,7 @@ class AnnouncementService implements AnnouncementServiceInterface {
 		$confirmed   = $this->confirmationTimes(announcementId: $announcementId);
 
 		$readers = array_map(fn (array $employee): AnnouncementReader => $this->readerOf(employee: $employee, units: $this->activeUnits(employeeId: $this->membership->rowId($employee), assignments: $assignments, today: $today)), $this->gateway->loadAll('Employee'));
-		$audience = array_filter($readers, fn (AnnouncementReader $reader): bool => $this->reaches(announcement: $announcement, reader: $reader));
+		$audience = array_filter($readers, fn (AnnouncementReader $reader): bool => $this->audience->reaches(announcement: $announcement, reader: $reader));
 		$rows = array_map(fn (AnnouncementReader $reader): array => $this->confirmationRow(reader: $reader, confirmed: $confirmed), array_values($audience));
 
 		return $this->overviewOf(announcementId: $announcementId, rows: $rows);
@@ -278,6 +338,7 @@ class AnnouncementService implements AnnouncementServiceInterface {
 	 *
 	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-002
 	 */
+	#[Override]
 	public function place(array $confirmation, string $uid): array {
 		$employeeId = trim((string)($confirmation['employeeId'] ?? ''));
 		$employee = ($employeeId === '') ? $this->gateway->findEmployeeByUserId($uid) : $this->gateway->findObjectData($employeeId, 'Employee');
@@ -315,110 +376,6 @@ class AnnouncementService implements AnnouncementServiceInterface {
 			'administrationId' => ($confirmation['administrationId'] ?? ($employee['administrationId'] ?? null)),
 		];
 	}//end confirmationStamps()
-
-	/**
-	 * Whether an announcement reaches an employee: published and in period on
-	 * the day (skipped when the day is empty), in the employee's
-	 * administration, and to everyone or to a department they are in.
-	 *
-	 * @param array<string, mixed> $announcement The announcement.
-	 * @param AnnouncementReader   $reader       The employee, the units of their live assignments and the day ('' for audience only).
-	 *
-	 * @return bool
-	 */
-	private function reaches(array $announcement, AnnouncementReader $reader): bool {
-		if ($reader->today !== '' && $this->inPeriod(announcement: $announcement, today: $reader->today) === false) {
-			return false;
-		}
-
-		if (self::hasLeft(reader: $reader) === true || self::inAdministration(announcement: $announcement, employee: $reader->employee) === false) {
-			return false;
-		}
-
-		return $this->inAudience(announcement: $announcement, reader: $reader);
-	}//end reaches()
-
-	/**
-	 * Whether the reader is in the announcement's audience: everyone, or a
-	 * department (or a unit under it) the reader is placed in.
-	 *
-	 * @param array<string, mixed> $announcement The announcement.
-	 * @param AnnouncementReader   $reader       The units of the reader's live assignments.
-	 *
-	 * @return bool
-	 */
-	private function inAudience(array $announcement, AnnouncementReader $reader): bool {
-		if (($announcement['audience'] ?? 'administration') !== 'orgUnits') {
-			return true;
-		}
-
-		return array_intersect($reader->units, $this->audienceUnits(announcement: $announcement)) !== [];
-	}//end inAudience()
-
-	/**
-	 * Whether the employee left before the day (or before today when the
-	 * day is empty).
-	 *
-	 * @param AnnouncementReader $reader The employee and the day.
-	 *
-	 * @return bool
-	 */
-	private static function hasLeft(AnnouncementReader $reader): bool {
-		$ended = trim((string)($reader->employee['endDate'] ?? ''));
-
-		return $ended !== '' && $ended < ($reader->today !== '' ? $reader->today : gmdate('Y-m-d'));
-	}//end hasLeft()
-
-	/**
-	 * Whether the employee is in the announcement's administration; an
-	 * announcement without one is for every administration.
-	 *
-	 * @param array<string, mixed> $announcement The announcement.
-	 * @param array<string, mixed> $employee     The employee.
-	 *
-	 * @return bool
-	 */
-	private static function inAdministration(array $announcement, array $employee): bool {
-		$administration = trim((string)($announcement['administrationId'] ?? ''));
-
-		return $administration === '' || $administration === trim((string)($employee['administrationId'] ?? ''));
-	}//end inAdministration()
-
-	/**
-	 * Whether an announcement is published and shown on a day.
-	 *
-	 * @param array<string, mixed> $announcement The announcement.
-	 * @param string               $today        The day.
-	 *
-	 * @return bool
-	 */
-	private function inPeriod(array $announcement, string $today): bool {
-		if (($announcement['status'] ?? '') !== self::PUBLISHED) {
-			return false;
-		}
-
-		$from = trim((string)($announcement['publishFrom'] ?? ''));
-		$until = trim((string)($announcement['publishUntil'] ?? ''));
-
-		return ($from === '' || $from <= $today) && ($until === '' || $until >= $today);
-	}//end inPeriod()
-
-	/**
-	 * The chosen departments and every unit under them.
-	 *
-	 * @param array<string, mixed> $announcement The announcement.
-	 *
-	 * @return array<int, string>
-	 */
-	private function audienceUnits(array $announcement): array {
-		$units = $this->gateway->loadAll('OrgUnit');
-		$out = [];
-		foreach ((array)($announcement['orgUnitIds'] ?? []) as $unitId) {
-			$out = array_merge($out, $this->membership->subtree((string)$unitId, $units));
-		}
-
-		return array_values(array_unique($out));
-	}//end audienceUnits()
 
 	/**
 	 * The units of an employee's assignments active on a day.

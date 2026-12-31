@@ -1,10 +1,11 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * What every humaniq leaf shares: rooting its Vue 3 widget at a host-owned
  * element, and finding OpenRegister's integration registry on the page.
  */
+
 import { translate as t } from '@nextcloud/l10n'
 import { createApp } from 'vue'
 

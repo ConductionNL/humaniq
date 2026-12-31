@@ -41,6 +41,7 @@ use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserManager;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -87,6 +88,7 @@ class RuleTestDataSeeder implements RuleTestDataSeederInterface {
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-006
 	 */
+	#[Override]
 	public function seed(): array {
 		$register = $this->register();
 		$admin = $this->adminUser();
@@ -134,7 +136,6 @@ class RuleTestDataSeeder implements RuleTestDataSeederInterface {
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-006
 	 */
 	private function seedSamples(RuleTestDataRun $run): int {
-		$upsertKeys = RuleEngine::providerUpsertKeys();
 		$written = 0;
 		$providerSeedObjects = RuleEngine::providerSeedObjects();
 
@@ -153,29 +154,38 @@ class RuleTestDataSeeder implements RuleTestDataSeederInterface {
 			unset($providerSeedObjects['Employee']);
 		}
 
-		$employeeUuidsByNumber = $this->employeeIndex->byNumber($run->objectService, $run->register);
+		return ($written + $this->seedRemaining(run: $run, objects: $providerSeedObjects));
 
-		foreach ($providerSeedObjects as $objectType => $samples) {
+	}//end seedSamples()
+
+	/**
+	 * Create or upsert the samples of the object types that are left once
+	 * 'Employee' exists, with employee placeholders swapped for real ids.
+	 *
+	 * @param RuleTestDataRun                        $run     The register, acting user and counts of this run.
+	 * @param array<string, array<int, array>>       $objects The samples per object type.
+	 *
+	 * @return int The number of objects written.
+	 *
+	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-006
+	 */
+	private function seedRemaining(RuleTestDataRun $run, array $objects): int {
+		$upsertKeys = RuleEngine::providerUpsertKeys();
+		$employeeUuidsByNumber = $this->employeeIndex->byNumber($run->objectService, $run->register);
+		$written = 0;
+		foreach ($objects as $objectType => $samples) {
 			if ($samples === []) {
 				continue;
 			}
 
-			$samples = array_map(
-				fn (array $sample): array => $this->employeeIndex->resolvePlaceholder($sample, $employeeUuidsByNumber),
-				$samples
-			);
-
-			if (isset($upsertKeys[$objectType]) === true) {
-				$written += $run->upsertSamples(objectType: $objectType, samples: $samples, keyField: $upsertKeys[$objectType]);
-				continue;
-			}
-
-			$written += $run->createMissingSamples(objectType: $objectType, samples: $samples);
+			$samples = array_map(fn (array $sample): array => $this->employeeIndex->resolvePlaceholder($sample, $employeeUuidsByNumber), $samples);
+			$written += (isset($upsertKeys[$objectType]) === true)
+				? $run->upsertSamples(objectType: $objectType, samples: $samples, keyField: $upsertKeys[$objectType])
+				: $run->createMissingSamples(objectType: $objectType, samples: $samples);
 		}
 
 		return $written;
-
-	}//end seedSamples()
+	}//end seedRemaining()
 
 
 	/**

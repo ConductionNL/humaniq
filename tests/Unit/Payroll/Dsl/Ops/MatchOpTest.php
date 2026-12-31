@@ -33,19 +33,21 @@ use OCA\Humaniq\Payroll\Dsl\Ops\MatchOp;
 use OCA\Humaniq\Payroll\Dsl\RefResolver;
 use OCA\Humaniq\Payroll\Dsl\StepContext;
 use OCA\Humaniq\Payroll\TaxTables;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * `match(on, cases{}, default?)`.
- *
- * @covers \OCA\Humaniq\Payroll\Dsl\Ops\MatchOp
- * @uses   \OCA\Humaniq\Payroll\Dsl\Ops\AbstractOp
- * @uses   \OCA\Humaniq\Payroll\Dsl\RefResolver
- * @uses   \OCA\Humaniq\Payroll\Dsl\ParsedRef
- * @uses   \OCA\Humaniq\Payroll\Dsl\StepContext
- * @uses   \OCA\Humaniq\Payroll\Dsl\DslException
- * @uses   \OCA\Humaniq\Payroll\TaxTables
  */
+#[CoversClass(\OCA\Humaniq\Payroll\Dsl\Ops\MatchOp::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\Ops\AbstractOp::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\RefResolver::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\ParsedRef::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\StepContext::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\DslException::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\TaxTables::class)]
 class MatchOpTest extends TestCase {
 
 	/**
@@ -212,10 +214,9 @@ class MatchOpTest extends TestCase {
 	 * @param array<string, mixed> $spec     The malformed spec.
 	 * @param string               $expected The fragment the refusal must carry.
 	 *
-	 * @dataProvider malformedSpecs
-	 *
 	 * @return void
 	 */
+	#[DataProvider('malformedSpecs')]
 	public function testAMalformedMatchIsRefused(array $spec, string $expected): void {
 		try {
 			$this->evaluate($spec);

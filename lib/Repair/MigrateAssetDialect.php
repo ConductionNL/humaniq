@@ -46,8 +46,10 @@ namespace OCA\Humaniq\Repair;
 
 use OCA\Humaniq\Kernel\Contracts\AssetDialectMigrationServiceInterface;
 use OCA\Humaniq\Kernel\Contracts\OpenRegisterAvailabilityInterface;
+use OCA\Humaniq\Service\AssetDialectMigrationService;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -79,6 +81,7 @@ class MigrateAssetDialect implements IRepairStep {
 	 *
 	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
 	 */
+	#[Override]
 	public function getName(): string {
 		return 'Rewrite pre-existing humaniq Asset/AssetAssignment objects to the renamed English dialect';
 	}//end getName()
@@ -92,6 +95,7 @@ class MigrateAssetDialect implements IRepairStep {
 	 *
 	 * @spec openspec/specs/asset-management/spec.md#REQ-AST-008
 	 */
+	#[Override]
 	public function run(IOutput $output): void {
 		if ($this->openRegister->isAvailable() === false) {
 			$output->warning('OpenRegister is not installed or enabled. Skipping Asset dialect migration.');
@@ -107,17 +111,10 @@ class MigrateAssetDialect implements IRepairStep {
 		}
 
 		foreach ($report as $schema => $stat) {
-			$output->info(sprintf(
-				'%s: inspected=%d rewritten=%d alreadyCurrent=%d skipped=%d',
-				$schema,
-				$stat['inspected'],
-				$stat['rewritten'],
-				$stat['alreadyCurrent'],
-				$stat['skipped']
-			));
-
-			foreach ($stat['skipReasons'] as $skip) {
-				$output->info(sprintf('  skipped %s: %s', $skip['id'], $skip['reason']));
+			$lines = $this->migrationService->reportLines($stat);
+			$output->info($schema . ': ' . $lines['counts']);
+			foreach ($lines['skips'] as $skip) {
+				$output->info('  ' . $skip);
 			}
 		}
 

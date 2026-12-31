@@ -1,0 +1,41 @@
+{
+  "change": "time-entry-request-upsert",
+  "project": "humaniq",
+  "repo": "ConductionNL/humaniq",
+  "base_branch": "main",
+  "tracking_issue": 1744,
+  "feature_branch": "feature/1744/time-entry-request-upsert",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "1.1 Accept an optional `id` (UUID) and `sourceStatus` on `TimeEntryRequestedEvent`; refuse",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "1.2 With `id`: create under it when new, update the merged fields when they differ, answer",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "1.3 Accept `employeeId` (system or HR callers only), `billable`, `projectId`, `allocationKey`;",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "1.4 A request with only `id` and `sourceStatus` marks the stored entry (REQ-TEC-016). Verify:",
+      "status": "done"
+    },
+    {
+      "id": 5,
+      "title": "2.1 integriq books Tempo worklogs through the event (lane integriq-jira-tempo-sync-1220).",
+      "status": "pending"
+    },
+    {
+      "id": 6,
+      "title": "2.2 Archive the change into `openspec/specs/time-entry-capture/spec.md`.",
+      "status": "pending"
+    }
+  ]
+}

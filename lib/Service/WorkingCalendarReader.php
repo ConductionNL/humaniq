@@ -59,6 +59,7 @@ use OCA\Humaniq\Kernel\Contracts\WorkingCalendarReaderInterface;
 use OCA\OpenRegister\Exception\FlowTimerValidationException;
 use OCA\OpenRegister\Service\Flow\Timer\WorkingCalendarInterface;
 use OCA\OpenRegister\Service\Flow\Timer\WorkingCalendarService;
+use Override;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -94,21 +95,11 @@ class WorkingCalendarReader implements WorkingCalendarReaderInterface {
 	 *
 	 * @spec openspec/specs/working-hours-per-person/spec.md#REQ-WHP-004
 	 */
+	#[Override]
 	public function nonWorkingDates(DateTimeImmutable $from, DateTimeImmutable $to): array {
-		try {
-			$service = $this->container->get(WorkingCalendarService::class);
-		} catch (ContainerExceptionInterface $e) {
-			return $this->degraded(
-				reason: 'no-working-calendar-service',
-				detail: 'openregister publishes no working calendar on this instance: ' . $e->getMessage()
-			);
-		}
-
-		if ($service instanceof WorkingCalendarService === false) {
-			return $this->degraded(
-				reason: 'no-working-calendar-service',
-				detail: 'the container answered something other than ' . WorkingCalendarService::class
-			);
+		$service = $this->calendarService();
+		if (is_array($service) === true) {
+			return $service;
 		}
 
 		try {
@@ -123,6 +114,29 @@ class WorkingCalendarReader implements WorkingCalendarReaderInterface {
 			'reason' => null,
 		];
 	}//end nonWorkingDates()
+
+	/**
+	 * The working calendar service, or the degraded answer when the instance has none.
+	 *
+	 * @return WorkingCalendarService|array{dates: null, resolved: false, reason: string}
+	 *
+	 * @spec openspec/specs/working-hours-per-person/spec.md#REQ-WHP-004
+	 */
+	private function calendarService(): WorkingCalendarService|array {
+		try {
+			$service = $this->container->get(WorkingCalendarService::class);
+			$detail  = 'the container answered something other than ' . WorkingCalendarService::class;
+		} catch (ContainerExceptionInterface $e) {
+			$service = null;
+			$detail  = 'openregister publishes no working calendar on this instance: ' . $e->getMessage();
+		}
+
+		if ($service instanceof WorkingCalendarService === true) {
+			return $service;
+		}
+
+		return $this->degraded(reason: 'no-working-calendar-service', detail: $detail);
+	}//end calendarService()
 
 	/**
 	 * The calendar's non-working dates that fall inside the range.

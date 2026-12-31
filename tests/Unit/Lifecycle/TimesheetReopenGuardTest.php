@@ -21,13 +21,13 @@ namespace OCA\Humaniq\Tests\Unit\Lifecycle;
 
 use OCA\Humaniq\Lifecycle\TimesheetReopenGuard;
 use OCA\Humaniq\Service\RecordStoreInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * An approved timesheet reopens until a final payroll run has paid its hours.
- *
- * @covers \OCA\Humaniq\Lifecycle\TimesheetReopenGuard
  */
+#[CoversClass(\OCA\Humaniq\Lifecycle\TimesheetReopenGuard::class)]
 class TimesheetReopenGuardTest extends TestCase {
 
 	/**

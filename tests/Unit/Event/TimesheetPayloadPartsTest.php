@@ -32,17 +32,18 @@ use OCA\Humaniq\Event\TimesheetApprovedEvent;
 use OCA\Humaniq\Event\TimesheetBooking;
 use OCA\Humaniq\Event\TimesheetEventIds;
 use OCA\Humaniq\Event\TimesheetPeriodHours;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The timesheet event's payload parts.
- *
- * @covers \OCA\Humaniq\Event\TimesheetApproval
- * @covers \OCA\Humaniq\Event\TimesheetBooking
- * @covers \OCA\Humaniq\Event\TimesheetEventIds
- * @covers \OCA\Humaniq\Event\TimesheetPeriodHours
- * @uses   \OCA\Humaniq\Event\TimesheetApprovedEvent
  */
+#[CoversClass(\OCA\Humaniq\Event\TimesheetApproval::class)]
+#[CoversClass(\OCA\Humaniq\Event\TimesheetBooking::class)]
+#[CoversClass(\OCA\Humaniq\Event\TimesheetEventIds::class)]
+#[CoversClass(\OCA\Humaniq\Event\TimesheetPeriodHours::class)]
+#[UsesClass(\OCA\Humaniq\Event\TimesheetApprovedEvent::class)]
 class TimesheetPayloadPartsTest extends TestCase {
 
 	/**

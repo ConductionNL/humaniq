@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/create-stamps-active-administration/specs/multi-administratie/spec.md#requirement-a-created-record-lands-in-the-active-administratie-req-multi-021
+ * @spec openspec/specs/multi-administratie/spec.md#requirement-a-created-record-lands-in-the-active-administratie-req-multi-021
  */
 
 declare(strict_types=1);
@@ -43,7 +43,7 @@ use Psr\Container\ContainerInterface;
  *
  * @template-implements IEventListener<Event>
  *
- * @spec openspec/changes/create-stamps-active-administration/specs/multi-administratie/spec.md#requirement-a-created-record-lands-in-the-active-administratie-req-multi-021
+ * @spec openspec/specs/multi-administratie/spec.md#requirement-a-created-record-lands-in-the-active-administratie-req-multi-021
  */
 class ActiveAdministrationStampListener implements IEventListener {
 
@@ -68,7 +68,7 @@ class ActiveAdministrationStampListener implements IEventListener {
 	 * @param IUserSession          $userSession     The creating user.
 	 * @param ContainerInterface    $container       OpenRegister's mappers.
 	 *
-	 * @spec openspec/changes/create-stamps-active-administration/specs/multi-administratie/spec.md#requirement-a-created-record-lands-in-the-active-administratie-req-multi-021
+	 * @spec openspec/specs/multi-administratie/spec.md#requirement-a-created-record-lands-in-the-active-administratie-req-multi-021
 	 */
 	public function __construct(
 		private readonly AdministrationService $administrations,
@@ -86,11 +86,11 @@ class ActiveAdministrationStampListener implements IEventListener {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/create-stamps-active-administration/specs/multi-administratie/spec.md#requirement-a-created-record-lands-in-the-active-administratie-req-multi-021
+	 * @spec openspec/specs/multi-administratie/spec.md#requirement-a-created-record-lands-in-the-active-administratie-req-multi-021
 	 */
 	#[Override]
 	public function handle(Event $event): void {
-		if ($this->isStampable(event: $event) === false) {
+		if (($event instanceof ObjectCreatingEvent) === false || $this->isUserWrite() === false) {
 			return;
 		}
 
@@ -111,17 +111,14 @@ class ActiveAdministrationStampListener implements IEventListener {
 	}//end handle()
 
 	/**
-	 * Whether the event is a user-driven create the listener may stamp.
-	 *
-	 * @param Event $event The event.
+	 * Whether the write is user-driven: neither internal nor a shipped import.
 	 *
 	 * @return bool
 	 */
-	private function isStampable(Event $event): bool {
-		return ($event instanceof ObjectCreatingEvent) === true
-			&& $this->marker->isInternal() === false
+	private function isUserWrite(): bool {
+		return $this->marker->isInternal() === false
 			&& $this->marker->isShippedImport() === false;
-	}//end isStampable()
+	}//end isUserWrite()
 
 	/**
 	 * The active administratie id for a record of humaniq's own register.

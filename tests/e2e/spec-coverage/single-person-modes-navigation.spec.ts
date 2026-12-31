@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -70,18 +70,25 @@ async function activate(id: string): Promise<void> {
  * @return The navigation root.
  */
 async function openApp(page: Page) {
-	await page.goto("/apps/humaniq/", { waitUntil: "domcontentloaded" });
+	// The Dashboard sits outside every group. The bare app URL redirects to
+	// Timesheets, and the menu opens the group that holds the current page.
+	await page.goto("/apps/humaniq/dashboard", { waitUntil: "domcontentloaded" });
 	const nav = page.locator('[data-testid="cn-nav"]');
 	await expect(nav).toBeVisible({ timeout: 30_000 });
 	// The Employees group renders in every mode, so it marks the menu as built.
 	await expect(nav.locator('[data-testid="cn-nav-entry-EmployeesGroup"]')).toBeAttached({ timeout: 30_000 });
-	// The menu renders a group's entries only while the group is open, and every
-	// group starts closed, so open each group the mode shows.
+	// The menu renders a group's entries only while the group is open, so open
+	// each closed group the mode shows. Clicking an open group closes it.
 	for (const id of GROUPS) {
 		const group = nav.locator(`[data-testid="cn-nav-entry-${id}"]`);
-		if ((await group.count()) > 0) {
-			await group.locator("a").first().click();
+		if ((await group.count()) === 0) {
+			continue;
 		}
+		const toggle = group.locator("a").first();
+		if ((await toggle.getAttribute("aria-expanded")) !== "true") {
+			await toggle.click();
+		}
+		await expect(toggle, `${id} is open`).toHaveAttribute("aria-expanded", "true");
 	}
 	// Employees renders in every mode, so it marks the groups as open.
 	await expect(nav.locator('[data-testid="cn-nav-entry-Employees"]')).toBeAttached({ timeout: 30_000 });

@@ -24,6 +24,12 @@ return \OCA\Humaniq\Middleware\Support\ApiPathAliases::withVersionedAliases([
         ['name' => 'expenseCategory#index', 'url' => '/api/expense-categories', 'verb' => 'GET'],
         ['name' => 'expenseCategory#update', 'url' => '/api/expense-categories', 'verb' => 'PUT'],
         // sign-in-and-hosting-are-the-platforms: the Inloggen admin section reads and saves Nextcloud's own sign-in settings (admin only).
+        // feature-toggle-surface: OpenRegister's settings plane for humaniq, read and saved by CnFeatureToggles (update is admin only).
+        ['name' => 'settings#index', 'url' => '/api/settings', 'verb' => 'GET'],
+        ['name' => 'settings#update', 'url' => '/api/settings', 'verb' => 'PUT'],
+        // Per-user preferences (column layouts, saved-view menu, dashboard layouts), read and written by nextcloud-vue.
+        ['name' => 'preferences#getPreference', 'url' => '/api/preferences/{key}', 'verb' => 'GET'],
+        ['name' => 'preferences#setPreference', 'url' => '/api/preferences/{key}', 'verb' => 'PUT'],
         ['name' => 'signInSettings#show', 'url' => '/api/settings/sign-in', 'verb' => 'GET'],
         ['name' => 'signInSettings#update', 'url' => '/api/settings/sign-in', 'verb' => 'PUT'],
         ['name' => 'page#index',    'url' => '/',             'verb' => 'GET'],
@@ -38,6 +44,12 @@ return \OCA\Humaniq\Middleware\Support\ApiPathAliases::withVersionedAliases([
         ['name' => 'attendanceClock#clockIn', 'url' => '/api/attendance/clock-in', 'verb' => 'POST'],
         ['name' => 'attendanceClock#clockOut', 'url' => '/api/attendance/clock-out', 'verb' => 'POST'],
         ['name' => 'attendanceClock#close', 'url' => '/api/attendance/{id}/close', 'verb' => 'POST'],
+        // day-timeline REQ-DTL-003: the caller's own day timeline; no user parameter, no admin path.
+        ['name' => 'dayTimeline#timeline', 'url' => '/api/my-day/timeline', 'verb' => 'GET'],
+        // close-day-page REQ-DTL-CD-004: the caller's own close-day rows and discards; no user parameter, no admin path.
+        ['name' => 'closeDay#rows',    'url' => '/api/my-day/close',         'verb' => 'GET'],
+        ['name' => 'closeDay#discard', 'url' => '/api/my-day/close/discard', 'verb' => 'POST'],
+        ['name' => 'closeDay#answer',  'url' => '/api/my-day/close/answer',  'verb' => 'POST'],
         // matrix-rows-without-a-requirement REQ-TA-007: who is present, late or away today.
         ['name' => 'attendanceClock#today', 'url' => '/api/attendance/today', 'verb' => 'GET'],
         // matrix-rows-without-a-requirement REQ-RULE-010: the Compliance check page's audit.
@@ -246,6 +258,8 @@ return \OCA\Humaniq\Middleware\Support\ApiPathAliases::withVersionedAliases([
         ['name' => 'timeEntry#summary',    'url' => '/api/time-entries/summary',     'verb' => 'GET'],
         // hours-per-person-week: the week's hours on one object, per person, as far as the caller may see them.
         ['name' => 'objectHours#week',     'url' => '/api/time-entries/week',        'verb' => 'GET'],
+        // general-timer-without-object: the case, ticket or project an entry without an object is linked to when booked.
+        ['name' => 'hostObjectSearch#search', 'url' => '/api/time-entries/host-objects', 'verb' => 'GET'],
         // time-non-project-activities D2/D3: one timesheet's week view (booked entries, leave and sickness lines, totals per kind), for a caller who may read that timesheet.
         ['name' => 'timesheetWeek#week',   'url' => '/api/timesheets/week',          'verb' => 'GET'],
         ['name' => 'timeEntry#timer',      'url' => '/api/time-entries/timer',       'verb' => 'GET'],

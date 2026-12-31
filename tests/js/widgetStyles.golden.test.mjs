@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,6 +10,7 @@
  *
  * @spec openspec/specs/payroll-pack-and-table-updates/spec.md#REQ-PKU-001
  */
+
 import { compileStyleAsync, parse } from '@vue/compiler-sfc'
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'

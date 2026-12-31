@@ -25,14 +25,15 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Payroll;
 
 use OCA\Humaniq\Payroll\MonthEndWindow;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The months a pay period admits.
- *
- * @covers \OCA\Humaniq\Payroll\MonthEndWindow
- * @uses   \OCA\Humaniq\Payroll\PayPeriod
  */
+#[CoversClass(\OCA\Humaniq\Payroll\MonthEndWindow::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\PayPeriod::class)]
 class MonthEndWindowTest extends TestCase {
 
 	/**

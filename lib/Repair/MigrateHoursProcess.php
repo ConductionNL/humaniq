@@ -83,6 +83,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use OCA\Humaniq\Support\KeepsReadableRows;
@@ -141,6 +142,7 @@ class MigrateHoursProcess implements IRepairStep {
 	 *
 	 * @spec exclude IRepairStep boilerplate — a display label with no behaviour
 	 */
+	#[Override]
 	public function getName(): string {
 		return 'Migrate humaniq timesheets onto the hours-process entry/aggregate split';
 	}//end getName()
@@ -154,6 +156,7 @@ class MigrateHoursProcess implements IRepairStep {
 	 *
 	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/mijn-hr-self-service/spec.md#REQ-MHS-002:-Timesheet,-Expense,-LeaveRequest-and-Payslip-SHALL-carry-an-optional-denormalized-userId
 	 */
+	#[Override]
 	public function run(IOutput $output): void {
 		if (class_exists('OCA\OpenRegister\Service\ObjectService') === false) {
 			// Fail soft: OpenRegister not (yet) enabled — the InitializeRegister precedent.
@@ -316,15 +319,7 @@ class MigrateHoursProcess implements IRepairStep {
 		$timesheetId = $this->rowId($timesheet);
 		$caches = $identity->resolve($timesheet);
 
-		$changed = false;
-		foreach ($caches as $field => $value) {
-			if ($this->nullableTrim($timesheet[$field] ?? null) !== $value) {
-				$changed = true;
-				break;
-			}
-		}
-
-		if ($changed === true) {
+		if ($this->cachesDiffer(timesheet: $timesheet, caches: $caches) === true) {
 			$payload = array_merge($this->stripSelf($timesheet), $caches);
 			$this->marker->runInternal(function () use ($payload, $timesheetId): void {
 				$this->objects()->saveObject(
@@ -344,6 +339,25 @@ class MigrateHoursProcess implements IRepairStep {
 
 		return $caches['userId'] !== null;
 	}//end backfillCaches()
+
+	/**
+	 * Whether any resolved cache differs from what the timesheet already carries.
+	 *
+	 * @param array<string, mixed> $timesheet The timesheet row.
+	 * @param array<string, mixed> $caches The resolved identity caches.
+	 *
+	 * @return bool True when at least one cache field differs.
+	 */
+	private function cachesDiffer(array $timesheet, array $caches): bool {
+		foreach ($caches as $field => $value) {
+			if ($this->nullableTrim($timesheet[$field] ?? null) !== $value) {
+				return true;
+			}
+		}
+
+		return false;
+
+	}//end cachesDiffer()
 
 	/**
 	 * Create the one `origin: "migration"` entry for a legacy timesheet.
@@ -443,32 +457,18 @@ class MigrateHoursProcess implements IRepairStep {
 	 * @return int|null The UTC start timestamp, or null when unparseable.
 	 */
 	private function periodStart(string $period): int|null {
+		$start = false;
 		if (preg_match('/^(\d{4})-(\d{2})$/', $period, $match) === 1) {
 			$start = strtotime(sprintf('%s-%s-01T00:00:00Z', $match[1], $match[2]));
-			return ($start === false) ? null : $start;
 		}
 
 		if (preg_match('/^(\d{4})-W(\d{2})(?:-(\d))?$/', $period, $match) === 1) {
-			return $this->isoWeekStart($match);
+			// strtotime understands ISO week dates; anchor to UTC midnight. No weekday means Monday.
+			$start = strtotime(sprintf('%d-W%02d-%dT00:00:00Z', (int)$match[1], (int)$match[2], (int)($match[3] ?? 1)));
 		}
 
-		return null;
-	}//end periodStart()
-
-	/**
-	 * The UTC start of an ISO week period (`YYYY-Www`, optionally with `-d` for the weekday).
-	 *
-	 * @param array<int, string> $match The regex groups: year, week and the optional weekday.
-	 *
-	 * @return int|null The UTC start timestamp, or null when unparseable.
-	 */
-	private function isoWeekStart(array $match): int|null {
-		// strtotime understands ISO week dates; anchor to UTC midnight.
-		$day = isset($match[3]) === true ? (int)$match[3] : 1;
-		$start = strtotime(sprintf('%d-W%02d-%dT00:00:00Z', (int)$match[1], (int)$match[2], $day));
-
 		return ($start === false) ? null : $start;
-	}//end isoWeekStart()
+	}//end periodStart()
 
 	/**
 	 * How many TimeEntry rows reference each timesheet.

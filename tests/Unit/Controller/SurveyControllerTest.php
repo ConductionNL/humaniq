@@ -64,7 +64,7 @@ class SurveyControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testOnlyHrOpensASurvey(): void {
-		$this->service->expects(self::once())->method('open')->with('srv-1', self::isType('string'))->willReturn(['status' => 200, 'message' => null, 'invited' => 9, 'withoutAccount' => 1]);
+		$this->service->expects(self::once())->method('open')->with('srv-1', self::callback(callback: 'is_string'))->willReturn(['status' => 200, 'message' => null, 'invited' => 9, 'withoutAccount' => 1]);
 
 		self::assertSame(Http::STATUS_FORBIDDEN, $this->controller('anna')->open('srv-1')->getStatus());
 		$response = $this->controller('hr.user')->open('srv-1');
@@ -95,7 +95,7 @@ class SurveyControllerTest extends TestCase {
 	 * @spec openspec/specs/engagement-surveys/spec.md#REQ-SRV-002
 	 */
 	public function testAnsweringPassesTheServiceStatusOn(): void {
-		$this->service->method('respond')->with('srv-1', 'anna', ['werkplezier' => 4], self::isType('string'))->willReturnOnConsecutiveCalls(
+		$this->service->method('respond')->with('srv-1', 'anna', ['werkplezier' => 4], self::callback(callback: 'is_string'))->willReturnOnConsecutiveCalls(
 			['status' => 201, 'message' => null],
 			['status' => 409, 'message' => 'You already answered this survey.']
 		);

@@ -33,6 +33,7 @@ use OCA\Humaniq\Listener\RegisterHoursLeafListener;
 use OCA\OpenRegister\Event\RegisterLeafProvidersEvent;
 use OCP\EventDispatcher\Event;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -84,15 +85,23 @@ class RenderLeafDescriptorTest extends TestCase {
 	}//end leaves()
 
 	/**
+	 * The listener classes alone, for the test that does not read the descriptor.
+	 *
+	 * @return array<string, array<int, string>>
+	 */
+	public static function leafClasses(): array {
+		return array_map(static fn (array $leaf): array => array_slice($leaf, 0, 1), self::leaves());
+	}//end leafClasses()
+
+	/**
 	 * The contributed descriptor carries every expected field and no provider.
 	 *
 	 * @param class-string         $listenerClass The listener.
 	 * @param array<string, mixed> $expected      The descriptor fields.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider leaves
 	 */
+	#[DataProvider('leaves')]
 	public function testContributesTheExactDescriptor(string $listenerClass, array $expected): void {
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnCallback(static fn (string $text): string => 'vertaald:'.$text);
@@ -115,9 +124,8 @@ class RenderLeafDescriptorTest extends TestCase {
 	 * @param class-string $listenerClass The listener.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider leaves
 	 */
+	#[DataProvider('leafClasses')]
 	public function testIgnoresOtherEvents(string $listenerClass): void {
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->expects($this->never())->method('t');
@@ -135,9 +143,8 @@ class RenderLeafDescriptorTest extends TestCase {
 	 * @param array<string, mixed> $expected      The descriptor fields.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider leaves
 	 */
+	#[DataProvider('leaves')]
 	public function testFailureCostsOnlyThisLeafAndIsLogged(string $listenerClass, array $expected): void {
 		$failure = new RuntimeException('boom');
 		$l10n    = $this->createMock(IL10N::class);

@@ -18,15 +18,15 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Middleware\Support;
 
 use OCA\Humaniq\Middleware\Support\StandardProtocolPaths;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The health check and the metrics are recognised as standard protocol paths,
  * whether the request names the app root or not; nothing else is.
- *
- * @covers \OCA\Humaniq\Middleware\Support\StandardProtocolPaths
  */
+#[CoversClass(\OCA\Humaniq\Middleware\Support\StandardProtocolPaths::class)]
 class StandardProtocolPathsTest extends TestCase {
 
 	/**

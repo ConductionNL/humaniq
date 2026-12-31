@@ -22,6 +22,9 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use OCA\Humaniq\Service\PayrollNetPayService;
 use OCA\Humaniq\Service\SettingsService;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -31,16 +34,17 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Golden test for {@see PayrollNetPayService::processRun()}.
- *
- * @covers \OCA\Humaniq\Service\PayrollNetPayService
- * @uses   \OCA\Humaniq\Support\ConvertsRowsToArrays
- * @uses   \OCA\Humaniq\Service\PendingClaims
- * @uses   \OCA\Humaniq\Service\HandoffLock
- * @uses   \OCA\Humaniq\Service\WagePeriod
- * @uses   \OCA\Humaniq\Support\ResolvesObjectService
- * @uses   \OCA\Humaniq\Support\NormalisesRows
- * @uses   \OCA\Humaniq\Support\ChecksShillinqAvailability
  */
+#[CoversClass(\OCA\Humaniq\Service\PayrollNetPayService::class)]
+#[UsesTrait(\OCA\Humaniq\Support\ConvertsRowsToArrays::class)]
+#[UsesClass(\OCA\Humaniq\Service\PendingClaims::class)]
+#[UsesClass(\OCA\Humaniq\Service\HandoffLock::class)]
+#[UsesClass(\OCA\Humaniq\Service\WagePeriod::class)]
+#[UsesTrait(\OCA\Humaniq\Support\ResolvesObjectService::class)]
+#[UsesTrait(\OCA\Humaniq\Support\NormalisesRows::class)]
+#[UsesTrait(\OCA\Humaniq\Support\ChecksShillinqAvailability::class)]
+#[UsesClass(\OCA\Humaniq\Service\PayeeNames::class)]
+#[UsesClass(\OCA\Humaniq\Service\NetPayLines::class)]
 class PayrollNetPayRunGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/netpay-process-run.json';

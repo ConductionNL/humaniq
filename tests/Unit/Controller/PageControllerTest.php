@@ -40,9 +40,12 @@ namespace OCA\Humaniq\Tests\Unit\Controller;
 
 use OCA\Humaniq\Controller\PageController;
 use OCA\Humaniq\Service\AdministrationService;
+use OCA\Humaniq\Support\CarriedUserPreferences;
+use OCA\Humaniq\Support\FeatureToggleState;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\AppFramework\Services\IInitialState;
+use OCP\IConfig;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
@@ -271,18 +274,32 @@ class PageControllerTest extends TestCase {
 	}//end testTheManifestEtagIsTheContentHash()
 
 	/**
+	 * A config in which the reader stored no humaniq preferences.
+	 *
+	 * @return IConfig
+	 */
+	private function noStoredPreferences(): IConfig {
+		$config = $this->createMock(IConfig::class);
+		$config->method('getUserKeys')->willReturn([]);
+
+		return $config;
+	}//end noStoredPreferences()
+
+	/**
 	 * Build a `PageController` with the given (mocked) service and a session
 	 * resolving to `$userId`; the IInitialState mock records every stamped
 	 * key/value into `$this->stamped`.
 	 *
 	 * @param AdministrationService $administrationService The (mocked) administration service.
 	 * @param string $userId The acting user id.
+	 * @param IConfig|null $config The user values the carried preferences read; none stored when null.
 	 *
 	 * @return PageController
 	 */
 	private function buildController(
 		AdministrationService $administrationService,
 		string $userId,
+		?IConfig $config = null,
 	): PageController {
 		$this->stamped = [];
 
@@ -300,8 +317,11 @@ class PageControllerTest extends TestCase {
 		$userSession = $this->createMock(IUserSession::class);
 		$userSession->method('getUser')->willReturn($user);
 
+		$carried   = new CarriedUserPreferences($config ?? $this->noStoredPreferences());
 		$container = $this->createMock(ContainerInterface::class);
-		$container->method('get')->willReturn($administrationService);
+		$container->method('get')->willReturnCallback(
+			static fn (string $id): object => $id === CarriedUserPreferences::class ? $carried : $administrationService
+		);
 
 		return new PageController(
 			$request,
@@ -319,17 +339,31 @@ class PageControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testIndexRendersUnscopedWhenAdministrationServiceIsUnavailable(): void {
+		$recorded     = [];
 		$initialState = $this->createMock(IInitialState::class);
-		$initialState->expects($this->never())->method('provideInitialState');
+		$initialState->method('provideInitialState')->willReturnCallback(
+			static function (string $key, mixed $value) use (&$recorded): void {
+				$recorded[$key] = $value;
+			}
+		);
 
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('admin');
 		$userSession = $this->createMock(IUserSession::class);
 		$userSession->method('getUser')->willReturn($user);
 
+		$toggles = $this->createMock(FeatureToggleState::class);
+		$toggles->method('current')->willReturn(null);
 		$container = $this->createMock(ContainerInterface::class);
-		$container->expects($this->once())->method('get')->with(AdministrationService::class)
-			->willThrowException(new \RuntimeException('OpenRegister missing'));
+		$carried = new CarriedUserPreferences($this->noStoredPreferences());
+		$container->expects($this->exactly(3))->method('get')
+			->willReturnCallback(
+				static fn (string $id): object => match ($id) {
+					AdministrationService::class => throw new \RuntimeException('OpenRegister missing'),
+					CarriedUserPreferences::class => $carried,
+					default => $toggles,
+				}
+			);
 
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('debug')->with(
@@ -343,8 +377,98 @@ class PageControllerTest extends TestCase {
 
 		$this->assertInstanceOf(TemplateResponse::class, $response);
 		$this->assertSame('index', $response->getTemplateName());
+		$this->assertSame(['user_preferences'], array_keys($recorded), 'no administratie is stamped');
 
 	}//end testIndexRendersUnscopedWhenAdministrationServiceIsUnavailable()
+
+	/**
+	 * REQ-FTS-013: the page carries the reader's stored preferences under their lookup keys.
+	 *
+	 * @return void
+	 */
+	public function testIndexCarriesTheReadersStoredPreferences(): void {
+		$config = $this->createMock(IConfig::class);
+		$config->method('getUserKeys')->willReturn(['pref_columnsemployees', 'pref_cn_saved_view_menu', 'active_administration_id']);
+		$config->method('getUserValue')->willReturnMap(
+			[
+				['admin', 'humaniq', 'pref_columnsemployees', '', '["name"]'],
+				['admin', 'humaniq', 'pref_cn_saved_view_menu', '', '[]'],
+			]
+		);
+
+		$this->buildController(administrationService: $this->createMock(AdministrationService::class), userId: 'admin', config: $config)->index();
+
+		$this->assertEquals(
+			['values' => (object) ['columnsemployees' => '["name"]', 'cnsavedviewmenu' => '[]']],
+			$this->stamped['user_preferences']
+		);
+	}//end testIndexCarriesTheReadersStoredPreferences()
+
+	/**
+	 * REQ-FTS-013: preferences that cannot be read are not carried, and the page still renders.
+	 *
+	 * @return void
+	 */
+	public function testIndexCarriesNoPreferencesWhenTheyCannotBeRead(): void {
+		$config = $this->createMock(IConfig::class);
+		$config->method('getUserKeys')->willThrowException(new \RuntimeException('database down'));
+
+		$response = $this->buildController(administrationService: $this->createMock(AdministrationService::class), userId: 'admin', config: $config)->index();
+
+		$this->assertSame('index', $response->getTemplateName());
+		$this->assertArrayNotHasKey('user_preferences', $this->stamped);
+	}//end testIndexCarriesNoPreferencesWhenTheyCannotBeRead()
+
+	/**
+	 * The page hands the effective feature toggles to the frontend.
+	 *
+	 * @return void
+	 */
+	public function testIndexProvidesTheFeatureToggles(): void {
+		$recorded     = [];
+		$initialState = $this->createMock(IInitialState::class);
+		$initialState->method('provideInitialState')->willReturnCallback(
+			static function (string $key, mixed $value) use (&$recorded): void {
+				$recorded[$key] = $value;
+			}
+		);
+		$toggles = $this->createMock(FeatureToggleState::class);
+		$toggles->method('current')->willReturn(['wbso' => true]);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			static fn (string $id): object => $id === FeatureToggleState::class ? $toggles : throw new \RuntimeException('no administration')
+		);
+		$userSession = $this->createMock(IUserSession::class);
+		$userSession->method('getUser')->willReturn(null);
+
+		$controller = new PageController($this->createMock(IRequest::class), $userSession, $initialState, $container, $this->createMock(LoggerInterface::class));
+		$controller->index();
+
+		$this->assertSame(['features' => ['wbso' => true]], $recorded);
+	}//end testIndexProvidesTheFeatureToggles()
+
+	/**
+	 * Without an answer from OpenRegister the page provides no toggle map and still opens.
+	 *
+	 * @return void
+	 */
+	public function testIndexOpensWithoutTogglesWhenTheyCannotBeRead(): void {
+		$initialState = $this->createMock(IInitialState::class);
+		$initialState->expects($this->never())->method('provideInitialState');
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willThrowException(new \RuntimeException('no OpenRegister'));
+		$userSession = $this->createMock(IUserSession::class);
+		$userSession->method('getUser')->willReturn(null);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('debug')->with(
+			'humaniq: feature toggles not provided; the page uses the declared defaults.',
+			['exceptionClass' => \RuntimeException::class]
+		);
+
+		$controller = new PageController($this->createMock(IRequest::class), $userSession, $initialState, $container, $logger);
+
+		$this->assertSame('index', $controller->index()->getTemplateName());
+	}//end testIndexOpensWithoutTogglesWhenTheyCannotBeRead()
 
 	/**
 	 * The manifest endpoint refuses an anonymous caller with a 401.

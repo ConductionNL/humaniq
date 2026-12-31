@@ -42,10 +42,11 @@ Digipoort wire transport is explicitly out of scope.
 - **WHEN** the `verzenden` action is attempted
 - **THEN** OpenRegister rejects the transition (no `concept→verzonden` edge)
 
-#### Scenario: Sent filing reopened only via corrigeren
+#### Scenario: A sent filing is never reopened
+@e2e exclude covered by tests/Unit/Settings/LoonaangifteFilingDeclarationTest.php::testASentFilingIsNeverReopened (phpunit): asserted from the declaration, no browser needed
 - **GIVEN** a filing in status `verzonden`
-- **WHEN** `corrigeren` is executed
-- **THEN** status returns to `concept`; **AND** `heropenen` from `verzonden` is not a declared edge
+- **WHEN** the lifecycle edges are read (the `corrigeren` edge was removed by filings-correction-message; a correction opens a linked correction filing)
+- **THEN** no declared edge, `heropenen` and `corrigeren` included, leaves `verzonden`
 
 ### Requirement: The schema SHALL model tijdvakcode, aangiftenummer, betalingskenmerk and response fields (REQ-LFL-002)
 
@@ -119,6 +120,8 @@ The filing pages SHALL surface lifecycle actions and deadline KPIs.
 - **GIVEN** a filing in status `concept` opened on `LoonaangifteFilingDetail`
 - **WHEN** the user executes Klaarzetten
 - **THEN** the page reflects status `klaargezet` and offers Bevestigen
+
+@e2e exclude covered by tests/Unit/Settings/LoonaangifteFilingPageLifecycleTest.php (phpunit): the detail page's lifecycle buttons are the register's transitions (Klaarzetten concept to klaargezet behind the message guard, then Bevestigen klaargezet to bevestigd), so the page offers Bevestigen exactly from klaargezet. The render after the click is the host's; the live round checks it
 
 ### Requirement: Seed data SHALL exercise every lifecycle state and both alert branches (REQ-LFL-006)
 

@@ -33,11 +33,13 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCA\Humaniq\Service\OrgResolutionService;
 use OCA\Humaniq\Service\SettingsService;
-use OCA\Humaniq\Service\TravelAllowanceCalculator;
 use OCA\Humaniq\Service\WpmReportService;
+use OCA\Humaniq\Service\WpmTemplateRender;
 use OCA\Humaniq\Tests\Unit\Support\FakeContainer;
 use OCA\Humaniq\Tests\Unit\Support\FakeObjectStore;
+use OCA\Humaniq\Tests\Unit\Support\FakeReportEngine;
 use OCA\Humaniq\Tests\Unit\Support\FakeSchemaMapper;
+use OCA\OpenRegister\Search\Service\Reporting\ReportTemplateGenerator;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -100,7 +102,10 @@ class WpmReportGoldenTest extends TestCase {
 			orgResolution: new OrgResolutionService()
 		);
 
-		return (new WpmReportService(gateway: $gateway, calculator: new TravelAllowanceCalculator()))->compile('ADM-1', 2026, 'hr-1');
+		FakeReportEngine::seedShippedTemplates($store);
+		$engine = new WpmTemplateRender(container: new FakeContainer(['OCA\\OpenRegister\\Service\\ObjectService' => $store, ReportTemplateGenerator::class => new FakeReportEngine($store)]));
+
+		return (new WpmReportService(gateway: $gateway, engine: $engine))->compile('ADM-1', 2026, 'hr-1');
 
 	}//end compileOver()
 

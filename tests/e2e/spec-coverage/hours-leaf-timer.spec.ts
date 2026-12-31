@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -43,14 +43,13 @@ const HEADERS = {
 	"Content-Type": "application/json",
 };
 
-/* Namespaces every fixture this run creates in a SHARED register, so a
-   concurrent run cannot cross-contaminate it. */
-const RUN_ID = `e2e-timer-${Date.now()}-${randomUUID().slice(0, 8)}`;
-/* A host object reference that belongs to no real case. The leaf never
-   dereferences it; `domainObjectRef` is an opaque uuid to humaniq. */
+/* Host object references that belong to no real case, fresh per run so a
+   concurrent run in the SHARED register cannot cross-contaminate them. The
+   leaf never dereferences them; `domainObjectRef` is an opaque uuid to
+   humaniq, and the TimeEntry schema refuses anything that is not a uuid. */
 const HOST_TYPE = "dossiq:case";
-const HOST_REF = `${RUN_ID}-host`;
-const OTHER_REF = `${RUN_ID}-other-host`;
+const HOST_REF = randomUUID();
+const OTHER_REF = randomUUID();
 
 /** The uuid of an OpenRegister row, wherever the response carries it. */
 function idOf(row: Record<string, unknown> | undefined): string {
@@ -360,7 +359,7 @@ test.describe("hours leaf — the bundle, and a timer that survives the page", (
 				startedAt: "2026-06-15T09:00:00Z",
 				origin: "manual",
 				domainObjectType: HOST_TYPE,
-				domainObjectRef: `${RUN_ID}-nomarker`,
+				domainObjectRef: randomUUID(),
 			},
 		});
 

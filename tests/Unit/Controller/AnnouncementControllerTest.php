@@ -61,7 +61,7 @@ class AnnouncementControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testMineListsTheCallersAnnouncements(): void {
-		$this->service->expects(self::once())->method('mine')->with('anna', self::isType('string'))->willReturn([['id' => 'ann-all', 'title' => 'Regeling']]);
+		$this->service->expects(self::once())->method('mine')->with('anna', self::callback(callback: 'is_string'))->willReturn([['id' => 'ann-all', 'title' => 'Regeling']]);
 
 		$response = $this->controller('anna')->mine();
 		self::assertSame(Http::STATUS_OK, $response->getStatus());

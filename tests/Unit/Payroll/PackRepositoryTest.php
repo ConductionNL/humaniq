@@ -25,15 +25,16 @@ namespace OCA\Humaniq\Tests\Unit\Payroll;
 
 use OCA\Humaniq\Payroll\Dsl\DslException;
 use OCA\Humaniq\Payroll\PackRepository;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for PackRepository.
- *
- * @covers \OCA\Humaniq\Payroll\PackRepository
- * @uses   \OCA\Humaniq\Payroll\JurisdictionPack
- * @uses   \OCA\Humaniq\Payroll\Dsl\DslException
  */
+#[CoversClass(\OCA\Humaniq\Payroll\PackRepository::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\JurisdictionPack::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\Dsl\DslException::class)]
 class PackRepositoryTest extends TestCase {
 
 	/**

@@ -225,11 +225,30 @@ class DeploymentPlanService {
 		$plansOfYear = array_filter($unit['plans'], static fn (array $plan): bool => (string)($plan['schoolYear'] ?? '') === $schoolYear);
 		$plansByEmployee = self::plansByEmployee(plans: $plansOfYear, placed: $placed);
 
+		// The placed teachers, in placement order, each with its readable employee row.
+		$teachers = array_replace($placed, array_intersect_key($unit['readable'], $placed));
+		[$withPlan, $withoutPlan] = $this->schoolRows(teachers: $teachers, plansByEmployee: $plansByEmployee);
+
+		usort($withPlan, self::byDifferenceThenName(...));
+		usort($withoutPlan, static fn (array $left, array $right): int => strcmp((string)$left['name'], (string)$right['name']));
+
+		return array_merge($withPlan, $withoutPlan);
+	}//end schoolView()
+
+	/**
+	 * Split the placed teachers into rows with a plan and rows without one.
+	 *
+	 * @param array<mixed>                $teachers        The placed teachers the caller may read, by employee id.
+	 * @param array<string, array<mixed>> $plansByEmployee The plan of each employee that has one.
+	 *
+	 * @return array{0: array<int, array<string, mixed>>, 1: array<int, array<string, mixed>>} The rows with a plan, then those without.
+	 */
+	private function schoolRows(array $teachers, array $plansByEmployee): array {
 		$withPlan = [];
 		$withoutPlan = [];
-		foreach (array_keys($placed) as $employeeId) {
+		foreach ($teachers as $employeeId => $teacher) {
 			$employeeId = (string)$employeeId;
-			$row = ['employeeId' => $employeeId, 'name' => self::employeeName(employee: $unit['readable'][$employeeId])];
+			$row = ['employeeId' => $employeeId, 'name' => self::employeeName(employee: $teacher)];
 			if (isset($plansByEmployee[$employeeId]) === false) {
 				$withoutPlan[] = array_merge($row, self::NO_PLAN);
 				continue;
@@ -238,11 +257,8 @@ class DeploymentPlanService {
 			$withPlan[] = array_merge($row, $this->planColumns(plan: $plansByEmployee[$employeeId]));
 		}
 
-		usort($withPlan, self::byDifferenceThenName(...));
-		usort($withoutPlan, static fn (array $left, array $right): int => strcmp((string)$left['name'], (string)$right['name']));
-
-		return array_merge($withPlan, $withoutPlan);
-	}//end schoolView()
+		return [$withPlan, $withoutPlan];
+	}//end schoolRows()
 
 	/**
 	 * The employees with an assignment covering part of the school year.
@@ -343,12 +359,7 @@ class DeploymentPlanService {
 	 * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#requirement-a-school-leader-shall-see-every-teacher-s-plan-for-their-school-req-edu-002
 	 */
 	public static function schoolYearOf(DateTimeImmutable $day): string {
-		$year = (int)$day->format('Y');
-		if ((int)$day->format('n') < 8) {
-			$year--;
-		}
-
-		return $year.'-'.($year + 1);
+		return (new SchoolYears())->yearOf(day: $day);
 	}//end schoolYearOf()
 
 	/**
@@ -398,11 +409,7 @@ class DeploymentPlanService {
 	 * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#requirement-each-teacher-shall-have-a-yearly-deployment-plan-against-the-norm-for-their-contract-req-edu-001
 	 */
 	public static function schoolYearBounds(string $schoolYear): ?array {
-		if (preg_match('/^(\d{4})-(\d{4})$/', trim($schoolYear), $match) !== 1 || ((int)$match[2] - (int)$match[1]) !== 1) {
-			return null;
-		}
-
-		return [new DateTimeImmutable($match[1].'-08-01'), new DateTimeImmutable($match[2].'-07-31')];
+		return (new SchoolYears())->boundsOf(schoolYear: $schoolYear);
 	}//end schoolYearBounds()
 
 	/**

@@ -9,20 +9,24 @@ organisation is getting better or worse, not merely how much work is waiting.
 
 ### Requirement: The Dashboard page SHALL carry six steering-indicator widgets, fitting one screen with no scrolling (REQ-DSI-001)
 
-The `Dashboard` page's `widgets[]` array SHALL contain exactly six entries: Billable ratio,
-Absence rate, Headcount & turnover, Payroll cost per period, and Approval lead time (all
-`widgetKey: chart`), plus one Obligations list (`widgetKey: object-table`). The combined layout
-SHALL fit within a grid height that renders without scrolling on the reference viewport the
-existing Dashboard's 23-row layout already exceeds. No `stat` widget SHALL remain on the page.
+The `Dashboard` page's `widgets[]` array started as six entries: Billable ratio, Absence rate,
+Headcount & turnover, Payroll cost per period and Approval lead time (all `widgetKey: chart`),
+plus one Obligations list (`widgetKey: object-table`). It now holds ten: those six, a Wage cost
+per department chart, and three `delta` tiles on top (Absence rate, Billable ratio and Payroll
+cost, each the current figure against the previous period). The combined layout SHALL fit within a
+grid height that renders without scrolling on the reference viewport the existing Dashboard's
+23-row layout already exceeds. No `stat` widget SHALL remain on the page.
 
-#### Scenario: The widget count drops from fifteen to six
-- **GIVEN** `src/manifest.json` after this change
+#### Scenario: The widget count is ten and none is a stat
+@e2e exclude manifest-shape assertion covered by tests/js/specMatchesApp.test.mjs 'the Dashboard page holds ten widgets and no stat' (node)
+- **GIVEN** `src/manifest.json`
 - **WHEN** the `Dashboard` page's `widgets` array is counted
-- **THEN** it contains exactly 6 entries, none with `widgetKey: "stat"`
+- **THEN** it contains exactly 10 entries: 3 `delta`, 6 `chart` and 1 `object-table`, none with
+  `widgetKey: "stat"`
 
 #### Scenario: No two widgets duplicate the same schema with only a role filter
-@e2e exclude manifest-shape assertion, verified by reading the six widgets' `dataSource`/`endpointSource` register+schema pairs — humaniq's e2e suite does not exist yet
-- **GIVEN** the six widgets after this change
+@e2e exclude manifest-shape assertion, verified by reading the widgets' `dataSource`/`endpointSource` register+schema pairs — humaniq's e2e suite does not exist yet
+- **GIVEN** the Dashboard's widgets
 - **WHEN** their underlying schema (or endpoint metric) is compared pairwise
 - **THEN** no two widgets read the same schema differing only by a `userId`/`managerUserId` role filter — the row-1–3 duplication this change removes does not reappear
 
@@ -36,6 +40,7 @@ every `Timesheet` index page already uses. No new backend endpoint SHALL be intr
 indicator.
 
 #### Scenario: The chart renders two series from one GraphQL document
+@e2e exclude stale: the widget no longer reads a GraphQL document. It is bound by `endpointSource` to `AnalyticsController::trends()` (metric billable-ratio) and draws one ratio series, because the dataSource form resolved the `Timesheet` type across registers and could not carry the tenant filter (the widget's `_note` in the manifest says so). The ratio itself, billable hours over all hours and `null` for a period without hours, is covered by tests/Unit/Service/AnalyticsServiceTest.php (testBillableRatioBucketWithNoHoursIsNullNotZero and its neighbours, phpunit); the scenario needs a spec update, not a test
 - **GIVEN** Timesheet records across three periods, some billable and some not
 - **WHEN** the Billable-ratio widget resolves its `dataSource`
 - **THEN** it issues one GraphQL query with two aliased `timesheet(...)` fields and renders two series, billable-hours and total-hours, bucketed by the same period keys
@@ -55,6 +60,7 @@ time-bucket group-by queries against `Employee`, one on `startDate` and one on `
 introduced for this indicator.
 
 #### Scenario: Starters and leavers render as two series bucketed by month
+@e2e exclude stale in part: the widget is bound by `endpointSource` to `AnalyticsController::trends()` (metric headcount) and draws three series, headcount, starters and leavers, not two aliased queries. What it computes is covered by tests/Unit/Service/AnalyticsServiceTest.php::testHeadcountSeparatesActiveFromStartersAndLeavers (phpunit): headcount at the period's end, starters and leavers within it; the scenario needs a spec update, not a test
 - **GIVEN** Employee records with `startDate` and `endDate` values spread across several months
 - **WHEN** the Headcount & turnover widget resolves its `dataSource`
 - **THEN** it renders one series counting employees per `startDate` month and a second counting employees per `endDate` month, aligned on the same month keys
@@ -263,3 +269,25 @@ Rows: `rep-billable-ratio` (humaniq matrix).
 - **GIVEN** a manager who does not lead Team Belastingen
 - **WHEN** they request the billable share for Team Belastingen
 - **THEN** the request is refused and no figure is returned
+
+### Requirement: The Dashboard SHALL read its trends in one request (REQ-DSI-011)
+
+The trends endpoint SHALL answer `metrics=a,b,…` with every listed trend in one response, keyed by
+metric, each with the same `series` and `latest` blocks `metric=` answers, under the same guard
+(REQ-DSI-005). The Dashboard's KPI tiles and trend charts SHALL read their trends from that one
+request, so the page pays for one Nextcloud request instead of one per metric. `metric=` keeps
+answering a single trend.
+
+#### Scenario: Several trends come back in one response
+
+@e2e exclude server-side response shape; proven by tests/Unit/Controller/AnalyticsControllerTest.php (testSeveralMetricsComeBackInOneResponse) (phpunit), and the Dashboard's widgets are exercised by the performance spec
+- **GIVEN** an hr-role caller in administration ADM-001
+- **WHEN** they request `GET /apps/humaniq/api/analytics/trends?metrics=absence-rate,headcount`
+- **THEN** the response holds `absence-rate` and `headcount`, each with its series and its latest value
+
+#### Scenario: An unsupported metric in the list refuses the whole request
+
+@e2e exclude server-side refusal; proven by tests/Unit/Controller/AnalyticsControllerTest.php (testAnUnsupportedMetricInTheListRefusesTheRequest) (phpunit)
+- **GIVEN** an hr-role caller
+- **WHEN** they request `metrics=absence-rate,not-real`
+- **THEN** the request answers 400 with the label "Unsupported metric" and no trend

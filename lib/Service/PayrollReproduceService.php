@@ -49,6 +49,7 @@ use OCA\Humaniq\Payroll\CalculationResult;
 use OCA\Humaniq\Payroll\PackRepository;
 use OCA\Humaniq\Payroll\PayrollCalculator;
 use OCA\Humaniq\Payroll\TaxTables;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use OCA\Humaniq\Support\ResolvesObjectService;
@@ -101,6 +102,7 @@ final class PayrollReproduceService implements PayrollReproduceServiceInterface 
 	 * @param PayrollCalculator $calculator The pure gross-to-net calculator (never modified by this service).
 	 * @param LoggerInterface $logger Logger.
 	 * @param PackRepository $packs The jurisdiction-pack resolver.
+	 * @param RegisterRows $registerRows Reads register rows as plain arrays.
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -108,6 +110,7 @@ final class PayrollReproduceService implements PayrollReproduceServiceInterface 
 		private readonly PayrollCalculator $calculator,
 		private readonly LoggerInterface $logger,
 		private readonly PackRepository $packs = new PackRepository(),
+		private readonly RegisterRows $registerRows = new RegisterRows(),
 	) {
 
 	}//end __construct()
@@ -122,6 +125,7 @@ final class PayrollReproduceService implements PayrollReproduceServiceInterface 
 	 *
 	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
 	 */
+	#[Override]
 	public function reproduce(string $payslipId): array {
 		$payslipId = trim($payslipId);
 
@@ -136,27 +140,32 @@ final class PayrollReproduceService implements PayrollReproduceServiceInterface 
 		}
 
 		[$input, $tables] = $artefact;
+		$mismatches       = $this->compareComponents($payslip, $this->calculator->calculate($input, $tables));
 
-		$result = $this->calculator->calculate($input, $tables);
-		$mismatches = $this->compareComponents($payslip, $result);
-
-		if ($mismatches !== []) {
-			return [
-				'payslipId' => $payslipId,
-				'status' => 'mismatch',
-				'message' => 'Reproductie mislukt: ' . count($mismatches) . ' component(en) wijken af van de gearchiveerde waarden.',
-				'mismatches' => $mismatches,
-			];
-		}
-
-		return [
-			'payslipId' => $payslipId,
-			'status' => 'reproduced',
-			'message' => 'Elke component is byte-voor-byte gereproduceerd vanuit de opgeslagen engineInputSnapshot.',
-			'mismatches' => [],
-		];
+		return $this->verdict(payslipId: $payslipId, mismatches: $mismatches);
 
 	}//end reproduce()
+
+	/**
+	 * The answer for a reproduced Payslip: reproduced when no component differs, mismatch otherwise.
+	 *
+	 * @param string                                                                $payslipId  The Payslip id (uuid).
+	 * @param array<int, array{component: string, stored: mixed, recomputed: float}> $mismatches The components that differ from the stored figures.
+	 *
+	 * @return array<string, mixed> `{payslipId, status: reproduced|mismatch, message, mismatches}`.
+	 *
+	 * @spec openspec/specs/audit-trail-payroll/spec.md#REQ-AUDP-002
+	 */
+	private function verdict(string $payslipId, array $mismatches): array {
+		$status  = 'reproduced';
+		$message = 'Elke component is byte-voor-byte gereproduceerd vanuit de opgeslagen engineInputSnapshot.';
+		if ($mismatches !== []) {
+			$status  = 'mismatch';
+			$message = 'Reproductie mislukt: ' . count($mismatches) . ' component(en) wijken af van de gearchiveerde waarden.';
+		}
+
+		return ['payslipId' => $payslipId, 'status' => $status, 'message' => $message, 'mismatches' => $mismatches];
+	}//end verdict()
 
 	/**
 	 * Resolve the exact engine artefact (jurisdiction pack + tax tables) and
@@ -412,7 +421,7 @@ final class PayrollReproduceService implements PayrollReproduceServiceInterface 
 			return null;
 		}
 
-		return RegisterRows::byId($this->loadAll($schema), $id);
+		return $this->registerRows->byId($this->loadAll($schema), $id);
 	}//end findById()
 
 	/**
@@ -435,7 +444,7 @@ final class PayrollReproduceService implements PayrollReproduceServiceInterface 
 			return [];
 		}
 
-		return RegisterRows::fromRows($rows);
+		return $this->registerRows->fromRows($rows);
 	}//end loadAll()
 
 	/**

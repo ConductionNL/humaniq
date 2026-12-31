@@ -22,8 +22,9 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/time-entry-source-status/specs/time-entry-capture/spec.md#Requirement:-An-importer-SHALL-mark-an-entry-whose-source-record-is-gone-(REQ-TEC-012)
- * @spec openspec/changes/time-entry-source-ref/specs/time-entry-capture/spec.md#Requirement:-An-importer-SHALL-record-the-source-record-of-an-entry-once-(REQ-TEC-013)
+ * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-012
+ * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-017
+ * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-018
  */
 
 declare(strict_types=1);
@@ -33,7 +34,7 @@ namespace OCA\Humaniq\Listener;
 /**
  * Whether a TimeEntry write is only a source mark.
  *
- * @spec openspec/changes/time-entry-source-status/specs/time-entry-capture/spec.md#Requirement:-An-importer-SHALL-mark-an-entry-whose-source-record-is-gone-(REQ-TEC-012)
+ * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-012
  */
 final class TimeEntrySourceMark {
 
@@ -42,7 +43,7 @@ final class TimeEntrySourceMark {
 	 *
 	 * @var array<string, true>
 	 */
-	private const IGNORED = ['sourceStatus' => true, 'sourceRef' => true, '@self' => true, 'id' => true];
+	private const IGNORED = ['sourceStatus' => true, 'sourceRef' => true, 'writeRefusal' => true, '@self' => true, 'id' => true];
 
 	/**
 	 * Whether the stamp listener stands aside for this write.
@@ -56,7 +57,7 @@ final class TimeEntrySourceMark {
 	 *
 	 * @psalm-assert-if-false TimeEntryWrite $write
 	 *
-	 * @spec openspec/changes/time-entry-source-status/specs/time-entry-capture/spec.md#Requirement:-An-importer-SHALL-mark-an-entry-whose-source-record-is-gone-(REQ-TEC-012)
+	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-012
 	 */
 	public function standsAside(?TimeEntryWrite $write): bool {
 		if ($write === null) {
@@ -77,14 +78,15 @@ final class TimeEntrySourceMark {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/time-entry-source-ref/specs/time-entry-capture/spec.md#Requirement:-An-importer-SHALL-record-the-source-record-of-an-entry-once-(REQ-TEC-013)
+	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-017
 	 */
 	private function onlyMark(array $incoming, array $stored): bool {
 		$rest = array_diff_key($incoming, self::IGNORED);
 		$storedRest = array_diff_key($stored, self::IGNORED);
 		ksort($rest);
 		ksort($storedRest);
-		$moves = ($incoming['sourceStatus'] ?? 'active') !== ($stored['sourceStatus'] ?? 'active');
+		$moves = ($incoming['sourceStatus'] ?? 'active') !== ($stored['sourceStatus'] ?? 'active')
+			|| ($incoming['writeRefusal'] ?? '') !== ($stored['writeRefusal'] ?? '');
 
 		return $rest == $storedRest && $this->refKept(incoming: $incoming, stored: $stored) && ($moves || $this->refFilled(incoming: $incoming, stored: $stored));
 	}//end onlyMark()

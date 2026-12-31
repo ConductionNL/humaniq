@@ -54,6 +54,8 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Standards\Checks;
 
+use Override;
+
 /**
  * Dutch Arbeidstijdenwet (working time) executable checks over RosterAssignment,
  * reusing NlAttendanceChecks' constants and the corpus nl-atw-pauze breakTiers.
@@ -64,16 +66,19 @@ final class NlRosterChecks implements CheckProvider {
 	 * {@inheritDoc}
 	 *
 	 * @return array<string, array<string, callable>>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) WorkingTimeRules holds the working-time arithmetic as pure functions, shared with NlAttendanceChecks, whose breakTiers() reads the memoised rule corpus; check providers are static by contract.
 	 */
+	#[Override]
 	public static function checks(): array {
 		return [
 			'RosterAssignment' => [
 				// ATW art. 5:3 lid 2 — >= 11h unbroken rest between consecutive planned working days.
-				'nl-atw-dagelijkse-rust' => static fn (array $o, array $context): bool => WorkingTimeRules::dailyRestSatisfied(self::plannedClock($o), ($context['rostering']['plannedClockByEmployeeDate'] ?? null)),
+				'nl-atw-dagelijkse-rust' => static fn (array $object, array $context): bool => (new WorkingTimeRules())->dailyRestSatisfied(self::plannedClock($object), ($context['rostering']['plannedClockByEmployeeDate'] ?? null)),
 				// ATW art. 5:7 lid 1 — <= 12h per dienst, from the projected planned-clock fields.
-				'nl-atw-max-werkdag' => static fn (array $o, array $context): bool => WorkingTimeRules::maxShiftSatisfied(self::plannedClock($o)),
+				'nl-atw-max-werkdag' => static fn (array $object, array $context): bool => (new WorkingTimeRules())->maxShiftSatisfied(self::plannedClock($object)),
 				// ATW art. 5:4 lid 1 — statutory break tiers, read from rule parameters.
-				'nl-atw-pauze' => static fn (array $o, array $context): bool => WorkingTimeRules::pauzeSatisfied(self::plannedClock($o), NlAttendanceChecks::breakTiers()),
+				'nl-atw-pauze' => static fn (array $object, array $context): bool => (new WorkingTimeRules())->pauzeSatisfied(self::plannedClock($object), NlAttendanceChecks::breakTiers()),
 			],
 		];
 
@@ -84,6 +89,7 @@ final class NlRosterChecks implements CheckProvider {
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
+	#[Override]
 	public static function seedSpec(): array {
 		return [];
 	}//end seedSpec()
@@ -92,17 +98,17 @@ final class NlRosterChecks implements CheckProvider {
 	 * A RosterAssignment's planned fields in the clock shape the working-time
 	 * rules read.
 	 *
-	 * @param array<string, mixed> $o The RosterAssignment.
+	 * @param array<string, mixed> $object The RosterAssignment.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private static function plannedClock(array $o): array {
+	private static function plannedClock(array $object): array {
 		return [
-			'employeeId' => ($o['employeeId'] ?? null),
-			'date' => ($o['date'] ?? null),
-			'clockIn' => ($o['plannedStart'] ?? null),
-			'clockOut' => ($o['plannedEnd'] ?? null),
-			'breakMinutes' => ($o['plannedBreakMinutes'] ?? 0),
+			'employeeId' => ($object['employeeId'] ?? null),
+			'date' => ($object['date'] ?? null),
+			'clockIn' => ($object['plannedStart'] ?? null),
+			'clockOut' => ($object['plannedEnd'] ?? null),
+			'breakMinutes' => ($object['plannedBreakMinutes'] ?? 0),
 		];
 	}//end plannedClock()
 }//end class

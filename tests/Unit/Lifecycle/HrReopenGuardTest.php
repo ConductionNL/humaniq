@@ -23,14 +23,15 @@ use OCA\Humaniq\Lifecycle\HrReopenGuard;
 use OCA\Humaniq\Service\HumaniqRoles;
 use OCA\Humaniq\Service\RecordStoreInterface;
 use OCP\IGroupManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Who may reopen an approved claim.
- *
- * @covers \OCA\Humaniq\Lifecycle\HrReopenGuard
- * @uses   \OCA\Humaniq\Service\HumaniqRoles
  */
+#[CoversClass(\OCA\Humaniq\Lifecycle\HrReopenGuard::class)]
+#[UsesClass(\OCA\Humaniq\Service\HumaniqRoles::class)]
 class HrReopenGuardTest extends TestCase {
 
 	/**

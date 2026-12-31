@@ -28,14 +28,15 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Payroll;
 
 use OCA\Humaniq\Payroll\TaxTables;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * TaxTables::resolveLeaf() resolves and refuses exactly as pinned.
- *
- * @covers \OCA\Humaniq\Payroll\TaxTables
  */
+#[CoversClass(\OCA\Humaniq\Payroll\TaxTables::class)]
 class TaxTablesResolveLeafTest extends TestCase {
 
 	/**
@@ -76,9 +77,8 @@ class TaxTablesResolveLeafTest extends TestCase {
 	 * @param string       $message  The refusal.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider refusals
 	 */
+	#[DataProvider('refusals')]
 	public function testRefusal(array $segments, bool $toCents, string $message): void {
 		$this->expectException(RuntimeException::class);
 		$this->expectExceptionMessage($message);

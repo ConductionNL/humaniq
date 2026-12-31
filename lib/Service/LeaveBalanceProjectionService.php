@@ -48,6 +48,7 @@ use OCA\Humaniq\Support\ConvertsRowsToArrays;
 use OCA\Humaniq\Support\NormalisesRows;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -108,6 +109,7 @@ class LeaveBalanceProjectionService implements LeaveBalanceProjectionServiceInte
 	 * @spec openspec/specs/leave-management/spec.md#REQ-LEAVE-POST-001
 	 * @spec openspec/specs/leave-expiry-and-carry-over/spec.md#Requirement:-Leave-taken-SHALL-draw-from-the-hours-that-lapse-first-(REQ-LEX-001)
 	 */
+	#[Override]
 	public function projectForRequest(array $request, ?string $today = null): void {
 		$employeeId = trim((string)($request['employeeId'] ?? ''));
 		$leaveType = trim((string)($request['leaveType'] ?? ''));
@@ -151,6 +153,7 @@ class LeaveBalanceProjectionService implements LeaveBalanceProjectionServiceInte
 	 *
 	 * @spec openspec/specs/leave-expiry-and-carry-over/spec.md#Requirement:-Statutory-hours-SHALL-lapse-on-their-expiry-date-unless-HR-waives-it-(REQ-LEX-003)
 	 */
+	#[Override]
 	public function recomputeAll(string $today): int {
 		$allBalances = $this->loadAll('LeaveBalance');
 		$allRequests = $this->loadAll('LeaveRequest');
@@ -315,19 +318,7 @@ class LeaveBalanceProjectionService implements LeaveBalanceProjectionServiceInte
 	 * @spec openspec/specs/leave-hours-from-pattern/spec.md#REQ-LHP-001
 	 */
 	private function workingTime(array $requests): array {
-		$first = null;
-		$last = null;
-		foreach ($requests as $request) {
-			$start = substr((string)($request['startDate'] ?? ''), 0, 10);
-			$end = substr((string)($request['endDate'] ?? $start), 0, 10);
-			if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $start) !== 1) {
-				continue;
-			}
-
-			$first = min($first ?? $start, $start);
-			$last = max($last ?? $end, $end, $start);
-		}
-
+		[$first, $last] = $this->requestSpan($requests);
 		$dates = null;
 		if ($this->calendar !== null && $first !== null) {
 			$answer = $this->calendar->nonWorkingDates(new DateTimeImmutable($first), new DateTimeImmutable((string)$last));
@@ -346,6 +337,30 @@ class LeaveBalanceProjectionService implements LeaveBalanceProjectionServiceInte
 			'nonWorkingDates' => $dates,
 		];
 	}//end workingTime()
+
+	/**
+	 * The first start date and the last end date over the requests, or nulls when none is dated.
+	 *
+	 * @param array<int, array<string, mixed>> $requests The LeaveRequest rows.
+	 *
+	 * @return array{0: string|null, 1: string|null}
+	 */
+	private function requestSpan(array $requests): array {
+		$first = null;
+		$last = null;
+		foreach ($requests as $request) {
+			$start = substr((string)($request['startDate'] ?? ''), 0, 10);
+			$end = substr((string)($request['endDate'] ?? $start), 0, 10);
+			if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $start) !== 1) {
+				continue;
+			}
+
+			$first = min($first ?? $start, $start);
+			$last = max($last ?? $end, $end, $start);
+		}
+
+		return [$first, $last];
+	}//end requestSpan()
 
 	/**
 	 * The administered `LeaveType` a request means, or null when none is

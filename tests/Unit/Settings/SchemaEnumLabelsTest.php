@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Settings;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -118,10 +119,9 @@ class SchemaEnumLabelsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider registerFiles
-	 *
 	 * @spec openspec/specs/humaniq-i18n-form-surface/spec.md
 	 */
+	#[DataProvider('registerFiles')]
 	public function testEveryShippedEnumIsFullyLabelled(string $file): void {
 		$decoded = json_decode((string)file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
 		$schemas = (array)($decoded['components']['schemas'] ?? []);

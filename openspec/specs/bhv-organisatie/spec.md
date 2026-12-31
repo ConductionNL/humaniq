@@ -97,7 +97,6 @@ This change SHALL NOT add a rule, check, or manifest computation asserting a num
 
 **Verified 2026-07-17**: no rule id in `labour.json` matches `dekking`/`coverage`/`ratio` (asserted by `RuleAuditServiceTest::testNoCoverageRatioRuleExistsInTheCorpus`); `BhvCertificeringen`'s columns/filters are plain facts (`employeeId`/`rol`/`certificaatGeldigTot`/`orgUnitId`), no computed adequacy field or badge anywhere in the manifest/corpus/docs diff.
 
-@e2e exclude covered by tests/Unit/Settings/BhvCertificationDeclarationTest.php::testThePageListsCertifiedPersonnelGroupedByUnitWithoutAnAdequacyVerdict (phpunit): a register or manifest declaration or audit rule asserted without a browser
 
 ### Requirement: BHV coverage visibility SHALL be scoped by the existing OrgUnit concept, not an invented Location entity (REQ-BHV-004)
 
@@ -108,7 +107,6 @@ The `BhvCertificeringen` index page SHALL support filtering and grouping by `Bhv
 - **WHEN** the `BhvCertificeringen` index page is filtered by a specific `orgUnitId`
 - **THEN** only certifications referencing that `OrgUnit` are shown
 
-@e2e exclude covered by tests/Unit/Settings/BhvCertificationDeclarationTest.php::testThePageListsCertifiedPersonnelGroupedByUnitWithoutAnAdequacyVerdict (phpunit): a register or manifest declaration or audit rule asserted without a browser
 
 #### Scenario: No Location schema exists in the register
 - **GIVEN** the hrmq register after this change
@@ -132,12 +130,11 @@ Dashboard (`humaniq-dashboard-steering-indicators` REQ-DSI-008) rather than as a
 - **GIVEN** the manifest after this change
 - **WHEN** a user navigates to `Verlof & verzuim`
 - **THEN** a `BhvCertificeringen` entry is present, and the top-level menu count is unchanged from ADR-001's frozen 9 (8 menus + Configuratie)
+- @e2e exclude covered by tests/js/bhvMenuEntry.test.mjs (node:test): the entry sits under `VerlofVerzuimGroup`, is ungated and leads to an existing index page, read from the effective manifest, no browser needed. The frozen count of 9 is not asserted: the effective manifest now carries 14 top-level entries (the platform menus Flows, Documentation, Store, Reports and Features & Roadmap came after this scenario was written), so that clause is out of date and needs a decision on the spec.
 
-@e2e exclude covered by tests/Unit/Settings/BhvCertificationDeclarationTest.php::testTheBhvPageIsReachableUnderLeaveAndAbsence (phpunit): menu placement read from the effective manifest (under VerlofVerzuimGroup, not top-level); the frozen count of 9 in the THEN is stale, the menu has grown since
 
 #### Scenario: The dashboard widget mirrors the existing contracten-expiry widget shape
 - **GIVEN** the Dashboard page after this change
 - **WHEN** its widget list is inspected
 - **THEN** no "Aflopende BHV-certificaten" `object-table` widget exists on the page, and a `BhvCertificering` record with `certificaatGeldigTot` within 90 days instead appears as a row in the same Obligations list a `contract-devries-tijdelijk`-shaped expiring-contract row appears in — one shared merged-list shape, not two mirrored dedicated widgets
 
-@e2e exclude covered by tests/Unit/Settings/BhvCertificationDeclarationTest.php::testTheDashboardHasNoDedicatedBhvWidget and tests/Unit/Service/ObligationsServiceTest.php::testOnlyBhvCertificatesExpiringWithinTheWindowAreObligations and tests/Unit/Service/ObligationsServiceTest.php::testRowsFromAllThreeSourcesSortTogetherByDueDate (phpunit): widget list and the shared obligations rows, no screen needed

@@ -90,31 +90,29 @@ final class RuleTestDataRun {
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-006
 	 */
 	public function write(string $objectType, array $object, string $uuid): void {
-		if ($uuid !== '') {
-			$this->objectService->saveObject(
-				object: $object,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $this->register, schema: $objectType),
-					uuid: $uuid,
-					actor: new SaveActor(currentUser: $this->admin)
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
-			return;
-		}
-
 		$this->objectService->saveObject(
 			object: $object,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $this->register, schema: $objectType),
-				actor: new SaveActor(currentUser: $this->admin)
-			),
+			options: $this->saveOptions(objectType: $objectType, uuid: ($uuid !== '' ? $uuid : null)),
 			_rbac: false,
 			_multitenancy: false
 		);
-
 	}//end write()
+
+	/**
+	 * The save options for one object type, as the seeding admin; an id updates in place.
+	 *
+	 * @param string      $objectType Schema name.
+	 * @param string|null $uuid       The id of the existing object, or null to create.
+	 *
+	 * @return ObjectSaveOptions
+	 */
+	private function saveOptions(string $objectType, ?string $uuid): ObjectSaveOptions {
+		return new ObjectSaveOptions(
+			target: new ObjectFindTarget(register: $this->register, schema: $objectType),
+			uuid: $uuid,
+			actor: new SaveActor(currentUser: $this->admin)
+		);
+	}//end saveOptions()
 
 	/**
 	 * Fill the provider's field defaults into every existing row of one object
@@ -137,22 +135,34 @@ final class RuleTestDataRun {
 
 		$added = 0;
 		foreach ($rows as $row) {
-			$obj = is_array($row) === true ? $row : $row->jsonSerialize();
-			$rowId = (string)($obj['id'] ?? $obj['@self']['id'] ?? '');
-			$filled = self::withDefaults(object: $obj, defaults: $fields);
-			if ($filled === null) {
-				$this->alreadyCompliant++;
-				continue;
-			}
-
-			if ($this->saveBackfilled(filled: $filled, objectType: $objectType, rowId: $rowId) === true) {
-				$added++;
-			}
-		}//end foreach
+			$added += $this->backfillRow(row: $row, target: ['objectType' => $objectType, 'fields' => $fields]);
+		}
 
 		return $added;
 
 	}//end backfillFields()
+
+	/**
+	 * Backfill one row, counting it as already compliant when it needs nothing.
+	 *
+	 * @param mixed $row The row, as an array or an entity.
+	 * @param array{objectType: string, fields: array<string, mixed>} $target The schema slug and the field defaults.
+	 *
+	 * @return int 1 when the row was updated, otherwise 0.
+	 */
+	private function backfillRow(mixed $row, array $target): int {
+		['objectType' => $objectType, 'fields' => $fields] = $target;
+		$obj = is_array($row) === true ? $row : $row->jsonSerialize();
+		$filled = self::withDefaults(object: $obj, defaults: $fields);
+		if ($filled === null) {
+			$this->alreadyCompliant++;
+			return 0;
+		}
+
+		$rowId = (string)($obj['id'] ?? $obj['@self']['id'] ?? '');
+
+		return ($this->saveBackfilled(filled: $filled, objectType: $objectType, rowId: $rowId) === true ? 1 : 0);
+	}//end backfillRow()
 
 	/**
 	 * Save one backfilled row, logging and swallowing a failed write.
@@ -168,16 +178,7 @@ final class RuleTestDataRun {
 	private function saveBackfilled(array $filled, string $objectType, string $rowId): bool {
 		unset($filled['@self']);
 		try {
-			$this->objectService->saveObject(
-				object: $filled,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $this->register, schema: $objectType),
-					uuid: $rowId,
-					actor: new SaveActor(currentUser: $this->admin)
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$this->objectService->saveObject(object: $filled, options: $this->saveOptions(objectType: $objectType, uuid: $rowId), _rbac: false, _multitenancy: false);
 		} catch (\Throwable $e) {
 			$this->logger->warning('RuleTestDataSeeder: provider field backfill failed for ' . $objectType . ' ' . $rowId . ': ' . $e->getMessage());
 			return false;
@@ -237,22 +238,37 @@ final class RuleTestDataRun {
 
 		$written = 0;
 		foreach ($samples as $sample) {
-			$keyValue = trim((string)($sample[$keyField] ?? ''));
-			if ($keyValue === '') {
-				continue;
-			}
-
-			try {
-				$this->write(objectType: $objectType, object: $sample, uuid: ($idByKey[$keyValue] ?? ''));
-				$written++;
-			} catch (\Throwable $e) {
-				$this->logger->warning('RuleTestDataSeeder: upsert ' . $objectType . ' ' . $keyValue . ' failed: ' . $e->getMessage());
-			}
+			$written += $this->upsertSample(sample: $sample, keys: ['objectType' => $objectType, 'idByKey' => $idByKey, 'keyField' => $keyField]);
 		}
 
 		return $written;
 
 	}//end upsertSamples()
+
+	/**
+	 * Write one sample over the row with its key, or create it; a failure is logged.
+	 *
+	 * @param array<string, mixed> $sample The sample.
+	 * @param array{objectType: string, idByKey: array<string, string>, keyField: string} $keys The schema name, the existing row ids by key value and the natural-key field.
+	 *
+	 * @return int 1 when it was written, 0 when it has no key or the write failed.
+	 */
+	private function upsertSample(array $sample, array $keys): int {
+		['objectType' => $objectType, 'idByKey' => $idByKey, 'keyField' => $keyField] = $keys;
+		$keyValue = trim((string)($sample[$keyField] ?? ''));
+		if ($keyValue === '') {
+			return 0;
+		}
+
+		try {
+			$this->write(objectType: $objectType, object: $sample, uuid: ($idByKey[$keyValue] ?? ''));
+		} catch (\Throwable $e) {
+			$this->logger->warning('RuleTestDataSeeder: upsert ' . $objectType . ' ' . $keyValue . ' failed: ' . $e->getMessage());
+			return 0;
+		}
+
+		return 1;
+	}//end upsertSample()
 
 	/**
 	 * The ids of the existing rows of one object type, by natural-key value.
@@ -315,28 +331,36 @@ final class RuleTestDataRun {
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-006
 	 */
 	public function createMissingSamples(string $objectType, array $samples): int {
-		try {
-			$existing = $this->rows(objectType: $objectType, limit: 1);
-		} catch (\Throwable $e) {
-			$this->logger->warning('RuleTestDataSeeder: cannot probe ' . $objectType . ' for object seeding: ' . $e->getMessage());
+		$hasRows = $this->hasRows(objectType: $objectType);
+		if ($hasRows === null) {
 			return 0;
 		}
 
-		if (is_array($existing) === true && $existing !== []) {
+		if ($hasRows === true) {
 			$this->alreadyCompliant++;
 			return 0;
 		}
 
-		$created = 0;
-		foreach ($samples as $sample) {
-			if ($this->saveSample(objectType: $objectType, sample: $sample) === true) {
-				$created++;
-			}
+		return count(array_filter(array_map(fn (array $sample): bool => $this->saveSample(objectType: $objectType, sample: $sample), $samples)));
+	}//end createMissingSamples()
+
+	/**
+	 * Whether the type has any row, or null when it cannot be probed (logged).
+	 *
+	 * @param string $objectType Schema name.
+	 *
+	 * @return bool|null
+	 */
+	private function hasRows(string $objectType): ?bool {
+		try {
+			$existing = $this->rows(objectType: $objectType, limit: 1);
+		} catch (\Throwable $e) {
+			$this->logger->warning('RuleTestDataSeeder: cannot probe ' . $objectType . ' for object seeding: ' . $e->getMessage());
+			return null;
 		}
 
-		return $created;
-
-	}//end createMissingSamples()
+		return (is_array($existing) === true && $existing !== []);
+	}//end hasRows()
 
 	/**
 	 * Create one sample as the admin, without RBAC or multitenancy.
@@ -348,15 +372,7 @@ final class RuleTestDataRun {
 	 */
 	private function saveSample(string $objectType, array $sample): bool {
 		try {
-			$this->objectService->saveObject(
-				object: $sample,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $this->register, schema: $objectType),
-					actor: new SaveActor(currentUser: $this->admin)
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$this->write(objectType: $objectType, object: $sample, uuid: '');
 		} catch (\Throwable $e) {
 			$this->logger->warning('RuleTestDataSeeder: sample ' . $objectType . ' create failed: ' . $e->getMessage());
 			return false;

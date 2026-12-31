@@ -31,12 +31,12 @@ use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCA\Humaniq\Service\ObjectWeekHours;
 use OCA\Humaniq\Service\OrgResolutionService;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Humaniq\Service\ObjectWeekHours
- * @uses   \OCA\Humaniq\Service\OrgResolutionService
- */
+#[CoversClass(\OCA\Humaniq\Service\ObjectWeekHours::class)]
+#[UsesClass(\OCA\Humaniq\Service\OrgResolutionService::class)]
 class ObjectWeekHoursTest extends TestCase {
 
 	/**

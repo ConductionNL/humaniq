@@ -17,7 +17,7 @@ step. They are not repeated here.
 ## Purpose
 
 An administrator who installs humaniq gets a short guided first run: a welcome, a choice to load
-example data or start empty, the administrations, working mode, language and templates it
+example data or start empty, the administrations, working mode and templates it
 starts with (board `humaniq/HuSetUp`), and a closing recap with a health check. The wizard shell is nextcloud-vue's
 `CnSetupWizard` (ADR-042); humaniq owns the declaration in `src/manifest.json:7-36`, the three
 setup endpoints in `lib/Controller/SetupController.php` and the example dataset served by
@@ -25,12 +25,12 @@ setup endpoints in `lib/Controller/SetupController.php` and the example dataset 
 
 ## Requirements
 
-### Requirement: humaniq SHALL declare a seven-step setup wizard that never gates the app (REQ-FTS-001)
+### Requirement: humaniq SHALL declare a six-step setup wizard that never gates the app (REQ-FTS-001)
 
 `src/manifest.json` SHALL declare a `setup` block, version 1, with exactly these steps in this
 order: `welcome` (orientation), `demo-data` (Voorbeelddata, a cards choice, options from the
 server's `datasets`), `administrations` (Administraties), `working-mode` (Werkwijze),
-`language` (Taal), `templates` (Sjablonen, REQ-FTS-007) and `done` (Klaar, summary with a health
+`templates` (Sjablonen, REQ-FTS-007) and `done` (Klaar, summary with a health
 check). The steps of board `humaniq/HuSetUp` follow the first two in the board's order;
 `welcome` and `demo-data` lead because hydra ADR-111 rule 4 (gate 100) requires every fleet
 setup wizard to open with `welcome` and then the example-data offer. No
@@ -41,18 +41,18 @@ the manifest's steps.
 
 Rows: `plt-setup-wizard` (humaniq matrix). Board: `humaniq/HuSetUp`.
 
-#### Scenario: The wizard declares its seven steps
-@e2e exclude manifest shape, covered by SetupControllerTest::testTheWizardDeclaresItsSevenStepsInOrder, which reads both manifests and compares the step ids and their order
+#### Scenario: The wizard declares its six steps
+@e2e exclude manifest shape, covered by SetupControllerTest::testTheWizardDeclaresItsSixStepsInOrder, which reads both manifests and compares the step ids and their order
 - **GIVEN** `src/manifest.json`
 - **WHEN** its `setup.steps` are read
-- **THEN** the ids are `welcome`, `demo-data`, `administrations`, `working-mode`, `language`,
+- **THEN** the ids are `welcome`, `demo-data`, `administrations`, `working-mode`,
   `templates` and `done`, in that order, and no step carries `required: true`
 
 #### Scenario: The status names every step
 @e2e exclude endpoint shape, covered by SetupControllerTest
 - **GIVEN** a fresh install on which no step was answered
 - **WHEN** an administrator reads `/api/setup/status`
-- **THEN** the response carries `completed: true`, all seven step ids, each step except `done`
+- **THEN** the response carries `completed: true`, all six step ids, each step except `done`
   reads not done, and `datasets` lists the cards to offer
 
 #### Scenario: The wizard offers the example data step
@@ -233,7 +233,6 @@ Rows: `plt-template-store` (humaniq matrix). Board: `humaniq/HuSetUp`, step Sjab
 - **WHEN** the wizard reads the setup status again
 - **THEN** the step reads done and the wizard does not reopen over the app
 
-@e2e exclude covered by tests/Unit/Service/Setup/SetupTemplatesTest.php::testSkippingIsRecordedAsAnAnswer and tests/Unit/Controller/SetupControllerTest.php::testStatusReportsTheTemplatesStepDoneOnceAnswered (phpunit): an endpoint or service rule asserted without a browser
 
 ### Requirement: The page carries the setup status for an administrator (REQ-FTS-012)
 
@@ -261,6 +260,37 @@ cannot be built (OpenRegister missing or broken), the page SHALL carry nothing a
 - **GIVEN** an administrator on an instance where the setup status cannot be built
 - **WHEN** they open a humaniq page
 - **THEN** the page renders and carries no `setup_status`
+
+### Requirement: humaniq SHALL serve and carry the reader's stored preferences (REQ-FTS-013)
+
+humaniq SHALL serve `GET` and `PUT /api/preferences/{key}` for the signed-in user, answering
+`{value: string|null}`, through OpenRegister's preferences controller under humaniq's app id, so a
+column layout, the saved-view menu or a dashboard layout is stored and read as JSON rather than
+answered with the app page. The app page SHALL carry every preference the reader stored as initial
+state `user_preferences`, shaped `{values: {<key>: <value>}}` with `values` always a JSON object
+and a key never set absent, so the shell reads them without a request before it loads the page's
+data (hydra ADR-124 page budget). When two stored keys reduce to one lookup key, when the values
+together exceed 32 KB, or when they cannot be read, the page SHALL carry nothing and still render;
+the shell then asks the endpoint.
+
+#### Scenario: A preference is stored and read as JSON
+@e2e exclude route and controller wiring; covered by tests/Unit/AppInfo/PreferencesControllerFactoryTest.php and OpenRegister's GenericPreferencesControllerTest
+- **GIVEN** a signed-in user
+- **WHEN** nextcloud-vue reads `GET /api/preferences/columns.Employees`
+- **THEN** humaniq answers `{value: null}` as JSON, not the app page
+
+#### Scenario: Stored preferences travel with the page
+@e2e exclude initial state of the page render; covered by tests/Unit/Support/CarriedUserPreferencesTest.php and tests/Unit/Controller/PageControllerTest.php
+- **GIVEN** a signed-in user with a stored saved-view menu and list columns
+- **WHEN** a humaniq page renders
+- **THEN** `user_preferences.values` holds both under their keys
+- **AND** nextcloud-vue answers those reads without `GET /api/preferences/{key}`
+
+#### Scenario: Preferences that cannot all be carried are not carried
+@e2e exclude covered by tests/Unit/Support/CarriedUserPreferencesTest.php
+- **GIVEN** a signed-in user whose stored preferences exceed 32 KB together
+- **WHEN** a humaniq page renders
+- **THEN** the page carries no `user_preferences` and the shell asks the endpoint for each one
 
 ### Requirement: The Administraties step SHALL create the administrations humaniq starts with (REQ-FTS-008)
 
@@ -325,29 +355,46 @@ Rows: `plt-setup-wizard` (humaniq matrix). Board: `humaniq/HuSetUp`, step Werkwi
 
 @e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testAnUnknownModeIsNotStoredAndChangesNoAdministration (phpunit): an endpoint or service rule asserted without a browser
 
-### Requirement: The Taal step SHALL set humaniq's fallback language (REQ-FTS-010)
+### Requirement: An employee without a language SHALL get the installation default (REQ-FTS-010)
 
-The `language` step SHALL offer Nederlands and English and SHALL say that employees choose their
-own language in their personal settings. The server SHALL store the pick as `default_language`
-(`nl` or `en`). humaniq SHALL use it as the language of the documents and notifications it
-generates for an employee who chose no language in Nextcloud; an employee's own Nextcloud
-language SHALL always win. An unknown value SHALL be refused with 400. Skipping the step SHALL
-store `nl`.
+The setup wizard SHALL have no Taal step. humaniq SHALL write the documents and notifications
+for an employee who chose no language in Nextcloud in the installation's `default_language`
+(system config), and in Nextcloud's own language resolution when the installation sets none. An
+employee's own Nextcloud language SHALL always win. The app config `default_language` an
+earlier Taal step stored SHALL NOT be read, and a repair step SHALL delete it.
 
-Rows: `plt-setup-wizard`, `plt-multilingual` (humaniq matrix). Board: `humaniq/HuSetUp`, step
-Taal.
+Rows: `plt-setup-wizard`, `plt-multilingual` (humaniq matrix).
 
-#### Scenario: An employee without a language gets the fallback
-@e2e exclude language resolution in PHP; covered by a unit test of the language resolver
-- **GIVEN** `default_language` is `en` and an employee who chose no language in Nextcloud
-- **WHEN** humaniq sends that employee a notification
-- **THEN** the notification is in English
+#### Scenario: An employee without a language gets the installation default
+@e2e exclude language resolution in PHP; covered by LanguageResolverTest::testAnEmployeeWithoutALanguageGetsTheInstallationDefault (phpunit)
+- **GIVEN** the instance's `default_language` is `en` and an employee who chose no language
+- **WHEN** humaniq writes a document or notification for that employee
+- **THEN** it is in English
 
-#### Scenario: The employee's own language wins
-@e2e exclude covered by a unit test of the language resolver
-- **GIVEN** `default_language` is `en` and an employee whose Nextcloud language is Nederlands
-- **WHEN** humaniq sends that employee a notification
-- **THEN** the notification is in Dutch
+#### Scenario: The employee's own language still wins
+@e2e exclude covered by LanguageResolverTest::testTheEmployeesOwnLanguageWins (phpunit)
+- **GIVEN** the instance default is `nl` and an employee chose `en` in their personal settings
+- **WHEN** humaniq writes to them
+- **THEN** it is in English
+
+#### Scenario: No installation default set
+@e2e exclude covered by LanguageResolverTest::testWithoutAnInstallationDefaultNextcloudResolvesTheLanguage (phpunit)
+- **GIVEN** the instance has no `default_language` and the employee chose none
+- **WHEN** humaniq writes to them
+- **THEN** it uses Nextcloud's own language resolution (IFactory), as every other app does
+
+#### Scenario: An install that answered the old Taal step
+@e2e exclude covered by RemoveDefaultLanguageKeyTest (phpunit)
+- **GIVEN** an install where humaniq's app config `default_language` was set by the old Taal step
+- **WHEN** the app is upgraded
+- **THEN** the stored value is no longer read, and a repair step removes it
+
+#### Scenario: The setup wizard has no Taal step
+@e2e exclude manifest shape, covered by SetupControllerTest::testTheWizardDeclaresItsSixStepsInOrder
+- **GIVEN** an administrator opens "Humaniq instellen"
+- **WHEN** they go through the wizard
+- **THEN** the steps are Welkom, Voorbeeldgegevens laden?, Administraties, Werkwijze, Sjablonen, Je bent klaar
+- **AND** the Klaar summary has no Taal row
 
 ### Requirement: The Klaar step SHALL recap every answer with a way back to change it (REQ-FTS-011)
 
@@ -360,11 +407,11 @@ SHALL open the previous step and Annuleren SHALL close the wizard without storin
 
 Rows: `plt-setup-wizard` (humaniq matrix). Board: `humaniq/HuSetUp`, step Klaar.
 
-#### Scenario: The administrator changes the language from the recap
+#### Scenario: The administrator changes the working mode from the recap
 @e2e tests/e2e/spec-coverage/setup-wizard-six-steps.spec.ts
-- **GIVEN** the Klaar step after the administrator picked Nederlands on the Taal step
-- **WHEN** they press Wijzigen on the Taal row, pick English and return to Klaar
-- **THEN** the Taal row reads English
+- **GIVEN** the Klaar step after the administrator picked Organisation with staff on the Werkwijze step
+- **WHEN** they press Wijzigen on the Werkwijze row, pick Sole proprietorship and return to Klaar
+- **THEN** the Werkwijze row reads Sole proprietorship
 
 #### Scenario: A failed health check is shown as failed
 @e2e exclude needs an instance with a broken import; covered by SetupControllerTest

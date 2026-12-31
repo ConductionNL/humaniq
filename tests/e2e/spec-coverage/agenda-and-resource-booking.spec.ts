@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -116,6 +116,7 @@ test.describe.serial("agenda, rostering and resource booking", () => {
 		await api.dispose();
 	});
 
+	// @e2e rostering::a-shift-names-what-it-needs
 	test("a shift stores the competences it needs, as a set", async () => {
 		const shiftId = await create("Shift", {
 			name: `Nachtcontrole horeca ${RUN_ID}`,

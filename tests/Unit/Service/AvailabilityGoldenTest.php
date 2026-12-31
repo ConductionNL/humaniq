@@ -33,27 +33,30 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 
 use DateTimeImmutable;
 use OCA\Humaniq\Service\AvailabilityService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Golden cases for free hours.
  *
- * @covers \OCA\Humaniq\Service\AvailabilityService
- * @uses   \OCA\Humaniq\Service\EmployeeWindow
- * @uses   \OCA\Humaniq\Service\CommitmentSpan
- * @uses   \OCA\Humaniq\Service\AgendaComposer
- * @uses   \OCA\Humaniq\Service\AgendaBookingEntries
- * @uses   \OCA\Humaniq\Service\AgendaSecondmentEntries
- * @uses   \OCA\Humaniq\Service\AgendaSubject
- * @uses   \OCA\Humaniq\Service\AgendaWindow
- * @uses   \OCA\Humaniq\Service\CompetenceCheckService
- * @uses   \OCA\Humaniq\Service\WorkingHoursService
- * @uses \OCA\Humaniq\Service\EmployeeWorkingTime
- * @uses \OCA\Humaniq\Service\WorkingDay
- * @uses \OCA\Humaniq\Service\WorkingTimeSources
  *
  * @spec openspec/specs/agenda-and-resource-booking/spec.md#REQ-AGD-002
  */
+#[CoversClass(\OCA\Humaniq\Service\AvailabilityService::class)]
+#[UsesClass(\OCA\Humaniq\Service\EmployeeWindow::class)]
+#[UsesClass(\OCA\Humaniq\Service\CommitmentSpan::class)]
+#[UsesClass(\OCA\Humaniq\Service\AgendaComposer::class)]
+#[UsesClass(\OCA\Humaniq\Service\AgendaBookingEntries::class)]
+#[UsesClass(\OCA\Humaniq\Service\AgendaSecondmentEntries::class)]
+#[UsesClass(\OCA\Humaniq\Service\AgendaSubject::class)]
+#[UsesClass(\OCA\Humaniq\Service\AgendaWindow::class)]
+#[UsesClass(\OCA\Humaniq\Service\CompetenceCheckService::class)]
+#[UsesClass(\OCA\Humaniq\Service\WorkingHoursService::class)]
+#[UsesClass(\OCA\Humaniq\Service\EmployeeWorkingTime::class)]
+#[UsesClass(\OCA\Humaniq\Service\WorkingDay::class)]
+#[UsesClass(\OCA\Humaniq\Service\WorkingTimeSources::class)]
 class AvailabilityGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/availability.json';
@@ -75,9 +78,8 @@ class AvailabilityGoldenTest extends TestCase {
 	 * @param string $case The case name.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testGolden(string $case): void {
 		$flags = (JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
 		$actual = json_encode($this->free(self::scenarios()[$case]), $flags);

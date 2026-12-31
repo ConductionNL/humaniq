@@ -29,14 +29,15 @@ namespace OCA\Humaniq\Tests\Unit\Lifecycle;
 
 use OCA\Humaniq\Lifecycle\IkbSpendApprovalGuard;
 use OCA\Humaniq\Service\RecordStoreInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Separation of duties and the balance.
- *
- * @covers \OCA\Humaniq\Lifecycle\IkbSpendApprovalGuard
- * @uses \OCA\Humaniq\Lifecycle\NoSelfApprovalGuard
  */
+#[CoversClass(\OCA\Humaniq\Lifecycle\IkbSpendApprovalGuard::class)]
+#[UsesClass(\OCA\Humaniq\Lifecycle\NoSelfApprovalGuard::class)]
 class IkbSpendApprovalGuardTest extends TestCase {
 
 	/**

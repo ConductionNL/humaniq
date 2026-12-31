@@ -36,6 +36,9 @@ use OCA\Humaniq\Service\RegisterImporter;
 use OCA\Humaniq\Service\SettingsService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -45,15 +48,15 @@ use RuntimeException;
 /**
  * Golden cases for the register import and the fragment merge.
  *
- * @covers \OCA\Humaniq\Service\RegisterImporter
- * @covers \OCA\Humaniq\Service\RegisterConfigReader
- * @uses   \OCA\Humaniq\Service\SettingsService
- * @uses   \OCA\Humaniq\Service\OpenRegisterAppImport
- * @uses   \OCA\Humaniq\Service\InternalWriteMarker
- * @uses   \OCA\Humaniq\Service\OpenRegisterAvailability
  *
  * @spec openspec/specs/hrm-rule-engine/spec.md
  */
+#[CoversClass(\OCA\Humaniq\Service\RegisterImporter::class)]
+#[CoversClass(\OCA\Humaniq\Service\RegisterConfigReader::class)]
+#[UsesClass(\OCA\Humaniq\Service\SettingsService::class)]
+#[UsesClass(\OCA\Humaniq\Service\OpenRegisterAppImport::class)]
+#[UsesClass(\OCA\Humaniq\Service\InternalWriteMarker::class)]
+#[UsesClass(\OCA\Humaniq\Service\OpenRegisterAvailability::class)]
 class RegisterConfigLoadGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/register-config-load.json';
@@ -77,9 +80,8 @@ class RegisterConfigLoadGoldenTest extends TestCase {
 	 * @param string $case The case name.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testGolden(string $case): void {
 		$flags = (JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
 		$imports = self::imports();

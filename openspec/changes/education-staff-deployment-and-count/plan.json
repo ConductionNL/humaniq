@@ -1,0 +1,71 @@
+{
+  "change": "education-staff-deployment-and-count",
+  "project": "humaniq",
+  "repo": "ConductionNL/humaniq",
+  "base_branch": "main",
+  "tracking_issue": 1741,
+  "feature_branch": "feature/1741/education-staff-deployment-and-count",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "1.1 Add the `hr-deployment.json` fragment with `DeploymentPlan`, its lifecycle and",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "1.2 Add `CaoRegistry::annualNormHours()`, null for unverified or placeholder values.",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "1.3 Verify the CAO PO normjaartaak against the PO-Raad CAO text and record the source.",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "1.4 Add `DeploymentPlanService::normFor()`. Verify: unit test for a full-time contract,",
+      "status": "done"
+    },
+    {
+      "id": 5,
+      "title": "2.1 Add `GET /api/deployment/org-units/{id}`. Verify: controller test that an",
+      "status": "done"
+    },
+    {
+      "id": 6,
+      "title": "2.2 Add `DeploymentPlans`, `DeploymentPlanDetail`, `Taakbeleid` and the menu entry.",
+      "status": "done"
+    },
+    {
+      "id": 7,
+      "title": "3.1 Obtain the current IPTO file specification from OCW and DUO and record its version.",
+      "status": "pending"
+    },
+    {
+      "id": 8,
+      "title": "3.2 Add `brinNummer` to `hrAdministration` and `IptoExportService`. Verify: unit test",
+      "status": "pending"
+    },
+    {
+      "id": 9,
+      "title": "3.3 Add `POST /api/deployment/ipto-export` (admin or HR) and the action. Verify:",
+      "status": "pending"
+    },
+    {
+      "id": 10,
+      "title": "3.4 Seed the school, teachers and plans. Verify: `npm run check:seed-refs` exits 0.",
+      "status": "done"
+    },
+    {
+      "id": 11,
+      "title": "4.1 e2e test or a reason-bearing `@e2e exclude` per scenario (gate 19), and `@spec`",
+      "status": "done"
+    },
+    {
+      "id": 12,
+      "title": "4.2 One live check: open `Taakbeleid` for the seeded school and read the overload;",
+      "status": "done"
+    }
+  ]
+}

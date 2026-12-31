@@ -34,6 +34,7 @@ use OCA\Humaniq\Kernel\Contracts\TimeEntryEventServiceInterface;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use OCA\Humaniq\Support\ResolvesSchemaSlug;
@@ -73,30 +74,14 @@ class TimesheetApprovalListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-002
 	 */
+	#[Override]
 	public function handle(Event $event): void {
 		if (($event instanceof ObjectUpdatedEvent) === false) {
 			return;
 		}
 
 		try {
-			$newEntity = $event->getNewObject();
-			$oldEntity = $event->getOldObject();
-			$schemaSlug = $this->resolveSchemaSlug((string)$newEntity->getSchema());
-			if ($schemaSlug === '') {
-				return;
-			}
-
-			$newData = $newEntity->getObject();
-			$oldData = null;
-			if ($oldEntity !== null) {
-				$oldData = $oldEntity->getObject();
-			}
-
-			$this->eventService->maybeDispatchApproved(
-				schemaSlug: $schemaSlug,
-				oldData: $oldData,
-				newData: $newData
-			);
+			$this->dispatchApproval(event: $event);
 		} catch (\Throwable $e) {
 			// Never break the save path — a failure to resolve or emit is logged
 			// and swallowed (fire-and-forget per REQ-TEC-002).
@@ -107,4 +92,27 @@ class TimesheetApprovalListener implements IEventListener {
 		}//end try
 
 	}//end handle()
+
+	/**
+	 * Hand the old and new data of an updated object to the time entry event service.
+	 *
+	 * @param ObjectUpdatedEvent $event The dispatched event.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/time-entry-capture/spec.md#REQ-TEC-002
+	 */
+	private function dispatchApproval(ObjectUpdatedEvent $event): void {
+		$newEntity = $event->getNewObject();
+		$schemaSlug = $this->resolveSchemaSlug((string)$newEntity->getSchema());
+		if ($schemaSlug === '') {
+			return;
+		}
+
+		$this->eventService->maybeDispatchApproved(
+			schemaSlug: $schemaSlug,
+			oldData: $event->getOldObject()?->getObject(),
+			newData: $newEntity->getObject()
+		);
+	}//end dispatchApproval()
 }//end class

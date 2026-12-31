@@ -227,6 +227,14 @@
 	"dependencies": [
 		"openregister"
 	],
+	"features": [
+		{
+			"default": false,
+			"description": "Show the WBSO hours statements, the mededeling to RvO and the RvO comparison under Hours.",
+			"key": "wbso",
+			"label": "WBSO administration"
+		}
+	],
 	"menu": [
 		{
 			"icon": "ViewDashboardOutline",
@@ -806,6 +814,16 @@
 					"id": "BhvCertificeringen",
 					"label": "Emergency response certifications",
 					"route": "BhvCertificeringen"
+				},
+				{
+					"icon": "ClockCheckOutline",
+					"id": "HoursStatements",
+					"label": "WBSO hours statements",
+					"order": 22,
+					"route": "HoursStatements",
+					"visibleIf": {
+						"feature": "wbso"
+					}
 				}
 			],
 			"icon": "CalendarWeekendOutline",
@@ -1872,7 +1890,7 @@
 						"content": {
 							"endpointSource": {
 								"params": {
-									"metric": "absence-rate"
+									"metrics": "absence-rate,billable-ratio,payroll-cost,headcount,approval-lead-time"
 								},
 								"url": "/apps/humaniq/api/analytics/trends"
 							},
@@ -1885,8 +1903,8 @@
 							"icon": "AlertCircleOutline",
 							"label": "Absence rate",
 							"layout": "horizontal",
-							"previousField": "latest.previous",
-							"valueField": "latest.value"
+							"previousField": "absence-rate.latest.previous",
+							"valueField": "absence-rate.latest.value"
 						},
 						"id": "kpi-absence-rate",
 						"title": "Absence rate",
@@ -1897,7 +1915,7 @@
 						"content": {
 							"endpointSource": {
 								"params": {
-									"metric": "billable-ratio"
+									"metrics": "absence-rate,billable-ratio,payroll-cost,headcount,approval-lead-time"
 								},
 								"url": "/apps/humaniq/api/analytics/trends"
 							},
@@ -1910,8 +1928,8 @@
 							"icon": "Percent",
 							"label": "Billable ratio",
 							"layout": "horizontal",
-							"previousField": "latest.previous",
-							"valueField": "latest.value"
+							"previousField": "billable-ratio.latest.previous",
+							"valueField": "billable-ratio.latest.value"
 						},
 						"id": "kpi-billable-ratio",
 						"title": "Billable ratio",
@@ -1922,7 +1940,7 @@
 						"content": {
 							"endpointSource": {
 								"params": {
-									"metric": "payroll-cost"
+									"metrics": "absence-rate,billable-ratio,payroll-cost,headcount,approval-lead-time"
 								},
 								"url": "/apps/humaniq/api/analytics/trends"
 							},
@@ -1936,8 +1954,8 @@
 							"icon": "CashMultiple",
 							"label": "Payroll cost",
 							"layout": "horizontal",
-							"previousField": "latest.previous",
-							"valueField": "latest.value"
+							"previousField": "payroll-cost.latest.previous",
+							"valueField": "payroll-cost.latest.value"
 						},
 						"id": "kpi-payroll-cost",
 						"title": "Payroll cost",
@@ -1949,9 +1967,9 @@
 							"emptyLabel": "No hours registered yet",
 							"endpointSource": {
 								"params": {
-									"metric": "billable-ratio"
+									"metrics": "absence-rate,billable-ratio,payroll-cost,headcount,approval-lead-time"
 								},
-								"responsePath": "series",
+								"responsePath": "billable-ratio.series",
 								"url": "/apps/humaniq/api/analytics/trends"
 							},
 							"height": "100%",
@@ -1974,9 +1992,9 @@
 							"emptyLabel": "No absence data yet",
 							"endpointSource": {
 								"params": {
-									"metric": "absence-rate"
+									"metrics": "absence-rate,billable-ratio,payroll-cost,headcount,approval-lead-time"
 								},
-								"responsePath": "series",
+								"responsePath": "absence-rate.series",
 								"url": "/apps/humaniq/api/analytics/trends"
 							},
 							"height": "100%",
@@ -2000,9 +2018,9 @@
 							"emptyLabel": "No employees with a start date yet",
 							"endpointSource": {
 								"params": {
-									"metric": "headcount"
+									"metrics": "absence-rate,billable-ratio,payroll-cost,headcount,approval-lead-time"
 								},
-								"responsePath": "series",
+								"responsePath": "headcount.series",
 								"url": "/apps/humaniq/api/analytics/trends"
 							},
 							"height": "100%",
@@ -2032,9 +2050,9 @@
 							"emptyLabel": "No completed payroll runs yet",
 							"endpointSource": {
 								"params": {
-									"metric": "payroll-cost"
+									"metrics": "absence-rate,billable-ratio,payroll-cost,headcount,approval-lead-time"
 								},
-								"responsePath": "series",
+								"responsePath": "payroll-cost.series",
 								"url": "/apps/humaniq/api/analytics/trends"
 							},
 							"height": "100%",
@@ -2061,9 +2079,9 @@
 							"emptyLabel": "No approved requests yet",
 							"endpointSource": {
 								"params": {
-									"metric": "approval-lead-time"
+									"metrics": "absence-rate,billable-ratio,payroll-cost,headcount,approval-lead-time"
 								},
-								"responsePath": "series",
+								"responsePath": "approval-lead-time.series",
 								"url": "/apps/humaniq/api/analytics/trends"
 							},
 							"height": "100%",
@@ -9039,7 +9057,7 @@
 						"id": "mutations",
 						"label": "Mutation report",
 						"method": "POST",
-						"onSuccessRoute": "PayrollMutationReportDetail",
+						"openResponse": true,
 						"params": {
 							"toRunId": "@objectId"
 						},
@@ -9052,6 +9070,10 @@
 						"id": "book-correction",
 						"label": "Book retro correction",
 						"onSuccessRoute": "PayrollAdjustmentDetail",
+						"props": {
+							"originalPayrollRunId": "@objectId",
+							"originalPeriod": "@object.period"
+						},
 						"register": "humaniq",
 						"schema": "PayrollAdjustment",
 						"successMessage": "Draft correction created. Use Recompute to calculate the delta.",
@@ -9148,15 +9170,7 @@
 							},
 							"icon": "CashMultiple",
 							"label": "Total gross",
-							"source": {
-								"field": "totalGross",
-								"filter": {
-									"id": "@objectId"
-								},
-								"metric": "sum",
-								"register": "humaniq",
-								"schema": "PayrollRun"
-							},
+							"objectField": "totalGross",
 							"valueColor": "#0082c9"
 						},
 						"icon": "CashMultiple",
@@ -9173,15 +9187,7 @@
 							},
 							"icon": "CurrencyEur",
 							"label": "Total net",
-							"source": {
-								"field": "totalNet",
-								"filter": {
-									"id": "@objectId"
-								},
-								"metric": "sum",
-								"register": "humaniq",
-								"schema": "PayrollRun"
-							},
+							"objectField": "totalNet",
 							"valueColor": "#46ba61"
 						},
 						"icon": "CurrencyEur",
@@ -9198,15 +9204,7 @@
 							},
 							"icon": "ScaleBalance",
 							"label": "Liability balance",
-							"source": {
-								"field": "withholdingLiabilityBalance",
-								"filter": {
-									"id": "@objectId"
-								},
-								"metric": "sum",
-								"register": "humaniq",
-								"schema": "PayrollRun"
-							},
+							"objectField": "withholdingLiabilityBalance",
 							"valueColor": "#e9322d"
 						},
 						"icon": "ScaleBalance",
@@ -14173,6 +14171,9 @@
 			},
 			"id": "MijnUren",
 			"route": "/mijn/uren",
+			"slots": {
+				"below-header": "MyHoursTimer"
+			},
 			"title": "My hours",
 			"type": "index"
 		},
@@ -14443,6 +14444,220 @@
 			"id": "SickLeaveCaseDetail",
 			"route": "/sick-leave/:id",
 			"title": "Sick leave case",
+			"type": "detail"
+		},
+		{
+			"config": {
+				"_note": "wbso-administration: the statement is approved before it is sent or closed (lifecycle, D2). Setting Send to RvO on an approved statement starts the WBSO mededeling versturen flow, which records RvO's reference and amount (D3). Status, the mededeling outcome and the RvO fields are written by the lifecycle and the flow, never by hand.",
+				"layout": [
+					{
+						"gridHeight": 1,
+						"gridWidth": 12,
+						"gridX": 0,
+						"gridY": 0,
+						"id": 1,
+						"widgetId": "reconciliation"
+					},
+					{
+						"gridHeight": 4,
+						"gridWidth": 8,
+						"gridX": 0,
+						"gridY": 1,
+						"id": 2,
+						"widgetId": "data"
+					},
+					{
+						"gridHeight": 4,
+						"gridWidth": 8,
+						"gridX": 0,
+						"gridY": 5,
+						"id": 3,
+						"widgetId": "amounts"
+					},
+					{
+						"gridHeight": 8,
+						"gridWidth": 4,
+						"gridX": 8,
+						"gridY": 1,
+						"id": 4,
+						"widgetId": "related"
+					},
+					{
+						"gridHeight": 4,
+						"gridWidth": 12,
+						"gridX": 0,
+						"gridY": 9,
+						"id": 5,
+						"widgetId": "files"
+					}
+				],
+				"lifecycleActions": {
+					"field": "status",
+					"transitions": [
+						{
+							"action": "approve",
+							"from": [
+								"draft"
+							],
+							"label": "Approve",
+							"to": "approved"
+						},
+						{
+							"action": "reopen",
+							"from": [
+								"approved"
+							],
+							"label": "Reopen",
+							"to": "draft"
+						},
+						{
+							"action": "close",
+							"from": [
+								"approved"
+							],
+							"label": "Close quarter",
+							"to": "closed"
+						}
+					]
+				},
+				"register": "humaniq",
+				"schema": "HoursStatement",
+				"sidebar": {
+					"showMetadata": true
+				},
+				"widgets": [
+					{
+						"content": {
+							"text": "The amount RvO confirmed differs from the afdracht we projected. Check the hours and the hourly rate before you book the deduction.",
+							"variant": "warning"
+						},
+						"id": "reconciliation",
+						"title": "Reconciliation",
+						"type": "banner",
+						"visibleWhen": {
+							"all": [
+								{
+									"field": "projectedAmount",
+									"op": "notEmpty"
+								},
+								{
+									"field": "rvoAmount",
+									"op": "notEmpty"
+								},
+								{
+									"field": "rvoAmount",
+									"op": "neq",
+									"value": "@object.projectedAmount"
+								}
+							]
+						}
+					},
+					{
+						"content": {
+							"columns": 2,
+							"include": [
+								"projectId",
+								"quarter",
+								"hours",
+								"notificationDocument",
+								"notificationRequested"
+							],
+							"overrides": {
+								"hours": {
+									"editable": false,
+									"order": 3
+								},
+								"notificationDocument": {
+									"order": 4
+								},
+								"notificationRequested": {
+									"order": 5
+								},
+								"projectId": {
+									"editable": false,
+									"order": 1
+								},
+								"quarter": {
+									"editable": false,
+									"order": 2
+								}
+							},
+							"title": "Hours statement"
+						},
+						"icon": "ClockCheckOutline",
+						"id": "data",
+						"title": "Hours statement",
+						"type": "data"
+					},
+					{
+						"content": {
+							"columns": 2,
+							"include": [
+								"projectedAmount",
+								"rvoAmount",
+								"status",
+								"notificationStatus",
+								"rvoReference",
+								"notificationSentAt",
+								"errorMessage"
+							],
+							"overrides": {
+								"errorMessage": {
+									"editable": false,
+									"order": 7
+								},
+								"notificationSentAt": {
+									"editable": false,
+									"order": 6
+								},
+								"notificationStatus": {
+									"editable": false,
+									"order": 4
+								},
+								"projectedAmount": {
+									"editable": false,
+									"order": 1
+								},
+								"rvoAmount": {
+									"editable": false,
+									"order": 2
+								},
+								"rvoReference": {
+									"editable": false,
+									"order": 5
+								},
+								"status": {
+									"editable": false,
+									"order": 3
+								}
+							},
+							"title": "Projected and RvO"
+						},
+						"icon": "ScaleBalance",
+						"id": "amounts",
+						"title": "Projected and RvO",
+						"type": "data"
+					},
+					{
+						"content": {
+							"title": "Related"
+						},
+						"icon": "LinkVariant",
+						"id": "related",
+						"title": "Related",
+						"type": "related"
+					},
+					{
+						"icon": "FolderOutline",
+						"id": "files",
+						"title": "Mededeling documents",
+						"type": "files"
+					}
+				]
+			},
+			"id": "HoursStatementDetail",
+			"route": "/wbso/hours-statements/:id",
+			"title": "WBSO hours statement",
 			"type": "detail"
 		},
 		{
@@ -22414,6 +22629,40 @@
 			"config": {
 				"allowExport": true,
 				"columns": [
+					"quarter",
+					"projectId",
+					"hours",
+					"projectedAmount",
+					"rvoAmount",
+					"status",
+					"notificationStatus"
+				],
+				"defaultOrder": "-quarter",
+				"description": "The WBSO hours of each S&O project per quarter, the afdracht we expect and what RvO confirmed.",
+				"filter": {
+					"administrationId": "@workspace.activeAdministrationId?"
+				},
+				"filters": [
+					"status",
+					"notificationStatus",
+					"quarter"
+				],
+				"register": "humaniq",
+				"schema": "HoursStatement",
+				"sort": {
+					"field": "quarter",
+					"order": "desc"
+				}
+			},
+			"id": "HoursStatements",
+			"route": "/wbso/hours-statements",
+			"title": "WBSO hours statements",
+			"type": "index"
+		},
+		{
+			"config": {
+				"allowExport": true,
+				"columns": [
 					"year",
 					"employeeId",
 					"totalCompensation",
@@ -22959,7 +23208,7 @@
 		"enabled": true,
 		"steps": [
 			{
-				"body": "Manage your people, contracts, leave and payroll in one place. This takes a minute: pick whether to load example data, add your administrations, say how you work and pick a language, and you're ready.",
+				"body": "Manage your people, contracts, leave and payroll in one place. This takes a minute: pick whether to load example data, add your administrations, say how you work, and you're ready.",
 				"id": "welcome",
 				"title": "Welcome to Humaniq",
 				"type": "info"
@@ -23040,25 +23289,6 @@
 				"required": false,
 				"summaryHint": "You can change it later per administration under Configuration, Administrations.",
 				"title": "Way of working",
-				"type": "choice"
-			},
-			{
-				"body": "The language of the documents and notifications Humaniq makes for employees who did not pick one. Employees choose their own language in their personal settings.",
-				"configKey": "default_language",
-				"id": "language",
-				"options": [
-					{
-						"label": "Nederlands",
-						"value": "nl"
-					},
-					{
-						"label": "English",
-						"value": "en"
-					}
-				],
-				"required": false,
-				"summaryHint": "Employees who picked their own language keep it.",
-				"title": "Language",
 				"type": "choice"
 			},
 			{

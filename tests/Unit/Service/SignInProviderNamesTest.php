@@ -25,15 +25,15 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use OCA\Humaniq\Service\SignInProviderNames;
 use OCP\DB\IResult;
 use OCP\IDBConnection;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Reading provider names from the sign-in apps' tables.
- *
- * @covers \OCA\Humaniq\Service\SignInProviderNames
  */
+#[CoversClass(\OCA\Humaniq\Service\SignInProviderNames::class)]
 class SignInProviderNamesTest extends TestCase {
 
 	/**

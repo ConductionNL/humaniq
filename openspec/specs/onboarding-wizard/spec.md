@@ -53,19 +53,22 @@ are explicitly out of scope.
 `configuration.x-openregister-lifecycle` on the schema declares `field: status`, `initial: aangenomen`, `terminal: [afgerond, geannuleerd]`, and transitions `contract_bevestigen` (aangenomen→contract_getekend), `gegevens_valideren` (contract_getekend→gegevens_gevalideerd), `gereed_melden` (gegevens_gevalideerd→gereed_eerste_werkdag), `starten` (gereed_eerste_werkdag→proeftijd_lopend), `afronden` (proeftijd_lopend→afgerond), `annuleren` (aangenomen|contract_getekend|gegevens_gevalideerd|gereed_eerste_werkdag|proeftijd_lopend→geannuleerd). Each forward transition's description documents its checklist gate (`contract_bevestigen`: contractSigned; `gegevens_valideren`: bsnValidated + ibanVerified; `gereed_melden`: widCheckDone + itProvisioned + pensioenAangemeld). **No transition carries a `requires:` guard** — gate enforcement stays in the audit rules because the active `humaniq-rule-compliance-enforcement` change owns write-time guard wiring for compliance-checked schemas.
 
 #### Scenario: Case walks the happy path
-@e2e exclude covered by OnboardingLifecycleDeclarationTest::testTheHappyPathEndsAfgerond, which walks the declared edges OpenRegister executes (phpunit)
+
+@e2e tests/e2e/onboarding-lifecycle.spec.ts "a case with a passing right-to-work check walks the page from Hired to Completed"
 - **GIVEN** an `Onboarding` in status `aangenomen`
 - **WHEN** the actions `contract_bevestigen`, `gegevens_valideren`, `gereed_melden`, `starten`, `afronden` are executed in order via the OpenRegister lifecycle endpoint
 - **THEN** the object's `status` ends as `afgerond`
 
 #### Scenario: Illegal jump is rejected
-@e2e exclude covered by OnboardingLifecycleDeclarationTest::testNoEdgeJumpsFromAangenomenToProeftijdLopend: no declared edge, so OpenRegister has no transition to run (phpunit)
+
+@e2e tests/e2e/onboarding-lifecycle.spec.ts "a jump from Hired to Complete is refused by the engine and the page stays on Hired"
 - **GIVEN** a case in status `aangenomen`
 - **WHEN** the `starten` action is attempted
 - **THEN** OpenRegister rejects the transition (no `aangenomen→proeftijd_lopend` edge)
 
 #### Scenario: Cancellation from any pre-afgerond state
-@e2e exclude covered by OnboardingLifecycleDeclarationTest::testCancellationFromEveryOpenStateAndNotFromATerminal (phpunit)
+
+@e2e tests/e2e/onboarding-lifecycle.spec.ts "Cancel from Details verified ends Cancelled, and a cancelled case offers no Cancel"
 - **GIVEN** a case in status `gegevens_gevalideerd`
 - **WHEN** `annuleren` is executed
 - **THEN** status becomes `geannuleerd`; **AND** `annuleren` is not a declared edge from `afgerond` or `geannuleerd`
@@ -129,9 +132,9 @@ New auto-discovered provider `lib/Standards/Checks/NlOnboardingChecks.php` (impl
 - **WHEN** the audit runs
 - **THEN** `onboarding-visser` flags `nl-onboarding-wid-check` and no other new-rule violation is reported; **AND** no pre-existing check regresses
 
-### Requirement: New onboarding pages SHALL surface the case, its checklist, and the lifecycle under the `Onboarding & ATS` menu group (REQ-OBW-005)
+### Requirement: New onboarding pages SHALL surface the case, its checklist, and the lifecycle under the People menu group (REQ-OBW-005)
 
-`src/manifest.json` gains (a) a new menu group with the byte-identical tuple `{id: "OnboardingAtsGroup", label: "Onboarding & ATS", icon: "AccountPlus", order: 106}` — pinned for a clean union with the parallel `recruiting-ats-basic` change, which declares the same tuple (design.md D5) — containing an `Onboardings` child ("Onboardings", icon `AccountPlusOutline`); (b) an `Onboardings` index page (route `/onboardings`, register `hrmq`, schema `Onboarding`) with columns `employeeId`, `status`, `startDate`, `proeftijdEndDate`, filter `status`, default sort `startDate` descending; (c) an `OnboardingDetail` detail page (route `/onboardings/:id`) with a "Case" `data` widget (excluding the checklist fields), a "Checklist" `data` widget (including the six gate booleans + `widCheckDate` + `notes` — the SickLeaveCaseDetail grouped-data pattern), a `related` widget (the `$ref` Employee resolves there), a files widget for contract/WID artefacts (`type: integration`, `integrationId: files`), a `lifecycleActions` block exposing Contract bevestigen / Gegevens valideren / Gereed melden / Starten / Afronden / Annuleren (exactly the REQ-OBW-002 edges, no invented ones), and an audit-history sidebar tab. `src/icons.js` registers `AccountPlus` and `AccountPlusOutline`. The manifest validates (`npm run check:manifest`).
+The merged manifest menu has (a) an `Onboardings` entry ("Onboardings", icon `AccountPlusOutline`) in the People group (`EmployeesGroup`, `src/manifest.d/05-menu.json`), beside the other recruiting and leaving pages; (b) an `Onboardings` index page (route `/onboardings`, register `hrmq`, schema `Onboarding`) with columns `employeeId`, `status`, `startDate`, `proeftijdEndDate`, filter `status`, default sort `startDate` descending; (c) an `OnboardingDetail` detail page (route `/onboardings/:id`) with a "Case" `data` widget (excluding the checklist fields), a "Checklist" `data` widget (including the six gate booleans + `widCheckDate` + `notes` — the SickLeaveCaseDetail grouped-data pattern), a `related` widget (the `$ref` Employee resolves there), a files widget for contract/WID artefacts (`type: integration`, `integrationId: files`), a `lifecycleActions` block exposing Contract bevestigen / Gegevens valideren / Gereed melden / Starten / Afronden / Annuleren (exactly the REQ-OBW-002 edges, no invented ones), and an audit-history sidebar tab. `src/icons.js` registers `AccountPlus` and `AccountPlusOutline`. The manifest validates (`npm run check:manifest`).
 
 #### Scenario: Manifest stays valid
 @e2e exclude Validated by `npm run check:manifest` in CI (ci.yml frontend-checks), a Node validator, not a browser journey
@@ -139,15 +142,19 @@ New auto-discovered provider `lib/Standards/Checks/NlOnboardingChecks.php` (impl
 - **THEN** it exits 0
 
 #### Scenario: Detail page drives the lifecycle
+
+@e2e tests/e2e/onboarding-lifecycle.spec.ts "Confirm contract moves the page to Contract signed and offers Validate data"
 - **GIVEN** a case in status `aangenomen` opened on `OnboardingDetail`
 - **WHEN** the user executes Contract bevestigen
 - **THEN** the page reflects status `contract_getekend` and offers Gegevens valideren
 
-@e2e exclude covered by tests/Unit/Settings/OnboardingDetailDeclarationTest.php::testTheDetailPageDrivesTheLifecycleFromAangenomen (phpunit): a register or manifest declaration asserted without a browser
 
 #### Scenario: Menu group tuple matches the coordination pin
+@e2e exclude covered by tests/js/menuAndReferencePages.test.mjs 'no menu id appears twice, so a wizard group is never duplicated' and 'Onboardings and Offboardings each appear once and open an existing page' (node --test over the effective menu); the page is not driven in a browser
 - **WHEN** the merged manifest menu is inspected
-- **THEN** exactly one group with id `OnboardingAtsGroup` exists, with label `Onboarding & ATS`, icon `AccountPlus`, order `106`
+- **THEN** the `Onboardings` entry appears exactly once, it opens an existing index page, and no menu id is declared twice
+
+The separate Onboarding & ATS group this scenario once pinned was folded into the People group when the menu was regrouped.
 
 ### Requirement: Seed data SHALL provide one mid-flow case exercising the WID violation and one clean completed case (REQ-OBW-006)
 

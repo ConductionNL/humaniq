@@ -12,16 +12,16 @@ namespace OCA\Humaniq\Tests\Unit\Standards;
 use OCA\Humaniq\Standards\CaoRegistry;
 use OCA\Humaniq\Standards\RuleCatalogue;
 use OCA\Humaniq\Tests\Support\FunctionShadow;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
 /**
  * A rule file or CAO file that is not well formed is skipped; the rest of
  * the catalogue still loads.
- *
- * @covers \OCA\Humaniq\Standards\RuleCatalogue
- * @covers \OCA\Humaniq\Standards\CaoRegistry
  */
+#[CoversClass(\OCA\Humaniq\Standards\RuleCatalogue::class)]
+#[CoversClass(\OCA\Humaniq\Standards\CaoRegistry::class)]
 class MalformedCatalogueFilesTest extends TestCase {
 
 	protected function setUp(): void {
