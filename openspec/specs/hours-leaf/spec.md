@@ -55,10 +55,12 @@ object's uuid.
 The widget SHALL distinguish "no hours booked" from "hours could not be read".
 
 #### Scenario: The read fails
+@e2e exclude covered in part by tests/js/hoursCardTimerStates.test.mjs ("an unreadable week says nothing instead of a total of 0", node:test): a missing week or an error reads as unreadable and draws no week line, and the template shows the unread line before the people and the empty line; the card on a consuming app's page is not rendered here
 - **WHEN** the time-entry query returns an error
 - **THEN** the headline figure renders a dash and an error line, and never `0`.
 
 #### Scenario: The object genuinely has no hours
+@e2e exclude covered in part by tests/js/hoursCardTimerStates.test.mjs ("a week that was read with no hours is a read week, not an unreadable one" and "a week that could not be read is told apart from a week with no hours", node:test): a successful empty read is not unreadable and the template carries the explicit empty line after the people list; the card on a consuming app's page is not rendered here
 - **WHEN** the query succeeds and returns no entries
 - **THEN** the headline renders `0` with an explicit empty line, which is a claim
   about the data the widget actually read.
