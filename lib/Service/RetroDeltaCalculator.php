@@ -422,7 +422,7 @@ class RetroDeltaCalculator {
 	 * @return string
 	 */
 	private function idOf(array $row): string {
-		return RegisterRows::idOf($row);
+		return (new RegisterRows())->idOf($row);
 	}//end idOf()
 
 }//end class

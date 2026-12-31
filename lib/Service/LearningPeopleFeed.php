@@ -85,8 +85,8 @@ class LearningPeopleFeed implements LearningPeopleFeedInterface {
 	 * @return PeopleFeedIndexes
 	 */
 	private function indexes(string $today): PeopleFeedIndexes {
-		$employeesById = $this->indexById($this->gateway->loadAll('Employee'));
-		$unitsById = $this->indexById($this->gateway->loadAll('OrgUnit'));
+		$employeesById = $this->orgResolution->indexById($this->gateway->loadAll('Employee'));
+		$unitsById = $this->orgResolution->indexById($this->gateway->loadAll('OrgUnit'));
 		$assignmentsByEmployeeId = [];
 		foreach ($this->gateway->loadAll('OrgAssignment') as $assignment) {
 			$assignmentsByEmployeeId[trim((string)($assignment['employeeId'] ?? ''))][] = $assignment;
@@ -195,25 +195,6 @@ class LearningPeopleFeed implements LearningPeopleFeedInterface {
 
 		return $latest;
 	}//end latest()
-
-	/**
-	 * Rows keyed by id.
-	 *
-	 * @param list<array<string, mixed>> $rows The rows.
-	 *
-	 * @return array<string, array<string, mixed>>
-	 */
-	private function indexById(array $rows): array {
-		$index = [];
-		foreach ($rows as $row) {
-			$id = trim((string)($row['id'] ?? $row['@self']['id'] ?? ''));
-			if ($id !== '') {
-				$index[$id] = $row;
-			}
-		}
-
-		return $index;
-	}//end indexById()
 
 	/**
 	 * A moment as a Unix timestamp, or null when absent or unreadable.
