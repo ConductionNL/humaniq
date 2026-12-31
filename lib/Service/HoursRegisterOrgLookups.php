@@ -47,7 +47,7 @@ trait HoursRegisterOrgLookups {
 	#[Override]
 	public function uniqueManagerUserIdFor(string $employeeId, string $onDate): ?string {
 		return $this->orgResolution->uniqueOrNull(
-			$this->orgResolution->resolveManagerUserIds(employeeId: $employeeId, onDate: $onDate, indexes: ['assignments' => $this->assignmentsIndexFor($employeeId), 'units' => $this->indexById($this->loadAll('OrgUnit')), 'employees' => $this->indexById($this->loadAll('Employee'))])
+			$this->orgResolution->resolveManagerUserIds(employeeId: $employeeId, onDate: $onDate, indexes: ['assignments' => $this->assignmentsIndexFor($employeeId), 'units' => $this->orgResolution->indexById($this->loadAll('OrgUnit')), 'employees' => $this->orgResolution->indexById($this->loadAll('Employee'))])
 		);
 	}//end uniqueManagerUserIdFor()
 
@@ -68,7 +68,7 @@ trait HoursRegisterOrgLookups {
 			$this->orgResolution->resolveCostCenters(
 				employeeId: $employeeId,
 				assignmentsByEmployeeId: $this->assignmentsIndexFor($employeeId),
-				unitsById: $this->indexById($this->loadAll('OrgUnit')),
+				unitsById: $this->orgResolution->indexById($this->loadAll('OrgUnit')),
 				onDate: $onDate
 			)
 		);
@@ -117,23 +117,4 @@ trait HoursRegisterOrgLookups {
 
 		return null;
 	}//end findEmployeeByUserId()
-
-	/**
-	 * Key rows by their id.
-	 *
-	 * @param array<int, array<string, mixed>> $rows The rows.
-	 *
-	 * @return array<string, array<string, mixed>> The byId index.
-	 */
-	private function indexById(array $rows): array {
-		$index = [];
-		foreach ($rows as $row) {
-			$id = trim((string)($row['id'] ?? $row['@self']['id'] ?? ''));
-			if ($id !== '') {
-				$index[$id] = $row;
-			}
-		}
-
-		return $index;
-	}//end indexById()
 }//end trait

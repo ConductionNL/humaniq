@@ -45,16 +45,6 @@ final class LeaveBalanceStore {
 	use NormalisesRows;
 
 	/**
-	 * Max objects loaded per type when scanning for the requests behind a balance.
-	 *
-	 * Mirrors LeaveBuySellSettlementService::LIMIT: the manifest filter grammar
-	 * cannot express the employee/year/leaveType triple, so the match happens here.
-	 *
-	 * @var int
-	 */
-	private const LIMIT = 10000;
-
-	/**
 	 * @param ContainerInterface $container DI container for lazy ObjectService resolution.
 	 * @param SettingsService $settingsService Register slug source.
 	 * @param LoggerInterface $logger Logger.
@@ -66,6 +56,16 @@ final class LeaveBalanceStore {
 	) {
 
 	}//end __construct()
+
+	/**
+	 * Max objects loaded per type when scanning for the requests behind a balance.
+	 *
+	 * Mirrors LeaveBuySellSettlementService::LIMIT: the manifest filter grammar
+	 * cannot express the employee/year/leaveType triple, so the match happens here.
+	 *
+	 * @var int
+	 */
+	private const LIMIT = 10000;
 
 	/**
 	 * Load every row of one schema.
