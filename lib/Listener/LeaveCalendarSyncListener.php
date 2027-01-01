@@ -26,7 +26,6 @@ namespace OCA\Humaniq\Listener;
 
 use OCA\Humaniq\BackgroundJob\LeaveCalendarSyncJob;
 use OCA\Humaniq\Service\HoursRegisterGateway;
-use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\OpenRegister\Event\ObjectDeletedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
@@ -77,34 +76,36 @@ class LeaveCalendarSyncListener implements IEventListener {
 	 */
 	#[Override]
 	public function handle(Event $event): void {
-		$object = $this->objectOf(event: $event);
-		if ($object === null) {
+		$schema = $this->schemaOf(event: $event);
+		if ($schema === null) {
 			return;
 		}
 
-		$slug = strtolower($this->gateway->resolveSchemaSlug((string)$object->getSchema()));
-		if (in_array($slug, self::SLUGS, true) === true) {
+		$slug = $this->gateway->resolveSchemaSlug($schema);
+		if (in_array(strtolower($slug), self::SLUGS, true) === true) {
 			$this->jobList->add(LeaveCalendarSyncJob::class);
 		}
 	}//end handle()
 
 	/**
-	 * The object a post-save or post-delete event is about, or null for any other event.
+	 * The schema id of the saved or deleted object an event is about, or null for any other event.
 	 *
 	 * @param Event $event The dispatched event.
 	 *
-	 * @return ObjectEntity|null
+	 * @return string|null
 	 */
-	private function objectOf(Event $event): ?ObjectEntity {
+	private function schemaOf(Event $event): ?string {
+		$changed = [ObjectCreatedEvent::class, ObjectDeletedEvent::class];
+		$object  = null;
 		if ($event instanceof ObjectUpdatedEvent) {
-			return $event->getNewObject();
+			$object = $event->getNewObject();
 		}
 
-		if ($event instanceof ObjectCreatedEvent || $event instanceof ObjectDeletedEvent) {
-			return $event->getObject();
+		if ($object === null && in_array($event::class, $changed, true) === true) {
+			$object = $event->getObject();
 		}
 
-		return null;
-	}//end objectOf()
+		return $object?->getSchema();
+	}//end schemaOf()
 
 }//end class
