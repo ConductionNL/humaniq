@@ -17,10 +17,10 @@ Humaniq assembles the yearly third-party payments report (uitbetalingen aan derd
 
 ## Deliberate differences
 
-To be filled in from the parity test. Known candidates, measured against `totalsPerPayee()`:
+Measured by `tests/Unit/Service/ThirdPartyReportTemplateParityTest.php`, whose fixture gives identical totals:
 
-- The old code rounds each payment's amount and expense allowance to cents before adding; the engine sums the stored decimals and the figures step rounds once per payee. A payee with many sub-cent amounts can differ by one cent before the cut to whole euros.
-- The old code skips a payment without `payeeId`; the engine groups it under an empty key, which the figures step drops.
+- The old code rounded each payment's amount and expense allowance to cents before adding them; `ThirdPartyTemplateFigures` rounds the engine's sums once per payee. Amounts are entered in cents, so the two agree; stored values with sub-cent fractions could differ by one cent before the cut to whole euros.
+- The engine groups a payment without `payeeId` under an empty key; `ThirdPartyTemplateFigures` drops that row, as the old code skipped the payment.
 
 ## Out of scope
 
