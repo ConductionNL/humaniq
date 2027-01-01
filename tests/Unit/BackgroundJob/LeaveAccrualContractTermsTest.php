@@ -142,7 +142,8 @@ class LeaveAccrualContractTermsTest extends TestCase {
 		);
 
 		$container = $this->createMock(ContainerInterface::class);
-		$container->method('get')->with('OCA\OpenRegister\Service\ObjectService')->willReturn($fake);
+		$container->method('has')->willReturn($terms !== null);
+		$container->method('get')->willReturnCallback(static fn (string $id): ?object => ($id === 'OCA\OpenRegister\Service\ObjectService' ? $fake : $terms));
 
 		$settings = $this->createMock(SettingsService::class);
 		$settings->method('getRegisterSlug')->willReturn('humaniq');
@@ -153,7 +154,7 @@ class LeaveAccrualContractTermsTest extends TestCase {
 		$time = $this->createMock(ITimeFactory::class);
 		$time->method('getTime')->willReturn((new \DateTimeImmutable($now))->getTimestamp());
 
-		$job = new LeaveAccrualJob($time, $container, $settings, $this->createMock(LoggerInterface::class), $this->createMock(LeaveBalanceProjectionService::class), $terms);
+		$job = new LeaveAccrualJob($time, $container, $settings, $this->createMock(LoggerInterface::class), $this->createMock(LeaveBalanceProjectionService::class));
 
 		return [$job, $fake];
 	}//end job()

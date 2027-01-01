@@ -51,7 +51,6 @@ declare(strict_types=1);
 namespace OCA\Humaniq\BackgroundJob;
 
 use DateTimeImmutable;
-use OCA\Humaniq\Kernel\Contracts\EmploymentTermsResolverInterface;
 use OCA\Humaniq\Kernel\Contracts\LeaveBalanceProjectionServiceInterface;
 use OCA\Humaniq\Service\SettingsService;
 use OCA\Humaniq\Support\ConvertsRowsToArrays;
@@ -109,6 +108,14 @@ class LeaveAccrualJob extends TimedJob {
 	private const LEAVE_TYPE = 'holiday';
 
 	/**
+	 * The service that resolves the leave days of a contract, looked up
+	 * lazily like the ObjectService so the job still runs without it.
+	 *
+	 * @var string
+	 */
+	private const TERMS_SERVICE = 'OCA\Humaniq\Kernel\Contracts\EmploymentTermsResolverInterface';
+
+	/**
 	 * The summary of a run while `leave_accrual_enabled` is off: no period,
 	 * nothing written.
 	 *
@@ -122,7 +129,6 @@ class LeaveAccrualJob extends TimedJob {
 	 * @param SettingsService $settingsService Register slug + `leave_accrual_enabled`/`leave_bovenwettelijk_annual_hours` config.
 	 * @param LoggerInterface $logger Logger.
 	 * @param LeaveBalanceProjectionServiceInterface $projection Recomputes every balance, applying the lapses due today.
-	 * @param EmploymentTermsResolverInterface|null $terms Leave days of a contract (its override or its CAO); null keeps the statutory minimum and the app setting.
 	 */
 	public function __construct(
 		ITimeFactory $time,
@@ -130,7 +136,6 @@ class LeaveAccrualJob extends TimedJob {
 		private readonly SettingsService $settingsService,
 		private readonly LoggerInterface $logger,
 		private readonly LeaveBalanceProjectionServiceInterface $projection,
-		private readonly ?EmploymentTermsResolverInterface $terms = null,
 	) {
 		parent::__construct(time: $time);
 
@@ -330,13 +335,13 @@ class LeaveAccrualJob extends TimedJob {
 	 * @return array<string, float>|null
 	 */
 	private function leaveDays(array $contract): ?array {
-		if ($this->terms === null || $contract === []) {
+		if ($contract === [] || $this->container->has(self::TERMS_SERVICE) === false) {
 			return null;
 		}
 
 		try {
-			$resolved = $this->terms->resolveLeaveEntitlementDays($contract);
-		} catch (\InvalidArgumentException $e) {
+			$resolved = $this->container->get(self::TERMS_SERVICE)->resolveLeaveEntitlementDays($contract);
+		} catch (\Throwable $e) {
 			$this->logger->warning('LeaveAccrualJob: leave terms of the contract are refused, the statutory minimum applies: ' . $e->getMessage());
 			return null;
 		}
