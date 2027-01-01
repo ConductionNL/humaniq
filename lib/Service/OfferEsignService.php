@@ -138,6 +138,13 @@ class OfferEsignService implements OfferEsignServiceInterface {
 	private readonly FilinqSigningGateway $signing;
 
 	/**
+	 * The read-only signing-status poll.
+	 *
+	 * @var OfferSignatureSync
+	 */
+	private readonly OfferSignatureSync $sync;
+
+	/**
 	 * Builds the shared FilinqSigningGateway from the same collaborators, so
 	 * the offer path and the HR document path raise requests one way.
 	 *
@@ -159,6 +166,7 @@ class OfferEsignService implements OfferEsignServiceInterface {
 		private readonly LoggerInterface $logger,
 	) {
 		$this->signing = new FilinqSigningGateway(container: $container, appManager: $appManager, recovery: $signingRecovery, logger: $logger);
+		$this->sync = new OfferSignatureSync(signing: $this->signing, letterService: $letterService, applications: $applications, logger: $logger);
 	}//end __construct()
 
 	/**
@@ -523,13 +531,9 @@ class OfferEsignService implements OfferEsignServiceInterface {
 
 	/**
 	 * Read-only poll of the docudesk signing-request status onto
-	 * `Application.offerSigningStatus`. NEVER writes `Application.status` or
-	 * invokes the `aannemen` transition (design.md D7, REQ-OFFR-006) --
-	 * observing `COMPLETED` here is informational only. `getRequest()`
-	 * carries no session guard, so this is genuinely CLI-safe (design.md D5
-	 * point 3), unlike `requestSignature()`.
+	 * `Application.offerSigningStatus` (design.md D7, REQ-OFFR-006); see `OfferSignatureSync`.
 	 *
-	 * @param string|null $applicationId One Application id, or null for the default scope: every Application whose `offerSigningRequestId` is set and `offerSigningStatus` is PENDING/IN_PROGRESS.
+	 * @param string|null $applicationId One Application id, or null for every Application still awaiting a signature.
 	 *
 	 * @return array<int, array<string, mixed>> One outcome per polled Application.
 	 *
@@ -537,124 +541,8 @@ class OfferEsignService implements OfferEsignServiceInterface {
 	 */
 	#[Override]
 	public function syncSignatureStatus(string|null $applicationId = null): array {
-		$applicationId = ($applicationId !== null && trim($applicationId) !== '') ? trim($applicationId) : null;
-
-		$targets = $this->resolveSyncTargets($applicationId);
-		if (is_array($targets) === false) {
-			// Explicit id given but not found.
-			return [$this->outcome((string)$applicationId, null, 'usage-error', 'Application niet gevonden: ' . $applicationId)];
-		}
-
-		if ($this->docudeskAvailable() === false) {
-			$message = 'Docudesk is niet beschikbaar; status kan niet worden gesynchroniseerd.';
-			return array_map(fn (array $app): array => $this->outcome((string)($app['id'] ?? $app['@self']['id'] ?? ''), $app, 'skipped-no-docudesk', $message), array_values($targets));
-		}
-
-		return array_map(fn (array $application): array => $this->syncOne($application), array_values($targets));
+		return $this->sync->sync($applicationId);
 	}//end syncSignatureStatus()
-
-	/**
-	 * Resolve the Application(s) `syncSignatureStatus()` polls.
-	 *
-	 * @param string|null $applicationId One Application id, or null for the default scope.
-	 *
-	 * @return array<int, array<string, mixed>>|false The target rows, or false when an explicit id does not resolve.
-	 */
-	private function resolveSyncTargets(string|null $applicationId): array|false {
-		if ($applicationId !== null) {
-			$application = $this->applications->find($applicationId);
-			return $application === null ? false : [$application];
-		}
-
-		$targets = [];
-		foreach ($this->applications->loadAll() as $application) {
-			if (self::awaitsSignature(application: $application) === true) {
-				$targets[] = $application;
-			}
-		}
-
-		return $targets;
-	}//end resolveSyncTargets()
-
-	/**
-	 * Whether an Application has a signing request that is still active.
-	 *
-	 * @param array<string, mixed> $application The Application.
-	 *
-	 * @return bool
-	 *
-	 * @spec openspec/specs/offer-esign/spec.md
-	 */
-	private static function awaitsSignature(array $application): bool {
-		$requestId = trim((string)($application['offerSigningRequestId'] ?? ''));
-		$signingStatus = (string)($application['offerSigningStatus'] ?? '');
-		return $requestId !== '' && in_array($signingStatus, self::ACTIVE_SIGNING_STATUSES, true) === true;
-	}//end awaitsSignature()
-
-	/**
-	 * Poll one Application's signing request and reflect its status.
-	 *
-	 * @param array<string, mixed> $application The Application to sync.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function syncOne(array $application): array {
-		$appId = (string)($application['id'] ?? $application['@self']['id'] ?? '');
-		$requestId = trim((string)($application['offerSigningRequestId'] ?? ''));
-
-		if ($requestId === '') {
-			return $this->outcome($appId, $application, 'usage-error', 'Application heeft geen offerSigningRequestId; niets te synchroniseren.');
-		}
-
-		try {
-			$request = $this->signing->read($requestId);
-		} catch (\Throwable $e) {
-			return $this->readFailed(appId: $appId, application: $application, requestId: $requestId, error: $e);
-		}
-
-		if ($request === null) {
-			return $this->outcome($appId, $application, 'not-found', 'Signing-request niet toegankelijk: ' . $requestId . '; status blijft ongewijzigd.');
-		}
-
-		return $this->applyStatus(appId: $appId, application: $application, status: (string)($request['status'] ?? ''));
-	}//end syncOne()
-
-	/**
-	 * Store the status of the signing request on the application.
-	 *
-	 * @param string               $appId       The application id.
-	 * @param array<string, mixed> $application The application.
-	 * @param string               $status      The status the signing request reports.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function applyStatus(string $appId, array $application, string $status): array {
-		if ($status === '') {
-			return $this->outcome($appId, $application, 'not-found', 'Signing-request bevat geen status; status blijft ongewijzigd.');
-		}
-
-		$updated = $this->applications->save($application, ['offerSigningStatus' => $status]);
-
-		return $this->outcome($appId, $updated, 'synced', 'offerSigningStatus bijgewerkt naar ' . $status . '.');
-	}//end applyStatus()
-
-	/**
-	 * Report a signing request that could not be read, leaving the application unchanged.
-	 *
-	 * Not-found (or any other read failure) is logged rather than thrown (REQ-OFFR-006).
-	 *
-	 * @param string               $appId       The application id.
-	 * @param array<string, mixed> $application The application.
-	 * @param string               $requestId   The signing request id.
-	 * @param \Throwable           $error       The read failure.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function readFailed(string $appId, array $application, string $requestId, \Throwable $error): array {
-		$this->logger->info('OfferEsignService: kon signing-request ' . $requestId . ' niet ophalen (status blijft ongewijzigd): ' . $error->getMessage());
-
-		return $this->outcome($appId, $application, 'not-found', 'Signing-request niet gevonden: ' . $requestId . '; status blijft ongewijzigd.');
-	}//end readFailed()
 
 	/**
 	 * Duck-typed docudesk availability probe (design.md D5, REQ-OFFR-004):
