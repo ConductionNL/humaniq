@@ -4433,7 +4433,11 @@
         "No calendar": "No calendar",
         "The leave calendar could not be loaded.": "The leave calendar could not be loaded.",
         "The leave calendar is saved.": "The leave calendar is saved.",
-        "The leave calendar could not be saved.": "The leave calendar could not be saved."
+        "The leave calendar could not be saved.": "The leave calendar could not be saved.",
+        "Leave approver group": "Leave approver group",
+        "The Nextcloud group whose members approve the leave requests of this team. Leave empty when only the manager approves.": "The Nextcloud group whose members approve the leave requests of this team. Leave empty when only the manager approves.",
+        "Approvers": "Approvers",
+        "The accounts in the approver group of the employee's team, who may read and decide this request.": "The accounts in the approver group of the employee's team, who may read and decide this request."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

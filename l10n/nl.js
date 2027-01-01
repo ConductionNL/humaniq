@@ -8695,7 +8695,11 @@ OC.L10N.register(
         "No calendar": "Geen agenda",
         "The leave calendar could not be loaded.": "De verlofagenda kon niet worden geladen.",
         "The leave calendar is saved.": "De verlofagenda is opgeslagen.",
-        "The leave calendar could not be saved.": "De verlofagenda kon niet worden opgeslagen."
+        "The leave calendar could not be saved.": "De verlofagenda kon niet worden opgeslagen.",
+        "Leave approver group": "Goedkeurdersgroep voor verlof",
+        "The Nextcloud group whose members approve the leave requests of this team. Leave empty when only the manager approves.": "De Nextcloud-groep waarvan de leden het verlof van dit team goedkeuren. Laat leeg als alleen de leidinggevende goedkeurt.",
+        "Approvers": "Goedkeurders",
+        "The accounts in the approver group of the employee's team, who may read and decide this request.": "De accounts in de goedkeurdersgroep van het team van de medewerker, die deze aanvraag mogen lezen en beslissen."
     },
     "nplurals=2; plural=(n != 1);"
 )

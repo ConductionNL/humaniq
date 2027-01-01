@@ -4,7 +4,7 @@
         "schemas": {
             "LeaveRequest": {
                 "slug": "LeaveRequest",
-                "authorization": {"read": ["humaniq-hr", "humaniq-payroll", {"group": "authenticated", "match": {"userId": "$userId"}}, {"group": "authenticated", "match": {"managerUserId": "$userId"}}], "create": ["humaniq-hr", "authenticated"], "update": ["humaniq-hr", {"group": "authenticated", "match": {"userId": "$userId"}}, {"group": "authenticated", "match": {"managerUserId": "$userId"}}], "delete": ["humaniq-hr", {"group": "authenticated", "match": {"userId": "$userId"}}]},
+                "authorization": {"read": ["humaniq-hr", "humaniq-payroll", {"group": "authenticated", "match": {"userId": "$userId"}}, {"group": "authenticated", "match": {"managerUserId": "$userId"}}, {"group": "authenticated", "match": {"approverUserIds": {"$contains": "$userId"}}}], "create": ["humaniq-hr", "authenticated"], "update": ["humaniq-hr", {"group": "authenticated", "match": {"userId": "$userId"}}, {"group": "authenticated", "match": {"managerUserId": "$userId"}}, {"group": "authenticated", "match": {"approverUserIds": {"$contains": "$userId"}}}], "delete": ["humaniq-hr", {"group": "authenticated", "match": {"userId": "$userId"}}]},
                 "icon": "CalendarClock",
                 "version": "0.7.0",
                 "title": "Leave request",
@@ -440,6 +440,7 @@
                         "title": "User",
                         "description": "The Nextcloud account this request belongs to, so it appears under the employee's own leave.", "x-notes": "Denormalized Nextcloud user id of the employee this leave request belongs to (mijn-hr-self-service) — a plain NC-user-id string, mirroring the approvedBy convention, never a $ref relation. A copy of the linked Employee's nextcloudUserId, carried here because the manifest filter grammar cannot join across schemas. The MijnVerlof self-service page filters on it with the @me token."
                     },
+                    "approverUserIds": {"type": "array", "items": {"type": "string"}, "nullable": true, "title": "Approvers", "description": "The accounts in the approver group of the employee's team, who may read and decide this request.", "x-notes": "Stamped by the server on every save (LeaveApproverStampListener) from the leaveApproverGroup of the nearest team above the employee's placements, without the employee. Read by the approverUserIds $contains authorization rule; a client value is overwritten."},
                     "managerUserId": {
                         "type": "string",
                         "nullable": true,

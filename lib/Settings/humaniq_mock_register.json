@@ -8136,6 +8136,14 @@
               "match": {
                 "managerUserId": "$userId"
               }
+            },
+            {
+              "group": "authenticated",
+              "match": {
+                "approverUserIds": {
+                  "$contains": "$userId"
+                }
+              }
             }
           ],
           "create": [
@@ -8154,6 +8162,14 @@
               "group": "authenticated",
               "match": {
                 "managerUserId": "$userId"
+              }
+            },
+            {
+              "group": "authenticated",
+              "match": {
+                "approverUserIds": {
+                  "$contains": "$userId"
+                }
               }
             }
           ],
