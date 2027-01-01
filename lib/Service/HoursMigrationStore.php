@@ -33,6 +33,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 
 /**
  * Reads rows and writes migrated timesheets and entries through OpenRegister.
@@ -229,11 +230,11 @@ final class HoursMigrationStore {
 	 *
 	 * @return object The cloned ObjectService.
 	 *
-	 * @throws \RuntimeException When OpenRegister is not installed.
+	 * @throws RuntimeException When OpenRegister is not installed.
 	 */
 	private function objects(): object {
 		if (class_exists('OCA\OpenRegister\Service\ObjectService') === false) {
-			throw new \RuntimeException('humaniq: OpenRegister is not available for the hours migration');
+			throw new RuntimeException('humaniq: OpenRegister is not available for the hours migration');
 		}
 
 		$service = $this->container->get('OCA\OpenRegister\Service\ObjectService');
