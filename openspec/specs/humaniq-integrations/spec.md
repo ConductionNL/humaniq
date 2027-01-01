@@ -30,14 +30,12 @@ Rows: `plt-marketplace` (humaniq matrix).
 
 #### Scenario: Linking a source from humaniq
 
-@e2e exclude covered in part by tests/js/integrationsPage.test.mjs "Add integration leaves for integriq preset to humaniq with the link dialog open" (node test: the hand-off to integriq; the linking and probing happen in integriq)
 - **GIVEN** a declared connection with no source
 - **WHEN** the administrator chooses "Add integration" and picks a source template
 - **THEN** integriq links the source, probes it, and humaniq's page shows the new status
 
 #### Scenario: No integriq, no page
 
-@e2e exclude covered by tests/js/integrationsPage.test.mjs "the Configuratie menu offers Integrations only with integriq, and Access grants always" (node test)
 - **GIVEN** an instance without integriq
 - **WHEN** a user opens the Configuratie menu
 - **THEN** there is no Integrations entry, and "Access grants" is still there

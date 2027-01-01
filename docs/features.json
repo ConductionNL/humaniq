@@ -142,7 +142,7 @@
   {
     "slug": "first-time-setup",
     "title": "First Time Setup",
-    "summary": "An administrator who installs humaniq gets a short guided first run: a welcome, a choice to load example data or start empty, the administrations, working mode, language and templates it starts with (board humaniq/HuSetUp), and a closing recap with a health check.",
+    "summary": "An administrator who installs humaniq gets a short guided first run: a welcome, a choice to load example data or start empty, the administrations, working mode and templates it starts with (board humaniq/HuSetUp), and a closing recap with a health check.",
     "status": "stable",
     "docsUrl": "openspec/specs/first-time-setup/spec.md"
   },
@@ -485,7 +485,7 @@
   {
     "slug": "recruiting-vacancies",
     "title": "Recruiting Vacancies",
-    "summary": "Open the frozen ADR-001 menu-6 Onboarding & ATS surface with the vacancy half of the recruiting MVP: a Vacancy schema with a declarative publish lifecycle (publiceren stamps publishedDate on the carrying write; sluiten closes; terminal), index/detail pages with the per-vacancy candidate list via the related panel, and a seeded published vacancy.",
+    "summary": "Give the recruiting pages in the People menu group the vacancy half of the recruiting MVP: a Vacancy schema with a declarative publish lifecycle (publiceren stamps publishedDate on the carrying write; sluiten closes; terminal), index/detail pages with the per-vacancy candidate list via the related panel, and a seeded published vacancy.",
     "status": "stable",
     "docsUrl": "openspec/specs/recruiting-vacancies/spec.md"
   },

@@ -264,6 +264,12 @@
 					"route": "MijnUrenstaten"
 				},
 				{
+					"icon": "CalendarCheckOutline",
+					"id": "MijnDagAfsluiten",
+					"label": "Close my day",
+					"route": "MijnDagAfsluiten"
+				},
+				{
 					"icon": "ReceiptOutline",
 					"id": "MijnDeclaraties",
 					"label": "My expenses",
@@ -3140,6 +3146,84 @@
 			"id": "MijnGoedkeuringen",
 			"route": "/my-approvals",
 			"title": "My approvals",
+			"type": "dashboard"
+		},
+		{
+			"config": {
+				"_note": "close-day-page (ConductionNL/humaniq#2030, design.md D1-D5): one decision-list widget over GET /api/my-day/close (rows computed server-side: the day timeline's proposal less what is booked on the object that day, without discarded rows). Each row answers book (optional minutes and activity) or discard, posted to POST /api/my-day/close/answer; booking saves a TimeEntry through the hours store, so TimeEntryStampListener stamps and validates it. Every endpoint is caller-scoped with no user parameter. The widget's day picker (content.dateParam) sends ?date= and keeps the day in the route query, so another day, yesterday included, gets its proposal on the same terms; content.total shows the day's proposed minutes above the rows.",
+				"description": "The hours your day proposes per case, lead or meeting. Book each row as proposed or with other minutes, or discard it. Nothing is booked until you book it.",
+				"layout": [
+					{
+						"gridHeight": 8,
+						"gridWidth": 12,
+						"gridX": 0,
+						"gridY": 0,
+						"id": 1,
+						"widgetId": "dag-afsluiten"
+					}
+				],
+				"widgets": [
+					{
+						"content": {
+							"answerLabel": "Book or discard",
+							"answers": [
+								{
+									"fields": [
+										{
+											"field": "minutes",
+											"label": "Minutes (empty: as proposed)",
+											"type": "text"
+										},
+										{
+											"field": "activityCode",
+											"label": "Activity (optional)",
+											"type": "text"
+										}
+									],
+									"label": "Book",
+									"value": "book"
+								},
+								{
+									"label": "Discard",
+									"value": "discard"
+								}
+							],
+							"dateLabel": "Day",
+							"dateParam": "date",
+							"emptyText": "Nothing left to book for this day.",
+							"idField": "object",
+							"itemsPath": "rows",
+							"meta": "{app}",
+							"reason": false,
+							"source": {
+								"url": "/apps/humaniq/api/my-day/close"
+							},
+							"submit": {
+								"label": "Save",
+								"request": {
+									"body": {
+										"date": "{date}",
+										"object": "{object}"
+									},
+									"method": "POST",
+									"url": "/apps/humaniq/api/my-day/close/answer"
+								}
+							},
+							"title": "{title}",
+							"total": {
+								"label": "Minutes proposed for the day",
+								"path": "proposedMinutes"
+							}
+						},
+						"id": "dag-afsluiten",
+						"title": "The day's proposal",
+						"type": "decision-list"
+					}
+				]
+			},
+			"id": "MijnDagAfsluiten",
+			"route": "/mijn/dag-afsluiten",
+			"title": "Close my day",
 			"type": "dashboard"
 		},
 		{

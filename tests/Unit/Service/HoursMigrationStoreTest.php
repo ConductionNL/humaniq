@@ -200,7 +200,8 @@ class HoursMigrationStoreTest extends TestCase {
 		$startedAt = (int)gmmktime(0, 0, 0, 6, 1, 2026);
 		$timesheet = ['hours' => 7.5, 'description' => 'Legacy', 'employeeId' => ' emp-1 ', 'billable' => true, 'projectId' => ' '];
 
-		$this->store($fake)->saveMigrationEntry('ts-1', $timesheet, $startedAt);
+		$store = $this->store($fake);
+		$store->saveMigrationEntry($store->entryOf('ts-1', $timesheet, $startedAt));
 
 		$this->assertSame('TimeEntry', $fake->saved[0]['schema']);
 		$this->assertSame((new MigrationEntryIdentity())->uuidFor('ts-1'), $fake->saved[0]['uuid']);
@@ -223,7 +224,8 @@ class HoursMigrationStoreTest extends TestCase {
 	public function testAMissingEmployeeWritesNoEmployeeKey(): void {
 		$fake = $this->fakeObjectService();
 
-		$this->store($fake)->saveMigrationEntry('ts-2', ['hours' => 1.0, 'employeeId' => ''], 0);
+		$store = $this->store($fake);
+		$store->saveMigrationEntry($store->entryOf('ts-2', ['hours' => 1.0, 'employeeId' => ''], 0));
 
 		$this->assertArrayNotHasKey('employeeId', $fake->saved[0]['object']);
 	}//end testAMissingEmployeeWritesNoEmployeeKey()

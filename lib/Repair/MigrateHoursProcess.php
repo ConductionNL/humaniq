@@ -347,7 +347,7 @@ class MigrateHoursProcess implements IRepairStep {
 			return false;
 		}
 
-		$this->store->saveMigrationEntry(timesheetId: $timesheetId, timesheet: $timesheet, startedAt: $startedAt);
+		$this->store->saveMigrationEntry(entry: $this->store->entryOf(timesheetId: $timesheetId, timesheet: $timesheet, startedAt: $startedAt));
 
 		return true;
 	}//end synthesizeEntry()

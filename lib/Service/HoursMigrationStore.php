@@ -33,6 +33,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 
 /**
  * Reads rows and writes migrated timesheets and entries through OpenRegister.
@@ -86,56 +87,57 @@ final class HoursMigrationStore {
 	 */
 	public function saveTimesheet(array $timesheet, array $caches): void {
 		$timesheetId = trim((string)($timesheet['id'] ?? $timesheet['@self']['id'] ?? ''));
-		$payload = array_merge($this->stripSelf($timesheet), $caches);
-		$this->marker->runInternal(function () use ($payload, $timesheetId): void {
-			$this->objects()->saveObject(
-				object: $payload,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(
-						register: $this->settingsService->getRegisterSlug(),
-						schema: 'Timesheet'
-					),
-					uuid: $timesheetId
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
-		});
+		unset($timesheet['@self']);
+		$payload = array_merge($timesheet, $caches);
+		$this->save(object: $payload, options: $this->optionsFor(schema: 'Timesheet', uuid: $timesheetId));
 	}//end saveTimesheet()
 
 	/**
 	 * Create the one `origin: "migration"` entry for a legacy timesheet.
 	 *
-	 * A deterministic uuid makes the save an upsert: a re-run overwrites the
-	 * entry it created before instead of adding another one.
+	 * A deterministic uuid, derived from the entry's timesheetId, makes the save
+	 * an upsert: a re-run overwrites the entry it created before instead of
+	 * adding another one.
 	 *
-	 * @param string $timesheetId The timesheet uuid.
-	 * @param array<string, mixed> $timesheet The timesheet payload.
-	 * @param int $startedAt The period's UTC start timestamp.
+	 * @param array<string, mixed> $entry The entry payload, as built by entryOf().
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/time-entry-capture/spec.md#Requirement:-A-time-entry's-parent-timesheet-aggregates-its-entries-(REQ-TEC-004)
 	 */
-	public function saveMigrationEntry(string $timesheetId, array $timesheet, int $startedAt): void {
-		$entry = $this->entryOf(timesheetId: $timesheetId, timesheet: $timesheet, startedAt: $startedAt);
-		$uuid = $this->entryIdentity->uuidFor($timesheetId);
-
-		$this->marker->runInternal(function () use ($entry, $uuid): void {
-			$this->objects()->saveObject(
-				object: $entry,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(
-						register: $this->settingsService->getRegisterSlug(),
-						schema: 'TimeEntry'
-					),
-					uuid: $uuid
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
-		});
+	public function saveMigrationEntry(array $entry): void {
+		$uuid = $this->entryIdentity->uuidFor((string)($entry['timesheetId'] ?? ''));
+		$this->save(object: $entry, options: $this->optionsFor(schema: 'TimeEntry', uuid: $uuid));
 	}//end saveMigrationEntry()
+
+	/**
+	 * Save one object as an internal write, outside RBAC and multitenancy.
+	 *
+	 * @param array<string, mixed> $object The payload.
+	 * @param ObjectSaveOptions $options Where and under which uuid to save it.
+	 *
+	 * @return void
+	 */
+	private function save(array $object, ObjectSaveOptions $options): void {
+		$this->marker->runInternal(function () use ($object, $options): void {
+			$this->objects()->saveObject(object: $object, options: $options, _rbac: false, _multitenancy: false);
+		});
+	}//end save()
+
+	/**
+	 * Save options for a schema in the humaniq register under a given uuid.
+	 *
+	 * @param string $schema The schema slug.
+	 * @param string $uuid The object uuid.
+	 *
+	 * @return ObjectSaveOptions
+	 */
+	private function optionsFor(string $schema, string $uuid): ObjectSaveOptions {
+		return new ObjectSaveOptions(
+			target: new ObjectFindTarget(register: $this->settingsService->getRegisterSlug(), schema: $schema),
+			uuid: $uuid
+		);
+	}//end optionsFor()
 
 	/**
 	 * Load EVERY row of a schema as arrays, page by page. One capped page is
@@ -187,7 +189,7 @@ final class HoursMigrationStore {
 	 *
 	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/time-entry-capture/spec.md#Requirement:-A-time-entry's-parent-timesheet-aggregates-its-entries-(REQ-TEC-004)
 	 */
-	private function entryOf(string $timesheetId, array $timesheet, int $startedAt): array {
+	public function entryOf(string $timesheetId, array $timesheet, int $startedAt): array {
 		$hours = (float)($timesheet['hours'] ?? 0);
 		$endedAt = ($startedAt + (int)round($hours * 3600));
 
@@ -223,25 +225,18 @@ final class HoursMigrationStore {
 	}//end entryOf()
 
 	/**
-	 * Drop the read-model `@self` envelope before writing back.
-	 *
-	 * @param array<string, mixed> $row The row as read.
-	 *
-	 * @return array<string, mixed> The writable payload.
-	 */
-	private function stripSelf(array $row): array {
-		unset($row['@self']);
-
-		return $row;
-	}//end stripSelf()
-
-	/**
 	 * A CLONED OpenRegister ObjectService — never the shared instance, whose
 	 * register/schema context may be someone else's live state.
 	 *
 	 * @return object The cloned ObjectService.
+	 *
+	 * @throws RuntimeException When OpenRegister is not installed.
 	 */
 	private function objects(): object {
+		if (class_exists('OCA\OpenRegister\Service\ObjectService') === false) {
+			throw new RuntimeException('humaniq: OpenRegister is not available for the hours migration');
+		}
+
 		$service = $this->container->get('OCA\OpenRegister\Service\ObjectService');
 
 		return clone $service;
