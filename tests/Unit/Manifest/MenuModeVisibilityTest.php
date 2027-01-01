@@ -102,7 +102,7 @@ class MenuModeVisibilityTest extends TestCase {
 	public function testSinglePersonModeHidesOrgChartAndTeamApprovalMenus(): void {
 		$visible = $this->visibleIds('dga_single_person');
 
-		foreach (['OrgUnits', 'OrgAssignments', 'TimesheetApproval', 'TeamUrengoedkeuring', 'LeaveApproval', 'TeamVerlofgoedkeuring', 'ExpenseApproval', 'TeamDeclaratiegoedkeuring', 'PlanningGroup'] as $hidden) {
+		foreach (['OrgUnits', 'OrgAssignments', 'TimesheetApproval', 'TeamUrengoedkeuring', 'LeaveApproval', 'TeamVerlofgoedkeuring', 'TeamLeaveGroupApproval', 'ExpenseApproval', 'TeamDeclaratiegoedkeuring', 'PlanningGroup'] as $hidden) {
 			self::assertNotContains($hidden, $visible, $hidden . ' must be hidden in dga_single_person');
 		}
 		self::assertContains('Employees', $visible);
@@ -119,7 +119,7 @@ class MenuModeVisibilityTest extends TestCase {
 	public function testStandardModeSeesEveryMultiPersonEntry(): void {
 		$visible = $this->visibleIds('standard');
 
-		foreach (['OrgUnits', 'OrgAssignments', 'TimesheetApproval', 'TeamUrengoedkeuring', 'LeaveApproval', 'TeamVerlofgoedkeuring', 'ExpenseApproval', 'TeamDeclaratiegoedkeuring', 'PlanningGroup', 'PayrollGroup', 'Payslips', 'PayrollRuns', 'ProformaPayslipMenu', 'Employees'] as $shown) {
+		foreach (['OrgUnits', 'OrgAssignments', 'TimesheetApproval', 'TeamUrengoedkeuring', 'LeaveApproval', 'TeamVerlofgoedkeuring', 'TeamLeaveGroupApproval', 'ExpenseApproval', 'TeamDeclaratiegoedkeuring', 'PlanningGroup', 'PayrollGroup', 'Payslips', 'PayrollRuns', 'ProformaPayslipMenu', 'Employees'] as $shown) {
 			self::assertContains($shown, $visible, $shown . ' must stay visible in standard mode');
 		}
 	}//end testStandardModeSeesEveryMultiPersonEntry()

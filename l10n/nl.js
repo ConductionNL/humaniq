@@ -5836,6 +5836,7 @@ OC.L10N.register(
         "Team": "Team",
         "Team expense approval": "Team-declaratiegoedkeuring",
         "Team leave approval": "Team-verlofgoedkeuring",
+        "Team leave approval (approver group)": "Team-verlofgoedkeuring (goedkeurdersgroep)",
         "Leave requests without a manager": "Verlofaanvragen zonder leidinggevende",
         "Team timesheet approval": "Team-urengoedkeuring",
         "Template": "Sjabloon",

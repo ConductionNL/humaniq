@@ -70,6 +70,18 @@ class ManagerOrDeputyRecipientResolverTest extends TestCase {
 		self::assertSame([], $this->resolve(['employeeId' => 'emp-solo', 'userId' => 'solo', 'status' => 'submitted'], null));
 	}//end testNobodyIsNotifiedWhenThereIsNoManagerAndNoHrGroup()
 
+	public function testEveryMemberOfTheTeamApproverGroupIsNotifiedOnceAndNotTheRequester(): void {
+		$recipients = $this->resolve(['employeeId' => 'emp-sam', 'userId' => 'sam', 'managerUserId' => 'mila', 'approverUserIds' => ['grp-a', 'mila', 'sam', 'grp-b', ''], 'status' => 'submitted'], ['hr-one']);
+
+		self::assertSame(['mila', 'dirk', 'grp-a', 'grp-b'], $recipients);
+	}//end testEveryMemberOfTheTeamApproverGroupIsNotifiedOnceAndNotTheRequester()
+
+	public function testTheApproverGroupAloneIsEnoughSoHrIsNotNotified(): void {
+		$recipients = $this->resolve(['employeeId' => 'emp-solo', 'userId' => 'solo', 'approverUserIds' => ['grp-a'], 'status' => 'submitted'], ['hr-one']);
+
+		self::assertSame(['grp-a'], $recipients);
+	}//end testTheApproverGroupAloneIsEnoughSoHrIsNotNotified()
+
 	public function testTheFourSubmittedRulesUseTheResolver(): void {
 		$rules = [
 			['hr-leave.json', 'LeaveRequest', 'leave-submitted'],

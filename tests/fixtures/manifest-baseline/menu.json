@@ -494,6 +494,22 @@
 				}
 			},
 			{
+				"id": "TeamLeaveGroupApproval",
+				"label": "Team leave approval (approver group)",
+				"icon": "CheckDecagramOutline",
+				"route": "LeaveRequests",
+				"visibleIf": {
+					"user.administrationMode": {
+						"eq": "standard"
+					}
+				},
+				"query": {
+					"_order": "[{\"key\":\"submittedAt\",\"order\":\"asc\"}]",
+					"approverUserIds": "@me",
+					"status": "submitted"
+				}
+			},
+			{
 				"id": "LeaveWithoutManager",
 				"label": "Leave requests without a manager",
 				"icon": "CheckDecagramOutline",

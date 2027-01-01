@@ -728,6 +728,22 @@
 				},
 				{
 					"icon": "CheckDecagramOutline",
+					"id": "TeamLeaveGroupApproval",
+					"label": "Team leave approval (approver group)",
+					"query": {
+						"_order": "[{\"key\":\"submittedAt\",\"order\":\"asc\"}]",
+						"approverUserIds": "@me",
+						"status": "submitted"
+					},
+					"route": "LeaveRequests",
+					"visibleIf": {
+						"user.administrationMode": {
+							"eq": "standard"
+						}
+					}
+				},
+				{
+					"icon": "CheckDecagramOutline",
 					"id": "LeaveWithoutManager",
 					"label": "Leave requests without a manager",
 					"query": {
@@ -15271,22 +15287,25 @@
 						"content": {
 							"allowCreate": false,
 							"columns": [
+								"year",
 								"leaveType",
-								"entitledHours",
-								"bovenwettelijkHours",
-								"usedHours"
+								"remainingHours",
+								"remainingDays",
+								"expiryDate"
 							],
 							"emptyText": "No leave balance yet",
+							"extend": [
+								"calculations"
+							],
 							"filter": {
 								"administrationId": "@workspace.activeAdministrationId?",
-								"userId": "@me",
-								"year": "@currentFiscalYear"
+								"userId": "@me"
 							},
 							"register": "humaniq",
 							"schema": "LeaveBalance",
 							"sort": {
-								"dir": "asc",
-								"field": "leaveType"
+								"dir": "desc",
+								"field": "year"
 							}
 						},
 						"id": "verlofsaldo",
