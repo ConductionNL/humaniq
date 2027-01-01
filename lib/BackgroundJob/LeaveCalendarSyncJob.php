@@ -29,8 +29,6 @@ namespace OCA\Humaniq\BackgroundJob;
 
 use OCA\Humaniq\Kernel\Contracts\LeaveCalendarServiceInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
-use OCP\BackgroundJob\IJob;
-use OCP\BackgroundJob\TimedJob;
 use Override;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -40,9 +38,7 @@ use Throwable;
  *
  * @spec openspec/specs/leave-calendar-nc/spec.md#requirement-a-daily-job-re-syncs-the-leave-calendar
  */
-class LeaveCalendarSyncJob extends TimedJob {
-
-	private const INTERVAL_SECONDS = 86400;
+class LeaveCalendarSyncJob extends DailyTimedJob {
 
 	/**
 	 * Constructor.
@@ -57,9 +53,6 @@ class LeaveCalendarSyncJob extends TimedJob {
 		private readonly LoggerInterface $logger,
 	) {
 		parent::__construct(time: $time);
-
-		$this->setInterval(seconds: self::INTERVAL_SECONDS);
-		$this->setTimeSensitivity(sensitivity: IJob::TIME_INSENSITIVE);
 	}//end __construct()
 
 	/**

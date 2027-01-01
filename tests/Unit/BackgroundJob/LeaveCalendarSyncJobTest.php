@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\BackgroundJob;
 
+use OCA\Humaniq\BackgroundJob\DailyTimedJob;
 use OCA\Humaniq\BackgroundJob\LeaveCalendarSyncJob;
 use OCA\Humaniq\Kernel\Contracts\LeaveCalendarServiceInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -35,6 +36,7 @@ use RuntimeException;
  * Scenarios "daily safety net" and "no calendar configured".
  */
 #[CoversClass(LeaveCalendarSyncJob::class)]
+#[CoversClass(DailyTimedJob::class)]
 class LeaveCalendarSyncJobTest extends TestCase {
 
 	/**
@@ -96,7 +98,7 @@ class LeaveCalendarSyncJobTest extends TestCase {
 	}//end testAFailingSyncIsLoggedNotThrown()
 
 	/**
-	 * The job runs once a day.
+	 * The job runs once a day, at no fixed time.
 	 *
 	 * @return void
 	 */
@@ -104,6 +106,7 @@ class LeaveCalendarSyncJobTest extends TestCase {
 		$job = $this->job(calendar: $this->createStub(LeaveCalendarServiceInterface::class));
 
 		self::assertSame(86400, $job->getInterval());
+		self::assertFalse($job->isTimeSensitive());
 	}//end testTheJobRunsDaily()
 
 	/**
