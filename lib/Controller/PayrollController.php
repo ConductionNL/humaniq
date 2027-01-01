@@ -85,11 +85,10 @@ namespace OCA\Humaniq\Controller;
 
 use OCA\Humaniq\AppInfo\Application;
 use OCA\Humaniq\Kernel\Contracts\WkrServiceInterface;
-use OCA\Humaniq\Payroll\TaxTables;
+use OCA\Humaniq\Payroll\DgaStatusReport;
 use OCA\Humaniq\Service\CallerContext;
 use OCA\Humaniq\Service\PayrollRunServices;
 use OCA\Humaniq\Service\SettingsService;
-use OCA\Humaniq\Standards\Checks\NlDgaChecks;
 use OCA\Humaniq\Support\ConvertsRowsToArrays;
 use OCA\Humaniq\Support\ReadsTypedRequestParameters;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -463,51 +462,10 @@ class PayrollController extends Controller {
 			return new JSONResponse(['isDga' => false, 'met' => null]);
 		}
 
-		// REUSE the shipped predicate for the verdict — never a reimplemented
-		// norm comparison (acceptance criterion: NlDgaChecks' predicate gains
-		// exactly this one new caller).
-		$met = NlDgaChecks::meetsGebruikelijkloonNorm($employee);
-
-		$grossAnnualCents = self::grossAnnualCents($employee);
-		$jaarnormCents = self::jaarnormCents();
-
-		$justification = trim((string)($employee['gebruikelijkloonJustification'] ?? ''));
-
-		return new JSONResponse(
-			[
-				'isDga' => true,
-				'grossAnnualSalaryCents' => $grossAnnualCents,
-				'jaarnormCents' => $jaarnormCents,
-				'met' => $met,
-				'justification' => ($justification === '' ? null : $justification),
-			]
-		);
+		// The verdict reuses the shipped norm predicate; see DgaStatusReport.
+		return new JSONResponse((new DgaStatusReport())->forEmployee(employee: $employee));
 
 	}//end dgaStatus()
-
-	/**
-	 * The employee's gross annual salary in cents, 0 when no monthly salary is on record.
-	 *
-	 * @param array<string, mixed> $employee The Employee.
-	 *
-	 * @return int
-	 */
-	private static function grossAnnualCents(array $employee): int {
-		$grossMonthly = ($employee['grossMonthlySalary'] ?? null);
-		return (is_numeric($grossMonthly) === true ? (int)round(((float)$grossMonthly) * 12 * 100) : 0);
-	}//end grossAnnualCents()
-
-	/**
-	 * The gebruikelijkloon year norm of the newest loaded tax tables, 0 when none are loaded.
-	 *
-	 * This is the same norm the DGA predicate reads, shown next to the verdict.
-	 *
-	 * @return int Cents.
-	 */
-	private static function jaarnormCents(): int {
-		$ids = TaxTables::availableIds();
-		return ($ids === []) ? 0 : TaxTables::load(max($ids))->gebruikelijkloon()['jaarnormCents'];
-	}//end jaarnormCents()
 
 	/**
 	 * Resolve the caller's OWN `Employee` record by matching

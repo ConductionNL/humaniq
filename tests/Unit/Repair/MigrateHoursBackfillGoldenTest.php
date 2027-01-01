@@ -46,6 +46,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 #[UsesTrait(\OCA\Humaniq\Support\KeepsReadableRows::class)]
 #[UsesClass(\OCA\Humaniq\Service\EntryKind::class)]
 #[UsesClass(\OCA\Humaniq\Service\ManagerChainWalk::class)]
+#[UsesClass(\OCA\Humaniq\Service\HoursMigrationStore::class)]
 class MigrateHoursBackfillGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/migrate-hours-backfill.json';

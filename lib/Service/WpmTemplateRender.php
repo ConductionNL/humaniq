@@ -29,10 +29,8 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Service;
 
-use JsonSerializable;
 use OCA\OpenRegister\Search\Service\Reporting\ReportParameters;
 use OCA\OpenRegister\Search\Service\Reporting\ReportPeriod;
-use OCA\OpenRegister\Search\Service\Reporting\ReportTemplateGenerator;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 
@@ -198,76 +196,9 @@ final class WpmTemplateRender {
 	 * @throws RuntimeException When the template is not installed or the engine answers no json.
 	 */
 	private function renderTemplate(string $slug, array $scope): array {
-		$template = (new ReportParameters())->bind(template: $this->template(slug: $slug), values: ['administrationId' => $scope['administrationId']]);
-		$period = new ReportPeriod(from: sprintf('%04d-01-01', $scope['year']), to: sprintf('%04d-12-31', $scope['year']));
-		$generator = $this->container->get(ReportTemplateGenerator::class);
-		if (($generator instanceof ReportTemplateGenerator) === false) {
-			throw new RuntimeException('OpenRegister\'s report engine is not available');
-		}
+		$engine = new ReportTemplateEngine(container: $this->container);
+		$template = (new ReportParameters())->bind(template: $engine->installed(slug: $slug), values: ['administrationId' => $scope['administrationId']]);
 
-		$rendered = $generator->generate(template: $template, period: $period, format: 'json');
-		$document = json_decode((string)($rendered['bytes'] ?? ''), true);
-		if (is_array($document) === false) {
-			throw new RuntimeException('The report engine answered no json for the template ' . $slug);
-		}
-
-		return $document;
+		return $engine->rendered(template: $template, period: new ReportPeriod(from: sprintf('%04d-01-01', $scope['year']), to: sprintf('%04d-12-31', $scope['year'])));
 	}//end renderTemplate()
-
-	/**
-	 * The installed template's data, by slug.
-	 *
-	 * @param string $slug The template's slug.
-	 *
-	 * @return array<string, mixed>
-	 *
-	 * @throws RuntimeException When the template is not installed.
-	 */
-	private function template(string $slug): array {
-		if (class_exists('OCA\OpenRegister\Service\ObjectService') === false) {
-			throw new RuntimeException('OpenRegister is not available to render the template ' . $slug);
-		}
-
-		foreach ($this->templateRows(slug: $slug) as $row) {
-			$data = $this->toArray(row: $row);
-			if (($data['slug'] ?? null) === $slug) {
-				return $data;
-			}
-		}
-
-		throw new RuntimeException('The report template ' . $slug . ' is not installed; reimport the humaniq register');
-	}//end template()
-
-	/**
-	 * The report-templates objects with the template's slug, as the object service answers.
-	 *
-	 * @param string $slug The template's slug.
-	 *
-	 * @return array<int|string, mixed>
-	 */
-	private function templateRows(string $slug): array {
-		$rows = $this->container->get('OCA\OpenRegister\Service\ObjectService')
-			->setRegister(self::TEMPLATES)
-			->setSchema(self::TEMPLATES)
-			->findAll(['filters' => ['slug' => $slug], 'limit' => 1]);
-
-		return (is_array($rows) === true ? $rows : []);
-	}//end templateRows()
-
-	/**
-	 * A row of the object service as an array.
-	 *
-	 * @param mixed $row An array, or an object entity.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function toArray(mixed $row): array {
-		if (is_object($row) === true && method_exists($row, 'getObject') === true) {
-			$row = $row->getObject();
-		} else if ($row instanceof JsonSerializable) {
-			$row = $row->jsonSerialize();
-		}
-
-		return (is_array($row) === true ? $row : []);
-	}//end toArray()
 }//end class

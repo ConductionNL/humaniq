@@ -188,17 +188,26 @@ test.describe("payroll mutation reports: the run page generates a report", () =>
 		);
 	});
 
-	// The action routes with the run's id instead of the reportId the
-	// endpoint returns, so the report page has nothing to show; that defect
-	// has its own story (ConductionNL/humaniq#2091). Remove the fixme once it
-	// is fixed.
-	test.fixme("the action opens the stored report", async ({ page }) => {
+	// ConductionNL/humaniq#2091: the action opens the report the endpoint
+	// stored (the answer's url names the reportId), not the run's own page.
+	test("the action opens the stored report", async ({ page }) => {
 		const toRunId = runs[1];
 		await open(page, `/payroll-runs/${toRunId}`);
-		await page
+		const action = page
 			.getByRole("button", { name: "Mutation report" })
-			.first()
-			.click();
+			.first();
+		if (await action.isVisible({ timeout: 5_000 }).catch(() => false)) {
+			await action.click();
+		} else {
+			// The header actions overflow into the Actions menu on a narrow page.
+			await page
+				.getByRole("button", { name: /^Actions$/ })
+				.first()
+				.click();
+			await page
+				.getByRole("menuitem", { name: "Mutation report" })
+				.click();
+		}
 		const generated = page.waitForResponse(
 			(res) =>
 				res.url().includes("/api/payroll/mutations") &&
@@ -211,11 +220,25 @@ test.describe("payroll mutation reports: the run page generates a report", () =>
 			})
 			.last()
 			.click();
-		const { reportId } = (await (await generated).json()) as Row;
-		await expect(page, "the action opens the report it made").toHaveURL(
-			new RegExp(`/payroll-mutations/${String(reportId)}`),
+		expect(
+			(await generated).ok(),
+			"the mutations endpoint generated the report",
+		).toBeTruthy();
+		// The action navigates away on success, so the answer's body is gone by
+		// now; the stored reports for the run say which id the page must show.
+		await expect(page, "the action routes to a report page").toHaveURL(
+			/\/payroll-mutations\/[0-9a-f-]{36}/,
 			{ timeout: 30_000 },
 		);
+		const shownId = new URL(page.url()).pathname.split("/").pop();
+		const reportIds = (
+			await list(api, "PayrollMutationReport", { toRunId })
+		).map(idOf);
+		expect(shownId, "the page is not the run's own id").not.toBe(toRunId);
+		expect(
+			reportIds,
+			"the page shows a report stored for the run",
+		).toContain(shownId);
 		await expect(
 			page.locator("main.app-content").first(),
 			"the report page shows the run-level deltas",

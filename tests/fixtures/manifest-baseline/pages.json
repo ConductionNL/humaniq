@@ -48,6 +48,10 @@
 		"route": "/my-approvals"
 	},
 	{
+		"id": "MijnDagAfsluiten",
+		"route": "/mijn/dag-afsluiten"
+	},
+	{
 		"id": "MijnAfdeling",
 		"route": "/my-department"
 	},

@@ -42,6 +42,7 @@ class RetroSettlementRuns {
 	 * @param ContainerInterface $container DI container for lazy ObjectService resolution.
 	 * @param SettingsService $settingsService Register slug.
 	 * @param LoggerInterface $logger Logger.
+	 * @param RegisterRows $registerRows Reads a stored row's id.
 	 *
 	 * @spec openspec/specs/retro-adjustments/spec.md#REQ-RETRO-003
 	 */
@@ -49,6 +50,7 @@ class RetroSettlementRuns {
 		private readonly ContainerInterface $container,
 		private readonly SettingsService $settingsService,
 		private readonly LoggerInterface $logger,
+		private readonly RegisterRows $registerRows = new RegisterRows(),
 	) {
 
 	}//end __construct()
@@ -103,7 +105,7 @@ class RetroSettlementRuns {
 			if ((string)($run['period'] ?? '') === $period
 				&& (string)($run['administrationId'] ?? '') === $administrationId
 			) {
-				$runId = (new RegisterRows())->idOf($run);
+				$runId = $this->registerRows->idOf($run);
 
 				return ($runId === '' ? null : $runId);
 			}
