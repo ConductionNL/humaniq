@@ -27,6 +27,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\HoursRegisterOrgLookups;
+use OCA\Humaniq\Service\ManagerChainWalk;
 use OCA\Humaniq\Service\OrgLookupInterface;
 use OCA\Humaniq\Service\OrgResolutionService;
 use PHPUnit\Framework\Attributes\CoversTrait;
@@ -35,6 +36,7 @@ use PHPUnit\Framework\TestCase;
 
 #[CoversTrait(HoursRegisterOrgLookups::class)]
 #[UsesClass(OrgResolutionService::class)]
+#[UsesClass(ManagerChainWalk::class)]
 class HoursRegisterOrgLookupsTest extends TestCase {
 
 	/**
