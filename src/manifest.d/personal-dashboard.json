@@ -244,7 +244,7 @@
 						}
 					},
 					{
-						"id": "wie-is-weg",
+						"id": "who-is-away",
 						"type": "object-table",
 						"title": "Who is away",
 						"content": {
@@ -363,7 +363,7 @@
 					},
 					{
 						"id": 12,
-						"widgetId": "wie-is-weg",
+						"widgetId": "who-is-away",
 						"gridX": 0,
 						"gridY": 19,
 						"gridWidth": 12,

@@ -15133,7 +15133,7 @@
 						"gridX": 0,
 						"gridY": 19,
 						"id": 12,
-						"widgetId": "wie-is-weg"
+						"widgetId": "who-is-away"
 					}
 				],
 				"widgets": [
@@ -15395,7 +15395,7 @@
 							},
 							"viewAllRoute": "WhoIsAway"
 						},
-						"id": "wie-is-weg",
+						"id": "who-is-away",
 						"title": "Who is away",
 						"type": "object-table"
 					}
