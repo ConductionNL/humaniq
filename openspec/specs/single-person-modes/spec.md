@@ -93,6 +93,9 @@ whenever `manifest.runtime.user.administrationMode` is not `standard`. `Medewerk
 `EmploymentContracts`) and `MijnHrGroup` entries SHALL NOT be hidden by this requirement.
 
 #### Scenario: A dga_single_person caller does not see org-chart or team-approval menus
+
+@e2e exclude covered by tests/Unit/Manifest/MenuModeVisibilityTest.php::testSinglePersonModeHidesOrgChartAndTeamApprovalMenus (phpunit): asserted from the declaration or the service, no browser needed
+
 - **GIVEN** a caller whose active administratie has `mode: dga_single_person`
 - **WHEN** the app navigation renders
 - **THEN** `OrgUnits`, `OrgAssignments`, `TimesheetApproval`, `TeamUrengoedkeuring`, `LeaveApproval`,
@@ -116,11 +119,17 @@ whenever `manifest.runtime.user.administrationMode` is not `standard`. `Medewerk
 receives one monthly `loon` payment through the existing payroll engine.
 
 #### Scenario: An eenmanszaak_no_payroll caller sees no payroll menus
+
+@e2e exclude covered by tests/Unit/Manifest/MenuModeVisibilityTest.php::testNoPayrollModeHidesPayrollMenus (phpunit): asserted from the declaration or the service, no browser needed
+
 - **GIVEN** a caller whose active administratie has `mode: eenmanszaak_no_payroll`
 - **WHEN** the app navigation renders
 - **THEN** no `PayrollGroup` child entry and no `ProformaPayslipMenu` entry appears
 
 #### Scenario: A dga_single_person caller still sees Salarissen
+
+@e2e exclude covered by tests/Unit/Manifest/MenuModeVisibilityTest.php::testSinglePersonModeStillSeesPayroll (phpunit): asserted from the declaration or the service, no browser needed
+
 - **GIVEN** a caller whose active administratie has `mode: dga_single_person`
 - **WHEN** the app navigation renders
 - **THEN** the `PayrollGroup` entries (including `Payslips`, `PayrollRuns`) and `ProformaPayslipMenu` remain
