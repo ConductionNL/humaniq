@@ -27,6 +27,7 @@ use OCA\Humaniq\Payroll\JurisdictionPack;
 use OCA\Humaniq\Payroll\PackSelfTestRun;
 use OCA\Humaniq\Payroll\TaxTables;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -35,6 +36,8 @@ use PHPUnit\Framework\TestCase;
  * @spec openspec/specs/jurisdiction-packs/spec.md#REQ-JP-005
  */
 #[CoversClass(PackSelfTestRun::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\JurisdictionPack::class)]
+#[UsesClass(\OCA\Humaniq\Payroll\TaxTables::class)]
 final class PackSelfTestRunTest extends TestCase {
 
 	/**

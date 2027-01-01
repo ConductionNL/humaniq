@@ -25,6 +25,7 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use OCA\Humaniq\Service\InterviewEventSync;
 use OCA\Humaniq\Service\PreparedInterviewEvent;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -33,6 +34,7 @@ use PHPUnit\Framework\TestCase;
  * @spec openspec/changes/interview-scheduling/specs/interview-scheduling/spec.md#REQ-INTV-003
  */
 #[CoversClass(InterviewEventSync::class)]
+#[UsesClass(\OCA\Humaniq\Service\PreparedInterviewEvent::class)]
 final class InterviewEventSyncTest extends TestCase {
 
 	/**
