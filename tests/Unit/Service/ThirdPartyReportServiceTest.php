@@ -69,6 +69,7 @@ class ThirdPartyReportServiceTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->store = new FakeObjectStore();
+		FakeReportEngine::seedShippedTemplates($this->store);
 		$this->service = $this->serviceWithRelNr('SWO12345');
 
 		$this->store->seed('hrAdministration', 'adm-1', ['administrationId' => 'ADM-001', 'name' => 'Conduction Demo B.V.', 'loonheffingennummer' => '123456789L01', 'postalAddress' => 'Lauriergracht 14h, 1016 RL Amsterdam']);
@@ -353,7 +354,7 @@ class ThirdPartyReportServiceTest extends TestCase {
 	 *
 	 * @param string               $relNr  The ubd_relnr app config value.
 	 * @param LoggerInterface|null          $logger  The logger.
-	 * @param ThirdPartyTemplateRender|null $figures The engine's totals per payee, when wired in.
+	 * @param ThirdPartyTemplateRender|null $figures The engine's totals per payee; over this test's store without it.
 	 *
 	 * @return ThirdPartyReportService
 	 */
@@ -371,35 +372,34 @@ class ThirdPartyReportServiceTest extends TestCase {
 		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturn($relNr);
 
-		return new ThirdPartyReportService(gateway: $gateway, appConfig: $appConfig, logger: ($logger ?? new NullLogger()), figures: $figures);
+		return new ThirdPartyReportService(gateway: $gateway, appConfig: $appConfig, logger: ($logger ?? new NullLogger()), figures: ($figures ?? $this->engineRender(store: $this->store)));
 	}//end serviceWithRelNr()
 
 	/**
-	 * The report engine's render over this test's store.
+	 * The report engine's render over a store.
+	 *
+	 * @param FakeObjectStore $store The store the engine reads.
 	 *
 	 * @return ThirdPartyTemplateRender
 	 */
-	private function engineRender(): ThirdPartyTemplateRender {
+	private function engineRender(FakeObjectStore $store): ThirdPartyTemplateRender {
 		return new ThirdPartyTemplateRender(container: new FakeContainer([
-			'OCA\OpenRegister\Service\ObjectService' => $this->store,
-			ReportTemplateGenerator::class => new FakeReportEngine($this->store),
+			'OCA\OpenRegister\Service\ObjectService' => $store,
+			ReportTemplateGenerator::class => new FakeReportEngine($store),
 		]));
 	}//end engineRender()
 
 	/**
-	 * With the engine wired in, the totals come from the template and give
-	 * the same lines and total as the app's own sum.
+	 * The totals come from the template: two payees' payments of the year
+	 * give two lines and the summed whole euros.
 	 *
 	 * @return void
 	 */
-	public function testTheTotalsComeFromTheEngineWhenWiredIn(): void {
-		FakeReportEngine::seedShippedTemplates($this->store);
-		$service = $this->serviceWithRelNr(relNr: 'SWO12345', figures: $this->engineRender());
-
-		$outcome = $service->assemble('ADM-001', 2026, 'payroll-1');
+	public function testTheTotalsComeFromTheEngine(): void {
+		$outcome = $this->service->assemble('ADM-001', 2026, 'payroll-1');
 
 		self::assertSame(['assembled', 2, 1226], [$outcome['status'], $outcome['lineCount'], $outcome['totalAmount']]);
-	}//end testTheTotalsComeFromTheEngineWhenWiredIn()
+	}//end testTheTotalsComeFromTheEngine()
 
 	/**
 	 * When the engine cannot render (the template is not installed), the
@@ -408,7 +408,7 @@ class ThirdPartyReportServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnEngineThatCannotRenderStoresNothing(): void {
-		$service = $this->serviceWithRelNr(relNr: 'SWO12345', figures: $this->engineRender());
+		$service = $this->serviceWithRelNr(relNr: 'SWO12345', figures: $this->engineRender(store: new FakeObjectStore()));
 
 		$outcome = $service->assemble('ADM-001', 2026, 'payroll-1');
 

@@ -79,18 +79,18 @@ class ThirdPartyReportService {
 	/**
 	 * Constructor.
 	 *
-	 * @param RecordStoreInterface $gateway    The register plumbing.
-	 * @param IAppConfig           $appConfig  The software relation number.
-	 * @param LoggerInterface      $logger     The logger.
-	 * @param IAppManager|null     $appManager The app version for versieSwPakket; 'dev' without it.
-	 * @param ThirdPartyTemplateRender|null $figures The totals per payee from OpenRegister's report engine; the app's own sum without it.
+	 * @param RecordStoreInterface     $gateway    The register plumbing.
+	 * @param IAppConfig               $appConfig  The software relation number.
+	 * @param LoggerInterface          $logger     The logger.
+	 * @param ThirdPartyTemplateRender $figures    The totals per payee, from OpenRegister's report engine.
+	 * @param IAppManager|null         $appManager The app version for versieSwPakket; 'dev' without it.
 	 */
 	public function __construct(
 		private readonly RecordStoreInterface $gateway,
 		private readonly IAppConfig $appConfig,
 		private readonly LoggerInterface $logger,
+		private readonly ThirdPartyTemplateRender $figures,
 		private readonly ?IAppManager $appManager = null,
-		private readonly ?ThirdPartyTemplateRender $figures = null,
 	) {
 	}//end __construct()
 
@@ -113,7 +113,7 @@ class ThirdPartyReportService {
 		}
 
 		try {
-			$totals = $this->totals(administrationId: $administrationId, year: $year);
+			$totals = $this->figures->totalsPerPayee(administrationId: $administrationId, year: $year);
 		} catch (RuntimeException $exception) {
 			$this->logger->warning('Third-party payments report: the report engine could not render the figures', ['exception' => $exception]);
 			return ['status' => 'engine-unavailable', 'reportId' => (string)($current['id'] ?? ''), 'message' => 'De cijfers kunnen nu niet worden berekend; probeer het later opnieuw.'];
@@ -132,26 +132,6 @@ class ThirdPartyReportService {
 
 		return $this->assembled(run: $run);
 	}//end assemble()
-
-	/**
-	 * The totals per payee: from the report engine's template when it is wired in, else the app's own sum.
-	 *
-	 * @param string $administrationId The administration.
-	 * @param int    $year             The year.
-	 *
-	 * @return array<string, array{cents: int, first: string, last: string}>
-	 *
-	 * @throws RuntimeException When the engine is wired in but cannot render the template.
-	 *
-	 * @spec openspec/changes/third-party-payments-template/specs/third-party-payments/spec.md#scenario-the-screen-and-the-route-read-the-engine
-	 */
-	private function totals(string $administrationId, int $year): array {
-		if ($this->figures !== null) {
-			return $this->figures->totalsPerPayee(administrationId: $administrationId, year: $year);
-		}
-
-		return $this->totalsPerPayee(administrationId: $administrationId, year: $year);
-	}//end totals()
 
 	/**
 	 * Build the lines, the findings and the message, and store the report.
@@ -254,33 +234,6 @@ class ThirdPartyReportService {
 
 		return null;
 	}//end reportOf()
-
-	/**
-	 * The year's payments summed per payee, in cents, with the last
-	 * payment date, ordered by each payee's first payment.
-	 *
-	 * @param string $administrationId The administration.
-	 * @param int    $year             The year.
-	 *
-	 * @return array<string, array{cents: int, first: string, last: string}>
-	 */
-	private function totalsPerPayee(string $administrationId, int $year): array {
-		$totals = [];
-		foreach ($this->gateway->findFiltered('ThirdPartyPayment', ['administrationId' => $administrationId]) as $payment) {
-			$paidOn = (string)($payment['paidOn'] ?? '');
-			$payeeId = (string)($payment['payeeId'] ?? '');
-			if ($payeeId === '' || str_starts_with($paidOn, $year . '-') === false) {
-				continue;
-			}
-
-			$cents = ((int)round((float)($payment['amount'] ?? 0) * 100) + (int)round((float)($payment['expenseAllowance'] ?? 0) * 100));
-			$entry = ($totals[$payeeId] ?? ['cents' => 0, 'first' => $paidOn, 'last' => $paidOn]);
-			$totals[$payeeId] = ['cents' => ($entry['cents'] + $cents), 'first' => min($entry['first'], $paidOn), 'last' => max($entry['last'], $paidOn)];
-		}
-
-		uksort($totals, static fn (string $a, string $b): int => [$totals[$a]['first'], $a] <=> [$totals[$b]['first'], $b]);
-		return $totals;
-	}//end totalsPerPayee()
 
 	/**
 	 * What stops the administration itself from reporting.

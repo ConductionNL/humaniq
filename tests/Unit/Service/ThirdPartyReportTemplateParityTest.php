@@ -4,9 +4,11 @@
  * Parity of the `third-party-payments` template with the old report code.
  *
  * The old ThirdPartyReportService summed each payee's payments of one
- * administration and year itself. The template lets OpenRegister's report
- * engine do that; ThirdPartyTemplateFigures reads the render back. On one
- * fixture both must give the same totals per payee, in the same order.
+ * administration and year itself (totalsPerPayee(), removed once this test
+ * was green). Its output for the fixture below is recorded in OLD_TOTALS,
+ * taken by running that code on this fixture at commit 802ca2a. The template
+ * lets OpenRegister's report engine do the sum; ThirdPartyTemplateFigures
+ * reads the render back, and must give the same totals in the same order.
  *
  * @category Tests
  * @package  OCA\Humaniq\Tests\Unit\Service
@@ -27,24 +29,28 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Service;
 
-use OCA\Humaniq\Service\RecordStoreInterface;
-use OCA\Humaniq\Service\ThirdPartyReportService;
 use OCA\Humaniq\Service\ThirdPartyTemplateFigures;
 use OCA\Humaniq\Tests\Unit\Support\FakeObjectStore;
 use OCA\Humaniq\Tests\Unit\Support\FakeReportEngine;
 use OCA\OpenRegister\Search\Service\Reporting\ReportPeriod;
-use OCP\IAppConfig;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\NullLogger;
-use ReflectionMethod;
 
 #[CoversClass(ThirdPartyTemplateFigures::class)]
-#[UsesClass(ThirdPartyReportService::class)]
 class ThirdPartyReportTemplateParityTest extends TestCase {
 
 	private const FRAGMENT = __DIR__ . '/../../../lib/Settings/register.d/hr-report-templates.json';
+
+	/**
+	 * The old totalsPerPayee() output for the fixture, recorded at 802ca2a.
+	 *
+	 * @var array<string, array{cents: int, first: string, last: string}>
+	 */
+	private const OLD_TOTALS = [
+		'payee-b' => ['cents' => 14000, 'first' => '2026-01-01', 'last' => '2026-12-31'],
+		'payee-a' => ['cents' => 126275, 'first' => '2026-03-15', 'last' => '2026-11-02'],
+		'payee-c' => ['cents' => 40, 'first' => '2026-03-15', 'last' => '2026-03-15'],
+	];
 
 	/**
 	 * The payments of the fixture, by uuid.
@@ -102,24 +108,6 @@ class ThirdPartyReportTemplateParityTest extends TestCase {
 	}//end fixture()
 
 	/**
-	 * The old code's totals per payee for the fixture.
-	 *
-	 * @return array<string, array{cents: int, first: string, last: string}>
-	 */
-	private function oldTotals(): array {
-		$gateway = $this->createStub(RecordStoreInterface::class);
-		$gateway->method('findFiltered')->willReturnCallback(
-			fn (string $schema, array $filters): array => array_values(array_filter(
-				$this->payments,
-				static fn (array $payment): bool => $schema === 'ThirdPartyPayment' && $payment['administrationId'] === $filters['administrationId']
-			))
-		);
-		$service = new ThirdPartyReportService(gateway: $gateway, appConfig: $this->createStub(IAppConfig::class), logger: new NullLogger());
-
-		return (new ReflectionMethod($service, 'totalsPerPayee'))->invoke($service, 'ADM-001', 2026);
-	}//end oldTotals()
-
-	/**
 	 * The template's totals per payee for the fixture, through the fake engine.
 	 *
 	 * @return array<string, array{cents: int, first: string, last: string}>
@@ -143,9 +131,7 @@ class ThirdPartyReportTemplateParityTest extends TestCase {
 	public function testTheTemplateGivesTheSameTotalsPerPayeeAsTheOldReport(): void {
 		$this->fixture();
 
-		$old = $this->oldTotals();
-		self::assertSame(['payee-b', 'payee-a', 'payee-c'], array_keys($old));
-		self::assertSame($old, $this->newTotals());
+		self::assertSame(self::OLD_TOTALS, $this->newTotals());
 	}//end testTheTemplateGivesTheSameTotalsPerPayeeAsTheOldReport()
 
 	/**
