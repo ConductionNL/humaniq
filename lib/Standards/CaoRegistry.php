@@ -51,36 +51,6 @@ final class CaoRegistry {
 	public const VERSION = '2026-12.1';
 
 	/**
-	 * Required top-level keys on every well-formed CAO file.
-	 *
-	 * @var string[]
-	 */
-	private const REQUIRED_KEYS = [
-		'id',
-		'name',
-		'sector',
-		'version',
-		'effectiveDate',
-		'payScales',
-		'allowances',
-		'leaveEntitlement',
-		'workingTime',
-	];
-
-	/**
-	 * The four leaf-group keys every well-formed CAO file must carry, each a
-	 * `{value, source, verified}` leaf (cao/SCHEMA.md).
-	 *
-	 * @var string[]
-	 */
-	private const LEAF_GROUPS = [
-		'payScales',
-		'allowances',
-		'leaveEntitlement',
-		'workingTime',
-	];
-
-	/**
 	 * Loaded + merged CAOs, keyed by id, memoised.
 	 *
 	 * @var array<string, array<string, mixed>>|null
@@ -394,65 +364,8 @@ final class CaoRegistry {
 	 * @return bool
 	 */
 	private static function isWellFormed(mixed $decoded): bool {
-		if (is_array($decoded) === false || self::hasRequiredKeys(decoded: $decoded) === false) {
-			return false;
-		}
-
-		if (is_string($decoded['id']) === false || trim($decoded['id']) === '') {
-			return false;
-		}
-
-		return self::leavesWellFormed($decoded);
+		return (new CaoFileShape())->isWellFormed(decoded: $decoded);
 	}//end isWellFormed()
-
-	/**
-	 * Whether every leaf group of a decoded CAO is a well-formed leaf.
-	 *
-	 * @param array<string, mixed> $decoded The decoded CAO file.
-	 *
-	 * @return bool
-	 */
-	private static function leavesWellFormed(array $decoded): bool {
-		foreach (self::LEAF_GROUPS as $group) {
-			if (self::isLeaf(leaf: $decoded[$group]) === false) {
-				return false;
-			}
-		}
-
-		return true;
-	}//end leavesWellFormed()
-
-	/**
-	 * Whether a decoded CAO carries every required top-level key (a null value counts).
-	 *
-	 * @param array<string, mixed> $decoded The decoded CAO.
-	 *
-	 * @return bool
-	 */
-	private static function hasRequiredKeys(array $decoded): bool {
-		foreach (self::REQUIRED_KEYS as $key) {
-			if (array_key_exists($key, $decoded) === false) {
-				return false;
-			}
-		}
-
-		return true;
-	}//end hasRequiredKeys()
-
-	/**
-	 * Whether a leaf group carries value, source and a boolean verified.
-	 *
-	 * @param mixed $leaf The leaf group.
-	 *
-	 * @return bool
-	 */
-	private static function isLeaf(mixed $leaf): bool {
-		return is_array($leaf) === true
-			&& array_key_exists('value', $leaf) === true
-			&& array_key_exists('source', $leaf) === true
-			&& array_key_exists('verified', $leaf) === true
-			&& is_bool($leaf['verified']) === true;
-	}//end isLeaf()
 
 	/**
 	 * The absolute path to `lib/Standards/cao/`.

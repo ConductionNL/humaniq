@@ -44,7 +44,6 @@
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/RuleAuditService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/RuleAuditService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/RuleTestDataSeeder.php"/>
-  <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Standards/CaoRegistry.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="lib/Standards/Checks/EuUsPayrollChecks.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Standards/Checks/EuUsPayrollChecks.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Standards/Checks/EuUsPayrollChecks.php"/>
