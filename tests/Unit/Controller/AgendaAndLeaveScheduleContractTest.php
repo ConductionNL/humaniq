@@ -201,17 +201,31 @@ class AgendaAndLeaveScheduleContractTest extends TestCase {
 	}//end testTheAgendaAnswersTheWindowAndTheEntries()
 
 	/**
-	 * `GET /api/leave/schedule` refuses a request that names no org unit.
+	 * `GET /api/leave/schedule` without a unit covers the colleagues the caller may read.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S01
 	 */
-	public function testTheScheduleRefusesWithoutAnOrgUnit(): void {
+	public function testTheScheduleWithoutAnOrgUnitCoversTheCallersColleagues(): void {
 		$response = $this->leaveController()->schedule(orgUnitId: '', from: '2026-09-01', to: '2026-09-07');
 
-		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
-	}//end testTheScheduleRefusesWithoutAnOrgUnit()
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame('', $response->getData()['orgUnitId']);
+	}//end testTheScheduleWithoutAnOrgUnitCoversTheCallersColleagues()
+
+	/**
+	 * `GET /api/leave/schedule` without a unit refuses a caller who has no colleagues to read.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S01
+	 */
+	public function testTheScheduleWithoutAnOrgUnitRefusesACallerWithNoColleagues(): void {
+		$response = $this->leaveController(scope: null)->schedule(orgUnitId: '', from: '2026-09-01', to: '2026-09-07');
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+	}//end testTheScheduleWithoutAnOrgUnitRefusesACallerWithNoColleagues()
 
 	/**
 	 * `GET /api/leave/schedule` refuses an unusable window with the window sentence.
