@@ -34,6 +34,15 @@ namespace OCA\Humaniq\Service\DayTimeline;
 final class CloseDayProposal {
 
 	/**
+	 * Constructor.
+	 *
+	 * @param ObjectLinkResolver|null $links Gives a row its object's address in the owning app; none leaves rows without one.
+	 */
+	public function __construct(private readonly ?ObjectLinkResolver $links=null) {
+
+	}//end __construct()
+
+	/**
 	 * The close-day rows and the day's totals.
 	 *
 	 * A row with nothing left to propose is left out, so a fully booked day
@@ -76,7 +85,7 @@ final class CloseDayProposal {
 			}
 
 			$own    = array_values(array_filter($timeline->blocks, static fn (TimelineBlock $block): bool => $block->object === $object));
-			$row    = new CloseDayRow(object: $object, minutes: (int)round((float)$minutes), booked: ($booked[$object] ?? 0), blocks: $own);
+			$row    = new CloseDayRow(object: $object, minutes: (int)round((float)$minutes), booked: ($booked[$object] ?? 0), blocks: $own, url: $this->links?->urlFor(object: $object));
 			$rows[] = $row->toArray(date: $timeline->date);
 		}
 

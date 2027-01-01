@@ -38,12 +38,14 @@ final class CloseDayRow {
 	 * @param int                 $minutes The minutes the timeline proposes.
 	 * @param int                 $booked  The minutes already booked on it.
 	 * @param list<TimelineBlock> $blocks  The object's own blocks of the day.
+	 * @param string|null         $url     The object's address in its own app, when one is known.
 	 */
 	public function __construct(
 		public readonly string $object,
 		public readonly int $minutes,
 		public readonly int $booked,
 		public readonly array $blocks,
+		public readonly ?string $url=null,
 	) {
 	}//end __construct()
 
@@ -58,15 +60,20 @@ final class CloseDayRow {
 	 */
 	public function toArray(string $date): array {
 		$first = ($this->blocks[0] ?? null);
-
-		return [
+		$row   = [
 			'date'            => $date,
 			'object'          => $this->object,
 			'title'           => ($first->title ?? $this->object),
 			'app'             => ($first->app ?? ''),
-			'blocks'          => array_map(static fn (TimelineBlock $block): array => ['start' => $block->start, 'end' => $block->end], $this->blocks),
+			'blocks'          => array_map(static fn (TimelineBlock $block): array => ['start' => $block->start, 'end' => $block->end, 'from' => date('H:i', $block->start), 'to' => date('H:i', $block->end)], $this->blocks),
 			'proposedMinutes' => max(0, $this->minutes - $this->booked),
 			'bookedMinutes'   => $this->booked,
 		];
+
+		if ($this->url !== null) {
+			$row['url'] = $this->url;
+		}
+
+		return $row;
 	}//end toArray()
 }//end class

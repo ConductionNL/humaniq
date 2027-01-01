@@ -51,7 +51,7 @@ test('the day total shows the proposed minutes of the whole response above the r
 test('the library version has the decision-list day picker and total', () => {
 	const version = read('package.json').dependencies['@conduction/nextcloud-vue']
 	const dev = /^2\.313\.0-dev\.(\d+)$/.exec(version)
-	assert.ok(dev === null || Number(dev[1]) >= 34, `decision-list dateParam and total arrived in 2.313.0-dev.34, got ${version}`)
+	assert.ok(dev === null || Number(dev[1]) >= 82, `decision-list link and parts arrived in 2.313.0-dev.82, got ${version}`)
 })
 
 test('a row answers book or discard, and only book asks for minutes and an activity', () => {
@@ -73,4 +73,9 @@ test('the page is in the Mijn menu, after My timesheets', () => {
 	const ids = group.children.map((c) => c.id)
 	assert.equal(ids.indexOf('MijnDagAfsluiten'), ids.indexOf('MijnUrenstaten') + 1)
 	assert.equal(group.children.find((c) => c.id === 'MijnDagAfsluiten').route, page.id)
+})
+
+test('a row links to its object and lists its blocks as times', () => {
+	assert.equal(widget.content.link, '{url}')
+	assert.deepEqual(widget.content.parts, { path: 'blocks', template: '{from} - {to}' })
 })
