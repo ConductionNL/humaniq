@@ -72,12 +72,12 @@ class OfferSignatureSync {
 		$targets = $this->resolveSyncTargets($applicationId);
 		if (is_array($targets) === false) {
 			// Explicit id given but not found.
-			return [$this->outcome((string)$applicationId, null, 'usage-error', 'Application niet gevonden: ' . $applicationId)];
+			return [(new OfferOutcome(applicationId: (string)$applicationId, status: 'usage-error', message: 'Application niet gevonden: ' . $applicationId))->toArray(application: null)];
 		}
 
 		if ($this->docudeskAvailable() === false) {
 			$message = 'Docudesk is niet beschikbaar; status kan niet worden gesynchroniseerd.';
-			return array_map(fn (array $app): array => $this->outcome((string)($app['id'] ?? $app['@self']['id'] ?? ''), $app, 'skipped-no-docudesk', $message), array_values($targets));
+			return array_map(fn (array $app): array => (new OfferOutcome(applicationId: (string)($app['id'] ?? $app['@self']['id'] ?? ''), status: 'skipped-no-docudesk', message: $message))->toArray(application: $app), array_values($targets));
 		}
 
 		return array_map(fn (array $application): array => $this->syncOne($application), array_values($targets));
@@ -133,7 +133,7 @@ class OfferSignatureSync {
 		$requestId = trim((string)($application['offerSigningRequestId'] ?? ''));
 
 		if ($requestId === '') {
-			return $this->outcome($appId, $application, 'usage-error', 'Application heeft geen offerSigningRequestId; niets te synchroniseren.');
+			return (new OfferOutcome(applicationId: $appId, status: 'usage-error', message: 'Application heeft geen offerSigningRequestId; niets te synchroniseren.'))->toArray(application: $application);
 		}
 
 		try {
@@ -143,7 +143,7 @@ class OfferSignatureSync {
 		}
 
 		if ($request === null) {
-			return $this->outcome($appId, $application, 'not-found', 'Signing-request niet toegankelijk: ' . $requestId . '; status blijft ongewijzigd.');
+			return (new OfferOutcome(applicationId: $appId, status: 'not-found', message: 'Signing-request niet toegankelijk: ' . $requestId . '; status blijft ongewijzigd.'))->toArray(application: $application);
 		}
 
 		return $this->applyStatus(appId: $appId, application: $application, status: (string)($request['status'] ?? ''));
@@ -160,12 +160,12 @@ class OfferSignatureSync {
 	 */
 	private function applyStatus(string $appId, array $application, string $status): array {
 		if ($status === '') {
-			return $this->outcome($appId, $application, 'not-found', 'Signing-request bevat geen status; status blijft ongewijzigd.');
+			return (new OfferOutcome(applicationId: $appId, status: 'not-found', message: 'Signing-request bevat geen status; status blijft ongewijzigd.'))->toArray(application: $application);
 		}
 
 		$updated = $this->applications->save($application, ['offerSigningStatus' => $status]);
 
-		return $this->outcome($appId, $updated, 'synced', 'offerSigningStatus bijgewerkt naar ' . $status . '.');
+		return (new OfferOutcome(applicationId: $appId, status: 'synced', message: 'offerSigningStatus bijgewerkt naar ' . $status . '.'))->toArray(application: $updated);
 	}//end applyStatus()
 
 	/**
@@ -183,7 +183,7 @@ class OfferSignatureSync {
 	private function readFailed(string $appId, array $application, string $requestId, \Throwable $error): array {
 		$this->logger->info('OfferSignatureSync: kon signing-request ' . $requestId . ' niet ophalen (status blijft ongewijzigd): ' . $error->getMessage());
 
-		return $this->outcome($appId, $application, 'not-found', 'Signing-request niet gevonden: ' . $requestId . '; status blijft ongewijzigd.');
+		return (new OfferOutcome(applicationId: $appId, status: 'not-found', message: 'Signing-request niet gevonden: ' . $requestId . '; status blijft ongewijzigd.'))->toArray(application: $application);
 	}//end readFailed()
 
 	/**
@@ -194,26 +194,5 @@ class OfferSignatureSync {
 	private function docudeskAvailable(): bool {
 		return $this->signing->available() === true && $this->letterService->available() === true;
 	}//end docudeskAvailable()
-
-	/**
-	 * Build the outcome array of one polled Application.
-	 *
-	 * @param string                    $applicationId The Application id.
-	 * @param array<string, mixed>|null $application   The Application, when known.
-	 * @param string                    $status        The outcome status.
-	 * @param string                    $message       The outcome message.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function outcome(string $applicationId, ?array $application, string $status, string $message): array {
-		return [
-			'applicationId' => $applicationId,
-			'status' => $status,
-			'message' => $message,
-			'offerLetterFileId' => $application['offerLetterFileId'] ?? null,
-			'offerSigningRequestId' => $application['offerSigningRequestId'] ?? null,
-			'offerSigningStatus' => $application['offerSigningStatus'] ?? null,
-		];
-	}//end outcome()
 
 }//end class
