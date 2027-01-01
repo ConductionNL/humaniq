@@ -58,6 +58,8 @@ when the acting user or the claiming employee cannot be identified, the transiti
 
 #### Scenario: A manager approves another employee's timesheet
 
+@e2e exclude covered by tests/Unit/Lifecycle/NoSelfApprovalGuardTest.php::testAllowsAnotherUserToApprove and tests/Unit/Settings/TimesheetApprovalDeclarationTest.php::testApproveIsOnlyReachableFromSubmitted (phpunit): a lifecycle or manifest declaration and its guard, asserted without a browser
+
 - GIVEN a `Timesheet` in state `submitted` whose `employeeId` is employee A
 - WHEN a different user (manager B) applies the `approve` transition
 - THEN the guard MUST allow the transition
