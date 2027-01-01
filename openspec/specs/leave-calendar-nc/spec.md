@@ -158,3 +158,19 @@ An occ command SHALL be the MVP trigger.
 - **GIVEN** a configured calendar where the backend write throws for one source
 - **WHEN** the command runs
 - **THEN** that source's line shows `failed` with the error message and the command exits `1`
+
+### Requirement: A daily job re-syncs the leave calendar
+
+A daily background job (`LeaveCalendarSyncJob`, registered in `appinfo/info.xml`) SHALL run the same sync as `occ humaniq:calendar:sync` without `--from`, so approved leave the live path missed still reaches the shared calendar. A sync that throws SHALL be logged as an error and SHALL NOT escape the job.
+
+#### Scenario: daily safety net
+@e2e exclude a background job with no screen of its own; covered by tests/Unit/BackgroundJob/LeaveCalendarSyncJobTest.php::testTheDailyRunWritesTheMissingEventLikeTheOccSync (phpunit: the job calls the same LeaveCalendarServiceInterface::sync the occ command calls, with no date bound)
+- **GIVEN** a leave calendar is configured and an approved request has no calendar event
+- **WHEN** the daily background job runs
+- **THEN** the event exists, exactly as `occ humaniq:calendar:sync` would write it
+
+#### Scenario: no calendar configured
+@e2e exclude a background job with no screen of its own; covered by tests/Unit/BackgroundJob/LeaveCalendarSyncJobTest.php::testWithoutACalendarTheJobWritesNothingAndEndsWithoutError (phpunit)
+- **GIVEN** no leave calendar is configured
+- **WHEN** the job runs
+- **THEN** it writes nothing and ends without error
