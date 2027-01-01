@@ -25,7 +25,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Listener;
 
 use OCA\Humaniq\BackgroundJob\LeaveCalendarSyncJob;
-use OCA\Humaniq\Service\HoursRegisterGateway;
+use OCA\Humaniq\Support\ResolvesSchemaSlug;
 use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\OpenRegister\Event\ObjectDeletedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
@@ -33,6 +33,7 @@ use OCP\BackgroundJob\IJobList;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use Override;
+use Psr\Container\ContainerInterface;
 
 /**
  * Queues the leave calendar sync when absence changes.
@@ -42,6 +43,8 @@ use Override;
  * @spec openspec/specs/leave-calendar-nc/spec.md#REQ-LC-007
  */
 class LeaveCalendarSyncListener implements IEventListener {
+
+	use ResolvesSchemaSlug;
 
 	/**
 	 * The schema slugs this listener is subscribed for.
@@ -53,14 +56,14 @@ class LeaveCalendarSyncListener implements IEventListener {
 	/**
 	 * Constructor.
 	 *
-	 * @param IJobList             $jobList Queues the sync.
-	 * @param HoursRegisterGateway $gateway Resolves the schema slug.
+	 * @param IJobList           $jobList   Queues the sync.
+	 * @param ContainerInterface $container The DI container, for the lazy schema lookup.
 	 *
 	 * @spec openspec/specs/leave-calendar-nc/spec.md#REQ-LC-007
 	 */
 	public function __construct(
 		private readonly IJobList $jobList,
-		private readonly HoursRegisterGateway $gateway,
+		private readonly ContainerInterface $container,
 	) {
 
 	}//end __construct()
@@ -81,7 +84,7 @@ class LeaveCalendarSyncListener implements IEventListener {
 			return;
 		}
 
-		$slug = $this->gateway->resolveSchemaSlug($schema);
+		$slug = $this->resolveSchemaSlug($schema);
 		if (in_array(strtolower($slug), self::SLUGS, true) === true) {
 			$this->jobList->add(LeaveCalendarSyncJob::class);
 		}

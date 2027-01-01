@@ -37,7 +37,6 @@
     "OCA\\Humaniq\\Listener\\GeneralTimePolicy::$records",
     "OCA\\Humaniq\\Listener\\HrLifecycleEventListener::$gateway",
     "OCA\\Humaniq\\Listener\\LearniqCredentialListener::$gateway",
-    "OCA\\Humaniq\\Listener\\LeaveCalendarSyncListener::$gateway",
     "OCA\\Humaniq\\Listener\\LeaveRequestProcessStampListener::$gateway",
     "OCA\\Humaniq\\Listener\\ManagerAccessOrgChangeListener::$gateway",
     "OCA\\Humaniq\\Listener\\PayrollAdjustmentLineGuard::$gateway",

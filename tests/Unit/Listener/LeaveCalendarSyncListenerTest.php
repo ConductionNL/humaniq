@@ -26,7 +26,7 @@ namespace OCA\Humaniq\Tests\Unit\Listener;
 
 use OCA\Humaniq\BackgroundJob\LeaveCalendarSyncJob;
 use OCA\Humaniq\Listener\LeaveCalendarSyncListener;
-use OCA\Humaniq\Service\HoursRegisterGateway;
+use Psr\Container\ContainerInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
@@ -98,10 +98,22 @@ class LeaveCalendarSyncListenerTest extends TestCase {
 		$jobs->method('add')->willReturnCallback(function (string $job): void {
 			$this->queued[] = $job;
 		});
-		$gateway = $this->createMock(HoursRegisterGateway::class);
-		$gateway->method('resolveSchemaSlug')->willReturnCallback(static fn (string $schema): string => $schema);
+		$mapper = new class() {
+			public function find(string $id): object {
+				return new class($id) {
+					public function __construct(private string $slug) {
+					}
 
-		return new LeaveCalendarSyncListener(jobList: $jobs, gateway: $gateway);
+					public function getSlug(): string {
+						return $this->slug;
+					}
+				};
+			}
+		};
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($mapper);
+
+		return new LeaveCalendarSyncListener(jobList: $jobs, container: $container);
 	}//end listener()
 
 	/**
