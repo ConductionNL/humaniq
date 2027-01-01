@@ -135,9 +135,38 @@ class LeaveScheduleController extends Controller {
 			'from' => $from->format('Y-m-d'),
 			'to' => $to->format('Y-m-d'),
 			'memberCount' => count($members),
-			'entries' => $this->schedule->compose(requests: $requests, memberEmployeeIds: $members, from: $from, to: $to, visibleRequestIds: $this->visibleRequestIds(requests: $requests)),
+			'entries' => $this->withNames(entries: $this->schedule->compose(requests: $requests, memberEmployeeIds: $members, from: $from, to: $to, visibleRequestIds: $this->visibleRequestIds(requests: $requests))),
 		];
 	}//end scheduleBody()
+
+	/**
+	 * Each entry with the name of the employee who is away.
+	 *
+	 * The names of the members of the schedule only: entries are already limited to
+	 * the colleagues the caller may read the agenda of. An employee without a name
+	 * on record gets an empty name rather than no key.
+	 *
+	 * @param array<int, array<string, mixed>> $entries The composed entries.
+	 *
+	 * @return array<int, array<string, mixed>> The entries with `employeeName`.
+	 *
+	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S01
+	 */
+	private function withNames(array $entries): array {
+		if ($entries === []) {
+			return $entries;
+		}
+
+		$names = [];
+		foreach ($this->gateway->loadAll('Employee') as $employee) {
+			$names[trim((string)($employee['id'] ?? ''))] = trim(trim((string)($employee['firstName'] ?? '')).' '.trim((string)($employee['lastName'] ?? '')));
+		}
+
+		return array_map(
+			static fn (array $entry): array => ($entry + ['employeeName' => ($names[(string)($entry['employeeId'] ?? '')] ?? '')]),
+			$entries
+		);
+	}//end withNames()
 
 
 	/**
