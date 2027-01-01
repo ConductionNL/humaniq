@@ -33,6 +33,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Lifecycle;
 
 use DateTimeImmutable;
+use Exception;
 use OCA\OpenRegister\Lifecycle\GuardResult;
 use OCA\OpenRegister\Lifecycle\LifecycleGuardContext;
 use OCA\OpenRegister\Lifecycle\LifecycleTransitionGuardInterface;
@@ -119,8 +120,13 @@ final class LeaveWithdrawGuard implements LifecycleTransitionGuardInterface {
 	 * @return bool False for a date that is today, past or unreadable.
 	 */
 	private function startsAfterToday(string $startDate): bool {
-		$start = DateTimeImmutable::createFromFormat('!Y-m-d', substr($startDate, 0, 10));
-		if ($start === false) {
+		if (preg_match('/^\d{4}-\d{2}-\d{2}/', $startDate) !== 1) {
+			return false;
+		}
+
+		try {
+			$start = new DateTimeImmutable(substr($startDate, 0, 10));
+		} catch (Exception) {
 			return false;
 		}
 
