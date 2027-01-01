@@ -29,10 +29,13 @@ use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCA\Humaniq\Service\OrgResolutionService;
 use OCA\Humaniq\Service\SettingsService;
 use OCA\Humaniq\Service\ThirdPartyReportService;
+use OCA\Humaniq\Service\ThirdPartyTemplateRender;
 use OCA\Humaniq\Tests\Unit\Support\FakeContainer;
 use OCA\Humaniq\Tests\Unit\Support\FakeObjectStore;
+use OCA\Humaniq\Tests\Unit\Support\FakeReportEngine;
 use OCA\Humaniq\Tests\Unit\Support\FakeSchemaMapper;
 use OCA\Humaniq\Tests\Unit\Support\RegisterSchemaValidator;
+use OCA\OpenRegister\Search\Service\Reporting\ReportTemplateGenerator;
 use OCP\IAppConfig;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -349,11 +352,12 @@ class ThirdPartyReportServiceTest extends TestCase {
 	 * A subject whose software relation number setting is the given value.
 	 *
 	 * @param string               $relNr  The ubd_relnr app config value.
-	 * @param LoggerInterface|null $logger The logger.
+	 * @param LoggerInterface|null          $logger  The logger.
+	 * @param ThirdPartyTemplateRender|null $figures The engine's totals per payee, when wired in.
 	 *
 	 * @return ThirdPartyReportService
 	 */
-	private function serviceWithRelNr(string $relNr, ?LoggerInterface $logger = null): ThirdPartyReportService {
+	private function serviceWithRelNr(string $relNr, ?LoggerInterface $logger = null, ?ThirdPartyTemplateRender $figures = null): ThirdPartyReportService {
 		$settings = $this->createMock(SettingsService::class);
 		$settings->method('getRegisterSlug')->willReturn('humaniq');
 		$gateway = new HoursRegisterGateway(
@@ -367,8 +371,50 @@ class ThirdPartyReportServiceTest extends TestCase {
 		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturn($relNr);
 
-		return new ThirdPartyReportService(gateway: $gateway, appConfig: $appConfig, logger: ($logger ?? new NullLogger()));
+		return new ThirdPartyReportService(gateway: $gateway, appConfig: $appConfig, logger: ($logger ?? new NullLogger()), figures: $figures);
 	}//end serviceWithRelNr()
+
+	/**
+	 * The report engine's render over this test's store.
+	 *
+	 * @return ThirdPartyTemplateRender
+	 */
+	private function engineRender(): ThirdPartyTemplateRender {
+		return new ThirdPartyTemplateRender(container: new FakeContainer([
+			'OCA\OpenRegister\Service\ObjectService' => $this->store,
+			ReportTemplateGenerator::class => new FakeReportEngine($this->store),
+		]));
+	}//end engineRender()
+
+	/**
+	 * With the engine wired in, the totals come from the template and give
+	 * the same lines and total as the app's own sum.
+	 *
+	 * @return void
+	 */
+	public function testTheTotalsComeFromTheEngineWhenWiredIn(): void {
+		FakeReportEngine::seedShippedTemplates($this->store);
+		$service = $this->serviceWithRelNr(relNr: 'SWO12345', figures: $this->engineRender());
+
+		$outcome = $service->assemble('ADM-001', 2026, 'payroll-1');
+
+		self::assertSame(['assembled', 2, 1226], [$outcome['status'], $outcome['lineCount'], $outcome['totalAmount']]);
+	}//end testTheTotalsComeFromTheEngineWhenWiredIn()
+
+	/**
+	 * When the engine cannot render (the template is not installed), the
+	 * service says so and stores nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnEngineThatCannotRenderStoresNothing(): void {
+		$service = $this->serviceWithRelNr(relNr: 'SWO12345', figures: $this->engineRender());
+
+		$outcome = $service->assemble('ADM-001', 2026, 'payroll-1');
+
+		self::assertSame('engine-unavailable', $outcome['status']);
+		self::assertSame([], $this->rowsOf('ThirdPartyReport'));
+	}//end testAnEngineThatCannotRenderStoresNothing()
 
 	/**
 	 * The meldingsIDs of the stored message.

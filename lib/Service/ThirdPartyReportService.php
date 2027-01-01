@@ -38,6 +38,7 @@ use OCA\Humaniq\AppInfo\Application;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 
 /**
  * Assembles the yearly third-party payments report.
@@ -82,12 +83,14 @@ class ThirdPartyReportService {
 	 * @param IAppConfig           $appConfig  The software relation number.
 	 * @param LoggerInterface      $logger     The logger.
 	 * @param IAppManager|null     $appManager The app version for versieSwPakket; 'dev' without it.
+	 * @param ThirdPartyTemplateRender|null $figures The totals per payee from OpenRegister's report engine; the app's own sum without it.
 	 */
 	public function __construct(
 		private readonly RecordStoreInterface $gateway,
 		private readonly IAppConfig $appConfig,
 		private readonly LoggerInterface $logger,
 		private readonly ?IAppManager $appManager = null,
+		private readonly ?ThirdPartyTemplateRender $figures = null,
 	) {
 	}//end __construct()
 
@@ -109,7 +112,13 @@ class ThirdPartyReportService {
 			return ['status' => 'refused-not-concept', 'reportId' => (string)$current['id'], 'message' => 'Dit overzicht is al klaargezet of verzonden; heropen het eerst.'];
 		}
 
-		$totals = $this->totalsPerPayee(administrationId: $administrationId, year: $year);
+		try {
+			$totals = $this->totals(administrationId: $administrationId, year: $year);
+		} catch (RuntimeException $exception) {
+			$this->logger->warning('Third-party payments report: the report engine could not render the figures', ['exception' => $exception]);
+			return ['status' => 'engine-unavailable', 'reportId' => (string)($current['id'] ?? ''), 'message' => 'De cijfers kunnen nu niet worden berekend; probeer het later opnieuw.'];
+		}
+
 		if ($totals === []) {
 			return ['status' => 'nothing-to-report', 'reportId' => (string)($current['id'] ?? ''), 'message' => 'Er zijn in ' . $year . ' geen betalingen aan derden geregistreerd.'];
 		}
@@ -123,6 +132,26 @@ class ThirdPartyReportService {
 
 		return $this->assembled(run: $run);
 	}//end assemble()
+
+	/**
+	 * The totals per payee: from the report engine's template when it is wired in, else the app's own sum.
+	 *
+	 * @param string $administrationId The administration.
+	 * @param int    $year             The year.
+	 *
+	 * @return array<string, array{cents: int, first: string, last: string}>
+	 *
+	 * @throws RuntimeException When the engine is wired in but cannot render the template.
+	 *
+	 * @spec openspec/changes/third-party-payments-template/specs/third-party-payments/spec.md#scenario-the-screen-and-the-route-read-the-engine
+	 */
+	private function totals(string $administrationId, int $year): array {
+		if ($this->figures !== null) {
+			return $this->figures->totalsPerPayee(administrationId: $administrationId, year: $year);
+		}
+
+		return $this->totalsPerPayee(administrationId: $administrationId, year: $year);
+	}//end totals()
 
 	/**
 	 * Build the lines, the findings and the message, and store the report.

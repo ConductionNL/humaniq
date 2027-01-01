@@ -206,6 +206,22 @@ class ThirdPartyReportControllerTest extends TestCase {
 	}//end testPayrollAssemblesAYear()
 
 	/**
+	 * When the report engine cannot render the figures, the route answers 503
+	 * and passes the service's message on.
+	 *
+	 * @return void
+	 */
+	public function testAnUnavailableEngineIsA503(): void {
+		$service = $this->createMock(ThirdPartyReportService::class);
+		$service->expects($this->once())->method('assemble')->with('ADM-001', 2026, 'payroll-1')->willReturn(['status' => 'engine-unavailable', 'reportId' => '', 'message' => 'De cijfers kunnen nu niet worden berekend; probeer het later opnieuw.']);
+		$controller = $this->controller(true, ['hrAdministration' => [['administrationId' => 'ADM-001']]], $service);
+
+		$response = $controller->assemble('ADM-001', '2026');
+		$this->assertSame(503, $response->getStatus());
+		$this->assertSame('engine-unavailable', $response->getData()['status']);
+	}//end testAnUnavailableEngineIsA503()
+
+	/**
 	 * HR, outside the payroll group, assembles a year too.
 	 *
 	 * @return void
