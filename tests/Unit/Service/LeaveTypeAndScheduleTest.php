@@ -381,6 +381,46 @@ class LeaveTypeAndScheduleTest extends TestCase {
 	}//end testASubmittedRequestOfAColleagueIsNotShownToAReaderWhoMayNotSeeIt()
 
 	/**
+	 * Leave of someone outside the reader's scope does not show, approved or not.
+	 *
+	 * @return void
+	 */
+	public function testLeaveOfAnotherUnitIsNotShown(): void {
+		$entries = $this->schedule->compose(
+			requests: $this->augustRequests(),
+			memberEmployeeIds: ['emp-1'],
+			from: new DateTimeImmutable('2026-08-01'),
+			to: new DateTimeImmutable('2026-08-31'),
+			visibleRequestIds: []
+		);
+
+		$this->assertSame(['req-1'], array_column($entries, 'requestId'), 'Only the member of the unit: emp-outsider (req-5, approved) and the other members are absent');
+		$this->assertTrue($entries[0]['redacted']);
+		$this->assertArrayNotHasKey('leaveType', $entries[0]);
+	}//end testLeaveOfAnotherUnitIsNotShown()
+
+	/**
+	 * A reader who may see every request, such as a manager or HR, sees the
+	 * type and the status of approved and pending leave alike.
+	 *
+	 * @return void
+	 */
+	public function testAReaderWhoMaySeeEverythingSeesTypeAndStatusOfPendingLeave(): void {
+		$entries = $this->schedule->compose(
+			requests: $this->augustRequests(),
+			memberEmployeeIds: ['emp-1', 'emp-2'],
+			from: new DateTimeImmutable('2026-08-01'),
+			to: new DateTimeImmutable('2026-08-31'),
+			visibleRequestIds: null
+		);
+
+		$this->assertSame(['req-1', 'req-2'], array_column($entries, 'requestId'));
+		$this->assertSame(['approved', 'submitted'], array_column($entries, 'status'));
+		$this->assertSame(['holiday', 'holiday'], array_column($entries, 'leaveType'));
+		$this->assertSame([false, false], array_column($entries, 'redacted'));
+	}//end testAReaderWhoMaySeeEverythingSeesTypeAndStatusOfPendingLeave()
+
+	/**
 	 * A unit with no administered minimum produces no warning at all.
 	 *
 	 * @return void
