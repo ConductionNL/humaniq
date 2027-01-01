@@ -43,6 +43,7 @@ one project in a date range that are billable and approved by filtering
 `TimeEntry` on `projectId`, `date`, `billable` and `approvalState`.
 
 #### Scenario: Shillinq lists the hours to invoice
+@e2e tests/e2e/spec-coverage/time-entry-approval-state.spec.ts
 - **GIVEN** approved entries of 8 and 4.5 billable hours and 2 non-billable hours on project "Renovatie Kade 12" in September 2026
 - **WHEN** shillinq's hours source asks for the approved billable hours of that project for September
 - **THEN** it receives the two billable entries, 12.5 hours, with person, date and description

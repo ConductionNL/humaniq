@@ -40,6 +40,7 @@ of scope.
 - **THEN** it exits 0
 
 #### Scenario: Approval queue shows only submitted requests
+@e2e tests/e2e/leave-approval-queue-and-detail.spec.ts
 - **GIVEN** LeaveRequest objects in statuses `draft`, `submitted`, and `approved`
 - **WHEN** the `LeaveApproval` page loads
 - **THEN** only the `submitted` request is listed, oldest submission first
@@ -52,6 +53,7 @@ of scope.
 `LeaveRequestDetail` (detail over `LeaveRequest`, route `/leave-requests/:id`) carries: a "Request" data widget (excluding `employeeId` — the Related panel resolves the requesting Employee by name), an "Approval" data widget (`status`, `submittedAt`, `approvedBy`, `approvedAt`, `rejectionReason`), a related widget, a files widget ("Supporting documents"), an audit-history sidebar tab, and `lifecycleActions` exposing **exactly** the transitions already declared in `hr-leave.json`: `submit` (from `draft`|`rejected`), `approve` (from `submitted`), `reject` (from `submitted`) — guarded server-side by the existing `NoSelfApprovalGuard`. The `LeaveRequest` schema, its lifecycle, and the guard are NOT modified by this change.
 
 #### Scenario: Detail page walks the existing workflow
+@e2e tests/e2e/leave-approval-queue-and-detail.spec.ts
 - **GIVEN** a LeaveRequest in status `draft` opened on `LeaveRequestDetail`
 - **WHEN** the user executes Submit
 - **THEN** the page reflects status `submitted` and offers Approve and Reject

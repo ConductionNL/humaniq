@@ -58,6 +58,7 @@ when the acting user or the claiming employee cannot be identified, the transiti
 
 #### Scenario: A manager approves another employee's timesheet
 
+@e2e tests/e2e/timesheet-approval-lifecycle.spec.ts
 - GIVEN a `Timesheet` in state `submitted` whose `employeeId` is employee A
 - WHEN a different user (manager B) applies the `approve` transition
 - THEN the guard MUST allow the transition
@@ -104,6 +105,7 @@ change's design.md Decision 8.
 
 #### Scenario: The approval queue lists pending timesheets
 
+@e2e tests/e2e/cycles-related-and-approval-queue.spec.ts
 - GIVEN submitted, approved and rejected timesheets exist in the `hrmq` register
 - WHEN a manager opens the "Urengoedkeuring" (TimesheetApproval) page
 - THEN the page MUST default its filter to `status == submitted`
@@ -114,6 +116,7 @@ change's design.md Decision 8.
 
 #### Scenario: Humaniq is reachable from the app menu
 
+@e2e tests/e2e/spec-coverage/menu-entry-pages.spec.ts
 - GIVEN humaniq is installed and enabled
 - WHEN the user opens the Nextcloud app menu
 - THEN Humaniq MUST appear and open its SPA shell at the timesheets list

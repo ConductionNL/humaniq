@@ -142,6 +142,7 @@ New org pages SHALL surface the hierarchy and placements under Personeel.
 - **THEN** it exits 0
 
 #### Scenario: Unit detail shows children and placements
+@e2e tests/e2e/org-unit-tree-and-placements.spec.ts
 - **GIVEN** the seeded `orgunit-directie` opened on `OrgUnitDetail`
 - **WHEN** the page renders
 - **THEN** the Child units list shows Consultancy and Backoffice, each row navigating to that unit's detail page
@@ -154,6 +155,7 @@ New org pages SHALL surface the hierarchy and placements under Personeel.
 The `EmployeeDetail` page gains an "Assignments" `object-list` widget (`register: hrmq`, `schema: OrgAssignment`, `filter: { employeeId: "@objectId" }`, sort `startDate` descending, columns unit/role/start/end, rowRoute `OrgAssignmentDetail`, viewAllRoute `OrgAssignments`, viewAllQuery `{ employeeId: "@objectId" }`, emptyText for the no-placements case) — declared exactly like the existing emp-contracts/emp-timesheets lists and added as a new layout row before the Personnel-file Files widget, which shifts down. No other EmployeeDetail widget changes.
 
 #### Scenario: Employee page lists placements
+@e2e tests/e2e/org-unit-tree-and-placements.spec.ts
 - **GIVEN** the seeded `employee-jansen` opened on `EmployeeDetail`
 - **WHEN** the page renders
 - **THEN** the Assignments list shows the Consultancy placement with its role and start date
