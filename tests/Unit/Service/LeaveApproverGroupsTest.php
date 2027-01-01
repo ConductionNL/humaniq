@@ -28,12 +28,14 @@ use OCP\IGroup;
 use OCP\IGroupManager;
 use OCP\IUser;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A team's approver group gives the approvers of its employees' leave requests.
  */
 #[CoversClass(LeaveApproverGroups::class)]
+#[UsesClass(OrgResolutionService::class)]
 class LeaveApproverGroupsTest extends TestCase {
 
 	/**

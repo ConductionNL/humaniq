@@ -64,7 +64,7 @@ class LeaveApproverGroups {
 	 *
 	 * @param string $employeeId The employee.
 	 * @param string $onDate     The day, YYYY-MM-DD.
-	 * @param array{assignments: array<string, array<int, array<string, mixed>>>, units: array<string, array<string, mixed>>, employees: array<string, array<string, mixed>>} $indexes The org lookups.
+	 * @param array{assignments: array<string, array<int, array<string, mixed>>>, units: array<string, array<string, mixed>>, employees: array<string, array<string, mixed>>, complete?: bool} $indexes The org lookups.
 	 *
 	 * @return list<string>
 	 *
