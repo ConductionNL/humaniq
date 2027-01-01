@@ -25,9 +25,11 @@ namespace OCA\Humaniq\Tests\Unit\Lifecycle;
 use DateTimeImmutable;
 use OCA\Humaniq\Lifecycle\LeaveWithdrawGuard;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(\OCA\Humaniq\Lifecycle\LeaveWithdrawGuard::class)]
+#[UsesClass(\OCA\Humaniq\Service\DateValues::class)]
 class LeaveWithdrawGuardTest extends TestCase {
 
 	/**
