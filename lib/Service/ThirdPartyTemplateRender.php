@@ -64,6 +64,8 @@ class ThirdPartyTemplateRender {
 	 * @return array<string, array{cents: int, first: string, last: string}>
 	 *
 	 * @throws RuntimeException When the template is not installed or the engine answers no json.
+	 *
+	 * @spec openspec/changes/third-party-payments-template/specs/third-party-payments/spec.md#scenario-the-screen-and-the-route-read-the-engine
 	 */
 	public function totalsPerPayee(string $administrationId, int $year): array {
 		$engine = new ReportTemplateEngine(container: $this->container);
