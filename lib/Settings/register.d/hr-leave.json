@@ -489,6 +489,35 @@
                                 ]
                             }
                         },
+                        "remainingDays": {
+                            "type": "number",
+                            "materialise": false,
+                            "title": "Remaining days",
+                            "description": "The remaining hours in working days, using the contract hours per week divided over five days (40 hours a week when the contract hours are not set). Worked out when the balance is read.",
+                            "expression": {
+                                "if": [
+                                    { "gt": [{ "coalesce": [{ "prop": "contractHoursPerWeek" }, 40] }, 0] },
+                                    {
+                                        "round": [
+                                            {
+                                                "/": [
+                                                    {
+                                                        "-": [
+                                                            { "+": [{ "prop": "entitledHours" }, { "prop": "bovenwettelijkHours" }] },
+                                                            { "prop": "usedHours" },
+                                                            { "coalesce": [{ "prop": "expiredHours" }, 0] }
+                                                        ]
+                                                    },
+                                                    { "/": [{ "coalesce": [{ "prop": "contractHoursPerWeek" }, 40] }, 5] }
+                                                ]
+                                            },
+                                            1
+                                        ]
+                                    },
+                                    null
+                                ]
+                            }
+                        },
                         "remainingStatutoryHours": {
                             "type": "number",
                             "materialise": true,
