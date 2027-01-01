@@ -85,11 +85,10 @@ namespace OCA\Humaniq\Controller;
 
 use OCA\Humaniq\AppInfo\Application;
 use OCA\Humaniq\Kernel\Contracts\WkrServiceInterface;
-use OCA\Humaniq\Payroll\TaxTables;
+use OCA\Humaniq\Payroll\DgaStatusReport;
 use OCA\Humaniq\Service\CallerContext;
 use OCA\Humaniq\Service\PayrollRunServices;
 use OCA\Humaniq\Service\SettingsService;
-use OCA\Humaniq\Standards\Checks\NlDgaChecks;
 use OCA\Humaniq\Support\ConvertsRowsToArrays;
 use OCA\Humaniq\Support\ReadsTypedRequestParameters;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -99,6 +98,7 @@ use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\IRequest;
+use OCP\IURLGenerator;
 use OCA\Humaniq\Support\ResolvesObjectServiceThroughCaller;
 
 /**
@@ -154,6 +154,7 @@ class PayrollController extends Controller {
 		private readonly WkrServiceInterface $wkrService,
 		private readonly SettingsService $settingsService,
 		private readonly CallerContext $caller,
+		private readonly ?IURLGenerator $urlGenerator = null,
 	) {
 		parent::__construct(appName: Application::APP_ID, request: $request);
 
@@ -224,7 +225,7 @@ class PayrollController extends Controller {
 	 * @param string|null $toRunId The PayrollRun being reviewed (row-scoped, `@objectId` from the manifest action).
 	 * @param string|null $fromRunId The baseline PayrollRun, or null to auto-resolve the prior period.
 	 *
-	 * @return JSONResponse {reportId, report} on success; 400 on a missing/invalid toRunId or cross-administration pair, 403 for a non-admin caller, 404 when a run does not resolve.
+	 * @return JSONResponse {reportId, url, report} on success (`url` is the stored report's page, which the manifest action opens); 400 on a missing/invalid toRunId or cross-administration pair, 403 for a non-admin caller, 404 when a run does not resolve.
 	 *
 	 * @spec openspec/specs/payroll-mutation-reports/spec.md#REQ-MUT-008
 	 */
@@ -296,8 +297,36 @@ class PayrollController extends Controller {
 			return new JSONResponse(['error' => (string)$persisted['message']], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 
-		return new JSONResponse(['reportId' => $persisted['reportId'], 'report' => $outcome['report']]);
+		return new JSONResponse($this->reportAnswer(reportId: (string)$persisted['reportId'], report: $outcome['report']));
 	}//end mutationReport()
+
+	/**
+	 * The answer for a stored mutation report: its id, the address of its page and the report.
+	 *
+	 * @param string               $reportId The stored report's id.
+	 * @param array<string, mixed> $report   The report.
+	 *
+	 * @return array<string, mixed> The answer.
+	 */
+	private function reportAnswer(string $reportId, array $report): array {
+		return ['reportId' => $reportId, 'url' => $this->reportPageUrl(reportId: $reportId), 'report' => $report];
+	}//end reportAnswer()
+
+	/**
+	 * The address of a stored mutation report's page, with the instance's web root and index.php as it needs them (a plain `/apps/...` path when no generator is injected, as in unit tests).
+	 *
+	 * @param string $reportId The stored report's id.
+	 *
+	 * @return string The server-relative address.
+	 */
+	private function reportPageUrl(string $reportId): string {
+		$path = 'payroll-mutations/'.$reportId;
+		if ($this->urlGenerator === null) {
+			return '/apps/'.Application::APP_ID.'/'.$path;
+		}
+
+		return $this->urlGenerator->linkToRoute(Application::APP_ID.'.page.catchAll', ['path' => $path]);
+	}//end reportPageUrl()
 
 	/**
 	 * Whether the caller may take payroll actions: a member of the
@@ -433,51 +462,10 @@ class PayrollController extends Controller {
 			return new JSONResponse(['isDga' => false, 'met' => null]);
 		}
 
-		// REUSE the shipped predicate for the verdict — never a reimplemented
-		// norm comparison (acceptance criterion: NlDgaChecks' predicate gains
-		// exactly this one new caller).
-		$met = NlDgaChecks::meetsGebruikelijkloonNorm($employee);
-
-		$grossAnnualCents = self::grossAnnualCents($employee);
-		$jaarnormCents = self::jaarnormCents();
-
-		$justification = trim((string)($employee['gebruikelijkloonJustification'] ?? ''));
-
-		return new JSONResponse(
-			[
-				'isDga' => true,
-				'grossAnnualSalaryCents' => $grossAnnualCents,
-				'jaarnormCents' => $jaarnormCents,
-				'met' => $met,
-				'justification' => ($justification === '' ? null : $justification),
-			]
-		);
+		// The verdict reuses the shipped norm predicate; see DgaStatusReport.
+		return new JSONResponse((new DgaStatusReport())->forEmployee(employee: $employee));
 
 	}//end dgaStatus()
-
-	/**
-	 * The employee's gross annual salary in cents, 0 when no monthly salary is on record.
-	 *
-	 * @param array<string, mixed> $employee The Employee.
-	 *
-	 * @return int
-	 */
-	private static function grossAnnualCents(array $employee): int {
-		$grossMonthly = ($employee['grossMonthlySalary'] ?? null);
-		return (is_numeric($grossMonthly) === true ? (int)round(((float)$grossMonthly) * 12 * 100) : 0);
-	}//end grossAnnualCents()
-
-	/**
-	 * The gebruikelijkloon year norm of the newest loaded tax tables, 0 when none are loaded.
-	 *
-	 * This is the same norm the DGA predicate reads, shown next to the verdict.
-	 *
-	 * @return int Cents.
-	 */
-	private static function jaarnormCents(): int {
-		$ids = TaxTables::availableIds();
-		return ($ids === []) ? 0 : TaxTables::load(max($ids))->gebruikelijkloon()['jaarnormCents'];
-	}//end jaarnormCents()
 
 	/**
 	 * Resolve the caller's OWN `Employee` record by matching

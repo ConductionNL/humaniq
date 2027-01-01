@@ -43,7 +43,7 @@ final class MutableTimesheetPicker {
 	 *
 	 * @spec openspec/specs/time-entry-capture/spec.md
 	 */
-	public static function idOf(array $candidates, array $mutable): ?string {
+	public function idOf(array $candidates, array $mutable): ?string {
 		foreach ($candidates as $candidate) {
 			$status = strtolower(trim((string)($candidate['status'] ?? '')));
 			if (in_array($status, $mutable, true) === true) {

@@ -21,6 +21,7 @@ The humaniq admin page at /settings/admin/humaniq (board HuSettings): one `CnAdm
 The humaniq admin page MUST be one `CnAdminSettingsShell` in the board look that shows the version card and draws an underline tab strip General, Roles and rights, Expense categories and Audit trail (board HuSettings, hydra admin-settings-tabs). It MUST mount only the open tab's sections and MUST keep the open tab in the URL fragment. General holds the version card and the sign-in settings; each other tab holds the section it names.
 
 #### Scenario: An admin opens the Audit trail tab
+@e2e tests/e2e/spec-coverage/admin-settings-audit-tab.spec.ts (the address ends in #audit, the newest audit entries are listed, and the General tab's sections are not mounted)
 - **GIVEN** an administrator on /settings/admin/humaniq
 - **WHEN** they open the Audit trail tab
 - **THEN** the address MUST end in `#audit`

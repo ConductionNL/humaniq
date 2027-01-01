@@ -56,6 +56,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  */
 #[CoversClass(\OCA\Humaniq\Service\LeaveBalanceProjectionService::class)]
 #[UsesClass(\OCA\Humaniq\Service\LeaveAllocationCalculator::class)]
+#[UsesClass(\OCA\Humaniq\Service\LeaveBalanceStore::class)]
+#[\PHPUnit\Framework\Attributes\UsesTrait(\OCA\Humaniq\Support\NormalisesRows::class)]
 #[UsesClass(\OCA\Humaniq\Service\LeaveHoursCalculator::class)]
 #[UsesClass(\OCA\Humaniq\Service\LeaveDayCosts::class)]
 #[UsesClass(\OCA\Humaniq\Service\LeaveTypeResolver::class)]
@@ -66,6 +68,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 #[UsesClass(\OCA\Humaniq\Service\EmployeeWorkingTime::class)]
 #[UsesClass(\OCA\Humaniq\Service\WorkingDay::class)]
 #[UsesClass(\OCA\Humaniq\Service\WorkingTimeSources::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Humaniq\Service\LeaveRequestUses::class)]
 class LeaveBalanceProjectionGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/leave-balance-projection.json';

@@ -69,12 +69,14 @@ class InterviewSyncEngine {
 	 * @param InterviewIcsRenderer $icsRenderer ICS render/diff/date-parse helper.
 	 * @param InterviewAttendees|null $attendees  Names the organiser and the interviewers as attendees; without it the event carries the interviewers as text only.
 	 * @param SchedulingCalendarWriter|null $scheduler Delivers an event with attendees to their own calendars (REQ-INTV-010); without it every write goes through the backend only.
+	 * @param InterviewerList $interviewerList Reads the stored interviewers as description text.
 	 */
 	public function __construct(
 		private readonly InterviewRepository $repository,
 		private readonly InterviewIcsRenderer $icsRenderer,
 		private readonly ?InterviewAttendees $attendees = null,
 		private readonly ?SchedulingCalendarWriter $scheduler = null,
+		private readonly InterviewerList $interviewerList = new InterviewerList(),
 	) {
 
 	}//end __construct()
@@ -215,7 +217,7 @@ class InterviewSyncEngine {
 	 */
 	private function peopleFields(mixed $interviewers, string $principal): array {
 		if ($this->attendees === null) {
-			return ['interviewers' => InterviewAttendees::text(interviewers: ($interviewers ?? ''))];
+			return ['interviewers' => $this->interviewerList->text(interviewers: ($interviewers ?? ''))];
 		}
 
 		// REQ-INTV-010: the interviewers are attendees, the calendar's owner organises.

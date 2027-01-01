@@ -505,7 +505,6 @@ OC.L10N.register(
         "Delete {key}": "Verwijder {key}",
         "Deprecated": "Verouderd",
         "Dictionary": "Woordenboek",
-        "Discard": "Verwerpen",
         "Done": "Klaar",
         "Download URL": "Download-URL",
         "Drop files here or click to browse": "Sleep bestanden hier of klik om te bladeren",
@@ -8603,7 +8602,17 @@ OC.L10N.register(
         "The search failed. Try again.": "Het zoeken is mislukt. Probeer het opnieuw.",
         "The hours could not be linked.": "De uren konden niet worden gekoppeld.",
         "Allow general time": "Algemene tijd toestaan",
-        "Employees may book hours from a stopped general timer without linking a case, ticket or project. Turn it off to make them choose an object first.": "Medewerkers mogen uren van een gestopte algemene timer boeken zonder zaak, ticket of project. Zet dit uit om ze eerst een object te laten kiezen."
+        "Employees may book hours from a stopped general timer without linking a case, ticket or project. Turn it off to make them choose an object first.": "Medewerkers mogen uren van een gestopte algemene timer boeken zonder zaak, ticket of project. Zet dit uit om ze eerst een object te laten kiezen.",
+        "Close my day": "Mijn dag afsluiten",
+        "The hours your day proposes per case, lead or meeting. Book each row as proposed or with other minutes, or discard it. Nothing is booked until you book it.": "De uren die je dag voorstelt per zaak, lead of afspraak. Boek elke regel zoals voorgesteld of met andere minuten, of verwerp hem. Er wordt niets geboekt tot je het boekt.",
+        "Today's proposal": "Voorstel van vandaag",
+        "{title}": "{title}",
+        "Book": "Boeken",
+        "Minutes (empty: as proposed)": "Minuten (leeg: zoals voorgesteld)",
+        "Activity (optional)": "Activiteit (optioneel)",
+        "Discard": "Verwerpen",
+        "Nothing left to book for this day.": "Niets meer te boeken voor deze dag.",
+        "Deprecated: no longer written. The identifier of the record this booking was imported from, in its source system; integriq now keeps it on the import's contract. Empty for bookings entered by hand.": "Verouderd: wordt niet meer geschreven. De identifier van het record waaruit deze boeking is geïmporteerd, in het bronsysteem; integriq bewaart die nu op het contract van de import. Leeg bij boekingen die met de hand zijn ingevoerd."
     },
     "nplurals=2; plural=(n != 1);"
 )

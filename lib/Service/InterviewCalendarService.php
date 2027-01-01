@@ -62,7 +62,6 @@ use OCP\IUserManager;
 use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use Throwable;
 
 /**
  * Upserts/removes scheduled-interview VEVENTs on the configured shared calendar.
@@ -82,6 +81,11 @@ class InterviewCalendarService implements InterviewCalendarServiceInterface {
 	private readonly InterviewOrphanReconciler $orphanReconciler;
 
 	/**
+	 * @var InterviewCalendarTargetResolver
+	 */
+	private readonly InterviewCalendarTargetResolver $targets;
+
+	/**
 	 * @param ContainerInterface $container DI container for lazy ObjectService/CalDavBackend resolution.
 	 * @param CalendarSettings $calendars Target-calendar config (design.md D6).
 	 * @param InterviewRepository $repository Reads interviews and their applications and vacancies.
@@ -90,39 +94,18 @@ class InterviewCalendarService implements InterviewCalendarServiceInterface {
 	 * @param IManager|null $calendarManager Delivers an event to its attendees' own calendars (REQ-INTV-010); without it the event stays in the shared calendar only.
 	 */
 	public function __construct(
-		private readonly ContainerInterface $container,
-		private readonly CalendarSettings $calendars,
+		ContainerInterface $container,
+		CalendarSettings $calendars,
 		private readonly InterviewRepository $repository,
-		private readonly LoggerInterface $logger,
+		LoggerInterface $logger,
 		?IUserManager $users = null,
 		?IManager $calendarManager = null,
 	) {
-		$this->engine = $this->engineFor(users: $users, calendarManager: $calendarManager);
+		$this->engine = (new InterviewSyncEngineFactory($repository))->create(users: $users, calendarManager: $calendarManager);
 		$this->orphanReconciler = new InterviewOrphanReconciler($logger);
+		$this->targets = new InterviewCalendarTargetResolver($container, $calendars, $logger);
 
 	}//end __construct()
-
-	/**
-	 * The sync engine, naming attendees and inviting them when the managers are there.
-	 *
-	 * @param IUserManager|null $users           Names the interviewers as attendees.
-	 * @param IManager|null     $calendarManager Delivers an event to its attendees' own calendars.
-	 *
-	 * @return InterviewSyncEngine
-	 */
-	private function engineFor(?IUserManager $users, ?IManager $calendarManager): InterviewSyncEngine {
-		$attendees = null;
-		if ($users !== null) {
-			$attendees = new InterviewAttendees(users: $users);
-		}
-
-		$scheduler = null;
-		if ($calendarManager !== null) {
-			$scheduler = new SchedulingCalendarWriter(calendars: $calendarManager);
-		}
-
-		return new InterviewSyncEngine($this->repository, new InterviewIcsRenderer(), $attendees, $scheduler);
-	}//end engineFor()
 
 	/**
 	 * Run the full sync: upsert one timed VEVENT per `scheduled` Interview,
@@ -149,7 +132,7 @@ class InterviewCalendarService implements InterviewCalendarServiceInterface {
 	 */
 	#[Override]
 	public function sync(?string $from = null): array {
-		$target = $this->resolveTarget();
+		$target = $this->targets->resolve();
 		if (is_string($target) === true) {
 			return [$this->skipOutcome($target)];
 		}
@@ -190,7 +173,7 @@ class InterviewCalendarService implements InterviewCalendarServiceInterface {
 	 */
 	#[Override]
 	public function syncOne(string $interviewId): array {
-		$target = $this->resolveTarget();
+		$target = $this->targets->resolve();
 		if (is_string($target) === true) {
 			return $this->skipOutcome($target);
 		}
@@ -209,68 +192,6 @@ class InterviewCalendarService implements InterviewCalendarServiceInterface {
 
 		return $run->results[0] ?? $this->outcome($interviewId, 'unchanged', 'Geen wijziging.');
 	}//end syncOne()
-
-	/**
-	 * Resolve the sync target (design.md D1/D6): the configured principal/
-	 * URI, the duck-typed CalDavBackend, and the resolved calendar. Returns
-	 * the human-readable skip reason instead of the target when any step
-	 * misses.
-	 *
-	 * @return InterviewCalendarTarget|string
-	 *
-	 * @spec openspec/changes/interview-scheduling/specs/interview-scheduling/spec.md#REQ-INTV-006
-	 */
-	private function resolveTarget(): InterviewCalendarTarget|string {
-		$principal = $this->calendars->getInterviewCalendarPrincipal();
-		$uri = $this->calendars->getInterviewCalendarUri();
-		if ($principal === '' || $uri === '') {
-			return 'interview_calendar_principal/interview_calendar_uri is niet geconfigureerd.';
-		}
-
-		$backend = $this->resolveBackend();
-		if ($backend === null) {
-			return 'De CalDAV-back-end kon niet worden opgelost (dav-app afwezig of onverwachte methodesignatuur).';
-		}
-
-		$calendar = $this->probeCalendar($backend, $principal, $uri);
-		if ($calendar === null) {
-			return sprintf('Kalender "%s" niet gevonden voor principal "%s".', $uri, $principal);
-		}
-
-		return new InterviewCalendarTarget($backend, $calendar['id'], $principal, $uri);
-	}//end resolveTarget()
-
-	/**
-	 * Duck-typed resolution of `OCA\DAV\CalDAV\CalDavBackend` from the
-	 * container (design.md D1), guarded so a resolution failure or a
-	 * missing method on any of the five methods this service calls degrades
-	 * to null rather than a fatal.
-	 *
-	 * @return mixed The resolved backend, or null when unavailable.
-	 */
-	private function resolveBackend(): mixed {
-		return (new CalDavBackendResolver($this->container, $this->logger))->resolve('InterviewCalendarService');
-	}//end resolveBackend()
-
-	/**
-	 * The per-run availability check (design.md D1): the configured
-	 * calendar must resolve on the configured principal.
-	 *
-	 * @param mixed $backend The duck-typed CalDavBackend.
-	 * @param string $principal The configured CalDAV principal.
-	 * @param string $uri The configured calendar URI.
-	 *
-	 * @return array<string, mixed>|null The calendar row (with an `id` key), or null.
-	 */
-	private function probeCalendar(mixed $backend, string $principal, string $uri): ?array {
-		try {
-			$calendar = $backend->getCalendarByUri($principal, $uri);
-		} catch (Throwable $e) {
-			return null;
-		}
-
-		return is_array($calendar) === true ? $calendar : null;
-	}//end probeCalendar()
 
 	/**
 	 * Build the `skipped-no-calendar` outcome row that ends a run cleanly

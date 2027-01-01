@@ -88,6 +88,8 @@ class DeploymentController extends Controller {
 	 *
 	 * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#requirement-a-school-leader-shall-see-every-teacher-s-plan-for-their-school-req-edu-002
 	 * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#scenario-room-in-the-team
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) schoolYearOf and schoolYearBounds are pure school-year arithmetic.
 	 */
 	#[NoAdminRequired]
 	public function orgUnit(string $id, ?string $schoolYear = null): JSONResponse {
@@ -174,6 +176,8 @@ class DeploymentController extends Controller {
 	 * @phpstan-assert-if-true string $referenceWeek
 	 *
 	 * @spec openspec/changes/education-staff-deployment-and-count/specs/education-staff-deployment/spec.md#requirement-the-ipto-staff-count-file-shall-be-produced-from-the-confirmed-plans-req-edu-003
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) IptoExportService::weekStart is a pure ISO-week parser.
 	 */
 	private static function isIsoWeek(string|null $referenceWeek): bool {
 		return $referenceWeek !== null && IptoExportService::weekStart(referenceWeek: $referenceWeek) !== null;

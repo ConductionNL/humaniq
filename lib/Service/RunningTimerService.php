@@ -80,9 +80,11 @@ class RunningTimerService implements RunningTimerServiceInterface {
 	 * Constructor.
 	 *
 	 * @param RecordStoreInterface $gateway The hours process's door to OpenRegister.
+	 * @param OrgLookupInterface   $people  Resolves the caller's Employee.
 	 */
 	public function __construct(
 		private readonly RecordStoreInterface $gateway,
+		private readonly OrgLookupInterface $people,
 	) {
 	}//end __construct()
 
@@ -234,9 +236,37 @@ class RunningTimerService implements RunningTimerServiceInterface {
 		}
 
 		$existing = $this->running($uid);
+		if ($existing !== null) {
+			return ['status' => self::STATUS_ALREADY_RUNNING, 'entry' => $existing];
+		}
 
-		return ($existing !== null) ? ['status' => self::STATUS_ALREADY_RUNNING, 'entry' => $existing] : null;
+		return $this->employeeRefusal(uid: $uid);
 	}//end startRefusal()
+
+	/**
+	 * Why a timer cannot start for a caller without an Employee, or null.
+	 *
+	 * The stamping listener refuses the write of such an entry; asking first
+	 * answers the caller with that reason instead of a failed save.
+	 *
+	 * @param string $uid The calling user's Nextcloud id.
+	 *
+	 * @return array{status: string, error: string}|null
+	 *
+	 * @spec openspec/specs/hours-leaf/spec.md#requirement-a-user-has-at-most-one-running-timer
+	 */
+	private function employeeRefusal(string $uid): ?array {
+		$employee = ($this->people->findEmployeeByUserId($uid) ?? []);
+		$employeeId = trim((string)($employee['id'] ?? $employee['@self']['id'] ?? ''));
+		if ($employeeId !== '') {
+			return null;
+		}
+
+		return [
+			'status' => self::STATUS_INVALID,
+			'error' => 'Er is geen medewerker gekoppeld aan uw account; uren boeken is niet mogelijk. Vraag HR om uw medewerkersprofiel te koppelen.',
+		];
+	}//end employeeRefusal()
 
 	/**
 	 * Stop the caller's running timer.

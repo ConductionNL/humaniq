@@ -75,11 +75,13 @@ final class PayrollAuditVerificationService {
 	 * @param ContainerInterface $container DI container for lazy OpenRegister service resolution.
 	 * @param SettingsService $settingsService Register slug.
 	 * @param LoggerInterface $logger Logger.
+	 * @param RegisterRows $registerRows Reads register rows as plain arrays.
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
 		private readonly SettingsService $settingsService,
 		private readonly LoggerInterface $logger,
+		private readonly RegisterRows $registerRows = new RegisterRows(),
 	) {
 
 	}//end __construct()
@@ -143,7 +145,7 @@ final class PayrollAuditVerificationService {
 		$uuids = [$runId];
 		foreach ($this->loadAll(self::PAYSLIP_SCHEMA) as $payslip) {
 			if ((string)($payslip['payrollRunId'] ?? '') === $runId) {
-				$uuids[] = RegisterRows::idOf($payslip);
+				$uuids[] = $this->registerRows->idOf($payslip);
 			}
 		}
 
@@ -239,7 +241,7 @@ final class PayrollAuditVerificationService {
 			return null;
 		}
 
-		return RegisterRows::byId($this->loadAll($schema), $id);
+		return $this->registerRows->byId($this->loadAll($schema), $id);
 	}//end findById()
 
 	/**
@@ -262,7 +264,7 @@ final class PayrollAuditVerificationService {
 			return [];
 		}
 
-		return RegisterRows::fromRows($rows);
+		return $this->registerRows->fromRows($rows);
 	}//end loadAll()
 
 	/**

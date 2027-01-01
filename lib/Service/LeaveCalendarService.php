@@ -109,12 +109,14 @@ class LeaveCalendarService implements LeaveCalendarServiceInterface {
 	 * @param SettingsService $settingsService Register slug.
 	 * @param CalendarSettings $calendars Target-calendar config (design.md D6).
 	 * @param LoggerInterface $logger Logger.
+	 * @param IcsText $icsText Escapes and unescapes iCalendar text values.
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
 		private readonly SettingsService $settingsService,
 		private readonly CalendarSettings $calendars,
 		private readonly LoggerInterface $logger,
+		private readonly IcsText $icsText = new IcsText(),
 	) {
 
 	}//end __construct()
@@ -726,7 +728,7 @@ class LeaveCalendarService implements LeaveCalendarServiceInterface {
 
 		return $existingDtstart === $event->dtstart
 			&& $existingDtend === $event->dtendExclusive
-			&& IcsText::unescape($existingSummary) === $event->summary;
+			&& $this->icsText->unescape($existingSummary) === $event->summary;
 
 	}//end veventUnchanged()
 
@@ -756,7 +758,7 @@ class LeaveCalendarService implements LeaveCalendarServiceInterface {
 			'DTSTAMP:' . $dtstamp,
 			'DTSTART;VALUE=DATE:' . $event->dtstart,
 			'DTEND;VALUE=DATE:' . $event->dtendExclusive,
-			'SUMMARY:' . IcsText::escape($event->summary),
+			'SUMMARY:' . $this->icsText->escape($event->summary),
 			'TRANSP:TRANSPARENT',
 			'SEQUENCE:0',
 			'END:VEVENT',
@@ -775,7 +777,7 @@ class LeaveCalendarService implements LeaveCalendarServiceInterface {
 	 * @return \DateTimeImmutable|null
 	 */
 	private function parseDate(string $date): ?\DateTimeImmutable {
-		$parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+		$parsed = date_create_immutable_from_format(format: '!Y-m-d', datetime: $date);
 		if ($parsed === false || $parsed->format('Y-m-d') !== $date) {
 			return null;
 		}

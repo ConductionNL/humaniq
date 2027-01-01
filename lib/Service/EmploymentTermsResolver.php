@@ -123,6 +123,8 @@ class EmploymentTermsResolver implements EmploymentTermsResolverInterface {
 	 *                                                                                                          Null when neither the contract nor its CAO yields usable terms.
 	 *
 	 * @throws InvalidArgumentException When an override carries no reason.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) CaoRegistry is the read-only registry of the bundled CAO data; it holds no state to inject.
 	 */
 	public function resolveOvertimeToeslag(array $contract): ?array {
 		$override = $this->normalisePercentages(raw: ($contract['overtimeToeslagPercentages'] ?? null));
@@ -158,6 +160,8 @@ class EmploymentTermsResolver implements EmploymentTermsResolverInterface {
 	 * @return array<string, mixed>
 	 *
 	 * @throws InvalidArgumentException When the override is unexplained or worse than the CAO.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) CaoRegistry is the read-only registry of the bundled CAO data; it holds no state to inject.
 	 */
 	private function overtimeOverride(array $contract, array $override): array {
 		$reason = self::overrideReason(contract: $contract, overrideField: 'overtimeToeslagPercentages');
@@ -270,6 +274,8 @@ class EmploymentTermsResolver implements EmploymentTermsResolverInterface {
 	 * @param string $caoId The CAO id.
 	 *
 	 * @return array<string, float>|null
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) CaoRegistry is the read-only registry of the bundled CAO data; it holds no state to inject.
 	 */
 	private static function caoLeaveDays(string $caoId): ?array {
 		$cao = CaoRegistry::get($caoId);
@@ -342,6 +348,8 @@ class EmploymentTermsResolver implements EmploymentTermsResolverInterface {
 	 * @return string `pay` or `time`.
 	 *
 	 * @spec openspec/specs/time-hours-and-overtime-to-payroll/spec.md#REQ-HTP-002
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) CaoRegistry is the read-only registry of the bundled CAO data; it holds no state to inject.
 	 */
 	public function overtimeCompensationFor(array $contract): string {
 		$caoId = $this->caoId(contract: $contract);

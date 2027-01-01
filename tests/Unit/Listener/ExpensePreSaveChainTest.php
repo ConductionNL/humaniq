@@ -71,6 +71,7 @@ use Psr\Log\NullLogger;
 #[UsesClass(\OCA\Humaniq\Listener\ObjectUpdatingListener::class)]
 #[UsesClass(\OCA\Humaniq\Listener\SchemaWriteFilter::class)]
 #[UsesClass(\OCA\Humaniq\Service\ExpenseSettings::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Humaniq\Service\PayableClaims::class)]
 class ExpensePreSaveChainTest extends TestCase {
 
 	private const EMPLOYEE = '0127394a-be27-48b4-a592-b6a41774b221';
