@@ -286,8 +286,19 @@
                     "x-openregister-lifecycle": {
                         "field": "status",
                         "initial": "draft",
-                        "terminal": [],
+                        "terminal": ["withdrawn"],
                         "transitions": {
+                            "withdraw": {
+                                "from": [
+                                    "draft",
+                                    "submitted",
+                                    "manager-approved",
+                                    "approved"
+                                ],
+                                "to": "withdrawn",
+                                "requires": "OCA\\Humaniq\\Lifecycle\\LeaveWithdrawGuard",
+                                "description": "The employee withdraws their own request. Leave that is not approved yet can always be withdrawn; approved leave only while its first day is still ahead, after which HR corrects it. Only approved requests count in the balance and the calendar, so a withdrawal gives the hours back and removes the calendar event. The LeaveWithdrawGuard refuses anyone but the employee."
+                            },
                             "submit": {
                                 "from": [
                                     "draft",
@@ -381,14 +392,15 @@
                     "status": {
                         "type": "string",
                         "title": "Status",
-                        "description": "Where this request has got to: draft, submitted, manager-approved (waiting for HR), approved or rejected.", "x-notes": "Approval workflow status. Governed by the x-openregister-lifecycle state machine (draft → submitted → [manager-approved →] approved/rejected).",
-                        "x-enum-labels": {"draft": "Draft", "submitted": "Submitted", "manager-approved": "Approved by manager", "approved": "Approved", "rejected": "Rejected"},
+                        "description": "Where this request has got to: draft, submitted, manager-approved (waiting for HR), approved, rejected or withdrawn by the employee.", "x-notes": "Approval workflow status. Governed by the x-openregister-lifecycle state machine (draft → submitted → [manager-approved →] approved/rejected; the employee may withdraw until the leave starts).",
+                        "x-enum-labels": {"draft": "Draft", "submitted": "Submitted", "manager-approved": "Approved by manager", "approved": "Approved", "rejected": "Rejected", "withdrawn": "Withdrawn"},
                         "enum": [
                             "draft",
                             "submitted",
                             "manager-approved",
                             "approved",
-                            "rejected"
+                            "rejected",
+                            "withdrawn"
                         ],
                         "default": "draft"
                     },

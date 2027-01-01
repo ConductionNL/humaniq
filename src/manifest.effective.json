@@ -6955,7 +6955,18 @@
 							],
 							"label": "Reject",
 							"to": "rejected"
-						}
+						},
+							{
+								"action": "withdraw",
+								"from": [
+									"draft",
+									"submitted",
+									"manager-approved",
+									"approved"
+								],
+								"label": "Withdraw",
+								"to": "withdrawn"
+							}
 					]
 				},
 				"register": "humaniq",

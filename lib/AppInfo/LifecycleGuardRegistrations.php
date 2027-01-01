@@ -39,6 +39,7 @@ use OCA\Humaniq\Lifecycle\LeaveBuySellApprovalGuard;
 use OCA\Humaniq\Lifecycle\LoonaangifteMessageGuard;
 use OCA\Humaniq\Lifecycle\LeaveApprovalStepGuard;
 use OCA\Humaniq\Lifecycle\LeaveTypeConditionGuard;
+use OCA\Humaniq\Lifecycle\LeaveWithdrawGuard;
 use OCA\Humaniq\Lifecycle\LeaveSettlementPeriodGuard;
 use OCA\Humaniq\Lifecycle\NoSelfApprovalGuard;
 use OCA\Humaniq\Lifecycle\PayrollRunApprovedGuard;
@@ -178,6 +179,10 @@ final class LifecycleGuardRegistrations {
 		// approve and reject of a LeaveRequest; keyed by its FQCN for the
 		// LifecycleGuardRegistry, like the guard above.
 		$context->registerService(LeaveApprovalStepGuard::class, static fn ($c): LeaveApprovalStepGuard => new LeaveApprovalStepGuard(gateway: $c->get(\OCA\Humaniq\Service\HoursRegisterGateway::class), groupManager: $c->get(\OCP\IGroupManager::class)));
+
+		// The guard on withdraw of a LeaveRequest: only the employee, and approved
+		// leave only until its first day; keyed by its FQCN like the guards above.
+		$context->registerService(LeaveWithdrawGuard::class, static fn ($c): LeaveWithdrawGuard => new LeaveWithdrawGuard());
 
 	}//end registerLeaveRequestGuards()
 

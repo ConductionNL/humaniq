@@ -387,6 +387,36 @@ unchanged beside it.
 - **WHEN** they attempt to approve it
 - **THEN** the existing guard refuses it, exactly as it does from the queue
 
+### Requirement: An employee SHALL be able to withdraw a leave request (REQ-LVM-W01)
+
+The `LeaveRequest` lifecycle SHALL have a `withdraw` transition from `draft`, `submitted`,
+`manager-approved` and `approved` to the terminal status `withdrawn`. Only the employee the
+request belongs to SHALL withdraw it. A request that is not approved yet SHALL always be
+withdrawable; an approved request SHALL be withdrawable only while its first day lies after
+today. Only `approved` requests count in the balance and the calendar, so a withdrawal gives
+the hours back and removes the calendar event. The decisions list SHALL show who withdrew it
+and when.
+
+#### Scenario: Withdraw before a decision
+- **GIVEN** a submitted leave request
+- **WHEN** the employee withdraws it
+- **THEN** its status is `withdrawn` and it leaves the approval lists
+
+#### Scenario: Withdraw approved future leave
+- **GIVEN** an approved leave request that starts in the future
+- **WHEN** the employee withdraws it
+- **THEN** its hours return to the balance and its calendar event is removed
+
+#### Scenario: Leave already taken
+- **GIVEN** an approved leave request whose first day has passed
+- **WHEN** the employee tries to withdraw it
+- **THEN** the transition is refused and only HR can correct it
+
+#### Scenario: History
+- **GIVEN** a withdrawn leave request
+- **WHEN** anyone with access opens it
+- **THEN** the decisions list shows who withdrew it and when
+
 ## Implementation Notes (2026-07-12)
 
 Verified at HEAD against the shipped code:
