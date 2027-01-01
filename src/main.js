@@ -101,7 +101,7 @@ try {
  */
 function tryLoadTranslations() {
 	try {
-		const result = loadTranslations('humaniq', () => {})
+		const result = loadTranslations('humaniq')
 		if (result && typeof result.then === 'function') {
 			result.then(() => {}, () => {})
 		}
