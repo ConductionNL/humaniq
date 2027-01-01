@@ -96,8 +96,7 @@ final class LeaveWithdrawGuard implements LifecycleTransitionGuardInterface {
 	 */
 	#[Override]
 	public function check(array $object, string $action, string $userId): GuardResult {
-		$owner = (string)($object['userId'] ?? '');
-		if ($userId === '' || $owner === '' || $userId !== $owner) {
+		if ($this->isOwner(object: $object, userId: $userId) === false) {
 			return GuardResult::deny('Alleen de medewerker zelf mag een verlofaanvraag intrekken.');
 		}
 
@@ -111,6 +110,20 @@ final class LeaveWithdrawGuard implements LifecycleTransitionGuardInterface {
 
 		return GuardResult::deny('Dit verlof is al begonnen of geweest; alleen HR kan het nog corrigeren.');
 	}//end check()
+
+	/**
+	 * Whether the acting user is the employee the request belongs to; an unknown owner or caller is not.
+	 *
+	 * @param array<string, mixed> $object The leave request as stored.
+	 * @param string               $userId The acting user.
+	 *
+	 * @return bool
+	 */
+	private function isOwner(array $object, string $userId): bool {
+		$owner = (string)($object['userId'] ?? '');
+
+		return $owner !== '' && $userId === $owner;
+	}//end isOwner()
 
 	/**
 	 * Whether the first day of the leave lies after today.

@@ -260,6 +260,22 @@ class LeaveRequestProcessStampListenerTest extends TestCase {
 	}
 
 	/**
+	 * A withdrawal is recorded in the decisions list with who withdrew it and when (scenario: History).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-W01
+	 */
+	public function testWithdrawingAppendsADecisionWithWhoAndWhen(): void {
+		$modified = $this->update(['status' => 'withdrawn', 'decisionRemark' => ' Toch niet nodig '], ['status' => 'submitted', 'decisions' => [self::EARLIER]]);
+
+		$this->assertCount(2, $modified['decisions']);
+		$this->assertSame(self::EARLIER, $modified['decisions'][0]);
+		$this->assertSame(['employee', 'withdrawn', 'manager1', 'Toch niet nodig'], [$modified['decisions'][1]['step'], $modified['decisions'][1]['decision'], $modified['decisions'][1]['by'], $modified['decisions'][1]['remark']]);
+		$this->assertMatchesRegularExpression('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/', $modified['decisions'][1]['at']);
+	}
+
+	/**
 	 * A rejection is stamped with its remark (scenario: An employee sees who rejected their leave).
 	 *
 	 * @return void
