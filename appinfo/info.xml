@@ -102,6 +102,9 @@ Vrij en open source onder de EUPL-1.2-licentie.
              the per-balance lastAccruedPeriod marker — not the interval —
              defines "once a month". Gated by the leave_accrual_enabled toggle. -->
         <job>OCA\Humaniq\BackgroundJob\LeaveAccrualJob</job>
+        <!-- leave-calendar-nc: the daily safety net that runs the same sync as
+             occ humaniq:calendar:sync; writes nothing without a leave calendar. -->
+        <job>OCA\Humaniq\BackgroundJob\LeaveCalendarSyncJob</job>
         <!--
             agenda-rostering-and-resource-booking REQ-AGD-005: refreshes the
             cached busy time of every active CalendarSubscription. Reads each
