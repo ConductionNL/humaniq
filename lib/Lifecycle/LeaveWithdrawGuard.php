@@ -96,16 +96,11 @@ final class LeaveWithdrawGuard implements LifecycleTransitionGuardInterface {
 	 */
 	#[Override]
 	public function check(array $object, string $action, string $userId): GuardResult {
-		$owner = (string)($object['userId'] ?? '');
-		if ($userId === '' || $owner === '' || $userId !== $owner) {
+		if ($this->isOwner(object: $object, userId: $userId) === false) {
 			return GuardResult::deny('Alleen de medewerker zelf mag een verlofaanvraag intrekken.');
 		}
 
-		if (in_array((string)($object['status'] ?? ''), self::GRANTED, true) === false) {
-			return GuardResult::allow();
-		}
-
-		if ($this->startsAfterToday(startDate: (string)($object['startDate'] ?? '')) === true) {
+		if ($this->mayStillWithdraw(object: $object) === true) {
 			return GuardResult::allow();
 		}
 
@@ -113,25 +108,53 @@ final class LeaveWithdrawGuard implements LifecycleTransitionGuardInterface {
 	}//end check()
 
 	/**
-	 * Whether the first day of the leave lies after today.
+	 * Whether the acting user is the employee the request belongs to.
 	 *
-	 * @param string $startDate The start date as `YYYY-MM-DD`.
+	 * @param array<string, mixed> $object The leave request as stored.
+	 * @param string               $userId The acting user.
 	 *
-	 * @return bool False for a date that is today, past or unreadable.
+	 * @return bool
 	 */
-	private function startsAfterToday(string $startDate): bool {
-		if (preg_match('/^\d{4}-\d{2}-\d{2}/', $startDate) !== 1) {
-			return false;
+	private function isOwner(array $object, string $userId): bool {
+		$owner = (string)($object['userId'] ?? '');
+		return $userId !== '' && $owner === $userId;
+	}//end isOwner()
+
+	/**
+	 * Whether the request may still be withdrawn: anything not granted yet, or
+	 * granted leave that starts after today.
+	 *
+	 * @param array<string, mixed> $object The leave request as stored.
+	 *
+	 * @return bool
+	 */
+	private function mayStillWithdraw(array $object): bool {
+		if (in_array((string)($object['status'] ?? ''), self::GRANTED, true) === false) {
+			return true;
+		}
+
+		$start = $this->parseDay(value: (string)($object['startDate'] ?? ''));
+		$today = ($this->today ?? new DateTimeImmutable('today'))->setTime(0, 0);
+		return $start !== null && $start > $today;
+	}//end mayStillWithdraw()
+
+	/**
+	 * Read the day a `YYYY-MM-DD` value names.
+	 *
+	 * @param string $value The value.
+	 *
+	 * @return DateTimeImmutable|null Null when it names no day.
+	 */
+	private function parseDay(string $value): ?DateTimeImmutable {
+		if (preg_match('/^\d{4}-\d{2}-\d{2}/', $value) !== 1) {
+			return null;
 		}
 
 		try {
-			$start = new DateTimeImmutable(substr($startDate, 0, 10));
+			return new DateTimeImmutable(substr($value, 0, 10));
 		} catch (Exception) {
-			return false;
+			return null;
 		}
-
-		$today = ($this->today ?? new DateTimeImmutable('today'))->setTime(0, 0);
-		return $start > $today;
-	}//end startsAfterToday()
+	}//end parseDay()
 
 }//end class
