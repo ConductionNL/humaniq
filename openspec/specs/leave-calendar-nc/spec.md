@@ -144,7 +144,7 @@ Availability is duck-typed per run: `OCA\DAV\CalDAV\CalDavBackend` resolvable fr
 
 An occ command SHALL be the MVP trigger.
 
-`lib/Command/CalendarSyncCommand.php` registers `humaniq:calendar:sync` with optional `--from DATE` in `appinfo/info.xml` `<commands>` (next to `humaniq:glpost:run`). `--from` bounds the upsert set to sources whose absence period ends on or after DATE; omitted means all sources (capped by the ObjectService load limit). The command prints one outcome line per touched source (`created|updated|removed|unchanged|failed|skipped`) plus a summary, and exits `0` when no source ended `failed` (a fully skipped run is a healthy `0`) and `1` otherwise. No event listener or background job ships in this change — event-driven sync is deferred to the lifecycle wiring owned by `humaniq-rule-compliance-enforcement`.
+`lib/Command/CalendarSyncCommand.php` registers `humaniq:calendar:sync` with optional `--from DATE` in `appinfo/info.xml` `<commands>` (next to `humaniq:glpost:run`). `--from` bounds the upsert set to sources whose absence period ends on or after DATE; omitted means all sources (capped by the ObjectService load limit). The command prints one outcome line per touched source (`created|updated|removed|unchanged|failed|skipped`) plus a summary, and exits `0` when no source ended `failed` (a fully skipped run is a healthy `0`) and `1` otherwise. A listener on `LeaveRequest` and `SickLeaveCase` created, updated and deleted events (`LeaveCalendarSyncListener`) queues one `LeaveCalendarSyncJob`, which runs the same idempotent sync without `--from`; Nextcloud keeps one pending copy however often it is queued. The listener does no calendar work itself, so a save is never slowed or broken by the calendar. With no calendar configured the job ends `skipped-no-calendar` and writes nothing.
 
 #### Scenario: Bounded sync
 - **GIVEN** approved leaves ending 2026-03-31 and 2026-08-14
@@ -158,3 +158,21 @@ An occ command SHALL be the MVP trigger.
 - **GIVEN** a configured calendar where the backend write throws for one source
 - **WHEN** the command runs
 - **THEN** that source's line shows `failed` with the error message and the command exits `1`
+
+#### Scenario: Approval queues the sync
+@e2e exclude covered by tests/Unit/Listener/LeaveCalendarSyncListenerTest.php::testASavedOrDeletedAbsenceQueuesTheSync (phpunit): a calendar sync rule with no screen of its own
+- **GIVEN** a configured leave calendar
+- **WHEN** a leave request reaches status approved, or is rejected, withdrawn, deleted or has its dates changed
+- **THEN** one calendar sync is queued, and it writes, moves or removes the event to match without anyone running a command
+
+#### Scenario: Sick leave case opened or closed queues the sync
+@e2e exclude covered by tests/Unit/Listener/LeaveCalendarSyncListenerTest.php::testASavedOrDeletedAbsenceQueuesTheSync (phpunit): a calendar sync rule with no screen of its own
+- **GIVEN** a configured leave calendar
+- **WHEN** a sick leave case is opened or closed
+- **THEN** one calendar sync is queued and the case's "Afwezig — {name}" event is written or ended
+
+#### Scenario: The queued sync runs the service
+@e2e exclude covered by tests/Unit/BackgroundJob/LeaveCalendarSyncJobTest.php::testTheQueuedJobRunsTheSyncOnce (phpunit): a calendar sync rule with no screen of its own
+- **GIVEN** a queued `LeaveCalendarSyncJob`
+- **WHEN** the job list runs it
+- **THEN** `LeaveCalendarService::sync()` runs once, and an unconfigured calendar ends as `skipped-no-calendar` with nothing written

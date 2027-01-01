@@ -43,6 +43,7 @@ use OCA\Humaniq\Listener\HandoffIntakeListener;
 use OCA\Humaniq\Listener\HrLifecycleEventListener;
 use OCA\Humaniq\Listener\LearniqCredentialListener;
 use OCA\Humaniq\Listener\LeaveApprovalListener;
+use OCA\Humaniq\Listener\LeaveCalendarSyncListener;
 use OCA\Humaniq\Listener\FilteredObjectSubscriptions;
 use OCA\Humaniq\Listener\ManagerDeputyListener;
 use OCA\Humaniq\Listener\PayrollAdjustmentLineGuard;
@@ -145,6 +146,9 @@ final class ObjectListenerRegistrations {
 		// Frequent absence (REQ-ADS-003): a created or reopened SickLeaveCase is
 		// counted against the administration's threshold.
 		$this->subscribeEvents($dispatcher, ['events' => [ObjectCreatedEvent::class, ObjectUpdatedEvent::class], 'listener' => FrequentAbsenceListener::class, 'schemas' => [FrequentAbsenceListener::SICKLEAVECASE_SLUG]]);
+		// Leave calendar (REQ-LC-007): a saved or deleted leave request or sick leave
+		// case queues one calendar sync; the listener does no calendar work itself.
+		$this->subscribeEvents($dispatcher, ['events' => [ObjectCreatedEvent::class, ObjectUpdatedEvent::class, ObjectDeletedEvent::class], 'listener' => LeaveCalendarSyncListener::class, 'schemas' => LeaveCalendarSyncListener::SLUGS]);
 		$this->registerTravelListeners($dispatcher);
 		$this->registerTrainingListeners($dispatcher);
 		$this->registerDossierListeners($dispatcher);
