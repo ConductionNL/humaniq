@@ -258,15 +258,27 @@ class LeaveRequestProcessStampListener implements IEventListener {
 
 		return match ($to) {
 			'submitted' => ['submittedAt' => $this->now(), 'approvedBy' => null, 'approvedAt' => null],
-			'manager-approved' => [
-				'decision' => ['step' => 'manager', 'decision' => 'approved'],
-				'coverageWarningAccepted' => $this->acceptedWarning(request: array_merge($stored, $incoming)),
-			],
+			'manager-approved' => $this->managerApproval(incoming: $incoming, stored: $stored),
 			'approved', 'rejected' => $this->verdict(incoming: $incoming, stored: $stored),
 			'withdrawn' => ['decision' => ['step' => 'employee', 'decision' => 'withdrawn']],
 			default => [],
 		};
 	}//end stampEdge()
+
+	/**
+	 * The stamps of the manager's approval of a request that still needs HR.
+	 *
+	 * @param array<string, mixed> $incoming The incoming payload.
+	 * @param array<string, mixed> $stored   The stored request.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function managerApproval(array $incoming, array $stored): array {
+		return [
+			'decision' => ['step' => 'manager', 'decision' => 'approved'],
+			'coverageWarningAccepted' => $this->acceptedWarning(request: array_merge($stored, $incoming)),
+		];
+	}//end managerApproval()
 
 	/**
 	 * The stamps of a final approval or rejection, by the manager or, after the manager, by HR.
