@@ -74,6 +74,7 @@ export default defineComponent({
 	 * Read the setting when the section shows.
 	 *
 	 * @return {Promise<void>}
+	 * @spec openspec/specs/leave-calendar-nc/spec.md#requirement-an-administrator-picks-the-leave-calendar-in-the-admin-settings
 	 */
 	async mounted() {
 		try {
@@ -111,6 +112,7 @@ export default defineComponent({
 		 *
 		 * @param {{principal: string, uri: string, options: Array<object>}} setting The setting.
 		 * @return {void}
+		 * @spec openspec/specs/leave-calendar-nc/spec.md#requirement-an-administrator-picks-the-leave-calendar-in-the-admin-settings
 		 */
 		show(setting) {
 			this.setting = setting
@@ -123,6 +125,7 @@ export default defineComponent({
 		 * @param {string} message The line, or empty to clear it.
 		 * @param {boolean} failed Whether it reports a failure.
 		 * @return {void}
+		 * @spec openspec/specs/leave-calendar-nc/spec.md#requirement-an-administrator-picks-the-leave-calendar-in-the-admin-settings
 		 */
 		report(message, failed) {
 			this.message = message
