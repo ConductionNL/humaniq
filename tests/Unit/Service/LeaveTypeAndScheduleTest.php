@@ -335,8 +335,11 @@ class LeaveTypeAndScheduleTest extends TestCase {
 	 * @return void
 	 */
 	public function testARequestTheReaderMayNotSeeIsRedactedToUnavailability(): void {
+		$requests = $this->augustRequests();
+		$requests[1]['status'] = 'approved';
+
 		$entries = $this->schedule->compose(
-			requests: $this->augustRequests(),
+			requests: $requests,
 			memberEmployeeIds: ['emp-1', 'emp-2'],
 			from: new DateTimeImmutable('2026-08-01'),
 			to: new DateTimeImmutable('2026-08-31'),
@@ -352,6 +355,30 @@ class LeaveTypeAndScheduleTest extends TestCase {
 		$this->assertArrayNotHasKey('status', $redacted);
 		$this->assertFalse($entries[0]['redacted'], 'The control: the request this reader may see is not redacted');
 	}//end testARequestTheReaderMayNotSeeIsRedactedToUnavailability()
+
+	/**
+	 * A colleague's request that is only submitted does not show to a reader who
+	 * may not see it in full, not even as unavailability; their approved leave
+	 * does, and so does the reader's own submitted request.
+	 *
+	 * @return void
+	 */
+	public function testASubmittedRequestOfAColleagueIsNotShownToAReaderWhoMayNotSeeIt(): void {
+		$requests = $this->augustRequests();
+		$requests[] = ['id' => 'req-7', 'employeeId' => 'emp-2', 'startDate' => '2026-08-17', 'endDate' => '2026-08-18', 'status' => 'submitted', 'leaveType' => 'holiday'];
+		$requests[] = ['id' => 'req-8', 'employeeId' => 'emp-1', 'startDate' => '2026-08-19', 'endDate' => '2026-08-20', 'status' => 'submitted', 'leaveType' => 'holiday'];
+
+		$entries = $this->schedule->compose(
+			requests: $requests,
+			memberEmployeeIds: ['emp-1', 'emp-2'],
+			from: new DateTimeImmutable('2026-08-01'),
+			to: new DateTimeImmutable('2026-08-31'),
+			visibleRequestIds: ['req-1', 'req-8']
+		);
+
+		$this->assertSame(['req-1', 'req-8'], array_column($entries, 'requestId'), 'The pending requests of a colleague (req-2, req-7) are not shown');
+		$this->assertFalse($entries[1]['redacted'], 'The control: the reader sees their own pending request in full');
+	}//end testASubmittedRequestOfAColleagueIsNotShownToAReaderWhoMayNotSeeIt()
 
 	/**
 	 * A unit with no administered minimum produces no warning at all.
