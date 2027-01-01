@@ -728,6 +728,22 @@
 				},
 				{
 					"icon": "CheckDecagramOutline",
+					"id": "LeaveWithoutManager",
+					"label": "Leave requests without a manager",
+					"query": {
+						"_order": "[{\"key\":\"submittedAt\",\"order\":\"asc\"}]",
+						"managerUserId": "IS NULL",
+						"status": "submitted"
+					},
+					"route": "LeaveRequests",
+					"visibleIf": {
+						"user.administrationMode": {
+							"eq": "standard"
+						}
+					}
+				},
+				{
+					"icon": "CheckDecagramOutline",
 					"id": "HrVerlofgoedkeuring",
 					"label": "HR leave approval",
 					"query": {
