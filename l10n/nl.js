@@ -8687,7 +8687,9 @@ OC.L10N.register(
         "Activity (optional)": "Activiteit (optioneel)",
         "Discard": "Verwerpen",
         "Nothing left to book for this day.": "Niets meer te boeken voor deze dag.",
-        "Deprecated: no longer written. The identifier of the record this booking was imported from, in its source system; integriq now keeps it on the import's contract. Empty for bookings entered by hand.": "Verouderd: wordt niet meer geschreven. De identifier van het record waaruit deze boeking is geïmporteerd, in het bronsysteem; integriq bewaart die nu op het contract van de import. Leeg bij boekingen die met de hand zijn ingevoerd."
+        "Deprecated: no longer written. The identifier of the record this booking was imported from, in its source system; integriq now keeps it on the import's contract. Empty for bookings entered by hand.": "Verouderd: wordt niet meer geschreven. De identifier van het record waaruit deze boeking is geïmporteerd, in het bronsysteem; integriq bewaart die nu op het contract van de import. Leeg bij boekingen die met de hand zijn ingevoerd.",
+        "Leave approver group": "Goedkeurdersgroep voor verlof",
+        "The Nextcloud group whose members approve the leave requests of this team. Leave empty when only the manager approves.": "De Nextcloud-groep waarvan de leden het verlof van dit team goedkeuren. Laat leeg als alleen de leidinggevende goedkeurt."
     },
     "nplurals=2; plural=(n != 1);"
 )

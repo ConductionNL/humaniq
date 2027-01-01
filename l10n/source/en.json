@@ -4425,7 +4425,9 @@
         "Activity (optional)": "Activity (optional)",
         "Discard": "Discard",
         "Nothing left to book for this day.": "Nothing left to book for this day.",
-        "Deprecated: no longer written. The identifier of the record this booking was imported from, in its source system; integriq now keeps it on the import's contract. Empty for bookings entered by hand.": "Deprecated: no longer written. The identifier of the record this booking was imported from, in its source system; integriq now keeps it on the import's contract. Empty for bookings entered by hand."
+        "Deprecated: no longer written. The identifier of the record this booking was imported from, in its source system; integriq now keeps it on the import's contract. Empty for bookings entered by hand.": "Deprecated: no longer written. The identifier of the record this booking was imported from, in its source system; integriq now keeps it on the import's contract. Empty for bookings entered by hand.",
+        "Leave approver group": "Leave approver group",
+        "The Nextcloud group whose members approve the leave requests of this team. Leave empty when only the manager approves.": "The Nextcloud group whose members approve the leave requests of this team. Leave empty when only the manager approves."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }
