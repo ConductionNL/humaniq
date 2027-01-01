@@ -118,8 +118,9 @@ class LeaveApproverGroups {
 	 * @return string
 	 */
 	private static function teamGroupAbove(string $unitId, array $units): string {
-		$seen = [];
-		while ($unitId !== '' && count($seen) < self::MAX_DEPTH && isset($seen[$unitId]) === false) {
+		$seen  = [];
+		$depth = 0;
+		while ($unitId !== '' && $depth++ < self::MAX_DEPTH && isset($seen[$unitId]) === false) {
 			$seen[$unitId] = true;
 			$unit          = ($units[$unitId] ?? []);
 			if (($unit['type'] ?? '') === 'team') {
