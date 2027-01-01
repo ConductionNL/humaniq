@@ -364,14 +364,7 @@ class AgendaAndLeaveScheduleContractTest extends TestCase {
 		$access = $this->createMock(AgendaReadAccess::class);
 		$access->method('employeeScope')->willReturn(['ids' => ['employee-1'], 'all' => true, 'full' => []]);
 
-		$controller = new LeaveScheduleController(
-			$this->createMock(IRequest::class),
-			$gateway,
-			$schedule,
-			$this->createMock(LeaveCoverageWarning::class),
-			$rbac,
-			$access
-		);
+		$controller = $this->controllerOver(schedule: $schedule, access: $access, gateway: $gateway, rbac: $rbac);
 
 		$response = $controller->schedule(orgUnitId: 'unit-1', from: '2026-09-01', to: '2026-09-07');
 
@@ -405,14 +398,7 @@ class AgendaAndLeaveScheduleContractTest extends TestCase {
 		$access = $this->createMock(AgendaReadAccess::class);
 		$access->method('employeeScope')->willReturn(['ids' => ['employee-1'], 'all' => true, 'full' => []]);
 
-		$controller = new LeaveScheduleController(
-			$this->createMock(IRequest::class),
-			$gateway,
-			$schedule,
-			$this->createMock(LeaveCoverageWarning::class),
-			$this->createMock(RbacObjectReader::class),
-			$access
-		);
+		$controller = $this->controllerOver(schedule: $schedule, access: $access, gateway: $gateway);
 
 		$entries = $controller->schedule(orgUnitId: 'unit-1', from: '2026-09-01', to: '2026-09-07')->getData()['entries'];
 
@@ -420,4 +406,25 @@ class AgendaAndLeaveScheduleContractTest extends TestCase {
 		$this->assertSame('', $entries[1]['employeeName']);
 		$this->assertSame('', $entries[2]['employeeName']);
 	}//end testTheScheduleEntriesCarryTheNameOfTheEmployeeWhoIsAway()
+	/**
+	 * A schedule controller over the given collaborators, with mocks for the rest.
+	 *
+	 * @param object      $schedule The schedule service mock.
+	 * @param object      $access   The read-access mock.
+	 * @param object      $gateway  The gateway mock.
+	 * @param object|null $rbac     The RBAC reader mock, or a fresh one.
+	 *
+	 * @return LeaveScheduleController
+	 */
+	private function controllerOver(object $schedule, object $access, object $gateway, ?object $rbac = null): LeaveScheduleController {
+		return new LeaveScheduleController(
+			$this->createMock(IRequest::class),
+			$gateway,
+			$schedule,
+			$this->createMock(LeaveCoverageWarning::class),
+			($rbac ?? $this->createMock(RbacObjectReader::class)),
+			$access
+		);
+	}//end controllerOver()
+
 }//end class
