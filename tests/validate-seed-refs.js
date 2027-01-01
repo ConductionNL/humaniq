@@ -296,7 +296,12 @@ function checkRelationValue(where, self, name, value, bySlug, tally) {
 	}
 	const problem = value.startsWith(REF_PREFIX)
 		? refProblem(value, bySlug)
-		: bareValueProblem(value, `${self.slug}.${name} -> ${value}`, bySlug, tally);
+		: bareValueProblem(
+				value,
+				`${self.slug}.${name} -> ${value}`,
+				bySlug,
+				tally,
+			);
 	if (problem === null) {
 		tally.ok++;
 		return;
@@ -307,21 +312,38 @@ function checkRelationValue(where, self, name, value, bySlug, tally) {
 /**
  * Check every relation value of every seed object.
  *
+ * A seed object that names another app's register (humaniq ships report templates
+ * into OpenRegister's report-templates register) is imported into that register, so
+ * its schema is not ours to check and it is skipped.
+ *
  * @param {Array<object>} objects The seed objects.
  * @param {object} schemas Schema slug to schema.
  * @param {Map<string, string>} sourceBySlug Object slug to the file it came from.
+ * @param {Set<string>} ownRegisters Slugs of the registers this app defines.
  * @return {object} The tally: failures, unresolvedSeen, ok and checked.
  */
-function checkObjects(objects, schemas, sourceBySlug) {
+function checkObjects(objects, schemas, sourceBySlug, ownRegisters) {
 	const bySlug = slugIndex(objects);
-	const tally = { failures: [], unresolvedSeen: new Set(), ok: 0, checked: 0 };
+	const tally = {
+		failures: [],
+		unresolvedSeen: new Set(),
+		ok: 0,
+		checked: 0,
+	};
 	for (const object of objects) {
 		const self = object["@self"] || {};
+		if (
+			typeof self.register === "string" &&
+			ownRegisters.has(self.register) === false
+		)
+			continue;
 		const schema = schemas[self.schema];
 		const where = `${sourceBySlug.get(self.slug) || "?"}  ${self.schema}/${self.slug}`;
 		if (isPlainObject(schema) === false) {
 			// OpenRegister skips an object whose schema it cannot find, with only a log line.
-			tally.failures.push(`${where}\n      @self.schema: "${self.schema}" names no schema in the register`);
+			tally.failures.push(
+				`${where}\n      @self.schema: "${self.schema}" names no schema in the register`,
+			);
 			continue;
 		}
 		const properties = schema.properties || {};
@@ -367,7 +389,10 @@ function main() {
 	const objects = (config.components && config.components.objects) || [];
 
 	rejectTopLevelObjects(config);
-	const tally = checkObjects(objects, schemas, sourceBySlug);
+	const ownRegisters = new Set(
+		Object.keys((config.components && config.components.registers) || {}),
+	);
+	const tally = checkObjects(objects, schemas, sourceBySlug, ownRegisters);
 
 	// A stale allowlist entry is a failure of its own: it means the reference
 	// was fixed or removed and the exemption was left behind.

@@ -31,6 +31,12 @@
 				"route": "MijnUrenstaten"
 			},
 			{
+				"id": "MijnDagAfsluiten",
+				"label": "Close my day",
+				"icon": "CalendarCheckOutline",
+				"route": "MijnDagAfsluiten"
+			},
+			{
 				"id": "MijnDeclaraties",
 				"label": "My expenses",
 				"icon": "ReceiptOutline",
