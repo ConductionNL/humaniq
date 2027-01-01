@@ -195,3 +195,45 @@ belongs to the projection in `leave-approval-posts-to-the-balance`.
 - **GIVEN** an active employee with no `nextcloudUserId`
 - **WHEN** the accrual job creates or updates that employee's balance
 - **THEN** `userId` is `null` — never guessed, never another account
+
+### Requirement: REQ-ACCR-007 The yearly balance follows the leave days of the contract
+
+The job SHALL read the leave days of the employee's covering contract through the employment terms
+resolver: the contract's own override, else the collective agreement it names. One leave day is a
+fifth of the contract's hours per week. The balance's statutory hours are the statutory days times
+that figure, and the above-statutory hours grow each month by the difference of the rounded running
+totals of the year's above-statutory hours, so the months add up to the year. A contract without
+terms, or with terms the resolver refuses, keeps the statutory minimum of 4 times the hours per week
+and the app setting `leave_bovenwettelijk_annual_hours`.
+
+#### Scenario: Contract with its own leave days
+
+@e2e exclude BackgroundJob write path with no UI surface; verified by LeaveAccrualContractTermsTest
+- **GIVEN** an active employee whose covering contract has 40 hours a week and an override of 20
+  statutory and 5 above-statutory days
+- **WHEN** the leave accrual job runs for the first time in a year
+- **THEN** the holiday balance has 160 entitled hours
+- **AND** its above-statutory hours grow by one twelfth of 40 hours each month, reaching 40 in December
+
+#### Scenario: Contract that follows the collective agreement
+
+@e2e exclude BackgroundJob write path with no UI surface; verified by LeaveAccrualContractTermsTest
+- **GIVEN** an active employee whose contract names a collective agreement with a leave entitlement
+  and no override
+- **WHEN** the job runs
+- **THEN** the balance takes its statutory and above-statutory hours from that agreement, scaled to
+  the contract hours
+
+#### Scenario: No contract terms
+
+@e2e exclude BackgroundJob write path with no UI surface; verified by LeaveAccrualContractTermsTest
+- **GIVEN** an active employee whose contract has neither an override nor a collective agreement
+- **WHEN** the job runs
+- **THEN** the balance uses the statutory minimum and the app setting `leave_bovenwettelijk_annual_hours`
+
+#### Scenario: Part-time
+
+@e2e exclude BackgroundJob write path with no UI surface; verified by LeaveAccrualContractTermsTest
+- **GIVEN** a contract of 32 hours a week with 5 above-statutory full-time days
+- **WHEN** the job runs for a full year
+- **THEN** the above-statutory hours total 32

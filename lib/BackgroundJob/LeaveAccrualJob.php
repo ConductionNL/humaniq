@@ -51,6 +51,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\BackgroundJob;
 
 use DateTimeImmutable;
+use OCA\Humaniq\Kernel\Contracts\EmploymentTermsResolverInterface;
 use OCA\Humaniq\Kernel\Contracts\LeaveBalanceProjectionServiceInterface;
 use OCA\Humaniq\Service\SettingsService;
 use OCA\Humaniq\Support\ConvertsRowsToArrays;
@@ -121,6 +122,7 @@ class LeaveAccrualJob extends TimedJob {
 	 * @param SettingsService $settingsService Register slug + `leave_accrual_enabled`/`leave_bovenwettelijk_annual_hours` config.
 	 * @param LoggerInterface $logger Logger.
 	 * @param LeaveBalanceProjectionServiceInterface $projection Recomputes every balance, applying the lapses due today.
+	 * @param EmploymentTermsResolverInterface|null $terms Leave days of a contract (its override or its CAO); null keeps the statutory minimum and the app setting.
 	 */
 	public function __construct(
 		ITimeFactory $time,
@@ -128,6 +130,7 @@ class LeaveAccrualJob extends TimedJob {
 		private readonly SettingsService $settingsService,
 		private readonly LoggerInterface $logger,
 		private readonly LeaveBalanceProjectionServiceInterface $projection,
+		private readonly ?EmploymentTermsResolverInterface $terms = null,
 	) {
 		parent::__construct(time: $time);
 
@@ -275,8 +278,71 @@ class LeaveAccrualJob extends TimedJob {
 		// link, resolved from the SAME Employee row this iteration already
 		// selected. Null for an employee with no linked account — never
 		// guessed, never another account (fail-closed for @me surfaces).
-		return $pass->month + ['employeeId' => $employeeId, 'hoursPerWeek' => $hoursPerWeek, 'userId' => $this->nullableTrim($employee['nextcloudUserId'] ?? null)];
+		$contract = ($this->coveringContract($employee, $pass->contractsByEmployeeKey, $pass->month['period']) ?? []);
+		$leave = $this->leaveHours($contract, $hoursPerWeek, $pass);
+
+		return array_merge($pass->month, $leave, ['employeeId' => $employeeId, 'hoursPerWeek' => $hoursPerWeek, 'userId' => $this->nullableTrim($employee['nextcloudUserId'] ?? null)]);
 	}//end grantFor()
+
+	/**
+	 * The statutory hours of the year and this month's above-statutory slice
+	 * for a contract. Leave days from the contract's override or its CAO are
+	 * scaled to the contract hours (one day is a fifth of the weekly hours); a
+	 * contract without terms keeps the statutory minimum and the app setting.
+	 * The slice is the difference of the rounded running totals, so twelve
+	 * months add up to the year.
+	 *
+	 * @param array<string, mixed> $contract The covering contract.
+	 * @param float $hoursPerWeek The contract's hours per week.
+	 * @param LeaveAccrualPass $pass The pass being run.
+	 *
+	 * @return array<string, float> `entitledHours` and `deltaBovenwettelijk`.
+	 *
+	 * @spec openspec/specs/leave-accrual-job/spec.md#REQ-ACCR-007
+	 */
+	private function leaveHours(array $contract, float $hoursPerWeek, LeaveAccrualPass $pass): array {
+		$entitled = (4 * $hoursPerWeek);
+		$delta = $pass->month['deltaBovenwettelijk'];
+		$days = $this->leaveDays($contract);
+		if ($days === null) {
+			return ['entitledHours' => $entitled, 'deltaBovenwettelijk' => $delta];
+		}
+
+		if (isset($days['vakantiedagenWettelijk']) === true) {
+			$entitled = $this->round1($days['vakantiedagenWettelijk'] * $hoursPerWeek / 5);
+		}
+
+		if (isset($days['vakantiedagenBovenwettelijk']) === true) {
+			$annual = ($days['vakantiedagenBovenwettelijk'] * $hoursPerWeek / 5);
+			$month = max(1, min(12, (int)substr((string)$pass->month['period'], 5, 2)));
+			$delta = ($this->round1($annual * $month / 12) - $this->round1($annual * ($month - 1) / 12));
+		}
+
+		return ['entitledHours' => $entitled, 'deltaBovenwettelijk' => $this->round1($delta)];
+	}//end leaveHours()
+
+	/**
+	 * The full-time leave days of a contract, or null when it has no usable
+	 * terms or they are refused (logged, so the balance keeps the minimum).
+	 *
+	 * @param array<string, mixed> $contract The covering contract.
+	 *
+	 * @return array<string, float>|null
+	 */
+	private function leaveDays(array $contract): ?array {
+		if ($this->terms === null || $contract === []) {
+			return null;
+		}
+
+		try {
+			$resolved = $this->terms->resolveLeaveEntitlementDays($contract);
+		} catch (\InvalidArgumentException $e) {
+			$this->logger->warning('LeaveAccrualJob: leave terms of the contract are refused, the statutory minimum applies: ' . $e->getMessage());
+			return null;
+		}
+
+		return ($resolved['days'] ?? null);
+	}//end leaveDays()
 
 	/**
 	 * The hours per week of the employee's contract covering the pass's
@@ -387,7 +453,7 @@ class LeaveAccrualJob extends TimedJob {
 			'employeeId' => $grant['employeeId'],
 			'year' => $grant['year'],
 			'leaveType' => self::LEAVE_TYPE,
-			'entitledHours' => (4 * $grant['hoursPerWeek']),
+			'entitledHours' => $grant['entitledHours'],
 			'bovenwettelijkHours' => $grant['deltaBovenwettelijk'],
 			'usedHours' => 0.0,
 			'contractHoursPerWeek' => $grant['hoursPerWeek'],
@@ -459,7 +525,7 @@ class LeaveAccrualJob extends TimedJob {
 		$payload = array_merge(
 			$existing,
 			[
-				'entitledHours' => max((float)($existing['entitledHours'] ?? 0), (4 * $grant['hoursPerWeek'])),
+				'entitledHours' => max((float)($existing['entitledHours'] ?? 0), (float)$grant['entitledHours']),
 				'bovenwettelijkHours' => ((float)($existing['bovenwettelijkHours'] ?? 0) + $grant['deltaBovenwettelijk']),
 				'contractHoursPerWeek' => max((float)($existing['contractHoursPerWeek'] ?? 0), $grant['hoursPerWeek']),
 				'lastAccruedPeriod' => $grant['period'],
