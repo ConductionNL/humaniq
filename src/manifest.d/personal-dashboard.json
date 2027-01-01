@@ -199,18 +199,21 @@
 							"schema": "LeaveBalance",
 							"filter": {
 								"userId": "@me",
-								"year": "@currentFiscalYear",
 								"administrationId": "@workspace.activeAdministrationId?"
 							},
+							"extend": [
+								"calculations"
+							],
 							"sort": {
-								"field": "leaveType",
-								"dir": "asc"
+								"field": "year",
+								"dir": "desc"
 							},
 							"columns": [
+								"year",
 								"leaveType",
-								"entitledHours",
-								"bovenwettelijkHours",
-								"usedHours"
+								"remainingHours",
+								"remainingDays",
+								"expiryDate"
 							],
 							"emptyText": "No leave balance yet",
 							"allowCreate": false
