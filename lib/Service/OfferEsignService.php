@@ -567,15 +567,7 @@ class OfferEsignService implements OfferEsignServiceInterface {
 	 * @return array<string, mixed>
 	 */
 	private function outcome(string $applicationId, ?array $application, string $status, string $message): array {
-		return [
-			'applicationId' => $applicationId,
-			'status' => $status,
-			'message' => $message,
-			'offerLetterFileId' => $application['offerLetterFileId'] ?? null,
-			'offerSigningRequestId' => $application['offerSigningRequestId'] ?? null,
-			'offerSigningStatus' => $application['offerSigningStatus'] ?? null,
-		];
-
+		return (new OfferOutcome(applicationId: $applicationId, status: $status, message: $message))->toArray(application: $application);
 	}//end outcome()
 
 }//end class
