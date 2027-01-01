@@ -95,13 +95,12 @@ class LeaveCalendarSyncListener implements IEventListener {
 	 * @return string|null
 	 */
 	private function schemaOf(Event $event): ?string {
-		$changed = [ObjectCreatedEvent::class, ObjectDeletedEvent::class];
-		$object  = null;
+		$object = null;
 		if ($event instanceof ObjectUpdatedEvent) {
 			$object = $event->getNewObject();
 		}
 
-		if ($object === null && in_array($event::class, $changed, true) === true) {
+		if ($event instanceof ObjectCreatedEvent || $event instanceof ObjectDeletedEvent) {
 			$object = $event->getObject();
 		}
 
