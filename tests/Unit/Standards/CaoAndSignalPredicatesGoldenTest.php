@@ -41,6 +41,7 @@ use ReflectionMethod;
  * Golden cases for the CAO file shape check and the contract-successor rule.
  */
 #[CoversClass(\OCA\Humaniq\Standards\CaoRegistry::class)]
+#[CoversClass(\OCA\Humaniq\Standards\CaoFileShape::class)]
 #[CoversClass(\OCA\Humaniq\Standards\Checks\NlSignalChecks::class)]
 class CaoAndSignalPredicatesGoldenTest extends TestCase {
 
