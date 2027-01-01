@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\LeaveApproverGroups;
+use OCA\Humaniq\Service\LeaveApproverQuery;
 use OCA\Humaniq\Service\OrgResolutionService;
 use OCP\IGroup;
 use OCP\IGroupManager;
@@ -109,8 +110,8 @@ class LeaveApproverGroupsTest extends TestCase {
 		$this->groups = ['mt-a' => ['mia', 'mo'], 'mt-b' => ['bram']];
 		$subject      = $this->subject();
 
-		self::assertSame(['mia', 'mo'], $subject->approversOf(employeeId: 'emp-a', onDate: '2027-01-01', indexes: $this->indexes()));
-		self::assertSame(['bram'], $subject->approversOf(employeeId: 'emp-b', onDate: '2027-01-01', indexes: $this->indexes()));
+		self::assertSame(['mia', 'mo'], $subject->approversOf(new LeaveApproverQuery(employeeId: 'emp-a', onDate: '2027-01-01', indexes: $this->indexes())));
+		self::assertSame(['bram'], $subject->approversOf(new LeaveApproverQuery(employeeId: 'emp-b', onDate: '2027-01-01', indexes: $this->indexes())));
 	}//end testEachTeamHasItsOwnGroup()
 
 	/**
@@ -121,7 +122,7 @@ class LeaveApproverGroupsTest extends TestCase {
 	public function testTheEmployeeIsLeftOut(): void {
 		$this->groups = ['mt-a' => ['anna', 'mia']];
 
-		self::assertSame(['mia'], $this->subject()->approversOf(employeeId: 'emp-a', onDate: '2027-01-01', indexes: $this->indexes()));
+		self::assertSame(['mia'], $this->subject()->approversOf(new LeaveApproverQuery(employeeId: 'emp-a', onDate: '2027-01-01', indexes: $this->indexes())));
 	}//end testTheEmployeeIsLeftOut()
 
 	/**
@@ -134,11 +135,11 @@ class LeaveApproverGroupsTest extends TestCase {
 		$this->groups = ['mt-a' => ['mia']];
 		$subject      = $this->subject();
 
-		self::assertSame(['mia'], $subject->approversOf(employeeId: 'emp-dept', onDate: '2027-01-01', indexes: $this->indexes()));
-		self::assertSame([], $subject->approversOf(employeeId: 'emp-none', onDate: '2027-01-01', indexes: $this->indexes()));
-		self::assertSame([], $subject->approversOf(employeeId: 'emp-b', onDate: '2027-01-01', indexes: $this->indexes()));
-		self::assertSame([], $subject->approversOf(employeeId: 'emp-ended', onDate: '2027-01-01', indexes: $this->indexes()));
-		self::assertSame([], $subject->approversOf(employeeId: 'nobody', onDate: '2027-01-01', indexes: $this->indexes()));
+		self::assertSame(['mia'], $subject->approversOf(new LeaveApproverQuery(employeeId: 'emp-dept', onDate: '2027-01-01', indexes: $this->indexes())));
+		self::assertSame([], $subject->approversOf(new LeaveApproverQuery(employeeId: 'emp-none', onDate: '2027-01-01', indexes: $this->indexes())));
+		self::assertSame([], $subject->approversOf(new LeaveApproverQuery(employeeId: 'emp-b', onDate: '2027-01-01', indexes: $this->indexes())));
+		self::assertSame([], $subject->approversOf(new LeaveApproverQuery(employeeId: 'emp-ended', onDate: '2027-01-01', indexes: $this->indexes())));
+		self::assertSame([], $subject->approversOf(new LeaveApproverQuery(employeeId: 'nobody', onDate: '2027-01-01', indexes: $this->indexes())));
 	}//end testTheNearestTeamAboveDecidesAndGapsGiveNobody()
 
 	/**
@@ -150,6 +151,6 @@ class LeaveApproverGroupsTest extends TestCase {
 		$this->groups = ['mt-a' => ['mia']];
 		$indexes      = ['units' => ['x' => ['type' => 'afdeling', 'parentUnitId' => 'y'], 'y' => ['type' => 'afdeling', 'parentUnitId' => 'x']], 'assignments' => ['e' => [['orgUnitId' => 'x']]], 'employees' => []];
 
-		self::assertSame([], $this->subject()->approversOf(employeeId: 'e', onDate: '2027-01-01', indexes: $indexes));
+		self::assertSame([], $this->subject()->approversOf(new LeaveApproverQuery(employeeId: 'e', onDate: '2027-01-01', indexes: $indexes)));
 	}//end testAParentLoopGivesNobody()
 }//end class

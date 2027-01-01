@@ -62,19 +62,17 @@ class LeaveApproverGroups {
 	/**
 	 * The accounts that may approve the employee's leave requests through a team group, sorted.
 	 *
-	 * @param string $employeeId The employee.
-	 * @param string $onDate     The day, YYYY-MM-DD.
-	 * @param array{assignments: array<string, array<int, array<string, mixed>>>, units: array<string, array<string, mixed>>, employees: array<string, array<string, mixed>>, complete?: bool} $indexes The org lookups.
+	 * @param LeaveApproverQuery $query The employee, the day and the org lookups.
 	 *
 	 * @return list<string>
 	 *
 	 * @spec openspec/changes/leave-approver-group-per-team/specs/leave-approval-steps/spec.md#requirement-a-team-shall-name-the-group-whose-members-approve-its-leave-requests-req-las-010
 	 */
-	public function approversOf(string $employeeId, string $onDate, array $indexes): array {
-		$employeeId = trim($employeeId);
-		$own        = trim((string)($indexes['employees'][$employeeId]['nextcloudUserId'] ?? ''));
+	public function approversOf(LeaveApproverQuery $query): array {
+		$employeeId = trim($query->employeeId);
+		$own        = trim((string)($query->indexes['employees'][$employeeId]['nextcloudUserId'] ?? ''));
 		$approvers  = [];
-		foreach ($this->groupIdsOf(employeeId: $employeeId, onDate: $onDate, units: $indexes['units'], assignments: $indexes['assignments']) as $groupId) {
+		foreach ($this->groupIdsOf(query: $query) as $groupId) {
 			foreach ($this->membersOf(groupId: $groupId) as $uid) {
 				if ($uid !== '' && $uid !== $own) {
 					$approvers[$uid] = $uid;
@@ -89,23 +87,20 @@ class LeaveApproverGroups {
 	}//end approversOf()
 
 	/**
-	 * The approver groups of the teams the employee is placed in today.
+	 * The approver groups of the teams the employee is placed in on the day.
 	 *
-	 * @param string                                   $employeeId  The employee.
-	 * @param string                                   $onDate      The day.
-	 * @param array<string, array<string, mixed>>      $units       OrgUnit index by id.
-	 * @param array<string, array<int, array<string, mixed>>> $assignments OrgAssignment index by employee id.
+	 * @param LeaveApproverQuery $query The employee, the day and the org lookups.
 	 *
 	 * @return list<string>
 	 */
-	private function groupIdsOf(string $employeeId, string $onDate, array $units, array $assignments): array {
+	private function groupIdsOf(LeaveApproverQuery $query): array {
 		$groupIds = [];
-		foreach (($assignments[$employeeId] ?? []) as $assignment) {
-			if (is_array($assignment) === false || $this->org->isActiveOn($assignment, $onDate) === false) {
+		foreach (($query->indexes['assignments'][trim($query->employeeId)] ?? []) as $assignment) {
+			if (is_array($assignment) === false || $this->org->isActiveOn($assignment, $query->onDate) === false) {
 				continue;
 			}
 
-			$groupId = self::teamGroupAbove(unitId: trim((string)($assignment['orgUnitId'] ?? '')), units: $units);
+			$groupId = self::teamGroupAbove(unitId: trim((string)($assignment['orgUnitId'] ?? '')), units: $query->indexes['units']);
 			if ($groupId !== '') {
 				$groupIds[$groupId] = $groupId;
 			}
@@ -124,13 +119,9 @@ class LeaveApproverGroups {
 	 */
 	private static function teamGroupAbove(string $unitId, array $units): string {
 		$seen = [];
-		for ($depth = 0; $depth < self::MAX_DEPTH && $unitId !== '' && isset($seen[$unitId]) === false; $depth++) {
+		while ($unitId !== '' && count($seen) < self::MAX_DEPTH && isset($seen[$unitId]) === false) {
 			$seen[$unitId] = true;
-			$unit          = ($units[$unitId] ?? null);
-			if (is_array($unit) === false) {
-				return '';
-			}
-
+			$unit          = ($units[$unitId] ?? []);
 			if (($unit['type'] ?? '') === 'team') {
 				return trim((string)($unit['leaveApproverGroup'] ?? ''));
 			}

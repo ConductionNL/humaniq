@@ -29,7 +29,9 @@ namespace OCA\Humaniq\Listener;
 
 use OCA\Humaniq\Service\HoursRegisterGateway;
 use OCA\Humaniq\Service\LeaveApproverGroups;
+use OCA\Humaniq\Service\LeaveApproverQuery;
 use OCA\Humaniq\Service\OrgLookups;
+use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
@@ -85,14 +87,38 @@ class LeaveApproverStampListener implements IEventListener {
 		}
 
 		$entity = ($event instanceof ObjectUpdatingEvent) ? $event->getNewObject() : $event->getObject();
-		if (strtolower($this->gateway->resolveSchemaSlug((string)$entity->getSchema())) !== self::LEAVE_REQUEST_SLUG) {
+		if ($this->isLeaveRequest(entity: $entity) === false) {
 			return;
 		}
 
-		$stored     = ($event instanceof ObjectUpdatingEvent) ? ($event->getOldObject()?->getObject() ?? []) : [];
-		$employeeId = trim((string)($stored['employeeId'] ?? ($entity->getObject()['employeeId'] ?? '')));
+		$employeeId = self::employeeIdOf(event: $event, entity: $entity);
 		$event->setModifiedData(array_merge($event->getModifiedData(), ['approverUserIds' => $this->approversOf(employeeId: $employeeId)]));
 	}//end handle()
+
+	/**
+	 * Whether the saved object is a leave request.
+	 *
+	 * @param object $entity The saved entity.
+	 *
+	 * @return bool
+	 */
+	private function isLeaveRequest(object $entity): bool {
+		return strtolower($this->gateway->resolveSchemaSlug((string)$entity->getSchema())) === self::LEAVE_REQUEST_SLUG;
+	}//end isLeaveRequest()
+
+	/**
+	 * The employee the request is for: the stored one on an update, else the written one.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event  The pre-save event.
+	 * @param ObjectEntity                            $entity The saved entity.
+	 *
+	 * @return string
+	 */
+	private static function employeeIdOf(ObjectCreatingEvent|ObjectUpdatingEvent $event, ObjectEntity $entity): string {
+		$stored = ($event instanceof ObjectUpdatingEvent) ? ($event->getOldObject()?->getObject() ?? []) : [];
+
+		return trim((string)($stored['employeeId'] ?? ($entity->getObject()['employeeId'] ?? '')));
+	}//end employeeIdOf()
 
 	/**
 	 * The approvers of the employee's team group today, or none when they cannot be resolved.
@@ -108,7 +134,7 @@ class LeaveApproverStampListener implements IEventListener {
 				return [];
 			}
 
-			return $this->groups->approversOf(employeeId: $employeeId, onDate: gmdate('Y-m-d'), indexes: $indexes);
+			return $this->groups->approversOf(query: new LeaveApproverQuery(employeeId: $employeeId, onDate: gmdate('Y-m-d'), indexes: $indexes));
 		} catch (Throwable $e) {
 			$this->logger->warning('humaniq: leave approvers not stamped', ['exception' => $e->getMessage()]);
 			return [];
