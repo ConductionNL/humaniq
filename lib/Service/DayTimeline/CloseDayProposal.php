@@ -85,10 +85,27 @@ final class CloseDayProposal {
 			}
 
 			$own    = array_values(array_filter($timeline->blocks, static fn (TimelineBlock $block): bool => $block->object === $object));
-			$row    = new CloseDayRow(object: $object, minutes: (int)round((float)$minutes), booked: ($booked[$object] ?? 0), blocks: $own, url: $this->links?->urlFor(object: $object));
-			$rows[] = $row->toArray(date: $timeline->date);
+			$row    = new CloseDayRow(object: $object, minutes: (int)round((float)$minutes), booked: ($booked[$object] ?? 0), blocks: $own);
+			$rows[] = $this->withUrl(row: $row->toArray(date: $timeline->date), object: $object);
 		}
 
 		return $rows;
 	}//end rowsOf()
+
+	/**
+	 * The row with its object's address in the owning app, when one is known.
+	 *
+	 * @param array<string, mixed> $row    The close-day row.
+	 * @param string               $object The row's object key.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function withUrl(array $row, string $object): array {
+		$url = $this->links?->urlFor(object: $object);
+		if ($url !== null) {
+			$row['url'] = $url;
+		}
+
+		return $row;
+	}//end withUrl()
 }//end class

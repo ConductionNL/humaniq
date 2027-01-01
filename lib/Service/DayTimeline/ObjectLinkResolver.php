@@ -59,24 +59,47 @@ class ObjectLinkResolver {
 	 * @spec openspec/changes/close-day-page/specs/day-timeline/spec.md#requirement-the-close-day-page-shall-show-the-days-proposal-per-object-req-dtl-cd-001
 	 */
 	public function urlFor(string $object): ?string {
+		$key = $this->parseKey(object: $object);
+		if ($key === null || class_exists(self::REGISTRY) === false || class_exists(self::OBJECTS) === false) {
+			return null;
+		}
+
+		try {
+			return $this->lookUp(key: $key);
+		} catch (Throwable) {
+			return null;
+		}
+	}//end urlFor()
+
+	/**
+	 * Splits a `register/schema/id` key, or null when it is not numeric register and schema with an id.
+	 *
+	 * @param string $object The object's key.
+	 *
+	 * @return array{register: int, schema: int, id: string}|null
+	 */
+	private function parseKey(string $object): ?array {
 		$parts = explode('/', $object);
 		if (count($parts) !== 3 || ctype_digit($parts[0]) === false || ctype_digit($parts[1]) === false || $parts[2] === '') {
 			return null;
 		}
 
-		if (class_exists(self::REGISTRY) === false || class_exists(self::OBJECTS) === false) {
+		return ['register' => (int)$parts[0], 'schema' => (int)$parts[1], 'id' => $parts[2]];
+	}//end parseKey()
+
+	/**
+	 * Reads the object under the caller's access and asks the registry for its address.
+	 *
+	 * @param array{register: int, schema: int, id: string} $key The parsed key.
+	 *
+	 * @return string|null
+	 */
+	private function lookUp(array $key): ?string {
+		$entity = (clone $this->container->get(self::OBJECTS))->find(id: $key['id']);
+		if ($entity === null) {
 			return null;
 		}
 
-		try {
-			$entity = (clone $this->container->get(self::OBJECTS))->find(id: $parts[2]);
-			if ($entity === null) {
-				return null;
-			}
-
-			return $this->container->get(self::REGISTRY)->resolveUrl(registerId: (int)$parts[0], schemaId: (int)$parts[1], objectData: (array)$entity->getObject());
-		} catch (Throwable) {
-			return null;
-		}
-	}//end urlFor()
+		return $this->container->get(self::REGISTRY)->resolveUrl(registerId: $key['register'], schemaId: $key['schema'], objectData: (array)$entity->getObject());
+	}//end lookUp()
 }//end class

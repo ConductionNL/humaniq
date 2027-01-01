@@ -73,4 +73,33 @@ final class ObjectLinkResolverTest extends TestCase {
 
 		self::assertNull((new ObjectLinkResolver(container: $container))->urlFor(object: '1/2/abc'));
 	}//end testWithoutOpenRegisterTheAddressIsNull()
+
+	/**
+	 * A numeric key reads the object by its id and hands register, schema and object data to the registry.
+	 *
+	 * @return void
+	 */
+	public function testANumericKeyResolvesThroughTheRegistryWithItsRegisterSchemaAndObject(): void {
+		$objects  = 'OCA\\OpenRegister\\Service\\ObjectService';
+		$registry = 'OCA\\OpenRegister\\Service\\DeepLinkRegistryService';
+		if (class_exists($objects) === false || class_exists($registry) === false) {
+			self::markTestSkipped('OpenRegister is not installed.');
+		}
+
+		$entity = new class() {
+			public function getObject(): array {
+				return ['id' => 'abc'];
+			}
+		};
+
+		$objectService = $this->getMockBuilder($objects)->disableOriginalConstructor()->onlyMethods(['find'])->getMock();
+		$objectService->expects($this->once())->method('find')->with(id: 'abc')->willReturn($entity);
+		$registryService = $this->getMockBuilder($registry)->disableOriginalConstructor()->onlyMethods(['resolveUrl'])->getMock();
+		$registryService->expects($this->once())->method('resolveUrl')->with(registerId: 3, schemaId: 7, objectData: ['id' => 'abc'])->willReturn('/apps/x/abc');
+
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnMap([[$objects, $objectService], [$registry, $registryService]]);
+
+		self::assertSame('/apps/x/abc', (new ObjectLinkResolver(container: $container))->urlFor(object: '3/7/abc'));
+	}//end testANumericKeyResolvesThroughTheRegistryWithItsRegisterSchemaAndObject()
 }//end class
