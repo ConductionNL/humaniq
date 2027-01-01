@@ -29,11 +29,11 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 use OCA\Humaniq\Service\HoursRegisterOrgLookups;
 use OCA\Humaniq\Service\OrgLookupInterface;
 use OCA\Humaniq\Service\OrgResolutionService;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-#[CoversClass(HoursRegisterOrgLookups::class)]
+#[CoversTrait(HoursRegisterOrgLookups::class)]
 #[UsesClass(OrgResolutionService::class)]
 class HoursRegisterOrgLookupsTest extends TestCase {
 
