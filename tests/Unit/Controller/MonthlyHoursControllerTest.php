@@ -77,4 +77,17 @@ class MonthlyHoursControllerTest extends TestCase {
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
 		$this->assertSame('emp-1', $response->getData()['employeeId']);
 	}//end testReadableEmployeeAnswersTheYear()
+
+	/**
+	 * A failing read is an answer with a message, not an unhandled exception.
+	 *
+	 * @return void
+	 */
+	public function testAFailingReadIsAnErrorResponse(): void {
+		$service = $this->createMock(MonthlyHoursService::class);
+		$service->method('forYear')->willThrowException(new \RuntimeException('bad stored date'));
+		$controller = new MonthlyHoursController($this->createMock(IRequest::class), $service);
+
+		$this->assertSame(Http::STATUS_INTERNAL_SERVER_ERROR, $controller->monthly(employee: 'emp-1', year: 2026)->getStatus());
+	}//end testAFailingReadIsAnErrorResponse()
 }//end class

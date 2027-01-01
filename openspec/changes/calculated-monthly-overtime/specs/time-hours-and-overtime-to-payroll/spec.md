@@ -24,3 +24,7 @@ The monthly norm SHALL be the contracted hours of the working pattern over the m
 - **GIVEN** twelve months of bookings
 - **WHEN** the year is requested
 - **THEN** the response has the running balance per month and the year total
+
+### Requirement: Sickness, rights and open months
+
+Sickness lines on a timesheet SHALL NOT count as booked hours and are not credited either, so a sick employee's month shows a shortfall until a follow-up credits sickness. The year SHALL count only the months up to the current one for the current year. The employee, their manager, their deputy and HR SHALL read the figures: the employee is resolved as the caller, and the bookings and leave are read as the system once that check has passed.

@@ -34,6 +34,7 @@ use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
+use Throwable;
 
 /**
  * Serves the calculated monthly hours of one employee.
@@ -72,7 +73,11 @@ class MonthlyHoursController extends Controller {
 			return new JSONResponse(['message' => 'employee and a four-digit year are required.'], Http::STATUS_BAD_REQUEST);
 		}
 
-		$answer = $this->hours->forYear(employeeId: $employee, year: $askedYear);
+		try {
+			$answer = $this->hours->forYear(employeeId: $employee, year: $askedYear);
+		} catch (Throwable) {
+			return new JSONResponse(['message' => 'The hours could not be calculated.'], Http::STATUS_INTERNAL_SERVER_ERROR);
+		}
 
 		return ($answer === null)
 			? new JSONResponse(['message' => 'Employee not found.'], Http::STATUS_NOT_FOUND)

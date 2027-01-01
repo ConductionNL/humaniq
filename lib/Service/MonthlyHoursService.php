@@ -6,10 +6,12 @@
  * SPDX-FileCopyrightText: 2027 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Reads what {@see MonthlyHoursBalance} needs for one employee and year, as the
- * caller: the working pattern, the booked hours, the approved leave and the
- * working calendar. An employee the caller may not read answers null, so the
- * employee, their manager and HR see the figures and nobody else does.
+ * Reads what {@see MonthlyHoursBalance} needs for one employee and year. The
+ * employee is resolved as the caller first: one the caller may not read answers
+ * null, so the employee, their manager, deputy and HR see the figures and nobody
+ * else does. Once that check has passed the bookings and leave are read as the
+ * system, because the register's TimeEntry and LeaveRequest read rules do not
+ * name a manager or deputy.
  *
  * @category Service
  * @package  OCA\Humaniq\Service
@@ -83,10 +85,27 @@ class MonthlyHoursService {
 			year: $year,
 			bookedByDay: $this->bookedByDay(employeeId: $employeeId, year: $year),
 			leaveByDay: $this->leaveByDay(employeeId: $employeeId, year: $year),
+			lastMonth: self::lastMonthOf(year: $year),
 		);
 
 		return array_merge(['employeeId' => $employeeId], $this->balance->forYear(request: $input));
 	}//end forYear()
+
+	/**
+	 * The last month that counts: all twelve for a past year, up to the current month for this year, none for a future one.
+	 *
+	 * @param int $year The year.
+	 *
+	 * @return int
+	 */
+	private static function lastMonthOf(int $year): int {
+		$now = new DateTimeImmutable();
+		if ($year === (int)$now->format('Y')) {
+			return (int)$now->format('n');
+		}
+
+		return ($year < (int)$now->format('Y')) ? 12 : 0;
+	}//end lastMonthOf()
 
 	/**
 	 * The employee's patterns and non-working times, with the calendar's non-working dates of the year.
@@ -122,7 +141,7 @@ class MonthlyHoursService {
 	 */
 	private function bookedByDay(string $employeeId, int $year): array {
 		$entries = array_filter(
-			$this->gateway->findFiltered('TimeEntry', ['employeeId' => $employeeId], true),
+			$this->gateway->findFiltered('TimeEntry', ['employeeId' => $employeeId]),
 			static fn (array $entry): bool => self::isWorked(entry: $entry) === true,
 		);
 
@@ -139,7 +158,7 @@ class MonthlyHoursService {
 	 */
 	private function leaveByDay(string $employeeId, int $year): array {
 		$rows = [];
-		foreach ($this->gateway->findFiltered('LeaveRequest', ['employeeId' => $employeeId, 'status' => 'approved'], true) as $request) {
+		foreach ($this->gateway->findFiltered('LeaveRequest', ['employeeId' => $employeeId, 'status' => 'approved']) as $request) {
 			foreach ($this->leave->costOf($request)['days'] as $costed) {
 				$rows[] = [(string)$costed['date'], (float)$costed['hours']];
 			}

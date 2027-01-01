@@ -120,7 +120,7 @@ class MonthlyHoursBalance {
 	}//end figuresOn()
 
 	/**
-	 * The twelve months of a year with the running balance and the year total.
+	 * The months of a year up to the last one that counts, with the running balance and the total of those months.
 	 *
 	 * @param MonthlyHoursInput $request The employee, the year and the hours by day.
 	 *
@@ -131,7 +131,7 @@ class MonthlyHoursBalance {
 	public function forYear(MonthlyHoursInput $request): array {
 		$months  = [];
 		$running = 0.0;
-		for ($month = 1; $month <= 12; $month++) {
+		for ($month = 1; $month <= $request->lastMonth; $month++) {
 			$row     = $this->forMonth(request: $request, month: $month);
 			$running += $row['balance'];
 			$months[] = array_merge($row, ['runningBalance' => round(num: $running, precision: 4)]);

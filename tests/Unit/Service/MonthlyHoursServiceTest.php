@@ -51,13 +51,25 @@ class MonthlyHoursServiceTest extends TestCase {
 		$rbac->method('findOrNull')->willReturn(($readable === true) ? ['id' => 'emp-1'] : null);
 
 		$gateway = $this->createMock(RecordStoreInterface::class);
-		$gateway->method('findFiltered')->willReturnCallback(static fn (string $schema): array => ($records[$schema] ?? []));
+		$gateway->method('findFiltered')->willReturnCallback(
+			function (string $schema, array $filters, bool $asCaller=false) use ($records): array {
+				// Bookings and leave are read as the system once the Employee check has passed: the register's
+				// TimeEntry and LeaveRequest read rules name no manager or deputy.
+				$this->assertFalse($asCaller, $schema.' is read as the system.');
+				$this->assertSame('emp-1', $filters['employeeId']);
+				if ($schema === 'LeaveRequest') {
+					$this->assertSame('approved', $filters['status']);
+				}
+
+				return ($records[$schema] ?? []);
+			}
+		);
 
 		$calendar = $this->createMock(WorkingCalendarReader::class);
-		$calendar->method('nonWorkingDates')->willReturn(['dates' => ['2027-08-02'], 'resolved' => true, 'reason' => null]);
+		$calendar->method('nonWorkingDates')->willReturn(['dates' => ['2026-08-03'], 'resolved' => true, 'reason' => null]);
 
 		$leave = $this->createMock(LeaveCostServiceInterface::class);
-		$leave->method('costOf')->willReturn(['days' => [['date' => '2027-08-10', 'hours' => 8.0, 'reason' => 'pattern'], ['date' => '2027-08-11', 'hours' => 8.0, 'reason' => 'pattern']]]);
+		$leave->method('costOf')->willReturn(['days' => [['date' => '2026-08-10', 'hours' => 8.0, 'reason' => 'pattern'], ['date' => '2026-08-11', 'hours' => 8.0, 'reason' => 'pattern']]]);
 
 		return new MonthlyHoursService(gateway: $gateway, rbac: $rbac, calendar: $calendar, leave: $leave, balance: new MonthlyHoursBalance(workingHours: new WorkingHoursService()));
 	}//end service()
@@ -68,7 +80,7 @@ class MonthlyHoursServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testUnreadableEmployeeAnswersNull(): void {
-		$this->assertNull($this->service(readable: false)->forYear(employeeId: 'emp-1', year: 2027));
+		$this->assertNull($this->service(readable: false)->forYear(employeeId: 'emp-1', year: 2026));
 	}//end testUnreadableEmployeeAnswersNull()
 
 	/**
@@ -79,20 +91,34 @@ class MonthlyHoursServiceTest extends TestCase {
 	public function testBookedHoursSumPerMonthWithoutRejectedOrAbsenceLines(): void {
 		$pattern = ['employeeId' => 'emp-1', 'validFrom' => '2026-01-01', 'validUntil' => null, 'hoursMonday' => 8, 'hoursTuesday' => 8, 'hoursWednesday' => 8, 'hoursThursday' => 8, 'hoursFriday' => 8, 'hoursSaturday' => 0, 'hoursSunday' => 0];
 		$entries = [
-			['date' => '2027-08-03', 'hours' => 100, 'approvalState' => 'approved'],
-			['date' => '2027-08-04', 'hours' => 60, 'approvalState' => 'submitted'],
-			['date' => '2027-08-05', 'hours' => 40, 'approvalState' => 'rejected'],
-			['date' => '2027-08-06', 'hours' => 8, 'approvalState' => 'approved', 'activityCode' => 'verlof'],
-			['date' => '2026-08-06', 'hours' => 9, 'approvalState' => 'approved'],
+			['date' => '2026-08-04', 'hours' => 100, 'approvalState' => 'approved'],
+			['date' => '2026-08-05', 'hours' => 60, 'approvalState' => 'submitted'],
+			['date' => '2026-08-06', 'hours' => 40, 'approvalState' => 'rejected'],
+			['date' => '2026-08-07', 'hours' => 8, 'approvalState' => 'approved', 'activityCode' => 'verlof'],
+			['date' => '2025-08-06', 'hours' => 9, 'approvalState' => 'approved'],
 		];
-		$answer  = $this->service(readable: true, records: ['WorkingPattern' => [$pattern], 'TimeEntry' => $entries, 'LeaveRequest' => [['id' => 'l1']]])->forYear(employeeId: 'emp-1', year: 2027);
+		$answer  = $this->service(readable: true, records: ['WorkingPattern' => [$pattern], 'TimeEntry' => $entries, 'LeaveRequest' => [['id' => 'l1']]])->forYear(employeeId: 'emp-1', year: 2026);
 
 		$august = $answer['months'][7];
-		$this->assertSame(176.0, $august['norm']);
-		// 160 booked, credited 16 leave + 8 public holiday on Monday 2 August.
+		$this->assertSame(168.0, $august['norm']);
+		// 160 booked, credited 16 leave + 8 public holiday on Monday 3 August.
 		$this->assertSame(160.0, $august['worked']);
 		$this->assertSame(24.0, $august['credited']);
-		$this->assertSame(8.0, $august['overtime']);
+		$this->assertSame(16.0, $august['overtime']);
 		$this->assertSame('emp-1', $answer['employeeId']);
 	}//end testBookedHoursSumPerMonthWithoutRejectedOrAbsenceLines()
+
+	/**
+	 * A year still running counts up to the current month; a future year has no months.
+	 *
+	 * @return void
+	 */
+	public function testTheCurrentYearStopsAtTheCurrentMonth(): void {
+		$service = $this->service(readable: true);
+		$thisYear = (int)date('Y');
+
+		$this->assertCount((int)date('n'), $service->forYear(employeeId: 'emp-1', year: $thisYear)['months']);
+		$this->assertCount(12, $service->forYear(employeeId: 'emp-1', year: ($thisYear - 1))['months']);
+		$this->assertCount(0, $service->forYear(employeeId: 'emp-1', year: ($thisYear + 1))['months']);
+	}//end testTheCurrentYearStopsAtTheCurrentMonth()
 }//end class

@@ -38,12 +38,14 @@ final class MonthlyHoursInput {
 	 * @param int                  $year        The year.
 	 * @param array<string, float> $bookedByDay Booked hours by ISO date.
 	 * @param array<string, float> $leaveByDay  Approved leave hours by ISO date.
+	 * @param int                  $lastMonth   The last month that counts, 12 for a past year.
 	 */
 	public function __construct(
 		public readonly EmployeeWorkingTime $time,
 		public readonly int $year,
 		public readonly array $bookedByDay,
 		public readonly array $leaveByDay,
+		public readonly int $lastMonth=12,
 	) {
 
 	}//end __construct()
