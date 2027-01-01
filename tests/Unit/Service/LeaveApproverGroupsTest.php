@@ -37,6 +37,7 @@ use PHPUnit\Framework\TestCase;
  */
 #[CoversClass(LeaveApproverGroups::class)]
 #[UsesClass(OrgResolutionService::class)]
+#[UsesClass(LeaveApproverQuery::class)]
 class LeaveApproverGroupsTest extends TestCase {
 
 	/**

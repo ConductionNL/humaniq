@@ -29,7 +29,9 @@ use OCA\Humaniq\Service\OrgLookups;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
+use OCA\Humaniq\Service\LeaveApproverQuery;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -37,6 +39,7 @@ use Psr\Log\NullLogger;
  * The approvers of a team group are stamped on a leave request, whatever the client sent.
  */
 #[CoversClass(LeaveApproverStampListener::class)]
+#[UsesClass(LeaveApproverQuery::class)]
 class LeaveApproverStampListenerTest extends TestCase {
 
 	/**
