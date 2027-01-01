@@ -28,7 +28,6 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Payroll;
 
-use DateTimeImmutable;
 use RuntimeException;
 
 /**
@@ -353,7 +352,7 @@ final class BenefitEntitlementPay {
 			return null;
 		}
 
-		$parsed = DateTimeImmutable::createFromFormat('!Y-m-d', substr($date, 0, 10));
+		$parsed = date_create_immutable_from_format(format: '!Y-m-d', datetime: substr($date, 0, 10));
 		if ($parsed === false) {
 			return null;
 		}

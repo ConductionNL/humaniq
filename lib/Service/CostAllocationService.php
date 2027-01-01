@@ -106,7 +106,7 @@ class CostAllocationService {
 		$bounds = $this->periodBounds($run->period);
 		$split->from = $bounds[0];
 		$split->until = $bounds[1];
-		$split->allocation = $this->coveringAllocation(split: $split);
+		$split->allocation = $this->coverage()->allocationCovering(split: $split);
 		$split->placement = $this->placementCostCenters(split: $split);
 
 		return ($this->fixedShares(split: $split) ?? $this->hoursShares(split: $split) ?? $this->placementShares($split->placement));
@@ -379,23 +379,6 @@ class CostAllocationService {
 	}//end approvedTimesheetIds()
 
 	/**
-	 * The employee's allocation covering any day of the period, or null.
-	 *
-	 * @param CostAllocationSplit $split The split: the employee, every CostAllocation and the period.
-	 *
-	 * @return array<string, mixed>|null
-	 */
-	private function coveringAllocation(CostAllocationSplit $split): ?array {
-		foreach ($split->inputs['allocations'] as $allocation) {
-			if ((string)($allocation['employeeId'] ?? '') === $split->employeeId && $this->overlaps(record: $allocation, split: $split) === true) {
-				return $allocation;
-			}
-		}
-
-		return null;
-	}//end coveringAllocation()
-
-	/**
 	 * The distinct cost centres of the placements covering any day of the
 	 * period, in placement order.
 	 *
@@ -406,7 +389,7 @@ class CostAllocationService {
 	private function placementCostCenters(CostAllocationSplit $split): array {
 		$found = [];
 		foreach ($split->inputs['assignments'] as $assignment) {
-			if ($this->placedInPeriod(assignment: $assignment, split: $split) === false) {
+			if ($this->coverage()->placedInPeriod(assignment: $assignment, split: $split) === false) {
 				continue;
 			}
 
@@ -420,34 +403,13 @@ class CostAllocationService {
 	}//end placementCostCenters()
 
 	/**
-	 * Whether a placement is the employee's and covers any day of the period.
+	 * The rule for which dated records cover the split's period.
 	 *
-	 * @param array<string, mixed> $assignment The OrgAssignment.
-	 * @param CostAllocationSplit  $split      The split: the employee and the period.
-	 *
-	 * @return bool
+	 * @return CostAllocationCoverage
 	 */
-	private function placedInPeriod(array $assignment, CostAllocationSplit $split): bool {
-		return (string)($assignment['employeeId'] ?? '') === $split->employeeId && $this->overlaps(record: $assignment, split: $split) === true;
-	}//end placedInPeriod()
-
-	/**
-	 * Whether a dated record covers any day of the period: active on its
-	 * first day, or starting within it.
-	 *
-	 * @param array<string, mixed> $record The record: its startDate ('' for always) and endDate ('' for open-ended).
-	 * @param CostAllocationSplit  $split  The split: the period's first and last day.
-	 *
-	 * @return bool
-	 */
-	private function overlaps(array $record, CostAllocationSplit $split): bool {
-		$start = (string)($record['startDate'] ?? '');
-		if ($this->orgResolution->isActiveOn(['startDate' => $start, 'endDate' => (string)($record['endDate'] ?? '')], $split->from) === true) {
-			return true;
-		}
-
-		return (trim($start) !== '' && $start > $split->from && $start <= $split->until);
-	}//end overlaps()
+	private function coverage(): CostAllocationCoverage {
+		return new CostAllocationCoverage(orgResolution: $this->orgResolution);
+	}//end coverage()
 
 	/**
 	 * The first and last day of a YYYY-MM period.

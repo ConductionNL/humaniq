@@ -142,7 +142,7 @@ final class PayslipLineSources {
 
 		$cents = ((int)$result->payableGrossCents - (int)($slip['regularWageCents'] ?? 0));
 
-		return [self::source(cents: $cents, ref: ['sickPay', 'SickLeaveCase', RegisterRows::idOf($case), 'case'])];
+		return [self::source(cents: $cents, ref: ['sickPay', 'SickLeaveCase', (new RegisterRows())->idOf($case), 'case'])];
 	}//end sickPay()
 
 	/**
@@ -160,7 +160,7 @@ final class PayslipLineSources {
 			return [];
 		}
 
-		return [self::source(cents: (int)($slip['bijtellingCents'] ?? 0), ref: ['bijtelling', 'AssetAssignment', RegisterRows::idOf($assignment), 'assignment'])];
+		return [self::source(cents: (int)($slip['bijtellingCents'] ?? 0), ref: ['bijtelling', 'AssetAssignment', (new RegisterRows())->idOf($assignment), 'assignment'])];
 	}//end bijtelling()
 
 	/**
@@ -179,7 +179,7 @@ final class PayslipLineSources {
 			return [];
 		}
 
-		return [self::source(cents: (0 - $cents), ref: ['loonbeslag', 'Loonbeslag', RegisterRows::idOf($loonbeslag), 'garnishment'])];
+		return [self::source(cents: (0 - $cents), ref: ['loonbeslag', 'Loonbeslag', (new RegisterRows())->idOf($loonbeslag), 'garnishment'])];
 	}//end loonbeslag()
 
 	/**

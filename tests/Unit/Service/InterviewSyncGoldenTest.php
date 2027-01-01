@@ -74,6 +74,9 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 #[UsesClass(\OCA\Humaniq\Service\CalendarSettings::class)]
 #[UsesClass(\OCA\Humaniq\Service\SchedulingCalendarWriter::class)]
 #[UsesClass(\OCA\Humaniq\Service\InterviewAttendees::class)]
+#[UsesClass(\OCA\Humaniq\Service\InterviewerList::class)]
+#[UsesClass(\OCA\Humaniq\Service\InterviewSyncEngineFactory::class)]
+#[UsesClass(\OCA\Humaniq\Service\InterviewCalendarTargetResolver::class)]
 class InterviewSyncGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/interview-sync.json';

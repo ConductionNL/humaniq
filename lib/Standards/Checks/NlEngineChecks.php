@@ -281,6 +281,8 @@ final class NlEngineChecks implements CheckProvider, ProvidesTables {
 	 * @param string $artefact The artefact id.
 	 *
 	 * @return bool
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) TaxTables::availableIds() is the memoised list of bundled table files, read once per process so the check does no per-object IO; the NlFleetChecks precedent.
 	 */
 	private static function namesAKnownEngineArtefact(string $artefact): bool {
 		if ($artefact === '') {

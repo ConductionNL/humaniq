@@ -71,6 +71,7 @@ class RetroDeltaCalculator {
 	 * @param PayrollCalculator $calculator The pure gross-to-net calculator (reused, never modified).
 	 * @param RetroEngineInputs $engine Builds the tables, the engine input and the Awf tariff.
 	 * @param LoggerInterface $logger Logger.
+	 * @param RegisterRows $registerRows Reads a stored row's id.
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -79,6 +80,7 @@ class RetroDeltaCalculator {
 		private readonly PayrollCalculator $calculator,
 		private readonly RetroEngineInputs $engine,
 		private readonly LoggerInterface $logger,
+		private readonly RegisterRows $registerRows = new RegisterRows(),
 	) {
 
 	}//end __construct()
@@ -422,7 +424,7 @@ class RetroDeltaCalculator {
 	 * @return string
 	 */
 	private function idOf(array $row): string {
-		return RegisterRows::idOf($row);
+		return $this->registerRows->idOf($row);
 	}//end idOf()
 
 }//end class

@@ -50,6 +50,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 #[UsesClass(\OCA\Humaniq\Service\PayrollExpenseFoldService::class)]
 #[UsesClass(\OCA\Humaniq\Service\AllowanceSplitter::class)]
 #[UsesClass(\OCA\Humaniq\Service\OpenRegisterAvailability::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Humaniq\Service\PayableClaims::class)]
 class SettleShippedExampleClaimTest extends TestCase {
 
 	private const EMPLOYEE = 'b3f1c2d4-0000-4000-8000-00000000d001';

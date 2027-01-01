@@ -58,6 +58,8 @@ class ApplicationLifecycleDeclarationTest extends TestCase {
 	/**
 	 * The pipeline walks nieuw to aangenomen, which is terminal.
 	 *
+	 * @spec openspec/specs/recruiting-applications/spec.md#scenario-application-walks-the-pipeline-to-hire
+	 *
 	 * @return void
 	 */
 	public function testTheApplicationWalksThePipelineToHire(): void {
@@ -79,6 +81,8 @@ class ApplicationLifecycleDeclarationTest extends TestCase {
 
 	/**
 	 * Aannemen is declared only from aanbod, so it cannot be attempted from nieuw.
+	 *
+	 * @spec openspec/specs/recruiting-applications/spec.md#scenario-illegal-transition-rejected
 	 *
 	 * @return void
 	 */
@@ -111,6 +115,8 @@ class ApplicationLifecycleDeclarationTest extends TestCase {
 
 	/**
 	 * ApplicationDetail offers exactly the declared edges, so Screenen leads to Uitnodigen and Afwijzen.
+	 *
+	 * @spec openspec/specs/recruiting-applications/spec.md#scenario-detail-page-drives-the-pipeline
 	 *
 	 * @return void
 	 */

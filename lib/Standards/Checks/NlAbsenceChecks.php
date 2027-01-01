@@ -74,6 +74,7 @@ namespace OCA\Humaniq\Standards\Checks;
 
 use DateTimeImmutable;
 use OCA\Humaniq\Standards\RuleCatalogue;
+use OCA\Humaniq\Standards\RuleParameters;
 use Override;
 
 /**
@@ -401,6 +402,8 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 	 * catalogue.
 	 *
 	 * @return array<string, mixed>|null
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleCatalogue::all() is the rule corpus, loaded once per process; every check provider reads its rule parameters from it statically.
 	 */
 	private static function milestoneWeeks(): array|null {
 		foreach (RuleCatalogue::all() as $rule) {
@@ -463,18 +466,11 @@ final class NlAbsenceChecks implements CheckProvider, ProvidesTables {
 	 * when the rule/parameters are missing from the catalogue.
 	 *
 	 * @return array<string, mixed>|null
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleCatalogue::all() is the rule corpus, loaded once per process; every check provider reads its rule parameters from it statically.
 	 */
 	private static function continuedWagePaymentFloorParameters(): ?array {
-		foreach (RuleCatalogue::all() as $rule) {
-			if ((string)($rule['id'] ?? '') !== 'nl-loondoorbetaling-floor') {
-				continue;
-			}
-
-			$parameters = ($rule['parameters'] ?? null);
-			return is_array($parameters) === true ? $parameters : null;
-		}
-
-		return null;
+		return (new RuleParameters())->forRule('nl-loondoorbetaling-floor');
 	}//end continuedWagePaymentFloorParameters()
 
 	/**

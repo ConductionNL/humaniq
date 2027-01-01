@@ -657,4 +657,17 @@ class OrgResolutionServiceTest extends TestCase {
 		$this->assertSame(['pieter'], $this->service->resolveManagerUserIds('emp-tim', '2026-11-03', ['assignments' => $assignments, 'units' => $units, 'employees' => $employees]));
 	}//end testAPlacementInAnotherAdministrationsUnitGivesNoManager()
 
+	/**
+	 * Rows are keyed by id, trimmed, falling back to `@self.id`; rows without an id are left out.
+	 *
+	 * @return void
+	 */
+	public function testIndexByIdKeysRowsByIdOrSelfId(): void {
+		$plain = ['id' => ' emp-1 '];
+		$self = ['@self' => ['id' => 'emp-2']];
+		$index = $this->service->indexById([$plain, $self, ['id' => ''], ['name' => 'no id']]);
+
+		$this->assertSame(['emp-1' => $plain, 'emp-2' => $self], $index);
+	}//end testIndexByIdKeysRowsByIdOrSelfId()
+
 }//end class

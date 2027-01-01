@@ -142,7 +142,7 @@ class PayrollMutationService implements PayrollMutationServiceInterface {
 	private function diffFrom(array $to, string $fromRunId): array {
 		if ($fromRunId === '') {
 			// None found => first-run path (D5).
-			$fromRun = $this->resolvePriorRun($to['run'], $to['runsById']);
+			$fromRun = (new PayrollPriorRunResolver())->priorRun($to['run'], $to['runsById']);
 			return $this->diffResolvedRuns($fromRun, ($fromRun === null ? null : $this->idOf($fromRun)), $to['run'], $to['id']);
 		}
 
@@ -265,6 +265,8 @@ class PayrollMutationService implements PayrollMutationServiceInterface {
 	 * @spec openspec/specs/payroll-mutation-reports/spec.md#REQ-MUT-002
 	 * @spec openspec/specs/payroll-mutation-reports/spec.md#REQ-MUT-003
 	 * @spec openspec/specs/payroll-mutation-reports/spec.md#REQ-MUT-007
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) PayrollMutationTally::summarise is the named constructor of a pure calculator over the two runs' cents; it holds no state between calls.
 	 */
 	private function buildReport(?array $fromRun, array $toRun): array {
 		$toRunId = $this->idOf($toRun);
@@ -295,6 +297,8 @@ class PayrollMutationService implements PayrollMutationServiceInterface {
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-payroll-mutation-lineage/tasks.md#task-2.5
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) PayslipLineCauses::between is a pure, stateless comparison of two payslips' lines.
 	 */
 	private function withCauses(array $report, array $runIds): array {
 		$changed = array_filter((array)($report['lines'] ?? []), static fn (array $line): bool => ($line['classification'] ?? '') === 'changed');
@@ -356,77 +360,6 @@ class PayrollMutationService implements PayrollMutationServiceInterface {
 
 		return $out;
 	}//end payslipIdsByEmployee()
-
-	/**
-	 * D4 — the PayrollRun of the SAME administration whose `period` is the
-	 * closest one strictly before `$toRun`'s period (string compare on the
-	 * seeded YYYY-MM convention), or null when none exists (the first-run
-	 * path, D5).
-	 *
-	 * @param array<string, mixed> $toRun The reviewed PayrollRun.
-	 * @param array<string, array<string, mixed>> $runsById All PayrollRuns, by id.
-	 *
-	 * @return array<string, mixed>|null
-	 *
-	 * @spec openspec/specs/payroll-mutation-reports/spec.md#REQ-MUT-006
-	 */
-	private function resolvePriorRun(array $toRun, array $runsById): ?array {
-		$periods = self::earlierPeriods($this->otherRunsOfAdministration($toRun, $runsById), (string)($toRun['period'] ?? ''));
-		if ($periods === []) {
-			return null;
-		}
-
-		// Latest period first; the sort is stable, so on a tie the run met
-		// first wins.
-		arsort($periods);
-
-		return $runsById[array_key_first($periods)];
-	}//end resolvePriorRun()
-
-	/**
-	 * The other PayrollRuns of `$toRun`'s administration, by id.
-	 *
-	 * @param array<string, mixed> $toRun The reviewed PayrollRun.
-	 * @param array<string, array<string, mixed>> $runsById All PayrollRuns, by id.
-	 *
-	 * @return array<string, array<string, mixed>>
-	 */
-	private function otherRunsOfAdministration(array $toRun, array $runsById): array {
-		$administrationId = (string)($toRun['administrationId'] ?? '');
-		$toRunId = $this->idOf($toRun);
-
-		$runs = [];
-		foreach ($runsById as $candidateId => $candidate) {
-			if ($candidateId === $toRunId || (string)($candidate['administrationId'] ?? '') !== $administrationId) {
-				continue;
-			}
-
-			$runs[$candidateId] = $candidate;
-		}
-
-		return $runs;
-	}//end otherRunsOfAdministration()
-
-	/**
-	 * The periods of the runs whose period is set and strictly before
-	 * `$toPeriod` (string compare on the seeded YYYY-MM convention), by id.
-	 *
-	 * @param array<string, array<string, mixed>> $runs Candidate PayrollRuns, by id.
-	 * @param string $toPeriod The reviewed run's period.
-	 *
-	 * @return array<string, string>
-	 */
-	private static function earlierPeriods(array $runs, string $toPeriod): array {
-		$periods = [];
-		foreach ($runs as $candidateId => $candidate) {
-			$period = (string)($candidate['period'] ?? '');
-			if ($period !== '' && $period < $toPeriod) {
-				$periods[$candidateId] = $period;
-			}
-		}
-
-		return $periods;
-	}//end earlierPeriods()
 
 	/**
 	 * This run's payslips (`payrollRunId === $runId`), keyed by employeeId,
