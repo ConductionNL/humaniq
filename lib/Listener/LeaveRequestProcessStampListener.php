@@ -263,6 +263,7 @@ class LeaveRequestProcessStampListener implements IEventListener {
 				'coverageWarningAccepted' => $this->acceptedWarning(request: array_merge($stored, $incoming)),
 			],
 			'approved', 'rejected' => $this->verdict(incoming: $incoming, stored: $stored),
+			'withdrawn' => ['decision' => ['step' => 'employee', 'decision' => 'withdrawn']],
 			default => [],
 		};
 	}//end stampEdge()
@@ -331,7 +332,7 @@ class LeaveRequestProcessStampListener implements IEventListener {
 	 */
 	private function decisionEntry(array $decision, array $incoming): array {
 		$remark = self::nullableTrim(value: ($incoming['decisionRemark'] ?? ($incoming['rejectionReason'] ?? null)));
-		if ($decision['decision'] === 'approved') {
+		if (in_array($decision['decision'], ['approved', 'withdrawn'], true) === true) {
 			$remark = self::nullableTrim(value: ($incoming['decisionRemark'] ?? null));
 		}
 
