@@ -26,6 +26,7 @@ namespace OCA\Humaniq\Tests\Unit\Service;
 
 use OCA\Humaniq\Service\EmployeeWorkingTime;
 use OCA\Humaniq\Service\MonthlyHoursBalance;
+use OCA\Humaniq\Service\MonthlyHoursInput;
 use OCA\Humaniq\Service\WorkingHoursService;
 use OCA\Humaniq\Service\WorkingTimeSources;
 use PHPUnit\Framework\TestCase;
@@ -100,7 +101,7 @@ class MonthlyHoursBalanceTest extends TestCase {
 	 * @return void
 	 */
 	public function testMonthWithOvertime(): void {
-		$result = $this->balance->forMonth(time: $this->employee(8, 5), year: 2026, month: 6, bookedByDay: $this->booked(190.0), leaveByDay: []);
+		$result = $this->balance->forMonth(request: new MonthlyHoursInput(time: $this->employee(8, 5), year: 2026, bookedByDay: $this->booked(190.0), leaveByDay: []), month: 6);
 
 		$this->assertSame(176.0, $result['norm']);
 		$this->assertSame(190.0, $result['worked']);
@@ -114,7 +115,7 @@ class MonthlyHoursBalanceTest extends TestCase {
 	 * @return void
 	 */
 	public function testMonthBelowTheNormHasNoOvertime(): void {
-		$result = $this->balance->forMonth(time: $this->employee(8, 5), year: 2026, month: 6, bookedByDay: $this->booked(170.0), leaveByDay: []);
+		$result = $this->balance->forMonth(request: new MonthlyHoursInput(time: $this->employee(8, 5), year: 2026, bookedByDay: $this->booked(170.0), leaveByDay: []), month: 6);
 
 		$this->assertSame(0.0, $result['overtime']);
 		$this->assertSame(6.0, $result['shortfall']);
@@ -132,7 +133,7 @@ class MonthlyHoursBalanceTest extends TestCase {
 		$time = $this->employee(8, 5, ['2026-06-01']);
 		$booked = $this->booked(176.0);
 		unset($booked['2026-06-01'], $booked['2026-06-10'], $booked['2026-06-11']);
-		$result = $this->balance->forMonth(time: $time, year: 2026, month: 6, bookedByDay: $booked, leaveByDay: ['2026-06-10' => 8.0, '2026-06-11' => 8.0]);
+		$result = $this->balance->forMonth(request: new MonthlyHoursInput(time: $time, year: 2026, bookedByDay: $booked, leaveByDay: ['2026-06-10' => 8.0, '2026-06-11' => 8.0]), month: 6);
 
 		$this->assertSame(176.0, $result['norm']);
 		$this->assertSame(152.0, $result['worked']);
@@ -147,7 +148,7 @@ class MonthlyHoursBalanceTest extends TestCase {
 	 * @return void
 	 */
 	public function testLeaveOnAHolidayIsCreditedOnce(): void {
-		$result = $this->balance->forMonth(time: $this->employee(8, 5, ['2026-06-01']), year: 2026, month: 6, bookedByDay: [], leaveByDay: ['2026-06-01' => 8.0]);
+		$result = $this->balance->forMonth(request: new MonthlyHoursInput(time: $this->employee(8, 5, ['2026-06-01']), year: 2026, bookedByDay: [], leaveByDay: ['2026-06-01' => 8.0]), month: 6);
 
 		$this->assertSame(8.0, $result['credited']);
 	}//end testLeaveOnAHolidayIsCreditedOnce()
@@ -158,7 +159,7 @@ class MonthlyHoursBalanceTest extends TestCase {
 	 * @return void
 	 */
 	public function testNormFollowsTheWorkingPattern(): void {
-		$result = $this->balance->forMonth(time: $this->employee(8, 4), year: 2026, month: 6, bookedByDay: [], leaveByDay: []);
+		$result = $this->balance->forMonth(request: new MonthlyHoursInput(time: $this->employee(8, 4), year: 2026, bookedByDay: [], leaveByDay: []), month: 6);
 
 		// Counted from the calendar: the Mondays to Thursdays of June 2026, eight hours each.
 		$expected = 0.0;
@@ -177,7 +178,7 @@ class MonthlyHoursBalanceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnreadCalendarIsReported(): void {
-		$result = $this->balance->forMonth(time: $this->employee(8, 5, null), year: 2026, month: 6, bookedByDay: [], leaveByDay: []);
+		$result = $this->balance->forMonth(request: new MonthlyHoursInput(time: $this->employee(8, 5, null), year: 2026, bookedByDay: [], leaveByDay: []), month: 6);
 
 		$this->assertTrue($result['patternOnly']);
 		$this->assertSame(0.0, $result['credited']);
@@ -191,7 +192,7 @@ class MonthlyHoursBalanceTest extends TestCase {
 	 */
 	public function testYearHasARunningBalanceAndATotal(): void {
 		$booked = $this->booked(190.0);
-		$year = $this->balance->forYear(time: $this->employee(8, 5), year: 2026, bookedByDay: $booked, leaveByDay: []);
+		$year = $this->balance->forYear(request: new MonthlyHoursInput(time: $this->employee(8, 5), year: 2026, bookedByDay: $booked, leaveByDay: []));
 
 		$this->assertCount(12, $year['months']);
 		$june = $year['months'][5];

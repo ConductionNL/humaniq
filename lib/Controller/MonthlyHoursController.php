@@ -67,20 +67,28 @@ class MonthlyHoursController extends Controller {
 	 */
 	#[NoAdminRequired]
 	public function monthly(string $employee='', int $year=0): JSONResponse {
-		if ($employee === '') {
-			return new JSONResponse(['message' => 'employee is required.'], Http::STATUS_BAD_REQUEST);
-		}
-
-		$askedYear = ($year === 0) ? (int)date('Y') : $year;
-		if ($askedYear < 1970 || $askedYear > 2200) {
-			return new JSONResponse(['message' => 'year must be a four-digit year.'], Http::STATUS_BAD_REQUEST);
+		$askedYear = self::yearOf(year: $year);
+		if ($employee === '' || $askedYear === null) {
+			return new JSONResponse(['message' => 'employee and a four-digit year are required.'], Http::STATUS_BAD_REQUEST);
 		}
 
 		$answer = $this->hours->forYear(employeeId: $employee, year: $askedYear);
-		if ($answer === null) {
-			return new JSONResponse(['message' => 'Employee not found.'], Http::STATUS_NOT_FOUND);
-		}
 
-		return new JSONResponse($answer);
+		return ($answer === null)
+			? new JSONResponse(['message' => 'Employee not found.'], Http::STATUS_NOT_FOUND)
+			: new JSONResponse($answer);
 	}//end monthly()
+
+	/**
+	 * The year asked for: the current year when none was given, null when it is not a four-digit year.
+	 *
+	 * @param int $year The year parameter, 0 when left out.
+	 *
+	 * @return int|null
+	 */
+	private static function yearOf(int $year): ?int {
+		$asked = ($year === 0) ? (int)date('Y') : $year;
+
+		return ($asked >= 1970 && $asked <= 2200) ? $asked : null;
+	}//end yearOf()
 }//end class

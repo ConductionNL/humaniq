@@ -53,85 +53,94 @@ class MonthlyHoursBalance {
 	/**
 	 * The balance of one month.
 	 *
-	 * @param EmployeeWorkingTime  $time        The employee and the records that say when they work.
-	 * @param int                  $year        The year.
-	 * @param int                  $month       The month, 1 to 12.
-	 * @param array<string, float> $bookedByDay Booked hours by ISO date.
-	 * @param array<string, float> $leaveByDay  Approved leave hours by ISO date.
+	 * @param MonthlyHoursInput $request The employee, the year and the hours by day.
+	 * @param int               $month   The month, 1 to 12.
 	 *
 	 * @return array{month: int, norm: float, worked: float, credited: float, overtime: float, shortfall: float, balance: float, patternOnly: bool}
 	 *
 	 * @spec openspec/changes/calculated-monthly-overtime/specs/time-hours-and-overtime-to-payroll/spec.md#requirement-monthly-norm-worked-hours-and-overtime-are-calculated-from-the-contract
 	 */
-	public function forMonth(EmployeeWorkingTime $time, int $year, int $month, array $bookedByDay, array $leaveByDay): array {
-		$first = new DateTimeImmutable(sprintf('%04d-%02d-01', $year, $month));
-		$last = $first->modify('last day of this month');
-		$patternOnlyTime = new EmployeeWorkingTime(
-			employeeId: $time->employeeId,
-			sources: new WorkingTimeSources(
-				workingPatterns: $time->sources->workingPatterns,
-				nonWorkingTimes: $time->sources->nonWorkingTimes,
-				nonWorkingDates: [],
-			),
-		);
-
-		$norm = 0.0;
-		$credited = 0.0;
-		$worked = 0.0;
-		for ($day = $first; $day <= $last; $day = $day->modify('+1 day')) {
-			$iso = $day->format('Y-m-d');
-			$contracted = $this->workingHours->hoursOn(time: $patternOnlyTime, date: $day)['hours'];
-			$afterCalendar = $this->workingHours->hoursOn(time: $time, date: $day)['hours'];
-			$norm += $contracted;
-			$credited += ($contracted - $afterCalendar) + min($afterCalendar, max(0.0, (float)($leaveByDay[$iso] ?? 0.0)));
-			$worked += max(0.0, (float)($bookedByDay[$iso] ?? 0.0));
+	public function forMonth(MonthlyHoursInput $request, int $month): array {
+		$first  = new DateTimeImmutable(sprintf('%04d-%02d-01', $request->year, $month));
+		$totals = ['norm' => 0.0, 'credited' => 0.0, 'worked' => 0.0];
+		for ($day = $first; $day->format('Y-m') === $first->format('Y-m'); $day = $day->modify('+1 day')) {
+			foreach ($this->figuresOn(request: $request, day: $day) as $key => $hours) {
+				$totals[$key] += $hours;
+			}
 		}
 
-		$difference = ($worked + $credited - $norm);
+		return $this->monthRow(month: $month, totals: $totals + ['patternOnly' => ($request->time->sources->nonWorkingDates === null)]);
+	}//end forMonth()
+
+	/**
+	 * A month's row from its summed hours.
+	 *
+	 * @param int                  $month  The month, 1 to 12.
+	 * @param array<string, mixed> $totals The summed norm, credited and worked hours, and whether only the pattern was read.
+	 *
+	 * @return array{month: int, norm: float, worked: float, credited: float, overtime: float, shortfall: float, balance: float, patternOnly: bool}
+	 */
+	private function monthRow(int $month, array $totals): array {
+		$difference = ($totals['worked'] + $totals['credited'] - $totals['norm']);
 
 		return [
 			'month' => $month,
-			'norm' => round(num: $norm, precision: 4),
-			'worked' => round(num: $worked, precision: 4),
-			'credited' => round(num: $credited, precision: 4),
+			'norm' => round(num: $totals['norm'], precision: 4),
+			'worked' => round(num: $totals['worked'], precision: 4),
+			'credited' => round(num: $totals['credited'], precision: 4),
 			'overtime' => round(num: max(0.0, $difference), precision: 4),
 			'shortfall' => round(num: max(0.0, -$difference), precision: 4),
 			'balance' => round(num: $difference, precision: 4),
-			'patternOnly' => ($time->sources->nonWorkingDates === null),
+			'patternOnly' => $totals['patternOnly'],
 		];
-	}//end forMonth()
+	}//end monthRow()
+
+	/**
+	 * One day's norm, credited hours and worked hours.
+	 *
+	 * Credited is the contracted hours a public holiday takes out of the day, plus the
+	 * day's leave up to what is still contracted after the calendar.
+	 *
+	 * @param MonthlyHoursInput $request The employee, the year and the hours by day.
+	 * @param DateTimeImmutable $day     The day.
+	 *
+	 * @return array{norm: float, credited: float, worked: float}
+	 */
+	private function figuresOn(MonthlyHoursInput $request, DateTimeImmutable $day): array {
+		$iso           = $day->format('Y-m-d');
+		$contracted    = $this->workingHours->hoursOn(time: $request->patternOnly(), date: $day)['hours'];
+		$afterCalendar = $this->workingHours->hoursOn(time: $request->time, date: $day)['hours'];
+		$leave         = min($afterCalendar, max(0.0, (float)($request->leaveByDay[$iso] ?? 0.0)));
+
+		return [
+			'norm' => $contracted,
+			'credited' => (($contracted - $afterCalendar) + $leave),
+			'worked' => max(0.0, (float)($request->bookedByDay[$iso] ?? 0.0)),
+		];
+	}//end figuresOn()
 
 	/**
 	 * The twelve months of a year with the running balance and the year total.
 	 *
-	 * @param EmployeeWorkingTime  $time        The employee and the records that say when they work.
-	 * @param int                  $year        The year.
-	 * @param array<string, float> $bookedByDay Booked hours by ISO date.
-	 * @param array<string, float> $leaveByDay  Approved leave hours by ISO date.
+	 * @param MonthlyHoursInput $request The employee, the year and the hours by day.
 	 *
 	 * @return array{year: int, months: list<array<string, mixed>>, total: array{norm: float, worked: float, credited: float, overtime: float, shortfall: float, balance: float}}
 	 *
 	 * @spec openspec/changes/calculated-monthly-overtime/specs/time-hours-and-overtime-to-payroll/spec.md#requirement-monthly-norm-worked-hours-and-overtime-are-calculated-from-the-contract
 	 */
-	public function forYear(EmployeeWorkingTime $time, int $year, array $bookedByDay, array $leaveByDay): array {
-		$months = [];
-		$total = ['norm' => 0.0, 'worked' => 0.0, 'credited' => 0.0, 'overtime' => 0.0, 'shortfall' => 0.0, 'balance' => 0.0];
+	public function forYear(MonthlyHoursInput $request): array {
+		$months  = [];
 		$running = 0.0;
 		for ($month = 1; $month <= 12; $month++) {
-			$row = $this->forMonth(time: $time, year: $year, month: $month, bookedByDay: $bookedByDay, leaveByDay: $leaveByDay);
+			$row     = $this->forMonth(request: $request, month: $month);
 			$running += $row['balance'];
-			$row['runningBalance'] = round(num: $running, precision: 4);
-			$months[] = $row;
-			foreach (array_keys($total) as $key) {
-				$total[$key] += $row[$key];
-			}
+			$months[] = array_merge($row, ['runningBalance' => round(num: $running, precision: 4)]);
 		}
 
-		return [
-			'year' => $year,
-			'months' => $months,
-			'total' => array_map(static fn (float $value): float => round(num: $value, precision: 4), $total),
-		];
+		$keys  = ['norm', 'worked', 'credited', 'overtime', 'shortfall', 'balance'];
+		$total = array_map(static fn (string $key): float => round(num: array_sum(array_column($months, $key)), precision: 4), $keys);
+
+		return ['year' => $request->year, 'months' => $months, 'total' => array_combine($keys, $total)];
 	}//end forYear()
 
 }//end class

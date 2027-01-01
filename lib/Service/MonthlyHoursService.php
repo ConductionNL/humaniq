@@ -78,11 +78,31 @@ class MonthlyHoursService {
 			return null;
 		}
 
+		$input = new MonthlyHoursInput(
+			time: $this->workingTime(employeeId: $employeeId, year: $year),
+			year: $year,
+			bookedByDay: $this->bookedByDay(employeeId: $employeeId, year: $year),
+			leaveByDay: $this->leaveByDay(employeeId: $employeeId, year: $year),
+		);
+
+		return array_merge(['employeeId' => $employeeId], $this->balance->forYear(request: $input));
+	}//end forYear()
+
+	/**
+	 * The employee's patterns and non-working times, with the calendar's non-working dates of the year.
+	 *
+	 * @param string $employeeId The employee.
+	 * @param int    $year       The year.
+	 *
+	 * @return EmployeeWorkingTime
+	 */
+	private function workingTime(string $employeeId, int $year): EmployeeWorkingTime {
 		$dates = $this->calendar->nonWorkingDates(
 			new DateTimeImmutable(sprintf('%04d-01-01', $year)),
 			new DateTimeImmutable(sprintf('%04d-12-31', $year)),
 		)['dates'];
-		$time  = new EmployeeWorkingTime(
+
+		return new EmployeeWorkingTime(
 			employeeId: $employeeId,
 			sources: new WorkingTimeSources(
 				workingPatterns: $this->gateway->findFiltered('WorkingPattern', ['employeeId' => $employeeId]),
@@ -90,42 +110,63 @@ class MonthlyHoursService {
 				nonWorkingDates: $dates,
 			),
 		);
-
-		[$booked, $leave] = $this->hoursByDay(employeeId: $employeeId, year: $year);
-		$answer           = $this->balance->forYear(time: $time, year: $year, bookedByDay: $booked, leaveByDay: $leave);
-
-		return array_merge(['employeeId' => $employeeId], $answer);
-	}//end forYear()
+	}//end workingTime()
 
 	/**
-	 * The booked and the approved leave hours of the year, each by ISO date.
+	 * The booked hours of the year by ISO date.
 	 *
 	 * @param string $employeeId The employee.
 	 * @param int    $year       The year.
 	 *
-	 * @return array{0: array<string, float>, 1: array<string, float>} Booked by day, leave by day.
+	 * @return array<string, float>
 	 */
-	private function hoursByDay(string $employeeId, int $year): array {
-		$booked = [];
-		$leave  = [];
-		foreach ($this->gateway->findFiltered('TimeEntry', ['employeeId' => $employeeId], true) as $entry) {
-			$day = self::dayIn(date: (string)($entry['date'] ?? ''), year: $year);
-			if ($day !== null && self::isWorked(entry: $entry) === true) {
-				$booked[$day] = (($booked[$day] ?? 0.0) + (float)($entry['hours'] ?? 0));
-			}
-		}
+	private function bookedByDay(string $employeeId, int $year): array {
+		$entries = array_filter(
+			$this->gateway->findFiltered('TimeEntry', ['employeeId' => $employeeId], true),
+			static fn (array $entry): bool => self::isWorked(entry: $entry) === true,
+		);
 
+		return $this->sumByDay(rows: array_map(static fn (array $entry): array => [(string)($entry['date'] ?? ''), (float)($entry['hours'] ?? 0)], $entries), year: $year);
+	}//end bookedByDay()
+
+	/**
+	 * The approved leave hours of the year by ISO date.
+	 *
+	 * @param string $employeeId The employee.
+	 * @param int    $year       The year.
+	 *
+	 * @return array<string, float>
+	 */
+	private function leaveByDay(string $employeeId, int $year): array {
+		$rows = [];
 		foreach ($this->gateway->findFiltered('LeaveRequest', ['employeeId' => $employeeId, 'status' => 'approved'], true) as $request) {
 			foreach ($this->leave->costOf($request)['days'] as $costed) {
-				$day = self::dayIn(date: (string)$costed['date'], year: $year);
-				if ($day !== null) {
-					$leave[$day] = (($leave[$day] ?? 0.0) + (float)$costed['hours']);
-				}
+				$rows[] = [(string)$costed['date'], (float)$costed['hours']];
 			}
 		}
 
-		return [$booked, $leave];
-	}//end hoursByDay()
+		return $this->sumByDay(rows: $rows, year: $year);
+	}//end leaveByDay()
+
+	/**
+	 * Hours per ISO date, for the dates inside the year.
+	 *
+	 * @param list<array{0: string, 1: float}> $rows Date and hours.
+	 * @param int                              $year The year.
+	 *
+	 * @return array<string, float>
+	 */
+	private function sumByDay(array $rows, int $year): array {
+		$byDay = [];
+		foreach ($rows as [$date, $hours]) {
+			$day = self::dayIn(date: $date, year: $year);
+			if ($day !== null) {
+				$byDay[$day] = (($byDay[$day] ?? 0.0) + $hours);
+			}
+		}
+
+		return $byDay;
+	}//end sumByDay()
 
 	/**
 	 * The ISO date of a date inside the year, or null outside it.
