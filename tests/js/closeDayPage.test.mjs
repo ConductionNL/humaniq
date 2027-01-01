@@ -4,7 +4,8 @@
  *
  * The close-day page is manifest config: a dashboard page under Mijn with one
  * decision-list widget that reads the caller's rows and posts book or discard
- * to the caller-scoped answer endpoint, with the row's day and object.
+ * to the caller-scoped answer endpoint, with the row's day and object. A day
+ * picker chooses the day and a total shows its proposed minutes.
  *
  * @spec openspec/changes/close-day-page/specs/day-timeline/spec.md#requirement-the-close-day-page-shall-show-the-days-proposal-per-object-req-dtl-cd-001
  */
@@ -29,9 +30,28 @@ test('the page is a dashboard page on /mijn/dag-afsluiten, not a custom page', (
 test('the rows come from the caller-scoped close-day endpoint, one per object', () => {
 	assert.equal(widget.type, 'decision-list')
 	assert.equal(widget.content.source.url, '/apps/humaniq/api/my-day/close')
-	assert.equal(widget.content.source.responsePath, 'rows')
+	assert.equal(widget.content.itemsPath, 'rows')
+	assert.equal(widget.content.source.responsePath, undefined)
 	assert.equal(widget.content.idField, 'object')
 	assert.equal(/user/i.test(JSON.stringify(widget.content.source)), false)
+})
+
+test('a day picker sends the chosen day as ?date=, which the endpoint reads', () => {
+	assert.equal(widget.content.dateParam, 'date')
+	assert.equal(widget.content.dateLabel, 'Day')
+	assert.equal(widget.content.source.params, undefined)
+})
+
+test('the day total shows the proposed minutes of the whole response above the rows', () => {
+	assert.deepEqual(widget.content.total, { path: 'proposedMinutes', label: 'Minutes proposed for the day' })
+	// the total is read from the whole response, so the rows must come from itemsPath, not source.responsePath
+	assert.equal(widget.content.itemsPath, 'rows')
+})
+
+test('the library version has the decision-list day picker and total', () => {
+	const version = read('package.json').dependencies['@conduction/nextcloud-vue']
+	const dev = /^2\.313\.0-dev\.(\d+)$/.exec(version)
+	assert.ok(dev === null || Number(dev[1]) >= 34, `decision-list dateParam and total arrived in 2.313.0-dev.34, got ${version}`)
 })
 
 test('a row answers book or discard, and only book asks for minutes and an activity', () => {

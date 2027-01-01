@@ -7,16 +7,22 @@
 			"title": "Close my day",
 			"config": {
 				"description": "The hours your day proposes per case, lead or meeting. Book each row as proposed or with other minutes, or discard it. Nothing is booked until you book it.",
-				"_note": "close-day-page (ConductionNL/humaniq#2030, design.md D1-D5): one decision-list widget over GET /api/my-day/close (rows computed server-side: the day timeline's proposal less what is booked on the object that day, without discarded rows). Each row answers book (optional minutes and activity) or discard, posted to POST /api/my-day/close/answer; booking saves a TimeEntry through the hours store, so TimeEntryStampListener stamps and validates it. Every endpoint is caller-scoped with no user parameter. Still open in the story: a date choice for another day (the widget reads today; the endpoint takes ?date=) and the day total above the list.",
+				"_note": "close-day-page (ConductionNL/humaniq#2030, design.md D1-D5): one decision-list widget over GET /api/my-day/close (rows computed server-side: the day timeline's proposal less what is booked on the object that day, without discarded rows). Each row answers book (optional minutes and activity) or discard, posted to POST /api/my-day/close/answer; booking saves a TimeEntry through the hours store, so TimeEntryStampListener stamps and validates it. Every endpoint is caller-scoped with no user parameter. The widget's day picker (content.dateParam) sends ?date= and keeps the day in the route query, so another day, yesterday included, gets its proposal on the same terms; content.total shows the day's proposed minutes above the rows.",
 				"widgets": [
 					{
 						"id": "dag-afsluiten",
 						"type": "decision-list",
-						"title": "Today's proposal",
+						"title": "The day's proposal",
 						"content": {
 							"source": {
-								"url": "/apps/humaniq/api/my-day/close",
-								"responsePath": "rows"
+								"url": "/apps/humaniq/api/my-day/close"
+							},
+							"itemsPath": "rows",
+							"dateParam": "date",
+							"dateLabel": "Day",
+							"total": {
+								"path": "proposedMinutes",
+								"label": "Minutes proposed for the day"
 							},
 							"idField": "object",
 							"title": "{title}",
