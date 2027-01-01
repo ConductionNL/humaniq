@@ -21,7 +21,7 @@ The close-day page SHALL show one row per object the caller's day timeline propo
 - THEN case A opens in its own app, where notes on it are written
 
 #### Scenario: another day
-@e2e exclude not built yet: the decision-list widget fetches its source without page context, so the page only shows today (nextcloud-vue#3826); the endpoint's `?date=` is asserted by `tests/Unit/Controller/CloseDayControllerTest.php` (testRowsAreTheCallersOwnProposalLessBooked)
+@e2e exclude the day picker is the library's decision-list `dateParam` (nextcloud-vue#3826, with its own jest tests for the picked day and the route query); `tests/js/closeDayPage.test.mjs` asserts the page sends the day as `?date=`, and `tests/Unit/Controller/CloseDayControllerTest.php` (testRowsAreTheCallersOwnProposalLessBooked) asserts the endpoint answers for that day on the same terms. A Playwright check needs the day timeline switched on, which the test instance cannot do without OpenRegister's feature toggles
 
 - GIVEN the employee did not close yesterday
 - WHEN they choose yesterday's date
