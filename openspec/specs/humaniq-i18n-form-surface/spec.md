@@ -35,6 +35,7 @@ Property `description` is explicitly outside this requirement — see the propos
 
 #### Scenario: A Dutch session reads a Dutch form
 
+@e2e tests/e2e/spec-coverage/i18n-form-surface.spec.ts
 - GIVEN a user session with locale `nl`
 - WHEN they open the create form for a Time entry
 - THEN the dialog heading MUST read the `nl.json` translation of the schema title
@@ -43,6 +44,7 @@ Property `description` is explicitly outside this requirement — see the propos
 
 #### Scenario: An English session reads an English form
 
+@e2e tests/e2e/spec-coverage/i18n-form-surface.spec.ts
 - GIVEN a user session with locale `en`
 - WHEN they open the same create form
 - THEN every field label MUST render its English source string
@@ -74,6 +76,7 @@ translated label and SHALL store, sort and filter on the raw value.
 
 #### Scenario: A Dutch session reads a Dutch status option
 
+@e2e tests/e2e/spec-coverage/i18n-form-surface.spec.ts
 - GIVEN a user session with locale `nl`
 - WHEN they open the Status dropdown of a Timesheet
 - THEN the options MUST read the Dutch translations of the declared labels
@@ -81,6 +84,7 @@ translated label and SHALL store, sort and filter on the raw value.
 
 #### Scenario: An English session never reads a Dutch stored code
 
+@e2e tests/e2e/spec-coverage/i18n-form-surface.spec.ts
 - GIVEN a user session with locale `en`
 - AND a schema whose enum values are Dutch codes such as `ingediend`
 - WHEN they open that dropdown
@@ -89,6 +93,7 @@ translated label and SHALL store, sort and filter on the raw value.
 
 #### Scenario: Selecting a translated option stores the raw value
 
+@e2e tests/e2e/spec-coverage/i18n-form-surface.spec.ts
 - GIVEN a form with a translated enum dropdown
 - WHEN the user picks an option and saves
 - THEN the persisted value MUST be the raw schema code, not the displayed label

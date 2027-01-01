@@ -109,6 +109,7 @@ bespoke Vue view or PHP status-writing SHALL implement these state changes.
 @e2e exclude covered by tests/Unit/Settings/CompCyclesDeclarationTest.php::testAProposalAdvancesThroughTheReviewRoundStates (phpunit): a register declaration asserted without a browser
 
 #### Scenario: A rejected proposal returns to draft for revision
+@e2e tests/e2e/comp-adjustment-and-job-framework.spec.ts
 - **GIVEN** a CompAdjustment in status `proposed`
 - **WHEN** `reject` is executed
 - **THEN** the status returns to `draft` and the proposal may be corrected and re-proposed
@@ -128,6 +129,7 @@ employee or the rules cannot be read, the approval SHALL be refused. This change
 duplicate approver-not-equal-proposer logic.
 
 #### Scenario: The proposer cannot approve their own adjustment
+@e2e tests/e2e/comp-adjustment-and-job-framework.spec.ts
 - **GIVEN** a CompAdjustment `proposed` by uid `alice`
 - **WHEN** `alice` attempts the `approve` transition
 - **THEN** the guard denies it and the status stays `proposed`

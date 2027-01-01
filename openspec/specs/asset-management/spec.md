@@ -80,6 +80,7 @@ This is an **audit-time** guard, and deliberately weaker than what it replaces: 
 
 #### Scenario: Lifecycle blocks writing off an issued asset
 
+@e2e tests/e2e/asset-detail-and-custody.spec.ts
 - GIVEN an Asset in status `issued`
 - WHEN the `writeOff` transition is attempted
 - THEN the lifecycle rejects it (`writeOff` is only reachable from `available` or `checkedIn`)

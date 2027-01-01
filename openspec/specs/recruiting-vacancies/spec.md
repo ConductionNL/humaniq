@@ -70,6 +70,7 @@ The merged manifest menu has `Vacancies` ("Vacatures", `BriefcaseSearchOutline`)
 The manifest SHALL add, under the group: `Vacancies` (index over `Vacancy`, route `/vacancies`: columns `title`, `department`, `status`, `publishedDate`, `closingDate`; filters `status`, `department`; sort `publishedDate` desc) and `VacancyDetail` (detail over `Vacancy`, route `/vacancies/:id`) carrying: a "Vacancy" data widget (all fields), a related widget "Sollicitaties" (incoming `Application.vacancyId` references resolve here — the per-vacancy candidate list), `lifecycleActions` exposing **exactly** `publiceren` ("Publiceren", from `concept`) and `sluiten` ("Sluiten", from `gepubliceerd`) — no invented edges — and an audit-history sidebar tab.
 
 #### Scenario: Detail page walks the publish workflow
+@e2e tests/e2e/vacancy-publish-workflow.spec.ts
 - **GIVEN** a Vacancy in status `concept` opened on `VacancyDetail`
 - **WHEN** the user executes Publiceren
 - **THEN** the page reflects status `gepubliceerd` and offers Sluiten
