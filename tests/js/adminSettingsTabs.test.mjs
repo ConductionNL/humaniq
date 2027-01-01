@@ -84,6 +84,17 @@ test('the Modules section on General mounts the feature toggles for humaniq', ()
 	assert.match(PAGE, /components: \{[^}]*\bCnFeatureToggles,/s)
 })
 
+test('the General tab mounts the Leave calendar section, which picks a calendar with a labelled select', () => {
+	const general = panel('general')
+	assert.match(general, /<LeaveCalendarSection \/>/)
+	assert.ok(general.indexOf('<LeaveCalendarSection') < general.indexOf("t('humaniq', 'Modules')"), 'it stands above Modules')
+	const section = readFileSync(`${ROOT}src/views/settings/LeaveCalendarSection.vue`, 'utf8')
+	assert.match(section, /data-testid="humaniq-admin-leave-calendar"/)
+	assert.match(section, /<NcSelect v-model="choice"[^>]*:inputLabel="t\('humaniq', 'Calendar for leave'\)"/s)
+	assert.match(section, /@click="save"/)
+	assert.match(section, /generateUrl\('\/apps\/humaniq\/api\/settings\/leave-calendar'\)/)
+})
+
 test('there is no slot for a tab the strip does not draw', () => {
 	const slots = [...TEMPLATE.matchAll(/<template #tab-([a-z-]+)>/g)].map((match) => match[1])
 	assert.deepEqual(slots, ADMIN_TAB_IDS.slice(1))

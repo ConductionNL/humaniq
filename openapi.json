@@ -228,6 +228,10 @@
             "description": "The Inloggen admin section: Nextcloud's own sign-in settings."
         },
         {
+            "name": "leave-calendar-settings",
+            "description": "The leave calendar admin section: the calendar approved leave is written to."
+        },
+        {
             "name": "survey",
             "description": "Survey endpoints. Opening and the results are for HR or an administrator; answering is for the invited employee only, which the service checks against the caller's own invitation."
         },
@@ -4926,6 +4930,148 @@
                     },
                     "409": {
                         "$ref": "#/components/responses/Problem409"
+                    }
+                }
+            }
+        },
+        "/settings/leave-calendar": {
+            "get": {
+                "operationId": "leave-calendar-settings-show",
+                "summary": "`GET /api/settings/leave-calendar`: the leave calendar and the calendars to pick from",
+                "description": "`GET /api/settings/leave-calendar`: the configured leave calendar (`leave_calendar_principal`, `leave_calendar_uri`) and the calendars the signed-in administrator can edit. Needs an administrator.",
+                "tags": [
+                    "leave-calendar-settings"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The request succeeded.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "principal": {
+                                            "type": "string",
+                                            "description": "The calendar owner's principal, e.g. principals/users/hr; empty when none is chosen."
+                                        },
+                                        "uri": {
+                                            "type": "string",
+                                            "description": "The calendar's URI on that principal; empty when none is chosen."
+                                        },
+                                        "options": {
+                                            "type": "array",
+                                            "description": "The calendars the administrator can edit.",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "principal": {
+                                                        "type": "string"
+                                                    },
+                                                    "uri": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "leave-calendar-settings-update",
+                "summary": "`PUT /api/settings/leave-calendar`: save the calendar approved leave is written to",
+                "description": "`PUT /api/settings/leave-calendar`: save the calendar as `leave_calendar_principal` and `leave_calendar_uri`. Both empty clears the choice. 400 when only one is given or leave cannot be written to the calendar. Needs an administrator.",
+                "tags": [
+                    "leave-calendar-settings"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "principal": {
+                                        "type": "string"
+                                    },
+                                    "uri": {
+                                        "type": "string"
+                                    }
+                                },
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The request succeeded.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "principal": {
+                                            "type": "string",
+                                            "description": "The calendar owner's principal, e.g. principals/users/hr; empty when none is chosen."
+                                        },
+                                        "uri": {
+                                            "type": "string",
+                                            "description": "The calendar's URI on that principal; empty when none is chosen."
+                                        },
+                                        "options": {
+                                            "type": "array",
+                                            "description": "The calendars the administrator can edit.",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "principal": {
+                                                        "type": "string"
+                                                    },
+                                                    "uri": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem400"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
                     }
                 }
             }
