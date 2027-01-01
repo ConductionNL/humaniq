@@ -119,7 +119,7 @@ class LeaveCostService implements LeaveCostServiceInterface {
 	 * @param array<string, mixed>    $request         The LeaveRequest.
 	 * @param array<int, string>|null $nonWorkingDates The non-working dates over the request, null when not read.
 	 *
-	 * @return array<int, array{hours: float|int, basis: string, days: array<int, array<string, mixed>>}> The resolved hours, by year.
+	 * @return array<int, array{hours: float, derivable: bool, basis: string, days: list<array{date: string, hours: float, reason: string}>}> The resolved hours, by year.
 	 *
 	 * @spec openspec/specs/leave-hours-from-pattern/spec.md#REQ-LHP-003
 	 */
@@ -160,7 +160,7 @@ class LeaveCostService implements LeaveCostServiceInterface {
 	 * The year lines, the labelled days, the rounded total and the basis of
 	 * the last year (contract-average when no year was costed).
 	 *
-	 * @param array<int, array{hours: float|int, basis: string, days: array<int, array<string, mixed>>}> $resolvedByYear The calculator's answer per year.
+	 * @param array<int, array{hours: float, derivable: bool, basis: string, days: list<array{date: string, hours: float, reason: string}>}> $resolvedByYear The calculator's answer per year.
 	 *
 	 * @return array{hours: float, basis: string, years: array<int, array<string, mixed>>, days: array<int, array<string, mixed>>}
 	 */

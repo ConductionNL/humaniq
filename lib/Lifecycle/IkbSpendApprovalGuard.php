@@ -31,6 +31,7 @@ namespace OCA\Humaniq\Lifecycle;
 use OCA\Humaniq\Service\RecordStoreInterface;
 use OCA\OpenRegister\Lifecycle\GuardResult;
 use OCA\OpenRegister\Lifecycle\LifecycleGuardInterface;
+use Override;
 
 /**
  * No self-approval, and never above the balance.
@@ -69,6 +70,7 @@ class IkbSpendApprovalGuard implements LifecycleGuardInterface {
 	 *
 	 * @spec openspec/specs/payroll-reservation-payouts/spec.md#requirement-the-individual-choice-budget-shall-accrue-and-be-spent-by-approved-request-req-rsp-004
 	 */
+	#[Override]
 	public function check(array $object, string $action, string $userId): GuardResult {
 		$selfApproval = (new NoSelfApprovalGuard())->check($object, $action, $userId);
 		if ($selfApproval->isAllowed() === false) {

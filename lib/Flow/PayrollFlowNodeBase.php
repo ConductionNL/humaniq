@@ -47,12 +47,16 @@ use OCA\OpenRegister\Service\Flow\ICallFlowNode;
 use OCP\IL10N;
 use OCP\IURLGenerator;
 use OCP\WorkflowEngine\IManager;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Base adapter for the humaniq payroll flow nodes.
+ *
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) the base carries the collaborators every
+ * payroll node shares, and phpmd counts the Override attribute as one of them.
  *
  * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-001
  */
@@ -138,6 +142,7 @@ abstract class PayrollFlowNodeBase implements ICallFlowNode {
 	 *
 	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-001
 	 */
+	#[Override]
 	public function getIcon(): string {
 		return $this->urls->imagePath('humaniq', 'app-dark.svg');
 	}//end getIcon()
@@ -151,6 +156,7 @@ abstract class PayrollFlowNodeBase implements ICallFlowNode {
 	 *
 	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-001
 	 */
+	#[Override]
 	abstract public function execute(FlowNodeCall $call): array;
 
 	/**
@@ -164,6 +170,7 @@ abstract class PayrollFlowNodeBase implements ICallFlowNode {
 	 *
 	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-001
 	 */
+	#[Override]
 	public function isAvailableForScope(int $scope): bool {
 		return in_array($scope, [IManager::SCOPE_ADMIN, IManager::SCOPE_USER], true);
 	}//end isAvailableForScope()
@@ -182,6 +189,7 @@ abstract class PayrollFlowNodeBase implements ICallFlowNode {
 	 *
 	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-001
 	 */
+	#[Override]
 	public function validateConfig(array $config): void {
 
 	}//end validateConfig()
