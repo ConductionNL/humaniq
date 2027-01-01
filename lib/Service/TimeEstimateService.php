@@ -146,7 +146,7 @@ class TimeEstimateService implements TimeEstimateServiceInterface {
 		$roles = [];
 		$estimatedTotal = 0.0;
 		foreach ($estimates as $estimate) {
-			$estimatedTotal += $this->estimatedHours($estimate);
+			$estimatedTotal += $this->hoursOf(row: $estimate, key: 'estimatedHours');
 			$roles[] = $this->roleRow(estimate: $estimate, spentByRole: $spent[1]);
 		}
 
@@ -170,7 +170,7 @@ class TimeEstimateService implements TimeEstimateServiceInterface {
 		$spentByRole = [];
 		$spent = 0.0;
 		foreach ($booked as $entry) {
-			$hours = $this->hours($entry);
+			$hours = $this->hoursOf(row: $entry, key: 'hours');
 			$spent += $hours;
 			$role = $this->role($entry);
 			$spentByRole[$role] = (($spentByRole[$role] ?? 0.0) + $hours);
@@ -189,7 +189,7 @@ class TimeEstimateService implements TimeEstimateServiceInterface {
 	 */
 	private function roleRow(array $estimate, array $spentByRole): array {
 		$role = $this->role($estimate);
-		$estimated = $this->estimatedHours($estimate);
+		$estimated = $this->hoursOf(row: $estimate, key: 'estimatedHours');
 		$roleSpent = (float)($spentByRole[$role] ?? 0.0);
 
 		return [
@@ -307,7 +307,7 @@ class TimeEstimateService implements TimeEstimateServiceInterface {
 			return null;
 		}
 
-		$hours = ['ceiling' => $this->estimatedHours($estimate), 'booked' => $this->bookedAgainst(entries: $entries, target: $target), 'incoming' => $this->hours($entry)];
+		$hours = ['ceiling' => $this->hoursOf(row: $estimate, key: 'estimatedHours'), 'booked' => $this->bookedAgainst(entries: $entries, target: $target), 'incoming' => $this->hoursOf(row: $entry, key: 'hours')];
 		if (($hours['booked'] + $hours['incoming']) <= $hours['ceiling']) {
 			return null;
 		}
@@ -412,7 +412,7 @@ class TimeEstimateService implements TimeEstimateServiceInterface {
 		$booked = 0.0;
 		foreach ($this->forObject(rows: $entries, target: $target) as $other) {
 			if ($this->isAnotherOfTheRole(other: $other, target: $target) === true) {
-				$booked += $this->hours($other);
+				$booked += $this->hoursOf(row: $other, key: 'hours');
 			}
 		}
 
@@ -485,40 +485,23 @@ class TimeEstimateService implements TimeEstimateServiceInterface {
 	}//end role()
 
 	/**
-	 * One entry's booked hours.
+	 * One row's hours under a key (an entry's `hours`, an estimate's `estimatedHours`).
 	 *
-	 * @param array<string, mixed> $entry The TimeEntry.
+	 * @param array<string, mixed> $row The TimeEntry or TimeEstimate.
+	 * @param string               $key The field holding the hours.
 	 *
-	 * @return float The hours.
+	 * @return float The hours, 0 when the field is missing or not a number, never negative.
 	 *
 	 * @spec openspec/specs/hours-leaf/spec.md#REQ-HL-EST-002
 	 */
-	private function hours(array $entry): float {
-		$hours = ($entry['hours'] ?? null);
+	private function hoursOf(array $row, string $key): float {
+		$hours = ($row[$key] ?? null);
 		if (is_numeric($hours) === false) {
 			return 0.0;
 		}
 
 		return max(0.0, (float)$hours);
-	}//end hours()
-
-	/**
-	 * One estimate's expected hours.
-	 *
-	 * @param array<string, mixed> $estimate The TimeEstimate.
-	 *
-	 * @return float The hours.
-	 *
-	 * @spec openspec/specs/hours-leaf/spec.md#REQ-HL-EST-001
-	 */
-	private function estimatedHours(array $estimate): float {
-		$hours = ($estimate['estimatedHours'] ?? null);
-		if (is_numeric($hours) === false) {
-			return 0.0;
-		}
-
-		return max(0.0, (float)$hours);
-	}//end estimatedHours()
+	}//end hoursOf()
 
 	/**
 	 * A number as a reader reads it, without a trailing `.00`.
