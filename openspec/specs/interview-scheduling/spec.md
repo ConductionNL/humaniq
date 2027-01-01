@@ -31,6 +31,7 @@ An Interview SHALL be a scheduling record tied to exactly one Application.
 @e2e exclude covered by tests/Unit/Settings/InterviewDeclarationTest.php::testAnInterviewReferencesItsApplicationAndStartsScheduled (phpunit): a declaration or calendar sync rule with no screen of its own
 
 #### Scenario: Interview lifecycle exposes exactly two transitions
+@e2e tests/e2e/interview-rounds.spec.ts
 - **GIVEN** a scheduled Interview
 - **WHEN** the available lifecycle transitions are inspected
 - **THEN** only `voltooien` and `annuleren` are available, both terminal, and no other status edge exists
@@ -191,6 +192,7 @@ Interview pages SHALL nest under the existing recruiting menu group.
 - **THEN** it lists `Onboardings`, `Vacatures`, `Sollicitaties`, an Interview entry, and `Offboardings`, with no new top-level menu item added anywhere else
 
 #### Scenario: An Application's interview rounds are reachable from its detail page
+@e2e tests/e2e/interview-rounds.spec.ts
 - **GIVEN** an Application with two Interview objects referencing it
 - **WHEN** its detail page is opened
 - **THEN** both Interviews appear in the "Gesprekken" list widget, each linking to its own InterviewDetail page

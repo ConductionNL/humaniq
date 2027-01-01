@@ -180,6 +180,7 @@ table), both admin-scoped under the Payroll nav group, and a `PayrollRunDetail` 
 - **THEN** the response is 403 and no report is generated or persisted
 
 #### Scenario: The run page generates a mutation report
+@e2e tests/e2e/spec-coverage/payroll-run-mutation-report.spec.ts
 - **GIVEN** an admin on `PayrollRunDetail` for a run with a prior period
 - **WHEN** they execute "Mutatieoverzicht"
 - **THEN** the endpoint generates + persists the report and routes to `PayrollMutationReportDetail`

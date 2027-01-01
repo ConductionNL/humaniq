@@ -91,6 +91,7 @@ This change SHALL NOT add a rule, check, or manifest computation asserting a num
 - **THEN** no such rule exists
 
 #### Scenario: The BHV pages present certified personnel, not a computed adequacy verdict
+@e2e tests/e2e/bhv-certifications-page.spec.ts
 - **GIVEN** the `BhvCertificeringen` index page
 - **WHEN** it is viewed
 - **THEN** it lists certified employees grouped/filterable by `orgUnitId` and `rol`, with no red/green coverage-adequacy indicator
@@ -103,6 +104,7 @@ This change SHALL NOT add a rule, check, or manifest computation asserting a num
 The `BhvCertificeringen` index page SHALL support filtering and grouping by `BhvCertificering.orgUnitId` and `rol`. This change SHALL NOT introduce a `Location`/site/vestiging schema.
 
 #### Scenario: Certifications can be viewed grouped by OrgUnit
+@e2e tests/e2e/bhv-certifications-page.spec.ts
 - **GIVEN** `BhvCertificering` records referencing different `OrgUnit`s
 - **WHEN** the `BhvCertificeringen` index page is filtered by a specific `orgUnitId`
 - **THEN** only certifications referencing that `OrgUnit` are shown
@@ -134,6 +136,7 @@ Dashboard (`humaniq-dashboard-steering-indicators` REQ-DSI-008) rather than as a
 
 
 #### Scenario: The dashboard widget mirrors the existing contracten-expiry widget shape
+@e2e tests/e2e/dashboard-obligations-signals.spec.ts
 - **GIVEN** the Dashboard page after this change
 - **WHEN** its widget list is inspected
 - **THEN** no "Aflopende BHV-certificaten" `object-table` widget exists on the page, and a `BhvCertificering` record with `certificaatGeldigTot` within 90 days instead appears as a row in the same Obligations list a `contract-devries-tijdelijk`-shaped expiring-contract row appears in — one shared merged-list shape, not two mirrored dedicated widgets
