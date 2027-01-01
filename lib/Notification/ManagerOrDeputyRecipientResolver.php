@@ -103,14 +103,10 @@ class ManagerOrDeputyRecipientResolver implements RecipientResolverInterface {
 		}
 
 		$requester = trim((string)($request['userId'] ?? ''));
-		foreach ($stamped as $uid) {
-			$uid = trim((string)$uid);
-			if ($uid !== '' && $uid !== $requester && in_array($uid, $approvers, true) === false) {
-				$approvers[] = $uid;
-			}
-		}
+		$uids      = array_map(static fn (mixed $uid): string => trim((string)$uid), $stamped);
+		$uids      = array_filter($uids, static fn (string $uid): bool => $uid !== '' && $uid !== $requester);
 
-		return $approvers;
+		return array_values(array_unique(array_merge($approvers, $uids)));
 	}//end withGroupApprovers()
 
 	/**
