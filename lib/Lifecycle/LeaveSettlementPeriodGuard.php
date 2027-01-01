@@ -46,6 +46,7 @@ namespace OCA\Humaniq\Lifecycle;
 
 use OCA\OpenRegister\Lifecycle\GuardResult;
 use OCA\OpenRegister\Lifecycle\LifecycleGuardInterface;
+use Override;
 
 /**
  * Denies the LeaveTransaction `settle` transition unless `settlementPeriod`
@@ -75,6 +76,7 @@ final class LeaveSettlementPeriodGuard implements LifecycleGuardInterface {
 	 *
 	 * @spec openspec/specs/leave-buy-sell/spec.md#REQ-BUYSELL-004
 	 */
+	#[Override]
 	public function check(array $object, string $action, string $userId): GuardResult {
 		$settlementPeriod = trim((string)($object['settlementPeriod'] ?? ''));
 		if ($settlementPeriod === '') {

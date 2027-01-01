@@ -37,6 +37,7 @@ namespace OCA\Humaniq\Service;
 use DateTimeImmutable;
 use OCA\OpenRegister\Service\Flow\Timer\WorkingPatternProviderInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
+use Override;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -73,6 +74,7 @@ class HumaniqWorkingPatternProvider implements WorkingPatternProviderInterface {
 	 *
 	 * @spec openspec/specs/working-hours-per-person/spec.md#REQ-WHP-004
 	 */
+	#[Override]
 	public function appId(): string {
 		return 'humaniq';
 	}//end appId()
@@ -86,6 +88,7 @@ class HumaniqWorkingPatternProvider implements WorkingPatternProviderInterface {
 	 *
 	 * @spec openspec/specs/working-hours-per-person/spec.md#REQ-WHP-004
 	 */
+	#[Override]
 	public function patternFor(string $userId): ?array {
 		if (trim($userId) === '') {
 			return null;

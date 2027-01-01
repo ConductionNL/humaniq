@@ -29,6 +29,7 @@ use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCA\OpenRegister\Service\Flow\ICallFlowNode;
 use OCP\IL10N;
 use OCP\IURLGenerator;
+use Override;
 
 /**
  * A scheduled step over every due record.
@@ -65,6 +66,7 @@ class RevokeAccessNode extends AdminSweepNode implements ICallFlowNode {
 	 *
 	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-003
 	 */
+	#[Override]
 	public function getId(): string {
 		return 'humaniq.revoke-access';
 	}//end getId()
@@ -76,6 +78,7 @@ class RevokeAccessNode extends AdminSweepNode implements ICallFlowNode {
 	 *
 	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-003
 	 */
+	#[Override]
 	public function getDisplayName(): string {
 		return $this->l10n->t('Revoke the access of leavers');
 	}//end getDisplayName()
@@ -87,6 +90,7 @@ class RevokeAccessNode extends AdminSweepNode implements ICallFlowNode {
 	 *
 	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-003
 	 */
+	#[Override]
 	public function getIcon(): string {
 		return $this->urls->imagePath('humaniq', 'app-dark.svg');
 	}//end getIcon()
@@ -98,6 +102,7 @@ class RevokeAccessNode extends AdminSweepNode implements ICallFlowNode {
 	 *
 	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-003
 	 */
+	#[Override]
 	public function getDescription(): string {
 		return $this->l10n->t('Disable the Nextcloud account of every leaver whose last working day has passed and whose case is still open, and tick Access revoked on the case.');
 	}//end getDescription()
@@ -111,6 +116,7 @@ class RevokeAccessNode extends AdminSweepNode implements ICallFlowNode {
 	 *
 	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-003
 	 */
+	#[Override]
 	public function execute(FlowNodeCall $call): array {
 		$today = ($this->today ?? gmdate('Y-m-d'));
 		$now = ($today === gmdate('Y-m-d') ? gmdate('c') : $today . 'T00:00:00+00:00');

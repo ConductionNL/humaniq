@@ -35,6 +35,7 @@ namespace OCA\Humaniq\Lifecycle;
 use OCA\Humaniq\Service\PensionMessageService;
 use OCA\OpenRegister\Lifecycle\GuardResult;
 use OCA\OpenRegister\Lifecycle\LifecycleGuardInterface;
+use Override;
 
 /**
  * Refuses checking a pension filing whose employees cannot all be reported.
@@ -70,6 +71,7 @@ class PensionMessageGuard implements LifecycleGuardInterface {
 	 *
 	 * @spec openspec/changes/filings-pension-upa-message/specs/pension-upa-message/spec.md#REQ-PUM-001
 	 */
+	#[Override]
 	public function check(array $object, string $action, string $userId): GuardResult {
 		$approved = $this->runApproved->check($object, $action, $userId);
 		if ($approved->isAllowed() === false) {

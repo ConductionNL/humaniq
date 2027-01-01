@@ -39,6 +39,7 @@ use OCA\Humaniq\Service\RecordStoreInterface;
 use OCA\Humaniq\Service\OrgResolutionService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Notifications\Service\Notification\RecipientResolverInterface;
+use Override;
 
 /**
  * HR of the administration and the employee's managers.
@@ -72,6 +73,7 @@ class CaseManagerResolver implements RecipientResolverInterface {
 	 *
 	 * @spec openspec/specs/absence-deadlines-and-signals/spec.md#REQ-ADS-001
 	 */
+	#[Override]
 	public function resolve(ObjectEntity $object, array $context): array {
 		$case = ($object->getObject() ?? []);
 		$employeeId = trim((string)($case['employeeId'] ?? ''));

@@ -30,6 +30,7 @@ namespace OCA\Humaniq\Lifecycle;
 use OCA\Humaniq\Service\InternalWriteMarker;
 use OCA\OpenRegister\Lifecycle\GuardResult;
 use OCA\OpenRegister\Lifecycle\LifecycleGuardInterface;
+use Override;
 
 /**
  * Only humaniq's own Open survey step may open a survey.
@@ -62,6 +63,7 @@ class SurveyOpenGuard implements LifecycleGuardInterface {
 	 *
 	 * @spec openspec/specs/engagement-surveys/spec.md#REQ-SRV-001
 	 */
+	#[Override]
 	public function check(array $object, string $action, string $userId): GuardResult {
 		if ($this->marker->isInternal() === true) {
 			return GuardResult::allow();

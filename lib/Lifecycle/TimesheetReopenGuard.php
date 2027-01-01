@@ -38,6 +38,7 @@ namespace OCA\Humaniq\Lifecycle;
 use OCA\Humaniq\Service\RecordStoreInterface;
 use OCA\OpenRegister\Lifecycle\GuardResult;
 use OCA\OpenRegister\Lifecycle\LifecycleGuardInterface;
+use Override;
 
 /**
  * Refuses reopening a timesheet whose hours an approved or later payroll run paid.
@@ -77,6 +78,7 @@ class TimesheetReopenGuard implements LifecycleGuardInterface {
 	 *
 	 * @spec openspec/specs/humaniq-timesheet-approval/spec.md
 	 */
+	#[Override]
 	public function check(array $object, string $action, string $userId): GuardResult {
 		$id = trim((string)($object['id'] ?? ($object['@self']['id'] ?? ($object['uuid'] ?? ''))));
 		$stored = ($id === '' ? null : $this->store->findObjectData($id, 'Timesheet'));
