@@ -179,6 +179,7 @@ return \OCA\Humaniq\Middleware\Support\ApiPathAliases::withVersionedAliases([
         // the SPA catch-all per REQ-BUYSELL-004.
         ['name' => 'leave#settle', 'url' => '/api/leave/settle', 'verb' => 'POST'],
         ['name' => 'leaveCost#cost', 'url' => '/api/leave/requests/{id}/cost', 'verb' => 'GET'],
+        ['name' => 'monthlyHours#monthly', 'url' => '/api/hours/monthly', 'verb' => 'GET'],
         // loonbeslag — guarded, admin/HR-only activate/settle/withdraw
         // triggers for the LoonbeslagDetail manifest api-call actions
         // (design.md D5/D6): Loonbeslag.status carries no
