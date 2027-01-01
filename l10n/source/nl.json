@@ -1,5 +1,10 @@
 {
     "translations": {
+        "Colleague": "Collega",
+        "Nobody in your unit is on leave in the coming weeks": "Niemand in je afdeling heeft de komende weken verlof",
+        "Until": "Tot",
+        "Who in your unit is on leave in the coming weeks.": "Wie in je afdeling de komende weken verlof heeft.",
+        "Who is away": "Wie is er weg",
         "Planned hours minus the norm. Above zero is an overload.": "Geplande uren min de norm. Boven nul is overbelasting.",
         "Make employer statement": "Werkgeversverklaring maken",
         "Making the employer statement failed.": "Het maken van de werkgeversverklaring is mislukt.",

@@ -1,5 +1,10 @@
 {
     "translations": {
+        "Colleague": "Colleague",
+        "Nobody in your unit is on leave in the coming weeks": "Nobody in your unit is on leave in the coming weeks",
+        "Until": "Until",
+        "Who in your unit is on leave in the coming weeks.": "Who in your unit is on leave in the coming weeks.",
+        "Who is away": "Who is away",
         "Planned hours minus the norm. Above zero is an overload.": "Planned hours minus the norm. Above zero is an overload.",
         "Make employer statement": "Make employer statement",
         "Making the employer statement failed.": "Making the employer statement failed.",
