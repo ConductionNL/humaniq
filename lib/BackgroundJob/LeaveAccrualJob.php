@@ -284,7 +284,7 @@ class LeaveAccrualJob extends TimedJob {
 		// selected. Null for an employee with no linked account — never
 		// guessed, never another account (fail-closed for @me surfaces).
 		$contract = ($this->coveringContract($employee, $pass->contractsByEmployeeKey, $pass->month['period']) ?? []);
-		$leave = $this->leaveHours($contract, $hoursPerWeek, $pass);
+		$leave = $this->leaveHours($contract, ['hoursPerWeek' => $hoursPerWeek, 'month' => $pass->month]);
 
 		return array_merge($pass->month, $leave, ['employeeId' => $employeeId, 'hoursPerWeek' => $hoursPerWeek, 'userId' => $this->nullableTrim($employee['nextcloudUserId'] ?? null)]);
 	}//end grantFor()
@@ -298,33 +298,60 @@ class LeaveAccrualJob extends TimedJob {
 	 * months add up to the year.
 	 *
 	 * @param array<string, mixed> $contract The covering contract.
-	 * @param float $hoursPerWeek The contract's hours per week.
-	 * @param LeaveAccrualPass $pass The pass being run.
+	 * @param array{hoursPerWeek: float, month: array<string, mixed>} $basis The contract's hours per week and the month being run.
 	 *
 	 * @return array<string, float> `entitledHours` and `deltaBovenwettelijk`.
 	 *
 	 * @spec openspec/specs/leave-accrual-job/spec.md#REQ-ACCR-007
 	 */
-	private function leaveHours(array $contract, float $hoursPerWeek, LeaveAccrualPass $pass): array {
-		$entitled = (4 * $hoursPerWeek);
-		$delta = $pass->month['deltaBovenwettelijk'];
+	private function leaveHours(array $contract, array $basis): array {
 		$days = $this->leaveDays($contract);
 		if ($days === null) {
-			return ['entitledHours' => $entitled, 'deltaBovenwettelijk' => $delta];
+			return ['entitledHours' => (4 * $basis['hoursPerWeek']), 'deltaBovenwettelijk' => $basis['month']['deltaBovenwettelijk']];
 		}
 
-		if (isset($days['vakantiedagenWettelijk']) === true) {
-			$entitled = $this->round1($days['vakantiedagenWettelijk'] * $hoursPerWeek / 5);
-		}
-
-		if (isset($days['vakantiedagenBovenwettelijk']) === true) {
-			$annual = ($days['vakantiedagenBovenwettelijk'] * $hoursPerWeek / 5);
-			$month = max(1, min(12, (int)substr((string)$pass->month['period'], 5, 2)));
-			$delta = ($this->round1($annual * $month / 12) - $this->round1($annual * ($month - 1) / 12));
-		}
-
-		return ['entitledHours' => $entitled, 'deltaBovenwettelijk' => $this->round1($delta)];
+		return [
+			'entitledHours' => $this->entitledHours($days, $basis['hoursPerWeek']),
+			'deltaBovenwettelijk' => $this->aboveStatutorySlice($days, $basis),
+		];
 	}//end leaveHours()
+
+	/**
+	 * The statutory hours of the year: the contract's statutory days scaled to
+	 * its hours, or the statutory minimum when the terms name none.
+	 *
+	 * @param array<string, float> $days The full-time leave days.
+	 * @param float $hoursPerWeek The contract's hours per week.
+	 *
+	 * @return float
+	 */
+	private function entitledHours(array $days, float $hoursPerWeek): float {
+		if (isset($days['vakantiedagenWettelijk']) === false) {
+			return (4 * $hoursPerWeek);
+		}
+
+		return $this->round1($days['vakantiedagenWettelijk'] * $hoursPerWeek / 5);
+	}//end entitledHours()
+
+	/**
+	 * This month's above-statutory hours: the difference of the rounded running
+	 * totals of the year, or the app setting's slice when the terms name none.
+	 *
+	 * @param array<string, float> $days The full-time leave days.
+	 * @param array{hoursPerWeek: float, month: array<string, mixed>} $basis The contract's hours per week and the month being run.
+	 *
+	 * @return float
+	 */
+	private function aboveStatutorySlice(array $days, array $basis): float {
+		if (isset($days['vakantiedagenBovenwettelijk']) === false) {
+			return $this->round1($basis['month']['deltaBovenwettelijk']);
+		}
+
+		$annual = ($days['vakantiedagenBovenwettelijk'] * $basis['hoursPerWeek'] / 5);
+		$month = max(1, min(12, (int)substr((string)$basis['month']['period'], 5, 2)));
+
+		return $this->round1($this->round1($annual * $month / 12) - $this->round1($annual * ($month - 1) / 12));
+	}//end aboveStatutorySlice()
 
 	/**
 	 * The full-time leave days of a contract, or null when it has no usable
