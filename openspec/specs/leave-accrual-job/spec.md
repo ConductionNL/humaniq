@@ -196,7 +196,7 @@ belongs to the projection in `leave-approval-posts-to-the-balance`.
 - **WHEN** the accrual job creates or updates that employee's balance
 - **THEN** `userId` is `null` — never guessed, never another account
 
-### Requirement: REQ-ACCR-007 The yearly balance follows the leave days of the contract
+### Requirement: The yearly balance SHALL follow the leave days of the contract (REQ-ACCR-007)
 
 The job SHALL read the leave days of the employee's covering contract through the employment terms
 resolver: the contract's own override, else the collective agreement it names. One leave day is a
