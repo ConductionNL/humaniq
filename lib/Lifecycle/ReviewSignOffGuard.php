@@ -31,6 +31,7 @@ namespace OCA\Humaniq\Lifecycle;
 
 use OCA\OpenRegister\Lifecycle\GuardResult;
 use OCA\OpenRegister\Lifecycle\LifecycleGuardInterface;
+use Override;
 
 /**
  * Lets only the reviewed employee sign their own review.
@@ -53,6 +54,7 @@ class ReviewSignOffGuard implements LifecycleGuardInterface {
 	 *
 	 * @spec openspec/specs/performance-reviews/spec.md
 	 */
+	#[Override]
 	public function check(array $object, string $action, string $userId): GuardResult {
 		$userId = trim($userId);
 		if ($userId === '') {

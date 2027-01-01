@@ -34,6 +34,7 @@ use OCA\Humaniq\Service\AdministrationService;
 use OCA\OpenRegister\Lifecycle\GuardResult;
 use OCA\OpenRegister\Lifecycle\LifecycleTransitionGuardInterface;
 use OCP\IGroupManager;
+use Override;
 
 /**
  * Lets only the approver role of a change request decide on it.
@@ -48,6 +49,7 @@ class ChangeApproverRoleGuard implements LifecycleTransitionGuardInterface {
 	 *
 	 * @return array<int, string>
 	 */
+	#[Override]
 	protected function storedOwnershipFields(): array {
 		return ['approverRole', 'userId', 'requestedBy', 'managerUserId', 'administrationId'];
 	}//end storedOwnershipFields()
@@ -82,6 +84,7 @@ class ChangeApproverRoleGuard implements LifecycleTransitionGuardInterface {
 	 *
 	 * @spec openspec/specs/employee-change-approval/spec.md#REQ-ECR-001
 	 */
+	#[Override]
 	public function check(array $object, string $action, string $userId): GuardResult {
 		$refusal = $this->secondPersonRefusal($object, $userId);
 		if ($refusal !== null) {

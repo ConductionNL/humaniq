@@ -35,6 +35,7 @@ namespace OCA\Humaniq\Lifecycle;
 
 use OCA\OpenRegister\Lifecycle\GuardResult;
 use OCA\OpenRegister\Lifecycle\LifecycleGuardInterface;
+use Override;
 
 /**
  * Denies a refusal without a reason, or by its proposer.
@@ -67,6 +68,7 @@ class DecisionReasonGuard implements LifecycleGuardInterface {
 	 *
 	 * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md#REQ-CRS-005
 	 */
+	#[Override]
 	public function check(array $object, string $action, string $userId): GuardResult {
 		$reason = trim((string)($object['decisionReason'] ?? ''));
 		if ($reason === '') {

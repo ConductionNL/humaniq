@@ -35,6 +35,7 @@ namespace OCA\Humaniq\Notification;
 use OCA\Humaniq\Kernel\Contracts\ManagerDeputiesInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Notifications\Service\Notification\RecipientResolverInterface;
+use Override;
 
 /**
  * The manager of a submitted request and their active deputies.
@@ -64,6 +65,7 @@ class ManagerOrDeputyRecipientResolver implements RecipientResolverInterface {
 	 *
 	 * @spec openspec/specs/approvals-inbox/spec.md#REQ-API-002
 	 */
+	#[Override]
 	public function resolve(ObjectEntity $object, array $context): array {
 		return $this->deputies->approversOf(request: ($object->getObject() ?? []), today: gmdate('Y-m-d'));
 	}//end resolve()

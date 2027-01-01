@@ -26,6 +26,7 @@ namespace OCA\Humaniq\Lifecycle;
 
 use OCA\OpenRegister\Lifecycle\GuardResult;
 use OCA\OpenRegister\Lifecycle\LifecycleTransitionGuardInterface;
+use Override;
 
 /**
  * Four eyes before a payroll handoff leaves: the person who compiled it cannot set it ready (payroll-external-bureau-handoff D3).
@@ -40,6 +41,7 @@ class HandoffReleaseGuard implements LifecycleTransitionGuardInterface {
 	 *
 	 * @return array<int, string>
 	 */
+	#[Override]
 	protected function storedOwnershipFields(): array {
 		return ['compiledBy'];
 	}//end storedOwnershipFields()
@@ -58,6 +60,7 @@ class HandoffReleaseGuard implements LifecycleTransitionGuardInterface {
 	 *
 	 * @spec openspec/specs/payroll-external-bureau-handoff/spec.md#REQ-PXB-003
 	 */
+	#[Override]
 	public function check(array $object, string $action, string $userId): GuardResult {
 		$compiledBy = trim((string)($object['compiledBy'] ?? ''));
 		if ($userId === '' || $compiledBy === '') {

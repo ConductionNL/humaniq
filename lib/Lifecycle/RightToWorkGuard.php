@@ -42,6 +42,7 @@ use OCA\Humaniq\Kernel\Contracts\RightToWorkServiceInterface;
 use OCA\Humaniq\Service\RecordStoreInterface;
 use OCA\OpenRegister\Lifecycle\GuardResult;
 use OCA\OpenRegister\Lifecycle\LifecycleTransitionGuardInterface;
+use Override;
 
 /**
  * Refuses the first working day without a passing right-to-work check.
@@ -56,6 +57,7 @@ final class RightToWorkGuard implements LifecycleTransitionGuardInterface {
 	 *
 	 * @return array<int, string>
 	 */
+	#[Override]
 	protected function storedOwnershipFields(): array {
 		return ['employeeId'];
 	}//end storedOwnershipFields()
@@ -87,6 +89,7 @@ final class RightToWorkGuard implements LifecycleTransitionGuardInterface {
 	 *
 	 * @spec openspec/specs/dossier-completeness/spec.md#REQ-DCP-004
 	 */
+	#[Override]
 	public function check(array $object, string $action, string $userId): GuardResult {
 		$employeeId = trim((string)($object['employeeId'] ?? ''));
 		$startDate = substr(trim((string)($object['startDate'] ?? '')), 0, 10);
