@@ -33,7 +33,7 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Lifecycle;
 
 use DateTimeImmutable;
-use Exception;
+use OCA\Humaniq\Service\DateValues;
 use OCA\OpenRegister\Lifecycle\GuardResult;
 use OCA\OpenRegister\Lifecycle\LifecycleGuardContext;
 use OCA\OpenRegister\Lifecycle\LifecycleTransitionGuardInterface;
@@ -133,28 +133,9 @@ final class LeaveWithdrawGuard implements LifecycleTransitionGuardInterface {
 			return true;
 		}
 
-		$start = $this->parseDay(value: (string)($object['startDate'] ?? ''));
+		$start = (new DateValues())->leadingDate(value: (string)($object['startDate'] ?? ''));
 		$today = ($this->today ?? new DateTimeImmutable('today'))->setTime(0, 0);
 		return $start !== null && $start > $today;
 	}//end mayStillWithdraw()
-
-	/**
-	 * Read the day a `YYYY-MM-DD` value names.
-	 *
-	 * @param string $value The value.
-	 *
-	 * @return DateTimeImmutable|null Null when it names no day.
-	 */
-	private function parseDay(string $value): ?DateTimeImmutable {
-		if (preg_match('/^\d{4}-\d{2}-\d{2}/', $value) !== 1) {
-			return null;
-		}
-
-		try {
-			return new DateTimeImmutable(substr($value, 0, 10));
-		} catch (Exception) {
-			return null;
-		}
-	}//end parseDay()
 
 }//end class
