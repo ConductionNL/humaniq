@@ -93,6 +93,7 @@ class PayrollApproveNode extends PayrollFlowNodeBase {
 	 *
 	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-003
 	 */
+	#[\Override]
 	public function getId(): string {
 		return 'humaniq.payroll-approve';
 	}//end getId()
@@ -104,6 +105,7 @@ class PayrollApproveNode extends PayrollFlowNodeBase {
 	 *
 	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-003
 	 */
+	#[\Override]
 	public function getDisplayName(): string {
 		return $this->l10n->t('Approve payroll run');
 	}//end getDisplayName()
@@ -115,6 +117,7 @@ class PayrollApproveNode extends PayrollFlowNodeBase {
 	 *
 	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-003
 	 */
+	#[\Override]
 	public function getDescription(): string {
 		return $this->l10n->t('Set a reviewed draft payroll run to approved. Refuses runs in any other status.');
 	}//end getDescription()
@@ -131,6 +134,7 @@ class PayrollApproveNode extends PayrollFlowNodeBase {
 	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-003
 	 * @spec openspec/specs/payroll-run-pay-date-and-schedule/spec.md#REQ-PRD-003
 	 */
+	#[\Override]
 	public function execute(FlowNodeCall $call): array {
 		$items = $call->items;
 		$config = $call->config;

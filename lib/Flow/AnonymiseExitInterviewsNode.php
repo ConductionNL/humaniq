@@ -65,6 +65,7 @@ class AnonymiseExitInterviewsNode extends AdminSweepNode implements ICallFlowNod
 	 *
 	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-002
 	 */
+	#[\Override]
 	public function getId(): string {
 		return 'humaniq.anonymise-exit-interviews';
 	}//end getId()
@@ -76,6 +77,7 @@ class AnonymiseExitInterviewsNode extends AdminSweepNode implements ICallFlowNod
 	 *
 	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-002
 	 */
+	#[\Override]
 	public function getDisplayName(): string {
 		return $this->l10n->t('Anonymise old exit interviews');
 	}//end getDisplayName()
@@ -87,6 +89,7 @@ class AnonymiseExitInterviewsNode extends AdminSweepNode implements ICallFlowNod
 	 *
 	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-002
 	 */
+	#[\Override]
 	public function getIcon(): string {
 		return $this->urls->imagePath('humaniq', 'app-dark.svg');
 	}//end getIcon()
@@ -98,6 +101,7 @@ class AnonymiseExitInterviewsNode extends AdminSweepNode implements ICallFlowNod
 	 *
 	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-002
 	 */
+	#[\Override]
 	public function getDescription(): string {
 		return $this->l10n->t('Clear the leaver, the case, who held it and the free text of every exit interview held more than the given number of days ago, keeping the reason, scores, department and date.');
 	}//end getDescription()
@@ -111,6 +115,7 @@ class AnonymiseExitInterviewsNode extends AdminSweepNode implements ICallFlowNod
 	 *
 	 * @spec openspec/specs/offboarding-completion/spec.md#REQ-OFC-002
 	 */
+	#[\Override]
 	public function execute(FlowNodeCall $call): array {
 		$config = $call->config;
 		$today = ($this->today ?? gmdate('Y-m-d'));

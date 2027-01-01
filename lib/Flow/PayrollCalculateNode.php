@@ -87,6 +87,7 @@ class PayrollCalculateNode extends PayrollFlowNodeBase {
 	 *
 	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-002
 	 */
+	#[\Override]
 	public function getId(): string {
 		return 'humaniq.payroll-calculate';
 	}//end getId()
