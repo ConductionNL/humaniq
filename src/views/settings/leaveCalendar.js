@@ -27,15 +27,35 @@ export function emptyLeaveCalendar() {
  * @return {{principal: string, uri: string, options: Array<{principal: string, uri: string, name: string}>}}
  */
 export function normaliseLeaveCalendar(data) {
-	const principal = typeof data?.principal === 'string' ? data.principal : ''
-	const uri = typeof data?.uri === 'string' ? data.uri : ''
-	const options = (Array.isArray(data?.options) ? data.options : [])
-		.filter((option) => typeof option?.principal === 'string' && typeof option?.uri === 'string')
-		.map((option) => ({ principal: option.principal, uri: option.uri, name: String(option.name || option.uri) }))
+	const principal = text(data?.principal)
+	const uri = text(data?.uri)
+	const options = calendarOptions(data?.options)
 	if (principal !== '' && uri !== '' && !options.some((option) => sameCalendar(option, { principal, uri }))) {
 		options.push({ principal, uri, name: uri })
 	}
 	return { principal, uri, options }
+}
+
+/**
+ * A string value, or empty for anything else.
+ *
+ * @param {unknown} value The value.
+ * @return {string}
+ */
+function text(value) {
+	return typeof value === 'string' ? value : ''
+}
+
+/**
+ * The well-formed options, each named by its name or else its uri.
+ *
+ * @param {unknown} options The answered options.
+ * @return {Array<{principal: string, uri: string, name: string}>}
+ */
+function calendarOptions(options) {
+	return (Array.isArray(options) ? options : [])
+		.filter((option) => typeof option?.principal === 'string' && typeof option?.uri === 'string')
+		.map((option) => ({ principal: option.principal, uri: option.uri, name: String(option.name || option.uri) }))
 }
 
 /**
@@ -72,14 +92,13 @@ export async function loadLeaveCalendar(axios, url) {
 }
 
 /**
- * Save a calendar, or clear the choice with null.
+ * Save a calendar, or clear the choice with a null calendar.
  *
  * @param {{put: function(string, object): Promise<{data: object}>}} axios The HTTP client.
- * @param {string} url The leave calendar settings URL.
- * @param {{principal: string, uri: string}|null} calendar The chosen calendar.
+ * @param {{url: string, calendar: {principal: string, uri: string}|null}} request The settings URL and the chosen calendar.
  * @return {Promise<{principal: string, uri: string, options: Array<object>}>}
  */
-export async function saveLeaveCalendar(axios, url, calendar) {
+export async function saveLeaveCalendar(axios, { url, calendar }) {
 	const body = calendar ? { principal: calendar.principal, uri: calendar.uri } : { principal: '', uri: '' }
 	const response = await axios.put(url, body)
 	return normaliseLeaveCalendar(response?.data)

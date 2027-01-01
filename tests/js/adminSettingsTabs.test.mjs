@@ -68,11 +68,11 @@ test('the shell shows the version card, underlines the strip, mounts only the op
 })
 
 test('every section sits in the panel of its tab', () => {
-	assert.deepEqual(sectionNames(panel('general')), ['Sign-in', 'Leave calendar', 'Modules'])
+	assert.deepEqual(sectionNames(panel('general')), ['Sign-in', 'Modules'])
 	assert.deepEqual(sectionNames(panel('roles')), ['Roles and rights'])
 	assert.deepEqual(sectionNames(panel('expenses')), ['Expense categories'])
 	assert.deepEqual(sectionNames(panel('audit')), ['Audit trail'])
-	assert.equal(sectionNames(TEMPLATE).length, 6)
+	assert.equal(sectionNames(TEMPLATE).length, 5)
 })
 
 test('the Modules section on General mounts the feature toggles for humaniq', () => {
@@ -84,13 +84,15 @@ test('the Modules section on General mounts the feature toggles for humaniq', ()
 	assert.match(PAGE, /components: \{[^}]*\bCnFeatureToggles,/s)
 })
 
-test('the Leave calendar section on General picks a calendar with a labelled select and saves it', () => {
+test('the General tab mounts the Leave calendar section, which picks a calendar with a labelled select', () => {
 	const general = panel('general')
-	const section = general.slice(general.indexOf("t('humaniq', 'Leave calendar')"), general.indexOf("t('humaniq', 'Modules')"))
+	assert.match(general, /<LeaveCalendarSection \/>/)
+	assert.ok(general.indexOf('<LeaveCalendarSection') < general.indexOf("t('humaniq', 'Modules')"), 'it stands above Modules')
+	const section = readFileSync(`${ROOT}src/views/settings/LeaveCalendarSection.vue`, 'utf8')
 	assert.match(section, /data-testid="humaniq-admin-leave-calendar"/)
-	assert.match(section, /<NcSelect v-model="leaveCalendarChoice"[^>]*:inputLabel="t\('humaniq', 'Calendar for leave'\)"/s)
-	assert.match(section, /@click="saveLeaveCalendarSetting"/)
-	assert.match(PAGE, /generateUrl\('\/apps\/humaniq\/api\/settings\/leave-calendar'\)/)
+	assert.match(section, /<NcSelect v-model="choice"[^>]*:inputLabel="t\('humaniq', 'Calendar for leave'\)"/s)
+	assert.match(section, /@click="save"/)
+	assert.match(section, /generateUrl\('\/apps\/humaniq\/api\/settings\/leave-calendar'\)/)
 })
 
 test('there is no slot for a tab the strip does not draw', () => {

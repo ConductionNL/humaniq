@@ -31,7 +31,6 @@ export const CnFeatureToggles = {}
 export const CnSettingsSection = {}
 export const NcButton = {}
 export const NcCheckboxRadioSwitch = {}
-export const NcSelect = {}
 export const NcTextField = {}
 export const adminTabs = () => []
 export const auditLinks = () => null
@@ -45,10 +44,6 @@ export const emptySignIn = () => ({ signInMethods: [], passwordPolicy: { availab
 export const loadSignIn = async () => emptySignIn()
 export const saveRefusal = () => 'failed'
 export const saveSignIn = async () => emptySignIn()
-export const emptyLeaveCalendar = () => ({ principal: '', uri: '', options: [] })
-export const chosenCalendar = () => null
-export const loadLeaveCalendar = async () => emptyLeaveCalendar()
-export const saveLeaveCalendar = async () => emptyLeaveCalendar()
 export default {}
 `)
 

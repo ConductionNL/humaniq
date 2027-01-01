@@ -90,7 +90,7 @@ class LeaveCalendarSettingsController extends Controller {
 		}
 
 		try {
-			return new JSONResponse(data: $this->choice->save(uid: $this->uid(), principal: $principal, uri: $uri));
+			return new JSONResponse(data: $this->choice->save(uid: $this->uid(), calendar: ['principal' => $principal, 'uri' => $uri]));
 		} catch (InvalidArgumentException $e) {
 			return new JSONResponse(data: ['message' => $e->getMessage()], statusCode: Http::STATUS_BAD_REQUEST);
 		}
@@ -100,6 +100,8 @@ class LeaveCalendarSettingsController extends Controller {
 	 * The signed-in administrator's user id, or an empty string.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/specs/leave-calendar-nc/spec.md#requirement-an-administrator-picks-the-leave-calendar-in-the-admin-settings
 	 */
 	private function uid(): string {
 		return $this->session->getUser()?->getUID() ?? '';

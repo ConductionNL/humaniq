@@ -109,31 +109,8 @@
 						{{ signInMessage }}
 					</p>
 				</CnSettingsSection>
-				<!-- leave-calendar-nc: the calendar approved leave is written to.
-				     The choice is saved as leave_calendar_principal and
-				     leave_calendar_uri, the keys the leave sync reads. -->
-				<CnSettingsSection
-					:name="t('humaniq', 'Leave calendar')"
-					:description="t('humaniq', 'Approved leave is written to this calendar. Choose a calendar you can edit; without one, leave reaches no calendar.')"
-					data-testid="humaniq-admin-leave-calendar">
-					<NcSelect v-model="leaveCalendarChoice"
-						:options="leaveCalendar.options"
-						label="name"
-						:inputLabel="t('humaniq', 'Calendar for leave')"
-						:placeholder="t('humaniq', 'No calendar')"
-						:disabled="savingLeaveCalendar"
-						data-testid="humaniq-admin-leave-calendar-select" />
-					<NcButton variant="primary"
-						class="humaniq-admin__save"
-						:disabled="savingLeaveCalendar || !leaveCalendarLoaded"
-						data-testid="humaniq-admin-leave-calendar-save"
-						@click="saveLeaveCalendarSetting">
-						{{ t('humaniq', 'Save') }}
-					</NcButton>
-					<p v-if="leaveCalendarMessage" class="humaniq-admin__note" :role="leaveCalendarError ? 'alert' : 'status'">
-						{{ leaveCalendarMessage }}
-					</p>
-				</CnSettingsSection>
+				<!-- leave-calendar-nc: the calendar approved leave is written to. -->
+				<LeaveCalendarSection />
 				<!-- feature-toggle-surface: modules that ship off, such as the WBSO
 				     administration, are switched on here. CnFeatureToggles reads and
 				     saves through /api/settings, OpenRegister's settings plane. -->
@@ -255,17 +232,16 @@ import axios from '@nextcloud/axios'
 import { loadState } from '@nextcloud/initial-state'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcCheckboxRadioSwitch, NcSelect, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcTextField } from '@nextcloud/vue'
 import { defineComponent } from 'vue'
+import LeaveCalendarSection from './LeaveCalendarSection.vue'
 import { adminTabs } from './adminTabs.js'
 import { auditLinks, auditSentence, auditUrls, loadAuditEntries } from './auditTrail.js'
 import { allowedAfterToggle, loadCategories, saveCategories } from './expenseCategories.js'
-import { chosenCalendar, emptyLeaveCalendar, loadLeaveCalendar, saveLeaveCalendar } from './leaveCalendar.js'
 import { emptySignIn, loadSignIn, saveRefusal, saveSignIn } from './signInSettings.js'
 
 const CATEGORIES_URL = generateUrl('/apps/humaniq/api/expense-categories')
 const SIGN_IN_URL = generateUrl('/apps/humaniq/api/settings/sign-in')
-const LEAVE_CALENDAR_URL = generateUrl('/apps/humaniq/api/settings/leave-calendar')
 
 export default defineComponent({
 	name: 'AdminSettings',
@@ -274,9 +250,9 @@ export default defineComponent({
 		CnAdminSettingsShell,
 		CnFeatureToggles,
 		CnSettingsSection,
+		LeaveCalendarSection,
 		NcButton,
 		NcCheckboxRadioSwitch,
-		NcSelect,
 		NcTextField,
 	},
 
@@ -296,12 +272,6 @@ export default defineComponent({
 			savingSignIn: false,
 			signInMessage: '',
 			signInError: false,
-			leaveCalendar: emptyLeaveCalendar(),
-			leaveCalendarChoice: null,
-			leaveCalendarLoaded: false,
-			savingLeaveCalendar: false,
-			leaveCalendarMessage: '',
-			leaveCalendarError: false,
 		}
 	},
 
@@ -376,59 +346,11 @@ export default defineComponent({
 	 * @spec openspec/changes/allowed-expense-categories/specs/humaniq-expenses/spec.md#Requirement:-The-employer-SHALL-choose-which-expense-categories-employees-may-claim
 	 */
 	async mounted() {
-		await Promise.all([this.loadExpenseCategories(), this.loadSignInSettings(), this.loadLeaveCalendarSetting(), this.loadAuditTrail()])
+		await Promise.all([this.loadExpenseCategories(), this.loadSignInSettings(), this.loadAuditTrail()])
 	},
 
 	methods: {
 		t,
-
-		/**
-		 * Read the leave calendar and the calendars to pick from.
-		 *
-		 * @return {Promise<void>}
-		 * @spec openspec/specs/leave-calendar-nc/spec.md#requirement-an-administrator-picks-the-leave-calendar-in-the-admin-settings
-		 */
-		async loadLeaveCalendarSetting() {
-			try {
-				this.showLeaveCalendar(await loadLeaveCalendar(axios, LEAVE_CALENDAR_URL))
-				this.leaveCalendarLoaded = true
-			} catch {
-				this.leaveCalendarError = true
-				this.leaveCalendarMessage = t('humaniq', 'The leave calendar could not be loaded.')
-			}
-		},
-
-		/**
-		 * Save the chosen calendar; no choice turns the leave calendar off.
-		 *
-		 * @return {Promise<void>}
-		 * @spec openspec/specs/leave-calendar-nc/spec.md#requirement-an-administrator-picks-the-leave-calendar-in-the-admin-settings
-		 */
-		async saveLeaveCalendarSetting() {
-			this.savingLeaveCalendar = true
-			this.leaveCalendarMessage = ''
-			this.leaveCalendarError = false
-			try {
-				this.showLeaveCalendar(await saveLeaveCalendar(axios, LEAVE_CALENDAR_URL, this.leaveCalendarChoice))
-				this.leaveCalendarMessage = t('humaniq', 'The leave calendar is saved.')
-			} catch (error) {
-				this.leaveCalendarError = true
-				this.leaveCalendarMessage = error?.response?.data?.message || t('humaniq', 'The leave calendar could not be saved.')
-			} finally {
-				this.savingLeaveCalendar = false
-			}
-		},
-
-		/**
-		 * Show a setting the server answered.
-		 *
-		 * @param {{principal: string, uri: string, options: Array<object>}} setting The setting.
-		 * @return {void}
-		 */
-		showLeaveCalendar(setting) {
-			this.leaveCalendar = setting
-			this.leaveCalendarChoice = chosenCalendar(setting)
-		},
 
 		/**
 		 * Read the expense category switches.

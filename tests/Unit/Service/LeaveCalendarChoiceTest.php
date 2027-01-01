@@ -30,6 +30,7 @@ use OCP\Calendar\ICalendar;
 use OCP\Calendar\ICreateFromString;
 use OCP\Calendar\IManager;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -38,6 +39,7 @@ use RuntimeException;
  * leave and saves, and the keys the leave sync reads now name it.
  */
 #[CoversClass(LeaveCalendarChoice::class)]
+#[UsesClass(CalendarSettings::class)]
 class LeaveCalendarChoiceTest extends TestCase {
 
 	/**
@@ -87,7 +89,7 @@ class LeaveCalendarChoiceTest extends TestCase {
 	public function testSavingACalendarSetsTheKeysTheLeaveSyncReads(): void {
 		$this->byPrincipal['principals/users/hr'] = [$this->writable(uri: 'verlof', name: 'Verlof')];
 
-		$saved = $this->choice()->save(uid: 'admin', principal: ' principals/users/hr ', uri: 'verlof');
+		$saved = $this->choice()->save(uid: 'admin', calendar: ['principal' => ' principals/users/hr ', 'uri' => 'verlof']);
 
 		self::assertSame(['principals/users/hr', 'verlof'], [$saved['principal'], $saved['uri']]);
 		self::assertSame('principals/users/hr', $this->stored['leave_calendar_principal']);
@@ -107,7 +109,7 @@ class LeaveCalendarChoiceTest extends TestCase {
 
 		foreach (['feestdagen', 'bestaat-niet'] as $uri) {
 			try {
-				$this->choice()->save(uid: 'admin', principal: 'principals/users/hr', uri: $uri);
+				$this->choice()->save(uid: 'admin', calendar: ['principal' => 'principals/users/hr', 'uri' => $uri]);
 				self::fail('A calendar leave cannot be written to must be refused: ' . $uri);
 			} catch (InvalidArgumentException $e) {
 				self::assertStringContainsString('cannot be written', $e->getMessage());
@@ -126,13 +128,13 @@ class LeaveCalendarChoiceTest extends TestCase {
 		$this->stored = ['leave_calendar_principal' => 'principals/users/hr', 'leave_calendar_uri' => 'verlof'];
 
 		try {
-			$this->choice()->save(uid: 'admin', principal: 'principals/users/hr', uri: '');
+			$this->choice()->save(uid: 'admin', calendar: ['principal' => 'principals/users/hr', 'uri' => '']);
 			self::fail('A principal without a calendar must be refused');
 		} catch (InvalidArgumentException $e) {
 			self::assertSame('principals/users/hr', $this->stored['leave_calendar_principal']);
 		}
 
-		$cleared = $this->choice()->save(uid: 'admin', principal: '', uri: ' ');
+		$cleared = $this->choice()->save(uid: 'admin', calendar: ['principal' => '', 'uri' => ' ']);
 
 		self::assertSame(['', ''], [$cleared['principal'], $cleared['uri']]);
 		self::assertSame(['leave_calendar_principal' => '', 'leave_calendar_uri' => ''], $this->stored);
@@ -150,7 +152,7 @@ class LeaveCalendarChoiceTest extends TestCase {
 
 		self::assertSame([], $choice->read(uid: 'admin')['options']);
 		$this->expectException(InvalidArgumentException::class);
-		$choice->save(uid: 'admin', principal: 'principals/users/hr', uri: 'verlof');
+		$choice->save(uid: 'admin', calendar: ['principal' => 'principals/users/hr', 'uri' => 'verlof']);
 	}//end testAFailingCalendarManagerOffersNothing()
 
 	/**

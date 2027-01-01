@@ -49,7 +49,7 @@ test('the admin picks a calendar and saves: the principal and uri are sent', asy
 	const before = await loadLeaveCalendar(axios, URL)
 	assert.equal(chosenCalendar(before), null)
 
-	const after = await saveLeaveCalendar(axios, URL, before.options[0])
+	const after = await saveLeaveCalendar(axios, { url: URL, calendar: before.options[0] })
 	assert.deepEqual(sent, [[URL, { principal: 'principals/users/admin', uri: 'verlof' }]])
 	assert.deepEqual(chosenCalendar(after), VERLOF)
 })
@@ -57,6 +57,6 @@ test('the admin picks a calendar and saves: the principal and uri are sent', asy
 test('saving no calendar clears both values', async () => {
 	const sent = []
 	const axios = { put: async (url, body) => (sent.push(body), { data: body }) }
-	await saveLeaveCalendar(axios, URL, null)
+	await saveLeaveCalendar(axios, { url: URL, calendar: null })
 	assert.deepEqual(sent, [{ principal: '', uri: '' }])
 })

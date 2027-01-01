@@ -78,9 +78,8 @@ final class LeaveCalendarChoice {
 	 * Save the leave calendar. Both values empty clears the choice, which turns
 	 * the sync off; otherwise the pair must name a calendar leave can be written to.
 	 *
-	 * @param string $uid       The administrator's user id.
-	 * @param string $principal The calendar owner's principal, e.g. `principals/users/hr`.
-	 * @param string $uri       The calendar's URI on that principal.
+	 * @param string                                $uid      The administrator's user id.
+	 * @param array{principal: string, uri: string} $calendar The calendar owner's principal, e.g. `principals/users/hr`, and the calendar's URI on it.
 	 *
 	 * @return array{principal: string, uri: string, options: array<int, array{principal: string, uri: string, name: string}>}
 	 *
@@ -88,21 +87,11 @@ final class LeaveCalendarChoice {
 	 *
 	 * @spec openspec/specs/leave-calendar-nc/spec.md#requirement-an-administrator-picks-the-leave-calendar-in-the-admin-settings
 	 */
-	public function save(string $uid, string $principal, string $uri): array {
-		$principal = trim($principal);
-		$uri       = trim($uri);
-		if ($principal === '' && $uri === '') {
-			$this->appConfig->setAppValueString(self::KEY_PRINCIPAL, '');
-			$this->appConfig->setAppValueString(self::KEY_URI, '');
-			return $this->read(uid: $uid);
-		}
-
-		if ($principal === '' || $uri === '') {
-			throw new InvalidArgumentException('Choose a calendar, or clear both values to turn the leave calendar off.');
-		}
-
-		if ($this->writable(principal: $principal, uris: [$uri]) === []) {
-			throw new InvalidArgumentException('Leave cannot be written to this calendar. Choose a calendar you can edit.');
+	public function save(string $uid, array $calendar): array {
+		$principal = trim($calendar['principal']);
+		$uri       = trim($calendar['uri']);
+		if ($principal !== '' || $uri !== '') {
+			$this->assertWritable(principal: $principal, uri: $uri);
 		}
 
 		$this->appConfig->setAppValueString(self::KEY_PRINCIPAL, $principal);
@@ -112,12 +101,36 @@ final class LeaveCalendarChoice {
 	}//end save()
 
 	/**
+	 * Refuse a choice that is half given or names a calendar leave cannot be written to.
+	 *
+	 * @param string $principal The principal.
+	 * @param string $uri       The calendar URI.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When the choice cannot be saved.
+	 *
+	 * @spec openspec/specs/leave-calendar-nc/spec.md#requirement-an-administrator-picks-the-leave-calendar-in-the-admin-settings
+	 */
+	private function assertWritable(string $principal, string $uri): void {
+		if ($principal === '' || $uri === '') {
+			throw new InvalidArgumentException('Choose a calendar, or clear both values to turn the leave calendar off.');
+		}
+
+		if ($this->writable(principal: $principal, uris: [$uri]) === []) {
+			throw new InvalidArgumentException('Leave cannot be written to this calendar. Choose a calendar you can edit.');
+		}
+	}//end assertWritable()
+
+	/**
 	 * The calendars under a principal that leave events can be written to.
 	 *
 	 * @param string             $principal The principal.
 	 * @param array<int, string> $uris      Only these URIs, or every calendar when empty.
 	 *
 	 * @return array<int, array{principal: string, uri: string, name: string}>
+	 *
+	 * @spec openspec/specs/leave-calendar-nc/spec.md#requirement-an-administrator-picks-the-leave-calendar-in-the-admin-settings
 	 */
 	private function writable(string $principal, array $uris): array {
 		try {
@@ -128,23 +141,31 @@ final class LeaveCalendarChoice {
 
 		$options = [];
 		foreach ($found as $calendar) {
-			if (($calendar instanceof ICreateFromString) === false) {
-				continue;
+			if (self::accepts(calendar: $calendar, uris: $uris) === true) {
+				$options[] = ['principal' => $principal, 'uri' => $calendar->getUri(), 'name' => self::name(calendar: $calendar)];
 			}
-
-			if ($uris !== [] && in_array($calendar->getUri(), $uris, true) === false) {
-				continue;
-			}
-
-			$options[] = [
-				'principal' => $principal,
-				'uri'       => $calendar->getUri(),
-				'name'      => self::name(calendar: $calendar),
-			];
 		}
 
 		return $options;
 	}//end writable()
+
+	/**
+	 * Whether leave can be written to the calendar and it is one of the asked URIs.
+	 *
+	 * @param ICalendar          $calendar The calendar.
+	 * @param array<int, string> $uris     The asked URIs, or empty for any.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/leave-calendar-nc/spec.md#requirement-an-administrator-picks-the-leave-calendar-in-the-admin-settings
+	 */
+	private static function accepts(ICalendar $calendar, array $uris): bool {
+		if (($calendar instanceof ICreateFromString) === false) {
+			return false;
+		}
+
+		return $uris === [] || in_array($calendar->getUri(), $uris, true);
+	}//end accepts()
 
 	/**
 	 * The calendar's display name, or its URI when it has none.
@@ -152,6 +173,8 @@ final class LeaveCalendarChoice {
 	 * @param ICalendar $calendar The calendar.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/specs/leave-calendar-nc/spec.md#requirement-an-administrator-picks-the-leave-calendar-in-the-admin-settings
 	 */
 	private static function name(ICalendar $calendar): string {
 		$name = $calendar->getDisplayName();
