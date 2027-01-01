@@ -78,6 +78,8 @@ class FakeReportEngine extends ReportTemplateGenerator {
 				$sections[] = $this->rowsSection(template: $template, section: $section, period: $period);
 			} else if ($type === 'metric') {
 				$sections[] = $this->metricSection(template: $template, section: $section, period: $period);
+			} else if (isset($section['metrics']) === true) {
+				$sections[] = $this->metricsTableSection(template: $template, section: $section, period: $period);
 			} else {
 				$sections[] = $this->pivotSection(section: $section, cells: $this->cells(template: $template, section: $section, period: $period));
 			}
@@ -352,4 +354,44 @@ class FakeReportEngine extends ReportTemplateGenerator {
 			'table' => ['columns' => array_merge([(string)$section['groupBy']], $columns, ['Total']), 'rows' => $rows],
 		];
 	}//end pivotSection()
+
+	/**
+	 * A grouped section with a `metrics` list, laid out as the engine's
+	 * ReportGroupedTable::metricsTable(): the group heading and one column per
+	 * metric label, one row per group. Knows sum, min and max; min and max
+	 * compare the raw values, so a date string orders as a date.
+	 *
+	 * @param array<string, mixed> $template The template.
+	 * @param array<string, mixed> $section  The section.
+	 * @param ReportPeriod         $period   The period.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function metricsTableSection(array $template, array $section, ReportPeriod $period): array {
+		$byGroup = [];
+		foreach ($this->selected(template: $template, section: $section, period: $period) as $object) {
+			$byGroup[(string)($object[$section['groupBy']] ?? '')][] = $object;
+		}
+
+		$rows = [];
+		$groups = [];
+		foreach ($byGroup as $key => $objects) {
+			$row = [(string)$key];
+			foreach ((array)$section['metrics'] as $metric) {
+				$values = array_values(array_filter(array_map(static fn (array $object): mixed => ($object[$metric['field']] ?? null), $objects), static fn (mixed $value): bool => $value !== null && $value !== ''));
+				$row[] = match ((string)$metric['metric']) {
+					'sum' => array_sum(array_map('floatval', $values)),
+					'min' => ($values === [] ? null : min($values)),
+					'max' => ($values === [] ? null : max($values)),
+				};
+			}
+
+			$rows[] = $row;
+			$groups[] = ['key' => (string)$key, 'label' => (string)$key, 'value' => $row[1]];
+		}
+
+		$columns = array_merge([(string)$section['groupBy']], array_map(static fn (array $metric): string => (string)($metric['label'] ?? $metric['as']), (array)$section['metrics']));
+
+		return ['title' => (string)($section['title'] ?? ''), 'type' => 'grouped', 'groups' => $groups, 'table' => ['columns' => $columns, 'rows' => $rows]];
+	}//end metricsTableSection()
 }//end class
