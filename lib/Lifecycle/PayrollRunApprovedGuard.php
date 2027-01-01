@@ -49,6 +49,7 @@ use OCA\OpenRegister\Lifecycle\GuardResult;
 use OCA\OpenRegister\Lifecycle\LifecycleGuardInterface;
 use OCA\OpenRegister\Lifecycle\LifecycleTransitionGuardInterface;
 use OCP\IAppConfig;
+use Override;
 use Psr\Container\ContainerInterface;
 use OCA\Humaniq\Support\ResolvesObjectServiceByClass;
 
@@ -67,6 +68,7 @@ final class PayrollRunApprovedGuard implements LifecycleTransitionGuardInterface
 	 *
 	 * @return array<int, string>
 	 */
+	#[Override]
 	protected function storedOwnershipFields(): array {
 		return ['payrollRunId'];
 	}//end storedOwnershipFields()
@@ -110,6 +112,7 @@ final class PayrollRunApprovedGuard implements LifecycleTransitionGuardInterface
 	 *
 	 * @spec openspec/specs/pension-filing-upa-mvp/spec.md
 	 */
+	#[Override]
 	public function check(array $object, string $action, string $userId): GuardResult {
 		$run = $this->linkedRun(trim((string)($object['payrollRunId'] ?? '')));
 		if (is_string($run) === true) {

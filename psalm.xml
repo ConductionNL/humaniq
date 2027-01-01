@@ -35,6 +35,8 @@
         <file name="tests/stubs/OpenRegisterAppImportStub.php" />
         <!-- OpenRegister's pre-save object events (ObjectCreatingEvent, ObjectUpdatingEvent), the same stub the tests load. -->
         <file name="tests/stubs/OpenRegisterObjectEventsStub.php" />
+        <!-- OpenRegister's notification recipient resolver contract, the same stub the tests load. -->
+        <file name="tests/stubs/OpenRegisterRecipientResolverStub.php" />
     </stubs>
     <issueHandlers>
         <UndefinedDocblockClass errorLevel="suppress"/>

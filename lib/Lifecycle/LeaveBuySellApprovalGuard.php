@@ -62,6 +62,7 @@ use OCA\Humaniq\Support\RegisterSlugLookup;
 use OCA\OpenRegister\Lifecycle\GuardResult;
 use OCA\OpenRegister\Lifecycle\LifecycleTransitionGuardInterface;
 use OCP\IAppConfig;
+use Override;
 use Psr\Container\ContainerInterface;
 use OCA\Humaniq\Support\ResolvesObjectServiceByClass;
 
@@ -81,6 +82,7 @@ final class LeaveBuySellApprovalGuard implements LifecycleTransitionGuardInterfa
 	 *
 	 * @return array<int, string>
 	 */
+	#[Override]
 	protected function storedOwnershipFields(): array {
 		return ['employeeId'];
 	}//end storedOwnershipFields()
@@ -140,6 +142,7 @@ final class LeaveBuySellApprovalGuard implements LifecycleTransitionGuardInterfa
 	 * @spec openspec/specs/leave-buy-sell/spec.md#REQ-BUYSELL-001
 	 * @spec openspec/specs/leave-buy-sell/spec.md#REQ-BUYSELL-002
 	 */
+	#[Override]
 	public function check(array $object, string $action, string $userId): GuardResult {
 		$selfApproval = (new NoSelfApprovalGuard())->check($object, $action, $userId);
 		if ($selfApproval->isAllowed() === false) {

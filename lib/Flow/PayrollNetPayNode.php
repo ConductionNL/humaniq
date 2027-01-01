@@ -32,6 +32,7 @@ namespace OCA\Humaniq\Flow;
 
 use OCA\Humaniq\Kernel\Contracts\PayrollNetPayServiceInterface;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
+use Override;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
@@ -78,6 +79,7 @@ class PayrollNetPayNode extends PayrollFlowNodeBase {
 	 *
 	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-004
 	 */
+	#[Override]
 	public function getId(): string {
 		return 'humaniq.payroll-netpay';
 	}//end getId()
@@ -89,6 +91,7 @@ class PayrollNetPayNode extends PayrollFlowNodeBase {
 	 *
 	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-004
 	 */
+	#[Override]
 	public function getDisplayName(): string {
 		return $this->l10n->t('Prepare net pay batch');
 	}//end getDisplayName()
@@ -100,6 +103,7 @@ class PayrollNetPayNode extends PayrollFlowNodeBase {
 	 *
 	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-004
 	 */
+	#[Override]
 	public function getDescription(): string {
 		return $this->l10n->t('Prepare the SEPA payment batch that pays each employee the net wage of the payroll run.');
 	}//end getDescription()
@@ -115,6 +119,7 @@ class PayrollNetPayNode extends PayrollFlowNodeBase {
 	 *
 	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-004
 	 */
+	#[Override]
 	public function execute(FlowNodeCall $call): array {
 		return $this->stampEachRun(
 			$call,

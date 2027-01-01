@@ -26,6 +26,7 @@ namespace OCA\Humaniq\Lifecycle;
 
 use OCA\OpenRegister\Lifecycle\GuardResult;
 use OCA\OpenRegister\Lifecycle\LifecycleGuardInterface;
+use Override;
 
 /**
  * A payroll handoff closes only when the intake check ran and found nothing blocking (payroll-external-bureau-handoff D4).
@@ -48,6 +49,7 @@ class HandoffCloseGuard implements LifecycleGuardInterface {
 	 *
 	 * @spec openspec/specs/payroll-external-bureau-handoff/spec.md#REQ-PXB-004
 	 */
+	#[Override]
 	public function check(array $object, string $action, string $userId): GuardResult {
 		$blocking = ($object['blockingFindings'] ?? null);
 		if (is_numeric($blocking) === false) {
