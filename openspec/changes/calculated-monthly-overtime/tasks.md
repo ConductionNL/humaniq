@@ -1,0 +1,4 @@
+- [x] Write the OpenSpec change `calculated-monthly-overtime`.
+- [x] `MonthlyHoursBalance` (norm, worked, credited, overtime, running balance, year total) and its unit tests.
+- [ ] The endpoint `GET /api/hours/monthly?employee=&year=` with its route and auth attributes (employee, manager, HR only), reading bookings and approved leave.
+- [ ] Replace the overtime tick box with the calculated overtime.
