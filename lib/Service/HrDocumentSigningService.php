@@ -82,6 +82,13 @@ class HrDocumentSigningService implements HrDocumentSigningServiceInterface {
 	private const FILE_SERVICE = 'OCA\OpenRegister\Service\FileService';
 
 	/**
+	 * Names the signers of a request.
+	 *
+	 * @var HrSignerList
+	 */
+	private readonly HrSignerList $signerList;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param FilinqSigningGateway $signing   Raises and reads filinq requests.
@@ -97,7 +104,7 @@ class HrDocumentSigningService implements HrDocumentSigningServiceInterface {
 		private readonly IUserManager $users,
 		private readonly SettingsService $settings,
 	) {
-
+		$this->signerList = new HrSignerList(users: $users, register: $register);
 	}//end __construct()
 
 	/**
@@ -152,7 +159,7 @@ class HrDocumentSigningService implements HrDocumentSigningServiceInterface {
 	 * @return array{status: string, message: string, signingRequestId: string|null, signingStatus: string|null}
 	 */
 	private function raiseFor(HrSignatureRequest $request): array {
-		$signers = $this->signers(request: $request);
+		$signers = $this->signerList->signers(request: $request, employeeSigns: self::SIGNABLE[(string)$request->document['documentType']]);
 		if ($signers === null) {
 			return $this->failed(document: $request->document, message: 'no-nextcloud-user-for-employee: de medewerker heeft geen Nextcloud-account en kan daarom niet ondertekenen.');
 		}
@@ -291,73 +298,6 @@ class HrDocumentSigningService implements HrDocumentSigningServiceInterface {
 			'correlationId' => $documentId,
 		];
 	}//end requestFields()
-
-	/**
-	 * The signers of the request's document type, or null when the employee
-	 * must sign and has no account.
-	 *
-	 * @param HrSignatureRequest $request The request.
-	 *
-	 * @return list<array<string, string|int>>|null
-	 */
-	private function signers(HrSignatureRequest $request): ?array {
-		$uids = $this->signerUids(request: $request);
-		if ($uids === null) {
-			return null;
-		}
-
-		$signers = [];
-		foreach ($uids as $order => $uid) {
-			$signers[] = $this->signer(uid: $uid, order: $order);
-		}
-
-		return $signers;
-	}//end signers()
-
-	/**
-	 * One signer: the Nextcloud user with display name and email, and their turn.
-	 *
-	 * @param string $uid   The Nextcloud user id.
-	 * @param int    $order The signer's turn, from 0.
-	 *
-	 * @return array<string, string|int>
-	 */
-	private function signer(string $uid, int $order): array {
-		$user = $this->users->get($uid);
-
-		return [
-			'userId' => $uid,
-			'displayName' => (string)($user?->getDisplayName() ?? $uid),
-			'email' => (string)($user?->getEMailAddress() ?? ''),
-			'order' => $order,
-		];
-	}//end signer()
-
-	/**
-	 * Who signs, in order: the administration's signatory (else the HR user
-	 * asking), then the employee when the type needs them; null when the
-	 * employee must sign and has no account.
-	 *
-	 * @param HrSignatureRequest $request The request.
-	 *
-	 * @return list<string>|null
-	 */
-	private function signerUids(HrSignatureRequest $request): ?array {
-		$employee = $request->employee;
-		$administration = ($this->register->findFiltered('hrAdministration', ['administrationId' => (string)($employee['administrationId'] ?? '')])[0] ?? []);
-		$signatory = trim((string)($administration['signatoryUserId'] ?? ''));
-		$uids = [($signatory === '' ? $request->actingUserId : $signatory)];
-		if (self::SIGNABLE[(string)$request->document['documentType']] === true) {
-			$own = trim((string)($employee['nextcloudUserId'] ?? ''));
-			if ($own === '') {
-				return null;
-			}
-
-			$uids[] = $own;
-		}
-
-		return $uids;
-	}//end signerUids()
 
 	/**
 	 * The Nextcloud file id of the document's stored PDF.
