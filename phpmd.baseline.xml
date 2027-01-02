@@ -37,12 +37,10 @@
   <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="lib/Service/RuleAuditService.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/RuleAuditService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/RuleAuditService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/RuleTestDataSeeder.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="lib/Standards/Checks/EuUsPayrollChecks.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Standards/Checks/EuUsPayrollChecks.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Standards/Checks/EuUsPayrollChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/EuUsPayrollChecks.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlDgaChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlTravelExpenseChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlWageTaxFilingChecks.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Standards/Checks/NlWkrChecks.php"/>

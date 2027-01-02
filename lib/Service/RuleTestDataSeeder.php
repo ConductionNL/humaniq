@@ -86,6 +86,8 @@ class RuleTestDataSeeder implements RuleTestDataSeederInterface {
 	 * A skip whose reason has quietly stopped being true is worse than no skip:
 	 * it reads as a considered decision and is an unnoticed hole.
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleEngine::providerSeedSpecs()/providerSeedObjects()/providerUpsertKeys() read the check providers' seed declarations once per process; the engine is a static registry like RuleCatalogue.
+	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-006
 	 */
 	#[Override]
@@ -129,6 +131,8 @@ class RuleTestDataSeeder implements RuleTestDataSeederInterface {
 	 * after a corpus edit converges the display objects rather than either
 	 * duplicating them or skipping because the type is non-empty (REQ-CAO-006).
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleEngine::providerSeedSpecs()/providerSeedObjects()/providerUpsertKeys() read the check providers' seed declarations once per process; the engine is a static registry like RuleCatalogue.
+	 *
 	 * @param RuleTestDataRun $run The register, acting user and counts of this run.
 	 *
 	 * @return int The number of objects written.
@@ -161,6 +165,8 @@ class RuleTestDataSeeder implements RuleTestDataSeederInterface {
 	/**
 	 * Create or upsert the samples of the object types that are left once
 	 * 'Employee' exists, with employee placeholders swapped for real ids.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleEngine::providerSeedSpecs()/providerSeedObjects()/providerUpsertKeys() read the check providers' seed declarations once per process; the engine is a static registry like RuleCatalogue.
 	 *
 	 * @param RuleTestDataRun                        $run     The register, acting user and counts of this run.
 	 * @param array<string, array<int, array>>       $objects The samples per object type.

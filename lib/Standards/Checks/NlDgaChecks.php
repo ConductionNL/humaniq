@@ -128,6 +128,8 @@ final class NlDgaChecks implements CheckProvider, ProvidesTables {
 	 * comparison is never reimplemented; only its invocation surface is new.
 	 * The predicate itself is unchanged.
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) TaxTables is a pure value-object factory with static load/fromDocument/isBundled, the precedent PayrollRunService and NlPayrollChecks already use.
+	 *
 	 * @param array<string, mixed> $object The Employee object.
 	 *
 	 * @return bool
@@ -171,6 +173,8 @@ final class NlDgaChecks implements CheckProvider, ProvidesTables {
 	 * is recorded, and how far the annualised salary falls short of the norm
 	 * (cents, zero or less when it meets it). Null when there is no numeric
 	 * salary or no norm table is loaded.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) TaxTables is a pure value-object factory with static load/fromDocument/isBundled, the precedent PayrollRunService and NlPayrollChecks already use.
 	 *
 	 * @param array<string, mixed> $object The Employee.
 	 *
