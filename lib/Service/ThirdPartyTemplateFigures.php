@@ -22,7 +22,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/third-party-payments-template/specs/third-party-payments/spec.md#requirement-the-yearly-third-party-payments-report-shall-take-its-figures-from-a-report-template-req-ubd-004
+ * @spec openspec/specs/third-party-payments/spec.md#requirement-the-yearly-third-party-payments-report-shall-take-its-figures-from-a-report-template-req-ubd-004
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ use RuntimeException;
 /**
  * The totals per payee from the `third-party-payments` template's json render.
  *
- * @spec openspec/changes/third-party-payments-template/specs/third-party-payments/spec.md#requirement-the-yearly-third-party-payments-report-shall-take-its-figures-from-a-report-template-req-ubd-004
+ * @spec openspec/specs/third-party-payments/spec.md#requirement-the-yearly-third-party-payments-report-shall-take-its-figures-from-a-report-template-req-ubd-004
  */
 class ThirdPartyTemplateFigures {
 
@@ -65,11 +65,15 @@ class ThirdPartyTemplateFigures {
 	 *
 	 * @return array<string, array{cents: int, first: string, last: string}>
 	 *
-	 * @throws RuntimeException When the payment dates section was cut at its limit, so the dates would be incomplete.
+	 * @throws RuntimeException When the per-payee section is missing, or the payment dates section was cut at its limit.
 	 *
-	 * @spec openspec/changes/third-party-payments-template/specs/third-party-payments/spec.md#scenario-the-template-gives-the-same-figures
+	 * @spec openspec/specs/third-party-payments/spec.md#scenario-the-template-gives-the-same-figures
 	 */
 	public function totalsPerPayee(array $render): array {
+		if (self::hasSection(render: $render, title: self::PER_PAYEE_SECTION) === false) {
+			throw new RuntimeException('The report template has no "'.self::PER_PAYEE_SECTION.'" section, so no totals can be read.');
+		}
+
 		$dates  = self::datesPerPayee(rows: self::rows(render: $render, title: self::PAYMENT_DATES_SECTION));
 		$totals = [];
 		foreach (self::rows(render: $render, title: self::PER_PAYEE_SECTION) as $row) {
@@ -149,6 +153,24 @@ class ThirdPartyTemplateFigures {
 			'last'  => ($dates['last'] ?? ''),
 		];
 	}//end entry()
+
+	/**
+	 * Whether the render has a section with this title.
+	 *
+	 * @param array<string, mixed> $render The engine's json render.
+	 * @param string               $title  The section title.
+	 *
+	 * @return bool
+	 */
+	private static function hasSection(array $render, string $title): bool {
+		foreach ((array)($render['sections'] ?? []) as $section) {
+			if ((string)($section['title'] ?? '') === $title) {
+				return true;
+			}
+		}
+
+		return false;
+	}//end hasSection()
 
 	/**
 	 * The table rows of the section with this title; none when the render lacks it.
