@@ -193,6 +193,7 @@ working-time norms. The selected CAO (`cao` + `caoSchaal`) SHALL render on `Empl
 `npm run check:manifest` MUST pass.
 
 #### Scenario: The CAO reference page lists the seeded CAOs read-only
+@e2e tests/e2e/cao-reference-pages.spec.ts
 - **GIVEN** the seeded `Cao` display objects
 - **WHEN** a user opens the `Caos` page
 - **THEN** it lists all nine CAOs (`cao-generiek`, `cao-metaal-techniek`, `cao-horeca`, `cao-rijk`,
@@ -209,6 +210,7 @@ working-time norms. The selected CAO (`cao` + `caoSchaal`) SHALL render on `Empl
   `src/manifest.json`, `lib/Settings/register.d/hr-cao.json` or the menu entry
 
 #### Scenario: A contract detail shows its CAO
+@e2e tests/e2e/cao-reference-pages.spec.ts
 - **GIVEN** an `EmploymentContract` with `cao` and `caoSchaal` set
 - **WHEN** its `EmploymentContractDetail` page is opened
 - **THEN** the CAO reference and scale are displayed in the contract data widget
@@ -301,6 +303,7 @@ objects are seeded from `CaoRegistry::availableCaos()` (REQ-CAO-006).
 
 #### Scenario: Seeded sector CAOs appear on the reference page
 
+@e2e tests/e2e/cao-reference-pages.spec.ts
 - GIVEN the corpus with the six sector CAOs, seeded
 - WHEN a user opens the Collective agreements page
 - THEN the sector CAOs are listed with their sector and version, and creating a CAO is not offered

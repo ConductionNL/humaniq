@@ -15,6 +15,7 @@ connection registry.
 Rows: `plt-integration-accounts` (humaniq matrix).
 
 #### Scenario: HR sees which connections work
+@e2e tests/e2e/spec-coverage/integrations-catalogue.spec.ts
 - **GIVEN** integriq installed and the RDW source linked
 - **WHEN** an HR administrator opens `Integrations` in humaniq
 - **THEN** the RDW vehicle register shows as configured, the pension fund UPA delivery as not
@@ -30,12 +31,14 @@ Rows: `plt-marketplace` (humaniq matrix).
 
 #### Scenario: Linking a source from humaniq
 
+@e2e tests/e2e/spec-coverage/integrations-catalogue.spec.ts
 - **GIVEN** a declared connection with no source
 - **WHEN** the administrator chooses "Add integration" and picks a source template
 - **THEN** integriq links the source, probes it, and humaniq's page shows the new status
 
 #### Scenario: No integriq, no page
 
+@e2e tests/e2e/spec-coverage/integrations-catalogue.spec.ts
 - **GIVEN** an instance without integriq
 - **WHEN** a user opens the Configuratie menu
 - **THEN** there is no Integrations entry, and "Access grants" is still there
