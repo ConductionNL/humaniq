@@ -164,6 +164,8 @@ class ExpenseController extends Controller {
 	 * @param array<string, mixed> $expense The resolved Expense.
 	 *
 	 * @return bool
+	 *
+	 * @spec openspec/specs/receipt-ocr/spec.md#REQ-RCPT-007
 	 */
 	private function isAdminOrOwner(?string $uid, array $expense): bool {
 		if ($uid === null || $uid === '') {
