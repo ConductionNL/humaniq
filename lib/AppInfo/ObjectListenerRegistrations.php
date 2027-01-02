@@ -74,6 +74,7 @@ use OCA\Humaniq\Listener\TimesheetAggregateListener;
 use OCA\Humaniq\Listener\TimesheetApprovalListener;
 use OCA\Humaniq\Listener\TimesheetEntryStateListener;
 use OCA\Humaniq\Listener\TimesheetProcessStampListener;
+use OCA\Humaniq\Listener\LeaveApproverStampListener;
 use OCA\Humaniq\Listener\LeaveRequestProcessStampListener;
 use OCA\Humaniq\Listener\TrainingRecordListener;
 use OCA\Humaniq\Listener\TravelAmountListener;
@@ -321,6 +322,10 @@ final class ObjectListenerRegistrations {
 		// leave-approval-steps-and-history D1: pre-save stamping of who decided
 		// a leave request and when, with each step kept in `decisions`.
 		$this->subscribeBeforeSave(dispatcher: $dispatcher, on: ['listener' => LeaveRequestProcessStampListener::class, 'schemas' => [LeaveRequestProcessStampListener::LEAVE_REQUEST_SLUG]]);
+
+		// leave-approver-group-per-team: the members of the employee's team approver group are stamped
+		// on the request. Registered after the process stamp, which sets the whole modified data.
+		$this->subscribeBeforeSave(dispatcher: $dispatcher, on: ['listener' => LeaveApproverStampListener::class, 'schemas' => [LeaveApproverStampListener::LEAVE_REQUEST_SLUG]]);
 
 		// hours-process-redesign Decision 3: post-save aggregate recompute of
 		// the parent Timesheet on every TimeEntry create/update/delete (both

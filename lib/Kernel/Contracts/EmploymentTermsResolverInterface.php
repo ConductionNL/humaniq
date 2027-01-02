@@ -50,4 +50,18 @@ interface EmploymentTermsResolverInterface {
 	 * @spec openspec/specs/payroll-cao-components/spec.md#REQ-CCP-002
 	 */
 	public function resolveComponents(array $contract): array;
+
+	/**
+	 * The full-time leave days a contract entitles, from its own override or its CAO.
+	 *
+	 * @param array<string, mixed> $contract The EmploymentContract as an array.
+	 *
+	 * @return array{days: array<string, float>, source: string, basis: string, caoId: string|null}|null
+	 *                                                                                                   Null when neither the contract nor its CAO yields usable terms.
+	 *
+	 * @throws \InvalidArgumentException When an override carries no reason or is below the agreement.
+	 *
+	 * @spec openspec/specs/leave-accrual-job/spec.md#REQ-ACCR-007
+	 */
+	public function resolveLeaveEntitlementDays(array $contract): ?array;
 }//end interface

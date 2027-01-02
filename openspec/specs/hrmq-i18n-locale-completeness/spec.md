@@ -53,6 +53,7 @@ a real `hrmq` locale catalogue rather than falling back to the raw manifest stri
 
 #### Scenario: Dutch session locale shows Dutch labels from the catalogue
 
+@e2e tests/e2e/i18n-nav-labels.spec.ts
 - GIVEN a user session with locale `nl_NL`
 - WHEN the app nav renders the `Timesheets` menu entry
 - THEN the displayed label MUST come from `l10n/nl.json`'s translation of the `"Timesheets"` key
@@ -60,6 +61,7 @@ a real `hrmq` locale catalogue rather than falling back to the raw manifest stri
 
 #### Scenario: English session locale shows English labels
 
+@e2e tests/e2e/i18n-nav-labels.spec.ts
 - GIVEN a user session with locale `en_US`
 - WHEN the app nav renders the `Timesheets` menu entry
 - THEN the displayed label MUST be `"Timesheets"` (the English source key, identity-mapped in

@@ -33,6 +33,7 @@ namespace OCA\Humaniq\Flow;
 
 use OCA\Humaniq\Kernel\Contracts\PayrollGLPostServiceInterface;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
+use Override;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
@@ -79,6 +80,7 @@ class PayrollGlPostNode extends PayrollFlowNodeBase {
 	 *
 	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-004
 	 */
+	#[Override]
 	public function getId(): string {
 		return 'humaniq.payroll-glpost';
 	}//end getId()
@@ -90,6 +92,7 @@ class PayrollGlPostNode extends PayrollFlowNodeBase {
 	 *
 	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-004
 	 */
+	#[Override]
 	public function getDisplayName(): string {
 		return $this->l10n->t('Post payroll run to ledger');
 	}//end getDisplayName()
@@ -101,6 +104,7 @@ class PayrollGlPostNode extends PayrollFlowNodeBase {
 	 *
 	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-004
 	 */
+	#[Override]
 	public function getDescription(): string {
 		return $this->l10n->t('Post the approved payroll run as a balanced journal entry in the bookkeeping app.');
 	}//end getDescription()
@@ -116,6 +120,7 @@ class PayrollGlPostNode extends PayrollFlowNodeBase {
 	 *
 	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-004
 	 */
+	#[Override]
 	public function execute(FlowNodeCall $call): array {
 		return $this->stampEachRun(
 			$call,

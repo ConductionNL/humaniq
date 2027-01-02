@@ -37,7 +37,7 @@ use OCA\Humaniq\Service\HumaniqRoles;
 use OCA\Humaniq\Service\SalaryBureauExchangeService;
 use OCA\Humaniq\Service\SettingsService;
 use OCA\Humaniq\Service\ThirdPartyPaymentServices;
-use OCA\Humaniq\Service\ThirdPartyReportService;
+use OCA\Humaniq\Service\Ib47MessageAdapter;
 use OCA\Humaniq\Service\ThirdPartyStatementService;
 use OCA\Humaniq\Service\PayrollDeskAccess;
 use OCP\IRequest;
@@ -157,7 +157,7 @@ class PayrollDeskAccessGoldenTest extends TestCase {
 			$service->method('compile')->willReturnCallback(static fn (string $a, string $p, string $u): array => $record($a, $p, $u) + ['status' => 'compiled']);
 			$response = (new PayrollHandoffController($this->createMock(IRequest::class), $settings, $service, $caller, new PayrollDeskAccess($caller, $settings)))->compile('ADM-006', '2026-05');
 		} else {
-			$reports = $this->createMock(ThirdPartyReportService::class);
+			$reports = $this->createMock(Ib47MessageAdapter::class);
 			$reports->method('assemble')->willReturnCallback(static fn (string $a, int $y, string $u): array => ['status' => 'assembled'] + $record($a, $y, $u));
 			$payments = new ThirdPartyPaymentServices($reports, $this->createMock(ThirdPartyStatementService::class));
 			$response = (new ThirdPartyReportController($this->createMock(IRequest::class), $settings, $payments, $caller, new PayrollDeskAccess($caller, $settings)))->assemble('ADM-006', '2026');

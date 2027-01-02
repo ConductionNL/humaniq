@@ -47,3 +47,15 @@ https://www.tenderned.nl/aankondigingen/overzicht/415705.
 - **THEN** the deputy is notified and sees the request in their inbox, and on 2 August the
   deputy no longer sees the manager's requests
 
+#### Scenario: A request from an employee without a manager reaches HR
+@e2e exclude covered by tests/Unit/Notification/ManagerOrDeputyRecipientResolverTest.php::testARequestWithoutAManagerReachesEveryHrMemberExceptTheRequester and ::testARequestWithAManagerDoesNotReachHr (phpunit): the recipients are decided server-side by the resolver
+- **GIVEN** an employee without a manager submits a leave request
+- **WHEN** the `leave-submitted` notification is sent
+- **THEN** every member of `humaniq-hr` except the requester receives it, and when the employee has a manager, the manager or their deputy receives it as before and HR does not
+
+#### Scenario: HR sees the submitted requests nobody manages
+@e2e exclude covered by tests/Unit/Manifest/LeaveWithoutManagerMenuTest.php (phpunit): the menu entry is manifest configuration, the filter it names (`managerUserId` IS NULL, status submitted) is read by OpenRegister's list
+- **GIVEN** a submitted leave request whose employee has no manager
+- **WHEN** an HR member opens "Leave requests without a manager"
+- **THEN** the request is listed, oldest first
+

@@ -9,7 +9,16 @@
 				"route": "/dsr-requests",
 				"title": "Data subject requests",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"right",
 					"status",
 					"receivedDate",

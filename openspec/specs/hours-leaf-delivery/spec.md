@@ -68,6 +68,7 @@ is a fact.
 
 #### Scenario: A complete host renders the hours for that host
 
+@e2e tests/e2e/hours-leaf-on-a-host-page.spec.ts
 - **GIVEN** a host page passing a register slug, a schema slug and a uuid
 - **WHEN** the leaf mounts
 - **THEN** it shows the hours booked against that host object
@@ -96,6 +97,7 @@ record.
 - **WHEN** the leaf mounts on the seeded host object
 - **THEN** it shows the seeded hours
 - **AND** e2e: `tests/e2e/hours-leaf-on-a-host-page.spec.ts`
+- @e2e exclude covered in part by tests/Unit/Settings/DemoTimeEntryHostTest.php::testEverySeededTimeEntryPointsAtASeededHost (phpunit): every seeded `TimeEntry` points at a host object the demo data creates, so the leaf has hours to read on it; that the mounted leaf draws them is the leaf card's and needs a running host page
 
 #### Scenario: No seeded row carries a placeholder reference
 
@@ -112,6 +114,7 @@ the same surface after the booking without a full page reload.
 
 #### Scenario: A caseworker books an hour and sees the total move
 
+@e2e tests/e2e/hours-leaf-on-a-host-page.spec.ts
 - **GIVEN** the leaf mounted on a host object with two hours booked
 - **WHEN** the caseworker books one more hour from the leaf
 - **THEN** the surface shows three hours

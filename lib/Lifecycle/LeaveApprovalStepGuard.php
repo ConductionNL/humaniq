@@ -46,6 +46,7 @@ use OCA\OpenRegister\Lifecycle\GuardResult;
 use OCA\OpenRegister\Lifecycle\LifecycleGuardContext;
 use OCA\OpenRegister\Lifecycle\LifecycleTransitionGuardInterface;
 use OCP\IGroupManager;
+use Override;
 
 /**
  * Which approval step a leave request is at, and who may take it.
@@ -100,6 +101,7 @@ final class LeaveApprovalStepGuard implements LifecycleTransitionGuardInterface 
 	 *
 	 * @spec openspec/specs/leave-management/spec.md
 	 */
+	#[Override]
 	public function checkTransition(LifecycleGuardContext $context): GuardResult {
 		$stored  = $context->storedData();
 		$request = array_merge($stored, $context->object);
@@ -132,6 +134,7 @@ final class LeaveApprovalStepGuard implements LifecycleTransitionGuardInterface 
 	 *
 	 * @spec openspec/specs/leave-management/spec.md
 	 */
+	#[Override]
 	public function check(array $object, string $action, string $userId): GuardResult {
 		$selfApproval = (new NoSelfApprovalGuard())->check($object, $action, $userId);
 		if ($selfApproval->isAllowed() === false) {

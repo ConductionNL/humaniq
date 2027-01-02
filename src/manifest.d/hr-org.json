@@ -448,7 +448,16 @@
 				"route": "/org-assignments",
 				"title": "Placements",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"orgUnitId",
 					"role",
 					"startDate",

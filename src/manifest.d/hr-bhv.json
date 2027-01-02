@@ -9,7 +9,16 @@
 				"route": "/bhv-certificeringen",
 				"title": "Emergency response certifications",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"rol",
 					"certificaatGeldigTot",
 					"orgUnitId"

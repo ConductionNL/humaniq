@@ -14,6 +14,7 @@ fetched page. Who may export SHALL be decided by OpenRegister's export right.
 Rows: `rep-export` (humaniq matrix).
 
 #### Scenario: HR exports all active employees
+@e2e tests/e2e/spec-coverage/hr-list-export.spec.ts
 - **GIVEN** 340 employees, of whom 300 are active, and an HR adviser on the Employees list
   filtered to active
 - **WHEN** the adviser chooses Export, then Excel
@@ -21,6 +22,7 @@ Rows: `rep-export` (humaniq matrix).
 - @e2e tests/e2e/spec-coverage/hr-list-export.spec.ts
 
 #### Scenario: A self-service list exports only the user's own rows
+@e2e tests/e2e/spec-coverage/hr-list-export.spec.ts
 - **GIVEN** an employee on their own expenses list
 - **WHEN** they choose Export, then CSV
 - **THEN** the file holds only their own expense claims
@@ -32,6 +34,7 @@ The schemas `SickLeaveCase` and `DsrRequest` SHALL NOT be marked exportable. The
 SHALL NOT show the Export menu. Every other humaniq schema SHALL be marked exportable.
 
 #### Scenario: The sick leave list has no export
+@e2e tests/e2e/spec-coverage/hr-list-export.spec.ts
 - **WHEN** a case manager opens the sick leave cases list
 - **THEN** the Export menu is not shown
 - @e2e tests/e2e/spec-coverage/hr-list-export.spec.ts

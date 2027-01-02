@@ -35,6 +35,7 @@ use OCA\OpenRegister\Service\Flow\ICallFlowNode;
 use OCP\IL10N;
 use OCP\IURLGenerator;
 use OCP\WorkflowEngine\IManager;
+use Override;
 
 /**
  * The team-digest flow step.
@@ -71,6 +72,7 @@ class TeamDigestNode implements ICallFlowNode {
 	 *
 	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-003
 	 */
+	#[Override]
 	public function getId(): string {
 		return 'humaniq.team-digest';
 	}//end getId()
@@ -82,6 +84,7 @@ class TeamDigestNode implements ICallFlowNode {
 	 *
 	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-003
 	 */
+	#[Override]
 	public function getDisplayName(): string {
 		return $this->l10n->t('Compose the daily team message');
 	}//end getDisplayName()
@@ -93,6 +96,7 @@ class TeamDigestNode implements ICallFlowNode {
 	 *
 	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-003
 	 */
+	#[Override]
 	public function getDescription(): string {
 		return $this->l10n->t('Say who in a department is away today and until when, and whose birthday it is, without a leave type, reason or age.');
 	}//end getDescription()
@@ -104,6 +108,7 @@ class TeamDigestNode implements ICallFlowNode {
 	 *
 	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-003
 	 */
+	#[Override]
 	public function getIcon(): string {
 		return $this->urls->imagePath('humaniq', 'app-dark.svg');
 	}//end getIcon()
@@ -117,6 +122,7 @@ class TeamDigestNode implements ICallFlowNode {
 	 *
 	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-003
 	 */
+	#[Override]
 	public function isAvailableForScope(int $scope): bool {
 		return in_array($scope, [IManager::SCOPE_ADMIN, IManager::SCOPE_USER], true);
 	}//end isAvailableForScope()
@@ -132,6 +138,7 @@ class TeamDigestNode implements ICallFlowNode {
 	 *
 	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-003
 	 */
+	#[Override]
 	public function validateConfig(array $config): void {
 		if (trim((string)($config['orgUnitId'] ?? '')) === '') {
 			throw new InvalidArgumentException($this->l10n->t('The daily team message needs the department it is about.'));
@@ -147,6 +154,7 @@ class TeamDigestNode implements ICallFlowNode {
 	 *
 	 * @spec openspec/specs/announcements-and-digest/spec.md#REQ-AND-003
 	 */
+	#[Override]
 	public function execute(FlowNodeCall $call): array {
 		$items = $call->items;
 		$config = $call->config;

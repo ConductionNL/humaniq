@@ -310,7 +310,16 @@
 				"route": "/leave-requests",
 				"title": "Leave requests",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"leaveType",
 					"startDate",
 					"endDate",
@@ -342,7 +351,16 @@
 				"route": "/leave-balances",
 				"title": "Leave balances",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"year",
 					"leaveType",
 					"entitledHours",
@@ -469,7 +487,16 @@
 				"route": "/ikb-requests",
 				"title": "Choice budget requests",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"year",
 					"goal",
 					"amount",
@@ -551,7 +578,16 @@
 				"route": "/ikb-budgets",
 				"title": "Choice budgets",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"year",
 					"accrued",
 					"spent",

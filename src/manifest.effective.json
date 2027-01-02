@@ -392,6 +392,12 @@
 					"route": "MijnAfdeling"
 				},
 				{
+					"icon": "CalendarAccountOutline",
+					"id": "WhoIsAway",
+					"label": "Who is away",
+					"route": "WhoIsAway"
+				},
+				{
 					"icon": "ClipboardCheckOutline",
 					"id": "MijnGoedkeuringen",
 					"label": "My approvals",
@@ -717,6 +723,22 @@
 					"query": {
 						"_order": "[{\"key\":\"submittedAt\",\"order\":\"asc\"}]",
 						"managerUserId": "@me",
+						"status": "submitted"
+					},
+					"route": "LeaveRequests",
+					"visibleIf": {
+						"user.administrationMode": {
+							"eq": "standard"
+						}
+					}
+				},
+				{
+					"icon": "CheckDecagramOutline",
+					"id": "LeaveWithoutManager",
+					"label": "Leave requests without a manager",
+					"query": {
+						"_order": "[{\"key\":\"submittedAt\",\"order\":\"asc\"}]",
+						"managerUserId": "IS NULL",
 						"status": "submitted"
 					},
 					"route": "LeaveRequests",
@@ -3150,7 +3172,7 @@
 		},
 		{
 			"config": {
-				"_note": "close-day-page (ConductionNL/humaniq#2030, design.md D1-D5): one decision-list widget over GET /api/my-day/close (rows computed server-side: the day timeline's proposal less what is booked on the object that day, without discarded rows). Each row answers book (optional minutes and activity) or discard, posted to POST /api/my-day/close/answer; booking saves a TimeEntry through the hours store, so TimeEntryStampListener stamps and validates it. Every endpoint is caller-scoped with no user parameter. The widget's day picker (content.dateParam) sends ?date= and keeps the day in the route query, so another day, yesterday included, gets its proposal on the same terms; content.total shows the day's proposed minutes above the rows.",
+				"_note": "close-day-page (ConductionNL/humaniq#2030, design.md D1-D5): one decision-list widget over GET /api/my-day/close (rows computed server-side: the day timeline's proposal less what is booked on the object that day, without discarded rows). Each row answers book (optional minutes and activity) or discard, posted to POST /api/my-day/close/answer; booking saves a TimeEntry through the hours store, so TimeEntryStampListener stamps and validates it. Every endpoint is caller-scoped with no user parameter. The widget's day picker (content.dateParam) sends ?date= and keeps the day in the route query, so another day, yesterday included, gets its proposal on the same terms; content.total shows the day's proposed minutes above the rows. content.link opens the row's object in its own app (the row's url, present only when the owning app registered one and the caller may read the object); content.parts lists the row's blocks as from - to times.",
 				"description": "The hours your day proposes per case, lead or meeting. Book each row as proposed or with other minutes, or discard it. Nothing is booked until you book it.",
 				"layout": [
 					{
@@ -3193,7 +3215,12 @@
 							"emptyText": "Nothing left to book for this day.",
 							"idField": "object",
 							"itemsPath": "rows",
+							"link": "{url}",
 							"meta": "{app}",
+							"parts": {
+								"path": "blocks",
+								"template": "{from} - {to}"
+							},
 							"reason": false,
 							"source": {
 								"url": "/apps/humaniq/api/my-day/close"
@@ -3604,7 +3631,16 @@
 				"allowExport": true,
 				"allowSavedViews": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"startedAt",
 					"endedAt",
 					"hours",
@@ -14745,6 +14781,59 @@
 			"type": "detail"
 		},
 		{
+			"config": {
+				"_note": "leave-schedule-for-colleagues REQ-LVM-S04/S05. Reads GET /api/leave/schedule without a unit: the schedule of the colleagues the caller may read the agenda of (the own unit for an employee, everybody for HR). A colleague shows as a name and dates; the leave type and the status only reach a reader who may see the request in full, and a colleague's request that is still only submitted is left out. Additive: the LeaveSchedule page over LeaveRequest keeps the approval actions.",
+				"description": "Who in your unit is on leave in the coming weeks.",
+				"layout": [
+					{
+						"gridHeight": 5,
+						"gridWidth": 12,
+						"gridX": 0,
+						"gridY": 0,
+						"id": 1,
+						"widgetId": "who-is-away"
+					}
+				],
+				"widgets": [
+					{
+						"content": {
+							"columns": [
+								{
+									"cellClass": "cn-cell--strong",
+									"key": "employeeName",
+									"label": "Colleague"
+								},
+								{
+									"key": "startDate",
+									"label": "From"
+								},
+								{
+									"key": "endDate",
+									"label": "Until"
+								},
+								{
+									"key": "leaveType",
+									"label": "Leave type"
+								}
+							],
+							"emptyText": "Nobody in your unit is on leave in the coming weeks",
+							"endpointSource": {
+								"responsePath": "entries",
+								"url": "/apps/humaniq/api/leave/schedule"
+							}
+						},
+						"id": "who-is-away",
+						"title": "Who is away",
+						"type": "object-table"
+					}
+				]
+			},
+			"id": "WhoIsAway",
+			"route": "/who-is-away",
+			"title": "Who is away",
+			"type": "dashboard"
+		},
+		{
 			"_note": "reporting-pay-transparency REQ-PTR-001/002. The gender pay gap per pay category of equal work, from GET /api/reports/pay-transparency (HR and accountants of the active administration; anyone else gets 403 and an empty page). Hourly pay is the year's gross pay over hours paid; gaps are the men's figure minus the women's, as a percentage of the men's. A category with fewer women or men than app config pay_transparency_minimum_group (default 5) shows 'Too small to report' and no figure; the overall stats and quartiles stay empty when the whole administration is below it. The year filter's 'last' means the previous calendar year. The CSV header action always exports the previous calendar year: CnDashboardPage hands header actions no workspace context, so it cannot read the filter.",
 			"config": {
 				"description": "The gender pay gap in hourly pay, overall and per pay category, as the pay transparency law asks. Groups too small to keep people anonymous show no figures.",
@@ -15067,6 +15156,14 @@
 						"gridY": 13,
 						"id": 6,
 						"widgetId": "loonstroken"
+					},
+					{
+						"gridHeight": 4,
+						"gridWidth": 12,
+						"gridX": 0,
+						"gridY": 19,
+						"id": 12,
+						"widgetId": "who-is-away"
 					}
 				],
 				"widgets": [
@@ -15255,22 +15352,25 @@
 						"content": {
 							"allowCreate": false,
 							"columns": [
+								"year",
 								"leaveType",
-								"entitledHours",
-								"bovenwettelijkHours",
-								"usedHours"
+								"remainingHours",
+								"remainingDays",
+								"expiryDate"
 							],
 							"emptyText": "No leave balance yet",
+							"extend": [
+								"calculations"
+							],
 							"filter": {
 								"administrationId": "@workspace.activeAdministrationId?",
-								"userId": "@me",
-								"year": "@currentFiscalYear"
+								"userId": "@me"
 							},
 							"register": "humaniq",
 							"schema": "LeaveBalance",
 							"sort": {
-								"dir": "asc",
-								"field": "leaveType"
+								"dir": "desc",
+								"field": "year"
 							}
 						},
 						"id": "verlofsaldo",
@@ -15302,6 +15402,34 @@
 						},
 						"id": "loonstroken",
 						"title": "My recent payslips",
+						"type": "object-table"
+					},
+					{
+						"content": {
+							"columns": [
+								{
+									"cellClass": "cn-cell--strong",
+									"key": "employeeName",
+									"label": "Colleague"
+								},
+								{
+									"key": "startDate",
+									"label": "From"
+								},
+								{
+									"key": "endDate",
+									"label": "Until"
+								}
+							],
+							"emptyText": "Nobody in your unit is on leave in the coming weeks",
+							"endpointSource": {
+								"responsePath": "entries",
+								"url": "/apps/humaniq/api/leave/schedule"
+							},
+							"viewAllRoute": "WhoIsAway"
+						},
+						"id": "who-is-away",
+						"title": "Who is away",
 						"type": "object-table"
 					}
 				]
@@ -15627,7 +15755,16 @@
 				"_note": "agenda-rostering-and-resource-booking (2026-09-18): REQ-ROST-C01. Sorted on validUntil ascending because the interesting row is the one about to expire: a BOA pas that runs out next week is what a planner has to act on, and CompetenceCheckService will refuse the shift the day after it does without anybody editing the record. No lifecycle: a qualification is renewed by writing a new row, not by transitioning an old one.",
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"competenceCode",
 					"label",
 					"issuedOn",
@@ -15803,7 +15940,16 @@
 					"resourceId",
 					"start",
 					"end",
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"purpose"
 				],
 				"defaultOrder": "start",
@@ -15887,7 +16033,16 @@
 				"_note": "agenda-rostering-and-resource-booking (2026-09-18): REQ-AGD-005. lastPollStatus is a column because a feed that has quietly stopped answering is the failure that matters: the cached busy time stays in place on purpose, so the agenda keeps looking healthy while going stale, and this column is where that becomes visible. busyPeriods carries periods only, never a title, a location or an attendee.",
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"label",
 					"active",
 					"lastPolledAt",
@@ -16036,7 +16191,16 @@
 				"allowExport": true,
 				"columns": [
 					"assetId",
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"issuedOn",
 					"returnedOn",
 					"issueReceiptSigned"
@@ -16303,7 +16467,16 @@
 			"config": {
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"date",
 					"clockIn",
 					"clockOut",
@@ -16451,7 +16624,16 @@
 				"_note": "bhv-organisatie (2026-07-17): coverage VISIBILITY, not a coverage formula (REQ-BHV-003/-004, design.md D2) -- this index lists who is currently certified, filterable/groupable by orgUnitId and rol, so HR/a safety officer can judge adequacy against their own RI&E. No red/green adequacy indicator, no computed ratio anywhere on this page.",
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"rol",
 					"certificaatGeldigTot",
 					"orgUnitId"
@@ -16580,12 +16762,35 @@
 				"_note": "people-record-change-approval (2026-09-29): REQ-ECR-001. The approval queue; ChangeApproverRoleGuard decides who may approve or reject each one. My HR > My change requests is a menu preset on this page (userId = @me), not a second index (ADR-097 Decision 5); its create form is the self-service request: employeeId is not required, ChangeRequestService fills it from the requester's own account, merges the flat address and bank fields into changes, and applies an address change at once (approver none, own record).",
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"changeKind",
 					"status",
 					"approverRole",
-					"requestedBy",
-					"decidedBy",
+					{
+						"key": "requestedBy",
+						"label": "Requested by",
+						"widget": "avatar",
+						"widgetProps": {
+							"user": true
+						}
+					},
+					{
+						"key": "decidedBy",
+						"label": "Decided by",
+						"widget": "avatar",
+						"widgetProps": {
+							"user": true
+						}
+					},
 					"decidedAt"
 				],
 				"defaultOrder": "decidedAt",
@@ -17059,7 +17264,16 @@
 				"allowCreate": true,
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"basis",
 					"startDate",
 					"endDate",
@@ -17150,7 +17364,16 @@
 					"period",
 					"costCenter",
 					"projectId",
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"gross",
 					"employerCharges",
 					"totalCost",
@@ -17276,7 +17499,16 @@
 				"columns": [
 					"documentType",
 					"status",
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"generatedAt"
 				],
 				"defaultOrder": "-generatedAt",
@@ -17431,7 +17663,16 @@
 				"_note": "payroll-annual-statement-action (2026-09-29): the header action queues last year's statements for every employee with payslips in that year (POST /api/documents/jaaropgaven, HR or payroll only, design D2/D3). It carries no year: another year goes through occ humaniq:documents:generate or the endpoint's year parameter.",
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"year",
 					"totalGrossPay",
 					"totalLoonheffing",
@@ -17634,7 +17875,16 @@
 				"_note": "people-dossier-completeness (2026-09-29): D2. HR is notified when a document enters its warning window and when it expires (x-openregister-notifications on the schema, materialised daysUntilWarning and daysUntilExpiry).",
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"requirementCode",
 					"issuedOn",
 					"validUntil",
@@ -17730,7 +17980,16 @@
 				"_note": "people-dossier-completeness (2026-09-29): D4. RightToWorkCheckListener decides result, reason and method on every save (a result typed by hand does not survive), clears the pasted zone so no document number is stored, and refuses anyone outside HR. A pass ticks the onboarding case's WID check; RightToWorkGuard then lets the case reach the first working day.",
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"onboardingId",
 					"documentType",
 					"documentExpiry",
@@ -17835,7 +18094,16 @@
 			"config": {
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"right",
 					"status",
 					"receivedDate",
@@ -18068,7 +18336,16 @@
 				"allowExport": true,
 				"allowSavedViews": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"title",
 					"amount",
 					"category",
@@ -18099,7 +18376,16 @@
 			"config": {
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"distanceKmOneWay",
 					"daysPerWeek",
 					"transportMode",
@@ -18272,7 +18558,16 @@
 				"allowCreate": true,
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"kind",
 					"amountPerMonth",
 					"amountPerDay",
@@ -18830,7 +19125,16 @@
 				"allowExport": true,
 				"columns": [
 					"handoffId",
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"kind",
 					"effectiveDate",
 					"sourceSchema"
@@ -19150,7 +19454,16 @@
 				"_note": "leave-against-a-department-schedule (2026-09-18): REQ-LVM-S01/S03. The schedule is composed ON READ and nothing is stored, so a withdrawn request is gone from the next read with no sync in between. This page is the declarative half over LeaveRequest itself; the org-unit composition, the redaction of a request the reader may not see, and the coverage warning live in GET /api/leave/schedule and GET /api/leave/coverage, which resolve every request under the CALLER's own RBAC rather than inventing a scoping rule of their own. Approve and reject here drive the transitions LeaveRequest already declares, guarded by the existing NoSelfApprovalGuard: no edge is added for this surface, and the LeaveApproval queue keeps working unchanged beside it.",
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"startDate",
 					"endDate",
 					"leaveType",
@@ -19182,7 +19495,16 @@
 				"allowExport": true,
 				"allowSavedViews": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"leaveType",
 					"startDate",
 					"endDate",
@@ -19213,7 +19535,16 @@
 			"config": {
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"year",
 					"leaveType",
 					"entitledHours",
@@ -19382,7 +19713,16 @@
 				"_note": "payroll-reservation-payouts D8.",
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"year",
 					"goal",
 					"amount",
@@ -19505,7 +19845,16 @@
 				"allowCreate": false,
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"year",
 					"accrued",
 					"spent",
@@ -19575,7 +19924,16 @@
 			"config": {
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"creditor",
 					"dossierRef",
 					"orderedAmount",
@@ -19677,7 +20035,16 @@
 				"allowExport": true,
 				"allowSavedViews": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"type",
 					"startDate",
 					"endDate",
@@ -19710,7 +20077,16 @@
 				"allowExport": true,
 				"allowSavedViews": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"period",
 					"jurisdiction",
 					"grossPay",
@@ -20091,7 +20467,16 @@
 				"allowCreate": false,
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"kind",
 					"reason",
 					"basisFrom",
@@ -20271,7 +20656,16 @@
 			"config": {
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"status",
 					"startDate",
 					"proeftijdEndDate"
@@ -20300,7 +20694,16 @@
 			"config": {
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"reason",
 					"status",
 					"lastWorkingDay"
@@ -20390,7 +20793,16 @@
 				"_note": "payroll-period-edge-cases D5: plain objects created with the library's mass import (showMassImport stays on), no endpoint (ADR-022). PayrollOpeningBalanceUniqueGuard refuses a second balance per employee, administration and year.",
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"year",
 					"lastPeriodInPrevious",
 					"grossWage",
@@ -20538,7 +20950,16 @@
 			"config": {
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"orgUnitId",
 					"role",
 					"startDate",
@@ -21025,7 +21446,16 @@
 				"_note": "payroll-engine-port-from-shillinq D2 (REQ-PPP-002): the run uses the participation in force on the last day of the period and the administration's scheme of the same fund.",
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"fund",
 					"startDate",
 					"endDate",
@@ -21286,7 +21716,16 @@
 				"_note": "people-employee-relations-cases (2026-09-29): REQ-ERC-001/002. My HR > My warnings and measures is a preset on this page (userId = @me); OpenRegister's authorization shows the employee only their own closed warnings and measures, and the manager only kind, status and dates.",
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"kind",
 					"openedOn",
 					"status",
@@ -21534,7 +21973,16 @@
 			"config": {
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"originalPeriod",
 					"settlementPeriod",
 					"settlementLine",
@@ -21701,7 +22149,16 @@
 				"allowExport": true,
 				"columns": [
 					"date",
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"shiftId",
 					"plannedStart",
 					"plannedEnd"
@@ -21789,7 +22246,16 @@
 				"_note": "people-secondment-and-side-activities (2026-09-29): REQ-SEC-001/002. AgendaComposer turns an actief secondment into a secondment entry and AvailabilityService commits hoursPerWeek over the contracted week.",
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"receivingOrganisation",
 					"startDate",
 					"endDate",
@@ -21902,7 +22368,16 @@
 				"_note": "people-secondment-and-side-activities (2026-09-29): REQ-SEC-003. My HR > My side activities is a preset on this page (userId = @me), not a second index. SideActivityListener fills in the employee from the reporter's account and keeps Employee.nevenwerkzaamhedenGemeld in step with the register.",
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"description",
 					"organisation",
 					"paid",
@@ -22186,7 +22661,16 @@
 				"allowExport": true,
 				"columns": [
 					"surveyId",
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"status",
 					"closesOn"
 				],
@@ -22300,7 +22784,7 @@
 		},
 		{
 			"config": {
-				"_note": "filings-ib47 (2026-10-01): ThirdPartyPayment. ThirdPartyReportService sums them per payee and year.",
+				"_note": "filings-ib47 (2026-10-01): ThirdPartyPayment. The third-party-payments report template sums them per payee and year; Ib47MessageAdapter maps the totals into the IB47 message.",
 				"allowCreate": true,
 				"allowExport": true,
 				"columns": [
@@ -22430,7 +22914,16 @@
 				},
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"period",
 					"hours",
 					"entryCount",
@@ -22467,7 +22960,16 @@
 				},
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"period",
 					"hours",
 					"submittedAt",
@@ -22507,7 +23009,16 @@
 				},
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"period",
 					"hours",
 					"submittedAt",
@@ -22557,7 +23068,16 @@
 					}
 				],
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"title",
 					"plannedOn",
 					"status",
@@ -22684,7 +23204,16 @@
 				"allowExport": true,
 				"allowSavedViews": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"firstSickDay",
 					"recoveredDate",
 					"status"
@@ -22748,7 +23277,16 @@
 				"allowExport": true,
 				"columns": [
 					"year",
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"totalCompensation",
 					"status"
 				],
@@ -22876,7 +23414,16 @@
 				"_note": "working-hours-per-person (2026-09-18): the person half of decision D19. A pattern is DATED and is never edited to record a contract change (design.md D2), so the index sorts on validFrom descending and shows validUntil: an open-ended row is the running pattern and an ended one is history a past figure still divides by. Hours are listed per weekday rather than as an fte fraction (design.md D4) -- the fte figure stays on the employment record and is not derived here. No feestdag column: which days are non-working for the organisation is openregister's working calendar, read and never owned.",
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"validFrom",
 					"validUntil",
 					"hoursMonday",
@@ -22964,7 +23511,16 @@
 				"_note": "working-hours-per-person (2026-09-18): the third kind of absence (design.md D3). Leave is requested and drawn from a balance (LeaveRequests), sickness is a case with a poortwachter timeline (SickLeaveCases), and this is neither: nothing is requested and no balance moves. The reason list is administered and holds no leave type, so a row here can never read as verlof on a day the person was never contracted to work.",
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"reason",
 					"recurringWeekday",
 					"startDate",
@@ -23062,7 +23618,16 @@
 			"config": {
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"kind",
 					"paymentMode",
 					"startDate",
@@ -23176,7 +23741,16 @@
 				"_note": "education-staff-deployment-and-count (2026-11-14): REQ-EDU-001/002. One plan per teacher per school year. plannedHours is stamped by DeploymentPlanTotalsListener, differenceHours is the schema's calculation. Only HR creates plans; a teacher reads their own.",
 				"allowExport": true,
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"labelTemplate": "{firstName} {lastName}",
+							"register": "humaniq",
+							"schema": "Employee"
+						}
+					},
 					"orgUnitId",
 					"schoolYear",
 					"plannedHours",

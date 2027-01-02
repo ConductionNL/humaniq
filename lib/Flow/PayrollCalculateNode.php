@@ -40,6 +40,7 @@ use OCA\Humaniq\Kernel\Contracts\PayrollRunServiceInterface;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCA\Humaniq\Payroll\PayDate;
 use OCA\Humaniq\Payroll\PayPeriod;
+use Override;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use UnexpectedValueException;
@@ -87,6 +88,7 @@ class PayrollCalculateNode extends PayrollFlowNodeBase {
 	 *
 	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-002
 	 */
+	#[Override]
 	public function getId(): string {
 		return 'humaniq.payroll-calculate';
 	}//end getId()
@@ -98,6 +100,7 @@ class PayrollCalculateNode extends PayrollFlowNodeBase {
 	 *
 	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-002
 	 */
+	#[Override]
 	public function getDisplayName(): string {
 		return $this->l10n->t('Calculate payroll run');
 	}//end getDisplayName()
@@ -109,6 +112,7 @@ class PayrollCalculateNode extends PayrollFlowNodeBase {
 	 *
 	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-002
 	 */
+	#[Override]
 	public function getDescription(): string {
 		return $this->l10n->t('Create or recalculate the draft payroll run and its payslips for a wage period.');
 	}//end getDescription()
@@ -129,6 +133,7 @@ class PayrollCalculateNode extends PayrollFlowNodeBase {
 	 *
 	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-002
 	 */
+	#[Override]
 	public function validateConfig(array $config): void {
 		$period = trim((string)($config['period'] ?? ''));
 		if ($period === '' || str_contains($period, '{{') === true) {
@@ -156,6 +161,7 @@ class PayrollCalculateNode extends PayrollFlowNodeBase {
 	 *
 	 * @spec openspec/specs/payroll-run-as-a-flow/spec.md#REQ-PRF-002
 	 */
+	#[Override]
 	public function execute(FlowNodeCall $call): array {
 		$config = $call->config;
 		if ($call->items === []) {

@@ -194,6 +194,8 @@ At most one `GeneratedDocument` in `{pending, generated}` SHALL exist per idempo
 - **WHEN** the user confirms the "Genereer arbeidsovereenkomst" action
 - **THEN** the endpoint returns the created `GeneratedDocument` outcome, a success toast shows, and the page refreshes
 
+@e2e exclude covered in part by tests/js/contractGenerateAction.test.mjs (node) and DocumentControllerGenerateGoldenTest::testReadableContractRendersTheRequestedLetter (phpunit): the contract page carries a confirmed POST header action with the contract's own id and the arbeidsovereenkomst type, and the endpoint answers the service outcome for a readable contract; that the toast shows and the page refreshes is the manifest dispatcher's
+
 #### Scenario: Unknown contract is rejected before rendering
 
 @e2e exclude API-only: an HTTP endpoint contract (status, body, refusal) that no screen exposes; belongs to Newman
@@ -314,17 +316,20 @@ before filinq is called. The page SHALL show the outcome and the new document.
 Rows: `fil-employer-statement` (humaniq matrix).
 
 #### Scenario: HR makes a statement for a mortgage
+@e2e tests/e2e/spec-coverage/employer-statement-from-the-contract.spec.ts
 - **GIVEN** a permanent contract with filinq's employer statement template installed
 - **WHEN** an HR adviser confirms `Werkgeversverklaring maken` on the contract page
 - **THEN** a `GeneratedDocument` of type `werkgeversverklaring` with status `generated` is
   created for the contract's employee, and the PDF opens from the contract page
 
 #### Scenario: A user without access to the contract gets nothing
+@e2e tests/e2e/spec-coverage/employer-statement-from-the-contract.spec.ts
 - **WHEN** a user who cannot read the contract calls the endpoint with its id and
   `documentType: werkgeversverklaring`
 - **THEN** the response is 404 and filinq is not called
 
 #### Scenario: Without the template the outcome says so
+@e2e tests/e2e/spec-coverage/employer-statement-from-the-contract.spec.ts
 - **GIVEN** filinq is installed without the employer statement template
 - **WHEN** HR confirms the action
 - **THEN** the document is recorded as `failed` with the reason that no template was found
@@ -335,6 +340,7 @@ Generation of `werkgeversverklaring` SHALL NOT be deduplicated. Each confirmed a
 create a new `GeneratedDocument`, and earlier statements SHALL stay.
 
 #### Scenario: A second statement a week later
+@e2e tests/e2e/spec-coverage/employer-statement-from-the-contract.spec.ts
 - **GIVEN** a contract with a generated employer statement from last week
 - **WHEN** HR confirms the action again
 - **THEN** a second `generated` statement exists and the first is unchanged

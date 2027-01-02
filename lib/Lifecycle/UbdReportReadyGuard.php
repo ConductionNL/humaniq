@@ -27,6 +27,7 @@ namespace OCA\Humaniq\Lifecycle;
 
 use OCA\OpenRegister\Lifecycle\GuardResult;
 use OCA\OpenRegister\Lifecycle\LifecycleGuardInterface;
+use Override;
 
 /**
  * A third-party payments report is made ready only with a validated message and no blocking finding.
@@ -49,6 +50,7 @@ class UbdReportReadyGuard implements LifecycleGuardInterface {
 	 *
 	 * @spec openspec/specs/third-party-payments/spec.md#REQ-UBD-001
 	 */
+	#[Override]
 	public function check(array $object, string $action, string $userId): GuardResult {
 		$blocking = ($object['blockingFindings'] ?? null);
 		if (is_numeric($blocking) === false) {
