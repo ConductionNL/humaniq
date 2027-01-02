@@ -10,7 +10,16 @@
 				"title": "WNT disclosures",
 				"columns": [
 					"year",
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"totalCompensation",
 					"status"
 				],

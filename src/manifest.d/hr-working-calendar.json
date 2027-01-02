@@ -9,7 +9,16 @@
                 "route": "/werkpatronen",
                 "title": "Working patterns",
                 "columns": [
-                    "employeeId",
+                    {
+                    	"key": "employeeId",
+                    	"label": "Employee",
+                    	"widget": "fkResolve",
+                    	"widgetProps": {
+                    		"register": "humaniq",
+                    		"schema": "Employee",
+                    		"labelTemplate": "{firstName} {lastName}"
+                    	}
+                    },
                     "validFrom",
                     "validUntil",
                     "hoursMonday",
@@ -57,7 +66,16 @@
                 "route": "/niet-werkdagen",
                 "title": "Non-working times",
                 "columns": [
-                    "employeeId",
+                    {
+                    	"key": "employeeId",
+                    	"label": "Employee",
+                    	"widget": "fkResolve",
+                    	"widgetProps": {
+                    		"register": "humaniq",
+                    		"schema": "Employee",
+                    		"labelTemplate": "{firstName} {lastName}"
+                    	}
+                    },
                     "reason",
                     "recurringWeekday",
                     "startDate",

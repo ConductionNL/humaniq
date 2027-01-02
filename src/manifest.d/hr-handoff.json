@@ -43,7 +43,16 @@
 				"title": "Handoff mutations",
 				"columns": [
 					"handoffId",
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"kind",
 					"effectiveDate",
 					"sourceSchema"

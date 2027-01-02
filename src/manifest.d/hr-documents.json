@@ -11,7 +11,16 @@
 				"columns": [
 					"documentType",
 					"status",
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"generatedAt"
 				],
 				"sort": {
@@ -109,7 +118,16 @@
 				"route": "/jaaropgaven",
 				"title": "Annual statements",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"year",
 					"totalGrossPay",
 					"totalLoonheffing",

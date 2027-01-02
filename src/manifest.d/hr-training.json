@@ -9,7 +9,16 @@
 				"route": "/trainings",
 				"title": "Trainings",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"title",
 					"plannedOn",
 					"status",

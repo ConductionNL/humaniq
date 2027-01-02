@@ -417,6 +417,35 @@ class Ib47MessageAdapterTest extends TestCase {
 	}//end testAnEngineThatCannotRenderStoresNothing()
 
 	/**
+	 * A template that lost its "Payments per payee" section is a refusal, not "no payments":
+	 * the service answers engine-unavailable and stores nothing.
+	 *
+	 * @return void
+	 */
+	public function testATemplateWithoutThePerPayeeSectionStoresNothing(): void {
+		$store = new FakeObjectStore();
+		$fragment = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/register.d/hr-report-templates.json'), true, 512, JSON_THROW_ON_ERROR);
+		foreach ($fragment['components']['objects'] as $template) {
+			$schema = (string)$template['@self']['schema'];
+			$slug   = (string)$template['@self']['slug'];
+			unset($template['@self']);
+			foreach ((array)($template['sections'] ?? []) as $index => $section) {
+				if (($section['title'] ?? '') === 'Payments per payee') {
+					$template['sections'][$index]['title'] = 'Something else';
+				}
+			}
+
+			$store->seed($schema, 'template-' . $slug, $template);
+		}
+
+		$service = $this->serviceWithRelNr(relNr: 'SWO12345', figures: $this->engineRender(store: $store));
+		$outcome = $service->assemble('ADM-001', 2026, 'payroll-1');
+
+		self::assertSame('engine-unavailable', $outcome['status']);
+		self::assertSame([], $this->rowsOf('ThirdPartyReport'));
+	}//end testATemplateWithoutThePerPayeeSectionStoresNothing()
+
+	/**
 	 * The meldingsIDs of the stored message.
 	 *
 	 * @return list<string>

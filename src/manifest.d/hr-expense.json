@@ -437,7 +437,16 @@
 				"route": "/expenses",
 				"title": "Expenses",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"title",
 					"amount",
 					"category",
@@ -469,7 +478,16 @@
 				"route": "/commute-arrangements",
 				"title": "Commuting arrangements",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"distanceKmOneWay",
 					"daysPerWeek",
 					"transportMode",
@@ -601,7 +619,16 @@
 				"route": "/recurring-allowances",
 				"title": "Recurring allowances",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"kind",
 					"amountPerMonth",
 					"amountPerDay",
