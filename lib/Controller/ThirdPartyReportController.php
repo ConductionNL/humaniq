@@ -80,7 +80,7 @@ class ThirdPartyReportController extends Controller {
 	 * and payroll, 400 on a blank administration or a year that is not a
 	 * year, 404 when the administration does not resolve for the caller,
 	 * 409 when the service refuses (a report already ready or sent, a year
-	 * without payments).
+	 * without payments), 503 when the report engine cannot render the figures.
 	 *
 	 * @param string|null $administrationId The administration (administrationId, e.g. ADM-001).
 	 * @param string|null $year             The year, YYYY.
@@ -105,8 +105,23 @@ class ThirdPartyReportController extends Controller {
 
 		// The year is refused above when malformed, so it is an int here.
 		$outcome = $this->payments->reports->assemble($administrationId, (int)$year, $uid);
-		return new JSONResponse($outcome, (($outcome['status'] ?? '') === 'assembled' ? 200 : 409));
+		return new JSONResponse($outcome, self::assembleStatus(status: (string)($outcome['status'] ?? '')));
 	}//end assemble()
+
+	/**
+	 * The HTTP status of an assemble outcome: 200 assembled, 503 when the report engine cannot render, else 409.
+	 *
+	 * @param string $status The outcome's status.
+	 *
+	 * @return int
+	 */
+	private static function assembleStatus(string $status): int {
+		return match ($status) {
+			'assembled' => 200,
+			'engine-unavailable' => 503,
+			default => 409,
+		};
+	}//end assembleStatus()
 
 	/**
 	 * The response refusing a malformed assemble request or an unreadable administration, or null.

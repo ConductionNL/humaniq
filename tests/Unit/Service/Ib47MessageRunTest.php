@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Unit tests for ThirdPartyReportRun.
+ * Unit tests for Ib47MessageRun.
  *
  * @category Test
  * @package  OCA\Humaniq\Tests\Unit\Service
@@ -20,16 +20,21 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Tests\Unit\Service;
 
-use OCA\Humaniq\Service\ThirdPartyReportRun;
+use OCA\Humaniq\Service\Ib47MessageRun;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A third-party report run starts empty and keeps what a step writes to it, separately per run.
  */
-class ThirdPartyReportRunTest extends TestCase {
+class Ib47MessageRunTest extends TestCase {
 
+	/**
+	 * A new run holds nothing yet.
+	 *
+	 * @return void
+	 */
 	public function testAFreshRunIsEmptyAndHasNoCurrentReport(): void {
-		$run = new ThirdPartyReportRun();
+		$run = new Ib47MessageRun();
 
 		$this->assertSame('', $run->administrationId);
 		$this->assertSame(0, $run->year);
@@ -41,9 +46,14 @@ class ThirdPartyReportRunTest extends TestCase {
 		$this->assertSame([], $run->findings);
 	}
 
+	/**
+	 * Two runs do not share state.
+	 *
+	 * @return void
+	 */
 	public function testWhatAStepWritesIsKeptOnThatRunOnly(): void {
-		$first  = new ThirdPartyReportRun();
-		$second = new ThirdPartyReportRun();
+		$first  = new Ib47MessageRun();
+		$second = new Ib47MessageRun();
 
 		$first->year    = 2026;
 		$first->current = ['id' => 'r1'];
