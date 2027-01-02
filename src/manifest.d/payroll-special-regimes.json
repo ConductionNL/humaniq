@@ -22,7 +22,16 @@
 				"route": "/benefit-entitlements",
 				"title": "Benefit entitlements",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"kind",
 					"paymentMode",
 					"startDate",

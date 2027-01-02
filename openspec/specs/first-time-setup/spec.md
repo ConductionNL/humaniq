@@ -205,11 +205,13 @@ configured, the page SHALL list humaniq's own items only and make no network cal
 Rows: `plt-template-store` (humaniq matrix). Board: `humaniq/HuSetUp`.
 
 #### Scenario: An administrator installs a published leave policy
+@e2e tests/e2e/spec-coverage/configuration-store.spec.ts
 - **GIVEN** a trusted registry that publishes a leave policy set for humaniq
 - **WHEN** an administrator opens the Marketplace page and installs it
 - **THEN** OpenRegister records the set as installed and its leave types appear in humaniq
 
 #### Scenario: No registry means no outside call
+@e2e tests/e2e/spec-coverage/configuration-store.spec.ts
 - **GIVEN** no marketplace registry configured
 - **WHEN** an administrator opens the Marketplace page
 - **THEN** the page lists humaniq's own items and the browser makes no request outside the instance
@@ -224,11 +226,13 @@ step SHALL never block access to the app.
 Rows: `plt-template-store` (humaniq matrix). Board: `humaniq/HuSetUp`, step Sjablonen.
 
 #### Scenario: Picked templates show in the summary
+@e2e tests/e2e/spec-coverage/configuration-store.spec.ts
 - **GIVEN** an administrator in the setup wizard
 - **WHEN** they pick a leave policy and a review cycle on the Sjablonen step and continue
 - **THEN** both sets are installed and the closing step names them
 
 #### Scenario: A skipped step stays closed
+@e2e tests/e2e/spec-coverage/configuration-store.spec.ts
 - **GIVEN** an administrator who skipped the Sjablonen step
 - **WHEN** the wizard reads the setup status again
 - **THEN** the step reads done and the wizard does not reopen over the app

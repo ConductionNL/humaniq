@@ -14,6 +14,7 @@
  @spec openspec/changes/sign-in-and-hosting-are-the-platforms/specs/irma-digid-auth/spec.md#REQ-AUTH-004
  @spec openspec/changes/sign-in-and-hosting-are-the-platforms/specs/irma-digid-auth/spec.md#REQ-AUTH-005
  @spec openspec/changes/sign-in-and-hosting-are-the-platforms/specs/irma-digid-auth/spec.md#REQ-AUTH-006
+ @spec openspec/specs/leave-calendar-nc/spec.md#requirement-an-administrator-picks-the-leave-calendar-in-the-admin-settings
 -->
 <template>
 	<!-- Board HuSettings (hydra admin-settings-tabs): the library admin
@@ -108,6 +109,8 @@
 						{{ signInMessage }}
 					</p>
 				</CnSettingsSection>
+				<!-- leave-calendar-nc: the calendar approved leave is written to. -->
+				<LeaveCalendarSection />
 				<!-- feature-toggle-surface: modules that ship off, such as the WBSO
 				     administration, are switched on here. CnFeatureToggles reads and
 				     saves through /api/settings, OpenRegister's settings plane. -->
@@ -231,6 +234,7 @@ import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcCheckboxRadioSwitch, NcTextField } from '@nextcloud/vue'
 import { defineComponent } from 'vue'
+import LeaveCalendarSection from './LeaveCalendarSection.vue'
 import { adminTabs } from './adminTabs.js'
 import { auditLinks, auditSentence, auditUrls, loadAuditEntries } from './auditTrail.js'
 import { allowedAfterToggle, loadCategories, saveCategories } from './expenseCategories.js'
@@ -246,6 +250,7 @@ export default defineComponent({
 		CnAdminSettingsShell,
 		CnFeatureToggles,
 		CnSettingsSection,
+		LeaveCalendarSection,
 		NcButton,
 		NcCheckboxRadioSwitch,
 		NcTextField,

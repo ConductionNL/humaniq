@@ -1,5 +1,10 @@
 {
     "translations": {
+        "Colleague": "Colleague",
+        "Nobody in your unit is on leave in the coming weeks": "Nobody in your unit is on leave in the coming weeks",
+        "Until": "Until",
+        "Who in your unit is on leave in the coming weeks.": "Who in your unit is on leave in the coming weeks.",
+        "Who is away": "Who is away",
         "Planned hours minus the norm. Above zero is an overload.": "Planned hours minus the norm. Above zero is an overload.",
         "Make employer statement": "Make employer statement",
         "Making the employer statement failed.": "Making the employer statement failed.",
@@ -1568,6 +1573,7 @@
         "Team": "Team",
         "Team expense approval": "Team expense approval",
         "Team leave approval": "Team leave approval",
+        "Leave requests without a manager": "Leave requests without a manager",
         "Team timesheet approval": "Team timesheet approval",
         "Template": "Template",
         "Temporary contracts": "Temporary contracts",
@@ -4425,7 +4431,18 @@
         "Activity (optional)": "Activity (optional)",
         "Discard": "Discard",
         "Nothing left to book for this day.": "Nothing left to book for this day.",
-        "Deprecated: no longer written. The identifier of the record this booking was imported from, in its source system; integriq now keeps it on the import's contract. Empty for bookings entered by hand.": "Deprecated: no longer written. The identifier of the record this booking was imported from, in its source system; integriq now keeps it on the import's contract. Empty for bookings entered by hand."
+        "Deprecated: no longer written. The identifier of the record this booking was imported from, in its source system; integriq now keeps it on the import's contract. Empty for bookings entered by hand.": "Deprecated: no longer written. The identifier of the record this booking was imported from, in its source system; integriq now keeps it on the import's contract. Empty for bookings entered by hand.",
+        "Leave calendar": "Leave calendar",
+        "Approved leave is written to this calendar. Choose a calendar you can edit; without one, leave reaches no calendar.": "Approved leave is written to this calendar. Choose a calendar you can edit; without one, leave reaches no calendar.",
+        "Calendar for leave": "Calendar for leave",
+        "No calendar": "No calendar",
+        "The leave calendar could not be loaded.": "The leave calendar could not be loaded.",
+        "The leave calendar is saved.": "The leave calendar is saved.",
+        "The leave calendar could not be saved.": "The leave calendar could not be saved.",
+        "Leave approver group": "Leave approver group",
+        "The Nextcloud group whose members approve the leave requests of this team. Leave empty when only the manager approves.": "The Nextcloud group whose members approve the leave requests of this team. Leave empty when only the manager approves.",
+        "Approvers": "Approvers",
+        "The accounts in the approver group of the employee's team, who may read and decide this request.": "The accounts in the approver group of the employee's team, who may read and decide this request."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

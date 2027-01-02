@@ -25,6 +25,9 @@ namespace OCA\Humaniq\Tests\Unit\Notification;
 use OCA\Humaniq\Notification\ManagerOrDeputyRecipientResolver;
 use OCA\Humaniq\Tests\Unit\Support\ApprovalsFixture;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCP\IGroup;
+use OCP\IGroupManager;
+use OCP\IUser;
 use PHPUnit\Framework\TestCase;
 
 class ManagerOrDeputyRecipientResolverTest extends TestCase {
@@ -34,6 +37,7 @@ class ManagerOrDeputyRecipientResolverTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->seedTeam();
+		$this->store->seed('Employee', 'emp-solo', ['firstName' => 'Solo', 'lastName' => 'Medewerker', 'nextcloudUserId' => 'solo']);
 		$this->store->state->objects['ManagerDeputy'] = [];
 		$today = gmdate('Y-m-d');
 		$this->store->seed('ManagerDeputy', 'dep-now', ['managerUserId' => 'mila', 'deputyUserId' => 'dirk', 'from' => $today, 'until' => $today]);
@@ -49,6 +53,22 @@ class ManagerOrDeputyRecipientResolverTest extends TestCase {
 	public function testALeaveTradeWithoutAManagerReachesTheOrgChartManagerAndDeputy(): void {
 		self::assertSame(['mila', 'dirk'], $this->resolve(['employeeId' => 'emp-noor', 'status' => 'submitted']));
 	}//end testALeaveTradeWithoutAManagerReachesTheOrgChartManagerAndDeputy()
+
+	public function testARequestWithoutAManagerReachesEveryHrMemberExceptTheRequester(): void {
+		$recipients = $this->resolve(['employeeId' => 'emp-solo', 'userId' => 'solo', 'status' => 'submitted'], ['hr-one', 'solo', 'hr-two']);
+
+		self::assertSame(['hr-one', 'hr-two'], $recipients);
+	}//end testARequestWithoutAManagerReachesEveryHrMemberExceptTheRequester()
+
+	public function testARequestWithAManagerDoesNotReachHr(): void {
+		$recipients = $this->resolve(['employeeId' => 'emp-sam', 'userId' => 'sam', 'managerUserId' => 'mila', 'status' => 'submitted'], ['hr-one']);
+
+		self::assertSame(['mila', 'dirk'], $recipients);
+	}//end testARequestWithAManagerDoesNotReachHr()
+
+	public function testNobodyIsNotifiedWhenThereIsNoManagerAndNoHrGroup(): void {
+		self::assertSame([], $this->resolve(['employeeId' => 'emp-solo', 'userId' => 'solo', 'status' => 'submitted'], null));
+	}//end testNobodyIsNotifiedWhenThereIsNoManagerAndNoHrGroup()
 
 	public function testTheFourSubmittedRulesUseTheResolver(): void {
 		$rules = [
@@ -66,12 +86,51 @@ class ManagerOrDeputyRecipientResolverTest extends TestCase {
 		}
 	}//end testTheFourSubmittedRulesUseTheResolver()
 
-	private function resolve(array $request): array {
+	/**
+	 * Resolve a request's recipients.
+	 *
+	 * @param array<string, mixed>   $request   The submitted request.
+	 * @param array<int, string>|null $hrMembers The members of the HR group, or null when the group does not exist.
+	 *
+	 * @return array<int, string>
+	 */
+	private function resolve(array $request, ?array $hrMembers=[]): array {
 		$entity = new ObjectEntity();
 		$entity->setUuid('req-1');
 		$entity->setObject($request);
 
-		return (new ManagerOrDeputyRecipientResolver($this->deputies()))->resolve($entity, ['action' => 'submit']);
+		return (new ManagerOrDeputyRecipientResolver($this->deputies(), $this->groupsWith(hrMembers: $hrMembers)))->resolve($entity, ['action' => 'submit']);
 	}//end resolve()
+
+	/**
+	 * A group manager whose HR group holds these accounts.
+	 *
+	 * @param array<int, string>|null $hrMembers The accounts, or null for no such group.
+	 *
+	 * @return IGroupManager
+	 */
+	private function groupsWith(?array $hrMembers): IGroupManager {
+		$groups = $this->createMock(IGroupManager::class);
+		if ($hrMembers === null) {
+			$groups->method('get')->willReturn(null);
+
+			return $groups;
+		}
+
+		$users = array_map(
+			function (string $uid): IUser {
+				$user = $this->createMock(IUser::class);
+				$user->method('getUID')->willReturn($uid);
+
+				return $user;
+			},
+			$hrMembers
+		);
+		$group = $this->createMock(IGroup::class);
+		$group->method('getUsers')->willReturn($users);
+		$groups->method('get')->with('humaniq-hr')->willReturn($group);
+
+		return $groups;
+	}//end groupsWith()
 
 }//end class

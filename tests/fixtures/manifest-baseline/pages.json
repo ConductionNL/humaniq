@@ -272,6 +272,10 @@
 		"route": "/wbso/hours-statements/:id"
 	},
 	{
+		"id": "WhoIsAway",
+		"route": "/who-is-away"
+	},
+	{
 		"id": "PayTransparencyReport",
 		"route": "/reports/pay-transparency"
 	},

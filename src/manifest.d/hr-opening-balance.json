@@ -9,7 +9,16 @@
 				"route": "/opening-balances",
 				"title": "Opening balances",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"year",
 					"lastPeriodInPrevious",
 					"grossWage",

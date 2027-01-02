@@ -27,12 +27,14 @@ use OCA\Humaniq\Service\CostAllocationSplit;
 use OCA\Humaniq\Service\OrgResolutionService;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A record covers the period when it is active on the first day or starts inside it.
  */
 #[CoversClass(CostAllocationCoverage::class)]
+#[UsesClass(OrgResolutionService::class)]
 class CostAllocationCoverageTest extends TestCase {
 
 	/**

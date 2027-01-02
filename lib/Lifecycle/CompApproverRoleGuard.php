@@ -36,6 +36,7 @@ use OCA\Humaniq\Kernel\Contracts\ChangeApprovalRulesInterface;
 use OCA\Humaniq\Service\RecordStoreInterface;
 use OCA\OpenRegister\Lifecycle\GuardResult;
 use OCA\OpenRegister\Lifecycle\LifecycleGuardInterface;
+use Override;
 
 /**
  * Only the salary rule's approver role approves a pay change.
@@ -78,6 +79,7 @@ class CompApproverRoleGuard implements LifecycleGuardInterface {
 	 *
 	 * @spec openspec/specs/comp-cycles/spec.md#REQ-COMP-004
 	 */
+	#[Override]
 	public function check(array $object, string $action, string $userId): GuardResult {
 		$twoPerson = (new NoSelfApprovalGuard())->check($object, $action, $userId);
 		if ($twoPerson->isAllowed() === false) {

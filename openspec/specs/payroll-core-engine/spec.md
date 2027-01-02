@@ -218,6 +218,7 @@ MUST pass.
 - **THEN** the response is 404 and no calculation or write occurs
 
 #### Scenario: Detail page recalculates a draft run
+@e2e tests/e2e/spec-coverage/payroll-run-recalculate.spec.ts
 - **GIVEN** a draft run opened on PayrollRunDetail
 - **WHEN** the user executes "(Her)berekenen" and confirms
 - **THEN** the endpoint recalculates the run and the refreshed page shows the updated totals and

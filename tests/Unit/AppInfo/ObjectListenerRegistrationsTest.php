@@ -81,6 +81,7 @@ namespace OCA\Humaniq\Tests\Unit\AppInfo {
 	 */
 	#[CoversClass(ObjectListenerRegistrations::class)]
 	#[UsesClass(\OCA\Humaniq\Listener\FilteredObjectSubscriptions::class)]
+	#[UsesClass(\OCA\Humaniq\Listener\ManagerAccessListeners::class)]
 	class ObjectListenerRegistrationsTest extends TestCase {
 
 		/**

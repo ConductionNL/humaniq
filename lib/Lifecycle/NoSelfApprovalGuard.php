@@ -57,6 +57,7 @@ namespace OCA\Humaniq\Lifecycle;
 
 use OCA\OpenRegister\Lifecycle\GuardResult;
 use OCA\OpenRegister\Lifecycle\LifecycleTransitionGuardInterface;
+use Override;
 
 /**
  * Denies self-approval / self-rejection of a timesheet or expense claim.
@@ -86,6 +87,7 @@ class NoSelfApprovalGuard implements LifecycleTransitionGuardInterface {
 	 *
 	 * @return array<int, string>
 	 */
+	#[Override]
 	protected function storedOwnershipFields(): array {
 		return ['employeeId', 'userId', 'employeeUserId', 'proposedBy'];
 	}//end storedOwnershipFields()
@@ -109,6 +111,7 @@ class NoSelfApprovalGuard implements LifecycleTransitionGuardInterface {
 	 * @spec openspec/changes/archive/2026-06-22-hrmq-timesheet-approval/specs/hrmq-timesheet-approval/spec.md
 	 * @spec openspec/specs/comp-collective-raise-and-step-increase/spec.md#REQ-CRS-002
 	 */
+	#[Override]
 	public function check(array $object, string $action, string $userId): GuardResult {
 		if ($userId === '') {
 			return GuardResult::deny('U moet ingelogd zijn om goed te keuren of af te keuren.');

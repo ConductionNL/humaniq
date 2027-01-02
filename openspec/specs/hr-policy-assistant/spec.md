@@ -15,12 +15,14 @@ offers to forward a question it cannot answer to HR.
 Rows: `dm-ai-policy-assistant` (humaniq matrix).
 
 #### Scenario: An employee asks about the train ticket rule
+@e2e tests/e2e/spec-coverage/hr-policy-assistant.spec.ts
 - **GIVEN** a published expense policy saying public transport is reimbursed in full
 - **WHEN** an employee on `MijnHr` asks the assistant whether a train ticket to a training course
   is reimbursed
 - **THEN** the answer says yes and cites the expense policy announcement
 
 #### Scenario: An unanswerable question goes to HR
+@e2e tests/e2e/spec-coverage/hr-policy-assistant.spec.ts
 - **GIVEN** no source covers the question
 - **WHEN** the employee asks it
 - **THEN** the assistant says so and offers to forward it, and a forwarded question reaches the
@@ -35,6 +37,7 @@ link to the matching Mijn HR page.
 Rows: `dm-ai-policy-assistant` (humaniq matrix).
 
 #### Scenario: How many holiday hours do I have left
+@e2e tests/e2e/spec-coverage/hr-policy-assistant.spec.ts
 - **GIVEN** an employee asking the assistant for their remaining holiday hours
 - **WHEN** the assistant answers
 - **THEN** it gives no figure and links to `MijnVerlof`, and no MCP call reads `LeaveBalance`

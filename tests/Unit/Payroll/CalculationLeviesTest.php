@@ -26,6 +26,7 @@ use OCA\Humaniq\Payroll\CalculationLevies;
 use OCA\Humaniq\Payroll\InsuranceTariffs;
 use OCA\Humaniq\Payroll\WageTaxElection;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -34,6 +35,8 @@ use PHPUnit\Framework\TestCase;
  * @spec openspec/specs/payroll-core-engine/spec.md#REQ-PCE-001
  */
 #[CoversClass(CalculationLevies::class)]
+#[UsesClass(InsuranceTariffs::class)]
+#[UsesClass(WageTaxElection::class)]
 final class CalculationLeviesTest extends TestCase {
 
 	/**

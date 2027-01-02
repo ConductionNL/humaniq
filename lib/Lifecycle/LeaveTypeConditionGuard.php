@@ -51,6 +51,7 @@ use OCA\Humaniq\Service\LeaveSubmissionConditionService;
 use OCA\Humaniq\Service\LeaveTypeResolver;
 use OCA\OpenRegister\Lifecycle\GuardResult;
 use OCA\OpenRegister\Lifecycle\LifecycleGuardInterface;
+use Override;
 
 /**
  * Denies a leave submit whose type's own conditions are not met.
@@ -91,6 +92,7 @@ final class LeaveTypeConditionGuard implements LifecycleGuardInterface {
 	 *
 	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-T02
 	 */
+	#[Override]
 	public function check(array $object, string $action, string $userId): GuardResult {
 		try {
 			$types = $this->gateway->loadAll('LeaveType');

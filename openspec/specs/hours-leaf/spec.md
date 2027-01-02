@@ -46,6 +46,7 @@ object's uuid.
 @e2e exclude covered in part by `tests/Unit/Service/ObjectWeekHoursTest.php` (phpunit), which asserts the time-entry read is filtered on `domainObjectType` and `domainObjectRef`; the consuming app's manifest holding no humaniq query lives in that app's repository and is not asserted here
 
 #### Scenario: The surface is absent when Humaniq is
+@e2e tests/e2e/hours-leaf-absent-without-humaniq.spec.ts
 - **WHEN** the consuming app is installed and Humaniq is not
 - **THEN** no `humaniq-hours` leaf is registered, so the host renders no hours
   surface at all — rather than a tile showing `0`, which is what a real zero
@@ -98,6 +99,7 @@ shortcut for work happening right now, and a shortcut behind a menu costs two
 presses for the one thing that has to be instant.
 
 #### Scenario: Booking hours from a case
+@e2e tests/e2e/hours-leaf-card.spec.ts
 - **WHEN** a user activates the book-hours action on a host object
 - **THEN** a Humaniq dialog opens over the host page, seeded with that object's
   `domainObjectType` and `domainObjectRef`, so the reference is written by the
@@ -117,24 +119,28 @@ presses for the one thing that has to be instant.
 @e2e exclude The spinner lives only between the press and the server's answer, on a consuming app's page. It was verified by hand on dossiq's case page with the start request held back; humaniq has no page that hosts the leaf.
 
 #### Scenario: Opening the hour administration for a case
+@e2e tests/e2e/hours-leaf-card.spec.ts
 - **WHEN** a user activates the view-hours action
 - **THEN** Humaniq's time-entry index opens filtered to that object's
   `domainObjectType` and `domainObjectRef`, showing every booking behind the
   total rather than the recent few.
 
 #### Scenario: Running a timer against a case
+@e2e tests/e2e/hours-leaf-card.spec.ts
 - **WHEN** a user starts the timer and later stops it
 - **THEN** a time entry carrying the host object's reference is written, and the
   widget's total reflects it without a page reload.
 
 #### Scenario: The card lists no bookings
 
+@e2e tests/e2e/hours-leaf-card.spec.ts
 - **WHEN** the host object carries several bookings
 - **THEN** the card shows only the total and the caller's share, and lists none
   of the bookings behind them, which stay reachable through View hours in the
   action menu.
 
 #### Scenario: The controls in the card header
+@e2e tests/e2e/hours-leaf-card.spec.ts
 - **WHEN** the card renders
 - **THEN** its header carries the card's icon and title on the left and, on the
   right, a stopwatch and then a single action button whose menu offers Book
@@ -144,12 +150,14 @@ presses for the one thing that has to be instant.
 
 
 #### Scenario: The action menu is not clipped by the host
+@e2e tests/e2e/hours-leaf-card.spec.ts
 - **WHEN** the action button is pressed on a card whose host cell scrolls
 - **THEN** the whole menu is visible over the neighbouring content, and a press
   outside it, Escape, a scroll or a resize closes it.
 
 
 #### Scenario: The surface while the timer runs
+@e2e tests/e2e/hours-leaf-card.spec.ts
 - **WHEN** the timer is running
 - **THEN** the tile shows the elapsed time in place of its figures and the timer
   control reads as a stop, so the reader can tell at a glance that the object is
@@ -234,6 +242,7 @@ there is nothing that can disagree with it.
 
 #### Scenario: Leaving and returning mid-timer
 
+@e2e tests/e2e/hours-leaf-card.spec.ts
 - **WHEN** a user starts the timer on a host object, navigates away, and later
   opens that object again
 - **THEN** the surface mounts showing the timer running, counting from the stored
@@ -241,6 +250,7 @@ there is nothing that can disagree with it.
 
 #### Scenario: A timer running against a different object
 
+@e2e tests/e2e/hours-leaf-card.spec.ts
 - **WHEN** a user with a timer running against object A opens object B
 - **THEN** B's surface says a timer is running elsewhere, and its stopwatch is
   present but disabled with that reason as its accessible name, because the

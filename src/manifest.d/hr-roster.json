@@ -308,7 +308,16 @@
 				"title": "Roster assignments",
 				"columns": [
 					"date",
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"shiftId",
 					"plannedStart",
 					"plannedEnd"

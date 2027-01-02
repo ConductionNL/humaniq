@@ -87,23 +87,22 @@ class LeaveScheduleController extends Controller {
 	/**
 	 * `GET /api/leave/schedule` — one org unit's leave over a period.
 	 *
-	 * @param string|null $orgUnitId The org unit to read.
+	 * @param string|null $orgUnitId The org unit to read; empty for the caller's own colleagues.
 	 * @param string|null $from First day of the period (ISO date).
 	 * @param string|null $to Last day of the period (ISO date).
 	 *
 	 * Open to whoever may read the unit's agenda: its members, its managers
-	 * and their deputies, and HR.
+	 * and their deputies, and HR. Without a unit the schedule covers the
+	 * colleagues the caller may read the agenda of: the caller's own unit for
+	 * an employee, everybody for HR.
 	 *
-	 * @return JSONResponse The entries, 400 when the parameters are unusable, 403 when the caller may not read the unit.
+	 * @return JSONResponse The entries, 400 when the window is unusable, 403 when the caller may not read the unit or has no colleagues to read.
 	 *
 	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S01
 	 */
 	#[NoAdminRequired]
 	public function schedule(string|null $orgUnitId = null, string|null $from = null, string|null $to = null): JSONResponse {
 		$orgUnitId = trim((string)$orgUnitId);
-		if ($orgUnitId === '') {
-			return new JSONResponse(['error' => 'orgUnitId is verplicht.'], Http::STATUS_BAD_REQUEST);
-		}
 
 		$window = $this->window(from: $from, to: $to);
 		if ($window === null) {
@@ -136,9 +135,38 @@ class LeaveScheduleController extends Controller {
 			'from' => $from->format('Y-m-d'),
 			'to' => $to->format('Y-m-d'),
 			'memberCount' => count($members),
-			'entries' => $this->schedule->compose(requests: $requests, memberEmployeeIds: $members, from: $from, to: $to, visibleRequestIds: $this->visibleRequestIds(requests: $requests)),
+			'entries' => $this->withNames(entries: $this->schedule->compose(requests: $requests, memberEmployeeIds: $members, from: $from, to: $to, visibleRequestIds: $this->visibleRequestIds(requests: $requests))),
 		];
 	}//end scheduleBody()
+
+	/**
+	 * Each entry with the name of the employee who is away.
+	 *
+	 * The names of the members of the schedule only: entries are already limited to
+	 * the colleagues the caller may read the agenda of. An employee without a name
+	 * on record gets an empty name rather than no key.
+	 *
+	 * @param array<int, array<string, mixed>> $entries The composed entries.
+	 *
+	 * @return array<int, array<string, mixed>> The entries with `employeeName`.
+	 *
+	 * @spec openspec/specs/leave-management/spec.md#REQ-LVM-S01
+	 */
+	private function withNames(array $entries): array {
+		if ($entries === []) {
+			return $entries;
+		}
+
+		$names = [];
+		foreach ($this->gateway->loadAll('Employee') as $employee) {
+			$names[trim((string)($employee['id'] ?? ''))] = trim(trim((string)($employee['firstName'] ?? '')).' '.trim((string)($employee['lastName'] ?? '')));
+		}
+
+		return array_map(
+			static fn (array $entry): array => ($entry + ['employeeName' => ($names[(string)($entry['employeeId'] ?? '')] ?? '')]),
+			$entries
+		);
+	}//end withNames()
 
 
 	/**

@@ -8136,6 +8136,14 @@
               "match": {
                 "managerUserId": "$userId"
               }
+            },
+            {
+              "group": "authenticated",
+              "match": {
+                "approverUserIds": {
+                  "$contains": "$userId"
+                }
+              }
             }
           ],
           "create": [
@@ -8154,6 +8162,14 @@
               "group": "authenticated",
               "match": {
                 "managerUserId": "$userId"
+              }
+            },
+            {
+              "group": "authenticated",
+              "match": {
+                "approverUserIds": {
+                  "$contains": "$userId"
+                }
               }
             }
           ],
@@ -19503,7 +19519,7 @@
             "type": "string",
             "maxLength": 12,
             "description": "The payee's initials, for example J.P.",
-            "x-notes": "UBD ONTVANGER/voorletters (an1..6). ThirdPartyReportService cuts a longer value to five characters plus a hyphen, as the Belastingdienst handbook (Deel 2, 4.5.4) prescribes."
+            "x-notes": "UBD ONTVANGER/voorletters (an1..6). Ib47MessageAdapter cuts a longer value to five characters plus a hyphen, as the Belastingdienst handbook (Deel 2, 4.5.4) prescribes."
           },
           "prefix": {
             "title": "Prefix",

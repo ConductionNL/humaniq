@@ -25,6 +25,7 @@ namespace OCA\Humaniq\Tests\Unit\Service\DayTimeline;
 use OCA\Humaniq\Service\DayTimeline\CloseDayProposal;
 use OCA\Humaniq\Service\DayTimeline\DayLedger;
 use OCA\Humaniq\Service\DayTimeline\DayTimeline;
+use OCA\Humaniq\Service\DayTimeline\ObjectLinkResolver;
 use OCA\Humaniq\Service\DayTimeline\TimelineBlock;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -35,6 +36,7 @@ use PHPUnit\Framework\TestCase;
  */
 #[CoversClass(CloseDayProposal::class)]
 #[CoversClass(DayLedger::class)]
+#[CoversClass(ObjectLinkResolver::class)]
 #[CoversClass(\OCA\Humaniq\Service\DayTimeline\CloseDayRow::class)]
 #[UsesClass(\OCA\Humaniq\Service\DayTimeline\DayTimeline::class)]
 #[UsesClass(\OCA\Humaniq\Service\DayTimeline\TimelineBlock::class)]
@@ -73,11 +75,34 @@ final class CloseDayProposalTest extends TestCase {
 		self::assertSame(['2026-12-30'], array_values(array_unique(array_column($result['rows'], 'date'))));
 		self::assertSame('Case A', $result['rows'][0]['title']);
 		self::assertSame('dossiq', $result['rows'][0]['app']);
-		self::assertSame([['start' => 1000, 'end' => 1600], ['start' => 5000, 'end' => 7100]], $result['rows'][0]['blocks']);
+		self::assertSame(
+			[
+				['start' => 1000, 'end' => 1600, 'from' => date('H:i', 1000), 'to' => date('H:i', 1600)],
+				['start' => 5000, 'end' => 7100, 'from' => date('H:i', 5000), 'to' => date('H:i', 7100)],
+			],
+			$result['rows'][0]['blocks']
+		);
+		self::assertArrayNotHasKey('url', $result['rows'][0]);
 		self::assertSame([45, 45, 50], array_column($result['rows'], 'proposedMinutes'));
 		self::assertSame(140, $result['proposedMinutes']);
 		self::assertSame(0, $result['bookedMinutes']);
 	}//end testOneRowPerObjectWithTitleAppBlocksAndTotal()
+
+	/**
+	 * A row carries its object's address in the owning app when the resolver knows one.
+	 *
+	 * @return void
+	 */
+	public function testARowLinksToItsObjectWhenTheResolverKnowsTheAddress(): void {
+		$links = $this->createMock(ObjectLinkResolver::class);
+		$links->method('urlFor')->willReturnCallback(static fn (string $object): ?string => ($object === 'r/case/a' ? '/apps/dossiq/cases/a' : null));
+
+		$result = (new CloseDayProposal(links: $links))->rows(timeline: self::day(), ledger: new DayLedger(booked: [], discarded: []));
+
+		self::assertSame('/apps/dossiq/cases/a', $result['rows'][0]['url']);
+		self::assertArrayNotHasKey('url', $result['rows'][1]);
+		self::assertArrayNotHasKey('url', $result['rows'][2]);
+	}//end testARowLinksToItsObjectWhenTheResolverKnowsTheAddress()
 
 	/**
 	 * Booked time on an object is shown and only the rest is proposed.

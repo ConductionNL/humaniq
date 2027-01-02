@@ -34,6 +34,7 @@ use OCA\Humaniq\Service\HumaniqRoles;
 use OCA\Humaniq\Service\RecordStoreInterface;
 use OCA\OpenRegister\Lifecycle\GuardResult;
 use OCA\OpenRegister\Lifecycle\LifecycleGuardInterface;
+use Override;
 
 /**
  * Allows HR, and only HR outside the claim, to reopen an approved claim.
@@ -69,6 +70,7 @@ class HrReopenGuard implements LifecycleGuardInterface {
 	 *
 	 * @spec openspec/changes/hr-reopens-an-approved-claim/specs/humaniq-expenses/spec.md#Requirement:-HR-SHALL-be-able-to-reopen-an-approved-expense-claim-that-no-payroll-run-holds
 	 */
+	#[Override]
 	public function check(array $object, string $action, string $userId): GuardResult {
 		if ($this->roles->isHr($userId) === false) {
 			return GuardResult::deny('Alleen HR kan een goedgekeurde declaratie heropenen.');

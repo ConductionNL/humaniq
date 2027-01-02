@@ -6,7 +6,9 @@
  * The recipients of a "request submitted" notification
  * (self-service-approvals-inbox D3): the request's manager, from its stamped
  * managerUserId or else the org chart, and every deputy standing in for that
- * manager today. The requester is never a recipient. Nothing is stamped on
+ * manager today. When no manager resolves, every member of the HR group is
+ * notified instead, so the request does not sit unseen. The requester is never
+ * a recipient. Nothing is stamped on
  * the request, so a deputy period that ends stops the notifications with it.
  *
  * Declared as `{kind: expression, resolver: <this FQCN>}` on the submitted
@@ -33,11 +35,14 @@ declare(strict_types=1);
 namespace OCA\Humaniq\Notification;
 
 use OCA\Humaniq\Kernel\Contracts\ManagerDeputiesInterface;
+use OCA\Humaniq\Service\HumaniqRoles;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Notifications\Service\Notification\RecipientResolverInterface;
+use OCP\IGroupManager;
+use Override;
 
 /**
- * The manager of a submitted request and their active deputies.
+ * The manager of a submitted request and their active deputies, or HR when there is no manager.
  *
  * @spec openspec/specs/approvals-inbox/spec.md#REQ-API-002
  */
@@ -45,9 +50,11 @@ class ManagerOrDeputyRecipientResolver implements RecipientResolverInterface {
 
 	/**
 	 * @param ManagerDeputiesInterface $deputies Managers and their deputies.
+	 * @param IGroupManager            $groups   Holds the HR group, the fallback when no manager resolves.
 	 */
 	public function __construct(
 		private readonly ManagerDeputiesInterface $deputies,
+		private readonly IGroupManager $groups,
 	) {
 
 	}//end __construct()
@@ -64,8 +71,41 @@ class ManagerOrDeputyRecipientResolver implements RecipientResolverInterface {
 	 *
 	 * @spec openspec/specs/approvals-inbox/spec.md#REQ-API-002
 	 */
+	#[Override]
 	public function resolve(ObjectEntity $object, array $context): array {
-		return $this->deputies->approversOf(request: ($object->getObject() ?? []), today: gmdate('Y-m-d'));
+		$request   = ($object->getObject() ?? []);
+		$approvers = $this->deputies->approversOf(request: $request, today: gmdate('Y-m-d'));
+		if ($approvers !== []) {
+			return $approvers;
+		}
+
+		return $this->hrMembersExcept(requester: trim((string)($request['userId'] ?? '')));
 	}//end resolve()
+
+	/**
+	 * Every member of the HR group except the requester.
+	 *
+	 * @param string $requester The account that submitted the request, or an empty string.
+	 *
+	 * @return array<int, string>
+	 *
+	 * @spec openspec/specs/approvals-inbox/spec.md#REQ-API-002
+	 */
+	private function hrMembersExcept(string $requester): array {
+		$group = $this->groups->get(HumaniqRoles::HR_GROUP);
+		if ($group === null) {
+			return [];
+		}
+
+		$uids = [];
+		foreach ($group->getUsers() as $user) {
+			$uid = $user->getUID();
+			if ($uid !== $requester && in_array($uid, $uids, true) === false) {
+				$uids[] = $uid;
+			}
+		}
+
+		return $uids;
+	}//end hrMembersExcept()
 
 }//end class

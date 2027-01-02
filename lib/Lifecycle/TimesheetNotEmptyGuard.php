@@ -37,6 +37,7 @@ namespace OCA\Humaniq\Lifecycle;
 
 use OCA\OpenRegister\Lifecycle\GuardResult;
 use OCA\OpenRegister\Lifecycle\LifecycleGuardInterface;
+use Override;
 
 /**
  * Denies submitting a timesheet without bookings or without hours.
@@ -65,6 +66,7 @@ class TimesheetNotEmptyGuard implements LifecycleGuardInterface {
 	 *
 	 * @spec openspec/changes/humaniq-hours-process-redesign/specs/time-entry-capture/spec.md#Requirement:-A-time-entry's-parent-timesheet-aggregates-its-entries-(REQ-TEC-004)
 	 */
+	#[Override]
 	public function check(array $object, string $action, string $userId): GuardResult {
 		$entryCount = $object['entryCount'] ?? null;
 		if (is_numeric($entryCount) === false || (int)$entryCount < 1) {

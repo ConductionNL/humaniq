@@ -47,5 +47,6 @@ The payslip detail page SHALL show the period factor and the dates it was comput
 whenever the factor is below 1.
 
 #### Scenario: HR reads a starter's payslip
+@e2e tests/e2e/spec-coverage/payroll-engine-port-from-shillinq.spec.ts
 - **WHEN** an HR adviser opens the June payslip of an employee who started on 16 June
 - **THEN** the page shows "Period factor 0.5 (16 June to 30 June)"

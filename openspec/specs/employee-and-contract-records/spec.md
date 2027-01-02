@@ -42,12 +42,14 @@ records that point at them (contracts, timesheets, payslips, expenses and the la
 Rows: `ppl-employee-record` (humaniq matrix).
 
 #### Scenario: An HR adviser opens the employee list
+@e2e tests/e2e/spec-coverage/core-journeys.spec.ts
 - **GIVEN** an HR adviser
 - **WHEN** they open `/employees`
 - **THEN** the page shows the employee list, or its empty state, and an add button that opens
   the create dialog
 
 #### Scenario: An HR adviser adds an employee
+@e2e tests/e2e/spec-coverage/employee-create.spec.ts
 - **GIVEN** an HR adviser on the Employees page
 - **WHEN** they open the create dialog, enter a last name and a start date and save
 - **THEN** a new Employee object exists in the humaniq register and appears in the list
@@ -59,6 +61,7 @@ Rows: `ppl-employee-record` (humaniq matrix).
 - **THEN** OpenRegister refuses the object and nothing is stored
 
 #### Scenario: The detail page shows the person and their records
+@e2e tests/e2e/spec-coverage/core-journeys.spec.ts
 - **GIVEN** a seeded employee
 - **WHEN** an HR adviser opens `/employees/{id}`
 - **THEN** the page shows the seeded field values
