@@ -3,7 +3,7 @@
 /**
  * Parity of the `third-party-payments` template with the old report code.
  *
- * The old ThirdPartyReportService summed each payee's payments of one
+ * The old Ib47MessageAdapter summed each payee's payments of one
  * administration and year itself (totalsPerPayee(), removed once this test
  * was green). Its output for the fixture below is recorded in OLD_TOTALS,
  * taken by running that code on this fixture at commit 802ca2a. The template

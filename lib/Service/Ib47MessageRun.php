@@ -1,9 +1,9 @@
 <?php
 
 /**
- * Humaniq ThirdPartyReportRun
+ * Humaniq Ib47MessageRun
  *
- * The state of assembling one yearly third-party report: the administration,
+ * The state of the IB47 adapter assembling one yearly third-party report: the administration,
  * the year, the totals per payee, the lines and the findings so far.
  *
  * @category Service
@@ -30,7 +30,7 @@ namespace OCA\Humaniq\Service;
  *
  * @spec openspec/specs/third-party-payments/spec.md#REQ-UBD-001
  */
-final class ThirdPartyReportRun {
+final class Ib47MessageRun {
 
 	/**
 	 * The administration.

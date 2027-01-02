@@ -22316,7 +22316,7 @@
 		},
 		{
 			"config": {
-				"_note": "filings-ib47 (2026-10-01): ThirdPartyPayment. ThirdPartyReportService sums them per payee and year.",
+				"_note": "filings-ib47 (2026-10-01): ThirdPartyPayment. The third-party-payments report template sums them per payee and year; Ib47MessageAdapter maps the totals into the IB47 message.",
 				"allowCreate": true,
 				"allowExport": true,
 				"columns": [
