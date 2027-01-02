@@ -446,4 +446,4 @@ Installing or upgrading humaniq SHALL import leave types, change approval rules,
 #### Scenario: A fragment that ships a person again
 
 - **WHEN** a `register.d` fragment carries an Employee under `components.objects`
-- **THEN** `InstallCarriesNoExampleRecordsTest` fails and names the fragment
+- **THEN** `RegisterFragmentsShipNoExamplesTest` fails and names the fragment
