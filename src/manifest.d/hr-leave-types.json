@@ -53,7 +53,16 @@
                 "route": "/verlofrooster",
                 "title": "Department leave schedule",
                 "columns": [
-                    "employeeId",
+                    {
+                    	"key": "employeeId",
+                    	"label": "Employee",
+                    	"widget": "fkResolve",
+                    	"widgetProps": {
+                    		"register": "humaniq",
+                    		"schema": "Employee",
+                    		"labelTemplate": "{firstName} {lastName}"
+                    	}
+                    },
                     "startDate",
                     "endDate",
                     "leaveType",

@@ -212,7 +212,16 @@
 				"route": "/loonbeslagen",
 				"title": "Wage garnishments",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"creditor",
 					"dossierRef",
 					"orderedAmount",
