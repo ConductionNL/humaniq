@@ -92,7 +92,9 @@ class BhvCertificationDeclarationTest extends TestCase {
 
 		self::assertSame('BhvCertificering', $config['schema']);
 		self::assertSame(['orgUnitId', 'rol'], $config['filters']);
-		self::assertSame(['employeeId', 'rol', 'certificaatGeldigTot', 'orgUnitId'], $config['columns']);
+		// A column is a key, or an object whose key is the property (the employee column resolves the name).
+		$keys = array_map(static fn ($column) => is_array($column) === true ? $column['key'] : $column, $config['columns']);
+		self::assertSame(['employeeId', 'rol', 'certificaatGeldigTot', 'orgUnitId'], $keys);
 		foreach (['coverage', 'ratio', 'dekking', 'adequa', 'indicator'] as $word) {
 			self::assertStringNotContainsStringIgnoringCase($word, (string) json_encode($config['columns']));
 		}
