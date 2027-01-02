@@ -600,8 +600,8 @@
 			"type": "detail"
 		},
 		{
-			"id": "MijnAanbevelingen",
-			"route": "/mijn/aanbevelingen",
+			"id": "MyReferrals",
+			"route": "/my/referrals",
 			"type": "index",
 			"title": "My referrals",
 			"config": {

@@ -48,7 +48,7 @@ https://www.tenderned.nl/aankondigingen/overzicht/415227.
 
 #### Scenario: A civil servant reports a board seat
 - **GIVEN** Ingrid de Boer under the Ambtenarenwet with no report on file
-- **WHEN** she reports a paid board seat on `MijnNevenwerkzaamheden`
+- **WHEN** she reports a paid board seat on `MySideActivities`
 - **THEN** her manager sees it on `SideActivities` to decide, and her employee record now
   counts as having reported, so `nl-ambtenaar-nevenwerkzaamheden-melding` passes
 

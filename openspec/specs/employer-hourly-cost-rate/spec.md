@@ -135,7 +135,7 @@ approved-time-entry event contract (time-entry-capture REQ-TEC-003) and are serv
 #### Scenario: The booking form offers no ledger fields
 @e2e exclude covered by tests/Unit/Settings/TimesheetApprovalDeclarationTest.php::testTheBookingFormIsAnAllowlist (phpunit; the includeFields allowlist is exact, so domainObjectRef/domainObjectType are excluded too): asserted from the declaration or the service, no browser needed
 
-- **GIVEN** the `MijnUren` create dialog
+- **GIVEN** the `MyHours` create dialog
 - **WHEN** an employee books hours
 - **THEN** the form offers `projectId` but neither `costCenter`, `allocationKey`,
   `domainObjectRef` nor `domainObjectType`

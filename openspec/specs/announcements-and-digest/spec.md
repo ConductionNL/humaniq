@@ -9,7 +9,7 @@ Announcements and policies HR publishes to an audience, with read confirmation, 
 
 HR SHALL be able to publish an announcement with an optional policy document to the whole
 administration or to chosen org units for a period. Employees in the audience SHALL see it on
-`MijnHr` and on `MijnMededelingen`; others SHALL NOT.
+`MyHr` and on `MyAnnouncements`; others SHALL NOT.
 
 Rows: `ess-announcements` (humaniq matrix).
 
@@ -17,14 +17,14 @@ Rows: `ess-announcements` (humaniq matrix).
 @e2e exclude covered by tests/Unit/Service/AnnouncementServiceTest.php::testAnEmployeeSeesWhatIsPublishedToThemToday (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 - **GIVEN** HR publishes "Nieuwe declaratieregeling 2027" to the whole administration with the
   policy attached
-- **WHEN** an employee opens `MijnHr`
+- **WHEN** an employee opens `MyHr`
 - **THEN** the announcement and its policy are shown
 
 
 #### Scenario: A team announcement stays in the team
 @e2e exclude the audience is filtered server-side before the page lists anything; covered by AnnouncementServiceTest::testAnEmployeeSeesWhatIsPublishedToThemToday and AnnouncementServiceTest::testTheAudienceMatrix (phpunit)
 - **GIVEN** an announcement for Team Burgerzaken only
-- **WHEN** an employee of another team opens `MijnMededelingen`
+- **WHEN** an employee of another team opens `MyAnnouncements`
 - **THEN** it is not listed
 
 ### Requirement: Policies SHALL be confirmable and HR SHALL see who confirmed (REQ-AND-002)

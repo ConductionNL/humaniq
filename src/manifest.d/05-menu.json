@@ -1,34 +1,34 @@
 {
 	"menu": [
 		{
-			"id": "MijnHrGroup",
+			"id": "MyHrGroup",
 			"children": [
 				{
-					"id": "MijnMededelingen",
+					"id": "MyAnnouncements",
 					"label": "My announcements",
 					"icon": "BullhornOutline",
-					"route": "MijnMededelingen"
+					"route": "MyAnnouncements"
 				},
 				{
-					"id": "MijnUren",
+					"id": "MyHours",
 					"label": "My hours",
 					"icon": "ClockCheckOutline",
-					"route": "MijnUren"
+					"route": "MyHours"
 				},
 				{
-					"id": "MijnUrenstaten",
+					"id": "MyTimesheets",
 					"label": "My timesheets",
 					"icon": "CalendarClockOutline",
-					"route": "MijnUrenstaten"
+					"route": "MyTimesheets"
 				},
 				{
-					"id": "MijnDagAfsluiten",
+					"id": "MyCloseDay",
 					"label": "Close my day",
 					"icon": "CalendarCheckOutline",
-					"route": "MijnDagAfsluiten"
+					"route": "MyCloseDay"
 				},
 				{
-					"id": "MijnDeclaraties",
+					"id": "MyExpenses",
 					"label": "My expenses",
 					"icon": "ReceiptOutline",
 					"route": "Expenses",
@@ -37,7 +37,7 @@
 					}
 				},
 				{
-					"id": "MijnVerlof",
+					"id": "MyLeave",
 					"label": "My leave",
 					"icon": "CalendarWeekendOutline",
 					"route": "LeaveRequests",
@@ -46,13 +46,13 @@
 					}
 				},
 				{
-					"id": "MijnLoonstroken",
+					"id": "MyPayslips",
 					"label": "My payslips",
 					"icon": "ReceiptTextOutline",
-					"route": "MijnLoonstroken"
+					"route": "MyPayslips"
 				},
 				{
-					"id": "MijnGegevens",
+					"id": "MyDetails",
 					"label": "My details",
 					"icon": "AccountBoxOutline",
 					"route": "Employees",
@@ -61,7 +61,7 @@
 					}
 				},
 				{
-					"id": "MijnWijzigingsverzoeken",
+					"id": "MyChangeRequests",
 					"label": "My change requests",
 					"icon": "PencilOutline",
 					"route": "ChangeRequests",
@@ -70,7 +70,7 @@
 					}
 				},
 				{
-					"id": "MijnNevenwerkzaamheden",
+					"id": "MySideActivities",
 					"label": "My side activities",
 					"icon": "BriefcaseOutline",
 					"route": "SideActivities",
@@ -79,7 +79,7 @@
 					}
 				},
 				{
-					"id": "MijnMaatregelen",
+					"id": "MyMeasures",
 					"label": "My warnings and measures",
 					"icon": "ScaleBalance",
 					"route": "RelationsCases",
@@ -88,7 +88,7 @@
 					}
 				},
 				{
-					"id": "MijnAanwezigheid",
+					"id": "MyAttendance",
 					"label": "My attendance",
 					"icon": "ClockOutline",
 					"route": "AttendanceRecords",
@@ -97,19 +97,19 @@
 					}
 				},
 				{
-					"id": "MijnBeoordelingen",
+					"id": "MyReviews",
 					"label": "My reviews",
 					"icon": "StarCheckOutline",
-					"route": "MijnBeoordelingen"
+					"route": "MyReviews"
 				},
 				{
-					"id": "MijnDoelen",
+					"id": "MyGoals",
 					"label": "My goals",
 					"icon": "BullseyeArrow",
-					"route": "MijnDoelen"
+					"route": "MyGoals"
 				},
 				{
-					"id": "MijnEnquetes",
+					"id": "MySurveys",
 					"label": "My surveys",
 					"icon": "ClipboardTextOutline",
 					"route": "SurveyInvitations",
@@ -118,13 +118,13 @@
 					}
 				},
 				{
-					"id": "MijnVerlofKopenVerkopen",
+					"id": "MyLeaveTrading",
 					"label": "Buy/sell leave",
 					"icon": "CalendarWeekendOutline",
-					"route": "MijnVerlofKopenVerkopen"
+					"route": "MyLeaveTrading"
 				},
 				{
-					"id": "MijnKeuzebudget",
+					"id": "MyChoiceBudget",
 					"label": "My choice budget",
 					"icon": "PiggyBankOutline",
 					"route": "IkbSpendRequests",
@@ -133,10 +133,10 @@
 					}
 				},
 				{
-					"id": "MijnGebruikelijkLoon",
+					"id": "MyUsualWage",
 					"label": "My customary wage",
 					"icon": "ScaleBalance",
-					"route": "MijnGebruikelijkLoon",
+					"route": "MyUsualWage",
 					"visibleIf": {
 						"user.administrationMode": {
 							"eq": "dga_single_person"
@@ -144,10 +144,10 @@
 					}
 				},
 				{
-					"id": "MijnAfdeling",
+					"id": "MyDepartment",
 					"label": "My department",
 					"icon": "SitemapOutline",
-					"route": "MijnAfdeling"
+					"route": "MyDepartment"
 				},
 				{
 					"id": "WhoIsAway",
@@ -156,13 +156,13 @@
 					"route": "WhoIsAway"
 				},
 				{
-					"id": "MijnGoedkeuringen",
+					"id": "MyApprovals",
 					"label": "My approvals",
 					"icon": "ClipboardCheckOutline",
-					"route": "MijnGoedkeuringen"
+					"route": "MyApprovals"
 				},
 				{
-					"id": "MijnVervangers",
+					"id": "MyDeputies",
 					"label": "My deputies",
 					"icon": "AccountKeyOutline",
 					"route": "ManagerDeputies",
@@ -171,7 +171,7 @@
 					}
 				},
 				{
-					"id": "MijnVacatures",
+					"id": "MyVacancies",
 					"label": "Open vacancies",
 					"icon": "BriefcaseSearchOutline",
 					"route": "Vacancies",
@@ -180,10 +180,10 @@
 					}
 				},
 				{
-					"id": "MijnAanbevelingen",
+					"id": "MyReferrals",
 					"label": "My referrals",
 					"icon": "AccountArrowRightOutline",
-					"route": "MijnAanbevelingen"
+					"route": "MyReferrals"
 				}
 			]
 		},

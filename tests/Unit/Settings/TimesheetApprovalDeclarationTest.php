@@ -141,7 +141,7 @@ class TimesheetApprovalDeclarationTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheBookingFormIsAnAllowlist(): void {
-		$config = $this->pageConfig('MijnUren');
+		$config = $this->pageConfig('MyHours');
 
 		self::assertSame(
 			['startedAt', 'endedAt', 'breakMinutes', 'description', 'activityCode', 'projectId', 'billable'],

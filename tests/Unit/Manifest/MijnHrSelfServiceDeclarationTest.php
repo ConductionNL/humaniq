@@ -67,7 +67,7 @@ class MijnHrSelfServiceDeclarationTest extends TestCase {
 		$menu = $this->manifest()['menu'];
 
 		self::assertSame('Dashboard', $menu[0]['id']);
-		self::assertSame('MijnHrGroup', $menu[1]['id']);
+		self::assertSame('MyHrGroup', $menu[1]['id']);
 	}//end testMenuOrderIsDashboardThenMijnHr()
 
 	/**
@@ -102,9 +102,9 @@ class MijnHrSelfServiceDeclarationTest extends TestCase {
 	public function testMijnHrIsARoutedGroupWithChildren(): void {
 		$group = $this->manifest()['menu'][1];
 
-		self::assertSame('MijnHr', $group['route']);
+		self::assertSame('MyHr', $group['route']);
 		self::assertNotEmpty($group['children']);
-		self::assertSame('MijnHr', $this->page('MijnHr')['id']);
+		self::assertSame('MyHr', $this->page('MyHr')['id']);
 	}//end testMijnHrIsARoutedGroupWithChildren()
 
 	/**
@@ -113,7 +113,7 @@ class MijnHrSelfServiceDeclarationTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheMijnPagesFilterOnTheCallersUserId(): void {
-		foreach (['MijnUren', 'MijnUrenstaten', 'MijnLoonstroken'] as $id) {
+		foreach (['MyHours', 'MyTimesheets', 'MyPayslips'] as $id) {
 			self::assertSame('@me', $this->page($id)['config']['filter']['userId'], $id . ' must filter on @me');
 		}
 	}//end testTheMijnPagesFilterOnTheCallersUserId()
@@ -124,7 +124,7 @@ class MijnHrSelfServiceDeclarationTest extends TestCase {
 	 * @return void
 	 */
 	public function testThePayslipPageIsReadOnly(): void {
-		$toggles = $this->page('MijnLoonstroken')['config']['actionToggles'];
+		$toggles = $this->page('MyPayslips')['config']['actionToggles'];
 
 		self::assertSame(
 			['showAdd' => false, 'showCopyAction' => false, 'showDeleteAction' => false, 'showEditAction' => false],

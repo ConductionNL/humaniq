@@ -90,7 +90,7 @@ resolved mode SHALL be exposed to `visibleIf` predicates as `manifest.runtime.us
 `TimesheetApproval`, `TeamUrengoedkeuring`, `LeaveApproval`, `TeamVerlofgoedkeuring`, `ExpenseApproval`,
 `TeamDeclaratiegoedkeuring`, and the `PlanningGroup` (`Rosters`/`RosterAssignments`/`Shifts`) menu entries
 whenever `manifest.runtime.user.administrationMode` is not `standard`. `Medewerkers` (`Employees`,
-`EmploymentContracts`) and `MijnHrGroup` entries SHALL NOT be hidden by this requirement.
+`EmploymentContracts`) and `MyHrGroup` entries SHALL NOT be hidden by this requirement.
 
 #### Scenario: A dga_single_person caller does not see org-chart or team-approval menus
 
@@ -172,7 +172,7 @@ or the resolved `Employee` has `isDga` not `true` (an answer, not an error: the 
 visitor), and otherwise SHALL evaluate the existing `NlDgaChecks` `nl-gebruikelijkloon-norm`
 predicate against that one record — computed fresh on every call, persisting nothing — and return
 `{isDga: true, grossAnnualSalaryCents, jaarnormCents, met: bool, justification: string|null}`. `src/manifest.json`
-SHALL expose a `MijnGebruikelijkLoon` self-service page under `MijnHrGroup`, `visibleIf`-gated on
+SHALL expose a `MyUsualWage` self-service page under `MyHrGroup`, `visibleIf`-gated on
 `administrationMode: dga_single_person`, rendering the verdict without requiring `occ humaniq:rules:audit`.
 
 #### Scenario: A below-norm DGA sees a warning without running occ
@@ -181,7 +181,7 @@ SHALL expose a `MijnGebruikelijkLoon` self-service page under `MijnHrGroup`, `vi
   €42.000, below the €58.000 norm), and no `gebruikelijkloonJustification`
 - **WHEN** they call `GET /api/payroll/dga-status`
 - **THEN** the response is `{isDga: true, grossAnnualSalaryCents: 4200000, jaarnormCents: 5800000, met: false,
-  justification: null}`, and the `MijnGebruikelijkLoon` page's banner renders the warning variant
+  justification: null}`, and the `MyUsualWage` page's banner renders the warning variant
 
 #### Scenario: A justified below-norm DGA is reported as met
 @e2e exclude covered by PayrollControllerDgaStatusTest::testJustifiedBelowNormDgaReturnsMetTrue (phpunit)
@@ -195,7 +195,7 @@ SHALL expose a `MijnGebruikelijkLoon` self-service page under `MijnHrGroup`, `vi
   record where `isDga` is `false`
 - **WHEN** either calls `GET /api/payroll/dga-status`
 - **THEN** both receive HTTP 200 `{isDga: false, met: null}` with no way to distinguish which case occurred from the
-  response alone, and the `MijnGebruikelijkLoon` page's warning banner stays hidden
+  response alone, and the `MyUsualWage` page's warning banner stays hidden
 
 #### Scenario: The status is computed fresh, never persisted
 @e2e exclude covered by tests/Unit/Controller/PayrollControllerDgaStatusTest.php::testStatusIsReadOnlyNoWrites (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim

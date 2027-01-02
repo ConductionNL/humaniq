@@ -12,7 +12,7 @@
  * paired with a measured control so it can fail: the own-records test compares
  * the page with the register's own answer (more rows exist than the caller
  * owns), and the no-authoring test first proves the same hooks DO appear on a
- * page that offers authoring (/mijn/uren).
+ * page that offers authoring (/my/hours).
  *
  * Hooks are the library's stable test ids, not display copy:
  * `cn-cta-primary` (the Add button), `cn-row-actions` (per-row edit/delete),
@@ -54,7 +54,7 @@ async function register(schema: string): Promise<Array<Record<string, unknown>>>
 test.describe("Mijn HR pages for the admin employee", () => {
 	// Scenario: Employee sees only their own records
 	// @e2e mijn-hr-self-service::employee-sees-only-their-own-records
-	test("MijnUren lists exactly the caller's time entries", async ({ page }) => {
+	test("MyHours lists exactly the caller's time entries", async ({ page }) => {
 		const rows = await register("TimeEntry");
 		// The page also scopes to the active administration (ADM-001): admin's
 		// ADM-002 entry is owned by the caller but not listed here.
@@ -67,7 +67,7 @@ test.describe("Mijn HR pages for the admin employee", () => {
 		).toBeGreaterThan(mine.length);
 		expect(mine.length, "the seed stamps Jansen's entries with admin").toBeGreaterThan(0);
 
-		await gotoRoute(page, "/mijn/uren");
+		await gotoRoute(page, "/my/hours");
 		await expect(page.getByTestId("cn-object-row")).toHaveCount(mine.length, {
 			timeout: 30_000,
 		});
@@ -75,16 +75,16 @@ test.describe("Mijn HR pages for the admin employee", () => {
 
 	// Scenario: Payslip page offers no authoring
 	// @e2e mijn-hr-self-service::payslip-page-offers-no-authoring
-	test("MijnLoonstroken renders payslips read-only", async ({ page }) => {
+	test("MyPayslips renders payslips read-only", async ({ page }) => {
 		// Control: a page that does author shows both affordances.
-		await gotoRoute(page, "/mijn/uren");
+		await gotoRoute(page, "/my/hours");
 		await expect(page.getByTestId("cn-object-row").first()).toBeVisible({
 			timeout: 30_000,
 		});
 		await expect(page.getByTestId("cn-cta-primary").first()).toBeVisible();
 		await expect(page.getByTestId("cn-row-actions").first()).toBeVisible();
 
-		await gotoRoute(page, "/mijn/loonstroken");
+		await gotoRoute(page, "/my/payslips");
 		await expect(page.getByTestId("cn-object-row").first()).toBeVisible({
 			timeout: 30_000,
 		});
@@ -94,7 +94,7 @@ test.describe("Mijn HR pages for the admin employee", () => {
 
 	// Scenario: Fresh dev login is not empty
 	test("the Mijn pages each list at least one record", async ({ page }) => {
-		for (const route of ["/mijn/uren", "/mijn/urenstaten", "/mijn/loonstroken"]) {
+		for (const route of ["/my/hours", "/my/timesheets", "/my/payslips"]) {
 			await gotoRoute(page, route);
 			await expect(
 				page.getByTestId("cn-object-row").first(),

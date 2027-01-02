@@ -32,7 +32,7 @@ test('the index template turns the export on for every list built on it', () => 
 })
 
 test('the concrete index pages turn the export on themselves', () => {
-	for (const id of ['TimeEntries', 'MijnAanbevelingen', 'MijnUren']) {
+	for (const id of ['TimeEntries', 'MyReferrals', 'MyHours']) {
 		assert.equal(pages.find((page) => page.id === id)?.config.allowExport, true, id)
 	}
 })

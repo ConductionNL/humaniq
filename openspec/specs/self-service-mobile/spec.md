@@ -7,7 +7,7 @@ An employee who wants to request a day off, send in a parking receipt or check t
 
 ### Requirement: Mijn HR SHALL be installable on a phone's home screen (REQ-MOB-001)
 
-humaniq SHALL serve a web manifest with start URL `/apps/humaniq/mijn`, scope
+humaniq SHALL serve a web manifest with start URL `/apps/humaniq/my`, scope
 `/apps/humaniq/`, standalone display and home screen icons, and a service worker scoped to
 `/apps/humaniq/`, so a phone browser offers to install `Mijn HR` and opens it without browser
 chrome, on the user's normal Nextcloud session.
@@ -17,7 +17,7 @@ Rows: `ess-mobile` (humaniq matrix).
 #### Scenario: An employee adds Mijn HR to their home screen
 
 @e2e exclude Installing to a phone's home screen is a browser and OS gesture a headless run cannot make; the shipped img/manifest.json (start URL, scope and icons from any apps directory) is verified by StaticManifestTest and the worker's scope header by PwaControllerTest, the install itself by the live check of task 3.2
-- **GIVEN** an employee signed in to Nextcloud in a phone browser on `/apps/humaniq/mijn`
+- **GIVEN** an employee signed in to Nextcloud in a phone browser on `/apps/humaniq/my`
 - **WHEN** they choose "add to home screen"
 - **THEN** a "Mijn HR" icon appears, and tapping it opens `Mijn HR` full-screen
 
@@ -38,7 +38,7 @@ Rows: `ess-mobile` (humaniq matrix).
 
 ### Requirement: The everyday tasks SHALL be one tap from the start page (REQ-MOB-003)
 
-`MijnHr` SHALL show request leave, submit an expense and book hours as the first actions. The
+`MyHr` SHALL show request leave, submit an expense and book hours as the first actions. The
 expense receipt field SHALL ask the phone for its camera, and the photo SHALL be attached to
 the expense as any upload is.
 

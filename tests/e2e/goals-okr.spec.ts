@@ -328,7 +328,7 @@ test.describe.serial("objectives and key results in the browser", () => {
 		await objective(`Mijn doel ${RUN_ID}`, { userId: ADMIN_CREDENTIALS.username, status: "actief" });
 		await objective(`Ander doel ${RUN_ID}`, { userId: `someone-else-${RUN_ID}`, status: "actief" });
 
-		await page.goto("/index.php/apps/humaniq/mijn/doelen");
+		await page.goto("/index.php/apps/humaniq/my/goals");
 		const mine = page.locator("tbody tr").filter({ hasText: `Mijn doel ${RUN_ID}` });
 		await expect(mine).toHaveCount(1, { timeout: 30_000 });
 		await expect(page.locator("tbody tr").filter({ hasText: `Ander doel ${RUN_ID}` })).toHaveCount(0);

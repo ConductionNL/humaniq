@@ -19,7 +19,7 @@
 //   On 2026-08-21 that had eaten 103 of the 107 references in the seed set:
 //   a fresh install (and every CI e2e run) came up with a largely empty
 //   register. It surfaced only as an unrelated-looking e2e failure — the
-//   seeded 2026-05 payslip never rendering on /mijn/loonstroken.
+//   seeded 2026-05 payslip never rendering on /my/payslips.
 //
 // THE SANCTIONED FORM (read from OpenRegister's
 // lib/Service/Configuration/ImportHandler.php::resolveSeedReferenceTokens()):

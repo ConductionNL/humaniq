@@ -10,7 +10,7 @@ The close-day page SHALL show one row per object the caller's day timeline propo
 @e2e exclude the rows, their titles, apps and minutes and the day totals are asserted at the endpoint by `tests/Unit/Controller/CloseDayControllerTest.php` (testRowsAreTheCallersOwnProposalLessBooked) and `tests/Unit/Service/DayTimeline/CloseDayProposalTest.php`; the page itself is a decision-list widget over that endpoint and has no browser test yet
 
 - GIVEN an employee whose timeline for today proposes 45 min on case A, 45 min on lead B and 50 min on meeting M
-- WHEN they open `/apps/humaniq/mijn/dag-afsluiten`
+- WHEN they open `/apps/humaniq/my/close-day`
 - THEN they see one row per object with its title, its app, its blocks and the proposed time, and the total for the day
 
 #### Scenario: each row links to its object

@@ -24,7 +24,7 @@ const FRAGMENT = fileURLToPath(new URL('../../src/manifest.d/personal-dashboard.
  */
 function timesheetCountWidgets() {
 	const manifest = JSON.parse(readFileSync(FRAGMENT, 'utf8'))
-	const page = manifest.pages.find((candidate) => candidate.id === 'MijnHr')
+	const page = manifest.pages.find((candidate) => candidate.id === 'MyHr')
 	return page.config.widgets.filter(
 		(widget) => widget.content?.source?.schema === 'Timesheet' && widget.content.source.metric === 'count',
 	)

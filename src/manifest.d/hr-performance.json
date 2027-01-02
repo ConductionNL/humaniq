@@ -257,8 +257,8 @@
 			"register": "humaniq",
 			"schema": "PerformanceReview",
 			"params": {
-				"id": "MijnBeoordelingen",
-				"route": "/mijn/beoordelingen",
+				"id": "MyReviews",
+				"route": "/my/reviews",
 				"title": "My reviews",
 				"columns": [
 					"cycleId",

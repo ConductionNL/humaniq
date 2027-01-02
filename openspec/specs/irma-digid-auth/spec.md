@@ -27,9 +27,9 @@ humaniq SHALL NOT introduce any `IdentityProvider`, `AuthenticationContext`, `Se
 humaniq's documentation SHALL name `user_saml` (SAML 2.0 — the transport for DigiD and eHerkenning via the Logius broker) and `user_oidc` (OIDC/OAuth2 — the transport for a Yivi-compatible broker, or an OIDC-fronted DigiD/eHerkenning broker) as the Nextcloud apps that deliver this federation, configured by the Nextcloud instance administrator entirely outside humaniq's install/deploy footprint. Once either backend authenticates a person, humaniq SHALL require no additional humaniq-side configuration, certificate, or setup step — it consumes the resulting authenticated `\OCP\IUser` exactly as it consumes a password-authenticated one.
 
 #### Scenario: A DigiD-authenticated employee reaches Mijn HR unmodified
-@e2e exclude a DigiD broker cannot be reached from e2e, and humaniq has no code on this path by design; covered by tests/Unit/Manifest/MijnHrSelfServiceDeclarationTest.php::testTheMijnPagesFilterOnTheCallersUserId (phpunit: MijnUren filters on `@me`, which OpenRegister resolves to the signed-in Nextcloud user id whatever backend signed them in)
+@e2e exclude a DigiD broker cannot be reached from e2e, and humaniq has no code on this path by design; covered by tests/Unit/Manifest/MijnHrSelfServiceDeclarationTest.php::testTheMijnPagesFilterOnTheCallersUserId (phpunit: MyHours filters on `@me`, which OpenRegister resolves to the signed-in Nextcloud user id whatever backend signed them in)
 - **GIVEN** an NC instance with `user_saml` configured against the Logius DigiD broker
-- **WHEN** an employee authenticates via DigiD and opens `MijnUren`
+- **WHEN** an employee authenticates via DigiD and opens `MyHours`
 - **THEN** the page's `@me` base filter resolves to that employee's Nextcloud user id exactly as it would for a password-authenticated user, with zero humaniq-side auth configuration
 
 #### Scenario: Documentation names the real Nextcloud apps
@@ -41,7 +41,7 @@ humaniq's documentation SHALL name `user_saml` (SAML 2.0 — the transport for D
 
 ### Requirement: humaniq SHALL NOT build an app-local assurance-level or step-up mechanism unless a genuine sensitive self-service write action exists and a platform assurance signal is verified (REQ-AUTH-003)
 
-humaniq SHALL NOT introduce a mid-session assurance-level, step-up, or re-authentication mechanism (as the obsolete draft's `AuthenticationContext`/`Session.assuranceLevel` design proposed) unless both of the following hold at proposal time: (a) a genuine humaniq self-service action exists that writes a sensitive field (e.g. an employee-editable bank-details or BSN field) rather than merely reading one, and (b) a concrete, verified mechanism exists by which `user_saml` or `user_oidc` exposes an assurance/LoA signal that humaniq could read for the authenticated session. As of this change, condition (a) is false — `mijn-hr-self-service`'s `MijnLoonstroken` page is read-only and `Employee.iban`/`tenaamstelling` (`payroll-sepa-netpay-shillinq`) have no self-service edit surface — and condition (b) has not been verified.
+humaniq SHALL NOT introduce a mid-session assurance-level, step-up, or re-authentication mechanism (as the obsolete draft's `AuthenticationContext`/`Session.assuranceLevel` design proposed) unless both of the following hold at proposal time: (a) a genuine humaniq self-service action exists that writes a sensitive field (e.g. an employee-editable bank-details or BSN field) rather than merely reading one, and (b) a concrete, verified mechanism exists by which `user_saml` or `user_oidc` exposes an assurance/LoA signal that humaniq could read for the authenticated session. As of this change, condition (a) is false — `mijn-hr-self-service`'s `MyPayslips` page is read-only and `Employee.iban`/`tenaamstelling` (`payroll-sepa-netpay-shillinq`) have no self-service edit surface — and condition (b) has not been verified.
 
 #### Scenario: No step-up schema or session model exists in the diff
 @e2e exclude covered by tests/Unit/Settings/AuthenticationPlatformLayerTest.php::testNoStepUpSchemaExists (phpunit): a register scan or documentation check, no browser needed
@@ -59,8 +59,8 @@ humaniq SHALL NOT introduce a mid-session assurance-level, step-up, or re-authen
 #### Scenario: Current self-service surface is confirmed read-only for sensitive data
 @e2e exclude covered by tests/Unit/Settings/AdministrationModeDeclarationTest.php::testTheSelfServiceSurfaceIsReadOnlyForBankDetails (phpunit): asserted from the declaration or the service, no browser needed
 - **GIVEN** the `mijn-hr-self-service` and `payroll-sepa-netpay-shillinq` specs at HEAD
-- **WHEN** `MijnLoonstroken`'s `actionToggles` and `Employee.iban`'s authoring path are inspected
-- **THEN** `MijnLoonstroken` disables Add and all row actions, and `iban`/`tenaamstelling` are written only via payroll/HR paths, confirming condition (a) is unmet
+- **WHEN** `MyPayslips`'s `actionToggles` and `Employee.iban`'s authoring path are inspected
+- **THEN** `MyPayslips` disables Add and all row actions, and `iban`/`tenaamstelling` are written only via payroll/HR paths, confirming condition (a) is unmet
 
 ### Requirement: Single sign-on SHALL come from Nextcloud's sign-in apps (REQ-AUTH-004)
 

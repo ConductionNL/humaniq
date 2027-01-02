@@ -113,24 +113,24 @@ class LeaveTransactionDeclarationTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheSelfServicePageIsScopedToTheCallerUnderMijnHr(): void {
-		$page = $this->page('MijnVerlofKopenVerkopen');
+		$page = $this->page('MyLeaveTrading');
 		$this->assertSame('LeaveTransaction', $page['config']['schema']);
 		$this->assertSame(['userId' => '@me'], $page['config']['filter']);
 
 		$menu = $this->manifest()['menu'];
-		$this->assertNotContains('MijnVerlofKopenVerkopen', array_column($menu, 'id'));
-		$this->assertNotContains('MijnVerlofKopenVerkopen', array_column($menu, 'route'));
+		$this->assertNotContains('MyLeaveTrading', array_column($menu, 'id'));
+		$this->assertNotContains('MyLeaveTrading', array_column($menu, 'route'));
 
 		$parents = [];
 		foreach ($menu as $group) {
 			foreach (($group['children'] ?? []) as $child) {
-				if (($child['route'] ?? null) === 'MijnVerlofKopenVerkopen') {
+				if (($child['route'] ?? null) === 'MyLeaveTrading') {
 					$parents[] = $group['id'];
 				}
 			}
 		}
 
-		$this->assertSame(['MijnHrGroup'], $parents);
+		$this->assertSame(['MyHrGroup'], $parents);
 
 	}//end testTheSelfServicePageIsScopedToTheCallerUnderMijnHr()
 }//end class

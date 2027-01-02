@@ -66,9 +66,9 @@ occ humaniq:rules:audit
 - `EmployeeDetail` gains a "Beoordelingen" row listing the employee's
   reviews, linking to `PerformanceReviewDetail`
 - `PerformanceReviewDetail` (not a menu child — reached only from the
-  dossier or `MijnBeoordelingen`) exposes exactly the lifecycle actions
+  dossier or `MyReviews`) exposes exactly the lifecycle actions
   indienen / bespreken / vaststellen / heropenen
-- `MijnBeoordelingen` under Mijn HR shows each employee their own
+- `MyReviews` under Mijn HR shows each employee their own
   reviews, via the same denormalized `userId` `@me` pattern as
   [Self-service](/docs/hr/self-service)
 

@@ -3607,7 +3607,7 @@
             "$ref": "Employee",
             "title": "Employee",
             "description": "Whose record this change is for. Left empty, it is your own record.",
-            "x-notes": "Not required: ChangeRequestService fills it from the requester's own account on create (MijnGegevens), and refuses a request it cannot place."
+            "x-notes": "Not required: ChangeRequestService fills it from the requester's own account on create (MyDetails), and refuses a request it cannot place."
           },
           "changeKind": {
             "type": "string",
@@ -3771,7 +3771,7 @@
             "nullable": true,
             "title": "Employee account",
             "description": "The employee's own account, filled in by humaniq.",
-            "x-notes": "Denormalised Nextcloud uid of the subject (REQ-MHS-002 shape) so NoSelfApprovalGuard and the @me filter on MijnGegevens work."
+            "x-notes": "Denormalised Nextcloud uid of the subject (REQ-MHS-002 shape) so NoSelfApprovalGuard and the @me filter on MyDetails work."
           },
           "managerUserId": {
             "type": "string",

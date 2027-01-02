@@ -139,7 +139,7 @@ class LeaveBuySellApprovalGuardTest extends TestCase {
 			[
 				'employeeId' => 'emp-1',
 				// The claimant's ACCOUNT. A real LeaveTransaction carries this
-				// denormalized uid (it is what /mijn/verlof-kopen-verkopen
+				// denormalized uid (it is what /my/leave-trading
 				// filters on with @me); the fixture omitted it, which is why
 				// this suite passed against a NoSelfApprovalGuard that compared
 				// an employee uuid with an account uid and therefore never

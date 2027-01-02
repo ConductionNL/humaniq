@@ -11,8 +11,8 @@ built_by: openspec/changes/archive/2026-07-12-mijn-hr-self-service
 **OpenSpec changes**:
 - [mijn-hr-self-service](../../changes/archive/2026-07-12-mijn-hr-self-service/) _(archived 2026-07-12)_ — `Mijn HR` menu group (ADR-001 menu 2) with four `@me`-scoped employee index pages (uren / declaraties / verlof / loonstroken), a `Dashboard` page (ADR-001 menu 1) with self-service + approver KPI widgets, `Employee.nextcloudUserId` account link, and the denormalized `userId` scoping property on Timesheet/Expense/LeaveRequest/Payslip (kind: config)
 - [hrmq-dashboard-steering-indicators](../../changes/archive/2026-08-20-hrmq-dashboard-steering-indicators/) _(archived 2026-08-20)_ — removes REQ-MHS-005 (the Dashboard self/approver KPI widgets); the menu group, the four self-service pages, and the account link are unchanged
-- [hrmq-hours-process-redesign](../../changes/archive/2026-08-22-hrmq-hours-process-redesign/) _(archived 2026-08-22, merged as humaniq#128)_ — extends REQ-MHS-002 to `TimeEntry` and makes `userId` a server-stamped denormalization that client input can never set; rebuilds REQ-MHS-004's `MijnUren` onto the `TimeEntry` booking schema with an explicit `includeFields` allowlist and adds the read-only `MijnUrenstaten` aggregate list (kind: code+config)
-- [hrmq-personal-dashboard](../../changes/archive/2026-08-22-hrmq-personal-dashboard/) _(archived 2026-08-22, merged as humaniq#133, follow-up humaniq#137)_ — adds `LeaveBalance` to REQ-MHS-002's denormalized-`userId` set (stamped by `LeaveAccrualJob`), amends REQ-MHS-003 so the `Mijn HR` group entry itself routes to the `/mijn` personal dashboard, and adds REQ-MHS-007 moving the last stray Mijn page under the `/mijn/...` prefix with a redirect from the legacy path (kind: code+config)
+- [hrmq-hours-process-redesign](../../changes/archive/2026-08-22-hrmq-hours-process-redesign/) _(archived 2026-08-22, merged as humaniq#128)_ — extends REQ-MHS-002 to `TimeEntry` and makes `userId` a server-stamped denormalization that client input can never set; rebuilds REQ-MHS-004's `MyHours` onto the `TimeEntry` booking schema with an explicit `includeFields` allowlist and adds the read-only `MyTimesheets` aggregate list (kind: code+config)
+- [hrmq-personal-dashboard](../../changes/archive/2026-08-22-hrmq-personal-dashboard/) _(archived 2026-08-22, merged as humaniq#133, follow-up humaniq#137)_ — adds `LeaveBalance` to REQ-MHS-002's denormalized-`userId` set (stamped by `LeaveAccrualJob`), amends REQ-MHS-003 so the `Mijn HR` group entry itself routes to the `/my` personal dashboard, and adds REQ-MHS-007 moving the last stray Mijn page under the `/my/...` prefix with a redirect from the legacy path (kind: code+config)
 
 ## Purpose
 
@@ -79,7 +79,7 @@ keeps `userId: null` and never appears on a personal surface (fail-closed).
 @e2e exclude covered by tests/Unit/Settings/AdministrationModeDeclarationTest.php::testATimesheetWithoutUserIdNeverReachesMijnUrenstaten (phpunit): asserted from the declaration or the service, no browser needed
 
 - **GIVEN** a Timesheet with `userId: null`
-- **WHEN** any user opens `MijnUrenstaten`
+- **WHEN** any user opens `MyTimesheets`
 - **THEN** that timesheet is not listed (fail-closed)
 
 #### Scenario: The stamp cannot drift from the employee link
@@ -101,7 +101,7 @@ keeps `userId: null` and never appears on a personal surface (fail-closed).
 @e2e tests/e2e/spec-coverage/personal-dashboard.spec.ts (the register holds several balances; Mijn verlofsaldo lists only the admin-stamped one and the unstamped rows are absent)
 
 - **GIVEN** the De Vries LeaveBalance with no `userId`
-- **WHEN** the `admin` user opens `/mijn`
+- **WHEN** the `admin` user opens `/my`
 - **THEN** that balance is not listed in "Mijn verlofsaldo" (fail-closed)
 
 ### Requirement: The manifest SHALL add the two frozen ADR-001 top menu slots without restructuring the rest (REQ-MHS-003)
@@ -110,8 +110,8 @@ The manifest SHALL add the two frozen ADR-001 top menu slots without restructuri
 
 **Amended (this change): the `Mijn HR` group entry routes to the personal dashboard.** The
 menu contract of the original requirement stands — `Dashboard` (order 10) first, group
-`MijnHrGroup` (label `Mijn HR`, icon `Account`, order 20) second, all pre-existing groups
-unchanged — with one addition: `MijnHrGroup` carries `route: "MijnHr"` (supplied by the
+`MyHrGroup` (label `Mijn HR`, icon `Account`, order 20) second, all pre-existing groups
+unchanged — with one addition: `MyHrGroup` carries `route: "MyHr"` (supplied by the
 `personal-dashboard.json` fragment through `mergeMenuItems`' fill-undefined-key semantics), so
 the group title is the entry point to the caller's personal dashboard while its children
 remain the caller's own collections. This implements hydra ADR-097 Decision 3's exemption
@@ -125,10 +125,10 @@ conditions for the personal surface (see `hrmq-personal-dashboard` REQ-PDB-003).
 
 
 #### Scenario: Mijn HR is a routed group, not a bare parent
-@e2e tests/e2e/spec-coverage/personal-dashboard.spec.ts (the group title navigates to /mijn; the chevron toggles the children without navigating)
+@e2e tests/e2e/spec-coverage/personal-dashboard.spec.ts (the group title navigates to /my; the chevron toggles the children without navigating)
 
 - **WHEN** the app shell renders the manifest menu
-- **THEN** the `Mijn HR` entry navigates to `/mijn` on title click and still exposes its
+- **THEN** the `Mijn HR` entry navigates to `/my` on title click and still exposes its
   children under the collapse chevron
 
 
@@ -138,47 +138,47 @@ The Mijn pages each carry `config.filter: { "userId": "@me" }` (resolved to the 
 Nextcloud uid at fetch time by the renderer's shared token grammar) plus the administration
 scope filter, and columns that omit `employeeId`/`userId`:
 
-- `MijnUren` — route `/mijn/uren`, schema **`TimeEntry`** (redesigned: this is the booking
+- `MyHours` — route `/my/hours`, schema **`TimeEntry`** (redesigned: this is the booking
   surface, "uren boeken"); columns `startedAt`, `endedAt`, `hours`, `description`, `projectId`,
   `billable`; sort `startedAt` desc; Add enabled (`actionToggles.showAdd` — never the dead
   `allowCreate` key) with the explicit
   `includeFields: ["startedAt","endedAt","breakMinutes","description","projectId","billable"]`
   allowlist — the employee's own Employee record is resolved server-side from the signed-in
   account, so the form carries no employee, user, administration or process fields.
-- `MijnUrenstaten` — route `/mijn/urenstaten`, schema `Timesheet` (new); columns `period`,
+- `MyTimesheets` — route `/my/timesheets`, schema `Timesheet` (new); columns `period`,
   `hours`, `entryCount`, `status`, `submittedAt`; sort `period` desc; **read-only** list
   (`actionToggles` disable Add and the edit/delete/copy row actions — timesheets are
   server-created aggregates; submission happens on `TimesheetDetail`).
-- `MijnDeclaraties` — route `/mijn/declaraties`, schema `Expense`; columns `title`, `amount`,
+- `MyExpenses` — route `/my/declaraties`, schema `Expense`; columns `title`, `amount`,
   `category`, `expenseDate`, `status`; sort `expenseDate` desc (unchanged).
-- `MijnVerlof` — route `/mijn/verlof`, schema `LeaveRequest`; columns `leaveType`, `startDate`,
+- `MyLeave` — route `/my/verlof`, schema `LeaveRequest`; columns `leaveType`, `startDate`,
   `endDate`, `status`; sort `startDate` desc (unchanged).
-- `MijnLoonstroken` — route `/mijn/loonstroken`, schema `Payslip`; columns `period`,
+- `MyPayslips` — route `/my/payslips`, schema `Payslip`; columns `period`,
   `jurisdiction`, `grossPay`, `nettoPay`; sort `period` desc; **read-only** (unchanged).
 
 The manifest MUST validate against app-manifest-v2 (`npm run check:manifest`), with the pages
 authored in their manifest fragments.
 
 #### Scenario: Employee sees only their own records
-@e2e tests/e2e/spec-coverage/mijn-hr-self-service-pages.spec.ts (MijnUren shows exactly as many rows as the register holds admin-stamped entries, out of more)
+@e2e tests/e2e/spec-coverage/mijn-hr-self-service-pages.spec.ts (MyHours shows exactly as many rows as the register holds admin-stamped entries, out of more)
 
 - **GIVEN** the seeded register where Jansen's records carry `userId: "admin"` and the
   De Vries / Bakker records carry no `userId`
-- **WHEN** the `admin` user opens `MijnUren`
+- **WHEN** the `admin` user opens `MyHours`
 - **THEN** exactly Jansen's time entries are listed
 
 
 #### Scenario: Booking hours needs no identity fields
 @e2e exclude covered by TimeEntryStampListenerTest::testSelfServiceCreateStampsEverything (a form-shaped entry is stamped with employeeId employee-jansen, userId admin and administrationId ADM-001) (phpunit)
 
-- **WHEN** the `admin` user creates a booking from `MijnUren`
+- **WHEN** the `admin` user creates a booking from `MyHours`
 - **THEN** the persisted TimeEntry carries `employeeId` (Jansen), `userId: "admin"` and the
   derived `administrationId` — none of which appeared on the form
 
 #### Scenario: Payslip page offers no authoring
-@e2e tests/e2e/spec-coverage/mijn-hr-self-service-pages.spec.ts (no Add button and no row actions on /mijn/loonstroken, with /mijn/uren as the control that shows both)
+@e2e tests/e2e/spec-coverage/mijn-hr-self-service-pages.spec.ts (no Add button and no row actions on /my/payslips, with /my/hours as the control that shows both)
 
-- **WHEN** the `admin` user opens `MijnLoonstroken`
+- **WHEN** the `admin` user opens `MyPayslips`
 - **THEN** their payslip rows render read-only — no Add button and no edit/delete row actions
 
 
@@ -190,7 +190,7 @@ authored in their manifest fragments.
 
 ### Requirement: The Dashboard page SHALL carry steering indicators only; the personal counts live on the Mijn HR dashboard (REQ-MHS-005)
 
-The Dashboard page (route `/dashboard`) SHALL NOT carry stat tiles that count one person's own records or the depth of an approval queue. It carries steering indicators only: the three delta tiles (Absence rate, Billable ratio, Payroll cost), the trend charts, the open obligations table and the wage cost per department chart. The personal counts that this requirement used to list ("Mijn ingediende uren", "Mijn declaraties in behandeling", "Mijn verlofaanvragen", "Te beoordelen uren", "Te beoordelen declaraties" and the "Mijn recente uren" table) were removed by the change 2026-08-20-hrmq-dashboard-steering-indicators, and the caller-scoped counts are owned by the `MijnHr` page of the hrmq-personal-dashboard capability (REQ-PDB-001, REQ-PDB-002).
+The Dashboard page (route `/dashboard`) SHALL NOT carry stat tiles that count one person's own records or the depth of an approval queue. It carries steering indicators only: the three delta tiles (Absence rate, Billable ratio, Payroll cost), the trend charts, the open obligations table and the wage cost per department chart. The personal counts that this requirement used to list ("Mijn ingediende uren", "Mijn declaraties in behandeling", "Mijn verlofaanvragen", "Te beoordelen uren", "Te beoordelen declaraties" and the "Mijn recente uren" table) were removed by the change 2026-08-20-hrmq-dashboard-steering-indicators, and the caller-scoped counts are owned by the `MyHr` page of the hrmq-personal-dashboard capability (REQ-PDB-001, REQ-PDB-002).
 
 #### Scenario: The Dashboard carries no personal or queue-depth tiles
 
@@ -216,26 +216,26 @@ Seed data SHALL make the dev-instance `admin` login land on populated Mijn HR pa
 - **WHEN** `admin` opens each of the four Mijn pages
 - **THEN** each lists at least one record
 
-### Requirement: Every Mijn surface SHALL live under the `/mijn/...` route prefix, with a redirect from the legacy path (REQ-MHS-007)
+### Requirement: Every Mijn surface SHALL live under the `/my/...` route prefix, with a redirect from the legacy path (REQ-MHS-007)
 
-Every Mijn surface SHALL live under the `/mijn/...` route prefix, with a redirect from the legacy path.
+Every Mijn surface SHALL live under the `/my/...` route prefix, with a redirect from the legacy path.
 
-`MijnGebruikelijkLoon` — the only Mijn page outside the prefix — moves from
-`/mijn-hr/gebruikelijk-loon` to `/mijn/gebruikelijk-loon` (route value edited in the base
+`MyUsualWage` — the only Mijn page outside the prefix — moves from
+`/mijn-hr/gebruikelijk-loon` to `/my/usual-wage` (route value edited in the base
 `src/manifest.json`, where the fragment pipeline's Decision 2 homes this app-shell page).
 Compatibility: the menu entry references the page by route **name** and is untouched; no
 `deepLinks[]` entry references `/mijn-hr` (all 37 are schema `urlTemplate`s — verified);
 `src/main.js` gains a hand-written redirect route
-(`{ path: '/mijn-hr/gebruikelijk-loon', redirect: '/mijn/gebruikelijk-loon' }`) before the
+(`{ path: '/mijn-hr/gebruikelijk-loon', redirect: '/my/usual-wage' }`) before the
 catch-all, per the `/vehicles/:id` precedent (`main.js:150-151`), so stale bookmarks resolve
 instead of falling through to the catch-all default. The page's `visibleIf`
 (`dga_single_person`) gating and content are unchanged.
 
 #### Scenario: The legacy path redirects
-@e2e tests/e2e/spec-coverage/personal-dashboard.spec.ts (a browser navigation to /mijn-hr/gebruikelijk-loon lands on /mijn/gebruikelijk-loon)
+@e2e tests/e2e/spec-coverage/personal-dashboard.spec.ts (a browser navigation to /mijn-hr/gebruikelijk-loon lands on /my/usual-wage)
 
 - **WHEN** a user opens `/mijn-hr/gebruikelijk-loon` directly by URL
-- **THEN** the router lands on `/mijn/gebruikelijk-loon` and the gebruikelijk-loon dashboard
+- **THEN** the router lands on `/my/usual-wage` and the gebruikelijk-loon dashboard
   renders
 
 #### Scenario: The DGA menu entry still resolves
@@ -243,5 +243,5 @@ instead of falling through to the catch-all default. The page's `visibleIf`
 
 - **GIVEN** a caller whose active administration mode is `dga_single_person`
 - **WHEN** they activate the "Mijn gebruikelijk loon" menu entry
-- **THEN** the router resolves the `MijnGebruikelijkLoon` route name to
-  `/mijn/gebruikelijk-loon`
+- **THEN** the router resolves the `MyUsualWage` route name to
+  `/my/usual-wage`

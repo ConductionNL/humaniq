@@ -7,7 +7,7 @@ A manager, or a deputy standing in for one, sees every waiting leave request, ti
 
 ### Requirement: A manager SHALL have one inbox for every waiting request (REQ-API-001)
 
-humaniq SHALL offer a `MijnGoedkeuringen` page listing every submitted leave request, timesheet,
+humaniq SHALL offer a `MyApprovals` page listing every submitted leave request, timesheet,
 expense claim and leave transaction waiting for the caller, with the employee, the dates, the
 waiting time and the status, filterable by kind, with approve and reject in place. A second view
 SHALL list the requests the caller decided with each request's timeline.
@@ -17,7 +17,7 @@ Rows: `dm-approvals-dashboard` (humaniq matrix).
 #### Scenario: A manager clears the week's requests
 @e2e exclude covered by tests/Unit/Service/ApprovalsInboxServiceTest.php::testAManagerSeesAllSixWaitingRequestsOldestFirst (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 - **GIVEN** a manager with two leave requests, three timesheets and one expense claim waiting
-- **WHEN** they open `MijnGoedkeuringen`
+- **WHEN** they open `MyApprovals`
 - **THEN** all six are listed oldest first, and approving one there applies the same
   transition as on the team page
 

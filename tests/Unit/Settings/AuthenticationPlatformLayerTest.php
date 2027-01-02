@@ -84,7 +84,7 @@ class AuthenticationPlatformLayerTest extends TestCase {
 		self::assertStringContainsString('only if and when** BOTH of these become', $readme);
 		self::assertStringContainsString('sensitive self-service write', $readme);
 		self::assertStringContainsString('concrete Nextcloud-exposed', $readme);
-		self::assertStringContainsString('`MijnLoonstroken` is **read-only**', $readme);
+		self::assertStringContainsString('`MyPayslips` is **read-only**', $readme);
 	}//end testTheStepUpTriggerIsTheDocumentedTwoPartCondition()
 
 	/**

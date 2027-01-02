@@ -51,7 +51,7 @@
  * place (idempotent), it never creates a second one.
  *
  * single-person-modes (design.md D5) adds `dgaStatus()`, backing the
- * `MijnGebruikelijkLoon` self-service page's warning banner: a
+ * `MyUsualWage` self-service page's warning banner: a
  * `#[NoAdminRequired]`, read-only, stateless `GET /api/payroll/dga-status`
  * that resolves the caller's OWN `Employee` via `nextcloudUserId` (the
  * `mijn-hr-self-service` link), 404s identically when no such Employee exists

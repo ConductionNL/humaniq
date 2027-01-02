@@ -44,7 +44,7 @@ Rows: `abs-rate`, `rep-wage-costs` (humaniq matrix).
 
 ### Requirement: A manager SHALL see the totals of the units they lead (REQ-DPF-002)
 
-humaniq SHALL offer a `MijnAfdeling` dashboard showing a manager, for each unit they manage, the
+humaniq SHALL offer a `MyDepartment` dashboard showing a manager, for each unit they manage, the
 absence rate and frequency, the net FTE against formation, the vacant FTE, the open vacancies and
 the wage cost, as unit totals only. A manager SHALL NOT receive figures for a unit they do not
 manage, and SHALL NOT receive figures for a unit too small to keep individuals unrecognisable.
@@ -56,7 +56,7 @@ https://www.tenderned.nl/aankondigingen/overzicht/415227.
 @e2e exclude covered by tests/Unit/Controller/AnalyticsControllerTest.php::testAManagerReadsTheirOwnUnitWithTheSmallUnitRule and tests/Unit/Service/DepartmentFiguresServiceTest.php::testAManagerSeesTheirUnitsAndASmallUnitIsWithheld (phpunit): the Then is decided server-side and the test asserts it on the service/controller result the page shows verbatim
 @e2e exclude covered by tests/Unit/Service/DepartmentFiguresServiceTest.php::testAManagerSeesTheirUnitsAndASmallUnitIsWithheld and tests/Unit/Controller/DepartmentFiguresControllerTest.php::testAManagerReadsOnlyTheUnitTheyLead (phpunit): unit totals only, no individual figure, asserted at the service and endpoint
 - **GIVEN** the manager of Team Burgerzaken
-- **WHEN** they open `MijnAfdeling`
+- **WHEN** they open `MyDepartment`
 - **THEN** they see the team's absence rate and frequency, net FTE against budget, vacancies and
   wage cost for the current period, and no individual's figure
 

@@ -98,7 +98,7 @@ class StaticManifestTest extends TestCase {
 	}//end servedFrom()
 
 	/**
-	 * Wherever it is served from, it opens /mijn inside an app-wide scope.
+	 * Wherever it is served from, it opens /my inside an app-wide scope.
 	 *
 	 * @param string $manifestPath Where the manifest is served.
 	 * @param string $webroot      The instance's webroot.
@@ -112,7 +112,7 @@ class StaticManifestTest extends TestCase {
 		$start = $this->resolve(base: $manifestPath, relative: $manifest['start_url']);
 		$scope = $this->resolve(base: $manifestPath, relative: $manifest['scope']);
 
-		self::assertSame($webroot.'/index.php/apps/humaniq/mijn', $start);
+		self::assertSame($webroot.'/index.php/apps/humaniq/my', $start);
 		self::assertSame($webroot.'/index.php/apps/humaniq/', $scope);
 		self::assertStringStartsWith($scope, $start);
 		self::assertSame($start, $this->resolve(base: $manifestPath, relative: $manifest['id']));

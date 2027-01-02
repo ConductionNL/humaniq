@@ -105,7 +105,7 @@ test('the worker script itself is never cached', () => {
 })
 
 test('a page goes to the network and is not stored', async () => {
-	const url = origin + '/apps/humaniq/mijn'
+	const url = origin + '/apps/humaniq/my'
 	const { deps, fetched, stored } = harness()
 
 	const response = await handleFetch({ method: 'GET', url, mode: 'navigate' }, deps)

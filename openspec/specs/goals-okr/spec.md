@@ -9,7 +9,7 @@ built_by: openspec/changes/archive/2026-07-14-goals-okr
 **Status**: done
 **Scope**: humaniq
 **OpenSpec changes**:
-- [goals-okr](../../changes/archive/2026-07-14-goals-okr/) _(archived 2026-07-15)_ — `Objective` (concept→actief→afgesloten lifecycle, employee/team ownership, optional review-cycle tie) + `KeyResult` (`$ref` child, measurable start/target/current) schema pair in `hr-okr.json`, a writer-maintained `progress` % documented against the `x-openregister-calculations` limit, ADR-001 Rule 6 detail-tab surfaces (`EmployeeDetail` emp-objectives row, `ObjectiveDetail` with its Key-Results list, `ReviewCycleDetail` rc-objectives row, `KeyResultDetail`), the `MijnDoelen` `userId=@me` self-service page, deep-links/icons, and seed data (kind: config)
+- [goals-okr](../../changes/archive/2026-07-14-goals-okr/) _(archived 2026-07-15)_ — `Objective` (concept→actief→afgesloten lifecycle, employee/team ownership, optional review-cycle tie) + `KeyResult` (`$ref` child, measurable start/target/current) schema pair in `hr-okr.json`, a writer-maintained `progress` % documented against the `x-openregister-calculations` limit, ADR-001 Rule 6 detail-tab surfaces (`EmployeeDetail` emp-objectives row, `ObjectiveDetail` with its Key-Results list, `ReviewCycleDetail` rc-objectives row, `KeyResultDetail`), the `MyGoals` `userId=@me` self-service page, deep-links/icons, and seed data (kind: config)
 
 ## Purpose
 
@@ -153,18 +153,18 @@ child) with a `data` widget and a `related` widget resolving `objectiveId`; and 
 
 ### Requirement: Objectives SHALL be reachable via self-service and deep-links (REQ-OKR-005)
 
-`src/manifest.json` SHALL add a `MijnDoelen` index page over `Objective` (route `/mijn/doelen`,
-`filter: {userId: "@me"}`, columns `title`/`status`/`progress`/`cycleId`) — the `MijnBeoordelingen`
+`src/manifest.json` SHALL add a `MyGoals` index page over `Objective` (route `/my/goals`,
+`filter: {userId: "@me"}`, columns `title`/`status`/`progress`/`cycleId`) — the `MyReviews`
 mijn-hr precedent — and `deepLinks` for `Objective` (`/apps/humaniq/objectives/{uuid}`) and `KeyResult`
 (`/apps/humaniq/key-results/{uuid}`). The `Objective` `userId` SHALL denormalise the owning employee's
 `nextcloudUserId` (nullable, a plain NC-user-id string, never a `$ref` — the `Timesheet.userId` /
 `PerformanceReview.userId` convention) so the `@me` filter works without a cross-schema join.
 `src/icons.js` SHALL register `BullseyeArrow` and `TargetVariant`.
 
-#### Scenario: An employee sees only their own objectives on MijnDoelen
+#### Scenario: An employee sees only their own objectives on MyGoals
 @e2e tests/e2e/goals-okr.spec.ts "My goals lists the objective whose user is the signed-in user and not another person's"; unit: tests/Unit/Settings/OkrDeclarationTest.php::testMijnDoelenListsOnlyTheCallersObjectives (phpunit)
 - **GIVEN** two objectives whose `userId` values are different NC user ids
-- **WHEN** an employee opens `MijnDoelen`
+- **WHEN** an employee opens `MyGoals`
 - **THEN** only the objective whose `userId` matches the `@me` token is listed
 
 

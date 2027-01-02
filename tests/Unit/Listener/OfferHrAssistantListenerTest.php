@@ -39,7 +39,7 @@ class OfferHrAssistantListenerTest extends TestCase {
 		self::assertSame('HR-vraagbaak', $package['name']);
 		self::assertSame('1.0.0', $package['version']);
 		self::assertSame([], $package['tools'], 'tools are granted by the reviewing admin');
-		foreach (['MijnVerlof', 'MijnLoonstroken', 'MijnGegevens', 'Noem bij elk antwoord de bron', 'Cite the source', 'forward it to HR'] as $needle) {
+		foreach (['MyLeave', 'MyPayslips', 'MyDetails', 'Noem bij elk antwoord de bron', 'Cite the source', 'forward it to HR'] as $needle) {
 			self::assertStringContainsString($needle, $package['systemPrompt']);
 		}
 	}

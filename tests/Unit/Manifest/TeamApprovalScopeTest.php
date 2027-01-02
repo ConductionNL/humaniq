@@ -105,7 +105,7 @@ class TeamApprovalScopeTest extends TestCase {
 	}//end testTheTeamQueueListsOnlyMyTeamsSubmittedTimesheets()
 
 	/**
-	 * Performance-reviews "Employee sees own review only": MijnBeoordelingen filters PerformanceReview on a
+	 * Performance-reviews "Employee sees own review only": MyReviews filters PerformanceReview on a
 	 * required `userId: @me`, so for `admin` exactly the seeded review stamped `userId: admin` is listed.
 	 *
 	 * @spec openspec/specs/performance-reviews/spec.md
@@ -115,7 +115,7 @@ class TeamApprovalScopeTest extends TestCase {
 	public function testMijnBeoordelingenListsOnlyTheCallersReview(): void {
 		$raw    = file_get_contents(dirname(__DIR__, 3) . '/src/manifest.effective.json');
 		$pages  = array_column(json_decode((string) $raw, true, 512, JSON_THROW_ON_ERROR)['pages'], null, 'id');
-		$config = $pages['MijnBeoordelingen']['config'];
+		$config = $pages['MyReviews']['config'];
 
 		self::assertSame('PerformanceReview', $config['schema']);
 		self::assertSame('@me', $config['filter']['userId']);

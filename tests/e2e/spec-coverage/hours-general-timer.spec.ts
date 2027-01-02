@@ -113,7 +113,7 @@ test.describe("hours leaf — a general timer without an object", () => {
 	test("MyHoursTimer: the link starts one general timer, and opening it again starts no second", async ({ page }) => {
 		// @e2e hours-leaf::launchpad-starts-the-timer-from-a-link
 		// @e2e hours-leaf::the-running-general-timer-is-visible
-		await page.goto(`${NC_URL}/index.php/apps/humaniq/mijn/uren?timer=start`);
+		await page.goto(`${NC_URL}/index.php/apps/humaniq/my/hours?timer=start`);
 
 		const bar = page.getByTestId("my-hours-timer");
 		await expect(bar.getByTestId("my-hours-timer-stop")).toBeVisible({ timeout: 30_000 });
@@ -124,7 +124,7 @@ test.describe("hours leaf — a general timer without an object", () => {
 		const firstId = idOf(first.entry);
 		expect(firstId).toBeTruthy();
 
-		await page.goto(`${NC_URL}/index.php/apps/humaniq/mijn/uren?timer=start`);
+		await page.goto(`${NC_URL}/index.php/apps/humaniq/my/hours?timer=start`);
 		await expect(bar.getByTestId("my-hours-timer-stop")).toBeVisible({ timeout: 30_000 });
 
 		const second = await (await api.get(`${HUMANIQ_API}/time-entries/timer`, { headers: HEADERS })).json();

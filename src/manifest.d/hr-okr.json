@@ -161,8 +161,8 @@
 			"register": "humaniq",
 			"schema": "Objective",
 			"params": {
-				"id": "MijnDoelen",
-				"route": "/mijn/doelen",
+				"id": "MyGoals",
+				"route": "/my/goals",
 				"title": "My goals",
 				"columns": [
 					"title",

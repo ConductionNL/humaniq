@@ -17,7 +17,7 @@ Rows: `dm-ai-policy-assistant` (humaniq matrix).
 #### Scenario: An employee asks about the train ticket rule
 @e2e tests/e2e/spec-coverage/hr-policy-assistant.spec.ts
 - **GIVEN** a published expense policy saying public transport is reimbursed in full
-- **WHEN** an employee on `MijnHr` asks the assistant whether a train ticket to a training course
+- **WHEN** an employee on `MyHr` asks the assistant whether a train ticket to a training course
   is reimbursed
 - **THEN** the answer says yes and cites the expense policy announcement
 
@@ -40,4 +40,4 @@ Rows: `dm-ai-policy-assistant` (humaniq matrix).
 @e2e tests/e2e/spec-coverage/hr-policy-assistant.spec.ts
 - **GIVEN** an employee asking the assistant for their remaining holiday hours
 - **WHEN** the assistant answers
-- **THEN** it gives no figure and links to `MijnVerlof`, and no MCP call reads `LeaveBalance`
+- **THEN** it gives no figure and links to `MyLeave`, and no MCP call reads `LeaveBalance`

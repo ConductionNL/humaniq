@@ -75,8 +75,8 @@ occ humaniq:rules:audit
 lists `employeeId`, `date`, `clockIn`, `clockOut`, `workedHours`, and
 `status`, filterable by status and location. `AttendanceRecordDetail`
 exposes exactly the `sluiten` / `heropenen` lifecycle actions. A
-`MijnAanwezigheid` `@me`-scoped page under Mijn HR mirrors the same
-pattern as `MijnUren` — see [Self-service](/docs/hr/self-service).
+`MyAttendance` `@me`-scoped page under Mijn HR mirrors the same
+pattern as `MyHours` — see [Self-service](/docs/hr/self-service).
 
 Clock-in channels (PWA, kiosk, API), GPS/geofence verification, and CAO
 overtime/toeslag calculation are explicitly out of scope for this MVP.
