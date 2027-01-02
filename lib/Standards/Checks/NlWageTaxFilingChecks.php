@@ -63,6 +63,8 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	/**
 	 * {@inheritDoc}
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) MessageDrift is a stateless comparison helper with static functions, read the same way by every check provider.
+	 *
 	 * @return array<string, array<string, callable>>
 	 */
 	#[Override]
@@ -226,6 +228,8 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	 *
 	 * @param array<string, mixed> $object The filing.
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) FilingDates is a stateless date helper with static functions, read the same way by every filing check.
+	 *
 	 * @return bool
 	 */
 	private static function submittedByDeadline(array $object): bool {
@@ -237,6 +241,8 @@ final class NlWageTaxFilingChecks implements CheckProvider, ProvidesTables, Seed
 	 * Whether the payroll administration is retained at least 7 years after the period.
 	 *
 	 * @param array<string, mixed> $object The filing.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) FilingDates is a stateless date helper with static functions, read the same way by every filing check.
 	 *
 	 * @return bool
 	 */

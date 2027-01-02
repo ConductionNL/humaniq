@@ -383,6 +383,8 @@ class InterviewSyncEngine {
 	 * @param InterviewSyncRun   $run  The run: its target, collecting the outcomes.
 	 * @param InterviewEventSync $sync The Interview being synced, its event prepared and its stored text read.
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SchedulingCalendarWriter is a stateless ICS text helper with static functions, read the same way by the other calendar classes.
+	 *
 	 * @return bool Whether the object was updated.
 	 *
 	 * @spec openspec/changes/interview-in-the-interviewers-calendars/specs/interview-scheduling/spec.md
@@ -434,6 +436,8 @@ class InterviewSyncEngine {
 	 * @param InterviewSyncRun   $run      The run: its target, collecting the outcomes.
 	 * @param InterviewEventSync $sync     The Interview being synced, its event prepared and its stored text read.
 	 * @param ICreateFromString  $calendar The scheduling-aware calendar.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SchedulingCalendarWriter is a stateless ICS text helper with static functions, read the same way by the other calendar classes.
 	 *
 	 * @return bool Whether the event was replaced.
 	 *
@@ -593,6 +597,8 @@ class InterviewSyncEngine {
 	 * @param InterviewSyncRun   $run  The run: its target, collecting the outcomes.
 	 * @param InterviewEventSync $sync The Interview being synced, with a stored UID.
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SchedulingCalendarWriter is a stateless ICS text helper with static functions, read the same way by the other calendar classes.
+	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/interview-scheduling/specs/interview-scheduling/spec.md#REQ-INTV-004
@@ -623,6 +629,8 @@ class InterviewSyncEngine {
 	 * @param ICreateFromString|null $calendar  The scheduling calendar, null when there is nobody to tell.
 	 * @param string           $objectUri The calendar object URI.
 	 * @param string|null      $storedIcs The stored ICS text, null when it could not be read.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SchedulingCalendarWriter is a stateless ICS text helper with static functions, read the same way by the other calendar classes.
 	 *
 	 * @return void
 	 */
