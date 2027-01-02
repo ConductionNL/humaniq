@@ -70,10 +70,7 @@ class ThirdPartyTemplateFigures {
 	 * @spec openspec/specs/third-party-payments/spec.md#scenario-the-template-gives-the-same-figures
 	 */
 	public function totalsPerPayee(array $render): array {
-		if (self::hasSection(render: $render, title: self::PER_PAYEE_SECTION) === false) {
-			throw new RuntimeException('The report template has no "'.self::PER_PAYEE_SECTION.'" section, so no totals can be read.');
-		}
-
+		self::requireSection(render: $render, title: self::PER_PAYEE_SECTION);
 		$dates  = self::datesPerPayee(rows: self::rows(render: $render, title: self::PAYMENT_DATES_SECTION));
 		$totals = [];
 		foreach (self::rows(render: $render, title: self::PER_PAYEE_SECTION) as $row) {
@@ -155,22 +152,24 @@ class ThirdPartyTemplateFigures {
 	}//end entry()
 
 	/**
-	 * Whether the render has a section with this title.
+	 * Refuse a render that has no section with this title, so a missing section never reads as no rows.
 	 *
 	 * @param array<string, mixed> $render The engine's json render.
 	 * @param string               $title  The section title.
 	 *
-	 * @return bool
+	 * @return void
+	 *
+	 * @throws RuntimeException When the render has no section with this title.
 	 */
-	private static function hasSection(array $render, string $title): bool {
+	private static function requireSection(array $render, string $title): void {
 		foreach ((array)($render['sections'] ?? []) as $section) {
 			if ((string)($section['title'] ?? '') === $title) {
-				return true;
+				return;
 			}
 		}
 
-		return false;
-	}//end hasSection()
+		throw new RuntimeException('The report template has no "'.$title.'" section, so no totals can be read.');
+	}//end requireSection()
 
 	/**
 	 * The table rows of the section with this title; none when the render lacks it.
