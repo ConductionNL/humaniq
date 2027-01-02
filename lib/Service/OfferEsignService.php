@@ -95,8 +95,6 @@ declare(strict_types=1);
 
 namespace OCA\Humaniq\Service;
 
-use DateTimeImmutable;
-use DateTimeInterface;
 use OCA\Humaniq\Kernel\Contracts\OfferEsignServiceInterface;
 use OCP\App\IAppManager;
 use Override;
@@ -439,9 +437,7 @@ class OfferEsignService implements OfferEsignServiceInterface {
 	 * @return string
 	 */
 	private function signingDeadline(): string {
-		return (new DateTimeImmutable())
-			->modify('+' . $this->settingsService->getOfferSigningDeadlineDays() . ' days')
-			->format(DateTimeInterface::ATOM);
+		return date(DATE_ATOM, (int)strtotime('+' . $this->settingsService->getOfferSigningDeadlineDays() . ' days'));
 
 	}//end signingDeadline()
 
