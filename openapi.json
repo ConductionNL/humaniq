@@ -3198,7 +3198,7 @@
                         "name": "orgUnitId",
                         "in": "query",
                         "required": false,
-                        "description": "The org unit to read.",
+                        "description": "The org unit to read; empty for the caller's own colleagues.",
                         "schema": {
                             "type": "string"
                         }

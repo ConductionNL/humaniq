@@ -392,6 +392,12 @@
 					"route": "MijnAfdeling"
 				},
 				{
+					"icon": "CalendarAccountOutline",
+					"id": "WhoIsAway",
+					"label": "Who is away",
+					"route": "WhoIsAway"
+				},
+				{
 					"icon": "ClipboardCheckOutline",
 					"id": "MijnGoedkeuringen",
 					"label": "My approvals",
@@ -14761,6 +14767,59 @@
 			"type": "detail"
 		},
 		{
+			"config": {
+				"_note": "leave-schedule-for-colleagues REQ-LVM-S04/S05. Reads GET /api/leave/schedule without a unit: the schedule of the colleagues the caller may read the agenda of (the own unit for an employee, everybody for HR). A colleague shows as a name and dates; the leave type and the status only reach a reader who may see the request in full, and a colleague's request that is still only submitted is left out. Additive: the LeaveSchedule page over LeaveRequest keeps the approval actions.",
+				"description": "Who in your unit is on leave in the coming weeks.",
+				"layout": [
+					{
+						"gridHeight": 5,
+						"gridWidth": 12,
+						"gridX": 0,
+						"gridY": 0,
+						"id": 1,
+						"widgetId": "who-is-away"
+					}
+				],
+				"widgets": [
+					{
+						"content": {
+							"columns": [
+								{
+									"cellClass": "cn-cell--strong",
+									"key": "employeeName",
+									"label": "Colleague"
+								},
+								{
+									"key": "startDate",
+									"label": "From"
+								},
+								{
+									"key": "endDate",
+									"label": "Until"
+								},
+								{
+									"key": "leaveType",
+									"label": "Leave type"
+								}
+							],
+							"emptyText": "Nobody in your unit is on leave in the coming weeks",
+							"endpointSource": {
+								"responsePath": "entries",
+								"url": "/apps/humaniq/api/leave/schedule"
+							}
+						},
+						"id": "who-is-away",
+						"title": "Who is away",
+						"type": "object-table"
+					}
+				]
+			},
+			"id": "WhoIsAway",
+			"route": "/who-is-away",
+			"title": "Who is away",
+			"type": "dashboard"
+		},
+		{
 			"_note": "reporting-pay-transparency REQ-PTR-001/002. The gender pay gap per pay category of equal work, from GET /api/reports/pay-transparency (HR and accountants of the active administration; anyone else gets 403 and an empty page). Hourly pay is the year's gross pay over hours paid; gaps are the men's figure minus the women's, as a percentage of the men's. A category with fewer women or men than app config pay_transparency_minimum_group (default 5) shows 'Too small to report' and no figure; the overall stats and quartiles stay empty when the whole administration is below it. The year filter's 'last' means the previous calendar year. The CSV header action always exports the previous calendar year: CnDashboardPage hands header actions no workspace context, so it cannot read the filter.",
 			"config": {
 				"description": "The gender pay gap in hourly pay, overall and per pay category, as the pay transparency law asks. Groups too small to keep people anonymous show no figures.",
@@ -15083,6 +15142,14 @@
 						"gridY": 13,
 						"id": 6,
 						"widgetId": "loonstroken"
+					},
+					{
+						"gridHeight": 4,
+						"gridWidth": 12,
+						"gridX": 0,
+						"gridY": 19,
+						"id": 12,
+						"widgetId": "who-is-away"
 					}
 				],
 				"widgets": [
@@ -15318,6 +15385,34 @@
 						},
 						"id": "loonstroken",
 						"title": "My recent payslips",
+						"type": "object-table"
+					},
+					{
+						"content": {
+							"columns": [
+								{
+									"cellClass": "cn-cell--strong",
+									"key": "employeeName",
+									"label": "Colleague"
+								},
+								{
+									"key": "startDate",
+									"label": "From"
+								},
+								{
+									"key": "endDate",
+									"label": "Until"
+								}
+							],
+							"emptyText": "Nobody in your unit is on leave in the coming weeks",
+							"endpointSource": {
+								"responsePath": "entries",
+								"url": "/apps/humaniq/api/leave/schedule"
+							},
+							"viewAllRoute": "WhoIsAway"
+						},
+						"id": "who-is-away",
+						"title": "Who is away",
 						"type": "object-table"
 					}
 				]
