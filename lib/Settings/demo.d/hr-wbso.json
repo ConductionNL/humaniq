@@ -1,0 +1,28 @@
+{
+    "x-humaniq-fragment": "hr-wbso-demo",
+    "x-notes": "Example records for the demo dataset. They are imported only when an administrator asks for demo data (DemoDataService), never on install or upgrade; a person or organisation record in lib/Settings/register.d fails the seed-free-install test.",
+    "components": {
+        "objects": [
+                {
+                    "@self": {
+                        "register": "humaniq",
+                        "schema": "HoursStatement",
+                        "slug": "hours-statement-2026-q1-rd-001"
+                    },
+                    "projectId": "rd-project-001",
+                    "quarter": "2026-Q1",
+                    "administrationId": "ADM-001",
+                    "hours": 312.5,
+                    "projectedAmount": 4062.5,
+                    "rvoAmount": 3900.0,
+                    "status": "approved",
+                    "notificationDocument": null,
+                    "notificationRequested": false,
+                    "notificationStatus": "sent",
+                    "rvoReference": "RVO-WBSO-2026-0001",
+                    "notificationSentAt": "2026-04-20T09:00:00Z",
+                    "errorMessage": null
+                }
+            ]
+    }
+}

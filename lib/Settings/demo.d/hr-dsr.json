@@ -1,0 +1,47 @@
+{
+    "x-humaniq-fragment": "hr-dsr-demo",
+    "x-notes": "Example records for the demo dataset. They are imported only when an administrator asks for demo data (DemoDataService), never on install or upgrade; a person or organisation record in lib/Settings/register.d fails the seed-free-install test.",
+    "components": {
+        "objects": [
+                {
+                    "@self": {
+                        "register": "humaniq",
+                        "schema": "DsrRequest",
+                        "slug": "dsr-visser-clean-erase"
+                    },
+                    "employeeId": "@ref:employee-visser",
+                    "right": "verwijdering",
+                    "status": "ontvangen",
+                    "receivedDate": "2026-07-10",
+                    "deadlineDate": "2026-08-10"
+                },
+                {
+                    "@self": {
+                        "register": "humaniq",
+                        "schema": "DsrRequest",
+                        "slug": "dsr-jansen-retention-guarded"
+                    },
+                    "employeeId": "@ref:employee-jansen",
+                    "right": "verwijdering",
+                    "status": "ontvangen",
+                    "receivedDate": "2026-07-10",
+                    "deadlineDate": "2026-08-10"
+                },
+                {
+                    "@self": {
+                        "register": "humaniq",
+                        "schema": "DsrRequest",
+                        "slug": "dsr-devries-rectify-surname"
+                    },
+                    "employeeId": "@ref:employee-devries",
+                    "right": "rectificatie",
+                    "status": "ontvangen",
+                    "receivedDate": "2026-09-15",
+                    "deadlineDate": "2026-10-15",
+                    "requestedChanges": [
+                        {"field": "lastName", "value": "de Vries-Jansen"}
+                    ]
+                }
+            ]
+    }
+}

@@ -53,6 +53,11 @@ class DemoDataServiceTest extends TestCase {
 			unlink($file);
 		}
 
+		foreach (glob($this->appPath . '/lib/Settings/demo.d/*.json') ?: [] as $fragment) {
+			unlink($fragment);
+		}
+
+		@rmdir($this->appPath . '/lib/Settings/demo.d');
 		@rmdir($this->appPath . '/lib/Settings');
 		@rmdir($this->appPath . '/lib');
 		@rmdir($this->appPath);
@@ -229,6 +234,38 @@ class DemoDataServiceTest extends TestCase {
 		$this->assertTrue($importer->seen['force']);
 		$this->assertTrue($importer->seen['shippedImport']);
 		$this->assertFalse($this->marker->isShippedImport());
+	}
+
+	/**
+	 * The hand-written example records of `demo.d` join the descriptor's own
+	 * objects, in file-name order, and are counted and imported with them.
+	 *
+	 * @return void
+	 */
+	public function testTheExampleFragmentsAreImportedWithTheDataset(): void {
+		file_put_contents($this->descriptor(), json_encode(['components' => ['objects' => [['n' => 'mock']]]]));
+		mkdir($this->appPath . '/lib/Settings/demo.d', 0777, true);
+		file_put_contents($this->appPath . '/lib/Settings/demo.d/b.json', json_encode(['components' => ['objects' => [['n' => 'b1']]]]));
+		file_put_contents($this->appPath . '/lib/Settings/demo.d/a.json', json_encode(['components' => ['objects' => [['n' => 'a1'], ['n' => 'a2']]]]));
+		file_put_contents($this->appPath . '/lib/Settings/demo.d/broken.json', '{not json');
+
+		$importer = new class() {
+			public array $names = [];
+
+			public function importFromApp(string $appId, array $data, string $version, bool $force): array {
+				$this->names = array_column($data['components']['objects'], 'n');
+
+				return ['registers' => [], 'schemas' => []];
+			}
+		};
+		$this->container->method('get')->willReturn($importer);
+
+		$result = $this->service()->install();
+
+		$this->assertSame(['mock', 'a1', 'a2', 'b1'], $importer->names);
+		$this->assertSame(4, $result['objects']);
+		$choices = $this->service()->listChoices();
+		$this->assertSame(4, $choices[1]['objectCount']);
 	}
 
 	/**

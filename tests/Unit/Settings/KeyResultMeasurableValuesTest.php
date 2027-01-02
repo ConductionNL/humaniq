@@ -50,7 +50,7 @@ class KeyResultMeasurableValuesTest extends TestCase {
 	 * @return void
 	 */
 	public function testEverySeededKeyResultCarriesTheSourceValues(): void {
-		$seed = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/register.d/hr-seed.json'), true);
+		$seed = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/demo.d/hr-seed.json'), true);
 		$seen = 0;
 		foreach ($seed['components']['objects'] as $object) {
 			if ($object['@self']['schema'] !== 'KeyResult') {
