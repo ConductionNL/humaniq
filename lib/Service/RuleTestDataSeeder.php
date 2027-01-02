@@ -86,6 +86,8 @@ class RuleTestDataSeeder implements RuleTestDataSeederInterface {
 	 * A skip whose reason has quietly stopped being true is worse than no skip:
 	 * it reads as a considered decision and is an unnoticed hole.
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleEngine::providerSeedSpecs()/providerSeedObjects()/providerUpsertKeys() read the check providers' seed declarations once per process; the engine is a static registry like RuleCatalogue.
+	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-006
 	 */
 	#[Override]
@@ -133,6 +135,8 @@ class RuleTestDataSeeder implements RuleTestDataSeederInterface {
 	 *
 	 * @return int The number of objects written.
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleEngine::providerSeedSpecs()/providerSeedObjects()/providerUpsertKeys() read the check providers' seed declarations once per process; the engine is a static registry like RuleCatalogue.
+	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-006
 	 */
 	private function seedSamples(RuleTestDataRun $run): int {
@@ -166,6 +170,8 @@ class RuleTestDataSeeder implements RuleTestDataSeederInterface {
 	 * @param array<string, array<int, array>>       $objects The samples per object type.
 	 *
 	 * @return int The number of objects written.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleEngine::providerSeedSpecs()/providerSeedObjects()/providerUpsertKeys() read the check providers' seed declarations once per process; the engine is a static registry like RuleCatalogue.
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-006
 	 */
