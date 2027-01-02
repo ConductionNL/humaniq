@@ -110,6 +110,7 @@
     "OCA\\Humaniq\\Service\\ManagerAccessStamps::$gateway",
     "OCA\\Humaniq\\Service\\ManagerDeputies::$gateway",
     "OCA\\Humaniq\\Service\\ManagerStampRepair::$gateway",
+    "OCA\\Humaniq\\Service\\MonthlyHoursService::$gateway",
     "OCA\\Humaniq\\Service\\ObjectWeekHours::$gateway",
     "OCA\\Humaniq\\Service\\OrgLookups::$gateway",
     "OCA\\Humaniq\\Service\\OvertimeCreditService::$gateway",

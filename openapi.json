@@ -152,6 +152,10 @@
             "description": "The cost of a leave request. *."
         },
         {
+            "name": "monthly-hours",
+            "description": "The calculated monthly norm, worked hours and overtime of one employee."
+        },
+        {
             "name": "leave-schedule",
             "description": "Reads one org unit's leave schedule, and the coverage warning for approving one request on it."
         },
@@ -3175,6 +3179,60 @@
                                 "schema": {}
                             }
                         }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem404"
+                    }
+                }
+            }
+        },
+        "/hours/monthly": {
+            "get": {
+                "operationId": "monthly-hours-monthly",
+                "summary": "The year of one employee",
+                "description": "The year of one employee: the monthly norm, worked hours and overtime, with the running balance and the year total. Needs a signed-in Nextcloud user; the employee, their manager and HR may read it.",
+                "tags": [
+                    "monthly-hours"
+                ],
+                "parameters": [
+                    {
+                        "name": "employee",
+                        "in": "query",
+                        "required": true,
+                        "description": "The Employee id.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "year",
+                        "in": "query",
+                        "required": false,
+                        "description": "The year; the current year when left out.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The request succeeded.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem400"
                     },
                     "401": {
                         "$ref": "#/components/responses/Problem401"
