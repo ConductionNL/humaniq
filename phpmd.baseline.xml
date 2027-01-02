@@ -6,7 +6,6 @@
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Controller/PayrollController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/PayrollController.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="lib/Payroll/JurisdictionPack.php"/>
-  <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Payroll/PackValidator.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Payroll/PackValidator.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Payroll/PackValidator.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Payroll/TaxTables.php"/>
