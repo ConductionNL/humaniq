@@ -15,6 +15,7 @@ Rows: `tim-non-project` (planninq matrix, owned by humaniq), tender
 https://www.tenderned.nl/aankondigingen/overzicht/365739.
 
 #### Scenario: An employee books a training afternoon
+@e2e tests/e2e/spec-coverage/time-non-project-activities.spec.ts
 - **GIVEN** an employee on `MijnUren`
 - **WHEN** they book four hours on Wednesday with activity "Opleiding"
 - **THEN** the entry is saved without a project, and the week's timesheet counts four
@@ -22,6 +23,7 @@ https://www.tenderned.nl/aankondigingen/overzicht/365739.
 - @e2e tests/e2e/spec-coverage/time-non-project-activities.spec.ts
 
 #### Scenario: Leave cannot be booked twice
+@e2e tests/e2e/spec-coverage/time-non-project-activities.spec.ts
 - **GIVEN** the same employee
 - **WHEN** they try to book eight hours with activity "Verlof"
 - **THEN** the booking is refused with a message that leave comes from the leave request

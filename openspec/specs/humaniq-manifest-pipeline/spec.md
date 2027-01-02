@@ -271,6 +271,7 @@ reporting success.
 
 #### Scenario: A repeat call is answered 304
 
+@e2e tests/e2e/spec-coverage/manifest-endpoint.spec.ts
 - GIVEN a first call returned an `ETag`
 - WHEN the caller repeats the request with that value in `If-None-Match`
 - THEN the response status is `304 Not Modified`

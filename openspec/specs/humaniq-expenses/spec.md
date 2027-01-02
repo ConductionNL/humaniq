@@ -82,6 +82,7 @@ with `{ register: "hrmq", schema: "Expense", … }`, reached from an "Onkosten" 
 
 #### Scenario: The approval queue lists pending claims
 
+@e2e tests/e2e/spec-coverage/expense-approval-queue.spec.ts
 - GIVEN submitted, approved and reimbursed claims exist in the `hrmq` register
 - WHEN a manager opens the "Declaratiegoedkeuring" (ExpenseApproval) page
 - THEN the page MUST default its filter to `status == submitted`

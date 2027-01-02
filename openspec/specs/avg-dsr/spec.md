@@ -246,6 +246,7 @@ be recorded on the request.
 Rows: `cmp-dsr-rectify` (humaniq matrix).
 
 #### Scenario: HR corrects a surname from the page
+@e2e tests/e2e/dsr-rectify-from-the-page.spec.ts
 - **GIVEN** a rectification request whose requested changes set the last name to
   "de Vries-Jansen"
 - **WHEN** an HR administrator presses Rectify on `DsrRequestDetail` and confirms

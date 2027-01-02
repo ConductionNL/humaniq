@@ -94,6 +94,7 @@ create affordance by default, and all three collections are read-only to the emp
 
 #### Scenario: Widgets show only the caller's rows
 
+@e2e tests/e2e/spec-coverage/personal-dashboard.spec.ts
 - **GIVEN** the seeded register where Jansen's records carry `userId: "admin"` and the
   De Vries / Bakker records (including their LeaveBalances) carry no `userId`
 - **WHEN** the `admin` user opens `/mijn`
@@ -102,6 +103,7 @@ create affordance by default, and all three collections are read-only to the emp
 
 #### Scenario: The pending-approvals tile renders for every caller and routes to the queue
 
+@e2e tests/e2e/spec-coverage/personal-dashboard.spec.ts
 - **GIVEN** the seeded register with submitted timesheets carrying `managerUserId: "admin"`
 - **WHEN** the `admin` user opens `/mijn` and activates "Te beoordelen urenstaten"
 - **THEN** the tile shows the count of those submitted timesheets and the router navigates to
@@ -131,6 +133,7 @@ drops 6 → 5.
 
 #### Scenario: Group title navigates; chevron still folds
 
+@e2e tests/e2e/spec-coverage/personal-dashboard.spec.ts
 - **GIVEN** the rendered app navigation
 - **WHEN** the user clicks the "Mijn HR" group TITLE
 - **THEN** the router navigates to `/mijn` (the personal dashboard renders)

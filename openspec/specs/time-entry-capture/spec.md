@@ -63,6 +63,7 @@ cost-centre lookup.
 
 #### Scenario: A worker logs and submits hours for approval
 
+@e2e tests/e2e/time-entry-capture.spec.ts
 - **GIVEN** an employee with a linked Nextcloud account
 - **WHEN** they book a TimeEntry with `startedAt` 2026-05-04T09:00Z, `endedAt` 2026-05-04T17:30Z
   and `breakMinutes` 30
@@ -71,6 +72,7 @@ cost-centre lookup.
 
 #### Scenario: A manager may not approve their own hours
 
+@e2e tests/e2e/time-entry-capture.spec.ts
 - **GIVEN** a submitted Timesheet whose `employeeId` resolves to the acting user
 - **WHEN** the acting user attempts the `approve` transition
 - **THEN** `NoSelfApprovalGuard` denies the transition (unchanged from the pre-redesign
@@ -78,6 +80,7 @@ cost-centre lookup.
 
 #### Scenario: An impossible time span is refused
 
+@e2e tests/e2e/time-entry-capture.spec.ts
 - **WHEN** a TimeEntry is written whose `endedAt` is not after its `startedAt`
 - **THEN** the write is refused with a structured 422 and no object is persisted
 
@@ -198,6 +201,7 @@ to them is inert and overwritten by the recompute.
 
 #### Scenario: Booking updates the running total before submission
 
+@e2e tests/e2e/time-entry-capture.spec.ts
 - **GIVEN** a draft Timesheet with one 8-hour entry
 - **WHEN** the employee books a second 4-hour entry in the same period
 - **THEN** the timesheet lists `hours` 12.00 and `entryCount` 2 without any submit having
@@ -205,6 +209,7 @@ to them is inert and overwritten by the recompute.
 
 #### Scenario: An empty timesheet cannot be submitted
 
+@e2e tests/e2e/time-entry-capture.spec.ts
 - **GIVEN** a draft Timesheet whose entries have all been deleted (`entryCount` 0)
 - **WHEN** the employee attempts the `submit` transition
 - **THEN** the transition is refused with a message that there are no hours to submit
@@ -221,6 +226,7 @@ request-scoped, never global.
 
 #### Scenario: A booking cannot be edited after submission
 
+@e2e tests/e2e/time-entry-capture.spec.ts
 - **GIVEN** a Timesheet in state `submitted` with an attached entry
 - **WHEN** the employee attempts to edit that entry's hours
 - **THEN** the write is refused and the entry is unchanged
