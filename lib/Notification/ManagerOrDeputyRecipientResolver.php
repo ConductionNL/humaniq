@@ -6,7 +6,8 @@
  * The recipients of a "request submitted" notification
  * (self-service-approvals-inbox D3): the request's manager, from its stamped
  * managerUserId or else the org chart, and every deputy standing in for that
- * manager today. When no manager resolves, every member of the HR group is
+ * manager today, plus the members of the team's leave approver group stamped on
+ * the request as approverUserIds. When nobody resolves, every member of the HR group is
  * notified instead, so the request does not sit unseen. The requester is never
  * a recipient. Nothing is stamped on
  * the request, so a deputy period that ends stops the notifications with it.
@@ -75,12 +76,38 @@ class ManagerOrDeputyRecipientResolver implements RecipientResolverInterface {
 	public function resolve(ObjectEntity $object, array $context): array {
 		$request   = ($object->getObject() ?? []);
 		$approvers = $this->deputies->approversOf(request: $request, today: gmdate('Y-m-d'));
+		$approvers = $this->withGroupApprovers(approvers: $approvers, request: $request);
 		if ($approvers !== []) {
 			return $approvers;
 		}
 
 		return $this->hrMembersExcept(requester: trim((string)($request['userId'] ?? '')));
 	}//end resolve()
+
+	/**
+	 * The approvers plus the members of the team's approver group stamped on the request.
+	 *
+	 * The requester is left out and nobody is listed twice.
+	 *
+	 * @param array<int, string>   $approvers The manager and deputies already resolved.
+	 * @param array<string, mixed> $request   The submitted request.
+	 *
+	 * @return array<int, string>
+	 *
+	 * @spec openspec/changes/leave-approver-group-notify/specs/leave-approval-steps/spec.md
+	 */
+	private function withGroupApprovers(array $approvers, array $request): array {
+		$stamped = $request['approverUserIds'] ?? [];
+		if (is_array($stamped) === false) {
+			return $approvers;
+		}
+
+		$requester = trim((string)($request['userId'] ?? ''));
+		$uids      = array_map(static fn (mixed $uid): string => trim((string)$uid), $stamped);
+		$uids      = array_filter($uids, static fn (string $uid): bool => $uid !== '' && $uid !== $requester);
+
+		return array_values(array_unique(array_merge($approvers, $uids)));
+	}//end withGroupApprovers()
 
 	/**
 	 * Every member of the HR group except the requester.
