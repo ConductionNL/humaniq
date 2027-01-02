@@ -657,6 +657,31 @@ class LeaveCalendarServiceTest extends TestCase {
 	}//end testRejectionClearsTheCalendar()
 
 	/**
+	 * Withdrawing approved leave removes its calendar event on the next sync.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/leave-management/spec.md#scenario-withdraw-approved-future-leave
+	 */
+	public function testWithdrawalClearsTheCalendar(): void {
+		$rows = [
+			'LeaveRequest' => [$this->approvedLeave()],
+			'Employee' => [$this->employee()],
+		];
+		[$service, $backend] = $this->service($rows);
+		$service->sync();
+		$this->assertTrue($backend->hasObject('hrmq-leave-leave-1.ics'));
+
+		$rows['LeaveRequest'][0]['status'] = 'withdrawn';
+		[$service2, ] = $this->service($rows, backendOverride: $backend);
+		$outcome = $this->findOutcome($service2->sync(), 'leave', 'leave-1');
+
+		$this->assertSame('removed', $outcome['status']);
+		$this->assertFalse($backend->hasObject('hrmq-leave-leave-1.ics'));
+
+	}//end testWithdrawalClearsTheCalendar()
+
+	/**
 	 * @return void
 	 */
 	public function testRemovalOfANonApprovedLeaveWithNoExistingEventIsANoOp(): void {
