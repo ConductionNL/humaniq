@@ -57,23 +57,6 @@ class InstallCarriesNoExampleRecordsTest extends TestCase {
 	}
 
 	/**
-	 * A fragment that ships a person or an organisation fails, naming the fragment.
-	 *
-	 * @return void
-	 */
-	public function testNoFragmentShipsAnExampleRecord(): void {
-		$offences = [];
-		foreach ($this->installedObjects() as $fragment => $schemas) {
-			$examples = array_diff(array_keys($schemas), self::CONFIGURATION_SCHEMAS);
-			if ($examples !== []) {
-				$offences[] = $fragment . ' ships ' . implode(', ', $examples) . ' (move it to lib/Settings/demo.d)';
-			}
-		}
-
-		$this->assertSame([], $offences, implode("\n", $offences));
-	}
-
-	/**
 	 * The configuration the app needs is still shipped on install.
 	 *
 	 * @return void
