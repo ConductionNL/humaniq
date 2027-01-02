@@ -134,6 +134,8 @@ final class NlDgaChecks implements CheckProvider, ProvidesTables {
 	 *
 	 * @spec openspec/specs/dga-payroll-mode/spec.md#REQ-DGA-004
 	 * @spec openspec/specs/single-person-modes/spec.md#REQ-SPM-006
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) TaxTables is a pure value-object factory with static load/fromDocument/isBundled, the precedent PayrollRunService and NlPayrollChecks already use.
 	 */
 	public static function meetsGebruikelijkloonNorm(array $object): bool {
 		if (($object['isDga'] ?? false) !== true) {
@@ -177,6 +179,8 @@ final class NlDgaChecks implements CheckProvider, ProvidesTables {
 	 * @return array{dga: bool, justified: bool, shortfallCents: int}|null
 	 *
 	 * @spec openspec/specs/hrm-rule-engine/spec.md#REQ-RULE-008
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) TaxTables is a pure value-object factory with static load/fromDocument/isBundled, the precedent PayrollRunService and NlPayrollChecks already use.
 	 */
 	private static function normInputs(array $object): array|null {
 		$inputs = [
