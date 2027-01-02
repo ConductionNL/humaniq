@@ -194,6 +194,8 @@ At most one `GeneratedDocument` in `{pending, generated}` SHALL exist per idempo
 - **WHEN** the user confirms the "Genereer arbeidsovereenkomst" action
 - **THEN** the endpoint returns the created `GeneratedDocument` outcome, a success toast shows, and the page refreshes
 
+@e2e exclude covered in part by tests/js/contractGenerateAction.test.mjs (node) and DocumentControllerGenerateGoldenTest::testReadableContractRendersTheRequestedLetter (phpunit): the contract page carries a confirmed POST header action with the contract's own id and the arbeidsovereenkomst type, and the endpoint answers the service outcome for a readable contract; that the toast shows and the page refreshes is the manifest dispatcher's
+
 #### Scenario: Unknown contract is rejected before rendering
 
 @e2e exclude API-only: an HTTP endpoint contract (status, body, refusal) that no screen exposes; belongs to Newman
