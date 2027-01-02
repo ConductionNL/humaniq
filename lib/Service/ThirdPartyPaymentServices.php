@@ -33,11 +33,11 @@ namespace OCA\Humaniq\Service;
 final class ThirdPartyPaymentServices {
 
 	/**
-	 * @param ThirdPartyReportService $reports Assembles the report.
+	 * @param Ib47MessageAdapter $reports Assembles the report.
 	 * @param ThirdPartyStatementService $statements Generates the statement.
 	 */
 	public function __construct(
-		public readonly ThirdPartyReportService $reports,
+		public readonly Ib47MessageAdapter $reports,
 		public readonly ThirdPartyStatementService $statements,
 	) {
 

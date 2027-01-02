@@ -159,6 +159,12 @@
 				"route": "MijnAfdeling"
 			},
 			{
+				"id": "WhoIsAway",
+				"label": "Who is away",
+				"icon": "CalendarAccountOutline",
+				"route": "WhoIsAway"
+			},
+			{
 				"id": "MijnGoedkeuringen",
 				"label": "My approvals",
 				"icon": "ClipboardCheckOutline",
@@ -490,6 +496,22 @@
 				"query": {
 					"_order": "[{\"key\":\"submittedAt\",\"order\":\"asc\"}]",
 					"managerUserId": "@me",
+					"status": "submitted"
+				}
+			},
+			{
+				"id": "LeaveWithoutManager",
+				"label": "Leave requests without a manager",
+				"icon": "CheckDecagramOutline",
+				"route": "LeaveRequests",
+				"visibleIf": {
+					"user.administrationMode": {
+						"eq": "standard"
+					}
+				},
+				"query": {
+					"_order": "[{\"key\":\"submittedAt\",\"order\":\"asc\"}]",
+					"managerUserId": "IS NULL",
 					"status": "submitted"
 				}
 			},

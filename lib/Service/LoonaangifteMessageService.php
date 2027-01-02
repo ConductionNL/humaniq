@@ -246,7 +246,7 @@ class LoonaangifteMessageService {
 		return [
 			'idBer' => mb_substr($prefix . gmdate('YmdHis'), 0, 32),
 			'createdAt' => gmdate('Y-m-d\TH:i:s'),
-			'relNr' => trim($this->appConfig->getValueString(Application::APP_ID, ThirdPartyReportService::RELNR_KEY, '')),
+			'relNr' => trim($this->appConfig->getValueString(Application::APP_ID, Ib47MessageAdapter::RELNR_KEY, '')),
 			'software' => 'humaniq ' . $this->softwareVersion(),
 		];
 	}//end header()

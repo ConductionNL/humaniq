@@ -9,7 +9,16 @@
 				"route": "/change-requests",
 				"title": "Change requests",
 				"columns": [
-					"employeeId",
+					{
+						"key": "employeeId",
+						"label": "Employee",
+						"widget": "fkResolve",
+						"widgetProps": {
+							"register": "humaniq",
+							"schema": "Employee",
+							"labelTemplate": "{firstName} {lastName}"
+						}
+					},
 					"changeKind",
 					"status",
 					"approverRole",

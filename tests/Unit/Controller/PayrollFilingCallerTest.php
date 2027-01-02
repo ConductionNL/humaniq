@@ -35,7 +35,7 @@ use OCA\Humaniq\Service\LoonaangifteCorrectionService;
 use OCA\Humaniq\Service\LoonaangifteMessageService;
 use OCA\Humaniq\Service\PayrollTaxFilingServices;
 use OCA\Humaniq\Service\ThirdPartyPaymentServices;
-use OCA\Humaniq\Service\ThirdPartyReportService;
+use OCA\Humaniq\Service\Ib47MessageAdapter;
 use OCA\Humaniq\Service\ThirdPartyStatementService;
 use OCA\Humaniq\Service\PayrollDeskAccess;
 use Psr\Container\ContainerInterface;
@@ -65,14 +65,14 @@ class PayrollFilingCallerTest extends CallerIdentityTestCase {
 	 *
 	 * @param string $uid The session user.
 	 * @param ContainerInterface $c The container.
-	 * @param ThirdPartyReportService|null $r The report service.
+	 * @param Ib47MessageAdapter|null $r The report service.
 	 * @param ThirdPartyStatementService|null $s The statement service.
 	 *
 	 * @return ThirdPartyReportController
 	 */
-	private function tpCtl(string $uid, ContainerInterface $c, ?ThirdPartyReportService $r = null, ?ThirdPartyStatementService $s = null): ThirdPartyReportController {
+	private function tpCtl(string $uid, ContainerInterface $c, ?Ib47MessageAdapter $r = null, ?ThirdPartyStatementService $s = null): ThirdPartyReportController {
 		$ctx = $this->context($uid, $c);
-		return new ThirdPartyReportController($this->request('boss'), $this->settings(), new ThirdPartyPaymentServices($r ?? $this->createMock(ThirdPartyReportService::class), $s ?? $this->createMock(ThirdPartyStatementService::class)), $ctx, new PayrollDeskAccess($ctx, $this->settings()));
+		return new ThirdPartyReportController($this->request('boss'), $this->settings(), new ThirdPartyPaymentServices($r ?? $this->createMock(Ib47MessageAdapter::class), $s ?? $this->createMock(ThirdPartyStatementService::class)), $ctx, new PayrollDeskAccess($ctx, $this->settings()));
 	}
 
 	/**
@@ -88,7 +88,7 @@ class PayrollFilingCallerTest extends CallerIdentityTestCase {
 		$this->assertSame(403, $this->filingCtl('clerk', $this->untouchable(), $m, $k)->render('f-1')->getStatus());
 		$this->assertSame(403, $this->filingCtl('clerk', $this->untouchable(), $m, $k)->correction('f-1')->getStatus());
 
-		$r = $this->createMock(ThirdPartyReportService::class);
+		$r = $this->createMock(Ib47MessageAdapter::class);
 		$r->expects($this->never())->method($this->anything());
 		$s = $this->createMock(ThirdPartyStatementService::class);
 		$s->expects($this->never())->method($this->anything());
@@ -113,7 +113,7 @@ class PayrollFilingCallerTest extends CallerIdentityTestCase {
 			$k->expects($this->once())->method('open')->with($filing, $uid)->willReturn(['status' => 'opened']);
 			$this->assertSame(201, $this->filingCtl($uid, $this->serving(['f-1' => $filing]), null, $k)->correction('f-1')->getStatus(), $uid);
 
-			$r = $this->createMock(ThirdPartyReportService::class);
+			$r = $this->createMock(Ib47MessageAdapter::class);
 			$r->expects($this->once())->method('assemble')->with('ADM-1', 2026, $uid)->willReturn(['status' => 'assembled']);
 			$this->assertSame(200, $this->tpCtl($uid, $this->serving(['adm' => ['administrationId' => 'ADM-1']]), $r)->assemble('ADM-1', '2026')->getStatus(), $uid);
 
